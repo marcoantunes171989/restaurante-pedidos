@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:local": "node scripts/assert-local-env.mjs && vite",
     "build": "vite build",
     "lint": "eslint .",
     "test": "vitest run",

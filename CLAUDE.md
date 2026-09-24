@@ -1,5 +1,35 @@
 # Pedido Prime (restaurante-pedidos)
 
+## ⚠️ CURRENT OPERATING MODE — LOCAL FIRST
+
+Este é o fluxo de desenvolvimento **atualmente ativo**. As regras desta seção
+**têm precedência** sobre qualquer nota de fluxo histórica/conflitante no
+restante deste arquivo.
+
+- `main` = **PRODUÇÃO**.
+- `homologacao` = **HML**.
+- O desenvolvimento acontece em **feature branches, localmente**.
+- **Nenhum push automático** — só com autorização humana explícita.
+- **Nenhum deploy automático** — só com autorização humana explícita.
+- **Nada direto em PROD** (código, banco ou migrations).
+- O PDB permanece **congelado em 72.5%**, salvo retomada explícita.
+- O DEV local **não** deve usar credenciais de banco de HML/PROD
+  (guard: `npm run dev:local` → `scripts/assert-local-env.mjs`).
+- Use `docs/dev/*` como estado atual do projeto (`PROJECT_STATE.md`,
+  `CURRENT_BASELINE.md`, `DEV_RULES.md`, `ENVIRONMENT_MATRIX.md`,
+  `DEV_STATUS.md`, `RELEASE_CHECKLIST.md`).
+
+**Legado / DEPRECATED:** as instruções abaixo que falam em "push no `master`
+→ deploy automático", aplicar migrations diretamente em PRODUÇÃO (incl.
+`apply_migration` em produção) e a skill `finalizar-tarefa` com push/deploy
+são **registro histórico**. **Não** são defaults executáveis; qualquer uma
+delas só pode ser feita com autorização humana explícita e seguindo
+`docs/dev/RELEASE_CHECKLIST.md`.
+
+---
+
+## Histórico (fluxo anterior — ver precedência acima)
+
 SPA React 19 + Vite 8, backend Supabase. Produção: push no `master` → deploy
 automático na Vercel (`pedidoprime.com.br`).
 
