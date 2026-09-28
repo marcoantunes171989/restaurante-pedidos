@@ -132,6 +132,18 @@ export const WRITE_FENCE_MANIFEST = deepFreeze({
       "origin": "162"
     },
     {
+      "id": "RPC:app_alternar_loja_usuarios/2",
+      "kind": "RPC",
+      "name": "app_alternar_loja_usuarios",
+      "signature": "bigint, boolean",
+      "guard": "PLAIN",
+      "family": "TENANT_ADMIN_MUTATION",
+      "classification": "FENCE_GUARD_REQUIRED",
+      "guardStatement": "perform public.app_assert_business_write_allowed(null, null);",
+      "md5": "effed869a569e7d76ea0fec1e66385b1",
+      "origin": "163"
+    },
+    {
       "id": "RPC:app_atualizar_categoria/2",
       "kind": "RPC",
       "name": "app_atualizar_categoria",

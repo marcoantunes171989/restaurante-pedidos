@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 export const MIGRATIONS_DIR = resolve(root, "supabase/migrations");
 export const RUNTIME_MIGRATION = "162_db_release_runtime_hardening.sql";
+export const PROBE_UPDATE_MIGRATION = "164_db_release_write_coverage_probe.sql";
 
 export const lf = (text) => text.replace(/\r\n/g, "\n");
 export const md5 = (text) => crypto.createHash("md5").update(text, "utf8").digest("hex");
@@ -100,6 +101,12 @@ export function guardOf(body) {
   const prefix = norm.split(match[0])[0];
   if (DML_FIRST_RE.test(prefix)) return { ok: false, reason: "GUARD_AFTER_MUTATION", guardStatement: match[0] };
   return { ok: true, reason: null, guardStatement: match[0] };
+}
+
+/** Literal jsonb `$manifest$...$manifest$::jsonb` embutido em um SQL de migration (probe WFC-2). */
+export function manifestLiteralIn(sql) {
+  const match = sql.match(/\$manifest\$([\s\S]*?)\$manifest\$::jsonb/);
+  return match ? JSON.parse(match[1]) : null;
 }
 
 /** Corpo de uma função de um SQL arbitrário (primeira definição com o nome). */

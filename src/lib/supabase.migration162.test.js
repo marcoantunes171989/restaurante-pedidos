@@ -26,10 +26,13 @@ const newFunctions = defs162.filter((def) => !/^create\s+or\s+replace/i.test(def
 const CONTROL_TABLE_RE = /^(app_db_release_|app_maintenance_|app_release_|app_backup_runs|app_schema_validation_results)/;
 
 describe("migration 162 — identidade e escopo", () => {
-  it("existe exatamente UMA migration 162 (runtime hardening) e nenhuma 163", () => {
+  it("existe exatamente UMA migration 162 (runtime hardening); 163+ restritas ao inventário atual (não comprova aplicação em banco)", () => {
     const files = listMigrations();
     expect(files.filter((name) => /^162_/.test(name))).toEqual([RUNTIME_MIGRATION]);
-    expect(files.filter((name) => /^16[3-9]_/.test(name))).toEqual([]);
+    expect(files.filter((name) => /^16[3-9]_/.test(name))).toEqual([
+      "163_app_alternar_loja_usuarios.sql",
+      "164_db_release_write_coverage_probe.sql",
+    ]);
   });
 
   it("160/161 continuam com a identidade canônica congelada (sha256 + bytes LF)", () => {

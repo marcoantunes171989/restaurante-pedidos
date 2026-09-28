@@ -98,10 +98,10 @@ describe("I2C1 — superfície do repositório inalterada", () => {
     }
   });
 
-  it("existe exatamente uma migration 162 (I2D1) e nenhuma 163; 160/161 seguem com o blob Git canônico", () => {
+  it("existe exatamente uma migration 162 (I2D1) e 163 (app_alternar_loja_usuarios); 160/161 seguem com o blob Git canônico", () => {
     const migrations = readdirSync(resolve(root, "supabase/migrations"));
     expect(migrations.filter((name) => /^162_/.test(name))).toEqual(["162_db_release_runtime_hardening.sql"]);
-    expect(migrations.filter((name) => /^163_/.test(name))).toEqual([]);
+    expect(migrations.filter((name) => /^163_/.test(name))).toEqual(["163_app_alternar_loja_usuarios.sql"]);
     const listed = execFileSync("git", [
       "ls-files", "-s",
       "supabase/migrations/160_db_release_orchestrator_foundation.sql",

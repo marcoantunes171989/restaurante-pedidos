@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -19,10 +19,13 @@ import {
   manifestCanonicalString,
 } from "../../server/db-release-write-fence-manifest.js";
 import {
+  PROBE_UPDATE_MIGRATION,
   RUNTIME_MIGRATION,
   finalDefinition,
+  functionBodyIn,
   guardOf,
   listMigrations,
+  manifestLiteralIn,
   md5,
   parseFunctionDefs,
   readMigration,
@@ -31,9 +34,18 @@ import {
   stripComments,
 } from "./helpers/migration-sql.js";
 
+// Snapshot INDEPENDENTE (git show do commit 8d2303a, ver fixtures/
+// manifest-wfc2-162-historical.md) do manifesto WFC-2 de 78 entradas vigente
+// quando a migration 162 foi escrita — não deriva do texto da própria 162.
+const MANIFEST_WFC2_162_HISTORICAL = JSON.parse(
+  readFileSync(new URL("./fixtures/manifest-wfc2-162-historical.json", import.meta.url), "utf8"),
+);
+
 const all = parseFunctionDefs();
 const pre162 = parseFunctionDefs(listMigrations().filter((name) => name !== RUNTIME_MIGRATION));
 const sql162 = readMigration(RUNTIME_MIGRATION);
+const sql163 = readMigration("163_app_alternar_loja_usuarios.sql");
+const sql164 = readMigration(PROBE_UPDATE_MIGRATION);
 const GUARD_LINES = /\n[ \t]*-- PDB-I2D1 write fence guard \(migration 162\)\n[ \t]*perform public\.app_assert_business_write_allowed\w*\([^)]*\);/;
 
 const nargsOf = (id) => Number(id.split("/").pop());
@@ -81,24 +93,33 @@ describe("manifesto WFC-2 — identidade determinística e versionamento", () =>
     expect(mutate(() => {})).toBe(WRITE_FENCE_MANIFEST_HASH);
   });
 
-  it("o literal jsonb embutido no probe SQL é IDÊNTICO ao manifesto JS", () => {
-    const match = sql162.match(/\$manifest\$([\s\S]*?)\$manifest\$::jsonb/);
-    expect(match).toBeTruthy();
-    expect(JSON.parse(match[1])).toEqual(JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST)));
+  it("o literal jsonb embutido no probe da 162 é IDÊNTICO ao manifesto HISTÓRICO (78 entradas, congelado)", () => {
+    // A migration 162 é histórico imutável: seu literal jsonb foi escrito
+    // quando o manifesto JS tinha 78 entradas (antes de RPC:app_alternar_
+    // loja_usuarios/2 da migration 163). Comparar contra o WRITE_FENCE_MANIFEST
+    // ATUAL (79 entradas, pós-163) seria comparar duas versões do manifesto
+    // como se fossem contemporâneas — o que este teste evita de propósito.
+    // A referência é INDEPENDENTE do texto da própria 162 (ver fixtures/
+    // manifest-wfc2-162-historical.md — snapshot via `git show` do commit que
+    // introduziu tanto a 162 quanto o manifesto JS de 78 entradas).
+    const literal = manifestLiteralIn(sql162);
+    expect(literal).toBeTruthy();
+    expect(literal.entries).toHaveLength(78);
+    expect(literal).toEqual(JSON.parse(JSON.stringify(MANIFEST_WFC2_162_HISTORICAL)));
   });
 
   it("contagem real do inventário (substitui os 22 do I2C2) e classificação", () => {
     expect(WRITE_FENCE_MANIFEST_SUMMARY).toMatchObject({
-      totalEntries: 78,
-      writePathCount: 72,
-      rpcPathCount: 45,
+      totalEntries: 79,
+      writePathCount: 73,
+      rpcPathCount: 46,
       tablePathCount: 27,
       coreCount: 6,
-      fenceOnlyCount: 65,
+      fenceOnlyCount: 66,
       registryRequiredCount: 7,
     });
-    expect(REQUIRED_PATH_IDS).toHaveLength(78);
-    expect(new Set(REQUIRED_PATH_IDS).size).toBe(78);
+    expect(REQUIRED_PATH_IDS).toHaveLength(79);
+    expect(new Set(REQUIRED_PATH_IDS).size).toBe(79);
     expect(FENCE_ONLY_PATHS.length + REGISTRY_REQUIRED_PATHS.length).toBe(WRITE_PATHS.length);
     // só CHECKOUT e ONBOARDING participam do registry (vida longa); sem forçar os 5 tipos restantes
     expect(REGISTRY_REQUIRED_OPERATION_TYPES).toEqual(["CHECKOUT", "ONBOARDING"]);
@@ -309,6 +330,113 @@ describe("descoberta ESTÁTICA do inventário: nenhum escritor de negócio sem c
       if (!legacy) continue;
       expect([...dropped].some((item) => item.startsWith(`pub_criar_pedido/${nargs}@`)), `pub_criar_pedido/${nargs}`).toBe(true);
     }
+  });
+});
+
+describe("migration 164 — atualização incremental do probe (manifesto 79 entradas, RPC 163 incluída)", () => {
+  it("existe exatamente uma migration 164_* e seu nome bate com PROBE_UPDATE_MIGRATION", () => {
+    const matches = listMigrations().filter((name) => name.startsWith("164_"));
+    expect(matches).toHaveLength(1);
+    expect(matches[0]).toBe(PROBE_UPDATE_MIGRATION);
+  });
+
+  it("hashes históricos (conteúdo LF-normalizado, NÃO os bytes originais) das migrations 162 e 163", () => {
+    // sha256(readMigration(...)) é calculado sobre o texto já normalizado para
+    // LF por readMigration/lf — portanto comprova integridade do conteúdo
+    // normalizado, não identidade byte a byte do arquivo original em disco.
+    expect(sha256(sql162)).toBe("6cd6c5565c6ad7ae5b076733513be433d971bc0c6189239dc45fa1db3e9975d6");
+    expect(sha256(sql163)).toBe("574880830ec0e84f5bc069748f2148985c116a5b157093b391604c377186c6c9");
+  });
+
+  it("o literal jsonb da 164 é IDÊNTICO ao WRITE_FENCE_MANIFEST atual: 79 entradas, sem IDs duplicados", () => {
+    const literal = manifestLiteralIn(sql164);
+    expect(literal).toBeTruthy();
+    expect(literal.entries).toHaveLength(79);
+    const ids = literal.entries.map((entry) => entry.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(literal).toEqual(JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST)));
+  });
+
+  it("RPC:app_alternar_loja_usuarios/2 presente no literal da 164, origin 163; fingerprint/recomputação do SQL real cobertos pela suíte de entradas RPC/CORE", () => {
+    const literal = manifestLiteralIn(sql164);
+    const entry = literal.entries.find((item) => item.id === "RPC:app_alternar_loja_usuarios/2");
+    expect(entry).toBeTruthy();
+    expect(entry.signature).toBe("bigint, boolean");
+    expect(entry.origin).toBe("163");
+    // md5 do corpo real + guard: já verificado, para TODAS as entradas RPC/CORE
+    // (inclusive esta), pelo describe "cada entrada RPC/CORE recomputada do SQL
+    // real das migrations (sem drift)".
+    expect(WRITE_FENCE_ENTRIES.some((item) => item.id === "RPC:app_alternar_loja_usuarios/2")).toBe(true);
+  });
+
+  it("corpo da função probe: 162 e 164 têm cada um EXATAMENTE um literal $manifest$...$manifest$::jsonb; normalizando SOMENTE esse literal, os corpos batem", () => {
+    // Comparação restrita ao corpo da FUNÇÃO (via functionBodyIn), não ao
+    // arquivo .sql inteiro — não é identidade byte a byte dos dois arquivos.
+    const body162 = functionBodyIn(sql162, "app_db_release_write_coverage_probe");
+    const body164 = functionBodyIn(sql164, "app_db_release_write_coverage_probe");
+    expect(body162).toBeTruthy();
+    expect(body164).toBeTruthy();
+
+    const manifestLiteralRe = /\$manifest\$[\s\S]*?\$manifest\$::jsonb/g;
+    const occurrences162 = body162.match(manifestLiteralRe) || [];
+    const occurrences164 = body164.match(manifestLiteralRe) || [];
+    expect(occurrences162).toHaveLength(1);
+    expect(occurrences164).toHaveLength(1);
+
+    const normalize = (body) => body.replace(manifestLiteralRe, "__MANIFEST_LITERAL__");
+    expect(normalize(body164)).toBe(normalize(body162));
+  });
+
+  it("assinatura, retorno jsonb, plpgsql, stable, security definer, search_path = public preservados", () => {
+    const header = sql164.slice(
+      sql164.indexOf("function public.app_db_release_write_coverage_probe()"),
+      sql164.indexOf("as $$"),
+    );
+    expect(header).toMatch(/returns\s+jsonb/i);
+    expect(header).toMatch(/language\s+plpgsql/i);
+    expect(header).toMatch(/\bstable\b/i);
+    expect(header).toMatch(/security\s+definer/i);
+    expect(header).toMatch(/set\s+search_path\s*=\s*public\b/i);
+  });
+
+  it("REVOKE ALL + GRANT EXECUTE somente para service_role, OWNER postgres; sem GRANT para anon/authenticated", () => {
+    const fnRef = "function public.app_db_release_write_coverage_probe()";
+    expect(sql164).toMatch(new RegExp(`revoke all on ${fnRef.replace(/[().]/g, "\\$&")} from public, anon, authenticated, service_role;`));
+    expect(sql164).toMatch(new RegExp(`grant execute on ${fnRef.replace(/[().]/g, "\\$&")} to service_role;`));
+    expect(sql164).toMatch(new RegExp(`alter ${fnRef.replace(/[().]/g, "\\$&")} owner to postgres;`));
+    expect(sql164).not.toMatch(/grant execute on function public\.app_db_release_write_coverage_probe\(\)[^;]*\b(anon|authenticated)\b/i);
+  });
+
+  it("cabeçalho PROPOSTA, NÃO EXECUTADA presente", () => {
+    expect(sql164).toMatch(/PROPOSTA,\s*NÃO EXECUTADA/);
+  });
+
+  it("postcheck final extraído com regex ancorada no fim do arquivo; falha explícita se a captura não existir (nunca match(...)[1] direto)", () => {
+    const postcheckRe = /do \$\$\n([\s\S]*)\nend \$\$;\s*$/;
+    const match = postcheckRe.exec(sql164);
+    expect(match, "postcheck da 164 não encontrado pela regex ancorada no final do arquivo").toBeTruthy();
+    expect(match[1], "regex casou mas sem grupo capturado").toBeTruthy();
+  });
+
+  it("postcheck: manifestVersion WFC-2, manifestHash de 64 hex igual ao WRITE_FENCE_MANIFEST_HASH pinado, e rejeição fail-closed da RPC 163 ausente/não verificada", () => {
+    const postcheckRe = /do \$\$\n([\s\S]*)\nend \$\$;\s*$/;
+    const match = postcheckRe.exec(sql164);
+    if (!match || !match[1]) throw new Error("postcheck da 164 não encontrado: regex ancorada não casou ou não capturou grupo");
+    const postcheck = match[1];
+
+    expect(postcheck).toMatch(/manifestVersion['"]?\s*is distinct from\s*'WFC-2'/);
+    expect(postcheck).toMatch(/raise exception 'postcheck 164: manifestVersion inesperado/);
+
+    const pinnedHashMatch = postcheck.match(/manifestHash['"]?\s*is distinct from\s*'([0-9a-f]{64})'/);
+    expect(pinnedHashMatch, "hash pinado de 64 hex não encontrado no postcheck").toBeTruthy();
+    expect(pinnedHashMatch[1]).toBe(WRITE_FENCE_MANIFEST_HASH);
+    expect(postcheck).toMatch(/raise exception 'postcheck 164: manifestHash não bate com o manifesto JS atual/);
+
+    expect(postcheck).toMatch(/missingPaths['"]?\)\s*@>\s*'\["RPC:app_alternar_loja_usuarios\/2"\]'::jsonb/);
+    expect(postcheck).toMatch(/raise exception 'postcheck 164: RPC:app_alternar_loja_usuarios\/2 ausente no catálogo/);
+
+    expect(postcheck).toMatch(/unverifiedPaths['"]?\)\s*as u\s*\n\s*where u like 'RPC:app_alternar_loja_usuarios\/2:%'/);
+    expect(postcheck).toMatch(/raise exception 'postcheck 164: RPC:app_alternar_loja_usuarios\/2 não verificado pelo probe/);
   });
 });
 
