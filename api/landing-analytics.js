@@ -1,4 +1,3 @@
-/* global process */
 function json(res, status, body) {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");

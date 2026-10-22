@@ -11,7 +11,6 @@
 //  (mesma condição usada em api/landing-analytics.js — ver checkAuth abaixo).
 // ════════════════════════════════════════════════════════════
 
-/* global process */
 import https from "node:https";
 import crypto from "node:crypto";
 

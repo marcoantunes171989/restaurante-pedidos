@@ -20,7 +20,6 @@
 //  releaseId.
 // ════════════════════════════════════════════════════════════
 
-/* global process */
 import crypto from "node:crypto";
 import { executeReleaseCandidate } from "../server/release-core.js";
 import {

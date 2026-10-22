@@ -8,7 +8,6 @@
 //  Testes devem mockar estas funções. Nenhuma chamada live neste gate.
 // ════════════════════════════════════════════════════════════
 
-/* global process */
 import crypto from "node:crypto";
 import { buildServiceRoleHeaders, isReleaseUuid } from "./release-store.js";
 import { PLAN_LIFECYCLE_EVENT_TYPES, isMaintenanceEventType } from "./db-release-contract.js";

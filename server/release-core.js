@@ -4,7 +4,6 @@
 //  segredo sai daqui para o frontend.
 // ════════════════════════════════════════════════════════════
 
-/* global process */
 import crypto from "node:crypto";
 import { transitionRelease, updateRelease } from "./release-store.js";
 

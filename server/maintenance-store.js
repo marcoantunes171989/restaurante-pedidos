@@ -17,7 +17,6 @@
 //  chamadas HTTP ao contrato SQL já aplicado.
 // ════════════════════════════════════════════════════════════
 
-/* global process */
 import { buildServiceRoleHeaders } from "./release-store.js";
 
 const VIEW = "vw_app_maintenance_public";

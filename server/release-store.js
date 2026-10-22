@@ -4,7 +4,6 @@
 //  Nunca exporta a service role nem envia credencial ao cliente.
 // ════════════════════════════════════════════════════════════
 
-/* global process */
 import crypto from "node:crypto";
 
 const TABLE = "app_release_runs";

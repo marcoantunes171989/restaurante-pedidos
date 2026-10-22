@@ -1,4 +1,3 @@
-/* global process */
 import https from "node:https";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import handler from "../../api/ambientes.js";

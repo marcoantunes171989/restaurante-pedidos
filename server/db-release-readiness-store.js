@@ -5,7 +5,6 @@
 //  Nenhuma mutação de manutenção, plano, backup, schema ou Git.
 // ════════════════════════════════════════════════════════════
 
-/* global process */
 import { SHA_RE, runPreflight } from "./release-core.js";
 import { buildServiceRoleHeaders } from "./release-store.js";
 import { ZERO_PROOF_RPC } from "./session-admission-contract.js";

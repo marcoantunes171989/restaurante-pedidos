@@ -31,7 +31,6 @@
 //  já aplicado pelas migrations 153-156.
 // ════════════════════════════════════════════════════════════
 
-/* global process */
 import { SHA_RE, clean } from "../server/release-core.js";
 import { findActiveRelease, getRelease, isReleaseUuid } from "../server/release-store.js";
 import { failClosedSnapshot } from "../server/db-release-readiness.js";

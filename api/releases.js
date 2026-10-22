@@ -16,7 +16,6 @@
 //  api/ambientes.js.
 // ════════════════════════════════════════════════════════════
 
-/* global process */
 import crypto from "node:crypto";
 import {
   DATABASE_STATUS,
