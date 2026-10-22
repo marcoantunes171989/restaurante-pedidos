@@ -60,7 +60,7 @@ function rotuloDiaConsulta(iso) {
 const SURVEY_PEND_KEY = "pp_survey_pend";
 const SURVEY_DONE_KEY = "pp_survey_done";
 function lerSetLS(k) { try { return new Set(JSON.parse(localStorage.getItem(k) || "[]")); } catch { return new Set(); } }
-function salvarSetLS(k, set) { try { localStorage.setItem(k, JSON.stringify([...set].slice(-200))); } catch {} }
+function salvarSetLS(k, set) { try { localStorage.setItem(k, JSON.stringify([...set].slice(-200))); } catch { /* Persistência da pesquisa de satisfação é conveniência local, não crítica */ } }
 // Converte o código de motivo (regra central) em mensagem amigável (a UI traduz).
 function mensagemCanalIndisponivel(disp, modoExterno) {
   if (!disp) return "Pedido indisponível no momento.";
@@ -170,7 +170,7 @@ export default function CardapioPublico() {
   const [cart, setCart] = useState(() => {
     try { const s = JSON.parse(sessionStorage.getItem(cartKey) || "[]"); return Array.isArray(s) ? s : []; } catch { return []; }
   });
-  useEffect(() => { try { sessionStorage.setItem(cartKey, JSON.stringify(cart)); } catch {} }, [cart, cartKey]);
+  useEffect(() => { try { sessionStorage.setItem(cartKey, JSON.stringify(cart)); } catch { /* Persistência entre recargas é best-effort; carrinho permanece funcional em memória */ } }, [cart, cartKey]);
   const [detalhe, setDetalhe]     = useState(null);
   const [mesa, setMesa]           = useState(mesaURL);
   const [comanda, setComanda]     = useState(comURL);
@@ -230,13 +230,13 @@ export default function CardapioPublico() {
   // scroll, brigando com o catAtivaId=CATEGORIA_TODOS inicial) e força o
   // topo uma única vez.
   useEffect(() => {
-    try { if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual"; } catch {}
+    try { if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual"; } catch { /* scrollRestoration pode não existir neste navegador */ }
     // Quem rola de verdade nesta tela é #root (não a window — html/body/#root
     // têm overflow-x:hidden global em index.css, e o CSS converte o eixo Y
     // ausente para "auto" nesse caso, virando o container de scroll real);
     // nesse momento (mount) a raiz da tela do cardápio ainda pode nem ter
     // renderizado (primeiro paint é o skeleton), então zera direto pelo id.
-    try { document.getElementById("root")?.scrollTo(0, 0); } catch {}
+    try { document.getElementById("root")?.scrollTo(0, 0); } catch { /* Elemento pode não estar disponível neste ciclo de montagem */ }
     window.scrollTo(0, 0);
   }, []);
 
@@ -313,7 +313,7 @@ export default function CardapioPublico() {
     if (!prefixo) return;
     let off;
     try { off = escutarLojaPublica(prefixo, (l) => { if (l) setLoja(l); }); } catch {}
-    return () => { try { off && off(); } catch {} };
+    return () => { try { off && off(); } catch { /* Unsubscribe pode já ter sido executado */ } };
   }, [prefixo]);
 
   // Acompanhamento dos pedidos.
@@ -951,7 +951,7 @@ export default function CardapioPublico() {
   };
   // "Ver QR": gera o QR do link deste cardápio (para o cliente compartilhar a mesa).
   const abrirQr = async () => {
-    try { const QRCode = (await import("qrcode")).default; const u = await QRCode.toDataURL(window.location.href, { width: 600, margin: 1, color: { dark: "#0f172a", light: "#ffffff" } }); setQrModal(u); } catch {}
+    try { const QRCode = (await import("qrcode")).default; const u = await QRCode.toDataURL(window.location.href, { width: 600, margin: 1, color: { dark: "#0f172a", light: "#ffffff" } }); setQrModal(u); } catch { /* Falha de geração impede apenas a abertura do modal QR */ }
   };
 
   const telDig = telefone.replace(/\D/g, "");
@@ -1314,7 +1314,7 @@ export default function CardapioPublico() {
       if (r) pedidoId = r;
       // A Pesquisa de Satisfação NÃO aparece agora — só quando o pedido CONCLUIR
       // (pago + retirado/entregue). Registra o pedido como pendente de pesquisa.
-      try { const pend = lerSetLS(SURVEY_PEND_KEY); pend.add(pedidoId); salvarSetLS(SURVEY_PEND_KEY, pend); } catch {}
+      try { const pend = lerSetLS(SURVEY_PEND_KEY); pend.add(pedidoId); salvarSetLS(SURVEY_PEND_KEY, pend); } catch { /* Pedido já foi criado com sucesso; falha aqui só adia o convite de pesquisa */ }
       if (usarPedidoWhatsapp) {
         const urlWhatsapp = criarUrlPedidoWhatsApp(cfgExt.whatsappNumero, {
           pedido: { ...novo, lojaNome: loja.nome }, pedidoId, total: totalCart,
