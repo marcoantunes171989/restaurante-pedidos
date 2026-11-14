@@ -121,7 +121,21 @@ diferente do estado que a 131 pressupõe). Igualar as estruturas exige escolher 
 - **C) Repositório como referência:** recriar o DEV do zero aplicando a cadeia sobre os defaults do Supabase e depois
   gerar migrations de ACL para HML/PROD convergirem a ele (mais lento; mais "limpo").
 
-Evidências: `C:\PedidoPrime\Preservacao\pp-env-convergence-17-dev-catchup\` (backup do DEV, dry-run, diffs de ACL).
+**Atualização (2026-11-14, após a decisão "PROD como referência"):** o ensaio mostrou que PROD **não tem o
+hardening de ACL versionado nas migrations 126–137**. Em PROD, `anon` tem INSERT/UPDATE/DELETE em 52 das 73
+tabelas e `authenticated` tem DELETE em 53; a 136 (versionada) restringe, por exemplo, `tab_caixas` a
+SELECT/INSERT/UPDATE para `authenticated` — PROD concede D/I/S/U a `authenticated` **e** a `anon`. HML segue
+o hardening das migrations, mas perdeu os grants de `service_role`. Adotar PROD como referência absoluta
+**reduziria a segurança de HML e DEV**; a migration 170 gerada com essa baseline foi **retirada sem aplicar**
+(arquivada nas evidências). Proposta revisada — **referência híbrida**:
+
+- `anon` / `authenticated` / `PUBLIC`: conforme as migrations (126–137), que é o estado de HML;
+- `service_role`: conforme PROD (CRUD + EXECUTE), corrigindo o drift de HML;
+- PROD recebe o hardening das migrations que nunca recebeu (exige ensaio dos fluxos do app — RLS continua
+  sendo a proteção principal, mas o app pode depender de grants diretos hoje).
+
+Evidências: `C:\PedidoPrime\Preservacao\pp-env-convergence-17-dev-catchup\` (backup do DEV, dry-runs, baseline
+de ACL de PROD, 170 rejeitada).
 Script DEV-only preparado: `scripts/dev/env-parity/dev_owner_alignment.sql` (não executado de forma persistente).
 
 ## 6. Decisões humanas necessárias
