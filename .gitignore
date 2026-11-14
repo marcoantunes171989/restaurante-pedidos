@@ -9,6 +9,9 @@ lerna-debug.log*
 
 node_modules
 dist
+dist-vpn
+# Config local de MCP do Cursor (conectores com escrita em HML) — nunca versionar
+.cursor/mcp.json
 dist-ssr
 *.local
 

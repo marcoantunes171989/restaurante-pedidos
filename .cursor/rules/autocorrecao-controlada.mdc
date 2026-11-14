@@ -1,0 +1,30 @@
+---
+description: Autocorreção controlada — executar, diagnosticar, corrigir, revalidar e concluir dentro do escopo autorizado (fail-closed).
+alwaysApply: true
+---
+
+# Autocorreção controlada (Pedido Prime)
+
+## Ciclo obrigatório
+
+1. **Executar** etapas seguras da tarefa autorizada sem pedir OK por comando.
+2. **Detectar** falhas (sintaxe, ambiente, deps, paths, permissões, timeouts, divergências).
+3. **Diagnosticar** causa raiz com evidência antes de corrigir; sem repetir comando cego.
+4. **Corrigir** só o mínimo autorizado, reversível quando possível; sem ampliar privilégios nem tocar HML/PROD/Git/deploy sem auth.
+5. **Revalidar** só os testes afetados + integridade; registrar PASS/FAIL.
+6. **Concluir** com evidências; sem PASS sem prova.
+
+## Limites
+
+- Máx. **3** tentativas por mesma causa, cada uma com hipótese técnica nova.
+- Sem progresso comprovado → interromper a operação dependente.
+- Não contornar: autorização humana, isolamento DEV/HML/PROD, dados, permissões, migrations, recovery, segurança admin, aprovações do Cursor.
+- Correção que exija auth adicional → **não executar**; seguir só tarefas independentes seguras.
+
+## Entrega mínima
+
+`RESULTADO_GLOBAL` (PASS|PARTIAL|BLOCKED), erros, causas, correções, testes, alterações, bloqueios, risco residual, próxima ação. Resumo ChatGPT sem segredos quando o pacote pedir.
+
+## Princípio
+
+Não parar na primeira falha. Diagnosticar → corrigir se autorizado → revalidar → concluir. Fora do autorizado = **fail-closed**.
