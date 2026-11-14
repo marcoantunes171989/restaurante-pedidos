@@ -94,6 +94,36 @@ Decidir watermark (DR-PROD-MIGRATION-WATERMARK); aplicar 139→167 em lotes com 
 - Achado novo: **owner** — HML/PROD: 100% das tabelas `public` são de `postgres`; DEV: 77/85 de `supabase_admin` (restauração Strategy A). Aplicar 168 no DEV exige o role owner. Entra em DR-OWNER-MODEL.
 - Pendências da Fase 0 que continuam abertas: decisões da seção 6 e destino do trabalho não commitado do DEV.
 
+## 6.1 Achado (2026-11-14): três modelos de ACL diferentes — bloqueia a Fase 1
+
+Comparação de privilégios (tabelas, sequences e funções de `public`, excluindo o owner):
+
+| Comparação | Iguais | Diferentes |
+|---|---|---|
+| HML × PROD | 2 | **262** |
+| DEV × PROD | 167 | 94 |
+| DEV × HML | 62 | 258 |
+
+| Padrão | PROD | HML | DEV |
+|---|---|---|---|
+| `service_role` em tabelas / funções | CRUD completo + EXECUTE | **removido** (só MAINTAIN/REFERENCES/TRIGGER/TRUNCATE; sem EXECUTE) | completo |
+| `anon` / `authenticated` em tabelas | CRUD amplo protegido por RLS, sem os 4 privilégios residuais (131 aplicada) | mínimo | amplo, com resíduo (131 não aplicada) |
+| owner de `public` | 100% `postgres` | 100% `postgres` | 77% `supabase_admin` |
+
+Consequência: a cadeia de catch-up do DEV (126–137 → 162–169) falha no precheck da 131 (DEV com ACL
+diferente do estado que a 131 pressupõe). Igualar as estruturas exige escolher **uma referência de ACL**:
+
+- **A) PROD como referência (recomendado):** é o estado que roda em produção; DEV e HML recebem os grants de PROD
+  nos objetos compartilhados; objetos que só existem em HML/DEV (139–169) mantêm os grants definidos nas migrations.
+  Corrige o `service_role` ausente em HML.
+- **B) HML como referência:** mais restritivo, mas `service_role` sem grants pode quebrar rotinas server-side;
+  em PROD removeria CRUD direto de anon/authenticated (risco de quebrar fluxos do app que leem tabelas diretamente).
+- **C) Repositório como referência:** recriar o DEV do zero aplicando a cadeia sobre os defaults do Supabase e depois
+  gerar migrations de ACL para HML/PROD convergirem a ele (mais lento; mais "limpo").
+
+Evidências: `C:\PedidoPrime\Preservacao\pp-env-convergence-17-dev-catchup\` (backup do DEV, dry-run, diffs de ACL).
+Script DEV-only preparado: `scripts/dev/env-parity/dev_owner_alignment.sql` (não executado de forma persistente).
+
 ## 6. Decisões humanas necessárias
 
 | ID | Pergunta |
