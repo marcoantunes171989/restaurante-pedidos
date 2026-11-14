@@ -203,6 +203,19 @@ describe("reescritas da 162: última definição anterior + EXATAMENTE uma chama
     }
   });
 
+  it("pré-imagem alternativa: SOMENTE pub_criar_pedido_v2 aceita também o corpo PROD-exact da 166, e o precheck compara as duas", () => {
+    const json = sql162.match(/\$guard_targets\$([\s\S]*?)\$guard_targets\$/)[1];
+    const preimage = JSON.parse(json);
+    const withAlt = preimage.filter((row) => row.alt_preimage_md5);
+    expect(withAlt.map((row) => row.signature)).toEqual([
+      "public.pub_criar_pedido_v2(bigint, text, jsonb, integer, bigint, text, text, text, text, text, numeric, text)",
+    ]);
+    const def166 = finalDefinition(parseFunctionDefs([PROD_EXACT_V2_MIGRATION]), "pub_criar_pedido_v2", 12);
+    expect(withAlt[0].alt_preimage_md5).toBe(md5(def166.body));
+    expect(sql162).toMatch(/is distinct from \(v_target->>'preimage_md5'\)\s*\n\s*and md5\(replace\(v_src, E'\\r', ''\)\) is distinct from coalesce\(v_target->>'alt_preimage_md5', ''\) then/);
+    expect(sql162).toMatch(/migration 169 DEVE ser\s*\n\s*--\s*aplicada na MESMA janela/);
+  });
+
   it("guard ANTES de qualquer mutação de negócio em cada função reescrita", () => {
     for (const entry of targets) {
       const def = finalDefinition(parseFunctionDefs([RUNTIME_MIGRATION]), entry.name, nargsOf(entry.id));
@@ -358,7 +371,11 @@ describe("migration 164 — atualização incremental do probe (manifesto 79 ent
     // sha256(readMigration(...)) é calculado sobre o texto já normalizado para
     // LF por readMigration/lf — portanto comprova integridade do conteúdo
     // normalizado, não identidade byte a byte do arquivo original em disco.
-    expect(sha256(sql162)).toBe("6cd6c5565c6ad7ae5b076733513be433d971bc0c6189239dc45fa1db3e9975d6");
+    // 162 revisada em 2026-11-14 (ainda não aplicada em nenhum ambiente):
+    // precheck passou a aceitar a pré-imagem PROD-exact da 166 só para
+    // pub_criar_pedido_v2 (alt_preimage_md5). Hash anterior:
+    // 6cd6c5565c6ad7ae5b076733513be433d971bc0c6189239dc45fa1db3e9975d6.
+    expect(sha256(sql162)).toBe("772ab945bb889570e5c8cea54fa88dc0c936bc62c2baac7e0ed120d76f0e7321");
     expect(sha256(sql163)).toBe("574880830ec0e84f5bc069748f2148985c116a5b157093b391604c377186c6c9");
   });
 

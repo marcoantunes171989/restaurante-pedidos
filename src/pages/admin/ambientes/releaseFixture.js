@@ -36,8 +36,8 @@ const MIGRATIONS = [
     filename: "162_db_release_runtime_hardening.sql",
     kind: "Bootstrap PDB",
     identity: {
-      gitBlob: "aff3b1807a8105c59384b62e36418385cf03a952",
-      sha256: "6cd6c5565c6ad7ae5b076733513be433d971bc0c6189239dc45fa1db3e9975d6",
+      gitBlob: "5dc79fc49daadecaf7e34f2dad722da1c25297ce",
+      sha256: "772ab945bb889570e5c8cea54fa88dc0c936bc62c2baac7e0ed120d76f0e7321",
     },
     classification: "PROHIBITED",
     status: "NOT_APPLIED_HML",

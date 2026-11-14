@@ -43,6 +43,19 @@ Caminhos possíveis (decisão humana):
 > separada que aplica o restante da 162 sem a reescrita da v2 em ambientes PROD-exact, seguida da 169.
 > Ordem por ambiente: HML `162 → 163 → 164 → 169` (a 166 vira desnecessária ali; se aplicada, exige o GUC
 > `app.pp_allow_pub_v2_overwrite`); PROD depende da decisão acima.
+>
+> **Decisão tomada (2026-11-14): opção (1) — aceitar a pré-imagem 166 na 162.** O precheck da 162 ganhou
+> `alt_preimage_md5` (`8290a354…`) **somente** para `pub_criar_pedido_v2`; demais funções seguem com pré-imagem única.
+> Novo sha256 (LF) da 162: `772ab945…` (antes `6cd6c556…`; a 162 não estava aplicada em nenhum ambiente).
+> Em PROD/DEV a 162 instala o corpo 134 + guard e a **169 deve ser aplicada na mesma janela de manutenção**.
+> Ensaio com ROLLBACK no laboratório local: `166 → 162 → 163 → 164 → 169` → probe `inventoryComplete=true`;
+> caso negativo (corpo desconhecido) → precheck da 162 falha fechado.
+>
+> | Ambiente | Corpo atual da v2 | Sequência |
+> |---|---|---|
+> | HML | 134 (`fab6da07`) | `162 → 163 → 164 → 169` |
+> | PROD | 166 (`8290a354`) | `139 … 161 → 162 → 163 → 164 → 169` (mesma janela para 162…169) |
+> | DEV | 166 (`8290a354`) | `162 → 163 → 164 → 169` após a reconstrução da Fase 1 |
 
 **2.2 Inventário 163+ desatualizado.** *(resolvido junto com a 169: lista 163–169)* `src/lib/supabase.migration162.test.js` fixa a lista `163–164`;
 agora existem 163–168. Atualizar a lista **junto** com a decisão de 2.1 (é um gate de política).
