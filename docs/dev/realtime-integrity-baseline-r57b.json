@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 1,
+  "project": "Pedido Prime",
+  "microgate": "10D-R57B",
+  "scope": "DEV_LOCAL",
+  "baselineType": "CURRENT_STATE",
+  "branch": "feat/pp-local-dev-foundation",
+  "head": "b56aeccfcba63e87c4f214d3db49095c8d6dd54f",
+  "historicalPreR57HashStatus": "NOT_VERIFIED_HISTORICAL",
+  "fileCount": 33,
+  "realtimeAst": {
+    "total": 44,
+    "array": 4,
+    "unsubsPush": 40,
+    "guardAB": 29,
+    "guardAOnly": 7,
+    "guardBOnly": 0,
+    "unguarded": 8,
+    "escutarImpressoras": {
+      "guardA": true,
+      "guardB": true
+    },
+    "escutarImpressoesCozinha": {
+      "guardA": false,
+      "guardB": false
+    },
+    "verifiedViaAst": true,
+    "verificationMethod": "@babel/parser + @babel/traverse (actual AST, not visual inspection)"
+  },
+  "concurrency": {
+    "pid9500Historical": "informational_reference_only",
+    "pid9500CurrentlyExists": true,
+    "pid9500Note": "node.exe PID 9500 observed running launcher.mjs against this repo directory at manifest time; not terminated or inspected beyond process listing; write activity NOT_VERIFIED"
+  },
+  "files": [
+    {
+      "path": "src/App.jsx",
+      "sha256": "f626069847b928d56edb85ca8fffd04839501627f8a857d84f5b63aa5109f432",
+      "bytes": 1836246,
+      "gitState": "modified"
+    },
+    {
+      "path": "src/lib/supabase.js",
+      "sha256": "28d74634a98458b627fab600da95b72bf173a125a88da9334a62675970c44580",
+      "bytes": 217542,
+      "gitState": "modified"
+    },
+    {
+      "path": "tests/access-toggle-realtime.test.js",
+      "sha256": "75fc6f33d82f928112c0e3e3ac5ac6254473ed8b3537b4503d0684128c70bb8f",
+      "bytes": 19378,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/acessos-realtime-lifecycle.test.js",
+      "sha256": "b5f72e795d34766a83e8c621acddbd1c275c7e7a91cebaeb1b95ef16282fbbf4",
+      "bytes": 17660,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-bootstrap-core-lifecycle.test.js",
+      "sha256": "254b23835a2686166899a21af407c4ac850f7ad35c7224a31585cb3b8c7aad98",
+      "bytes": 16486,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-caixa-pagamentos-lifecycle.test.js",
+      "sha256": "72617f87fb49b17becde6cdf9ee22852441642b27f8109d8e3204fecfcca801f",
+      "bytes": 17886,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-categorias-lojas-lifecycle.test.js",
+      "sha256": "62bf9f690ad0ec6744aa03f33ee2a9f43e18f5b2337d65aaf21a36b2f5b56f7b",
+      "bytes": 25014,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-promocoes-opcoes-lifecycle.test.js",
+      "sha256": "ccb331b02f9ae2611e9909e8f53a4a462a08fd2f474225dfd4228083a5ec66de",
+      "bytes": 29828,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-dispositivos-polling-lifecycle.test.js",
+      "sha256": "6be3662e71576ebe87be3a11fd22feeda1a90edd3db3046eaa53406eb3c269fc",
+      "bytes": 28976,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-comandas-lifecycle.test.js",
+      "sha256": "114f2f17be651e7160e0c4cf63c110bf539ca71f3269a1e747e55bbfbf2b9dd0",
+      "bytes": 31559,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-assinaturas-lifecycle.test.js",
+      "sha256": "37c2cfd2ef41e845365d7db5438b1801e0a1c2435ea3c5157c8447cd16849019",
+      "bytes": 32531,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-fiscal-icms-lifecycle.test.js",
+      "sha256": "cc2d40a72f7ccaea14b2f4748fcffccbd3649a5b70b2abb53e3c404710047805",
+      "bytes": 32278,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-fiscal-ncm-lifecycle.test.js",
+      "sha256": "0917b33031513e1b5fb81b93d50392519e65a9f393ec97a89e99e58183d4152d",
+      "bytes": 31749,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-fiscal-cfop-lifecycle.test.js",
+      "sha256": "1f24aa23b7819f24fdcd95c882fecc022213490f6057d4d845702a30817ec479",
+      "bytes": 32414,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-fiscal-pis-lifecycle.test.js",
+      "sha256": "6a2181d075ba4cc69107e94b5e76a819e8731d098de8d47e860a78dc6bbb938d",
+      "bytes": 32900,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-fiscal-cofins-lifecycle.test.js",
+      "sha256": "c59cdf43cf52c80329db7ce5d5a95b486d4182c298d3754146345f9e7197f6e9",
+      "bytes": 33721,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-fiscal-ipi-lifecycle.test.js",
+      "sha256": "5610d54def0fd0b5cb842e066c0096ba2c6a5f1b7536633119ab5d2c354f28b4",
+      "bytes": 33979,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-fiscal-cest-lifecycle.test.js",
+      "sha256": "62f8a0543629008e6e60a3968a9117eb011cfd5b72047b28f02c9863b975ec4c",
+      "bytes": 34223,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-fiscal-lote-log-lifecycle.test.js",
+      "sha256": "e40b890ce49274b2cd7f5ee2df63456efbbff9a9d1b562ddf33a5eea1c27409a",
+      "bytes": 35725,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-cat-ncm-lifecycle.test.js",
+      "sha256": "8321f94249ae79ce25c39be02fefff725704b69b346f4b1616accad50e46b5b3",
+      "bytes": 35292,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-cat-cest-lifecycle.test.js",
+      "sha256": "60ac9afb4ed29a6b93bb2fd7f8dd52c161ced198d588133299879d02b7b79157",
+      "bytes": 36147,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-cat-cfop-lifecycle.test.js",
+      "sha256": "9c0dad3e0692b71b4aa88e4247a8686e427b8c062649b67ab7ecc0acdaa1bd09",
+      "bytes": 36506,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-cat-cst-icms-lifecycle.test.js",
+      "sha256": "2dcafacecca16b5f17e816981128f5b4b2ebb5863f70448023a6de547b07ce88",
+      "bytes": 36974,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-cat-csosn-lifecycle.test.js",
+      "sha256": "b54668951cbda5a6f095b886d47409e83cbd440b84ab9a7c0d88040980a10344",
+      "bytes": 36697,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-cat-cst-pis-lifecycle.test.js",
+      "sha256": "9d62b7edf27c37d0d6d5a5c346780ed3ae7b65a254758f5ec4e649f46032f0a7",
+      "bytes": 37212,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-cat-cst-cofins-lifecycle.test.js",
+      "sha256": "9a041e99a5917f73c894e6146cfc5ed7efdeed802fbcc01e2c644b3723068721",
+      "bytes": 37972,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-fiscal-regras-lifecycle.test.js",
+      "sha256": "cb7e08cd5e393d18496fff2ae5baf3b6896be4e6868d8eec3e8022cf8846be7e",
+      "bytes": 39204,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-fiscal-regra-versoes-lifecycle.test.js",
+      "sha256": "95cba3733bb70c87df742bdced205fa6e0a9f0f5c5540d7db6b725330e2711d1",
+      "bytes": 40072,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-loja-fiscal-regras-lifecycle.test.js",
+      "sha256": "47ed3354aa4e18e57736085c1fa3155350fcb9ab9eb6d4cd13a19688dce77003",
+      "bytes": 41105,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-fiscal-templates-lifecycle.test.js",
+      "sha256": "cf8bafe53a06bf22249f6a0b33b4260607cf1c9e277c016e0c49ca99d553c65b",
+      "bytes": 35676,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-fiscal-template-regras-lifecycle.test.js",
+      "sha256": "785289c7d84e302ff7da7ecb19336ff66954ca1243bcb70ecdc7ed070fbbab51",
+      "bytes": 36464,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-setores-cozinha-lifecycle.test.js",
+      "sha256": "7260d7f4ba49769e803d4a6346ecd4b95c9fdd31ab73358ed93d9408940d0be4",
+      "bytes": 37422,
+      "gitState": "untracked"
+    },
+    {
+      "path": "tests/realtime-impressoras-lifecycle.test.js",
+      "sha256": "9808f75f8382ebe99fe5164e8532314c9d5184ac607b12530216d7b4eb9afa15",
+      "bytes": 30668,
+      "gitState": "untracked"
+    }
+  ]
+}

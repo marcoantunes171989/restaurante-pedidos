@@ -1,0 +1,1154 @@
+{
+  "id": "pp-replay-compat-p2-v1",
+  "version": "1.0.0",
+  "package": "PP-DEV04-R5B-R28-REPLAY-COMPATIBILITY-CERTIFICATION",
+  "created_for": "feat/pp-local-dev-foundation",
+  "source_head": "e9458a6ef0e4549b9defc9fb001561d220bfe924",
+  "migrations_applied_total": 139,
+  "last_migration": 161,
+  "historically_excluded_count": 17,
+  "out_of_scope": [
+    {
+      "number": 162,
+      "filename": "162_db_release_runtime_hardening.sql",
+      "sha256": "6CD6C5565C6AD7AE5B076733513BE433D971BC0C6189239DC45FA1DB3E9975D6",
+      "eligibility": "OUT_OF_SCOPE_R28"
+    },
+    {
+      "number": 163,
+      "filename": "163_app_alternar_loja_usuarios.sql",
+      "sha256": "574880830EC0E84F5BC069748F2148985C116A5B157093B391604C377186C6C9",
+      "eligibility": "OUT_OF_SCOPE_R28"
+    },
+    {
+      "number": 164,
+      "filename": "164_db_release_write_coverage_probe.sql",
+      "sha256": "D9C810D66C28A7BB13AC2DAC8040D19CAF0F4052973BA55DECB4253B83DEF6EA",
+      "eligibility": "OUT_OF_SCOPE_R28"
+    }
+  ],
+  "historically_excluded": [
+    {
+      "number": 2,
+      "filename": "002_dados_iniciais.sql",
+      "sha256": "44A43312374B2D8A42637C67A5C18CC2F17B78F656D29103B5D9583C9F72A8E0",
+      "eligibility": "HISTORICALLY_EXCLUDED",
+      "historically_excluded": true
+    },
+    {
+      "number": 15,
+      "filename": "015_demo_seed.sql",
+      "sha256": "D6B5B1E09A6EA8905EF74D04D13131323F33E27DD6E04D4720B8FD22664B0531",
+      "eligibility": "HISTORICALLY_EXCLUDED",
+      "historically_excluded": true
+    },
+    {
+      "number": 16,
+      "filename": "016_fix_categorias_e_reseed.sql",
+      "sha256": "70BA1DA3EE26B052A274FEC0AFB1C6EDF03E824BA4821DBE0098323CFF6E092E",
+      "eligibility": "HISTORICALLY_EXCLUDED",
+      "historically_excluded": true
+    },
+    {
+      "number": 46,
+      "filename": "046_seeds_demo_modulos.sql",
+      "sha256": "8D5272EAA3AE5DEB85D7D6E144E1259C1E5B4D15F6DE1ACD597B9B703B889320",
+      "eligibility": "HISTORICALLY_EXCLUDED",
+      "historically_excluded": true
+    },
+    {
+      "number": 49,
+      "filename": "049_rls_rollback.sql",
+      "sha256": "65680FA55E870291BA5FF1009FDC18B2042DBDCABFCB336475B17DFEC26F7167",
+      "eligibility": "HISTORICALLY_EXCLUDED",
+      "historically_excluded": true
+    },
+    {
+      "number": 64,
+      "filename": "064_push_notificacoes.sql",
+      "sha256": "812058153A20EA2DC465F216A3CD3FAE6D58D91532781A28C0036C2FE0B835E5",
+      "eligibility": "HISTORICALLY_EXCLUDED",
+      "historically_excluded": true
+    },
+    {
+      "number": 126,
+      "filename": "126_reparo_acl_sessao_iniciar.sql",
+      "sha256": "1F5B7126A5A18766DDD209AEE044BB501D4E4CE9C3F91B4B5773937EB5CA3E9B",
+      "eligibility": "HISTORICALLY_EXCLUDED",
+      "historically_excluded": true
+    },
+    {
+      "number": 127,
+      "filename": "127_reparo_acl_sessao_encerrar.sql",
+      "sha256": "661D96E1CF8CA6022141C7A522F854E88CEFAB4A9586BB3E00CDAD4538EECB8D",
+      "eligibility": "HISTORICALLY_EXCLUDED",
+      "historically_excluded": true
+    },
+    {
+      "number": 128,
+      "filename": "128_reparo_acl_fidelidade_publica.sql",
+      "sha256": "892C1303433461D0D4BC607A958D2092279118DAFC52A3084F6E4E9424E01BD2",
+      "eligibility": "HISTORICALLY_EXCLUDED",
+      "historically_excluded": true
+    },
+    {
+      "number": 129,
+      "filename": "129_hardening_fila_impressoes.sql",
+      "sha256": "9A93EC996C30E04348CA2544422252EC51CD168051E66683AA0AE56D5487152B",
+      "eligibility": "HISTORICALLY_EXCLUDED",
+      "historically_excluded": true
+    },
+    {
+      "number": 130,
+      "filename": "130_reparo_acl_helpers_tenant.sql",
+      "sha256": "4C674248454AFEE01F13F809C72F8E7F0461C8EF883A6CBE460377B8928E5E0A",
+      "eligibility": "HISTORICALLY_EXCLUDED",
+      "historically_excluded": true
+    },
+    {
+      "number": 131,
+      "filename": "131_canonical_application_table_acl_hardening.sql",
+      "sha256": "B52F23523B86D35E3E60F905B28B544B82529201C71058A44A9F4D4272BE7278",
+      "eligibility": "HISTORICALLY_EXCLUDED",
+      "historically_excluded": true
+    },
+    {
+      "number": 133,
+      "filename": "133_reparo_acl_formas_pagamento.sql",
+      "sha256": "34B4EAB4B7C230CC186769230A02293EE823FF39444C643221ABE4E9D6A2FCA6",
+      "eligibility": "HISTORICALLY_EXCLUDED",
+      "historically_excluded": true
+    },
+    {
+      "number": 134,
+      "filename": "134_pub_criar_pedido_v2.sql",
+      "sha256": "5D6294E180456E60F6A74AACECFD80A2EC20DDFCA8D73A18F5EFDFDB88BDFC2E",
+      "eligibility": "HISTORICALLY_EXCLUDED",
+      "historically_excluded": true
+    },
+    {
+      "number": 135,
+      "filename": "135_reparo_acl_super_admin_contexto.sql",
+      "sha256": "BDB0C8840ADE8FD29E31266790449FB9781449435C09A6D4826DC3B3007AD3DA",
+      "eligibility": "HISTORICALLY_EXCLUDED",
+      "historically_excluded": true
+    },
+    {
+      "number": 136,
+      "filename": "136_reparo_acl_grants_relatorios_e_modulos.sql",
+      "sha256": "9447F62430F318C68FED4598BD824307BA9868636C18213EF95773C22D2120EE",
+      "eligibility": "HISTORICALLY_EXCLUDED",
+      "historically_excluded": true
+    },
+    {
+      "number": 137,
+      "filename": "137_hardening_tab_impressoras.sql",
+      "sha256": "ED00547D46B7D10DC1610A4C4C1F102150787BFC8957E111FA10125929E1CF69",
+      "eligibility": "HISTORICALLY_EXCLUDED",
+      "historically_excluded": true
+    }
+  ],
+  "eligible_migrations": [
+    {
+      "number": 1,
+      "filename": "001_criar_tabelas.sql",
+      "sha256": "E9CF23C7A17CCE63EF7CDC92D913FF54294AE00042538334701D23B6A382A706",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 3,
+      "filename": "003_politicas_acesso.sql",
+      "sha256": "945B9286EC382D4C91CE13133F3DFB01F36A38F04FE4EFA58FAABCE6CAD62A9F",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 4,
+      "filename": "004_habilitar_realtime.sql",
+      "sha256": "620E0B109ED675E9CCA0469529E2BD847737350841A6E1868C83CF9AED3605FF",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 5,
+      "filename": "005_status_entregue.sql",
+      "sha256": "28240C244763E23F294FDBC8918B97955846C3CE6359944EC11CFE9D250BEB89",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 6,
+      "filename": "006_pagamentos_estoque.sql",
+      "sha256": "703BE6C8679C707A8D0DE1FE46535BAE9B475DF63F4932905A1494C40B87D378",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 7,
+      "filename": "007_delete_policies.sql",
+      "sha256": "08714230371184C26AA76F39C7B76635D4F2C32E4BD19B2C4FF2C8B51765DC9B",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 8,
+      "filename": "008_cancelamento.sql",
+      "sha256": "00034D2301C44165251FAC6BB416536E23BF275F58D0E5835D32EBF877A481F1",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 9,
+      "filename": "009_estagios_tempo.sql",
+      "sha256": "DCE96FBA492D58FBD6DC50376939787B1F56611F847AA02CFAA39DE1F720A173",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 10,
+      "filename": "010_categorias.sql",
+      "sha256": "BF36D8447E5A898E3ECA66CF4BC1C2D03518C883EAC66F49AC547C15A7738A13",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 11,
+      "filename": "011_multiloja.sql",
+      "sha256": "1462D2F611456B47573FAD9A377EDF259D9ADA2C84556A09A0358D17CC638FF5",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 12,
+      "filename": "012_saas.sql",
+      "sha256": "A1E9A84366E51E91CCF17E7D665E605F945F5F41AB07EE9E2C3FDB1BCFAE2C72",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 13,
+      "filename": "013_super_admin.sql",
+      "sha256": "154BFBE0955A957DE506C20DFAE600AC2F818787BFFE6C1247C5F091E1F5E76E",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 14,
+      "filename": "014_cargos.sql",
+      "sha256": "7C9D3CD2A2A4F561716754DC9EBE6432867BCC5F6BCF9B3B4A7BEC511BFB44D9",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 17,
+      "filename": "017_remove_empresas_antigas.sql",
+      "sha256": "38423CE6DD8CFDE8A6A384F386D4BB7F5F55CB7114EF2FD27C7AD93C5F483625",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 18,
+      "filename": "018_imagens_produtos.sql",
+      "sha256": "C065F1F2977CCA1EAC52B1F094179A1B83DEC3EB528DD541568476B6DD64CC8F",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 19,
+      "filename": "019_comandas.sql",
+      "sha256": "558A8FC5FF3D6AD78817BA8C77B658B9FB8D15B3CE6A1A4AF02C157D17699106",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 20,
+      "filename": "020_comandas_ativo.sql",
+      "sha256": "F270A8F567A8D6ACDC8BFDB44B8D63BB1D5128C44085FDC9628342E5586101ED",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 21,
+      "filename": "021_storage_produto_imagens.sql",
+      "sha256": "ADA12E5635CE35426050C638758E060943409E1AD20D1FA8B01053D2A636505A",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 22,
+      "filename": "022_licenca_empresa.sql",
+      "sha256": "E7014A3C3A7556F4173077FA1A23D56ED89DFC2DB0F0FB2EDE4AF888996BF85A",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 23,
+      "filename": "023_loja_logo.sql",
+      "sha256": "4F7743260047D6107AE87B67347ECC4FEC9F9A3FE5B39DC83798280D69C2886D",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 24,
+      "filename": "024_dispositivos.sql",
+      "sha256": "863347B659575533EC39EB5EFF2076D8B8053915A0A55D74B8C37B094894E129",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 25,
+      "filename": "025_loja_documento.sql",
+      "sha256": "03B680358A15B9F2993113C595C841774057A06EB79CAED7A1A63D218C95191A",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 26,
+      "filename": "026_loja_modo_uso.sql",
+      "sha256": "8537AC7372ADBE133FF0313486314C34088D07F1689906981E7EA7BF5A90D025",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 27,
+      "filename": "027_mesas.sql",
+      "sha256": "90277BF96135F989866A8C24D3CDF095AE4A01D01E5BC5844A6F3869D8E6CC57",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 28,
+      "filename": "028_clientes.sql",
+      "sha256": "B474A413A903DAE078D1347927F32374749981D1E43680EEBF52F3B99312A45F",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 29,
+      "filename": "029_produto_adicionais.sql",
+      "sha256": "890EC349E6D947F3BE5288F9D31825EAC0821F233CDC9CE4EC859BD45EC5BCB4",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 30,
+      "filename": "030_dispositivo_mesa.sql",
+      "sha256": "CBA3A119117FE775B715222639F794DDFBE9A53A66953355102B7E011E52EBA0",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 31,
+      "filename": "031_licenca_validade_historico.sql",
+      "sha256": "8EC6765EF8CB3EE8D2AF056C86E9BD3B93D5293A4D26E0441B85A90E29AFA200",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 32,
+      "filename": "032_permissoes_por_acao.sql",
+      "sha256": "BC60F7AD0D9561A704397E2D88AF34217DB9340DAB16E5DA9B62A8FE302AF182",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 33,
+      "filename": "033_cardapio_externo_config.sql",
+      "sha256": "CB2FB95E38929D5DAC7D2621E8CCBBCAE97F4C262F3D484C9A42D8259ED9A65C",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 34,
+      "filename": "034_produto_estoque_visibilidade.sql",
+      "sha256": "0597108FE75B6019965C44CBAA9700D3412B5D5BF3777B89C33AC91D013DECB2",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 35,
+      "filename": "035_mesa_localizacao.sql",
+      "sha256": "F5D8D683FE44FEC3117D7706FC51726A933CCEDDDA9ECD8DC50191339B6E5C1F",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 36,
+      "filename": "036_estoque_movimentos.sql",
+      "sha256": "D69EF29D49331CCD0A6BD570FFED1C2D8E543E144733F8CC6F9736878DF20D99",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 37,
+      "filename": "037_saas_planos.sql",
+      "sha256": "1C76DF661E4BD303C04A1392B1EC50B5B8D21C1B3C48B6DBF5A7FC0EFCB6EBCE",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 38,
+      "filename": "038_produto_destaque.sql",
+      "sha256": "6B0D5FD213A4AC51033729B5D2DC4BD78F4B1B92569B2A32FBB4BF12B72414B3",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 39,
+      "filename": "039_promocoes.sql",
+      "sha256": "BA59EF96382AA5AA5F662CE1BE20F32F240F946208AB560D41052B1C69A3DC66",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 40,
+      "filename": "040_adicionais_grupos.sql",
+      "sha256": "E1688705FFC37124985406B1586304455778376D05DE494ACA83C3DD0205CBB5",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 41,
+      "filename": "041_setores_cozinha.sql",
+      "sha256": "33126D5C397538803AA514B80FCAB88A8B53F672B3BCDF74C97E2AD9D831DCB6",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 42,
+      "filename": "042_caixa.sql",
+      "sha256": "28F909DD967112D35CC0427255DE141E3DE67DB9FFE3A276F3351576F5CDE09F",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 43,
+      "filename": "043_fidelidade.sql",
+      "sha256": "0931C92C7BC0C541C5FA5ED0A13D14B2E94C37E23F251DFC87B862B615725FA9",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 44,
+      "filename": "044_chamados.sql",
+      "sha256": "8F406E07158A3A3A33C3803D5267B887DE51BBDD2C5376ECBD6D768DDC4D19D4",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 45,
+      "filename": "045_auditoria.sql",
+      "sha256": "FBD2BDBF7E1C620F4A1C0763C4312955108B333A49FF76022EB27150E53DD1C9",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 47,
+      "filename": "047_auth_jwt_hook.sql",
+      "sha256": "10F88C6884851014204F8C34DB6ACCE3A324D7EBEBD4A1C58E59CB59FCB51D25",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 48,
+      "filename": "048_rls_enforce.sql",
+      "sha256": "DCE9ED666B840547F2532E671C92744D80A8A79DC469A9A829B25038847899DA",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 50,
+      "filename": "050_cardapio_publico.sql",
+      "sha256": "E6D0498F11D3049661BDA5E5E3BC48BC8C12D8168773E5F125E7CC69C10090F4",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 51,
+      "filename": "051_fix_auth_hook_grants.sql",
+      "sha256": "2D742FF56DC04803E0438AD7AD5E8F5A0E9BFFA51EC643ABA92A8CA5FFF7BBA6",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 52,
+      "filename": "052_fix_rls_hook_e_cardapio.sql",
+      "sha256": "AD40AD605A461CBD6820D2FE0732C21D543A3B0A8E5FB6507C0D277A815A846F",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 53,
+      "filename": "053_auditoria_gerencial.sql",
+      "sha256": "B2800DAB7B8C4741B076FEA9335541ED91B7244CABF856BFEB7F6F0CD4FC173D",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 54,
+      "filename": "054_setores_cozinha_indices.sql",
+      "sha256": "65F733A08212ECB803179E57D43D7D37191A6228B0EE9DE06BAA045B010CCE0C",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 55,
+      "filename": "055_pedido_setor_status.sql",
+      "sha256": "E14CA6EE3C510847A12FC9CF512E94C863C7113CC86661F904765E262CBF2F8E",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 56,
+      "filename": "056_fix_pub_criar_pedido_id.sql",
+      "sha256": "26A8EB87AD4C8DBE1DC9A648FDFCB7004BD612D6C579B9BBEDAAF8045853C71D",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 57,
+      "filename": "057_pub_buscar_cliente.sql",
+      "sha256": "7763D3A99322B68952217F8589E3008AAC1AA95583A98785AE54CCCC64E05751",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 58,
+      "filename": "058_realtime_produtos.sql",
+      "sha256": "3D702B8AAA9DD708D275EC63A4FB69D0045FBEE796A8EAAF910984AEF2446AFC",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 59,
+      "filename": "059_pesquisa_satisfacao.sql",
+      "sha256": "8ADA69F1C21D3E094ED98C8E3E14AAFCCDDB1D3575C454CB058BF272661ADCE8",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 60,
+      "filename": "060_crm_config.sql",
+      "sha256": "EE749911BC3B53AEE4C9267D497D5AE9C0D087BB2914CEFBAF9D12F38835E3BF",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 61,
+      "filename": "061_pedido_pagamento.sql",
+      "sha256": "A45E7C076BA07B643C5838146149E44DF53E2BAD79B693DE9B23CFB2CD46DC6E",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 62,
+      "filename": "062_promocao_produtos.sql",
+      "sha256": "B3C6FA4B5B45375F0A9ABD8455AE5F3FAC44F7D83B52CACC540EE3D97F8EC5AC",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 63,
+      "filename": "063_financeiro_lancamentos.sql",
+      "sha256": "1CF5A8FF935EACEE267C869BBC9FC609E464DB44D47DA3241966A4B269CD23BA",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 65,
+      "filename": "065_qr_mesa_validacao.sql",
+      "sha256": "23C32389225239FE617132A8C6DB2FE2B12C3EDC0CCB9B433A0790E7C9ADE841",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 66,
+      "filename": "066_qr_mesa_fix_rls.sql",
+      "sha256": "63AE10ACE2FE87563CDCC1FB9890587D25CFE01A61B655FB9BCFD19B40261450",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 67,
+      "filename": "067_status_mesa_ocupada.sql",
+      "sha256": "C96B46D1F370CC79416161FF55E8569CC296E73052C7E690D92BF73220F67FE8",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 68,
+      "filename": "068_produto_categoria_id.sql",
+      "sha256": "FFEC879DE4C035FCFF744E8BAFB7D2CADBE5EA0D49748819075F4CE759A72DF1",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 69,
+      "filename": "069_categoria_id_diagnostico.sql",
+      "sha256": "590DE4EB614326524DC97B9916C53E09AB8A65C41036CA39B53B4EB328795BE1",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 70,
+      "filename": "070_auditoria_categorias_produtos.sql",
+      "sha256": "A138F59DE3B58ED5DD6FADC70D5FD2BA4116D8EAAB20E9ECB8FD002F28DB67FC",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 71,
+      "filename": "071_pedido_troco.sql",
+      "sha256": "0C000AD4C5853BEA03AD294558DC3744514B929B658386D574F8019047AE8386",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 72,
+      "filename": "072_leads.sql",
+      "sha256": "868E32D457AB0FEE52E961BBC4D5CF09BBEB20FD0BF57DEFCAFCCE634111AB5C",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 73,
+      "filename": "073_fidelidade_resgate.sql",
+      "sha256": "C8A717BC6766D2F7CAD8E9584CA5FB2A1AA6003ED18A82E8DEECC00641644BBF",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 74,
+      "filename": "074_fidelidade_regra_publica.sql",
+      "sha256": "FA24D6256F958ACAF0E480CF4761116726EFEBC11E38C4397AC460226D0C6DAE",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 75,
+      "filename": "075_cupons.sql",
+      "sha256": "1ECCBD5434C22E405626748360D797A4BE7E6843AC755DFF9AF96347952EC19E",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 76,
+      "filename": "076_cupons_canal_horario.sql",
+      "sha256": "41860327288B8C14F38734B971139FED05B638926FA088F0A1E85510A1732C77",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 77,
+      "filename": "077_setores_impressora_fila.sql",
+      "sha256": "508063482DBBF0BE209D0122C9768F79DA8AF30F02FE72AA5740BFEB48B619F6",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 78,
+      "filename": "078_tab_impressoras.sql",
+      "sha256": "564B821ED4299F8A9415606ECFB037E090F96EC42BD85F26EE78A9CF73B84B60",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 79,
+      "filename": "079_produto_fiscal.sql",
+      "sha256": "726CB0E7318150C9E778E231216D51F14C3A3874C749BAC155B587590CED9112",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 80,
+      "filename": "080_fiscal_perfis.sql",
+      "sha256": "4BF39866DD0D56E2C256ECC03F0F63F50D4C4F6B8854947A546A8AC28F16FF75",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 81,
+      "filename": "081_fiscal_cadastros.sql",
+      "sha256": "A8638D09AA972AA65524E2B88454C9A81C28125237E67F03D92D8A6D4BD5D3EB",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 82,
+      "filename": "082_fiscal_cadastros_fase2.sql",
+      "sha256": "3A44104C319FC5A803AAE15DDB61BAD001BBB3057F6202EE94F354AC0E802ED6",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 83,
+      "filename": "083_fiscal_ncm_tipo.sql",
+      "sha256": "571D805CCEF3EC5FAD56B442CC9FB59209FCD083E3CE990E9EC27DD1B518A436",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 84,
+      "filename": "084_fiscal_lote_log.sql",
+      "sha256": "AC8548D7C2031AEFDA9CAAC397CBC3681AD9A96B6EFC89843E7E6311F6859CF2",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 85,
+      "filename": "085_central_fiscal.sql",
+      "sha256": "0FF0D38F2551A1B4348B85B7CDA08991528A06391C8105C9C09A7CE495AF51A3",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 86,
+      "filename": "086_fiscal_regras.sql",
+      "sha256": "2A6B1CCA29F871ECB6E2A6AE073A2C347B82F312EA10C050A9E77008F78B33B0",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 87,
+      "filename": "087_loja_fiscal_regra.sql",
+      "sha256": "AE61AE87FB4591F5F011CA4622DB1D3F9E1D2301F683EE814BB772F61B6B9EA7",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 88,
+      "filename": "088_login_validar_rpc.sql",
+      "sha256": "228171F6BBA996D071F19447462C085661B235E8E3468450D9BF2BDA758D86B9",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 89,
+      "filename": "089_usuario_salvar_rpc.sql",
+      "sha256": "7F75F30510F452A55546425E09D760508CD821DB19F7655582C990B504D712DF",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 90,
+      "filename": "090_admin_senha_usuario_rpc.sql",
+      "sha256": "382566E4234E6340F34BDCBF82D173B50780E2C1547E7DE61BC9E4B9491B2DB3",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 95,
+      "filename": "095_usuarios_cargos_listar_rpc.sql",
+      "sha256": "67FC1682EFB4CB6BB918625002D13679AD2A2361DFF5B7C17EFF76DBDA7FDA36",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 96,
+      "filename": "096_rls_helpers_por_email.sql",
+      "sha256": "2506A02BEAF97B35370A473AE3D422B18CC44D0D4F57CFA83AE30CB56361F33E",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 97,
+      "filename": "097_consistencia_leitura_rls.sql",
+      "sha256": "13587F084D9349AC0189A769CB74539F0D8C765562BE1B7CF0DD0DBA6371282A",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 98,
+      "filename": "098_controle_acessos.sql",
+      "sha256": "1ADA612D5A263E46E38A99560C03B6F4785183CF054C511DFB3DFD0B969F8F2F",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 99,
+      "filename": "099_controle_acessos_fase2.sql",
+      "sha256": "386005640BE6F436F4FC478ABBA4C4FF9FE0FA54F81369D7FE9D1C8C244B450E",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 100,
+      "filename": "100_controle_acessos_permanencia.sql",
+      "sha256": "7146676AB3A7BFD45FBA53C9F7094349DD62DB6D1CD2D412E0E7143C97818E00",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 101,
+      "filename": "101_controle_acessos_bloqueio_dispositivo.sql",
+      "sha256": "69298A5D69D5E5681AED68286BFF8B4B9542A15784E303DF99A26F056905E1FD",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 102,
+      "filename": "102_controle_acessos_somente_super.sql",
+      "sha256": "68C8A61982101BD0CBC1C54184BE587E1383BE3726B5C301675464475E615E5D",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 103,
+      "filename": "103_controle_acessos_filtro_loja_eventos.sql",
+      "sha256": "0C709E304A713B936C737385024008F0DBD76563C5A695FA73C92C560116D69C",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 104,
+      "filename": "104_fiscal_templates.sql",
+      "sha256": "49F7CF609DF70505A76A8894D0C56712990E1BFC3C317CE44D9CD40A88EB8D15",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 105,
+      "filename": "105_produto_config_fiscal.sql",
+      "sha256": "24579806615018603EDF433774440910DC14C8077DA95B7139D48641E3857054",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 106,
+      "filename": "106_fiscal_rls_por_loja.sql",
+      "sha256": "27FBFB663E712B4563694A193D57E85E5F6E8D037693D0B9211DA84B7226C475",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 107,
+      "filename": "107_loja_fiscal_emitente.sql",
+      "sha256": "9275ED7847FDC851B755EE7974E85905F27C111FC83FC6F546A1E4E6B2561FE1",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 108,
+      "filename": "108_fiscal_emitente_constraints.sql",
+      "sha256": "C7D53BE93E4F6FCE5CDDB4D3CD27A03BF40D04D910BF8DCA681A0871F717CFE1",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 109,
+      "filename": "109_loja_fiscal_segmento_flags.sql",
+      "sha256": "58CCB11C48E04B2404DC86757AD664DD3E609C4D174747C987E48A0A44D46E81",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 110,
+      "filename": "110_loja_funcionamento.sql",
+      "sha256": "B793ED34C8B4F6CE7BE733B18626EE3D5F2AB6593927A710CC94DE7A0A95D1DF",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 111,
+      "filename": "111_auth_nao_retornar_senha.sql",
+      "sha256": "F3A84C178A52FF844525ACCBAEC25E28D1A22EADDF006E34B041E8224C75C3DB",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 112,
+      "filename": "112_hash_senhas.sql",
+      "sha256": "D583EF2C7999E310DDA5DC19FE0272DA94F490281A67181DF0AC9C90CF8596E6",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 113,
+      "filename": "113_fix_search_path_pgcrypto.sql",
+      "sha256": "C8F2B7F45548709CEDCC17252D0538503D56CFB4677E777EA3C672CE4167AC50",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 114,
+      "filename": "114_landing_analytics.sql",
+      "sha256": "07FFBB648A651C6B927802242F2AFE4FBD055468FCC4E30438FDC99E5EFC39E2",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 115,
+      "filename": "115_landing_sessions_realtime.sql",
+      "sha256": "61AD9B42E8DFD70084E2C5BF20349E9808045B15CA9B1E18645BA78F4C26B8D6",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 116,
+      "filename": "116_super_admin_contexto_sessao.sql",
+      "sha256": "FD865192C168DF06C53879E4207930104D688F7CA42D5A643E8FC2A5A3C79EB2",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 117,
+      "filename": "117_nfce_emissao_simulada.sql",
+      "sha256": "285E2926504E9328A295835FCF71B96E86132B07CBB042D63DE6DE6C416C3242",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 118,
+      "filename": "118_pagamentos_v2.sql",
+      "sha256": "E95A3AABCFA7EF45F203410F122EDF86251F3A4549FCF0CC80750D76FD660A60",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 120,
+      "filename": "120_auth_bootstrap_minimo.sql",
+      "sha256": "2E7607EC887080505D7219ED0BD0C0DAE3E15465DC36AA89BAEC809DB1358235",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 121,
+      "filename": "121_cupons_admin_seguro.sql",
+      "sha256": "95EFBBFECCF7E88C0C7FF7E7B715F78AEBA3DC7D2818B583E384BA398E4DB223",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 122,
+      "filename": "122_mesas_seguras.sql",
+      "sha256": "8AA423211973F3B3E988F8B0C9FCC4B4EB49358C7DAE2B668BA6D34B1F22E542",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 123,
+      "filename": "123_cardapio_publico_leitura_segura.sql",
+      "sha256": "160EFD9FC8219278D458725C8AAD458CFE65BE8A5FD09E2B56C311C9A6EDF18A",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 124,
+      "filename": "124_catalogo_admin_seguro.sql",
+      "sha256": "34D21C6CF1973FCCE2C232AA08D29819AD2539B8174DD25DA617B9EED23C72D2",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 125,
+      "filename": "125_dispositivos_sessao_seguros.sql",
+      "sha256": "EED6D3F389633DE8759CD9DD9CED2D0DB2B9BAFDFDDB62D0778D4F1DBBC1E868",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 132,
+      "filename": "132_criar_pedido_autenticado_seguro.sql",
+      "sha256": "9DF3BAAC30E4E2B29B5A095BE6CB45744B3FFBB28891CC60A30147F73FF26161",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 138,
+      "filename": "138_release_control_plane.sql",
+      "sha256": "459648ADFC0E7D6E18E666B3231C22FBD809B8E3AF5D8C46C274EB0DB6E9D5F9",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 139,
+      "filename": "139_release_events_timeline.sql",
+      "sha256": "5E2A746068AD68E310F1E8BFE3D5845D0D372C9CE0A124CA5821A3B15D782C65",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 140,
+      "filename": "140_maintenance_state.sql",
+      "sha256": "791191F37032CC0659860B7C74F09F01C7D3BE5F438E122A0C2080918E68D7FA",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 141,
+      "filename": "141_maintenance_operations.sql",
+      "sha256": "EF1BE78CB5BF91F2FB11B381C5ADF65BB9BD4C64F910234B80423DE55C397902",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 142,
+      "filename": "142_maintenance_write_assert.sql",
+      "sha256": "764DF07673537E10CCDE54F79980816F7F2EF7553B34A883E7B6925182AE8D62",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 143,
+      "filename": "143_maintenance_rpc_guard_allowlist.sql",
+      "sha256": "7B599CEF3E1F5055C9C139CC64E57478BB0823A01D5ECF40BBB260C6B1CB4D53",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 144,
+      "filename": "144_maintenance_table_guard_triggers.sql",
+      "sha256": "2AC9E4DEE04BB15CC7D29214265A8C60092E7896C19A313DBC3A5823A5343368",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 145,
+      "filename": "145_maintenance_rpc_guard_cupons.sql",
+      "sha256": "9B15BBAFC5F8B709BE80DA21DA53CF825CDC89ADBDC835BC8253F3981412D339",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 146,
+      "filename": "146_maintenance_rpc_guard_produtos.sql",
+      "sha256": "7BB92A1A04F39ED6CD7C920A52B4DF0AE27F9D85798DA69E73004D8F6C182788",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 147,
+      "filename": "147_maintenance_rpc_guard_admin_final.sql",
+      "sha256": "7731FA151C2D71A06E25D1004BE5A707FD6F9CACE19F4AB5EE2FB49726CEC8D0",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 148,
+      "filename": "148_maintenance_rpc_guard_device_heartbeat.sql",
+      "sha256": "DAF3F65C9EB25B320A2E02FB3DB39678B6F0EC1CACC38A1C2B2C2A371C4D1462",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 149,
+      "filename": "149_maintenance_operation_lifecycle_canceled.sql",
+      "sha256": "B73B304549500E38D596E2BB562773E0114A8701716467F83F47DE3A1921B02C",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 150,
+      "filename": "150_maintenance_operation_registry_core.sql",
+      "sha256": "4EBBAB1558BEDF645EFBFFF3C1001122B01BBD8B3C2B580651AF0338063EE75F",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 151,
+      "filename": "151_onboarding_operation_registry_integration.sql",
+      "sha256": "44A7956E2535ABAC4823F33ADCF08C2444741370B6249ECFEE0A0C64C194D61F",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 152,
+      "filename": "152_checkout_operation_registry_integration.sql",
+      "sha256": "77D2250C614A22C1CC0B94A334A64F1A4B8ADEE0C621CCC11D8EC74F8821CC43",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 153,
+      "filename": "153_maintenance_release_orchestration_core.sql",
+      "sha256": "9DBAC7E075595316C66EAB67555690C08B1440560736B08F707CCEB5B4142B23",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 154,
+      "filename": "154_maintenance_fence_drain_quiescence.sql",
+      "sha256": "87D96A885524EE3FDAA71FA97A50F4FF66BA611D30883F646AB56FC1428BFB73",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 155,
+      "filename": "155_maintenance_fence_drain_quiescence_reconciliation.sql",
+      "sha256": "4035D5AB94707E0663B0C779D4BE31447D21B4A5C144803793149104ECF7392A",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 156,
+      "filename": "156_maintenance_notice_orchestration.sql",
+      "sha256": "3EFDD9E59B182E38827B008BA809EF02B1EDBD8A4BD9A0C8A1C6FE91E12020F5",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 157,
+      "filename": "157_maintenance_smoke_recovery_orchestration.sql",
+      "sha256": "1B1C381CBBE9974FEFF8C5736A53C90E7D279F7EFFF43885AFAB9455FA56A9CF",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 158,
+      "filename": "158_maintenance_smoke_recovery_reconciliation.sql",
+      "sha256": "8410E4E22C6340F9164335F36193382E3653B719FD750346E42399FC46C86BCF",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 159,
+      "filename": "159_maintenance_abort_reopen_orchestration.sql",
+      "sha256": "089938BBC919D822BAAF11EC34CF8D97391BFAAFFF8F63FD5F60ACE691C99681",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 160,
+      "filename": "160_db_release_orchestrator_foundation.sql",
+      "sha256": "C9389B97D596C91E8630F6F3BF9F1B753E6F61D2660CAFBF8E85AA683B0A4B04",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    },
+    {
+      "number": 161,
+      "filename": "161_canonical_session_admission.sql",
+      "sha256": "65784F9B247F6E654A5983945A5CAEBB8EE96F619225DB4F7C0A15A1DE7F3E30",
+      "eligibility": "ELIGIBLE",
+      "historically_excluded": false
+    }
+  ],
+  "p2": {
+    "id": "P2-COMMENT-ONLY-SMOKE-157-158",
+    "version": "1.0.0",
+    "insert_after_migration": 157,
+    "before_migration": 158,
+    "function": {
+      "schema": "public",
+      "name": "app_maintenance_orchestration_smoke",
+      "identity_args": "p_expected_version integer, p_actor_user_id uuid, p_actor_email text, p_reason text, p_metadata jsonb",
+      "language": "plpgsql",
+      "return_type": "void",
+      "security": "DEFINER"
+    },
+    "original_comment_phrase": "Não exige ACTIVE_RELEASE_STATUSES.",
+    "replacement_comment_phrase": "Não exige a constante de estados de release.",
+    "token": "ACTIVE_RELEASE_STATUSES",
+    "m157_sha256": "1B1C381CBBE9974FEFF8C5736A53C90E7D279F7EFFF43885AFAB9455FA56A9CF",
+    "m158_sha256": "8410E4E22C6340F9164335F36193382E3653B719FD750346E42399FC46C86BCF",
+    "m158_expected_sha256": "8410E4E22C6340F9164335F36193382E3653B719FD750346E42399FC46C86BCF",
+    "transformation": "single_dash_comment_line_exact_phrase_replace",
+    "not_a_numbered_migration": true
+  },
+  "forbidden_targets": [
+    "supabase_db_pedido-prime-dev-local",
+    "supabase_db_pedido-prime-dev-local",
+    "127.0.0.1:54422",
+    "volume:supabase_db_pedido-prime-dev-local"
+  ]
+}
