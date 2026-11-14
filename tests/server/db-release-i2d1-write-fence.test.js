@@ -19,7 +19,9 @@ import {
   manifestCanonicalString,
 } from "../../server/db-release-write-fence-manifest.js";
 import {
+  FENCE_REAPPLY_MIGRATION,
   PROBE_UPDATE_MIGRATION,
+  PROD_EXACT_V2_MIGRATION,
   RUNTIME_MIGRATION,
   finalDefinition,
   functionBodyIn,
@@ -41,8 +43,17 @@ const MANIFEST_WFC2_162_HISTORICAL = JSON.parse(
   readFileSync(new URL("./fixtures/manifest-wfc2-162-historical.json", import.meta.url), "utf8"),
 );
 
+// Snapshot do manifesto WFC-2 de 79 entradas embutido no literal da 164
+// (vigente antes da 169 mover RPC:pub_criar_pedido_v2/12 para origin 169).
+// Ver fixtures/manifest-wfc2-164-historical.md.
+const MANIFEST_WFC2_164_HISTORICAL = JSON.parse(
+  readFileSync(new URL("./fixtures/manifest-wfc2-164-historical.json", import.meta.url), "utf8"),
+);
+
 const all = parseFunctionDefs();
-const pre162 = parseFunctionDefs(listMigrations().filter((name) => name !== RUNTIME_MIGRATION));
+// Pré-imagem = migrations ANTERIORES à 162 (não "todas exceto a 162": 166/169
+// redefinem pub_criar_pedido_v2 depois e não fazem parte da pré-imagem).
+const pre162 = parseFunctionDefs(listMigrations().filter((name) => name < RUNTIME_MIGRATION));
 const sql162 = readMigration(RUNTIME_MIGRATION);
 const sql163 = readMigration("163_app_alternar_loja_usuarios.sql");
 const sql164 = readMigration(PROBE_UPDATE_MIGRATION);
@@ -155,7 +166,10 @@ describe("cada entrada RPC/CORE recomputada do SQL real das migrations (sem drif
 });
 
 describe("reescritas da 162: última definição anterior + EXATAMENTE uma chamada de guard", () => {
-  const targets = WRITE_FENCE_ENTRIES.filter((entry) => entry.origin === "162" && entry.kind === "RPC");
+  // A 162 é histórico imutável: os alvos e md5 vêm do manifesto HISTÓRICO da
+  // 162 (não do atual — a 169 reaplicou o guard de pub_criar_pedido_v2 sobre
+  // o corpo da 166, mudando a entrada atual para origin 169).
+  const targets = MANIFEST_WFC2_162_HISTORICAL.entries.filter((entry) => entry.origin === "162" && entry.kind === "RPC");
 
   it("24 funções reescritas (guard simples ou de callee)", () => {
     expect(targets).toHaveLength(24);
@@ -216,11 +230,11 @@ describe("pedido público e RPCs internas de pedido — guardadas na definição
     expect(assertFn).toContain("MAINTENANCE_FENCE_ACTIVE");
   });
 
-  it("as 9 RPCs de pedido do I2C2 têm guard na última definição (a 162); marcar_pago usa o guard de callee do checkout", () => {
+  it("as 9 RPCs de pedido do I2C2 têm guard na última definição (a 162; pub_criar_pedido_v2 na 169); marcar_pago usa o guard de callee do checkout", () => {
     expect(ORDER_WRITE_RPCS).toHaveLength(9);
     for (const name of ORDER_WRITE_RPCS) {
       const def = all.filter((item) => item.name === name).at(-1);
-      expect(def.file, name).toBe(RUNTIME_MIGRATION);
+      expect(def.file, name).toBe(name === "pub_criar_pedido_v2" ? FENCE_REAPPLY_MIGRATION : RUNTIME_MIGRATION);
       expect(guardOf(def.body), name).toMatchObject({ ok: true });
     }
     const pago = finalDefinition(all, "app_pedido_marcar_pago", 3);
@@ -348,13 +362,13 @@ describe("migration 164 — atualização incremental do probe (manifesto 79 ent
     expect(sha256(sql163)).toBe("574880830ec0e84f5bc069748f2148985c116a5b157093b391604c377186c6c9");
   });
 
-  it("o literal jsonb da 164 é IDÊNTICO ao WRITE_FENCE_MANIFEST atual: 79 entradas, sem IDs duplicados", () => {
+  it("o literal jsonb da 164 é IDÊNTICO ao manifesto HISTÓRICO pré-169: 79 entradas, sem IDs duplicados", () => {
     const literal = manifestLiteralIn(sql164);
     expect(literal).toBeTruthy();
     expect(literal.entries).toHaveLength(79);
     const ids = literal.entries.map((entry) => entry.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(literal).toEqual(JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST)));
+    expect(literal).toEqual(MANIFEST_WFC2_164_HISTORICAL);
   });
 
   it("RPC:app_alternar_loja_usuarios/2 presente no literal da 164, origin 163; fingerprint/recomputação do SQL real cobertos pela suíte de entradas RPC/CORE", () => {
@@ -418,7 +432,7 @@ describe("migration 164 — atualização incremental do probe (manifesto 79 ent
     expect(match[1], "regex casou mas sem grupo capturado").toBeTruthy();
   });
 
-  it("postcheck: manifestVersion WFC-2, manifestHash de 64 hex igual ao WRITE_FENCE_MANIFEST_HASH pinado, e rejeição fail-closed da RPC 163 ausente/não verificada", () => {
+  it("postcheck: manifestVersion WFC-2, manifestHash de 64 hex igual ao hash do manifesto histórico pré-169, e rejeição fail-closed da RPC 163 ausente/não verificada", () => {
     const postcheckRe = /do \$\$\n([\s\S]*)\nend \$\$;\s*$/;
     const match = postcheckRe.exec(sql164);
     if (!match || !match[1]) throw new Error("postcheck da 164 não encontrado: regex ancorada não casou ou não capturou grupo");
@@ -429,7 +443,7 @@ describe("migration 164 — atualização incremental do probe (manifesto 79 ent
 
     const pinnedHashMatch = postcheck.match(/manifestHash['"]?\s*is distinct from\s*'([0-9a-f]{64})'/);
     expect(pinnedHashMatch, "hash pinado de 64 hex não encontrado no postcheck").toBeTruthy();
-    expect(pinnedHashMatch[1]).toBe(WRITE_FENCE_MANIFEST_HASH);
+    expect(pinnedHashMatch[1]).toBe(computeManifestHash(MANIFEST_WFC2_164_HISTORICAL));
     expect(postcheck).toMatch(/raise exception 'postcheck 164: manifestHash não bate com o manifesto JS atual/);
 
     expect(postcheck).toMatch(/missingPaths['"]?\)\s*@>\s*'\["RPC:app_alternar_loja_usuarios\/2"\]'::jsonb/);
@@ -437,6 +451,75 @@ describe("migration 164 — atualização incremental do probe (manifesto 79 ent
 
     expect(postcheck).toMatch(/unverifiedPaths['"]?\)\s*as u\s*\n\s*where u like 'RPC:app_alternar_loja_usuarios\/2:%'/);
     expect(postcheck).toMatch(/raise exception 'postcheck 164: RPC:app_alternar_loja_usuarios\/2 não verificado pelo probe/);
+  });
+});
+
+describe("migration 169 — guard da 162 reaplicado sobre o corpo PROD-exact da 166 (+ probe)", () => {
+  const sql169 = readMigration(FENCE_REAPPLY_MIGRATION);
+  const ID = "RPC:pub_criar_pedido_v2/12";
+  const GUARD_169 = /\n[ \t]*-- PDB-I2D1 write fence guard \(migration 169[^\n]*\n[ \t]*perform public\.app_assert_business_write_allowed\(null, null\);/;
+  const def166 = finalDefinition(parseFunctionDefs([PROD_EXACT_V2_MIGRATION]), "pub_criar_pedido_v2", 12);
+  const def169 = finalDefinition(parseFunctionDefs([FENCE_REAPPLY_MIGRATION]), "pub_criar_pedido_v2", 12);
+  const current = WRITE_FENCE_ENTRIES.find((entry) => entry.id === ID);
+  const hist162 = MANIFEST_WFC2_162_HISTORICAL.entries.find((entry) => entry.id === ID);
+
+  it("existe exatamente uma migration 169_* e ela é a última definição de pub_criar_pedido_v2/12", () => {
+    expect(listMigrations().filter((name) => name.startsWith("169_"))).toEqual([FENCE_REAPPLY_MIGRATION]);
+    expect(finalDefinition(all, "pub_criar_pedido_v2", 12).file).toBe(FENCE_REAPPLY_MIGRATION);
+  });
+
+  it("removidas as 2 linhas do guard, o corpo é BYTE-A-BYTE o da 166 (nenhuma outra mudança)", () => {
+    expect(def166 && def169).toBeTruthy();
+    expect(def166.body).not.toMatch(/app_assert_business_write_allowed/);
+    expect(def169.body.match(new RegExp(GUARD_169.source, "g")) || []).toHaveLength(1);
+    expect(def169.body.replace(GUARD_169, "")).toBe(def166.body);
+    expect(def169.header).toBe(def166.header);
+  });
+
+  it("guard simples ANTES de qualquer mutação, SECURITY DEFINER, md5 = entrada atual do manifesto (origin 169)", () => {
+    expect(guardOf(def169.body)).toMatchObject({ ok: true, guardStatement: "perform public.app_assert_business_write_allowed(null, null);" });
+    expect(def169.header).toMatch(/security definer/i);
+    expect(current.origin).toBe("169");
+    expect(md5(def169.body)).toBe(current.md5);
+  });
+
+  it("precheck pina exatamente as 3 pré-imagens aceitas (166, 162 e a própria 169) e falha fechado nas demais", () => {
+    const pre = sql169.match(/do \$pre\$([\s\S]*?)\$pre\$;/)[1];
+    const list = pre.match(/v_md5 not in \(([^)]*)\)/)[1].match(/[0-9a-f]{32}/g);
+    expect(list.sort()).toEqual([md5(def166.body), hist162.md5, current.md5].sort());
+    expect(pre).toMatch(/pré-imagem desconhecida[\s\S]*fail-closed/);
+    expect(pre).toMatch(/sobrecarga inesperada/);
+  });
+
+  it("ACL de pub_criar_pedido_v2 reafirmada idêntica à 166 (owner postgres; anon/authenticated/service_role/postgres)", () => {
+    const acl = (sql) => (stripComments(sql).match(/(alter|revoke|grant)[^;]*function public\.pub_criar_pedido_v2\([^;]*;/gi) || []).map((s) => s.replace(/\s+/g, " "));
+    expect(acl(sql169)).toEqual(acl(readMigration(PROD_EXACT_V2_MIGRATION)));
+  });
+
+  it("literal do probe na 169 é IDÊNTICO ao WRITE_FENCE_MANIFEST atual e difere do da 164 só em md5/origin da v2", () => {
+    const literal = manifestLiteralIn(sql169);
+    expect(literal).toEqual(JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST)));
+    const strip = (m) => ({ ...m, entries: m.entries.map((entry) => (entry.id === ID ? { ...entry, md5: null, origin: null } : entry)) });
+    expect(strip(literal)).toEqual(strip(MANIFEST_WFC2_164_HISTORICAL));
+  });
+
+  it("corpo do probe na 169 == corpo da 164, normalizando somente o literal; ACL do probe preservada", () => {
+    const re = /\$manifest\$[\s\S]*?\$manifest\$::jsonb/g;
+    const norm = (sql) => functionBodyIn(sql, "app_db_release_write_coverage_probe").replace(re, "__MANIFEST_LITERAL__");
+    expect(norm(sql169)).toBe(norm(sql164));
+    expect(sql169).toMatch(/revoke all on function public\.app_db_release_write_coverage_probe\(\) from public, anon, authenticated, service_role;/);
+    expect(sql169).toMatch(/grant execute on function public\.app_db_release_write_coverage_probe\(\) to service_role;/);
+    expect(sql169).not.toMatch(/grant execute on function public\.app_db_release_write_coverage_probe\(\)[^;]*\b(anon|authenticated)\b/i);
+  });
+
+  it("postcheck pina md5 final, WRITE_FENCE_MANIFEST_HASH atual e verificação da v2 pelo probe; cabeçalho PROPOSTA", () => {
+    const post = /do \$\$\n([\s\S]*)\nend \$\$;\s*commit;\s*$/.exec(sql169);
+    expect(post, "postcheck da 169 não encontrado").toBeTruthy();
+    expect(post[1]).toContain(`'${current.md5}'`);
+    expect(post[1].match(/manifestHash['"]?\s*is distinct from\s*'([0-9a-f]{64})'/)[1]).toBe(WRITE_FENCE_MANIFEST_HASH);
+    expect(post[1]).toMatch(/missingPaths['"]?\)\s*@>\s*'\["RPC:pub_criar_pedido_v2\/12"\]'::jsonb/);
+    expect(post[1]).toMatch(/unverifiedPaths['"]?\)\s*as u\s*\n\s*where u like 'RPC:pub_criar_pedido_v2\/12:%'/);
+    expect(sql169).toMatch(/PROPOSTA,\s*NÃO EXECUTADA/);
   });
 });
 

@@ -27,7 +27,24 @@ Caminhos possíveis (decisão humana):
 - b) uma migration posterior (ex. 169) que reaplica o guard sobre o corpo PROD-exact; ou
 - c) mover a 166 para antes da 162 na cadeia (renumeração — exige cuidado com o histórico de HML).
 
-**2.2 Inventário 163+ desatualizado.** `src/lib/supabase.migration162.test.js` fixa a lista `163–164`;
+> **Status (2026-11-14): RESOLVIDO pela migration 169** (`169_pub_criar_pedido_v2_write_fence_reaplicado.sql`,
+> opção b). Corpo = 166 + as 2 linhas do guard (removidas, byte a byte igual à 166); pré-imagens aceitas
+> 166/162/169, demais fail-closed; probe WFC-2 recriado com o manifesto atual
+> (`066562a5…`; entrada v2 → origin 169, md5 `7006fcdd…`). Dry-run com ROLLBACK no laboratório local de HML:
+> caminho HML (162→163→164→169) e caminho PROD-like (…→166→169) → probe `inventoryComplete=true`, sem
+> caminhos ausentes/não verificados; antes da 169 o probe acusava `RPC:pub_criar_pedido_v2/12:BODY_DRIFT`.
+> Suíte: 5061/5061. **Não aplicada em nenhum ambiente.**
+>
+> **Novo bloqueio encontrado (decisão humana):** o precheck da 162 exige que `pub_criar_pedido_v2` tenha o corpo
+> da 134 (md5 `fab6da07…`). HML tem esse corpo ✅, mas **PROD e DEV têm o corpo PROD-exact da 166
+> (`8290a354…`) → a 162, como está escrita, falha fechado em PROD/DEV**. Opções: (1) aceitar também a
+> pré-imagem 166 no precheck da 162 (ela não foi aplicada em lugar nenhum, mas o sha256 dela está pinado nos
+> testes); (2) em PROD, restaurar temporariamente o corpo 134 antes da 162 (não recomendado); (3) migration
+> separada que aplica o restante da 162 sem a reescrita da v2 em ambientes PROD-exact, seguida da 169.
+> Ordem por ambiente: HML `162 → 163 → 164 → 169` (a 166 vira desnecessária ali; se aplicada, exige o GUC
+> `app.pp_allow_pub_v2_overwrite`); PROD depende da decisão acima.
+
+**2.2 Inventário 163+ desatualizado.** *(resolvido junto com a 169: lista 163–169)* `src/lib/supabase.migration162.test.js` fixa a lista `163–164`;
 agora existem 163–168. Atualizar a lista **junto** com a decisão de 2.1 (é um gate de política).
 
 ### P1 — Processo de banco

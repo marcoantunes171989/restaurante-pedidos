@@ -32,6 +32,11 @@ describe("migration 162 — identidade e escopo", () => {
     expect(files.filter((name) => /^16[3-9]_/.test(name))).toEqual([
       "163_app_alternar_loja_usuarios.sql",
       "164_db_release_write_coverage_probe.sql",
+      "165_push_notificacoes_dev_apply.sql",
+      "166_pub_criar_pedido_v2_prod_exact.sql",
+      "167_candidate_app_feature_flags_prod_exact_derived_revoke_anon.sql",
+      "168_reconciliacao_drift_remoto_prod_exact.sql",
+      "169_pub_criar_pedido_v2_write_fence_reaplicado.sql",
     ]);
   });
 

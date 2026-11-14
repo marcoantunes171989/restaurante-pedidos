@@ -10,6 +10,8 @@ export const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..")
 export const MIGRATIONS_DIR = resolve(root, "supabase/migrations");
 export const RUNTIME_MIGRATION = "162_db_release_runtime_hardening.sql";
 export const PROBE_UPDATE_MIGRATION = "164_db_release_write_coverage_probe.sql";
+export const PROD_EXACT_V2_MIGRATION = "166_pub_criar_pedido_v2_prod_exact.sql";
+export const FENCE_REAPPLY_MIGRATION = "169_pub_criar_pedido_v2_write_fence_reaplicado.sql";
 
 export const lf = (text) => text.replace(/\r\n/g, "\n");
 export const md5 = (text) => crypto.createHash("md5").update(text, "utf8").digest("hex");

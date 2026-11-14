@@ -632,8 +632,8 @@ export const WRITE_FENCE_MANIFEST = deepFreeze({
       "family": "PUBLIC_ORDER",
       "classification": "FENCE_GUARD_REQUIRED",
       "guardStatement": "perform public.app_assert_business_write_allowed(null, null);",
-      "md5": "b1dc6bfd940c2355286fc0950c318c45",
-      "origin": "162"
+      "md5": "7006fcddd1208c6a367269406296ccc7",
+      "origin": "169"
     },
     {
       "id": "RPC:pub_solicitar_conta/2",
