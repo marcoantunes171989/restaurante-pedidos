@@ -12,16 +12,37 @@ import { pedidosRealtimeGuard } from './pedidosRealtimeGuard'
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 
-function ehUrlHttpsValida(url) {
+// HTTP só é aceito em modo DEV do Vite (import.meta.env.DEV) e exclusivamente
+// para o gateway do Supabase DEV dedicado deste repositório
+// (127.0.0.1/localhost:54421, isolado da stack antiga em 54321) — nunca em
+// build de produção, mesmo que a env var esteja malconfigurada.
+// Origens extras (opt-in) via VITE_PP_EXTRA_LOCAL_HTTP_ORIGINS (CSV) permitem
+// clones efêmeros isolados em pacotes operacionais DEV (ex.: PP-DEV05-R3),
+// sem relaxar o default 54421 do guard permanente.
+const ORIGENS_HTTP_LOCAIS_BASE = ['http://127.0.0.1:54421', 'http://localhost:54421']
+const ORIGENS_HTTP_LOCAIS_EXTRA = String(import.meta.env.VITE_PP_EXTRA_LOCAL_HTTP_ORIGINS || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean)
+const ORIGENS_HTTP_LOCAIS_PERMITIDAS = new Set([...ORIGENS_HTTP_LOCAIS_BASE, ...ORIGENS_HTTP_LOCAIS_EXTRA])
+
+// `isDev` é parametrizável (default = import.meta.env.DEV real) só para permitir
+// testar o gate de produção de forma determinística, sem mudar o comportamento
+// em runtime.
+export function ehUrlSupabaseValida(url, isDev = import.meta.env.DEV) {
+  let parsed
   try {
-    return new URL(url).protocol === 'https:'
+    parsed = new URL(url)
   } catch {
     return false
   }
+  if (parsed.protocol === 'https:') return true
+  if (!isDev) return false
+  return parsed.protocol === 'http:' && ORIGENS_HTTP_LOCAIS_PERMITIDAS.has(parsed.origin)
 }
 
-if (!supabaseUrl || !ehUrlHttpsValida(supabaseUrl)) {
-  throw new Error('VITE_SUPABASE_URL ausente ou inválida: defina uma URL HTTPS do Supabase nas variáveis de ambiente.')
+if (!supabaseUrl || !ehUrlSupabaseValida(supabaseUrl)) {
+  throw new Error('VITE_SUPABASE_URL ausente ou inválida: defina uma URL HTTPS do Supabase (ou HTTP local em DEV: 127.0.0.1/localhost:54421) nas variáveis de ambiente.')
 }
 if (!supabaseKey) {
   throw new Error('VITE_SUPABASE_ANON_KEY ausente: defina a chave nas variáveis de ambiente.')
@@ -198,9 +219,11 @@ export function escutarFiscalLoteLog(onMudanca) {
 }
 
 export function escutarProdutos(onMudanca) {
+  let cancelado = false
   const reload = async () => {
     try {
       const lista = await fetchProdutos()
+      if (cancelado) return
       // Não zera produtos na UI se a leitura voltar vazia (rede/RLS transitório).
       if (Array.isArray(lista) && lista.length === 0) return
       onMudanca(lista)
@@ -211,7 +234,7 @@ export function escutarProdutos(onMudanca) {
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'tab_produtos' }, reload)
     .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'tab_produtos' }, reload)
     .subscribe((s) => { if (s === 'SUBSCRIBED') reload() })
-  return () => supabase.removeChannel(canal)
+  return () => { cancelado = true; supabase.removeChannel(canal) }
 }
 
 // Baixa de estoque: subtrai a quantidade vendida de cada produto (casando por
@@ -1378,11 +1401,12 @@ export async function fecharCaixa(caixaId, { valorFechamento, valorEsperado, dif
   return dbParaCaixa(data)
 }
 export function escutarCaixas(onMudanca) {
-  const reload = async () => { try { onMudanca(await fetchCaixas(null)) } catch {} }
+  let cancelado = false
+  const reload = async () => { try { const lista = await fetchCaixas(null); if (cancelado) return; onMudanca(lista) } catch {} }
   const canal = supabase.channel('ch_caixas_' + Math.random().toString(36).slice(2))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_caixas' }, reload)
     .subscribe((s) => { if (s === 'SUBSCRIBED') reload() })
-  return () => supabase.removeChannel(canal)
+  return () => { cancelado = true; supabase.removeChannel(canal) }
 }
 
 // ════════════════════════════════════════════════════════════
@@ -1808,10 +1832,6 @@ export async function fetchPromocoesPublicas(lojaId) {
 // Mínimo exigido pelo Supabase Auth e pelas RPCs de cadastro/senha.
 export const SENHA_MIN_AUTH = 6
 
-// Fase 7.2: colunas do usuário lidas pelo app — SEM `senha`. Usado nos
-// SELECT diretos (fallback) para que a senha nunca trafegue até o cliente.
-const USUARIO_COLS_SEM_SENHA = 'id,nome,email,perfil,ativo,ids_acesso,loja_id,cargo_id,super_admin,permissoes_acoes'
-
 export async function loginSupabaseAuth(email, senha) {
   try {
     const { data, error } = await supabase.auth.signInWithPassword({
@@ -1933,6 +1953,27 @@ function assertSenhaGravada(usuario) {
   return usuario
 }
 
+const RPC_CODIGOS_PROPAGAVEIS = ['AUTH_REQUIRED', 'FORBIDDEN', 'NOT_FOUND', 'INVALID_INPUT', 'DUPLICATE', 'SAVE_FAILED']
+
+// R23-B6M1N-M1: reconhece "RPC inexistente" só pelos dois critérios exigidos —
+// nunca por texto genérico contendo "function" ou "404" (isso mascararia
+// erros reais de autorização/rede como se a RPC não existisse).
+function ehHttp401ou403(erro) {
+  const s = String(erro?.status ?? '')
+  return s === '401' || s === '403'
+}
+function ehRpcInexistente(erro, nomeFuncao) {
+  const status = erro?.status
+  const statusOk = status == null || status === '' || String(status) === '404'
+  if (!statusOk) return false
+  if (erro?.code === 'PGRST202') return true
+  if (erro?.code) return false
+  const msg = String(erro?.message || '')
+  const mencionaFuncao = new RegExp(nomeFuncao.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i').test(msg)
+  const semAmbiguidade = /does not exist|could not find the function/i.test(msg)
+  return mencionaFuncao && semAmbiguidade
+}
+
 /**
  * Persiste campos do usuário em tab_usuarios (cadastro, senha, acessos…).
  * Ordem: RPC admin (e-mail+senha do admin no banco) → API → RPC JWT → update direto.
@@ -1979,10 +2020,11 @@ export async function persistirUsuarioCampos(usuarioId, camposApp = {}, adminCre
       if (!error && data?.ok === false) {
         throw Object.assign(new Error(data.error || 'Falha ao salvar usuário.'), { code: data.code })
       }
-    } catch (e) {
-      if (e?.code && !/PGRST202|function|does not exist|404/i.test(String(e.code) + String(e.message || ''))) {
-        throw e
+      if (error && !ehRpcInexistente(error, 'app_admin_salvar_usuario')) {
+        throw Object.assign(new Error(error.message || 'Falha ao salvar usuário.'), { code: error.code, status: error.status })
       }
+    } catch (e) {
+      if (!ehRpcInexistente(e, 'app_admin_salvar_usuario')) throw e
     }
   }
 
@@ -1995,7 +2037,11 @@ export async function persistirUsuarioCampos(usuarioId, camposApp = {}, adminCre
       if (u) return assertSenhaGravada(u, senhaEsperada)
     }
   } catch (e) {
-    if (/Sem permissão|permissão administrativa|Só é possível/i.test(String(e?.message || ''))) throw e
+    if (
+      RPC_CODIGOS_PROPAGAVEIS.includes(e?.code) ||
+      ehHttp401ou403(e) ||
+      /Sem permissão|permissão administrativa|Só é possível/i.test(String(e?.message || ''))
+    ) throw e
     // segue
   }
 
@@ -2011,30 +2057,22 @@ export async function persistirUsuarioCampos(usuarioId, camposApp = {}, adminCre
     if (!error && data && data.ok === false) {
       throw Object.assign(new Error(data.error || 'Falha ao salvar usuário.'), { code: data.code })
     }
-  } catch (e) {
-    if (e?.code && e.code !== 'PGRST202' && !/function|does not exist|404/i.test(String(e?.message || ''))) {
-      if (e.code !== 'AUTH_REQUIRED') throw e
+    if (error && !ehRpcInexistente(error, 'app_salvar_usuario')) {
+      throw Object.assign(new Error(error.message || 'Falha ao salvar usuário.'), { code: error.code, status: error.status })
     }
+  } catch (e) {
+    if (!ehRpcInexistente(e, 'app_salvar_usuario')) throw e
   }
 
-  // 4) Update direto — Fase 7.2.1: NUNCA grava senha em texto claro por aqui.
-  // Se este fallback for atingido com troca de senha, a nova senha não persiste
-  // (a gravação de credencial só ocorre via RPC/API que fazem hash).
-  const dbCampos = {}
-  if (rpcCampos.nome != null) dbCampos.nome = rpcCampos.nome
-  if (rpcCampos.email != null) dbCampos.email = rpcCampos.email
-  if (rpcCampos.perfil != null) dbCampos.perfil = rpcCampos.perfil
-  if (typeof rpcCampos.ativo === 'boolean') dbCampos.ativo = rpcCampos.ativo
-  if (Array.isArray(rpcCampos.ids_acesso)) dbCampos.ids_acesso = rpcCampos.ids_acesso
-  if (rpcCampos.cargo_id != null) dbCampos.cargo_id = rpcCampos.cargo_id
-  if (rpcCampos.loja_id != null) dbCampos.loja_id = rpcCampos.loja_id
-  if (rpcCampos.permissoes_acoes != null) dbCampos.permissoes_acoes = rpcCampos.permissoes_acoes
-  if (!Object.keys(dbCampos).length) throw new Error('Nenhum campo para salvar.')
-  await atualizarUsuario(usuarioId, dbCampos)
-  const { data: row, error } = await supabase.from('tab_usuarios').select(USUARIO_COLS_SEM_SENHA).eq('id', usuarioId).maybeSingle()
-  if (error) throw error
-  if (!row) throw new Error('Usuário não encontrado após salvar.')
-  return assertSenhaGravada(dbParaUsuario(row), senhaEsperada)
+  // 4) Sem operação autorizada disponível — R23-B6M1N-M1: o UPDATE direto em
+  // tab_usuarios foi REMOVIDO como fallback. Uma RPC ausente/indisponível ou
+  // uma falha de rede nunca autoriza escrita direta na tabela: se nenhuma das
+  // três operações server-side acima confirmou a gravação, a chamada falha
+  // (fail-closed) em vez de gravar sem passar por autorização no servidor.
+  throw Object.assign(
+    new Error('Não foi possível salvar o usuário: nenhuma operação autorizada no servidor está disponível.'),
+    { code: 'SAVE_FAILED' },
+  )
 }
 
 /** Cria usuário em tab_usuarios com senha. adminCreds autoriza a RPC 090. */
@@ -2069,10 +2107,11 @@ export async function criarUsuarioNoBanco(nu, adminCreds = null) {
       if (!error && data?.ok === false) {
         throw Object.assign(new Error(data.error || 'Falha ao criar usuário.'), { code: data.code })
       }
-    } catch (e) {
-      if (e?.code && !/PGRST202|function|does not exist|404/i.test(String(e.code) + String(e.message || ''))) {
-        throw e
+      if (error && !ehRpcInexistente(error, 'app_admin_criar_usuario')) {
+        throw Object.assign(new Error(error.message || 'Falha ao criar usuário.'), { code: error.code, status: error.status })
       }
+    } catch (e) {
+      if (!ehRpcInexistente(e, 'app_admin_criar_usuario')) throw e
     }
   }
 
@@ -2084,44 +2123,48 @@ export async function criarUsuarioNoBanco(nu, adminCreds = null) {
     if (!error && data?.ok === false) {
       throw Object.assign(new Error(data.error || 'Falha ao criar usuário.'), { code: data.code })
     }
-  } catch (e) {
-    if (e?.code && !/PGRST202|function|does not exist|AUTH_REQUIRED/i.test(String(e.code) + String(e.message || ''))) {
-      throw e
+    if (error && !ehRpcInexistente(error, 'app_criar_usuario')) {
+      throw Object.assign(new Error(error.message || 'Falha ao criar usuário.'), { code: error.code, status: error.status })
     }
+  } catch (e) {
+    if (!ehRpcInexistente(e, 'app_criar_usuario')) throw e
   }
 
-  const saved = await inserirUsuario({
-    name: dados.nome,
-    email: dados.email,
-    password: dados.senha,
-    role: dados.perfil,
-    active: dados.ativo,
-    accessIds: dados.ids_acesso,
-    lojaId: dados.loja_id,
-    cargoId: dados.cargo_id,
-    permissoesAcoes: dados.permissoes_acoes,
-  })
-  return assertSenhaGravada(saved, dados.senha)
+  // R23-B6M1N-M1: o INSERT direto em tab_usuarios foi REMOVIDO como fallback.
+  // Nenhuma RPC ausente/indisponível autoriza escrita direta na tabela: se
+  // nenhuma das duas RPCs acima confirmou a criação, a chamada falha
+  // (fail-closed) em vez de gravar sem passar por autorização no servidor.
+  throw Object.assign(
+    new Error('Não foi possível criar o usuário: nenhuma operação autorizada no servidor está disponível.'),
+    { code: 'SAVE_FAILED' },
+  )
 }
 
-/** Busca um usuário do app pelo e-mail (para restaurar sessão pós-login). */
+/**
+ * Busca um usuário do app pelo e-mail (para restaurar sessão pós-login).
+ * Somente via RPC app_usuario_sessao (migration 111, igualdade exata de e-mail).
+ * - NULL da RPC (não autorizado ou inexistente) → null, sem SELECT alternativo.
+ * - Erro de autorização (grant/JWT) → lança code USUARIO_SESSAO_NAO_AUTORIZADO.
+ * - Falha operacional → relança o erro original.
+ */
 export async function fetchUsuarioPorEmail(email) {
   const alvo = (email || '').trim().toLowerCase()
   if (!alvo) return null
-  try {
-    const { data, error } = await supabase.rpc('app_usuario_sessao', { p_email: alvo })
-    if (!error && data) {
-      const row = Array.isArray(data) ? data[0] : data
-      if (row) return dbParaUsuario(row)
+  const { data, error } = await supabase.rpc('app_usuario_sessao', { p_email: alvo })
+  if (error) {
+    if (/^(42501|PGRST30\d)$/.test(String(error.code || '')) || /JWT/i.test(String(error.message || ''))) {
+      throw Object.assign(new Error('Sem autorização para ler o usuário da sessão.'), {
+        code: 'USUARIO_SESSAO_NAO_AUTORIZADO',
+        cause: error,
+      })
     }
-  } catch { /* RPC ausente → SELECT */ }
-  const { data, error } = await supabase
-    .from('tab_usuarios')
-    .select(USUARIO_COLS_SEM_SENHA)
-    .ilike('email', alvo)
-    .maybeSingle()
-  if (error) throw error
-  return data ? dbParaUsuario(data) : null
+    throw error
+  }
+  if (data == null) return null
+  if (typeof data !== 'object' || Array.isArray(data) || String(data.email || '').toLowerCase() !== alvo) {
+    throw new Error('Resposta invalida ao buscar usuario da sessao')
+  }
+  return dbParaUsuario(data)
 }
 
 /**
@@ -2389,9 +2432,11 @@ export async function atualizarFormaPagamento(id, campos) {
   if (error) throw error
 }
 export function escutarFormasPagamento(onMudanca) {
+  let cancelado = false
   const reload = async () => {
     try {
       const lista = await fetchFormasPagamento()
+      if (cancelado) return
       if (Array.isArray(lista) && lista.length === 0) return
       onMudanca(lista)
     } catch { /* silencioso */ }
@@ -2399,7 +2444,7 @@ export function escutarFormasPagamento(onMudanca) {
   const canal = supabase.channel('ch_formas_'+Math.random().toString(36).slice(2))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_formas_pagamento' }, reload)
     .subscribe((s) => { if (s === 'SUBSCRIBED') reload() })
-  return () => supabase.removeChannel(canal)
+  return () => { cancelado = true; supabase.removeChannel(canal) }
 }
 
 // Registra um pagamento (histórico)
@@ -3162,25 +3207,12 @@ export function escutarMesas(onMudanca, lojaId = null) {
 //  tab_usuarios — CRUD + Realtime
 // ════════════════════════════════════════════════════════════
 export async function fetchUsuarios() {
-  // 1) RPC security definer (migration 095): super/admin vê a lista completa
-  // mesmo sem claim JWT. Array vazio NÃO encerra a busca — o Realtime
-  // chama isto e um [] apagava a lista na UI.
-  let rpcRows = null
-  try {
-    const { data, error } = await supabase.rpc('app_listar_usuarios')
-    if (!error && Array.isArray(data) && data.length > 0) {
-      return data.map(dbParaUsuario)
-    }
-    if (!error && Array.isArray(data)) rpcRows = data
-  } catch { /* RPC ausente → SELECT */ }
-  const { data, error } = await supabase
-    .from('tab_usuarios').select(USUARIO_COLS_SEM_SENHA).order('id', { ascending: true })
-  if (!error && Array.isArray(data) && data.length > 0) {
-    return data.map(dbParaUsuario)
-  }
-  if (rpcRows) return rpcRows.map(dbParaUsuario)
+  const { data, error } = await supabase.rpc('app_listar_usuarios')
   if (error) throw error
-  return (data || []).map(dbParaUsuario)
+  if (!Array.isArray(data)) {
+    throw new Error('Resposta invalida ao listar usuarios')
+  }
+  return data.map(dbParaUsuario)
 }
 
 export async function inserirUsuario(u) {
@@ -3207,9 +3239,11 @@ export async function atualizarUsuariosPorLoja(lojaId, campos) {
 }
 
 export function escutarUsuarios(onMudanca) {
+  let cancelado = false
   const reload = async () => {
     try {
       const lista = await fetchUsuarios()
+      if (cancelado) return
       // Evita apagar a lista na UI quando a consulta volta vazia por RLS/JWT.
       if (Array.isArray(lista) && lista.length === 0) return
       onMudanca(lista)
@@ -3220,7 +3254,7 @@ export function escutarUsuarios(onMudanca) {
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'tab_usuarios' }, reload)
     .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'tab_usuarios' }, reload)
     .subscribe((s) => { if (s === 'SUBSCRIBED') reload() })
-  return () => supabase.removeChannel(canal)
+  return () => { cancelado = true; supabase.removeChannel(canal) }
 }
 
 // ════════════════════════════════════════════════════════════
@@ -3246,17 +3280,28 @@ export async function atualizarAcesso(id, campos) {
 }
 
 export function escutarAcessos(onMudanca) {
+  // R21: guard contra callback obsoleto após unsubscribe — um reload em voo
+  // no momento do cleanup não deve mais entregar onMudanca depois disso, e
+  // o próprio cleanup deve ser idempotente (removeChannel só uma vez).
+  let cancelado = false
+  let removido = false
   const reload = async () => {
     const { data, error } = await supabase
       .from('tab_acessos').select('*').order('id', { ascending: true })
+    if (cancelado) return
     if (!error && data) onMudanca(data.map(dbParaAcesso))
   }
   const canal = supabase.channel('ch_acessos_'+Math.random().toString(36).slice(2))
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'tab_acessos' }, reload)
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'tab_acessos' }, reload)
     .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'tab_acessos' }, reload)
-    .subscribe((s) => { if (s === 'SUBSCRIBED') reload() })
-  return () => supabase.removeChannel(canal)
+    .subscribe((s) => { if (s === 'SUBSCRIBED' && !cancelado) reload() })
+  return () => {
+    if (removido) return
+    removido = true
+    cancelado = true
+    supabase.removeChannel(canal)
+  }
 }
 
 // ════════════════════════════════════════════════════════════
@@ -3592,6 +3637,7 @@ export function escutarPedidos(onMudanca, onStatus) {
   let seq = 0
   let reloadPendente = false
   let reloadAgendado = false
+  let cancelado = false
 
   const agendarReloadFresco = () => {
     if (reloadAgendado) return
@@ -3605,6 +3651,9 @@ export function escutarPedidos(onMudanca, onStatus) {
   }
 
   const reload = async () => {
+    // Guard B: nenhuma entrega apos cleanup desta instancia.
+    if (cancelado) return
+
     // Nunca aplica snapshot intermediario enquanto uma RPC de pedido
     // estiver em andamento. Ao final da mutacao fazemos uma leitura fresca.
     if (pedidosRealtimeGuard.emMutacao()) {
@@ -3618,6 +3667,9 @@ export function escutarPedidos(onMudanca, onStatus) {
     try {
       const lista = await fetchPedidos()
 
+      // Guard B: a instancia pode ter sido desmontada enquanto a leitura
+      // estava em voo; bloqueia entrega tardia sem afetar outras instancias.
+      if (cancelado) return
       if (minha !== seq) return
 
       // Se uma mutacao iniciou ou terminou enquanto esta consulta estava
@@ -3655,11 +3707,15 @@ export function escutarPedidos(onMudanca, onStatus) {
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'tab_pedidos' }, reload)
     .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'tab_pedidos' }, reload)
     .subscribe((s) => {
+      // Guard B: status tardio (e o reload que ele dispararia) nao deve
+      // chegar depois do cleanup desta instancia.
+      if (cancelado) return
       onStatus && onStatus(s)
       if (s === 'SUBSCRIBED') reload()
     })
 
   return () => {
+    cancelado = true
     removerFlush()
     return supabase.removeChannel(canal)
   }

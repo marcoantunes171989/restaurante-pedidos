@@ -67,7 +67,7 @@ import { rotuloFonteFiscal } from "./lib/fiscalService";
 import { useScrollLock } from "./lib/scrollLock";
 import { abrirOperacaoMobile } from "./lib/operacaoMobileNav";
 import { fidelidadeHabilitada, numeroFidelidade } from "./lib/fidelidade";
-import { filtrarPorLojaEstrita } from "./lib/lojaScope";
+import { filtrarPorLojaEstrita, resolverLojaAtual } from "./lib/lojaScope";
 import {
   hidratarLojaContextoPersistido,
   limparLojaContextoPersistido,
@@ -739,12 +739,41 @@ export default function RestaurantePedidoApp() {
   // simultaneamente, mas impede duplo clique/RPC concorrente no mesmo pedido.
   const [statusAtualizandoIds, setStatusAtualizandoIds] = useState(() => new Set());
   const statusAtualizandoRef = useRef(new Set());
+  // Trava síncrona por ID: impede RPC concorrente no mesmo acesso
+  // (duplo clique / resposta fora de ordem) — mesmo padrão de statusAtualizandoRef.
+  const accessTogglingRef = useRef(new Set());
+  // Rastreia a origem da última confirmação Realtime por acesso: cada mudança
+  // de valor vinda do servidor incrementa a geração do ID. Um rollback local
+  // só é aplicado se a geração não mudou desde o início da operação otimista
+  // — evita sobrescrever um estado remoto mais recente (igual ou diferente).
+  const accessRemoteRef = useRef(new Map());
+  const accessRemoteGenRef = useRef(0);
+  function handleAcessosRemoto(lista) {
+    const prev = accessRemoteRef.current;
+    const next = new Map();
+    for (const a of lista) {
+      const anterior = prev.get(a.id);
+      if (anterior && anterior.value !== a.active) {
+        accessRemoteGenRef.current += 1;
+        next.set(a.id, { value: a.active, gen: accessRemoteGenRef.current });
+      } else {
+        next.set(a.id, anterior || { value: a.active, gen: 0 });
+      }
+    }
+    accessRemoteRef.current = next;
+    setAccesses(lista);
+  }
   const [scannerAberto, setScannerAberto] = useState(false);
 
   // ── Carregamento inicial + Realtime para todas as tabelas ────
   useEffect(() => {
     setLoading(true);
     let unsubs = [];
+    // R21: guard específico do ciclo de acessos — se o unmount ocorrer
+    // enquanto o bootstrap assíncrono ainda está em voo, impede a criação
+    // tardia da assinatura de tab_acessos (que, criada após o cleanup já
+    // ter rodado com `unsubs` vazio, nunca seria removida).
+    let acessosCancelado = false;
 
     async function iniciar() {
       try {
@@ -860,55 +889,193 @@ export default function RestaurantePedidoApp() {
 
         // Ativa Realtime para todas as tabelas — atualizações instantâneas
         unsubs = [
-          escutarProdutos(setProducts),
-          escutarUsuarios(setUsers),
-          escutarAcessos(setAccesses),
-          escutarPedidos(setOrders, (status) => setConexaoOk(status !== "TIMED_OUT" && status !== "CHANNEL_ERROR" && status !== "CLOSED")),
+          acessosCancelado ? null : escutarProdutos(setProducts),
+          acessosCancelado ? null : escutarUsuarios(setUsers),
+          acessosCancelado ? null : escutarAcessos(handleAcessosRemoto),
+          acessosCancelado ? null : escutarPedidos(setOrders, (status) => setConexaoOk(status !== "TIMED_OUT" && status !== "CHANNEL_ERROR" && status !== "CLOSED")),
         ];
-        try { unsubs.push(escutarFormasPagamento(setFormasPagamento)); } catch {}
-        try { unsubs.push(escutarCategorias(setCategoriasDb)); } catch {}
-        try { unsubs.push(escutarLojas(setLojas)); } catch {}
-        try { unsubs.push(escutarCargos(setCargos)); } catch {}
+        if (!acessosCancelado) { try { unsubs.push(escutarFormasPagamento(setFormasPagamento)); } catch { /* Assinatura Realtime best-effort; formas de pagamento já carregadas inicialmente */ } }
+        if (!acessosCancelado) { try { unsubs.push(escutarCategorias((dados) => { if (!acessosCancelado) setCategoriasDb(dados); })); } catch {} }
+        if (!acessosCancelado) { try { unsubs.push(escutarLojas((dados) => { if (!acessosCancelado) setLojas(dados); })); } catch {} }
+        if (!acessosCancelado) { try { unsubs.push(escutarCargos((dados) => { if (!acessosCancelado) setCargos(dados); })); } catch {} }
         // Mesas: sem Realtime direto (tab_mesas fechada a clientes na
         // migration 122) — ver useEffect dedicado perto de addMesa/editarMesa.
-        try { unsubs.push(escutarClientes(setClientes)); } catch {}
-        try { unsubs.push(escutarDispositivos(setDispositivos)); } catch {}
-        try { unsubs.push(escutarComandas(setComandas)); } catch {}
-        try { unsubs.push(escutarAssinaturas(setAssinaturas)); } catch {}
-        try { unsubs.push(escutarPromocoes(setPromocoes)); } catch {}
+        if (!acessosCancelado) { try { unsubs.push(escutarClientes((dados) => { if (!acessosCancelado) setClientes(dados); })); } catch {} }
+        if (!acessosCancelado) { try { unsubs.push(escutarDispositivos(setDispositivos)); } catch {} }
+        if (!acessosCancelado) { try { unsubs.push(escutarComandas((dados) => { if (!acessosCancelado) setComandas(dados); })); } catch {} }
+        if (!acessosCancelado) { try { unsubs.push(escutarAssinaturas((dados) => { if (!acessosCancelado) setAssinaturas(dados); })); } catch {} }
+        if (!acessosCancelado) { try { unsubs.push(escutarPromocoes((dados) => { if (!acessosCancelado) setPromocoes(dados); })); } catch {} }
         // Cupons: sem Realtime direto (tab_cupons fechada a clientes na
         // migration 121) — ver useEffect dedicado perto de cuponsLoja.
-        try { unsubs.push(escutarGruposOpcoes(setGruposOpcoes)); } catch {}
-        try { unsubs.push(escutarOpcoes(setOpcoes)); } catch {}
-        try { unsubs.push(escutarFiscalIcms(setFiscalIcms)); } catch { /* migration 081 pendente */ }
-        try { unsubs.push(escutarFiscalNcm(setFiscalNcm)); } catch { /* migration 081 pendente */ }
-        try { unsubs.push(escutarFiscalCfop(setFiscalCfop)); } catch { /* migration 082 pendente */ }
-        try { unsubs.push(escutarFiscalPis(setFiscalPis)); } catch { /* migration 082 pendente */ }
-        try { unsubs.push(escutarFiscalCofins(setFiscalCofins)); } catch { /* migration 082 pendente */ }
-        try { unsubs.push(escutarFiscalIpi(setFiscalIpi)); } catch { /* migration 082 pendente */ }
-        try { unsubs.push(escutarFiscalCest(setFiscalCest)); } catch { /* migration 082 pendente */ }
-        try { unsubs.push(escutarFiscalLoteLog(setFiscalLoteLog)); } catch { /* migration 084 pendente */ }
-        try { unsubs.push(escutarCatNcm(setCatNcm)); } catch { /* migration 085 pendente */ }
-        try { unsubs.push(escutarCatCest(setCatCest)); } catch { /* migration 085 pendente */ }
-        try { unsubs.push(escutarCatCfop(setCatCfop)); } catch { /* migration 085 pendente */ }
-        try { unsubs.push(escutarCatCstIcms(setCatCstIcms)); } catch { /* migration 085 pendente */ }
-        try { unsubs.push(escutarCatCsosn(setCatCsosn)); } catch { /* migration 085 pendente */ }
-        try { unsubs.push(escutarCatCstPis(setCatCstPis)); } catch { /* migration 085 pendente */ }
-        try { unsubs.push(escutarCatCstCofins(setCatCstCofins)); } catch { /* migration 085 pendente */ }
-        try { unsubs.push(escutarFiscalRegras(setFiscalRegras)); } catch { /* migration 086 pendente */ }
-        try { unsubs.push(escutarFiscalRegraVersoes(setFiscalRegraVersoes)); } catch { /* migration 086 pendente */ }
-        try { unsubs.push(escutarLojaFiscalRegras(setLojaFiscalRegras)); } catch { /* migration 087 pendente */ }
-        try { unsubs.push(escutarFiscalTemplates(setFiscalTemplates)); } catch { /* migration 104 pendente */ }
-        try { unsubs.push(escutarFiscalTemplateRegras(setFiscalTemplateRegras)); } catch { /* migration 104 pendente */ }
-        try { unsubs.push(escutarSetoresCozinha(setSetoresCozinha)); } catch {}
-        try { unsubs.push(escutarImpressoras(setImpressoras, lojaAtual)); } catch {}
-        try { unsubs.push(escutarImpressoesCozinha(setImpressoesCozinha, lojaAtual)); } catch {}
-        try { unsubs.push(escutarCaixas(setCaixas)); } catch {}
-        try { unsubs.push(escutarFidelidadeTransacoes(setFidTransacoes)); } catch {}
-        try { unsubs.push(escutarFidelidadeRegras(setFidRegras)); } catch { /* migration 043 pendente */ }
-        try { unsubs.push(escutarPesquisas(setPesquisas)); } catch {}
-        try { unsubs.push(escutarChamados(setChamados)); } catch {}
-        try { unsubs.push(escutarAuditoria(setAuditoria)); } catch {}
+        if (!acessosCancelado) { try { unsubs.push(escutarGruposOpcoes((dados) => { if (!acessosCancelado) setGruposOpcoes(dados); })); } catch {} }
+        if (!acessosCancelado) { try { unsubs.push(escutarOpcoes((dados) => { if (!acessosCancelado) setOpcoes(dados); })); } catch { /* Assinatura Realtime best-effort; opções já carregadas inicialmente */ } }
+        if (!acessosCancelado) {
+          try {
+            unsubs.push(escutarFiscalIcms((dados) => {
+              if (!acessosCancelado) setFiscalIcms(dados);
+            }));
+          } catch { /* migration 081 pendente */ }
+        }
+        if (!acessosCancelado) {
+          try {
+            unsubs.push(escutarFiscalNcm((dados) => {
+              if (!acessosCancelado) setFiscalNcm(dados);
+            }));
+          } catch { /* migration 081 pendente */ }
+        }
+        if (!acessosCancelado) {
+          try {
+            unsubs.push(escutarFiscalCfop((dados) => {
+              if (!acessosCancelado) setFiscalCfop(dados);
+            }));
+          } catch { /* migration 082 pendente */ }
+        }
+        if (!acessosCancelado) {
+          try {
+            unsubs.push(escutarFiscalPis((dados) => {
+              if (!acessosCancelado) setFiscalPis(dados);
+            }));
+          } catch { /* migration 082 pendente */ }
+        }
+        if (!acessosCancelado) {
+          try {
+            unsubs.push(escutarFiscalCofins((dados) => {
+              if (!acessosCancelado) setFiscalCofins(dados);
+            }));
+          } catch { /* migration 082 pendente */ }
+        }
+        if (!acessosCancelado) {
+          try {
+            unsubs.push(escutarFiscalIpi((dados) => {
+              if (!acessosCancelado) setFiscalIpi(dados);
+            }));
+          } catch { /* migration 082 pendente */ }
+        }
+        if (!acessosCancelado) {
+          try {
+            unsubs.push(escutarFiscalCest((dados) => {
+              if (!acessosCancelado) setFiscalCest(dados);
+            }));
+          } catch { /* migration 082 pendente */ }
+        }
+        if (!acessosCancelado) {
+          try {
+            unsubs.push(escutarFiscalLoteLog((dados) => {
+              if (!acessosCancelado) setFiscalLoteLog(dados);
+            }));
+          } catch { /* migration 084 pendente */ }
+        }
+        if (!acessosCancelado) {
+          try {
+            unsubs.push(escutarCatNcm((dados) => {
+              if (!acessosCancelado) setCatNcm(dados);
+            }));
+          } catch { /* migration 085 pendente */ }
+        }
+        if (!acessosCancelado) {
+          try {
+            unsubs.push(escutarCatCest((dados) => {
+              if (!acessosCancelado) setCatCest(dados);
+            }));
+          } catch { /* migration 085 pendente */ }
+        }
+        if (!acessosCancelado) {
+          try {
+            unsubs.push(escutarCatCfop((dados) => {
+              if (!acessosCancelado) setCatCfop(dados);
+            }));
+          } catch { /* migration 085 pendente */ }
+        }
+        if (!acessosCancelado) {
+          try {
+            unsubs.push(escutarCatCstIcms((dados) => {
+              if (!acessosCancelado) setCatCstIcms(dados);
+            }));
+          } catch { /* migration 085 pendente */ }
+        }
+        if (!acessosCancelado) {
+          try {
+            unsubs.push(escutarCatCsosn((dados) => {
+              if (!acessosCancelado) setCatCsosn(dados);
+            }));
+          } catch { /* migration 085 pendente */ }
+        }
+        if (!acessosCancelado) {
+          try {
+            unsubs.push(escutarCatCstPis((dados) => {
+              if (!acessosCancelado) setCatCstPis(dados);
+            }));
+          } catch { /* migration 085 pendente */ }
+        }
+        if (!acessosCancelado) {
+          try {
+            unsubs.push(escutarCatCstCofins((dados) => {
+              if (!acessosCancelado) setCatCstCofins(dados);
+            }));
+          } catch { /* migration 085 pendente */ }
+        }
+        if (!acessosCancelado) {
+          try {
+            unsubs.push(escutarFiscalRegras((dados) => {
+              if (!acessosCancelado) setFiscalRegras(dados);
+            }));
+          } catch { /* migration 086 pendente */ }
+        }
+        if (!acessosCancelado) {
+          try {
+            unsubs.push(escutarFiscalRegraVersoes((dados) => {
+              if (!acessosCancelado) setFiscalRegraVersoes(dados);
+            }));
+          } catch { /* migration 086 pendente */ }
+        }
+        if (!acessosCancelado) {
+          try {
+            unsubs.push(escutarLojaFiscalRegras((dados) => {
+              if (!acessosCancelado) setLojaFiscalRegras(dados);
+            }));
+          } catch { /* migration 087 pendente */ }
+        }
+        if (!acessosCancelado) {
+          try {
+            unsubs.push(escutarFiscalTemplates((dados) => {
+              if (!acessosCancelado) setFiscalTemplates(dados);
+            }));
+          } catch { /* migration 104 pendente */ }
+        }
+        if (!acessosCancelado) {
+          try {
+            unsubs.push(escutarFiscalTemplateRegras((dados) => {
+              if (!acessosCancelado) setFiscalTemplateRegras(dados);
+            }));
+          } catch { /* migration 104 pendente */ }
+        }
+        if (!acessosCancelado) {
+          try {
+            unsubs.push(escutarSetoresCozinha((dados) => {
+              if (!acessosCancelado) setSetoresCozinha(dados);
+            }));
+          } catch {}
+        }
+        if (!acessosCancelado) {
+          try {
+            unsubs.push(escutarImpressoras((dados) => {
+              if (!acessosCancelado) setImpressoras(dados);
+            }, lojaAtual));
+          } catch {}
+        }
+        if (!acessosCancelado) {
+          try {
+            unsubs.push(escutarImpressoesCozinha((dados) => {
+              if (!acessosCancelado) setImpressoesCozinha(dados);
+            }, lojaAtual));
+          } catch {}
+        }
+        if (!acessosCancelado) { try { unsubs.push(escutarCaixas(setCaixas)); } catch {} }
+        if (!acessosCancelado) { try { unsubs.push(escutarFidelidadeTransacoes((dados) => { if (!acessosCancelado) setFidTransacoes(dados); })); } catch {} }
+        if (!acessosCancelado) { try { unsubs.push(escutarFidelidadeRegras((dados) => { if (!acessosCancelado) setFidRegras(dados); })); } catch { /* migration 043 pendente */ } }
+        if (!acessosCancelado) { try { unsubs.push(escutarPesquisas((dados) => { if (!acessosCancelado) setPesquisas(dados); })); } catch {} }
+        if (!acessosCancelado) { try { unsubs.push(escutarChamados((dados) => { if (!acessosCancelado) setChamados(dados); })); } catch {} }
+        if (!acessosCancelado) { try { unsubs.push(escutarAuditoria((dados) => { if (!acessosCancelado) setAuditoria(dados); })); } catch {} }
       } catch (err) {
         console.warn("Supabase indisponível — usando fallback local:", err.message);
         setProducts(initialProducts);
@@ -923,7 +1090,10 @@ export default function RestaurantePedidoApp() {
     }
 
     iniciar();
-    return () => unsubs.forEach((fn) => fn && fn());
+    return () => {
+      acessosCancelado = true;
+      unsubs.forEach((fn) => fn && fn());
+    };
   }, []);
 
   // ── Restaura sessão no F5 / atualizar ───────────────────────────
@@ -1399,7 +1569,7 @@ export default function RestaurantePedidoApp() {
   // ── Multi-loja: filtra todos os dados pela loja do usuário logado ──
   const isSuperAdmin = !!currentUser?.superAdmin;
   // O super admin não tem empresa fixa: escolhe uma "empresa em foco" para gerenciar os cadastros
-  const lojaAtual = currentUser?.lojaId ?? (isSuperAdmin ? lojaContexto : null);
+  const lojaAtual = resolverLojaAtual({ isSuperAdmin, lojaContexto, lojaIdUsuario: currentUser?.lojaId });
   const lojaInfo = lojas.find((l) => Number(l.id) === Number(lojaAtual)) || null;
   // Controle de Acessos — heartbeat de presença (não confundir com tab_dispositivos)
   // Se admin encerrar a sessão remotamente, força logout local no próximo heartbeat.
@@ -4130,10 +4300,26 @@ export default function RestaurantePedidoApp() {
 
   async function toggleAccessStatus(aid) {
     if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    if (accessTogglingRef.current.has(aid)) return;
     const access = accesses.find((a) => a.id === aid);
-    const active = !access?.active;
+    if (!access) return notify("error", "Acesso não encontrado.");
+    const activeAnterior = access.active;
+    const active = !activeAnterior;
+    const genInicio = accessRemoteRef.current.get(aid)?.gen ?? 0;
+    accessTogglingRef.current.add(aid);
     setAccesses((cur) => cur.map((a) => a.id === aid ? { ...a, active } : a));
-    if (dbReady) try { await atualizarAcesso(aid, { ativo: active }); } catch {}
+    if (!dbReady) { accessTogglingRef.current.delete(aid); return; }
+    try {
+      await atualizarAcesso(aid, { ativo: active });
+    } catch (e) {
+      const genAgora = accessRemoteRef.current.get(aid)?.gen ?? 0;
+      if (genAgora === genInicio) {
+        setAccesses((cur) => cur.map((a) => a.id === aid ? { ...a, active: activeAnterior } : a));
+      }
+      notify("error", "Erro ao atualizar status do acesso no banco: " + (e.message || e));
+    } finally {
+      accessTogglingRef.current.delete(aid);
+    }
   }
 
   // ── Tela de carregamento inicial (elegante e minimalista) ────
@@ -4259,7 +4445,7 @@ export default function RestaurantePedidoApp() {
           lojas={lojas}
           onSalvar={async (nomeFinal, lojaId) => {
             try { await renomearDispositivo(obterDeviceId(), nomeFinal, lojaId); } catch {}
-            try { localStorage.setItem("pp_device_nomeado", "1"); } catch {}
+            try { localStorage.setItem("pp_device_nomeado", "1"); } catch { /* best-effort: flag local não crítica */ }
             setPrecisaNomear(false);
           }}
         />
@@ -5087,7 +5273,7 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
     const set = lerFavoritos();
     const novo = !favorito;
     if (novo) set.add(produto.id); else set.delete(produto.id);
-    try { localStorage.setItem(FAV_KEY, JSON.stringify([...set])); } catch {}
+    try { localStorage.setItem(FAV_KEY, JSON.stringify([...set])); } catch { /* best-effort: favorito é conveniência local */ }
     setFavorito(novo);
     setFavPop(true);
     setToastFav(novo ? "Produto adicionado aos favoritos" : "Produto removido dos favoritos");
@@ -16084,7 +16270,7 @@ function CampanhaModal({ clientes = [], rotuloSegmento = "Todos", onFechar }) {
     window.open(`https://wa.me/55${tel}?text=${encodeURIComponent(personalizar(c.nome))}`, "_blank", "noopener");
     setEnviados((s) => { const n = new Set(s); n.add(c.telefone); return n; });
   };
-  const copiarMsg = () => { try { navigator.clipboard?.writeText(msg); setCopiado(true); setTimeout(() => setCopiado(false), 1500); } catch {} };
+  const copiarMsg = () => { try { navigator.clipboard?.writeText(msg); setCopiado(true); setTimeout(() => setCopiado(false), 1500); } catch { /* Clipboard pode estar indisponível por permissão ou contexto */ } };
   const exportarContatos = () => {
     let csv = "Nome;Telefone;Mensagem\n";
     comTel.forEach((c) => { csv += `${c.nome};${formatarTelefone(c.telefone)};"${personalizar(c.nome).replace(/"/g, '""')}"\n`; });
@@ -16206,7 +16392,7 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
           novos[n] = await QRCode.toDataURL(linkDaMesa(n), { width: 520, margin: 1, color: { dark: "#0f172a", light: "#ffffff" } });
         }
         if (vivo) setQrMap(novos);
-      } catch {}
+      } catch { /* Falha de geração afeta apenas a imagem QR desta mesa */ }
     })();
     return () => { vivo = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -16237,12 +16423,12 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
   useEffect(() => {
     let vivo = true;
     (async () => {
-      try { const QRCode = (await import("qrcode")).default; const u = await QRCode.toDataURL(link, { width: 520, margin: 1, color: { dark: "#0f172a", light: "#ffffff" } }); if (vivo) setQr(u); } catch {}
+      try { const QRCode = (await import("qrcode")).default; const u = await QRCode.toDataURL(link, { width: 520, margin: 1, color: { dark: "#0f172a", light: "#ffffff" } }); if (vivo) setQr(u); } catch { /* Falha de geração deixa o QR individual sem imagem */ }
     })();
     return () => { vivo = false; };
   }, [link]);
 
-  const copiar = () => { try { navigator.clipboard?.writeText(link); setCopiado(true); setTimeout(() => setCopiado(false), 1500); } catch {} };
+  const copiar = () => { try { navigator.clipboard?.writeText(link); setCopiado(true); setTimeout(() => setCopiado(false), 1500); } catch { /* Clipboard pode estar indisponível por permissão ou contexto */ } };
 
   // ── Configurações do cardápio externo (migration 033 — config_externo) ──
   const CFG_PADRAO = {
