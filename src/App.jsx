@@ -1653,6 +1653,11 @@ export default function RestaurantePedidoApp() {
     // é authenticated-only). setCurrentUser(null) ou
     // setSessaoDispositivoPronta(false) desmontam este efeito (deps abaixo).
     if (!dbReady || !currentUser?.id || !sessaoDispositivoPronta) return;
+    // Super admin sem empresa selecionada: o banco recusa o registro
+    // (app_dispositivo_registrar → 'loja_obrigatoria') e cada tentativa vira
+    // um ERROR nos logs do Postgres. Só reporta depois que uma loja for
+    // escolhida (lojaAtual nas deps reativa o efeito).
+    if (isSuperAdmin && lojaAtual == null) return;
     const id = obterDeviceId();
     if (!id) return;
     const reportar = () => {
@@ -1677,7 +1682,7 @@ export default function RestaurantePedidoApp() {
     document.addEventListener("visibilitychange", onVis);
     window.addEventListener("focus", reportar);
     return () => { clearInterval(iv); document.removeEventListener("visibilitychange", onVis); window.removeEventListener("focus", reportar); };
-  }, [dbReady, currentUser?.id, lojaAtual, tableNumber, sessaoDispositivoPronta]);
+  }, [dbReady, currentUser?.id, isSuperAdmin, lojaAtual, tableNumber, sessaoDispositivoPronta]);
 
   // Identificação do aparelho (CNPJ + referência) NÃO é mais obrigatória ao
   // entrar — não deve bloquear o login/uso (em nenhum dispositivo). A
