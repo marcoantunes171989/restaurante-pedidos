@@ -138,6 +138,39 @@ Evidências: `C:\PedidoPrime\Preservacao\pp-env-convergence-17-dev-catchup\` (ba
 de ACL de PROD, 170 rejeitada).
 Script DEV-only preparado: `scripts/dev/env-parity/dev_owner_alignment.sql` (não executado de forma persistente).
 
+## 6.2 Execução (2026-11-14) — referência híbrida adotada
+
+**DEV (local) — APLICADO** via `scripts/dev/env-parity/dev_catchup_c17.sh --apply` (backup prévio em
+`Preservacao/pp-env-convergence-17-dev-catchup/`): owner → `postgres`; 170; 126–131, 133, 135, 136, 137
+(134 fora: corpo antigo da v2; shim pré-136 só no DEV); 162, 163, 164, 168, 169; 170 de novo; e depois 171.
+Resultado: 86 tabelas, 199 funções, **118 FKs (= HML)**, probe WFC-2 completo, histórico até 171.
+Smoke do cardápio público (anon): todas as RPCs `pub_*` 200 (exceto `pub_setores_publico`, da migration 119
+pausada — ausente nos 3 ambientes, o front tolera).
+
+Novas migrations desta etapa:
+- **170** ACL híbrida (anon/authenticated = migrations/HML; service_role = PROD; 166/167/168 = PROD;
+  `app_db_release_executions` = pós-162). 321 objetos; nenhuma tabela com escrita para anon.
+- **171** corpo PROD-exact de 4 funções que diferiam só na formatação.
+- **168 (revisada)** também versiona as policies `rls_tab_*_read/_write` do catálogo SaaS (drift remoto).
+
+Diferenças que restam **DEV × HML** (todas explicadas): efeitos de 162–171 ainda não aplicados em HML;
+FKs de push (DR-PUSH); `pg_cron`/`pg_net` (DR-PG-CRON); bucket `produto-imagens` (DR-HML-REMOTE-BUCKET);
+`app_loja_id` (decisão abaixo).
+
+**Pacote HML pronto (não aplicado):** `162 → 163 → 164 → 167 → 168 → 169 → 170 → 171` no projeto
+`zzixvyspwszewhxzusot`. Ensaiado com ROLLBACK no laboratório local de HML: sem erro, 170 = 139 iguais / 182
+ajustados, probe completo. (165 e 166 não entram em HML: 165 é a variante DEV do push; a 169 já leva o corpo
+da 166 com o guard.)
+
+**Pacote PROD (não aplicado):** `139 … 161 → 162 → 163 → 164 → 167 → 168 → 169 → 170 → 171`, na mesma janela
+de manutenção e junto com a promoção do código de `homologacao` (a 170 retira de anon/authenticated grants
+que o código antigo de `main` pode usar). Requer antes: ensaio em clone de PROD (pendência C16: DSN somente
+leitura para dump) e decisão de watermark.
+
+**Nova decisão — `app_loja_id`:** repositório (097) resolve a loja pelo **banco primeiro** e usa o claim do
+JWT como fallback; HML/PROD resolvem pelo **claim primeiro**. Afeta o "contexto de empresa" do super admin
+e tokens desatualizados. Precisa de escolha antes de igualar.
+
 ## 6. Decisões humanas necessárias
 
 | ID | Pergunta |
