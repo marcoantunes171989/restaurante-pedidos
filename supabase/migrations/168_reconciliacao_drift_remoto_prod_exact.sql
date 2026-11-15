@@ -211,11 +211,26 @@ BEGIN
 END;
 $pol$;
 
--- Leitura de catálogo SaaS: somente authenticated (remoto); DEV tinha TO public.
-ALTER POLICY rls_tab_acessos_read       ON public.tab_acessos       TO authenticated;
-ALTER POLICY rls_tab_modulos_read       ON public.tab_modulos       TO authenticated;
-ALTER POLICY rls_tab_plano_modulos_read ON public.tab_plano_modulos TO authenticated;
-ALTER POLICY rls_tab_planos_read        ON public.tab_planos        TO authenticated;
+-- Catálogo SaaS (tab_acessos/tab_modulos/tab_plano_modulos/tab_planos):
+-- o repositório criava tab_<t>_all; HML/PROD têm rls_tab_<t>_read (SELECT
+-- TO authenticated USING true) + rls_tab_<t>_write (ALL TO public USING/
+-- CHECK app_is_super()) — definição idêntica nos dois (lida em 2026-11-14).
+DO $catalogo$
+DECLARE t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['tab_acessos','tab_modulos','tab_plano_modulos','tab_planos'] LOOP
+    EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', t || '_all', t);
+    IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename=t AND policyname='rls_' || t || '_read') THEN
+      EXECUTE format('ALTER POLICY %I ON public.%I TO authenticated', 'rls_' || t || '_read', t);
+    ELSE
+      EXECUTE format('CREATE POLICY %I ON public.%I AS PERMISSIVE FOR SELECT TO authenticated USING (true)', 'rls_' || t || '_read', t);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename=t AND policyname='rls_' || t || '_write') THEN
+      EXECUTE format('CREATE POLICY %I ON public.%I AS PERMISSIVE FOR ALL TO public USING (app_is_super()) WITH CHECK (app_is_super())', 'rls_' || t || '_write', t);
+    END IF;
+  END LOOP;
+END;
+$catalogo$;
 
 -- ------------------------------------------------------------
 -- 5. Funções do relatório de vendas (corpo exato de PROD)
@@ -764,8 +779,11 @@ DO $post$
 DECLARE n int;
 BEGIN
   SELECT count(*) INTO n FROM pg_constraint co JOIN pg_namespace ns ON ns.oid = co.connamespace
-   WHERE ns.nspname = 'public' AND co.contype = 'f' AND co.conname LIKE 'fk\_%';
-  IF n < 68 THEN RAISE EXCEPTION 'm168: postcheck — esperado >= 68 FKs fk_*, obtido %', n; END IF;
+   WHERE ns.nspname = 'public' AND co.contype = 'f' AND co.conname LIKE 'fk\_%'
+     -- FKs geridas por outras migrations/decisões (165/064 push, 167, 118) não entram na conta
+     AND co.conname NOT IN ('fk_push_loja','fk_notif_loja','fk_notif_prefs_loja',
+                            'fk_app_feature_flags_loja_loja','fk_pa_pagamento_tenant','fk_pa_pedido_tenant');
+  IF n < 62 THEN RAISE EXCEPTION 'm168: postcheck — esperado >= 62 FKs fk_* desta migration, obtido %', n; END IF;
 
   IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public'
               AND policyname IN ('leads_leitura','rls_pag_insert','lancamentos_all','pesquisa_leitura')) THEN
@@ -780,6 +798,15 @@ BEGIN
               AND policyname IN ('rls_tab_acessos_read','rls_tab_modulos_read','rls_tab_plano_modulos_read','rls_tab_planos_read')
               AND roles <> ARRAY['authenticated']::name[]) THEN
     RAISE EXCEPTION 'm168: postcheck — policies de leitura não restritas a authenticated';
+  END IF;
+
+  SELECT count(*) INTO n FROM pg_policies WHERE schemaname='public'
+   AND tablename IN ('tab_acessos','tab_modulos','tab_plano_modulos','tab_planos')
+   AND (policyname LIKE 'rls\_tab\_%\_read' OR policyname LIKE 'rls\_tab\_%\_write');
+  IF n <> 8 THEN RAISE EXCEPTION 'm168: postcheck — policies do catálogo SaaS: %/8', n; END IF;
+  IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public'
+              AND policyname IN ('tab_acessos_all','tab_modulos_all','tab_plano_modulos_all','tab_planos_all')) THEN
+    RAISE EXCEPTION 'm168: postcheck — policy legada tab_*_all ainda presente';
   END IF;
 
   IF md5(replace(pg_get_functiondef('public.app_loja_timezone(bigint)'::regprocedure), E'\r','')) <> '0e26d975a96dac897453b68440e8b645'
