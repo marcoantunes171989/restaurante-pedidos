@@ -31,6 +31,25 @@ describe("parseRollbackSql — extrai o bloco -- Rollback: do cabeçalho", () =>
     expect(parseRollbackSql("")).toBeNull();
     expect(parseRollbackSql(null)).toBeNull();
   });
+
+  it("não engole a linha de borda do cabeçalho (bug real encontrado em teste de ponta a ponta)", () => {
+    const sql = [
+      "-- ════════════════════════════════════",
+      "--  230 — título qualquer",
+      "--",
+      "--  Idempotente.",
+      "-- Rollback: alter table public.x drop column y;",
+      "-- ════════════════════════════════════",
+      "",
+      "alter table public.x add column y int;",
+    ].join("\n");
+    expect(parseRollbackSql(sql)).toBe("alter table public.x drop column y;");
+  });
+
+  it("não reconhece 'Idempotente. Rollback:' na mesma linha — precisa estar em linha própria", () => {
+    const sql = "create table public.x (id int);\n-- Idempotente. Rollback: drop table public.x;\n";
+    expect(parseRollbackSql(sql)).toBeNull();
+  });
 });
 
 describe("prepararSqlParaAutomacao — tira begin;/commit; do contorno", () => {

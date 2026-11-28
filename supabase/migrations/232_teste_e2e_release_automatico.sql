@@ -8,7 +8,9 @@
 --  produção. Será removida por uma migration de limpeza logo depois que
 --  o teste for confirmado (ver 233, quando existir).
 --
---  Idempotente. Rollback:
+--  Idempotente.
+--
+--  Rollback:
 --    drop table if exists public.tab_release_teste_e2e;
 -- ════════════════════════════════════════════════════════════
 

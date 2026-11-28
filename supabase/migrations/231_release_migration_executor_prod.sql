@@ -28,7 +28,9 @@
 --    values (1, '<hash>')
 --    on conflict (id) do update set chave_hash = excluded.chave_hash, atualizado_em = now();
 --
---  Idempotente. Rollback:
+--  Idempotente.
+--
+--  Rollback:
 --    drop function if exists public.app_release_migration_rollback(text, text, text);
 --    drop function if exists public.app_release_migration_apply(text, text, text);
 --    drop table if exists public.tab_release_migracao_log;

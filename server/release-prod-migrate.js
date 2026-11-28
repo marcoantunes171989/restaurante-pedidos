@@ -31,6 +31,13 @@ export function prodMigrateConfigurado() {
 // (mesma convenção já usada em 172/173/174: comentário de uma linha, ou um
 // bloco de várias linhas de comentário logo depois do marcador). Retorna
 // null se não houver bloco parseável — quem chama decide bloquear ou não.
+// Linha "decorativa" do cabeçalho dos arquivos de migration deste projeto
+// (bordas feitas só de caracteres repetidos, tipo "════...") — nunca é SQL,
+// então para de consumir linhas do rollback ao encontrar uma.
+function ehLinhaDeBorda(texto) {
+  return texto.length >= 3 && /^[═─━—=*_-]+$/.test(texto);
+}
+
 export function parseRollbackSql(sqlTexto) {
   const linhas = String(sqlTexto || "").split(/\r?\n/);
   const idx = linhas.findIndex((l) => /^\s*--\s*Rollback:/i.test(l));
@@ -44,6 +51,7 @@ export function parseRollbackSql(sqlTexto) {
     const linha = linhas[i];
     if (/^\s*--/.test(linha)) {
       const texto = linha.replace(/^\s*--\s?/, "").trim();
+      if (ehLinhaDeBorda(texto)) break;
       if (texto) partes.push(texto);
     } else if (linha.trim() === "") {
       if (partes.length > 0) break;
