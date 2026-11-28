@@ -171,7 +171,7 @@ import TabletOrderTrackingDrawer from "./components/tablet/TabletOrderTrackingDr
 import PainelDetalhe from "./components/ModalCentral.jsx";
 import { marcarCargaInicial } from "./lib/tempoReal.js";
 import preguicoso from "./components/preguicoso.jsx";
-import { CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, History, Unlock } from "lucide-react";
+import { CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, History, Unlock, Smartphone, Globe, Trash2, RefreshCw } from "lucide-react";
 
 export const fallbackImage = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80";
 
@@ -12476,17 +12476,31 @@ function NomearDispositivoModal({ lojas = [], onSalvar }) {
   );
 }
 
+const SELO_VERSAO = {
+  ok: "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]",
+  alerta: "border-[#F38525]/40 bg-[#F38525]/10 text-[#8A4A10]",
+};
+function SeloVersao({ tipo = "ok", mono = false, children }) {
+  return <span className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold ${mono ? "font-mono" : ""} ${SELO_VERSAO[tipo]}`}>{children}</span>;
+}
+
 function VersoesAdmin({ lojas = [], lojaFiltro = null }) {
   const [dispositivos, setDispositivos] = useState([]);
   const [versaoLiberada, setVersaoLiberada] = useState(null);
   const [carregando, setCarregando] = useState(true);
+  const [atualizandoLista, setAtualizandoLista] = useState(false);
+  const [busca, setBusca] = useState("");
   const [editId, setEditId] = useState(null);
   const [editNome, setEditNome] = useState("");
+  const [salvandoNome, setSalvandoNome] = useState(false);
+  const [erroNome, setErroNome] = useState("");
   const [excluir, setExcluir] = useState(null);
+  const [excluindo, setExcluindo] = useState(false);
+  const [erroExcluir, setErroExcluir] = useState("");
   const versaoAtual = (typeof __APP_VERSION__ !== "undefined") ? __APP_VERSION__ : "local";
   const nomeLoja = (id) => lojas.find((l) => l.id === id)?.nome || "—";
 
-  // Carrega dispositivos + realtime
+  // Carrega dispositivos + polling (tab_dispositivos é fechada a clientes; sem Realtime)
   useEffect(() => {
     let vivo = true;
     fetchDispositivos().then((d) => { if (vivo) { setDispositivos(d); setCarregando(false); } }).catch(() => setCarregando(false));
@@ -12503,97 +12517,149 @@ function VersoesAdmin({ lojas = [], lojaFiltro = null }) {
     }).catch(() => setVersaoLiberada(versaoAtual));
   }, []);
 
-  const lista = (lojaFiltro == null ? dispositivos : dispositivos.filter((d) => d.lojaId === lojaFiltro));
-  const ref = versaoLiberada || versaoAtual;
-  const atualizados = lista.filter((d) => d.versao === ref).length;
-  const desatualizados = lista.length - atualizados;
+  async function atualizarAgora() {
+    setAtualizandoLista(true);
+    try { setDispositivos(await fetchDispositivos()); } finally { setAtualizandoLista(false); }
+  }
 
+  const porLoja = lojaFiltro == null ? dispositivos : dispositivos.filter((d) => d.lojaId === lojaFiltro);
+  const termo = busca.trim().toLowerCase();
+  const lista = termo
+    ? porLoja.filter((d) => `${d.nome || ""} ${d.userEmail || ""} ${nomeLoja(d.lojaId)}`.toLowerCase().includes(termo))
+    : porLoja;
+  const ref = versaoLiberada || versaoAtual;
+  const atualizados = porLoja.filter((d) => d.versao === ref).length;
+  const desatualizados = porLoja.length - atualizados;
+
+  function abrirRenomear(d) { setEditId(d.deviceId); setEditNome(d.nome || ""); setErroNome(""); }
+  function cancelarRenomear() { setEditId(null); setEditNome(""); setErroNome(""); }
   async function salvarNome(id) {
-    try { await renomearDispositivo(id, editNome.trim()); } catch {}
-    setEditId(null); setEditNome("");
+    setSalvandoNome(true); setErroNome("");
+    try { await renomearDispositivo(id, editNome.trim()); setEditId(null); setEditNome(""); }
+    catch (err) { setErroNome(err?.message || "Não foi possível salvar o nome agora."); }
+    finally { setSalvandoNome(false); }
   }
   async function confirmarExcluir() {
     if (!excluir) return;
-    try { await removerDispositivo(excluir.deviceId); } catch {}
-    setExcluir(null);
+    setExcluindo(true); setErroExcluir("");
+    try { await removerDispositivo(excluir.deviceId); setExcluir(null); }
+    catch (err) { setErroExcluir(err?.message || "Não foi possível remover agora."); }
+    finally { setExcluindo(false); }
   }
 
   return (
     <main className="space-y-5">
-      {/* Cabeçalho + versão liberada */}
-      <section className="space-y-4">
-        <PageHeader icone={<IconVersoes />} titulo="Controle de Versões"
-          descricao="Compare a versão publicada com a versão instalada em cada navegador ou dispositivo." />
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-blue-400/20 bg-blue-500/10 p-4">
-            <p className="text-[10px] font-black uppercase tracking-widest text-blue-300">Versão liberada</p>
-            <p className="mt-1 font-mono text-lg font-black text-[#012E46]">{ref}</p>
-          </div>
-          <div className="rounded-2xl border border-emerald-400/20 bg-emerald-500/10 p-4">
-            <p className="text-[10px] font-black uppercase tracking-widest text-emerald-300">Aparelhos atualizados</p>
-            <p className="mt-1 text-lg font-black text-emerald-700">{atualizados}<span className="text-sm text-slate-500">/{lista.length}</span></p>
-          </div>
-          <div className="rounded-2xl border border-amber-400/20 bg-amber-500/10 p-4">
-            <p className="text-[10px] font-black uppercase tracking-widest text-amber-300">Desatualizados</p>
-            <p className="mt-1 text-lg font-black text-amber-700">{desatualizados}</p>
-          </div>
+      <PageHeader icone={<IconVersoes />} titulo="Controle de Versões"
+        descricao="Compare a versão publicada com a versão instalada em cada navegador ou dispositivo." />
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Versão liberada</p>
+          <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-[#012E46]">{ref}</p>
         </div>
-      </section>
+        <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Aparelhos atualizados</p>
+          <p className="mt-1 text-xl font-semibold tabular-nums text-[#5E8C31]">{atualizados}<span className="text-sm font-medium text-[var(--pp-text-muted)]">/{porLoja.length}</span></p>
+        </div>
+        <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Desatualizados</p>
+          <p className="mt-1 text-xl font-semibold tabular-nums text-[#F38525]">{desatualizados}</p>
+        </div>
+      </div>
 
       {/* Lista de dispositivos */}
-      <div className="rounded-[2rem] border border-[#012E46]/10 bg-white p-5 shadow-sm">
-        {carregando && <p className="py-8 text-center text-sm text-slate-500">Carregando aparelhos…</p>}
+      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
+            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome, e-mail ou empresa..."
+              className="w-full min-h-11 rounded-xl border border-[var(--pp-border)] bg-white py-3 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40" />
+          </div>
+          <button type="button" onClick={atualizarAgora} disabled={atualizandoLista}
+            className="flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:opacity-50">
+            <RefreshCw className={`h-4 w-4 ${atualizandoLista ? "animate-spin" : ""}`} /> Atualizar
+          </button>
+        </div>
+
+        {carregando && <p className="py-8 text-center text-sm text-[var(--pp-text-muted)]">Carregando aparelhos…</p>}
         {!carregando && lista.length === 0 && (
-          <p className="py-8 text-center text-sm text-slate-500">Nenhum aparelho registrado ainda. Ao abrir o app em um aparelho, ele aparece aqui.</p>
+          <EmptyState icone={<IconVersoes />}
+            titulo={termo ? "Nenhum aparelho encontrado." : "Nenhum aparelho registrado ainda."}
+            dica={termo ? "Tente buscar por outro nome, e-mail ou empresa." : "Ao abrir o app em um aparelho, ele aparece aqui."} />
         )}
+
         <div className="space-y-2">
           {lista.map((d) => {
             const ok = d.versao === ref;
+            const editando = editId === d.deviceId;
             return (
-              <div key={d.deviceId} className="flex flex-col gap-2 rounded-2xl border border-[#012E46]/10 bg-[#F9FBFC] p-3.5 sm:flex-row sm:items-center sm:gap-3">
-                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-lg ${d.standalone ? "bg-blue-500/15" : "bg-white/[0.06]"}`}>{d.standalone ? "📱" : "🌐"}</span>
+              <div key={d.deviceId} className="flex flex-col gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-3.5 sm:flex-row sm:items-center">
+                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${d.standalone ? "bg-[#012E46]/[0.08] text-[#012E46]" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}>
+                  {d.standalone ? <Smartphone className="h-[18px] w-[18px]" /> : <Globe className="h-[18px] w-[18px]" />}
+                </span>
                 <div className="min-w-0 flex-1">
-                  {editId === d.deviceId ? (
-                    <div className="flex gap-2">
-                      <input autoFocus value={editNome} onChange={(e) => setEditNome(e.target.value)} placeholder="Nome do aparelho (ex.: Tablet Mesa 1)"
-                        onKeyDown={(e) => { if (e.key === "Enter") salvarNome(d.deviceId); }}
-                        className="w-full rounded-xl border border-white/10 bg-slate-950/70 px-3 py-1.5 text-sm text-white outline-none focus:border-gold-400/60" />
-                      <button onClick={() => salvarNome(d.deviceId)} className="shrink-0 rounded-xl bg-blue-500 px-3 py-1.5 text-xs font-black text-white">Salvar</button>
+                  {editando ? (
+                    <div>
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <input autoFocus value={editNome} onChange={(e) => setEditNome(e.target.value)} placeholder="Nome do aparelho (ex.: Tablet Mesa 1)"
+                          onKeyDown={(e) => { if (e.key === "Enter") salvarNome(d.deviceId); if (e.key === "Escape") cancelarRenomear(); }}
+                          className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40" />
+                        <div className="flex gap-2">
+                          <PrimeButton variante="blue" onClick={() => salvarNome(d.deviceId)} disabled={salvandoNome} className="min-h-11 flex-1 justify-center sm:flex-none">
+                            {salvandoNome ? "Salvando…" : "Salvar"}
+                          </PrimeButton>
+                          <PrimeButton variante="ghost" onClick={cancelarRenomear} disabled={salvandoNome} className="min-h-11 flex-1 justify-center sm:flex-none">Cancelar</PrimeButton>
+                        </div>
+                      </div>
+                      {erroNome && <p className="mt-1 text-xs text-[#C81E4A]">{erroNome}</p>}
                     </div>
                   ) : (
-                    <p className="truncate text-sm font-bold text-[#012E46]">
+                    <p className="truncate text-sm font-semibold text-[var(--pp-text)]">
                       {d.nome || "Aparelho sem nome"}
-                      <button onClick={() => { setEditId(d.deviceId); setEditNome(d.nome || ""); }} className="ml-2 text-[11px] font-bold text-slate-500 hover:text-blue-300">✏️ renomear</button>
+                      <button type="button" onClick={() => abrirRenomear(d)} className="ml-2 text-[11px] font-semibold text-[var(--pp-text-muted)] hover:text-[#012E46]">renomear</button>
                     </p>
                   )}
-                  <p className="truncate text-xs text-slate-400">
+                  <p className="truncate text-xs text-[var(--pp-text-muted)]">
                     {d.userEmail || "Usuário não identificado"} · {d.standalone ? "App instalado" : "Navegador"} · {nomeLoja(d.lojaId)}
                   </p>
-                  <p className="truncate text-[11px] text-slate-500">
-                    🕒 {dataHora(d.ultimaAtividade)} <span className="text-slate-600">({tempoRelativo(d.ultimaAtividade)})</span>
+                  <p className="truncate text-[11px] text-[var(--pp-text-muted)]">
+                    {dataHora(d.ultimaAtividade)} · {tempoRelativo(d.ultimaAtividade)}
                   </p>
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <span className={`rounded-full px-3 py-1 font-mono text-xs font-black ${ok ? "bg-emerald-500/15 text-emerald-300" : "bg-amber-500/15 text-amber-300"}`}>
-                    {d.versao || "—"}
-                  </span>
-                  <span className={`rounded-full px-2.5 py-1 text-[10px] font-black ${ok ? "bg-emerald-500/10 text-emerald-300" : "bg-amber-500/10 text-amber-300"}`}>
-                    {ok ? "✓ Atualizado" : "↑ Desatualizado"}
-                  </span>
-                  <button onClick={() => setExcluir(d)} title="Remover registro deste aparelho" className="rounded-xl border border-red-400/20 bg-red-500/10 px-2.5 py-1 text-xs font-black text-red-300 hover:bg-red-500/20">✕</button>
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  <SeloVersao tipo={ok ? "ok" : "alerta"} mono>{d.versao || "—"}</SeloVersao>
+                  <SeloVersao tipo={ok ? "ok" : "alerta"}>{ok ? "Atualizado" : "Desatualizado"}</SeloVersao>
+                  <button type="button" onClick={() => { setExcluir(d); setErroExcluir(""); }} title="Remover registro deste aparelho"
+                    className="flex min-h-11 w-11 items-center justify-center rounded-xl border border-[rgba(200,30,74,0.24)] bg-white text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.08)]">
+                    <Trash2 className="h-4 w-4" />
+                  </button>
                 </div>
               </div>
             );
           })}
         </div>
-        <p className="mt-4 text-xs text-slate-500">
+        <p className="mt-4 text-xs text-[var(--pp-text-muted)]">
           A atualização é aplicada no próximo carregamento. Use o nome do aparelho para identificar rapidamente tablets, caixas e computadores da operação.
         </p>
       </div>
 
       {excluir && (
-        <ConfirmModal perigo titulo="Remover aparelho?" mensagem={`Remover o registro de "${excluir.nome || "aparelho sem nome"}"? Ele reaparece automaticamente quando o app for aberto nele novamente.`}
-          confirmar="Remover" onConfirmar={confirmarExcluir} onCancelar={() => setExcluir(null)} />
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#012E46]/60 p-4 backdrop-blur-sm" onClick={excluindo ? undefined : () => setExcluir(null)}>
+          <div role="alertdialog" aria-modal="true" aria-label="Remover aparelho?" onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl border border-[var(--pp-border)] bg-white p-5 shadow-2xl">
+            <h2 className="text-base font-semibold text-[var(--pp-text)]">Remover aparelho?</h2>
+            <p className="mt-2 text-sm leading-6 text-[var(--pp-text-body)]">
+              Remover o registro de <b className="text-[var(--pp-text)]">{excluir.nome || "aparelho sem nome"}</b>? Ele reaparece automaticamente quando o app for aberto nele novamente.
+            </p>
+            {erroExcluir && <p className="mt-3 rounded-xl border border-[rgba(200,30,74,0.24)] bg-[rgba(200,30,74,0.06)] px-3 py-2 text-xs font-semibold text-[#C81E4A]">{erroExcluir}</p>}
+            <div className="mt-5 flex gap-3">
+              <PrimeButton variante="ghost" onClick={() => setExcluir(null)} disabled={excluindo} className="flex-1 justify-center">Cancelar</PrimeButton>
+              <PrimeButton variante="danger" onClick={confirmarExcluir} disabled={excluindo} className="flex-1 justify-center">
+                {excluindo ? "Removendo…" : "Remover"}
+              </PrimeButton>
+            </div>
+          </div>
+        </div>
       )}
     </main>
   );
