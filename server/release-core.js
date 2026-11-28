@@ -13,6 +13,7 @@ import {
   parseRollbackSql,
   reverterMigrationProd,
 } from "./release-prod-migrate.js";
+import { desligarManutencaoProd } from "./release-prod-manutencao.js";
 
 export const DATABASE_STATUS = {
   automation: "blocked",
@@ -539,6 +540,12 @@ export async function reconcileReleaseGithub(release) {
     }
   }
 
+  // Terminou (sucesso ou falha) — desliga o aviso de manutenção do PROD
+  // (RELEASE-AUTO-08) que foi ligado antes de aplicar as migrations.
+  if (nextStatus === "SUCCEEDED" || nextStatus === "FAILED") {
+    await desligarManutencaoProd();
+  }
+
   const fromStatuses = nextStatus === "RUNNING"
     ? ["DISPATCHED"]
     : ["DISPATCHED", "RUNNING"];
@@ -578,6 +585,10 @@ export async function destravarReleaseInterrompida() {
     resultCode: "INTERRUPTED_RECOVERED",
     errorMessage: "A atualização anterior parece ter sido interrompida (conexão, reinício do servidor etc.) antes de terminar. Destravada automaticamente — confira o banco PROD antes de tentar de novo.",
   });
+  // A interrupção pode ter acontecido depois de ligar a manutenção
+  // (RELEASE-AUTO-08) e antes de terminar — desliga por segurança, nunca
+  // deixa o PROD preso em manutenção por causa de um incidente velho.
+  await desligarManutencaoProd();
   return { ok: true, destravou: resultado.ok === true };
 }
 

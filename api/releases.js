@@ -47,6 +47,7 @@ import {
   updateRelease,
 } from "../server/release-store.js";
 import { checarProducao } from "../server/release-prod-check.js";
+import { desligarManutencaoProd, ligarManutencaoProd } from "../server/release-prod-manutencao.js";
 
 function json(res, status, body) {
   res.statusCode = status;
@@ -247,6 +248,13 @@ async function handlePromote(reqBody, res, operator) {
     return json(res, 409, { ok: false, error: "USERS_ONLINE", action: "promote", online: prod.online });
   }
 
+  // Liga o aviso "Sistema em atualização" no PROD (RELEASE-AUTO-08) —
+  // cobre a janela entre esta checagem e o deploy terminar de verdade,
+  // pra ninguém logar ou usar o site bem no meio da troca. Camada extra
+  // de UX, não a garantia de segurança principal (essa é o checarProducao
+  // acima); se falhar, não trava a publicação — só fica sem o aviso.
+  await ligarManutencaoProd();
+
   // Se uma atualização anterior ficou presa em REQUESTED por ter sido
   // interrompida no meio (conexão, reinício do servidor etc.), destrava
   // sozinha antes de tentar criar esta — nunca deixa um incidente velho
@@ -264,6 +272,7 @@ async function handlePromote(reqBody, res, operator) {
     requestedByEmail: operator?.email || null,
   });
   if (created.conflict) {
+    await desligarManutencaoProd();
     return json(res, 409, {
       ok: false,
       error: "RELEASE_ALREADY_IN_PROGRESS",
@@ -271,6 +280,7 @@ async function handlePromote(reqBody, res, operator) {
     });
   }
   if (!created.ok) {
+    await desligarManutencaoProd();
     return json(res, 503, {
       ok: false,
       error: "RELEASE_REGISTRY_UNAVAILABLE",
@@ -296,6 +306,7 @@ async function handlePromote(reqBody, res, operator) {
           : `Migration ${aplicacao.file} falhou; as já aplicadas nesta tentativa foram revertidas no PROD.`,
         extra: { migrations_applied: aplicacao.migrationsApplied },
       });
+      await desligarManutencaoProd();
       return json(res, 409, {
         ok: false,
         error: aplicacao.error,
@@ -320,6 +331,7 @@ async function handlePromote(reqBody, res, operator) {
       failure.extra = { migrations_applied: reversao.migrationsApplied };
     }
     await markReleaseFailure(releaseId, failure);
+    await desligarManutencaoProd();
     const httpStatus = promoteErrorStatus(result.error);
     if (result.error === "RELEASE_NOT_READY") {
       return json(res, httpStatus, notReadyPayload(result.preflight, "promote"));

@@ -53,6 +53,7 @@ const SECRET_KEY = "sb_secret_teste_nao_real_1234567890";
 const BEARER = "jwt-operador-secreto-teste";
 const PROD_CHECK_KEY = "chave-release-prod-secreta-teste-0123456789abcdef";
 const PROD_MIGRATE_KEY = "chave-release-migracao-secreta-teste-0123456789abcdef";
+const PROD_MANUTENCAO_KEY = "chave-release-manutencao-secreta-teste-0123456789abcdef";
 
 function githubOk(body) {
   return {
@@ -230,6 +231,7 @@ function mockFetch({
   migrateApplyOk = true,
   migrateApplyErro = "erro de teste",
   migrateRollbackOk = true,
+  manutencaoOk = true,
 } = {}) {
   const fn = vi.fn(async (url, options) => {
     const target = String(url);
@@ -254,6 +256,10 @@ function mockFetch({
     }
     if (target.includes("/rest/v1/rpc/app_release_migration_rollback")) {
       if (!migrateRollbackOk) return { ok: true, status: 200, json: async () => ({ ok: false, erro: "erro de teste" }) };
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    }
+    if (target.includes("/rest/v1/rpc/app_release_manutencao_ligar") || target.includes("/rest/v1/rpc/app_release_manutencao_desligar")) {
+      if (!manutencaoOk) return { ok: true, status: 200, json: async () => ({ ok: false }) };
       return { ok: true, status: 200, json: async () => ({ ok: true }) };
     }
     if (target.includes("api.github.com")) {
@@ -410,6 +416,7 @@ function assertNoSecrets(raw) {
   expect(raw).not.toContain(BEARER);
   expect(raw).not.toContain(PROD_CHECK_KEY);
   expect(raw).not.toContain(PROD_MIGRATE_KEY);
+  expect(raw).not.toContain(PROD_MANUTENCAO_KEY);
   expect(raw).not.toMatch(/Bearer /i);
   expect(raw).not.toContain("authorization");
 }
@@ -423,6 +430,7 @@ beforeEach(() => {
   process.env.SUPABASE_PROD_ANON_KEY = ANON_JWT;
   process.env.RELEASE_PROD_CHECK_KEY = PROD_CHECK_KEY;
   process.env.RELEASE_PROD_MIGRATE_KEY = PROD_MIGRATE_KEY;
+  process.env.RELEASE_PROD_MANUTENCAO_KEY = PROD_MANUTENCAO_KEY;
   delete process.env.VITE_SUPABASE_URL;
 });
 
@@ -435,6 +443,7 @@ afterEach(() => {
   delete process.env.SUPABASE_PROD_ANON_KEY;
   delete process.env.RELEASE_PROD_CHECK_KEY;
   delete process.env.RELEASE_PROD_MIGRATE_KEY;
+  delete process.env.RELEASE_PROD_MANUTENCAO_KEY;
 });
 
 describe("releases — endpoint", () => {
@@ -1131,6 +1140,8 @@ describe("releases — promote persiste registry antes do dispatch", () => {
     const stored = [...fn.registry.rows.values()][0];
     expect(stored.status).toBe("FAILED");
     expect(stored.result_code).toBe("WORKFLOW_DISPATCH_FAILED");
+    const desligarCalls = fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_manutencao_desligar"));
+    expect(desligarCalls).toHaveLength(1);
   });
 });
 
@@ -1623,6 +1634,8 @@ describe("releases — status e reconciliação GitHub", () => {
     expect(res.json().release.status).toBe("SUCCEEDED");
     expect(fn.registry.rows.get(releaseId).status).toBe("SUCCEEDED");
     expect(res.json().activeRelease).toBeNull();
+    const desligarCalls = fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_manutencao_desligar"));
+    expect(desligarCalls).toHaveLength(1);
     assertNoSecrets(String(res.body));
   });
 
@@ -1927,6 +1940,32 @@ describe("releases — atualizar produção pela tela (usuários online e migrat
     expect(dispatchCalls(fn)).toHaveLength(0);
     const recente = registry.rows.get("55555555-5555-4555-8555-555555555555");
     expect(recente.status).toBe("REQUESTED");
+  });
+
+  it("liga a manutenção do PROD antes de aplicar migrations e disparar, e NÃO desliga logo (fica em DISPATCHED)", async () => {
+    const fn = mockFetch({ operatorRows: [superAdminRow], github: githubComMigration() });
+    const res = await promote();
+    expect(res.statusCode).toBe(202);
+    const ligarCalls = fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_manutencao_ligar"));
+    const desligarCalls = fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_manutencao_desligar"));
+    expect(ligarCalls).toHaveLength(1);
+    expect(desligarCalls).toHaveLength(0);
+  });
+
+  it("desliga a manutenção do PROD se a migration falhar (nada chegou a ser publicado)", async () => {
+    const fn = mockFetch({ operatorRows: [superAdminRow], github: githubComMigration(), migrateApplyOk: false });
+    const res = await promote();
+    expect(res.statusCode).toBe(409);
+    const desligarCalls = fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_manutencao_desligar"));
+    expect(desligarCalls).toHaveLength(1);
+  });
+
+  it("não liga a manutenção quando bloqueia por USERS_ONLINE (nunca chega lá)", async () => {
+    const fn = mockFetch({ operatorRows: [superAdminRow], github: readyGithub(), prodOnline: 2 });
+    const res = await promote();
+    expect(res.statusCode).toBe(409);
+    const ligarCalls = fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_manutencao_ligar"));
+    expect(ligarCalls).toHaveLength(0);
   });
 
   it("checagem do PROD indisponível ou sem chave → fail-closed", async () => {
