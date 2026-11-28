@@ -171,7 +171,7 @@ import TabletOrderTrackingDrawer from "./components/tablet/TabletOrderTrackingDr
 import PainelDetalhe from "./components/ModalCentral.jsx";
 import { marcarCargaInicial } from "./lib/tempoReal.js";
 import preguicoso from "./components/preguicoso.jsx";
-import { CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, History, Unlock, Smartphone, Globe, Trash2, RefreshCw, Pencil, Scale, Compass } from "lucide-react";
+import { CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, History, Unlock, Smartphone, Globe, Trash2, RefreshCw, Pencil, Scale, Compass, Monitor, Shuffle } from "lucide-react";
 
 export const fallbackImage = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80";
 
@@ -581,7 +581,7 @@ function ehDominioProducao() {
 
 // Seções do admin exclusivas do administrador geral (superAdmin) — acesso
 // direto por URL também cai no dashboard para quem não é superAdmin.
-const SECOES_SUPERADMIN = ["controle-acessos", "audiencia-landing", "atualizar-producao", "monitoramento-banco", "licencas", "central-fiscal"];
+const SECOES_SUPERADMIN = ["controle-acessos", "audiencia-landing", "atualizar-producao", "monitoramento-banco", "licencas", "central-fiscal", "lojas"];
 
 // IDs reservados de acesso operacional (Central Operacional / Operação Mobile)
 const OP_MODULOS = [
@@ -14027,50 +14027,56 @@ function LojaAdmin({ lojas, toggleLoja, editarLoja, lojaInfo, criarEmpresa, emit
         ]}
         acao={<PrimeButton onClick={() => setCriando(true)}><span className="text-lg leading-none">+</span> Cadastrar empresa</PrimeButton>}
       />
-      {lojaInfo && <p className="text-xs text-emerald-300">Você está logado em <b>{lojaInfo.nome}</b> ({lojaInfo.prefixo})</p>}
+      {lojaInfo && <p className="text-xs font-semibold text-[#3F6420]">Você está logado em <b>{lojaInfo.nome}</b> ({lojaInfo.prefixo})</p>}
 
       {/* Busca + lista */}
-      <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5">
+      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
         <div className="relative mb-4">
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"><IconBusca /></span>
+          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome ou prefixo..."
-            className="w-full rounded-2xl border border-white/10 bg-slate-950/70 py-3 pl-11 pr-4 text-sm text-white outline-none focus:border-gold-400/60" />
+            className="w-full min-h-11 rounded-xl border border-[var(--pp-border)] bg-white py-3 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40" />
         </div>
         <div className="space-y-2">
           {lojas.length === 0 && (
-            <div className="py-10 text-center">
-              <p className="text-sm text-slate-500">Nenhuma empresa cadastrada.</p>
-              <button onClick={() => setCriando(true)} className="mt-3 rounded-2xl border border-blue-400/30 bg-blue-500/15 px-4 py-2 text-xs font-black text-blue-200 hover:bg-blue-500/25">+ Cadastrar empresa</button>
-            </div>
+            <EmptyState icone={<IconEmpresas />} titulo="Nenhuma empresa cadastrada."
+              dica="Cadastre a primeira empresa para começar."
+              acao={<PrimeButton onClick={() => setCriando(true)}><span className="text-lg leading-none">+</span> Cadastrar empresa</PrimeButton>} />
           )}
-          {lojas.length > 0 && lojasFiltradas.length === 0 && <p className="py-6 text-center text-sm text-slate-500">Nenhuma empresa encontrada para “{busca}”.</p>}
+          {lojas.length > 0 && lojasFiltradas.length === 0 && (
+            <EmptyState icone={<IconEmpresas />} titulo="Nenhuma empresa encontrada." dica={`Tente buscar por outro nome ou prefixo que não "${busca}".`} />
+          )}
           {lojasFiltradas.map((l) => (
-            <div key={l.id} className="flex items-center gap-3 rounded-3xl border border-white/10 bg-slate-950/40 p-3 transition hover:border-white/20">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/[0.06] text-lg">🏪</span>
-              <div className="min-w-0 flex-1">
-                <p className="font-black text-white truncate">
-                  {l.nome}
-                  {lojaInfo?.id === l.id && <span className="ml-2 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-black text-emerald-300 align-middle">ATUAL</span>}
-                </p>
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
-                  <span>Comandas: <span className="font-mono font-bold text-blue-300">{l.prefixo}-000001</span></span>
-                  <span className="text-slate-500">{l.documento ? `· ${soDigitos(l.documento).length === 11 ? "CPF" : "CNPJ"}: ${formatarDoc(l.documento)}` : "· sem CNPJ/CPF"}</span>
-                  {(() => { const m = l.modoUso || "interno";
-                    const map = { interno: ["🖥️ Interno", "bg-slate-600/30 text-slate-300"], externo: ["📱 Externo", "bg-emerald-500/15 text-emerald-300"], ambos: ["🔀 Ambos", "bg-blue-500/15 text-blue-300"] };
-                    const [txt, cls] = map[m] || map.interno;
-                    return <span className={`rounded-full px-2 py-0.5 text-[10px] font-black ${cls}`}>{txt}</span>;
-                  })()}
-                </p>
+            <div key={l.id} className="flex flex-col gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-3.5 transition hover:border-[#012E46]/30 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.08] text-[#012E46]"><IconEmpresas /></span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-[var(--pp-text)]">
+                    {l.nome}
+                    {lojaInfo?.id === l.id && <span className="ml-2 rounded-full bg-[#5E8C31]/10 px-2 py-0.5 text-[10px] font-semibold text-[#3F6420] align-middle">ATUAL</span>}
+                  </p>
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--pp-text-muted)]">
+                    <span>Comandas: <span className="font-mono font-semibold text-[#012E46]">{l.prefixo}-000001</span></span>
+                    <span>{l.documento ? `· ${soDigitos(l.documento).length === 11 ? "CPF" : "CNPJ"}: ${formatarDoc(l.documento)}` : "· sem CNPJ/CPF"}</span>
+                    {(() => { const m = l.modoUso || "interno";
+                      const map = { interno: [Monitor, "Interno", "neutro"], externo: [Smartphone, "Externo", "ok"], ambos: [Shuffle, "Ambos", "alerta"] };
+                      const [Icone, txt, tom] = map[m] || map.interno;
+                      return <SeloLicenca tipo={tom}><Icone className="mr-1 inline h-3 w-3 align-[-1px]" />{txt}</SeloLicenca>;
+                    })()}
+                  </p>
+                </div>
               </div>
-              <button
-                onClick={() => { if (l.active !== false) setInativar(l); else toggleLoja(l.id); }}
-                disabled={l.active !== false && lojaInfo?.id === l.id}
-                title={l.active !== false ? "Inativar empresa" : "Reativar empresa"}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-black transition disabled:opacity-30 disabled:cursor-not-allowed ${l.active !== false ? "bg-emerald-600 text-white hover:bg-emerald-700" : "bg-red-100 text-red-700 hover:bg-red-200"}`}>
-                {l.active !== false ? "Ativa" : "Inativa"}
-              </button>
-              <button onClick={() => setEditando(l)} title="Editar empresa (dados + fiscal)"
-                className="shrink-0 rounded-xl border border-[#012E46]/20 bg-white px-3 py-1.5 text-xs font-bold text-[#012E46] hover:bg-[#E8F0F3]">✏️ Editar</button>
+              <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+                <button
+                  onClick={() => { if (l.active !== false) setInativar(l); else toggleLoja(l.id); }}
+                  disabled={l.active !== false && lojaInfo?.id === l.id}
+                  title={l.active !== false ? "Inativar empresa" : "Reativar empresa"}
+                  className={`min-h-11 shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed ${l.active !== false ? "border border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420] hover:bg-[#5E8C31]/20" : "border border-[#C81E4A]/25 bg-[#C81E4A]/10 text-[#A0173B] hover:bg-[#C81E4A]/20"}`}>
+                  {l.active !== false ? "Ativa" : "Inativa"}
+                </button>
+                <PrimeButton variante="ghost" onClick={() => setEditando(l)} className="min-h-11" title="Editar empresa (dados + fiscal)">
+                  <Pencil className="h-4 w-4" /> Editar
+                </PrimeButton>
+              </div>
             </div>
           ))}
         </div>
