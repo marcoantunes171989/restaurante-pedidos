@@ -1238,14 +1238,9 @@ export default function RestaurantePedidoApp() {
         return { aceita: false, path: irParaFallbackSeguro(user) };
       }
       const seg = classe.tipo === "admin_raiz" ? "dashboard" : classe.secao;
-      // Controle de Acessos / Ambientes & Releases: só administrador geral (superAdmin) — demais vão ao dashboard
-      if (["controle-acessos", "audiencia-landing", "atualizar-producao", "monitoramento-banco"].includes(seg) && !user?.superAdmin) {
-        setAdminSection("dashboard");
-        setActiveTab("admin");
-        return { aceita: false, path: rotaDoEstado("admin", "dashboard") };
-      }
-      // Atualizar Produção: nunca navegável a partir do próprio domínio de produção
-      if (seg === "atualizar-producao" && ehDominioProducao()) {
+      // Controle de Acessos / Ambientes & Releases: só administrador geral (superAdmin) — demais vão ao dashboard.
+      // Atualizar Produção também nunca é navegável a partir do próprio domínio de produção.
+      if ((["controle-acessos", "audiencia-landing", "atualizar-producao", "monitoramento-banco"].includes(seg) && !user?.superAdmin) || (seg === "atualizar-producao" && ehDominioProducao())) {
         setAdminSection("dashboard");
         setActiveTab("admin");
         return { aceita: false, path: rotaDoEstado("admin", "dashboard") };
