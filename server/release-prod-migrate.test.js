@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   aplicarMigrationProd,
+  escopoDaMigration,
   parseRollbackSql,
   prepararSqlParaAutomacao,
   prodMigrateConfigurado,
@@ -49,6 +50,23 @@ describe("parseRollbackSql — extrai o bloco -- Rollback: do cabeçalho", () =>
   it("não reconhece 'Idempotente. Rollback:' na mesma linha — precisa estar em linha própria", () => {
     const sql = "create table public.x (id int);\n-- Idempotente. Rollback: drop table public.x;\n";
     expect(parseRollbackSql(sql)).toBeNull();
+  });
+});
+
+describe("escopoDaMigration — algumas migrations não fazem sentido no PROD", () => {
+  it("reconhece a marca 'Escopo-release: hml'", () => {
+    const sql = "-- 230 — título\n--\n-- Escopo-release: hml\n--\n-- Rollback: drop table x;\n\nalter table x add column y int;";
+    expect(escopoDaMigration(sql)).toBe("hml");
+  });
+
+  it("é 'prod' por padrão (sem marca) — comportamento de sempre do projeto", () => {
+    expect(escopoDaMigration("create table public.x (id int);")).toBe("prod");
+    expect(escopoDaMigration("")).toBe("prod");
+    expect(escopoDaMigration(null)).toBe("prod");
+  });
+
+  it("qualquer valor diferente de 'hml' também é tratado como prod", () => {
+    expect(escopoDaMigration("-- Escopo-release: producao\ncreate table x();")).toBe("prod");
   });
 });
 

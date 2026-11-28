@@ -574,7 +574,10 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
             <ul className="mt-3 space-y-2">
               {migrations.map((m) => (
                 <li key={m.file} className="flex flex-col gap-2 rounded-xl border border-[var(--pp-border)] p-3 sm:flex-row sm:items-center sm:justify-between">
-                  <span className="font-mono text-sm text-[var(--pp-text)]">{m.file}{m.status === "modified" ? " (alterada)" : ""}</span>
+                  <span className="font-mono text-sm text-[var(--pp-text)]">
+                    {m.file}{m.status === "modified" ? " (alterada)" : ""}
+                    {m.escopo === "hml" && <Selo tipo="neutro"> só HML, não roda no PROD</Selo>}
+                  </span>
                   <PrimeButton variante="ghost" onClick={() => baixar(m.file)} disabled={baixando === m.file}>
                     <Download className="h-4 w-4" /> {baixando === m.file ? "Baixando…" : "Ver SQL"}
                   </PrimeButton>

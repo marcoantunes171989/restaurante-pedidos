@@ -1,6 +1,8 @@
 -- ════════════════════════════════════════════════════════════
 --  230 — Registro de migrations aplicadas por release (app_release_runs).
 --
+--  Escopo-release: hml
+--
 --  Roda no banco do HML (projeto onde /api/releases guarda o registry,
 --  migration 138) — NÃO é o banco de PROD. Guarda, por release, quais
 --  migrations foram aplicadas automaticamente em PROD (RELEASE-AUTO-07,
@@ -9,10 +11,10 @@
 --  falhar depois, o servidor sabe exatamente o que reverter sem
 --  precisar consultar o GitHub de novo.
 --
---  Esta migration também é lida pelo fluxo automático de promoção, que
---  roda todo script pendente contra o PROD (RELEASE-AUTO-07). Como
---  app_release_runs só existe no HML, o bloco abaixo vira um no-op
---  seguro quando rodado no PROD — nunca um erro.
+--  A marca "Escopo-release: hml" acima diz ao fluxo automático de
+--  promoção (RELEASE-AUTO-07) para NUNCA enviar esta migration ao PROD —
+--  ela só faz sentido no banco do HML. O guard abaixo (to_regclass) é
+--  uma segunda camada de proteção, caso a marca seja removida por engano.
 --
 --  Coluna aditiva, sem dados existentes afetados. Idempotente.
 --

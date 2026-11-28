@@ -64,6 +64,18 @@ export function parseRollbackSql(sqlTexto) {
   return sql || null;
 }
 
+// Nem toda migration do projeto faz sentido rodar no PROD — algumas são
+// do control-plane do próprio HML (ex.: a tabela de registro de releases,
+// 230) e nunca devem ser enviadas pra lá. O cabeçalho da migration marca
+// isso com "-- Escopo-release: hml"; qualquer outro valor (ou ausência da
+// marca) significa "roda no PROD também", que é o padrão de sempre deste
+// projeto (todas as migrations até aqui são schema compartilhado).
+export function escopoDaMigration(sqlTexto) {
+  const m = String(sqlTexto || "").match(/^\s*--\s*Escopo-release:\s*(\S+)/im);
+  const valor = m ? m[1].toLowerCase() : "";
+  return valor === "hml" ? "hml" : "prod";
+}
+
 async function chamarRpcProd(nomeFuncao, payload) {
   if (!prodMigrateConfigurado()) return { ok: false, error: "PROD_MIGRATE_NOT_CONFIGURED" };
   const controller = new AbortController();

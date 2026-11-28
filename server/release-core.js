@@ -9,6 +9,7 @@ import crypto from "node:crypto";
 import { transitionRelease, updateRelease } from "./release-store.js";
 import {
   aplicarMigrationProd,
+  escopoDaMigration,
   parseRollbackSql,
   reverterMigrationProd,
 } from "./release-prod-migrate.js";
@@ -147,6 +148,19 @@ export function extrairMigrations(filesRaw) {
   return lista.sort((a, b) => a.file.localeCompare(b.file));
 }
 
+// Marca cada migration pendente com o escopo lido do próprio arquivo
+// ("-- Escopo-release: hml" ou padrão "prod") — só pra exibição no
+// preflight; não falha a tela se uma leitura individual der erro
+// (fica sem a marca, nunca trava a tela por causa disso).
+export async function anotarEscopoDasMigrations(migrations, targetSha) {
+  const anotadas = [];
+  for (const m of migrations || []) {
+    const lido = await lerMigrationNoSha(m.file, targetSha);
+    anotadas.push({ ...m, escopo: lido.ok ? escopoDaMigration(lido.sql) : null });
+  }
+  return anotadas;
+}
+
 // Conteúdo de uma migration exatamente no SHA informado (só leitura).
 // Busca o SQL (e resolve o rollback) de cada migration pendente, no SHA
 // alvo. Bloqueia cedo — antes de aplicar qualquer coisa em PROD — se
@@ -157,9 +171,17 @@ export async function resolverMigrationsParaAutomacao(migrations, targetSha) {
   for (const m of migrations || []) {
     const lido = await lerMigrationNoSha(m.file, targetSha);
     if (!lido.ok) return { ok: false, error: lido.error || "GITHUB_UNAVAILABLE", file: m.file };
+    const escopo = escopoDaMigration(lido.sql);
+    if (escopo === "hml") {
+      // Não faz sentido pro PROD (ex.: control-plane do próprio HML,
+      // marcado com "-- Escopo-release: hml") — nunca chega a ser
+      // enviada pra lá, nem precisa de bloco de rollback.
+      resolvidas.push({ file: m.file, escopo: "hml" });
+      continue;
+    }
     const rollbackSql = parseRollbackSql(lido.sql);
     if (!rollbackSql) return { ok: false, error: "MIGRATION_SEM_ROLLBACK", file: m.file };
-    resolvidas.push({ file: m.file, sql: lido.sql, rollbackSql });
+    resolvidas.push({ file: m.file, escopo: "prod", sql: lido.sql, rollbackSql });
   }
   return { ok: true, migrations: resolvidas };
 }
@@ -192,6 +214,7 @@ export async function reverterMigrationsAplicadas(aplicadas) {
 export async function aplicarMigrationsDaRelease(migrationsResolvidas) {
   const aplicadas = [];
   for (const m of migrationsResolvidas) {
+    if (m.escopo === "hml") continue; // só faz sentido no HML — nunca enviada ao PROD
     const resultado = await aplicarMigrationProd({ file: m.file, sql: m.sql });
     if (!resultado.ok) {
       const reversao = await reverterMigrationsAplicadas(aplicadas);
@@ -286,6 +309,7 @@ export async function runPreflight(requestedTargetSha) {
   }
 
   const releaseReady = blockers.length === 0 && fastForward && homologacaoSha !== mainSha;
+  const migrations = await anotarEscopoDasMigrations(extrairMigrations(filesRaw), homologacaoSha);
 
   return {
     ok: true,
@@ -298,7 +322,7 @@ export async function runPreflight(requestedTargetSha) {
     requestedTargetSha: requestedTargetSha || null,
     commits,
     filesChanged: filesRaw.length,
-    migrations: extrairMigrations(filesRaw),
+    migrations,
     blockers,
     database: DATABASE_STATUS,
     generatedAt: new Date().toISOString(),

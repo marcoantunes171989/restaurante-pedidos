@@ -1788,7 +1788,7 @@ describe("releases — atualizar produção pela tela (usuários online e migrat
     mockFetch({ operatorRows: [superAdminRow], github: githubComMigration(), prodOnline: 3 });
     const res = await preflight();
     const body = res.json();
-    expect(body.migrations).toEqual([{ file: "174_release_prod_status.sql", status: "added" }]);
+    expect(body.migrations).toEqual([{ file: "174_release_prod_status.sql", status: "added", escopo: "prod" }]);
     expect(body.prodCheck).toMatchObject({ ok: true, online: 3, emManutencao: false });
     assertNoSecrets(String(res.body));
   });
@@ -1845,6 +1845,31 @@ describe("releases — atualizar produção pela tela (usuários online e migrat
     expect(dispatchCalls(fn)).toHaveLength(0);
     const rollbackCalls = fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_migration_rollback"));
     expect(rollbackCalls).toHaveLength(0);
+  });
+
+  it("migration marcada 'Escopo-release: hml' nunca é enviada ao PROD, só a de PROD de verdade", async () => {
+    const SQL_HML_ONLY = "-- Escopo-release: hml\n-- Rollback: drop table if exists public.y;\ncreate table public.y (id int);";
+    const migFilesComHml = [
+      { filename: "supabase/migrations/174_release_prod_status.sql", status: "added" },
+      { filename: "supabase/migrations/230_release_registry_migrations_aplicadas.sql", status: "added" },
+    ];
+    const github = githubHandler({
+      main: () => githubOk(branchBody(SHA_MAIN)),
+      homologacao: () => githubOk(branchBody(SHA_HML)),
+      compare: () => githubOk(compareBody({ files: migFilesComHml })),
+      contents: (url) => (url.includes("230_release_registry_migrations_aplicadas")
+        ? migrationContentResponse(SQL_HML_ONLY)
+        : migrationContentResponse(SQL_COM_ROLLBACK)),
+      runs: () => githubOk({ workflow_runs: [] }),
+      dispatch: () => githubNoContent(),
+    });
+    const fn = mockFetch({ operatorRows: [superAdminRow], github });
+    const res = await promote();
+    expect(res.statusCode).toBe(202);
+    const applyCalls = fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_migration_apply"));
+    expect(applyCalls).toHaveLength(1);
+    expect(JSON.parse(applyCalls[0][1].body)).toMatchObject({ p_arquivo: "174_release_prod_status.sql" });
+    expect(dispatchCalls(fn)).toHaveLength(1);
   });
 
   it("checagem do PROD indisponível ou sem chave → fail-closed", async () => {
