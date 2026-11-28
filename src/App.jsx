@@ -171,7 +171,7 @@ import TabletOrderTrackingDrawer from "./components/tablet/TabletOrderTrackingDr
 import PainelDetalhe from "./components/ModalCentral.jsx";
 import { marcarCargaInicial } from "./lib/tempoReal.js";
 import preguicoso from "./components/preguicoso.jsx";
-import { CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle } from "lucide-react";
+import { CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle } from "lucide-react";
 
 export const fallbackImage = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80";
 
@@ -193,6 +193,7 @@ const HistoricoDoCliente = React.lazy(() => import("./pages/admin/fidelidade/His
 const MovimentacoesEstoque = React.lazy(() => import("./pages/admin/relatorios/MovimentacoesEstoque.jsx"));
 const CopilotoIA = React.lazy(() => import("./pages/admin/CopilotoIA.jsx"));
 const AtualizarProducaoAdmin = React.lazy(() => import("./pages/admin/AtualizarProducaoAdmin"));
+const MonitoramentoBancoAdmin = React.lazy(() => import("./pages/admin/MonitoramentoBancoAdmin"));
 
 // Operação (caixa, cozinha, bar), telas fiscais e comandas: baixadas no primeiro uso.
 const CashierPdv = preguicoso(() => import("./pages/pdv/CashierPdv"));
@@ -1228,7 +1229,7 @@ export default function RestaurantePedidoApp() {
       }
       const seg = classe.tipo === "admin_raiz" ? "dashboard" : classe.secao;
       // Controle de Acessos / Ambientes & Releases: só administrador geral (superAdmin) — demais vão ao dashboard
-      if (["controle-acessos", "audiencia-landing", "atualizar-producao"].includes(seg) && !user?.superAdmin) {
+      if (["controle-acessos", "audiencia-landing", "atualizar-producao", "monitoramento-banco"].includes(seg) && !user?.superAdmin) {
         setAdminSection("dashboard");
         setActiveTab("admin");
         return { aceita: false, path: rotaDoEstado("admin", "dashboard") };
@@ -7788,6 +7789,7 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
         { id: "licencas", icon: <IconLicencas />, label: "Licenças de Uso" },
         { id: "versoes", icon: <IconVersoes />, label: "Controle de Versões" },
         { id: "atualizar-producao", icon: <Rocket className="h-4 w-4" />, label: "Atualizar Produção" },
+        { id: "monitoramento-banco", icon: <Database className="h-4 w-4" />, label: "Monitoramento do Banco" },
       ]},
     ] : []),
   ];
@@ -8092,6 +8094,18 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
                   <h3 className="text-lg font-bold text-[#012E46]">Acesso negado</h3>
                   <p className="mt-2 text-sm text-[#6B7280]">
                     Atualizar Produção é exclusivo do administrador geral do projeto.
+                  </p>
+                </main>
+              )
+          )}
+          {ativo === "monitoramento-banco" && (
+            isSuperAdmin
+              ? <MonitoramentoBancoAdmin />
+              : (
+                <main className="mx-auto max-w-lg rounded-2xl border border-[#D1D5DB] bg-white p-6 text-center">
+                  <h3 className="text-lg font-bold text-[#012E46]">Acesso negado</h3>
+                  <p className="mt-2 text-sm text-[#6B7280]">
+                    Monitoramento do Banco é exclusivo do administrador geral do projeto.
                   </p>
                 </main>
               )

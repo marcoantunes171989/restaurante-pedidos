@@ -14,6 +14,7 @@
 /* global process */
 import https from "node:https";
 import crypto from "node:crypto";
+import { buscarMetricasDoProprioBanco } from "../server/db-metrics.js";
 
 function json(res, status, body) {
   res.statusCode = status;
@@ -1056,12 +1057,20 @@ function historyData() {
   return { items: [], source: "not_connected" };
 }
 
+// ── Métricas do banco (Monitoramento do Banco, admin) ──────────────────
+// Cada site só mostra o próprio ambiente: mais simples e mais seguro que
+// um ambiente ler o outro (sem chave cruzada, sem risco de rótulo errado).
+async function databaseData() {
+  return buscarMetricasDoProprioBanco();
+}
+
 const RESOURCE_ENVELOPE_SOURCE = {
   environments: "static",
   compare: "not_connected",
   deployments: "not_connected",
   health: "not_connected",
   history: "not_connected",
+  database: "live",
 };
 
 const RESOURCES = {
@@ -1070,6 +1079,7 @@ const RESOURCES = {
   deployments: deploymentsData,
   health: healthData,
   history: historyData,
+  database: databaseData,
 };
 
 export default async function handler(req, res) {
