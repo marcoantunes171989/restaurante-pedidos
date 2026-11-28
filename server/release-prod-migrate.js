@@ -97,6 +97,11 @@ async function chamarRpcProd(nomeFuncao, payload) {
       return { ok: false, error: "PROD_MIGRATE_UNAVAILABLE", httpStatus: response.status };
     }
     if (body.ok !== true) {
+      // "ja_aplicada" não é uma falha de verdade — é o retomar de uma
+      // atualização que foi interrompida no meio (conexão caiu, servidor
+      // reiniciou etc.) e tenta de novo a mesma migration. Trata como
+      // sucesso (já estava feita) em vez de travar a nova tentativa.
+      if (body.erro === "ja_aplicada") return { ok: true, jaAplicada: true };
       return { ok: false, error: "PROD_MIGRATE_FAILED", detail: typeof body.erro === "string" ? body.erro : null };
     }
     return { ok: true };

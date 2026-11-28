@@ -46,6 +46,9 @@
     "api/fiscal-emitir.js": {
       "includeFiles": "{server/fiscal/ibpt/**,server/fiscal/schemas/**,server/fiscal/sefaz/**,node_modules/xmllint-wasm/**}",
       "maxDuration": 60
+    },
+    "api/releases.js": {
+      "maxDuration": 60
     }
   }
 }

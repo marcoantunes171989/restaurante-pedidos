@@ -228,6 +228,7 @@ function mockFetch({
   prodOnline = 0,
   prodOk = true,
   migrateApplyOk = true,
+  migrateApplyErro = "erro de teste",
   migrateRollbackOk = true,
 } = {}) {
   const fn = vi.fn(async (url, options) => {
@@ -248,7 +249,7 @@ function mockFetch({
       return { ok: true, status: 200, json: async () => ({ ok: true, online: prodOnline, em_manutencao: false }) };
     }
     if (target.includes("/rest/v1/rpc/app_release_migration_apply")) {
-      if (!migrateApplyOk) return { ok: true, status: 200, json: async () => ({ ok: false, erro: "erro de teste" }) };
+      if (!migrateApplyOk) return { ok: true, status: 200, json: async () => ({ ok: false, erro: migrateApplyErro }) };
       return { ok: true, status: 200, json: async () => ({ ok: true }) };
     }
     if (target.includes("/rest/v1/rpc/app_release_migration_rollback")) {
@@ -1870,6 +1871,62 @@ describe("releases — atualizar produção pela tela (usuários online e migrat
     expect(applyCalls).toHaveLength(1);
     expect(JSON.parse(applyCalls[0][1].body)).toMatchObject({ p_arquivo: "174_release_prod_status.sql" });
     expect(dispatchCalls(fn)).toHaveLength(1);
+  });
+
+  it("'ja_aplicada' (retomada após interrupção) não trava — segue e dispara normalmente", async () => {
+    const fn = mockFetch({
+      operatorRows: [superAdminRow],
+      github: githubComMigration(),
+      migrateApplyOk: false,
+      migrateApplyErro: "ja_aplicada",
+    });
+    const res = await promote();
+    expect(res.statusCode).toBe(202);
+    expect(dispatchCalls(fn)).toHaveLength(1);
+    const rollbackCalls = fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_migration_rollback"));
+    expect(rollbackCalls).toHaveLength(0);
+  });
+
+  it("release REQUESTED travada há muito tempo (interrompida) destrava sozinha e permite tentar de novo", async () => {
+    const registry = createRegistryMock({
+      seed: [{
+        id: "44444444-4444-4444-8444-444444444444",
+        mode: "immediate",
+        status: "REQUESTED",
+        base_sha: SHA_MAIN,
+        target_sha: SHA_HML,
+        created_at: "2020-01-01T00:00:00.000Z",
+        updated_at: "2020-01-01T00:00:00.000Z",
+      }],
+    });
+    const fn = mockFetch({ operatorRows: [superAdminRow], github: readyGithub(), registry });
+    const res = await promote();
+    expect(res.statusCode).toBe(202);
+    expect(dispatchCalls(fn)).toHaveLength(1);
+    const antiga = registry.rows.get("44444444-4444-4444-8444-444444444444");
+    expect(antiga.status).toBe("BLOCKED");
+    expect(antiga.result_code).toBe("INTERRUPTED_RECOVERED");
+  });
+
+  it("release REQUESTED recente (ainda pode estar em andamento de verdade) NÃO é destravada", async () => {
+    const registry = createRegistryMock({
+      seed: [{
+        id: "55555555-5555-4555-8555-555555555555",
+        mode: "immediate",
+        status: "REQUESTED",
+        base_sha: SHA_MAIN,
+        target_sha: SHA_HML,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      }],
+    });
+    const fn = mockFetch({ operatorRows: [superAdminRow], github: readyGithub(), registry });
+    const res = await promote();
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error).toBe("RELEASE_ALREADY_IN_PROGRESS");
+    expect(dispatchCalls(fn)).toHaveLength(0);
+    const recente = registry.rows.get("55555555-5555-4555-8555-555555555555");
+    expect(recente.status).toBe("REQUESTED");
   });
 
   it("checagem do PROD indisponível ou sem chave → fail-closed", async () => {

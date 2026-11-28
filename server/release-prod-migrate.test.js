@@ -123,9 +123,15 @@ describe("aplicarMigrationProd / reverterMigrationProd — RPC no PROD", () => {
   });
 
   it("aplicarMigrationProd devolve ok:false quando a função recusa", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ ok: false, erro: "arquivo_invalido" }) })));
+    const r = await aplicarMigrationProd({ file: "230_teste.sql", sql: "select 1;" });
+    expect(r).toEqual({ ok: false, error: "PROD_MIGRATE_FAILED", detail: "arquivo_invalido" });
+  });
+
+  it("'ja_aplicada' é tratado como sucesso (retomada segura após interrupção) — não bloqueia a release", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ ok: false, erro: "ja_aplicada" }) })));
     const r = await aplicarMigrationProd({ file: "230_teste.sql", sql: "select 1;" });
-    expect(r).toEqual({ ok: false, error: "PROD_MIGRATE_FAILED", detail: "ja_aplicada" });
+    expect(r).toEqual({ ok: true, jaAplicada: true });
   });
 
   it("fail-closed sem configuração — nunca chama fetch", async () => {

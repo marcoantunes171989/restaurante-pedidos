@@ -24,6 +24,7 @@ import {
   SHA_RE,
   aplicarMigrationsDaRelease,
   clean,
+  destravarReleaseInterrompida,
   executeReleaseCandidate,
   isReleaseReady,
   lerMigrationNoSha,
@@ -245,6 +246,12 @@ async function handlePromote(reqBody, res, operator) {
   if (prod.online > 0) {
     return json(res, 409, { ok: false, error: "USERS_ONLINE", action: "promote", online: prod.online });
   }
+
+  // Se uma atualização anterior ficou presa em REQUESTED por ter sido
+  // interrompida no meio (conexão, reinício do servidor etc.), destrava
+  // sozinha antes de tentar criar esta — nunca deixa um incidente velho
+  // bloquear uma tentativa nova para sempre.
+  await destravarReleaseInterrompida();
 
   const releaseId = crypto.randomUUID();
   const created = await createRelease({
@@ -538,6 +545,11 @@ async function handleStatus(reqBody, res) {
       action: "status",
     });
   }
+
+  // Autodestrava uma release presa em REQUESTED por interrupção ANTES de
+  // ler o estado — assim a tela some do "em andamento" sozinha em até um
+  // ciclo de polling, sem precisar o operador tentar publicar de novo.
+  await destravarReleaseInterrompida();
 
   let release = null;
   if (releaseId) {

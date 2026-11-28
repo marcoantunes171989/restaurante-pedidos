@@ -6,7 +6,7 @@
 
 /* global process, Buffer */
 import crypto from "node:crypto";
-import { transitionRelease, updateRelease } from "./release-store.js";
+import { findActiveRelease, transitionRelease, updateRelease } from "./release-store.js";
 import {
   aplicarMigrationProd,
   escopoDaMigration,
@@ -550,6 +550,35 @@ export async function reconcileReleaseGithub(release) {
     extra,
   });
   return transitioned.ok ? transitioned : { ok: true, row: release };
+}
+
+// Uma atualização imediata (mode=immediate) só fica em REQUESTED entre
+// criar o registro e terminar de aplicar as migrations + disparar o
+// GitHub Actions — tudo dentro da mesma chamada a /api/releases. Se o
+// servidor for interrompido nesse meio-tempo (conexão caiu, função
+// estourou o tempo limite, reinício, etc.), a release fica presa em
+// REQUESTED para sempre e bloqueia qualquer nova tentativa
+// (RELEASE_ALREADY_IN_PROGRESS). Passado um tempo generoso (bem maior
+// que o maxDuration da função), destrava sozinho: marca como BLOCKED
+// com um motivo claro, nunca como sucesso — nunca inventa um resultado.
+export const REQUESTED_STALE_MS = 90_000;
+
+export async function destravarReleaseInterrompida() {
+  const active = await findActiveRelease();
+  if (!active.ok || !active.row) return { ok: true, destravou: false };
+  const row = active.row;
+  if (row.mode !== "immediate" || row.status !== "REQUESTED") return { ok: true, destravou: false };
+  const criadaEm = new Date(row.created_at).getTime();
+  if (!Number.isFinite(criadaEm) || Date.now() - criadaEm < REQUESTED_STALE_MS) {
+    return { ok: true, destravou: false };
+  }
+  const resultado = await transitionRelease(row.id, {
+    fromStatuses: ["REQUESTED"],
+    status: "BLOCKED",
+    resultCode: "INTERRUPTED_RECOVERED",
+    errorMessage: "A atualização anterior parece ter sido interrompida (conexão, reinício do servidor etc.) antes de terminar. Destravada automaticamente — confira o banco PROD antes de tentar de novo.",
+  });
+  return { ok: true, destravou: resultado.ok === true };
 }
 
 export async function executeReleaseCandidate({ requestedTargetSha, releaseId, idempotent = false } = {}) {
