@@ -7,7 +7,6 @@ import CardapioBoasVindas from "./CardapioBoasVindas";
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let root, container;
 afterEach(() => { if (root) act(() => root.unmount()); container?.remove(); root = container = null; vi.restoreAllMocks(); });
-const q = (id) => container.querySelector(`[data-testid="${id}"]`);
 const botao = (txt) => [...container.querySelectorAll("button")].find((b) => (b.textContent || "").includes(txt));
 
 const PRODUTOS = [
@@ -111,5 +110,10 @@ describe("Tela de boas-vindas do Cardápio Externo", () => {
     await act(async () => { vi.advanceTimersByTime(4000); });
     expect(container.textContent).toContain("Batata Frita");
     vi.useRealTimers();
+  });
+
+  it("mensagem de erro/sucesso aparece quando msg é informado", () => {
+    montar({ msg: { t: "error", m: "Algo deu errado" } });
+    expect(container.textContent).toContain("Algo deu errado");
   });
 });
