@@ -569,6 +569,16 @@ function canAccess(user, accessId) {
   return Boolean(user && user.active && user.accessIds.includes(accessId));
 }
 
+// "Atualizar Produção" (releases) só faz sentido rodando a partir do site de
+// HML — é de lá que o pipeline compara homologação × produção e dispara a
+// publicação. Acessando pelo próprio domínio de produção (pedidoprime.com.br
+// ou www.pedidoprime.com.br), a tela não aparece no menu nem é navegável.
+function ehDominioProducao() {
+  if (typeof window === "undefined") return false;
+  const host = window.location.hostname;
+  return /(^|\.)pedidoprime\.com\.br$/i.test(host) && !host.startsWith("homologacao.");
+}
+
 // IDs reservados de acesso operacional (Central Operacional / Operação Mobile)
 const OP_MODULOS = [
   { id: "pedidos", acesso: "op_pedidos", label: "Pedidos", ic: "🧾", desc: "Acompanhar pedidos em aberto, novos pedidos e status de atendimento." },
@@ -1230,6 +1240,12 @@ export default function RestaurantePedidoApp() {
       const seg = classe.tipo === "admin_raiz" ? "dashboard" : classe.secao;
       // Controle de Acessos / Ambientes & Releases: só administrador geral (superAdmin) — demais vão ao dashboard
       if (["controle-acessos", "audiencia-landing", "atualizar-producao", "monitoramento-banco"].includes(seg) && !user?.superAdmin) {
+        setAdminSection("dashboard");
+        setActiveTab("admin");
+        return { aceita: false, path: rotaDoEstado("admin", "dashboard") };
+      }
+      // Atualizar Produção: nunca navegável a partir do próprio domínio de produção
+      if (seg === "atualizar-producao" && ehDominioProducao()) {
         setAdminSection("dashboard");
         setActiveTab("admin");
         return { aceita: false, path: rotaDoEstado("admin", "dashboard") };
@@ -7788,7 +7804,9 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
         { id: "central-fiscal", icon: <Landmark className="h-4 w-4" />, label: "Central Fiscal" },
         { id: "licencas", icon: <IconLicencas />, label: "Licenças de Uso" },
         { id: "versoes", icon: <IconVersoes />, label: "Controle de Versões" },
-        { id: "atualizar-producao", icon: <Rocket className="h-4 w-4" />, label: "Atualizar Produção" },
+        // Publicar só faz sentido a partir do site de HML — no próprio domínio
+        // de produção o item nem aparece (ver ehDominioProducao).
+        ...(ehDominioProducao() ? [] : [{ id: "atualizar-producao", icon: <Rocket className="h-4 w-4" />, label: "Atualizar Produção" }]),
         { id: "monitoramento-banco", icon: <Database className="h-4 w-4" />, label: "Monitoramento do Banco" },
       ]},
     ] : []),
@@ -8087,16 +8105,18 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
           {ativo === "licencas"   && <LicencaAdmin lojas={lojas} usuarios={users} setLicencaEmpresa={setLicencaEmpresa} setValidadeLicenca={setValidadeLicenca} />}
           {ativo === "versoes"    && <VersoesAdmin lojas={lojas} lojaFiltro={isSuperAdmin ? null : (lojaInfo?.id ?? null)} />}
           {ativo === "atualizar-producao" && (
-            isSuperAdmin
-              ? <AtualizarProducaoAdmin onIrVersoes={() => setAdminSection("versoes")} />
-              : (
+            !isSuperAdmin || ehDominioProducao()
+              ? (
                 <main className="mx-auto max-w-lg rounded-2xl border border-[#D1D5DB] bg-white p-6 text-center">
                   <h3 className="text-lg font-bold text-[#012E46]">Acesso negado</h3>
                   <p className="mt-2 text-sm text-[#6B7280]">
-                    Atualizar Produção é exclusivo do administrador geral do projeto.
+                    {ehDominioProducao()
+                      ? "Atualizar Produção só está disponível no site de homologação."
+                      : "Atualizar Produção é exclusivo do administrador geral do projeto."}
                   </p>
                 </main>
               )
+              : <AtualizarProducaoAdmin onIrVersoes={() => setAdminSection("versoes")} />
           )}
           {ativo === "monitoramento-banco" && (
             isSuperAdmin
