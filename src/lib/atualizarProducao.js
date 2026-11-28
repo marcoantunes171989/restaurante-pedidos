@@ -36,6 +36,7 @@ export async function chamarReleases(body) {
 export const buscarPreflight = () => chamarReleases({ action: "preflight" });
 export const buscarStatus = (releaseId) => chamarReleases({ action: "status", ...(releaseId ? { releaseId } : {}) });
 export const buscarScriptMigration = (file, targetSha) => chamarReleases({ action: "migration_sql", file, targetSha });
+export const buscarHistorico = (limit) => chamarReleases({ action: "history", ...(limit ? { limit } : {}) });
 export const promover = ({ targetSha, migrationsConfirmed }) =>
   chamarReleases({ action: "promote", targetSha, confirmation: CONFIRMACAO_PROMOVER, migrationsConfirmed });
 

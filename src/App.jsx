@@ -191,9 +191,7 @@ const HistoricoVendas = React.lazy(() => import("./pages/admin/relatorios/Histor
 const PontosUsadosVencidos = React.lazy(() => import("./pages/admin/fidelidade/PontosUsadosVencidos.jsx"));
 const HistoricoDoCliente = React.lazy(() => import("./pages/admin/fidelidade/HistoricoDoCliente.jsx"));
 const MovimentacoesEstoque = React.lazy(() => import("./pages/admin/relatorios/MovimentacoesEstoque.jsx"));
-const AmbientesAdmin = React.lazy(() => import("./pages/admin/AmbientesAdmin"));
 const CopilotoIA = React.lazy(() => import("./pages/admin/CopilotoIA.jsx"));
-const ControleAtualizacaoAdmin = React.lazy(() => import("./pages/admin/ControleAtualizacaoAdmin"));
 const AtualizarProducaoAdmin = React.lazy(() => import("./pages/admin/AtualizarProducaoAdmin"));
 
 // Operação (caixa, cozinha, bar), telas fiscais e comandas: baixadas no primeiro uso.
@@ -1230,7 +1228,7 @@ export default function RestaurantePedidoApp() {
       }
       const seg = classe.tipo === "admin_raiz" ? "dashboard" : classe.secao;
       // Controle de Acessos / Ambientes & Releases: só administrador geral (superAdmin) — demais vão ao dashboard
-      if (["controle-acessos", "audiencia-landing", "ambientes", "controle-atualizacao", "atualizar-producao"].includes(seg) && !user?.superAdmin) {
+      if (["controle-acessos", "audiencia-landing", "atualizar-producao"].includes(seg) && !user?.superAdmin) {
         setAdminSection("dashboard");
         setActiveTab("admin");
         return { aceita: false, path: rotaDoEstado("admin", "dashboard") };
@@ -7789,8 +7787,6 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
         { id: "central-fiscal", icon: <Landmark className="h-4 w-4" />, label: "Central Fiscal" },
         { id: "licencas", icon: <IconLicencas />, label: "Licenças de Uso" },
         { id: "versoes", icon: <IconVersoes />, label: "Controle de Versões" },
-        { id: "ambientes", icon: <Rocket className="h-4 w-4" />, label: "Ambientes & Releases" },
-        { id: "controle-atualizacao", icon: <LockKeyhole className="h-4 w-4" />, label: "Controle de Atualização" },
         { id: "atualizar-producao", icon: <Rocket className="h-4 w-4" />, label: "Atualizar Produção" },
       ]},
     ] : []),
@@ -8088,33 +8084,9 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
           {ativo === "lojas"      && <LojaAdmin lojas={lojas} toggleLoja={toggleLoja} editarLoja={editarLoja} lojaInfo={lojaInfo} criarEmpresa={criarEmpresa} emitenteFiscalApi={emitenteFiscalApi} />}
           {ativo === "licencas"   && <LicencaAdmin lojas={lojas} usuarios={users} setLicencaEmpresa={setLicencaEmpresa} setValidadeLicenca={setValidadeLicenca} />}
           {ativo === "versoes"    && <VersoesAdmin lojas={lojas} lojaFiltro={isSuperAdmin ? null : (lojaInfo?.id ?? null)} />}
-          {ativo === "ambientes"  && (
-            isSuperAdmin
-              ? <AmbientesAdmin />
-              : (
-                <main className="mx-auto max-w-lg rounded-2xl border border-[#D1D5DB] bg-white p-6 text-center">
-                  <h3 className="text-lg font-bold text-[#012E46]">Acesso negado</h3>
-                  <p className="mt-2 text-sm text-[#6B7280]">
-                    Ambientes & Releases é exclusivo do administrador geral do projeto.
-                  </p>
-                </main>
-              )
-          )}
-          {ativo === "controle-atualizacao" && (
-            isSuperAdmin
-              ? <ControleAtualizacaoAdmin />
-              : (
-                <main className="mx-auto max-w-lg rounded-2xl border border-[#D1D5DB] bg-white p-6 text-center">
-                  <h3 className="text-lg font-bold text-[#012E46]">Acesso negado</h3>
-                  <p className="mt-2 text-sm text-[#6B7280]">
-                    Controle de Atualização é exclusivo do administrador geral do projeto.
-                  </p>
-                </main>
-              )
-          )}
           {ativo === "atualizar-producao" && (
             isSuperAdmin
-              ? <AtualizarProducaoAdmin />
+              ? <AtualizarProducaoAdmin onIrVersoes={() => setAdminSection("versoes")} />
               : (
                 <main className="mx-auto max-w-lg rounded-2xl border border-[#D1D5DB] bg-white p-6 text-center">
                   <h3 className="text-lg font-bold text-[#012E46]">Acesso negado</h3>
