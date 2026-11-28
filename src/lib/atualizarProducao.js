@@ -6,8 +6,12 @@
 import { supabase } from "./supabase";
 
 export const CONFIRMACAO_PROMOVER = "PROMOVER";
+export const CONFIRMACAO_AGENDAR = "AGENDAR";
+export const CONFIRMACAO_CANCELAR = "CANCELAR";
 export const INTERVALO_STATUS_MS = 5000;
 export const INTERVALO_PREFLIGHT_MS = 20000;
+// api/releases.js (parseScheduledAt): exige pelo menos 1 min de folga.
+export const AGENDAMENTO_FOLGA_MIN_MS = 60_000;
 
 async function tokenSessao() {
   const { data } = await supabase.auth.getSession();
@@ -39,6 +43,13 @@ export const buscarScriptMigration = (file, targetSha) => chamarReleases({ actio
 export const buscarHistorico = (limit) => chamarReleases({ action: "history", ...(limit ? { limit } : {}) });
 export const promover = ({ targetSha }) =>
   chamarReleases({ action: "promote", targetSha, confirmation: CONFIRMACAO_PROMOVER });
+// Agenda a publicação para um instante futuro (mín. 1 min de folga); o
+// Supabase Cron do HML dispara sozinho na hora certa — ver /api/releases-executor.
+export const agendar = ({ targetSha, scheduledAtUtc }) =>
+  chamarReleases({ action: "schedule", targetSha, scheduledAt: scheduledAtUtc, confirmation: CONFIRMACAO_AGENDAR });
+// Só cancela uma release ainda não disparada (SCHEDULED/REQUESTED/WAITING) — nunca um build já em andamento no GitHub.
+export const cancelarAgendamento = ({ releaseId }) =>
+  chamarReleases({ action: "cancel", releaseId, confirmation: CONFIRMACAO_CANCELAR });
 
 const BLOQUEIOS = {
   NO_CHANGES_TO_RELEASE: "A produção já está igual à homologação. Não há nada para atualizar.",
@@ -64,6 +75,9 @@ const ERROS = {
   MIGRATION_SEM_ROLLBACK: "Uma migration pendente não tem um bloco \"-- Rollback:\" — corrija o arquivo antes de publicar.",
   MIGRATION_FAILED: "Um script de banco falhou ao rodar no PROD. O que já tinha sido aplicado nesta tentativa foi revertido.",
   PROD_MIGRATE_NOT_CONFIGURED: "A execução automática de scripts no PROD ainda não está configurada neste site.",
+  INVALID_SCHEDULE_TIME: "Escolha um horário pelo menos 1 minuto no futuro.",
+  RELEASE_NOT_CANCELABLE: "Essa atualização já começou a rodar e não pode mais ser cancelada por aqui.",
+  RELEASE_NOT_FOUND: "Agendamento não encontrado — a tela já deve ter atualizado sozinha.",
   sessao_ausente: "Sua sessão expirou. Entre de novo.",
   rede: "Sem conexão com o servidor.",
 };

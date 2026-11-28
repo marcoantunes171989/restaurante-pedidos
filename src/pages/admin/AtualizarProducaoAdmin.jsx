@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  CheckCircle2, ChevronDown, ChevronUp, Circle, Download, ExternalLink, Loader2,
-  LockKeyhole, LockKeyholeOpen, RefreshCw, Rocket, ServerCog, Users, XCircle,
+  CalendarClock, CheckCircle2, ChevronDown, ChevronUp, Circle, Clock, Copy, Download,
+  ExternalLink, Loader2, LockKeyhole, LockKeyholeOpen, RefreshCw, Rocket, ServerCog,
+  Users, X, XCircle,
 } from "lucide-react";
 import { PageHeader, PrimeButton } from "../../components/Prime";
 import { supabase } from "../../lib/supabase.js";
 import {
+  agendar,
   buscarPreflight,
   buscarScriptMigration,
   buscarStatus,
   buscarHistorico,
+  cancelarAgendamento,
   etapasDaRelease,
   INTERVALO_PREFLIGHT_MS,
   INTERVALO_STATUS_MS,
@@ -32,13 +35,11 @@ import { MANUTENCAO_MENSAGEM_PADRAO, textoPrevisaoRetorno } from "../../lib/sist
 
 // ════════════════════════════════════════════════════════════
 //  Atualizar Produção (/admin/atualizar-producao) — só super admin.
-//  Tela única: junta o que existia em 3 telas separadas (Ambientes &
-//  Releases, Atualizar Produção, Controle de Atualização) — compara
-//  HML×PROD, acompanha deploy, lista scripts de banco pendentes, bloqueia
-//  o acesso de operação se precisar, e publica na produção. Só libera o
-//  botão de publicar quando a versão está pronta, ninguém está usando a
-//  produção e todos os scripts de banco foram rodados no PROD (manual).
-//  O servidor repete as mesmas checagens antes de disparar.
+//  Tela única: compara HML×PROD, acompanha deploy, lista scripts de banco
+//  pendentes, agenda ou publica agora, e bloqueia o acesso de operação se
+//  precisar. Só libera o botão de publicar quando a versão está pronta,
+//  ninguém está usando a produção e os scripts de banco têm rollback — o
+//  servidor repete as mesmas checagens antes de disparar.
 // ════════════════════════════════════════════════════════════
 
 const curto = (sha) => (sha ? String(sha).slice(0, 7) : "—");
@@ -50,9 +51,37 @@ function hora(iso) {
   return d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "America/Sao_Paulo" });
 }
 
+// Horário de Brasília como string p/ <input type="datetime-local"> (sem lib de datas).
+function brasiliaDatetimeLocal(offsetMs = 0) {
+  const d = new Date(Date.now() + offsetMs);
+  const fmt = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false,
+  });
+  const p = fmt.formatToParts(d).reduce((acc, x) => { acc[x.type] = x.value; return acc; }, {});
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+async function copiar(texto) {
+  try { await navigator.clipboard.writeText(texto); return true; } catch { return false; }
+}
+
+function CopiarSha({ sha }) {
+  const [copiado, setCopiado] = useState(false);
+  if (!sha) return null;
+  return (
+    <button type="button"
+      onClick={async () => { if (await copiar(sha)) { setCopiado(true); setTimeout(() => setCopiado(false), 1500); } }}
+      title="Copiar SHA completo"
+      className="inline-flex items-center gap-1 rounded-lg px-1.5 py-0.5 font-mono text-[13px] font-semibold text-[var(--pp-text)] transition hover:bg-[rgba(1,46,70,0.06)]">
+      {curto(sha)} <Copy className="h-3 w-3 text-[var(--pp-text-muted)]" />
+      {copiado && <span className="text-[11px] font-semibold text-[#5E8C31]">copiado!</span>}
+    </button>
+  );
+}
+
 function Cartao({ titulo, icone = null, children, acao = null }) {
   return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
+    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--pp-text)]">{icone}{titulo}</h2>
         {acao}
@@ -82,6 +111,27 @@ function IconeEtapa({ estado }) {
   if (estado === "andando") return <Loader2 className="h-5 w-5 animate-spin text-[#F38525]" />;
   if (estado === "erro") return <XCircle className="h-5 w-5 text-[#C81E4A]" />;
   return <Circle className="h-5 w-5 text-[var(--pp-text-muted)]" />;
+}
+
+// Diálogo de confirmação próprio — substitui window.confirm (feio e sem
+// marca) em toda ação sensível desta tela (publicar, agendar, cancelar).
+function ConfirmDialog({ aberto, titulo, children, confirmarLabel = "Confirmar", cancelarLabel = "Cancelar", perigo = false, processando = false, onConfirmar, onCancelar }) {
+  if (!aberto) return null;
+  return (
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-[#012E46]/60 p-4 backdrop-blur-sm" onClick={processando ? undefined : onCancelar}>
+      <div role="alertdialog" aria-modal="true" aria-label={titulo} onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md rounded-2xl border border-[var(--pp-border)] bg-white p-5 shadow-2xl">
+        <h3 className="text-base font-semibold text-[var(--pp-text)]">{titulo}</h3>
+        <div className="mt-2 space-y-2 text-sm leading-6 text-[var(--pp-text-body)]">{children}</div>
+        <div className="mt-5 flex gap-3">
+          <PrimeButton variante="ghost" onClick={onCancelar} disabled={processando} className="flex-1 justify-center">{cancelarLabel}</PrimeButton>
+          <PrimeButton variante={perigo ? "danger" : "blue"} onClick={onConfirmar} disabled={processando} className="flex-1 justify-center">
+            {processando ? "Aguarde…" : confirmarLabel}
+          </PrimeButton>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 // ── Resumo dos ambientes (HML × PROD) — de /api/ambientes ──────
@@ -122,13 +172,13 @@ function AmbienteCard({ ambiente, envData, healthData }) {
   const nome = ehProd ? "Produção" : "Homologação";
   const statusGeral = agregarHealth(healthData);
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-[var(--pp-border)] bg-[#F9FAFB] p-3.5">
+    <div className="flex flex-col gap-2 rounded-xl border border-[var(--pp-border)] bg-white p-3.5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${ehProd ? "bg-[#012E46] text-white" : "bg-[#F38525]/10 text-[#F38525]"}`}>
+          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${ehProd ? "bg-[#012E46] text-white" : "bg-[#F38525]/10 text-[#F38525]"}`}>
             <ServerCog className="h-4 w-4" />
           </span>
-          <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">{nome}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{nome}</p>
         </div>
         <Selo tipo={HEALTH_TIPO[statusGeral] || "neutro"}>{HEALTH_LABEL[statusGeral] || "Desconhecido"}</Selo>
       </div>
@@ -142,7 +192,7 @@ function AmbienteCard({ ambiente, envData, healthData }) {
           </div>
           <div className="flex items-center justify-between gap-2 py-0.5">
             <dt className="text-[var(--pp-text-muted)]">Commit</dt>
-            <dd className="font-mono text-[13px] font-semibold text-[var(--pp-text)]">{curto(envData.commit?.sha)}</dd>
+            <dd><CopiarSha sha={envData.commit?.sha} /></dd>
           </div>
           {envData.url && (
             <div className="flex items-center justify-between gap-2 py-0.5">
@@ -215,7 +265,7 @@ function ResumoAmbientesSecao() {
           <ul className="mt-2 max-h-72 divide-y divide-[var(--pp-border)] overflow-auto text-sm">
             {deploys.map((d) => (
               <li key={d.id} className="flex items-center justify-between gap-2 py-1.5">
-                <span className="font-bold text-[var(--pp-text)]">{d.environment === "producao" ? "PROD" : "HML"}</span>
+                <span className="font-semibold text-[var(--pp-text)]">{d.environment === "producao" ? "PROD" : "HML"}</span>
                 <span className="font-mono text-xs text-[var(--pp-text-muted)]">{curto(d.commitSha)}</span>
                 <Selo tipo={DEPLOY_TIPO[d.status] || "neutro"}>{d.status || "—"}</Selo>
                 <span className="text-xs text-[var(--pp-text-muted)]">{formatarDuracao(d.durationMs)}</span>
@@ -240,6 +290,7 @@ function BloqueioAcessoSecao() {
   const [mensagem, setMensagem] = useState("");
   const [minutos, setMinutos] = useState(15);
   const [aberto, setAberto] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
 
   const carregar = useCallback(async () => {
     try {
@@ -263,11 +314,8 @@ function BloqueioAcessoSecao() {
   const temOnline = online.length > 0;
   const podeBloquear = !carregando && !erro && !emManutencao && !temOnline && !ocupado;
 
-  async function onBloquear() {
-    if (!podeBloquear) return;
-    const ok = window.confirm(`Bloquear o acesso de todos os usuários (operação/HML) por até ${minutos} minutos?\n\nSó o administrador geral continua entrando. O cardápio do cliente não é bloqueado.`);
-    if (!ok) return;
-    setOcupado(true); setAviso(null);
+  async function confirmarBloqueio() {
+    setOcupado(true); setAviso(null); setConfirmando(false);
     try {
       const r = await ligarBloqueio({ mensagem, minutos });
       if (r.ok) setAviso({ tipo: "ok", texto: "Acesso bloqueado. Lembre de desbloquear ao terminar." });
@@ -331,24 +379,28 @@ function BloqueioAcessoSecao() {
                 <span className="text-[var(--pp-text-muted)]">Mensagem (opcional)</span>
                 <textarea value={mensagem} onChange={(e) => setMensagem(e.target.value.slice(0, MENSAGEM_MAX))} rows={2}
                   placeholder={MANUTENCAO_MENSAGEM_PADRAO}
-                  className="mt-1 w-full rounded-xl border border-[var(--pp-border)] bg-white p-2 text-sm text-[var(--pp-text-body)]" />
+                  className="mt-1 w-full rounded-xl border border-[var(--pp-border)] bg-white p-2 text-sm text-[var(--pp-text-body)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]" />
               </label>
               <label className="block text-sm">
                 <span className="text-[var(--pp-text-muted)]">Previsão</span>
                 <select value={minutos} onChange={(e) => setMinutos(Number(e.target.value))}
-                  className="mt-1 w-full rounded-xl border border-[var(--pp-border)] bg-white p-2 text-sm text-[var(--pp-text-body)] sm:w-32">
+                  className="mt-1 w-full rounded-xl border border-[var(--pp-border)] bg-white p-2 text-sm text-[var(--pp-text-body)] outline-none focus:border-[#012E46] sm:w-32">
                   {MINUTOS_OPCOES.map((m) => <option key={m} value={m}>{m} min</option>)}
                 </select>
               </label>
             </div>
           )}
           {!emManutencao && (
-            <PrimeButton onClick={onBloquear} disabled={!podeBloquear}>
+            <PrimeButton onClick={() => setConfirmando(true)} disabled={!podeBloquear}>
               <LockKeyhole className="h-4 w-4" /> {ocupado ? "Bloqueando…" : "Bloquear acesso"}
             </PrimeButton>
           )}
         </div>
       )}
+      <ConfirmDialog aberto={confirmando} titulo="Bloquear acesso dos usuários?" processando={ocupado}
+        onConfirmar={confirmarBloqueio} onCancelar={() => setConfirmando(false)}>
+        <p>Por até <b className="text-[var(--pp-text)]">{minutos} minutos</b>, só o administrador geral continua entrando. O cardápio do cliente não é bloqueado.</p>
+      </ConfirmDialog>
     </Cartao>
   );
 }
@@ -405,6 +457,15 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
   const [release, setRelease] = useState(null);
   const releaseIdRef = useRef(null);
 
+  // Publicar agora / agendar / cancelar agendamento — cada um com seu próprio diálogo.
+  const [confirmarPublicar, setConfirmarPublicar] = useState(false);
+  const [agendarAberto, setAgendarAberto] = useState(false);
+  const [agendarQuando, setAgendarQuando] = useState("");
+  const [confirmarAgendar, setConfirmarAgendar] = useState(false);
+  const [agendando, setAgendando] = useState(false);
+  const [confirmarCancelarAgendamento, setConfirmarCancelarAgendamento] = useState(false);
+  const [cancelandoAgendamento, setCancelandoAgendamento] = useState(false);
+
   const carregarPreflight = useCallback(async () => {
     const { httpStatus, body } = await buscarPreflight();
     if (httpStatus === 200 && body?.ok) {
@@ -437,10 +498,12 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
     return () => { clearTimeout(t0); clearInterval(ivPre); clearInterval(ivSt); };
   }, [carregarPreflight, acompanhar]);
 
+  const agendada = release?.status === "SCHEDULED" ? release : null;
   const emAndamento = release && !STATUS_FINAIS.has(release.status);
   const { pode, motivos } = podePublicar({ preflight });
   const migrations = preflight?.migrations || [];
   const prod = preflight?.prodCheck;
+  const aheadCount = preflight?.compare?.ahead ?? null;
 
   async function baixar(file) {
     setBaixando(file);
@@ -455,17 +518,8 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  async function publicar() {
-    if (!pode || enviando || emAndamento) return;
-    const temMigrations = migrations.length > 0;
-    const ok = window.confirm(
-      `Atualizar a produção com a versão ${curto(preflight.targetSha)} da homologação?\n\n` +
-      (temMigrations
-        ? `${migrations.length} script(s) de banco serão aplicados no PROD automaticamente antes da publicação.\n\n`
-        : "") +
-      "O GitHub roda os testes, gera o build e publica. Leva alguns minutos."
-    );
-    if (!ok) return;
+  async function confirmarPublicarAgora() {
+    setConfirmarPublicar(false);
     setEnviando(true);
     setErro(null);
     const { httpStatus, body } = await promover({ targetSha: preflight.targetSha });
@@ -483,7 +537,43 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
     }
   }
 
-  const etapas = release ? etapasDaRelease(release.status) : [];
+  function abrirAgendar() {
+    setAgendarQuando(brasiliaDatetimeLocal(10 * 60_000)); // sugere daqui a 10 min
+    setAgendarAberto(true);
+  }
+
+  async function confirmarAgendarPublicacao() {
+    setConfirmarAgendar(false);
+    setAgendando(true);
+    setErro(null);
+    const scheduledAtUtc = `${agendarQuando}:00-03:00`;
+    const { httpStatus, body } = await agendar({ targetSha: preflight.targetSha, scheduledAtUtc });
+    setAgendando(false);
+    if (httpStatus === 202 && body?.ok) {
+      setAgendarAberto(false);
+      releaseIdRef.current = body.releaseId;
+      setRelease({ releaseId: body.releaseId, status: "SCHEDULED", targetSha: body.targetSha, baseSha: body.baseSha, scheduledAt: body.scheduledAtUtc, createdAt: new Date().toISOString() });
+    } else {
+      setErro(textoErro(body, httpStatus));
+    }
+  }
+
+  async function confirmarCancelarAgenda() {
+    if (!agendada) return;
+    setConfirmarCancelarAgendamento(false);
+    setCancelandoAgendamento(true);
+    const { httpStatus, body } = await cancelarAgendamento({ releaseId: agendada.releaseId });
+    setCancelandoAgendamento(false);
+    if (httpStatus === 200 && body?.ok) {
+      setRelease(null);
+      releaseIdRef.current = null;
+      carregarPreflight();
+    } else {
+      setErro(textoErro(body, httpStatus));
+    }
+  }
+
+  const etapas = release && !agendada ? etapasDaRelease(release.status) : [];
 
   return (
     <div className="space-y-4">
@@ -491,6 +581,11 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
         icone={<Rocket />}
         titulo="Atualizar Produção"
         descricao="Acompanhe HML e PROD, scripts de banco pendentes e publique a versão validada na homologação."
+        indicadores={[
+          { valor: aheadCount ?? "—", rotulo: aheadCount === 1 ? "alteração pendente" : "alterações pendentes", tom: aheadCount > 0 ? "alerta" : "ok" },
+          { valor: migrations.length, rotulo: migrations.length === 1 ? "script de banco" : "scripts de banco" },
+          prod?.ok ? { valor: prod.online, rotulo: prod.online === 1 ? "usuário no PROD" : "usuários no PROD", tom: prod.online > 0 ? "alerta" : "ok" } : null,
+        ].filter(Boolean)}
         acao={(
           <PrimeButton variante="ghost" onClick={() => { carregarPreflight(); acompanhar(); }} disabled={enviando}>
             <RefreshCw className="h-4 w-4" /> Atualizar
@@ -503,28 +598,51 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
       <ResumoAmbientesSecao />
 
       {release && (
-        <Cartao titulo="Andamento da atualização" icone={<Rocket className="h-4 w-4" />}>
-          <ol className="space-y-2">
-            {etapas.map((e) => (
-              <li key={e.id} className="flex items-center gap-2 text-sm text-[var(--pp-text-body)]">
-                <IconeEtapa estado={e.estado} /> {e.label}
-              </li>
-            ))}
-          </ol>
-          <p className="mt-3 text-xs text-[var(--pp-text-muted)]">
-            Versão {curto(release.targetSha)} · iniciada em {hora(release.createdAt)}
-            {release.completedAt ? ` · terminou em ${hora(release.completedAt)}` : ""}
-          </p>
-          {release.status === "SUCCEEDED" && (
-            <div className="mt-3"><Caixa tipo="ok">Produção atualizada. A Vercel publica o site em 1 ou 2 minutos.</Caixa></div>
-          )}
-          {["FAILED", "BLOCKED", "CANCELED"].includes(release.status) && (
-            <div className="mt-3"><Caixa tipo="erro">A atualização não terminou ({release.resultCode || release.status}). A produção continua na versão anterior.</Caixa></div>
-          )}
-          {release.githubRunUrl && (
-            <a href={release.githubRunUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-[#012E46] underline">
-              Ver detalhes no GitHub <ExternalLink className="h-3.5 w-3.5" />
-            </a>
+        <Cartao
+          titulo={agendada ? "Publicação agendada" : "Andamento da atualização"}
+          icone={agendada ? <CalendarClock className="h-4 w-4" /> : <Rocket className="h-4 w-4" />}>
+          {agendada ? (
+            <>
+              <p className="flex items-center gap-2 text-sm text-[var(--pp-text-body)]">
+                <Clock className="h-4 w-4 text-[#F38525]" />
+                Dispara automaticamente em <b className="text-[var(--pp-text)]">{hora(agendada.scheduledAt)}</b> (horário de Brasília).
+              </p>
+              <p className="mt-1 text-xs text-[var(--pp-text-muted)]">
+                Versão <CopiarSha sha={agendada.targetSha} /> · o Supabase Cron do HML dispara sozinho na hora certa, sem precisar desta tela aberta.
+              </p>
+              <PrimeButton variante="danger" className="mt-3" onClick={() => setConfirmarCancelarAgendamento(true)} disabled={cancelandoAgendamento}>
+                <X className="h-4 w-4" /> {cancelandoAgendamento ? "Cancelando…" : "Cancelar agendamento"}
+              </PrimeButton>
+            </>
+          ) : (
+            <>
+              <ol>
+                {etapas.map((e, i) => (
+                  <li key={e.id} className="flex gap-3">
+                    <div className="flex flex-col items-center self-stretch">
+                      <IconeEtapa estado={e.estado} />
+                      {i < etapas.length - 1 && <span className="my-1 min-h-[14px] w-0.5 flex-1 rounded-full bg-[var(--pp-border)]" aria-hidden="true" />}
+                    </div>
+                    <span className="pb-5 text-sm text-[var(--pp-text-body)]">{e.label}</span>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-1 text-xs text-[var(--pp-text-muted)]">
+                Versão {curto(release.targetSha)} · iniciada em {hora(release.createdAt)}
+                {release.completedAt ? ` · terminou em ${hora(release.completedAt)}` : ""}
+              </p>
+              {release.status === "SUCCEEDED" && (
+                <div className="mt-3"><Caixa tipo="ok">Produção atualizada. A Vercel publica o site em 1 ou 2 minutos.</Caixa></div>
+              )}
+              {["FAILED", "BLOCKED", "CANCELED"].includes(release.status) && (
+                <div className="mt-3"><Caixa tipo="erro">A atualização não terminou ({release.resultCode || release.status}). A produção continua na versão anterior.</Caixa></div>
+              )}
+              {release.githubRunUrl && (
+                <a href={release.githubRunUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-[#012E46] underline">
+                  Ver detalhes no GitHub <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              )}
+            </>
           )}
         </Cartao>
       )}
@@ -532,10 +650,10 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
       <Cartao titulo="Versão" icone={<Rocket className="h-4 w-4" />}>
         {carregando ? <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p> : (
           <>
-            <div className="grid gap-2 text-sm sm:grid-cols-3">
-              <p><span className="text-[var(--pp-text-muted)]">Homologação:</span> <b>{curto(preflight?.source?.sha)}</b></p>
-              <p><span className="text-[var(--pp-text-muted)]">Produção:</span> <b>{curto(preflight?.destination?.sha)}</b></p>
-              <p><span className="text-[var(--pp-text-muted)]">Novidades:</span> <b>{preflight?.compare?.ahead ?? "—"}</b> alteração(ões)</p>
+            <div className="grid gap-3 text-sm sm:grid-cols-3">
+              <div><p className="text-[var(--pp-text-muted)]">Homologação</p><CopiarSha sha={preflight?.source?.sha} /></div>
+              <div><p className="text-[var(--pp-text-muted)]">Produção</p><CopiarSha sha={preflight?.destination?.sha} /></div>
+              <div><p className="text-[var(--pp-text-muted)]">Novidades</p><p className="text-xl font-semibold tabular-nums text-[var(--pp-text)]">{preflight?.compare?.ahead ?? "—"}</p></div>
             </div>
             {(preflight?.commits || []).length > 0 && (
               <ul className="mt-3 max-h-56 divide-y divide-[var(--pp-border)] overflow-auto text-sm">
@@ -574,9 +692,9 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
             <ul className="mt-3 space-y-2">
               {migrations.map((m) => (
                 <li key={m.file} className="flex flex-col gap-2 rounded-xl border border-[var(--pp-border)] p-3 sm:flex-row sm:items-center sm:justify-between">
-                  <span className="font-mono text-sm text-[var(--pp-text)]">
+                  <span className="flex flex-wrap items-center gap-2 font-mono text-sm text-[var(--pp-text)]">
                     {m.file}{m.status === "modified" ? " (alterada)" : ""}
-                    {m.escopo === "hml" && <Selo tipo="neutro"> só HML, não roda no PROD</Selo>}
+                    {m.escopo === "hml" && <Selo tipo="neutro">só HML, não roda no PROD</Selo>}
                   </span>
                   <PrimeButton variante="ghost" onClick={() => baixar(m.file)} disabled={baixando === m.file}>
                     <Download className="h-4 w-4" /> {baixando === m.file ? "Baixando…" : "Ver SQL"}
@@ -598,15 +716,58 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
             {motivos.map((m) => <li key={m}>{m}</li>)}
           </ul>
         )}
-        <PrimeButton onClick={publicar} disabled={!pode || enviando || emAndamento}>
-          <Rocket className="h-4 w-4" /> {enviando ? "Enviando…" : emAndamento ? "Atualização em andamento…" : "Atualizar produção"}
-        </PrimeButton>
+        <div className="flex flex-wrap gap-3">
+          <PrimeButton onClick={() => setConfirmarPublicar(true)} disabled={!pode || enviando || emAndamento}>
+            <Rocket className="h-4 w-4" /> {enviando ? "Enviando…" : emAndamento ? "Atualização em andamento…" : "Atualizar produção agora"}
+          </PrimeButton>
+          <PrimeButton variante="ghost" onClick={abrirAgendar} disabled={!pode || enviando || emAndamento}>
+            <CalendarClock className="h-4 w-4" /> Agendar para depois
+          </PrimeButton>
+        </div>
         {onIrVersoes && (
           <button type="button" onClick={onIrVersoes} className="mt-3 block text-sm font-semibold text-[#012E46] underline">
             Ver dispositivos desatualizados (Controle de Versões) →
           </button>
         )}
       </Cartao>
+
+      <ConfirmDialog aberto={confirmarPublicar} titulo="Atualizar a produção agora?" processando={enviando}
+        onConfirmar={confirmarPublicarAgora} onCancelar={() => setConfirmarPublicar(false)}>
+        <p>Versão <b className="text-[var(--pp-text)]">{curto(preflight?.targetSha)}</b> da homologação.</p>
+        {migrations.length > 0 && <p><b className="text-[var(--pp-text)]">{migrations.length} script(s) de banco</b> serão aplicados no PROD automaticamente antes da publicação.</p>}
+        <p>O GitHub roda os testes, gera o build e publica. Leva alguns minutos.</p>
+      </ConfirmDialog>
+
+      {agendarAberto && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-[#012E46]/60 p-4 backdrop-blur-sm" onClick={() => !agendando && setAgendarAberto(false)}>
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-2xl border border-[var(--pp-border)] bg-white p-5 shadow-2xl">
+            <h3 className="flex items-center gap-2 text-base font-semibold text-[var(--pp-text)]"><CalendarClock className="h-4 w-4 text-[#F38525]" /> Agendar publicação</h3>
+            <p className="mt-1 text-sm text-[var(--pp-text-muted)]">Escolha quando a versão {curto(preflight?.targetSha)} deve ir para produção, no horário de Brasília.</p>
+            <label className="mt-3 block text-sm">
+              <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Data e hora</span>
+              <input type="datetime-local" value={agendarQuando} min={brasiliaDatetimeLocal(90_000)}
+                onChange={(e) => setAgendarQuando(e.target.value)}
+                className="w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]" />
+            </label>
+            <div className="mt-5 flex gap-3">
+              <PrimeButton variante="ghost" onClick={() => setAgendarAberto(false)} disabled={agendando} className="flex-1 justify-center">Cancelar</PrimeButton>
+              <PrimeButton onClick={() => setConfirmarAgendar(true)} disabled={!agendarQuando || agendando} className="flex-1 justify-center">
+                {agendando ? "Agendando…" : "Agendar"}
+              </PrimeButton>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <ConfirmDialog aberto={confirmarAgendar} titulo="Confirmar agendamento?" processando={agendando}
+        onConfirmar={confirmarAgendarPublicacao} onCancelar={() => setConfirmarAgendar(false)}>
+        <p>A produção será atualizada automaticamente em <b className="text-[var(--pp-text)]">{hora(agendarQuando ? `${agendarQuando}:00-03:00` : null)}</b>, sem precisar desta tela aberta.</p>
+      </ConfirmDialog>
+
+      <ConfirmDialog aberto={confirmarCancelarAgendamento} titulo="Cancelar o agendamento?" perigo processando={cancelandoAgendamento}
+        onConfirmar={confirmarCancelarAgenda} onCancelar={() => setConfirmarCancelarAgendamento(false)}>
+        <p>A produção não será atualizada automaticamente. Você pode publicar agora ou agendar de novo quando quiser.</p>
+      </ConfirmDialog>
     </div>
   );
 }
