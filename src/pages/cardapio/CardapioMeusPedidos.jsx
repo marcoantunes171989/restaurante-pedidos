@@ -96,12 +96,13 @@ export default function CardapioMeusPedidos({
               const modoPedido = modoEntregaPedido(o, modoExterno);
               const s = estiloStatusCliente(o.status);
               return (
-                <div key={o.id} className="rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] p-3.5 shadow-[var(--client-shadow-sm)]">
+                <div key={o.id} className="overflow-hidden rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] shadow-[var(--client-shadow-sm)]">
+                  <span aria-hidden="true" className="block h-1 w-full bg-[var(--client-primary)]" />
                   <button type="button" disabled={meusPedidos.length <= 1} aria-expanded={!recolhido}
                     onClick={() => onToggleRecolhido(o.id)}
-                    className="flex w-full items-center justify-between gap-2 text-left disabled:cursor-default">
+                    className="flex w-full items-center justify-between gap-2 p-3.5 text-left disabled:cursor-default">
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[var(--client-text-primary)]">Pedido nº {String(o.id || "").replace(/\D/g, "").slice(-4)}</p>
+                      <p className="text-sm font-bold text-[var(--client-info)]">Pedido nº {String(o.id || "").replace(/\D/g, "").slice(-4)}</p>
                       <p className="text-[11px] text-[var(--client-text-secondary)]">Realizado às {o.createdAt}</p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
@@ -112,8 +113,8 @@ export default function CardapioMeusPedidos({
                     </div>
                   </button>
                   {!recolhido && (
-                    <>
-                      <div className="mt-3 border-t border-[var(--client-border)] pt-3">
+                    <div className="px-3.5 pb-3.5">
+                      <div className="border-t border-[var(--client-border)] pt-3">
                         <LinhaTempoOperacional status={o.status} setorStatus={o.setorStatus} setoresPedido={setoresDoPedido(o)} modo={modoPedido} />
                       </div>
                       <div className="mt-3 space-y-1 border-t border-[var(--client-border)] pt-3">
@@ -124,7 +125,7 @@ export default function CardapioMeusPedidos({
                           </div>
                         ))}
                       </div>
-                    </>
+                    </div>
                   )}
                 </div>
               );
@@ -177,8 +178,8 @@ export default function CardapioMeusPedidos({
           {!contaPaga && (
             <>
               <button onClick={onSolicitarFechamento} disabled={!podeFechar || solicitando} aria-disabled={!podeFechar || solicitando} aria-busy={solicitando} type="button"
-                className={`mt-4 flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-semibold transition active:scale-95 ${
-                  (!podeFechar || solicitando) ? "bg-[var(--client-disabled-background)] text-[var(--client-disabled-text)]" : "btn-laranja bg-[var(--client-primary-hover)] text-[var(--client-info)] hover:bg-[var(--client-primary)]"
+                className={`mt-4 flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold transition active:scale-95 ${
+                  (!podeFechar || solicitando) ? "bg-[var(--client-disabled-background)] text-[var(--client-disabled-text)]" : "btn-laranja bg-[var(--client-primary-hover)] text-[var(--client-info)] shadow-[0_2px_10px_rgba(243,133,37,0.4)] hover:bg-[var(--client-primary)]"
                 }`}>
                 {solicitando && <CkIconSpinner />}
                 {solicitando ? "Enviando…" : contaSolicitada ? "Reenviar solicitação ao caixa" : "Solicitar fechamento da conta"}

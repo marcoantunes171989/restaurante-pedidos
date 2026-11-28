@@ -76,24 +76,24 @@ export default function CardapioBoasVindas({
     <div data-theme="light" className={`pp-mesa-welcome tema-claro-area relative flex h-[100dvh] max-h-[100dvh] w-full max-w-full flex-col overflow-x-clip bg-white text-[var(--client-text-primary)] ${modoExterno ? "pp-welcome-ext" : ""}`}
       style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
       <div className="pp-welcome-inner relative flex flex-col pt-[clamp(0.35rem,1.2vh,0.75rem)] pb-[clamp(0.25rem,0.8vh,0.5rem)]">
-        {/* ── Estabelecimento ── */}
-        <header className="flex w-full min-w-0 shrink-0 flex-col items-center text-center">
+        {/* ── Estabelecimento — hero laranja sólido (mesma identidade do
+            cabeçalho do cardápio completo): o laranja da marca domina o
+            topo da tela, nome/divisores em petróleo sobre ele. */}
+        <header className="flex w-full min-w-0 shrink-0 flex-col items-center rounded-[1.5rem] bg-[var(--client-primary)] px-3 pt-[clamp(0.5rem,1.3vh,0.85rem)] pb-[clamp(0.55rem,1.5vh,0.9rem)] text-center shadow-[0_4px_16px_rgba(243,133,37,0.25)]">
           {loja.logoUrl ? (
-            <img src={loja.logoUrl} alt={`Logo ${loja.nome}`} className="h-[clamp(44px,7vh,64px)] w-[clamp(44px,7vh,64px)] rounded-full border-[3px] border-[var(--client-border)] object-cover bg-white" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+            <img src={loja.logoUrl} alt={`Logo ${loja.nome}`} className="h-[clamp(44px,7vh,64px)] w-[clamp(44px,7vh,64px)] rounded-full border-[3px] border-white object-cover bg-white shadow-[0_2px_8px_rgba(1,46,70,0.18)]" onError={(e) => { e.currentTarget.style.display = "none"; }} />
           ) : (
-            <span className="flex h-[clamp(44px,7vh,64px)] w-[clamp(44px,7vh,64px)] items-center justify-center rounded-full border-[3px] border-[var(--client-border)] bg-white text-xl font-semibold" aria-hidden="true">
-              <span className="text-[var(--client-info)]">{(loja.prefixo || nomePrimario).slice(0, 1)}</span>
-              <span className="text-[var(--client-primary)]">{(loja.prefixo || nomePrimario).slice(1, 2) || ""}</span>
+            <span className="flex h-[clamp(44px,7vh,64px)] w-[clamp(44px,7vh,64px)] items-center justify-center rounded-full border-[3px] border-white bg-white text-xl font-semibold shadow-[0_2px_8px_rgba(1,46,70,0.18)]" aria-hidden="true">
+              <span className="text-[var(--client-info)]">{(loja.prefixo || nomePrimario).slice(0, 1)}{(loja.prefixo || nomePrimario).slice(1, 2) || ""}</span>
             </span>
           )}
-          <h1 className="mt-[clamp(0.25rem,0.8vh,0.5rem)] max-w-full px-1 font-semibold leading-none tracking-tight break-words">
-            <span className="text-[clamp(1.15rem,3.4vh,1.7rem)] text-[var(--client-info)]">{nomePrimario}</span>
-            {nomeSecundario ? <span className="text-[clamp(1.15rem,3.4vh,1.7rem)] text-[var(--client-primary)]"> {nomeSecundario}</span> : null}
+          <h1 className="mt-[clamp(0.25rem,0.8vh,0.5rem)] max-w-full px-1 font-bold leading-none tracking-tight break-words">
+            <span className="text-[clamp(1.15rem,3.4vh,1.7rem)] text-[var(--client-info)]">{nomePrimario}{nomeSecundario ? ` ${nomeSecundario}` : ""}</span>
           </h1>
           <div className="pp-welcome-brand-sub mt-1 flex items-center gap-2">
-            <span className="h-px w-6 bg-[var(--client-border)]" aria-hidden="true" />
-            <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-[var(--client-info)]">Cardápio digital</p>
-            <span className="h-px w-6 bg-[var(--client-border)]" aria-hidden="true" />
+            <span className="h-px w-6 bg-[var(--client-info)]/25" aria-hidden="true" />
+            <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--client-info)]/80">Cardápio digital</p>
+            <span className="h-px w-6 bg-[var(--client-info)]/25" aria-hidden="true" />
           </div>
         </header>
 
@@ -258,8 +258,8 @@ export default function CardapioBoasVindas({
           </div>}
 
           <button type="button" onClick={onAbrirCardapio}
-            className="pp-welcome-cta mt-2 flex w-full min-h-[48px] min-w-0 items-center gap-2.5 rounded-2xl btn-laranja px-3 text-[12px] font-semibold text-[var(--client-info)] transition active:opacity-95 sm:px-4">
-            <CkIconRecibo width={16} height={16} className="shrink-0" />
+            className="pp-welcome-cta mt-2 flex w-full min-h-[50px] min-w-0 items-center gap-2.5 rounded-2xl btn-laranja px-4 text-[13px] font-bold text-[var(--client-info)] shadow-[0_2px_10px_rgba(243,133,37,0.4)] transition active:scale-[0.98] active:opacity-95">
+            <CkIconRecibo width={17} height={17} className="shrink-0" />
             <span className="min-w-0 flex-1 truncate text-left">Ver cardápio completo</span>
             <span className="shrink-0" aria-hidden="true">→</span>
           </button>
@@ -284,7 +284,7 @@ export default function CardapioBoasVindas({
 
           {meusPedidos.length > 0 && (
             <button type="button" onClick={onAcompanharPedido}
-              className="mt-1 inline-flex min-h-9 items-center justify-center gap-1.5 self-center px-2 text-[12px] font-semibold text-[var(--client-info)]">
+              className="mt-1.5 inline-flex min-h-9 items-center justify-center gap-1.5 self-center rounded-full bg-[var(--client-primary-soft)] px-3.5 text-[12px] font-bold text-[var(--client-primary-hover)] transition active:scale-95">
               <CkIconRecibo width={13} height={13} /> Acompanhar pedido ({meusPedidos.length})
             </button>
           )}
