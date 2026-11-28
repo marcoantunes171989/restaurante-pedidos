@@ -1,0 +1,120 @@
+// ════════════════════════════════════════════════════════════
+//  Execução automática de migrations no PROD + rollback (RELEASE-AUTO-07).
+//
+//  Mesmo padrão de confiança de release-prod-check.js (migration 174):
+//  o servidor do HML só tem a chave anon do PROD, nunca uma senha de
+//  banco. Uma função SECURITY DEFINER no PROD (migration 231,
+//  app_release_migration_apply/app_release_migration_rollback) confere
+//  uma chave por hash (RELEASE_PROD_MIGRATE_KEY, separada da chave do
+//  checador de usuários — blast radius menor se uma vazar) antes de
+//  rodar o SQL. Cada chamada de função é uma transação: se o SQL falhar
+//  no meio, nada fica aplicado (sem rollback manual).
+//
+//  Fail-closed: sem configuração, erro de rede ou resposta estranha →
+//  { ok:false }, e quem chama decide o que fazer (nunca assume sucesso).
+// ════════════════════════════════════════════════════════════
+
+/* global process */
+
+export const PROD_SUPABASE_URL_PADRAO = "https://rwnzggjxhxnfrhstbxkm.supabase.co";
+const TIMEOUT_MS = 20000; // DDL pode demorar mais que uma checagem simples
+
+const prodUrl = () => process.env.SUPABASE_PROD_URL || PROD_SUPABASE_URL_PADRAO;
+const prodAnonKey = () => process.env.SUPABASE_PROD_ANON_KEY || "";
+const migrateKey = () => process.env.RELEASE_PROD_MIGRATE_KEY || "";
+
+export function prodMigrateConfigurado() {
+  return Boolean(prodAnonKey() && migrateKey().length >= 32);
+}
+
+// Extrai o SQL de rollback do bloco "-- Rollback:" no cabeçalho da migration
+// (mesma convenção já usada em 172/173/174: comentário de uma linha, ou um
+// bloco de várias linhas de comentário logo depois do marcador). Retorna
+// null se não houver bloco parseável — quem chama decide bloquear ou não.
+export function parseRollbackSql(sqlTexto) {
+  const linhas = String(sqlTexto || "").split(/\r?\n/);
+  const idx = linhas.findIndex((l) => /^\s*--\s*Rollback:/i.test(l));
+  if (idx === -1) return null;
+
+  const partes = [];
+  const resto = linhas[idx].replace(/^\s*--\s*Rollback:\s*/i, "").trim();
+  if (resto) partes.push(resto);
+
+  for (let i = idx + 1; i < linhas.length; i += 1) {
+    const linha = linhas[i];
+    if (/^\s*--/.test(linha)) {
+      const texto = linha.replace(/^\s*--\s?/, "").trim();
+      if (texto) partes.push(texto);
+    } else if (linha.trim() === "") {
+      if (partes.length > 0) break;
+    } else {
+      break;
+    }
+  }
+
+  const sql = partes.join("\n").trim();
+  return sql || null;
+}
+
+async function chamarRpcProd(nomeFuncao, payload) {
+  if (!prodMigrateConfigurado()) return { ok: false, error: "PROD_MIGRATE_NOT_CONFIGURED" };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const response = await fetch(`${prodUrl()}/rest/v1/rpc/${nomeFuncao}`, {
+      method: "POST",
+      signal: controller.signal,
+      headers: {
+        apikey: prodAnonKey(),
+        Authorization: `Bearer ${prodAnonKey()}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+    let body = null;
+    try { body = await response.json(); } catch { body = null; }
+    if (!response.ok || !body || typeof body !== "object") {
+      return { ok: false, error: "PROD_MIGRATE_UNAVAILABLE", httpStatus: response.status };
+    }
+    if (body.ok !== true) {
+      return { ok: false, error: "PROD_MIGRATE_FAILED", detail: typeof body.erro === "string" ? body.erro : null };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "PROD_MIGRATE_UNAVAILABLE" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// As migrations do projeto seguem o costume de embrulhar o arquivo em
+// "begin; ... commit;", mas uma função PL/pgSQL já É uma transação —
+// não pode conter comandos de controle de transação soltos. Tira só o
+// "begin;" do começo e o "commit;" do fim (se existirem), sem tocar no
+// miolo do SQL (blocos "do $$ ... $$" continuam intactos).
+export function prepararSqlParaAutomacao(sqlTexto) {
+  let sql = String(sqlTexto || "").trim();
+  sql = sql.replace(/^begin\s*;\s*/i, "");
+  sql = sql.replace(/commit\s*;\s*$/i, "");
+  return sql.trim();
+}
+
+// Aplica uma migration no PROD (SQL exatamente como está no repositório,
+// no SHA da homologação). Cada chamada é uma transação só: falhou, nada
+// ficou aplicado.
+export function aplicarMigrationProd({ file, sql }) {
+  return chamarRpcProd("app_release_migration_apply", {
+    p_chave: migrateKey(),
+    p_arquivo: file,
+    p_sql: prepararSqlParaAutomacao(sql),
+  });
+}
+
+// Reverte uma migration já aplicada, rodando o bloco "-- Rollback:" dela.
+export function reverterMigrationProd({ file, rollbackSql }) {
+  return chamarRpcProd("app_release_migration_rollback", {
+    p_chave: migrateKey(),
+    p_arquivo: file,
+    p_sql: prepararSqlParaAutomacao(rollbackSql),
+  });
+}

@@ -7,6 +7,11 @@
 /* global process, Buffer */
 import crypto from "node:crypto";
 import { transitionRelease, updateRelease } from "./release-store.js";
+import {
+  aplicarMigrationProd,
+  parseRollbackSql,
+  reverterMigrationProd,
+} from "./release-prod-migrate.js";
 
 export const DATABASE_STATUS = {
   automation: "blocked",
@@ -143,6 +148,67 @@ export function extrairMigrations(filesRaw) {
 }
 
 // Conteúdo de uma migration exatamente no SHA informado (só leitura).
+// Busca o SQL (e resolve o rollback) de cada migration pendente, no SHA
+// alvo. Bloqueia cedo — antes de aplicar qualquer coisa em PROD — se
+// alguma migration não tiver um bloco "-- Rollback:" parseável, ou se o
+// GitHub não responder.
+export async function resolverMigrationsParaAutomacao(migrations, targetSha) {
+  const resolvidas = [];
+  for (const m of migrations || []) {
+    const lido = await lerMigrationNoSha(m.file, targetSha);
+    if (!lido.ok) return { ok: false, error: lido.error || "GITHUB_UNAVAILABLE", file: m.file };
+    const rollbackSql = parseRollbackSql(lido.sql);
+    if (!rollbackSql) return { ok: false, error: "MIGRATION_SEM_ROLLBACK", file: m.file };
+    resolvidas.push({ file: m.file, sql: lido.sql, rollbackSql });
+  }
+  return { ok: true, migrations: resolvidas };
+}
+
+// Reverte (ordem inversa) uma lista de migrations já aplicadas — usado
+// tanto quando uma migration seguinte falha na mesma rodada quanto quando
+// o deploy de código falha DEPOIS que todas já tinham sido aplicadas
+// (reconcileReleaseGithub). Nunca lança: cada item volta com
+// rolledBackAt (sucesso) ou rollbackError (falha), para o chamador decidir.
+export async function reverterMigrationsAplicadas(aplicadas) {
+  const resultado = [];
+  let tudoOk = true;
+  for (let i = aplicadas.length - 1; i >= 0; i -= 1) {
+    const m = aplicadas[i];
+    const r = await reverterMigrationProd({ file: m.file, rollbackSql: m.rollbackSql });
+    if (!r.ok) tudoOk = false;
+    resultado.unshift({
+      ...m,
+      rolledBackAt: r.ok ? new Date().toISOString() : null,
+      rollbackError: r.ok ? null : (r.detail || r.error || "PROD_MIGRATE_UNAVAILABLE"),
+    });
+  }
+  return { ok: tudoOk, migrationsApplied: resultado };
+}
+
+// Aplica, em ordem, as migrations já resolvidas (resolverMigrationsParaAutomacao)
+// contra o PROD. Se uma falhar, reverte (ordem inversa) as que já tinham sido
+// aplicadas NESTA tentativa antes de devolver o erro — nunca deixa o banco
+// pela metade.
+export async function aplicarMigrationsDaRelease(migrationsResolvidas) {
+  const aplicadas = [];
+  for (const m of migrationsResolvidas) {
+    const resultado = await aplicarMigrationProd({ file: m.file, sql: m.sql });
+    if (!resultado.ok) {
+      const reversao = await reverterMigrationsAplicadas(aplicadas);
+      return {
+        ok: false,
+        error: resultado.error === "PROD_MIGRATE_NOT_CONFIGURED" ? "PROD_MIGRATE_NOT_CONFIGURED" : "MIGRATION_FAILED",
+        file: m.file,
+        detail: resultado.detail || null,
+        migrationsApplied: reversao.migrationsApplied,
+        rollbackOk: reversao.ok,
+      };
+    }
+    aplicadas.push({ file: m.file, sql: m.sql, rollbackSql: m.rollbackSql, appliedAt: new Date().toISOString() });
+  }
+  return { ok: true, migrationsApplied: aplicadas };
+}
+
 export async function lerMigrationNoSha(file, sha) {
   if (!MIGRATION_FILE_RE.test(file || "") || !SHA_RE.test(sha || "")) return { ok: false, error: "MIGRATION_INVALIDA" };
   const token = githubReadToken();
@@ -429,12 +495,34 @@ export async function reconcileReleaseGithub(release) {
     return updated.ok ? updated : { ok: true, row: release };
   }
 
+  // O deploy de código falhou DEPOIS que as migrations desta release já
+  // tinham sido aplicadas com sucesso em PROD (RELEASE-AUTO-07) — reverte
+  // automaticamente antes de marcar a release como FAILED, pra o banco
+  // nunca ficar à frente de um código que não foi publicado.
+  let resultCode = null;
+  let errorMessage = null;
+  if (nextStatus === "FAILED") {
+    const aplicadas = Array.isArray(release.migrations_applied) ? release.migrations_applied : [];
+    const pendentesDeReverter = aplicadas.filter((m) => !m.rolledBackAt);
+    if (pendentesDeReverter.length > 0) {
+      const reversao = await reverterMigrationsAplicadas(pendentesDeReverter);
+      const jaRevertidas = aplicadas.filter((m) => m.rolledBackAt);
+      extra.migrations_applied = [...jaRevertidas, ...reversao.migrationsApplied];
+      resultCode = reversao.ok ? "WORKFLOW_FAILED_DB_ROLLED_BACK" : "WORKFLOW_FAILED_DB_ROLLBACK_FAILED";
+      errorMessage = reversao.ok
+        ? "O deploy de código falhou; as migrations aplicadas foram revertidas no PROD."
+        : "O deploy de código falhou e não foi possível reverter todas as migrations no PROD — confira manualmente.";
+    }
+  }
+
   const fromStatuses = nextStatus === "RUNNING"
     ? ["DISPATCHED"]
     : ["DISPATCHED", "RUNNING"];
   const transitioned = await transitionRelease(release.id, {
     fromStatuses,
     status: nextStatus,
+    resultCode,
+    errorMessage,
     extra,
   });
   return transitioned.ok ? transitioned : { ok: true, row: release };

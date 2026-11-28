@@ -13,21 +13,20 @@ const pronto = {
 };
 
 describe("atualizar produção — regras da tela", () => {
-  it("só libera com versão pronta, ninguém online e scripts confirmados", () => {
-    expect(podePublicar({ preflight: pronto, confirmadas: new Set() }).pode).toBe(false);
-    expect(podePublicar({ preflight: pronto, confirmadas: new Set(["174_release_prod_status.sql"]) }).pode).toBe(true);
+  it("só libera com versão pronta e ninguém usando a produção (migrations rodam sozinhas na publicação)", () => {
+    expect(podePublicar({ preflight: pronto }).pode).toBe(true);
     const online = { ...pronto, prodCheck: { ok: true, online: 2 } };
-    const r = podePublicar({ preflight: online, confirmadas: new Set(["174_release_prod_status.sql"]) });
+    const r = podePublicar({ preflight: online });
     expect(r.pode).toBe(false);
     expect(r.motivos.join(" ")).toMatch(/2 usuário/);
   });
 
   it("bloqueia quando a checagem do PROD falha ou a homologação não está pronta", () => {
-    expect(podePublicar({ preflight: { ...pronto, migrations: [], prodCheck: { ok: false, error: "PROD_CHECK_NOT_CONFIGURED" } }, confirmadas: new Set() }).pode).toBe(false);
-    const div = podePublicar({ preflight: { ...pronto, migrations: [], releaseReady: false, blockers: [{ code: "BRANCH_DIVERGED" }] }, confirmadas: new Set() });
+    expect(podePublicar({ preflight: { ...pronto, migrations: [], prodCheck: { ok: false, error: "PROD_CHECK_NOT_CONFIGURED" } } }).pode).toBe(false);
+    const div = podePublicar({ preflight: { ...pronto, migrations: [], releaseReady: false, blockers: [{ code: "BRANCH_DIVERGED" }] } });
     expect(div.pode).toBe(false);
     expect(div.motivos[0]).toMatch(/não está alinhada/);
-    expect(podePublicar({ preflight: null, confirmadas: new Set() }).pode).toBe(false);
+    expect(podePublicar({ preflight: null }).pode).toBe(false);
   });
 
   it("etapas acompanham o status da release", () => {

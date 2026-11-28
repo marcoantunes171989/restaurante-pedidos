@@ -22,12 +22,15 @@ import {
   DATABASE_STATUS,
   DISPLAY_TIMEZONE,
   SHA_RE,
+  aplicarMigrationsDaRelease,
   clean,
   executeReleaseCandidate,
   isReleaseReady,
   lerMigrationNoSha,
   parseScheduledAt,
   reconcileReleaseGithub,
+  resolverMigrationsParaAutomacao,
+  reverterMigrationsAplicadas,
   runPreflight,
 } from "../server/release-core.js";
 import {
@@ -40,6 +43,7 @@ import {
   listReleases,
   toPublicRelease,
   transitionRelease,
+  updateRelease,
 } from "../server/release-store.js";
 import { checarProducao } from "../server/release-prod-check.js";
 
@@ -172,12 +176,13 @@ function notReadyPayload(preflight, action = "promote") {
   };
 }
 
-async function markReleaseFailure(releaseId, { status = "FAILED", resultCode, errorMessage } = {}) {
+async function markReleaseFailure(releaseId, { status = "FAILED", resultCode, errorMessage, extra } = {}) {
   await transitionRelease(releaseId, {
     fromStatuses: ["REQUESTED", "SCHEDULED", "WAITING", "VALIDATING", "DISPATCHED", "RUNNING"],
     status,
     resultCode,
     errorMessage,
+    ...(extra ? { extra } : {}),
   });
 }
 
@@ -219,18 +224,16 @@ async function handlePromote(reqBody, res, operator) {
     return json(res, 409, notReadyPayload(preflight, "promote"));
   }
 
-  // Migrations: o operador roda os scripts manualmente no PROD e confirma
-  // cada uma na tela. Sem a confirmação de TODAS, nada é disparado.
-  const confirmadas = new Set(
-    Array.isArray(reqBody.migrationsConfirmed) ? reqBody.migrationsConfirmed.map((m) => String(m)) : [],
-  );
-  const pendentes = (preflight.migrations || []).filter((m) => !confirmadas.has(m.file));
-  if (pendentes.length > 0) {
+  // Migrations: resolve o SQL (e o rollback) de cada uma ANTES de mexer em
+  // qualquer coisa — bloqueia cedo se alguma não tiver um bloco
+  // "-- Rollback:" parseável, ou se o GitHub não responder.
+  const migrationsResolucao = await resolverMigrationsParaAutomacao(preflight.migrations, preflight.targetSha);
+  if (!migrationsResolucao.ok) {
     return json(res, 409, {
       ok: false,
-      error: "MIGRATIONS_NOT_CONFIRMED",
+      error: migrationsResolucao.error,
       action: "promote",
-      migrations: pendentes,
+      file: migrationsResolucao.file || null,
     });
   }
 
@@ -269,9 +272,46 @@ async function handlePromote(reqBody, res, operator) {
     });
   }
 
+  // Aplica as migrations em PROD (RELEASE-AUTO-07) — transacional por
+  // arquivo; se uma falhar no meio, as já aplicadas nesta tentativa são
+  // revertidas sozinhas antes de devolver o erro. Sem SQL pendente, não
+  // chama o PROD à toa.
+  let migrationsAplicadas = [];
+  if (migrationsResolucao.migrations.length > 0) {
+    const aplicacao = await aplicarMigrationsDaRelease(migrationsResolucao.migrations);
+    if (!aplicacao.ok) {
+      await transitionRelease(releaseId, {
+        fromStatuses: ["REQUESTED"],
+        status: "BLOCKED",
+        resultCode: aplicacao.error,
+        errorMessage: aplicacao.rollbackOk === false
+          ? `Migration ${aplicacao.file} falhou e não foi possível reverter tudo no PROD — confira manualmente.`
+          : `Migration ${aplicacao.file} falhou; as já aplicadas nesta tentativa foram revertidas no PROD.`,
+        extra: { migrations_applied: aplicacao.migrationsApplied },
+      });
+      return json(res, 409, {
+        ok: false,
+        error: aplicacao.error,
+        action: "promote",
+        file: aplicacao.file,
+        rollbackOk: aplicacao.rollbackOk,
+      });
+    }
+    migrationsAplicadas = aplicacao.migrationsApplied;
+    await updateRelease(releaseId, { migrations_applied: migrationsAplicadas }, { fromStatuses: ["REQUESTED"] });
+  }
+
   const result = await executeReleaseCandidate({ requestedTargetSha, releaseId });
   if (!result.ok) {
     const failure = promoteFailureState(result.error);
+    if (migrationsAplicadas.length > 0) {
+      const reversao = await reverterMigrationsAplicadas(migrationsAplicadas);
+      failure.resultCode = reversao.ok ? "WORKFLOW_FAILED_DB_ROLLED_BACK" : "WORKFLOW_FAILED_DB_ROLLBACK_FAILED";
+      failure.errorMessage = reversao.ok
+        ? "O disparo da publicação falhou; as migrations aplicadas foram revertidas no PROD."
+        : "O disparo da publicação falhou e não foi possível reverter todas as migrations no PROD — confira manualmente.";
+      failure.extra = { migrations_applied: reversao.migrationsApplied };
+    }
     await markReleaseFailure(releaseId, failure);
     const httpStatus = promoteErrorStatus(result.error);
     if (result.error === "RELEASE_NOT_READY") {

@@ -400,7 +400,6 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
   const [preflight, setPreflight] = useState(null);
   const [erro, setErro] = useState(null);
   const [carregando, setCarregando] = useState(true);
-  const [confirmadas, setConfirmadas] = useState(() => new Set());
   const [baixando, setBaixando] = useState(null);
   const [enviando, setEnviando] = useState(false);
   const [release, setRelease] = useState(null);
@@ -439,17 +438,9 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
   }, [carregarPreflight, acompanhar]);
 
   const emAndamento = release && !STATUS_FINAIS.has(release.status);
-  const { pode, motivos } = podePublicar({ preflight, confirmadas });
+  const { pode, motivos } = podePublicar({ preflight });
   const migrations = preflight?.migrations || [];
   const prod = preflight?.prodCheck;
-
-  function alternar(file) {
-    setConfirmadas((atual) => {
-      const novo = new Set(atual);
-      if (novo.has(file)) novo.delete(file); else novo.add(file);
-      return novo;
-    });
-  }
 
   async function baixar(file) {
     setBaixando(file);
@@ -466,21 +457,28 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
 
   async function publicar() {
     if (!pode || enviando || emAndamento) return;
+    const temMigrations = migrations.length > 0;
     const ok = window.confirm(
       `Atualizar a produção com a versão ${curto(preflight.targetSha)} da homologação?\n\n` +
+      (temMigrations
+        ? `${migrations.length} script(s) de banco serão aplicados no PROD automaticamente antes da publicação.\n\n`
+        : "") +
       "O GitHub roda os testes, gera o build e publica. Leva alguns minutos."
     );
     if (!ok) return;
     setEnviando(true);
     setErro(null);
-    const { httpStatus, body } = await promover({ targetSha: preflight.targetSha, migrationsConfirmed: [...confirmadas] });
+    const { httpStatus, body } = await promover({ targetSha: preflight.targetSha });
     setEnviando(false);
     if (httpStatus === 202 && body?.ok) {
       releaseIdRef.current = body.releaseId;
       setRelease({ releaseId: body.releaseId, status: body.status, targetSha: body.targetSha, baseSha: body.baseSha, createdAt: new Date().toISOString() });
       acompanhar();
     } else {
-      setErro(textoErro(body, httpStatus));
+      let msg = textoErro(body, httpStatus);
+      if (body?.file) msg += ` (arquivo: ${body.file})`;
+      if (body?.rollbackOk === false) msg += " ATENÇÃO: não foi possível reverter tudo no PROD — confira manualmente no SQL Editor.";
+      setErro(msg);
       carregarPreflight();
     }
   }
@@ -570,21 +568,16 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
         ) : (
           <>
             <p className="text-sm text-[var(--pp-text-body)]">
-              Baixe cada script, rode no SQL Editor do Supabase <b>PROD</b> e marque quando terminar.
+              Rodam automaticamente no PROD ao publicar, em ordem, um por um. Se algum falhar, o que já tinha
+              sido aplicado nesta tentativa é revertido sozinho. Baixe o script só se quiser conferir o SQL antes.
             </p>
             <ul className="mt-3 space-y-2">
               {migrations.map((m) => (
                 <li key={m.file} className="flex flex-col gap-2 rounded-xl border border-[var(--pp-border)] p-3 sm:flex-row sm:items-center sm:justify-between">
                   <span className="font-mono text-sm text-[var(--pp-text)]">{m.file}{m.status === "modified" ? " (alterada)" : ""}</span>
-                  <div className="flex items-center gap-3">
-                    <PrimeButton variante="ghost" onClick={() => baixar(m.file)} disabled={baixando === m.file}>
-                      <Download className="h-4 w-4" /> {baixando === m.file ? "Baixando…" : "Baixar script"}
-                    </PrimeButton>
-                    <label className="flex items-center gap-2 text-sm text-[var(--pp-text-body)]">
-                      <input type="checkbox" checked={confirmadas.has(m.file)} onChange={() => alternar(m.file)} className="h-4 w-4" />
-                      Já rodei no PROD
-                    </label>
-                  </div>
+                  <PrimeButton variante="ghost" onClick={() => baixar(m.file)} disabled={baixando === m.file}>
+                    <Download className="h-4 w-4" /> {baixando === m.file ? "Baixando…" : "Ver SQL"}
+                  </PrimeButton>
                 </li>
               ))}
             </ul>

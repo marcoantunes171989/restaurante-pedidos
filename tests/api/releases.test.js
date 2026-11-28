@@ -52,6 +52,7 @@ const ANON_JWT =
 const SECRET_KEY = "sb_secret_teste_nao_real_1234567890";
 const BEARER = "jwt-operador-secreto-teste";
 const PROD_CHECK_KEY = "chave-release-prod-secreta-teste-0123456789abcdef";
+const PROD_MIGRATE_KEY = "chave-release-migracao-secreta-teste-0123456789abcdef";
 
 function githubOk(body) {
   return {
@@ -226,6 +227,8 @@ function mockFetch({
   registry = createRegistryMock(),
   prodOnline = 0,
   prodOk = true,
+  migrateApplyOk = true,
+  migrateRollbackOk = true,
 } = {}) {
   const fn = vi.fn(async (url, options) => {
     const target = String(url);
@@ -244,6 +247,14 @@ function mockFetch({
       if (!prodOk) return { ok: false, status: 403, json: async () => ({}) };
       return { ok: true, status: 200, json: async () => ({ ok: true, online: prodOnline, em_manutencao: false }) };
     }
+    if (target.includes("/rest/v1/rpc/app_release_migration_apply")) {
+      if (!migrateApplyOk) return { ok: true, status: 200, json: async () => ({ ok: false, erro: "erro de teste" }) };
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    }
+    if (target.includes("/rest/v1/rpc/app_release_migration_rollback")) {
+      if (!migrateRollbackOk) return { ok: true, status: 200, json: async () => ({ ok: false, erro: "erro de teste" }) };
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    }
     if (target.includes("api.github.com")) {
       if (typeof github !== "function") throw new Error(`github fetch inesperado no teste: ${target}`);
       return github(target, options);
@@ -255,11 +266,15 @@ function mockFetch({
   return fn;
 }
 
-function githubHandler({ main, homologacao, compare, runs, dispatch }) {
+function githubHandler({ main, homologacao, compare, runs, dispatch, contents }) {
   return (url) => {
     if (url.includes("/branches/homologacao")) return homologacao();
     if (url.includes("/branches/main")) return main();
     if (url.includes("/compare/main...homologacao")) return compare();
+    if (url.includes("/contents/supabase/migrations/")) {
+      if (typeof contents !== "function") throw new Error(`github contents inesperado no teste: ${url}`);
+      return contents(url);
+    }
     if (url.includes("/actions/workflows/") && url.includes("/runs")) {
       if (typeof runs !== "function") throw new Error(`github runs inesperado no teste: ${url}`);
       return runs();
@@ -281,6 +296,10 @@ function readyGithub(overrides = {}) {
     dispatch: () => githubNoContent(),
     ...overrides,
   });
+}
+
+function migrationContentResponse(sqlTexto) {
+  return githubOk({ content: Buffer.from(sqlTexto, "utf8").toString("base64") });
 }
 
 function authHeaders() {
@@ -389,6 +408,7 @@ function assertNoSecrets(raw) {
   expect(raw).not.toContain(SERVICE_ROLE);
   expect(raw).not.toContain(BEARER);
   expect(raw).not.toContain(PROD_CHECK_KEY);
+  expect(raw).not.toContain(PROD_MIGRATE_KEY);
   expect(raw).not.toMatch(/Bearer /i);
   expect(raw).not.toContain("authorization");
 }
@@ -401,6 +421,7 @@ beforeEach(() => {
   process.env.VERCEL_TOKEN = VERCEL_TOKEN;
   process.env.SUPABASE_PROD_ANON_KEY = ANON_JWT;
   process.env.RELEASE_PROD_CHECK_KEY = PROD_CHECK_KEY;
+  process.env.RELEASE_PROD_MIGRATE_KEY = PROD_MIGRATE_KEY;
   delete process.env.VITE_SUPABASE_URL;
 });
 
@@ -412,6 +433,7 @@ afterEach(() => {
   delete process.env.VERCEL_TOKEN;
   delete process.env.SUPABASE_PROD_ANON_KEY;
   delete process.env.RELEASE_PROD_CHECK_KEY;
+  delete process.env.RELEASE_PROD_MIGRATE_KEY;
 });
 
 describe("releases — endpoint", () => {
@@ -1755,7 +1777,12 @@ describe("releases — atualizar produção pela tela (usuários online e migrat
     { filename: "supabase/migrations/174_release_prod_status.sql", status: "added" },
     { filename: "src/x.js", status: "modified" },
   ];
-  const githubComMigration = () => readyGithub({ compare: () => githubOk(compareBody({ files: migFiles })) });
+  const SQL_COM_ROLLBACK = "create table public.x (id int);\n-- Rollback: drop table if exists public.x;\n";
+  const SQL_SEM_ROLLBACK = "create table public.x (id int);\n";
+  const githubComMigration = (sqlTexto = SQL_COM_ROLLBACK) => readyGithub({
+    compare: () => githubOk(compareBody({ files: migFiles })),
+    contents: () => migrationContentResponse(sqlTexto),
+  });
 
   it("preflight lista migrations e devolve o status do PROD", async () => {
     mockFetch({ operatorRows: [superAdminRow], github: githubComMigration(), prodOnline: 3 });
@@ -1775,19 +1802,49 @@ describe("releases — atualizar produção pela tela (usuários online e migrat
     expect(registryPosts(fn)).toHaveLength(0);
   });
 
-  it("promote sem confirmar migrations → MIGRATIONS_NOT_CONFIRMED e nenhum dispatch", async () => {
-    const fn = mockFetch({ operatorRows: [superAdminRow], github: githubComMigration() });
+  it("promote com migration sem bloco de rollback → MIGRATION_SEM_ROLLBACK e nenhum dispatch", async () => {
+    const fn = mockFetch({ operatorRows: [superAdminRow], github: githubComMigration(SQL_SEM_ROLLBACK) });
     const res = await promote();
     expect(res.statusCode).toBe(409);
-    expect(res.json().error).toBe("MIGRATIONS_NOT_CONFIRMED");
+    expect(res.json()).toMatchObject({ error: "MIGRATION_SEM_ROLLBACK", file: "174_release_prod_status.sql" });
     expect(dispatchCalls(fn)).toHaveLength(0);
+    expect(registryPosts(fn)).toHaveLength(0);
   });
 
-  it("promote com migrations confirmadas e ninguém online → dispara", async () => {
+  it("promote aplica a migration no PROD automaticamente e dispara", async () => {
     const fn = mockFetch({ operatorRows: [superAdminRow], github: githubComMigration() });
-    const res = await promote({ migrationsConfirmed: ["174_release_prod_status.sql"] });
+    const res = await promote();
     expect(res.statusCode).toBe(202);
     expect(dispatchCalls(fn)).toHaveLength(1);
+    const migrateCalls = fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_migration_apply"));
+    expect(migrateCalls).toHaveLength(1);
+    expect(JSON.parse(migrateCalls[0][1].body)).toMatchObject({ p_arquivo: "174_release_prod_status.sql" });
+  });
+
+  it("promote reverte a migration já aplicada se o disparo no GitHub falhar depois", async () => {
+    const falhaNoDispatch = githubHandler({
+      main: () => githubOk(branchBody(SHA_MAIN)),
+      homologacao: () => githubOk(branchBody(SHA_HML)),
+      compare: () => githubOk(compareBody({ files: migFiles })),
+      contents: () => migrationContentResponse(SQL_COM_ROLLBACK),
+      runs: () => githubOk({ workflow_runs: [] }),
+      dispatch: () => githubError(500),
+    });
+    const fn = mockFetch({ operatorRows: [superAdminRow], github: falhaNoDispatch });
+    const res = await promote();
+    expect(res.statusCode).toBeGreaterThanOrEqual(400);
+    const rollbackCalls = fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_migration_rollback"));
+    expect(rollbackCalls).toHaveLength(1);
+  });
+
+  it("migration que falha ao aplicar → MIGRATION_FAILED, sem dispatch e sem rollback (nada tinha sido aplicado ainda)", async () => {
+    const fn = mockFetch({ operatorRows: [superAdminRow], github: githubComMigration(), migrateApplyOk: false });
+    const res = await promote();
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toMatchObject({ error: "MIGRATION_FAILED", file: "174_release_prod_status.sql" });
+    expect(dispatchCalls(fn)).toHaveLength(0);
+    const rollbackCalls = fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_migration_rollback"));
+    expect(rollbackCalls).toHaveLength(0);
   });
 
   it("checagem do PROD indisponível ou sem chave → fail-closed", async () => {
