@@ -2466,6 +2466,16 @@ export async function registrarLicencaHistorico({ lojaId, acao, motivo = null, u
     .insert([{ loja_id: lojaId, acao, motivo, usuario_email: usuarioEmail }])
   if (error) throw error
 }
+// Lê a trilha de auditoria de uma empresa (tela Licenças de Uso, admin geral)
+export async function fetchLicencaHistorico(lojaId, limite = 20) {
+  const { data, error } = await supabase.from('tab_licenca_historico')
+    .select('id, acao, motivo, usuario_email, criado_em')
+    .eq('loja_id', lojaId)
+    .order('criado_em', { ascending: false })
+    .limit(limite)
+  if (error) throw error
+  return (data || []).map((r) => ({ id: r.id, acao: r.acao, motivo: r.motivo, usuarioEmail: r.usuario_email, criadoEm: r.criado_em }))
+}
 
 // ════════════════════════════════════════════════════════════
 //  tab_lojas — CRUD + Realtime (multi-empresa)
