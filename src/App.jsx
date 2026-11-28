@@ -171,7 +171,7 @@ import TabletOrderTrackingDrawer from "./components/tablet/TabletOrderTrackingDr
 import PainelDetalhe from "./components/ModalCentral.jsx";
 import { marcarCargaInicial } from "./lib/tempoReal.js";
 import preguicoso from "./components/preguicoso.jsx";
-import { CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, History, Unlock, Smartphone, Globe, Trash2, RefreshCw } from "lucide-react";
+import { CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, History, Unlock, Smartphone, Globe, Trash2, RefreshCw, Pencil, Scale, Compass } from "lucide-react";
 
 export const fallbackImage = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80";
 
@@ -581,7 +581,7 @@ function ehDominioProducao() {
 
 // Seções do admin exclusivas do administrador geral (superAdmin) — acesso
 // direto por URL também cai no dashboard para quem não é superAdmin.
-const SECOES_SUPERADMIN = ["controle-acessos", "audiencia-landing", "atualizar-producao", "monitoramento-banco", "licencas"];
+const SECOES_SUPERADMIN = ["controle-acessos", "audiencia-landing", "atualizar-producao", "monitoramento-banco", "licencas", "central-fiscal"];
 
 // IDs reservados de acesso operacional (Central Operacional / Operação Mobile)
 const OP_MODULOS = [
@@ -17778,14 +17778,14 @@ const SEGMENTOS_FISCAIS = ["Restaurante", "Hamburgueria", "Pizzaria", "Açaí/So
 
 // Rótulo/estilo de cada status de regra/versão.
 const STATUS_REGRA = {
-  rascunho:    { rot: "Rascunho",    cls: "bg-amber-500/15 text-amber-600 border-amber-400/30" },
-  publicada:   { rot: "Publicada",   cls: "bg-emerald-500/15 text-emerald-600 border-emerald-400/30" },
-  substituida: { rot: "Substituída", cls: "bg-slate-500/15 text-slate-400 border-slate-400/20" },
-  inativa:     { rot: "Inativa",     cls: "bg-red-500/15 text-red-500 border-red-400/30" },
+  rascunho:    { rot: "Rascunho",    cls: "border-[#F38525]/40 bg-[#F38525]/10 text-[#8A4A10]" },
+  publicada:   { rot: "Publicada",   cls: "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]" },
+  substituida: { rot: "Substituída", cls: "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]" },
+  inativa:     { rot: "Inativa",     cls: "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]" },
 };
 function StatusRegraBadge({ status }) {
   const s = STATUS_REGRA[status] || STATUS_REGRA.rascunho;
-  return <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-black ${s.cls}`}>{s.rot}</span>;
+  return <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${s.cls}`}>{s.rot}</span>;
 }
 
 // Campos exibidos/comparados na config fiscal da loja (ordem e rótulo).
@@ -17890,10 +17890,10 @@ function CentralFiscalAdmin({ dados = null, api = null, regras = [], versoes = [
   const totalCst = contagem.cstIcms + contagem.csosn + contagem.cstPis + contagem.cstCofins;
 
   const abas = [
-    { id: "geral", label: "🧭 Visão geral" },
-    { id: "regras", label: "⚖️ Regras fiscais", badge: contagem.regras || null },
-    { id: "templates", label: "📋 Templates", badge: templates.length || null },
-    { id: "versoes", label: "🕘 Versões" },
+    { id: "geral", label: "Visão geral", Icone: Compass },
+    { id: "regras", label: "Regras fiscais", Icone: Scale, badge: contagem.regras || null },
+    { id: "templates", label: "Templates", Icone: FileText, badge: templates.length || null },
+    { id: "versoes", label: "Versões", Icone: History },
     { id: "ncm", label: "NCM", badge: contagem.ncm },
     { id: "cest", label: "CEST", badge: contagem.cest },
     { id: "cfop", label: "CFOP", badge: contagem.cfop },
@@ -17907,7 +17907,7 @@ function CentralFiscalAdmin({ dados = null, api = null, regras = [], versoes = [
   return (
     <main className="space-y-5">
       <PageHeader
-        icone={<span className="text-base leading-none">🏛️</span>}
+        icone={<Landmark className="h-[18px] w-[18px]" />}
         titulo="Central Fiscal Prime"
         descricao="Biblioteca fiscal global do Pedido Prime — independente das lojas e administrada pelo super administrador. As lojas consultam e importam estas referências; alterações locais nunca afetam a Central."
         indicadores={[
@@ -17930,7 +17930,8 @@ function CentralFiscalAdmin({ dados = null, api = null, regras = [], versoes = [
           <button key={t.id} type="button" onClick={() => setAba(t.id)}
             aria-selected={aba === t.id}
             className={`filter-chip inline-flex shrink-0 items-center gap-2 rounded-full border min-h-11 sm:min-h-[36px] px-3.5 py-2 text-[13px] transition-all ${aba === t.id ? "pp-chip--on-petroleo border-[var(--filter-chip-selected)] bg-[var(--filter-chip-selected)] font-semibold text-white" : "border-[var(--filter-chip-border)] bg-[var(--filter-chip-bg)] font-medium text-[var(--filter-chip-text)] hover:border-[var(--filter-chip-selected)] hover:text-[var(--filter-chip-selected)]"}`}>
-            {t.label}{t.badge != null && <span className={`text-[11px] font-black ${aba === t.id ? "text-white opacity-90" : "opacity-70"}`}>{t.badge}</span>}
+            {t.Icone && <t.Icone className="h-3.5 w-3.5" />}
+            {t.label}{t.badge != null && <span className={`text-[11px] font-semibold ${aba === t.id ? "text-white opacity-90" : "opacity-70"}`}>{t.badge}</span>}
           </button>
         ))}
       </div>
@@ -17978,7 +17979,7 @@ function CentralFiscalVisaoGeral({ contagem, totalCst, onIr }) {
           ))}
         </ul>
         <div className="mt-3 rounded-xl border border-[rgba(1, 46, 70,0.15)] bg-[rgba(1, 46, 70,0.04)] px-3 py-2 text-[12px] font-semibold text-[#012E46]">
-          Próximas fases: regras fiscais por operação (com versão e vigência), importação para a loja com aviso de atualização, e templates por segmento.
+          Use as abas acima para gerenciar regras fiscais versionadas, templates por segmento e os catálogos globais (NCM, CEST, CFOP e códigos CST/CSOSN).
         </div>
       </div>
     </div>
@@ -18036,9 +18037,9 @@ function CatalogoFiscalLista({ tipo, itens = [], api = null, ehSuper = false }) 
                 </div>
               </div>
               <div className="ml-auto flex shrink-0 items-center gap-2">
-                <span className={`rounded-full px-3 py-1.5 text-xs font-black ${x.ativo !== false ? "bg-emerald-500 text-white" : "bg-slate-700 text-slate-200"}`}>{x.ativo !== false ? "Ativo" : "Inativo"}</span>
-                {ehSuper && <button onClick={() => setEditando(x)} title="Editar" className="rounded-xl border border-blue-400/20 bg-blue-500/10 px-3 py-1.5 text-xs font-black text-blue-300 transition hover:bg-blue-500/20">✏️</button>}
-                {ehSuper && <button onClick={() => setExcluir(x)} title="Excluir" className="rounded-xl border border-red-400/20 bg-red-500/10 px-3 py-1.5 text-xs font-black text-red-300 transition hover:bg-red-500/20">🗑️</button>}
+                <SeloLicenca tipo={x.ativo !== false ? "ok" : "neutro"}>{x.ativo !== false ? "Ativo" : "Inativo"}</SeloLicenca>
+                {ehSuper && <button onClick={() => setEditando(x)} title="Editar" className="flex min-h-11 w-11 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-[#012E46] transition hover:bg-[rgba(1,46,70,0.04)]"><Pencil className="h-4 w-4" /></button>}
+                {ehSuper && <button onClick={() => setExcluir(x)} title="Excluir" className="flex min-h-11 w-11 items-center justify-center rounded-xl border border-[rgba(200,30,74,0.24)] bg-white text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.08)]"><Trash2 className="h-4 w-4" /></button>}
               </div>
             </div>
           ))}
@@ -18164,7 +18165,7 @@ function FiscalRegraLista({ regras = [], versoes = [], api = null, catalogos = {
             const pub = publicadaDe(r.id); const rasc = rascunhoDe(r.id); const total = versoesDe(r.id).length;
             return (
               <div key={r.id} className={`flex flex-wrap items-center gap-3 rounded-3xl border border-white/10 bg-slate-950/40 p-4 ${r.ativo === false ? "opacity-60" : ""}`}>
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[rgba(1, 46, 70,0.12)] text-lg text-[#012E46]">⚖️</span>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[rgba(1, 46, 70,0.12)] text-[#012E46]"><Scale className="h-[18px] w-[18px]" /></span>
                 <div className="min-w-[180px] flex-1">
                   <p className="flex flex-wrap items-center gap-2 text-base font-semibold text-white">{r.nome}<StatusRegraBadge status={r.status} /></p>
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
@@ -18172,17 +18173,17 @@ function FiscalRegraLista({ regras = [], versoes = [], api = null, catalogos = {
                     {r.regime && <span>{r.regime}</span>}
                     <span className="text-slate-500">v{pub?.versao ?? r.versaoAtual ?? "—"} publicada · {total} versão(ões)</span>
                     {pub?.vigenciaInicio && <span className="text-emerald-300">vigência {formatarDataBR(pub.vigenciaInicio)}{pub.vigenciaFim ? `–${formatarDataBR(pub.vigenciaFim)}` : ""}</span>}
-                    {rasc && <span className="text-amber-400">rascunho v{rasc.versao} pendente</span>}
+                    {rasc && <span className="text-[#F38525]">rascunho v{rasc.versao} pendente</span>}
                   </div>
                 </div>
                 {ehSuper && (
                   <div className="ml-auto flex flex-wrap shrink-0 items-center gap-2">
                     {rasc
-                      ? <button onClick={() => editar(r)} className="rounded-xl border border-blue-400/20 bg-blue-500/10 px-3 py-1.5 text-xs font-black text-blue-300 transition hover:bg-blue-500/20">✏️ Editar rascunho</button>
-                      : <button onClick={() => novaVersao(r)} className="rounded-xl border border-blue-400/20 bg-blue-500/10 px-3 py-1.5 text-xs font-black text-blue-300 transition hover:bg-blue-500/20">＋ Nova versão</button>}
-                    {rasc && <button onClick={() => publicar(r)} className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-black text-emerald-600 transition hover:bg-emerald-500/20">✔ Publicar v{rasc.versao}</button>}
-                    <button onClick={() => api.inativar(r.id, r.status !== "inativa")} className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-1.5 text-xs font-black text-amber-600 transition hover:bg-amber-500/20">{r.status === "inativa" ? "Reativar" : "Inativar"}</button>
-                    <button onClick={() => setExcluir(r)} className="rounded-xl border border-red-400/20 bg-red-500/10 px-3 py-1.5 text-xs font-black text-red-300 transition hover:bg-red-500/20">🗑️</button>
+                      ? <button onClick={() => editar(r)} className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.04)]"><Pencil className="h-3.5 w-3.5" /> Editar rascunho</button>
+                      : <button onClick={() => novaVersao(r)} className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.04)]"><span className="text-sm leading-none">+</span> Nova versão</button>}
+                    {rasc && <button onClick={() => publicar(r)} className="inline-flex items-center gap-1.5 rounded-xl border border-[#5E8C31]/30 bg-[#5E8C31]/10 px-3 py-1.5 text-xs font-semibold text-[#3F6420] transition hover:bg-[#5E8C31]/20"><CheckCircle2 className="h-3.5 w-3.5" /> Publicar v{rasc.versao}</button>}
+                    <button onClick={() => api.inativar(r.id, r.status !== "inativa")} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]">{r.status === "inativa" ? "Reativar" : "Inativar"}</button>
+                    <button onClick={() => setExcluir(r)} title="Excluir" className="flex min-h-11 w-11 items-center justify-center rounded-xl border border-[rgba(200,30,74,0.24)] bg-white text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.08)]"><Trash2 className="h-4 w-4" /></button>
                   </div>
                 )}
               </div>
@@ -18413,20 +18414,20 @@ function FiscalTemplateLista({ templates = [], templateRegras = [], regras = [],
             return (
               <div key={t.id} className={`rounded-3xl border border-white/10 bg-slate-950/40 p-4 ${t.ativo === false ? "opacity-60" : ""}`}>
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[rgba(15,76,92,0.12)] text-lg text-[#0F4C5C]">📋</span>
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[rgba(1,46,70,0.12)] text-[#012E46]"><FileText className="h-[18px] w-[18px]" /></span>
                   <div className="min-w-[180px] flex-1">
                     <p className="text-base font-semibold text-white">{t.nome}</p>
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
                       {t.segmento && <span className="rounded-full bg-white/[0.06] px-2 py-0.5">{t.segmento}</span>}
                       {t.regime && <span>{t.regime}</span>}
-                      {t.uf && <span className="rounded-full bg-[rgba(15,76,92,0.12)] px-2 py-0.5 font-semibold text-[#0F4C5C]">{t.uf}</span>}
+                      {t.uf && <span className="rounded-full bg-[rgba(1,46,70,0.12)] px-2 py-0.5 font-semibold text-[#012E46]">{t.uf}</span>}
                       <span className="text-emerald-300">{vins.length} regra(s)</span>
                     </div>
                   </div>
                   <div className="ml-auto flex shrink-0 items-center gap-2">
-                    <button onClick={() => toggle(t.id)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-black text-[var(--pp-text-body)] transition hover:bg-[rgba(15,76,92,0.04)]">{exp ? "▾ Regras" : "▸ Regras"}</button>
-                    {ehSuper && <button onClick={() => setEditando(t)} className="rounded-xl border border-blue-400/20 bg-blue-500/10 px-3 py-1.5 text-xs font-black text-blue-300 transition hover:bg-blue-500/20">✏️</button>}
-                    {ehSuper && <button onClick={() => setExcluir(t)} className="rounded-xl border border-red-400/20 bg-red-500/10 px-3 py-1.5 text-xs font-black text-red-300 transition hover:bg-red-500/20">🗑️</button>}
+                    <button onClick={() => toggle(t.id)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]">{exp ? "▾ Regras" : "▸ Regras"}</button>
+                    {ehSuper && <button onClick={() => setEditando(t)} title="Editar" className="flex min-h-11 w-11 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-[#012E46] transition hover:bg-[rgba(1,46,70,0.04)]"><Pencil className="h-4 w-4" /></button>}
+                    {ehSuper && <button onClick={() => setExcluir(t)} title="Excluir" className="flex min-h-11 w-11 items-center justify-center rounded-xl border border-[rgba(200,30,74,0.24)] bg-white text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.08)]"><Trash2 className="h-4 w-4" /></button>}
                   </div>
                 </div>
                 {exp && (
@@ -18436,7 +18437,7 @@ function FiscalTemplateLista({ templates = [], templateRegras = [], regras = [],
                       const v = vinculoDe(t.id, r.id);
                       return (
                         <label key={r.id} className="flex items-center gap-2 rounded-xl border border-white/10 bg-slate-950/40 px-3 py-2 text-[13px] text-slate-300">
-                          <input type="checkbox" disabled={!ehSuper} checked={!!v} onChange={() => v ? api.desanexarRegra(v.id) : api.anexarRegra(t.id, r.id)} className="h-4 w-4 accent-[#0F4C5C]" />
+                          <input type="checkbox" disabled={!ehSuper} checked={!!v} onChange={() => v ? api.desanexarRegra(v.id) : api.anexarRegra(t.id, r.id)} className="h-4 w-4 accent-[#012E46]" />
                           <span className="flex-1 font-semibold text-white">{r.nome}</span>
                           {r.segmento && <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[11px]">{r.segmento}</span>}
                         </label>
@@ -18483,8 +18484,8 @@ function FiscalTemplateModal({ template = null, api, onFechar }) {
         <div><label className={PP_LBL}>Fonte</label><select value={d.fonte} onChange={(e) => set("fonte", e.target.value)} className={PP_INP}><option value="">Selecione...</option>{FONTES_FISCAIS.map((s) => <option key={s}>{s}</option>)}</select></div>
         <div className="sm:col-span-2"><label className={PP_LBL}>Descrição</label><input value={d.descricao} onChange={(e) => set("descricao", e.target.value)} placeholder="Para que serve este template" className={PP_INP} /></div>
       </div>
-      <label className="mt-3 flex items-center gap-2 text-sm font-semibold text-[var(--pp-text-body)]"><input type="checkbox" checked={d.ativo} onChange={(e) => set("ativo", e.target.checked)} className="h-4 w-4 accent-[#0F4C5C]" /> Template ativo</label>
-      {!ehEdicao && <p className="mt-3 rounded-xl border border-[rgba(15,76,92,0.15)] bg-[rgba(15,76,92,0.04)] px-3 py-2 text-[12px] font-semibold text-[#0F4C5C]">Depois de criar, use “▸ Regras” na lista para anexar as regras publicadas a este template.</p>}
+      <label className="mt-3 flex items-center gap-2 text-sm font-semibold text-[var(--pp-text-body)]"><input type="checkbox" checked={d.ativo} onChange={(e) => set("ativo", e.target.checked)} className="h-4 w-4 accent-[#012E46]" /> Template ativo</label>
+      {!ehEdicao && <p className="mt-3 rounded-xl border border-[rgba(1,46,70,0.15)] bg-[rgba(1,46,70,0.04)] px-3 py-2 text-[12px] font-semibold text-[#012E46]">Depois de criar, use “▸ Regras” na lista para anexar as regras publicadas a este template.</p>}
     </FiscalModalShell>
   );
 }
