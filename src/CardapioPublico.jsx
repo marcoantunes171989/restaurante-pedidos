@@ -1589,18 +1589,20 @@ export default function CardapioPublico() {
           barra quando a medição chegava errada). A medição (headerH/catBarH)
           continua só para o scroll-margin e o realce da categoria ativa. */}
       <div className="sticky top-0 z-30">
-      <header ref={headerRef} className="border-b border-[var(--client-border)] bg-[var(--client-surface)] px-3 pb-2 backdrop-blur-xl" style={{ paddingTop: "calc(env(safe-area-inset-top) + 0.5rem)" }}>
-        {/* Header em UMA linha: logo + nome + ações SÓ-ÍCONE (garçom/ajuda/
-            limpeza/QR). Antes eram 2 linhas (a de chamados ocupava ~50px); só
-            ícones colapsa tudo numa linha e libera altura para os produtos.
-            Cada ícone tem aria-label + title (a11y/desktop). Cor dos ícones =
-            grafite (neutro/apoio) sobre superfície secundária — padrão da paleta
-            para AÇÃO SECUNDÁRIA (o laranja fica reservado às ações primárias). */}
-        <div className="mx-auto flex max-w-3xl items-center gap-2">
-          {loja.logoUrl ? <img src={loja.logoUrl} alt="" className="h-9 w-9 shrink-0 rounded-xl object-cover" /> : <LogoPP size={36} />}
+      {/* Hero laranja — identidade do cardápio: o laranja da marca domina o
+          topo da tela (fundo sólido, sem degradê — ver skill
+          botao-laranja-degrade), com nome/status em petróleo sobre ele
+          (contraste obrigatório: texto sobre laranja nunca é branco). Ações
+          secundárias (garçom/ajuda/limpeza/QR) viram círculos brancos com
+          ícone petróleo, flutuando sobre o laranja. */}
+      <header ref={headerRef} className="bg-[var(--client-primary)] px-3 pb-3" style={{ paddingTop: "calc(env(safe-area-inset-top) + 0.75rem)" }}>
+        <div className="mx-auto flex max-w-3xl items-center gap-2.5">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-[0_2px_8px_rgba(1,46,70,0.18)]">
+            {loja.logoUrl ? <img src={loja.logoUrl} alt="" className="h-full w-full object-cover" /> : <LogoPP size={30} />}
+          </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold leading-tight text-[var(--client-info)] sm:text-base">{loja.nome}</p>
-            <p className="truncate text-[11px] leading-4 text-[var(--client-text-secondary)] sm:text-xs">{currentTable ? `${currentTable}${comanda ? " · " + comanda : ""}` : "Cardápio digital"}</p>
+            <p className="truncate text-base font-bold leading-tight text-[var(--client-info)]">{loja.nome}</p>
+            <p className="truncate text-[11px] font-semibold leading-4 text-[var(--client-info)]/75">{currentTable ? `${currentTable}${comanda ? " · " + comanda : ""}` : "Cardápio digital"}</p>
           </div>
           {!modoExterno && mesa && (
             <div className="flex shrink-0 items-center gap-1.5">
@@ -1608,13 +1610,13 @@ export default function CardapioPublico() {
                 const emAndamento = chamando === t;
                 return (
                   <button key={t} onClick={() => chamar(t, rotulo)} disabled={!!chamando} aria-busy={emAndamento} aria-label={aria} title={aria}
-                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--client-border)] bg-[var(--client-surface-secondary)] text-[var(--client-text-primary)] transition active:scale-90 hover:bg-[var(--client-border)] disabled:cursor-not-allowed disabled:opacity-60">
+                    className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[var(--client-info)] shadow-[0_1px_4px_rgba(1,46,70,0.15)] transition active:scale-90 hover:bg-[var(--client-info-soft)] disabled:cursor-not-allowed disabled:opacity-60">
                     {emAndamento ? <CkIconSpinner /> : <Icone width={18} height={18} />}
                   </button>
                 );
               })}
               <button onClick={abrirQr} aria-label="Ver QR Code da mesa" title="Ver QR Code"
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--client-border)] bg-[var(--client-surface-secondary)] text-[var(--client-text-primary)] transition active:scale-90 hover:bg-[var(--client-primary-soft)]">
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[var(--client-info)] shadow-[0_1px_4px_rgba(1,46,70,0.15)] transition active:scale-90 hover:bg-[var(--client-info-soft)]">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><line x1="14" y1="14" x2="14" y2="21"/><line x1="18" y1="14" x2="18" y2="18"/><line x1="21" y1="14" x2="21" y2="21"/></svg>
               </button>
             </div>
@@ -1623,7 +1625,7 @@ export default function CardapioPublico() {
       </header>
 
       {bloqueioHorario && (
-        <div className="mx-auto max-w-3xl px-4 pt-3">
+        <div className="mx-auto max-w-3xl bg-[var(--client-surface)] px-4 pt-3">
           <div className="flex items-center justify-center gap-2 rounded-2xl border border-[var(--client-error-border)] bg-[var(--client-error-soft)] px-4 py-2.5 text-center text-sm font-semibold text-[var(--client-error)]">
             <CkIconAlerta width={16} height={16} /> Fechado no momento — pedidos indisponíveis fora do horário de funcionamento.
           </div>
@@ -1631,16 +1633,16 @@ export default function CardapioPublico() {
       )}
 
         {/* Categorias — fazem parte do container sticky acima (grudam junto com
-            o cabeçalho). Fonte/altura compactas (text-sm, py-2): mais clean e
-            libera altura para os produtos, sem perder legibilidade. Selecionada
-            no laranja padrão da marca (--client-primary), sem ícone. */}
+            o cabeçalho). Selecionada em laranja SÓLIDO (preenchimento cheio,
+            não só o tom suave) para reforçar a predominância da cor da marca;
+            texto sempre petróleo sobre laranja. */}
         <div ref={catBarRef} className="border-b border-[var(--client-border)] bg-[var(--client-surface)] shadow-[var(--client-shadow-sm)]">
-          <div ref={catScrollRef} className="pp-noscrollbar mx-auto flex max-w-3xl gap-1.5 overflow-x-auto px-3 py-1.5">
+          <div ref={catScrollRef} className="pp-noscrollbar mx-auto flex max-w-3xl gap-1.5 overflow-x-auto px-3 py-2">
           {cats.map((c) => { const ativo = catAtivaId === c.id;
             return (
               <button key={c.id} type="button" ref={(el) => (chipRefs.current[c.id] = el)} onClick={() => selecionarCategoria(c.id)}
                 aria-current={ativo ? "true" : undefined} aria-pressed={ativo}
-                className={`flex min-h-[32px] shrink-0 items-center rounded-full border px-3 text-xs font-semibold transition duration-200 ${ativo ? "border-[var(--client-primary)] bg-[var(--client-primary-soft)] text-[var(--client-info)]" : "border-[var(--client-border)] bg-[var(--client-surface)] text-[var(--client-text-secondary)] hover:bg-[var(--client-surface-secondary)]"}`}>
+                className={`flex min-h-[34px] shrink-0 items-center rounded-full border px-3.5 text-xs font-bold transition duration-200 ${ativo ? "border-[var(--client-primary)] bg-[var(--client-primary)] text-[var(--client-info)] shadow-[0_2px_6px_rgba(243,133,37,0.35)]" : "border-[var(--client-border)] bg-[var(--client-surface)] text-[var(--client-text-secondary)] hover:bg-[var(--client-surface-secondary)]"}`}>
                 {c.nome}
               </button>
             );
@@ -1712,7 +1714,7 @@ export default function CardapioPublico() {
                 <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--client-info)]">{g.nome}</h2>
                 <span className="text-[10px] font-semibold text-[var(--client-text-muted)]">{g.produtos.length} {g.produtos.length === 1 ? "item" : "itens"}</span>
               </div>
-              <div className="grid grid-cols-1 gap-0 sm:grid-cols-2 sm:gap-x-4">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
                 {g.produtos.map(renderProduto)}
               </div>
             </section>
@@ -1802,7 +1804,7 @@ export default function CardapioPublico() {
             })()}
             {cart.length > 0 && (
               <button onClick={() => setAba("carrinho")}
-                className="flex h-11 shrink-0 items-center gap-1 rounded-xl btn-laranja bg-[var(--client-primary-hover)] px-3.5 text-[11px] font-semibold text-[var(--client-info)] transition active:scale-95 hover:bg-[var(--client-primary)]">Finalizar&nbsp;›</button>
+                className="flex h-12 shrink-0 items-center gap-1 rounded-2xl btn-laranja bg-[var(--client-primary-hover)] px-5 text-sm font-bold text-[var(--client-info)] shadow-[0_2px_10px_rgba(243,133,37,0.4)] transition active:scale-95 hover:bg-[var(--client-primary)]">Finalizar&nbsp;›</button>
             )}
         </div>
       </div>
@@ -1907,7 +1909,7 @@ export default function CardapioPublico() {
                 </p>
               )}
               <button onClick={enviar} disabled={!podeEnviar || enviando} type="button"
-                className={`mx-auto flex h-10 w-[96%] items-center justify-center gap-1.5 rounded-lg px-3 text-[11px] font-semibold transition active:scale-95 ${(!podeEnviar || enviando) ? "bg-[var(--client-disabled-background)] text-[var(--client-disabled-text)]" : "btn-laranja bg-[var(--client-primary-hover)] text-[var(--client-info)] hover:bg-[var(--client-primary)]"}`}>
+                className={`mx-auto flex h-12 w-full items-center justify-center gap-1.5 rounded-2xl px-3 text-sm font-bold transition active:scale-95 ${(!podeEnviar || enviando) ? "bg-[var(--client-disabled-background)] text-[var(--client-disabled-text)]" : "btn-laranja bg-[var(--client-primary-hover)] text-[var(--client-info)] shadow-[0_2px_10px_rgba(243,133,37,0.4)] hover:bg-[var(--client-primary)]"}`}>
                 {enviando && <CkIconSpinner />}
                 {enviando ? "Enviando…" : bloqueioHorario ? "Pedido indisponível no momento" : usarPedidoWhatsapp ? "Confirmar e continuar no WhatsApp" : "Confirmar e enviar pedido"}
               </button>
