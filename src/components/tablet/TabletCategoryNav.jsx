@@ -30,7 +30,7 @@ export function TabletCategoryStrip({ categorias, categoriaAtiva, onSelecionar, 
         const sel = categoriaAtiva === c;
         return (
           <button key={c} type="button" onClick={() => onSelecionar(c)} aria-pressed={sel}
-            className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${sel ? "border-[var(--client-primary-border)] bg-[var(--client-primary-soft)] text-[var(--client-primary-active)]" : "border-[var(--client-border)] text-[var(--client-text-secondary)]"}`}>
+            className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${sel ? "border-[var(--client-primary-border)] bg-[var(--client-primary-soft)] text-[var(--client-primary-active)]" : "border-[var(--client-border)] text-[var(--client-text-secondary)]"}`}>
             <span aria-hidden="true">{iconeCategoria(c)}</span> {c === "Todos" ? "Destaques" : c}
           </button>
         );

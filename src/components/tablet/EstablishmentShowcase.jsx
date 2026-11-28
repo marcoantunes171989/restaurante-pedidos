@@ -33,15 +33,15 @@ export default function EstablishmentShowcase({ lojaInfo, produtosDestaque = [] 
             onError={(e) => { e.currentTarget.style.display = "none"; }}
           />
         ) : (
-          <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/40 bg-white/90 text-lg font-black text-[var(--client-primary-active)] shadow-[var(--client-shadow-sm)]">
+          <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/40 bg-white/90 text-lg font-semibold text-[var(--client-primary-active)] shadow-[var(--client-shadow-sm)]">
             {nome.trim().charAt(0).toUpperCase() || "P"}
           </span>
         )}
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-white/85">
+          <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-white/85">
             <Tablet aria-hidden="true" size={12} /> Tablet de atendimento
           </p>
-          <h1 className="truncate text-lg font-black leading-tight text-white sm:text-xl">{nome}</h1>
+          <h1 className="truncate text-lg font-semibold leading-tight text-white sm:text-xl">{nome}</h1>
         </div>
       </div>
     </div>

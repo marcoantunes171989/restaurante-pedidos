@@ -4947,7 +4947,7 @@ function TabletView({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-[var(--client-background)]"
+    <div data-theme="light" className="tema-claro-area fixed inset-0 z-50 flex flex-col overflow-hidden bg-[var(--client-background)]"
       style={{ height: "100dvh", paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)", fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif" }}>
 
       <TabletMenuHeader
@@ -4971,7 +4971,7 @@ function TabletView({
             {/* Faixa de ofertas vigentes (promoções) */}
             {promosTabletVigentes.length > 0 && (
               <div className="mb-5">
-                <p className="mb-2 flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest text-[var(--client-offer-hover)]"><Tag aria-hidden="true" size={13} /> Ofertas de hoje</p>
+                <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-[var(--client-offer-hover)]"><Tag aria-hidden="true" size={13} /> Ofertas de hoje</p>
                 <div className="-mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1">
                   {promosTabletVigentes.map((p) => {
                     const ehCombo = p.tipo === "combo";
@@ -4982,9 +4982,9 @@ function TabletView({
                         className="group flex min-w-[210px] shrink-0 items-center gap-3 rounded-2xl border border-[var(--client-offer-border)] bg-[var(--client-offer-soft)] px-3.5 py-3 text-left transition active:scale-[0.97] hover:brightness-95">
                         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--client-offer)] text-white"><IconeOferta aria-hidden="true" size={18} /></span>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-black text-[var(--client-text-primary)]">{p.nome}</p>
-                          <p className="truncate text-xs font-black text-[var(--client-offer-hover)]">{promoResumoDesconto(p)}</p>
-                          {val && <p className="truncate text-[10px] font-bold text-[var(--client-text-muted)]">{val}</p>}
+                          <p className="truncate text-sm font-semibold text-[var(--client-text-primary)]">{p.nome}</p>
+                          <p className="truncate text-xs font-semibold text-[var(--client-offer-hover)]">{promoResumoDesconto(p)}</p>
+                          {val && <p className="truncate text-[10px] font-semibold text-[var(--client-text-muted)]">{val}</p>}
                         </div>
                         <ChevronRight aria-hidden="true" size={16} className="shrink-0 text-[var(--client-text-muted)] transition group-hover:translate-x-0.5" />
                       </button>
@@ -5000,16 +5000,16 @@ function TabletView({
                   <div key={c.promo.id} className="flex flex-col rounded-2xl border border-[var(--client-offer-border)] bg-[var(--client-offer-soft)] p-4">
                     <div className="flex items-center gap-2">
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--client-offer)] text-white"><Gift aria-hidden="true" size={17} /></span>
-                      <div className="min-w-0"><p className="truncate text-sm font-black text-[var(--client-text-primary)]">{c.promo.nome}</p><p className="text-[11px] font-bold uppercase tracking-widest text-[var(--client-offer-hover)]">Combo</p></div>
+                      <div className="min-w-0"><p className="truncate text-sm font-semibold text-[var(--client-text-primary)]">{c.promo.nome}</p><p className="text-[11px] font-semibold uppercase tracking-widest text-[var(--client-offer-hover)]">Combo</p></div>
                     </div>
                     <p className="mt-2 text-xs text-[var(--client-text-secondary)]">{c.itens.map((it) => it.name).join(" + ")}</p>
                     <div className="mt-2 flex items-end justify-between">
                       <div className="leading-none">
-                        {c.precoCombo < c.somaOriginal && <p className="text-[11px] font-bold text-[var(--client-text-muted)] line-through">{formatCurrency(c.somaOriginal)}</p>}
-                        <p className="text-lg font-black text-[var(--client-offer-hover)]">{formatCurrency(c.precoCombo)}</p>
+                        {c.precoCombo < c.somaOriginal && <p className="text-[11px] font-semibold text-[var(--client-text-muted)] line-through">{formatCurrency(c.somaOriginal)}</p>}
+                        <p className="text-lg font-semibold text-[var(--client-offer-hover)]">{formatCurrency(c.precoCombo)}</p>
                       </div>
                     </div>
-                    <button type="button" onClick={() => onAdicionarCombo(c)} className="mt-3 flex h-11 w-full items-center justify-center rounded-xl bg-[var(--client-offer-hover)] text-sm font-black text-white transition active:scale-95 hover:brightness-95">Adicionar combo</button>
+                    <button type="button" onClick={() => onAdicionarCombo(c)} className="mt-3 flex h-11 w-full items-center justify-center rounded-xl bg-[var(--client-offer-hover)] text-sm font-semibold text-white transition active:scale-95 hover:brightness-95">Adicionar combo</button>
                   </div>
                 ))}
               </div>
@@ -5017,7 +5017,7 @@ function TabletView({
             {filteredItems.length === 0 && combosTablet.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center gap-3 opacity-70">
                 <SearchX aria-hidden="true" size={44} className="text-[var(--client-text-muted)]" />
-                <p className="text-base font-black text-[var(--client-text-primary)]">Nenhum produto encontrado</p>
+                <p className="text-base font-semibold text-[var(--client-text-primary)]">Nenhum produto encontrado</p>
                 <p className="text-sm text-[var(--client-text-muted)]">Tente outra categoria</p>
               </div>
             ) : (() => {
@@ -5030,8 +5030,8 @@ function TabletView({
               // na sua categoria de origem também (não remover/deduplicar entre seções).
               const cabSecao = (titulo, qtd) => (
                 <div className="mb-4 flex items-center gap-3">
-                  <h2 className="shrink-0 text-base font-bold uppercase tracking-[0.12em] text-[var(--client-text-primary)]">{titulo}</h2>
-                  <span className="shrink-0 text-xs font-bold text-[var(--client-text-muted)]">{qtd} {qtd === 1 ? "item" : "itens"}</span>
+                  <h2 className="shrink-0 text-base font-semibold uppercase tracking-[0.12em] text-[var(--client-text-primary)]">{titulo}</h2>
+                  <span className="shrink-0 text-xs font-semibold text-[var(--client-text-muted)]">{qtd} {qtd === 1 ? "item" : "itens"}</span>
                   <div className="h-px flex-1 bg-[var(--client-border)]" />
                 </div>
               );
@@ -5233,13 +5233,13 @@ function ChipSelecao({ selecionado, disabled = false, onClick, texto, detalhe, i
             : "border-[var(--client-border)] bg-white text-[var(--client-text-secondary)] hover:border-[var(--client-border-strong)]"
       }`}>
       <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
-        disabled ? "border-[var(--client-disabled-border)]" : selecionado ? "border-[var(--client-primary)] bg-[var(--client-primary-hover)] text-[#012E46]" : "border-[var(--client-border-strong)] text-transparent group-hover:border-[var(--client-text-muted)]"
+        disabled ? "border-[var(--client-disabled-border)]" : selecionado ? "border-[var(--client-primary)] bg-[var(--client-primary-hover)] text-[var(--client-info)]" : "border-[var(--client-border-strong)] text-transparent group-hover:border-[var(--client-text-muted)]"
       }`}>
         {icone === "remover" ? <PmIconX /> : <PmIconCheck />}
       </span>
       <span className="min-w-0">{texto}</span>
       {detalhe != null && (
-        <span className={`shrink-0 text-[11px] font-semibold ${disabled ? "text-[var(--client-disabled-text)]" : selecionado ? "text-[#012E46]" : "text-[var(--client-text-muted)]"}`}>{detalhe}</span>
+        <span className={`shrink-0 text-[11px] font-semibold ${disabled ? "text-[var(--client-disabled-text)]" : selecionado ? "text-[var(--client-info)]" : "text-[var(--client-text-muted)]"}`}>{detalhe}</span>
       )}
     </button>
   );

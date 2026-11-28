@@ -69,11 +69,11 @@ export default function ProductHighlightCarousel({ produtos = [] }) {
 
       <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
         {p.isFeatured && (
-          <span className="mb-2 inline-flex items-center rounded-full bg-[var(--client-primary-hover)] px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-[#012E46]">Destaque</span>
+          <span className="mb-2 inline-flex items-center rounded-full bg-[var(--client-primary-hover)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--client-info)]">Destaque</span>
         )}
-        <h3 className="text-xl font-black leading-tight text-white sm:text-2xl">{p.name}</h3>
+        <h3 className="text-xl font-semibold leading-tight text-white sm:text-2xl">{p.name}</h3>
         {p.description && <p className="mt-1 max-w-md text-sm leading-snug text-white/85">{p.description}</p>}
-        <div className="mt-1.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-white/70">
+        <div className="mt-1.5 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-white/70">
           {p.category && <span>{p.category}</span>}
           {typeof p.price === "number" && p.price > 0 && <span className="text-white">{p.price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>}
         </div>
