@@ -21650,31 +21650,31 @@ function UserAccessAdmin({ users, accesses, toggleUserAccess, definirAcessos, de
       />
 
       {/* ── Busca + lista (largura total — padrão do projeto) ── */}
-      <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5">
+      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
         <div className="mb-4">
           <div className="relative flex-1">
-            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"><IconBusca /></span>
+            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
             <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar usuário por nome, e-mail ou cargo..."
-              className="w-full rounded-2xl border border-white/10 bg-slate-950/70 py-3 pl-11 pr-4 text-sm text-white outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[#012E46]/10" />
+              className="w-full rounded-2xl border border-[var(--pp-border)] bg-white py-3 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[#012E46]/10" />
           </div>
         </div>
 
         <div className="space-y-2">
-          {filtrados.length === 0 && <p className="py-8 text-center text-sm text-slate-500">Nenhum usuário encontrado.</p>}
+          {filtrados.length === 0 && <p className="py-8 text-center text-sm text-[var(--pp-text-muted)]">Nenhum usuário encontrado.</p>}
           {visiveis.map((u) => (
             <div key={u.id}
               onClick={() => setEditandoId(u.id)}
-              className="group flex cursor-pointer items-center gap-3 rounded-3xl border border-white/10 bg-slate-950/40 p-3 transition hover:border-[#AFC2CC] hover:bg-[#F7F9FA]">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/[0.06] text-lg group-hover:bg-blue-500/15 transition">👤</span>
+              className="group flex cursor-pointer items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-3 transition hover:border-[#012E46]/30 hover:bg-[rgba(1,46,70,0.04)]">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgba(1,46,70,0.08)] text-lg transition">👤</span>
               <div className="min-w-0 flex-1">
-                <p className="font-black text-white truncate">
+                <p className="font-semibold text-[var(--pp-text)] truncate">
                   {u.name}
-                  {u.superAdmin && <span className="ml-2 rounded-full bg-gold-500/20 px-2 py-0.5 text-[10px] font-black text-gold-300 align-middle">ADMIN GERAL</span>}
+                  {u.superAdmin && <span className="ml-2 rounded-full bg-[#012E46] px-2 py-0.5 text-[10px] font-semibold text-white align-middle">ADMIN GERAL</span>}
                 </p>
-                <p className="truncate text-xs text-slate-400">{u.email} · {u.role || "—"}{isSuperAdmin ? ` · ${nomeLoja(u.lojaId)}` : ""}</p>
+                <p className="truncate text-xs text-[var(--pp-text-muted)]">{u.email} · {u.role || "—"}{isSuperAdmin ? ` · ${nomeLoja(u.lojaId)}` : ""}</p>
               </div>
-              <span className="hidden shrink-0 text-xs text-slate-600 transition group-hover:text-[#012E46] sm:inline">Gerenciar acessos</span>
-              <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-black ${u.accessIds.length > 0 ? "bg-[#E8F0F3] text-[#012E46]" : "bg-[#FDECEF] text-[#C81E4A]"}`}>
+              <span className="hidden shrink-0 text-xs text-[var(--pp-text-muted)] transition group-hover:text-[#012E46] sm:inline">Gerenciar acessos</span>
+              <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${u.accessIds.length > 0 ? "bg-[rgba(1,46,70,0.08)] text-[#012E46]" : "bg-[rgba(200,30,74,0.08)] text-[#C81E4A]"}`}>
                 {u.accessIds.length}/{acessosAtivos.length} telas
               </span>
             </div>
@@ -21726,28 +21726,28 @@ function UserAccessModal({ usuario, acessosAtivos = [], nomeLoja, toggleUserAcce
     setAcoes((cur) => { const mapa = { ...cur }; delete mapa[mid]; definirAcoesUsuario(usuario.id, mapa); return mapa; });
   }
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4" onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-lg flex-col overflow-hidden rounded-[2rem] border border-white/10 bg-slate-900 shadow-2xl max-h-[92dvh]">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" onClick={onFechar}>
+      <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white shadow-2xl max-h-[92dvh]">
         {/* Cabeçalho */}
-        <div className="flex items-start justify-between gap-3 border-b border-white/10 px-6 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--pp-border)] px-6 py-4">
           <div className="min-w-0">
-            <h2 className="text-lg font-black text-white">
+            <h2 className="text-lg font-semibold text-[var(--pp-text)]">
               {usuario.name}
-              {usuario.superAdmin && <span className="ml-2 rounded-full bg-gold-500/20 px-2 py-0.5 text-[10px] font-black text-gold-300 align-middle">ADMIN GERAL</span>}
+              {usuario.superAdmin && <span className="ml-2 rounded-full bg-[#012E46] px-2 py-0.5 text-[10px] font-semibold text-white align-middle">ADMIN GERAL</span>}
             </h2>
-            <p className="text-sm text-slate-400 truncate">{usuario.email}</p>
+            <p className="text-sm text-[var(--pp-text-muted)] truncate">{usuario.email}</p>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <span className="rounded-full bg-white/[0.06] px-2.5 py-0.5 text-xs font-bold text-slate-200">🪪 {usuario.role || "—"}</span>
-              <span className="rounded-full bg-blue-500/10 px-2.5 py-0.5 text-xs font-bold text-blue-200">🏪 {usuario.superAdmin ? "Todas" : nomeLoja(usuario.lojaId)}</span>
-              <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${usuario.active ? "bg-emerald-500/15 text-emerald-300" : "bg-[#FDECEF] text-[#C81E4A]"}`}>{usuario.active ? "Ativo" : "Inativo"}</span>
+              <span className="rounded-full bg-[rgba(1,46,70,0.06)] px-2.5 py-0.5 text-xs font-semibold text-[var(--pp-text)]">🪪 {usuario.role || "—"}</span>
+              <span className="rounded-full bg-[rgba(1,46,70,0.08)] px-2.5 py-0.5 text-xs font-semibold text-[#012E46]">🏪 {usuario.superAdmin ? "Todas" : nomeLoja(usuario.lojaId)}</span>
+              <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${usuario.active ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : "bg-[rgba(200,30,74,0.08)] text-[#C81E4A]"}`}>{usuario.active ? "Ativo" : "Inativo"}</span>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-3">
             <div className="text-right">
-              <p className="text-2xl font-black text-white leading-none">{liberadas}<span className="text-sm text-slate-500">/{total}</span></p>
-              <p className="mt-0.5 text-[10px] font-bold uppercase tracking-widest text-slate-500">telas</p>
+              <p className="text-xl font-semibold tabular-nums text-[#012E46] leading-none">{liberadas}<span className="text-sm text-[var(--pp-text-muted)]">/{total}</span></p>
+              <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">telas</p>
             </div>
-            <button onClick={onFechar} className="rounded-2xl border border-white/10 bg-white/[0.08] px-4 py-2 text-sm font-black text-slate-300 hover:bg-white/20">✕</button>
+            <button onClick={onFechar} className="rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.04)]">✕</button>
           </div>
         </div>
 
@@ -21755,14 +21755,14 @@ function UserAccessModal({ usuario, acessosAtivos = [], nomeLoja, toggleUserAcce
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <button onClick={() => definirAcessos(usuario.id, acessosAtivos.map((a) => a.id))}
-              className="rounded-xl border border-[#012E46] bg-[#012E46] px-4 py-2 text-xs font-black text-white transition hover:border-[#0B4561] hover:bg-[#0B4561]">✓ Liberar todas</button>
+              className="rounded-xl border border-[#012E46] bg-[#012E46] px-4 py-2 text-xs font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561]">✓ Liberar todas</button>
             <button onClick={() => definirAcessos(usuario.id, [])}
-              className="rounded-2xl border border-red-400/30 bg-red-500/10 px-4 py-2 text-xs font-black text-red-300 hover:bg-red-500/20 transition">✕ Bloquear todas</button>
+              className="rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-4 py-2 text-xs font-semibold text-[#C81E4A] hover:bg-[rgba(200,30,74,0.15)] transition">✕ Bloquear todas</button>
             {/* Copiar o conjunto de acessos de outro usuário (item 24 do padrão SaaS) */}
             {outrosUsuarios.length > 0 && (
               <select defaultValue=""
                 onChange={(e) => { const u = outrosUsuarios.find((x) => String(x.id) === e.target.value); if (u) definirAcessos(usuario.id, [...(u.accessIds || [])]); e.target.value = ""; }}
-                className="rounded-xl border border-[#DDE4E8] bg-white px-3 py-2 text-xs font-black text-[#012E46] outline-none transition hover:border-[#AFC2CC] focus:border-[#012E46]">
+                className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-xs font-semibold text-[#012E46] outline-none transition hover:border-[#012E46]/40 focus:border-[#012E46]">
                 <option value="" disabled>Copiar acesso de outro usuário…</option>
                 {outrosUsuarios.map((u) => <option key={u.id} value={u.id}>{u.name} ({(u.accessIds || []).length} tela{(u.accessIds || []).length === 1 ? "" : "s"})</option>)}
               </select>
@@ -21770,47 +21770,47 @@ function UserAccessModal({ usuario, acessosAtivos = [], nomeLoja, toggleUserAcce
           </div>
 
           <div className="space-y-2">
-            {acessosAtivos.length === 0 && <p className="text-sm text-slate-500">Nenhuma permissão ativa cadastrada.</p>}
+            {acessosAtivos.length === 0 && <p className="text-sm text-[var(--pp-text-muted)]">Nenhuma permissão ativa cadastrada.</p>}
             {acessosAtivos.map((a) => {
               const checked = usuario.accessIds.includes(a.id);
               const aberto = expandido === a.id;
               return (
-                <div key={a.id} className={`rounded-2xl border transition ${checked ? "border-[#AFC2CC] bg-[#E8F0F3]" : "border-white/10 bg-slate-950/40"}`}>
+                <div key={a.id} className={`rounded-2xl border transition ${checked ? "border-[#012E46]/30 bg-[rgba(1,46,70,0.06)]" : "border-[var(--pp-border)] bg-white"}`}>
                   <div className="flex w-full items-center justify-between gap-3 p-3.5">
                     <button onClick={() => toggleUserAccess(usuario.id, a.id)} className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left">
                       <div className="min-w-0">
-                        <p className={`text-sm font-black ${checked ? "text-[#012E46]" : "text-white"}`}>{a.label}</p>
-                        {a.desc && <p className="mt-0.5 truncate text-xs text-slate-400">{a.desc}</p>}
+                        <p className={`text-sm font-semibold ${checked ? "text-[#012E46]" : "text-[var(--pp-text)]"}`}>{a.label}</p>
+                        {a.desc && <p className="mt-0.5 truncate text-xs text-[var(--pp-text-muted)]">{a.desc}</p>}
                       </div>
-                      <span className={`relative h-6 w-11 shrink-0 rounded-full transition ${checked ? "bg-[#012E46]" : "bg-slate-700"}`}>
+                      <span className={`relative h-6 w-11 shrink-0 rounded-full transition ${checked ? "bg-[#012E46]" : "bg-[#D8DEE2]"}`}>
                         <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${checked ? "left-[22px]" : "left-0.5"}`} />
                       </span>
                     </button>
                     {/* Abre a matriz de ações do módulo (só quando a tela está liberada) */}
                     {checked && (
                       <button onClick={() => setExpandido(aberto ? null : a.id)} title="Ações do módulo"
-                        className={`shrink-0 rounded-xl border px-2.5 py-1.5 text-[10px] font-black transition ${configurado(a.id) ? "border-gold-400/50 bg-gold-400/10 text-gold-300" : "border-white/10 bg-white/[0.06] text-slate-400"}`}>
+                        className={`shrink-0 rounded-xl border px-2.5 py-1.5 text-[10px] font-semibold transition ${configurado(a.id) ? "border-[#012E46]/30 bg-[rgba(1,46,70,0.08)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}>
                         {configurado(a.id) ? `${acoesDe(a.id).length}/${ACOES_MODULO.length}` : "ações"} {aberto ? "▴" : "▾"}
                       </button>
                     )}
                   </div>
                   {/* Matriz de ações (item 23 — migration 032) */}
                   {checked && aberto && (
-                    <div className="border-t border-white/10 px-3.5 py-3">
+                    <div className="border-t border-[var(--pp-border)] px-3.5 py-3">
                       <div className="flex flex-wrap gap-1.5">
                         {ACOES_MODULO.map(([k, label]) => {
                           const on = acoesDe(a.id).includes(k);
                           return (
                             <button key={k} onClick={() => toggleAcao(a.id, k)}
-                              className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition ${on ? "border-gold-400/60 bg-gold-400/10 text-gold-200" : "border-white/10 bg-white/[0.03] text-slate-500"}`}>
+                              className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${on ? "border-[#012E46]/40 bg-[rgba(1,46,70,0.08)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}>
                               <span className={`mr-1 ${on ? "" : "opacity-40"}`}>{on ? "✓" : "○"}</span>{label}
                             </button>
                           );
                         })}
                       </div>
                       <div className="mt-2 flex items-center justify-between">
-                        <p className="text-[10px] text-slate-500">{configurado(a.id) ? "Ações personalizadas para este usuário." : "Todas as ações liberadas (padrão)."}</p>
-                        {configurado(a.id) && <button onClick={() => resetarAcoes(a.id)} className="text-[10px] font-bold text-slate-400 underline hover:text-white">Restaurar padrão</button>}
+                        <p className="text-[10px] text-[var(--pp-text-muted)]">{configurado(a.id) ? "Ações personalizadas para este usuário." : "Todas as ações liberadas (padrão)."}</p>
+                        {configurado(a.id) && <button onClick={() => resetarAcoes(a.id)} className="text-[10px] font-semibold text-[var(--pp-text-muted)] underline hover:text-[#012E46]">Restaurar padrão</button>}
                       </div>
                     </div>
                   )}
@@ -21821,12 +21821,12 @@ function UserAccessModal({ usuario, acessosAtivos = [], nomeLoja, toggleUserAcce
         </div>
 
         {/* Rodapé */}
-        <div className="shrink-0 border-t border-white/10 px-6 py-4 flex gap-3">
+        <div className="shrink-0 border-t border-[var(--pp-border)] px-6 py-4 flex gap-3">
           <button onClick={() => setQrAberto(true)}
-            className="flex-1 rounded-xl border border-[#AFC2CC] bg-white py-3.5 text-sm font-black text-[#012E46] transition hover:border-[#012E46] hover:bg-[#F7F9FA] active:scale-95">
+            className="flex-1 rounded-xl border border-[#012E46]/30 bg-white py-3.5 text-sm font-semibold text-[#012E46] transition hover:border-[#012E46] hover:bg-[rgba(1,46,70,0.04)] active:scale-95">
             🔐 QR de login
           </button>
-          <button onClick={onFechar} className="flex-1 rounded-xl border border-[#012E46] bg-[#012E46] py-3.5 text-sm font-black text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] active:scale-95">Concluir</button>
+          <button onClick={onFechar} className="flex-1 rounded-xl border border-[#012E46] bg-[#012E46] py-3.5 text-sm font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] active:scale-95">Concluir</button>
         </div>
       </div>
 
@@ -21900,7 +21900,7 @@ function QRLoginCardModal({ usuario, nomeEmpresa, onFechar }) {
         <div class="top">${imgHtml}<div style="text-align:left">
           <p class="nome">${usuario.name}</p>
           <p class="sub">${nomeEmpresa || ""}</p>
-          <p class="sub" style="color:#7c3aed">${usuario.role || "—"}</p>
+          <p class="sub" style="color:#012E46">${usuario.role || "—"}</p>
         </div></div>
         <div class="qr"><img src="${qrUrl}" alt="QR de login" /></div>
         <p class="rodape">Aponte na tela de login → "Entrar com QR Code"</p>
@@ -21912,53 +21912,53 @@ function QRLoginCardModal({ usuario, nomeEmpresa, onFechar }) {
   }
 
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4" onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col overflow-hidden rounded-[2rem] border border-white/10 bg-slate-900 shadow-2xl max-h-[92dvh]">
-        <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
-          <h2 className="text-lg font-black text-white">🔐 QR de login</h2>
-          <button onClick={onFechar} className="rounded-2xl border border-white/10 bg-white/[0.08] px-4 py-2 text-sm font-black text-slate-300 hover:bg-white/20">✕</button>
+    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" onClick={onFechar}>
+      <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white shadow-2xl max-h-[92dvh]">
+        <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-6 py-4">
+          <h2 className="text-lg font-semibold text-[var(--pp-text)]">🔐 QR de login</h2>
+          <button onClick={onFechar} className="rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.04)]">✕</button>
         </div>
 
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
           {/* Cartão de visualização */}
-          <div className="rounded-3xl border border-white/10 bg-white p-5 text-center text-slate-900">
+          <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-5 text-center text-[var(--pp-text)] shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
             <div className="flex items-center justify-center gap-3">
               {imgUrl
-                ? <img src={imgUrl} alt="" className="h-16 w-16 rounded-2xl object-cover border border-slate-200" />
-                : <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-2xl">👤</span>}
+                ? <img src={imgUrl} alt="" className="h-16 w-16 rounded-2xl object-cover border border-[var(--pp-border)]" />
+                : <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[rgba(1,46,70,0.06)] text-2xl">👤</span>}
               <div className="text-left">
-                <p className="text-lg font-black leading-tight">{usuario.name}</p>
-                <p className="text-xs font-bold text-slate-500">{nomeEmpresa}</p>
-                <p className="text-xs font-bold text-gold-600">{usuario.role || "—"}</p>
+                <p className="text-lg font-semibold leading-tight">{usuario.name}</p>
+                <p className="text-xs font-semibold text-[var(--pp-text-muted)]">{nomeEmpresa}</p>
+                <p className="text-xs font-semibold text-[#012E46]">{usuario.role || "—"}</p>
               </div>
             </div>
             <div className="mx-auto mt-4 h-48 w-48">
-              {qrUrl ? <img src={qrUrl} alt="QR de login" className="h-full w-full" /> : <div className="flex h-full w-full items-center justify-center text-xs text-slate-400">gerando QR…</div>}
+              {qrUrl ? <img src={qrUrl} alt="QR de login" className="h-full w-full" /> : <div className="flex h-full w-full items-center justify-center text-xs text-[var(--pp-text-muted)]">gerando QR…</div>}
             </div>
-            <p className="mt-2 text-[11px] font-bold text-slate-500">Login rápido • aponte na tela de login</p>
+            <p className="mt-2 text-[11px] font-semibold text-[var(--pp-text-muted)]">Login rápido • aponte na tela de login</p>
           </div>
 
           {/* Imagem opcional (URL ou arquivo PNG/JPEG ≤ 2MB) */}
           <div className="space-y-2">
-            <p className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Imagem (opcional) — PNG/JPEG, máx. 2 MB</p>
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Imagem (opcional) — PNG/JPEG, máx. 2 MB</p>
             <div className="flex gap-2">
               <input value={urlInput} onChange={(e) => setUrlInput(e.target.value)} placeholder="Cole uma URL https://…"
-                className="w-full rounded-2xl border border-white/10 bg-slate-950/70 px-3 py-2.5 text-xs text-white outline-none focus:border-gold-400/60 placeholder:text-slate-600" />
-              <button onClick={aplicarUrl} className="shrink-0 rounded-2xl border border-white/10 bg-white/[0.06] px-3 py-2.5 text-xs font-black text-slate-200 hover:bg-white/10">Usar</button>
+                className="w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-xs text-[var(--pp-text)] outline-none focus:border-[#012E46] placeholder:text-[var(--pp-text-muted)]" />
+              <button onClick={aplicarUrl} className="shrink-0 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-xs font-semibold text-[var(--pp-text)] hover:bg-[rgba(1,46,70,0.04)]">Usar</button>
             </div>
-            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-blue-400/30 bg-blue-500/10 px-3 py-2.5 text-xs font-black text-blue-200 hover:bg-blue-500/20 transition">
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#012E46]/25 bg-[rgba(1,46,70,0.06)] px-3 py-2.5 text-xs font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.1)] transition">
               📁 Escolher arquivo do dispositivo
               <input type="file" accept="image/png,image/jpeg" onChange={aoEscolherArquivo} className="hidden" />
             </label>
-            {imgUrl && <button onClick={() => { setImgUrl(""); setUrlInput(""); }} className="text-[11px] font-bold text-slate-500 hover:text-red-300">Remover imagem</button>}
-            {erroImg && <p className="text-xs font-bold text-red-300">{erroImg}</p>}
+            {imgUrl && <button onClick={() => { setImgUrl(""); setUrlInput(""); }} className="text-[11px] font-semibold text-[var(--pp-text-muted)] hover:text-[#C81E4A]">Remover imagem</button>}
+            {erroImg && <p className="text-xs font-semibold text-[#C81E4A]">{erroImg}</p>}
           </div>
         </div>
 
-        <div className="shrink-0 border-t border-white/10 px-6 py-4 flex gap-3">
-          <button onClick={onFechar} className="flex-1 rounded-2xl border border-white/10 bg-white/[0.06] py-3.5 text-sm font-black text-slate-300 hover:bg-white/10">Fechar</button>
+        <div className="shrink-0 border-t border-[var(--pp-border)] px-6 py-4 flex gap-3">
+          <button onClick={onFechar} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-3.5 text-sm font-semibold text-[var(--pp-text)] hover:bg-[rgba(1,46,70,0.04)]">Fechar</button>
           <button onClick={imprimir} disabled={!qrUrl}
-            className="flex-[1.5] rounded-2xl bg-blue-500 py-3.5 text-sm font-black text-white hover:bg-blue-400 transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+            className="flex-[1.5] rounded-xl bg-[#012E46] py-3.5 text-sm font-semibold text-white hover:bg-[#0B4561] transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
             🖨️ Imprimir QR de login
           </button>
         </div>
