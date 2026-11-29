@@ -9,7 +9,7 @@ import {
 } from "../../../lib/relatorios/historicos.js";
 import { useConsulta } from "./useConsulta.js";
 
-const CAMPO = "h-11 w-full min-w-0 rounded-xl border border-[#D0D5DD] bg-white px-3 text-[13px] text-[#1F2933] outline-none focus:border-[#012E46]";
+const CAMPO = "h-11 w-full min-w-0 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]";
 const inteiro = (v) => Number(v || 0).toLocaleString("pt-BR");
 
 /** Linha a linha do estoque: venda (com pedido e nota), ajuste e cadastro, por produto e por empresa. */
@@ -81,13 +81,13 @@ export default function MovimentacoesEstoque({ supabase, lojaId, products = [], 
         ) : (
           <ul className="space-y-2">
             {linhas.map((m) => (
-              <li key={m.id} className="rounded-xl border border-[#E5E7EB] p-3">
+              <li key={m.id} className="rounded-xl border border-[var(--pp-border)] p-3">
                 <dl className="grid gap-x-3 gap-y-2 sm:grid-cols-2 lg:grid-cols-[9rem_minmax(0,1.2fr)_6rem_8rem_minmax(0,2fr)]">
                   <Dado rotulo="Data">{dataHora(m.quando)}</Dado>
-                  <Dado rotulo="Produto">{m.produto}<span className="block text-[11px] font-medium text-[#667085]">{TIPOS_MOVIMENTO[m.tipo] || m.tipo}</span></Dado>
+                  <Dado rotulo="Produto">{m.produto}<span className="block text-[11px] font-medium text-[var(--pp-text-muted)]">{TIPOS_MOVIMENTO[m.tipo] || m.tipo}</span></Dado>
                   <Dado rotulo="Movimento"><span className={variacaoDoMovimento(m) < 0 ? "text-[#C81E4A]" : "text-[#1F7A3D]"}>{textoDaVariacao(m)}</span></Dado>
                   <Dado rotulo="Antes → depois">{m.antes} → {m.depois}</Dado>
-                  <Dado rotulo="Justificativa">{justificativaDoMovimento(m)}{m.usuario && <span className="block text-[11px] font-medium text-[#667085]">por {m.usuario}</span>}</Dado>
+                  <Dado rotulo="Justificativa">{justificativaDoMovimento(m)}{m.usuario && <span className="block text-[11px] font-medium text-[var(--pp-text-muted)]">por {m.usuario}</span>}</Dado>
                 </dl>
               </li>
             ))}
@@ -130,26 +130,26 @@ function AjusteDeEstoque({ supabase, produtos, produtoInicial = "", onFechar, on
     <ModalCentral ariaLabel="Ajustar estoque" titulo="Ajustar estoque" subtitulo="Fica registrado com o seu nome." tamanho="md" onFechar={onFechar}
       rodape={(
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button type="button" onClick={onFechar} className="h-11 rounded-xl border border-[#D0D5DD] px-6 text-sm font-semibold text-[#344054]">Cancelar</button>
+          <button type="button" onClick={onFechar} className="h-11 rounded-xl border border-[var(--pp-border)] px-6 text-sm font-semibold text-[var(--pp-text-body)]">Cancelar</button>
           <button type="button" data-testid="ajuste-estoque-confirmar" onClick={confirmar} disabled={!pronto || gravando}
             className="h-11 rounded-xl bg-[#012E46] px-6 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">
             {gravando ? "Gravando…" : "Gravar ajuste"}
           </button>
         </div>
       )}>
-      <label className="block text-[13px] font-semibold text-[#344054]">Produto
+      <label className="block text-[13px] font-semibold text-[var(--pp-text-body)]">Produto
         <select aria-label="Produto do ajuste" value={produtoId} onChange={(e) => setProdutoId(e.target.value)} className={`${CAMPO} mt-1`}>
           <option value="">Escolha o produto</option>
           {produtos.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
       </label>
-      <label className="block text-[13px] font-semibold text-[#344054]">Quantidade em estoque agora
+      <label className="block text-[13px] font-semibold text-[var(--pp-text-body)]">Quantidade em estoque agora
         <input aria-label="Nova quantidade" inputMode="numeric" value={quantidade} onChange={(e) => setQuantidade(e.target.value.replace(/\D/g, "").slice(0, 7))} className={`${CAMPO} mt-1`} />
-        {produto && <span className="mt-1 block text-xs font-medium text-[#667085]">No sistema: {produto.estoque ?? 0}</span>}
+        {produto && <span className="mt-1 block text-xs font-medium text-[var(--pp-text-muted)]">No sistema: {produto.estoque ?? 0}</span>}
       </label>
-      <label className="block text-[13px] font-semibold text-[#344054]">Justificativa
+      <label className="block text-[13px] font-semibold text-[var(--pp-text-body)]">Justificativa
         <textarea aria-label="Justificativa" value={motivo} maxLength={200} rows={3} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: contagem do dia, perda, entrada de mercadoria"
-          className="mt-1 w-full rounded-xl border border-[#D0D5DD] bg-white p-3 text-[13px] text-[#1F2933] outline-none focus:border-[#012E46]" />
+          className="mt-1 w-full rounded-xl border border-[var(--pp-border)] bg-white p-3 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
       </label>
       {erro && <p role="alert" className="text-xs font-semibold text-[#C81E4A]">{erro}</p>}
     </ModalCentral>

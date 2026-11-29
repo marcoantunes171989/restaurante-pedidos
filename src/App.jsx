@@ -8780,9 +8780,9 @@ const ORDEM_ESTOQUE = [
   ["nome", "Produto"], ["categoria", "Categoria"], ["vendido", "Vendido"], ["posterior", "Atual"], ["minimo", "Mínimo"],
   ["cobertura", "Cobertura"], ["giro", "Giro"], ["custoUnit", "Custo un."], ["valorEstoque", "Valor"], ["status", "Situação"],
 ];
-const COR_SITUACAO_ESTOQUE = { critico: "#C81E4A", atencao: "#F38525", excesso: "#5591B0", semMovimento: "#9CA3AF", normal: "#012E46", semControle: "#D0D5DD" };
-const CAMPO_FILTRO = "pdv-toque min-h-[40px] w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm text-[#1F2933] outline-none transition focus:border-[#012E46]";
-const ROTULO_FILTRO = "mb-1 block text-[10px] font-bold uppercase tracking-widest text-[#667085]";
+const COR_SITUACAO_ESTOQUE = { critico: "#C81E4A", atencao: "#F38525", excesso: "#5591B0", semMovimento: "#9CA3AF", normal: "#2F9E52", semControle: "#D0D5DD" };
+const CAMPO_FILTRO = "pdv-toque min-h-[40px] w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm text-[var(--pp-text)] outline-none transition focus:border-[#012E46]";
+const ROTULO_FILTRO = "mb-1 block text-[10px] font-bold uppercase tracking-widest text-[var(--pp-text-muted)]";
 
 function RelatorioEstoque({ orders, products, filtrados, periodo, ini, fim, lojaInfo, irParaProdutos }) {
   const [busca, setBusca] = useState("");
@@ -8953,7 +8953,7 @@ function RelatorioEstoque({ orders, products, filtrados, periodo, ini, fim, loja
       </div>
 
       {demandaDobrou.length > 0 && (
-        <p className="rounded-2xl border border-[#F38525] bg-white px-4 py-3 text-xs leading-relaxed text-[#344054]">
+        <p className="rounded-2xl border border-[#F38525] bg-white px-4 py-3 text-xs leading-relaxed text-[var(--pp-text-body)]">
           <b className="text-[#012E46]">Saída mais que dobrou</b> em relação a {rotuloComparacao(periodo)}: {demandaDobrou.map((l) => `${l.nome} (${vendidoAntes[l.nome]} → ${l.vendido})`).join(", ")}. Confira se a demanda subiu ou se houve erro de baixa.
         </p>
       )}
@@ -8996,11 +8996,11 @@ function RelatorioEstoque({ orders, products, filtrados, periodo, ini, fim, loja
             <ul className="grid gap-2 md:grid-cols-2 xl:hidden">
               {visiveis.map((l) => (
                 <li key={l.nome} className="min-w-0">
-                  <button type="button" onClick={() => setDetalhe(l)} className="block h-full w-full rounded-xl border border-[#E5E7EB] p-3 text-left transition hover:bg-[#F8FAFC]">
+                  <button type="button" onClick={() => setDetalhe(l)} className="block h-full w-full rounded-xl border border-[var(--pp-border)] p-3 text-left transition hover:bg-[rgba(1,46,70,0.04)]">
                     <span className="flex items-start justify-between gap-2">
                       <span className="min-w-0">
                         <span className="block text-sm font-bold text-[#012E46] [overflow-wrap:anywhere]">{l.nome}</span>
-                        <span className="block text-[11px] text-[#667085]">{l.categoria}</span>
+                        <span className="block text-[11px] text-[var(--pp-text-muted)]">{l.categoria}</span>
                       </span>
                       <BadgeEstoque status={l.status} />
                     </span>
@@ -9014,10 +9014,10 @@ function RelatorioEstoque({ orders, products, filtrados, periodo, ini, fim, loja
               ))}
             </ul>
             <table className="hidden w-full border-collapse text-[13px] xl:table">
-              <thead className="text-[10px] uppercase tracking-wider text-[#667085]">
+              <thead className="text-[10px] uppercase tracking-wider text-[var(--pp-text-muted)]">
                 <tr>
                   {ORDEM_ESTOQUE.map(([campo, rotulo]) => (
-                    <th key={campo} aria-sort={ordenacao.campo === campo ? (ordenacao.dir === "asc" ? "ascending" : "descending") : "none"} className="border-b border-[#E5E7EB] px-2 py-2 text-left">
+                    <th key={campo} aria-sort={ordenacao.campo === campo ? (ordenacao.dir === "asc" ? "ascending" : "descending") : "none"} className="border-b border-[var(--pp-border)] px-2 py-2 text-left">
                       <button type="button" onClick={() => ordenarPor(campo)} className="font-bold uppercase hover:text-[#012E46]">{rotulo}{ordenacao.campo === campo ? (ordenacao.dir === "desc" ? " ▼" : " ▲") : ""}</button>
                     </th>
                   ))}
@@ -9025,16 +9025,16 @@ function RelatorioEstoque({ orders, products, filtrados, periodo, ini, fim, loja
               </thead>
               <tbody className="tabular-nums">
                 {visiveis.map((l) => (
-                  <tr key={l.nome} onClick={() => setDetalhe(l)} className="cursor-pointer border-b border-[#F1F4F6] hover:bg-[#F8FAFC]">
+                  <tr key={l.nome} onClick={() => setDetalhe(l)} className="cursor-pointer border-b border-[var(--pp-border)] hover:bg-[rgba(1,46,70,0.04)]">
                     <td className="px-2 py-2.5"><button type="button" className="text-left font-bold text-[#012E46]">{l.nome}</button></td>
-                    <td className="px-2 py-2.5 text-[#667085]">{l.categoria}</td>
+                    <td className="px-2 py-2.5 text-[var(--pp-text-muted)]">{l.categoria}</td>
                     <td className="px-2 py-2.5 font-bold text-[#012E46]">{l.vendido}</td>
-                    <td className="px-2 py-2.5 font-bold text-[#1F2933]">{l.controla ? l.posterior : "—"}</td>
-                    <td className="px-2 py-2.5 text-[#667085]">{l.controla ? l.minimo : "—"}</td>
-                    <td className="px-2 py-2.5 text-[#667085]">{emDias(l.cobertura)}</td>
-                    <td className="px-2 py-2.5 text-[#667085]">{l.giro == null ? "—" : `${l.giro.toFixed(2).replace(".", ",")}×`}</td>
-                    <td className="px-2 py-2.5 text-[#667085]">{moedaOu(l.custoUnit)}</td>
-                    <td className="px-2 py-2.5 text-[#1F2933]">{moedaOu(l.valorEstoque)}</td>
+                    <td className="px-2 py-2.5 font-bold text-[var(--pp-text)]">{l.controla ? l.posterior : "—"}</td>
+                    <td className="px-2 py-2.5 text-[var(--pp-text-muted)]">{l.controla ? l.minimo : "—"}</td>
+                    <td className="px-2 py-2.5 text-[var(--pp-text-muted)]">{emDias(l.cobertura)}</td>
+                    <td className="px-2 py-2.5 text-[var(--pp-text-muted)]">{l.giro == null ? "—" : `${l.giro.toFixed(2).replace(".", ",")}×`}</td>
+                    <td className="px-2 py-2.5 text-[var(--pp-text-muted)]">{moedaOu(l.custoUnit)}</td>
+                    <td className="px-2 py-2.5 text-[var(--pp-text)]">{moedaOu(l.valorEstoque)}</td>
                     <td className="px-2 py-2.5"><BadgeEstoque status={l.status} /></td>
                   </tr>
                 ))}
@@ -9043,7 +9043,7 @@ function RelatorioEstoque({ orders, products, filtrados, periodo, ini, fim, loja
           </>
         )}
         <Paginador pagina={paginaAtual} total={ordenadas.length} porPagina={POR_PAGINA} onMudar={setPagina} rotulo="produto(s)" />
-        {semCusto > 0 && <p className="mt-3 text-[11px] text-[#667085]">{semCusto} produto(s) sem custo cadastrado ficam fora do valor em estoque e do custo do vendido.</p>}
+        {semCusto > 0 && <p className="mt-3 text-[11px] text-[var(--pp-text-muted)]">{semCusto} produto(s) sem custo cadastrado ficam fora do valor em estoque e do custo do vendido.</p>}
       </Cartao>
 
       {detalhe && (
@@ -9614,10 +9614,10 @@ function BadgeAnomalia({ cor, children }) {
 // #012E46, é usada à parte pelo BadgeCupom tipo="fiscal" para o caso
 // "informativo": custo sem cadastro, que não é um nível de estoque).
 const ESTOQUE_STATUS = {
-  normal: { label: "Normal", cor: "#10B981" },
+  normal: { label: "Normal", cor: "#2F9E52" },
   atencao: { label: "Atenção", cor: "#F38525" },
-  critico: { label: "Crítico", cor: "#EF4444" },
-  excesso: { label: "Excesso", cor: "#8B5CF6" },
+  critico: { label: "Crítico", cor: "#C81E4A" },
+  excesso: { label: "Excesso", cor: "#5591B0" },
   semMovimento: { label: "Sem movimento", cor: "#64748B" },
   semControle: { label: "Sem controle", cor: "#667085" },
 };
@@ -9645,9 +9645,9 @@ function ModalDetalheProdutoEstoque({ produto, onFechar, onAbrirCadastro }) {
           ["Custo unitário", l.custoUnit == null ? "—" : formatCurrency(l.custoUnit)], ["Valor em estoque", l.valorEstoque == null ? "—" : formatCurrency(l.valorEstoque)],
           ["Cobertura estimada", l.cobertura != null ? `${l.cobertura.toFixed(1)} dia(s)` : "—"], ["Status", ESTOQUE_STATUS[l.status]?.label || l.status],
         ].map(([r, v]) => (
-          <div key={r} className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
-            <p className="text-[9px] font-bold uppercase tracking-widest text-[#64748B]">{r}</p>
-            <p className="mt-0.5 truncate text-sm font-black text-[#0D1B2A]">{v}</p>
+          <div key={r} className="rounded-xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] p-3">
+            <p className="text-[9px] font-bold uppercase tracking-widest text-[var(--pp-text-muted)]">{r}</p>
+            <p className="mt-0.5 truncate text-sm font-black text-[var(--pp-text)]">{v}</p>
           </div>
         ))}
       </div>
