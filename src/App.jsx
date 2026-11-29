@@ -15933,8 +15933,8 @@ const FidIco = {
 const fmtInt = (n) => Number(n || 0).toLocaleString("pt-BR");
 // Variação mês a mês de uma métrica (soma no mês atual vs. anterior)
 function deltaMesFid(atual, anterior) {
-  if (anterior > 0) { const pct = Math.round(((atual - anterior) / anterior) * 100); return { txt: `${pct >= 0 ? "+" : ""}${pct}% este mês`, cor: pct >= 0 ? "#3F6021" : "#B91C1C" }; }
-  if (atual > 0) return { txt: `${fmtInt(atual)} este mês`, cor: "#3F6021" };
+  if (anterior > 0) { const pct = Math.round(((atual - anterior) / anterior) * 100); return { txt: `${pct >= 0 ? "+" : ""}${pct}% este mês`, cor: pct >= 0 ? "#3F6420" : "#C81E4A" }; }
+  if (atual > 0) return { txt: `${fmtInt(atual)} este mês`, cor: "#3F6420" };
   return { txt: "sem movimento este mês", cor: "var(--pp-text-muted)" };
 }
 
@@ -16024,7 +16024,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
       ...transacoes.map((t) => [t.criadoEmISO ? new Date(t.criadoEmISO).toLocaleString("pt-BR") : "", nomeCli[t.clienteId] || "—", rotuloDoLancamento(t), t.pontos, t.descricao || ""])]);
   }
 
-  const inpCard = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-dash-navy outline-none transition focus:border-[#F38525]";
+  const inpCard = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-dash-navy outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]";
   const COMO = [
     { n: 1, cor: "#F38525", Icone: FidIco.dinheiro, t: "Cliente faz compra", d: "A cada real gasto, pontos são acumulados automaticamente." },
     { n: 2, cor: "#012E46", Icone: FidIco.estrela, t: "Pontos acumulam", d: "Os pontos ficam disponíveis na conta do cliente." },
@@ -16039,15 +16039,15 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
         descricao="Gerencie regras de pontuação, recompensas e acompanhe a performance do programa."
         indicadores={[{ valor: programaAtivo ? "Ativo" : "Inativo", rotulo: "status", tom: programaAtivo ? "ok" : "alerta" }]}
         acao={<div className="relative">
-          <button onClick={() => setConfigAberto((v) => !v)} className="inline-flex items-center gap-2 rounded-xl border border-[#012E46] bg-[#012E46] px-4 py-2.5 text-sm font-bold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525] [&>svg]:h-4 [&>svg]:w-4"><FidIco.config /> Configurações do Programa</button>
+          <button onClick={() => setConfigAberto((v) => !v)} className="inline-flex items-center gap-2 rounded-xl border border-[#012E46] bg-[#012E46] px-4 py-2.5 text-sm font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525] [&>svg]:h-4 [&>svg]:w-4"><FidIco.config /> Configurações do Programa</button>
           {configAberto && (
             <>
               <div className="fixed inset-0 z-[90]" onClick={() => setConfigAberto(false)} />
               <div className="absolute right-0 z-[95] mt-2 w-64 rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-xl">
-                <p className="text-sm font-black text-dash-navy">Status do programa</p>
+                <p className="text-sm font-semibold text-dash-navy">Status do programa</p>
                 <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Quando inativo, novas compras não creditam pontos.</p>
                 <div className="mt-3 flex items-center justify-between">
-                  <span className="text-sm font-bold text-dash-navy">{programaAtivo ? "Ativo" : "Inativo"}</span>
+                  <span className="text-sm font-semibold text-dash-navy">{programaAtivo ? "Ativo" : "Inativo"}</span>
                   <button type="button" role="switch" aria-checked={programaAtivo} onClick={() => { api?.salvarRegra({ valorPorPonto: vppLive, pontosPorReal: pprLive, ativo: !programaAtivo && regraLiveAtiva }); setConfigAberto(false); }}
                     className={`relative inline-flex h-6 w-11 items-center rounded-full transition ${programaAtivo ? "bg-[#5E8C31]" : "bg-[var(--pp-border)]"}`}>
                     <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${programaAtivo ? "translate-x-5" : "translate-x-0.5"}`} />
@@ -16073,8 +16073,8 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl [&>svg]:h-5 [&>svg]:w-5" style={{ background: `${k.cor}1A`, color: k.cor }}><k.Icone /></span>
               <div className="min-w-0">
                 <p className="truncate text-xs font-semibold text-[var(--pp-text-muted)]">{k.rot}</p>
-                <p className="page-title text-2xl font-black text-dash-navy">{k.val}</p>
-                <p className="mt-0.5 text-[11px] font-bold" style={{ color: k.d.cor }}>{k.d.txt}</p>
+                <p className="page-title text-xl font-semibold text-dash-navy">{k.val}</p>
+                <p className="mt-0.5 text-[11px] font-semibold" style={{ color: k.d.cor }}>{k.d.txt}</p>
               </div>
             </div>
           </div>
@@ -16086,24 +16086,24 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
         <div className="space-y-5 lg:col-span-2">
           {/* Regra de Pontuação */}
           <section ref={regraRef} className="rounded-2xl border border-[var(--pp-border)] bg-white p-5">
-            <h3 className="flex items-center gap-1.5 text-base font-black text-dash-navy">Regra de Pontuação <span className="text-[var(--pp-text-muted)] [&>svg]:h-3.5 [&>svg]:w-3.5" title="A cada R$ gasto o cliente acumula pontos."><FidIco.info /></span></h3>
+            <h3 className="flex items-center gap-1.5 text-base font-semibold text-dash-navy">Regra de Pontuação <span className="text-[var(--pp-text-muted)] [&>svg]:h-3.5 [&>svg]:w-3.5" title="A cada R$ gasto o cliente acumula pontos."><FidIco.info /></span></h3>
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
               {/* Ganho */}
               <div>
-                <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[var(--pp-text-muted)]">Ganho — valor em R$ para ganhar 1 ponto:</span>
+                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Ganho — valor em R$ para ganhar 1 ponto:</span>
                 <div className="flex items-center gap-2">
-                  <span className="shrink-0 text-sm font-bold text-[var(--pp-text-muted)]">R$</span>
-                  <input inputMode="decimal" value={valorPorPonto} onChange={(e) => setValorPorPonto(e.target.value.replace(/[^\d.,]/g, ""))} className={`${inpCard} font-black`} />
-                  <span className="shrink-0 text-sm font-bold text-[var(--pp-text-muted)]">= 1 ponto</span>
+                  <span className="shrink-0 text-sm font-semibold text-[var(--pp-text-muted)]">R$</span>
+                  <input inputMode="decimal" value={valorPorPonto} onChange={(e) => setValorPorPonto(e.target.value.replace(/[^\d.,]/g, ""))} className={`${inpCard} font-semibold`} />
+                  <span className="shrink-0 text-sm font-semibold text-[var(--pp-text-muted)]">= 1 ponto</span>
                 </div>
                 <p className="mt-1.5 text-xs text-[var(--pp-text-muted)]">A cada <b className="text-dash-navy">R$ {String(vppLive).replace(".", ",")}</b> em compras o cliente ganha <b className="text-dash-navy">1 ponto</b> · R$ {String(Math.round(vppLive * 50 * 100) / 100).replace(".", ",")} = <b className="text-dash-navy">50 pontos</b></p>
               </div>
               {/* Resgate */}
               <div>
-                <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[var(--pp-text-muted)]">Resgate — pontos que valem R$ 1,00:</span>
+                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Resgate — pontos que valem R$ 1,00:</span>
                 <div className="flex items-center gap-2">
-                  <input inputMode="numeric" value={pontosPorReal} onChange={(e) => setPontosPorReal(e.target.value.replace(/[^\d]/g, ""))} className={`${inpCard} font-black`} />
-                  <span className="shrink-0 text-sm font-bold text-[var(--pp-text-muted)]">pts = R$ 1</span>
+                  <input inputMode="numeric" value={pontosPorReal} onChange={(e) => setPontosPorReal(e.target.value.replace(/[^\d]/g, ""))} className={`${inpCard} font-semibold`} />
+                  <span className="shrink-0 text-sm font-semibold text-[var(--pp-text-muted)]">pts = R$ 1</span>
                 </div>
                 <p className="mt-1.5 text-xs text-[var(--pp-text-muted)]">O cliente pode pagar a conta com pontos: <b className="text-dash-navy">{fmtInt(pprLive)} pts = R$ 1,00</b>.</p>
               </div>
@@ -16114,28 +16114,28 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
             </p>
             {regra?.temValidade && (
               <div className="mt-4">
-                <label htmlFor="validade-pontos" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[var(--pp-text-muted)]">Validade dos pontos (dias)</label>
-                <input id="validade-pontos" inputMode="numeric" value={validade} onChange={(e) => setValidade(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="Não vencem" className={`${inpCard} max-w-[12rem] font-black`} />
+                <label htmlFor="validade-pontos" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Validade dos pontos (dias)</label>
+                <input id="validade-pontos" inputMode="numeric" value={validade} onChange={(e) => setValidade(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="Não vencem" className={`${inpCard} max-w-[12rem] font-semibold`} />
                 <p className="mt-1.5 text-xs text-[var(--pp-text-muted)]">{Number(validade) > 0
                   ? <>Pontos lançados a partir de agora vencem em <b className="text-dash-navy">{Number(validade)} dia(s)</b>. Os que o cliente já tem não mudam. No resgate saem primeiro os que vencem antes.</>
                   : "Vazio: os pontos novos não vencem. Os que já têm data continuam com ela."}</p>
               </div>
             )}
             <div className="mt-4 flex justify-end">
-              <button onClick={() => api?.salvarRegra({ valorPorPonto: vppLive, pontosPorReal: pprLive, ativo: regraLiveAtiva && (programaAtivo || !regra), ...(regra?.temValidade ? { validadeDias: validade } : {}) })} className="btn-laranja rounded-xl px-5 py-2.5 text-sm font-bold">Salvar Regra</button>
+              <button onClick={() => api?.salvarRegra({ valorPorPonto: vppLive, pontosPorReal: pprLive, ativo: regraLiveAtiva && (programaAtivo || !regra), ...(regra?.temValidade ? { validadeDias: validade } : {}) })} className="btn-laranja rounded-xl px-5 py-2.5 text-sm font-semibold">Salvar Regra</button>
             </div>
           </section>
 
           {/* Recompensas Disponíveis */}
           <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-black text-dash-navy">Recompensas Disponíveis</h3>
-              <button onClick={() => setModalRec({})} className="inline-flex items-center gap-1.5 rounded-xl border border-[#F38525]/40 bg-[#F38525]/[0.08] px-3.5 py-2 text-sm font-bold text-[#F38525] transition hover:bg-[#F38525]/15 [&>svg]:h-4 [&>svg]:w-4"><FidIco.mais /> Nova Recompensa</button>
+              <h3 className="text-base font-semibold text-dash-navy">Recompensas Disponíveis</h3>
+              <button onClick={() => setModalRec({})} className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(1,46,70,0.3)] bg-[rgba(1,46,70,0.08)] px-3.5 py-2 text-sm font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.14)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.mais /> Nova Recompensa</button>
             </div>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full min-w-[560px] text-sm">
                 <thead>
-                  <tr className="border-b border-[var(--pp-border)] text-left text-[11px] font-bold uppercase tracking-wider text-[var(--pp-text-muted)]">
+                  <tr className="border-b border-[var(--pp-border)] text-left text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">
                     <th className="pb-2 pr-3">Recompensa</th><th className="pb-2 pr-3">Descrição</th><th className="pb-2 pr-3">Pontos Necessários</th><th className="pb-2 pr-3">Status</th><th className="pb-2 text-right">Ações</th>
                   </tr>
                 </thead>
@@ -16144,23 +16144,23 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
                   {recVisiveis.map((r) => (
                     <tr key={r.id} className="border-b border-[var(--pp-border)] last:border-0">
                       <td className="py-3 pr-3">
-                        <span className="flex items-center gap-2 font-bold text-dash-navy">
+                        <span className="flex items-center gap-2 font-semibold text-dash-navy">
                           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F38525]/12 text-[#F38525] [&>svg]:h-4 [&>svg]:w-4"><FidIco.presente /></span>
                           {r.nome}
                         </span>
                       </td>
                       <td className="py-3 pr-3 text-[var(--pp-text-muted)]">{r.descricao || "—"}</td>
-                      <td className="py-3 pr-3 font-bold text-dash-navy">{fmtInt(r.pontosNecessarios)} pts</td>
+                      <td className="py-3 pr-3 font-semibold text-dash-navy">{fmtInt(r.pontosNecessarios)} pts</td>
                       <td className="py-3 pr-3">
                         <button onClick={() => api?.editarRecompensa?.(r.id, { ativo: r.ativo === false })} title="Alternar status"
-                          className={`rounded-full px-2.5 py-1 text-xs font-black transition ${r.ativo === false ? "bg-[var(--pp-border)] text-[var(--pp-text-muted)]" : "bg-[#5E8C31]/15 text-[#3F6021] hover:bg-[#5E8C31]/25"}`}>
+                          className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${r.ativo === false ? "bg-[var(--pp-border)] text-[var(--pp-text-muted)]" : "bg-[#5E8C31]/15 text-[#3F6021] hover:bg-[#5E8C31]/25"}`}>
                           {r.ativo === false ? "Inativa" : "Ativa"}
                         </button>
                       </td>
                       <td className="py-3">
                         <div className="flex items-center justify-end gap-1.5">
                           <button onClick={() => setModalRec(r)} title="Editar" className="rounded-lg border border-[var(--pp-border)] bg-white p-1.5 text-[#012E46] transition hover:bg-[var(--pp-bg)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.lapis /></button>
-                          <button onClick={() => setConfirmarExcluir(r)} title="Excluir" className="rounded-lg border border-[#DC2626]/25 bg-[#DC2626]/[0.06] p-1.5 text-[#B91C1C] transition hover:bg-[#DC2626]/12 [&>svg]:h-4 [&>svg]:w-4"><FidIco.lixo /></button>
+                          <button onClick={() => setConfirmarExcluir(r)} title="Excluir" className="rounded-lg border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] p-1.5 text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.12)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.lixo /></button>
                         </div>
                       </td>
                     </tr>
@@ -16170,7 +16170,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
             </div>
             {recompensas.length > 5 && (
               <div className="mt-3 text-center">
-                <button onClick={() => setVerTodasRec((v) => !v)} className="text-sm font-bold text-[#F38525] hover:underline">{verTodasRec ? "Mostrar menos" : `Ver todas as recompensas (${recompensas.length})`}</button>
+                <button onClick={() => setVerTodasRec((v) => !v)} className="text-sm font-semibold text-[#012E46] hover:underline">{verTodasRec ? "Mostrar menos" : `Ver todas as recompensas (${recompensas.length})`}</button>
               </div>
             )}
           </section>
@@ -16178,13 +16178,13 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
           {/* Clientes com Mais Pontos */}
           <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-black text-dash-navy">Clientes com Mais Pontos</h3>
-              {onVerClientes && <button onClick={onVerClientes} className="inline-flex items-center gap-1.5 text-sm font-bold text-[#F38525] hover:underline [&>svg]:h-3.5 [&>svg]:w-3.5">Ver todos os clientes <FidIco.seta /></button>}
+              <h3 className="text-base font-semibold text-dash-navy">Clientes com Mais Pontos</h3>
+              {onVerClientes && <button onClick={onVerClientes} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#012E46] hover:underline [&>svg]:h-3.5 [&>svg]:w-3.5">Ver todos os clientes <FidIco.seta /></button>}
             </div>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full min-w-[560px] text-sm">
                 <thead>
-                  <tr className="border-b border-[var(--pp-border)] text-left text-[11px] font-bold uppercase tracking-wider text-[var(--pp-text-muted)]">
+                  <tr className="border-b border-[var(--pp-border)] text-left text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">
                     <th className="pb-2 pr-3">Posição</th><th className="pb-2 pr-3">Cliente</th><th className="pb-2 pr-3">Pontos</th><th className="pb-2 pr-3">Última Compra</th><th className="pb-2 text-right">Total Gasto</th>
                   </tr>
                 </thead>
@@ -16195,14 +16195,14 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
                     return (
                       <tr key={c.id} className="border-b border-[var(--pp-border)] last:border-0">
                         <td className="py-3 pr-3">
-                          <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-black ${medalha ? "text-white" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`} style={medalha ? { background: medalha } : undefined}>{i + 1}</span>
+                          <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold ${medalha ? "text-white" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`} style={medalha ? { background: medalha } : undefined}>{i + 1}</span>
                         </td>
-                        <td className="py-3 pr-3 font-bold text-dash-navy">
-                          <button type="button" onClick={() => setClienteHistorico(c.id)} title="Ver histórico" className="text-left font-bold text-[#012E46] underline-offset-2 hover:underline">{c.nome}</button>
+                        <td className="py-3 pr-3 font-semibold text-dash-navy">
+                          <button type="button" onClick={() => setClienteHistorico(c.id)} title="Ver histórico" className="text-left font-semibold text-[#012E46] underline-offset-2 hover:underline">{c.nome}</button>
                         </td>
-                        <td className="py-3 pr-3 font-black text-[#F38525]">{fmtInt(c.pontos)} pts</td>
+                        <td className="py-3 pr-3 font-semibold text-dash-navy">{fmtInt(c.pontos)} pts</td>
                         <td className="py-3 pr-3 text-[var(--pp-text-muted)]">{c.ultimo ? new Date(c.ultimo).toLocaleDateString("pt-BR") : "—"}</td>
-                        <td className="py-3 text-right font-bold text-dash-navy">{formatCurrency(c.total)}</td>
+                        <td className="py-3 text-right font-semibold text-dash-navy">{formatCurrency(c.total)}</td>
                       </tr>
                     );
                   })}
@@ -16216,14 +16216,14 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
         <div className="space-y-5">
           {/* Como funciona */}
           <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-5">
-            <h3 className="text-base font-black text-dash-navy">Como funciona?</h3>
+            <h3 className="text-base font-semibold text-dash-navy">Como funciona?</h3>
             <div className="mt-4 space-y-4">
               {COMO.map((c, i) => (
                 <div key={c.n} className="relative flex gap-3">
                   {i < COMO.length - 1 && <span className="absolute left-[15px] top-9 h-[calc(100%-4px)] w-px bg-[var(--pp-border)]" />}
-                  <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-black text-white" style={{ background: c.cor }}>{c.n}</span>
+                  <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white" style={{ background: c.cor }}>{c.n}</span>
                   <div className="min-w-0">
-                    <p className="flex items-center gap-1.5 text-sm font-black text-dash-navy"><span className="[&>svg]:h-4 [&>svg]:w-4" style={{ color: c.cor }}><c.Icone /></span> {c.t}</p>
+                    <p className="flex items-center gap-1.5 text-sm font-semibold text-dash-navy"><span className="[&>svg]:h-4 [&>svg]:w-4" style={{ color: c.cor }}><c.Icone /></span> {c.t}</p>
                     <p className="mt-0.5 text-xs leading-snug text-[var(--pp-text-muted)]">{c.d}</p>
                   </div>
                 </div>
@@ -16233,7 +16233,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
 
           {/* Dicas */}
           <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-5">
-            <h3 className="text-base font-black text-dash-navy">Dicas para engajar mais</h3>
+            <h3 className="text-base font-semibold text-dash-navy">Dicas para engajar mais</h3>
             <ul className="mt-3 space-y-2.5">
               {DICAS.map((d) => (
                 <li key={d} className="flex items-start gap-2 text-sm text-dash-navy">
@@ -16246,11 +16246,11 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
 
           {/* Exportar Relatórios */}
           <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-5">
-            <h3 className="text-base font-black text-dash-navy">Exportar Relatórios</h3>
+            <h3 className="text-base font-semibold text-dash-navy">Exportar Relatórios</h3>
             <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Baixe relatórios detalhados do programa.</p>
             <div className="mt-3 grid grid-cols-2 gap-2.5">
-              <button onClick={exportarClientes} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm font-bold text-dash-navy transition hover:bg-[var(--pp-bg)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.download /> Clientes</button>
-              <button onClick={exportarMovimentacoes} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm font-bold text-dash-navy transition hover:bg-[var(--pp-bg)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.download /> Movimentações</button>
+              <button onClick={exportarClientes} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.download /> Clientes</button>
+              <button onClick={exportarMovimentacoes} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.download /> Movimentações</button>
             </div>
           </section>
         </div>
@@ -16276,12 +16276,12 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[rgba(33,24,20,0.4)] p-4 backdrop-blur-sm" onClick={() => setConfirmarExcluir(null)}>
           <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm space-y-4 rounded-2xl border border-[var(--pp-border)] bg-white p-6 shadow-xl">
             <div>
-              <h2 className="text-lg font-black text-dash-navy">Excluir recompensa?</h2>
+              <h2 className="text-lg font-semibold text-dash-navy">Excluir recompensa?</h2>
               <p className="mt-1 text-sm text-[var(--pp-text-muted)]">A recompensa <b className="text-dash-navy">{confirmarExcluir.nome}</b> será removida do programa.</p>
             </div>
             <div className="flex gap-3">
-              <button onClick={() => setConfirmarExcluir(null)} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-3 text-sm font-bold text-dash-navy transition hover:bg-[var(--pp-bg)]">Cancelar</button>
-              <button onClick={() => { api?.removerRecompensa?.(confirmarExcluir.id); setConfirmarExcluir(null); }} className="flex-[1.5] rounded-xl bg-[#DC2626] py-3 text-sm font-black text-white transition hover:opacity-90">Excluir</button>
+              <button onClick={() => setConfirmarExcluir(null)} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-3 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]">Cancelar</button>
+              <button onClick={() => { api?.removerRecompensa?.(confirmarExcluir.id); setConfirmarExcluir(null); }} className="flex-[1.5] rounded-xl bg-[#C81E4A] py-3 text-sm font-semibold text-white transition hover:opacity-90">Excluir</button>
             </div>
           </div>
         </div>
@@ -16293,15 +16293,15 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
 // Modal de cadastro/edição de recompensa (tema claro)
 function RecompensaModal({ recompensa, onFechar, onSalvar }) {
   const [f, setF] = useState({ nome: recompensa?.nome || "", descricao: recompensa?.descricao || "", pontosNecessarios: recompensa?.pontosNecessarios != null ? String(recompensa.pontosNecessarios) : "" });
-  const inp = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-dash-navy outline-none transition focus:border-[#F38525]";
-  const lbl = "mb-1.5 block text-xs font-bold uppercase tracking-wider text-[var(--pp-text-muted)]";
+  const inp = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-dash-navy outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]";
+  const lbl = "mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
   const valido = f.nome.trim().length > 0 && Number(f.pontosNecessarios) > 0;
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[rgba(33,24,20,0.4)] p-4 backdrop-blur-sm" onClick={onFechar}>
       <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-6 py-4">
-          <h2 className="text-lg font-black text-dash-navy">{recompensa ? "Editar recompensa" : "Nova recompensa"}</h2>
-          <button onClick={onFechar} className="rounded-lg border border-[var(--pp-border)] bg-white px-3 py-1.5 text-sm font-bold text-dash-navy hover:bg-[var(--pp-bg)]">✕</button>
+          <h2 className="text-lg font-semibold text-dash-navy">{recompensa ? "Editar recompensa" : "Nova recompensa"}</h2>
+          <button onClick={onFechar} className="rounded-lg border border-[var(--pp-border)] bg-white px-3 py-1.5 text-sm font-semibold text-dash-navy hover:bg-[var(--pp-bg)]">✕</button>
         </div>
         <div className="space-y-4 px-6 py-5">
           <div><span className={lbl}>Nome *</span><input value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} placeholder="Ex.: Sobremesa grátis" className={inp} autoFocus /></div>
@@ -16309,8 +16309,8 @@ function RecompensaModal({ recompensa, onFechar, onSalvar }) {
           <div><span className={lbl}>Pontos necessários *</span><input inputMode="numeric" value={f.pontosNecessarios} onChange={(e) => setF({ ...f, pontosNecessarios: e.target.value.replace(/\D/g, "") })} placeholder="100" className={inp} /></div>
         </div>
         <div className="flex gap-3 border-t border-[var(--pp-border)] px-6 py-4">
-          <button onClick={onFechar} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-3 text-sm font-bold text-dash-navy transition hover:bg-[var(--pp-bg)]">Cancelar</button>
-          <button onClick={() => valido && onSalvar({ nome: f.nome.trim(), descricao: f.descricao.trim(), pontosNecessarios: Number(f.pontosNecessarios) || 0 })} disabled={!valido} className="btn-laranja flex-[2] rounded-xl py-3 text-sm font-bold disabled:opacity-50">{recompensa ? "Salvar alterações" : "Criar recompensa"}</button>
+          <button onClick={onFechar} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-3 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]">Cancelar</button>
+          <button onClick={() => valido && onSalvar({ nome: f.nome.trim(), descricao: f.descricao.trim(), pontosNecessarios: Number(f.pontosNecessarios) || 0 })} disabled={!valido} className="btn-laranja flex-[2] rounded-xl py-3 text-sm font-semibold disabled:opacity-50">{recompensa ? "Salvar alterações" : "Criar recompensa"}</button>
         </div>
       </div>
     </div>

@@ -11,7 +11,7 @@ import { formatCurrency } from "../../pdv/pdvHelpers.js";
 import { useConsulta } from "../relatorios/useConsulta.js";
 import HistoricoDoCliente from "./HistoricoDoCliente.jsx";
 
-const CAMPO = "h-11 w-full min-w-0 rounded-xl border border-[#D0D5DD] bg-white px-3 text-[13px] text-[#1F2933] outline-none focus:border-[#012E46]";
+const CAMPO = "h-11 w-full min-w-0 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]";
 const inteiro = (v) => Number(v || 0).toLocaleString("pt-BR");
 
 /** Visão gerencial: pontos usados e vencidos por data, cliente, cupom fiscal e cupom de desconto. */
@@ -80,7 +80,7 @@ export default function PontosUsadosVencidos({ supabase, lojaId }) {
             <Cartao titulo="Por dia">
               <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 {dados.porDia.map((d) => (
-                  <li key={d.dia} className="rounded-xl border border-[#E5E7EB] p-3">
+                  <li key={d.dia} className="rounded-xl border border-[var(--pp-border)] p-3">
                     <dl className="grid grid-cols-2 gap-2">
                       <div className="col-span-2 text-[12px] font-semibold text-[#012E46]">{diaDoRelatorio(d.dia)}</div>
                       <Dado rotulo="Usados">{inteiro(d.usados)}</Dado>
@@ -95,7 +95,7 @@ export default function PontosUsadosVencidos({ supabase, lojaId }) {
           <Cartao titulo="Pontos usados e vencidos" descricao="Toque em uma linha para ver o histórico do cliente.">
             <div className="mb-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_12rem_auto]">
               <label className="relative block min-w-0">
-                <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#98A2B3]" />
+                <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--pp-text-muted)]" />
                 <input aria-label="Buscar pontos" value={digitado} onChange={(e) => setDigitado(e.target.value)} placeholder="Cliente, pedido, nota ou cupom" className={`${CAMPO} pl-9`} />
               </label>
               <select aria-label="Situação dos pontos" value={grupo} onChange={(e) => { setGrupo(e.target.value); setPagina(1); }} className={CAMPO}>
@@ -118,13 +118,13 @@ export default function PontosUsadosVencidos({ supabase, lojaId }) {
                 {linhas.map((l) => (
                   <li key={l.id}>
                     <button type="button" data-testid={`ponto-${l.id}`} onClick={() => setCliente(l.clienteId)} disabled={l.clienteId == null}
-                      className="grid w-full gap-x-3 gap-y-2 rounded-xl border border-[#E5E7EB] bg-white p-3 text-left transition hover:border-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F38525] sm:grid-cols-2 lg:grid-cols-[9rem_minmax(0,1.2fr)_minmax(0,1.6fr)_7rem]">
+                      className="grid w-full gap-x-3 gap-y-2 rounded-xl border border-[var(--pp-border)] bg-white p-3 text-left transition hover:border-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F38525] sm:grid-cols-2 lg:grid-cols-[9rem_minmax(0,1.2fr)_minmax(0,1.6fr)_7rem]">
                       <dl className="contents">
                         <Dado rotulo="Data">{l.grupo === "vencido" ? dia(l.quando) : dataHora(l.quando)}</Dado>
-                        <Dado rotulo="Cliente">{l.cliente || "Não identificado"}<span className="block text-[11px] font-medium text-[#667085]">{l.telefone}</span></Dado>
+                        <Dado rotulo="Cliente">{l.cliente || "Não identificado"}<span className="block text-[11px] font-medium text-[var(--pp-text-muted)]">{l.telefone}</span></Dado>
                         <Dado rotulo={rotuloDaLinha(l)}>
                           {l.vendaId ? `${(l.pedidos || []).join(", ")} · ${textoDaNota(l.notas?.[0])}` : l.descricao || "—"}
-                          {(l.cupom || l.valor != null) && <span className="block text-[11px] font-medium text-[#667085]">{[l.valor != null && formatCurrency(l.valor), l.cupom && `Cupom ${l.cupom}`].filter(Boolean).join(" · ")}</span>}
+                          {(l.cupom || l.valor != null) && <span className="block text-[11px] font-medium text-[var(--pp-text-muted)]">{[l.valor != null && formatCurrency(l.valor), l.cupom && `Cupom ${l.cupom}`].filter(Boolean).join(" · ")}</span>}
                         </Dado>
                         <Dado rotulo="Pontos"><span className={Number(l.pontos) < 0 ? "text-[#C81E4A]" : "text-[#1F7A3D]"}>{comSinal(l.pontos)}</span></Dado>
                       </dl>

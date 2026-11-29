@@ -5,9 +5,9 @@ import { buscarHistoricoDoCliente, comSinal, dia, rotuloDoLancamento } from "../
 import { formatCurrency } from "../../pdv/pdvHelpers.js";
 import { useConsulta } from "../relatorios/useConsulta.js";
 
-const LISTA = "divide-y divide-[#E5E7EB]";
-const LINHA = "flex items-start justify-between gap-3 py-2 text-[13px] text-[#1F2933]";
-const APOIO = "block text-[11px] text-[#667085]";
+const LISTA = "divide-y divide-[var(--pp-border)]";
+const LINHA = "flex items-start justify-between gap-3 py-2 text-[13px] text-[var(--pp-text)]";
+const APOIO = "block text-[11px] text-[var(--pp-text-muted)]";
 
 /** Saldo, pontos a vencer, lançamentos e compras de um cliente. */
 export default function HistoricoDoCliente({ supabase, lojaId, clienteId, onFechar }) {
@@ -17,7 +17,7 @@ export default function HistoricoDoCliente({ supabase, lojaId, clienteId, onFech
   return (
     <ModalCentral ariaLabel="Histórico do cliente" titulo={c?.nome || "Histórico do cliente"} subtitulo={c?.telefone || null} colunas={c ? 2 : 1} tamanho="xl" onFechar={onFechar}>
       {erro ? <AvisoErro mensagem={mensagemDoHistorico(erro)} onTentar={atualizar} /> : !dados ? <Carregando rotulo="Carregando o histórico…" /> : dados.ausente ? (
-        <p className="text-[13px] text-[#667085]">O histórico fica disponível depois da atualização do banco de dados.</p>
+        <p className="text-[13px] text-[var(--pp-text-muted)]">O histórico fica disponível depois da atualização do banco de dados.</p>
       ) : (
         <>
           <Cartao titulo="Pontos">
@@ -34,7 +34,7 @@ export default function HistoricoDoCliente({ supabase, lojaId, clienteId, onFech
             )}
           </Cartao>
           <Cartao titulo="Lançamentos" descricao="Os 200 mais recentes.">
-            {(dados.movimentos || []).length === 0 ? <p className="text-[13px] text-[#667085]">Sem lançamentos.</p> : (
+            {(dados.movimentos || []).length === 0 ? <p className="text-[13px] text-[var(--pp-text-muted)]">Sem lançamentos.</p> : (
               <ul className={LISTA}>
                 {dados.movimentos.map((m) => (
                   <li key={m.id} className={LINHA}>
@@ -48,7 +48,7 @@ export default function HistoricoDoCliente({ supabase, lojaId, clienteId, onFech
             )}
           </Cartao>
           <Cartao titulo="Compras" descricao="As 50 mais recentes.">
-            {(dados.compras || []).length === 0 ? <p className="text-[13px] text-[#667085]">Sem compras registradas.</p> : (
+            {(dados.compras || []).length === 0 ? <p className="text-[13px] text-[var(--pp-text-muted)]">Sem compras registradas.</p> : (
               <ul className={LISTA}>
                 {dados.compras.map((v) => (
                   <li key={v.vendaId} className={LINHA}>
