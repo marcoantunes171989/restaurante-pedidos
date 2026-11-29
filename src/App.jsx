@@ -12760,14 +12760,14 @@ function CrmAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompens
   const ehRisco = (c) => c.qtd >= 2 && !ehInativo(c) && c.intervaloMedio != null && c.diasSemComprar != null && c.diasSemComprar > c.intervaloMedio * 1.5;
   const segmentosDoCliente = (c) => {
     const tags = [];
-    if (c.qtd === 0) return [{ t: "Sem pedidos", cls: "border-white/10 bg-white/[0.06] text-slate-400" }];
-    if (ehVip(c)) tags.push({ t: "⭐ VIP", cls: "border-gold-400/40 bg-gold-400/15 text-gold-300", key: "vip" });
-    if (ehInativo(c)) tags.push({ t: "💤 Inativo", cls: "border-red-400/30 bg-red-500/15 text-red-300", key: "inativo" });
-    else if (ehRisco(c)) tags.push({ t: "⚠ Em risco", cls: "border-orange-400/30 bg-orange-500/15 text-orange-300", key: "risco" });
-    if (c.qtd >= 2 && !ehVip(c)) tags.push({ t: "🔁 Recorrente", cls: "border-blue-400/30 bg-blue-500/15 text-blue-300", key: "recorrente" });
-    if (c.qtd === 1) tags.push({ t: "🆕 Novo", cls: "border-emerald-400/30 bg-emerald-500/15 text-emerald-300", key: "novo" });
-    if (c.ticket >= ticketMedioBase && ticketMedioBase > 0) tags.push({ t: "↑ Alto ticket", cls: "border-emerald-400/30 bg-emerald-500/10 text-emerald-300", key: "alto" });
-    else if (c.qtd > 0) tags.push({ t: "↓ Baixo ticket", cls: "border-white/15 bg-white/[0.06] text-slate-400", key: "baixo" });
+    if (c.qtd === 0) return [{ t: "Sem pedidos", cls: "border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] text-[var(--pp-text-muted)]" }];
+    if (ehVip(c)) tags.push({ t: "⭐ VIP", cls: "border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.12)] text-[#8A4A10]", key: "vip" });
+    if (ehInativo(c)) tags.push({ t: "💤 Inativo", cls: "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] text-[#C81E4A]", key: "inativo" });
+    else if (ehRisco(c)) tags.push({ t: "⚠ Em risco", cls: "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] text-[#C81E4A]", key: "risco" });
+    if (c.qtd >= 2 && !ehVip(c)) tags.push({ t: "🔁 Recorrente", cls: "border-[var(--pp-border)] bg-[rgba(1,46,70,0.06)] text-[#012E46]", key: "recorrente" });
+    if (c.qtd === 1) tags.push({ t: "🆕 Novo", cls: "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] text-[#3F6420]", key: "novo" });
+    if (c.ticket >= ticketMedioBase && ticketMedioBase > 0) tags.push({ t: "↑ Alto ticket", cls: "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]", key: "alto" });
+    else if (c.qtd > 0) tags.push({ t: "↓ Baixo ticket", cls: "border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] text-[var(--pp-text-muted)]", key: "baixo" });
     return tags;
   };
   const acaoSugerida = (c) => {
@@ -12840,11 +12840,11 @@ function CrmAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompens
   // Resumo inteligente (insights automáticos sobre os dados calculados)
   const ticketTop = dados.filter((c) => c.qtd >= 2).reduce((acc, c) => (c.ticket > (acc?.ticket || 0) ? c : acc), null);
   const insights = [
-    maiorCliente && maiorCliente.total > 0 && { cat: "Faturamento", cls: "border-emerald-400/30 text-emerald-300", txt: `${maiorCliente.nome} é o cliente com maior faturamento: ${formatCurrency(maiorCliente.total)} em ${maiorCliente.qtd} pedido(s).` },
-    ticketTop && { cat: "Ticket médio", cls: "border-gold-400/30 text-gold-300", txt: `${ticketTop.nome} tem um dos maiores tickets médios entre os recorrentes (${formatCurrency(ticketTop.ticket)}).` },
-    inativos > 0 && { cat: "Retenção", cls: "border-red-400/30 text-red-300", txt: `${inativos} cliente(s) sem comprar há mais de 30 dias — considere uma campanha de retorno.` },
-    recorrentes > 0 && { cat: "Recorrência", cls: "border-blue-400/30 text-blue-300", txt: `${recorrentes} cliente(s) com comportamento recorrente podem receber campanhas de fidelidade.` },
-    ticketGeral > 0 && { cat: "Oportunidade", cls: "border-violet-400/30 text-violet-300", txt: `Ticket médio geral de ${formatCurrency(ticketGeral)} — aumente com combos, adicionais e ofertas personalizadas.` },
+    maiorCliente && maiorCliente.total > 0 && { cat: "Faturamento", cls: "border-[rgba(94,140,49,0.3)] text-[#3F6420]", txt: `${maiorCliente.nome} é o cliente com maior faturamento: ${formatCurrency(maiorCliente.total)} em ${maiorCliente.qtd} pedido(s).` },
+    ticketTop && { cat: "Ticket médio", cls: "border-[rgba(94,140,49,0.3)] text-[#3F6420]", txt: `${ticketTop.nome} tem um dos maiores tickets médios entre os recorrentes (${formatCurrency(ticketTop.ticket)}).` },
+    inativos > 0 && { cat: "Retenção", cls: "border-[rgba(200,30,74,0.3)] text-[#C81E4A]", txt: `${inativos} cliente(s) sem comprar há mais de 30 dias — considere uma campanha de retorno.` },
+    recorrentes > 0 && { cat: "Recorrência", cls: "border-[var(--pp-border)] text-[#012E46]", txt: `${recorrentes} cliente(s) com comportamento recorrente podem receber campanhas de fidelidade.` },
+    ticketGeral > 0 && { cat: "Oportunidade", cls: "border-[rgba(243,133,37,0.3)] text-[#8A4A10]", txt: `Ticket médio geral de ${formatCurrency(ticketGeral)} — aumente com combos, adicionais e ofertas personalizadas.` },
   ].filter(Boolean);
 
   const rotuloPeriodo = preset === "tudo" ? "todo o histórico" : (ROTULOS_PERIODO[preset] || rotuloPeriodoSelecionado(preset, dataIni, dataFim)).toLowerCase();
@@ -12864,20 +12864,20 @@ function CrmAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompens
   return (
     <main className="space-y-5">
       {/* Cabeçalho */}
-      <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5">
+      <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
-            <h1 className="page-title flex items-center gap-2.5 text-xl font-bold tracking-tight text-[#012E46]">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#F38525]/30 bg-[#F38525]/10 text-[#F38525]"><IconCrm /></span>
+            <h1 className="page-title flex items-center gap-2.5 text-xl font-semibold tracking-tight text-[#012E46]">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[rgba(1,46,70,0.08)] text-[#012E46]"><IconCrm /></span>
               CRM — Clientes
             </h1>
-            <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-400">Clientes identificados nos pedidos do cardápio digital. Analise frequência, consumo, faturamento, recorrência e oportunidades de relacionamento para aumentar vendas e fidelização.</p>
+            <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--pp-text-muted)]">Clientes identificados nos pedidos do cardápio digital. Analise frequência, consumo, faturamento, recorrência e oportunidades de relacionamento para aumentar vendas e fidelização.</p>
           </div>
           <div className="flex flex-wrap gap-1.5 lg:justify-end" aria-label="Ações do CRM">
-            <button onClick={exportarClientesCSV} className="inline-flex h-9 items-center justify-center rounded-xl border border-[#DDE4E8] bg-white px-3 text-[11px] font-bold text-[#012E46] transition hover:border-[#AFC2CC] hover:bg-[#F7F9FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525]">Exportar clientes</button>
-            <button onClick={() => setCampanhaAberta(true)} className="inline-flex h-9 items-center justify-center rounded-xl border border-[#012E46] bg-[#012E46] px-3 text-[11px] font-bold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525]">Criar campanha</button>
-            <button onClick={() => { setSegmento("inativo"); setFiltrosAbertos(true); }} className="inline-flex h-9 items-center justify-center rounded-xl border border-[#DDE4E8] bg-[#F7F9FA] px-3 text-[11px] font-bold text-[#475467] transition hover:border-[#AFC2CC] hover:bg-[#EEF3F5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525]">Clientes inativos</button>
-            <button onClick={() => setConfigAberta(true)} className="inline-flex h-9 items-center justify-center rounded-xl border border-[#DDE4E8] bg-white px-3 text-[11px] font-bold text-[#012E46] transition hover:border-[#AFC2CC] hover:bg-[#F7F9FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525]">Configurar CRM</button>
+            <button onClick={exportarClientesCSV} className="inline-flex h-9 items-center justify-center rounded-xl border border-[#DDE4E8] bg-white px-3 text-[11px] font-semibold text-[#012E46] transition hover:border-[#AFC2CC] hover:bg-[#F7F9FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525]">Exportar clientes</button>
+            <button onClick={() => setCampanhaAberta(true)} className="inline-flex h-9 items-center justify-center rounded-xl border border-[#012E46] bg-[#012E46] px-3 text-[11px] font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525]">Criar campanha</button>
+            <button onClick={() => { setSegmento("inativo"); setFiltrosAbertos(true); }} className="inline-flex h-9 items-center justify-center rounded-xl border border-[#DDE4E8] bg-[#F7F9FA] px-3 text-[11px] font-semibold text-[#475467] transition hover:border-[#AFC2CC] hover:bg-[#EEF3F5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525]">Clientes inativos</button>
+            <button onClick={() => setConfigAberta(true)} className="inline-flex h-9 items-center justify-center rounded-xl border border-[#DDE4E8] bg-white px-3 text-[11px] font-semibold text-[#012E46] transition hover:border-[#AFC2CC] hover:bg-[#F7F9FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525]">Configurar CRM</button>
           </div>
         </div>
 
@@ -12887,8 +12887,8 @@ function CrmAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompens
         </div>
 
         {/* Segmentação avançada (recolhível) */}
-        <div className="mt-3 rounded-2xl border border-white/[0.06] bg-slate-950/40 p-3">
-          <button onClick={() => setFiltrosAbertos((v) => !v)} className="flex w-full items-center justify-between text-[10px] font-bold uppercase tracking-widest text-slate-500">
+        <div className="mt-3 rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.03)] p-3">
+          <button onClick={() => setFiltrosAbertos((v) => !v)} className="flex w-full items-center justify-between text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">
             <span>🎯 Segmentação avançada</span><span className={`transition-transform ${filtrosAbertos ? "rotate-180" : ""}`}>▾</span>
           </button>
           {filtrosAbertos && (
@@ -12900,8 +12900,8 @@ function CrmAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompens
                 { lbl: "Faixa de faturamento", val: fatF, set: setFatF, ops: [["todos", "Todas"], ["ate50", "Até R$ 50"], ["50-150", "R$ 50–150"], ["150-300", "R$ 150–300"], ["300+", "Acima de R$ 300"]] },
               ].map((f) => (
                 <label key={f.lbl} className="flex flex-col gap-1">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">{f.lbl}</span>
-                  <select value={f.val} onChange={(e) => f.set(e.target.value)} className="rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-gold-400/60">
+                  <span className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{f.lbl}</span>
+                  <select value={f.val} onChange={(e) => f.set(e.target.value)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]">
                     {f.ops.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
                   </select>
                 </label>
@@ -12913,35 +12913,35 @@ function CrmAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompens
         {/* Indicadores gerenciais (8 cards) */}
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {[
-            { t: "Clientes identificados", v: String(dados.length),        ic: "👥", c: "text-white" },
-            { t: "Com pedidos",           v: String(comPedidos),          ic: "🔥", c: "text-blue-300" },
-            { t: "Faturamento",           v: formatCurrency(totalGeral),  ic: "💰", c: "text-emerald-300" },
-            { t: "Ticket médio",          v: formatCurrency(ticketGeral), ic: "🧾", c: "text-gold-300" },
-            { t: "Recorrentes",           v: String(recorrentes),         ic: "🔁", c: "text-blue-300" },
-            { t: "VIP",                   v: String(vips),                ic: "⭐", c: "text-gold-300" },
-            { t: "Inativos",              v: String(inativos),            ic: "💤", c: "text-red-300" },
-            { t: "Pontos distribuídos",   v: pontosDistribuidos.toLocaleString("pt-BR"), sub: "fidelidade (créditos)", ic: "⭐", c: "text-gold-300", small: true },
-            { t: "Maior cliente",         v: maiorCliente && maiorCliente.total > 0 ? maiorCliente.nome : "—", sub: maiorCliente && maiorCliente.total > 0 ? `${formatCurrency(maiorCliente.total)} · ${maiorCliente.qtd} ped.` : "sem vendas", ic: "🏆", c: "text-emerald-300", small: true },
+            { t: "Clientes identificados", v: String(dados.length),        ic: "👥", c: "text-[var(--pp-text)]" },
+            { t: "Com pedidos",           v: String(comPedidos),          ic: "🔥", c: "text-[var(--pp-text)]" },
+            { t: "Faturamento",           v: formatCurrency(totalGeral),  ic: "💰", c: "text-[#5E8C31]" },
+            { t: "Ticket médio",          v: formatCurrency(ticketGeral), ic: "🧾", c: "text-[var(--pp-text)]" },
+            { t: "Recorrentes",           v: String(recorrentes),         ic: "🔁", c: "text-[var(--pp-text)]" },
+            { t: "VIP",                   v: String(vips),                ic: "⭐", c: "text-[#8A4A10]" },
+            { t: "Inativos",              v: String(inativos),            ic: "💤", c: "text-[#C81E4A]" },
+            { t: "Pontos distribuídos",   v: pontosDistribuidos.toLocaleString("pt-BR"), sub: "fidelidade (créditos)", ic: "⭐", c: "text-[var(--pp-text)]", small: true },
+            { t: "Maior cliente",         v: maiorCliente && maiorCliente.total > 0 ? maiorCliente.nome : "—", sub: maiorCliente && maiorCliente.total > 0 ? `${formatCurrency(maiorCliente.total)} · ${maiorCliente.qtd} ped.` : "sem vendas", ic: "🏆", c: "text-[#5E8C31]", small: true },
           ].map((k) => (
-            <div key={k.t} className="rounded-2xl border border-white/[0.06] bg-slate-950/40 px-4 py-3">
-              <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-500"><span className="h-1 w-1 shrink-0 rounded-full bg-gold-400/70" />{k.t}</p>
-              <p className={`mt-0.5 font-black ${k.small ? "truncate text-base" : "text-lg"} ${k.c}`}>{k.v}</p>
-              {k.sub && <p className="truncate text-[10px] text-slate-500">{k.sub}</p>}
+            <div key={k.t} className="rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+              <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]"><span className="h-1 w-1 shrink-0 rounded-full bg-[#012E46]/40" />{k.t}</p>
+              <p className={`mt-0.5 font-semibold ${k.small ? "truncate text-base" : "text-lg"} ${k.c}`}>{k.v}</p>
+              {k.sub && <p className="truncate text-[10px] text-[var(--pp-text-muted)]">{k.sub}</p>}
             </div>
           ))}
         </div>
-        <p className="mt-2 text-[11px] text-slate-500">Indicadores e histórico calculados sobre: <b className="text-slate-300">{rotuloPeriodo}</b> · {totalPedidos} pedido(s) no período.</p>
+        <p className="mt-2 text-[11px] text-[var(--pp-text-muted)]">Indicadores e histórico calculados sobre: <b className="text-[var(--pp-text-body)]">{rotuloPeriodo}</b> · {totalPedidos} pedido(s) no período.</p>
       </div>
 
       {/* Resumo inteligente */}
       {insights.length > 0 && (
-        <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5">
-          <h3 className="page-title text-base font-bold text-white">Resumo inteligente</h3>
+        <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+          <h3 className="page-title text-base font-semibold text-[var(--pp-text)]">Resumo inteligente</h3>
           <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {insights.map((ins, i) => (
-              <div key={i} className={`rounded-2xl border bg-slate-950/40 p-3 ${ins.cls}`}>
-                <p className="text-[10px] font-bold uppercase tracking-widest opacity-80">{ins.cat}</p>
-                <p className="mt-1 text-xs leading-5 text-slate-300">{ins.txt}</p>
+              <div key={i} className={`rounded-2xl border bg-white p-3 ${ins.cls}`}>
+                <p className="text-[10px] font-semibold uppercase tracking-widest opacity-80">{ins.cat}</p>
+                <p className="mt-1 text-xs leading-5 text-[var(--pp-text-body)]">{ins.txt}</p>
               </div>
             ))}
           </div>
@@ -12950,25 +12950,25 @@ function CrmAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompens
 
       {/* Retenção + oportunidades */}
       <div className="grid gap-5 lg:grid-cols-2">
-        <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5">
-          <h3 className="page-title text-base font-bold text-white">📊 Retenção de clientes</h3>
+        <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+          <h3 className="page-title text-base font-semibold text-[var(--pp-text)]">📊 Retenção de clientes</h3>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[
-              { t: "Taxa de recorrência", v: `${taxaRecorrencia}%`, c: "text-blue-300" },
-              { t: "Tempo médio entre pedidos", v: tempoMedioEntrePedidos != null ? `${tempoMedioEntrePedidos} dias` : "—", c: "text-white" },
-              { t: "Em risco", v: String(emRisco), c: "text-orange-300" },
-              { t: "Recuperáveis", v: String(recuperaveis), c: "text-gold-300" },
+              { t: "Taxa de recorrência", v: `${taxaRecorrencia}%`, c: "text-[var(--pp-text)]" },
+              { t: "Tempo médio entre pedidos", v: tempoMedioEntrePedidos != null ? `${tempoMedioEntrePedidos} dias` : "—", c: "text-[var(--pp-text)]" },
+              { t: "Em risco", v: String(emRisco), c: "text-[#C81E4A]" },
+              { t: "Recuperáveis", v: String(recuperaveis), c: "text-[#8A4A10]" },
             ].map((k) => (
-              <div key={k.t} className="rounded-2xl border border-white/[0.06] bg-slate-950/40 px-3 py-2.5">
-                <p className={`page-title text-xl font-bold ${k.c}`}>{k.v}</p>
-                <p className="mt-0.5 text-[10px] leading-tight text-slate-500">{k.t}</p>
+              <div key={k.t} className="rounded-2xl border border-[var(--pp-border)] bg-white px-3 py-2.5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+                <p className={`page-title text-xl font-semibold ${k.c}`}>{k.v}</p>
+                <p className="mt-0.5 text-[10px] leading-tight text-[var(--pp-text-muted)]">{k.t}</p>
               </div>
             ))}
           </div>
-          <p className="mt-3 text-[11px] text-slate-500">Novos no período: <b className="text-emerald-300">{novos}</b> · Retornaram: <b className="text-blue-300">{retornaram}</b>.</p>
+          <p className="mt-3 text-[11px] text-[var(--pp-text-muted)]">Novos no período: <b className="text-[#3F6420]">{novos}</b> · Retornaram: <b className="text-[var(--pp-text-body)]">{retornaram}</b>.</p>
         </div>
-        <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5">
-          <h3 className="page-title text-base font-bold text-white">🎯 Oportunidades identificadas</h3>
+        <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+          <h3 className="page-title text-base font-semibold text-[var(--pp-text)]">🎯 Oportunidades identificadas</h3>
           <ul className="mt-3 space-y-2 text-sm">
             {[
               { ic: "⭐", t: `${vips} VIP(s)`, d: "Criar campanha exclusiva para os clientes de maior frequência.", seg: "vip" },
@@ -12978,9 +12978,9 @@ function CrmAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompens
               { ic: "🔁", t: `${recorrentes} recorrente(s)`, d: "Inserir no programa de fidelidade.", seg: "recorrente" },
             ].map((o) => (
               <li key={o.t}>
-                <button onClick={() => { setSegmento(o.seg); setFiltrosAbertos(true); }} className="flex w-full items-start gap-2 rounded-2xl border border-white/10 bg-slate-950/40 px-3 py-2.5 text-left transition hover:bg-white/[0.04]">
+                <button onClick={() => { setSegmento(o.seg); setFiltrosAbertos(true); }} className="flex w-full items-start gap-2 rounded-2xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-left transition hover:bg-[rgba(1,46,70,0.04)]">
                   <span className="mt-0.5 shrink-0">{o.ic}</span>
-                  <span><b className="text-white">{o.t}</b> <span className="text-slate-400">— {o.d}</span></span>
+                  <span><b className="text-[var(--pp-text)]">{o.t}</b> <span className="text-[var(--pp-text-muted)]">— {o.d}</span></span>
                 </button>
               </li>
             ))}
@@ -12988,16 +12988,16 @@ function CrmAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompens
         </div>
       </div>
 
-      <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5">
+      <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
         {/* Busca + ordenação */}
         <div className="mb-4 flex flex-col gap-2 sm:flex-row">
           <div className="relative flex-1">
-            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"><IconBusca /></span>
+            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
             <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome ou telefone..."
-              className="w-full rounded-2xl border border-white/10 bg-slate-950/70 py-3 pl-11 pr-4 text-sm text-white outline-none focus:border-gold-400/60" />
+              className="w-full rounded-2xl border border-[var(--pp-border)] bg-white py-3 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]" />
           </div>
           <select value={ordem} onChange={(e) => setOrdem(e.target.value)}
-            className="rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white outline-none focus:border-gold-400/60">
+            className="rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]">
             <option value="pedidos">Mais pedidos</option>
             <option value="valor">Maior faturamento</option>
             <option value="ticket">Maior ticket médio</option>
@@ -13017,10 +13017,10 @@ function CrmAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompens
         {filtrados.length === 0 && (
           <div className="py-12 text-center">
             <p className="text-4xl">👤</p>
-            <p className="mt-2 text-sm font-bold text-slate-400">{clientes.length === 0 ? "Ainda não existem pedidos identificados para este período." : (termo ? "Nenhum cliente encontrado com esse nome ou telefone." : "Nenhum cliente encontrado para os filtros selecionados.")}</p>
+            <p className="mt-2 text-sm font-semibold text-[var(--pp-text-muted)]">{clientes.length === 0 ? "Ainda não existem pedidos identificados para este período." : (termo ? "Nenhum cliente encontrado com esse nome ou telefone." : "Nenhum cliente encontrado para os filtros selecionados.")}</p>
             {clientes.length === 0 && (
-              <p className="mx-auto mt-1 max-w-md text-xs text-slate-500">
-                Os clientes entram aqui automaticamente quando pedem pelo <b className="text-slate-300">cardápio digital externo</b> informando nome e telefone. Divulgue o link em <b className="text-slate-300">Cadastros → Cardápio externo</b>.
+              <p className="mx-auto mt-1 max-w-md text-xs text-[var(--pp-text-muted)]">
+                Os clientes entram aqui automaticamente quando pedem pelo <b className="text-[var(--pp-text-body)]">cardápio digital externo</b> informando nome e telefone. Divulgue o link em <b className="text-[var(--pp-text-body)]">Cadastros → Cardápio externo</b>.
               </p>
             )}
           </div>
@@ -13030,19 +13030,19 @@ function CrmAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompens
         {viewMode === "ranking" && filtrados.length > 0 && (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-sm">
-              <thead><tr className="border-b border-white/10 text-left text-[10px] font-bold uppercase tracking-widest text-gold-400/70"><th className="px-3 py-2.5">#</th><th className="px-3 py-2.5">Cliente</th><th className="px-3 py-2.5 text-center">Pedidos</th><th className="px-3 py-2.5 text-right">Faturamento</th><th className="px-3 py-2.5 text-right">Ticket médio</th><th className="px-3 py-2.5 text-right">Último pedido</th><th className="px-3 py-2.5">Classificação</th></tr></thead>
+              <thead><tr className="border-b border-[var(--pp-border)] text-left text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]"><th className="px-3 py-2.5">#</th><th className="px-3 py-2.5">Cliente</th><th className="px-3 py-2.5 text-center">Pedidos</th><th className="px-3 py-2.5 text-right">Faturamento</th><th className="px-3 py-2.5 text-right">Ticket médio</th><th className="px-3 py-2.5 text-right">Último pedido</th><th className="px-3 py-2.5">Classificação</th></tr></thead>
               <tbody>
                 {filtrados.map((c, i) => {
                   const tag = segmentosDoCliente(c)[0];
                   return (
-                    <tr key={c.telefone + c.id} className="cursor-pointer border-b border-white/5 hover:bg-white/[0.04]" onClick={() => { setViewMode("lista"); setAberto(c.telefone); }}>
-                      <td className="px-3 py-2.5 font-black text-gold-300">{i + 1}º</td>
-                      <td className="px-3 py-2.5 font-bold text-white">{c.nome}</td>
-                      <td className="px-3 py-2.5 text-center text-slate-300">{c.qtd}</td>
-                      <td className="px-3 py-2.5 text-right font-semibold text-emerald-300">{formatCurrency(c.total)}</td>
-                      <td className="px-3 py-2.5 text-right text-slate-300">{formatCurrency(c.ticket)}</td>
-                      <td className="px-3 py-2.5 text-right text-slate-400">{c.ultimo ? tempoRelativo(c.ultimo) : "—"}</td>
-                      <td className="px-3 py-2.5"><span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-black ${tag.cls}`}>{tag.t}</span></td>
+                    <tr key={c.telefone + c.id} className="cursor-pointer border-b border-[var(--pp-border)] hover:bg-[rgba(1,46,70,0.03)]" onClick={() => { setViewMode("lista"); setAberto(c.telefone); }}>
+                      <td className={`px-3 py-2.5 font-semibold ${i === 0 ? "text-[#F38525]" : "text-[var(--pp-text)]"}`}>{i + 1}º</td>
+                      <td className="px-3 py-2.5 font-semibold text-[var(--pp-text)]">{c.nome}</td>
+                      <td className="px-3 py-2.5 text-center text-[var(--pp-text-body)]">{c.qtd}</td>
+                      <td className="px-3 py-2.5 text-right font-semibold text-[#3F6420]">{formatCurrency(c.total)}</td>
+                      <td className="px-3 py-2.5 text-right text-[var(--pp-text-body)]">{formatCurrency(c.ticket)}</td>
+                      <td className="px-3 py-2.5 text-right text-[var(--pp-text-muted)]">{c.ultimo ? tempoRelativo(c.ultimo) : "—"}</td>
+                      <td className="px-3 py-2.5"><span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold ${tag.cls}`}>{tag.t}</span></td>
                     </tr>
                   );
                 })}
@@ -13056,69 +13056,69 @@ function CrmAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompens
             const exp = aberto === c.telefone;
             const tags = segmentosDoCliente(c);
             return (
-              <div key={c.telefone + c.id} className="rounded-3xl border border-white/10 bg-slate-950/40 overflow-hidden">
-                <button onClick={() => setAberto(exp ? null : c.telefone)} className="flex w-full items-center gap-3 p-3.5 text-left hover:bg-white/[0.04] transition">
+              <div key={c.telefone + c.id} className="rounded-3xl border border-[var(--pp-border)] bg-white overflow-hidden">
+                <button onClick={() => setAberto(exp ? null : c.telefone)} className="flex w-full items-center gap-3 p-3.5 text-left transition hover:bg-[rgba(1,46,70,0.03)]">
                   {/* Avatar com a inicial */}
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-500/15 text-base font-black uppercase text-blue-300">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[rgba(1,46,70,0.08)] text-base font-semibold uppercase text-[#012E46]">
                     {(c.nome || "?").trim().charAt(0)}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <p className="truncate font-black text-white">{c.nome}</p>
-                      {tags.map((t, i) => <span key={i} className={`shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-black ${t.cls}`}>{t.t}</span>)}
+                      <p className="truncate font-semibold text-[var(--pp-text)]">{c.nome}</p>
+                      {tags.map((t, i) => <span key={i} className={`shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-semibold ${t.cls}`}>{t.t}</span>)}
                     </div>
-                    <p className="truncate text-xs text-slate-400">
+                    <p className="truncate text-xs text-[var(--pp-text-muted)]">
                       📱 {formatarTelefone(c.telefone)}
                       {c.ultimo ? ` · último pedido ${tempoRelativo(c.ultimo)}` : (c.criadoEm ? ` · cadastrado em ${new Date(c.criadoEm).toLocaleDateString("pt-BR")}` : "")}
                     </p>
                     {c.qtd > 0 && (
-                      <p className="mt-0.5 hidden truncate text-[11px] text-slate-500 sm:block">
+                      <p className="mt-0.5 hidden truncate text-[11px] text-[var(--pp-text-muted)] sm:block">
                         {c.favorito ? `❤️ ${c.favorito.nome}` : ""}{c.favorito ? " · " : ""}🕒 {c.horario} · 📍 {c.canal}
                       </p>
                     )}
                   </div>
                   <div className="hidden shrink-0 text-right sm:block">
-                    <p className="text-xs text-slate-500">Ticket médio</p>
-                    <p className="text-sm font-black text-amber-300">{c.qtd > 0 ? formatCurrency(c.ticket) : "—"}</p>
+                    <p className="text-xs text-[var(--pp-text-muted)]">Ticket médio</p>
+                    <p className="text-sm font-semibold text-[var(--pp-text)]">{c.qtd > 0 ? formatCurrency(c.ticket) : "—"}</p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="text-sm font-black text-white">{c.qtd} pedido(s)</p>
-                    <p className="text-xs font-bold text-emerald-300">{formatCurrency(c.total)}</p>
+                    <p className="text-sm font-semibold text-[var(--pp-text)]">{c.qtd} pedido(s)</p>
+                    <p className="text-xs font-semibold text-[#3F6420]">{formatCurrency(c.total)}</p>
                   </div>
-                  {c.pontos > 0 && <span className="hidden shrink-0 rounded-full border border-gold-400/30 bg-gold-400/10 px-2.5 py-1 text-[11px] font-black text-gold-300 sm:inline">⭐ {c.pontos} pts</span>}
-                  <span className={`shrink-0 text-slate-500 transition-transform ${exp ? "rotate-180" : ""}`}>▾</span>
+                  {c.pontos > 0 && <span className="hidden shrink-0 rounded-full border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.12)] px-2.5 py-1 text-[11px] font-semibold text-[#8A4A10] sm:inline">⭐ {c.pontos} pts</span>}
+                  <span className={`shrink-0 text-[var(--pp-text-muted)] transition-transform ${exp ? "rotate-180" : ""}`}>▾</span>
                 </button>
                 {exp && (
-                  <div className="border-t border-white/10 bg-slate-950/60 p-3 space-y-2">
+                  <div className="border-t border-[var(--pp-border)] bg-[rgba(1,46,70,0.03)] p-3 space-y-2">
                     {/* Resumo do cliente */}
                     <div className="flex flex-wrap items-center gap-2">
                       {c.favorito && (
-                        <span className="rounded-full border border-gold-400/20 bg-gold-500/10 px-3 py-1 text-[11px] font-bold text-gold-300">
+                        <span className="rounded-full border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.12)] px-3 py-1 text-[11px] font-semibold text-[#8A4A10]">
                           ❤️ Favorito: {c.favorito.nome} ({c.favorito.qtd}×)
                         </span>
                       )}
                       {c.criadoEm && (
-                        <span className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-[11px] font-bold text-slate-400">
+                        <span className="rounded-full border border-[var(--pp-border)] bg-white px-3 py-1 text-[11px] font-semibold text-[var(--pp-text-muted)]">
                           Cliente desde {new Date(c.criadoEm).toLocaleDateString("pt-BR")}
                         </span>
                       )}
                       <a href={linkWhats(c.telefone)} target="_blank" rel="noopener noreferrer"
-                        className="ml-auto rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-[11px] font-black text-emerald-300 hover:bg-emerald-500/25 transition">
+                        className="ml-auto rounded-full border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] px-3 py-1 text-[11px] font-semibold text-[#3F6420] transition hover:bg-[rgba(94,140,49,0.2)]">
                         💬 Chamar no WhatsApp
                       </a>
                     </div>
                     {/* Análise do cliente + ação sugerida */}
                     {c.qtd > 0 && (
                       <div className="grid gap-2 sm:grid-cols-2">
-                        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-xs text-slate-300">
-                          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Análise</p>
-                          <p className="mt-1">Faturamento: <b className="text-emerald-300">{formatCurrency(c.total)}</b> · Ticket médio: <b className="text-gold-300">{formatCurrency(c.ticket)}</b></p>
-                          <p>Frequência: {c.intervaloMedio != null ? <b className="text-white">compra a cada ~{c.intervaloMedio} dia(s)</b> : "—"}{c.diasSemComprar != null ? ` · há ${c.diasSemComprar} dia(s) sem comprar` : ""}</p>
-                          <p>Horário: <b className="text-white">{c.horario}</b> · Origem: <b className="text-white">{c.canal}</b></p>
+                        <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3 text-xs text-[var(--pp-text-body)]">
+                          <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Análise</p>
+                          <p className="mt-1">Faturamento: <b className="text-[#3F6420]">{formatCurrency(c.total)}</b> · Ticket médio: <b className="text-[var(--pp-text)]">{formatCurrency(c.ticket)}</b></p>
+                          <p>Frequência: {c.intervaloMedio != null ? <b className="text-[var(--pp-text)]">compra a cada ~{c.intervaloMedio} dia(s)</b> : "—"}{c.diasSemComprar != null ? ` · há ${c.diasSemComprar} dia(s) sem comprar` : ""}</p>
+                          <p>Horário: <b className="text-[var(--pp-text)]">{c.horario}</b> · Origem: <b className="text-[var(--pp-text)]">{c.canal}</b></p>
                         </div>
-                        <div className="rounded-2xl border border-gold-400/25 bg-gold-400/[0.06] p-3">
-                          <p className="text-[10px] font-bold uppercase tracking-widest text-gold-300/80">💡 Ação sugerida</p>
-                          <p className="mt-1 text-sm leading-5 text-slate-200">{acaoSugerida(c)}</p>
+                        <div className="rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] p-3">
+                          <p className="text-[10px] font-semibold uppercase tracking-widest text-[#8A4A10]">💡 Ação sugerida</p>
+                          <p className="mt-1 text-sm leading-5 text-[var(--pp-text-body)]">{acaoSugerida(c)}</p>
                         </div>
                       </div>
                     )}
@@ -13126,27 +13126,27 @@ function CrmAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompens
                     {lancarPontos && (
                       <FidelidadePainelCliente cliente={c} pontos={c.pontos} recompensas={fidRecompensas} lancarPontos={lancarPontos} />
                     )}
-                    {c.pedidos.length === 0 && <p className="text-xs text-slate-500">Sem pedidos registrados.</p>}
+                    {c.pedidos.length === 0 && <p className="text-xs text-[var(--pp-text-muted)]">Sem pedidos registrados.</p>}
                     {c.pedidos.map((o) => {
                       const totalPedido = o.items.reduce((a, i) => a + i.price * i.quantity, 0);
                       return (
-                        <div key={o.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                        <div key={o.id} className="rounded-2xl border border-[var(--pp-border)] bg-white p-3">
                           <div className="mb-1 flex flex-wrap items-center justify-between gap-1">
-                            <span className="text-xs font-bold uppercase tracking-widest text-slate-500">
+                            <span className="text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">
                               {o.id} • {new Date(o.createdAtISO).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
                               {o.table ? ` • ${o.table}` : ""}{o.command ? ` • ${o.command}` : ""}
                             </span>
                             <span className="flex items-center gap-1.5">
-                              <span className={`rounded-full px-2 py-0.5 text-[10px] font-black ${o.paymentStatus === "paid" ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}`}>
+                              <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${o.paymentStatus === "paid" ? "bg-[rgba(94,140,49,0.15)] text-[#3F6420]" : "bg-[rgba(243,133,37,0.15)] text-[#8A4A10]"}`}>
                                 {o.paymentStatus === "paid" ? "✓ Pago" : "Em aberto"}
                               </span>
-                              <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-black ${statusMap[o.status]?.chip}`}>{STATUS_TABLET_LABEL[o.status] || statusMap[o.status]?.label}</span>
+                              <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${statusMap[o.status]?.chip}`}>{STATUS_TABLET_LABEL[o.status] || statusMap[o.status]?.label}</span>
                             </span>
                           </div>
-                          {o.items.map((it, idx) => <div key={idx} className="flex justify-between text-sm py-0.5"><span className="text-slate-300"><b className="text-white">{it.quantity}×</b> {it.name}</span><span className="font-bold text-white">{formatCurrency(it.price * it.quantity)}</span></div>)}
-                          <div className="mt-1.5 flex justify-between border-t border-white/10 pt-1.5 text-sm">
-                            <span className="font-bold text-slate-400">Total do pedido</span>
-                            <span className="font-black text-emerald-300">{formatCurrency(totalPedido)}</span>
+                          {o.items.map((it, idx) => <div key={idx} className="flex justify-between text-sm py-0.5"><span className="text-[var(--pp-text-body)]"><b className="text-[var(--pp-text)]">{it.quantity}×</b> {it.name}</span><span className="font-semibold text-[var(--pp-text)]">{formatCurrency(it.price * it.quantity)}</span></div>)}
+                          <div className="mt-1.5 flex justify-between border-t border-[var(--pp-border)] pt-1.5 text-sm">
+                            <span className="font-semibold text-[var(--pp-text-muted)]">Total do pedido</span>
+                            <span className="font-semibold text-[#3F6420]">{formatCurrency(totalPedido)}</span>
                           </div>
                         </div>
                       );
@@ -13170,42 +13170,42 @@ function ConfigCrmModal({ cfg, onSalvar, onFechar }) {
   useScrollLock();
   const [f, setF] = useState({ vipPedidos: cfg.vipPedidos, vipValor: cfg.vipValor, inatividadeDias: cfg.inatividadeDias });
   const num = (v, min = 1) => Math.max(min, Math.round(Number(String(v).replace(/\D/g, "")) || 0));
-  const inp = "w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-2.5 text-sm font-bold text-white outline-none focus:border-gold-400/60";
+  const inp = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]";
   return (
     <div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-6">
-      <div className="flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-[2rem] border border-white/10 bg-slate-950 shadow-2xl sm:rounded-[2rem]">
-        <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-          <h2 className="page-title text-lg font-black text-white">⚙ Configurar CRM</h2>
-          <button onClick={onFechar} className="rounded-2xl border border-white/10 bg-white/[0.08] px-4 py-2 text-sm font-black text-slate-300">Fechar ✕</button>
+      <div className="flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-[2rem] border border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-[2rem]">
+        <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-5 py-4">
+          <h2 className="page-title text-lg font-semibold text-[var(--pp-text)]">⚙ Configurar CRM</h2>
+          <button onClick={onFechar} className="rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--pp-text)] hover:bg-[rgba(1,46,70,0.04)]">Fechar ✕</button>
         </div>
         <div className="pp-overscroll-contain flex-1 space-y-5 overflow-y-auto px-5 py-4">
-          <p className="text-sm text-slate-400">Ajuste as regras que classificam os clientes. As mudanças refletem na segmentação, nos indicadores e nas campanhas.</p>
+          <p className="text-sm text-[var(--pp-text-muted)]">Ajuste as regras que classificam os clientes. As mudanças refletem na segmentação, nos indicadores e nas campanhas.</p>
 
-          <div className="rounded-2xl border border-gold-400/25 bg-gold-400/[0.05] p-4">
-            <p className="text-sm font-black text-gold-200">⭐ Cliente VIP</p>
-            <p className="mt-0.5 text-xs text-slate-400">É VIP quando atingir <b className="text-white">qualquer</b> um dos critérios:</p>
+          <div className="rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] p-4">
+            <p className="text-sm font-semibold text-[#8A4A10]">⭐ Cliente VIP</p>
+            <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">É VIP quando atingir <b className="text-[var(--pp-text)]">qualquer</b> um dos critérios:</p>
             <div className="mt-3 grid grid-cols-2 gap-3">
-              <label><span className="mb-1 block text-[11px] font-bold uppercase tracking-widest text-slate-500">Nº de pedidos ≥</span>
+              <label><span className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Nº de pedidos ≥</span>
                 <input inputMode="numeric" value={f.vipPedidos} onChange={(e) => setF({ ...f, vipPedidos: num(e.target.value) })} className={inp} /></label>
-              <label><span className="mb-1 block text-[11px] font-bold uppercase tracking-widest text-slate-500">Faturamento (R$) ≥</span>
+              <label><span className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Faturamento (R$) ≥</span>
                 <input inputMode="numeric" value={f.vipValor} onChange={(e) => setF({ ...f, vipValor: num(e.target.value) })} className={inp} /></label>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-red-400/25 bg-red-500/[0.05] p-4">
-            <p className="text-sm font-black text-red-200">💤 Cliente inativo</p>
-            <p className="mt-0.5 text-xs text-slate-400">É inativo quando estiver sem comprar há mais de:</p>
+          <div className="rounded-2xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.06)] p-4">
+            <p className="text-sm font-semibold text-[#C81E4A]">💤 Cliente inativo</p>
+            <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">É inativo quando estiver sem comprar há mais de:</p>
             <label className="mt-3 block">
-              <span className="mb-1 block text-[11px] font-bold uppercase tracking-widest text-slate-500">Dias sem comprar &gt;</span>
+              <span className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Dias sem comprar &gt;</span>
               <input inputMode="numeric" value={f.inatividadeDias} onChange={(e) => setF({ ...f, inatividadeDias: num(e.target.value) })} className={inp} />
             </label>
           </div>
 
-          <button onClick={() => setF({ ...CRM_CFG_PADRAO })} className="text-xs font-bold text-slate-400 underline hover:text-slate-200">↺ Restaurar padrão (5 pedidos · R$ 200 · 30 dias)</button>
+          <button onClick={() => setF({ ...CRM_CFG_PADRAO })} className="text-xs font-semibold text-[var(--pp-text-muted)] underline hover:text-[var(--pp-text)]">↺ Restaurar padrão (5 pedidos · R$ 200 · 30 dias)</button>
         </div>
-        <div className="flex items-center justify-end gap-2 border-t border-white/10 px-5 py-4" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 1rem)" }}>
-          <button onClick={onFechar} className="rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-2.5 text-sm font-bold text-slate-300 hover:bg-white/10">Cancelar</button>
-          <button onClick={() => onSalvar({ vipPedidos: num(f.vipPedidos), vipValor: num(f.vipValor), inatividadeDias: num(f.inatividadeDias) })} className="rounded-2xl bg-gold-400 px-5 py-2.5 text-sm font-black text-blue-950 hover:bg-gold-300">Salvar regras</button>
+        <div className="flex items-center justify-end gap-2 border-t border-[var(--pp-border)] px-5 py-4" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 1rem)" }}>
+          <button onClick={onFechar} className="rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--pp-text)] hover:bg-[rgba(1,46,70,0.04)]">Cancelar</button>
+          <button onClick={() => onSalvar({ vipPedidos: num(f.vipPedidos), vipValor: num(f.vipValor), inatividadeDias: num(f.inatividadeDias) })} className="rounded-2xl bg-[#012E46] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0B4561]">Salvar regras</button>
         </div>
       </div>
     </div>
@@ -13243,51 +13243,51 @@ function CampanhaModal({ clientes = [], rotuloSegmento = "Todos", onFechar }) {
 
   return (
     <div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-6">
-      <div className="flex max-h-[92dvh] w-full max-w-2xl flex-col rounded-t-[2rem] border border-white/10 bg-slate-950 shadow-2xl sm:rounded-[2rem]">
-        <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+      <div className="flex max-h-[92dvh] w-full max-w-2xl flex-col rounded-t-[2rem] border border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-[2rem]">
+        <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-5 py-4">
           <div>
-            <h2 className="page-title text-lg font-black text-white">✨ Criar campanha</h2>
-            <p className="text-xs text-slate-400">Segmento: <b className="text-gold-300">{rotuloSegmento}</b> · {comTel.length} cliente(s) com WhatsApp</p>
+            <h2 className="page-title text-lg font-semibold text-[var(--pp-text)]">✨ Criar campanha</h2>
+            <p className="text-xs text-[var(--pp-text-muted)]">Segmento: <b className="text-[#8A4A10]">{rotuloSegmento}</b> · {comTel.length} cliente(s) com WhatsApp</p>
           </div>
-          <button onClick={onFechar} className="rounded-2xl border border-white/10 bg-white/[0.08] px-4 py-2 text-sm font-black text-slate-300">Fechar ✕</button>
+          <button onClick={onFechar} className="rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--pp-text)] hover:bg-[rgba(1,46,70,0.04)]">Fechar ✕</button>
         </div>
 
         <div className="pp-overscroll-contain flex-1 overflow-y-auto px-5 py-4">
-          <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-slate-500">Modelos prontos</p>
+          <p className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Modelos prontos</p>
           <div className="mb-3 flex flex-wrap gap-1.5">
             {TEMPLATES.map((t) => <FilterChip key={t.t} size="sm" selected={msg === t.m} label={t.t} onClick={() => setMsg(t.m)} />)}
           </div>
 
-          <p className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Mensagem <span className="font-normal normal-case text-slate-500">(use <code className="rounded bg-white/10 px-1 text-gold-300">{"{nome}"}</code> para personalizar)</span></p>
-          <textarea value={msg} onChange={(e) => setMsg(e.target.value)} rows={4} className="mt-1 w-full resize-none rounded-2xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-white outline-none focus:border-gold-400/60" />
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Mensagem <span className="font-normal normal-case text-[var(--pp-text-muted)]">(use <code className="rounded bg-[rgba(1,46,70,0.08)] px-1 text-[#012E46]">{"{nome}"}</code> para personalizar)</span></p>
+          <textarea value={msg} onChange={(e) => setMsg(e.target.value)} rows={4} className="mt-1 w-full resize-none rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]" />
           <div className="mt-2 flex items-center justify-between gap-2">
-            <p className="text-[11px] text-slate-500">Pré-visualização: <span className="text-slate-300">“{personalizar(comTel[0]?.nome || "Maria Silva")}”</span></p>
-            <button onClick={copiarMsg} className="shrink-0 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-white/10">{copiado ? "Copiado ✓" : "Copiar mensagem"}</button>
+            <p className="text-[11px] text-[var(--pp-text-muted)]">Pré-visualização: <span className="text-[var(--pp-text-body)]">“{personalizar(comTel[0]?.nome || "Maria Silva")}”</span></p>
+            <button onClick={copiarMsg} className="shrink-0 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--pp-text)] hover:bg-[rgba(1,46,70,0.04)]">{copiado ? "Copiado ✓" : "Copiar mensagem"}</button>
           </div>
 
           <div className="mt-4 flex items-center justify-between">
-            <p className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Destinatários ({comTel.length})</p>
-            <button onClick={exportarContatos} disabled={comTel.length === 0} className="rounded-xl border border-white/10 bg-white/[0.06] px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-white/10 disabled:opacity-40">📤 Exportar lista</button>
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Destinatários ({comTel.length})</p>
+            <button onClick={exportarContatos} disabled={comTel.length === 0} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--pp-text)] hover:bg-[rgba(1,46,70,0.04)] disabled:opacity-40">📤 Exportar lista</button>
           </div>
           <div className="mt-2 space-y-1.5">
-            {comTel.length === 0 && <p className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-6 text-center text-sm text-slate-500">Nenhum cliente com telefone neste segmento. Ajuste os filtros do CRM antes de criar a campanha.</p>}
+            {comTel.length === 0 && <p className="rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.03)] px-4 py-6 text-center text-sm text-[var(--pp-text-muted)]">Nenhum cliente com telefone neste segmento. Ajuste os filtros do CRM antes de criar a campanha.</p>}
             {comTel.map((c) => {
               const jaEnviado = enviados.has(c.telefone);
               return (
-                <div key={c.telefone} className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-slate-900/50 px-4 py-2.5">
+                <div key={c.telefone} className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-white">{c.nome || "Cliente"}</p>
-                    <p className="text-[11px] text-slate-500">📞 {telMasc(c.telefone)} · {c.qtd} pedido(s)</p>
+                    <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{c.nome || "Cliente"}</p>
+                    <p className="text-[11px] text-[var(--pp-text-muted)]">📞 {telMasc(c.telefone)} · {c.qtd} pedido(s)</p>
                   </div>
-                  <button onClick={() => abrirWhats(c)} className={`shrink-0 rounded-xl px-3 py-2 text-xs font-black transition active:scale-95 ${jaEnviado ? "border border-emerald-400/30 bg-emerald-500/10 text-emerald-300" : "bg-emerald-500 text-white hover:bg-emerald-400"}`}>{jaEnviado ? "✓ Enviado" : "💬 Enviar"}</button>
+                  <button onClick={() => abrirWhats(c)} className={`shrink-0 rounded-xl px-3 py-2 text-xs font-semibold transition active:scale-95 ${jaEnviado ? "border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" : "bg-[#5E8C31] text-white hover:bg-[#4F761F]"}`}>{jaEnviado ? "✓ Enviado" : "💬 Enviar"}</button>
                 </div>
               );
             })}
           </div>
         </div>
 
-        <div className="border-t border-white/10 px-5 py-3" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 0.75rem)" }}>
-          <p className="text-center text-[11px] text-slate-500">💡 O WhatsApp abre uma conversa por vez (limitação do navegador). Clique em “Enviar” para cada cliente — a mensagem já vai personalizada com o nome.</p>
+        <div className="border-t border-[var(--pp-border)] px-5 py-3" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 0.75rem)" }}>
+          <p className="text-center text-[11px] text-[var(--pp-text-muted)]">💡 O WhatsApp abre uma conversa por vez (limitação do navegador). Clique em “Enviar” para cada cliente — a mensagem já vai personalizada com o nome.</p>
         </div>
       </div>
     </div>
