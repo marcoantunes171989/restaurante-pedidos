@@ -17332,21 +17332,21 @@ function ConfiguracoesAdmin({ lojaInfo }) {
       />
 
       <ParametrosCaixa key={lojaInfo?.id ?? "sem-loja"} supabase={supabase} lojaId={lojaInfo?.id ?? null} semBanco={(
-        <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-6">
-          <h3 className="page-title text-base font-bold tracking-tight text-white">Taxa de serviço</h3>
-          <p className="mt-1 text-sm text-slate-400">Configure como a taxa de serviço será sugerida/cobrada no caixa. A regra definida aqui será aplicada automaticamente no fechamento.</p>
-          <label className="mt-4 flex items-center justify-between gap-2 cursor-pointer">
-            <span className="text-sm font-bold text-slate-200">Cobrar taxa de serviço</span>
+        <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
+          <h3 className="text-base font-semibold text-[var(--pp-text)]">Taxa de serviço</h3>
+          <p className="mt-1 text-sm text-[var(--pp-text-body)]">Configure como a taxa de serviço será sugerida/cobrada no caixa. A regra definida aqui será aplicada automaticamente no fechamento.</p>
+          <label className="mt-4 flex min-h-11 items-center justify-between gap-2 cursor-pointer">
+            <span className="text-sm font-semibold text-[var(--pp-text)]">Cobrar taxa de serviço</span>
             <input type="checkbox" checked={taxaCfg.enabled} onChange={(e) => atualizarTaxa({ enabled: e.target.checked })} className="h-5 w-5 accent-[#012E46]" />
           </label>
-          <label className="mt-3 block">
-            <span className="mb-1 block text-xs font-bold uppercase tracking-widest text-slate-500">Percentual da taxa</span>
+          <label className="mt-3 block max-w-40">
+            <span className="mb-1 block text-xs font-semibold text-[var(--pp-text-body)]">Percentual da taxa</span>
             <input type="number" min="0" max="100" step="1" value={taxaCfg.percent}
               onChange={(e) => atualizarTaxa({ percent: Math.max(0, Number(e.target.value) || 0) })}
-              className="w-32 rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2 text-white outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[#012E46]/10" />
+              className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
           </label>
           <div className="mt-3">
-            <span className="mb-1.5 block text-xs font-bold uppercase tracking-widest text-slate-500">Regra de cobrança</span>
+            <span className="mb-1.5 block text-xs font-semibold text-[var(--pp-text-body)]">Regra de cobrança</span>
             <div className="flex flex-wrap gap-2">
               {[["fixa", "Fixa"], ["opcional", "Opcional"], ["nao_cobrar", "Não cobrar"]].map(([id, label]) => (
                 <FilterChip key={id} size="sm" selected={taxaCfg.chargingRule === id} label={label} onClick={() => atualizarTaxa({ chargingRule: id })} />
@@ -17354,7 +17354,7 @@ function ConfiguracoesAdmin({ lojaInfo }) {
             </div>
           </div>
           <div className="mt-3">
-            <span className="mb-1.5 block text-xs font-bold uppercase tracking-widest text-slate-500">Estratégia no pagamento parcial</span>
+            <span className="mb-1.5 block text-xs font-semibold text-[var(--pp-text-body)]">Estratégia no pagamento parcial</span>
             <div className="flex flex-wrap gap-2">
               {[["proporcional_itens", "Proporcional aos itens"], ["proporcional_valor", "Proporcional ao valor"], ["manual", "Manual"], ["nao_ratear", "Não ratear"]].map(([id, label]) => (
                 <FilterChip key={id} size="sm" selected={taxaCfg.partialStrategy === id} label={label} onClick={() => atualizarTaxa({ partialStrategy: id })} />
