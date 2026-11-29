@@ -101,7 +101,7 @@ export default function CopilotoIA({ orders = [], products = [], pesquisas = [],
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#012E46]" style={{ color: "#FFFFFF" }}><Bot className="h-5 w-5" aria-hidden="true" /></span>
             <div className="min-w-0">
               <h1 className="page-title text-xl font-semibold tracking-tight text-[#012E46]">Copiloto IA</h1>
-              <p className="truncate text-xs text-[#667085]" data-testid="copiloto-loja">Respostas com os dados de <b className="font-semibold text-[#012E46]">{lojaNome || "sua loja"}</b></p>
+              <p className="truncate text-xs text-[var(--pp-text-muted)]" data-testid="copiloto-loja">Respostas com os dados de <b className="font-semibold text-[#012E46]">{lojaNome || "sua loja"}</b></p>
             </div>
           </div>
           <SituacaoDados dados={dados} />
@@ -115,9 +115,9 @@ export default function CopilotoIA({ orders = [], products = [], pesquisas = [],
         <form onSubmit={enviar} className="flex flex-col gap-2 sm:flex-row" role="search">
           <label className="relative min-w-0 flex-1">
             <span className="sr-only">Pergunte ou busque na loja</span>
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#98A2B3]" aria-hidden="true" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--pp-text-muted)]" aria-hidden="true" />
             <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Pergunte ou busque um produto, cliente, cupom ou mesa" maxLength={300}
-              className="pdv-toque min-h-12 w-full rounded-2xl border border-[#D8E0E5] bg-white pl-10 pr-3 text-sm text-[#1F2933] outline-none focus:border-[#012E46]" />
+              className="pdv-toque min-h-12 w-full rounded-2xl border border-[var(--pp-border)] bg-white pl-10 pr-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
           </label>
           <button type="submit" disabled={!texto.trim() || ocupado}
             className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#012E46] px-5 text-sm font-semibold transition-opacity disabled:opacity-40" style={{ color: "#FFFFFF" }}>
@@ -127,7 +127,7 @@ export default function CopilotoIA({ orders = [], products = [], pesquisas = [],
         <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Perguntas prontas">
           {PERGUNTAS.map((p) => (
             <button key={p.id} type="button" onClick={() => perguntarPronta(p)}
-              className="min-h-9 rounded-full border border-[#D8E0E5] bg-white px-3.5 text-xs font-semibold text-[#012E46] transition-colors hover:border-[#012E46] hover:bg-[#F4F7F8]">
+              className="min-h-9 rounded-full border border-[var(--pp-border)] bg-white px-3.5 text-xs font-semibold text-[#012E46] transition-colors hover:border-[#012E46] hover:bg-[rgba(1,46,70,0.04)]">
               {p.rotulo}
             </button>
           ))}
@@ -142,29 +142,29 @@ export default function CopilotoIA({ orders = [], products = [], pesquisas = [],
 
       <div className="space-y-3" aria-live="polite">
         {conversa.map((m) => (
-          <article key={m.chave} className="pp-menu rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]" data-testid="copiloto-resposta">
-            <p className="text-xs font-semibold text-[#667085]">{m.pergunta}</p>
+          <article key={m.chave} className="pp-menu rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]" data-testid="copiloto-resposta">
+            <p className="text-xs font-semibold text-[var(--pp-text-muted)]">{m.pergunta}</p>
             {m.local && (
               <>
                 <h2 className="mt-1 text-[15px] font-semibold text-[#012E46]">{m.local.titulo}</h2>
-                <p className="mt-1 text-sm leading-relaxed text-[#1F2933]">{m.local.resposta}</p>
+                <p className="mt-1 text-sm leading-relaxed text-[var(--pp-text)]">{m.local.resposta}</p>
                 {m.local.itens.length > 0 && (
-                  <ul className="mt-2 divide-y divide-[#F1F4F6] rounded-xl border border-[#EEF2F4]">
-                    {m.local.itens.map((item) => <li key={item} className="px-3 py-2 text-[13px] text-[#344054] [overflow-wrap:anywhere]">{item}</li>)}
+                  <ul className="mt-2 divide-y divide-[#F1F4F6] rounded-xl border border-[var(--pp-border)]">
+                    {m.local.itens.map((item) => <li key={item} className="px-3 py-2 text-[13px] text-[var(--pp-text-body)] [overflow-wrap:anywhere]">{item}</li>)}
                   </ul>
                 )}
               </>
             )}
-            {m.carregandoIA && <p role="status" className="mt-2 flex items-center gap-2 text-sm text-[#667085]"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Consultando a IA…</p>}
-            {m.erroIA && <p className="mt-2 text-sm text-[#9A4D0B]">{m.erroIA}</p>}
+            {m.carregandoIA && <p role="status" className="mt-2 flex items-center gap-2 text-sm text-[var(--pp-text-muted)]"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Consultando a IA…</p>}
+            {m.erroIA && <p className="mt-2 text-sm text-[#8A4A10]">{m.erroIA}</p>}
             {m.ia && (
-              <div className="mt-3 rounded-xl bg-[#F4F7F8] p-3">
-                <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#667085]"><Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Análise da IA</p>
-                <p className="mt-1 text-sm leading-relaxed text-[#1F2933]">{m.ia.summary}</p>
+              <div className="mt-3 rounded-xl bg-[rgba(1,46,70,0.04)] p-3">
+                <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]"><Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Análise da IA</p>
+                <p className="mt-1 text-sm leading-relaxed text-[var(--pp-text)]">{m.ia.summary}</p>
                 {m.ia.recommendations?.length > 0 && (
-                  <ul className="mt-2 list-disc space-y-1 pl-4 text-[13px] text-[#344054]">{m.ia.recommendations.slice(0, 3).map((r) => <li key={r}>{r}</li>)}</ul>
+                  <ul className="mt-2 list-disc space-y-1 pl-4 text-[13px] text-[var(--pp-text-body)]">{m.ia.recommendations.slice(0, 3).map((r) => <li key={r}>{r}</li>)}</ul>
                 )}
-                {m.ia.limitations?.length > 0 && <p className="mt-2 text-[11px] text-[#667085]">Limite dos dados: {m.ia.limitations[0]}</p>}
+                {m.ia.limitations?.length > 0 && <p className="mt-2 text-[11px] text-[var(--pp-text-muted)]">Limite dos dados: {m.ia.limitations[0]}</p>}
               </div>
             )}
             <div className="mt-3 flex flex-wrap gap-2">
@@ -177,7 +177,7 @@ export default function CopilotoIA({ orders = [], products = [], pesquisas = [],
       </div>
 
       {conversa.length === 0 && (
-        <p className="pb-4 text-center text-xs text-[#667085]">Toque em uma pergunta pronta ou escreva a sua. Nada é estimado: sem dado, a resposta avisa.</p>
+        <p className="pb-4 text-center text-xs text-[var(--pp-text-muted)]">Toque em uma pergunta pronta ou escreva a sua. Nada é estimado: sem dado, a resposta avisa.</p>
       )}
     </div>
   );
