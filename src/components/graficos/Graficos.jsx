@@ -112,7 +112,13 @@ export function Minigrafico({ valores = [], cor = CORES.petroleo }) {
   );
 }
 
-export function Indicador({ rotulo, valor, detalhe = null, variacao = null, comparadoA = "", inverter = false, serie = null, icone: Icone = null, alerta = false }) {
+/** Selo pequeno de participação (ex.: "108% do período anterior"). tom: "bom" | "neutro". */
+export function SeloParticipacao({ texto, tom = "neutro" }) {
+  const classe = tom === "bom" ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]";
+  return <span className={cx("inline-flex w-fit items-center rounded-full px-2 py-0.5 text-[11px] font-semibold", classe)}>{texto}</span>;
+}
+
+export function Indicador({ rotulo, valor, detalhe = null, variacao = null, comparadoA = "", inverter = false, serie = null, selo = null, icone: Icone = null, alerta = false }) {
   return (
     <article className={cx("flex min-w-0 flex-col gap-1 rounded-2xl border bg-white p-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-4", alerta ? "border-[#F38525]" : "border-[#E5E7EB]")}>
       <div className="flex items-start justify-between gap-2">
@@ -122,7 +128,7 @@ export function Indicador({ rotulo, valor, detalhe = null, variacao = null, comp
       <p className="font-semibold leading-tight tracking-tight text-[#012E46] [overflow-wrap:anywhere]" style={{ fontSize: "clamp(1.05rem, 5.2vw, 1.25rem)" }}>{valor}</p>
       <Variacao valor={variacao} comparadoA={comparadoA} inverter={inverter} />
       {detalhe && <p className="text-[11px] leading-snug text-[#667085]">{detalhe}</p>}
-      {serie && <div className="mt-auto pt-1"><Minigrafico valores={serie} /></div>}
+      {selo ? <div className="mt-auto pt-1">{selo}</div> : serie && <div className="mt-auto pt-1"><Minigrafico valores={serie} /></div>}
     </article>
   );
 }

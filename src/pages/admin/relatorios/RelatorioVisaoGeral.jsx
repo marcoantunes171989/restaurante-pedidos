@@ -9,6 +9,7 @@ import {
   LinkCartao,
   MapaCalor,
   Ranking,
+  SeloParticipacao,
 } from "../../../components/graficos/Graficos.jsx";
 import { CORES } from "../../../components/graficos/cores.js";
 import {
@@ -51,13 +52,17 @@ export default function RelatorioVisaoGeral({ orders, filtrados, products, perio
 
   const comparadoA = rotuloComparacao(periodo);
   const delta = (campo) => (anterior ? variacaoPct(atual[campo], anterior[campo]) : null);
+  const participacaoAnterior = anterior && anterior.faturamento > 0 ? (atual.faturamento / anterior.faturamento) * 100 : null;
 
   return (
     <div className="space-y-3">
       <GradeIndicadores colunas={6}>
         <Indicador rotulo="Faturamento" valor={formatCurrency(atual.faturamento)} icone={Banknote}
-          variacao={delta("faturamento")} comparadoA={comparadoA} serie={serie.pontos.map((p) => p.valor)}
-          detalhe={`Produtos: ${formatCurrency(atual.subtotal)}`} />
+          variacao={delta("faturamento")} comparadoA={comparadoA}
+          detalhe={`Produtos: ${formatCurrency(atual.subtotal)}`}
+          selo={participacaoAnterior != null && (
+            <SeloParticipacao tom={participacaoAnterior >= 100 ? "bom" : "neutro"} texto={`${Math.round(participacaoAnterior)}% do período anterior`} />
+          )} />
         <Indicador rotulo="Pedidos pagos" valor={inteiro(atual.qtdPagos)} icone={CircleCheck}
           variacao={delta("qtdPagos")} comparadoA={comparadoA}
           detalhe={atual.pctPagos == null ? null : `${Math.round(atual.pctPagos)}% de ${inteiro(atual.totalPedidos)} pedido(s)`} />
@@ -85,9 +90,9 @@ export default function RelatorioVisaoGeral({ orders, filtrados, products, perio
               ["Média por dia", formatCurrency(diario.mediaDiaria), `em ${diario.dias} dia(s)`],
               ["Dias com venda", inteiro(diario.diasComVenda), `de ${diario.dias}`],
             ].map(([rotulo, valor, sub]) => (
-              <div key={rotulo} className="rounded-xl bg-[#F8FAFC] px-3 py-2">
-                <dt className="text-[10px] font-semibold uppercase tracking-wide text-[#667085]">{rotulo}</dt>
-                <dd className="text-base font-semibold text-[#012E46]">{valor} <span className="text-[11px] font-semibold text-[#667085]">{sub}</span></dd>
+              <div key={rotulo} className="rounded-xl bg-[rgba(1,46,70,0.035)] px-3 py-2">
+                <dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{rotulo}</dt>
+                <dd className="text-base font-semibold text-[#012E46]">{valor} <span className="text-[11px] font-semibold text-[var(--pp-text-muted)]">{sub}</span></dd>
               </div>
             ))}
           </dl>
@@ -131,7 +136,7 @@ export default function RelatorioVisaoGeral({ orders, filtrados, products, perio
         </Cartao>
       </div>
 
-      <p className="text-center text-xs text-[#667085]">
+      <p className="text-center text-xs text-[var(--pp-text-muted)]">
         Produtos, categorias e curva ABC estão no <LinkCartao onClick={irParaVendas}>relatório de Vendas</LinkCartao>
       </p>
     </div>
