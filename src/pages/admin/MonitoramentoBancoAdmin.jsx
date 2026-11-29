@@ -50,9 +50,9 @@ function formatarHora(data) {
 
 function Barra({ valor, max, tom = "azul" }) {
   const pct = max > 0 ? Math.min(100, Math.round((valor / max) * 100)) : 0;
-  const cores = { azul: "bg-[#012E46]", laranja: "bg-[#F38525]" };
+  const cores = { azul: "bg-[#012E46]", laranja: "bg-[rgba(243,133,37,1)]" };
   return (
-    <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F3F4F6]">
+    <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--pp-border)]">
       <div className={`h-full rounded-full ${cores[tom]}`} style={{ width: `${pct}%` }} />
     </div>
   );
@@ -60,9 +60,9 @@ function Barra({ valor, max, tom = "azul" }) {
 
 function Metrica({ rotulo, valor }) {
   return (
-    <div className="rounded-xl border border-[#D1D5DB] bg-[#F9FAFB] p-3">
-      <p className="text-[11px] font-bold uppercase tracking-wide text-[#6B7280]">{rotulo}</p>
-      <p className="mt-1 text-lg font-black text-[#111111]">{valor}</p>
+    <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{rotulo}</p>
+      <p className="mt-1 text-lg font-semibold text-[var(--pp-text)]">{valor}</p>
     </div>
   );
 }
@@ -101,7 +101,7 @@ function GraficoLinha({ pontos, max, cor }) {
           <polyline key={i} points={seg.join(" ")} fill="none" stroke={cor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         ))}
       </svg>
-      <div className="mt-0.5 flex justify-between text-[10px] text-[#9CA3AF]">
+      <div className="mt-0.5 flex justify-between text-[10px] text-[var(--pp-text-muted)]">
         <span>{formatarHora(primeira)}</span>
         <span>{formatarHora(meio)}</span>
         <span>{formatarHora(ultima)}</span>
@@ -119,16 +119,16 @@ function ResumoJanela({ pontos }) {
   return (
     <div className="grid grid-cols-3 gap-2 text-center">
       <div>
-        <p className="text-[10px] uppercase tracking-wide text-[#6B7280]">Mín</p>
-        <p className="text-sm font-bold text-[#111111]">{min}</p>
+        <p className="text-[10px] uppercase tracking-wide text-[var(--pp-text-muted)]">Mín</p>
+        <p className="text-sm font-semibold text-[var(--pp-text)]">{min}</p>
       </div>
       <div>
-        <p className="text-[10px] uppercase tracking-wide text-[#6B7280]">Média</p>
-        <p className="text-sm font-bold text-[#111111]">{media.toFixed(1)}</p>
+        <p className="text-[10px] uppercase tracking-wide text-[var(--pp-text-muted)]">Média</p>
+        <p className="text-sm font-semibold text-[var(--pp-text)]">{media.toFixed(1)}</p>
       </div>
       <div>
-        <p className="text-[10px] uppercase tracking-wide text-[#6B7280]">Máx</p>
-        <p className="text-sm font-bold text-[#111111]">{max}</p>
+        <p className="text-[10px] uppercase tracking-wide text-[var(--pp-text-muted)]">Máx</p>
+        <p className="text-sm font-semibold text-[var(--pp-text)]">{max}</p>
       </div>
     </div>
   );
@@ -199,46 +199,46 @@ export default function MonitoramentoBancoAdmin() {
       />
 
       {erro && (
-        <div role="alert" className="rounded-2xl border border-[#F3C1CE] bg-[#FDF0F3] px-4 py-2.5 text-[12px] font-semibold text-[#9F1239]">
+        <div role="alert" className="rounded-2xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-4 py-2.5 text-[12px] font-semibold text-[#C81E4A]">
           {erro}
         </div>
       )}
 
-      <p className="text-[11px] text-[#6B7280]">
+      <p className="text-[11px] text-[var(--pp-text-muted)]">
         Cada ambiente mostra só os próprios dados (HML mostra HML, PROD mostra PROD) — mais simples e mais
         seguro que um ambiente ler o outro. Sem CPU/memória: o Postgres não expõe isso por SQL comum.
       </p>
 
       {!dados ? (
-        <p className="text-sm text-[#6B7280]">Carregando…</p>
+        <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p>
       ) : !dados.ok ? (
-        <div className="rounded-2xl border border-[#F3C1CE] bg-[#FDF0F3] px-4 py-3 text-sm font-semibold text-[#9F1239]">
+        <div className="rounded-2xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-4 py-3 text-sm font-semibold text-[#C81E4A]">
           {ERROS[dados.error] || ERROS.METRICAS_INDISPONIVEIS}
         </div>
       ) : (
-        <article className="flex flex-col gap-4 rounded-2xl border border-[#D1D5DB] bg-white p-4 sm:p-5">
+        <article className="flex flex-col gap-4 rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${dados.ambiente === "producao" ? "bg-[#012E46] text-white" : "bg-[#F38525]/10 text-[#F38525]"}`}>
+              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${dados.ambiente === "producao" ? "bg-[#012E46] text-white" : "bg-[rgba(243,133,37,0.1)] text-[rgba(243,133,37,1)]"}`}>
                 <Database className="h-4 w-4" />
               </span>
-              <p className="text-sm font-bold uppercase tracking-wider text-[#6B7280]">{nomeAmbiente}</p>
+              <p className="text-sm font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">{nomeAmbiente}</p>
             </div>
-            <span className="inline-flex items-center gap-1 rounded-full border border-[#B8DFC4] bg-[#F0FDF4] px-2.5 py-1 text-[11px] font-bold text-[#166534]">
+            <span className="inline-flex items-center gap-1 rounded-full border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] px-2.5 py-1 text-[11px] font-semibold text-[#3F6420]">
               <Activity className="h-3 w-3" /> ao vivo · 2s
             </span>
           </div>
 
-          <div className="flex items-center gap-2 rounded-xl border border-[#D1D5DB] bg-[#F9FAFB] p-3">
-            <Users className="h-4 w-4 text-[#6B7280]" />
-            <p className="text-sm text-[#6B7280]">Usuários online agora</p>
-            <p className="ml-auto text-xl font-black text-[#111111]">{dados.usuariosOnline ?? "—"}</p>
+          <div className="flex items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white p-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+            <Users className="h-4 w-4 text-[var(--pp-text-muted)]" />
+            <p className="text-sm text-[var(--pp-text-muted)]">Usuários online agora</p>
+            <p className="ml-auto text-xl font-semibold text-[var(--pp-text)]">{dados.usuariosOnline ?? "—"}</p>
           </div>
 
           <div>
-            <div className="mb-1 flex items-center justify-between text-xs text-[#6B7280]">
+            <div className="mb-1 flex items-center justify-between text-xs text-[var(--pp-text-muted)]">
               <span>Conexões (janela visível: {historico.length * (INTERVALO_MS / 1000)}s)</span>
-              <span className="font-semibold text-[#111111]">{dados.conexoesAtivas ?? "—"} / {dados.conexoesMax ?? "—"}</span>
+              <span className="font-semibold text-[var(--pp-text)]">{dados.conexoesAtivas ?? "—"} / {dados.conexoesMax ?? "—"}</span>
             </div>
             <GraficoLinha pontos={historico} max={dados.conexoesMax || 1} cor={cor} />
             <div className="mt-2">
