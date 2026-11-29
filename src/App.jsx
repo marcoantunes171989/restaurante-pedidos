@@ -14886,16 +14886,16 @@ function CuponsAdmin({ cupons = [], cuponsErro = "", addCupom, editarCupom, togg
           { valor: totalEsgotados, rotulo: "esgotados", tom: totalEsgotados ? "erro" : "gold" },
         ]} />
 
-      <section className="rounded-[1.75rem] border border-[#012E46]/10 bg-white p-4 shadow-sm sm:p-5" aria-label={emEdicao ? "Editar cupom" : "Novo cupom"}>
+      <section className="rounded-[1.75rem] border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5" aria-label={emEdicao ? "Editar cupom" : "Novo cupom"}>
         <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
-          <div><h3 className="text-base font-black text-[#012E46]">{emEdicao ? "Editar cupom" : "Novo cupom"}</h3><p className="mt-0.5 text-xs text-slate-500">Campos com regras de aplicação são conferidos novamente no fechamento.</p></div>
-          {emEdicao && <span className="rounded-full bg-[#F38525]/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#9A4B0C]">Modo de edição</span>}
+          <div><h3 className="text-base font-semibold text-[#012E46]">{emEdicao ? "Editar cupom" : "Novo cupom"}</h3><p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Campos com regras de aplicação são conferidos novamente no fechamento.</p></div>
+          {emEdicao && <span className="rounded-full bg-[rgba(1,46,70,0.08)] px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#012E46]">Modo de edição</span>}
         </div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <CampoCupom label="Código" valor={form.codigo} onChange={(v) => setForm({ ...form, codigo: v.toUpperCase().replace(/\s/g, "") })} placeholder="PRIME10" />
           <div>
-            <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#012E46]/60">Tipo de desconto</label>
-            <select value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })} className="w-full rounded-xl border border-[#012E46]/15 bg-[#F7FAFC] px-3 py-2.5 text-sm text-[#012E46] outline-none transition focus:border-[#F38525] focus:bg-white focus:ring-4 focus:ring-[#F38525]/10">
+            <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Tipo de desconto</label>
+            <select value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })} className="w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]">
               <option value="percentual">Percentual (%)</option>
               <option value="valor">Valor fixo (R$)</option>
             </select>
@@ -14904,8 +14904,8 @@ function CuponsAdmin({ cupons = [], cuponsErro = "", addCupom, editarCupom, togg
           <CampoCupom label="Consumo mínimo (R$)" valor={form.minimoCompra} onChange={(v) => setForm({ ...form, minimoCompra: v })} placeholder="0,00" />
           <CampoCupom label="Quantidade disponível" valor={form.quantidadeTotal} onChange={(v) => setForm({ ...form, quantidadeTotal: v.replace(/\D/g, "") })} placeholder="vazio = ilimitado" />
           <div>
-            <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#012E46]/60">Utilização</label>
-            <select value={form.canal} onChange={(e) => setForm({ ...form, canal: e.target.value })} className="w-full rounded-xl border border-[#012E46]/15 bg-[#F7FAFC] px-3 py-2.5 text-sm text-[#012E46] outline-none transition focus:border-[#F38525] focus:bg-white focus:ring-4 focus:ring-[#F38525]/10">
+            <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Utilização</label>
+            <select value={form.canal} onChange={(e) => setForm({ ...form, canal: e.target.value })} className="w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]">
               <option value="ambos">Interno e externo</option>
               <option value="interno">Somente interno (mesa)</option>
               <option value="externo">Somente externo (delivery)</option>
@@ -14917,14 +14917,14 @@ function CuponsAdmin({ cupons = [], cuponsErro = "", addCupom, editarCupom, togg
           <CampoCupom label="Horário final" tipo="time" valor={form.horaFim} onChange={(v) => setForm({ ...form, horaFim: v })} />
           <CampoCupom label="Descrição" valor={form.descricao} onChange={(v) => setForm({ ...form, descricao: v })} placeholder="Campanha Pedido Prime" />
         </div>
-        {percentualInvalido && <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">O percentual máximo permitido é 100%.</p>}
+        {percentualInvalido && <p className="mt-3 rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.12)] px-3 py-2 text-xs font-semibold text-[#8A4A10]">O percentual máximo permitido é 100%.</p>}
         {feedback && (
           <p
             role="status"
             className={`mt-3 rounded-xl border px-3 py-2 text-sm font-semibold ${
               feedback.tipo === "ok"
-                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700"
-                : "border-rose-500/30 bg-rose-500/10 text-rose-700"
+                ? "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] text-[#3F6420]"
+                : "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] text-[#C81E4A]"
             }`}
           >
             {feedback.texto}
@@ -14935,7 +14935,7 @@ function CuponsAdmin({ cupons = [], cuponsErro = "", addCupom, editarCupom, togg
             type="button"
             disabled={!podeSalvar}
             onClick={salvar}
-            className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-[#F38525] px-5 text-sm font-black text-white transition hover:bg-[#df741b] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+            className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-[#012E46] px-5 text-sm font-semibold text-white transition hover:bg-[#0B4561] disabled:cursor-not-allowed disabled:bg-[rgba(1,46,70,0.12)] disabled:text-[var(--pp-text-muted)]"
           >
             {salvando ? "Salvando…" : emEdicao ? "Salvar cupom" : "Criar cupom"}
           </button>
@@ -14943,27 +14943,23 @@ function CuponsAdmin({ cupons = [], cuponsErro = "", addCupom, editarCupom, togg
             <button
               type="button"
               onClick={() => { setEditandoId(null); setForm(VAZIO); setFeedback(null); }}
-              className="rounded-xl border border-[#012E46]/15 bg-white px-4 py-2 text-sm font-bold text-[#012E46] hover:bg-slate-50"
+              className="rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.04)]"
             >
               Cancelar
             </button>
           )}
         </div>
-        <p className="mt-3 rounded-xl bg-[#012E46]/[0.04] px-3 py-2 text-[11px] leading-5 text-slate-600"><b className="text-[#012E46]">Como funciona:</b> o código é salvo em maiúsculas. O PDV valida canal, vigência, horário, consumo mínimo e quantidade ao aplicar e no fechamento. Horário vazio significa qualquer hora do dia.</p>
+        <p className="mt-3 rounded-xl bg-[rgba(1,46,70,0.04)] px-3 py-2 text-[11px] leading-5 text-[var(--pp-text-muted)]"><b className="text-[#012E46]">Como funciona:</b> o código é salvo em maiúsculas. O PDV valida canal, vigência, horário, consumo mínimo e quantidade ao aplicar e no fechamento. Horário vazio significa qualquer hora do dia.</p>
       </section>
 
       {cuponsErro ? (
-        <div className="rounded-[2rem] border border-rose-300 bg-rose-50 py-14 text-center shadow-sm">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/10 text-rose-600"><IconPromocao /></span>
-          <p className="mt-3 font-black text-rose-700">Falha ao carregar os cupons.</p>
-          <p className="mx-auto max-w-md px-4 text-sm text-rose-600">{cuponsErro}</p>
+        <div className="rounded-[2rem] border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.06)] py-14 text-center shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[rgba(200,30,74,0.12)] text-[#C81E4A]"><IconPromocao /></span>
+          <p className="mt-3 font-semibold text-[#C81E4A]">Falha ao carregar os cupons.</p>
+          <p className="mx-auto max-w-md px-4 text-sm text-[#C81E4A]">{cuponsErro}</p>
         </div>
       ) : cupons.length === 0 ? (
-        <div className="rounded-[2rem] border border-[#012E46]/10 bg-white py-14 text-center shadow-sm">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F38525]/10 text-[#F38525]"><IconPromocao /></span>
-          <p className="mt-3 font-black text-[#012E46]">Nenhum cupom cadastrado.</p>
-          <p className="text-sm text-slate-500">Crie um código para o caixa aplicar no fechamento da conta.</p>
-        </div>
+        <EmptyState icone={<IconPromocao />} titulo="Nenhum cupom cadastrado." dica="Crie um código para o caixa aplicar no fechamento da conta." />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {cupons.map((c) => {
@@ -14971,20 +14967,20 @@ function CuponsAdmin({ cupons = [], cuponsErro = "", addCupom, editarCupom, togg
             const esgotado = restantes != null && restantes <= 0;
             const canalLabel = c.canal === "interno" ? "Interno (mesa)" : c.canal === "externo" ? "Externo (delivery)" : "Interno e externo";
             return (
-              <article key={c.id} className={`flex flex-col rounded-[1.5rem] border bg-white p-5 shadow-sm transition hover:shadow-md ${c.ativo && !esgotado ? "border-[#F38525]/40" : "border-[#012E46]/10 opacity-75"}`}>
+              <article key={c.id} className={`flex flex-col rounded-[1.5rem] border bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:-translate-y-0.5 hover:shadow-md ${c.ativo && !esgotado ? "border-[rgba(1,46,70,0.35)]" : "border-[var(--pp-border)] opacity-75"}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="truncate font-black tracking-wide text-[#012E46]">{c.codigo}</p>
-                    <p className="truncate text-xs text-slate-400">{c.descricao || "Sem descrição"}</p>
+                    <p className="truncate font-semibold tracking-wide text-[#012E46]">{c.codigo}</p>
+                    <p className="truncate text-xs text-[var(--pp-text-muted)]">{c.descricao || "Sem descrição"}</p>
                   </div>
-                  <span className="shrink-0 rounded-lg bg-[#F38525]/10 px-2.5 py-1 text-xs font-black text-[#9A4B0C]">
+                  <span className="shrink-0 rounded-lg bg-[rgba(243,133,37,0.12)] px-2.5 py-1 text-xs font-semibold text-[#8A4A10]">
                     {c.tipo === "valor" ? formatCurrency(c.valor) : `${c.valor}%`}
                   </span>
                 </div>
-                <ul className="mt-3 flex-1 space-y-1 text-xs leading-5 text-slate-500">
+                <ul className="mt-3 flex-1 space-y-1 text-xs leading-5 text-[var(--pp-text-muted)]">
                   <li>Utilização: <strong className="text-[#012E46]">{canalLabel}</strong></li>
                   <li>Usados: <strong className="text-[#012E46]">{c.quantidadeUsada || 0}</strong>{c.quantidadeTotal != null ? ` de ${c.quantidadeTotal}` : " (ilimitado)"}</li>
-                  {restantes != null && <li className={esgotado ? "text-rose-400" : ""}>Disponíveis: <strong>{restantes}</strong></li>}
+                  {restantes != null && <li className={esgotado ? "text-[#C81E4A]" : ""}>Disponíveis: <strong>{restantes}</strong></li>}
                   {c.minimoCompra > 0 && <li>Mínimo: {formatCurrency(c.minimoCompra)}</li>}
                   {(c.inicioEm || c.fimEm) && (
                     <li>
@@ -14999,10 +14995,10 @@ function CuponsAdmin({ cupons = [], cuponsErro = "", addCupom, editarCupom, togg
                     </li>
                   )}
                 </ul>
-                <div className="mt-4 flex flex-wrap gap-2 border-t border-[#012E46]/10 pt-3">
-                  <button type="button" onClick={() => iniciarEdicao(c)} className="rounded-xl border border-[#F38525]/35 bg-[#F38525]/10 px-3 py-2 text-xs font-bold text-[#9A4B0C] hover:bg-[#F38525]/20">Editar</button>
-                  <button type="button" onClick={() => aoAlternar(c)} className="rounded-xl border border-[#012E46]/15 bg-white px-3 py-2 text-xs font-bold text-[#012E46] hover:bg-slate-50">{c.ativo ? "Desativar" : "Ativar"}</button>
-                  <button type="button" onClick={() => pedirExclusao(c)} className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-100">Excluir</button>
+                <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--pp-border)] pt-3">
+                  <button type="button" onClick={() => iniciarEdicao(c)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-xs font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.04)]">Editar</button>
+                  <button type="button" onClick={() => aoAlternar(c)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-xs font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]">{c.ativo ? "Desativar" : "Ativar"}</button>
+                  <button type="button" onClick={() => pedirExclusao(c)} className="rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-3 py-2 text-xs font-semibold text-[#C81E4A] hover:bg-[rgba(200,30,74,0.16)]">Excluir</button>
                 </div>
               </article>
             );
@@ -15031,13 +15027,13 @@ function CuponsAdmin({ cupons = [], cuponsErro = "", addCupom, editarCupom, togg
 function CampoCupom({ label, valor, onChange, placeholder = "", tipo = "text" }) {
   return (
     <div>
-      <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#012E46]/60">{label}</label>
+      <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">{label}</label>
       <input
         type={tipo}
         value={valor}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-xl border border-[#012E46]/15 bg-[#F7FAFC] px-3 py-2.5 text-sm text-[#012E46] outline-none transition placeholder:text-slate-400 focus:border-[#F38525] focus:bg-white focus:ring-4 focus:ring-[#F38525]/10"
+        className="w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm text-[var(--pp-text)] outline-none transition placeholder:text-[var(--pp-text-muted)] focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]"
       />
     </div>
   );
