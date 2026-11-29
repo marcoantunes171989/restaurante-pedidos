@@ -17257,7 +17257,7 @@ function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = null, onMarcarAna
           rodape={
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
               {erroMarcar && <p className="text-xs font-semibold text-[#C81E4A] sm:mr-auto">Não foi possível salvar agora.</p>}
-              <button onClick={() => copiar(selecionado)} className="flex h-11 items-center justify-center gap-2 rounded-xl border border-[#D0D5DD] px-5 text-sm font-semibold text-[#344054] transition hover:bg-[#F2F4F7] [&>svg]:h-4 [&>svg]:w-4"><IcoCopiar /> {copiado ? "Copiado!" : "Copiar registro"}</button>
+              <button onClick={() => copiar(selecionado)} className="flex h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] px-5 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] [&>svg]:h-4 [&>svg]:w-4"><IcoCopiar /> {copiado ? "Copiado!" : "Copiar registro"}</button>
               <button onClick={() => marcar(selecionado)} disabled={selecionado.analisado || marcando}
                 className="h-11 rounded-xl bg-[#012E46] px-5 text-sm font-semibold text-white transition hover:bg-[#0B4561] disabled:opacity-40">
                 {selecionado.analisado ? "Analisado" : marcando ? "Salvando…" : "Marcar como analisado"}
@@ -17284,17 +17284,17 @@ function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = null, onMarcarAna
               ["Dados anteriores", selecionado.dadosAnteriores],
               ["Dados novos", selecionado.dadosNovos],
             ].map(([label, dados]) => (
-              <div key={label} className="rounded-xl border border-[#E5E7EB] p-3">
-                <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#667085]">{label}</dt>
-                <dd className="mt-1 space-y-1 text-sm text-[#1F2933] [overflow-wrap:anywhere]">
-                  {dados ? Object.entries(dados).map(([k, v]) => <p key={k}><span className="text-[#667085]">{k}:</span> {String(v)}</p>) : "—"}
+              <div key={label} className="rounded-xl border border-[var(--pp-border)] p-3">
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">{label}</dt>
+                <dd className="mt-1 space-y-1 text-sm text-[var(--pp-text)] [overflow-wrap:anywhere]">
+                  {dados ? Object.entries(dados).map(([k, v]) => <p key={k}><span className="text-[var(--pp-text-muted)]">{k}:</span> {String(v)}</p>) : "—"}
                 </dd>
               </div>
             ))}
           </dl>
-          <div className="rounded-xl border border-[#E5E7EB] p-3">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#667085]">Resumo</p>
-            <p className="mt-1 text-sm text-[#1F2933] [overflow-wrap:anywhere]">{selecionado.resumo || "—"}</p>
+          <div className="rounded-xl border border-[var(--pp-border)] p-3">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Resumo</p>
+            <p className="mt-1 text-sm text-[var(--pp-text)] [overflow-wrap:anywhere]">{selecionado.resumo || "—"}</p>
           </div>
         </PainelDetalhe>
       )}
@@ -21524,31 +21524,31 @@ function AccessAdmin({ accesses, accessForm, setAccessForm, addAccess, toggleAcc
       />
 
       {/* Busca + lista */}
-      <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5">
+      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
         <div className="relative mb-4">
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"><IconBusca /></span>
+          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar permissão..."
-            className="w-full rounded-2xl border border-white/10 bg-slate-950/70 py-3 pl-11 pr-4 text-sm text-white outline-none focus:border-gold-400/60" />
+            className="w-full rounded-2xl border border-[var(--pp-border)] bg-white py-3 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
         </div>
         <div className="space-y-2">
           {accesses.length === 0 && (
             <div className="py-10 text-center">
-              <p className="text-sm text-slate-500">Nenhuma permissão cadastrada.</p>
-              <button onClick={abrirCadastro} className="mt-3 rounded-2xl border border-blue-400/30 bg-blue-500/15 px-4 py-2 text-xs font-black text-blue-200 hover:bg-blue-500/25">+ Cadastrar permissão</button>
+              <p className="text-sm text-[var(--pp-text-muted)]">Nenhuma permissão cadastrada.</p>
+              <button onClick={abrirCadastro} className="mt-3 rounded-xl border border-[#012E46]/25 bg-[rgba(1,46,70,0.08)] px-4 py-2 text-xs font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.14)]">+ Cadastrar permissão</button>
             </div>
           )}
-          {accesses.length > 0 && filtrados.length === 0 && <p className="py-6 text-center text-sm text-slate-500">Nenhuma permissão encontrada.</p>}
+          {accesses.length > 0 && filtrados.length === 0 && <p className="py-6 text-center text-sm text-[var(--pp-text-muted)]">Nenhuma permissão encontrada.</p>}
           {filtrados.map((a) => (
-            <div key={a.id} className="flex items-center gap-3 rounded-3xl border border-white/10 bg-slate-950/40 p-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/[0.06] text-lg">🔐</span>
+            <div key={a.id} className="flex items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[rgba(1,46,70,0.08)] text-lg">🔐</span>
               <div className="min-w-0 flex-1">
-                <p className="font-black text-white truncate">{a.label}</p>
-                <p className="text-xs text-slate-400 truncate">
-                  <span className="font-mono text-blue-300">{a.id}</span>{a.type ? ` • ${a.type}` : ""}
+                <p className="font-semibold text-[var(--pp-text)] truncate">{a.label}</p>
+                <p className="text-xs text-[var(--pp-text-muted)] truncate">
+                  <span className="font-mono text-[#012E46]">{a.id}</span>{a.type ? ` • ${a.type}` : ""}
                 </p>
-                {a.desc && <p className="text-[11px] text-slate-500 truncate">{a.desc}</p>}
+                {a.desc && <p className="text-[11px] text-[var(--pp-text-muted)] truncate">{a.desc}</p>}
               </div>
-              <button onClick={() => toggleAccessStatus(a.id)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-black transition ${a.active ? "bg-emerald-500 text-white hover:bg-emerald-600" : "bg-[#C81E4A] text-white hover:bg-[#A8173D]"}`}>{a.active ? "Ativa" : "Inativa"}</button>
+              <button onClick={() => toggleAccessStatus(a.id)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${a.active ? "bg-[#5E8C31] text-white hover:bg-[#4C7227]" : "bg-[#C81E4A] text-white hover:bg-[#A8173D]"}`}>{a.active ? "Ativa" : "Inativa"}</button>
             </div>
           ))}
         </div>
@@ -21561,24 +21561,24 @@ function AccessAdmin({ accesses, accessForm, setAccessForm, addAccess, toggleAcc
 
 // Modal de cadastro de permissão de acesso (mesmo padrão dos demais)
 function PermissaoCadastroModal({ accessForm, setAccessForm, onSalvar, onFechar }) {
-  const inp = "w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-white outline-none focus:border-gold-400/60 placeholder:text-slate-600";
-  const lbl = "mb-1.5 block text-xs font-bold uppercase tracking-widest text-slate-500";
+  const inp = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-4 py-3 text-[var(--pp-text)] outline-none focus:border-[#012E46] placeholder:text-[var(--pp-text-muted)]";
+  const lbl = "mb-1.5 block text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
   const valido = (accessForm.id || "").trim() && (accessForm.label || "").trim();
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4" onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col overflow-hidden rounded-[2rem] border border-white/10 bg-slate-900 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" onClick={onFechar}>
+      <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-6 py-4">
           <div className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-blue-500/15 text-lg">🔐</span>
-            <h2 className="text-lg font-black text-white">Nova permissão</h2>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[rgba(1,46,70,0.08)] text-lg">🔐</span>
+            <h2 className="text-lg font-semibold text-[var(--pp-text)]">Nova permissão</h2>
           </div>
-          <button onClick={onFechar} className="rounded-2xl border border-white/10 bg-white/[0.08] px-4 py-2 text-sm font-black text-slate-300 hover:bg-white/20">✕</button>
+          <button onClick={onFechar} className="rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.04)]">✕</button>
         </div>
         <div className="px-6 py-5 space-y-3">
           <div>
             <label className={lbl}>Código do acesso *</label>
             <input autoFocus value={accessForm.id} onChange={(e) => setAccessForm({ ...accessForm, id: e.target.value })} placeholder="Ex.: relatorios" className={`${inp} font-mono`} />
-            <p className="mt-1 text-[11px] text-slate-500">Sem espaços/acentos — usado internamente para montar o menu.</p>
+            <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">Sem espaços/acentos — usado internamente para montar o menu.</p>
           </div>
           <div>
             <label className={lbl}>Nome do acesso *</label>
@@ -21595,10 +21595,10 @@ function PermissaoCadastroModal({ accessForm, setAccessForm, onSalvar, onFechar 
             </div>
           </div>
         </div>
-        <div className="shrink-0 border-t border-white/10 px-6 py-4 flex gap-3">
-          <button onClick={onFechar} className="flex-1 rounded-2xl border border-white/10 bg-white/[0.06] py-3.5 text-sm font-black text-slate-300 hover:bg-white/10">Cancelar</button>
+        <div className="shrink-0 border-t border-[var(--pp-border)] px-6 py-4 flex gap-3">
+          <button onClick={onFechar} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-3.5 text-sm font-semibold text-[var(--pp-text)] hover:bg-[rgba(1,46,70,0.04)]">Cancelar</button>
           <button onClick={onSalvar} disabled={!valido}
-            className="flex-[2] rounded-2xl bg-blue-500 py-3.5 text-sm font-black text-white hover:bg-blue-400 transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+            className="flex-[2] rounded-xl bg-[#012E46] py-3.5 text-sm font-semibold text-white hover:bg-[#0B4561] transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
             + Cadastrar permissão
           </button>
         </div>
