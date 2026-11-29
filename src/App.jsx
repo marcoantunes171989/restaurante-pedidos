@@ -6807,10 +6807,10 @@ function CommandPalette({ open, onClose, sections = [], onNavigate, onSair }) {
 const SIT_COMANDA = {
   aberta:               { label: "Aberta",            cls: "border-[#F38525]/40 bg-[#F38525]/12 text-[#F38525]" },
   em_preparo:           { label: "Em preparo",        cls: "border-[#012E46]/35 bg-[#012E46]/10 text-[#012E46]" },
-  pronta:               { label: "Pronta",            cls: "border-[#047857]/35 bg-[#059669]/10 text-[#047857]" },
+  pronta:               { label: "Pronta",            cls: "border-[rgba(94,140,49,0.35)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" },
   aguardando_pagamento: { label: "Aguard. pagamento", cls: "border-[#F38525]/40 bg-[#F38525]/12 text-[#012E46]" },
-  finalizada:           { label: "Finalizada",        cls: "border-[#047857]/30 bg-[#059669]/10 text-[#047857]" },
-  cancelada:            { label: "Cancelada",         cls: "border-[#DC2626]/35 bg-[#DC2626]/10 text-[#B91C1C]" },
+  finalizada:           { label: "Finalizada",        cls: "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" },
+  cancelada:            { label: "Cancelada",         cls: "border-[rgba(200,30,74,0.35)] bg-[rgba(200,30,74,0.1)] text-[#C81E4A]" },
 };
 // Rótulo da última movimentação por situação da comanda.
 const MOV_COMANDA = {
@@ -7161,9 +7161,9 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
   const KPIS = [
     { rot: "Pedidos abertos", val: kAbertas, cor: "#F38525", Icone: IconComanda },
     { rot: "Em preparo", val: kPreparo, cor: "#012E46", Icone: IconRecibo },
-    { rot: "Prontos", val: kPronta, cor: "#047857", Icone: IconCheck },
+    { rot: "Prontos", val: kPronta, cor: "#5E8C31", Icone: IconCheck },
     { rot: "Aguardando pagamento", val: kPagto, cor: "#F38525", Icone: IconPagamento },
-    { rot: "Valor em aberto", val: formatCurrency(kValor), cor: "#059669", Icone: IconCarteira },
+    { rot: "Valor em aberto", val: formatCurrency(kValor), cor: "#5E8C31", Icone: IconCarteira },
     { rot: "Tempo médio em aberto", val: kTempo ? fmtDuracaoComanda(kTempo) : "—", cor: "#012E46", Icone: IconRelogio },
   ];
   const horaAtualizacao = `${String(new Date(atualizadoEm).getHours()).padStart(2, "0")}:${String(new Date(atualizadoEm).getMinutes()).padStart(2, "0")}`;
@@ -7182,7 +7182,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-sm text-[var(--pp-text-muted)]"><b className="text-dash-navy">{totalItens}</b> {totalItens === 1 ? "pedido encontrado" : "pedidos encontrados"}</span>
-          <span className="hidden items-center gap-1.5 text-sm text-[var(--pp-text-muted)] sm:inline-flex">Última atualização: hoje às {horaAtualizacao} <span className="h-1.5 w-1.5 rounded-full bg-[#059669]" /></span>
+          <span className="hidden items-center gap-1.5 text-sm text-[var(--pp-text-muted)] sm:inline-flex">Última atualização: hoje às {horaAtualizacao} <span className="h-1.5 w-1.5 rounded-full bg-[#5E8C31]" /></span>
           <button onClick={atualizar} className="inline-flex items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2 text-sm font-bold text-dash-navy transition hover:bg-[var(--pp-bg)]"><IconRelogio /> Atualizar</button>
           <button onClick={exportar} disabled={totalItens === 0} className="btn-laranja inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold disabled:opacity-40"><IconRecibo /> Exportar</button>
         </div>
@@ -7289,7 +7289,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                     }
                     const sit = SIT_COMANDA[g.sit] || SIT_COMANDA.aberta;
                     const acimaMedia = ABERTAS_KEYS.includes(g.sit) && mediaMin > 0 && g.mins > mediaMin;
-                    const corTempo = g.sit === "em_preparo" ? "#012E46" : g.sit === "pronta" ? "#047857" : g.sit === "aguardando_pagamento" ? "#012E46" : acimaMedia ? "#F38525" : "#F38525";
+                    const corTempo = g.sit === "em_preparo" ? "#012E46" : g.sit === "pronta" ? "#3F6420" : g.sit === "aguardando_pagamento" ? "#012E46" : acimaMedia ? "#F38525" : "#F38525";
                     const itensPed = g.pedidos[0]?.items || [];
                     const preview = itensPed.map((it) => `${it.quantity}× ${it.name}`);
                     const previewTxt = preview.slice(0, 2).join(", ") + (preview.length > 2 ? ` +${preview.length - 2}` : "");
@@ -7315,7 +7315,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                         <td className="py-3 pr-3">
                           <p className="font-medium text-dash-navy">{formatCurrency(g.totalComTaxa)}</p>
                           {g.taxa > 0 && <p className="text-[11px] text-[var(--pp-text-muted)]">{formatCurrency(g.total)} + taxa {formatCurrency(g.taxa)}</p>}
-                          <p className={`text-xs font-semibold ${g.sit === "finalizada" ? "text-[#047857]" : g.sit === "aguardando_pagamento" ? "text-[#012E46]" : "text-[var(--pp-text-muted)]"}`}>
+                          <p className={`text-xs font-semibold ${g.sit === "finalizada" ? "text-[#3F6420]" : g.sit === "aguardando_pagamento" ? "text-[#012E46]" : "text-[var(--pp-text-muted)]"}`}>
                             {g.sit === "finalizada" ? `Pago${g.forma ? ` · ${g.forma}` : ""}` : g.sit === "aguardando_pagamento" ? "Pagamento pendente" : g.sit === "cancelada" ? "Cancelada" : "Em aberto"}
                           </p>
                         </td>
@@ -7441,7 +7441,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3">
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--pp-text-muted)]">Financeiro</p>
-                    <p className={`text-sm font-semibold ${g.sit === "finalizada" ? "text-[#047857]" : g.sit === "aguardando_pagamento" ? "text-[#012E46]" : "text-[var(--pp-text-muted)]"}`}>
+                    <p className={`text-sm font-semibold ${g.sit === "finalizada" ? "text-[#3F6420]" : g.sit === "aguardando_pagamento" ? "text-[#012E46]" : "text-[var(--pp-text-muted)]"}`}>
                       {g.sit === "finalizada" ? `Pago${g.forma ? ` · ${g.forma}` : ""}` : g.sit === "aguardando_pagamento" ? "Pagamento pendente" : g.sit === "cancelada" ? "Cancelada" : "Em aberto"}
                     </p>
                   </div>
@@ -16502,7 +16502,7 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
           <p className="mt-1 text-sm text-[var(--pp-text-muted)]">Solicitações dos clientes em tempo real — garçom, conta, ajuda e limpeza.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <span className="hidden items-center gap-1.5 text-sm text-[var(--pp-text-muted)] sm:inline-flex">Última atualização: hoje às {horaAtualizacao} <span className="h-1.5 w-1.5 rounded-full bg-[#059669]" /></span>
+          <span className="hidden items-center gap-1.5 text-sm text-[var(--pp-text-muted)] sm:inline-flex">Última atualização: hoje às {horaAtualizacao} <span className="h-1.5 w-1.5 rounded-full bg-[#5E8C31]" /></span>
           <button onClick={() => setAtualizadoEm(Date.now())} className="inline-flex items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2 text-sm font-bold text-dash-navy transition hover:bg-[var(--pp-bg)]"><IconRelogio /> Atualizar</button>
           <button onClick={() => setAlertasAbertos((v) => !v)} className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-bold transition ${alertasAbertos ? "border-[#F38525] bg-[#F38525]/10 text-[#F38525]" : "border-[#F38525]/40 bg-[#F38525]/8 text-[#F38525] hover:bg-[#F38525]/15"}`}><IconAlerta /> Configurar alertas</button>
         </div>
