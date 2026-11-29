@@ -60,7 +60,7 @@ import {
   fetchImpressoesCozinha, inserirImpressoesCozinha, atualizarImpressaoCozinha, escutarImpressoesCozinha,
   fetchCaixas, fetchMovimentosCaixa, abrirCaixa, registrarMovimentoCaixa, fecharCaixa, escutarCaixas,
   fetchFidelidadeRegras, salvarFidelidadeRegra, fetchFidelidadeRecompensas, inserirRecompensa, excluirRecompensa, atualizarRecompensa, fetchFidelidadeTransacoes, lancarFidelidadeTransacao, lancarPontosManual, escutarFidelidadeTransacoes, escutarFidelidadeRegras,
-  escutarPesquisas,
+  fetchPesquisas, escutarPesquisas,
   fetchChamados, criarChamado, atualizarChamado, escutarChamados,
   fetchAuditoria, registrarAuditoria, escutarAuditoria, marcarAuditoriaAnalisada,
   loginSupabaseAuth, logoutSupabaseAuth, aguardarSessao, getSessionEmail, verificarSessaoAuth,
@@ -923,6 +923,7 @@ export default function RestaurantePedidoApp() {
           opcional(() => fetchFidelidadeTransacoes(null), setFidTransacoes),
           opcional(() => fetchChamados(null), setChamados),
           opcional(() => fetchAuditoria(null), setAuditoria),
+          opcional(fetchPesquisas, setPesquisas),
         ]);
         // Uma busca travada não segura a abertura: segue após 8 s e aplica quando chegar.
         await Promise.race([complementares, new Promise((seguir) => setTimeout(seguir, 8000))]);
