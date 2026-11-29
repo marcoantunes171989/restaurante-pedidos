@@ -14109,7 +14109,7 @@ function LojaAdmin({ lojas, toggleLoja, editarLoja, lojaInfo, criarEmpresa, emit
         />
       )}
       {inativar && (
-        <ConfirmModal
+        <ConfirmModal tema="claro"
           titulo="Inativar empresa?"
           mensagem={`Deseja inativar a empresa "${inativar.nome}" (${inativar.prefixo})? O histórico (produtos, pedidos e usuários) é preservado e a empresa pode ser reativada a qualquer momento. Nenhum dado é apagado.`}
           confirmar="Sim, inativar"
@@ -14257,7 +14257,7 @@ function CategoriaAdmin({ categoriasDb, produtos, setores = [], impressoras = []
         </div>
       )}
       {excluir && contagem(excluir) === 0 && (
-        <ConfirmModal titulo="Excluir categoria?"
+        <ConfirmModal tema="claro" titulo="Excluir categoria?"
           mensagem={`Excluir a categoria "${excluir.nome}"? Esta ação não pode ser desfeita.`}
           confirmar="Sim, excluir"
           onConfirmar={() => { removerCategoria(excluir.id); setExcluir(null); }}
@@ -15014,9 +15014,9 @@ function CuponsAdmin({ cupons = [], cuponsErro = "", addCupom, editarCupom, togg
       )}
 
       {excluirAlvo && (
-        <ConfirmModal
+        <ConfirmModal tema="claro"
           titulo="Excluir cupom?"
-          mensagem={<>Você está prestes a excluir o cupom <b className="font-black text-white">{excluirAlvo.codigo}</b>.<br />Esta ação não poderá ser desfeita.</>}
+          mensagem={<>Você está prestes a excluir o cupom <b className="font-semibold text-[var(--pp-text)]">{excluirAlvo.codigo}</b>.<br />Esta ação não poderá ser desfeita.</>}
           confirmar="Excluir cupom"
           processando={excluindo}
           textoProcessando="Excluindo..."
@@ -15180,9 +15180,9 @@ function PromocoesAdmin({ promocoes = [], produtos = [], categoriasDb = [], addP
           onSalvar={async (dados) => { const ok = editando === "novo" ? await addPromocao(dados) : await editarPromocao(editando.id, dados); if (ok) setEditando(null); }} />
       )}
       {confirmar && (
-        <ConfirmModal
+        <ConfirmModal tema="claro"
           titulo="Excluir promoção?"
-          mensagem={<>Você está prestes a excluir a promoção <b className="font-black text-white">{confirmar.nome}</b>.<br />Esta ação não poderá ser desfeita.</>}
+          mensagem={<>Você está prestes a excluir a promoção <b className="font-semibold text-[var(--pp-text)]">{confirmar.nome}</b>.<br />Esta ação não poderá ser desfeita.</>}
           confirmar="Excluir promoção"
           processando={excluindo}
           textoProcessando="Excluindo..."
@@ -15271,7 +15271,7 @@ function PromocaoModal({ promocao, produtos = [], categoriasDb = [], onSalvar, o
             </div>
           )}
           {beneficioInvalido && (f.tipo === "percentual" || f.tipo === "valor" || f.tipo === "combo") && (
-            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+            <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#8A4A10]">
               {f.tipo === "percentual" ? "Informe um desconto entre 1% e 100%." : f.tipo === "combo" ? "Informe um preço de combo maior que zero." : "Informe um desconto maior que zero."}
             </p>
           )}
@@ -15896,13 +15896,13 @@ function FidelidadePainelCliente({ cliente, pontos, recompensas = [], lancarPont
   const [valor, setValor] = useState("");
   const n = Number(String(valor).replace(/\D/g, "")) || 0;
   return (
-    <div className="rounded-2xl border border-gold-400/25 bg-gold-400/[0.05] p-3">
+    <div className="rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.05)] p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="flex items-center gap-1.5 text-sm font-black text-gold-300">⭐ {pontos} ponto(s)</span>
+        <span className="flex items-center gap-1.5 text-sm font-semibold text-[#8A4A10]">⭐ {pontos} ponto(s)</span>
         <div className="ml-auto flex items-center gap-1.5">
-          <input inputMode="numeric" value={valor} onChange={(e) => setValor(e.target.value.replace(/\D/g, ""))} placeholder="qtd" className="w-16 rounded-lg border border-white/10 bg-slate-950/70 px-2 py-1.5 text-center text-xs text-white outline-none focus:border-gold-400/60" />
-          <button onClick={() => { if (n > 0) { lancarPontos(cliente.id, n, "adjust", "Ajuste manual"); setValor(""); } }} className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-black text-emerald-300 hover:bg-emerald-500/20">+ Lançar</button>
-          <button onClick={() => { if (n > 0 && n <= pontos) { lancarPontos(cliente.id, -n, "redeem", "Resgate manual"); setValor(""); } }} disabled={n <= 0 || n > pontos} className="rounded-lg border border-amber-400/30 bg-amber-500/10 px-2.5 py-1.5 text-xs font-black text-amber-300 hover:bg-amber-500/20 disabled:opacity-40">− Resgatar</button>
+          <input inputMode="numeric" value={valor} onChange={(e) => setValor(e.target.value.replace(/\D/g, ""))} placeholder="qtd" className="w-16 rounded-lg border border-[var(--pp-border)] bg-white px-2 py-1.5 text-center text-xs text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
+          <button onClick={() => { if (n > 0) { lancarPontos(cliente.id, n, "adjust", "Ajuste manual"); setValor(""); } }} className="rounded-lg border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] px-2.5 py-1.5 text-xs font-semibold text-[#3F6420] hover:bg-[rgba(94,140,49,0.2)]">+ Lançar</button>
+          <button onClick={() => { if (n > 0 && n <= pontos) { lancarPontos(cliente.id, -n, "redeem", "Resgate manual"); setValor(""); } }} disabled={n <= 0 || n > pontos} className="rounded-lg border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.1)] px-2.5 py-1.5 text-xs font-semibold text-[#8A4A10] hover:bg-[rgba(243,133,37,0.2)] disabled:opacity-40">− Resgatar</button>
         </div>
       </div>
       {recompensas.filter((r) => r.ativo !== false).length > 0 && (
@@ -15911,7 +15911,7 @@ function FidelidadePainelCliente({ cliente, pontos, recompensas = [], lancarPont
             const pode = pontos >= r.pontosNecessarios;
             return (
               <button key={r.id} disabled={!pode} onClick={() => lancarPontos(cliente.id, -r.pontosNecessarios, "redeem", `Resgate: ${r.nome}`, r.id)}
-                className={`rounded-full border px-3 py-1 text-[11px] font-black transition ${pode ? "border-gold-400/50 bg-gold-400/10 text-gold-200 hover:bg-gold-400/20" : "border-white/10 bg-white/[0.03] text-slate-600"}`}>
+                className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition ${pode ? "border-[rgba(243,133,37,0.5)] bg-[rgba(243,133,37,0.1)] text-[#8A4A10]" : "border-[var(--pp-border)] bg-[rgba(1,46,70,0.03)] text-[var(--pp-text-muted)]"}`}>
                 🎁 {r.nome} · {r.pontosNecessarios}pts
               </button>
             );
@@ -17449,7 +17449,7 @@ function PagamentoAdmin({ formasPagamento, addFormaPagamento, toggleFormaPagamen
         />
       )}
       {excluir && (
-        <ConfirmModal titulo="Excluir forma de pagamento?"
+        <ConfirmModal tema="claro" titulo="Excluir forma de pagamento?"
           mensagem={`Deseja excluir "${excluir.nome}"? Esta ação não pode ser desfeita. (Dica: você pode apenas inativar.)`}
           confirmar="Sim, excluir"
           onConfirmar={() => { removerFormaPagamento(excluir.id); setExcluir(null); }}
@@ -17588,7 +17588,7 @@ function FormaPagamentoCadastroModal({ onSalvar, onFechar }) {
 // Cancelar ao abrir; escFecha faz ESC dispará onCancelar. Nenhum desses
 // props é usado pelos ConfirmModal já existentes no app — só pelo fluxo novo
 // de exclusão de cupom.
-function ConfirmModal({ titulo, mensagem, confirmar, onConfirmar, onCancelar, perigo = true, processando = false, textoProcessando = "", erro = "", focoInicial = false, escFecha = false }) {
+function ConfirmModal({ titulo, mensagem, confirmar, onConfirmar, onCancelar, perigo = true, processando = false, textoProcessando = "", erro = "", focoInicial = false, escFecha = false, tema = "escuro" }) {
   const cancelarRef = useRef(null);
   useEffect(() => {
     if (focoInicial) cancelarRef.current?.focus();
@@ -17599,18 +17599,22 @@ function ConfirmModal({ titulo, mensagem, confirmar, onConfirmar, onCancelar, pe
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [escFecha, processando, onCancelar]);
+  const claro = tema === "claro";
   return (
-    <div className="fixed inset-0 z-[110] !mt-0 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4" onClick={processando ? undefined : onCancelar}>
-      <div role="alertdialog" aria-modal="true" aria-label={titulo} onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-[2rem] border border-white/10 bg-slate-900 p-6 shadow-2xl">
+    <div className="fixed inset-0 z-[110] !mt-0 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4" onClick={processando ? undefined : onCancelar}>
+      <div role="alertdialog" aria-modal="true" aria-label={titulo} onClick={(e) => e.stopPropagation()}
+        className={`w-full max-w-sm rounded-[2rem] p-6 shadow-2xl ${claro ? "border border-[var(--pp-border)] bg-white" : "border border-white/10 bg-slate-900"}`}>
         <div className="text-center">
           <span className="text-4xl">{perigo ? "⚠️" : "❓"}</span>
-          <h2 className="mt-3 text-lg font-black text-white">{titulo}</h2>
-          <p className="mt-2 text-sm text-slate-400">{mensagem}</p>
-          {erro && <p role="alert" className="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-300">{erro}</p>}
+          <h2 className={`mt-3 text-lg font-semibold ${claro ? "text-[var(--pp-text)]" : "font-black text-white"}`}>{titulo}</h2>
+          <p className={`mt-2 text-sm ${claro ? "text-[var(--pp-text-body)]" : "text-slate-400"}`}>{mensagem}</p>
+          {erro && <p role="alert" className={`mt-3 rounded-xl border px-3 py-2 text-xs font-semibold ${claro ? "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.06)] text-[#C81E4A]" : "border-red-500/30 bg-red-500/10 text-red-300"}`}>{erro}</p>}
         </div>
         <div className="mt-6 grid grid-cols-2 gap-3">
-          <button ref={cancelarRef} onClick={onCancelar} disabled={processando} className="rounded-2xl border border-white/10 bg-white/[0.06] py-3 text-sm font-black text-slate-300 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50">Cancelar</button>
-          <button onClick={onConfirmar} disabled={processando} className={`rounded-2xl py-3 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-60 ${perigo ? "bg-red-500 hover:bg-red-400" : "bg-blue-500 hover:bg-blue-400"}`}>{processando ? (textoProcessando || confirmar) : confirmar}</button>
+          <button ref={cancelarRef} onClick={onCancelar} disabled={processando}
+            className={`rounded-2xl py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${claro ? "border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]" : "border border-white/10 bg-white/[0.06] font-black text-slate-300 hover:bg-white/10"}`}>Cancelar</button>
+          <button onClick={onConfirmar} disabled={processando}
+            className={`rounded-2xl py-3 text-sm text-white disabled:cursor-not-allowed disabled:opacity-60 ${claro ? `font-semibold ${perigo ? "bg-[#C81E4A] hover:bg-[#A8173D]" : "bg-[#012E46] hover:bg-[#0B4561]"}` : `font-black ${perigo ? "bg-red-500 hover:bg-red-400" : "bg-blue-500 hover:bg-blue-400"}`}`}>{processando ? (textoProcessando || confirmar) : confirmar}</button>
         </div>
       </div>
     </div>
@@ -18052,7 +18056,7 @@ function CatalogoFiscalLista({ tipo, itens = [], api = null, ehSuper = false }) 
       {criando && <CatalogoFiscalModal tipo={tipo} item={null} api={api} onFechar={() => setCriando(false)} />}
       {editando && <CatalogoFiscalModal tipo={tipo} item={editando} api={api} onFechar={() => setEditando(null)} />}
       {excluir && (
-        <ConfirmModal titulo={`Excluir ${cfg.singular}?`}
+        <ConfirmModal tema="claro" titulo={`Excluir ${cfg.singular}?`}
           mensagem={`Excluir "${excluir.codigo}" da Central Fiscal? As lojas que já importaram este código mantêm a cópia local. Dica: você pode apenas inativá-lo.`}
           confirmar="Sim, excluir" onConfirmar={() => { api.remover(excluir.id); setExcluir(null); }} onCancelar={() => setExcluir(null)} />
       )}
@@ -18198,7 +18202,7 @@ function FiscalRegraLista({ regras = [], versoes = [], api = null, catalogos = {
       {criando && <FiscalRegraModal regra={null} versao={null} api={api} catalogos={catalogos} onFechar={() => setCriando(false)} />}
       {editando && <FiscalRegraModal regra={editando.regra} versao={editando.versao} api={api} catalogos={catalogos} onFechar={() => setEditando(null)} />}
       {excluir && (
-        <ConfirmModal titulo="Excluir regra fiscal?"
+        <ConfirmModal tema="claro" titulo="Excluir regra fiscal?"
           mensagem={`Excluir "${excluir.nome}" e todas as suas versões? As lojas que já importaram mantêm a cópia local. Dica: você pode apenas inativá-la.`}
           confirmar="Sim, excluir" onConfirmar={() => { api.remover(excluir.id); setExcluir(null); }} onCancelar={() => setExcluir(null)} />
       )}
@@ -18457,7 +18461,7 @@ function FiscalTemplateLista({ templates = [], templateRegras = [], regras = [],
       {criando && <FiscalTemplateModal template={null} api={api} onFechar={() => setCriando(false)} />}
       {editando && <FiscalTemplateModal template={editando} api={api} onFechar={() => setEditando(null)} />}
       {excluir && (
-        <ConfirmModal titulo="Excluir template?" mensagem={`Excluir "${excluir.nome}"? Os vínculos com regras são removidos; as regras em si permanecem.`}
+        <ConfirmModal tema="claro" titulo="Excluir template?" mensagem={`Excluir "${excluir.nome}"? Os vínculos com regras são removidos; as regras em si permanecem.`}
           confirmar="Sim, excluir" onConfirmar={() => { api.remover(excluir.id); setExcluir(null); }} onCancelar={() => setExcluir(null)} />
       )}
     </div>
@@ -18666,7 +18670,7 @@ function LojaFiscalMinhaLoja({ importadas = [], atualizacaoDe, api }) {
       {editar && <EditarLojaRegraModal imp={editar} api={api} onFechar={() => setEditar(null)} />}
       {comparar && <CompararVersaoModal imp={comparar.imp} nova={comparar.nova} api={api} onFechar={() => setComparar(null)} />}
       {excluir && (
-        <ConfirmModal titulo="Remover regra da loja?" mensagem={`Remover "${excluir.regraNome}" da configuração da sua loja? Isto não afeta a Central. Você pode importá-la novamente depois.`}
+        <ConfirmModal tema="claro" titulo="Remover regra da loja?" mensagem={`Remover "${excluir.regraNome}" da configuração da sua loja? Isto não afeta a Central. Você pode importá-la novamente depois.`}
           confirmar="Sim, remover" onConfirmar={() => { api.excluir(excluir.id); setExcluir(null); }} onCancelar={() => setExcluir(null)} />
       )}
     </div>
@@ -19544,7 +19548,7 @@ function FiscalNcmLista({ ncm, icms, api, produtos = [], produtosPorNcm }) {
       {editando && <NcmModal ncm={editando} icms={icms} api={api} onFechar={() => setEditando(null)} />}
       {importar && <ImportarNcmModal existentes={ncm} importar={api.importarNcm} onFechar={() => setImportar(false)} />}
       {excluir && (
-        <ConfirmModal titulo="Excluir NCM?"
+        <ConfirmModal tema="claro" titulo="Excluir NCM?"
           mensagem={`Excluir o NCM "${excluir.codigo}"? Nenhum produto usa este NCM — a exclusão é segura.`}
           confirmar="Sim, excluir" onConfirmar={() => { api.removerNcm(excluir.id); setExcluir(null); }} onCancelar={() => setExcluir(null)} />
       )}
@@ -19661,7 +19665,7 @@ function FiscalIcmsLista({ icms, api, ncmsPorIcms, produtosPorIcms }) {
       {criando && <IcmsModal api={api} onFechar={() => setCriando(false)} />}
       {editando && <IcmsModal icms={editando} api={api} impacto={produtosPorIcms(editando.id)} onFechar={() => setEditando(null)} />}
       {excluir && (
-        <ConfirmModal titulo="Excluir regra de ICMS?"
+        <ConfirmModal tema="claro" titulo="Excluir regra de ICMS?"
           mensagem={`Excluir a regra "${excluir.nome}"? ${ncmsPorIcms(excluir.id)} NCM(s) e ${produtosPorIcms(excluir.id)} produto(s) ficarão sem esta regra. Dica: você pode apenas inativá-la.`}
           confirmar="Sim, excluir" onConfirmar={() => { api.removerIcms(excluir.id); setExcluir(null); }} onCancelar={() => setExcluir(null)} />
       )}
@@ -19827,7 +19831,7 @@ function FiscalListaSimples({ titulo, subtitulo, itens, api, usoDe, buscaPh, tex
       {criando && renderModal(null, () => setCriando(false))}
       {editando && renderModal(editando, () => setEditando(null))}
       {excluir && (
-        <ConfirmModal titulo={`Excluir ${titulo}?`}
+        <ConfirmModal tema="claro" titulo={`Excluir ${titulo}?`}
           mensagem={`Excluir "${nomeDe(excluir)}"? ${usoDe(excluir.id)} produto(s) vinculado(s) ficarão sem este vínculo. Dica: você pode apenas inativá-lo.`}
           confirmar="Sim, excluir" onConfirmar={() => { api.remover(excluir.id); setExcluir(null); }} onCancelar={() => setExcluir(null)} />
       )}
@@ -20147,7 +20151,7 @@ function FiscalLoteView({ produtos = [], categoriasDb = [], ncm = [], icms = [],
       </div>
 
       {confirmar && (
-        <ConfirmModal titulo="Aplicar atualização em lote?" perigo={false}
+        <ConfirmModal tema="claro" titulo="Aplicar atualização em lote?" perigo={false}
           mensagem={`Você vai alterar ${chaves.length} vínculo(s) fiscal(is) em ${afetados.length} produto(s). Esta ação sobrescreve os vínculos atuais desses produtos.`}
           confirmar={salvando ? "Aplicando…" : `Sim, atualizar ${afetados.length}`}
           onConfirmar={confirmarAplicar} onCancelar={() => setConfirmar(false)} />
@@ -20557,7 +20561,7 @@ function ProductAdmin({ products, categories, categoriasDb = [], addProduct, tog
       )}
       {editando && <ProdutoAdminModal modo="editar" produto={editando.produto} abaInicial={editando.aba} categoriasAtivas={categoriasAtivas} lojaId={lojaId} setores={setores} impressoras={impressoras} opcoesApi={opcoesApi} fiscalNcm={fiscalNcm} fiscalIcms={fiscalIcms} fiscalVinc={fiscalVinc} lojaFiscalRegras={lojaFiscalRegras} onSalvar={async (d) => { await editarProduto(editando.produto.id, d); setEditando(null); }} onFechar={() => setEditando(null)} />}
       {excluir && (
-        <ConfirmModal titulo="Excluir produto?"
+        <ConfirmModal tema="claro" titulo="Excluir produto?"
           mensagem={`Tem certeza que deseja excluir "${excluir.name}"? Esta ação não pode ser desfeita. Dica: você pode apenas inativar o produto.`}
           confirmar="Sim, excluir"
           onConfirmar={() => { removerProduto(excluir.id); setExcluir(null); }}
@@ -21319,7 +21323,7 @@ function CargoAdmin({ cargos = [], users = [], addCargo, editarCargo, toggleCarg
       {criando && <CargoCadastroModal onSalvar={salvarNovo} onFechar={() => setCriando(false)} />}
       {editando && <CargoEditModal cargo={editando} onSalvar={(d) => { editarCargo(editando.id, d); setEditando(null); }} onFechar={() => setEditando(null)} />}
       {excluir && (
-        <ConfirmModal titulo="Excluir cargo?"
+        <ConfirmModal tema="claro" titulo="Excluir cargo?"
           mensagem={`Deseja excluir o cargo "${excluir.nome}"? Esta ação não pode ser desfeita.`}
           confirmar="Sim, excluir"
           onConfirmar={() => { removerCargo(excluir.id); setExcluir(null); }}
@@ -21485,7 +21489,7 @@ function UserAdmin({ users, addUser, toggleUserStatus, editarUsuario, removerUsu
           onSalvar={(d) => editarUsuario(editando.id, d)} onFechar={() => setEditando(null)} />
       )}
       {excluir && (
-        <ConfirmModal titulo="Excluir usuário?"
+        <ConfirmModal tema="claro" titulo="Excluir usuário?"
           mensagem={`Deseja excluir o usuário "${excluir.name}" (${excluir.email})? Esta ação não pode ser desfeita.`}
           confirmar="Sim, excluir"
           onConfirmar={() => { removerUsuario(excluir.id); setExcluir(null); }}
