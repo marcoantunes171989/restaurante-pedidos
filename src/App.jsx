@@ -8296,7 +8296,7 @@ function CardapioQrConfigAdmin({ products = [], setores = [], salvarProdutoQr = 
   const noQr = products.filter((p) => p.visivelQr !== false).length;
   const comSetor = products.filter((p) => p.setorId).length;
   const sugBebidas = products.filter(ehBebida).length;
-  const inp = "rounded-2xl border border-white/10 bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-gold-400/60";
+  const inp = "rounded-2xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60";
 
   return (
     <main className="space-y-5">
@@ -8313,7 +8313,7 @@ function CardapioQrConfigAdmin({ products = [], setores = [], salvarProdutoQr = 
       <div className="pp-page-header rounded-[1.5rem] border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
-            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"><IconBusca /></span>
+            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
             <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar produto..." className={`${inp} w-full pl-11`} />
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -8324,23 +8324,23 @@ function CardapioQrConfigAdmin({ products = [], setores = [], salvarProdutoQr = 
         </div>
 
         <div className="mt-4 space-y-2">
-          {lista.length === 0 && <p className="py-8 text-center text-sm text-slate-500">Nenhum produto encontrado.</p>}
+          {lista.length === 0 && <p className="py-8 text-center text-sm text-[var(--pp-text-muted)]">Nenhum produto encontrado.</p>}
           {lista.map((p) => {
             const noQrP = p.visivelQr !== false;
             const removivel = (p.ingredients || []).length > 0;
             const temExtras = (p.adicionais || []).length > 0;
             return (
-              <div key={p.id} className={`rounded-2xl border p-3 transition ${noQrP ? "border-white/10 bg-slate-950/40" : "border-white/10 bg-white/[0.02] opacity-70"}`}>
+              <div key={p.id} className={`rounded-2xl border border-[var(--pp-border)] bg-white p-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition ${noQrP ? "" : "opacity-60"}`}>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex min-w-0 items-center gap-3">
                     <img src={p.imageUrl || fallbackImage} alt="" className="h-11 w-11 shrink-0 rounded-2xl object-cover" />
                     <div className="min-w-0">
-                      <p className="truncate font-bold text-white">{p.name}</p>
-                      <p className="truncate text-[11px] text-slate-500">{p.category || "Sem categoria"} · <b className="text-gold-300">{formatCurrency(p.price)}</b></p>
+                      <p className="truncate font-semibold text-[var(--pp-text)]">{p.name}</p>
+                      <p className="truncate text-[11px] text-[var(--pp-text-muted)]">{p.category || "Sem categoria"} · <b className="text-[#012E46]">{formatCurrency(p.price)}</b></p>
                       <div className="mt-1 flex flex-wrap gap-1">
-                        {removivel && <span className="rounded-full border border-blue-400/25 bg-blue-500/10 px-2 py-0.5 text-[9px] font-bold text-blue-300">remove ingredientes</span>}
-                        {temExtras && <span className="rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2 py-0.5 text-[9px] font-bold text-emerald-300">adicionais</span>}
-                        {ehBebida(p) && <span className="rounded-full border border-gold-400/30 bg-gold-400/10 px-2 py-0.5 text-[9px] font-bold text-gold-300">sugestão bebida</span>}
+                        {removivel && <span className="rounded-full border border-[rgba(1,46,70,0.25)] bg-[rgba(1,46,70,0.08)] px-2 py-0.5 text-[9px] font-semibold text-[#012E46]">remove ingredientes</span>}
+                        {temExtras && <span className="rounded-full border border-[rgba(94,140,49,0.25)] bg-[rgba(94,140,49,0.1)] px-2 py-0.5 text-[9px] font-semibold text-[#3F6420]">adicionais</span>}
+                        {ehBebida(p) && <span className="rounded-full border border-[rgba(243,133,37,0.3)] bg-[var(--pp-destaque-soft)] px-2 py-0.5 text-[9px] font-semibold text-[#F38525]">sugestão bebida</span>}
                       </div>
                     </div>
                   </div>
@@ -8350,7 +8350,7 @@ function CardapioQrConfigAdmin({ products = [], setores = [], salvarProdutoQr = 
                       {setoresAtivos.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
                     </select>
                     <button onClick={() => salvarProdutoQr(p.id, { visivelQr: !noQrP })}
-                      className={`rounded-xl px-3 py-2 text-xs font-black transition ${noQrP ? "bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25" : "bg-slate-700/40 text-slate-400 hover:bg-slate-700/60"}`}>
+                      className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${noQrP ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420] hover:bg-[rgba(94,140,49,0.2)]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.1)]"}`}>
                       {noQrP ? "✓ No QR" : "Fora do QR"}
                     </button>
                   </div>
@@ -8359,7 +8359,7 @@ function CardapioQrConfigAdmin({ products = [], setores = [], salvarProdutoQr = 
             );
           })}
         </div>
-        <p className="mt-3 text-[11px] text-slate-500">💡 "Remove ingredientes", "adicionais" e "sugestão de bebida" são derivados do cadastro do produto (ingredientes, adicionais e categoria). Ajuste-os em <b className="text-slate-300">Produtos</b>.</p>
+        <p className="mt-3 text-[11px] text-[var(--pp-text-muted)]">💡 "Remove ingredientes", "adicionais" e "sugestão de bebida" são derivados do cadastro do produto (ingredientes, adicionais e categoria). Ajuste-os em <b className="text-[var(--pp-text-body)]">Produtos</b>.</p>
       </div>
     </main>
   );
