@@ -581,7 +581,7 @@ function ehDominioProducao() {
 
 // Seções do admin exclusivas do administrador geral (superAdmin) — acesso
 // direto por URL também cai no dashboard para quem não é superAdmin.
-const SECOES_SUPERADMIN = ["controle-acessos", "audiencia-landing", "atualizar-producao", "monitoramento-banco", "licencas", "central-fiscal", "lojas"];
+const SECOES_SUPERADMIN = ["controle-acessos", "audiencia-landing", "atualizar-producao", "monitoramento-banco", "licencas", "central-fiscal", "lojas", "auditoria"];
 
 // IDs reservados de acesso operacional (Central Operacional / Operação Mobile)
 const OP_MODULOS = [
@@ -16778,12 +16778,12 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
 // ════════════════════════════════════════════════════════════
 const AUDIT_ACAO = { login: { l: "Login realizado" }, logout: { l: "Logout realizado" }, criar: { l: "Cadastro criado" }, editar: { l: "Registro alterado" }, excluir: { l: "Exclusão" }, cancelar: { l: "Cancelamento" }, abrir_caixa: { l: "Caixa aberto" }, fechar_caixa: { l: "Caixa fechado" }, alterar_plano: { l: "Plano alterado" }, alterar_licenca: { l: "Alteração de licença" } };
 
-// Níveis de risco e suas cores (verde / dourado / laranja / vermelho)
+// Níveis de risco e suas cores oficiais (verde / laranja / vermelho — duas intensidades)
 const AUDIT_RISCO = {
-  baixo:   { label: "Baixo",   classes: "border-emerald-400/30 bg-emerald-500/10 text-emerald-300", dot: "bg-emerald-400" },
-  medio:   { label: "Médio",   classes: "border-gold-400/40 bg-gold-400/10 text-gold-300",          dot: "bg-gold-400" },
-  alto:    { label: "Alto",    classes: "border-orange-400/40 bg-orange-500/10 text-orange-300",     dot: "bg-orange-400" },
-  critico: { label: "Crítico", classes: "border-red-400/40 bg-red-500/10 text-red-300",              dot: "bg-red-400" },
+  baixo:   { label: "Baixo",   classes: "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]", dot: "bg-[#5E8C31]" },
+  medio:   { label: "Médio",   classes: "border-[#F38525]/40 bg-[#F38525]/10 text-[#8A4A10]", dot: "bg-[#F38525]" },
+  alto:    { label: "Alto",    classes: "border-[#C81E4A]/25 bg-[#C81E4A]/[0.06] text-[#A0173B]", dot: "bg-[#C81E4A]/70" },
+  critico: { label: "Crítico", classes: "border-[#C81E4A]/40 bg-[#C81E4A]/10 text-[#A0173B]", dot: "bg-[#C81E4A]" },
 };
 const RISCO_PESO = { baixo: 0, medio: 1, alto: 2, critico: 3 };
 
@@ -16872,20 +16872,6 @@ function mapearEvento(log, lojas = []) {
   };
 }
 
-// Dados de demonstração — usados quando ainda não há registros reais no Supabase,
-// para que a tela já exiba o layout gerencial completo.
-const AUDIT_DEMO = [
-  { id: "d1", codigo: "EVT-2026-001248", acaoKey: "permissao", acao: "Permissão alterada", risco: "critico", usuarioNome: "Administrador", usuarioEmail: "admin@restaurante.com", perfil: "Admin", entidade: "Usuário", entidadeId: 27, entidadeLabel: "Usuário #27", resumo: "perfil alterado de Garçom para Gerente", dadosAnteriores: { perfil: "Garçom" }, dadosNovos: { perfil: "Gerente" }, origem: "Administração", ip: "192.168.0.10", dispositivo: "Desktop", navegador: "Chrome 126.0.0.0", quandoISO: "2026-06-19T10:42:18", analisado: false, statusAnalise: "Pendente" },
-  { id: "d2", codigo: "EVT-2026-001247", acaoKey: "cancelar", acao: "Pedido cancelado", risco: "alto", usuarioNome: "Caixa Burger Station", usuarioEmail: "caixa.hamburgueria@demo.com", perfil: "Caixa", entidade: "Pedido", entidadeId: 1042, entidadeLabel: "Pedido #1042", resumo: "status alterado de aberto para cancelado", dadosAnteriores: { status: "aberto" }, dadosNovos: { status: "cancelado" }, origem: "Painel Caixa", ip: "192.168.0.21", dispositivo: "Desktop", navegador: "Chrome", quandoISO: "2026-06-19T11:20:00", analisado: false, statusAnalise: "Pendente" },
-  { id: "d3", codigo: "EVT-2026-001246", acaoKey: "editar", acao: "Produto alterado", risco: "medio", usuarioNome: "Gerente", usuarioEmail: "gerente@restaurante.com", perfil: "Gerente", entidade: "Produto", entidadeId: 35, entidadeLabel: "Produto #35", resumo: "preço alterado de R$ 29,90 para R$ 34,90", dadosAnteriores: { preco: "R$ 29,90" }, dadosNovos: { preco: "R$ 34,90" }, origem: "Administração", ip: "—", dispositivo: "Notebook", navegador: "Edge", quandoISO: "2026-06-18T16:18:00", analisado: false, statusAnalise: "Pendente" },
-  { id: "d4", codigo: "EVT-2026-001245", acaoKey: "login", acao: "Login realizado", risco: "baixo", usuarioNome: "Administrador", usuarioEmail: "admin@restaurante.com", perfil: "Admin", entidade: "Usuário", entidadeId: 1, entidadeLabel: "Usuário #1", resumo: "email: admin@restaurante.com", dadosAnteriores: null, dadosNovos: null, origem: "Sistema Web", ip: "—", dispositivo: "Desktop", navegador: "Chrome", quandoISO: "2026-06-19T12:37:00", analisado: false, statusAnalise: "Pendente" },
-  { id: "d5", codigo: "EVT-2026-001244", acaoKey: "fechar_caixa", acao: "Caixa reaberto", risco: "alto", usuarioNome: "Gerente Matriz", usuarioEmail: "gerente.matriz@demo.com", perfil: "Gerente", entidade: "Caixa", entidadeId: 8, entidadeLabel: "Caixa #8", resumo: "caixa reaberto após fechamento", dadosAnteriores: { status: "fechado" }, dadosNovos: { status: "reaberto" }, origem: "Painel Caixa", ip: "192.168.0.45", dispositivo: "Desktop", navegador: "Chrome", quandoISO: "2026-06-18T21:10:00", analisado: false, statusAnalise: "Pendente" },
-  { id: "d6", codigo: "EVT-2026-001243", acaoKey: "alterar_plano", acao: "Plano alterado", risco: "critico", usuarioNome: "Administrador", usuarioEmail: "admin@restaurante.com", perfil: "Admin", entidade: "Plano", entidadeId: 3, entidadeLabel: "Plano #3", resumo: "plano alterado de Profissional para Enterprise", dadosAnteriores: { plano: "Profissional" }, dadosNovos: { plano: "Enterprise" }, origem: "Administração", ip: "—", dispositivo: "Desktop", navegador: "Chrome", quandoISO: "2026-06-18T14:05:00", analisado: false, statusAnalise: "Pendente" },
-  { id: "d7", codigo: "EVT-2026-001242", acaoKey: "criar", acao: "Cadastro criado", risco: "medio", usuarioNome: "Painel Burger Station", usuarioEmail: "painel.hamburgueria@demo.com", perfil: "Operação", entidade: "Usuário", entidadeId: 54, entidadeLabel: "Usuário #54", resumo: "novo cliente cadastrado", dadosAnteriores: null, dadosNovos: { cliente: "novo" }, origem: "Administração", ip: "—", dispositivo: "Tablet", navegador: "Chrome", quandoISO: "2026-06-18T09:55:00", analisado: false, statusAnalise: "Pendente" },
-  { id: "d8", codigo: "EVT-2026-001241", acaoKey: "excluir", acao: "Exclusão de produto", risco: "alto", usuarioNome: "Gerente", usuarioEmail: "gerente@restaurante.com", perfil: "Gerente", entidade: "Produto", entidadeId: 12, entidadeLabel: "Produto #12", resumo: "produto removido do cardápio", dadosAnteriores: { ativo: true }, dadosNovos: { ativo: false }, origem: "Administração", ip: "—", dispositivo: "Desktop", navegador: "Edge", quandoISO: "2026-06-17T18:30:00", analisado: false, statusAnalise: "Pendente" },
-  { id: "d9", codigo: "EVT-2026-001240", acaoKey: "alterar_licenca", acao: "Alteração de licença", risco: "medio", usuarioNome: "Administrador", usuarioEmail: "admin@restaurante.com", perfil: "Admin", entidade: "Licença", entidadeId: 8, entidadeLabel: "Licença #8", resumo: "licença ativada para novo estabelecimento", dadosAnteriores: { status: "inativa" }, dadosNovos: { status: "ativa" }, origem: "Administração", ip: "—", dispositivo: "Desktop", navegador: "Chrome", quandoISO: "2026-06-17T15:12:00", analisado: false, statusAnalise: "Pendente" },
-  { id: "d10", codigo: "EVT-2026-001239", acaoKey: "logout", acao: "Logout realizado", risco: "baixo", usuarioNome: "Caixa Burger Station", usuarioEmail: "caixa.hamburgueria@demo.com", perfil: "Caixa", entidade: "Usuário", entidadeId: 27, entidadeLabel: "Usuário #27", resumo: "sessão encerrada pelo usuário", dadosAnteriores: null, dadosNovos: null, origem: "Sistema Web", ip: "192.168.0.21", dispositivo: "Desktop", navegador: "Chrome", quandoISO: "2026-06-17T12:45:00", analisado: false, statusAnalise: "Pendente" },
-];
 
 // Ícones SVG inline (sem libs externas) ──────────────────────────────
 const svAud = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
@@ -16919,23 +16905,23 @@ function RiscoBadge({ risco }) {
 // Card de indicador (KPI) da auditoria
 function KpiCard({ titulo, valor, sub = null, delta = null, deltaTom = "good", icone, iconeTom = "gold" }) {
   const iconBg =
-    iconeTom === "red" ? "border-red-400/30 bg-red-500/10 text-red-300"
-    : iconeTom === "orange" ? "border-orange-400/30 bg-orange-500/10 text-orange-300"
-    : iconeTom === "blue" ? "border-blue-400/30 bg-blue-500/10 text-blue-200"
-    : iconeTom === "emerald" ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-300"
-    : "border-gold-400/30 bg-gold-400/10 text-gold-300";
+    iconeTom === "red" ? "border-[#C81E4A]/25 bg-[#C81E4A]/10 text-[#C81E4A]"
+    : iconeTom === "orange" ? "border-[#F38525]/30 bg-[#F38525]/10 text-[#8A4A10]"
+    : iconeTom === "blue" ? "border-[#012E46]/25 bg-[#012E46]/10 text-[#012E46]"
+    : iconeTom === "emerald" ? "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]"
+    : "border-[#F38525]/30 bg-[#F38525]/10 text-[#8A4A10]";
   const up = delta != null && delta >= 0;
-  const deltaCor = delta == null ? "" : (deltaTom === "bad" ? (up ? "text-red-400" : "text-emerald-400") : (up ? "text-emerald-400" : "text-red-400"));
+  const deltaCor = delta == null ? "" : (deltaTom === "bad" ? (up ? "text-[#A0173B]" : "text-[#3F6420]") : (up ? "text-[#3F6420]" : "text-[#A0173B]"));
   return (
-    <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4 shadow-lg shadow-black/20">
+    <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">{titulo}</p>
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{titulo}</p>
         <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border [&>svg]:h-5 [&>svg]:w-5 ${iconBg}`}>{icone}</span>
       </div>
-      <p className="page-title mt-2 truncate text-2xl font-bold text-white">{valor}</p>
+      <p className="page-title mt-2 truncate text-xl font-semibold tabular-nums text-[#012E46]">{valor}</p>
       {delta != null
         ? <p className={`mt-1 text-[11px] font-semibold ${deltaCor}`}>{up ? "▲ +" : "▼ "}{Math.abs(delta)}% vs período anterior</p>
-        : (sub && <p className="mt-1 truncate text-[11px] text-slate-500">{sub}</p>)}
+        : (sub && <p className="mt-1 truncate text-[11px] text-[var(--pp-text-muted)]">{sub}</p>)}
     </div>
   );
 }
@@ -16956,13 +16942,15 @@ function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = null, onMarcarAna
   const [atualizando, setAtualizando] = useState(false);
   const [erro, setErro] = useState(false);
   const [marcando, setMarcando] = useState(false);
+  const [erroMarcar, setErroMarcar] = useState(false);
   const [copiado, setCopiado] = useState(false);
   const [analisadosLocais, setAnalisadosLocais] = useState(() => new Set());
   const [ultimaAtt, setUltimaAtt] = useState(() => new Date());
 
-  // Base: dados reais (mapeados) ou demonstração quando ainda não há registros
+  // Base: só dados reais do Supabase — nunca fabrica eventos fictícios aqui
+  // (uma trilha de auditoria "inventada" enganaria quem está analisando segurança).
   const eventos = useMemo(() => {
-    const base = (logs && logs.length) ? logs.map((l) => mapearEvento(l, lojas)) : AUDIT_DEMO;
+    const base = (logs || []).map((l) => mapearEvento(l, lojas));
     return base.map((e) => (analisadosLocais.has(e.id) ? { ...e, analisado: true, statusAnalise: "Analisado" } : e));
   }, [logs, lojas, analisadosLocais]);
 
@@ -17062,9 +17050,11 @@ function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = null, onMarcarAna
     setIni(""); setFim(""); setPagina(1);
   }
   async function marcar(e) {
-    setMarcando(true);
-    try { if (onMarcarAnalisado) await onMarcarAnalisado(e.id); } catch { /* tolerante */ }
-    setAnalisadosLocais((s) => new Set(s).add(e.id));
+    setMarcando(true); setErroMarcar(false);
+    try {
+      if (onMarcarAnalisado) await onMarcarAnalisado(e.id);
+      setAnalisadosLocais((s) => new Set(s).add(e.id));
+    } catch { setErroMarcar(true); }
     setMarcando(false);
   }
   async function copiar(e) {
@@ -17090,13 +17080,13 @@ function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = null, onMarcarAna
     else { setOrdCol(col); setOrdDir(col === "quando" ? "desc" : "asc"); }
   }
 
-  const inp = "rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-2.5 text-sm text-white outline-none focus:border-gold-400/60";
+  const inp = "min-h-11 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40";
   const Seta = ({ col }) => (
-    <span className={`ml-1 inline-block text-[9px] transition ${ordCol === col ? "text-gold-300" : "text-slate-600"}`}>{ordCol === col ? (ordDir === "asc" ? "▲" : "▼") : "↕"}</span>
+    <span className={`ml-1 inline-block text-[9px] transition ${ordCol === col ? "text-[#012E46]" : "text-[var(--pp-text-muted)]"}`}>{ordCol === col ? (ordDir === "asc" ? "▲" : "▼") : "↕"}</span>
   );
   const Th = ({ children, col = null, right = false }) => (
-    <th className={`whitespace-nowrap px-3 py-3 text-[10px] font-bold uppercase tracking-widest text-slate-400 ${right ? "text-right" : "text-left"}`}>
-      {col ? <button onClick={() => ordenar(col)} className="inline-flex items-center hover:text-gold-300">{children}<Seta col={col} /></button> : children}
+    <th className={`whitespace-nowrap px-3 py-3 text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)] ${right ? "text-right" : "text-left"}`}>
+      {col ? <button onClick={() => ordenar(col)} className="inline-flex items-center hover:text-[#012E46]">{children}<Seta col={col} /></button> : children}
     </th>
   );
 
@@ -17130,10 +17120,10 @@ function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = null, onMarcarAna
       </div>
 
       {/* ── Filtros ───────────────────────────────────────── */}
-      <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5">
+      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
         <div className="grid gap-3 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
           <div className="relative">
-            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"><IconBusca /></span>
+            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
             <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por usuário, e-mail, ação, entidade, IP ou dados alterados..." className={`${inp} w-full pl-11`} />
           </div>
           <select value={fAcao} onChange={(e) => setFAcao(e.target.value)} className={inp}><option value="todas">Todas as ações</option>{acoes.map((a) => <option key={a} value={a}>{a}</option>)}</select>
@@ -17141,32 +17131,33 @@ function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = null, onMarcarAna
           <select value={fUser} onChange={(e) => setFUser(e.target.value)} className={inp}><option value="todos">Todos os usuários</option>{usuarios.map((u) => <option key={u} value={u}>{u}</option>)}</select>
           <select value={fRisco} onChange={(e) => setFRisco(e.target.value)} className={inp}><option value="todos">Todos os riscos</option>{Object.entries(AUDIT_RISCO).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>
         </div>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto]">
-          <label className="flex flex-col gap-1"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Data inicial</span><input type="date" value={ini} onChange={(e) => setIni(e.target.value)} className={inp} /></label>
-          <label className="flex flex-col gap-1"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Data final</span><input type="date" value={fim} onChange={(e) => setFim(e.target.value)} className={inp} /></label>
-          <button onClick={() => setPagina(1)} className="self-end rounded-xl border border-[#012E46] bg-[#012E46] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#0B4561]">Aplicar filtros</button>
-          <button onClick={limpar} className="self-end rounded-xl border border-[#012E46]/20 bg-white px-5 py-2.5 text-sm font-bold text-[#012E46] transition hover:bg-[#F4F7F8]">Limpar</button>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
+          <label className="flex flex-col gap-1"><span className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Data inicial</span><input type="date" value={ini} onChange={(e) => setIni(e.target.value)} className={inp} /></label>
+          <label className="flex flex-col gap-1"><span className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Data final</span><input type="date" value={fim} onChange={(e) => setFim(e.target.value)} className={inp} /></label>
+          <button onClick={limpar} className="min-h-11 self-end rounded-xl border border-[#012E46]/20 bg-white px-5 text-sm font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.04)]">Limpar filtros</button>
         </div>
       </div>
 
       {/* ── Tabela / cards ────────────────────────────────── */}
-      <div className="overflow-hidden rounded-[2rem] border border-white/10 bg-white/[0.04]">
+      <div className="overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
         {erro ? (
           <div className="px-5 py-12 text-center">
-            <p className="text-sm font-semibold text-red-300">Não foi possível carregar os registros de auditoria.</p>
-            <button onClick={atualizar} className="mt-3 rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-2 text-sm font-bold text-slate-200 hover:bg-white/10">Tentar novamente</button>
+            <p className="text-sm font-semibold text-[#C81E4A]">Não foi possível carregar os registros de auditoria.</p>
+            <button onClick={atualizar} className="mt-3 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]">Tentar novamente</button>
           </div>
         ) : atualizando ? (
-          <div className="space-y-2 p-5">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-12 animate-pulse rounded-xl bg-white/[0.04]" />)}</div>
+          <div className="space-y-2 p-5">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-12 animate-pulse rounded-xl bg-[var(--pp-bg)]" />)}</div>
         ) : ordenados.length === 0 ? (
-          <EmptyState icone={<IcoEscudo />} titulo="Nenhum registro de auditoria encontrado para os filtros selecionados." dica="Ajuste os filtros, o período ou limpe a busca para ver mais eventos." />
+          eventos.length === 0
+            ? <EmptyState icone={<IcoEscudo />} titulo="Nenhum evento de auditoria registrado ainda." dica="Assim que alguém fizer login ou alterar um cadastro, o evento aparece aqui." />
+            : <EmptyState icone={<IcoEscudo />} titulo="Nenhum registro encontrado para os filtros selecionados." dica="Ajuste os filtros, o período ou limpe a busca para ver mais eventos." />
         ) : (
           <>
             {/* Desktop / tablet — tabela com rolagem horizontal */}
             <div className="hidden overflow-x-auto lg:block">
               <table className="w-full min-w-[1120px] border-collapse text-sm">
-                <thead className="sticky top-0 z-10 bg-blue-950/80 backdrop-blur">
-                  <tr className="border-b border-white/10">
+                <thead className="sticky top-0 z-10 bg-white">
+                  <tr className="border-b border-[var(--pp-border)]">
                     <Th col="risco">Risco</Th>
                     <Th col="acao">Ação</Th>
                     <Th col="usuario">Usuário</Th>
@@ -17181,18 +17172,18 @@ function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = null, onMarcarAna
                 </thead>
                 <tbody>
                   {visiveis.map((e) => (
-                    <tr key={e.id} className={`border-b border-white/5 transition hover:bg-white/[0.04] ${e.risco === "critico" ? "bg-red-500/[0.04]" : ""}`}>
+                    <tr key={e.id} className={`border-b border-[var(--pp-border)] transition hover:bg-[rgba(1,46,70,0.03)] ${e.risco === "critico" ? "bg-[#C81E4A]/[0.04]" : ""}`}>
                       <td className="px-3 py-3"><RiscoBadge risco={e.risco} /></td>
-                      <td className="whitespace-nowrap px-3 py-3 font-semibold text-white">{e.acao}</td>
-                      <td className="whitespace-nowrap px-3 py-3 text-slate-200">{e.usuarioNome}</td>
-                      <td className="whitespace-nowrap px-3 py-3 text-slate-400">{e.perfil}</td>
-                      <td className="whitespace-nowrap px-3 py-3 text-slate-300">{e.entidadeLabel}</td>
-                      <td className="max-w-[240px] truncate px-3 py-3 text-slate-400" title={e.resumo}>{e.resumo}</td>
-                      <td className="whitespace-nowrap px-3 py-3 text-slate-400">{e.origem}</td>
-                      <td className="whitespace-nowrap px-3 py-3 text-slate-400">{e.ip} • {e.dispositivo}</td>
-                      <td className="whitespace-nowrap px-3 py-3 text-[12px] text-slate-400">{fmtDataHora(e.quandoISO)}</td>
+                      <td className="whitespace-nowrap px-3 py-3 font-semibold text-[var(--pp-text)]">{e.acao}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-[var(--pp-text-body)]">{e.usuarioNome}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-[var(--pp-text-muted)]">{e.perfil}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-[var(--pp-text-body)]">{e.entidadeLabel}</td>
+                      <td className="max-w-[240px] truncate px-3 py-3 text-[var(--pp-text-muted)]" title={e.resumo}>{e.resumo}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-[var(--pp-text-muted)]">{e.origem}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-[var(--pp-text-muted)]">{e.ip} • {e.dispositivo}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-[12px] text-[var(--pp-text-muted)]">{fmtDataHora(e.quandoISO)}</td>
                       <td className="whitespace-nowrap px-3 py-3 text-right">
-                        <button onClick={() => setSelId(e.id)} className="rounded-xl border border-[#012E46]/20 bg-white px-3 py-1.5 text-xs font-bold text-[#012E46] transition hover:bg-[#E8F0F3]">Ver detalhes</button>
+                        <button onClick={() => setSelId(e.id)} className="rounded-xl border border-[#012E46]/20 bg-white px-3 py-1.5 text-xs font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.04)]">Ver detalhes</button>
                       </td>
                     </tr>
                   ))}
@@ -17203,45 +17194,45 @@ function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = null, onMarcarAna
             {/* Mobile — cards */}
             <div className="space-y-2 p-3 lg:hidden">
               {visiveis.map((e) => (
-                <div key={e.id} className={`rounded-2xl border p-3 ${e.risco === "critico" ? "border-red-400/20 bg-red-500/[0.05]" : "border-white/10 bg-slate-950/40"}`}>
+                <div key={e.id} className={`rounded-2xl border p-3 ${e.risco === "critico" ? "border-[#C81E4A]/25 bg-[#C81E4A]/[0.04]" : "border-[var(--pp-border)] bg-white"}`}>
                   <div className="flex items-center justify-between gap-2">
                     <RiscoBadge risco={e.risco} />
-                    <span className="text-[11px] text-slate-500">{fmtDataHora(e.quandoISO)}</span>
+                    <span className="text-[11px] text-[var(--pp-text-muted)]">{fmtDataHora(e.quandoISO)}</span>
                   </div>
-                  <p className="mt-2 font-bold text-white">{e.acao}</p>
-                  <p className="text-[12px] text-slate-400">{e.usuarioNome} • {e.perfil} • {e.entidadeLabel}</p>
-                  <p className="mt-1 line-clamp-2 text-[12px] text-slate-500">{e.resumo}</p>
+                  <p className="mt-2 font-semibold text-[var(--pp-text)]">{e.acao}</p>
+                  <p className="text-[12px] text-[var(--pp-text-muted)]">{e.usuarioNome} • {e.perfil} • {e.entidadeLabel}</p>
+                  <p className="mt-1 line-clamp-2 text-[12px] text-[var(--pp-text-muted)]">{e.resumo}</p>
                   <div className="mt-2 flex items-center justify-between gap-2">
-                    <span className="truncate text-[11px] text-slate-500">{e.origem} • {e.ip} • {e.dispositivo}</span>
-                    <button onClick={() => setSelId(e.id)} className="shrink-0 rounded-xl border border-gold-400/30 bg-gold-400/10 px-3 py-1.5 text-xs font-bold text-gold-300">Ver detalhes</button>
+                    <span className="truncate text-[11px] text-[var(--pp-text-muted)]">{e.origem} • {e.ip} • {e.dispositivo}</span>
+                    <button onClick={() => setSelId(e.id)} className="min-h-11 shrink-0 rounded-xl border border-[#012E46]/20 bg-white px-3 text-xs font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.04)]">Ver detalhes</button>
                   </div>
                 </div>
               ))}
             </div>
 
             {/* Paginação */}
-            <div className="flex flex-col items-center justify-between gap-3 border-t border-white/10 px-5 py-4 lg:flex-row">
-              <div className="flex items-center gap-2 text-xs text-slate-400">
+            <div className="flex flex-col items-center justify-between gap-3 border-t border-[var(--pp-border)] px-5 py-4 lg:flex-row">
+              <div className="flex items-center gap-2 text-xs text-[var(--pp-text-muted)]">
                 <span>Exibir</span>
-                <select value={porPagina} onChange={(e) => setPorPagina(Number(e.target.value))} className="rounded-xl border border-white/10 bg-slate-950/70 px-2 py-1.5 text-xs text-white outline-none focus:border-gold-400/60">
+                <select value={porPagina} onChange={(e) => setPorPagina(Number(e.target.value))} className="rounded-xl border border-[var(--pp-border)] bg-white px-2 py-1.5 text-xs text-[var(--pp-text)] outline-none focus:border-[#012E46]/40">
                   {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n}</option>)}
                 </select>
                 <span>por página</span>
               </div>
-              <p className="text-xs text-slate-400"><b className="text-white">{inicio}–{fimReg}</b> de <b className="text-white">{ordenados.length}</b> eventos</p>
+              <p className="text-xs text-[var(--pp-text-muted)]"><b className="text-[var(--pp-text)]">{inicio}–{fimReg}</b> de <b className="text-[var(--pp-text)]">{ordenados.length}</b> eventos</p>
               <div className="flex flex-wrap items-center justify-center gap-1">
-                <button disabled={paginaAtual <= 1} onClick={() => setPagina(paginaAtual - 1)} className="min-w-9 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2 text-xs font-black text-slate-300 transition hover:bg-white/10 disabled:opacity-30">‹</button>
+                <button disabled={paginaAtual <= 1} onClick={() => setPagina(paginaAtual - 1)} className="min-w-9 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-xs font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:opacity-30">‹</button>
                 {(() => {
                   const nums = []; const add = (n) => { if (n >= 1 && n <= totalPaginas && !nums.includes(n)) nums.push(n); };
                   add(1); for (let i = paginaAtual - 1; i <= paginaAtual + 1; i++) add(i); add(totalPaginas); nums.sort((a, b) => a - b);
                   return nums.map((n, i) => (
                     <span key={n} className="flex items-center gap-1">
-                      {i > 0 && n - nums[i - 1] > 1 && <span className="px-1 text-slate-600">…</span>}
-                      <button onClick={() => setPagina(n)} className={`min-w-9 rounded-xl px-3 py-2 text-xs font-black transition ${n === paginaAtual ? "bg-gold-400 text-blue-950" : "border border-white/10 bg-white/[0.06] text-slate-300 hover:bg-white/10"}`}>{n}</button>
+                      {i > 0 && n - nums[i - 1] > 1 && <span className="px-1 text-[var(--pp-text-muted)]">…</span>}
+                      <button onClick={() => setPagina(n)} className={`min-w-9 rounded-xl px-3 py-2 text-xs font-semibold transition ${n === paginaAtual ? "bg-[#012E46] text-white" : "border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]"}`}>{n}</button>
                     </span>
                   ));
                 })()}
-                <button disabled={paginaAtual >= totalPaginas} onClick={() => setPagina(paginaAtual + 1)} className="min-w-9 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2 text-xs font-black text-slate-300 transition hover:bg-white/10 disabled:opacity-30">›</button>
+                <button disabled={paginaAtual >= totalPaginas} onClick={() => setPagina(paginaAtual + 1)} className="min-w-9 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-xs font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:opacity-30">›</button>
               </div>
             </div>
           </>
@@ -17250,11 +17241,11 @@ function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = null, onMarcarAna
 
       {/* ── Rodapé gerencial ──────────────────────────────── */}
       {!erro && ordenados.length > 0 && (
-        <div className="flex items-start gap-3 rounded-[2rem] border border-white/10 bg-white/[0.04] p-5">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-gold-400/30 bg-gold-400/10 text-gold-300 [&>svg]:h-5 [&>svg]:w-5"><IcoInfoAud /></span>
-          <p className="text-sm leading-6 text-slate-400">
-            Foram encontrados <b className="text-gold-300">{ordenados.length}</b> evento(s){(ini || fim) ? ` no período de ${ini ? new Date(`${ini}T00:00:00`).toLocaleDateString("pt-BR") : "início"} a ${fim ? new Date(`${fim}T00:00:00`).toLocaleDateString("pt-BR") : "hoje"}` : ""}.
-            {" "}Deste total, <b className="text-red-400">{kpis.criticas}</b> ação(ões) foram classificadas como <b className="text-red-300">críticas</b> e precisam de análise gerencial.
+        <div className="flex items-start gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#012E46]/20 bg-[#012E46]/10 text-[#012E46] [&>svg]:h-5 [&>svg]:w-5"><IcoInfoAud /></span>
+          <p className="text-sm leading-6 text-[var(--pp-text-body)]">
+            Foram encontrados <b className="text-[#012E46]">{ordenados.length}</b> evento(s){(ini || fim) ? ` no período de ${ini ? new Date(`${ini}T00:00:00`).toLocaleDateString("pt-BR") : "início"} a ${fim ? new Date(`${fim}T00:00:00`).toLocaleDateString("pt-BR") : "hoje"}` : ""}.
+            {" "}Deste total, <b className="text-[#C81E4A]">{kpis.criticas}</b> ação(ões) foram classificadas como <b className="text-[#C81E4A]">críticas</b> e precisam de análise gerencial.
           </p>
         </div>
       )}
@@ -17262,9 +17253,10 @@ function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = null, onMarcarAna
       {/* ── Detalhes do evento ────────────────────────────── */}
       {selecionado && (
         <PainelDetalhe ariaLabel="Detalhes da Auditoria" titulo="Detalhes da Auditoria" badges={<RiscoBadge risco={selecionado.risco} />}
-          subtitulo={fmtDataHora(selecionado.quandoISO)} onFechar={() => setSelId(null)}
+          subtitulo={fmtDataHora(selecionado.quandoISO)} onFechar={() => { setSelId(null); setErroMarcar(false); }}
           rodape={
-            <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+              {erroMarcar && <p className="text-xs font-semibold text-[#C81E4A] sm:mr-auto">Não foi possível salvar agora.</p>}
               <button onClick={() => copiar(selecionado)} className="flex h-11 items-center justify-center gap-2 rounded-xl border border-[#D0D5DD] px-5 text-sm font-semibold text-[#344054] transition hover:bg-[#F2F4F7] [&>svg]:h-4 [&>svg]:w-4"><IcoCopiar /> {copiado ? "Copiado!" : "Copiar registro"}</button>
               <button onClick={() => marcar(selecionado)} disabled={selecionado.analisado || marcando}
                 className="h-11 rounded-xl bg-[#012E46] px-5 text-sm font-semibold text-white transition hover:bg-[#0B4561] disabled:opacity-40">
