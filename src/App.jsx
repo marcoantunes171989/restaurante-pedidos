@@ -11782,10 +11782,10 @@ function mediaNotasValidas(notas) {
 }
 function classificacaoMediaSatE(media) {
   if (media == null) return null;
-  if (media >= 4.5) return { label: "Excelente", cor: "#10B981" };
+  if (media >= 4.5) return { label: "Excelente", cor: "#2F9E52" };
   if (media >= 3.5) return { label: "Bom", cor: "#012E46" };
   if (media >= 2.5) return { label: "Atenção", cor: "#F38525" };
-  return { label: "Crítico", cor: "#EF4444" };
+  return { label: "Crítico", cor: "#C81E4A" };
 }
 
 function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedidos = [], orders = [], periodo, ini, fim, lojaInfo }) {
@@ -11839,9 +11839,9 @@ function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedidos = []
   const taxaResposta = pedidosPagosPeriodo > 0 ? (lista.length / pedidosPagosPeriodo) * 100 : null;
   const origemTxt = (o) => o === "externo" ? "Delivery" : o === "mesa" ? "Mesa" : (o || "Outro");
   const telMasc = (t) => { const d = String(t || "").replace(/\D/g, ""); return d.length >= 4 ? `****-${d.slice(-4)}` : "—"; };
-  // Escala 1→5. Âmbar e verde levemente aprofundados (#F38525/#059669) para o
+  // Escala 1→5. Vermelho/laranja/verde oficiais (#C81E4A/#F38525/#2F9E52) para o
   // NÚMERO BRANCO ter contraste em todos os segmentos (padrão único de leitura).
-  const CORES_NOTA = ["#EF4444", "#F38525", "#64748B", "#012E46", "#059669"];
+  const CORES_NOTA = ["#C81E4A", "#F38525", "var(--pp-text-muted)", "#012E46", "#2F9E52"];
 
   // ── Comparativo com o período anterior (mesma técnica das demais abas) ──
   const comparativoSatE = (() => {
@@ -11990,8 +11990,8 @@ function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedidos = []
     j.document.write(html); j.document.close();
   }
 
-  const inputClsSatE = "w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#334155] outline-none transition focus:border-[#012E46]";
-  const labelClsSatE = "mb-1 block text-[10px] font-bold uppercase tracking-widest text-[#64748B]";
+  const inputClsSatE = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-xs text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]";
+  const labelClsSatE = "mb-1 block text-[10px] font-bold uppercase tracking-widest text-[var(--pp-text-muted)]";
   const notasOrdenadas = [...medias].sort((a, b) => (ordenarNotasSatE === "piores" ? a.media - b.media : b.media - a.media));
 
   return (
@@ -12004,12 +12004,12 @@ function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedidos = []
       </BarraDeAcoes>
 
       {/* 1. Filtros */}
-      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3.5">
+      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5">
         <div className="flex flex-wrap items-center gap-2.5">
           <input value={buscaSatE} onChange={(e) => setBuscaSatE(e.target.value)} placeholder="Buscar por telefone ou nº do pedido…"
-            className="min-w-[220px] flex-1 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#334155] outline-none transition focus:border-[#012E46]" />
+            className="min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]" />
           <button onClick={() => setMostrarFiltrosSatE((v) => !v)}
-            className={`rounded-xl border px-3.5 py-2.5 text-xs font-bold transition ${mostrarFiltrosSatE || chipsAtivosSatE.length > 0 ? "border-[#012E46] bg-[#E8EDF0] text-[#012E46]" : "border-[#E2E8F0] bg-white text-[#334155] hover:bg-[#F1F5F9]"}`}>
+            className={`rounded-xl border px-3.5 py-2.5 text-xs font-bold transition ${mostrarFiltrosSatE || chipsAtivosSatE.length > 0 ? "border-[#012E46] bg-[rgba(1,46,70,0.06)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[#F1F5F9]"}`}>
             <SlidersHorizontal className="mr-1.5 inline h-3.5 w-3.5" aria-hidden="true" />Filtros{chipsAtivosSatE.length > 0 ? ` • ${chipsAtivosSatE.length}` : ""}
           </button>
         </div>
@@ -12040,12 +12040,12 @@ function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedidos = []
         {chipsAtivosSatE.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[#F1F5F9] pt-3">
             {chipsAtivosSatE.map((c, i) => (
-              <span key={i} className="flex items-center gap-1.5 rounded-full border border-[#012E46] bg-[#E8EDF0] px-3 py-1 text-[11px] font-bold text-[#012E46]">
+              <span key={i} className="flex items-center gap-1.5 rounded-full border border-[#012E46] bg-[rgba(1,46,70,0.06)] px-3 py-1 text-[11px] font-bold text-[#012E46]">
                 {c.label}
                 <button onClick={c.limpar} title="Remover filtro" aria-label={`Remover filtro: ${c.label}`} className="text-[#012E46] hover:text-[#012E46]">✕</button>
               </span>
             ))}
-            <button onClick={limparFiltrosSatE} className="text-[11px] font-bold text-[#64748B] hover:text-[#334155]">Limpar todos</button>
+            <button onClick={limparFiltrosSatE} className="text-[11px] font-bold text-[var(--pp-text-muted)] hover:text-[var(--pp-text-body)]">Limpar todos</button>
           </div>
         )}
       </div>
@@ -12070,7 +12070,7 @@ function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedidos = []
               { rotulo: "Neutros", valor: neutros, cor: "#9CA3AF" },
               { rotulo: "Detratores", valor: detratores, cor: "#C81E4A" },
             ]} />
-          <p className="mt-3 text-[11px] leading-snug text-[#667085]">NPS = (promotores − detratores) ÷ respostas × 100. A pesquisa usa escala de 1 a 5.</p>
+          <p className="mt-3 text-[11px] leading-snug text-[var(--pp-text-muted)]">NPS = (promotores − detratores) ÷ respostas × 100. A pesquisa usa escala de 1 a 5.</p>
         </Cartao>
         <Cartao titulo="Média por canal" descricao="Todas as perguntas, de 1 a 5">
           <Ranking vazio="Nenhuma avaliação no filtro." maximo={5} formatar={(v) => v.toFixed(1).replace(".", ",")}
@@ -12087,7 +12087,7 @@ function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedidos = []
         )}>
         {perguntasComDados.length === 0 ? <Vazio titulo="Nenhuma avaliação no filtro selecionado." /> : (
           <>
-            <div className="mb-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-semibold text-[#667085]">
+            <div className="mb-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-semibold text-[var(--pp-text-muted)]">
               {["1 Muito ruim", "2 Ruim", "3 Regular", "4 Bom", "5 Excelente"].map((l, i) => (
                 <span key={l} className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: CORES_NOTA[i] }} />{l}</span>
               ))}
@@ -12101,15 +12101,15 @@ function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedidos = []
                 return (
                   <li key={m.key} className="min-w-0">
                     <div className="mb-1 flex items-baseline justify-between gap-2">
-                      <span className="min-w-0 text-[13px] font-semibold text-[#1F2933]">{m.label}</span>
-                      <span className="shrink-0 text-[13px] font-semibold tabular-nums" style={{ color: melhor ? "#9A4D0B" : "#012E46" }}>{m.media.toFixed(1).replace(".", ",")} · {classe.label}</span>
+                      <span className="min-w-0 text-[13px] font-semibold text-[var(--pp-text)]">{m.label}</span>
+                      <span className="shrink-0 text-[13px] font-semibold tabular-nums" style={{ color: melhor ? "#8A4A10" : "#012E46" }}>{m.media.toFixed(1).replace(".", ",")} · {classe.label}</span>
                     </div>
                     <div className="flex h-5 gap-0.5 overflow-hidden rounded-md bg-[#F1F4F6]">
                       {m.dist.map((c, i) => c > 0 && (
                         <div key={i} className="flex items-center justify-center text-[10px] font-semibold" style={{ flexGrow: c, flexBasis: 0, minWidth: 6, background: CORES_NOTA[i], color: corTextoContraste(CORES_NOTA[i]) }} title={`Nota ${i + 1}: ${c} (${((c / m.n) * 100).toFixed(0)}%)`}>{c / m.n >= 0.1 ? c : ""}</div>
                       ))}
                     </div>
-                    <p className="mt-1 text-[11px] text-[#667085]">{m.n} resposta(s){variacao != null ? ` · ${variacao >= 0 ? "+" : ""}${variacao.toFixed(0)}% vs. ${rotuloComparacao(periodo)}` : ""}</p>
+                    <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">{m.n} resposta(s){variacao != null ? ` · ${variacao >= 0 ? "+" : ""}${variacao.toFixed(0)}% vs. ${rotuloComparacao(periodo)}` : ""}</p>
                   </li>
                 );
               })}
@@ -12130,9 +12130,9 @@ function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedidos = []
 
       {/* 9. Insights e oportunidades */}
       <div>
-        <h3 className="page-title mb-3 text-base font-bold text-[#0D1B2A]">Insights e oportunidades</h3>
+        <h3 className="page-title mb-3 text-base font-bold text-[var(--pp-text)]">Insights e oportunidades</h3>
         {insightsSatE.length === 0 ? (
-          <p className="rounded-2xl border border-[#E2E8F0] bg-white px-5 py-6 text-center text-sm text-[#64748B]">Nenhum insight disponível para o período.</p>
+          <p className="rounded-2xl border border-[var(--pp-border)] bg-white px-5 py-6 text-center text-sm text-[var(--pp-text-muted)]">Nenhum insight disponível para o período.</p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {insightsSatE.map((ins, i) => (
@@ -12144,31 +12144,31 @@ function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedidos = []
       </div>
 
       {/* 7. Comentários dos clientes */}
-      <div ref={comentariosRef} className="overflow-hidden rounded-[1.75rem] border border-[#E2E8F0] bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] px-5 py-3.5">
+      <div ref={comentariosRef} className="overflow-hidden rounded-[1.75rem] border border-[var(--pp-border)] bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pp-border)] px-5 py-3.5">
           <div>
-            <h3 className="page-title text-sm font-bold uppercase tracking-wider text-[#0D1B2A]">Comentários dos clientes</h3>
-            <p className="mt-0.5 text-[11px] text-[#64748B]">{comentarios.length} comentário(s) · status de tratamento não disponível (sem coluna no banco hoje)</p>
+            <h3 className="page-title text-sm font-bold uppercase tracking-wider text-[var(--pp-text)]">Comentários dos clientes</h3>
+            <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">{comentarios.length} comentário(s) · status de tratamento não disponível (sem coluna no banco hoje)</p>
           </div>
-          <DropdownSelect ariaLabel="Ordenar comentários" valor={ordenacaoComentariosSatE} onSelecionar={setOrdenacaoComentariosSatE} className="flex items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-bold text-[#334155]"
+          <DropdownSelect ariaLabel="Ordenar comentários" valor={ordenacaoComentariosSatE} onSelecionar={setOrdenacaoComentariosSatE} className="flex items-center justify-between gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-xs font-bold text-[var(--pp-text-body)]"
             opcoes={[{ valor: "recentes", rotulo: "Mais recentes" }, { valor: "antigos", rotulo: "Mais antigos" }, { valor: "maiorNota", rotulo: "Maior nota" }, { valor: "menorNota", rotulo: "Menor nota" }]} />
         </div>
-        {comentariosVisiveisSatE.length === 0 && <p className="px-5 py-6 text-center text-sm text-[#64748B]">Nenhum comentário no filtro selecionado.</p>}
+        {comentariosVisiveisSatE.length === 0 && <p className="px-5 py-6 text-center text-sm text-[var(--pp-text-muted)]">Nenhum comentário no filtro selecionado.</p>}
         {comentariosVisiveisSatE.map((q) => {
           const media = mediaNotasValidas(q.notas);
           const pedidoEncontrado = q.pedidoId ? orders.some((o) => o.id === q.pedidoId) : false;
           return (
             <div key={q.id} className="border-t border-[#F1F5F9] px-5 py-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--pp-text-muted)]">
                 <span>{origemTxt(q.origem)}{q.mesa && q.origem === "mesa" ? ` · ${q.mesa}` : ""}{q.clienteTelefone ? ` · ${telMasc(q.clienteTelefone)}` : ""}</span>
                 <span>{q.criadoEmISO ? new Date(q.criadoEmISO).toLocaleString("pt-BR") : ""}{media != null ? ` · ${media.toFixed(1)}★` : ""}</span>
               </div>
-              {q.comentario && <p className="mt-1 text-sm text-[#334155]">"{q.comentario}"</p>}
+              {q.comentario && <p className="mt-1 text-sm text-[var(--pp-text-body)]">"{q.comentario}"</p>}
               <div className="mt-2 flex flex-wrap gap-2">
                 <button onClick={() => abrirPedidoRelacionadoSatE(q.pedidoId)} disabled={!pedidoEncontrado} title={pedidoEncontrado ? "Ver pedido/cupom relacionado" : "Pedido não encontrado no histórico"}
-                  className="rounded-lg border border-[#E2E8F0] px-2 py-1 text-[10px] font-bold text-[#012E46] transition hover:bg-[#E8EDF0] disabled:cursor-not-allowed disabled:text-[#94A3B8] disabled:opacity-60">Ver pedido</button>
+                  className="rounded-lg border border-[var(--pp-border)] px-2 py-1 text-[10px] font-bold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.06)] disabled:cursor-not-allowed disabled:text-[var(--pp-text-muted)] disabled:opacity-60">Ver pedido</button>
                 {q.comentario && (
-                  <button onClick={() => copiarComentarioSatE(q.comentario)} title="Copiar comentário" className="rounded-lg border border-[#E2E8F0] px-2 py-1 text-[10px] font-bold text-[#334155] transition hover:bg-[#F1F5F9]">Copiar</button>
+                  <button onClick={() => copiarComentarioSatE(q.comentario)} title="Copiar comentário" className="rounded-lg border border-[var(--pp-border)] px-2 py-1 text-[10px] font-bold text-[var(--pp-text-body)] transition hover:bg-[#F1F5F9]">Copiar</button>
                 )}
               </div>
             </div>
@@ -12181,7 +12181,7 @@ function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedidos = []
       {cupomSelSatE && <CupomNaoFiscalModal pedido={cupomSelSatE} lojaInfo={lojaInfo} onFechar={() => setCupomSelSatE(null)} />}
       {avisoSatE && (
         <div className="fixed inset-x-0 bottom-6 z-[130] flex justify-center px-4" role="status" aria-live="polite">
-          <div className="rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-sm font-bold text-[#334155] shadow-2xl">{avisoSatE}</div>
+          <div className="rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-bold text-[var(--pp-text-body)] shadow-2xl">{avisoSatE}</div>
         </div>
       )}
     </div>
