@@ -14478,7 +14478,7 @@ function MeuPlanoAdmin({ planoAtual, assinaturaAtual, planos = [], planoModulos 
   const todos = Object.keys(MODULOS_LABEL);
   const liberados = permitidos ? todos.filter((s) => permitidos.includes(s)) : todos;
   const bloqueados = permitidos ? todos.filter((s) => !permitidos.includes(s)) : [];
-  const tomBadge = { ok: "text-emerald-300", trial: "text-gold-300", alerta: "text-amber-300", erro: "text-red-300", neutro: "text-slate-300" }[st.tom] || "text-slate-300";
+  const tomBadge = { ok: "text-[#5E8C31]", trial: "text-[#8A4A10]", alerta: "text-[#8A4A10]", erro: "text-[#C81E4A]", neutro: "text-[var(--pp-text-muted)]" }[st.tom] || "text-[var(--pp-text-muted)]";
   function falar(msg) { window.open(`https://wa.me/${PLANO_WHATS}?text=${encodeURIComponent(msg)}`, "_blank"); }
 
   // Edição (somente super admin)
@@ -14541,8 +14541,8 @@ function MeuPlanoAdmin({ planoAtual, assinaturaAtual, planos = [], planoModulos 
       observacoes: form.observacoes || "",
     });
   }
-  const inp = "w-full rounded-2xl border border-[#012E46]/15 bg-[#F7FAFC] px-4 py-3 text-[#012E46] outline-none transition focus:border-[#F38525] focus:bg-white focus:ring-4 focus:ring-[#F38525]/10 placeholder:text-slate-400";
-  const lbl = "mb-1.5 block text-xs font-bold uppercase tracking-widest text-[#012E46]/60";
+  const inp = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] placeholder:text-[var(--pp-text-muted)]";
+  const lbl = "mb-1.5 block text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
 
   return (
     <main className="space-y-5">
@@ -14550,35 +14550,35 @@ function MeuPlanoAdmin({ planoAtual, assinaturaAtual, planos = [], planoModulos 
 
       {/* Cards principais */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-[1.5rem] border border-[#AFC2CC] bg-[#F7F9FA] p-5">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-[#475467]">Plano atual</p>
-          <p className="page-title mt-2 text-xl font-bold text-white">{planoAtual ? planoAtual.nome : "Não configurado"}</p>
-          <p className="mt-0.5 text-sm font-black text-[#012E46]">{planoAtual?.precoBase != null ? `A partir de ${formatCurrency(planoAtual.precoBase)}/mês` : (planoAtual?.isPersonalizado ? "Sob consulta" : "Acesso completo")}</p>
+        <div className="rounded-[1.5rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Plano atual</p>
+          <p className="page-title mt-2 text-xl font-semibold text-[var(--pp-text)]">{planoAtual ? planoAtual.nome : "Não configurado"}</p>
+          <p className="mt-0.5 text-sm font-semibold text-[#012E46]">{planoAtual?.precoBase != null ? `A partir de ${formatCurrency(planoAtual.precoBase)}/mês` : (planoAtual?.isPersonalizado ? "Sob consulta" : "Acesso completo")}</p>
         </div>
         <CardMetrica compact titulo="Status da assinatura" valor={st.rotulo} cor={tomBadge} />
-        <CardMetrica compact titulo="Validade" valor={assinaturaAtual?.dataFim ? new Date(assinaturaAtual.dataFim).toLocaleDateString("pt-BR") : "—"} sub={st.diasTrial != null ? `Trial: ${Math.max(0, st.diasTrial)} dia(s)` : ""} cor="text-white" />
-        <CardMetrica compact titulo="Valor contratado" valor={assinaturaAtual?.precoMensal != null ? formatCurrency(assinaturaAtual.precoMensal) : (planoAtual?.precoBase != null ? formatCurrency(planoAtual.precoBase) : "—")} sub="por mês" cor="text-gold-400" />
+        <CardMetrica compact titulo="Validade" valor={assinaturaAtual?.dataFim ? new Date(assinaturaAtual.dataFim).toLocaleDateString("pt-BR") : "—"} sub={st.diasTrial != null ? `Trial: ${Math.max(0, st.diasTrial)} dia(s)` : ""} />
+        <CardMetrica compact titulo="Valor contratado" valor={assinaturaAtual?.precoMensal != null ? formatCurrency(assinaturaAtual.precoMensal) : (planoAtual?.precoBase != null ? formatCurrency(planoAtual.precoBase) : "—")} sub="por mês" />
       </div>
 
       {!planoAtual && (
-        <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4 text-sm text-slate-300">
-          Sua empresa ainda não tem um plano vinculado — o acesso está <b className="text-emerald-300">completo</b>. Fale com a gente para enquadrar no plano ideal.
+        <div className="rounded-2xl border border-[var(--pp-border)] bg-white px-5 py-4 text-sm text-[var(--pp-text-body)] shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+          Sua empresa ainda não tem um plano vinculado — o acesso está <b className="text-[#3F6420]">completo</b>. Fale com a gente para enquadrar no plano ideal.
         </div>
       )}
 
       {/* Módulos liberados / bloqueados */}
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5">
-          <h3 className="page-title text-sm font-bold uppercase tracking-wider text-emerald-300">✓ Módulos liberados</h3>
+        <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+          <h3 className="page-title text-sm font-semibold uppercase tracking-wider text-[#3F6420]">✓ Módulos liberados</h3>
           <div className="mt-3 flex flex-wrap gap-2">
-            {liberados.map((s) => <span key={s} className="rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-200">{MODULOS_LABEL[s]}</span>)}
+            {liberados.map((s) => <span key={s} className="rounded-full border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] px-3 py-1.5 text-xs font-semibold text-[#3F6420]">{MODULOS_LABEL[s]}</span>)}
           </div>
         </div>
-        <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5">
-          <h3 className="page-title text-sm font-bold uppercase tracking-wider text-slate-400">Disponíveis em outro plano</h3>
+        <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+          <h3 className="page-title text-sm font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Disponíveis em outro plano</h3>
           <div className="mt-3 flex flex-wrap gap-2">
-            {bloqueados.length === 0 && <p className="text-xs text-slate-500">Todos os módulos estão liberados.</p>}
-            {bloqueados.map((s) => <span key={s} className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-bold text-slate-500">{MODULOS_LABEL[s]}</span>)}
+            {bloqueados.length === 0 && <p className="text-xs text-[var(--pp-text-muted)]">Todos os módulos estão liberados.</p>}
+            {bloqueados.map((s) => <span key={s} className="rounded-full border border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] px-3 py-1.5 text-xs font-semibold text-[var(--pp-text-muted)]">{MODULOS_LABEL[s]}</span>)}
           </div>
         </div>
       </div>
@@ -14586,16 +14586,16 @@ function MeuPlanoAdmin({ planoAtual, assinaturaAtual, planos = [], planoModulos 
       {/* Ações comerciais */}
       <div className="flex flex-wrap gap-3">
         <button onClick={() => falar(`Olá! Sou da empresa ${lojaInfo?.nome || ""} e quero fazer upgrade do meu plano no Pedido Prime.`)}
-          className="font-display rounded-xl border border-[#012E46] bg-[#012E46] px-5 py-3 text-sm font-bold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] active:scale-95">⬆ Solicitar upgrade</button>
+          className="font-display rounded-xl border border-[#012E46] bg-[#012E46] px-5 py-3 text-sm font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] active:scale-95">⬆ Solicitar upgrade</button>
         <button onClick={() => falar(`Olá! Sou da empresa ${lojaInfo?.nome || ""} e preciso de suporte com o Pedido Prime.`)}
-          className="rounded-xl border border-[#AFC2CC] bg-white px-5 py-3 text-sm font-black text-[#012E46] transition hover:border-[#012E46] hover:bg-[#F7F9FA]">Falar com suporte</button>
+          className="rounded-xl border border-[var(--pp-border)] bg-white px-5 py-3 text-sm font-semibold text-[#012E46] transition hover:border-[#012E46] hover:bg-[rgba(1,46,70,0.04)]">Falar com suporte</button>
       </div>
 
       {/* Painel do super admin: define o plano/assinatura da empresa em foco */}
       {isSuperAdmin && (
-        <div className="rounded-[2rem] border border-gold-400/20 bg-gold-400/[0.04] p-6">
-          <h3 className="page-title text-base font-bold tracking-tight text-white">Gerenciar assinatura (administrador geral)</h3>
-          <p className="mt-1 text-sm text-slate-400">{lojaInfo ? <>Empresa em foco: <b className="text-gold-300">{lojaInfo.nome}</b></> : "Selecione a empresa em foco no menu lateral."}</p>
+        <div className="rounded-[2rem] border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.05)] p-6">
+          <h3 className="page-title text-base font-semibold tracking-tight text-[var(--pp-text)]">Gerenciar assinatura (administrador geral)</h3>
+          <p className="mt-1 text-sm text-[var(--pp-text-muted)]">{lojaInfo ? <>Empresa em foco: <b className="text-[#8A4A10]">{lojaInfo.nome}</b></> : "Selecione a empresa em foco no menu lateral."}</p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
               <span className={lbl}>Plano</span>
@@ -14611,16 +14611,16 @@ function MeuPlanoAdmin({ planoAtual, assinaturaAtual, planos = [], planoModulos 
               </select>
             </div>
             <div>
-              <span className={lbl}>Fim do trial {form.status === "trial" && <span className="text-red-300">*</span>}</span>
+              <span className={lbl}>Fim do trial {form.status === "trial" && <span className="text-[#C81E4A]">*</span>}</span>
               <input type="date" disabled={form.status !== "trial"} value={form.dataTrialFim || ""} onChange={(e) => setForm({ ...form, dataTrialFim: e.target.value })} className={`${inp} ${form.status !== "trial" ? "cursor-not-allowed opacity-60" : ""}`} />
-              {diasFormTrial != null && <p className={`mt-1 text-[11px] font-bold ${diasFormTrial < 0 ? "text-red-300" : diasFormTrial <= 7 ? "text-amber-300" : "text-emerald-300"}`}>{diasFormTrial < 0 ? `Trial vencido há ${Math.abs(diasFormTrial)} dia(s) — acesso bloqueado` : `Faltam ${diasFormTrial} dia(s) para o vencimento`}</p>}
+              {diasFormTrial != null && <p className={`mt-1 text-[11px] font-semibold ${diasFormTrial < 0 ? "text-[#C81E4A]" : diasFormTrial <= 7 ? "text-[#8A4A10]" : "text-[#3F6420]"}`}>{diasFormTrial < 0 ? `Trial vencido há ${Math.abs(diasFormTrial)} dia(s) — acesso bloqueado` : `Faltam ${diasFormTrial} dia(s) para o vencimento`}</p>}
             </div>
             <div>
-              <span className={lbl}>Vencimento {form.status === "active" && <span className="text-red-300">*</span>}{form.status === "trial" && <span className="text-[10px] font-bold text-slate-500">(= fim do trial)</span>}</span>
+              <span className={lbl}>Vencimento {form.status === "active" && <span className="text-[#C81E4A]">*</span>}{form.status === "trial" && <span className="text-[10px] font-semibold text-[var(--pp-text-muted)]">(= fim do trial)</span>}</span>
               <input type="date" disabled={form.status === "trial"} value={(form.status === "trial" ? form.dataTrialFim : form.dataFim) || ""} onChange={(e) => setForm({ ...form, dataFim: e.target.value })} className={`${inp} ${form.status === "trial" ? "cursor-not-allowed opacity-60" : ""}`} />
             </div>
             <div>
-              <span className={lbl}>Valor mensal (R$) <span className="text-[10px] font-bold text-slate-500">(do plano)</span></span>
+              <span className={lbl}>Valor mensal (R$) <span className="text-[10px] font-semibold text-[var(--pp-text-muted)]">(do plano)</span></span>
               <input type="text" readOnly disabled value={valorPlano != null ? formatCurrency(valorPlano) : "—"} className={`${inp} cursor-not-allowed opacity-70`} />
             </div>
             {form.status === "blocked" && (
@@ -14637,11 +14637,11 @@ function MeuPlanoAdmin({ planoAtual, assinaturaAtual, planos = [], planoModulos 
             )}
           </div>
           <div className="mt-4">
-            <span className={lbl}>Observação {(form.status === "overdue" || form.status === "blocked") && <span className="text-[10px] font-bold text-slate-500">(motivo do bloqueio)</span>}</span>
+            <span className={lbl}>Observação {(form.status === "overdue" || form.status === "blocked") && <span className="text-[10px] font-semibold text-[var(--pp-text-muted)]">(motivo do bloqueio)</span>}</span>
             <textarea rows={2} value={form.observacoes || ""} onChange={(e) => setForm({ ...form, observacoes: e.target.value })} placeholder="Descreva o motivo do bloqueio / pagamento pendente (visível ao cliente na mensagem)." className={`${inp} resize-none`} />
           </div>
-          {form.status === "overdue" && <p className="mt-2 text-[11px] font-bold text-amber-300">⏳ Ao salvar como "Em atraso", a empresa terá <b className="text-white">7 dias</b> com aviso aos usuários; após esse prazo o acesso é bloqueado automaticamente.</p>}
-          {erroForm && <p className="mt-3 rounded-2xl border border-red-400/30 bg-red-500/10 px-4 py-2.5 text-sm font-bold text-red-200">⚠ {erroForm}</p>}
+          {form.status === "overdue" && <p className="mt-2 text-[11px] font-semibold text-[#8A4A10]">⏳ Ao salvar como "Em atraso", a empresa terá <b className="text-[var(--pp-text)]">7 dias</b> com aviso aos usuários; após esse prazo o acesso é bloqueado automaticamente.</p>}
+          {erroForm && <p className="mt-3 rounded-2xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-4 py-2.5 text-sm font-semibold text-[#C81E4A]">⚠ {erroForm}</p>}
           <div className="mt-4">
             <PrimeButton onClick={salvar}>Salvar assinatura</PrimeButton>
           </div>
@@ -14650,49 +14650,49 @@ function MeuPlanoAdmin({ planoAtual, assinaturaAtual, planos = [], planoModulos 
 
       {/* Análise gerencial dos clientes (assinaturas) — só super admin */}
       {isSuperAdmin && (
-        <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-6">
+        <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-6 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h3 className="page-title text-base font-bold tracking-tight text-white">Recorrência e permanência dos clientes</h3>
-              <p className="mt-1 text-sm text-slate-400">Desde quando cada empresa usa o sistema, recorrência e próximo vencimento — filtre por data de pagamento (vencimento).</p>
+              <h3 className="page-title text-base font-semibold tracking-tight text-[var(--pp-text)]">Recorrência e permanência dos clientes</h3>
+              <p className="mt-1 text-sm text-[var(--pp-text-muted)]">Desde quando cada empresa usa o sistema, recorrência e próximo vencimento — filtre por data de pagamento (vencimento).</p>
             </div>
             <div className="flex flex-wrap items-end gap-2">
-              <label className="text-left"><span className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Vencimento de</span>
+              <label className="text-left"><span className="mb-1 block text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Vencimento de</span>
                 <input type="date" value={gFiltroIni} onChange={(e) => setGFiltroIni(e.target.value)} className={inp} /></label>
-              <label className="text-left"><span className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">até</span>
+              <label className="text-left"><span className="mb-1 block text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">até</span>
                 <input type="date" value={gFiltroFim} onChange={(e) => setGFiltroFim(e.target.value)} className={inp} /></label>
-              {(gFiltroIni || gFiltroFim) && <button onClick={() => { setGFiltroIni(""); setGFiltroFim(""); }} className="rounded-2xl border border-white/10 bg-white/[0.06] px-3 py-2.5 text-xs font-bold text-slate-300 hover:bg-white/10">Limpar</button>}
+              {(gFiltroIni || gFiltroFim) && <button onClick={() => { setGFiltroIni(""); setGFiltroFim(""); }} className="rounded-2xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-xs font-semibold text-[var(--pp-text)] hover:bg-[rgba(1,46,70,0.04)]">Limpar</button>}
             </div>
           </div>
 
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {[["Clientes", linhasGrade.length, "text-white"], ["Ativos / Trial", gAtivos, "text-emerald-300"], ["Receita mensal (ativos)", formatCurrency(gMrr), "text-gold-400"], ["Recorrência", "Mensal", "text-blue-300"]].map(([l, v, c]) => (
-              <div key={l} className="rounded-2xl border border-white/10 bg-slate-950/40 px-3 py-2.5"><p className={`page-title text-xl font-bold ${c}`}>{v}</p><p className="text-[11px] text-slate-500">{l}</p></div>
+            {[["Clientes", linhasGrade.length, "text-[var(--pp-text)]"], ["Ativos / Trial", gAtivos, "text-[#3F6420]"], ["Receita mensal (ativos)", formatCurrency(gMrr), "text-[var(--pp-text)]"], ["Recorrência", "Mensal", "text-[var(--pp-text)]"]].map(([l, v, c]) => (
+              <div key={l} className="rounded-2xl border border-[var(--pp-border)] bg-white px-3 py-2.5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]"><p className={`page-title text-xl font-semibold ${c}`}>{v}</p><p className="text-[11px] text-[var(--pp-text-muted)]">{l}</p></div>
             ))}
           </div>
 
-          <div className="mt-4 overflow-x-auto rounded-2xl border border-white/10">
+          <div className="mt-4 overflow-x-auto rounded-2xl border border-[var(--pp-border)]">
             <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="bg-white/[0.04] text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <thead className="bg-[rgba(1,46,70,0.04)] text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">
                 <tr>
                   <th className="px-4 py-3">Empresa</th><th className="px-4 py-3">Plano</th><th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Cliente desde</th><th className="px-4 py-3">Permanência</th><th className="px-4 py-3">Recorrência</th>
                   <th className="px-4 py-3 text-right">Valor/mês</th><th className="px-4 py-3">Próx. vencimento</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
-                {linhasGrade.length === 0 && <tr><td colSpan={8} className="px-4 py-8 text-center text-slate-500">Nenhuma assinatura no período selecionado.</td></tr>}
+              <tbody className="divide-y divide-[var(--pp-border)]">
+                {linhasGrade.length === 0 && <tr><td colSpan={8} className="px-4 py-8 text-center text-[var(--pp-text-muted)]">Nenhuma assinatura no período selecionado.</td></tr>}
                 {linhasGrade.map((a) => {
-                  const tom = a.status === "active" ? "text-emerald-300" : a.status === "trial" ? "text-gold-300" : a.status === "overdue" ? "text-amber-300" : "text-red-300";
+                  const tom = a.status === "active" ? "text-[#3F6420]" : a.status === "trial" ? "text-[#8A4A10]" : a.status === "overdue" ? "text-[#8A4A10]" : "text-[#C81E4A]";
                   return (
-                    <tr key={a.id} className="text-slate-200 hover:bg-white/[0.02]">
-                      <td className="px-4 py-3 font-bold text-white">{nomeLojaDe(a.lojaId)}</td>
+                    <tr key={a.id} className="text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.03)]">
+                      <td className="px-4 py-3 font-semibold text-[var(--pp-text)]">{nomeLojaDe(a.lojaId)}</td>
                       <td className="px-4 py-3">{nomePlanoDe(a.planoId)}</td>
-                      <td className={`px-4 py-3 font-bold ${tom}`}>{STATUS_PT[a.status] || a.status}</td>
+                      <td className={`px-4 py-3 font-semibold ${tom}`}>{STATUS_PT[a.status] || a.status}</td>
                       <td className="px-4 py-3">{a.inicio ? new Date(a.inicio).toLocaleDateString("pt-BR") : "—"}</td>
-                      <td className="px-4 py-3 font-bold text-white">{permanenciaTxt(a.inicio)}</td>
+                      <td className="px-4 py-3 font-semibold text-[var(--pp-text)]">{permanenciaTxt(a.inicio)}</td>
                       <td className="px-4 py-3">Mensal</td>
-                      <td className="px-4 py-3 text-right font-bold text-gold-300">{a.precoMensal != null ? formatCurrency(a.precoMensal) : "—"}</td>
+                      <td className="px-4 py-3 text-right font-semibold text-[var(--pp-text)]">{a.precoMensal != null ? formatCurrency(a.precoMensal) : "—"}</td>
                       <td className="px-4 py-3">{a.dataFim ? new Date(a.dataFim).toLocaleDateString("pt-BR") : "—"}</td>
                     </tr>
                   );
