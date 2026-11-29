@@ -17636,11 +17636,12 @@ function Paginacao({ pagina, totalPaginas, total, porPagina = 10, onMudar, rotul
   add(totalPaginas);
   nums.sort((a, b) => a - b);
   const claro = tema === "claro";
-  const txt = claro ? "text-slate-500" : "text-slate-400";
-  const forte = claro ? "text-dash-navy" : "text-white";
-  const borda = claro ? "border-slate-200" : "border-white/10";
-  const btnCls = claro ? "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100" : "border border-white/10 bg-white/[0.06] text-slate-300 hover:bg-white/10";
-  const selectCls = claro ? "border border-slate-200 bg-white text-[#334155] focus:border-blue-500" : "border border-white/10 bg-slate-950/70 text-white focus:border-gold-400/60";
+  const txt = claro ? "text-[var(--pp-text-muted)]" : "text-slate-400";
+  const forte = claro ? "text-[var(--pp-text)]" : "text-white";
+  const borda = claro ? "border-[var(--pp-border)]" : "border-white/10";
+  const btnCls = claro ? "border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]" : "border border-white/10 bg-white/[0.06] text-slate-300 hover:bg-white/10";
+  const selectCls = claro ? "border border-[var(--pp-border)] bg-white text-[var(--pp-text)] focus:border-[#012E46]" : "border border-white/10 bg-slate-950/70 text-white focus:border-gold-400/60";
+  const ativoCls = claro ? "bg-[#012E46] text-white" : "bg-blue-500 text-white";
   const btn = "min-w-9 rounded-xl px-3 py-2 text-xs font-black transition disabled:opacity-30 disabled:cursor-not-allowed";
 
   return (
@@ -17674,7 +17675,7 @@ function Paginacao({ pagina, totalPaginas, total, porPagina = 10, onMudar, rotul
               <span key={n} className="flex items-center gap-1">
                 {gap && <span className={`px-1 ${claro ? "text-slate-400" : "text-slate-600"}`}>…</span>}
                 <button onClick={() => onMudar(n)}
-                  className={`${btn} ${n === pagina ? "bg-blue-500 text-white" : btnCls}`}>{n}</button>
+                  className={`${btn} ${n === pagina ? ativoCls : btnCls}`}>{n}</button>
               </span>
             );
           })}
