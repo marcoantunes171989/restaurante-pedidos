@@ -12259,8 +12259,8 @@ function LicencaAdmin({ lojas = [], usuarios = [], setLicencaEmpresa, setValidad
           { valor: suspensas, rotulo: "suspensas", tom: "erro" },
         ]}
       />
-      <p className="rounded-2xl border border-[#F38525]/25 bg-[#FFF7ED] px-4 py-3 text-xs text-[#012E46]">
-        <b>Como funciona:</b> suspender bloqueia novos acessos da empresa sem apagar cadastros ou histórico. O administrador geral permanece com acesso para manutenção.
+      <p className="rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] px-4 py-3 text-xs text-[var(--pp-text-body)]">
+        <b className="text-[var(--pp-text)]">Como funciona:</b> suspender bloqueia novos acessos da empresa sem apagar cadastros ou histórico. O administrador geral permanece com acesso para manutenção.
       </p>
 
       {/* Busca + lista */}
