@@ -11470,11 +11470,11 @@ function RelatorioPermanencia({ pedidos, orders = [], products = [], periodo, in
 
   // ── 4. Distribuição por faixa ──
   const FAIXAS_PERM_E = [
-    { rotulo: "Até 30 min", min: 0, max: 30, cor: "#10B981" },
+    { rotulo: "Até 30 min", min: 0, max: 30, cor: "#2F9E52" },
     { rotulo: "31–60 min", min: 31, max: 60, cor: "#012E46" },
-    { rotulo: "61–90 min", min: 61, max: 90, cor: "#8B5CF6" },
+    { rotulo: "61–90 min", min: 61, max: 90, cor: "#5591B0" },
     { rotulo: "91–120 min", min: 91, max: 120, cor: "#F38525" },
-    { rotulo: "Acima de 120 min", min: 121, max: Infinity, cor: "#EF4444" },
+    { rotulo: "Acima de 120 min", min: 121, max: Infinity, cor: "#C81E4A" },
   ];
   const distribuicaoFaixasE = FAIXAS_PERM_E.map((f) => ({ label: f.rotulo, valor: lista.filter((c) => c.minutos >= f.min && c.minutos <= f.max).length, cor: f.cor }));
   function faixaDe(minutos) {
@@ -11568,8 +11568,8 @@ function RelatorioPermanencia({ pedidos, orders = [], products = [], periodo, in
     j.document.close();
   }
 
-  const inputClsPermE = "w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#334155] outline-none transition focus:border-[#012E46]";
-  const labelClsPermE = "mb-1 block text-[10px] font-bold uppercase tracking-widest text-[#64748B]";
+  const inputClsPermE = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-xs text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]";
+  const labelClsPermE = "mb-1 block text-[10px] font-bold uppercase tracking-widest text-[var(--pp-text-muted)]";
 
   return (
     <div className="space-y-6">
@@ -11603,17 +11603,17 @@ function RelatorioPermanencia({ pedidos, orders = [], products = [], periodo, in
         <Cartao className="lg:col-span-2" titulo="Por horário de abertura" descricao="Tempo típico (mediana)">
           <GraficoColunas formatar={(v) => formatarDuracaoMin(v)} formatarEixo={eixoTempo} rotuloMaior="Mais demorado" dados={horariosGraficoE}
             detalhe={(d) => `${d.qtd} atendimento(s)`} />
-          {relacaoPermanenciaFaturamentoE && <p className="mt-3 rounded-xl bg-[#F8FAFC] px-3 py-2 text-xs text-[#475467]">{relacaoPermanenciaFaturamentoE}</p>}
+          {relacaoPermanenciaFaturamentoE && <p className="mt-3 rounded-xl bg-[rgba(1,46,70,0.04)] px-3 py-2 text-xs text-[var(--pp-text-body)]">{relacaoPermanenciaFaturamentoE}</p>}
         </Cartao>
       </div>
 
       {/* Busca + filtros */}
-      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3.5">
+      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5">
         <div className="flex flex-wrap items-center gap-2.5">
           <input value={buscaPermE} onChange={(e) => setBuscaPermE(e.target.value)} placeholder="Buscar por comanda ou mesa…"
-            className="min-w-[220px] flex-1 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#334155] outline-none transition focus:border-[#012E46]" />
+            className="min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]" />
           <button onClick={() => setMostrarFiltrosPermE((v) => !v)}
-            className={`rounded-xl border px-3.5 py-2.5 text-xs font-bold transition ${mostrarFiltrosPermE || filtrosPermAtivosE ? "border-[#012E46] bg-[#E8EDF0] text-[#012E46]" : "border-[#E2E8F0] bg-white text-[#334155] hover:bg-[#F1F5F9]"}`}>
+            className={`rounded-xl border px-3.5 py-2.5 text-xs font-bold transition ${mostrarFiltrosPermE || filtrosPermAtivosE ? "border-[#012E46] bg-[rgba(1,46,70,0.06)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[#F1F5F9]"}`}>
             <SlidersHorizontal className="mr-1.5 inline h-3.5 w-3.5" aria-hidden="true" />Filtros{filtrosPermAtivosE ? " •" : ""}
           </button>
         </div>
@@ -11647,17 +11647,17 @@ function RelatorioPermanencia({ pedidos, orders = [], products = [], periodo, in
       </div>
 
       {/* 6. Detalhe por comanda */}
-      <div className="overflow-hidden rounded-[1.75rem] border border-[#E2E8F0] bg-white">
-        <div className="border-b border-[#E2E8F0] px-5 py-3.5">
-          <h3 className="page-title text-sm font-bold uppercase tracking-wider text-[#0D1B2A]">Detalhe por comanda</h3>
-          <p className="mt-0.5 text-[11px] text-[#64748B]">{listaOrdenada.length} comanda(s) · "Responsável" não existe no modelo de dados atual</p>
+      <div className="overflow-hidden rounded-[1.75rem] border border-[var(--pp-border)] bg-white">
+        <div className="border-b border-[var(--pp-border)] px-5 py-3.5">
+          <h3 className="page-title text-sm font-bold uppercase tracking-wider text-[var(--pp-text)]">Detalhe por comanda</h3>
+          <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">{listaOrdenada.length} comanda(s) · "Responsável" não existe no modelo de dados atual</p>
         </div>
         {listaVisivel.length === 0 && (
-          <p className="px-5 py-8 text-center text-sm text-[#667085] xl:hidden">{lista.length === 0 ? "Nenhum atendimento pago no período." : "Nada encontrado para os filtros aplicados."}</p>
+          <p className="px-5 py-8 text-center text-sm text-[var(--pp-text-muted)] xl:hidden">{lista.length === 0 ? "Nenhum atendimento pago no período." : "Nada encontrado para os filtros aplicados."}</p>
         )}
         {listaVisivel.length > 0 && (
           <div className="p-3 xl:hidden">
-            <label className="mb-2 block text-[11px] font-semibold uppercase tracking-wide text-[#667085]">Ordenar por
+            <label className="mb-2 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Ordenar por
               <select value={ordenacaoPermE.campo} onChange={(e) => setOrdenacaoPermE({ campo: e.target.value, dir: "desc" })} className={`${CAMPO_FILTRO} mt-1 normal-case`}>
                 <option value="minutos">Maior permanência</option><option value="valor">Maior valor</option><option value="inicio">Mais recente</option><option value="itens">Mais itens</option>
               </select>
@@ -11665,11 +11665,11 @@ function RelatorioPermanencia({ pedidos, orders = [], products = [], periodo, in
             <ul className="grid gap-2 md:grid-cols-2">
               {listaVisivel.map((c) => (
                 <li key={`${c.comanda}-${c.inicio}`} className="min-w-0">
-                  <button type="button" onClick={() => setComandaDetalheE(c)} className="block w-full rounded-xl border border-[#E5E7EB] p-3 text-left transition hover:bg-[#F8FAFC]">
+                  <button type="button" onClick={() => setComandaDetalheE(c)} className="block w-full rounded-xl border border-[var(--pp-border)] p-3 text-left transition hover:bg-[rgba(1,46,70,0.04)]">
                     <span className="flex items-start justify-between gap-2">
                       <span className="min-w-0">
                         <span className="block text-sm font-semibold text-[#012E46] [overflow-wrap:anywhere]">Comanda {c.comanda}</span>
-                        <span className="block text-[11px] text-[#667085]">{c.mesa || "Balcão"} · {new Date(c.inicio).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>
+                        <span className="block text-[11px] text-[var(--pp-text-muted)]">{c.mesa || "Balcão"} · {new Date(c.inicio).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>
                       </span>
                       <BadgeEstoque status={c.status} />
                     </span>
@@ -11686,40 +11686,40 @@ function RelatorioPermanencia({ pedidos, orders = [], products = [], periodo, in
         )}
         <div className="hidden max-h-[520px] overflow-auto xl:block">
           <table className="w-full border-collapse text-[13px]">
-            <thead className="sticky top-0 z-10 bg-[#F8FAFC]">
-              <tr className="text-[10px] font-bold uppercase tracking-widest text-[#64748B]">
+            <thead className="sticky top-0 z-10 bg-[rgba(1,46,70,0.04)]">
+              <tr className="text-[10px] font-bold uppercase tracking-widest text-[var(--pp-text-muted)]">
                 {[
                   ["comanda", "Comanda"], ["mesa", "Mesa/Canal"], ["inicio", "Abertura"], ["fim", "Fechamento"],
                   ["minutos", "Permanência"], ["valor", "Valor"], ["ticketMedio", "Ticket médio"], ["itens", "Itens"], ["status", "Status"],
                 ].map(([campo, rotulo]) => (
-                  <th key={campo} className="whitespace-nowrap border-b border-[#E2E8F0] px-3 py-2.5 text-left">
+                  <th key={campo} className="whitespace-nowrap border-b border-[var(--pp-border)] px-3 py-2.5 text-left">
                     <button onClick={() => alternarOrdemPermE(campo)} className="flex items-center gap-1 transition hover:text-[#012E46]">
                       {rotulo}{ordenacaoPermE.campo === campo ? (ordenacaoPermE.dir === "desc" ? " ▼" : " ▲") : ""}
                     </button>
                   </th>
                 ))}
-                <th className="border-b border-[#E2E8F0] px-3 py-2.5 text-left">Ação</th>
+                <th className="border-b border-[var(--pp-border)] px-3 py-2.5 text-left">Ação</th>
               </tr>
             </thead>
             <tbody>
               {listaVisivel.length === 0 && (
-                <tr><td colSpan={10} className="px-5 py-8 text-center text-sm text-[#64748B]">
+                <tr><td colSpan={10} className="px-5 py-8 text-center text-sm text-[var(--pp-text-muted)]">
                   {lista.length === 0 ? "Nenhuma comanda paga no período." : "Nenhuma comanda encontrada para os filtros aplicados."}
                 </td></tr>
               )}
               {listaVisivel.map((c, i) => (
-                <tr key={i} onClick={() => setComandaDetalheE(c)} className="cursor-pointer border-b border-[#F1F5F9] transition hover:bg-[#F8FAFC]">
-                  <td className="px-3 py-2.5 font-mono font-semibold text-[#0D1B2A]">{c.comanda}</td>
-                  <td className="px-3 py-2.5 text-[#64748B]">{c.mesa || "Balcão"}</td>
-                  <td className="px-3 py-2.5 text-[#64748B]">{new Date(c.inicio).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</td>
-                  <td className="px-3 py-2.5 text-[#64748B]">{new Date(c.fim).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</td>
-                  <td className="px-3 py-2.5 font-bold" style={{ color: c.status === "critico" ? "#EF4444" : c.status === "atencao" ? "#F38525" : "#0D1B2A" }}>{formatarDuracaoMin(c.minutos)}</td>
-                  <td className="px-3 py-2.5 font-semibold text-[#0D1B2A]">{formatCurrency(c.valor)}</td>
-                  <td className="px-3 py-2.5 text-[#64748B]">{formatCurrency(c.ticketMedio)}</td>
-                  <td className="px-3 py-2.5 font-mono text-[#334155]">{c.itens}</td>
+                <tr key={i} onClick={() => setComandaDetalheE(c)} className="cursor-pointer border-b border-[#F1F5F9] transition hover:bg-[rgba(1,46,70,0.04)]">
+                  <td className="px-3 py-2.5 font-mono font-semibold text-[var(--pp-text)]">{c.comanda}</td>
+                  <td className="px-3 py-2.5 text-[var(--pp-text-muted)]">{c.mesa || "Balcão"}</td>
+                  <td className="px-3 py-2.5 text-[var(--pp-text-muted)]">{new Date(c.inicio).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</td>
+                  <td className="px-3 py-2.5 text-[var(--pp-text-muted)]">{new Date(c.fim).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</td>
+                  <td className="px-3 py-2.5 font-bold" style={{ color: c.status === "critico" ? "#C81E4A" : c.status === "atencao" ? "#F38525" : "var(--pp-text)" }}>{formatarDuracaoMin(c.minutos)}</td>
+                  <td className="px-3 py-2.5 font-semibold text-[var(--pp-text)]">{formatCurrency(c.valor)}</td>
+                  <td className="px-3 py-2.5 text-[var(--pp-text-muted)]">{formatCurrency(c.ticketMedio)}</td>
+                  <td className="px-3 py-2.5 font-mono text-[var(--pp-text-body)]">{c.itens}</td>
                   <td className="px-3 py-2.5"><BadgeEstoque status={c.status} /></td>
                   <td className="px-3 py-2.5">
-                    <button onClick={(e) => { e.stopPropagation(); setComandaDetalheE(c); }} className="rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-[11px] font-bold text-[#012E46] transition hover:bg-[#E8EDF0]">Ver detalhes</button>
+                    <button onClick={(e) => { e.stopPropagation(); setComandaDetalheE(c); }} className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1.5 text-[11px] font-bold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.06)]">Ver detalhes</button>
                   </td>
                 </tr>
               ))}
