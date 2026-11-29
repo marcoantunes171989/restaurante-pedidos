@@ -22043,9 +22043,9 @@ function MesaAdmin({ mesas = [], mesasErro = "", addMesa, editarMesa, toggleMesa
         </div>
         <div className="space-y-2">
           {mesasErro ? (
-            <div className="rounded-2xl border border-rose-300 bg-rose-50 py-10 text-center">
-              <p className="font-black text-rose-700">Falha ao carregar as mesas.</p>
-              <p className="mx-auto mt-1 max-w-md px-4 text-sm text-rose-600">{mesasErro}</p>
+            <div className="rounded-2xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.06)] py-10 text-center">
+              <p className="font-semibold text-[#C81E4A]">Falha ao carregar as mesas.</p>
+              <p className="mx-auto mt-1 max-w-md px-4 text-sm text-[#A0173B]">{mesasErro}</p>
             </div>
           ) : mesas.length === 0 && (
             <div className="rounded-2xl border border-dashed border-[var(--pp-border)] py-10 text-center">
