@@ -21285,31 +21285,31 @@ function CargoAdmin({ cargos = [], users = [], addCargo, editarCargo, toggleCarg
       />
 
       {/* Busca + lista */}
-      <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5">
+      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
         <div className="relative mb-4">
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"><IconBusca /></span>
+          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar cargo..."
-            className="w-full rounded-2xl border border-white/10 bg-slate-950/70 py-3 pl-11 pr-4 text-sm text-white outline-none focus:border-gold-400/60" />
+            className="w-full rounded-2xl border border-[var(--pp-border)] bg-white py-3 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
         </div>
         <div className="space-y-2">
           {cargos.length === 0 && (
             <div className="py-10 text-center">
-              <p className="text-sm text-slate-500">Nenhum cargo cadastrado.</p>
-              <button onClick={() => setCriando(true)} className="mt-3 rounded-2xl border border-blue-400/30 bg-blue-500/15 px-4 py-2 text-xs font-black text-blue-200 hover:bg-blue-500/25">+ Cadastrar cargo</button>
+              <p className="text-sm text-[var(--pp-text-muted)]">Nenhum cargo cadastrado.</p>
+              <button onClick={() => setCriando(true)} className="mt-3 rounded-xl border border-[#012E46]/25 bg-[rgba(1,46,70,0.08)] px-4 py-2 text-xs font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.14)]">+ Cadastrar cargo</button>
             </div>
           )}
-          {cargos.length > 0 && filtrados.length === 0 && <p className="py-6 text-center text-sm text-slate-500">Nenhum cargo encontrado.</p>}
+          {cargos.length > 0 && filtrados.length === 0 && <p className="py-6 text-center text-sm text-[var(--pp-text-muted)]">Nenhum cargo encontrado.</p>}
           {filtrados.map((c) => (
-            <div key={c.id} className="flex items-center gap-3 rounded-3xl border border-white/10 bg-slate-950/40 p-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/[0.06] text-lg">🪪</span>
+            <div key={c.id} className="flex items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[rgba(1,46,70,0.08)] text-lg">🪪</span>
               <div className="min-w-0 flex-1">
-                <p className="font-black text-white truncate">{c.nome}</p>
-                {c.descricao && <p className="text-xs text-slate-400 truncate">{c.descricao}</p>}
-                <p className="text-[11px] text-slate-500">{qtdUsuarios(c.id)} usuário(s) com este cargo</p>
+                <p className="font-semibold text-[var(--pp-text)] truncate">{c.nome}</p>
+                {c.descricao && <p className="text-xs text-[var(--pp-text-muted)] truncate">{c.descricao}</p>}
+                <p className="text-[11px] text-[var(--pp-text-muted)]">{qtdUsuarios(c.id)} usuário(s) com este cargo</p>
               </div>
-              <button onClick={() => toggleCargo(c.id)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-black ${c.active !== false ? "bg-emerald-500 text-white" : "bg-slate-700 text-slate-200"}`}>{c.active !== false ? "Ativo" : "Inativo"}</button>
-              <button onClick={() => setEditando(c)} className="shrink-0 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-1.5 text-xs font-black text-blue-300 hover:bg-white/10">✏️</button>
-              <button onClick={() => setExcluir(c)} disabled={qtdUsuarios(c.id) > 0} title={qtdUsuarios(c.id) > 0 ? "Há usuários vinculados — inative em vez de excluir" : "Excluir cargo"} className="shrink-0 rounded-xl border border-red-400/20 bg-red-500/10 px-3 py-1.5 text-xs font-black text-red-300 hover:bg-red-500/20 disabled:opacity-30 disabled:cursor-not-allowed">🗑️</button>
+              <button onClick={() => toggleCargo(c.id)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${c.active !== false ? "bg-[#5E8C31] text-white hover:bg-[#4C7227]" : "bg-[#C81E4A] text-white hover:bg-[#A8173D]"}`}>{c.active !== false ? "Ativo" : "Inativo"}</button>
+              <button onClick={() => setEditando(c)} className="shrink-0 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.04)]">✏️</button>
+              <button onClick={() => setExcluir(c)} disabled={qtdUsuarios(c.id) > 0} title={qtdUsuarios(c.id) > 0 ? "Há usuários vinculados — inative em vez de excluir" : "Excluir cargo"} className="shrink-0 rounded-xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.08)] px-3 py-1.5 text-xs font-semibold text-[#C81E4A] hover:bg-[rgba(200,30,74,0.16)] disabled:opacity-30 disabled:cursor-not-allowed">🗑️</button>
             </div>
           ))}
         </div>
@@ -21331,18 +21331,18 @@ function CargoAdmin({ cargos = [], users = [], addCargo, editarCargo, toggleCarg
 // Modal de cadastro de cargo (mesmo padrão dos demais)
 function CargoCadastroModal({ onSalvar, onFechar }) {
   const [form, setForm] = useState({ nome: "", descricao: "" });
-  const inp = "w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-white outline-none focus:border-gold-400/60 placeholder:text-slate-600";
-  const lbl = "mb-1.5 block text-xs font-bold uppercase tracking-widest text-slate-500";
+  const inp = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-[var(--pp-text)] outline-none focus:border-[#012E46] placeholder:text-[var(--pp-text-muted)]";
+  const lbl = "mb-1.5 block text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
   const valido = form.nome.trim().length > 0;
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4" onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col overflow-hidden rounded-[2rem] border border-white/10 bg-slate-900 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4" onClick={onFechar}>
+      <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col overflow-hidden rounded-[2rem] border border-[var(--pp-border)] bg-white shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-6 py-4">
           <div className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-blue-500/15 text-lg">🪪</span>
-            <h2 className="text-lg font-black text-white">Novo cargo / perfil</h2>
+            <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[rgba(1,46,70,0.08)] text-lg">🪪</span>
+            <h2 className="text-lg font-semibold text-[var(--pp-text)]">Novo cargo / perfil</h2>
           </div>
-          <button onClick={onFechar} className="rounded-2xl border border-white/10 bg-white/[0.08] px-4 py-2 text-sm font-black text-slate-300 hover:bg-white/20">✕</button>
+          <button onClick={onFechar} className="rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.06)]">✕</button>
         </div>
         <div className="px-6 py-5 space-y-3">
           <div>
@@ -21355,12 +21355,12 @@ function CargoCadastroModal({ onSalvar, onFechar }) {
             <label className={lbl}>Descrição</label>
             <input value={form.descricao} onChange={(e) => setForm({ ...form, descricao: e.target.value })} placeholder="Breve descrição das funções" className={inp} />
           </div>
-          <p className="text-xs text-slate-500">Disponível imediatamente no cadastro de usuários e empresas.</p>
+          <p className="text-xs text-[var(--pp-text-muted)]">Disponível imediatamente no cadastro de usuários e empresas.</p>
         </div>
-        <div className="shrink-0 border-t border-white/10 px-6 py-4 flex gap-3">
-          <button onClick={onFechar} className="flex-1 rounded-2xl border border-white/10 bg-white/[0.06] py-3.5 text-sm font-black text-slate-300 hover:bg-white/10">Cancelar</button>
+        <div className="shrink-0 border-t border-[var(--pp-border)] px-6 py-4 flex gap-3">
+          <button onClick={onFechar} className="flex-1 rounded-2xl border border-[var(--pp-border)] bg-white py-3.5 text-sm font-semibold text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]">Cancelar</button>
           <button onClick={() => onSalvar(form)} disabled={!valido}
-            className="flex-[2] rounded-2xl bg-blue-500 py-3.5 text-sm font-black text-white hover:bg-blue-400 transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+            className="flex-[2] rounded-2xl bg-[#012E46] py-3.5 text-sm font-semibold text-white hover:bg-[#0B4561] transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
             + Cadastrar cargo
           </button>
         </div>
@@ -21372,22 +21372,22 @@ function CargoCadastroModal({ onSalvar, onFechar }) {
 function CargoEditModal({ cargo, onSalvar, onFechar }) {
   const [nome, setNome] = useState(cargo.nome || "");
   const [descricao, setDescricao] = useState(cargo.descricao || "");
-  const inp = "w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-white outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[#012E46]/10";
-  const lbl = "mb-1.5 block text-xs font-bold uppercase tracking-widest text-slate-500";
+  const inp = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[#012E46]/10";
+  const lbl = "mb-1.5 block text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4" onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-[2rem] border border-white/10 bg-slate-900 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
-          <div className="flex items-center gap-2.5"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E8F0F3] text-[#012E46]">✎</span><div><h2 className="text-lg font-black text-white">Editar cargo</h2><p className="text-[11px] text-slate-500">Atualize o nome e a finalidade deste perfil.</p></div></div>
-          <button onClick={onFechar} className="rounded-2xl border border-white/10 bg-white/[0.08] px-4 py-2 text-sm font-black text-slate-300 hover:bg-white/20">✕</button>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4" onClick={onFechar}>
+      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-[2rem] border border-[var(--pp-border)] bg-white shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-6 py-4">
+          <div className="flex items-center gap-2.5"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E8F0F3] text-[#012E46]">✎</span><div><h2 className="text-lg font-semibold text-[var(--pp-text)]">Editar cargo</h2><p className="text-[11px] text-[var(--pp-text-muted)]">Atualize o nome e a finalidade deste perfil.</p></div></div>
+          <button onClick={onFechar} className="rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.06)]">✕</button>
         </div>
         <div className="px-6 py-4 space-y-3">
           <div><label className={lbl}>Nome do cargo *</label><input value={nome} onChange={(e) => setNome(e.target.value)} className={inp} autoFocus /></div>
           <div><label className={lbl}>Descrição das responsabilidades</label><input value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Ex.: acesso ao financeiro e fechamento de contas" className={inp} /></div>
         </div>
-        <div className="flex gap-3 border-t border-white/10 px-6 py-4">
-          <button onClick={onFechar} className="flex-1 rounded-xl border border-[#DDE4E8] bg-white py-3 text-sm font-black text-[#012E46] transition hover:bg-[#F7F9FA]">Cancelar</button>
-          <button onClick={() => nome.trim() && onSalvar({ nome: nome.trim(), descricao: descricao.trim() })} disabled={!nome.trim()} className="flex-[2] rounded-xl border border-[#012E46] bg-[#012E46] py-3 text-sm font-black text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]">Salvar alterações</button>
+        <div className="flex gap-3 border-t border-[var(--pp-border)] px-6 py-4">
+          <button onClick={onFechar} className="flex-1 rounded-xl border border-[#DDE4E8] bg-white py-3 text-sm font-semibold text-[#012E46] transition hover:bg-[#F7F9FA]">Cancelar</button>
+          <button onClick={() => nome.trim() && onSalvar({ nome: nome.trim(), descricao: descricao.trim() })} disabled={!nome.trim()} className="flex-[2] rounded-xl border border-[#012E46] bg-[#012E46] py-3 text-sm font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]">Salvar alterações</button>
         </div>
       </div>
     </div>
@@ -21434,41 +21434,41 @@ function UserAdmin({ users, addUser, toggleUserStatus, editarUsuario, removerUsu
       />
 
       {/* Busca + filtro + lista */}
-      <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5">
+      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
         <div className="mb-4">
           <div className="relative">
-            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"><IconBusca /></span>
+            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
             <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome, e-mail, cargo ou empresa..."
-              className="w-full rounded-2xl border border-white/10 bg-slate-950/70 py-3 pl-11 pr-4 text-sm text-white outline-none focus:border-gold-400/60" />
+              className="w-full rounded-2xl border border-[var(--pp-border)] bg-white py-3 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
           </div>
         </div>
-        <p className="mb-3 text-xs text-slate-500">{usuariosFiltrados.length} de {baseUsuarios.length} usuário(s)</p>
+        <p className="mb-3 text-xs text-[var(--pp-text-muted)]">{usuariosFiltrados.length} de {baseUsuarios.length} usuário(s)</p>
         <div className="space-y-2">
           {users.length === 0 && (
             <div className="py-10 text-center">
-              <p className="text-sm text-slate-500">Nenhum usuário cadastrado.</p>
-              <button onClick={abrirCadastro} className="mt-3 rounded-2xl border border-blue-400/30 bg-blue-500/15 px-4 py-2 text-xs font-black text-blue-200 hover:bg-blue-500/25">+ Cadastrar usuário</button>
+              <p className="text-sm text-[var(--pp-text-muted)]">Nenhum usuário cadastrado.</p>
+              <button onClick={abrirCadastro} className="mt-3 rounded-xl border border-[#012E46]/25 bg-[rgba(1,46,70,0.08)] px-4 py-2 text-xs font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.14)]">+ Cadastrar usuário</button>
             </div>
           )}
-          {users.length > 0 && usuariosFiltrados.length === 0 && <p className="py-6 text-center text-sm text-slate-500">Nenhum usuário encontrado.</p>}
+          {users.length > 0 && usuariosFiltrados.length === 0 && <p className="py-6 text-center text-sm text-[var(--pp-text-muted)]">Nenhum usuário encontrado.</p>}
           {usuariosFiltrados.map((u) => {
             return (
-            <div key={u.id} className="flex items-center gap-3 rounded-3xl border border-white/10 bg-slate-950/40 p-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-500/15 text-lg">👤</div>
+            <div key={u.id} className="flex items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[rgba(1,46,70,0.08)] text-lg">👤</div>
               <div className="min-w-0 flex-1">
-                <p className="font-black text-white truncate">{u.name}{u.superAdmin && <span className="ml-2 rounded-full bg-gold-500/20 px-2 py-0.5 text-[10px] font-black text-gold-300 align-middle">ADMIN GERAL</span>}</p>
-                <p className="text-xs text-slate-400 truncate">{u.email}</p>
+                <p className="font-semibold text-[var(--pp-text)] truncate">{u.name}{u.superAdmin && <span className="ml-2 rounded-full bg-[var(--pp-destaque-soft)] px-2 py-0.5 text-[10px] font-semibold text-[#F38525] align-middle">ADMIN GERAL</span>}</p>
+                <p className="text-xs text-[var(--pp-text-muted)] truncate">{u.email}</p>
                 {/* Fase 7.2: a senha nunca é exibida na lista. Para trocar,
                     use "Editar" → Redefinir senha. */}
                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[11px] font-bold text-slate-200">🪪 {u.role || "—"}</span>
-                  {isSuperAdmin && <span className="rounded-full bg-blue-500/10 px-2 py-0.5 text-[11px] font-bold text-blue-200">🏪 {lojaDoUser(u)?.nome || (u.superAdmin ? "Todas" : "Sem empresa")}</span>}
-                  <span className="rounded-full bg-white/[0.04] px-2 py-0.5 text-[11px] font-bold text-slate-300">{u.accessIds.length} acesso(s)</span>
+                  <span className="rounded-full bg-[rgba(1,46,70,0.06)] px-2 py-0.5 text-[11px] font-semibold text-[var(--pp-text-body)]">🪪 {u.role || "—"}</span>
+                  {isSuperAdmin && <span className="rounded-full bg-[rgba(1,46,70,0.08)] px-2 py-0.5 text-[11px] font-semibold text-[#012E46]">🏪 {lojaDoUser(u)?.nome || (u.superAdmin ? "Todas" : "Sem empresa")}</span>}
+                  <span className="rounded-full bg-[rgba(1,46,70,0.04)] px-2 py-0.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">{u.accessIds.length} acesso(s)</span>
                 </div>
               </div>
-              <button onClick={() => toggleUserStatus(u.id)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-black ${u.active ? "bg-emerald-500 text-white" : "bg-slate-700 text-slate-200"}`}>{u.active ? "Ativo" : "Inativo"}</button>
-              <button onClick={() => setEditando(u)} className="shrink-0 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-1.5 text-xs font-black text-blue-300 hover:bg-white/10">✏️</button>
-              <button onClick={() => setExcluir(u)} disabled={u.superAdmin} className="shrink-0 rounded-xl border border-red-400/20 bg-red-500/10 px-3 py-1.5 text-xs font-black text-red-300 hover:bg-red-500/20 disabled:opacity-30 disabled:cursor-not-allowed">🗑️</button>
+              <button onClick={() => toggleUserStatus(u.id)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${u.active ? "bg-[#5E8C31] text-white hover:bg-[#4C7227]" : "bg-[#C81E4A] text-white hover:bg-[#A8173D]"}`}>{u.active ? "Ativo" : "Inativo"}</button>
+              <button onClick={() => setEditando(u)} className="shrink-0 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.04)]">✏️</button>
+              <button onClick={() => setExcluir(u)} disabled={u.superAdmin} className="shrink-0 rounded-xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.08)] px-3 py-1.5 text-xs font-semibold text-[#C81E4A] hover:bg-[rgba(200,30,74,0.16)] disabled:opacity-30 disabled:cursor-not-allowed">🗑️</button>
             </div>
             );
           })}
