@@ -13439,18 +13439,18 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
   }
 
   const Toggle = ({ on, onClick, label, hint }) => (
-    <button type="button" onClick={onClick} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-left transition hover:bg-white/[0.05]">
-      <span><span className="text-sm font-bold text-white">{label}</span>{hint && <span className="block text-[11px] text-slate-500">{hint}</span>}</span>
-      <span className={`relative h-6 w-11 shrink-0 rounded-full transition ${on ? "bg-emerald-500" : "bg-slate-700"}`}><span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${on ? "left-[22px]" : "left-0.5"}`} /></span>
+    <button type="button" onClick={onClick} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-left transition hover:bg-[rgba(1,46,70,0.03)]">
+      <span><span className="text-sm font-semibold text-[var(--pp-text)]">{label}</span>{hint && <span className="block text-[11px] text-[var(--pp-text-muted)]">{hint}</span>}</span>
+      <span className={`relative h-6 w-11 shrink-0 rounded-full transition ${on ? "bg-[#5E8C31]" : "bg-[var(--pp-border)]"}`}><span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${on ? "left-[22px]" : "left-0.5"}`} /></span>
     </button>
   );
-  const inpCfg = "w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white outline-none focus:border-gold-400/60 placeholder:text-slate-600";
-  const lblCfg = "mb-1.5 block text-xs font-bold uppercase tracking-widest text-slate-500";
+  const inpCfg = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] placeholder:text-[var(--pp-text-muted)]";
+  const lblCfg = "mb-1.5 block text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
   const BotaoSalvarCfg = () => (
     <div className="space-y-2 pt-1">
       {feedbackCfg && (
         <p role={feedbackCfg.tipo === "error" ? "alert" : "status"} aria-live="polite"
-          className={`rounded-2xl border px-3 py-2.5 text-xs font-bold ${feedbackCfg.tipo === "error" ? "border-red-400/30 bg-red-500/10 text-red-200" : "border-emerald-400/30 bg-emerald-500/10 text-emerald-200"}`}>
+          className={`rounded-2xl border px-3 py-2.5 text-xs font-semibold ${feedbackCfg.tipo === "error" ? "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] text-[#3F6420]"}`}>
           {feedbackCfg.tipo === "success" ? "✓ " : "⚠ "}{feedbackCfg.texto}
         </p>
       )}
@@ -13473,33 +13473,33 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
 
       {/* Modo de uso — SOMENTE LEITURA. Fonte única: Cadastro da Empresa → Operação.
           Esta tela apenas CONSULTA; a edição acontece no cadastro unificado. */}
-      <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5">
+      <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/[0.06] text-xl">{modo === "externo" ? "📱" : modo === "ambos" ? "🔀" : "🖥️"}</span>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[rgba(1,46,70,0.06)] text-xl">{modo === "externo" ? "📱" : modo === "ambos" ? "🔀" : "🖥️"}</span>
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Modo de uso</p>
-              <p className="text-base font-black text-white">{modo === "externo" ? "Externo" : modo === "ambos" ? "Ambos" : "Interno"}</p>
-              <p className="mt-0.5 text-xs text-slate-400">
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Modo de uso</p>
+              <p className="text-base font-semibold text-[var(--pp-text)]">{modo === "externo" ? "Externo" : modo === "ambos" ? "Ambos" : "Interno"}</p>
+              <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">
                 {modo === "externo" ? "Cardápio digital acessado pelo celular do cliente através de link ou QR Code."
                   : modo === "ambos" ? "Atendimento interno e pedidos pelo cardápio digital externo."
                   : "Uso por tablets e dispositivos dentro do estabelecimento."}
               </p>
-              <p className="mt-1 text-[11px] text-slate-500">Configurado no Cadastro da Empresa.</p>
+              <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">Configurado no Cadastro da Empresa.</p>
             </div>
           </div>
           <button type="button" onClick={() => setEditarEmpresa(true)}
-            className="shrink-0 rounded-xl bg-[#012E46] px-4 py-2.5 text-xs font-black text-white transition hover:bg-[#013a58]">✏️ Alterar no Cadastro da Empresa</button>
+            className="shrink-0 rounded-xl bg-[#012E46] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0B4561]">✏️ Alterar no Cadastro da Empresa</button>
         </div>
         {/* Aviso conforme o modo (derivado do mesmo campo) */}
         {!ativo && (
           <div className="mt-3 rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-2.5">
-            <p className="text-xs font-bold text-[#F38525]">⚠ Cardápio externo desativado</p>
-            <p className="mt-0.5 text-[11px] text-slate-400">O estabelecimento está configurado somente para atendimento interno. Altere para Externo ou Ambos para disponibilizar link e QR Code aos clientes.</p>
+            <p className="text-xs font-semibold text-[#8A4A10]">⚠ Cardápio externo desativado</p>
+            <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">O estabelecimento está configurado somente para atendimento interno. Altere para Externo ou Ambos para disponibilizar link e QR Code aos clientes.</p>
           </div>
         )}
         {ativo && (
-          <p className="mt-3 rounded-2xl border border-emerald-400/20 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-200">
+          <p className="mt-3 rounded-2xl border border-[rgba(94,140,49,0.25)] bg-[rgba(94,140,49,0.1)] px-3 py-2 text-xs font-semibold text-[#3F6420]">
             {modo === "ambos" ? "✓ Atendimento interno e externo ativos — o link abaixo abre para o cliente." : "✓ Cardápio externo ativo — clientes acessam pelo link ou QR Code."}
           </p>
         )}
@@ -13526,71 +13526,71 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
       {/* Aba: Link público */}
       {aba === "link" && (
       <div className="grid gap-5 lg:grid-cols-[1fr_auto]">
-        <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Link geral (divulgação)</p>
+        <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Link geral (divulgação)</p>
           <input readOnly disabled={!ativo} value={ativo ? link : "Disponível apenas nos modos Externo ou Ambos"} onClick={ativo ? (e) => e.target.select() : undefined}
-            className={`mt-2 w-full rounded-2xl border border-white/10 px-4 py-3 font-mono text-xs outline-none ${ativo ? "bg-slate-950/70 text-emerald-200" : "cursor-not-allowed select-none bg-slate-900/50 text-slate-500 opacity-60"}`} />
+            className={`mt-2 w-full rounded-2xl border border-[var(--pp-border)] px-4 py-3 font-mono text-xs outline-none ${ativo ? "bg-white text-[#3F6420]" : "cursor-not-allowed select-none bg-[rgba(1,46,70,0.04)] text-[var(--pp-text-muted)] opacity-60"}`} />
           <div className="mt-2 flex gap-2">
-            <button onClick={copiar} disabled={!ativo} className={`rounded-2xl px-4 py-2.5 text-xs font-black transition ${ativo ? "border border-emerald-400/30 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25" : "border border-white/10 bg-white/[0.06] text-slate-400 pointer-events-none opacity-50"}`}>{copiado ? "✓ Copiado" : "Copiar link"}</button>
-            <a href={link} target="_blank" rel="noreferrer" className={`rounded-2xl px-4 py-2.5 text-xs font-black transition ${ativo ? "bg-blue-500 text-white hover:bg-blue-400" : "border border-white/10 bg-white/[0.06] text-slate-400 pointer-events-none opacity-50"}`}>🔗 Abrir cardápio</a>
+            <button onClick={copiar} disabled={!ativo} className={`rounded-2xl px-4 py-2.5 text-xs font-semibold transition ${ativo ? "border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] text-[#3F6420] hover:bg-[rgba(94,140,49,0.2)]" : "border border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] text-[var(--pp-text-muted)] pointer-events-none opacity-50"}`}>{copiado ? "✓ Copiado" : "Copiar link"}</button>
+            <a href={link} target="_blank" rel="noreferrer" className={`rounded-2xl px-4 py-2.5 text-xs font-semibold transition ${ativo ? "bg-[#012E46] text-white hover:bg-[#0B4561]" : "border border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] text-[var(--pp-text-muted)] pointer-events-none opacity-50"}`}>🔗 Abrir cardápio</a>
           </div>
-          <p className="mt-3 text-xs text-slate-400">Por mesa: acrescente <code className="rounded bg-white/10 px-1 text-emerald-300">&amp;mesa=NN&amp;c=COMANDA</code> ao link (ex.: pedido já vinculado à comanda da mesa).</p>
+          <p className="mt-3 text-xs text-[var(--pp-text-muted)]">Por mesa: acrescente <code className="rounded bg-[rgba(1,46,70,0.08)] px-1 text-[#012E46]">&amp;mesa=NN&amp;c=COMANDA</code> ao link (ex.: pedido já vinculado à comanda da mesa).</p>
         </div>
-        <div className={`flex flex-col items-center justify-center rounded-[2rem] border border-white/10 p-5 ${ativo ? "bg-white" : "bg-white/[0.04]"}`}>
+        <div className={`flex flex-col items-center justify-center rounded-[2rem] border border-[var(--pp-border)] p-5 ${ativo ? "bg-white" : "bg-[rgba(1,46,70,0.03)]"}`}>
           {!ativo ? (
-            <div className="flex h-44 w-44 flex-col items-center justify-center gap-2 text-slate-500">
+            <div className="flex h-44 w-44 flex-col items-center justify-center gap-2 text-[var(--pp-text-muted)]">
               <span className="text-3xl">🔒</span>
-              <span className="px-3 text-center text-[11px] font-bold">QR indisponível no modo Interno</span>
+              <span className="px-3 text-center text-[11px] font-semibold">QR indisponível no modo Interno</span>
             </div>
-          ) : qr ? <img src={qr} alt="QR do cardápio" className="h-44 w-44" /> : <div className="flex h-44 w-44 items-center justify-center text-xs text-slate-400">gerando QR…</div>}
-          <p className={`mt-2 text-[11px] font-black ${ativo ? "text-slate-600" : "text-slate-500"}`}>{ativo ? "Aponte a câmera no cardápio" : "Ative Externo ou Ambos para gerar"}</p>
+          ) : qr ? <img src={qr} alt="QR do cardápio" className="h-44 w-44" /> : <div className="flex h-44 w-44 items-center justify-center text-xs text-[var(--pp-text-muted)]">gerando QR…</div>}
+          <p className={`mt-2 text-[11px] font-semibold ${ativo ? "text-[var(--pp-text-muted)]" : "text-[var(--pp-text-muted)]"}`}>{ativo ? "Aponte a câmera no cardápio" : "Ative Externo ou Ambos para gerar"}</p>
         </div>
       </div>
       )}
 
       {/* Aba: QR por mesa — selecionar mesas cadastradas e gerar em lote */}
       {aba === "qrmesa" && (
-      <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5">
-        <h3 className="text-base font-black text-white">🪧 QR Code das mesas (colar na mesa)</h3>
-        <p className="mt-0.5 text-xs text-slate-400">Selecione as mesas cadastradas para gerar um QR por mesa. O cliente aponta a câmera, abre o cardápio já na mesa e pede pelo celular.</p>
+      <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+        <h3 className="text-base font-semibold text-[var(--pp-text)]">🪧 QR Code das mesas (colar na mesa)</h3>
+        <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Selecione as mesas cadastradas para gerar um QR por mesa. O cliente aponta a câmera, abre o cardápio já na mesa e pede pelo celular.</p>
 
         {!podeMesa ? (
-          <p className="mt-4 rounded-2xl border border-amber-400/20 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200">
+          <p className="mt-4 rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-2 text-xs font-semibold text-[#8A4A10]">
             ⚠️ O QR Code por mesa está disponível nos modos Interno ou Ambos.
           </p>
         ) : mesasAtivas.length === 0 ? (
-          <p className="mt-4 rounded-2xl border border-amber-400/20 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200">
-            Nenhuma mesa cadastrada. Cadastre em <b className="text-white">Cadastros → Mesas</b> para gerar os QRs.
+          <p className="mt-4 rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-2 text-xs font-semibold text-[#8A4A10]">
+            Nenhuma mesa cadastrada. Cadastre em <b className="text-[var(--pp-text)]">Cadastros → Mesas</b> para gerar os QRs.
           </p>
         ) : (
           <>
             <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end">
               <label className="flex-1">
-                <span className="mb-1 block text-[11px] font-bold uppercase tracking-widest text-slate-500">Adicionar mesa</span>
+                <span className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Adicionar mesa</span>
                 <select value={addNum} onChange={(e) => adicionar(e.target.value)} disabled={disponiveis.length === 0}
-                  className="w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-2.5 text-sm text-white outline-none focus:border-gold-400/60 disabled:opacity-50">
+                  className="w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] disabled:opacity-50">
                   <option value="">{disponiveis.length === 0 ? "Todas as mesas já selecionadas" : "Selecione uma mesa…"}</option>
                   {disponiveis.map((m) => <option key={m.numero} value={m.numero}>Mesa {String(m.numero).padStart(2, "0")}{m.nome ? ` — ${m.nome}` : ""}</option>)}
                 </select>
               </label>
               <div className="flex gap-2">
-                <button onClick={adicionarTodas} disabled={disponiveis.length === 0} className="rounded-2xl border border-blue-400/30 bg-blue-500/15 px-4 py-2.5 text-xs font-black text-blue-200 hover:bg-blue-500/25 disabled:opacity-40">+ Adicionar todas</button>
-                <button onClick={imprimirTodas} disabled={selMesas.length === 0} className="rounded-2xl bg-blue-500 px-4 py-2.5 text-xs font-black text-white hover:bg-blue-400 disabled:opacity-40">🖨️ Imprimir todas ({selMesas.length})</button>
+                <button onClick={adicionarTodas} disabled={disponiveis.length === 0} className="rounded-2xl border border-[rgba(1,46,70,0.3)] bg-[rgba(1,46,70,0.08)] px-4 py-2.5 text-xs font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.14)] disabled:opacity-40">+ Adicionar todas</button>
+                <button onClick={imprimirTodas} disabled={selMesas.length === 0} className="rounded-2xl bg-[#012E46] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#0B4561] disabled:opacity-40">🖨️ Imprimir todas ({selMesas.length})</button>
               </div>
             </div>
 
             {selMesas.length === 0 ? (
-              <p className="mt-4 text-xs text-slate-500">Nenhuma mesa selecionada ainda.</p>
+              <p className="mt-4 text-xs text-[var(--pp-text-muted)]">Nenhuma mesa selecionada ainda.</p>
             ) : (
               <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {selMesas.map((n) => (
-                  <div key={n} className="flex flex-col items-center rounded-3xl border border-white/10 bg-white p-4">
+                  <div key={n} className="flex flex-col items-center rounded-3xl border border-[var(--pp-border)] bg-white p-4">
                     <div className="flex w-full items-center justify-between">
-                      <span className="text-sm font-black text-slate-900">Mesa {String(n).padStart(2, "0")}</span>
-                      <button onClick={() => removerMesaSel(n)} title="Remover" className="rounded-lg bg-red-100 px-2 py-0.5 text-xs font-black text-red-600 hover:bg-red-200">✕</button>
+                      <span className="text-sm font-semibold text-[var(--pp-text)]">Mesa {String(n).padStart(2, "0")}</span>
+                      <button onClick={() => removerMesaSel(n)} title="Remover" className="rounded-lg bg-[rgba(200,30,74,0.08)] px-2 py-0.5 text-xs font-semibold text-[#C81E4A] hover:bg-[rgba(200,30,74,0.16)]">✕</button>
                     </div>
-                    {qrMap[n] ? <img src={qrMap[n]} alt={`QR mesa ${n}`} className="mt-2 h-36 w-36" /> : <div className="mt-2 flex h-36 w-36 items-center justify-center text-xs text-slate-400">gerando…</div>}
-                    <p className="mt-1 text-[10px] font-black text-slate-500">📷 Aponte a câmera</p>
+                    {qrMap[n] ? <img src={qrMap[n]} alt={`QR mesa ${n}`} className="mt-2 h-36 w-36" /> : <div className="mt-2 flex h-36 w-36 items-center justify-center text-xs text-[var(--pp-text-muted)]">gerando…</div>}
+                    <p className="mt-1 text-[10px] font-semibold text-[var(--pp-text-muted)]">📷 Aponte a câmera</p>
                   </div>
                 ))}
               </div>
@@ -13602,8 +13602,8 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
 
       {/* Aba: Pedido externo */}
       {aba === "pedido" && (
-        <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5 space-y-3">
-          <h3 className="text-base font-black text-white">Pedido externo</h3>
+        <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)] space-y-3">
+          <h3 className="text-base font-semibold text-[var(--pp-text)]">Pedido externo</h3>
           <Toggle on={cfg.aceitaPedidoExterno} onClick={() => setC("aceitaPedidoExterno", !cfg.aceitaPedidoExterno)} label="Aceitar pedido externo" hint="Cliente pode pedir pelo link/QR de divulgação" />
           <Toggle on={cfg.consumoLocal} onClick={() => setC("consumoLocal", !cfg.consumoLocal)} label="Aceita consumo no local" hint="Pedido para consumir no estabelecimento" />
           <Toggle on={cfg.retirada} onClick={() => setC("retirada", !cfg.retirada)} label="Aceita retirada" hint="Cliente retira no balcão" />
@@ -13611,7 +13611,7 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
           <div>
             <label className={lblCfg}>Pedido mínimo (R$)</label>
             <div className="relative">
-              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">R$</span>
+              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-[var(--pp-text-muted)]">R$</span>
               <input inputMode="numeric" value={cfg.pedidoMinimo} onChange={(e) => setC("pedidoMinimo", fmtMoedaDigitando(e.target.value))} placeholder="0,00" className={`${inpCfg} pl-11`} />
             </div>
           </div>
@@ -13621,28 +13621,28 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
 
       {/* Aba: continuidade comercial pelo WhatsApp */}
       {aba === "whatsapp" && (
-        <div className="space-y-4 rounded-[2rem] border border-white/10 bg-white/[0.04] p-5">
+        <div className="space-y-4 rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
           <div>
-            <h3 className="text-base font-black text-white">💬 Pedidos pelo WhatsApp</h3>
-            <p className="mt-1 text-xs leading-5 text-slate-400">O Pedido Prime registra o pedido normalmente e, em seguida, abre o WhatsApp comercial com cliente, itens, quantidades, observações, pagamento e total.</p>
+            <h3 className="text-base font-semibold text-[var(--pp-text)]">💬 Pedidos pelo WhatsApp</h3>
+            <p className="mt-1 text-xs leading-5 text-[var(--pp-text-muted)]">O Pedido Prime registra o pedido normalmente e, em seguida, abre o WhatsApp comercial com cliente, itens, quantidades, observações, pagamento e total.</p>
           </div>
           <Toggle on={cfg.pedidoViaWhatsapp} onClick={() => setC("pedidoViaWhatsapp", !cfg.pedidoViaWhatsapp)} label="Continuar atendimento pelo WhatsApp" hint="Após confirmar o pedido, o cliente conversa diretamente com a empresa" />
           <div>
             <label className={lblCfg}>WhatsApp comercial *</label>
             <input type="tel" inputMode="numeric" value={cfg.whatsappNumero || ""} onChange={(e) => setC("whatsappNumero", e.target.value.replace(/\D/g, "").slice(0, 13))} placeholder="Ex.: 5511987654321" className={inpCfg} />
-            <p className="mt-1.5 text-[11px] text-slate-500">Informe DDI + DDD + número. Exemplo: 55 11 98765-4321.</p>
+            <p className="mt-1.5 text-[11px] text-[var(--pp-text-muted)]">Informe DDI + DDD + número. Exemplo: 55 11 98765-4321.</p>
           </div>
           <div>
             <label className={lblCfg}>Mensagem inicial</label>
             <textarea value={cfg.whatsappMensagem || ""} onChange={(e) => setC("whatsappMensagem", e.target.value.slice(0, 180))} rows={3} maxLength={180} placeholder="Olá! Fiz um pedido pelo cardápio digital." className={`${inpCfg} resize-y`} />
-            <p className="mt-1 text-right text-[10px] text-slate-600">{(cfg.whatsappMensagem || "").length}/180</p>
+            <p className="mt-1 text-right text-[10px] text-[var(--pp-text-muted)]">{(cfg.whatsappMensagem || "").length}/180</p>
           </div>
           {cfg.pedidoViaWhatsapp && String(cfg.whatsappNumero || "").replace(/\D/g, "").length < 12 && (
-            <p className="rounded-2xl border border-amber-400/20 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200">Informe um número comercial válido antes de ativar este canal.</p>
+            <p className="rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-2 text-xs font-semibold text-[#8A4A10]">Informe um número comercial válido antes de ativar este canal.</p>
           )}
-          <div className="rounded-2xl border border-emerald-400/20 bg-emerald-500/10 p-4">
-            <p className="text-xs font-black text-emerald-200">Fluxo do cliente</p>
-            <p className="mt-1 text-[11px] leading-5 text-slate-300">Link público → produtos e quantidades → identificação → pedido registrado → WhatsApp aberto com o resumo → empresa confirma e continua o atendimento.</p>
+          <div className="rounded-2xl border border-[rgba(94,140,49,0.25)] bg-[rgba(94,140,49,0.1)] p-4">
+            <p className="text-xs font-semibold text-[#3F6420]">Fluxo do cliente</p>
+            <p className="mt-1 text-[11px] leading-5 text-[var(--pp-text-body)]">Link público → produtos e quantidades → identificação → pedido registrado → WhatsApp aberto com o resumo → empresa confirma e continua o atendimento.</p>
           </div>
           <BotaoSalvarCfg />
         </div>
@@ -13650,8 +13650,8 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
 
       {/* Aba: Pagamento */}
       {aba === "pagamento" && (
-        <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5 space-y-3">
-          <h3 className="text-base font-black text-white">Pagamento</h3>
+        <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)] space-y-3">
+          <h3 className="text-base font-semibold text-[var(--pp-text)]">Pagamento</h3>
           <Toggle on={cfg.pagOnline} onClick={() => setC("pagOnline", !cfg.pagOnline)} label="Aceita pagamento online" hint="Cobrança no momento do pedido" />
           <Toggle on={cfg.pagEntrega} onClick={() => setC("pagEntrega", !cfg.pagEntrega)} label="Pagamento na entrega" />
           <Toggle on={cfg.pagRetirada} onClick={() => setC("pagRetirada", !cfg.pagRetirada)} label="Pagamento na retirada" />
@@ -13660,7 +13660,7 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
             <div className="flex flex-wrap gap-2">
               {[["pagPix", "PIX"], ["pagCartao", "Cartão"], ["pagDinheiro", "Dinheiro"]].map(([k, t]) => (
                 <button key={k} type="button" onClick={() => setC(k, !cfg[k])}
-                  className={`rounded-xl border px-3.5 py-2 text-xs font-bold transition ${cfg[k] ? "border-gold-400/60 bg-gold-400/10 text-gold-200" : "border-white/10 bg-white/[0.03] text-slate-500"}`}>
+                  className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${cfg[k] ? "border-[rgba(1,46,70,0.3)] bg-[rgba(1,46,70,0.08)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}>
                   <span className={`mr-1.5 ${cfg[k] ? "" : "opacity-40"}`}>{cfg[k] ? "✓" : "○"}</span>{t}
                 </button>
               ))}
@@ -13672,13 +13672,13 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
 
       {/* Aba: Entrega e retirada */}
       {aba === "entrega" && (
-        <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5 space-y-3">
-          <h3 className="text-base font-black text-white">Entrega e retirada</h3>
+        <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)] space-y-3">
+          <h3 className="text-base font-semibold text-[var(--pp-text)]">Entrega e retirada</h3>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className={lblCfg}>Taxa de entrega (R$)</label>
               <div className="relative">
-                <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">R$</span>
+                <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-[var(--pp-text-muted)]">R$</span>
                 <input inputMode="numeric" value={cfg.taxaEntrega} onChange={(e) => setC("taxaEntrega", fmtMoedaDigitando(e.target.value))} placeholder="0,00" className={`${inpCfg} pl-11`} />
               </div>
             </div>
@@ -13688,7 +13688,7 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {["20", "30", "40", "45", "60", "30-45", "45-60"].map((t) => (
                   <button key={t} type="button" onClick={() => setC("tempoEntregaMin", t)}
-                    className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${cfg.tempoEntregaMin === t ? "border-gold-400/60 bg-gold-400/15 text-gold-200" : "border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/10"}`}>{t} min</button>
+                    className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${cfg.tempoEntregaMin === t ? "border-[rgba(1,46,70,0.3)] bg-[rgba(1,46,70,0.1)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]"}`}>{t} min</button>
                 ))}
               </div>
             </div>
@@ -13697,21 +13697,21 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
             <label className={lblCfg}>Área de atendimento</label>
             <div className="flex gap-2">
               <input value={novaArea} onChange={(e) => setNovaArea(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addArea(); } }} placeholder="Ex.: Centro" className={inpCfg} />
-              <button type="button" onClick={addArea} disabled={!novaArea.trim()} className="shrink-0 rounded-2xl bg-gold-400 px-4 text-sm font-black text-blue-950 transition hover:bg-gold-300 disabled:opacity-40">+ Adicionar</button>
+              <button type="button" onClick={addArea} disabled={!novaArea.trim()} className="shrink-0 rounded-2xl bg-[#012E46] px-4 text-sm font-semibold text-white transition hover:bg-[#0B4561] disabled:opacity-40">+ Adicionar</button>
             </div>
             {(cfg.areasAtendimento || []).length > 0 ? (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {(cfg.areasAtendimento || []).map((a, i) => (
-                  <span key={i} className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1 text-xs font-bold text-slate-200">📍 {a}
-                    <button type="button" onClick={() => removerArea(i)} className="text-red-300 hover:text-red-200">✕</button></span>
+                  <span key={i} className="inline-flex items-center gap-1.5 rounded-full border border-[var(--pp-border)] bg-white px-3 py-1 text-xs font-semibold text-[var(--pp-text)]">📍 {a}
+                    <button type="button" onClick={() => removerArea(i)} className="text-[#C81E4A] hover:opacity-80">✕</button></span>
                 ))}
               </div>
-            ) : <p className="mt-1.5 text-[11px] text-slate-500">Cadastre os bairros/regiões atendidos. Digite e clique em “Adicionar” (ou Enter).</p>}
+            ) : <p className="mt-1.5 text-[11px] text-[var(--pp-text-muted)]">Cadastre os bairros/regiões atendidos. Digite e clique em “Adicionar” (ou Enter).</p>}
           </div>
           <div>
             <label className={lblCfg}>Observações de entrega</label>
             <textarea value={cfg.obsEntrega} onChange={(e) => setC("obsEntrega", e.target.value)} rows={3} maxLength={500} placeholder="Texto livre — ex.: Não entregamos em condomínios fechados após 22h. Pedido mínimo para bairros distantes." className={`${inpCfg} resize-y`} />
-            <p className="mt-1 text-right text-[10px] text-slate-600">{(cfg.obsEntrega || "").length}/500</p>
+            <p className="mt-1 text-right text-[10px] text-[var(--pp-text-muted)]">{(cfg.obsEntrega || "").length}/500</p>
           </div>
           <BotaoSalvarCfg />
         </div>
@@ -13723,15 +13723,15 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
         const grade = gradeDoCanal(func, "externo");
         const aval = avaliarFuncionamentoLoja(func, "externo", new Date());
         return (
-        <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5 space-y-3">
+        <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-base font-black text-white">Horário de pedidos externos</h3>
-              <p className="text-xs text-slate-500">Somente leitura. Configurado no Cadastro da Empresa → Operação.</p>
+              <h3 className="text-base font-semibold text-[var(--pp-text)]">Horário de pedidos externos</h3>
+              <p className="text-xs text-[var(--pp-text-muted)]">Somente leitura. Configurado no Cadastro da Empresa → Operação.</p>
             </div>
-            <button type="button" onClick={() => setEditarEmpresa(true)} className="shrink-0 rounded-xl bg-[#012E46] px-4 py-2.5 text-xs font-black text-white transition hover:bg-[#013a58]">✏️ Alterar horários</button>
+            <button type="button" onClick={() => setEditarEmpresa(true)} className="shrink-0 rounded-xl bg-[#012E46] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0B4561]">✏️ Alterar horários</button>
           </div>
-          <p className={`rounded-2xl border px-3 py-2 text-xs font-bold ${aval.aberto ? "border-emerald-400/20 bg-emerald-500/10 text-emerald-200" : "border-amber-400/20 bg-amber-500/10 text-amber-200"}`}>
+          <p className={`rounded-2xl border px-3 py-2 text-xs font-semibold ${aval.aberto ? "border-[rgba(94,140,49,0.25)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" : "border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] text-[#8A4A10]"}`}>
             {aval.aberto
               ? `✓ Aberto agora${aval.intervaloAtual ? ` — fecha às ${aval.intervaloAtual.fecha}` : ""}`
               : aval.proximaAbertura
@@ -13742,14 +13742,14 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
             {DIAS.map(([k, label]) => {
               const ivs = grade[k] || [];
               return (
-                <div key={k} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2 text-sm">
-                  <span className="w-24 shrink-0 font-bold text-slate-200">{label}</span>
-                  {ivs.length ? <span className="text-slate-300">{ivs.map((iv) => `${iv.abre}–${iv.fecha}`).join("  ·  ")}</span> : <span className="text-slate-500">Fechado</span>}
+                <div key={k} className="flex items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm">
+                  <span className="w-24 shrink-0 font-semibold text-[var(--pp-text)]">{label}</span>
+                  {ivs.length ? <span className="text-[var(--pp-text-body)]">{ivs.map((iv) => `${iv.abre}–${iv.fecha}`).join("  ·  ")}</span> : <span className="text-[var(--pp-text-muted)]">Fechado</span>}
                 </div>
               );
             })}
           </div>
-          <p className="text-[11px] text-slate-500">Bloqueio de novos pedidos fora do horário: <b className="text-slate-300">{func.bloquearForaHorario ? "ligado" : "desligado"}</b> · Fuso: {func.timezone}</p>
+          <p className="text-[11px] text-[var(--pp-text-muted)]">Bloqueio de novos pedidos fora do horário: <b className="text-[var(--pp-text-body)]">{func.bloquearForaHorario ? "ligado" : "desligado"}</b> · Fuso: {func.timezone}</p>
         </div>
         );
       })()}
