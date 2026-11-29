@@ -6424,13 +6424,13 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
         descricao="Receitas, valores em aberto e formas de pagamento — consolidados dos pedidos do período." />
       <FiltroPeriodo valor={preset} onMudar={setPreset} ini={ini} fim={fim} onIni={setIni} onFim={setFim} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <CardMetrica compact titulo="Receitas (pago)" valor={formatCurrency(receita)} sub={`${pagos.length} pedidos pagos`} cor="text-emerald-400" icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /></svg>} />
-        <CardMetrica compact titulo="Valores em aberto" valor={formatCurrency(emAberto)} sub={`${abertos.length} comandas pendentes`} cor="text-gold-400" icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>} />
-        <CardMetrica compact titulo="Saldo previsto" valor={formatCurrency(receita + emAberto)} sub="pago + em aberto" cor="text-blue-400" icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 17l6-6 4 4 8-8" /><path d="M17 7h4v4" /></svg>} />
-        <CardMetrica compact titulo="Ticket médio" valor={formatCurrency(ticket)} sub="por pedido pago" cor="text-violet-300" icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6" /></svg>} />
+        <CardMetrica compact titulo="Receitas (pago)" valor={formatCurrency(receita)} sub={`${pagos.length} pedidos pagos`} icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /></svg>} />
+        <CardMetrica compact titulo="Valores em aberto" valor={formatCurrency(emAberto)} sub={`${abertos.length} comandas pendentes`} icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>} />
+        <CardMetrica compact titulo="Saldo previsto" valor={formatCurrency(receita + emAberto)} sub="pago + em aberto" icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 17l6-6 4 4 8-8" /><path d="M17 7h4v4" /></svg>} />
+        <CardMetrica compact titulo="Ticket médio" valor={formatCurrency(ticket)} sub="por pedido pago" icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6" /></svg>} />
       </div>
-      <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-4 sm:p-5">
-        <h3 className="page-title text-base font-bold text-white">Receita por forma de pagamento</h3>
+      <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
+        <h3 className="page-title text-base font-semibold text-[var(--pp-text)]">Receita por forma de pagamento</h3>
         {formas.length === 0 ? (
           <EmptyState titulo="Sem receitas no período" dica="Não há pedidos pagos no período selecionado." />
         ) : (
@@ -6439,45 +6439,45 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
               <div key={f.nome}>
                 <div className="flex items-center justify-between text-sm">
                   <span className="font-semibold text-[#012E46]">{f.nome}</span>
-                  <span className="font-black text-[#012E46]">{formatCurrency(f.valor)}</span>
+                  <span className="font-semibold text-[#012E46]">{formatCurrency(f.valor)}</span>
                 </div>
-                <div className="mt-1 h-2 overflow-hidden rounded-full bg-[#EEF3F5]">
+                <div className="mt-1 h-2 overflow-hidden rounded-full bg-[rgba(1,46,70,0.08)]">
                   <div className="h-full rounded-full transition-[width] duration-300" style={{ width: `${(f.valor / maxForma) * 100}%`, backgroundColor: PALETA_FORMAS[indice % PALETA_FORMAS.length] }} />
                 </div>
               </div>
             ))}
           </div>
         )}
-        <p className="mt-4 text-[11px] text-slate-500">Visão consolidada dos pedidos. Lançamentos e contas a pagar/receber não fazem parte do módulo atual.</p>
+        <p className="mt-4 text-[11px] text-[var(--pp-text-muted)]">Visão consolidada dos pedidos. Lançamentos e contas a pagar/receber não fazem parte do módulo atual.</p>
       </div>
 
       {/* Programa de Pontos — espelha a regra atual da Fidelidade em tempo real */}
-      <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-4 sm:p-5">
+      <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="page-title text-base font-bold text-white">Programa de Pontos (Fidelidade)</h3>
-          <span className={`rounded-full px-2.5 py-1 text-[11px] font-black ${fidAtivo ? "bg-emerald-500/15 text-emerald-300" : "bg-white/10 text-slate-400"}`}>{fidAtivo ? "Ativo" : "Inativo"}</span>
+          <h3 className="page-title text-base font-semibold text-[var(--pp-text)]">Programa de Pontos (Fidelidade)</h3>
+          <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${fidAtivo ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{fidAtivo ? "Ativo" : "Inativo"}</span>
         </div>
-        <p className="mt-1 text-[11px] text-slate-400">Regra atual: <b className="text-slate-200">1 ponto a cada R$ {String(vppFin).replace(".", ",")}</b> · Resgate: <b className="text-slate-200">{fmtInt(pprFin)} pts = R$ 1,00</b>. Atualiza automaticamente ao alterar a regra em Fidelidade.</p>
+        <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">Regra atual: <b className="text-[var(--pp-text-body)]">1 ponto a cada R$ {String(vppFin).replace(".", ",")}</b> · Resgate: <b className="text-[var(--pp-text-body)]">{fmtInt(pprFin)} pts = R$ 1,00</b>. Atualiza automaticamente ao alterar a regra em Fidelidade.</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-            <p className="text-[11px] font-semibold text-slate-400">Pontos em circulação</p>
-            <p className="page-title mt-0.5 text-2xl font-black text-white">{fmtInt(fidCirculante)}</p>
-            <p className="mt-0.5 text-[11px] text-slate-500">emitidos − resgatados</p>
+          <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+            <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Pontos em circulação</p>
+            <p className="page-title mt-0.5 text-xl font-semibold text-[var(--pp-text)]">{fmtInt(fidCirculante)}</p>
+            <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">emitidos − resgatados</p>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-            <p className="text-[11px] font-semibold text-slate-400">Passivo de pontos</p>
-            <p className="page-title mt-0.5 text-2xl font-black text-gold-300">{formatCurrency(fidPassivoReais)}</p>
-            <p className="mt-0.5 text-[11px] text-slate-500">valor ainda resgatável em R$</p>
+          <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+            <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Passivo de pontos</p>
+            <p className="page-title mt-0.5 text-xl font-semibold text-[var(--pp-text)]">{formatCurrency(fidPassivoReais)}</p>
+            <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">valor ainda resgatável em R$</p>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-            <p className="text-[11px] font-semibold text-slate-400">Pago com pontos {preset === "tudo" ? "(total)" : "(período)"}</p>
-            <p className="page-title mt-0.5 text-2xl font-black text-emerald-300">{formatCurrency(fidPagoComPontosReais)}</p>
-            <p className="mt-0.5 text-[11px] text-slate-500">{fmtInt(fidResgatadosPeriodo)} pts resgatados</p>
+          <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+            <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Pago com pontos {preset === "tudo" ? "(total)" : "(período)"}</p>
+            <p className="page-title mt-0.5 text-xl font-semibold text-[#5E8C31]">{formatCurrency(fidPagoComPontosReais)}</p>
+            <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">{fmtInt(fidResgatadosPeriodo)} pts resgatados</p>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-            <p className="text-[11px] font-semibold text-slate-400">Pontos emitidos (total)</p>
-            <p className="page-title mt-0.5 text-2xl font-black text-white">{fmtInt(fidEmitidosTot)}</p>
-            <p className="mt-0.5 text-[11px] text-slate-500">acumulados no programa</p>
+          <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+            <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Pontos emitidos (total)</p>
+            <p className="page-title mt-0.5 text-xl font-semibold text-[var(--pp-text)]">{fmtInt(fidEmitidosTot)}</p>
+            <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">acumulados no programa</p>
           </div>
         </div>
       </div>
@@ -6489,8 +6489,8 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
 function LancamentoModal({ inicial, contexto = "todos", onFechar, onSalvar, salvando }) {
   const [f, setF] = useState(() => ({ ...inicial, valor: (inicial.valor !== "" && inicial.valor != null) ? rawParaMoeda(String(Math.round(Number(inicial.valor) * 100))) : "" }));
   const set = (k, v) => setF((c) => ({ ...c, [k]: v }));
-  const inp = "w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white outline-none focus:border-gold-400/60 placeholder:text-slate-600";
-  const lbl = "mb-1 block text-[11px] font-bold uppercase tracking-widest text-slate-500";
+  const inp = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60 placeholder:text-[var(--pp-text-muted)]";
+  const lbl = "mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
   const catsSugeridas = f.tipo === "receita" ? ["Vendas", "Serviços", "Gorjetas", "Outros"] : ["Insumos", "Aluguel", "Salários", "Energia", "Água", "Marketing", "Manutenção", "Impostos", "Outros"];
   const valido = f.descricao.trim() && moedaParaNum(String(f.valor)) > 0 && f.data;
   const ehReceita = f.tipo === "receita";
@@ -6506,17 +6506,17 @@ function LancamentoModal({ inicial, contexto = "todos", onFechar, onSalvar, salv
       : "Registre uma receita, despesa ou movimentação financeira da empresa.";
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/70 p-4" onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="tema-claro-area flex w-full max-w-lg flex-col overflow-hidden rounded-[1.75rem] border border-white/10 bg-slate-900 shadow-2xl max-h-[92dvh]">
-        <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
+      <div onClick={(e) => e.stopPropagation()} className="tema-claro-area flex w-full max-w-lg flex-col overflow-hidden rounded-[1.75rem] border border-[var(--pp-border)] bg-white shadow-2xl max-h-[92dvh]">
+        <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-6 py-4">
           <div>
-            <h3 className="page-title text-lg font-bold text-white">{tituloModal}</h3>
-            <p className="mt-0.5 text-[11px] text-slate-500">{descricaoContexto}</p>
+            <h3 className="page-title text-lg font-semibold text-[var(--pp-text)]">{tituloModal}</h3>
+            <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">{descricaoContexto}</p>
           </div>
-          <button onClick={onFechar} className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10">✕</button>
+          <button onClick={onFechar} className="rounded-lg p-1.5 text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.06)]">✕</button>
         </div>
         <div className="grid gap-3 overflow-y-auto p-6 sm:grid-cols-2">
           <div className="sm:col-span-2"><label className={lbl}>Descrição do lançamento *</label><input autoFocus value={f.descricao} onChange={(e) => set("descricao", e.target.value)} placeholder={contaReceber ? "Ex.: Serviço prestado ou venda faturada" : contaPagar ? "Ex.: Fornecedor de insumos ou aluguel" : "Ex.: Compra de insumos ou serviço prestado"} className={inp} /></div>
-          <div><label className={lbl}>Natureza *</label><select value={f.tipo} onChange={(e) => set("tipo", e.target.value)} disabled={contexto !== "todos"} className={`${inp} disabled:cursor-not-allowed disabled:bg-[#F1F4F5] disabled:text-[#637985]`}><option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
+          <div><label className={lbl}>Natureza *</label><select value={f.tipo} onChange={(e) => set("tipo", e.target.value)} disabled={contexto !== "todos"} className={`${inp} disabled:cursor-not-allowed disabled:bg-[rgba(1,46,70,0.04)] disabled:text-[var(--pp-text-muted)]`}><option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
           <div><label className={lbl}>Valor (R$) *</label><input inputMode="numeric" value={f.valor} onChange={(e) => { const { display } = handleMoeda(e); set("valor", display); }} placeholder="R$ 0,00" className={inp} /></div>
           <div><label className={lbl}>Data do lançamento *</label><input type="date" value={f.data} onChange={(e) => set("data", e.target.value)} className={inp} /></div>
           <div><label className={lbl}>Data de vencimento</label><input type="date" value={f.vencimento || ""} onChange={(e) => set("vencimento", e.target.value)} className={inp} /></div>
@@ -6532,9 +6532,9 @@ function LancamentoModal({ inicial, contexto = "todos", onFechar, onSalvar, salv
           </div>
           <div className="sm:col-span-2"><label className={lbl}>{ehReceita ? "Forma de recebimento" : "Forma de pagamento"}</label><input value={f.formaPagamento} onChange={(e) => set("formaPagamento", e.target.value)} placeholder={ehReceita ? "Ex.: PIX, cartão ou transferência" : "Ex.: PIX, cartão, boleto ou dinheiro"} className={inp} /></div>
         </div>
-        <div className="flex justify-end gap-2 border-t border-white/10 px-6 py-4">
-          <button onClick={onFechar} className="rounded-xl border border-[#DDE4E8] bg-white px-5 py-2.5 text-sm font-bold text-[#012E46] transition hover:border-[#AFC2CC] hover:bg-[#F7F9FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525]">Cancelar</button>
-          <button onClick={() => valido && onSalvar({ ...f, valor: moedaParaNum(String(f.valor)) })} disabled={!valido || salvando} className="rounded-xl border border-[#012E46] bg-[#012E46] px-5 py-2.5 text-sm font-black text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525] disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]">{salvando ? "Salvando…" : (contaReceber || contaPagar ? "Salvar conta" : "Salvar lançamento")}</button>
+        <div className="flex justify-end gap-2 border-t border-[var(--pp-border)] px-6 py-4">
+          <button onClick={onFechar} className="rounded-xl border border-[#DDE4E8] bg-white px-5 py-2.5 text-sm font-semibold text-[#012E46] transition hover:border-[#AFC2CC] hover:bg-[#F7F9FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525]">Cancelar</button>
+          <button onClick={() => valido && onSalvar({ ...f, valor: moedaParaNum(String(f.valor)) })} disabled={!valido || salvando} className="rounded-xl border border-[#012E46] bg-[#012E46] px-5 py-2.5 text-sm font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525] disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]">{salvando ? "Salvando…" : (contaReceber || contaPagar ? "Salvar conta" : "Salvar lançamento")}</button>
         </div>
       </div>
     </div>
@@ -6624,14 +6624,14 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
     const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "lancamentos.csv"; a.click(); URL.revokeObjectURL(url);
   }
   const novoVazio = () => ({ descricao: "", tipo: modo === "receber" ? "receita" : "despesa", valor: "", data: hoje, vencimento: "", status: "pendente", categoria: "", formaPagamento: "" });
-  const badgeStatus = { pendente: "bg-amber-500/15 text-amber-300", pago: "bg-emerald-500/15 text-emerald-300", cancelado: "bg-slate-700 text-slate-300" };
+  const badgeStatus = { pendente: "bg-[rgba(243,133,37,0.12)] text-[#8A4A10]", pago: "bg-[rgba(94,140,49,0.12)] text-[#3F6420]", cancelado: "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]" };
   const CARDS = [
-    { l: "Vendas (pedidos)", v: formatCurrency(vendasPagas), c: "text-emerald-400" },
-    { l: "Receitas manuais", v: formatCurrency(receitasPagas), c: "text-emerald-400" },
-    { l: "Despesas (pago)", v: formatCurrency(despesasPagas), c: "text-red-400" },
-    { l: "Saldo", v: formatCurrency(saldo), c: saldo < 0 ? "text-red-400" : "text-white" },
-    { l: "A receber", v: formatCurrency(aReceber), c: "text-blue-400" },
-    { l: "A pagar", v: formatCurrency(aPagar), c: "text-gold-400" },
+    { l: "Vendas (pedidos)", v: formatCurrency(vendasPagas), c: "text-[#5E8C31]" },
+    { l: "Receitas manuais", v: formatCurrency(receitasPagas), c: "text-[#5E8C31]" },
+    { l: "Despesas (pago)", v: formatCurrency(despesasPagas), c: "text-[#C81E4A]" },
+    { l: "Saldo", v: formatCurrency(saldo), c: saldo < 0 ? "text-[#C81E4A]" : "text-[var(--pp-text)]" },
+    { l: "A receber", v: formatCurrency(aReceber), c: "text-[#8A4A10]" },
+    { l: "A pagar", v: formatCurrency(aPagar), c: "text-[#8A4A10]" },
   ];
 
   return (
@@ -6639,62 +6639,62 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
       <PageHeader icone={<IconPagamento />} titulo={meta.t} descricao={meta.d}
         acao={<PrimeButton onClick={() => setModal(novoVazio())}><span className="text-lg leading-none">+</span> Novo lançamento</PrimeButton>} />
 
-      {msg && <div className={`rounded-2xl border px-4 py-2.5 text-sm font-bold ${msg.t === "error" ? "border-red-400/30 bg-red-500/10 text-red-300" : "border-emerald-400/30 bg-emerald-500/10 text-emerald-300"}`}>{msg.m}</div>}
+      {msg && <div className={`rounded-2xl border px-4 py-2.5 text-sm font-semibold ${msg.t === "error" ? "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] text-[#3F6420]"}`}>{msg.m}</div>}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         {CARDS.map((c) => (
-          <div key={c.l} className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">{c.l}</p>
-            <p className={`page-title mt-1.5 text-xl font-black ${c.c}`}>{c.v}</p>
+          <div key={c.l} className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{c.l}</p>
+            <p className={`page-title mt-1.5 text-xl font-semibold ${c.c}`}>{c.v}</p>
           </div>
         ))}
       </div>
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-2">
           {[["todos", "Todos"], ["receita", "Receitas"], ["despesa", "Despesas"]].map(([id, l]) => (
             <FilterChip key={id} size="sm" selected={filtroTipo === id} label={l} onClick={() => setFiltroTipo(id)} />
           ))}
-          <span className="mx-1 h-6 w-px self-center bg-white/10" />
+          <span className="mx-1 h-6 w-px self-center bg-[var(--pp-border)]" />
           {[["todos", "Todos"], ["pendente", "Pendentes"], ["pago", "Pagos"], ["vencidas", "Vencidas"], ["cancelado", "Cancelados"]].map(([id, l]) => (
             <FilterChip key={id} size="sm" selected={filtroStatus === id} label={l} onClick={() => setFiltroStatus(id)} />
           ))}
         </div>
         <div className="flex gap-2">
           <FilterChip selected={mostrarVendas} label={mostrarVendas ? "Vendas: on" : "Vendas: off"} onClick={() => setMostrarVendas((v) => !v)} tooltip="Listar as vendas dos pedidos pagos (sempre somadas ao saldo)" />
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar descrição ou categoria…" className="w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-2 text-sm text-white outline-none focus:border-gold-400/60 placeholder:text-slate-600 lg:w-48" />
-          <button onClick={exportarCSV} disabled={filtrada.length === 0} className="shrink-0 rounded-2xl border border-white/10 bg-white/[0.06] px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-white/10 disabled:opacity-40">Exportar CSV</button>
+          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar descrição ou categoria…" className="w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60 placeholder:text-[var(--pp-text-muted)] lg:w-48" />
+          <button onClick={exportarCSV} disabled={filtrada.length === 0} className="shrink-0 rounded-2xl border border-[var(--pp-border)] bg-white px-3.5 py-2 text-xs font-semibold text-[var(--pp-text)] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:opacity-40">Exportar CSV</button>
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-[2rem] border border-white/10 bg-white/[0.04]">
+      <div className="overflow-hidden rounded-[2rem] border border-[var(--pp-border)] bg-white shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
         {carregando ? (
-          <p className="py-14 text-center text-sm text-slate-500">Carregando lançamentos…</p>
+          <p className="py-14 text-center text-sm text-[var(--pp-text-muted)]">Carregando lançamentos…</p>
         ) : filtrada.length === 0 ? (
           <EmptyState titulo="Nenhum lançamento" dica={lista.length === 0 ? "Cadastre o primeiro lançamento. (Requer a migration 063 aplicada no Supabase.)" : "Ajuste os filtros para ver os lançamentos."} acao={<PrimeButton onClick={() => setModal(novoVazio())}>+ Novo lançamento</PrimeButton>} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-sm">
-              <thead><tr className="border-b border-white/10 text-left text-[10px] font-bold uppercase tracking-widest text-slate-500">
+              <thead><tr className="border-b border-[var(--pp-border)] text-left text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">
                 <th className="px-5 py-3">Data</th><th className="px-3 py-3">Descrição</th><th className="px-3 py-3">Categoria</th><th className="px-3 py-3 text-right">Valor</th><th className="px-3 py-3">Status</th><th className="px-5 py-3 text-right">Ações</th>
               </tr></thead>
-              <tbody className="divide-y divide-white/5">
+              <tbody className="divide-y divide-[var(--pp-border)]">
                 {filtrada.map((l) => (
-                  <tr key={l.id} className="hover:bg-white/[0.03]">
-                    <td className="whitespace-nowrap px-5 py-3 text-slate-300">{l.data ? new Date(`${l.data}T00:00:00`).toLocaleDateString("pt-BR") : "—"}{l.vencimento && l.status === "pendente" && l.vencimento < hoje && <span className="ml-1.5 rounded-full bg-red-500/15 px-1.5 py-0.5 text-[9px] font-bold text-red-300">vencida</span>}</td>
-                    <td className="px-3 py-3"><span className="font-bold text-white">{l.descricao}</span><span className={`ml-2 rounded-full px-1.5 py-0.5 text-[9px] font-bold ${l.tipo === "receita" ? "bg-emerald-500/15 text-emerald-300" : "bg-slate-700/60 text-slate-300"}`}>{l.tipo}</span></td>
-                    <td className="px-3 py-3 text-slate-400">{l.categoria || "—"}</td>
-                    <td className={`whitespace-nowrap px-3 py-3 text-right font-black ${l.tipo === "receita" ? "text-emerald-300" : "text-red-300"}`}>{l.tipo === "receita" ? "+" : "−"} {formatCurrency(l.valor)}</td>
-                    <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${badgeStatus[l.status] || badgeStatus.pendente}`}>{l.status}</span></td>
+                  <tr key={l.id} className="hover:bg-[rgba(1,46,70,0.03)]">
+                    <td className="whitespace-nowrap px-5 py-3 text-[var(--pp-text-body)]">{l.data ? new Date(`${l.data}T00:00:00`).toLocaleDateString("pt-BR") : "—"}{l.vencimento && l.status === "pendente" && l.vencimento < hoje && <span className="ml-1.5 rounded-full bg-[rgba(200,30,74,0.08)] px-1.5 py-0.5 text-[9px] font-semibold text-[#C81E4A]">vencida</span>}</td>
+                    <td className="px-3 py-3"><span className="font-semibold text-[var(--pp-text)]">{l.descricao}</span><span className={`ml-2 rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${l.tipo === "receita" ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{l.tipo}</span></td>
+                    <td className="px-3 py-3 text-[var(--pp-text-muted)]">{l.categoria || "—"}</td>
+                    <td className={`whitespace-nowrap px-3 py-3 text-right font-semibold ${l.tipo === "receita" ? "text-[#5E8C31]" : "text-[#C81E4A]"}`}>{l.tipo === "receita" ? "+" : "−"} {formatCurrency(l.valor)}</td>
+                    <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${badgeStatus[l.status] || badgeStatus.pendente}`}>{l.status}</span></td>
                     <td className="whitespace-nowrap px-5 py-3 text-right">
                       {l.auto ? (
-                        <span className="rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold text-emerald-300/90">venda automática</span>
+                        <span className="rounded-full border border-[rgba(94,140,49,0.25)] bg-[rgba(94,140,49,0.1)] px-2.5 py-1 text-[10px] font-semibold text-[#3F6420]">venda automática</span>
                       ) : l.documentoFiscalId ? (
-                        <span title="Gerado pela nota fiscal; mudanças acontecem na nota (cancelamento)" className="rounded-full border border-sky-400/25 bg-sky-500/10 px-2.5 py-1 text-[10px] font-bold text-sky-300/90">nota fiscal</span>
+                        <span title="Gerado pela nota fiscal; mudanças acontecem na nota (cancelamento)" className="rounded-full border border-[rgba(1,46,70,0.25)] bg-[rgba(1,46,70,0.08)] px-2.5 py-1 text-[10px] font-semibold text-[#012E46]">nota fiscal</span>
                       ) : (<>
-                        {l.status === "pendente" && <button onClick={() => mudarStatus(l, "pago")} className="mr-1.5 rounded-lg bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/25">Baixar</button>}
-                        <button onClick={() => setModal({ ...l })} className="mr-1.5 rounded-lg border border-white/10 bg-white/[0.06] px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:bg-white/10">Editar</button>
-                        <button onClick={() => remover(l)} className="rounded-lg bg-red-500/15 px-2.5 py-1 text-[11px] font-bold text-red-300 hover:bg-red-500/25">Excluir</button>
+                        {l.status === "pendente" && <button onClick={() => mudarStatus(l, "pago")} className="mr-1.5 rounded-lg bg-[rgba(94,140,49,0.12)] px-2.5 py-1 text-[11px] font-semibold text-[#3F6420] hover:bg-[rgba(94,140,49,0.2)]">Baixar</button>}
+                        <button onClick={() => setModal({ ...l })} className="mr-1.5 rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--pp-text)] transition hover:bg-[rgba(1,46,70,0.04)]">Editar</button>
+                        <button onClick={() => remover(l)} className="rounded-lg bg-[rgba(200,30,74,0.08)] px-2.5 py-1 text-[11px] font-semibold text-[#C81E4A] hover:bg-[rgba(200,30,74,0.16)]">Excluir</button>
                       </>)}
                     </td>
                   </tr>
@@ -6706,22 +6706,22 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
       </div>
 
       {modo === "todos" && (
-        <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5">
+        <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="page-title text-base font-bold text-white">Receitas × Despesas — últimos 6 meses</h3>
-            <div className="flex items-center gap-4 text-[11px] text-slate-400">
-              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-emerald-400" /> Receitas (com vendas)</span>
-              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-red-400" /> Despesas</span>
+            <h3 className="page-title text-base font-semibold text-[var(--pp-text)]">Receitas × Despesas — últimos 6 meses</h3>
+            <div className="flex items-center gap-4 text-[11px] text-[var(--pp-text-muted)]">
+              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[#5E8C31]" /> Receitas (com vendas)</span>
+              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[#C81E4A]" /> Despesas</span>
             </div>
           </div>
           <div className="mt-5 flex items-end justify-between gap-2" style={{ height: 148 }}>
             {meses.map((m) => (
               <div key={m.key} className="flex flex-1 flex-col items-center justify-end gap-1.5">
                 <div className="flex items-end justify-center gap-1">
-                  <div style={{ height: barH(m.rec) }} className="w-3.5 rounded-t bg-gradient-to-t from-emerald-600 to-emerald-400" title={`Receitas: ${formatCurrency(m.rec)}`} />
-                  <div style={{ height: barH(m.desp) }} className="w-3.5 rounded-t bg-gradient-to-t from-red-600 to-red-400" title={`Despesas: ${formatCurrency(m.desp)}`} />
+                  <div style={{ height: barH(m.rec) }} className="w-3.5 rounded-t bg-gradient-to-t from-[#3F6420] to-[#5E8C31]" title={`Receitas: ${formatCurrency(m.rec)}`} />
+                  <div style={{ height: barH(m.desp) }} className="w-3.5 rounded-t bg-gradient-to-t from-[#8C1537] to-[#C81E4A]" title={`Despesas: ${formatCurrency(m.desp)}`} />
                 </div>
-                <span className="text-[10px] font-bold uppercase text-slate-400">{m.label.replace(".", "")}</span>
+                <span className="text-[10px] font-semibold uppercase text-[var(--pp-text-muted)]">{m.label.replace(".", "")}</span>
               </div>
             ))}
           </div>
