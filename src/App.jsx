@@ -20637,7 +20637,7 @@ function SeletorImagem({ urlAtual, onImageUrl, onFileChange, uploading = false, 
             </button>
             {exibir && (
               <button type="button" onClick={() => { setPrevia(""); setErroArquivo(""); onFileChange(null); onImageUrl(""); }}
-                className="min-h-11 shrink-0 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] font-semibold text-[#B42318]">Remover</button>
+                className="min-h-11 shrink-0 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] font-semibold text-[#C81E4A]">Remover</button>
             )}
           </div>
           {/* OU URL */}
@@ -21216,7 +21216,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               <p className="text-center text-[15px] font-semibold text-[var(--pp-text)]">Há alterações sem salvar. Sair mesmo assim?</p>
               <div className="flex flex-wrap gap-2">
                 <button type="button" autoFocus onClick={() => setConfirmarSaida(false)} className="min-h-11 flex-1 basis-32 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] font-bold text-[#012E46]">Continuar editando</button>
-                <button type="button" onClick={onFechar} className="min-h-11 flex-1 basis-32 rounded-xl bg-[#B42318] px-3 text-[13px] font-bold text-white">Descartar</button>
+                <button type="button" onClick={onFechar} className="min-h-11 flex-1 basis-32 rounded-xl bg-[#C81E4A] px-3 text-[13px] font-bold text-white">Descartar</button>
               </div>
             </div>
           </div>
