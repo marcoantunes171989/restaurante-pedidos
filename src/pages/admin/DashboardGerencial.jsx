@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
-import { Armchair, Banknote, CircleCheck, ClipboardList, Clock, Receipt, ShoppingBag, Wallet, XCircle } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Armchair, Banknote, CircleCheck, ClipboardList, Clock, HandCoins, Receipt, ShoppingBag, Wallet, XCircle } from "lucide-react";
 import FiltroPeriodo from "../../components/FiltroPeriodo.jsx";
 import {
   Carregando,
   AvisoErro,
   Cartao,
+  Composicao,
   GradeIndicadores,
   GraficoTendencia,
   Indicador,
@@ -13,6 +14,7 @@ import {
   SituacaoDados,
   Vazio,
 } from "../../components/graficos/Graficos.jsx";
+import { CORES } from "../../components/graficos/cores.js";
 import { useDadosVendas } from "../../components/graficos/contextoDados.js";
 import { clientesNoPeriodo, mesasAbertasAgora, prioridades } from "../../lib/dashboard/analiseDashboard.js";
 import {
@@ -21,11 +23,16 @@ import {
   intervaloPeriodo,
   pedidosNoIntervalo,
   rankingProdutos,
+  resumoEstoque,
   resumoVendas,
   rotuloComparacao,
   serieTemporal,
   variacaoPct,
 } from "../../lib/relatorios/analiseVendas.js";
+import { resumoFinanceiro } from "../../lib/financeiro.js";
+import { listarDocumentosFiscais, resumoFiscalPeriodo } from "../../lib/fiscal/notasFiscais.js";
+import { listarVendasCaixa } from "../../lib/fiscal/vendaCaixa.js";
+import { fetchLancamentos } from "../../lib/supabase.js";
 import { formatCurrency } from "../pdv/pdvHelpers.js";
 
 const PRIORIDADE = {
@@ -41,6 +48,15 @@ function Titulo({ children }) {
   return <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">{children}</h2>;
 }
 
+function MiniEstatistica({ rotulo, valor }) {
+  return (
+    <div className="rounded-xl bg-[rgba(1,46,70,0.035)] px-3 py-2">
+      <dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{rotulo}</dt>
+      <dd className="text-base font-semibold text-[#012E46]">{valor}</dd>
+    </div>
+  );
+}
+
 /**
  * Painel do momento: o que está pendente, o resultado do período e o que
  * fazer. A análise detalhada de cada assunto fica nos Relatórios.
@@ -50,6 +66,8 @@ export default function DashboardGerencial({
   products = [],
   clientes = [],
   lojaNome = "",
+  supabase = null,
+  lojaId = null,
   irParaProdutos = () => {},
   irParaRelatorio = () => {},
 }) {
@@ -57,6 +75,25 @@ export default function DashboardGerencial({
   const [ini, setIni] = useState("");
   const [fim, setFim] = useState("");
   const dados = useDadosVendas();
+  const [extras, setExtras] = useState({ carregando: true, lancamentos: [], registrosCaixa: [], documentosFiscais: [] });
+
+  // Financeiro (lançamentos) e fiscal (notas emitidas / venda balcão) não vêm
+  // prontos do App — o Dashboard busca os dois por conta própria, como as
+  // telas de Financeiro e Notas Emitidas já fazem. Front tolerante: qualquer
+  // falha (migration pendente, sem permissão) só deixa a seção vazia.
+  const temExtras = !!supabase && lojaId != null;
+  useEffect(() => {
+    if (!temExtras) return undefined;
+    let vivo = true;
+    Promise.all([
+      fetchLancamentos(lojaId),
+      listarVendasCaixa(supabase, lojaId).then((r) => (r.ok ? r.vendas : [])),
+      listarDocumentosFiscais(supabase, lojaId, { limite: 200 }).catch(() => []),
+    ]).then(([lancamentos, registrosCaixa, documentosFiscais]) => {
+      if (vivo) setExtras({ carregando: false, lancamentos, registrosCaixa, documentosFiscais });
+    });
+    return () => { vivo = false; };
+  }, [temExtras, supabase, lojaId]);
 
   const filtrados = useMemo(
     () => (periodo === "tudo" ? orders : pedidosNoIntervalo(orders, intervaloPeriodo(periodo, ini, fim))),
@@ -79,6 +116,18 @@ export default function DashboardGerencial({
   const delta = (campo) => (anterior ? variacaoPct(atual[campo], anterior[campo]) : null);
   const serieDe = (f) => serie.pontos.map(f);
   const semDados = orders.length === 0;
+
+  const intervaloAtual = useMemo(() => (periodo === "tudo" ? null : intervaloPeriodo(periodo, ini, fim)), [periodo, ini, fim]);
+  const estoque = useMemo(() => resumoEstoque(products, atual.pagos), [products, atual.pagos]);
+  const financeiro = useMemo(
+    () => resumoFinanceiro(extras.lancamentos, { desde: intervaloAtual?.[0] ?? null, ate: intervaloAtual?.[1] ?? null }),
+    [extras.lancamentos, intervaloAtual],
+  );
+  const fiscal = useMemo(
+    () => resumoFiscalPeriodo(extras.documentosFiscais, extras.registrosCaixa, intervaloAtual),
+    [extras.documentosFiscais, extras.registrosCaixa, intervaloAtual],
+  );
+  const lucroLiquido = atual.margem == null ? null : atual.margem - financeiro.despesasPagasPeriodo;
 
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-4">
@@ -113,7 +162,7 @@ export default function DashboardGerencial({
 
           <section>
             <Titulo>Resultado do período</Titulo>
-            <GradeIndicadores>
+            <GradeIndicadores colunas={5}>
               <Indicador rotulo="Faturamento" valor={formatCurrency(atual.faturamento)} icone={Banknote}
                 variacao={delta("faturamento")} comparadoA={comparadoA} serie={serieDe((p) => p.valor)}
                 detalhe={atual.taxa > 0 ? `Inclui ${formatCurrency(atual.taxa)} de taxa de serviço` : null} />
@@ -125,6 +174,8 @@ export default function DashboardGerencial({
               <Indicador rotulo="Itens por pedido" valor={decimal(atual.itensPorPedido)} icone={ShoppingBag}
                 variacao={delta("itensPorPedido")} comparadoA={comparadoA}
                 detalhe={atual.itens ? `${inteiro(atual.itens)} item(ns) vendidos` : null} />
+              <Indicador rotulo="Lucro líquido" valor={extras.carregando ? "—" : (lucroLiquido == null ? "—" : formatCurrency(lucroLiquido))} icone={HandCoins}
+                detalhe={atual.margem == null ? "Cadastre o custo dos produtos" : "Margem bruta menos despesas pagas"} />
             </GradeIndicadores>
           </section>
 
@@ -196,6 +247,47 @@ export default function DashboardGerencial({
                 </p>
               </Cartao>
             </div>
+          </div>
+
+          <div className="grid gap-3 lg:grid-cols-3">
+            <Cartao titulo="Financeiro" descricao="Lançamentos da empresa (contas a pagar e a receber)">
+              {!temExtras ? (
+                <Vazio titulo="Indisponível nesta tela." dica="" compactoAltura />
+              ) : extras.carregando ? (
+                <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p>
+              ) : (
+                <dl className="grid grid-cols-2 gap-2">
+                  <MiniEstatistica rotulo="A receber" valor={formatCurrency(financeiro.aReceber)} />
+                  <MiniEstatistica rotulo="A pagar" valor={formatCurrency(financeiro.aPagar)} />
+                </dl>
+              )}
+            </Cartao>
+
+            <Cartao titulo="Estoque" descricao={`${estoque.controlados} produto(s) com controle de estoque`}
+              acao={<LinkCartao onClick={() => irParaRelatorio("estoque")}>Ver relatório</LinkCartao>}>
+              <dl className="grid grid-cols-2 gap-2">
+                <MiniEstatistica rotulo="Valor em estoque" valor={formatCurrency(estoque.valorTotal)} />
+                <MiniEstatistica rotulo="Unidades" valor={inteiro(estoque.unidades)} />
+              </dl>
+              {estoque.valorParado > 0 && (
+                <p className="mt-2 text-xs text-[#8A4A10]">{formatCurrency(estoque.valorParado)} em estoque parado (sem venda no período).</p>
+              )}
+            </Cartao>
+
+            <Cartao titulo="Documentos fiscais" descricao="NF-e, NFC-e e venda balcão autorizadas no período">
+              {!temExtras ? (
+                <Vazio titulo="Indisponível nesta tela." dica="" compactoAltura />
+              ) : extras.carregando ? (
+                <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p>
+              ) : (
+                <Composicao vazio="Nenhum documento fiscal no período."
+                  partes={[
+                    { rotulo: "NF-e", valor: fiscal.nfe.valor, cor: CORES.petroleo, detalhe: `${inteiro(fiscal.nfe.qtd)} emitida(s)` },
+                    { rotulo: "NFC-e", valor: fiscal.nfce.valor, cor: CORES.laranja, detalhe: `${inteiro(fiscal.nfce.qtd)} emitida(s)` },
+                    { rotulo: "Venda Balcão", valor: fiscal.balcao.valor, cor: CORES.rampa[0], detalhe: `${inteiro(fiscal.balcao.qtd)} venda(s)` },
+                  ]} />
+              )}
+            </Cartao>
           </div>
 
           <p className="flex items-center justify-center gap-1.5 pb-2 text-center text-[11px] text-[var(--pp-text-muted)]">

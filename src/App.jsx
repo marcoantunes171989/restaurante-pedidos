@@ -7945,6 +7945,8 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
               products={dashboardProducts}
               clientes={dashboardClientes}
               lojaNome={lojaInfo?.nome || ""}
+              supabase={supabase}
+              lojaId={lojaInfo?.id ?? null}
               irParaProdutos={() => setAdminSection("products")}
               irParaRelatorio={(sub) => { setAdminSection("relatorios"); onRelatorioSubChange(sub); }}
             />

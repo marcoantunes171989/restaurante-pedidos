@@ -16,6 +16,7 @@ import {
   rankingProdutos,
   resumoCurvaAbc,
   resumoDiario,
+  resumoEstoque,
   resumoVendas,
   serieTemporal,
   situacaoEstoque,
@@ -282,5 +283,34 @@ describe("estoque e clientes", () => {
     expect(c.clientes).toBe(1);
     expect(c.participacao).toBeCloseTo(80);
     expect(concentracao([])).toBeNull();
+  });
+});
+
+describe("resumoEstoque", () => {
+  const itensProdutos = [
+    { name: "Burger", category: "Lanches", cost: 10, controlaEstoque: true, estoque: 20, active: true },
+    { name: "Suco", category: "Bebidas", cost: 2, controlaEstoque: true, estoque: 5, active: true },
+    { name: "Batata", category: "Porções", cost: null, controlaEstoque: true, estoque: 8, active: true },
+    { name: "Combo", category: "Combos", cost: 5, controlaEstoque: false, estoque: 100, active: true },
+    { name: "Descontinuado", category: "Outros", cost: 1, controlaEstoque: true, estoque: 50, active: false },
+  ];
+
+  it("soma valor e unidades só dos produtos ativos com controle de estoque", () => {
+    const r = resumoEstoque(itensProdutos, []);
+    expect(r.controlados).toBe(3); // Burger, Suco, Batata (Combo não controla, Descontinuado inativo)
+    expect(r.unidades).toBe(33); // 20 + 5 + 8
+    expect(r.valorTotal).toBeCloseTo(210); // 20*10 + 5*2 (Batata sem custo não entra)
+    expect(r.semCusto).toBe(1); // Batata
+  });
+
+  it("marca como parado o que não vendeu nada no período", () => {
+    const pagos = [{ items: [{ name: "Burger", quantity: 2 }] }];
+    const r = resumoEstoque(itensProdutos, pagos);
+    expect(r.valorParado).toBeCloseTo(10); // só o Suco (5un * 2) não vendeu
+  });
+
+  it("sem produtos controlados devolve zeros", () => {
+    const r = resumoEstoque([{ name: "X", controlaEstoque: false, estoque: 10, active: true }], []);
+    expect(r).toMatchObject({ controlados: 0, unidades: 0, valorTotal: 0, valorParado: 0, maiorValor: [] });
   });
 });

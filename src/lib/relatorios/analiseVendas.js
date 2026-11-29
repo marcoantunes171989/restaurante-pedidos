@@ -195,6 +195,32 @@ export function margemDosPedidos(pagos, mapa) {
   };
 }
 
+/**
+ * Valor e unidades em estoque (só produtos ativos com controle de estoque
+ * ligado). "Parado" é o valor de produtos que não venderam nada no período
+ * informado (pagos já filtrados pelo período, igual ao resto do Dashboard).
+ */
+export function resumoEstoque(products = [], pagos = []) {
+  const mapa = mapaDeProdutos(products);
+  const vendido = {};
+  (pagos || []).forEach((o) => (o.items || []).forEach((it) => {
+    vendido[it.name] = (vendido[it.name] || 0) + (Number(it.quantity) || 0);
+  }));
+  const linhas = (products || [])
+    .filter((p) => p.active !== false && p.controlaEstoque === true)
+    .map((p) => {
+      const unidades = Math.max(0, Number(p.estoque) || 0);
+      const custoUnit = mapa.get(p.name)?.custo ?? null;
+      const valor = custoUnit != null ? unidades * custoUnit : null;
+      return { nome: p.name, categoria: p.category || "Outros", unidades, valor, parado: !(vendido[p.name] > 0) && valor > 0 };
+    });
+  const unidades = linhas.reduce((s, l) => s + l.unidades, 0);
+  const valorTotal = linhas.reduce((s, l) => s + (l.valor || 0), 0);
+  const valorParado = linhas.filter((l) => l.parado).reduce((s, l) => s + l.valor, 0);
+  const maiorValor = [...linhas].filter((l) => l.valor > 0).sort((a, b) => b.valor - a.valor).slice(0, 5);
+  return { controlados: linhas.length, semCusto: linhas.filter((l) => l.valor == null).length, unidades, valorTotal, valorParado, maiorValor };
+}
+
 export function resumoVendas(orders, products = []) {
   const todos = orders || [];
   const validos = todos.filter((o) => !ehCancelado(o));
