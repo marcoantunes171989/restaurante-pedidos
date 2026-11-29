@@ -16333,14 +16333,14 @@ const CHAMADO_TIPOS = {
   garcom:  { label: "Garçom",  emoji: "🔔", cor: "#F38525", cls: "border-[#F38525]/35 bg-[#F38525]/12 text-[#F38525]" },
   conta:   { label: "Conta",   emoji: "🧾", cor: "#F38525", cls: "border-[#F38525]/35 bg-[#F38525]/12 text-[#012E46]" },
   ajuda:   { label: "Ajuda",   emoji: "🆘", cor: "#7C3AED", cls: "border-[#7C3AED]/30 bg-[#7C3AED]/10 text-[#6D28D9]" },
-  limpeza: { label: "Limpeza", emoji: "🧹", cor: "#059669", cls: "border-[#047857]/30 bg-[#059669]/10 text-[#047857]" },
+  limpeza: { label: "Limpeza", emoji: "🧹", cor: "#5E8C31", cls: "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" },
 };
 // Prioridade pelo tempo de espera (SLA): crítico ≥ 10 min, atenção ≥ 5 min.
 const CHAMADO_SLA_CRITICO = 10, CHAMADO_SLA_ATENCAO = 5;
 const CHAMADO_PRIOS = {
-  critico: { label: "Crítico", cor: "#DC2626" },
+  critico: { label: "Crítico", cor: "#C81E4A" },
   atencao: { label: "Atenção", cor: "#F38525" },
-  normal:  { label: "Normal",  cor: "#059669" },
+  normal:  { label: "Normal",  cor: "#5E8C31" },
 };
 const CHAMADO_PRIO_PESO = { critico: 3, atencao: 2, normal: 1 };
 function chamadoPrioridade(esperaMin) {
@@ -16481,10 +16481,10 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
 
   const KPIS = [
     { rot: "Pendentes agora", val: abertos.length, cor: "#F38525", Icone: IconComanda, sub: novosUltimaHora > 0 ? `+${novosUltimaHora} na última hora` : "estável na última hora" },
-    { rot: "Críticos", val: criticos, cor: "#DC2626", Icone: IconAlerta, sub: `acima de ${CHAMADO_SLA_CRITICO} min de espera` },
-    { rot: "Tempo médio de resposta", val: tmr != null ? fmtRespostaChamado(tmr) : "—", cor: "#012E46", Icone: IconRelogio, sub: deltaTmr != null ? `${deltaTmr <= 0 ? "−" : "+"}${fmtRespostaChamado(Math.abs(deltaTmr))} vs. período anterior` : `${periodoBaixo} · sem base anterior`, subCor: deltaTmr != null ? (deltaTmr <= 0 ? "#047857" : "#B91C1C") : null },
+    { rot: "Críticos", val: criticos, cor: "#C81E4A", Icone: IconAlerta, sub: `acima de ${CHAMADO_SLA_CRITICO} min de espera` },
+    { rot: "Tempo médio de resposta", val: tmr != null ? fmtRespostaChamado(tmr) : "—", cor: "#012E46", Icone: IconRelogio, sub: deltaTmr != null ? `${deltaTmr <= 0 ? "−" : "+"}${fmtRespostaChamado(Math.abs(deltaTmr))} vs. período anterior` : `${periodoBaixo} · sem base anterior`, subCor: deltaTmr != null ? (deltaTmr <= 0 ? "#3F6420" : "#C81E4A") : null },
     { rot: "Mesa com mais chamados", val: mesaTop ? mesaTop.mesa : "—", cor: "#012E46", Icone: IconUsuarios, sub: mesaTop ? `${mesaTop.n} ${mesaTop.n === 1 ? "chamado" : "chamados"} · ${periodoBaixo}` : `sem chamados · ${periodoBaixo}` },
-    { rot: "Atendidos", val: atendidosPeriodo.length, cor: "#059669", Icone: IconCheck, sub: deltaAtend != null ? `${deltaAtend >= 0 ? "+" : "−"}${Math.abs(deltaAtend)} vs. período anterior` : `${dentroPrazo} no prazo · ${periodoBaixo}`, subCor: deltaAtend != null ? (deltaAtend >= 0 ? "#047857" : "#B91C1C") : null },
+    { rot: "Atendidos", val: atendidosPeriodo.length, cor: "#5E8C31", Icone: IconCheck, sub: deltaAtend != null ? `${deltaAtend >= 0 ? "+" : "−"}${Math.abs(deltaAtend)} vs. período anterior` : `${dentroPrazo} no prazo · ${periodoBaixo}`, subCor: deltaAtend != null ? (deltaAtend >= 0 ? "#3F6420" : "#C81E4A") : null },
   ];
   const selBox = "flex min-w-0 items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5";
   const CHIP_ESTADOS = [["pendente", "Pendentes"], ["em_atendimento", "Em atendimento"], ["atendido", "Atendidos"]];
@@ -16511,7 +16511,7 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
       {alertasAbertos && (
         <div className="rounded-2xl border border-[#F38525]/30 bg-[#F38525]/[0.06] p-4 text-sm text-dash-navy">
           <p className="font-bold">Regras de alerta por tempo de espera (SLA)</p>
-          <p className="mt-1 text-[var(--pp-text-muted)]">Um chamado entra em <b className="text-[#012E46]">Atenção</b> ao passar de {CHAMADO_SLA_ATENCAO} min sem atendimento e vira <b className="text-[#B91C1C]">Crítico</b> a partir de {CHAMADO_SLA_CRITICO} min. Esses limites definem os KPIs "Críticos" e "SLA de atendimento".</p>
+          <p className="mt-1 text-[var(--pp-text-muted)]">Um chamado entra em <b className="text-[#012E46]">Atenção</b> ao passar de {CHAMADO_SLA_ATENCAO} min sem atendimento e vira <b className="text-[#C81E4A]">Crítico</b> a partir de {CHAMADO_SLA_CRITICO} min. Esses limites definem os KPIs "Críticos" e "SLA de atendimento".</p>
         </div>
       )}
 
@@ -16592,7 +16592,7 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
                 const critico = c.prioridade === "critico";
                 const aberto = expandido === c.id;
                 return (
-                  <div key={c.id} className={`rounded-2xl border bg-white p-4 shadow-[0_2px_8px_rgba(43,35,32,0.04)] transition ${critico ? "border-[#DC2626]/40 bg-[#DC2626]/[0.04]" : "border-[var(--pp-border)]"}`}>
+                  <div key={c.id} className={`rounded-2xl border bg-white p-4 shadow-[0_2px_8px_rgba(43,35,32,0.04)] transition ${critico ? "border-[rgba(200,30,74,0.4)] bg-[rgba(200,30,74,0.04)]" : "border-[var(--pp-border)]"}`}>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                       <div className="min-w-[120px]">
                         <p className="page-title text-base font-black text-dash-navy">{c.mesa || "Mesa —"}</p>
@@ -16699,14 +16699,14 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
                 <div className="relative h-[76px] w-[76px] shrink-0">
                   <svg viewBox="0 0 80 80" className="h-full w-full -rotate-90">
                     <circle cx="40" cy="40" r="32" fill="none" stroke="#EAE0D6" strokeWidth="10" />
-                    <circle cx="40" cy="40" r="32" fill="none" stroke={slaPct >= 80 ? "#059669" : slaPct >= 50 ? "#F38525" : "#DC2626"} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(slaPct / 100) * 2 * Math.PI * 32} ${2 * Math.PI * 32}`} />
+                    <circle cx="40" cy="40" r="32" fill="none" stroke={slaPct >= 80 ? "#5E8C31" : slaPct >= 50 ? "#F38525" : "#C81E4A"} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(slaPct / 100) * 2 * Math.PI * 32} ${2 * Math.PI * 32}`} />
                   </svg>
                   <div className="absolute inset-0 flex items-center justify-center"><span className="page-title text-base font-black text-dash-navy">{slaPct}%</span></div>
                 </div>
                 <div className="min-w-0 text-[12px]">
-                  <p className="font-semibold text-[#047857]">Dentro do prazo <b>{slaPct}%</b></p>
+                  <p className="font-semibold text-[#3F6420]">Dentro do prazo <b>{slaPct}%</b></p>
                   <p className="mt-1 text-[var(--pp-text-muted)]">Acima de {CHAMADO_SLA_CRITICO} min</p>
-                  <p className="font-bold text-[#B91C1C]">{acimaPrazo} {acimaPrazo === 1 ? "chamado" : "chamados"}</p>
+                  <p className="font-bold text-[#C81E4A]">{acimaPrazo} {acimaPrazo === 1 ? "chamado" : "chamados"}</p>
                 </div>
               </div>
             </div>
