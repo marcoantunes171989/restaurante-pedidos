@@ -9604,7 +9604,7 @@ function BadgeCupom({ tipo, children }) {
 }
 // Badge de anomalia — só estas 4 cores oficiais (azul=informativo,
 // laranja=atenção, vermelho=crítico; verde reservado para "sem anomalias").
-const ANOMALIA_CORES = { azul: "#012E46", laranja: "#F38525", vermelho: "#EF4444", verde: "#10B981" };
+const ANOMALIA_CORES = { azul: "#012E46", laranja: "#F38525", vermelho: "#C81E4A", verde: "#2F9E52" };
 function BadgeAnomalia({ cor, children }) {
   const hex = ANOMALIA_CORES[cor] || ANOMALIA_CORES.laranja;
   return <span className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black" style={{ background: `${hex}1A`, color: hex }}><span className="h-1.5 w-1.5 rounded-full" style={{ background: hex }} />{children}</span>;
@@ -9911,24 +9911,24 @@ function TimelineVenda({ pedido }) {
           const feito = !!p.quando;
           const atual = i === ultimoAlcancadoIdx && i < passos.length - 1;
           const delta = feito && passos[i - 1]?.quando ? minutosEntreISO(passos[i - 1].quando, p.quando) : null;
-          const cor = cancelado && p.chave === "pago" ? "#EF4444" : atual ? "#012E46" : feito ? "#10B981" : "#CBD5E1";
+          const cor = cancelado && p.chave === "pago" ? "#C81E4A" : atual ? "#012E46" : feito ? "#2F9E52" : "var(--pp-border)";
           return (
             <div key={p.chave} className="flex flex-1 flex-col items-center text-center">
               <div className="flex w-full items-center">
-                <div className="h-0.5 flex-1" style={{ background: i === 0 ? "transparent" : (feito ? "#10B981" : "#CBD5E1") }} />
+                <div className="h-0.5 flex-1" style={{ background: i === 0 ? "transparent" : (feito ? "#2F9E52" : "var(--pp-border)") }} />
                 <span className="h-3 w-3 shrink-0 rounded-full ring-4" style={{ background: cor, "--tw-ring-color": `${cor}26` }} />
-                <div className="h-0.5 flex-1" style={{ background: i === passos.length - 1 ? "transparent" : (feito && passos[i + 1]?.quando ? "#10B981" : "#CBD5E1") }} />
+                <div className="h-0.5 flex-1" style={{ background: i === passos.length - 1 ? "transparent" : (feito && passos[i + 1]?.quando ? "#2F9E52" : "var(--pp-border)") }} />
               </div>
-              <p className="mt-1.5 px-1 text-[10px] font-bold leading-tight" style={{ color: feito ? "#0D1B2A" : "#94A3B8" }}>{p.rotulo}</p>
-              <p className="text-[9px] text-[#64748B]">{p.quando ? new Date(p.quando).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "—"}</p>
+              <p className="mt-1.5 px-1 text-[10px] font-bold leading-tight" style={{ color: feito ? "var(--pp-text)" : "var(--pp-text-muted)" }}>{p.rotulo}</p>
+              <p className="text-[9px] text-[var(--pp-text-muted)]">{p.quando ? new Date(p.quando).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "—"}</p>
               {delta != null && <p className="text-[9px] font-bold text-[#012E46]">+{formatarDuracaoMin(delta)}</p>}
             </div>
           );
         })}
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F5F9] pt-2 text-[11px]">
-        <span className="text-[#64748B]">Status atual: <b className="text-[#0D1B2A]">{statusMap[pedido.status]?.label || pedido.status}</b></span>
-        <span className="text-[#64748B]">Tempo total: <b className="text-[#0D1B2A]">{tempoTotal != null ? formatarDuracaoMin(tempoTotal) : "—"}</b></span>
+        <span className="text-[var(--pp-text-muted)]">Status atual: <b className="text-[var(--pp-text)]">{statusMap[pedido.status]?.label || pedido.status}</b></span>
+        <span className="text-[var(--pp-text-muted)]">Tempo total: <b className="text-[var(--pp-text)]">{tempoTotal != null ? formatarDuracaoMin(tempoTotal) : "—"}</b></span>
       </div>
     </div>
   );
@@ -9950,7 +9950,7 @@ function ModalVisualizarCupom({ pedido, lojaInfo, custoPorNome, anomalias = [], 
     acao?.reimpresso && ["Reimpresso por", `${acao.reimpresso.por} · ${new Date(acao.reimpresso.quando).toLocaleString("pt-BR")}`],
     acao?.enviado && ["Enviado por", `${acao.enviado.por} · ${new Date(acao.enviado.quando).toLocaleString("pt-BR")}`],
   ].filter(Boolean);
-  const rotulo = "mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#667085]";
+  const rotulo = "mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
   return (
     <PainelDetalhe aberto={!!pedido} colunas={2} ariaLabel={`Cupom ${pedido.id}`} onFechar={onFechar}
       titulo={`Cupom ${pedido.id}`}
@@ -9967,7 +9967,7 @@ function ModalVisualizarCupom({ pedido, lojaInfo, custoPorNome, anomalias = [], 
 
       <TimelineVenda pedido={pedido} />
 
-      <dl className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E5E7EB] p-3 sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-3 rounded-2xl border border-[var(--pp-border)] p-3 sm:grid-cols-3">
         <Dado rotulo="Cliente">{pedido.customer || "Não identificado"}</Dado>
         <Dado rotulo="Mesa">{pedido.table || "Balcão"}</Dado>
         <Dado rotulo="Comanda">{pedido.command || "—"}</Dado>
@@ -9977,17 +9977,17 @@ function ModalVisualizarCupom({ pedido, lojaInfo, custoPorNome, anomalias = [], 
 
       <section>
         <p className={rotulo}>Itens</p>
-        <ul className="divide-y divide-[#F1F4F6] rounded-2xl border border-[#E5E7EB]">
+        <ul className="divide-y divide-[#F1F4F6] rounded-2xl border border-[var(--pp-border)]">
           {pedido.items.map((it, i) => (
             <li key={i} className="px-3 py-2.5">
               <div className="flex items-start justify-between gap-3">
-                <span className="min-w-0 text-sm font-semibold text-[#1F2933] [overflow-wrap:anywhere]">{it.quantity}× {it.name}</span>
+                <span className="min-w-0 text-sm font-semibold text-[var(--pp-text)] [overflow-wrap:anywhere]">{it.quantity}× {it.name}</span>
                 <span className="shrink-0 text-sm font-semibold tabular-nums text-[#012E46]">{formatCurrency(it.price * it.quantity)}</span>
               </div>
-              <p className="text-[11px] text-[#667085]">{formatCurrency(it.price)} cada</p>
-              {it.removedIngredients?.length > 0 && <p className="text-[11px] text-[#667085]">Sem: {it.removedIngredients.join(", ")}</p>}
-              {it.extraIngredients?.length > 0 && <p className="text-[11px] text-[#667085]">Adicionais: {it.extraIngredients.join(", ")}</p>}
-              {it.observation && <p className="text-[11px] text-[#667085]">Obs.: {it.observation}</p>}
+              <p className="text-[11px] text-[var(--pp-text-muted)]">{formatCurrency(it.price)} cada</p>
+              {it.removedIngredients?.length > 0 && <p className="text-[11px] text-[var(--pp-text-muted)]">Sem: {it.removedIngredients.join(", ")}</p>}
+              {it.extraIngredients?.length > 0 && <p className="text-[11px] text-[var(--pp-text-muted)]">Adicionais: {it.extraIngredients.join(", ")}</p>}
+              {it.observation && <p className="text-[11px] text-[var(--pp-text-muted)]">Obs.: {it.observation}</p>}
             </li>
           ))}
         </ul>
@@ -9995,13 +9995,13 @@ function ModalVisualizarCupom({ pedido, lojaInfo, custoPorNome, anomalias = [], 
 
       <section>
         <p className={rotulo}>Valores</p>
-        <dl className="divide-y divide-[#F1F4F6] rounded-2xl border border-[#E5E7EB] text-sm">
-          <div className="flex justify-between gap-3 px-3 py-2"><dt className="text-[#667085]">Subtotal</dt><dd className="tabular-nums text-[#1F2933]">{formatCurrency(subtotal)}</dd></div>
-          {taxa > 0 && <div className="flex justify-between gap-3 px-3 py-2"><dt className="text-[#667085]">Taxa de serviço</dt><dd className="tabular-nums text-[#1F2933]">{formatCurrency(taxa)}</dd></div>}
-          {ajuste !== 0 && <div className="flex justify-between gap-3 px-3 py-2"><dt className="text-[#667085]">{ajuste < 0 ? "Desconto" : "Acréscimo"}</dt><dd className="tabular-nums text-[#1F2933]">{formatCurrency(ajuste)}</dd></div>}
-          <div className="flex justify-between gap-3 bg-[#F8FAFC] px-3 py-2.5 font-semibold text-[#012E46]"><dt>Total</dt><dd className="text-base tabular-nums">{formatCurrency(total)}</dd></div>
+        <dl className="divide-y divide-[#F1F4F6] rounded-2xl border border-[var(--pp-border)] text-sm">
+          <div className="flex justify-between gap-3 px-3 py-2"><dt className="text-[var(--pp-text-muted)]">Subtotal</dt><dd className="tabular-nums text-[var(--pp-text)]">{formatCurrency(subtotal)}</dd></div>
+          {taxa > 0 && <div className="flex justify-between gap-3 px-3 py-2"><dt className="text-[var(--pp-text-muted)]">Taxa de serviço</dt><dd className="tabular-nums text-[var(--pp-text)]">{formatCurrency(taxa)}</dd></div>}
+          {ajuste !== 0 && <div className="flex justify-between gap-3 px-3 py-2"><dt className="text-[var(--pp-text-muted)]">{ajuste < 0 ? "Desconto" : "Acréscimo"}</dt><dd className="tabular-nums text-[var(--pp-text)]">{formatCurrency(ajuste)}</dd></div>}
+          <div className="flex justify-between gap-3 bg-[rgba(1,46,70,0.035)] px-3 py-2.5 font-semibold text-[#012E46]"><dt>Total</dt><dd className="text-base tabular-nums">{formatCurrency(total)}</dd></div>
           {temCusto && (
-            <div className="flex justify-between gap-3 px-3 py-2"><dt className="text-[#667085]">Lucro estimado</dt><dd className="shrink-0 font-semibold tabular-nums" style={{ color: lucroBruto >= 0 ? "#1F7A3D" : "#C81E4A" }}>{formatCurrency(lucroBruto)} · {margemPct.toFixed(0)}%</dd></div>
+            <div className="flex justify-between gap-3 px-3 py-2"><dt className="text-[var(--pp-text-muted)]">Lucro estimado</dt><dd className="shrink-0 font-semibold tabular-nums" style={{ color: lucroBruto >= 0 ? "#1F7A3D" : "#C81E4A" }}>{formatCurrency(lucroBruto)} · {margemPct.toFixed(0)}%</dd></div>
           )}
         </dl>
       </section>
@@ -10009,7 +10009,7 @@ function ModalVisualizarCupom({ pedido, lojaInfo, custoPorNome, anomalias = [], 
       {registros.length > 0 && (
         <section>
           <p className={rotulo}>Registros</p>
-          <dl className="grid gap-3 rounded-2xl border border-[#E5E7EB] p-3 sm:grid-cols-2">
+          <dl className="grid gap-3 rounded-2xl border border-[var(--pp-border)] p-3 sm:grid-cols-2">
             {registros.map(([r, v]) => <Dado key={r} rotulo={r}>{v}</Dado>)}
           </dl>
         </section>
@@ -10092,16 +10092,16 @@ function MenuAcoesCupom({ anchorsRef, anchorId, aberto, onFechar, itens }) {
   return createPortal(
     <div ref={menuRef} role="menu" aria-label="Mais ações do cupom"
       style={{ position: "fixed", top: pos.top, left: pos.left, width: pos.largura, zIndex: 9999 }}
-      className="pp-anim-fade rounded-xl border border-[#E2E8F0] bg-white p-1.5 shadow-[0_12px_32px_rgba(13,27,42,0.16)]">
+      className="pp-anim-fade rounded-xl border border-[var(--pp-border)] bg-white p-1.5 shadow-[0_12px_32px_rgba(13,27,42,0.16)]">
       {itens.map((it, i) => (
         <button key={i} type="button" role="menuitem" disabled={it.disabled} title={it.disabled ? it.motivo : undefined}
           onClick={() => { if (it.disabled) return; onFechar(); it.onClick(); }}
           className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold transition ${
-            it.disabled ? "cursor-not-allowed text-[#94A3B8]"
-              : it.perigo ? "text-[#EF4444] hover:bg-[#FEF2F2]"
-              : "text-[#334155] hover:bg-[#F1F5F9]"
+            it.disabled ? "cursor-not-allowed text-[var(--pp-text-muted)]"
+              : it.perigo ? "text-[#C81E4A] hover:bg-[rgba(200,30,74,0.08)]"
+              : "text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]"
           }`}>
-          <span className="text-[#64748B]" aria-hidden="true">{it.icone}</span>{it.label}
+          <span className="text-[var(--pp-text-muted)]" aria-hidden="true">{it.icone}</span>{it.label}
         </button>
       ))}
     </div>,
@@ -10190,17 +10190,17 @@ function DropdownSelect({ valor, opcoes, onSelecionar, ariaLabel, className = ""
       <button ref={btnRef} type="button" onClick={() => setAberto((v) => !v)}
         aria-haspopup="listbox" aria-expanded={aberto} aria-label={ariaLabel} className={className}>
         <span className="truncate">{atual?.rotulo || ""}</span>
-        <span aria-hidden="true" className="ml-1.5 shrink-0 text-[9px] text-[#64748B]">▾</span>
+        <span aria-hidden="true" className="ml-1.5 shrink-0 text-[9px] text-[var(--pp-text-muted)]">▾</span>
       </button>
       {aberto && pos && createPortal(
         <div ref={menuRef} role="listbox" aria-label={ariaLabel}
           style={{ position: "fixed", top: pos.top, left: pos.left, width: pos.largura, zIndex: 9999 }}
-          className="pp-anim-fade max-h-64 overflow-auto rounded-[10px] border border-[#E2E8F0] bg-white p-1 shadow-[0_12px_32px_rgba(13,27,42,0.16)]">
+          className="pp-anim-fade max-h-64 overflow-auto rounded-[10px] border border-[var(--pp-border)] bg-white p-1 shadow-[0_12px_32px_rgba(13,27,42,0.16)]">
           {opcoes.map((o) => (
             <button key={o.valor} type="button" role="option" aria-selected={o.valor === valor} data-selecionado={o.valor === valor}
               onClick={() => { setAberto(false); onSelecionar(o.valor); btnRef.current?.focus({ preventScroll: true }); }}
               className={`block w-full truncate rounded-lg px-3 py-2 text-left text-xs font-semibold transition ${
-                o.valor === valor ? "bg-[#012E46] text-white" : "text-[#334155] hover:bg-[#F1F5F9]"
+                o.valor === valor ? "bg-[#012E46] text-white" : "text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]"
               }`}>
               {o.rotulo}
             </button>
@@ -10482,8 +10482,8 @@ function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, c
         statusMap[o.status]?.label || o.status, o.pagamentoForma || "", Number(totalComTaxa(o).toFixed(2))]));
   }
 
-  const inputCls = "w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#334155] outline-none transition focus:border-[#012E46]";
-  const labelCls = "mb-1 block text-[10px] font-bold uppercase tracking-widest text-[#64748B]";
+  const inputCls = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-xs text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]";
+  const labelCls = "mb-1 block text-[10px] font-bold uppercase tracking-widest text-[var(--pp-text-muted)]";
 
   return (
     <div className="space-y-4">
@@ -10513,18 +10513,18 @@ function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, c
               { rotulo: "Do pronto ao pagamento", valor: tempoFechamentoMedioGlobal, cor: "#012E46" },
             ]} />
           {tempoAtendimentoMedioGlobal > 0 && (
-            <p className="mt-3 rounded-xl bg-[#F8FAFC] px-3 py-2 text-xs text-[#475467]">Do pedido ao pagamento: <b className="text-[#012E46]">{formatarDuracaoMin(Math.round(tempoAtendimentoMedioGlobal))}</b> em média. Não há registro separado do momento da entrega.</p>
+            <p className="mt-3 rounded-xl bg-[rgba(1,46,70,0.035)] px-3 py-2 text-xs text-[var(--pp-text-body)]">Do pedido ao pagamento: <b className="text-[#012E46]">{formatarDuracaoMin(Math.round(tempoAtendimentoMedioGlobal))}</b> em média. Não há registro separado do momento da entrega.</p>
           )}
         </Cartao>
       </div>
 
       {/* Busca + ordenação + filtros avançados */}
-      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3.5">
+      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5">
         <div className="flex flex-wrap items-center gap-2.5">
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por cupom, comanda, produto ou cliente…"
-            className="min-w-[220px] flex-1 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#334155] outline-none transition focus:border-[#012E46]" />
+            className="min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]" />
           <DropdownSelect ariaLabel="Ordenar por" valor={ordenacao} onSelecionar={setOrdenacao}
-            className="flex items-center rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-xs font-bold text-[#334155] outline-none transition hover:bg-[#F1F5F9] focus:border-[#012E46]"
+            className="flex items-center rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-xs font-bold text-[var(--pp-text-body)] outline-none transition hover:bg-[rgba(1,46,70,0.04)] focus:border-[#012E46]"
             opcoes={[
               { valor: "recente", rotulo: "Mais recente" },
               { valor: "antigo", rotulo: "Mais antigo" },
@@ -10533,10 +10533,10 @@ function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, c
               { valor: "maiorLucro", rotulo: "Maior lucro" },
             ]} />
           <button onClick={() => setMostrarFiltros((v) => !v)}
-            className={`rounded-xl border px-3.5 py-2.5 text-xs font-bold transition ${mostrarFiltros || filtrosAtivos ? "border-[#012E46] bg-[#E8EDF0] text-[#012E46]" : "border-[#E2E8F0] bg-white text-[#334155] hover:bg-[#F1F5F9]"}`}>
+            className={`rounded-xl border px-3.5 py-2.5 text-xs font-bold transition ${mostrarFiltros || filtrosAtivos ? "border-[#012E46] bg-[rgba(1,46,70,0.06)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]"}`}>
             <SlidersHorizontal className="mr-1.5 inline h-3.5 w-3.5" aria-hidden="true" />Filtros{filtrosAtivos ? " •" : ""}
           </button>
-          <label className="flex items-center gap-1.5 text-xs font-bold text-[#334155]">
+          <label className="flex items-center gap-1.5 text-xs font-bold text-[var(--pp-text-body)]">
             <input type="checkbox" checked={mostrarArquivados} onChange={(e) => setMostrarArquivados(e.target.checked)} />
             Mostrar arquivados {arquivados.size > 0 ? `(${arquivados.size})` : ""}
           </label>
@@ -10581,20 +10581,20 @@ function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, c
             <div><label className={labelCls}>Tempo de preparo máx. (min)</label><input value={fTempoPrepMax} onChange={(e) => setFTempoPrepMax(e.target.value.replace(/[^\d]/g, ""))} placeholder="60" inputMode="numeric" className={inputCls} /></div>
             <div><label className={labelCls}>Horário inicial</label><input type="time" value={fHoraIni} onChange={(e) => setFHoraIni(e.target.value)} className={inputCls} /></div>
             <div><label className={labelCls}>Horário final</label><input type="time" value={fHoraFim} onChange={(e) => setFHoraFim(e.target.value)} className={inputCls} /></div>
-            <label className="flex items-end gap-1.5 pb-2 text-xs font-bold text-[#334155]">
+            <label className="flex items-end gap-1.5 pb-2 text-xs font-bold text-[var(--pp-text-body)]">
               <input type="checkbox" checked={fSomenteReimpressos} onChange={(e) => setFSomenteReimpressos(e.target.checked)} /> Somente reimpressos
             </label>
             {filtrosAtivos && (
               <button onClick={limparFiltros} className="self-end text-left text-[11px] font-bold text-[#012E46] hover:text-[#012E46] sm:col-span-2 lg:col-span-4">✕ Limpar filtros</button>
             )}
-            <p className="text-[10px] text-[#94A3B8] sm:col-span-2 lg:col-span-4">Filtro por "Operador" não disponível — nenhum pedido registra o usuário responsável no modelo de dados atual.</p>
+            <p className="text-[10px] text-[var(--pp-text-muted)] sm:col-span-2 lg:col-span-4">Filtro por "Operador" não disponível — nenhum pedido registra o usuário responsável no modelo de dados atual.</p>
           </div>
         )}
       </div>
 
       {/* Ações em lote */}
-      <div className="space-y-2 rounded-2xl border border-[#E5E7EB] bg-white p-3">
-        <label className="flex items-center gap-2 text-xs font-semibold text-[#344054]">
+      <div className="space-y-2 rounded-2xl border border-[var(--pp-border)] bg-white p-3">
+        <label className="flex items-center gap-2 text-xs font-semibold text-[var(--pp-text-body)]">
           <input type="checkbox" checked={visiveis.length > 0 && visiveis.every((o) => selecionados.has(o.id))}
             onChange={(e) => setSelecionados((cur) => { const n = new Set(cur); visiveis.forEach((o) => (e.target.checked ? n.add(o.id) : n.delete(o.id))); return n; })} />
           Selecionar página {selecionados.size > 0 ? `(${selecionados.size})` : ""}
@@ -10607,13 +10607,13 @@ function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, c
           <BotaoAcao icone={FileText} onClick={() => exportarCupomPDF()} disabled={!ordenados.length}>PDF da lista</BotaoAcao>
           <BotaoAcao icone={Download} onClick={exportarCupomExcel} disabled={!ordenados.length}>CSV da lista</BotaoAcao>
         </BarraDeAcoes>
-        <p className="text-[11px] text-[#667085]">{ordenados.length} cupom(ns) na lista{filtrosAtivos || busca.trim() ? ` · ${formatCurrency(ordenados.reduce((s, o) => s + totalComTaxa(o), 0))} no filtro` : ""}. Arquivar e enviar valem só nesta sessão. Para cancelar um pedido, use Pedidos ou Cozinha.</p>
+        <p className="text-[11px] text-[var(--pp-text-muted)]">{ordenados.length} cupom(ns) na lista{filtrosAtivos || busca.trim() ? ` · ${formatCurrency(ordenados.reduce((s, o) => s + totalComTaxa(o), 0))} no filtro` : ""}. Arquivar e enviar valem só nesta sessão. Para cancelar um pedido, use Pedidos ou Cozinha.</p>
       </div>
-      {toastCupom && <p className="pp-anim-fade rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 text-xs text-[#334155]">{toastCupom}</p>}
+      {toastCupom && <p className="pp-anim-fade rounded-xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.035)] px-4 py-2.5 text-xs text-[var(--pp-text-body)]">{toastCupom}</p>}
 
       {/* Listagem — cards expansíveis */}
       {ordenados.length === 0 && (
-        <p className="rounded-2xl border border-[#E2E8F0] bg-white px-5 py-6 text-center text-sm text-[#64748B]">
+        <p className="rounded-2xl border border-[var(--pp-border)] bg-white px-5 py-6 text-center text-sm text-[var(--pp-text-muted)]">
           {pagos.length === 0 ? "Nenhum cupom pago no período." : "Nenhum cupom encontrado para os filtros aplicados."}
         </p>
       )}
@@ -10624,15 +10624,15 @@ function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, c
           const acao = acoesLog.get(o.id);
           const anomalias = anomaliasDoPedido(o);
           return (
-            <div key={o.id} className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white transition hover:shadow-[0_4px_16px_rgba(13,27,42,0.06)]">
+            <div key={o.id} className="overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white transition hover:shadow-[0_4px_16px_rgba(13,27,42,0.06)]">
               {/* Cabeçalho do card */}
               <div className="flex flex-wrap items-start gap-3 px-5 py-4">
                 <input type="checkbox" className="mt-1.5" checked={selecionados.has(o.id)} onChange={() => alternar(setSelecionados, o.id)} />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="rounded-lg border border-[#012E46]/25 bg-[#012E46]/10 px-2.5 py-1 font-mono text-xs font-black text-[#012E46]">Cupom {o.id}</span>
-                    <span className="rounded-lg bg-[#F1F5F9] px-2.5 py-1 text-xs font-bold text-[#0D1B2A]">{o.table || "Balcão"}</span>
-                    {o.command && <span className="rounded-lg bg-[#F1F5F9] px-2.5 py-1 font-mono text-xs font-bold text-[#64748B]">{o.command}</span>}
+                    <span className="rounded-lg bg-[rgba(1,46,70,0.06)] px-2.5 py-1 text-xs font-bold text-[var(--pp-text)]">{o.table || "Balcão"}</span>
+                    {o.command && <span className="rounded-lg bg-[rgba(1,46,70,0.06)] px-2.5 py-1 font-mono text-xs font-bold text-[var(--pp-text-muted)]">{o.command}</span>}
                     <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-black ${statusMap[o.status]?.chip}`}>{statusMap[o.status]?.label}</span>
                     {o.status === "cancelled" && <BadgeCupom tipo="cancelada">Cancelada</BadgeCupom>}
                     {acao?.reimpressoCount > 0 && <BadgeCupom tipo="reimpressa">Reimpressa{acao.reimpressoCount > 1 ? ` ×${acao.reimpressoCount}` : ""}</BadgeCupom>}
@@ -10654,20 +10654,20 @@ function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, c
                   </dl>
                 </div>
                 <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:shrink-0 sm:flex-col sm:items-end">
-                  <span className="page-title text-lg font-black text-[#0D1B2A]">{formatCurrency(valor)}</span>
+                  <span className="page-title text-lg font-black text-[var(--pp-text)]">{formatCurrency(valor)}</span>
                   <div className="relative flex flex-wrap items-center gap-1.5">
                     <button onClick={() => setCupomVisualizar(o)} title="Visualizar"
-                      className="rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-[11px] font-bold text-[#334155] transition hover:bg-[#F1F5F9]"><Eye className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />Visualizar</button>
+                      className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]"><Eye className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />Visualizar</button>
                     <button onClick={() => alternar(setExpandidos, o.id)} title={aberto ? "Recolher" : "Expandir"}
-                      className="rounded-lg border border-[#E2E8F0] px-2 py-1.5 text-[11px] font-bold text-[#334155] transition hover:bg-[#F1F5F9]">{aberto ? "▲" : "▼"}</button>
+                      className="rounded-lg border border-[var(--pp-border)] px-2 py-1.5 text-[11px] font-bold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]">{aberto ? "▲" : "▼"}</button>
                     <button onClick={() => { setCupomSel(o); registrarAcao(o.id, "reimpresso"); }} title="Reimprimir" aria-label="Reimprimir"
-                      className="rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-[11px] font-bold text-[#334155] transition hover:bg-[#F1F5F9]"><Printer className="h-3.5 w-3.5" aria-hidden="true" /></button>
+                      className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]"><Printer className="h-3.5 w-3.5" aria-hidden="true" /></button>
                     <button onClick={() => { setCupomSel(o); registrarAcao(o.id, "enviado"); }} title="Enviar" aria-label="Enviar"
-                      className="rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-[11px] font-bold text-[#334155] transition hover:bg-[#F1F5F9]"><MessageCircle className="h-3.5 w-3.5" aria-hidden="true" /></button>
+                      className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]"><MessageCircle className="h-3.5 w-3.5" aria-hidden="true" /></button>
                     <button ref={(el) => { menuAnchorsRef.current[o.id] = el; }}
                       onClick={() => setMenuAberto((cur) => (cur === o.id ? null : o.id))} title="Mais opções"
                       aria-haspopup="menu" aria-expanded={menuAberto === o.id}
-                      className="rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-[11px] font-bold text-[#334155] transition hover:bg-[#F1F5F9]">⋯</button>
+                      className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]">⋯</button>
                     <MenuAcoesCupom anchorsRef={menuAnchorsRef} anchorId={o.id} aberto={menuAberto === o.id} onFechar={() => setMenuAberto(null)}
                       itens={[
                         { icone: <Eye className="h-4 w-4" />, label: "Visualizar cupom", onClick: () => setCupomVisualizar(o) },
@@ -10690,23 +10690,23 @@ function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, c
 
               {/* Detalhes expandidos */}
               {aberto && (
-                <div className="pp-anim-fade border-t border-[#F1F5F9] bg-[#F8FAFC] px-5 py-4">
-                  <p className="mb-2 text-[10px] font-black uppercase tracking-widest text-[#64748B]">Linha do tempo da venda</p>
-                  <div className="mb-4 rounded-xl border border-[#E2E8F0] bg-white p-3">
+                <div className="pp-anim-fade border-t border-[#F1F5F9] bg-[rgba(1,46,70,0.035)] px-5 py-4">
+                  <p className="mb-2 text-[10px] font-black uppercase tracking-widest text-[var(--pp-text-muted)]">Linha do tempo da venda</p>
+                  <div className="mb-4 rounded-xl border border-[var(--pp-border)] bg-white p-3">
                     <TimelineVenda pedido={o} />
                   </div>
 
-                  <p className="mb-2 text-[10px] font-black uppercase tracking-widest text-[#64748B]">Itens vendidos</p>
+                  <p className="mb-2 text-[10px] font-black uppercase tracking-widest text-[var(--pp-text-muted)]">Itens vendidos</p>
                   <div className="space-y-2">
                     {o.items.map((it, i) => (
-                      <div key={i} className="rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5">
+                      <div key={i} className="rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5">
                         <div className="flex items-center justify-between gap-2 text-sm">
-                          <span className="min-w-0 truncate font-semibold text-[#0D1B2A]">{it.quantity}x {it.name}</span>
-                          <span className="shrink-0 text-xs text-[#64748B]">un. {formatCurrency(it.price)}</span>
-                          <span className="shrink-0 font-bold text-[#0D1B2A]">{formatCurrency(it.price * it.quantity)}</span>
+                          <span className="min-w-0 truncate font-semibold text-[var(--pp-text)]">{it.quantity}x {it.name}</span>
+                          <span className="shrink-0 text-xs text-[var(--pp-text-muted)]">un. {formatCurrency(it.price)}</span>
+                          <span className="shrink-0 font-bold text-[var(--pp-text)]">{formatCurrency(it.price * it.quantity)}</span>
                         </div>
                         {(it.removedIngredients?.length > 0 || it.extraIngredients?.length > 0 || it.observation) && (
-                          <div className="mt-1 space-y-0.5 text-[11px] text-[#64748B]">
+                          <div className="mt-1 space-y-0.5 text-[11px] text-[var(--pp-text-muted)]">
                             {it.removedIngredients?.length > 0 && <p>Sem: {it.removedIngredients.join(", ")}</p>}
                             {it.extraIngredients?.length > 0 && <p>Adicionais: {it.extraIngredients.join(", ")}</p>}
                             {it.observation && <p>Obs: {it.observation}</p>}
@@ -10721,27 +10721,27 @@ function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, c
                       { r: "Taxa de serviço", v: formatCurrency(taxaPedido(o)) }, { r: "Forma de pagamento", v: o.pagamentoForma || "Não informado" },
                       { r: "Tempo de preparo", v: tempoPreparoPedido(o) != null ? formatarDuracaoMin(tempoPreparoPedido(o)) : "—" }, { r: "Tempo até o pagamento", v: tempoVenda(o) != null ? formatarDuracaoMin(tempoVenda(o)) : "—" },
                     ].map((c) => (
-                      <div key={c.r} className="rounded-xl border border-[#E2E8F0] bg-white p-2.5">
-                        <p className="text-[9px] font-bold uppercase tracking-widest text-[#64748B]">{c.r}</p>
-                        <p className="mt-0.5 truncate text-sm font-bold text-[#0D1B2A]">{c.v}</p>
+                      <div key={c.r} className="rounded-xl border border-[var(--pp-border)] bg-white p-2.5">
+                        <p className="text-[9px] font-bold uppercase tracking-widest text-[var(--pp-text-muted)]">{c.r}</p>
+                        <p className="mt-0.5 truncate text-sm font-bold text-[var(--pp-text)]">{c.v}</p>
                       </div>
                     ))}
                   </div>
-                  <div className="mt-2 flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-white p-2.5">
-                    <span className="text-xs font-bold text-[#64748B]">Subtotal · Lucro estimado</span>
-                    <span className="text-sm font-bold text-[#0D1B2A]">{formatCurrency(orderTotal(o))} <span className={margemPedido(o) >= 0 ? "text-[#10B981]" : "text-[#EF4444]"}>· {formatCurrency(margemPedido(o))}</span></span>
+                  <div className="mt-2 flex items-center justify-between rounded-xl border border-[var(--pp-border)] bg-white p-2.5">
+                    <span className="text-xs font-bold text-[var(--pp-text-muted)]">Subtotal · Lucro estimado</span>
+                    <span className="text-sm font-bold text-[var(--pp-text)]">{formatCurrency(orderTotal(o))} <span className={margemPedido(o) >= 0 ? "text-[#1F7A3D]" : "text-[#C81E4A]"}>· {formatCurrency(margemPedido(o))}</span></span>
                   </div>
 
-                  <p className="mb-2 mt-3 text-[10px] font-black uppercase tracking-widest text-[#64748B]">Auditoria</p>
+                  <p className="mb-2 mt-3 text-[10px] font-black uppercase tracking-widest text-[var(--pp-text-muted)]">Auditoria</p>
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                     {[
                       ["Criado por", "—"], ["Cancelado por", o.status === "cancelled" ? (o.cancelReason || "Motivo não informado") : "—"],
                       ["Reimpresso por", acao?.reimpressoPor ? `${acao.reimpressoPor} · ${new Date(acao.reimpressoQuando).toLocaleTimeString("pt-BR")}` : "—"],
                       ["Enviado por", acao?.enviadoPor ? `${acao.enviadoPor} · ${new Date(acao.enviadoQuando).toLocaleTimeString("pt-BR")}` : "—"],
                     ].map(([r, v]) => (
-                      <div key={r} className="rounded-xl border border-[#E2E8F0] bg-white p-2.5">
-                        <p className="text-[9px] font-bold uppercase tracking-widest text-[#64748B]">{r}</p>
-                        <p className="mt-0.5 truncate text-xs font-bold text-[#0D1B2A]">{v}</p>
+                      <div key={r} className="rounded-xl border border-[var(--pp-border)] bg-white p-2.5">
+                        <p className="text-[9px] font-bold uppercase tracking-widest text-[var(--pp-text-muted)]">{r}</p>
+                        <p className="mt-0.5 truncate text-xs font-bold text-[var(--pp-text)]">{v}</p>
                       </div>
                     ))}
                   </div>
@@ -10930,11 +10930,11 @@ function CupomNaoFiscalModal({ pedido, lojaInfo, onFechar, onAcao = () => {} }) 
       rodape={
         <div className="space-y-3">
           <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[13px] text-[#667085]">{formato === "80mm" ? "Impressora térmica de bobina (não fiscal)." : "Impressora comum (A4), layout comercial."}</p>
-            <div role="group" aria-label="Formato da impressão" className="flex shrink-0 gap-1 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-1">
+            <p className="text-[13px] text-[var(--pp-text-muted)]">{formato === "80mm" ? "Impressora térmica de bobina (não fiscal)." : "Impressora comum (A4), layout comercial."}</p>
+            <div role="group" aria-label="Formato da impressão" className="flex shrink-0 gap-1 rounded-xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.035)] p-1">
               {[["80mm", "Cupom 80mm"], ["a4", "Folha A4"]].map(([id, rotulo]) => (
                 <button key={id} type="button" aria-pressed={formato === id} onClick={() => setFormato(id)}
-                  className={`h-9 flex-1 whitespace-nowrap rounded-lg px-3 text-[13px] font-semibold transition ${formato === id ? "bg-[#012E46] text-white" : "text-[#475467] hover:bg-white"}`}>{rotulo}</button>
+                  className={`h-9 flex-1 whitespace-nowrap rounded-lg px-3 text-[13px] font-semibold transition ${formato === id ? "bg-[#012E46] text-white" : "text-[var(--pp-text-body)] hover:bg-white"}`}>{rotulo}</button>
               ))}
             </div>
           </div>
@@ -10945,7 +10945,7 @@ function CupomNaoFiscalModal({ pedido, lojaInfo, onFechar, onAcao = () => {} }) 
         </div>
       }>
         {/* Prévia 80mm */}
-        <div className="mx-auto w-full max-w-[22rem] rounded-xl border border-[#E5E7EB] bg-white px-6 py-5 text-slate-900 shadow-[0_1px_3px_rgba(1,46,70,0.08)]" style={{ fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif", fontVariantNumeric: "tabular-nums", fontSize: 12 }}>
+        <div className="mx-auto w-full max-w-[22rem] rounded-xl border border-[var(--pp-border)] bg-white px-6 py-5 text-slate-900 shadow-[0_1px_3px_rgba(1,46,70,0.08)]" style={{ fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif", fontVariantNumeric: "tabular-nums", fontSize: 12 }}>
           <p className="text-center text-base font-black">{empresa}</p>
           <p className="text-center text-[11px]">CUPOM NÃO FISCAL</p>
           <p className="text-center text-[9px] text-slate-500">Documento sem valor fiscal</p>
@@ -11086,33 +11086,33 @@ function CuponsProdutoModal({ nome, cupons, lojaInfo, onFechar }) {
       <PainelDetalhe aberto ariaLabel={`Cupons do produto ${nome}`} onFechar={onFechar}
         titulo={`Cupons — ${nome}`} subtitulo={`${cupons.length} cupom(ns) • ${totalQtd} un • ${formatCurrency(totalValor)}`}
         acoes={<>
-          <div className="flex items-center gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1">
+          <div className="flex items-center gap-1 rounded-xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.035)] p-1">
             <button onClick={() => setFormato("80mm")}
-              className={`rounded-lg px-2.5 py-1.5 text-xs font-black transition ${formato === "80mm" ? "bg-[#012E46] text-white" : "text-[#64748B] hover:bg-white"}`}>80mm</button>
+              className={`rounded-lg px-2.5 py-1.5 text-xs font-black transition ${formato === "80mm" ? "bg-[#012E46] text-white" : "text-[var(--pp-text-muted)] hover:bg-white"}`}>80mm</button>
             <button onClick={() => setFormato("a4")}
-              className={`rounded-lg px-2.5 py-1.5 text-xs font-black transition ${formato === "a4" ? "bg-[#012E46] text-white" : "text-[#64748B] hover:bg-white"}`}>A4</button>
+              className={`rounded-lg px-2.5 py-1.5 text-xs font-black transition ${formato === "a4" ? "bg-[#012E46] text-white" : "text-[var(--pp-text-muted)] hover:bg-white"}`}>A4</button>
           </div>
           <button onClick={imprimirRelatorio} className="rounded-xl bg-[#012E46] px-4 py-2 text-xs font-black text-white transition hover:bg-[#012E46]">Imprimir</button>
         </>}
         rodape={null}>
-        {cupons.length === 0 && <p className="py-8 text-center text-sm text-[#64748B]">Nenhum cupom pago com este produto no período.</p>}
+        {cupons.length === 0 && <p className="py-8 text-center text-sm text-[var(--pp-text-muted)]">Nenhum cupom pago com este produto no período.</p>}
         <div className="space-y-2">
           {cupons.map((o) => {
             const its = o.items.filter((it) => it.name === nome);
             const q = its.reduce((x, it) => x + it.quantity, 0);
             const v = its.reduce((x, it) => x + it.price * it.quantity, 0);
             return (
-              <div key={o.id} className="flex items-center gap-3 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3">
+              <div key={o.id} className="flex items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.035)] px-4 py-3">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-bold uppercase tracking-widest text-[#64748B]">{o.id} • {o.table} • {o.command}</p>
-                  <p className="truncate text-sm text-[#0D1B2A]">{o.customer || "-"} • {o.createdAtISO ? new Date(o.createdAtISO).toLocaleString("pt-BR") : o.createdAt}</p>
+                  <p className="truncate text-xs font-bold uppercase tracking-widest text-[var(--pp-text-muted)]">{o.id} • {o.table} • {o.command}</p>
+                  <p className="truncate text-sm text-[var(--pp-text)]">{o.customer || "-"} • {o.createdAtISO ? new Date(o.createdAtISO).toLocaleString("pt-BR") : o.createdAt}</p>
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="text-sm font-black text-[#0D1B2A]">{q} un</p>
-                  <p className="text-sm font-black text-[#10B981]">{formatCurrency(v)}</p>
+                  <p className="text-sm font-black text-[var(--pp-text)]">{q} un</p>
+                  <p className="text-sm font-black text-[#2F9E52]">{formatCurrency(v)}</p>
                 </div>
                 <button onClick={() => setCupomSel(o)} title="Ver cupom não fiscal (imprimir / WhatsApp)"
-                  className="shrink-0 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-black text-[#012E46] transition hover:bg-[#E8EDF0]">Cupom</button>
+                  className="shrink-0 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-xs font-black text-[#012E46] transition hover:bg-[rgba(1,46,70,0.06)]">Cupom</button>
               </div>
             );
           })}
