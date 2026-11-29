@@ -26,7 +26,7 @@
 //  pelo front — a IA não pode citar um valor que não veio do contexto.
 // ════════════════════════════════════════════════════════════
 
-const MODEL = "claude-opus-4-8"; // modelo Claude mais capaz da família Opus
+const MODEL = "claude-opus-5-5"; // modelo Claude mais capaz da família Opus
 const PERGUNTA_MAX_LEN = 2000;
 const RESUMO_MAX_LEN = 12000;
 const TIMEOUT_MS = 25000;
