@@ -8183,20 +8183,24 @@ function SeletorPeriodo({ periodo, setPeriodo, ini, setIni, fim, setFim }) {
 // `compact` (aditivo, default false) — versão mais enxuta e elegante do card,
 // usada no Dashboard Gerencial (fonte/altura menores). As demais telas seguem
 // idênticas ao passar sem a prop.
-function CardMetrica({ titulo, valor, sub, icon, variacao = null, compact = false }) {
+// `cor` (classe Tailwind) sobrepõe a cor do valor em qualquer tema (ex.:
+// status da assinatura no Meu Plano). `escuro` troca o cartão inteiro para o
+// tema escuro/dourado do Caixa (fora do .pp-admin-module) — os dois são
+// independentes: sem nenhum dos dois, o card continua no padrão claro do admin.
+function CardMetrica({ titulo, valor, sub, icon, variacao = null, compact = false, cor = null, escuro = false }) {
   return (
-    <div className={`flex h-full min-w-0 flex-col rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_1px_2px_rgba(1,46,70,0.05)] ${compact ? "p-3 sm:p-4" : "p-4 sm:p-5"}`}>
+    <div className={`flex h-full min-w-0 flex-col rounded-2xl border ${escuro ? "border-white/10 bg-white/[0.04]" : "border-[#E5E7EB] bg-white shadow-[0_1px_2px_rgba(1,46,70,0.05)]"} ${compact ? "p-3 sm:p-4" : "p-4 sm:p-5"}`}>
       <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 text-[10.5px] font-semibold uppercase leading-snug tracking-wider text-[#667085]">{titulo}</p>
-        {icon && <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-sm text-[#012E46] [&>svg]:h-4 [&>svg]:w-4" aria-hidden="true">{icon}</span>}
+        <p className={`min-w-0 text-[10.5px] font-semibold uppercase leading-snug tracking-wider ${escuro ? "text-slate-400" : "text-[#667085]"}`}>{titulo}</p>
+        {icon && <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-sm [&>svg]:h-4 [&>svg]:w-4 ${escuro ? "bg-white/10 text-white" : "bg-[#012E46]/[0.07] text-[#012E46]"}`} aria-hidden="true">{icon}</span>}
       </div>
-      <p className="mt-1 text-xl font-semibold leading-tight tracking-tight tabular-nums text-[#012E46] [overflow-wrap:anywhere]">{valor}</p>
+      <p className={`mt-1 text-xl font-semibold leading-tight tracking-tight tabular-nums [overflow-wrap:anywhere] ${cor || (escuro ? "text-white" : "text-[#012E46]")}`}>{valor}</p>
       {variacao != null && (
-        <p className="mt-1 text-[11px] font-semibold" style={{ color: variacao >= 0 ? "#1F7A3D" : "#C81E4A" }}>
+        <p className="mt-1 text-[11px] font-semibold" style={{ color: variacao >= 0 ? (escuro ? "#34D399" : "#1F7A3D") : (escuro ? "#F87171" : "#C81E4A") }}>
           {variacao >= 0 ? "▲ +" : "▼ "}{variacao.toFixed(0)}% em relação ao período anterior
         </p>
       )}
-      {sub && <p className="mt-1 text-[11px] leading-snug text-[#667085]">{sub}</p>}
+      {sub && <p className={`mt-1 text-[11px] leading-snug ${escuro ? "text-slate-500" : "text-[#667085]"}`}>{sub}</p>}
     </div>
   );
 }
@@ -15783,10 +15787,10 @@ function CaixaSessaoAdmin({ caixaAberto, caixas = [], api }) {
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <CardMetrica compact titulo="Aberto em" valor={caixaAberto.abertoEmISO ? new Date(caixaAberto.abertoEmISO).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"} sub="sessão atual" cor="text-white" />
-            <CardMetrica compact titulo="Total vendido" valor={formatCurrency(vendas)} sub={`${quantidadeDeVendas} venda(s)${totalEstornado > 0 ? ` · estornado ${formatCurrency(totalEstornado)}` : ""}`} cor="text-emerald-400" />
-            <CardMetrica compact titulo="Suprimentos − Sangrias" valor={formatCurrency(suprimentos - sangrias)} sub={`+${formatCurrency(suprimentos)} / −${formatCurrency(sangrias)}`} cor="text-white" />
-            <CardMetrica compact titulo="Esperado em dinheiro" valor={formatCurrency(esperadoDinheiro)} sub="abertura + dinheiro − sangria" cor="text-gold-400" />
+            <CardMetrica compact titulo="Aberto em" valor={caixaAberto.abertoEmISO ? new Date(caixaAberto.abertoEmISO).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"} sub="sessão atual" cor="text-white" escuro />
+            <CardMetrica compact titulo="Total vendido" valor={formatCurrency(vendas)} sub={`${quantidadeDeVendas} venda(s)${totalEstornado > 0 ? ` · estornado ${formatCurrency(totalEstornado)}` : ""}`} cor="text-emerald-400" escuro />
+            <CardMetrica compact titulo="Suprimentos − Sangrias" valor={formatCurrency(suprimentos - sangrias)} sub={`+${formatCurrency(suprimentos)} / −${formatCurrency(sangrias)}`} cor="text-white" escuro />
+            <CardMetrica compact titulo="Esperado em dinheiro" valor={formatCurrency(esperadoDinheiro)} sub="abertura + dinheiro − sangria" cor="text-gold-400" escuro />
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -15849,9 +15853,9 @@ function CaixaSessaoAdmin({ caixaAberto, caixas = [], api }) {
             <h3 className="page-title text-lg font-bold text-white">{opTipo === "suprimento" ? "Registrar suprimento" : "Registrar sangria"}</h3>
             <p className="mt-1 text-xs text-slate-500">{opTipo === "suprimento" ? "Adicione uma entrada de dinheiro ao caixa atual." : "Registre uma retirada de dinheiro do caixa atual."}</p>
             <label className="mt-4 block text-[11px] font-bold uppercase tracking-widest text-slate-500">Valor *</label>
-            <input autoFocus inputMode="decimal" value={opValor} onChange={(e) => setOpValor(e.target.value)} placeholder="R$ 0,00" className="mt-1 w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-center text-lg font-black text-white outline-none focus:border-[#012E46]" />
+            <input autoFocus inputMode="decimal" value={opValor} onChange={(e) => setOpValor(e.target.value)} placeholder="R$ 0,00" className="mt-1 w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-center text-lg font-black text-white outline-none focus:border-gold-400/60" />
             <label className="mt-3 block text-[11px] font-bold uppercase tracking-widest text-slate-500">Motivo <span className="normal-case tracking-normal">(opcional)</span></label>
-            <input value={opDesc} onChange={(e) => setOpDesc(e.target.value)} placeholder={opTipo === "suprimento" ? "Ex.: reforço de troco" : "Ex.: pagamento de fornecedor"} className="mt-1 w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white outline-none focus:border-[#012E46]" />
+            <input value={opDesc} onChange={(e) => setOpDesc(e.target.value)} placeholder={opTipo === "suprimento" ? "Ex.: reforço de troco" : "Ex.: pagamento de fornecedor"} className="mt-1 w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white outline-none focus:border-gold-400/60" />
             <div className="mt-4 flex gap-3">
               <button onClick={() => setOpTipo(null)} className="flex-1 rounded-xl border border-[#DDE4E8] bg-white py-3 text-sm font-black text-[#012E46] transition hover:bg-[#F7F9FA]">Cancelar</button>
               <button onClick={confirmarOp} className="flex-1 rounded-xl border border-[#012E46] bg-[#012E46] py-3 text-sm font-black text-white transition hover:border-[#0B4561] hover:bg-[#0B4561]">Registrar</button>
