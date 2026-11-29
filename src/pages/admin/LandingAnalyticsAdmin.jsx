@@ -117,8 +117,10 @@ export default function LandingAnalyticsAdmin() {
       icone={<Activity />}
       titulo="Audiência da landing page"
       descricao="Acessos a www.pedidoprime.com.br por dispositivo, navegador e localização aproximada. Indicadores globais — não mudam com a empresa selecionada."
-      acao={<FiltroPeriodo valor={periodo} onMudar={(v) => { setPeriodo(v); setPage(1); }} ini={ini} fim={fim} onIni={(v) => { setIni(v); setPage(1); }} onFim={(v) => { setFim(v); setPage(1); }} />}
     />
+    <div className="flex justify-end">
+      <FiltroPeriodo valor={periodo} onMudar={(v) => { setPeriodo(v); setPage(1); }} ini={ini} fim={fim} onIni={(v) => { setIni(v); setPage(1); }} onFim={(v) => { setFim(v); setPage(1); }} />
+    </div>
     <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
       <div className="grid gap-3 lg:grid-cols-[minmax(240px,1fr)_180px_180px_180px_auto]">
         <label className="relative"><span className="sr-only">Buscar em todos os dados</span><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--pp-text-muted)]" /><input value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder="Buscar IP, cidade, dispositivo, navegador, resolução…" className="h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white pl-10 pr-3 text-sm text-[#012E46] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[#012E46]/15" /></label>
