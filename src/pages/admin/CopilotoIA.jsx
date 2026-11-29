@@ -3,13 +3,17 @@ import { ArrowRight, Bot, Copy, Loader2, Search, Sparkles, Trash2 } from "lucide
 import FiltroPeriodo from "../../components/FiltroPeriodo.jsx";
 import { AvisoErro, BotaoAcao, Cartao, SituacaoDados } from "../../components/graficos/Graficos.jsx";
 import { useDadosVendas } from "../../components/graficos/contextoDados.js";
-import { PERGUNTAS, interpretar, responder, resumoParaIA } from "../../lib/copiloto/motor.js";
+import { PERGUNTAS, interpretar, naoEntendida, responder, resumoParaIA } from "../../lib/copiloto/motor.js";
 import { intervaloAnterior, intervaloPeriodo, pedidosNoIntervalo } from "../../lib/relatorios/analiseVendas.js";
 import { rotuloPeriodoSelecionado } from "../../lib/periodos.js";
 import { perguntarCopilotoIA } from "../../lib/supabase.js";
 
 const RELATORIOS = new Set(["geral", "vendas", "cupom", "estoque", "clientes", "satisfacao"]);
 const ROTULO_DESTINO = { mesas: "Abrir Mesas", products: "Abrir Produtos" };
+// "Aprofundar com IA" chama a API da Anthropic (custo por uso). Só liga quando a
+// loja tiver ANTHROPIC_API_KEY configurada na Vercel E esta flag em "true" —
+// sem isso, o botão fica escondido e perguntas não reconhecidas usam só o motor local.
+const IA_ATIVA = import.meta.env.VITE_COPILOTO_IA_ATIVO === "true";
 
 /**
  * Copiloto: perguntas e busca sobre a loja em foco. As respostas saem dos
@@ -79,8 +83,12 @@ export default function CopilotoIA({ orders = [], products = [], pesquisas = [],
     if (!pergunta || ocupado) return;
     setTexto("");
     const local = interpretar(pergunta, ctx);
-    const chave = adicionar({ pergunta, local });
-    if (!local) consultarIA(pergunta, chave);
+    if (local || !IA_ATIVA) {
+      adicionar({ pergunta, local: local || naoEntendida() });
+      return;
+    }
+    const chave = adicionar({ pergunta, local: null });
+    consultarIA(pergunta, chave);
   }
 
   async function copiar(m) {
@@ -169,7 +177,7 @@ export default function CopilotoIA({ orders = [], products = [], pesquisas = [],
             )}
             <div className="mt-3 flex flex-wrap gap-2">
               {m.local?.destino && <BotaoAcao icone={ArrowRight} onClick={() => abrir(m.local.destino)}>{ROTULO_DESTINO[m.local.destino] || "Abrir relatório"}</BotaoAcao>}
-              {!m.ia && !m.carregandoIA && <BotaoAcao icone={Sparkles} onClick={() => consultarIA(m.pergunta, m.chave)} disabled={ocupado}>{m.erroIA ? "Tentar de novo" : "Aprofundar com IA"}</BotaoAcao>}
+              {IA_ATIVA && !m.ia && !m.carregandoIA && <BotaoAcao icone={Sparkles} onClick={() => consultarIA(m.pergunta, m.chave)} disabled={ocupado}>{m.erroIA ? "Tentar de novo" : "Aprofundar com IA"}</BotaoAcao>}
               {(m.local || m.ia) && <BotaoAcao icone={Copy} onClick={() => copiar(m)}>{m.copiado ? "Copiado" : "Copiar"}</BotaoAcao>}
             </div>
           </article>
