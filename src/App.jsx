@@ -17772,7 +17772,7 @@ const SEGMENTOS_FISCAIS = ["Restaurante", "Hamburgueria", "Pizzaria", "Açaí/So
 
 // Rótulo/estilo de cada status de regra/versão.
 const STATUS_REGRA = {
-  rascunho:    { rot: "Rascunho",    cls: "border-[#F38525]/40 bg-[#F38525]/10 text-[#8A4A10]" },
+  rascunho:    { rot: "Rascunho",    cls: "border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.1)] text-[#8A4A10]" },
   publicada:   { rot: "Publicada",   cls: "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]" },
   substituida: { rot: "Substituída", cls: "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]" },
   inativa:     { rot: "Inativa",     cls: "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]" },
@@ -17914,7 +17914,7 @@ function CentralFiscalAdmin({ dados = null, api = null, regras = [], versoes = [
       />
 
       {!ehSuper && (
-        <div className="rounded-2xl border border-[rgba(243, 133, 37,0.3)] bg-[rgba(243, 133, 37,0.06)] px-4 py-3 text-[13px] font-semibold text-[#F38525]">
+        <div className="rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-4 py-3 text-[13px] font-semibold text-[#8A4A10]">
           Você está no modo consulta. Apenas o super administrador pode criar, editar ou remover itens da Central Fiscal.
         </div>
       )}
@@ -17955,13 +17955,13 @@ function CentralFiscalVisaoGeral({ contagem, totalCst, onIr }) {
         {cards.map((c) => (
           <button key={c.id} type="button" onClick={() => onIr(c.id === "cstIcms" ? "cstIcms" : c.id)}
             className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 text-left shadow-[0_1px_2px_rgba(1, 46, 70,0.04)] transition hover:border-[#012E46]/40">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--pp-text-muted)]">{c.rotulo}</p>
-            <p className="page-title mt-1 text-[20px] font-bold text-[#012E46]">{c.valor}</p>
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{c.rotulo}</p>
+            <p className="page-title mt-1 text-[20px] font-semibold text-[#012E46]">{c.valor}</p>
           </button>
         ))}
       </div>
       <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1, 46, 70,0.04)]">
-        <h4 className="text-sm font-bold text-[var(--pp-text)]">Como a Central Fiscal funciona</h4>
+        <h4 className="text-sm font-semibold text-[var(--pp-text)]">Como a Central Fiscal funciona</h4>
         <ul className="mt-2 space-y-1.5">
           {[
             "A base é global e reutilizável por todas as lojas — configure uma vez, disponibilize para todos.",
@@ -18000,9 +18000,9 @@ function CatalogoFiscalLista({ tipo, itens = [], api = null, ehSuper = false }) 
 
   if (!api) return null;
   return (
-    <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5">
+    <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div><h3 className="page-title text-lg font-bold text-white">{cfg.titulo}</h3><p className="text-xs text-slate-400">{cfg.sub}</p></div>
+        <div><h3 className="page-title text-lg font-semibold text-[var(--pp-text)]">{cfg.titulo}</h3><p className="text-xs text-[var(--pp-text-muted)]">{cfg.sub}</p></div>
         {ehSuper && <PrimeButton onClick={() => setCriando(true)}><span className="text-lg leading-none">+</span> Cadastrar {cfg.singular}</PrimeButton>}
       </div>
       <FiltroSituacaoBusca f={f} placeholder={cfg.buscaPh} />
@@ -18014,20 +18014,20 @@ function CatalogoFiscalLista({ tipo, itens = [], api = null, ehSuper = false }) 
           acao={itens.length === 0 && ehSuper ? <PrimeButton onClick={() => setCriando(true)}>+ Cadastrar {cfg.singular}</PrimeButton> : null} />
       ) : (<>
         {ehSuper && (
-          <label className="mb-2 flex items-center gap-2 text-xs font-semibold text-slate-400">
+          <label className="mb-2 flex items-center gap-2 text-xs font-semibold text-[var(--pp-text-muted)]">
             <input type="checkbox" checked={todosMarcados} onChange={marcarTodos} className="h-4 w-4 accent-[#012E46]" /> Selecionar os desta página
           </label>
         )}
         <div className="space-y-2">
           {f.visiveis.map((x) => (
-            <div key={x.id} className={`flex flex-wrap items-center gap-3 rounded-3xl border border-white/10 bg-slate-950/40 p-4 transition hover:bg-slate-900/60 ${x.ativo === false ? "opacity-60" : ""}`}>
+            <div key={x.id} className={`flex flex-wrap items-center gap-3 rounded-3xl border border-[var(--pp-border)] bg-white p-4 transition hover:bg-[rgba(1,46,70,0.03)] ${x.ativo === false ? "opacity-60" : ""}`}>
               {ehSuper && <input type="checkbox" checked={sel.has(x.id)} onChange={() => toggleSel(x.id)} className="h-4 w-4 shrink-0 accent-[#012E46]" />}
-              <span className="flex h-11 min-w-[44px] shrink-0 items-center justify-center rounded-2xl bg-[rgba(1, 46, 70,0.12)] px-2 text-[11px] font-black text-[#012E46]">{cfg.tile}</span>
+              <span className="flex h-11 min-w-[44px] shrink-0 items-center justify-center rounded-2xl bg-[rgba(1,46,70,0.12)] px-2 text-[11px] font-semibold text-[#012E46]">{cfg.tile}</span>
               <div className="min-w-[160px] flex-1">
-                <p className="text-base font-semibold tabular-nums text-white">{x.codigo}</p>
-                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
+                <p className="text-base font-semibold tabular-nums text-[var(--pp-text)]">{x.codigo}</p>
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--pp-text-muted)]">
                   {cfg.resumo(x).map((r, i) => <span key={i} className="truncate">{r}</span>)}
-                  {x.fonte && <span className="rounded-full bg-[rgba(243, 133, 37,0.12)] px-2 py-0.5 font-semibold text-[#F38525]">{x.fonte}</span>}
+                  {x.fonte && <span className="rounded-full bg-[rgba(243,133,37,0.12)] px-2 py-0.5 font-semibold text-[#8A4A10]">{x.fonte}</span>}
                 </div>
               </div>
               <div className="ml-auto flex shrink-0 items-center gap-2">
@@ -18038,7 +18038,7 @@ function CatalogoFiscalLista({ tipo, itens = [], api = null, ehSuper = false }) 
             </div>
           ))}
         </div>
-        <Paginacao pagina={f.pagina} totalPaginas={f.totalPaginas} total={f.filtrados.length} porPagina={f.POR_PAGINA} onMudar={f.setPagina} rotulo="registro(s)" />
+        <Paginacao pagina={f.pagina} totalPaginas={f.totalPaginas} total={f.filtrados.length} porPagina={f.POR_PAGINA} onMudar={f.setPagina} rotulo="registro(s)" tema="claro" />
       </>)}
 
       {criando && <CatalogoFiscalModal tipo={tipo} item={null} api={api} onFechar={() => setCriando(false)} />}
@@ -18141,10 +18141,10 @@ function FiscalRegraLista({ regras = [], versoes = [], api = null, catalogos = {
   }
 
   return (
-    <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5">
+    <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div><h3 className="page-title text-lg font-bold text-white">Regras fiscais</h3>
-          <p className="text-xs text-slate-400">Tributação por operação (venda, devolução, UF, consumidor final…), com versão, vigência e status. Publicar cria histórico — nunca sobrescreve.</p></div>
+        <div><h3 className="page-title text-lg font-semibold text-[var(--pp-text)]">Regras fiscais</h3>
+          <p className="text-xs text-[var(--pp-text-muted)]">Tributação por operação (venda, devolução, UF, consumidor final…), com versão, vigência e status. Publicar cria histórico — nunca sobrescreve.</p></div>
         {ehSuper && <PrimeButton onClick={() => setCriando(true)}><span className="text-lg leading-none">+</span> Nova regra fiscal</PrimeButton>}
       </div>
       <FiltroSituacaoBusca f={f} placeholder="Buscar regra por nome, segmento ou regime..." />
@@ -18158,16 +18158,16 @@ function FiscalRegraLista({ regras = [], versoes = [], api = null, catalogos = {
           {f.visiveis.map((r) => {
             const pub = publicadaDe(r.id); const rasc = rascunhoDe(r.id); const total = versoesDe(r.id).length;
             return (
-              <div key={r.id} className={`flex flex-wrap items-center gap-3 rounded-3xl border border-white/10 bg-slate-950/40 p-4 ${r.ativo === false ? "opacity-60" : ""}`}>
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[rgba(1, 46, 70,0.12)] text-[#012E46]"><Scale className="h-[18px] w-[18px]" /></span>
+              <div key={r.id} className={`flex flex-wrap items-center gap-3 rounded-3xl border border-[var(--pp-border)] bg-white p-4 ${r.ativo === false ? "opacity-60" : ""}`}>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[rgba(1,46,70,0.12)] text-[#012E46]"><Scale className="h-[18px] w-[18px]" /></span>
                 <div className="min-w-[180px] flex-1">
-                  <p className="flex flex-wrap items-center gap-2 text-base font-semibold text-white">{r.nome}<StatusRegraBadge status={r.status} /></p>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
-                    {r.segmento && <span className="rounded-full bg-white/[0.06] px-2 py-0.5">{r.segmento}</span>}
+                  <p className="flex flex-wrap items-center gap-2 text-base font-semibold text-[var(--pp-text)]">{r.nome}<StatusRegraBadge status={r.status} /></p>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--pp-text-muted)]">
+                    {r.segmento && <span className="rounded-full bg-[rgba(1,46,70,0.06)] px-2 py-0.5">{r.segmento}</span>}
                     {r.regime && <span>{r.regime}</span>}
-                    <span className="text-slate-500">v{pub?.versao ?? r.versaoAtual ?? "—"} publicada · {total} versão(ões)</span>
-                    {pub?.vigenciaInicio && <span className="text-emerald-300">vigência {formatarDataBR(pub.vigenciaInicio)}{pub.vigenciaFim ? `–${formatarDataBR(pub.vigenciaFim)}` : ""}</span>}
-                    {rasc && <span className="text-[#F38525]">rascunho v{rasc.versao} pendente</span>}
+                    <span className="text-[var(--pp-text-muted)]">v{pub?.versao ?? r.versaoAtual ?? "—"} publicada · {total} versão(ões)</span>
+                    {pub?.vigenciaInicio && <span className="text-[#3F6420]">vigência {formatarDataBR(pub.vigenciaInicio)}{pub.vigenciaFim ? `–${formatarDataBR(pub.vigenciaFim)}` : ""}</span>}
+                    {rasc && <span className="text-[#8A4A10]">rascunho v{rasc.versao} pendente</span>}
                   </div>
                 </div>
                 {ehSuper && (
@@ -18175,7 +18175,7 @@ function FiscalRegraLista({ regras = [], versoes = [], api = null, catalogos = {
                     {rasc
                       ? <button onClick={() => editar(r)} className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.04)]"><Pencil className="h-3.5 w-3.5" /> Editar rascunho</button>
                       : <button onClick={() => novaVersao(r)} className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.04)]"><span className="text-sm leading-none">+</span> Nova versão</button>}
-                    {rasc && <button onClick={() => publicar(r)} className="inline-flex items-center gap-1.5 rounded-xl border border-[#5E8C31]/30 bg-[#5E8C31]/10 px-3 py-1.5 text-xs font-semibold text-[#3F6420] transition hover:bg-[#5E8C31]/20"><CheckCircle2 className="h-3.5 w-3.5" /> Publicar v{rasc.versao}</button>}
+                    {rasc && <button onClick={() => publicar(r)} className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] px-3 py-1.5 text-xs font-semibold text-[#3F6420] transition hover:bg-[rgba(94,140,49,0.2)]"><CheckCircle2 className="h-3.5 w-3.5" /> Publicar v{rasc.versao}</button>}
                     <button onClick={() => api.inativar(r.id, r.status !== "inativa")} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]">{r.status === "inativa" ? "Reativar" : "Inativar"}</button>
                     <button onClick={() => setExcluir(r)} title="Excluir" className="flex min-h-11 w-11 items-center justify-center rounded-xl border border-[rgba(200,30,74,0.24)] bg-white text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.08)]"><Trash2 className="h-4 w-4" /></button>
                   </div>
@@ -18183,7 +18183,7 @@ function FiscalRegraLista({ regras = [], versoes = [], api = null, catalogos = {
               </div>
             );
           })}
-          <Paginacao pagina={f.pagina} totalPaginas={f.totalPaginas} total={f.filtrados.length} porPagina={f.POR_PAGINA} onMudar={f.setPagina} rotulo="regra(s)" />
+          <Paginacao pagina={f.pagina} totalPaginas={f.totalPaginas} total={f.filtrados.length} porPagina={f.POR_PAGINA} onMudar={f.setPagina} rotulo="regra(s)" tema="claro" />
         </div>
       )}
 
@@ -18250,7 +18250,7 @@ function FiscalRegraModal({ regra = null, versao = null, api, catalogos = {}, on
     } finally { setSalvando(false); }
   }
 
-  const secTitulo = "mb-2 mt-4 flex items-center gap-2 text-xs font-black uppercase tracking-wide text-[#012E46]";
+  const secTitulo = "mb-2 mt-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#012E46]";
   const numInput = (label, k) => (
     <div><label className={PP_LBL}>{label}</label><input type="number" step="0.01" min="0" value={v[k]} onChange={(e) => setV_(k, e.target.value)} className={PP_INP} /></div>
   );
@@ -18340,30 +18340,30 @@ function FiscalRegraVersoes({ regras = [], versoes = [] }) {
 
   if (regras.length === 0) return <EmptyState titulo="Sem versões" dica="Crie regras fiscais para acompanhar o histórico de versões aqui." />;
   return (
-    <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5">
-      <div className="mb-4"><h3 className="page-title text-lg font-bold text-white">Versões das regras</h3>
-        <p className="text-xs text-slate-400">Histórico completo por regra: status, vigência e publicação. Rastreabilidade fiscal.</p></div>
+    <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+      <div className="mb-4"><h3 className="page-title text-lg font-semibold text-[var(--pp-text)]">Versões das regras</h3>
+        <p className="text-xs text-[var(--pp-text-muted)]">Histórico completo por regra: status, vigência e publicação. Rastreabilidade fiscal.</p></div>
       <div className="space-y-2">
         {regras.map((r) => {
           const vs = versoesDe(r.id); const exp = aberto.has(r.id);
           return (
-            <div key={r.id} className="rounded-3xl border border-white/10 bg-slate-950/40 p-4">
+            <div key={r.id} className="rounded-3xl border border-[var(--pp-border)] bg-white p-4">
               <button onClick={() => toggle(r.id)} className="flex w-full items-center gap-2 text-left">
-                <span className="text-slate-400">{exp ? "▾" : "▸"}</span>
-                <div className="flex-1"><p className="flex items-center gap-2 text-sm font-bold text-white">{r.nome}<StatusRegraBadge status={r.status} /></p>
-                  <p className="text-xs text-slate-400">{vs.length} versão(ões)</p></div>
+                <span className="text-[var(--pp-text-muted)]">{exp ? "▾" : "▸"}</span>
+                <div className="flex-1"><p className="flex items-center gap-2 text-sm font-semibold text-[var(--pp-text)]">{r.nome}<StatusRegraBadge status={r.status} /></p>
+                  <p className="text-xs text-[var(--pp-text-muted)]">{vs.length} versão(ões)</p></div>
               </button>
               {exp && (
                 <div className="mt-3 space-y-1.5">
                   {vs.map((v) => (
-                    <div key={v.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-slate-950/40 px-3 py-2 text-[12px] text-slate-300">
-                      <span className="font-black text-white">v{v.versao}</span>
+                    <div key={v.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.03)] px-3 py-2 text-[12px] text-[var(--pp-text-body)]">
+                      <span className="font-semibold text-[var(--pp-text)]">v{v.versao}</span>
                       <StatusRegraBadge status={v.status} />
-                      {v.tipoOperacao && <span className="rounded-full bg-white/[0.06] px-2 py-0.5">{v.tipoOperacao}{v.modeloDocumento ? ` · ${v.modeloDocumento}` : ""}</span>}
+                      {v.tipoOperacao && <span className="rounded-full bg-[rgba(1,46,70,0.06)] px-2 py-0.5">{v.tipoOperacao}{v.modeloDocumento ? ` · ${v.modeloDocumento}` : ""}</span>}
                       {(v.cstIcms || v.csosn) && <span>ICMS {v.cstIcms || v.csosn} · {Number(v.icmsAliquota || 0).toFixed(2)}%</span>}
-                      {v.vigenciaInicio && <span className="text-emerald-300">vig. {formatarDataBR(v.vigenciaInicio)}{v.vigenciaFim ? `–${formatarDataBR(v.vigenciaFim)}` : ""}</span>}
-                      {v.publicadoEmISO && <span className="text-slate-500">publicada {formatarDataBR(v.publicadoEmISO)}</span>}
-                      {v.fonte && <span className="rounded-full bg-[rgba(243, 133, 37,0.12)] px-2 py-0.5 font-semibold text-[#F38525]">{v.fonte}</span>}
+                      {v.vigenciaInicio && <span className="text-[#3F6420]">vig. {formatarDataBR(v.vigenciaInicio)}{v.vigenciaFim ? `–${formatarDataBR(v.vigenciaFim)}` : ""}</span>}
+                      {v.publicadoEmISO && <span className="text-[var(--pp-text-muted)]">publicada {formatarDataBR(v.publicadoEmISO)}</span>}
+                      {v.fonte && <span className="rounded-full bg-[rgba(243,133,37,0.12)] px-2 py-0.5 font-semibold text-[#8A4A10]">{v.fonte}</span>}
                     </div>
                   ))}
                 </div>
@@ -18389,10 +18389,10 @@ function FiscalTemplateLista({ templates = [], templateRegras = [], regras = [],
   const toggle = (id) => setAberto((s) => { const x = new Set(s); x.has(id) ? x.delete(id) : x.add(id); return x; });
 
   return (
-    <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5">
+    <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div><h3 className="page-title text-lg font-bold text-white">Templates por segmento</h3>
-          <p className="text-xs text-slate-400">Agrupe regras publicadas por segmento (Restaurante, Pizzaria, Bar…), UF e regime. A loja recebe estas sugestões — como referência, nunca enquadramento automático.</p></div>
+        <div><h3 className="page-title text-lg font-semibold text-[var(--pp-text)]">Templates por segmento</h3>
+          <p className="text-xs text-[var(--pp-text-muted)]">Agrupe regras publicadas por segmento (Restaurante, Pizzaria, Bar…), UF e regime. A loja recebe estas sugestões — como referência, nunca enquadramento automático.</p></div>
         {ehSuper && <PrimeButton onClick={() => setCriando(true)}><span className="text-lg leading-none">+</span> Novo template</PrimeButton>}
       </div>
       <FiltroSituacaoBusca f={f} placeholder="Buscar template por nome, segmento ou UF..." />
@@ -18406,16 +18406,16 @@ function FiscalTemplateLista({ templates = [], templateRegras = [], regras = [],
           {f.visiveis.map((t) => {
             const vins = vinculosDe(t.id); const exp = aberto.has(t.id);
             return (
-              <div key={t.id} className={`rounded-3xl border border-white/10 bg-slate-950/40 p-4 ${t.ativo === false ? "opacity-60" : ""}`}>
+              <div key={t.id} className={`rounded-3xl border border-[var(--pp-border)] bg-white p-4 ${t.ativo === false ? "opacity-60" : ""}`}>
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[rgba(1,46,70,0.12)] text-[#012E46]"><FileText className="h-[18px] w-[18px]" /></span>
                   <div className="min-w-[180px] flex-1">
-                    <p className="text-base font-semibold text-white">{t.nome}</p>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
-                      {t.segmento && <span className="rounded-full bg-white/[0.06] px-2 py-0.5">{t.segmento}</span>}
+                    <p className="text-base font-semibold text-[var(--pp-text)]">{t.nome}</p>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--pp-text-muted)]">
+                      {t.segmento && <span className="rounded-full bg-[rgba(1,46,70,0.06)] px-2 py-0.5">{t.segmento}</span>}
                       {t.regime && <span>{t.regime}</span>}
                       {t.uf && <span className="rounded-full bg-[rgba(1,46,70,0.12)] px-2 py-0.5 font-semibold text-[#012E46]">{t.uf}</span>}
-                      <span className="text-emerald-300">{vins.length} regra(s)</span>
+                      <span className="text-[#3F6420]">{vins.length} regra(s)</span>
                     </div>
                   </div>
                   <div className="ml-auto flex shrink-0 items-center gap-2">
@@ -18426,14 +18426,14 @@ function FiscalTemplateLista({ templates = [], templateRegras = [], regras = [],
                 </div>
                 {exp && (
                   <div className="mt-3 space-y-1.5">
-                    {publicadas.length === 0 && <p className="text-xs text-slate-500">Publique regras fiscais para poder anexá-las a este template.</p>}
+                    {publicadas.length === 0 && <p className="text-xs text-[var(--pp-text-muted)]">Publique regras fiscais para poder anexá-las a este template.</p>}
                     {publicadas.map((r) => {
                       const v = vinculoDe(t.id, r.id);
                       return (
-                        <label key={r.id} className="flex items-center gap-2 rounded-xl border border-white/10 bg-slate-950/40 px-3 py-2 text-[13px] text-slate-300">
+                        <label key={r.id} className="flex items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.03)] px-3 py-2 text-[13px] text-[var(--pp-text-body)]">
                           <input type="checkbox" disabled={!ehSuper} checked={!!v} onChange={() => v ? api.desanexarRegra(v.id) : api.anexarRegra(t.id, r.id)} className="h-4 w-4 accent-[#012E46]" />
-                          <span className="flex-1 font-semibold text-white">{r.nome}</span>
-                          {r.segmento && <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[11px]">{r.segmento}</span>}
+                          <span className="flex-1 font-semibold text-[var(--pp-text)]">{r.nome}</span>
+                          {r.segmento && <span className="rounded-full bg-[rgba(1,46,70,0.06)] px-2 py-0.5 text-[11px]">{r.segmento}</span>}
                         </label>
                       );
                     })}
@@ -18442,7 +18442,7 @@ function FiscalTemplateLista({ templates = [], templateRegras = [], regras = [],
               </div>
             );
           })}
-          <Paginacao pagina={f.pagina} totalPaginas={f.totalPaginas} total={f.filtrados.length} porPagina={f.POR_PAGINA} onMudar={f.setPagina} rotulo="template(s)" />
+          <Paginacao pagina={f.pagina} totalPaginas={f.totalPaginas} total={f.filtrados.length} porPagina={f.POR_PAGINA} onMudar={f.setPagina} rotulo="template(s)" tema="claro" />
         </div>
       )}
 
@@ -19379,7 +19379,7 @@ function BulkBar({ n, onAtivar, onInativar, onExcluir = null, onLimpar }) {
       <span className="text-[12px] font-bold text-[#012E46]">{n} selecionado{n === 1 ? "" : "s"}</span>
       <div className="ml-auto flex gap-2">
         <button onClick={onAtivar} className="rounded-xl border border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.08)] px-3 py-1.5 text-[12px] font-bold text-[#1F7A3D] transition hover:bg-[rgba(47,158,82,0.16)]">Ativar</button>
-        <button onClick={onInativar} className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-1.5 text-[12px] font-bold text-[#B45309] transition hover:bg-[rgba(243,133,37,0.16)]">Inativar</button>
+        <button onClick={onInativar} className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-1.5 text-[12px] font-semibold text-[#8A4A10] transition hover:bg-[rgba(243,133,37,0.16)]">Inativar</button>
         {onExcluir && <button onClick={onExcluir} className="rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-3 py-1.5 text-[12px] font-bold text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.16)]">Excluir</button>}
         <button onClick={onLimpar} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-[12px] font-bold text-[var(--pp-text-muted)] transition hover:bg-[rgba(1,46,70,0.04)]">Limpar</button>
       </div>
