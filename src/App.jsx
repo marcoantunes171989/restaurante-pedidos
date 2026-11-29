@@ -9055,7 +9055,7 @@ function RelatorioEstoque({ orders, products, filtrados, periodo, ini, fim, loja
 }
 
 // ── Relatório de clientes ─────────────────────────────────────
-const COR_STATUS_CLIENTE = { novo: "#5591B0", recorrente: "#012E46", recuperado: "#2A6F92", ativo: "#89B4CA", risco: "#F38525", inativo: "#C81E4A", semDados: "#D0D5DD" };
+const COR_STATUS_CLIENTE = { novo: "#012E46", recorrente: "#2F9E52", recuperado: "#2A6F92", ativo: "#5591B0", risco: "#F38525", inativo: "#C81E4A", semDados: "#667085" };
 const COLUNAS_CLIENTES = [
   ["cliente", "Cliente"], ["pedidosPeriodo", "Pedidos"], ["faturamentoPeriodo", "No período"], ["ticketPeriodo", "Ticket"],
   ["faturamentoTotal", "Histórico"], ["diasSemComprar", "Sem comprar"], ["status", "Status"], ["classificacao", "Classe"],
@@ -9364,14 +9364,14 @@ function RelatorioClientes({ orders, products, filtrados, periodo, ini, fim, loj
           {acoes.length === 0 ? <Vazio titulo="Nenhuma ação pendente." dica="Sem clientes em risco no período." /> : (
             <ul className="space-y-2">
               {acoes.map((g) => (
-                <li key={g.id} className="rounded-xl border border-[#E5E7EB] p-3">
+                <li key={g.id} className="rounded-xl border border-[var(--pp-border)] p-3">
                   <p className="flex items-baseline justify-between gap-2 text-[13px] font-black text-[#012E46]"><span>{g.titulo}</span><span>{g.lista.length}</span></p>
-                  <p className="text-xs text-[#667085]">{g.acao}</p>
+                  <p className="text-xs text-[var(--pp-text-muted)]">{g.acao}</p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {g.lista.slice(0, 4).map((c) => (
-                      <button key={c.cliente} type="button" onClick={() => setPerfil(c)} className="max-w-full truncate rounded-full border border-[#E5E7EB] px-2.5 py-1 text-[11px] font-bold text-[#012E46] hover:bg-[#F8FAFC]">{c.cliente}</button>
+                      <button key={c.cliente} type="button" onClick={() => setPerfil(c)} className="max-w-full truncate rounded-full border border-[var(--pp-border)] px-2.5 py-1 text-[11px] font-bold text-[#012E46] hover:bg-[rgba(1,46,70,0.04)]">{c.cliente}</button>
                     ))}
-                    {g.lista.length > 4 && <span className="self-center text-[11px] text-[#667085]">+{g.lista.length - 4}</span>}
+                    {g.lista.length > 4 && <span className="self-center text-[11px] text-[var(--pp-text-muted)]">+{g.lista.length - 4}</span>}
                   </div>
                 </li>
               ))}
@@ -9413,11 +9413,11 @@ function RelatorioClientes({ orders, products, filtrados, periodo, ini, fim, loj
             </label>
             <ul className="grid gap-2 md:grid-cols-2 xl:hidden">
               {visiveis.map((c) => (
-                <li key={c.cliente} className="min-w-0 rounded-xl border border-[#E5E7EB] p-3">
+                <li key={c.cliente} className="min-w-0 rounded-xl border border-[var(--pp-border)] p-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <button type="button" onClick={() => setPerfil(c)} className="text-left text-sm font-bold text-[#012E46] [overflow-wrap:anywhere]">{c.cliente}</button>
-                      <p className="text-[11px] text-[#667085]">{c.telefone || "Sem telefone"}</p>
+                      <p className="text-[11px] text-[var(--pp-text-muted)]">{c.telefone || "Sem telefone"}</p>
                     </div>
                     <div className="flex shrink-0 flex-wrap justify-end gap-1"><BadgeCliente mapa={CLIENTE_STATUS} chave={c.status} /><BadgeCliente mapa={CLIENTE_TIER} chave={c.classificacao} /></div>
                   </div>
@@ -9431,25 +9431,25 @@ function RelatorioClientes({ orders, products, filtrados, periodo, ini, fim, loj
               ))}
             </ul>
             <table className="hidden w-full border-collapse text-[13px] xl:table">
-              <thead className="text-[10px] uppercase tracking-wider text-[#667085]">
+              <thead className="text-[10px] uppercase tracking-wider text-[var(--pp-text-muted)]">
                 <tr>
                   {COLUNAS_CLIENTES.map(([campo, rotulo]) => (
-                    <th key={campo} aria-sort={ordenacao.campo === campo ? (ordenacao.dir === "asc" ? "ascending" : "descending") : "none"} className="border-b border-[#E5E7EB] px-2 py-2 text-left">
+                    <th key={campo} aria-sort={ordenacao.campo === campo ? (ordenacao.dir === "asc" ? "ascending" : "descending") : "none"} className="border-b border-[var(--pp-border)] px-2 py-2 text-left">
                       <button type="button" onClick={() => ordenarPor(campo)} className="font-bold uppercase hover:text-[#012E46]">{rotulo}{ordenacao.campo === campo ? (ordenacao.dir === "desc" ? " ▼" : " ▲") : ""}</button>
                     </th>
                   ))}
-                  <th className="border-b border-[#E5E7EB] px-2 py-2 text-left">Ações</th>
+                  <th className="border-b border-[var(--pp-border)] px-2 py-2 text-left">Ações</th>
                 </tr>
               </thead>
               <tbody className="tabular-nums">
                 {visiveis.map((c) => (
-                  <tr key={c.cliente} onClick={() => setPerfil(c)} className="cursor-pointer border-b border-[#F1F4F6] hover:bg-[#F8FAFC]">
-                    <td className="px-2 py-2"><span className="block font-bold text-[#012E46]">{c.cliente}</span><span className="block text-[11px] text-[#667085]">{c.telefone || "—"}</span></td>
-                    <td className="px-2 py-2 text-[#344054]">{c.pedidosPeriodo}</td>
+                  <tr key={c.cliente} onClick={() => setPerfil(c)} className="cursor-pointer border-b border-[#F1F4F6] hover:bg-[rgba(1,46,70,0.04)]">
+                    <td className="px-2 py-2"><span className="block font-bold text-[#012E46]">{c.cliente}</span><span className="block text-[11px] text-[var(--pp-text-muted)]">{c.telefone || "—"}</span></td>
+                    <td className="px-2 py-2 text-[var(--pp-text-body)]">{c.pedidosPeriodo}</td>
                     <td className="px-2 py-2 font-bold text-[#012E46]">{formatCurrency(c.faturamentoPeriodo)}</td>
-                    <td className="px-2 py-2 text-[#667085]">{formatCurrency(c.ticketPeriodo)}</td>
-                    <td className="px-2 py-2 text-[#344054]">{formatCurrency(c.faturamentoTotal)}</td>
-                    <td className="px-2 py-2 text-[#667085]">{diasTexto(c)}</td>
+                    <td className="px-2 py-2 text-[var(--pp-text-muted)]">{formatCurrency(c.ticketPeriodo)}</td>
+                    <td className="px-2 py-2 text-[var(--pp-text-body)]">{formatCurrency(c.faturamentoTotal)}</td>
+                    <td className="px-2 py-2 text-[var(--pp-text-muted)]">{diasTexto(c)}</td>
                     <td className="px-2 py-2"><BadgeCliente mapa={CLIENTE_STATUS} chave={c.status} /></td>
                     <td className="px-2 py-2"><BadgeCliente mapa={CLIENTE_TIER} chave={c.classificacao} /></td>
                     <td className="px-2 py-2">{botoesDoCliente(c)}</td>
@@ -9667,16 +9667,16 @@ const CLIENTE_TIER = {
 };
 const CLIENTE_STATUS = {
   novo: { label: "Novo", cor: "#012E46" },
-  recorrente: { label: "Recorrente", cor: "#10B981" },
-  recuperado: { label: "Recuperado", cor: "#10B981" },
+  recorrente: { label: "Recorrente", cor: "#2F9E52" },
+  recuperado: { label: "Recuperado", cor: "#2A6F92" },
   risco: { label: "Em risco", cor: "#F38525" },
-  inativo: { label: "Inativo", cor: "#EF4444" },
-  ativo: { label: "Ativo", cor: "#64748B" },
-  semDados: { label: "—", cor: "#64748B" },
+  inativo: { label: "Inativo", cor: "#C81E4A" },
+  ativo: { label: "Ativo", cor: "#5591B0" },
+  semDados: { label: "—", cor: "#667085" },
 };
 // Classificação do score de relacionamento (0–100) — cor só do indicador.
 const SCORE_CLASSIFICACAO_CORES = {
-  VIP: "#8B5CF6", Frequente: "#10B981", "Em crescimento": "#012E46", "Em risco": "#F38525", Inativo: "#EF4444",
+  VIP: "#8B5CF6", Frequente: "#2F9E52", "Em crescimento": "#012E46", "Em risco": "#F38525", Inativo: "#C81E4A",
 };
 function BadgeCliente({ mapa, chave }) {
   const s = mapa[chave] || { label: chave, cor: "#64748B" };
@@ -9692,10 +9692,10 @@ function IconAcaoCliente({ icone, label, onClick, disabled = false, carregando =
     <button type="button" title={label} aria-label={label} disabled={disabled || carregando}
       onClick={(e) => { e.stopPropagation(); if (!disabled && !carregando) onClick(e); }}
       className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#012E46] focus-visible:ring-offset-1 ${
-        disabled ? "cursor-not-allowed border-[#E2E8F0] bg-white text-[#64748B] opacity-40"
-          : "cursor-pointer border-[#E2E8F0] bg-white text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#012E46]"
+        disabled ? "cursor-not-allowed border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)] opacity-40"
+          : "cursor-pointer border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.04)] hover:text-[#012E46]"
       }`}>
-      {carregando ? <span className="h-3 w-3 animate-spin rounded-full border-2 border-[#E2E8F0] border-t-[#012E46]" /> : icone}
+      {carregando ? <span className="h-3 w-3 animate-spin rounded-full border-2 border-[var(--pp-border)] border-t-[#012E46]" /> : icone}
     </button>
   );
 }
@@ -9716,7 +9716,7 @@ function ClientePerfilPainel({ cliente, onFechar, onWhatsApp, onCopiarTelefone, 
   if (!cliente) return null;
   const c = cliente;
   const iniciais = c.cliente.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("") || "?";
-  const corScore = c.score != null ? (SCORE_CLASSIFICACAO_CORES[c.scoreClassificacao] || "#64748B") : "#CBD5E1";
+  const corScore = c.score != null ? (SCORE_CLASSIFICACAO_CORES[c.scoreClassificacao] || "var(--pp-text-muted)") : "#CBD5E1";
   const pedidosExibidos = verTodosPedidos ? (c.ultimosPedidos || []) : (c.ultimosPedidos || []).slice(0, 5);
 
   const proximaAcao = c.status === "inativo" ? "Enviar oferta de reativação"
@@ -9732,7 +9732,7 @@ function ClientePerfilPainel({ cliente, onFechar, onWhatsApp, onCopiarTelefone, 
       badges={<>
         {c.classificacao === "vip" && <BadgeCliente mapa={CLIENTE_TIER} chave="vip" />}
         <BadgeCliente mapa={CLIENTE_STATUS} chave={c.status} />
-        {c.frequente && <BadgeCliente mapa={{ frequente: { label: "Frequente", cor: "#10B981" } }} chave="frequente" />}
+        {c.frequente && <BadgeCliente mapa={{ frequente: { label: "Frequente", cor: "#2F9E52" } }} chave="frequente" />}
       </>}
       acoes={<>
         <IconAcaoCliente icone={<MessageCircle className="h-4 w-4" />} label={c.telefone ? "Enviar WhatsApp" : "Sem telefone válido cadastrado"} disabled={!telefoneValidoParaBadgeE(c.telefone)} onClick={() => onWhatsApp(c)} />
@@ -9741,30 +9741,30 @@ function ClientePerfilPainel({ cliente, onFechar, onWhatsApp, onCopiarTelefone, 
       </>}
       >
       {/* 3. Score de relacionamento */}
-          <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+          <div className="rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] p-4">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[10px] font-black uppercase tracking-widest text-[#64748B]">Score de relacionamento</p>
+              <p className="text-[10px] font-black uppercase tracking-widest text-[var(--pp-text-muted)]">Score de relacionamento</p>
               {c.scoreClassificacao && <span className="rounded-full px-2 py-0.5 text-[10px] font-black" style={{ background: `${corScore}1A`, color: corScore }}>{c.scoreClassificacao}</span>}
             </div>
             {c.score == null ? (
-              <p className="mt-2 text-xs text-[#94A3B8]">Sem dados suficientes para calcular o score (nenhuma compra paga registrada).</p>
+              <p className="mt-2 text-xs text-[var(--pp-text-muted)]">Sem dados suficientes para calcular o score (nenhuma compra paga registrada).</p>
             ) : (
               <>
                 <div className="mt-2 flex items-end gap-2">
-                  <span className="text-2xl font-black text-[#0D1B2A]">{c.score}</span>
-                  <span className="mb-1 text-xs text-[#64748B]">/ 100</span>
+                  <span className="text-2xl font-black text-[var(--pp-text)]">{c.score}</span>
+                  <span className="mb-1 text-xs text-[var(--pp-text-muted)]">/ 100</span>
                 </div>
-                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#E2E8F0]">
+                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[var(--pp-border)]">
                   <div className="h-full rounded-full transition-all" style={{ width: `${c.score}%`, background: corScore }} />
                 </div>
-                <p className="mt-1.5 text-[10px] text-[#94A3B8]">Baseado em recência, recorrência, ticket e valor acumulado — dados reais deste cliente.</p>
+                <p className="mt-1.5 text-[10px] text-[var(--pp-text-muted)]">Baseado em recência, recorrência, ticket e valor acumulado — dados reais deste cliente.</p>
               </>
             )}
           </div>
 
           {/* 2. Resumo do cliente */}
           <div>
-            <p className="mb-2 text-[10px] font-black uppercase tracking-widest text-[#64748B]">Resumo do cliente</p>
+            <p className="mb-2 text-[10px] font-black uppercase tracking-widest text-[var(--pp-text-muted)]">Resumo do cliente</p>
             <div className="grid grid-cols-2 gap-2.5">
               {[
                 ["Total de pedidos", `${c.totalPedidosVida}`], ["Faturamento acumulado", formatCurrency(c.faturamentoTotal)],
@@ -9773,9 +9773,9 @@ function ClientePerfilPainel({ cliente, onFechar, onWhatsApp, onCopiarTelefone, 
                 ["Tempo médio de permanência", c.tempoMedioPermanencia != null ? formatarDuracaoMin(c.tempoMedioPermanencia) : "—"], ["Canal predominante", c.canalPredominante || "—"],
                 ["Mesa mais utilizada", c.mesaFavorita || "—"], ["Forma de pagamento favorita", c.formaPagamentoFavorita || "—"],
               ].map(([r, v]) => (
-                <div key={r} className="rounded-xl border border-[#E2E8F0] bg-white p-3">
-                  <p className="text-[9px] font-bold uppercase tracking-widest text-[#64748B]">{r}</p>
-                  <p className="mt-0.5 truncate text-sm font-bold text-[#0D1B2A]" title={v}>{v}</p>
+                <div key={r} className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
+                  <p className="text-[9px] font-bold uppercase tracking-widest text-[var(--pp-text-muted)]">{r}</p>
+                  <p className="mt-0.5 truncate text-sm font-bold text-[var(--pp-text)]" title={v}>{v}</p>
                 </div>
               ))}
             </div>
@@ -9783,43 +9783,43 @@ function ClientePerfilPainel({ cliente, onFechar, onWhatsApp, onCopiarTelefone, 
 
           {/* Dados de contato */}
           <div ref={contatoRef}>
-            <p className="mb-2 text-[10px] font-black uppercase tracking-widest text-[#64748B]">Dados de contato</p>
+            <p className="mb-2 text-[10px] font-black uppercase tracking-widest text-[var(--pp-text-muted)]">Dados de contato</p>
             <div className="grid grid-cols-2 gap-2.5">
               {[
                 ["Telefone", c.telefone || "—"], ["WhatsApp", c.telefone || "—"],
                 ["Aniversário", "—"], ["Cidade", "—"],
                 ["Data de cadastro", "—"], ["Maior compra", formatCurrency(c.maiorCompra)],
               ].map(([r, v]) => (
-                <div key={r} className="rounded-xl border border-[#E2E8F0] bg-white p-3">
-                  <p className="text-[9px] font-bold uppercase tracking-widest text-[#64748B]">{r}</p>
-                  <p className="mt-0.5 truncate text-sm font-bold text-[#0D1B2A]" title={v}>{v}</p>
+                <div key={r} className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
+                  <p className="text-[9px] font-bold uppercase tracking-widest text-[var(--pp-text-muted)]">{r}</p>
+                  <p className="mt-0.5 truncate text-sm font-bold text-[var(--pp-text)]" title={v}>{v}</p>
                 </div>
               ))}
             </div>
-            <p className="mt-1.5 text-[10px] text-[#94A3B8]">Aniversário, cidade e data de cadastro não existem no cadastro do cliente hoje (só nome e telefone) — aparecem como "—".</p>
+            <p className="mt-1.5 text-[10px] text-[var(--pp-text-muted)]">Aniversário, cidade e data de cadastro não existem no cadastro do cliente hoje (só nome e telefone) — aparecem como "—".</p>
           </div>
 
           {/* 4. Preferências */}
           <div>
-            <p className="mb-2 text-[10px] font-black uppercase tracking-widest text-[#64748B]">Preferências</p>
+            <p className="mb-2 text-[10px] font-black uppercase tracking-widest text-[var(--pp-text-muted)]">Preferências</p>
             <div className="grid grid-cols-2 gap-2.5">
               {[
                 ["Produto favorito", c.produtoFavorito || "—"], ["Categoria favorita", c.categoriaFavorita || "—"],
                 ["Horário preferido", c.horarioPreferido || "—"], ["Combinação mais comprada", c.parFavorito || "—"],
                 ["Observações", "—"],
               ].map(([r, v]) => (
-                <div key={r} className="rounded-xl border border-[#E2E8F0] bg-white p-3">
-                  <p className="text-[9px] font-bold uppercase tracking-widest text-[#64748B]">{r}</p>
-                  <p className="mt-0.5 truncate text-sm font-bold text-[#0D1B2A]" title={v}>{v}</p>
+                <div key={r} className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
+                  <p className="text-[9px] font-bold uppercase tracking-widest text-[var(--pp-text-muted)]">{r}</p>
+                  <p className="mt-0.5 truncate text-sm font-bold text-[var(--pp-text)]" title={v}>{v}</p>
                 </div>
               ))}
             </div>
-            <p className="mt-1.5 text-[10px] text-[#94A3B8]">Não há campo de observações no cadastro do cliente — sem estrutura existente para adicionar uma nota aqui.</p>
+            <p className="mt-1.5 text-[10px] text-[var(--pp-text-muted)]">Não há campo de observações no cadastro do cliente — sem estrutura existente para adicionar uma nota aqui.</p>
           </div>
 
           {/* 7. Insights e oportunidades */}
           <div>
-            <p className="mb-2 text-[10px] font-black uppercase tracking-widest text-[#64748B]">Insights e oportunidades</p>
+            <p className="mb-2 text-[10px] font-black uppercase tracking-widest text-[var(--pp-text-muted)]">Insights e oportunidades</p>
             <div className="grid grid-cols-2 gap-2.5">
               {[
                 c.status === "risco" && ["Apto para campanha", "Sim — em risco, ainda recuperável"],
@@ -9828,9 +9828,9 @@ function ClientePerfilPainel({ cliente, onFechar, onWhatsApp, onCopiarTelefone, 
                 c.produtoFavorito && ["Produto p/ oferta", c.produtoFavorito],
                 c.horarioPreferido && ["Melhor horário p/ contato", c.horarioPreferido],
               ].filter(Boolean).map(([r, v]) => (
-                <div key={r} className="rounded-xl border border-[#E2E8F0] bg-white p-3">
-                  <p className="text-[9px] font-bold uppercase tracking-widest text-[#64748B]">{r}</p>
-                  <p className="mt-0.5 truncate text-sm font-bold text-[#0D1B2A]">{v}</p>
+                <div key={r} className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
+                  <p className="text-[9px] font-bold uppercase tracking-widest text-[var(--pp-text-muted)]">{r}</p>
+                  <p className="mt-0.5 truncate text-sm font-bold text-[var(--pp-text)]">{v}</p>
                 </div>
               ))}
             </div>
@@ -9840,13 +9840,13 @@ function ClientePerfilPainel({ cliente, onFechar, onWhatsApp, onCopiarTelefone, 
           {/* 5/6. Histórico de pedidos */}
           <div ref={historicoRef}>
             <div className="mb-2 flex items-center justify-between gap-2">
-              <p className="text-[10px] font-black uppercase tracking-widest text-[#64748B]">Histórico de pedidos</p>
+              <p className="text-[10px] font-black uppercase tracking-widest text-[var(--pp-text-muted)]">Histórico de pedidos</p>
               {onExportarHistorico && (
                 <button onClick={() => onExportarHistorico(c)} className="text-[11px] font-bold text-[#012E46] transition hover:text-[#012E46]">Exportar</button>
               )}
             </div>
             {(!c.ultimosPedidos || c.ultimosPedidos.length === 0) ? (
-              <p className="text-xs text-[#94A3B8]">Nenhum pedido encontrado.</p>
+              <p className="text-xs text-[var(--pp-text-muted)]">Nenhum pedido encontrado.</p>
             ) : (
               <>
                 <div className="space-y-1.5">
@@ -9854,19 +9854,19 @@ function ClientePerfilPainel({ cliente, onFechar, onWhatsApp, onCopiarTelefone, 
                     const qtdItens = p.pedidoObj?.items?.reduce((s, it) => s + it.quantity, 0) || 0;
                     const canalMesa = p.pedidoObj?.table || (p.pedidoObj?.command ? "QR Code" : "Balcão");
                     return (
-                      <div key={i} className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-xs">
+                      <div key={i} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-xs">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="min-w-0 truncate font-semibold text-[#0D1B2A]" title={p.quando ? p.quando.toLocaleString("pt-BR") : ""}>{p.quando ? p.quando.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"} · Cupom {p.id}</span>
-                          <span className="shrink-0 font-bold text-[#0D1B2A]">{formatCurrency(p.valor)}</span>
+                          <span className="min-w-0 truncate font-semibold text-[var(--pp-text)]" title={p.quando ? p.quando.toLocaleString("pt-BR") : ""}>{p.quando ? p.quando.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"} · Cupom {p.id}</span>
+                          <span className="shrink-0 font-bold text-[var(--pp-text)]">{formatCurrency(p.valor)}</span>
                         </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#64748B]">
+                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--pp-text-muted)]">
                           <span className={`rounded-full border px-2 py-0.5 text-[9px] font-black ${statusMap[p.status]?.chip}`}>{statusMap[p.status]?.label}</span>
                           <span>{canalMesa}</span>
                           <span>{qtdItens} item(ns)</span>
                           <span>{p.pedidoObj?.pagamentoForma || "Não informado"}</span>
                           {onAbrirCupom && (
                             <button onClick={() => onAbrirCupom(p.pedidoObj)} title="Ver cupom" aria-label="Ver detalhe deste cupom"
-                              className="ml-auto rounded-lg border border-[#E2E8F0] px-2 py-1 text-[10px] font-bold text-[#012E46] transition hover:bg-[#E8EDF0]">Ver cupom</button>
+                              className="ml-auto rounded-lg border border-[var(--pp-border)] px-2 py-1 text-[10px] font-bold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.06)]">Ver cupom</button>
                           )}
                         </div>
                       </div>
@@ -9874,7 +9874,7 @@ function ClientePerfilPainel({ cliente, onFechar, onWhatsApp, onCopiarTelefone, 
                   })}
                 </div>
                 {!verTodosPedidos && c.ultimosPedidos.length > 5 && (
-                  <button onClick={() => setVerTodosPedidos(true)} className="mt-2 w-full rounded-xl border border-[#E2E8F0] py-2 text-xs font-bold text-[#012E46] transition hover:bg-[#E8EDF0]">Ver todos ({c.ultimosPedidos.length})</button>
+                  <button onClick={() => setVerTodosPedidos(true)} className="mt-2 w-full rounded-xl border border-[var(--pp-border)] py-2 text-xs font-bold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.06)]">Ver todos ({c.ultimosPedidos.length})</button>
                 )}
               </>
             )}
