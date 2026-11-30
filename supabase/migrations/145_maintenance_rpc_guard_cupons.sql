@@ -2,6 +2,12 @@
 --  145 — Guard do Maintenance Write Fence nas RPCs administrativas
 --  de cupons.
 --
+--  Escopo-release: hml
+--
+--  Depende de public.app_assert_business_write_allowed (migration
+--  142), que é HML-only — por isso esta migration também fica só em
+--  HML por enquanto.
+--
 --  Recria via CREATE OR REPLACE somente:
 --    app_criar_cupom(bigint, text, text, text, numeric, numeric,
 --      integer, timestamptz, timestamptz, boolean, text, time, time)

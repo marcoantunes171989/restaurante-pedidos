@@ -2,6 +2,12 @@
 --  148 — Guard do Maintenance Write Fence no heartbeat de
 --  dispositivo (onda B10-B).
 --
+--  Escopo-release: hml
+--
+--  Depende de public.app_assert_business_write_allowed (migration
+--  142), que é HML-only — por isso esta migration também fica só em
+--  HML por enquanto.
+--
 --  Recria via CREATE OR REPLACE somente:
 --    app_dispositivo_registrar(text, text, text, text, boolean,
 --      text, bigint, uuid)

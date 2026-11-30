@@ -2,6 +2,12 @@
 --  146 — Guard do Maintenance Write Fence nas RPCs administrativas
 --  de produtos.
 --
+--  Escopo-release: hml
+--
+--  Depende de public.app_assert_business_write_allowed (migration
+--  142), que é HML-only — por isso esta migration também fica só em
+--  HML por enquanto.
+--
 --  Recria via CREATE OR REPLACE somente:
 --    app_criar_produto(bigint, jsonb)
 --    app_atualizar_produto(bigint, jsonb)

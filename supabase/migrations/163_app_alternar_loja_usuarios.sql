@@ -1,6 +1,12 @@
 -- ════════════════════════════════════════════════════════════
 --  163 — app_alternar_loja_usuarios (R23-B6M1N-M3).
 --
+--  Escopo-release: hml
+--
+--  A função chama public.app_assert_business_write_allowed (migration
+--  142), que é HML-only — aplicar em PROD deixaria essa RPC quebrada
+--  em runtime (função inexistente). Fica só em HML por enquanto.
+--
 --  PROPOSTA, NÃO EXECUTADA. Não aplicar em DEV/HML/PROD sem
 --  autorização humana explícita e sem passar por
 --  docs/dev/RELEASE_CHECKLIST.md. Ver docs/dev/

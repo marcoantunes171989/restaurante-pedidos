@@ -2,6 +2,12 @@
 --  147 — Guard do Maintenance Write Fence nas últimas 3 RPCs
 --  administrativas (onda B9 final).
 --
+--  Escopo-release: hml
+--
+--  Depende de public.app_assert_business_write_allowed (migration
+--  142), que é HML-only — por isso esta migration também fica só em
+--  HML por enquanto.
+--
 --  Recria via CREATE OR REPLACE somente:
 --    app_atualizar_loja(bigint, jsonb)
 --    app_evento_acesso_excluir(uuid)

@@ -2,6 +2,12 @@
 --  143 — Allowlist inicial do Maintenance Write Fence nas RPCs
 --  administrativas aprovadas.
 --
+--  Escopo-release: hml
+--
+--  Depende de public.app_assert_business_write_allowed (migration
+--  142), que é HML-only — por isso esta migration também fica só em
+--  HML por enquanto.
+--
 --  Recria via CREATE OR REPLACE somente:
 --    app_criar_mesa(bigint,integer,text,integer,text,text,boolean,boolean)
 --    app_atualizar_mesa(bigint,integer,text,integer,text,text,boolean,boolean,boolean)
