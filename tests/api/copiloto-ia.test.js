@@ -5,6 +5,10 @@ import handler from "../../api/copiloto-ia.js";
 // Gate REL-02C-SUPA-ISO-D — comprova que /api/copiloto-ia não usa mais
 // URL/anon key fixas de produção como fallback na validação de sessão, e
 // falha fechado (sem fetch ao Supabase) quando a configuração está ausente.
+//
+// Copiloto com tool-use real: também comprova que a loja/perfil é sempre
+// resolvida no servidor (nunca confiando em nada vindo do cliente) e que
+// um perfil sem ferramentas liberadas nunca chega a chamar a Anthropic.
 // ════════════════════════════════════════════════════════════
 
 function makeReq(body, { token = "jwt-usuario" } = {}) {
@@ -32,12 +36,16 @@ beforeEach(() => {
   delete process.env.VITE_SUPABASE_URL;
   delete process.env.SUPABASE_ANON_KEY;
   delete process.env.VITE_SUPABASE_ANON_KEY;
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   delete process.env.ANTHROPIC_API_KEY;
+  delete process.env.SUPABASE_URL;
+  delete process.env.SUPABASE_ANON_KEY;
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 });
 
 describe("copiloto-ia — falha fechada sem configuração do Supabase", () => {
@@ -92,7 +100,7 @@ describe("copiloto-ia — precedência de configuração", () => {
       if (urlStr === "https://hml-correta.supabase.co/auth/v1/user") {
         return { ok: true, json: async () => ({ id: "u1" }) };
       }
-      // rota da Anthropic não mockada aqui — o que importa é a chamada de sessão.
+      // rota da Anthropic/REST não mockada aqui — o que importa é a chamada de sessão.
       return { ok: false, status: 500, json: async () => ({}) };
     });
     vi.stubGlobal("fetch", fn);
@@ -107,21 +115,78 @@ describe("copiloto-ia — precedência de configuração", () => {
   });
 });
 
-describe("copiloto-ia — configuração válida mantém o comportamento (sessão + IA)", () => {
-  it("com Supabase e Anthropic configurados, retorna resultado estruturado", async () => {
+describe("copiloto-ia — resolução de loja/perfil (sempre no servidor)", () => {
+  it("sem SUPABASE_SERVICE_ROLE_KEY: não resolve loja/perfil e falha fechado (403)", async () => {
     process.env.SUPABASE_URL = "https://hml-x.supabase.co";
     process.env.SUPABASE_ANON_KEY = "anon-teste";
 
     const fn = vi.fn(async (url) => {
       const urlStr = String(url);
       if (urlStr === "https://hml-x.supabase.co/auth/v1/user") {
-        return { ok: true, json: async () => ({ id: "u1" }) };
+        return { ok: true, json: async () => ({ id: "u1", email: "gestor@teste.com" }) };
+      }
+      throw new Error(`Unmocked fetch: ${urlStr}`);
+    });
+    vi.stubGlobal("fetch", fn);
+
+    const res = makeRes();
+    await handler(makeReq(perguntaValida), res);
+
+    expect(res.statusCode).toBe(403);
+  });
+
+  it("perfil sem ferramentas liberadas (ex.: Cliente) nunca chama a Anthropic", async () => {
+    process.env.SUPABASE_URL = "https://hml-x.supabase.co";
+    process.env.SUPABASE_ANON_KEY = "anon-teste";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "service-teste";
+
+    const fn = vi.fn(async (url) => {
+      const urlStr = String(url);
+      if (urlStr === "https://hml-x.supabase.co/auth/v1/user") {
+        return { ok: true, json: async () => ({ id: "u1", email: "cliente@teste.com" }) };
+      }
+      if (urlStr.startsWith("https://hml-x.supabase.co/rest/v1/tab_usuarios")) {
+        return { ok: true, json: async () => ([{ id: 2, loja_id: 10, perfil: "Cliente", nome: "Cliente Teste", super_admin: false, ativo: true }]) };
+      }
+      throw new Error(`Unmocked fetch: ${urlStr}`);
+    });
+    vi.stubGlobal("fetch", fn);
+
+    const res = makeRes();
+    await handler(makeReq(perguntaValida), res);
+
+    expect(res.statusCode).toBe(200);
+    expect(res._body.restrito).toBe(true);
+    expect(fn).not.toHaveBeenCalledWith("https://api.anthropic.com/v1/messages", expect.anything());
+  });
+});
+
+describe("copiloto-ia — configuração válida mantém o comportamento (sessão + loja + IA)", () => {
+  it("com Supabase e Anthropic configurados, resolve a loja do Gestor e retorna resultado estruturado", async () => {
+    process.env.SUPABASE_URL = "https://hml-x.supabase.co";
+    process.env.SUPABASE_ANON_KEY = "anon-teste";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "service-teste";
+
+    let chamadasAnthropic = 0;
+    const fn = vi.fn(async (url) => {
+      const urlStr = String(url);
+      if (urlStr === "https://hml-x.supabase.co/auth/v1/user") {
+        return { ok: true, json: async () => ({ id: "u1", email: "gestor@teste.com" }) };
+      }
+      if (urlStr.startsWith("https://hml-x.supabase.co/rest/v1/tab_usuarios")) {
+        return { ok: true, json: async () => ([{ id: 1, loja_id: 10, perfil: "Gestor", nome: "Gestor Teste", super_admin: false, ativo: true }]) };
       }
       if (urlStr === "https://api.anthropic.com/v1/messages") {
+        chamadasAnthropic += 1;
+        if (chamadasAnthropic === 1) {
+          // 1ª rodada (coleta): a IA decide não chamar nenhuma ferramenta.
+          return { ok: true, json: async () => ({ model: "claude-haiku-5-5", content: [{ type: "text", text: "ok" }], stop_reason: "end_turn" }) };
+        }
+        // Chamada final: resposta estruturada forçada.
         return {
           ok: true,
           json: async () => ({
-            model: "claude-opus-4-8",
+            model: "claude-haiku-5-5",
             content: [{
               type: "tool_use",
               name: "responder_gestor",
@@ -142,6 +207,7 @@ describe("copiloto-ia — configuração válida mantém o comportamento (sessã
 
     expect(res.statusCode).toBe(200);
     expect(res._body.resultado.summary).toBe("ok");
+    expect(chamadasAnthropic).toBe(2);
   });
 });
 
