@@ -1,6 +1,12 @@
 -- ════════════════════════════════════════════════════════════
 --  140 — Schema base do Maintenance Write Fence.
 --
+--  Escopo-release: hml
+--
+--  A marca "Escopo-release: hml" acima diz ao fluxo automático de
+--  promoção (RELEASE-AUTO-07) para NUNCA enviar esta migration ao
+--  PROD — ela ainda é HML-only (ver ESCOPO NEGATIVO abaixo).
+--
 --  Control plane server-side do estado de manutenção (singleton
 --  global) + timeline append-only de eventos + view pública
 --  read-only com projeção mínima segura.

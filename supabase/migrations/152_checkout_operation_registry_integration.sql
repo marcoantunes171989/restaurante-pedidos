@@ -1,6 +1,12 @@
 -- ════════════════════════════════════════════════════════════
 --  152 — Integração CHECKOUT com Operation Registry (B11-C2-I1).
 --
+--  Escopo-release: hml
+--
+--  A marca "Escopo-release: hml" acima diz ao fluxo automático de
+--  promoção (RELEASE-AUTO-07) para NUNCA enviar esta migration ao
+--  PROD — ela ainda é HML-only (ver ESCOPO NEGATIVO abaixo).
+--
 --  Cria a tabela de claims históricas e exatamente 5 RPCs
 --  públicas tipadas. NÃO substitui cupom_consumir,
 --  app_pedido_marcar_pago nem app_baixar_estoque_produto.

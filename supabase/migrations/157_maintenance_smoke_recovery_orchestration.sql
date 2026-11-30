@@ -1,6 +1,12 @@
 -- ════════════════════════════════════════════════════════════
 --  157 — Maintenance / Smoke + Recovery Orchestration (B16-A2).
 --
+--  Escopo-release: hml
+--
+--  A marca "Escopo-release: hml" acima diz ao fluxo automático de
+--  promoção (RELEASE-AUTO-07) para NUNCA enviar esta migration ao
+--  PROD — ela ainda é HML-only (ver ESCOPO NEGATIVO abaixo).
+--
 --  Introduz as 3 RPCs públicas do recorte B16 e amplia a allowlist
 --  da fail existente para aceitar RECOVERING como source adicional:
 --

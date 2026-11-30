@@ -1,6 +1,12 @@
 -- ════════════════════════════════════════════════════════════
 --  160 — Production Database Orchestrator foundation (PDB-I1A).
 --
+--  Escopo-release: hml
+--
+--  A marca "Escopo-release: hml" acima diz ao fluxo automático de
+--  promoção (RELEASE-AUTO-07) para NUNCA enviar esta migration ao
+--  PROD — ela ainda é HML-only (ver ESCOPO NEGATIVO abaixo).
+--
 --  Data model estrutural + extensão segura do contrato de
 --  manutenção. DDL-only. Sem DML de negócio, sem seed, sem RPC
 --  de backup/migration, sem executor, sem apply.

@@ -1,6 +1,12 @@
 -- ════════════════════════════════════════════════════════════
 --  159 — Maintenance / Abort + Reopen Orchestration (B17-I1).
 --
+--  Escopo-release: hml
+--
+--  A marca "Escopo-release: hml" acima diz ao fluxo automático de
+--  promoção (RELEASE-AUTO-07) para NUNCA enviar esta migration ao
+--  PROD — ela ainda é HML-only (ver ESCOPO NEGATIVO abaixo).
+--
 --  Introduz as 2 RPCs públicas do recorte B17:
 --
 --    public.app_maintenance_orchestration_abort(...)
