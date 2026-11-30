@@ -13,7 +13,7 @@ const METRIC_ICONS = {
 export default function SegmentsSection() {
 
   return (
-    <section id="segmentos" className="section scroll-mt-24 overflow-hidden bg-white">
+    <section id="segmentos" className="section scroll-mt-24 overflow-hidden bg-[#EEEEEE]">
       <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 lg:grid-cols-2 lg:gap-14 lg:px-8">
         <div>
           <SectionHeading
@@ -32,7 +32,7 @@ export default function SegmentsSection() {
                   as="li"
                   key={item.titulo}
                   delay={i * 55}
-                  className="rounded-2xl border border-[#012E46]/10 bg-[#EEEEEE]/60 px-4 py-4"
+                  className="rounded-2xl border border-[#012E46]/10 bg-white px-4 py-4"
                 >
                   <span className="inline-flex text-[#F38525]">
                     <Icon className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />

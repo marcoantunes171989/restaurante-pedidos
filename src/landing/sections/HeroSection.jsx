@@ -4,11 +4,12 @@ import {
   Globe2,
   HeartHandshake,
   MessageCircle,
+  Receipt,
   Play,
   ShieldCheck,
   Wallet,
 } from "lucide-react";
-import { Botao, LegendaTelaReal, MolduraCelular, MolduraComputador, Picture, Reveal } from "../ui";
+import { Botao, Picture, Reveal } from "../ui";
 import { goTo } from "../utils";
 import { HERO, NOME_SISTEMA } from "../content";
 import { linkWhatsappConsultor } from "../../config/contato";
@@ -19,6 +20,7 @@ const TRUST_ICONS = {
   shield: ShieldCheck,
   heartHandshake: HeartHandshake,
   messageCircle: MessageCircle,
+  receipt: Receipt,
 };
 
 const KPI_ICONS = {
@@ -57,8 +59,8 @@ export default function HeroSection() {
         }}
       />
 
-      <div className="mx-auto grid min-h-[100svh] max-w-7xl items-center gap-12 px-5 pb-16 pt-28 sm:pt-32 lg:grid-cols-[1fr_1.05fr] lg:gap-10 lg:px-8 lg:pb-20">
-        <div className="relative z-10 max-w-2xl">
+      <div className="mx-auto flex min-h-[100svh] max-w-7xl flex-col justify-center px-5 pb-16 pt-28 sm:pt-32 lg:px-8 lg:pb-20">
+        <div className="relative z-10 max-w-3xl">
           <Reveal>
             <h1 className="pp-landing-display text-[clamp(2.25rem,1.35rem+4vw,4.5rem)] leading-[1.05] tracking-[0.01em]">
               <span className="block text-[#F38525]">{HERO.destaqueLaranja}</span>
@@ -148,24 +150,6 @@ export default function HeroSection() {
             </ul>
           </Reveal>
         </div>
-
-        <Reveal delay={160} className="relative z-10 mx-auto w-full max-w-xl lg:max-w-none">
-          <div className="relative pb-6 pr-[14%] sm:pr-[16%]">
-            <MolduraComputador
-              src={HERO.telaComputador}
-              alt="Tela real da Venda PDV do Pedido Prime no computador, com o mapa de mesas e a conta aberta"
-              loading="eager"
-              fetchPriority="high"
-            />
-            <MolduraCelular
-              src={HERO.telaCelular}
-              alt="Tela real do cardápio digital do Pedido Prime no celular"
-              loading="eager"
-              className="absolute bottom-0 right-0 w-[30%] max-w-[190px]"
-            />
-          </div>
-          <LegendaTelaReal claro className="mt-3 text-center lg:text-left" />
-        </Reveal>
       </div>
     </section>
   );

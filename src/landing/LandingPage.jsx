@@ -5,6 +5,7 @@ import { linkWhatsappConsultor } from "../config/contato";
 import LandingHeader from "./sections/LandingHeader";
 import HeroSection from "./sections/HeroSection";
 import SolutionsSection from "./sections/SolutionsSection";
+import FiscalSection from "./sections/FiscalSection";
 import ProductFlowSection from "./sections/ProductFlowSection";
 import OperationOverviewSection from "./sections/OperationOverviewSection";
 import CapabilitiesSection from "./sections/CapabilitiesSection";
@@ -34,6 +35,7 @@ export default function LandingPage({ navigate }) {
       <main>
         <HeroSection />
         <SolutionsSection />
+        <FiscalSection />
         <OperationOverviewSection />
         <ProductFlowSection />
         <BenefitsSection />

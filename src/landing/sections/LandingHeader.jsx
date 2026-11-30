@@ -63,11 +63,11 @@ export default function LandingHeader({ onEntrar, transparente = false }) {
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
       <nav className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-5 py-3.5 lg:px-8">
-        <button type="button" onClick={() => irPara("topo")} className="cursor-pointer">
+        <button type="button" onClick={() => irPara("topo")} aria-label="Pedido Prime — voltar ao início" className="flex min-h-[44px] cursor-pointer items-center">
           <Wordmark escuro />
         </button>
 
-        <div className="hidden items-center gap-1 lg:flex">
+        <div className="hidden items-center gap-1 xl:flex">
           {NAV.map((n) => {
             const on = ativo === n.id;
             return (
@@ -75,7 +75,7 @@ export default function LandingHeader({ onEntrar, transparente = false }) {
                 key={n.id}
                 type="button"
                 onClick={() => irPara(n.id)}
-                className={`relative rounded-lg px-3 py-2 text-sm font-medium uppercase tracking-[0.1em] transition ${
+                className={`relative whitespace-nowrap rounded-lg px-2 py-2 text-xs font-medium uppercase tracking-[0.08em] transition 2xl:px-3 2xl:text-sm ${
                   on ? "text-[#F38525]" : "text-white/90 hover:bg-white/10 hover:text-white"
                 }`}
               >
@@ -104,7 +104,7 @@ export default function LandingHeader({ onEntrar, transparente = false }) {
           <Botao
             variant="primary"
             href={linkWhatsappConsultor(`Olá! Gostaria de falar com um especialista sobre o ${NOME_SISTEMA}.`)}
-            className="!min-h-[44px] !rounded-lg !px-5 !py-2.5 !text-xs !uppercase !tracking-[0.08em]"
+            className="!min-h-[44px] !whitespace-nowrap !rounded-lg !px-5 !py-2.5 !text-xs !uppercase !tracking-[0.08em]"
           >
             Fale com especialista
           </Botao>
@@ -115,14 +115,14 @@ export default function LandingHeader({ onEntrar, transparente = false }) {
           onClick={() => setMenuAberto((a) => !a)}
           aria-label={menuAberto ? "Fechar menu" : "Abrir menu"}
           aria-expanded={menuAberto}
-          className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/30 text-white lg:hidden"
+          className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/30 text-white xl:hidden"
         >
           {menuAberto ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </nav>
 
       {menuAberto ? (
-        <div className="border-t border-white/10 bg-[#012E46] px-5 pb-5 pt-2 lg:hidden">
+        <div className="border-t border-white/10 bg-[#012E46] px-5 pb-5 pt-2 xl:hidden">
           <div className="grid gap-1">
             {NAV.map((n) => (
               <button

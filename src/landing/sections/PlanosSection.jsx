@@ -20,7 +20,7 @@ export default function PlanosSection() {
   const [selecionadoId, setSelecionadoId] = useState(planoInicial);
 
   return (
-    <section id="planos" className="section scroll-mt-24 bg-white">
+    <section id="planos" className="section scroll-mt-24 bg-[#EEEEEE]">
       <div className="mx-auto max-w-7xl px-5 lg:px-8">
         <SectionHeading
           badge="Soluções"
@@ -29,7 +29,7 @@ export default function PlanosSection() {
           desc="Cada restaurante tem uma rotina, estrutura e necessidade diferente. Conheça a plataforma em uma apresentação personalizada e descubra a configuração mais adequada para o seu negócio."
         />
 
-        <div className="mt-12 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="-mx-5 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-3 pt-6 [scrollbar-width:none] sm:mx-0 sm:mt-12 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 sm:pt-0 xl:grid-cols-4 [&::-webkit-scrollbar]:hidden">
           {planosPedidoPrime.map((p) => {
             const Icone = ICONE_PLANO[p.ico] || ICONE_PLANO.phone;
             const selecionado = selecionadoId === p.id;
@@ -37,7 +37,7 @@ export default function PlanosSection() {
               <article
                 key={p.id}
                 data-selected={selecionado}
-                className="pp-plan-card relative flex flex-col rounded-2xl border-2 p-5 transition sm:p-6"
+                className="pp-plan-card relative flex w-[85%] shrink-0 snap-center flex-col rounded-2xl border-2 p-5 transition sm:w-auto sm:p-6"
               >
                 <div className="relative flex flex-1 cursor-pointer flex-col" onClick={() => setSelecionadoId(p.id)}>
                   {selecionado ? (
@@ -50,7 +50,7 @@ export default function PlanosSection() {
                     aria-pressed={selecionado}
                     aria-label={`${selecionado ? "Solução selecionada" : "Selecionar solução"} ${p.nome}`}
                     onClick={() => setSelecionadoId(p.id)}
-                    className={`absolute right-0 top-0 flex h-9 w-9 items-center justify-center rounded-full border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F38525] focus-visible:ring-offset-2 ${
+                    className={`absolute -right-1 -top-1 flex h-11 w-11 items-center justify-center rounded-full border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F38525] focus-visible:ring-offset-2 ${
                       selecionado
                         ? "border-[#012E46] bg-[#012E46] text-white"
                         : "border-[#012E46]/20 bg-white text-[#012E46] hover:border-[#F38525] hover:text-[#F38525]"
@@ -69,7 +69,7 @@ export default function PlanosSection() {
                   >
                     <Icone className="h-5 w-5" />
                   </span>
-                  <h3 className="mt-4 pr-10 text-xl font-bold text-[#012E46]">{p.nome}</h3>
+                  <h3 className="mt-4 pr-12 text-xl font-bold text-[#012E46]">{p.nome}</h3>
                   <p className="mt-1 min-h-[3.25rem] text-sm leading-6 text-[#012E46]/70">{p.desc}</p>
                   <p className="mt-4 min-h-[3.5rem] text-base font-bold leading-6 text-[#012E46]">
                     Solução personalizada para sua operação
@@ -99,6 +99,7 @@ export default function PlanosSection() {
             );
           })}
         </div>
+        <p className="mt-2 text-center text-xs font-semibold text-[#F38525] sm:hidden" aria-hidden="true">Deslize para ver as soluções →</p>
         <Reveal className="mt-8 text-center text-sm text-[#012E46]/65">
           Fale com um consultor para entender a configuração mais adequada para o seu negócio.
         </Reveal>

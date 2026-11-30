@@ -1,6 +1,6 @@
-import { BarChart3, Bot, Boxes, HeartHandshake, LayoutDashboard, ReceiptText, ScanLine, ShieldCheck, Utensils, Wallet } from "lucide-react";
+import { BarChart3, Bike, Bot, Boxes, HeartHandshake, LayoutDashboard, ReceiptText, ScanLine, ShieldCheck, Utensils, Wallet } from "lucide-react";
 import { CardTitle, Reveal, SectionHeading } from "../ui";
-import { RECURSOS_PRODUTO } from "../content";
+import { EM_BREVE, RECURSOS_PRODUTO } from "../content";
 
 const ICONS = { layoutDashboard: LayoutDashboard, utensils: Utensils, scanLine: ScanLine, boxes: Boxes, heartHandshake: HeartHandshake, barChart3: BarChart3, receiptText: ReceiptText, shieldCheck: ShieldCheck, wallet: Wallet, bot: Bot };
 
@@ -26,6 +26,15 @@ export default function CapabilitiesSection() {
             );
           })}
         </div>
+
+        <Reveal className="mt-6 flex flex-col items-start gap-4 rounded-2xl border border-[#F38525]/40 bg-white p-5 sm:flex-row sm:items-center">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F38525] text-[#012E46]"><Bike className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" /></span>
+          <div className="flex-1">
+            <p className="inline-flex rounded-full bg-[#012E46] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-white">{EM_BREVE.selo}</p>
+            <CardTitle className="mt-2">{EM_BREVE.titulo}</CardTitle>
+            <p className="mt-1 text-sm leading-6 text-[#012E46]/68">{EM_BREVE.desc}</p>
+          </div>
+        </Reveal>
       </div>
     </section>
   );

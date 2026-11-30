@@ -8,6 +8,7 @@ export const NOME_SISTEMA = "Pedido Prime";
 export const NAV = [
   { label: "Início", id: "topo" },
   { label: "Plataforma", id: "solucoes" },
+  { label: "Nota fiscal", id: "nota-fiscal" },
   { label: "Como funciona", id: "como-funciona" },
   { label: "Soluções", id: "planos" },
   { label: "FAQ", id: "faq" },
@@ -34,14 +35,11 @@ export const HERO = {
   indicadores: [
     { label: "100% em nuvem", icon: "cloud" },
     { label: "Celular, tablet e computador", icon: "globe" },
-    { label: "Acesso por função", icon: "shield" },
+    { label: "NFC-e e NF-e na venda", icon: "receipt" },
     { label: "Atendimento pelo WhatsApp", icon: "messageCircle" },
   ],
   // Foto de fundo do cabeçalho (ambiente, mantida a pedido).
   bg: "/img/landing/hero-mockup-operacao.webp",
-  // Capturas reais (dados de demonstração) — ver docs/landing-entrega.md.
-  telaComputador: "/img/landing/telas/pdv-desktop.webp",
-  telaCelular: "/img/landing/telas/cardapio-celular.webp",
 };
 
 // Capturas reais das telas atuais do sistema (dados fictícios de demonstração).
@@ -77,8 +75,8 @@ export const SOLUCOES = {
     },
     {
       icon: "barChart3",
-      titulo: "Relatórios e Indicadores",
-      desc: "Visão clara de vendas, ticket médio e desempenho para decidir com segurança.",
+      titulo: "Relatórios Gerenciais",
+      desc: "Relatórios de todos os processos: vendas, caixa, estoque, clientes, notas fiscais e auditoria.",
     },
     {
       icon: "package",
@@ -151,12 +149,43 @@ export const RECURSOS_PRODUTO = {
     { icon: "scanLine", titulo: "Cardápio QR e autoatendimento", desc: "Ofereça cardápio digital para o cliente e atendimento em tablets e smartphones." },
     { icon: "boxes", titulo: "Produtos e estoque", desc: "Cadastre produtos, adicionais e categorias, com baixa de estoque vinculada às vendas." },
     { icon: "heartHandshake", titulo: "CRM e fidelidade", desc: "Conheça a recorrência dos clientes e trabalhe pontos, recompensas, promoções e cupons." },
-    { icon: "barChart3", titulo: "Dashboard e relatórios", desc: "Visualize vendas, operação, comandas e desempenho para decidir com mais segurança." },
-    { icon: "receiptText", titulo: "Módulo fiscal", desc: "Cadastros tributários (NCM, CFOP, ICMS, PIS, COFINS), emissão e cancelamento de NFC-e e NF-e e consulta dos XMLs, conforme a configuração de cada loja." },
+    { icon: "barChart3", titulo: "Relatórios gerenciais", desc: "Relatórios de todos os processos: vendas e margem, mesas e comandas, estoque, clientes, permanência, satisfação, financeiro, fidelidade, notas fiscais e auditoria." },
+    { icon: "receiptText", titulo: "NFC-e e NF-e na venda", desc: "A nota é emitida automaticamente ao finalizar a venda, conforme a configuração da loja. Cancelamento, XMLs e cadastros tributários no mesmo sistema." },
     { icon: "wallet", titulo: "Financeiro e caixa", desc: "Fechamento de caixa, sangrias e suprimentos, lançamentos, contas a pagar e contas a receber." },
     { icon: "bot", titulo: "Copiloto de gestão", desc: "Pergunte sobre vendas, produtos e estoque da loja e receba a resposta a partir dos dados do sistema.", selo: "A partir do plano Profissional" },
     { icon: "shieldCheck", titulo: "Usuários e permissões", desc: "Defina acessos por função e mantenha cada equipe focada no que precisa executar." },
   ],
+};
+
+// Destaque fiscal — comprovado em src/pages/pdv/CashierPdv.jsx e src/lib/fiscal/*.
+export const FISCAL = {
+  badge: "Nota fiscal sem retrabalho",
+  titulo: "NFC-e e NF-e emitidas",
+  tituloAccent: "direto da venda.",
+  desc: "Ao finalizar a venda no PDV, o Pedido Prime emite a nota fiscal automaticamente, conforme a configuração da sua loja. Sem digitar tudo de novo em outro sistema.",
+  etapas: [
+    { icon: "shoppingCart", titulo: "Venda finalizada", desc: "O pagamento é registrado no PDV: mesa, comanda, balcão ou delivery." },
+    { icon: "receipt", titulo: "Nota emitida automaticamente", desc: "NFC-e ou NF-e, de acordo com a configuração fiscal da loja." },
+    { icon: "fileCheck", titulo: "DANFE e XML prontos", desc: "Imprima o documento e envie o XML por e-mail ou WhatsApp." },
+  ],
+  recursos: [
+    "Emissão automática a partir da venda",
+    "Contingência com reenvio automático",
+    "Cancelamento de NFC-e e NF-e",
+    "XMLs guardados e enviados por e-mail ou WhatsApp",
+    "Consulta da nota na SEFAZ",
+    "Venda Balcão para emitir a nota depois",
+    "Cadastros tributários: NCM, CFOP, ICMS, PIS e COFINS",
+    "Tributos aproximados (IBPT) na nota",
+  ],
+  observacao: "A emissão segue a configuração fiscal de cada loja (certificado digital e dados do emitente). A NF-e está disponível para estabelecimentos de São Paulo.",
+};
+
+// Anúncio de recurso futuro (pedido do responsável em 29/11/2026).
+export const EM_BREVE = {
+  selo: "Em breve",
+  titulo: "Integração com iFood e 99Food",
+  desc: "Os pedidos dos aplicativos de delivery integrados à operação do Pedido Prime.",
 };
 
 export const EXPERIENCIA_POR_PERFIL = {
@@ -184,6 +213,8 @@ export const FAQ = {
     { pergunta: "É possível trabalhar com mesas, comandas e balcão?", resposta: "Sim. A operação contempla pedidos por mesa, comanda e balcão, além de recursos de PDV, transferência de mesa, separação de itens e fechamento de conta." },
     { pergunta: "Os pedidos podem ser separados entre cozinha e bar?", resposta: "Sim. Produtos podem ser vinculados a setores de produção, permitindo organizar filas de cozinha e bar e direcionar impressões para cada setor configurado." },
     { pergunta: "O Pedido Prime possui cardápio digital e QR Code?", resposta: "Sim. O projeto inclui cardápio público, acesso por QR Code e experiências para tablet e smartphone, integradas ao fluxo de pedidos do estabelecimento." },
+    { pergunta: "O Pedido Prime emite nota fiscal?", resposta: "Sim. A NFC-e e a NF-e são emitidas a partir da venda, de forma automática, conforme a configuração da loja. O sistema também faz cancelamento, guarda os XMLs (com envio por e-mail e WhatsApp) e, se a SEFAZ estiver fora do ar, emite em contingência e reenvia sozinho. A NF-e está disponível para estabelecimentos de São Paulo." },
+    { pergunta: "Há integração com iFood e 99Food?", resposta: "Está em desenvolvimento e chega em breve. Fale com um consultor para saber mais." },
     { pergunta: "Há recursos para relacionamento e fidelização?", resposta: "Sim. A plataforma reúne cadastro e histórico de clientes, CRM, promoções, cupons e programa de fidelidade com regras de pontos e recompensas." },
     { pergunta: "Como funcionam implantação, suporte e valores?", resposta: "A equipe realiza uma apresentação inicial para entender estrutura, quantidade de pontos de atendimento, setores e recursos necessários. A partir desse diagnóstico, orienta a configuração, implantação e proposta comercial mais adequadas." },
   ],
@@ -298,7 +329,7 @@ export const FOOTER = {
       links: [
         { label: "Painel de cozinha", id: "dispositivos" },
         { label: "Cardápio digital", id: "dispositivos" },
-        { label: "Módulo fiscal", id: "recursos" },
+        { label: "Nota fiscal (NFC-e e NF-e)", id: "nota-fiscal" },
         { label: "Financeiro", id: "recursos" },
         { label: "Copiloto de gestão", id: "recursos" },
       ],

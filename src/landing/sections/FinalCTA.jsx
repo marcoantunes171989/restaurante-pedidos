@@ -37,7 +37,7 @@ export default function FinalCTA() {
               )}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm font-semibold text-white/85 underline decoration-white/35 underline-offset-4 transition hover:text-white hover:decoration-white"
+              className="inline-flex min-h-[44px] items-center text-sm font-semibold text-white/85 underline decoration-white/35 underline-offset-4 transition hover:text-white hover:decoration-white"
             >
               {CTA_FINAL.ctaSecundario}
             </a>

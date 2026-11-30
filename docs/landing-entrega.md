@@ -66,9 +66,35 @@ Por que não usar só HML: as lojas demo de HML têm itens de teste ("teste123",
 - **Rodapé:** saíram os links que não levavam a lugar nenhum ("Integrações", "Status", "Vídeos e tutoriais").
 - **Preços:** continuam **fora** da landing ("Solução personalizada"), como já estava.
 
+### Pedidos do responsável em 29/11 (2ª rodada)
+- **Ênfase na nota fiscal:**
+  - Nova seção **"NFC-e e NF-e emitidas direto da venda"** (`sections/FiscalSection.jsx`), logo depois de "Soluções", com o fluxo Venda finalizada → Nota emitida automaticamente → DANFE e XML.
+  - Novo item **"Nota fiscal"** no menu, indicador **"NFC-e e NF-e na venda"** no topo, pergunta no FAQ e link no rodapé.
+  - Comprovado no código: a nota sai quando o pagamento é gravado no PDV, conforme a configuração da loja (`src/pages/pdv/CashierPdv.jsx`); com a SEFAZ fora, há contingência e reenvio automático (`src/lib/fiscal/emissaoPdv.js`).
+  - Ressalva mantida em letra pequena: a NF-e está disponível para estabelecimentos de São Paulo.
+- **Em breve — iFood e 99Food:** bloco com selo "Em breve" abaixo dos recursos e pergunta no FAQ. É um anúncio de recurso **futuro**, a pedido; ainda não existe no código, e o texto não promete detalhes de funcionamento.
+- **Relatórios gerenciais:** o card de recursos e o de soluções agora dizem "relatórios de todos os processos". Lista real no código: visão geral, vendas e margem, cupom/mesa/comanda, estoque, clientes, permanência e satisfação (`src/lib/relatoriosNav.js`), além de histórico de vendas, movimentações de estoque, financeiro, fidelidade, notas emitidas e auditoria.
+- **Cabeçalho:** com 7 itens, o menu completo aparece a partir de 1280 px; abaixo disso fica o menu de hambúrguer (antes era a partir de 1024 px).
+
 ### Foto de fundo do cabeçalho (mantida a pedido)
-- O cabeçalho manteve a foto de fundo original (`hero-mockup-operacao.webp`) com o mesmo degradê petróleo da produção. As telas reais (Venda PDV e cardápio) ficam por cima.
-- Atenção: os aparelhos que aparecem **dentro da foto** mostram telas ilustrativas, não o sistema. Com o degradê escuro, elas ficam pouco visíveis, e a legenda "Telas reais" vale só para as molduras em primeiro plano.
+- O cabeçalho manteve a foto de fundo original (`hero-mockup-operacao.webp`) com o mesmo degradê petróleo da produção.
+- Atenção: os aparelhos que aparecem **dentro da foto** mostram telas ilustrativas, não o sistema. Com o degradê escuro, elas ficam pouco visíveis.
+
+### Pedidos do responsável em 29/11 (3ª rodada) — topo, encaixe das telas e UI/UX
+- **Topo:** saíram o notebook (Venda PDV) e o celular (cardápio) que ficavam por cima da foto. O topo voltou a ter só a foto, o texto e os botões.
+- **Onde essas telas foram parar:**
+  - **Venda PDV:** não aparecia em nenhuma outra seção. Foi encaixada na seção **"Do pedido à gestão, tudo conversa"** (`ProductFlowSection.jsx`), num notebook abaixo das 4 etapas, com a frase "Venda PDV: mapa de mesas, conta aberta e pagamento na mesma tela".
+  - **Cardápio no celular:** já aparecia em "Segmentos". Nada a mudar.
+- **Ritmo visual:** antes havia 3 seções azuis seguidas (Como funciona → Fluxo → Benefícios) e seções brancas grudadas. Agora os fundos alternam branco, cinza `#EEEEEE` e azul petróleo de seção em seção.
+- **Celular:**
+  - "Dispositivos" virou um **carrossel deslizante**, com uma tela grande por vez em vez de três telas minúsculas lado a lado.
+  - "Soluções" (planos) virou um **carrossel**, em vez de 4 cartões empilhados (~2.600 px de rolagem).
+  - Os dois têm a dica "Deslize para ver →". De 640 px para cima, o layout continua em grade.
+- **Áreas de toque (mínimo 44 px):** logo do cabeçalho, botão de selecionar plano e link "Prefiro falar pelo WhatsApp".
+- **Revisão automática em 10 larguras** (320, 360, 375, 414, 768, 820, 1024, 1280, 1440 e 1920 px):
+  - Sem rolagem lateral e sem elemento saindo da tela.
+  - Nenhum texto abaixo de 11 px e todas as imagens com texto alternativo.
+  - Sem áreas de toque pequenas no celular (fora do rodapé) e sem erros de página.
 
 ### Limpeza
 - 30 imagens antigas foram removidas (fotos ilustrativas e mockups com telas antigas); nada mais as referenciava. Elas estão no zip de backup.
@@ -78,7 +104,7 @@ Por que não usar só HML: as lojas demo de HML têm itens de teste ("teste123",
 
 - Lint (`eslint src/landing`): OK.
 - Testes (`vitest run`) e build (`vite build`): OK (detalhes na seção 8).
-- Navegador (servidor local): computador 1440×900, tablet 820×1180 e celular 375/390. **Sem rolagem lateral** no celular e sem erros de página. Os únicos erros no console são 404 de `/api/landing-analytics`, que não existe no servidor local (esperado).
+- Navegador (servidor local): 10 larguras, de 320 a 1920 px (ver 3ª rodada). **Sem rolagem lateral** e sem erros de página. Os únicos erros no console são 404 de `/api/landing-analytics`, que não existe no servidor local (esperado).
 
 ## 7. Pendências e decisões para você
 

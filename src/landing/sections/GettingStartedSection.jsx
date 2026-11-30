@@ -8,7 +8,7 @@ const steps = [
 ];
 
 export default function GettingStartedSection() {
-  return <section className="section bg-[#EEEEEE]">
+  return <section className="section bg-white">
     <div className="mx-auto max-w-7xl px-5 lg:px-8">
       <SectionHeading badge="Comece com segurança" titulo="Tecnologia completa," tituloAccent="implantação próxima." desc="O Pedido Prime é apresentado e configurado a partir da realidade da sua operação — sem fórmulas genéricas." />
       <ol className="mt-10 grid gap-4 md:grid-cols-3">{steps.map(({ icon: Icon, number, title, text }, index) => <Reveal as="li" key={number} delay={index * 70} className="relative overflow-hidden rounded-3xl border border-[#012E46]/10 bg-white p-6 shadow-[0_16px_40px_-32px_rgba(1,46,70,.5)]">
