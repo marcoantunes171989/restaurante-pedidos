@@ -37,6 +37,8 @@ export const HERO = {
     { label: "Acesso por função", icon: "shield" },
     { label: "Atendimento pelo WhatsApp", icon: "messageCircle" },
   ],
+  // Foto de fundo do cabeçalho (ambiente, mantida a pedido).
+  bg: "/img/landing/hero-mockup-operacao.webp",
   // Capturas reais (dados de demonstração) — ver docs/landing-entrega.md.
   telaComputador: "/img/landing/telas/pdv-desktop.webp",
   telaCelular: "/img/landing/telas/cardapio-celular.webp",

@@ -8,7 +8,7 @@ import {
   ShieldCheck,
   Wallet,
 } from "lucide-react";
-import { Botao, LegendaTelaReal, MolduraCelular, MolduraComputador, Reveal } from "../ui";
+import { Botao, LegendaTelaReal, MolduraCelular, MolduraComputador, Picture, Reveal } from "../ui";
 import { goTo } from "../utils";
 import { HERO, NOME_SISTEMA } from "../content";
 import { linkWhatsappConsultor } from "../../config/contato";
@@ -36,12 +36,24 @@ export default function HeroSection() {
       id="topo"
       className="relative isolate min-h-[100svh] overflow-hidden bg-[#012E46] text-white"
     >
+      {/* Foto de fundo do cabeçalho (mantida a pedido) — ambiente, não tela do sistema. */}
+      <div className="absolute inset-0 -z-20">
+        <Picture
+          src={HERO.bg}
+          fallback={HERO.bg}
+          alt=""
+          loading="eager"
+          fetchPriority="high"
+          className="block h-full w-full"
+          imgClassName="pp-hero-mockup h-full w-full object-cover object-center"
+        />
+      </div>
       <div
         aria-hidden="true"
         className="absolute inset-0 -z-10"
         style={{
           background:
-            "radial-gradient(60% 55% at 78% 45%, rgba(243,133,37,0.16), transparent 70%), linear-gradient(160deg, #012E46 0%, #012E46 100%)",
+            "linear-gradient(105deg, rgba(1,46,70,0.95) 0%, rgba(1,46,70,0.90) 42%, rgba(1,46,70,0.68) 72%, rgba(1,46,70,0.52) 100%)",
         }}
       />
 

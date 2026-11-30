@@ -66,9 +66,13 @@ Por que não usar só HML: as lojas demo de HML têm itens de teste ("teste123",
 - **Rodapé:** saíram os links que não levavam a lugar nenhum ("Integrações", "Status", "Vídeos e tutoriais").
 - **Preços:** continuam **fora** da landing ("Solução personalizada"), como já estava.
 
+### Foto de fundo do cabeçalho (mantida a pedido)
+- O cabeçalho manteve a foto de fundo original (`hero-mockup-operacao.webp`) com o mesmo degradê petróleo da produção. As telas reais (Venda PDV e cardápio) ficam por cima.
+- Atenção: os aparelhos que aparecem **dentro da foto** mostram telas ilustrativas, não o sistema. Com o degradê escuro, elas ficam pouco visíveis, e a legenda "Telas reais" vale só para as molduras em primeiro plano.
+
 ### Limpeza
-- 31 imagens antigas foram removidas (fotos ilustrativas e mockups com telas antigas); nada mais as referenciava. Elas estão no zip de backup.
-- `public/img/landing`: de **5,1 MB** para **468 KB**.
+- 30 imagens antigas foram removidas (fotos ilustrativas e mockups com telas antigas); nada mais as referenciava. Elas estão no zip de backup.
+- `public/img/landing`: de **5,1 MB** para **575 KB** (incluindo a foto de fundo do cabeçalho).
 
 ## 6. Validação
 
