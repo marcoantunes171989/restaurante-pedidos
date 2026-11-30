@@ -168,7 +168,7 @@ describe("mensagens automáticas editáveis", () => {
     expect(chaveAviso("finalizado", "Externo · Local")).toBe("pronto_local");
     expect(chaveAviso("preparando", "Mesa 3")).toBeNull();
     expect(chaveAviso("xyz", "Externo · Entrega")).toBeNull();
-    expect(MODELOS_AVISO.map((m) => m.chave)).toEqual(["pendente", "preparando", "pronto_entrega", "pronto_retirada", "pronto_local", "entregue", "cancelado"]);
+    expect(MODELOS_AVISO.map((m) => m.chave)).toEqual(["pendente", "preparando", "pronto_entrega", "pronto_retirada", "pronto_local", "entregue", "cancelado", "pagamento_pendente"]);
   });
   it("usa o modelo da loja com marcadores", () => {
     const t = textoAvisoStatus({ status: "preparando", pedido, loja, modelos: { preparando: "Oi {cliente}! O pedido {pedido} da {loja} já está no fogo. {total}" } });
@@ -210,5 +210,34 @@ describe("pedido novo (status recebido) e resumo do cardápio", () => {
     expect(t).toContain("*PED-9*");
     expect(t).toContain("Recebido — aguardando preparo");
     expect(t).toContain("responda *3*");
+  });
+});
+
+import { pedidoAguardandoPagamento, linhaPagamentoPendente, textoLembretePagamento } from "../../supabase/functions/whatsapp-evolution/robo.js";
+
+describe("pagamento pendente (retirada/entrega)", () => {
+  const loja = { nome: "Burger Station" };
+  const base = { id: "PED-1", cliente: "Marco Empresa", mesa: "Externo · Entrega", status_pagamento: "pendente", pagamento_forma: "Pix", itens: [{ name: "Marmitex", quantity: 1, price: 25 }] };
+  it("só retirada/entrega não pagas aguardam pagamento", () => {
+    expect(pedidoAguardandoPagamento(base)).toBe(true);
+    expect(pedidoAguardandoPagamento({ ...base, mesa: "Externo · Retirada" })).toBe(true);
+    expect(pedidoAguardandoPagamento({ ...base, status_pagamento: "pago" })).toBe(false);
+    expect(pedidoAguardandoPagamento({ ...base, mesa: "Externo · Consumo no local" })).toBe(false);
+    expect(pedidoAguardandoPagamento({ ...base, mesa: "Mesa 3" })).toBe(false);
+  });
+  it("aviso de pronto ganha a linha de pagamento quando falta pagar", () => {
+    const t = textoAvisoStatus({ status: "finalizado", pedido: base, loja });
+    expect(t).toContain("vai sair para entrega");
+    expect(t).toContain(linhaPagamentoPendente(base));
+    expect(t).toContain("R$ 25,00");
+    expect(t).toContain("(Pix)");
+    expect(textoAvisoStatus({ status: "finalizado", pedido: { ...base, status_pagamento: "pago" }, loja })).not.toContain("💳");
+  });
+  it("lembrete amigável com nome, valor e forma (e sem nome fica natural)", () => {
+    const t = textoLembretePagamento({ pedido: base, loja });
+    expect(t).toContain("Oi, Marco! 😊 Seu pedido *PED-1* já está pronto.");
+    expect(t).toContain("*R$ 25,00* (Pix)");
+    expect(textoLembretePagamento({ pedido: { ...base, cliente: "" }, loja }).startsWith("Oi! 😊")).toBe(true);
+    expect(textoLembretePagamento({ pedido: base, loja, modelos: { pagamento_pendente: "Pague {valor}, {cliente}." } })).toBe("Pague R$ 25,00, Marco.");
   });
 });

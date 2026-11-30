@@ -123,6 +123,7 @@ import UsuarioFormModal from "./components/admin/usuarios/UsuarioFormModal";
 import { acessosIniciaisDoPerfil } from "./lib/usuarioForm";
 import { numeroWhatsAppValido } from "./lib/whatsappPedido";
 import WhatsAppAutomaticoPainel from "./components/admin/WhatsAppAutomaticoPainel";
+import { whatsappAutomaticoApi } from "./lib/whatsappAutomatico";
 import LoginPage from "./login/LoginPage";
 import TelaManutencao from "./components/TelaManutencao";
 import { useStatusSistema } from "./hooks/useStatusSistema";
@@ -5886,7 +5887,16 @@ function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entrega
                         <button
                           onClick={async () => {
                             const r = await marcarEntregue(order.id);
-                            if (r?.blocked && r.motivo === "pagamento") setAvisoPagamentoPendente(r.pedido || order);
+                            if (r?.blocked && r.motivo === "pagamento") {
+                              const ped = r.pedido || order;
+                              setAvisoPagamentoPendente({ ...ped, whatsapp: lojaInfo?.id ? "enviando" : null });
+                              // Avisa o cliente pelo WhatsApp da loja (se conectado), com no máximo 1 lembrete a cada 15 min.
+                              if (lojaInfo?.id) {
+                                whatsappAutomaticoApi.lembrarPagamento(lojaInfo.id, ped.id)
+                                  .then((res) => setAvisoPagamentoPendente((cur) => (cur?.id === ped.id ? { ...cur, whatsapp: res?.enviado ? "enviado" : res?.jaAvisado ? "recente" : null } : cur)))
+                                  .catch(() => setAvisoPagamentoPendente((cur) => (cur?.id === ped.id ? { ...cur, whatsapp: null } : cur)));
+                              }
+                            }
                           }}
                           disabled={entregandoId === order.id}
                           className={`w-full rounded-2xl border py-3 text-sm font-semibold transition duration-200 active:scale-95 shadow-sm
@@ -6000,6 +6010,13 @@ function AvisoPagamentoPendenteModal({ pedido, onFechar }) {
             {pedido.pagamentoForma ? <> (forma escolhida: <strong className="text-[var(--pp-text)]">{pedido.pagamentoForma}</strong>)</> : ""}.
             Por regra do estabelecimento, o produto só pode ser liberado depois que o pagamento for confirmado no <strong className="text-[var(--pp-text)]">Caixa</strong>.
           </p>
+          {pedido.whatsapp && (
+            <p role="status" className="mt-3 rounded-2xl border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] px-3 py-2 text-xs font-semibold text-[#3F6420]">
+              {pedido.whatsapp === "enviando" ? "📲 Avisando o cliente pelo WhatsApp…"
+                : pedido.whatsapp === "enviado" ? "📲 Avisamos o cliente pelo WhatsApp que falta confirmar o pagamento."
+                : "📲 O cliente já foi lembrado do pagamento pelo WhatsApp há poucos minutos."}
+            </p>
+          )}
           <div className="mt-3 rounded-2xl border border-[var(--pp-warning)]/30 bg-[var(--pp-warning-soft)] p-3.5">
             <p className="text-xs font-semibold uppercase tracking-widest text-[var(--pp-info)]">O que fazer agora</p>
             <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-xs leading-5 text-[var(--pp-warning-text)]">
