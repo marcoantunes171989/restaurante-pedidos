@@ -22,12 +22,16 @@ import {
   DATABASE_STATUS,
   DISPLAY_TIMEZONE,
   SHA_RE,
+  aplicarMigrationsDaRelease,
   clean,
+  destravarReleaseInterrompida,
   executeReleaseCandidate,
   isReleaseReady,
   lerMigrationNoSha,
   parseScheduledAt,
   reconcileReleaseGithub,
+  resolverMigrationsParaAutomacao,
+  reverterMigrationsAplicadas,
   runPreflight,
 } from "../server/release-core.js";
 import {
@@ -40,8 +44,10 @@ import {
   listReleases,
   toPublicRelease,
   transitionRelease,
+  updateRelease,
 } from "../server/release-store.js";
 import { checarProducao } from "../server/release-prod-check.js";
+import { desligarManutencaoProd, ligarManutencaoProd } from "../server/release-prod-manutencao.js";
 
 function json(res, status, body) {
   res.statusCode = status;
@@ -172,12 +178,13 @@ function notReadyPayload(preflight, action = "promote") {
   };
 }
 
-async function markReleaseFailure(releaseId, { status = "FAILED", resultCode, errorMessage } = {}) {
+async function markReleaseFailure(releaseId, { status = "FAILED", resultCode, errorMessage, extra } = {}) {
   await transitionRelease(releaseId, {
     fromStatuses: ["REQUESTED", "SCHEDULED", "WAITING", "VALIDATING", "DISPATCHED", "RUNNING"],
     status,
     resultCode,
     errorMessage,
+    ...(extra ? { extra } : {}),
   });
 }
 
@@ -219,18 +226,16 @@ async function handlePromote(reqBody, res, operator) {
     return json(res, 409, notReadyPayload(preflight, "promote"));
   }
 
-  // Migrations: o operador roda os scripts manualmente no PROD e confirma
-  // cada uma na tela. Sem a confirmação de TODAS, nada é disparado.
-  const confirmadas = new Set(
-    Array.isArray(reqBody.migrationsConfirmed) ? reqBody.migrationsConfirmed.map((m) => String(m)) : [],
-  );
-  const pendentes = (preflight.migrations || []).filter((m) => !confirmadas.has(m.file));
-  if (pendentes.length > 0) {
+  // Migrations: resolve o SQL (e o rollback) de cada uma ANTES de mexer em
+  // qualquer coisa — bloqueia cedo se alguma não tiver um bloco
+  // "-- Rollback:" parseável, ou se o GitHub não responder.
+  const migrationsResolucao = await resolverMigrationsParaAutomacao(preflight.migrations, preflight.targetSha);
+  if (!migrationsResolucao.ok) {
     return json(res, 409, {
       ok: false,
-      error: "MIGRATIONS_NOT_CONFIRMED",
+      error: migrationsResolucao.error,
       action: "promote",
-      migrations: pendentes,
+      file: migrationsResolucao.file || null,
     });
   }
 
@@ -243,6 +248,19 @@ async function handlePromote(reqBody, res, operator) {
     return json(res, 409, { ok: false, error: "USERS_ONLINE", action: "promote", online: prod.online });
   }
 
+  // Liga o aviso "Sistema em atualização" no PROD (RELEASE-AUTO-08) —
+  // cobre a janela entre esta checagem e o deploy terminar de verdade,
+  // pra ninguém logar ou usar o site bem no meio da troca. Camada extra
+  // de UX, não a garantia de segurança principal (essa é o checarProducao
+  // acima); se falhar, não trava a publicação — só fica sem o aviso.
+  await ligarManutencaoProd();
+
+  // Se uma atualização anterior ficou presa em REQUESTED por ter sido
+  // interrompida no meio (conexão, reinício do servidor etc.), destrava
+  // sozinha antes de tentar criar esta — nunca deixa um incidente velho
+  // bloquear uma tentativa nova para sempre.
+  await destravarReleaseInterrompida();
+
   const releaseId = crypto.randomUUID();
   const created = await createRelease({
     id: releaseId,
@@ -254,6 +272,7 @@ async function handlePromote(reqBody, res, operator) {
     requestedByEmail: operator?.email || null,
   });
   if (created.conflict) {
+    await desligarManutencaoProd();
     return json(res, 409, {
       ok: false,
       error: "RELEASE_ALREADY_IN_PROGRESS",
@@ -261,6 +280,7 @@ async function handlePromote(reqBody, res, operator) {
     });
   }
   if (!created.ok) {
+    await desligarManutencaoProd();
     return json(res, 503, {
       ok: false,
       error: "RELEASE_REGISTRY_UNAVAILABLE",
@@ -269,10 +289,49 @@ async function handlePromote(reqBody, res, operator) {
     });
   }
 
+  // Aplica as migrations em PROD (RELEASE-AUTO-07) — transacional por
+  // arquivo; se uma falhar no meio, as já aplicadas nesta tentativa são
+  // revertidas sozinhas antes de devolver o erro. Sem SQL pendente, não
+  // chama o PROD à toa.
+  let migrationsAplicadas = [];
+  if (migrationsResolucao.migrations.length > 0) {
+    const aplicacao = await aplicarMigrationsDaRelease(migrationsResolucao.migrations);
+    if (!aplicacao.ok) {
+      await transitionRelease(releaseId, {
+        fromStatuses: ["REQUESTED"],
+        status: "BLOCKED",
+        resultCode: aplicacao.error,
+        errorMessage: aplicacao.rollbackOk === false
+          ? `Migration ${aplicacao.file} falhou e não foi possível reverter tudo no PROD — confira manualmente.`
+          : `Migration ${aplicacao.file} falhou; as já aplicadas nesta tentativa foram revertidas no PROD.`,
+        extra: { migrations_applied: aplicacao.migrationsApplied },
+      });
+      await desligarManutencaoProd();
+      return json(res, 409, {
+        ok: false,
+        error: aplicacao.error,
+        action: "promote",
+        file: aplicacao.file,
+        rollbackOk: aplicacao.rollbackOk,
+      });
+    }
+    migrationsAplicadas = aplicacao.migrationsApplied;
+    await updateRelease(releaseId, { migrations_applied: migrationsAplicadas }, { fromStatuses: ["REQUESTED"] });
+  }
+
   const result = await executeReleaseCandidate({ requestedTargetSha, releaseId });
   if (!result.ok) {
     const failure = promoteFailureState(result.error);
+    if (migrationsAplicadas.length > 0) {
+      const reversao = await reverterMigrationsAplicadas(migrationsAplicadas);
+      failure.resultCode = reversao.ok ? "WORKFLOW_FAILED_DB_ROLLED_BACK" : "WORKFLOW_FAILED_DB_ROLLBACK_FAILED";
+      failure.errorMessage = reversao.ok
+        ? "O disparo da publicação falhou; as migrations aplicadas foram revertidas no PROD."
+        : "O disparo da publicação falhou e não foi possível reverter todas as migrations no PROD — confira manualmente.";
+      failure.extra = { migrations_applied: reversao.migrationsApplied };
+    }
     await markReleaseFailure(releaseId, failure);
+    await desligarManutencaoProd();
     const httpStatus = promoteErrorStatus(result.error);
     if (result.error === "RELEASE_NOT_READY") {
       return json(res, httpStatus, notReadyPayload(result.preflight, "promote"));
@@ -498,6 +557,11 @@ async function handleStatus(reqBody, res) {
       action: "status",
     });
   }
+
+  // Autodestrava uma release presa em REQUESTED por interrupção ANTES de
+  // ler o estado — assim a tela some do "em andamento" sozinha em até um
+  // ciclo de polling, sem precisar o operador tentar publicar de novo.
+  await destravarReleaseInterrompida();
 
   let release = null;
   if (releaseId) {

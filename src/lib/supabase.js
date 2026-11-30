@@ -1,11 +1,12 @@
 import { createClient } from '@supabase/supabase-js'
 import { acessosIniciaisDoPerfil } from './usuarioForm'
 import { dbParaEmitente, emitenteParaDb, CAMPOS_EMITENTE_109 } from './emitenteFiscalService'
-import { fidelidadeHabilitada, numeroFidelidade } from './fidelidade'
+import { fidelidadeHabilitada, numeroFidelidade, transacaoDoBanco } from './fidelidade'
 import { ACCESS_SESSION_KEY } from './accessControl/constants.js'
 import { pedidosRealtimeGuard } from './pedidosRealtimeGuard'
 import { aoAssinar, emLote } from './tempoReal'
 import { completarPaginas, lerAte } from './leituraPaginada'
+import { estadoSessaoAuth } from './sessaoAuth'
 
 // Configuração fail-closed: vem SOMENTE de variáveis de ambiente. Sem fallback
 // embutido — se a URL ou a chave estiverem ausentes/inválidas, falha explicitamente
@@ -1404,12 +1405,15 @@ export async function fetchFidelidadeRegras() {
   const { data, error } = await supabase.from('tab_fidelidade_regras').select('*')
   if (error || !data) return []
   // pontos_por_real (migration 073): quantos pontos valem R$ 1 no RESGATE (default 100).
-  return data.map((r) => ({ id: r.id, lojaId: r.loja_id, nome: r.nome, valorPorPonto: numeroFidelidade(r.valor_por_ponto, 1), pontosPorReal: numeroFidelidade(r.pontos_por_real, 100), ativo: r.ativo !== false }))
+  // validade_dias (migration 228): temValidade diz se o banco já tem a coluna, para a tela mostrar o campo.
+  return data.map((r) => ({ id: r.id, lojaId: r.loja_id, nome: r.nome, valorPorPonto: numeroFidelidade(r.valor_por_ponto, 1), pontosPorReal: numeroFidelidade(r.pontos_por_real, 100), ativo: r.ativo !== false, temValidade: r.validade_dias !== undefined, validadeDias: r.validade_dias ?? null }))
 }
 export async function salvarFidelidadeRegra(lojaId, campos) {
   // pontos_por_real só entra no patch quando informado — tolera a coluna ausente
   // (migration 073 ainda não aplicada) sem quebrar o salvamento do restante.
   const extra = campos.pontosPorReal != null ? { pontos_por_real: numeroFidelidade(campos.pontosPorReal, 100) } : {}
+  // Validade: undefined não mexe; vazio ou zero = não vence.
+  if (campos.validadeDias !== undefined) extra.validade_dias = Number(campos.validadeDias) > 0 ? Math.min(3650, Math.floor(Number(campos.validadeDias))) : null
   // upsert "manual": existe regra da loja? atualiza; senão insere
   const { data: ex } = await supabase.from('tab_fidelidade_regras').select('id').eq('loja_id', lojaId).limit(1)
   if (ex && ex.length) {
@@ -1450,12 +1454,20 @@ export async function fetchFidelidadeTransacoes(lojaId) {
     return lojaId != null ? q.eq('loja_id', lojaId) : q
   }, 5000)
   if (error || !data) return []
-  return data.map((r) => ({ id: r.id, lojaId: r.loja_id, clienteId: r.cliente_id, orderId: r.order_id, pontos: r.pontos, tipo: r.tipo, descricao: r.descricao ?? "", criadoEmISO: r.criado_em }))
+  return data.map(transacaoDoBanco)
 }
+// Ajuste e resgate manual: o banco confere permissão, recompensa e saldo (migration 222).
+export async function lancarPontosManual(t) {
+  const r = await supabase.rpc('app_pontos_lancar', { p_cliente_id: t.clienteId, p_pontos: Number(t.pontos) || 0, p_tipo: t.tipo, p_descricao: t.descricao || null, p_recompensa_id: t.recompensaId ?? null })
+  if (r.error?.code === 'PGRST202' || r.error?.code === '42883') return lancarFidelidadeTransacao(t) // banco sem a 222: como antes
+  if (r.error) throw r.error
+  return transacaoDoBanco(r.data)
+}
+// Gravação direta: só serve a banco sem a migration 222 (a 223 retira essa permissão).
 export async function lancarFidelidadeTransacao(t) {
   const { data, error } = await supabase.from('tab_fidelidade_transacoes').insert([{ loja_id: t.lojaId ?? null, cliente_id: t.clienteId ?? null, order_id: t.orderId ?? null, pontos: Number(t.pontos) || 0, tipo: t.tipo || 'earn', descricao: t.descricao || null }]).select().single()
   if (error) throw error
-  return { id: data.id, lojaId: data.loja_id, clienteId: data.cliente_id, orderId: data.order_id, pontos: data.pontos, tipo: data.tipo, descricao: data.descricao ?? "", criadoEmISO: data.criado_em }
+  return transacaoDoBanco(data)
 }
 export function escutarFidelidadeTransacoes(onMudanca) {
   const reload = async () => { try { onMudanca(await fetchFidelidadeTransacoes(null)) } catch {} }
@@ -1628,7 +1640,8 @@ export async function inserirPesquisaSatisfacao({ pedidoId, lojaId, telefone, me
   if (error) throw error
 }
 // Identifica o cliente pelo telefone (migration 057). Tolerante: retorna null
-// se a RPC ainda não existir ou não houver cadastro.
+// se a RPC ainda não existir ou não houver cadastro. Desde a 216 o banco sempre
+// devolve vazio e o cardápio usa o nome lembrado no aparelho (lib/nomeNoAparelho).
 export async function rpcBuscarClientePublico({ lojaId, telefone }) {
   const tel = String(telefone || '').replace(/\D/g, '')
   if (!tel) return null
@@ -1676,11 +1689,12 @@ export async function rpcPedidosCliente({ lojaId, telefone }) {
   })
 }
 export async function rpcSolicitarContaPublico({ lojaId, comanda, usarPontos = false }) {
-  // Overload com intenção de pagar com pontos (migration 073). Se o overload
-  // ainda não existir no banco, cai para a assinatura antiga (sem a flag).
+  // Overload com intenção de pagar com pontos (migration 073). Só quando o overload não existe no banco cai para a assinatura
+  // antiga (sem a flag): outro erro (limite de uso da 216, manutenção) sobe para a tela, sem repetir o pedido sem os pontos.
   if (usarPontos) {
     const { error } = await supabase.rpc('pub_solicitar_conta', { p_loja_id: lojaId, p_comanda: comanda, p_usar_pontos: true })
     if (!error) return
+    if (!funcaoAusente(error)) throw error
   }
   const { error } = await supabase.rpc('pub_solicitar_conta', { p_loja_id: lojaId, p_comanda: comanda })
   if (error) throw error
@@ -2305,8 +2319,11 @@ export function mapUsuarioDb(r) {
     permissoesAcoes: r.permissoes_acoes ?? {},
   }
 }
-export async function logoutSupabaseAuth() {
-  try { await supabase.auth.signOut() } catch {}
+// Por padrão encerra só a sessão deste navegador. O signOut() da biblioteca é
+// global e desconectaria a conta em todos os aparelhos (caixa, cozinha, tablet);
+// isso fica restrito a quem pedir, como no usuário inativado.
+export async function logoutSupabaseAuth({ todosOsAparelhos = false } = {}) {
+  try { await supabase.auth.signOut({ scope: todosOsAparelhos ? 'global' : 'local' }) } catch {}
 }
 // Garante que a sessão (JWT) já esteja anexada antes de carregar os dados.
 // Faz polling curto: no cold start o getSession() às vezes ainda está vazio.
@@ -2322,6 +2339,10 @@ export async function aguardarSessao(timeoutMs = 2500) {
     }
     return data?.session ?? null
   } catch { return null }
+}
+// "presente" | "ausente" | "indefinida" (falha de rede): ver lib/sessaoAuth.js.
+export async function verificarSessaoAuth() {
+  return estadoSessaoAuth(supabase.auth)
 }
 // E-mail do usuário da sessão atual (para restaurar o login após reload).
 export async function getSessionEmail() {
@@ -2444,6 +2465,16 @@ export async function registrarLicencaHistorico({ lojaId, acao, motivo = null, u
   const { error } = await supabase.from('tab_licenca_historico')
     .insert([{ loja_id: lojaId, acao, motivo, usuario_email: usuarioEmail }])
   if (error) throw error
+}
+// Lê a trilha de auditoria de uma empresa (tela Licenças de Uso, admin geral)
+export async function fetchLicencaHistorico(lojaId, limite = 20) {
+  const { data, error } = await supabase.from('tab_licenca_historico')
+    .select('id, acao, motivo, usuario_email, criado_em')
+    .eq('loja_id', lojaId)
+    .order('criado_em', { ascending: false })
+    .limit(limite)
+  if (error) throw error
+  return (data || []).map((r) => ({ id: r.id, acao: r.acao, motivo: r.motivo, usuarioEmail: r.usuario_email, criadoEm: r.criado_em }))
 }
 
 // ════════════════════════════════════════════════════════════

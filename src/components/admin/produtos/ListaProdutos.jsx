@@ -35,7 +35,7 @@ function CartaoProduto({ p, imagemPadrao, usaParametroFiscal, onEditar, onOpcoes
       </div>
       <div className="flex flex-wrap gap-1.5 empty:hidden">
         {promo && <span className={`${selo} bg-[#FEF1E3] text-[#8A5200]`}>Promoção</span>}
-        {estoque && <span className={`${selo} ${estoque.baixo ? "bg-[#FDECEA] text-[#B42318]" : "bg-[var(--pp-bg)] text-[var(--pp-text-body)]"}`}>{estoque.texto}{estoque.baixo ? " · baixo" : ""}</span>}
+        {estoque && <span className={`${selo} ${estoque.baixo ? "bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "bg-[var(--pp-bg)] text-[var(--pp-text-body)]"}`}>{estoque.texto}{estoque.baixo ? " · baixo" : ""}</span>}
         {semFoto(p, imagemPadrao) && <span className={`${selo} bg-[var(--pp-bg)] text-[var(--pp-text-muted)]`}>Sem foto</span>}
         {usaParametroFiscal && semParametroFiscal(p) && <span className={`${selo} bg-[#FEF3E2] text-[#8A5200]`}>Sem parâmetro fiscal</span>}
         {ocultos.length > 0 && <span className={`${selo} bg-[#FEF3E2] text-[#8A5200]`}>Oculto: {ocultos.join(", ")}</span>}
@@ -43,7 +43,7 @@ function CartaoProduto({ p, imagemPadrao, usaParametroFiscal, onEditar, onOpcoes
       <div className="mt-auto flex gap-2">
         <button type="button" className={`${acao} flex-1`} onClick={() => onEditar(p)} data-testid="editar-produto"><Pencil size={15} aria-hidden="true" /> Editar</button>
         {onOpcoes && <button type="button" className={`${acao} flex-1`} onClick={() => onOpcoes(p)} data-testid="opcoes-produto"><Star size={15} aria-hidden="true" /> Opções</button>}
-        <button type="button" className={`${acao} w-11 shrink-0 !px-0 text-[#B42318]`} onClick={() => onExcluir(p)} aria-label={`Excluir ${p.name}`} title="Excluir" data-testid="excluir-produto"><Trash2 size={16} aria-hidden="true" /></button>
+        <button type="button" className={`${acao} w-11 shrink-0 !px-0 text-[#C81E4A]`} onClick={() => onExcluir(p)} aria-label={`Excluir ${p.name}`} title="Excluir" data-testid="excluir-produto"><Trash2 size={16} aria-hidden="true" /></button>
       </div>
     </article>
   );

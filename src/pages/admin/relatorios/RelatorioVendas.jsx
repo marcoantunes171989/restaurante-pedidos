@@ -164,7 +164,7 @@ export default function RelatorioVendas({ orders, filtrados, products, periodo, 
               detalhe: `${inteiro(c.qtd)} un. · ${atual.subtotal ? Math.round((c.valor / atual.subtotal) * 100) : 0}%`,
               variacao: c.variacao,
             }))} />
-          {categorias.length > 8 && <p className="mt-3 text-xs text-[#667085]">+{categorias.length - 8} categoria(s) no CSV e na impressão</p>}
+          {categorias.length > 8 && <p className="mt-3 text-xs text-[var(--pp-text-muted)]">+{categorias.length - 8} categoria(s) no CSV e na impressão</p>}
         </Cartao>
 
         <div className="flex min-w-0 flex-col gap-3">
@@ -183,14 +183,14 @@ export default function RelatorioVendas({ orders, filtrados, products, periodo, 
         <div className="mb-3 flex flex-col gap-2 sm:flex-row">
           <label className="relative min-w-0 flex-1">
             <span className="sr-only">Buscar produto</span>
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#98A2B3]" aria-hidden="true" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--pp-text-muted)]" aria-hidden="true" />
             <input value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(1); }} placeholder="Buscar produto ou categoria"
-              className="pdv-toque min-h-[40px] w-full rounded-xl border border-[#E5E7EB] bg-white pl-9 pr-3 text-sm text-[#1F2933] outline-none focus:border-[#012E46]" />
+              className="pdv-toque min-h-[40px] w-full rounded-xl border border-[var(--pp-border)] bg-white pl-9 pr-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
           </label>
           <label>
             <span className="sr-only">Ordenar por</span>
             <select value={ordem} onChange={(e) => { setOrdem(e.target.value); setPagina(1); }}
-              className="pdv-toque min-h-[40px] w-full rounded-xl border border-[#E5E7EB] bg-white px-3 text-sm font-semibold text-[#344054] outline-none focus:border-[#012E46] sm:w-auto">
+              className="pdv-toque min-h-[40px] w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold text-[var(--pp-text-body)] outline-none focus:border-[#012E46] sm:w-auto">
               {ORDENACOES.map((o) => <option key={o.id} value={o.id}>{o.rotulo}</option>)}
             </select>
           </label>
@@ -203,12 +203,12 @@ export default function RelatorioVendas({ orders, filtrados, products, periodo, 
             {/* Cartões em telas estreitas; tabela quando há largura. */}
             <ul className="grid gap-2 md:grid-cols-2 xl:hidden">
               {visiveis.map((p) => (
-                <li key={p.nome} className="min-w-0 rounded-xl border border-[#E5E7EB] p-3">
+                <li key={p.nome} className="min-w-0 rounded-xl border border-[var(--pp-border)] p-3">
                   <div className="flex items-start gap-2">
                     <Selo classe={p.classe} />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold leading-snug text-[#012E46] [overflow-wrap:anywhere]">{p.nome}</p>
-                      <p className="text-[11px] text-[#667085]">{p.categoria}</p>
+                      <p className="text-[11px] text-[var(--pp-text-muted)]">{p.categoria}</p>
                     </div>
                     <p className="shrink-0 text-sm font-semibold text-[#012E46]">{formatCurrency(p.valor)}</p>
                   </div>
@@ -223,8 +223,8 @@ export default function RelatorioVendas({ orders, filtrados, products, periodo, 
               ))}
             </ul>
             <table className="hidden w-full border-collapse text-sm xl:table">
-              <thead className="text-[10px] uppercase tracking-wider text-[#667085]">
-                <tr className="border-b border-[#E5E7EB]">
+              <thead className="text-[10px] uppercase tracking-wider text-[var(--pp-text-muted)]">
+                <tr className="border-b border-[var(--pp-border)]">
                   <th className="py-2 pr-3 text-left">Produto</th>
                   <th className="py-2 pr-3 text-right">Qtd</th>
                   <th className="py-2 pr-3 text-right">Faturamento</th>
@@ -236,21 +236,21 @@ export default function RelatorioVendas({ orders, filtrados, products, periodo, 
               </thead>
               <tbody className="tabular-nums">
                 {visiveis.map((p) => (
-                  <tr key={p.nome} className="border-b border-[#F1F4F6] hover:bg-[#F8FAFC]">
+                  <tr key={p.nome} className="border-b border-[#F1F4F6] hover:bg-[rgba(1,46,70,0.04)]">
                     <td className="py-2.5 pr-3">
                       <span className="flex items-center gap-2">
                         <Selo classe={p.classe} />
                         <span className="min-w-0">
                           <span className="block font-semibold text-[#012E46]">{p.nome}</span>
-                          <span className="block text-[11px] text-[#667085]">{p.categoria}</span>
+                          <span className="block text-[11px] text-[var(--pp-text-muted)]">{p.categoria}</span>
                         </span>
                       </span>
                     </td>
-                    <td className="py-2.5 pr-3 text-right text-[#344054]">{inteiro(p.qtd)}</td>
+                    <td className="py-2.5 pr-3 text-right text-[var(--pp-text-body)]">{inteiro(p.qtd)}</td>
                     <td className="py-2.5 pr-3 text-right font-semibold text-[#012E46]">{formatCurrency(p.valor)}</td>
-                    <td className="py-2.5 pr-3 text-right text-[#667085]">{pct(p.participacao)}</td>
-                    <td className="py-2.5 pr-3 text-right text-[#667085]">{formatCurrency(p.precoMedio)}</td>
-                    <td className="py-2.5 pr-3 text-right text-[#344054]">{p.margem == null ? "—" : `${formatCurrency(p.margem)} (${Math.round(p.margemPct)}%)`}</td>
+                    <td className="py-2.5 pr-3 text-right text-[var(--pp-text-muted)]">{pct(p.participacao)}</td>
+                    <td className="py-2.5 pr-3 text-right text-[var(--pp-text-muted)]">{formatCurrency(p.precoMedio)}</td>
+                    <td className="py-2.5 pr-3 text-right text-[var(--pp-text-body)]">{p.margem == null ? "—" : `${formatCurrency(p.margem)} (${Math.round(p.margemPct)}%)`}</td>
                     <td className="py-2.5 text-right"><BotaoAcao onClick={() => onVerCupons(p.nome)}>Ver cupons</BotaoAcao></td>
                   </tr>
                 ))}

@@ -8,7 +8,7 @@
  *   anteriores pedidos do período anterior       produtos, pesquisas, agora
  */
 import {
-  abaixoDoMinimo, canalDoPedido, ehPago, mapaCalor, porFormaPagamento, rankingProdutos,
+  abaixoDoMinimo, CANAIS, canalDoPedido, ehPago, mapaCalor, porFormaPagamento, rankingProdutos,
   resumoVendas, totalPedido, variacaoPct, porCategoria, vendasPorHoraDoDia,
 } from "../relatorios/analiseVendas.js";
 
@@ -29,6 +29,8 @@ export const PERGUNTAS = Object.freeze([
   { id: "cancelamentos", rotulo: "O que foi cancelado?" },
   { id: "margem", rotulo: "Onde está o lucro?" },
   { id: "satisfacao", rotulo: "O que os clientes acharam?" },
+  { id: "categorias", rotulo: "O que mais fatura por categoria?" },
+  { id: "mesas", rotulo: "Quais mesas estão abertas?" },
 ]);
 
 export function normalizar(texto) {
@@ -41,11 +43,13 @@ const INTENCOES = [
   ["estoque", /estoque|repor|reposi|acabando|em falta|zerad/],
   ["parados", /parad|nao (esta )?(vend|sai)|sem venda|encalhad/],
   ["pendencias", /em aberto|pendent|a receber|para receber|receber|contas?\b/],
+  ["mesas", /(?=.*mesas?\b)(?=.*(abert|ocupad|livre))|sal[aã]o\s*(cheio|vazio|ocupado)/],
   ["margem", /margem|lucro|custo|rentav/],
   ["satisfacao", /satisfa|avalia|\bnps\b|reclama|coment|opini|acharam/],
   ["clientes", /cliente|chamar|de volta|inativ|fideli|sumi/],
   ["horario", /horario|\bhora\b|pico|movimento|quando|melhor dia|dia da semana/],
   ["pagamentos", /\bpix\b|cartao|dinheiro|forma de pagamento|pagamentos?/],
+  ["categorias", /categoria/],
   ["produtos", /mais vend|campe|top\b|produto|cardapio|item|itens/],
   ["vendas", /vend|fatur|receita|resultado|quanto|ticket|como (esta|estao|foi)/],
 ];
@@ -227,6 +231,40 @@ const RESPOSTAS = {
     };
   },
 
+  categorias(ctx) {
+    const pagos = ctx.pedidos.filter(ehPago);
+    if (!pagos.length) return { ...semDados("Categorias", ctx), destino: "vendas" };
+    const lista = porCategoria(pagos, ctx.produtos);
+    if (!lista.length) return { titulo: "Categorias", resposta: "Nenhuma venda com categoria cadastrada no produto.", itens: [], destino: "products" };
+    const lider = lista[0];
+    return {
+      titulo: "Por categoria",
+      resposta: `${lider.rotulo} lidera o faturamento, com ${moeda(lider.valor)}.`,
+      itens: lista.slice(0, 6).map((c) => `${c.rotulo} — ${moeda(c.valor)} · ${plural(c.qtd, "item vendido", "itens vendidos")}`),
+      destino: "vendas",
+    };
+  },
+
+  mesas(ctx) {
+    const abertas = ctx.historico.filter((o) => o.status !== "cancelled" && o.paymentStatus !== "paid" && o.table && canalDoPedido(o) === CANAIS[0]);
+    if (!abertas.length) return { titulo: "Mesas abertas", resposta: "Nenhuma mesa aberta agora.", itens: [], destino: "mesas" };
+    const porMesa = new Map();
+    abertas.forEach((o) => {
+      const chave = String(o.table);
+      const m = porMesa.get(chave) || { mesa: chave, valor: 0, pedidos: 0 };
+      m.valor += totalPedido(o);
+      m.pedidos += 1;
+      porMesa.set(chave, m);
+    });
+    const lista = [...porMesa.values()].sort((a, b) => b.valor - a.valor);
+    return {
+      titulo: "Mesas abertas",
+      resposta: `${plural(lista.length, "mesa aberta", "mesas abertas")} agora, somando ${moeda(lista.reduce((s, m) => s + m.valor, 0))}.`,
+      itens: lista.slice(0, 8).map((m) => `Mesa ${m.mesa} — ${moeda(m.valor)} · ${plural(m.pedidos, "pedido", "pedidos")}`),
+      destino: "mesas",
+    };
+  },
+
   satisfacao(ctx) {
     const notas = ctx.pesquisas.flatMap((q) => Object.values(q.notas || {}).filter((v) => v > 0));
     if (!notas.length) return { titulo: "Satisfação", resposta: "Nenhuma pesquisa respondida no período.", itens: [], destino: "satisfacao" };
@@ -244,6 +282,15 @@ const RESPOSTAS = {
 
 export function responder(id, ctx) {
   return RESPOSTAS[id] ? { id, ...RESPOSTAS[id](ctx) } : null;
+}
+
+/** Resposta amigável quando nada local reconhece a pergunta (sem IA externa). */
+export function naoEntendida() {
+  return {
+    titulo: "Não encontrei isso",
+    resposta: "Não reconheci essa pergunta nos dados da loja. Tente reformular ou toque em uma das perguntas prontas abaixo.",
+    itens: [],
+  };
 }
 
 // ── Busca na loja ─────────────────────────────────────────────

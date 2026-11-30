@@ -25,10 +25,10 @@ export default function TableSelectionCard({ mesa, status, onSelect }) {
         bloqueada ? "cursor-not-allowed opacity-90" : "active:scale-95 hover:brightness-[0.98]"
       }`}
     >
-      <span className="text-2xl font-black leading-none text-[var(--client-text-primary)]">{String(mesa.numero).padStart(2, "0")}</span>
+      <span className="text-2xl font-semibold leading-none text-[var(--client-text-primary)]">{String(mesa.numero).padStart(2, "0")}</span>
       {mesa.nome && <span className="w-full truncate px-1 text-[11px] font-semibold text-[var(--client-text-secondary)]">{mesa.nome}</span>}
       {mesa.localizacao && <span className="w-full truncate px-1 text-[10px] text-[var(--client-text-muted)]">{mesa.localizacao}</span>}
-      <span className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${cores.text}`}>
+      <span className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${cores.text}`}>
         <Icone aria-hidden="true" size={11} /> {cfg.label}
       </span>
     </button>

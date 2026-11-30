@@ -34,7 +34,6 @@ import {
   ehPedidoExterno,
   formaPermiteTroco,
   formatCurrency,
-  lerConfigTaxaServico,
   nomeClienteDe,
   normalizarBusca,
   numeroMesaDe,
@@ -64,6 +63,9 @@ import { AvisoFiscalPdv } from "../../components/fiscal/AlertasFiscais";
 import { imprimirNotaFiscal as imprimirDanfe, abrirJanelaDeImpressao, fecharJanelaDeImpressao } from "../../lib/fiscal/imprimirNota";
 import AvisoNotaFiscal from "../../components/fiscal/AvisoNotaFiscal";
 import { cobraTaxaServico } from "../../lib/taxaServico";
+import { emCentavos, limiteEmReais, resumoDosPedidos, totalDoPedido, valorDaTaxa } from "../../lib/parametrosCaixa";
+import { pontosDaVenda, pontosDoCliente, reaisDosPontos } from "../../lib/fidelidade";
+import { useParametrosCaixa } from "../../hooks/useParametrosCaixa";
 import {
   abrirCupomTermico,
   htmlComprovanteCompletoPagamento,
@@ -142,7 +144,6 @@ export default function CashierPdv({
   separarItensPedidos = async () => {},
   notify = () => {},
   validarCupom = async () => ({ ok: false, motivo: "Cupons indisponíveis." }),
-  consumirCupom = async () => ({ ok: true }),
   onSair,
   // Etapa 1c (fiscal): emitente da loja, contexto de regras e configuração de venda.
   emitenteFiscal = null,
@@ -151,7 +152,9 @@ export default function CashierPdv({
   supabase = null,
 }) {
   const versaoApp = useVersaoApp();
-  const SERVICE_FEE = lerConfigTaxaServico(lojaInfo?.id);
+  // Taxa e limites vêm da empresa (migration 218); o servidor confere tudo de novo no fechamento.
+  const { parametros: parametrosCaixa } = useParametrosCaixa(supabase, lojaInfo?.id ?? null);
+  const SERVICE_FEE = parametrosCaixa.taxaServico;
   const taxaPct = SERVICE_FEE.enabled && SERVICE_FEE.chargingRule !== "nao_cobrar" ? SERVICE_FEE.percent : 0;
 
   const [canal, setCanal] = useState("mesa");
@@ -270,7 +273,7 @@ export default function CashierPdv({
         const conta = {
           ...m,
           comandas: [...m.comandas],
-          total: m.subtotal * (1 + taxaPct / 100),
+          total: resumoDosPedidos(m.pedidos, taxaPct).total,
           situacao: m.solicitada ? "solicitado" : m.pendentePreparo ? "entrega" : "pagamento",
           statusPedido: statusPedidosConta(m.pedidos),
         };
@@ -329,7 +332,7 @@ export default function CashierPdv({
       pedidosIds,
       pedidos,
       subtotal,
-      total: subtotal * (1 + taxaPct / 100),
+      total: resumoDosPedidos(pedidos, taxaPct).total,
       aberturaISO,
       cliente,
       telefone,
@@ -361,15 +364,18 @@ export default function CashierPdv({
   const taxaRemovida = !!ajusteSel.taxaRemovida || !cobraTaxaServico(contaSel?.mesa);
   const acrescimoSel = Math.max(0, Number(ajusteSel.acrescimo) || 0);
   const descontoManualSel = Math.max(0, Number(ajusteSel.desconto) || 0);
-  const taxaValorSel = taxaRemovida ? 0 : subtotalSel * (taxaPct / 100);
-  // Total da conta com taxa (se mantida), acréscimo e desconto manual.
-  const totalSel = Math.max(0, subtotalSel + taxaValorSel + acrescimoSel - descontoManualSel);
+  const taxaValorSel = taxaRemovida ? 0 : valorDaTaxa(subtotalSel, taxaPct);
+  // Total da conta com taxa (se mantida), acréscimo e desconto manual. Em centavos, como no servidor.
+  const totalSel = Math.max(0, emCentavos(subtotalSel) + emCentavos(taxaValorSel) + emCentavos(acrescimoSel) - emCentavos(descontoManualSel)) / 100;
+  const limiteDescontoSel = limiteEmReais(parametrosCaixa.desconto, subtotalSel);
+  const limiteAcrescimoSel = limiteEmReais(parametrosCaixa.acrescimo, subtotalSel);
+  const motivoAjusteSel = String(ajusteSel.motivo || "");
   const taxasSel = totalSel - subtotalSel;
 
   // Cupom validado para esta conta — o desconto reduz o que será cobrado.
   const cupomSel = (contaSel && cupomPorConta[contaSel.key]) || null;
   const descontoCupom = Math.min(Number(cupomSel?.desconto) || 0, totalSel);
-  const totalCobrar = Math.max(0, totalSel - descontoCupom);
+  const totalCobrar = Math.max(0, emCentavos(totalSel) - emCentavos(descontoCupom)) / 100;
 
   function patchAjuste(patch) {
     if (!contaSel) return;
@@ -387,7 +393,7 @@ export default function CashierPdv({
   const telefoneConta = String(contaSel?.telefone || "").replace(/\D/g, "");
   const clienteIdentificado = !!(contaSel && (contaSel.telefone || contaSel.cliente));
   const saldoPontos = (fidAtiva && telefoneConta) ? (fidCaixa?.saldoPorTelefone?.[contaSel.telefone] || fidCaixa?.saldoPorTelefone?.[telefoneConta] || 0) : 0;
-  const pontosEmReais = Math.floor((saldoPontos / pontosPorReal) * 100) / 100;
+  const pontosEmReais = reaisDosPontos(saldoPontos, pontosPorReal);
 
   // Pagamento dividido: cada OK vira uma parcela; o painel cobra só o restante.
   const pagamentosSel = (contaSel && pagamentosPorConta[contaSel.key]) || [];
@@ -396,7 +402,7 @@ export default function CashierPdv({
   const restanteSel = Math.max(0, totalCobrar - recebidoEfetivo);
   const trocoSel = Math.max(0, recebidoEfetivo - totalCobrar);
   const trocoLiberado = formaPermiteTroco(formaAtual);
-  const pontosDisponiveisReais = Math.max(0, pontosEmReais - pontosJaUsados);
+  const pontosDisponiveisReais = Math.max(0, emCentavos(pontosEmReais) - emCentavos(pontosJaUsados)) / 100;
 
   // Etapa 1c — selo "Nota fiscal" (só prévia; null quando a loja não emite nota).
   const seloFiscal = useMemo(() => seloFiscalDaConta({
@@ -460,9 +466,12 @@ export default function CashierPdv({
   );
 
   const formaEhPontos = !!formaAtual?.pontos;
-  // Pontos ganhos: sobre o valor efetivamente pago em dinheiro/cartão/etc.
+  // Pontos ganhos: sobre o total pago (sem a parte paga com pontos) — a mesma conta do crédito.
   const pontosGanhar = (fidAtiva && telefoneConta && valorPorPonto > 0)
-    ? Math.floor(Math.max(0, Math.min(recebidoEfetivo, totalCobrar) - pontosJaUsados) / valorPorPonto)
+    ? pontosDoCliente(pontosDaVenda({
+      pedidos: contaSel?.pedidos || [], total: Math.min(recebidoEfetivo, totalCobrar), pagoComPontos: pontosJaUsados,
+      valorPorPonto, valorDoPedido: (o) => totalDoPedido(o, SERVICE_FEE),
+    }), telefoneConta)
     : 0;
 
   // Fechamento: exige o total coberto pelas parcelas registradas.
@@ -524,7 +533,7 @@ export default function CashierPdv({
       .map((o) => ({
         ...o,
         customer: nomeClienteDe(o, clientes) || o.customer || "Cliente",
-        total: orderTotal(o) * (1 + taxaPct / 100),
+        total: resumoDosPedidos([o], taxaPct).total,
       }))
       .sort((a, b) => new Date(a.createdAtISO || 0) - new Date(b.createdAtISO || 0));
   }, [orders, taxaPct, clientes]);
@@ -544,7 +553,8 @@ export default function CashierPdv({
     });
   }, [orders]);
 
-  const faturamentoDia = pagosHoje.reduce((s, o) => s + orderTotal(o) * (1 + taxaPct / 100), 0);
+  // Como no fechamento: retirada e entrega externas não somam taxa de serviço.
+  const faturamentoDia = pagosHoje.reduce((s, o) => s + resumoDosPedidos([o], taxaPct).total, 0);
   const ticketMedio = pagosHoje.length ? faturamentoDia / pagosHoje.length : 0;
   const statusCozinha = useMemo(() => resumoCozinha(orders), [orders]);
   const mesasDisponiveis = mesasPainel.filter((m) => m.status === "livre").length;
@@ -656,7 +666,6 @@ export default function CashierPdv({
     return contasAbertas.flatMap((c) =>
       (c.comandas || []).map((cmd) => {
         const pedidos = orders.filter((o) => o.command === cmd && o.paymentStatus !== "paid" && o.status !== "cancelled");
-        const sub = pedidos.reduce((s, o) => s + orderTotal(o), 0);
         const nomes = pedidos.flatMap((o) => (o.items || []).map((it) => `${it.quantity}x ${it.name}`));
         return {
           key: `cmd-${cmd}`,
@@ -667,7 +676,7 @@ export default function CashierPdv({
           subtitulo: c.cliente || (c.externo ? "Delivery" : c.mesa),
           telefone: c.telefone || "",
           mesa: c.externo ? null : c.mesa,
-          total: sub * (1 + taxaPct / 100),
+          total: resumoDosPedidos(pedidos, taxaPct).total,
           aberturaISO: c.aberturaISO,
           vip: !!c.vip,
           status: c.solicitada ? "pendente" : "ocupada",
@@ -684,7 +693,7 @@ export default function CashierPdv({
     return orders
       .filter((o) => o.paymentStatus !== "paid" && o.status !== "cancelled")
       .map((o) => {
-        const tot = orderTotal(o) * (1 + taxaPct / 100);
+        const tot = resumoDosPedidos([o], taxaPct).total;
         const nomes = (o.items || []).map((it) => `${it.quantity}x ${it.name}`);
         const conta = contasAbertas.find((c) => c.comandas.includes(o.command) || c.pedidosIds?.includes(o.id));
         // Status vem em inglês do banco — o card sempre mostra o rótulo em PT-BR.
@@ -1068,6 +1077,24 @@ export default function CashierPdv({
       notify("error", "Valor inválido para fechamento. Registre recebimentos que cubram o total.");
       return;
     }
+    // Limites da empresa: a conta pode ter mudado depois que o desconto ou o acréscimo foi lançado.
+    if (emCentavos(descontoManualSel) > emCentavos(limiteDescontoSel)) {
+      notify("error", `Desconto acima do limite da empresa. Máximo nesta conta: ${formatCurrency(limiteDescontoSel)}.`);
+      return;
+    }
+    if (emCentavos(acrescimoSel) > emCentavos(limiteAcrescimoSel)) {
+      notify("error", `Acréscimo acima do limite da empresa. Máximo nesta conta: ${formatCurrency(limiteAcrescimoSel)}.`);
+      return;
+    }
+    if ((descontoManualSel > 0 || acrescimoSel > 0) && motivoAjusteSel.trim().length < 3) {
+      notify("error", "Informe o motivo do desconto ou do acréscimo.");
+      setAjusteModal(descontoManualSel > 0 ? "desconto" : "acrescimo");
+      return;
+    }
+    if (emCentavos(totalCobrar) < 1) {
+      notify("error", "A venda não pode ficar zerada. Reduza o desconto ou remova o cupom.");
+      return;
+    }
     // E8: confere o CPF/CNPJ (e a NF-e) antes de fechar; corrigir ou apagar o campo libera.
     const notaCx = nfceNaLoja || nfeNaLoja ? dadosDaNotaNoCaixa(notaCaixa, { nfceDisponivel: nfceNaLoja, nfeDisponivel: nfeNaLoja, entregaDisponivel: entregaNaLoja, ufEmitente: emitenteFiscal?.uf }) : { ok: true, modelo: 65, cpf: "", destinatario: null };
     if (!notaCx.ok) {
@@ -1083,23 +1110,6 @@ export default function CashierPdv({
     const contaKey = contaSel.key;
     const mesaFechada = contaSel.mesa;
     try {
-      // Cupom: reconfere a disponibilidade AGORA e consome uma unidade. Se
-      // acabou entre a aplicação e o fechamento, o pagamento não segue.
-      if (cupomSel?.id) {
-        const uso = await consumirCupom({
-          cupomId: cupomSel.id,
-          valorConta: totalSel,
-          valorDesconto: descontoCupom,
-          mesa: mesaFechada,
-          comandas: [...contaSel.comandas],
-          clienteTelefone: contaSel.telefone || null,
-          canal: canalDaConta(contaSel),
-        });
-        if (!uso?.ok) {
-          notify("error", uso?.motivo || "Cupom indisponível. Remova o cupom para concluir o pagamento.");
-          return;
-        }
-      }
       // Cada parcela vai como uma linha de detalhe — é assim que tab_pagamentos,
       // o movimento de caixa e o relatório por forma conseguem separar o split.
       const detalhes = pagamentosSel.map((p) => ({ forma: p.forma, valor: p.valor }));
@@ -1110,6 +1120,19 @@ export default function CashierPdv({
         detalhes,
         comandas: [...contaSel.comandas],
         ...(descontoCupom > 0 ? { desconto: descontoCupom, cupom: cupomSel?.codigo } : {}),
+        // O servidor refaz a conta com estes dados e só então grava (migration 218).
+        fechamento: {
+          pedidoIds: pedidosSel.map((o) => o.id),
+          desconto: descontoManualSel, acrescimo: acrescimoSel, taxaRemovida: !!ajusteSel.taxaRemovida,
+          motivo: motivoAjusteSel.trim() || null, cupomCodigo: cupomSel?.codigo || null, canal: canalDaConta(contaSel),
+        },
+        // Banco sem a 218: o cupom é consumido pelo caminho anterior, no fechamento.
+        ...(cupomSel?.id ? {
+          cupomPendente: {
+            cupomId: cupomSel.id, valorConta: totalSel, valorDesconto: descontoCupom, mesa: mesaFechada,
+            comandas: [...contaSel.comandas], clienteTelefone: contaSel.telefone || null, canal: canalDaConta(contaSel),
+          },
+        } : {}),
         // Composição completa da conta (aditivo) — base do rascunho da nota
         // fiscal (src/lib/fiscal/vendaFiscal.js). Não muda o que é cobrado.
         composicao: composicaoDaConta({
@@ -1118,6 +1141,7 @@ export default function CashierPdv({
         }),
       };
       const baixa = await baixarComandas(contaSel.comandas, info);
+      if (baixa?.recusado) return; // nada foi gravado: a conta e os recebimentos continuam na tela
       auditar("finalizar_pagamento", "comanda", null, {
         mesa: info.mesa,
         comandas: contaSel.comandas,
@@ -1126,6 +1150,7 @@ export default function CashierPdv({
         ...(descontoCupom > 0 ? { cupom: cupomSel?.codigo, descontoCupom } : {}),
         ...(descontoManualSel > 0 ? { descontoManual: descontoManualSel } : {}),
         ...(acrescimoSel > 0 ? { acrescimo: acrescimoSel } : {}),
+        ...(motivoAjusteSel.trim() ? { motivo: motivoAjusteSel.trim() } : {}),
         ...(taxaRemovida ? { taxaRemovida: true } : {}),
       });
       const codigoPagamento = `PAG-${Date.now().toString().slice(-8)}`;
@@ -1444,10 +1469,10 @@ export default function CashierPdv({
   async function alterarQtdItem(orderId, index, novaQtd) {
     if (produtosBloqueados) {
       notify("error", "Comprovante emitido — alteração dos itens atuais bloqueada. Inclua novos produtos pela comanda do cliente.");
-      return;
+      return false;
     }
     const pedido = orders.find((o) => o.id === orderId);
-    if (!pedido) return;
+    if (!pedido) return false;
     const itens = [...(pedido.items || [])];
     if (novaQtd <= 0) {
       itens.splice(index, 1);
@@ -1456,9 +1481,9 @@ export default function CashierPdv({
     }
     if (itens.length === 0) {
       notify("error", "A conta precisa de ao menos um produto. Remova a conta pelo fluxo de cancelamento se necessário.");
-      return;
+      return false;
     }
-    await editarItensPedido(orderId, itens);
+    return editarItensPedido(orderId, itens);
   }
 
   /** Abre confirmação antes de excluir o produto da conta. */
@@ -1488,7 +1513,7 @@ export default function CashierPdv({
     const { orderId, index, name, quantity, price } = excluirPendente;
     setAcaoProcessando(true);
     try {
-      await alterarQtdItem(orderId, index, 0);
+      if (await alterarQtdItem(orderId, index, 0) === false) return;
       auditar("excluir_produto_conta", "pedido", orderId, {
         mesa: contaSel.mesa,
         produto: name,
@@ -1538,7 +1563,7 @@ export default function CashierPdv({
           } else {
             itens.push(novo);
           }
-          await editarItensPedido(pedidoComanda.id, itens);
+          if (await editarItensPedido(pedidoComanda.id, itens) === false) return;
         } else {
           const criado = await criarPedidoCaixa({
             table: contaSel.mesa,
@@ -1563,7 +1588,7 @@ export default function CashierPdv({
         } else {
           itens.push(novo);
         }
-        await editarItensPedido(alvo.id, itens);
+        if (await editarItensPedido(alvo.id, itens) === false) return;
         notify("success", `${produto.name} incluído na conta.`);
       }
 
@@ -2198,8 +2223,11 @@ export default function CashierPdv({
         <PdvModalAjuste
           tipo={ajusteModal}
           valorAtual={ajusteModal === "desconto" ? descontoManualSel : ajusteModal === "acrescimo" ? acrescimoSel : 0}
+          compra={ajusteModal === "cupom" ? null : subtotalSel}
+          limite={ajusteModal === "acrescimo" ? parametrosCaixa.acrescimo : parametrosCaixa.desconto}
+          motivoAtual={motivoAjusteSel}
           processando={cupomProcessando}
-          onConfirmar={(v) => { if (ajusteModal === "cupom") aplicarCupom(v, () => setAjusteModal(null)); else { patchAjuste(ajusteModal === "desconto" ? { desconto: v } : { acrescimo: v }); setAjusteModal(null); } }}
+          onConfirmar={(v, motivo) => { if (ajusteModal === "cupom") aplicarCupom(v, () => setAjusteModal(null)); else { patchAjuste({ ...(ajusteModal === "desconto" ? { desconto: v } : { acrescimo: v }), motivo }); setAjusteModal(null); } }}
           onRemover={() => { patchAjuste(ajusteModal === "desconto" ? { desconto: 0 } : { acrescimo: 0 }); setAjusteModal(null); }}
           onFechar={() => setAjusteModal(null)}
         />

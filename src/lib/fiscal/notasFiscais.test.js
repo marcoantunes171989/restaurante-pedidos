@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { situacaoNota, acoesDaNota, validarTextoEvento, listarDocumentosFiscais, pedirEventoFiscal, filtrarNotas, FILTROS_NOTAS, filtrarPorAmbiente, paginarNotas } from "./notasFiscais.js";
+import { situacaoNota, acoesDaNota, validarTextoEvento, listarDocumentosFiscais, pedirEventoFiscal, filtrarNotas, FILTROS_NOTAS, filtrarPorAmbiente, paginarNotas, resumoFiscalPeriodo } from "./notasFiscais.js";
 
 describe("situacaoNota", () => {
   it("rótulos e tons em português simples", () => {
@@ -280,5 +280,42 @@ describe("ambiente e paginação da lista de notas", () => {
   });
   it("lista vazia: 1 página, sem intervalo", () => {
     expect(paginarNotas([], 1, 10)).toMatchObject({ total: 0, paginas: 1, pagina: 1, de: 0, ate: 0, itens: [] });
+  });
+});
+
+describe("resumoFiscalPeriodo", () => {
+  const doc = (extra) => ({ modelo: 65, status: "autorizado", valorTotal: 10, dhAutorizacao: "2026-11-10T12:00:00Z", ...extra });
+
+  it("separa NF-e (55) de NFC-e (65) e soma só autorizadas", () => {
+    const documentos = [
+      doc({ modelo: 55, valorTotal: 100 }),
+      doc({ modelo: 65, valorTotal: 20 }),
+      doc({ modelo: 65, valorTotal: 5 }),
+      doc({ modelo: 65, status: "rejeitado", valorTotal: 999 }),
+    ];
+    const r = resumoFiscalPeriodo(documentos, [], null);
+    expect(r.nfe).toEqual({ qtd: 1, valor: 100 });
+    expect(r.nfce).toEqual({ qtd: 2, valor: 25 });
+  });
+
+  it("conta venda balcão a partir dos registros de caixa (tipo_escolhido)", () => {
+    const registros = [
+      { tipo_escolhido: "balcao", total: 50, criado_em: "2026-11-10T12:00:00Z" },
+      { tipo_escolhido: "nfce", total: 30, criado_em: "2026-11-10T12:00:00Z" },
+      { tipo_escolhido: "balcao", total: 20, criado_em: "2026-11-10T12:00:00Z" },
+    ];
+    const r = resumoFiscalPeriodo([], registros, null);
+    expect(r.balcao).toEqual({ qtd: 2, valor: 70 });
+  });
+
+  it("filtra por intervalo [inicio, fim] quando informado", () => {
+    const documentos = [doc({ dhAutorizacao: "2026-11-01T00:00:00Z", valorTotal: 1 }), doc({ dhAutorizacao: "2026-11-20T00:00:00Z", valorTotal: 2 })];
+    const r = resumoFiscalPeriodo(documentos, [], [new Date(2026, 10, 15), new Date(2026, 10, 25)]);
+    expect(r.nfce).toEqual({ qtd: 1, valor: 2 });
+  });
+
+  it("sem documentos nem registros devolve zeros", () => {
+    const r = resumoFiscalPeriodo([], [], null);
+    expect(r).toEqual({ nfe: { qtd: 0, valor: 0 }, nfce: { qtd: 0, valor: 0 }, balcao: { qtd: 0, valor: 0 } });
   });
 });

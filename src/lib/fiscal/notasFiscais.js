@@ -22,6 +22,26 @@ export function situacaoNota(status) {
   return SITUACOES[status] || { rotulo: String(status || "—"), tom: "neutro" };
 }
 
+/**
+ * NF-e (modelo 55) x NFC-e (modelo 65) autorizadas x Venda Balcão (registrada
+ * no caixa sem nota), por quantidade e valor, dentro do intervalo informado.
+ * `registros` vem de listarVendasCaixa (lib/fiscal/vendaCaixa.js); `intervalo`
+ * é [inicio, fim] (Date) ou null para não filtrar por período.
+ */
+export function resumoFiscalPeriodo(documentos = [], registros = [], intervalo = null) {
+  const dentro = (iso) => !intervalo || (!!iso && new Date(iso) >= intervalo[0] && new Date(iso) <= intervalo[1]);
+  const autorizadas = (documentos || []).filter((d) => d.status === "autorizado" && dentro(d.dhAutorizacao || d.criadoEm));
+  const nfe = autorizadas.filter((d) => Number(d.modelo) === 55);
+  const nfce = autorizadas.filter((d) => Number(d.modelo) === 65);
+  const balcao = (registros || []).filter((r) => (r.tipo_escolhido || r.tipo) === "balcao" && dentro(r.criado_em || r.quando));
+  const somaValor = (lista) => lista.reduce((s, x) => s + (Number(x.valorTotal ?? x.total) || 0), 0);
+  return {
+    nfe: { qtd: nfe.length, valor: somaValor(nfe) },
+    nfce: { qtd: nfce.length, valor: somaValor(nfce) },
+    balcao: { qtd: balcao.length, valor: somaValor(balcao) },
+  };
+}
+
 const PENDENTE_OFF = new Set(["contingencia", "enviado", "erro"]);
 // Consulta confirmou que a nota não chegou à SEFAZ (cStat 217) e a venda saiu em contingência.
 const naoUsada = (d) => !!d?.contingenciaNumero && d.status === "erro" && Number(d.cStat) === 217;

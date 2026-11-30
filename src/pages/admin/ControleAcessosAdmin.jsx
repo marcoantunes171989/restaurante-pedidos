@@ -58,7 +58,7 @@ function PresenceDot({ presence }) {
   };
   const label = presence === "online" ? "Online" : presence === "inativo" ? "Inativo" : "Offline";
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#111111]">
+    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--pp-text)]">
       <span className={`h-2 w-2 shrink-0 rounded-full ${map[presence] || map.offline}`} aria-hidden="true" />
       {label}
     </span>
@@ -67,18 +67,18 @@ function PresenceDot({ presence }) {
 
 function MetricCard({ titulo, valor, sub }) {
   return (
-    <article className="rounded-2xl border border-[#D1D5DB] bg-white px-4 py-3.5">
-      <p className="text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">{titulo}</p>
-      <p className="mt-1 text-2xl font-black tabular-nums text-[#012E46]">{valor}</p>
-      {sub ? <p className="mt-0.5 text-[11px] text-[#6B7280]">{sub}</p> : null}
+    <article className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">{titulo}</p>
+      <p className="mt-1 text-xl font-semibold tabular-nums text-[#012E46]">{valor}</p>
+      {sub ? <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">{sub}</p> : null}
     </article>
   );
 }
 
 function InfoGroup({ titulo, children }) {
   return (
-    <section className="rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] p-3.5">
-      <h4 className="mb-2.5 text-[11px] font-black uppercase tracking-wider text-[#012E46]">{titulo}</h4>
+    <section className="rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.035)] p-3.5">
+      <h4 className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#012E46]">{titulo}</h4>
       <dl className="space-y-2">{children}</dl>
     </section>
   );
@@ -86,9 +86,9 @@ function InfoGroup({ titulo, children }) {
 
 function InfoRow({ label, value }) {
   return (
-    <div className="grid grid-cols-[7.5rem_1fr] items-start gap-2 border-b border-[#E5E7EB]/80 pb-2 last:border-0 last:pb-0">
-      <dt className="text-[10px] font-bold uppercase tracking-wide text-[#6B7280]">{label}</dt>
-      <dd className="break-all text-sm font-semibold text-[#111111]">{value ?? "—"}</dd>
+    <div className="grid grid-cols-[7.5rem_1fr] items-start gap-2 border-b border-[var(--pp-border)] pb-2 last:border-0 last:pb-0">
+      <dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{label}</dt>
+      <dd className="break-all text-sm font-semibold text-[var(--pp-text)]">{value ?? "—"}</dd>
     </div>
   );
 }
@@ -116,7 +116,7 @@ function SessionDetailsDrawer({
       rodape={
         <div className="space-y-2">
           {(podeEncerrar || !podeBloquear) && (
-            <p className="text-[12px] text-[#667085]">
+            <p className="text-[12px] text-[var(--pp-text-muted)]">
               {podeEncerrar ? "Encerrar derruba a sessão no aparelho na hora. " : ""}
               {!podeBloquear && "Sem ID de aparelho nesta sessão — bloqueio indisponível (usuário precisa relogar após a migration 101)."}
             </p>
@@ -170,18 +170,18 @@ function SessionDetailsDrawer({
 
           <InfoGroup titulo="Permanência por tela">
             {pageStays.length === 0 ? (
-              <p className="text-sm text-[#6B7280]">Nenhuma permanência registrada nesta sessão.</p>
+              <p className="text-sm text-[var(--pp-text-muted)]">Nenhuma permanência registrada nesta sessão.</p>
             ) : (
               <ul className="space-y-2">
                 {pageStays.map((ps) => (
-                  <li key={ps.id} className="rounded-xl border border-[#D1D5DB] bg-white px-3 py-2">
+                  <li key={ps.id} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm font-semibold text-[#111111]">{ps.screenLabel || ps.screenKey}</p>
-                      <p className="shrink-0 text-xs font-bold tabular-nums text-[#012E46]">
+                      <p className="text-sm font-semibold text-[var(--pp-text)]">{ps.screenLabel || ps.screenKey}</p>
+                      <p className="shrink-0 text-xs font-semibold tabular-nums text-[#012E46]">
                         {formatarDuracao(ps.durationMs)}
                       </p>
                     </div>
-                    <p className="mt-0.5 text-[11px] text-[#6B7280]">
+                    <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">
                       {formatarHora(ps.startedAt)}
                       {ps.endedAt ? ` → ${formatarHora(ps.endedAt)}` : " · em andamento"}
                     </p>
@@ -193,13 +193,13 @@ function SessionDetailsDrawer({
 
           <InfoGroup titulo="Eventos da sessão">
             {eventos.length === 0 ? (
-              <p className="text-sm text-[#6B7280]">Nenhum evento registrado.</p>
+              <p className="text-sm text-[var(--pp-text-muted)]">Nenhum evento registrado.</p>
             ) : (
               <ul className="space-y-2">
                 {eventos.map((ev) => (
-                  <li key={ev.id} className="rounded-xl border border-[#D1D5DB] bg-white px-3 py-2">
-                    <p className="text-xs font-bold text-[#F38525]">{formatarHora(ev.createdAt)}</p>
-                    <p className="text-sm font-semibold text-[#111111]">
+                  <li key={ev.id} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
+                    <p className="text-xs font-semibold text-[#012E46]">{formatarHora(ev.createdAt)}</p>
+                    <p className="text-sm font-semibold text-[var(--pp-text)]">
                       {rotuloEventoAcesso(ev.eventType)}
                       {ev.description ? ` — ${ev.description}` : ""}
                     </p>
@@ -699,11 +699,11 @@ export default function ControleAcessosAdmin({
       />
 
       {isSuperAdmin ? (
-        <section className="rounded-2xl border border-[#AFC2CC] bg-[#F7F9FA] px-4 py-3" aria-label="Contexto de acompanhamento">
-          <p className="text-sm font-black text-[#012E46]">
+        <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]" aria-label="Contexto de acompanhamento">
+          <p className="text-sm font-semibold text-[#012E46]">
             {lojaInfo ? `Empresa em foco: ${lojaInfo.nome}` : "Visão geral do Super Admin"}
           </p>
-          <p className="mt-0.5 text-xs leading-5 text-[#637985]">
+          <p className="mt-0.5 text-xs leading-5 text-[var(--pp-text-muted)]">
             {lojaInfo
               ? `A presença nesta empresa é contabilizada desde ${new Date(contextoIniciadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}. Ao trocar a empresa, este período será encerrado e um novo será iniciado.`
               : "Nenhuma empresa está selecionada. A sessão geral é exibida sem vínculo empresarial; selecione uma empresa para iniciar a contagem específica a partir daquele momento."}
@@ -714,9 +714,9 @@ export default function ControleAcessosAdmin({
       {/* Grupo: indicadores */}
       <section aria-label="Indicadores">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">Resumo operacional</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Resumo operacional</p>
           {aoVivo ? (
-            <p className="text-[11px] font-bold uppercase tracking-wide text-[#5E8C31]">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#5E8C31]">
               ● Ao vivo
             </p>
           ) : null}
@@ -731,27 +731,27 @@ export default function ControleAcessosAdmin({
       </section>
 
       {alertasRecentes.length > 0 ? (
-        <section className="rounded-2xl border border-[#F38525]/35 bg-[#FFF7ED] px-4 py-3" aria-label="Alertas">
+        <section className="rounded-2xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] px-4 py-3" aria-label="Alertas">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-black text-[#012E46]">
+            <p className="text-sm font-semibold text-[#012E46]">
               Alertas recentes (24h) — {alertasRecentes.length}
             </p>
             <button
               type="button"
               onClick={() => setAba("seguranca")}
-              className="text-xs font-bold text-[#012E46] underline-offset-2 hover:underline"
+              className="text-xs font-semibold text-[#012E46] underline-offset-2 hover:underline"
             >
               Ver na aba Segurança
             </button>
           </div>
           <ul className="mt-2 space-y-1.5">
             {alertasRecentes.slice(0, 4).map((ev) => (
-              <li key={ev.id} className="text-sm text-[#111111]">
-                <span className="font-bold text-[#F38525]">{rotuloEventoAcesso(ev.eventType)}</span>
+              <li key={ev.id} className="text-sm text-[var(--pp-text)]">
+                <span className="font-semibold text-[#C81E4A]">{rotuloEventoAcesso(ev.eventType)}</span>
                 {" · "}
                 {ev.usuarioNome || "Usuário"}
                 {" · "}
-                <span className="text-[#6B7280]">{formatarDataHora(ev.createdAt)}</span>
+                <span className="text-[var(--pp-text-muted)]">{formatarDataHora(ev.createdAt)}</span>
               </li>
             ))}
           </ul>
@@ -759,7 +759,7 @@ export default function ControleAcessosAdmin({
       ) : null}
 
       {/* Grupo: visão + exportação */}
-      <section className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_8px_rgba(15,23,42,0.05)]" aria-label="Visão e exportação">
+      <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]" aria-label="Visão e exportação">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 flex-1">
             <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--pp-text)]">Visão</p>
@@ -787,12 +787,12 @@ export default function ControleAcessosAdmin({
 
       {/* Grupo: filtros alinhados */}
       <section aria-label="Filtros">
-        <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">Filtros da análise</p>
+        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Filtros da análise</p>
         {(mostraPeriodo || mostraFiltrosSessao || aba === "permanencia") ? (
           <FiltersPanel className={mostraFiltrosSessao ? "lg:grid-cols-3" : "sm:grid-cols-1 lg:grid-cols-2"}>
             {mostraPeriodo ? (
               <div className="min-w-0">
-                <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#667085]">Período</p>
+                <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Período</p>
                 <FiltroPeriodo valor={periodo} onMudar={setPeriodo} ini={periodoIni} fim={periodoFim} onIni={setPeriodoIni} onFim={setPeriodoFim} />
               </div>
             ) : null}
@@ -845,19 +845,19 @@ export default function ControleAcessosAdmin({
           </FiltersPanel>
         ) : null}
 
-        <div className="mt-3 rounded-[14px] border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_8px_rgba(15,23,42,0.05)]">
+        <div className="mt-3 rounded-[14px] border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
           <p className="mb-3 text-[12px] font-semibold uppercase tracking-wide text-[var(--pp-text)]">
             Busca e exibição
           </p>
           <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {mostraBusca ? (
-              <label className="block text-xs font-bold text-[#6B7280] sm:col-span-2 lg:col-span-1">
+              <label className="block text-xs font-semibold text-[var(--pp-text-muted)] sm:col-span-2 lg:col-span-1">
                 Buscar usuário
                 <input
                   value={busca}
                   onChange={(e) => setBusca(e.target.value)}
                   placeholder="Nome ou e-mail"
-                  className="mt-1 h-10 w-full rounded-xl border border-[#D1D5DB] bg-white px-3 text-sm font-semibold text-[#111111] outline-none focus:border-[#012E46]"
+                  className="mt-1 h-10 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46]"
                 />
               </label>
             ) : (
@@ -865,7 +865,7 @@ export default function ControleAcessosAdmin({
             )}
 
             {isSuperAdmin ? (
-              <label className="block text-xs font-bold text-[#6B7280]">
+              <label className="block text-xs font-semibold text-[var(--pp-text-muted)]">
                 Estabelecimento (empresa em foco)
                 <select
                   value={valorEstabelecimento}
@@ -875,7 +875,7 @@ export default function ControleAcessosAdmin({
                       onLojaContextoChange(v ? Number(v) : null);
                     }
                   }}
-                  className="mt-1 h-10 w-full rounded-xl border border-[#D1D5DB] bg-white px-3 text-sm font-semibold text-[#111111]"
+                  className="mt-1 h-10 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold text-[var(--pp-text)]"
                 >
                   <option value="">Todas as empresas</option>
                   {lojas.map((l) => (
@@ -885,12 +885,12 @@ export default function ControleAcessosAdmin({
               </label>
             ) : null}
 
-            <label className="block text-xs font-bold text-[#6B7280]">
+            <label className="block text-xs font-semibold text-[var(--pp-text-muted)]">
               Linhas por página
               <select
                 value={pageSize}
                 onChange={(e) => setPageSize(Number(e.target.value))}
-                className="mt-1 h-10 w-full rounded-xl border border-[#D1D5DB] bg-white px-3 text-sm font-semibold text-[#111111]"
+                className="mt-1 h-10 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold text-[var(--pp-text)]"
               >
                 {PAGE_SIZES.map((n) => (
                   <option key={n} value={n}>{n}</option>
@@ -908,18 +908,18 @@ export default function ControleAcessosAdmin({
       </section>
 
       {erro ? (
-        <div className="rounded-2xl border border-[#F38525]/40 bg-[#FFF7ED] px-4 py-3 text-sm font-semibold text-[#012E46]">
+        <div className="rounded-2xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] px-4 py-3 text-sm font-semibold text-[#012E46]">
           {erro}
         </div>
       ) : null}
       {aviso ? (
-        <div className="rounded-2xl border border-[#5E8C31]/35 bg-[#F0FDF4] px-4 py-3 text-sm font-semibold text-[#012E46]">
+        <div className="rounded-2xl border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.08)] px-4 py-3 text-sm font-semibold text-[#012E46]">
           {aviso}
         </div>
       ) : null}
 
       {loading ? (
-        <div className="rounded-2xl border border-[#D1D5DB] bg-white px-4 py-10 text-center text-sm font-semibold text-[#6B7280]">
+        <div className="rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-10 text-center text-sm font-semibold text-[var(--pp-text-muted)]">
           Carregando sessões…
         </div>
       ) : rows.length === 0 ? (
@@ -932,9 +932,9 @@ export default function ControleAcessosAdmin({
           }
         />
       ) : aba === "bloqueados" ? (
-        <div className="overflow-x-auto rounded-2xl border border-[#D1D5DB] bg-white">
+        <div className="overflow-x-auto rounded-2xl border border-[var(--pp-border)] bg-white">
           <table className="min-w-full text-left text-sm">
-            <thead className="bg-[#F9FAFB] text-[11px] font-bold uppercase tracking-wide text-[#6B7280]">
+            <thead className="bg-[rgba(1,46,70,0.035)] text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
               <tr>
                 <th className="px-3 py-3">Quando</th>
                 <th className="px-3 py-3">Dispositivo</th>
@@ -946,21 +946,21 @@ export default function ControleAcessosAdmin({
             </thead>
             <tbody>
               {rows.map((b) => (
-                <tr key={b.id} className="border-t border-[#F3F4F6]">
-                  <td className="px-3 py-2.5 whitespace-nowrap font-semibold text-[#111111]">{formatarDataHora(b.blockedAt)}</td>
-                  <td className="px-3 py-2.5 text-[#111111]">
-                    <p className="font-bold">{b.deviceLabel || [b.os, b.browser].filter(Boolean).join(" • ") || "Aparelho"}</p>
-                    <p className="font-mono text-[11px] text-[#6B7280]">{b.deviceId ? `${String(b.deviceId).slice(0, 22)}…` : "—"}</p>
+                <tr key={b.id} className="border-t border-[var(--pp-border)] hover:bg-[rgba(1,46,70,0.04)]">
+                  <td className="px-3 py-2.5 whitespace-nowrap font-semibold text-[var(--pp-text)]">{formatarDataHora(b.blockedAt)}</td>
+                  <td className="px-3 py-2.5 text-[var(--pp-text)]">
+                    <p className="font-semibold">{b.deviceLabel || [b.os, b.browser].filter(Boolean).join(" • ") || "Aparelho"}</p>
+                    <p className="font-mono text-[11px] text-[var(--pp-text-muted)]">{b.deviceId ? `${String(b.deviceId).slice(0, 22)}…` : "—"}</p>
                   </td>
-                  <td className="px-3 py-2.5 text-[#111111]">{b.usuarioNome || "—"}</td>
-                  <td className="px-3 py-2.5 text-[#6B7280]">{b.motivo || "—"}</td>
-                  <td className="px-3 py-2.5 text-[#6B7280]">{b.bloqueadoPorNome || "—"}</td>
+                  <td className="px-3 py-2.5 text-[var(--pp-text)]">{b.usuarioNome || "—"}</td>
+                  <td className="px-3 py-2.5 text-[var(--pp-text-muted)]">{b.motivo || "—"}</td>
+                  <td className="px-3 py-2.5 text-[var(--pp-text-muted)]">{b.bloqueadoPorNome || "—"}</td>
                   <td className="px-3 py-2.5">
                     <button
                       type="button"
                       disabled={bloqueando}
                       onClick={() => handleDesbloquear(b)}
-                      className="rounded-lg border border-[#012E46]/25 px-2.5 py-1 text-xs font-bold text-[#012E46] hover:bg-[#012E46]/5"
+                      className="rounded-lg border border-[#012E46]/25 px-2.5 py-1 text-xs font-semibold text-[#012E46] hover:bg-[#012E46]/5"
                     >
                       Desbloquear
                     </button>
@@ -971,9 +971,9 @@ export default function ControleAcessosAdmin({
           </table>
         </div>
       ) : aba === "seguranca" ? (
-        <div className="overflow-x-auto rounded-2xl border border-[#D1D5DB] bg-white">
+        <div className="overflow-x-auto rounded-2xl border border-[var(--pp-border)] bg-white">
           <table className="min-w-full text-left text-sm">
-            <thead className="bg-[#F9FAFB] text-[11px] font-bold uppercase tracking-wide text-[#6B7280]">
+            <thead className="bg-[rgba(1,46,70,0.035)] text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
               <tr>
                 <th className="px-3 py-3">Quando</th>
                 <th className="px-3 py-3">Evento</th>
@@ -984,17 +984,17 @@ export default function ControleAcessosAdmin({
             </thead>
             <tbody>
               {rows.map((ev) => (
-                <tr key={ev.id} className="border-t border-[#F3F4F6]">
-                  <td className="px-3 py-2.5 whitespace-nowrap font-semibold text-[#111111]">{formatarDataHora(ev.createdAt)}</td>
-                  <td className="px-3 py-2.5 font-bold text-[#F38525]">{rotuloEventoAcesso(ev.eventType)}</td>
-                  <td className="px-3 py-2.5 text-[#111111]">{ev.usuarioNome || ev.metadata?.email || "—"}</td>
-                  <td className="px-3 py-2.5 text-[#6B7280]">{ev.description || "—"}</td>
+                <tr key={ev.id} className="border-t border-[var(--pp-border)] hover:bg-[rgba(1,46,70,0.04)]">
+                  <td className="px-3 py-2.5 whitespace-nowrap font-semibold text-[var(--pp-text)]">{formatarDataHora(ev.createdAt)}</td>
+                  <td className="px-3 py-2.5 font-semibold text-[#C81E4A]">{rotuloEventoAcesso(ev.eventType)}</td>
+                  <td className="px-3 py-2.5 text-[var(--pp-text)]">{ev.usuarioNome || ev.metadata?.email || "—"}</td>
+                  <td className="px-3 py-2.5 text-[var(--pp-text-muted)]">{ev.description || "—"}</td>
                   <td className="px-3 py-2.5">
                     <button
                       type="button"
                       disabled={excluindo}
                       onClick={() => handleExcluirEvento(ev)}
-                      className="rounded-lg border border-[#C81E4A]/25 px-2.5 py-1 text-xs font-bold text-[#C81E4A] hover:bg-[#C81E4A]/5"
+                      className="rounded-lg border border-[rgba(200,30,74,0.25)] px-2.5 py-1 text-xs font-semibold text-[#C81E4A] hover:bg-[rgba(200,30,74,0.06)]"
                     >
                       Excluir
                     </button>
@@ -1005,9 +1005,9 @@ export default function ControleAcessosAdmin({
           </table>
         </div>
       ) : aba === "permanencia" ? (
-        <div className="overflow-x-auto rounded-2xl border border-[#D1D5DB] bg-white">
+        <div className="overflow-x-auto rounded-2xl border border-[var(--pp-border)] bg-white">
           <table className="min-w-full text-left text-sm">
-            <thead className="bg-[#F9FAFB] text-[11px] font-bold uppercase tracking-wide text-[#6B7280]">
+            <thead className="bg-[rgba(1,46,70,0.035)] text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
               <tr>
                 <th className="px-3 py-3">{rotuloAgrupar[agruparPermanencia]}</th>
                 <th className="px-3 py-3">Tempo total</th>
@@ -1018,14 +1018,14 @@ export default function ControleAcessosAdmin({
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.chave} className="border-t border-[#F3F4F6]">
-                  <td className="px-3 py-2.5 font-bold text-[#111111]">{r.rotulo || "—"}</td>
+                <tr key={r.chave} className="border-t border-[var(--pp-border)] hover:bg-[rgba(1,46,70,0.04)]">
+                  <td className="px-3 py-2.5 font-semibold text-[var(--pp-text)]">{r.rotulo || "—"}</td>
                   <td className="px-3 py-2.5 font-semibold tabular-nums text-[#012E46]">{formatarDuracao(r.tempoMs)}</td>
-                  <td className="px-3 py-2.5 text-[#111111]">{r.visitas}</td>
+                  <td className="px-3 py-2.5 text-[var(--pp-text)]">{r.visitas}</td>
                   {agruparPermanencia !== "usuario" ? (
-                    <td className="px-3 py-2.5 text-[#6B7280]">{r.usuarios}</td>
+                    <td className="px-3 py-2.5 text-[var(--pp-text-muted)]">{r.usuarios}</td>
                   ) : null}
-                  <td className="px-3 py-2.5 text-[#6B7280]">{r.detalhe || "—"}</td>
+                  <td className="px-3 py-2.5 text-[var(--pp-text-muted)]">{r.detalhe || "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -1033,9 +1033,9 @@ export default function ControleAcessosAdmin({
         </div>
       ) : (
         <>
-          <div className="hidden overflow-x-auto rounded-2xl border border-[#D1D5DB] bg-white md:block">
+          <div className="hidden overflow-x-auto rounded-2xl border border-[var(--pp-border)] bg-white md:block">
             <table className="min-w-full text-left text-sm">
-              <thead className="bg-[#F9FAFB] text-[11px] font-bold uppercase tracking-wide text-[#6B7280]">
+              <thead className="bg-[rgba(1,46,70,0.035)] text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
                 <tr>
                   <th className="px-3 py-3">Status</th>
                   <th className="px-3 py-3">Usuário</th>
@@ -1057,16 +1057,16 @@ export default function ControleAcessosAdmin({
                   const presence = classificarPresenca(s, agora);
                   const soft = [s.os, s.browser].filter(Boolean).join(" • ");
                   return (
-                    <tr key={s.id} className="border-t border-[#F3F4F6] hover:bg-[#FAFAFA]">
+                    <tr key={s.id} className="border-t border-[var(--pp-border)] hover:bg-[rgba(1,46,70,0.04)]">
                       <td className="px-3 py-2.5"><PresenceDot presence={presence} /></td>
-                      <td className="px-3 py-2.5 font-bold text-[#111111]">{s.usuarioNome}</td>
-                      <td className="px-3 py-2.5 text-[#6B7280]">{s.usuarioPerfil || "—"}</td>
-                      <td className="px-3 py-2.5 text-[#6B7280]">{s.lojaNome || "—"}</td>
-                      <td className="px-3 py-2.5 whitespace-nowrap text-[#111111]">
+                      <td className="px-3 py-2.5 font-semibold text-[var(--pp-text)]">{s.usuarioNome}</td>
+                      <td className="px-3 py-2.5 text-[var(--pp-text-muted)]">{s.usuarioPerfil || "—"}</td>
+                      <td className="px-3 py-2.5 text-[var(--pp-text-muted)]">{s.lojaNome || "—"}</td>
+                      <td className="px-3 py-2.5 whitespace-nowrap text-[var(--pp-text)]">
                         {aba === "online" ? formatarHora(s.loginAt) : formatarDataHora(s.loginAt)}
                       </td>
                       {aba === "historico" ? (
-                        <td className="px-3 py-2.5 whitespace-nowrap text-[#6B7280]">
+                        <td className="px-3 py-2.5 whitespace-nowrap text-[var(--pp-text-muted)]">
                           {s.logoutAt ? formatarHora(s.logoutAt) : "—"}
                         </td>
                       ) : null}
@@ -1074,24 +1074,24 @@ export default function ControleAcessosAdmin({
                         {formatarDuracao(duracaoSessaoMs(s, agora))}
                       </td>
                       {aba === "online" ? (
-                        <td className="px-3 py-2.5 text-[#6B7280]">{formatarTempoRelativo(s.lastActivityAt, agora)}</td>
+                        <td className="px-3 py-2.5 text-[var(--pp-text-muted)]">{formatarTempoRelativo(s.lastActivityAt, agora)}</td>
                       ) : null}
                       <td className="px-3 py-2.5">
-                        <p className="font-bold text-[#111111]">{formatarMarcaModelo(s)}</p>
-                        <p className="text-[11px] font-semibold text-[#6B7280]">{s.deviceType || "—"}</p>
+                        <p className="font-semibold text-[var(--pp-text)]">{formatarMarcaModelo(s)}</p>
+                        <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">{s.deviceType || "—"}</p>
                       </td>
-                      <td className="px-3 py-2.5 text-[#6B7280]">
+                      <td className="px-3 py-2.5 text-[var(--pp-text-muted)]">
                         {soft || rotuloDispositivo(s)}
-                        {s.isPwa ? <span className="ml-1 font-bold text-[#012E46]">· PWA</span> : null}
+                        {s.isPwa ? <span className="ml-1 font-semibold text-[#012E46]">· PWA</span> : null}
                       </td>
-                      <td className="px-3 py-2.5 font-mono text-xs text-[#6B7280]">{mascararIp(s.ipAddress)}</td>
-                      <td className="px-3 py-2.5 font-semibold text-[#111111]">{formatarLocalizacao(s)}</td>
+                      <td className="px-3 py-2.5 font-mono text-xs text-[var(--pp-text-muted)]">{mascararIp(s.ipAddress)}</td>
+                      <td className="px-3 py-2.5 font-semibold text-[var(--pp-text)]">{formatarLocalizacao(s)}</td>
                       <td className="px-3 py-2.5">
                         <div className="flex flex-wrap gap-1.5">
                           <button
                             type="button"
                             onClick={() => abrirDetalhe(s)}
-                            className="rounded-lg border border-[#012E46]/20 px-2.5 py-1 text-xs font-bold text-[#012E46] hover:bg-[#012E46]/5"
+                            className="rounded-lg border border-[#012E46]/20 px-2.5 py-1 text-xs font-semibold text-[#012E46] hover:bg-[#012E46]/5"
                           >
                             Detalhes
                           </button>
@@ -1099,7 +1099,7 @@ export default function ControleAcessosAdmin({
                             type="button"
                             disabled={excluindo}
                             onClick={() => handleExcluirSessao(s)}
-                            className="rounded-lg border border-[#C81E4A]/25 px-2.5 py-1 text-xs font-bold text-[#C81E4A] hover:bg-[#C81E4A]/5"
+                            className="rounded-lg border border-[rgba(200,30,74,0.25)] px-2.5 py-1 text-xs font-semibold text-[#C81E4A] hover:bg-[rgba(200,30,74,0.06)]"
                           >
                             Excluir
                           </button>
@@ -1116,27 +1116,27 @@ export default function ControleAcessosAdmin({
             {rows.map((s) => {
               const presence = classificarPresenca(s, agora);
               return (
-                <article key={s.id} className="rounded-2xl border border-[#D1D5DB] bg-white p-4">
+                <article key={s.id} className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-black text-[#111111]">{s.usuarioNome}</p>
-                      <p className="text-xs text-[#6B7280]">{s.usuarioPerfil} · {s.lojaNome || "—"}</p>
+                      <p className="font-semibold text-[var(--pp-text)]">{s.usuarioNome}</p>
+                      <p className="text-xs text-[var(--pp-text-muted)]">{s.usuarioPerfil} · {s.lojaNome || "—"}</p>
                     </div>
                     <PresenceDot presence={presence} />
                   </div>
                   <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                    <div><dt className="text-[#6B7280]">Login</dt><dd className="font-semibold">{formatarHora(s.loginAt)}</dd></div>
-                    <div><dt className="text-[#6B7280]">Tempo</dt><dd className="font-semibold">{formatarDuracao(duracaoSessaoMs(s, agora))}</dd></div>
-                    <div className="col-span-2"><dt className="text-[#6B7280]">Marca / modelo</dt><dd className="font-semibold">{formatarMarcaModelo(s)}</dd></div>
-                    <div className="col-span-2"><dt className="text-[#6B7280]">Dispositivo</dt><dd className="font-semibold">{rotuloDispositivo(s)}</dd></div>
-                    <div className="col-span-2"><dt className="text-[#6B7280]">IP</dt><dd className="font-semibold font-mono">{mascararIp(s.ipAddress)}</dd></div>
-                    <div className="col-span-2"><dt className="text-[#6B7280]">Localização</dt><dd className="font-semibold">{formatarLocalizacao(s)}</dd></div>
+                    <div><dt className="text-[var(--pp-text-muted)]">Login</dt><dd className="font-semibold">{formatarHora(s.loginAt)}</dd></div>
+                    <div><dt className="text-[var(--pp-text-muted)]">Tempo</dt><dd className="font-semibold">{formatarDuracao(duracaoSessaoMs(s, agora))}</dd></div>
+                    <div className="col-span-2"><dt className="text-[var(--pp-text-muted)]">Marca / modelo</dt><dd className="font-semibold">{formatarMarcaModelo(s)}</dd></div>
+                    <div className="col-span-2"><dt className="text-[var(--pp-text-muted)]">Dispositivo</dt><dd className="font-semibold">{rotuloDispositivo(s)}</dd></div>
+                    <div className="col-span-2"><dt className="text-[var(--pp-text-muted)]">IP</dt><dd className="font-semibold font-mono">{mascararIp(s.ipAddress)}</dd></div>
+                    <div className="col-span-2"><dt className="text-[var(--pp-text-muted)]">Localização</dt><dd className="font-semibold">{formatarLocalizacao(s)}</dd></div>
                   </dl>
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => abrirDetalhe(s)}
-                      className="rounded-xl border border-[#012E46]/20 py-2 text-xs font-bold text-[#012E46]"
+                      className="rounded-xl border border-[#012E46]/20 py-2 text-xs font-semibold text-[#012E46]"
                     >
                       Ver detalhes
                     </button>
@@ -1144,7 +1144,7 @@ export default function ControleAcessosAdmin({
                       type="button"
                       disabled={excluindo}
                       onClick={() => handleExcluirSessao(s)}
-                      className="rounded-xl border border-[#C81E4A]/25 py-2 text-xs font-bold text-[#C81E4A]"
+                      className="rounded-xl border border-[rgba(200,30,74,0.25)] py-2 text-xs font-semibold text-[#C81E4A]"
                     >
                       Excluir
                     </button>
@@ -1157,7 +1157,7 @@ export default function ControleAcessosAdmin({
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-        <p className="text-[#6B7280]">
+        <p className="text-[var(--pp-text-muted)]">
           {total} registro(s) · página {pagina + 1} de {totalPaginas} · {pageSize}/página
         </p>
         <div className="flex gap-2">

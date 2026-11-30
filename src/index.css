@@ -112,14 +112,7 @@
    genérico como o .pp-reveal, porque aqui o alvo é width, não opacity/transform). */
 .pp-timeline-fill { transition: width 1.6s cubic-bezier(.2,.7,.3,1); }
 
-/* ── Splash / carregamento inicial "gourmet" ─────────────────────────────
-   Ícones de restaurante que "pulam" em sequência (staggered via animation-delay
-   no elemento) + barra de progresso indeterminada que desliza (petróleo→laranja).
-   Dá um ar premium e temático ao boot do app. */
-@keyframes pp-load-bounce { 0%, 70%, 100% { transform: translateY(0); opacity: .5; } 35% { transform: translateY(-9px); opacity: 1; } }
-.pp-load-bounce { display: inline-flex; animation: pp-load-bounce 1.25s cubic-bezier(.3,.7,.4,1) infinite; }
-@keyframes pp-load-bar { 0% { transform: translateX(-130%); } 100% { transform: translateX(360%); } }
-.pp-load-bar { animation: pp-load-bar 1.35s cubic-bezier(.5,0,.4,1) infinite; }
+/* ── Indicador de carregamento (spinner leve, usado em todo o boot) ──── */
 @keyframes pp-load-ring { to { transform: rotate(360deg); } }
 .pp-load-ring { animation: pp-load-ring 2.4s linear infinite; }
 
@@ -127,7 +120,7 @@
   .pp-reveal { opacity: 1; transform: none; transition: none; }
   .pp-pulse-ring, .pp-float, .pp-hero-mockup, .pp-hero-chip, .pp-anim-fade, .pp-anim-up, .pp-anim-left,
   .pp-line-flow, .pp-glow-pulse, .pp-travel,
-  .pp-load-bounce, .pp-load-bar, .pp-load-ring { animation: none; }
+  .pp-load-ring { animation: none; }
   .pp-timeline-fill { transition: none; }
 }
 
@@ -193,6 +186,19 @@ html { scroll-behavior: smooth; }
 body, #root { -webkit-overflow-scrolling: touch; }
 body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflow: hidden; }
 .pp-overscroll-contain { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+/* Padronização em todo o projeto (análise 27/11): toda área rolável interna
+   (listas de modal, gavetas, painéis) ganha a mesma contenção do
+   .pp-overscroll-contain acima, mesmo sem a classe explícita — dezenas de
+   telas (PDV, tablet, admin, cardápio público) usam overflow-auto/overflow-y-auto
+   do Tailwind sem ela. Sem isso, arrastar até o fim de uma lista interna podia
+   "vazar" o bounce elástico para a tela de trás (mesmo bug descrito acima,
+   só que dentro de um modal/gaveta em vez do #root). Puramente contenção:
+   nunca muda o comportamento normal da rolagem. */
+.overflow-auto, .overflow-y-auto, .overflow-x-auto,
+.overflow-scroll, .overflow-y-scroll, .overflow-x-scroll {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 /* ── Design tokens Pedido Prime (paleta premium) ────────────── */
@@ -780,11 +786,10 @@ a[class~="bg-[#012E46]"] > *,
 [data-theme="light"].pp-admin-module .tema-claro-area {
   background-color: #FFFFFF !important;
 }
-/* Tela de LOGIN e SPLASH de carregamento: fundo BRANCO (sobrepõem o off-white
-   geral do tema claro). A especificidade (.pp-*-shell.tema-claro-area) vence o
-   !important da regra base acima. */
-[data-theme="light"] .pp-login-shell.tema-claro-area,
-[data-theme="light"] .pp-splash-shell.tema-claro-area {
+/* Tela de LOGIN: fundo BRANCO (sobrepõe o off-white geral do tema claro).
+   A especificidade (.pp-login-shell.tema-claro-area) vence o !important da
+   regra base acima. */
+[data-theme="light"] .pp-login-shell.tema-claro-area {
   background-color: #FFFFFF !important;
 }
 /* Padrão "superfícies brancas" (skill superficies-brancas-admin): as caixinhas/
@@ -1458,6 +1463,27 @@ select {
 }
 select::-ms-expand { display: none; } /* IE/Edge antigo */
 
+/* ── Sem zoom ao tocar um campo, em qualquer tela (padronização 27/11,
+   estendida a tablet em 27/11) ──
+   iOS amplia a página ao focar um campo com letra menor que 16px — no
+   Safari isso vale tanto para iPhone quanto para iPad (a largura, sozinha,
+   não livra o tablet do zoom). O projeto já cobria isso dentro de
+   .pp-admin-module e de .pdv-toque — mas o cardápio público, as telas de
+   tablet, o login e a landing ficavam de fora, porque usam outras classes
+   (ex.: text-sm do Tailwind, 14px) sem essa rede de segurança. Esta regra
+   cobre o restante do app: até 768px (celular e tablet em retrato), todo
+   campo de texto vira 16px, sem mudar nada no desktop. Não duplica nem
+   conflita com as regras acima — mesmo valor (16px), só fechando o buraco
+   fora delas. A mesma extensão (640px → 768px) foi aplicada à regra irmã
+   de .pp-admin-module logo abaixo, para as duas ficarem no mesmo limite. */
+@media (max-width: 768px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 /* ── Notificações (sino) e Configurações (engrenagem) — painéis
    renderizados via createPortal em document.body (NotificationBell.jsx/
    NotificationSettings.jsx — ver o comentário de causa raiz lá: um
@@ -2018,8 +2044,11 @@ a[class~="bg-[#012E46]"] > *,
   min-height: var(--pp-ctrl-altura-compacta);
   font-size: 0.75rem;
 }
-/* No celular, campo com 16px: o navegador não dá zoom ao tocar. */
-@media (max-width: 640px) {
+/* No celular e no tablet (até 768px), campo com 16px: o navegador não dá
+   zoom ao tocar — limite estendido de 640px para 768px em 27/11, igual à
+   regra irmã em src/index.css (ver "Sem zoom ao tocar um campo"), para o
+   iPad em retrato ficar coberto também. */
+@media (max-width: 768px) {
   .pp-admin-module .pp-admin-content input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.pp-controle-livre),
   .pp-admin-module .pp-admin-content select:not(.pp-controle-livre),
   .pp-admin-module .pp-admin-content textarea:not(.pp-controle-livre) { font-size: 1rem; }

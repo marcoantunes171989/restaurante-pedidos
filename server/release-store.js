@@ -143,6 +143,9 @@ export function toPublicRelease(row) {
     canceledAt: row.canceled_at || null,
     resultCode: row.result_code || null,
     errorMessage: sanitizeErrorMessage(row.error_message),
+    migrationsApplied: Array.isArray(row.migrations_applied)
+      ? row.migrations_applied.map((m) => ({ file: m.file, appliedAt: m.appliedAt || null, rolledBackAt: m.rolledBackAt || null }))
+      : [],
   };
 }
 

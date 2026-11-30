@@ -70,6 +70,7 @@ export default function CentralDoCaixa({
   fidCaixa = null,
   // E8: nota fiscal da venda também no caixa Operacional (antes só no PDV principal).
   subtotalDe = null,
+  taxaDe = null, // percentual da taxa de serviço da empresa para o pedido
   supabase = null,
   emitenteFiscal = null,
   configFiscalVenda = undefined,
@@ -180,7 +181,7 @@ export default function CentralDoCaixa({
     try {
       const detalhes = linhas.map((l) => ({ forma: l.forma, valor: Number(l.valor) || 0 }));
       const dadosNota = dadosNotaContaOperacional({ pedido: o, subtotal: subtotalDe ? subtotalDe(o) : total, total, detalhes });
-      const baixa = await baixarComandas([o.command], { forma: detalhes.map((d) => d.forma).join(" + "), total, valor: total, detalhes, mesa: o.table, lojaId: lojaInfo?.id, composicao: dadosNota.composicao }, { manterStatus: true, somenteId: o.id });
+      const baixa = await baixarComandas([o.command], { forma: detalhes.map((d) => d.forma).join(" + "), total, valor: total, detalhes, mesa: o.table, lojaId: lojaInfo?.id, composicao: dadosNota.composicao, fechamento: { pedidoIds: [o.id] } }, { manterStatus: true, somenteId: o.id });
       // Só emite se o pagamento foi gravado (recusa — sem permissão, já pago — não devolve objeto). Falha só em estoque/histórico não impede a NFC-e.
       if (baixa && typeof baixa === "object" && (!baixa.erro || baixa.pagamentoGravado === true)) {
         const balcao = notaCx.balcao === true;
@@ -264,6 +265,7 @@ export default function CentralDoCaixa({
                   o={o}
                   categoria={categoria}
                   totalCom={totalCom}
+                  taxaPercentual={taxaDe ? taxaDe(o) : null}
                   haTxt={haTxt}
                   numeroPedido={numeroPedido}
                   telMascarado={telMascarado}
@@ -296,10 +298,10 @@ export default function CentralDoCaixa({
             </div>
             {(nfceNaLoja || nfeNaLoja) && <PdvNotaFiscalCampos valor={notaCaixa} onChange={(v) => { setNotaCaixa(v); setErroConfirmacao(""); }} nfceDisponivel={nfceNaLoja} nfeDisponivel={nfeNaLoja} entregaDisponivel={entregaNaLoja} entregaConfig={configFiscalVenda?.entregaNfce}pedidoDeEntrega={/entreg/i.test(confirmacao.o.table || "")} pedidoComEndereco={enderecoDoPedido ? { endereco: enderecoDoPedido, cliente: confirmacao.o.customer } : null} />}
             {enderecoDoPedido && !(entregaNaLoja) && <p className="mt-3 text-xs text-[var(--pp-text-body)]">Entregar em: <b>{enderecoEmLinha(enderecoDoPedido)}</b></p>}
-            {erroConfirmacao && <p role="alert" className="mt-3 rounded-xl border border-[#B42318]/30 bg-[#FDECEA] px-3 py-2 text-xs font-semibold text-[#B42318]">{erroConfirmacao}</p>}
+            {erroConfirmacao && <p role="alert" className="mt-3 rounded-xl border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] px-3 py-2 text-xs font-semibold text-[var(--pp-danger)]">{erroConfirmacao}</p>}
             <div className="mt-5 grid grid-cols-2 gap-2">
               <button type="button" onClick={() => setConfirmacao(null)} disabled={pagando === confirmacao.o.id} className="min-h-11 rounded-2xl border border-[var(--pp-border)] bg-white text-sm font-bold text-[var(--pp-text)] hover:bg-[var(--pp-bg)] disabled:opacity-50">Voltar</button>
-              <button type="button" onClick={confirmarPagamento} disabled={pagando === confirmacao.o.id} className="min-h-11 rounded-2xl bg-[#012E46] text-sm font-black text-white hover:bg-[#023b59] disabled:opacity-60">{pagando === confirmacao.o.id ? "Registrando…" : "Confirmar pagamento"}</button>
+              <button type="button" onClick={confirmarPagamento} disabled={pagando === confirmacao.o.id} className="min-h-11 rounded-2xl bg-[var(--pp-info)] text-sm font-black text-white hover:opacity-90 disabled:opacity-60">{pagando === confirmacao.o.id ? "Registrando…" : "Confirmar pagamento"}</button>
             </div>
           </div>
         </div>
@@ -323,6 +325,7 @@ export default function CentralDoCaixa({
         <CashierCheckout
           o={contaCheckout}
           totalCom={totalCom}
+          taxaPercentual={taxaDe ? taxaDe(contaCheckout) : null}
           opcoes={opcoes}
           usuarioNome={usuarioNome}
           nivelAcesso={nivelAcesso}
