@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import process from "node:process";
-import handler from "../../api/fiscal-credencial.js";
+import handler from "../../api/fiscal-emitir.js";
 
 const URL_SB = "https://test.supabase.co";
 const SERVICE = "service-key-de-teste-nao-deve-vazar";
@@ -38,7 +38,7 @@ beforeEach(() => {
 });
 afterEach(() => { vi.restoreAllMocks(); });
 
-describe("/api/fiscal-credencial", () => {
+describe("/api/fiscal-emitir (ações certificado/csc/revogar — antes /api/fiscal-credencial)", () => {
   it("sem login → 401 e nenhuma chamada ao banco", async () => {
     const r = await chamar({ acao: "certificado", lojaId: 7 }, { token: "" });
     expect(r.status).toBe(401);

@@ -541,7 +541,7 @@ describe("migration 169 — guard da 162 reaplicado sobre o corpo PROD-exact da 
 });
 
 describe("superfície de API", () => {
-  it("api/*.js continua com 11 Vercel Functions (nenhuma nova)", () => {
-    expect(readdirSync(resolve(root, "api")).filter((name) => name.endsWith(".js"))).toHaveLength(11);
+  it("api/*.js continua com 12 Vercel Functions (limite do plano Hobby)", () => {
+    expect(readdirSync(resolve(root, "api")).filter((name) => name.endsWith(".js"))).toHaveLength(12);
   });
 });
