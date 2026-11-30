@@ -1313,6 +1313,11 @@ function dbParaImpressora(r) {
     impressaoAuto: r.impressao_auto !== false,
     ativo: r.ativo !== false,
     ordem: r.ordem ?? 0,
+    // Impressão automática de documentos fiscais/balcão (migration 241): no máximo uma
+    // impressora ativa por loja com cada marcação (índice único parcial no banco).
+    imprimeNfce: r.imprime_nfce === true,
+    imprimeNfe: r.imprime_nfe === true,
+    imprimeVendaBalcao: r.imprime_venda_balcao === true,
   }
 }
 export async function fetchImpressoras(lojaId = null) {
@@ -1335,6 +1340,9 @@ export async function inserirImpressora(i) {
     impressao_auto: i.impressaoAuto !== false,
     ativo: i.ativo !== false,
     ordem: i.ordem ?? 0,
+    imprime_nfce: i.imprimeNfce === true,
+    imprime_nfe: i.imprimeNfe === true,
+    imprime_venda_balcao: i.imprimeVendaBalcao === true,
   }]).select().single()
   if (error) throw error
   return dbParaImpressora(data)
@@ -1348,6 +1356,9 @@ export async function atualizarImpressora(id, i = {}) {
   if (i.impressaoAuto !== undefined) campos.impressao_auto = i.impressaoAuto !== false
   if (i.ativo !== undefined) campos.ativo = i.ativo !== false
   if (i.ordem !== undefined) campos.ordem = i.ordem ?? 0
+  if (i.imprimeNfce !== undefined) campos.imprime_nfce = i.imprimeNfce === true
+  if (i.imprimeNfe !== undefined) campos.imprime_nfe = i.imprimeNfe === true
+  if (i.imprimeVendaBalcao !== undefined) campos.imprime_venda_balcao = i.imprimeVendaBalcao === true
   const { error } = await supabase.from('tab_impressoras').update(campos).eq('id', id)
   if (error) throw error
 }

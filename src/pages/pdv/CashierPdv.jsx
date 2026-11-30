@@ -150,6 +150,7 @@ export default function CashierPdv({
   ctxFiscal = SEM_CTX_FISCAL,
   configFiscalVenda = SEM_CONFIG_FISCAL,
   supabase = null,
+  impressoras = [],
 }) {
   const versaoApp = useVersaoApp();
   // Taxa e limites vêm da empresa (migration 218); o servidor confere tudo de novo no fechamento.
@@ -430,6 +431,15 @@ export default function CashierPdv({
   const nfeNaLoja = EMISSAO_FISCAL_PDV_ATIVA && !!supabase && !!ambienteNfeDaLoja(emitenteFiscal);
   // NFC-e de entrega a domicílio: só quando a loja ligou em Fiscal › Emissão (migration 206).
   const entregaNaLoja = nfceNaLoja && normalizarEntregaNfce(configFiscalVenda?.entregaNfce).ativo;
+  // Impressão automática (Setor Impressoras, migration 241): impressora marcada para cada
+  // documento, com a própria impressão automática ligada. Sem impressora marcada, o caixa
+  // continua manual (botão "Imprimir" na tela de sucesso), como sempre foi.
+  const impressoraNfce = impressoras.find((i) => i.ativo !== false && i.imprimeNfce);
+  const impressoraNfe = impressoras.find((i) => i.ativo !== false && i.imprimeNfe);
+  const impressoraVendaBalcao = impressoras.find((i) => i.ativo !== false && i.imprimeVendaBalcao);
+  const autoImprimeNfce = !!impressoraNfce && impressoraNfce.impressaoAuto !== false;
+  const autoImprimeNfe = !!impressoraNfe && impressoraNfe.impressaoAuto !== false;
+  const autoImprimeVendaBalcao = !!impressoraVendaBalcao && impressoraVendaBalcao.impressaoAuto !== false;
   // Endereço que o cliente informou no cardápio. Em pagamento de várias entregas juntas não vale (são clientes diferentes).
   const enderecoDoPedido = useEnderecoDoPedido(supabase, contaSel?.multiPagamento ? [] : pedidosSel);
   // E9 parte 2: alertas fiscais (prazos, rejeitadas, certificado) no topo do PDV.
@@ -1103,9 +1113,13 @@ export default function CashierPdv({
     }
     processandoRef.current = true;
     setProcessando(true);
-    // NFC-e: a janela de impressão abre AGORA (no clique, senão o navegador bloqueia) e imprime sozinha quando a SEFAZ autorizar.
-    const janelaNota = nfceNaLoja && notaCx.modelo === 65 ? abrirJanelaDeImpressao() : null;
-    if (nfceNaLoja && notaCx.modelo === 65 && !janelaNota) notify("error", "Permita pop-ups para a NFC-e imprimir sozinha. Use o botão Imprimir nota fiscal ao final.");
+    // NFC-e: sempre imprimiu sozinha (comportamento de sempre, não depende de configuração).
+    // NF-e: só imprime sozinha com uma impressora marcada em Setor Impressoras (migration 241);
+    // sem marcação, segue manual (botão ao final), como já era.
+    // A janela abre AGORA (no clique, senão o navegador bloqueia) e imprime sozinha quando a SEFAZ autorizar.
+    const vaiAutoImprimirNota = notaCx.modelo === 55 ? (nfeNaLoja && autoImprimeNfe) : (nfceNaLoja && notaCx.modelo === 65);
+    const janelaNota = vaiAutoImprimirNota ? abrirJanelaDeImpressao() : null;
+    if (vaiAutoImprimirNota && !janelaNota) notify("error", `Permita pop-ups para a ${notaCx.modelo === 55 ? "NF-e" : "NFC-e"} imprimir sozinha. Use o botão Imprimir nota fiscal ao final.`);
     let janelaNotaEmUso = false;
     const contaKey = contaSel.key;
     const mesaFechada = contaSel.mesa;
@@ -1185,7 +1199,7 @@ export default function CashierPdv({
           pedidos: pedidosSel, composicao: info.composicao, pagamento: { total: totalCobrar, troco: trocoSel, detalhes },
         }).then((r) => { if (!r.ok && balcao) notify("error", `A venda foi paga, mas não ficou guardada para emitir a nota depois: ${r.erro}`); });
       }
-      setSucesso({
+      const dadosSucesso = {
         ...info,
         notaFiscal: emiteNota ? { estado: "emitindo", titulo: "Emitindo nota fiscal…" }
           : balcao && vendaGravada ? { estado: "balcao", titulo: "Venda Balcão: sem nota fiscal", detalhe: "Para emitir depois, abra Fiscal › Venda Balcão." }
@@ -1205,7 +1219,13 @@ export default function CashierPdv({
         tipoEntrega: /entreg/i.test(contaSel.mesa || "") ? "entrega" : "retirada",
         // Comprovante de entrega: vale o endereço conferido pelo operador na nota; sem ele, o informado no pedido.
         endereco: enderecoEmLinha(notaCx.entrega ? notaCx.destinatario?.ender : enderecoDoPedido),
-      });
+      };
+      setSucesso(dadosSucesso);
+      // Venda Balcão com impressora marcada (Setor Impressoras): imprime o cupom do
+      // cliente sozinho, sem esperar o clique em "Imprimir comprovante".
+      if (balcao && vendaGravada && autoImprimeVendaBalcao) {
+        imprimirComprovante(dadosSucesso, "simplificado");
+      }
       if (emiteNota) {
         const atualizarNota = (n) => setSucesso((cur) => (cur && cur.codigo === codigoPagamento ? { ...cur, notaFiscal: n } : cur));
         janelaNotaEmUso = true;
