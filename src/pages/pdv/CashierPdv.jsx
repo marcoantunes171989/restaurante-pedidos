@@ -1871,7 +1871,6 @@ export default function CashierPdv({
         temaClaro={temaClaro}
         onToggleTema={() => setTemaClaro((t) => !t)}
         onAbrirAjuda={() => setAjudaAberta(true)}
-        onFuncoes={() => setPaletaAberta(true)}
         onSair={onSair}
       />
 
