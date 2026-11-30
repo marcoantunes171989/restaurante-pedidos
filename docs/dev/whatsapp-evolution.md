@@ -36,7 +36,7 @@ Cada loja tem a sua instância na Evolution: `<WHATSAPP_PREFIXO>-loja-<id>`
 - Chave da Evolution e da IA só nos *secrets* da Edge Function.
 - Webhook da Evolution assinado por loja: `t = HMAC-SHA256(WHATSAPP_WEBHOOK_SECRET, instância)`.
 - Trigger → função com `x-webhook-secret` (Vault `whatsapp_webhook_secret`).
-- Painel: só quem passa em `app_pode_gerir_loja(loja)`.
+- Painel e leitura das mensagens: só quem passa em `app_pp_gestor_da_loja(loja)` (gestor/gerente ativo da loja ou super admin).
 - Navegador só lê as tabelas novas da própria loja (RLS); toda escrita é do servidor.
 - Erro no aviso de WhatsApp nunca impede o pedido (trigger engole o erro).
 

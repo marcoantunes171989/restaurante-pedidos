@@ -326,7 +326,7 @@ async function painel(req: Request, body: Record<string, any>) {
   const lojaId = Number(body.loja_id);
   if (!lojaId) return json({ error: "Loja não informada." }, 400);
   const comoUsuario = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false } });
-  const { data: pode } = await comoUsuario.rpc("app_pode_gerir_loja", { p_loja_id: lojaId });
+  const { data: pode } = await comoUsuario.rpc("app_pp_gestor_da_loja", { p_loja_id: lojaId });
   if (pode !== true) return json({ error: "Sem permissão para configurar o WhatsApp desta loja." }, 403);
 
   const instancia = nomeInstancia(PREFIXO, lojaId);

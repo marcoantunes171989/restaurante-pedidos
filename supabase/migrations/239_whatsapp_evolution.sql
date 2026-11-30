@@ -20,7 +20,7 @@
 --
 --  SEGURANÇA:
 --    • Navegador (authenticated) só LÊ a config/conversas/mensagens da
---      própria loja (app_pode_gerir_loja) ou super admin. Toda escrita é
+--      própria loja (app_pp_gestor_da_loja: gestor ativo ou super admin). Toda escrita é
 --      da Edge Function (service_role). anon não tem acesso.
 --    • URL da função e segredo do webhook ficam no Vault
 --      ('whatsapp_function_url', 'whatsapp_webhook_secret'). Sem eles o
@@ -54,11 +54,8 @@ begin
   if to_regclass('public.tab_pedidos') is null or to_regclass('public.tab_lojas') is null then
     raise exception 'precheck 239: tab_pedidos/tab_lojas não encontradas.';
   end if;
-  if to_regprocedure('public.app_pode_gerir_loja(bigint)') is null then
-    raise exception 'precheck 239: app_pode_gerir_loja(bigint) não encontrada.';
-  end if;
-  if to_regprocedure('public.app_is_super()') is null then
-    raise exception 'precheck 239: app_is_super() não encontrada.';
+  if to_regprocedure('public.app_pp_gestor_da_loja(bigint)') is null then
+    raise exception 'precheck 239: app_pp_gestor_da_loja(bigint) não encontrada.';
   end if;
   if to_regnamespace('net') is null then
     raise exception 'precheck 239: extensão pg_net (schema net) não encontrada.';
@@ -143,17 +140,17 @@ grant select, insert, update, delete on public.tab_whatsapp_config, public.tab_w
 drop policy if exists whatsapp_config_select on public.tab_whatsapp_config;
 create policy whatsapp_config_select on public.tab_whatsapp_config
   for select to authenticated
-  using ((select public.app_is_super()) or public.app_pode_gerir_loja(loja_id));
+  using (public.app_pp_gestor_da_loja(loja_id));
 
 drop policy if exists whatsapp_conversa_select on public.tab_whatsapp_conversa;
 create policy whatsapp_conversa_select on public.tab_whatsapp_conversa
   for select to authenticated
-  using ((select public.app_is_super()) or public.app_pode_gerir_loja(loja_id));
+  using (public.app_pp_gestor_da_loja(loja_id));
 
 drop policy if exists whatsapp_mensagem_select on public.tab_whatsapp_mensagem;
 create policy whatsapp_mensagem_select on public.tab_whatsapp_mensagem
   for select to authenticated
-  using ((select public.app_is_super()) or public.app_pode_gerir_loja(loja_id));
+  using (public.app_pp_gestor_da_loja(loja_id));
 
 -- ════════════════════════════════════════════════════════════
 --  3) VALIDAÇÃO DO SEGREDO DO WEBHOOK (usada pela Edge Function)
