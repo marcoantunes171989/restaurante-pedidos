@@ -208,6 +208,22 @@ export const EM_BREVE = {
   ],
 };
 
+// Pop-up de novidades (pedido do responsável em 30/11/2026): abre 10 s depois
+// que a página carrega, uma vez por carregamento/atualização da página.
+export const POPUP_NOVIDADES = {
+  atrasoMs: 10000,
+  selo: "Em breve no Pedido Prime",
+  titulo: "Novidades chegando",
+  tituloAccent: "para o seu restaurante.",
+  desc: "Estamos preparando duas novidades para deixar o atendimento ainda mais rápido.",
+  resumos: {
+    "Integração com iFood e 99Food": "Os pedidos dos aplicativos de delivery entram direto na operação do Pedido Prime.",
+    "Atendente com IA no WhatsApp": "O cliente conversa com a IA no WhatsApp da loja, tira dúvidas sobre o cardápio e faz o pedido, que é conferido pelo sistema e enviado para a operação.",
+  },
+  cta: "Quero saber mais",
+  fechar: "Agora não",
+};
+
 export const EXPERIENCIA_POR_PERFIL = {
   badge: "Uma plataforma para toda a equipe",
   titulo: "Cada pessoa vê o que precisa.",

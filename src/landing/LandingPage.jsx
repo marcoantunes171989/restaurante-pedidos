@@ -19,6 +19,7 @@ import FAQSection from "./sections/FAQSection";
 import FinalCTA from "./sections/FinalCTA";
 import LandingFooter from "./sections/LandingFooter";
 import { useLandingAnalytics } from "./useLandingAnalytics";
+import PopupNovidades from "./components/PopupNovidades";
 
 /**
  * Landing institucional Pedido Prime — hero (gestão em tempo real) →
@@ -49,6 +50,7 @@ export default function LandingPage({ navigate }) {
         <FinalCTA />
       </main>
       <LandingFooter onEntrar={entrar} />
+      <PopupNovidades />
 
       <a
         href={linkWhatsappConsultor(
