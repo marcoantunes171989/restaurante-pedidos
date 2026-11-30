@@ -1,0 +1,221 @@
+// ════════════════════════════════════════════════════════════
+//  WhatsApp automático — regras PURAS do robô (sem Deno/IO).
+//  Usado pela Edge Function whatsapp-evolution e testado pelo vitest
+//  (tests/whatsapp/robo.test.js).
+//
+//  Responsável por: ler o webhook da Evolution API, decidir se o robô
+//  responde, entender intenções simples (cardápio, status, atendente),
+//  montar as respostas do robô sem IA e os avisos de status do pedido.
+// ════════════════════════════════════════════════════════════
+
+export const PAUSA_ATENDENTE_MIN = 120; // atendente humano assumiu → robô fica quieto
+export const LIMITE_HISTORICO = 20;     // mensagens guardadas para a IA
+export const HISTORICO_EXPIRA_H = 6;    // conversa parada há mais tempo recomeça do zero
+
+const brl = (n) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+/** Só dígitos, com DDI 55 quando vier só DDD + número. */
+export function normalizarTelefone(valor) {
+  const d = String(valor ?? "").split("@")[0].split(":")[0].replace(/\D/g, "");
+  if (!d) return "";
+  if (d.length === 10 || d.length === 11) return `55${d}`;
+  return d;
+}
+
+/** Telefone salvo no pedido (padrão do cardápio: DDD + número, sem 55). */
+export function telefoneDoPedido(numeroWhatsapp) {
+  const d = normalizarTelefone(numeroWhatsapp);
+  return d.startsWith("55") && (d.length === 12 || d.length === 13) ? d.slice(2) : d;
+}
+
+function textoDaMensagem(m) {
+  if (!m || typeof m !== "object") return "";
+  return String(
+    m.conversation
+    || m.extendedTextMessage?.text
+    || m.imageMessage?.caption
+    || m.videoMessage?.caption
+    || m.buttonsResponseMessage?.selectedDisplayText
+    || m.listResponseMessage?.title
+    || m.templateButtonReplyMessage?.selectedDisplayText
+    || ""
+  ).trim();
+}
+
+/**
+ * Normaliza o corpo do webhook da Evolution API v2.
+ * Retorna null quando não é algo que o robô trate.
+ */
+export function lerWebhook(body) {
+  if (!body || typeof body !== "object") return null;
+  const evento = String(body.event || "").toLowerCase().replace(/_/g, ".");
+  const instancia = String(body.instance || body.instanceName || "");
+
+  if (evento === "connection.update") {
+    const estado = String(body.data?.state || body.data?.status || "").toLowerCase();
+    return { tipo: "conexao", instancia, estado, numero: normalizarTelefone(body.data?.wuid || body.sender || "") };
+  }
+  if (evento === "qrcode.updated") {
+    return { tipo: "qrcode", instancia };
+  }
+  if (evento !== "messages.upsert") return null;
+
+  const d = Array.isArray(body.data) ? body.data[0] : body.data;
+  const key = d?.key || {};
+  const jid = String(key.remoteJid || "");
+  if (!jid || jid.endsWith("@g.us") || jid.endsWith("@broadcast") || jid.endsWith("@newsletter")) return null;
+
+  // Endereçamento @lid: o número real vem em remoteJidAlt/senderPn (Baileys recente).
+  const alt = String(key.remoteJidAlt || key.senderPn || d?.senderPn || "");
+  const telefone = jid.endsWith("@s.whatsapp.net") ? normalizarTelefone(jid) : normalizarTelefone(alt);
+
+  const texto = textoDaMensagem(d?.message);
+  const tipoMidia = d?.messageType || Object.keys(d?.message || {})[0] || "";
+  return {
+    tipo: "mensagem",
+    instancia,
+    jid,
+    telefone,
+    nome: String(d?.pushName || "").trim().slice(0, 80),
+    texto: texto.slice(0, 2000),
+    deMim: key.fromMe === true,
+    id: String(key.id || ""),
+    semTexto: !texto,
+    midia: tipoMidia,
+  };
+}
+
+/** Robô parado porque um atendente humano está conversando? */
+export function roboPausado(conversa, agora = new Date()) {
+  const ate = conversa?.humano_ate ? new Date(conversa.humano_ate) : null;
+  return Boolean(ate && ate.getTime() > agora.getTime());
+}
+
+export function pausaAte(agora = new Date(), minutos = PAUSA_ATENDENTE_MIN) {
+  return new Date(agora.getTime() + minutos * 60_000).toISOString();
+}
+
+const sem = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+/** Intenções simples, usadas pelo robô sem IA (e como atalho com IA). */
+export function detectarIntencao(texto) {
+  const t = sem(texto).trim();
+  if (!t) return "vazio";
+  if (/\b(atendente|humano|pessoa|falar com (alguem|voce|voces|o dono|a loja)|gerente)\b/.test(t) || t === "3") return "atendente";
+  if (/\b(status|meu pedido|cade|onde esta|acompanhar|ja saiu|demora|previsao)\b/.test(t) || t === "2") return "status";
+  if (/\b(cardapio|menu|pedir|quero pedir|fazer (um )?pedido|link|catalogo|precos?)\b/.test(t) || t === "1") return "cardapio";
+  if (/^(oi+|ola|opa|bom dia|boa tarde|boa noite|e ai|eai|hello|hi|ei)\b/.test(t)) return "saudacao";
+  return "outro";
+}
+
+export function linkCardapio(origem, prefixo) {
+  const base = String(origem || "https://pedidoprime.com.br").replace(/\/+$/, "");
+  return `${base}/cardapio?e=${encodeURIComponent(String(prefixo || ""))}`;
+}
+
+export function textoBoasVindas({ loja, link, mensagem, comIa }) {
+  const nome = loja?.nome || "nossa loja";
+  const intro = String(mensagem || "").trim() || `Olá! 👋 Bem-vindo(a) à *${nome}*.`;
+  const linhas = [intro, ""];
+  if (comIa) {
+    linhas.push("Pode me dizer aqui mesmo o que deseja pedir que eu monto o pedido para você. 😊", "");
+    linhas.push(`Se preferir ver fotos e escolher sozinho(a), o cardápio está aqui:\n${link}`);
+  } else {
+    linhas.push(`📲 Faça seu pedido pelo cardápio digital:\n${link}`, "");
+    linhas.push("Responda com:", "*1* — Ver o cardápio", "*2* — Status do meu pedido", "*3* — Falar com um atendente");
+  }
+  return linhas.join("\n");
+}
+
+export const ROTULO_STATUS = {
+  pendente: "Recebido — aguardando preparo",
+  preparando: "Em preparo",
+  finalizado: "Pronto",
+  entregue: "Entregue",
+  cancelado: "Cancelado",
+};
+
+function tipoEntrega(mesa) {
+  const m = String(mesa || "");
+  if (/entrega|delivery/i.test(m)) return "entrega";
+  if (/retirada/i.test(m)) return "retirada";
+  if (/^externo/i.test(m)) return "local";
+  return "mesa";
+}
+
+export function textoStatusPedidos(pedidos) {
+  const lista = (Array.isArray(pedidos) ? pedidos : []).filter(Boolean).slice(0, 3);
+  if (!lista.length) return "Não encontrei pedidos recentes neste número. Se pediu por outro telefone, me envie o número do pedido.";
+  return ["*Seus pedidos recentes:*", ...lista.map((p) => `• Pedido *${p.id}* — ${ROTULO_STATUS[p.status] || p.status}${p.status_pagamento === "pago" ? " · pago" : ""}`)].join("\n");
+}
+
+/** Total do pedido a partir dos itens gravados (mesma base do cupom). */
+export function totalItens(itens) {
+  return (Array.isArray(itens) ? itens : []).reduce((s, i) => s + (Number(i?.price) || 0) * (Number(i?.quantity) || 0), 0);
+}
+
+/**
+ * Aviso automático de mudança de status. Retorna null quando o status
+ * não gera aviso (ex.: mesa — o cliente está na loja).
+ */
+export function textoAvisoStatus({ status, pedido, loja }) {
+  const id = pedido?.id || "";
+  const nomeLoja = loja?.nome || "a loja";
+  const tipo = tipoEntrega(pedido?.mesa);
+  if (tipo === "mesa") return null;
+  switch (status) {
+    case "pendente": {
+      const itens = (Array.isArray(pedido?.itens) ? pedido.itens : []).slice(0, 15)
+        .map((i) => `• ${Number(i?.quantity) || 1}x ${i?.name || "Item"}`);
+      const total = totalItens(pedido?.itens);
+      return [
+        `✅ *${nomeLoja}* recebeu seu pedido *${id}*.`,
+        ...(itens.length ? ["", ...itens] : []),
+        ...(total > 0 ? ["", `Total: *${brl(total)}*`] : []),
+        "",
+        "Vou te avisando por aqui a cada etapa.",
+      ].join("\n");
+    }
+    case "preparando":
+      return `👨‍🍳 Seu pedido *${id}* está em preparo.`;
+    case "finalizado":
+      if (tipo === "entrega") return `🛵 Seu pedido *${id}* está pronto e vai sair para entrega.`;
+      if (tipo === "retirada") return `🛍️ Seu pedido *${id}* está pronto para retirada no balcão.`;
+      return `🍽️ Seu pedido *${id}* está pronto!`;
+    case "entregue":
+      return `🙌 Pedido *${id}* entregue. Obrigado pela preferência — bom apetite!`;
+    case "cancelado": {
+      const motivo = String(pedido?.motivo_cancelamento || "").trim();
+      return `❌ Seu pedido *${id}* foi cancelado.${motivo ? `\nMotivo: ${motivo}` : ""}\nSe precisar, responda esta mensagem.`;
+    }
+    default:
+      return null;
+  }
+}
+
+/** Histórico curto para a IA (só texto; expira após horas sem conversa). */
+export function historicoAtual(conversa, agora = new Date()) {
+  const h = Array.isArray(conversa?.historico) ? conversa.historico : [];
+  const ultima = conversa?.ultima_msg_em ? new Date(conversa.ultima_msg_em) : null;
+  if (ultima && agora.getTime() - ultima.getTime() > HISTORICO_EXPIRA_H * 3600_000) return [];
+  return h.filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content);
+}
+
+export function acrescentarHistorico(historico, ...novas) {
+  const out = [...(Array.isArray(historico) ? historico : []), ...novas.filter((m) => m && m.content)];
+  let corte = out.slice(-LIMITE_HISTORICO);
+  while (corte.length && corte[0].role !== "user") corte = corte.slice(1); // API exige começar por user
+  return corte;
+}
+
+/** Nome da instância na Evolution (separado por ambiente e loja). */
+export function nomeInstancia(prefixoAmbiente, lojaId) {
+  const p = String(prefixoAmbiente || "pp").toLowerCase().replace(/[^a-z0-9-]/g, "") || "pp";
+  return `${p}-loja-${Number(lojaId)}`;
+}
+
+export function lojaDaInstancia(prefixoAmbiente, instancia) {
+  const m = String(instancia || "").match(/-loja-(\d+)$/);
+  if (!m) return null;
+  return nomeInstancia(prefixoAmbiente, m[1]) === instancia ? Number(m[1]) : null;
+}

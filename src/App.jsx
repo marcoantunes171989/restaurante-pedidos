@@ -121,6 +121,7 @@ import { mensagemErroAcesso } from "./login/authMessages";
 import UsuarioFormModal from "./components/admin/usuarios/UsuarioFormModal";
 import { acessosIniciaisDoPerfil } from "./lib/usuarioForm";
 import { numeroWhatsAppValido } from "./lib/whatsappPedido";
+import WhatsAppAutomaticoPainel from "./components/admin/WhatsAppAutomaticoPainel";
 import LoginPage from "./login/LoginPage";
 import TelaManutencao from "./components/TelaManutencao";
 import { useStatusSistema } from "./hooks/useStatusSistema";
@@ -13654,6 +13655,7 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
           <BotaoSalvarCfg />
         </div>
       )}
+      {aba === "whatsapp" && <WhatsAppAutomaticoPainel key={lojaInfo?.id} lojaId={lojaInfo?.id} />}
 
       {/* Aba: Pagamento */}
       {aba === "pagamento" && (
