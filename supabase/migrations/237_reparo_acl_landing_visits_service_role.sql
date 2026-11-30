@@ -46,7 +46,12 @@
 --    revoke select, insert, update, delete on public.tab_landing_visits from service_role;
 -- ════════════════════════════════════════════════════════════
 
-begin;
+-- Sem begin/commit explícitos: o executor automático de PROD
+-- (migration 231, app_release_migration_apply) já roda cada migration
+-- via EXECUTE dentro de uma função — Postgres não aceita comandos de
+-- transação (begin/commit) em EXECUTE de SQL dinâmico ("EXECUTE of
+-- transaction commands is not implemented"). A migration já roda
+-- atômica dentro da transação da própria chamada.
 
 -- ════════════════════════════════════════════════════════════
 --  0) PRECHECK — fail-closed.
@@ -99,7 +104,5 @@ begin
     raise exception 'validação 237: authenticated NÃO deveria ter SELECT.';
   end if;
 end $$;
-
-commit;
 
 notify pgrst, 'reload schema';
