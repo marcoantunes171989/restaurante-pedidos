@@ -65,9 +65,43 @@ Execute na ordem. Se algum passo falhar, pare e corrija antes de seguir.
 Só execute esta fase quando o usuário pedir claramente para sincronizar/subir
 para homologação/Vercel — nunca como consequência automática da Fase 1.
 
-1. **Verificar quantos commits locais estão pendentes de sincronizar:**
+Pode haver **vários chats/sessões trabalhando em paralelo**, cada um na sua
+própria tarefa, normalmente cada um no seu próprio worktree/branch. "Sincronizar"
+não pode ser uma suposição sobre qual commit é "o certo" — precisa de
+**100% de certeza** de que o que vai pro ar é exatamente o commit mais recente
+pretendido, sem esquecer trabalho de outra sessão nem sobrescrever nada. Ver
+[[feedback-push-worktree-divergente]] (memória do incidente de 2026-11-29: um
+push cego de um worktree 133 commits atrás de `origin/homologacao` quase
+apagou trabalho já publicado).
+
+0. **Mapear o que existe em paralelo antes de mexer em qualquer branch:**
    ```bash
-   git fetch origin homologacao
+   git worktree list
+   git fetch --all
+   ```
+   Para o worktree/branch **desta** sessão:
+   ```bash
+   git status                                            # nada não commitado sobrando?
+   git rev-list --left-right --count origin/homologacao...HEAD   # quantos à frente / quantos atrás
+   ```
+   - Se houver **outros worktrees** listados, considerar que eles podem ter
+     commits locais ainda não mesclados nesta branch. Esta skill só sincroniza
+     a branch **desta sessão** — nunca mescla ou sobe branch de outro worktree
+     sem o usuário pedir isso explicitamente, nomeando qual.
+   - Se a branch desta sessão estiver **atrás** de `origin/homologacao` (outro
+     chat já sincronizou algo nesse meio tempo): nunca force push. Avise o
+     usuário e resolva com `git fetch` + rebase/merge antes de seguir — jamais
+     sobrescrever o que já está publicado.
+   - Se houver mudanças não commitadas em outro worktree que pareça ativo
+     (dev server rodando, arquivos alterados sem commit): não mexer nele; se
+     precisar isolar algo próprio antes de um merge, usar
+     `git stash push -u -m "<tag única>"` (nunca `stash`/`pop` puro — a pilha é
+     compartilhada entre worktrees) e `git stash apply <sha>` depois, nunca
+     `pop`.
+
+1. **Verificar quantos commits locais estão pendentes de sincronizar nesta
+   branch:**
+   ```bash
    git log origin/homologacao..HEAD --oneline
    ```
    Se for só 1 commit pequeno e o pedido do usuário não deixou claro que é
@@ -83,20 +117,29 @@ para homologação/Vercel — nunca como consequência automática da Fase 1.
    Se aparecer "Deployment rate limited" num status recente, avise o usuário
    e não insista em push — não adianta, o bloqueio é da conta inteira.
 
-3. **Sincronizar** (fast-forward só, nunca force push):
+3. **Sincronizar** (fast-forward só, nunca force push), registrando o SHA
+   exato que será enviado:
    ```bash
+   git rev-parse HEAD   # anota o SHA — é esse que precisa aparecer no ar
    git push origin HEAD:homologacao
    ```
    Isso dispara o build da Vercel para o ambiente de homologação
    (`homologacao.pedidoprime.com.br`).
 
-4. **Confirmar o deploy**, quando possível, via `gh api
-   repos/marcoantunes171989/restaurante-pedidos/commits/homologacao/status`
-   (contexto "Vercel – pedido-prime-homologacao" deve chegar a `success`) ou
-   via o painel da Vercel.
+4. **Confirmar com 100% de certeza que o commit no ar é o mesmo que foi
+   enviado** (nunca dar por certo que "o deploy passou" = "é o commit certo"):
+   ```bash
+   git ls-remote origin homologacao   # o SHA aqui tem que bater com o do passo 3
+   gh api repos/marcoantunes171989/restaurante-pedidos/commits/homologacao/status
+   ```
+   O contexto "Vercel – pedido-prime-homologacao" precisa chegar a `success`
+   **para esse SHA específico** — não para um deploy antigo que já estava
+   `success` antes do push. Se o SHA do `ls-remote` não bater com o anotado no
+   passo 3, algo mais foi empurrado por outra sessão entre os dois passos —
+   pare e reavalie antes de reportar sucesso.
 
-5. **Reportar**: hash enviado, estado do deploy, e que o teste em HML já pode
-   ser feito.
+5. **Reportar**: hash enviado (confirmado, não suposto), estado do deploy, e
+   que o teste em HML já pode ser feito.
 
 ## Produção
 
