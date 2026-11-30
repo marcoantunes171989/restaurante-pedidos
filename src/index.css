@@ -703,6 +703,18 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
   background-color: #012E46 !important;
   filter: brightness(0.95);
 }
+/* Teto de peso = 600 (skill tipografia-clean / escala-de-fontes), igual ao
+   resto do tema claro — mas a regra geral (`[data-theme="light"]
+   .tema-claro-area .font-black`) exige um ANCESTOR com data-theme="light"
+   separado do elemento .tema-claro-area; no PDV os dois atributos ficam no
+   MESMO nó (raiz do CashierPdv), então a regra geral nunca casava e as 270+
+   ocorrências de font-black/font-bold do caixa ficavam em 900/700 "cru" —
+   texto mais pesado e cansativo que o resto do app. Repete o mesmo teto aqui,
+   escopado direto a .pdv-tema (não depende da cadeia de ancestrais quebrada). */
+.pdv-tema .font-black,
+.pdv-tema .font-bold {
+  font-weight: 600;
+}
 
 /* ── Telas de Venda PDV (.pdv-toque): sem zoom no celular ──
    O iPhone amplia a tela ao focar um campo com letra menor que 16px, e o toque
