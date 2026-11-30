@@ -12,6 +12,9 @@ import {
 const PETROLEO = "#012E46";
 const LARANJA = "#F38525";
 const BORDA = "#D1D5DB";
+const VERDE = "#3F6420";
+const VERMELHO = "#C81E4A";
+const AMBAR = "#8A4A10";
 
 const ICONES = { ShieldCheck, BadgeCheck, CircleDollarSign, ChefHat, Utensils, Monitor, User };
 function IconePerfil({ nome, className }) {
@@ -147,7 +150,7 @@ export default function UsuarioFormModal({
             <p className="mb-3 text-xs text-[#6B7280]">Define em qual estabelecimento este usuário poderá operar.</p>
             {isSuperAdmin ? (
               <>
-                {lojas.length === 0 && <p className="text-xs text-amber-600">Nenhuma empresa ativa.</p>}
+                {lojas.length === 0 && <p className="text-xs" style={{ color: AMBAR }}>Nenhuma empresa ativa.</p>}
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {lojas.map((l) => {
                     const sel = String(form.lojaId) === String(l.id);
@@ -241,13 +244,13 @@ export default function UsuarioFormModal({
               </div>
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-[#6B7280]">
-              <span className="inline-flex items-center gap-1"><Check className="h-3.5 w-3.5" style={{ color: form.senha.length >= SENHA_MIN ? "#059669" : BORDA }} /> mínimo {SENHA_MIN} caracteres</span>
+              <span className="inline-flex items-center gap-1"><Check className="h-3.5 w-3.5" style={{ color: form.senha.length >= SENHA_MIN ? VERDE : BORDA }} /> mínimo {SENHA_MIN} caracteres</span>
               {form.confirmarSenha.length > 0 && (
                 <span className="inline-flex items-center gap-1">
-                  <Check className="h-3.5 w-3.5" style={{ color: form.senha && form.senha === form.confirmarSenha ? "#059669" : BORDA }} /> confirmação igual
+                  <Check className="h-3.5 w-3.5" style={{ color: form.senha && form.senha === form.confirmarSenha ? VERDE : BORDA }} /> confirmação igual
                 </span>
               )}
-              {forca && <span className="ml-auto font-semibold" style={{ color: forca === "forte" ? "#059669" : forca === "media" ? LARANJA : "#DC2626" }}>força: {forca}</span>}
+              {forca && <span className="ml-auto font-semibold" style={{ color: forca === "forte" ? VERDE : forca === "media" ? LARANJA : VERMELHO }}>força: {forca}</span>}
             </div>
           </section>
 
@@ -255,7 +258,7 @@ export default function UsuarioFormModal({
           <section className={secao} style={secaoStyle}>
             <div className={tituloSecao}><ShieldCheck className="h-4 w-4" /> Cargo / Perfil</div>
             <p className="mb-3 text-xs text-[#6B7280]">Define a função principal e os acessos iniciais do usuário.</p>
-            {cargos.length === 0 && <p className="text-xs text-amber-600">Nenhum cargo cadastrado. Cadastre em “Cargos”.</p>}
+            {cargos.length === 0 && <p className="text-xs" style={{ color: AMBAR }}>Nenhum cargo cadastrado. Cadastre em “Cargos”.</p>}
             <div className="space-y-3">
               {gruposCargo.map(({ grupo, cargos: doGrupo }) => (
                 <div key={grupo}>
@@ -298,7 +301,7 @@ export default function UsuarioFormModal({
                   <span className="inline-block h-5 w-5 transform rounded-full bg-white transition" style={{ transform: form.ativo ? "translateX(22px)" : "translateX(2px)" }} />
                 </button>
               </div>
-              <p className="mt-1 text-sm font-semibold" style={{ color: form.ativo ? "#059669" : "#DC2626" }}>{form.ativo ? "Ativo" : "Inativo"}</p>
+              <p className="mt-1 text-sm font-semibold" style={{ color: form.ativo ? VERDE : VERMELHO }}>{form.ativo ? "Ativo" : "Inativo"}</p>
             </section>
           )}
 
