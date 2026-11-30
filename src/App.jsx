@@ -948,6 +948,11 @@ export default function RestaurantePedidoApp() {
           opcional(fetchFiscalTemplates, setFiscalTemplates),
           opcional(fetchFiscalTemplateRegras, setFiscalTemplateRegras),
           opcional(fetchSetoresCozinha, setSetoresCozinha),
+          // Carga inicial de Setor Impressoras (ausente até aqui): sem ela, a lista fica vazia
+          // em todo login novo até o admin criar/editar uma impressora NESSA sessão — o
+          // escutarImpressoras (Realtime) assume que essa carga já aconteceu (aoAssinar/tempoReal.js)
+          // e por isso pula a releitura na primeira conexão do canal.
+          opcional(() => fetchImpressoras(lojaAtual), setImpressoras),
           opcional(() => fetchImpressoesCozinha(lojaAtual), setImpressoesCozinha),
           opcional(() => fetchCaixas(null), setCaixas),
           opcional(fetchFidelidadeRegras, setFidRegras),
