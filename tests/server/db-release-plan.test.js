@@ -288,7 +288,7 @@ describe("db-release-plan — máquina de estados", () => {
       id: validated.plan.id,
       confirmation: PLAN_APPROVE_CONFIRMATION,
     }, { store, actor: ACTOR, nowMs: NOW + 2_000 });
-    const scheduledAt = new Date(NOW + 120_000).toISOString();
+    const scheduledAt = new Date(NOW + 10 * 60_000).toISOString();
     const scheduled = await scheduleDbReleasePlan({
       id: validated.plan.id,
       confirmation: PLAN_SCHEDULE_CONFIRMATION,
@@ -334,7 +334,7 @@ describe("db-release-plan — máquina de estados", () => {
     const draftSchedule = await scheduleDbReleasePlan({
       id: created.plan.id,
       confirmation: PLAN_SCHEDULE_CONFIRMATION,
-      scheduledAt: new Date(NOW + 120_000).toISOString(),
+      scheduledAt: new Date(NOW + 10 * 60_000).toISOString(),
     }, { store, actor: ACTOR, nowMs: NOW + 1_000 });
     expect(draftSchedule.error).toBe("INVALID_TRANSITION");
 
@@ -342,7 +342,7 @@ describe("db-release-plan — máquina de estados", () => {
     const validatedSchedule = await scheduleDbReleasePlan({
       id: validated.plan.id,
       confirmation: PLAN_SCHEDULE_CONFIRMATION,
-      scheduledAt: new Date(NOW + 120_000).toISOString(),
+      scheduledAt: new Date(NOW + 10 * 60_000).toISOString(),
     }, { store, actor: ACTOR, nowMs: NOW + 2_000 });
     expect(validatedSchedule.error).toBe("INVALID_TRANSITION");
 
@@ -360,7 +360,7 @@ describe("db-release-plan — máquina de estados", () => {
     await scheduleDbReleasePlan({
       id: validated.plan.id,
       confirmation: PLAN_SCHEDULE_CONFIRMATION,
-      scheduledAt: new Date(NOW + 120_000).toISOString(),
+      scheduledAt: new Date(NOW + 10 * 60_000).toISOString(),
     }, { store, actor: ACTOR, nowMs: NOW + 3_000 });
     const scheduleToApprove = await approveDbReleasePlan({
       id: validated.plan.id,

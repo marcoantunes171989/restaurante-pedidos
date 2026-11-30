@@ -37,14 +37,29 @@ export const ADMIN_VISAO_GERAL_ITENS = [
 export const ADMIN_GESTAO_ITENS = [
   { id: "products", label: "Produtos" },
   { id: "categorias", label: "Categorias" },
-  { id: "fiscal", label: "Fiscal" },
-  { id: "config-fiscal", label: "Configuração Fiscal" },
   { id: "promocoes", label: "Promoções" },
   { id: "cupons", label: "Cupons" },
   { id: "crm", label: "Clientes / CRM" },
   { id: "fidelidade", label: "Fidelidade" },
   { id: "cardapioqr", label: "Cardápio QR" },
   { id: "cardapioext", label: "Cardápio Externo" },
+];
+
+// Grupo Fiscal do menu (etapa 1 da reorganização): telas fiscais da loja, mesmos ids de antes.
+export const ADMIN_FISCAL_ITENS = [
+  { id: "painel-fiscal", label: "Painel Fiscal" },
+  { id: "notas-fiscais", label: "Notas Emitidas" },
+  { id: "vendas-sem-nota", label: "Venda Balcão" },
+  { id: "cancelamento-nfce", label: "Cancelar NFC-e" },
+  { id: "cancelamento-nfe", label: "Cancelar NF-e" },
+  { id: "xmls-fiscais", label: "XMLs fiscais" },
+  { id: "dados-fiscais-empresa", label: "Dados da Empresa" },
+  { id: "emissao-fiscal", label: "Emissão" },
+  { id: "config-fiscal", label: "Tributação" },
+  { id: "tributos-ibpt", label: "Tributos (IBPT)" },
+  { id: "testes-fiscais", label: "Testes (homologação)" },
+  { id: "fiscal", label: "Cadastros Fiscais" },
+  { id: "como-funciona-fiscal", label: "Como funciona" },
 ];
 
 const MSG_SEM_PERMISSAO = "Sem permissão";
@@ -185,5 +200,6 @@ export function menuAdminRelevanteParaTeste() {
     { grupo: "Visão Geral", itens: ADMIN_VISAO_GERAL_ITENS },
     { grupo: ADMIN_COZINHA_NAV.grupo, itens: ADMIN_OPERACAO_ITENS },
     { grupo: "Gestão", itens: ADMIN_GESTAO_ITENS },
+    { grupo: "Fiscal", itens: ADMIN_FISCAL_ITENS },
   ];
 }

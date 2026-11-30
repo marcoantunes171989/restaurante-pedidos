@@ -31,7 +31,7 @@ function validar(campos) {
 function Campo({ id, label, erro, tocado, children }) {
   return (
     <div>
-      <label htmlFor={id} className="text-xs font-bold text-[var(--pp-graphite)]">{label}</label>
+      <label htmlFor={id} className="text-xs font-bold text-[#012E46]">{label}</label>
       <div className="mt-1.5">{children}</div>
       {tocado && erro && (
         <p role="alert" className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-[var(--pp-danger)]">
@@ -46,7 +46,7 @@ function Campo({ id, label, erro, tocado, children }) {
 // CSS var — Tailwind não consegue extrair canais RGB de uma custom property
 // hex pra aplicar a opacidade (o ring saía sem cor nenhuma). Outline direto,
 // mesmo padrão já usado em PwaExperienceDialog.jsx, evita o problema.
-const INPUT_CLS = "min-h-[44px] w-full rounded-xl border border-[var(--pp-border)] bg-white px-3.5 text-sm text-[var(--pp-graphite)] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)] focus-visible:border-[var(--pp-primary-hover)]";
+const INPUT_CLS = "min-h-[44px] w-full rounded-xl border border-[#012E46]/15 bg-white px-3.5 text-sm text-[#012E46] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)] focus-visible:border-[var(--pp-primary-hover)]";
 const INPUT_ERR_CLS = "border-[var(--pp-danger)] focus-visible:border-[var(--pp-danger)] focus-visible:outline-[var(--pp-danger)]";
 
 // Modal de captura de lead — nome, restaurante, WhatsApp (com máscara),
@@ -121,12 +121,12 @@ export function LeadForm({ aberto, onFechar }) {
           aria-labelledby="lead-form-titulo"
           aria-describedby="lead-form-desc"
           onClick={(e) => e.stopPropagation()}
-          className="pointer-events-auto flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-[22px] border border-[var(--pp-border)] bg-white shadow-[0_20px_60px_rgba(28,20,15,0.3)] sm:max-h-[85vh] sm:w-[480px] sm:max-w-[calc(100vw-48px)] sm:rounded-[22px]"
+          className="pointer-events-auto flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-[22px] border border-[#012E46]/15 bg-white shadow-[0_20px_60px_rgba(28,20,15,0.3)] sm:max-h-[85dvh] sm:w-[480px] sm:max-w-[calc(100vw-48px)] sm:rounded-[22px]"
           style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
         >
-          <div className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)] p-4">
-            <p id="lead-form-titulo" className="font-display text-base font-bold text-[var(--pp-graphite)]">{LEAD_FORM.titulo}</p>
-            <button type="button" onClick={onFechar} aria-label="Fechar" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[var(--pp-text-muted)] transition hover:bg-[var(--pp-bg)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)]">
+          <div className="flex items-center justify-between gap-2 border-b border-[#012E46]/15 p-4">
+            <p id="lead-form-titulo" className="font-display text-base font-bold text-[#012E46]">{LEAD_FORM.titulo}</p>
+            <button type="button" onClick={onFechar} aria-label="Fechar" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[#012E46]/65 transition hover:bg-[var(--pp-bg)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)]">
               <X aria-hidden="true" size={18} />
             </button>
           </div>
@@ -135,12 +135,12 @@ export function LeadForm({ aberto, onFechar }) {
             {estado === "sucesso" ? (
               <div role="status" aria-live="polite" className="flex flex-col items-center gap-2 py-6 text-center">
                 <CheckCircle2 aria-hidden="true" size={44} className="text-[var(--pp-success-text)]" />
-                <p className="mt-1 text-base font-bold text-[var(--pp-graphite)]">{LEAD_FORM.sucessoTitulo}</p>
-                <p id="lead-form-desc" className="text-sm text-[var(--pp-text-muted)]">{LEAD_FORM.sucessoDesc}</p>
+                <p className="mt-1 text-base font-bold text-[#012E46]">{LEAD_FORM.sucessoTitulo}</p>
+                <p id="lead-form-desc" className="text-sm text-[#012E46]/65">{LEAD_FORM.sucessoDesc}</p>
               </div>
             ) : (
               <form onSubmit={handleSubmit} noValidate className="space-y-4">
-                <p id="lead-form-desc" className="text-sm leading-6 text-[var(--pp-text-muted)]">{LEAD_FORM.desc}</p>
+                <p id="lead-form-desc" className="text-sm leading-6 text-[#012E46]/65">{LEAD_FORM.desc}</p>
 
                 <Campo id="lead-nome" label={LEAD_FORM.campos.nome.label} erro={erros.nome} tocado={tocados.nome}>
                   <input id="lead-nome" type="text" autoComplete="name" value={campos.nome}

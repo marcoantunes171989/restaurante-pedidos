@@ -1,3 +1,4 @@
+/* global process, Buffer */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -50,6 +51,9 @@ const ANON_JWT =
   ".assinatura-fake-de-teste-nao-real";
 const SECRET_KEY = "sb_secret_teste_nao_real_1234567890";
 const BEARER = "jwt-operador-secreto-teste";
+const PROD_CHECK_KEY = "chave-release-prod-secreta-teste-0123456789abcdef";
+const PROD_MIGRATE_KEY = "chave-release-migracao-secreta-teste-0123456789abcdef";
+const PROD_MANUTENCAO_KEY = "chave-release-manutencao-secreta-teste-0123456789abcdef";
 
 function githubOk(body) {
   return {
@@ -214,38 +218,6 @@ function createRegistryMock({ seed = [], failWrite = false, failWriteWhen = null
   };
 }
 
-// Mock da timeline (app_release_events): aceita qualquer INSERT feito por
-// appendReleaseEvent e mantém as linhas em memória para os testes que
-// verificam quais eventos foram gravados (fn.events.rows).
-function createEventsRegistryMock() {
-  const rows = [];
-
-  function jsonResponse(status, payload, ok = status >= 200 && status < 300) {
-    const raw = JSON.stringify(payload);
-    return { ok, status, json: async () => payload, text: async () => raw };
-  }
-
-  return {
-    rows,
-    handle(url, options = {}) {
-      const method = String(options.method || "GET").toUpperCase();
-      if (method === "POST") {
-        const body = JSON.parse(options.body);
-        rows.push(body);
-        return jsonResponse(201, [body]);
-      }
-      const parsed = new URL(url);
-      const releaseIdFilter = parsed.searchParams.get("release_id");
-      let result = rows;
-      if (releaseIdFilter && releaseIdFilter.startsWith("eq.")) {
-        const id = releaseIdFilter.slice(3);
-        result = rows.filter((row) => row.release_id === id);
-      }
-      return jsonResponse(200, result);
-    },
-  };
-}
-
 function mockFetch({
   userOk = true,
   email = "super@teste.com",
@@ -254,7 +226,12 @@ function mockFetch({
   operatorRows = [],
   github,
   registry = createRegistryMock(),
-  events = createEventsRegistryMock(),
+  prodOnline = 0,
+  prodOk = true,
+  migrateApplyOk = true,
+  migrateApplyErro = "erro de teste",
+  migrateRollbackOk = true,
+  manutencaoOk = true,
 } = {}) {
   const fn = vi.fn(async (url, options) => {
     const target = String(url);
@@ -266,11 +243,24 @@ function mockFetch({
       if (!operatorOk) return { ok: false, json: async () => [] };
       return { ok: true, json: async () => operatorRows };
     }
-    if (target.includes("/rest/v1/app_release_events")) {
-      return events.handle(target, options);
-    }
     if (target.includes("/rest/v1/app_release_runs")) {
       return registry.handle(target, options);
+    }
+    if (target.includes("/rest/v1/rpc/app_release_prod_status")) {
+      if (!prodOk) return { ok: false, status: 403, json: async () => ({}) };
+      return { ok: true, status: 200, json: async () => ({ ok: true, online: prodOnline, em_manutencao: false }) };
+    }
+    if (target.includes("/rest/v1/rpc/app_release_migration_apply")) {
+      if (!migrateApplyOk) return { ok: true, status: 200, json: async () => ({ ok: false, erro: migrateApplyErro }) };
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    }
+    if (target.includes("/rest/v1/rpc/app_release_migration_rollback")) {
+      if (!migrateRollbackOk) return { ok: true, status: 200, json: async () => ({ ok: false, erro: "erro de teste" }) };
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    }
+    if (target.includes("/rest/v1/rpc/app_release_manutencao_ligar") || target.includes("/rest/v1/rpc/app_release_manutencao_desligar")) {
+      if (!manutencaoOk) return { ok: true, status: 200, json: async () => ({ ok: false }) };
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
     }
     if (target.includes("api.github.com")) {
       if (typeof github !== "function") throw new Error(`github fetch inesperado no teste: ${target}`);
@@ -279,16 +269,19 @@ function mockFetch({
     throw new Error(`fetch inesperado no teste: ${target}`);
   });
   fn.registry = registry;
-  fn.events = events;
   vi.stubGlobal("fetch", fn);
   return fn;
 }
 
-function githubHandler({ main, homologacao, compare, runs, dispatch }) {
+function githubHandler({ main, homologacao, compare, runs, dispatch, contents }) {
   return (url) => {
     if (url.includes("/branches/homologacao")) return homologacao();
     if (url.includes("/branches/main")) return main();
     if (url.includes("/compare/main...homologacao")) return compare();
+    if (url.includes("/contents/supabase/migrations/")) {
+      if (typeof contents !== "function") throw new Error(`github contents inesperado no teste: ${url}`);
+      return contents(url);
+    }
     if (url.includes("/actions/workflows/") && url.includes("/runs")) {
       if (typeof runs !== "function") throw new Error(`github runs inesperado no teste: ${url}`);
       return runs();
@@ -310,6 +303,10 @@ function readyGithub(overrides = {}) {
     dispatch: () => githubNoContent(),
     ...overrides,
   });
+}
+
+function migrationContentResponse(sqlTexto) {
+  return githubOk({ content: Buffer.from(sqlTexto, "utf8").toString("base64") });
 }
 
 function authHeaders() {
@@ -334,7 +331,7 @@ async function promote(extraBody = {}) {
   return res;
 }
 
-function futureIso(extraMs = 120_000) {
+function futureIso(extraMs = 360_000) {
   return new Date(Date.now() + extraMs).toISOString();
 }
 
@@ -417,6 +414,9 @@ function assertNoSecrets(raw) {
   expect(raw).not.toContain(VERCEL_TOKEN);
   expect(raw).not.toContain(SERVICE_ROLE);
   expect(raw).not.toContain(BEARER);
+  expect(raw).not.toContain(PROD_CHECK_KEY);
+  expect(raw).not.toContain(PROD_MIGRATE_KEY);
+  expect(raw).not.toContain(PROD_MANUTENCAO_KEY);
   expect(raw).not.toMatch(/Bearer /i);
   expect(raw).not.toContain("authorization");
 }
@@ -427,6 +427,10 @@ beforeEach(() => {
   process.env.GITHUB_READ_TOKEN = GITHUB_READ_TOKEN;
   process.env.GITHUB_RELEASE_TOKEN = GITHUB_RELEASE_TOKEN;
   process.env.VERCEL_TOKEN = VERCEL_TOKEN;
+  process.env.SUPABASE_PROD_ANON_KEY = ANON_JWT;
+  process.env.RELEASE_PROD_CHECK_KEY = PROD_CHECK_KEY;
+  process.env.RELEASE_PROD_MIGRATE_KEY = PROD_MIGRATE_KEY;
+  process.env.RELEASE_PROD_MANUTENCAO_KEY = PROD_MANUTENCAO_KEY;
   delete process.env.VITE_SUPABASE_URL;
 });
 
@@ -436,6 +440,10 @@ afterEach(() => {
   delete process.env.GITHUB_READ_TOKEN;
   delete process.env.GITHUB_RELEASE_TOKEN;
   delete process.env.VERCEL_TOKEN;
+  delete process.env.SUPABASE_PROD_ANON_KEY;
+  delete process.env.RELEASE_PROD_CHECK_KEY;
+  delete process.env.RELEASE_PROD_MIGRATE_KEY;
+  delete process.env.RELEASE_PROD_MANUTENCAO_KEY;
 });
 
 describe("releases — endpoint", () => {
@@ -886,23 +894,6 @@ describe("releases — promote guards e dispatch", () => {
       expect(String(callUrl)).not.toMatch(/\/git\/refs/);
     });
     assertNoSecrets(String(res.body));
-
-    // MICROGATE 07 — timeline: promote imediato gera RELEASE_REQUESTED
-    // (na criação) e RELEASE_DISPATCHED (após o dispatch confirmado no
-    // GitHub), nessa ordem, para o mesmo release_id.
-    const releaseEvents = fn.events.rows.filter((row) => row.release_id === body.releaseId);
-    expect(releaseEvents.map((row) => row.event_type)).toEqual([
-      "RELEASE_REQUESTED",
-      "RELEASE_DISPATCHED",
-    ]);
-    expect(releaseEvents[0]).toMatchObject({ status_from: null, status_to: "REQUESTED", source: "api" });
-    expect(releaseEvents[1]).toMatchObject({ status_from: "REQUESTED", status_to: "DISPATCHED", source: "api" });
-    // MICROGATE 02 — auditoria forense de base_sha via metadata sanitizada.
-    expect(releaseEvents[1].metadata).toEqual({
-      baseShaOriginal: SHA_MAIN,
-      baseShaValidatedAtDispatch: SHA_MAIN,
-    });
-    assertNoSecrets(JSON.stringify(fn.events.rows));
   });
 });
 
@@ -1034,7 +1025,7 @@ describe("releases — schedule (RELEASE-AUTO-06B, scheduler nativo)", () => {
   });
 
   it("schedule success → cria app_release_runs mode=scheduled/status=SCHEDULED diretamente, HTTP 202, sem dispatch GitHub", async () => {
-    const scheduledAt = futureIso(300_000);
+    const scheduledAt = futureIso(600_000);
     const fn = mockFetch({ operatorRows: [superAdminRow], github: readyGithub() });
     const res = await schedule({ scheduledAt });
     expect(res.statusCode).toBe(202);
@@ -1149,6 +1140,8 @@ describe("releases — promote persiste registry antes do dispatch", () => {
     const stored = [...fn.registry.rows.values()][0];
     expect(stored.status).toBe("FAILED");
     expect(stored.result_code).toBe("WORKFLOW_DISPATCH_FAILED");
+    const desligarCalls = fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_manutencao_desligar"));
+    expect(desligarCalls).toHaveLength(1);
   });
 });
 
@@ -1226,18 +1219,6 @@ describe("releases — cancel seguro (sem orquestrador externo, RELEASE-AUTO-06A
     expect(fn.registry.rows.get(releaseId).status).toBe("CANCELED");
     expect(fn.registry.rows.get(releaseId).result_code).toBe("CANCELED_BY_OPERATOR");
     assertNoSecrets(String(res.body));
-
-    // MICROGATE 07 — timeline: cancel gera RELEASE_CANCELED com o
-    // status_from real (SCHEDULED) e o operador que cancelou.
-    const releaseEvents = fn.events.rows.filter((row) => row.release_id === releaseId);
-    expect(releaseEvents).toHaveLength(1);
-    expect(releaseEvents[0]).toMatchObject({
-      event_type: "RELEASE_CANCELED",
-      status_from: "SCHEDULED",
-      status_to: "CANCELED",
-      source: "api",
-      actor_email: "super@teste.com",
-    });
   });
 
   it("cancel SCHEDULED sem workflow_run_id também marca CANCELED (não depende de orquestrador)", async () => {
@@ -1653,6 +1634,8 @@ describe("releases — status e reconciliação GitHub", () => {
     expect(res.json().release.status).toBe("SUCCEEDED");
     expect(fn.registry.rows.get(releaseId).status).toBe("SUCCEEDED");
     expect(res.json().activeRelease).toBeNull();
+    const desligarCalls = fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_manutencao_desligar"));
+    expect(desligarCalls).toHaveLength(1);
     assertNoSecrets(String(res.body));
   });
 
@@ -1802,3 +1785,215 @@ describe("release-store — autenticação da service key contra o Data API", ()
   });
 });
 
+
+describe("releases — atualizar produção pela tela (usuários online e migrations)", () => {
+  const migFiles = [
+    { filename: "supabase/migrations/174_release_prod_status.sql", status: "added" },
+    { filename: "src/x.js", status: "modified" },
+  ];
+  const SQL_COM_ROLLBACK = "create table public.x (id int);\n-- Rollback: drop table if exists public.x;\n";
+  const SQL_SEM_ROLLBACK = "create table public.x (id int);\n";
+  const githubComMigration = (sqlTexto = SQL_COM_ROLLBACK) => readyGithub({
+    compare: () => githubOk(compareBody({ files: migFiles })),
+    contents: () => migrationContentResponse(sqlTexto),
+  });
+
+  it("preflight lista migrations e devolve o status do PROD", async () => {
+    mockFetch({ operatorRows: [superAdminRow], github: githubComMigration(), prodOnline: 3 });
+    const res = await preflight();
+    const body = res.json();
+    expect(body.migrations).toEqual([{ file: "174_release_prod_status.sql", status: "added", escopo: "prod" }]);
+    expect(body.prodCheck).toMatchObject({ ok: true, online: 3, emManutencao: false });
+    assertNoSecrets(String(res.body));
+  });
+
+  it("promote com usuário online no PROD → USERS_ONLINE e nenhum dispatch", async () => {
+    const fn = mockFetch({ operatorRows: [superAdminRow], github: readyGithub(), prodOnline: 2 });
+    const res = await promote();
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toMatchObject({ error: "USERS_ONLINE", online: 2 });
+    expect(dispatchCalls(fn)).toHaveLength(0);
+    expect(registryPosts(fn)).toHaveLength(0);
+  });
+
+  it("promote com migration sem bloco de rollback → MIGRATION_SEM_ROLLBACK e nenhum dispatch", async () => {
+    const fn = mockFetch({ operatorRows: [superAdminRow], github: githubComMigration(SQL_SEM_ROLLBACK) });
+    const res = await promote();
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toMatchObject({ error: "MIGRATION_SEM_ROLLBACK", file: "174_release_prod_status.sql" });
+    expect(dispatchCalls(fn)).toHaveLength(0);
+    expect(registryPosts(fn)).toHaveLength(0);
+  });
+
+  it("promote aplica a migration no PROD automaticamente e dispara", async () => {
+    const fn = mockFetch({ operatorRows: [superAdminRow], github: githubComMigration() });
+    const res = await promote();
+    expect(res.statusCode).toBe(202);
+    expect(dispatchCalls(fn)).toHaveLength(1);
+    const migrateCalls = fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_migration_apply"));
+    expect(migrateCalls).toHaveLength(1);
+    expect(JSON.parse(migrateCalls[0][1].body)).toMatchObject({ p_arquivo: "174_release_prod_status.sql" });
+  });
+
+  it("promote reverte a migration já aplicada se o disparo no GitHub falhar depois", async () => {
+    const falhaNoDispatch = githubHandler({
+      main: () => githubOk(branchBody(SHA_MAIN)),
+      homologacao: () => githubOk(branchBody(SHA_HML)),
+      compare: () => githubOk(compareBody({ files: migFiles })),
+      contents: () => migrationContentResponse(SQL_COM_ROLLBACK),
+      runs: () => githubOk({ workflow_runs: [] }),
+      dispatch: () => githubError(500),
+    });
+    const fn = mockFetch({ operatorRows: [superAdminRow], github: falhaNoDispatch });
+    const res = await promote();
+    expect(res.statusCode).toBeGreaterThanOrEqual(400);
+    const rollbackCalls = fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_migration_rollback"));
+    expect(rollbackCalls).toHaveLength(1);
+  });
+
+  it("migration que falha ao aplicar → MIGRATION_FAILED, sem dispatch e sem rollback (nada tinha sido aplicado ainda)", async () => {
+    const fn = mockFetch({ operatorRows: [superAdminRow], github: githubComMigration(), migrateApplyOk: false });
+    const res = await promote();
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toMatchObject({ error: "MIGRATION_FAILED", file: "174_release_prod_status.sql" });
+    expect(dispatchCalls(fn)).toHaveLength(0);
+    const rollbackCalls = fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_migration_rollback"));
+    expect(rollbackCalls).toHaveLength(0);
+  });
+
+  it("migration marcada 'Escopo-release: hml' nunca é enviada ao PROD, só a de PROD de verdade", async () => {
+    const SQL_HML_ONLY = "-- Escopo-release: hml\n-- Rollback: drop table if exists public.y;\ncreate table public.y (id int);";
+    const migFilesComHml = [
+      { filename: "supabase/migrations/174_release_prod_status.sql", status: "added" },
+      { filename: "supabase/migrations/230_release_registry_migrations_aplicadas.sql", status: "added" },
+    ];
+    const github = githubHandler({
+      main: () => githubOk(branchBody(SHA_MAIN)),
+      homologacao: () => githubOk(branchBody(SHA_HML)),
+      compare: () => githubOk(compareBody({ files: migFilesComHml })),
+      contents: (url) => (url.includes("230_release_registry_migrations_aplicadas")
+        ? migrationContentResponse(SQL_HML_ONLY)
+        : migrationContentResponse(SQL_COM_ROLLBACK)),
+      runs: () => githubOk({ workflow_runs: [] }),
+      dispatch: () => githubNoContent(),
+    });
+    const fn = mockFetch({ operatorRows: [superAdminRow], github });
+    const res = await promote();
+    expect(res.statusCode).toBe(202);
+    const applyCalls = fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_migration_apply"));
+    expect(applyCalls).toHaveLength(1);
+    expect(JSON.parse(applyCalls[0][1].body)).toMatchObject({ p_arquivo: "174_release_prod_status.sql" });
+    expect(dispatchCalls(fn)).toHaveLength(1);
+  });
+
+  it("'ja_aplicada' (retomada após interrupção) não trava — segue e dispara normalmente", async () => {
+    const fn = mockFetch({
+      operatorRows: [superAdminRow],
+      github: githubComMigration(),
+      migrateApplyOk: false,
+      migrateApplyErro: "ja_aplicada",
+    });
+    const res = await promote();
+    expect(res.statusCode).toBe(202);
+    expect(dispatchCalls(fn)).toHaveLength(1);
+    const rollbackCalls = fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_migration_rollback"));
+    expect(rollbackCalls).toHaveLength(0);
+  });
+
+  it("release REQUESTED travada há muito tempo (interrompida) destrava sozinha e permite tentar de novo", async () => {
+    const registry = createRegistryMock({
+      seed: [{
+        id: "44444444-4444-4444-8444-444444444444",
+        mode: "immediate",
+        status: "REQUESTED",
+        base_sha: SHA_MAIN,
+        target_sha: SHA_HML,
+        created_at: "2020-01-01T00:00:00.000Z",
+        updated_at: "2020-01-01T00:00:00.000Z",
+      }],
+    });
+    const fn = mockFetch({ operatorRows: [superAdminRow], github: readyGithub(), registry });
+    const res = await promote();
+    expect(res.statusCode).toBe(202);
+    expect(dispatchCalls(fn)).toHaveLength(1);
+    const antiga = registry.rows.get("44444444-4444-4444-8444-444444444444");
+    expect(antiga.status).toBe("BLOCKED");
+    expect(antiga.result_code).toBe("INTERRUPTED_RECOVERED");
+  });
+
+  it("release REQUESTED recente (ainda pode estar em andamento de verdade) NÃO é destravada", async () => {
+    const registry = createRegistryMock({
+      seed: [{
+        id: "55555555-5555-4555-8555-555555555555",
+        mode: "immediate",
+        status: "REQUESTED",
+        base_sha: SHA_MAIN,
+        target_sha: SHA_HML,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      }],
+    });
+    const fn = mockFetch({ operatorRows: [superAdminRow], github: readyGithub(), registry });
+    const res = await promote();
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error).toBe("RELEASE_ALREADY_IN_PROGRESS");
+    expect(dispatchCalls(fn)).toHaveLength(0);
+    const recente = registry.rows.get("55555555-5555-4555-8555-555555555555");
+    expect(recente.status).toBe("REQUESTED");
+  });
+
+  it("liga a manutenção do PROD antes de aplicar migrations e disparar, e NÃO desliga logo (fica em DISPATCHED)", async () => {
+    const fn = mockFetch({ operatorRows: [superAdminRow], github: githubComMigration() });
+    const res = await promote();
+    expect(res.statusCode).toBe(202);
+    const ligarCalls = fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_manutencao_ligar"));
+    const desligarCalls = fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_manutencao_desligar"));
+    expect(ligarCalls).toHaveLength(1);
+    expect(desligarCalls).toHaveLength(0);
+  });
+
+  it("desliga a manutenção do PROD se a migration falhar (nada chegou a ser publicado)", async () => {
+    const fn = mockFetch({ operatorRows: [superAdminRow], github: githubComMigration(), migrateApplyOk: false });
+    const res = await promote();
+    expect(res.statusCode).toBe(409);
+    const desligarCalls = fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_manutencao_desligar"));
+    expect(desligarCalls).toHaveLength(1);
+  });
+
+  it("não liga a manutenção quando bloqueia por USERS_ONLINE (nunca chega lá)", async () => {
+    const fn = mockFetch({ operatorRows: [superAdminRow], github: readyGithub(), prodOnline: 2 });
+    const res = await promote();
+    expect(res.statusCode).toBe(409);
+    const ligarCalls = fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_manutencao_ligar"));
+    expect(ligarCalls).toHaveLength(0);
+  });
+
+  it("checagem do PROD indisponível ou sem chave → fail-closed", async () => {
+    let fn = mockFetch({ operatorRows: [superAdminRow], github: readyGithub(), prodOk: false });
+    let res = await promote();
+    expect(res.statusCode).toBe(503);
+    expect(dispatchCalls(fn)).toHaveLength(0);
+    delete process.env.RELEASE_PROD_CHECK_KEY;
+    fn = mockFetch({ operatorRows: [superAdminRow], github: readyGithub() });
+    res = await promote();
+    expect(res.json().error).toBe("PROD_CHECK_NOT_CONFIGURED");
+    expect(dispatchCalls(fn)).toHaveLength(0);
+  });
+
+  it("migration_sql devolve o script no SHA e recusa nome inválido", async () => {
+    const conteudo = Buffer.from("select 1;", "utf8").toString("base64");
+    mockFetch({
+      operatorRows: [superAdminRow],
+      github: (url) => {
+        if (url.includes("/contents/supabase/migrations/174_release_prod_status.sql?ref=" + SHA_HML)) return githubOk({ content: conteudo });
+        throw new Error("url inesperada " + url);
+      },
+    });
+    let res = makeRes();
+    await handler(makeReq({ headers: authHeaders(), body: { action: "migration_sql", file: "174_release_prod_status.sql", targetSha: SHA_HML } }), res);
+    expect(res.json()).toMatchObject({ ok: true, sql: "select 1;" });
+    res = makeRes();
+    await handler(makeReq({ headers: authHeaders(), body: { action: "migration_sql", file: "../../.env", targetSha: SHA_HML } }), res);
+    expect(res.statusCode).toBe(400);
+  });
+});

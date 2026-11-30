@@ -7,6 +7,17 @@ import CashierStatusFilters from "../components/orders/CashierStatusFilters";
 import AccountCard from "../components/orders/AccountCard";
 import OrdersEmptyState from "../components/orders/OrdersEmptyState";
 import CashierCheckout from "../components/orders/checkout/CashierCheckout";
+import AvisoNotaFiscal from "../components/fiscal/AvisoNotaFiscal";
+import {
+  emitirNotaDaVenda, dadosNotaContaOperacional, postarApiFiscal, dadosDaNotaNoCaixa, NOTA_VAZIA,
+  EMISSAO_FISCAL_PDV_ATIVA, ambienteNfceDaLoja, ambienteNfeDaLoja,
+} from "../lib/fiscal/emissaoPdv";
+import { normalizarEntregaNfce } from "../lib/fiscal/entregaNfce";
+import { registrarVendaCaixa } from "../lib/fiscal/vendaCaixa";
+import { enderecoEmLinha } from "../lib/enderecoEntrega";
+import { useEnderecoDoPedido } from "../hooks/useEnderecoDoPedido";
+import PdvNotaFiscalCampos from "./pdv/PdvNotaFiscalCampos";
+import { imprimirNotaFiscal as imprimirDanfe, abrirJanelaDeImpressao, fecharJanelaDeImpressao } from "../lib/fiscal/imprimirNota";
 
 // Categoria só é usada para o badge/filtro visual — nunca decide o que a
 // conta PODE fazer (pagar antecipado é sempre permitido, como já era).
@@ -57,7 +68,17 @@ export default function CentralDoCaixa({
   telMascarado = () => "",
   faturadoHoje = 0,
   fidCaixa = null,
+  // E8: nota fiscal da venda também no caixa Operacional (antes só no PDV principal).
+  subtotalDe = null,
+  taxaDe = null, // percentual da taxa de serviço da empresa para o pedido
+  supabase = null,
+  emitenteFiscal = null,
+  configFiscalVenda = undefined,
+  ctxFiscal = undefined,
+  produtos = [],
 }) {
+  // Situação da nota da última conta fechada aqui (aviso fixo até fechar).
+  const [notaAviso, setNotaAviso] = useState(null);
   const [pagando, setPagando] = useState(null);
   const [retirando, setRetirando] = useState(null);
   const [filtro, setFiltro] = useState("todas");
@@ -102,16 +123,88 @@ export default function CentralDoCaixa({
     return out.length ? out : ["Pix", "Cartão", "Dinheiro"];
   }, [formasPagamento]);
 
-  async function finalizar(o, linhas, total) {
+  // E8: NFC-e da venda em segundo plano — nunca trava nem desfaz o pagamento.
+  function emitirNotaDaConta(o, dadosNota, notaCx = { modelo: 65, cpf: "", destinatario: null }, janela = null) {
+    if (!supabase) { fecharJanelaDeImpressao(janela); return; }
+    const rotulo = String(o.table || "Conta").split(" · ")[0];
+    const marca = `${o.id}-${Date.now()}`;
+    const atualizar = (nota) => setNotaAviso((cur) => (cur && cur.marca === marca ? { ...cur, nota } : cur));
+    setNotaAviso({ marca, rotulo, nota: { estado: "emitindo", titulo: "Emitindo nota fiscal…" } });
+    emitirNotaDaVenda({
+      supabase, emitente: emitenteFiscal, ...dadosNota, produtos, formas: formasPagamento,
+      config: configFiscalVenda, ctxFiscal, modelo: notaCx.modelo, cpf: notaCx.cpf, destinatario: notaCx.destinatario, entrega: notaCx.entrega, entregaOpcoes: notaCx.entregaOpcoes,
+    })
+      .then((n) => {
+        if (n?.estado === "fora") setNotaAviso((cur) => (cur && cur.marca === marca ? null : cur)); else atualizar(n);
+        // Autorizada (ou em contingência): imprime a NFC-e na hora, na janela aberta no clique de pagar. Outro resultado: fecha a janela.
+        if (janela && n?.documentoId && ["autorizada", "contingencia"].includes(n.estado)) {
+          imprimirDanfe({ documentoId: n.documentoId, janela, buscar: (corpo) => postarApiFiscal(supabase, corpo) })
+            .then((r) => { if (!r.ok) atualizar({ ...n, detalhe: r.erro }); });
+        } else fecharJanelaDeImpressao(janela);
+      })
+      .catch(() => { atualizar({ estado: "erro", titulo: "Nota fiscal pendente", detalhe: "Veja em Notas emitidas." }); fecharJanelaDeImpressao(janela); });
+  }
+
+  async function imprimirNota(nota) {
+    const r = await imprimirDanfe({ documentoId: nota.documentoId, buscar: (corpo) => postarApiFiscal(supabase, corpo) });
+    if (!r.ok) setNotaAviso((cur) => (cur ? { ...cur, nota: { ...cur.nota, detalhe: r.erro } } : cur));
+  }
+
+  // Antes de cobrar: confirmação com o resumo e, se a loja emite nota, o
+  // CPF/CNPJ do cliente (ou NF-e para empresa) — mesmo campo do PDV principal.
+  const nfceNaLoja = EMISSAO_FISCAL_PDV_ATIVA && !!supabase && !!ambienteNfceDaLoja(emitenteFiscal);
+  const nfeNaLoja = EMISSAO_FISCAL_PDV_ATIVA && !!supabase && !!ambienteNfeDaLoja(emitenteFiscal);
+  const entregaNaLoja = nfceNaLoja && normalizarEntregaNfce(configFiscalVenda?.entregaNfce).ativo;
+  const [confirmacao, setConfirmacao] = useState(null); // { o, linhas, total }
+  const [notaCaixa, setNotaCaixa] = useState(NOTA_VAZIA);
+  const [erroConfirmacao, setErroConfirmacao] = useState("");
+  const enderecoDoPedido = useEnderecoDoPedido(supabase, confirmacao ? [confirmacao.o] : []);
+
+  function finalizar(o, linhas, total) {
+    if (pagandoIdsRef.current.has(o.id)) return;
+    setNotaCaixa(NOTA_VAZIA);
+    setErroConfirmacao("");
+    setConfirmacao({ o, linhas, total });
+  }
+
+  async function confirmarPagamento() {
+    if (!confirmacao) return;
+    const { o, linhas, total } = confirmacao;
+    const notaCx = nfceNaLoja || nfeNaLoja ? dadosDaNotaNoCaixa(notaCaixa, { nfceDisponivel: nfceNaLoja, nfeDisponivel: nfeNaLoja, entregaDisponivel: entregaNaLoja, ufEmitente: emitenteFiscal?.uf }) : { ok: true, modelo: 65, cpf: "", destinatario: null };
+    if (!notaCx.ok) { setErroConfirmacao(notaCx.erro); return; }
     if (pagandoIdsRef.current.has(o.id)) return; // trava contra clique duplo antes do re-render
     pagandoIdsRef.current.add(o.id);
     setPagando(o.id);
+    // NFC-e: abre a janela de impressão AGORA (no clique, senão o navegador bloqueia); ela imprime sozinha quando a SEFAZ autorizar.
+    const janelaNota = nfceNaLoja && notaCx.modelo === 65 ? abrirJanelaDeImpressao() : null;
+    let janelaEmUso = false;
     try {
       const detalhes = linhas.map((l) => ({ forma: l.forma, valor: Number(l.valor) || 0 }));
-      await baixarComandas([o.command], { forma: detalhes.map((d) => d.forma).join(" + "), total, valor: total, detalhes, mesa: o.table, lojaId: lojaInfo?.id }, { manterStatus: true, somenteId: o.id });
+      const dadosNota = dadosNotaContaOperacional({ pedido: o, subtotal: subtotalDe ? subtotalDe(o) : total, total, detalhes });
+      const baixa = await baixarComandas([o.command], { forma: detalhes.map((d) => d.forma).join(" + "), total, valor: total, detalhes, mesa: o.table, lojaId: lojaInfo?.id, composicao: dadosNota.composicao, fechamento: { pedidoIds: [o.id] } }, { manterStatus: true, somenteId: o.id });
+      // Só emite se o pagamento foi gravado (recusa — sem permissão, já pago — não devolve objeto). Falha só em estoque/histórico não impede a NFC-e.
+      if (baixa && typeof baixa === "object" && (!baixa.erro || baixa.pagamentoGravado === true)) {
+        const balcao = notaCx.balcao === true;
+        const marca = `${o.id}-${Date.now()}`;
+        const rotulo = String(o.table || "Conta").split(" · ")[0];
+        if (balcao) setNotaAviso({ marca, rotulo, nota: { estado: "balcao", titulo: "Venda Balcão: sem nota fiscal", detalhe: "Para emitir depois, abra Fiscal › Venda Balcão." } });
+        // Guarda o que foi cobrado (migration 208): a tela Venda Balcão emite a nota depois com estes valores, sem edição.
+        if (EMISSAO_FISCAL_PDV_ATIVA && supabase && lojaInfo?.id != null) {
+          registrarVendaCaixa(supabase, {
+            lojaId: lojaInfo.id, codigo: `PAG-${Date.now().toString().slice(-8)}`, tipo: balcao ? "balcao" : notaCx.modelo === 55 ? "nfe" : "nfce", mesa: o.table || "",
+            pedidos: [o], composicao: dadosNota.composicao, pagamento: dadosNota.pagamento,
+          }).then((r) => {
+            if (!r.ok && balcao) setNotaAviso({ marca, rotulo, nota: { estado: "erro", titulo: "Venda paga, mas não guardada para emitir depois", detalhe: r.erro } });
+          });
+        }
+        if (!balcao) { janelaEmUso = true; emitirNotaDaConta(o, dadosNota, notaCx, janelaNota); }
+        setContaCheckout((cur) => (cur && cur.id === o.id ? null : cur));
+      }
     } catch { /* feedback já tratado no backend */ }
+    if (!janelaEmUso) fecharJanelaDeImpressao(janelaNota); // pagamento recusado ou sem nota: não deixa janela em branco
     pagandoIdsRef.current.delete(o.id);
     setPagando(null);
+    setConfirmacao(null);
   }
 
   const abertas = contas.filter((o) => o.paymentStatus !== "paid");
@@ -137,16 +230,15 @@ export default function CentralDoCaixa({
     faturamentoTurno: formatCurrency(faturadoHoje),
   };
 
-  async function fecharContaPdv(linhas, total) {
+  function fecharContaPdv(linhas, total) {
     if (!contaCheckout) return;
-    await finalizar(contaCheckout, linhas, total);
-    setContaCheckout(null);
+    finalizar(contaCheckout, linhas, total); // o checkout fecha depois de confirmado e pago
   }
 
   return (
-    <div className="min-h-[100dvh] w-full pb-28" style={{ background: "var(--pp-bg)", paddingTop: "env(safe-area-inset-top)" }}>
-      <div className="mx-auto max-w-[1600px] px-4 pb-6 pt-6 md:px-6 md:pt-10 lg:px-10">
-        <OrdersHeader titulo="Caixa" usuarioNome={usuarioNome} lojaInfo={lojaInfo} onFechar={onFechar} nivelAcesso={nivelAcesso} />
+    <div className="pdv-toque min-h-[100dvh] w-full pb-28" style={{ background: "var(--pp-bg)", paddingTop: "env(safe-area-inset-top)" }}>
+      <div className="mx-auto max-w-[1600px] px-3 pb-6 pt-4 sm:px-4 sm:pt-6 md:px-6 md:pt-10 lg:px-10">
+        <OrdersHeader titulo="Venda PDV" usuarioNome={usuarioNome} lojaInfo={lojaInfo} onFechar={onFechar} nivelAcesso={nivelAcesso} />
 
         <div className="mt-6">
           <CashierSummary aguardando={counts.aguardando} abertas={contas.length} totalReceber={formatCurrency(totalReceber)} faturadoHoje={formatCurrency(faturadoHoje)} />
@@ -173,6 +265,7 @@ export default function CentralDoCaixa({
                   o={o}
                   categoria={categoria}
                   totalCom={totalCom}
+                  taxaPercentual={taxaDe ? taxaDe(o) : null}
                   haTxt={haTxt}
                   numeroPedido={numeroPedido}
                   telMascarado={telMascarado}
@@ -190,12 +283,49 @@ export default function CentralDoCaixa({
         </section>
       </div>
 
+      {confirmacao && (
+        <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" style={{ paddingTop: "max(16px, env(safe-area-inset-top))", paddingBottom: "max(16px, env(safe-area-inset-bottom))" }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="cx-conf-titulo" className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-[var(--pp-border)] bg-white p-6 shadow-2xl">
+            <h2 id="cx-conf-titulo" className="text-lg font-black text-[var(--pp-text)]">Confirmar pagamento</h2>
+            <p className="mt-1 text-sm text-[var(--pp-text-body)]">
+              {String(confirmacao.o.table || "Conta")}{confirmacao.o.customer ? ` · ${confirmacao.o.customer}` : ""}
+            </p>
+            <div className="mt-4 space-y-1.5 text-sm">
+              {confirmacao.linhas.map((l) => (
+                <div key={l.forma} className="flex justify-between text-[var(--pp-text-body)]"><span>{l.forma}</span><strong>{formatCurrency(Number(l.valor) || 0)}</strong></div>
+              ))}
+              <div className="flex justify-between border-t border-[var(--pp-border)] pt-1.5 text-base"><span className="font-bold">Total</span><strong>{formatCurrency(confirmacao.total)}</strong></div>
+            </div>
+            {(nfceNaLoja || nfeNaLoja) && <PdvNotaFiscalCampos valor={notaCaixa} onChange={(v) => { setNotaCaixa(v); setErroConfirmacao(""); }} nfceDisponivel={nfceNaLoja} nfeDisponivel={nfeNaLoja} entregaDisponivel={entregaNaLoja} entregaConfig={configFiscalVenda?.entregaNfce}pedidoDeEntrega={/entreg/i.test(confirmacao.o.table || "")} pedidoComEndereco={enderecoDoPedido ? { endereco: enderecoDoPedido, cliente: confirmacao.o.customer } : null} />}
+            {enderecoDoPedido && !(entregaNaLoja) && <p className="mt-3 text-xs text-[var(--pp-text-body)]">Entregar em: <b>{enderecoEmLinha(enderecoDoPedido)}</b></p>}
+            {erroConfirmacao && <p role="alert" className="mt-3 rounded-xl border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] px-3 py-2 text-xs font-semibold text-[var(--pp-danger)]">{erroConfirmacao}</p>}
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setConfirmacao(null)} disabled={pagando === confirmacao.o.id} className="min-h-11 rounded-2xl border border-[var(--pp-border)] bg-white text-sm font-bold text-[var(--pp-text)] hover:bg-[var(--pp-bg)] disabled:opacity-50">Voltar</button>
+              <button type="button" onClick={confirmarPagamento} disabled={pagando === confirmacao.o.id} className="min-h-11 rounded-2xl bg-[var(--pp-info)] text-sm font-black text-white hover:opacity-90 disabled:opacity-60">{pagando === confirmacao.o.id ? "Registrando…" : "Confirmar pagamento"}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {notaAviso && (
+        <div className="fixed inset-x-0 bottom-24 z-[115] mx-auto w-[min(92vw,420px)] rounded-2xl bg-white p-2 shadow-[0_8px_30px_rgba(1,46,70,0.25)]">
+          <div className="flex items-center justify-between px-1">
+            <span className="text-[11px] font-black uppercase tracking-[0.12em] text-[var(--pp-text-muted)]">Nota fiscal · {notaAviso.rotulo}</span>
+            {notaAviso.nota.estado !== "emitindo" && (
+              <button type="button" onClick={() => setNotaAviso(null)} aria-label="Fechar aviso da nota fiscal" className="grid h-8 w-8 place-items-center rounded-full text-[var(--pp-text-muted)] hover:bg-[var(--pp-bg)]">✕</button>
+            )}
+          </div>
+          <AvisoNotaFiscal nota={notaAviso.nota} onImprimir={imprimirNota} className="mt-1" />
+        </div>
+      )}
+
       <OperationalBottomNav items={navItems} active="caixa" onNavigate={onNavigate} />
 
       {contaCheckout && (
         <CashierCheckout
           o={contaCheckout}
           totalCom={totalCom}
+          taxaPercentual={taxaDe ? taxaDe(contaCheckout) : null}
           opcoes={opcoes}
           usuarioNome={usuarioNome}
           nivelAcesso={nivelAcesso}

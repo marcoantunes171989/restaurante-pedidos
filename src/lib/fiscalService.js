@@ -24,7 +24,13 @@ const BASE_FISCAL = {
   cstPis: "", pisAliquota: 0, cstCofins: "", cofinsAliquota: 0,
   ipiCst: "", ipiAliquota: 0, ibsAliquota: 0, cbsAliquota: 0, impostoSeletivo: 0,
   beneficioCbenef: "",
+  origemMercadoria: "", // origem da mercadoria (0 a 8); vazio = padrão 0 (nacional) com aviso
+  creditoSnAliquota: 0, // alíquota de crédito do Simples Nacional (CSOSN 101/900); 0 = não informada
+  unidadeComercial: "", unidadeTributavel: "", // sigla (UN, KG, L, PC…); vazio = padrão UN com aviso
 };
+
+// "KG - Quilograma" → "KG"; só aceita sigla de 1 a 6 letras (leiaute: uCom/uTrib 1–6 caracteres).
+const siglaUnidade = (v) => { const c = soCodigo(v).toUpperCase(); return /^[A-Z]{1,6}$/.test(c) ? c : ""; };
 
 const num = (v) => { const n = Number(String(v ?? "").replace(",", ".")); return Number.isFinite(n) ? n : 0; };
 const str = (v) => (v == null ? "" : String(v));
@@ -49,6 +55,7 @@ function daConfigLoja(cfg) {
     ipiCst: str(cfg.ipiCst), ipiAliquota: num(cfg.ipiAliquota),
     ibsAliquota: num(cfg.ibsAliquota), cbsAliquota: num(cfg.cbsAliquota), impostoSeletivo: num(cfg.impostoSeletivo),
     beneficioCbenef: str(cfg.beneficioCbenef),
+    origemMercadoria: str(cfg.origemMercadoria), creditoSnAliquota: num(cfg.creditoSnAliquota),
   };
 }
 
@@ -86,7 +93,17 @@ function doJsonb(fis) {
     cstCofins: soCodigo(fis.cstCofins), cofinsAliquota: num(fis.aliquotaCofins ?? fis.cofins),
     ipiCst: soCodigo(fis.cstIpi), ipiAliquota: num(fis.aliquotaIpi ?? fis.ipi),
     beneficioCbenef: str(fis.cBenef || fis.beneficio),
+    origemMercadoria: soCodigo(fis.origemMercadoria ?? fis.origem ?? fis.orig),
+    unidadeComercial: siglaUnidade(fis.unidadeComercial), unidadeTributavel: siglaUnidade(fis.unidadeTributavel),
+    creditoSnAliquota: num(fis.creditoSnAliquota),
   };
+}
+
+// NCM / CFOP / CEST do próprio produto: vínculos por cadastro (FK) e, na falta, o JSONB legado.
+function identificacaoDoProduto(produto, ctx) {
+  const cad = dosCadastros(produto, ctx);
+  const fis = produto.fiscal && typeof produto.fiscal === "object" ? doJsonb(produto.fiscal) : BASE_FISCAL;
+  return { ncm: cad.ncm || fis.ncm, cfop: cad.cfop || fis.cfop, cest: cad.cest || fis.cest };
 }
 
 // true quando o objeto de cadastros/JSONB tem ao menos um dado fiscal útil.
@@ -110,23 +127,55 @@ export function resolverFiscalProduto(produto, ctx = {}) {
     return { ...BASE_FISCAL, fonte: "indefinido", origem: null };
   }
 
+  // Origem da mercadoria (0 a 8) é característica do PRODUTO: se o cadastro do produto a informa,
+  // vale em qualquer fonte (regra da loja, cadastros ou JSONB); senão cai na da regra, se houver.
+  const fisProd = produto.fiscal && typeof produto.fiscal === "object" ? produto.fiscal : null;
+  const origemProd = fisProd ? soCodigo(fisProd.origemMercadoria ?? fisProd.origem ?? fisProd.orig) : "";
+  // Unidade comercial/tributável também são do produto (cadastro: UN, KG, L, PC…).
+  const uComProd = fisProd ? siglaUnidade(fisProd.unidadeComercial) : "";
+  const uTribProd = fisProd ? siglaUnidade(fisProd.unidadeTributavel) : "";
+  const creditoProd = fisProd ? num(fisProd.creditoSnAliquota) : 0;
+  // CST e cClassTrib de IBS/CBS informados no produto (quando no formato) valem sobre o padrão da loja (Simples, NT 2026.005).
+  const cstIbsProd = fisProd ? soCodigo(fisProd.cstIbsCbs) : "";
+  const classProd = fisProd ? soCodigo(fisProd.cClassTrib) : "";
+  const comOrigem = (r) => ({
+    ...r,
+    ...(/^\d{3}$/.test(cstIbsProd) ? { cstIbsCbs: cstIbsProd } : {}),
+    ...(/^\d{6}$/.test(classProd) ? { cClassTrib: classProd } : {}),
+    ...(creditoProd > 0 ? { creditoSnAliquota: creditoProd } : {}),
+    ...(/^[0-8]$/.test(origemProd) ? { origemMercadoria: origemProd } : {}),
+    ...(uComProd ? { unidadeComercial: uComProd } : {}),
+    ...(uTribProd ? { unidadeTributavel: uTribProd } : {}),
+  });
+
   // 1) Configuração fiscal da loja (Fase 5) — fonte preferida.
   const cfg = porId(ctx.lojaFiscalRegras, produto.lojaFiscalRegraId);
   if (cfg) {
-    return { ...daConfigLoja(cfg), fonte: "config-loja", origem: { id: cfg.id, nome: cfg.regraNome || null, versao: cfg.versaoImportada ?? null, customizada: !!cfg.customizada } };
+    const daRegra = daConfigLoja(cfg);
+    // A regra da loja manda, mas NÃO apaga o que o cadastro do produto já informa: se a regra vem sem NCM,
+    // CFOP ou CEST, completa com o que foi vinculado ao produto (cadastro, "Atualização em lote" ou dados do
+    // produto). Só preenche lacuna; nunca troca um valor que a regra tem. Campos de tributação (CST/CSOSN,
+    // alíquotas) continuam só da regra, para não misturar combinações de impostos.
+    const lacunas = !daRegra.ncm || !daRegra.cfop || !daRegra.cest ? identificacaoDoProduto(produto, ctx) : null;
+    const completa = lacunas ? {
+      ...daRegra,
+      ncm: daRegra.ncm || lacunas.ncm, cfop: daRegra.cfop || lacunas.cfop, cest: daRegra.cest || lacunas.cest,
+    } : daRegra;
+    const preenchidos = lacunas ? ["ncm", "cfop", "cest"].filter((k) => !daRegra[k] && completa[k]) : [];
+    return comOrigem({ ...completa, fonte: "config-loja", origem: { id: cfg.id, nome: cfg.regraNome || null, versao: cfg.versaoImportada ?? null, customizada: !!cfg.customizada, ...(preenchidos.length ? { completadoPeloProduto: preenchidos } : {}) } });
   }
 
   // 2) Vínculos por FK (NCM→ICMS, CFOP, PIS, COFINS, IPI, CEST).
   const cad = dosCadastros(produto, ctx);
   if (temAlgumDado(cad)) {
-    return { ...cad, fonte: "cadastros", origem: { ncmId: produto.ncmId ?? null, cfopId: produto.cfopId ?? null } };
+    return comOrigem({ ...cad, fonte: "cadastros", origem: { ncmId: produto.ncmId ?? null, cfopId: produto.cfopId ?? null } });
   }
 
   // 3) JSONB fiscal legado.
   const fis = produto.fiscal;
   if (fis && typeof fis === "object") {
     const j = doJsonb(fis);
-    if (temAlgumDado(j)) return { ...j, fonte: "produto-jsonb", origem: null };
+    if (temAlgumDado(j)) return comOrigem({ ...j, fonte: "produto-jsonb", origem: null });
   }
 
   // 4) Nada configurado.
@@ -150,6 +199,12 @@ export function pendenciasFiscais(resolvido) {
   if (!resolvido.ncm) p.push("NCM ausente");
   if (!resolvido.cfop) p.push("CFOP ausente");
   if (!resolvido.cstIcms && !resolvido.csosn) p.push("CST/CSOSN de ICMS ausente");
+  // CSOSN 101 exige o "Crédito do Simples (%)" do produto (acima de 0 e até 5%): o emissor recusa a nota sem ele.
+  // Avisar aqui evita gastar um número de nota para só então receber a recusa.
+  if (String(resolvido.csosn || "").trim() === "101") {
+    const cred = Number(resolvido.creditoSnAliquota || 0);
+    if (!(cred > 0 && cred <= 5)) p.push('CSOSN 101 exige a alíquota de crédito do Simples Nacional no campo "Crédito do Simples (%)" do produto (de 0,01 a 5%)');
+  }
   return p;
 }
 

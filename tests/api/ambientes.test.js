@@ -44,6 +44,7 @@ function mockFetch({
   supabaseHealth,
   authHealth,
   realtimeHealth,
+  dbMetrics,
 } = {}) {
   const fn = vi.fn(async (url, options) => {
     const target = String(url);
@@ -74,6 +75,10 @@ function mockFetch({
     if (target.includes("pedidoprime.com.br")) {
       if (typeof health !== "function") throw new Error(`health fetch inesperado no teste: ${target}`);
       return health(target, options);
+    }
+    if (target.includes("/rpc/app_db_metricas") || target.includes("/rpc/app_release_db_metricas")) {
+      if (typeof dbMetrics !== "function") throw new Error(`db metrics fetch inesperado no teste: ${target}`);
+      return dbMetrics(target, options);
     }
     throw new Error(`fetch inesperado no teste: ${target}`);
   });
@@ -370,6 +375,7 @@ beforeEach(() => {
   delete process.env.VERCEL_PROD_PROJECT_ID;
   delete process.env.SUPABASE_HML_ANON_KEY;
   delete process.env.SUPABASE_PROD_ANON_KEY;
+  delete process.env.RELEASE_PROD_METRICS_KEY;
 });
 
 afterEach(() => {
@@ -385,6 +391,7 @@ afterEach(() => {
   delete process.env.VERCEL_PROD_PROJECT_ID;
   delete process.env.SUPABASE_HML_ANON_KEY;
   delete process.env.SUPABASE_PROD_ANON_KEY;
+  delete process.env.RELEASE_PROD_METRICS_KEY;
 });
 
 describe("ambientes — método", () => {
@@ -498,6 +505,75 @@ describe("ambientes — resources (superAdmin válido)", () => {
     const res = makeRes();
     await handler(makeReq({ headers: { authorization: "Bearer jwt" }, query: {} }), res);
     expect(res.statusCode).toBe(400);
+  });
+});
+
+function metricasOk(overrides = {}) {
+  return {
+    ok: true,
+    tamanhoBytes: 123456789,
+    conexoesAtivas: 3,
+    conexoesMax: 100,
+    tabelas: 50,
+    uptimeSegundos: 3600,
+    usuariosOnline: 1,
+    medidoEm: "2026-01-01T00:00:00.000Z",
+    ...overrides,
+  };
+}
+
+// resource=database: cada ambiente só mostra os PRÓPRIOS dados (sem chave
+// cruzada) — o ambiente é descoberto pelo SUPABASE_URL desta implantação.
+describe("ambientes — resource=database (Monitoramento do Banco)", () => {
+  it("SUPABASE_URL de HML → ambiente homologacao, chama a RPC própria com service role", async () => {
+    process.env.SUPABASE_URL = "https://zzixvyspwszewhxzusot.supabase.co";
+    const fn = mockFetch({
+      operatorRows: [superAdminRow],
+      dbMetrics: (url, options) => {
+        expect(String(url)).toBe("https://zzixvyspwszewhxzusot.supabase.co/rest/v1/rpc/app_db_metricas");
+        expect(options.headers.apikey).toBe("chave-teste");
+        return { ok: true, status: 200, json: async () => metricasOk() };
+      },
+    });
+    const res = makeRes();
+    await handler(makeReq({ headers: { authorization: "Bearer jwt" }, query: { resource: "database" } }), res);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().data).toMatchObject({ ok: true, ambiente: "homologacao", tamanhoBytes: 123456789, usuariosOnline: 1 });
+    expect(fn.mock.calls.some(([url]) => String(url).includes("/rpc/app_db_metricas"))).toBe(true);
+  });
+
+  it("SUPABASE_URL de PROD → ambiente producao", async () => {
+    process.env.SUPABASE_URL = "https://rwnzggjxhxnfrhstbxkm.supabase.co";
+    mockFetch({
+      operatorRows: [superAdminRow],
+      dbMetrics: () => ({ ok: true, status: 200, json: async () => metricasOk({ usuariosOnline: 0 }) }),
+    });
+    const res = makeRes();
+    await handler(makeReq({ headers: { authorization: "Bearer jwt" }, query: { resource: "database" } }), res);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().data).toMatchObject({ ok: true, ambiente: "producao", usuariosOnline: 0 });
+  });
+
+  it("URL não reconhecida → METRICS_NOT_CONFIGURED, sem chamar fetch de métricas", async () => {
+    process.env.SUPABASE_URL = "https://outro-projeto.supabase.co";
+    const fn = mockFetch({ operatorRows: [superAdminRow] });
+    const res = makeRes();
+    await handler(makeReq({ headers: { authorization: "Bearer jwt" }, query: { resource: "database" } }), res);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().data).toEqual({ ok: false, error: "METRICS_NOT_CONFIGURED" });
+    expect(fn.mock.calls.some(([url]) => String(url).includes("/rpc/app_db_metricas"))).toBe(false);
+  });
+
+  it("falha na RPC própria → METRICAS_INDISPONIVEIS, nunca lança", async () => {
+    process.env.SUPABASE_URL = "https://zzixvyspwszewhxzusot.supabase.co";
+    mockFetch({
+      operatorRows: [superAdminRow],
+      dbMetrics: () => ({ ok: false, status: 500, json: async () => ({}) }),
+    });
+    const res = makeRes();
+    await handler(makeReq({ headers: { authorization: "Bearer jwt" }, query: { resource: "database" } }), res);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().data).toEqual({ ok: false, error: "METRICAS_INDISPONIVEIS" });
   });
 });
 

@@ -21,8 +21,10 @@
 //    resultados reais das ferramentas chamadas são descartadas.
 // ════════════════════════════════════════════════════════════
 
-const MODEL_FAST = "claude-haiku-5-5"; // perguntas rápidas e coleta de dados (barato)
-const MODEL_DEEP = "claude-sonnet-5-5"; // análises longas / plano de ação
+const MODEL = "claude-opus-5-5"; // modelo Claude mais capaz da família Opus
+// PR #44 (tool-use) separava rápido/profundo; homologacao padronizou no Opus.
+const MODEL_FAST = MODEL;
+const MODEL_DEEP = MODEL;
 const PERGUNTA_MAX_LEN = 2000;
 const RESUMO_MAX_LEN = 12000;
 const TIMEOUT_MS = 40000; // cobre várias idas e voltas de tool-use

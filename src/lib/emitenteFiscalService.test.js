@@ -10,7 +10,7 @@ import {
   documentoNumericoValido, documentoSuportadoParaChave,
   cepValido, codigoMunicipioIbgeValido, serieNfceValida, SERIE_NFCE_MAX,
   validarCpf, validarCnpjNumerico, validarCnpjAlfanumerico, validarDocumentoFiscal,
-  SEGMENTOS_LOJA,
+  SEGMENTOS_LOJA, ieSpConfere, avisoInscricaoEstadual, normalizarInscricaoEstadual, emitenteParaFormulario, limparInscricaoEstadual as limparIe,
 } from "./emitenteFiscalService";
 
 // Emitente completo (mínimo para NFC-e), sem documento (vem à parte).
@@ -281,5 +281,68 @@ describe("loja legada sem cadastro fiscal", () => {
     expect(percentualCadastroFiscal(null, "")).toBe(0);
     expect(pendenciasEmitenteNfce(null, "").length).toBeGreaterThan(0);
     expect(podeUsarHomologacao(null, "")).toBe(false);
+  });
+});
+
+describe("Inscrição Estadual (TIe: [0-9]{2,14}|ISENTO)", async () => {
+  const { inscricaoEstadualValida, limparInscricaoEstadual, validarEmitenteFiscal: validar } = await import("./emitenteFiscalService.js");
+  it("aceita 2 a 14 números ou ISENTO", () => {
+    expect(inscricaoEstadualValida("123456789012")).toBe(true);
+    expect(inscricaoEstadualValida("isento")).toBe(true);
+    expect(inscricaoEstadualValida("1")).toBe(false);
+    expect(inscricaoEstadualValida("123456789012345")).toBe(false);
+    expect(inscricaoEstadualValida("12.345")).toBe(false);
+  });
+  it("enquanto digita: só números até 14, ou a palavra ISENTO", () => {
+    expect(limparInscricaoEstadual("123.456.789.012-34567")).toBe("12345678901234");
+    expect(limparInscricaoEstadual("isento")).toBe("ISENTO");
+  });
+  it("validação do cadastro aponta IE inválida", () => {
+    expect(validar({ inscricaoEstadual: "12345678901234567890" }).erros).toContain("Inscrição Estadual: de 2 a 14 números (ou ISENTO).");
+  });
+});
+
+describe("IE de São Paulo — conferência dos dígitos verificadores", () => {
+  it("IE conhecida e válida (110042490114) confere; com máscara não se aplica (a tela guarda só dígitos)", () => {
+    expect(ieSpConfere("110042490114")).toBe(true);
+  });
+  it("trocar qualquer um dos dois dígitos verificadores invalida", () => {
+    for (const ruim of ["110042490104", "110042490115", "110042491114", "110042490124"]) expect(ieSpConfere(ruim), ruim).toBe(false);
+  });
+  it("tamanho diferente de 12 dígitos não passa; ISENTO, vazio e letras não se aplicam (null)", () => {
+    expect(ieSpConfere("11004249011")).toBe(false);
+    expect(ieSpConfere("1100424901144")).toBe(false);
+    expect(ieSpConfere("ISENTO")).toBeNull();
+    expect(ieSpConfere("")).toBeNull();
+    expect(ieSpConfere(null)).toBeNull();
+    expect(ieSpConfere("P011004243002")).toBeNull();
+  });
+  it("aviso só para SP com IE que não confere; outras UFs e IE válida não avisam", () => {
+    expect(avisoInscricaoEstadual("SP", "123456789012")).toMatch(/dígito verificador/);
+    expect(avisoInscricaoEstadual("sp", "123456789012")).toMatch(/dígito verificador/);
+    expect(avisoInscricaoEstadual("SP", "110042490114")).toBe("");
+    expect(avisoInscricaoEstadual("SP", "ISENTO")).toBe("");
+    expect(avisoInscricaoEstadual("RJ", "123456789012")).toBe("");
+  });
+});
+
+describe("normalização de dados antigos do emitente (para o formulário não travar)", () => {
+  it("IE: tira pontuação e o P do produtor rural; mantém ISENTO; vazio continua vazio", () => {
+    expect(normalizarInscricaoEstadual("110.042.490.114")).toBe("110042490114");
+    expect(normalizarInscricaoEstadual("P-01100424.3/002")).toBe("011004243002");
+    expect(normalizarInscricaoEstadual(" isento ")).toBe("ISENTO");
+    expect(normalizarInscricaoEstadual("")).toBe("");
+    expect(normalizarInscricaoEstadual(null)).toBe("");
+  });
+  it("digitar P seguido de números não apaga os números", () => {
+    expect(limparIe("P011004243002")).toBe("011004243002");
+    expect(limparIe("ISENTO")).toBe("ISENTO");
+    expect(limparIe("123.456")).toBe("123456");
+  });
+  it("emitenteParaFormulario limpa máscara, e-mail e série inválida, sem inventar dados", () => {
+    const r = emitenteParaFormulario({ inscricaoEstadual: "110.042.490.114", cep: "01001-000", telefoneFiscal: "(11) 99999-9999", codigoMunicipioIbge: "3.550.308", emailFiscal: " a@b.com ", nfceSerie: 0, razaoSocial: "X" });
+    expect(r).toMatchObject({ inscricaoEstadual: "110042490114", cep: "01001000", telefoneFiscal: "11999999999", codigoMunicipioIbge: "3550308", emailFiscal: "a@b.com", nfceSerie: 1, razaoSocial: "X" });
+    expect(emitenteParaFormulario(null)).toEqual({});
+    expect(emitenteParaFormulario({ nfceSerie: 5 }).nfceSerie).toBe(5);
   });
 });

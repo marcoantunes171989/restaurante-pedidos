@@ -304,6 +304,11 @@ function valorCampo(emitente, documento, chave, externo) {
  * @param documento CNPJ/CPF da loja (tab_lojas.documento)
  */
 export function pendenciasEmitenteNfce(emitente, documento = "") {
+  const faltando = new Set(chavesPendentesNfce(emitente, documento));
+  return OBRIGATORIOS_NFCE.filter((c) => faltando.has(c.chave)).map((c) => c.rotulo);
+}
+/** As mesmas pendências, pelas CHAVES dos campos (o formulário usa para destacar o campo certo). */
+export function chavesPendentesNfce(emitente, documento = "") {
   const pend = [];
   for (const c of OBRIGATORIOS_NFCE) {
     let ok = !!valorCampo(emitente, documento, c.chave, c.externo);
@@ -312,7 +317,7 @@ export function pendenciasEmitenteNfce(emitente, documento = "") {
     if (ok && c.chave === "cep") ok = cepValido(emitente.cep);
     if (ok && c.chave === "codigoMunicipioIbge") ok = codigoMunicipioIbgeValido(emitente.codigoMunicipioIbge);
     if (ok && c.chave === "nfceSerie") ok = serieNfceValida(emitente.nfceSerie);
-    if (!ok) pend.push(c.rotulo);
+    if (!ok) pend.push(c.chave);
   }
   return pend;
 }
@@ -335,19 +340,79 @@ export function podeUsarProducao() {
   return !PRODUCAO_BLOQUEADA;
 }
 
+// IE do emitente: leiaute NF-e/NFC-e, tipo TIe = [0-9]{2,14}|ISENTO
+// (tiposBasico_v4.00.xsd, PL_010h).
+export function inscricaoEstadualValida(ie) {
+  return /^([0-9]{2,14}|ISENTO)$/.test(String(ie ?? "").trim().toUpperCase());
+}
+/**
+ * Confere os dois dígitos verificadores da IE de São Paulo (12 dígitos: 8 de base, DV1,
+ * 2 de sequência, DV2). DV1 = soma(d1..d8 × 1,3,4,5,6,7,8,10) mod 11; DV2 = soma(d1..d11 ×
+ * 3,2,10,9,8,7,6,5,4,3,2) mod 11 (resto 10 → dígito 0).
+ * @returns {true|false|null} null = não se aplica (ISENTO, vazio ou formato que não é o da IE comum de SP).
+ */
+export function ieSpConfere(ie) {
+  const s = String(ie ?? "").trim().toUpperCase();
+  if (!s || s === "ISENTO" || !/^[0-9]+$/.test(s)) return null;
+  if (s.length !== 12) return false;
+  const d = s.split("").map(Number);
+  const dv = (pesos) => { const r = pesos.reduce((a, p, i) => a + p * d[i], 0) % 11; return r === 10 ? 0 : r; };
+  return dv([1, 3, 4, 5, 6, 7, 8, 10]) === d[8] && dv([3, 2, 10, 9, 8, 7, 6, 5, 4, 3, 2]) === d[11];
+}
+/** Aviso (NÃO bloqueia) quando a IE não passa na conferência do dígito. Só SP por enquanto. */
+export function avisoInscricaoEstadual(uf, ie) {
+  if (String(uf || "").toUpperCase() === "SP" && ieSpConfere(ie) === false) {
+    return "O dígito verificador da Inscrição Estadual não confere com o padrão de SP. Confira o número: a SEFAZ rejeita IE inválida.";
+  }
+  return "";
+}
+// Formata enquanto digita: só números (até 14) ou a palavra ISENTO.
+// Produtor rural de SP vem como "P011004243002": o leiaute só aceita dígitos, então o "P" some.
+export function limparInscricaoEstadual(v) {
+  const s = String(v ?? "").toUpperCase();
+  if (/^[A-Z]/.test(s.trim()) && !/^P[\s.\-/]*\d/.test(s.trim())) return s.replace(/[^A-Z]/g, "").slice(0, 6);
+  return s.replace(/\D/g, "").slice(0, 14);
+}
+/** IE como o leiaute exige (2 a 14 dígitos ou ISENTO): tira pontuação, espaços e o "P" do produtor rural. */
+export function normalizarInscricaoEstadual(v) {
+  const s = String(v ?? "").trim().toUpperCase();
+  if (s === "") return "";
+  if (s.replace(/[^A-Z]/g, "") === "ISENTO") return "ISENTO";
+  return limparInscricaoEstadual(s);
+}
+/**
+ * Dados do emitente vindos do banco → valores que o formulário aceita. Cadastros antigos podem ter máscara
+ * (IE, CEP, telefone), série fora de 1–999, e-mail com espaço; sem isso o formulário recusaria salvar
+ * por causa de algo que o usuário nem vê. Não inventa dado: só limpa o formato.
+ */
+export function emitenteParaFormulario(e) {
+  if (!e || typeof e !== "object") return {};
+  const d = (v, n) => String(v ?? "").replace(/\D/g, "").slice(0, n);
+  const out = { ...e };
+  if (e.inscricaoEstadual != null) out.inscricaoEstadual = normalizarInscricaoEstadual(e.inscricaoEstadual);
+  if (e.cep != null) out.cep = d(e.cep, 8);
+  if (e.telefoneFiscal != null) out.telefoneFiscal = d(e.telefoneFiscal, 11);
+  if (e.codigoMunicipioIbge != null) out.codigoMunicipioIbge = d(e.codigoMunicipioIbge, 7);
+  if (e.emailFiscal != null) out.emailFiscal = String(e.emailFiscal).trim();
+  if (e.nfceSerie != null && !serieNfceValida(e.nfceSerie)) out.nfceSerie = 1;
+  return out;
+}
+
 // Validação geral do cadastro para persistência (simulação sempre pode salvar;
 // homologação exige campos mínimos). Retorna { ok, erros[] }.
-export function validarEmitenteFiscal(emitente, documento = "") {
+export function validarEmitenteFiscal(emitente, documento = "", { permitirProducao = false } = {}) {
   const erros = [];
   const amb = String(emitente?.nfceAmbiente ?? "simulacao");
   if (emitente?.crt && !crtValido(emitente.crt)) erros.push("CRT inválido.");
   if (emitente?.uf && !ufValida(emitente.uf)) erros.push("UF inválida.");
+  if (emitente?.inscricaoEstadual && !inscricaoEstadualValida(emitente.inscricaoEstadual)) erros.push("Inscrição Estadual: de 2 a 14 números (ou ISENTO).");
   if (emitente?.cep && !cepValido(emitente.cep)) erros.push("CEP deve ter 8 dígitos.");
   if (emitente?.codigoMunicipioIbge && !codigoMunicipioIbgeValido(emitente.codigoMunicipioIbge)) erros.push("Código IBGE do município deve ter 7 dígitos.");
   if (emitente?.nfceSerie != null && String(emitente.nfceSerie) !== "" && !serieNfceValida(emitente.nfceSerie)) {
     erros.push(`Série NFC-e deve estar entre ${SERIE_NFCE_MIN} e ${SERIE_NFCE_MAX}.`);
   }
-  if (amb === "producao") erros.push("Produção indisponível nesta fase.");
+  // Produção só pelo assistente "Ativar nota fiscal"; o banco confere a homologação (migration 186).
+  if (amb === "producao" && !permitirProducao) erros.push("Produção indisponível nesta fase.");
   if (amb === "homologacao" && !podeUsarHomologacao(emitente, documento)) {
     erros.push("Homologação exige o cadastro fiscal mínimo completo.");
   }

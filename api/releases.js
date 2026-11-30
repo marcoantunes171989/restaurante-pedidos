@@ -16,16 +16,22 @@
 //  api/ambientes.js.
 // ════════════════════════════════════════════════════════════
 
+/* global process */
 import crypto from "node:crypto";
 import {
   DATABASE_STATUS,
   DISPLAY_TIMEZONE,
   SHA_RE,
+  aplicarMigrationsDaRelease,
   clean,
+  destravarReleaseInterrompida,
   executeReleaseCandidate,
   isReleaseReady,
+  lerMigrationNoSha,
   parseScheduledAt,
   reconcileReleaseGithub,
+  resolverMigrationsParaAutomacao,
+  reverterMigrationsAplicadas,
   runPreflight,
 } from "../server/release-core.js";
 import {
@@ -38,7 +44,10 @@ import {
   listReleases,
   toPublicRelease,
   transitionRelease,
+  updateRelease,
 } from "../server/release-store.js";
+import { checarProducao } from "../server/release-prod-check.js";
+import { desligarManutencaoProd, ligarManutencaoProd } from "../server/release-prod-manutencao.js";
 
 function json(res, status, body) {
   res.statusCode = status;
@@ -90,8 +99,7 @@ function registryDiagnosticPayload(result) {
 }
 
 // Reaplica a MESMA condição de autorização de api/ambientes.js
-// (e api/landing-analytics.js / isSuperAdmin): bypass da conta-raiz por
-// e-mail, OU super_admin === true, OU (sem loja própria + ids_acesso
+// (e api/landing-analytics.js / isSuperAdmin): super_admin === true, OU (sem loja própria + ids_acesso
 // contendo "admin"). Nenhuma flag do frontend é confiável.
 async function checkAuth(req) {
   const auth = req.headers.authorization || req.headers.Authorization || "";
@@ -112,14 +120,11 @@ async function checkAuth(req) {
 
   const operator = operatorFromUser(user);
   if (!operator.email) return { status: 401, error: "Token inválido." };
-  if (operator.email === "admin@restaurante.com") {
-    return { status: 200, operator };
-  }
-
+  // No ilike, "_" e "%" são curingas: sem o escape, um e-mail parecido casaria com o de outra pessoa.
   let rows;
   try {
     const response = await fetch(
-      `${baseUrl()}/rest/v1/tab_usuarios?email=ilike.${encodeURIComponent(operator.email)}&select=ativo,super_admin,loja_id,ids_acesso&limit=1`,
+      `${baseUrl()}/rest/v1/tab_usuarios?email=ilike.${encodeURIComponent(operator.email.replace(/[\\%_*]/g, "\\$&"))}&select=ativo,super_admin,loja_id,ids_acesso&limit=1`,
       { headers: { apikey: serviceKey(), authorization: `Bearer ${serviceKey()}` } },
     );
     if (!response.ok) return { status: 500, error: "Erro interno ao validar operador." };
@@ -173,16 +178,13 @@ function notReadyPayload(preflight, action = "promote") {
   };
 }
 
-// Único chamador (handlePromote) sempre invoca logo após createRelease
-// (mode=immediate, status=REQUESTED) e antes de qualquer outra transição
-// — o release ainda está em REQUESTED neste ponto.
-async function markReleaseFailure(releaseId, { status = "FAILED", resultCode, errorMessage } = {}) {
+async function markReleaseFailure(releaseId, { status = "FAILED", resultCode, errorMessage, extra } = {}) {
   await transitionRelease(releaseId, {
     fromStatuses: ["REQUESTED", "SCHEDULED", "WAITING", "VALIDATING", "DISPATCHED", "RUNNING"],
     status,
     resultCode,
     errorMessage,
-    event: { statusFrom: "REQUESTED", source: "api" },
+    ...(extra ? { extra } : {}),
   });
 }
 
@@ -224,6 +226,41 @@ async function handlePromote(reqBody, res, operator) {
     return json(res, 409, notReadyPayload(preflight, "promote"));
   }
 
+  // Migrations: resolve o SQL (e o rollback) de cada uma ANTES de mexer em
+  // qualquer coisa — bloqueia cedo se alguma não tiver um bloco
+  // "-- Rollback:" parseável, ou se o GitHub não responder.
+  const migrationsResolucao = await resolverMigrationsParaAutomacao(preflight.migrations, preflight.targetSha);
+  if (!migrationsResolucao.ok) {
+    return json(res, 409, {
+      ok: false,
+      error: migrationsResolucao.error,
+      action: "promote",
+      file: migrationsResolucao.file || null,
+    });
+  }
+
+  // Ninguém pode estar usando a produção no momento da atualização.
+  const prod = await checarProducao();
+  if (!prod.ok) {
+    return json(res, 503, { ok: false, error: prod.error || "PROD_CHECK_UNAVAILABLE", action: "promote" });
+  }
+  if (prod.online > 0) {
+    return json(res, 409, { ok: false, error: "USERS_ONLINE", action: "promote", online: prod.online });
+  }
+
+  // Liga o aviso "Sistema em atualização" no PROD (RELEASE-AUTO-08) —
+  // cobre a janela entre esta checagem e o deploy terminar de verdade,
+  // pra ninguém logar ou usar o site bem no meio da troca. Camada extra
+  // de UX, não a garantia de segurança principal (essa é o checarProducao
+  // acima); se falhar, não trava a publicação — só fica sem o aviso.
+  await ligarManutencaoProd();
+
+  // Se uma atualização anterior ficou presa em REQUESTED por ter sido
+  // interrompida no meio (conexão, reinício do servidor etc.), destrava
+  // sozinha antes de tentar criar esta — nunca deixa um incidente velho
+  // bloquear uma tentativa nova para sempre.
+  await destravarReleaseInterrompida();
+
   const releaseId = crypto.randomUUID();
   const created = await createRelease({
     id: releaseId,
@@ -235,6 +272,7 @@ async function handlePromote(reqBody, res, operator) {
     requestedByEmail: operator?.email || null,
   });
   if (created.conflict) {
+    await desligarManutencaoProd();
     return json(res, 409, {
       ok: false,
       error: "RELEASE_ALREADY_IN_PROGRESS",
@@ -242,6 +280,7 @@ async function handlePromote(reqBody, res, operator) {
     });
   }
   if (!created.ok) {
+    await desligarManutencaoProd();
     return json(res, 503, {
       ok: false,
       error: "RELEASE_REGISTRY_UNAVAILABLE",
@@ -250,10 +289,49 @@ async function handlePromote(reqBody, res, operator) {
     });
   }
 
+  // Aplica as migrations em PROD (RELEASE-AUTO-07) — transacional por
+  // arquivo; se uma falhar no meio, as já aplicadas nesta tentativa são
+  // revertidas sozinhas antes de devolver o erro. Sem SQL pendente, não
+  // chama o PROD à toa.
+  let migrationsAplicadas = [];
+  if (migrationsResolucao.migrations.length > 0) {
+    const aplicacao = await aplicarMigrationsDaRelease(migrationsResolucao.migrations);
+    if (!aplicacao.ok) {
+      await transitionRelease(releaseId, {
+        fromStatuses: ["REQUESTED"],
+        status: "BLOCKED",
+        resultCode: aplicacao.error,
+        errorMessage: aplicacao.rollbackOk === false
+          ? `Migration ${aplicacao.file} falhou e não foi possível reverter tudo no PROD — confira manualmente.`
+          : `Migration ${aplicacao.file} falhou; as já aplicadas nesta tentativa foram revertidas no PROD.`,
+        extra: { migrations_applied: aplicacao.migrationsApplied },
+      });
+      await desligarManutencaoProd();
+      return json(res, 409, {
+        ok: false,
+        error: aplicacao.error,
+        action: "promote",
+        file: aplicacao.file,
+        rollbackOk: aplicacao.rollbackOk,
+      });
+    }
+    migrationsAplicadas = aplicacao.migrationsApplied;
+    await updateRelease(releaseId, { migrations_applied: migrationsAplicadas }, { fromStatuses: ["REQUESTED"] });
+  }
+
   const result = await executeReleaseCandidate({ requestedTargetSha, releaseId });
   if (!result.ok) {
     const failure = promoteFailureState(result.error);
+    if (migrationsAplicadas.length > 0) {
+      const reversao = await reverterMigrationsAplicadas(migrationsAplicadas);
+      failure.resultCode = reversao.ok ? "WORKFLOW_FAILED_DB_ROLLED_BACK" : "WORKFLOW_FAILED_DB_ROLLBACK_FAILED";
+      failure.errorMessage = reversao.ok
+        ? "O disparo da publicação falhou; as migrations aplicadas foram revertidas no PROD."
+        : "O disparo da publicação falhou e não foi possível reverter todas as migrations no PROD — confira manualmente.";
+      failure.extra = { migrations_applied: reversao.migrationsApplied };
+    }
     await markReleaseFailure(releaseId, failure);
+    await desligarManutencaoProd();
     const httpStatus = promoteErrorStatus(result.error);
     if (result.error === "RELEASE_NOT_READY") {
       return json(res, httpStatus, notReadyPayload(result.preflight, "promote"));
@@ -271,20 +349,6 @@ async function handlePromote(reqBody, res, operator) {
     extra: {
       github_run_id: result.githubRunId ?? null,
       github_run_url: result.githubRunUrl || null,
-    },
-    event: {
-      statusFrom: "REQUESTED",
-      source: "api",
-      actorUserId: operator?.userId || null,
-      actorEmail: operator?.email || null,
-      // MICROGATE-02 — auditoria forense do base_sha: registra o base_sha
-      // capturado na criação da release vs. o efetivamente revalidado no
-      // preflight interno de executeReleaseCandidate no momento do
-      // dispatch. Não altera o contrato principal; apenas metadata.
-      metadata: {
-        baseShaOriginal: created.row.base_sha,
-        baseShaValidatedAtDispatch: result.baseSha,
-      },
     },
   });
 
@@ -383,7 +447,7 @@ async function handleSchedule(reqBody, res, operator) {
   });
 }
 
-async function handleCancel(reqBody, res, operator) {
+async function handleCancel(reqBody, res) {
   if (reqBody.confirmation !== CANCEL_CONFIRMATION) {
     return json(res, 409, {
       ok: false,
@@ -442,12 +506,6 @@ async function handleCancel(reqBody, res, operator) {
     fromStatuses: CANCELABLE_RELEASE_STATUSES,
     status: "CANCELED",
     resultCode: "CANCELED_BY_OPERATOR",
-    event: {
-      statusFrom: loaded.row.status,
-      source: "api",
-      actorUserId: operator?.userId || null,
-      actorEmail: operator?.email || null,
-    },
   });
   if (!updated.ok) {
     return json(res, 409, {
@@ -500,6 +558,11 @@ async function handleStatus(reqBody, res) {
     });
   }
 
+  // Autodestrava uma release presa em REQUESTED por interrupção ANTES de
+  // ler o estado — assim a tela some do "em andamento" sozinha em até um
+  // ciclo de polling, sem precisar o operador tentar publicar de novo.
+  await destravarReleaseInterrompida();
+
   let release = null;
   if (releaseId) {
     const loaded = await getRelease(releaseId);
@@ -546,6 +609,18 @@ async function handleStatus(reqBody, res) {
   });
 }
 
+// Script de uma migration no SHA de homologacao (para rodar manualmente no PROD).
+async function handleMigrationSql(reqBody, res) {
+  const file = clean(reqBody.file, 120);
+  const sha = clean(reqBody.targetSha, 64);
+  const lido = await lerMigrationNoSha(file, sha);
+  if (!lido.ok) {
+    const status = lido.error === "MIGRATION_INVALIDA" ? 400 : lido.error === "MIGRATION_NAO_ENCONTRADA" ? 404 : 503;
+    return json(res, status, { ok: false, error: lido.error, action: "migration_sql" });
+  }
+  return json(res, 200, { ok: true, action: "migration_sql", file: lido.file, targetSha: lido.sha, sql: lido.sql });
+}
+
 export default async function handler(req, res) {
   if (req.method === "OPTIONS") {
     res.statusCode = 204;
@@ -571,7 +646,7 @@ export default async function handler(req, res) {
   const requestedTargetSha = clean(parsed.body.targetSha, 64);
 
   if (action === "cancel") {
-    return handleCancel(parsed.body, res, auth.operator);
+    return handleCancel(parsed.body, res);
   }
 
   if (action === "history") {
@@ -590,10 +665,18 @@ export default async function handler(req, res) {
     return handlePromote(parsed.body, res, auth.operator);
   }
 
+  if (action === "migration_sql") {
+    return handleMigrationSql(parsed.body, res);
+  }
+
   if (action !== "preflight") {
     return json(res, 400, { error: "action_invalida" });
   }
 
   const payload = await runPreflight(requestedTargetSha);
-  return json(res, 200, payload);
+  const prod = await checarProducao();
+  const prodCheck = prod.ok
+    ? { ok: true, online: prod.online, emManutencao: prod.emManutencao, checkedAt: prod.checkedAt }
+    : { ok: false, error: prod.error || "PROD_CHECK_UNAVAILABLE" };
+  return json(res, 200, { ...payload, prodCheck });
 }
