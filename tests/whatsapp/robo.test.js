@@ -187,3 +187,28 @@ describe("mensagens automáticas editáveis", () => {
     expect(limparRespostasRapidas(Array.from({ length: 40 }, (_, i) => ({ titulo: `t${i}`, texto: "x" })))).toHaveLength(30);
   });
 });
+
+import { statusNormalizado, pedidoDaMensagem, textoPedidoConfirmado } from "../../supabase/functions/whatsapp-evolution/robo.js";
+
+describe("pedido novo (status recebido) e resumo do cardápio", () => {
+  const loja = { nome: "Burger Station" };
+  it("recebido e pendente geram o mesmo aviso de pedido recebido", () => {
+    expect(statusNormalizado("recebido")).toBe("pendente");
+    expect(statusNormalizado("preparando")).toBe("preparando");
+    expect(chaveAviso("recebido", "Externo · Entrega")).toBe("pendente");
+    const t = textoAvisoStatus({ status: "recebido", pedido: { id: "PED-1", mesa: "Externo · Entrega", itens: [] }, loja });
+    expect(t).toContain("recebeu seu pedido *PED-1*");
+  });
+  it("reconhece o resumo que o cardápio abre no WhatsApp", () => {
+    const msg = "Olá! Fiz um pedido pelo cardápio digital.\n\n*PEDIDO PED-182494080*\nCliente: Marco";
+    expect(pedidoDaMensagem(msg)).toBe("PED-182494080");
+    expect(pedidoDaMensagem("PEDIDO EXT-123456")).toBe("EXT-123456");
+    expect(pedidoDaMensagem("quero fazer um pedido")).toBeNull();
+  });
+  it("confirmação traz o pedido e a situação atual", () => {
+    const t = textoPedidoConfirmado({ pedido: { id: "PED-9", status: "recebido" }, loja });
+    expect(t).toContain("*PED-9*");
+    expect(t).toContain("Recebido — aguardando preparo");
+    expect(t).toContain("responda *3*");
+  });
+});

@@ -110,6 +110,27 @@ export function detectarIntencao(texto) {
   return "outro";
 }
 
+/** tab_pedidos grava pedido novo como "recebido" (versões antigas: "pendente"). */
+export function statusNormalizado(status) {
+  return status === "recebido" ? "pendente" : String(status || "");
+}
+
+/** Mensagem de resumo que o cardápio abre no WhatsApp do cliente ("*PEDIDO PED-123*"). */
+export function pedidoDaMensagem(texto) {
+  const m = String(texto || "").match(/\bPEDIDO\s+\*?([A-Z]{2,6}-[A-Za-z0-9-]{2,30})\*?/);
+  return m ? m[1] : null;
+}
+
+export function textoPedidoConfirmado({ pedido, loja }) {
+  const rotulo = ROTULO_STATUS[pedido?.status] || pedido?.status || "recebido";
+  return [
+    `✅ *${loja?.nome || "A loja"}* já registrou seu pedido *${pedido?.id || ""}*.`,
+    `Situação agora: *${rotulo}*.`,
+    "",
+    "Vou te avisando por aqui a cada etapa. Para falar com alguém da equipe, responda *3*.",
+  ].join("\n");
+}
+
 export function linkCardapio(origem, prefixo) {
   const base = String(origem || "https://pedidoprime.com.br").replace(/\/+$/, "");
   return `${base}/cardapio?e=${encodeURIComponent(String(prefixo || ""))}`;
@@ -131,6 +152,7 @@ export function textoBoasVindas({ loja, link, mensagem, comIa }) {
 
 export const ROTULO_STATUS = {
   pendente: "Recebido — aguardando preparo",
+  recebido: "Recebido — aguardando preparo",
   preparando: "Em preparo",
   finalizado: "Pronto",
   entregue: "Entregue",
@@ -185,7 +207,8 @@ export function chaveAviso(status, mesa) {
   const tipo = tipoEntrega(mesa);
   if (tipo === "mesa") return null;
   if (status === "finalizado") return `pronto_${tipo}`;
-  return ["pendente", "preparando", "entregue", "cancelado"].includes(status) ? status : null;
+  const st = statusNormalizado(status);
+  return ["pendente", "preparando", "entregue", "cancelado"].includes(st) ? st : null;
 }
 
 export function aplicarModelo(modelo, valores) {

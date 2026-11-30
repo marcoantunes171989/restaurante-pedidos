@@ -29,6 +29,7 @@ import {
   textoStatusPedidos, textoAvisoStatus, historicoAtual, acrescentarHistorico,
   nomeInstancia, lojaDaInstancia, normalizarTelefone, telefoneDoPedido, totalItens,
   previaMensagem, limparModelos, limparRespostasRapidas,
+  statusNormalizado, pedidoDaMensagem, textoPedidoConfirmado,
 } from "./robo.js";
 import {
   montarCardapioTexto, montarSystemPrompt, montarContextoTurno, conversarComIA,
@@ -143,7 +144,8 @@ async function enviar(cfg: { loja_id: number; instancia: string }, conversa: { i
 async function eventoPedido(body: { pedido_id?: string; loja_id?: number; status?: string }) {
   const lojaId = Number(body.loja_id);
   const pedidoId = String(body.pedido_id || "");
-  const status = String(body.status || "");
+  // "recebido" (status atual de pedido novo) e "pendente" (antigo) são o mesmo aviso.
+  const status = statusNormalizado(String(body.status || ""));
   if (!lojaId || !pedidoId || !status) return json({ ok: false, motivo: "payload" }, 400);
   const cfg = await lerConfig(lojaId);
   if (!cfg || cfg.status !== "conectado" || !cfg.avisos_ativos) return json({ ok: true, ignorado: "whatsapp desligado" });
@@ -243,6 +245,17 @@ async function webhookEvolution(req: Request, url: URL) {
   if (ev.semTexto) {
     await enviar(cfg, conversa, `Ainda não consigo ouvir áudios nem ver imagens por aqui. 🙏 Pode escrever o que deseja? Se preferir, peça pelo cardápio: ${link}`, "robo");
     return json({ ok: true });
+  }
+
+  // Resumo que o cardápio digital abre no WhatsApp do cliente ("*PEDIDO PED-123*"):
+  // confirma o pedido com a situação atual em vez de mandar as boas-vindas de novo.
+  const idDoResumo = pedidoDaMensagem(ev.texto);
+  if (idDoResumo) {
+    const { data: ped } = await admin.from("tab_pedidos").select("id, status, cliente_telefone").eq("id", idDoResumo).eq("loja_id", lojaId).maybeSingle();
+    if (ped) {
+      await enviar(cfg, conversa, textoPedidoConfirmado({ pedido: ped, loja }), "robo", ped.id);
+      return json({ ok: true, pedido: ped.id });
+    }
   }
 
   const usarIA = cfg.ia_ativa && ANTHROPIC_API_KEY;
