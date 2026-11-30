@@ -9,8 +9,13 @@
 --
 --  Sem marcação nenhuma: comportamento igual a hoje (impressão
 --  manual, pelo botão "Imprimir" na tela de sucesso do caixa).
---  Rollback: drop column (reversível, sem perda de dados fora das
---  3 colunas novas).
+-- Rollback:
+-- drop index if exists public.uq_tab_impressoras_nfce_por_loja;
+-- drop index if exists public.uq_tab_impressoras_nfe_por_loja;
+-- drop index if exists public.uq_tab_impressoras_balcao_por_loja;
+-- alter table public.tab_impressoras drop column if exists imprime_nfce;
+-- alter table public.tab_impressoras drop column if exists imprime_nfe;
+-- alter table public.tab_impressoras drop column if exists imprime_venda_balcao;
 -- ════════════════════════════════════════════════════════════
 
 alter table public.tab_impressoras
@@ -33,12 +38,3 @@ comment on column public.tab_impressoras.imprime_nfe is
   'Impressão automática da NF-e do caixa nesta impressora (migration 241). No máximo uma por loja (ativa).';
 comment on column public.tab_impressoras.imprime_venda_balcao is
   'Impressão automática do cupom de Venda Balcão (sem nota) nesta impressora (migration 241). No máximo uma por loja (ativa).';
-
--- Rollback:
--- drop index if exists public.uq_tab_impressoras_nfce_por_loja;
--- drop index if exists public.uq_tab_impressoras_nfe_por_loja;
--- drop index if exists public.uq_tab_impressoras_balcao_por_loja;
--- alter table public.tab_impressoras
---   drop column if exists imprime_nfce,
---   drop column if exists imprime_nfe,
---   drop column if exists imprime_venda_balcao;

@@ -38,11 +38,17 @@ function toWslPath(p) {
   return `/mnt/${m[1].toLowerCase()}/${m[2].replace(/\\/g, '/')}`;
 }
 
+// No Windows local, python3 só roda via WSL (sem ele instalado nativo). No CI
+// (runs-on: ubuntu-latest) e em qualquer outro SO, python3 já está disponível
+// direto no PATH — e wsl.exe nem existe lá.
 function runPy(args, opts = {}) {
-  const pyWsl = toWslPath(PY);
-  const mapped = args.map((a) => (a.startsWith('-') ? a : toWslPath(a)));
+  const viaWsl = process.platform === 'win32';
+  const cmd = viaWsl ? 'wsl.exe' : 'python3';
+  const script = viaWsl ? toWslPath(PY) : PY;
+  const mapped = args.map((a) => (a.startsWith('-') ? a : (viaWsl ? toWslPath(a) : a)));
+  const cmdArgs = viaWsl ? ['-e', 'python3', script, ...mapped] : [script, ...mapped];
   try {
-    const out = execFileSync('wsl.exe', ['-e', 'python3', pyWsl, ...mapped], {
+    const out = execFileSync(cmd, cmdArgs, {
       encoding: 'utf8',
       ...opts,
     });
