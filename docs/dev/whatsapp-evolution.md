@@ -82,3 +82,26 @@ mensagens, expira após 6 h sem conversa; zera depois de um pedido).
 API não oficial: usar o número comercial da loja, só responder quem chamou ou
 pediu, nunca disparo em massa. Se a Evolution ou o SRV-PRIME cair, os avisos
 daquele intervalo não são reenviados (o pedido segue normal no sistema).
+
+## Atendimento WhatsApp (gerenciador) — migration 243
+
+Tela **Operação → Atendimento WhatsApp** (`src/pages/admin/AtendimentoWhatsAppAdmin.jsx`):
+
+- Caixa de entrada com as conversas do número da loja: não lidas, prévia, quem está
+  atendendo (🤖 robô / 👤 atendente). O chat "Você" do próprio número fica de fora.
+- Responder pelo Pedido Prime: sai pelo WhatsApp da loja e o robô fica em silêncio
+  naquela conversa (2 h; "Assumir conversa" = 8 h; "Devolver ao robô" libera).
+- Respostas rápidas (configuradas no painel do Cardápio Externo → WhatsApp).
+- Pedidos do cliente (pelo telefone) com **Enviar status atual**.
+- Nova conversa com um número (uso pontual — nada de envio em massa).
+
+Mensagens automáticas de status editáveis por loja (`tab_whatsapp_config.modelos`),
+com marcadores `{cliente} {pedido} {loja} {total} {itens} {motivo}`; vazio = padrão.
+
+**QR estável:** o painel não chama mais `/instance/connect` a cada consulta (isso
+recriava a sessão no meio da leitura do QR — "li o QR e não conectou"). O QR novo
+chega pelo webhook `QRCODE_UPDATED` e fica em `qr_base64`. "Já li, mas não conectou"
+tenta `restart` e, se a Evolution recusar, abre uma sessão nova com outro QR.
+
+Plano: módulo `whatsapp` no fallback do plano Prime (`src/lib/plans.js`). Para
+liberar em planos do banco, incluir o módulo em `tab_plano_modulos` (decisão comercial).

@@ -30,13 +30,14 @@ export const MODULOS_LABEL = {
   "controle-acessos": "Controle de Acessos",
   chamados: "Chamados de Mesa",
   setores: "Setores de Cozinha",
+  whatsapp: "Atendimento WhatsApp",
 };
 
 // Fallback offline: módulos liberados por plano (espelha o seed do banco).
 // Usado apenas quando o vínculo plano×módulo do banco não estiver disponível.
 const MOD_START = ["dashboard", "products", "categorias", "cardapioext", "pagamento", "users", "config", "minhaempresa"];
 const MOD_PROF  = [...MOD_START, "relatorios", "crm", "mesas", "comandas", "tablet", "kitchen", "panel", "cashier", "cargos", "access", "link"];
-const MOD_PRIME = [...MOD_PROF, "promocoes", "caixa", "fidelidade", "destaque"];
+const MOD_PRIME = [...MOD_PROF, "promocoes", "caixa", "fidelidade", "destaque", "whatsapp"];
 export const PLANO_MODULOS_FALLBACK = {
   start: MOD_START,
   profissional: MOD_PROF,

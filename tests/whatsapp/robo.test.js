@@ -147,3 +147,43 @@ describe("instância por loja e ambiente", () => {
     expect(lojaDaInstancia("hml", "pedidoprime-aprovacao")).toBeNull();
   });
 });
+
+import { MODELOS_AVISO, chaveAviso, aplicarModelo, previaMensagem, limparModelos, limparRespostasRapidas } from "../../supabase/functions/whatsapp-evolution/robo.js";
+
+describe("QR pelo webhook", () => {
+  it("lê o base64 do QRCODE_UPDATED (com e sem prefixo)", () => {
+    expect(lerWebhook({ event: "qrcode.updated", instance: "hml-loja-9", data: { qrcode: { base64: "data:image/png;base64,AAA" } } }))
+      .toEqual({ tipo: "qrcode", instancia: "hml-loja-9", base64: "data:image/png;base64,AAA" });
+    expect(lerWebhook({ event: "QRCODE_UPDATED", instance: "x", data: { qrcode: { base64: "BBB" } } }).base64).toBe("data:image/png;base64,BBB");
+    expect(lerWebhook({ event: "qrcode.updated", instance: "x", data: {} }).base64).toBe("");
+  });
+});
+
+describe("mensagens automáticas editáveis", () => {
+  const loja = { nome: "Burger Station" };
+  const pedido = { id: "77", cliente: "Maria Souza", mesa: "Externo · Retirada", itens: [{ name: "X", quantity: 1, price: 30 }] };
+  it("chave do modelo por status e modalidade", () => {
+    expect(chaveAviso("finalizado", "Externo · Entrega")).toBe("pronto_entrega");
+    expect(chaveAviso("finalizado", "Externo · Retirada")).toBe("pronto_retirada");
+    expect(chaveAviso("finalizado", "Externo · Local")).toBe("pronto_local");
+    expect(chaveAviso("preparando", "Mesa 3")).toBeNull();
+    expect(chaveAviso("xyz", "Externo · Entrega")).toBeNull();
+    expect(MODELOS_AVISO.map((m) => m.chave)).toEqual(["pendente", "preparando", "pronto_entrega", "pronto_retirada", "pronto_local", "entregue", "cancelado"]);
+  });
+  it("usa o modelo da loja com marcadores", () => {
+    const t = textoAvisoStatus({ status: "preparando", pedido, loja, modelos: { preparando: "Oi {cliente}! O pedido {pedido} da {loja} já está no fogo. {total}" } });
+    expect(t).toBe("Oi Maria! O pedido 77 da Burger Station já está no fogo. Total: *R$ 30,00*");
+  });
+  it("modelo vazio cai no padrão; linha só com marcador vazio some", () => {
+    expect(textoAvisoStatus({ status: "preparando", pedido, loja, modelos: { preparando: "  " } })).toContain("está em preparo");
+    expect(aplicarModelo("A\n{motivo}\nB", { motivo: "" })).toBe("A\nB");
+    expect(textoAvisoStatus({ status: "cancelado", pedido, loja })).not.toMatch(/\n\n\n/);
+  });
+  it("prévia e limpeza do que o painel salva", () => {
+    expect(previaMensagem("a   b\nc")).toBe("a b c");
+    expect(previaMensagem("x".repeat(200)).length).toBe(90);
+    expect(limparModelos({ preparando: " Olá ", inventado: "x", entregue: "" })).toEqual({ preparando: "Olá" });
+    expect(limparRespostasRapidas([{ titulo: "Pix", texto: "chave" }, { titulo: "", texto: "x" }, null])).toEqual([{ titulo: "Pix", texto: "chave" }]);
+    expect(limparRespostasRapidas(Array.from({ length: 40 }, (_, i) => ({ titulo: `t${i}`, texto: "x" })))).toHaveLength(30);
+  });
+});

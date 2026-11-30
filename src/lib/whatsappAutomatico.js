@@ -21,6 +21,32 @@ export const whatsappAutomaticoApi = {
   desconectar: (lojaId) => chamar("desconectar", lojaId),
   salvar: (lojaId, config) => chamar("salvar", lojaId, { config }),
   teste: (lojaId, numero) => chamar("teste", lojaId, { numero }),
+  // ── Atendimento (caixa de entrada) ──
+  enviar: (lojaId, { conversaId, numero, nome, texto }) => chamar("enviar", lojaId, { conversa_id: conversaId ?? null, numero, nome, texto }),
+  assumir: (lojaId, conversaId) => chamar("assumir", lojaId, { conversa_id: conversaId }),
+  devolver: (lojaId, conversaId) => chamar("devolver", lojaId, { conversa_id: conversaId }),
+  marcarLida: (lojaId, conversaId) => chamar("marcar_lida", lojaId, { conversa_id: conversaId }),
+  enviarStatus: (lojaId, pedidoId) => chamar("enviar_status", lojaId, { pedido_id: pedidoId }),
+  conversas: async (lojaId, limite = 200) => {
+    const { data, error } = await supabase
+      .from("tab_whatsapp_conversa")
+      .select("id, jid, telefone, nome, humano_ate, ultima_msg_em, nao_lidas, ultima_previa, ultima_direcao")
+      .eq("loja_id", lojaId)
+      .order("ultima_msg_em", { ascending: false })
+      .limit(limite);
+    if (error) throw error;
+    return data || [];
+  },
+  mensagensDaConversa: async (conversaId, limite = 150) => {
+    const { data, error } = await supabase
+      .from("tab_whatsapp_mensagem")
+      .select("id, direcao, origem, texto, pedido_id, criado_em")
+      .eq("conversa_id", conversaId)
+      .order("criado_em", { ascending: false })
+      .limit(limite);
+    if (error) throw error;
+    return (data || []).reverse();
+  },
   mensagens: async (lojaId, limite = 20) => {
     const { data, error } = await supabase
       .from("tab_whatsapp_mensagem")
@@ -37,6 +63,27 @@ export function formatarNumeroWhats(n) {
   const d = String(n || "").replace(/\D/g, "");
   const m = d.match(/^55(\d{2})(\d{4,5})(\d{4})$/);
   return m ? `+55 (${m[1]}) ${m[2]}-${m[3]}` : d ? `+${d}` : "";
+}
+
+/** Telefone da conversa (55 + DDD + número) → formato gravado no pedido (DDD + número). */
+export function telefoneParaPedido(telefone) {
+  const d = String(telefone || "").replace(/\D/g, "");
+  return d.startsWith("55") && (d.length === 12 || d.length === 13) ? d.slice(2) : d;
+}
+
+/** Pedidos do cliente da conversa (lista de pedidos já carregada pelo app). */
+export function pedidosDaConversa(conversa, pedidos, limite = 5) {
+  const tel = telefoneParaPedido(conversa?.telefone);
+  if (tel.length < 10) return [];
+  return (Array.isArray(pedidos) ? pedidos : [])
+    .filter((p) => String(p?.clienteTelefone || p?.cliente_telefone || "").replace(/\D/g, "").endsWith(tel))
+    .sort((a, b) => new Date(b.createdAtISO || b.criado_em || 0) - new Date(a.createdAtISO || a.criado_em || 0))
+    .slice(0, limite);
+}
+
+/** Robô em silêncio nesta conversa (atendente humano assumiu)? */
+export function atendenteAssumiu(conversa, agora = new Date()) {
+  return Boolean(conversa?.humano_ate && new Date(conversa.humano_ate).getTime() > agora.getTime());
 }
 
 export const ROTULO_ORIGEM = {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { whatsappAutomaticoApi, formatarNumeroWhats, ROTULO_ORIGEM } from "../../lib/whatsappAutomatico";
+import { MODELOS_AVISO, MARCADORES_AVISO } from "../../../supabase/functions/whatsapp-evolution/robo.js";
 
 // Painel "WhatsApp automático" (aba WhatsApp do Cardápio Digital Externo).
 // Cada loja conecta o próprio número por QR Code; o robô responde, a IA
@@ -31,7 +32,7 @@ function Selo({ status }) {
   return <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${cls}`}><span className="h-1.5 w-1.5 rounded-full bg-current" />{txt}</span>;
 }
 
-export default function WhatsAppAutomaticoPainel({ lojaId, api = whatsappAutomaticoApi, intervaloMs = 4000 }) {
+export default function WhatsAppAutomaticoPainel({ lojaId, api = whatsappAutomaticoApi, intervaloMs = 4000, onAbrirAtendimento }) {
   const [carregando, setCarregando] = useState(true);
   const [cfg, setCfg] = useState(null);
   const [rascunho, setRascunho] = useState(null);
@@ -91,7 +92,12 @@ export default function WhatsAppAutomaticoPainel({ lojaId, api = whatsappAutomat
   }
 
   const set = (k, v) => setRascunho((r) => ({ ...r, [k]: v }));
-  const alterado = rascunho && cfg && ["robo_ativo", "ia_ativa", "pedido_pelo_chat", "avisos_ativos", "mensagem_boas_vindas"].some((k) => (rascunho[k] ?? "") !== (cfg[k] ?? ""));
+  const igual = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  const alterado = rascunho && cfg && (["robo_ativo", "ia_ativa", "pedido_pelo_chat", "avisos_ativos", "mensagem_boas_vindas"].some((k) => (rascunho[k] ?? "") !== (cfg[k] ?? ""))
+    || !igual(rascunho.modelos || {}, cfg.modelos || {}) || !igual(rascunho.respostas_rapidas || [], cfg.respostas_rapidas || []));
+  const setModelo = (chave, v) => setRascunho((r) => ({ ...r, modelos: { ...(r.modelos || {}), [chave]: v } }));
+  const respostas = Array.isArray(rascunho?.respostas_rapidas) ? rascunho.respostas_rapidas : [];
+  const setResposta = (i, campo, v) => set("respostas_rapidas", respostas.map((r, j) => (j === i ? { ...r, [campo]: v } : r)));
 
   if (!lojaId) return null;
 
@@ -134,7 +140,7 @@ export default function WhatsAppAutomaticoPainel({ lojaId, api = whatsappAutomat
             <p className="text-xs leading-5 text-[var(--pp-text-body)]">WhatsApp → <b>Dispositivos conectados</b> → <b>Conectar dispositivo</b>. O QR se renova sozinho; esta tela avisa quando conectar.</p>
             <div className="flex flex-wrap gap-2">
               <button type="button" className={btnClaro} disabled={!!ocupado} onClick={() => executar("qr", () => api.conectar(lojaId))}>↻ Novo QR</button>
-              <button type="button" className={btnClaro} disabled={!!ocupado} onClick={() => executar("reiniciar", async () => { await api.reiniciar(lojaId); return api.status(lojaId); }, "Conexão reiniciada. Aguarde alguns segundos.")}>Já li, mas não conectou</button>
+              <button type="button" className={btnClaro} disabled={!!ocupado} onClick={() => executar("reiniciar", async () => { const r = await api.reiniciar(lojaId); return r?.config ? r : api.status(lojaId); }, "Conexão reiniciada. Se aparecer um QR novo, leia de novo.")}>Já li, mas não conectou</button>
               <button type="button" className={btnPerigo} disabled={!!ocupado} onClick={() => executar("desconectar", () => api.desconectar(lojaId))}>Cancelar</button>
             </div>
           </div>
@@ -143,6 +149,7 @@ export default function WhatsAppAutomaticoPainel({ lojaId, api = whatsappAutomat
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[rgba(94,140,49,0.25)] bg-[rgba(94,140,49,0.08)] px-4 py-3">
             <p className="text-sm font-semibold text-[#3F6420]">✓ Conectado{cfg.numero_conectado ? ` · ${formatarNumeroWhats(cfg.numero_conectado)}` : ""}</p>
+            {onAbrirAtendimento && <button type="button" className={btnPetroleo} onClick={onAbrirAtendimento}>💬 Abrir atendimento</button>}
             <button type="button" className={btnPerigo} disabled={!!ocupado} onClick={() => { if (window.confirm("Desconectar o WhatsApp da loja? O robô e os avisos param até conectar de novo.")) executar("desconectar", () => api.desconectar(lojaId), "WhatsApp desconectado."); }}>Desconectar</button>
           </div>
 
@@ -161,10 +168,40 @@ export default function WhatsAppAutomaticoPainel({ lojaId, api = whatsappAutomat
             <p className="mt-1 text-right text-[10px] text-[var(--pp-text-muted)]">{(rascunho?.mensagem_boas_vindas || "").length}/500</p>
           </div>
 
+          <details className="rounded-2xl border border-[var(--pp-border)] p-3" data-testid="wa-modelos">
+            <summary className="cursor-pointer text-sm font-semibold text-[var(--pp-text)]">📣 Mensagens automáticas de status</summary>
+            <p className="mt-2 text-[11px] leading-5 text-[var(--pp-text-muted)]">Deixe em branco para usar o texto padrão. Marcadores: {MARCADORES_AVISO.join(" ")}. Use *texto* para negrito no WhatsApp.</p>
+            <div className="mt-3 space-y-3">
+              {MODELOS_AVISO.map((m) => (
+                <div key={m.chave}>
+                  <label className="mb-1 block text-xs font-semibold text-[var(--pp-text-body)]" htmlFor={`wa-modelo-${m.chave}`}>{m.rotulo}</label>
+                  <textarea id={`wa-modelo-${m.chave}`} rows={3} maxLength={1000} value={rascunho?.modelos?.[m.chave] || ""} placeholder={m.padrao}
+                    onChange={(e) => setModelo(m.chave, e.target.value)} className={`${inp} resize-y text-xs`} />
+                </div>
+              ))}
+            </div>
+          </details>
+
+          <details className="rounded-2xl border border-[var(--pp-border)] p-3" data-testid="wa-respostas">
+            <summary className="cursor-pointer text-sm font-semibold text-[var(--pp-text)]">⚡ Respostas rápidas do atendimento ({respostas.length})</summary>
+            <p className="mt-2 text-[11px] leading-5 text-[var(--pp-text-muted)]">Atalhos que aparecem na tela de Atendimento WhatsApp (ex.: chave Pix, tempo de entrega, endereço da loja).</p>
+            <div className="mt-3 space-y-2">
+              {respostas.map((r, i) => (
+                <div key={i} className="flex flex-wrap items-start gap-2">
+                  <input value={r.titulo} maxLength={40} onChange={(e) => setResposta(i, "titulo", e.target.value)} placeholder="Título (ex.: Pix)" aria-label={`Título da resposta ${i + 1}`} className={`${inp} w-40 py-2 text-xs`} />
+                  <textarea value={r.texto} maxLength={1000} rows={2} onChange={(e) => setResposta(i, "texto", e.target.value)} placeholder="Texto que será inserido na resposta" aria-label={`Texto da resposta ${i + 1}`} className={`${inp} min-w-[200px] flex-1 resize-y py-2 text-xs`} />
+                  <button type="button" className={btnPerigo} onClick={() => set("respostas_rapidas", respostas.filter((_, j) => j !== i))} aria-label={`Remover resposta ${i + 1}`}>Remover</button>
+                </div>
+              ))}
+              {respostas.length < 30 && <button type="button" className={btnClaro} onClick={() => set("respostas_rapidas", [...respostas, { titulo: "", texto: "" }])}>＋ Adicionar resposta rápida</button>}
+            </div>
+          </details>
+
           <button type="button" className={btnPetroleo} disabled={!alterado || !!ocupado}
             onClick={() => executar("salvar", () => api.salvar(lojaId, {
               robo_ativo: rascunho.robo_ativo, ia_ativa: rascunho.ia_ativa, pedido_pelo_chat: rascunho.pedido_pelo_chat,
               avisos_ativos: rascunho.avisos_ativos, mensagem_boas_vindas: rascunho.mensagem_boas_vindas || "",
+              modelos: rascunho.modelos || {}, respostas_rapidas: respostas,
             }).then((r) => { setRascunho(r?.config ? { ...r.config, __loja: lojaId } : null); return r; }), "Configurações do WhatsApp salvas.")}>
             {ocupado === "salvar" ? "Salvando…" : "Salvar WhatsApp automático"}
           </button>
