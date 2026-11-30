@@ -25,6 +25,9 @@
 --  (heartbeat/updated_at/event/guard) nem TTL por operation_type.
 --  NÃO altera app_maintenance_state, app_maintenance_events, a
 --  migration 140 nem tabelas de negócio.
+--
+--  Rollback:
+--    drop table if exists public.app_maintenance_operations;
 -- ════════════════════════════════════════════════════════════
 
 begin;

@@ -19,6 +19,20 @@
 --  readiness API. NÃO cria backup provider. NÃO cria restore.
 --  NÃO cria scheduler. NÃO cria apply_migration. NÃO altera UI.
 --  NÃO aplica esta migration em HML/Production neste microgate.
+--
+--  Rollback: as 5 tabelas são novas (drop seguro, índices somem
+--  junto). app_maintenance_orchestration_binding_guard (153) e
+--  app_assert_business_write_allowed (142→154) são substituídas
+--  aqui — nunca DROP. Pela extensão dos corpos e pela cadeia de
+--  migrations anteriores que já as alteraram, sem rollback
+--  automático gerado aqui para essas 2 — reverter manualmente a
+--  partir do histórico de pg_proc/backup antes de reaplicar.
+--    drop table if exists public.app_schema_validation_results;
+--    drop table if exists public.app_backup_runs;
+--    drop table if exists public.app_db_release_execution_steps;
+--    drop table if exists public.app_db_release_executions;
+--    drop table if exists public.app_db_release_plan_migrations;
+--    drop table if exists public.app_db_release_plans;
 -- ════════════════════════════════════════════════════════════
 
 begin;

@@ -43,6 +43,9 @@
 --  e de todo RPC administrativo deste arquivo). Não há justificativa
 --  técnica para GRANT a `anon` — esta é uma operação administrativa
 --  que sempre requer um operador autenticado e identificado por JWT.
+--
+--  Rollback: função nova (não substitui nenhuma pré-existente).
+--    drop function if exists public.app_alternar_loja_usuarios(bigint, boolean);
 -- ════════════════════════════════════════════════════════════
 
 create or replace function public.app_alternar_loja_usuarios(p_loja_id bigint, p_ativo boolean)

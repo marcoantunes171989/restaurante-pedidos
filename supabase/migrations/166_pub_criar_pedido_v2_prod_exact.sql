@@ -45,6 +45,14 @@
 --  de reconciliação de histórico e autorização específica.
 --  NÃO altera fn_notificar_pedido_evento, tabelas, RLS, policies,
 --  roles, triggers ou migrations anteriores (inclui 134/165).
+--
+--  Rollback: substitui pub_criar_pedido_v2 — a RPC de criação de
+--  pedido mais crítica do sistema, já em uso constante. NUNCA DROP.
+--  Corpo anterior: ddl/pub_criar_pedido_v2_PROD_full.sql (RECON-05A,
+--  CONTRACT_HASH acima) ou o estado live do próprio PROD antes desta
+--  migration. Pela extensão e criticidade, sem rollback automático
+--  gerado aqui — reverter manualmente a partir dessa fonte,
+--  verificando o mesmo CONTRACT_HASH, antes de reaplicar.
 -- ════════════════════════════════════════════════════════════
 
 begin;

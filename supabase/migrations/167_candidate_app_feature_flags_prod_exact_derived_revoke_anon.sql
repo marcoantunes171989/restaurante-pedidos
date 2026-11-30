@@ -6,6 +6,11 @@
 -- NO commercial flag values. Synthetic fixtures only in clone tests.
 -- Proposed sequence hint: 167 (verify against repo before assign)
 -- ============================================================
+--
+-- Rollback: tabela e função novas (CREATE OR REPLACE aqui é estilo
+-- defensivo, não substitui versão anterior diferente).
+--   DROP FUNCTION IF EXISTS public.app_feature_enabled(text, bigint);
+--   DROP TABLE IF EXISTS public.app_feature_flags_loja;
 
 BEGIN;
 

@@ -27,6 +27,13 @@
 --  Ordem: requer 160/162 (app_assert_business_write_allowed) e 164
 --  (probe). Owner/ACL reafirmados idênticos à 166. Não altera tabelas,
 --  triggers, RLS, policies nem outras funções.
+--
+--  Rollback: substitui pub_criar_pedido_v2 (RPC crítica, já em uso).
+--  NUNCA DROP. Corpo anterior = o da migration 166 (md5 prosrc
+--  8290a354de2cdee89d3b6a0c5641c10b, sem o guard). Pela extensão e
+--  criticidade, sem rollback automático gerado aqui — reverter
+--  manualmente recriando a partir de 166 (removendo o guard do write
+--  fence) e conferindo o md5 antes de reaplicar.
 -- ════════════════════════════════════════════════════════════
 
 begin;

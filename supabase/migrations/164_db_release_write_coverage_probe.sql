@@ -39,6 +39,12 @@
 --  Não altera tabelas, triggers, RLS ou privilégios de nenhuma tabela
 --  de negócio. Não introduz exceção ao write fence. Não modifica as
 --  migrations 162 ou 163.
+--
+--  Rollback: substitui app_db_release_write_coverage_probe() — nunca
+--  DROP. O corpo anterior é o literal jsonb de 78 entradas embutido
+--  na migration 162 (arquivo muito extenso); sem rollback automático
+--  gerado aqui — reverter manualmente a partir de
+--  162_db_release_runtime_hardening.sql antes de reaplicar.
 -- ════════════════════════════════════════════════════════════
 
 create or replace function public.app_db_release_write_coverage_probe()

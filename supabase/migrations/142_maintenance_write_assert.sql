@@ -13,6 +13,9 @@
 --  GRANT EXECUTE, registry row nem altera state/operations/
 --  events/release. NÃO edita RPCs existentes nem as
 --  migrations 140/141.
+--
+--  Rollback:
+--    drop function if exists public.app_assert_business_write_allowed(uuid, text);
 -- ════════════════════════════════════════════════════════════
 
 begin;

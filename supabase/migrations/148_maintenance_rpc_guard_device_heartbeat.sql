@@ -25,6 +25,13 @@
 --  app_dispositivo_desbloquear, landing analytics, release executor,
 --  notificacoes-push nem a migration 064. Sem bypass. Sem
 --  operation_id. Comportamento NORMAL preservado.
+--
+--  Rollback: substitui app_dispositivo_registrar, RPC de negócio já
+--  em uso (heartbeat de dispositivo) — nunca DROP. Corpo anterior
+--  completo em 125_dispositivos_sessao_seguros.sql; por extensão da
+--  função (lock advisory + múltiplas validações), sem rollback
+--  automático gerado aqui — reverter manualmente recriando a função
+--  a partir desse arquivo antes de reaplicar.
 -- ════════════════════════════════════════════════════════════
 
 begin;

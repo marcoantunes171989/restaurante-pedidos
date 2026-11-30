@@ -20,6 +20,13 @@
 --  DEV conforme o estado local. Em PROD, aplicar JUNTO com o código de
 --  homologacao (o código antigo de main pode depender de grants diretos).
 --
+--  Rollback: nenhuma ação automática segura. Reconcilia GRANT/REVOKE
+--  de 321 objetos contra uma baseline de ACL; reverter exigiria o
+--  snapshot de ACL anterior de cada objeto, que não fica registrado
+--  por esta migration (objetos já iguais à baseline não são tocados).
+--  Reverter manualmente a partir de um dump de ACL anterior, se
+--  necessário.
+--
 --  Alvo: snapshots somente leitura de HML (zzixvyspwszewhxzusot) e PROD
 --  (rwnzggjxhxnfrhstbxkm), 2026-11-14 — 321 objetos de public (86 TABLE, 176 FUNCTION, 59 SEQUENCE),
 --  privilégios não-owner (aclexplode; função sem ACL = acldefault).

@@ -51,6 +51,15 @@
 --  edita as migrations 140-152. NÃO adiciona verificação de super_admin
 --  em SQL (fica em /api/maintenance-orchestration). NÃO aplica esta
 --  migration em HML/Production neste microgate.
+--
+--  Rollback: trigger antes da função que ela usa; nenhuma tabela de
+--  negócio é tocada.
+--    drop trigger if exists app_maintenance_orchestration_binding_guard_trg on public.app_maintenance_state;
+--    drop function if exists public.app_maintenance_orchestration_binding_guard();
+--    drop function if exists public.app_maintenance_orchestration_transition_internal(text, integer, text, uuid, text, uuid, text, text, text, text, text, jsonb);
+--    drop function if exists public.app_maintenance_orchestration_start(uuid, text, uuid, text, text, jsonb);
+--    drop function if exists public.app_maintenance_orchestration_cancel(text, integer, uuid, text, text, jsonb);
+--    drop function if exists public.app_maintenance_orchestration_fail(text, integer, uuid, text, text, jsonb);
 -- ════════════════════════════════════════════════════════════
 
 begin;

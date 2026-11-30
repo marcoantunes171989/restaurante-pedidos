@@ -42,6 +42,15 @@
 --  ESCOPO NEGATIVO — NÃO altera frontend, NÃO OR REPLACE de
 --  142/150/151/legados, NÃO altera tabelas comerciais, NÃO cria
 --  begin genérico, NÃO aplica esta migration em HML/Production.
+--
+--  Rollback: tabela e 5 RPCs todas novas, nenhuma substitui função
+--  legada.
+--    drop function if exists public.app_checkout_begin(bigint, text[]);
+--    drop function if exists public.app_checkout_commit(uuid, jsonb);
+--    drop function if exists public.app_checkout_status(uuid, bigint, text[]);
+--    drop function if exists public.app_checkout_fail(uuid);
+--    drop function if exists public.app_checkout_cancel(uuid);
+--    drop table if exists public.app_checkout_operation_pedidos;
 -- ════════════════════════════════════════════════════════════
 
 begin;

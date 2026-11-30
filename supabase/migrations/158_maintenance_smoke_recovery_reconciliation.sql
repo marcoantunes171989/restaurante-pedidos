@@ -11,6 +11,13 @@
 --  Sem CREATE/DROP TABLE, coluna, índice, constraint, policy,
 --  event_type ou edge. Sem DML de apply em state/events/
 --  operations/release_runs.
+--
+--  Rollback: substitui 4 RPCs já em uso, criadas em 153/157
+--  (app_maintenance_orchestration_smoke/success/recover/fail) —
+--  nunca DROP. Pela extensão dos 4 corpos, sem rollback automático
+--  gerado aqui — reverter manualmente recriando cada função a partir
+--  de 157_maintenance_smoke_recovery_orchestration.sql (fail: 153)
+--  antes de reaplicar.
 -- ════════════════════════════════════════════════════════════
 
 begin;

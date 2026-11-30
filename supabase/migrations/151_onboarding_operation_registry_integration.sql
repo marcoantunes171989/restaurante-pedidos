@@ -35,6 +35,15 @@
 --  149/150 nem o assert, NÃO altera app_criar_loja/
 --  app_criar_categoria. NÃO aplica esta migration em
 --  HML/Production neste microgate.
+--
+--  Rollback: todas as 6 são RPCs novas (wrappers), nunca substituem
+--  app_criar_loja/app_criar_categoria.
+--    drop function if exists public.app_onboarding_criar_loja(text, text, text, text, text, text, text);
+--    drop function if exists public.app_onboarding_criar_categoria(uuid, bigint, text, bigint, bigint, integer);
+--    drop function if exists public.app_onboarding_seed_formas_pagamento(uuid, bigint);
+--    drop function if exists public.app_onboarding_salvar_emitente(uuid, bigint, jsonb);
+--    drop function if exists public.app_onboarding_finish(uuid, bigint, boolean);
+--    drop function if exists public.app_onboarding_cancel(uuid, bigint);
 -- ════════════════════════════════════════════════════════════
 
 begin;

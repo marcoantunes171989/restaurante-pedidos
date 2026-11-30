@@ -24,6 +24,111 @@
 --  write. NÃO concede EXECUTE de app_assert_business_write_allowed.
 --  NÃO altera grants das 3 RPCs (já eram authenticated apenas).
 --  Sem bypass. Sem operation_id. Comportamento NORMAL preservado.
+--
+--  Rollback: restaura os 3 corpos exatamente como em 121 (sem o
+--  guard), via CREATE OR REPLACE — nunca DROP (RPCs de negócio já
+--  usadas pelo frontend).
+--    create or replace function public.app_criar_cupom(p_loja_id bigint, p_codigo text, p_descricao text default null, p_tipo text default 'percentual', p_valor numeric default 0, p_minimo_compra numeric default 0, p_quantidade_total integer default null, p_inicio_em timestamptz default null, p_fim_em timestamptz default null, p_ativo boolean default true, p_canal text default 'ambos', p_hora_inicio time default null, p_hora_fim time default null) returns jsonb language plpgsql security definer set search_path = public as $func$
+--    declare
+--      v_email text := public.app_caller_email();
+--      v_caller public.tab_usuarios%rowtype;
+--      v_admin boolean;
+--      v_loja bigint;
+--      v_tipo text;
+--      v_canal text;
+--      v_codigo text;
+--      v_valor numeric;
+--      c public.tab_cupons%rowtype;
+--    begin
+--      if v_email is null or trim(v_email) = '' then raise exception 'not_authenticated'; end if;
+--      select * into v_caller from public.tab_usuarios u where lower(trim(u.email)) = lower(trim(v_email)) limit 1;
+--      if not found then raise exception 'not_authenticated'; end if;
+--      if coalesce(v_caller.ativo, false) is not true then raise exception 'forbidden'; end if;
+--      v_admin := coalesce(v_caller.super_admin, false) or lower(coalesce(v_caller.perfil, '')) in ('admin', 'administrador', 'admin geral', 'administrador geral', 'gestor', 'gerente') or 'admin' = any(coalesce(v_caller.ids_acesso, '{}'::text[]));
+--      if not v_admin then raise exception 'forbidden'; end if;
+--      if coalesce(v_caller.super_admin, false) then
+--        if p_loja_id is null then raise exception 'loja_obrigatoria'; end if;
+--        if not exists (select 1 from public.tab_lojas l where l.id = p_loja_id) then raise exception 'loja_invalida'; end if;
+--        v_loja := p_loja_id;
+--      else
+--        if v_caller.loja_id is null then raise exception 'forbidden'; end if;
+--        v_loja := v_caller.loja_id;
+--      end if;
+--      v_codigo := upper(trim(coalesce(p_codigo, '')));
+--      if length(v_codigo) < 3 then raise exception 'codigo_invalido'; end if;
+--      v_tipo := case when p_tipo = 'valor' then 'valor' else 'percentual' end;
+--      v_canal := case when p_canal in ('interno', 'externo') then p_canal else 'ambos' end;
+--      v_valor := coalesce(p_valor, 0);
+--      if v_valor <= 0 then raise exception 'valor_invalido'; end if;
+--      if v_tipo = 'percentual' and v_valor > 100 then raise exception 'percentual_invalido'; end if;
+--      if p_inicio_em is not null and p_fim_em is not null and p_fim_em < p_inicio_em then raise exception 'periodo_invalido'; end if;
+--      if p_quantidade_total is not null and p_quantidade_total < 0 then raise exception 'quantidade_total_invalida'; end if;
+--      insert into public.tab_cupons (loja_id, codigo, descricao, tipo, valor, minimo_compra, quantidade_total, inicio_em, fim_em, ativo, canal, hora_inicio, hora_fim) values (v_loja, v_codigo, p_descricao, v_tipo, v_valor, coalesce(p_minimo_compra, 0), p_quantidade_total, p_inicio_em, p_fim_em, coalesce(p_ativo, true), v_canal, p_hora_inicio, p_hora_fim) returning * into c;
+--      return jsonb_build_object('id', c.id, 'loja_id', c.loja_id, 'codigo', c.codigo, 'descricao', c.descricao, 'tipo', c.tipo, 'valor', c.valor, 'minimo_compra', c.minimo_compra, 'quantidade_total', c.quantidade_total, 'quantidade_usada', c.quantidade_usada, 'inicio_em', c.inicio_em, 'fim_em', c.fim_em, 'ativo', c.ativo, 'canal', c.canal, 'hora_inicio', c.hora_inicio, 'hora_fim', c.hora_fim);
+--    end;
+--    $func$;
+--    create or replace function public.app_atualizar_cupom(p_cupom_id bigint, p_codigo text, p_descricao text default null, p_tipo text default 'percentual', p_valor numeric default 0, p_minimo_compra numeric default 0, p_quantidade_total integer default null, p_inicio_em timestamptz default null, p_fim_em timestamptz default null, p_ativo boolean default true, p_canal text default 'ambos', p_hora_inicio time default null, p_hora_fim time default null) returns jsonb language plpgsql security definer set search_path = public as $func$
+--    declare
+--      v_email text := public.app_caller_email();
+--      v_caller public.tab_usuarios%rowtype;
+--      v_admin boolean;
+--      v_atual public.tab_cupons%rowtype;
+--      v_tipo text;
+--      v_canal text;
+--      v_codigo text;
+--      v_valor numeric;
+--      c public.tab_cupons%rowtype;
+--    begin
+--      if v_email is null or trim(v_email) = '' then raise exception 'not_authenticated'; end if;
+--      select * into v_caller from public.tab_usuarios u where lower(trim(u.email)) = lower(trim(v_email)) limit 1;
+--      if not found then raise exception 'not_authenticated'; end if;
+--      if coalesce(v_caller.ativo, false) is not true then raise exception 'forbidden'; end if;
+--      v_admin := coalesce(v_caller.super_admin, false) or lower(coalesce(v_caller.perfil, '')) in ('admin', 'administrador', 'admin geral', 'administrador geral', 'gestor', 'gerente') or 'admin' = any(coalesce(v_caller.ids_acesso, '{}'::text[]));
+--      if not v_admin then raise exception 'forbidden'; end if;
+--      select * into v_atual from public.tab_cupons where id = p_cupom_id;
+--      if not found then raise exception 'cupom_nao_encontrado'; end if;
+--      if not coalesce(v_caller.super_admin, false) then
+--        if v_caller.loja_id is null or v_atual.loja_id is distinct from v_caller.loja_id then raise exception 'forbidden'; end if;
+--      end if;
+--      v_codigo := upper(trim(coalesce(p_codigo, '')));
+--      if length(v_codigo) < 3 then raise exception 'codigo_invalido'; end if;
+--      v_tipo := case when p_tipo = 'valor' then 'valor' else 'percentual' end;
+--      v_canal := case when p_canal in ('interno', 'externo') then p_canal else 'ambos' end;
+--      v_valor := coalesce(p_valor, 0);
+--      if v_valor <= 0 then raise exception 'valor_invalido'; end if;
+--      if v_tipo = 'percentual' and v_valor > 100 then raise exception 'percentual_invalido'; end if;
+--      if p_inicio_em is not null and p_fim_em is not null and p_fim_em < p_inicio_em then raise exception 'periodo_invalido'; end if;
+--      if p_quantidade_total is not null then
+--        if p_quantidade_total < 0 then raise exception 'quantidade_total_invalida'; end if;
+--        if p_quantidade_total < v_atual.quantidade_usada then raise exception 'quantidade_total_invalida'; end if;
+--      end if;
+--      update public.tab_cupons set codigo = v_codigo, descricao = p_descricao, tipo = v_tipo, valor = v_valor, minimo_compra = coalesce(p_minimo_compra, 0), quantidade_total = p_quantidade_total, inicio_em = p_inicio_em, fim_em = p_fim_em, ativo = coalesce(p_ativo, true), canal = v_canal, hora_inicio = p_hora_inicio, hora_fim = p_hora_fim, atualizado_em = now() where id = p_cupom_id returning * into c;
+--      return jsonb_build_object('id', c.id, 'loja_id', c.loja_id, 'codigo', c.codigo, 'descricao', c.descricao, 'tipo', c.tipo, 'valor', c.valor, 'minimo_compra', c.minimo_compra, 'quantidade_total', c.quantidade_total, 'quantidade_usada', c.quantidade_usada, 'inicio_em', c.inicio_em, 'fim_em', c.fim_em, 'ativo', c.ativo, 'canal', c.canal, 'hora_inicio', c.hora_inicio, 'hora_fim', c.hora_fim);
+--    end;
+--    $func$;
+--    create or replace function public.app_excluir_cupom(p_cupom_id bigint) returns jsonb language plpgsql security definer set search_path = public as $func$
+--    declare
+--      v_email text := public.app_caller_email();
+--      v_caller public.tab_usuarios%rowtype;
+--      v_admin boolean;
+--      v_atual public.tab_cupons%rowtype;
+--    begin
+--      if v_email is null or trim(v_email) = '' then raise exception 'not_authenticated'; end if;
+--      select * into v_caller from public.tab_usuarios u where lower(trim(u.email)) = lower(trim(v_email)) limit 1;
+--      if not found then raise exception 'not_authenticated'; end if;
+--      if coalesce(v_caller.ativo, false) is not true then raise exception 'forbidden'; end if;
+--      v_admin := coalesce(v_caller.super_admin, false) or lower(coalesce(v_caller.perfil, '')) in ('admin', 'administrador', 'admin geral', 'administrador geral', 'gestor', 'gerente') or 'admin' = any(coalesce(v_caller.ids_acesso, '{}'::text[]));
+--      if not v_admin then raise exception 'forbidden'; end if;
+--      select * into v_atual from public.tab_cupons where id = p_cupom_id;
+--      if not found then raise exception 'cupom_nao_encontrado'; end if;
+--      if not coalesce(v_caller.super_admin, false) then
+--        if v_caller.loja_id is null or v_atual.loja_id is distinct from v_caller.loja_id then raise exception 'forbidden'; end if;
+--      end if;
+--      if exists (select 1 from public.tab_cupom_usos where cupom_id = p_cupom_id) then raise exception 'cupom_possui_usos'; end if;
+--      delete from public.tab_cupons where id = p_cupom_id;
+--      return jsonb_build_object('ok', true, 'id', p_cupom_id);
+--    end;
+--    $func$;
 -- ════════════════════════════════════════════════════════════
 
 begin;

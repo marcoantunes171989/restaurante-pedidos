@@ -31,6 +31,9 @@
 --  nem qualquer função das migrations 140-155. NÃO edita as
 --  migrations 140-155. NÃO aplica esta migration em HML/Production
 --  neste microgate.
+--
+--  Rollback:
+--    drop function if exists public.app_maintenance_orchestration_notice(integer, uuid, text, text, text, timestamptz, jsonb);
 -- ════════════════════════════════════════════════════════════
 
 begin;

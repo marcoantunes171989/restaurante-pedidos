@@ -25,6 +25,10 @@
 --  (FUTURE B17 REOPEN CLEAR já existe na 153). NÃO faz
 --  apply-time business DML. NÃO edita as migrations 140-158.
 --  NÃO aplica esta migration em HML/Production neste microgate.
+--
+--  Rollback:
+--    drop function if exists public.app_maintenance_orchestration_abort(integer, uuid, text, text, jsonb);
+--    drop function if exists public.app_maintenance_orchestration_reopen(text, integer, uuid, text, text, jsonb);
 -- ════════════════════════════════════════════════════════════
 
 begin;
