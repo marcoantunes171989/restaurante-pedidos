@@ -8,6 +8,7 @@ export const NOME_SISTEMA = "Pedido Prime";
 export const NAV = [
   { label: "Início", id: "topo" },
   { label: "Plataforma", id: "solucoes" },
+  { label: "Nota fiscal", id: "nota-fiscal" },
   { label: "Como funciona", id: "como-funciona" },
   { label: "Soluções", id: "planos" },
   { label: "FAQ", id: "faq" },
@@ -21,7 +22,7 @@ export const HERO = {
   subtitulo:
     "Vendas, operação e desempenho em uma visão clara.",
   apoio:
-    "Sistema completo para restaurantes que simplifica operações, aumenta vendas e melhora a experiência do cliente.",
+    "Cardápio digital, pedidos, produção, caixa e gestão na mesma plataforma, feita para a rotina de restaurantes.",
   ctaPrimario: "Conhecer soluções",
   ctaSecundario: "Ver demonstração",
   // Benefícios verificáveis da plataforma, sem métricas comerciais inventadas.
@@ -29,14 +30,27 @@ export const HERO = {
     { valor: "Tempo real", label: "pedidos e produção conectados", icon: "barChart" },
     { valor: "Visão única", label: "vendas, caixa e gestão", icon: "wallet" },
   ],
+  // Só o que o código comprova: app web em nuvem, telas responsivas,
+  // atualização em tempo real (Supabase Realtime) e permissões por função.
   indicadores: [
     { label: "100% em nuvem", icon: "cloud" },
-    { label: "Acesso de onde estiver", icon: "globe" },
-    { label: "Segurança total", icon: "shield" },
-    { label: "Suporte humanizado", icon: "heartHandshake" },
+    { label: "Celular, tablet e computador", icon: "globe" },
+    { label: "NFC-e e NF-e na venda", icon: "receipt" },
+    { label: "Atendimento pelo WhatsApp", icon: "messageCircle" },
   ],
+  // Foto de fundo do cabeçalho (ambiente, mantida a pedido).
   bg: "/img/landing/hero-mockup-operacao.webp",
-  bgFallback: "/img/landing/hero-mockup-operacao.webp",
+};
+
+// Capturas reais das telas atuais do sistema (dados fictícios de demonstração).
+export const TELAS = {
+  pdv: { src: "/img/landing/telas/pdv-desktop.webp", alt: "Tela real da Venda PDV do Pedido Prime com o mapa de mesas e a conta aberta" },
+  dashboard: { src: "/img/landing/telas/dashboard-desktop.webp", alt: "Tela real do Dashboard do Pedido Prime com faturamento, ticket médio e prioridades do dia" },
+  cozinha: { src: "/img/landing/telas/cozinha-tablet.webp", alt: "Tela real da Cozinha do Pedido Prime no tablet, com pedidos novos e em preparo" },
+  central: { src: "/img/landing/telas/central-celular.webp", alt: "Tela real da Central Operacional do Pedido Prime no celular" },
+  cardapioCelular: { src: "/img/landing/telas/cardapio-celular.webp", alt: "Tela real do cardápio digital do Pedido Prime no celular" },
+  produtoCelular: { src: "/img/landing/telas/produto-celular.webp", alt: "Tela real de produto no cardápio digital, com opção de remover ingredientes e observação" },
+  cardapioTablet: { src: "/img/landing/telas/cardapio-tablet.webp", alt: "Tela real do cardápio digital do Pedido Prime no tablet, com itens no carrinho" },
 };
 
 export const SOLUCOES = {
@@ -61,8 +75,8 @@ export const SOLUCOES = {
     },
     {
       icon: "barChart3",
-      titulo: "Relatórios e Indicadores",
-      desc: "Visão clara de vendas, ticket médio e desempenho para decidir com segurança.",
+      titulo: "Relatórios Gerenciais",
+      desc: "Relatórios de todos os processos: vendas, caixa, estoque, clientes, notas fiscais e auditoria.",
     },
     {
       icon: "package",
@@ -135,10 +149,43 @@ export const RECURSOS_PRODUTO = {
     { icon: "scanLine", titulo: "Cardápio QR e autoatendimento", desc: "Ofereça cardápio digital para o cliente e atendimento em tablets e smartphones." },
     { icon: "boxes", titulo: "Produtos e estoque", desc: "Cadastre produtos, adicionais e categorias, com baixa de estoque vinculada às vendas." },
     { icon: "heartHandshake", titulo: "CRM e fidelidade", desc: "Conheça a recorrência dos clientes e trabalhe pontos, recompensas, promoções e cupons." },
-    { icon: "barChart3", titulo: "Dashboard e relatórios", desc: "Visualize vendas, operação, comandas e desempenho para decidir com mais segurança." },
-    { icon: "receiptText", titulo: "Configuração fiscal", desc: "Organize NCM, CFOP, ICMS, PIS, COFINS e regras fiscais dentro da operação." },
+    { icon: "barChart3", titulo: "Relatórios gerenciais", desc: "Relatórios de todos os processos: vendas e margem, mesas e comandas, estoque, clientes, permanência, satisfação, financeiro, fidelidade, notas fiscais e auditoria." },
+    { icon: "receiptText", titulo: "NFC-e e NF-e na venda", desc: "A nota é emitida automaticamente ao finalizar a venda, conforme a configuração da loja. Cancelamento, XMLs e cadastros tributários no mesmo sistema." },
+    { icon: "wallet", titulo: "Financeiro e caixa", desc: "Fechamento de caixa, sangrias e suprimentos, lançamentos, contas a pagar e contas a receber." },
+    { icon: "bot", titulo: "Copiloto de gestão", desc: "Pergunte sobre vendas, produtos e estoque da loja e receba a resposta a partir dos dados do sistema.", selo: "A partir do plano Profissional" },
     { icon: "shieldCheck", titulo: "Usuários e permissões", desc: "Defina acessos por função e mantenha cada equipe focada no que precisa executar." },
   ],
+};
+
+// Destaque fiscal — comprovado em src/pages/pdv/CashierPdv.jsx e src/lib/fiscal/*.
+export const FISCAL = {
+  badge: "Nota fiscal sem retrabalho",
+  titulo: "NFC-e e NF-e emitidas",
+  tituloAccent: "direto da venda.",
+  desc: "Ao finalizar a venda no PDV, o Pedido Prime emite a nota fiscal automaticamente, conforme a configuração da sua loja. Sem digitar tudo de novo em outro sistema.",
+  etapas: [
+    { icon: "shoppingCart", titulo: "Venda finalizada", desc: "O pagamento é registrado no PDV: mesa, comanda, balcão ou delivery." },
+    { icon: "receipt", titulo: "Nota emitida automaticamente", desc: "NFC-e ou NF-e, de acordo com a configuração fiscal da loja." },
+    { icon: "fileCheck", titulo: "DANFE e XML prontos", desc: "Imprima o documento e envie o XML por e-mail ou WhatsApp." },
+  ],
+  recursos: [
+    "Emissão automática a partir da venda",
+    "Contingência com reenvio automático",
+    "Cancelamento de NFC-e e NF-e",
+    "XMLs guardados e enviados por e-mail ou WhatsApp",
+    "Consulta da nota na SEFAZ",
+    "Venda Balcão para emitir a nota depois",
+    "Cadastros tributários: NCM, CFOP, ICMS, PIS e COFINS",
+    "Tributos aproximados (IBPT) na nota",
+  ],
+  observacao: "A emissão segue a configuração fiscal de cada loja (certificado digital e dados do emitente). A NF-e está disponível para estabelecimentos de São Paulo.",
+};
+
+// Anúncio de recurso futuro (pedido do responsável em 29/11/2026).
+export const EM_BREVE = {
+  selo: "Em breve",
+  titulo: "Integração com iFood e 99Food",
+  desc: "Os pedidos dos aplicativos de delivery integrados à operação do Pedido Prime.",
 };
 
 export const EXPERIENCIA_POR_PERFIL = {
@@ -166,6 +213,8 @@ export const FAQ = {
     { pergunta: "É possível trabalhar com mesas, comandas e balcão?", resposta: "Sim. A operação contempla pedidos por mesa, comanda e balcão, além de recursos de PDV, transferência de mesa, separação de itens e fechamento de conta." },
     { pergunta: "Os pedidos podem ser separados entre cozinha e bar?", resposta: "Sim. Produtos podem ser vinculados a setores de produção, permitindo organizar filas de cozinha e bar e direcionar impressões para cada setor configurado." },
     { pergunta: "O Pedido Prime possui cardápio digital e QR Code?", resposta: "Sim. O projeto inclui cardápio público, acesso por QR Code e experiências para tablet e smartphone, integradas ao fluxo de pedidos do estabelecimento." },
+    { pergunta: "O Pedido Prime emite nota fiscal?", resposta: "Sim. A NFC-e e a NF-e são emitidas a partir da venda, de forma automática, conforme a configuração da loja. O sistema também faz cancelamento, guarda os XMLs (com envio por e-mail e WhatsApp) e, se a SEFAZ estiver fora do ar, emite em contingência e reenvia sozinho. A NF-e está disponível para estabelecimentos de São Paulo." },
+    { pergunta: "Há integração com iFood e 99Food?", resposta: "Está em desenvolvimento e chega em breve. Fale com um consultor para saber mais." },
     { pergunta: "Há recursos para relacionamento e fidelização?", resposta: "Sim. A plataforma reúne cadastro e histórico de clientes, CRM, promoções, cupons e programa de fidelidade com regras de pontos e recompensas." },
     { pergunta: "Como funcionam implantação, suporte e valores?", resposta: "A equipe realiza uma apresentação inicial para entender estrutura, quantidade de pontos de atendimento, setores e recursos necessários. A partir desse diagnóstico, orienta a configuração, implantação e proposta comercial mais adequadas." },
   ],
@@ -175,66 +224,58 @@ export const DISPOSITIVOS = {
   badge: "Acesso em qualquer dispositivo",
   titulo: "Do salão ao escritório,",
   tituloAccent: "tudo conectado.",
-  desc: "Sistema 100% em nuvem para você acessar de qualquer lugar.",
+  desc: "O Pedido Prime roda no navegador, em nuvem. A mesma operação aparece no computador do caixa, no tablet da cozinha e no celular do cliente.",
   itens: [
-    { label: "Smartphone", icon: "smartphone" },
-    { label: "Tablet", icon: "tablet" },
-    { label: "Computador", icon: "laptop" },
-    { label: "Painel de cozinha", icon: "chefHat" },
+    { label: "Smartphone", icon: "smartphone", detalhe: "Cardápio do cliente e operação" },
+    { label: "Tablet", icon: "tablet", detalhe: "Pedido na mesa e cozinha" },
+    { label: "Computador", icon: "laptop", detalhe: "Venda PDV e gestão" },
+    { label: "Painel de cozinha", icon: "chefHat", detalhe: "Fila por setor em tempo real" },
   ],
-  imagem: "/img/landing/mockup-operacao-integrada.webp",
-  imagemFallback: "/img/landing/mockup-operacao-integrada.webp",
 };
 
 export const BENEFICIOS = {
-  eyebrow: "Mais controle. Mais lucro.",
+  eyebrow: "Gestão com informação real",
   titulo: "Menos rotina,",
-  tituloAccent: "mais resultado.",
-  desc: "Automatize processos, reduza erros e acompanhe a operação em tempo real — do salão à gestão.",
-  imagem: "/img/landing/mockup-gestao-escritorio.webp",
-  imagemFallback: "/img/landing/mockup-gestao-escritorio.webp",
+  tituloAccent: "mais controle.",
+  desc: "Cada pedido alimenta o caixa, o estoque e os indicadores. O dashboard mostra o que está pendente agora e o resultado do período.",
   itens: [
     {
       icon: "zap",
-      titulo: "Atendimento mais rápido",
-      desc: "Pedidos no setor certo na hora — menos fila e menos erro.",
+      titulo: "Pedido no setor certo",
+      desc: "Cada item vai para a cozinha ou para o bar assim que o pedido é feito.",
     },
     {
       icon: "trendingDown",
-      titulo: "Redução de custos",
-      desc: "Estoque e produção sob controle, com menos desperdício.",
+      titulo: "Estoque sob controle",
+      desc: "A baixa acontece na venda e o sistema avisa quando um produto fica abaixo do mínimo.",
     },
     {
       icon: "trendingUp",
-      titulo: "Aumento de vendas",
-      desc: "Operação fluida que favorece ticket médio e conversão.",
+      titulo: "Caixa sem retrabalho",
+      desc: "Conta da mesa, divisão de pagamento, taxa de serviço, cupons e fechamento do turno no mesmo lugar.",
     },
     {
       icon: "lineChart",
       titulo: "Decisões com dados",
-      desc: "Indicadores reais da sua operação para agir com precisão.",
+      desc: "Faturamento, ticket médio, produtos que mais vendem e prioridades do dia no dashboard.",
     },
   ],
 };
 
 export const SEGMENTOS = {
   badge: "Feito para quem vive a gastronomia",
-  titulo: "Restaurantes que crescem",
-  tituloAccent: "escolhem eficiência.",
-  fotos: [
-    { src: "/img/landing/produto-cardapio.webp", fallback: "/img/landing/produto-cardapio.webp", alt: "Tela real do cardápio digital do Pedido Prime", rotulo: "Cardápio digital" },
-    { src: "/img/landing/produto-cozinha.webp", fallback: "/img/landing/produto-cozinha.webp", alt: "Tela real do painel de produção da cozinha", rotulo: "Painel da cozinha" },
-    { src: "/img/landing/produto-caixa.webp", fallback: "/img/landing/produto-caixa.webp", alt: "Tela real de caixa e pagamentos do Pedido Prime", rotulo: "Caixa e pagamentos" },
-  ],
+  titulo: "Restaurantes, bares,",
+  tituloAccent: "cafeterias e pizzarias.",
+  desc: "Do cardápio que o cliente abre no celular até a fila da cozinha, tudo é a mesma plataforma.",
 };
 
-// Indicadores institucionais — sem números comerciais inventados.
+// Itens comprovados no código (sem números comerciais).
 export const METRICAS = {
   itens: [
-    { icon: "store", titulo: "Operações atendidas", desc: "Restaurantes e bares em digitalização contínua." },
-    { icon: "receipt", titulo: "Pedidos processados", desc: "Do pedido à produção, com rastreio em tempo real." },
-    { icon: "activity", titulo: "Alta disponibilidade", desc: "Plataforma em nuvem para o ritmo do salão." },
-    { icon: "headset", titulo: "Suporte especializado", desc: "Atendimento humano todos os dias úteis." },
+    { icon: "store", titulo: "Mesa, comanda e balcão", desc: "Pedidos por QR Code, tablet, PDV e cardápio externo." },
+    { icon: "receipt", titulo: "Produção por setor", desc: "Fila de cozinha e de bar, com impressão por setor." },
+    { icon: "activity", titulo: "Tempo real", desc: "Novos pedidos e status aparecem sem atualizar a tela." },
+    { icon: "headset", titulo: "Atendimento consultivo", desc: "Pelo WhatsApp, de segunda a sexta, das 9h às 18h." },
   ],
 };
 
@@ -244,8 +285,6 @@ export const CTA_FINAL = {
   desc: "Conte como funciona sua operação e veja, em uma apresentação personalizada, como o Pedido Prime pode conectar atendimento, produção, caixa e gestão.",
   ctaPrimario: "Agendar uma apresentação",
   ctaSecundario: "Prefiro falar pelo WhatsApp",
-  imagem: "/img/landing/mockup-cardapio-cafe.webp",
-  imagemFallback: "/img/landing/mockup-cardapio-cafe.webp",
 };
 
 export const LEAD_FORM = {
@@ -290,9 +329,9 @@ export const FOOTER = {
       links: [
         { label: "Painel de cozinha", id: "dispositivos" },
         { label: "Cardápio digital", id: "dispositivos" },
-        { label: "Integrações", id: "solucoes" },
-        { label: "Meios de pagamento", id: "solucoes" },
-        { label: "Emissão fiscal", id: "solucoes" },
+        { label: "Nota fiscal (NFC-e e NF-e)", id: "nota-fiscal" },
+        { label: "Financeiro", id: "recursos" },
+        { label: "Copiloto de gestão", id: "recursos" },
       ],
     },
     {
@@ -307,8 +346,6 @@ export const FOOTER = {
       titulo: "Suporte",
       links: [
         { label: "Central de ajuda", href: "/ajuda/" },
-        { label: "Vídeos e tutoriais", id: "contato" },
-        { label: "Status", id: "contato" },
         { label: "Fale com suporte", whatsapp: true },
       ],
     },

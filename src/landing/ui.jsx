@@ -147,6 +147,56 @@ export function CardTitle({ children, claro = false, className = "" }) {
   );
 }
 
+// ── Molduras de dispositivo (CSS puro) para as CAPTURAS REAIS do sistema ──
+// As imagens em /img/landing/telas/ são screenshots das telas atuais do
+// Pedido Prime (dados fictícios de demonstração). A moldura é só desenho;
+// o conteúdo da tela nunca é ilustração.
+
+/** Notebook/computador: tela 16:10 + base. */
+export function MolduraComputador({ src, alt, className = "", loading = "lazy", fetchPriority }) {
+  return (
+    <figure className={`pp-device ${className}`}>
+      <div className="rounded-[14px] bg-[#012E46] p-1.5 sm:p-2 shadow-[0_30px_70px_-35px_rgba(1,46,70,0.65)] ring-1 ring-white/10">
+        <div className="aspect-[16/10] overflow-hidden rounded-[8px] bg-white">
+          <img src={src} alt={alt} loading={loading} decoding="async" fetchPriority={fetchPriority} className="h-full w-full object-cover object-top" />
+        </div>
+      </div>
+      <div aria-hidden="true" className="mx-auto h-[10px] w-[108%] -translate-x-[3.7%] rounded-b-[14px] bg-gradient-to-b from-[#EEEEEE] to-[#012E46]/35" />
+    </figure>
+  );
+}
+
+/** Tablet em pé (3:4). */
+export function MolduraTablet({ src, alt, className = "", loading = "lazy" }) {
+  return (
+    <figure className={`pp-device rounded-[20px] bg-[#012E46] p-2 sm:p-2.5 shadow-[0_30px_70px_-35px_rgba(1,46,70,0.65)] ring-1 ring-white/10 ${className}`}>
+      <div className="aspect-[3/4] overflow-hidden rounded-[12px] bg-white">
+        <img src={src} alt={alt} loading={loading} decoding="async" className="h-full w-full object-cover object-top" />
+      </div>
+    </figure>
+  );
+}
+
+/** Celular (9:19,5). */
+export function MolduraCelular({ src, alt, className = "", loading = "lazy" }) {
+  return (
+    <figure className={`pp-device rounded-[22px] bg-[#012E46] p-1.5 sm:p-2 shadow-[0_30px_70px_-30px_rgba(1,46,70,0.7)] ring-1 ring-white/10 ${className}`}>
+      <div className="aspect-[9/19.5] overflow-hidden rounded-[16px] bg-white">
+        <img src={src} alt={alt} loading={loading} decoding="async" className="h-full w-full object-cover object-top" />
+      </div>
+    </figure>
+  );
+}
+
+/** Legenda padrão das capturas — deixa claro que a tela é real e os dados são de demonstração. */
+export function LegendaTelaReal({ claro = false, className = "" }) {
+  return (
+    <p className={`text-xs ${claro ? "text-white/70" : "text-[#012E46]/60"} ${className}`}>
+      Telas reais do Pedido Prime · dados de demonstração
+    </p>
+  );
+}
+
 export function Picture({
   src,
   fallback,

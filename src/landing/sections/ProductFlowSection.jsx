@@ -1,30 +1,37 @@
 import { ChefHat, CreditCard, LineChart, QrCode } from "lucide-react";
-import { CardTitle, Reveal, SectionHeading } from "../ui";
-import { FLUXO_PRODUTO } from "../content";
+import { CardTitle, LegendaTelaReal, MolduraComputador, Reveal, SectionHeading } from "../ui";
+import { FLUXO_PRODUTO, TELAS } from "../content";
 
 const ICONS = { qrCode: QrCode, chefHat: ChefHat, creditCard: CreditCard, lineChart: LineChart };
 
+/** Fluxo do pedido à gestão + tela real da Venda PDV (dados de demonstração). */
 export default function ProductFlowSection() {
   return (
-    <section id="fluxo" className="section scroll-mt-24 bg-[#012E46] text-white">
+    <section id="fluxo" className="section scroll-mt-24 bg-white text-[#012E46]">
       <div className="mx-auto max-w-7xl px-5 lg:px-8">
-        <SectionHeading claro badge={FLUXO_PRODUTO.badge} titulo={FLUXO_PRODUTO.titulo} tituloAccent={FLUXO_PRODUTO.tituloAccent} desc={FLUXO_PRODUTO.desc} />
-        <ol className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <SectionHeading badge={FLUXO_PRODUTO.badge} titulo={FLUXO_PRODUTO.titulo} tituloAccent={FLUXO_PRODUTO.tituloAccent} desc={FLUXO_PRODUTO.desc} />
+        <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {FLUXO_PRODUTO.etapas.map((etapa, i) => {
             const Icon = ICONS[etapa.icon] || QrCode;
             return (
-              <Reveal as="li" key={etapa.numero} delay={i * 70} className="relative rounded-2xl border border-white/15 bg-white/[0.06] p-6">
+              <Reveal as="li" key={etapa.numero} delay={i * 70} className="relative rounded-2xl border border-[#012E46]/10 bg-white p-6 shadow-[0_12px_32px_-26px_rgba(1,46,70,0.45)]">
                 <div className="flex items-center justify-between">
                   <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F38525] text-[#012E46]"><Icon className="h-5 w-5" aria-hidden="true" /></span>
-                  <span className="pp-landing-display text-3xl text-white/15">{etapa.numero}</span>
+                  <span className="pp-landing-display text-3xl text-[#012E46]/15">{etapa.numero}</span>
                 </div>
-                <CardTitle claro className="mt-5">{etapa.titulo}</CardTitle>
-                <p className="mt-2 text-sm leading-6 text-white/72">{etapa.desc}</p>
+                <CardTitle className="mt-5">{etapa.titulo}</CardTitle>
+                <p className="mt-2 text-sm leading-6 text-[#012E46]/70">{etapa.desc}</p>
                 {i < FLUXO_PRODUTO.etapas.length - 1 ? <span aria-hidden="true" className="absolute -right-3 top-1/2 z-10 hidden h-px w-6 bg-[#F38525]/70 lg:block" /> : null}
               </Reveal>
             );
           })}
         </ol>
+
+        <Reveal delay={120} className="mx-auto mt-14 max-w-4xl">
+          <MolduraComputador src={TELAS.pdv.src} alt={TELAS.pdv.alt} />
+          <p className="mt-5 text-center text-sm font-semibold text-[#012E46]">Venda PDV: mapa de mesas, conta aberta e pagamento na mesma tela.</p>
+          <LegendaTelaReal className="mt-1 text-center" />
+        </Reveal>
       </div>
     </section>
   );
