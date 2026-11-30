@@ -12,6 +12,9 @@
 --  service_role). NÃO cria policies para anon/authenticated. NÃO expõe
 --  CRUD de eventos ao frontend. NÃO aplica esta migration em Production
 --  neste microgate — HML-only.
+--
+--  Rollback:
+--    drop table if exists public.app_release_events;
 -- ════════════════════════════════════════════════════════════
 
 begin;
