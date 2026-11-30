@@ -17402,36 +17402,36 @@ function PagamentoAdmin({ formasPagamento, addFormaPagamento, toggleFormaPagamen
       />
 
       {/* Busca + lista */}
-      <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5">
+      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
         <div className="relative mb-4">
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"><IconBusca /></span>
+          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar forma de pagamento..."
-            className="w-full rounded-2xl border border-white/10 bg-slate-950/70 py-3 pl-11 pr-4 text-sm text-white outline-none focus:border-gold-400/60" />
+            className="w-full rounded-2xl border border-[var(--pp-border)] bg-white py-3 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
         </div>
         <div className="space-y-2">
           {formasPagamento.length === 0 && (
             <div className="py-10 text-center">
-              <p className="text-sm text-slate-500">Nenhuma forma cadastrada.</p>
-              <button onClick={() => setCriando(true)} className="mt-3 rounded-2xl border border-blue-400/30 bg-blue-500/15 px-4 py-2 text-xs font-black text-blue-200 hover:bg-blue-500/25">+ Cadastrar forma</button>
+              <p className="text-sm text-[var(--pp-text-muted)]">Nenhuma forma cadastrada.</p>
+              <button onClick={() => setCriando(true)} className="mt-3 rounded-xl border border-[#012E46]/25 bg-[rgba(1,46,70,0.08)] px-4 py-2 text-xs font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.14)]">+ Cadastrar forma</button>
             </div>
           )}
-          {formasPagamento.length > 0 && filtradas.length === 0 && <p className="py-6 text-center text-sm text-slate-500">Nenhuma forma encontrada.</p>}
+          {formasPagamento.length > 0 && filtradas.length === 0 && <p className="py-6 text-center text-sm text-[var(--pp-text-muted)]">Nenhuma forma encontrada.</p>}
           {filtradas.map((f) => (
             <div key={f.id}
               onClick={() => setEditando(f)}
-              className="group flex cursor-pointer items-center gap-3 rounded-3xl border border-white/10 bg-slate-950/40 p-3 transition hover:border-blue-400/30 hover:bg-white/[0.06]">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/[0.06] text-lg group-hover:bg-blue-500/15 transition">💳</span>
+              className="group flex cursor-pointer items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-3 transition hover:border-[#012E46]/30">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[rgba(1,46,70,0.08)] text-lg transition group-hover:bg-[rgba(1,46,70,0.14)]">💳</span>
               <div className="min-w-0 flex-1">
-                <p className="font-black text-white truncate">{f.nome}</p>
-                <p className="text-xs text-slate-400">{labelTipo(f.tipo)}{f.permiteTroco ? " • permite troco" : ""}</p>
+                <p className="font-semibold text-[var(--pp-text)] truncate">{f.nome}</p>
+                <p className="text-xs text-[var(--pp-text-muted)]">{labelTipo(f.tipo)}{f.permiteTroco ? " • permite troco" : ""}</p>
               </div>
-              <span className="shrink-0 text-xs text-slate-600 group-hover:text-blue-400 transition">✏️ Editar</span>
+              <span className="shrink-0 text-xs text-[var(--pp-text-muted)] transition group-hover:text-[#012E46]">✏️ Editar</span>
               <button onClick={(e) => { e.stopPropagation(); toggleFormaPagamento(f.id); }}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-black ${f.active !== false ? "bg-emerald-500 text-white" : "bg-slate-700 text-slate-200"}`}>
+                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${f.active !== false ? "bg-[#5E8C31] text-white hover:bg-[#4C7227]" : "bg-[#C81E4A] text-white hover:bg-[#A8173D]"}`}>
                 {f.active !== false ? "Ativo" : "Inativo"}
               </button>
               <button onClick={(e) => { e.stopPropagation(); setExcluir(f); }}
-                title="Excluir" className="shrink-0 rounded-xl border border-red-400/20 bg-red-500/10 px-3 py-1.5 text-xs font-black text-red-300 hover:bg-red-500/20">
+                title="Excluir" className="shrink-0 rounded-xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.08)] px-3 py-1.5 text-xs font-semibold text-[#C81E4A] hover:bg-[rgba(200,30,74,0.16)]">
                 🗑️
               </button>
             </div>
@@ -17462,22 +17462,22 @@ function PagamentoAdmin({ formasPagamento, addFormaPagamento, toggleFormaPagamen
 // Modal de edição de forma de pagamento
 function FormaPagamentoEditModal({ forma, onSalvar, onToggle, onFechar }) {
   const [f, setF] = useState({ nome: forma.nome, tipo: forma.tipo || "outro", permiteTroco: !!forma.permiteTroco });
-  const inp = "w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-white outline-none focus:border-gold-400/60 placeholder:text-slate-600";
-  const lbl = "mb-1 block text-xs font-bold uppercase tracking-widest text-slate-500";
+  const inp = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-[var(--pp-text)] outline-none focus:border-[#012E46] placeholder:text-[var(--pp-text-muted)]";
+  const lbl = "mb-1 block text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
   const valido = f.nome.trim().length > 0;
   const ativa = forma.active !== false;
   const alterado = f.nome.trim() !== forma.nome || f.tipo !== (forma.tipo || "outro") || f.permiteTroco !== !!forma.permiteTroco;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4" onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col overflow-hidden rounded-[2rem] border border-white/10 bg-slate-900 shadow-2xl">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4" onClick={onFechar}>
+      <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col overflow-hidden rounded-[2rem] border border-[var(--pp-border)] bg-white shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
+        <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-6 py-4">
           <div className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-blue-500/15 text-lg">💳</span>
-            <div><h2 className="text-lg font-black text-white">Editar forma de pagamento</h2><p className="text-[11px] text-slate-500">Defina como esta opção será exibida e utilizada no caixa.</p></div>
+            <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[rgba(1,46,70,0.08)] text-lg">💳</span>
+            <div><h2 className="text-lg font-semibold text-[var(--pp-text)]">Editar forma de pagamento</h2><p className="text-[11px] text-[var(--pp-text-muted)]">Defina como esta opção será exibida e utilizada no caixa.</p></div>
           </div>
-          <button onClick={onFechar} className="rounded-2xl border border-white/10 bg-white/[0.08] px-4 py-2 text-sm font-black text-slate-300 hover:bg-white/20">✕</button>
+          <button onClick={onFechar} className="rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.06)]">✕</button>
         </div>
 
         <div className="px-6 py-5 space-y-4">
@@ -17497,32 +17497,32 @@ function FormaPagamentoEditModal({ forma, onSalvar, onToggle, onFechar }) {
           </div>
 
           {/* Troco */}
-          <label className="flex items-center gap-2 rounded-2xl border border-white/10 bg-slate-950/40 px-4 py-3 text-sm text-slate-300 cursor-pointer hover:bg-white/[0.04] transition">
+          <label className="flex items-center gap-2 rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text-body)] cursor-pointer hover:bg-[rgba(1,46,70,0.04)] transition">
             <input type="checkbox" checked={f.tipo === "dinheiro" || f.permiteTroco}
               disabled={f.tipo === "dinheiro"}
               onChange={(e) => setF({ ...f, permiteTroco: e.target.checked })}
-              className="accent-blue-500" />
-            Permite troco {f.tipo === "dinheiro" && <span className="text-slate-500">(dinheiro sempre permite)</span>}
+              className="accent-[#012E46]" />
+            Permite troco {f.tipo === "dinheiro" && <span className="text-[var(--pp-text-muted)]">(dinheiro sempre permite)</span>}
           </label>
 
           {/* Status */}
-          <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3">
+          <div className="flex items-center justify-between rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3">
             <div>
-              <p className="text-sm font-black text-white">Status</p>
-              <p className="text-xs text-slate-400">{ativa ? "Disponível na tela do caixa" : "Oculta na tela do caixa"}</p>
+              <p className="text-sm font-semibold text-[var(--pp-text)]">Status</p>
+              <p className="text-xs text-[var(--pp-text-muted)]">{ativa ? "Disponível na tela do caixa" : "Oculta na tela do caixa"}</p>
             </div>
             <button onClick={onToggle}
-              className={`shrink-0 rounded-full px-4 py-2 text-sm font-black transition ${ativa ? "bg-emerald-500 text-white hover:bg-emerald-400" : "bg-slate-700 text-slate-200 hover:bg-slate-600"}`}>
+              className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${ativa ? "bg-[#5E8C31] text-white hover:bg-[#4C7227]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.1)]"}`}>
               {ativa ? "✅ Ativo" : "⏸ Inativo"}
             </button>
           </div>
         </div>
 
         {/* Rodapé */}
-        <div className="shrink-0 border-t border-white/10 px-6 py-4 flex gap-3">
-          <button onClick={onFechar} className="flex-1 rounded-xl border border-[#DDE4E8] bg-white py-3.5 text-sm font-black text-[#012E46] transition hover:bg-[#F7F9FA]">Cancelar</button>
+        <div className="shrink-0 border-t border-[var(--pp-border)] px-6 py-4 flex gap-3">
+          <button onClick={onFechar} className="flex-1 rounded-xl border border-[#DDE4E8] bg-white py-3.5 text-sm font-semibold text-[#012E46] transition hover:bg-[#F7F9FA]">Cancelar</button>
           <button onClick={() => onSalvar(f)} disabled={!valido || !alterado}
-            className="flex-[2] rounded-xl border border-[#012E46] bg-[#012E46] py-3.5 text-sm font-black text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] active:scale-95 disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]">
+            className="flex-[2] rounded-xl border border-[#012E46] bg-[#012E46] py-3.5 text-sm font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] active:scale-95 disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]">
             💾 Salvar alterações
           </button>
         </div>
@@ -17534,18 +17534,18 @@ function FormaPagamentoEditModal({ forma, onSalvar, onToggle, onFechar }) {
 // Modal de cadastro de forma de pagamento (mesmo padrão dos demais)
 function FormaPagamentoCadastroModal({ onSalvar, onFechar }) {
   const [form, setForm] = useState({ nome: "", tipo: "outro", permiteTroco: false });
-  const inp = "w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-white outline-none focus:border-gold-400/60 placeholder:text-slate-600";
-  const lbl = "mb-1 block text-xs font-bold uppercase tracking-widest text-slate-500";
+  const inp = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-[var(--pp-text)] outline-none focus:border-[#012E46] placeholder:text-[var(--pp-text-muted)]";
+  const lbl = "mb-1 block text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
   const valido = form.nome.trim().length > 0;
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4" onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col overflow-hidden rounded-[2rem] border border-white/10 bg-slate-900 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4" onClick={onFechar}>
+      <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col overflow-hidden rounded-[2rem] border border-[var(--pp-border)] bg-white shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-6 py-4">
           <div className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-blue-500/15 text-lg">💳</span>
-            <div><h2 className="text-lg font-black text-white">Nova forma de pagamento</h2><p className="text-[11px] text-slate-500">Cadastre uma opção para recebimentos e operações do caixa.</p></div>
+            <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[rgba(1,46,70,0.08)] text-lg">💳</span>
+            <div><h2 className="text-lg font-semibold text-[var(--pp-text)]">Nova forma de pagamento</h2><p className="text-[11px] text-[var(--pp-text-muted)]">Cadastre uma opção para recebimentos e operações do caixa.</p></div>
           </div>
-          <button onClick={onFechar} className="rounded-2xl border border-white/10 bg-white/[0.08] px-4 py-2 text-sm font-black text-slate-300 hover:bg-white/20">✕</button>
+          <button onClick={onFechar} className="rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.06)]">✕</button>
         </div>
         <div className="px-6 py-5 space-y-3">
           <div>
@@ -17560,17 +17560,18 @@ function FormaPagamentoCadastroModal({ onSalvar, onFechar }) {
               {TIPOS_PAGAMENTO.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
             </select>
           </div>
-          <label className="flex items-center gap-2 rounded-2xl border border-white/10 bg-slate-950/40 px-4 py-3 text-sm text-slate-300">
+          <label className="flex items-center gap-2 rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text-body)]">
             <input type="checkbox" checked={form.tipo === "dinheiro" || form.permiteTroco}
               disabled={form.tipo === "dinheiro"}
-              onChange={(e) => setForm({ ...form, permiteTroco: e.target.checked })} />
-            Permite troco {form.tipo === "dinheiro" && <span className="text-slate-500">(dinheiro sempre permite)</span>}
+              onChange={(e) => setForm({ ...form, permiteTroco: e.target.checked })}
+              className="accent-[#012E46]" />
+            Permite troco {form.tipo === "dinheiro" && <span className="text-[var(--pp-text-muted)]">(dinheiro sempre permite)</span>}
           </label>
         </div>
-        <div className="shrink-0 border-t border-white/10 px-6 py-4 flex gap-3">
-          <button onClick={onFechar} className="flex-1 rounded-xl border border-[#DDE4E8] bg-white py-3.5 text-sm font-black text-[#012E46] transition hover:bg-[#F7F9FA]">Cancelar</button>
+        <div className="shrink-0 border-t border-[var(--pp-border)] px-6 py-4 flex gap-3">
+          <button onClick={onFechar} className="flex-1 rounded-xl border border-[#DDE4E8] bg-white py-3.5 text-sm font-semibold text-[#012E46] transition hover:bg-[#F7F9FA]">Cancelar</button>
           <button onClick={() => onSalvar(form)} disabled={!valido}
-            className="flex-[2] rounded-xl border border-[#012E46] bg-[#012E46] py-3.5 text-sm font-black text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] active:scale-95 disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]">
+            className="flex-[2] rounded-xl border border-[#012E46] bg-[#012E46] py-3.5 text-sm font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] active:scale-95 disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]">
             + Cadastrar forma
           </button>
         </div>
