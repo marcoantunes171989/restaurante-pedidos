@@ -375,8 +375,13 @@ describe("migration 164 — atualização incremental do probe (manifesto 79 ent
     // precheck passou a aceitar a pré-imagem PROD-exact da 166 só para
     // pub_criar_pedido_v2 (alt_preimage_md5). Hash anterior:
     // 6cd6c5565c6ad7ae5b076733513be433d971bc0c6189239dc45fa1db3e9975d6.
-    expect(sha256(sql162)).toBe("772ab945bb889570e5c8cea54fa88dc0c936bc62c2baac7e0ed120d76f0e7321");
-    expect(sha256(sql163)).toBe("574880830ec0e84f5bc069748f2148985c116a5b157093b391604c377186c6c9");
+    // 162 e 163 revisadas em 2026-11-30: adicionado o bloco "-- Rollback:"
+    // no cabeçalho (exigido pelo executor de release do PROD, migration
+    // 231) — só comentário, sem mudança de comportamento. Hashes
+    // anteriores: 162 = 772ab945bb889570e5c8cea54fa88dc0c936bc62c2baac7e0ed120d76f0e7321;
+    // 163 = 574880830ec0e84f5bc069748f2148985c116a5b157093b391604c377186c6c9.
+    expect(sha256(sql162)).toBe("82e36f353d9b4d85e0c4649867f563ef353df9ef00b20e6d031d0cb8abe6890c");
+    expect(sha256(sql163)).toBe("1129265d9a4a3a696ad2be50db1bc654b0d3f087b57e067d953d23370454b3aa");
   });
 
   it("o literal jsonb da 164 é IDÊNTICO ao manifesto HISTÓRICO pré-169: 79 entradas, sem IDs duplicados", () => {

@@ -117,10 +117,19 @@ async function chamarRpcProd(nomeFuncao, payload) {
 // não pode conter comandos de controle de transação soltos. Tira só o
 // "begin;" do começo e o "commit;" do fim (se existirem), sem tocar no
 // miolo do SQL (blocos "do $$ ... $$" continuam intactos).
+//
+// TODA migration deste projeto começa com um cabeçalho de comentário
+// ("-- ════..." + várias linhas "--  ...") antes do "begin;" real, e
+// algumas (ex.: 165) têm comentário residual depois do "commit;" final
+// — então o "início"/"fim" do SQL não é a mesma coisa que início/fim da
+// STRING. Pula linhas de comentário/em branco ao redor do begin/commit
+// em vez de ancorar direto no início/fim do texto (ancorar assim nunca
+// batia, e mandar "begin;"/"commit;" soltos pro EXECUTE da função do
+// PROD — migration 231 — sempre falhava).
 export function prepararSqlParaAutomacao(sqlTexto) {
   let sql = String(sqlTexto || "").trim();
-  sql = sql.replace(/^begin\s*;\s*/i, "");
-  sql = sql.replace(/commit\s*;\s*$/i, "");
+  sql = sql.replace(/^(?:[ \t]*--[^\n]*\n)*\s*begin\s*;[ \t]*\n?/i, "");
+  sql = sql.replace(/commit\s*;[ \t]*(?:\n[ \t]*(?:--[^\n]*)?)*$/i, "");
   return sql.trim();
 }
 
