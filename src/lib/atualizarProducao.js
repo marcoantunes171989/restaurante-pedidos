@@ -38,8 +38,15 @@ export function agendamentoMinimoValido(valorLocal, agoraMs = Date.now()) {
 }
 
 async function tokenSessao() {
-  const { data } = await supabase.auth.getSession();
-  return data?.session?.access_token || null;
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data?.session?.access_token || null;
+  } catch {
+    // Se getSession() falhar (ex.: sessão expirando bem nesta hora), trata
+    // como "sem sessão" em vez de deixar a exceção subir sem tratamento —
+    // isso travava quem chamava (ex.: botão preso em "Enviando…" para sempre).
+    return null;
+  }
 }
 
 export async function chamarReleases(body) {

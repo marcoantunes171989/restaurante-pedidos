@@ -542,18 +542,25 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
     setConfirmarPublicar(false);
     setEnviando(true);
     setErro(null);
-    const { httpStatus, body } = await promover({ targetSha: preflight.targetSha });
-    setEnviando(false);
-    if (httpStatus === 202 && body?.ok) {
-      releaseIdRef.current = body.releaseId;
-      setRelease({ releaseId: body.releaseId, status: body.status, targetSha: body.targetSha, baseSha: body.baseSha, createdAt: new Date().toISOString() });
-      acompanhar();
-    } else {
-      let msg = textoErro(body, httpStatus);
-      if (body?.file) msg += ` (arquivo: ${body.file})`;
-      if (body?.rollbackOk === false) msg += " ATENÇÃO: não foi possível reverter tudo no PROD — confira manualmente no SQL Editor.";
-      setErro(msg);
-      carregarPreflight();
+    try {
+      const { httpStatus, body } = await promover({ targetSha: preflight.targetSha });
+      if (httpStatus === 202 && body?.ok) {
+        releaseIdRef.current = body.releaseId;
+        setRelease({ releaseId: body.releaseId, status: body.status, targetSha: body.targetSha, baseSha: body.baseSha, createdAt: new Date().toISOString() });
+        acompanhar();
+      } else {
+        let msg = textoErro(body, httpStatus);
+        if (body?.file) msg += ` (arquivo: ${body.file})`;
+        if (body?.rollbackOk === false) msg += " ATENÇÃO: não foi possível reverter tudo no PROD — confira manualmente no SQL Editor.";
+        setErro(msg);
+        carregarPreflight();
+      }
+    } catch {
+      // Qualquer falha inesperada (ex.: sessão expirada ao renovar o token)
+      // não pode deixar o botão preso em "Enviando…" para sempre.
+      setErro("Não foi possível falar com o servidor agora. Tente novamente.");
+    } finally {
+      setEnviando(false);
     }
   }
 
@@ -582,15 +589,20 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
     }
     setAgendando(true);
     setErro(null);
-    const scheduledAtUtc = `${agendarQuando}:00-03:00`;
-    const { httpStatus, body } = await agendar({ targetSha: preflight.targetSha, scheduledAtUtc });
-    setAgendando(false);
-    if (httpStatus === 202 && body?.ok) {
-      setAgendarAberto(false);
-      releaseIdRef.current = body.releaseId;
-      setRelease({ releaseId: body.releaseId, status: "SCHEDULED", targetSha: body.targetSha, baseSha: body.baseSha, scheduledAt: body.scheduledAtUtc, createdAt: new Date().toISOString() });
-    } else {
-      setErro(textoErro(body, httpStatus));
+    try {
+      const scheduledAtUtc = `${agendarQuando}:00-03:00`;
+      const { httpStatus, body } = await agendar({ targetSha: preflight.targetSha, scheduledAtUtc });
+      if (httpStatus === 202 && body?.ok) {
+        setAgendarAberto(false);
+        releaseIdRef.current = body.releaseId;
+        setRelease({ releaseId: body.releaseId, status: "SCHEDULED", targetSha: body.targetSha, baseSha: body.baseSha, scheduledAt: body.scheduledAtUtc, createdAt: new Date().toISOString() });
+      } else {
+        setErro(textoErro(body, httpStatus));
+      }
+    } catch {
+      setErro("Não foi possível falar com o servidor agora. Tente novamente.");
+    } finally {
+      setAgendando(false);
     }
   }
 
@@ -598,14 +610,19 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
     if (!agendada) return;
     setConfirmarCancelarAgendamento(false);
     setCancelandoAgendamento(true);
-    const { httpStatus, body } = await cancelarAgendamento({ releaseId: agendada.releaseId });
-    setCancelandoAgendamento(false);
-    if (httpStatus === 200 && body?.ok) {
-      setRelease(null);
-      releaseIdRef.current = null;
-      carregarPreflight();
-    } else {
-      setErro(textoErro(body, httpStatus));
+    try {
+      const { httpStatus, body } = await cancelarAgendamento({ releaseId: agendada.releaseId });
+      if (httpStatus === 200 && body?.ok) {
+        setRelease(null);
+        releaseIdRef.current = null;
+        carregarPreflight();
+      } else {
+        setErro(textoErro(body, httpStatus));
+      }
+    } catch {
+      setErro("Não foi possível falar com o servidor agora. Tente novamente.");
+    } finally {
+      setCancelandoAgendamento(false);
     }
   }
 

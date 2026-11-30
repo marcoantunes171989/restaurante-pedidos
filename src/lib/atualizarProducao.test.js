@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("./supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 
+const { supabase } = await import("./supabase");
 const {
   agendamentoMinimoValido, brasiliaDatetimeLocal, etapasDaRelease, podePublicar, textoErro, chamarReleases,
   AGENDAMENTO_FOLGA_MIN_MS, AGENDAMENTO_FOLGA_CLIENTE_MS,
@@ -47,6 +48,24 @@ describe("atualizar produção — regras da tela", () => {
     expect(r.httpStatus).toBe(401);
     expect(fetchSpy).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+
+  // Bug relatado: "clica em Confirmar e trava lá" — supabase.auth.getSession()
+  // rejeitando (sessão expirando bem na hora) derrubava a promise sem
+  // tratamento e o botão ficava preso em "Enviando…"/"Agendando…" para
+  // sempre, sem erro nenhum na tela.
+  it("não deixa getSession() rejeitado travar a chamada — trata como sessão ausente", async () => {
+    const original = supabase.auth.getSession;
+    supabase.auth.getSession = () => Promise.reject(new Error("falha ao renovar sessão"));
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    const r = await chamarReleases({ action: "promote" });
+    expect(r.httpStatus).toBe(401);
+    expect(r.body.error).toBe("sessao_ausente");
+    expect(textoErro(r.body, r.httpStatus)).toMatch(/sessão expirou/);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+    supabase.auth.getSession = original;
   });
 
   // RELEASE-AUTO-06C: o <input type="datetime-local"> só tem precisão de
