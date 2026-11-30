@@ -1,6 +1,12 @@
 -- ════════════════════════════════════════════════════════════
 --  155 — Reconciliação Fence / Drain / Quiescence (B13-A4R2).
 --
+--  Escopo-release: hml
+--
+--  Depende da cadeia do Maintenance Write Fence (migrations 139-154),
+--  que é HML-only — por isso esta migration também fica só em HML
+--  por enquanto.
+--
 --  Modelo: CANONICAL_CREATE_OR_REPLACE_NO_DML
 --  Converge STATE A (0/8 B13, HML truncado) e STATE B (8/8 canônico).
 --  Não reaplica a 154, não reescreve history, não altera 140–154.

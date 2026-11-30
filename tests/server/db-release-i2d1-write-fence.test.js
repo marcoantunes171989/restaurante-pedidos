@@ -380,7 +380,11 @@ describe("migration 164 — atualização incremental do probe (manifesto 79 ent
     // 231) — só comentário, sem mudança de comportamento. Hashes
     // anteriores: 162 = 772ab945bb889570e5c8cea54fa88dc0c936bc62c2baac7e0ed120d76f0e7321;
     // 163 = 574880830ec0e84f5bc069748f2148985c116a5b157093b391604c377186c6c9.
-    expect(sha256(sql162)).toBe("82e36f353d9b4d85e0c4649867f563ef353df9ef00b20e6d031d0cb8abe6890c");
+    // 162 revisada de novo no mesmo dia: adicionada a marca
+    // "Escopo-release: hml" (depende da cadeia do Maintenance Write
+    // Fence, ainda não promovida ao PROD). Hash anterior (só com o
+    // Rollback): 82e36f353d9b4d85e0c4649867f563ef353df9ef00b20e6d031d0cb8abe6890c.
+    expect(sha256(sql162)).toBe("ae9ec8717dca016d2b1f0efce500e16eb391faf3f691fda2e2e416819eab350e");
     expect(sha256(sql163)).toBe("1129265d9a4a3a696ad2be50db1bc654b0d3f087b57e067d953d23370454b3aa");
   });
 

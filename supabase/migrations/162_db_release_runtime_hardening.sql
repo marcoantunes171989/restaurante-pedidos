@@ -1,6 +1,13 @@
 -- ════════════════════════════════════════════════════════════
 --  162 — Database release runtime hardening (PDB-I2D1).
 --
+--  Escopo-release: hml
+--
+--  Precheck exige funções da cadeia do Maintenance Write Fence
+--  (ex.: app_maintenance_orchestration_binding_guard, das migrations
+--  153+), que é HML-only — por isso esta migration também fica só
+--  em HML por enquanto.
+--
 --  Control-plane / structural hardening. SEM DML de negócio no apply,
 --  sem backfill, sem seed, sem cópia de dados. Não toca 160/161.
 --

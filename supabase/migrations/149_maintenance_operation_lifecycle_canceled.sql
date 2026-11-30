@@ -2,6 +2,12 @@
 --  149 — Completa o lifecycle terminal CANCELED no Operation
 --  Registry (B11-B0).
 --
+--  Escopo-release: hml
+--
+--  Depende de public.app_maintenance_operations (migration 141), que
+--  é HML-only — por isso esta migration também fica só em HML por
+--  enquanto.
+--
 --  Parte 1 (allowlist): amplia a CHECK constraint
 --    app_maintenance_operations_status_check
 --  de 4 para 5 valores permitidos, preservando o mesmo nome de

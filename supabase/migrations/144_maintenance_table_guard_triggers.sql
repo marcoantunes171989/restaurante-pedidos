@@ -2,6 +2,12 @@
 --  144 — Primeiros triggers de Maintenance Write Fence em
 --  tabelas de catálogo (statement-level, fail-closed).
 --
+--  Escopo-release: hml
+--
+--  Depende de public.app_maintenance_business_write_trigger (cadeia
+--  do Maintenance Write Fence), que é HML-only — por isso esta
+--  migration também fica só em HML por enquanto.
+--
 --  Cria public.app_maintenance_business_write_trigger():
 --  trigger function genérica que apenas chama
 --  PERFORM public.app_assert_business_write_allowed(NULL, NULL);

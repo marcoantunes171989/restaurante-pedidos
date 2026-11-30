@@ -1,6 +1,12 @@
 -- ════════════════════════════════════════════════════════════
 --  153 — Maintenance / Release Orchestration Core (B12-A1R1).
 --
+--  Escopo-release: hml
+--
+--  Depende de public.app_maintenance_state/app_maintenance_events
+--  (migrations 139/140), que são HML-only — por isso esta migration
+--  também fica só em HML por enquanto.
+--
 --  Amplia o contrato de event_type de app_maintenance_events (16 -> 17
 --  valores, superset estrito) com ORCHESTRATION_STARTED e cria o core
 --  privado + os 3 wrappers públicos do orquestrador de manutenção:

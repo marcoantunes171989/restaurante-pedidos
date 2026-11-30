@@ -1,6 +1,12 @@
 -- ════════════════════════════════════════════════════════════
 --  154 — Fence / Drain / Quiescence (B13-A2).
 --
+--  Escopo-release: hml
+--
+--  Depende da cadeia do Maintenance Write Fence (migrations 139-153),
+--  que é HML-only — por isso esta migration também fica só em HML
+--  por enquanto.
+--
 --  Congelado em B13-A1R1. Sem CREATE/DROP TABLE, sem coluna,
 --  índice, constraint, policy ou TABLE ACL. Sem novo event_type.
 --  Sem mutação de app_release_runs. Sem editar 140–153.

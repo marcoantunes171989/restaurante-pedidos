@@ -1,6 +1,12 @@
 -- ════════════════════════════════════════════════════════════
 --  161 — Canonical session admission (PDB-I1B)
 --
+--  Escopo-release: hml
+--
+--  Depende de public.app_maintenance_state (migration 140), que é
+--  HML-only — por isso esta migration também fica só em HML por
+--  enquanto.
+--
 --  Registry canônico app_active_sessions + RPCs start/heartbeat/close
 --  + prova server-side de ACTIVE_SESSION_COUNT = 0.
 --

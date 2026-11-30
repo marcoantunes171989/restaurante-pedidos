@@ -1,6 +1,12 @@
 -- ════════════════════════════════════════════════════════════
 --  150 — Core PRIVADO do Operation Registry (B11-B).
 --
+--  Escopo-release: hml
+--
+--  Depende de public.app_maintenance_operations/app_maintenance_state
+--  (migrations 140/141), que são HML-only — por isso esta migration
+--  também fica só em HML por enquanto.
+--
 --  Cria exatamente 3 funções internas, não expostas a cliente:
 --    public.app_maintenance_operation_begin_internal(text)
 --      returns uuid

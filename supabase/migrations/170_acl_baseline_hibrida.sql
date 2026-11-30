@@ -1,6 +1,12 @@
 -- ════════════════════════════════════════════════════════════
 --  170 — Baseline de privilégios (ACL) — referência HÍBRIDA
 --
+--  Escopo-release: hml
+--
+--  Já era "PROPOSTA, NÃO EXECUTADA" (ver abaixo) e reconcilia ACL de
+--  objetos da cadeia do Maintenance Write Fence, que é HML-only —
+--  por isso esta migration também fica só em HML por enquanto.
+--
 --  PROPOSTA, NÃO EXECUTADA. Não aplicar em DEV/HML/PROD sem
 --  autorização humana explícita e sem passar por
 --  docs/dev/RELEASE_CHECKLIST.md.

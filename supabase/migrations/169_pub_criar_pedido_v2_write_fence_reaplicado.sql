@@ -2,6 +2,12 @@
 --  169 — pub_criar_pedido_v2: write fence da 162 reaplicado sobre o
 --        corpo PROD-exact da 166 (+ probe WFC-2 atualizado).
 --
+--  Escopo-release: hml
+--
+--  Já era "PROPOSTA, NÃO EXECUTADA" (ver abaixo) e depende da 162,
+--  que é HML-only — por isso esta migration também fica só em HML
+--  por enquanto.
+--
 --  PROPOSTA, NÃO EXECUTADA. Não aplicar em DEV/HML/PROD sem
 --  autorização humana explícita e sem passar por
 --  docs/dev/RELEASE_CHECKLIST.md.

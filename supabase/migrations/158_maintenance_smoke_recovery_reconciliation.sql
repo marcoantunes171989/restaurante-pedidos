@@ -1,6 +1,12 @@
 -- ════════════════════════════════════════════════════════════
 --  158 — Reconciliação Maintenance / Smoke + Recovery (B16-A4R2).
 --
+--  Escopo-release: hml
+--
+--  Depende da cadeia do Maintenance Write Fence (migrations 139-157),
+--  que é HML-only — por isso esta migration também fica só em HML
+--  por enquanto.
+--
 --  Forward reconciliation append-only. Converge STATE A
 --  (history 157 presente, 0/3 RPCs B16, fail antigo
 --  FENCING/DRAINING/QUIESCENT) e STATE B (157 canônica aplicada:

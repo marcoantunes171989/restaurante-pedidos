@@ -1,6 +1,12 @@
 -- ════════════════════════════════════════════════════════════
 --  151 — Integração ONBOARDING com Operation Registry (B11-C1-I).
 --
+--  Escopo-release: hml
+--
+--  Depende do Operation Registry (migrations 140/141/150), que é
+--  HML-only — por isso esta migration também fica só em HML por
+--  enquanto.
+--
 --  Cria exatamente 6 RPCs públicas tipadas, wrappers do fluxo
 --  de onboarding. NÃO substitui app_criar_loja nem
 --  app_criar_categoria (callers legados preservados).

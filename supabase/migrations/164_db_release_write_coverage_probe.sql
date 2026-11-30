@@ -1,6 +1,11 @@
 -- ════════════════════════════════════════════════════════════
 --  164 — app_db_release_write_coverage_probe() (R23-B6M1N-M3-P1-F3).
 --
+--  Escopo-release: hml
+--
+--  Depende da cadeia do Maintenance Write Fence / 162 (HML-only) —
+--  por isso esta migration também fica só em HML por enquanto.
+--
 --  PROPOSTA, NÃO EXECUTADA. Não aplicar em DEV/HML/PROD sem
 --  autorização humana explícita e sem passar por
 --  docs/dev/RELEASE_CHECKLIST.md. Ver docs/dev/
