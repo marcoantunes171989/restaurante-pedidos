@@ -80,7 +80,7 @@ export function problemasDoCertificado({ credenciais = null, documento = "", mod
     p.push({ codigo: "CERT_OUTRO_CNPJ", msg: "O certificado digital pertence a outro CNPJ (a raiz do CNPJ do certificado não bate com a da empresa).", onde });
   }
   if (Number(modelo) === 65 && !credenciais.some((c) => c.tipo === "csc" && c.ambiente === ambiente && c.cadastrado !== false)) {
-    p.push({ codigo: "SEM_CSC", msg: `Cadastre o CSC da NFC-e (${ambiente === "producao" ? "produção" : "homologação"}): ele é usado no QR Code.`, onde: "Configurações › Emissão › CSC da NFC-e" });
+    p.push({ codigo: "SEM_CSC", msg: `Cadastre o CSC da NFC-e (${ambiente === "producao" ? "produção" : "homologação"}): o QR Code normal (versão 3) não usa CSC, mas ele é exigido no QR Code da contingência off-line (versão 2).`, onde: "Configurações › Emissão › CSC da NFC-e" });
   }
   return p;
 }
