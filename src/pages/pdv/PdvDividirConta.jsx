@@ -15,13 +15,18 @@ const PERCENTUAIS = [10, 20, 25, 50, 75, 100];
  * balcão: rachar por pessoa, cobrar um percentual e dividir produto a produto
  * (a garrafa de 1L entre 3, o rodízio inteiro entre 2…). O resultado vira o
  * valor do teclado, que pode então ser recebido em qualquer forma.
+ * `progresso` ({ pessoas, cotasPagas }): o que já foi combinado/recebido da
+ * divisão por pessoa nesta visita ao caixa (guardado por conta em
+ * CashierPdv) — reabrir o modal pra receber a próxima pessoa já parte do
+ * total de pessoas combinado, em vez de perguntar tudo de novo do zero.
  */
-export default function ModalDividirConta({ total = 0, restante = 0, itens = [], onAplicar, onFechar }) {
+export default function ModalDividirConta({ total = 0, restante = 0, itens = [], progresso = null, onAplicar, onFechar }) {
   const [modo, setModo] = useState("pessoas");
-  const [pessoas, setPessoas] = useState(2);
+  const [pessoas, setPessoas] = useState(progresso?.pessoas || 2);
   const [cotas, setCotas] = useState(1);
   const [percentual, setPercentual] = useState(50);
   const [divisores, setDivisores] = useState({});
+  const [divisorPersonalizado, setDivisorPersonalizado] = useState(null); // key do item com "Outro" aberto
 
   // Cota arredondada para cima: a última pessoa paga o que falta e a conta não sobra com centavos em aberto.
   const porPessoa = cotaPorPessoa(total, pessoas);
@@ -100,6 +105,11 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
               <p className="rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-[11px] font-semibold text-[var(--pp-text-body)]">
                 {formatCurrency(porPessoa)} por pessoa · {cotas} de {pessoas} {cotas === 1 ? "cota" : "cotas"}
               </p>
+              {progresso?.cotasPagas > 0 && (
+                <p className="rounded-lg border border-[var(--pp-primary)]/30 bg-[var(--pp-primary-soft)] px-3 py-2 text-[11px] font-semibold text-[var(--pp-primary-text)]">
+                  Já recebidas {progresso.cotasPagas} de {pessoas} {progresso.cotasPagas === 1 ? "cota" : "cotas"} nesta conta — falta{progresso.cotasPagas === pessoas - 1 ? "" : "m"} {pessoas - progresso.cotasPagas}.
+                </p>
+              )}
             </div>
           )}
 
@@ -156,10 +166,10 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
                         <button
                           key={n}
                           type="button"
-                          onClick={() => setDivisores((cur) => ({ ...cur, [it.key]: n }))}
-                          aria-pressed={d === n}
+                          onClick={() => { setDivisores((cur) => ({ ...cur, [it.key]: n })); setDivisorPersonalizado((p) => (p === it.key ? null : p)); }}
+                          aria-pressed={d === n && divisorPersonalizado !== it.key}
                           className={`h-7 min-w-8 rounded-md border px-1.5 text-[10px] font-black transition ${
-                            d === n
+                            d === n && divisorPersonalizado !== it.key
                               ? "border-[var(--pp-primary)] bg-[var(--pp-surface)] text-[var(--pp-primary-text)]"
                               : "border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text-muted)] hover:border-[var(--pp-primary)]"
                           }`}
@@ -167,6 +177,36 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
                           {n === 0 ? "—" : n === 1 ? "Todo" : n}
                         </button>
                       ))}
+                      <button
+                        type="button"
+                        data-testid={`dividir-outro-${it.key}`}
+                        onClick={() => setDivisorPersonalizado((p) => (p === it.key ? null : it.key))}
+                        aria-pressed={divisorPersonalizado === it.key}
+                        className={`h-7 min-w-8 rounded-md border px-1.5 text-[10px] font-black transition ${
+                          divisorPersonalizado === it.key
+                            ? "border-[var(--pp-primary)] bg-[var(--pp-surface)] text-[var(--pp-primary-text)]"
+                            : "border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text-muted)] hover:border-[var(--pp-primary)]"
+                        }`}
+                      >
+                        Outro
+                      </button>
+                      {divisorPersonalizado === it.key && (
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={2}
+                          max={99}
+                          autoFocus
+                          placeholder="Ex.: 8"
+                          data-testid={`dividir-outro-input-${it.key}`}
+                          aria-label={`Dividir ${it.name} entre quantas pessoas`}
+                          onChange={(e) => {
+                            const n = Math.max(2, Math.min(99, Number(e.target.value) || 0));
+                            setDivisores((cur) => ({ ...cur, [it.key]: n > 1 ? n : 0 }));
+                          }}
+                          className="h-7 w-16 rounded-md border border-[var(--pp-primary)] bg-[var(--pp-surface)] px-1.5 text-[11px] font-black text-[var(--pp-text)] outline-none"
+                        />
+                      )}
                       {d > 1 && (
                         <span className="ml-auto text-[10px] font-black tabular-nums text-[var(--pp-primary-text)]">
                           {formatCurrency(it.total / d)}
@@ -197,7 +237,7 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
             <button
               type="button"
               disabled={!(valor > 0)}
-              onClick={() => onAplicar?.(Math.min(valor, restante))}
+              onClick={() => onAplicar?.(Math.min(valor, restante), modo === "pessoas" ? { pessoas, cotas } : null)}
               className="btn-laranja h-10 rounded-lg text-[12px] font-black text-[#012E46] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Usar este valor

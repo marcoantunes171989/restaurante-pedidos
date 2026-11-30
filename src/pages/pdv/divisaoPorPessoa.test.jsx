@@ -62,7 +62,7 @@ describe("telas de divisão", () => {
     await aumentar(0);
     expect(texto(document.body.textContent)).toContain("R$ 33,34 por pessoa");
     await usar();
-    expect(onAplicar).toHaveBeenCalledWith(33.34);
+    expect(onAplicar).toHaveBeenCalledWith(33.34, { pessoas: 3, cotas: 1 });
   });
   it("todas as cotas somam exatamente a conta, sem aviso de excesso", async () => {
     const onAplicar = await abrir(100, 100);
@@ -71,16 +71,104 @@ describe("telas de divisão", () => {
     await aumentar(1);
     expect(texto(document.body.textContent)).not.toContain("passa do que falta");
     await usar();
-    expect(onAplicar).toHaveBeenCalledWith(100);
+    expect(onAplicar).toHaveBeenCalledWith(100, { pessoas: 3, cotas: 3 });
   });
   it("a última pessoa recebe só o que falta (não sobra centavo em aberto)", async () => {
     const onAplicar = await abrir(100, 33.32);
     await aumentar(0);
     await usar();
-    expect(onAplicar).toHaveBeenCalledWith(33.32);
+    expect(onAplicar).toHaveBeenCalledWith(33.32, { pessoas: 3, cotas: 1 });
   });
   it("divisão do fechamento mostra a mesma cota", async () => {
     await montar(<CheckoutSplit total={100} pessoas={3} onPessoas={() => {}} />);
     expect(texto(document.body.textContent)).toContain("R$ 33,34");
+  });
+
+  it("modo pessoas: aplicar devolve {pessoas, cotas} pro chamador acompanhar o progresso", async () => {
+    const onAplicar = await abrir(100, 100);
+    await aumentar(0); // pessoas 2 → 3
+    await aumentar(1); // cotas 1 → 2
+    await usar();
+    expect(onAplicar).toHaveBeenCalledWith(66.68, { pessoas: 3, cotas: 2 });
+  });
+
+  it("reabrindo com progresso (2 de 4 já pagas): parte de 4 pessoas, mostra o que já foi recebido", async () => {
+    const onAplicar = vi.fn();
+    await montar(<ModalDividirConta total={100} restante={50} progresso={{ pessoas: 4, cotasPagas: 2 }} onAplicar={onAplicar} onFechar={() => {}} />);
+    expect(texto(document.body.textContent)).toContain("Já recebidas 2 de 4 cotas nesta conta — faltam 2.");
+    await usar();
+    expect(onAplicar).toHaveBeenCalledWith(25, { pessoas: 4, cotas: 1 }); // 100/4, só a próxima cota (1) por padrão
+  });
+});
+
+describe("Dividir a conta — modo percentual", () => {
+  const clicarPercentual = (label) => act(async () => [...el.querySelectorAll("button")].find((b) => b.textContent.trim() === label).click());
+  const usar = () => act(async () => [...el.querySelectorAll("button")].find((b) => b.textContent.trim() === "Usar este valor").click());
+
+  it("escolher um percentual pronto calcula o valor certo (padrão é 50%)", async () => {
+    const onAplicar = vi.fn();
+    await montar(<ModalDividirConta total={200} restante={200} onAplicar={onAplicar} onFechar={() => {}} />);
+    await act(async () => [...el.querySelectorAll("button")].find((b) => b.textContent.trim() === "Percentual").click());
+    expect(texto(document.body.textContent)).toContain("R$ 100,00");
+    await clicarPercentual("25%");
+    expect(texto(document.body.textContent)).toContain("R$ 50,00");
+    await usar();
+    expect(onAplicar).toHaveBeenCalledWith(50, null); // percentual não acompanha progresso de pessoas
+  });
+
+  it("o valor nunca passa do que falta receber (avisa e usa só o restante)", async () => {
+    const onAplicar = vi.fn();
+    await montar(<ModalDividirConta total={200} restante={30} onAplicar={onAplicar} onFechar={() => {}} />);
+    await act(async () => [...el.querySelectorAll("button")].find((b) => b.textContent.trim() === "Percentual").click());
+    expect(texto(document.body.textContent)).toContain("passa do que falta receber");
+    await usar();
+    expect(onAplicar).toHaveBeenCalledWith(30, null);
+  });
+});
+
+describe("Dividir a conta — modo por produto", () => {
+  const ITENS = [
+    { key: "a", name: "Água 1L", quantity: 1, total: 12 },
+    { key: "b", name: "Rodízio", quantity: 1, total: 90 },
+  ];
+  const abrirProdutos = async () => {
+    const onAplicar = vi.fn();
+    await montar(<ModalDividirConta total={102} restante={102} itens={ITENS} onAplicar={onAplicar} onFechar={() => {}} />);
+    await act(async () => [...el.querySelectorAll("button")].find((b) => b.textContent.trim() === "Por produto").click());
+    return onAplicar;
+  };
+  const usar = () => act(async () => [...el.querySelectorAll("button")].find((b) => b.textContent.trim() === "Usar este valor").click());
+
+  it("marcar um produto inteiro (\"Todo\") soma o valor dele", async () => {
+    const onAplicar = await abrirProdutos();
+    const botoes = [...el.querySelectorAll("button")].filter((b) => b.textContent.trim() === "Todo");
+    await act(async () => botoes[0].click()); // Água 1L inteira
+    expect(texto(document.body.textContent)).toContain("R$ 12,00");
+    await usar();
+    expect(onAplicar).toHaveBeenCalledWith(12, null);
+  });
+
+  it("dividir um produto por um preset (3 pessoas) cobra a fração certa", async () => {
+    const onAplicar = await abrirProdutos();
+    const botoes3 = [...el.querySelectorAll("button")].filter((b) => b.textContent.trim() === "3");
+    await act(async () => botoes3[1].click()); // Rodízio (2º item) entre 3
+    expect(texto(document.body.textContent)).toContain("R$ 30,00");
+    await usar();
+    expect(onAplicar).toHaveBeenCalledWith(30, null);
+  });
+
+  it("divisor customizado (\"Outro\"): digitar 8 divide o produto entre 8 pessoas", async () => {
+    const onAplicar = await abrirProdutos();
+    const botoesOutro = [...el.querySelectorAll('[data-testid^="dividir-outro-"]')].filter((b) => !b.matches("input"));
+    await act(async () => botoesOutro[1].click()); // "Outro" do Rodízio (2º item)
+    const input = el.querySelector('[data-testid="dividir-outro-input-b"]');
+    expect(input).not.toBeNull();
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "8");
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(texto(document.body.textContent)).toContain("R$ 11,25"); // 90 / 8
+    await usar();
+    expect(onAplicar).toHaveBeenCalledWith(11.25, null);
   });
 });

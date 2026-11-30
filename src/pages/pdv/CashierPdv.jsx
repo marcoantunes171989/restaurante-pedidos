@@ -183,6 +183,11 @@ export default function CashierPdv({
   // Atalho de 1 tecla configurável pelo operador pra abrir a paleta (padrão "f";
   // * /F12/Ctrl+K continuam valendo sempre). Preferência do aparelho (localStorage).
   const [atalhoFuncoes, setAtalhoFuncoes] = useState(() => lerAtalhoFuncoes());
+  // Progresso da divisão "por pessoa" (função 10), por conta: quantas pessoas foram
+  // combinadas e quantas cotas já foram recebidas nesta visita ao caixa — reabrir
+  // "Dividir a conta" pra cobrar a próxima pessoa não pergunta tudo de novo do zero.
+  // Só em memória (nunca precisa sobreviver a um F5): limpo quando a conta fecha.
+  const [progressoDivisao, setProgressoDivisao] = useState({});
   const [ajusteModal, setAjusteModal] = useState(null); // null | desconto | acrescimo | cupom
   const [turnoAberto, setTurnoAberto] = useState(false);
   const [ultimaNota, setUltimaNota] = useState(null); // { documentoId, numero } da última NFC-e emitida nesta sessão (função 33: reimprimir)
@@ -1230,6 +1235,7 @@ export default function CashierPdv({
         endereco: enderecoEmLinha(notaCx.entrega ? notaCx.destinatario?.ender : enderecoDoPedido),
       };
       setSucesso(dadosSucesso);
+      setProgressoDivisao((cur) => { if (!(contaSel.key in cur)) return cur; const { [contaSel.key]: _removido, ...resto } = cur; return resto; });
       // Venda Balcão com impressora marcada (Setor Impressoras): imprime o cupom do
       // cliente sozinho, sem esperar o clique em "Imprimir comprovante". Usa a janela
       // já aberta no clique (vaiAutoImprimirBalcao) — abrir uma nova aqui seria bloqueada.
@@ -1765,6 +1771,13 @@ export default function CashierPdv({
         if (e.key === "Escape") {
           setModal(null);
           setSucesso(null);
+        } else if (sucesso && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          // Tela "Pagamento concluído": P imprime o comprovante principal (completo ou
+          // retirada/entrega), C o cupom simplificado do cliente — agiliza o dia a dia
+          // sem precisar do mouse. Esc (acima) já fecha ("Voltar ao PDV").
+          const tecla = String(e.key).toLowerCase();
+          if (tecla === "p") { e.preventDefault(); imprimirComprovante(sucesso, sucesso.externo ? "entrega" : "completo"); }
+          else if (tecla === "c" && !sucesso.externo) { e.preventDefault(); imprimirComprovante(sucesso, "simplificado"); }
         }
         return;
       }
@@ -2232,8 +2245,16 @@ export default function CashierPdv({
             quantity: it.quantity,
             total: (Number(it.price) || 0) * (Number(it.quantity) || 0) * (1 + (taxaRemovida ? 0 : taxaPct) / 100),
           }))}
-          onAplicar={(valor) => {
+          progresso={progressoDivisao[contaSel.key] || null}
+          onAplicar={(valor, infoPessoas) => {
             setBufferEntrada(valor > 0 ? String(Math.round(valor * 100)) : "");
+            if (infoPessoas) {
+              const key = contaSel.key;
+              setProgressoDivisao((cur) => ({
+                ...cur,
+                [key]: { pessoas: infoPessoas.pessoas, cotasPagas: Math.min(infoPessoas.pessoas, (cur[key]?.cotasPagas || 0) + infoPessoas.cotas) },
+              }));
+            }
             setModal(null);
             setPainelMobile("pagamento");
             notify("success", `Valor de ${formatCurrency(valor)} pronto para receber. Escolha a forma e toque em OK.`);
@@ -2302,6 +2323,7 @@ export default function CashierPdv({
               >
                 <IconImpressora width={16} height={16} />
                 {sucesso.externo ? "Imprimir retirada / entrega" : "Imprimir comprovante completo"}
+                <kbd className="ml-1 rounded border border-[#012E46]/30 bg-white/50 px-1.5 text-[10px]">P</kbd>
               </button>
               {!sucesso.externo && (
                 <button
@@ -2310,10 +2332,11 @@ export default function CashierPdv({
                   className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--pp-border)] text-sm font-black text-[var(--pp-text-body)]"
                 >
                   <IconImpressora width={16} height={16} /> Cupom simplificado do cliente
+                  <kbd className="ml-1 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 text-[10px]">C</kbd>
                 </button>
               )}
-              <button type="button" onClick={() => setSucesso(null)} className="min-h-11 w-full rounded-2xl border border-[var(--pp-border)] text-sm font-black text-[var(--pp-text-body)]">
-                Voltar ao PDV
+              <button type="button" onClick={() => setSucesso(null)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--pp-border)] text-sm font-black text-[var(--pp-text-body)]">
+                Voltar ao PDV <kbd className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 text-[10px]">Esc</kbd>
               </button>
             </div>
           </div>

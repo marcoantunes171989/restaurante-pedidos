@@ -296,6 +296,7 @@ export function htmlCupomClienteSimplificado(ctx = {}) {
     lojaInfo,
     pedidoNumero = "",
     atendimento = "Balcão",
+    mesa = "",
     cliente = "",
     itens = [],
     subtotal = 0,
@@ -313,6 +314,7 @@ export function htmlCupomClienteSimplificado(ctx = {}) {
     ])}
     <div class="row"><span>Pedido</span><span class="b">#${esc(pedidoNumero || "—")}</span></div>
     <div class="row"><span>Data/Hora</span><span>${esc(agoraFmt(dataHora))}</span></div>
+    ${mesa ? `<div class="row"><span>Mesa</span><span class="b">${esc(mesa)}</span></div>` : ""}
     <div class="row"><span>Atendimento</span><span>${esc(atendimento)}</span></div>
     <div class="row"><span>Cliente</span><span>${esc(cliente || "—")}</span></div>
     ${sep()}
