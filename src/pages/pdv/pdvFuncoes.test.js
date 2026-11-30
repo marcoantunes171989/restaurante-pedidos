@@ -1,5 +1,18 @@
-import { describe, it, expect, vi } from "vitest";
-import { catalogoFuncoes, filtrarFuncoes, funcaoPorCodigo, agruparFuncoes, teclaAbrePaleta, normalizarBusca } from "./pdvFuncoes";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import {
+  catalogoFuncoes, filtrarFuncoes, funcaoPorCodigo, agruparFuncoes, teclaAbrePaleta, normalizarBusca,
+  teclaReservada, lerAtalhoFuncoes, salvarAtalhoFuncoes, ATALHO_FUNCOES_PADRAO, CHAVE_ATALHO_FUNCOES,
+} from "./pdvFuncoes";
+
+// Ambiente node (sem jsdom): stub mínimo de localStorage só pra estes testes.
+function stubLocalStorage() {
+  const dados = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (dados.has(k) ? dados.get(k) : null),
+    setItem: (k, v) => dados.set(k, String(v)),
+    removeItem: (k) => dados.delete(k),
+  };
+}
 
 const acao = () => vi.fn();
 const TODAS = ["incluirProduto", "buscar", "transferir", "separar", "observacoes", "historico", "dividir", "desconto", "acrescimo", "alternarTaxa", "cupom", "pontos", "registrarParcial", "identificarCliente", "cpfNaNota", "nfe", "preConta", "comprovante", "cozinha", "reimprimirNfce", "notasEmitidas", "cancelarNfce", "xmls", "cancelarNfe", "fecharConta", "resumoTurno", "mesas", "ajuda", "atalhos"];
@@ -110,5 +123,42 @@ describe("tecla que abre a paleta", () => {
     expect(teclaAbrePaleta(ev("*", { ctrlKey: true }))).toBe(false);
     expect(teclaAbrePaleta(ev("k"))).toBe(false);
     expect(teclaAbrePaleta(null)).toBe(false);
+  });
+  it("atalho configurável (ex.: \"f\") também abre, com a mesma guarda de campo de texto; sem atalho configurado, não muda nada", () => {
+    expect(teclaAbrePaleta(ev("f"), "f")).toBe(true);
+    expect(teclaAbrePaleta(ev("F"), "f")).toBe(true); // maiúscula/minúscula não importa
+    expect(teclaAbrePaleta(ev("f", { target: { tagName: "INPUT" } }), "f")).toBe(false); // digitando num campo, não abre
+    expect(teclaAbrePaleta(ev("g"), "f")).toBe(false); // tecla diferente da configurada
+    expect(teclaAbrePaleta(ev("f"))).toBe(false); // sem atalho configurado (2º argumento ausente) = comportamento antigo
+  });
+});
+
+describe("atalho configurável da paleta (localStorage no aparelho)", () => {
+  beforeEach(() => { stubLocalStorage(); });
+  it("teclas reservadas (F1–F6, F12, Esc, Enter, Tab, setas) nunca podem virar o atalho", () => {
+    for (const t of ["F1", "f5", "F12", "Escape", "Enter", "Tab", "ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"]) {
+      expect(teclaReservada(t)).toBe(true);
+    }
+    expect(teclaReservada("f")).toBe(false);
+    expect(teclaReservada("x")).toBe(false);
+  });
+  it("sem nada salvo, o padrão é \"f\"", () => {
+    expect(lerAtalhoFuncoes()).toBe(ATALHO_FUNCOES_PADRAO);
+  });
+  it("salvar e ler faz o round-trip (minúsculo, sem acento)", () => {
+    expect(salvarAtalhoFuncoes("G")).toBe(true);
+    expect(lerAtalhoFuncoes()).toBe("g");
+    expect(localStorage.getItem(CHAVE_ATALHO_FUNCOES)).toBe("g");
+  });
+  it("recusa tecla reservada, vazia ou de mais de 1 caractere — não salva nem apaga o que já estava", () => {
+    salvarAtalhoFuncoes("g");
+    expect(salvarAtalhoFuncoes("F1")).toBe(false);
+    expect(salvarAtalhoFuncoes("")).toBe(false);
+    expect(salvarAtalhoFuncoes("ab")).toBe(false);
+    expect(lerAtalhoFuncoes()).toBe("g"); // continua o que já estava salvo
+  });
+  it("valor salvo inválido (de uma versão antiga, por exemplo) cai no padrão ao ler", () => {
+    localStorage.setItem(CHAVE_ATALHO_FUNCOES, "F1");
+    expect(lerAtalhoFuncoes()).toBe(ATALHO_FUNCOES_PADRAO);
   });
 });

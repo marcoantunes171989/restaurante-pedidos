@@ -9,7 +9,7 @@ import PdvCanalGrid from "./PdvCanalGrid";
 import PdvDeliveryStrip from "./PdvDeliveryStrip";
 import PdvPaymentPanel from "./PdvPaymentPanel";
 import PdvPaletaFuncoes from "./PdvPaletaFuncoes";
-import { catalogoFuncoes, teclaAbrePaleta } from "./pdvFuncoes";
+import { catalogoFuncoes, teclaAbrePaleta, lerAtalhoFuncoes, salvarAtalhoFuncoes } from "./pdvFuncoes";
 import PdvPassos from "./PdvPassos";
 import PdvPassoFechar from "./PdvPassoFechar";
 import PdvBarraAcao from "./PdvBarraAcao";
@@ -180,6 +180,9 @@ export default function CashierPdv({
   const [ajudaAberta, setAjudaAberta] = useState(false);
   // Novo layout: paleta de funções (*), passo da conta (Produtos → Pagamento → Fechar), modal de ajuste (desconto/acréscimo/cupom) e resumo do turno.
   const [paletaAberta, setPaletaAberta] = useState(false);
+  // Atalho de 1 tecla configurável pelo operador pra abrir a paleta (padrão "f";
+  // * /F12/Ctrl+K continuam valendo sempre). Preferência do aparelho (localStorage).
+  const [atalhoFuncoes, setAtalhoFuncoes] = useState(() => lerAtalhoFuncoes());
   const [ajusteModal, setAjusteModal] = useState(null); // null | desconto | acrescimo | cupom
   const [turnoAberto, setTurnoAberto] = useState(false);
   const [ultimaNota, setUltimaNota] = useState(null); // { documentoId, numero } da última NFC-e emitida nesta sessão (função 33: reimprimir)
@@ -1738,8 +1741,8 @@ export default function CashierPdv({
 
   useEffect(() => {
     function onKey(e) {
-      // Paleta de funções: * (teclado numérico), F12 ou Ctrl+K. Com ela ou o modal de ajuste abertos, as demais teclas são deles.
-      if (teclaAbrePaleta(e)) {
+      // Paleta de funções: * (teclado numérico), F12, Ctrl+K ou o atalho configurável (ex.: "f"). Com ela ou o modal de ajuste abertos, as demais teclas são deles.
+      if (teclaAbrePaleta(e, atalhoFuncoes)) {
         e.preventDefault();
         if (!paletaAberta && !ajudaAberta && !modal && !ajusteModal && !sucesso && !excluirPendente) setPaletaAberta(true);
         return;
@@ -2255,6 +2258,8 @@ export default function CashierPdv({
       <PdvPaletaFuncoes
         aberta={paletaAberta}
         funcoes={funcoesPdv}
+        atalho={atalhoFuncoes}
+        onAtalhoChange={(tecla) => { if (salvarAtalhoFuncoes(tecla)) { setAtalhoFuncoes(tecla); notify("success", `Atalho da paleta: tecla "${tecla.toUpperCase()}".`); } }}
         onFechar={() => setPaletaAberta(false)}
         onExecutar={(f) => { setPaletaAberta(false); f.executar(); }}
         onBloqueada={(txt) => notify("error", txt)}
