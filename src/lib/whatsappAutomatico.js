@@ -27,6 +27,8 @@ export const whatsappAutomaticoApi = {
   devolver: (lojaId, conversaId) => chamar("devolver", lojaId, { conversa_id: conversaId }),
   marcarLida: (lojaId, conversaId) => chamar("marcar_lida", lojaId, { conversa_id: conversaId }),
   enviarStatus: (lojaId, pedidoId) => chamar("enviar_status", lojaId, { pedido_id: pedidoId }),
+  // Cozinha tentou liberar pedido de retirada/entrega ainda não pago: lembrete amigável ao cliente.
+  lembrarPagamento: (lojaId, pedidoId) => chamar("lembrar_pagamento", lojaId, { pedido_id: pedidoId }),
   conversas: async (lojaId, limite = 200) => {
     const { data, error } = await supabase
       .from("tab_whatsapp_conversa")

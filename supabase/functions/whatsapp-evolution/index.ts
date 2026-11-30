@@ -30,6 +30,7 @@ import {
   nomeInstancia, lojaDaInstancia, normalizarTelefone, telefoneDoPedido, totalItens,
   previaMensagem, limparModelos, limparRespostasRapidas,
   statusNormalizado, pedidoDaMensagem, textoPedidoConfirmado,
+  pedidoAguardandoPagamento, textoLembretePagamento,
 } from "./robo.js";
 import {
   montarCardapioTexto, montarSystemPrompt, montarContextoTurno, conversarComIA,
@@ -355,6 +356,33 @@ async function webhookEvolution(req: Request, url: URL) {
   return json({ ok: true, ia: true });
 }
 
+// ── lembrete de pagamento pendente ───────────────────────────
+const LEMBRETE_PAGAMENTO_MIN = 15; // no máximo 1 lembrete a cada 15 min por pedido
+
+async function lembrarPagamento(lojaId: number, pedidoId: string) {
+  if (!pedidoId) return json({ error: "Pedido não informado." }, 400);
+  const cfg = await lerConfig(lojaId);
+  if (!cfg || cfg.status !== "conectado" || !cfg.avisos_ativos) return json({ ok: true, enviado: false, motivo: "whatsapp desligado" });
+  const { data: pedido } = await admin.from("tab_pedidos").select("*").eq("id", pedidoId).eq("loja_id", lojaId).maybeSingle();
+  if (!pedido) return json({ error: "Pedido não encontrado." }, 404);
+  if (!pedidoAguardandoPagamento(pedido)) return json({ ok: true, enviado: false, motivo: "pedido já pago ou não é retirada/entrega" });
+  const tel = normalizarTelefone(pedido.cliente_telefone);
+  if (tel.length < 12) return json({ ok: true, enviado: false, motivo: "pedido sem telefone" });
+
+  const { data: ultimo } = await admin.from("tab_whatsapp_aviso_enviado").select("enviado_em")
+    .eq("pedido_id", pedidoId).eq("status", "pagamento_pendente").maybeSingle();
+  if (ultimo && Date.now() - new Date(ultimo.enviado_em).getTime() < LEMBRETE_PAGAMENTO_MIN * 60_000) {
+    return json({ ok: true, enviado: false, motivo: "lembrete enviado há pouco", jaAvisado: true });
+  }
+  await admin.from("tab_whatsapp_aviso_enviado")
+    .upsert({ pedido_id: pedidoId, status: "pagamento_pendente", loja_id: lojaId, enviado_em: new Date().toISOString() }, { onConflict: "pedido_id,status" });
+
+  const texto = textoLembretePagamento({ pedido, loja: await lerLoja(lojaId), modelos: cfg.modelos });
+  const conversa = await conversaDe(lojaId, `${tel}@s.whatsapp.net`, tel, pedido.cliente || "");
+  await enviar(cfg, conversa, texto, "aviso", pedidoId);
+  return json({ ok: true, enviado: true });
+}
+
 // ── painel admin ─────────────────────────────────────────────
 async function painel(req: Request, body: Record<string, any>) {
   const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
@@ -364,6 +392,17 @@ async function painel(req: Request, body: Record<string, any>) {
   const lojaId = Number(body.loja_id);
   if (!lojaId) return json({ error: "Loja não informada." }, 400);
   const comoUsuario = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false } });
+
+  // Lembrete de pagamento: disparado pela COZINHA ao tentar liberar um pedido
+  // não pago — basta ser usuário da loja (ou super admin), não precisa ser gestor.
+  if (body.acao === "lembrar_pagamento") {
+    const [{ data: superAdmin }, { data: lojaDoUsuario }] = await Promise.all([
+      comoUsuario.rpc("app_is_super"), comoUsuario.rpc("app_loja_id"),
+    ]);
+    if (superAdmin !== true && Number(lojaDoUsuario) !== lojaId) return json({ error: "Sem permissão nesta loja." }, 403);
+    return await lembrarPagamento(lojaId, String(body.pedido_id || ""));
+  }
+
   const { data: pode } = await comoUsuario.rpc("app_pp_gestor_da_loja", { p_loja_id: lojaId });
   if (pode !== true) return json({ error: "Sem permissão para configurar o WhatsApp desta loja." }, 403);
 
