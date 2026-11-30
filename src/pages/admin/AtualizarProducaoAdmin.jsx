@@ -7,8 +7,10 @@ import {
 import { PageHeader, PrimeButton } from "../../components/Prime";
 import { supabase } from "../../lib/supabase.js";
 import {
+  agendamentoMinimoValido,
   agendar,
-  AGENDAMENTO_FOLGA_MIN_MS,
+  brasiliaDatetimeLocal,
+  AGENDAMENTO_FOLGA_CLIENTE_MS,
   buscarPreflight,
   buscarScriptMigration,
   buscarStatus,
@@ -50,16 +52,6 @@ function hora(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
   return d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "America/Sao_Paulo" });
-}
-
-// Horário de Brasília como string p/ <input type="datetime-local"> (sem lib de datas).
-function brasiliaDatetimeLocal(offsetMs = 0) {
-  const d = new Date(Date.now() + offsetMs);
-  const fmt = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false,
-  });
-  const p = fmt.formatToParts(d).reduce((acc, x) => { acc[x.type] = x.value; return acc; }, {});
-  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 }
 
 async function copiar(texto) {
@@ -573,12 +565,8 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
 
   // Revalida a antecedência mínima no momento do clique — o atributo `min` do
   // input não impede o clique no botão, só dá a dica visual no seletor nativo.
-  function agendarQuandoValido(valor) {
-    return !!valor && valor >= brasiliaDatetimeLocal(AGENDAMENTO_FOLGA_MIN_MS);
-  }
-
   function pedirConfirmacaoAgendar() {
-    if (!agendarQuandoValido(agendarQuando)) {
+    if (!agendamentoMinimoValido(agendarQuando)) {
       setAgendarErro("Escolha um horário com pelo menos 5 minutos de antecedência.");
       return;
     }
@@ -588,7 +576,7 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
 
   async function confirmarAgendarPublicacao() {
     setConfirmarAgendar(false);
-    if (!agendarQuandoValido(agendarQuando)) {
+    if (!agendamentoMinimoValido(agendarQuando)) {
       setAgendarErro("Escolha um horário com pelo menos 5 minutos de antecedência.");
       return;
     }
@@ -793,7 +781,7 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
             <p className="mt-1 text-sm text-[var(--pp-text-muted)]">Escolha quando a versão {curto(preflight?.targetSha)} deve ir para produção, no horário de Brasília.</p>
             <label className="mt-3 block text-sm">
               <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Data e hora</span>
-              <input type="datetime-local" value={agendarQuando} min={brasiliaDatetimeLocal(AGENDAMENTO_FOLGA_MIN_MS)}
+              <input type="datetime-local" value={agendarQuando} min={brasiliaDatetimeLocal(AGENDAMENTO_FOLGA_CLIENTE_MS)}
                 onChange={(e) => { setAgendarQuando(e.target.value); setAgendarErro(""); }}
                 className="w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]" />
               <span className="mt-1 block text-[11px] text-[var(--pp-text-muted)]">Mínimo de 5 minutos a partir de agora.</span>

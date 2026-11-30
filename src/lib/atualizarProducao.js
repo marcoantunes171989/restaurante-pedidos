@@ -13,6 +13,29 @@ export const INTERVALO_PREFLIGHT_MS = 20000;
 // Mesmo mínimo exigido pelo servidor (api/releases.js → parseScheduledAt,
 // server/release-core.js → MIN_SCHEDULE_LEAD_MS). Mantenha os dois em sincronia.
 export const AGENDAMENTO_FOLGA_MIN_MS = 5 * 60_000;
+// +60s de folga sobre o mínimo do servidor: o <input type="datetime-local">
+// só tem precisão de minuto (trunca os segundos). Sem essa margem, perto da
+// virada do minuto o horário sugerido/aceito no cliente cai a poucos segundos
+// do mínimo real e o servidor recusa (INVALID_SCHEDULE_TIME) mesmo com a tela
+// já validando como ok.
+export const AGENDAMENTO_FOLGA_CLIENTE_MS = AGENDAMENTO_FOLGA_MIN_MS + 60_000;
+
+// Horário de Brasília como string p/ <input type="datetime-local"> (sem lib de datas).
+export function brasiliaDatetimeLocal(offsetMs = 0, agoraMs = Date.now()) {
+  const d = new Date(agoraMs + offsetMs);
+  const fmt = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false,
+  });
+  const p = fmt.formatToParts(d).reduce((acc, x) => { acc[x.type] = x.value; return acc; }, {});
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+// Valida o valor do <input type="datetime-local"> de agendamento com a mesma
+// folga que o cliente oferece (AGENDAMENTO_FOLGA_CLIENTE_MS) — usado tanto no
+// atributo `min` do input quanto na revalidação no clique de "Agendar".
+export function agendamentoMinimoValido(valorLocal, agoraMs = Date.now()) {
+  return !!valorLocal && valorLocal >= brasiliaDatetimeLocal(AGENDAMENTO_FOLGA_CLIENTE_MS, agoraMs);
+}
 
 async function tokenSessao() {
   const { data } = await supabase.auth.getSession();

@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("./supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 
-const { etapasDaRelease, podePublicar, textoErro, chamarReleases } = await import("./atualizarProducao");
+const {
+  agendamentoMinimoValido, brasiliaDatetimeLocal, etapasDaRelease, podePublicar, textoErro, chamarReleases,
+  AGENDAMENTO_FOLGA_MIN_MS, AGENDAMENTO_FOLGA_CLIENTE_MS,
+} = await import("./atualizarProducao");
 
 const pronto = {
   releaseReady: true,
@@ -44,5 +47,38 @@ describe("atualizar produção — regras da tela", () => {
     expect(r.httpStatus).toBe(401);
     expect(fetchSpy).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+
+  // RELEASE-AUTO-06C: o <input type="datetime-local"> só tem precisão de
+  // minuto — a folga do cliente precisa de +1min sobre a do servidor
+  // (server/release-core.js → MIN_SCHEDULE_LEAD_MS), senão perto da virada
+  // do minuto o horário aceito na tela cai a poucos segundos do mínimo real
+  // e o servidor recusa (INVALID_SCHEDULE_TIME) mesmo com a tela validando ok.
+  describe("agendamento — folga mínima (precisão de minuto)", () => {
+    it("AGENDAMENTO_FOLGA_CLIENTE_MS tem pelo menos +60s sobre o mínimo do servidor", () => {
+      expect(AGENDAMENTO_FOLGA_CLIENTE_MS).toBeGreaterThanOrEqual(AGENDAMENTO_FOLGA_MIN_MS + 60_000);
+    });
+
+    it("o horário mínimo aceito pelo cliente, enviado ao servidor, sempre passa na checagem do servidor", () => {
+      // server/release-core.js → parseScheduledAt: ok só se date.getTime() > nowMs + MIN_SCHEDULE_LEAD_MS.
+      const servidorAceita = (scheduledAtUtc, nowMs) => new Date(scheduledAtUtc).getTime() > nowMs + AGENDAMENTO_FOLGA_MIN_MS;
+      // Varre todo o segundo (pior caso: agora = XX:XX:59.900, bem na virada do minuto).
+      for (const seg of [0, 1, 29, 30, 59, 59.9]) {
+        const agoraMs = Date.parse("2026-06-15T13:00:00.000Z") + seg * 1000; // 10:00:00 em -03:00 + seg
+        const minStr = brasiliaDatetimeLocal(AGENDAMENTO_FOLGA_CLIENTE_MS, agoraMs);
+        expect(agendamentoMinimoValido(minStr, agoraMs)).toBe(true);
+        const scheduledAtUtc = `${minStr}:00-03:00`;
+        expect(servidorAceita(scheduledAtUtc, agoraMs)).toBe(true);
+      }
+    });
+
+    it("recusa um horário anterior ao mínimo e aceita um bem à frente", () => {
+      const agoraMs = Date.parse("2026-06-15T13:00:00.000Z");
+      const passado = brasiliaDatetimeLocal(-60_000, agoraMs);
+      expect(agendamentoMinimoValido(passado, agoraMs)).toBe(false);
+      const folgado = brasiliaDatetimeLocal(10 * 60_000, agoraMs);
+      expect(agendamentoMinimoValido(folgado, agoraMs)).toBe(true);
+      expect(agendamentoMinimoValido("", agoraMs)).toBe(false);
+    });
   });
 });
