@@ -654,18 +654,22 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   TEMA DO PDV (.pdv-tema) — escopo EXCLUSIVO da tela de caixa. Duas
-   decisões de design vivem aqui e não vazam para o resto do app:
+   TEMA DO PDV (.pdv-tema) — escopo EXCLUSIVO da tela de caixa. Decisões
+   de design que vivem aqui e não vazam para o resto do app:
    1) fundo CLEAN: sai o bege quente, entra branco com neutros frios de
       apoio — o produto (comida/valores) fica sendo a única cor forte;
-   2) laranja MAIS CLARO: a ação continua laranja, porém num tom aberto
-      que não compete com os status das mesas (verde/amarelo).
+   2) cor de AÇÃO = AZUL PETRÓLEO (#012E46) com texto/ícone BRANCO — o
+      mesmo padrão do painel admin (skill admin-acao-petroleo), aplicado
+      aqui ao caixa a pedido do usuário (2026-12-01): combina melhor com
+      o branco do fundo. O laranja da marca continua em DETALHES (bordas,
+      fundos suaves tipo o botão "Funções", badges "Auto: X") — só o
+      preenchimento SÓLIDO (.btn-laranja, botões de ação) vira petróleo.
    Texto sobre fundo claro segue usando --pp-primary-text (AA).
    ══════════════════════════════════════════════════════════════════ */
 .pdv-tema {
-  --pp-primary: #F38525;
-  --pp-primary-hover: #F38525;
-  --pp-primary-soft: rgba(243, 133, 37, 0.12);
+  --pp-primary: #012E46;
+  --pp-primary-hover: #012E46;
+  --pp-primary-soft: rgba(1, 46, 70, 0.08);
   --pp-primary-text: #012E46;
   --pp-bg: #FFFFFF;
   --pp-surface: #FFFFFF;
@@ -674,20 +678,29 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
   --pp-text-body: #52606D;
   --pp-text-muted: #7B8794;
 }
-.pdv-tema .btn-laranja {
-  background-image: none;
-  background-color: #F38525;
-  color: #012E46;
+/* Preenchimento SÓLIDO de ação (classe .btn-laranja e bg-[#F38525] inline)
+   → petróleo sólido + texto BRANCO. Bordas, fundos suaves e texto-só em
+   laranja (detalhes) NÃO são tocados aqui de propósito. */
+.pdv-tema .btn-laranja,
+.pdv-tema [class~="bg-[#F38525]"] {
+  background-image: none !important;
+  background-color: #012E46 !important;
+  color: #FFFFFF !important;
   text-shadow: none;
 }
-.pdv-tema .btn-laranja:hover:not(:disabled):not([aria-disabled="true"]) {
-  background-image: none;
-  background-color: #F38525;
+.pdv-tema [class~="bg-[#F38525]"] > * {
+  color: #FFFFFF !important;
+}
+.pdv-tema .btn-laranja:hover:not(:disabled):not([aria-disabled="true"]),
+.pdv-tema [class~="bg-[#F38525]"]:hover:not(:disabled):not([aria-disabled="true"]) {
+  background-image: none !important;
+  background-color: #012E46 !important;
   opacity: 0.92;
 }
-.pdv-tema .btn-laranja:active:not(:disabled):not([aria-disabled="true"]) {
-  background-image: none;
-  background-color: #F38525;
+.pdv-tema .btn-laranja:active:not(:disabled):not([aria-disabled="true"]),
+.pdv-tema [class~="bg-[#F38525]"]:active:not(:disabled):not([aria-disabled="true"]) {
+  background-image: none !important;
+  background-color: #012E46 !important;
   filter: brightness(0.95);
 }
 
