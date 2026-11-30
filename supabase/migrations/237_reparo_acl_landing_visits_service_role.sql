@@ -41,6 +41,9 @@
 --    - colunas, índices, RLS, policies
 --    - anon/authenticated (permanecem revogados)
 --    - qualquer outra tabela/função
+--
+--  Rollback:
+--    revoke select, insert, update, delete on public.tab_landing_visits from service_role;
 -- ════════════════════════════════════════════════════════════
 
 begin;
