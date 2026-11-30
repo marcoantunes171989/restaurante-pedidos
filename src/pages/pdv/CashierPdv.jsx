@@ -68,6 +68,7 @@ import { pontosDaVenda, pontosDoCliente, reaisDosPontos } from "../../lib/fideli
 import { useParametrosCaixa } from "../../hooks/useParametrosCaixa";
 import {
   abrirCupomTermico,
+  escreverCupomTermico,
   htmlComprovanteCompletoPagamento,
   htmlComprovanteEntregaRetirada,
   htmlConferenciaMesa,
@@ -1120,7 +1121,13 @@ export default function CashierPdv({
     const vaiAutoImprimirNota = notaCx.modelo === 55 ? (nfeNaLoja && autoImprimeNfe) : (nfceNaLoja && notaCx.modelo === 65);
     const janelaNota = vaiAutoImprimirNota ? abrirJanelaDeImpressao() : null;
     if (vaiAutoImprimirNota && !janelaNota) notify("error", `Permita pop-ups para a ${notaCx.modelo === 55 ? "NF-e" : "NFC-e"} imprimir sozinha. Use o botão Imprimir nota fiscal ao final.`);
+    // Venda Balcão: mesma regra da NFC-e/NF-e — a janela precisa abrir AGORA (no clique), senão o
+    // navegador bloqueia o pop-up depois do "await" da baixa do pagamento.
+    const vaiAutoImprimirBalcao = notaCx.balcao === true && autoImprimeVendaBalcao;
+    const janelaBalcao = vaiAutoImprimirBalcao ? abrirJanelaDeImpressao() : null;
+    if (vaiAutoImprimirBalcao && !janelaBalcao) notify("error", "Permita pop-ups para o cupom da Venda Balcão imprimir sozinho. Use o botão Imprimir comprovante ao final.");
     let janelaNotaEmUso = false;
+    let janelaBalcaoEmUso = false;
     const contaKey = contaSel.key;
     const mesaFechada = contaSel.mesa;
     try {
@@ -1222,9 +1229,11 @@ export default function CashierPdv({
       };
       setSucesso(dadosSucesso);
       // Venda Balcão com impressora marcada (Setor Impressoras): imprime o cupom do
-      // cliente sozinho, sem esperar o clique em "Imprimir comprovante".
-      if (balcao && vendaGravada && autoImprimeVendaBalcao) {
-        imprimirComprovante(dadosSucesso, "simplificado");
+      // cliente sozinho, sem esperar o clique em "Imprimir comprovante". Usa a janela
+      // já aberta no clique (vaiAutoImprimirBalcao) — abrir uma nova aqui seria bloqueada.
+      if (balcao && vendaGravada && janelaBalcao) {
+        janelaBalcaoEmUso = true;
+        imprimirComprovante(dadosSucesso, "simplificado", janelaBalcao);
       }
       if (emiteNota) {
         const atualizarNota = (n) => setSucesso((cur) => (cur && cur.codigo === codigoPagamento ? { ...cur, notaFiscal: n } : cur));
@@ -1308,6 +1317,7 @@ export default function CashierPdv({
       notify("error", "Não foi possível finalizar o pagamento: " + (err?.message || "tente novamente."));
     } finally {
       if (!janelaNotaEmUso) fecharJanelaDeImpressao(janelaNota); // venda não emitiu nota (erro, recusa, loja sem emissão): não deixa janela em branco
+      if (!janelaBalcaoEmUso) fecharJanelaDeImpressao(janelaBalcao); // venda recusada/sem gravar: não deixa a janela do cupom em branco
       processandoRef.current = false;
       setProcessando(false);
     }
@@ -1435,8 +1445,12 @@ export default function CashierPdv({
     else auditar("imprimir_nota_fiscal", "comanda", null, { numero: nota.numero ?? null });
   }
 
-  /** Após pagamento: comprovante completo (2), simplificado (1) ou retirada/entrega (6). */
-  function imprimirComprovante(dados, variante = "completo") {
+  /**
+   * Após pagamento: comprovante completo (2), simplificado (1) ou retirada/entrega (6).
+   * `janela`: quando já foi aberta no clique (impressão automática da Venda Balcão,
+   * migration 241) — abrir uma nova aqui seria bloqueada, pois já não é mais o clique.
+   */
+  function imprimirComprovante(dados, variante = "completo", janela = null) {
     if (!dados) return;
     const itens = dados.itens || [];
     const base = {
@@ -1490,7 +1504,7 @@ export default function CashierPdv({
       titulo = `Pagamento · ${base.pedidoNumero}`;
       html = htmlComprovanteCompletoPagamento(base);
     }
-    const ok = abrirCupomTermico(titulo, html);
+    const ok = janela ? escreverCupomTermico(janela, titulo, html) : abrirCupomTermico(titulo, html);
     if (!ok) notify("error", "Permita pop-ups para imprimir na impressora de cupom.");
   }
 

@@ -210,16 +210,24 @@ body{font-family:'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-seri
 @media print{body{padding:2.5mm 2mm}}
 `;
 
-/** Abre janela de impressão térmica 80mm e dispara o print. */
-export function abrirCupomTermico(tituloDoc, corpoHtml) {
-  const j = window.open("", "_blank", "width=420,height=720");
-  if (!j) return false;
-  j.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${esc(tituloDoc)}</title>
+/** Escreve o cupom térmico numa janela JÁ ABERTA (abrirJanelaDeImpressao) e dispara o print. */
+export function escreverCupomTermico(janela, tituloDoc, corpoHtml) {
+  if (!janela) return false;
+  try {
+    janela.document.open();
+    janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${esc(tituloDoc)}</title>
 <style>${CSS_TERMICO}</style></head><body>${corpoHtml}
 <script>window.onload=function(){window.print();setTimeout(function(){window.close()},400);}</scr` + `ipt>
 </body></html>`);
-  j.document.close();
-  return true;
+    janela.document.close();
+    return true;
+  } catch { return false; } // janela fechada pelo usuário antes de a venda terminar
+}
+
+/** Abre janela de impressão térmica 80mm e dispara o print. */
+export function abrirCupomTermico(tituloDoc, corpoHtml) {
+  const j = window.open("", "_blank", "width=420,height=720");
+  return escreverCupomTermico(j, tituloDoc, corpoHtml);
 }
 
 function linhaItemSimples(it) {
