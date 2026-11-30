@@ -1924,10 +1924,10 @@ export default function CashierPdv({
         totalLabel={temConta ? formatCurrency(totalSel) : ""}
       />
 
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         {/* Esquerda — escolher a conta: Mesa / Delivery / Comanda / Cliente / Pedido */}
         <main
-          className={`${painelMobile === "salao" ? "flex" : "hidden"} min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--pp-surface)] p-2 sm:p-2.5 lg:flex lg:p-3`}
+          className={`${painelMobile === "salao" ? "flex" : "hidden"} min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--pp-surface)] p-2 sm:p-2.5 md:flex md:p-3`}
         >
           {canal === "mesa" && (
             <PdvMesasGrid
@@ -1988,7 +1988,7 @@ export default function CashierPdv({
         <section
           aria-label="Conta"
           data-testid="painel-conta"
-          className={`${painelMobile === "salao" ? "hidden" : "flex min-h-0 flex-1"} min-w-0 flex-col overflow-hidden border-t border-[var(--pp-border)] bg-[var(--pp-surface)] lg:flex lg:w-[360px] lg:flex-none lg:border-l lg:border-t-0 xl:w-[420px]`}
+          className={`${painelMobile === "salao" ? "hidden" : "flex min-h-0 flex-1"} min-w-0 flex-col overflow-hidden border-t border-[var(--pp-border)] bg-[var(--pp-surface)] md:flex md:w-[320px] md:flex-none md:border-l md:border-t-0 lg:w-[360px] xl:w-[420px]`}
         >
           <div className="shrink-0 border-b border-[var(--pp-border)] p-2">
             <PdvPassos
