@@ -28,6 +28,8 @@ import {
   lerWebhook, roboPausado, pausaAte, detectarIntencao, linkCardapio, textoBoasVindas,
   textoStatusPedidos, textoAvisoStatus, historicoAtual, acrescentarHistorico,
   nomeInstancia, lojaDaInstancia, normalizarTelefone, telefoneDoPedido, totalItens,
+  previaMensagem, limparModelos, limparRespostasRapidas,
+  statusNormalizado, pedidoDaMensagem, textoPedidoConfirmado,
 } from "./robo.js";
 import {
   montarCardapioTexto, montarSystemPrompt, montarContextoTurno, conversarComIA,
@@ -114,6 +116,19 @@ async function registrarMensagem(m: Record<string, unknown>) {
     if ((error as { code?: string }).code === "23505") return null; // já registrada (webhook repetido)
     throw new Error(error.message);
   }
+  // Resumo da conversa para a caixa de entrada do atendimento (migration 243).
+  if (m.conversa_id && m.origem !== "sistema") {
+    const entrada = m.direcao === "entrada";
+    let naoLidas: number | undefined;
+    if (entrada) {
+      const { data: c } = await admin.from("tab_whatsapp_conversa").select("nao_lidas").eq("id", m.conversa_id).maybeSingle();
+      naoLidas = (Number(c?.nao_lidas) || 0) + 1;
+    }
+    await admin.from("tab_whatsapp_conversa").update({
+      ultima_previa: previaMensagem(String(m.texto || "")), ultima_direcao: m.direcao, ultima_msg_em: new Date().toISOString(),
+      ...(naoLidas != null ? { nao_lidas: naoLidas } : {}),
+    }).eq("id", m.conversa_id);
+  }
   return data;
 }
 
@@ -129,7 +144,8 @@ async function enviar(cfg: { loja_id: number; instancia: string }, conversa: { i
 async function eventoPedido(body: { pedido_id?: string; loja_id?: number; status?: string }) {
   const lojaId = Number(body.loja_id);
   const pedidoId = String(body.pedido_id || "");
-  const status = String(body.status || "");
+  // "recebido" (status atual de pedido novo) e "pendente" (antigo) são o mesmo aviso.
+  const status = statusNormalizado(String(body.status || ""));
   if (!lojaId || !pedidoId || !status) return json({ ok: false, motivo: "payload" }, 400);
   const cfg = await lerConfig(lojaId);
   if (!cfg || cfg.status !== "conectado" || !cfg.avisos_ativos) return json({ ok: true, ignorado: "whatsapp desligado" });
@@ -140,7 +156,7 @@ async function eventoPedido(body: { pedido_id?: string; loja_id?: number; status
   if (tel.length < 12) return json({ ok: true, ignorado: "telefone" });
 
   const loja = await lerLoja(lojaId);
-  const texto = textoAvisoStatus({ status, pedido, loja });
+  const texto = textoAvisoStatus({ status, pedido, loja, modelos: cfg.modelos });
   if (!texto) return json({ ok: true, ignorado: "status sem aviso" });
 
   const { error: dup } = await admin.from("tab_whatsapp_aviso_enviado").insert({ pedido_id: pedidoId, status, loja_id: lojaId });
@@ -165,9 +181,17 @@ async function webhookEvolution(req: Request, url: URL) {
   const cfg = await lerConfig(lojaId);
   if (!cfg || cfg.instancia !== instancia) return json({ ok: true, ignorado: "sem config" });
 
+  if (ev.tipo === "qrcode") {
+    // QR novo gerado pela própria Evolution: o painel lê daqui (não chama /connect,
+    // que recriaria a sessão no meio do pareamento).
+    if (ev.base64 && cfg.status !== "conectado") {
+      await gravarConfig(lojaId, { status: "aguardando_qr", qr_base64: ev.base64, qr_atualizado_em: new Date().toISOString() });
+    }
+    return json({ ok: true });
+  }
   if (ev.tipo === "conexao") {
     if (ev.estado === "open") {
-      await gravarConfig(lojaId, { status: "conectado", conectado_em: new Date().toISOString(), ...(ev.numero ? { numero_conectado: ev.numero } : {}) });
+      await gravarConfig(lojaId, { status: "conectado", conectado_em: new Date().toISOString(), qr_base64: null, ...(ev.numero ? { numero_conectado: ev.numero } : {}) });
     } else if (ev.estado === "close") {
       await gravarConfig(lojaId, { status: "desconectado" });
     }
@@ -182,10 +206,13 @@ async function webhookEvolution(req: Request, url: URL) {
   const conversa = await conversaDe(lojaId, ev.jid, ev.telefone, ev.deMim ? "" : ev.nome);
 
   if (ev.deMim) {
-    // Eco do que o robô mandou ou atendente digitando no celular da loja?
+    // Eco do que o sistema mandou (robô, IA, aviso ou atendente pelo painel) ou
+    // alguém da equipe digitando no celular da loja? Eco = mesma mensagem de saída
+    // dos últimos 2 min ainda sem id da Evolution (ou com este mesmo id).
     const doisMin = new Date(Date.now() - 120_000).toISOString();
     const { data: eco } = await admin.from("tab_whatsapp_mensagem").select("id, evolution_id")
-      .eq("conversa_id", conversa.id).eq("direcao", "saida").neq("origem", "atendente").eq("texto", ev.texto)
+      .eq("conversa_id", conversa.id).eq("direcao", "saida").eq("texto", ev.texto)
+      .or(ev.id ? `evolution_id.is.null,evolution_id.eq.${ev.id.replace(/[^A-Za-z0-9_-]/g, "")}` : "evolution_id.is.null")
       .gte("criado_em", doisMin).order("id", { ascending: false }).limit(1).maybeSingle();
     if (eco) {
       if (!eco.evolution_id && ev.id) await admin.from("tab_whatsapp_mensagem").update({ evolution_id: ev.id }).eq("id", eco.id);
@@ -218,6 +245,17 @@ async function webhookEvolution(req: Request, url: URL) {
   if (ev.semTexto) {
     await enviar(cfg, conversa, `Ainda não consigo ouvir áudios nem ver imagens por aqui. 🙏 Pode escrever o que deseja? Se preferir, peça pelo cardápio: ${link}`, "robo");
     return json({ ok: true });
+  }
+
+  // Resumo que o cardápio digital abre no WhatsApp do cliente ("*PEDIDO PED-123*"):
+  // confirma o pedido com a situação atual em vez de mandar as boas-vindas de novo.
+  const idDoResumo = pedidoDaMensagem(ev.texto);
+  if (idDoResumo) {
+    const { data: ped } = await admin.from("tab_pedidos").select("id, status, cliente_telefone").eq("id", idDoResumo).eq("loja_id", lojaId).maybeSingle();
+    if (ped) {
+      await enviar(cfg, conversa, textoPedidoConfirmado({ pedido: ped, loja }), "robo", ped.id);
+      return json({ ok: true, pedido: ped.id });
+    }
   }
 
   const usarIA = cfg.ia_ativa && ANTHROPIC_API_KEY;
@@ -326,7 +364,7 @@ async function painel(req: Request, body: Record<string, any>) {
   const lojaId = Number(body.loja_id);
   if (!lojaId) return json({ error: "Loja não informada." }, 400);
   const comoUsuario = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false } });
-  const { data: pode } = await comoUsuario.rpc("app_pode_gerir_loja", { p_loja_id: lojaId });
+  const { data: pode } = await comoUsuario.rpc("app_pp_gestor_da_loja", { p_loja_id: lojaId });
   if (pode !== true) return json({ error: "Sem permissão para configurar o WhatsApp desta loja." }, 403);
 
   const instancia = nomeInstancia(PREFIXO, lojaId);
@@ -335,22 +373,33 @@ async function painel(req: Request, body: Record<string, any>) {
     status: c.status, numero_conectado: c.numero_conectado, robo_ativo: c.robo_ativo, ia_ativa: c.ia_ativa,
     pedido_pelo_chat: c.pedido_pelo_chat, avisos_ativos: c.avisos_ativos, mensagem_boas_vindas: c.mensagem_boas_vindas || "",
     conectado_em: c.conectado_em, ia_disponivel: Boolean(ANTHROPIC_API_KEY),
+    modelos: c.modelos || {}, respostas_rapidas: Array.isArray(c.respostas_rapidas) ? c.respostas_rapidas : [],
   });
+  // Sessão nova + QR novo (instância travada em "connecting" depois de uma leitura que falhou).
+  const novaSessao = async () => {
+    await evo.sair(instancia).catch(() => null);
+    const qr = qrDaResposta(await evo.conectar(instancia).catch(() => null));
+    const cfg = await gravarConfig(lojaId, { status: "aguardando_qr", qr_gerado_em: new Date().toISOString(), ...(qr ? { qr_base64: qr, qr_atualizado_em: new Date().toISOString() } : {}) });
+    return { cfg, qr: qr || cfg.qr_base64 || null };
+  };
+  const conversaDaLoja = async (id: unknown) => {
+    const { data } = await admin.from("tab_whatsapp_conversa").select("*").eq("id", Number(id)).eq("loja_id", lojaId).maybeSingle();
+    return data;
+  };
 
   switch (body.acao) {
     case "status": {
       let cfg = await lerConfig(lojaId);
       if (!cfg) return json({ config: null, ia_disponivel: Boolean(ANTHROPIC_API_KEY) });
-      let qr = null;
       try {
+        // Só LÊ o estado: nunca chama /instance/connect aqui (recriaria a sessão no
+        // meio do pareamento). O QR vem do webhook QRCODE_UPDATED (cfg.qr_base64).
         const estado = await evo.estado(instancia);
         if (estado === "open") {
           if (cfg.status !== "conectado" || !cfg.numero_conectado) {
             const inst = await evo.buscar(instancia).catch(() => null);
-            cfg = await gravarConfig(lojaId, { status: "conectado", conectado_em: cfg.conectado_em || new Date().toISOString(), numero_conectado: normalizarTelefone(inst?.ownerJid || "") || cfg.numero_conectado });
+            cfg = await gravarConfig(lojaId, { status: "conectado", qr_base64: null, conectado_em: cfg.conectado_em || new Date().toISOString(), numero_conectado: normalizarTelefone(inst?.ownerJid || "") || cfg.numero_conectado });
           }
-        } else if (cfg.status === "aguardando_qr") {
-          qr = qrDaResposta(await evo.conectar(instancia).catch(() => null));
         } else if (cfg.status === "conectado") {
           cfg = await gravarConfig(lojaId, { status: "desconectado" });
         }
@@ -358,39 +407,92 @@ async function painel(req: Request, body: Record<string, any>) {
         if (e instanceof ErroEvolution && e.status === 404) cfg = await gravarConfig(lojaId, { status: "desconectado" });
         else return json({ config: publicoCfg(cfg), qr: null, erro_servidor: (e as Error).message });
       }
-      return json({ config: publicoCfg(cfg), qr });
+      return json({ config: publicoCfg(cfg), qr: cfg.status === "aguardando_qr" ? cfg.qr_base64 || null : null });
     }
     case "conectar": {
       const wh = await urlWebhook(instancia);
       try {
         const criado = await evo.criarInstancia(instancia, wh);
-        await gravarConfig(lojaId, { status: "aguardando_qr", qr_gerado_em: new Date().toISOString() });
-        const qr = qrDaResposta(criado) || qrDaResposta(await evo.conectar(instancia));
-        return json({ config: publicoCfg(await lerConfig(lojaId)), qr });
+        const qr = qrDaResposta(criado);
+        const cfg = await gravarConfig(lojaId, { status: "aguardando_qr", qr_gerado_em: new Date().toISOString(), ...(qr ? { qr_base64: qr, qr_atualizado_em: new Date().toISOString() } : {}) });
+        return json({ config: publicoCfg(cfg), qr: qr || cfg.qr_base64 || null });
       } catch (e) {
         if (!(e instanceof ErroEvolution) || (e.status !== 403 && e.status !== 409 && e.status !== 400)) throw e;
-        // Instância já existe: reaproveita, garante o webhook e pede um QR novo.
+        // Instância já existe: reaproveita, garante o webhook; se não estiver aberta, sessão nova.
         await evo.definirWebhook(instancia, wh);
         const estado = await evo.estado(instancia).catch(() => "");
-        if (estado === "open") return json({ config: publicoCfg(await gravarConfig(lojaId, { status: "conectado" })), qr: null });
-        await gravarConfig(lojaId, { status: "aguardando_qr", qr_gerado_em: new Date().toISOString() });
-        return json({ config: publicoCfg(await lerConfig(lojaId)), qr: qrDaResposta(await evo.conectar(instancia)) });
+        if (estado === "open") return json({ config: publicoCfg(await gravarConfig(lojaId, { status: "conectado", qr_base64: null })), qr: null });
+        const r = await novaSessao();
+        return json({ config: publicoCfg(r.cfg), qr: r.qr });
       }
     }
     case "reiniciar": {
-      await evo.reiniciar(instancia);
-      return json({ ok: true });
+      // "Já li, mas não conectou": tenta retomar o pareamento; se a Evolution recusar,
+      // começa uma sessão nova com outro QR.
+      const ok = await evo.reiniciar(instancia).then(() => true).catch(() => false);
+      if (ok) return json({ ok: true });
+      const r = await novaSessao();
+      return json({ ok: true, config: publicoCfg(r.cfg), qr: r.qr });
     }
     case "desconectar": {
       await evo.sair(instancia).catch(() => null);
-      return json({ config: publicoCfg(await gravarConfig(lojaId, { status: "desconectado", numero_conectado: null })) });
+      return json({ config: publicoCfg(await gravarConfig(lojaId, { status: "desconectado", numero_conectado: null, qr_base64: null })) });
     }
     case "salvar": {
       const c = body.config || {};
       const campos: Record<string, unknown> = {};
       for (const k of ["robo_ativo", "ia_ativa", "pedido_pelo_chat", "avisos_ativos"]) if (typeof c[k] === "boolean") campos[k] = c[k];
       if (typeof c.mensagem_boas_vindas === "string") campos.mensagem_boas_vindas = c.mensagem_boas_vindas.trim().slice(0, 500) || null;
+      if (c.modelos && typeof c.modelos === "object") campos.modelos = limparModelos(c.modelos);
+      if (Array.isArray(c.respostas_rapidas)) campos.respostas_rapidas = limparRespostasRapidas(c.respostas_rapidas);
       return json({ config: publicoCfg(await gravarConfig(lojaId, campos)) });
+    }
+
+    // ── Atendimento (caixa de entrada do Pedido Prime) ─────────
+    case "enviar": {
+      // Atendente responde pelo Pedido Prime: sai pelo WhatsApp da loja e o robô
+      // fica em silêncio nessa conversa (o atendente assumiu).
+      const cfg = await lerConfig(lojaId);
+      if (!cfg || cfg.status !== "conectado") return json({ error: "O WhatsApp da loja não está conectado." }, 400);
+      const texto = String(body.texto || "").trim().slice(0, 4000);
+      if (!texto) return json({ error: "Escreva a mensagem." }, 400);
+      let conversa = body.conversa_id ? await conversaDaLoja(body.conversa_id) : null;
+      if (!conversa) {
+        const tel = normalizarTelefone(body.numero);
+        if (tel.length < 12) return json({ error: "Conversa não encontrada. Informe um número com DDD." }, 400);
+        conversa = await conversaDe(lojaId, `${tel}@s.whatsapp.net`, tel, String(body.nome || "").slice(0, 80));
+      }
+      await enviar(cfg, conversa, texto, "atendente");
+      await admin.from("tab_whatsapp_conversa").update({ humano_ate: pausaAte(), nao_lidas: 0 }).eq("id", conversa.id);
+      return json({ ok: true, conversa_id: conversa.id });
+    }
+    case "assumir":
+    case "devolver": {
+      const conversa = await conversaDaLoja(body.conversa_id);
+      if (!conversa) return json({ error: "Conversa não encontrada." }, 404);
+      const humano_ate = body.acao === "assumir" ? pausaAte(new Date(), 8 * 60) : null;
+      await admin.from("tab_whatsapp_conversa").update({ humano_ate }).eq("id", conversa.id);
+      return json({ ok: true, humano_ate });
+    }
+    case "marcar_lida": {
+      const conversa = await conversaDaLoja(body.conversa_id);
+      if (!conversa) return json({ error: "Conversa não encontrada." }, 404);
+      await admin.from("tab_whatsapp_conversa").update({ nao_lidas: 0 }).eq("id", conversa.id);
+      return json({ ok: true });
+    }
+    case "enviar_status": {
+      // Reenvia ao cliente o aviso do status ATUAL do pedido (botão no atendimento).
+      const cfg = await lerConfig(lojaId);
+      if (!cfg || cfg.status !== "conectado") return json({ error: "O WhatsApp da loja não está conectado." }, 400);
+      const { data: pedido } = await admin.from("tab_pedidos").select("*").eq("id", String(body.pedido_id || "")).eq("loja_id", lojaId).maybeSingle();
+      if (!pedido) return json({ error: "Pedido não encontrado." }, 404);
+      const tel = normalizarTelefone(pedido.cliente_telefone);
+      if (tel.length < 12) return json({ error: "O pedido não tem telefone do cliente." }, 400);
+      const texto = textoAvisoStatus({ status: pedido.status, pedido, loja: await lerLoja(lojaId), modelos: cfg.modelos });
+      if (!texto) return json({ error: "Este status não tem mensagem automática (pedido de mesa)." }, 400);
+      const conversa = await conversaDe(lojaId, `${tel}@s.whatsapp.net`, tel, pedido.cliente || "");
+      await enviar(cfg, conversa, texto, "aviso", pedido.id);
+      return json({ ok: true, conversa_id: conversa.id });
     }
     case "teste": {
       const cfg = await lerConfig(lojaId);

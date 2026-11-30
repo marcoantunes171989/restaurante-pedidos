@@ -56,7 +56,9 @@ export function lerWebhook(body) {
     return { tipo: "conexao", instancia, estado, numero: normalizarTelefone(body.data?.wuid || body.sender || "") };
   }
   if (evento === "qrcode.updated") {
-    return { tipo: "qrcode", instancia };
+    const q = body.data?.qrcode || body.data || {};
+    const b = String(q.base64 || "");
+    return { tipo: "qrcode", instancia, base64: b ? (b.startsWith("data:") ? b : `data:image/png;base64,${b}`) : "" };
   }
   if (evento !== "messages.upsert") return null;
 
@@ -108,6 +110,27 @@ export function detectarIntencao(texto) {
   return "outro";
 }
 
+/** tab_pedidos grava pedido novo como "recebido" (versões antigas: "pendente"). */
+export function statusNormalizado(status) {
+  return status === "recebido" ? "pendente" : String(status || "");
+}
+
+/** Mensagem de resumo que o cardápio abre no WhatsApp do cliente ("*PEDIDO PED-123*"). */
+export function pedidoDaMensagem(texto) {
+  const m = String(texto || "").match(/\bPEDIDO\s+\*?([A-Z]{2,6}-[A-Za-z0-9-]{2,30})\*?/);
+  return m ? m[1] : null;
+}
+
+export function textoPedidoConfirmado({ pedido, loja }) {
+  const rotulo = ROTULO_STATUS[pedido?.status] || pedido?.status || "recebido";
+  return [
+    `✅ *${loja?.nome || "A loja"}* já registrou seu pedido *${pedido?.id || ""}*.`,
+    `Situação agora: *${rotulo}*.`,
+    "",
+    "Vou te avisando por aqui a cada etapa. Para falar com alguém da equipe, responda *3*.",
+  ].join("\n");
+}
+
 export function linkCardapio(origem, prefixo) {
   const base = String(origem || "https://pedidoprime.com.br").replace(/\/+$/, "");
   return `${base}/cardapio?e=${encodeURIComponent(String(prefixo || ""))}`;
@@ -129,6 +152,7 @@ export function textoBoasVindas({ loja, link, mensagem, comIa }) {
 
 export const ROTULO_STATUS = {
   pendente: "Recebido — aguardando preparo",
+  recebido: "Recebido — aguardando preparo",
   preparando: "Em preparo",
   finalizado: "Pronto",
   entregue: "Entregue",
@@ -155,42 +179,92 @@ export function totalItens(itens) {
 }
 
 /**
+ * Mensagens automáticas de status — textos padrão, editáveis por loja
+ * (tab_whatsapp_config.modelos, migration 243). Marcadores aceitos:
+ * {cliente} {pedido} {loja} {total} {itens} {motivo}. Linha que ficar só
+ * com um marcador vazio ({itens}/{total}/{motivo}) é removida.
+ */
+export const MODELOS_AVISO = Object.freeze([
+  { chave: "pendente", rotulo: "Pedido recebido",
+    padrao: "✅ *{loja}* recebeu seu pedido *{pedido}*.\n\n{itens}\n\n{total}\n\nVou te avisando por aqui a cada etapa." },
+  { chave: "preparando", rotulo: "Em preparo",
+    padrao: "👨‍🍳 Seu pedido *{pedido}* está em preparo." },
+  { chave: "pronto_entrega", rotulo: "Pronto · entrega",
+    padrao: "🛵 Seu pedido *{pedido}* está pronto e vai sair para entrega." },
+  { chave: "pronto_retirada", rotulo: "Pronto · retirada",
+    padrao: "🛍️ Seu pedido *{pedido}* está pronto para retirada no balcão." },
+  { chave: "pronto_local", rotulo: "Pronto · consumo no local",
+    padrao: "🍽️ Seu pedido *{pedido}* está pronto!" },
+  { chave: "entregue", rotulo: "Entregue",
+    padrao: "🙌 Pedido *{pedido}* entregue. Obrigado pela preferência — bom apetite!" },
+  { chave: "cancelado", rotulo: "Cancelado",
+    padrao: "❌ Seu pedido *{pedido}* foi cancelado.\n{motivo}\nSe precisar, responda esta mensagem." },
+]);
+export const MARCADORES_AVISO = ["{cliente}", "{pedido}", "{loja}", "{total}", "{itens}", "{motivo}"];
+
+/** Chave do modelo para o status + modalidade do pedido (null = sem aviso). */
+export function chaveAviso(status, mesa) {
+  const tipo = tipoEntrega(mesa);
+  if (tipo === "mesa") return null;
+  if (status === "finalizado") return `pronto_${tipo}`;
+  const st = statusNormalizado(status);
+  return ["pendente", "preparando", "entregue", "cancelado"].includes(st) ? st : null;
+}
+
+export function aplicarModelo(modelo, valores) {
+  const linhas = String(modelo || "").split("\n").filter((linha) => {
+    const t = linha.trim();
+    return !["{itens}", "{total}", "{motivo}"].some((m) => t === m && !valores[m.slice(1, -1)]);
+  });
+  return linhas.join("\n")
+    .replace(/\{(cliente|pedido|loja|total|itens|motivo)\}/g, (_, k) => String(valores[k] ?? ""))
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/**
  * Aviso automático de mudança de status. Retorna null quando o status
  * não gera aviso (ex.: mesa — o cliente está na loja).
  */
-export function textoAvisoStatus({ status, pedido, loja }) {
-  const id = pedido?.id || "";
-  const nomeLoja = loja?.nome || "a loja";
-  const tipo = tipoEntrega(pedido?.mesa);
-  if (tipo === "mesa") return null;
-  switch (status) {
-    case "pendente": {
-      const itens = (Array.isArray(pedido?.itens) ? pedido.itens : []).slice(0, 15)
-        .map((i) => `• ${Number(i?.quantity) || 1}x ${i?.name || "Item"}`);
-      const total = totalItens(pedido?.itens);
-      return [
-        `✅ *${nomeLoja}* recebeu seu pedido *${id}*.`,
-        ...(itens.length ? ["", ...itens] : []),
-        ...(total > 0 ? ["", `Total: *${brl(total)}*`] : []),
-        "",
-        "Vou te avisando por aqui a cada etapa.",
-      ].join("\n");
-    }
-    case "preparando":
-      return `👨‍🍳 Seu pedido *${id}* está em preparo.`;
-    case "finalizado":
-      if (tipo === "entrega") return `🛵 Seu pedido *${id}* está pronto e vai sair para entrega.`;
-      if (tipo === "retirada") return `🛍️ Seu pedido *${id}* está pronto para retirada no balcão.`;
-      return `🍽️ Seu pedido *${id}* está pronto!`;
-    case "entregue":
-      return `🙌 Pedido *${id}* entregue. Obrigado pela preferência — bom apetite!`;
-    case "cancelado": {
-      const motivo = String(pedido?.motivo_cancelamento || "").trim();
-      return `❌ Seu pedido *${id}* foi cancelado.${motivo ? `\nMotivo: ${motivo}` : ""}\nSe precisar, responda esta mensagem.`;
-    }
-    default:
-      return null;
+export function textoAvisoStatus({ status, pedido, loja, modelos = {} }) {
+  const chave = chaveAviso(status, pedido?.mesa);
+  if (!chave) return null;
+  const padrao = MODELOS_AVISO.find((m) => m.chave === chave)?.padrao || "";
+  const personalizado = String(modelos?.[chave] || "").trim();
+  const total = totalItens(pedido?.itens);
+  const motivo = String(pedido?.motivo_cancelamento || "").trim();
+  return aplicarModelo(personalizado || padrao, {
+    cliente: String(pedido?.cliente || "").trim().split(/\s+/)[0] || "",
+    pedido: pedido?.id || "",
+    loja: loja?.nome || "a loja",
+    itens: (Array.isArray(pedido?.itens) ? pedido.itens : []).slice(0, 15)
+      .map((i) => `• ${Number(i?.quantity) || 1}x ${i?.name || "Item"}`).join("\n"),
+    total: total > 0 ? `Total: *${brl(total)}*` : "",
+    motivo: motivo ? `Motivo: ${motivo}` : "",
+  });
+}
+
+/** Resumo de uma linha para a lista de conversas do atendimento. */
+export function previaMensagem(texto, max = 90) {
+  const t = String(texto || "").replace(/\s+/g, " ").trim();
+  return t.length > max ? `${t.slice(0, max - 1)}…` : t;
+}
+
+/** Valida/limpa o que o painel manda salvar (modelos e respostas rápidas). */
+export function limparModelos(entrada) {
+  const out = {};
+  for (const { chave } of MODELOS_AVISO) {
+    const v = String(entrada?.[chave] ?? "").trim().slice(0, 1000);
+    if (v) out[chave] = v;
   }
+  return out;
+}
+
+export function limparRespostasRapidas(lista) {
+  return (Array.isArray(lista) ? lista : [])
+    .map((r) => ({ titulo: String(r?.titulo || "").trim().slice(0, 40), texto: String(r?.texto || "").trim().slice(0, 1000) }))
+    .filter((r) => r.titulo && r.texto)
+    .slice(0, 30);
 }
 
 /** Histórico curto para a IA (só texto; expira após horas sem conversa). */

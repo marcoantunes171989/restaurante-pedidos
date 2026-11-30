@@ -187,6 +187,7 @@ const ImpressoesCozinhaAdmin = React.lazy(() => import("./pages/admin/Impressoes
 const SetorImpressorasAdmin = React.lazy(() => import("./pages/admin/SetorImpressorasAdmin"));
 const ControleAcessosAdmin = React.lazy(() => import("./pages/admin/ControleAcessosAdmin"));
 const LandingAnalyticsAdmin = React.lazy(() => import("./pages/admin/LandingAnalyticsAdmin"));
+const AtendimentoWhatsAppAdmin = React.lazy(() => import("./pages/admin/AtendimentoWhatsAppAdmin"));
 const DashboardGerencial = React.lazy(() => import("./pages/admin/DashboardGerencial"));
 const RelatorioVisaoGeral = React.lazy(() => import("./pages/admin/relatorios/RelatorioVisaoGeral.jsx"));
 const RelatorioVendas = React.lazy(() => import("./pages/admin/relatorios/RelatorioVendas.jsx"));
@@ -7813,6 +7814,7 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
       { id: "comandas-gestao", icon: <IconQr />, label: "Comandas" },
       { id: "comandas", icon: <IconQr />, label: "QR Code" },
       { id: "chamados", icon: <IconMesas />, label: "Chamados" },
+      { id: "whatsapp", icon: <MessageCircle className="h-4 w-4" />, label: "Atendimento WhatsApp" },
       { id: ADMIN_COZINHA_NAV.id, icon: <IconCozinha />, label: ADMIN_COZINHA_NAV.label },
       { id: "setores", icon: <IconCategorias />, label: "Setores de Produtos" },
       { id: "setor-impressoras", icon: <IconImpressora />, label: "Setor Impressoras" },
@@ -8136,6 +8138,7 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
           {ativo === "operacaomobile" && <OperacaoMobileView fiscalVendaPdv={fiscalVendaPdv} orders={orders} updateOrderStatus={updateOrderStatus} marcarEntregue={marcarEntregue} confirmarRetirada={confirmarRetirada} marcarSetorPronto={marcarSetorPronto} baixarComandas={baixarComandas} products={products} setores={setores} formasPagamento={formasPagamento} lojaInfo={lojaInfo} perms={acessosOperacionais(currentUser)} usuarioNome={currentUser?.name || ""} onFechar={() => setAdminSection("dashboard")} cancelarPedido={cancelarPedido} podeCancelarPedido={canAccess(currentUser, "kitchen")} fidCaixa={fidCaixa} />}
           {ativo === "cardapioqr"  && (precisaEmpresa ? avisoEmpresa : <CardapioQrConfigAdmin products={products} setores={setores} salvarProdutoQr={salvarProdutoQr} irParaProdutos={() => setAdminSection("products")} />)}
           {ativo === "acessosop"   && <AcessosOperacionaisAdmin users={filtraLoja(users)} definirAcessos={definirAcessos} />}
+          {ativo === "whatsapp"   && (precisaEmpresa ? avisoEmpresa : <AtendimentoWhatsAppAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} pedidos={orders} onIrConfiguracao={() => setAdminSection("cardapioext")} />)}
           {ativo === "chamados"   && <ChamadosPainel chamados={chamados} atenderChamado={atenderChamado} assumirChamado={assumirChamado} usuarios={usersLoja} />}
           {ativo === "auditoria"  && <AuditoriaAdmin
             logs={auditoria} lojas={lojas}
@@ -8227,7 +8230,7 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
                 </main>
               )
           )}
-          {ativo === "cardapioext" && (precisaEmpresa ? avisoEmpresa : <CardapioExternoAdmin lojaInfo={lojaInfo} editarLoja={editarLoja} emitenteFiscalApi={emitenteFiscalApi} salvarConfigExterno={salvarConfigExterno} mesas={mesas} />)}
+          {ativo === "cardapioext" && (precisaEmpresa ? avisoEmpresa : <CardapioExternoAdmin lojaInfo={lojaInfo} editarLoja={editarLoja} emitenteFiscalApi={emitenteFiscalApi} salvarConfigExterno={salvarConfigExterno} mesas={mesas} onAbrirAtendimento={() => setAdminSection("whatsapp")} />)}
           {ativo === "minhaempresa" && (
             <MinhaEmpresa
               lojaInfo={lojaInfo}
@@ -13415,7 +13418,7 @@ function normalizaMoedaReais(v) {
   if (!isFinite(num)) return "";
   return num.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
-function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteFiscalApi = null, salvarConfigExterno = async () => {}, mesas = [] }) {
+function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteFiscalApi = null, salvarConfigExterno = async () => {}, mesas = [], onAbrirAtendimento }) {
   const [qr, setQr] = useState("");
   const [copiado, setCopiado] = useState(false);
   const [editarEmpresa, setEditarEmpresa] = useState(false); // abre o cadastro na aba Operação
@@ -13749,7 +13752,7 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
           <BotaoSalvarCfg />
         </div>
       )}
-      {aba === "whatsapp" && <WhatsAppAutomaticoPainel key={lojaInfo?.id} lojaId={lojaInfo?.id} />}
+      {aba === "whatsapp" && <WhatsAppAutomaticoPainel key={lojaInfo?.id} lojaId={lojaInfo?.id} onAbrirAtendimento={onAbrirAtendimento} />}
 
       {/* Aba: Pagamento */}
       {aba === "pagamento" && (

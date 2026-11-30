@@ -20,6 +20,7 @@ export const ADMIN_OPERACAO_ITENS = [
   { id: "comandas-gestao", label: "Comandas" },
   { id: "comandas", label: "QR Code" },
   { id: "chamados", label: "Chamados" },
+  { id: "whatsapp", label: "Atendimento WhatsApp" },
   { id: "kitchen", label: "Cozinha" },
   { id: "setores", label: "Setores de Produtos" },
   { id: "setor-impressoras", label: "Setor Impressoras" },
