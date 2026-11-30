@@ -552,8 +552,12 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
         let msg = textoErro(body, httpStatus);
         if (body?.file) msg += ` (arquivo: ${body.file})`;
         if (body?.rollbackOk === false) msg += " ATENÇÃO: não foi possível reverter tudo no PROD — confira manualmente no SQL Editor.";
+        // Atualiza o preflight ANTES de mostrar o erro: carregarPreflight() limpa
+        // o erro quando a checagem volta ok (setErro(null)) — chamado sem esperar
+        // logo depois de setErro(msg), a resposta chegava antes do próximo
+        // render e apagava a mensagem quase na hora ("aparece e fecha").
+        await carregarPreflight();
         setErro(msg);
-        carregarPreflight();
       }
     } catch {
       // Qualquer falha inesperada (ex.: sessão expirada ao renovar o token)
