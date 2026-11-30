@@ -964,42 +964,42 @@
     {
       "number": 139,
       "filename": "139_release_events_timeline.sql",
-      "sha256": "5E2A746068AD68E310F1E8BFE3D5845D0D372C9CE0A124CA5821A3B15D782C65",
+      "sha256": "B8632BBED4CA03F704084EB21BD0F376F044BC682C4476F283CDEF7264207ADC",
       "eligibility": "ELIGIBLE",
       "historically_excluded": false
     },
     {
       "number": 140,
       "filename": "140_maintenance_state.sql",
-      "sha256": "791191F37032CC0659860B7C74F09F01C7D3BE5F438E122A0C2080918E68D7FA",
+      "sha256": "F168D87048619741ED7DE63283EB992065B869B5C33E38864079D0DD1D6D5E9A",
       "eligibility": "ELIGIBLE",
       "historically_excluded": false
     },
     {
       "number": 141,
       "filename": "141_maintenance_operations.sql",
-      "sha256": "EF1BE78CB5BF91F2FB11B381C5ADF65BB9BD4C64F910234B80423DE55C397902",
+      "sha256": "4BEE91D2CB1CE1BB2E10C18190614A88A1DDD7DE146894220DBFE7E4AF9FF4F7",
       "eligibility": "ELIGIBLE",
       "historically_excluded": false
     },
     {
       "number": 142,
       "filename": "142_maintenance_write_assert.sql",
-      "sha256": "764DF07673537E10CCDE54F79980816F7F2EF7553B34A883E7B6925182AE8D62",
+      "sha256": "8EB78AE33C121FF6CDE55AC27FD72F3C119B4F7E30828456C8D963B4DF5EE51A",
       "eligibility": "ELIGIBLE",
       "historically_excluded": false
     },
     {
       "number": 143,
       "filename": "143_maintenance_rpc_guard_allowlist.sql",
-      "sha256": "7B599CEF3E1F5055C9C139CC64E57478BB0823A01D5ECF40BBB260C6B1CB4D53",
+      "sha256": "75A55A37D2B877D92F2B28FC9E55C434517956103407DF06332D73EDDE072D55",
       "eligibility": "ELIGIBLE",
       "historically_excluded": false
     },
     {
       "number": 144,
       "filename": "144_maintenance_table_guard_triggers.sql",
-      "sha256": "2AC9E4DEE04BB15CC7D29214265A8C60092E7896C19A313DBC3A5823A5343368",
+      "sha256": "9A08DE8FD04BD1F52BCCB6F7C45AE274A035B5674B2117BB27C97BF3AD3CAE13",
       "eligibility": "ELIGIBLE",
       "historically_excluded": false
     },
@@ -1020,91 +1020,91 @@
     {
       "number": 147,
       "filename": "147_maintenance_rpc_guard_admin_final.sql",
-      "sha256": "7731FA151C2D71A06E25D1004BE5A707FD6F9CACE19F4AB5EE2FB49726CEC8D0",
+      "sha256": "75D49928E777BC238E37F7689B098A6028FC8164C242493C55AF916F28F86BAA",
       "eligibility": "ELIGIBLE",
       "historically_excluded": false
     },
     {
       "number": 148,
       "filename": "148_maintenance_rpc_guard_device_heartbeat.sql",
-      "sha256": "DAF3F65C9EB25B320A2E02FB3DB39678B6F0EC1CACC38A1C2B2C2A371C4D1462",
+      "sha256": "845A64B4C2AAE98A9D0C5B251F0FCEA7ED986AED4833355EA40078EDAEB6EE7E",
       "eligibility": "ELIGIBLE",
       "historically_excluded": false
     },
     {
       "number": 149,
       "filename": "149_maintenance_operation_lifecycle_canceled.sql",
-      "sha256": "B73B304549500E38D596E2BB562773E0114A8701716467F83F47DE3A1921B02C",
+      "sha256": "A7758A2992093530ADB495E77732AA61E1A90997F1BAB9AEAB93E4F0877AE14C",
       "eligibility": "ELIGIBLE",
       "historically_excluded": false
     },
     {
       "number": 150,
       "filename": "150_maintenance_operation_registry_core.sql",
-      "sha256": "4EBBAB1558BEDF645EFBFFF3C1001122B01BBD8B3C2B580651AF0338063EE75F",
+      "sha256": "19EC76F2402ED304BEF40EBC19B83C903D0EDF81DCAD40FB6C03DD4FE0B42CD0",
       "eligibility": "ELIGIBLE",
       "historically_excluded": false
     },
     {
       "number": 151,
       "filename": "151_onboarding_operation_registry_integration.sql",
-      "sha256": "44A7956E2535ABAC4823F33ADCF08C2444741370B6249ECFEE0A0C64C194D61F",
+      "sha256": "85CD7A2A1BE7AFC57D98CB79BDF00D10B1ED5DA90ECA491A16981335F34C677E",
       "eligibility": "ELIGIBLE",
       "historically_excluded": false
     },
     {
       "number": 152,
       "filename": "152_checkout_operation_registry_integration.sql",
-      "sha256": "77D2250C614A22C1CC0B94A334A64F1A4B8ADEE0C621CCC11D8EC74F8821CC43",
+      "sha256": "D4ECA3D1E62F8DB9C04CE736F295DE68877C35B10332A3ACD80E0225530B92DC",
       "eligibility": "ELIGIBLE",
       "historically_excluded": false
     },
     {
       "number": 153,
       "filename": "153_maintenance_release_orchestration_core.sql",
-      "sha256": "9DBAC7E075595316C66EAB67555690C08B1440560736B08F707CCEB5B4142B23",
+      "sha256": "4B14B272211AC04A790AE09D95FCEBB55CA7974111CCEB3979DFA0DCA08FF1A7",
       "eligibility": "ELIGIBLE",
       "historically_excluded": false
     },
     {
       "number": 154,
       "filename": "154_maintenance_fence_drain_quiescence.sql",
-      "sha256": "87D96A885524EE3FDAA71FA97A50F4FF66BA611D30883F646AB56FC1428BFB73",
+      "sha256": "58C5F8464ABAABEAEBCB5EF11C921C6619C19B8588702574CA887A1D5D3612B8",
       "eligibility": "ELIGIBLE",
       "historically_excluded": false
     },
     {
       "number": 155,
       "filename": "155_maintenance_fence_drain_quiescence_reconciliation.sql",
-      "sha256": "4035D5AB94707E0663B0C779D4BE31447D21B4A5C144803793149104ECF7392A",
+      "sha256": "D0AFB3E3076F739BA4269833D61891BD44DF329EC49835CF84004FDB18C8DC19",
       "eligibility": "ELIGIBLE",
       "historically_excluded": false
     },
     {
       "number": 156,
       "filename": "156_maintenance_notice_orchestration.sql",
-      "sha256": "3EFDD9E59B182E38827B008BA809EF02B1EDBD8A4BD9A0C8A1C6FE91E12020F5",
+      "sha256": "661ACB9BD8A6902A77AE295EE916960C7FACD027C69C40CCB7BD4AE379436303",
       "eligibility": "ELIGIBLE",
       "historically_excluded": false
     },
     {
       "number": 157,
       "filename": "157_maintenance_smoke_recovery_orchestration.sql",
-      "sha256": "1B1C381CBBE9974FEFF8C5736A53C90E7D279F7EFFF43885AFAB9455FA56A9CF",
+      "sha256": "EB7F5139ACF81DF40F7BE36E296678121464D7B3E30BA2E1A524644FE5283A9C",
       "eligibility": "ELIGIBLE",
       "historically_excluded": false
     },
     {
       "number": 158,
       "filename": "158_maintenance_smoke_recovery_reconciliation.sql",
-      "sha256": "8410E4E22C6340F9164335F36193382E3653B719FD750346E42399FC46C86BCF",
+      "sha256": "33D17B0F145390FEA860BD42672D4729146E3F885E3CBF7377924E9FB2315775",
       "eligibility": "ELIGIBLE",
       "historically_excluded": false
     },
     {
       "number": 159,
       "filename": "159_maintenance_abort_reopen_orchestration.sql",
-      "sha256": "089938BBC919D822BAAF11EC34CF8D97391BFAAFFF8F63FD5F60ACE691C99681",
+      "sha256": "3CCBB5388931D9BFF1BE3DEF35FC0BFBBA605DE871617153DC66B7036E09FE57",
       "eligibility": "ELIGIBLE",
       "historically_excluded": false
     },
@@ -1139,9 +1139,9 @@
     "original_comment_phrase": "Não exige ACTIVE_RELEASE_STATUSES.",
     "replacement_comment_phrase": "Não exige a constante de estados de release.",
     "token": "ACTIVE_RELEASE_STATUSES",
-    "m157_sha256": "1B1C381CBBE9974FEFF8C5736A53C90E7D279F7EFFF43885AFAB9455FA56A9CF",
-    "m158_sha256": "8410E4E22C6340F9164335F36193382E3653B719FD750346E42399FC46C86BCF",
-    "m158_expected_sha256": "8410E4E22C6340F9164335F36193382E3653B719FD750346E42399FC46C86BCF",
+    "m157_sha256": "EB7F5139ACF81DF40F7BE36E296678121464D7B3E30BA2E1A524644FE5283A9C",
+    "m158_sha256": "33D17B0F145390FEA860BD42672D4729146E3F885E3CBF7377924E9FB2315775",
+    "m158_expected_sha256": "33D17B0F145390FEA860BD42672D4729146E3F885E3CBF7377924E9FB2315775",
     "transformation": "single_dash_comment_line_exact_phrase_replace",
     "not_a_numbered_migration": true
   },
@@ -1150,5 +1150,6 @@
     "supabase_db_pedido-prime-dev-local",
     "127.0.0.1:54422",
     "volume:supabase_db_pedido-prime-dev-local"
-  ]
+  ],
+  "hashes_regenerated_at": "18f22a85896e4f0780144578023f010ccfdc1701"
 }

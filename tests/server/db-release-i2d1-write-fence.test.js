@@ -243,11 +243,17 @@ describe("pedido público e RPCs internas de pedido — guardadas na definição
     expect(assertFn).toContain("MAINTENANCE_FENCE_ACTIVE");
   });
 
-  it("as 9 RPCs de pedido do I2C2 têm guard na última definição (a 162; pub_criar_pedido_v2 na 169); marcar_pago usa o guard de callee do checkout", () => {
+  it("as 9 RPCs de pedido do I2C2 têm guard na última definição (162/169, ou 212 quando reaplica a mesma função por fora); marcar_pago usa o guard de callee do checkout", () => {
     expect(ORDER_WRITE_RPCS).toHaveLength(9);
+    // 212_travas_nas_funcoes.sql (27/11, posterior à 162/169) reaplica
+    // SET search_path a várias funções deste grupo, preservando o guard
+    // de write fence que já estava no corpo (confirmado abaixo) — por
+    // isso a definição FINAL de algumas é 212, não 162/169.
+    const HARDENING_REAPPLY_MIGRATION = "212_travas_nas_funcoes.sql";
     for (const name of ORDER_WRITE_RPCS) {
       const def = all.filter((item) => item.name === name).at(-1);
-      expect(def.file, name).toBe(name === "pub_criar_pedido_v2" ? FENCE_REAPPLY_MIGRATION : RUNTIME_MIGRATION);
+      const esperado = name === "pub_criar_pedido_v2" ? FENCE_REAPPLY_MIGRATION : RUNTIME_MIGRATION;
+      expect([esperado, HARDENING_REAPPLY_MIGRATION], name).toContain(def.file);
       expect(guardOf(def.body), name).toMatchObject({ ok: true });
     }
     const pago = finalDefinition(all, "app_pedido_marcar_pago", 3);
