@@ -155,7 +155,7 @@ export default function PdvPaymentPanel({
             onClick={onDividir}
             disabled={dividirDesabilitado}
             title="Dividir a conta por pessoa, percentual ou produto"
-            className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 text-[9px] font-black text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)] hover:text-[var(--pp-primary-text)] disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex h-9 shrink-0 items-center gap-1 rounded-md border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 text-[11px] font-black text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)] hover:text-[var(--pp-primary-text)] disabled:cursor-not-allowed disabled:opacity-45 lg:h-6 lg:px-1.5 lg:text-[9px]"
           >
             <SplitSquareHorizontal size={11} aria-hidden="true" /> Dividir
           </button>
@@ -179,14 +179,14 @@ export default function PdvPaymentPanel({
                   onClick={() => onSelecionarForma?.(forma)}
                   aria-pressed={on}
                   title={forma.pontos ? `${forma.nome} · saldo ${formatCurrency(forma.maxValor || 0)}` : forma.nome}
-                  className={`box-border flex h-[46px] min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-lg border px-0.5 text-center transition ${
+                  className={`box-border flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-lg border px-0.5 text-center transition lg:h-[46px] ${
                     on
                       ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)] text-[var(--pp-primary-text)]"
                       : "border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text-body)] hover:border-[var(--pp-primary)]"
                   }`}
                 >
-                  <Icon size={13} className="shrink-0" aria-hidden="true" />
-                  <span className="line-clamp-2 w-full break-words px-0.5 text-[8px] font-bold leading-[1.1]">
+                  <Icon size={17} className="shrink-0 lg:h-[13px] lg:w-[13px]" aria-hidden="true" />
+                  <span className="line-clamp-2 w-full break-words px-0.5 text-[10px] font-bold leading-[1.1] lg:text-[8px]">
                     {rotuloFormaCurto(forma.nome)}
                   </span>
                 </button>
@@ -202,34 +202,34 @@ export default function PdvPaymentPanel({
           onClick={onValorTotal}
           disabled={confirmarDesabilitado}
           title="Lançar o valor que falta receber"
-          className="mb-1 flex h-7 w-full items-center justify-center gap-1 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] text-[10px] font-black text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)] hover:text-[var(--pp-primary-text)] disabled:cursor-not-allowed disabled:opacity-45"
+          className="mb-1 flex h-10 w-full items-center justify-center gap-1 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] text-xs font-black text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)] hover:text-[var(--pp-primary-text)] disabled:cursor-not-allowed disabled:opacity-45 lg:h-7 lg:text-[10px]"
         >
           Valor total · {formatCurrency(restante)}
         </button>
 
         <div className="grid grid-cols-4 gap-1">
-          <div className="col-span-3 grid grid-cols-3 gap-1">
+          <div className="col-span-3 grid auto-rows-[44px] grid-cols-3 gap-1 lg:auto-rows-[36px]">
             {TECLAS.map((t) => (
               <TeclaNum key={t} onClick={() => onDigito?.(t)}>{t}</TeclaNum>
             ))}
             <TeclaNum className="col-span-2" onClick={() => onDigito?.("0")}>0</TeclaNum>
             <TeclaNum onClick={() => onDigito?.("00")}>00</TeclaNum>
           </div>
-          <div className="grid grid-rows-4 gap-1">
+          <div className="grid auto-rows-[44px] grid-rows-4 gap-1 lg:auto-rows-[36px]">
             <button type="button" onClick={onLimpar} className="grid place-items-center rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]" title="Limpar valor">
-              <Eraser size={13} aria-hidden="true" />
+              <Eraser size={16} className="lg:h-[13px] lg:w-[13px]" aria-hidden="true" />
             </button>
             <button type="button" onClick={onApagar} className="grid place-items-center rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]" title="Apagar dígito">
-              <Delete size={13} aria-hidden="true" />
+              <Delete size={16} className="lg:h-[13px] lg:w-[13px]" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={onConfirmar}
               disabled={confirmarDesabilitado}
               title="Registrar este valor na forma escolhida"
-              className="btn-verde row-span-2 grid place-items-center gap-0.5 rounded-lg text-[9px] font-black text-white transition disabled:cursor-not-allowed disabled:opacity-45"
+              className="btn-verde row-span-2 grid place-items-center gap-0.5 rounded-lg text-[11px] font-black text-white transition disabled:cursor-not-allowed disabled:opacity-45 lg:text-[9px]"
             >
-              <Check size={14} aria-hidden="true" /> OK
+              <Check size={16} className="lg:h-[14px] lg:w-[14px]" aria-hidden="true" /> OK
             </button>
           </div>
         </div>
@@ -301,7 +301,7 @@ export default function PdvPaymentPanel({
                 placeholder="0,00"
                 inputMode="numeric"
                 aria-label="Desconto manual"
-                className="h-7 w-full rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 text-[10px] font-bold tabular-nums text-[var(--pp-text)] outline-none placeholder:text-[var(--pp-text-muted)] focus:border-[var(--pp-primary)]"
+                className="h-10 w-full rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 text-base font-bold tabular-nums text-[var(--pp-text)] outline-none placeholder:text-[var(--pp-text-muted)] focus:border-[var(--pp-primary)] lg:h-7 lg:text-[10px]"
               />
             </label>
             <label className="min-w-0">
@@ -322,7 +322,7 @@ export default function PdvPaymentPanel({
                 placeholder="0,00"
                 inputMode="numeric"
                 aria-label="Acréscimo"
-                className="h-7 w-full rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 text-[10px] font-bold tabular-nums text-[var(--pp-text)] outline-none placeholder:text-[var(--pp-text-muted)] focus:border-[var(--pp-primary)]"
+                className="h-10 w-full rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 text-base font-bold tabular-nums text-[var(--pp-text)] outline-none placeholder:text-[var(--pp-text-muted)] focus:border-[var(--pp-primary)] lg:h-7 lg:text-[10px]"
               />
             </label>
           </div>
@@ -331,7 +331,7 @@ export default function PdvPaymentPanel({
               type="button"
               onClick={onToggleTaxaServico}
               aria-pressed={taxaRemovida}
-              className={`flex h-7 w-full items-center justify-between gap-1 rounded-lg border px-1.5 text-[9px] font-black transition ${
+              className={`flex h-10 w-full items-center justify-between gap-1 rounded-lg border px-1.5 text-[11px] font-black transition lg:h-7 lg:text-[9px] ${
                 taxaRemovida
                   ? "border-[#F5DFA3] bg-[#FFFBEB] text-[#012E46]"
                   : "border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-body)] hover:border-[var(--pp-primary)]"
@@ -347,7 +347,7 @@ export default function PdvPaymentPanel({
               </span>
             </button>
           ) : (
-            <div className="h-7" aria-hidden="true" />
+            <div className="h-10 lg:h-7" aria-hidden="true" />
           )}
         </div>
 
@@ -376,12 +376,12 @@ export default function PdvPaymentPanel({
                 aria-label="Código do cupom"
                 autoCapitalize="characters"
                 spellCheck={false}
-                className="h-7 min-w-0 flex-1 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 text-[10px] font-bold uppercase tracking-wide text-[var(--pp-text)] outline-none placeholder:font-semibold placeholder:normal-case placeholder:tracking-normal placeholder:text-[var(--pp-text-muted)] focus:border-[var(--pp-primary)] focus:bg-[var(--pp-surface)]"
+                className="h-10 min-w-0 flex-1 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 text-base font-bold uppercase tracking-wide text-[var(--pp-text)] outline-none placeholder:font-semibold placeholder:normal-case placeholder:tracking-normal placeholder:text-[var(--pp-text-muted)] focus:border-[var(--pp-primary)] focus:bg-[var(--pp-surface)] lg:h-7 lg:text-[10px]"
               />
               <button
                 type="submit"
                 disabled={!codigoCupom.trim() || cupomProcessando}
-                className="h-7 shrink-0 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 text-[10px] font-black text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)] hover:text-[var(--pp-primary-text)] disabled:opacity-45"
+                className="h-10 shrink-0 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 text-xs font-black text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)] hover:text-[var(--pp-primary-text)] disabled:opacity-45 lg:h-7 lg:text-[10px]"
               >
                 {cupomProcessando ? "…" : "Aplicar"}
               </button>
@@ -438,7 +438,7 @@ function TeclaNum({ children, onClick, className = "" }) {
     <button
       type="button"
       onClick={onClick}
-      className={`grid h-9 place-items-center rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] text-sm font-black text-[var(--pp-text)] transition hover:border-[var(--pp-primary)] hover:bg-[var(--pp-surface)] active:bg-[var(--pp-bg)] ${className}`}
+      className={`grid place-items-center rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] text-base font-black text-[var(--pp-text)] transition hover:border-[var(--pp-primary)] hover:bg-[var(--pp-surface)] active:bg-[var(--pp-bg)] lg:text-sm ${className}`}
     >
       {children}
     </button>

@@ -19,6 +19,7 @@ export const ADMIN_VERSOES_NAV = Object.freeze({
   descricao: "Gerencie ambientes, versões, releases e atualizações do Pedido Prime.",
   central: Object.freeze({ id: "ambientes", rota: "/admin/ambientes", label: "Ambientes & Releases" }),
   manutencao: Object.freeze({ id: "manutencao", rota: "/admin/manutencao", label: "Manutenção" }),
+  controleAtualizacao: Object.freeze({ id: "controle-atualizacao", rota: "/admin/controle-atualizacao", label: "Controle de Atualização" }),
   acompanharManutencao: "Acompanhar manutenção",
   voltarParaCentral: "Voltar para Versões & Atualizações",
 });
@@ -27,4 +28,5 @@ export const ADMIN_VERSOES_NAV = Object.freeze({
 export const ADMIN_VERSOES_SECTION_IDS = Object.freeze([
   ADMIN_VERSOES_NAV.central.id,
   ADMIN_VERSOES_NAV.manutencao.id,
+  ADMIN_VERSOES_NAV.controleAtualizacao.id,
 ]);

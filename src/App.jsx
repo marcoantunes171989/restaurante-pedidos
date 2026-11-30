@@ -97,6 +97,7 @@ import {
   ACESSO_COZINHA, ADMIN_COZINHA_NAV, aoAcionarCozinhaAdmin, decidirAcessoCozinhaAdmin,
   filtrarBuscaTelas, montarContextoPlanoCozinha, montarSecoesBuscaAdmin, resolverRotaAdminCozinha,
 } from "./lib/adminCozinhaNav";
+import { ADMIN_VERSOES_NAV } from "./lib/adminVersionsNav";
 import {
   aplicarEscritaHistorico,
   classificarPathname,
@@ -139,6 +140,7 @@ import { agruparVisitas, ajustePedido, taxaPedido, totalPedido, intervaloPeriodo
 import { baixarCsv, escHtml } from "./lib/relatorios/exportacao.js";
 import FiltroPeriodo from "./components/FiltroPeriodo.jsx";
 import { rotuloPeriodoSelecionado } from "./lib/periodos.js";
+import ControleAtualizacaoAdmin from "./pages/admin/ControleAtualizacaoAdmin";
 import LojaCadastroModal from "./components/admin/loja/LojaCadastroModal";
 import { normalizarFuncionamento, gradeDoCanal, avaliarFuncionamentoLoja } from "./lib/horarioFuncionamentoService";
 import { useUserSessionHeartbeat } from "./hooks/useUserSessionHeartbeat";
@@ -582,7 +584,7 @@ function ehDominioProducao() {
 
 // Seções do admin exclusivas do administrador geral (superAdmin) — acesso
 // direto por URL também cai no dashboard para quem não é superAdmin.
-const SECOES_SUPERADMIN = ["controle-acessos", "audiencia-landing", "atualizar-producao", "monitoramento-banco", "licencas", "central-fiscal", "lojas", "auditoria"];
+const SECOES_SUPERADMIN = ["controle-acessos", "audiencia-landing", "atualizar-producao", "monitoramento-banco", "licencas", "central-fiscal", "lojas", "auditoria", "ambientes", "manutencao", "controle-atualizacao"];
 
 // IDs reservados de acesso operacional (Central Operacional / Operação Mobile)
 const OP_MODULOS = [
@@ -7878,6 +7880,13 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
         ...(ehDominioProducao() ? [] : [{ id: "atualizar-producao", icon: <Rocket className="h-4 w-4" />, label: "Atualizar Produção" }]),
         { id: "monitoramento-banco", icon: <Database className="h-4 w-4" />, label: "Monitoramento do Banco" },
       ]},
+      // Versões & Atualizações (PDB-I3-FE3): Ambientes & Releases e Manutenção já
+      // foram unificados a Atualizar Produção / Controle de Atualização (ver
+      // commit "unifica Ambientes & Releases, Controle de Atualização e Atualizar
+      // Produção em uma só tela"); só o item ainda sem entrada no menu é exposto aqui.
+      { grupo: ADMIN_VERSOES_NAV.grupo, itens: [
+        { id: ADMIN_VERSOES_NAV.controleAtualizacao.id, icon: <LockKeyhole className="h-4 w-4" />, label: ADMIN_VERSOES_NAV.controleAtualizacao.label },
+      ]},
     ] : []),
   ];
   // "kitchen" é aba operacional (/admin/cozinha), não seção interna do AdminView.
@@ -8197,6 +8206,18 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
                   <h3 className="text-lg font-bold text-[#012E46]">Acesso negado</h3>
                   <p className="mt-2 text-sm text-[#6B7280]">
                     Monitoramento do Banco é exclusivo do administrador geral do projeto.
+                  </p>
+                </main>
+              )
+          )}
+          {ativo === ADMIN_VERSOES_NAV.controleAtualizacao.id && (
+            isSuperAdmin
+              ? <ControleAtualizacaoAdmin />
+              : (
+                <main className="mx-auto max-w-lg rounded-2xl border border-[#D1D5DB] bg-white p-6 text-center">
+                  <h3 className="text-lg font-bold text-[#012E46]">Acesso negado</h3>
+                  <p className="mt-2 text-sm text-[#6B7280]">
+                    Controle de Atualização é exclusivo do administrador geral do projeto.
                   </p>
                 </main>
               )
