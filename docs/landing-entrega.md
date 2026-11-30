@@ -83,7 +83,7 @@ Por que não usar só HML: as lojas demo de HML têm itens de teste ("teste123",
 ## 7. Pendências e decisões para você
 
 1. **Módulo fiscal na landing:** confirme se pode anunciar "emissão de NFC-e e NF-e" para todos os clientes. Hoje a NF-e só funciona em SP e alguns recursos vêm desligados por padrão.
-2. **Copiloto de gestão:** confirme se é recurso para todos os planos.
+2. **Copiloto de gestão:** ✅ decidido em 29/11: vale **a partir do plano Profissional** (selo no card de recursos). Atenção: hoje o sistema **não bloqueia** o Copiloto por plano (ele não está no catálogo de módulos de `src/lib/plans.js`); se quiser o bloqueio, é uma tarefa à parte.
 3. **Dados de demo em HML:** as lojas Burger Station e Forno & Lenha têm itens de teste ("teste123", "Marmitex" com selo "Admin"), e a Sushi House não abre ("Empresa não encontrada").
 4. **Publicação:** seguir `docs/dev/RELEASE_CHECKLIST.md` (HML → PROD). Nada foi enviado.
 

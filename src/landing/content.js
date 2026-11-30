@@ -154,7 +154,7 @@ export const RECURSOS_PRODUTO = {
     { icon: "barChart3", titulo: "Dashboard e relatórios", desc: "Visualize vendas, operação, comandas e desempenho para decidir com mais segurança." },
     { icon: "receiptText", titulo: "Módulo fiscal", desc: "Cadastros tributários (NCM, CFOP, ICMS, PIS, COFINS), emissão e cancelamento de NFC-e e NF-e e consulta dos XMLs, conforme a configuração de cada loja." },
     { icon: "wallet", titulo: "Financeiro e caixa", desc: "Fechamento de caixa, sangrias e suprimentos, lançamentos, contas a pagar e contas a receber." },
-    { icon: "bot", titulo: "Copiloto de gestão", desc: "Pergunte sobre vendas, produtos e estoque da loja e receba a resposta a partir dos dados do sistema." },
+    { icon: "bot", titulo: "Copiloto de gestão", desc: "Pergunte sobre vendas, produtos e estoque da loja e receba a resposta a partir dos dados do sistema.", selo: "A partir do plano Profissional" },
     { icon: "shieldCheck", titulo: "Usuários e permissões", desc: "Defina acessos por função e mantenha cada equipe focada no que precisa executar." },
   ],
 };

@@ -17,6 +17,11 @@ export default function CapabilitiesSection() {
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#012E46]/[0.06] text-[#012E46] transition group-hover:bg-[#F38525] group-hover:text-[#012E46]"><Icon className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" /></span>
                 <CardTitle className="mt-4">{item.titulo}</CardTitle>
                 <p className="mt-2 text-sm leading-6 text-[#012E46]/68">{item.desc}</p>
+                {item.selo ? (
+                  <p className="mt-3 inline-flex rounded-full bg-[#FCEFE1] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-[#012E46]">
+                    {item.selo}
+                  </p>
+                ) : null}
               </Reveal>
             );
           })}
