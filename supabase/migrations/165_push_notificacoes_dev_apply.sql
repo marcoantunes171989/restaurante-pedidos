@@ -8,11 +8,12 @@
 -- Source of truth for notification tables: supabase/migrations/064_push_notificacoes.sql (trimmed to schema objects)
 -- app_feature_flags_loja: NO complete repo DDL found — NOT invented here (see JUSTIFICATION)
 --
--- Rollback: as 3 tabelas são novas (IF NOT EXISTS); dropar remove
+-- As 3 tabelas são novas (IF NOT EXISTS); dropar remove
 -- triggers/policies/índices junto. app_usuario_id() só é criada se
 -- ainda não existir (helper compartilhado da 064) — não é dropada
 -- aqui para não remover um helper que outras partes do sistema já
 -- podem estar usando.
+-- Rollback:
 --   drop table if exists public.tab_notificacao_prefs;
 --   drop table if exists public.tab_notificacoes;
 --   drop table if exists public.tab_push_subscriptions;
