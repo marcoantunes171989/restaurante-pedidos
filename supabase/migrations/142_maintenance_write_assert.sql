@@ -1,6 +1,12 @@
 -- ════════════════════════════════════════════════════════════
 --  142 — DB Assert autoritativo do Maintenance Write Fence.
 --
+--  Escopo-release: hml
+--
+--  Depende de public.app_maintenance_state/app_maintenance_operations
+--  (migrations 140/141), que são HML-only — por isso esta migration
+--  também fica só em HML por enquanto.
+--
 --  Cria public.app_assert_business_write_allowed(uuid, text):
 --  autoridade de banco para writes de negócio. Fail-closed.
 --  Transaction grandfather (transaction_timestamp < fence).
@@ -13,6 +19,9 @@
 --  GRANT EXECUTE, registry row nem altera state/operations/
 --  events/release. NÃO edita RPCs existentes nem as
 --  migrations 140/141.
+--
+--  Rollback:
+--    drop function if exists public.app_assert_business_write_allowed(uuid, text);
 -- ════════════════════════════════════════════════════════════
 
 begin;

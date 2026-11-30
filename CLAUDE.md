@@ -18,6 +18,11 @@ restante deste arquivo.
 - Use `docs/dev/*` como estado atual do projeto (`PROJECT_STATE.md`,
   `CURRENT_BASELINE.md`, `DEV_RULES.md`, `ENVIRONMENT_MATRIX.md`,
   `DEV_STATUS.md`, `RELEASE_CHECKLIST.md`).
+- **Fechamento de tarefa (atual):** use a skill `finalizar-tarefa-local` —
+  commit local sempre (lint + build + testes antes), **nunca** push/deploy
+  sozinho. Sincronizar com `homologacao` (dispara build na Vercel) só com
+  autorização explícita, de preferência juntando vários commits — ver o
+  incidente de rate-limit de 2026-11-30 documentado na própria skill.
 
 **Legado / DEPRECATED:** as instruções abaixo que falam em "push no `master`
 → deploy automático", aplicar migrations diretamente em PRODUÇÃO (incl.

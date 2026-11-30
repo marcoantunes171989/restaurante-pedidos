@@ -140,11 +140,13 @@ export async function reservarDocumentoFiscal(supabase, { lojaId, modelo, ambien
 }
 
 /**
- * Envia certificado A1 / CSC para a API do servidor (/api/fiscal-credencial).
- * O segredo vai direto ao servidor pelo HTTPS; a resposta traz só metadados.
+ * Envia certificado A1 / CSC para a API do servidor (/api/fiscal-emitir,
+ * ações "certificado"/"csc"/"revogar" — antes em /api/fiscal-credencial,
+ * ver cabeçalho de api/fiscal-emitir.js). O segredo vai direto ao servidor
+ * pelo HTTPS; a resposta traz só metadados.
  */
 export async function enviarCredencialFiscal(supabase, corpo, opts = {}) {
-  return chamarApiFiscal(supabase, "/api/fiscal-credencial", corpo, opts);
+  return chamarApiFiscal(supabase, "/api/fiscal-emitir", corpo, opts);
 }
 
 /** Teste de conexão com a SEFAZ usando o certificado do cofre (só servidor). */

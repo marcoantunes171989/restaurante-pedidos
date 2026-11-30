@@ -1,6 +1,12 @@
 -- ════════════════════════════════════════════════════════════
 --  140 — Schema base do Maintenance Write Fence.
 --
+--  Escopo-release: hml
+--
+--  A marca "Escopo-release: hml" acima diz ao fluxo automático de
+--  promoção (RELEASE-AUTO-07) para NUNCA enviar esta migration ao
+--  PROD — ela ainda é HML-only (ver ESCOPO NEGATIVO abaixo).
+--
 --  Control plane server-side do estado de manutenção (singleton
 --  global) + timeline append-only de eventos + view pública
 --  read-only com projeção mínima segura.
@@ -14,6 +20,11 @@
 --  guard, RPC, trigger de write, ticker, API, frontend, print lease
 --  nem corrige a migration 064. NÃO edita as migrations 138/139.
 --  NÃO aplica esta migration em HML/Production neste microgate.
+--
+--  Rollback:
+--    drop view if exists public.vw_app_maintenance_public;
+--    drop table if exists public.app_maintenance_events;
+--    drop table if exists public.app_maintenance_state;
 -- ════════════════════════════════════════════════════════════
 
 begin;

@@ -2,6 +2,12 @@
 --  148 — Guard do Maintenance Write Fence no heartbeat de
 --  dispositivo (onda B10-B).
 --
+--  Escopo-release: hml
+--
+--  Depende de public.app_assert_business_write_allowed (migration
+--  142), que é HML-only — por isso esta migration também fica só em
+--  HML por enquanto.
+--
 --  Recria via CREATE OR REPLACE somente:
 --    app_dispositivo_registrar(text, text, text, text, boolean,
 --      text, bigint, uuid)
@@ -25,6 +31,13 @@
 --  app_dispositivo_desbloquear, landing analytics, release executor,
 --  notificacoes-push nem a migration 064. Sem bypass. Sem
 --  operation_id. Comportamento NORMAL preservado.
+--
+--  Rollback: substitui app_dispositivo_registrar, RPC de negócio já
+--  em uso (heartbeat de dispositivo) — nunca DROP. Corpo anterior
+--  completo em 125_dispositivos_sessao_seguros.sql; por extensão da
+--  função (lock advisory + múltiplas validações), sem rollback
+--  automático gerado aqui — reverter manualmente recriando a função
+--  a partir desse arquivo antes de reaplicar.
 -- ════════════════════════════════════════════════════════════
 
 begin;

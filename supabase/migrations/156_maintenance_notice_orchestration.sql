@@ -1,6 +1,12 @@
 -- ════════════════════════════════════════════════════════════
 --  156 — Maintenance / Notice Orchestration (B14-A2).
 --
+--  Escopo-release: hml
+--
+--  A marca "Escopo-release: hml" acima diz ao fluxo automático de
+--  promoção (RELEASE-AUTO-07) para NUNCA enviar esta migration ao
+--  PROD — ela ainda é HML-only (ver ESCOPO NEGATIVO abaixo).
+--
 --  Introduz a única RPC pública responsável pela entrada NORMAL ->
 --  NOTICE do orquestrador de manutenção:
 --
@@ -31,6 +37,9 @@
 --  nem qualquer função das migrations 140-155. NÃO edita as
 --  migrations 140-155. NÃO aplica esta migration em HML/Production
 --  neste microgate.
+--
+--  Rollback:
+--    drop function if exists public.app_maintenance_orchestration_notice(integer, uuid, text, text, text, timestamptz, jsonb);
 -- ════════════════════════════════════════════════════════════
 
 begin;

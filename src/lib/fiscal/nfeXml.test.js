@@ -282,6 +282,22 @@ describe("campos de texto do emitente respeitam o tamanho do leiaute (60)", () =
   });
 });
 
+describe("emitente: CNAE só sai junto com a Inscrição Municipal (leiaute rejeita CNAE sem IM)", () => {
+  it("loja com CNAE mas sem IM: CNAE não entra na nota (senão a SEFAZ rejeita o schema)", () => {
+    const b = base();
+    const { xml } = montarXmlNFe({ ...b, emit: { ...b.emit, CNAE: "8219999" } });
+    expect(xml).not.toContain("<CNAE>");
+    expect(xml).not.toContain("<IM>");
+  });
+  it("loja com IM e CNAE: os dois saem, na ordem do leiaute (IE, IM, CNAE, CRT)", () => {
+    const b = base();
+    const { xml } = montarXmlNFe({ ...b, emit: { ...b.emit, IM: "12345", CNAE: "8219999" } });
+    expect(xml).toContain("<IM>12345</IM>");
+    expect(xml).toContain("<CNAE>8219999</CNAE>");
+    expect(ordem(xml, ["IE", "IM", "CNAE", "CRT"])).toEqual([...ordem(xml, ["IE", "IM", "CNAE", "CRT"])].sort((a, b2) => a - b2));
+  });
+});
+
 describe("nome do destinatário em homologação (rejeição 598)", async () => {
   const { montarXmlNFe, XNOME_DEST_HOMOLOGACAO } = await import("./nfeXml.js");
   const base = (tpAmb, dest) => ({

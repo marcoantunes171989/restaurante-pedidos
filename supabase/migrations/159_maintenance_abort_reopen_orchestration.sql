@@ -1,6 +1,12 @@
 -- ════════════════════════════════════════════════════════════
 --  159 — Maintenance / Abort + Reopen Orchestration (B17-I1).
 --
+--  Escopo-release: hml
+--
+--  A marca "Escopo-release: hml" acima diz ao fluxo automático de
+--  promoção (RELEASE-AUTO-07) para NUNCA enviar esta migration ao
+--  PROD — ela ainda é HML-only (ver ESCOPO NEGATIVO abaixo).
+--
 --  Introduz as 2 RPCs públicas do recorte B17:
 --
 --    public.app_maintenance_orchestration_abort(...)
@@ -25,6 +31,10 @@
 --  (FUTURE B17 REOPEN CLEAR já existe na 153). NÃO faz
 --  apply-time business DML. NÃO edita as migrations 140-158.
 --  NÃO aplica esta migration em HML/Production neste microgate.
+--
+--  Rollback:
+--    drop function if exists public.app_maintenance_orchestration_abort(integer, uuid, text, text, jsonb);
+--    drop function if exists public.app_maintenance_orchestration_reopen(text, integer, uuid, text, text, jsonb);
 -- ════════════════════════════════════════════════════════════
 
 begin;

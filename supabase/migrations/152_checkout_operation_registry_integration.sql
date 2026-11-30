@@ -1,6 +1,12 @@
 -- ════════════════════════════════════════════════════════════
 --  152 — Integração CHECKOUT com Operation Registry (B11-C2-I1).
 --
+--  Escopo-release: hml
+--
+--  A marca "Escopo-release: hml" acima diz ao fluxo automático de
+--  promoção (RELEASE-AUTO-07) para NUNCA enviar esta migration ao
+--  PROD — ela ainda é HML-only (ver ESCOPO NEGATIVO abaixo).
+--
 --  Cria a tabela de claims históricas e exatamente 5 RPCs
 --  públicas tipadas. NÃO substitui cupom_consumir,
 --  app_pedido_marcar_pago nem app_baixar_estoque_produto.
@@ -42,6 +48,15 @@
 --  ESCOPO NEGATIVO — NÃO altera frontend, NÃO OR REPLACE de
 --  142/150/151/legados, NÃO altera tabelas comerciais, NÃO cria
 --  begin genérico, NÃO aplica esta migration em HML/Production.
+--
+--  Rollback: tabela e 5 RPCs todas novas, nenhuma substitui função
+--  legada.
+--    drop function if exists public.app_checkout_begin(bigint, text[]);
+--    drop function if exists public.app_checkout_commit(uuid, jsonb);
+--    drop function if exists public.app_checkout_status(uuid, bigint, text[]);
+--    drop function if exists public.app_checkout_fail(uuid);
+--    drop function if exists public.app_checkout_cancel(uuid);
+--    drop table if exists public.app_checkout_operation_pedidos;
 -- ════════════════════════════════════════════════════════════
 
 begin;

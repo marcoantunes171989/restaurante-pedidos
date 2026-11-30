@@ -169,9 +169,9 @@ function setVercelEnv() {
 }
 
 const HML_FRONTEND_URL = "https://homologacao.pedidoprime.com.br";
-const HML_API_URL = "https://homologacao.pedidoprime.com.br/api/session-meta";
+const HML_API_URL = "https://homologacao.pedidoprime.com.br/api/access-event";
 const PROD_FRONTEND_URL = "https://pedidoprime.com.br";
-const PROD_API_URL = "https://pedidoprime.com.br/api/session-meta";
+const PROD_API_URL = "https://pedidoprime.com.br/api/access-event";
 
 function healthOk(status = 200) {
   return { ok: status >= 200 && status < 300, status };

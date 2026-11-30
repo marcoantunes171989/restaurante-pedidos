@@ -1,6 +1,12 @@
 -- ════════════════════════════════════════════════════════════
 --  150 — Core PRIVADO do Operation Registry (B11-B).
 --
+--  Escopo-release: hml
+--
+--  Depende de public.app_maintenance_operations/app_maintenance_state
+--  (migrations 140/141), que são HML-only — por isso esta migration
+--  também fica só em HML por enquanto.
+--
 --  Cria exatamente 3 funções internas, não expostas a cliente:
 --    public.app_maintenance_operation_begin_internal(text)
 --      returns uuid
@@ -44,6 +50,11 @@
 --  app_maintenance_state, app_release_runs, RLS, índice, trigger,
 --  constraint nem as migrations 141/142/149. NÃO aplica esta
 --  migration em HML/Production neste microgate.
+--
+--  Rollback:
+--    drop function if exists public.app_maintenance_operation_begin_internal(text);
+--    drop function if exists public.app_maintenance_operation_finish_internal(uuid, text, boolean);
+--    drop function if exists public.app_maintenance_operation_cancel_internal(uuid, text);
 -- ════════════════════════════════════════════════════════════
 
 begin;

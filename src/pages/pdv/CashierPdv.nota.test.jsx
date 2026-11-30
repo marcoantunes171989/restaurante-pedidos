@@ -324,7 +324,7 @@ describe("PDV: comprovante de entrega com o endereço", () => {
     await act(async () => { principal().click(); }); // fecha
     await esperar(300);
     impresso = "";
-    const imprimir = [...document.querySelectorAll("button")].find((b) => (b.textContent || "").trim() === "Imprimir retirada / entrega");
+    const imprimir = [...document.querySelectorAll("button")].find((b) => (b.textContent || "").trim().startsWith("Imprimir retirada / entrega"));
     await act(async () => { imprimir.click(); });
   }
 

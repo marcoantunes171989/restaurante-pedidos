@@ -25,6 +25,13 @@
 --      repo 3db7b470035c64bbb892f4edb26781bf (102_controle_acessos_somente_super.sql) | PROD 331d8e1f71c64474c56069225111b786
 --    public.app_sessao_trocar_contexto(uuid,uuid,bigint)
 --      repo 7c53edefa4f3c2b7292f58e738d54c44 (116_super_admin_contexto_sessao.sql) | PROD 750cd4c9853500dd62d59bdafe4f78d5
+--
+--  Diferença é SOMENTE de formatação (mesmo md5 de corpo sem espaços/
+--  comentários); sem mudança de comportamento, assinatura, ACL ou
+--  segurança a desfazer. Se preciso, os corpos anteriores (byte a
+--  byte) estão em 095/102/103/116 citados acima.
+--  Rollback:
+--    select 1; -- nenhuma ação automática necessária (ver nota acima)
 -- ════════════════════════════════════════════════════════════
 
 begin;

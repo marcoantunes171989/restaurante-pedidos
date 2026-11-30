@@ -2,6 +2,12 @@
 --  149 — Completa o lifecycle terminal CANCELED no Operation
 --  Registry (B11-B0).
 --
+--  Escopo-release: hml
+--
+--  Depende de public.app_maintenance_operations (migration 141), que
+--  é HML-only — por isso esta migration também fica só em HML por
+--  enquanto.
+--
 --  Parte 1 (allowlist): amplia a CHECK constraint
 --    app_maintenance_operations_status_check
 --  de 4 para 5 valores permitidos, preservando o mesmo nome de
@@ -30,6 +36,14 @@
 --  app_assert_business_write_allowed. NÃO integra
 --  onboarding/checkout/pedidos/fiscal/user-admin/heartbeat. NÃO
 --  modifica as migrations 141, 142 ou 148.
+--
+--  Rollback: restaura exatamente as 2 constraints e a coluna como em
+--  141 (4 estados, sem canceled_at).
+--    alter table public.app_maintenance_operations drop constraint if exists app_maintenance_operations_lifecycle_check;
+--    alter table public.app_maintenance_operations drop constraint if exists app_maintenance_operations_status_check;
+--    alter table public.app_maintenance_operations drop column if exists canceled_at;
+--    alter table public.app_maintenance_operations add constraint app_maintenance_operations_status_check check (status in ('IN_FLIGHT', 'COMPLETED', 'FAILED', 'EXPIRED'));
+--    alter table public.app_maintenance_operations add constraint app_maintenance_operations_lifecycle_check check ((status = 'IN_FLIGHT' and completed_at is null and failed_at is null and expired_at is null) or (status = 'COMPLETED' and completed_at is not null and failed_at is null and expired_at is null) or (status = 'FAILED' and failed_at is not null and completed_at is null and expired_at is null) or (status = 'EXPIRED' and expired_at is not null and completed_at is null and failed_at is null));
 -- ════════════════════════════════════════════════════════════
 
 begin;

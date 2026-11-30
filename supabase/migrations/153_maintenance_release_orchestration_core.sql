@@ -1,6 +1,12 @@
 -- ════════════════════════════════════════════════════════════
 --  153 — Maintenance / Release Orchestration Core (B12-A1R1).
 --
+--  Escopo-release: hml
+--
+--  Depende de public.app_maintenance_state/app_maintenance_events
+--  (migrations 139/140), que são HML-only — por isso esta migration
+--  também fica só em HML por enquanto.
+--
 --  Amplia o contrato de event_type de app_maintenance_events (16 -> 17
 --  valores, superset estrito) com ORCHESTRATION_STARTED e cria o core
 --  privado + os 3 wrappers públicos do orquestrador de manutenção:
@@ -51,6 +57,15 @@
 --  edita as migrations 140-152. NÃO adiciona verificação de super_admin
 --  em SQL (fica em /api/maintenance-orchestration). NÃO aplica esta
 --  migration em HML/Production neste microgate.
+--
+--  Rollback: trigger antes da função que ela usa; nenhuma tabela de
+--  negócio é tocada.
+--    drop trigger if exists app_maintenance_orchestration_binding_guard_trg on public.app_maintenance_state;
+--    drop function if exists public.app_maintenance_orchestration_binding_guard();
+--    drop function if exists public.app_maintenance_orchestration_transition_internal(text, integer, text, uuid, text, uuid, text, text, text, text, text, jsonb);
+--    drop function if exists public.app_maintenance_orchestration_start(uuid, text, uuid, text, text, jsonb);
+--    drop function if exists public.app_maintenance_orchestration_cancel(text, integer, uuid, text, text, jsonb);
+--    drop function if exists public.app_maintenance_orchestration_fail(text, integer, uuid, text, text, jsonb);
 -- ════════════════════════════════════════════════════════════
 
 begin;

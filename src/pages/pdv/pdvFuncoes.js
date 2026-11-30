@@ -1,5 +1,6 @@
 // ════════════════════════════════════════════════════════════
-//  Funções do PDV (paleta aberta pela tecla *, F12 ou Ctrl+K).
+//  Funções do PDV (paleta aberta pela tecla *, F12, Ctrl+K ou o atalho
+//  configurável de 1 tecla — padrão "f", trocável na própria paleta).
 //  Catálogo ÚNICO: cada função tem um código de 2 dígitos, um grupo, o que faz e a ação real. A tela monta o catálogo com os handlers que
 //  já existem; esta lista só decide o que aparece, em que ordem e quando está disponível. Funções puras: testáveis sem tela.
 // ════════════════════════════════════════════════════════════
@@ -84,16 +85,61 @@ export function agruparFuncoes(funcoes = []) {
 }
 
 /**
- * A tecla abre a paleta? `*` (teclado numérico), F12 e Ctrl+K. O `*` só vale fora de campo de texto,
- * para não atrapalhar quem digita (busca, observações, valores).
+ * Atalho configurável de abertura da paleta (tecla única, ex.: "f"): preferência do
+ * terminal/operador, guardada no aparelho — não é dado da venda, então localStorage
+ * (mesmo padrão de pp.vendasSemNota.v1 e pedidoPrime:taxaServico:*).
  */
-export function teclaAbrePaleta(e) {
+export const CHAVE_ATALHO_FUNCOES = "pp.pdv.atalhoFuncoes.v1";
+export const ATALHO_FUNCOES_PADRAO = "f";
+// Teclas que nunca podem virar o atalho configurável: já fazem outra coisa na tela
+// (F1–F6, Esc, Enter, setas, Tab) ou são as reservadas (F12/Ctrl+K, sempre ativas).
+const TECLAS_RESERVADAS = new Set([
+  "f1", "f2", "f3", "f4", "f5", "f6", "f12",
+  "escape", "enter", "tab", "arrowup", "arrowdown", "arrowleft", "arrowright",
+]);
+
+export function teclaReservada(tecla) {
+  return TECLAS_RESERVADAS.has(normalizarBusca(tecla));
+}
+
+export function lerAtalhoFuncoes() {
+  try {
+    const v = normalizarBusca(localStorage.getItem(CHAVE_ATALHO_FUNCOES) || "");
+    return v && v.length === 1 && !teclaReservada(v) ? v : ATALHO_FUNCOES_PADRAO;
+  } catch {
+    return ATALHO_FUNCOES_PADRAO;
+  }
+}
+
+export function salvarAtalhoFuncoes(tecla) {
+  const v = normalizarBusca(tecla);
+  if (!v || v.length !== 1 || teclaReservada(v)) return false;
+  try { localStorage.setItem(CHAVE_ATALHO_FUNCOES, v); } catch { /* sem storage: só não persiste */ }
+  return true;
+}
+
+/**
+ * A tecla abre a paleta? `*` (teclado numérico), F12, Ctrl+K — sempre — e o atalho
+ * configurável (1 tecla, ex.: "f"; `null`/vazio desliga essa parte). O `*` e o atalho
+ * configurável só valem fora de campo de texto, pra não atrapalhar quem digita
+ * (busca, observações, valores).
+ */
+export function teclaAbrePaleta(e, atalhoConfiguravel = null) {
   if (!e) return false;
   if (e.key === "F12") return true;
   if (e.ctrlKey && String(e.key).toLowerCase() === "k") return true;
-  if (e.key === "*" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+  const foraDeCampoDeTexto = () => {
     const t = String(e.target?.tagName || "").toUpperCase();
     return !(t === "INPUT" || t === "TEXTAREA" || t === "SELECT" || e.target?.isContentEditable);
+  };
+  if (e.key === "*" && !e.ctrlKey && !e.metaKey && !e.altKey) return foraDeCampoDeTexto();
+  if (
+    atalhoConfiguravel
+    && !e.ctrlKey && !e.metaKey && !e.altKey
+    && String(e.key).length === 1
+    && String(e.key).toLowerCase() === normalizarBusca(atalhoConfiguravel)
+  ) {
+    return foraDeCampoDeTexto();
   }
   return false;
 }

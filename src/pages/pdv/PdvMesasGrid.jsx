@@ -50,7 +50,7 @@ export default function PdvMesasGrid({
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(118px,1fr))] gap-1.5 sm:gap-2">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(118px,1fr))] gap-1.5 sm:gap-2 md:gap-2.5">
             {mesasPainel.map((m) => (
               <CardMesa
                 key={m.key}

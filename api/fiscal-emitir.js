@@ -22,15 +22,21 @@
 //  Certificado (cofre 176) e gravação do resultado (177): service role,
 //  só aqui no servidor. Nada sensível volta na resposta.
 //
+//  { acao: "certificado"|"csc"|"revogar", lojaId, ... } → cadastro das
+//    credenciais fiscais (certificado A1, CSC), antes em /api/fiscal-credencial
+//    (ver server/fiscal/credencialService.js para o corpo de cada ação).
+//
 //  Vercel Hobby: limite de 12 Serverless Functions por deployment — por isso o
-//  envio de e-mail do XML (ação nova) entra NESTE arquivo em vez de um
-//  endpoint próprio; nunca criar outro arquivo em api/ sem antes conferir
+//  envio de e-mail do XML e o cadastro de credenciais (antes em
+//  /api/fiscal-credencial) entram NESTE arquivo em vez de endpoints próprios;
+//  nunca criar outro arquivo em api/ sem antes conferir
 //  `ls api/*.js | wc -l` (ver docs/dev/RELEASE_CHECKLIST.md).
 // ════════════════════════════════════════════════════════════
 
 import process from "node:process";
 import { Buffer } from "node:buffer";
 import { processarEmissao } from "../server/fiscal/emissaoService.js";
+import { processarCredencial } from "../server/fiscal/credencialService.js";
 import { cadeiaConfiavelSefaz } from "../server/fiscal/sefaz/cadeiaIcp.js";
 import { criarLeitorTabelaIbpt } from "../server/fiscal/ibptTabela.js";
 import { dbParaEmitente } from "../src/lib/emitenteFiscalService.js";
@@ -116,6 +122,39 @@ async function rpc(nome, params, bearer) {
 }
 // Um leitor por instância da função (o cache curto vale entre as requisições).
 const leitorIbpt = criarLeitorTabelaIbpt((uf) => rpc("app_fiscal_ibpt_da_uf", { p_uf: uf }, serviceKey()));
+
+async function restServico(path) {
+  const r = await fetch(`${supabaseUrl()}/rest/v1${path}`, {
+    headers: { apikey: serviceKey(), authorization: `Bearer ${serviceKey()}`, accept: "application/json" },
+  });
+  if (!r.ok) throw new Error(`REST HTTP ${r.status}`);
+  return r.json();
+}
+
+// Dependências do cadastro de credenciais (certificado A1, CSC) — antes em
+// api/fiscal-credencial.js, movido para cá (ver cabeçalho, limite de functions).
+export function criarDepsCredencial(tokenUsuario) {
+  return {
+    podeConfigurar: async (lojaId) => {
+      try { return (await rpc("app_fiscal_pode_configurar", { p_loja_id: lojaId }, tokenUsuario)) === true; } catch { return false; }
+    },
+    documentoDaLoja: async (lojaId) => {
+      const r = await rpc("app_fiscal_loja_servidor", { p_loja_id: Number(lojaId) }, serviceKey());
+      return r?.ok ? r.documento || "" : "";
+    },
+    registrar: async (p) => rpc("app_fiscal_credencial_registrar", {
+      p_loja_id: p.lojaId, p_tipo: p.tipo, p_ambiente: p.ambiente ?? null, p_titular: p.titular ?? null,
+      p_documento_titular: p.documentoTitular ?? null, p_id_csc: p.idCsc ?? null,
+      p_validade_inicio: p.validadeInicio ?? null, p_validade_fim: p.validadeFim ?? null, p_segredo: p.segredo,
+    }, serviceKey()),
+    revogar: async (id, lojaId) => {
+      const rows = await restServico(`/loja_fiscal_credencial?id=eq.${encodeURIComponent(id)}&loja_id=eq.${Number(lojaId)}&select=id`);
+      if (!rows?.length) return { ok: false, code: "NAO_ENCONTRADO" };
+      return rpc("app_fiscal_credencial_revogar", { p_id: id }, serviceKey());
+    },
+    agora: () => new Date(),
+  };
+}
 
 export function criarDeps(token) {
   const doServidor = (nome, params) => rpc(nome, params, serviceKey());
@@ -237,6 +276,16 @@ export default async function handler(req, res) {
     catch (e) {
       console.error("[fiscal-emitir] enviar_email_xml falha inesperada", e?.code || e?.name || "Erro", String(e?.message || "").slice(0, 300));
       return json(res, 500, { ok: false, erro: "Não foi possível concluir. Tente novamente.", codigo: String(e?.code || e?.name || "Erro").slice(0, 40) });
+    }
+  }
+  if (["certificado", "csc", "revogar"].includes(body?.acao)) {
+    try {
+      const r = await processarCredencial(body || {}, criarDepsCredencial(token));
+      const status = r.ok ? 200 : r.code === "FORBIDDEN" ? 403 : 400;
+      return json(res, status, r);
+    } catch {
+      // Sem detalhes: o erro pode carregar dados sensíveis do pedido.
+      return json(res, 500, { ok: false, erro: "Não foi possível concluir. Tente novamente." });
     }
   }
   try {

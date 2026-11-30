@@ -199,7 +199,7 @@ const AtualizarProducaoAdmin = React.lazy(() => import("./pages/admin/AtualizarP
 const MonitoramentoBancoAdmin = React.lazy(() => import("./pages/admin/MonitoramentoBancoAdmin"));
 
 // Operação (caixa, cozinha, bar), telas fiscais e comandas: baixadas no primeiro uso.
-const CashierPdv = preguicoso(() => import("./pages/pdv/CashierPdv"));
+const CashierPdv = preguicoso(() => import("./pages/pdv/CashierPdv"), "Abrindo o caixa…", { tela: true });
 const CentralDoCaixa = preguicoso(() => import("./pages/CentralDoCaixa"));
 const CentralDaCozinha = preguicoso(() => import("./pages/CentralDaCozinha"));
 const CentralDoBar = preguicoso(() => import("./pages/CentralDoBar"));
@@ -948,6 +948,11 @@ export default function RestaurantePedidoApp() {
           opcional(fetchFiscalTemplates, setFiscalTemplates),
           opcional(fetchFiscalTemplateRegras, setFiscalTemplateRegras),
           opcional(fetchSetoresCozinha, setSetoresCozinha),
+          // Carga inicial de Setor Impressoras (ausente até aqui): sem ela, a lista fica vazia
+          // em todo login novo até o admin criar/editar uma impressora NESSA sessão — o
+          // escutarImpressoras (Realtime) assume que essa carga já aconteceu (aoAssinar/tempoReal.js)
+          // e por isso pula a releitura na primeira conexão do canal.
+          opcional(() => fetchImpressoras(lojaAtual), setImpressoras),
           opcional(() => fetchImpressoesCozinha(lojaAtual), setImpressoesCozinha),
           opcional(() => fetchCaixas(null), setCaixas),
           opcional(fetchFidelidadeRegras, setFidRegras),
@@ -1578,6 +1583,13 @@ export default function RestaurantePedidoApp() {
   const lojaInfo = lojas.find((l) => Number(l.id) === Number(lojaAtual)) || null;
   // Pontos vencidos viram lançamento ao entrar (o saldo do banco já os desconta mesmo antes disso).
   useEffect(() => { if (currentUser?.id && lojaAtual != null) registrarVencimentos(supabase, lojaAtual); }, [currentUser?.id, lojaAtual]);
+  // Pré-carrega o pacote do PDV assim que o login resolve: sem isso, o PRIMEIRO
+  // clique em "Pagamento"/caixa baixava o chunk na hora e o Suspense (preguicoso.jsx)
+  // mostrava um spinner pequeno sobre o fundo claro do hub por um instante antes da
+  // tela escura do caixa cobrir tudo — piscava visivelmente antes de abrir o pedido.
+  // import() do mesmo módulo é cacheado pelo navegador: carregar aqui faz o clique
+  // real já encontrar o chunk pronto, sem passar pelo fallback do Suspense.
+  useEffect(() => { if (canAccess(currentUser, "cashier")) import("./pages/pdv/CashierPdv"); }, [currentUser]);
   // Controle de Acessos — heartbeat de presença (não confundir com tab_dispositivos)
   // Se admin encerrar a sessão remotamente, força logout local no próximo heartbeat.
   useUserSessionHeartbeat(currentUser, {
@@ -4704,7 +4716,7 @@ export default function RestaurantePedidoApp() {
           </div>
         )}
         {activeTab === "panel" && canAccess(currentUser, "panel") && <PanelView groupedOrders={groupedOrders} products={products} lojaInfo={lojaInfo} />}
-        {activeTab === "cashier" && canAccess(currentUser, "cashier") && <CashierPdv orders={orders} mesas={filtraLoja(mesas).filter((m) => m.active !== false)} clientes={filtraLoja(clientes)} baixarComandas={baixarComandas} formasPagamento={formasPagamentoLoja} lojaInfo={lojaInfo} currentUser={currentUser} caixaAberto={caixaAberto} auditar={auditar} conexaoOk={conexaoOk} editarItensPedido={editarItensPedido} criarPedidoCaixa={criarPedidoCaixa} products={products} categories={categoriasDb} setores={filtraLoja(setoresCozinha)} fidCaixa={fidCaixa} atualizarClientePedidos={atualizarClientePedidos} transferirMesaPedidos={transferirMesaPedidos} separarItensPedidos={separarItensPedidos} notify={notify} validarCupom={validarCupomCaixa} onSair={logout} emitenteFiscal={emitenteFiscalLoja} ctxFiscal={ctxFiscalPdv} configFiscalVenda={configFiscalVendaLoja} supabase={supabase} />}
+        {activeTab === "cashier" && canAccess(currentUser, "cashier") && <CashierPdv orders={orders} mesas={filtraLoja(mesas).filter((m) => m.active !== false)} clientes={filtraLoja(clientes)} baixarComandas={baixarComandas} formasPagamento={formasPagamentoLoja} lojaInfo={lojaInfo} currentUser={currentUser} caixaAberto={caixaAberto} auditar={auditar} conexaoOk={conexaoOk} editarItensPedido={editarItensPedido} criarPedidoCaixa={criarPedidoCaixa} products={products} categories={categoriasDb} setores={filtraLoja(setoresCozinha)} fidCaixa={fidCaixa} atualizarClientePedidos={atualizarClientePedidos} transferirMesaPedidos={transferirMesaPedidos} separarItensPedidos={separarItensPedidos} notify={notify} validarCupom={validarCupomCaixa} onSair={logout} emitenteFiscal={emitenteFiscalLoja} ctxFiscal={ctxFiscalPdv} configFiscalVenda={configFiscalVendaLoja} supabase={supabase} impressoras={filtraLoja(impressoras)} />}
         {/* activeTab === "opmobile" agora é tratado pelo branch dedicado no início desta função (sem cabeçalho/grade de módulos) */}
         {activeTab === "admin" && canAccess(currentUser, "admin") && <ContextoDadosVendas.Provider value={{
           carregando: cargaVendas.carregando,

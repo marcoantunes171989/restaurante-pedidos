@@ -21,6 +21,13 @@
 --   * fn_notificar_pedido_evento + triggers de push em tab_pedidos → DR-PUSH
 --   * extensões pg_net / pg_cron → DR-PG-CRON
 --   * storage (bucket/policies) → DR-HML-REMOTE-BUCKET / DR-STORAGE-TENANT-WRITE
+--
+-- Contrato explícito da própria migration — idempotente, no-op
+-- estrutural em PROD (objetos já existentes idênticos) e quase no-op
+-- em HML (só GRANT EXECUTE); não há estado novo para desfazer nesses
+-- ambientes.
+-- Rollback:
+--   select 1; -- nenhuma ação automática segura/necessária (ver nota acima)
 -- ============================================================
 
 BEGIN;

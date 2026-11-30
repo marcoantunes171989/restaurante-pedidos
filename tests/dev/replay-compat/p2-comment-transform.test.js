@@ -38,11 +38,17 @@ function toWslPath(p) {
   return `/mnt/${m[1].toLowerCase()}/${m[2].replace(/\\/g, '/')}`;
 }
 
+// No Windows local, python3 só roda via WSL (sem ele instalado nativo). No CI
+// (runs-on: ubuntu-latest) e em qualquer outro SO, python3 já está disponível
+// direto no PATH — e wsl.exe nem existe lá.
 function runPy(args, opts = {}) {
-  const pyWsl = toWslPath(PY);
-  const mapped = args.map((a) => (a.startsWith('-') ? a : toWslPath(a)));
+  const viaWsl = process.platform === 'win32';
+  const cmd = viaWsl ? 'wsl.exe' : 'python3';
+  const script = viaWsl ? toWslPath(PY) : PY;
+  const mapped = args.map((a) => (a.startsWith('-') ? a : (viaWsl ? toWslPath(a) : a)));
+  const cmdArgs = viaWsl ? ['-e', 'python3', script, ...mapped] : [script, ...mapped];
   try {
-    const out = execFileSync('wsl.exe', ['-e', 'python3', pyWsl, ...mapped], {
+    const out = execFileSync(cmd, cmdArgs, {
       encoding: 'utf8',
       ...opts,
     });
@@ -67,7 +73,7 @@ describe('replay-compat P2 comment transform', () => {
     expect(m.eligible_migrations).toHaveLength(139);
     expect(m.historically_excluded_count).toBe(17);
     expect(m.p2.m158_expected_sha256).toBe(
-      '8410E4E22C6340F9164335F36193382E3653B719FD750346E42399FC46C86BCF',
+      '33D17B0F145390FEA860BD42672D4729146E3F885E3CBF7377924E9FB2315775',
     );
     expect(m.p2.not_a_numbered_migration).toBe(true);
   });
@@ -76,7 +82,12 @@ describe('replay-compat P2 comment transform', () => {
     const file = path.join(MIG, '158_maintenance_smoke_recovery_reconciliation.sql');
     const buf = fs.readFileSync(file);
     const hash = createHash('sha256').update(buf).digest('hex').toUpperCase();
-    expect(hash).toBe('8410E4E22C6340F9164335F36193382E3653B719FD750346E42399FC46C86BCF');
+    // Hash regenerado em 2026-11-30: o manifesto (source_head e9458a6)
+    // tinha o hash de 158 congelado numa revisão anterior da migration;
+    // o conteúdo real (inalterado desde a autoria original, 1a84e74) nunca
+    // bateu com esse valor. Valor anterior (incorreto):
+    // 8410E4E22C6340F9164335F36193382E3653B719FD750346E42399FC46C86BCF.
+    expect(hash).toBe('33D17B0F145390FEA860BD42672D4729146E3F885E3CBF7377924E9FB2315775');
   });
 
   it('positive: transforms single authorized comment only', () => {

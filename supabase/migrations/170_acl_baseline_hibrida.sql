@@ -1,6 +1,12 @@
 -- ════════════════════════════════════════════════════════════
 --  170 — Baseline de privilégios (ACL) — referência HÍBRIDA
 --
+--  Escopo-release: hml
+--
+--  Já era "PROPOSTA, NÃO EXECUTADA" (ver abaixo) e reconcilia ACL de
+--  objetos da cadeia do Maintenance Write Fence, que é HML-only —
+--  por isso esta migration também fica só em HML por enquanto.
+--
 --  PROPOSTA, NÃO EXECUTADA. Não aplicar em DEV/HML/PROD sem
 --  autorização humana explícita e sem passar por
 --  docs/dev/RELEASE_CHECKLIST.md.
@@ -19,6 +25,13 @@
 --  Efeito previsto: HML ~261 objetos (service_role), PROD ~168 (hardening),
 --  DEV conforme o estado local. Em PROD, aplicar JUNTO com o código de
 --  homologacao (o código antigo de main pode depender de grants diretos).
+--
+--  Rollback: nenhuma ação automática segura. Reconcilia GRANT/REVOKE
+--  de 321 objetos contra uma baseline de ACL; reverter exigiria o
+--  snapshot de ACL anterior de cada objeto, que não fica registrado
+--  por esta migration (objetos já iguais à baseline não são tocados).
+--  Reverter manualmente a partir de um dump de ACL anterior, se
+--  necessário.
 --
 --  Alvo: snapshots somente leitura de HML (zzixvyspwszewhxzusot) e PROD
 --  (rwnzggjxhxnfrhstbxkm), 2026-11-14 — 321 objetos de public (86 TABLE, 176 FUNCTION, 59 SEQUENCE),

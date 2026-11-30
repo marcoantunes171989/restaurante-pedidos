@@ -2,6 +2,12 @@
 --  139 — Timeline auditável e imutável de eventos do control
 --  plane de releases (app_release_events).
 --
+--  Escopo-release: hml
+--
+--  A marca "Escopo-release: hml" acima diz ao fluxo automático de
+--  promoção (RELEASE-AUTO-07) para NUNCA enviar esta migration ao
+--  PROD — ela ainda é HML-only (ver ESCOPO NEGATIVO abaixo).
+--
 --  Registra, em modo append-only, cada transição de estado real de
 --  app_release_runs (criação, validação, dispatch, execução, conclusão,
 --  bloqueio, cancelamento e requeue). Auditoria forense apenas —
@@ -12,6 +18,9 @@
 --  service_role). NÃO cria policies para anon/authenticated. NÃO expõe
 --  CRUD de eventos ao frontend. NÃO aplica esta migration em Production
 --  neste microgate — HML-only.
+--
+--  Rollback:
+--    drop table if exists public.app_release_events;
 -- ════════════════════════════════════════════════════════════
 
 begin;

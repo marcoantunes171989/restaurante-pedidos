@@ -79,6 +79,12 @@ describe("pdvCuponsTermicos", () => {
     expect(html).toMatch(/NÃO FISCAL/i);
   });
 
+  it("cupom simplificado mostra a mesa quando informada; sem mesa (delivery/balcão), não mostra a linha", () => {
+    const base = { lojaInfo: { nome: "Burger Station" }, pedidoNumero: "1024", itens: [{ name: "Burger", quantity: 1, price: 34.9 }], subtotal: 34.9, total: 34.9 };
+    expect(htmlCupomClienteSimplificado({ ...base, mesa: "Mesa 07" })).toContain("<span>Mesa</span><span class=\"b\">Mesa 07</span>");
+    expect(htmlCupomClienteSimplificado(base)).not.toContain("<span>Mesa</span>");
+  });
+
   it("comprovante de entrega imprime o endereço (escapado); o de retirada, não", () => {
     const ctx = { lojaInfo: { nome: "Burger Station" }, pedidoNumero: "7351", endereco: "Avenida Paulista, 1000 · <b>Bela Vista</b>", itens: [] };
     const entrega = htmlComprovanteEntregaRetirada({ ...ctx, tipo: "entrega" });

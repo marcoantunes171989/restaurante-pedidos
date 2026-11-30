@@ -36,7 +36,7 @@ export function limparSessionToken() {
 
 async function buscarMetaIp() {
   try {
-    const r = await fetch("/api/session-meta", { method: "GET", cache: "no-store" });
+    const r = await fetch("/api/access-event", { method: "GET", cache: "no-store" });
     if (!r.ok) return {};
     return await r.json();
   } catch {

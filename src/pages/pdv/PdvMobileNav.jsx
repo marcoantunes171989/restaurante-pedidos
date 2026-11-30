@@ -7,14 +7,15 @@ const ABAS = [
 ];
 
 /**
- * Navegação mobile/tablet do PDV — prioriza Conta (produtos) e Pagar.
- * Desktop (lg+) não usa: as três colunas ficam lado a lado.
+ * Navegação do celular (< md) — prioriza Conta (produtos) e Pagar. A partir
+ * de md (tablet, 768px+) os dois painéis já ficam lado a lado e esta barra
+ * some.
  */
 export default function PdvMobileNav({ ativo = "conta", onChange, temConta = false, totalLabel = "" }) {
   return (
     <nav
       aria-label="Áreas do PDV"
-      className="shrink-0 border-b border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 pt-1 lg:hidden"
+      className="shrink-0 border-b border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 pt-1 md:hidden"
     >
       <div className="grid grid-cols-3 gap-1">
         {ABAS.map(({ id, label, Icon, dica }) => {

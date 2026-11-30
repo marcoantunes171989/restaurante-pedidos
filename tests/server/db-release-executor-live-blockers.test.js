@@ -324,11 +324,11 @@ describe("I2C2 — sem fallback live transitivo (fecho de imports)", () => {
 });
 
 describe("I2C2 — superfície do repositório inalterada", () => {
-  it("nenhum endpoint/função Vercel novo (baseline: 11 funções em api/)", () => {
+  it("nenhum endpoint/função Vercel novo (baseline: 12 funções em api/, limite do plano Hobby)", () => {
     const files = readdirSync(resolve(root, "api")).filter((name) => name.endsWith(".js")).sort();
     expect(files).toEqual([
-      "access-event.js", "ambientes.js", "auth-health.js", "copiloto-ia.js", "gerenciar-usuario-auth.js",
-      "landing-analytics.js", "login-banco.js", "maintenance.js", "releases-executor.js", "releases.js", "session-meta.js",
+      "access-event.js", "ambientes.js", "auth-health.js", "copiloto-ia.js", "fiscal-emitir.js", "gerenciar-usuario-auth.js",
+      "ifood-webhook.js", "landing-analytics.js", "login-banco.js", "maintenance.js", "releases-executor.js", "releases.js",
     ]);
   });
 

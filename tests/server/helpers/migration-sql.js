@@ -48,11 +48,26 @@ function splitArgs(text) {
 
 const FUNCTION_RE = /create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?"?([a-z0-9_]+)"?\s*\(([\s\S]*?)\)\s*returns\s+([\s\S]*?)\bas\s+(\$[a-z_0-9]*\$)([\s\S]*?)\4\s*;/gi;
 
+// Algumas migrations (216, 224) não criam a função direto: montam um texto de
+// "create or replace function ..." como STRING (dentro de outro par de
+// dollar-quotes) e só então rodam esse texto com `execute replace(...)` —
+// trocando um placeholder ("--@trava@") pela trava de verdade, SE ela já
+// existia antes. Pro FUNCTION_RE, isso é só texto dentro de uma string: o
+// "create function" dessa string nunca fecha com ";" logo depois do próprio
+// "$tag$" de fechamento (vem ", '--@trava@', ...)" em vez disso) — e a busca
+// não-gulosa, ao falhar ali, backtracka para a FRENTE no arquivo até achar
+// outro "$tag$" qualquer seguido de ";", roubando o corpo de uma função
+// completamente diferente (achado ao investigar o drift de pub_solicitar_conta
+// e app_baixar_estoque_produto). Neutraliza esses blocos ANTES de varrer —
+// sem alterar o texto bruto usado em sha256/hash de arquivo em nenhum outro
+// teste (só o `text` local desta função).
+const EXECUTE_REPLACE_TEMPLATE_RE = /execute\s+replace\s*\(\s*(\$[a-z_0-9]*\$)[\s\S]*?\1\s*,[\s\S]*?\)\s*;/gi;
+
 /** Todas as definições de função (na ordem dos arquivos) das migrations informadas. */
 export function parseFunctionDefs(files = listMigrations()) {
   const defs = [];
   for (const file of files) {
-    const text = readMigration(file);
+    const text = readMigration(file).replace(EXECUTE_REPLACE_TEMPLATE_RE, (block) => block.replace(/[^\n]/g, " "));
     let match;
     FUNCTION_RE.lastIndex = 0;
     while ((match = FUNCTION_RE.exec(text)) !== null) {

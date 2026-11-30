@@ -1,6 +1,12 @@
 -- ════════════════════════════════════════════════════════════
 --  141 — Operation Registry do Maintenance Write Fence.
 --
+--  Escopo-release: hml
+--
+--  Depende de public.app_maintenance_state (migration 140), que é
+--  HML-only — por isso esta migration também fica só em HML por
+--  enquanto (ver dependências no ESCOPO NEGATIVO abaixo).
+--
 --  Cria public.app_maintenance_operations: registro server-side
 --  de operações críticas que precisam ser drenadas antes de
 --  QUIESCENT (checkout, pedidos, onboarding, mutações fiscais,
@@ -25,6 +31,9 @@
 --  (heartbeat/updated_at/event/guard) nem TTL por operation_type.
 --  NÃO altera app_maintenance_state, app_maintenance_events, a
 --  migration 140 nem tabelas de negócio.
+--
+--  Rollback:
+--    drop table if exists public.app_maintenance_operations;
 -- ════════════════════════════════════════════════════════════
 
 begin;

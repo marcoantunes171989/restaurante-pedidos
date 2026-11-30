@@ -2,6 +2,12 @@
 --  144 — Primeiros triggers de Maintenance Write Fence em
 --  tabelas de catálogo (statement-level, fail-closed).
 --
+--  Escopo-release: hml
+--
+--  Depende de public.app_maintenance_business_write_trigger (cadeia
+--  do Maintenance Write Fence), que é HML-only — por isso esta
+--  migration também fica só em HML por enquanto.
+--
 --  Cria public.app_maintenance_business_write_trigger():
 --  trigger function genérica que apenas chama
 --  PERFORM public.app_assert_business_write_allowed(NULL, NULL);
@@ -18,6 +24,13 @@
 --  Edge/registry/state/release/checkout/pedido/fiscal/NFC-e/
 --  impressão/background job. NÃO concede EXECUTE do assert.
 --  NÃO edita migrations 140/141/142/143. Sem bypass genérico.
+--
+--  Rollback: só os 3 triggers e a função genérica — nunca as tabelas
+--  de catálogo (pré-existentes).
+--    drop trigger if exists aaa_maintenance_guard_tab_promocoes on public.tab_promocoes;
+--    drop trigger if exists aaa_maintenance_guard_tab_grupos_opcoes on public.tab_grupos_opcoes;
+--    drop trigger if exists aaa_maintenance_guard_tab_opcoes on public.tab_opcoes;
+--    drop function if exists public.app_maintenance_business_write_trigger();
 -- ════════════════════════════════════════════════════════════
 
 begin;

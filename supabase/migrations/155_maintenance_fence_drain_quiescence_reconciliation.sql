@@ -1,11 +1,25 @@
 -- ════════════════════════════════════════════════════════════
 --  155 — Reconciliação Fence / Drain / Quiescence (B13-A4R2).
 --
+--  Escopo-release: hml
+--
+--  Depende da cadeia do Maintenance Write Fence (migrations 139-154),
+--  que é HML-only — por isso esta migration também fica só em HML
+--  por enquanto.
+--
 --  Modelo: CANONICAL_CREATE_OR_REPLACE_NO_DML
 --  Converge STATE A (0/8 B13, HML truncado) e STATE B (8/8 canônico).
 --  Não reaplica a 154, não reescreve history, não altera 140–154.
 --  Sem CREATE/DROP TABLE, coluna, índice, constraint, policy ou event_type.
 --  Sem DML de apply em state/events/operations/release_runs/tab_pedidos.
+--
+--  Rollback: converge 2 estados divergentes (STATE A/B) via CREATE OR
+--  REPLACE das funções já criadas em 153/154 — nunca DROP, e o
+--  estado "anterior" depende de qual STATE o ambiente tinha antes
+--  (A ou B), não é único. Pela extensão e ambiguidade, sem rollback
+--  automático gerado aqui — reverter manualmente recriando cada
+--  função a partir de 153/154 conforme o STATE conhecido do ambiente,
+--  antes de reaplicar.
 -- ════════════════════════════════════════════════════════════
 
 begin;

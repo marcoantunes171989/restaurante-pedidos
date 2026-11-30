@@ -1,6 +1,12 @@
 -- ════════════════════════════════════════════════════════════
 --  154 — Fence / Drain / Quiescence (B13-A2).
 --
+--  Escopo-release: hml
+--
+--  Depende da cadeia do Maintenance Write Fence (migrations 139-153),
+--  que é HML-only — por isso esta migration também fica só em HML
+--  por enquanto.
+--
 --  Congelado em B13-A1R1. Sem CREATE/DROP TABLE, sem coluna,
 --  índice, constraint, policy ou TABLE ACL. Sem novo event_type.
 --  Sem mutação de app_release_runs. Sem editar 140–153.
@@ -23,6 +29,22 @@
 --  Barreira advisory xact (154, 1): shared no begin/checkout;
 --  exclusive em fence/drain_start/quiesce/probe/release_start.
 --  Finish/cancel/commit NÃO adquirem a barreira.
+--
+--  Rollback: as 8 funções novas têm DROP seguro; as 3 que esta
+--  migration faz CREATE OR REPLACE (app_assert_business_write_allowed
+--  da 142, app_maintenance_operation_begin_internal da 150,
+--  app_checkout_begin da 152) são substituições de funções JÁ em uso
+--  — nunca DROP. Pela extensão dos 3 corpos, sem rollback automático
+--  gerado aqui para elas — reverter manualmente recriando a partir de
+--  142/150/152 antes de reaplicar.
+--    drop function if exists public.app_maintenance_cutover_barrier_internal(boolean);
+--    drop function if exists public.app_maintenance_drain_in_flight_count_internal();
+--    drop function if exists public.app_maintenance_operation_expire_internal();
+--    drop function if exists public.app_maintenance_orchestration_fence(integer, uuid, text, text, jsonb);
+--    drop function if exists public.app_maintenance_orchestration_drain_start(integer, uuid, text, text, jsonb);
+--    drop function if exists public.app_maintenance_orchestration_quiesce(integer, uuid, text, text, jsonb);
+--    drop function if exists public.app_maintenance_orchestration_quiescence_probe(integer, uuid, text, text, jsonb);
+--    drop function if exists public.app_maintenance_orchestration_release_start(integer, uuid, text, text, jsonb);
 -- ════════════════════════════════════════════════════════════
 
 begin;

@@ -9,7 +9,7 @@ import PdvCanalGrid from "./PdvCanalGrid";
 import PdvDeliveryStrip from "./PdvDeliveryStrip";
 import PdvPaymentPanel from "./PdvPaymentPanel";
 import PdvPaletaFuncoes from "./PdvPaletaFuncoes";
-import { catalogoFuncoes, teclaAbrePaleta } from "./pdvFuncoes";
+import { catalogoFuncoes, teclaAbrePaleta, lerAtalhoFuncoes, salvarAtalhoFuncoes } from "./pdvFuncoes";
 import PdvPassos from "./PdvPassos";
 import PdvPassoFechar from "./PdvPassoFechar";
 import PdvBarraAcao from "./PdvBarraAcao";
@@ -68,6 +68,7 @@ import { pontosDaVenda, pontosDoCliente, reaisDosPontos } from "../../lib/fideli
 import { useParametrosCaixa } from "../../hooks/useParametrosCaixa";
 import {
   abrirCupomTermico,
+  escreverCupomTermico,
   htmlComprovanteCompletoPagamento,
   htmlComprovanteEntregaRetirada,
   htmlConferenciaMesa,
@@ -150,6 +151,7 @@ export default function CashierPdv({
   ctxFiscal = SEM_CTX_FISCAL,
   configFiscalVenda = SEM_CONFIG_FISCAL,
   supabase = null,
+  impressoras = [],
 }) {
   const versaoApp = useVersaoApp();
   // Taxa e limites vêm da empresa (migration 218); o servidor confere tudo de novo no fechamento.
@@ -178,6 +180,14 @@ export default function CashierPdv({
   const [ajudaAberta, setAjudaAberta] = useState(false);
   // Novo layout: paleta de funções (*), passo da conta (Produtos → Pagamento → Fechar), modal de ajuste (desconto/acréscimo/cupom) e resumo do turno.
   const [paletaAberta, setPaletaAberta] = useState(false);
+  // Atalho de 1 tecla configurável pelo operador pra abrir a paleta (padrão "f";
+  // * /F12/Ctrl+K continuam valendo sempre). Preferência do aparelho (localStorage).
+  const [atalhoFuncoes, setAtalhoFuncoes] = useState(() => lerAtalhoFuncoes());
+  // Progresso da divisão "por pessoa" (função 10), por conta: quantas pessoas foram
+  // combinadas e quantas cotas já foram recebidas nesta visita ao caixa — reabrir
+  // "Dividir a conta" pra cobrar a próxima pessoa não pergunta tudo de novo do zero.
+  // Só em memória (nunca precisa sobreviver a um F5): limpo quando a conta fecha.
+  const [progressoDivisao, setProgressoDivisao] = useState({});
   const [ajusteModal, setAjusteModal] = useState(null); // null | desconto | acrescimo | cupom
   const [turnoAberto, setTurnoAberto] = useState(false);
   const [ultimaNota, setUltimaNota] = useState(null); // { documentoId, numero } da última NFC-e emitida nesta sessão (função 33: reimprimir)
@@ -430,6 +440,14 @@ export default function CashierPdv({
   const nfeNaLoja = EMISSAO_FISCAL_PDV_ATIVA && !!supabase && !!ambienteNfeDaLoja(emitenteFiscal);
   // NFC-e de entrega a domicílio: só quando a loja ligou em Fiscal › Emissão (migration 206).
   const entregaNaLoja = nfceNaLoja && normalizarEntregaNfce(configFiscalVenda?.entregaNfce).ativo;
+  // Impressão automática (Setor Impressoras, migration 241): impressora marcada para cada
+  // documento, com a própria impressão automática ligada. Sem impressora marcada, o caixa
+  // continua manual (botão "Imprimir" na tela de sucesso), como sempre foi.
+  // NFC-e já imprime sozinha sempre (não depende de impressora marcada — ver vaiAutoImprimirNota).
+  const impressoraNfe = impressoras.find((i) => i.ativo !== false && i.imprimeNfe);
+  const impressoraVendaBalcao = impressoras.find((i) => i.ativo !== false && i.imprimeVendaBalcao);
+  const autoImprimeNfe = !!impressoraNfe && impressoraNfe.impressaoAuto !== false;
+  const autoImprimeVendaBalcao = !!impressoraVendaBalcao && impressoraVendaBalcao.impressaoAuto !== false;
   // Endereço que o cliente informou no cardápio. Em pagamento de várias entregas juntas não vale (são clientes diferentes).
   const enderecoDoPedido = useEnderecoDoPedido(supabase, contaSel?.multiPagamento ? [] : pedidosSel);
   // E9 parte 2: alertas fiscais (prazos, rejeitadas, certificado) no topo do PDV.
@@ -1103,10 +1121,20 @@ export default function CashierPdv({
     }
     processandoRef.current = true;
     setProcessando(true);
-    // NFC-e: a janela de impressão abre AGORA (no clique, senão o navegador bloqueia) e imprime sozinha quando a SEFAZ autorizar.
-    const janelaNota = nfceNaLoja && notaCx.modelo === 65 ? abrirJanelaDeImpressao() : null;
-    if (nfceNaLoja && notaCx.modelo === 65 && !janelaNota) notify("error", "Permita pop-ups para a NFC-e imprimir sozinha. Use o botão Imprimir nota fiscal ao final.");
+    // NFC-e: sempre imprimiu sozinha (comportamento de sempre, não depende de configuração).
+    // NF-e: só imprime sozinha com uma impressora marcada em Setor Impressoras (migration 241);
+    // sem marcação, segue manual (botão ao final), como já era.
+    // A janela abre AGORA (no clique, senão o navegador bloqueia) e imprime sozinha quando a SEFAZ autorizar.
+    const vaiAutoImprimirNota = notaCx.modelo === 55 ? (nfeNaLoja && autoImprimeNfe) : (nfceNaLoja && notaCx.modelo === 65);
+    const janelaNota = vaiAutoImprimirNota ? abrirJanelaDeImpressao() : null;
+    if (vaiAutoImprimirNota && !janelaNota) notify("error", `Permita pop-ups para a ${notaCx.modelo === 55 ? "NF-e" : "NFC-e"} imprimir sozinha. Use o botão Imprimir nota fiscal ao final.`);
+    // Venda Balcão: mesma regra da NFC-e/NF-e — a janela precisa abrir AGORA (no clique), senão o
+    // navegador bloqueia o pop-up depois do "await" da baixa do pagamento.
+    const vaiAutoImprimirBalcao = notaCx.balcao === true && autoImprimeVendaBalcao;
+    const janelaBalcao = vaiAutoImprimirBalcao ? abrirJanelaDeImpressao() : null;
+    if (vaiAutoImprimirBalcao && !janelaBalcao) notify("error", "Permita pop-ups para o cupom da Venda Balcão imprimir sozinho. Use o botão Imprimir comprovante ao final.");
     let janelaNotaEmUso = false;
+    let janelaBalcaoEmUso = false;
     const contaKey = contaSel.key;
     const mesaFechada = contaSel.mesa;
     try {
@@ -1185,7 +1213,7 @@ export default function CashierPdv({
           pedidos: pedidosSel, composicao: info.composicao, pagamento: { total: totalCobrar, troco: trocoSel, detalhes },
         }).then((r) => { if (!r.ok && balcao) notify("error", `A venda foi paga, mas não ficou guardada para emitir a nota depois: ${r.erro}`); });
       }
-      setSucesso({
+      const dadosSucesso = {
         ...info,
         notaFiscal: emiteNota ? { estado: "emitindo", titulo: "Emitindo nota fiscal…" }
           : balcao && vendaGravada ? { estado: "balcao", titulo: "Venda Balcão: sem nota fiscal", detalhe: "Para emitir depois, abra Fiscal › Venda Balcão." }
@@ -1205,7 +1233,16 @@ export default function CashierPdv({
         tipoEntrega: /entreg/i.test(contaSel.mesa || "") ? "entrega" : "retirada",
         // Comprovante de entrega: vale o endereço conferido pelo operador na nota; sem ele, o informado no pedido.
         endereco: enderecoEmLinha(notaCx.entrega ? notaCx.destinatario?.ender : enderecoDoPedido),
-      });
+      };
+      setSucesso(dadosSucesso);
+      setProgressoDivisao((cur) => { if (!(contaSel.key in cur)) return cur; const { [contaSel.key]: _removido, ...resto } = cur; return resto; });
+      // Venda Balcão com impressora marcada (Setor Impressoras): imprime o cupom do
+      // cliente sozinho, sem esperar o clique em "Imprimir comprovante". Usa a janela
+      // já aberta no clique (vaiAutoImprimirBalcao) — abrir uma nova aqui seria bloqueada.
+      if (balcao && vendaGravada && janelaBalcao) {
+        janelaBalcaoEmUso = true;
+        imprimirComprovante(dadosSucesso, "simplificado", janelaBalcao);
+      }
       if (emiteNota) {
         const atualizarNota = (n) => setSucesso((cur) => (cur && cur.codigo === codigoPagamento ? { ...cur, notaFiscal: n } : cur));
         janelaNotaEmUso = true;
@@ -1288,6 +1325,7 @@ export default function CashierPdv({
       notify("error", "Não foi possível finalizar o pagamento: " + (err?.message || "tente novamente."));
     } finally {
       if (!janelaNotaEmUso) fecharJanelaDeImpressao(janelaNota); // venda não emitiu nota (erro, recusa, loja sem emissão): não deixa janela em branco
+      if (!janelaBalcaoEmUso) fecharJanelaDeImpressao(janelaBalcao); // venda recusada/sem gravar: não deixa a janela do cupom em branco
       processandoRef.current = false;
       setProcessando(false);
     }
@@ -1415,8 +1453,12 @@ export default function CashierPdv({
     else auditar("imprimir_nota_fiscal", "comanda", null, { numero: nota.numero ?? null });
   }
 
-  /** Após pagamento: comprovante completo (2), simplificado (1) ou retirada/entrega (6). */
-  function imprimirComprovante(dados, variante = "completo") {
+  /**
+   * Após pagamento: comprovante completo (2), simplificado (1) ou retirada/entrega (6).
+   * `janela`: quando já foi aberta no clique (impressão automática da Venda Balcão,
+   * migration 241) — abrir uma nova aqui seria bloqueada, pois já não é mais o clique.
+   */
+  function imprimirComprovante(dados, variante = "completo", janela = null) {
     if (!dados) return;
     const itens = dados.itens || [];
     const base = {
@@ -1470,7 +1512,7 @@ export default function CashierPdv({
       titulo = `Pagamento · ${base.pedidoNumero}`;
       html = htmlComprovanteCompletoPagamento(base);
     }
-    const ok = abrirCupomTermico(titulo, html);
+    const ok = janela ? escreverCupomTermico(janela, titulo, html) : abrirCupomTermico(titulo, html);
     if (!ok) notify("error", "Permita pop-ups para imprimir na impressora de cupom.");
   }
 
@@ -1705,8 +1747,8 @@ export default function CashierPdv({
 
   useEffect(() => {
     function onKey(e) {
-      // Paleta de funções: * (teclado numérico), F12 ou Ctrl+K. Com ela ou o modal de ajuste abertos, as demais teclas são deles.
-      if (teclaAbrePaleta(e)) {
+      // Paleta de funções: * (teclado numérico), F12, Ctrl+K ou o atalho configurável (ex.: "f"). Com ela ou o modal de ajuste abertos, as demais teclas são deles.
+      if (teclaAbrePaleta(e, atalhoFuncoes)) {
         e.preventDefault();
         if (!paletaAberta && !ajudaAberta && !modal && !ajusteModal && !sucesso && !excluirPendente) setPaletaAberta(true);
         return;
@@ -1729,6 +1771,13 @@ export default function CashierPdv({
         if (e.key === "Escape") {
           setModal(null);
           setSucesso(null);
+        } else if (sucesso && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          // Tela "Pagamento concluído": P imprime o comprovante principal (completo ou
+          // retirada/entrega), C o cupom simplificado do cliente — agiliza o dia a dia
+          // sem precisar do mouse. Esc (acima) já fecha ("Voltar ao PDV").
+          const tecla = String(e.key).toLowerCase();
+          if (tecla === "p") { e.preventDefault(); imprimirComprovante(sucesso, sucesso.externo ? "entrega" : "completo"); }
+          else if (tecla === "c" && !sucesso.externo) { e.preventDefault(); imprimirComprovante(sucesso, "simplificado"); }
         }
         return;
       }
@@ -1838,7 +1887,6 @@ export default function CashierPdv({
         temaClaro={temaClaro}
         onToggleTema={() => setTemaClaro((t) => !t)}
         onAbrirAjuda={() => setAjudaAberta(true)}
-        onFuncoes={() => setPaletaAberta(true)}
         onSair={onSair}
       />
 
@@ -1892,10 +1940,10 @@ export default function CashierPdv({
         totalLabel={temConta ? formatCurrency(totalSel) : ""}
       />
 
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         {/* Esquerda — escolher a conta: Mesa / Delivery / Comanda / Cliente / Pedido */}
         <main
-          className={`${painelMobile === "salao" ? "flex" : "hidden"} min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--pp-surface)] p-2 sm:p-2.5 lg:flex lg:p-3`}
+          className={`${painelMobile === "salao" ? "flex" : "hidden"} min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--pp-surface)] p-2 sm:p-2.5 md:flex md:p-3`}
         >
           {canal === "mesa" && (
             <PdvMesasGrid
@@ -1956,7 +2004,7 @@ export default function CashierPdv({
         <section
           aria-label="Conta"
           data-testid="painel-conta"
-          className={`${painelMobile === "salao" ? "hidden" : "flex min-h-0 flex-1"} min-w-0 flex-col overflow-hidden border-t border-[var(--pp-border)] bg-[var(--pp-surface)] lg:flex lg:w-[360px] lg:flex-none lg:border-l lg:border-t-0 xl:w-[420px]`}
+          className={`${painelMobile === "salao" ? "hidden" : "flex min-h-0 flex-1"} min-w-0 flex-col overflow-hidden border-t border-[var(--pp-border)] bg-[var(--pp-surface)] md:flex md:w-[320px] md:flex-none md:border-l md:border-t-0 lg:w-[360px] xl:w-[420px]`}
         >
           <div className="shrink-0 border-b border-[var(--pp-border)] p-2">
             <PdvPassos
@@ -2197,8 +2245,16 @@ export default function CashierPdv({
             quantity: it.quantity,
             total: (Number(it.price) || 0) * (Number(it.quantity) || 0) * (1 + (taxaRemovida ? 0 : taxaPct) / 100),
           }))}
-          onAplicar={(valor) => {
+          progresso={progressoDivisao[contaSel.key] || null}
+          onAplicar={(valor, infoPessoas) => {
             setBufferEntrada(valor > 0 ? String(Math.round(valor * 100)) : "");
+            if (infoPessoas) {
+              const key = contaSel.key;
+              setProgressoDivisao((cur) => ({
+                ...cur,
+                [key]: { pessoas: infoPessoas.pessoas, cotasPagas: Math.min(infoPessoas.pessoas, (cur[key]?.cotasPagas || 0) + infoPessoas.cotas) },
+              }));
+            }
             setModal(null);
             setPainelMobile("pagamento");
             notify("success", `Valor de ${formatCurrency(valor)} pronto para receber. Escolha a forma e toque em OK.`);
@@ -2223,6 +2279,8 @@ export default function CashierPdv({
       <PdvPaletaFuncoes
         aberta={paletaAberta}
         funcoes={funcoesPdv}
+        atalho={atalhoFuncoes}
+        onAtalhoChange={(tecla) => { if (salvarAtalhoFuncoes(tecla)) { setAtalhoFuncoes(tecla); notify("success", `Atalho da paleta: tecla "${tecla.toUpperCase()}".`); } }}
         onFechar={() => setPaletaAberta(false)}
         onExecutar={(f) => { setPaletaAberta(false); f.executar(); }}
         onBloqueada={(txt) => notify("error", txt)}
@@ -2265,6 +2323,7 @@ export default function CashierPdv({
               >
                 <IconImpressora width={16} height={16} />
                 {sucesso.externo ? "Imprimir retirada / entrega" : "Imprimir comprovante completo"}
+                <kbd className="ml-1 rounded border border-[#012E46]/30 bg-white/50 px-1.5 text-[10px]">P</kbd>
               </button>
               {!sucesso.externo && (
                 <button
@@ -2273,10 +2332,11 @@ export default function CashierPdv({
                   className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--pp-border)] text-sm font-black text-[var(--pp-text-body)]"
                 >
                   <IconImpressora width={16} height={16} /> Cupom simplificado do cliente
+                  <kbd className="ml-1 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 text-[10px]">C</kbd>
                 </button>
               )}
-              <button type="button" onClick={() => setSucesso(null)} className="min-h-11 w-full rounded-2xl border border-[var(--pp-border)] text-sm font-black text-[var(--pp-text-body)]">
-                Voltar ao PDV
+              <button type="button" onClick={() => setSucesso(null)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--pp-border)] text-sm font-black text-[var(--pp-text-body)]">
+                Voltar ao PDV <kbd className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 text-[10px]">Esc</kbd>
               </button>
             </div>
           </div>

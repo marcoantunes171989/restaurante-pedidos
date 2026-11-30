@@ -2,6 +2,12 @@
 --  147 — Guard do Maintenance Write Fence nas últimas 3 RPCs
 --  administrativas (onda B9 final).
 --
+--  Escopo-release: hml
+--
+--  Depende de public.app_assert_business_write_allowed (migration
+--  142), que é HML-only — por isso esta migration também fica só em
+--  HML por enquanto.
+--
 --  Recria via CREATE OR REPLACE somente:
 --    app_atualizar_loja(bigint, jsonb)
 --    app_evento_acesso_excluir(uuid)
@@ -33,6 +39,13 @@
 --  operation/state write. NÃO concede EXECUTE de
 --  app_assert_business_write_allowed. NÃO altera grants das 3 RPCs.
 --  Sem bypass. Sem operation_id. Comportamento NORMAL preservado.
+--
+--  Rollback: substitui 3 RPCs de negócio já em uso (app_atualizar_loja,
+--  app_evento_acesso_excluir, app_salvar_funcionamento_loja) — nunca
+--  DROP. Corpos anteriores completos em 124_catalogo_admin_seguro.sql
+--  e 100_controle_acessos_permanencia.sql; por extensão (3 funções
+--  longas), sem rollback automático gerado aqui — reverter manualmente
+--  recriando cada função a partir desses arquivos antes de reaplicar.
 -- ════════════════════════════════════════════════════════════
 
 begin;

@@ -12,7 +12,7 @@ describe("enviarCredencialFiscal (API do servidor)", () => {
     const r = await enviarCredencialFiscal(supa(), { acao: "certificado", lojaId: 7, pfxBase64: "QUJD", senha: "s" }, { fetchFn });
     expect(r).toMatchObject({ ok: true, titular: "X" });
     const [url, init] = fetchFn.mock.calls[0];
-    expect(url).toBe("/api/fiscal-credencial");
+    expect(url).toBe("/api/fiscal-emitir");
     expect(init.headers.authorization).toBe("Bearer tok-usuario");
     expect(JSON.parse(init.body)).toMatchObject({ acao: "certificado", lojaId: 7 });
   });
