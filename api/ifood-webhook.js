@@ -8,7 +8,7 @@
 //  service role key direto nessas RPCs (elas só aceitam
 //  `authenticated`, nunca `anon`/`service_role` — ver migrations
 //  132/152). A service role key aqui só lê/escreve nas 3 tabelas
-//  de controle da migration 174 (loja_integracao_ifood,
+//  de controle da migration 242 (loja_integracao_ifood,
 //  produto_canal_externo, tab_pedido_canal_externo).
 //
 //  PENDÊNCIAS CONHECIDAS (não inventar sem a doc oficial/sandbox):

@@ -1,8 +1,13 @@
 -- ════════════════════════════════════════════════════════════
---  174 — Integração iFood (base): tabelas novas, nenhuma alteração
+--  242 — Integração iFood (base): tabelas novas, nenhuma alteração
 --  em função/tabela existente. Não toca em pub_criar_pedido_v2,
 --  app_checkout_begin/commit, app_pedido_marcar_pago nem no write
 --  fence (PDB-I2D1/162). Puramente aditivo.
+--
+--  RENUMERADA (30/11/2026): era 174_ifood_integracao_base.sql, mas o
+--  número 174 já pertence a 174_release_prod_status.sql (homologacao).
+--  O conteúdo não mudou. Já aplicada no HML como 174 (as 3 tabelas
+--  existem lá) — não rodar de novo no HML: o precheck de colisão recusa.
 --
 --  Contexto: pedidos do iFood chegam por um webhook (api/ifood-
 --  webhook.js) que autentica como uma "conta robô" (tab_usuarios
@@ -40,21 +45,21 @@ begin;
 do $$
 begin
   if to_regclass('public.tab_lojas') is null then
-    raise exception 'precheck 174: public.tab_lojas não existe.';
+    raise exception 'precheck 242: public.tab_lojas não existe.';
   end if;
   if to_regclass('public.tab_usuarios') is null then
-    raise exception 'precheck 174: public.tab_usuarios não existe.';
+    raise exception 'precheck 242: public.tab_usuarios não existe.';
   end if;
   if to_regclass('public.tab_produtos') is null then
-    raise exception 'precheck 174: public.tab_produtos não existe.';
+    raise exception 'precheck 242: public.tab_produtos não existe.';
   end if;
   if to_regclass('public.tab_pedidos') is null then
-    raise exception 'precheck 174: public.tab_pedidos não existe.';
+    raise exception 'precheck 242: public.tab_pedidos não existe.';
   end if;
   if to_regclass('public.loja_integracao_ifood') is not null
      or to_regclass('public.produto_canal_externo') is not null
      or to_regclass('public.tab_pedido_canal_externo') is not null then
-    raise exception 'precheck 174: colisão — alguma das 3 tabelas já existe.';
+    raise exception 'precheck 242: colisão — alguma das 3 tabelas já existe.';
   end if;
 end $$;
 
