@@ -331,7 +331,7 @@ async function promote(extraBody = {}) {
   return res;
 }
 
-function futureIso(extraMs = 120_000) {
+function futureIso(extraMs = 360_000) {
   return new Date(Date.now() + extraMs).toISOString();
 }
 
@@ -1025,7 +1025,7 @@ describe("releases — schedule (RELEASE-AUTO-06B, scheduler nativo)", () => {
   });
 
   it("schedule success → cria app_release_runs mode=scheduled/status=SCHEDULED diretamente, HTTP 202, sem dispatch GitHub", async () => {
-    const scheduledAt = futureIso(300_000);
+    const scheduledAt = futureIso(600_000);
     const fn = mockFetch({ operatorRows: [superAdminRow], github: readyGithub() });
     const res = await schedule({ scheduledAt });
     expect(res.statusCode).toBe(202);

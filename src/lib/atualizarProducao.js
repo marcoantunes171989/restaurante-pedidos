@@ -10,8 +10,9 @@ export const CONFIRMACAO_AGENDAR = "AGENDAR";
 export const CONFIRMACAO_CANCELAR = "CANCELAR";
 export const INTERVALO_STATUS_MS = 5000;
 export const INTERVALO_PREFLIGHT_MS = 20000;
-// api/releases.js (parseScheduledAt): exige pelo menos 1 min de folga.
-export const AGENDAMENTO_FOLGA_MIN_MS = 60_000;
+// Mesmo mínimo exigido pelo servidor (api/releases.js → parseScheduledAt,
+// server/release-core.js → MIN_SCHEDULE_LEAD_MS). Mantenha os dois em sincronia.
+export const AGENDAMENTO_FOLGA_MIN_MS = 5 * 60_000;
 
 async function tokenSessao() {
   const { data } = await supabase.auth.getSession();

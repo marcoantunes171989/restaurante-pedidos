@@ -23,7 +23,7 @@ export const DATABASE_STATUS = {
 export const PRODUCTION_WORKFLOW = "vercel-production-deploy.yml";
 export const WORKFLOW_CONFIRMATION = "DEPLOY-PROD";
 export const DISPLAY_TIMEZONE = "America/Sao_Paulo";
-export const MIN_SCHEDULE_LEAD_MS = 60_000;
+export const MIN_SCHEDULE_LEAD_MS = 5 * 60_000;
 export const SHA_RE = /^[0-9a-f]{40}$/;
 
 const GITHUB_OWNER = "marcoantunes171989";

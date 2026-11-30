@@ -8,6 +8,7 @@ import { PageHeader, PrimeButton } from "../../components/Prime";
 import { supabase } from "../../lib/supabase.js";
 import {
   agendar,
+  AGENDAMENTO_FOLGA_MIN_MS,
   buscarPreflight,
   buscarScriptMigration,
   buscarStatus,
@@ -461,6 +462,7 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
   const [confirmarPublicar, setConfirmarPublicar] = useState(false);
   const [agendarAberto, setAgendarAberto] = useState(false);
   const [agendarQuando, setAgendarQuando] = useState("");
+  const [agendarErro, setAgendarErro] = useState("");
   const [confirmarAgendar, setConfirmarAgendar] = useState(false);
   const [agendando, setAgendando] = useState(false);
   const [confirmarCancelarAgendamento, setConfirmarCancelarAgendamento] = useState(false);
@@ -539,11 +541,31 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
 
   function abrirAgendar() {
     setAgendarQuando(brasiliaDatetimeLocal(10 * 60_000)); // sugere daqui a 10 min
+    setAgendarErro("");
     setAgendarAberto(true);
+  }
+
+  // Revalida a antecedência mínima no momento do clique — o atributo `min` do
+  // input não impede o clique no botão, só dá a dica visual no seletor nativo.
+  function agendarQuandoValido(valor) {
+    return !!valor && valor >= brasiliaDatetimeLocal(AGENDAMENTO_FOLGA_MIN_MS);
+  }
+
+  function pedirConfirmacaoAgendar() {
+    if (!agendarQuandoValido(agendarQuando)) {
+      setAgendarErro("Escolha um horário com pelo menos 5 minutos de antecedência.");
+      return;
+    }
+    setAgendarErro("");
+    setConfirmarAgendar(true);
   }
 
   async function confirmarAgendarPublicacao() {
     setConfirmarAgendar(false);
+    if (!agendarQuandoValido(agendarQuando)) {
+      setAgendarErro("Escolha um horário com pelo menos 5 minutos de antecedência.");
+      return;
+    }
     setAgendando(true);
     setErro(null);
     const scheduledAtUtc = `${agendarQuando}:00-03:00`;
@@ -745,13 +767,15 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
             <p className="mt-1 text-sm text-[var(--pp-text-muted)]">Escolha quando a versão {curto(preflight?.targetSha)} deve ir para produção, no horário de Brasília.</p>
             <label className="mt-3 block text-sm">
               <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Data e hora</span>
-              <input type="datetime-local" value={agendarQuando} min={brasiliaDatetimeLocal(90_000)}
-                onChange={(e) => setAgendarQuando(e.target.value)}
+              <input type="datetime-local" value={agendarQuando} min={brasiliaDatetimeLocal(AGENDAMENTO_FOLGA_MIN_MS)}
+                onChange={(e) => { setAgendarQuando(e.target.value); setAgendarErro(""); }}
                 className="w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]" />
+              <span className="mt-1 block text-[11px] text-[var(--pp-text-muted)]">Mínimo de 5 minutos a partir de agora.</span>
+              {agendarErro && <span role="alert" className="mt-1 block text-[11px] font-semibold text-[#C81E4A]">{agendarErro}</span>}
             </label>
             <div className="mt-5 flex gap-3">
               <PrimeButton variante="ghost" onClick={() => setAgendarAberto(false)} disabled={agendando} className="flex-1 justify-center">Cancelar</PrimeButton>
-              <PrimeButton onClick={() => setConfirmarAgendar(true)} disabled={!agendarQuando || agendando} className="flex-1 justify-center">
+              <PrimeButton onClick={pedirConfirmacaoAgendar} disabled={!agendarQuando || agendando} className="flex-1 justify-center">
                 {agendando ? "Agendando…" : "Agendar"}
               </PrimeButton>
             </div>
