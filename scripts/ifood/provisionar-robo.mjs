@@ -32,6 +32,15 @@
 //  aceita pedidos do iFood). Resolver isso de verdade (comanda real
 //  e lançamento de caixa sem depender de caixa físico aberto) é
 //  trabalho de uma próxima etapa — não automatizar sem revisão.
+//
+//  IMPORTANTE #2 — a ACL híbrida deste projeto (migration 170) NÃO
+//  concede INSERT/UPDATE em tab_usuarios para service_role (só
+//  SELECT/TRIGGER/TRUNCATE/MAINTAIN/REFERENCES) — é proposital,
+//  essa tabela só é escrita por RPC autenticada (app_criar_usuario)
+//  ou pela role postgres. Por isso este script NÃO tenta gravar em
+//  tab_usuarios/loja_integracao_ifood pela service key: ele cria a
+//  conta no Supabase Auth (isso a Admin API permite) e IMPRIME o SQL
+//  pronto para você colar no SQL Editor (role postgres).
 // ════════════════════════════════════════════════════════════
 import { createClient } from "@supabase/supabase-js";
 import { randomBytes } from "node:crypto";
@@ -122,6 +131,11 @@ async function main() {
     console.log(`= Auth user já existia: ${email} (senha não foi alterada)`);
   }
 
+  // tab_usuarios e loja_integracao_ifood NÃO são graváveis por
+  // service_role (ACL híbrida, migration 170 — proposital). A
+  // service key só tem SELECT nelas; dá pra conferir o estado, mas
+  // o INSERT/UPDATE precisa ser feito como role postgres (SQL
+  // Editor) ou via app_criar_usuario (RPC autenticada como admin).
   const { data: usuarioExistente, error: erroBusca } = await admin
     .from("tab_usuarios")
     .select("id")
@@ -129,41 +143,40 @@ async function main() {
     .maybeSingle();
   if (erroBusca) throw erroBusca;
 
-  let usuarioId = usuarioExistente?.id ?? null;
-  if (!usuarioId) {
-    const { data, error } = await admin
-      .from("tab_usuarios")
-      .insert({
-        nome: `Robô iFood — ${loja.nome}`,
-        email,
-        senha: senhaGerada ?? "gerenciado-pelo-auth",
-        ativo: true,
-        super_admin: false,
-        loja_id: loja.id,
-        ids_acesso: ["cashier"],
-      })
-      .select("id")
-      .single();
-    if (error) throw error;
-    usuarioId = data.id;
-    console.log(`✓ tab_usuarios criado (id=${usuarioId})`);
-  } else {
-    const { error } = await admin
-      .from("tab_usuarios")
-      .update({ ativo: true, loja_id: loja.id, ids_acesso: ["cashier"] })
-      .eq("id", usuarioId);
-    if (error) throw error;
-    console.log(`= tab_usuarios já existia (id=${usuarioId}) — ativo/capability reforçados`);
-  }
-
-  const { error: erroIntegracao } = await admin
+  const { data: integracaoExistente, error: erroIntegracaoSel } = await admin
     .from("loja_integracao_ifood")
-    .upsert(
-      { loja_id: loja.id, merchant_id: merchantId.trim(), robo_usuario_id: usuarioId },
-      { onConflict: "loja_id" }
-    );
-  if (erroIntegracao) throw erroIntegracao;
-  console.log(`✓ loja_integracao_ifood atualizada (loja_id=${loja.id}, merchant_id=${merchantId.trim()})`);
+    .select("id,robo_usuario_id,merchant_id")
+    .eq("loja_id", loja.id)
+    .maybeSingle();
+  if (erroIntegracaoSel) throw erroIntegracaoSel;
+
+  if (usuarioExistente && integracaoExistente) {
+    console.log(`= tab_usuarios (id=${usuarioExistente.id}) e loja_integracao_ifood já existem para a loja ${loja.id} — nada a fazer.`);
+  } else if (!usuarioExistente && !integracaoExistente) {
+    console.log("\n──────────────────────────────────────────────");
+    console.log("Falta gravar em tab_usuarios/loja_integracao_ifood. Cole e rode no SQL Editor (role postgres):");
+    console.log("──────────────────────────────────────────────");
+    console.log(`with novo as (
+  insert into public.tab_usuarios (nome, email, senha, perfil, ativo, ids_acesso, loja_id, super_admin)
+  values ('Robô iFood — ${loja.nome}', '${email}', 'gerenciado-pelo-auth', 'Operador', true, array['cashier'], ${loja.id}, false)
+  returning id
+)
+insert into public.loja_integracao_ifood (loja_id, merchant_id, robo_usuario_id, ativo)
+select ${loja.id}, '${merchantId.trim()}', novo.id, true
+from novo
+returning *;`);
+    console.log("──────────────────────────────────────────────\n");
+  } else if (usuarioExistente && !integracaoExistente) {
+    console.log("\n──────────────────────────────────────────────");
+    console.log(`tab_usuarios (id=${usuarioExistente.id}) já existe. Falta só loja_integracao_ifood — cole no SQL Editor:`);
+    console.log("──────────────────────────────────────────────");
+    console.log(`insert into public.loja_integracao_ifood (loja_id, merchant_id, robo_usuario_id, ativo)
+values (${loja.id}, '${merchantId.trim()}', ${usuarioExistente.id}, true)
+returning *;`);
+    console.log("──────────────────────────────────────────────\n");
+  } else {
+    console.log(`Aviso: loja_integracao_ifood existe (robo_usuario_id=${integracaoExistente.robo_usuario_id}) mas tab_usuarios com este e-mail não foi encontrado — confira manualmente.`);
+  }
 
   if (senhaGerada) {
     console.log("\n──────────────────────────────────────────────");

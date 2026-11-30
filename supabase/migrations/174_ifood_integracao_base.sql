@@ -82,7 +82,8 @@ create index loja_integracao_ifood_robo_idx
 
 alter table public.loja_integracao_ifood enable row level security;
 
-revoke all on table public.loja_integracao_ifood from public, anon, authenticated, service_role;
+revoke all on table public.loja_integracao_ifood from public, anon, authenticated;
+grant select, insert, update on table public.loja_integracao_ifood to service_role;
 alter table public.loja_integracao_ifood owner to postgres;
 
 -- ════════════════════════════════════════════════════════════
@@ -109,7 +110,8 @@ create index produto_canal_externo_produto_idx
 
 alter table public.produto_canal_externo enable row level security;
 
-revoke all on table public.produto_canal_externo from public, anon, authenticated, service_role;
+revoke all on table public.produto_canal_externo from public, anon, authenticated;
+grant select, insert, update on table public.produto_canal_externo to service_role;
 alter table public.produto_canal_externo owner to postgres;
 
 -- ════════════════════════════════════════════════════════════
@@ -136,7 +138,8 @@ create index tab_pedido_canal_externo_pedido_idx
 
 alter table public.tab_pedido_canal_externo enable row level security;
 
-revoke all on table public.tab_pedido_canal_externo from public, anon, authenticated, service_role;
+revoke all on table public.tab_pedido_canal_externo from public, anon, authenticated;
+grant select, insert on table public.tab_pedido_canal_externo to service_role;
 alter table public.tab_pedido_canal_externo owner to postgres;
 
 commit;
