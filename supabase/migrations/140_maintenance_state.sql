@@ -14,6 +14,11 @@
 --  guard, RPC, trigger de write, ticker, API, frontend, print lease
 --  nem corrige a migration 064. NÃO edita as migrations 138/139.
 --  NÃO aplica esta migration em HML/Production neste microgate.
+--
+--  Rollback:
+--    drop view if exists public.vw_app_maintenance_public;
+--    drop table if exists public.app_maintenance_events;
+--    drop table if exists public.app_maintenance_state;
 -- ════════════════════════════════════════════════════════════
 
 begin;
