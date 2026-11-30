@@ -1828,6 +1828,24 @@ export default function RestaurantePedidoApp() {
         setAdminSection(deepAdmin[1]);
       } else if (redirectOperacional && temAcessoOperacional(credOk)) {
         setActiveTab("opmobile");
+      } else if (/^\/app\/([^/?]+)/.test(pathnameAlvo)) {
+        // Deep-link / F5 em /app/<seg> (ex.: /app/caixa): resolve a aba de
+        // destino JÁ no commit do restore — sem isso, o primeiro render usava
+        // o pouso padrão do perfil (ex.: admin) e só depois do efeito de
+        // rota (useEffect de deep-link abaixo) corrigia para a aba pedida,
+        // o que piscava a tela errada por um frame antes do PDV/tela certa.
+        const seg = pathnameAlvo.match(/^\/app\/([^/?]+)/)[1];
+        const alvo = seg === "painel" ? "panel" : seg === "caixa" ? "cashier" : seg === "operacao" ? "opmobile" : "tablet";
+        const liberado = alvo === "opmobile" ? temAcessoOperacional(credOk)
+          : alvo === "tablet" ? (canAccess(credOk, "tablet") && !canAccess(credOk, "admin"))
+          : canAccess(credOk, alvo);
+        if (liberado) {
+          setActiveTab(alvo);
+        } else {
+          const home = abaInicialDoUsuario(credOk);
+          if (home === "admin") setAdminSection("dashboard");
+          setActiveTab(home);
+        }
       } else {
         const home = abaInicialDoUsuario(credOk);
         if (home === "admin") setAdminSection("dashboard");
