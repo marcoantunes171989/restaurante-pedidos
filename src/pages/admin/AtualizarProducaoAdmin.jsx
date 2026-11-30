@@ -139,6 +139,11 @@ function ConfirmDialog({ aberto, titulo, children, confirmarLabel = "Confirmar",
 const HEALTH_LABEL = { ONLINE: "Online", DEGRADED: "Degradado", OFFLINE: "Offline", UNKNOWN: "Desconhecido" };
 const HEALTH_TIPO = { ONLINE: "ok", DEGRADED: "alerta", OFFLINE: "erro", UNKNOWN: "neutro" };
 const DEPLOY_TIPO = { READY: "ok", BUILDING: "alerta", INITIALIZING: "alerta", QUEUED: "alerta", ERROR: "erro", CANCELED: "erro", BLOCKED: "erro", UNKNOWN: "neutro" };
+const RELEASE_STATUS_LABEL = {
+  REQUESTED: "Solicitada", VALIDATING: "Validando", DISPATCHED: "Disparada", RUNNING: "Em andamento",
+  SCHEDULED: "Agendada", SUCCEEDED: "Concluída", FAILED: "Falhou", BLOCKED: "Bloqueada",
+  CANCELED: "Cancelada", UNKNOWN: "Desconhecido",
+};
 const HEALTH_ITENS = [
   { key: "frontend", label: "Frontend" },
   { key: "api", label: "API" },
@@ -407,12 +412,15 @@ function BloqueioAcessoSecao() {
 }
 
 // ── Histórico de releases ───────────────────────────────────────
+const HISTORICO_POR_PAGINA = 10;
+
 function HistoricoReleasesSecao() {
   const [itens, setItens] = useState(null);
   const [aberto, setAberto] = useState(false);
+  const [pagina, setPagina] = useState(1);
 
   const carregar = useCallback(async () => {
-    const { httpStatus, body } = await buscarHistorico(20);
+    const { httpStatus, body } = await buscarHistorico(50);
     if (httpStatus === 200 && body?.ok) setItens(body.items || []);
   }, []);
 
@@ -421,6 +429,11 @@ function HistoricoReleasesSecao() {
     const t0 = setTimeout(carregar, 0);
     return () => clearTimeout(t0);
   }, [aberto, itens, carregar]);
+
+  const total = itens?.length || 0;
+  const totalPaginas = Math.max(1, Math.ceil(total / HISTORICO_POR_PAGINA));
+  const paginaAtual = Math.min(pagina, totalPaginas);
+  const visiveis = (itens || []).slice((paginaAtual - 1) * HISTORICO_POR_PAGINA, paginaAtual * HISTORICO_POR_PAGINA);
 
   return (
     <Cartao titulo="Histórico de releases" icone={<RefreshCw className="h-4 w-4" />}
@@ -433,16 +446,29 @@ function HistoricoReleasesSecao() {
         itens === null ? <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p>
         : itens.length === 0 ? <p className="text-sm text-[var(--pp-text-muted)]">Nenhuma publicação registrada ainda.</p>
         : (
-          <ul className="max-h-72 divide-y divide-[var(--pp-border)] overflow-auto text-sm">
-            {itens.map((r) => (
-              <li key={r.releaseId} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
-                <span className="font-mono text-xs text-[var(--pp-text-muted)]">{curto(r.targetSha)}</span>
-                <Selo tipo={r.status === "SUCCEEDED" ? "ok" : ["FAILED", "BLOCKED", "CANCELED"].includes(r.status) ? "erro" : "alerta"}>{r.status}</Selo>
-                <span className="text-xs text-[var(--pp-text-muted)]">{r.requestedByEmail || "—"}</span>
-                <span className="text-xs text-[var(--pp-text-muted)]">{hora(r.createdAt)}</span>
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className="divide-y divide-[var(--pp-border)] text-sm">
+              {visiveis.map((r) => (
+                <li key={`${r.releaseId}-${r.createdAt}`} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
+                  <span className="font-mono text-xs text-[var(--pp-text-muted)]">{curto(r.targetSha)}</span>
+                  <Selo tipo={r.status === "SUCCEEDED" ? "ok" : ["FAILED", "BLOCKED", "CANCELED"].includes(r.status) ? "erro" : "alerta"}>{RELEASE_STATUS_LABEL[r.status] || r.status}</Selo>
+                  <span className="text-xs text-[var(--pp-text-muted)]">{r.requestedByEmail || "—"}</span>
+                  <span className="text-xs text-[var(--pp-text-muted)]">{hora(r.createdAt)}</span>
+                </li>
+              ))}
+            </ul>
+            {totalPaginas > 1 && (
+              <div className="mt-3 flex items-center justify-between gap-3 border-t border-[var(--pp-border)] pt-3 text-xs text-[var(--pp-text-muted)]">
+                <span>Mostrando {(paginaAtual - 1) * HISTORICO_POR_PAGINA + 1}–{Math.min(paginaAtual * HISTORICO_POR_PAGINA, total)} de {total} · página {paginaAtual}/{totalPaginas}</span>
+                <div className="flex shrink-0 gap-1.5">
+                  <button type="button" disabled={paginaAtual <= 1} onClick={() => setPagina((p) => p - 1)}
+                    className="rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1 font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:cursor-not-allowed disabled:opacity-40">‹ Anterior</button>
+                  <button type="button" disabled={paginaAtual >= totalPaginas} onClick={() => setPagina((p) => p + 1)}
+                    className="rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1 font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:cursor-not-allowed disabled:opacity-40">Próxima ›</button>
+                </div>
+              </div>
+            )}
+          </>
         )
       )}
     </Cartao>
@@ -657,7 +683,7 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
                 <div className="mt-3"><Caixa tipo="ok">Produção atualizada. A Vercel publica o site em 1 ou 2 minutos.</Caixa></div>
               )}
               {["FAILED", "BLOCKED", "CANCELED"].includes(release.status) && (
-                <div className="mt-3"><Caixa tipo="erro">A atualização não terminou ({release.resultCode || release.status}). A produção continua na versão anterior.</Caixa></div>
+                <div className="mt-3"><Caixa tipo="erro">A atualização não terminou ({release.resultCode || RELEASE_STATUS_LABEL[release.status] || release.status}). A produção continua na versão anterior.</Caixa></div>
               )}
               {release.githubRunUrl && (
                 <a href={release.githubRunUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-[#012E46] underline">
