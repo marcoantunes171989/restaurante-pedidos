@@ -703,6 +703,16 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
   background-color: #012E46 !important;
   filter: brightness(0.95);
 }
+/* Exceção: o selo numerado do passo ativo (PdvPassos.jsx) é um badge redondo
+   pequeno, não um botão de ação — vira petróleo igual às regras acima e some
+   sobre o petróleo do passo selecionado. Mantém o laranja oficial como "miolo"
+   de destaque, com número branco, pedido explicitamente para esse detalhe. */
+.pdv-tema .pp-badge-laranja-branco,
+.pdv-tema .pp-badge-laranja-branco > * {
+  background-image: none !important;
+  background-color: #F38525 !important;
+  color: #FFFFFF !important;
+}
 /* Teto de peso = 600 (skill tipografia-clean / escala-de-fontes), igual ao
    resto do tema claro — mas a regra geral (`[data-theme="light"]
    .tema-claro-area .font-black`) exige um ANCESTOR com data-theme="light"
@@ -1209,6 +1219,13 @@ a[class~="bg-[#012E46]"] > *,
 [data-theme="light"] .tema-claro-area [class~="bg-[#F38525]"].text-white,
 [data-theme="light"] .tema-claro-area [class~="bg-[#F38525]"] .text-white {
   color: #012E46 !important;
+}
+/* Exceção pontual: selo/badge redondo pequeno (ex.: número do passo ativo do
+   PDV) sobre fundo petróleo escuro — aqui o laranja é só o "miolo" do badge,
+   não texto corrido, então branco no número dá o contraste e o destaque
+   pedido, sem violar a regra geral acima (que é para texto/rótulos). */
+[data-theme="light"] .tema-claro-area .pp-badge-laranja-branco.text-white {
+  color: #FFFFFF !important;
 }
 
 [data-theme="light"] .tema-claro-area .btn-verde,

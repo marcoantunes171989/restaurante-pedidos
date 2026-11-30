@@ -29,7 +29,7 @@ export default function PdvPassos({ passo = 0, onPasso, maxPasso = 2, desabilita
               atual ? "bg-[#012E46] text-white" : "bg-[var(--pp-bg)] text-[var(--pp-text-body)]"
             }`}
           >
-            <span className={`grid h-5 w-5 place-items-center rounded-full text-[11px] font-black ${atual ? "bg-[#F38525] text-white" : feito ? "bg-[#1F7A3D] text-white" : "bg-[var(--pp-border)] text-[var(--pp-text)]"}`}>
+            <span className={`grid h-5 w-5 place-items-center rounded-full text-[11px] font-black ${atual ? "pp-badge-laranja-branco bg-[#F38525] text-white" : feito ? "bg-[#1F7A3D] text-white" : "bg-[var(--pp-border)] text-[var(--pp-text)]"}`}>
               {feito ? <Check size={12} aria-hidden="true" /> : p.id + 1}
             </span>
             {p.rotulo}
