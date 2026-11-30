@@ -75,7 +75,7 @@ export default function LandingHeader({ onEntrar, transparente = false }) {
                 key={n.id}
                 type="button"
                 onClick={() => irPara(n.id)}
-                className={`relative rounded-lg px-3 py-2 text-[15px] font-medium uppercase tracking-[0.1em] transition ${
+                className={`relative rounded-lg px-3 py-2 text-sm font-medium uppercase tracking-[0.1em] transition ${
                   on ? "text-[#F38525]" : "text-white/90 hover:bg-white/10 hover:text-white"
                 }`}
               >
@@ -104,7 +104,7 @@ export default function LandingHeader({ onEntrar, transparente = false }) {
           <Botao
             variant="primary"
             href={linkWhatsappConsultor(`Olá! Gostaria de falar com um especialista sobre o ${NOME_SISTEMA}.`)}
-            className="!min-h-[44px] !rounded-lg !px-5 !py-2.5 !text-[12px] !uppercase !tracking-[0.08em]"
+            className="!min-h-[44px] !rounded-lg !px-5 !py-2.5 !text-xs !uppercase !tracking-[0.08em]"
           >
             Fale com especialista
           </Botao>

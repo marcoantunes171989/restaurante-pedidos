@@ -1,6 +1,6 @@
 import { LineChart, TrendingDown, TrendingUp, Zap } from "lucide-react";
-import { CardTitle, Picture, Reveal, SectionHeading } from "../ui";
-import { BENEFICIOS } from "../content";
+import { CardTitle, LegendaTelaReal, MolduraComputador, Reveal, SectionHeading } from "../ui";
+import { BENEFICIOS, TELAS } from "../content";
 
 const ICONS = {
   zap: Zap,
@@ -13,17 +13,9 @@ export default function BenefitsSection() {
   return (
     <section id="beneficios" className="section scroll-mt-24 bg-[#012E46] text-white">
       <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 lg:grid-cols-2 lg:gap-14 lg:px-8">
-        <Reveal className="relative order-2 aspect-[16/10] overflow-hidden rounded-[1.75rem] border border-white/15 bg-[#071725] p-2 shadow-[0_24px_60px_-30px_rgba(0,0,0,0.7)] lg:order-1">
-          <Picture
-            src={BENEFICIOS.imagem}
-            fallback={BENEFICIOS.imagemFallback}
-            alt="Mockup 3D da gestão Pedido Prime em computador, notebook e celular"
-            className="block h-full w-full overflow-hidden rounded-[1.25rem]"
-            imgClassName="h-full w-full object-contain"
-          />
-          <span className="absolute right-4 top-4 rounded-full bg-[#F38525] px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#012E46] shadow-lg sm:text-xs">
-            Gestão de onde estiver
-          </span>
+        <Reveal className="order-2 lg:order-1">
+          <MolduraComputador src={TELAS.dashboard.src} alt={TELAS.dashboard.alt} />
+          <LegendaTelaReal claro className="mt-4 text-center" />
         </Reveal>
 
         <div className="order-1 lg:order-2">

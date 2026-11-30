@@ -41,7 +41,7 @@ export default function PlanosSection() {
               >
                 <div className="relative flex flex-1 cursor-pointer flex-col" onClick={() => setSelecionadoId(p.id)}>
                   {selecionado ? (
-                    <span className="absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#012E46] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
+                    <span className="absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#012E46] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
                       Selecionado
                     </span>
                   ) : null}
