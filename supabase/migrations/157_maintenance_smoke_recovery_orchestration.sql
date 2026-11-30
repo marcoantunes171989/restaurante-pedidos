@@ -1,12 +1,6 @@
 -- ════════════════════════════════════════════════════════════
 --  157 — Maintenance / Smoke + Recovery Orchestration (B16-A2).
 --
---  Escopo-release: hml
---
---  A marca "Escopo-release: hml" acima diz ao fluxo automático de
---  promoção (RELEASE-AUTO-07) para NUNCA enviar esta migration ao
---  PROD — ela ainda é HML-only (ver ESCOPO NEGATIVO abaixo).
---
 --  Introduz as 3 RPCs públicas do recorte B16 e amplia a allowlist
 --  da fail existente para aceitar RECOVERING como source adicional:
 --
@@ -37,20 +31,6 @@
 --  NÃO faz apply-time business DML. NÃO edita as migrations
 --  140-156. NÃO aplica esta migration em HML/Production neste
 --  microgate.
---
---  Rollback: 3 funções novas (drop) + app_maintenance_orchestration_fail
---  volta ao corpo da 153 (só FENCING/DRAINING/QUIESCENT; sem RECOVERING).
---    drop function if exists public.app_maintenance_orchestration_smoke(integer, uuid, text, text, jsonb);
---    drop function if exists public.app_maintenance_orchestration_success(integer, uuid, text, text, jsonb);
---    drop function if exists public.app_maintenance_orchestration_recover(integer, uuid, text, text, jsonb);
---    create or replace function public.app_maintenance_orchestration_fail(p_expected_phase text, p_expected_version integer, p_actor_user_id uuid, p_actor_email text, p_reason text, p_metadata jsonb) returns void language plpgsql volatile security definer set search_path = public as $func$
---    begin
---      if p_expected_phase not in ('FENCING', 'DRAINING', 'QUIESCENT') then
---        raise exception '%', 'Falha só é permitida a partir de FENCING, DRAINING ou QUIESCENT.' using errcode = 'P0001', detail = 'INVALID_TRANSITION';
---      end if;
---      perform public.app_maintenance_orchestration_transition_internal(p_expected_phase, p_expected_version, 'FAILED', null, null, p_actor_user_id, p_actor_email, p_reason, 'MAINTENANCE_FAILED', 'api', p_reason, p_metadata);
---    end;
---    $func$;
 -- ════════════════════════════════════════════════════════════
 
 begin;

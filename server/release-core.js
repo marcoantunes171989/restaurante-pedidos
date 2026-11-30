@@ -157,7 +157,7 @@ export async function anotarEscopoDasMigrations(migrations, targetSha) {
   const anotadas = [];
   for (const m of migrations || []) {
     const lido = await lerMigrationNoSha(m.file, targetSha);
-    anotadas.push({ ...m, escopo: lido.ok ? escopoDaMigration(lido.sql) : null });
+    anotadas.push({ ...m, escopo: lido.ok ? escopoDaMigration(lido.sql, m.file) : null });
   }
   return anotadas;
 }
@@ -172,7 +172,7 @@ export async function resolverMigrationsParaAutomacao(migrations, targetSha) {
   for (const m of migrations || []) {
     const lido = await lerMigrationNoSha(m.file, targetSha);
     if (!lido.ok) return { ok: false, error: lido.error || "GITHUB_UNAVAILABLE", file: m.file };
-    const escopo = escopoDaMigration(lido.sql);
+    const escopo = escopoDaMigration(lido.sql, m.file);
     if (escopo === "hml") {
       // Não faz sentido pro PROD (ex.: control-plane do próprio HML,
       // marcado com "-- Escopo-release: hml") — nunca chega a ser

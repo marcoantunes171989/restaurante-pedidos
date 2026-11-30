@@ -1,12 +1,6 @@
 -- ════════════════════════════════════════════════════════════
 --  163 — app_alternar_loja_usuarios (R23-B6M1N-M3).
 --
---  Escopo-release: hml
---
---  A função chama public.app_assert_business_write_allowed (migration
---  142), que é HML-only — aplicar em PROD deixaria essa RPC quebrada
---  em runtime (função inexistente). Fica só em HML por enquanto.
---
 --  PROPOSTA, NÃO EXECUTADA. Não aplicar em DEV/HML/PROD sem
 --  autorização humana explícita e sem passar por
 --  docs/dev/RELEASE_CHECKLIST.md. Ver docs/dev/
@@ -49,9 +43,6 @@
 --  e de todo RPC administrativo deste arquivo). Não há justificativa
 --  técnica para GRANT a `anon` — esta é uma operação administrativa
 --  que sempre requer um operador autenticado e identificado por JWT.
---
---  Rollback: função nova (não substitui nenhuma pré-existente).
---    drop function if exists public.app_alternar_loja_usuarios(bigint, boolean);
 -- ════════════════════════════════════════════════════════════
 
 create or replace function public.app_alternar_loja_usuarios(p_loja_id bigint, p_ativo boolean)

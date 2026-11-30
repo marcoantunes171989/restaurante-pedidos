@@ -1,13 +1,6 @@
 -- ════════════════════════════════════════════════════════════
 --  162 — Database release runtime hardening (PDB-I2D1).
 --
---  Escopo-release: hml
---
---  Precheck exige funções da cadeia do Maintenance Write Fence
---  (ex.: app_maintenance_orchestration_binding_guard, das migrations
---  153+), que é HML-only — por isso esta migration também fica só
---  em HML por enquanto.
---
 --  Control-plane / structural hardening. SEM DML de negócio no apply,
 --  sem backfill, sem seed, sem cópia de dados. Não toca 160/161.
 --
@@ -44,15 +37,6 @@
 --
 --  ESCOPO NEGATIVO — NÃO aplica esta migration em HML/PROD neste
 --  gate. NÃO executa backup/restore. NÃO altera UI. NÃO cria API.
---
---  Rollback: arquivo de hardening estrutural muito extenso (6300+
---  linhas; 25 CREATE OR REPLACE de funções já em uso de 140-161, mais
---  colunas/constraints novas em tabelas existentes). Pela extensão e
---  criticidade (pub_criar_pedido_v2 e o próprio release control
---  plane), sem rollback automático gerado aqui — reverter manualmente
---  a partir das migrations 140-161 (cada função ao seu estado
---  anterior) e das colunas/constraints específicas adicionadas por
---  este arquivo, antes de reaplicar.
 -- ════════════════════════════════════════════════════════════
 
 begin;

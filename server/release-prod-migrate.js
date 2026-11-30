@@ -70,7 +70,30 @@ export function parseRollbackSql(sqlTexto) {
 // isso com "-- Escopo-release: hml"; qualquer outro valor (ou ausência da
 // marca) significa "roda no PROD também", que é o padrão de sempre deste
 // projeto (todas as migrations até aqui são schema compartilhado).
-export function escopoDaMigration(sqlTexto) {
+//
+// Algumas migrations (139-171, cadeia do Maintenance Write Fence) têm
+// testes próprios (migrationNNN.test.js, db-release-executor-*) que
+// travam o conteúdo exato do arquivo (hash/blob Git "canônico") — editar
+// o cabeçalho delas para acrescentar "-- Escopo-release: hml" quebra
+// esses testes. Para essas, o escopo HML-only fica registrado AQUI
+// (fora do arquivo, sem tocar no conteúdo congelado) em vez de no
+// cabeçalho. 2026-11-30: confirmado ao vivo que 139-171 formam uma
+// cadeia só (139/140 são a base; 141-171, exceto 165/166/167/168/171,
+// dependem dela) — ainda não promovida ao PROD.
+const HML_ONLY_MIGRATION_FILES_SEM_MARCA = new Set([
+  "143_maintenance_rpc_guard_allowlist.sql",
+  "145_maintenance_rpc_guard_cupons.sql",
+  "146_maintenance_rpc_guard_produtos.sql",
+  "157_maintenance_smoke_recovery_orchestration.sql",
+  "158_maintenance_smoke_recovery_reconciliation.sql",
+  "160_db_release_orchestrator_foundation.sql",
+  "161_canonical_session_admission.sql",
+  "162_db_release_runtime_hardening.sql",
+  "163_app_alternar_loja_usuarios.sql",
+]);
+
+export function escopoDaMigration(sqlTexto, arquivo) {
+  if (arquivo && HML_ONLY_MIGRATION_FILES_SEM_MARCA.has(arquivo)) return "hml";
   const m = String(sqlTexto || "").match(/^\s*--\s*Escopo-release:\s*(\S+)/im);
   const valor = m ? m[1].toLowerCase() : "";
   return valor === "hml" ? "hml" : "prod";

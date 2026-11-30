@@ -1,12 +1,6 @@
 -- ════════════════════════════════════════════════════════════
 --  161 — Canonical session admission (PDB-I1B)
 --
---  Escopo-release: hml
---
---  Depende de public.app_maintenance_state (migration 140), que é
---  HML-only — por isso esta migration também fica só em HML por
---  enquanto.
---
 --  Registry canônico app_active_sessions + RPCs start/heartbeat/close
 --  + prova server-side de ACTIVE_SESSION_COUNT = 0.
 --
@@ -20,18 +14,6 @@
 --  (OPEN|CLOSED) + phases incompatíveis PDB-A2.
 --  TTL vivo = 120s (server now()), evidência: heartbeat 45s e
 --  presença ONLINE 2min já usadas pelo app.
---
---  Rollback: tudo novo.
---    drop function if exists public.app_canonical_session_zero_proof();
---    drop function if exists public.app_canonical_session_close(uuid);
---    drop function if exists public.app_canonical_session_heartbeat(uuid);
---    drop function if exists public.app_canonical_session_start(uuid, text, text);
---    drop function if exists public.app_canonical_session_admission_allowed();
---    drop function if exists public.app_canonical_session_login_state();
---    drop trigger if exists trg_app_active_sessions_updated_at on public.app_active_sessions;
---    drop function if exists public.tg_app_active_sessions_updated_at();
---    drop table if exists public.app_active_sessions;
---    drop function if exists public.app_canonical_session_ttl_seconds();
 -- ════════════════════════════════════════════════════════════
 
 begin;

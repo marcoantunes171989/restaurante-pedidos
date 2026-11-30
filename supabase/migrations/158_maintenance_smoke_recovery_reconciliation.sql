@@ -1,12 +1,6 @@
 -- ════════════════════════════════════════════════════════════
 --  158 — Reconciliação Maintenance / Smoke + Recovery (B16-A4R2).
 --
---  Escopo-release: hml
---
---  Depende da cadeia do Maintenance Write Fence (migrations 139-157),
---  que é HML-only — por isso esta migration também fica só em HML
---  por enquanto.
---
 --  Forward reconciliation append-only. Converge STATE A
 --  (history 157 presente, 0/3 RPCs B16, fail antigo
 --  FENCING/DRAINING/QUIESCENT) e STATE B (157 canônica aplicada:
@@ -17,13 +11,6 @@
 --  Sem CREATE/DROP TABLE, coluna, índice, constraint, policy,
 --  event_type ou edge. Sem DML de apply em state/events/
 --  operations/release_runs.
---
---  Rollback: substitui 4 RPCs já em uso, criadas em 153/157
---  (app_maintenance_orchestration_smoke/success/recover/fail) —
---  nunca DROP. Pela extensão dos 4 corpos, sem rollback automático
---  gerado aqui — reverter manualmente recriando cada função a partir
---  de 157_maintenance_smoke_recovery_orchestration.sql (fail: 153)
---  antes de reaplicar.
 -- ════════════════════════════════════════════════════════════
 
 begin;
