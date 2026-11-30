@@ -706,12 +706,18 @@ function ncmParaDb(p) {
     icms_id: p.icmsId != null ? p.icmsId : null, ativo: p.ativo !== false,
   }
 }
-export async function fetchFiscalNcm(lojaId = null) {
-  let q = supabase.from('tab_fiscal_ncm').select('*').order('codigo', { ascending: true })
-  if (lojaId != null) q = q.eq('loja_id', lojaId)
-  const { data, error } = await q
-  if (error) return []
-  return (data || []).map(dbParaNcm)
+// A API corta em 1.000 linhas (leituraPaginada.js): lojas que já importaram a
+// TIPI mais de uma vez passam disso fácil, e sem paginar a lista chegava
+// cortada no meio do catálogo — nenhum NCM do capítulo 12 em diante aparecia
+// pra vincular num produto (ex.: 2026-11-30, loja com várias importações da
+// TIPI nunca via NCM de comida preparada, capítulo 21, no seletor).
+export async function fetchFiscalNcm(lojaId = null, limite = 20000) {
+  const { data, error } = await lerAte(() => {
+    const q = supabase.from('tab_fiscal_ncm').select('*').order('codigo', { ascending: true })
+    return lojaId != null ? q.eq('loja_id', lojaId) : q
+  }, limite)
+  if (error || !data) return []
+  return data.map(dbParaNcm)
 }
 export async function inserirFiscalNcm(p) {
   const { data, error } = await supabase.from('tab_fiscal_ncm').insert([ncmParaDb(p)]).select().single()
