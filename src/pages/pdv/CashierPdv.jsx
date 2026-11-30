@@ -435,10 +435,9 @@ export default function CashierPdv({
   // Impressão automática (Setor Impressoras, migration 241): impressora marcada para cada
   // documento, com a própria impressão automática ligada. Sem impressora marcada, o caixa
   // continua manual (botão "Imprimir" na tela de sucesso), como sempre foi.
-  const impressoraNfce = impressoras.find((i) => i.ativo !== false && i.imprimeNfce);
+  // NFC-e já imprime sozinha sempre (não depende de impressora marcada — ver vaiAutoImprimirNota).
   const impressoraNfe = impressoras.find((i) => i.ativo !== false && i.imprimeNfe);
   const impressoraVendaBalcao = impressoras.find((i) => i.ativo !== false && i.imprimeVendaBalcao);
-  const autoImprimeNfce = !!impressoraNfce && impressoraNfce.impressaoAuto !== false;
   const autoImprimeNfe = !!impressoraNfe && impressoraNfe.impressaoAuto !== false;
   const autoImprimeVendaBalcao = !!impressoraVendaBalcao && impressoraVendaBalcao.impressaoAuto !== false;
   // Endereço que o cliente informou no cardápio. Em pagamento de várias entregas juntas não vale (são clientes diferentes).

@@ -1,8 +1,15 @@
 # Plano — completar o inventário do Write Fence (2 testes pendentes)
 
-Status: **plano documentado, NÃO executado**. Escreve o que falta para os 2
-testes pré-existentes (write-fence) que ainda ficam vermelhos, travando
-qualquer publicação automática pelo pipeline `/admin/atualizar-producao`.
+Status: **EXECUTADO** (migration 240, `240_write_fence_inventario_completo.sql`
+— HML-only). Os 2 testes pré-existentes voltaram a passar; a suíte completa
+está em 0 falhas. Durante a execução apareceram mais 2 problemas do mesmo
+tipo, não descritos abaixo (texto original do plano, mantido como registro):
+nove entradas (não só `app_alternar_loja_usuarios/2`) tinham md5/origin
+desatualizados por causa da `212_travas_nas_funcoes.sql`, e um bug de
+parsing estático em `tests/server/helpers/migration-sql.js` (casava o nome
+de uma função dentro de um `execute replace($funcao$...)` — templating
+dinâmico das migrations 216/224 — com o corpo de outra função, bem mais
+adiante no arquivo); ambos corrigidos junto com o resto deste plano.
 
 **Risco hoje: zero.** O mecanismo inteiro do Maintenance Write Fence
 (`app_assert_business_write_allowed`) ainda **não existe em PROD** (migrations

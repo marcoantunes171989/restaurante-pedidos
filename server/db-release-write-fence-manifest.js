@@ -140,8 +140,8 @@ export const WRITE_FENCE_MANIFEST = deepFreeze({
       "family": "TENANT_ADMIN_MUTATION",
       "classification": "FENCE_GUARD_REQUIRED",
       "guardStatement": "perform public.app_assert_business_write_allowed(null, null);",
-      "md5": "effed869a569e7d76ea0fec1e66385b1",
-      "origin": "163"
+      "md5": "2900ac2e5e3c3623faf9c22376f700b5",
+      "origin": "212"
     },
     {
       "id": "RPC:app_atualizar_categoria/2",
@@ -176,8 +176,8 @@ export const WRITE_FENCE_MANIFEST = deepFreeze({
       "family": "MIG147_ADMIN_FINAL",
       "classification": "FENCE_GUARD_REQUIRED",
       "guardStatement": "perform public.app_assert_business_write_allowed(null, null);",
-      "md5": "cc9b746b0330781b4e1be41d423f05c1",
-      "origin": "147"
+      "md5": "29f7b088708a52db8a2fdd9a655efee0",
+      "origin": "212"
     },
     {
       "id": "RPC:app_atualizar_mesa/9",
@@ -308,8 +308,8 @@ export const WRITE_FENCE_MANIFEST = deepFreeze({
       "family": "INTERNAL_ORDER",
       "classification": "FENCE_GUARD_REQUIRED",
       "guardStatement": "perform public.app_assert_business_write_allowed(null, null);",
-      "md5": "f812a399bf0d5e34501776fb1c3f7076",
-      "origin": "162"
+      "md5": "951b9ccbbc24f4f4ce8baa50f7e2caa7",
+      "origin": "212"
     },
     {
       "id": "RPC:app_criar_produto/2",
@@ -476,8 +476,8 @@ export const WRITE_FENCE_MANIFEST = deepFreeze({
       "family": "INTERNAL_ORDER",
       "classification": "FENCE_GUARD_REQUIRED",
       "guardStatement": "perform public.app_assert_business_write_allowed(null, null);",
-      "md5": "ff7f3bcfdcf38b73c3cc6efa4e817e72",
-      "origin": "162"
+      "md5": "47acf977c144403c1947a32f835e55d3",
+      "origin": "212"
     },
     {
       "id": "RPC:app_pedido_atualizar_status/3",
@@ -488,8 +488,8 @@ export const WRITE_FENCE_MANIFEST = deepFreeze({
       "family": "INTERNAL_ORDER",
       "classification": "FENCE_GUARD_REQUIRED",
       "guardStatement": "perform public.app_assert_business_write_allowed(null, null);",
-      "md5": "29bdf9ebe845cb0c4e1596383a87549d",
-      "origin": "162"
+      "md5": "a43d6db649c0bcfc44c5b9f01d1e923a",
+      "origin": "212"
     },
     {
       "id": "RPC:app_pedido_marcar_pago/3",
@@ -500,8 +500,8 @@ export const WRITE_FENCE_MANIFEST = deepFreeze({
       "family": "INTERNAL_ORDER_CHECKOUT_CALLEE",
       "classification": "FENCE_GUARD_REQUIRED",
       "guardStatement": "perform public.app_assert_business_write_allowed_registry_callee_internal();",
-      "md5": "c112efa643dfe11a364fe5660987879e",
-      "origin": "162"
+      "md5": "2e71c98af4aacc298c7ddc9e1a945aca",
+      "origin": "212"
     },
     {
       "id": "RPC:app_pedido_marcar_setor_pronto/3",
@@ -536,8 +536,8 @@ export const WRITE_FENCE_MANIFEST = deepFreeze({
       "family": "INTERNAL_ORDER",
       "classification": "FENCE_GUARD_REQUIRED",
       "guardStatement": "perform public.app_assert_business_write_allowed(null, null);",
-      "md5": "86ff3ab2f216ce1e4991b6d6260ac0c7",
-      "origin": "162"
+      "md5": "dfe74cc09fc6ba11ce446270e8476cdb",
+      "origin": "212"
     },
     {
       "id": "RPC:app_registrar_pagamento_v2/11",
@@ -596,8 +596,8 @@ export const WRITE_FENCE_MANIFEST = deepFreeze({
       "family": "COUPON",
       "classification": "FENCE_GUARD_REQUIRED",
       "guardStatement": "perform public.app_assert_business_write_allowed(null, null);",
-      "md5": "364ccbbfb7a212e3f8886e8cb5412807",
-      "origin": "162"
+      "md5": "c54b40d0b7407eef293f1d384755a0bf",
+      "origin": "212"
     },
     {
       "id": "RPC:cupom_consumir/8",
@@ -608,8 +608,8 @@ export const WRITE_FENCE_MANIFEST = deepFreeze({
       "family": "COUPON_CHECKOUT_CALLEE",
       "classification": "FENCE_GUARD_REQUIRED",
       "guardStatement": "perform public.app_assert_business_write_allowed_registry_callee_internal();",
-      "md5": "fde8c29834c98ae942b6a527e64cccec",
-      "origin": "162"
+      "md5": "45e42245894275f8baa43844f23b86a5",
+      "origin": "212"
     },
     {
       "id": "RPC:pub_criar_pedido/11",
@@ -963,7 +963,48 @@ export const WRITE_FENCE_MANIFEST = deepFreeze({
     {
       "name": "seed_demo_produto",
       "reason": "SEED_DEMO_SECURITY_INVOKER_SEM_PRIVILEGIO_DIRETO"
-    }
+    },
+    { "name": "app_sistema_manutencao_ligar", "reason": "RELEASE_CONTROL_PLANE_SELF_REFERENCIAL" },
+    { "name": "app_sistema_manutencao_desligar", "reason": "RELEASE_CONTROL_PLANE_SELF_REFERENCIAL" },
+    { "name": "app_release_migration_apply", "reason": "RELEASE_CONTROL_PLANE_SELF_REFERENCIAL" },
+    { "name": "app_release_migration_rollback", "reason": "RELEASE_CONTROL_PLANE_SELF_REFERENCIAL" },
+    { "name": "app_release_manutencao_ligar", "reason": "RELEASE_CONTROL_PLANE_SELF_REFERENCIAL" },
+    { "name": "app_release_manutencao_desligar", "reason": "RELEASE_CONTROL_PLANE_SELF_REFERENCIAL" },
+    { "name": "app_fiscal_salvar_config_venda", "reason": "FISCAL_EMISSAO_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_fiscal_salvar_serie", "reason": "FISCAL_EMISSAO_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_fiscal_reservar_documento", "reason": "FISCAL_EMISSAO_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_fiscal_descartar_documento", "reason": "FISCAL_EMISSAO_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_fiscal_credencial_registrar", "reason": "FISCAL_EMISSAO_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_fiscal_credencial_revogar", "reason": "FISCAL_EMISSAO_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_fiscal_documento_registrar_resultado", "reason": "FISCAL_EMISSAO_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_fiscal_evento_registrar", "reason": "FISCAL_EMISSAO_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_fiscal_contingencia_salvar_xml", "reason": "FISCAL_EMISSAO_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_fiscal_contingencia_abrir", "reason": "FISCAL_EMISSAO_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_fiscal_contingencia_registrar_epec", "reason": "FISCAL_EMISSAO_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_fiscal_documento_salvar_dados", "reason": "FISCAL_EMISSAO_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_fiscal_documento_refazer", "reason": "FISCAL_EMISSAO_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_fiscal_ibpt_importar", "reason": "FISCAL_EMISSAO_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_fiscal_documento_renovar_dh_emissao", "reason": "FISCAL_EMISSAO_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_fiscal_documento_manutencao_salvar", "reason": "FISCAL_EMISSAO_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_fiscal_inutilizacao_registrar", "reason": "FISCAL_EMISSAO_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_fiscal_conferencia_registrar", "reason": "FISCAL_EMISSAO_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_fiscal_lancamento_da_nota", "reason": "FISCAL_EMISSAO_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_fiscal_lancar_financeiro", "reason": "FISCAL_EMISSAO_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_fiscal_salvar_ibscbs_sn", "reason": "FISCAL_EMISSAO_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_fiscal_salvar_entrega_nfce", "reason": "FISCAL_EMISSAO_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_venda_caixa_registrar", "reason": "CAIXA_ESTOQUE_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_salvar_parametros_caixa", "reason": "CAIXA_ESTOQUE_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_fechar_conta", "reason": "CAIXA_ESTOQUE_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_pp_baixar_estoque_da_venda", "reason": "CAIXA_ESTOQUE_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_pp_registrar_venda", "reason": "CAIXA_ESTOQUE_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_pp_estoque_registrar_alteracao", "reason": "CAIXA_ESTOQUE_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_estoque_ajustar", "reason": "CAIXA_ESTOQUE_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_venda_estornar", "reason": "CAIXA_ESTOQUE_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_pontos_lancar", "reason": "FIDELIDADE_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_pp_expirar_cliente", "reason": "FIDELIDADE_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_pp_pontos_depois", "reason": "FIDELIDADE_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "pub_criar_pedido_entrega", "reason": "PEDIDO_ENTREGA_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_limite_publico", "reason": "RATE_LIMIT_INTERNO_FORA_DO_ESCOPO_PDB_I2D1" }
   ]
 });
 
