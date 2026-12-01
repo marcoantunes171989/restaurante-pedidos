@@ -4636,7 +4636,21 @@ export default function RestaurantePedidoApp() {
           </section>
         )}
 
-        {message.text && <div className={`mb-6 rounded-3xl border p-4 shadow-xl ${message.type === "error" ? "border-red-400/30 bg-red-500/10 text-red-100" : "border-emerald-400/30 bg-emerald-500/10 text-emerald-100"}`}><p className="font-bold">{message.type === "error" ? "Atenção necessária" : "Operação concluída"}</p><p className="text-sm opacity-90">{message.text}</p></div>}
+        {message.text && (
+          // position fixed + z-[9999]: este aviso precisa aparecer por cima de QUALQUER tela cheia (PDV
+          // z-50, modais do PDV até z-130, cozinha/painel etc.) — antes ficava preso ao fluxo normal da
+          // página, então um erro do caixa (ex.: pagamento recusado) nunca aparecia para o operador dentro
+          // do PDV: a tela cheia do caixa cobria o aviso por baixo, sem nenhum sinal na tela ("não acontece nada").
+          <div role="alert" aria-live="assertive" className={`pp-anim-fade fixed inset-x-4 bottom-4 z-[9999] mx-auto max-w-lg rounded-3xl border p-4 shadow-2xl sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 ${message.type === "error" ? "border-red-400/30 bg-[#2a1210] text-red-100" : "border-emerald-400/30 bg-[#0f2a1c] text-emerald-100"}`}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-bold">{message.type === "error" ? "Atenção necessária" : "Operação concluída"}</p>
+                <p className="text-sm opacity-90">{message.text}</p>
+              </div>
+              <button type="button" onClick={clearMessage} aria-label="Fechar aviso" className="shrink-0 rounded-lg px-2 py-1 text-sm font-bold opacity-70 hover:opacity-100">✕</button>
+            </div>
+          </div>
+        )}
 
         {activeTab === "tablet" && canAccess(currentUser, "tablet") && (
           <>
