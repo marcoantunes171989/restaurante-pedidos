@@ -46,7 +46,7 @@ export function criarEvolution({ url, apiKey, fetchFn = globalThis.fetch, timeou
   }
 
   const enc = encodeURIComponent;
-  const webhookCfg = (urlWebhook) => ({ enabled: true, url: urlWebhook, byEvents: false, base64: false, events: EVENTOS_WEBHOOK });
+  const webhookCfg = (urlWebhook) => ({ enabled: true, url: urlWebhook, byEvents: false, base64: true, events: EVENTOS_WEBHOOK });
 
   return {
     criarInstancia: (nome, urlWebhook) => req("POST", "/instance/create", {
@@ -68,8 +68,10 @@ export function criarEvolution({ url, apiKey, fetchFn = globalThis.fetch, timeou
     sair: (nome) => req("DELETE", `/instance/logout/${enc(nome)}`),
     apagar: (nome) => req("DELETE", `/instance/delete/${enc(nome)}`),
     enviarTexto: (nome, numero, texto, { delay = 1200 } = {}) => req("POST", `/message/sendText/${enc(nome)}`, { number: numero, text: texto, delay, linkPreview: true }),
-    // Mídia recebida (áudio, imagem) em base64 — usada para transcrever áudios.
-    baixarMidia: (nome, messageId) => req("POST", `/chat/getBase64FromMediaMessage/${enc(nome)}`, { message: { key: { id: messageId } }, convertToMp4: false }),
+    // Mídia recebida em base64 — reserva para quando o webhook não trouxer o arquivo.
+    // Com a mensagem completa (key + message) a Evolution baixa do WhatsApp sem ter
+    // guardado a mensagem (DATABASE_SAVE_DATA_NEW_MESSAGE=false).
+    baixarMidia: (nome, messageId, mensagem = null) => req("POST", `/chat/getBase64FromMediaMessage/${enc(nome)}`, { message: mensagem || { key: { id: messageId } }, convertToMp4: false }),
   };
 }
 

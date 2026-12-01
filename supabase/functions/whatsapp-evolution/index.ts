@@ -164,11 +164,13 @@ async function enviar(cfg: { loja_id: number; instancia: string; ritmo?: string 
 // Áudio do cliente → texto. Serviço compatível com a API de transcrição da OpenAI:
 // Whisper no servidor da loja (STT_URL + STT_API_KEY + STT_MODELO) ou a própria
 // OpenAI (OPENAI_API_KEY). Sem chave, o robô pede para o cliente escrever.
-async function transcreverMensagem(instancia: string, messageId: string) {
+async function transcreverMensagem(instancia: string, ev: { id: string; midiaBase64?: string; mimetype?: string; bruta?: unknown }) {
   const chave = env("STT_API_KEY") || env("OPENAI_API_KEY");
-  if (!chave || !messageId) return null;
-  const midia = await evolution().baixarMidia(instancia, messageId).catch(() => null);
-  return await transcreverAudio({ base64: midia?.base64, mimetype: midia?.mimetype, apiKey: chave, url: env("STT_URL") || undefined, modelo: env("STT_MODELO") || undefined });
+  if (!chave || !ev?.id) return null;
+  const midia = ev.midiaBase64
+    ? { base64: ev.midiaBase64, mimetype: ev.mimetype }
+    : await evolution().baixarMidia(instancia, ev.id, ev.bruta || null).catch(() => null);
+  return await transcreverAudio({ base64: midia?.base64, mimetype: midia?.mimetype || ev.mimetype, apiKey: chave, url: env("STT_URL") || undefined, modelo: env("STT_MODELO") || undefined });
 }
 
 // ── Pix (chave da loja ou Asaas) ─────────────────────────────
@@ -354,7 +356,7 @@ async function webhookEvolution(req: Request, url: URL) {
   let texto = ev.texto;
   let audio = false;
   if (ev.semTexto && /audio|ptt/i.test(ev.midia || "")) {
-    const transcrito = await transcreverMensagem(instancia, ev.id);
+    const transcrito = await transcreverMensagem(instancia, ev);
     if (transcrito) { texto = transcrito; audio = true; }
   }
   const semConteudo = !texto;

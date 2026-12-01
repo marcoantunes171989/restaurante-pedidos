@@ -16,7 +16,7 @@ describe("cliente Evolution", () => {
     expect(init.headers.apikey).toBe("SEGREDO");
     const body = JSON.parse(init.body);
     expect(body).toMatchObject({ instanceName: "hml-loja-1", integration: "WHATSAPP-BAILEYS", groupsIgnore: true });
-    expect(body.webhook).toEqual({ enabled: true, url: "https://fn/webhook", byEvents: false, base64: false, events: EVENTOS_WEBHOOK });
+    expect(body.webhook).toEqual({ enabled: true, url: "https://fn/webhook", byEvents: false, base64: true, events: EVENTOS_WEBHOOK });
     expect(qrDaResposta(r)).toBe("data:image/png;base64,AAA");
   });
   it("estado e envio de texto", async () => {

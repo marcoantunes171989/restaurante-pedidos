@@ -109,6 +109,11 @@ export function lerWebhook(body) {
     semTexto: !texto,
     midia: tipoMidia,
     localizacao: localizacaoDaMensagem(d?.message),
+    // Áudio/mídia: com o webhook em base64 a Evolution já manda o arquivo junto
+    // (ela não guarda as mensagens). `bruta` é a reserva para baixar depois.
+    midiaBase64: String(d?.message?.base64 || ""),
+    mimetype: String((d?.message?.audioMessage || d?.message?.pttMessage || {}).mimetype || ""),
+    bruta: d?.message ? { key, message: Object.fromEntries(Object.entries(d.message).filter(([k]) => k !== "base64")) } : null,
   };
 }
 

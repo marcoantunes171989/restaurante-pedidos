@@ -257,3 +257,13 @@ describe("lerWebhook — localização compartilhada (migration 251)", () => {
     expect(lerWebhook(corpo({ locationMessage: { degreesLatitude: 0, degreesLongitude: 0 } })).localizacao).toBeNull();
   });
 });
+
+describe("lerWebhook — áudio com base64 no webhook", () => {
+  it("traz o arquivo e o mimetype, e a mensagem bruta sem o base64", () => {
+    const r = lerWebhook({ event: "messages.upsert", instance: "i", data: { key: { remoteJid: "5511987654321@s.whatsapp.net", fromMe: false, id: "3A0123456789ABCDEF01" }, messageType: "audioMessage", message: { audioMessage: { mimetype: "audio/ogg; codecs=opus", mediaKey: "k" }, base64: "T2dnUw==" } } });
+    expect(r.midiaBase64).toBe("T2dnUw==");
+    expect(r.mimetype).toBe("audio/ogg; codecs=opus");
+    expect(r.bruta.message).toEqual({ audioMessage: { mimetype: "audio/ogg; codecs=opus", mediaKey: "k" } });
+    expect(r.semTexto).toBe(true);
+  });
+});
