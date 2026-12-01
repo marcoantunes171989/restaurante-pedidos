@@ -1150,7 +1150,10 @@ export default function CashierPdv({
         // O servidor refaz a conta com estes dados e só então grava (migration 218).
         fechamento: {
           pedidoIds: pedidosSel.map((o) => o.id),
-          desconto: descontoManualSel, acrescimo: acrescimoSel, taxaRemovida: !!ajusteSel.taxaRemovida,
+          // taxaRemovida tem de bater com o que foi mostrado/cobrado do cliente (linha 378: manual OU mesa
+          // isenta por si só, como Externo · Retirada/Entrega) — nunca só o toggle manual, senão o servidor
+          // cobra a taxa de novo numa conta que não cobrou dela e a baixa é recusada (valor_recebido_insuficiente).
+          desconto: descontoManualSel, acrescimo: acrescimoSel, taxaRemovida,
           motivo: motivoAjusteSel.trim() || null, cupomCodigo: cupomSel?.codigo || null, canal: canalDaConta(contaSel),
         },
         // Banco sem a 218: o cupom é consumido pelo caminho anterior, no fechamento.
