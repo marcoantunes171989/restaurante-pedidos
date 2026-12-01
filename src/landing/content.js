@@ -181,11 +181,47 @@ export const FISCAL = {
   observacao: "A emissão segue a configuração fiscal de cada loja (certificado digital e dados do emitente). A NF-e está disponível para estabelecimentos de São Paulo.",
 };
 
-// Anúncio de recurso futuro (pedido do responsável em 29/11/2026).
+// Anúncios de recursos futuros (pedidos do responsável em 29 e 30/11/2026).
+// WhatsApp IA: em desenvolvimento (worktree pp-whatsapp-evolution, migration 239).
+// O texto descreve só o que está sendo construído: a IA monta o pedido pelo
+// cardápio, o sistema confere preço/horário/opções, avisos de andamento e
+// número próprio de cada loja.
 export const EM_BREVE = {
   selo: "Em breve",
-  titulo: "Integração com iFood e 99Food",
-  desc: "Os pedidos dos aplicativos de delivery integrados à operação do Pedido Prime.",
+  itens: [
+    {
+      icon: "bike",
+      titulo: "Integração com iFood e 99Food",
+      desc: "Os pedidos dos aplicativos de delivery integrados à operação do Pedido Prime.",
+    },
+    {
+      icon: "messageCircle",
+      titulo: "Atendente com IA no WhatsApp",
+      desc: "O cliente faz o pedido conversando com a IA no WhatsApp do estabelecimento. Ela tira dúvidas sobre o cardápio, monta o pedido e o envia para a operação. Atendimento mais rápido, sem fila no telefone.",
+      pontos: [
+        "Pedido montado a partir do cardápio da loja",
+        "Preço, horário e opções conferidos pelo sistema",
+        "Avisos do andamento do pedido para o cliente",
+        "Funciona com o número de WhatsApp da própria loja",
+      ],
+    },
+  ],
+};
+
+// Pop-up de novidades (pedido do responsável em 30/11/2026): abre 10 s depois
+// que a página carrega, uma vez por carregamento/atualização da página.
+export const POPUP_NOVIDADES = {
+  atrasoMs: 10000,
+  selo: "Em breve no Pedido Prime",
+  titulo: "Novidades chegando",
+  tituloAccent: "para o seu restaurante.",
+  desc: "Estamos preparando duas novidades para deixar o atendimento ainda mais rápido.",
+  resumos: {
+    "Integração com iFood e 99Food": "Os pedidos dos aplicativos de delivery entram direto na operação do Pedido Prime.",
+    "Atendente com IA no WhatsApp": "O cliente conversa com a IA no WhatsApp da loja, tira dúvidas sobre o cardápio e faz o pedido, que é conferido pelo sistema e enviado para a operação.",
+  },
+  cta: "Quero saber mais",
+  fechar: "Agora não",
 };
 
 export const EXPERIENCIA_POR_PERFIL = {
@@ -215,6 +251,7 @@ export const FAQ = {
     { pergunta: "O Pedido Prime possui cardápio digital e QR Code?", resposta: "Sim. O projeto inclui cardápio público, acesso por QR Code e experiências para tablet e smartphone, integradas ao fluxo de pedidos do estabelecimento." },
     { pergunta: "O Pedido Prime emite nota fiscal?", resposta: "Sim. A NFC-e e a NF-e são emitidas a partir da venda, de forma automática, conforme a configuração da loja. O sistema também faz cancelamento, guarda os XMLs (com envio por e-mail e WhatsApp) e, se a SEFAZ estiver fora do ar, emite em contingência e reenvia sozinho. A NF-e está disponível para estabelecimentos de São Paulo." },
     { pergunta: "Há integração com iFood e 99Food?", resposta: "Está em desenvolvimento e chega em breve. Fale com um consultor para saber mais." },
+    { pergunta: "O cliente vai poder pedir pelo WhatsApp?", resposta: "Sim, em breve. Estamos lançando um atendente com IA no WhatsApp do estabelecimento: o cliente conversa, tira dúvidas sobre o cardápio e faz o pedido, que é conferido pelo sistema e enviado para a operação. Ele também recebe avisos do andamento do pedido." },
     { pergunta: "Há recursos para relacionamento e fidelização?", resposta: "Sim. A plataforma reúne cadastro e histórico de clientes, CRM, promoções, cupons e programa de fidelidade com regras de pontos e recompensas." },
     { pergunta: "Como funcionam implantação, suporte e valores?", resposta: "A equipe realiza uma apresentação inicial para entender estrutura, quantidade de pontos de atendimento, setores e recursos necessários. A partir desse diagnóstico, orienta a configuração, implantação e proposta comercial mais adequadas." },
   ],
