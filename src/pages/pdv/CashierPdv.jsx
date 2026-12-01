@@ -153,6 +153,8 @@ export default function CashierPdv({
   configFiscalVenda = SEM_CONFIG_FISCAL,
   supabase = null,
   impressoras = [],
+  // Atalho do aviso de nota com problema (AvisoFiscalPdv) direto para Fiscal › Notas Emitidas.
+  onAbrirNotasFiscais = null,
 }) {
   const versaoApp = useVersaoApp();
   // Taxa e limites vêm da empresa (migration 218); o servidor confere tudo de novo no fechamento.
@@ -1913,7 +1915,7 @@ export default function CashierPdv({
         aberta={turnoAberto}
         onAlternar={() => setTurnoAberto((v) => !v)}
       >
-        <AvisoFiscalPdv alertas={alertasFiscaisPdv} />
+        <AvisoFiscalPdv alertas={alertasFiscaisPdv} onAbrirNotasFiscais={onAbrirNotasFiscais} />
         <PdvStatsBar
           agora={agora}
           cozinha={statusCozinha}

@@ -1632,6 +1632,13 @@ export default function RestaurantePedidoApp() {
   const planoCtxCozinha = { assinatura: assinaturaAtual, plano: planoAtual, planoModulos, isSuperAdmin };
   const acessoCozinha = decidirAcessoCozinhaAdmin(currentUser, planoCtxCozinha);
 
+  // Atalho do aviso de nota fiscal com problema no PDV: abre direto Fiscal › Notas Emitidas (consulta e manutenção).
+  function irParaNotasFiscais() {
+    if (!canAccess(currentUser, "admin")) { notify("error", "Sem permissão para abrir Notas Emitidas."); return; }
+    setAdminSection("notas-fiscais");
+    setActiveTab("admin");
+  }
+
   function irParaCozinha(setorId) {
     return aoAcionarCozinhaAdmin(currentUser, planoCtxCozinha, {
       setorId: setorId ?? null,
@@ -4712,7 +4719,7 @@ export default function RestaurantePedidoApp() {
           </div>
         )}
         {activeTab === "panel" && canAccess(currentUser, "panel") && <PanelView groupedOrders={groupedOrders} products={products} lojaInfo={lojaInfo} />}
-        {activeTab === "cashier" && canAccess(currentUser, "cashier") && <CashierPdv orders={orders} mesas={filtraLoja(mesas).filter((m) => m.active !== false)} clientes={filtraLoja(clientes)} baixarComandas={baixarComandas} formasPagamento={formasPagamentoLoja} lojaInfo={lojaInfo} currentUser={currentUser} caixaAberto={caixaAberto} auditar={auditar} conexaoOk={conexaoOk} editarItensPedido={editarItensPedido} criarPedidoCaixa={criarPedidoCaixa} products={products} categories={categoriasDb} setores={filtraLoja(setoresCozinha)} fidCaixa={fidCaixa} atualizarClientePedidos={atualizarClientePedidos} transferirMesaPedidos={transferirMesaPedidos} separarItensPedidos={separarItensPedidos} notify={notify} validarCupom={validarCupomCaixa} onSair={logout} emitenteFiscal={emitenteFiscalLoja} ctxFiscal={ctxFiscalPdv} configFiscalVenda={configFiscalVendaLoja} supabase={supabase} impressoras={filtraLoja(impressoras)} />}
+        {activeTab === "cashier" && canAccess(currentUser, "cashier") && <CashierPdv orders={orders} mesas={filtraLoja(mesas).filter((m) => m.active !== false)} clientes={filtraLoja(clientes)} baixarComandas={baixarComandas} formasPagamento={formasPagamentoLoja} lojaInfo={lojaInfo} currentUser={currentUser} caixaAberto={caixaAberto} auditar={auditar} conexaoOk={conexaoOk} editarItensPedido={editarItensPedido} criarPedidoCaixa={criarPedidoCaixa} products={products} categories={categoriasDb} setores={filtraLoja(setoresCozinha)} fidCaixa={fidCaixa} atualizarClientePedidos={atualizarClientePedidos} transferirMesaPedidos={transferirMesaPedidos} separarItensPedidos={separarItensPedidos} notify={notify} validarCupom={validarCupomCaixa} onSair={logout} emitenteFiscal={emitenteFiscalLoja} ctxFiscal={ctxFiscalPdv} configFiscalVenda={configFiscalVendaLoja} supabase={supabase} impressoras={filtraLoja(impressoras)} onAbrirNotasFiscais={irParaNotasFiscais} />}
         {/* activeTab === "opmobile" agora é tratado pelo branch dedicado no início desta função (sem cabeçalho/grade de módulos) */}
         {activeTab === "admin" && canAccess(currentUser, "admin") && <ContextoDadosVendas.Provider value={{
           carregando: cargaVendas.carregando,
