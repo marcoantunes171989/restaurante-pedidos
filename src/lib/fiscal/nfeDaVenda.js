@@ -251,7 +251,8 @@ export function dadosNFeDaVenda({ venda, emitente, documento, modelo, serie, num
     if (pis.erro) return falha(pis.erro);
     if (cofins.erro) return falha(cofins.erro);
     itens.push({
-      cProd: String(it.produtoId ?? it.seq), xProd: it.nome, NCM: f.ncm, CEST: f.cest || "", CFOP: f.cfop,
+      // NCM pode vir do cadastro do produto com pontos ("1006.30.11"); a XML exige só dígitos (nfeXml.js).
+      cProd: String(it.produtoId ?? it.seq), xProd: it.nome, NCM: String(f.ncm || "").replace(/\D/g, ""), CEST: f.cest || "", CFOP: f.cfop,
       uCom, qCom: it.quantidade, vUnCom: it.valorUnitario, vProd: it.valorBruto,
       vDesc: it.vDesc, vOutro: it.vOutro, icms, pis, cofins,
     });
