@@ -1,4 +1,5 @@
 import { formatCurrency } from "./pdvHelpers";
+import { forcarAtualizacaoApp } from "../../lib/versaoApp";
 
 /**
  * Faixa fina do turno: o essencial numa linha (hora, faturamento, ticket médio, mesas livres e a situação das notas fiscais).
@@ -6,7 +7,7 @@ import { formatCurrency } from "./pdvHelpers";
  */
 export default function PdvFaixaTurno({
   agora, faturamentoDia = 0, ticketMedio = 0, mesasDisponiveis = 0, pagamentoPendente = 0,
-  nfceAtiva = false, alertasFiscais = 0, aberta = false, onAlternar, children,
+  nfceAtiva = false, alertasFiscais = 0, aberta = false, onAlternar, children, versao = "",
 }) {
   const hora = agora ? `${agora.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} · ${agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : "";
   return (
@@ -36,6 +37,20 @@ export default function PdvFaixaTurno({
         <button type="button" onClick={onAlternar} aria-expanded={aberta} data-testid="btn-resumo-turno" className="ml-auto text-[12px] font-bold text-[var(--pp-text-muted)] underline">
           {aberta ? "ocultar resumo do turno" : "ver resumo do turno"}
         </button>
+        {/* Discreto: qual versão esta aba está rodando — confere contra o que foi publicado sem precisar abrir o menu.
+            Clicar força essa conferência a valer na hora (SKIP_WAITING + limpa cache + recarrega), sem esperar a
+            aba fechar sozinha. */}
+        {versao && (
+          <button
+            type="button"
+            onClick={forcarAtualizacaoApp}
+            data-testid="versao-pdv"
+            className="shrink-0 text-[10px] text-[var(--pp-text-muted)] opacity-60 hover:opacity-100 hover:underline"
+            title="Versão do sistema rodando nesta aba — toque para forçar atualizar"
+          >
+            v{versao}
+          </button>
+        )}
       </div>
       {aberta && <div data-testid="resumo-turno-completo">{children}</div>}
     </section>
