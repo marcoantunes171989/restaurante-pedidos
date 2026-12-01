@@ -254,6 +254,13 @@ async function webhookEvolution(req: Request, url: URL) {
   if (idDoResumo) {
     const { data: ped } = await admin.from("tab_pedidos").select("id, status, cliente_telefone").eq("id", idDoResumo).eq("loja_id", lojaId).maybeSingle();
     if (ped) {
+      // O aviso automático de "pedido recebido" costuma chegar segundos antes deste
+      // resumo: não manda uma segunda confirmação quase igual.
+      const { data: avisoRecente } = await admin.from("tab_whatsapp_aviso_enviado").select("enviado_em")
+        .eq("pedido_id", ped.id).eq("status", "pendente").maybeSingle();
+      if (avisoRecente && Date.now() - new Date(avisoRecente.enviado_em).getTime() < 5 * 60_000) {
+        return json({ ok: true, pedido: ped.id, ignorado: "confirmação já enviada" });
+      }
       await enviar(cfg, conversa, textoPedidoConfirmado({ pedido: ped, loja }), "robo", ped.id);
       return json({ ok: true, pedido: ped.id });
     }

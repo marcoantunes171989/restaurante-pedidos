@@ -103,5 +103,4 @@ recriava a sessão no meio da leitura do QR — "li o QR e não conectou"). O QR
 chega pelo webhook `QRCODE_UPDATED` e fica em `qr_base64`. "Já li, mas não conectou"
 tenta `restart` e, se a Evolution recusar, abre uma sessão nova com outro QR.
 
-Plano: módulo `whatsapp` no fallback do plano Prime (`src/lib/plans.js`). Para
-liberar em planos do banco, incluir o módulo em `tab_plano_modulos` (decisão comercial).
+Plano: módulo `whatsapp` liberado em todos os planos (migration 244 + fallback em `src/lib/plans.js`).
