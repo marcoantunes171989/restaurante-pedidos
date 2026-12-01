@@ -5681,6 +5681,15 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
 //  (pedido atrasado, observações, aviso de pagamento).
 // ════════════════════════════════════════════════════════════
 const KDS_ATRASO_MIN = 20; // minutos sem finalizar → pedido atrasado
+const KDS_ALERTA_MIN = 10; // a partir daqui o cronômetro já avisa (laranja claro)
+const KDS_NOVO_MIN = 2;    // pedido que acabou de chegar ganha o selo "Novo"
+const kdsChaveSetor = (lojaId) => `pp-cozinha-setor:${lojaId ?? "geral"}`;
+function kdsLerSetorSalvo(lojaId) {
+  try { const v = window.localStorage.getItem(kdsChaveSetor(lojaId)); return v ? JSON.parse(v) : null; } catch { return null; }
+}
+function kdsSalvarSetor(lojaId, setorId) {
+  try { if (setorId == null) window.localStorage.removeItem(kdsChaveSetor(lojaId)); else window.localStorage.setItem(kdsChaveSetor(lojaId), JSON.stringify(setorId)); } catch { /* armazenamento indisponível */ }
+}
 
 const kitchenCols = [
   { key: "received",  label: "Na fila",    vazio: "Nenhum pedido na fila" },
@@ -5698,7 +5707,7 @@ function kdsTipoPedido(o) {
 }
 
 function KdsIconeTipo({ tipo }) {
-  const p = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
+  const p = { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
   if (tipo === "entrega") return <svg {...p}><circle cx="5.5" cy="17.5" r="3" /><circle cx="18.5" cy="17.5" r="3" /><path d="M15 6h2l3.5 11.5M5.5 17.5 9 10h6l-3 7.5" /></svg>;
   if (tipo === "retirada" || tipo === "externo") return <svg {...p}><path d="M6 7h12l-1 13H7L6 7Z" /><path d="M9 7a3 3 0 0 1 6 0" /></svg>;
   return <svg {...p}><path d="M3 10h18M5 10v9M19 10v9M8 6h8" /></svg>;
@@ -5707,19 +5716,31 @@ function KdsIconeTipo({ tipo }) {
 function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entregandoId = null, statusAtualizandoIds = null, cancelarPedido, currentUser, lojaInfo, setores = [], produtos = [], setorInicial = null }) {
   const [cancelando, setCancelando] = useState(null); // pedido a cancelar
   const [avisoPagamentoPendente, setAvisoPagamentoPendente] = useState(null); // pedido bloqueado por falta de pagamento (Retirada/Entrega)
-  const [setorFiltro, setSetorFiltro] = useState(setorInicial); // null = todos
+  // null = todos. Sem setor vindo da tela de Setores, usa o último escolhido neste aparelho.
+  const [setorFiltro, setSetorFiltroState] = useState(() => setorInicial ?? kdsLerSetorSalvo(lojaInfo?.id));
+  const setSetorFiltro = (id) => { setSetorFiltroState(id); kdsSalvarSetor(lojaInfo?.id, id); };
+  const [telaCheia, setTelaCheia] = useState(false);
   const [colunaMobile, setColunaMobile] = useState("received"); // celular: uma coluna por vez
   // "Filtrar cozinha" (vindo da tela de Setores) define o setor inicial
-  useEffect(() => { if (setorInicial != null) setSetorFiltro(setorInicial); }, [setorInicial]);
+  useEffect(() => { if (setorInicial != null) setSetorFiltroState(setorInicial); }, [setorInicial]);
+  useEffect(() => {
+    const aoMudar = () => setTelaCheia(!!(document.fullscreenElement || document.webkitFullscreenElement));
+    document.addEventListener("fullscreenchange", aoMudar);
+    document.addEventListener("webkitfullscreenchange", aoMudar);
+    return () => { document.removeEventListener("fullscreenchange", aoMudar); document.removeEventListener("webkitfullscreenchange", aoMudar); };
+  }, []);
   // Mapa nome do produto → setor (itens do pedido referenciam por nome)
   const setorDoProduto = useMemo(() => { const m = {}; produtos.forEach((p) => { if (p.setorId) m[p.name] = p.setorId; }); return m; }, [produtos]);
   const setoresAtivos = setores.filter((s) => s.ativo !== false);
+  // Setor salvo que não existe mais (ou ainda não carregou) não esconde pedidos
+  const setorAtual = setorFiltro != null && setoresAtivos.some((s) => s.id === setorFiltro) ? setorFiltro : null;
+  const nomeSetorAtual = setoresAtivos.find((s) => s.id === setorAtual)?.nome || "";
   // Aplica o filtro de setor sobre as colunas já agrupadas (sem alterar a lógica original)
-  const pedidoNoSetor = (o) => setorFiltro == null || (o.items || []).some((it) => setorDoProduto[it.name] === setorFiltro);
+  const pedidoNoSetor = (o) => setorAtual == null || (o.items || []).some((it) => setorDoProduto[it.name] === setorAtual);
   const grouped = useMemo(() => {
-    if (setorFiltro == null) return groupedOrders;
+    if (setorAtual == null) return groupedOrders;
     const out = {}; for (const k of Object.keys(groupedOrders || {})) out[k] = (groupedOrders[k] || []).filter(pedidoNoSetor); return out;
-  }, [groupedOrders, setorFiltro, setorDoProduto]);
+  }, [groupedOrders, setorAtual, setorDoProduto]);
   groupedOrders = grouped;
   // Relógio: "agora" em estado (atualiza o relógio e os cronômetros dos cards)
   const [agoraMs, setAgoraMs] = useState(() => Date.now());
@@ -5750,7 +5771,13 @@ function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entrega
     const titulo = tipo === "mesa" ? order.table || "Balcão" : tipo === "entrega" ? "Entrega" : tipo === "retirada" ? "Retirada" : (order.table || "Externo");
     const numeroCurto = order.numero ? numeroPedido(order) : null; // pedido antigo (sem nº curto) não mostra o id longo
     const ehWhatsapp = pedidoDoWhatsapp(order);
-    const btnPrincipal = "flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-semibold transition duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
+    const alerta = !atrasado && minutos != null && minutos >= KDS_ALERTA_MIN && (order.status === "received" || order.status === "preparing");
+    const novo = order.status === "received" && minutos != null && minutos < KDS_NOVO_MIN;
+    // Com setor escolhido, o card mostra só os itens desse setor (o resto vira um aviso)
+    const todosItens = order.items || [];
+    const itens = setorAtual == null ? todosItens : todosItens.filter((it) => setorDoProduto[it.name] === setorAtual);
+    const outrosItens = todosItens.length - itens.length;
+    const btnPrincipal = "flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
     const btnPetroleo = `${btnPrincipal} bg-[#012E46] text-white hover:bg-[#023F5F]`;
 
     return (
@@ -5759,47 +5786,50 @@ function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entrega
         <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 ${atrasado ? "bg-[#F38525]" : order.status === "ready" ? "bg-[#012E46]" : "bg-[#012E46]/15"}`} />
 
         {/* Topo: onde vai + número · cronômetro */}
-        <header className="flex items-start justify-between gap-3 py-3 pl-5 pr-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 text-[#012E46]">
-              <KdsIconeTipo tipo={tipo} />
-              <h3 className="truncate text-xl font-semibold leading-tight">{titulo}</h3>
-              {numeroCurto && <span className="shrink-0 text-xl font-semibold leading-tight text-[#012E46]/55 tabular-nums">{numeroCurto}</span>}
+        <header className="flex items-start justify-between gap-2 py-2.5 pl-4 pr-2">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start gap-1.5 text-[#012E46]">
+              <span className="mt-0.5 shrink-0"><KdsIconeTipo tipo={tipo} /></span>
+              <h3 className="min-w-0 break-words text-[15px] font-semibold leading-snug">
+                {titulo}{numeroCurto && <span className="ml-1.5 whitespace-nowrap tabular-nums text-[#012E46]/55">{numeroCurto}</span>}
+              </h3>
             </div>
-            <p className="mt-0.5 truncate text-[13px] text-[#52606D]">
-              {order.command}{ehWhatsapp && <SeloWhatsapp className="ml-1.5 align-middle" />}
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 break-all text-[12px] text-[#52606D]">
+              <span>{order.command}</span>
+              {ehWhatsapp && <SeloWhatsapp />}
+              {novo && <span className="rounded-full bg-[#FFF4E5] px-1.5 py-px text-[10px] font-semibold uppercase tracking-wider text-[#012E46] ring-1 ring-[#F38525]/50">Novo</span>}
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-0.5">
             {minutos != null && (
               <span title={`Entrou às ${order.createdAt || ""}`}
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold tabular-nums ${atrasado ? "bg-[#F38525] text-[#012E46]" : "bg-[#012E46]/[0.07] text-[#012E46]"}`}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M10 2h4" /></svg>
+                className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[12px] font-semibold tabular-nums ${atrasado ? "bg-[#F38525] text-[#012E46]" : alerta ? "bg-[#FFF4E5] text-[#012E46] ring-1 ring-[#F38525]/60" : "bg-[#012E46]/[0.07] text-[#012E46]"}`}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M10 2h4" /></svg>
                 {minutos} min
               </span>
             )}
             {order.status !== "delivered" && (
               <button type="button" onClick={() => setCancelando(order)} aria-label={`Cancelar pedido ${numeroCurto || order.command || ""}`} title="Cancelar pedido"
-                className="flex h-10 w-10 items-center justify-center rounded-full text-[#7B8794] transition hover:bg-[#012E46]/[0.06] hover:text-[#012E46]">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M18 6 6 18M6 6l12 12" /></svg>
+                className="flex h-9 w-9 items-center justify-center rounded-full text-[#7B8794] transition hover:bg-[#012E46]/[0.06] hover:text-[#012E46]">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M18 6 6 18M6 6l12 12" /></svg>
               </button>
             )}
           </div>
         </header>
 
         {/* Itens */}
-        <ul className="space-y-2 border-t border-[#012E46]/[0.08] py-3 pl-5 pr-4">
-          {order.items.map((item, idx) => {
+        <ul className="space-y-2 border-t border-[#012E46]/[0.08] py-2.5 pl-4 pr-3">
+          {itens.map((item, idx) => {
             const sem = item.removedIngredients?.length ? item.removedIngredients.join(", ") : "";
             const mais = item.extraIngredients?.length ? item.extraIngredients.join(", ") : "";
             const temDetalhe = sem || mais || item.observation;
             return (
-              <li key={`${order.id}-${idx}`} className="flex gap-3">
-                <span className="flex h-8 min-w-[2rem] shrink-0 items-center justify-center rounded-lg bg-[#012E46] px-1.5 text-[15px] font-semibold tabular-nums text-white">{item.quantity}</span>
-                <div className="min-w-0 flex-1 pt-0.5">
-                  <p className="break-words text-base font-semibold leading-snug text-[#012E46] lg:text-[17px]">{item.name}</p>
+              <li key={`${order.id}-${idx}`} className="flex gap-2.5">
+                <span className="flex h-6 min-w-[1.5rem] shrink-0 items-center justify-center rounded-md bg-[#012E46] px-1 text-[12px] font-semibold tabular-nums text-white">{item.quantity}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="break-words text-sm font-semibold leading-6 text-[#012E46]">{item.name}</p>
                   {temDetalhe && (
-                    <div className="mt-1 space-y-0.5 rounded-lg border-l-[3px] border-[#F38525] bg-[#FFF4E5] px-2.5 py-1.5 text-sm leading-snug text-[#012E46]">
+                    <div className="mt-1 space-y-0.5 break-words rounded-md border-l-[3px] border-[#F38525] bg-[#FFF4E5] px-2 py-1 text-[12px] leading-snug text-[#012E46]">
                       {sem && <p><span className="font-semibold">Sem:</span> {sem}</p>}
                       {mais && <p><span className="font-semibold">Adicionar:</span> {mais}</p>}
                       {item.observation && <p><span className="font-semibold">Obs.:</span> {item.observation}</p>}
@@ -5809,13 +5839,16 @@ function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entrega
               </li>
             );
           })}
+          {outrosItens > 0 && (
+            <li className="pl-[34px] text-[11px] font-medium text-[#7B8794]">+ {outrosItens} {outrosItens > 1 ? "itens" : "item"} de outros setores</li>
+          )}
         </ul>
 
         {/* Ação (uma principal por etapa) */}
-        <footer className="space-y-2 border-t border-[#012E46]/[0.08] px-4 py-3">
+        <footer className="space-y-2 border-t border-[#012E46]/[0.08] px-3 py-2.5">
           {aguardandoPagamento && (
-            <p className="flex items-center gap-1.5 text-[12px] font-semibold text-[#012E46]">
-              <span className="h-2 w-2 rounded-full bg-[#F38525]" aria-hidden /> Aguardando pagamento no caixa
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#012E46]">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[#F38525]" aria-hidden /> Aguardando pagamento no caixa
             </p>
           )}
           {order.status === "received" && (
@@ -5824,14 +5857,14 @@ function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entrega
                 {alterando ? "Alterando…" : "Iniciar preparo"}
               </button>
               <button type="button" onClick={() => updateOrderStatus(order.id, "ready")} disabled={alterando}
-                className="min-h-[52px] rounded-2xl border border-[#012E46]/20 bg-white px-4 text-[15px] font-semibold text-[#012E46] transition hover:bg-[#012E46]/[0.05] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50">
+                className="min-h-[44px] rounded-xl border border-[#012E46]/20 bg-white px-3 text-sm font-semibold text-[#012E46] transition hover:bg-[#012E46]/[0.05] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50">
                 Pronto
               </button>
             </div>
           )}
           {order.status === "preparing" && (
             <button type="button" onClick={() => updateOrderStatus(order.id, "ready")} disabled={alterando} className={`${btnPetroleo} w-full`}>
-              {alterando ? "Alterando…" : (<><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m5 12 5 5L20 7" /></svg>Marcar pronto</>)}
+              {alterando ? "Alterando…" : (<><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m5 12 5 5L20 7" /></svg>Marcar pronto</>)}
             </button>
           )}
           {order.status === "ready" && (
@@ -5865,36 +5898,43 @@ function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entrega
     <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-[#012E46]" style={{ paddingTop: "calc(env(safe-area-inset-top) + 24px)" }}>
 
       {/* ── Cabeçalho petróleo ─────────────────────────────── */}
-      <header className="flex shrink-0 items-center justify-between gap-3 px-4 pb-3 pt-1 text-white sm:px-6">
-        <div className="flex min-w-0 items-center gap-3">
-          <LogoPP size={34} />
+      <header className="flex shrink-0 items-center justify-between gap-3 px-4 pb-2.5 pt-1 text-white sm:px-6">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <LogoPP size={30} />
           <div className="min-w-0">
-            <p className="truncate text-lg font-semibold leading-tight">Cozinha{lojaInfo && <span className="ml-1.5 text-sm font-medium text-white/70">· {lojaInfo.nome}</span>}</p>
-            {currentUser?.name && <p className="truncate text-[12px] text-white/60">{currentUser.name}</p>}
+            <p className="break-words text-base font-semibold leading-tight">Cozinha{lojaInfo && <span className="ml-1.5 text-[13px] font-medium text-white/70">· {lojaInfo.nome}</span>}</p>
+            <p className="break-words text-[11px] text-white/60">{[currentUser?.name, nomeSetorAtual && `Setor: ${nomeSetorAtual}`].filter(Boolean).join(" · ")}</p>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-2">
           {totalAtrasados > 0 && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F38525] px-3 py-1.5 text-sm font-semibold text-[#012E46]" role="status">
+            <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[#F38525] px-2.5 py-1 text-[12px] font-semibold text-[#012E46]" role="status">
               {totalAtrasados} atrasado{totalAtrasados > 1 ? "s" : ""}
             </span>
           )}
-          <p className="text-2xl font-semibold tabular-nums">{hora}</p>
+          <p className="text-lg font-semibold tabular-nums">{hora}</p>
+          <button type="button" onClick={() => (telaCheia ? sairTelaCheia() : entrarTelaCheia())}
+            aria-label={telaCheia ? "Sair da tela cheia" : "Tela cheia"} title={telaCheia ? "Sair da tela cheia" : "Tela cheia (TV)"}
+            className="hidden h-9 w-9 items-center justify-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white md:flex">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              {telaCheia ? <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /> : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />}
+            </svg>
+          </button>
         </div>
       </header>
 
       {/* ── Área de pedidos ──────────────────────────────────── */}
-      <div className="flex min-h-0 flex-1 flex-col rounded-t-[28px] bg-[#F2F5F7]">
+      <div className="flex min-h-0 flex-1 flex-col rounded-t-[24px] bg-[#F2F5F7]">
 
         {/* Barra: setores (se houver) + abas no celular */}
         <div className="shrink-0 space-y-2 px-3 pt-3 sm:px-5">
           {setoresAtivos.length > 0 && (
-            <div className="scrollbar-none flex items-center gap-2 overflow-x-auto" role="group" aria-label="Filtrar por setor">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2" role="group" aria-label="Filtrar por setor">
               {[{ id: null, nome: "Todos os setores" }, ...setoresAtivos].map((s) => {
-                const ativo = setorFiltro === s.id || (s.id == null && setorFiltro == null);
+                const ativo = setorAtual === s.id || (s.id == null && setorAtual == null);
                 return (
                   <button key={s.id ?? "todos"} type="button" onClick={() => setSetorFiltro(s.id)} aria-pressed={ativo}
-                    className={`min-h-[40px] shrink-0 rounded-full px-4 text-sm font-semibold transition ${ativo ? "bg-[#012E46] text-white" : "bg-white text-[#012E46] ring-1 ring-[#012E46]/15 hover:bg-[#012E46]/[0.05]"}`}>
+                    className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold transition ${ativo ? "bg-[#012E46] text-white" : "bg-white text-[#012E46] ring-1 ring-[#012E46]/15 hover:bg-[#012E46]/[0.05]"}`}>
                     {s.nome}
                   </button>
                 );
@@ -5908,9 +5948,9 @@ function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entrega
               const n = groupedOrders[key]?.length || 0;
               return (
                 <button key={key} type="button" role="tab" aria-selected={ativo} onClick={() => setColunaMobile(key)}
-                  className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl text-sm font-semibold transition ${ativo ? "bg-[#012E46] text-white" : "text-[#012E46]"}`}>
+                  className={`flex min-h-[40px] items-center justify-center gap-1 whitespace-nowrap rounded-xl px-1 text-[13px] font-semibold transition ${ativo ? "bg-[#012E46] text-white" : "text-[#012E46]"}`}>
                   {label}
-                  <span className={`min-w-[1.5rem] rounded-full px-1.5 text-[12px] tabular-nums ${ativo ? "bg-white/15" : "bg-[#012E46]/[0.07]"}`}>{n}</span>
+                  <span className={`min-w-[1.25rem] rounded-full px-1.5 text-[11px] tabular-nums ${ativo ? "bg-white/15" : "bg-[#012E46]/[0.07]"}`}>{n}</span>
                 </button>
               );
             })}
@@ -5918,17 +5958,17 @@ function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entrega
         </div>
 
         {/* Colunas: 3 lado a lado (tablet/TV) ou 1 por vez (celular) */}
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 px-3 pb-3 pt-3 sm:px-5 md:grid-cols-3">
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 px-3 pb-2 pt-3 sm:px-5 md:grid-cols-3 lg:gap-4">
           {kitchenCols.map(({ key, label, vazio }) => {
             const lista = groupedOrders[key] || [];
             return (
               <section key={key} aria-label={label} className={`min-h-0 flex-col ${colunaMobile === key ? "flex" : "hidden"} md:flex`}>
                 <h2 className="mb-2 hidden items-center gap-2 px-1 md:flex">
                   <span className={`h-2.5 w-2.5 rounded-full ${key === "preparing" ? "bg-[#F38525]" : key === "ready" ? "bg-[#012E46]" : "bg-[#012E46]/35"}`} aria-hidden />
-                  <span className="text-[13px] font-semibold uppercase tracking-[0.12em] text-[#012E46]">{label}</span>
-                  <span className="ml-auto rounded-full bg-[#012E46] px-2.5 py-0.5 text-sm font-semibold tabular-nums text-white">{lista.length}</span>
+                  <span className="text-[11px] font-semibold uppercase tracking-widest text-[#012E46]">{label}</span>
+                  <span className="ml-auto rounded-full bg-[#012E46] px-2 py-0.5 text-[12px] font-semibold tabular-nums text-white">{lista.length}</span>
                 </h2>
-                <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pb-6 pr-0.5">
+                <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain pb-6 pr-0.5">
                   {lista.length === 0 && (
                     <p className="mt-10 text-center text-sm font-medium text-[#7B8794]">{vazio}</p>
                   )}
