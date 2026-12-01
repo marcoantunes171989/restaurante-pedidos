@@ -61,7 +61,7 @@ describe("AtendimentoWhatsAppAdmin", () => {
     expect(container.textContent).toContain("Maria Souza");
     expect(container.textContent).toContain("João");
     expect(container.textContent).not.toContain("arte");
-    expect(container.textContent).toContain("2 mensagem(ns) não lida(s)");
+    expect(container.textContent).toContain("em 1 conversa(s)");
     expect(container.textContent).toContain("👤 Atendente");
     expect(container.textContent).toContain("🤖 Robô");
   });

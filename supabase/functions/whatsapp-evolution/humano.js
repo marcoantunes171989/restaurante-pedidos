@@ -73,7 +73,23 @@ export function linkRecente(conversa, agora = new Date(), minutos = LINK_INTERVA
   return Boolean(t && agora.getTime() - t < minutos * 60_000);
 }
 
-export const contemLinkCardapio = (texto) => /\/cardapio\?e=/.test(String(texto || ""));
+export const contemLinkCardapio = (texto) => /\/cardapio\?e=|\/c\/[A-Za-z0-9_-]+\/[A-Za-z0-9]{6,16}/.test(String(texto || ""));
+
+/**
+ * Situação do link do cardápio nesta conversa, para a IA decidir se oferece:
+ *  "nunca"     — ainda não enviamos;
+ *  "recente"   — enviamos há pouco (não repetir);
+ *  "aberto"    — o cliente abriu o cardápio pelo link;
+ *  "nao_aberto"— enviamos há um tempo e ele não abriu (pode oferecer de novo, com contexto).
+ */
+export function situacaoLink(conversa, agora = new Date()) {
+  const enviado = conversa?.link_enviado_em ? new Date(conversa.link_enviado_em) : null;
+  const aberto = conversa?.link_aberto_em ? new Date(conversa.link_aberto_em) : null;
+  if (aberto && (!enviado || aberto >= enviado)) return { situacao: "aberto", desde: aberto };
+  if (!enviado) return { situacao: "nunca", desde: null };
+  if (linkRecente(conversa, agora)) return { situacao: "recente", desde: enviado };
+  return { situacao: "nao_aberto", desde: enviado };
+}
 
 /**
  * Formatação final no padrão do WhatsApp (a IA às vezes escreve como site):

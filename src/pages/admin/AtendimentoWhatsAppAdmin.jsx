@@ -82,9 +82,50 @@ function Bolha({ m }) {
   );
 }
 
+// Indicador do topo (contador clicável que vira filtro). Números no padrão do admin (20px).
+function Indicador({ rotulo, valor, detalhe, tom = "neutro", ativo = false, onClick }) {
+  const cores = {
+    neutro: "border-[var(--pp-border)] bg-white",
+    verde: "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.06)]",
+    alerta: "border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.07)]",
+  }[tom];
+  const Tag = onClick ? "button" : "div";
+  return (
+    <Tag {...(onClick ? { type: "button", onClick, "aria-pressed": ativo } : {})}
+      className={`min-w-[9.5rem] shrink-0 rounded-2xl border px-3.5 py-2.5 text-left transition sm:min-w-0 ${cores} ${onClick ? "hover:shadow-[0_2px_10px_-4px_rgba(1,46,70,0.25)]" : ""} ${ativo ? "ring-2 ring-[#012E46]/70" : ""}`}>
+      <span className="block text-[11px] font-semibold text-[var(--pp-text-muted)]">{rotulo}</span>
+      <span className="mt-0.5 flex items-baseline gap-1.5">
+        <span className="text-[20px] font-semibold leading-none tabular-nums text-[var(--pp-text)]">{valor}</span>
+        {detalhe && <span className="truncate text-[11px] font-medium text-[var(--pp-text-muted)]">{detalhe}</span>}
+      </span>
+    </Tag>
+  );
+}
+
+function Vazio({ icone, titulo, texto }) {
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
+      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[rgba(1,46,70,0.06)] text-2xl" aria-hidden="true">{icone}</span>
+      <p className="text-sm font-semibold text-[var(--pp-text)]">{titulo}</p>
+      {texto && <p className="max-w-[16rem] text-xs leading-5 text-[var(--pp-text-muted)]">{texto}</p>}
+    </div>
+  );
+}
+
+// Situação do link do cardápio enviado na conversa (migration 249).
+function situacaoCardapio(c) {
+  const enviado = c?.link_enviado_em ? new Date(c.link_enviado_em) : null;
+  const aberto = c?.link_aberto_em ? new Date(c.link_aberto_em) : null;
+  const dt = (d) => d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  if (aberto && (!enviado || aberto >= enviado)) return { texto: `Abriu o cardápio em ${dt(aberto)}`, tom: "text-[#3F6420] bg-[rgba(94,140,49,0.1)]", icone: "👀" };
+  if (enviado) return { texto: `Recebeu o link em ${dt(enviado)} e ainda não abriu`, tom: "text-[#8A4A10] bg-[rgba(243,133,37,0.1)]", icone: "🔗" };
+  return { texto: "Ainda não recebeu o link do cardápio", tom: "text-[var(--pp-text-muted)] bg-[rgba(1,46,70,0.05)]", icone: "📋" };
+}
+
 function DadosCliente({ sel, pedidosCliente, ocupado, onEnviarStatus, onResolver }) {
   const [copiado, setCopiado] = useState(false);
-  if (!sel) return <p className="p-4 text-xs text-[var(--pp-text-muted)]">Abra uma conversa para ver os dados do cliente.</p>;
+  if (!sel) return <Vazio icone="👤" titulo="Dados do cliente" texto="Abra uma conversa para ver quem é, os pedidos recentes e se já olhou o cardápio." />;
+  const cardapio = situacaoCardapio(sel);
   const copiar = () => { try { navigator.clipboard?.writeText(String(sel.telefone || "")); setCopiado(true); setTimeout(() => setCopiado(false), 1500); } catch { /* sem área de transferência */ } };
   return (
     <div className="space-y-4 p-4">
@@ -100,6 +141,9 @@ function DadosCliente({ sel, pedidosCliente, ocupado, onEnviarStatus, onResolver
       {sel.nome_preferido && sel.nome && sel.nome !== sel.nome_preferido && (
         <p className="text-[11px] text-[var(--pp-text-muted)]">Prefere ser chamado(a) de <b>{sel.nome_preferido}</b> · nome no WhatsApp: {sel.nome}</p>
       )}
+      <p className={`flex items-start gap-2 rounded-xl px-3 py-2 text-[11.5px] font-medium leading-5 ${cardapio.tom}`} data-testid="situacao-cardapio">
+        <span aria-hidden="true">{cardapio.icone}</span><span>{cardapio.texto}</span>
+      </p>
       {sel.precisa_equipe && (
         <div className="rounded-2xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.08)] p-3">
           <p className="text-xs font-semibold text-[#8A4A10]">⚠ Precisa da equipe</p>
@@ -239,6 +283,12 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
     return base.filter((c) => String(c.nome_preferido || c.nome || "").toLowerCase().includes(q) || (dig && String(c.telefone || "").includes(dig)));
   }, [conversas, busca, filtro]);
   const totalNaoLidas = conversas.reduce((s, c) => s + (Number(c.nao_lidas) || 0), 0);
+  // Indicadores do dia: conversas com movimento hoje e pedidos feitos pelo WhatsApp (origem, migration 247/248).
+  const hojeTxt = new Date().toDateString();
+  const conversasHoje = conversas.filter((c) => c.ultima_msg_em && new Date(c.ultima_msg_em).toDateString() === hojeTxt).length;
+  const pedidosZapHoje = pedidos.filter((p) => p?.origem === "whatsapp" && p.createdAtISO && new Date(p.createdAtISO).toDateString() === hojeTxt
+    && !["cancelled", "cancelado"].includes(p.status));
+  const totalZapHoje = pedidosZapHoje.reduce((s, p) => s + totalPedido(p), 0);
   const pedidosCliente = useMemo(() => pedidosDaConversa(sel, pedidos), [sel, pedidos]);
   const assumiu = atendenteAssumiu(sel);
   const respostas = Array.isArray(cfg?.respostas_rapidas) ? cfg.respostas_rapidas : [];
@@ -275,20 +325,29 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
   return (
     <main className="flex h-[calc(100dvh-7.5rem)] min-h-[480px] flex-col gap-3" data-testid="atendimento-whatsapp">
       {/* Cabeçalho */}
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <h2 className="text-lg font-semibold text-[var(--pp-text)]">Atendimento WhatsApp</h2>
-          <p className="flex flex-wrap items-center gap-x-2 text-xs text-[var(--pp-text-muted)]">
-            <span className="inline-flex items-center gap-1 font-semibold text-[#3F6420]"><span className="h-1.5 w-1.5 rounded-full bg-[#5E8C31]" />Conectado</span>
-            <span>{formatarNumeroWhats(cfg.numero_conectado)}</span>
-            <span className="hidden sm:inline">· {cfg.ia_ativa ? "IA atendendo" : cfg.robo_ativo ? "Robô atendendo" : "Robô desligado"}</span>
-          </p>
+      <header className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="text-lg font-semibold text-[var(--pp-text)]">Atendimento WhatsApp</h2>
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--pp-text-muted)]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] px-2 py-0.5 font-semibold text-[#3F6420]"><span className="h-1.5 w-1.5 rounded-full bg-[#5E8C31]" />Conectado</span>
+              <span className="font-medium text-[var(--pp-text-body)]">{formatarNumeroWhats(cfg.numero_conectado)}</span>
+              <span className="hidden sm:inline">· {cfg.ia_ativa ? "🤖 IA atendendo" : cfg.robo_ativo ? "🤖 Robô atendendo" : "Robô desligado"}</span>
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <button type="button" className={btnClaro} onClick={() => { setNova({ numero: "", nome: "" }); setSelId(null); setMensagens([]); }}>
+              <span aria-hidden="true">＋</span><span className="hidden sm:inline">Nova conversa</span><span className="sm:hidden">Nova</span>
+            </button>
+            {onIrConfiguracao && <button type="button" className={btnClaro} onClick={onIrConfiguracao} aria-label="Configurações do WhatsApp"><span aria-hidden="true">⚙</span><span className="hidden sm:inline">Configurações</span></button>}
+          </div>
         </div>
-        <div className="flex gap-2">
-          <button type="button" className={btnClaro} onClick={() => { setNova({ numero: "", nome: "" }); setSelId(null); setMensagens([]); }}>
-            <span aria-hidden="true">＋</span><span className="hidden sm:inline">Nova conversa</span><span className="sm:hidden">Nova</span>
-          </button>
-          {onIrConfiguracao && <button type="button" className={btnClaro} onClick={onIrConfiguracao} aria-label="Configurações do WhatsApp"><span aria-hidden="true">⚙</span><span className="hidden sm:inline">Configurações</span></button>}
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0" aria-label="Resumo do dia">
+          <Indicador rotulo="Conversas hoje" valor={conversasHoje} ativo={filtro === "todas"} onClick={() => setFiltro("todas")} />
+          <Indicador rotulo="Não lidas" valor={totalNaoLidas} detalhe={contagem.naoLidas ? `em ${contagem.naoLidas} conversa(s)` : ""} tom={totalNaoLidas ? "verde" : "neutro"}
+            ativo={filtro === "naoLidas"} onClick={() => setFiltro("naoLidas")} />
+          <Indicador rotulo="Precisam da equipe" valor={contagem.equipe} tom={contagem.equipe ? "alerta" : "neutro"} ativo={filtro === "equipe"} onClick={() => setFiltro("equipe")} />
+          <Indicador rotulo="Pedidos pelo WhatsApp hoje" valor={pedidosZapHoje.length} detalhe={pedidosZapHoje.length ? brl(totalZapHoje) : ""} />
         </div>
       </header>
 
@@ -306,12 +365,13 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
                 </button>
               ))}
             </div>
-            {totalNaoLidas > 0 && <p className="text-[11px] font-semibold text-[#012E46]">{totalNaoLidas} mensagem(ns) não lida(s)</p>}
           </div>
           <ul className="flex-1 divide-y divide-[var(--pp-border)] overflow-y-auto">
             {filtradas.length === 0 && (
-              <li className="p-6 text-center text-xs leading-5 text-[var(--pp-text-muted)]">
-                {conversas.length === 0 ? "Nenhuma conversa ainda. Quando um cliente mandar mensagem, ela aparece aqui." : "Nenhuma conversa neste filtro."}
+              <li>
+                {conversas.length === 0
+                  ? <Vazio icone="💬" titulo="Nenhuma conversa ainda" texto="Quando um cliente mandar mensagem para o WhatsApp da loja, ela aparece aqui." />
+                  : <Vazio icone="🔎" titulo="Nada neste filtro" texto="Troque o filtro ou a busca para ver outras conversas." />}
               </li>
             )}
             {filtradas.map((c) => (
@@ -342,9 +402,8 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
         {/* ── Conversa ── */}
         <section className={`relative min-h-0 flex-col ${podeEscrever ? "flex" : "hidden md:flex"}`} aria-label="Conversa">
           {!podeEscrever ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
-              <p className="text-3xl" aria-hidden="true">💬</p>
-              <p className="text-sm text-[var(--pp-text-muted)]">Escolha uma conversa para ver as mensagens e responder.</p>
+            <div className="flex flex-1 bg-[#F4F7F9]">
+              <Vazio icone="💬" titulo="Escolha uma conversa" texto="Veja as mensagens, responda pelo WhatsApp da loja ou assuma o atendimento no lugar do robô." />
             </div>
           ) : (
             <>

@@ -35,12 +35,12 @@ export const whatsappAutomaticoApi = {
   pixAsaasDesativar: (lojaId) => chamar("pix_asaas_desativar", lojaId),
   cobrancas: (lojaId) => chamar("cobrancas", lojaId),
   conversas: async (lojaId, limite = 200) => {
-    const { data, error } = await supabase
-      .from("tab_whatsapp_conversa")
-      .select("id, jid, telefone, nome, nome_preferido, humano_ate, ultima_msg_em, nao_lidas, ultima_previa, ultima_direcao, precisa_equipe, precisa_equipe_motivo")
-      .eq("loja_id", lojaId)
-      .order("ultima_msg_em", { ascending: false })
-      .limit(limite);
+    const base = "id, jid, telefone, nome, nome_preferido, humano_ate, ultima_msg_em, nao_lidas, ultima_previa, ultima_direcao, precisa_equipe, precisa_equipe_motivo, link_enviado_em";
+    const consultar = (campos) => supabase.from("tab_whatsapp_conversa").select(campos)
+      .eq("loja_id", lojaId).order("ultima_msg_em", { ascending: false }).limit(limite);
+    // link_aberto_em vem da migration 249; sem ela, segue sem a informação de abertura.
+    let { data, error } = await consultar(`${base}, link_aberto_em`);
+    if (error && /link_aberto_em|42703/.test(`${error.code} ${error.message}`)) ({ data, error } = await consultar(base));
     if (error) throw error;
     return data || [];
   },

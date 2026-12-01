@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import { solicitarNavegacaoInterna } from './lib/historicoNavegacao'
 import { guardarPromptInstalacao, limparPromptInstalacao } from './lib/pwaInstallBridge'
+import { linkWhatsappDaUrl, abrirLinkWhatsapp } from './lib/linkWhatsapp'
 import BiometriaEnrollDialog from './components/BiometriaEnrollDialog.jsx'
 
 // Cada porta de entrada baixa só o que usa: site, sistema ou cardápio.
@@ -298,10 +299,17 @@ class RootErrorBoundary extends Component {
   }
 }
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <RootErrorBoundary>
-      <Root />
-    </RootErrorBoundary>
-  </StrictMode>,
-)
+// Link curto do cardápio enviado pelo WhatsApp (/c/<PREFIXO>/<código>): registra
+// a abertura e vai direto para o cardápio, sem montar o app.
+const linkDoWhatsapp = linkWhatsappDaUrl(window.location.pathname)
+if (linkDoWhatsapp) {
+  abrirLinkWhatsapp(linkDoWhatsapp)
+} else {
+  createRoot(document.getElementById('root')).render(
+    <StrictMode>
+      <RootErrorBoundary>
+        <Root />
+      </RootErrorBoundary>
+    </StrictMode>,
+  )
+}

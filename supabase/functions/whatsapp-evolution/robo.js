@@ -137,9 +137,20 @@ export function textoPedidoConfirmado({ pedido, loja }) {
   ].join("\n");
 }
 
-export function linkCardapio(origem, prefixo) {
+export function linkCardapio(origem, prefixo, codigo = "") {
   const base = String(origem || "https://pedidoprime.com.br").replace(/\/+$/, "");
-  return `${base}/cardapio?e=${encodeURIComponent(String(prefixo || ""))}`;
+  const p = String(prefixo || "");
+  // Link curto da conversa (/c/<PREFIXO>/<código>): sabemos quando o cliente abre.
+  if (codigo && /^[A-Za-z0-9_-]{1,20}$/.test(p) && /^[A-Za-z0-9]{6,16}$/.test(codigo)) return `${base}/c/${p}/${codigo}`;
+  return `${base}/cardapio?e=${encodeURIComponent(p)}`;
+}
+
+/** Código aleatório do link curto (8 letras/números, sem caracteres ambíguos). */
+export function novoCodigoLink(aleatorio = () => Math.random()) {
+  const alfabeto = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let c = "";
+  for (let i = 0; i < 8; i += 1) c += alfabeto[Math.floor(aleatorio() * alfabeto.length) % alfabeto.length];
+  return c;
 }
 
 export function textoBoasVindas({ loja, link, mensagem, comIa }) {

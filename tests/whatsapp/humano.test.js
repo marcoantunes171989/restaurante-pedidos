@@ -99,7 +99,7 @@ describe("IA humanizada", () => {
     expect(s).toContain("nunca discuta");
     expect(s).toContain("vai verificar com a equipe");
     expect(s).toContain("Nunca afirme ser humano");
-    expect(s).toContain("NUNCA repita o link");
+    expect(s).toContain("Nunca mande o link em toda mensagem");
     expect(s).toContain("UM asterisco");
     expect(s).toContain("[áudio]");
   });
@@ -153,5 +153,24 @@ describe("transcrição de áudio", () => {
     expect(await transcreverAudio({ base64: audioB64, apiKey: "k", fetchFn: async () => ({ ok: false }) })).toBeNull();
     expect(await transcreverAudio({ base64: "AAAA", apiKey: "k", fetchFn: vi.fn() })).toBeNull();
     expect(base64ParaBytes("data:audio/ogg;base64,AQID")).toEqual(new Uint8Array([1, 2, 3]));
+  });
+});
+
+describe("link curto e situação do link", () => {
+  it("monta o link curto da conversa e detecta no texto", async () => {
+    const { linkCardapio, novoCodigoLink } = await import("../../supabase/functions/whatsapp-evolution/robo.js");
+    expect(linkCardapio("https://h.pedidoprime.com.br/", "HAM", "k3x9Qa7p")).toBe("https://h.pedidoprime.com.br/c/HAM/k3x9Qa7p");
+    expect(linkCardapio("https://h.pedidoprime.com.br", "HAM")).toBe("https://h.pedidoprime.com.br/cardapio?e=HAM");
+    expect(novoCodigoLink()).toMatch(/^[A-Za-z0-9]{8}$/);
+    expect(contemLinkCardapio("olha https://h.pedidoprime.com.br/c/HAM/k3x9Qa7p")).toBe(true);
+  });
+  it("situação: nunca, recente, aberto e não aberto", async () => {
+    const { situacaoLink } = await import("../../supabase/functions/whatsapp-evolution/humano.js");
+    const agora = new Date("2026-12-01T22:00:00Z");
+    expect(situacaoLink({}, agora).situacao).toBe("nunca");
+    expect(situacaoLink({ link_enviado_em: "2026-12-01T21:30:00Z" }, agora).situacao).toBe("recente");
+    expect(situacaoLink({ link_enviado_em: "2026-12-01T10:00:00Z" }, agora).situacao).toBe("nao_aberto");
+    expect(situacaoLink({ link_enviado_em: "2026-12-01T10:00:00Z", link_aberto_em: "2026-12-01T10:05:00Z" }, agora).situacao).toBe("aberto");
+    expect(situacaoLink({ link_enviado_em: "2026-12-01T21:00:00Z", link_aberto_em: "2026-12-01T10:05:00Z" }, agora).situacao).toBe("recente");
   });
 });

@@ -22,13 +22,27 @@ const cartao = "rounded-[1.5rem] border border-[var(--pp-border)] bg-white p-4 s
 const rotulo = "mb-1.5 block text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
 
 const ABAS = [
-  { id: "conexao", rotulo: "Conexão", icone: "📱" },
-  { id: "robo", rotulo: "Robô e IA", icone: "🤖" },
-  { id: "mensagens", rotulo: "Mensagens automáticas", icone: "📣" },
-  { id: "respostas", rotulo: "Respostas rápidas", icone: "⚡" },
-  { id: "pix", rotulo: "Pix", icone: "💠" },
-  { id: "link", rotulo: "Pedido pelo link", icone: "🔗" },
+  { id: "conexao", rotulo: "Conexão", icone: "📱", descricao: "Número da loja e QR Code" },
+  { id: "robo", rotulo: "Robô e IA", icone: "🤖", descricao: "Como o atendimento responde" },
+  { id: "mensagens", rotulo: "Mensagens automáticas", icone: "📣", descricao: "Avisos de status do pedido" },
+  { id: "respostas", rotulo: "Respostas rápidas", icone: "⚡", descricao: "Atalhos do atendimento" },
+  { id: "pix", rotulo: "Pix", icone: "💠", descricao: "Cobrança pela conversa" },
+  { id: "link", rotulo: "Pedido pelo link", icone: "🔗", descricao: "Resumo do cardápio no WhatsApp" },
 ];
+
+// Cartão-resumo do topo (situação de cada parte, com atalho para a seção).
+function Resumo({ rotulo, valor, tom = "neutro", onClick }) {
+  const ponto = { ok: "bg-[#5E8C31]", alerta: "bg-[#F38525]", neutro: "bg-[var(--pp-border)]" }[tom];
+  return (
+    <button type="button" onClick={onClick}
+      className="min-w-[10rem] shrink-0 rounded-2xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-left transition hover:shadow-[0_2px_10px_-4px_rgba(1,46,70,0.25)] sm:min-w-0">
+      <span className="block text-[11px] font-semibold text-[var(--pp-text-muted)]">{rotulo}</span>
+      <span className="mt-1 flex items-center gap-1.5 text-[13px] font-semibold text-[var(--pp-text)]">
+        <span className={`h-2 w-2 shrink-0 rounded-full ${ponto}`} aria-hidden="true" /><span className="truncate">{valor}</span>
+      </span>
+    </button>
+  );
+}
 
 // Pedido de exemplo para a pré-visualização das mensagens.
 const PEDIDO_EXEMPLO = {
@@ -192,7 +206,7 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
   const conectado = cfg?.status === "conectado";
 
   return (
-    <main className="mx-auto w-full max-w-4xl space-y-4 pb-24" data-testid="whatsapp-config">
+    <main className="mx-auto w-full max-w-6xl space-y-4 pb-24" data-testid="whatsapp-config">
       {/* Cabeçalho */}
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -209,20 +223,39 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
         <p role="alert" className="rounded-2xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-3 py-2.5 text-xs font-semibold text-[#C81E4A]">⚠ Servidor do WhatsApp indisponível no momento: {erroServidor}</p>
       )}
 
-      {/* Abas (rolam no celular) */}
-      <nav className="-mx-1 overflow-x-auto px-1" aria-label="Seções das configurações do WhatsApp">
-        <div role="tablist" className="flex min-w-max gap-1.5 rounded-2xl border border-[var(--pp-border)] bg-white p-1">
+      {/* Resumo: como está cada parte (toque leva à seção) */}
+      {cfg && (
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4" aria-label="Resumo do WhatsApp">
+          <Resumo rotulo="Conexão" valor={conectado ? formatarNumeroWhats(cfg.numero_conectado) : cfg.status === "aguardando_qr" ? "Aguardando o QR" : "Desconectado"}
+            tom={conectado ? "ok" : "alerta"} onClick={() => setAba("conexao")} />
+          <Resumo rotulo="Atendimento" valor={!cfg.robo_ativo ? "Robô desligado" : cfg.ia_ativa ? "IA atendendo" : "Robô (respostas prontas)"}
+            tom={cfg.robo_ativo ? "ok" : "neutro"} onClick={() => setAba("robo")} />
+          <Resumo rotulo="Avisos de status" valor={cfg.avisos_ativos ? "Ligados" : "Desligados"} tom={cfg.avisos_ativos ? "ok" : "neutro"} onClick={() => setAba("mensagens")} />
+          <Resumo rotulo="Pix pela conversa" valor={asaasAtivo ? "Integrado (Asaas)" : cfg.pix_chave ? "Copia e cola (chave)" : "Não configurado"}
+            tom={asaasAtivo || cfg.pix_chave ? "ok" : "neutro"} onClick={() => setAba("pix")} />
+        </div>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
+      {/* Seções: faixa que rola no celular/tablet; lista lateral fixa no computador */}
+      <nav className="-mx-1 overflow-x-auto px-1 lg:sticky lg:top-2 lg:mx-0 lg:overflow-visible lg:px-0" aria-label="Seções das configurações do WhatsApp">
+        <div role="tablist" aria-orientation="vertical" className="flex min-w-max gap-1.5 rounded-2xl border border-[var(--pp-border)] bg-white p-1 lg:min-w-0 lg:flex-col lg:p-2">
           {ABAS.map((a) => (
             <button key={a.id} type="button" role="tab" aria-selected={aba === a.id}
               ref={aba === a.id ? abaAtivaRef : undefined}
               onClick={() => { setAba(a.id); setAviso(null); }}
-              className={`min-h-[40px] whitespace-nowrap rounded-xl px-3 text-[13px] font-semibold transition ${aba === a.id ? "bg-[#012E46] text-white" : "text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.05)]"}`}>
-              <span aria-hidden="true">{a.icone}</span> {a.rotulo}
+              className={`flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-xl px-3 text-left text-[13px] font-semibold transition lg:min-h-[52px] lg:whitespace-normal ${aba === a.id ? "bg-[#012E46] text-white" : "text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.05)]"}`}>
+              <span aria-hidden="true" className="lg:text-base">{a.icone}</span>
+              <span className="min-w-0">
+                <span className="block">{a.rotulo}</span>
+                <span className={`hidden text-[11px] font-medium lg:block ${aba === a.id ? "text-white/75" : "text-[var(--pp-text-muted)]"}`}>{a.descricao}</span>
+              </span>
             </button>
           ))}
         </div>
       </nav>
 
+      <div className="min-w-0 space-y-4">
       {carregando ? <p className={`${cartao} text-sm text-[var(--pp-text-muted)]`}>Carregando…</p> : (
         <>
           {/* ── Conexão ── */}
@@ -491,11 +524,13 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
       <p className="rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-[11px] leading-5 text-[#8A4A10]">
         Use o número comercial da loja e só para atender quem chamou ou fez pedido. Nada de mensagens em massa: o WhatsApp pode bloquear o número.
       </p>
+      </div>
+      </div>
 
       {/* Barra de salvar fixa: aparece só quando há mudança no robô/mensagens/respostas */}
       {alterado && aba !== "link" && aba !== "conexao" && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--pp-border)] bg-white/95 px-4 py-3 shadow-[0_-4px_16px_rgba(1,46,70,0.08)] backdrop-blur" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 12px)" }}>
-          <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
             <p className="text-xs font-semibold text-[var(--pp-text-body)]">Você tem alterações não salvas.</p>
             <div className="flex gap-2">
               <button type="button" className={btnClaro} disabled={!!ocupado} onClick={() => setRascunho({ ...cfg })}>Descartar</button>

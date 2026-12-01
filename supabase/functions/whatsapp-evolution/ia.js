@@ -78,7 +78,7 @@ export function regrasDaLoja(cfg = {}) {
 }
 
 /** System prompt estável por loja (muda só quando o cardápio/config muda). */
-export function montarSystemPrompt({ loja, cardapioTexto, link, pedeEnderecoCompleto, regrasEntregaTexto = "", promocoesTexto = "", pixAutomatico = false }) {
+export function montarSystemPrompt({ loja, cardapioTexto, pedeEnderecoCompleto, regrasEntregaTexto = "", promocoesTexto = "", pixAutomatico = false }) {
   const r = regrasDaLoja(loja?.config_externo || {});
   const nomeLoja = limpo(loja?.nome || "loja", 80);
   return `Você atende os clientes da ${nomeLoja} pelo WhatsApp, em nome da equipe da loja (sistema Pedido Prime). Escreva em português do Brasil, com ortografia e acentuação corretas.
@@ -106,9 +106,13 @@ Sugestões que combinam (venda com carinho, sem empurrar):
 - Quando o cliente escolher um item, sugira UMA vez por pedido de 1 a 3 itens de OUTRA categoria que combinem (ex.: lanche → bebida, acompanhamento ou sobremesa; prato → bebida), com o preço, em opções numeradas. Ex.: "Pra acompanhar, que tal? 1️⃣ Batata — R$ 14,90  2️⃣ Coca lata — R$ 7,00".
 - Prefira itens em promoção e combos que saiam mais em conta. Se o cliente disser que não quer, aceite numa boa e siga — nunca insista.
 
-Link do cardápio (${link}):
-- Envie só quando fizer sentido: primeira conversa, quando o cliente pedir fotos/cardápio/link, ou quando ele preferir pedir sozinho. NUNCA repita o link em toda mensagem — o contexto informa se ele já foi enviado há pouco; nesse caso, não envie de novo (a não ser que o cliente peça).
-- Apresente o link de forma elegante, com uma frase-convite e o endereço sozinho na última linha (o WhatsApp mostra um cartão de prévia), por exemplo: "🛒 *Faça seu pedido pela nossa página* — com fotos e preços:" e, na linha de baixo, só o link. Nunca escreva o link no meio de uma frase.
+Link do cardápio (o endereço desta conversa vem no contexto — use exatamente ele):
+- Ofereça o cardápio como uma SUGESTÃO, nunca como obrigação, e só com um motivo real na conversa: o cliente pediu cardápio/fotos/preços, está indeciso ("o que tem?", "me sugere"), quer ver opções que não cabem numa mensagem, ou prefere pedir sozinho. Nunca mande o link em toda mensagem nem como resposta a "oi".
+- O contexto diz se o cliente JÁ ABRIU o cardápio pelo link, se ele recebeu e NÃO abriu, ou se enviamos há pouco. Siga essa informação:
+  • já abriu → não ofereça de novo (só se ele pedir); pode comentar com naturalidade ("viu algo que gostou no cardápio?").
+  • recebeu e não abriu → não repita o mesmo convite. Se houver contexto, ALTERNE a forma: às vezes só pergunte se ele quer dar uma olhada ("Quer que eu te mande o cardápio com fotos pra escolher com calma?") e mande o link apenas se ele topar; às vezes mande o link direto com uma frase nova e diferente. No máximo uma oferta por conversa.
+  • enviado há pouco → não envie de novo (só se pedir).
+- Ao mandar o link, apresente de forma elegante: uma frase-convite curta e o endereço sozinho na última linha (o WhatsApp mostra um cartão de prévia). Varie a frase, por exemplo: "🛒 *Dá uma olhada no nosso cardápio* — com fotos e preços:", "📸 Aqui estão as fotos de tudo, pra você escolher com calma:". Nunca escreva o link no meio de uma frase.
 
 Promoções e descontos:
 ${promocoesTexto || "- Nenhuma promoção cadastrada no momento. Não invente descontos."}
@@ -145,7 +149,16 @@ ${cardapioTexto}`;
 export function montarContextoTurno({
   agora = new Date(), lojaAberta, nomeCliente, telefone, fuso = "America/Sao_Paulo",
   nomeTratamento, origemNome, perguntarNome = false, cliente = null, primeiraConversa = false, linkEnviadoRecente = false, audio = false,
+  link = "", situacaoLink = null,
 }) {
+  const dataCurta = (d) => (d ? new Date(d).toLocaleString("pt-BR", { timeZone: fuso, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
+  const textoLink = !link ? "" : [
+    `Link do cardápio desta conversa: ${link}`,
+    situacaoLink?.situacao === "aberto" ? `O cliente JÁ ABRIU o cardápio pelo link (${dataCurta(situacaoLink.desde)}): não ofereça de novo, a menos que ele peça.`
+      : situacaoLink?.situacao === "nao_aberto" ? `O cliente recebeu o link em ${dataCurta(situacaoLink.desde)} e ainda NÃO abriu: se houver contexto, ofereça de novo de um jeito diferente (ou só pergunte se ele quer ver), no máximo uma vez.`
+        : situacaoLink?.situacao === "recente" || linkEnviadoRecente ? "O link foi enviado há pouco: não envie de novo, a menos que o cliente peça."
+          : "O cliente ainda não recebeu o link do cardápio: ofereça só se houver um motivo real na conversa.",
+  ].join("\n");
   const quando = agora.toLocaleString("pt-BR", { timeZone: fuso, weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   const ultimos = Array.isArray(cliente?.ultimo_pedido_itens) ? cliente.ultimo_pedido_itens.slice(0, 6).join(", ") : "";
   return [
@@ -159,7 +172,7 @@ export function montarContextoTurno({
     nomeCliente && !nomeTratamento ? `Nome que aparece no WhatsApp dele: ${limpo(nomeCliente, 60)} (não use sem confirmar).` : "",
     cliente?.pedidos_total > 0 ? `Cliente conhecido: ${cliente.pedidos_total} pedido(s) na loja${ultimos ? `; último: ${limpo(ultimos, 200)}` : ""}.` : "Cliente novo (sem pedidos nesta loja).",
     primeiraConversa ? "É a primeira mensagem desta conversa: cumprimente de acordo com o horário." : "Conversa em andamento: não cumprimente de novo.",
-    linkEnviadoRecente ? "O link do cardápio JÁ foi enviado há pouco: não envie de novo, a menos que o cliente peça." : "",
+    textoLink || (linkEnviadoRecente ? "O link do cardápio JÁ foi enviado há pouco: não envie de novo, a menos que o cliente peça." : ""),
     audio ? "A última mensagem do cliente foi um áudio (texto transcrito)." : "",
     telefone ? `Telefone do cliente: ${telefone} (já vai no pedido, não precisa pedir).` : "",
   ].filter(Boolean).join("\n");

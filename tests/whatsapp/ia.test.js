@@ -40,7 +40,7 @@ describe("regras e prompt", () => {
   it("system prompt traz loja, link, regra de confirmação e endereço completo quando exigido", () => {
     const s = montarSystemPrompt({ loja: { nome: "Burger", config_externo: { entrega: true } }, cardapioTexto: "CARD", link: "https://x/cardapio?e=B", pedeEnderecoCompleto: true });
     expect(s).toContain("Burger");
-    expect(s).toContain("https://x/cardapio?e=B");
+    expect(s).not.toContain("https://x/cardapio?e=B"); // o link da conversa vai no contexto do turno
     expect(s).toContain("Só chame registrar_pedido depois");
     expect(s).toContain("CEP, rua, número");
     expect(s.endsWith("CARD")).toBe(true);
@@ -199,7 +199,7 @@ describe("atendimento mais seguro e vendedor", () => {
     expect(p).toContain("Taxa de entrega: R$ 8,00.");
     expect(p).toContain("Terça do Smash");
     expect(p).toContain("Pix copia e cola");
-    expect(p).toContain("*Faça seu pedido pela nossa página*");
+    expect(p).toContain("SUGESTÃO, nunca como obrigação");
   });
 
   it("promoções viram texto curto com desconto, itens e quando vale", () => {
@@ -209,5 +209,16 @@ describe("atendimento mais seguro e vendedor", () => {
     ], [{ id: 1, nome: "Smash Duplo" }]);
     expect(t).toContain("Terça do Smash: Smash com desconto (20% off) · itens: Smash Duplo · vale: ter, 18:00–23:00");
     expect(t).not.toContain("Vencida");
+  });
+});
+
+describe("link do cardápio com contexto", () => {
+  it("contexto informa o link da conversa e se o cliente abriu", () => {
+    const base = { agora: new Date("2026-12-01T22:00:00Z"), link: "https://x/c/HAM/k3x9Qa7p" };
+    expect(montarContextoTurno({ ...base, situacaoLink: { situacao: "nunca" } })).toContain("Link do cardápio desta conversa: https://x/c/HAM/k3x9Qa7p");
+    expect(montarContextoTurno({ ...base, situacaoLink: { situacao: "nunca" } })).toContain("ofereça só se houver um motivo real");
+    expect(montarContextoTurno({ ...base, situacaoLink: { situacao: "aberto", desde: "2026-12-01T21:00:00Z" } })).toContain("JÁ ABRIU");
+    expect(montarContextoTurno({ ...base, situacaoLink: { situacao: "nao_aberto", desde: "2026-11-30T21:00:00Z" } })).toContain("ainda NÃO abriu");
+    expect(montarContextoTurno({ ...base, situacaoLink: { situacao: "recente" } })).toContain("enviado há pouco");
   });
 });

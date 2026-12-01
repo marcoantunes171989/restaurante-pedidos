@@ -28,14 +28,14 @@ import {
   lerWebhook, roboPausado, pausaAte, detectarIntencao, linkCardapio,
   textoStatusPedidos, textoAvisoStatus, historicoAtual, acrescentarHistorico,
   nomeInstancia, lojaDaInstancia, normalizarTelefone, telefoneDoPedido, totalItens,
-  previaMensagem, limparModelos, limparRespostasRapidas,
+  previaMensagem, limparModelos, limparRespostasRapidas, novoCodigoLink,
   statusNormalizado, pedidoDaMensagem, textoPedidoConfirmado,
   pedidoAguardandoPagamento, textoLembretePagamento, rotuloPedido,
 } from "./robo.js";
 import {
   nomeDitoNaMensagem, nomeComoResposta, nomeDeTratamento, linkRecente, contemLinkCardapio, formatarWhatsapp,
   tempoDigitando, boasVindasRobo, textoNomeRegistrado, textoNomeAlterado, textoCardapioRobo, textoAudioSemTranscricao,
-  textoImagemRecebida, textoChamandoEquipe, textoNaoEntendiRobo, capitalizarNome,
+  textoImagemRecebida, textoChamandoEquipe, textoNaoEntendiRobo, capitalizarNome, situacaoLink,
 } from "./humano.js";
 import { transcreverAudio } from "./transcricao.js";
 import {
@@ -389,7 +389,14 @@ async function webhookEvolution(req: Request, url: URL) {
   if (!ultimaSaida) primeiraConversa = true; // nunca respondemos esta conversa
 
   const loja = await lerLoja(lojaId);
-  const link = linkCardapio(APP_ORIGEM, loja?.prefixo);
+  // Link curto exclusivo da conversa (migration 249): sabemos quando o cliente abre o cardápio.
+  if (!conversa.link_codigo) {
+    const codigo = novoCodigoLink(() => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32);
+    const { error: eCod } = await admin.from("tab_whatsapp_conversa").update({ link_codigo: codigo }).eq("id", conversa.id);
+    if (!eCod) conversa.link_codigo = codigo;
+  }
+  const link = linkCardapio(APP_ORIGEM, loja?.prefixo, conversa.link_codigo || "");
+  const estadoLink = situacaoLink(conversa, agora);
   const usarIA = Boolean(cfg.ia_ativa && ANTHROPIC_API_KEY);
   const telPedido = telefoneDoPedido(ev.telefone);
   const { data: cliente } = await admin.rpc("whatsapp_cliente_contexto", { p_loja_id: lojaId, p_telefone: ev.telefone || "" });
@@ -507,7 +514,6 @@ async function webhookEvolution(req: Request, url: URL) {
   const pixAutomatico = Boolean((cfg.pix_provedor === "asaas" && cfg.asaas_chave_pix) || (cfg.pix_chave && cfg.pix_tipo));
   const system = montarSystemPrompt({
     loja,
-    link,
     pedeEnderecoCompleto: pedeEnd.data === true,
     cardapioTexto: montarCardapioTexto({ produtos: prod.data || [], grupos: grp.data || [], opcoes: opc.data || [] }),
     regrasEntregaTexto: textoRegrasEntrega(cfgExt),
@@ -607,6 +613,7 @@ async function webhookEvolution(req: Request, url: URL) {
         montarContextoTurno({
           agora, nomeCliente: ev.nome, telefone: telPedido, nomeTratamento: nome, origemNome, perguntarNome,
           cliente, primeiraConversa: primeiraConversa || historico.length === 0, linkEnviadoRecente: linkJaFoi, audio,
+          link, situacaoLink: estadoLink,
         }),
         nomeDito && nomeDito !== nomeAntes ? `O cliente acabou de dizer como quer ser chamado: ${nomeDito} (já registrado — confirme com naturalidade).` : "",
         equipeJaAvisada ? `A equipe da loja JÁ foi avisada sobre: "${String(conversa.precisa_equipe_motivo || "").slice(0, 200)}". Não chame encaminhar_para_equipe de novo para esse assunto, não peça desculpas por ele e não repita o aviso; só fale disso se o cliente perguntar. Siga normalmente com o que o cliente pedir agora.` : "",
@@ -903,6 +910,17 @@ Deno.serve(async (req) => {
       const { data: ok } = await admin.rpc("whatsapp_validar_webhook", { p_secret: secret });
       if (ok !== true) return json({ ok: false }, 401);
       return await eventoPedido(body);
+    }
+    // Cliente abriu o link curto do cardápio (/c/<PREFIXO>/<código>) — público,
+    // só marca a abertura da conversa dona do código (aleatório, não adivinhável).
+    if (body?.acao === "link_aberto") {
+      const codigo = String(body.codigo || "");
+      if (!/^[A-Za-z0-9]{6,16}$/.test(codigo)) return json({ ok: false }, 400);
+      const { data: c } = await admin.from("tab_whatsapp_conversa").select("id, link_aberturas").eq("link_codigo", codigo).maybeSingle();
+      if (c) {
+        await admin.from("tab_whatsapp_conversa").update({ link_aberto_em: new Date().toISOString(), link_aberturas: (Number(c.link_aberturas) || 0) + 1 }).eq("id", c.id);
+      }
+      return json({ ok: true });
     }
     return await painel(req, body);
   } catch (e) {
