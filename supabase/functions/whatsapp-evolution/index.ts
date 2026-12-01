@@ -30,7 +30,7 @@ import {
   nomeInstancia, lojaDaInstancia, normalizarTelefone, telefoneDoPedido, totalItens,
   previaMensagem, limparModelos, limparRespostasRapidas,
   statusNormalizado, pedidoDaMensagem, textoPedidoConfirmado,
-  pedidoAguardandoPagamento, textoLembretePagamento,
+  pedidoAguardandoPagamento, textoLembretePagamento, rotuloPedido,
 } from "./robo.js";
 import {
   nomeDitoNaMensagem, nomeComoResposta, nomeDeTratamento, linkRecente, contemLinkCardapio, formatarWhatsapp,
@@ -181,12 +181,12 @@ async function asaasDaLoja(cfg: { loja_id: number; asaas_ambiente?: string | nul
  * copia e cola separado). Asaas: QR na conta da loja, confirmação automática.
  * Chave: copia e cola com a chave da loja, equipe confere o comprovante.
  */
-async function enviarCobrancaPix(cfg: any, conversa: any, loja: any, nome: string | null, pedidoId: string, valor: number) {
+async function enviarCobrancaPix(cfg: any, conversa: any, loja: any, nome: string | null, pedidoId: string, valor: number, rotulo = pedidoId) {
   let codigo = "";
   if (cfg.pix_provedor === "asaas" && cfg.asaas_chave_pix) {
     try {
       const asaas = await asaasDaLoja(cfg);
-      const qr = await asaas.criarQr({ chave: cfg.asaas_chave_pix, valor, descricao: `Pedido ${pedidoId}`, referencia: `pp:${cfg.loja_id}:${pedidoId}` });
+      const qr = await asaas.criarQr({ chave: cfg.asaas_chave_pix, valor, descricao: `Pedido ${rotulo}`, referencia: `pp:${cfg.loja_id}:${pedidoId}` });
       codigo = copiaEColaDoQr(qr);
       if (codigo) {
         await admin.from("tab_whatsapp_cobranca").insert({ loja_id: cfg.loja_id, pedido_id: pedidoId, conversa_id: conversa.id, provedor: "asaas", qr_id: qr.id || null, valor, copia_cola: codigo });
@@ -200,7 +200,7 @@ async function enviarCobrancaPix(cfg: any, conversa: any, loja: any, nome: strin
     if (codigo) await admin.from("tab_whatsapp_cobranca").insert({ loja_id: cfg.loja_id, pedido_id: pedidoId, conversa_id: conversa.id, provedor: "chave", valor, copia_cola: codigo });
   }
   if (!codigo) return false;
-  await enviar(cfg, conversa, textoPix({ nome, valor, pedido: pedidoId, automatico: cfg.pix_provedor === "asaas" }), "robo", pedidoId);
+  await enviar(cfg, conversa, textoPix({ nome, valor, pedido: rotulo, automatico: cfg.pix_provedor === "asaas" }), "robo", pedidoId);
   await enviar(cfg, conversa, codigo, "robo", pedidoId, { cru: true });
   return true;
 }
@@ -253,9 +253,11 @@ async function webhookAsaas(req: Request, url: URL) {
   await registrarMensagem({ loja_id: lojaId, conversa_id: conversa.id, direcao: "saida", origem: "sistema", texto: confere ? `💠 Pix confirmado pelo Asaas (${brl(valor)}) — pedido ${cob.pedido_id}` : `⚠ Pix com valor diferente — conferir pedido ${cob.pedido_id}` });
   if (cfg.status === "conectado") {
     const nome = conversa.nome_preferido || null;
+    const { data: ped } = await admin.from("tab_pedidos").select("*").eq("id", cob.pedido_id).maybeSingle();
+    const rotulo = rotuloPedido(ped || { id: cob.pedido_id });
     const texto = confere
-      ? textoPagamentoConfirmado({ nome, valor, pedido: cob.pedido_id, comprovante })
-      : `Recebemos um Pix de ${brl(valor)}${nome ? `, ${nome}` : ""} 🙏\n\nO valor ficou diferente do pedido *${cob.pedido_id}* (${brl(cob.valor)}). Nossa equipe já vai verificar e te retorna por aqui.`;
+      ? textoPagamentoConfirmado({ nome, valor, pedido: rotulo, comprovante })
+      : `Recebemos um Pix de ${brl(valor)}${nome ? `, ${nome}` : ""} 🙏\n\nO valor ficou diferente do pedido *${rotulo}* (${brl(cob.valor)}). Nossa equipe já vai verificar e te retorna por aqui.`;
     await enviar(cfg, conversa, texto, "robo", cob.pedido_id);
   }
   return json({ ok: true, pago: confere });
@@ -511,7 +513,7 @@ async function webhookEvolution(req: Request, url: URL) {
   });
   // Mensagens seguidas do cliente viram uma só para a IA.
   const textoTurno = [...anteriores, audio ? `[áudio] ${texto}` : texto].join("\n");
-  let pixParaEnviar: { pedidoId: string; valor: number } | null = null;
+  let pixParaEnviar: { pedidoId: string; numero: string; valor: number } | null = null;
   const historico = historicoAtual(conversa, agora);
   const perguntarNome = !nome && !conversa.nome_perguntado_em;
   if (perguntarNome) await admin.from("tab_whatsapp_conversa").update({ nome_perguntado_em: agora.toISOString() }).eq("id", conversa.id);
@@ -552,12 +554,16 @@ async function webhookEvolution(req: Request, url: URL) {
       const pedidoId = String(r.data || "");
       // O próprio robô já confirma o pedido na conversa: não repetir o aviso "recebido".
       await admin.from("tab_whatsapp_aviso_enviado").insert({ pedido_id: pedidoId, status: "pendente", loja_id: lojaId });
-      const { data: ped } = await admin.from("tab_pedidos").select("itens, status").eq("id", pedidoId).maybeSingle();
+      // Origem WhatsApp (relatórios e selo na cozinha — migration 247). Sem a coluna, só não marca.
+      await admin.from("tab_pedidos").update({ origem: "whatsapp" }).eq("id", pedidoId).then(() => null, () => null);
+      const { data: ped } = await admin.from("tab_pedidos").select("*").eq("id", pedidoId).maybeSingle();
+      const numero = rotuloPedido(ped || { id: pedidoId });
       const subtotal = totalItens(ped?.itens);
       const total = Math.round((subtotal + taxa) * 100) / 100;
-      if (inp.forma_pagamento === "pix" && pixAutomatico && total > 0) pixParaEnviar = { pedidoId, valor: total };
+      if (inp.forma_pagamento === "pix" && pixAutomatico && total > 0) pixParaEnviar = { pedidoId, numero, valor: total };
       return {
-        pedidoId, subtotal, taxa_entrega: taxa, total, status: ped?.status || "pendente",
+        pedidoId, numero_do_pedido: numero, subtotal, taxa_entrega: taxa, total, status: ped?.status || "pendente",
+        instrucao: `Informe ao cliente o número do pedido como ${numero}.`,
         aviso: "O cliente vai receber os avisos de status por aqui automaticamente.",
         ...(pixParaEnviar ? { pix: "O Pix copia e cola com o valor total será enviado automaticamente logo após a sua mensagem." } : {}),
       };
@@ -565,7 +571,7 @@ async function webhookEvolution(req: Request, url: URL) {
     consultarEntrega: async (inp: Record<string, string>) => avaliarEntrega({ cfg: cfgExt, endereco: inp || {} }),
     consultarPedidos: async () => {
       const { data } = await publico.rpc("pub_acompanhar_pedidos", { p_loja_id: lojaId, p_telefone: telPedido, p_comanda: null });
-      return (Array.isArray(data) ? data : []).slice(0, 5).map((p: any) => ({ id: p.id, status: p.status, pago: p.status_pagamento === "pago", criado_em: p.criado_em, itens: (p.itens || []).map((i: any) => `${i.quantity}x ${i.name}`) }));
+      return (Array.isArray(data) ? data : []).slice(0, 5).map((p: any) => ({ numero: rotuloPedido(p), status: p.status, pago: p.status_pagamento === "pago", criado_em: p.criado_em, itens: (p.itens || []).map((i: any) => `${i.quantity}x ${i.name}`) }));
     },
     chamarAtendente: async (inp: { motivo?: string }) => {
       await admin.from("tab_whatsapp_conversa").update({ humano_ate: pausaAte(agora) }).eq("id", conversa.id);
@@ -618,7 +624,7 @@ async function webhookEvolution(req: Request, url: URL) {
   await enviar(cfg, conversa, resposta, "ia", resultado.pedidoId);
   if (pixParaEnviar) {
     // Pix copia e cola numa mensagem só dele (fácil de copiar no celular).
-    await enviarCobrancaPix(cfg, conversa, loja, nome, pixParaEnviar.pedidoId, pixParaEnviar.valor);
+    await enviarCobrancaPix(cfg, conversa, loja, nome, pixParaEnviar.pedidoId, pixParaEnviar.valor, pixParaEnviar.numero);
   }
   const novoHistorico = resultado.pedidoId ? [] : acrescentarHistorico(historico, { role: "user", content: textoTurno }, { role: "assistant", content: resposta });
   await admin.from("tab_whatsapp_conversa").update({ historico: novoHistorico }).eq("id", conversa.id);

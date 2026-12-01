@@ -14,6 +14,12 @@ export const HISTORICO_EXPIRA_H = 6;    // conversa parada há mais tempo recome
 
 const brl = (n) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
+/** Número do pedido para o cliente: "#27" (curto, migration 247) ou o PED- antigo. */
+export function rotuloPedido(p) {
+  const n = Number(p?.numero);
+  return Number.isInteger(n) && n > 0 ? `#${n}` : String(p?.id || "");
+}
+
 /** Só dígitos, com DDI 55 quando vier só DDD + número. */
 export function normalizarTelefone(valor) {
   const d = String(valor ?? "").split("@")[0].split(":")[0].replace(/\D/g, "");
@@ -124,7 +130,7 @@ export function pedidoDaMensagem(texto) {
 export function textoPedidoConfirmado({ pedido, loja }) {
   const rotulo = ROTULO_STATUS[pedido?.status] || pedido?.status || "recebido";
   return [
-    `✅ *${loja?.nome || "A loja"}* já registrou seu pedido *${pedido?.id || ""}*.`,
+    `✅ *${loja?.nome || "A loja"}* já registrou seu pedido *${rotuloPedido(pedido)}*.`,
     `Situação agora: *${rotulo}*.`,
     "",
     "Vou te avisando por aqui a cada etapa. Para falar com alguém da equipe, responda *3*.",
@@ -170,7 +176,7 @@ function tipoEntrega(mesa) {
 export function textoStatusPedidos(pedidos) {
   const lista = (Array.isArray(pedidos) ? pedidos : []).filter(Boolean).slice(0, 3);
   if (!lista.length) return "Não encontrei pedidos recentes neste número. Se pediu por outro telefone, me envie o número do pedido.";
-  return ["*Seus pedidos recentes:*", ...lista.map((p) => `• Pedido *${p.id}* — ${ROTULO_STATUS[p.status] || p.status}${p.status_pagamento === "pago" ? " · pago" : ""}`)].join("\n");
+  return ["*Seus pedidos recentes:*", ...lista.map((p) => `• Pedido *${rotuloPedido(p)}* — ${ROTULO_STATUS[p.status] || p.status}${p.status_pagamento === "pago" ? " · pago" : ""}`)].join("\n");
 }
 
 /** Total do pedido a partir dos itens gravados (mesma base do cupom). */
@@ -248,7 +254,7 @@ function valoresDoPedido(pedido, loja) {
   const forma = String(pedido?.pagamento_forma || "").trim();
   return {
     cliente: String(pedido?.cliente || "").trim().split(/\s+/)[0] || "",
-    pedido: pedido?.id || "",
+    pedido: rotuloPedido(pedido),
     loja: loja?.nome || "a loja",
     itens: (Array.isArray(pedido?.itens) ? pedido.itens : []).slice(0, 15)
       .map((i) => `• ${Number(i?.quantity) || 1}x ${i?.name || "Item"}`).join("\n"),

@@ -3623,6 +3623,9 @@ function dbParaAcesso(r) {
 function dbParaPedido(r) {
   return {
     id:            r.id,
+    numero:        r.numero ?? null,       // número curto do dia (migration 247)
+    numeroDia:     r.numero_dia ?? null,
+    origem:        r.origem ?? null,       // ex.: 'whatsapp' (migration 247)
     table:         r.mesa,
     command:       r.comanda,
     customer:      r.cliente,

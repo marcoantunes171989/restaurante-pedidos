@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { numeroPedido } from "../../lib/numeroPedido";
 import {
   whatsappAutomaticoApi, formatarNumeroWhats, ROTULO_ORIGEM, pedidosDaConversa, atendenteAssumiu,
 } from "../../lib/whatsappAutomatico";
@@ -115,7 +116,7 @@ function DadosCliente({ sel, pedidosCliente, ocupado, onEnviarStatus, onResolver
             return (
               <div key={p.id} className="rounded-2xl border border-[var(--pp-border)] p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="truncate text-xs font-semibold text-[var(--pp-text)]">Pedido {p.id}</p>
+                  <p className="truncate text-xs font-semibold text-[var(--pp-text)]">Pedido {numeroPedido(p)}</p>
                   <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${cls}`}>{rot}</span>
                 </div>
                 <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">{String(p.table || p.mesa || "").replace(/^Externo\s*·\s*/i, "")} · {brl(totalPedido(p))}</p>

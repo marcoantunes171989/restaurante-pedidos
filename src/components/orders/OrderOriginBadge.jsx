@@ -1,18 +1,22 @@
-import { Bike, UtensilsCrossed, Clock } from "lucide-react";
+import { Bike, UtensilsCrossed, Clock, MessageCircle } from "lucide-react";
 
 // ════════════════════════════════════════════════════════════
 //  Origem + tempo decorrido do pedido (tema claro). `origemDe(o)` (prop
-//  vinda de OperacaoMobileView/App.jsx) já resolve a origem real do
-//  pedido em só 2 buckets — "Delivery" (externo) ou "Mesa / QR" — nunca
-//  inventamos uma 3ª categoria aqui; só trocamos o emoji (org.ic) por um
-//  ícone lucide equivalente, sem tocar a função de origem em si.
+//  vinda de OperacaoMobileView/App.jsx) resolve a origem real do pedido:
+//  "WhatsApp" (feito na conversa — tab_pedidos.origem, migration 247),
+//  "Delivery" (externo) ou "Mesa / QR". Só trocamos o emoji (org.ic) por um
+//  ícone lucide equivalente; WhatsApp ganha o verde do canal.
 // ════════════════════════════════════════════════════════════
 export default function OrderOriginBadge({ origem, tempoTexto }) {
-  const Icon = origem.l === "Delivery" ? Bike : UtensilsCrossed;
+  const whatsapp = origem.l === "WhatsApp";
+  const Icon = whatsapp ? MessageCircle : origem.l === "Delivery" ? Bike : UtensilsCrossed;
   return (
     <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--pp-text-muted)]">
-      <Icon aria-hidden="true" size={13} />
-      {origem.l}
+      <span className={whatsapp ? "inline-flex items-center gap-1 rounded-full bg-[rgba(37,211,102,0.12)] px-1.5 py-0.5 text-[#137A3A]" : "inline-flex items-center gap-1.5"}
+        data-origem={whatsapp ? "whatsapp" : undefined}>
+        <Icon aria-hidden="true" size={13} />
+        {origem.l}
+      </span>
       {tempoTexto && (
         <>
           <span aria-hidden="true" className="text-[var(--pp-border)]">·</span>

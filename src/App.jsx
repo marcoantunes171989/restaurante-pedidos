@@ -93,6 +93,10 @@ import {
   podeMontarPainelCozinha,
 } from "./lib/lojaContextoStorage";
 import { statusAssinatura, getCurrentCompanyPlan, modulosDoPlano, MODULOS_LABEL, canAccessModule, getBlockedModuleMessage, bloqueioAcessoEmpresa, avisoPagamentoPendente } from "./lib/plans";
+import { usePreferenciasMenu, alternarGrupo, abrirGrupoAtivo } from "./lib/menuLateralPreferencias";
+import { numeroPedido, pedidoDoWhatsapp } from "./lib/numeroPedido";
+import SeloWhatsapp from "./components/orders/SeloWhatsapp";
+import { SidebarPreferencias, SidebarTrilho } from "./components/admin/MenuLateral";
 import {
   ACESSO_COZINHA, ADMIN_COZINHA_NAV, aoAcionarCozinhaAdmin, decidirAcessoCozinhaAdmin,
   filtrarBuscaTelas, montarContextoPlanoCozinha, montarSecoesBuscaAdmin, resolverRotaAdminCozinha,
@@ -5826,7 +5830,11 @@ function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entrega
                     {/* Topo do card */}
                     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--pp-border)] px-4 py-2.5">
                       <div>
-                        <p className="text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{order.id} • {order.createdAt}</p>
+                        <p className="flex flex-wrap items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">
+                          <span className={order.numero ? "text-sm font-black tracking-normal text-[var(--pp-text)]" : ""}>{numeroPedido(order)}</span>
+                          <span>• {order.createdAt}</span>
+                          {pedidoDoWhatsapp(order) && <SeloWhatsapp />}
+                        </p>
                         <p className="mt-0.5 font-mono text-sm font-semibold text-[var(--pp-info)]">{order.command}</p>
                         {order.pagamentoForma && <p className="mt-0.5 text-[11px] font-semibold text-[var(--pp-warning-text)]">💳 {order.pagamentoForma}{order.pagamentoMomento ? ` · ${order.pagamentoMomento}` : ""}{order.pagamentoTrocoPara > 0 ? ` · Troco p/ ${formatCurrency(order.pagamentoTrocoPara)}` : ""}</p>}
                         {pedidoAguardandoPagamento(order) && (
@@ -5960,7 +5968,7 @@ function CancelarModal({ pedido, onConfirmar, onFechar }) {
         <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-6 py-4">
           <div>
             <h2 className="text-lg font-semibold text-[var(--pp-text)]">✕ Cancelar pedido</h2>
-            <p className="text-xs text-[var(--pp-text-muted)]">{pedido.id} • {pedido.table} • {pedido.command}</p>
+            <p className="text-xs text-[var(--pp-text-muted)]">{numeroPedido(pedido)} • {pedido.table} • {pedido.command}</p>
           </div>
           <button onClick={onFechar} className="rounded-full border border-[var(--pp-border)] bg-[var(--pp-bg)] px-4 py-2 text-sm font-semibold text-[var(--pp-text-body)] hover:bg-[var(--pp-border)]/40 transition duration-200">✕</button>
         </div>
@@ -6001,7 +6009,7 @@ function AvisoPagamentoPendenteModal({ pedido, onFechar }) {
         <div className="px-6 pt-6 text-center">
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--pp-warning-soft)] text-2xl">⚠️</span>
           <h2 className="mt-3 text-lg font-semibold text-[var(--pp-text)]">Pagamento pendente</h2>
-          <p className="mt-1 text-xs text-[var(--pp-text-muted)]">{pedido.id} • {pedido.command}</p>
+          <p className="mt-1 text-xs text-[var(--pp-text-muted)]">{numeroPedido(pedido)} • {pedido.command}</p>
         </div>
         <div className="px-6 py-4">
           <p className="text-sm leading-6 text-[var(--pp-text-body)]">
@@ -6235,7 +6243,7 @@ function PanelView({ groupedOrders, products = [], lojaInfo }) {
                           <p className="font-bold uppercase tracking-widest text-[#98A2B3] truncate"
                             style={{ fontSize: "clamp(6px,0.6vw,9px)" }}>Ordem de liberação</p>
                           <p className="text-[#667085] truncate"
-                            style={{ fontSize: "clamp(7px,0.65vw,10px)" }}>{order.id} • {order.createdAt}</p>
+                            style={{ fontSize: "clamp(7px,0.65vw,10px)" }}>{numeroPedido(order)} • {order.createdAt}{pedidoDoWhatsapp(order) ? " • 💬 WhatsApp" : ""}</p>
                         </div>
                         {isReady && (
                           <span className="shrink-0 animate-pulse rounded-full bg-[#16A34A] font-black text-white"
@@ -7733,18 +7741,20 @@ function AdminUserActions({ currentUser, isSuperAdmin, lojaInfo, onSair }) {
 
 // Menu de navegação — monta as seções a partir de SidebarSection + SidebarItem
 // (nenhum outro componente deve renderizar itens de menu fora deste par).
-function SidebarNavItems({ menu, ativo, setAdminSection, canAccessModule, assinaturaAtual, planoAtual, planoModulos, isSuperAdmin, onNavigate, irParaCozinha, relatorioSub = "geral", onRelatorioSubChange = () => {} }) {
+function SidebarNavItems({ menu, ativo, setAdminSection, canAccessModule, assinaturaAtual, planoAtual, planoModulos, isSuperAdmin, onNavigate, irParaCozinha, relatorioSub = "geral", onRelatorioSubChange = () => {}, fixo = true }) {
   const grupos = menuComConfiguracoesAgrupadas(menu);
   const contem = (g) => g.itens.some((i) => i.id === ativo || !!i.tambem?.includes(ativo));
   const grupoAtivo = grupos.find(contem)?.grupo ?? grupos[0]?.grupo;
-  const [grupoAberto, setGrupoAberto] = useState(grupoAtivo);
-  // Ao navegar (busca rápida, atalhos), o grupo da tela atual passa a ser o aberto.
-  useEffect(() => { setGrupoAberto(grupoAtivo); }, [grupoAtivo]);
+  // Menu fixo: todos os grupos começam abertos e não recolhem sozinhos.
+  // Menu não fixo: acordeão (um grupo aberto por vez), como antes.
+  const [abertos, setAbertos] = useState(() => (fixo ? new Set(grupos.map((g) => g.grupo)) : new Set([grupoAtivo])));
+  // Ao navegar (busca rápida, atalhos) ou trocar o modo, o grupo da tela atual fica aberto.
+  useEffect(() => { setAbertos((atual) => abrirGrupoAtivo(atual, grupoAtivo, fixo)); }, [grupoAtivo, fixo]);
   return (
     <nav className="scrollbar-none flex-1 overflow-y-auto overscroll-contain px-2.5 py-2 space-y-1" aria-label="Navegação principal">
       {grupos.map((g) => (
-        <SidebarSection key={g.grupo} titulo={g.grupo} aberto={grupoAberto === g.grupo} temAtivo={contem(g)}
-          onAlternar={() => setGrupoAberto((atual) => (atual === g.grupo ? null : g.grupo))}>
+        <SidebarSection key={g.grupo} titulo={g.grupo} aberto={abertos.has(g.grupo)} temAtivo={contem(g)}
+          onAlternar={() => setAbertos((atual) => alternarGrupo(atual, g.grupo, fixo))}>
           {g.itens.map((it) => {
             const sel = ativo === it.id || !!it.tambem?.includes(ativo);
             const bloq = !canAccessModule(it.id, { assinatura: assinaturaAtual, plano: planoAtual, planoModulos, isSuperAdmin });
@@ -7924,6 +7934,8 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
   // Drawer de navegação mobile (substitui o menu fixo em telas pequenas)
   const [menuMobileAberto, setMenuMobileAberto] = useState(false);
   const botaoMenuRef = useRef(null);
+  // Menu lateral: grupos fixos (abertos) e recolher para ícones no computador — salvos neste navegador.
+  const prefMenu = usePreferenciasMenu();
   useEffect(() => { setMenuMobileAberto(false); }, [adminSection]); // fecha ao navegar
   // Toda tela do admin começa do topo: o conteúdo (pp-admin-content) é um único
   // container rolável reaproveitado entre as seções (só remonta ao trocar a
@@ -7989,18 +8001,28 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
 
       {/* ── Menu lateral esquerdo (fixo) — hierarquia oficial: Logo → Usuário
           → Empresa → Menu (protagonista) → Rodapé → Sair ── */}
-      <aside className="hidden lg:flex h-full w-64 shrink-0 flex-col overflow-hidden bg-[var(--pp-nav)]">
-        <SidebarHeader subtitulo={isSuperAdmin ? "Administrador geral" : (lojaInfo ? lojaInfo.nome : "Painel gerencial")} />
-        {isSuperAdmin && (
-          <div className="border-b border-white/10 px-3 py-2">
-            <label className="mb-1 block text-[9.5px] font-bold uppercase tracking-widest text-white/55">Empresa em foco</label>
-            <CompanySelector lojas={lojas} valor={lojaContexto} onChange={setLojaContexto} />
-          </div>
+      <aside className={cxSidebar("hidden lg:flex h-full shrink-0 flex-col overflow-hidden bg-[var(--pp-nav)] transition-[width] duration-200", prefMenu.recolhido ? "w-[72px]" : "w-64")}
+        data-recolhido={prefMenu.recolhido ? "true" : "false"}>
+        {prefMenu.recolhido ? (
+          <SidebarTrilho menu={menu} ativo={ativo} setAdminSection={setAdminSection} canAccessModule={canAccessModule}
+            assinaturaAtual={assinaturaAtual} planoAtual={planoAtual} planoModulos={planoModulos} isSuperAdmin={isSuperAdmin} irParaCozinha={irParaCozinha}
+            onExpandir={prefMenu.alternarRecolhido} onBuscar={() => setCmdOpen(true)} />
+        ) : (
+          <>
+            <SidebarHeader subtitulo={isSuperAdmin ? "Administrador geral" : (lojaInfo ? lojaInfo.nome : "Painel gerencial")} />
+            {isSuperAdmin && (
+              <div className="border-b border-white/10 px-3 py-2">
+                <label className="mb-1 block text-[9.5px] font-bold uppercase tracking-widest text-white/55">Empresa em foco</label>
+                <CompanySelector lojas={lojas} valor={lojaContexto} onChange={setLojaContexto} />
+              </div>
+            )}
+            {buscaRapida()}
+            <SidebarPreferencias fixo={prefMenu.fixo} onAlternarFixo={prefMenu.alternarFixo} onRecolher={prefMenu.alternarRecolhido} />
+            <SidebarNavItems key={prefMenu.fixo ? "fixo" : "acordeao"} menu={menu} ativo={ativo} setAdminSection={setAdminSection} canAccessModule={canAccessModule}
+              assinaturaAtual={assinaturaAtual} planoAtual={planoAtual} planoModulos={planoModulos} isSuperAdmin={isSuperAdmin} irParaCozinha={irParaCozinha}
+              relatorioSub={relatorioSub} onRelatorioSubChange={onRelatorioSubChange} fixo={prefMenu.fixo} />
+          </>
         )}
-        {buscaRapida()}
-        <SidebarNavItems menu={menu} ativo={ativo} setAdminSection={setAdminSection} canAccessModule={canAccessModule}
-          assinaturaAtual={assinaturaAtual} planoAtual={planoAtual} planoModulos={planoModulos} isSuperAdmin={isSuperAdmin} irParaCozinha={irParaCozinha}
-          relatorioSub={relatorioSub} onRelatorioSubChange={onRelatorioSubChange} />
       </aside>
 
       {/* ── Drawer de navegação mobile (substitui o menu fixo) — mesma
@@ -8014,10 +8036,11 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
           </div>
         )}
         {buscaRapida(() => { setCmdOpen(true); setMenuMobileAberto(false); })}
-        <SidebarNavItems menu={menu} ativo={ativo} setAdminSection={setAdminSection} canAccessModule={canAccessModule}
+        <SidebarPreferencias fixo={prefMenu.fixo} onAlternarFixo={prefMenu.alternarFixo} />
+        <SidebarNavItems key={prefMenu.fixo ? "fixo" : "acordeao"} menu={menu} ativo={ativo} setAdminSection={setAdminSection} canAccessModule={canAccessModule}
           assinaturaAtual={assinaturaAtual} planoAtual={planoAtual} planoModulos={planoModulos} isSuperAdmin={isSuperAdmin}
           onNavigate={() => setMenuMobileAberto(false)} irParaCozinha={irParaCozinha}
-          relatorioSub={relatorioSub} onRelatorioSubChange={onRelatorioSubChange} />
+          relatorioSub={relatorioSub} onRelatorioSubChange={onRelatorioSubChange} fixo={prefMenu.fixo} />
       </MobileAdminDrawer>
 
       {/* ── Conteúdo ─────────────────────────────────────────── */}
@@ -8497,7 +8520,8 @@ function OperacaoMobileView({ fiscalVendaPdv = null, orders = [], updateOrderSta
   // Sincroniza com a rota (voltar/avançar do navegador → /operacional/:sub)
   useEffect(() => { if (tabValida(tabInicial) && tabInicial !== tab) setTabState(tabInicial); /* eslint-disable-next-line */ }, [tabInicial]);
   const [filtroCentral, setFiltroCentral] = useState("todos"); // todos | cozinha | bar
-  const origemDe = (o) => (o.table === "Externo" || /^EXT-/.test(o.command || "")) ? { l: "Delivery", ic: "🛵" } : { l: "Mesa / QR", ic: "🍽️" };
+  // Origem: WhatsApp (pedido feito na conversa, migration 247), Delivery (externo) ou Mesa / QR.
+  const origemDe = (o) => (o.origem === "whatsapp" ? { l: "WhatsApp", ic: "💬" } : (o.table === "Externo" || /^EXT-/.test(o.command || "")) ? { l: "Delivery", ic: "🛵" } : { l: "Mesa / QR", ic: "🍽️" });
   const setorPorNome = useMemo(() => { const m = {}; products.forEach((p) => { if (p.setorId != null) m[p.name] = p.setorId; }); return m; }, [products]);
   const catPorNome = useMemo(() => { const m = {}; products.forEach((p) => { m[p.name] = p.category; }); return m; }, [products]);
   const setorNomePorId = useMemo(() => { const m = {}; setores.forEach((s) => { if (s.id != null) m[s.id] = s.nome; }); return m; }, [setores]);
@@ -8546,13 +8570,14 @@ function OperacaoMobileView({ fiscalVendaPdv = null, orders = [], updateOrderSta
   const haTxt = (o) => { const m = minutos(o); return m == null ? "" : (m < 1 ? "agora" : m < 60 ? `há ${m} min` : `há ${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}`); };
   // Telefone mascarado: oculta tudo menos os 4 últimos dígitos (privacidade na operação)
   const telMascarado = (t) => { const d = String(t || "").replace(/\D/g, ""); return d.length >= 4 ? `****-${d.slice(-4)}` : ""; };
-  // Número curto e sequencial por dia (1, 2, 3…) na ordem cronológica de criação.
+  // Número curto do pedido: o da loja (servidor, migration 247 — igual em todas
+  // as telas e aparelhos); pedidos antigos sem número usam a contagem do dia.
   const numeroPedido = useMemo(() => {
     const porDia = {}; const map = {};
     [...orders].filter((o) => o.createdAtISO).sort((a, b) => new Date(a.createdAtISO) - new Date(b.createdAtISO)).forEach((o) => {
       const dia = new Date(o.createdAtISO).toLocaleDateString("pt-BR");
       porDia[dia] = (porDia[dia] || 0) + 1;
-      map[o.id] = porDia[dia];
+      map[o.id] = Number(o.numero) > 0 ? Number(o.numero) : porDia[dia];
     });
     return map;
   }, [orders]);
@@ -11217,7 +11242,7 @@ function CuponsProdutoModal({ nome, cupons, lojaInfo, onFechar }) {
             return (
               <div key={o.id} className="flex items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.035)] px-4 py-3">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-bold uppercase tracking-widest text-[var(--pp-text-muted)]">{o.id} • {o.table} • {o.command}</p>
+                  <p className="truncate text-xs font-bold uppercase tracking-widest text-[var(--pp-text-muted)]">{numeroPedido(o)} • {o.table} • {o.command}</p>
                   <p className="truncate text-sm text-[var(--pp-text)]">{o.customer || "-"} • {o.createdAtISO ? new Date(o.createdAtISO).toLocaleString("pt-BR") : o.createdAt}</p>
                 </div>
                 <div className="text-right shrink-0">
@@ -13249,7 +13274,7 @@ function CrmAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompens
                         <div key={o.id} className="rounded-2xl border border-[var(--pp-border)] bg-white p-3">
                           <div className="mb-1 flex flex-wrap items-center justify-between gap-1">
                             <span className="text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">
-                              {o.id} • {new Date(o.createdAtISO).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                              {numeroPedido(o)} • {new Date(o.createdAtISO).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
                               {o.table ? ` • ${o.table}` : ""}{o.command ? ` • ${o.command}` : ""}
                             </span>
                             <span className="flex items-center gap-1.5">

@@ -28,7 +28,7 @@ import {
 } from "../../../lib/relatorios/analiseVendas.js";
 import { formatCurrency } from "../../pdv/pdvHelpers.js";
 
-const COR_CANAL = { [CANAIS[0]]: CORES.petroleo, [CANAIS[1]]: CORES.laranja, [CANAIS[2]]: CORES.rampa[0] };
+const COR_CANAL = { [CANAIS[0]]: CORES.petroleo, [CANAIS[1]]: CORES.laranja, [CANAIS[2]]: CORES.rampa[0], [CANAIS[3]]: "#25A35A" };
 
 const inteiro = (v) => Number(v || 0).toLocaleString("pt-BR");
 const moedaOuTraco = (v) => (v == null ? "—" : formatCurrency(v));
