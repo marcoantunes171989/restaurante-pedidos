@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from "vitest";
-import { versaoPublicada, versaoDesatualizada, versaoRodando } from "./versaoApp.js";
+// @vitest-environment jsdom
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { versaoPublicada, versaoDesatualizada, versaoRodando, forcarAtualizacaoApp } from "./versaoApp.js";
 
 describe("versão do sistema: aba antiga x versão publicada", () => {
   it("lê o APP_VERSION do sw.js sem cache", async () => {
@@ -19,4 +20,39 @@ describe("versão do sistema: aba antiga x versão publicada", () => {
     expect(versaoDesatualizada("ab5e177", null)).toBe(false);
   });
   it("a versão rodando é um texto (commit no build, 'local' fora dele)", () => { expect(typeof versaoRodando()).toBe("string"); expect(versaoRodando().length).toBeGreaterThan(0); });
+});
+
+describe("forçar atualização: SW em espera assume, caches somem, a aba recarrega", () => {
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+  it("avisa o SW em espera (SKIP_WAITING), apaga os caches e recarrega a URL atual", async () => {
+    const skipWaiting = vi.fn();
+    const getRegistration = vi.fn(async () => ({ waiting: { postMessage: skipWaiting } }));
+    vi.stubGlobal("navigator", { serviceWorker: { getRegistration } });
+    const chavesCache = ["pedido-prime-1"];
+    const deleteCache = vi.fn(async () => true);
+    const caches = { keys: vi.fn(async () => chavesCache), delete: deleteCache };
+    vi.stubGlobal("caches", caches);
+    const replace = vi.fn();
+    vi.stubGlobal("window", { caches, location: { href: "https://homologacao.pedidoprime.com.br/app/caixa", replace } });
+
+    await forcarAtualizacaoApp();
+
+    expect(skipWaiting).toHaveBeenCalledWith({ type: "SKIP_WAITING" });
+    expect(deleteCache).toHaveBeenCalledWith("pedido-prime-1");
+    expect(replace).toHaveBeenCalledTimes(1);
+    const url = replace.mock.calls[0][0];
+    expect(url).toContain("https://homologacao.pedidoprime.com.br/app/caixa");
+    expect(url).toContain("atualizar=");
+  });
+
+  it("sem Service Worker nem Cache API: ainda assim recarrega (nunca trava o operador)", async () => {
+    vi.stubGlobal("navigator", {});
+    const replace = vi.fn();
+    vi.stubGlobal("window", { location: { href: "https://homologacao.pedidoprime.com.br/app/caixa", replace } });
+
+    await forcarAtualizacaoApp();
+
+    expect(replace).toHaveBeenCalledTimes(1);
+  });
 });

@@ -16,6 +16,7 @@ import PdvBarraAcao from "./PdvBarraAcao";
 import PdvModalAjuste from "./PdvModalAjuste";
 import PdvFaixaTurno from "./PdvFaixaTurno";
 import { useVersaoApp } from "../../lib/useVersaoApp";
+import { forcarAtualizacaoApp } from "../../lib/versaoApp";
 import ModalDividirConta from "./PdvDividirConta";
 import ModalIdentificarCliente from "./PdvIdentificarCliente";
 import PdvAjuda from "./PdvAjuda";
@@ -1866,7 +1867,7 @@ export default function CashierPdv({
       {versaoApp.desatualizada && (
         <div role="alert" data-testid="aviso-versao-desatualizada" className="flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-[#F8D9A8] bg-[#FEF3E2] px-3 py-2 text-[13px] font-semibold text-[#8A5200]">
           <span>Há uma versão nova do sistema (esta tela roda a {versaoApp.rodando}, a atual é a {versaoApp.publicada}). Correções, como a da nota fiscal, só valem depois de atualizar.</span>
-          <button type="button" onClick={() => window.location.reload()} className="rounded-lg bg-[#012E46] px-3 py-1 text-[12px] font-black text-white">Atualizar agora</button>
+          <button type="button" onClick={forcarAtualizacaoApp} className="rounded-lg bg-[#012E46] px-3 py-1 text-[12px] font-black text-white">Atualizar agora</button>
           <span className="text-[11px] font-medium">Termine a venda em andamento antes de atualizar.</span>
         </div>
       )}
@@ -1913,6 +1914,7 @@ export default function CashierPdv({
         alertasFiscais={alertasFiscaisPdv.length}
         aberta={turnoAberto}
         onAlternar={() => setTurnoAberto((v) => !v)}
+        versao={versaoApp.rodando}
       >
         <AvisoFiscalPdv alertas={alertasFiscaisPdv} onAbrirNotasFiscais={onAbrirNotasFiscais} />
         <PdvStatsBar

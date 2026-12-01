@@ -21,3 +21,23 @@ export async function versaoPublicada(fetchFn = (...a) => globalThis.fetch(...a)
 export function versaoDesatualizada(rodando, publicada) {
   return !!rodando && rodando !== "local" && !!publicada && rodando !== publicada;
 }
+
+/**
+ * Força esta aba a buscar a versão mais nova: avisa o Service Worker em espera para assumir
+ * (SKIP_WAITING), apaga os caches dele e recarrega. Sem isso, um SW "esperando" só assume sozinho
+ * quando TODAS as abas da versão antiga fecharem — então um F5/recarregar comum pode continuar
+ * mostrando correções velhas enquanto a aba ficar aberta.
+ */
+export async function forcarAtualizacaoApp() {
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration?.();
+    if (reg?.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
+    if ("caches" in window) {
+      const chaves = await caches.keys();
+      await Promise.all(chaves.map((k) => caches.delete(k)));
+    }
+  } catch { /* o recarregamento ainda funciona sem cache/SW */ }
+  const url = new URL(window.location.href);
+  url.searchParams.set("atualizar", Date.now().toString());
+  window.location.replace(url.toString());
+}
