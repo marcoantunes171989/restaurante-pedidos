@@ -7,6 +7,11 @@
 //  3.3.4 (EPEC: protocolo, motivo e hora da contingência; duas vias e a
 //  expressão "DANFE impresso em contingência - EPEC regularmente recebida
 //  pela Receita Federal do Brasil").
+//  IBS/CBS/Imposto Seletivo (Reforma Tributária, NT 2026.010): quadro de
+//  totais novo e dados por item, só quando o XML já traz os grupos
+//  IBSCBS/IS (leiaute NFe v4.00 — DFeTiposBasicos: TTribNFe, TIS, TISTot,
+//  TIBSCBSMonoTot). Nota sem esses grupos (regime/loja ainda sem a Reforma)
+//  não imprime o quadro novo — é condicional à presença no XML.
 // ════════════════════════════════════════════════════════════
 
 const ENT = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&apos;": "'" };
@@ -19,6 +24,59 @@ const num = (v) => (v == null || v === "" ? 0 : Number(v));
 function endereco(xml) {
   return { xLgr: de(xml, "xLgr"), nro: de(xml, "nro"), xCpl: de(xml, "xCpl"), xBairro: de(xml, "xBairro"),
     xMun: de(xml, "xMun"), UF: de(xml, "UF"), CEP: de(xml, "CEP"), fone: de(xml, "fone") };
+}
+
+// Alíquota efetiva (gRed/pAliqEfet) quando a redução estiver informada; senão a alíquota cheia do grupo.
+function aliquotaImpressa(grupo, pTag) {
+  const red = bloco(grupo, "gRed");
+  return red ? num(de(red, "pAliqEfet")) : num(de(grupo, pTag));
+}
+
+// Item: grupo IBSCBS (NT 2026.010) — Simples Nacional (gTribSN) ou regime regular (gIBSCBS).
+function ibsCbsDoItem(impostoXml) {
+  const g = bloco(impostoXml, "IBSCBS");
+  if (!g) return null;
+  const cClassTrib = de(g, "cClassTrib");
+  const sn = bloco(g, "gTribSN");
+  if (sn) {
+    const ibsSn = bloco(sn, "gIBSSN"), cbsSn = bloco(sn, "gCBSSN");
+    return { cClassTrib, sn: { pIBSSN: num(de(ibsSn, "pIBSSN")), vIBSSN: num(de(ibsSn, "vIBSSN")),
+      pCBSSN: num(de(cbsSn, "pCBSSN")), vCBSSN: num(de(cbsSn, "vCBSSN")) } };
+  }
+  const reg = bloco(g, "gIBSCBS");
+  if (!reg) return null;
+  const ibsUF = bloco(reg, "gIBSUF"), ibsMun = bloco(reg, "gIBSMun"), cbs = bloco(reg, "gCBS");
+  return { cClassTrib, regular: {
+    vBC: num(de(reg, "vBC")),
+    ibsUF: { p: aliquotaImpressa(ibsUF, "pIBSUF"), v: num(de(ibsUF, "vIBSUF")) },
+    ibsMun: { p: aliquotaImpressa(ibsMun, "pIBSMun"), v: num(de(ibsMun, "vIBSMun")) },
+    vIBS: num(de(reg, "vIBS")),
+    cbs: { p: aliquotaImpressa(cbs, "pCBS"), v: num(de(cbs, "vCBS")) },
+  } };
+}
+
+// Item: grupo IS — Imposto Seletivo (NT 2026.010).
+function isDoItem(impostoXml) {
+  const g = bloco(impostoXml, "IS");
+  if (!g) return null;
+  return { vBC: num(de(g, "vBCIS")), p: num(de(g, "pIS")), v: num(de(g, "vIS")) };
+}
+
+// Totais: quadro novo "Total do IBS/CBS/IS" (IBSCBSTot) e ISTot — leiaute NFe v4.00 TIBSCBSMonoTot/TISTot.
+function totaisIbsCbsIs(totalXml) {
+  const ibsTot = bloco(totalXml, "IBSCBSTot");
+  const isTot = bloco(totalXml, "ISTot");
+  if (!ibsTot && !isTot) return null;
+  const gIBS = bloco(ibsTot, "gIBS"), gCBS = bloco(ibsTot, "gCBS"), gMono = bloco(ibsTot, "gMono"), gTribSN = bloco(ibsTot, "gTribSN");
+  return {
+    vBCIBSCBS: num(de(ibsTot, "vBCIBSCBS")),
+    vIBSUF: num(de(bloco(gIBS, "gIBSUF"), "vIBSUF")), vIBSMun: num(de(bloco(gIBS, "gIBSMun"), "vIBSMun")),
+    vIBS: num(de(gIBS, "vIBS")), vCBS: num(de(gCBS, "vCBS")),
+    vIS: isTot ? num(de(isTot, "vIS")) : 0,
+    mono: gMono ? { vIBSMono: num(de(gMono, "vIBSMono")), vCBSMono: num(de(gMono, "vCBSMono")),
+      vIBSMonoReten: num(de(gMono, "vIBSMonoReten")), vCBSMonoReten: num(de(gMono, "vCBSMonoReten")) } : null,
+    sn: gTribSN ? { vIBSSN: num(de(gTribSN, "vIBSSN")), vCBSSN: num(de(gTribSN, "vCBSSN")) } : null,
+  };
 }
 
 /**
@@ -42,10 +100,13 @@ export function dadosDanfeNfe({ xml, documento = {}, fonte } = {}) {
     ? { nProt: String(documento.epec_protocolo), dhRegistro: documento.epec_dh_registro || null } : null;
   if (!autorizada && !epec) throw new Error("NF-e sem autorização de uso (nem EPEC registrado): não pode ser impressa.");
 
-  const emit = bloco(inf, "emit"), dest = bloco(inf, "dest"), tot = bloco(bloco(inf, "total"), "ICMSTot");
+  const emit = bloco(inf, "emit"), dest = bloco(inf, "dest");
+  const totalXml = bloco(inf, "total"), tot = bloco(totalXml, "ICMSTot");
   const infAdic = bloco(inf, "infAdic");
+  const ibsCbsIs = totaisIbsCbsIs(totalXml);
   const itens = blocos(inf, "det").map((d) => {
-    const p = bloco(d, "prod"), icms = bloco(bloco(d, "imposto"), "ICMS"), ipi = bloco(bloco(d, "imposto"), "IPI");
+    const imp = bloco(d, "imposto");
+    const p = bloco(d, "prod"), icms = bloco(imp, "ICMS"), ipi = bloco(imp, "IPI");
     return {
       cProd: de(p, "cProd"), xProd: de(p, "xProd"), NCM: de(p, "NCM"), CFOP: de(p, "CFOP"), uCom: de(p, "uCom"),
       qCom: num(de(p, "qCom")), vUnCom: num(de(p, "vUnCom")), vProd: num(de(p, "vProd")), vDesc: num(de(p, "vDesc")),
@@ -53,6 +114,7 @@ export function dadosDanfeNfe({ xml, documento = {}, fonte } = {}) {
       csosn: !!de(icms, "CSOSN"),
       vBC: num(de(icms, "vBC")), vICMS: num(de(icms, "vICMS")), pICMS: num(de(icms, "pICMS")),
       vIPI: num(de(ipi, "vIPI")), pIPI: num(de(ipi, "pIPI")), infAdProd: de(d, "infAdProd"),
+      ibscbs: ibsCbsDoItem(imp), is: isDoItem(imp),
     };
   });
 
@@ -62,7 +124,7 @@ export function dadosDanfeNfe({ xml, documento = {}, fonte } = {}) {
     dhCont: de(ide, "dhCont"), xJust: de(ide, "xJust"),
     homologacao: de(ide, "tpAmb") === "2",
     emitente: { cnpj: de(emit, "CNPJ"), cpf: de(emit, "CPF"), nome: de(emit, "xNome"), fantasia: de(emit, "xFant"),
-      ie: de(emit, "IE"), iest: de(emit, "IEST"), ender: endereco(bloco(emit, "enderEmit")) },
+      ie: de(emit, "IE"), iest: de(emit, "IEST"), crt: de(emit, "CRT"), ender: endereco(bloco(emit, "enderEmit")) },
     destinatario: { cnpj: de(dest, "CNPJ"), cpf: de(dest, "CPF"), nome: de(dest, "xNome"), ie: de(dest, "IE"),
       ender: endereco(bloco(dest, "enderDest")) },
     totais: {
@@ -72,6 +134,7 @@ export function dadosDanfeNfe({ xml, documento = {}, fonte } = {}) {
     },
     modFrete: de(bloco(inf, "transp"), "modFrete"),
     itens,
+    ibsCbsIs,
     infAdFisco: de(infAdic, "infAdFisco"), infCpl: de(infAdic, "infCpl"),
     protocolo: autorizada ? { nProt: de(prot, "nProt"), dhRecbto: de(prot, "dhRecbto") } : null,
     epec,

@@ -115,6 +115,41 @@ describe("ação danfe da NF-e", () => {
   });
 });
 
+describe("DANFE A4: IBS/CBS/Imposto Seletivo (Reforma Tributária, NT 2026.010)", () => {
+  const IBS_CBS_SN = { ativo: true, cst: "200", cClassTrib: "000001", cAtivSN: "01", pIBSSN: "0,1", pCBSSN: "0,9" };
+  const rSn = dadosNFeDaVenda({ venda, emitente: EMIT, documento: "12345678000195", modelo: 55, serie: 1, numero: 43, ambiente: "homologacao",
+    dhEmi: "2026-11-16T18:30:00.000Z", cNF: "48213580", destinatario: DEST, ibsCbsSn: IBS_CBS_SN });
+  const nfeSn = montarXmlNFe(rSn.dados).xml;
+  const PROC_SN = `<nfeProc versao="4.00">${nfeSn}<protNFe versao="4.00"><infProt><chNFe>${rSn.chave}</chNFe><dhRecbto>2026-11-16T15:30:05-03:00</dhRecbto><nProt>135260000000043</nProt><cStat>100</cStat></infProt></protNFe></nfeProc>`;
+
+  it("nota sem a Reforma (regime/loja ainda sem IBS/CBS): quadro novo não aparece", () => {
+    const d = dadosDanfeNfe({ xml: PROC, fonte: "autorizada" });
+    expect(d.ibsCbsIs).toBeNull();
+    expect(d.itens[0].ibscbs).toBeNull();
+    expect(htmlDanfeNfe(d)).not.toContain("Total do IBS/CBS/IS");
+  });
+
+  it("Simples Nacional (NT 2026.005): dadosDanfeNfe traz CRT, item e totais do IBS/CBS", () => {
+    expect(rSn.ok, rSn.erro).toBe(true);
+    const d = dadosDanfeNfe({ xml: PROC_SN, fonte: "autorizada" });
+    expect(d.emitente.crt).toBe("1");
+    expect(d.itens[0].ibscbs).toMatchObject({ cClassTrib: "000001", sn: { pIBSSN: 0.1, pCBSSN: 0.9 } });
+    expect(d.ibsCbsIs.sn.vIBSSN).toBeGreaterThan(0);
+    expect(d.ibsCbsIs.sn.vCBSSN).toBeGreaterThan(0);
+  });
+
+  it("Simples Nacional: DANFE imprime CRT, regime de apuração reservado, quadro de totais e detalhe por item", () => {
+    const h = htmlDanfeNfe(dadosDanfeNfe({ xml: PROC_SN, fonte: "autorizada" }));
+    expect(h).toContain("Código do Regime Tributário (CRT)");
+    expect(h).toContain("1 — Simples Nacional");
+    expect(h).toContain("Tipo de regime de apuração do IBS e da CBS");
+    expect(h).toContain("Total do IBS/CBS/IS");
+    expect(h).toContain("Valor do IBS (Simples)");
+    expect(h).toContain("Valor da CBS (Simples)");
+    expect(h).toContain("cClassTrib 000001");
+  });
+});
+
 describe("DANFE A4: enquadramento na folha", () => {
   it("margem padrão de 10 mm, folha na largura útil e tabela de itens esticada até o rodapé", async () => {
     const { CSS_DANFE_NFE } = await import("../../src/lib/fiscal/danfeNfeHtml.js");
