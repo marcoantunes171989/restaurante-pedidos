@@ -1851,6 +1851,10 @@ export default function CashierPdv({
       : canal === "pedido"
         ? cardsPedido.find((c) => c.contaKey === contaSel?.key || contaSel?.pedidosIds?.includes(c.orderId))?.key
         : contaSel?.mesa;
+  // NF-e/NFC-e de verdade (não "balcao"/"desligada"): o modal de emissão (passos da SEFAZ +
+  // "Deseja visualizar?") já mostra o resultado da nota e o botão de abrir o DANFE/cupom — repetir
+  // isso na tela "Pagamento concluído" só duplicava a mesma informação.
+  const notaJaMostradaNoModal = !!sucesso?.notaFiscal && !["balcao", "desligada"].includes(sucesso.notaFiscal.estado);
 
   return (
     <div
@@ -2304,7 +2308,9 @@ export default function CashierPdv({
             {sucesso.pontosGanhos > 0 && (
               <p className="text-xs font-bold text-[#1F7A3D]">Cliente ganhou {sucesso.pontosGanhos} pontos</p>
             )}
-            {sucesso.notaFiscal && sucesso.notaFiscal.estado !== "fora" && <AvisoNotaFiscal nota={sucesso.notaFiscal} onImprimir={imprimirNotaFiscal} />}
+            {sucesso.notaFiscal && sucesso.notaFiscal.estado !== "fora" && !notaJaMostradaNoModal && (
+              <AvisoNotaFiscal nota={sucesso.notaFiscal} onImprimir={imprimirNotaFiscal} />
+            )}
             <div className="mt-5 space-y-2">
               <button
                 type="button"

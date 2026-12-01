@@ -110,6 +110,17 @@ describe("PDV: fechar a conta e a NFC-e", () => {
     expect(tela).toContain("Nota fiscal não emitida");
     expect(tela).toMatch(/não carregado/);
   });
+  // O modal de emissão (passos da SEFAZ) já mostra o resultado da nota e o botão de abrir o
+  // DANFE/cupom: a tela "Pagamento concluído" por cima não repete esse mesmo aviso/botão.
+  it("nota emitida: a tela 'Pagamento concluído' não repete o aviso/botão da nota (o modal de emissão já mostrou)", async () => {
+    const emit = { ...EMIT_COMPLETO, lojaId: 9, nfceHabilitada: true, nfeHabilitada: false, nfceAmbiente: "homologacao" };
+    await fecharConta({ emitenteFiscal: emit, supabase: supabaseCom(EMIT_BANCO_HML) });
+    const fecharModal = [...el.querySelectorAll('[data-testid="emissao-fiscal-modal"] button')].find((b) => (b.textContent || "").trim() === "Fechar");
+    await act(async () => { fecharModal.click(); });
+    expect(el.querySelector('[data-testid="emissao-fiscal-modal"]')).toBeNull();
+    expect(el.textContent).toContain("Pagamento concluído");
+    expect([...el.querySelectorAll("button")].some((b) => (b.textContent || "").trim().startsWith("Imprimir nota fiscal"))).toBe(false);
+  });
 });
 
 // ── Quando a NFC-e é emitida: só no fechamento da conta, com o total coberto ─────────────────────────────────────────
