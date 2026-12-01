@@ -154,9 +154,20 @@ export async function qrCodeDataUrl(texto, gerar) {
   return lib.toDataURL(String(texto), { errorCorrectionLevel: "M", margin: 4, width: 320 });
 }
 
-/** Escreve o DANFE numa janela já aberta (aberta no clique, por causa do bloqueio de pop-up). */
-export function escreverDanfeNfce(janela, d, qrDataUrl) {
+// Botão "Imprimir" visível só na tela (some na folha impressa): usado quando o operador escolheu
+// visualizar antes de imprimir, em vez do print() automático ao carregar.
+const BARRA_VISUALIZAR = `<div class="pp-barra" style="position:sticky;top:0;z-index:9;display:flex;justify-content:center;padding:6px;background:#012E46"><button onclick="window.print()" style="min-height:38px;padding:0 16px;border-radius:9px;border:0;background:#F38525;color:#012E46;font-weight:700;font-size:13px;cursor:pointer">Imprimir</button></div>`;
+
+/**
+ * Escreve o DANFE numa janela já aberta (aberta no clique, por causa do bloqueio de pop-up).
+ * `imprimir`: true (padrão) dispara o diálogo de impressão sozinho ao carregar e fecha a janela
+ * em seguida — reimpressão e o caminho antigo continuam assim. false: só mostra o cupom para o
+ * operador conferir, com um botão "Imprimir" na tela e sem fechar a janela sozinho.
+ */
+export function escreverDanfeNfce(janela, d, qrDataUrl, { imprimir = true } = {}) {
+  const barra = imprimir ? "" : BARRA_VISUALIZAR;
+  const script = imprimir ? `<script>window.onload=function(){window.print();setTimeout(function(){window.close()},400);}</scr` + `ipt>` : "";
   janela.document.open();
-  janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>NFC-e ${esc(d.numero)}</title><style>${CSS_DANFE_NFCE}</style></head><body>${htmlDanfeNfce(d, { qrDataUrl })}<script>window.onload=function(){window.print();setTimeout(function(){window.close()},400);}</scr` + `ipt></body></html>`);
+  janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>NFC-e ${esc(d.numero)}</title><style>${CSS_DANFE_NFCE}@media print{.pp-barra{display:none}}</style></head><body>${barra}${htmlDanfeNfce(d, { qrDataUrl })}${script}</body></html>`);
   janela.document.close();
 }

@@ -179,9 +179,20 @@ export function htmlDanfeNfe(d) {
   return d.epec ? via("Via do destinatário") + via("Via do emitente") : via("");
 }
 
-/** Escreve o DANFE numa janela já aberta (aberta no clique). */
-export function escreverDanfeNfe(janela, d) {
+// Botão "Imprimir" visível só na tela (some na folha impressa): usado quando o operador escolheu
+// visualizar antes de imprimir, em vez do print() automático ao carregar.
+const BARRA_VISUALIZAR = `<div class="pp-barra" style="position:sticky;top:0;z-index:9;display:flex;justify-content:center;padding:8px;background:#012E46"><button onclick="window.print()" style="min-height:40px;padding:0 18px;border-radius:10px;border:0;background:#F38525;color:#012E46;font-weight:700;font-size:14px;cursor:pointer">Imprimir</button></div>`;
+
+/**
+ * Escreve o DANFE numa janela já aberta (aberta no clique).
+ * `imprimir`: true (padrão) dispara o diálogo de impressão sozinho ao carregar — reimpressão e o
+ * caminho antigo continuam assim. false: só mostra o DANFE para o operador conferir, com um botão
+ * "Imprimir" na tela (ele decide se e quando imprime).
+ */
+export function escreverDanfeNfe(janela, d, { imprimir = true } = {}) {
+  const barra = imprimir ? "" : BARRA_VISUALIZAR;
+  const script = imprimir ? `<script>window.onload=function(){window.print();}</scr` + `ipt>` : "";
   janela.document.open();
-  janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>NF-e ${esc(d.numero)}</title><style>${CSS_DANFE_NFE}</style></head><body>${htmlDanfeNfe(d)}<script>window.onload=function(){window.print();}</scr` + `ipt></body></html>`);
+  janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>NF-e ${esc(d.numero)}</title><style>${CSS_DANFE_NFE}@media print{.pp-barra{display:none}}</style></head><body>${barra}${htmlDanfeNfe(d)}${script}</body></html>`);
   janela.document.close();
 }

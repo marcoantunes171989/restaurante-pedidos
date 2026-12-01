@@ -81,7 +81,9 @@ describe("PDV: fechar a conta e a NFC-e", () => {
     expect(tela).toContain("Venda conferida");
     expect(tela).toContain("Dados fiscais conferidos");
     expect(tela).toContain("Numeração reservada (nº 7)");
-    expect(tela).toContain("Imprimir cupom");
+    expect(tela).toContain("Deseja visualizar o cupom?");
+    expect(tela).toContain("Sim, visualizar");
+    expect(tela).toContain("Não, só salvar");
   });
   it("cadastro em memória VELHO (simulação) mas o banco já está em homologação: relê na hora e emite", async () => {
     const velho = { lojaId: 9, nfceHabilitada: true, nfeHabilitada: false, nfceAmbiente: "simulacao" };
@@ -196,7 +198,7 @@ describe("PDV: a nota só sai no fechamento, com o valor total coberto (conta di
 
 // NFC-e: a janela de impressão abre no clique de pagar e a nota imprime SOZINHA assim que a SEFAZ autoriza.
 vi.mock("qrcode", () => ({ default: { toDataURL: async () => "data:image/png;base64,AAAA" } }));
-describe("PDV: impressão imediata da NFC-e", () => {
+describe("PDV: visualizar o DANFE/cupom sob demanda (não abre sozinho)", () => {
   const DANFE = { numero: 7, serie: 1, chave: "3".repeat(44), urlChave: "https://www.nfce.fazenda.sp.gov.br/consulta", dhEmi: "2026-11-20T15:00:00Z", homologacao: true, qrCode: "https://qr", emitente: { cnpj: "44422195000133", nome: "Burger Station", endereco: "Rua A, 1" },
     itens: [{ cProd: "45", xProd: "X-Salada", qCom: 2, uCom: "UN", vUnCom: 25.9, vProd: 51.8 }], totais: { qtdItens: 1, vProd: 51.8, vNF: 56.98 }, pagamentos: [{ tPag: "01", vPag: 56.98 }], troco: 0, protocolo: { nProt: "135", dhRecbto: "2026-11-20T15:00:05Z" }, consumidor: null };
   let janela, abertas;
@@ -212,22 +214,35 @@ describe("PDV: impressão imediata da NFC-e", () => {
   };
   const emit = () => ({ ...EMIT_COMPLETO, lojaId: 9, nfceHabilitada: true, nfeHabilitada: false, nfceAmbiente: "homologacao" });
 
-  it("autorizada: abre UMA janela no clique e imprime o cupom da NFC-e na hora, sem o operador clicar de novo", async () => {
-    await fecharConta({ emitenteFiscal: emit(), supabase: supabaseCom(EMIT_BANCO_HML), fetchFn: resposta({ ok: true, situacao: "autorizada", numero: 7 }) });
+  it("autorizada: não abre janela sozinha; ao clicar 'Sim, visualizar', mostra o cupom sem imprimir sozinho", async () => {
+    const { tela } = await fecharConta({ emitenteFiscal: emit(), supabase: supabaseCom(EMIT_BANCO_HML), fetchFn: resposta({ ok: true, situacao: "autorizada", numero: 7 }) });
+    expect(abertas).toBe(0); // nada abre sozinho ao fechar a conta
+    expect(tela).toContain("Deseja visualizar o cupom?");
+    const visualizar = [...el.querySelectorAll("button")].find((b) => (b.textContent || "").trim() === "Sim, visualizar");
+    await act(async () => { visualizar.click(); });
+    await esperar();
     expect(abertas).toBe(1);
     expect(chamadas).toContain("fetch:/api/fiscal-emitir:danfe");
     const html = janela.escritos.join("");
-    expect(html).toContain("Emitindo a nota fiscal");
     expect(html).toContain("Documento Auxiliar da Nota Fiscal de Consumidor Eletrônica");
-    expect(html).toContain("window.print()"); // imprime assim que a janela carrega
+    expect(html).not.toContain("window.onload"); // só visualização: não dispara a impressão sozinho ao carregar
+    expect(html).toContain('onclick="window.print()"'); // botão na tela: o operador decide se e quando imprime
     expect(html).toContain("QR Code da NFC-e");
-    expect(janela.closed).toBe(false);
+    expect(el.textContent).toContain("cupom aberto para visualização");
   });
-  it("rejeitada pela SEFAZ: não imprime nada e a janela em branco é fechada (o aviso na tela explica o motivo)", async () => {
+  it("'Não, só salvar': não abre nenhuma janela e confirma que a nota já está salva", async () => {
+    const { tela } = await fecharConta({ emitenteFiscal: emit(), supabase: supabaseCom(EMIT_BANCO_HML), fetchFn: resposta({ ok: true, situacao: "autorizada", numero: 7 }) });
+    expect(tela).toContain("Deseja visualizar o cupom?");
+    const salvar = [...el.querySelectorAll("button")].find((b) => (b.textContent || "").trim() === "Não, só salvar");
+    await act(async () => { salvar.click(); });
+    expect(abertas).toBe(0);
+    expect(el.textContent).toContain("Nota salva. Veja em Fiscal › Notas Emitidas quando quiser imprimir.");
+  });
+  it("rejeitada pela SEFAZ: não abre nada nem pergunta (a tela explica o motivo)", async () => {
     const { tela } = await fecharConta({ emitenteFiscal: emit(), supabase: supabaseCom(EMIT_BANCO_HML), fetchFn: resposta({ ok: false, situacao: "rejeitada", cStat: 373, xMotivo: "Rejeição: teste" }) });
-    expect(abertas).toBe(1);
+    expect(abertas).toBe(0);
     expect(chamadas).not.toContain("fetch:/api/fiscal-emitir:danfe");
-    expect(janela.closed).toBe(true);
+    expect(tela).not.toContain("Deseja visualizar");
     expect(tela).toContain("rejeitada");
   });
   it("loja sem emissão ligada: nem abre a janela", async () => {
