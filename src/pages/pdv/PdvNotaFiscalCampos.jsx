@@ -4,6 +4,7 @@ import { buscarEnderecoPorCep } from "../../lib/fiscal/cep";
 import { tipoDaNota } from "../../lib/fiscal/emissaoPdv";
 import { completarComEnderecoDoPedido, enderecoEmLinha } from "../../lib/enderecoEntrega";
 import { normalizarEntregaNfce, problemaMarketplace, temTerceiro } from "../../lib/fiscal/entregaNfce";
+import { consultarCnpj } from "../../lib/cnpjLookup";
 
 const campo = "min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm text-[var(--pp-text)] focus:border-[#012E46] focus:outline-none";
 const rotulo = "text-[11px] font-bold uppercase tracking-wide text-[var(--pp-text-muted)]";
@@ -47,6 +48,7 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
   const cfgEntrega = normalizarEntregaNfce(entregaConfig);
   const marketplaces = cfgEntrega.marketplaces.filter((m) => !problemaMarketplace(m));
   const [cepEstado, setCepEstado] = useState({ buscando: false, erro: "" });
+  const [cnpjEstado, setCnpjEstado] = useState({ buscando: false, erro: "", aviso: "" });
   const muda = (k) => (e) => onChange({ ...valor, [k]: e.target.value });
   const nfce = tipo === "nfce";
   const nfe = tipo === "nfe";
@@ -60,16 +62,49 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
     onChange({ ...valor, ...Object.fromEntries(Object.entries(r.ender).filter(([, v]) => v)) });
   }
 
+  // Cadastro completo pelo CNPJ (Receita Federal via BrasilAPI, mesma fonte de Configurações › Dados
+  // da Empresa): preenche razão social e endereço do DESTINATÁRIO, para o operador não digitar tudo à mão.
+  async function buscarCnpjDados() {
+    setCnpjEstado({ buscando: true, erro: "", aviso: "" });
+    const r = await consultarCnpj(valor.documento);
+    if (!r.ok) { setCnpjEstado({ buscando: false, erro: r.motivo, aviso: "" }); return; }
+    const c = r.dados.campos;
+    setCnpjEstado({
+      buscando: false, erro: "",
+      aviso: r.dados.situacao.descricao && !r.dados.situacao.ativa
+        ? `Situação cadastral na Receita: ${r.dados.situacao.descricao}. A SEFAZ não autoriza nota para CNPJ que não está ativo.` : "",
+    });
+    onChange({
+      ...valor,
+      ...Object.fromEntries(Object.entries({
+        nome: r.dados.nome, CEP: c.cep, xLgr: c.logradouro, nro: c.numero, xCpl: c.complemento,
+        xBairro: c.bairro, xMun: c.municipio, UF: c.uf, cMun: c.codigoMunicipioIbge, fone: c.telefoneFiscal,
+      }).filter(([, v]) => v)),
+    });
+  }
+
   return (
     <fieldset className="mt-4 rounded-2xl border border-[var(--pp-border)] p-3">
       <legend className="px-1 text-xs font-black text-[var(--pp-text)]">Nota fiscal</legend>
       <SeletorTipoNota selecionado={tipo} onSelecionar={escolher} ajudas={ajudas} tipos={permiteBalcao ? ["balcao", "nfce", "nfe"] : ["nfce", "nfe"]}
         bloqueados={{ ...(nfceDisponivel ? {} : { nfce: "NFC-e desligada para esta empresa." }), ...(nfeDisponivel ? {} : { nfe: "NF-e desligada para esta empresa." }) }} />
       {tipo !== "balcao" && (
-        <label className="mt-2 block">
-          <span className={rotulo}>{nfe ? "CNPJ da empresa (obrigatório)" : entrega ? "CPF/CNPJ do cliente (obrigatório na entrega)" : "CPF/CNPJ na nota (opcional)"}</span>
-          <input className={campo} inputMode="text" autoComplete="off" value={valor.documento} onChange={muda("documento")} placeholder="Só números" />
-        </label>
+        <div className="mt-2">
+          <label className="block">
+            <span className={rotulo}>{nfe ? "CNPJ da empresa (obrigatório)" : entrega ? "CPF/CNPJ do cliente (obrigatório na entrega)" : "CPF/CNPJ na nota (opcional)"}</span>
+            <div className={nfe ? "flex gap-2" : undefined}>
+              <input className={campo} inputMode="text" autoComplete="off" value={valor.documento} onChange={muda("documento")} placeholder="Só números" />
+              {nfe && (
+                <button type="button" onClick={buscarCnpjDados} disabled={cnpjEstado.buscando} className="min-h-11 shrink-0 whitespace-nowrap rounded-xl bg-[#012E46] px-3 text-sm font-black text-white disabled:opacity-60">
+                  {cnpjEstado.buscando ? "Buscando…" : "Buscar CNPJ"}
+                </button>
+              )}
+            </div>
+          </label>
+          {nfe && <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">Busca o cadastro completo (razão social e endereço) na Receita Federal.</p>}
+          {cnpjEstado.erro && <p role="status" className="mt-1 text-xs font-semibold text-[#B42318]">{cnpjEstado.erro}</p>}
+          {cnpjEstado.aviso && <p role="status" className="mt-1 text-xs font-semibold text-[#B54708]">{cnpjEstado.aviso}</p>}
+        </div>
       )}
       {entregaDisponivel && nfce && (
         <label className="mt-2 flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--pp-text-body)]">
