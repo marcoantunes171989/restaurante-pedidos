@@ -161,9 +161,11 @@ async function enviar(cfg: { loja_id: number; instancia: string; ritmo?: string 
   }
 }
 
-// Áudio do cliente → texto (só com serviço de transcrição configurado: OPENAI_API_KEY).
+// Áudio do cliente → texto. Serviço compatível com a API de transcrição da OpenAI:
+// Whisper no servidor da loja (STT_URL + STT_API_KEY + STT_MODELO) ou a própria
+// OpenAI (OPENAI_API_KEY). Sem chave, o robô pede para o cliente escrever.
 async function transcreverMensagem(instancia: string, messageId: string) {
-  const chave = env("OPENAI_API_KEY");
+  const chave = env("STT_API_KEY") || env("OPENAI_API_KEY");
   if (!chave || !messageId) return null;
   const midia = await evolution().baixarMidia(instancia, messageId).catch(() => null);
   return await transcreverAudio({ base64: midia?.base64, mimetype: midia?.mimetype, apiKey: chave, url: env("STT_URL") || undefined, modelo: env("STT_MODELO") || undefined });

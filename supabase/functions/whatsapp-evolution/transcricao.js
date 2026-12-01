@@ -3,8 +3,10 @@
 //
 //  A IA de atendimento (Claude) não ouve áudio; a transcrição é feita por um
 //  serviço de fala-para-texto compatível com a API de transcrição da OpenAI
-//  (Whisper). Só funciona se OPENAI_API_KEY estiver nos segredos da função
-//  (opcionalmente STT_URL / STT_MODELO para outro provedor compatível).
+//  (Whisper). Padrão do Pedido Prime: Whisper rodando no servidor da loja
+//  (container "speaches" ao lado da Evolution, publicado no Tailscale Funnel
+//  em /stt) — segredos STT_URL, STT_API_KEY e STT_MODELO. Alternativa: a
+//  própria OpenAI (só OPENAI_API_KEY).
 //  Sem a chave, o atendimento pede gentilmente para o cliente escrever.
 // ════════════════════════════════════════════════════════════
 
