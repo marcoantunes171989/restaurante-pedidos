@@ -1,40 +1,15 @@
 import React from "react";
-import { Pin, PinOff, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { PanelLeftOpen } from "lucide-react";
 import { LogoPP } from "../BrandLogo.jsx";
 import { menuComConfiguracoesAgrupadas } from "../../lib/centralConfiguracoes.js";
 import { abrirOperacaoMobile } from "../../lib/operacaoMobileNav";
 import { ADMIN_COZINHA_NAV } from "../../lib/adminCozinhaNav";
 
 // ════════════════════════════════════════════════════════════
-//  Menu lateral do painel: preferências (grupos fixos / recolher) e a
-//  faixa só de ícones do menu recolhido no computador.
+//  Menu lateral do painel: a faixa só de ícones do menu recolhido
+//  no computador (o botão de recolher fica no cabeçalho do menu).
 // ════════════════════════════════════════════════════════════
 const cxSidebar = (...c) => c.filter(Boolean).join(" ");
-
-// Preferências discretas do menu: manter os grupos abertos (fixo) e, no
-// computador, recolher o menu para a faixa só de ícones.
-export function SidebarPreferencias({ fixo, onAlternarFixo, onRecolher }) {
-  return (
-    <div className="flex items-center gap-1 border-b border-white/10 px-3 py-1.5">
-      <button type="button" onClick={onAlternarFixo} aria-pressed={fixo} data-testid="menu-fixo"
-        title={fixo ? "Grupos fixos: ficam abertos. Toque para voltar a abrir um por vez." : "Toque para manter os grupos do menu sempre abertos"}
-        className={cxSidebar("flex min-h-[30px] min-w-0 flex-1 items-center gap-1.5 rounded-lg px-2 text-[11px] font-medium transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/80",
-          fixo ? "text-white/85 hover:bg-white/[0.06]" : "text-white/55 hover:bg-white/[0.06] hover:text-white/80")}>
-        {fixo ? <Pin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <PinOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-        <span className="truncate">{fixo ? "Grupos fixos" : "Fixar grupos"}</span>
-        <span className={cxSidebar("relative ml-auto h-3.5 w-6 shrink-0 rounded-full transition-colors", fixo ? "bg-[#5E8C31]" : "bg-white/20")} aria-hidden="true">
-          <span className={cxSidebar("absolute top-0.5 h-2.5 w-2.5 rounded-full bg-white transition-all", fixo ? "left-[11px]" : "left-0.5")} />
-        </span>
-      </button>
-      {onRecolher && (
-        <button type="button" onClick={onRecolher} aria-label="Recolher menu lateral" title="Recolher menu (mostra só os ícones)" data-testid="menu-recolher"
-          className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/80">
-          <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
-        </button>
-      )}
-    </div>
-  );
-}
 
 // Menu recolhido (computador): faixa estreita só com os ícones, separados por
 // grupo; o nome aparece ao passar o mouse. O primeiro botão expande de novo.

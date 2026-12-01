@@ -93,10 +93,10 @@ import {
   podeMontarPainelCozinha,
 } from "./lib/lojaContextoStorage";
 import { statusAssinatura, getCurrentCompanyPlan, modulosDoPlano, MODULOS_LABEL, canAccessModule, getBlockedModuleMessage, bloqueioAcessoEmpresa, avisoPagamentoPendente } from "./lib/plans";
-import { usePreferenciasMenu, alternarGrupo, abrirGrupoAtivo } from "./lib/menuLateralPreferencias";
+import { usePreferenciasMenu } from "./lib/menuLateralPreferencias";
 import { numeroPedido, pedidoDoWhatsapp } from "./lib/numeroPedido";
 import SeloWhatsapp from "./components/orders/SeloWhatsapp";
-import { SidebarPreferencias, SidebarTrilho } from "./components/admin/MenuLateral";
+import { SidebarTrilho } from "./components/admin/MenuLateral";
 import {
   ACESSO_COZINHA, ADMIN_COZINHA_NAV, aoAcionarCozinhaAdmin, decidirAcessoCozinhaAdmin,
   filtrarBuscaTelas, montarContextoPlanoCozinha, montarSecoesBuscaAdmin, resolverRotaAdminCozinha,
@@ -178,7 +178,7 @@ import TabletOrderTrackingDrawer from "./components/tablet/TabletOrderTrackingDr
 import PainelDetalhe from "./components/ModalCentral.jsx";
 import { marcarCargaInicial } from "./lib/tempoReal.js";
 import preguicoso from "./components/preguicoso.jsx";
-import { CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, History, Unlock, Smartphone, Globe, Trash2, RefreshCw, Pencil, Scale, Compass, Monitor, Shuffle } from "lucide-react";
+import { CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, History, Unlock, Smartphone, Globe, Trash2, RefreshCw, Pencil, Scale, Compass, Monitor, Shuffle, PanelLeftClose } from "lucide-react";
 
 export const fallbackImage = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80";
 
@@ -7599,7 +7599,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
 
 // Cabeçalho: marca + subtítulo de contexto. `onClose` (opcional) mostra o
 // botão de fechar — usado só no drawer mobile.
-function SidebarHeader({ subtitulo, onClose }) {
+function SidebarHeader({ subtitulo, onClose, onRecolher }) {
   return (
     <div className="flex items-center gap-2.5 border-b border-white/10 px-4 py-3">
       <LogoPP size={34} />
@@ -7607,6 +7607,12 @@ function SidebarHeader({ subtitulo, onClose }) {
         <p className="text-[13px] font-black leading-tight truncate"><span className="text-white">PEDIDO</span> <span className="text-[var(--pp-primary)]">PRIME</span></p>
         <p className="text-[10.5px] text-white/70 truncate">{subtitulo}</p>
       </div>
+      {onRecolher && (
+        <button type="button" onClick={onRecolher} aria-label="Recolher menu lateral" title="Recolher menu (mostra só os ícones)" data-testid="menu-recolher"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/80">
+          <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+        </button>
+      )}
       {onClose && (
         <button onClick={onClose} aria-label="Fechar menu"
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-white/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-nav-accent)]">✕</button>
@@ -7663,23 +7669,16 @@ const SidebarSubItem = React.memo(function SidebarSubItem({ label, selected, onC
 });
 const cxSidebar = (...c) => c.filter(Boolean).join(" ");
 
-// Grupo do menu (Visão Geral, Operação…): só um fica aberto por vez. A altura
-// anima pela grade (0fr → 1fr), sem medir nada em JavaScript.
-function SidebarSection({ titulo, aberto, temAtivo, onAlternar, children }) {
+// Grupo do menu (Visão Geral, Operação…): sempre aberto, sem seta. O nome do
+// grupo é um título em negrito, com respiro acima — os grupos ficam separados
+// pelo espaço, não por caixas.
+function SidebarSection({ titulo, children }) {
   const id = React.useId();
   return (
-    <div>
-      <button type="button" onClick={onAlternar} aria-expanded={aberto} aria-controls={id}
-        className="flex min-h-[38px] w-full items-center gap-2 rounded-xl px-3 text-left text-[10.5px] font-semibold uppercase tracking-widest transition-colors duration-200 hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/80"
-        style={{ color: aberto || temAtivo ? "#FFFFFF" : "rgba(255,255,255,0.66)", background: aberto ? "rgba(255,255,255,0.05)" : undefined }}>
-        <span className="min-w-0 flex-1 truncate">{titulo}</span>
-        {!aberto && temAtivo && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#F38525]" aria-hidden="true" />}
-        <ChevronDown className={cxSidebar("h-4 w-4 shrink-0 transition-transform duration-300", aberto && "rotate-180")} aria-hidden="true" />
-      </button>
-      <div id={id} className="pp-grupo" data-aberto={aberto ? "true" : "false"} inert={!aberto}>
-        <div><div className="space-y-0.5 py-1">{children}</div></div>
-      </div>
-    </div>
+    <section aria-labelledby={id} className="pt-5 first:pt-1">
+      <h3 id={id} className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-[0.12em] text-white">{titulo}</h3>
+      <div className="space-y-1">{children}</div>
+    </section>
   );
 }
 
@@ -7741,20 +7740,12 @@ function AdminUserActions({ currentUser, isSuperAdmin, lojaInfo, onSair }) {
 
 // Menu de navegação — monta as seções a partir de SidebarSection + SidebarItem
 // (nenhum outro componente deve renderizar itens de menu fora deste par).
-function SidebarNavItems({ menu, ativo, setAdminSection, canAccessModule, assinaturaAtual, planoAtual, planoModulos, isSuperAdmin, onNavigate, irParaCozinha, relatorioSub = "geral", onRelatorioSubChange = () => {}, fixo = true }) {
+function SidebarNavItems({ menu, ativo, setAdminSection, canAccessModule, assinaturaAtual, planoAtual, planoModulos, isSuperAdmin, onNavigate, irParaCozinha, relatorioSub = "geral", onRelatorioSubChange = () => {} }) {
   const grupos = menuComConfiguracoesAgrupadas(menu);
-  const contem = (g) => g.itens.some((i) => i.id === ativo || !!i.tambem?.includes(ativo));
-  const grupoAtivo = grupos.find(contem)?.grupo ?? grupos[0]?.grupo;
-  // Menu fixo: todos os grupos começam abertos e não recolhem sozinhos.
-  // Menu não fixo: acordeão (um grupo aberto por vez), como antes.
-  const [abertos, setAbertos] = useState(() => (fixo ? new Set(grupos.map((g) => g.grupo)) : new Set([grupoAtivo])));
-  // Ao navegar (busca rápida, atalhos) ou trocar o modo, o grupo da tela atual fica aberto.
-  useEffect(() => { setAbertos((atual) => abrirGrupoAtivo(atual, grupoAtivo, fixo)); }, [grupoAtivo, fixo]);
   return (
-    <nav className="scrollbar-none flex-1 overflow-y-auto overscroll-contain px-2.5 py-2 space-y-1" aria-label="Navegação principal">
+    <nav className="scrollbar-none flex-1 overflow-y-auto overscroll-contain px-3 pb-4 pt-3" aria-label="Navegação principal">
       {grupos.map((g) => (
-        <SidebarSection key={g.grupo} titulo={g.grupo} aberto={abertos.has(g.grupo)} temAtivo={contem(g)}
-          onAlternar={() => setAbertos((atual) => alternarGrupo(atual, g.grupo, fixo))}>
+        <SidebarSection key={g.grupo} titulo={g.grupo}>
           {g.itens.map((it) => {
             const sel = ativo === it.id || !!it.tambem?.includes(ativo);
             const bloq = !canAccessModule(it.id, { assinatura: assinaturaAtual, plano: planoAtual, planoModulos, isSuperAdmin });
@@ -8009,7 +8000,7 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
             onExpandir={prefMenu.alternarRecolhido} onBuscar={() => setCmdOpen(true)} />
         ) : (
           <>
-            <SidebarHeader subtitulo={isSuperAdmin ? "Administrador geral" : (lojaInfo ? lojaInfo.nome : "Painel gerencial")} />
+            <SidebarHeader subtitulo={isSuperAdmin ? "Administrador geral" : (lojaInfo ? lojaInfo.nome : "Painel gerencial")} onRecolher={prefMenu.alternarRecolhido} />
             {isSuperAdmin && (
               <div className="border-b border-white/10 px-3 py-2">
                 <label className="mb-1 block text-[9.5px] font-bold uppercase tracking-widest text-white/55">Empresa em foco</label>
@@ -8017,10 +8008,9 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
               </div>
             )}
             {buscaRapida()}
-            <SidebarPreferencias fixo={prefMenu.fixo} onAlternarFixo={prefMenu.alternarFixo} onRecolher={prefMenu.alternarRecolhido} />
-            <SidebarNavItems key={prefMenu.fixo ? "fixo" : "acordeao"} menu={menu} ativo={ativo} setAdminSection={setAdminSection} canAccessModule={canAccessModule}
+            <SidebarNavItems menu={menu} ativo={ativo} setAdminSection={setAdminSection} canAccessModule={canAccessModule}
               assinaturaAtual={assinaturaAtual} planoAtual={planoAtual} planoModulos={planoModulos} isSuperAdmin={isSuperAdmin} irParaCozinha={irParaCozinha}
-              relatorioSub={relatorioSub} onRelatorioSubChange={onRelatorioSubChange} fixo={prefMenu.fixo} />
+              relatorioSub={relatorioSub} onRelatorioSubChange={onRelatorioSubChange} />
           </>
         )}
       </aside>
@@ -8036,11 +8026,10 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
           </div>
         )}
         {buscaRapida(() => { setCmdOpen(true); setMenuMobileAberto(false); })}
-        <SidebarPreferencias fixo={prefMenu.fixo} onAlternarFixo={prefMenu.alternarFixo} />
-        <SidebarNavItems key={prefMenu.fixo ? "fixo" : "acordeao"} menu={menu} ativo={ativo} setAdminSection={setAdminSection} canAccessModule={canAccessModule}
+        <SidebarNavItems menu={menu} ativo={ativo} setAdminSection={setAdminSection} canAccessModule={canAccessModule}
           assinaturaAtual={assinaturaAtual} planoAtual={planoAtual} planoModulos={planoModulos} isSuperAdmin={isSuperAdmin}
           onNavigate={() => setMenuMobileAberto(false)} irParaCozinha={irParaCozinha}
-          relatorioSub={relatorioSub} onRelatorioSubChange={onRelatorioSubChange} fixo={prefMenu.fixo} />
+          relatorioSub={relatorioSub} onRelatorioSubChange={onRelatorioSubChange} />
       </MobileAdminDrawer>
 
       {/* ── Conteúdo ─────────────────────────────────────────── */}
