@@ -38,12 +38,20 @@ export const whatsappAutomaticoApi = {
     const base = "id, jid, telefone, nome, nome_preferido, humano_ate, ultima_msg_em, nao_lidas, ultima_previa, ultima_direcao, precisa_equipe, precisa_equipe_motivo, link_enviado_em";
     const consultar = (campos) => supabase.from("tab_whatsapp_conversa").select(campos)
       .eq("loja_id", lojaId).order("ultima_msg_em", { ascending: false }).limit(limite);
-    // link_aberto_em vem da migration 249; sem ela, segue sem a informação de abertura.
-    let { data, error } = await consultar(`${base}, link_aberto_em`);
+    // link_aberto_em vem da 249 e localizacao da 251; sem elas, segue sem essas informações.
+    let { data, error } = await consultar(`${base}, link_aberto_em, localizacao`);
+    if (error && /localizacao|42703/.test(`${error.code} ${error.message}`)) ({ data, error } = await consultar(`${base}, link_aberto_em`));
     if (error && /link_aberto_em|42703/.test(`${error.code} ${error.message}`)) ({ data, error } = await consultar(base));
     if (error) throw error;
     return data || [];
   },
+  // "De onde o cliente fala" (migration 251): a loja só LÊ; quem libera é o super admin.
+  exibirOrigem: async (lojaId) => {
+    const { data, error } = await supabase.from("tab_whatsapp_config").select("exibir_origem_cliente").eq("loja_id", lojaId).maybeSingle();
+    if (error) return false; // sem a 251 (ou sem permissão) = bloqueado
+    return data?.exibir_origem_cliente === true;
+  },
+  definirExibirOrigem: async (lojaId, liberado) => (await chamar("exibir_origem", lojaId, { liberado: Boolean(liberado) }))?.liberado === true,
   contarNaoLidas: async (lojaId) => {
     const { data, error } = await supabase
       .from("tab_whatsapp_conversa")
@@ -57,7 +65,7 @@ export const whatsappAutomaticoApi = {
   mensagensDaConversa: async (conversaId, limite = 150) => {
     const { data, error } = await supabase
       .from("tab_whatsapp_mensagem")
-      .select("id, direcao, origem, texto, pedido_id, criado_em")
+      .select("id, direcao, origem, texto, pedido_id, criado_em, evolution_id")
       .eq("conversa_id", conversaId)
       .order("criado_em", { ascending: false })
       .limit(limite);

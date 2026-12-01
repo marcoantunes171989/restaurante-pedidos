@@ -358,9 +358,14 @@ async function webhookEvolution(req: Request, url: URL) {
 
   const nova = await registrarMensagem({
     loja_id: lojaId, conversa_id: conversa.id, direcao: "entrada", origem: "cliente",
-    texto: audio ? `🎤 ${texto}` : (texto || `[${ev.midia || "mídia"}]`), evolution_id: ev.id || null,
+    texto: audio ? `🎤 ${texto}` : (texto || (ev.localizacao ? "📍 Localização compartilhada" : `[${ev.midia || "mídia"}]`)), evolution_id: ev.id || null,
   });
   if (!nova) return json({ ok: true, repetido: true });
+  // Localização compartilhada pelo cliente (migration 251): só é guardada se o
+  // super admin liberou a exibição para esta loja (LGPD — minimização).
+  if (ev.localizacao && cfg.exibir_origem_cliente === true) {
+    await admin.from("tab_whatsapp_conversa").update({ localizacao: { ...ev.localizacao, em: new Date().toISOString() } }).eq("id", conversa.id);
+  }
 
   const agora = new Date();
   const anterior = conversa.ultima_msg_em;
@@ -865,6 +870,19 @@ async function painel(req: Request, body: Record<string, any>) {
       await admin.from("tab_whatsapp_conversa").update({ precisa_equipe: false }).eq("id", conversa.id);
       await registrarMensagem({ loja_id: lojaId, conversa_id: conversa.id, direcao: "saida", origem: "sistema", texto: "✓ Assunto resolvido pela equipe" });
       return json({ ok: true });
+    }
+    case "exibir_origem": {
+      // "De onde o cliente fala" (migration 251): só o administrador geral libera/bloqueia.
+      const { data: superAdmin } = await comoUsuario.rpc("app_is_super");
+      if (superAdmin !== true) return json({ error: "Só o administrador geral pode liberar esta opção." }, 403);
+      const cfg = await lerConfig(lojaId);
+      if (!cfg) return json({ error: "Esta loja ainda não configurou o WhatsApp." }, 400);
+      const liberado = body.liberado === true;
+      const { error } = await admin.from("tab_whatsapp_config").update({ exibir_origem_cliente: liberado, atualizado_em: new Date().toISOString() }).eq("loja_id", lojaId);
+      if (error) return json({ error: /exibir_origem_cliente|42703/.test(`${error.code} ${error.message}`) ? "Falta a atualização 251 do banco neste ambiente." : error.message }, 400);
+      // Bloqueou: apaga as localizações guardadas desta loja (LGPD — minimização).
+      if (!liberado) await admin.from("tab_whatsapp_conversa").update({ localizacao: null }).eq("loja_id", lojaId).not("localizacao", "is", null);
+      return json({ ok: true, liberado });
     }
     case "marcar_lida": {
       const conversa = await conversaDaLoja(body.conversa_id);

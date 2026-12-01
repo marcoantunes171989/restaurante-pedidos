@@ -111,4 +111,32 @@ describe("helpers do atendimento", () => {
     expect(atendenteAssumiu({ humano_ate: "2020-01-01T00:00:00Z" })).toBe(false);
     expect(atendenteAssumiu({})).toBe(false);
   });
+
+  describe('de onde o cliente fala (migration 251)', () => {
+    const msgs = async () => [{ id: 10, direcao: 'entrada', origem: 'cliente', texto: 'Oi', evolution_id: '3A0123456789ABCDEF01', criado_em: new Date().toISOString() }];
+    it('bloqueado por padrão: não mostra aparelho nem região', async () => {
+      await montar({ api: apiFalsa({ mensagensDaConversa: vi.fn(msgs) }) });
+      await act(async () => { botao('Maria Souza').click(); });
+      expect(container.querySelector('[data-testid="origem-cliente"]')).toBeNull();
+      expect(container.textContent).not.toContain('iPhone');
+    });
+    it('liberado pelo super admin: mostra aparelho e região pelo DDD', async () => {
+      await montar({ api: apiFalsa({ mensagensDaConversa: vi.fn(msgs), exibirOrigem: vi.fn(async () => true) }) });
+      await act(async () => { botao('Maria Souza').click(); });
+      const bloco = container.querySelector('[data-testid="origem-cliente"]');
+      expect(bloco.textContent).toContain('iPhone');
+      expect(bloco.textContent).toContain('Presidente Prudente e região · SP');
+      expect(bloco.textContent).toContain('só aparece se o cliente compartilhar');
+      expect(container.querySelector('[data-testid="origem-resumo"]').textContent).toContain('iPhone · SP');
+    });
+  });
+
+  it('erro ao carregar mostra aviso e tenta de novo', async () => {
+    const status = vi.fn().mockRejectedValueOnce(new Error('Servidor fora do ar')).mockResolvedValue({ config: cfgConectado });
+    await montar({ api: apiFalsa({ status }) });
+    expect(container.textContent).toContain('Servidor fora do ar');
+    await act(async () => { botao('Tentar de novo').click(); });
+    await act(async () => {});
+    expect(container.textContent).toContain('Atendimento WhatsApp');
+  });
 });

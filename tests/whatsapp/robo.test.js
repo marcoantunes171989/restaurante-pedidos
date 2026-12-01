@@ -241,3 +241,19 @@ describe("pagamento pendente (retirada/entrega)", () => {
     expect(textoLembretePagamento({ pedido: base, loja, modelos: { pagamento_pendente: "Pague {valor}, {cliente}." } })).toBe("Pague R$ 25,00, Marco.");
   });
 });
+
+describe("lerWebhook — localização compartilhada (migration 251)", () => {
+  const corpo = (message) => ({ event: "messages.upsert", instance: "i", data: { key: { remoteJid: "5511987654321@s.whatsapp.net", fromMe: false, id: "3A0123456789ABCDEF01" }, pushName: "Ana", message } });
+  it("extrai coordenada, nome e endereço", () => {
+    const r = lerWebhook(corpo({ locationMessage: { degreesLatitude: -23.5505199, degreesLongitude: -46.6333094, name: "Casa", address: "Rua A, 10" } }));
+    expect(r.localizacao).toEqual({ lat: -23.55052, lng: -46.633309, nome: "Casa", endereco: "Rua A, 10" });
+    expect(r.semTexto).toBe(true);
+  });
+  it("localização em tempo real também vale", () => {
+    expect(lerWebhook(corpo({ liveLocationMessage: { degreesLatitude: -3.7, degreesLongitude: -38.5 } })).localizacao).toMatchObject({ lat: -3.7, lng: -38.5 });
+  });
+  it("texto comum ou coordenada inválida → sem localização", () => {
+    expect(lerWebhook(corpo({ conversation: "oi" })).localizacao).toBeNull();
+    expect(lerWebhook(corpo({ locationMessage: { degreesLatitude: 0, degreesLongitude: 0 } })).localizacao).toBeNull();
+  });
+});

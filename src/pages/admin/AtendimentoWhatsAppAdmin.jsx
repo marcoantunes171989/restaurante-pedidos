@@ -3,6 +3,7 @@ import { numeroPedido } from "../../lib/numeroPedido";
 import {
   whatsappAutomaticoApi, formatarNumeroWhats, ROTULO_ORIGEM, pedidosDaConversa, atendenteAssumiu,
 } from "../../lib/whatsappAutomatico";
+import { origemDoCliente } from "../../lib/origemClienteWhatsapp";
 
 // ════════════════════════════════════════════════════════════
 //  Atendimento WhatsApp (menu lateral → WhatsApp → Atendimento)
@@ -54,9 +55,10 @@ const nomeDe = (c) => c?.nome_preferido || c?.nome || formatarNumeroWhats(c?.tel
 const iniciais = (c) => nomeDe(c).replace(/[^A-Za-zÀ-ÿ0-9 ]/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "?";
 const corAvatar = (c) => CORES_AVATAR[Math.abs(Number(c?.id) || 0) % CORES_AVATAR.length];
 
-const btnPetroleo = "inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl bg-[#012E46] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#023a58] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40";
-const btnClaro = "inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[12.5px] font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40";
-const btnIcone = "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]";
+// Áreas de toque: 44 px no celular/tablet (dedo), 40 px no computador (mouse).
+const btnPetroleo = "inline-flex min-h-[44px] lg:min-h-[40px] items-center justify-center gap-2 rounded-xl bg-[#012E46] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#023a58] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40";
+const btnClaro = "inline-flex min-h-[44px] lg:min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[12.5px] font-semibold text-[var(--pp-text-body)] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(1,46,70,0.04)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40";
+const btnIcone = "inline-flex h-11 w-11 lg:h-10 lg:w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(1,46,70,0.04)]";
 
 function Avatar({ c, tamanho = "h-10 w-10 text-xs" }) {
   return <span className={`flex shrink-0 items-center justify-center rounded-full font-semibold text-white ${tamanho}`} style={{ background: corAvatar(c) }} aria-hidden="true">{iniciais(c)}</span>;
@@ -85,14 +87,14 @@ function Bolha({ m }) {
 // Indicador do topo (contador clicável que vira filtro). Números no padrão do admin (20px).
 function Indicador({ rotulo, valor, detalhe, tom = "neutro", ativo = false, onClick }) {
   const cores = {
-    neutro: "border-[var(--pp-border)] bg-white",
+    neutro: "border-[var(--pp-border)] bg-white shadow-[0_1px_2px_rgba(1,46,70,0.05)]",
     verde: "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.06)]",
     alerta: "border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.07)]",
   }[tom];
   const Tag = onClick ? "button" : "div";
   return (
     <Tag {...(onClick ? { type: "button", onClick, "aria-pressed": ativo } : {})}
-      className={`min-w-[9.5rem] shrink-0 rounded-2xl border px-3.5 py-2.5 text-left transition sm:min-w-0 ${cores} ${onClick ? "hover:shadow-[0_2px_10px_-4px_rgba(1,46,70,0.25)]" : ""} ${ativo ? "ring-2 ring-[#012E46]/70" : ""}`}>
+      className={`min-h-[44px] min-w-[9.5rem] shrink-0 rounded-2xl border px-3.5 py-2.5 text-left transition sm:min-w-0 ${cores} ${onClick ? "hover:shadow-[0_2px_10px_-4px_rgba(1,46,70,0.25)]" : ""} ${ativo ? "ring-2 ring-[#012E46]/70" : ""}`}>
       <span className="block text-[11px] font-semibold text-[var(--pp-text-muted)]">{rotulo}</span>
       <span className="mt-0.5 flex items-baseline gap-1.5">
         <span className="text-[20px] font-semibold leading-none tabular-nums text-[var(--pp-text)]">{valor}</span>
@@ -122,7 +124,61 @@ function situacaoCardapio(c) {
   return { texto: "Ainda não recebeu o link do cardápio", tom: "text-[var(--pp-text-muted)] bg-[rgba(1,46,70,0.05)]", icone: "📋" };
 }
 
-function DadosCliente({ sel, pedidosCliente, ocupado, onEnviarStatus, onResolver }) {
+// "De onde o cliente está falando" (migration 251) — só aparece se o super admin
+// liberou a loja. Mostra apenas o que o WhatsApp realmente informa.
+function OrigemCliente({ origem }) {
+  const [ajuda, setAjuda] = useState(false);
+  if (!origem) return null;
+  const { aparelho, regiao, localizacao } = origem;
+  const linha = "flex items-start gap-2.5 py-2";
+  return (
+    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)]" aria-label="De onde o cliente fala" data-testid="origem-cliente">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">De onde fala</p>
+        <button type="button" onClick={() => setAjuda((v) => !v)} aria-expanded={ajuda}
+          className="-mr-1 inline-flex min-h-[44px] items-center px-1 text-[11px] font-semibold text-[#012E46] underline-offset-2 hover:underline lg:min-h-0">
+          {ajuda ? "Fechar" : "O que dá para saber?"}
+        </button>
+      </div>
+      <div className="divide-y divide-[var(--pp-border)]">
+        <div className={linha}>
+          <span aria-hidden="true" className="text-base leading-5">{aparelho?.icone || "❔"}</span>
+          <p className="min-w-0 text-xs leading-5 text-[var(--pp-text-body)]">
+            <b className="font-semibold text-[var(--pp-text)]">{aparelho?.rotulo || "Ainda sem mensagem do cliente"}</b>
+            {aparelho && <span className="block text-[11px] text-[var(--pp-text-muted)]">{aparelho.detalhe}{aparelho.em ? ` · última mensagem às ${hora(aparelho.em)}` : ""}</span>}
+          </p>
+        </div>
+        <div className={linha}>
+          <span aria-hidden="true" className="text-base leading-5">🗺️</span>
+          <p className="min-w-0 text-xs leading-5 text-[var(--pp-text-body)]">
+            <b className="font-semibold text-[var(--pp-text)]">{regiao ? `${regiao.regiao} · ${regiao.uf}` : "Região não identificada"}</b>
+            <span className="block text-[11px] text-[var(--pp-text-muted)]">{regiao ? `Pelo DDD ${regiao.ddd} do número (onde a linha foi registrada)` : "Número de fora do Brasil ou DDD não reconhecido"}</span>
+          </p>
+        </div>
+        <div className={linha}>
+          <span aria-hidden="true" className="text-base leading-5">📍</span>
+          {localizacao ? (
+            <p className="min-w-0 text-xs leading-5 text-[var(--pp-text-body)]">
+              <b className="font-semibold text-[var(--pp-text)]">{localizacao.nome || "Localização compartilhada"}</b>
+              {localizacao.endereco && <span className="block break-words text-[11px] text-[var(--pp-text-muted)]">{localizacao.endereco}</span>}
+              <a href={localizacao.mapa} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex min-h-[44px] items-center font-semibold text-[#012E46] underline lg:min-h-0">Abrir no mapa ↗</a>
+            </p>
+          ) : (
+            <p className="min-w-0 text-xs leading-5 text-[var(--pp-text-muted)]">Localização exata só aparece se o cliente compartilhar no WhatsApp.</p>
+          )}
+        </div>
+      </div>
+      {ajuda && (
+        <p className="mt-2 rounded-xl bg-[rgba(1,46,70,0.05)] px-3 py-2 text-[11px] leading-5 text-[var(--pp-text-body)]">
+          O WhatsApp informa só o <b>tipo</b> de aparelho (iPhone, Android, Web ou computador). <b>Marca e modelo não são enviados.</b>{" "}
+          A região vem do DDD e pode não ser onde a pessoa está agora. Uso exclusivo da equipe da loja para o atendimento (LGPD).
+        </p>
+      )}
+    </section>
+  );
+}
+
+function DadosCliente({ sel, pedidosCliente, ocupado, onEnviarStatus, onResolver, origem }) {
   const [copiado, setCopiado] = useState(false);
   if (!sel) return <Vazio icone="👤" titulo="Dados do cliente" texto="Abra uma conversa para ver quem é, os pedidos recentes e se já olhou o cardápio." />;
   const cardapio = situacaoCardapio(sel);
@@ -133,7 +189,7 @@ function DadosCliente({ sel, pedidosCliente, ocupado, onEnviarStatus, onResolver
         <Avatar c={sel} tamanho="h-12 w-12 text-sm" />
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{nomeDe(sel)}</p>
-          <button type="button" onClick={copiar} className="text-xs text-[var(--pp-text-muted)] underline-offset-2 hover:underline" title="Copiar telefone">
+          <button type="button" onClick={copiar} className="inline-flex min-h-[44px] items-center text-left text-xs text-[var(--pp-text-muted)] underline-offset-2 hover:underline lg:min-h-0" title="Copiar telefone">
             {formatarNumeroWhats(sel.telefone)} {copiado ? "· copiado ✓" : "· copiar"}
           </button>
         </div>
@@ -144,6 +200,7 @@ function DadosCliente({ sel, pedidosCliente, ocupado, onEnviarStatus, onResolver
       <p className={`flex items-start gap-2 rounded-xl px-3 py-2 text-[11.5px] font-medium leading-5 ${cardapio.tom}`} data-testid="situacao-cardapio">
         <span aria-hidden="true">{cardapio.icone}</span><span>{cardapio.texto}</span>
       </p>
+      <OrigemCliente origem={origem} />
       {sel.precisa_equipe && (
         <div className="rounded-2xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.08)] p-3">
           <p className="text-xs font-semibold text-[#8A4A10]">⚠ Precisa da equipe</p>
@@ -178,6 +235,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
   const [cfg, setCfg] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [conversas, setConversas] = useState([]);
+  const [listaCarregada, setListaCarregada] = useState(false);
   const [selId, setSelId] = useState(null);
   const [mensagens, setMensagens] = useState([]);
   const [texto, setTexto] = useState("");
@@ -187,6 +245,9 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
   const [aviso, setAviso] = useState(null);
   const [nova, setNova] = useState(null); // { numero, nome }
   const [painelCliente, setPainelCliente] = useState(false); // tablet/celular: dados do cliente em painel
+  const [erroCarga, setErroCarga] = useState("");
+  const [tentativa, setTentativa] = useState(0);
+  const [exibirOrigem, setExibirOrigem] = useState(false); // liberado pelo super admin (migration 251)
   const fimRef = useRef(null);
   const areaRef = useRef(null);
   const vivo = useRef(true);
@@ -198,23 +259,29 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
     if (!vivo.current) return;
     const proprio = String(cfg?.numero_conectado || "");
     setConversas(lista.filter((c) => !proprio || c.telefone !== proprio));
+    setListaCarregada(true);
   }, [api, lojaId, cfg?.numero_conectado]);
 
   useEffect(() => {
     vivo.current = true;
     api.status(lojaId)
       .then((r) => { if (vivo.current) setCfg(r?.config || null); })
-      .catch((e) => { if (vivo.current) setAviso({ tipo: "erro", texto: e.message }); })
+      .catch((e) => { if (vivo.current) setErroCarga(e?.message || "Não foi possível falar com o servidor do WhatsApp."); })
       .finally(() => { if (vivo.current) setCarregando(false); });
+    // Sem a 251 ou sem a função na api (prévia/testes) = bloqueado.
+    Promise.resolve(api.exibirOrigem?.(lojaId)).then((v) => { if (vivo.current) setExibirOrigem(v === true); }).catch(() => {});
     return () => { vivo.current = false; };
-  }, [api, lojaId]);
+  }, [api, lojaId, tentativa]);
 
   // Lista e conversa aberta se atualizam sozinhas (só com a aba visível).
   useEffect(() => {
     if (!cfg) return undefined;
     let ativo = true;
+    let primeira = true;
     const tick = async () => {
-      if (document.visibilityState === "hidden") return;
+      // A primeira carga acontece sempre; depois, só atualiza com a aba visível.
+      if (!primeira && document.visibilityState === "hidden") return;
+      primeira = false;
       try {
         await recarregarConversas();
         if (selId && ativo) { const m = await api.mensagensDaConversa(selId); if (ativo && vivo.current) setMensagens(m); }
@@ -290,6 +357,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
     && !["cancelled", "cancelado"].includes(p.status));
   const totalZapHoje = pedidosZapHoje.reduce((s, p) => s + totalPedido(p), 0);
   const pedidosCliente = useMemo(() => pedidosDaConversa(sel, pedidos), [sel, pedidos]);
+  const origem = useMemo(() => origemDoCliente({ config: { exibir_origem_cliente: exibirOrigem }, conversa: sel, mensagens }), [exibirOrigem, sel, mensagens]);
   const assumiu = atendenteAssumiu(sel);
   const respostas = Array.isArray(cfg?.respostas_rapidas) ? cfg.respostas_rapidas : [];
   const podeEscrever = Boolean(sel || nova);
@@ -308,7 +376,27 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
   const resolver = () => executar("resolver", () => api.resolverEquipe(lojaId, sel.id), "Marcado como resolvido.");
 
   if (!lojaId) return null;
-  if (carregando) return <p className="p-6 text-sm text-[var(--pp-text-muted)]">Carregando atendimento…</p>;
+  if (carregando) {
+    return (
+      <main className="flex flex-col gap-3" data-testid="atendimento-whatsapp" aria-busy="true">
+        <span className="sr-only">Carregando atendimento…</span>
+        <div className="h-6 w-48 animate-pulse rounded-lg bg-[var(--pp-bg)]" />
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-16 animate-pulse rounded-2xl bg-[var(--pp-bg)]" />)}</div>
+        <div className="h-[50vh] animate-pulse rounded-[1.5rem] bg-[var(--pp-bg)]" />
+      </main>
+    );
+  }
+
+  if (erroCarga) {
+    return (
+      <main className="mx-auto max-w-xl rounded-[2rem] border border-[rgba(200,30,74,0.25)] bg-white p-6 text-center sm:p-8" data-testid="atendimento-whatsapp">
+        <p className="text-4xl" aria-hidden="true">📡</p>
+        <h2 className="mt-2 text-lg font-semibold text-[var(--pp-text)]">Não foi possível abrir o atendimento</h2>
+        <p role="alert" className="mt-1 text-sm leading-6 text-[var(--pp-text-muted)]">{erroCarga}</p>
+        <button type="button" className={`${btnPetroleo} mt-4`} onClick={() => { setErroCarga(""); setCarregando(true); setTentativa((n) => n + 1); }}>Tentar de novo</button>
+      </main>
+    );
+  }
 
   if (!cfg || cfg.status !== "conectado") {
     return (
@@ -324,8 +412,8 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
 
   return (
     <main className="flex h-[calc(100dvh-7.5rem)] min-h-[480px] flex-col gap-3" data-testid="atendimento-whatsapp">
-      {/* Cabeçalho */}
-      <header className="space-y-3">
+      {/* Cabeçalho — no celular some com a conversa aberta (conversa em tela cheia) */}
+      <header className={`space-y-3 ${podeEscrever ? "hidden md:block" : ""}`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <h2 className="text-lg font-semibold text-[var(--pp-text)]">Atendimento WhatsApp</h2>
@@ -339,7 +427,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
             <button type="button" className={btnClaro} onClick={() => { setNova({ numero: "", nome: "" }); setSelId(null); setMensagens([]); }}>
               <span aria-hidden="true">＋</span><span className="hidden sm:inline">Nova conversa</span><span className="sm:hidden">Nova</span>
             </button>
-            {onIrConfiguracao && <button type="button" className={btnClaro} onClick={onIrConfiguracao} aria-label="Configurações do WhatsApp"><span aria-hidden="true">⚙</span><span className="hidden sm:inline">Configurações</span></button>}
+            {onIrConfiguracao && <button type="button" className={btnClaro} onClick={onIrConfiguracao} aria-label="Configurações do WhatsApp" style={{ minWidth: 44 }}><span aria-hidden="true">⚙</span><span className="hidden sm:inline">Configurações</span></button>}
           </div>
         </div>
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0" aria-label="Resumo do dia">
@@ -351,16 +439,16 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
         </div>
       </header>
 
-      <div className="grid min-h-0 flex-1 overflow-hidden rounded-[1.5rem] border border-[var(--pp-border)] bg-white md:grid-cols-[minmax(260px,320px)_1fr] xl:grid-cols-[320px_1fr_300px]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden rounded-[1.5rem] border border-[var(--pp-border)] bg-white md:grid-cols-[minmax(260px,320px)_1fr] xl:grid-cols-[320px_1fr_300px] 2xl:grid-cols-[360px_1fr_340px]">
         {/* ── Lista de conversas ── */}
         <section className={`min-h-0 flex-col border-r border-[var(--pp-border)] ${podeEscrever ? "hidden md:flex" : "flex"}`} aria-label="Conversas">
           <div className="space-y-2 border-b border-[var(--pp-border)] p-3">
             <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar nome ou telefone" aria-label="Buscar conversa"
-              className="min-h-[40px] w-full rounded-xl border border-[var(--pp-border)] bg-[#F7F9FA] px-3 text-sm outline-none focus:border-[#012E46] focus:bg-white" />
+              type="search" className="min-h-[44px] w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm outline-none shadow-[0_1px_2px_rgba(1,46,70,0.05)] focus:border-[#012E46] lg:min-h-[40px]" />
             <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5" role="tablist" aria-label="Filtrar conversas">
               {FILTROS.map((f) => (
                 <button key={f.id} type="button" role="tab" aria-selected={filtro === f.id} onClick={() => setFiltro(f.id)}
-                  className={`shrink-0 rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition ${filtro === f.id ? "bg-[#012E46] text-white" : f.id === "equipe" && contagem.equipe > 0 ? "border border-[rgba(243,133,37,0.45)] bg-[rgba(243,133,37,0.1)] text-[#8A4A10]" : "border border-[var(--pp-border)] text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]"}`}>
+                  className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-3 text-[11.5px] font-semibold transition lg:min-h-[32px] ${filtro === f.id ? "bg-[#012E46] text-white" : f.id === "equipe" && contagem.equipe > 0 ? "border border-[rgba(243,133,37,0.45)] bg-[rgba(243,133,37,0.1)] text-[#8A4A10]" : "border border-[var(--pp-border)] text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]"}`}>
                   {f.rotulo}{contagem[f.id] > 0 ? ` (${contagem[f.id]})` : ""}
                 </button>
               ))}
@@ -369,7 +457,9 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
           <ul className="flex-1 divide-y divide-[var(--pp-border)] overflow-y-auto">
             {filtradas.length === 0 && (
               <li>
-                {conversas.length === 0
+                {!listaCarregada
+                  ? <Vazio icone="⏳" titulo="Carregando conversas…" />
+                  : conversas.length === 0
                   ? <Vazio icone="💬" titulo="Nenhuma conversa ainda" texto="Quando um cliente mandar mensagem para o WhatsApp da loja, ela aparece aqui." />
                   : <Vazio icone="🔎" titulo="Nada neste filtro" texto="Troque o filtro ou a busca para ver outras conversas." />}
               </li>
@@ -402,7 +492,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
         {/* ── Conversa ── */}
         <section className={`relative min-h-0 flex-col ${podeEscrever ? "flex" : "hidden md:flex"}`} aria-label="Conversa">
           {!podeEscrever ? (
-            <div className="flex flex-1 bg-[#F4F7F9]">
+            <div className="flex flex-1 bg-[rgba(1,46,70,0.035)]">
               <Vazio icone="💬" titulo="Escolha uma conversa" texto="Veja as mensagens, responda pelo WhatsApp da loja ou assuma o atendimento no lugar do robô." />
             </div>
           ) : (
@@ -417,21 +507,26 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
                       className="min-h-[40px] w-36 flex-1 rounded-xl border border-[var(--pp-border)] px-3 text-sm outline-none focus:border-[#012E46] sm:flex-none" />
                   </div>
                 ) : (
-                  <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left xl:pointer-events-none" onClick={() => setPainelCliente(true)} aria-label="Ver dados do cliente">
+                  <button type="button" className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 text-left xl:pointer-events-none" onClick={() => setPainelCliente(true)} aria-label="Ver dados do cliente">
                     <Avatar c={sel} tamanho="h-9 w-9 text-[11px]" />
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-semibold text-[var(--pp-text)]">{nomeDe(sel)}</span>
-                      <span className="block truncate text-[11px] text-[var(--pp-text-muted)]">{assumiu ? `👤 Atendente até ${hora(sel.humano_ate)}` : "🤖 Robô respondendo"}</span>
+                      <span className="block truncate text-[11px] text-[var(--pp-text-muted)]">
+                        {assumiu ? `👤 Atendente até ${hora(sel.humano_ate)}` : "🤖 Robô respondendo"}
+                        {origem && (origem.aparelho || origem.regiao) && (
+                          <span data-testid="origem-resumo">{` · ${[origem.aparelho?.rotulo, origem.regiao?.uf].filter(Boolean).join(" · ")}`}</span>
+                        )}
+                      </span>
                     </span>
                   </button>
                 )}
                 {sel && (
                   <div className="flex shrink-0 rounded-xl border border-[var(--pp-border)] p-0.5" role="group" aria-label="Quem responde esta conversa">
                     <button type="button" disabled={!!ocupado || !assumiu} onClick={() => executar("devolver", () => api.devolver(lojaId, sel.id), "O robô voltou a responder esta conversa.")}
-                      className={`rounded-lg px-2.5 py-1.5 text-[11.5px] font-semibold transition ${!assumiu ? "bg-[#012E46] text-white" : "text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.05)]"}`}
+                      className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-2.5 text-[11.5px] font-semibold transition lg:min-h-[32px] lg:min-w-0 ${!assumiu ? "bg-[#012E46] text-white" : "text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.05)]"}`}
                       aria-pressed={!assumiu} title="Devolver ao robô">🤖<span className="hidden sm:inline"> Robô</span></button>
                     <button type="button" disabled={!!ocupado || assumiu} onClick={() => executar("assumir", () => api.assumir(lojaId, sel.id), "Você assumiu a conversa: o robô fica em silêncio.")}
-                      className={`rounded-lg px-2.5 py-1.5 text-[11.5px] font-semibold transition ${assumiu ? "bg-[#012E46] text-white" : "text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.05)]"}`}
+                      className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-2.5 text-[11.5px] font-semibold transition lg:min-h-[32px] lg:min-w-0 ${assumiu ? "bg-[#012E46] text-white" : "text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.05)]"}`}
                       aria-pressed={assumiu} title="Assumir conversa">👤<span className="hidden sm:inline"> Eu atendo</span></button>
                   </div>
                 )}
@@ -441,11 +536,11 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
               {sel?.precisa_equipe && (
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-2">
                   <p className="min-w-0 flex-1 text-xs font-semibold text-[#8A4A10]">⚠ Precisa da equipe{sel.precisa_equipe_motivo ? `: ${sel.precisa_equipe_motivo}` : ""}</p>
-                  <button type="button" className="shrink-0 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#012E46] underline" disabled={!!ocupado} onClick={resolver}>Marcar como resolvido</button>
+                  <button type="button" className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2 text-[11px] font-semibold text-[#012E46] underline lg:min-h-[32px]" disabled={!!ocupado} onClick={resolver}>Marcar como resolvido</button>
                 </div>
               )}
 
-              <div className="flex-1 space-y-2 overflow-y-auto bg-[#F4F7F9] px-3 py-3 sm:px-4" aria-live="polite">
+              <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain bg-[rgba(1,46,70,0.035)] px-3 py-3 sm:px-4" aria-live="polite">
                 {nova && <p className="mx-auto max-w-md rounded-xl bg-white px-3 py-2 text-center text-xs leading-5 text-[var(--pp-text-muted)]">Nova conversa: use só com clientes que pediram contato. Mensagens em massa podem bloquear o número.</p>}
                 {mensagensComDia.map((m) => (m.separador
                   ? <p key={m.id} className="sticky top-0 z-10 mx-auto w-fit rounded-full bg-white/90 px-3 py-0.5 text-[10.5px] font-semibold capitalize text-[var(--pp-text-muted)] shadow-sm">{m.rotulo}</p>
@@ -463,7 +558,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
                 <div className="flex gap-1.5 overflow-x-auto px-3 pt-2" aria-label="Respostas rápidas">
                   {respostas.map((r, i) => (
                     <button key={`${r.titulo}-${i}`} type="button" title={r.texto} onClick={() => setTexto((t) => (t ? `${t}\n${r.texto}` : r.texto))}
-                      className="shrink-0 rounded-full border border-[var(--pp-border)] bg-white px-3 py-1 text-[11.5px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.04)]">⚡ {r.titulo}</button>
+                      className="inline-flex min-h-[44px] shrink-0 items-center rounded-full border border-[rgba(1,46,70,0.16)] bg-white px-3 text-[11.5px] font-semibold text-[#012E46] shadow-[0_1px_2px_rgba(1,46,70,0.06)] hover:bg-[rgba(1,46,70,0.04)] lg:min-h-[32px]">⚡ {r.titulo}</button>
                   ))}
                 </div>
               )}
@@ -482,7 +577,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
 
         {/* ── Dados do cliente: coluna no computador ── */}
         <aside className="hidden min-h-0 overflow-y-auto border-l border-[var(--pp-border)] xl:block" aria-label="Dados do cliente">
-          <DadosCliente sel={sel} pedidosCliente={pedidosCliente} ocupado={ocupado} onEnviarStatus={enviarStatus} onResolver={resolver} />
+          <DadosCliente sel={sel} pedidosCliente={pedidosCliente} ocupado={ocupado} onEnviarStatus={enviarStatus} onResolver={resolver} origem={origem} />
         </aside>
       </div>
 
@@ -495,7 +590,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
               <p className="text-sm font-semibold text-[var(--pp-text)]">Dados do cliente</p>
               <button type="button" className={btnIcone} onClick={() => setPainelCliente(false)} aria-label="Fechar dados do cliente">✕</button>
             </div>
-            <DadosCliente sel={sel} pedidosCliente={pedidosCliente} ocupado={ocupado} onEnviarStatus={enviarStatus} onResolver={resolver} />
+            <DadosCliente sel={sel} pedidosCliente={pedidosCliente} ocupado={ocupado} onEnviarStatus={enviarStatus} onResolver={resolver} origem={origem} />
           </div>
         </div>
       )}

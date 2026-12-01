@@ -135,4 +135,38 @@ describe("tempo de resposta", () => {
     await act(async () => { botao("Salvar alterações").click(); });
     expect(api.salvar).toHaveBeenCalledWith(7, expect.objectContaining({ ritmo: "rapido" }));
   });
+
+  describe("privacidade: aparelho/região do cliente (migration 251)", () => {
+    const chave = () => container.querySelector("[data-testid=aba-privacidade] [role=switch]");
+    it("loja comum vê bloqueado e não consegue liberar", async () => {
+      const api = { status: vi.fn(async () => ({ config: conectado })), exibirOrigem: vi.fn(async () => false), definirExibirOrigem: vi.fn() };
+      await montar({ api });
+      await aba("Privacidade");
+      expect(chave().getAttribute("aria-checked")).toBe("false");
+      expect(chave().disabled).toBe(true);
+      expect(container.textContent).toContain("Marca e modelo não são enviados");
+      expect(container.textContent).toContain("Só o administrador geral do Pedido Prime pode liberar");
+    });
+    it("super admin libera e bloqueia pela chave", async () => {
+      const api = { status: vi.fn(async () => ({ config: conectado })), exibirOrigem: vi.fn(async () => false), definirExibirOrigem: vi.fn(async (_l, v) => v) };
+      await montar({ api, superAdmin: true });
+      await aba("Privacidade");
+      expect(chave().disabled).toBe(false);
+      await act(async () => { chave().click(); });
+      expect(api.definirExibirOrigem).toHaveBeenCalledWith(7, true);
+      expect(chave().getAttribute("aria-checked")).toBe("true");
+      expect(container.textContent).toContain("Exibição liberada para esta loja.");
+      await act(async () => { chave().click(); });
+      expect(api.definirExibirOrigem).toHaveBeenLastCalledWith(7, false);
+      expect(chave().getAttribute("aria-checked")).toBe("false");
+    });
+    it("sem a 251 no banco mostra o erro sem quebrar", async () => {
+      const api = { status: vi.fn(async () => ({ config: conectado })), definirExibirOrigem: vi.fn(async () => { throw new Error("falta a atualização 251"); }) };
+      await montar({ api, superAdmin: true });
+      await aba("Privacidade");
+      await act(async () => { chave().click(); });
+      expect(container.textContent).toContain("falta a atualização 251");
+      expect(chave().getAttribute("aria-checked")).toBe("false");
+    });
+  });
 });

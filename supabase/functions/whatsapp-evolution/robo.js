@@ -49,6 +49,24 @@ function textoDaMensagem(m) {
 }
 
 /**
+ * Localização que o próprio cliente compartilhou (locationMessage /
+ * liveLocationMessage). null quando não há coordenada válida.
+ */
+export function localizacaoDaMensagem(m) {
+  const l = m?.locationMessage || m?.liveLocationMessage;
+  if (!l || typeof l !== "object") return null;
+  const lat = Number(l.degreesLatitude);
+  const lng = Number(l.degreesLongitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) return null;
+  return {
+    lat: Math.round(lat * 1e6) / 1e6,
+    lng: Math.round(lng * 1e6) / 1e6,
+    nome: String(l.name || "").trim().slice(0, 120),
+    endereco: String(l.address || "").trim().slice(0, 200),
+  };
+}
+
+/**
  * Normaliza o corpo do webhook da Evolution API v2.
  * Retorna null quando não é algo que o robô trate.
  */
@@ -90,6 +108,7 @@ export function lerWebhook(body) {
     id: String(key.id || ""),
     semTexto: !texto,
     midia: tipoMidia,
+    localizacao: localizacaoDaMensagem(d?.message),
   };
 }
 

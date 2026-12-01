@@ -28,6 +28,7 @@ const ABAS = [
   { id: "respostas", rotulo: "Respostas rápidas", icone: "⚡", descricao: "Atalhos do atendimento" },
   { id: "pix", rotulo: "Pix", icone: "💠", descricao: "Cobrança pela conversa" },
   { id: "link", rotulo: "Pedido pelo link", icone: "🔗", descricao: "Resumo do cardápio no WhatsApp" },
+  { id: "privacidade", rotulo: "Privacidade", icone: "🛡️", descricao: "Aparelho e região do cliente" },
 ];
 
 // Ritmo das respostas (migration 250). Tempos estimados a partir das medições em
@@ -97,7 +98,7 @@ function Bolha({ texto }) {
 
 const LINK_PADRAO = { pedidoViaWhatsapp: false, whatsappNumero: "", whatsappMensagem: "Olá! Fiz um pedido pelo cardápio digital." };
 
-export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomaticoApi, salvarConfigExterno = async () => false, onAbrirAtendimento, intervaloMs = 4000, abaInicial = "conexao" }) {
+export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomaticoApi, salvarConfigExterno = async () => false, onAbrirAtendimento, intervaloMs = 4000, abaInicial = "conexao", superAdmin = false }) {
   const lojaId = lojaInfo?.id ?? null;
   const [aba, setAba] = useState(abaInicial);
   const [carregando, setCarregando] = useState(true);
@@ -114,6 +115,8 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
   const [link, setLink] = useState(() => ({ pedidoViaWhatsapp: !!extInicial.pedidoViaWhatsapp, whatsappNumero: extInicial.whatsappNumero || "", whatsappMensagem: extInicial.whatsappMensagem || "" }));
   const [asaas, setAsaas] = useState({ ambiente: "", apiKey: "" });
   const [cobrancas, setCobrancas] = useState([]);
+  // Aparelho/região do cliente no atendimento (migration 251): só o super admin libera.
+  const [origemLiberada, setOrigemLiberada] = useState(false);
   const vivo = useRef(true);
   const abaAtivaRef = useRef(null);
   const asaasAtivo = cfg?.pix_provedor === "asaas" && Boolean(cfg?.asaas_chave_pix);
@@ -153,6 +156,7 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
   useEffect(() => {
     vivo.current = true;
     if (!lojaId) return undefined;
+    Promise.resolve(api.exibirOrigem?.(lojaId)).then((v) => { if (vivo.current) setOrigemLiberada(v === true); }).catch(() => {});
     api.status(lojaId)
       .then(aplicar)
       .catch((e) => { if (vivo.current) setErroServidor(e.message); })
@@ -169,7 +173,7 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
 
   async function executar(nome, fn, sucesso) {
     setOcupado(nome); setAviso(null);
-    try { const r = await fn(); aplicar(r); if (sucesso) setAviso({ tipo: "ok", texto: sucesso }); }
+    try { const r = await fn(); if (r && typeof r === "object") aplicar(r); if (sucesso) setAviso({ tipo: "ok", texto: sucesso }); }
     catch (e) { setAviso({ tipo: "erro", texto: e.message || "Não foi possível concluir." }); }
     finally { if (vivo.current) setOcupado(""); }
   }
@@ -515,6 +519,26 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
           )}
 
           {/* ── Pedido pelo link (resumo wa.me, antes no Cardápio Externo) ── */}
+          {aba === "privacidade" && (
+            <section className={`${cartao} space-y-4`} aria-label="Privacidade" data-testid="aba-privacidade">
+              <div>
+                <h3 className="text-base font-semibold text-[var(--pp-text)]">De onde o cliente está falando</h3>
+                <p className="mt-1 text-sm leading-6 text-[var(--pp-text-muted)]">Mostra no Atendimento o <b>tipo de aparelho</b> do cliente (iPhone, Android, WhatsApp Web ou computador), a <b>região pelo DDD</b> e a <b>localização</b> quando o próprio cliente compartilha no chat.</p>
+              </div>
+              <Chave on={origemLiberada} disabled={!superAdmin || !!ocupado || !cfg}
+                label={origemLiberada ? "Liberado para esta loja" : "Bloqueado para esta loja"}
+                hint={superAdmin ? (cfg ? "Só o administrador geral muda esta opção. Padrão: bloqueado." : "Conecte o WhatsApp desta loja antes de liberar.") : "Só o administrador geral do Pedido Prime pode liberar ou bloquear."}
+                onClick={() => executar("origem", async () => { const v = await api.definirExibirOrigem(lojaId, !origemLiberada); if (vivo.current) setOrigemLiberada(v); },
+                  !origemLiberada ? "Exibição liberada para esta loja." : "Exibição bloqueada. As localizações guardadas desta loja foram apagadas.")} />
+              <ul className="space-y-1.5 rounded-2xl border border-[var(--pp-border)] bg-white p-3 text-xs leading-5 text-[var(--pp-text-body)] shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+                <li>✓ <b>Tipo de aparelho</b>: o WhatsApp informa só o tipo. <b>Marca e modelo não são enviados</b> e não aparecem.</li>
+                <li>✓ <b>Região</b>: vem do DDD (onde a linha foi registrada), não de onde a pessoa está agora.</li>
+                <li>✓ <b>Localização exata</b>: só quando o cliente envia a localização na conversa. Fica guardada apenas com a opção liberada.</li>
+                <li>🛡️ <b>LGPD</b>: uso exclusivo da equipe desta loja, para atendimento e entrega. Ao bloquear, as localizações guardadas são apagadas.</li>
+              </ul>
+            </section>
+          )}
+
           {aba === "link" && (
             <section className={`${cartao} space-y-4`} aria-label="Pedido pelo link">
               <div>
@@ -558,7 +582,7 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
       </div>
 
       {/* Barra de salvar fixa: aparece só quando há mudança no robô/mensagens/respostas */}
-      {alterado && aba !== "link" && aba !== "conexao" && (
+      {alterado && aba !== "link" && aba !== "conexao" && aba !== "privacidade" && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--pp-border)] bg-white/95 px-4 py-3 shadow-[0_-4px_16px_rgba(1,46,70,0.08)] backdrop-blur" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 12px)" }}>
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
             <p className="text-xs font-semibold text-[var(--pp-text-body)]">Você tem alterações não salvas.</p>
