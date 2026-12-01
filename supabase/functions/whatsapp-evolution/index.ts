@@ -36,6 +36,7 @@ import {
   nomeDitoNaMensagem, nomeComoResposta, nomeDeTratamento, linkRecente, contemLinkCardapio, formatarWhatsapp,
   tempoDigitando, ritmoDe, boasVindasRobo, textoNomeRegistrado, textoNomeAlterado, textoCardapioRobo, textoAudioSemTranscricao,
   textoImagemRecebida, textoChamandoEquipe, textoNaoEntendiRobo, capitalizarNome, situacaoLink,
+  juntarMensagensTurno, mesmoAssunto,
 } from "./humano.js";
 import { transcreverAudio } from "./transcricao.js";
 import {
@@ -467,7 +468,8 @@ async function webhookEvolution(req: Request, url: URL) {
 
   // Resumo que o cardápio digital abre no WhatsApp do cliente ("*PEDIDO PED-123*"):
   // confirma o pedido com a situação atual em vez de mandar as boas-vindas de novo.
-  const idDoResumo = pedidoDaMensagem(texto);
+  // Só quando o resumo veio SOZINHO; junto com outras mensagens, a IA responde a tudo (com o pedido no contexto).
+  const idDoResumo = anteriores.length === 0 ? pedidoDaMensagem(texto) : null;
   if (idDoResumo) {
     const { data: ped } = await admin.from("tab_pedidos").select("id, status, cliente_telefone").eq("id", idDoResumo).eq("loja_id", lojaId).maybeSingle();
     if (ped) {
@@ -535,7 +537,20 @@ async function webhookEvolution(req: Request, url: URL) {
     pixAutomatico,
   });
   // Mensagens seguidas do cliente viram uma só para a IA.
-  const textoTurno = [...anteriores, audio ? `[áudio] ${texto}` : texto].join("\n");
+  // Várias mensagens seguidas: vão numeradas, para a IA atender cada uma.
+  const mensagensTurno = [...anteriores, audio ? `[áudio] ${texto}` : texto];
+  const totalMensagens = mensagensTurno.length;
+  const textoTurno = juntarMensagensTurno(mensagensTurno);
+  // O resumo do cardápio ("*PEDIDO PED-…*") veio junto com outras mensagens (não foi a
+  // última): a IA precisa saber que o pedido EXISTE e em que pé está.
+  let textoResumoAnterior = "";
+  const idResumoAnterior = idDoResumo ? null : [...anteriores, texto].map((t: string) => pedidoDaMensagem(t)).find(Boolean);
+  if (idResumoAnterior) {
+    const { data: pr } = await admin.from("tab_pedidos").select("*").eq("id", idResumoAnterior).eq("loja_id", lojaId).maybeSingle();
+    if (pr) {
+      textoResumoAnterior = `Uma das mensagens é o resumo do pedido ${pr.id} (número ${rotuloPedido(pr)}) que o cliente fez pelo cardápio digital: ele JÁ ESTÁ no sistema, status atual "${statusNormalizado(pr.status) || pr.status}". Confirme isso com naturalidade (o aviso de recebido já foi enviado) e cuide do resto do que ele pediu.`;
+    }
+  }
   let pixParaEnviar: { pedidoId: string; numero: string; valor: number } | null = null;
   const historico = historicoAtual(conversa, agora);
   const perguntarNome = !nome && !conversa.nome_perguntado_em;
@@ -595,7 +610,9 @@ async function webhookEvolution(req: Request, url: URL) {
     consultarEntrega: async (inp: Record<string, string>) => avaliarEntrega({ cfg: cfgExt, endereco: inp || {} }),
     consultarPedidos: async () => {
       const { data } = await publico.rpc("pub_acompanhar_pedidos", { p_loja_id: lojaId, p_telefone: telPedido, p_comanda: null });
-      return (Array.isArray(data) ? data : []).slice(0, 5).map((p: any) => ({ numero: rotuloPedido(p), status: p.status, pago: p.status_pagamento === "pago", criado_em: p.criado_em, itens: (p.itens || []).map((i: any) => `${i.quantity}x ${i.name}`) }));
+      // Código (PED-…) E número curto (#N): o cliente pode citar qualquer um dos dois.
+      const lista = (Array.isArray(data) ? data : []).slice(0, 5).map((p: any) => ({ codigo: p.id, numero: rotuloPedido(p), status: p.status, pago: p.status_pagamento === "pago", criado_em: p.criado_em, itens: (p.itens || []).map((i: any) => `${i.quantity}x ${i.name}`) }));
+      return { pedidos: lista, observacao: "Do mais recente para o mais antigo. O cliente pode citar o pedido pelo código (PED-…) ou pelo número curto (#N) — são o mesmo pedido." };
     },
     chamarAtendente: async (inp: { motivo?: string }) => {
       await admin.from("tab_whatsapp_conversa").update({ humano_ate: pausaAte(agora) }).eq("id", conversa.id);
@@ -609,10 +626,16 @@ async function webhookEvolution(req: Request, url: URL) {
       return { ok: true, nome: n, instrucao: `A partir de agora chame o cliente de ${n}.` };
     },
     encaminharEquipe: async (inp: { motivo?: string }) => {
-      // A equipe já foi avisada há pouco (e ainda não resolveu): não repete o alerta.
-      if (equipeJaAvisada) return { ok: true, ja_avisada: true, instrucao: "A equipe JÁ tinha sido avisada sobre isso. Não diga que avisou agora nem peça desculpas; só confirme que a equipe está vendo e siga o atendimento." };
-      await marcarEquipe(String(inp?.motivo || "Dúvida do cliente"));
-      return { ok: true, instrucao: "Diga ao cliente, com gentileza, que vai verificar com a equipe/setor responsável e retorna por aqui em breve." };
+      const motivo = String(inp?.motivo || "Dúvida do cliente");
+      // Mesmo assunto já avisado há pouco (e ainda não resolvido): não repete o alerta.
+      // Assunto NOVO (ex.: cancelamento depois de uma dúvida): avisa de novo, mantendo o anterior.
+      if (equipeJaAvisada && mesmoAssunto(conversa.precisa_equipe_motivo, motivo)) {
+        return { ok: true, ja_avisada: true, instrucao: "A equipe JÁ tinha sido avisada sobre isso. Não diga que avisou agora nem peça desculpas; só confirme que a equipe está vendo e siga o atendimento." };
+      }
+      const anterior = equipeJaAvisada ? String(conversa.precisa_equipe_motivo || "") : "";
+      await marcarEquipe(anterior ? `${motivo} (antes: ${anterior})`.slice(0, 300) : motivo);
+      conversa.precisa_equipe_motivo = motivo;
+      return { ok: true, instrucao: "Diga ao cliente, com gentileza, que vai verificar com a equipe/setor responsável e retorna por aqui em breve. Não afirme que algo já foi feito (ex.: cancelado): a equipe é que confirma." };
     },
   };
 
@@ -630,7 +653,9 @@ async function webhookEvolution(req: Request, url: URL) {
           link, situacaoLink: estadoLink,
         }),
         nomeDito && nomeDito !== nomeAntes ? `O cliente acabou de dizer como quer ser chamado: ${nomeDito} (já registrado — confirme com naturalidade).` : "",
-        equipeJaAvisada ? `A equipe da loja JÁ foi avisada sobre: "${String(conversa.precisa_equipe_motivo || "").slice(0, 200)}". Não chame encaminhar_para_equipe de novo para esse assunto, não peça desculpas por ele e não repita o aviso; só fale disso se o cliente perguntar. Siga normalmente com o que o cliente pedir agora.` : "",
+        equipeJaAvisada ? `A equipe da loja JÁ foi avisada sobre: "${String(conversa.precisa_equipe_motivo || "").slice(0, 200)}". Não chame encaminhar_para_equipe de novo para ESSE assunto, não peça desculpas por ele e não repita o aviso. Se o cliente trouxer um assunto NOVO (ex.: cancelar ou mudar um pedido, uma reclamação), chame encaminhar_para_equipe normalmente para o assunto novo.` : "",
+        textoResumoAnterior,
+        totalMensagens > 1 ? `O cliente mandou ${totalMensagens} mensagens seguidas (numeradas, em ordem). Leia TODAS e responda numa única mensagem organizada que atenda CADA pedido ou pergunta — se forem assuntos diferentes, trate um por um, em blocos curtos. Não ignore nenhuma; se uma contradiz a outra, vale a mais recente.` : "",
         primeiraConversa && cfg.mensagem_boas_vindas ? `Mensagem de boas-vindas definida pela loja (use a ideia, com suas palavras): ${String(cfg.mensagem_boas_vindas).slice(0, 300)}` : "",
       ].filter(Boolean).join("\n"),
       acoes,
@@ -646,6 +671,15 @@ async function webhookEvolution(req: Request, url: URL) {
       await enviar(cfg, conversa, `Só um instante${nome ? `, ${nome}` : ""} 🙏\n\nVou confirmar isso com a nossa equipe e já te respondo por aqui.`, "robo");
     }
     return json({ ok: true, fallback: true });
+  }
+
+  // Chegou mensagem nova do cliente enquanto a IA pensava? Não manda esta resposta
+  // (ficaria desatualizada): o processamento da mensagem nova responde a TODAS de uma vez.
+  // Pedido registrado ou atendente chamado nunca são descartados.
+  if (!resultado.pedidoId && !resultado.chamouAtendente) {
+    const { data: chegouOutra } = await admin.from("tab_whatsapp_mensagem").select("id")
+      .eq("conversa_id", conversa.id).eq("direcao", "entrada").gt("id", nova.id).limit(1).maybeSingle();
+    if (chegouOutra) return json({ ok: true, adiado: "mensagem nova do cliente — respondida junto" });
   }
 
   const resposta = formatarWhatsapp(resultado.resposta);

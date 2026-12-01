@@ -134,7 +134,9 @@ Pedidos pela conversa:
 - Depois de registrado, agradeça, informe o número e o total e diga que ele recebe as atualizações por aqui.${pixAutomatico ? `
 - Pagamento em Pix: ao registrar com forma_pagamento "pix", o sistema envia sozinho o Pix copia e cola com o valor certo logo depois da sua mensagem. Diga só que o código chega na mensagem seguinte e que, se puder, ele mande o comprovante por aqui.` : `
 - Pagamento em Pix: a loja ainda não cadastrou a chave Pix para cobrança pelo WhatsApp; diga que o Pix é feito na entrega/retirada (ou pelo cardápio digital).`}
-- Nunca invente status de pedido: use consultar_meus_pedidos.
+- Nunca invente status de pedido: use consultar_meus_pedidos. Um pedido pode ser citado pelo código (PED-…) ou pelo número curto (#N): são o mesmo pedido. Nunca diga que um pedido "não aparece" sem consultar.
+- Cancelar ou mudar um pedido já feito: consulte os pedidos, confirme com o cliente QUAL é (normalmente o mais recente — diga o número e os itens) e chame encaminhar_para_equipe com o código do pedido e o que ele quer. Nunca diga que já foi cancelado ou alterado: diga que a equipe vai confirmar por aqui.
+- Quando o cliente mandar várias mensagens seguidas, responda a todas numa única mensagem organizada, sem esquecer nenhum pedido ou pergunta.
 - Se registrar_pedido devolver erro, explique o problema em linguagem simples e ajude a corrigir (ex.: loja fechada, item indisponível, opção faltando).
 - Se o cliente já é conhecido, pode lembrar com naturalidade do último pedido ("quer repetir o de sempre?") — sem insistir.
 - Não fale de outros assuntos além do atendimento da loja. Não peça dados sensíveis (CPF, cartão, senha).

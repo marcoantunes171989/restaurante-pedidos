@@ -12,6 +12,34 @@
 
 export const LINK_INTERVALO_MIN = 120; // reenviar o link do cardápio só depois de 2 h
 
+/**
+ * Junta as mensagens seguidas do cliente para a IA. Uma só: vai como está.
+ * Várias: numeradas, uma por bloco, para a IA atender cada pedido/pergunta.
+ */
+export function juntarMensagensTurno(mensagens) {
+  const lista = (mensagens || []).map((m) => String(m || "").trim()).filter(Boolean);
+  if (lista.length <= 1) return lista[0] || "";
+  return lista.map((m, i) => `(${i + 1}) ${m}`).join("\n\n");
+}
+
+/**
+ * Dois motivos de "verificar com a equipe" falam do mesmo assunto? (palavras
+ * relevantes em comum). Evita repetir o alerta, mas deixa passar assunto novo
+ * — ex.: depois de "tem oferta hoje?", um "quero cancelar meu pedido".
+ */
+export function mesmoAssunto(a, b) {
+  const palavras = (s) => new Set(String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    // Só as palavras do ASSUNTO contam: nada de números/códigos de pedido nem palavras genéricas.
+    .split(/[^a-z0-9]+/).filter((p) => p.length > 3 && !/^\d+$/.test(p)
+      && !["cliente", "quer", "saber", "pediu", "equipe", "loja", "hoje", "para", "pela", "pelo", "sobre", "confirmar", "verificar", "pedido", "pedidos"].includes(p)));
+  const A = palavras(a);
+  const B = palavras(b);
+  if (!A.size || !B.size) return false;
+  let comuns = 0;
+  A.forEach((p) => { if (B.has(p)) comuns += 1; });
+  return comuns / Math.min(A.size, B.size) >= 0.5;
+}
+
 const semAcento = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 // Palavras que NÃO são nome (respostas comuns que poderiam parecer um nome curto).

@@ -188,3 +188,18 @@ describe("ritmo das respostas", () => {
     expect(tempoDigitando("x".repeat(5000), "rapido")).toBe(RITMOS.rapido.digitandoMax);
   });
 });
+
+describe("várias mensagens seguidas e assunto da equipe", () => {
+  it("junta numeradas quando são várias; uma só vai como está", async () => {
+    const { juntarMensagensTurno } = await import("../../supabase/functions/whatsapp-evolution/humano.js");
+    expect(juntarMensagensTurno(["Oi"])).toBe("Oi");
+    expect(juntarMensagensTurno(["Não me responde mais?", "Meu nome é Lucas", " "])).toBe("(1) Não me responde mais?\n\n(2) Meu nome é Lucas");
+  });
+  it("mesmo assunto não repete o alerta; assunto novo passa (caso do cancelamento)", async () => {
+    const { mesmoAssunto } = await import("../../supabase/functions/whatsapp-evolution/humano.js");
+    expect(mesmoAssunto("Cliente quer saber se há oferta/promoção especial hoje", "Cliente perguntou de novo sobre oferta especial")).toBe(true);
+    expect(mesmoAssunto("Cliente enviou o pedido PED-296916934 que não aparece na consulta", "Cliente quer cancelar o pedido PED-296916934")).toBe(false);
+    expect(mesmoAssunto("Cliente quer saber se há oferta especial hoje", "Cliente quer cancelar o pedido")).toBe(false);
+    expect(mesmoAssunto("", "qualquer")).toBe(false);
+  });
+});
