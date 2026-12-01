@@ -61,8 +61,12 @@ export function modulosDoPlano(plano, planoModulos = []) {
   return fb === undefined ? null : fb;
 }
 
+// Telas que pertencem a um módulo com outro slug (mesma liberação de plano).
+export const MODULO_DA_TELA = { "whatsapp-config": "whatsapp" };
+
 // Pode acessar um módulo? PERMISSIVO por padrão.
-export function canAccessModule(slug, ctx = {}) {
+export function canAccessModule(slugTela, ctx = {}) {
+  const slug = MODULO_DA_TELA[slugTela] || slugTela;
   if (!BLOQUEIO_PLANO_ATIVO) return true;                 // flag desligada: nunca bloqueia
   if (MODULOS_SEMPRE_LIVRES.includes(slug)) return true;  // essenciais sempre livres
   const { assinatura, plano, planoModulos, isSuperAdmin } = ctx;

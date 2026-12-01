@@ -40,8 +40,11 @@ import {
 import { transcreverAudio } from "./transcricao.js";
 import {
   montarCardapioTexto, montarSystemPrompt, montarContextoTurno, conversarComIA,
-  itensParaRpc, enderecoParaRpc, enderecoEmTexto,
+  itensParaRpc, enderecoParaRpc, enderecoEmTexto, montarPromocoesTexto, clienteConfirmou,
 } from "./ia.js";
+import { avaliarEntrega, regrasEntrega, textoRegrasEntrega } from "./entrega.js";
+import { gerarPixCopiaECola, textoPix, normalizarChavePix } from "./pix.js";
+import { criarAsaas, copiaEColaDoQr, lerWebhookAsaas, valorConfere, textoPagamentoConfirmado, ErroAsaas } from "./asaas.js";
 import { criarEvolution, qrDaResposta, ErroEvolution } from "./evolution.js";
 
 const env = (k: string) => Deno.env.get(k) || "";
@@ -52,6 +55,7 @@ let WEBHOOK_SECRET = env("WHATSAPP_WEBHOOK_SECRET");
 const PREFIXO = env("WHATSAPP_PREFIXO") || "pp";
 const APP_ORIGEM = env("APP_ORIGEM") || "https://pedidoprime.com.br";
 const ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY");
+const AGRUPAR_MS = Number(env("WHATSAPP_AGRUPAR_MS")) || 2500; // espera para juntar mensagens seguidas
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -139,10 +143,10 @@ async function registrarMensagem(m: Record<string, unknown>) {
   return data;
 }
 
-async function enviar(cfg: { loja_id: number; instancia: string }, conversa: { id: number; jid: string; telefone?: string | null }, textoBruto: string, origem: string, pedidoId: string | null = null) {
+async function enviar(cfg: { loja_id: number; instancia: string }, conversa: { id: number; jid: string; telefone?: string | null }, textoBruto: string, origem: string, pedidoId: string | null = null, { cru = false } = {}) {
   // Padrão WhatsApp (negrito com 1 asterisco, parágrafos curtos). O texto do atendente
-  // humano sai exatamente como ele escreveu.
-  const texto = origem === "atendente" ? String(textoBruto || "").trim() : formatarWhatsapp(textoBruto);
+  // humano (e códigos como o Pix copia e cola) sai exatamente como veio.
+  const texto = origem === "atendente" || cru ? String(textoBruto || "").trim() : formatarWhatsapp(textoBruto);
   const linha = await registrarMensagem({ loja_id: cfg.loja_id, conversa_id: conversa.id, direcao: "saida", origem, texto, pedido_id: pedidoId });
   const destino = conversa.jid.endsWith("@s.whatsapp.net") ? (conversa.telefone || conversa.jid) : conversa.jid;
   // "digitando…" proporcional ao tamanho (parece uma pessoa escrevendo); avisos e atendente saem mais rápido.
@@ -161,6 +165,100 @@ async function transcreverMensagem(instancia: string, messageId: string) {
   if (!chave || !messageId) return null;
   const midia = await evolution().baixarMidia(instancia, messageId).catch(() => null);
   return await transcreverAudio({ base64: midia?.base64, mimetype: midia?.mimetype, apiKey: chave, url: env("STT_URL") || undefined, modelo: env("STT_MODELO") || undefined });
+}
+
+// ── Pix (chave da loja ou Asaas) ─────────────────────────────
+// Token do webhook do Asaas por loja: derivado do segredo (nada guardado).
+const tokenAsaas = async (lojaId: number) => `ppwa_${await hmac(`asaas:${lojaId}`)}`;
+const urlWebhookAsaas = (lojaId: number) => `${SUPABASE_URL}/functions/v1/whatsapp-evolution?acao=asaas&l=${lojaId}`;
+async function asaasDaLoja(cfg: { loja_id: number; asaas_ambiente?: string | null }) {
+  const { data: chave } = await admin.rpc("whatsapp_asaas_chave", { p_loja_id: cfg.loja_id });
+  return criarAsaas({ apiKey: typeof chave === "string" ? chave : "", ambiente: cfg.asaas_ambiente || "sandbox" });
+}
+
+/**
+ * Gera a cobrança Pix do pedido e manda na conversa (mensagem gentil + código
+ * copia e cola separado). Asaas: QR na conta da loja, confirmação automática.
+ * Chave: copia e cola com a chave da loja, equipe confere o comprovante.
+ */
+async function enviarCobrancaPix(cfg: any, conversa: any, loja: any, nome: string | null, pedidoId: string, valor: number) {
+  let codigo = "";
+  if (cfg.pix_provedor === "asaas" && cfg.asaas_chave_pix) {
+    try {
+      const asaas = await asaasDaLoja(cfg);
+      const qr = await asaas.criarQr({ chave: cfg.asaas_chave_pix, valor, descricao: `Pedido ${pedidoId}`, referencia: `pp:${cfg.loja_id}:${pedidoId}` });
+      codigo = copiaEColaDoQr(qr);
+      if (codigo) {
+        await admin.from("tab_whatsapp_cobranca").insert({ loja_id: cfg.loja_id, pedido_id: pedidoId, conversa_id: conversa.id, provedor: "asaas", qr_id: qr.id || null, valor, copia_cola: codigo });
+      }
+    } catch (e) {
+      console.error("Asaas QR falhou:", (e as Error)?.message);
+    }
+  }
+  if (!codigo && cfg.pix_chave && cfg.pix_tipo) {
+    codigo = gerarPixCopiaECola({ chave: cfg.pix_chave, tipo: cfg.pix_tipo, nome: cfg.pix_nome || loja?.nome, cidade: cfg.pix_cidade, valor, txid: `PP${pedidoId}` });
+    if (codigo) await admin.from("tab_whatsapp_cobranca").insert({ loja_id: cfg.loja_id, pedido_id: pedidoId, conversa_id: conversa.id, provedor: "chave", valor, copia_cola: codigo });
+  }
+  if (!codigo) return false;
+  await enviar(cfg, conversa, textoPix({ nome, valor, pedido: pedidoId, automatico: cfg.pix_provedor === "asaas" }), "robo", pedidoId);
+  await enviar(cfg, conversa, codigo, "robo", pedidoId, { cru: true });
+  return true;
+}
+
+// Webhook do Asaas: pagamento recebido → confirma na conversa com o comprovante.
+async function webhookAsaas(req: Request, url: URL) {
+  const lojaId = Number(url.searchParams.get("l"));
+  if (!lojaId) return json({ ok: false }, 400);
+  const recebido = req.headers.get("asaas-access-token") || "";
+  if (!recebido || !iguais(recebido, await tokenAsaas(lojaId))) return json({ ok: false }, 401);
+  const ev = lerWebhookAsaas(await req.json().catch(() => null));
+  if (!ev || ev.tipo !== "PIX") return json({ ok: true, ignorado: true }); // 200: o Asaas não reenvia
+  const cfg = await lerConfig(lojaId);
+  if (!cfg) return json({ ok: true, ignorado: "sem config" });
+
+  // Já processado (o Asaas entrega "ao menos uma vez")?
+  const { data: ja } = await admin.from("tab_whatsapp_cobranca").select("id").eq("pagamento_id", ev.pagamentoId).maybeSingle();
+  if (ja) return json({ ok: true, repetido: true });
+
+  // pixQrCodeId pode não vir no corpo: confere no próprio Asaas (fonte da verdade).
+  let { qrId, comprovante, valor } = ev;
+  try {
+    const p = await (await asaasDaLoja(cfg)).pagamento(ev.pagamentoId);
+    qrId = p?.pixQrCodeId || qrId;
+    comprovante = p?.transactionReceiptUrl || comprovante;
+    valor = Number(p?.value) || valor;
+    if (!["RECEIVED", "CONFIRMED"].includes(String(p?.status || ""))) return json({ ok: true, ignorado: "status" });
+  } catch (e) {
+    console.error("Asaas pagamento:", (e as Error)?.message);
+    return json({ ok: false }, 503); // o Asaas tenta de novo
+  }
+  if (!qrId) return json({ ok: true, ignorado: "pix sem QR do Pedido Prime" });
+  const { data: cob } = await admin.from("tab_whatsapp_cobranca").select("*").eq("loja_id", lojaId).eq("qr_id", qrId).maybeSingle();
+  if (!cob) return json({ ok: true, ignorado: "QR desconhecido" });
+  if (cob.status === "pago") return json({ ok: true, repetido: true });
+
+  const confere = valorConfere(valor, cob.valor);
+  await admin.from("tab_whatsapp_cobranca").update({
+    status: confere ? "pago" : "divergente", pagamento_id: ev.pagamentoId, valor_pago: valor, comprovante_url: comprovante, pago_em: new Date().toISOString(),
+  }).eq("id", cob.id);
+
+  const { data: conversa } = cob.conversa_id ? await admin.from("tab_whatsapp_conversa").select("*").eq("id", cob.conversa_id).maybeSingle() : { data: null };
+  if (!conversa) return json({ ok: true, pago: confere });
+  const brl = (n: number) => Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  // A equipe dá a baixa no caixa (o registro financeiro exige operador e caixa aberto).
+  await admin.from("tab_whatsapp_conversa").update({
+    precisa_equipe: true, precisa_equipe_em: new Date().toISOString(),
+    precisa_equipe_motivo: confere ? `Pix confirmado pelo Asaas: ${brl(valor)} do pedido ${cob.pedido_id} — dar baixa no caixa` : `Pix com valor diferente: recebido ${brl(valor)}, esperado ${brl(cob.valor)} (pedido ${cob.pedido_id})`,
+  }).eq("id", conversa.id);
+  await registrarMensagem({ loja_id: lojaId, conversa_id: conversa.id, direcao: "saida", origem: "sistema", texto: confere ? `💠 Pix confirmado pelo Asaas (${brl(valor)}) — pedido ${cob.pedido_id}` : `⚠ Pix com valor diferente — conferir pedido ${cob.pedido_id}` });
+  if (cfg.status === "conectado") {
+    const nome = conversa.nome_preferido || null;
+    const texto = confere
+      ? textoPagamentoConfirmado({ nome, valor, pedido: cob.pedido_id, comprovante })
+      : `Recebemos um Pix de ${brl(valor)}${nome ? `, ${nome}` : ""} 🙏\n\nO valor ficou diferente do pedido *${cob.pedido_id}* (${brl(cob.valor)}). Nossa equipe já vai verificar e te retorna por aqui.`;
+    await enviar(cfg, conversa, texto, "robo", cob.pedido_id);
+  }
+  return json({ ok: true, pago: confere });
 }
 
 // ── avisos de status (trigger) ───────────────────────────────
@@ -263,11 +361,30 @@ async function webhookEvolution(req: Request, url: URL) {
 
   const agora = new Date();
   const anterior = conversa.ultima_msg_em;
-  const primeiraConversa = !anterior || conversa.criado_em === anterior;
+  let primeiraConversa = !anterior || conversa.criado_em === anterior;
   await admin.from("tab_whatsapp_conversa").update({ ultima_msg_em: agora.toISOString() }).eq("id", conversa.id);
 
   if (cfg.status !== "conectado") await gravarConfig(lojaId, { status: "conectado" });
   if (!cfg.robo_ativo || roboPausado(conversa, agora)) return json({ ok: true, silencioso: true });
+
+  // Cliente que manda várias mensagens seguidas ("Oi" + "Boa noite"): espera um
+  // instante e responde UMA vez, juntando tudo. Se chegou mensagem mais nova,
+  // quem responde é o processamento dela.
+  await new Promise((r) => setTimeout(r, AGRUPAR_MS));
+  const { data: maisNova } = await admin.from("tab_whatsapp_mensagem").select("id")
+    .eq("conversa_id", conversa.id).eq("direcao", "entrada").gt("id", nova.id).limit(1).maybeSingle();
+  if (maisNova) return json({ ok: true, agrupado: true });
+  const { data: ultimaSaida } = await admin.from("tab_whatsapp_mensagem").select("id")
+    .eq("conversa_id", conversa.id).eq("direcao", "saida").lt("id", nova.id).order("id", { ascending: false }).limit(1).maybeSingle();
+  const { data: pendentes } = await admin.from("tab_whatsapp_mensagem").select("id, texto")
+    .eq("conversa_id", conversa.id).eq("direcao", "entrada").lt("id", nova.id).gt("id", ultimaSaida?.id || 0)
+    .gte("criado_em", new Date(agora.getTime() - 5 * 60_000).toISOString()).order("id");
+  const anteriores = (pendentes || []).map((m: { texto: string }) => String(m.texto || "").replace(/^🎤 /, "")).filter((t: string) => t && !/^\[.*\]$/.test(t));
+  // Conversa recarregada: outro processamento pode ter salvo histórico/nome nesse meio tempo.
+  const { data: conversaAtual } = await admin.from("tab_whatsapp_conversa").select("*").eq("id", conversa.id).maybeSingle();
+  if (conversaAtual) Object.assign(conversa, conversaAtual);
+  if (roboPausado(conversa, new Date())) return json({ ok: true, silencioso: true });
+  if (!ultimaSaida) primeiraConversa = true; // nunca respondemos esta conversa
 
   const loja = await lerLoja(lojaId);
   const link = linkCardapio(APP_ORIGEM, loja?.prefixo);
@@ -301,6 +418,18 @@ async function webhookEvolution(req: Request, url: URL) {
     await admin.from("tab_whatsapp_conversa").update({ humano_ate: pausaAte(agora), precisa_equipe: true, precisa_equipe_motivo: "Cliente pediu para falar com uma pessoa", precisa_equipe_em: agora.toISOString() }).eq("id", conversa.id);
     await enviar(cfg, conversa, textoChamandoEquipe(nome), "robo");
     return json({ ok: true });
+  }
+  if (semConteudo && /image|document/i.test(ev.midia || "") && telPedido) {
+    // Comprovante do Pix: há pedido recente deste cliente em Pix ainda não pago?
+    const { data: pixPendente } = await admin.from("tab_pedidos").select("id, status_pagamento, pagamento_forma")
+      .eq("loja_id", lojaId).eq("cliente_telefone", telPedido).ilike("pagamento_forma", "%pix%")
+      .neq("status_pagamento", "pago").gte("criado_em", new Date(agora.getTime() - 6 * 3600_000).toISOString())
+      .order("criado_em", { ascending: false }).limit(1).maybeSingle();
+    if (pixPendente) {
+      await marcarEquipe(`Comprovante Pix recebido — conferir e dar baixa no pedido ${pixPendente.id}`);
+      await enviar(cfg, conversa, `Recebi o comprovante${nome ? `, ${nome}` : ""}! 💚\n\nA equipe já vai conferir o pagamento do pedido *${pixPendente.id}* e seguimos com o preparo. Obrigado!`, "robo", String(pixPendente.id));
+      return json({ ok: true, comprovante: pixPendente.id });
+    }
   }
   if (semConteudo) {
     const resposta = /audio|ptt/i.test(ev.midia || "") ? textoAudioSemTranscricao(nome)
@@ -361,18 +490,28 @@ async function webhookEvolution(req: Request, url: URL) {
   }
 
   // ── atendimento com IA ────────────────────────────────────
-  const [prod, grp, opc, pedeEnd] = await Promise.all([
+  const [prod, grp, opc, pedeEnd, promos] = await Promise.all([
     publico.rpc("pub_produtos_publico", { p_loja_id: lojaId }),
     publico.rpc("pub_grupos_opcoes_publico", { p_loja_id: lojaId }),
     publico.rpc("pub_opcoes_publico", { p_loja_id: lojaId }),
     publico.rpc("pub_loja_pede_endereco_entrega", { p_loja_id: lojaId }),
+    publico.rpc("pub_promocoes_publico", { p_loja_id: lojaId }),
   ]);
+  const cfgExt = loja?.config_externo || {};
+  const regras = regrasEntrega(cfgExt);
+  const pixAutomatico = Boolean((cfg.pix_provedor === "asaas" && cfg.asaas_chave_pix) || (cfg.pix_chave && cfg.pix_tipo));
   const system = montarSystemPrompt({
     loja,
     link,
     pedeEnderecoCompleto: pedeEnd.data === true,
     cardapioTexto: montarCardapioTexto({ produtos: prod.data || [], grupos: grp.data || [], opcoes: opc.data || [] }),
+    regrasEntregaTexto: textoRegrasEntrega(cfgExt),
+    promocoesTexto: montarPromocoesTexto(promos.data || [], prod.data || []),
+    pixAutomatico,
   });
+  // Mensagens seguidas do cliente viram uma só para a IA.
+  const textoTurno = [...anteriores, audio ? `[áudio] ${texto}` : texto].join("\n");
+  let pixParaEnviar: { pedidoId: string; valor: number } | null = null;
   const historico = historicoAtual(conversa, agora);
   const perguntarNome = !nome && !conversa.nome_perguntado_em;
   if (perguntarNome) await admin.from("tab_whatsapp_conversa").update({ nome_perguntado_em: agora.toISOString() }).eq("id", conversa.id);
@@ -381,10 +520,20 @@ async function webhookEvolution(req: Request, url: URL) {
     registrarPedido: async (inp: Record<string, any>) => {
       if (!cfg.pedido_pelo_chat) return { erro: `Pedidos pela conversa estão desativados nesta loja. Envie o link do cardápio: ${link}` };
       if (!telPedido) return { erro: "Não identifiquei o telefone deste WhatsApp. Peça para o cliente usar o cardápio: " + link };
+      // Nada vai para a cozinha sem o "sim" do cliente ao resumo.
+      if (!clienteConfirmou(texto)) {
+        return { erro: "O cliente ainda não confirmou o resumo. Mostre o resumo completo (itens, taxa, total, modalidade, endereço e pagamento) e pergunte com delicadeza se pode enviar para a cozinha. Registre só depois do sim." };
+      }
       const itens = itensParaRpc(inp.itens);
       if (!itens.length) return { erro: "Nenhum item válido no pedido." };
       const entrega = inp.tipo_entrega === "entrega";
-      const obsBase = String(inp.observacao_pedido || "").trim();
+      let taxa = 0;
+      if (entrega) {
+        const av = await avaliarEntrega({ cfg: cfgExt, endereco: inp.endereco || {} });
+        if (av.atende === false) return { erro: av.instrucao };
+        taxa = regras.taxa;
+      }
+      const obsBase = [String(inp.observacao_pedido || "").trim(), taxa > 0 ? `Taxa de entrega ${taxa.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}` : ""].filter(Boolean).join(" · ");
       const comum = {
         p_loja_id: lojaId, p_itens: itens, p_comanda: `EXT-${telPedido.slice(-6)}`,
         p_cliente: String(inp.nome_cliente || nome || ev.nome || "Cliente").slice(0, 80), p_telefone: telPedido,
@@ -404,8 +553,16 @@ async function webhookEvolution(req: Request, url: URL) {
       // O próprio robô já confirma o pedido na conversa: não repetir o aviso "recebido".
       await admin.from("tab_whatsapp_aviso_enviado").insert({ pedido_id: pedidoId, status: "pendente", loja_id: lojaId });
       const { data: ped } = await admin.from("tab_pedidos").select("itens, status").eq("id", pedidoId).maybeSingle();
-      return { pedidoId, total: totalItens(ped?.itens), status: ped?.status || "pendente", aviso: "O cliente vai receber os avisos de status por aqui automaticamente." };
+      const subtotal = totalItens(ped?.itens);
+      const total = Math.round((subtotal + taxa) * 100) / 100;
+      if (inp.forma_pagamento === "pix" && pixAutomatico && total > 0) pixParaEnviar = { pedidoId, valor: total };
+      return {
+        pedidoId, subtotal, taxa_entrega: taxa, total, status: ped?.status || "pendente",
+        aviso: "O cliente vai receber os avisos de status por aqui automaticamente.",
+        ...(pixParaEnviar ? { pix: "O Pix copia e cola com o valor total será enviado automaticamente logo após a sua mensagem." } : {}),
+      };
     },
+    consultarEntrega: async (inp: Record<string, string>) => avaliarEntrega({ cfg: cfgExt, endereco: inp || {} }),
     consultarPedidos: async () => {
       const { data } = await publico.rpc("pub_acompanhar_pedidos", { p_loja_id: lojaId, p_telefone: telPedido, p_comanda: null });
       return (Array.isArray(data) ? data : []).slice(0, 5).map((p: any) => ({ id: p.id, status: p.status, pago: p.status_pagamento === "pago", criado_em: p.criado_em, itens: (p.itens || []).map((i: any) => `${i.quantity}x ${i.name}`) }));
@@ -433,7 +590,7 @@ async function webhookEvolution(req: Request, url: URL) {
       client: new Anthropic({ apiKey: ANTHROPIC_API_KEY }),
       system,
       historico,
-      texto: audio ? `[áudio] ${texto}` : texto,
+      texto: textoTurno,
       contexto: [
         montarContextoTurno({
           agora, nomeCliente: ev.nome, telefone: telPedido, nomeTratamento: nome, origemNome, perguntarNome,
@@ -446,14 +603,24 @@ async function webhookEvolution(req: Request, url: URL) {
     });
   } catch (e) {
     console.error("IA falhou:", (e as Error)?.message);
-    // Sem IA no momento: cai para o robô simples, sem perder a gentileza.
-    await enviar(cfg, conversa, boasVindasRobo({ loja, nome, link, mostrarLink: !linkJaFoi, perguntarNome: false, mensagem: cfg.mensagem_boas_vindas, agora }), "robo");
+    // Sem IA no momento: no começo da conversa, boas-vindas do robô; no meio dela,
+    // avisa a equipe em vez de repetir as boas-vindas.
+    if (primeiraConversa || historico.length === 0) {
+      await enviar(cfg, conversa, boasVindasRobo({ loja, nome, link, mostrarLink: !linkJaFoi, perguntarNome: false, mensagem: cfg.mensagem_boas_vindas, agora }), "robo");
+    } else {
+      await marcarEquipe(`A IA não conseguiu responder: "${textoTurno.slice(0, 120)}"`);
+      await enviar(cfg, conversa, `Só um instante${nome ? `, ${nome}` : ""} 🙏\n\nVou confirmar isso com a nossa equipe e já te respondo por aqui.`, "robo");
+    }
     return json({ ok: true, fallback: true });
   }
 
   const resposta = formatarWhatsapp(resultado.resposta);
   await enviar(cfg, conversa, resposta, "ia", resultado.pedidoId);
-  const novoHistorico = resultado.pedidoId ? [] : acrescentarHistorico(historico, { role: "user", content: audio ? `[áudio] ${texto}` : texto }, { role: "assistant", content: resposta });
+  if (pixParaEnviar) {
+    // Pix copia e cola numa mensagem só dele (fácil de copiar no celular).
+    await enviarCobrancaPix(cfg, conversa, loja, nome, pixParaEnviar.pedidoId, pixParaEnviar.valor);
+  }
+  const novoHistorico = resultado.pedidoId ? [] : acrescentarHistorico(historico, { role: "user", content: textoTurno }, { role: "assistant", content: resposta });
   await admin.from("tab_whatsapp_conversa").update({ historico: novoHistorico }).eq("id", conversa.id);
   return json({ ok: true, ia: true });
 }
@@ -515,6 +682,8 @@ async function painel(req: Request, body: Record<string, any>) {
     pedido_pelo_chat: c.pedido_pelo_chat, avisos_ativos: c.avisos_ativos, mensagem_boas_vindas: c.mensagem_boas_vindas || "",
     conectado_em: c.conectado_em, ia_disponivel: Boolean(ANTHROPIC_API_KEY),
     modelos: c.modelos || {}, respostas_rapidas: Array.isArray(c.respostas_rapidas) ? c.respostas_rapidas : [],
+    pix_tipo: c.pix_tipo || "", pix_chave: c.pix_chave || "", pix_nome: c.pix_nome || "", pix_cidade: c.pix_cidade || "",
+    pix_provedor: c.pix_provedor || "chave", asaas_ambiente: c.asaas_ambiente || "", asaas_chave_pix: c.asaas_chave_pix || "", asaas_ativo_em: c.asaas_ativo_em || null,
   });
   // Sessão nova + QR novo (instância travada em "connecting" depois de uma leitura que falhou).
   const novaSessao = async () => {
@@ -586,7 +755,58 @@ async function painel(req: Request, body: Record<string, any>) {
       if (typeof c.mensagem_boas_vindas === "string") campos.mensagem_boas_vindas = c.mensagem_boas_vindas.trim().slice(0, 500) || null;
       if (c.modelos && typeof c.modelos === "object") campos.modelos = limparModelos(c.modelos);
       if (Array.isArray(c.respostas_rapidas)) campos.respostas_rapidas = limparRespostasRapidas(c.respostas_rapidas);
+      if (typeof c.pix_chave === "string") {
+        // Chave Pix para o copia e cola: vazia = desliga; senão precisa bater com o tipo.
+        const chave = c.pix_chave.trim();
+        if (chave && !normalizarChavePix(chave, c.pix_tipo)) return json({ error: "A chave Pix não confere com o tipo escolhido." }, 400);
+        campos.pix_chave = chave || null;
+        campos.pix_tipo = chave ? c.pix_tipo : null;
+        campos.pix_nome = String(c.pix_nome || "").trim().slice(0, 60) || null;
+        campos.pix_cidade = String(c.pix_cidade || "").trim().slice(0, 40) || null;
+      }
       return json({ config: publicoCfg(await gravarConfig(lojaId, campos)) });
+    }
+
+    // ── Pix integrado (Asaas, na conta da loja) ─────────────────
+    case "pix_asaas_ativar": {
+      const ambiente = body.ambiente === "producao" ? "producao" : "sandbox";
+      const chaveApi = String(body.api_key || "").trim();
+      // A chave de API é digitada pelo dono da loja e vai direto para o Vault.
+      if (chaveApi) await admin.rpc("whatsapp_asaas_salvar_chave", { p_loja_id: lojaId, p_chave: chaveApi }).then((r) => { if (r.error) throw new Error(r.error.message); });
+      const atual = await lerConfig(lojaId);
+      if (!atual) return json({ error: "Conecte o WhatsApp antes de ativar o Pix integrado." }, 400);
+      try {
+        const asaas = await asaasDaLoja({ loja_id: lojaId, asaas_ambiente: ambiente });
+        await asaas.conta();
+        const chaves = await asaas.chavesPix();
+        const escolhida = String(body.chave_pix || "").trim();
+        const chavePix = escolhida && chaves.some((k: any) => k.key === escolhida) ? escolhida : chaves[0]?.key;
+        if (!chavePix) return json({ error: "Cadastre uma chave Pix na sua conta Asaas (menu Pix → Minhas chaves) e tente de novo." }, 400);
+        const urlWh = urlWebhookAsaas(lojaId);
+        const email = String(u.user.email || "").trim();
+        if (!email) return json({ error: "Seu usuário não tem e-mail para receber avisos do Asaas." }, 400);
+        const lista = await asaas.webhooks().catch(() => ({ data: [] }));
+        const existente = (Array.isArray(lista?.data) ? lista.data : []).find((w: any) => w?.url === urlWh);
+        const dadosWh = { url: urlWh, email, token: await tokenAsaas(lojaId) };
+        if (existente?.id) await asaas.atualizarWebhook(existente.id, dadosWh); else await asaas.criarWebhook(dadosWh);
+        const cfg = await gravarConfig(lojaId, { pix_provedor: "asaas", asaas_ambiente: ambiente, asaas_chave_pix: chavePix, asaas_ativo_em: new Date().toISOString() });
+        return json({ config: publicoCfg(cfg), chaves: chaves.map((k: any) => ({ chave: k.key, tipo: k.type })) });
+      } catch (e) {
+        if (e instanceof ErroAsaas) {
+          const msg = e.status === 401 ? "Chave de API do Asaas inválida para o ambiente escolhido." : `Asaas: ${e.message}`;
+          return json({ error: msg }, 400);
+        }
+        throw e;
+      }
+    }
+    case "pix_asaas_desativar": {
+      await admin.rpc("whatsapp_asaas_salvar_chave", { p_loja_id: lojaId, p_chave: "" });
+      return json({ config: publicoCfg(await gravarConfig(lojaId, { pix_provedor: "chave", asaas_chave_pix: null, asaas_ativo_em: null })) });
+    }
+    case "cobrancas": {
+      const { data } = await admin.from("tab_whatsapp_cobranca").select("id, pedido_id, provedor, valor, valor_pago, status, comprovante_url, criado_em, pago_em")
+        .eq("loja_id", lojaId).order("id", { ascending: false }).limit(30);
+      return json({ cobrancas: data || [] });
     }
 
     // ── Atendimento (caixa de entrada do Pedido Prime) ─────────
@@ -614,6 +834,14 @@ async function painel(req: Request, body: Record<string, any>) {
       const humano_ate = body.acao === "assumir" ? pausaAte(new Date(), 8 * 60) : null;
       await admin.from("tab_whatsapp_conversa").update({ humano_ate }).eq("id", conversa.id);
       return json({ ok: true, humano_ate });
+    }
+    case "resolver_equipe": {
+      // A equipe já tratou o assunto que a IA encaminhou: tira o selo "Precisa da equipe".
+      const conversa = await conversaDaLoja(body.conversa_id);
+      if (!conversa) return json({ error: "Conversa não encontrada." }, 404);
+      await admin.from("tab_whatsapp_conversa").update({ precisa_equipe: false }).eq("id", conversa.id);
+      await registrarMensagem({ loja_id: lojaId, conversa_id: conversa.id, direcao: "saida", origem: "sistema", texto: "✓ Assunto resolvido pela equipe" });
+      return json({ ok: true });
     }
     case "marcar_lida": {
       const conversa = await conversaDaLoja(body.conversa_id);
@@ -655,6 +883,7 @@ Deno.serve(async (req) => {
   const url = new URL(req.url);
   try {
     if (url.searchParams.get("acao") === "webhook") return await webhookEvolution(req, url);
+    if (url.searchParams.get("acao") === "asaas") return await webhookAsaas(req, url);
     const secret = req.headers.get("x-webhook-secret");
     const body = await req.json().catch(() => ({}));
     if (secret) {

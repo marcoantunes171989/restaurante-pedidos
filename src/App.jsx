@@ -121,7 +121,7 @@ import { mensagemErroAcesso } from "./login/authMessages";
 import UsuarioFormModal from "./components/admin/usuarios/UsuarioFormModal";
 import { acessosIniciaisDoPerfil } from "./lib/usuarioForm";
 import { numeroWhatsAppValido } from "./lib/whatsappPedido";
-import WhatsAppAutomaticoPainel from "./components/admin/WhatsAppAutomaticoPainel";
+import WhatsAppConfigAdmin from "./pages/admin/WhatsAppConfigAdmin";
 import { whatsappAutomaticoApi } from "./lib/whatsappAutomatico";
 import { useNaoLidasWhatsapp } from "./hooks/useNaoLidasWhatsapp";
 import LoginPage from "./login/LoginPage";
@@ -7756,10 +7756,13 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
   const menu = [
     { grupo: "Visão Geral", itens: [
       { id: "dashboard", icon: <IconDashboard />, label: "Dashboard" },
-      // Atendimento WhatsApp no topo do menu: acesso rápido, com contador de não lidas.
-      { id: "whatsapp", icon: <MessageCircle className="h-4 w-4" />, label: "Atendimento WhatsApp", badge: naoLidasWhatsapp },
       { id: "copiloto", icon: <Bot className="h-4 w-4" />, label: "Copiloto IA" },
       { id: "relatorios", icon: <IconRelatorios />, label: "Relatórios" },
+    ]},
+    // WhatsApp da loja: atendimento (com contador de não lidas) e configurações, num grupo próprio.
+    { grupo: "WhatsApp", itens: [
+      { id: "whatsapp", icon: <MessageCircle className="h-4 w-4" />, label: "Atendimento", badge: naoLidasWhatsapp },
+      { id: "whatsapp-config", icon: <SlidersHorizontal className="h-4 w-4" />, label: "Configurações" },
     ]},
     { grupo: "Operação", itens: [
       { id: "mesas", icon: <IconMesas />, label: "Mesas" },
@@ -8082,7 +8085,8 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
           {ativo === "operacaomobile" && <OperacaoMobileView fiscalVendaPdv={fiscalVendaPdv} orders={orders} updateOrderStatus={updateOrderStatus} marcarEntregue={marcarEntregue} confirmarRetirada={confirmarRetirada} marcarSetorPronto={marcarSetorPronto} baixarComandas={baixarComandas} products={products} setores={setores} formasPagamento={formasPagamento} lojaInfo={lojaInfo} perms={acessosOperacionais(currentUser)} usuarioNome={currentUser?.name || ""} onFechar={() => setAdminSection("dashboard")} cancelarPedido={cancelarPedido} podeCancelarPedido={canAccess(currentUser, "kitchen")} fidCaixa={fidCaixa} />}
           {ativo === "cardapioqr"  && (precisaEmpresa ? avisoEmpresa : <CardapioQrConfigAdmin products={products} setores={setores} salvarProdutoQr={salvarProdutoQr} irParaProdutos={() => setAdminSection("products")} />)}
           {ativo === "acessosop"   && <AcessosOperacionaisAdmin users={filtraLoja(users)} definirAcessos={definirAcessos} />}
-          {ativo === "whatsapp"   && (precisaEmpresa ? avisoEmpresa : <AtendimentoWhatsAppAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} pedidos={orders} onIrConfiguracao={() => setAdminSection("cardapioext")} />)}
+          {ativo === "whatsapp"   && (precisaEmpresa ? avisoEmpresa : <AtendimentoWhatsAppAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} pedidos={orders} onIrConfiguracao={() => setAdminSection("whatsapp-config")} />)}
+          {ativo === "whatsapp-config" && (precisaEmpresa ? avisoEmpresa : <WhatsAppConfigAdmin key={lojaInfo?.id} lojaInfo={lojaInfo} salvarConfigExterno={salvarConfigExterno} onAbrirAtendimento={() => setAdminSection("whatsapp")} />)}
           {ativo === "chamados"   && <ChamadosPainel chamados={chamados} atenderChamado={atenderChamado} assumirChamado={assumirChamado} usuarios={usersLoja} />}
           {ativo === "auditoria"  && <AuditoriaAdmin
             logs={auditoria} lojas={lojas}
@@ -8162,7 +8166,7 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
                 </main>
               )
           )}
-          {ativo === "cardapioext" && (precisaEmpresa ? avisoEmpresa : <CardapioExternoAdmin lojaInfo={lojaInfo} editarLoja={editarLoja} emitenteFiscalApi={emitenteFiscalApi} salvarConfigExterno={salvarConfigExterno} mesas={mesas} onAbrirAtendimento={() => setAdminSection("whatsapp")} />)}
+          {ativo === "cardapioext" && (precisaEmpresa ? avisoEmpresa : <CardapioExternoAdmin lojaInfo={lojaInfo} editarLoja={editarLoja} emitenteFiscalApi={emitenteFiscalApi} salvarConfigExterno={salvarConfigExterno} mesas={mesas} />)}
           {ativo === "minhaempresa" && (
             <MinhaEmpresa
               lojaInfo={lojaInfo}
@@ -13350,7 +13354,7 @@ function normalizaMoedaReais(v) {
   if (!isFinite(num)) return "";
   return num.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
-function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteFiscalApi = null, salvarConfigExterno = async () => {}, mesas = [], onAbrirAtendimento }) {
+function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteFiscalApi = null, salvarConfigExterno = async () => {}, mesas = [] }) {
   const [qr, setQr] = useState("");
   const [copiado, setCopiado] = useState(false);
   const [editarEmpresa, setEditarEmpresa] = useState(false); // abre o cadastro na aba Operação
@@ -13498,7 +13502,7 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
   );
   const ABAS = [
     ["link", "Link público"], ["qrmesa", "QR por mesa"], ["pedido", "Pedido externo"],
-    ["whatsapp", "WhatsApp"], ["pagamento", "Pagamento"], ["entrega", "Entrega"], ["horarios", "Horários"],
+    ["pagamento", "Pagamento"], ["entrega", "Entrega"], ["horarios", "Horários"],
   ];
   const DIAS = [["seg", "Segunda"], ["ter", "Terça"], ["qua", "Quarta"], ["qui", "Quinta"], ["sex", "Sexta"], ["sab", "Sábado"], ["dom", "Domingo"]];
 
@@ -13655,36 +13659,6 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
           <BotaoSalvarCfg />
         </div>
       )}
-
-      {/* Aba: continuidade comercial pelo WhatsApp */}
-      {aba === "whatsapp" && (
-        <div className="space-y-4 rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-          <div>
-            <h3 className="text-base font-semibold text-[var(--pp-text)]">💬 Pedidos pelo WhatsApp</h3>
-            <p className="mt-1 text-xs leading-5 text-[var(--pp-text-muted)]">O Pedido Prime registra o pedido normalmente e, em seguida, abre o WhatsApp comercial com cliente, itens, quantidades, observações, pagamento e total.</p>
-          </div>
-          <Toggle on={cfg.pedidoViaWhatsapp} onClick={() => setC("pedidoViaWhatsapp", !cfg.pedidoViaWhatsapp)} label="Continuar atendimento pelo WhatsApp" hint="Após confirmar o pedido, o cliente conversa diretamente com a empresa" />
-          <div>
-            <label className={lblCfg}>WhatsApp comercial *</label>
-            <input type="tel" inputMode="numeric" value={cfg.whatsappNumero || ""} onChange={(e) => setC("whatsappNumero", e.target.value.replace(/\D/g, "").slice(0, 13))} placeholder="Ex.: 5511987654321" className={inpCfg} />
-            <p className="mt-1.5 text-[11px] text-[var(--pp-text-muted)]">Informe DDI + DDD + número. Exemplo: 55 11 98765-4321.</p>
-          </div>
-          <div>
-            <label className={lblCfg}>Mensagem inicial</label>
-            <textarea value={cfg.whatsappMensagem || ""} onChange={(e) => setC("whatsappMensagem", e.target.value.slice(0, 180))} rows={3} maxLength={180} placeholder="Olá! Fiz um pedido pelo cardápio digital." className={`${inpCfg} resize-y`} />
-            <p className="mt-1 text-right text-[10px] text-[var(--pp-text-muted)]">{(cfg.whatsappMensagem || "").length}/180</p>
-          </div>
-          {cfg.pedidoViaWhatsapp && String(cfg.whatsappNumero || "").replace(/\D/g, "").length < 12 && (
-            <p className="rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-2 text-xs font-semibold text-[#8A4A10]">Informe um número comercial válido antes de ativar este canal.</p>
-          )}
-          <div className="rounded-2xl border border-[rgba(94,140,49,0.25)] bg-[rgba(94,140,49,0.1)] p-4">
-            <p className="text-xs font-semibold text-[#3F6420]">Fluxo do cliente</p>
-            <p className="mt-1 text-[11px] leading-5 text-[var(--pp-text-body)]">Link público → produtos e quantidades → identificação → pedido registrado → WhatsApp aberto com o resumo → empresa confirma e continua o atendimento.</p>
-          </div>
-          <BotaoSalvarCfg />
-        </div>
-      )}
-      {aba === "whatsapp" && <WhatsAppAutomaticoPainel key={lojaInfo?.id} lojaId={lojaInfo?.id} onAbrirAtendimento={onAbrirAtendimento} />}
 
       {/* Aba: Pagamento */}
       {aba === "pagamento" && (

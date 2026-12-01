@@ -82,7 +82,7 @@ describe("AtendimentoWhatsAppAdmin", () => {
     expect(api.enviar).toHaveBeenCalledWith(9, { conversaId: 1, texto: "Chave Pix: 123" });
     await act(async () => { botao("Enviar status atual").click(); });
     expect(api.enviarStatus).toHaveBeenCalledWith(9, "55");
-    await act(async () => { botao("Assumir conversa").click(); });
+    await act(async () => { container.querySelector("button[title='Assumir conversa']").click(); });
     expect(api.assumir).toHaveBeenCalledWith(9, 1);
   });
 

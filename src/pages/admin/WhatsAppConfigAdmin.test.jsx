@@ -1,0 +1,126 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../../lib/supabase", () => ({ supabase: {} }));
+import WhatsAppConfigAdmin from "./WhatsAppConfigAdmin";
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+let root;
+let container;
+afterEach(() => { act(() => root?.unmount()); container?.remove(); root = null; });
+
+const loja = { id: 7, nome: "Burger Station", configExterno: { aceitaPedidoExterno: true, pagPix: true, pedidoViaWhatsapp: false, whatsappNumero: "", whatsappMensagem: "Olá!" } };
+const conectado = { status: "conectado", numero_conectado: "5518996075887", robo_ativo: true, ia_ativa: false, pedido_pelo_chat: true, avisos_ativos: true, mensagem_boas_vindas: "", ia_disponivel: true, modelos: {}, respostas_rapidas: [] };
+
+async function montar(props) {
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+  await act(async () => { root.render(<WhatsAppConfigAdmin lojaInfo={loja} intervaloMs={60000} {...props} />); });
+  await act(async () => {});
+}
+const botao = (txt) => [...container.querySelectorAll("button")].find((b) => b.textContent.includes(txt));
+const aba = async (nome) => { await act(async () => { [...container.querySelectorAll("[role=tab]")].find((b) => b.textContent.includes(nome)).click(); }); };
+const digitar = (el, v) => { const p = Object.getPrototypeOf(el); Object.getOwnPropertyDescriptor(p, "value").set.call(el, v); el.dispatchEvent(new Event("input", { bubbles: true })); };
+
+describe("WhatsAppConfigAdmin", () => {
+  it("sem conexão mostra o passo a passo e gera o QR", async () => {
+    const api = {
+      status: vi.fn(async () => ({ config: null, ia_disponivel: true })),
+      conectar: vi.fn(async () => ({ config: { ...conectado, status: "aguardando_qr", numero_conectado: null }, qr: "data:image/png;base64,QR" })),
+    };
+    await montar({ api });
+    expect(container.textContent).toContain("Dispositivos conectados");
+    await act(async () => { botao("Conectar WhatsApp").click(); });
+    expect(api.conectar).toHaveBeenCalledWith(7);
+    expect(container.querySelector("img[alt^='QR Code']").getAttribute("src")).toBe("data:image/png;base64,QR");
+  });
+
+  it("conectado: mostra o número, abre o atendimento e envia teste", async () => {
+    const abrir = vi.fn();
+    const api = { status: vi.fn(async () => ({ config: conectado })), teste: vi.fn(async () => ({ ok: true })) };
+    await montar({ api, onAbrirAtendimento: abrir });
+    expect(container.textContent).toContain("+55 (18) 99607-5887");
+    await act(async () => { botao("Abrir atendimento").click(); });
+    expect(abrir).toHaveBeenCalled();
+    await act(async () => { digitar(container.querySelector("#wa-teste"), "18999990000"); });
+    await act(async () => { botao("Enviar teste").click(); });
+    expect(api.teste).toHaveBeenCalledWith(7, "18999990000");
+  });
+
+  it("robô e IA: a barra de salvar aparece só com mudança e salva tudo", async () => {
+    const api = { status: vi.fn(async () => ({ config: conectado })), salvar: vi.fn(async (_l, c) => ({ config: { ...conectado, ...c } })) };
+    await montar({ api });
+    await aba("Robô e IA");
+    expect(botao("Salvar alterações")).toBeUndefined();
+    await act(async () => { botao("Atendente com IA").click(); });
+    await act(async () => { botao("Salvar alterações").click(); });
+    expect(api.salvar).toHaveBeenCalledWith(7, expect.objectContaining({ ia_ativa: true, robo_ativo: true, modelos: {}, respostas_rapidas: [] }));
+    expect(container.textContent).toContain("Configurações do WhatsApp salvas");
+  });
+
+  it("mensagens automáticas: pré-visualização com o texto da loja", async () => {
+    await montar({ api: { status: async () => ({ config: conectado }) } });
+    await aba("Mensagens automáticas");
+    await act(async () => { botao("Em preparo").click(); });
+    expect(container.textContent).toContain("Seu pedido *PED-1048* está em preparo.");
+    await act(async () => { digitar(container.querySelector("#wa-modelo-preparando"), "Oi {cliente}, o {pedido} já está no fogo!"); });
+    expect(container.textContent).toContain("Oi Maria, o PED-1048 já está no fogo!");
+    expect(botao("Salvar alterações")).toBeTruthy();
+  });
+
+  it("respostas rápidas: adicionar e preencher", async () => {
+    await montar({ api: { status: async () => ({ config: conectado }) } });
+    await aba("Respostas rápidas");
+    await act(async () => { botao("Adicionar resposta rápida").click(); });
+    expect(container.querySelector("[aria-label='Título da resposta 1']")).toBeTruthy();
+  });
+
+  it("pedido pelo link: salva só os 3 campos e preserva o resto do cardápio externo", async () => {
+    const salvarConfigExterno = vi.fn(async () => true);
+    await montar({ api: { status: async () => ({ config: conectado }) }, salvarConfigExterno });
+    await aba("Pedido pelo link");
+    await act(async () => { botao("Abrir o WhatsApp do cliente").click(); });
+    expect(container.textContent).toContain("Informe um número comercial válido");
+    await act(async () => { botao("usar +55 (18) 99607-5887").click(); });
+    await act(async () => { botao("Salvar pedido pelo link").click(); });
+    expect(salvarConfigExterno).toHaveBeenCalledWith(7, { ...loja.configExterno, pedidoViaWhatsapp: true, whatsappNumero: "5518996075887", whatsappMensagem: "Olá!" });
+  });
+
+  it("Pix integrado: ativa com a chave de API (sem exibi-la de volta) e lista cobranças", async () => {
+    const ativo = { ...conectado, pix_provedor: "asaas", asaas_ambiente: "sandbox", asaas_chave_pix: "chave-uuid" };
+    const api = {
+      status: vi.fn(async () => ({ config: conectado })),
+      pixAsaasAtivar: vi.fn(async () => ({ config: ativo })),
+      cobrancas: vi.fn(async () => ({ cobrancas: [{ id: 1, pedido_id: "PED-1", valor: 30, status: "pago", comprovante_url: "https://c/1" }] })),
+    };
+    await montar({ api });
+    await aba("Pix");
+    expect(api.cobrancas).toHaveBeenCalledWith(7);
+    expect(botao("Ativar Pix integrado").disabled).toBe(true);
+    await act(async () => { digitar(container.querySelector("#wa-asaas-chave"), "$aact_teste"); });
+    await act(async () => { botao("Ativar Pix integrado").click(); });
+    expect(api.pixAsaasAtivar).toHaveBeenCalledWith(7, { ambiente: "sandbox", apiKey: "$aact_teste" });
+    expect(container.querySelector("#wa-asaas-chave").value).toBe("");
+    expect(container.textContent).toContain("Pix integrado ativado.");
+    expect(container.textContent).toContain("Comprovante");
+  });
+
+  it("Pix com chave: prévia do copia e cola e alerta de chave inválida", async () => {
+    await montar({ api: { status: async () => ({ config: conectado }) } });
+    await aba("Pix");
+    await act(async () => { const s = container.querySelector("#wa-pix-tipo"); s.value = "cpf"; s.dispatchEvent(new Event("change", { bubbles: true })); });
+    await act(async () => { digitar(container.querySelector("#wa-pix-chave"), "123"); });
+    expect(container.querySelector("[role=alert]").textContent).toContain("não confere");
+    await act(async () => { digitar(container.querySelector("#wa-pix-chave"), "123.456.789-09"); });
+    expect(container.textContent).toContain("0014br.gov.bcb.pix011112345678909");
+  });
+
+  it("servidor fora do ar aparece como alerta", async () => {
+    await montar({ api: { status: async () => ({ config: conectado, erro_servidor: "sem conexão" }) } });
+    expect(container.querySelector("[role=alert]").textContent).toContain("sem conexão");
+  });
+});

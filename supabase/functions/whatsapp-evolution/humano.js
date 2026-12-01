@@ -115,14 +115,14 @@ export function boasVindasRobo({ loja, nome, link, mostrarLink, perguntarNome, m
   const intro = String(mensagem || "").trim() || `Aqui é da *${nomeLoja}*. Que bom falar com você!`;
   const partes = [`${ola}\n${intro}`];
   if (perguntarNome) partes.push("Antes de tudo: como você gostaria de ser chamado(a)?");
-  if (mostrarLink && link) partes.push(`Para ver o cardápio com fotos e fazer seu pedido, é só tocar aqui:\n${link}`);
+  if (mostrarLink && link) partes.push(convitePagina(link));
   partes.push("Se preferir, me responda com:\n*1* — Ver o cardápio\n*2* — Acompanhar meu pedido\n*3* — Falar com alguém da equipe");
   return partes.join("\n\n");
 }
 
 export function textoNomeRegistrado(nome, { link, mostrarLink } = {}) {
   const partes = [`Prazer, ${nome}! 😊 Vou te chamar assim. Se quiser mudar, é só me dizer "pode me chamar de ...".`];
-  if (mostrarLink && link) partes.push(`Para ver o cardápio e fazer seu pedido:\n${link}`);
+  if (mostrarLink && link) partes.push(convitePagina(link));
   partes.push("Posso te ajudar em algo? Responda *1* para o cardápio, *2* para acompanhar um pedido ou *3* para falar com a equipe.");
   return partes.join("\n\n");
 }
@@ -131,8 +131,17 @@ export function textoNomeAlterado(nome) {
   return `Combinado, ${nome}! 😊 A partir de agora vou te chamar assim.`;
 }
 
+/**
+ * Convite elegante para a página de pedidos. O WhatsApp não aceita "texto com
+ * link escondido": o endereço vai sozinho na última linha e o próprio WhatsApp
+ * mostra o cartão de prévia (título e imagem da página) — o visual fica limpo.
+ */
+export function convitePagina(link) {
+  return `🛒 *Faça seu pedido pela nossa página* — com fotos, preços e promoções:\n${link}`;
+}
+
 export function textoCardapioRobo({ nome, link }) {
-  return `${nome ? `Claro, ${nome}! ` : "Claro! "}Aqui está o nosso cardápio com fotos e preços 👇\n\n${link}\n\nÉ só escolher e finalizar por lá. Se precisar de ajuda, estou aqui. 😊`;
+  return `${nome ? `Claro, ${nome}! ` : "Claro! "}É rapidinho escolher por lá e você acompanha tudo por aqui. 😊\n\nSe precisar de ajuda, é só me chamar.\n\n${convitePagina(link)}`;
 }
 
 export function textoAudioSemTranscricao(nome) {

@@ -26,9 +26,14 @@ export const whatsappAutomaticoApi = {
   assumir: (lojaId, conversaId) => chamar("assumir", lojaId, { conversa_id: conversaId }),
   devolver: (lojaId, conversaId) => chamar("devolver", lojaId, { conversa_id: conversaId }),
   marcarLida: (lojaId, conversaId) => chamar("marcar_lida", lojaId, { conversa_id: conversaId }),
+  resolverEquipe: (lojaId, conversaId) => chamar("resolver_equipe", lojaId, { conversa_id: conversaId }),
   enviarStatus: (lojaId, pedidoId) => chamar("enviar_status", lojaId, { pedido_id: pedidoId }),
   // Cozinha tentou liberar pedido de retirada/entrega ainda não pago: lembrete amigável ao cliente.
   lembrarPagamento: (lojaId, pedidoId) => chamar("lembrar_pagamento", lojaId, { pedido_id: pedidoId }),
+  // Pix integrado (Asaas): a chave de API vai direto para o cofre (Vault) do servidor.
+  pixAsaasAtivar: (lojaId, { ambiente, apiKey, chavePix } = {}) => chamar("pix_asaas_ativar", lojaId, { ambiente, api_key: apiKey || "", chave_pix: chavePix || "" }),
+  pixAsaasDesativar: (lojaId) => chamar("pix_asaas_desativar", lojaId),
+  cobrancas: (lojaId) => chamar("cobrancas", lojaId),
   conversas: async (lojaId, limite = 200) => {
     const { data, error } = await supabase
       .from("tab_whatsapp_conversa")

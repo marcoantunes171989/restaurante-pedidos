@@ -3,47 +3,127 @@ import {
   whatsappAutomaticoApi, formatarNumeroWhats, ROTULO_ORIGEM, pedidosDaConversa, atendenteAssumiu,
 } from "../../lib/whatsappAutomatico";
 
-// Atendimento WhatsApp — caixa de entrada do WhatsApp da loja dentro do Pedido
-// Prime: conversas, resposta pelo painel (sai pelo número da loja), robô x
-// atendente por conversa, respostas rápidas e os pedidos do cliente com o
-// botão de reenviar o aviso de status. Toda escrita passa pela Edge Function
-// whatsapp-evolution; a leitura usa a RLS da 239 (gestor da loja).
-// `api` é injetável (preview/testes).
+// ════════════════════════════════════════════════════════════
+//  Atendimento WhatsApp (menu lateral → WhatsApp → Atendimento)
+//  Caixa de entrada do WhatsApp da loja, responsiva:
+//    • celular  — uma coluna por vez (lista → conversa → dados do cliente);
+//    • tablet   — lista + conversa; dados do cliente em painel lateral;
+//    • computador — lista + conversa + dados do cliente lado a lado.
+//  Toda escrita passa pela Edge Function whatsapp-evolution; a leitura usa a
+//  RLS da 239 (gestor da loja). `api` é injetável (prévia/testes).
+// ════════════════════════════════════════════════════════════
 
 const STATUS_PEDIDO = {
-  received: "Recebido", preparing: "Em preparo", ready: "Pronto", delivered: "Entregue", cancelled: "Cancelado",
-  pendente: "Recebido", preparando: "Em preparo", finalizado: "Pronto", entregue: "Entregue", cancelado: "Cancelado",
+  received: ["Recebido", "bg-[rgba(1,46,70,0.08)] text-[#012E46]"], pendente: ["Recebido", "bg-[rgba(1,46,70,0.08)] text-[#012E46]"],
+  preparing: ["Em preparo", "bg-[rgba(243,133,37,0.15)] text-[#8A4A10]"], preparando: ["Em preparo", "bg-[rgba(243,133,37,0.15)] text-[#8A4A10]"],
+  ready: ["Pronto", "bg-[rgba(94,140,49,0.15)] text-[#3F6420]"], finalizado: ["Pronto", "bg-[rgba(94,140,49,0.15)] text-[#3F6420]"],
+  delivered: ["Entregue", "bg-[rgba(94,140,49,0.15)] text-[#3F6420]"], entregue: ["Entregue", "bg-[rgba(94,140,49,0.15)] text-[#3F6420]"],
+  cancelled: ["Cancelado", "bg-[rgba(200,30,74,0.1)] text-[#C81E4A]"], cancelado: ["Cancelado", "bg-[rgba(200,30,74,0.1)] text-[#C81E4A]"],
 };
+const FILTROS = [
+  { id: "todas", rotulo: "Todas" },
+  { id: "naoLidas", rotulo: "Não lidas" },
+  { id: "equipe", rotulo: "Precisam da equipe" },
+  { id: "atendente", rotulo: "Com atendente" },
+];
+const CORES_AVATAR = ["#012E46", "#5E8C31", "#8A4A10", "#3B5B7A", "#7A3B69", "#2F6F6A"];
+
 const brl = (n) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const totalPedido = (p) => (p?.items || p?.itens || []).reduce((s, i) => s + (Number(i?.price) || 0) * (Number(i?.quantity) || 0), 0);
 const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "");
+const mesmoDia = (a, b) => a.toDateString() === b.toDateString();
 const quando = (iso) => {
   if (!iso) return "";
   const d = new Date(iso);
   const hoje = new Date();
-  return d.toDateString() === hoje.toDateString() ? hora(iso) : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  const ontem = new Date(); ontem.setDate(hoje.getDate() - 1);
+  if (mesmoDia(d, hoje)) return hora(iso);
+  if (mesmoDia(d, ontem)) return "Ontem";
+  return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+};
+const rotuloDia = (iso) => {
+  const d = new Date(iso);
+  const hoje = new Date();
+  const ontem = new Date(); ontem.setDate(hoje.getDate() - 1);
+  if (mesmoDia(d, hoje)) return "Hoje";
+  if (mesmoDia(d, ontem)) return "Ontem";
+  return d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" });
 };
 const nomeDe = (c) => c?.nome_preferido || c?.nome || formatarNumeroWhats(c?.telefone) || "Cliente";
 const iniciais = (c) => nomeDe(c).replace(/[^A-Za-zÀ-ÿ0-9 ]/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "?";
+const corAvatar = (c) => CORES_AVATAR[Math.abs(Number(c?.id) || 0) % CORES_AVATAR.length];
 
-const btnPetroleo = "inline-flex items-center justify-center gap-2 rounded-xl bg-[#012E46] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#023a58] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40";
-const btnClaro = "inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[12px] font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40";
+const btnPetroleo = "inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl bg-[#012E46] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#023a58] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40";
+const btnClaro = "inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[12.5px] font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40";
+const btnIcone = "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]";
+
+function Avatar({ c, tamanho = "h-10 w-10 text-xs" }) {
+  return <span className={`flex shrink-0 items-center justify-center rounded-full font-semibold text-white ${tamanho}`} style={{ background: corAvatar(c) }} aria-hidden="true">{iniciais(c)}</span>;
+}
 
 function Bolha({ m }) {
   const entrada = m.direcao === "entrada";
-  const cor = entrada
-    ? "bg-white border border-[var(--pp-border)] text-[var(--pp-text)]"
-    : m.origem === "atendente" ? "bg-[#012E46] text-white"
-    : "bg-[#E8F1F5] text-[var(--pp-text)]";
   if (m.origem === "sistema") {
-    return <p className="mx-auto my-1 max-w-[85%] rounded-full bg-[rgba(1,46,70,0.06)] px-3 py-1 text-center text-[11px] text-[var(--pp-text-muted)]">{m.texto}</p>;
+    return <p className="mx-auto my-1 max-w-[90%] rounded-full bg-[rgba(1,46,70,0.06)] px-3 py-1 text-center text-[11px] text-[var(--pp-text-muted)]">{m.texto}</p>;
   }
+  const atendente = !entrada && m.origem === "atendente";
+  const cor = entrada ? "bg-white border border-[var(--pp-border)] text-[var(--pp-text)] rounded-tl-sm"
+    : atendente ? "bg-[#012E46] text-white rounded-tr-sm"
+    : "bg-[#E3EEF3] text-[var(--pp-text)] rounded-tr-sm";
   return (
     <div className={`flex ${entrada ? "justify-start" : "justify-end"}`}>
-      <div className={`max-w-[80%] rounded-2xl px-3 py-2 shadow-[0_1px_1px_rgba(1,46,70,0.05)] ${cor}`}>
-        {!entrada && <p className={`mb-0.5 text-[10px] font-semibold ${m.origem === "atendente" ? "text-white/70" : "text-[var(--pp-text-muted)]"}`}>{ROTULO_ORIGEM[m.origem] || m.origem}{m.pedido_id ? ` · pedido ${m.pedido_id}` : ""}</p>}
-        <p className="whitespace-pre-line break-words text-[13px] leading-5">{m.texto}</p>
-        <p className={`mt-0.5 text-right text-[10px] ${m.origem === "atendente" && !entrada ? "text-white/60" : "text-[var(--pp-text-muted)]"}`}>{hora(m.criado_em)}</p>
+      <div className={`max-w-[85%] rounded-2xl px-3 py-2 shadow-[0_1px_1px_rgba(1,46,70,0.05)] sm:max-w-[75%] ${cor}`}>
+        {!entrada && <p className={`mb-0.5 text-[10px] font-semibold ${atendente ? "text-white/70" : "text-[var(--pp-text-muted)]"}`}>{ROTULO_ORIGEM[m.origem] || m.origem}{m.pedido_id ? ` · pedido ${m.pedido_id}` : ""}</p>}
+        <p className="whitespace-pre-line break-words text-[13.5px] leading-[1.45]">{m.texto}</p>
+        <p className={`mt-0.5 text-right text-[10px] ${atendente ? "text-white/60" : "text-[var(--pp-text-muted)]"}`}>{hora(m.criado_em)}</p>
+      </div>
+    </div>
+  );
+}
+
+function DadosCliente({ sel, pedidosCliente, ocupado, onEnviarStatus, onResolver }) {
+  const [copiado, setCopiado] = useState(false);
+  if (!sel) return <p className="p-4 text-xs text-[var(--pp-text-muted)]">Abra uma conversa para ver os dados do cliente.</p>;
+  const copiar = () => { try { navigator.clipboard?.writeText(String(sel.telefone || "")); setCopiado(true); setTimeout(() => setCopiado(false), 1500); } catch { /* sem área de transferência */ } };
+  return (
+    <div className="space-y-4 p-4">
+      <div className="flex items-center gap-3">
+        <Avatar c={sel} tamanho="h-12 w-12 text-sm" />
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{nomeDe(sel)}</p>
+          <button type="button" onClick={copiar} className="text-xs text-[var(--pp-text-muted)] underline-offset-2 hover:underline" title="Copiar telefone">
+            {formatarNumeroWhats(sel.telefone)} {copiado ? "· copiado ✓" : "· copiar"}
+          </button>
+        </div>
+      </div>
+      {sel.nome_preferido && sel.nome && sel.nome !== sel.nome_preferido && (
+        <p className="text-[11px] text-[var(--pp-text-muted)]">Prefere ser chamado(a) de <b>{sel.nome_preferido}</b> · nome no WhatsApp: {sel.nome}</p>
+      )}
+      {sel.precisa_equipe && (
+        <div className="rounded-2xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.08)] p-3">
+          <p className="text-xs font-semibold text-[#8A4A10]">⚠ Precisa da equipe</p>
+          {sel.precisa_equipe_motivo && <p className="mt-0.5 text-xs leading-5 text-[var(--pp-text-body)]">{sel.precisa_equipe_motivo}</p>}
+          <button type="button" className={`${btnClaro} mt-2 w-full`} disabled={!!ocupado} onClick={onResolver}>✓ Marcar como resolvido</button>
+        </div>
+      )}
+      <div>
+        <p className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Pedidos recentes</p>
+        {pedidosCliente.length === 0 && <p className="rounded-2xl border border-dashed border-[var(--pp-border)] p-3 text-center text-xs text-[var(--pp-text-muted)]">Nenhum pedido recente com este telefone.</p>}
+        <div className="space-y-2">
+          {pedidosCliente.map((p) => {
+            const [rot, cls] = STATUS_PEDIDO[p.status] || [p.status, "bg-[rgba(1,46,70,0.08)] text-[#012E46]"];
+            return (
+              <div key={p.id} className="rounded-2xl border border-[var(--pp-border)] p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="truncate text-xs font-semibold text-[var(--pp-text)]">Pedido {p.id}</p>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${cls}`}>{rot}</span>
+                </div>
+                <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">{String(p.table || p.mesa || "").replace(/^Externo\s*·\s*/i, "")} · {brl(totalPedido(p))}</p>
+                <button type="button" className={`${btnClaro} mt-2 w-full`} disabled={!!ocupado} onClick={() => onEnviarStatus(p)}>📣 Enviar status atual</button>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -57,11 +137,13 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
   const [mensagens, setMensagens] = useState([]);
   const [texto, setTexto] = useState("");
   const [busca, setBusca] = useState("");
+  const [filtro, setFiltro] = useState("todas");
   const [ocupado, setOcupado] = useState("");
   const [aviso, setAviso] = useState(null);
   const [nova, setNova] = useState(null); // { numero, nome }
-  const [soEquipe, setSoEquipe] = useState(false); // filtro "Precisam da equipe"
+  const [painelCliente, setPainelCliente] = useState(false); // tablet/celular: dados do cliente em painel
   const fimRef = useRef(null);
+  const areaRef = useRef(null);
   const vivo = useRef(true);
 
   const sel = conversas.find((c) => c.id === selId) || null;
@@ -100,8 +182,16 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
 
   useEffect(() => { fimRef.current?.scrollIntoView?.({ block: "end" }); }, [mensagens.length, selId]);
 
+  // Caixa de texto cresce com o conteúdo (até ~6 linhas).
+  useEffect(() => {
+    const el = areaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [texto]);
+
   async function abrir(c) {
-    setSelId(c.id); setNova(null); setMensagens([]); setTexto(""); setAviso(null);
+    setSelId(c.id); setNova(null); setMensagens([]); setTexto(""); setAviso(null); setPainelCliente(false);
     try {
       const m = await api.mensagensDaConversa(c.id);
       if (vivo.current) setMensagens(m);
@@ -131,29 +221,50 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
     });
   }
 
+  const contagem = useMemo(() => ({
+    todas: conversas.length,
+    naoLidas: conversas.filter((c) => c.nao_lidas > 0).length,
+    equipe: conversas.filter((c) => c.precisa_equipe).length,
+    atendente: conversas.filter((c) => atendenteAssumiu(c)).length,
+  }), [conversas]);
   const filtradas = useMemo(() => {
+    const porFiltro = {
+      todas: () => true, naoLidas: (c) => c.nao_lidas > 0, equipe: (c) => c.precisa_equipe, atendente: (c) => atendenteAssumiu(c),
+    }[filtro];
+    const base = conversas.filter(porFiltro);
     const q = busca.trim().toLowerCase();
-    const base = soEquipe ? conversas.filter((c) => c.precisa_equipe) : conversas;
     if (!q) return base;
     const dig = q.replace(/\D/g, "");
     return base.filter((c) => String(c.nome_preferido || c.nome || "").toLowerCase().includes(q) || (dig && String(c.telefone || "").includes(dig)));
-  }, [conversas, busca, soEquipe]);
-  const totalEquipe = conversas.filter((c) => c.precisa_equipe).length;
+  }, [conversas, busca, filtro]);
   const totalNaoLidas = conversas.reduce((s, c) => s + (Number(c.nao_lidas) || 0), 0);
   const pedidosCliente = useMemo(() => pedidosDaConversa(sel, pedidos), [sel, pedidos]);
   const assumiu = atendenteAssumiu(sel);
   const respostas = Array.isArray(cfg?.respostas_rapidas) ? cfg.respostas_rapidas : [];
   const podeEscrever = Boolean(sel || nova);
+  const mensagensComDia = useMemo(() => {
+    const out = [];
+    let ultimoDia = "";
+    for (const m of mensagens) {
+      const dia = m.criado_em ? new Date(m.criado_em).toDateString() : "";
+      if (dia && dia !== ultimoDia) { out.push({ separador: true, id: `dia-${dia}`, rotulo: rotuloDia(m.criado_em) }); ultimoDia = dia; }
+      out.push(m);
+    }
+    return out;
+  }, [mensagens]);
+
+  const enviarStatus = (p) => executar(`status-${p.id}`, async () => { await api.enviarStatus(lojaId, p.id); if (sel) setMensagens(await api.mensagensDaConversa(sel.id)); }, "Status do pedido enviado ao cliente.");
+  const resolver = () => executar("resolver", () => api.resolverEquipe(lojaId, sel.id), "Marcado como resolvido.");
 
   if (!lojaId) return null;
   if (carregando) return <p className="p-6 text-sm text-[var(--pp-text-muted)]">Carregando atendimento…</p>;
 
   if (!cfg || cfg.status !== "conectado") {
     return (
-      <main className="mx-auto max-w-xl rounded-[2rem] border border-[var(--pp-border)] bg-white p-6 text-center" data-testid="atendimento-whatsapp">
-        <p className="text-3xl">💬</p>
+      <main className="mx-auto max-w-xl rounded-[2rem] border border-[var(--pp-border)] bg-white p-6 text-center sm:p-8" data-testid="atendimento-whatsapp">
+        <p className="text-4xl" aria-hidden="true">💬</p>
         <h2 className="mt-2 text-lg font-semibold text-[var(--pp-text)]">Conecte o WhatsApp da loja</h2>
-        <p className="mt-1 text-sm text-[var(--pp-text-muted)]">O atendimento usa o WhatsApp comercial da empresa. Conecte o número pelo QR Code em Cardápio Externo → WhatsApp.</p>
+        <p className="mt-1 text-sm leading-6 text-[var(--pp-text-muted)]">O atendimento usa o WhatsApp comercial da empresa. Conecte o número pelo QR Code em <b>WhatsApp → Configurações</b>.</p>
         {onIrConfiguracao && <button type="button" className={`${btnPetroleo} mt-4`} onClick={onIrConfiguracao}>Conectar WhatsApp</button>}
         {aviso && <p role="alert" className="mt-3 text-xs font-semibold text-[#C81E4A]">⚠ {aviso.texto}</p>}
       </main>
@@ -161,50 +272,62 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
   }
 
   return (
-    <main className="space-y-3" data-testid="atendimento-whatsapp">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-lg font-semibold text-[var(--pp-text)]">💬 Atendimento WhatsApp</h2>
-          <p className="text-xs text-[var(--pp-text-muted)]">Conversas do WhatsApp da loja ({formatarNumeroWhats(cfg.numero_conectado)}). Responder por aqui pausa o robô naquela conversa.</p>
+    <main className="flex h-[calc(100dvh-7.5rem)] min-h-[480px] flex-col gap-3" data-testid="atendimento-whatsapp">
+      {/* Cabeçalho */}
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold text-[var(--pp-text)]">Atendimento WhatsApp</h2>
+          <p className="flex flex-wrap items-center gap-x-2 text-xs text-[var(--pp-text-muted)]">
+            <span className="inline-flex items-center gap-1 font-semibold text-[#3F6420]"><span className="h-1.5 w-1.5 rounded-full bg-[#5E8C31]" />Conectado</span>
+            <span>{formatarNumeroWhats(cfg.numero_conectado)}</span>
+            <span className="hidden sm:inline">· {cfg.ia_ativa ? "IA atendendo" : cfg.robo_ativo ? "Robô atendendo" : "Robô desligado"}</span>
+          </p>
         </div>
         <div className="flex gap-2">
-          <button type="button" className={btnClaro} onClick={() => { setNova({ numero: "", nome: "" }); setSelId(null); setMensagens([]); }}>＋ Nova conversa</button>
-          {onIrConfiguracao && <button type="button" className={btnClaro} onClick={onIrConfiguracao}>⚙ Robô e mensagens</button>}
+          <button type="button" className={btnClaro} onClick={() => { setNova({ numero: "", nome: "" }); setSelId(null); setMensagens([]); }}>
+            <span aria-hidden="true">＋</span><span className="hidden sm:inline">Nova conversa</span><span className="sm:hidden">Nova</span>
+          </button>
+          {onIrConfiguracao && <button type="button" className={btnClaro} onClick={onIrConfiguracao} aria-label="Configurações do WhatsApp"><span aria-hidden="true">⚙</span><span className="hidden sm:inline">Configurações</span></button>}
         </div>
-      </div>
+      </header>
 
-      <div className="grid min-h-[560px] overflow-hidden rounded-[1.5rem] border border-[var(--pp-border)] bg-white md:grid-cols-[300px_1fr] xl:grid-cols-[300px_1fr_260px]">
-        {/* Lista de conversas */}
-        <section className={`flex min-h-0 flex-col border-r border-[var(--pp-border)] ${sel || nova ? "hidden md:flex" : "flex"}`} aria-label="Conversas">
-          <div className="border-b border-[var(--pp-border)] p-3">
+      <div className="grid min-h-0 flex-1 overflow-hidden rounded-[1.5rem] border border-[var(--pp-border)] bg-white md:grid-cols-[minmax(260px,320px)_1fr] xl:grid-cols-[320px_1fr_300px]">
+        {/* ── Lista de conversas ── */}
+        <section className={`min-h-0 flex-col border-r border-[var(--pp-border)] ${podeEscrever ? "hidden md:flex" : "flex"}`} aria-label="Conversas">
+          <div className="space-y-2 border-b border-[var(--pp-border)] p-3">
             <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar nome ou telefone" aria-label="Buscar conversa"
-              className="w-full rounded-xl border border-[var(--pp-border)] px-3 py-2 text-sm outline-none focus:border-[#012E46]" />
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              {totalNaoLidas > 0 && <p className="text-[11px] font-semibold text-[#012E46]">{totalNaoLidas} mensagem(ns) não lida(s)</p>}
-              {totalEquipe > 0 && (
-                <button type="button" onClick={() => setSoEquipe((v) => !v)} aria-pressed={soEquipe}
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${soEquipe ? "bg-[#012E46] text-white" : "border border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.1)] text-[#8A4A10]"}`}>
-                  ⚠ Precisam da equipe ({totalEquipe})
+              className="min-h-[40px] w-full rounded-xl border border-[var(--pp-border)] bg-[#F7F9FA] px-3 text-sm outline-none focus:border-[#012E46] focus:bg-white" />
+            <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5" role="tablist" aria-label="Filtrar conversas">
+              {FILTROS.map((f) => (
+                <button key={f.id} type="button" role="tab" aria-selected={filtro === f.id} onClick={() => setFiltro(f.id)}
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition ${filtro === f.id ? "bg-[#012E46] text-white" : f.id === "equipe" && contagem.equipe > 0 ? "border border-[rgba(243,133,37,0.45)] bg-[rgba(243,133,37,0.1)] text-[#8A4A10]" : "border border-[var(--pp-border)] text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]"}`}>
+                  {f.rotulo}{contagem[f.id] > 0 ? ` (${contagem[f.id]})` : ""}
                 </button>
-              )}
+              ))}
             </div>
+            {totalNaoLidas > 0 && <p className="text-[11px] font-semibold text-[#012E46]">{totalNaoLidas} mensagem(ns) não lida(s)</p>}
           </div>
           <ul className="flex-1 divide-y divide-[var(--pp-border)] overflow-y-auto">
-            {filtradas.length === 0 && <li className="p-4 text-center text-xs text-[var(--pp-text-muted)]">Nenhuma conversa ainda. Quando um cliente mandar mensagem, ela aparece aqui.</li>}
+            {filtradas.length === 0 && (
+              <li className="p-6 text-center text-xs leading-5 text-[var(--pp-text-muted)]">
+                {conversas.length === 0 ? "Nenhuma conversa ainda. Quando um cliente mandar mensagem, ela aparece aqui." : "Nenhuma conversa neste filtro."}
+              </li>
+            )}
             {filtradas.map((c) => (
               <li key={c.id}>
-                <button type="button" onClick={() => abrir(c)} className={`flex w-full items-start gap-3 px-3 py-3 text-left transition hover:bg-[rgba(1,46,70,0.03)] ${c.id === selId ? "bg-[rgba(1,46,70,0.06)]" : ""}`}>
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#012E46] text-xs font-semibold text-white">{iniciais(c)}</span>
+                <button type="button" onClick={() => abrir(c)} aria-current={c.id === selId ? "true" : undefined}
+                  className={`flex w-full items-start gap-3 px-3 py-3 text-left transition hover:bg-[rgba(1,46,70,0.03)] ${c.id === selId ? "bg-[rgba(1,46,70,0.06)]" : ""}`}>
+                  <Avatar c={c} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-semibold text-[var(--pp-text)]">{nomeDe(c)}</span>
-                      <span className="shrink-0 text-[10px] text-[var(--pp-text-muted)]">{quando(c.ultima_msg_em)}</span>
+                      <span className={`truncate text-sm ${c.nao_lidas > 0 ? "font-bold" : "font-semibold"} text-[var(--pp-text)]`}>{nomeDe(c)}</span>
+                      <span className={`shrink-0 text-[10.5px] ${c.nao_lidas > 0 ? "font-semibold text-[#3F6420]" : "text-[var(--pp-text-muted)]"}`}>{quando(c.ultima_msg_em)}</span>
                     </span>
-                    <span className="flex items-center justify-between gap-2">
+                    <span className="mt-0.5 flex items-center justify-between gap-2">
                       <span className="truncate text-xs text-[var(--pp-text-muted)]">{c.ultima_direcao === "saida" ? "Você: " : ""}{c.ultima_previa || "—"}</span>
-                      {c.nao_lidas > 0 && <span className="shrink-0 rounded-full bg-[#5E8C31] px-1.5 text-[10px] font-semibold text-white">{c.nao_lidas}</span>}
+                      {c.nao_lidas > 0 && <span className="shrink-0 rounded-full bg-[#5E8C31] px-1.5 text-[10px] font-bold text-white">{c.nao_lidas}</span>}
                     </span>
-                    <span className="mt-0.5 flex flex-wrap gap-1.5">
+                    <span className="mt-1 flex flex-wrap gap-1.5">
                       <span className={`text-[10px] font-semibold ${atendenteAssumiu(c) ? "text-[#8A4A10]" : "text-[#3F6420]"}`}>{atendenteAssumiu(c) ? "👤 Atendente" : "🤖 Robô"}</span>
                       {c.precisa_equipe && <span className="rounded-full bg-[rgba(243,133,37,0.15)] px-1.5 text-[10px] font-semibold text-[#8A4A10]">⚠ Precisa da equipe</span>}
                     </span>
@@ -215,88 +338,107 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
           </ul>
         </section>
 
-        {/* Conversa */}
-        <section className={`flex min-h-0 flex-col ${sel || nova ? "flex" : "hidden md:flex"}`} aria-label="Conversa">
+        {/* ── Conversa ── */}
+        <section className={`relative min-h-0 flex-col ${podeEscrever ? "flex" : "hidden md:flex"}`} aria-label="Conversa">
           {!podeEscrever ? (
-            <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-[var(--pp-text-muted)]">Escolha uma conversa para ver as mensagens e responder.</div>
+            <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
+              <p className="text-3xl" aria-hidden="true">💬</p>
+              <p className="text-sm text-[var(--pp-text-muted)]">Escolha uma conversa para ver as mensagens e responder.</p>
+            </div>
           ) : (
             <>
-              <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pp-border)] px-3 py-2.5">
-                <div className="flex min-w-0 items-center gap-2">
-                  <button type="button" className="md:hidden rounded-lg px-2 py-1 text-sm" onClick={() => { setSelId(null); setNova(null); }} aria-label="Voltar para conversas">←</button>
-                  {nova ? (
-                    <div className="flex flex-wrap gap-2">
-                      <input value={nova.numero} onChange={(e) => setNova((n) => ({ ...n, numero: e.target.value.replace(/\D/g, "").slice(0, 13) }))} placeholder="DDD + número" inputMode="numeric" aria-label="Número do cliente"
-                        className="w-40 rounded-xl border border-[var(--pp-border)] px-3 py-1.5 text-sm outline-none focus:border-[#012E46]" />
-                      <input value={nova.nome} onChange={(e) => setNova((n) => ({ ...n, nome: e.target.value.slice(0, 80) }))} placeholder="Nome (opcional)" aria-label="Nome do cliente"
-                        className="w-40 rounded-xl border border-[var(--pp-border)] px-3 py-1.5 text-sm outline-none focus:border-[#012E46]" />
-                    </div>
-                  ) : (
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{nomeDe(sel)}</p>
-                      <p className="text-[11px] text-[var(--pp-text-muted)]">{formatarNumeroWhats(sel.telefone)} · {assumiu ? `atendente até ${hora(sel.humano_ate)}` : "robô respondendo"}</p>
-                      {sel.precisa_equipe && <p className="mt-0.5 text-[11px] font-semibold text-[#8A4A10]">⚠ Precisa da equipe{sel.precisa_equipe_motivo ? `: ${sel.precisa_equipe_motivo}` : ""} — responda por aqui para concluir.</p>}
-                    </div>
-                  )}
-                </div>
-                {sel && (assumiu
-                  ? <button type="button" className={btnClaro} disabled={!!ocupado} onClick={() => executar("devolver", () => api.devolver(lojaId, sel.id), "O robô voltou a responder esta conversa.")}>🤖 Devolver ao robô</button>
-                  : <button type="button" className={btnClaro} disabled={!!ocupado} onClick={() => executar("assumir", () => api.assumir(lojaId, sel.id), "Você assumiu a conversa: o robô fica em silêncio.")}>👤 Assumir conversa</button>)}
+              <header className="flex items-center gap-2 border-b border-[var(--pp-border)] px-2 py-2 sm:px-3">
+                <button type="button" className={`${btnIcone} md:hidden`} onClick={() => { setSelId(null); setNova(null); }} aria-label="Voltar para conversas">←</button>
+                {nova ? (
+                  <div className="flex min-w-0 flex-1 flex-wrap gap-2">
+                    <input value={nova.numero} onChange={(e) => setNova((n) => ({ ...n, numero: e.target.value.replace(/\D/g, "").slice(0, 13) }))} placeholder="DDD + número" inputMode="numeric" aria-label="Número do cliente"
+                      className="min-h-[40px] w-36 flex-1 rounded-xl border border-[var(--pp-border)] px-3 text-sm outline-none focus:border-[#012E46] sm:flex-none" />
+                    <input value={nova.nome} onChange={(e) => setNova((n) => ({ ...n, nome: e.target.value.slice(0, 80) }))} placeholder="Nome (opcional)" aria-label="Nome do cliente"
+                      className="min-h-[40px] w-36 flex-1 rounded-xl border border-[var(--pp-border)] px-3 text-sm outline-none focus:border-[#012E46] sm:flex-none" />
+                  </div>
+                ) : (
+                  <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left xl:pointer-events-none" onClick={() => setPainelCliente(true)} aria-label="Ver dados do cliente">
+                    <Avatar c={sel} tamanho="h-9 w-9 text-[11px]" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold text-[var(--pp-text)]">{nomeDe(sel)}</span>
+                      <span className="block truncate text-[11px] text-[var(--pp-text-muted)]">{assumiu ? `👤 Atendente até ${hora(sel.humano_ate)}` : "🤖 Robô respondendo"}</span>
+                    </span>
+                  </button>
+                )}
+                {sel && (
+                  <div className="flex shrink-0 rounded-xl border border-[var(--pp-border)] p-0.5" role="group" aria-label="Quem responde esta conversa">
+                    <button type="button" disabled={!!ocupado || !assumiu} onClick={() => executar("devolver", () => api.devolver(lojaId, sel.id), "O robô voltou a responder esta conversa.")}
+                      className={`rounded-lg px-2.5 py-1.5 text-[11.5px] font-semibold transition ${!assumiu ? "bg-[#012E46] text-white" : "text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.05)]"}`}
+                      aria-pressed={!assumiu} title="Devolver ao robô">🤖<span className="hidden sm:inline"> Robô</span></button>
+                    <button type="button" disabled={!!ocupado || assumiu} onClick={() => executar("assumir", () => api.assumir(lojaId, sel.id), "Você assumiu a conversa: o robô fica em silêncio.")}
+                      className={`rounded-lg px-2.5 py-1.5 text-[11.5px] font-semibold transition ${assumiu ? "bg-[#012E46] text-white" : "text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.05)]"}`}
+                      aria-pressed={assumiu} title="Assumir conversa">👤<span className="hidden sm:inline"> Eu atendo</span></button>
+                  </div>
+                )}
+                {sel && <button type="button" className={`${btnIcone} xl:hidden`} onClick={() => setPainelCliente(true)} aria-label="Dados do cliente">ⓘ</button>}
               </header>
 
-              <div className="flex-1 space-y-2 overflow-y-auto bg-[#F4F7F9] p-3" aria-live="polite">
-                {nova && <p className="text-center text-xs text-[var(--pp-text-muted)]">Nova conversa: use só com clientes que pediram contato. Mensagens em massa podem bloquear o número.</p>}
-                {mensagens.map((m) => <Bolha key={m.id} m={m} />)}
+              {sel?.precisa_equipe && (
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-2">
+                  <p className="min-w-0 flex-1 text-xs font-semibold text-[#8A4A10]">⚠ Precisa da equipe{sel.precisa_equipe_motivo ? `: ${sel.precisa_equipe_motivo}` : ""}</p>
+                  <button type="button" className="shrink-0 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#012E46] underline" disabled={!!ocupado} onClick={resolver}>Marcar como resolvido</button>
+                </div>
+              )}
+
+              <div className="flex-1 space-y-2 overflow-y-auto bg-[#F4F7F9] px-3 py-3 sm:px-4" aria-live="polite">
+                {nova && <p className="mx-auto max-w-md rounded-xl bg-white px-3 py-2 text-center text-xs leading-5 text-[var(--pp-text-muted)]">Nova conversa: use só com clientes que pediram contato. Mensagens em massa podem bloquear o número.</p>}
+                {mensagensComDia.map((m) => (m.separador
+                  ? <p key={m.id} className="sticky top-0 z-10 mx-auto w-fit rounded-full bg-white/90 px-3 py-0.5 text-[10.5px] font-semibold capitalize text-[var(--pp-text-muted)] shadow-sm">{m.rotulo}</p>
+                  : <Bolha key={m.id} m={m} />))}
                 <div ref={fimRef} />
               </div>
 
+              {aviso && (
+                <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`mx-3 mt-2 rounded-xl px-3 py-2 text-xs font-semibold ${aviso.tipo === "erro" ? "bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "bg-[rgba(94,140,49,0.12)] text-[#3F6420]"}`}>
+                  {aviso.tipo === "erro" ? "⚠ " : "✓ "}{aviso.texto}
+                </p>
+              )}
+
               {respostas.length > 0 && (
-                <div className="flex gap-1.5 overflow-x-auto border-t border-[var(--pp-border)] px-3 py-2" aria-label="Respostas rápidas">
+                <div className="flex gap-1.5 overflow-x-auto px-3 pt-2" aria-label="Respostas rápidas">
                   {respostas.map((r, i) => (
                     <button key={`${r.titulo}-${i}`} type="button" title={r.texto} onClick={() => setTexto((t) => (t ? `${t}\n${r.texto}` : r.texto))}
-                      className="shrink-0 rounded-full border border-[var(--pp-border)] bg-white px-3 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.04)]">⚡ {r.titulo}</button>
+                      className="shrink-0 rounded-full border border-[var(--pp-border)] bg-white px-3 py-1 text-[11.5px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.04)]">⚡ {r.titulo}</button>
                   ))}
                 </div>
               )}
-              <div className="flex items-end gap-2 border-t border-[var(--pp-border)] p-3">
-                <textarea value={texto} onChange={(e) => setTexto(e.target.value.slice(0, 4000))} rows={2} placeholder="Escreva a resposta…" aria-label="Mensagem"
+              <div className="flex items-end gap-2 p-3" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 12px)" }}>
+                <textarea ref={areaRef} value={texto} onChange={(e) => setTexto(e.target.value.slice(0, 4000))} rows={1} placeholder="Escreva a resposta…" aria-label="Mensagem"
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); enviarTexto(); } }}
-                  className="min-h-[44px] flex-1 resize-none rounded-2xl border border-[var(--pp-border)] px-3 py-2 text-sm outline-none focus:border-[#012E46]" />
-                <button type="button" className={btnPetroleo} disabled={!texto.trim() || !!ocupado || (nova && nova.numero.length < 10)} onClick={enviarTexto}>
+                  className="max-h-40 min-h-[44px] flex-1 resize-none rounded-2xl border border-[var(--pp-border)] px-3 py-2.5 text-sm leading-5 outline-none focus:border-[#012E46]" />
+                <button type="button" className={`${btnPetroleo} min-h-[44px]`} disabled={!texto.trim() || !!ocupado || (nova && nova.numero.length < 10)} onClick={enviarTexto}>
                   {ocupado === "enviar" ? "Enviando…" : "Enviar"}
                 </button>
               </div>
+              <p className="hidden px-3 pb-2 text-[10.5px] text-[var(--pp-text-muted)] lg:block">Enter envia · Shift + Enter quebra a linha · Responder por aqui pausa o robô nesta conversa.</p>
             </>
-          )}
-          {aviso && (
-            <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`mx-3 mb-3 rounded-xl px-3 py-2 text-xs font-semibold ${aviso.tipo === "erro" ? "bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "bg-[rgba(94,140,49,0.12)] text-[#3F6420]"}`}>
-              {aviso.tipo === "erro" ? "⚠ " : "✓ "}{aviso.texto}
-            </p>
           )}
         </section>
 
-        {/* Pedidos do cliente */}
-        <aside className="hidden flex-col border-l border-[var(--pp-border)] xl:flex" aria-label="Pedidos do cliente">
-          <p className="border-b border-[var(--pp-border)] px-3 py-2.5 text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Pedidos do cliente</p>
-          <div className="flex-1 space-y-2 overflow-y-auto p-3">
-            {!sel && <p className="text-xs text-[var(--pp-text-muted)]">Abra uma conversa para ver os pedidos deste número.</p>}
-            {sel && pedidosCliente.length === 0 && <p className="text-xs text-[var(--pp-text-muted)]">Nenhum pedido recente com este telefone.</p>}
-            {pedidosCliente.map((p) => (
-              <div key={p.id} className="rounded-xl border border-[var(--pp-border)] p-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-[var(--pp-text)]">Pedido {p.id}</p>
-                  <span className="rounded-full bg-[rgba(1,46,70,0.06)] px-2 py-0.5 text-[10px] font-semibold text-[#012E46]">{STATUS_PEDIDO[p.status] || p.status}</span>
-                </div>
-                <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">{String(p.table || p.mesa || "").replace(/^Externo\s*·\s*/i, "")} · {brl(totalPedido(p))}</p>
-                <button type="button" className={`${btnClaro} mt-2 w-full`} disabled={!!ocupado}
-                  onClick={() => executar(`status-${p.id}`, async () => { await api.enviarStatus(lojaId, p.id); if (sel) setMensagens(await api.mensagensDaConversa(sel.id)); }, "Status do pedido enviado ao cliente.")}>
-                  📣 Enviar status atual
-                </button>
-              </div>
-            ))}
-          </div>
+        {/* ── Dados do cliente: coluna no computador ── */}
+        <aside className="hidden min-h-0 overflow-y-auto border-l border-[var(--pp-border)] xl:block" aria-label="Dados do cliente">
+          <DadosCliente sel={sel} pedidosCliente={pedidosCliente} ocupado={ocupado} onEnviarStatus={enviarStatus} onResolver={resolver} />
         </aside>
       </div>
+
+      {/* ── Dados do cliente: painel deslizante no tablet/celular ── */}
+      {painelCliente && sel && (
+        <div className="fixed inset-0 z-[80] flex justify-end xl:hidden" role="dialog" aria-modal="true" aria-label="Dados do cliente">
+          <button type="button" className="absolute inset-0 bg-black/40" aria-label="Fechar" onClick={() => setPainelCliente(false)} />
+          <div className="relative flex h-full w-full max-w-sm flex-col overflow-y-auto bg-white shadow-2xl" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+            <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-4 py-3">
+              <p className="text-sm font-semibold text-[var(--pp-text)]">Dados do cliente</p>
+              <button type="button" className={btnIcone} onClick={() => setPainelCliente(false)} aria-label="Fechar dados do cliente">✕</button>
+            </div>
+            <DadosCliente sel={sel} pedidosCliente={pedidosCliente} ocupado={ocupado} onEnviarStatus={enviarStatus} onResolver={resolver} />
+          </div>
+        </div>
+      )}
     </main>
   );
 }

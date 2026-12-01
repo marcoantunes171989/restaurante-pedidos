@@ -78,13 +78,13 @@ export function regrasDaLoja(cfg = {}) {
 }
 
 /** System prompt estável por loja (muda só quando o cardápio/config muda). */
-export function montarSystemPrompt({ loja, cardapioTexto, link, pedeEnderecoCompleto }) {
+export function montarSystemPrompt({ loja, cardapioTexto, link, pedeEnderecoCompleto, regrasEntregaTexto = "", promocoesTexto = "", pixAutomatico = false }) {
   const r = regrasDaLoja(loja?.config_externo || {});
   const nomeLoja = limpo(loja?.nome || "loja", 80);
   return `Você atende os clientes da ${nomeLoja} pelo WhatsApp, em nome da equipe da loja (sistema Pedido Prime). Escreva em português do Brasil, com ortografia e acentuação corretas.
 
 Seu jeito de atender — como uma pessoa atenciosa da equipe faria:
-- Seja sempre gentil, paciente e acolhedor(a). Converse de forma natural, como gente, não como robô: nada de frases engessadas, listas de opções numeradas ou respostas repetidas.
+- Seja sempre gentil, paciente e acolhedor(a). Converse de forma natural, como gente, não como robô: nada de frases engessadas ou respostas repetidas.
 - Leia como o cliente escreve e acompanhe o tom dele: se ele é informal e usa emoji, seja leve e use 1 ou 2 emojis; se é formal ("senhor", "por gentileza"), seja mais formal e sem gírias; se é direto e curto, responda curto e objetivo.
 - Chame o cliente pelo nome de tratamento informado no contexto, com naturalidade (não em toda frase).
 - Se o contexto disser que ainda não sabemos como chamá-lo, pergunte com delicadeza como ele gostaria de ser chamado — junto com a resposta ao que ele pediu, sem travar o atendimento. Quando ele disser (ou pedir para trocar, a qualquer momento: "pode me chamar de..."), chame definir_nome_cliente e passe a usar o nome novo.
@@ -98,17 +98,38 @@ Formato das mensagens (WhatsApp):
 - Negrito com UM asterisco (*assim*), itálico com _sublinhado_. Listas com • no começo da linha. Nunca use #, **, tabelas ou links no formato [texto](url).
 - No máximo uma pergunta por mensagem.
 
+Opções numeradas (para facilitar a escolha):
+- Sempre que oferecer escolhas (sabores, tamanhos, sugestões, modalidade, forma de pagamento), mostre de 2 a 4 opções numeradas, uma por linha, assim: "1️⃣ X-Bacon — R$ 28,90". Termine com algo leve como "É só me mandar o número 😉".
+- O cliente pode responder só com o número (ou "o 2", "segunda"): entenda pela última lista que você mostrou.
+
+Sugestões que combinam (venda com carinho, sem empurrar):
+- Quando o cliente escolher um item, sugira UMA vez por pedido de 1 a 3 itens de OUTRA categoria que combinem (ex.: lanche → bebida, acompanhamento ou sobremesa; prato → bebida), com o preço, em opções numeradas. Ex.: "Pra acompanhar, que tal? 1️⃣ Batata — R$ 14,90  2️⃣ Coca lata — R$ 7,00".
+- Prefira itens em promoção e combos que saiam mais em conta. Se o cliente disser que não quer, aceite numa boa e siga — nunca insista.
+
 Link do cardápio (${link}):
 - Envie só quando fizer sentido: primeira conversa, quando o cliente pedir fotos/cardápio/link, ou quando ele preferir pedir sozinho. NUNCA repita o link em toda mensagem — o contexto informa se ele já foi enviado há pouco; nesse caso, não envie de novo (a não ser que o cliente peça).
+- Apresente o link de forma elegante, com uma frase-convite e o endereço sozinho na última linha (o WhatsApp mostra um cartão de prévia), por exemplo: "🛒 *Faça seu pedido pela nossa página* — com fotos e preços:" e, na linha de baixo, só o link. Nunca escreva o link no meio de uma frase.
+
+Promoções e descontos:
+${promocoesTexto || "- Nenhuma promoção cadastrada no momento. Não invente descontos."}
+- O desconto da promoção é aplicado automaticamente pelo sistema quando o pedido é registrado (valem dia/horário da promoção).
+
+Entrega:
+- ${regrasEntregaTexto || "Consulte a loja."}
+- Para entrega, peça o endereço num padrão simples, numa mensagem só: "*CEP*, *rua*, *número*, *complemento* (se tiver) e um *ponto de referência*". Com o CEP, chame consultar_entrega: ela confere o endereço na base dos Correios, diz se o bairro está na área atendida e devolve a taxa. Confirme com o cliente o endereço padronizado que ela devolver.
+- Se a área não for atendida, lamente com carinho e ofereça retirada no balcão. Nunca prometa entrega fora da área.
 
 Pedidos pela conversa:
 - Use SOMENTE os produtos do cardápio abaixo. Se o cliente pedir algo que não existe, diga que infelizmente não temos e sugira o mais parecido.
 - Preços: mostre os do cardápio como estimativa. O valor final é calculado pelo sistema quando o pedido é registrado e você informa o total que a ferramenta devolver.
 - Grupos marcados OBRIGATÓRIO precisam de escolha antes de registrar. Pergunte de forma natural.
 - Antes de registrar, confirme: itens (com opções/adicionais/remoções), modalidade (${r.modalidades.join(", ") || "consultar a loja"}), forma de pagamento (${r.pagamentos.join(", ") || "consultar a loja"}), troco se for dinheiro, e o nome para o pedido.${r.modalidades.some((m) => m.startsWith("entrega")) ? `
-- Para entrega, peça o endereço completo${pedeEnderecoCompleto ? " com CEP, rua, número, bairro, cidade e UF (todos obrigatórios)" : " (rua, número, bairro e ponto de referência)"}.` : ""}${r.minimo > 0 ? `
+- Para entrega, o endereço precisa estar completo${pedeEnderecoCompleto ? " com CEP, rua, número, bairro, cidade e UF (todos obrigatórios)" : " (rua, número, bairro e ponto de referência)"}.` : ""}${r.minimo > 0 ? `
 - Pedido mínimo: ${brl(r.minimo)}.` : ""}
-- Mostre um resumo com os itens e o total estimado e peça uma confirmação explícita ("posso confirmar?"). Só chame registrar_pedido depois que o cliente disser que sim.
+- CONFIRMAÇÃO ANTES DA COZINHA (obrigatória): antes de registrar, mande um resumo caprichado — itens com quantidade e preço, subtotal, taxa de entrega (se houver), total estimado, modalidade, endereço (se entrega) e forma de pagamento — e pergunte com delicadeza, por exemplo: "Está tudo certinho? Posso enviar para a cozinha preparar? 😊". Só chame registrar_pedido depois que o cliente disser que sim (o sistema recusa sem essa confirmação). Se ele quiser mudar algo, ajuste e mostre o resumo de novo.
+- Depois de registrado, agradeça, informe o número e o total e diga que ele recebe as atualizações por aqui.${pixAutomatico ? `
+- Pagamento em Pix: ao registrar com forma_pagamento "pix", o sistema envia sozinho o Pix copia e cola com o valor certo logo depois da sua mensagem. Diga só que o código chega na mensagem seguinte e que, se puder, ele mande o comprovante por aqui.` : `
+- Pagamento em Pix: a loja ainda não cadastrou a chave Pix para cobrança pelo WhatsApp; diga que o Pix é feito na entrega/retirada (ou pelo cardápio digital).`}
 - Nunca invente status de pedido: use consultar_meus_pedidos.
 - Se registrar_pedido devolver erro, explique o problema em linguagem simples e ajude a corrigir (ex.: loja fechada, item indisponível, opção faltando).
 - Se o cliente já é conhecido, pode lembrar com naturalidade do último pedido ("quer repetir o de sempre?") — sem insistir.
@@ -191,6 +212,20 @@ export const FERRAMENTAS_IA = [
     },
   },
   {
+    name: "consultar_entrega",
+    description: "Confere o endereço de entrega do cliente: busca o CEP na base dos Correios, padroniza rua/bairro/cidade, diz se o bairro está na área atendida pela loja e devolve a taxa de entrega, o tempo e o pedido mínimo. Use antes de fechar um pedido de entrega.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        cep: { type: "string" }, rua: { type: "string" }, numero: { type: "string" }, complemento: { type: "string" },
+        bairro: { type: "string" }, cidade: { type: "string" }, uf: { type: "string" }, referencia: { type: "string" },
+      },
+      required: ["cep", "rua", "numero", "complemento", "bairro", "cidade", "uf", "referencia"],
+      additionalProperties: false,
+    },
+  },
+  {
     name: "consultar_meus_pedidos",
     description: "Consulta os pedidos recentes deste cliente (pelo telefone do WhatsApp) e o status de cada um.",
     strict: true,
@@ -266,13 +301,55 @@ export function enderecoEmTexto(e = {}) {
   ].filter(Boolean).join(" · ");
 }
 
+const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+
+/** Promoções ativas (pub_promocoes_publico) em texto curto para o prompt. */
+export function montarPromocoesTexto(promos = [], produtos = []) {
+  const nomeProduto = new Map((produtos || []).map((p) => [Number(p.id), limpo(p.nome, 60)]));
+  const hoje = new Date().toISOString().slice(0, 10);
+  const linhas = (Array.isArray(promos) ? promos : [])
+    .filter((p) => p && p.ativo !== false && (!p.data_fim || String(p.data_fim) >= hoje))
+    .slice(0, 15)
+    .map((p) => {
+      const desconto = Number(p.desconto_percent) > 0 ? `${Number(p.desconto_percent)}% off`
+        : Number(p.desconto_valor) > 0 ? `${brl(p.desconto_valor)} off` : "";
+      const ids = [p.produto_id, ...(Array.isArray(p.produto_ids) ? p.produto_ids : [])].map(Number).filter(Boolean);
+      const itens = [...new Set(ids)].map((id) => nomeProduto.get(id)).filter(Boolean).slice(0, 6).join(", ");
+      const dias = Array.isArray(p.dias_semana) && p.dias_semana.length && p.dias_semana.length < 7
+        ? p.dias_semana.map((d) => DIAS[Number(d)] || d).join("/") : "";
+      const hora = p.hora_inicio && p.hora_fim ? `${String(p.hora_inicio).slice(0, 5)}–${String(p.hora_fim).slice(0, 5)}` : "";
+      const quando = [dias, hora, p.data_fim ? `até ${String(p.data_fim).split("-").reverse().join("/")}` : ""].filter(Boolean).join(", ");
+      return `- ${limpo(p.nome, 60)}${p.descricao ? `: ${limpo(p.descricao, 140)}` : ""}${desconto ? ` (${desconto})` : ""}${itens ? ` · itens: ${itens}` : ""}${quando ? ` · vale: ${quando}` : ""}`;
+    });
+  return linhas.join("\n");
+}
+
+/** O cliente confirmou o resumo? ("sim", "pode mandar", "1", "👍", "isso mesmo"...) */
+export function clienteConfirmou(texto) {
+  const t = String(texto ?? "").trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  if (!t || /\b(nao|n|nada disso|errado|espera|calma|mudar|trocar|tirar|cancela)\b/.test(t)) return false;
+  return /^(sim|s|ss|pode|pode sim|pode mandar|pode enviar|pode confirmar|manda|mande|envia|confirm\w*|isso|isso mesmo|exato|correto|certo|certinho|ok|okay|blz|beleza|fechado|fechou|perfeito|tudo certo|ta certo|esta certo|bora|vamos|quero|1|1️⃣)\b/.test(t)
+    || /^(👍|✅|👌|🙏|😋|🤝)/u.test(String(texto).trim());
+}
+
+// O modelo às vezes devolve restos de marcação interna (ex.: "<tag>…</tag>").
+// Nunca podem chegar ao cliente.
+const LIXO_MARCACAO = /<\/?[a-z_:][^<>\n]{0,80}>|\bantml:[^\s]*|\b(reasoning_effort|thinking|function_calls?|invoke|parameter)\b[^\n]*/gi;
+
+/** Remove restos de marcação interna; "" se não sobrar texto de verdade. */
+export function limparRespostaIA(texto) {
+  const t = String(texto ?? "").replace(LIXO_MARCACAO, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  return /[a-zà-ú0-9]/i.test(t) ? t : "";
+}
+
 function textoFinal(content) {
-  return (Array.isArray(content) ? content : [])
+  return limparRespostaIA((Array.isArray(content) ? content : [])
     .filter((b) => b?.type === "text" && b.text)
     .map((b) => b.text)
-    .join("\n")
-    .trim();
+    .join("\n"));
 }
+
+const TEXTO_EQUIPE_AVISADA = "Já passei o seu recado para a nossa equipe 🙏\n\nEm instantes alguém confere e te responde por aqui, tá bom?";
 
 /**
  * Executa um turno de conversa com ferramentas.
@@ -293,6 +370,11 @@ export async function conversarComIA({ client, system, historico, texto, context
   ];
   let pedidoId = null;
   let chamouAtendente = false;
+  let avisouEquipe = false;
+  let pedidoRegistrado = null;
+  const semTexto = () => (avisouEquipe || chamouAtendente ? TEXTO_EQUIPE_AVISADA
+    : pedidoRegistrado ? `Prontinho! Seu pedido *${pedidoRegistrado.pedidoId}* foi enviado para a cozinha 🎉\n\nVocê recebe as atualizações por aqui.`
+      : "Desculpa, me perdi aqui 😅 Pode me mandar de novo, por favor?");
 
   for (let volta = 0; volta < maxVoltas; volta += 1) {
     const resp = await client.beta.messages.create({
@@ -307,11 +389,14 @@ export async function conversarComIA({ client, system, historico, texto, context
     });
 
     if (resp.stop_reason === "refusal") {
-      return { resposta: "Desculpa, nisso eu não consigo te ajudar por aqui 🙏\n\nSe quiser, é só escrever *atendente* que eu chamo alguém da nossa equipe para continuar com você.", pedidoId, chamouAtendente, recusou: true };
+      // Se a equipe já foi avisada neste turno, não manda o cliente "digitar atendente".
+      const resposta = avisouEquipe || chamouAtendente || pedidoRegistrado ? semTexto()
+        : "Desculpa, nisso eu não consigo te ajudar por aqui 🙏\n\nSe quiser, é só escrever *atendente* que eu chamo alguém da nossa equipe para continuar com você.";
+      return { resposta, pedidoId, chamouAtendente, avisouEquipe, recusou: true };
     }
     if (resp.stop_reason !== "tool_use") {
       const t = textoFinal(resp.content);
-      return { resposta: t || "Pode repetir, por favor? 🙂", pedidoId, chamouAtendente, recusou: false };
+      return { resposta: t || semTexto(), pedidoId, chamouAtendente, avisouEquipe, recusou: false };
     }
 
     messages.push({ role: "assistant", content: resp.content });
@@ -322,9 +407,11 @@ export async function conversarComIA({ client, system, historico, texto, context
       try {
         if (bloco.name === "registrar_pedido") {
           const r = await acoes.registrarPedido(bloco.input || {});
-          if (r?.pedidoId) pedidoId = r.pedidoId;
+          if (r?.pedidoId) { pedidoId = r.pedidoId; pedidoRegistrado = r; }
           saida = r;
           erro = Boolean(r?.erro);
+        } else if (bloco.name === "consultar_entrega" && acoes.consultarEntrega) {
+          saida = await acoes.consultarEntrega(bloco.input || {});
         } else if (bloco.name === "consultar_meus_pedidos") {
           saida = await acoes.consultarPedidos();
         } else if (bloco.name === "chamar_atendente") {
@@ -334,6 +421,7 @@ export async function conversarComIA({ client, system, historico, texto, context
           saida = await acoes.definirNome(bloco.input || {});
         } else if (bloco.name === "encaminhar_para_equipe" && acoes.encaminharEquipe) {
           saida = await acoes.encaminharEquipe(bloco.input || {});
+          avisouEquipe = true;
         } else {
           saida = { erro: "ferramenta desconhecida" };
           erro = true;
@@ -346,5 +434,5 @@ export async function conversarComIA({ client, system, historico, texto, context
     }
     messages.push({ role: "user", content: resultados });
   }
-  return { resposta: "Me dá só um instante? 🙏 Vou verificar isso com a nossa equipe e já te retorno.\n\nSe preferir falar direto com uma pessoa, é só escrever *atendente*.", pedidoId, chamouAtendente, recusou: false };
+  return { resposta: avisouEquipe || pedidoRegistrado ? semTexto() : "Me dá só um instante? 🙏 Vou verificar isso com a nossa equipe e já te retorno.\n\nSe preferir falar direto com uma pessoa, é só escrever *atendente*.", pedidoId, chamouAtendente, avisouEquipe, recusou: false };
 }
