@@ -208,10 +208,12 @@ export const EM_BREVE = {
   ],
 };
 
-// Pop-up de novidades (pedido do responsável em 30/11/2026): abre 10 s depois
-// que a página carrega, uma vez por carregamento/atualização da página.
+// Pop-up de novidades (pedidos do responsável em 30/11 e 01/12/2026): abre 2 s
+// depois que a página inicial (URL "/") carrega, uma vez por carregamento/
+// atualização da página. Em outros endereços que também mostram a landing
+// (link digitado errado, por exemplo) ele não abre.
 export const POPUP_NOVIDADES = {
-  atrasoMs: 10000,
+  atrasoMs: 2000,
   selo: "Em breve no Pedido Prime",
   titulo: "Novidades chegando",
   tituloAccent: "para o seu restaurante.",

@@ -5,6 +5,7 @@ import { useBodyScrollLock } from "../../lib/useBodyScrollLock";
 import { useFocusTrap } from "../../lib/useFocusTrap";
 import { linkWhatsappConsultor } from "../../config/contato";
 import { EM_BREVE, NOME_SISTEMA, POPUP_NOVIDADES } from "../content";
+import { ehPaginaInicial } from "../utils";
 
 const ICONES = { bike: Bike, messageCircle: MessageCircle };
 
@@ -14,10 +15,10 @@ function haOutroModalAberto(painel) {
 }
 
 /**
- * Pop-up "Em breve": abre `atrasoMs` depois que a página carrega, UMA vez por
- * carregamento/atualização (estado só em memória — atualizar a página mostra
- * de novo; fechar não reabre). Fecha no X, no "Agora não", no fundo escuro,
- * na tecla Esc ou ao clicar em "Quero saber mais".
+ * Pop-up "Em breve": abre `atrasoMs` depois que a página inicial carrega, UMA
+ * vez por carregamento/atualização (estado só em memória — atualizar a página
+ * mostra de novo; fechar não reabre). Fecha no X, no "Agora não", no fundo
+ * escuro, na tecla Esc ou ao clicar em "Quero saber mais".
  */
 export default function PopupNovidades({ atrasoMs = POPUP_NOVIDADES.atrasoMs }) {
   const [aberto, setAberto] = useState(false);
@@ -29,8 +30,9 @@ export default function PopupNovidades({ atrasoMs = POPUP_NOVIDADES.atrasoMs }) 
   useBodyScrollLock(aberto);
   useFocusTrap(painelRef, aberto);
 
-  // Agenda a abertura uma única vez por carregamento da página.
+  // Agenda a abertura uma única vez por carregamento da página inicial.
   useEffect(() => {
+    if (!ehPaginaInicial(window.location.pathname)) return undefined;
     let espera;
     const tentarAbrir = () => {
       if (jaExibiuRef.current) return;
