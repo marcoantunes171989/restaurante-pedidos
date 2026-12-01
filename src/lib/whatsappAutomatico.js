@@ -32,12 +32,22 @@ export const whatsappAutomaticoApi = {
   conversas: async (lojaId, limite = 200) => {
     const { data, error } = await supabase
       .from("tab_whatsapp_conversa")
-      .select("id, jid, telefone, nome, humano_ate, ultima_msg_em, nao_lidas, ultima_previa, ultima_direcao")
+      .select("id, jid, telefone, nome, nome_preferido, humano_ate, ultima_msg_em, nao_lidas, ultima_previa, ultima_direcao, precisa_equipe, precisa_equipe_motivo")
       .eq("loja_id", lojaId)
       .order("ultima_msg_em", { ascending: false })
       .limit(limite);
     if (error) throw error;
     return data || [];
+  },
+  contarNaoLidas: async (lojaId) => {
+    const { data, error } = await supabase
+      .from("tab_whatsapp_conversa")
+      .select("nao_lidas")
+      .eq("loja_id", lojaId)
+      .gt("nao_lidas", 0)
+      .limit(500);
+    if (error) return 0;
+    return (data || []).reduce((s, c) => s + (Number(c.nao_lidas) || 0), 0);
   },
   mensagensDaConversa: async (conversaId, limite = 150) => {
     const { data, error } = await supabase

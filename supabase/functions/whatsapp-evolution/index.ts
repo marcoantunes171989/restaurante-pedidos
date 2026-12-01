@@ -25,13 +25,19 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
 import {
-  lerWebhook, roboPausado, pausaAte, detectarIntencao, linkCardapio, textoBoasVindas,
+  lerWebhook, roboPausado, pausaAte, detectarIntencao, linkCardapio,
   textoStatusPedidos, textoAvisoStatus, historicoAtual, acrescentarHistorico,
   nomeInstancia, lojaDaInstancia, normalizarTelefone, telefoneDoPedido, totalItens,
   previaMensagem, limparModelos, limparRespostasRapidas,
   statusNormalizado, pedidoDaMensagem, textoPedidoConfirmado,
   pedidoAguardandoPagamento, textoLembretePagamento,
 } from "./robo.js";
+import {
+  nomeDitoNaMensagem, nomeComoResposta, nomeDeTratamento, linkRecente, contemLinkCardapio, formatarWhatsapp,
+  tempoDigitando, boasVindasRobo, textoNomeRegistrado, textoNomeAlterado, textoCardapioRobo, textoAudioSemTranscricao,
+  textoImagemRecebida, textoChamandoEquipe, textoNaoEntendiRobo, capitalizarNome,
+} from "./humano.js";
+import { transcreverAudio } from "./transcricao.js";
 import {
   montarCardapioTexto, montarSystemPrompt, montarContextoTurno, conversarComIA,
   itensParaRpc, enderecoParaRpc, enderecoEmTexto,
@@ -133,12 +139,28 @@ async function registrarMensagem(m: Record<string, unknown>) {
   return data;
 }
 
-async function enviar(cfg: { loja_id: number; instancia: string }, conversa: { id: number; jid: string; telefone?: string | null }, texto: string, origem: string, pedidoId: string | null = null) {
+async function enviar(cfg: { loja_id: number; instancia: string }, conversa: { id: number; jid: string; telefone?: string | null }, textoBruto: string, origem: string, pedidoId: string | null = null) {
+  // Padrão WhatsApp (negrito com 1 asterisco, parágrafos curtos). O texto do atendente
+  // humano sai exatamente como ele escreveu.
+  const texto = origem === "atendente" ? String(textoBruto || "").trim() : formatarWhatsapp(textoBruto);
   const linha = await registrarMensagem({ loja_id: cfg.loja_id, conversa_id: conversa.id, direcao: "saida", origem, texto, pedido_id: pedidoId });
   const destino = conversa.jid.endsWith("@s.whatsapp.net") ? (conversa.telefone || conversa.jid) : conversa.jid;
-  const r = await evolution().enviarTexto(cfg.instancia, destino, texto);
+  // "digitando…" proporcional ao tamanho (parece uma pessoa escrevendo); avisos e atendente saem mais rápido.
+  const delay = origem === "ia" || origem === "robo" ? tempoDigitando(texto) : 1000;
+  const r = await evolution().enviarTexto(cfg.instancia, destino, texto, { delay });
   const idEvo = r?.key?.id;
   if (linha?.id && idEvo) await admin.from("tab_whatsapp_mensagem").update({ evolution_id: idEvo }).eq("id", linha.id);
+  if (contemLinkCardapio(texto)) {
+    await admin.from("tab_whatsapp_conversa").update({ link_enviado_em: new Date().toISOString() }).eq("id", conversa.id);
+  }
+}
+
+// Áudio do cliente → texto (só com serviço de transcrição configurado: OPENAI_API_KEY).
+async function transcreverMensagem(instancia: string, messageId: string) {
+  const chave = env("OPENAI_API_KEY");
+  if (!chave || !messageId) return null;
+  const midia = await evolution().baixarMidia(instancia, messageId).catch(() => null);
+  return await transcreverAudio({ base64: midia?.base64, mimetype: midia?.mimetype, apiKey: chave, url: env("STT_URL") || undefined, modelo: env("STT_MODELO") || undefined });
 }
 
 // ── avisos de status (trigger) ───────────────────────────────
@@ -220,15 +242,28 @@ async function webhookEvolution(req: Request, url: URL) {
       return json({ ok: true, eco: true });
     }
     await registrarMensagem({ loja_id: lojaId, conversa_id: conversa.id, direcao: "saida", origem: "atendente", texto: ev.texto, evolution_id: ev.id || null });
-    await admin.from("tab_whatsapp_conversa").update({ humano_ate: pausaAte(), ultima_msg_em: new Date().toISOString() }).eq("id", conversa.id);
+    await admin.from("tab_whatsapp_conversa").update({ humano_ate: pausaAte(), ultima_msg_em: new Date().toISOString(), precisa_equipe: false }).eq("id", conversa.id);
     return json({ ok: true, atendente: true });
   }
 
-  const nova = await registrarMensagem({ loja_id: lojaId, conversa_id: conversa.id, direcao: "entrada", origem: "cliente", texto: ev.texto || `[${ev.midia || "mídia"}]`, evolution_id: ev.id || null });
+  // Áudio: transcreve (se houver serviço de transcrição configurado) e segue como texto escrito.
+  let texto = ev.texto;
+  let audio = false;
+  if (ev.semTexto && /audio|ptt/i.test(ev.midia || "")) {
+    const transcrito = await transcreverMensagem(instancia, ev.id);
+    if (transcrito) { texto = transcrito; audio = true; }
+  }
+  const semConteudo = !texto;
+
+  const nova = await registrarMensagem({
+    loja_id: lojaId, conversa_id: conversa.id, direcao: "entrada", origem: "cliente",
+    texto: audio ? `🎤 ${texto}` : (texto || `[${ev.midia || "mídia"}]`), evolution_id: ev.id || null,
+  });
   if (!nova) return json({ ok: true, repetido: true });
 
   const agora = new Date();
   const anterior = conversa.ultima_msg_em;
+  const primeiraConversa = !anterior || conversa.criado_em === anterior;
   await admin.from("tab_whatsapp_conversa").update({ ultima_msg_em: agora.toISOString() }).eq("id", conversa.id);
 
   if (cfg.status !== "conectado") await gravarConfig(lojaId, { status: "conectado" });
@@ -236,21 +271,48 @@ async function webhookEvolution(req: Request, url: URL) {
 
   const loja = await lerLoja(lojaId);
   const link = linkCardapio(APP_ORIGEM, loja?.prefixo);
-  const intencao = detectarIntencao(ev.texto);
+  const usarIA = Boolean(cfg.ia_ativa && ANTHROPIC_API_KEY);
+  const telPedido = telefoneDoPedido(ev.telefone);
+  const { data: cliente } = await admin.rpc("whatsapp_cliente_contexto", { p_loja_id: lojaId, p_telefone: ev.telefone || "" });
+  let nome = nomeDeTratamento({ conversa, cliente });
+  const origemNome = conversa.nome_preferido ? "preferido" : nome ? "cadastro" : null;
+  const linkJaFoi = linkRecente(conversa, agora);
 
+  // Como o cliente quer ser chamado: grava na conversa e, se ele ainda não tem cadastro, cria no CRM da loja.
+  const salvarNome = async (n: string) => {
+    nome = n;
+    conversa.nome_preferido = n;
+    await admin.from("tab_whatsapp_conversa").update({ nome_preferido: n }).eq("id", conversa.id);
+    if (telPedido) await publico.rpc("pub_upsert_cliente", { p_loja_id: lojaId, p_nome: n, p_telefone: telPedido }).then(() => null, () => null);
+  };
+  const marcarEquipe = async (motivo: string) => {
+    await admin.from("tab_whatsapp_conversa").update({ precisa_equipe: true, precisa_equipe_motivo: motivo.slice(0, 300), precisa_equipe_em: agora.toISOString() }).eq("id", conversa.id);
+    await registrarMensagem({ loja_id: lojaId, conversa_id: conversa.id, direcao: "saida", origem: "sistema", texto: `⚠ Verificar com a equipe: ${motivo.slice(0, 200)}` });
+  };
+
+  // Nome dito a qualquer momento ("pode me chamar de Ju") — e, no robô sem IA, a resposta à pergunta do nome.
+  const nomeDito = nomeDitoNaMensagem(texto)
+    || (!usarIA && !nome && conversa.nome_perguntado_em ? nomeComoResposta(texto) : null);
+  const nomeAntes = nome;
+  if (nomeDito && nomeDito !== nome) await salvarNome(nomeDito);
+
+  const intencao = detectarIntencao(texto);
   if (intencao === "atendente") {
-    await admin.from("tab_whatsapp_conversa").update({ humano_ate: pausaAte(agora) }).eq("id", conversa.id);
-    await enviar(cfg, conversa, "Certo! 🙋 Já avisei a equipe — um atendente vai continuar a conversa por aqui em instantes.", "robo");
+    await admin.from("tab_whatsapp_conversa").update({ humano_ate: pausaAte(agora), precisa_equipe: true, precisa_equipe_motivo: "Cliente pediu para falar com uma pessoa", precisa_equipe_em: agora.toISOString() }).eq("id", conversa.id);
+    await enviar(cfg, conversa, textoChamandoEquipe(nome), "robo");
     return json({ ok: true });
   }
-  if (ev.semTexto) {
-    await enviar(cfg, conversa, `Ainda não consigo ouvir áudios nem ver imagens por aqui. 🙏 Pode escrever o que deseja? Se preferir, peça pelo cardápio: ${link}`, "robo");
+  if (semConteudo) {
+    const resposta = /audio|ptt/i.test(ev.midia || "") ? textoAudioSemTranscricao(nome)
+      : /image|video|sticker/i.test(ev.midia || "") ? textoImagemRecebida(nome)
+      : textoAudioSemTranscricao(nome);
+    await enviar(cfg, conversa, resposta, "robo");
     return json({ ok: true });
   }
 
   // Resumo que o cardápio digital abre no WhatsApp do cliente ("*PEDIDO PED-123*"):
   // confirma o pedido com a situação atual em vez de mandar as boas-vindas de novo.
-  const idDoResumo = pedidoDaMensagem(ev.texto);
+  const idDoResumo = pedidoDaMensagem(texto);
   if (idDoResumo) {
     const { data: ped } = await admin.from("tab_pedidos").select("id, status, cliente_telefone").eq("id", idDoResumo).eq("loja_id", lojaId).maybeSingle();
     if (ped) {
@@ -266,18 +328,35 @@ async function webhookEvolution(req: Request, url: URL) {
     }
   }
 
-  const usarIA = cfg.ia_ativa && ANTHROPIC_API_KEY;
+  // ── robô SEM IA (respostas prontas, humanizadas) ───────────
   if (!usarIA) {
+    if (nomeDito && nomeDito !== nomeAntes) {
+      const respondeuPergunta = Boolean(conversa.nome_perguntado_em) && !nomeAntes;
+      await enviar(cfg, conversa, respondeuPergunta ? textoNomeRegistrado(nomeDito, { link, mostrarLink: !linkJaFoi }) : textoNomeAlterado(nomeDito), "robo");
+      return json({ ok: true, nome: true });
+    }
     if (intencao === "status") {
-      const { data } = await publico.rpc("pub_acompanhar_pedidos", { p_loja_id: lojaId, p_telefone: telefoneDoPedido(ev.telefone), p_comanda: null });
-      await enviar(cfg, conversa, `${textoStatusPedidos(data)}\n\nCardápio: ${link}`, "robo");
+      const { data } = await publico.rpc("pub_acompanhar_pedidos", { p_loja_id: lojaId, p_telefone: telPedido, p_comanda: null });
+      await enviar(cfg, conversa, `${nome ? `${nome}, ` : ""}${textoStatusPedidos(data).replace(/^\*Seus/, "aqui estão seus").replace(/^aqui/, nome ? "aqui" : "Aqui")}`, "robo");
       return json({ ok: true });
     }
-    // Boas-vindas no máximo 1x a cada 30 min, a menos que peçam o cardápio.
-    const recente = anterior && agora.getTime() - new Date(anterior).getTime() < 30 * 60_000;
-    if (intencao === "cardapio" || intencao === "saudacao" || !recente || conversa.criado_em === conversa.ultima_msg_em) {
-      await enviar(cfg, conversa, textoBoasVindas({ loja, link, mensagem: cfg.mensagem_boas_vindas, comIa: false }), "robo");
+    if (intencao === "cardapio") {
+      await enviar(cfg, conversa, textoCardapioRobo({ nome, link }), "robo");
+      return json({ ok: true });
     }
+    const recente = anterior && agora.getTime() - new Date(anterior).getTime() < 30 * 60_000;
+    if (intencao === "saudacao" || !recente || primeiraConversa) {
+      const perguntarNome = !nome && !conversa.nome_perguntado_em;
+      if (perguntarNome) await admin.from("tab_whatsapp_conversa").update({ nome_perguntado_em: agora.toISOString() }).eq("id", conversa.id);
+      await enviar(cfg, conversa, boasVindasRobo({ loja, nome, link, mostrarLink: !linkJaFoi, perguntarNome, mensagem: cfg.mensagem_boas_vindas, agora }), "robo");
+      return json({ ok: true });
+    }
+    if (/^(ok|okay|obrigad|valeu|vlw|blz|beleza|show|certo|perfeito|combinado|👍|🙏)/i.test(String(texto).trim())) {
+      await enviar(cfg, conversa, `Por nada${nome ? `, ${nome}` : ""}! 😊 Qualquer coisa, é só me chamar.`, "robo");
+      return json({ ok: true });
+    }
+    await marcarEquipe(`Mensagem sem resposta automática: "${String(texto).slice(0, 120)}"`);
+    await enviar(cfg, conversa, textoNaoEntendiRobo({ nome }), "robo");
     return json({ ok: true });
   }
 
@@ -295,8 +374,8 @@ async function webhookEvolution(req: Request, url: URL) {
     cardapioTexto: montarCardapioTexto({ produtos: prod.data || [], grupos: grp.data || [], opcoes: opc.data || [] }),
   });
   const historico = historicoAtual(conversa, agora);
-  const primeiraVez = historico.length === 0;
-  const telPedido = telefoneDoPedido(ev.telefone);
+  const perguntarNome = !nome && !conversa.nome_perguntado_em;
+  if (perguntarNome) await admin.from("tab_whatsapp_conversa").update({ nome_perguntado_em: agora.toISOString() }).eq("id", conversa.id);
 
   const acoes = {
     registrarPedido: async (inp: Record<string, any>) => {
@@ -308,7 +387,7 @@ async function webhookEvolution(req: Request, url: URL) {
       const obsBase = String(inp.observacao_pedido || "").trim();
       const comum = {
         p_loja_id: lojaId, p_itens: itens, p_comanda: `EXT-${telPedido.slice(-6)}`,
-        p_cliente: String(inp.nome_cliente || ev.nome || "Cliente").slice(0, 80), p_telefone: telPedido,
+        p_cliente: String(inp.nome_cliente || nome || ev.nome || "Cliente").slice(0, 80), p_telefone: telPedido,
         p_forma_pagamento_id: inp.forma_pagamento || null,
         p_troco_para: inp.forma_pagamento === "dinheiro" && Number(inp.troco_para) > 0 ? Number(inp.troco_para) : null,
       };
@@ -333,8 +412,18 @@ async function webhookEvolution(req: Request, url: URL) {
     },
     chamarAtendente: async (inp: { motivo?: string }) => {
       await admin.from("tab_whatsapp_conversa").update({ humano_ate: pausaAte(agora) }).eq("id", conversa.id);
-      await registrarMensagem({ loja_id: lojaId, conversa_id: conversa.id, direcao: "saida", origem: "sistema", texto: `Atendente solicitado: ${String(inp?.motivo || "").slice(0, 200)}` });
-      return { ok: true, instrucao: "Diga ao cliente que um atendente vai continuar a conversa em instantes." };
+      await marcarEquipe(`Cliente pediu atendimento: ${String(inp?.motivo || "").slice(0, 200)}`);
+      return { ok: true, instrucao: "Diga ao cliente, com carinho, que alguém da equipe vai continuar a conversa em instantes." };
+    },
+    definirNome: async (inp: { nome?: string }) => {
+      const n = capitalizarNome(String(inp?.nome || "").trim().slice(0, 40));
+      if (n.length < 2) return { erro: "Nome vazio." };
+      await salvarNome(n);
+      return { ok: true, nome: n, instrucao: `A partir de agora chame o cliente de ${n}.` };
+    },
+    encaminharEquipe: async (inp: { motivo?: string }) => {
+      await marcarEquipe(String(inp?.motivo || "Dúvida do cliente"));
+      return { ok: true, instrucao: "Diga ao cliente, com gentileza, que vai verificar com a equipe/setor responsável e retorna por aqui em breve." };
     },
   };
 
@@ -344,21 +433,27 @@ async function webhookEvolution(req: Request, url: URL) {
       client: new Anthropic({ apiKey: ANTHROPIC_API_KEY }),
       system,
       historico,
-      texto: ev.texto,
-      contexto: montarContextoTurno({ agora, nomeCliente: ev.nome, telefone: telPedido }),
+      texto: audio ? `[áudio] ${texto}` : texto,
+      contexto: [
+        montarContextoTurno({
+          agora, nomeCliente: ev.nome, telefone: telPedido, nomeTratamento: nome, origemNome, perguntarNome,
+          cliente, primeiraConversa: primeiraConversa || historico.length === 0, linkEnviadoRecente: linkJaFoi, audio,
+        }),
+        nomeDito && nomeDito !== nomeAntes ? `O cliente acabou de dizer como quer ser chamado: ${nomeDito} (já registrado — confirme com naturalidade).` : "",
+        primeiraConversa && cfg.mensagem_boas_vindas ? `Mensagem de boas-vindas definida pela loja (use a ideia, com suas palavras): ${String(cfg.mensagem_boas_vindas).slice(0, 300)}` : "",
+      ].filter(Boolean).join("\n"),
       acoes,
     });
   } catch (e) {
     console.error("IA falhou:", (e as Error)?.message);
-    // Sem IA no momento: cai para o robô simples.
-    await enviar(cfg, conversa, textoBoasVindas({ loja, link, mensagem: cfg.mensagem_boas_vindas, comIa: false }), "robo");
+    // Sem IA no momento: cai para o robô simples, sem perder a gentileza.
+    await enviar(cfg, conversa, boasVindasRobo({ loja, nome, link, mostrarLink: !linkJaFoi, perguntarNome: false, mensagem: cfg.mensagem_boas_vindas, agora }), "robo");
     return json({ ok: true, fallback: true });
   }
 
-  let resposta = resultado.resposta;
-  if (primeiraVez && !resultado.pedidoId && cfg.mensagem_boas_vindas) resposta = `${cfg.mensagem_boas_vindas}\n\n${resposta}`;
+  const resposta = formatarWhatsapp(resultado.resposta);
   await enviar(cfg, conversa, resposta, "ia", resultado.pedidoId);
-  const novoHistorico = resultado.pedidoId ? [] : acrescentarHistorico(historico, { role: "user", content: ev.texto }, { role: "assistant", content: resposta });
+  const novoHistorico = resultado.pedidoId ? [] : acrescentarHistorico(historico, { role: "user", content: audio ? `[áudio] ${texto}` : texto }, { role: "assistant", content: resposta });
   await admin.from("tab_whatsapp_conversa").update({ historico: novoHistorico }).eq("id", conversa.id);
   return json({ ok: true, ia: true });
 }
@@ -509,7 +604,7 @@ async function painel(req: Request, body: Record<string, any>) {
         conversa = await conversaDe(lojaId, `${tel}@s.whatsapp.net`, tel, String(body.nome || "").slice(0, 80));
       }
       await enviar(cfg, conversa, texto, "atendente");
-      await admin.from("tab_whatsapp_conversa").update({ humano_ate: pausaAte(), nao_lidas: 0 }).eq("id", conversa.id);
+      await admin.from("tab_whatsapp_conversa").update({ humano_ate: pausaAte(), nao_lidas: 0, precisa_equipe: false }).eq("id", conversa.id);
       return json({ ok: true, conversa_id: conversa.id });
     }
     case "assumir":

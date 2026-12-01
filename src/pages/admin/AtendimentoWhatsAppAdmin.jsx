@@ -23,7 +23,7 @@ const quando = (iso) => {
   const hoje = new Date();
   return d.toDateString() === hoje.toDateString() ? hora(iso) : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 };
-const nomeDe = (c) => c?.nome || formatarNumeroWhats(c?.telefone) || "Cliente";
+const nomeDe = (c) => c?.nome_preferido || c?.nome || formatarNumeroWhats(c?.telefone) || "Cliente";
 const iniciais = (c) => nomeDe(c).replace(/[^A-Za-zÀ-ÿ0-9 ]/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "?";
 
 const btnPetroleo = "inline-flex items-center justify-center gap-2 rounded-xl bg-[#012E46] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#023a58] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40";
@@ -60,6 +60,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
   const [ocupado, setOcupado] = useState("");
   const [aviso, setAviso] = useState(null);
   const [nova, setNova] = useState(null); // { numero, nome }
+  const [soEquipe, setSoEquipe] = useState(false); // filtro "Precisam da equipe"
   const fimRef = useRef(null);
   const vivo = useRef(true);
 
@@ -132,10 +133,12 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
 
   const filtradas = useMemo(() => {
     const q = busca.trim().toLowerCase();
-    if (!q) return conversas;
+    const base = soEquipe ? conversas.filter((c) => c.precisa_equipe) : conversas;
+    if (!q) return base;
     const dig = q.replace(/\D/g, "");
-    return conversas.filter((c) => String(c.nome || "").toLowerCase().includes(q) || (dig && String(c.telefone || "").includes(dig)));
-  }, [conversas, busca]);
+    return base.filter((c) => String(c.nome_preferido || c.nome || "").toLowerCase().includes(q) || (dig && String(c.telefone || "").includes(dig)));
+  }, [conversas, busca, soEquipe]);
+  const totalEquipe = conversas.filter((c) => c.precisa_equipe).length;
   const totalNaoLidas = conversas.reduce((s, c) => s + (Number(c.nao_lidas) || 0), 0);
   const pedidosCliente = useMemo(() => pedidosDaConversa(sel, pedidos), [sel, pedidos]);
   const assumiu = atendenteAssumiu(sel);
@@ -176,7 +179,15 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
           <div className="border-b border-[var(--pp-border)] p-3">
             <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar nome ou telefone" aria-label="Buscar conversa"
               className="w-full rounded-xl border border-[var(--pp-border)] px-3 py-2 text-sm outline-none focus:border-[#012E46]" />
-            {totalNaoLidas > 0 && <p className="mt-2 text-[11px] font-semibold text-[#012E46]">{totalNaoLidas} mensagem(ns) não lida(s)</p>}
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {totalNaoLidas > 0 && <p className="text-[11px] font-semibold text-[#012E46]">{totalNaoLidas} mensagem(ns) não lida(s)</p>}
+              {totalEquipe > 0 && (
+                <button type="button" onClick={() => setSoEquipe((v) => !v)} aria-pressed={soEquipe}
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${soEquipe ? "bg-[#012E46] text-white" : "border border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.1)] text-[#8A4A10]"}`}>
+                  ⚠ Precisam da equipe ({totalEquipe})
+                </button>
+              )}
+            </div>
           </div>
           <ul className="flex-1 divide-y divide-[var(--pp-border)] overflow-y-auto">
             {filtradas.length === 0 && <li className="p-4 text-center text-xs text-[var(--pp-text-muted)]">Nenhuma conversa ainda. Quando um cliente mandar mensagem, ela aparece aqui.</li>}
@@ -193,7 +204,10 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
                       <span className="truncate text-xs text-[var(--pp-text-muted)]">{c.ultima_direcao === "saida" ? "Você: " : ""}{c.ultima_previa || "—"}</span>
                       {c.nao_lidas > 0 && <span className="shrink-0 rounded-full bg-[#5E8C31] px-1.5 text-[10px] font-semibold text-white">{c.nao_lidas}</span>}
                     </span>
-                    <span className={`mt-0.5 inline-block text-[10px] font-semibold ${atendenteAssumiu(c) ? "text-[#8A4A10]" : "text-[#3F6420]"}`}>{atendenteAssumiu(c) ? "👤 Atendente" : "🤖 Robô"}</span>
+                    <span className="mt-0.5 flex flex-wrap gap-1.5">
+                      <span className={`text-[10px] font-semibold ${atendenteAssumiu(c) ? "text-[#8A4A10]" : "text-[#3F6420]"}`}>{atendenteAssumiu(c) ? "👤 Atendente" : "🤖 Robô"}</span>
+                      {c.precisa_equipe && <span className="rounded-full bg-[rgba(243,133,37,0.15)] px-1.5 text-[10px] font-semibold text-[#8A4A10]">⚠ Precisa da equipe</span>}
+                    </span>
                   </span>
                 </button>
               </li>
@@ -221,6 +235,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{nomeDe(sel)}</p>
                       <p className="text-[11px] text-[var(--pp-text-muted)]">{formatarNumeroWhats(sel.telefone)} · {assumiu ? `atendente até ${hora(sel.humano_ate)}` : "robô respondendo"}</p>
+                      {sel.precisa_equipe && <p className="mt-0.5 text-[11px] font-semibold text-[#8A4A10]">⚠ Precisa da equipe{sel.precisa_equipe_motivo ? `: ${sel.precisa_equipe_motivo}` : ""} — responda por aqui para concluir.</p>}
                     </div>
                   )}
                 </div>

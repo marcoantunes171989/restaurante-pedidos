@@ -20,7 +20,6 @@ export const ADMIN_OPERACAO_ITENS = [
   { id: "comandas-gestao", label: "Comandas" },
   { id: "comandas", label: "QR Code" },
   { id: "chamados", label: "Chamados" },
-  { id: "whatsapp", label: "Atendimento WhatsApp" },
   { id: "kitchen", label: "Cozinha" },
   { id: "setores", label: "Setores de Produtos" },
   { id: "setor-impressoras", label: "Setor Impressoras" },
@@ -31,6 +30,7 @@ export const ADMIN_OPERACAO_ITENS = [
 
 export const ADMIN_VISAO_GERAL_ITENS = [
   { id: "dashboard", label: "Dashboard" },
+  { id: "whatsapp", label: "Atendimento WhatsApp" },
   { id: "copiloto", label: "Copiloto IA" },
   { id: "relatorios", label: "Relatórios" },
 ];

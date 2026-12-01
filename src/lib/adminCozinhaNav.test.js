@@ -173,9 +173,9 @@ describe("REL-02D — regra única de acesso da Cozinha", () => {
   });
 
   it("demais itens relevantes permanecem intactos", () => {
-    expect(ADMIN_VISAO_GERAL_ITENS.map((i) => i.id)).toEqual(["dashboard", "copiloto", "relatorios"]);
+    expect(ADMIN_VISAO_GERAL_ITENS.map((i) => i.id)).toEqual(["dashboard", "whatsapp", "copiloto", "relatorios"]);
     expect(ADMIN_OPERACAO_ITENS.map((i) => i.id)).toEqual([
-      "mesas", "comandas-gestao", "comandas", "chamados", "whatsapp", "kitchen",
+      "mesas", "comandas-gestao", "comandas", "chamados", "kitchen",
       "setores", "setor-impressoras", "impressoes", "operacaomobile", "acessosop",
     ]);
     expect(ADMIN_GESTAO_ITENS.map((i) => i.id)).toEqual([

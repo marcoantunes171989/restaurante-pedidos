@@ -67,7 +67,9 @@ export function criarEvolution({ url, apiKey, fetchFn = globalThis.fetch, timeou
     reiniciar: (nome) => req("POST", `/instance/restart/${enc(nome)}`),
     sair: (nome) => req("DELETE", `/instance/logout/${enc(nome)}`),
     apagar: (nome) => req("DELETE", `/instance/delete/${enc(nome)}`),
-    enviarTexto: (nome, numero, texto) => req("POST", `/message/sendText/${enc(nome)}`, { number: numero, text: texto, delay: 1200, linkPreview: true }),
+    enviarTexto: (nome, numero, texto, { delay = 1200 } = {}) => req("POST", `/message/sendText/${enc(nome)}`, { number: numero, text: texto, delay, linkPreview: true }),
+    // Mídia recebida (áudio, imagem) em base64 — usada para transcrever áudios.
+    baixarMidia: (nome, messageId) => req("POST", `/chat/getBase64FromMediaMessage/${enc(nome)}`, { message: { key: { id: messageId } }, convertToMp4: false }),
   };
 }
 

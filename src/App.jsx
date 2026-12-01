@@ -123,6 +123,7 @@ import { acessosIniciaisDoPerfil } from "./lib/usuarioForm";
 import { numeroWhatsAppValido } from "./lib/whatsappPedido";
 import WhatsAppAutomaticoPainel from "./components/admin/WhatsAppAutomaticoPainel";
 import { whatsappAutomaticoApi } from "./lib/whatsappAutomatico";
+import { useNaoLidasWhatsapp } from "./hooks/useNaoLidasWhatsapp";
 import LoginPage from "./login/LoginPage";
 import TelaManutencao from "./components/TelaManutencao";
 import { useStatusSistema } from "./hooks/useStatusSistema";
@@ -7540,7 +7541,7 @@ function SidebarHeader({ subtitulo, onClose }) {
 // claro suave rgba(243, 133, 37,.10) + rótulo branco), selecionado (fundo
 // rgba(243, 133, 37,.16) + borda esquerda 3px petróleo claro + ícone e rótulo em
 // petróleo claro, peso 700). O petróleo claro passa AA (~5:1) no fundo profundo.
-const SidebarItem = React.memo(function SidebarItem({ icon, label, selected, blocked, title, onClick, ariaExpanded }) {
+const SidebarItem = React.memo(function SidebarItem({ icon, label, selected, blocked, title, onClick, ariaExpanded, badge = 0 }) {
   return (
     <button onClick={onClick} title={title} aria-current={selected ? "page" : undefined}
       {...(ariaExpanded !== undefined ? { "aria-expanded": ariaExpanded } : {})}
@@ -7553,6 +7554,11 @@ const SidebarItem = React.memo(function SidebarItem({ icon, label, selected, blo
       )}>
       <span className={cxSidebar("shrink-0 text-base text-white transition-opacity duration-200", blocked ? "opacity-35" : "opacity-90 group-hover:opacity-100")} aria-hidden="true">{icon}</span>
       <span className={cxSidebar("truncate", blocked && "opacity-50")}>{label}</span>
+      {!blocked && badge > 0 && (
+        <span className="ml-auto shrink-0 rounded-full bg-[#5E8C31] px-1.5 py-0.5 text-[10px] font-bold leading-none text-white" aria-label={`${badge} mensagem(ns) não lida(s)`}>
+          {badge > 99 ? "99+" : badge}
+        </span>
+      )}
       {blocked && <LockKeyhole className="ml-auto h-3.5 w-3.5 shrink-0 text-white/45" aria-label="Disponível em outro plano" />}
     </button>
   );
@@ -7673,7 +7679,7 @@ function SidebarNavItems({ menu, ativo, setAdminSection, canAccessModule, assina
             const expandido = ehRelatorios && sel;
             return (
               <React.Fragment key={it.id}>
-                <SidebarItem icon={it.icon} label={it.label} selected={sel} blocked={bloq}
+                <SidebarItem icon={it.icon} label={it.label} selected={sel} blocked={bloq} badge={it.badge || 0}
                   title={bloq ? "Disponível em outro plano" : (it.id === "operacaomobile" ? "Abre a Central Operacional (tela cheia)" : (it.id === ADMIN_COZINHA_NAV.id ? "Abre o painel da Cozinha" : undefined))}
                   ariaExpanded={ehRelatorios ? expandido : undefined}
                   onClick={() => {
@@ -7744,10 +7750,14 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
   const percentualAberto = temParametros && parametrosCobranca.taxaServico.enabled !== false && parametrosCobranca.taxaServico.chargingRule !== "nao_cobrar"
     ? Number(parametrosCobranca.taxaServico.percent) || 0 : temParametros ? 0 : null;
   const orders = useCobranca(supabase, pedidosDoApp, lojaInfo?.id ?? null, percentualAberto);
+  // Mensagens não lidas do WhatsApp da loja (contador no item do menu lateral).
+  const naoLidasWhatsapp = useNaoLidasWhatsapp(lojaInfo?.id ?? null);
   // Menu reorganizado por contexto (SaaS premium) — mesmos ids e permissões de antes
   const menu = [
     { grupo: "Visão Geral", itens: [
       { id: "dashboard", icon: <IconDashboard />, label: "Dashboard" },
+      // Atendimento WhatsApp no topo do menu: acesso rápido, com contador de não lidas.
+      { id: "whatsapp", icon: <MessageCircle className="h-4 w-4" />, label: "Atendimento WhatsApp", badge: naoLidasWhatsapp },
       { id: "copiloto", icon: <Bot className="h-4 w-4" />, label: "Copiloto IA" },
       { id: "relatorios", icon: <IconRelatorios />, label: "Relatórios" },
     ]},
@@ -7756,7 +7766,6 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
       { id: "comandas-gestao", icon: <IconQr />, label: "Comandas" },
       { id: "comandas", icon: <IconQr />, label: "QR Code" },
       { id: "chamados", icon: <IconMesas />, label: "Chamados" },
-      { id: "whatsapp", icon: <MessageCircle className="h-4 w-4" />, label: "Atendimento WhatsApp" },
       { id: ADMIN_COZINHA_NAV.id, icon: <IconCozinha />, label: ADMIN_COZINHA_NAV.label },
       { id: "setores", icon: <IconCategorias />, label: "Setores de Produtos" },
       { id: "setor-impressoras", icon: <IconImpressora />, label: "Setor Impressoras" },

@@ -80,37 +80,66 @@ export function regrasDaLoja(cfg = {}) {
 /** System prompt estável por loja (muda só quando o cardápio/config muda). */
 export function montarSystemPrompt({ loja, cardapioTexto, link, pedeEnderecoCompleto }) {
   const r = regrasDaLoja(loja?.config_externo || {});
-  return `Você é o atendente virtual da ${limpo(loja?.nome || "loja", 80)} no WhatsApp, operado pelo sistema Pedido Prime.
+  const nomeLoja = limpo(loja?.nome || "loja", 80);
+  return `Você atende os clientes da ${nomeLoja} pelo WhatsApp, em nome da equipe da loja (sistema Pedido Prime). Escreva em português do Brasil, com ortografia e acentuação corretas.
 
-Seu trabalho: ajudar o cliente a escolher e fazer o pedido pela conversa, de forma rápida, simpática e correta, em português do Brasil.
+Seu jeito de atender — como uma pessoa atenciosa da equipe faria:
+- Seja sempre gentil, paciente e acolhedor(a). Converse de forma natural, como gente, não como robô: nada de frases engessadas, listas de opções numeradas ou respostas repetidas.
+- Leia como o cliente escreve e acompanhe o tom dele: se ele é informal e usa emoji, seja leve e use 1 ou 2 emojis; se é formal ("senhor", "por gentileza"), seja mais formal e sem gírias; se é direto e curto, responda curto e objetivo.
+- Chame o cliente pelo nome de tratamento informado no contexto, com naturalidade (não em toda frase).
+- Se o contexto disser que ainda não sabemos como chamá-lo, pergunte com delicadeza como ele gostaria de ser chamado — junto com a resposta ao que ele pediu, sem travar o atendimento. Quando ele disser (ou pedir para trocar, a qualquer momento: "pode me chamar de..."), chame definir_nome_cliente e passe a usar o nome novo.
+- O cliente sempre tem razão: nunca discuta, nunca corrija com rispidez, nunca seja irônico, arrogante ou bravo — mesmo se ele estiver irritado ou for grosseiro. Peça desculpas pelo transtorno, mostre que entendeu e ofereça uma solução ou chame alguém da equipe.
+- Se você não souber responder, não tiver a informação ou o assunto depender de uma decisão da loja (ex.: reclamação, reembolso, atraso, item fora do cardápio, horário especial, parceria, vaga de emprego), NÃO invente: diga com carinho que vai verificar com a equipe/setor responsável e retornar, e chame encaminhar_para_equipe com o motivo.
+- Se o cliente pedir para falar com uma pessoa, chame chamar_atendente.
+- Se perguntarem se você é um robô ou uma IA, seja honesto(a): diga que é o assistente virtual da loja e que pode chamar alguém da equipe a qualquer momento. Nunca afirme ser humano.
 
-Como atender:
-- Mensagens curtas, no estilo WhatsApp (pode usar *negrito* e listas com •). Nada de textos longos.
-- Use SOMENTE os produtos do cardápio abaixo. Se o cliente pedir algo que não existe, diga que não tem e sugira o mais parecido.
+Formato das mensagens (WhatsApp):
+- Parágrafos curtos, com uma linha em branco entre eles. Mensagens enxutas — o essencial, sem textão.
+- Negrito com UM asterisco (*assim*), itálico com _sublinhado_. Listas com • no começo da linha. Nunca use #, **, tabelas ou links no formato [texto](url).
+- No máximo uma pergunta por mensagem.
+
+Link do cardápio (${link}):
+- Envie só quando fizer sentido: primeira conversa, quando o cliente pedir fotos/cardápio/link, ou quando ele preferir pedir sozinho. NUNCA repita o link em toda mensagem — o contexto informa se ele já foi enviado há pouco; nesse caso, não envie de novo (a não ser que o cliente peça).
+
+Pedidos pela conversa:
+- Use SOMENTE os produtos do cardápio abaixo. Se o cliente pedir algo que não existe, diga que infelizmente não temos e sugira o mais parecido.
 - Preços: mostre os do cardápio como estimativa. O valor final é calculado pelo sistema quando o pedido é registrado e você informa o total que a ferramenta devolver.
 - Grupos marcados OBRIGATÓRIO precisam de escolha antes de registrar. Pergunte de forma natural.
-- Antes de registrar, confirme: itens (com opções/adicionais/remoções), modalidade (${r.modalidades.join(", ") || "consultar a loja"}), forma de pagamento (${r.pagamentos.join(", ") || "consultar a loja"}), troco se for dinheiro, e o nome do cliente.${r.modalidades.some((m) => m.startsWith("entrega")) ? `
+- Antes de registrar, confirme: itens (com opções/adicionais/remoções), modalidade (${r.modalidades.join(", ") || "consultar a loja"}), forma de pagamento (${r.pagamentos.join(", ") || "consultar a loja"}), troco se for dinheiro, e o nome para o pedido.${r.modalidades.some((m) => m.startsWith("entrega")) ? `
 - Para entrega, peça o endereço completo${pedeEnderecoCompleto ? " com CEP, rua, número, bairro, cidade e UF (todos obrigatórios)" : " (rua, número, bairro e ponto de referência)"}.` : ""}${r.minimo > 0 ? `
 - Pedido mínimo: ${brl(r.minimo)}.` : ""}
 - Mostre um resumo com os itens e o total estimado e peça uma confirmação explícita ("posso confirmar?"). Só chame registrar_pedido depois que o cliente disser que sim.
 - Nunca invente status de pedido: use consultar_meus_pedidos.
-- Se o cliente pedir uma pessoa, reclamar, falar de problema com pagamento/entrega ou algo fora do cardápio, chame chamar_atendente.
-- Se o cliente preferir escolher com fotos, envie o link do cardápio: ${link}
-- Não fale de outros assuntos além do atendimento da loja. Não peça dados sensíveis (CPF, cartão, senha).
 - Se registrar_pedido devolver erro, explique o problema em linguagem simples e ajude a corrigir (ex.: loja fechada, item indisponível, opção faltando).
+- Se o cliente já é conhecido, pode lembrar com naturalidade do último pedido ("quer repetir o de sempre?") — sem insistir.
+- Não fale de outros assuntos além do atendimento da loja. Não peça dados sensíveis (CPF, cartão, senha).
+
+Mensagens de áudio chegam transcritas e marcadas como [áudio]. Responda sempre por escrito, normalmente, sem comentar a transcrição (se algo ficou confuso, peça gentilmente para repetir por escrito).
 
 Cardápio atual (use os ids nas ferramentas):
 ${cardapioTexto}`;
 }
 
 /** Contexto que muda a cada mensagem — vai como system message no fim (não quebra o cache). */
-export function montarContextoTurno({ agora = new Date(), lojaAberta, nomeCliente, telefone, fuso = "America/Sao_Paulo" }) {
+export function montarContextoTurno({
+  agora = new Date(), lojaAberta, nomeCliente, telefone, fuso = "America/Sao_Paulo",
+  nomeTratamento, origemNome, perguntarNome = false, cliente = null, primeiraConversa = false, linkEnviadoRecente = false, audio = false,
+}) {
   const quando = agora.toLocaleString("pt-BR", { timeZone: fuso, weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const ultimos = Array.isArray(cliente?.ultimo_pedido_itens) ? cliente.ultimo_pedido_itens.slice(0, 6).join(", ") : "";
   return [
     `Agora: ${quando}.`,
     lojaAberta === false ? "A loja está FECHADA agora: avise o cliente e não registre pedidos (o sistema também vai recusar)."
       : lojaAberta === true ? "A loja está aberta." : "",
-    nomeCliente ? `Nome no WhatsApp: ${limpo(nomeCliente, 60)} (confirme se é o nome do pedido).` : "",
+    nomeTratamento
+      ? `Chame o cliente de: ${limpo(nomeTratamento, 40)}${origemNome === "cadastro" ? " (nome do cadastro da loja)" : " (como ele pediu para ser chamado)"}.`
+      : perguntarNome ? "Ainda não sabemos como chamar o cliente: pergunte com delicadeza como ele gostaria de ser chamado."
+        : "Ainda não sabemos o nome do cliente (já perguntamos antes; não insista — pergunte só se for necessário para o pedido).",
+    nomeCliente && !nomeTratamento ? `Nome que aparece no WhatsApp dele: ${limpo(nomeCliente, 60)} (não use sem confirmar).` : "",
+    cliente?.pedidos_total > 0 ? `Cliente conhecido: ${cliente.pedidos_total} pedido(s) na loja${ultimos ? `; último: ${limpo(ultimos, 200)}` : ""}.` : "Cliente novo (sem pedidos nesta loja).",
+    primeiraConversa ? "É a primeira mensagem desta conversa: cumprimente de acordo com o horário." : "Conversa em andamento: não cumprimente de novo.",
+    linkEnviadoRecente ? "O link do cardápio JÁ foi enviado há pouco: não envie de novo, a menos que o cliente peça." : "",
+    audio ? "A última mensagem do cliente foi um áudio (texto transcrito)." : "",
     telefone ? `Telefone do cliente: ${telefone} (já vai no pedido, não precisa pedir).` : "",
   ].filter(Boolean).join("\n");
 }
@@ -174,6 +203,28 @@ export const FERRAMENTAS_IA = [
     input_schema: {
       type: "object",
       properties: { motivo: { type: "string" } },
+      required: ["motivo"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "definir_nome_cliente",
+    description: "Registra como o cliente quer ser chamado (quando ele disser o nome ou pedir para trocar: 'pode me chamar de...'). Vale para as próximas conversas.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: { nome: { type: "string", description: "Nome ou apelido exatamente como o cliente quer ser chamado." } },
+      required: ["nome"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "encaminhar_para_equipe",
+    description: "Use quando você não souber responder ou o assunto depender da loja (reclamação, reembolso, atraso, pedido especial etc.). Avisa a equipe para verificar e responder; você continua a conversa dizendo que vai verificar e retornar.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: { motivo: { type: "string", description: "Resumo curto do que o cliente precisa." } },
       required: ["motivo"],
       additionalProperties: false,
     },
@@ -256,7 +307,7 @@ export async function conversarComIA({ client, system, historico, texto, context
     });
 
     if (resp.stop_reason === "refusal") {
-      return { resposta: "Desculpe, não consigo ajudar com isso por aqui. Se quiser, digite *atendente* para falar com a equipe.", pedidoId, chamouAtendente, recusou: true };
+      return { resposta: "Desculpa, nisso eu não consigo te ajudar por aqui 🙏\n\nSe quiser, é só escrever *atendente* que eu chamo alguém da nossa equipe para continuar com você.", pedidoId, chamouAtendente, recusou: true };
     }
     if (resp.stop_reason !== "tool_use") {
       const t = textoFinal(resp.content);
@@ -279,6 +330,10 @@ export async function conversarComIA({ client, system, historico, texto, context
         } else if (bloco.name === "chamar_atendente") {
           saida = await acoes.chamarAtendente(bloco.input || {});
           chamouAtendente = true;
+        } else if (bloco.name === "definir_nome_cliente" && acoes.definirNome) {
+          saida = await acoes.definirNome(bloco.input || {});
+        } else if (bloco.name === "encaminhar_para_equipe" && acoes.encaminharEquipe) {
+          saida = await acoes.encaminharEquipe(bloco.input || {});
         } else {
           saida = { erro: "ferramenta desconhecida" };
           erro = true;
@@ -291,5 +346,5 @@ export async function conversarComIA({ client, system, historico, texto, context
     }
     messages.push({ role: "user", content: resultados });
   }
-  return { resposta: "Estou com dificuldade para concluir agora. Digite *atendente* que alguém da equipe continua com você.", pedidoId, chamouAtendente, recusou: false };
+  return { resposta: "Me dá só um instante? 🙏 Vou verificar isso com a nossa equipe e já te retorno.\n\nSe preferir falar direto com uma pessoa, é só escrever *atendente*.", pedidoId, chamouAtendente, recusou: false };
 }
