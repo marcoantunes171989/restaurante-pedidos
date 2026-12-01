@@ -49,7 +49,7 @@ export function QRScannerModal({ onSucesso, onCancelar, prefixoLoja = "CMD", loj
   const pararTudo = useCallback(() => {
     if (rafRef.current) { cancelAnimationFrame(rafRef.current); rafRef.current = null; }
     if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => { try { t.stop(); } catch {} });
+      streamRef.current.getTracks().forEach((t) => { try { t.stop(); } catch { /* stop() pode falhar se a track já foi encerrada */ } });
       streamRef.current = null;
     }
     if (videoRef.current) {

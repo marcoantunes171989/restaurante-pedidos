@@ -5,7 +5,8 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  // dist-vpn: artefato de build do gateway VPN DEV (vite.vpn.config.js).
+  globalIgnores(['dist', 'dist-vpn']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [
@@ -18,6 +19,20 @@ export default defineConfig([
       // lido em src/components/PwaUpdateBanner.jsx.
       globals: { ...globals.browser, __APP_VERSION__: "readonly" },
       parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+  },
+  {
+    files: [
+      'api/**/*.js',
+      'scripts/**/*.js',
+      'tests/**/*.js',
+      'docs/*.js',
+      'server/**/*.js',
+      'vite.config.js',
+      'vite.vpn.config.js',
+    ],
+    languageOptions: {
+      globals: globals.node,
     },
   },
 ])

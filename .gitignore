@@ -9,6 +9,9 @@ lerna-debug.log*
 
 node_modules
 dist
+dist-vpn
+# Config local de MCP do Cursor (conectores com escrita em HML) — nunca versionar
+.cursor/mcp.json
 dist-ssr
 *.local
 
@@ -40,3 +43,6 @@ supabase/_migrations-bundle.sql
 scripts/__pycache__/
 
 .claude/settings.local.json
+
+# Diretorio orfao identificado no Git Bash (DEV-02-C2) - nome real contem U+F03A, nao ':' ASCII
+/C/

@@ -15,16 +15,37 @@ import { estadoSessaoAuth } from './sessaoAuth'
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 
-function ehUrlHttpsValida(url) {
+// HTTP só é aceito em modo DEV do Vite (import.meta.env.DEV) e exclusivamente
+// para o gateway do Supabase DEV dedicado deste repositório
+// (127.0.0.1/localhost:54421, isolado da stack antiga em 54321) — nunca em
+// build de produção, mesmo que a env var esteja malconfigurada.
+// Origens extras (opt-in) via VITE_PP_EXTRA_LOCAL_HTTP_ORIGINS (CSV) permitem
+// clones efêmeros isolados em pacotes operacionais DEV (ex.: PP-DEV05-R3),
+// sem relaxar o default 54421 do guard permanente.
+const ORIGENS_HTTP_LOCAIS_BASE = ['http://127.0.0.1:54421', 'http://localhost:54421']
+const ORIGENS_HTTP_LOCAIS_EXTRA = String(import.meta.env.VITE_PP_EXTRA_LOCAL_HTTP_ORIGINS || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean)
+const ORIGENS_HTTP_LOCAIS_PERMITIDAS = new Set([...ORIGENS_HTTP_LOCAIS_BASE, ...ORIGENS_HTTP_LOCAIS_EXTRA])
+
+// `isDev` é parametrizável (default = import.meta.env.DEV real) só para permitir
+// testar o gate de produção de forma determinística, sem mudar o comportamento
+// em runtime.
+export function ehUrlSupabaseValida(url, isDev = import.meta.env.DEV) {
+  let parsed
   try {
-    return new URL(url).protocol === 'https:'
+    parsed = new URL(url)
   } catch {
     return false
   }
+  if (parsed.protocol === 'https:') return true
+  if (!isDev) return false
+  return parsed.protocol === 'http:' && ORIGENS_HTTP_LOCAIS_PERMITIDAS.has(parsed.origin)
 }
 
-if (!supabaseUrl || !ehUrlHttpsValida(supabaseUrl)) {
-  throw new Error('VITE_SUPABASE_URL ausente ou inválida: defina uma URL HTTPS do Supabase nas variáveis de ambiente.')
+if (!supabaseUrl || !ehUrlSupabaseValida(supabaseUrl)) {
+  throw new Error('VITE_SUPABASE_URL ausente ou inválida: defina uma URL HTTPS do Supabase (ou HTTP local em DEV: 127.0.0.1/localhost:54421) nas variáveis de ambiente.')
 }
 if (!supabaseKey) {
   throw new Error('VITE_SUPABASE_ANON_KEY ausente: defina a chave nas variáveis de ambiente.')
@@ -1292,6 +1313,11 @@ function dbParaImpressora(r) {
     impressaoAuto: r.impressao_auto !== false,
     ativo: r.ativo !== false,
     ordem: r.ordem ?? 0,
+    // Impressão automática de documentos fiscais/balcão (migration 241): no máximo uma
+    // impressora ativa por loja com cada marcação (índice único parcial no banco).
+    imprimeNfce: r.imprime_nfce === true,
+    imprimeNfe: r.imprime_nfe === true,
+    imprimeVendaBalcao: r.imprime_venda_balcao === true,
   }
 }
 export async function fetchImpressoras(lojaId = null) {
@@ -1314,6 +1340,9 @@ export async function inserirImpressora(i) {
     impressao_auto: i.impressaoAuto !== false,
     ativo: i.ativo !== false,
     ordem: i.ordem ?? 0,
+    imprime_nfce: i.imprimeNfce === true,
+    imprime_nfe: i.imprimeNfe === true,
+    imprime_venda_balcao: i.imprimeVendaBalcao === true,
   }]).select().single()
   if (error) throw error
   return dbParaImpressora(data)
@@ -1327,6 +1356,9 @@ export async function atualizarImpressora(id, i = {}) {
   if (i.impressaoAuto !== undefined) campos.impressao_auto = i.impressaoAuto !== false
   if (i.ativo !== undefined) campos.ativo = i.ativo !== false
   if (i.ordem !== undefined) campos.ordem = i.ordem ?? 0
+  if (i.imprimeNfce !== undefined) campos.imprime_nfce = i.imprimeNfce === true
+  if (i.imprimeNfe !== undefined) campos.imprime_nfe = i.imprimeNfe === true
+  if (i.imprimeVendaBalcao !== undefined) campos.imprime_venda_balcao = i.imprimeVendaBalcao === true
   const { error } = await supabase.from('tab_impressoras').update(campos).eq('id', id)
   if (error) throw error
 }

@@ -365,7 +365,9 @@ export function dadosNFeDaVenda({ venda, emitente, documento, modelo, serie, num
       ...(emEntrega ? { indPres: "4", indIntermed: intermed ? "1" : "0" } : { indPres: "1" }), indFinal: "1" },
     emit: {
       CNPJ: normalizarDocumentoFiscal(documento), xNome: e.razaoSocial, xFant: e.nomeFantasia, IE: normalizarInscricaoEstadual(e.inscricaoEstadual),
-      // CNAE: não bloqueia a emissão (opcional no leiaute), mas sai na nota quando cadastrado.
+      // IM/CNAE: leiaute exige os dois juntos (CNAE só é válido dentro do grupo da IM —
+      // ver camposCadastro.js). nfeXml.js aplica essa regra; aqui só repassamos os dois.
+      IM: e.inscricaoMunicipal || undefined,
       CNAE: e.cnaePrincipal ? apenasDigitos(e.cnaePrincipal) : undefined, CRT: crt,
       ender: { xLgr: e.logradouro, nro: e.numero, xCpl: e.complemento, xBairro: e.bairro, cMun: apenasDigitos(e.codigoMunicipioIbge), xMun: e.municipio, UF: e.uf, CEP: apenasDigitos(e.cep), fone: apenasDigitos(e.telefoneFiscal) },
     },

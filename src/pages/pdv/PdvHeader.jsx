@@ -74,7 +74,7 @@ export default function PdvHeader({
               value={busca}
               onChange={(e) => onBuscaChange?.(e.target.value)}
               placeholder="Buscar mesa, cliente, produto, valor…"
-              className="h-9 w-full rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] pl-8 pr-8 text-[12px] font-semibold text-[var(--pp-text)] outline-none transition placeholder:font-normal placeholder:text-[var(--pp-text-muted)] focus:border-[var(--pp-primary)] focus:bg-[var(--pp-surface)]"
+              className="h-11 w-full rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] pl-8 pr-8 text-base font-semibold text-[var(--pp-text)] outline-none transition placeholder:font-normal placeholder:text-[var(--pp-text-muted)] focus:border-[var(--pp-primary)] focus:bg-[var(--pp-surface)] lg:h-9 lg:text-[12px]"
             />
             {busca && (
               <button
@@ -96,7 +96,7 @@ export default function PdvHeader({
               onClick={onFuncoes}
               data-testid="btn-funcoes"
               title="Funções do PDV (tecla *, F12 ou Ctrl+K)"
-              className="flex h-9 items-center gap-2 rounded-lg border border-[#F38525] bg-[#FEF1E3] px-3 text-[12px] font-black text-[#012E46] transition hover:brightness-95"
+              className="flex h-11 items-center gap-2 rounded-lg border border-[#F38525] bg-[#FEF1E3] px-3 text-[12px] font-black text-[#012E46] transition hover:brightness-95 lg:h-9"
             >
               Funções <kbd className="rounded border border-[#F38525]/50 bg-white px-1.5 text-[10px]">*</kbd>
             </button>
@@ -107,7 +107,7 @@ export default function PdvHeader({
               onClick={onAbrirAjuda}
               aria-label="Abrir a central de ajuda do PDV"
               title="Ajuda do PDV (F1)"
-              className="grid h-9 w-9 place-items-center rounded-lg border border-[var(--pp-primary)]/40 bg-[var(--pp-primary-soft)] text-[var(--pp-primary-text)] transition hover:border-[var(--pp-primary)] active:scale-[0.97]"
+              className="grid h-11 w-11 place-items-center rounded-lg border border-[var(--pp-primary)]/40 bg-[var(--pp-primary-soft)] text-[var(--pp-primary-text)] transition hover:border-[var(--pp-primary)] active:scale-[0.97] lg:h-9 lg:w-9"
             >
               <HelpCircle size={16} aria-hidden="true" />
             </button>
@@ -117,11 +117,11 @@ export default function PdvHeader({
             type="button"
             onClick={onToggleTema}
             aria-label={temaClaro ? "Alternar para tema escuro" : "Alternar para tema claro"}
-            className="grid h-9 w-9 place-items-center rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)] active:scale-[0.97]"
+            className="grid h-11 w-11 place-items-center rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)] active:scale-[0.97] lg:h-9 lg:w-9"
           >
             {temaClaro ? <Sun size={15} /> : <Moon size={15} />}
           </button>
-          <div className="flex h-9 items-center gap-1.5 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5">
+          <div className="flex h-11 items-center gap-1.5 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 lg:h-9">
             <span className="grid h-6 w-6 place-items-center rounded-full bg-[var(--pp-primary-soft)] text-[10px] font-black text-[var(--pp-primary-text)]">
               {(currentUser?.name || "C").slice(0, 1).toUpperCase()}
             </span>
@@ -136,7 +136,7 @@ export default function PdvHeader({
               onClick={onSair}
               aria-label="Sair e voltar ao login"
               title="Sair"
-              className="grid h-9 w-9 place-items-center rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-body)] transition hover:border-[var(--pp-danger)]/40 hover:bg-[var(--pp-danger-soft)] hover:text-[var(--pp-danger)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary)] active:scale-[0.97]"
+              className="grid h-11 w-11 place-items-center rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-body)] transition hover:border-[var(--pp-danger)]/40 hover:bg-[var(--pp-danger-soft)] hover:text-[var(--pp-danger)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary)] active:scale-[0.97] lg:h-9 lg:w-9"
             >
               <LogOut size={15} aria-hidden="true" />
             </button>

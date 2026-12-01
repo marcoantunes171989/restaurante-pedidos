@@ -51,13 +51,13 @@ async function checkUpdate(reg) {
 }
 
 async function registrarBgSync(reg) {
-  try { if ('SyncManager' in window) await reg.sync.register('check-update') } catch {}
+  try { if ('SyncManager' in window) await reg.sync.register('check-update') } catch { /* Background Sync pode não ser suportado pelo navegador */ }
   try {
     if ('periodicSync' in reg) {
       const p = await navigator.permissions.query({ name: 'periodic-background-sync' }).catch(() => ({ state: 'denied' }))
       if (p.state === 'granted') await reg.periodicSync.register('hourly-update', { minInterval: 3_600_000 })
     }
-  } catch {}
+  } catch { /* Periodic Background Sync pode não ser suportado ou permitido */ }
 }
 
 async function iniciarSW() {
@@ -146,7 +146,7 @@ function Root() {
                 sessionStorage.setItem('pp_cardapio_sw_limpo', '1')
                 window.location.reload()
               }
-            } catch {}
+            } catch { /* Reload único de recuperação é best-effort; falha aqui não compromete a limpeza do SW */ }
           })
         }).catch(() => {})
       }
@@ -179,7 +179,7 @@ function Root() {
       const el = e.target
       if (!el || typeof el.matches !== 'function' || !el.matches('input, textarea, select')) return
       if (el.dataset && el.dataset.noScroll === '1') return
-      setTimeout(() => { try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }) } catch {} }, 280)
+      setTimeout(() => { try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }) } catch { /* scrollIntoView pode falhar em navegadores sem suporte às opções usadas */ } }, 280)
     }
     window.addEventListener('focusin', onFocus)
     return () => window.removeEventListener('focusin', onFocus)
@@ -197,14 +197,14 @@ function Root() {
 
     const KEY = 'pp_fs_usuario_saiu' // '1' = usuário saiu (Esc) → não reentrar
     const usuarioSaiu = () => { try { return sessionStorage.getItem(KEY) === '1' } catch { return false } }
-    const marcarSaiu  = (v) => { try { v ? sessionStorage.setItem(KEY, '1') : sessionStorage.removeItem(KEY) } catch {} }
+    const marcarSaiu  = (v) => { try { v ? sessionStorage.setItem(KEY, '1') : sessionStorage.removeItem(KEY) } catch { /* sessionStorage pode estar indisponível (modo privado/bloqueio) */ } }
 
     // Pede tela cheia (no-op se já estiver, ou se o usuário tiver saído com Esc).
     const pedirFullscreen = () => {
       if (document.fullscreenElement || usuarioSaiu()) return
       const el = document.documentElement
       const fn = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen
-      try { fn?.call(el)?.catch?.(() => {}) } catch {}
+      try { fn?.call(el)?.catch?.(() => {}) } catch { /* Fullscreen pode ser negado ou indisponível */ }
     }
 
     // Qualquer gesto reentra na tela cheia se ela tiver caído (ex.: após reload).

@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "environment": "development",
+  "source": {
+    "file": "scripts/env-guard/rules.mjs",
+    "derivation": "static"
+  },
+  "policy": {
+    "localHosts": {
+      "sourceConstant": "LOCAL_HOSTS",
+      "type": "set",
+      "values": ["127.0.0.1", "localhost"]
+    },
+    "localPort": {
+      "sourceConstant": "LOCAL_PORT",
+      "type": "string",
+      "value": "54421"
+    },
+    "remoteRefs": {
+      "sourceConstant": "REMOTE_REFS",
+      "type": "array",
+      "values": ["zzixvyspwszewhxzusot", "rwnzggjxhxnfrhstbxkm"]
+    },
+    "allowedLocalHttpOrigins": {
+      "sourceConstant": "ALLOWED_LOCAL_HTTP_ORIGINS",
+      "type": "set",
+      "values": ["http://127.0.0.1:54421", "http://localhost:54421"]
+    },
+    "envOverrideFiles": {
+      "sourceConstant": "ENV_OVERRIDE_FILES",
+      "type": "array",
+      "values": [".env", ".env.development", ".env.development.local"]
+    },
+    "supabaseEnvKeys": {
+      "sourceConstant": "SUPABASE_ENV_KEYS",
+      "type": "array",
+      "values": ["VITE_SUPABASE_URL", "VITE_SUPABASE_ANON_KEY"]
+    },
+    "forbiddenKeys": {
+      "sourceConstant": "FORBIDDEN_KEYS",
+      "type": "array",
+      "values": [
+        "SUPABASE_URL",
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "SUPABASE_HML_ANON_KEY",
+        "SUPABASE_PROD_ANON_KEY",
+        "VERCEL_TOKEN",
+        "VERCEL_READ_TOKEN",
+        "VERCEL_HML_READ_TOKEN",
+        "VERCEL_PROD_READ_TOKEN",
+        "GITHUB_READ_TOKEN",
+        "GITHUB_RELEASE_TOKEN",
+        "PDB_PROD_BACKUP_CREATE_CREDENTIAL"
+      ]
+    },
+    "criticalEnvKeys": {
+      "sourceConstant": "CRITICAL_ENV_KEYS",
+      "type": "array",
+      "derivedFrom": ["SUPABASE_ENV_KEYS", "FORBIDDEN_KEYS"],
+      "values": [
+        "VITE_SUPABASE_URL",
+        "VITE_SUPABASE_ANON_KEY",
+        "SUPABASE_URL",
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "SUPABASE_HML_ANON_KEY",
+        "SUPABASE_PROD_ANON_KEY",
+        "VERCEL_TOKEN",
+        "VERCEL_READ_TOKEN",
+        "VERCEL_HML_READ_TOKEN",
+        "VERCEL_PROD_READ_TOKEN",
+        "GITHUB_READ_TOKEN",
+        "GITHUB_RELEASE_TOKEN",
+        "PDB_PROD_BACKUP_CREATE_CREDENTIAL"
+      ]
+    },
+    "allowedDevModes": {
+      "sourceConstant": "ALLOWED_DEV_MODES",
+      "type": "set",
+      "values": ["development"]
+    }
+  }
+}

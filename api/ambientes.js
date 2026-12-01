@@ -11,7 +11,6 @@
 //  (mesma condição usada em api/landing-analytics.js — ver checkAuth abaixo).
 // ════════════════════════════════════════════════════════════
 
-/* global process */
 import https from "node:https";
 import crypto from "node:crypto";
 import { buscarMetricasDoProprioBanco } from "../server/db-metrics.js";
@@ -566,11 +565,11 @@ const HEALTH_CACHE_TTL_MS = 15000;
 const HEALTH_TARGETS = {
   homologacao: {
     frontend: { url: "https://homologacao.pedidoprime.com.br", cacheKey: "health:hml:frontend" },
-    api: { url: "https://homologacao.pedidoprime.com.br/api/session-meta", cacheKey: "health:hml:api" },
+    api: { url: "https://homologacao.pedidoprime.com.br/api/access-event", cacheKey: "health:hml:api" },
   },
   producao: {
     frontend: { url: "https://pedidoprime.com.br", cacheKey: "health:prod:frontend" },
-    api: { url: "https://pedidoprime.com.br/api/session-meta", cacheKey: "health:prod:api" },
+    api: { url: "https://pedidoprime.com.br/api/access-event", cacheKey: "health:prod:api" },
   },
 };
 

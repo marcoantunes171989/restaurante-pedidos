@@ -1,0 +1,109 @@
+-- ════════════════════════════════════════════════════════════
+--  PROPOSTA — NÃO EXECUTAR — DEV-LOCAL-DB-09-D (FASE 5)
+--
+--  Cenário C aprovado: preservar o histórico 048+049 (não reescrever,
+--  não reverter) e propor uma correção POSTERIOR de menor privilégio,
+--  como nova migration numerada (próximo nº livre), aplicada primeiro
+--  em ensaio isolado e depois em HML — nunca direto em PROD.
+--
+--  Este arquivo é rascunho de auditoria. Não tem número de migration,
+--  não deve ser copiado para supabase/migrations/, e não foi testado.
+-- ════════════════════════════════════════════════════════════
+
+-- ────────────────────────────────────────────────────────────
+-- 1) tab_usuarios
+-- Estado atual (003+048): RLS "for all" com
+--   using/check (app_is_super() or loja_id = app_loja_id())
+-- mais "auth_admin_read" para supabase_auth_admin (using true).
+-- Credencial (senha/senha_hash) só é exposta via RPC security
+-- definer que já filtra campos (111/112). A tabela em si permite
+-- que QUALQUER usuário autenticado da própria loja leia/escreva
+-- a linha de QUALQUER OUTRO usuário da mesma loja via PostgREST
+-- direto (não só via RPC) — nenhuma policy distingue "sou eu
+-- mesmo" de "sou alguém da mesma loja". As RPCs (089/111/112)
+-- já implementam essa distinção; a tabela não.
+-- AVALIAÇÃO: usar(true) nunca existiu aqui — já é por loja — mas
+-- falta granularidade "linha própria" para não-admin. Risco é
+-- menor (mitigado por RPC), mas a RLS de tabela está mais aberta
+-- do que a RPC. REQUIRES_REVIEW: decidir se a tabela deve seguir
+-- aberta por loja (hoje) ou reduzir a "linha própria OU admin da
+-- loja" — mudança de comportamento para telas que hoje listam
+-- colegas via select direto (verificar uso real em src/ antes).
+-- Nenhuma mudança proposta aqui sem essa verificação.
+
+-- ────────────────────────────────────────────────────────────
+-- 2) tab_pagamentos — ACHADO CRÍTICO (confirma o risco apontado
+-- no enunciado: "não propor INSERT irrestrito sem comprovar
+-- isolamento e validação").
+--
+-- Estado atual (048, nunca revisto por 049/118/131):
+--   "rls_pag_insert"  for insert with check (true)
+--   "rls_pag_super"   for select using (app_is_super())
+-- GRANT de tabela: nenhuma migration 001-164 revoga INSERT de
+-- anon/authenticated nesta tabela (131 preserva CRUD, só revoga
+-- MAINTAIN/REFERENCES/TRIGGER/TRUNCATE). Logo, se o bootstrap
+-- padrão do Supabase concedeu INSERT a anon/authenticated (não
+-- confirmado neste microgate — requer leitura real do catálogo
+-- em HML/ensaio, fora do escopo read-only já feito), QUALQUER
+-- caller com esse grant pode inserir linha arbitrária em
+-- tab_pagamentos: loja_id inexistente (a tabela não tem loja_id,
+-- é histórico de cupons), valores livres, sem vínculo a pedido
+-- real. A policy with check(true) não valida NADA.
+--
+-- PROPOSTA (mesmo padrão já usado em 121/122/125/129/161 —
+-- "fecha a tabela, abre só via RPC security definer"):
+--   a) Revogar INSERT de tabela de anon/authenticated (se
+--      confirmado que existe — checar com has_table_privilege
+--      antes de revogar, nunca REVOKE ALL às cegas).
+--   b) Criar RPC pub_registrar_pagamento_cupom(...) security
+--      definer, parâmetros explícitos e validados (nunca
+--      "insira isto"), que valida: cupom existe, não foi usado
+--      por este pedido/cliente antes, loja ativa, etc.
+--   c) Policy de tabela passa a negar insert direto:
+--        drop policy "rls_pag_insert" on public.tab_pagamentos;
+--        create policy "tab_pagamentos_deny_client"
+--          on public.tab_pagamentos for all to public
+--          using (false) with check (false);
+--      (RPC roda como owner, ignora RLS — mesmo padrão 122/161.)
+--   d) Manter "rls_pag_super" para leitura por super admin.
+--
+-- REQUIRES_REVIEW antes de qualquer execução:
+--   - Confirmar em ensaio/HML (read-only) se anon/authenticated
+--     de fato têm INSERT de tabela hoje (has_table_privilege).
+--   - Identificar TODO caller real em src/ que hoje insere direto
+--     em tab_pagamentos (import/export, API legada) para não
+--     quebrar fluxo vigente ao fechar a tabela.
+--   - Esta migration NÃO é proposta para aplicação automática;
+--     depende de autorização humana explícita e, antes disso,
+--     de homologação isolada (HML) com os passos acima.
+
+-- ────────────────────────────────────────────────────────────
+-- 3) tab_mesas
+-- Estado atual (122, já aplicado e auditado): RLS "deny all"
+-- para clientes (tab_mesas_deny_client, using(false)); acesso só
+-- via RPC security definer (pub_status_mesa / pub_validar_pedido_mesa
+-- / RPCs administrativas). Já é o padrão de menor privilégio.
+-- AVALIAÇÃO: nenhuma correção necessária. PASS.
+
+-- ────────────────────────────────────────────────────────────
+-- 4) tab_pedidos
+-- Estado atual (003+048): RLS "for all" por loja
+--   using/check (app_is_super() or loja_id = app_loja_id()).
+-- Inserção pública (QR/cardápio) NÃO passa por esta policy —
+-- usa pub_criar_pedido (security definer, 065/066/134), que
+-- ignora RLS por ser owner. A policy de tabela só governa acesso
+-- direto via PostgREST por authenticated — coerente com o padrão
+-- "ADMIN/OPERACIONAL da própria loja vê/edita pedidos da loja".
+-- AVALIAÇÃO: nenhum achado crítico. Mesma observação de
+-- granularidade "linha própria vs. loja toda" não se aplica aqui
+-- (pedido é recurso da loja, não do usuário individual) — PASS,
+-- sem ação proposta.
+
+-- ════════════════════════════════════════════════════════════
+-- RESUMO
+--   tab_usuarios   → REQUIRES_REVIEW (granularidade de linha)
+--   tab_pagamentos → CRÍTICO, proposta de correção acima, NÃO
+--                    executar sem confirmar grants reais e uso em src/
+--   tab_mesas      → PASS (já corrigido pela 122)
+--   tab_pedidos    → PASS
+-- ════════════════════════════════════════════════════════════

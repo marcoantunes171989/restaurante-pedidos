@@ -1,0 +1,66 @@
+-- ════════════════════════════════════════════════════════════
+--  PROPOSTA — NÃO EXECUTAR — DEV-LOCAL-DB-09-D (FASE 6)
+--
+--  Achado: public.pub_validar_pedido_mesa tem DOIS overloads vivos:
+--    (bigint, integer)          — criado na 065, NUNCA atualizado
+--    (bigint, integer, bigint default null) — criado na 066,
+--      é o único chamado internamente hoje (071, 134, 162).
+--  Ambos têm `grant execute ... to anon, authenticated` ainda
+--  ativos (065 nunca revogou o seu; 066/122 reafirmam o de 3 args).
+--
+--  RISCO CONFIRMADO (não hipotético):
+--   1) Duplicação de lógica: o overload de 2 args ficou congelado
+--      na validação por `numero` apenas (sem suporte a `mesa_id`),
+--      enquanto o de 3 args suporta ambos. Nenhuma chamada interna
+--      usa mais o de 2 args — é código morto, mas ainda EXPOSTO
+--      via PostgREST (RPC pública) a qualquer cliente externo.
+--   2) Ambiguidade de overload no PostgREST: uma chamada RPC que
+--      informe só loja_id e mesa_numero (sem mesa_id) é candidata
+--      válida tanto para (bigint,integer) quanto para
+--      (bigint,integer,bigint DEFAULT NULL) — a função de 3 args
+--      tem DEFAULT no terceiro parâmetro, então os dois overloads
+--      aceitam a MESMA chamada de 2 argumentos. O PostgREST resolve
+--      isso por correspondência de nome de parâmetro em
+--      `Prefer: params=single-object`/named params; em chamada
+--      posicional/JSON por nome pode gerar erro PGRST203
+--      ("Could not choose the best candidate function") dependendo
+--      da versão do PostgREST e da forma de chamada do cliente.
+--      Não testado neste microgate (proibido executar); REQUIRES_REVIEW
+--      confirmar em ensaio isolado antes de aplicar correção.
+--
+--  COMPATIBILIDADE COM CLIENTES EXTERNOS:
+--   - src/ (frontend deste repo) usa apenas a chamada de 3 args
+--     (grep: 071/134/162 chamam só a forma com mesa_id). Nenhum
+--     uso de 2 args encontrado em src/.
+--   - QR codes já impressos continuam funcionando com o overload
+--     de 3 args porque mesa_id tem DEFAULT null (mesmo contrato do
+--     overload de 2 args para quem só manda loja_id+numero).
+--   - Não há evidência, neste microgate, de cliente externo (fora
+--     deste repo) que dependa especificamente da assinatura de
+--     2 args. Não pode ser DESCARTADO sem confirmação adicional
+--     (fora do escopo read-only).
+--
+--  PROPOSTA DE CORREÇÃO (rascunho, NÃO EXECUTAR):
+--   1) Revogar o EXECUTE do overload de 2 args de anon/authenticated:
+--        revoke execute on function
+--          public.pub_validar_pedido_mesa(bigint, integer)
+--          from anon, authenticated;
+--      (reduz a superfície SEM remover a função — reversível,
+--      sem DROP FUNCTION, como exigido.)
+--   2) NÃO fazer DROP FUNCTION nesta fase — manter o overload de
+--      2 args apenas como histórico interno (ninguém mais o
+--      chama), até confirmar em HML que nenhum cliente externo
+--      depende dele.
+--   3) Documentar via COMMENT ON FUNCTION que o overload de 2 args
+--      está DEPRECATED e sem EXECUTE externo:
+--        comment on function public.pub_validar_pedido_mesa(bigint, integer) is
+--          'DEPRECATED — superado pelo overload de 3 args (066). '
+--          'Sem EXECUTE a anon/authenticated desde a correção do '
+--          'microgate DEV-LOCAL-DB-09-D. Não chamar.';
+--   4) Numa fase futura dedicada (não aqui), avaliar DROP FUNCTION
+--      do overload de 2 args após confirmar ausência total de uso
+--      externo em janela de observação de logs do PostgREST.
+--
+--  Esta proposta não foi aplicada. Requer ensaio isolado + aprovação
+--  humana antes de qualquer execução em HML.
+-- ════════════════════════════════════════════════════════════

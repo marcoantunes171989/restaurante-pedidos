@@ -19,7 +19,7 @@ import { prontidaoProducao } from "../../../lib/fiscal/prontidaoProducao";
 // ════════════════════════════════════════════════════════════
 //  Aba "Emissão" da Configuração Fiscal (Etapa E4 parte 3).
 //  Certificado A1 + senha e CSC vão direto para a API do servidor
-//  (/api/fiscal-credencial → cofre). A tela nunca recebe o segredo de volta.
+//  (/api/fiscal-emitir → cofre). A tela nunca recebe o segredo de volta.
 // ════════════════════════════════════════════════════════════
 
 const AMBIENTES = [["homologacao", "Homologação (testes)"], ["producao", "Produção"]];

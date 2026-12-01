@@ -157,7 +157,7 @@ export async function anotarEscopoDasMigrations(migrations, targetSha) {
   const anotadas = [];
   for (const m of migrations || []) {
     const lido = await lerMigrationNoSha(m.file, targetSha);
-    anotadas.push({ ...m, escopo: lido.ok ? escopoDaMigration(lido.sql) : null });
+    anotadas.push({ ...m, escopo: lido.ok ? escopoDaMigration(lido.sql, m.file) : null });
   }
   return anotadas;
 }
@@ -172,7 +172,7 @@ export async function resolverMigrationsParaAutomacao(migrations, targetSha) {
   for (const m of migrations || []) {
     const lido = await lerMigrationNoSha(m.file, targetSha);
     if (!lido.ok) return { ok: false, error: lido.error || "GITHUB_UNAVAILABLE", file: m.file };
-    const escopo = escopoDaMigration(lido.sql);
+    const escopo = escopoDaMigration(lido.sql, m.file);
     if (escopo === "hml") {
       // Não faz sentido pro PROD (ex.: control-plane do próprio HML,
       // marcado com "-- Escopo-release: hml") — nunca chega a ser
@@ -212,6 +212,15 @@ export async function reverterMigrationsAplicadas(aplicadas) {
 // contra o PROD. Se uma falhar, reverte (ordem inversa) as que já tinham sido
 // aplicadas NESTA tentativa antes de devolver o erro — nunca deixa o banco
 // pela metade.
+//
+// "jaAplicada" (RPC app_release_migration_apply, migration 231) significa só
+// que já existe um log de sucesso ANTERIOR para esse arquivo — a função nem
+// chega a rodar o SQL de novo. Isso é seguro para retomar uma release que
+// caiu no meio, mas NÃO prova que o efeito da migration ainda existe hoje no
+// PROD (ex.: alguém desfez manualmente depois do log de sucesso — já
+// aconteceu com a 241 em 2026-11-30). Por isso cada entrada guarda o flag
+// (nunca fica escondido dentro de um "ok" genérico) e um aviso vai pro log
+// do servidor para quem acompanhar o deploy notar.
 export async function aplicarMigrationsDaRelease(migrationsResolvidas) {
   const aplicadas = [];
   for (const m of migrationsResolvidas) {
@@ -228,7 +237,15 @@ export async function aplicarMigrationsDaRelease(migrationsResolvidas) {
         rollbackOk: reversao.ok,
       };
     }
-    aplicadas.push({ file: m.file, sql: m.sql, rollbackSql: m.rollbackSql, appliedAt: new Date().toISOString() });
+    const jaAplicada = resultado.jaAplicada === true;
+    if (jaAplicada) {
+      console.warn(
+        `[release] migration ${m.file}: PROD disse "já aplicada" (log de sucesso anterior) — o SQL NÃO rodou agora. ` +
+        "Isso só é seguro se o efeito da migration ainda existir no PROD; confirme manualmente se o schema foi alterado " +
+        "fora desta automação (rollback manual, limpeza de coluna órfã etc.) desde o último apply bem-sucedido.",
+      );
+    }
+    aplicadas.push({ file: m.file, sql: m.sql, rollbackSql: m.rollbackSql, appliedAt: new Date().toISOString(), jaAplicada });
   }
   return { ok: true, migrationsApplied: aplicadas };
 }

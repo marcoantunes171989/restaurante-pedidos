@@ -4,14 +4,20 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/env-guard/verify-contract.mjs && node scripts/assert-local-env.mjs && vite",
+    "dev:local": "node scripts/env-guard/verify-contract.mjs && node scripts/assert-local-env.mjs && vite",
     "build": "vite build",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:node": "node --test tests/scripts/preview-guard.test.mjs",
     "test:e2e": "node e2e/categorias.cjs",
     "preview": "vite preview",
+    "dev:vpn-gateway": "node scripts/dev/vpn-gateway.mjs start",
+    "dev:vpn-status": "node scripts/dev/vpn-gateway.mjs status",
+    "dev:vpn-stop": "node scripts/dev/vpn-gateway.mjs stop",
     "deploy:check": "npm run build && npm run test",
-    "deploy:prod": "npm run deploy:check && npx vercel --prod"
+    "deploy:prod": "npm run deploy:check && npx vercel --prod",
+    "test:safe-local": "node scripts/assert-safe-local-test-env.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.106.2",

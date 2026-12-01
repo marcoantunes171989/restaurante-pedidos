@@ -570,7 +570,7 @@ export function ControlesItem({ quantity, onMenos, onMais, onRemover, desabilita
         type="button"
         disabled={desabilitado}
         onClick={onMenos}
-        className="grid h-8 w-8 place-items-center rounded-md border border-[var(--pp-border)] bg-white text-[var(--pp-text)] disabled:opacity-40 sm:h-7 sm:w-7"
+        className="grid h-9 w-9 place-items-center rounded-md border border-[var(--pp-border)] bg-white text-[var(--pp-text)] disabled:opacity-40 lg:h-7 lg:w-7"
         aria-label="Diminuir quantidade"
       >
         <Minus size={13} aria-hidden="true" />
@@ -580,7 +580,7 @@ export function ControlesItem({ quantity, onMenos, onMais, onRemover, desabilita
         type="button"
         disabled={desabilitado}
         onClick={onMais}
-        className="grid h-8 w-8 place-items-center rounded-md border border-[var(--pp-border)] bg-white text-[var(--pp-text)] disabled:opacity-40 sm:h-7 sm:w-7"
+        className="grid h-9 w-9 place-items-center rounded-md border border-[var(--pp-border)] bg-white text-[var(--pp-text)] disabled:opacity-40 lg:h-7 lg:w-7"
         aria-label="Aumentar quantidade"
       >
         <Plus size={13} aria-hidden="true" />
@@ -589,7 +589,7 @@ export function ControlesItem({ quantity, onMenos, onMais, onRemover, desabilita
         type="button"
         disabled={desabilitado}
         onClick={onRemover}
-        className="ml-auto grid h-8 w-8 place-items-center rounded-md border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] text-[var(--pp-danger)] disabled:opacity-40 sm:h-7 sm:w-7"
+        className="ml-auto grid h-9 w-9 place-items-center rounded-md border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] text-[var(--pp-danger)] disabled:opacity-40 lg:h-7 lg:w-7"
         aria-label="Remover item"
       >
         <Trash2 size={13} aria-hidden="true" />
