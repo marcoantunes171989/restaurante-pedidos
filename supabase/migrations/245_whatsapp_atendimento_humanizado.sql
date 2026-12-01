@@ -21,15 +21,12 @@
 --  NÃO altera: tab_clientes, tab_pedidos, policies existentes, ACL do CRM.
 --  Idempotente.
 --
---  Rollback:
---    drop function if exists public.whatsapp_cliente_contexto(bigint, text);
---    alter table public.tab_whatsapp_conversa
---      drop column if exists nome_preferido, drop column if exists nome_perguntado_em,
---      drop column if exists link_enviado_em, drop column if exists precisa_equipe,
---      drop column if exists precisa_equipe_motivo, drop column if exists precisa_equipe_em;
---
 --  Rode primeiro no HOMOLOGAÇÃO; depois, ao promover, no PRODUÇÃO (após 239/243).
 -- ════════════════════════════════════════════════════════════
+
+-- Rollback:
+-- drop function if exists public.whatsapp_cliente_contexto(bigint, text);
+-- alter table public.tab_whatsapp_conversa drop column if exists nome_preferido, drop column if exists nome_perguntado_em, drop column if exists link_enviado_em, drop column if exists precisa_equipe, drop column if exists precisa_equipe_motivo, drop column if exists precisa_equipe_em;
 
 -- Sem begin/commit explícitos (executor de PROD roda via EXECUTE — ver 237).
 
