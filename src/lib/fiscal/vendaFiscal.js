@@ -177,7 +177,9 @@ export function montarVendaFiscal({
           : `Item "${it?.name}" sem produto cadastrado na loja.`);
       } else {
         fiscal = resolverFiscalProduto(produto, ctxFiscal);
-        pend.push(...pendenciasFiscais(fiscal));
+        // pendenciasFiscais() só vê o resultado fiscal, não o item: aqui nomeia o produto, senão o aviso
+        // ("Sem configuração fiscal") chega igual pra qualquer item e ninguém acha qual é sem abrir o código.
+        pend.push(...pendenciasFiscais(fiscal).map((p) => `Item "${it?.name}": ${p}`));
       }
       if (brutoC <= 0) pend.push("Item com valor zero.");
       itens.push({
@@ -277,7 +279,7 @@ export function refazerFiscalDaVenda(venda, produtos = [], ctxFiscal = {}) {
     const pend = [];
     let fiscal = null;
     if (!produto) pend.push(`Item "${it.nome}" sem produto cadastrado na loja.`);
-    else { fiscal = resolverFiscalProduto(produto, ctxFiscal); pend.push(...pendenciasFiscais(fiscal)); }
+    else { fiscal = resolverFiscalProduto(produto, ctxFiscal); pend.push(...pendenciasFiscais(fiscal).map((p) => `Item "${it.nome}": ${p}`)); }
     return { ...it, fiscal, pendencias: pend };
   });
   const apto = (venda?.pendencias || []).length === 0 && itens.length > 0 && itens.every((it) => it.pendencias.length === 0);
