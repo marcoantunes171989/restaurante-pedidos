@@ -30,6 +30,14 @@ const ABAS = [
   { id: "link", rotulo: "Pedido pelo link", icone: "🔗", descricao: "Resumo do cardápio no WhatsApp" },
 ];
 
+// Ritmo das respostas (migration 250). Tempos estimados a partir das medições em
+// homologação: IA pensa ~6 s em média; somam a espera para juntar mensagens e o "digitando…".
+const RITMOS_TELA = [
+  { id: "rapido", icone: "⚡", rotulo: "Rápido", descricao: "Responde logo, com “digitando…” curto.", ia: "9 s", robo: "~2 s" },
+  { id: "natural", icone: "💬", rotulo: "Natural", descricao: "Equilíbrio entre agilidade e jeito de gente.", ia: "12 s", robo: "~4 s" },
+  { id: "calmo", icone: "☕", rotulo: "Calmo", descricao: "Mais pausado, parece alguém digitando com calma.", ia: "16 s", robo: "~7 s" },
+];
+
 // Cartão-resumo do topo (situação de cada parte, com atalho para a seção).
 function Resumo({ rotulo, valor, tom = "neutro", onClick }) {
   const ponto = { ok: "bg-[#5E8C31]", alerta: "bg-[#F38525]", neutro: "bg-[var(--pp-border)]" }[tom];
@@ -169,7 +177,7 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
   const set = (k, v) => setRascunho((r) => ({ ...r, [k]: v }));
   const igual = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
   const pixValido = Boolean(normalizarChavePix(rascunho?.pix_chave, rascunho?.pix_tipo));
-  const alterado = Boolean(rascunho && cfg && (["robo_ativo", "ia_ativa", "pedido_pelo_chat", "avisos_ativos", "mensagem_boas_vindas", "pix_tipo", "pix_chave", "pix_nome", "pix_cidade"].some((k) => (rascunho[k] ?? "") !== (cfg[k] ?? ""))
+  const alterado = Boolean(rascunho && cfg && (["robo_ativo", "ia_ativa", "pedido_pelo_chat", "avisos_ativos", "mensagem_boas_vindas", "ritmo", "pix_tipo", "pix_chave", "pix_nome", "pix_cidade"].some((k) => (rascunho[k] ?? "") !== (cfg[k] ?? ""))
     || !igual(rascunho.modelos || {}, cfg.modelos || {}) || !igual(rascunho.respostas_rapidas || [], cfg.respostas_rapidas || [])));
   const setModelo = (chave, v) => setRascunho((r) => ({ ...r, modelos: { ...(r.modelos || {}), [chave]: v } }));
   const respostas = Array.isArray(rascunho?.respostas_rapidas) ? rascunho.respostas_rapidas : [];
@@ -186,7 +194,7 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
     }
     return executar("salvar", () => api.salvar(lojaId, {
       robo_ativo: rascunho.robo_ativo, ia_ativa: rascunho.ia_ativa, pedido_pelo_chat: rascunho.pedido_pelo_chat,
-      avisos_ativos: rascunho.avisos_ativos, mensagem_boas_vindas: rascunho.mensagem_boas_vindas || "",
+      avisos_ativos: rascunho.avisos_ativos, mensagem_boas_vindas: rascunho.mensagem_boas_vindas || "", ritmo: rascunho.ritmo || "natural",
       modelos: rascunho.modelos || {}, respostas_rapidas: respostas,
       pix_tipo: rascunho.pix_tipo || "", pix_chave: String(rascunho.pix_chave || "").trim(), pix_nome: rascunho.pix_nome || "", pix_cidade: rascunho.pix_cidade || "",
     }).then((r) => { if (r?.config) setRascunho({ ...r.config }); return r; }), "Configurações do WhatsApp salvas.");
@@ -333,6 +341,28 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
                   placeholder="Ex.: Aqui é da Burger Station, o melhor smash da cidade! 🍔" className={`${inp} resize-y`} />
                 <p className="mt-1 text-right text-[10px] text-[var(--pp-text-muted)]">{(rascunho.mensagem_boas_vindas || "").length}/500</p>
               </div>
+              <fieldset>
+                <legend className={rotulo}>Tempo de resposta</legend>
+                <div role="radiogroup" aria-label="Tempo de resposta" className="grid gap-2 sm:grid-cols-3">
+                  {RITMOS_TELA.map((r) => {
+                    const ativo = (rascunho.ritmo || "natural") === r.id;
+                    return (
+                      <button key={r.id} type="button" role="radio" aria-checked={ativo} onClick={() => set("ritmo", r.id)} data-testid={`ritmo-${r.id}`}
+                        className={`rounded-2xl border px-3.5 py-3 text-left transition ${ativo ? "border-[#012E46] bg-[rgba(1,46,70,0.05)] ring-1 ring-[#012E46]" : "border-[var(--pp-border)] bg-white hover:bg-[rgba(1,46,70,0.03)]"}`}>
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-semibold text-[var(--pp-text)]">{r.icone} {r.rotulo}</span>
+                          {r.id === "natural" && <span className="rounded-full bg-[rgba(1,46,70,0.08)] px-1.5 py-0.5 text-[10px] font-semibold text-[#012E46]">padrão</span>}
+                        </span>
+                        <span className="mt-1 block text-[11.5px] leading-5 text-[var(--pp-text-muted)]">{r.descricao}</span>
+                        <span className="mt-1.5 block text-[11.5px] font-semibold text-[var(--pp-text-body)]">IA: cerca de {r.ia} · robô: {r.robo}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-1.5 text-[11px] leading-5 text-[var(--pp-text-muted)]">
+                  Inclui a espera para juntar mensagens seguidas do cliente e o “digitando…”. O tempo que a IA leva para pensar (4 a 10 s) não muda.
+                </p>
+              </fieldset>
             </section>
           )}
 

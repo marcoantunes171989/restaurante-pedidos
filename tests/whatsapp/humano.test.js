@@ -174,3 +174,17 @@ describe("link curto e situação do link", () => {
     expect(situacaoLink({ link_enviado_em: "2026-12-01T21:00:00Z", link_aberto_em: "2026-12-01T10:05:00Z" }, agora).situacao).toBe("recente");
   });
 });
+
+describe("ritmo das respostas", () => {
+  it("cada ritmo muda a espera e o digitando, natural é o padrão de sempre", async () => {
+    const { RITMOS, ritmoDe, tempoDigitando } = await import("../../supabase/functions/whatsapp-evolution/humano.js");
+    expect(ritmoDe("x")).toBe(RITMOS.natural);
+    expect(RITMOS.rapido.agruparMs).toBeLessThan(RITMOS.natural.agruparMs);
+    expect(RITMOS.calmo.agruparMs).toBeGreaterThan(RITMOS.natural.agruparMs);
+    const texto = "x".repeat(100);
+    expect(tempoDigitando(texto)).toBe(3400); // natural: 1200 + 100*22
+    expect(tempoDigitando(texto, "rapido")).toBeLessThan(tempoDigitando(texto));
+    expect(tempoDigitando(texto, "calmo")).toBeGreaterThan(tempoDigitando(texto));
+    expect(tempoDigitando("x".repeat(5000), "rapido")).toBe(RITMOS.rapido.digitandoMax);
+  });
+});

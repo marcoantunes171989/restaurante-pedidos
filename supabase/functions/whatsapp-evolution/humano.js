@@ -109,10 +109,27 @@ export function formatarWhatsapp(texto) {
     .trim();
 }
 
+/**
+ * Ritmo das respostas automáticas (configurável por loja — migration 250).
+ *   agruparMs: espera para juntar mensagens seguidas do cliente;
+ *   digitando: "digitando…" mínimo, máximo e por caractere (ms).
+ * O tempo da IA pensar (4–10 s em média) não depende disto.
+ */
+export const RITMOS = Object.freeze({
+  rapido:  { rotulo: "Rápido",  agruparMs: 1500, digitandoMin: 500,  digitandoMax: 2500, porCaractere: 8 },
+  natural: { rotulo: "Natural", agruparMs: 2500, digitandoMin: 1200, digitandoMax: 6500, porCaractere: 22 },
+  calmo:   { rotulo: "Calmo",   agruparMs: 4000, digitandoMin: 2000, digitandoMax: 9000, porCaractere: 32 },
+});
+
+export function ritmoDe(nome) {
+  return RITMOS[nome] || RITMOS.natural;
+}
+
 /** Milissegundos de "digitando…" antes de enviar (parece uma pessoa escrevendo). */
-export function tempoDigitando(texto) {
+export function tempoDigitando(texto, ritmo = "natural") {
+  const r = ritmoDe(ritmo);
   const n = String(texto || "").length;
-  return Math.max(1200, Math.min(1200 + n * 22, 6500));
+  return Math.max(r.digitandoMin, Math.min(r.digitandoMin + n * r.porCaractere, r.digitandoMax));
 }
 
 /** Saudação conforme o horário (fuso da loja). */

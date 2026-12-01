@@ -34,7 +34,7 @@ import {
 } from "./robo.js";
 import {
   nomeDitoNaMensagem, nomeComoResposta, nomeDeTratamento, linkRecente, contemLinkCardapio, formatarWhatsapp,
-  tempoDigitando, boasVindasRobo, textoNomeRegistrado, textoNomeAlterado, textoCardapioRobo, textoAudioSemTranscricao,
+  tempoDigitando, ritmoDe, boasVindasRobo, textoNomeRegistrado, textoNomeAlterado, textoCardapioRobo, textoAudioSemTranscricao,
   textoImagemRecebida, textoChamandoEquipe, textoNaoEntendiRobo, capitalizarNome, situacaoLink,
 } from "./humano.js";
 import { transcreverAudio } from "./transcricao.js";
@@ -55,7 +55,8 @@ let WEBHOOK_SECRET = env("WHATSAPP_WEBHOOK_SECRET");
 const PREFIXO = env("WHATSAPP_PREFIXO") || "pp";
 const APP_ORIGEM = env("APP_ORIGEM") || "https://pedidoprime.com.br";
 const ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY");
-const AGRUPAR_MS = Number(env("WHATSAPP_AGRUPAR_MS")) || 2500; // espera para juntar mensagens seguidas
+// Espera para juntar mensagens seguidas: vem do ritmo da loja (migration 250); a env só força um valor fixo.
+const AGRUPAR_MS_FIXO = Number(env("WHATSAPP_AGRUPAR_MS")) || 0;
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -143,14 +144,14 @@ async function registrarMensagem(m: Record<string, unknown>) {
   return data;
 }
 
-async function enviar(cfg: { loja_id: number; instancia: string }, conversa: { id: number; jid: string; telefone?: string | null }, textoBruto: string, origem: string, pedidoId: string | null = null, { cru = false } = {}) {
+async function enviar(cfg: { loja_id: number; instancia: string; ritmo?: string | null }, conversa: { id: number; jid: string; telefone?: string | null }, textoBruto: string, origem: string, pedidoId: string | null = null, { cru = false } = {}) {
   // Padrão WhatsApp (negrito com 1 asterisco, parágrafos curtos). O texto do atendente
   // humano (e códigos como o Pix copia e cola) sai exatamente como veio.
   const texto = origem === "atendente" || cru ? String(textoBruto || "").trim() : formatarWhatsapp(textoBruto);
   const linha = await registrarMensagem({ loja_id: cfg.loja_id, conversa_id: conversa.id, direcao: "saida", origem, texto, pedido_id: pedidoId });
   const destino = conversa.jid.endsWith("@s.whatsapp.net") ? (conversa.telefone || conversa.jid) : conversa.jid;
   // "digitando…" proporcional ao tamanho (parece uma pessoa escrevendo); avisos e atendente saem mais rápido.
-  const delay = origem === "ia" || origem === "robo" ? tempoDigitando(texto) : 1000;
+  const delay = (origem === "ia" || origem === "robo") && !cru ? tempoDigitando(texto, cfg.ritmo) : 1000;
   const r = await evolution().enviarTexto(cfg.instancia, destino, texto, { delay });
   const idEvo = r?.key?.id;
   if (linha?.id && idEvo) await admin.from("tab_whatsapp_mensagem").update({ evolution_id: idEvo }).eq("id", linha.id);
@@ -372,7 +373,7 @@ async function webhookEvolution(req: Request, url: URL) {
   // Cliente que manda várias mensagens seguidas ("Oi" + "Boa noite"): espera um
   // instante e responde UMA vez, juntando tudo. Se chegou mensagem mais nova,
   // quem responde é o processamento dela.
-  await new Promise((r) => setTimeout(r, AGRUPAR_MS));
+  await new Promise((r) => setTimeout(r, AGRUPAR_MS_FIXO || ritmoDe(cfg.ritmo).agruparMs));
   const { data: maisNova } = await admin.from("tab_whatsapp_mensagem").select("id")
     .eq("conversa_id", conversa.id).eq("direcao", "entrada").gt("id", nova.id).limit(1).maybeSingle();
   if (maisNova) return json({ ok: true, agrupado: true });
@@ -704,6 +705,7 @@ async function painel(req: Request, body: Record<string, any>) {
     modelos: c.modelos || {}, respostas_rapidas: Array.isArray(c.respostas_rapidas) ? c.respostas_rapidas : [],
     pix_tipo: c.pix_tipo || "", pix_chave: c.pix_chave || "", pix_nome: c.pix_nome || "", pix_cidade: c.pix_cidade || "",
     pix_provedor: c.pix_provedor || "chave", asaas_ambiente: c.asaas_ambiente || "", asaas_chave_pix: c.asaas_chave_pix || "", asaas_ativo_em: c.asaas_ativo_em || null,
+    ritmo: c.ritmo || "natural",
   });
   // Sessão nova + QR novo (instância travada em "connecting" depois de uma leitura que falhou).
   const novaSessao = async () => {
@@ -773,6 +775,7 @@ async function painel(req: Request, body: Record<string, any>) {
       const campos: Record<string, unknown> = {};
       for (const k of ["robo_ativo", "ia_ativa", "pedido_pelo_chat", "avisos_ativos"]) if (typeof c[k] === "boolean") campos[k] = c[k];
       if (typeof c.mensagem_boas_vindas === "string") campos.mensagem_boas_vindas = c.mensagem_boas_vindas.trim().slice(0, 500) || null;
+      if (["rapido", "natural", "calmo"].includes(c.ritmo)) campos.ritmo = c.ritmo;
       if (c.modelos && typeof c.modelos === "object") campos.modelos = limparModelos(c.modelos);
       if (Array.isArray(c.respostas_rapidas)) campos.respostas_rapidas = limparRespostasRapidas(c.respostas_rapidas);
       if (typeof c.pix_chave === "string") {

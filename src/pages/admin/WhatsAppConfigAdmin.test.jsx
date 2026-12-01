@@ -124,3 +124,15 @@ describe("WhatsAppConfigAdmin", () => {
     expect(container.querySelector("[role=alert]").textContent).toContain("sem conexão");
   });
 });
+
+describe("tempo de resposta", () => {
+  it("escolher o ritmo marca alteração e salva", async () => {
+    const api = { status: vi.fn(async () => ({ config: { ...conectado, ritmo: "natural" } })), salvar: vi.fn(async (_l, c) => ({ config: { ...conectado, ...c } })) };
+    await montar({ api });
+    await aba("Robô e IA");
+    expect(container.querySelector("[data-testid=ritmo-natural]").getAttribute("aria-checked")).toBe("true");
+    await act(async () => { container.querySelector("[data-testid=ritmo-rapido]").click(); });
+    await act(async () => { botao("Salvar alterações").click(); });
+    expect(api.salvar).toHaveBeenCalledWith(7, expect.objectContaining({ ritmo: "rapido" }));
+  });
+});
