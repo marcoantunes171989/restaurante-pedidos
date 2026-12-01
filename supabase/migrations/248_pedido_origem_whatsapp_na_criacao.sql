@@ -12,6 +12,21 @@
 --  Idempotente.
 -- ════════════════════════════════════════════════════════════
 
+-- Rollback:
+-- create or replace function public.fn_pedido_numero_curto() returns trigger language plpgsql security definer set search_path = public as $$
+-- declare v_tz text; v_dia date;
+-- begin
+-- if new.loja_id is null or new.numero is not null then return new; end if;
+-- select nullif(trim(l.funcionamento ->> 'timezone'), '') into v_tz from public.tab_lojas l where l.id = new.loja_id;
+-- begin v_dia := (coalesce(new.criado_em, now()) at time zone coalesce(v_tz, 'America/Sao_Paulo'))::date;
+-- exception when others then v_dia := (coalesce(new.criado_em, now()) at time zone 'America/Sao_Paulo')::date; end;
+-- perform pg_advisory_xact_lock(hashtextextended('pp_pedido_numero:' || new.loja_id || ':' || v_dia, 0));
+-- select coalesce(max(p.numero), 0) + 1 into new.numero from public.tab_pedidos p where p.loja_id = new.loja_id and p.numero_dia = v_dia;
+-- new.numero_dia := v_dia; return new;
+-- exception when others then new.numero := null; new.numero_dia := null; return new;
+-- end; $$;
+-- revoke all on function public.fn_pedido_numero_curto() from public, anon, authenticated;
+
 create or replace function public.fn_pedido_numero_curto()
 returns trigger
 language plpgsql

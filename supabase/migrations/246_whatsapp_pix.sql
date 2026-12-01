@@ -13,6 +13,13 @@
 --  Idempotente.
 -- ════════════════════════════════════════════════════════════
 
+-- Rollback:
+-- drop function if exists public.whatsapp_asaas_chave(bigint);
+-- drop function if exists public.whatsapp_asaas_salvar_chave(bigint, text);
+-- drop table if exists public.tab_whatsapp_cobranca;
+-- alter table public.tab_whatsapp_config drop constraint if exists tab_whatsapp_config_pix_tipo_chk, drop constraint if exists tab_whatsapp_config_pix_provedor_chk, drop constraint if exists tab_whatsapp_config_asaas_ambiente_chk;
+-- alter table public.tab_whatsapp_config drop column if exists pix_provedor, drop column if exists pix_tipo, drop column if exists pix_chave, drop column if exists pix_nome, drop column if exists pix_cidade, drop column if exists asaas_ambiente, drop column if exists asaas_chave_pix, drop column if exists asaas_ativo_em;
+
 -- 1) Configuração do Pix por loja ------------------------------------------
 alter table public.tab_whatsapp_config
   add column if not exists pix_provedor     text not null default 'chave',
