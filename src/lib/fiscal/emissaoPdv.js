@@ -148,19 +148,36 @@ export function dadosNotaContaOperacional({ pedido, subtotal, total, detalhes = 
   };
 }
 
+// Hora curta (HH:MM:SS) para o log de passos mostrado ao operador.
+const horaCurta = () => new Date().toLocaleTimeString("pt-BR", { hour12: false });
+
+/** Acrescenta um passo novo ou atualiza (mesma `chave`) o que já estava na lista, na ordem em que apareceu. Usado pelo modal de emissão do PDV ao consumir `onPasso`. */
+export function upsertPasso(passos = [], novo) {
+  const i = passos.findIndex((p) => p.chave === novo.chave);
+  if (i === -1) return [...passos, novo];
+  const copia = [...passos];
+  copia[i] = { ...copia[i], ...novo };
+  return copia;
+}
+
 /**
  * Resultado para a tela: { estado: 'autorizada'|'contingencia'|'pendente'|'erro'|'fora', titulo, detalhe?, numero? }
  * 'fora' = a loja não emite nota (nada a mostrar).
+ * `onPasso(passo)`: avisa, em tempo real, cada etapa de verdade do processo (nada
+ * animado/fingido) — { chave, estado: 'andamento'|'ok'|'alerta'|'erro', titulo, detalhe?, hora }.
+ * Usado pelo modal de emissão do PDV para mostrar o andamento da comunicação com a SEFAZ.
  */
 export async function emitirNotaDaVenda({
   supabase, emitente, pedidos = [], produtos = [], composicao = {}, pagamento = {}, formas = [],
-  config = {}, ctxFiscal = {}, cpf = "", modelo = 65, destinatario = null, entrega = false, entregaOpcoes = null, ativo = EMISSAO_FISCAL_PDV_ATIVA, fetchFn, subtle, tentativa = 0,
+  config = {}, ctxFiscal = {}, cpf = "", modelo = 65, destinatario = null, entrega = false, entregaOpcoes = null, ativo = EMISSAO_FISCAL_PDV_ATIVA, fetchFn, subtle, tentativa = 0, onPasso,
 } = {}) {
+  const passo = (p) => { try { onPasso?.({ hora: horaCurta(), ...p }); } catch { /* UI não pode derrubar a emissão */ } };
   const nfe = Number(modelo) === 55;
   const emEntrega = !nfe && entrega === true;
   const ambiente = ativo ? (nfe ? ambienteNfeDaLoja(emitente) : ambienteNfceDaLoja(emitente)) : null;
   if (!ambiente) return { estado: "fora" };
 
+  passo({ chave: "venda", estado: "andamento", titulo: "Conferindo a venda" });
   let venda;
   try {
     venda = montarVendaFiscal({
@@ -169,17 +186,27 @@ export async function emitirNotaDaVenda({
       pagamento: { total: pagamento.total, troco: pagamento.troco, detalhes: pagamento.detalhes || [] },
     });
   } catch {
+    passo({ chave: "venda", estado: "erro", titulo: "Conferindo a venda", detalhe: "Erro ao montar a nota da venda." });
     return { estado: "erro", titulo: "Nota fiscal não emitida", detalhe: "Erro ao montar a nota da venda." };
   }
   if (!venda.apto) {
     const lista = [...(venda.pendencias || []), ...(venda.itens || []).flatMap((it) => it.pendencias || [])];
-    return { estado: "pendente", titulo: "Nota fiscal não emitida: venda com pendência", detalhe: lista.slice(0, 3).join(" ") };
+    const detalhe = lista.slice(0, 3).join(" ");
+    passo({ chave: "venda", estado: "alerta", titulo: "Venda com pendência", detalhe });
+    return { estado: "pendente", titulo: "Nota fiscal não emitida: venda com pendência", detalhe };
   }
+  passo({ chave: "venda", estado: "ok", titulo: "Venda conferida" });
 
   // Confere os dados fiscais ANTES de gastar um número de nota: se algo estiver errado, a nota não é reservada e a tela diz o que corrigir.
+  passo({ chave: "validacao", estado: "andamento", titulo: "Validando os dados fiscais" });
   const pre = validarAntesDeEmitir({ emitente, modelo: nfe ? 55 : 65, ambiente, venda, destinatario, cpfConsumidor: nfe ? "" : cpf, ibsCbsSn: config?.ibsCbsSn, entrega: emEntrega, entregaNfce: config?.entregaNfce, entregaOpcoes });
-  if (!pre.ok) return { estado: "pendente", titulo: "Nota fiscal não emitida: dados fiscais com problema", detalhe: pre.texto };
+  if (!pre.ok) {
+    passo({ chave: "validacao", estado: "alerta", titulo: "Dados fiscais com problema", detalhe: pre.texto });
+    return { estado: "pendente", titulo: "Nota fiscal não emitida: dados fiscais com problema", detalhe: pre.texto };
+  }
+  passo({ chave: "validacao", estado: "ok", titulo: "Dados fiscais conferidos" });
 
+  passo({ chave: "reserva", estado: "andamento", titulo: "Reservando a numeração da nota" });
   let reserva;
   try {
     const idempotencyKey = await chaveIdempotenciaVenda(venda.lojaId, venda.pedidosIds, subtle, tentativa);
@@ -189,11 +216,14 @@ export async function emitirNotaDaVenda({
       pedidosIds: venda.pedidosIds, valorTotal: venda.totais.vNF, qtdItens: venda.itens.length,
     });
   } catch (e) {
-    return { estado: "erro", titulo: "Nota fiscal não emitida", detalhe: e?.message || "Não foi possível reservar o número da nota." };
+    const detalhe = e?.message || "Não foi possível reservar o número da nota.";
+    passo({ chave: "reserva", estado: "erro", titulo: "Reserva da numeração falhou", detalhe });
+    return { estado: "erro", titulo: "Nota fiscal não emitida", detalhe };
   }
+  passo({ chave: "reserva", estado: "ok", titulo: `Numeração reservada (nº ${reserva.numero})` });
 
   const opts = fetchFn ? { fetchFn } : {};
-  return emitirReservada({ documentoId: reserva.documentoId, numero: reserva.numero, nfe, postar: (corpo) => postarApiFiscal(supabase, corpo, opts) });
+  return emitirReservada({ documentoId: reserva.documentoId, numero: reserva.numero, nfe, postar: (corpo) => postarApiFiscal(supabase, corpo, opts), onPasso });
 }
 
 /**
@@ -201,28 +231,62 @@ export async function emitirNotaDaVenda({
  * automática): SEFAZ fora → contingência (NFC-e off-line; NF-e SVC e, se a SVC
  * também estiver fora, EPEC). postar(corpo) = POST na /api/fiscal-emitir.
  */
-export async function emitirReservada({ documentoId, numero, nfe = false, postar }) {
+export async function emitirReservada({ documentoId, numero, nfe = false, postar, onPasso }) {
+  const passo = (p) => { try { onPasso?.({ hora: horaCurta(), ...p }); } catch { /* UI não pode derrubar a emissão */ } };
   const sigla = nfe ? "NF-e" : "NFC-e";
+  passo({ chave: "envio", estado: "andamento", titulo: `Enviando a ${sigla} à SEFAZ` });
   const r = await postar({ acao: "emitir", documentoId });
-  if (r.ok && r.situacao === "autorizada") return { estado: "autorizada", titulo: `${sigla} nº ${r.numero ?? numero} autorizada`, numero: r.numero ?? numero, documentoId };
-  if (r.situacao === "rejeitada") return { estado: "erro", titulo: `${sigla} nº ${numero} rejeitada`, detalhe: [r.cStat, r.xMotivo].filter(Boolean).join(" — "), documentoId };
+  if (r.ok && r.situacao === "autorizada") {
+    const detalhe = r.protocolo ? `Protocolo ${r.protocolo}` : undefined;
+    passo({ chave: "envio", estado: "ok", titulo: `${sigla} nº ${r.numero ?? numero} autorizada`, detalhe });
+    return { estado: "autorizada", titulo: `${sigla} nº ${r.numero ?? numero} autorizada`, numero: r.numero ?? numero, documentoId };
+  }
+  if (r.situacao === "rejeitada") {
+    const detalhe = [r.cStat, r.xMotivo].filter(Boolean).join(" — ");
+    passo({ chave: "envio", estado: "erro", titulo: "SEFAZ rejeitou a nota", detalhe });
+    return { estado: "erro", titulo: `${sigla} nº ${numero} rejeitada`, detalhe, documentoId };
+  }
   // Resposta de "já foi para a contingência" (repetição): a nota que vale é a de contingência.
-  if (r.code === "EM_CONTINGENCIA") return { estado: "contingencia", titulo: "Nota emitida em contingência", detalhe: "Será enviada à SEFAZ automaticamente.", documentoId: r.contingenciaDocumentoId };
+  if (r.code === "EM_CONTINGENCIA") {
+    passo({ chave: "envio", estado: "alerta", titulo: "Nota já em contingência" });
+    return { estado: "contingencia", titulo: "Nota emitida em contingência", detalhe: "Será enviada à SEFAZ automaticamente.", documentoId: r.contingenciaDocumentoId };
+  }
 
   if (r.podeContingencia) {
+    passo({ chave: "envio", estado: "alerta", titulo: "SEFAZ indisponível", detalhe: "Tentando contingência…" });
+    passo({ chave: "contingencia", estado: "andamento", titulo: "Registrando a contingência" });
     let c = await postar({ acao: "contingencia", documentoId, xJust: JUSTIFICATIVA_CONTINGENCIA });
     // NF-e: SVC fora também → EPEC (aviso à Receita; MOC 7.0 Anexo III e NT 2014.001).
-    if (nfe && !c.ok && c.podeEpec) c = await postar({ acao: "contingencia", documentoId, xJust: JUSTIFICATIVA_CONTINGENCIA, forma: "epec" });
-    if (nfe && c.forma === "svc" && c.documentoId) {
-      if (c.situacao === "rejeitada") return { estado: "erro", titulo: `NF-e nº ${c.numero} rejeitada na SVC`, detalhe: [c.cStat, c.xMotivo].filter(Boolean).join(" — "), documentoId: c.documentoId };
-      return c.situacao === "autorizada"
-        ? { estado: "autorizada", titulo: `NF-e nº ${c.numero} autorizada (SVC)`, numero: c.numero, documentoId: c.documentoId }
-        : { estado: "contingencia", titulo: `NF-e nº ${c.numero} pela SVC`, numero: c.numero, detalhe: "Servidor reserva da SEFAZ: será reenviada automaticamente.", documentoId: c.documentoId };
+    if (nfe && !c.ok && c.podeEpec) {
+      passo({ chave: "contingencia", estado: "alerta", titulo: "SVC também fora", detalhe: "Registrando EPEC na Receita Federal…" });
+      c = await postar({ acao: "contingencia", documentoId, xJust: JUSTIFICATIVA_CONTINGENCIA, forma: "epec" });
     }
-    if (nfe && c.ok && c.forma === "epec") return { estado: "contingencia", titulo: `NF-e nº ${c.numero} em contingência EPEC`, numero: c.numero, detalhe: `Aviso registrado na Receita (protocolo ${c.protocoloEpec}). Envie à SEFAZ em até 7 dias.`, documentoId: c.documentoId };
-    if (c.ok) return { estado: "contingencia", titulo: `NFC-e nº ${c.numero} em contingência`, numero: c.numero, detalhe: "SEFAZ fora do ar: a nota vale e será enviada depois.", documentoId: c.documentoId };
-    return { estado: "erro", titulo: "Nota fiscal pendente", detalhe: c.erro || "SEFAZ fora do ar e a contingência falhou. Veja em Notas emitidas.", documentoId };
+    if (nfe && c.forma === "svc" && c.documentoId) {
+      if (c.situacao === "rejeitada") {
+        const detalhe = [c.cStat, c.xMotivo].filter(Boolean).join(" — ");
+        passo({ chave: "contingencia", estado: "erro", titulo: "SVC rejeitou a nota", detalhe });
+        return { estado: "erro", titulo: `NF-e nº ${c.numero} rejeitada na SVC`, detalhe, documentoId: c.documentoId };
+      }
+      if (c.situacao === "autorizada") {
+        passo({ chave: "contingencia", estado: "ok", titulo: `NF-e nº ${c.numero} autorizada (SVC)` });
+        return { estado: "autorizada", titulo: `NF-e nº ${c.numero} autorizada (SVC)`, numero: c.numero, documentoId: c.documentoId };
+      }
+      passo({ chave: "contingencia", estado: "alerta", titulo: `NF-e nº ${c.numero} pela SVC`, detalhe: "Será reenviada automaticamente." });
+      return { estado: "contingencia", titulo: `NF-e nº ${c.numero} pela SVC`, numero: c.numero, detalhe: "Servidor reserva da SEFAZ: será reenviada automaticamente.", documentoId: c.documentoId };
+    }
+    if (nfe && c.ok && c.forma === "epec") {
+      passo({ chave: "contingencia", estado: "alerta", titulo: `NF-e nº ${c.numero} em contingência EPEC`, detalhe: `Protocolo ${c.protocoloEpec}` });
+      return { estado: "contingencia", titulo: `NF-e nº ${c.numero} em contingência EPEC`, numero: c.numero, detalhe: `Aviso registrado na Receita (protocolo ${c.protocoloEpec}). Envie à SEFAZ em até 7 dias.`, documentoId: c.documentoId };
+    }
+    if (c.ok) {
+      passo({ chave: "contingencia", estado: "alerta", titulo: `NFC-e nº ${c.numero} em contingência`, detalhe: "SEFAZ fora do ar: a nota vale e será enviada depois." });
+      return { estado: "contingencia", titulo: `NFC-e nº ${c.numero} em contingência`, numero: c.numero, detalhe: "SEFAZ fora do ar: a nota vale e será enviada depois.", documentoId: c.documentoId };
+    }
+    const detalhe = c.erro || "SEFAZ fora do ar e a contingência falhou. Veja em Notas emitidas.";
+    passo({ chave: "contingencia", estado: "erro", titulo: "Contingência falhou", detalhe });
+    return { estado: "erro", titulo: "Nota fiscal pendente", detalhe, documentoId };
   }
   const motivo = [r.erro || r.xMotivo, r.detalhe || ""].filter(Boolean).join(" — ");
+  passo({ chave: "envio", estado: "erro", titulo: "Não foi possível emitir agora", detalhe: motivo || undefined });
   return { estado: "erro", titulo: "Nota fiscal pendente", detalhe: motivo || "Não foi possível emitir agora. Veja em Notas emitidas.", documentoId };
 }

@@ -72,6 +72,17 @@ describe("PDV: fechar a conta e a NFC-e", () => {
     expect(chamadas).toContain("fetch:/api/fiscal-emitir:emitir");
     expect(tela).toContain("NFC-e nº 7 autorizada");
   });
+  it("modal de emissão: mostra os passos reais da comunicação com a SEFAZ e, ao final, o resultado com o botão de imprimir", async () => {
+    const emit = { ...EMIT_COMPLETO, lojaId: 9, nfceHabilitada: true, nfeHabilitada: false, nfceAmbiente: "homologacao" };
+    const { tela } = await fecharConta({ emitenteFiscal: emit, supabase: supabaseCom(EMIT_BANCO_HML) });
+    expect(el.querySelector('[data-testid="emissao-fiscal-modal"]')).toBeTruthy();
+    expect(tela).toContain("Emissão da NFC-e nº 7");
+    expect(tela).toContain("Processo concluído");
+    expect(tela).toContain("Venda conferida");
+    expect(tela).toContain("Dados fiscais conferidos");
+    expect(tela).toContain("Numeração reservada (nº 7)");
+    expect(tela).toContain("Imprimir cupom");
+  });
   it("cadastro em memória VELHO (simulação) mas o banco já está em homologação: relê na hora e emite", async () => {
     const velho = { lojaId: 9, nfceHabilitada: true, nfeHabilitada: false, nfceAmbiente: "simulacao" };
     const { tela } = await fecharConta({ emitenteFiscal: velho, supabase: supabaseCom(EMIT_BANCO_HML) });
