@@ -26,8 +26,14 @@ export default function AlertasFiscais({ alertas = [], onIr = null }) {
   );
 }
 
-/** Aviso curto no PDV: o mais grave + quantos outros. */
-export function AvisoFiscalPdv({ alertas = [] }) {
+/**
+ * Aviso curto no PDV: o mais grave + quantos outros.
+ * `onAbrirNotasFiscais`: quando informado, troca o texto estático "Detalhes em
+ * Fiscal › Notas Emitidas" por um botão que já abre a tela certa (consulta e
+ * manutenção rápida de nota rejeitada), em vez do operador ter de navegar pelo
+ * menu do admin sozinho.
+ */
+export function AvisoFiscalPdv({ alertas = [], onAbrirNotasFiscais = null }) {
   const [aberto, setAberto] = useState(false);
   if (!alertas.length) return null;
   const a = alertas[0];
@@ -39,10 +45,21 @@ export function AvisoFiscalPdv({ alertas = [] }) {
         <span aria-hidden="true">{aberto ? "▲" : "▼"}</span>
       </button>
       {aberto && (
-        <ul className="mt-1 list-disc space-y-0.5 pl-5 font-medium">
-          {alertas.map((x) => <li key={x.id}>{x.texto}</li>)}
-          <li>Detalhes em Fiscal › Notas Emitidas.</li>
-        </ul>
+        <div className="mt-1 pl-5">
+          <ul className="list-disc space-y-0.5 font-medium">
+            {alertas.map((x) => <li key={x.id}>{x.texto}</li>)}
+            {!onAbrirNotasFiscais && <li>Detalhes em Fiscal › Notas Emitidas.</li>}
+          </ul>
+          {onAbrirNotasFiscais && (
+            <button
+              type="button"
+              onClick={onAbrirNotasFiscais}
+              className="mt-1.5 min-h-9 rounded-xl border border-current bg-white px-3 text-[12px] font-bold"
+            >
+              Ver e corrigir em Notas Emitidas
+            </button>
+          )}
+        </div>
       )}
     </div>
   );
