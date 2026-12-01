@@ -526,7 +526,8 @@ async function webhookEvolution(req: Request, url: URL) {
       if (!cfg.pedido_pelo_chat) return { erro: `Pedidos pela conversa estão desativados nesta loja. Envie o link do cardápio: ${link}` };
       if (!telPedido) return { erro: "Não identifiquei o telefone deste WhatsApp. Peça para o cliente usar o cardápio: " + link };
       // Nada vai para a cozinha sem o "sim" do cliente ao resumo.
-      if (!clienteConfirmou(texto)) {
+      // Mensagens seguidas chegam juntas ("Sim" + "O que me sugere?"): vale o "sim" em qualquer uma delas.
+      if (!textoTurno.split("\n").some((linha) => clienteConfirmou(linha))) {
         return { erro: "O cliente ainda não confirmou o resumo. Mostre o resumo completo (itens, taxa, total, modalidade, endereço e pagamento) e pergunte com delicadeza se pode enviar para a cozinha. Registre só depois do sim." };
       }
       const itens = itensParaRpc(inp.itens);
@@ -557,8 +558,8 @@ async function webhookEvolution(req: Request, url: URL) {
       const pedidoId = String(r.data || "");
       // O próprio robô já confirma o pedido na conversa: não repetir o aviso "recebido".
       await admin.from("tab_whatsapp_aviso_enviado").insert({ pedido_id: pedidoId, status: "pendente", loja_id: lojaId });
-      // Origem WhatsApp (relatórios e selo na cozinha — migration 247). Sem a coluna, só não marca.
-      await admin.from("tab_pedidos").update({ origem: "whatsapp" }).eq("id", pedidoId).then(() => null, () => null);
+      // Origem WhatsApp: gravada na criação pelo trigger (migration 248), a partir da
+      // observação "Pedido via WhatsApp" — tab_pedidos não aceita UPDATE direto.
       const { data: ped } = await admin.from("tab_pedidos").select("*").eq("id", pedidoId).maybeSingle();
       const numero = rotuloPedido(ped || { id: pedidoId });
       const subtotal = totalItens(ped?.itens);
