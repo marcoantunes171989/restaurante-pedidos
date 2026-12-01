@@ -404,6 +404,9 @@ async function webhookEvolution(req: Request, url: URL) {
     await admin.from("tab_whatsapp_conversa").update({ nome_preferido: n }).eq("id", conversa.id);
     if (telPedido) await publico.rpc("pub_upsert_cliente", { p_loja_id: lojaId, p_nome: n, p_telefone: telPedido }).then(() => null, () => null);
   };
+  // Assunto já repassado à equipe nas últimas 12 h e ainda não resolvido.
+  const equipeJaAvisada = Boolean(conversa.precisa_equipe && conversa.precisa_equipe_em
+    && agora.getTime() - new Date(conversa.precisa_equipe_em).getTime() < 12 * 3600_000);
   const marcarEquipe = async (motivo: string) => {
     await admin.from("tab_whatsapp_conversa").update({ precisa_equipe: true, precisa_equipe_motivo: motivo.slice(0, 300), precisa_equipe_em: agora.toISOString() }).eq("id", conversa.id);
     await registrarMensagem({ loja_id: lojaId, conversa_id: conversa.id, direcao: "saida", origem: "sistema", texto: `⚠ Verificar com a equipe: ${motivo.slice(0, 200)}` });
@@ -585,6 +588,8 @@ async function webhookEvolution(req: Request, url: URL) {
       return { ok: true, nome: n, instrucao: `A partir de agora chame o cliente de ${n}.` };
     },
     encaminharEquipe: async (inp: { motivo?: string }) => {
+      // A equipe já foi avisada há pouco (e ainda não resolveu): não repete o alerta.
+      if (equipeJaAvisada) return { ok: true, ja_avisada: true, instrucao: "A equipe JÁ tinha sido avisada sobre isso. Não diga que avisou agora nem peça desculpas; só confirme que a equipe está vendo e siga o atendimento." };
       await marcarEquipe(String(inp?.motivo || "Dúvida do cliente"));
       return { ok: true, instrucao: "Diga ao cliente, com gentileza, que vai verificar com a equipe/setor responsável e retorna por aqui em breve." };
     },
@@ -603,6 +608,7 @@ async function webhookEvolution(req: Request, url: URL) {
           cliente, primeiraConversa: primeiraConversa || historico.length === 0, linkEnviadoRecente: linkJaFoi, audio,
         }),
         nomeDito && nomeDito !== nomeAntes ? `O cliente acabou de dizer como quer ser chamado: ${nomeDito} (já registrado — confirme com naturalidade).` : "",
+        equipeJaAvisada ? `A equipe da loja JÁ foi avisada sobre: "${String(conversa.precisa_equipe_motivo || "").slice(0, 200)}". Não chame encaminhar_para_equipe de novo para esse assunto, não peça desculpas por ele e não repita o aviso; só fale disso se o cliente perguntar. Siga normalmente com o que o cliente pedir agora.` : "",
         primeiraConversa && cfg.mensagem_boas_vindas ? `Mensagem de boas-vindas definida pela loja (use a ideia, com suas palavras): ${String(cfg.mensagem_boas_vindas).slice(0, 300)}` : "",
       ].filter(Boolean).join("\n"),
       acoes,
