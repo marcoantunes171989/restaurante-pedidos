@@ -169,4 +169,22 @@ describe("tempo de resposta", () => {
       expect(chave().getAttribute("aria-checked")).toBe("false");
     });
   });
+
+  it("lembrete de inatividade: escolher 10 min marca alteração e salva", async () => {
+    const api = { status: vi.fn(async () => ({ config: { ...conectado, lembrete_inatividade_min: 5, lembrete_disponivel: true } })), salvar: vi.fn(async (_l, c) => ({ config: { ...conectado, ...c, lembrete_disponivel: true } })) };
+    await montar({ api });
+    await aba("Robô e IA");
+    expect(container.querySelector("[data-testid=lembrete-5]").getAttribute("aria-checked")).toBe("true");
+    await act(async () => { container.querySelector("[data-testid=lembrete-10]").click(); });
+    await act(async () => { botao("Salvar alterações").click(); });
+    expect(api.salvar).toHaveBeenCalledWith(7, expect.objectContaining({ lembrete_inatividade_min: 10 }));
+  });
+
+  it("lembrete de inatividade fica indisponível sem a 252 no banco", async () => {
+    const api = { status: vi.fn(async () => ({ config: { ...conectado, lembrete_disponivel: false } })) };
+    await montar({ api });
+    await aba("Robô e IA");
+    expect(container.querySelector("[data-testid=lembrete-5]").disabled).toBe(true);
+    expect(container.textContent).toContain("atualização 252");
+  });
 });

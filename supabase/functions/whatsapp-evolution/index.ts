@@ -40,8 +40,9 @@ import {
 import { transcreverAudio } from "./transcricao.js";
 import {
   montarCardapioTexto, montarSystemPrompt, montarContextoTurno, conversarComIA,
-  itensParaRpc, enderecoParaRpc, enderecoEmTexto, montarPromocoesTexto, clienteConfirmou,
+  itensParaRpc, enderecoParaRpc, enderecoEmTexto, montarPromocoesTexto, clienteConfirmou, limparRespostaIA, MODELO_IA,
 } from "./ia.js";
+import { deveLembrar, textoLembrete, promptLembreteIA, minutosLembrete, LEMBRETE_OPCOES_MIN } from "./lembrete.js";
 import { avaliarEntrega, regrasEntrega, textoRegrasEntrega } from "./entrega.js";
 import { gerarPixCopiaECola, textoPix, normalizarChavePix } from "./pix.js";
 import { criarAsaas, copiaEColaDoQr, lerWebhookAsaas, valorConfere, textoPagamentoConfirmado, ErroAsaas } from "./asaas.js";
@@ -371,6 +372,9 @@ async function webhookEvolution(req: Request, url: URL) {
   const anterior = conversa.ultima_msg_em;
   let primeiraConversa = !anterior || conversa.criado_em === anterior;
   await admin.from("tab_whatsapp_conversa").update({ ultima_msg_em: agora.toISOString() }).eq("id", conversa.id);
+  // Cliente voltou a falar: libera um novo lembrete de inatividade numa próxima pausa
+  // (migration 252; separado do update acima para não quebrar sem a coluna).
+  if (conversa.lembrete_enviado_em) await admin.from("tab_whatsapp_conversa").update({ lembrete_enviado_em: null }).eq("id", conversa.id);
 
   if (cfg.status !== "conectado") await gravarConfig(lojaId, { status: "conectado" });
   if (!cfg.robo_ativo || roboPausado(conversa, agora)) return json({ ok: true, silencioso: true });
@@ -651,6 +655,67 @@ async function webhookEvolution(req: Request, url: URL) {
   return json({ ok: true, ia: true });
 }
 
+// ── lembrete de inatividade (migration 252) ──────────────────
+// Chamado a cada minuto pelo pg_cron (só quando há candidata). Para cada
+// conversa em que o robô/IA perguntou algo e o cliente sumiu há N minutos,
+// manda UMA mensagem retomando de onde parou — escrita pela IA com o
+// histórico DESTA conversa (individual), ou pelo texto pronto do robô.
+async function lembretesInatividade() {
+  const agora = new Date();
+  const { data: cfgs } = await admin.from("tab_whatsapp_config").select("*").eq("status", "conectado").eq("robo_ativo", true).gt("lembrete_inatividade_min", 0);
+  let enviados = 0;
+  for (const cfg of cfgs || []) {
+    const minutos = minutosLembrete(cfg);
+    if (!minutos) continue;
+    const { data: conversas } = await admin.from("tab_whatsapp_conversa").select("*")
+      .eq("loja_id", cfg.loja_id).eq("ultima_direcao", "saida").is("lembrete_enviado_em", null)
+      .lte("ultima_msg_em", new Date(agora.getTime() - minutos * 60_000).toISOString())
+      .gte("ultima_msg_em", new Date(agora.getTime() - 60 * 60_000).toISOString())
+      .limit(30);
+    for (const conversa of conversas || []) {
+      try {
+        const ultima = async (direcao: string) => (await admin.from("tab_whatsapp_mensagem").select("id, direcao, origem, texto, pedido_id, criado_em")
+          .eq("conversa_id", conversa.id).eq("direcao", direcao).neq("origem", "sistema").order("id", { ascending: false }).limit(1).maybeSingle()).data;
+        const [ultimaSaida, ultimaEntrada] = await Promise.all([ultima("saida"), ultima("entrada")]);
+        if (!deveLembrar({ conversa, ultimaSaida, ultimaEntrada, agora, minutos }).lembrar) continue;
+        // Trava atômica: duas execuções do cron nunca mandam dois lembretes.
+        const { data: travou } = await admin.from("tab_whatsapp_conversa").update({ lembrete_enviado_em: new Date().toISOString() })
+          .eq("id", conversa.id).is("lembrete_enviado_em", null).select("id").maybeSingle();
+        if (!travou) continue;
+        const nome = nomeDeTratamento({ conversa }) || (conversa.nome ? capitalizarNome(String(conversa.nome).split(/\s+/)[0]) : null);
+        const sit = situacaoLink(conversa, agora).situacao;
+        const situacao = sit === "aberto" ? "aberto" : (sit === "recente" || sit === "nao_aberto") ? "enviado" : null;
+        let texto = "";
+        let origem = "robo";
+        const historico = historicoAtual(conversa, agora);
+        if (cfg.ia_ativa && ANTHROPIC_API_KEY && historico.length && historico[historico.length - 1].role === "assistant") {
+          try {
+            const loja = await lerLoja(cfg.loja_id);
+            const r = await new Anthropic({ apiKey: ANTHROPIC_API_KEY }).messages.create({
+              model: MODELO_IA, max_tokens: 300,
+              system: `Você é o atendente da loja ${loja?.nome || ""} no WhatsApp. Escreva em português do Brasil, curto e simpático.`,
+              messages: [...historico, { role: "user", content: `[instrução interna, não é o cliente] ${promptLembreteIA({ nome, minutos })}` }],
+            });
+            texto = limparRespostaIA((r.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("\n"));
+            if (texto) {
+              origem = "ia";
+              const h = [...historico];
+              h[h.length - 1] = { ...h[h.length - 1], content: `${h[h.length - 1].content}\n\n${texto}` };
+              await admin.from("tab_whatsapp_conversa").update({ historico: h }).eq("id", conversa.id);
+            }
+          } catch (e) { console.error("Lembrete IA falhou:", (e as Error)?.message); }
+        }
+        if (!texto) texto = textoLembrete({ nome, ultimaSaida, situacaoLink: situacao });
+        await enviar(cfg, conversa, texto, origem);
+        // enviar() atualiza ultima_msg_em; a trava continua até o cliente responder.
+        await admin.from("tab_whatsapp_conversa").update({ lembrete_enviado_em: new Date().toISOString() }).eq("id", conversa.id);
+        enviados += 1;
+      } catch (e) { console.error("Lembrete falhou:", (e as Error)?.message); }
+    }
+  }
+  return json({ ok: true, enviados });
+}
+
 // ── lembrete de pagamento pendente ───────────────────────────
 const LEMBRETE_PAGAMENTO_MIN = 15; // no máximo 1 lembrete a cada 15 min por pedido
 
@@ -711,6 +776,7 @@ async function painel(req: Request, body: Record<string, any>) {
     pix_tipo: c.pix_tipo || "", pix_chave: c.pix_chave || "", pix_nome: c.pix_nome || "", pix_cidade: c.pix_cidade || "",
     pix_provedor: c.pix_provedor || "chave", asaas_ambiente: c.asaas_ambiente || "", asaas_chave_pix: c.asaas_chave_pix || "", asaas_ativo_em: c.asaas_ativo_em || null,
     ritmo: c.ritmo || "natural",
+    lembrete_inatividade_min: minutosLembrete(c), lembrete_disponivel: "lembrete_inatividade_min" in c,
   });
   // Sessão nova + QR novo (instância travada em "connecting" depois de uma leitura que falhou).
   const novaSessao = async () => {
@@ -781,6 +847,7 @@ async function painel(req: Request, body: Record<string, any>) {
       for (const k of ["robo_ativo", "ia_ativa", "pedido_pelo_chat", "avisos_ativos"]) if (typeof c[k] === "boolean") campos[k] = c[k];
       if (typeof c.mensagem_boas_vindas === "string") campos.mensagem_boas_vindas = c.mensagem_boas_vindas.trim().slice(0, 500) || null;
       if (["rapido", "natural", "calmo"].includes(c.ritmo)) campos.ritmo = c.ritmo;
+      if (LEMBRETE_OPCOES_MIN.includes(Number(c.lembrete_inatividade_min)) && "lembrete_inatividade_min" in (await lerConfig(lojaId) || {})) campos.lembrete_inatividade_min = Number(c.lembrete_inatividade_min);
       if (c.modelos && typeof c.modelos === "object") campos.modelos = limparModelos(c.modelos);
       if (Array.isArray(c.respostas_rapidas)) campos.respostas_rapidas = limparRespostasRapidas(c.respostas_rapidas);
       if (typeof c.pix_chave === "string") {
@@ -930,6 +997,7 @@ Deno.serve(async (req) => {
     if (secret) {
       const { data: ok } = await admin.rpc("whatsapp_validar_webhook", { p_secret: secret });
       if (ok !== true) return json({ ok: false }, 401);
+      if (body?.evento === "lembretes_inatividade") return await lembretesInatividade();
       return await eventoPedido(body);
     }
     // Cliente abriu o link curto do cardápio (/c/<PREFIXO>/<código>) — público,

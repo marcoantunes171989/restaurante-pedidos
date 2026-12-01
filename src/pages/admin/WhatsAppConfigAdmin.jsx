@@ -33,6 +33,10 @@ const ABAS = [
 
 // Ritmo das respostas (migration 250). Tempos estimados a partir das medições em
 // homologação: IA pensa ~6 s em média; somam a espera para juntar mensagens e o "digitando…".
+// Lembrete de inatividade (migration 252): minutos sem resposta do cliente.
+const LEMBRETE_TELA = [
+  { min: 0, rotulo: "Desligado" }, { min: 3, rotulo: "3 min" }, { min: 5, rotulo: "5 min (padrão)" }, { min: 10, rotulo: "10 min" }, { min: 15, rotulo: "15 min" },
+];
 const RITMOS_TELA = [
   { id: "rapido", icone: "⚡", rotulo: "Rápido", descricao: "Responde logo, com “digitando…” curto.", ia: "9 s", robo: "~2 s" },
   { id: "natural", icone: "💬", rotulo: "Natural", descricao: "Equilíbrio entre agilidade e jeito de gente.", ia: "12 s", robo: "~4 s" },
@@ -181,7 +185,7 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
   const set = (k, v) => setRascunho((r) => ({ ...r, [k]: v }));
   const igual = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
   const pixValido = Boolean(normalizarChavePix(rascunho?.pix_chave, rascunho?.pix_tipo));
-  const alterado = Boolean(rascunho && cfg && (["robo_ativo", "ia_ativa", "pedido_pelo_chat", "avisos_ativos", "mensagem_boas_vindas", "ritmo", "pix_tipo", "pix_chave", "pix_nome", "pix_cidade"].some((k) => (rascunho[k] ?? "") !== (cfg[k] ?? ""))
+  const alterado = Boolean(rascunho && cfg && (["robo_ativo", "ia_ativa", "pedido_pelo_chat", "avisos_ativos", "mensagem_boas_vindas", "ritmo", "lembrete_inatividade_min", "pix_tipo", "pix_chave", "pix_nome", "pix_cidade"].some((k) => (rascunho[k] ?? "") !== (cfg[k] ?? ""))
     || !igual(rascunho.modelos || {}, cfg.modelos || {}) || !igual(rascunho.respostas_rapidas || [], cfg.respostas_rapidas || [])));
   const setModelo = (chave, v) => setRascunho((r) => ({ ...r, modelos: { ...(r.modelos || {}), [chave]: v } }));
   const respostas = Array.isArray(rascunho?.respostas_rapidas) ? rascunho.respostas_rapidas : [];
@@ -199,6 +203,7 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
     return executar("salvar", () => api.salvar(lojaId, {
       robo_ativo: rascunho.robo_ativo, ia_ativa: rascunho.ia_ativa, pedido_pelo_chat: rascunho.pedido_pelo_chat,
       avisos_ativos: rascunho.avisos_ativos, mensagem_boas_vindas: rascunho.mensagem_boas_vindas || "", ritmo: rascunho.ritmo || "natural",
+      lembrete_inatividade_min: rascunho.lembrete_inatividade_min ?? 5,
       modelos: rascunho.modelos || {}, respostas_rapidas: respostas,
       pix_tipo: rascunho.pix_tipo || "", pix_chave: String(rascunho.pix_chave || "").trim(), pix_nome: rascunho.pix_nome || "", pix_cidade: rascunho.pix_cidade || "",
     }).then((r) => { if (r?.config) setRascunho({ ...r.config }); return r; }), "Configurações do WhatsApp salvas.");
@@ -365,6 +370,27 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
                 </div>
                 <p className="mt-1.5 text-[11px] leading-5 text-[var(--pp-text-muted)]">
                   Inclui a espera para juntar mensagens seguidas do cliente e o “digitando…”. O tempo que a IA leva para pensar (4 a 10 s) não muda.
+                </p>
+              </fieldset>
+              <fieldset data-testid="lembrete-inatividade">
+                <legend className={rotulo}>Lembrete quando o cliente para de responder</legend>
+                <div role="radiogroup" aria-label="Lembrete quando o cliente para de responder" className="flex flex-wrap gap-2">
+                  {LEMBRETE_TELA.map((o) => {
+                    const atual = rascunho.lembrete_inatividade_min ?? 5;
+                    const ativo = atual === o.min;
+                    return (
+                      <button key={o.min} type="button" role="radio" aria-checked={ativo} disabled={cfg?.lembrete_disponivel === false}
+                        onClick={() => set("lembrete_inatividade_min", o.min)} data-testid={`lembrete-${o.min}`}
+                        className={`inline-flex min-h-[44px] items-center rounded-xl border px-3.5 text-[13px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-[40px] ${ativo ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]"}`}>
+                        {o.rotulo}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-1.5 text-[11px] leading-5 text-[var(--pp-text-muted)]">
+                  {cfg?.lembrete_disponivel === false
+                    ? "Disponível depois da atualização 252 do banco neste ambiente."
+                    : "Se o cliente some no meio do atendimento, o robô manda UMA mensagem retomando de onde parou (ex.: “Ainda está por aí? Posso confirmar seu pedido?”). Não manda para quem se despediu, já fez o pedido ou está com a equipe."}
                 </p>
               </fieldset>
             </section>
