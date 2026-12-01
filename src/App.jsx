@@ -719,11 +719,6 @@ export const STATUS_TABLET_LABEL = {
   cancelled: "Cancelado",
 };
 
-function StatusChip({ status, labels }) {
-  const s = statusMap[status];
-  const label = labels?.[status] ?? s.label;
-  return <span className={`rounded-full border px-3 py-1 text-xs font-black ${s.chip}`}>{label}</span>;
-}
 
 export default function RestaurantePedidoApp() {
   // Todos os estados iniciam VAZIOS — dados sempre vêm do Supabase
@@ -5677,16 +5672,42 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
   );
 }
 
+// ════════════════════════════════════════════════════════════
+//  COZINHA (KDS) — layout enxuto para tablet/TV e celular.
+//  Só a camada visual: tempo real, setores, avanço de status,
+//  entrega com trava de pagamento e cancelamento são os mesmos.
+//  Paleta: azul-petróleo predominante, laranja só em detalhes
+//  (pedido atrasado, observações, aviso de pagamento).
+// ════════════════════════════════════════════════════════════
+const KDS_ATRASO_MIN = 20; // minutos sem finalizar → pedido atrasado
+
 const kitchenCols = [
-  { key: "received",  label: "Aguardando", sub: "Na fila",           dot: "bg-[var(--pp-info)]",    text: "text-[var(--pp-info)]",         header: "border-[var(--pp-info)]/20 bg-[var(--pp-info-soft)]" },
-  { key: "preparing", label: "Preparando", sub: "Em produção",       dot: "bg-[var(--pp-warning)]", text: "text-[var(--pp-warning-text)]", header: "border-[var(--pp-warning)]/30 bg-[var(--pp-warning-soft)]" },
-  { key: "ready",     label: "Finalizado", sub: "Pronto p/ retirada",dot: "bg-[var(--pp-success)]", text: "text-[var(--pp-success-text)]", header: "border-[var(--pp-success)]/25 bg-[var(--pp-success-soft)]" },
+  { key: "received",  label: "Na fila",    vazio: "Nenhum pedido na fila" },
+  { key: "preparing", label: "Preparando", vazio: "Nada em preparo" },
+  { key: "ready",     label: "Prontos",    vazio: "Nenhum pedido pronto" },
 ];
+
+// Tipo de atendimento (mesa / retirada / entrega) a partir do texto da mesa
+function kdsTipoPedido(o) {
+  const t = String(o?.table || "");
+  if (/entrega|delivery/i.test(t)) return "entrega";
+  if (/retirada|balc/i.test(t)) return "retirada";
+  if (t === "Externo" || /^EXT-/.test(o?.command || "")) return "externo";
+  return "mesa";
+}
+
+function KdsIconeTipo({ tipo }) {
+  const p = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
+  if (tipo === "entrega") return <svg {...p}><circle cx="5.5" cy="17.5" r="3" /><circle cx="18.5" cy="17.5" r="3" /><path d="M15 6h2l3.5 11.5M5.5 17.5 9 10h6l-3 7.5" /></svg>;
+  if (tipo === "retirada" || tipo === "externo") return <svg {...p}><path d="M6 7h12l-1 13H7L6 7Z" /><path d="M9 7a3 3 0 0 1 6 0" /></svg>;
+  return <svg {...p}><path d="M3 10h18M5 10v9M19 10v9M8 6h8" /></svg>;
+}
 
 function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entregandoId = null, statusAtualizandoIds = null, cancelarPedido, currentUser, lojaInfo, setores = [], produtos = [], setorInicial = null }) {
   const [cancelando, setCancelando] = useState(null); // pedido a cancelar
   const [avisoPagamentoPendente, setAvisoPagamentoPendente] = useState(null); // pedido bloqueado por falta de pagamento (Retirada/Entrega)
   const [setorFiltro, setSetorFiltro] = useState(setorInicial); // null = todos
+  const [colunaMobile, setColunaMobile] = useState("received"); // celular: uma coluna por vez
   // "Filtrar cozinha" (vindo da tela de Setores) define o setor inicial
   useEffect(() => { if (setorInicial != null) setSetorFiltro(setorInicial); }, [setorInicial]);
   // Mapa nome do produto → setor (itens do pedido referenciam por nome)
@@ -5699,12 +5720,12 @@ function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entrega
     const out = {}; for (const k of Object.keys(groupedOrders || {})) out[k] = (groupedOrders[k] || []).filter(pedidoNoSetor); return out;
   }, [groupedOrders, setorFiltro, setorDoProduto]);
   groupedOrders = grouped;
-  const [hora, setHora] = useState(() =>
-    new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
-  );
+  // Relógio: "agora" em estado (atualiza o relógio e os cronômetros dos cards)
+  const [agoraMs, setAgoraMs] = useState(() => Date.now());
+  const hora = new Date(agoraMs).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
   useEffect(() => {
-    const tick = () => setHora(new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+    const tick = () => setAgoraMs(Date.now());
     const ms = 1000 - new Date().getMilliseconds();
     let iv;
     const t = setTimeout(() => { tick(); iv = setInterval(tick, 1000); }, ms);
@@ -5714,217 +5735,199 @@ function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entrega
   // Sai do fullscreen ao trocar de tela
   useEffect(() => () => sairTelaCheia(), []);
 
-  const totalAtivo   = (groupedOrders.received?.length || 0) + (groupedOrders.preparing?.length || 0);
-  const totalFinal   = groupedOrders.ready?.length || 0;
-  const totalGeral   = totalAtivo + totalFinal;
+  const minutosDe = (o) => o.createdAtISO ? Math.max(0, Math.floor((agoraMs -new Date(o.createdAtISO).getTime()) / 60000)) : null;
+  const ehAtrasado = (o) => { const m = minutosDe(o); return m != null && m >= KDS_ATRASO_MIN && (o.status === "received" || o.status === "preparing"); };
+  const totalAtrasados = [...(groupedOrders.received || []), ...(groupedOrders.preparing || [])].filter(ehAtrasado).length;
+
+  // Função de render (não componente) — evita remontar o card a cada segundo do relógio
+  function renderCardPedido(order) {
+    const minutos = minutosDe(order);
+    const atrasado = ehAtrasado(order);
+    const tipo = kdsTipoPedido(order);
+    const alterando = statusAtualizandoIds?.has(order.id);
+    const aguardandoPagamento = pedidoAguardandoPagamento(order);
+    const titulo = tipo === "mesa" ? order.table || "Balcão" : tipo === "entrega" ? "Entrega" : tipo === "retirada" ? "Retirada" : (order.table || "Externo");
+    const numeroCurto = order.numero != null ? `#${order.numero}` : null;
+    const ehWhatsapp = String(order.origem || "").toLowerCase() === "whatsapp";
+    const btnPrincipal = "flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-semibold transition duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
+    const btnPetroleo = `${btnPrincipal} bg-[#012E46] text-white hover:bg-[#023F5F]`;
+
+    return (
+      <article key={order.id} className={`relative overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(1,46,70,0.06),0_6px_18px_rgba(1,46,70,0.06)] ring-1 ${atrasado ? "ring-2 ring-[#F38525]" : "ring-[#012E46]/10"}`}>
+        {/* Faixa lateral: laranja quando atrasado */}
+        <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 ${atrasado ? "bg-[#F38525]" : order.status === "ready" ? "bg-[#012E46]" : "bg-[#012E46]/15"}`} />
+
+        {/* Topo: onde vai + número · cronômetro */}
+        <header className="flex items-start justify-between gap-3 py-3 pl-5 pr-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-[#012E46]">
+              <KdsIconeTipo tipo={tipo} />
+              <h3 className="truncate text-xl font-semibold leading-tight">{titulo}</h3>
+              {numeroCurto && <span className="shrink-0 text-xl font-semibold leading-tight text-[#012E46]/55 tabular-nums">{numeroCurto}</span>}
+            </div>
+            <p className="mt-0.5 truncate text-[13px] text-[#52606D]">
+              {order.command}{ehWhatsapp && <span className="ml-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#012E46]">· WhatsApp</span>}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            {minutos != null && (
+              <span title={`Entrou às ${order.createdAt || ""}`}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold tabular-nums ${atrasado ? "bg-[#F38525] text-[#012E46]" : "bg-[#012E46]/[0.07] text-[#012E46]"}`}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M10 2h4" /></svg>
+                {minutos} min
+              </span>
+            )}
+            {order.status !== "delivered" && (
+              <button type="button" onClick={() => setCancelando(order)} aria-label={`Cancelar pedido ${numeroCurto || order.command || ""}`} title="Cancelar pedido"
+                className="flex h-10 w-10 items-center justify-center rounded-full text-[#7B8794] transition hover:bg-[#012E46]/[0.06] hover:text-[#012E46]">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M18 6 6 18M6 6l12 12" /></svg>
+              </button>
+            )}
+          </div>
+        </header>
+
+        {/* Itens */}
+        <ul className="space-y-2 border-t border-[#012E46]/[0.08] py-3 pl-5 pr-4">
+          {order.items.map((item, idx) => {
+            const sem = item.removedIngredients?.length ? item.removedIngredients.join(", ") : "";
+            const mais = item.extraIngredients?.length ? item.extraIngredients.join(", ") : "";
+            const temDetalhe = sem || mais || item.observation;
+            return (
+              <li key={`${order.id}-${idx}`} className="flex gap-3">
+                <span className="flex h-8 min-w-[2rem] shrink-0 items-center justify-center rounded-lg bg-[#012E46] px-1.5 text-[15px] font-semibold tabular-nums text-white">{item.quantity}</span>
+                <div className="min-w-0 flex-1 pt-0.5">
+                  <p className="break-words text-base font-semibold leading-snug text-[#012E46] lg:text-[17px]">{item.name}</p>
+                  {temDetalhe && (
+                    <div className="mt-1 space-y-0.5 rounded-lg border-l-[3px] border-[#F38525] bg-[#FFF4E5] px-2.5 py-1.5 text-sm leading-snug text-[#012E46]">
+                      {sem && <p><span className="font-semibold">Sem:</span> {sem}</p>}
+                      {mais && <p><span className="font-semibold">Adicionar:</span> {mais}</p>}
+                      {item.observation && <p><span className="font-semibold">Obs.:</span> {item.observation}</p>}
+                    </div>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+
+        {/* Ação (uma principal por etapa) */}
+        <footer className="space-y-2 border-t border-[#012E46]/[0.08] px-4 py-3">
+          {aguardandoPagamento && (
+            <p className="flex items-center gap-1.5 text-[12px] font-semibold text-[#012E46]">
+              <span className="h-2 w-2 rounded-full bg-[#F38525]" aria-hidden /> Aguardando pagamento no caixa
+            </p>
+          )}
+          {order.status === "received" && (
+            <div className="flex gap-2">
+              <button type="button" onClick={() => updateOrderStatus(order.id, "preparing")} disabled={alterando} className={btnPetroleo}>
+                {alterando ? "Alterando…" : "Iniciar preparo"}
+              </button>
+              <button type="button" onClick={() => updateOrderStatus(order.id, "ready")} disabled={alterando}
+                className="min-h-[52px] rounded-2xl border border-[#012E46]/20 bg-white px-4 text-[15px] font-semibold text-[#012E46] transition hover:bg-[#012E46]/[0.05] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50">
+                Pronto
+              </button>
+            </div>
+          )}
+          {order.status === "preparing" && (
+            <button type="button" onClick={() => updateOrderStatus(order.id, "ready")} disabled={alterando} className={`${btnPetroleo} w-full`}>
+              {alterando ? "Alterando…" : (<><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m5 12 5 5L20 7" /></svg>Marcar pronto</>)}
+            </button>
+          )}
+          {order.status === "ready" && (
+            <button type="button"
+              onClick={async () => {
+                const r = await marcarEntregue(order.id);
+                if (r?.blocked && r.motivo === "pagamento") setAvisoPagamentoPendente(r.pedido || order);
+              }}
+              disabled={entregandoId === order.id}
+              className={aguardandoPagamento
+                ? `${btnPrincipal} w-full border-2 border-[#F38525] bg-white text-[#012E46] hover:bg-[#FFF4E5]`
+                : `${btnPetroleo} w-full`}>
+              {entregandoId === order.id ? "Enviando…" : "Entregue"}
+            </button>
+          )}
+        </footer>
+      </article>
+    );
+  }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[var(--pp-bg)] overflow-hidden" style={{ paddingTop: "calc(env(safe-area-inset-top) + 24px)" }}>
+    <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-[#012E46]" style={{ paddingTop: "calc(env(safe-area-inset-top) + 24px)" }}>
 
-      {/* ── Cabeçalho mínimo ──────────────────────────────────── */}
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--pp-border)] bg-white px-6 py-3">
-        <div className="flex items-center gap-3">
-          <LogoPP size={36} />
-          <div>
-            <p className="text-lg font-semibold text-[var(--pp-text)] leading-tight">👨‍🍳 Cozinha{lojaInfo && <span className="ml-2 text-sm font-semibold text-[var(--pp-text-muted)]">· {lojaInfo.nome}</span>}</p>
-            <p className="text-xs text-[var(--pp-text-muted)]">{currentUser?.name}</p>
+      {/* ── Cabeçalho petróleo ─────────────────────────────── */}
+      <header className="flex shrink-0 items-center justify-between gap-3 px-4 pb-3 pt-1 text-white sm:px-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <LogoPP size={34} />
+          <div className="min-w-0">
+            <p className="truncate text-lg font-semibold leading-tight">Cozinha{lojaInfo && <span className="ml-1.5 text-sm font-medium text-white/70">· {lojaInfo.nome}</span>}</p>
+            {currentUser?.name && <p className="truncate text-[12px] text-white/60">{currentUser.name}</p>}
           </div>
         </div>
-
-        {/* Métricas centrais */}
-        <div className="flex items-center gap-3">
-          <div className="rounded-2xl border border-[var(--pp-warning)]/30 bg-[var(--pp-warning-soft)] px-4 py-1.5 text-center">
-            <p className="text-xs font-semibold text-[var(--pp-warning-text)]">Em aberto</p>
-            <p className="text-xl font-semibold text-[var(--pp-warning-text)]">{totalAtivo}</p>
-          </div>
-          <div className="rounded-2xl border border-[var(--pp-success)]/25 bg-[var(--pp-success-soft)] px-4 py-1.5 text-center">
-            <p className="text-xs font-semibold text-[var(--pp-success-text)]">Finalizados</p>
-            <p className="text-xl font-semibold text-[var(--pp-success-text)]">{totalFinal}</p>
-          </div>
-          <div className="rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-4 py-1.5 text-center">
-            <p className="text-xs font-semibold text-[var(--pp-text-muted)]">Total</p>
-            <p className="text-xl font-semibold text-[var(--pp-text)]">{totalGeral}</p>
-          </div>
-        </div>
-
-        {/* Relógio */}
-        <div className="flex items-center gap-3">
-          <p className="font-semibold tabular-nums text-[var(--pp-text)] text-xl">{hora}</p>
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          {totalAtrasados > 0 && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F38525] px-3 py-1.5 text-sm font-semibold text-[#012E46]" role="status">
+              {totalAtrasados} atrasado{totalAtrasados > 1 ? "s" : ""}
+            </span>
+          )}
+          <p className="text-2xl font-semibold tabular-nums">{hora}</p>
         </div>
       </header>
 
-      {/* Filtro por setor de cozinha (migration 041) */}
-      {setoresAtivos.length > 0 && (
-        <div className="shrink-0 flex items-center gap-2 overflow-x-auto border-b border-[var(--pp-border)] bg-white px-6 py-2">
-          <span className="shrink-0 text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Setor:</span>
-          <button onClick={() => setSetorFiltro(null)} className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition duration-200 ${setorFiltro == null ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)] text-[var(--pp-primary-text)]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]"}`}>Todos</button>
-          {setoresAtivos.map((s) => (
-            <button key={s.id} onClick={() => setSetorFiltro(s.id)} className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition duration-200 ${setorFiltro === s.id ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)] text-[var(--pp-primary-text)]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]"}`}>{s.nome}</button>
-          ))}
-        </div>
-      )}
+      {/* ── Área de pedidos ──────────────────────────────────── */}
+      <div className="flex min-h-0 flex-1 flex-col rounded-t-[28px] bg-[#F2F5F7]">
 
-      {/* ── 3 Colunas de pedidos ──────────────────────────────── */}
-      <div className="flex flex-1 overflow-x-auto overflow-y-hidden">
-        {kitchenCols.map(({ key, label, sub, dot, text, header }) => {
-          const lista = groupedOrders[key] || [];
-          // Agrupa os pedidos da coluna por MESA (mantendo a ordem de chegada).
-          // Cada grupo reúne os pedidos da mesma mesa (e suas comandas).
-          const grupos = (() => {
-            const mapa = new Map();
-            lista.forEach((o) => {
-              const chave = o.table || "—";
-              if (!mapa.has(chave)) mapa.set(chave, []);
-              mapa.get(chave).push(o);
-            });
-            return Array.from(mapa, ([mesa, pedidos]) => ({ mesa, pedidos }));
-          })();
-          return (
-            <div key={key} className={`flex flex-1 flex-col border-r border-[var(--pp-border)] last:border-r-0 min-w-[280px] bg-[var(--pp-bg)]`}>
-
-              {/* Cabeçalho da coluna */}
-              <div className={`shrink-0 border-b px-5 py-3 ${header}`}>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className={`h-3 w-3 rounded-full ${dot} shadow-sm`} />
-                    <h2 className={`text-base font-semibold ${text}`}>{label}</h2>
-                    <span className={`text-xs ${text}/70`}>— {sub}</span>
-                  </div>
-                  <span className={`rounded-full border border-white bg-white/70 px-3 py-0.5 text-xs font-semibold ${text}`}>
-                    {lista.length}
-                  </span>
-                </div>
-              </div>
-
-              {/* Cards */}
-              <div className="flex-1 overflow-y-auto space-y-3 p-4">
-                {lista.length === 0 && (
-                  <div className="mt-6 flex flex-col items-center justify-center gap-2 opacity-70">
-                    <span className="text-4xl">🕐</span>
-                    <p className="text-sm font-semibold text-[var(--pp-text-muted)]">Nenhum pedido no momento</p>
-                  </div>
-                )}
-                {grupos.map(({ mesa, pedidos }) => {
-                  const totalItensMesa = pedidos.reduce((s, p) => s + p.items.reduce((a, it) => a + it.quantity, 0), 0);
-                  return (
-                  <section key={mesa} className="overflow-hidden rounded-3xl border border-[var(--pp-border)] bg-white shadow-[0_8px_24px_rgba(43,35,32,0.06)]">
-                    {/* Cabeçalho da MESA (agrupa as comandas/pedidos) */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pp-border)] bg-[var(--pp-bg)] px-4 py-2.5">
-                      <div className="flex items-center gap-2">
-                        <span className="text-lg">🍽️</span>
-                        <h3 className="text-xl font-semibold leading-tight text-[var(--pp-text)]">{mesa}</h3>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="rounded-full border border-[var(--pp-border)] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[var(--pp-text-body)]">{pedidos.length} pedido(s)</span>
-                        <span className="rounded-full border border-[var(--pp-info)]/25 bg-[var(--pp-info-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--pp-info)]">{totalItensMesa} item(ns)</span>
-                      </div>
-                    </div>
-
-                    {/* Pedidos da mesa */}
-                    <div className="space-y-3 p-3">
-                  {pedidos.map((order) => {
-                  // Tempo decorrido desde a criação — pedido atrasado (>= 20 min sem finalizar) ganha destaque
-                  const minutos = order.createdAtISO ? Math.max(0, Math.floor((Date.now() - new Date(order.createdAtISO).getTime()) / 60000)) : null;
-                  const atrasado = minutos != null && minutos >= 20 && (order.status === "received" || order.status === "preparing");
-                  return (
-                  <article key={order.id} className={`overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white ${key === "ready" ? "ring-1 ring-[var(--pp-success)]/30" : ""} ${atrasado ? "!border-[var(--pp-danger)] ring-2 ring-[var(--pp-danger)]/30" : ""}`}>
-
-                    {/* Topo do card */}
-                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--pp-border)] px-4 py-2.5">
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{order.id} • {order.createdAt}</p>
-                        <p className="mt-0.5 font-mono text-sm font-semibold text-[var(--pp-info)]">{order.command}</p>
-                        {order.pagamentoForma && <p className="mt-0.5 text-[11px] font-semibold text-[var(--pp-warning-text)]">💳 {order.pagamentoForma}{order.pagamentoMomento ? ` · ${order.pagamentoMomento}` : ""}{order.pagamentoTrocoPara > 0 ? ` · Troco p/ ${formatCurrency(order.pagamentoTrocoPara)}` : ""}</p>}
-                        {pedidoAguardandoPagamento(order) && (
-                          <p className="mt-1 inline-flex items-center gap-1 rounded-full border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-danger)]">
-                            ⚠ Aguardando pagamento no caixa
-                          </p>
-                        )}
-                      </div>
-                      <div className="flex flex-col items-end gap-1">
-                        <StatusChip status={order.status} />
-                        {minutos != null && (
-                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold tabular-nums ${atrasado ? "bg-[var(--pp-danger)] text-white" : "border border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-body)]"}`}>
-                            {atrasado ? "⚠ ATRASADO · " : "⏱ "}{minutos} min
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Itens */}
-                    <div className="space-y-2 px-4 py-3">
-                      {order.items.map((item, idx) => (
-                        <div key={`${order.id}-${idx}`} className="rounded-2xl bg-[var(--pp-bg)] px-3 py-2">
-                          <p className="text-sm font-semibold text-[var(--pp-text)] break-words">{item.quantity}x {item.name}</p>
-                          {itemDetails(item) && (
-                            <p className="mt-0.5 text-xs leading-5 text-[var(--pp-danger)]">{itemDetails(item)}</p>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Botões de status */}
-                    <div className="border-t border-[var(--pp-border)] px-4 py-3 space-y-2">
-                      {/* Preparar + Finalizar */}
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          onClick={() => updateOrderStatus(order.id, "preparing")}
-                          disabled={statusAtualizandoIds?.has(order.id) || order.status === "ready"}
-                          className={`rounded-2xl border py-3 text-sm font-semibold transition duration-200 active:scale-95
-                            ${statusAtualizandoIds?.has(order.id) || order.status === "ready"
-                              ? "cursor-not-allowed border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"
-                              : "border-[var(--pp-warning)]/30 bg-[var(--pp-warning-soft)] text-[var(--pp-warning-text)] hover:brightness-95"}`}>
-                          {statusAtualizandoIds?.has(order.id) ? "Alterando…" : "👨‍🍳 Preparar"}
-                        </button>
-                        <button
-                          onClick={() => updateOrderStatus(order.id, "ready")}
-                          disabled={statusAtualizandoIds?.has(order.id) || order.status === "ready"}
-                          className={`rounded-2xl border py-3 text-sm font-semibold transition duration-200 active:scale-95
-                            ${statusAtualizandoIds?.has(order.id) || order.status === "ready"
-                              ? "cursor-not-allowed border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"
-                              : "border-[var(--pp-success)]/25 bg-[var(--pp-success-soft)] text-[var(--pp-success-text)] hover:brightness-95"}`}>
-                          {statusAtualizandoIds?.has(order.id) ? "Alterando…" : "✅ Finalizar"}
-                        </button>
-                      </div>
-
-                      {/* Botão Entregue — só aparece quando finalizado */}
-                      {order.status === "ready" && (
-                        <button
-                          onClick={async () => {
-                            const r = await marcarEntregue(order.id);
-                            if (r?.blocked && r.motivo === "pagamento") setAvisoPagamentoPendente(r.pedido || order);
-                          }}
-                          disabled={entregandoId === order.id}
-                          className={`w-full rounded-2xl border py-3 text-sm font-semibold transition duration-200 active:scale-95 shadow-sm
-                            ${entregandoId === order.id
-                              ? "cursor-not-allowed border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"
-                              : pedidoAguardandoPagamento(order)
-                              ? "border-[var(--pp-warning)]/30 bg-[var(--pp-warning-soft)] text-[var(--pp-info)] hover:brightness-95"
-                              : "border-[var(--pp-primary)] bg-[var(--pp-primary)] text-[var(--pp-primary-text)] hover:brightness-110"}`}>
-                          {entregandoId === order.id ? "Enviando…" : "🛎️ Marcar como Entregue"}
-                        </button>
-                      )}
-
-                      {/* Cancelar — disponível enquanto não entregue */}
-                      {order.status !== "delivered" && (
-                        <button
-                          onClick={() => setCancelando(order)}
-                          className="w-full rounded-2xl border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] py-2.5 text-xs font-semibold text-[var(--pp-danger)] hover:brightness-95 transition duration-200">
-                          ✕ Cancelar pedido
-                        </button>
-                      )}
-                    </div>
-                  </article>
-                  );
-                  })}
-                    </div>
-                  </section>
-                  );
-                })}
-              </div>
+        {/* Barra: setores (se houver) + abas no celular */}
+        <div className="shrink-0 space-y-2 px-3 pt-3 sm:px-5">
+          {setoresAtivos.length > 0 && (
+            <div className="scrollbar-none flex items-center gap-2 overflow-x-auto" role="group" aria-label="Filtrar por setor">
+              {[{ id: null, nome: "Todos os setores" }, ...setoresAtivos].map((s) => {
+                const ativo = setorFiltro === s.id || (s.id == null && setorFiltro == null);
+                return (
+                  <button key={s.id ?? "todos"} type="button" onClick={() => setSetorFiltro(s.id)} aria-pressed={ativo}
+                    className={`min-h-[40px] shrink-0 rounded-full px-4 text-sm font-semibold transition ${ativo ? "bg-[#012E46] text-white" : "bg-white text-[#012E46] ring-1 ring-[#012E46]/15 hover:bg-[#012E46]/[0.05]"}`}>
+                    {s.nome}
+                  </button>
+                );
+              })}
             </div>
-          );
-        })}
+          )}
+          {/* Celular: escolhe a coluna */}
+          <div className="grid grid-cols-3 gap-1 rounded-2xl bg-white p-1 ring-1 ring-[#012E46]/10 md:hidden" role="tablist" aria-label="Etapa">
+            {kitchenCols.map(({ key, label }) => {
+              const ativo = colunaMobile === key;
+              const n = groupedOrders[key]?.length || 0;
+              return (
+                <button key={key} type="button" role="tab" aria-selected={ativo} onClick={() => setColunaMobile(key)}
+                  className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl text-sm font-semibold transition ${ativo ? "bg-[#012E46] text-white" : "text-[#012E46]"}`}>
+                  {label}
+                  <span className={`min-w-[1.5rem] rounded-full px-1.5 text-[12px] tabular-nums ${ativo ? "bg-white/15" : "bg-[#012E46]/[0.07]"}`}>{n}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Colunas: 3 lado a lado (tablet/TV) ou 1 por vez (celular) */}
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 px-3 pb-3 pt-3 sm:px-5 md:grid-cols-3">
+          {kitchenCols.map(({ key, label, vazio }) => {
+            const lista = groupedOrders[key] || [];
+            return (
+              <section key={key} aria-label={label} className={`min-h-0 flex-col ${colunaMobile === key ? "flex" : "hidden"} md:flex`}>
+                <h2 className="mb-2 hidden items-center gap-2 px-1 md:flex">
+                  <span className={`h-2.5 w-2.5 rounded-full ${key === "preparing" ? "bg-[#F38525]" : key === "ready" ? "bg-[#012E46]" : "bg-[#012E46]/35"}`} aria-hidden />
+                  <span className="text-[13px] font-semibold uppercase tracking-[0.12em] text-[#012E46]">{label}</span>
+                  <span className="ml-auto rounded-full bg-[#012E46] px-2.5 py-0.5 text-sm font-semibold tabular-nums text-white">{lista.length}</span>
+                </h2>
+                <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pb-6 pr-0.5">
+                  {lista.length === 0 && (
+                    <p className="mt-10 text-center text-sm font-medium text-[#7B8794]">{vazio}</p>
+                  )}
+                  {lista.map((order) => renderCardPedido(order))}
+                </div>
+              </section>
+            );
+          })}
+        </div>
       </div>
 
       {/* Modal de cancelamento com justificativa */}
@@ -6011,7 +6014,7 @@ function AvisoPagamentoPendenteModal({ pedido, onFechar }) {
             <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-xs leading-5 text-[var(--pp-warning-text)]">
               <li>Encaminhe o cliente (ou o pedido) para o Caixa.</li>
               <li>No Caixa, confirme o recebimento do pagamento.</li>
-              <li>Volte aqui e toque em "Marcar como Entregue" novamente.</li>
+              <li>Volte aqui e toque em "Entregue" novamente.</li>
             </ol>
           </div>
         </div>
