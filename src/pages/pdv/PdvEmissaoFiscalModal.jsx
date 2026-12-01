@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { IconAlerta, IconCheck, IconFechar, IconImpressora, IconSpinner } from "../../components/PrimeIcons";
 
 // Mesmo tom de cores do AvisoNotaFiscal (src/components/fiscal/AvisoNotaFiscal.jsx):
@@ -42,15 +43,22 @@ function LinhaPasso({ passo, ultimo }) {
  * Modal de emissão fiscal (NF-e/NFC-e, Passo 3 "Fechar" do PDV): mostra, em
  * tempo real, os passos verdadeiros da comunicação com a SEFAZ (nada animado
  * por timer — cada linha vem de `onPasso` em src/lib/fiscal/emissaoPdv.js) e,
- * ao final, o resultado com o botão de impressão: quem decide quando imprimir
- * é o estabelecimento, não o sistema sozinho.
+ * ao final, o resultado. Em vez de abrir a impressão sozinho, pergunta se o
+ * estabelecimento quer visualizar o DANFE/cupom agora ou só deixar salvo
+ * (continua em Fiscal › Notas Emitidas) — quem decide é o estabelecimento.
  * @param {object[]} passos    [{ chave, estado:'andamento'|'ok'|'alerta'|'erro', titulo, detalhe?, hora }]
  * @param {object|null} resultado  resultado final de emitirNotaDaVenda/emitirReservada, ou null enquanto roda
+ * @param {(resultado:object)=>void} onVisualizar  abre o DANFE/cupom numa janela, sem imprimir sozinho
+ * @param {(resultado:object)=>void} [onSalvar]    o operador escolheu não visualizar agora (nota já está salva)
  */
-export default function PdvEmissaoFiscalModal({ nfe, numero, passos = [], resultado, onImprimir, onFechar }) {
+export default function PdvEmissaoFiscalModal({ nfe, numero, passos = [], resultado, onVisualizar, onSalvar, onFechar }) {
+  const [resposta, setResposta] = useState(null); // null | 'visualizar' | 'salvar'
   const titulo = `Emissão da ${nfe ? "NF-e" : "NFC-e"}${numero ? ` nº ${numero}` : ""}`;
   const concluido = !!resultado;
-  const podeImprimir = concluido && !!resultado.documentoId && ["autorizada", "contingencia"].includes(resultado.estado);
+  const podeVisualizar = concluido && !!resultado.documentoId && ["autorizada", "contingencia"].includes(resultado.estado);
+  const nomeDocumento = nfe ? "DANFE" : "cupom";
+  const visualizar = () => { onVisualizar(resultado); setResposta("visualizar"); };
+  const salvar = () => { onSalvar?.(resultado); setResposta("salvar"); };
   return (
     <div className="fixed inset-0 z-[130] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4" data-testid="emissao-fiscal-modal">
       <div role="dialog" aria-modal="true" aria-label={titulo} className="flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-3xl">
@@ -73,15 +81,45 @@ export default function PdvEmissaoFiscalModal({ nfe, numero, passos = [], result
               {resultado.detalhe && <p className="mt-0.5 text-[13px]">{resultado.detalhe}</p>}
             </div>
           )}
+          {podeVisualizar && !resposta && (
+            <div className="mt-3 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-3 text-left">
+              <p className="text-sm font-bold text-[var(--pp-text)]">Deseja visualizar o {nomeDocumento}?</p>
+              <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">Se não quiser agora, a nota já está salva — é só abrir depois em Fiscal › Notas Emitidas.</p>
+            </div>
+          )}
+          {podeVisualizar && resposta === "visualizar" && (
+            <p role="status" className="mt-3 text-[12px] text-[var(--pp-text-muted)]">{nomeDocumento} aberto para visualização.</p>
+          )}
+          {podeVisualizar && resposta === "salvar" && (
+            <p role="status" className="mt-3 text-[12px] text-[var(--pp-text-muted)]">Nota salva. Veja em Fiscal › Notas Emitidas quando quiser imprimir.</p>
+          )}
         </div>
         <div className="space-y-2 border-t border-[var(--pp-border)] px-4 py-3 sm:px-5">
-          {podeImprimir && (
+          {podeVisualizar && !resposta && (
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={visualizar}
+                className="btn-laranja flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl text-sm font-bold text-[#012E46]"
+              >
+                <IconImpressora width={16} height={16} /> Sim, visualizar
+              </button>
+              <button
+                type="button"
+                onClick={salvar}
+                className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]"
+              >
+                Não, só salvar
+              </button>
+            </div>
+          )}
+          {podeVisualizar && resposta === "visualizar" && (
             <button
               type="button"
-              onClick={() => onImprimir(resultado)}
-              className="btn-laranja flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl text-sm font-bold text-[#012E46]"
+              onClick={visualizar}
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]"
             >
-              <IconImpressora width={16} height={16} /> Imprimir {nfe ? "DANFE" : "cupom"}{resultado.estado === "contingencia" ? " (2 vias)" : ""}
+              <IconImpressora width={16} height={16} /> Abrir {nomeDocumento} de novo
             </button>
           )}
           <button
