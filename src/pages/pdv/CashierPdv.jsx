@@ -444,13 +444,11 @@ export default function CashierPdv({
   const nfeNaLoja = EMISSAO_FISCAL_PDV_ATIVA && !!supabase && !!ambienteNfeDaLoja(emitenteFiscal);
   // NFC-e de entrega a domicílio: só quando a loja ligou em Fiscal › Emissão (migration 206).
   const entregaNaLoja = nfceNaLoja && normalizarEntregaNfce(configFiscalVenda?.entregaNfce).ativo;
-  // Impressão automática (Setor Impressoras, migration 241): impressora marcada para cada
-  // documento, com a própria impressão automática ligada. Sem impressora marcada, o caixa
-  // continua manual (botão "Imprimir" na tela de sucesso), como sempre foi.
-  // NFC-e já imprime sozinha sempre (não depende de impressora marcada — ver vaiAutoImprimirNota).
+  // NFC-e e NF-e aparecem sozinhas na tela para impressão por padrão (ver vaiAutoImprimirNota). Setor
+  // Impressoras (migration 241) só serve para DESLIGAR isso numa impressora marcada, ou para Venda Balcão,
+  // que continua exigindo impressora marcada (não fala com a SEFAZ, não tem o mesmo "sempre aparece").
   const impressoraNfe = impressoras.find((i) => i.ativo !== false && i.imprimeNfe);
   const impressoraVendaBalcao = impressoras.find((i) => i.ativo !== false && i.imprimeVendaBalcao);
-  const autoImprimeNfe = !!impressoraNfe && impressoraNfe.impressaoAuto !== false;
   const autoImprimeVendaBalcao = !!impressoraVendaBalcao && impressoraVendaBalcao.impressaoAuto !== false;
   // Endereço que o cliente informou no cardápio. Em pagamento de várias entregas juntas não vale (são clientes diferentes).
   const enderecoDoPedido = useEnderecoDoPedido(supabase, contaSel?.multiPagamento ? [] : pedidosSel);
@@ -1125,11 +1123,13 @@ export default function CashierPdv({
     }
     processandoRef.current = true;
     setProcessando(true);
-    // NFC-e: sempre imprimiu sozinha (comportamento de sempre, não depende de configuração).
-    // NF-e: só imprime sozinha com uma impressora marcada em Setor Impressoras (migration 241);
-    // sem marcação, segue manual (botão ao final), como já era.
+    // NFC-e e NF-e aparecem sozinhas na tela para impressão assim que a SEFAZ autoriza — não dependem de
+    // marcar impressora em Setor Impressoras (migration 241). Lá, o estabelecimento só pode DESLIGAR isso
+    // (impressaoAuto:false numa impressora marcada); sem marcação nenhuma, o padrão é aparecer.
     // A janela abre AGORA (no clique, senão o navegador bloqueia) e imprime sozinha quando a SEFAZ autorizar.
-    const vaiAutoImprimirNota = notaCx.modelo === 55 ? (nfeNaLoja && autoImprimeNfe) : (nfceNaLoja && notaCx.modelo === 65);
+    const vaiAutoImprimirNota = notaCx.modelo === 55
+      ? (nfeNaLoja && (!impressoraNfe || impressoraNfe.impressaoAuto !== false))
+      : (nfceNaLoja && notaCx.modelo === 65);
     const janelaNota = vaiAutoImprimirNota ? abrirJanelaDeImpressao() : null;
     if (vaiAutoImprimirNota && !janelaNota) notify("error", `Permita pop-ups para a ${notaCx.modelo === 55 ? "NF-e" : "NFC-e"} imprimir sozinha. Use o botão Imprimir nota fiscal ao final.`);
     // Venda Balcão: mesma regra da NFC-e/NF-e — a janela precisa abrir AGORA (no clique), senão o
