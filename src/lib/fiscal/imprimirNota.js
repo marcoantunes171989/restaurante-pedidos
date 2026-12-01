@@ -27,7 +27,10 @@ export function fecharJanelaDeImpressao(j) { try { j?.close(); } catch { /* já 
  * botão "Imprimir" na tela em vez do diálogo de impressão abrir sozinho.
  */
 export async function imprimirNotaFiscal({ documentoId, buscar, abrir = (...a) => window.open(...a), gerarQr, janela = null, imprimir = true } = {}) {
-  const j = janela || abrir("", "_blank", "width=900,height=760");
+  // Sem "width=/height=" na string de features: o navegador abre uma ABA cheia (não uma janelinha de
+  // popup) — importa sobretudo para "visualizar antes de imprimir", onde o operador precisa ver a
+  // folha inteira do DANFE/cupom, não um recorte pequeno da tela.
+  const j = janela || abrir("", "_blank");
   if (!j) return { ok: false, erro: "Permita pop-ups para imprimir a nota fiscal." };
   try { j.document.write('<p style="font-family:Arial;padding:16px">Preparando a nota fiscal…</p>'); } catch { /* janela fechada */ }
   const fechar = () => { try { j.close(); } catch { /* já fechada */ } };
