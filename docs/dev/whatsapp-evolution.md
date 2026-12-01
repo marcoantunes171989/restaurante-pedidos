@@ -104,3 +104,25 @@ chega pelo webhook `QRCODE_UPDATED` e fica em `qr_base64`. "Já li, mas não con
 tenta `restart` e, se a Evolution recusar, abre uma sessão nova com outro QR.
 
 Plano: módulo `whatsapp` liberado em todos os planos (migration 244 + fallback em `src/lib/plans.js`).
+
+## Servidor sempre online (SRV-PRIME, 01/12/2026)
+
+Regra: depois de reiniciar ou desligar o servidor, ou quando a internet volta,
+tudo sobe sozinho. A cada 5 minutos a Vigia confere os serviços e conserta o que
+caiu. Ela não reinicia à toa o que está funcionando, e os reinícios pesados
+acontecem no máximo 1 vez a cada 30 min.
+
+| Serviço | Como sobe sozinho | O que a Vigia (5 min) faz |
+|---|---|---|
+| WSL Ubuntu | tarefa "PedidoPrime - Manter WSL ligado" (S4U, no boot) | religa a tarefa se ela parou |
+| Docker | systemd no WSL (`enabled`) | — |
+| evolution_api / _postgres / _redis | `restart=always` | `docker start` se algum estiver parado; conexão travada → reinicia a instância e depois o container |
+| whisper_stt (áudio → texto) | `restart=always`, 127.0.0.1:8090 | `docker start`; sem resposta → `docker restart` |
+| Tailscale + Funnel :10000 (`/instance` `/message` `/webhook` `/stt`) | serviço do Windows automático; os caminhos ficam salvos | se o endereço público não responder, reaplica os caminhos e, se não resolver, reinicia o serviço Tailscale |
+| Internet fora | o WhatsApp (Baileys) e o Tailscale reconectam sozinhos | só registra e espera a internet voltar |
+
+- Script: `C:\PedidoPrime\EvolutionAPI\scripts\vigiar_conexoes.ps1`. Precisa de BOM UTF-8.
+- Logs: `logs\vigia.log` e `logs\vigia_status.txt`. A última linha mostra `servicos: wsl=… · containers=… · whisper=… · publico=…`.
+- Testes de vida, sem chave: Whisper local e `/stt` público devem responder 403; `/instance` público deve responder 401.
+- No HML: lembrete de inatividade pelo pg_cron (migration 252); áudio por `STT_URL`, `STT_API_KEY` e `STT_MODELO` (segredos da função).
+- Loja conectada antes de ligar o envio do áudio junto da mensagem nova (webhook base64): reinicie a conexão uma vez (`/instance/restart`) para a Evolution ler a configuração.
