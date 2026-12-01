@@ -6040,43 +6040,59 @@ function CancelarModal({ pedido, onConfirmar, onFechar }) {
 }
 
 // ════════════════════════════════════════════════════════════
-//  Aviso ao tentar "Marcar como Entregue" com pagamento pendente
+//  Aviso ao tentar "Entregue" com pagamento pendente
 //  (pedido de Retirada/Entrega ainda não pago) — orienta o operador
 //  sobre o que fazer, em vez de deixar só um toast passageiro.
 // ════════════════════════════════════════════════════════════
+// Visual no padrão da cozinha: petróleo, laranja só no destaque, texto curto.
 function AvisoPagamentoPendenteModal({ pedido, onFechar }) {
+  const tipo = kdsTipoPedido(pedido);
+  const tipoTxt = tipo === "entrega" ? "Entrega" : tipo === "retirada" ? "Retirada" : "";
+  const whatsTxt = pedido.whatsapp === "enviando" ? "Avisando o cliente pelo WhatsApp…"
+    : pedido.whatsapp === "enviado" ? "Cliente avisado pelo WhatsApp."
+    : pedido.whatsapp ? "Cliente já foi lembrado pelo WhatsApp há poucos minutos." : "";
+  const passos = ["Leve o pedido ao Caixa", "Caixa confirma o pagamento", "Toque em Entregue de novo"];
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-[24px] border border-[var(--pp-border)] bg-white shadow-2xl">
-        <div className="px-6 pt-6 text-center">
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--pp-warning-soft)] text-2xl">⚠️</span>
-          <h2 className="mt-3 text-lg font-semibold text-[var(--pp-text)]">Pagamento pendente</h2>
-          <p className="mt-1 text-xs text-[var(--pp-text-muted)]">{numeroPedido(pedido)} • {pedido.command}</p>
-        </div>
-        <div className="px-6 py-4">
-          <p className="text-sm leading-6 text-[var(--pp-text-body)]">
-            Este pedido é de <strong className="text-[var(--pp-text)]">retirada/entrega</strong> e ainda não tem o pagamento confirmado
-            {pedido.pagamentoForma ? <> (forma escolhida: <strong className="text-[var(--pp-text)]">{pedido.pagamentoForma}</strong>)</> : ""}.
-            Por regra do estabelecimento, o produto só pode ser liberado depois que o pagamento for confirmado no <strong className="text-[var(--pp-text)]">Caixa</strong>.
-          </p>
-          {pedido.whatsapp && (
-            <p role="status" className="mt-3 rounded-2xl border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] px-3 py-2 text-xs font-semibold text-[#3F6420]">
-              {pedido.whatsapp === "enviando" ? "📲 Avisando o cliente pelo WhatsApp…"
-                : pedido.whatsapp === "enviado" ? "📲 Avisamos o cliente pelo WhatsApp que falta confirmar o pagamento."
-                : "📲 O cliente já foi lembrado do pagamento pelo WhatsApp há poucos minutos."}
-            </p>
-          )}
-          <div className="mt-3 rounded-2xl border border-[var(--pp-warning)]/30 bg-[var(--pp-warning-soft)] p-3.5">
-            <p className="text-xs font-semibold uppercase tracking-widest text-[var(--pp-info)]">O que fazer agora</p>
-            <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-xs leading-5 text-[var(--pp-warning-text)]">
-              <li>Encaminhe o cliente (ou o pedido) para o Caixa.</li>
-              <li>No Caixa, confirme o recebimento do pagamento.</li>
-              <li>Volte aqui e toque em "Entregue" novamente.</li>
-            </ol>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#012E46]/45 p-4 backdrop-blur-sm" onClick={onFechar}>
+      <div role="alertdialog" aria-modal="true" aria-labelledby="aviso-pagto-titulo" onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-[22rem] overflow-hidden rounded-2xl bg-white shadow-[0_20px_50px_rgba(1,46,70,0.25)]">
+        {/* Topo */}
+        <div className="flex items-start gap-3 px-5 pb-3 pt-5">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFF4E5] text-[#F38525]" aria-hidden>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h3" /></svg>
+          </span>
+          <div className="min-w-0">
+            <h2 id="aviso-pagto-titulo" className="text-base font-semibold leading-snug text-[#012E46]">Falta o pagamento</h2>
+            <p className="mt-0.5 break-words text-[12px] text-[#52606D]">{[numeroPedido(pedido), tipoTxt, pedido.command].filter(Boolean).join(" · ")}</p>
           </div>
         </div>
-        <div className="border-t border-[var(--pp-border)] px-6 py-4">
-          <button onClick={onFechar} className="w-full rounded-2xl bg-[var(--pp-info)] py-3.5 text-sm font-semibold text-white transition duration-200 hover:brightness-110 active:scale-95">
+
+        <div className="space-y-3 px-5 pb-4">
+          <p className="text-[13px] leading-relaxed text-[#52606D]">
+            Entrega e retirada só saem depois do pagamento confirmado no <span className="font-semibold text-[#012E46]">Caixa</span>.
+            {pedido.pagamentoForma && <> Forma escolhida: <span className="font-semibold text-[#012E46]">{pedido.pagamentoForma}</span>.</>}
+          </p>
+
+          {whatsTxt && (
+            <p role="status" className="flex items-center gap-2 rounded-xl bg-[#012E46]/[0.05] px-3 py-2 text-[12px] font-medium text-[#012E46]">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" /></svg>
+              {whatsTxt}
+            </p>
+          )}
+
+          <ol className="space-y-1.5">
+            {passos.map((txt, i) => (
+              <li key={txt} className="flex items-center gap-2.5 text-[13px] text-[#012E46]">
+                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums ${i === 0 ? "bg-[#F38525] text-[#012E46]" : "bg-[#012E46]/[0.08] text-[#012E46]"}`}>{i + 1}</span>
+                {txt}
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div className="px-5 pb-5">
+          <button type="button" onClick={onFechar} autoFocus
+            className="min-h-[44px] w-full rounded-xl bg-[#012E46] text-sm font-semibold text-white transition hover:bg-[#023F5F] active:scale-[0.98]">
             Entendi
           </button>
         </div>
