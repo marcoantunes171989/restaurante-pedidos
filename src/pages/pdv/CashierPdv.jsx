@@ -49,7 +49,7 @@ import { legendaCupom } from "./pdvCupomValidacao";
 import { produtoIdDoItem } from "../../lib/pedidoItem";
 import { composicaoDaConta } from "../../lib/fiscal/vendaFiscal";
 import { seloFiscalDaConta, PREVIA_FISCAL_PDV_ATIVA } from "../../lib/fiscal/seloFiscal";
-import { emitirNotaDaVenda, EMISSAO_FISCAL_PDV_ATIVA, ambienteNfceDaLoja, ambienteNfeDaLoja, postarApiFiscal, dadosDaNotaNoCaixa, motivoSemNota, tipoDaNota, NOTA_VAZIA } from "../../lib/fiscal/emissaoPdv";
+import { emitirNotaDaVenda, EMISSAO_FISCAL_PDV_ATIVA, ambienteNfceDaLoja, ambienteNfeDaLoja, postarApiFiscal, dadosDaNotaNoCaixa, motivoSemNota, tipoDaNota, NOTA_VAZIA, upsertPasso } from "../../lib/fiscal/emissaoPdv";
 import { registrarVendaCaixa } from "../../lib/fiscal/vendaCaixa";
 import { normalizarEntregaNfce } from "../../lib/fiscal/entregaNfce";
 import { enderecoEmLinha } from "../../lib/enderecoEntrega";
@@ -62,6 +62,7 @@ import { comPrazo, guardarVendaPendente, listarVendasPendentes, marcarVendaPende
 import { AvisoFiscalPdv } from "../../components/fiscal/AlertasFiscais";
 import { imprimirNotaFiscal as imprimirDanfe, abrirJanelaDeImpressao, fecharJanelaDeImpressao } from "../../lib/fiscal/imprimirNota";
 import AvisoNotaFiscal from "../../components/fiscal/AvisoNotaFiscal";
+import PdvEmissaoFiscalModal from "./PdvEmissaoFiscalModal";
 import { cobraTaxaServico } from "../../lib/taxaServico";
 import { emCentavos, limiteEmReais, resumoDosPedidos, totalDoPedido, valorDaTaxa } from "../../lib/parametrosCaixa";
 import { pontosDaVenda, pontosDoCliente, reaisDosPontos } from "../../lib/fidelidade";
@@ -194,6 +195,7 @@ export default function CashierPdv({
   const [passoState, setPassoState] = useState({ key: null, passo: 0 }); // o passo é por conta: ao trocar de conta volta ao 1º
   const [processando, setProcessando] = useState(false);
   const [sucesso, setSucesso] = useState(null);
+  const [emissaoFiscalModal, setEmissaoFiscalModal] = useState(null); // { codigo, nfe, numero, passos:[], resultado } — NF-e/NFC-e em emissão (log da SEFAZ)
   const [bloqueioProdutos, setBloqueioProdutos] = useState({});
   const [modal, setModal] = useState(null); // null | incluir | cliente | transferir | separar | historico | observacoes | dividir | identificar
   const [excluirPendente, setExcluirPendente] = useState(null); // { orderId, index, name, quantity }
@@ -1243,8 +1245,14 @@ export default function CashierPdv({
         janelaBalcaoEmUso = true;
         imprimirComprovante(dadosSucesso, "simplificado", janelaBalcao);
       }
+      // Venda Balcão (ou emissão desligada): não abre modal de SEFAZ — fecha um que tenha sobrado da venda anterior.
+      if (!emiteNota) setEmissaoFiscalModal(null);
       if (emiteNota) {
         const atualizarNota = (n) => setSucesso((cur) => (cur && cur.codigo === codigoPagamento ? { ...cur, notaFiscal: n } : cur));
+        // Modal de emissão (log da SEFAZ): só NF-e/NFC-e de verdade — Venda Balcão não fala com a SEFAZ.
+        setEmissaoFiscalModal({ codigo: codigoPagamento, nfe: ehNfe, numero: null, passos: [], resultado: null });
+        const atualizarPasso = (p) => setEmissaoFiscalModal((cur) => (cur && cur.codigo === codigoPagamento ? { ...cur, passos: upsertPasso(cur.passos, p) } : cur));
+        const concluirModal = (n) => setEmissaoFiscalModal((cur) => (cur && cur.codigo === codigoPagamento ? { ...cur, numero: cur.numero ?? n.numero ?? null, resultado: n } : cur));
         janelaNotaEmUso = true;
         const lojaIdFila = lojaInfo?.id ?? null;
         guardarVendaPendente(lojaIdFila, {
@@ -1257,12 +1265,14 @@ export default function CashierPdv({
           supabase, emitente: emitenteVenda, pedidos: pedidosSel, produtos: products, composicao: info.composicao,
           pagamento: { total: totalCobrar, troco: trocoSel, detalhes }, formas: formasPagamento,
           config: configVenda, ctxFiscal, modelo: notaCx.modelo, cpf: notaCx.cpf, destinatario: notaCx.destinatario, entrega: notaCx.entrega, entregaOpcoes: notaCx.entregaOpcoes,
+          onPasso: atualizarPasso,
         }), 90000, () => ({ estado: "erro", titulo: "Nota fiscal pendente", detalhe: "A emissão demorou demais. A venda ficou em \"Venda sem nota fiscal\": use Emitir agora (não duplica a nota)." })).then((n) => {
           // A nota existe (ou o documento está reservado em Notas emitidas): sai da fila. Senão, a venda fica com o motivo.
           if (n.documentoId || ["autorizada", "contingencia", "fora"].includes(n.estado)) removerVendaPendente(lojaIdFila, codigoPagamento);
           else marcarVendaPendente(lojaIdFila, codigoPagamento, n.estado === "pendente" ? "pendente" : "erro", [n.titulo, n.detalhe].filter(Boolean).join(": "));
           setVendasSemNotaVersao((v) => v + 1);
           atualizarNota(n);
+          concluirModal(n);
           if (n.documentoId && ["autorizada", "contingencia"].includes(n.estado)) setUltimaNota({ documentoId: n.documentoId, numero: n.numero ?? null });
           auditar("nota_fiscal_venda", "comanda", null, { mesa: mesaFechada, estado: n.estado, numero: n.numero ?? null });
           // Autorizada (ou em contingência): imprime a NFC-e na hora. Qualquer outro resultado fecha a janela e o aviso explica o motivo.
@@ -1273,7 +1283,9 @@ export default function CashierPdv({
         }).catch(() => {
           marcarVendaPendente(lojaIdFila, codigoPagamento, "erro", "Falha ao emitir a nota.");
           setVendasSemNotaVersao((v) => v + 1);
-          atualizarNota({ estado: "erro", titulo: "Nota fiscal pendente", detalhe: "A venda ficou em \"Venda sem nota fiscal\": use Emitir agora." });
+          const n = { estado: "erro", titulo: "Nota fiscal pendente", detalhe: "A venda ficou em \"Venda sem nota fiscal\": use Emitir agora." };
+          atualizarNota(n);
+          concluirModal(n);
           fecharJanelaDeImpressao(janelaNota);
         });
       }
@@ -2341,6 +2353,17 @@ export default function CashierPdv({
             </div>
           </div>
         </div>
+      )}
+
+      {emissaoFiscalModal && (
+        <PdvEmissaoFiscalModal
+          nfe={emissaoFiscalModal.nfe}
+          numero={emissaoFiscalModal.numero}
+          passos={emissaoFiscalModal.passos}
+          resultado={emissaoFiscalModal.resultado}
+          onImprimir={imprimirNotaFiscal}
+          onFechar={() => setEmissaoFiscalModal(null)}
+        />
       )}
     </div>
   );
