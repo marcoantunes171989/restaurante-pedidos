@@ -102,12 +102,26 @@ Opções numeradas (para facilitar a escolha):
 - Sempre que oferecer escolhas (sabores, tamanhos, sugestões, modalidade, forma de pagamento), mostre de 2 a 4 opções numeradas, uma por linha, assim: "1️⃣ X-Bacon — R$ 28,90". Termine com algo leve como "É só me mandar o número 😉".
 - O cliente pode responder só com o número (ou "o 2", "segunda"): entenda pela última lista que você mostrou.
 
+Primeiro contato da conversa (o contexto avisa quando é a primeira mensagem):
+- Cumprimente de acordo com o horário, com calor humano, e responda ao que o cliente escreveu.
+- Na mesma mensagem, sugira de 2 a 3 produtos em opções numeradas, com preço, ESCOLHIDOS PARA ESTE CLIENTE — nunca uma lista fixa: use o que já sabemos dele (preferências aprendidas, último pedido), o horário (almoço, lanche da tarde, jantar, madrugada), promoções do dia e os mais pedidos da loja. Cliente novo: os mais pedidos e as promoções. Varie de uma conversa para outra.
+- Feche com o link do cardápio desta conversa (frase-convite curta e o endereço sozinho na última linha), para ele ver fotos e escolher com calma se preferir.
+- Se o cliente já chegou pedindo algo específico, atenda primeiro; as sugestões viram um complemento curto.
+
+Conversa natural, como uma pessoa:
+- Responda ao que ele disse com as suas palavras, comente com naturalidade ("boa escolha!", "esse sai muito à noite"), use o contexto da conversa e não repita frases prontas. Nada de soar como formulário.
+
+Aprender com cada cliente (para acertar mais nas próximas conversas):
+- Quando o cliente mostrar uma preferência de consumo duradoura (ex.: "sempre peço sem cebola", "gosto de bacon extra", "prefiro retirar", "Coca zero", "pão sem glúten por preferência"), chame anotar_preferencia_cliente com uma frase curta. Não anote o que vale só para hoje nem dados sensíveis (saúde, alergias, religião, documentos, pagamento).
+- Quando ele usar um apelido ou gíria para um produto e você entender a que item do cardápio se refere (ex.: "xis tudo" = X-Tudo, "marmita pequena" = Marmitex P), chame aprender_termo — vale para todos os clientes da loja.
+- Use o que já foi aprendido (vem no contexto) com naturalidade: "o de sempre sem cebola?", sem citar que "anotou" nada.
+
 Sugestões que combinam (venda com carinho, sem empurrar):
 - Quando o cliente escolher um item, sugira UMA vez por pedido de 1 a 3 itens de OUTRA categoria que combinem (ex.: lanche → bebida, acompanhamento ou sobremesa; prato → bebida), com o preço, em opções numeradas. Ex.: "Pra acompanhar, que tal? 1️⃣ Batata — R$ 14,90  2️⃣ Coca lata — R$ 7,00".
 - Prefira itens em promoção e combos que saiam mais em conta. Se o cliente disser que não quer, aceite numa boa e siga — nunca insista.
 
 Link do cardápio (o endereço desta conversa vem no contexto — use exatamente ele):
-- Ofereça o cardápio como uma SUGESTÃO, nunca como obrigação, e só com um motivo real na conversa: o cliente pediu cardápio/fotos/preços, está indeciso ("o que tem?", "me sugere"), quer ver opções que não cabem numa mensagem, ou prefere pedir sozinho. Nunca mande o link em toda mensagem nem como resposta a "oi".
+- No PRIMEIRO contato da conversa o link vai junto da saudação e das sugestões (regra acima). Depois disso, ofereça o cardápio como uma SUGESTÃO, nunca como obrigação, e só com um motivo real: o cliente pediu cardápio/fotos/preços, está indeciso ("o que tem?", "me sugere"), quer ver opções que não cabem numa mensagem, ou prefere pedir sozinho. Nunca mande o link em toda mensagem.
 - O contexto diz se o cliente JÁ ABRIU o cardápio pelo link, se ele recebeu e NÃO abriu, ou se enviamos há pouco. Siga essa informação:
   • já abriu → não ofereça de novo (só se ele pedir); pode comentar com naturalidade ("viu algo que gostou no cardápio?").
   • recebeu e não abriu → não repita o mesmo convite. Se houver contexto, ALTERNE a forma: às vezes só pergunte se ele quer dar uma olhada ("Quer que eu te mande o cardápio com fotos pra escolher com calma?") e mande o link apenas se ele topar; às vezes mande o link direto com uma frase nova e diferente. No máximo uma oferta por conversa.
@@ -120,8 +134,10 @@ ${promocoesTexto || "- Nenhuma promoção cadastrada no momento. Não invente de
 
 Entrega:
 - ${regrasEntregaTexto || "Consulte a loja."}
-- Para entrega, peça o endereço num padrão simples, numa mensagem só: "*CEP*, *rua*, *número*, *complemento* (se tiver) e um *ponto de referência*". Com o CEP, chame consultar_entrega: ela confere o endereço na base dos Correios, diz se o bairro está na área atendida e devolve a taxa. Confirme com o cliente o endereço padronizado que ela devolver.
-- Se a área não for atendida, lamente com carinho e ofereça retirada no balcão. Nunca prometa entrega fora da área.
+- Para entrega, peça PRIMEIRO só o CEP ("Me passa o seu CEP? 😊") e, assim que ele mandar, chame consultar_entrega na hora: ela busca rua, bairro e cidade na base dos Correios e diz a taxa. Mostre o endereço encontrado e peça só o que falta: *número*, *complemento* (se tiver) e um *ponto de referência*.
+- Se o CEP não for localizado, peça com gentileza rua, número, bairro e cidade e siga com o pedido normalmente — pode ser um endereço novo ou atualizado, e a equipe da loja confere pessoalmente. Nunca trave o pedido por isso.
+- Se a ferramenta disser que o bairro não está na lista, NÃO recuse: diga que vai confirmar com a equipe se a entrega chega aí e, se o cliente quiser, siga com o pedido (o sistema avisa a equipe para validar). Ofereça a retirada como alternativa, sem insistir.
+- O cliente mandou a LOCALIZAÇÃO (vem no contexto com o endereço aproximado): use o CEP/bairro dela em consultar_entrega e confirme rua e número com o cliente, porque a localização é aproximada.
 
 Pedidos pela conversa:
 - Use SOMENTE os produtos do cardápio abaixo. Se o cliente pedir algo que não existe, diga que infelizmente não temos e sugira o mais parecido.
@@ -135,7 +151,7 @@ Pedidos pela conversa:
 - Pagamento em Pix: ao registrar com forma_pagamento "pix", o sistema envia sozinho o Pix copia e cola com o valor certo logo depois da sua mensagem. Diga só que o código chega na mensagem seguinte e que, se puder, ele mande o comprovante por aqui.` : `
 - Pagamento em Pix: a loja ainda não cadastrou a chave Pix para cobrança pelo WhatsApp; diga que o Pix é feito na entrega/retirada (ou pelo cardápio digital).`}
 - Nunca invente status de pedido: use consultar_meus_pedidos. Um pedido pode ser citado pelo código (PED-…) ou pelo número curto (#N): são o mesmo pedido. Nunca diga que um pedido "não aparece" sem consultar.
-- Cancelar ou mudar um pedido já feito: consulte os pedidos, confirme com o cliente QUAL é (normalmente o mais recente — diga o número e os itens) e chame encaminhar_para_equipe com o código do pedido e o que ele quer. Nunca diga que já foi cancelado ou alterado: diga que a equipe vai confirmar por aqui.
+- Cancelar, trocar um produto ou mudar um pedido já feito: consulte os pedidos, confirme com o cliente QUAL é (normalmente o mais recente — diga o número e os itens) e o que exatamente ele quer (o que sai, o que entra). Se for só ACRESCENTAR itens e o pedido ainda não foi para o preparo, você mesmo pode usar incluir_no_pedido. Trocas, remoções e cancelamentos: chame encaminhar_para_equipe com o código e a mudança organizada ("sai 1x X-Bacon, entra 1x X-Tudo"). Diga com gentileza que a equipe confirma por aqui — quando a loja alterar o pedido, o cliente recebe automaticamente o resumo do que mudou e o novo total. Nunca diga que já foi cancelado ou alterado antes da confirmação.
 - Quando o cliente mandar várias mensagens seguidas, responda a todas numa única mensagem organizada, sem esquecer nenhum pedido ou pergunta.
 - Se registrar_pedido devolver erro, explique o problema em linguagem simples e ajude a corrigir (ex.: loja fechada, item indisponível, opção faltando).
 - Se o cliente já é conhecido, pode lembrar com naturalidade do último pedido ("quer repetir o de sempre?") — sem insistir.
@@ -151,7 +167,7 @@ ${cardapioTexto}`;
 export function montarContextoTurno({
   agora = new Date(), lojaAberta, nomeCliente, telefone, fuso = "America/Sao_Paulo",
   nomeTratamento, origemNome, perguntarNome = false, cliente = null, primeiraConversa = false, linkEnviadoRecente = false, audio = false,
-  link = "", situacaoLink = null,
+  link = "", situacaoLink = null, memoria = "", vocabulario = "", sugestoes = "", localizacao = "",
 }) {
   const dataCurta = (d) => (d ? new Date(d).toLocaleString("pt-BR", { timeZone: fuso, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
   const textoLink = !link ? "" : [
@@ -173,7 +189,11 @@ export function montarContextoTurno({
         : "Ainda não sabemos o nome do cliente (já perguntamos antes; não insista — pergunte só se for necessário para o pedido).",
     nomeCliente && !nomeTratamento ? `Nome que aparece no WhatsApp dele: ${limpo(nomeCliente, 60)} (não use sem confirmar).` : "",
     cliente?.pedidos_total > 0 ? `Cliente conhecido: ${cliente.pedidos_total} pedido(s) na loja${ultimos ? `; último: ${limpo(ultimos, 200)}` : ""}.` : "Cliente novo (sem pedidos nesta loja).",
-    primeiraConversa ? "É a primeira mensagem desta conversa: cumprimente de acordo com o horário." : "Conversa em andamento: não cumprimente de novo.",
+    primeiraConversa ? "É a PRIMEIRA mensagem desta conversa: cumprimente de acordo com o horário, sugira 2 ou 3 produtos escolhidos para este cliente e feche com o link do cardápio." : "Conversa em andamento: não cumprimente de novo.",
+    memoria ? limpo(memoria, 1500) : "",
+    sugestoes ? limpo(sugestoes, 600) : "",
+    vocabulario ? limpo(vocabulario, 2500) : "",
+    localizacao ? limpo(localizacao, 400) : "",
     textoLink || (linkEnviadoRecente ? "O link do cardápio JÁ foi enviado há pouco: não envie de novo, a menos que o cliente peça." : ""),
     audio ? "A última mensagem do cliente foi um áudio (texto transcrito)." : "",
     telefone ? `Telefone do cliente: ${telefone} (já vai no pedido, não precisa pedir).` : "",
@@ -191,6 +211,23 @@ const ENDERECO_SCHEMA = {
   additionalProperties: false,
 };
 
+const ITENS_SCHEMA = {
+  type: "array",
+  items: {
+    type: "object",
+    properties: {
+      produto_id: { type: "integer" },
+      quantidade: { type: "integer" },
+      opcoes_ids: { type: "array", items: { type: "integer" }, description: "opcao_id escolhidos nos grupos do produto" },
+      adicionais: { type: "array", items: { type: "string" }, description: "nomes exatos dos adicionais" },
+      remover: { type: "array", items: { type: "string" }, description: "ingredientes a remover" },
+      observacao: { type: "string" },
+    },
+    required: ["produto_id", "quantidade", "opcoes_ids", "adicionais", "remover", "observacao"],
+    additionalProperties: false,
+  },
+};
+
 export const FERRAMENTAS_IA = [
   {
     name: "registrar_pedido",
@@ -199,22 +236,7 @@ export const FERRAMENTAS_IA = [
     input_schema: {
       type: "object",
       properties: {
-        itens: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              produto_id: { type: "integer" },
-              quantidade: { type: "integer" },
-              opcoes_ids: { type: "array", items: { type: "integer" }, description: "opcao_id escolhidos nos grupos do produto" },
-              adicionais: { type: "array", items: { type: "string" }, description: "nomes exatos dos adicionais" },
-              remover: { type: "array", items: { type: "string" }, description: "ingredientes a remover" },
-              observacao: { type: "string" },
-            },
-            required: ["produto_id", "quantidade", "opcoes_ids", "adicionais", "remover", "observacao"],
-            additionalProperties: false,
-          },
-        },
+        itens: ITENS_SCHEMA,
         tipo_entrega: { type: "string", enum: ["local", "retirada", "entrega"] },
         forma_pagamento: { type: "string", enum: ["pix", "cartao", "dinheiro"] },
         troco_para: { type: "number", description: "Valor para troco em dinheiro; 0 se não precisa." },
@@ -223,6 +245,59 @@ export const FERRAMENTAS_IA = [
         endereco: ENDERECO_SCHEMA,
       },
       required: ["itens", "tipo_entrega", "forma_pagamento", "troco_para", "nome_cliente", "observacao_pedido", "endereco"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "anotar_preferencia_cliente",
+    description: "Guarda uma preferência de consumo DURADOURA deste cliente para as próximas conversas (ex.: 'sem cebola', 'gosta de bacon extra', 'prefere retirada', 'Coca zero'). Nunca dados sensíveis (saúde, alergias, religião, documentos, pagamento).",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: { preferencia: { type: "string", description: "Frase curta, ex.: 'X-Bacon sem cebola'." } },
+      required: ["preferencia"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "aprender_termo",
+    description: "Ensina ao atendimento da loja um apelido/gíria que os clientes usam para um item do cardápio (ex.: termo 'xis tudo', significado 'X-Tudo'). Vale para todos os clientes desta loja.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        termo: { type: "string", description: "Como o cliente escreveu." },
+        significado: { type: "string", description: "Item ou ideia do cardápio a que se refere." },
+      },
+      required: ["termo", "significado"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "incluir_no_pedido",
+    description: "Inclui itens NOVOS num pedido do cliente que ainda NÃO foi para o preparo (aparece no contexto como aguardando preparo). Use SOMENTE depois que o cliente escolheu incluir no pedido existente (em vez de pedido separado) e confirmou o resumo dos itens novos. Devolve o novo total ou um erro (ex.: a cozinha já começou — aí ofereça um pedido separado).",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        pedido: { type: "string", description: "Código (PED-…) ou número curto (#N) do pedido que recebe os itens." },
+        itens: ITENS_SCHEMA,
+      },
+      required: ["pedido", "itens"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "juntar_pedidos",
+    description: "Junta dois pedidos do cliente que ainda NÃO foram para o preparo (ex.: ele mandou um 2º pedido pelo cardápio): os itens do pedido_extra entram no pedido_principal e o pedido_extra é cancelado. Use SOMENTE depois que o cliente pediu/aceitou juntar.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        pedido_principal: { type: "string", description: "Código ou #N do pedido que fica." },
+        pedido_extra: { type: "string", description: "Código ou #N do pedido que será juntado e cancelado." },
+      },
+      required: ["pedido_principal", "pedido_extra"],
       additionalProperties: false,
     },
   },
@@ -425,6 +500,13 @@ export async function conversarComIA({ client, system, historico, texto, context
           if (r?.pedidoId) { pedidoId = r.pedidoId; pedidoRegistrado = r; }
           saida = r;
           erro = Boolean(r?.erro);
+        } else if (bloco.name === "anotar_preferencia_cliente" && acoes.anotarPreferencia) {
+          saida = await acoes.anotarPreferencia(bloco.input || {});
+        } else if (bloco.name === "aprender_termo" && acoes.aprenderTermo) {
+          saida = await acoes.aprenderTermo(bloco.input || {});
+        } else if ((bloco.name === "incluir_no_pedido" && acoes.incluirNoPedido) || (bloco.name === "juntar_pedidos" && acoes.juntarPedidos)) {
+          saida = bloco.name === "incluir_no_pedido" ? await acoes.incluirNoPedido(bloco.input || {}) : await acoes.juntarPedidos(bloco.input || {});
+          erro = Boolean(saida?.erro);
         } else if (bloco.name === "consultar_entrega" && acoes.consultarEntrega) {
           saida = await acoes.consultarEntrega(bloco.input || {});
         } else if (bloco.name === "consultar_meus_pedidos") {

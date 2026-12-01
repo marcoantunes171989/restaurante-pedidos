@@ -5,6 +5,7 @@ import { solicitarNavegacaoInterna } from './lib/historicoNavegacao'
 import { guardarPromptInstalacao, limparPromptInstalacao } from './lib/pwaInstallBridge'
 import { linkWhatsappDaUrl, abrirLinkWhatsapp } from './lib/linkWhatsapp'
 import BiometriaEnrollDialog from './components/BiometriaEnrollDialog.jsx'
+import { sessaoEntreAbas } from './lib/sessaoEntreAbas'
 
 // Cada porta de entrada baixa só o que usa: site, sistema ou cardápio.
 const App = lazy(() => import('./App.jsx'))
@@ -305,11 +306,20 @@ const linkDoWhatsapp = linkWhatsappDaUrl(window.location.pathname)
 if (linkDoWhatsapp) {
   abrirLinkWhatsapp(linkDoWhatsapp)
 } else {
-  createRoot(document.getElementById('root')).render(
+  const renderizar = () => createRoot(document.getElementById('root')).render(
     <StrictMode>
       <RootErrorBoundary>
         <Root />
       </RootErrorBoundary>
     </StrictMode>,
   )
+  // Login compartilhado entre abas (ver lib/sessaoEntreAbas.js): esta aba
+  // passa a responder às abas novas e, se ela mesma for nova (sem marcador),
+  // pede a sessão às outras antes de montar o app — espera curta e só quando
+  // há JWT guardado. O cardápio público não participa.
+  if (/^\/cardapio(\/|$)/.test(window.location.pathname)) {
+    renderizar()
+  } else {
+    sessaoEntreAbas().recuperarSessao().catch(() => false).finally(renderizar)
+  }
 }

@@ -177,6 +177,7 @@ import TabletMobileCartBar from "./components/tablet/TabletMobileCartBar";
 import TabletOrderTrackingDrawer from "./components/tablet/TabletOrderTrackingDrawer";
 import PainelDetalhe from "./components/ModalCentral.jsx";
 import { marcarCargaInicial } from "./lib/tempoReal.js";
+import { sessaoEntreAbas } from "./lib/sessaoEntreAbas.js";
 import preguicoso from "./components/preguicoso.jsx";
 import { CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, History, Unlock, Smartphone, Globe, Trash2, RefreshCw, Pencil, Scale, Compass, Monitor, Shuffle, PanelLeftClose } from "lucide-react";
 
@@ -2075,6 +2076,8 @@ export default function RestaurantePedidoApp() {
       if (usandoSupabaseAuth()) {
         try { await logoutSupabaseAuth(); } catch { /* ignore */ }
       }
+      // Sair numa aba desloga todas as abas do sistema neste navegador.
+      sessaoEntreAbas().avisarSaida();
       setTableNumber("");
       setLoginForm({ email: "", password: "" });
       setAdminSection("dashboard");

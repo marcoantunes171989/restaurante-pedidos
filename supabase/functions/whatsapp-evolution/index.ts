@@ -30,7 +30,7 @@ import {
   nomeInstancia, lojaDaInstancia, normalizarTelefone, telefoneDoPedido, totalItens,
   previaMensagem, limparModelos, limparRespostasRapidas, novoCodigoLink,
   statusNormalizado, pedidoDaMensagem, textoPedidoConfirmado,
-  pedidoAguardandoPagamento, textoLembretePagamento, rotuloPedido,
+  pedidoAguardandoPagamento, textoLembretePagamento, rotuloPedido, categoriaMidia, ehMenuRobo,
 } from "./robo.js";
 import {
   nomeDitoNaMensagem, nomeComoResposta, nomeDeTratamento, linkRecente, contemLinkCardapio, formatarWhatsapp,
@@ -48,6 +48,12 @@ import { avaliarEntrega, regrasEntrega, textoRegrasEntrega } from "./entrega.js"
 import { gerarPixCopiaECola, textoPix, normalizarChavePix } from "./pix.js";
 import { criarAsaas, copiaEColaDoQr, lerWebhookAsaas, valorConfere, textoPagamentoConfirmado, ErroAsaas } from "./asaas.js";
 import { criarEvolution, qrDaResposta, ErroEvolution } from "./evolution.js";
+import { pedidoJuntavel, pedidosEmAberto, acharPedido, marcarIncluidos, contextoPedidosAbertos } from "./juntar.js";
+import {
+  juntarPreferencia, juntarTermo, textoMemoriaCliente, textoVocabulario, textoSugestoes,
+  diferencaItens, mudancaFeitaPeloWhatsapp, textoPedidoAlterado,
+} from "./memoria.js";
+import { enderecoDaLocalizacao, enderecoEmLinha } from "./localizacao.js";
 
 const env = (k: string) => Deno.env.get(k) || "";
 const SUPABASE_URL = env("SUPABASE_URL");
@@ -154,7 +160,14 @@ async function enviar(cfg: { loja_id: number; instancia: string; ritmo?: string 
   const destino = conversa.jid.endsWith("@s.whatsapp.net") ? (conversa.telefone || conversa.jid) : conversa.jid;
   // "digitando…" proporcional ao tamanho (parece uma pessoa escrevendo); avisos e atendente saem mais rápido.
   const delay = (origem === "ia" || origem === "robo") && !cru ? tempoDigitando(texto, cfg.ritmo) : 1000;
-  const r = await evolution().enviarTexto(cfg.instancia, destino, texto, { delay });
+  let r;
+  try {
+    r = await evolution().enviarTexto(cfg.instancia, destino, texto, { delay });
+  } catch (e) {
+    // WhatsApp/servidor fora do ar: marca para a recuperação reenviar (migration 253).
+    if (linha?.id) await admin.from("tab_whatsapp_mensagem").update({ envio_falhou_em: new Date().toISOString() }).eq("id", linha.id).then(() => null, () => null);
+    throw e;
+  }
   const idEvo = r?.key?.id;
   if (linha?.id && idEvo) await admin.from("tab_whatsapp_mensagem").update({ evolution_id: idEvo }).eq("id", linha.id);
   if (contemLinkCardapio(texto)) {
@@ -278,7 +291,7 @@ async function eventoPedido(body: { pedido_id?: string; loja_id?: number; status
   const status = statusNormalizado(String(body.status || ""));
   if (!lojaId || !pedidoId || !status) return json({ ok: false, motivo: "payload" }, 400);
   const cfg = await lerConfig(lojaId);
-  if (!cfg || cfg.status !== "conectado" || !cfg.avisos_ativos) return json({ ok: true, ignorado: "whatsapp desligado" });
+  if (!cfg || (cfg.status !== "conectado" && !cfg.numero_conectado) || !cfg.avisos_ativos) return json({ ok: true, ignorado: "whatsapp desligado" });
 
   const { data: pedido } = await admin.from("tab_pedidos").select("*").eq("id", pedidoId).eq("loja_id", lojaId).maybeSingle();
   if (!pedido) return json({ ok: true, ignorado: "pedido" });
@@ -310,7 +323,17 @@ async function webhookEvolution(req: Request, url: URL) {
   if (!ev || (ev.instancia && ev.instancia !== instancia)) return json({ ok: true, ignorado: true });
   const cfg = await lerConfig(lojaId);
   if (!cfg || cfg.instancia !== instancia) return json({ ok: true, ignorado: "sem config" });
+  return await processarEvento(lojaId, instancia, cfg, ev);
+}
 
+// Opções da recuperação (migration 253): mensagem que chegou atrasada (servidor,
+// internet ou WhatsApp fora do ar), só registrar (não é a última do cliente) ou
+// mensagem já registrada que ficou sem resposta.
+type OpcoesEvento = { recuperacao?: boolean; soRegistrar?: boolean; existente?: { id: number; texto: string } | null };
+
+// Processa um evento da Evolution: webhook ao vivo OU mensagem recuperada.
+// deno-lint-ignore no-explicit-any
+async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: any, opts: OpcoesEvento = {}) {
   if (ev.tipo === "qrcode") {
     // QR novo gerado pela própria Evolution: o painel lê daqui (não chama /connect,
     // que recriaria a sessão no meio do pareamento).
@@ -354,15 +377,28 @@ async function webhookEvolution(req: Request, url: URL) {
   }
 
   // Áudio: transcreve (se houver serviço de transcrição configurado) e segue como texto escrito.
-  let texto = ev.texto;
-  let audio = false;
-  if (ev.semTexto && /audio|ptt/i.test(ev.midia || "")) {
+  const textoExistente = String(opts.existente?.texto || "");
+  let texto = opts.existente ? textoExistente.replace(/^🎤 /, "").replace(/^\[.*\]$|^📍 Localização compartilhada$/, "") : ev.texto;
+  let audio = Boolean(opts.existente && /^🎤 /.test(textoExistente));
+  if (!opts.existente && ev.semTexto && /audio|ptt/i.test(ev.midia || "")) {
     const transcrito = await transcreverMensagem(instancia, ev);
     if (transcrito) { texto = transcrito; audio = true; }
   }
+  // Localização: vira endereço aproximado (OpenStreetMap) para conferir a entrega —
+  // nunca mais "não consegui ouvir o áudio".
+  let enderecoLocal: Awaited<ReturnType<typeof enderecoDaLocalizacao>> = null;
+  if (ev.localizacao && !opts.existente) {
+    enderecoLocal = await enderecoDaLocalizacao(ev.localizacao);
+    if (!texto) {
+      const linhaEnd = enderecoLocal ? enderecoEmLinha(enderecoLocal) : String(ev.localizacao.endereco || ev.localizacao.nome || "");
+      texto = `📍 Localização enviada${linhaEnd ? `: ${linhaEnd}` : ""}`;
+    }
+  }
+  // Reação, enquete, mensagem interativa/de sistema: não pede resposta (nem é registrada).
+  if (!texto && !opts.existente && categoriaMidia(ev.midia) === "ignorar") return json({ ok: true, ignorado: "tipo sem conteúdo" });
   const semConteudo = !texto;
 
-  const nova = await registrarMensagem({
+  const nova = opts.existente ? { id: opts.existente.id } : await registrarMensagem({
     loja_id: lojaId, conversa_id: conversa.id, direcao: "entrada", origem: "cliente",
     texto: audio ? `🎤 ${texto}` : (texto || (ev.localizacao ? "📍 Localização compartilhada" : `[${ev.midia || "mídia"}]`)), evolution_id: ev.id || null,
   });
@@ -376,26 +412,27 @@ async function webhookEvolution(req: Request, url: URL) {
   const agora = new Date();
   const anterior = conversa.ultima_msg_em;
   let primeiraConversa = !anterior || conversa.criado_em === anterior;
-  await admin.from("tab_whatsapp_conversa").update({ ultima_msg_em: agora.toISOString() }).eq("id", conversa.id);
+  if (!opts.existente) await admin.from("tab_whatsapp_conversa").update({ ultima_msg_em: agora.toISOString() }).eq("id", conversa.id);
   // Cliente voltou a falar: libera um novo lembrete de inatividade numa próxima pausa
   // (migration 252; separado do update acima para não quebrar sem a coluna).
   if (conversa.lembrete_enviado_em) await admin.from("tab_whatsapp_conversa").update({ lembrete_enviado_em: null }).eq("id", conversa.id);
 
   if (cfg.status !== "conectado") await gravarConfig(lojaId, { status: "conectado" });
+  if (opts.soRegistrar) return json({ ok: true, registrado: true });
   if (!cfg.robo_ativo || roboPausado(conversa, agora)) return json({ ok: true, silencioso: true });
 
   // Cliente que manda várias mensagens seguidas ("Oi" + "Boa noite"): espera um
   // instante e responde UMA vez, juntando tudo. Se chegou mensagem mais nova,
   // quem responde é o processamento dela.
-  await new Promise((r) => setTimeout(r, AGRUPAR_MS_FIXO || ritmoDe(cfg.ritmo).agruparMs));
+  if (!opts.recuperacao) await new Promise((r) => setTimeout(r, AGRUPAR_MS_FIXO || ritmoDe(cfg.ritmo).agruparMs));
   const { data: maisNova } = await admin.from("tab_whatsapp_mensagem").select("id")
     .eq("conversa_id", conversa.id).eq("direcao", "entrada").gt("id", nova.id).limit(1).maybeSingle();
   if (maisNova) return json({ ok: true, agrupado: true });
-  const { data: ultimaSaida } = await admin.from("tab_whatsapp_mensagem").select("id")
+  const { data: ultimaSaida } = await admin.from("tab_whatsapp_mensagem").select("id, texto")
     .eq("conversa_id", conversa.id).eq("direcao", "saida").lt("id", nova.id).order("id", { ascending: false }).limit(1).maybeSingle();
   const { data: pendentes } = await admin.from("tab_whatsapp_mensagem").select("id, texto")
     .eq("conversa_id", conversa.id).eq("direcao", "entrada").lt("id", nova.id).gt("id", ultimaSaida?.id || 0)
-    .gte("criado_em", new Date(agora.getTime() - 5 * 60_000).toISOString()).order("id");
+    .gte("criado_em", new Date(agora.getTime() - (opts.recuperacao ? 3 * 3600_000 : 5 * 60_000)).toISOString()).order("id");
   const anteriores = (pendentes || []).map((m: { texto: string }) => String(m.texto || "").replace(/^🎤 /, "")).filter((t: string) => t && !/^\[.*\]$/.test(t));
   // Conversa recarregada: outro processamento pode ter salvo histórico/nome nesse meio tempo.
   const { data: conversaAtual } = await admin.from("tab_whatsapp_conversa").select("*").eq("id", conversa.id).maybeSingle();
@@ -418,6 +455,13 @@ async function webhookEvolution(req: Request, url: URL) {
   let nome = nomeDeTratamento({ conversa, cliente });
   const origemNome = conversa.nome_preferido ? "preferido" : nome ? "cadastro" : null;
   const linkJaFoi = linkRecente(conversa, agora);
+  // Pedidos deste cliente que ainda podem receber itens (juntar pedidos, migration 253).
+  const pedidosCliente = telPedido ? await pedidosDoCliente(lojaId, telPedido) : [];
+  const abertos = pedidosEmAberto(pedidosCliente, agora);
+  // Mensagem que chegou atrasada (servidor/internet/WhatsApp fora do ar): pede desculpas.
+  if (opts.recuperacao && !usarIA) {
+    await enviar(cfg, conversa, `Oi${nome ? `, ${nome}` : ""}! Desculpe a demora para responder 🙏 Tivemos uma instabilidade aqui, mas já estou com a sua mensagem.`, "robo");
+  }
 
   // Como o cliente quer ser chamado: grava na conversa e, se ele ainda não tem cadastro, cria no CRM da loja.
   const salvarNome = async (n: string) => {
@@ -440,7 +484,9 @@ async function webhookEvolution(req: Request, url: URL) {
   const nomeAntes = nome;
   if (nomeDito && nomeDito !== nome) await salvarNome(nomeDito);
 
-  const intencao = detectarIntencao(texto);
+  // "1"/"2"/"3" só são atalhos do menu do robô se o menu foi a última mensagem enviada
+  // (antes: o "3" de "comer aqui" virava "chamar atendente").
+  const intencao = detectarIntencao(texto, { menuRobo: !usarIA || ehMenuRobo(ultimaSaida?.texto) });
   if (intencao === "atendente") {
     await admin.from("tab_whatsapp_conversa").update({ humano_ate: pausaAte(agora), precisa_equipe: true, precisa_equipe_motivo: "Cliente pediu para falar com uma pessoa", precisa_equipe_em: agora.toISOString() }).eq("id", conversa.id);
     await enviar(cfg, conversa, textoChamandoEquipe(nome), "robo");
@@ -459,9 +505,11 @@ async function webhookEvolution(req: Request, url: URL) {
     }
   }
   if (semConteudo) {
-    const resposta = /audio|ptt/i.test(ev.midia || "") ? textoAudioSemTranscricao(nome)
-      : /image|video|sticker/i.test(ev.midia || "") ? textoImagemRecebida(nome)
-      : textoAudioSemTranscricao(nome);
+    const cat = categoriaMidia(ev.midia);
+    if (cat === "ignorar") return json({ ok: true, ignorado: "tipo sem conteúdo" });
+    const resposta = cat === "audio" ? textoAudioSemTranscricao(nome)
+      : cat === "imagem" || cat === "documento" ? textoImagemRecebida(nome)
+      : `Recebi${nome ? `, ${nome}` : ""}! 😊 Me conta por escrito como posso te ajudar?`;
     await enviar(cfg, conversa, resposta, "robo");
     return json({ ok: true });
   }
@@ -472,7 +520,8 @@ async function webhookEvolution(req: Request, url: URL) {
   const idDoResumo = anteriores.length === 0 ? pedidoDaMensagem(texto) : null;
   if (idDoResumo) {
     const { data: ped } = await admin.from("tab_pedidos").select("id, status, cliente_telefone").eq("id", idDoResumo).eq("loja_id", lojaId).maybeSingle();
-    if (ped) {
+    // Já existe OUTRO pedido aguardando preparo: com IA, ela confirma e pergunta se junta.
+    if (ped && !(usarIA && abertos.some((p: { id: string }) => p.id !== ped.id))) {
       // O aviso automático de "pedido recebido" costuma chegar segundos antes deste
       // resumo: não manda uma segunda confirmação quase igual.
       const { data: avisoRecente } = await admin.from("tab_whatsapp_aviso_enviado").select("enviado_em")
@@ -487,6 +536,15 @@ async function webhookEvolution(req: Request, url: URL) {
 
   // ── robô SEM IA (respostas prontas, humanizadas) ───────────
   if (!usarIA) {
+    if (ev.localizacao) {
+      const av = await avaliarEntrega({ cfg: loja?.config_externo || {}, endereco: enderecoLocal || {} });
+      const linhaEnd = enderecoLocal ? enderecoEmLinha(enderecoLocal) : "";
+      const sobre = av.atende === true ? `Entregamos aí! 🛵 Taxa de entrega: *${Number(av.taxa || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}*.`
+        : "Vou pedir para a nossa equipe confirmar se a entrega chega aí e já te retorno por aqui. 🙏";
+      if (av.atende !== true) await marcarEquipe(`Cliente mandou a localização${linhaEnd ? ` (${linhaEnd})` : ""} — confirmar se entregamos lá`);
+      await enviar(cfg, conversa, [`📍 Recebi sua localização${linhaEnd ? `: *${linhaEnd}*` : ""}.`, sobre, link && !linkJaFoi ? `Pode fazer seu pedido por aqui:\n${link}` : ""].filter(Boolean).join("\n\n"), "robo");
+      return json({ ok: true, localizacao: true });
+    }
     if (nomeDito && nomeDito !== nomeAntes) {
       const respondeuPergunta = Boolean(conversa.nome_perguntado_em) && !nomeAntes;
       await enviar(cfg, conversa, respondeuPergunta ? textoNomeRegistrado(nomeDito, { link, mostrarLink: !linkJaFoi }) : textoNomeAlterado(nomeDito), "robo");
@@ -505,7 +563,8 @@ async function webhookEvolution(req: Request, url: URL) {
     if (intencao === "saudacao" || !recente || primeiraConversa) {
       const perguntarNome = !nome && !conversa.nome_perguntado_em;
       if (perguntarNome) await admin.from("tab_whatsapp_conversa").update({ nome_perguntado_em: agora.toISOString() }).eq("id", conversa.id);
-      await enviar(cfg, conversa, boasVindasRobo({ loja, nome, link, mostrarLink: !linkJaFoi, perguntarNome, mensagem: cfg.mensagem_boas_vindas, agora }), "robo");
+      const sugestoesRobo = primeiraConversa ? (await maisPedidosDaLoja(lojaId)).slice(0, 3) : [];
+      await enviar(cfg, conversa, boasVindasRobo({ loja, nome, link, mostrarLink: !linkJaFoi || primeiraConversa, perguntarNome, mensagem: cfg.mensagem_boas_vindas, agora, sugestoes: sugestoesRobo }), "robo");
       return json({ ok: true });
     }
     if (/^(ok|okay|obrigad|valeu|vlw|blz|beleza|show|certo|perfeito|combinado|👍|🙏)/i.test(String(texto).trim())) {
@@ -544,7 +603,7 @@ async function webhookEvolution(req: Request, url: URL) {
   // O resumo do cardápio ("*PEDIDO PED-…*") veio junto com outras mensagens (não foi a
   // última): a IA precisa saber que o pedido EXISTE e em que pé está.
   let textoResumoAnterior = "";
-  const idResumoAnterior = idDoResumo ? null : [...anteriores, texto].map((t: string) => pedidoDaMensagem(t)).find(Boolean);
+  const idResumoAnterior = [...anteriores, texto].map((t: string) => pedidoDaMensagem(t)).find(Boolean);
   if (idResumoAnterior) {
     const { data: pr } = await admin.from("tab_pedidos").select("*").eq("id", idResumoAnterior).eq("loja_id", lojaId).maybeSingle();
     if (pr) {
@@ -553,6 +612,19 @@ async function webhookEvolution(req: Request, url: URL) {
   }
   let pixParaEnviar: { pedidoId: string; numero: string; valor: number } | null = null;
   const historico = historicoAtual(conversa, agora);
+  // O que a IA já aprendeu deste cliente e o vocabulário da loja (migration 254).
+  const { data: memoriaCli } = telPedido
+    ? await admin.from("tab_whatsapp_cliente_memoria").select("preferencias").eq("loja_id", lojaId).eq("telefone", telPedido).maybeSingle()
+    : { data: null };
+  const primeiroContato = primeiraConversa || historico.length === 0;
+  const textoSug = primeiroContato
+    ? textoSugestoes({ maisPedidos: await maisPedidosDaLoja(lojaId), ultimoPedido: Array.isArray(cliente?.ultimo_pedido_itens) ? cliente.ultimo_pedido_itens : [] })
+    : "";
+  const textoLocal = ev.localizacao
+    ? (enderecoLocal
+      ? `O cliente mandou a LOCALIZAÇÃO. Endereço aproximado: ${enderecoEmLinha(enderecoLocal)}. Use esse CEP/bairro em consultar_entrega e confirme rua e número com ele (a localização é aproximada).`
+      : "O cliente mandou a LOCALIZAÇÃO, mas não consegui identificar o endereço: peça o CEP com gentileza.")
+    : "";
   const perguntarNome = !nome && !conversa.nome_perguntado_em;
   if (perguntarNome) await admin.from("tab_whatsapp_conversa").update({ nome_perguntado_em: agora.toISOString() }).eq("id", conversa.id);
 
@@ -569,12 +641,15 @@ async function webhookEvolution(req: Request, url: URL) {
       if (!itens.length) return { erro: "Nenhum item válido no pedido." };
       const entrega = inp.tipo_entrega === "entrega";
       let taxa = 0;
+      let validarEndereco = false;
       if (entrega) {
         const av = await avaliarEntrega({ cfg: cfgExt, endereco: inp.endereco || {} });
-        if (av.atende === false) return { erro: av.instrucao };
+        // CEP não localizado / bairro fora da lista: segue, e a equipe confere pessoalmente.
+        if (av.atende === false && !av.validar_com_equipe) return { erro: av.instrucao };
+        validarEndereco = Boolean(av.validar_com_equipe);
         taxa = regras.taxa;
       }
-      const obsBase = [String(inp.observacao_pedido || "").trim(), taxa > 0 ? `Taxa de entrega ${taxa.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}` : ""].filter(Boolean).join(" · ");
+      const obsBase = [validarEndereco ? "⚠ Endereço a confirmar pela equipe" : "", String(inp.observacao_pedido || "").trim(), taxa > 0 ? `Taxa de entrega ${taxa.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}` : ""].filter(Boolean).join(" · ");
       const comum = {
         p_loja_id: lojaId, p_itens: itens, p_comanda: `EXT-${telPedido.slice(-6)}`,
         p_cliente: String(inp.nome_cliente || nome || ev.nome || "Cliente").slice(0, 80), p_telefone: telPedido,
@@ -597,6 +672,7 @@ async function webhookEvolution(req: Request, url: URL) {
       // observação "Pedido via WhatsApp" — tab_pedidos não aceita UPDATE direto.
       const { data: ped } = await admin.from("tab_pedidos").select("*").eq("id", pedidoId).maybeSingle();
       const numero = rotuloPedido(ped || { id: pedidoId });
+      if (validarEndereco) await marcarEquipe(`Confirmar o endereço de entrega do pedido ${numero}: ${enderecoEmTexto(inp.endereco)} (CEP não localizado ou bairro fora da lista)`);
       const subtotal = totalItens(ped?.itens);
       const total = Math.round((subtotal + taxa) * 100) / 100;
       if (inp.forma_pagamento === "pix" && pixAutomatico && total > 0) pixParaEnviar = { pedidoId, numero, valor: total };
@@ -613,6 +689,79 @@ async function webhookEvolution(req: Request, url: URL) {
       // Código (PED-…) E número curto (#N): o cliente pode citar qualquer um dos dois.
       const lista = (Array.isArray(data) ? data : []).slice(0, 5).map((p: any) => ({ codigo: p.id, numero: rotuloPedido(p), status: p.status, pago: p.status_pagamento === "pago", criado_em: p.criado_em, itens: (p.itens || []).map((i: any) => `${i.quantity}x ${i.name}`) }));
       return { pedidos: lista, observacao: "Do mais recente para o mais antigo. O cliente pode citar o pedido pelo código (PED-…) ou pelo número curto (#N) — são o mesmo pedido." };
+    },
+    anotarPreferencia: async (inp: { preferencia?: string }) => {
+      if (!telPedido) return { ok: false, motivo: "Sem telefone do cliente." };
+      const { data: m } = await admin.from("tab_whatsapp_cliente_memoria").select("preferencias").eq("loja_id", lojaId).eq("telefone", telPedido).maybeSingle();
+      const r = juntarPreferencia(m?.preferencias, inp?.preferencia);
+      if (!r.aceita) return { ok: false, motivo: "Preferência vazia ou com dado sensível — não anotada." };
+      const { error } = await admin.from("tab_whatsapp_cliente_memoria").upsert({ loja_id: lojaId, telefone: telPedido, preferencias: r.lista, atualizado_em: new Date().toISOString() });
+      return error ? { ok: false, motivo: "Não foi possível anotar agora." } : { ok: true, instrucao: "Anotado. Não comente com o cliente que anotou; siga a conversa." };
+    },
+    aprenderTermo: async (inp: { termo?: string; significado?: string }) => {
+      const { data: c } = await admin.from("tab_whatsapp_config").select("vocabulario").eq("loja_id", lojaId).maybeSingle();
+      const r = juntarTermo(c?.vocabulario, inp?.termo, inp?.significado);
+      if (!r.aceito) return { ok: false, motivo: "Termo inválido." };
+      const { error } = await admin.from("tab_whatsapp_config").update({ vocabulario: r.vocab }).eq("loja_id", lojaId);
+      return error ? { ok: false, motivo: "Não foi possível guardar agora." } : { ok: true, instrucao: "Aprendido. Siga a conversa sem comentar." };
+    },
+    incluirNoPedido: async (inp: { pedido?: string; itens?: unknown[] }) => {
+      if (!telPedido) return { erro: "Não identifiquei o telefone deste WhatsApp. Ofereça um pedido separado pelo cardápio: " + link };
+      if (!textoTurno.split("\n").some((linha) => clienteConfirmou(linha))) {
+        return { erro: "O cliente ainda não confirmou. Mostre o resumo dos itens novos (com preços) e pergunte se pode incluir no pedido. Inclua só depois do sim." };
+      }
+      const itens = itensParaRpc(inp.itens);
+      if (!itens.length) return { erro: "Nenhum item válido." };
+      const ped = acharPedido(await pedidosDoCliente(lojaId, telPedido), inp.pedido);
+      if (!ped) return { erro: "Não encontrei esse pedido entre os pedidos recentes deste cliente. Use consultar_meus_pedidos ou ofereça um pedido separado." };
+      const pode = pedidoJuntavel(ped);
+      if (!pode.ok) return { erro: `${pode.motivo} Ofereça fazer um pedido separado.` };
+      if (await temCobrancaPix(ped.id)) return { erro: `O pedido ${rotuloPedido(ped)} já tem um Pix gerado — para não confundir o pagamento, ofereça um pedido separado.` };
+      const { data: novos, error } = await admin.rpc("whatsapp_precificar_itens", { p_loja_id: lojaId, p_itens: itens, p_telefone: telPedido });
+      if (error) return { erro: String(error.message || "Não foi possível calcular os itens.").replace(/^PPV2:\s*/, "") };
+      const atualizado = await gravarItensPedido(lojaId, ped, [...(ped.itens || []), ...marcarIncluidos(novos)]);
+      if (!atualizado) return { erro: `O pedido ${rotuloPedido(ped)} acabou de mudar (a cozinha pode ter começado). Ofereça um pedido separado.` };
+      await marcarEquipe(`Itens incluídos pelo WhatsApp no pedido ${rotuloPedido(ped)} — conferir na cozinha`);
+      return {
+        ok: true, pedido: rotuloPedido(atualizado), codigo: atualizado.id,
+        // deno-lint-ignore no-explicit-any
+        itens_incluidos: (novos || []).map((i: any) => `${i.quantity}x ${i.name} (R$ ${Number(i.price).toFixed(2)} cada)`),
+        acrescimo: totalItens(novos), total_dos_itens: totalItens(atualizado.itens),
+        instrucao: "Confirme que os itens entraram no MESMO pedido (chega tudo junto), mostre o acréscimo e o novo total dos itens; a taxa de entrega, se houver, continua a mesma.",
+      };
+    },
+    juntarPedidos: async (inp: { pedido_principal?: string; pedido_extra?: string }) => {
+      if (!telPedido) return { erro: "Não identifiquei o telefone deste WhatsApp." };
+      const lista = await pedidosDoCliente(lojaId, telPedido);
+      const principal = acharPedido(lista, inp.pedido_principal);
+      const extra = acharPedido(lista, inp.pedido_extra);
+      if (!principal || !extra) return { erro: "Não encontrei os dois pedidos entre os pedidos recentes deste cliente." };
+      if (principal.id === extra.id) return { erro: "São o mesmo pedido." };
+      for (const p of [principal, extra]) {
+        const pode = pedidoJuntavel(p);
+        if (!pode.ok) return { erro: `${pode.motivo} Os pedidos continuam separados.` };
+        if (await temCobrancaPix(p.id)) return { erro: `O pedido ${rotuloPedido(p)} já tem um Pix gerado — melhor manter separados.` };
+      }
+      const atualizado = await gravarItensPedido(lojaId, principal, [...(principal.itens || []), ...marcarIncluidos(extra.itens)]);
+      if (!atualizado) return { erro: "Um dos pedidos acabou de mudar (a cozinha pode ter começado). Os pedidos continuam separados." };
+      // Cancela o 2º sem mandar ao cliente o aviso de "cancelado" (foi ele quem pediu para juntar).
+      await admin.from("tab_whatsapp_aviso_enviado").insert({ pedido_id: extra.id, status: "cancelado", loja_id: lojaId }).then(() => null, () => null);
+      const { data: cancelado } = await admin.from("tab_pedidos")
+        .update({ status: "cancelado", motivo_cancelamento: `Juntado ao pedido ${rotuloPedido(principal)} pelo WhatsApp` })
+        .eq("id", extra.id).eq("loja_id", lojaId).in("status", ["pendente", "recebido"]).eq("atualizado_em", extra.atualizado_em)
+        .select("id").maybeSingle();
+      if (!cancelado) {
+        // O 2º pedido mudou no meio do caminho: desfaz a inclusão.
+        await admin.from("tab_pedidos").update({ itens: principal.itens }).eq("id", principal.id).eq("atualizado_em", atualizado.atualizado_em);
+        await admin.from("tab_whatsapp_aviso_enviado").delete().eq("pedido_id", extra.id).eq("status", "cancelado");
+        return { erro: "O 2º pedido acabou de mudar (a cozinha pode ter começado). Os pedidos continuam separados." };
+      }
+      await marcarEquipe(`Pedidos juntados pelo WhatsApp: os itens do ${rotuloPedido(extra)} foram para o ${rotuloPedido(principal)} (o ${rotuloPedido(extra)} foi cancelado)`);
+      return {
+        ok: true, pedido: rotuloPedido(atualizado), codigo: atualizado.id, cancelado: rotuloPedido(extra),
+        total_dos_itens: totalItens(atualizado.itens),
+        instrucao: `Confirme que juntou tudo no pedido ${rotuloPedido(atualizado)} (chega tudo junto) e que o ${rotuloPedido(extra)} foi cancelado para não duplicar. Mostre o novo total dos itens.`,
+      };
     },
     chamarAtendente: async (inp: { motivo?: string }) => {
       await admin.from("tab_whatsapp_conversa").update({ humano_ate: pausaAte(agora) }).eq("id", conversa.id);
@@ -651,10 +800,14 @@ async function webhookEvolution(req: Request, url: URL) {
           agora, nomeCliente: ev.nome, telefone: telPedido, nomeTratamento: nome, origemNome, perguntarNome,
           cliente, primeiraConversa: primeiraConversa || historico.length === 0, linkEnviadoRecente: linkJaFoi, audio,
           link, situacaoLink: estadoLink,
+          memoria: textoMemoriaCliente(memoriaCli?.preferencias), vocabulario: textoVocabulario(cfg.vocabulario),
+          sugestoes: textoSug, localizacao: textoLocal,
         }),
         nomeDito && nomeDito !== nomeAntes ? `O cliente acabou de dizer como quer ser chamado: ${nomeDito} (já registrado — confirme com naturalidade).` : "",
         equipeJaAvisada ? `A equipe da loja JÁ foi avisada sobre: "${String(conversa.precisa_equipe_motivo || "").slice(0, 200)}". Não chame encaminhar_para_equipe de novo para ESSE assunto, não peça desculpas por ele e não repita o aviso. Se o cliente trouxer um assunto NOVO (ex.: cancelar ou mudar um pedido, uma reclamação), chame encaminhar_para_equipe normalmente para o assunto novo.` : "",
         textoResumoAnterior,
+        contextoPedidosAbertos(abertos),
+        opts.recuperacao ? "ATENÇÃO: esta(s) mensagem(ns) do cliente chegou(aram) com ATRASO — o sistema ficou fora do ar por alguns minutos. Comece pedindo desculpas pela demora em UMA frase curta e educada e responda TUDO o que ele pediu." : "",
         totalMensagens > 1 ? `O cliente mandou ${totalMensagens} mensagens seguidas (numeradas, em ordem). Leia TODAS e responda numa única mensagem organizada que atenda CADA pedido ou pergunta — se forem assuntos diferentes, trate um por um, em blocos curtos. Não ignore nenhuma; se uma contradiz a outra, vale a mais recente.` : "",
         primeiraConversa && cfg.mensagem_boas_vindas ? `Mensagem de boas-vindas definida pela loja (use a ideia, com suas palavras): ${String(cfg.mensagem_boas_vindas).slice(0, 300)}` : "",
       ].filter(Boolean).join("\n"),
@@ -691,6 +844,205 @@ async function webhookEvolution(req: Request, url: URL) {
   const novoHistorico = resultado.pedidoId ? [] : acrescentarHistorico(historico, { role: "user", content: textoTurno }, { role: "assistant", content: resposta });
   await admin.from("tab_whatsapp_conversa").update({ historico: novoHistorico }).eq("id", conversa.id);
   return json({ ok: true, ia: true });
+}
+
+// ── pedidos do cliente / juntar pedidos (migration 253) ──────
+async function pedidosDoCliente(lojaId: number, telefone: string) {
+  const { data } = await admin.from("tab_pedidos")
+    .select("id, numero, status, status_pagamento, itens, criado_em, atualizado_em, cliente_telefone")
+    .eq("loja_id", lojaId).eq("cliente_telefone", telefone)
+    .gte("criado_em", new Date(Date.now() - 6 * 3600_000).toISOString())
+    .order("criado_em", { ascending: false }).limit(10);
+  return data || [];
+}
+async function temCobrancaPix(pedidoId: string) {
+  const { data } = await admin.from("tab_whatsapp_cobranca").select("id").eq("pedido_id", pedidoId).limit(1).maybeSingle();
+  return Boolean(data);
+}
+// Grava os itens SÓ se o pedido continua como foi lido: ninguém mexeu (atualizado_em),
+// ainda aguardando preparo e não pago. Devolve null se mudou no meio do caminho.
+// deno-lint-ignore no-explicit-any
+async function gravarItensPedido(lojaId: number, ped: any, itens: unknown[]) {
+  const { data, error } = await admin.from("tab_pedidos").update({ itens })
+    .eq("id", ped.id).eq("loja_id", lojaId).in("status", ["pendente", "recebido"])
+    .or("status_pagamento.is.null,status_pagamento.neq.pago").eq("atualizado_em", ped.atualizado_em)
+    .select("id, numero, status, status_pagamento, itens, criado_em, atualizado_em").maybeSingle();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+// ── recuperação (migration 253): nenhum cliente sem resposta ──
+// Chamada a cada 2 min pelo pg_cron. Para cada loja com WhatsApp conectado:
+//  1) reenvia respostas/avisos que não saíram (WhatsApp fora do ar) nos últimos 60 min;
+//  2) busca na Evolution as mensagens recebidas nas últimas 3 h que não chegaram pelo
+//     webhook (servidor/internet fora) e responde, pedindo desculpas pela demora;
+//  3) responde mensagens que chegaram mas ficaram sem resposta (entre 3 e 60 min).
+const RECUPERAR_JANELA_MS = 3 * 3600_000;
+async function recuperarMensagens() {
+  const inicio = Date.now();
+  const tempoOk = () => Date.now() - inicio < 100_000; // margem para o limite da Edge Function
+  const { data: cfgs } = await admin.from("tab_whatsapp_config").select("*").eq("robo_ativo", true)
+    .not("instancia", "is", null).or("status.eq.conectado,numero_conectado.not.is.null");
+  const resumo: Record<string, unknown>[] = [];
+  for (const cfg of cfgs || []) {
+    const r = { loja: cfg.loja_id, reenviadas: 0, recebidas: 0, respondidas: 0, erro: "" };
+    resumo.push(r);
+    try {
+      // Estado REAL do número (o painel pode ter ficado "desconectado" depois de uma queda).
+      const estadoReal = await evolution().estado(cfg.instancia).catch(() => "");
+      if (estadoReal !== "open") { r.erro = `whatsapp ${estadoReal || "fora do ar"}`; continue; }
+      if (cfg.status !== "conectado") await gravarConfig(cfg.loja_id, { status: "conectado" });
+      // 1) reenvio do que falhou
+      const { data: falhas, error: eFalhas } = await admin.from("tab_whatsapp_mensagem").select("id, conversa_id, texto")
+        .eq("loja_id", cfg.loja_id).not("envio_falhou_em", "is", null).is("evolution_id", null)
+        .gte("criado_em", new Date(Date.now() - 60 * 60_000).toISOString()).order("id").limit(20);
+      let falhasReenvio = 0;
+      if (!eFalhas) {
+        for (const m of falhas || []) {
+          if (!tempoOk()) break;
+          const { data: c } = await admin.from("tab_whatsapp_conversa").select("id, jid, telefone").eq("id", m.conversa_id).maybeSingle();
+          if (!c) continue;
+          const destino = String(c.jid).endsWith("@s.whatsapp.net") ? (c.telefone || c.jid) : c.jid;
+          try {
+            const resp = await evolution().enviarTexto(cfg.instancia, destino, m.texto, { delay: 800 });
+            await admin.from("tab_whatsapp_mensagem").update({ envio_falhou_em: null, evolution_id: resp?.key?.id || null }).eq("id", m.id);
+            r.reenviadas += 1;
+          } catch {
+            falhasReenvio += 1; // uma mensagem com problema não trava as outras
+            if (falhasReenvio >= 3) break;
+          }
+        }
+      }
+
+      // 2) mensagens que não chegaram pelo webhook
+      // deno-lint-ignore no-explicit-any
+      let registros: any[] = [];
+      for (let pagina = 1; pagina <= 3; pagina += 1) {
+        const resp = await evolution().buscarMensagens(cfg.instancia, (Date.now() - RECUPERAR_JANELA_MS) / 1000, pagina);
+        registros = registros.concat(resp?.messages?.records || []);
+        if (pagina >= Number(resp?.messages?.pages || 1)) break;
+      }
+      const limite = Date.now() - 90_000; // o webhook ao vivo tem prioridade
+      const ultimoDaLoja = new Map<string, number>();
+      for (const d of registros) {
+        if (d?.key?.fromMe === true) {
+          const k = String(d.key.remoteJid || "");
+          ultimoDaLoja.set(k, Math.max(ultimoDaLoja.get(k) || 0, Number(d.messageTimestamp) || 0));
+        }
+      }
+      const candidatas = registros.filter((d) => d?.key?.id && d.key.fromMe !== true && TIPOS_RECUPERAVEIS.test(String(d.messageType || ""))
+        && (Number(d.messageTimestamp) || 0) * 1000 <= limite);
+      const ids = [...new Set(candidatas.map((d) => String(d.key.id)))];
+      const conhecidos = new Set<string>();
+      for (let i = 0; i < ids.length; i += 100) {
+        const { data } = await admin.from("tab_whatsapp_mensagem").select("evolution_id").eq("loja_id", cfg.loja_id).in("evolution_id", ids.slice(i, i + 100));
+        for (const x of data || []) conhecidos.add(String(x.evolution_id));
+      }
+      // deno-lint-ignore no-explicit-any
+      const porContato = new Map<string, any[]>();
+      for (const d of candidatas.filter((x) => !conhecidos.has(String(x.key.id))).sort((a, b) => Number(a.messageTimestamp) - Number(b.messageTimestamp))) {
+        const k = String(d.key.remoteJid || "");
+        porContato.set(k, [...(porContato.get(k) || []), d]);
+      }
+      let conversas = 0;
+      for (const [jid, lista] of porContato) {
+        if (!tempoOk() || conversas >= 5) break;
+        conversas += 1;
+        // Alguém da loja já respondeu pelo celular depois delas: só registra.
+        const lojaJaRespondeu = (ultimoDaLoja.get(jid) || 0) > Number(lista[lista.length - 1].messageTimestamp);
+        for (let i = 0; i < lista.length; i += 1) {
+          const ev = lerWebhook({ event: "messages.upsert", instance: cfg.instancia, data: lista[i] });
+          if (!ev || ev.tipo !== "mensagem") continue;
+          try {
+            await processarEvento(cfg.loja_id, cfg.instancia, cfg, ev, { recuperacao: true, soRegistrar: lojaJaRespondeu || i < lista.length - 1 });
+            r.recebidas += 1;
+          } catch (e) {
+            r.erro = textoErro(e); // segue para os próximos clientes
+          }
+        }
+      }
+
+      // 3) mensagens registradas que ficaram sem resposta
+      const agora = Date.now();
+      const { data: semResposta } = await admin.from("tab_whatsapp_conversa").select("*")
+        .eq("loja_id", cfg.loja_id).eq("ultima_direcao", "entrada")
+        .lte("ultima_msg_em", new Date(agora - 3 * 60_000).toISOString())
+        .gte("ultima_msg_em", new Date(agora - 60 * 60_000).toISOString())
+        .order("ultima_msg_em", { ascending: true }).limit(5);
+      for (const c of semResposta || []) {
+        if (!tempoOk()) break;
+        if (c.recuperado_em && new Date(c.recuperado_em) >= new Date(c.ultima_msg_em)) continue;
+        if (roboPausado(c, new Date())) continue;
+        const { error: eMarca } = await admin.from("tab_whatsapp_conversa").update({ recuperado_em: new Date().toISOString() }).eq("id", c.id);
+        if (eMarca) break; // sem a coluna (253) não arrisca responder duas vezes
+        const { data: ultima } = await admin.from("tab_whatsapp_mensagem").select("id, texto, evolution_id")
+          .eq("conversa_id", c.id).eq("direcao", "entrada").order("id", { ascending: false }).limit(1).maybeSingle();
+        if (!ultima) continue;
+        const ev = { tipo: "mensagem", instancia: cfg.instancia, jid: c.jid, telefone: c.telefone || "", nome: c.nome || "", texto: String(ultima.texto || ""), deMim: false, id: ultima.evolution_id || "", semTexto: false, midia: "" };
+        try {
+          await processarEvento(cfg.loja_id, cfg.instancia, cfg, ev, { recuperacao: true, existente: { id: ultima.id, texto: String(ultima.texto || "") } });
+          r.respondidas += 1;
+        } catch (e) {
+          r.erro = textoErro(e);
+        }
+      }
+    } catch (e) {
+      r.erro = textoErro(e);
+    }
+  }
+  return json({ ok: true, resumo });
+}
+
+// Só mensagens de cliente que pedem resposta (texto, áudio, mídia, localização, contato).
+const TIPOS_RECUPERAVEIS = /^(conversation|extendedTextMessage|audioMessage|pttMessage|imageMessage|videoMessage|documentMessage|documentWithCaptionMessage|locationMessage|liveLocationMessage|contactMessage|buttonsResponseMessage|listResponseMessage|templateButtonReplyMessage)$/;
+const textoErro = (e: unknown) => {
+  const m = (e as { message?: unknown })?.message;
+  return (typeof m === "string" ? m : JSON.stringify(m ?? e)).slice(0, 200);
+};
+
+// Mais pedidos da loja nos últimos 30 dias (sugestões do 1º contato). Cache de 30 min.
+const cacheMaisPedidos = new Map<number, { em: number; lista: string[] }>();
+async function maisPedidosDaLoja(lojaId: number): Promise<string[]> {
+  const c = cacheMaisPedidos.get(lojaId);
+  if (c && Date.now() - c.em < 30 * 60_000) return c.lista;
+  const { data } = await admin.from("tab_pedidos").select("itens").eq("loja_id", lojaId).neq("status", "cancelado")
+    .gte("criado_em", new Date(Date.now() - 30 * 86400_000).toISOString()).order("criado_em", { ascending: false }).limit(400);
+  const soma = new Map<string, number>();
+  for (const p of data || []) {
+    for (const i of Array.isArray(p.itens) ? p.itens : []) {
+      const nome = String(i?.name || "").trim();
+      if (nome) soma.set(nome, (soma.get(nome) || 0) + (Number(i?.quantity) || 1));
+    }
+  }
+  const lista = [...soma.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n]) => n);
+  cacheMaisPedidos.set(lojaId, { em: Date.now(), lista });
+  return lista;
+}
+
+// ── aviso de pedido alterado pela loja (migration 254) ───────
+// O atendente trocou/incluiu/removeu itens no PDV: o cliente recebe o que mudou
+// e o novo total. Inclusões feitas pelo próprio WhatsApp não geram aviso (o
+// cliente já foi avisado na conversa). Espera um pouco para juntar edições seguidas.
+async function eventoItensPedido(body: { pedido_id?: string; loja_id?: number; itens_antes?: unknown }) {
+  const lojaId = Number(body.loja_id);
+  const pedidoId = String(body.pedido_id || "");
+  if (!lojaId || !pedidoId) return json({ ok: false, motivo: "payload" }, 400);
+  const cfg = await lerConfig(lojaId);
+  if (!cfg || (cfg.status !== "conectado" && !cfg.numero_conectado) || !cfg.avisos_ativos) return json({ ok: true, ignorado: "whatsapp desligado" });
+  const { data: lido } = await admin.from("tab_pedidos").select("atualizado_em").eq("id", pedidoId).eq("loja_id", lojaId).maybeSingle();
+  if (!lido) return json({ ok: true, ignorado: "pedido" });
+  await new Promise((r) => setTimeout(r, 15_000));
+  const { data: pedido } = await admin.from("tab_pedidos").select("*").eq("id", pedidoId).eq("loja_id", lojaId).maybeSingle();
+  if (!pedido || statusNormalizado(pedido.status) === "cancelado") return json({ ok: true, ignorado: "pedido" });
+  if (String(pedido.atualizado_em) !== String(lido.atualizado_em)) return json({ ok: true, ignorado: "outra edição em seguida — ela avisa" });
+  const tel = normalizarTelefone(pedido.cliente_telefone);
+  if (tel.length < 12) return json({ ok: true, ignorado: "telefone" });
+  const mudancas = diferencaItens(body.itens_antes, pedido.itens);
+  if (!mudancas.length || mudancaFeitaPeloWhatsapp(mudancas)) return json({ ok: true, ignorado: "nada para avisar" });
+  const conversa = await conversaDe(lojaId, `${tel}@s.whatsapp.net`, tel, pedido.cliente || "");
+  const nome = String(conversa.nome_preferido || "").trim() || String(pedido.cliente || "").trim().split(/\s+/)[0] || "";
+  await enviar(cfg, conversa, textoPedidoAlterado({ rotulo: rotuloPedido(pedido), nome, mudancas, total: totalItens(pedido.itens) }), "aviso", pedidoId);
+  return json({ ok: true, enviado: true });
 }
 
 // ── lembrete de inatividade (migration 252) ──────────────────
@@ -861,7 +1213,16 @@ async function painel(req: Request, body: Record<string, any>) {
         if (!(e instanceof ErroEvolution) || (e.status !== 403 && e.status !== 409 && e.status !== 400)) throw e;
         // Instância já existe: reaproveita, garante o webhook; se não estiver aberta, sessão nova.
         await evo.definirWebhook(instancia, wh);
-        const estado = await evo.estado(instancia).catch(() => "");
+        let estado = await evo.estado(instancia).catch(() => "");
+        if (estado !== "open") {
+          // Nunca desconecta o número à toa: antes de pedir QR novo, tenta retomar a
+          // sessão salva (depois de uma queda do servidor ela volta sem QR).
+          await evo.reiniciar(instancia).catch(() => null);
+          for (let i = 0; i < 6 && estado !== "open"; i += 1) {
+            await new Promise((r) => setTimeout(r, 2500));
+            estado = await evo.estado(instancia).catch(() => "");
+          }
+        }
         if (estado === "open") return json({ config: publicoCfg(await gravarConfig(lojaId, { status: "conectado", qr_base64: null })), qr: null });
         const r = await novaSessao();
         return json({ config: publicoCfg(r.cfg), qr: r.qr });
@@ -1036,6 +1397,8 @@ Deno.serve(async (req) => {
       const { data: ok } = await admin.rpc("whatsapp_validar_webhook", { p_secret: secret });
       if (ok !== true) return json({ ok: false }, 401);
       if (body?.evento === "lembretes_inatividade") return await lembretesInatividade();
+      if (body?.evento === "recuperar_mensagens") return await recuperarMensagens();
+      if (body?.evento === "itens_pedido") return await eventoItensPedido(body);
       return await eventoPedido(body);
     }
     // Cliente abriu o link curto do cardápio (/c/<PREFIXO>/<código>) — público,

@@ -114,8 +114,14 @@ export async function avaliarEntrega({ cfg = {}, endereco = {}, fetchFn = fetch 
   const faltando = [!padrao.rua && "rua", !padrao.numero && "número", !padrao.bairro && "bairro"].filter(Boolean);
   const base = { cep_valido: temCep ? Boolean(doCep) : null, endereco: padrao, taxa: r.taxa, tempo_min: r.tempoMin, pedido_minimo: r.minimo, observacao: r.obs };
 
-  if (temCep && !doCep) return { ...base, atende: null, instrucao: "Não encontrei esse CEP. Peça com gentileza para o cliente conferir o CEP (8 números) ou mandar rua, número e bairro." };
-  if (atende === false) return { ...base, atende: false, instrucao: `Infelizmente o bairro ${padrao.bairro || "informado"} não está na área de entrega da loja. Lamente com carinho e ofereça retirada no balcão.` };
+  // CEP não localizado ou bairro fora da lista: pode ser endereço novo/atualizado. A IA NÃO
+  // recusa — pega os dados com o cliente, segue com o pedido e a equipe valida pessoalmente.
+  if (temCep && !doCep) {
+    return { ...base, atende: null, validar_com_equipe: true, instrucao: "Não localizei esse CEP na base dos Correios (pode ser um endereço novo ou atualizado). Peça com gentileza para o cliente conferir o CEP e, se estiver certo, mandar rua, número, bairro, cidade e um ponto de referência — e siga com o pedido normalmente: a equipe da loja confere o endereço pessoalmente. Não diga que não entregamos." };
+  }
+  if (atende === false) {
+    return { ...base, atende: false, validar_com_equipe: true, instrucao: `O bairro ${padrao.bairro || "informado"} não aparece na lista de bairros atendidos (pode ser nome diferente ou endereço atualizado). NÃO recuse: diga com carinho que vai confirmar com a equipe se a entrega chega aí; se o cliente quiser, siga com o pedido normalmente — a equipe valida o endereço e avisa por aqui. Se preferir, ofereça também a retirada.` };
+  }
   if (faltando.length) return { ...base, atende, instrucao: `Endereço incompleto: falta ${faltando.join(", ")}. Peça só o que falta.` };
   return {
     ...base,

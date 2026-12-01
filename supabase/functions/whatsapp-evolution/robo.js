@@ -130,14 +130,39 @@ export function pausaAte(agora = new Date(), minutos = PAUSA_ATENDENTE_MIN) {
 const sem = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /** Intenções simples, usadas pelo robô sem IA (e como atalho com IA). */
-export function detectarIntencao(texto) {
+/**
+ * Intenção da mensagem. Números soltos ("1", "2", "3") só valem como atalho do
+ * menu do ROBÔ quando a última mensagem enviada foi esse menu — se a IA tinha
+ * mostrado outra lista numerada (ex.: 3 = comer aqui), o número é da lista dela.
+ */
+export function detectarIntencao(texto, { menuRobo = true } = {}) {
   const t = sem(texto).trim();
   if (!t) return "vazio";
-  if (/\b(atendente|humano|pessoa|falar com (alguem|voce|voces|o dono|a loja)|gerente)\b/.test(t) || t === "3") return "atendente";
-  if (/\b(status|meu pedido|cade|onde esta|acompanhar|ja saiu|demora|previsao)\b/.test(t) || t === "2") return "status";
-  if (/\b(cardapio|menu|pedir|quero pedir|fazer (um )?pedido|link|catalogo|precos?)\b/.test(t) || t === "1") return "cardapio";
+  if (/\b(atendente|humano|pessoa|falar com (alguem|voce|voces|o dono|a loja)|gerente)\b/.test(t) || (menuRobo && t === "3")) return "atendente";
+  if (/\b(status|meu pedido|cade|onde esta|acompanhar|ja saiu|demora|previsao)\b/.test(t) || (menuRobo && t === "2")) return "status";
+  if (/\b(cardapio|menu|pedir|quero pedir|fazer (um )?pedido|link|catalogo|precos?)\b/.test(t) || (menuRobo && t === "1")) return "cardapio";
   if (/^(oi+|ola|opa|bom dia|boa tarde|boa noite|e ai|eai|hello|hi|ei)\b/.test(t)) return "saudacao";
   return "outro";
+}
+
+/** A mensagem enviada é o menu numerado do robô (1 cardápio · 2 pedido · 3 equipe)? */
+export function ehMenuRobo(texto) {
+  return /\*3\*\s*(—|-|para)\s*falar/i.test(String(texto || ""));
+}
+
+/**
+ * Tipo de mensagem SEM texto: áudio, imagem/vídeo/figurinha, documento,
+ * localização — ou "ignorar" (reação, enquete, mensagem interativa/de sistema,
+ * protocolo): essas não pedem resposta e nunca viram "não consegui ouvir o áudio".
+ */
+export function categoriaMidia(midia) {
+  const m = String(midia || "");
+  if (/audio|ptt/i.test(m)) return "audio";
+  if (/location/i.test(m)) return "localizacao";
+  if (/image|video|sticker/i.test(m)) return "imagem";
+  if (/document/i.test(m)) return "documento";
+  if (/contact/i.test(m)) return "contato";
+  return "ignorar";
 }
 
 /** tab_pedidos grava pedido novo como "recebido" (versões antigas: "pendente"). */

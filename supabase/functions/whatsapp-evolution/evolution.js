@@ -8,7 +8,7 @@ export const EVENTOS_WEBHOOK = ["MESSAGES_UPSERT", "CONNECTION_UPDATE", "QRCODE_
 
 export class ErroEvolution extends Error {
   constructor(mensagem, status, corpo) {
-    super(mensagem);
+    super(typeof mensagem === "string" ? mensagem : JSON.stringify(mensagem));
     this.name = "ErroEvolution";
     this.status = status;
     this.corpo = corpo;
@@ -71,6 +71,11 @@ export function criarEvolution({ url, apiKey, fetchFn = globalThis.fetch, timeou
     // Mídia recebida em base64 — reserva para quando o webhook não trouxer o arquivo.
     // Com a mensagem completa (key + message) a Evolution baixa do WhatsApp sem ter
     // guardado a mensagem (DATABASE_SAVE_DATA_NEW_MESSAGE=false).
+    // Mensagens guardadas pela Evolution (DATABASE_SAVE_DATA_NEW_MESSAGE=true) desde um
+    // instante (segundos Unix) — usado para recuperar o que não chegou pelo webhook.
+    buscarMensagens: (nome, desdeSeg, pagina = 1) => req("POST", `/chat/findMessages/${enc(nome)}`, {
+      where: { messageTimestamp: { gte: Math.floor(desdeSeg) } }, page: pagina, offset: 100,
+    }),
     baixarMidia: (nome, messageId, mensagem = null) => req("POST", `/chat/getBase64FromMediaMessage/${enc(nome)}`, { message: mensagem || { key: { id: messageId } }, convertToMp4: false }),
   };
 }

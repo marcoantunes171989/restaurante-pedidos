@@ -170,11 +170,13 @@ export function saudacaoDoHorario(agora = new Date(), fuso = "America/Sao_Paulo"
 
 // ── Textos do robô SEM IA (também humanizados) ────────────────
 
-export function boasVindasRobo({ loja, nome, link, mostrarLink, perguntarNome, mensagem, agora }) {
+export function boasVindasRobo({ loja, nome, link, mostrarLink, perguntarNome, mensagem, agora, sugestoes = [] }) {
   const nomeLoja = loja?.nome || "nossa loja";
   const ola = nome ? `${saudacaoDoHorario(agora)}, ${nome}! 😊` : `${saudacaoDoHorario(agora)}! 😊`;
   const intro = String(mensagem || "").trim() || `Aqui é da *${nomeLoja}*. Que bom falar com você!`;
   const partes = [`${ola}\n${intro}`];
+  const sug = (Array.isArray(sugestoes) ? sugestoes : []).filter(Boolean).slice(0, 3);
+  if (sug.length) partes.push(`Os queridinhos da casa hoje:\n${sug.map((s) => `• ${s}`).join("\n")}`);
   if (perguntarNome) partes.push("Antes de tudo: como você gostaria de ser chamado(a)?");
   if (mostrarLink && link) partes.push(convitePagina(link));
   partes.push("Se preferir, me responda com:\n*1* — Ver o cardápio\n*2* — Acompanhar meu pedido\n*3* — Falar com alguém da equipe");
