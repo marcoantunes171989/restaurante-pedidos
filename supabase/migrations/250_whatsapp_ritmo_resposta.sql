@@ -8,6 +8,10 @@
 --  O tempo da IA pensar não muda com isso. Idempotente.
 -- ════════════════════════════════════════════════════════════
 
+-- Rollback:
+-- alter table public.tab_whatsapp_config drop constraint if exists tab_whatsapp_config_ritmo_chk;
+-- alter table public.tab_whatsapp_config drop column if exists ritmo;
+
 alter table public.tab_whatsapp_config
   add column if not exists ritmo text not null default 'natural';
 

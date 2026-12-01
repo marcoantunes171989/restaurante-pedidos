@@ -8,6 +8,10 @@
 --  Gravado só pela Edge Function (service_role). Idempotente.
 -- ════════════════════════════════════════════════════════════
 
+-- Rollback:
+-- drop index if exists public.tab_whatsapp_conversa_link_codigo_uk;
+-- alter table public.tab_whatsapp_conversa drop column if exists link_codigo, drop column if exists link_aberto_em, drop column if exists link_aberturas;
+
 alter table public.tab_whatsapp_conversa
   add column if not exists link_codigo    text,
   add column if not exists link_aberto_em timestamptz,

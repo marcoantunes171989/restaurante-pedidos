@@ -178,6 +178,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
   const [cfg, setCfg] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [conversas, setConversas] = useState([]);
+  const [listaCarregada, setListaCarregada] = useState(false);
   const [selId, setSelId] = useState(null);
   const [mensagens, setMensagens] = useState([]);
   const [texto, setTexto] = useState("");
@@ -198,6 +199,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
     if (!vivo.current) return;
     const proprio = String(cfg?.numero_conectado || "");
     setConversas(lista.filter((c) => !proprio || c.telefone !== proprio));
+    setListaCarregada(true);
   }, [api, lojaId, cfg?.numero_conectado]);
 
   useEffect(() => {
@@ -213,8 +215,11 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
   useEffect(() => {
     if (!cfg) return undefined;
     let ativo = true;
+    let primeira = true;
     const tick = async () => {
-      if (document.visibilityState === "hidden") return;
+      // A primeira carga acontece sempre; depois, só atualiza com a aba visível.
+      if (!primeira && document.visibilityState === "hidden") return;
+      primeira = false;
       try {
         await recarregarConversas();
         if (selId && ativo) { const m = await api.mensagensDaConversa(selId); if (ativo && vivo.current) setMensagens(m); }
@@ -369,7 +374,9 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
           <ul className="flex-1 divide-y divide-[var(--pp-border)] overflow-y-auto">
             {filtradas.length === 0 && (
               <li>
-                {conversas.length === 0
+                {!listaCarregada
+                  ? <Vazio icone="⏳" titulo="Carregando conversas…" />
+                  : conversas.length === 0
                   ? <Vazio icone="💬" titulo="Nenhuma conversa ainda" texto="Quando um cliente mandar mensagem para o WhatsApp da loja, ela aparece aqui." />
                   : <Vazio icone="🔎" titulo="Nada neste filtro" texto="Troque o filtro ou a busca para ver outras conversas." />}
               </li>

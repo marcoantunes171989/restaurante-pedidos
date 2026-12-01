@@ -15,6 +15,14 @@
 --  Idempotente.
 -- ════════════════════════════════════════════════════════════
 
+-- Rollback:
+-- drop trigger if exists trg_pedido_numero_curto on public.tab_pedidos;
+-- drop function if exists public.fn_pedido_numero_curto();
+-- drop index if exists public.tab_pedidos_numero_dia_uk;
+-- drop index if exists public.tab_pedidos_origem_idx;
+-- alter table public.tab_pedidos drop constraint if exists tab_pedidos_origem_chk;
+-- alter table public.tab_pedidos drop column if exists numero, drop column if exists numero_dia, drop column if exists origem;
+
 alter table public.tab_pedidos
   add column if not exists numero     integer,
   add column if not exists numero_dia date,
