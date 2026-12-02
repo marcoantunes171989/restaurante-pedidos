@@ -1,4 +1,5 @@
 // Helpers do PDV — isolados do App.jsx para evitar acoplamento circular.
+export { formatCurrency } from "../../lib/formatCurrency.js";
 
 export const TAXA_SERVICO_DEFAULT = {
   enabled: true,
@@ -20,10 +21,6 @@ export function lerConfigTaxaServico(lojaId) {
 
 export function orderTotal(order) {
   return (order?.items || []).reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.quantity) || 0), 0);
-}
-
-export function formatCurrency(value) {
-  return Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
 /**

@@ -3,6 +3,7 @@ import ModalCentral from "../../../components/ModalCentral.jsx";
 import EstornoDeVenda from "../../../components/admin/EstornoDeVenda.jsx";
 import { AvisoErro, Cartao, Carregando, Dado } from "../../../components/graficos/Graficos.jsx";
 import { CANAIS, TIPOS_MOVIMENTO, buscarVenda, dataHora, mensagemDoHistorico, textoDaNota, textoDaVariacao, textoDasFormas } from "../../../lib/relatorios/historicos.js";
+import { mascaraTelefone } from "../../../lib/masks.js";
 import { formatCurrency } from "../../pdv/pdvHelpers.js";
 import { useConsulta } from "./useConsulta.js";
 
@@ -43,7 +44,7 @@ export default function DetalheDaVenda({ supabase, vendaId, onFechar, onMudou })
           )}
           <Cartao titulo="Resumo">
             <dl className={GRADE}>
-              <Dado rotulo="Cliente">{v.cliente_nome || "Não identificado"}{v.cliente_telefone && <span className="block text-[11px] font-medium text-[#667085]">{v.cliente_telefone}</span>}</Dado>
+              <Dado rotulo="Cliente">{v.cliente_nome || "Não identificado"}{v.cliente_telefone && <span className="block text-[11px] font-medium text-[#667085]">{mascaraTelefone(v.cliente_telefone)}</span>}</Dado>
               <Dado rotulo="Canal">{CANAIS[v.canal] || v.canal}</Dado>
               <Dado rotulo="Mesa">{v.mesa || "—"}</Dado>
               <Dado rotulo="Operador">{v.operador_nome || "—"}</Dado>

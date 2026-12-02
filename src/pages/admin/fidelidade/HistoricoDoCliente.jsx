@@ -1,6 +1,7 @@
 import ModalCentral from "../../../components/ModalCentral.jsx";
 import { AvisoErro, Cartao, Carregando, Dado } from "../../../components/graficos/Graficos.jsx";
 import { dataHora, mensagemDoHistorico, textoDaNota, textoDasFormas } from "../../../lib/relatorios/historicos.js";
+import { mascaraTelefone } from "../../../lib/masks.js";
 import { buscarHistoricoDoCliente, comSinal, dia, rotuloDoLancamento } from "../../../lib/relatorios/pontos.js";
 import { formatCurrency } from "../../pdv/pdvHelpers.js";
 import { useConsulta } from "../relatorios/useConsulta.js";
@@ -15,7 +16,7 @@ export default function HistoricoDoCliente({ supabase, lojaId, clienteId, onFech
   const c = dados?.cliente;
 
   return (
-    <ModalCentral ariaLabel="Histórico do cliente" titulo={c?.nome || "Histórico do cliente"} subtitulo={c?.telefone || null} colunas={c ? 2 : 1} tamanho="xl" onFechar={onFechar}>
+    <ModalCentral ariaLabel="Histórico do cliente" titulo={c?.nome || "Histórico do cliente"} subtitulo={c?.telefone ? mascaraTelefone(c.telefone) : null} colunas={c ? 2 : 1} tamanho="xl" onFechar={onFechar}>
       {erro ? <AvisoErro mensagem={mensagemDoHistorico(erro)} onTentar={atualizar} /> : !dados ? <Carregando rotulo="Carregando o histórico…" /> : dados.ausente ? (
         <p className="text-[13px] text-[var(--pp-text-muted)]">O histórico fica disponível depois da atualização do banco de dados.</p>
       ) : (
