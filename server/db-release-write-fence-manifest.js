@@ -1005,7 +1005,12 @@ export const WRITE_FENCE_MANIFEST = deepFreeze({
     { "name": "app_pp_pontos_depois", "reason": "FIDELIDADE_FORA_DO_ESCOPO_PDB_I2D1" },
     { "name": "pub_criar_pedido_entrega", "reason": "PEDIDO_ENTREGA_FORA_DO_ESCOPO_PDB_I2D1" },
     { "name": "app_limite_publico", "reason": "RATE_LIMIT_INTERNO_FORA_DO_ESCOPO_PDB_I2D1" },
-    { "name": "app_atualizar_disponibilidade_dias", "reason": "PRODUTO_DISPONIBILIDADE_DIAS_FORA_DO_ESCOPO_PDB_I2D1" }
+    { "name": "app_atualizar_disponibilidade_dias", "reason": "PRODUTO_DISPONIBILIDADE_DIAS_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_convenio_gerar_fechamento", "reason": "CAIXA_ESTOQUE_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_convenio_dar_baixa", "reason": "CAIXA_ESTOQUE_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_convenio_registrar_boleto", "reason": "CAIXA_ESTOQUE_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_convenio_boleto_confirmar_pagamento", "reason": "CAIXA_ESTOQUE_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_convenio_titulo_vincular_nota", "reason": "CAIXA_ESTOQUE_FORA_DO_ESCOPO_PDB_I2D1" }
   ]
 });
 
