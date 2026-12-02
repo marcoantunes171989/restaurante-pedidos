@@ -69,7 +69,7 @@ import {
   persistirUsuarioCampos, criarUsuarioNoBanco,
   fetchLancamentos, inserirLancamento, atualizarLancamento, excluirLancamento,
   fetchEmpresasConvenio, inserirEmpresaConvenio, atualizarEmpresaConvenio, excluirEmpresaConvenio, escutarEmpresasConvenio,
-  vincularClienteConvenio, fetchFechamentosConvenio, gerarFechamentoConvenio, darBaixaFechamentoConvenio,
+  vincularClienteConvenio, fetchFechamentosConvenio, gerarFechamentoConvenio, darBaixaFechamentoConvenio, mesclarFechamentosConvenio,
   fetchPedidosDePagamentos, vincularDocumentoFiscalFechamento, empresaConvenioBloqueada, emitirBoletoFechamento, boletoConvenioConfigurado,
   supabase,
 } from "./lib/supabase";
@@ -7093,6 +7093,8 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   const [vendaDetalhe, setVendaDetalhe] = useState(null); // título em visualização ("Ver venda")
   const [emitindoBoleto, setEmitindoBoleto] = useState(null); // id do fechamento com boleto em emissão
   const [boletoAtivo, setBoletoAtivo] = useState(false); // provedor de boleto (Cora) configurado neste ambiente
+  const [fechamentosSelecionados, setFechamentosSelecionados] = useState(new Set()); // mesclar em 1 NF-e (263)
+  const [mesclando, setMesclando] = useState(false);
 
   useEffect(() => { fetchClientes().then(setClientesConv).catch(() => {}); }, []);
   useEffect(() => { boletoConvenioConfigurado().then(setBoletoAtivo).catch(() => {}); }, []);
@@ -7104,6 +7106,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   }, [lojaId]);
 
   useEffect(() => {
+    setFechamentosSelecionados(new Set());
     if (!empresaSelecionada) { setTitulos([]); setFechamentos([]); setBloqueada(false); return; }
     let vivo = true;
     fetchLancamentos(lojaId).then((l) => { if (vivo) setTitulos(l.filter((x) => x.empresaConvenioId === empresaSelecionada.id)); }).catch(() => {});
@@ -7352,6 +7355,22 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
       setMsg({ tipo: "sucesso", texto: "Baixa registrada." });
     } catch (e) { setMsg({ tipo: "erro", texto: e?.message || "Erro ao dar baixa." }); }
   }
+  function toggleFechamentoSelecionado(id) {
+    setFechamentosSelecionados((cur) => { const n = new Set(cur); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  }
+  async function mesclarFechamentos() {
+    if (!empresaSelecionada || fechamentosSelecionados.size < 2) return;
+    if (!window.confirm(`Juntar ${fechamentosSelecionados.size} fechamentos num só? Depois disso, uma única NF-e cobrirá todos os títulos deles.`)) return;
+    setMesclando(true);
+    try {
+      await mesclarFechamentosConvenio(empresaSelecionada.id, Array.from(fechamentosSelecionados));
+      setFechamentosSelecionados(new Set());
+      setMsg({ tipo: "sucesso", texto: "Fechamentos mesclados. Use \"Emitir NF-e\" para gerar a nota única." });
+      fetchFechamentosConvenio(empresaSelecionada.id).then(setFechamentos);
+      fetchLancamentos(lojaId).then((l) => setTitulos(l.filter((x) => x.empresaConvenioId === empresaSelecionada.id)));
+    } catch (e) { setMsg({ tipo: "erro", texto: e?.message || "Erro ao mesclar fechamentos." }); }
+    setMesclando(false);
+  }
 
   return (
     <main className="tema-claro-area mx-auto max-w-5xl p-4 sm:p-6">
@@ -7556,15 +7575,32 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
               )}
 
               <div>
-                <h4 className="mb-2 text-sm font-semibold text-[var(--pp-text)]">Fechamentos</h4>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="text-sm font-semibold text-[var(--pp-text)]">Fechamentos</h4>
+                  {fechamentosSelecionados.size > 0 && (
+                    <button onClick={mesclarFechamentos} disabled={fechamentosSelecionados.size < 2 || mesclando}
+                      className="rounded-xl border border-[#012E46] bg-[#012E46] px-4 py-2 text-[12px] font-semibold text-white disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]">
+                      {mesclando ? "Mesclando…" : `Mesclar em 1 fechamento (${fechamentosSelecionados.size})`}
+                    </button>
+                  )}
+                </div>
+                {fechamentosSelecionados.size === 1 && (
+                  <p className="mb-2 text-[11px] text-[var(--pp-text-muted)]">Marque mais um fechamento (sem NF-e nem boleto) pra juntar numa única nota.</p>
+                )}
                 <div className="space-y-2">
                   {fechamentos.length === 0 && <p className="text-[12px] text-[var(--pp-text-muted)]">Nenhum fechamento gerado ainda.</p>}
                   {fechamentos.map((f) => {
                     const boletoVencido = f.boletoStatus !== "pago" && f.vencimento && f.vencimento < new Date().toISOString().slice(0, 10);
+                    const mesclavel = f.status === "faturado" && !f.documentoFiscalId && f.boletoStatus === "nao_emitido";
                     return (
-                    <div key={f.id} className="rounded-2xl border border-[var(--pp-border)] bg-white p-3">
+                    <div key={f.id} className={`rounded-2xl border bg-white p-3 ${fechamentosSelecionados.has(f.id) ? "border-[#012E46]" : "border-[var(--pp-border)]"}`}>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--pp-text)]">
+                          {mesclavel && (
+                            <input type="checkbox" checked={fechamentosSelecionados.has(f.id)} onChange={() => toggleFechamentoSelecionado(f.id)}
+                              aria-label={`Selecionar fechamento de ${dataBr(f.periodoInicio)} a ${dataBr(f.periodoFim)} para mesclar`}
+                              className="h-4 w-4 accent-[#012E46]" />
+                          )}
                           <span className="font-semibold">{dataBr(f.periodoInicio)} a {dataBr(f.periodoFim)}</span>
                           <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${f.status === "pago" ? "bg-emerald-50 text-emerald-700" : f.status === "cancelado" ? "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]" : "bg-amber-50 text-amber-700"}`}>
                             {f.status === "pago" ? "Pago" : f.status === "cancelado" ? "Cancelado" : "Faturado"}

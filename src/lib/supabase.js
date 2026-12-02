@@ -3949,6 +3949,16 @@ export async function darBaixaFechamentoConvenio(fechamentoId) {
   const { error } = await supabase.rpc('app_convenio_dar_baixa', { p_fechamento_id: fechamentoId });
   if (error) throw error;
 }
+// Mescla 2+ fechamentos já gerados (ainda "faturado", sem NF-e nem boleto) num fechamento
+// só — soma os valores e reaponta os títulos — RPC server-side (app_convenio_fechamentos_mesclar,
+// migration 263). Permite emitir uma única NF-e cobrindo vendas que foram fechadas separadamente.
+export async function mesclarFechamentosConvenio(empresaConvenioId, fechamentoIds) {
+  const { data, error } = await supabase.rpc('app_convenio_fechamentos_mesclar', {
+    p_empresa_id: empresaConvenioId, p_fechamento_ids: fechamentoIds,
+  });
+  if (error) throw error;
+  return mapFechamentoConvenio(data);
+}
 export async function vincularDocumentoFiscalFechamento(fechamentoId, documentoFiscalId) {
   const { error } = await supabase.from('tab_fechamento_convenio').update({ documento_fiscal_id: documentoFiscalId }).eq('id', fechamentoId);
   if (error) throw error;
