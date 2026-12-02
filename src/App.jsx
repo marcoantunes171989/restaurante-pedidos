@@ -7192,6 +7192,57 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
       fetchFechamentosConvenio(empresaSelecionada.id).then(setFechamentos);
     } catch (e) { setMsg({ tipo: "erro", texto: e?.message || "Erro ao gerar fechamento." }); }
   }
+
+  // ── Exportação (CSV/XLSX/PDF) — exporta a seleção atual (checkboxes de "Títulos
+  // em aberto"); sem nada selecionado, exporta todos os títulos do período/cliente
+  // filtrado, em qualquer status (aberto/fechado/emitido/quitado). ─────────────
+  const ROTULO_STATUS_EXPORT = { aberto: "Em aberto", fechado: "Fechado (sem NF-e)", emitido: "NF-e emitida", quitado: "Quitado" };
+  const CABECALHO_EXPORT_CONVENIO = ["Cliente", "Data", "Vencimento", "Valor", "Status", "Nota individual"];
+  function titulosParaExportar() {
+    const base = selecionados.size > 0 ? titulosFiltrados.filter((t) => selecionados.has(t.id)) : titulosFiltrados;
+    return [...base].sort((a, b) => (a.data || "").localeCompare(b.data || ""));
+  }
+  function linhasExportacaoConvenio() {
+    return titulosParaExportar().map((t) => [nomeCliente(t.clienteId), dataBr(t.data), dataBr(t.vencimento), Number(t.valor.toFixed(2)), ROTULO_STATUS_EXPORT[statusTitulo(t)], t.notaIndividualId ? "Sim" : "Não"]);
+  }
+  function exportarCsvConvenio() {
+    baixarCsv(`convenio-titulos-${empresaSelecionada.razaoSocial || empresaSelecionada.id}.csv`, CABECALHO_EXPORT_CONVENIO, linhasExportacaoConvenio());
+  }
+  async function exportarXlsxConvenio() {
+    const XLSX = await import("xlsx");
+    const ws = XLSX.utils.aoa_to_sheet([CABECALHO_EXPORT_CONVENIO, ...linhasExportacaoConvenio()]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Títulos");
+    XLSX.writeFile(wb, `convenio-titulos-${empresaSelecionada.razaoSocial || empresaSelecionada.id}.xlsx`);
+  }
+  function exportarPdfConvenio() {
+    const linhas = linhasExportacaoConvenio();
+    const total = titulosParaExportar().reduce((s, t) => s + t.valor, 0);
+    const empresaNome = escHtml(empresaSelecionada?.razaoSocial || "Empresa");
+    const janela = window.open("", "_blank", "width=900,height=700");
+    if (!janela) { setMsg({ tipo: "erro", texto: "Libere os pop-ups do navegador para gerar o PDF." }); return; }
+    janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Convênio — ${empresaNome}</title>
+      <style>
+        @page { size: A4; margin: 14mm; } * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; }
+        h1 { font-size:18px; margin:0; color:#012E46; border-bottom:3px solid #012E46; padding-bottom:8px; }
+        p { font-size:11px; color:#475569; }
+        table { width:100%; border-collapse:collapse; font-size:11px; margin-top:12px; }
+        th { background:#012E46; color:#fff; text-align:left; padding:6px 8px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+        td { padding:6px 8px; border-bottom:1px solid #e2e8f0; } .r { text-align:right; }
+      </style></head><body>
+      <h1>Convênio — ${empresaNome}</h1>
+      <p>Período: <b>${ini ? dataBr(ini) : "—"} a ${fim ? dataBr(fim) : "—"}</b> · Emitido em ${new Date().toLocaleString("pt-BR")}</p>
+      <p>${selecionados.size > 0 ? `${selecionados.size} título(s) selecionado(s)` : `${linhas.length} título(s) no período`} · Total: <b>${formatCurrency(total)}</b></p>
+      <table><thead><tr>${CABECALHO_EXPORT_CONVENIO.map((c, i) => `<th class="${i === 3 ? "r" : ""}">${c}</th>`).join("")}</tr></thead><tbody>${
+        linhas.map((l) => `<tr>${l.map((c, i) => `<td class="${i === 3 ? "r" : ""}">${escHtml(i === 3 ? formatCurrency(c) : c)}</td>`).join("")}</tr>`).join("")
+        || `<tr><td colspan="${CABECALHO_EXPORT_CONVENIO.length}">Nenhum título no período.</td></tr>`
+      }</tbody></table>
+      <p>Documento sem valor fiscal — relatório gerencial.</p>
+      <script>window.onload=function(){window.print();}</script>
+      </body></html>`);
+    janela.document.close();
+  }
   function reimprimirSegundaVia(titulo) {
     const cli = clientesConv.find((c) => c.id === titulo.clienteId);
     imprimirComprovanteConvenio({
@@ -7377,6 +7428,24 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[11px] uppercase tracking-widest text-[var(--pp-text-muted)]">Em aberto</p><p className="text-[20px] font-semibold text-[#012E46]">{formatCurrency(totalAberto)}</p></div>
                 <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[11px] uppercase tracking-widest text-[var(--pp-text-muted)]">Quitado no período</p><p className="text-[20px] font-semibold text-emerald-700">{formatCurrency(totalQuitado)}</p></div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--pp-border)] bg-white p-3">
+                <span className="text-[12px] font-semibold text-[var(--pp-text-muted)]">
+                  Exportar {selecionados.size > 0 ? `${selecionados.size} selecionado(s)` : `${titulosFiltrados.length} título(s) do período`}:
+                </span>
+                <button type="button" onClick={exportarCsvConvenio} disabled={titulosFiltrados.length === 0}
+                  className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[12px] font-semibold text-[#012E46] disabled:cursor-not-allowed disabled:opacity-40 hover:bg-[rgba(1,46,70,0.06)]">
+                  ⬇ CSV
+                </button>
+                <button type="button" onClick={exportarXlsxConvenio} disabled={titulosFiltrados.length === 0}
+                  className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[12px] font-semibold text-[#012E46] disabled:cursor-not-allowed disabled:opacity-40 hover:bg-[rgba(1,46,70,0.06)]">
+                  ⬇ Excel
+                </button>
+                <button type="button" onClick={exportarPdfConvenio} disabled={titulosFiltrados.length === 0}
+                  className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[12px] font-semibold text-[#012E46] disabled:cursor-not-allowed disabled:opacity-40 hover:bg-[rgba(1,46,70,0.06)]">
+                  🖨 PDF
+                </button>
               </div>
 
               {(filtroStatus === "todos" || filtroStatus === "aberto") && (
