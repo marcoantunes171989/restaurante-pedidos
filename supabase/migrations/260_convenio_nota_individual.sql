@@ -16,7 +16,7 @@
 --
 --  Requer a 259. Tudo aditivo e idempotente.
 -- ════════════════════════════════════════════════════════════════════════
-begin;
+-- Sem begin/commit explícitos (executor de PROD roda via EXECUTE — ver 237).
 
 do $$ begin
   if to_regprocedure('public.app_fechar_conta(text[], jsonb, numeric, numeric, boolean, text, text, text, boolean, bigint, boolean)') is null
@@ -317,7 +317,6 @@ revoke all on function public.app_convenio_titulo_vincular_nota(bigint, uuid) fr
 grant execute on function public.app_convenio_titulo_vincular_nota(bigint, uuid) to authenticated;
 
 notify pgrst, 'reload schema';
-commit;
 
 -- Conferência (não altera nada). Esperado: true | true
 select
@@ -325,8 +324,7 @@ select
   has_function_privilege('authenticated', 'public.app_convenio_titulo_vincular_nota(bigint, uuid)', 'execute') as navegador_pode_vincular_nota;
 
 -- Rollback:
--- begin;
 -- drop function if exists public.app_convenio_titulo_vincular_nota(bigint, uuid);
--- -- restaura app_fechar_conta sem tituloConvenioId — copiar o CREATE OR REPLACE
--- -- FUNCTION da 259_convenio_boleto_bloqueio.sql e executar aqui antes do commit.
--- commit;
+
+-- Restaura app_fechar_conta sem tituloConvenioId — copiar o CREATE OR REPLACE
+-- FUNCTION da 259_convenio_boleto_bloqueio.sql e executar aqui, se precisar.
