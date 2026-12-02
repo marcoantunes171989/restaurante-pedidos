@@ -1004,7 +1004,8 @@ export const WRITE_FENCE_MANIFEST = deepFreeze({
     { "name": "app_pp_expirar_cliente", "reason": "FIDELIDADE_FORA_DO_ESCOPO_PDB_I2D1" },
     { "name": "app_pp_pontos_depois", "reason": "FIDELIDADE_FORA_DO_ESCOPO_PDB_I2D1" },
     { "name": "pub_criar_pedido_entrega", "reason": "PEDIDO_ENTREGA_FORA_DO_ESCOPO_PDB_I2D1" },
-    { "name": "app_limite_publico", "reason": "RATE_LIMIT_INTERNO_FORA_DO_ESCOPO_PDB_I2D1" }
+    { "name": "app_limite_publico", "reason": "RATE_LIMIT_INTERNO_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_atualizar_disponibilidade_dias", "reason": "PRODUTO_DISPONIBILIDADE_DIAS_FORA_DO_ESCOPO_PDB_I2D1" }
   ]
 });
 

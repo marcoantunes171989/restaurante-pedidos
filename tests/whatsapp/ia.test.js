@@ -27,6 +27,21 @@ describe("cardápio no prompt", () => {
     expect(montarCardapioTexto({ produtos: [...produtos].reverse(), grupos, opcoes })).toBe(montarCardapioTexto({ produtos, grupos, opcoes }));
   });
   it("cardápio vazio", () => expect(montarCardapioTexto({})).toContain("vazio"));
+
+  // Migration 244 — disponibilidade por dia da semana é calculada no SQL de
+  // pub_produtos_publico (público+IA), que já devolve `disponivel` EFETIVO
+  // (toggle manual AND dia permitido). A IA não sabe nem precisa saber que
+  // dia é hoje: ela só obedece ao booleano que já chegou pronto do banco —
+  // por isso este teste simula o dia "errado" como se já fosse o retorno da
+  // RPC (disponivel: false), sem nenhuma lógica de data aqui em ia.js.
+  it("produto fora do dia-da-semana configurado (disponivel=false vindo da RPC) não aparece no cardápio — a IA não precisa saber a regra, só obedece ao booleano", () => {
+    const produtosComDiaRestrito = [
+      ...produtos,
+      { id: 4, nome: "Marmitex de Stogonoff", categoria: "Marmitex", preco: 22, disponivel: false }, // hoje não é terça/quinta
+    ];
+    const t = montarCardapioTexto({ produtos: produtosComDiaRestrito, grupos, opcoes });
+    expect(t).not.toContain("Marmitex de Stogonoff");
+  });
 });
 
 describe("regras e prompt", () => {
