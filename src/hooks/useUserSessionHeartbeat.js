@@ -103,7 +103,14 @@ export function useUserSessionHeartbeat(currentUser, options = {}) {
     }
 
     async function tick() {
-      if (cancelled || revokedRef.current || document.visibilityState === "hidden") return;
+      // Antes pulava o pulso com a aba em segundo plano ("hidden") — isso deixava
+      // a sessão canônica (TTL curto, ver app_canonical_session_ttl_seconds)
+      // vencer sozinha numa aba aberta mas sem foco (ex.: aba do admin ao lado
+      // enquanto o operador trabalha no caixa), derrubando a sessão por
+      // inatividade mesmo com a aba ainda aberta. O pedido é explícito: só pedir
+      // login de novo se a aba for FECHADA (sessionStorage se perde sozinho
+      // nesse caso) — nunca por tempo parado com a aba aberta.
+      if (cancelled || revokedRef.current) return;
       const result = await heartbeatSessaoAcesso();
       if (cancelled || revokedRef.current) return;
       if (result?.status === "closed" || result?.status === "expired") {
