@@ -75,7 +75,19 @@
     <title>Pedido Prime | Tecnologia que organiza. Resultados que transformam.</title>
   </head>
   <body>
-    <div id="root"></div>
+    <!--
+      Spinner estático (mesma linguagem visual do spinner React em App.jsx,
+      classe .pp-load-ring de src/index.css, já carregada via <link
+      rel="stylesheet"> acima nesse ponto): preenche o vazio entre o HTML
+      chegar e o bundle JS rodar (ex.: reload pós-login) com o MESMO
+      indicador, em vez de tela branca. O primeiro render do React substitui
+      este conteúdo normalmente.
+    -->
+    <div id="root">
+      <div role="status" aria-label="Carregando" style="display:flex;align-items:center;justify-content:center;min-height:100dvh;background-color:#FFFFFF">
+        <span class="pp-load-ring" style="width:44px;height:44px;border-radius:50%;border:3px solid rgba(1,46,70,0.12);border-top-color:#012E46;display:inline-block"></span>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
