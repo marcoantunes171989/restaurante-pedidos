@@ -18,6 +18,7 @@ import { enderecoEmLinha } from "../lib/enderecoEntrega";
 import { useEnderecoDoPedido } from "../hooks/useEnderecoDoPedido";
 import PdvNotaFiscalCampos from "./pdv/PdvNotaFiscalCampos";
 import { imprimirNotaFiscal as imprimirDanfe, abrirJanelaDeImpressao, fecharJanelaDeImpressao } from "../lib/fiscal/imprimirNota";
+import { imprimirComprovanteConvenio } from "./pdv/pdvCuponsTermicos";
 
 // Categoria só é usada para o badge/filtro visual — nunca decide o que a
 // conta PODE fazer (pagar antecipado é sempre permitido, como já era).
@@ -76,6 +77,7 @@ export default function CentralDoCaixa({
   configFiscalVenda = undefined,
   ctxFiscal = undefined,
   produtos = [],
+  clientes = [], // migration 258: resolve o cliente da conta p/ exigir vínculo de convênio no checkout
 }) {
   // Situação da nota da última conta fechada aqui (aviso fixo até fechar).
   const [notaAviso, setNotaAviso] = useState(null);
@@ -122,6 +124,12 @@ export default function CentralDoCaixa({
     });
     return out.length ? out : ["Pix", "Cartão", "Dinheiro"];
   }, [formasPagamento]);
+  // Convênio (migration 258): nomes das formas marcadas tipo='convenio' — usado
+  // no checkout para exigir cliente vinculado a uma empresa antes de fechar.
+  const formasConvenioNomes = useMemo(
+    () => new Set(formasPagamento.filter((f) => f.tipo === "convenio").map((f) => (f.nome || "").trim().toLowerCase())),
+    [formasPagamento]
+  );
 
   // E8: NFC-e da venda em segundo plano — nunca trava nem desfaz o pagamento.
   function emitirNotaDaConta(o, dadosNota, notaCx = { modelo: 65, cpf: "", destinatario: null }, janela = null) {
@@ -170,13 +178,17 @@ export default function CentralDoCaixa({
   async function confirmarPagamento() {
     if (!confirmacao) return;
     const { o, linhas, total } = confirmacao;
-    const notaCx = nfceNaLoja || nfeNaLoja ? dadosDaNotaNoCaixa(notaCaixa, { nfceDisponivel: nfceNaLoja, nfeDisponivel: nfeNaLoja, entregaDisponivel: entregaNaLoja, ufEmitente: emitenteFiscal?.uf }) : { ok: true, modelo: 65, cpf: "", destinatario: null };
+    // Convênio (migration 258): o valor vira título a receber da empresa e entra
+    // na NF-e consolidada do fechamento — a venda NÃO emite NFC-e individual
+    // (senão tributaria o mesmo valor duas vezes). Decisão de produto.
+    const temConvenio = linhas.some((l) => formasConvenioNomes.has(String(l.forma || "").trim().toLowerCase()));
+    const notaCx = (nfceNaLoja || nfeNaLoja) && !temConvenio ? dadosDaNotaNoCaixa(notaCaixa, { nfceDisponivel: nfceNaLoja, nfeDisponivel: nfeNaLoja, entregaDisponivel: entregaNaLoja, ufEmitente: emitenteFiscal?.uf }) : { ok: true, modelo: 65, cpf: "", destinatario: null };
     if (!notaCx.ok) { setErroConfirmacao(notaCx.erro); return; }
     if (pagandoIdsRef.current.has(o.id)) return; // trava contra clique duplo antes do re-render
     pagandoIdsRef.current.add(o.id);
     setPagando(o.id);
     // NFC-e: abre a janela de impressão AGORA (no clique, senão o navegador bloqueia); ela imprime sozinha quando a SEFAZ autorizar.
-    const janelaNota = nfceNaLoja && notaCx.modelo === 65 ? abrirJanelaDeImpressao() : null;
+    const janelaNota = !temConvenio && nfceNaLoja && notaCx.modelo === 65 ? abrirJanelaDeImpressao() : null;
     let janelaEmUso = false;
     try {
       const detalhes = linhas.map((l) => ({ forma: l.forma, valor: Number(l.valor) || 0 }));
@@ -189,7 +201,7 @@ export default function CentralDoCaixa({
         const rotulo = String(o.table || "Conta").split(" · ")[0];
         if (balcao) setNotaAviso({ marca, rotulo, nota: { estado: "balcao", titulo: "Venda Balcão: sem nota fiscal", detalhe: "Para emitir depois, abra Fiscal › Venda Balcão." } });
         // Guarda o que foi cobrado (migration 208): a tela Venda Balcão emite a nota depois com estes valores, sem edição.
-        if (EMISSAO_FISCAL_PDV_ATIVA && supabase && lojaInfo?.id != null) {
+        if (!temConvenio && EMISSAO_FISCAL_PDV_ATIVA && supabase && lojaInfo?.id != null) {
           registrarVendaCaixa(supabase, {
             lojaId: lojaInfo.id, codigo: `PAG-${Date.now().toString().slice(-8)}`, tipo: balcao ? "balcao" : notaCx.modelo === 55 ? "nfe" : "nfce", mesa: o.table || "",
             pedidos: [o], composicao: dadosNota.composicao, pagamento: dadosNota.pagamento,
@@ -197,7 +209,17 @@ export default function CentralDoCaixa({
             if (!r.ok && balcao) setNotaAviso({ marca, rotulo, nota: { estado: "erro", titulo: "Venda paga, mas não guardada para emitir depois", detalhe: r.erro } });
           });
         }
-        if (!balcao) { janelaEmUso = true; emitirNotaDaConta(o, dadosNota, notaCx, janelaNota); }
+        if (!temConvenio && !balcao) { janelaEmUso = true; emitirNotaDaConta(o, dadosNota, notaCx, janelaNota); }
+        // Convênio: imprime as 2 vias na hora (o nº do cupom fiscal fica vazio —
+        // esta venda não tem NFC-e; o valor só vira fiscal na NF-e consolidada
+        // do fechamento, emitida pela tela "Convênio").
+        if (temConvenio) {
+          imprimirComprovanteConvenio({
+            lojaInfo, mesa: o.table, cliente: o.customer || "", itens: o.items || [],
+            subtotal: subtotalDe ? subtotalDe(o) : total, total,
+            taxaServico: Math.max(0, total - (subtotalDe ? subtotalDe(o) : total)),
+          });
+        }
         setContaCheckout((cur) => (cur && cur.id === o.id ? null : cur));
       }
     } catch { /* feedback já tratado no backend */ }
@@ -276,6 +298,8 @@ export default function CentralDoCaixa({
                   retirando={retirando === o.id}
                   onRetirar={retirar}
                   fidCaixa={fidCaixa}
+                  clientes={clientes}
+                  formasConvenioNomes={formasConvenioNomes}
                 />
               ))}
             </div>
@@ -336,6 +360,8 @@ export default function CentralDoCaixa({
           fidCaixa={fidCaixa}
           fechando={pagando === contaCheckout.id}
           onFechar={() => setContaCheckout(null)}
+          clientes={clientes}
+          formasConvenioNomes={formasConvenioNomes}
         />
       )}
     </div>

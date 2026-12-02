@@ -27,6 +27,7 @@ export default function CashierCheckout({
   o, totalCom, opcoes = [], usuarioNome = "", nivelAcesso = "", lojaInfo,
   indicadores, haTxt = () => "", onFecharConta, fechando = false, onFechar, fidCaixa = null,
   taxaPercentual = null, // taxa de serviço da empresa para esta conta
+  clientes = [], formasConvenioNomes = null, // migration 258: exige cliente vinculado a convênio
 }) {
   const total = totalCom(o);
   const pctTaxa = cobraTaxaServico(o.table) ? (taxaPercentual ?? 10) : 0;
@@ -61,6 +62,17 @@ export default function CashierCheckout({
   const onApagar = () => { const next = entrada.slice(0, -1); setEntrada(next); aplicarCentavos(next); };
   const onLimpar = () => { setEntrada(""); aplicarCentavos(""); };
   const toggle = (f) => { toggleForma(f); setEntrada(""); };
+
+  // Convênio (migration 258): se alguma parcela usa uma forma tipo='convenio',
+  // o cliente identificado na conta precisa existir E estar vinculado a uma
+  // empresa conveniada — senão app_fechar_conta recusa (convenio_sem_cliente/
+  // convenio_sem_empresa). Avisa e trava o fechamento ANTES de tentar no servidor.
+  const temParcelaConvenio = !!formasConvenioNomes && linhas.some((l) => formasConvenioNomes.has(String(l.forma || "").trim().toLowerCase()));
+  const digitosConta = String(o.clienteTelefone || "").replace(/\D/g, "");
+  const clienteConta = digitosConta ? clientes.find((c) => String(c.telefone || "").replace(/\D/g, "") === digitosConta) : null;
+  const avisoConvenio = temParcelaConvenio
+    ? (!clienteConta ? "Identifique o cliente desta conta para usar Convênio." : !clienteConta.empresaConvenioId ? "Este cliente não está vinculado a uma empresa conveniada." : "")
+    : "";
 
   // Identificação da conta (mesmo tratamento do AccountCard)
   const [tableBase] = String(o.table || "").split(" · ");
@@ -115,6 +127,11 @@ export default function CashierCheckout({
 
             <CheckoutItemsTable itens={o.items || []} />
             <CheckoutSummary subtotal={sub} taxa={taxa} percentual={pctTaxa} total={total} pago={soma} restante={restante} />
+            {avisoConvenio && (
+              <div className="rounded-xl border border-[var(--pp-warning)] bg-[var(--pp-warning-soft)] px-3 py-2 text-xs font-bold text-[var(--pp-warning-text)]">
+                ⚠️ {avisoConvenio}
+              </div>
+            )}
           </div>
 
           {/* Coluna direita */}
@@ -129,7 +146,7 @@ export default function CashierCheckout({
         <div className="mx-auto mt-4 max-w-[1600px]">
           <CheckoutFooterActions
             onFecharConta={() => onFecharConta(linhas, total)}
-            podeFechar={valido}
+            podeFechar={valido && !avisoConvenio}
             fechando={fechando}
           />
         </div>

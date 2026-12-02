@@ -24,6 +24,7 @@ export default function AccountCard({
   o, categoria, totalCom, haTxt, numeroPedido, telMascarado, opcoes,
   pagando, onFinalizar, retirando, onRetirar, onAbrirCheckout, destacado = false, cardRef, fidCaixa = null,
   taxaPercentual = null, // taxa de serviço da empresa para esta conta
+  clientes = [], formasConvenioNomes = null, // migration 258: exige cliente vinculado a convênio
 }) {
   const [aberto, setAberto] = useState(false);
   const total = totalCom(o);
@@ -51,6 +52,16 @@ export default function AccountCard({
 
   const itensVisiveis = (o.items || []).slice(0, 3);
   const itensExtra = (o.items || []).length - itensVisiveis.length;
+
+  // Convênio (migration 258): se alguma parcela usa forma tipo='convenio', o
+  // cliente da conta precisa existir e estar vinculado a uma empresa —
+  // senão app_fechar_conta recusa no servidor. Avisa antes de tentar.
+  const temParcelaConvenio = !!formasConvenioNomes && linhas.some((l) => formasConvenioNomes.has(String(l.forma || "").trim().toLowerCase()));
+  const digitosContaAc = String(o.clienteTelefone || "").replace(/\D/g, "");
+  const clienteContaAc = digitosContaAc ? clientes.find((c) => String(c.telefone || "").replace(/\D/g, "") === digitosContaAc) : null;
+  const avisoConvenioAc = temParcelaConvenio
+    ? (!clienteContaAc ? "Identifique o cliente desta conta para usar Convênio." : !clienteContaAc.empresaConvenioId ? "Este cliente não está vinculado a uma empresa conveniada." : "")
+    : "";
 
   return (
     <article ref={cardRef} className={`relative overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-[0_1px_2px_rgba(43,35,32,0.04),0_2px_10px_rgba(43,35,32,0.05)] transition-shadow duration-200 hover:shadow-[0_4px_18px_rgba(43,35,32,0.09)] ${destacado ? "pp-order-destaque" : ""}`}>
@@ -192,10 +203,15 @@ export default function AccountCard({
                   </div>
                 </div>
               )}
+              {avisoConvenioAc && (
+                <p className="rounded-xl border border-[var(--pp-warning)] bg-[var(--pp-warning-soft)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--pp-warning-text)]">
+                  ⚠️ {avisoConvenioAc}
+                </p>
+              )}
               <button
                 type="button"
                 onClick={() => onFinalizar(o, linhas, total)}
-                disabled={!valido || pagando}
+                disabled={!valido || pagando || !!avisoConvenioAc}
                 className="mt-1 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl btn-verde bg-[var(--pp-success)] text-sm font-bold text-white transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)] disabled:cursor-not-allowed disabled:bg-[var(--pp-bg)] disabled:text-[var(--pp-text-muted)]"
               >
                 {pagando && <Loader2 aria-hidden="true" size={15} className="animate-spin" />}

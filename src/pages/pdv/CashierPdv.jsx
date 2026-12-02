@@ -410,6 +410,17 @@ export default function CashierPdv({
   const saldoPontos = (fidAtiva && telefoneConta) ? (fidCaixa?.saldoPorTelefone?.[contaSel.telefone] || fidCaixa?.saldoPorTelefone?.[telefoneConta] || 0) : 0;
   const pontosEmReais = reaisDosPontos(saldoPontos, pontosPorReal);
 
+  // Convênio (migration 258): a forma selecionada é tipo='convenio'? o cliente
+  // da conta precisa existir e estar vinculado a uma empresa — senão
+  // app_fechar_conta recusa no servidor. Só avisa (mensagemCliente já existente);
+  // não trava o botão aqui para não alterar o fluxo de confirmação já existente.
+  const avisoConvenioPdv = (formaAtual?.tipo === "convenio") ? (() => {
+    if (!telefoneConta) return "Identifique o cliente desta conta para usar Convênio.";
+    const cli = clientes.find((c) => String(c.telefone || "").replace(/\D/g, "") === telefoneConta);
+    if (!cli || !cli.empresaConvenioId) return "Este cliente não está vinculado a uma empresa conveniada.";
+    return null;
+  })() : null;
+
   // Pagamento dividido: cada OK vira uma parcela; o painel cobra só o restante.
   const pagamentosSel = (contaSel && pagamentosPorConta[contaSel.key]) || [];
   const recebidoEfetivo = pagamentosSel.reduce((s, p) => s + (Number(p.valor) || 0), 0);
@@ -2082,7 +2093,7 @@ export default function CashierPdv({
               saldoPontos={saldoPontos}
               pontosGanhar={pontosGanhar}
               fidelidadeAtiva={fidAtiva}
-              mensagemCliente={avisoCliente || (contaSel && !clienteIdentificado
+              mensagemCliente={avisoConvenioPdv ? { texto: avisoConvenioPdv, tom: "text-[var(--pp-warning-text)]" } : avisoCliente || (contaSel && !clienteIdentificado
                 ? { texto: "Cliente não identificado — sem pontos nesta compra", tom: "text-[var(--pp-text-muted)]" }
                 : null)}
               onSelecionarForma={selecionarForma}
