@@ -70,7 +70,7 @@ import {
   fetchLancamentos, inserirLancamento, atualizarLancamento, excluirLancamento,
   fetchEmpresasConvenio, inserirEmpresaConvenio, atualizarEmpresaConvenio, excluirEmpresaConvenio, escutarEmpresasConvenio,
   vincularClienteConvenio, fetchFechamentosConvenio, gerarFechamentoConvenio, darBaixaFechamentoConvenio,
-  fetchPedidosDePagamentos, vincularDocumentoFiscalFechamento, empresaConvenioBloqueada, emitirBoletoFechamento,
+  fetchPedidosDePagamentos, vincularDocumentoFiscalFechamento, empresaConvenioBloqueada, emitirBoletoFechamento, boletoConvenioConfigurado,
   supabase,
 } from "./lib/supabase";
 import { usandoSupabaseAuth } from "./lib/authMode";
@@ -2749,12 +2749,14 @@ export default function RestaurantePedidoApp() {
       let noServidor = false; // o servidor conferiu a conta e gravou pedidos, pagamento, caixa e cupom de uma vez
       let totalDoServidor = null; // total que o servidor cobrou (base dos pontos de fidelidade)
       let pontosNoServidor = false; // o banco já gravou resgate e ganho de pontos (migration 222)
+      let tituloConvenioId = null; // título de Convênio criado (260) — p/ vincular a nota individual, se a venda emitir uma
       if (fechamento) {
         try {
           const r = await fecharContaNoServidor(supabase, { ...fechamento, parcelas: info.detalhes, manterStatus, caixaId: caixaAberto?.id ?? null });
           noServidor = !r.ausente;
           totalDoServidor = r.data?.total ?? null;
           pontosNoServidor = r.data?.pontos?.noServidor === true;
+          tituloConvenioId = r.data?.tituloConvenioId ?? null;
           const lancados = pontosNoServidor ? (r.data.pontos.lancamentos || []).map(transacaoDoBanco) : [];
           if (lancados.length) setFidTransacoes((cur) => juntarTransacoes(lancados, cur));
         } catch (err) {
@@ -2835,10 +2837,10 @@ export default function RestaurantePedidoApp() {
       }
       if (falhaGravacao) {
         notify("error", `⚠️ A venda não foi totalmente gravada: ${falhaGravacao?.message || "erro ao registrar o pagamento ou baixar o estoque"}. Confira o pedido e o estoque antes de repetir.`);
-        return { alertas: alertasEstoque, erro: true, pagamentoGravado };
+        return { alertas: alertasEstoque, erro: true, pagamentoGravado, tituloConvenioId };
       }
       notify("success", manterStatus ? "✅ Pagamento registrado · aguardando retirada do produto." : `✅ Pagamento finalizado! ${comandas.length} comanda(s) baixada(s), estoque atualizado.`);
-      return { alertas: alertasEstoque };
+      return { alertas: alertasEstoque, tituloConvenioId };
     } finally {
       processandoBaixaRef.current.delete(chave);
     }
@@ -7090,8 +7092,10 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   const [bloqueada, setBloqueada] = useState(false); // empresa com boleto vencido sem pagamento (259)
   const [vendaDetalhe, setVendaDetalhe] = useState(null); // título em visualização ("Ver venda")
   const [emitindoBoleto, setEmitindoBoleto] = useState(null); // id do fechamento com boleto em emissão
+  const [boletoAtivo, setBoletoAtivo] = useState(false); // provedor de boleto (Cora) configurado neste ambiente
 
   useEffect(() => { fetchClientes().then(setClientesConv).catch(() => {}); }, []);
+  useEffect(() => { boletoConvenioConfigurado().then(setBoletoAtivo).catch(() => {}); }, []);
 
   useEffect(() => {
     let vivo = true;
@@ -7211,20 +7215,31 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
     setEmitindoNfe(fechamento.id);
     try {
       const titulosFechamento = titulos.filter((t) => t.fechamentoConvenioId === fechamento.id);
-      const pagamentoIds = titulosFechamento.map((t) => t.pagamentoId).filter(Boolean);
+      // Venda que já tem nota fiscal individual (NFC-e/NF-e emitida na hora ou depois pela
+      // Venda Balcão — migration 260) sai da consolidada: só é referenciada no infCpl, nunca
+      // tributada de novo. A consolidada cobre só as vendas que ainda não têm nota própria.
+      const comNotaIndividual = titulosFechamento.filter((t) => t.documentoFiscalId);
+      const semNotaIndividual = titulosFechamento.filter((t) => !t.documentoFiscalId);
+      const refsComNota = comNotaIndividual.slice(0, 20).map((t) => `${t.descricao} em ${dataBr(t.data)} (já com nota fiscal individual)`);
+      if (!semNotaIndividual.length) {
+        setMsg({ tipo: "sucesso", texto: "Todas as vendas deste fechamento já têm nota fiscal individual — nada a consolidar. Pode dar baixa direto." });
+        return;
+      }
+      const pagamentoIds = semNotaIndividual.map((t) => t.pagamentoId).filter(Boolean);
       const pedidos = await fetchPedidosDePagamentos(pagamentoIds);
       if (!pedidos.length) {
         setMsg({ tipo: "erro", texto: "Não encontrei os pedidos originais desta venda para montar a nota. Emita manualmente pelo módulo Fiscal, usando o CNPJ e o valor deste fechamento." });
         return;
       }
-      // Dados adicionais (infCpl): não há número de cupom fiscal em venda de convênio
-      // (não emite NFC-e, decisão de evitar bitributação) — referencia pedido/mesa + data de cada venda.
-      let infCpl = `Nota consolidada de convênio referente às vendas: ${titulosFechamento.slice(0, 20).map((t) => `${t.descricao} em ${dataBr(t.data)}`).join("; ")}.`;
-      if (titulosFechamento.length > 20) infCpl += ` E mais ${titulosFechamento.length - 20} venda(s) no mesmo fechamento.`;
-      // Composição real da venda (mesmo padrão de dadosNotaContaOperacional): o valor do
-      // fechamento já inclui a taxa de serviço cobrada no PDV — recalcula o subtotal a
-      // partir dos itens reais dos pedidos, para a taxa não ficar zerada nem o total
-      // divergir da composição fiscal.
+      // Dados adicionais (infCpl): referencia pedido/mesa + data de cada venda incluída, e
+      // também as vendas que já têm nota individual (fora da consolidada, só pra rastreio).
+      const refsSemNota = semNotaIndividual.slice(0, 20).map((t) => `${t.descricao} em ${dataBr(t.data)}`);
+      let infCpl = `Nota consolidada de convênio referente às vendas: ${refsSemNota.join("; ")}.`;
+      if (semNotaIndividual.length > 20) infCpl += ` E mais ${semNotaIndividual.length - 20} venda(s) no mesmo fechamento.`;
+      if (refsComNota.length) infCpl += ` Vendas deste fechamento não incluídas aqui por já terem nota fiscal individual: ${refsComNota.join("; ")}.`;
+      // Composição real da venda (mesmo padrão de dadosNotaContaOperacional): recalcula o
+      // subtotal a partir dos itens reais dos pedidos (só os sem nota individual), e a taxa
+      // de serviço pela diferença, pra não ficar zerada nem divergir da composição fiscal.
       const subtotalC = pedidos.reduce((s, p) => {
         if (["cancelled", "cancelado", "canceled"].includes(String(p?.status ?? "").toLowerCase())) return s;
         return s + (p?.items || []).reduce((ss, it) => {
@@ -7232,19 +7247,26 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
           return q > 0 ? ss + Math.round(paraCentavos(it?.price ?? it?.valorUnitario) * q) : ss;
         }, 0);
       }, 0);
-      const taxaServico = deCentavos(Math.max(0, paraCentavos(fechamento.valorTotal) - subtotalC));
+      const valorNota = semNotaIndividual.reduce((s, t) => s + t.valor, 0);
+      const taxaServico = deCentavos(Math.max(0, paraCentavos(valorNota) - subtotalC));
       const r = await emitirNotaDaVenda({
         supabase, emitente: emitenteFiscal, pedidos, produtos, formas: formasPagamento,
         composicao: { subtotal: deCentavos(subtotalC), taxaServico },
-        pagamento: { total: fechamento.valorTotal, troco: 0, detalhes: [{ forma: "Convênio", valor: fechamento.valorTotal }] },
+        pagamento: { total: valorNota, troco: 0, detalhes: [{ forma: "Convênio", valor: valorNota }] },
         config: configFiscalVenda, ctxFiscal, modelo: 55, infCpl,
         destinatario: { documento: emp.cnpj, nome: emp.razaoSocial, ie: emp.ie || "", ender: emp.endereco },
       });
       if (r?.documentoId && ["autorizada", "contingencia"].includes(r.estado)) {
         await vincularDocumentoFiscalFechamento(fechamento.id, r.documentoId);
         fetchFechamentosConvenio(empresaSelecionada.id).then(setFechamentos);
-        setMsg({ tipo: "sucesso", texto: "NF-e consolidada emitida. Emitindo o boleto…" });
-        await emitirBoleto({ ...fechamento, documentoFiscalId: r.documentoId }, emp);
+        // Sem provedor de boleto configurado neste ambiente, emite só a NF-e — não tenta o
+        // boleto nem mostra erro de configuração (parâmetro automático, não precisa de tela própria).
+        if (boletoAtivo) {
+          setMsg({ tipo: "sucesso", texto: "NF-e consolidada emitida. Emitindo o boleto…" });
+          await emitirBoleto({ ...fechamento, documentoFiscalId: r.documentoId }, emp);
+        } else {
+          setMsg({ tipo: "sucesso", texto: "NF-e consolidada emitida." });
+        }
       } else {
         setMsg({ tipo: "erro", texto: r?.detalhe || r?.titulo || "Não foi possível emitir a NF-e." });
       }
@@ -7393,6 +7415,11 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                               <div key={t.id} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
                                 <input type="checkbox" checked={selecionados.has(t.id)} onChange={() => toggleSelecionado(t.id)} className="accent-[#012E46]" />
                                 <span className="min-w-0 flex-1 truncate text-[var(--pp-text)]">{t.descricao} · {dataBr(t.data)} · vence {dataBr(t.vencimento)}</span>
+                                {t.documentoFiscalId && (
+                                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700" title="Nota fiscal individual já emitida — não entra na NF-e consolidada">
+                                    Nota própria
+                                  </span>
+                                )}
                                 <span className="font-semibold text-[#012E46]">{formatCurrency(t.valor)}</span>
                                 <button type="button" onClick={() => verVenda(t)}
                                   className="rounded-lg border border-[var(--pp-border)] px-2 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">
@@ -7488,10 +7515,10 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                         {f.status === "faturado" && !f.documentoFiscalId && (
                           <button onClick={() => emitirNfeFechamento(f)} disabled={emitindoNfe === f.id}
                             className="rounded-lg border border-[#012E46] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)] disabled:opacity-50">
-                            {emitindoNfe === f.id ? "Emitindo…" : "Emitir NF-e + boleto"}
+                            {emitindoNfe === f.id ? "Emitindo…" : boletoAtivo ? "Emitir NF-e + boleto" : "Emitir NF-e"}
                           </button>
                         )}
-                        {f.status === "faturado" && f.documentoFiscalId && f.boletoStatus === "nao_emitido" && (
+                        {boletoAtivo && f.status === "faturado" && f.documentoFiscalId && f.boletoStatus === "nao_emitido" && (
                           <button onClick={() => emitirBoleto(f, empresas.find((e) => e.id === f.empresaConvenioId))} disabled={emitindoBoleto === f.id}
                             className="rounded-lg border border-[#012E46] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)] disabled:opacity-50">
                             {emitindoBoleto === f.id ? "Emitindo…" : "Emitir boleto"}
