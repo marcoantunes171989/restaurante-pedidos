@@ -40,7 +40,7 @@ import {
 } from "./humano.js";
 import { transcreverAudio } from "./transcricao.js";
 import {
-  montarCardapioTexto, montarSystemPrompt, montarContextoTurno, conversarComIA,
+  montarCardapioTexto, montarIndisponiveisHojeTexto, montarSystemPrompt, montarContextoTurno, conversarComIA,
   itensParaRpc, enderecoParaRpc, enderecoEmTexto, montarPromocoesTexto, clienteConfirmou, limparRespostaIA, MODELO_IA,
 } from "./ia.js";
 import { deveLembrar, textoLembrete, promptLembreteIA, minutosLembrete, LEMBRETE_OPCOES_MIN } from "./lembrete.js";
@@ -591,6 +591,7 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
     loja,
     pedeEnderecoCompleto: pedeEnd.data === true,
     cardapioTexto: montarCardapioTexto({ produtos: prod.data || [], grupos: grp.data || [], opcoes: opc.data || [] }),
+    indisponiveisHojeTexto: montarIndisponiveisHojeTexto({ produtos: prod.data || [] }),
     regrasEntregaTexto: textoRegrasEntrega(cfgExt),
     promocoesTexto: montarPromocoesTexto(promos.data || [], prod.data || []),
     pixAutomatico,
