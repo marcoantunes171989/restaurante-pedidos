@@ -70,7 +70,7 @@ import {
   fetchLancamentos, inserirLancamento, atualizarLancamento, excluirLancamento,
   fetchEmpresasConvenio, inserirEmpresaConvenio, atualizarEmpresaConvenio, excluirEmpresaConvenio, escutarEmpresasConvenio,
   vincularClienteConvenio, fetchFechamentosConvenio, gerarFechamentoConvenio, darBaixaFechamentoConvenio,
-  fetchPedidosDePagamentos, vincularDocumentoFiscalFechamento,
+  fetchPedidosDePagamentos, vincularDocumentoFiscalFechamento, empresaConvenioBloqueada, emitirBoletoFechamento,
   supabase,
 } from "./lib/supabase";
 import { usandoSupabaseAuth } from "./lib/authMode";
@@ -7014,6 +7014,9 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   const [clientesConv, setClientesConv] = useState([]); // p/ reimprimir 2ª via com o nome do cliente
   const [filtroCliente, setFiltroCliente] = useState(""); // relatório: "" = todos os clientes da empresa
   const [filtroStatus, setFiltroStatus] = useState("todos"); // todos | aberto | fechado | emitido | quitado
+  const [bloqueada, setBloqueada] = useState(false); // empresa com boleto vencido sem pagamento (259)
+  const [vendaDetalhe, setVendaDetalhe] = useState(null); // título em visualização ("Ver venda")
+  const [emitindoBoleto, setEmitindoBoleto] = useState(null); // id do fechamento com boleto em emissão
 
   useEffect(() => { fetchClientes().then(setClientesConv).catch(() => {}); }, []);
 
@@ -7024,10 +7027,11 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   }, [lojaId]);
 
   useEffect(() => {
-    if (!empresaSelecionada) { setTitulos([]); setFechamentos([]); return; }
+    if (!empresaSelecionada) { setTitulos([]); setFechamentos([]); setBloqueada(false); return; }
     let vivo = true;
     fetchLancamentos(lojaId).then((l) => { if (vivo) setTitulos(l.filter((x) => x.empresaConvenioId === empresaSelecionada.id)); }).catch(() => {});
     fetchFechamentosConvenio(empresaSelecionada.id).then((l) => { if (vivo) setFechamentos(l); }).catch(() => {});
+    empresaConvenioBloqueada(empresaSelecionada.id).then((b) => { if (vivo) setBloqueada(b); }).catch(() => {});
     return () => { vivo = false; };
   }, [empresaSelecionada, lojaId]);
 
@@ -7064,12 +7068,42 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   const totalQuitado = quitados.reduce((s, t) => s + t.valor, 0);
   const clientesDaEmpresa = clientesConv.filter((c) => c.empresaConvenioId === empresaSelecionada?.id);
   const dataBr = (iso) => { const [y, m, d] = String(iso || "").split("-"); return d && m && y ? `${d}/${m}/${y}` : (iso || "—"); };
+  const nomeCliente = (clienteId) => clientesConv.find((c) => c.id === clienteId)?.nome || "Cliente não identificado";
+
+  // Relatório agrupado por cliente (abertos do período filtrado): cada grupo com
+  // subtotal próprio, ordenado por nome, e o total geral soma todos os grupos.
+  const gruposPorCliente = Object.values(
+    abertos.reduce((acc, t) => {
+      const chave = t.clienteId ?? "sem-cliente";
+      if (!acc[chave]) acc[chave] = { clienteId: t.clienteId, nome: nomeCliente(t.clienteId), titulos: [], subtotal: 0 };
+      acc[chave].titulos.push(t);
+      acc[chave].subtotal += t.valor;
+      return acc;
+    }, {})
+  ).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 
   function toggleSelecionado(id) {
     setSelecionados((cur) => { const n = new Set(cur); n.has(id) ? n.delete(id) : n.add(id); return n; });
   }
   function selecionarTodosPesquisados() {
     setSelecionados(new Set(abertos.map((t) => t.id)));
+  }
+  function selecionarTodosDoCliente(grupo) {
+    setSelecionados((cur) => {
+      const n = new Set(cur);
+      const todosJaSelecionados = grupo.titulos.every((t) => n.has(t.id));
+      grupo.titulos.forEach((t) => (todosJaSelecionados ? n.delete(t.id) : n.add(t.id)));
+      return n;
+    });
+  }
+  async function verVenda(titulo) {
+    setVendaDetalhe({ titulo, carregando: true, pedidos: [] });
+    try {
+      const pedidos = await fetchPedidosDePagamentos([titulo.pagamentoId]);
+      setVendaDetalhe({ titulo, carregando: false, pedidos });
+    } catch (e) {
+      setVendaDetalhe({ titulo, carregando: false, pedidos: [], erro: e?.message || "Não encontrei os itens desta venda." });
+    }
   }
   async function gerarFechamento() {
     if (!empresaSelecionada || selecionados.size === 0) return;
@@ -7135,8 +7169,9 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
       });
       if (r?.documentoId && ["autorizada", "contingencia"].includes(r.estado)) {
         await vincularDocumentoFiscalFechamento(fechamento.id, r.documentoId);
-        setMsg({ tipo: "sucesso", texto: "NF-e consolidada emitida." });
         fetchFechamentosConvenio(empresaSelecionada.id).then(setFechamentos);
+        setMsg({ tipo: "sucesso", texto: "NF-e consolidada emitida. Emitindo o boleto…" });
+        await emitirBoleto({ ...fechamento, documentoFiscalId: r.documentoId }, emp);
       } else {
         setMsg({ tipo: "erro", texto: r?.detalhe || r?.titulo || "Não foi possível emitir a NF-e." });
       }
@@ -7144,6 +7179,23 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
       setMsg({ tipo: "erro", texto: e?.message || "Erro ao emitir a NF-e consolidada." });
     }
     setEmitindoNfe(null);
+  }
+  // Boleto do fechamento (259) — NÃO dá baixa (decisão do usuário): só gera o boleto e
+  // guarda o link/linha digitável. A baixa acontece quando o boleto é pago de verdade,
+  // manualmente ("Dar baixa") ou sozinha pelo webhook do Cora quando configurado.
+  async function emitirBoleto(fechamento, empresa) {
+    setEmitindoBoleto(fechamento.id);
+    try {
+      await emitirBoletoFechamento(fechamento, empresa);
+      setMsg({ tipo: "sucesso", texto: "Boleto emitido. Envie o link ao cliente para pagamento." });
+    } catch (e) {
+      const semCora = /CORA_NAO_CONFIGURADO/.test(e?.message || "");
+      setMsg({ tipo: "erro", texto: semCora
+        ? "NF-e emitida, mas o boleto ainda não pode ser gerado: o provedor Cora não está configurado neste ambiente."
+        : (e?.message || "Erro ao emitir o boleto.") });
+    }
+    fetchFechamentosConvenio(empresaSelecionada.id).then(setFechamentos);
+    setEmitindoBoleto(null);
   }
   async function darBaixa(fechamentoId) {
     if (!window.confirm("Confirmar que a empresa pagou este fechamento? Todos os títulos vinculados serão marcados como pagos.")) return;
@@ -7203,6 +7255,11 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
           </div>
           {empresaSelecionada && (
             <>
+              {bloqueada && (
+                <div className="flex items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] font-semibold text-red-700">
+                  🔒 Empresa bloqueada para novas vendas em Convênio — há um boleto vencido sem pagamento. O bloqueio é liberado automaticamente assim que o boleto for pago.
+                </div>
+              )}
               <FiltroPeriodo valor={preset} onMudar={setPreset} ini={ini} fim={fim} onIni={setIni} onFim={setFim} />
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
@@ -7230,7 +7287,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
               {(filtroStatus === "todos" || filtroStatus === "aberto") && (
               <div>
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="text-sm font-semibold text-[var(--pp-text)]">Títulos em aberto ({abertos.length})</h4>
+                  <h4 className="text-sm font-semibold text-[var(--pp-text)]">Títulos em aberto — relatório por cliente ({abertos.length})</h4>
                   <div className="flex gap-2">
                     <button onClick={selecionarTodosPesquisados} disabled={abertos.length === 0}
                       className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[12px] font-semibold text-[#012E46] disabled:cursor-not-allowed disabled:opacity-40 hover:bg-[rgba(1,46,70,0.06)]">
@@ -7242,20 +7299,48 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                     </button>
                   </div>
                 </div>
-                <div className="space-y-1.5">
-                  {abertos.length === 0 && <p className="text-[12px] text-[var(--pp-text-muted)]">Nenhum título em aberto no período.</p>}
-                  {abertos.map((t) => (
-                    <label key={t.id} className="flex items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm">
-                      <input type="checkbox" checked={selecionados.has(t.id)} onChange={() => toggleSelecionado(t.id)} className="accent-[#012E46]" />
-                      <span className="flex-1 text-[var(--pp-text)]">{t.descricao} · {t.data} · vence {t.vencimento || "—"}</span>
-                      <span className="font-semibold text-[#012E46]">{formatCurrency(t.valor)}</span>
-                      <button type="button" onClick={(e) => { e.preventDefault(); reimprimirSegundaVia(t); }}
-                        className="rounded-lg border border-[var(--pp-border)] px-2 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">
-                        2ª via{t.numeroCupomFiscal ? "" : " (sem cupom)"}
-                      </button>
-                    </label>
-                  ))}
-                </div>
+                {abertos.length === 0 ? (
+                  <p className="text-[12px] text-[var(--pp-text-muted)]">Nenhum título em aberto no período.</p>
+                ) : (
+                  <div className="space-y-3">
+                    {gruposPorCliente.map((grupo) => {
+                      const todosDoGrupoSelecionados = grupo.titulos.every((t) => selecionados.has(t.id));
+                      return (
+                        <div key={grupo.clienteId ?? "sem-cliente"} className="overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white">
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] px-3 py-2">
+                            <button type="button" onClick={() => selecionarTodosDoCliente(grupo)}
+                              className="flex items-center gap-2 text-left text-[13px] font-semibold text-[#012E46]">
+                              <input type="checkbox" readOnly checked={todosDoGrupoSelecionados} className="accent-[#012E46]" />
+                              {grupo.nome} <span className="font-normal text-[var(--pp-text-muted)]">({grupo.titulos.length} venda{grupo.titulos.length === 1 ? "" : "s"})</span>
+                            </button>
+                            <span className="text-[13px] font-semibold text-[#012E46]">Subtotal: {formatCurrency(grupo.subtotal)}</span>
+                          </div>
+                          <div className="divide-y divide-[var(--pp-border)]">
+                            {grupo.titulos.map((t) => (
+                              <div key={t.id} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
+                                <input type="checkbox" checked={selecionados.has(t.id)} onChange={() => toggleSelecionado(t.id)} className="accent-[#012E46]" />
+                                <span className="min-w-0 flex-1 truncate text-[var(--pp-text)]">{t.descricao} · {dataBr(t.data)} · vence {dataBr(t.vencimento)}</span>
+                                <span className="font-semibold text-[#012E46]">{formatCurrency(t.valor)}</span>
+                                <button type="button" onClick={() => verVenda(t)}
+                                  className="rounded-lg border border-[var(--pp-border)] px-2 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">
+                                  Ver venda
+                                </button>
+                                <button type="button" onClick={() => reimprimirSegundaVia(t)}
+                                  className="rounded-lg border border-[var(--pp-border)] px-2 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">
+                                  2ª via{t.numeroCupomFiscal ? "" : " (sem cupom)"}
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                    <div className="flex items-center justify-between rounded-2xl border border-[#012E46] bg-[rgba(1,46,70,0.06)] px-4 py-3">
+                      <span className="text-[13px] font-semibold text-[#012E46]">Total geral em aberto ({gruposPorCliente.length} cliente{gruposPorCliente.length === 1 ? "" : "s"})</span>
+                      <span className="text-[18px] font-semibold text-[#012E46]">{formatCurrency(totalAberto)}</span>
+                    </div>
+                  </div>
+                )}
               </div>
               )}
 
@@ -7303,23 +7388,52 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
 
               <div>
                 <h4 className="mb-2 text-sm font-semibold text-[var(--pp-text)]">Fechamentos</h4>
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   {fechamentos.length === 0 && <p className="text-[12px] text-[var(--pp-text-muted)]">Nenhum fechamento gerado ainda.</p>}
-                  {fechamentos.map((f) => (
-                    <div key={f.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm">
-                      <span className="text-[var(--pp-text)]">{f.periodoInicio} a {f.periodoFim} · {f.status === "pago" ? "Pago" : f.status === "cancelado" ? "Cancelado" : "Faturado"}{!f.documentoFiscalId && f.status === "faturado" ? " · NF-e pendente de emissão" : f.documentoFiscalId ? " · NF-e emitida" : ""}</span>
-                      <span className="flex items-center gap-2">
-                        <span className="font-semibold text-[#012E46]">{formatCurrency(f.valorTotal)}</span>
+                  {fechamentos.map((f) => {
+                    const boletoVencido = f.boletoStatus !== "pago" && f.vencimento && f.vencimento < new Date().toISOString().slice(0, 10);
+                    return (
+                    <div key={f.id} className="rounded-2xl border border-[var(--pp-border)] bg-white p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--pp-text)]">
+                          <span className="font-semibold">{dataBr(f.periodoInicio)} a {dataBr(f.periodoFim)}</span>
+                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${f.status === "pago" ? "bg-emerald-50 text-emerald-700" : f.status === "cancelado" ? "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]" : "bg-amber-50 text-amber-700"}`}>
+                            {f.status === "pago" ? "Pago" : f.status === "cancelado" ? "Cancelado" : "Faturado"}
+                          </span>
+                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${f.documentoFiscalId ? "bg-emerald-50 text-emerald-700" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}>
+                            {f.documentoFiscalId ? "NF-e emitida" : "NF-e pendente"}
+                          </span>
+                          {f.boletoStatus !== "nao_emitido" && (
+                            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${f.boletoStatus === "pago" ? "bg-emerald-50 text-emerald-700" : boletoVencido ? "bg-red-50 text-red-700" : "bg-blue-50 text-blue-700"}`}>
+                              Boleto {f.boletoStatus === "pago" ? "pago" : boletoVencido ? "vencido" : "emitido"}{f.vencimento ? ` · vence ${dataBr(f.vencimento)}` : ""}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[16px] font-semibold text-[#012E46]">{formatCurrency(f.valorTotal)}</span>
+                      </div>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
                         {f.status === "faturado" && !f.documentoFiscalId && (
                           <button onClick={() => emitirNfeFechamento(f)} disabled={emitindoNfe === f.id}
                             className="rounded-lg border border-[#012E46] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)] disabled:opacity-50">
-                            {emitindoNfe === f.id ? "Emitindo…" : "Emitir NF-e"}
+                            {emitindoNfe === f.id ? "Emitindo…" : "Emitir NF-e + boleto"}
                           </button>
                         )}
-                        {f.status === "faturado" && <button onClick={() => darBaixa(f.id)} className="rounded-lg border border-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50">Dar baixa</button>}
-                      </span>
+                        {f.status === "faturado" && f.documentoFiscalId && f.boletoStatus === "nao_emitido" && (
+                          <button onClick={() => emitirBoleto(f, empresas.find((e) => e.id === f.empresaConvenioId))} disabled={emitindoBoleto === f.id}
+                            className="rounded-lg border border-[#012E46] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)] disabled:opacity-50">
+                            {emitindoBoleto === f.id ? "Emitindo…" : "Emitir boleto"}
+                          </button>
+                        )}
+                        {f.boletoUrl && (
+                          <a href={f.boletoUrl} target="_blank" rel="noopener noreferrer"
+                            className="rounded-lg border border-blue-600 px-2.5 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-50">
+                            Ver boleto
+                          </a>
+                        )}
+                        {f.status === "faturado" && <button onClick={() => darBaixa(f.id)} className="rounded-lg border border-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50">Dar baixa manual</button>}
+                      </div>
                     </div>
-                  ))}
+                  );})}
                 </div>
               </div>
             </>
@@ -7329,6 +7443,43 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
 
       {modalEmpresa && <EmpresaConvenioModal inicial={modalEmpresa} salvando={salvando} onFechar={() => setModalEmpresa(null)} onSalvar={salvarEmpresa} />}
       {vincularEm && <VincularClienteConvenioModal empresa={vincularEm} onFechar={() => setVincularEm(null)} onVinculado={() => { setVincularEm(null); setMsg({ tipo: "sucesso", texto: "Cliente vinculado à empresa." }); }} />}
+      {vendaDetalhe && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 p-4" onClick={() => setVendaDetalhe(null)}>
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-[15px] font-semibold text-[var(--pp-text)]">Venda · {dataBr(vendaDetalhe.titulo?.data)}</h3>
+              <button onClick={() => setVendaDetalhe(null)} className="rounded-full p-1 text-[var(--pp-text-muted)] hover:bg-[var(--pp-bg)]">✕</button>
+            </div>
+            {vendaDetalhe.carregando ? (
+              <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p>
+            ) : vendaDetalhe.erro ? (
+              <p className="text-sm text-red-700">{vendaDetalhe.erro}</p>
+            ) : !vendaDetalhe.pedidos.length ? (
+              <p className="text-sm text-[var(--pp-text-muted)]">Não encontrei os itens originais desta venda (pedido removido/arquivado).</p>
+            ) : (
+              <div className="space-y-3">
+                {vendaDetalhe.pedidos.map((p) => (
+                  <div key={p.id} className="rounded-xl border border-[var(--pp-border)] p-3">
+                    <p className="mb-1.5 text-[12px] font-semibold text-[var(--pp-text-muted)]">{p.table || p.id}</p>
+                    <div className="space-y-1">
+                      {(p.items || []).map((it, i) => (
+                        <div key={i} className="flex items-center justify-between text-sm">
+                          <span className="text-[var(--pp-text)]">{it.quantity}× {it.name}</span>
+                          <span className="font-semibold text-[#012E46]">{formatCurrency((Number(it.price) || 0) * (Number(it.quantity) || 0))}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="mt-3 flex items-center justify-between border-t border-[var(--pp-border)] pt-3">
+              <span className="text-[13px] font-semibold text-[var(--pp-text)]">Total da venda</span>
+              <span className="text-[16px] font-semibold text-[#012E46]">{formatCurrency(vendaDetalhe.titulo?.valor || 0)}</span>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

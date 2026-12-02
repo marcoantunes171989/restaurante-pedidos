@@ -3922,6 +3922,10 @@ function mapFechamentoConvenio(r) {
     periodoInicio: r.periodo_inicio, periodoFim: r.periodo_fim, valorTotal: Number(r.valor_total) || 0,
     documentoFiscalId: r.documento_fiscal_id ?? null, status: r.status ?? "faturado",
     criadoEm: r.criado_em, pagoEm: r.pago_em ?? null,
+    // Boleto do fechamento (migration 259)
+    vencimento: r.vencimento ?? null, boletoStatus: r.boleto_status ?? "nao_emitido",
+    boletoId: r.boleto_id ?? null, boletoUrl: r.boleto_url ?? null,
+    boletoLinhaDigitavel: r.boleto_linha_digitavel ?? null, boletoCodigoBarras: r.boleto_codigo_barras ?? null,
   };
 }
 export async function fetchFechamentosConvenio(empresaConvenioId = null) {
@@ -3947,6 +3951,30 @@ export async function darBaixaFechamentoConvenio(fechamentoId) {
 export async function vincularDocumentoFiscalFechamento(fechamentoId, documentoFiscalId) {
   const { error } = await supabase.from('tab_fechamento_convenio').update({ documento_fiscal_id: documentoFiscalId }).eq('id', fechamentoId);
   if (error) throw error;
+}
+// Empresa com boleto vencido sem pagamento — bloqueia só novas vendas em Convênio (migration 259).
+export async function empresaConvenioBloqueada(empresaConvenioId) {
+  const { data, error } = await supabase.rpc('app_convenio_empresa_bloqueada', { p_empresa_id: empresaConvenioId });
+  if (error) throw error;
+  return !!data;
+}
+// Emite o boleto do fechamento (API /api/boleto-emitir, servidor com o certificado do Cora) e
+// grava o retorno (app_convenio_registrar_boleto, migration 259). Lança CORA_NAO_CONFIGURADO
+// se as credenciais ainda não foram cadastradas no ambiente.
+export async function emitirBoletoFechamento(fechamento, empresa) {
+  const { data: sessao } = await supabase.auth.getSession();
+  const token = sessao?.session?.access_token;
+  if (!token) throw new Error('Sessão expirada — faça login de novo.');
+  const r = await fetch('/api/boleto-emitir', {
+    method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({
+      fechamentoId: fechamento.id, empresaDocumento: empresa.cnpj, empresaNome: empresa.razaoSocial,
+      empresaEndereco: empresa.endereco || null, valor: fechamento.valorTotal, vencimento: fechamento.vencimento,
+    }),
+  });
+  const d = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(d?.detalhe || d?.error || `Falha ao emitir boleto (HTTP ${r.status}).`);
+  return d;
 }
 // Resolve os PEDIDOS reais (com itens) por trás de um conjunto de pagamentos —
 // usado para montar a NF-e consolidada do convênio reaproveitando o mesmo

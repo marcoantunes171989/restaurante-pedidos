@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { cobraTaxaServico } from "../../../lib/taxaServico";
 import { X, Utensils, CalendarClock, Star } from "lucide-react";
 import { formatCurrency } from "../../../App";
+import { empresaConvenioBloqueada } from "../../../lib/supabase";
 import { usePagamentoConta } from "./usePagamentoConta";
 import { pontosPor, reaisDosPontos } from "../../../lib/fidelidade";
 import CheckoutTopBar from "./CheckoutTopBar";
@@ -71,8 +72,20 @@ export default function CashierCheckout({
   const temParcelaConvenio = !!formasConvenioNomes && linhas.some((l) => formasConvenioNomes.has(String(l.forma || "").trim().toLowerCase()));
   const digitosConta = String(o.clienteTelefone || "").replace(/\D/g, "");
   const clienteConta = digitosConta ? clientes.find((c) => String(c.telefone || "").replace(/\D/g, "") === digitosConta) : null;
+  // Bloqueio por inadimplência (migration 259): checa uma vez por empresa identificada,
+  // só quando há parcela de convênio — evita round-trip desnecessário no caixa comum.
+  const [empresaBloqueada, setEmpresaBloqueada] = useState(false);
+  useEffect(() => {
+    if (!temParcelaConvenio || !clienteConta?.empresaConvenioId) { setEmpresaBloqueada(false); return; }
+    let vivo = true;
+    empresaConvenioBloqueada(clienteConta.empresaConvenioId).then((b) => { if (vivo) setEmpresaBloqueada(b); }).catch(() => {});
+    return () => { vivo = false; };
+  }, [temParcelaConvenio, clienteConta?.empresaConvenioId]);
   const avisoConvenio = temParcelaConvenio
-    ? (!clienteConta ? "Identifique o cliente desta conta para usar Convênio." : !clienteConta.empresaConvenioId ? "Este cliente não está vinculado a uma empresa conveniada." : "")
+    ? (!clienteConta ? "Identifique o cliente desta conta para usar Convênio."
+      : !clienteConta.empresaConvenioId ? "Este cliente não está vinculado a uma empresa conveniada."
+      : empresaBloqueada ? "Empresa com boleto vencido sem pagamento — convênio bloqueado até quitar."
+      : "")
     : "";
 
   // Identificação da conta (mesmo tratamento do AccountCard)
