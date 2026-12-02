@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import {
-  montarCardapioTexto, montarSystemPrompt, montarContextoTurno, conversarComIA, itensParaRpc,
+  montarCardapioTexto, montarIndisponiveisHojeTexto, montarSystemPrompt, montarContextoTurno, conversarComIA, itensParaRpc,
   enderecoParaRpc, enderecoEmTexto, regrasDaLoja, FERRAMENTAS_IA, MODELO_IA,
 } from "../../supabase/functions/whatsapp-evolution/ia.js";
 
@@ -40,6 +40,41 @@ describe("cardápio no prompt", () => {
     ];
     const t = montarCardapioTexto({ produtos: produtosComDiaRestrito, grupos, opcoes });
     expect(t).not.toContain("Marmitex de Stogonoff");
+  });
+});
+
+// Migration 257 — pub_produtos_publico passa a devolver também o array CRU
+// dias_disponibilidade (além do disponivel já efetivo), pra IA saber que um
+// prato indisponível HOJE por causa do dia da semana ainda EXISTE e quando
+// volta a vender — em vez de tratá-lo como se não existisse.
+describe("avisa quando um prato indisponível hoje volta a vender", () => {
+  const marmitex = { id: 4, nome: "Marmitex de Stogonoff", categoria: "Marmitex", preco: 22, disponivel: false, dias_disponibilidade: [2, 4], visivel_externo: true };
+
+  it("montarIndisponiveisHojeTexto lista só quem tem disponivel=false E dias_disponibilidade não vazio, com os dias por extenso", () => {
+    const t = montarIndisponiveisHojeTexto({ produtos: [...produtos, marmitex] });
+    expect(t).toContain("Marmitex de Stogonoff — vende terça-feira e quinta-feira");
+    // "Esgotado" (disponivel=false, sem dias_disponibilidade) é indisponibilidade
+    // permanente/manual — não tem data de volta conhecida, não entra nesta lista.
+    expect(t).not.toContain("Esgotado");
+  });
+
+  it("sem nenhum prato nessa condição, devolve vazio (não adiciona seção ao prompt)", () => {
+    expect(montarIndisponiveisHojeTexto({ produtos })).toBe("");
+  });
+
+  it("produto oculto do cardápio externo (visivel_externo=false) não aparece mesmo com dias_disponibilidade", () => {
+    const t = montarIndisponiveisHojeTexto({ produtos: [{ ...marmitex, visivel_externo: false }] });
+    expect(t).toBe("");
+  });
+
+  it("system prompt inclui a seção 'Fora do cardápio hoje' e a instrução de não ofertar esses pratos, só quando há algum", () => {
+    const comLista = montarSystemPrompt({ loja: { nome: "Burger" }, cardapioTexto: "CARD", indisponiveisHojeTexto: "- Marmitex de Stogonoff — vende terça-feira e quinta-feira", link: "https://x" });
+    expect(comLista).toContain("Fora do cardápio hoje");
+    expect(comLista).toContain("Marmitex de Stogonoff — vende terça-feira e quinta-feira");
+    expect(comLista).toContain('nunca ofereça nem sugira esses pratos por conta própria');
+
+    const semLista = montarSystemPrompt({ loja: { nome: "Burger" }, cardapioTexto: "CARD", indisponiveisHojeTexto: "", link: "https://x" });
+    expect(semLista).not.toContain("Fora do cardápio hoje");
   });
 });
 

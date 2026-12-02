@@ -30,7 +30,7 @@ import {
   nomeInstancia, lojaDaInstancia, normalizarTelefone, telefoneDoPedido, totalItens,
 } from "./robo.js";
 import {
-  montarCardapioTexto, montarSystemPrompt, montarContextoTurno, conversarComIA,
+  montarCardapioTexto, montarIndisponiveisHojeTexto, montarSystemPrompt, montarContextoTurno, conversarComIA,
   itensParaRpc, enderecoParaRpc, enderecoEmTexto,
 } from "./ia.js";
 import { criarEvolution, qrDaResposta, ErroEvolution } from "./evolution.js";
@@ -247,6 +247,7 @@ async function webhookEvolution(req: Request, url: URL) {
     link,
     pedeEnderecoCompleto: pedeEnd.data === true,
     cardapioTexto: montarCardapioTexto({ produtos: prod.data || [], grupos: grp.data || [], opcoes: opc.data || [] }),
+    indisponiveisHojeTexto: montarIndisponiveisHojeTexto({ produtos: prod.data || [] }),
   });
   const historico = historicoAtual(conversa, agora);
   const primeiraVez = historico.length === 0;

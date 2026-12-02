@@ -61,6 +61,35 @@ export function montarCardapioTexto({ produtos = [], grupos = [], opcoes = [] })
   return linhas.join("\n").trim();
 }
 
+const DIAS_SEMANA_PT = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+
+function formatarDiasSemana(dias) {
+  const nomes = [...new Set(dias)].filter((d) => Number.isInteger(d) && d >= 0 && d <= 6).sort((a, b) => a - b).map((d) => DIAS_SEMANA_PT[d]);
+  if (!nomes.length) return "";
+  if (nomes.length === 1) return nomes[0];
+  return `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}`;
+}
+
+/**
+ * Produtos que EXISTEM no cardápio mas hoje estão fora do dia de venda
+ * (migration 255: dias_disponibilidade) — ficam de fora de montarCardapioTexto
+ * (não são oferecidos/sugeridos), mas a IA precisa saber que eles existem e
+ * quando voltam, pra não responder "não tem" como se o prato não existisse.
+ * Produto desativado manualmente (sem dias_disponibilidade) continua fora
+ * daqui também — esse caso é tratado como realmente indisponível, sem data
+ * de volta conhecida.
+ */
+export function montarIndisponiveisHojeTexto({ produtos = [] } = {}) {
+  const lista = produtos
+    .filter((p) => p && p.disponivel === false && p.visivel_externo !== false
+      && Array.isArray(p.dias_disponibilidade) && p.dias_disponibilidade.length > 0)
+    .sort((a, b) => Number(a.id) - Number(b.id));
+  if (!lista.length) return "";
+  return lista
+    .map((p) => `- ${limpo(p.nome, 80)} — vende ${formatarDiasSemana(p.dias_disponibilidade)}`)
+    .join("\n");
+}
+
 /** Formas/modalidades aceitas pela loja (mesmas chaves do config_externo). */
 export function regrasDaLoja(cfg = {}) {
   const modalidades = [
@@ -78,7 +107,7 @@ export function regrasDaLoja(cfg = {}) {
 }
 
 /** System prompt estável por loja (muda só quando o cardápio/config muda). */
-export function montarSystemPrompt({ loja, cardapioTexto, link, pedeEnderecoCompleto }) {
+export function montarSystemPrompt({ loja, cardapioTexto, indisponiveisHojeTexto, link, pedeEnderecoCompleto }) {
   const r = regrasDaLoja(loja?.config_externo || {});
   return `Você é o atendente virtual da ${limpo(loja?.nome || "loja", 80)} no WhatsApp, operado pelo sistema Pedido Prime.
 
@@ -86,7 +115,8 @@ Seu trabalho: ajudar o cliente a escolher e fazer o pedido pela conversa, de for
 
 Como atender:
 - Mensagens curtas, no estilo WhatsApp (pode usar *negrito* e listas com •). Nada de textos longos.
-- Use SOMENTE os produtos do cardápio abaixo. Se o cliente pedir algo que não existe, diga que não tem e sugira o mais parecido.
+- Use SOMENTE os produtos do cardápio abaixo. Se o cliente pedir algo que não existe, diga que não tem e sugira o mais parecido.${indisponiveisHojeTexto ? `
+- Os pratos da lista "Fora do cardápio hoje" (abaixo) EXISTEM mas não vendem hoje — nunca ofereça nem sugira esses pratos por conta própria. Se o cliente perguntar especificamente por um deles, diga que hoje não tem (não diga que "não existe") e informe o dia certo em que ele volta a vender.` : ""}
 - Preços: mostre os do cardápio como estimativa. O valor final é calculado pelo sistema quando o pedido é registrado e você informa o total que a ferramenta devolver.
 - Grupos marcados OBRIGATÓRIO precisam de escolha antes de registrar. Pergunte de forma natural.
 - Antes de registrar, confirme: itens (com opções/adicionais/remoções), modalidade (${r.modalidades.join(", ") || "consultar a loja"}), forma de pagamento (${r.pagamentos.join(", ") || "consultar a loja"}), troco se for dinheiro, e o nome do cliente.${r.modalidades.some((m) => m.startsWith("entrega")) ? `
@@ -100,7 +130,10 @@ Como atender:
 - Se registrar_pedido devolver erro, explique o problema em linguagem simples e ajude a corrigir (ex.: loja fechada, item indisponível, opção faltando).
 
 Cardápio atual (use os ids nas ferramentas):
-${cardapioTexto}`;
+${cardapioTexto}${indisponiveisHojeTexto ? `
+
+Fora do cardápio hoje (existem, mas não vendem hoje — não ofereça; se perguntarem, diga quando volta):
+${indisponiveisHojeTexto}` : ""}`;
 }
 
 /** Contexto que muda a cada mensagem — vai como system message no fim (não quebra o cache). */
