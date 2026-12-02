@@ -25,8 +25,13 @@ export function fecharJanelaDeImpressao(j) { try { j?.close(); } catch { /* já 
  * @returns {Promise<{ok:boolean, erro?:string}>} `janela`: janela já aberta no clique (impressão
  * imediata após a autorização). `imprimir`: false mostra o DANFE/cupom só para visualização, com um
  * botão "Imprimir" na tela em vez do diálogo de impressão abrir sozinho.
+ * `extras` (só pro cupom de 80mm, NFC-e — nunca faz parte do XML/protocolo autorizado pela SEFAZ,
+ * são só informações de controle do estabelecimento impressas junto): `pdv` (identificação do ponto
+ * de venda), `operadorNome`/`operadorCodigo` (quem fechou a venda) e `numeroCupom` (nº de controle
+ * interno, distinto do nº da NFC-e). A data/hora da impressão é sempre gerada aqui, no momento real
+ * da impressão/reimpressão — nunca a mesma do `dhEmi` (emissão).
  */
-export async function imprimirNotaFiscal({ documentoId, buscar, abrir = (...a) => window.open(...a), gerarQr, janela = null, imprimir = true } = {}) {
+export async function imprimirNotaFiscal({ documentoId, buscar, abrir = (...a) => window.open(...a), gerarQr, janela = null, imprimir = true, extras = null } = {}) {
   const j = janela || abrir("", "_blank", "width=900,height=760");
   if (!j) return { ok: false, erro: "Permita pop-ups para imprimir a nota fiscal." };
   try { j.document.write('<p style="font-family:Arial;padding:16px">Preparando a nota fiscal…</p>'); } catch { /* janela fechada */ }
@@ -40,6 +45,9 @@ export async function imprimirNotaFiscal({ documentoId, buscar, abrir = (...a) =
   let qr;
   try { qr = await qrCodeDataUrl(r.danfe.qrCode, gerarQr); } catch { qr = ""; }
   if (!qr) { fechar(); return { ok: false, erro: "Não foi possível gerar o QR Code da nota." }; }
-  escreverDanfeNfce(j, r.danfe, qr, { imprimir });
+  const danfeComExtras = extras
+    ? { ...r.danfe, pdv: extras.pdv || "", operadorNome: extras.operadorNome || "", operadorCodigo: extras.operadorCodigo || "", numeroCupom: extras.numeroCupom || "", dataImpressao: new Date().toISOString() }
+    : r.danfe;
+  escreverDanfeNfce(j, danfeComExtras, qr, { imprimir });
   return { ok: true };
 }
