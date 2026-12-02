@@ -202,3 +202,20 @@ describe("useUserSessionHeartbeat — admissão canônica (PDB-I1B)", () => {
     vi.useRealTimers();
   });
 });
+
+describe("useUserSessionHeartbeat — pulso continua com a aba em segundo plano (não cai por inatividade com a aba aberta)", () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("tick() chama heartbeatSessaoAcesso mesmo com document.visibilityState === 'hidden'", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    montar({ id: 1 }, { shouldSuppressRevocation: () => false });
+    await flush();
+    mocks.heartbeatSessaoAcesso.mockClear();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(45_000);
+    });
+    expect(mocks.heartbeatSessaoAcesso).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+});
