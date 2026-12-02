@@ -51,7 +51,33 @@ if (!supabaseKey) {
   throw new Error('VITE_SUPABASE_ANON_KEY ausente: defina a chave nas variáveis de ambiente.')
 }
 
-export const supabase = createClient(supabaseUrl, supabaseKey)
+// Sessão do Supabase Auth isolada por ABA: por padrão o supabase-js guarda o
+// JWT em localStorage (compartilhado entre abas da mesma origem) e sincroniza
+// login/logout entre elas via BroadcastChannel/evento "storage" — nomeados
+// pelo `storageKey`. Usando sessionStorage (não copiado entre abas, exceto ao
+// duplicar a aba) com uma `storageKey` única por aba (gerada uma vez e
+// guardada na própria sessionStorage, nunca rotacionada), cada aba fica com
+// seu próprio canal de broadcast: abrir uma 2ª aba não herda o login da 1ª, e
+// sair de uma não desloga as outras.
+const sessionStorageDaAba = typeof window !== 'undefined' ? window.sessionStorage : undefined
+
+function chaveSessaoAuthDaAba() {
+  const CHAVE = 'pp_aba_auth_id'
+  try {
+    let id = sessionStorageDaAba.getItem(CHAVE)
+    if (!id) {
+      id = (globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`)
+      sessionStorageDaAba.setItem(CHAVE, id)
+    }
+    return `sb-pp-auth-${id}`
+  } catch {
+    return 'sb-pp-auth-sem-sessionstorage'
+  }
+}
+
+export const supabase = createClient(supabaseUrl, supabaseKey, {
+  auth: { storage: sessionStorageDaAba, storageKey: chaveSessaoAuthDaAba(), persistSession: true, autoRefreshToken: true },
+})
 
 /**
  * Lê via RPC SECURITY DEFINER (se existir e trouxer linhas) e cai no SELECT.
