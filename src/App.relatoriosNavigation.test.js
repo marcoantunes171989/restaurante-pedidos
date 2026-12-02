@@ -319,3 +319,35 @@ describe("MICROGATE 04 — submenu lateral de Relatórios", () => {
     expect(corpo).not.toMatch(/const \[aba, setAba\] = useState/);
   });
 });
+
+// ============================================================
+// Suspense local nas abas com React.lazy() de RelatoriosAdmin: sem boundary
+// PRÓPRIO, RelatorioVisaoGeral/RelatorioVendas/HistoricoVendas/
+// MovimentacoesEstoque (todas lazy, ver topo de App.jsx) bolhavam pro
+// Suspense RAIZ (main.jsx) na 1ª visita a cada aba (chunk ainda não
+// baixado) — apagando a tela inteira (cabeçalho, menu) em vez de só o
+// painel do relatório. Corrigido envolvendo o switch de abas com um
+// <React.Suspense> local.
+// ============================================================
+describe("Suspense local das abas lazy de RelatoriosAdmin (não bolha pro Suspense raiz)", () => {
+  it("o switch de abas (aba === ...) fica dentro de um React.Suspense local, com as 4 abas lazy dentro dele", () => {
+    const idxInicio = appSource.indexOf("function RelatoriosAdmin({");
+    const idxFim = appSource.indexOf("\nfunction BadgeCupom({");
+    const corpo = appSource.slice(idxInicio, idxFim);
+
+    const idxSuspense = corpo.indexOf("<React.Suspense fallback={<FallbackPainel");
+    expect(idxSuspense).toBeGreaterThan(-1);
+    const idxFimSuspense = corpo.indexOf("</React.Suspense>", idxSuspense);
+    expect(idxFimSuspense).toBeGreaterThan(idxSuspense);
+
+    const dentroDoSuspense = corpo.slice(idxSuspense, idxFimSuspense);
+    expect(dentroDoSuspense).toContain("<RelatorioVisaoGeral");
+    expect(dentroDoSuspense).toContain("<RelatorioVendas");
+    expect(dentroDoSuspense).toContain("<HistoricoVendas");
+    expect(dentroDoSuspense).toContain("<MovimentacoesEstoque");
+  });
+
+  it("FallbackPainel é importado como componente próprio (não misturado em exports de preguicoso.jsx)", () => {
+    expect(appSource).toMatch(/import FallbackPainel from ".\/components\/FallbackPainel\.jsx";/);
+  });
+});
