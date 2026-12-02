@@ -1,10 +1,10 @@
-// Migration 244: disponibilidade de produto por dia da semana.
+// Migration 255: disponibilidade de produto por dia da semana.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const sql = readFileSync("supabase/migrations/244_produto_disponibilidade_dias_semana.sql", "utf8").replace(/\r\n/g, "\n");
+const sql = readFileSync("supabase/migrations/255_produto_disponibilidade_dias_semana.sql", "utf8").replace(/\r\n/g, "\n");
 
-describe("migration 244 — disponibilidade por dia da semana", () => {
+describe("Migration 255 — disponibilidade por dia da semana", () => {
   it("adiciona a coluna aditiva em tab_produtos", () => {
     expect(sql).toContain("add column if not exists dias_disponibilidade jsonb;");
   });

@@ -3884,9 +3884,9 @@ export default function RestaurantePedidoApp() {
     let saved;
     try {
       saved = dbReady ? await inserirProduto(np) : { ...np, id: Date.now() };
-      // Migration 244 — dias_disponibilidade via RPC dedicada, fora de
+      // Migration 255 — dias_disponibilidade via RPC dedicada, fora de
       // inserirProduto/app_criar_produto (write fence do PDB congelado —
-      // ver comentário na migration 244).
+      // ver comentário na Migration 255).
       if (dbReady && saved?.id && Array.isArray(np.diasDisponibilidade) && np.diasDisponibilidade.length) {
         await atualizarDisponibilidadeDiasProduto(saved.id, np.diasDisponibilidade);
         saved = { ...saved, diasDisponibilidade: np.diasDisponibilidade };
@@ -3941,10 +3941,10 @@ export default function RestaurantePedidoApp() {
         ...(dados.featuredOrder != null ? { featured_order: Number(dados.featuredOrder) || 0 } : {}),
         ...(dados.showOnHome != null ? { show_on_home: !!dados.showOnHome } : {}),
         ...(dados.disponivel != null ? { disponivel: !!dados.disponivel } : {}),
-        // Migration 244 — dias_disponibilidade NÃO entra neste patch: vai por
+        // Migration 255 — dias_disponibilidade NÃO entra neste patch: vai por
         // uma RPC dedicada (atualizarDisponibilidadeDiasProduto) logo abaixo,
         // de propósito fora de app_atualizar_produto (write fence do PDB
-        // congelado — ver comentário na migration 244).
+        // congelado — ver comentário na Migration 255).
         // Migration 041 — setor de cozinha
         ...(dados.setorId !== undefined ? { setor_id: dados.setorId || null } : {}),
         // Migration 078 — impressora opcional no produto
@@ -5382,7 +5382,7 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
   const [extras, setExtras]             = useState([]); // nomes dos adicionais selecionados
   const [observacao, setObservacao]     = useState("");
   const [escolhas, setEscolhas]         = useState({});    // { [grupoId]: [opcaoId, ...] } — variações/adicionais estruturados
-  // Migration 244 — Tablet manda disponivelHoje (efetivo, dia-da-semana incluído);
+  // Migration 255 — Tablet manda disponivelHoje (efetivo, dia-da-semana incluído);
   // cardápio público já manda disponivel efetivo (pub_produtos_publico calcula no
   // servidor) e não tem disponivelHoje — daí o fallback.
   const indisponivel = (produto.disponivelHoje ?? produto.disponivel) === false; // defensivo: os chamadores já bloqueiam a abertura, mas a tela reage corretamente se acontecer

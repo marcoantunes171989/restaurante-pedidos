@@ -1,4 +1,4 @@
-// Migration 244 — mapeadores de disponibilidade por dia da semana (round-trip
+// Migration 255 — mapeadores de disponibilidade por dia da semana (round-trip
 // DB ↔ app). Sentinela estrutural (mesmo padrão de supabase.migrationNNN.test.js):
 // lê o próprio arquivo fonte, pois dbParaProduto/produtoParaDb não são exportados.
 import { readFileSync } from "node:fs";
@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 const src = readFileSync("src/lib/supabase.js", "utf8").replace(/\r\n/g, "\n");
 
-describe("supabase.js — disponibilidade por dia da semana (migration 244)", () => {
+describe("supabase.js — disponibilidade por dia da semana (Migration 255)", () => {
   it("dbParaProduto mapeia disponivel_hoje (efetivo) e dias_disponibilidade (cru), sem sobrescrever disponivel", () => {
     const fn = src.slice(src.indexOf("function dbParaProduto("), src.indexOf("function dbParaUsuario("));
     expect(fn).toContain("disponivel:       r.disponivel !== false,");

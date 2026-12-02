@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════
---  245 — Write fence (WFC-2): mais 1 escritor fora do escopo.
+--  256 — Write fence (WFC-2): mais 1 escritor fora do escopo.
 --
 --  Escopo-release: hml
 --
@@ -10,7 +10,7 @@
 --  autorização humana explícita e sem passar por
 --  docs/dev/RELEASE_CHECKLIST.md.
 --
---  Motivo: a migration 244 (244_produto_disponibilidade_dias_semana.sql)
+--  Motivo: a migration 255 (255_produto_disponibilidade_dias_semana.sql)
 --  cria a RPC nova app_atualizar_disponibilidade_dias(bigint, jsonb)
 --  (security definer, grant só para authenticated), que chama
 --  perform public.app_assert_business_write_allowed(null, null); e
@@ -26,7 +26,7 @@
 --    { "name": "app_atualizar_disponibilidade_dias",
 --      "reason": "PRODUTO_DISPONIBILIDADE_DIAS_FORA_DO_ESCOPO_PDB_I2D1" }
 --
---  164 → 169 → 240 → 245 é uma cadeia de 4 gerações que se verificam
+--  164 → 169 → 240 → 256 é uma cadeia de 4 gerações que se verificam
 --  entre si (mesmo padrão que a 240 já usa sobre a 169: ESTENDE a
 --  cadeia, nunca reescreve o passado). Só o literal do manifesto muda
 --  (de 43 para 44 excludedWriters); o resto do corpo do probe é
@@ -45,7 +45,7 @@
 --  manifest.js.)
 --
 --  Ordem: requer 160/162 (app_assert_business_write_allowed), 164, 169
---  e 240 (probe) e 244 (RPC app_atualizar_disponibilidade_dias já
+--  e 240 (probe) e 255 (RPC app_atualizar_disponibilidade_dias já
 --  existente). Não altera tabelas, triggers, RLS, policies,
 --  pub_criar_pedido_v2 nem qualquer outra função de negócio — só o
 --  corpo (read-only, STABLE) de app_db_release_write_coverage_probe().
@@ -67,20 +67,20 @@ declare
   v_md5 text;
 begin
   if to_regprocedure('public.app_db_release_write_coverage_probe()') is null then
-    raise exception 'migration 245: precheck — app_db_release_write_coverage_probe() ausente (aplique 162/164/169/240 antes)';
+    raise exception 'migration 256: precheck — app_db_release_write_coverage_probe() ausente (aplique 162/164/169/240 antes)';
   end if;
 
   v_oid := to_regprocedure('public.app_db_release_write_coverage_probe()');
   select md5(p.prosrc) into v_md5 from pg_proc p where p.oid = v_oid;
   if v_md5 not in ('25824c2b9db8bd71fd60c5a28057125a', '4fe1b59161b0ff731ba4779ed16ae3e8') then
-    raise exception 'migration 245: pré-imagem desconhecida do probe (md5 %) — fail-closed', v_md5;
+    raise exception 'migration 256: pré-imagem desconhecida do probe (md5 %) — fail-closed', v_md5;
   end if;
 
-  -- RPC:app_atualizar_disponibilidade_dias/2 precisa já existir (migration 244
+  -- RPC:app_atualizar_disponibilidade_dias/2 precisa já existir (migration 255
   -- cria a RPC; esta migration só classifica no manifesto do write fence).
   v_oid := to_regprocedure('public.app_atualizar_disponibilidade_dias(bigint, jsonb)');
   if v_oid is null then
-    raise exception 'migration 245: app_atualizar_disponibilidade_dias(bigint, jsonb) ausente — aplique 244 antes';
+    raise exception 'migration 256: app_atualizar_disponibilidade_dias(bigint, jsonb) ausente — aplique 255 antes';
   end if;
 end;
 $pre$;
@@ -513,7 +513,7 @@ $$;
 
 
 comment on function public.app_db_release_write_coverage_probe() is
-  'RPC server-only, READ-ONLY (STABLE). Prova de cobertura do write fence derivada do catálogo (pg_proc/pg_trigger/pg_class/pg_policy/privilégios): assinatura, SECURITY DEFINER, owner, search_path, fingerprint md5 do corpo, sentinela do guard ANTES da primeira mutação, triggers de tabela, cobertura do registry, funções escritoras NÃO classificadas e privilégio de escrita direta de anon/authenticated. manifestVersion + manifestHash deterministicos; qualquer drift => incompleto. Literal atualizado pela migration 245 (mais 1 excludedWriter classificado: app_atualizar_disponibilidade_dias, da migration 244; ver cabeçalho desta migration).';
+  'RPC server-only, READ-ONLY (STABLE). Prova de cobertura do write fence derivada do catálogo (pg_proc/pg_trigger/pg_class/pg_policy/privilégios): assinatura, SECURITY DEFINER, owner, search_path, fingerprint md5 do corpo, sentinela do guard ANTES da primeira mutação, triggers de tabela, cobertura do registry, funções escritoras NÃO classificadas e privilégio de escrita direta de anon/authenticated. manifestVersion + manifestHash deterministicos; qualquer drift => incompleto. Literal atualizado pela migration 256 (mais 1 excludedWriter classificado: app_atualizar_disponibilidade_dias, da migration 255; ver cabeçalho desta migration).';
 
 revoke all on function public.app_db_release_write_coverage_probe() from public, anon, authenticated, service_role;
 grant execute on function public.app_db_release_write_coverage_probe() to service_role;
@@ -527,24 +527,24 @@ declare
 begin
   v_probe := public.app_db_release_write_coverage_probe();
   if v_probe ->> 'manifestVersion' is distinct from 'WFC-2' then
-    raise exception 'postcheck 245: manifestVersion inesperado (%).', v_probe ->> 'manifestVersion';
+    raise exception 'postcheck 256: manifestVersion inesperado (%).', v_probe ->> 'manifestVersion';
   end if;
   if v_probe ->> 'manifestHash' is distinct from 'c940690ba9a3e1ff611904e4afe2644e65ad4e4fbcbd8aa4934a805a2446a850' then
-    raise exception 'postcheck 245: manifestHash não bate com o manifesto JS atual (esperado %, obtido %).',
+    raise exception 'postcheck 256: manifestHash não bate com o manifesto JS atual (esperado %, obtido %).',
       'c940690ba9a3e1ff611904e4afe2644e65ad4e4fbcbd8aa4934a805a2446a850', v_probe ->> 'manifestHash';
   end if;
   if (v_probe -> 'missingPaths') @> '["RPC:app_alternar_loja_usuarios/2"]'::jsonb then
-    raise exception 'postcheck 245: RPC:app_alternar_loja_usuarios/2 ausente no probe.';
+    raise exception 'postcheck 256: RPC:app_alternar_loja_usuarios/2 ausente no probe.';
   end if;
   select u into v_reason
   from jsonb_array_elements_text(v_probe -> 'unverifiedPaths') as u
   where u like 'RPC:app_alternar_loja_usuarios/2:%'
   limit 1;
   if v_reason is not null then
-    raise exception 'postcheck 245: RPC:app_alternar_loja_usuarios/2 não verificado pelo probe (%).', v_reason;
+    raise exception 'postcheck 256: RPC:app_alternar_loja_usuarios/2 não verificado pelo probe (%).', v_reason;
   end if;
   if jsonb_array_length(coalesce(v_probe -> 'missingPaths', '[]'::jsonb)) <> 0 then
-    raise exception 'postcheck 245: missingPaths deveria estar vazio (%).', v_probe -> 'missingPaths';
+    raise exception 'postcheck 256: missingPaths deveria estar vazio (%).', v_probe -> 'missingPaths';
   end if;
 end $$;
 

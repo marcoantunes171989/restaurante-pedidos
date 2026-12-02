@@ -1,4 +1,4 @@
-// Migration 244 — PDV deve filtrar a lista de inclusão pelo valor EFETIVO
+// Migration 255 — PDV deve filtrar a lista de inclusão pelo valor EFETIVO
 // (disponivelHoje: toggle manual AND dia-da-semana permitido), nunca pelo
 // campo cru `disponivel` (que no admin reflete só o toggle manual).
 import { readFileSync } from "node:fs";
