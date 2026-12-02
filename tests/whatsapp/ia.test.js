@@ -27,7 +27,7 @@ describe("cardápio no prompt", () => {
   });
   it("cardápio vazio", () => expect(montarCardapioTexto({})).toContain("vazio"));
 
-  // Migration 244 — disponibilidade por dia da semana é calculada no SQL de
+  // Migration 255 — disponibilidade por dia da semana é calculada no SQL de
   // pub_produtos_publico (público+IA), que já devolve `disponivel` EFETIVO
   // (toggle manual AND dia permitido). A IA não sabe nem precisa saber que
   // dia é hoje: ela só obedece ao booleano que já chegou pronto do banco —

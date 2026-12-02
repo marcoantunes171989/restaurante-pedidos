@@ -1,4 +1,4 @@
-// Migration 244 — disponibilidade de produto por dia da semana.
+// Migration 255 — disponibilidade de produto por dia da semana.
 //
 // App.jsx é o componente gigante (RestaurantePedidoApp); montá-lo inteiro só
 // pra isto não vale o custo (mesmo padrão de App.relatoriosNavigation.test.js).
@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 
 const appSource = readFileSync("src/App.jsx", "utf8").replace(/\r\n/g, "\n");
 
-describe("App.jsx — disponibilidade de produto por dia da semana (migration 244)", () => {
+describe("App.jsx — disponibilidade de produto por dia da semana (Migration 255)", () => {
   it("importa o SeletorDiasSemana reutilizável", () => {
     expect(appSource).toContain('import SeletorDiasSemana from "./components/common/SeletorDiasSemana.jsx";');
   });

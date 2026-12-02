@@ -193,11 +193,11 @@ export async function atualizarProduto(id, campos) {
   if (error) throw error
 }
 
-// Migration 244 — dias da semana em que o produto vende (null/[] = todos os
+// Migration 255 — dias da semana em que o produto vende (null/[] = todos os
 // dias). RPC dedicada e estreita (app_atualizar_disponibilidade_dias),
 // propositalmente separada de atualizarProduto/inserirProduto: essas duas
 // chamam app_atualizar_produto/app_criar_produto, que são rastreadas pelo
-// write fence do PDB (congelado) — ver comentário na migration 244.
+// write fence do PDB (congelado) — ver comentário na Migration 255.
 export async function atualizarDisponibilidadeDiasProduto(id, dias) {
   const payload = Array.isArray(dias) && dias.length ? dias : null
   const { error } = await supabase.rpc('app_atualizar_disponibilidade_dias', { p_produto_id: id, p_dias: payload })
@@ -3616,7 +3616,7 @@ function dbParaProduto(r) {
     featuredOrder:    r.featured_order ?? 0,
     showOnHome:       r.show_on_home !== false,
     disponivel:       r.disponivel !== false,
-    // Migration 244 — disponibilidade por dia da semana. `disponivel` acima
+    // Migration 255 — disponibilidade por dia da semana. `disponivel` acima
     // continua cru (toggle manual, usado pela edição); `disponivelHoje` é o
     // valor efetivo (manual AND dia-da-semana permitido), já calculado no
     // servidor — usado pelos filtros de venda (Tablet/PDV).
@@ -3789,10 +3789,10 @@ function produtoParaDb(p) {
     ...(p.featuredLabel !== undefined ? { featured_label: p.featuredLabel || null } : {}),
     ...(p.showOnHome != null ? { show_on_home: !!p.showOnHome } : {}),
     ...(p.disponivel != null ? { disponivel: !!p.disponivel } : {}),
-    // Migration 244 — dias_disponibilidade NÃO vai aqui: é gravado por uma
+    // Migration 255 — dias_disponibilidade NÃO vai aqui: é gravado por uma
     // RPC dedicada (atualizarDisponibilidadeDiasProduto), de propósito fora
     // de app_criar_produto/app_atualizar_produto (write fence do PDB
-    // congelado — ver comentário na migration 244). `disponivelHoje` nunca
+    // congelado — ver comentário na Migration 255). `disponivelHoje` nunca
     // é enviado: é sempre calculado no servidor.
     // Migration 079 — fiscal (NF-e/NFC-e) e config operacional nova (JSONB).
     ...(p.fiscal && typeof p.fiscal === 'object' ? { fiscal: p.fiscal } : {}),

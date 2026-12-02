@@ -585,7 +585,7 @@ describe("migration 240 — inventário completo do write fence (9 md5/origin de
     expect(sql240).not.toMatch(/grant execute on function public\.app_db_release_write_coverage_probe\(\)[^;]*\b(anon|authenticated)\b/i);
   });
 
-  it("literal da 240 é IDÊNTICO ao WRITE_FENCE_MANIFEST atual, exceto o excludedWriter novo da 245", () => {
+  it("literal da 240 é IDÊNTICO ao WRITE_FENCE_MANIFEST atual, exceto o excludedWriter novo da 256", () => {
     const literal = manifestLiteralIn(sql240);
     const liveSemExcludedWriterDa245 = {
       ...JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST)),
@@ -632,17 +632,17 @@ describe("migration 240 — inventário completo do write fence (9 md5/origin de
   });
 });
 
-describe("migration 245 — mais 1 excludedWriter do write fence (app_atualizar_disponibilidade_dias, da migration 244)", () => {
-  const sql245 = readMigration("245_write_fence_disponibilidade_dias_produto.sql");
+describe("migration 256 — mais 1 excludedWriter do write fence (app_atualizar_disponibilidade_dias, da migration 255)", () => {
+  const sql245 = readMigration("256_write_fence_disponibilidade_dias_produto.sql");
   const sql240 = readMigration("240_write_fence_inventario_completo.sql");
   const NEW_EXCLUDED_WRITER = "app_atualizar_disponibilidade_dias";
 
-  it("existe exatamente uma migration 245_* e é a última definição do probe (as duas de pedido do I2C2 continuam lendo .at(-1) dinamicamente)", () => {
-    expect(listMigrations().filter((name) => name.startsWith("245_"))).toEqual(["245_write_fence_disponibilidade_dias_produto.sql"]);
+  it("existe exatamente uma migration 256_* e é a última definição do probe (as duas de pedido do I2C2 continuam lendo .at(-1) dinamicamente)", () => {
+    expect(listMigrations().filter((name) => name.startsWith("256_"))).toEqual(["256_write_fence_disponibilidade_dias_produto.sql"]);
     expect(functionBodyIn(sql245, "app_db_release_write_coverage_probe")).toBeTruthy();
   });
 
-  it("corpo do probe da 245 == corpo da 240 fora do literal (só o manifesto muda)", () => {
+  it("corpo do probe da 256 == corpo da 240 fora do literal (só o manifesto muda)", () => {
     const re = /\$manifest\$[\s\S]*?\$manifest\$::jsonb/g;
     const norm = (sql) => functionBodyIn(sql, "app_db_release_write_coverage_probe").replace(re, "__MANIFEST_LITERAL__");
     expect(norm(sql245)).toBe(norm(sql240));
@@ -651,12 +651,12 @@ describe("migration 245 — mais 1 excludedWriter do write fence (app_atualizar_
     expect(sql245).not.toMatch(/grant execute on function public\.app_db_release_write_coverage_probe\(\)[^;]*\b(anon|authenticated)\b/i);
   });
 
-  it("literal da 245 é IDÊNTICO ao WRITE_FENCE_MANIFEST atual", () => {
+  it("literal da 256 é IDÊNTICO ao WRITE_FENCE_MANIFEST atual", () => {
     const literal = manifestLiteralIn(sql245);
     expect(literal).toEqual(JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST)));
   });
 
-  it("strip() da 245 contra a 240: só o excludedWriters mudou (mais 1 escritor, nenhuma entry tocada)", () => {
+  it("strip() da 256 contra a 240: só o excludedWriters mudou (mais 1 escritor, nenhuma entry tocada)", () => {
     const literal = manifestLiteralIn(sql245);
     const literal240 = manifestLiteralIn(sql240);
     const strip = (m) => ({ ...m, excludedWriters: null });
@@ -667,7 +667,7 @@ describe("migration 245 — mais 1 excludedWriter do write fence (app_atualizar_
     expect(literal240.excludedWriters.some((writer) => writer.name === NEW_EXCLUDED_WRITER)).toBe(false);
   });
 
-  it("precheck pina as 2 pré-imagens aceitas do probe (240 e a própria 245) e exige app_atualizar_disponibilidade_dias (da 244) já existente", () => {
+  it("precheck pina as 2 pré-imagens aceitas do probe (240 e a própria 256) e exige app_atualizar_disponibilidade_dias (da 255) já existente", () => {
     const pre = sql245.match(/do \$pre\$([\s\S]*?)\$pre\$;/)[1];
     const list = pre.match(/v_md5 not in \(([^)]*)\)/)[1].match(/[0-9a-f]{32}/g);
     const bodyProbe240 = functionBodyIn(sql240, "app_db_release_write_coverage_probe");
@@ -679,7 +679,7 @@ describe("migration 245 — mais 1 excludedWriter do write fence (app_atualizar_
 
   it("postcheck pina WRITE_FENCE_MANIFEST_HASH atual e verificação de app_alternar_loja_usuarios/2 pelo probe; cabeçalho PROPOSTA", () => {
     const post = /do \$\$\n([\s\S]*)\nend \$\$;\s*$/.exec(sql245.replace(/\ncommit;\s*$/, ""));
-    expect(post, "postcheck da 245 não encontrado").toBeTruthy();
+    expect(post, "postcheck da 256 não encontrado").toBeTruthy();
     expect(post[1].match(/manifestHash['"]?\s*is distinct from\s*'([0-9a-f]{64})'/)[1]).toBe(WRITE_FENCE_MANIFEST_HASH);
     expect(post[1]).toMatch(/missingPaths['"]?\)\s*@>\s*'\["RPC:app_alternar_loja_usuarios\/2"\]'::jsonb/);
     expect(post[1]).toMatch(/unverifiedPaths['"]?\)\s*as u\s*\n\s*where u like 'RPC:app_alternar_loja_usuarios\/2:%'/);

@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════
--- 244 — Disponibilidade de produto por dia da semana
+-- 255 — Disponibilidade de produto por dia da semana
 --
 -- Permite marcar um produto como vendável só em certos dias da semana
 -- (ex.: "Marmitex de Stogonoff" só terça e quinta), de forma genérica para
