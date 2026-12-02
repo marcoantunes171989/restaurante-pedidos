@@ -94,24 +94,19 @@ export default function PdvMesaDetail({
       <div className="shrink-0 border-b border-[var(--pp-border)] px-2.5 py-2">
         <div className="flex items-center justify-between gap-2">
           <h2 className="truncate text-[15px] font-black tracking-tight text-[var(--pp-text)]">{titulo}</h2>
-          <span className={`inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] font-black uppercase ${
-            conta.solicitada
-              ? "bg-[#FBEFC4] text-[#012E46]"
-              : "bg-[#FCE8D4] text-[#012E46]"
-          }`}>
-            {conta.solicitada && <HandCoins size={10} aria-hidden="true" />}
-            {conta.solicitada ? "Conta solicitada" : "Ocupada"}
-          </span>
-        </div>
-
-        <div className="mt-1 flex flex-wrap items-center gap-1">
-          {statusPedido && (
-            <span className={`rounded px-1.5 py-0.5 text-[9px] font-black uppercase ${statusPedido.chip}`}>
-              {statusPedido.label}
+          {/* "Ocupada" já é óbvio por estar nesta tela — só vale um destaque colorido
+              quando pede atenção de verdade (conta solicitada). */}
+          {conta.solicitada && (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#FBEFC4] px-1.5 py-0.5 text-[9px] font-black uppercase text-[#012E46]">
+              <HandCoins size={10} aria-hidden="true" /> Conta solicitada
             </span>
           )}
+        </div>
+
+        <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[9px] font-bold text-[var(--pp-text-muted)]">
+          {statusPedido && <span className="font-black uppercase text-[var(--pp-text)]">{statusPedido.label}</span>}
           {tempo && (
-            <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9px] font-bold text-[var(--pp-text-muted)]">
+            <span className="inline-flex items-center gap-1">
               <Clock size={10} aria-hidden="true" />
               {tempo} na mesa{aberturaHora ? ` · ${aberturaHora}` : ""}
             </span>
