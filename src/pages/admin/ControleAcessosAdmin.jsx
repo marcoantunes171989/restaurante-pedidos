@@ -270,7 +270,7 @@ export default function ControleAcessosAdmin({
 
   useEffect(() => {
     if (!aviso) return undefined;
-    const t = setTimeout(() => setAviso(""), 3200);
+    const t = setTimeout(() => setAviso(""), 2000);
     return () => clearTimeout(t);
   }, [aviso]);
 

@@ -38,7 +38,7 @@ export default function SetorImpressorasAdmin({
 
   const aviso = (tipoMsg, texto) => {
     setMsg({ tipo: tipoMsg, texto });
-    setTimeout(() => setMsg(null), 3500);
+    setTimeout(() => setMsg(null), 2000);
   };
 
   const placeholderDestino = tipo === "compartilhada"

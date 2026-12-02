@@ -355,7 +355,7 @@ export default function CardapioPublico() {
     return () => off && off();
   }, [loja?.id, modoExterno, comanda, telefone]);
 
-  useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 3500); return () => clearTimeout(t); }, [msg]);
+  useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 2000); return () => clearTimeout(t); }, [msg]);
 
   // QR por mesa (recurso local: Interno/Ambos) e link/pedido externo
   // (Externo/Ambos) são regras INDEPENDENTES — QR de mesa nunca depende do

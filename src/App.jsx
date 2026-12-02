@@ -1212,6 +1212,16 @@ export default function RestaurantePedidoApp() {
   const [commandCode, setCommandCode] = useState("");
   const [customerName, setCustomerName] = useState("");
   const [message, setMessage] = useState({ type: "", text: "" });
+  // Toast "Operação concluída"/"Atenção necessária": some sozinho depois de um tempo, em
+  // qualquer tela — o operador não precisa clicar no X. Reinicia o timer a cada notify()
+  // novo, pra não fechar um aviso mais recente cedo demais.
+  const mensagemTimerRef = useRef(null);
+  useEffect(() => {
+    if (mensagemTimerRef.current) clearTimeout(mensagemTimerRef.current);
+    if (!message.text) return;
+    mensagemTimerRef.current = setTimeout(() => setMessage({ type: "", text: "" }), 2000);
+    return () => clearTimeout(mensagemTimerRef.current);
+  }, [message]);
   const [adminSection, setAdminSection] = useState("dashboard");
   // Subseção do relatório atual (Microgate 03) — só tem sentido quando
   // adminSection === "relatorios"; único id permitido, nunca slug/pathname
@@ -5393,7 +5403,7 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
   const [favorito, setFavorito] = useState(() => lerFavoritos().has(produto.id));
   const [favPop, setFavPop] = useState(false); // microinteração: "pop" rápido no coração ao favoritar
   const [toastFav, setToastFav] = useState("");
-  useEffect(() => { if (!toastFav) return; const t = setTimeout(() => setToastFav(""), 1800); return () => clearTimeout(t); }, [toastFav]);
+  useEffect(() => { if (!toastFav) return; const t = setTimeout(() => setToastFav(""), 2000); return () => clearTimeout(t); }, [toastFav]);
   useEffect(() => { if (!favPop) return; const t = setTimeout(() => setFavPop(false), 260); return () => clearTimeout(t); }, [favPop]);
   function toggleFavorito() {
     const set = lerFavoritos();
@@ -6668,7 +6678,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
     return () => { vivo = false; };
   }, [lojaId]);
 
-  const flash = (t, m) => { setMsg({ t, m }); setTimeout(() => setMsg(null), 4000); };
+  const flash = (t, m) => { setMsg({ t, m }); setTimeout(() => setMsg(null), 2000); };
   async function salvar(form) {
     setSalvando(true);
     try {
@@ -9384,7 +9394,7 @@ function RelatorioClientes({ orders, products, filtrados, periodo, ini, fim, loj
   };
   function avisar(texto, tipo = "success") {
     setToast({ texto, tipo });
-    setTimeout(() => setToast({ texto: "", tipo: "success" }), 3500);
+    setTimeout(() => setToast({ texto: "", tipo: "success" }), 2000);
   }
   async function copiar(chaveAcao, texto, sucesso) {
     setCarregandoAcao(chaveAcao);
@@ -10509,7 +10519,7 @@ function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, c
     || fValorMin || fValorMax || fLucroMin || fLucroMax || fTempoPrepMin || fTempoPrepMax || fHoraIni || fHoraFim || fSomenteReimpressos;
 
   function alternar(setSet, id) { setSet((cur) => { const n = new Set(cur); n.has(id) ? n.delete(id) : n.add(id); return n; }); }
-  function avisar(msg) { setToastCupom(msg); setTimeout(() => setToastCupom(""), 3500); }
+  function avisar(msg) { setToastCupom(msg); setTimeout(() => setToastCupom(""), 2000); }
 
   // ── Reimpressão rápida (bulk) — mesmo modelo 80mm do CupomNaoFiscalModal,
   // versão compacta para não abrir o modal completo por item selecionado. ──
@@ -12073,7 +12083,7 @@ function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedidos = []
   if (somenteDetratoresSatE) chipsAtivosSatE.push({ label: "Somente detratores", limpar: () => setSomenteDetratoresSatE(false) });
   function limparFiltrosSatE() { setBuscaSatE(""); setFCanalSatE("todos"); setFPerguntaSatE("todas"); setFNotaSatE("todas"); setFComentarioSatE("todos"); setSomenteDetratoresSatE(false); }
 
-  function avisarSatE(msg) { setAvisoSatE(msg); setTimeout(() => setAvisoSatE(null), 2500); }
+  function avisarSatE(msg) { setAvisoSatE(msg); setTimeout(() => setAvisoSatE(null), 2000); }
   async function copiarComentarioSatE(texto) {
     try { await navigator.clipboard.writeText(texto); avisarSatE("Comentário copiado"); } catch { avisarSatE("Não foi possível copiar"); }
   }
@@ -14897,7 +14907,7 @@ function CuponsAdmin({ cupons = [], cuponsErro = "", addCupom, editarCupom, togg
   // uma mensagem anterior.
   useEffect(() => {
     if (!feedback || feedback.tipo !== "ok") return undefined;
-    const timer = setTimeout(() => setFeedback(null), 4000);
+    const timer = setTimeout(() => setFeedback(null), 2000);
     return () => clearTimeout(timer);
   }, [feedback]);
   // Confirmação de exclusão — cupom pendente de confirmação (ou null), estado
@@ -15512,7 +15522,7 @@ function SetoresCozinhaAdmin({ setores = [], produtos = [], orders = [], api, vi
   const [confirmar, setConfirmar] = useState(null);  // setor a inativar (modal)
   const [vinculando, setVinculando] = useState(null);// setor p/ vincular produtos (modal)
 
-  const aviso = (tipo, texto) => { setMsg({ tipo, texto }); setTimeout(() => setMsg(null), 3500); };
+  const aviso = (tipo, texto) => { setMsg({ tipo, texto }); setTimeout(() => setMsg(null), 2000); };
 
   // Mapa nome do produto → setorId (itens de pedido referenciam por nome)
   const setorPorNome = useMemo(() => { const m = {}; produtos.forEach((p) => { if (p.setorId) m[p.name] = p.setorId; }); return m; }, [produtos]);
