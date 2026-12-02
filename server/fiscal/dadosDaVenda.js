@@ -77,6 +77,8 @@ export async function dadosDaNota(doc, deps, agora = new Date(), { permissivo = 
     entrega,
     entregaNfce: entrega && deps.entregaNfce ? await deps.entregaNfce(doc.loja_id) : null,
     entregaOpcoes: entrega ? doc.rascunho?.entregaOpcoes || null : null,
+    // Convênio (migration 258): referência das vendas consolidadas nesta nota, preenchida pelo caixa ao emitir.
+    infCpl: doc.rascunho?.infCpl || "",
     // Tributos aproximados (Lei 12.741) pela tabela IBPT da UF da loja, se existir.
     ibpt: await (deps.tabelaIbpt || tabelaIbpt)(emitente.dados?.uf),
     // IBS/CBS do Simples: parâmetros da loja lidos do banco (migration 205); sem a função no banco, fica desligado.
