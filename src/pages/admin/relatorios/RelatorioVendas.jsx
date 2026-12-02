@@ -83,7 +83,7 @@ export default function RelatorioVendas({ orders, filtrados, products, periodo, 
 
   function avisar(texto) {
     setAviso(texto);
-    setTimeout(() => setAviso(""), 3500);
+    setTimeout(() => setAviso(""), 2000);
   }
 
   function exportar() {

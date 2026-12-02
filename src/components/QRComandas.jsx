@@ -218,7 +218,7 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
       flash("Modelo salvo neste dispositivo.");
     } catch { flash("Não foi possível salvar o modelo."); }
   }
-  function flash(msg) { setAviso(msg); setTimeout(() => setAviso(""), 2500); }
+  function flash(msg) { setAviso(msg); setTimeout(() => setAviso(""), 2000); }
 
   async function gerar() {
     setGerando(true);
