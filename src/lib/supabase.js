@@ -193,6 +193,17 @@ export async function atualizarProduto(id, campos) {
   if (error) throw error
 }
 
+// Migration 244 — dias da semana em que o produto vende (null/[] = todos os
+// dias). RPC dedicada e estreita (app_atualizar_disponibilidade_dias),
+// propositalmente separada de atualizarProduto/inserirProduto: essas duas
+// chamam app_atualizar_produto/app_criar_produto, que são rastreadas pelo
+// write fence do PDB (congelado) — ver comentário na migration 244.
+export async function atualizarDisponibilidadeDiasProduto(id, dias) {
+  const payload = Array.isArray(dias) && dias.length ? dias : null
+  const { error } = await supabase.rpc('app_atualizar_disponibilidade_dias', { p_produto_id: id, p_dias: payload })
+  if (error) throw error
+}
+
 // Atualização fiscal em lote (migration 081/082) — aplica os mesmos campos de
 // vínculo (ncm_id/cfop_id/pis_id/cofins_id/ipi_id/cest_id/loja_fiscal_regra_id)
 // a vários produtos de uma vez, via app_atualizar_produtos_fiscal_lote
@@ -3605,6 +3616,12 @@ function dbParaProduto(r) {
     featuredOrder:    r.featured_order ?? 0,
     showOnHome:       r.show_on_home !== false,
     disponivel:       r.disponivel !== false,
+    // Migration 244 — disponibilidade por dia da semana. `disponivel` acima
+    // continua cru (toggle manual, usado pela edição); `disponivelHoje` é o
+    // valor efetivo (manual AND dia-da-semana permitido), já calculado no
+    // servidor — usado pelos filtros de venda (Tablet/PDV).
+    disponivelHoje:   r.disponivel_hoje !== false,
+    diasDisponibilidade: Array.isArray(r.dias_disponibilidade) ? r.dias_disponibilidade : [],
     setorId:          r.setor_id ?? null,
     impressoraId:     r.impressora_id ?? null,
     // Migration 081 — vínculo com o cadastro de NCM (Produto → NCM → ICMS).
@@ -3772,6 +3789,11 @@ function produtoParaDb(p) {
     ...(p.featuredLabel !== undefined ? { featured_label: p.featuredLabel || null } : {}),
     ...(p.showOnHome != null ? { show_on_home: !!p.showOnHome } : {}),
     ...(p.disponivel != null ? { disponivel: !!p.disponivel } : {}),
+    // Migration 244 — dias_disponibilidade NÃO vai aqui: é gravado por uma
+    // RPC dedicada (atualizarDisponibilidadeDiasProduto), de propósito fora
+    // de app_criar_produto/app_atualizar_produto (write fence do PDB
+    // congelado — ver comentário na migration 244). `disponivelHoje` nunca
+    // é enviado: é sempre calculado no servidor.
     // Migration 079 — fiscal (NF-e/NFC-e) e config operacional nova (JSONB).
     ...(p.fiscal && typeof p.fiscal === 'object' ? { fiscal: p.fiscal } : {}),
     ...(p.operacao && typeof p.operacao === 'object' ? { operacao: p.operacao } : {}),

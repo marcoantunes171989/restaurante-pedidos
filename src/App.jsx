@@ -11,7 +11,7 @@ import InputAoSair from "./components/admin/produtos/InputAoSair.jsx";
 import { useJanelaNoCelular } from "./lib/useJanelaNoCelular.js";
 import { abasDisponiveis, ehTelaDeConfiguracao, menuComConfiguracoesAgrupadas } from "./lib/centralConfiguracoes.js";
 import {
-  fetchProdutos,  inserirProduto,  atualizarProduto,  escutarProdutos,  atualizarProdutosFiscalLote,
+  fetchProdutos,  inserirProduto,  atualizarProduto,  atualizarDisponibilidadeDiasProduto,  escutarProdutos,  atualizarProdutosFiscalLote,
   excluirFiscalNcmLote, atualizarFiscalNcmLoteAtivo,
   inserirFiscalLoteLog, fetchFiscalLoteLog, marcarFiscalLoteLogRevertido, escutarFiscalLoteLog,
   fetchUsuarios,  inserirUsuario,  atualizarUsuario,  atualizarUsuariosPorLoja,  escutarUsuarios,
@@ -175,6 +175,7 @@ import PainelDetalhe from "./components/ModalCentral.jsx";
 import { marcarCargaInicial } from "./lib/tempoReal.js";
 import preguicoso from "./components/preguicoso.jsx";
 import FallbackPainel from "./components/FallbackPainel.jsx";
+import SeletorDiasSemana from "./components/common/SeletorDiasSemana.jsx";
 import { CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, History, Unlock, Smartphone, Globe, Trash2, RefreshCw, Pencil, Scale, Compass, Monitor, Shuffle } from "lucide-react";
 
 export const fallbackImage = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80";
@@ -3882,6 +3883,13 @@ export default function RestaurantePedidoApp() {
     let saved;
     try {
       saved = dbReady ? await inserirProduto(np) : { ...np, id: Date.now() };
+      // Migration 244 — dias_disponibilidade via RPC dedicada, fora de
+      // inserirProduto/app_criar_produto (write fence do PDB congelado —
+      // ver comentário na migration 244).
+      if (dbReady && saved?.id && Array.isArray(np.diasDisponibilidade) && np.diasDisponibilidade.length) {
+        await atualizarDisponibilidadeDiasProduto(saved.id, np.diasDisponibilidade);
+        saved = { ...saved, diasDisponibilidade: np.diasDisponibilidade };
+      }
       setProducts((cur) => [saved, ...cur]);
     } catch (e) { notify("error", "Erro ao cadastrar: " + (e.message || e)); return; }
     // Grupos de opções montados na aba "Opções" (modo criar): agora que o produto
@@ -3932,6 +3940,10 @@ export default function RestaurantePedidoApp() {
         ...(dados.featuredOrder != null ? { featured_order: Number(dados.featuredOrder) || 0 } : {}),
         ...(dados.showOnHome != null ? { show_on_home: !!dados.showOnHome } : {}),
         ...(dados.disponivel != null ? { disponivel: !!dados.disponivel } : {}),
+        // Migration 244 — dias_disponibilidade NÃO entra neste patch: vai por
+        // uma RPC dedicada (atualizarDisponibilidadeDiasProduto) logo abaixo,
+        // de propósito fora de app_atualizar_produto (write fence do PDB
+        // congelado — ver comentário na migration 244).
         // Migration 041 — setor de cozinha
         ...(dados.setorId !== undefined ? { setor_id: dados.setorId || null } : {}),
         // Migration 078 — impressora opcional no produto
@@ -3945,6 +3957,7 @@ export default function RestaurantePedidoApp() {
         // Ativo/inativo pelo seletor do cabeçalho do modal
         ...(dados.active != null ? { ativo: !!dados.active } : {}),
       });
+      if (dados.diasDisponibilidade !== undefined) await atualizarDisponibilidadeDiasProduto(pid, dados.diasDisponibilidade);
     } catch (e) {
       notify("error", "Erro ao salvar: " + e.message);
       try { setProducts(await fetchProdutos()); } catch { /* o Realtime repõe */ } // desfaz a alteração só em memória
@@ -5146,7 +5159,7 @@ function TabletView({
                 const promoCard = promoDoProdutoTablet(item);
                 const noCarrinho = cart.find((c) => c.id === item.id);
                 const etiqueta = (item.isFeatured && item.featuredLabel) || item.badge || tagAuto;
-                const indisponivel = item.disponivel === false;
+                const indisponivel = item.disponivelHoje === false;
                 return (
                   <TabletProductCard key={item.id} item={item} promo={promoCard} etiqueta={etiqueta} noCarrinho={noCarrinho}
                     indisponivel={indisponivel} personalizavel={produtoPersonalizavel(item)}
@@ -5368,7 +5381,10 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
   const [extras, setExtras]             = useState([]); // nomes dos adicionais selecionados
   const [observacao, setObservacao]     = useState("");
   const [escolhas, setEscolhas]         = useState({});    // { [grupoId]: [opcaoId, ...] } — variações/adicionais estruturados
-  const indisponivel = produto.disponivel === false; // defensivo: os chamadores já bloqueiam a abertura, mas a tela reage corretamente se acontecer
+  // Migration 244 — Tablet manda disponivelHoje (efetivo, dia-da-semana incluído);
+  // cardápio público já manda disponivel efetivo (pub_produtos_publico calcula no
+  // servidor) e não tem disponivelHoje — daí o fallback.
+  const indisponivel = (produto.disponivelHoje ?? produto.disponivel) === false; // defensivo: os chamadores já bloqueiam a abertura, mas a tela reage corretamente se acontecer
 
   // Favorito — persistido localmente por empresa/dispositivo (sem tabela nova)
   const FAV_KEY = `pedidoPrime:favoritos:${produto.lojaId || produto.empresaId || "geral"}`;
@@ -15435,13 +15451,7 @@ function PromocaoModal({ promocao, produtos = [], categoriasDb = [], onSalvar, o
           {horaInvalida && <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">⚠ A <b>Hora fim</b> é anterior à <b>Hora início</b>. Para promoção que vira a madrugada, deixe a hora fim em branco.</p>}
           <div>
             <span className={lbl}>Dias da semana válidos</span>
-            <div className="flex flex-wrap gap-2">
-              {PROMO_DIAS.map((d, i) => (
-                <button key={i} type="button" onClick={() => toggleDia(i)}
-                  className={`h-11 w-12 rounded-xl border text-xs font-semibold transition ${f.diasSemana.includes(i) ? "border-[#F38525] bg-[#F38525] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.04)]"}`}>{d}</button>
-              ))}
-            </div>
-            <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">Nenhum selecionado = todos os dias.</p>
+            <SeletorDiasSemana selecionados={f.diasSemana} onToggle={toggleDia} />
           </div>
           <div className="flex flex-wrap gap-2">
             {[["mostrarCardapio", "📱 Exibir no cardápio externo"], ["mostrarTablet", "📲 Exibir no tablet"]].map(([k, t]) => (
@@ -20814,6 +20824,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
     visivelTablet: produto?.visivelTablet !== false, visivelQr: produto?.visivelQr !== false, visivelExterno: produto?.visivelExterno !== false,
     isFeatured: produto?.isFeatured ?? false, featuredLabel: produto?.featuredLabel || "", showOnHome: produto?.showOnHome !== false,
     disponivel: produto?.disponivel !== false, active: produto ? produto.active !== false : true,
+    diasDisponibilidade: Array.isArray(produto?.diasDisponibilidade) ? produto.diasDisponibilidade : [],
     setorId: produto?.setorId || "", impressoraId: produto?.impressoraId || "",
     prioridade: op.prioridade || "Normal", exibirNoPainel: op.exibirNoPainel ?? true,
     canalSalao: op.canalSalao ?? true, canalRetirada: op.canalRetirada ?? true, canalDelivery: op.canalDelivery ?? true,
@@ -20947,7 +20958,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
       estoque: estoqueN, precoPromocional: promoNum, controlaEstoque: f.controlaEstoque, estoqueMinimo: estoqueMinN,
       visivelTablet: f.visivelTablet, visivelQr: f.visivelQr, visivelExterno: f.visivelExterno,
       isFeatured: f.isFeatured, featuredLabel: f.isFeatured ? (f.featuredLabel || "Destaque") : "", showOnHome: f.showOnHome,
-      disponivel: f.disponivel, active: f.active, setorId: f.setorId || null, impressoraId: f.impressoraId || null,
+      disponivel: f.disponivel, diasDisponibilidade: f.diasDisponibilidade, active: f.active, setorId: f.setorId || null, impressoraId: f.impressoraId || null,
       fiscal: fis, operacao, ncmId: ncmId ?? null,
       cfopId: vinc.cfopId ?? null, pisId: vinc.pisId ?? null, cofinsId: vinc.cofinsId ?? null, ipiId: vinc.ipiId ?? null, cestId: vinc.cestId ?? null,
       lojaFiscalRegraId: lojaFiscalRegraId ?? null,
@@ -21114,6 +21125,14 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
           {aba === "operacao" && (<>
             {secao("🌐", "Onde vender", "Controle onde o produto aparece para os clientes.", <>
               {linha("Disponível para venda", f.disponivel, () => set("disponivel", !f.disponivel))}
+              <div className="mt-3">
+                <p className={PP_LBL}>Dias da semana em que vende</p>
+                <SeletorDiasSemana
+                  selecionados={f.diasDisponibilidade}
+                  onToggle={(d) => set("diasDisponibilidade", f.diasDisponibilidade.includes(d) ? f.diasDisponibilidade.filter((x) => x !== d) : [...f.diasDisponibilidade, d].sort())}
+                  legenda="Nenhum selecionado = vende todos os dias. Ex.: marque só Terça e Quinta para um prato que só sai nesses dias."
+                />
+              </div>
               <p className={`${PP_LBL} mt-3`}>Visível em</p>
               <div className="flex flex-wrap gap-2">{chipCanal("visivelTablet", "📲 Tablet")}{chipCanal("visivelQr", "🔳 QR Code")}{chipCanal("visivelExterno", "🌐 Cardápio externo")}</div>
             </>)}

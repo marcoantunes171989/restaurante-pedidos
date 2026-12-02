@@ -55,7 +55,7 @@ export function ModalIncluirProduto({
   const lista = useMemo(() => {
     const q = busca.trim().toLowerCase();
     return (products || [])
-      .filter((p) => p.active !== false && p.disponivel !== false)
+      .filter((p) => p.active !== false && p.disponivelHoje !== false)
       .filter((p) => !q || String(p.name || "").toLowerCase().includes(q) || String(p.category || "").toLowerCase().includes(q))
       .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "pt-BR"));
   }, [products, busca]);

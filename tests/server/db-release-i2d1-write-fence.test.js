@@ -585,9 +585,15 @@ describe("migration 240 — inventário completo do write fence (9 md5/origin de
     expect(sql240).not.toMatch(/grant execute on function public\.app_db_release_write_coverage_probe\(\)[^;]*\b(anon|authenticated)\b/i);
   });
 
-  it("literal da 240 é IDÊNTICO ao WRITE_FENCE_MANIFEST atual", () => {
+  it("literal da 240 é IDÊNTICO ao WRITE_FENCE_MANIFEST atual, exceto o excludedWriter novo da 245", () => {
     const literal = manifestLiteralIn(sql240);
-    expect(literal).toEqual(JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST)));
+    const liveSemExcludedWriterDa245 = {
+      ...JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST)),
+      excludedWriters: WRITE_FENCE_MANIFEST.excludedWriters.filter(
+        (writer) => writer.name !== "app_atualizar_disponibilidade_dias",
+      ),
+    };
+    expect(literal).toEqual(liveSemExcludedWriterDa245);
   });
 
   it("strip() da 240 contra a 169: só os 9 md5/origin de 212 e os excludedWriters mudaram de propósito", () => {
@@ -623,6 +629,62 @@ describe("migration 240 — inventário completo do write fence (9 md5/origin de
     expect(post[1]).toMatch(/unverifiedPaths['"]?\)\s*as u\s*\n\s*where u like 'RPC:app_alternar_loja_usuarios\/2:%'/);
     expect(sql240).toMatch(/PROPOSTA,\s*NÃO EXECUTADA/);
     expect(sql240).toMatch(/--\s*Escopo-release: hml/);
+  });
+});
+
+describe("migration 245 — mais 1 excludedWriter do write fence (app_atualizar_disponibilidade_dias, da migration 244)", () => {
+  const sql245 = readMigration("245_write_fence_disponibilidade_dias_produto.sql");
+  const sql240 = readMigration("240_write_fence_inventario_completo.sql");
+  const NEW_EXCLUDED_WRITER = "app_atualizar_disponibilidade_dias";
+
+  it("existe exatamente uma migration 245_* e é a última definição do probe (as duas de pedido do I2C2 continuam lendo .at(-1) dinamicamente)", () => {
+    expect(listMigrations().filter((name) => name.startsWith("245_"))).toEqual(["245_write_fence_disponibilidade_dias_produto.sql"]);
+    expect(functionBodyIn(sql245, "app_db_release_write_coverage_probe")).toBeTruthy();
+  });
+
+  it("corpo do probe da 245 == corpo da 240 fora do literal (só o manifesto muda)", () => {
+    const re = /\$manifest\$[\s\S]*?\$manifest\$::jsonb/g;
+    const norm = (sql) => functionBodyIn(sql, "app_db_release_write_coverage_probe").replace(re, "__MANIFEST_LITERAL__");
+    expect(norm(sql245)).toBe(norm(sql240));
+    expect(sql245).toMatch(/revoke all on function public\.app_db_release_write_coverage_probe\(\) from public, anon, authenticated, service_role;/);
+    expect(sql245).toMatch(/grant execute on function public\.app_db_release_write_coverage_probe\(\) to service_role;/);
+    expect(sql245).not.toMatch(/grant execute on function public\.app_db_release_write_coverage_probe\(\)[^;]*\b(anon|authenticated)\b/i);
+  });
+
+  it("literal da 245 é IDÊNTICO ao WRITE_FENCE_MANIFEST atual", () => {
+    const literal = manifestLiteralIn(sql245);
+    expect(literal).toEqual(JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST)));
+  });
+
+  it("strip() da 245 contra a 240: só o excludedWriters mudou (mais 1 escritor, nenhuma entry tocada)", () => {
+    const literal = manifestLiteralIn(sql245);
+    const literal240 = manifestLiteralIn(sql240);
+    const strip = (m) => ({ ...m, excludedWriters: null });
+    expect(strip(literal)).toEqual(strip(literal240));
+    expect(literal.entries).toEqual(literal240.entries);
+    expect(literal.excludedWriters.length).toBe(literal240.excludedWriters.length + 1);
+    expect(literal.excludedWriters.some((writer) => writer.name === NEW_EXCLUDED_WRITER)).toBe(true);
+    expect(literal240.excludedWriters.some((writer) => writer.name === NEW_EXCLUDED_WRITER)).toBe(false);
+  });
+
+  it("precheck pina as 2 pré-imagens aceitas do probe (240 e a própria 245) e exige app_atualizar_disponibilidade_dias (da 244) já existente", () => {
+    const pre = sql245.match(/do \$pre\$([\s\S]*?)\$pre\$;/)[1];
+    const list = pre.match(/v_md5 not in \(([^)]*)\)/)[1].match(/[0-9a-f]{32}/g);
+    const bodyProbe240 = functionBodyIn(sql240, "app_db_release_write_coverage_probe");
+    const bodyProbe245 = functionBodyIn(sql245, "app_db_release_write_coverage_probe");
+    expect(list.sort()).toEqual([md5(bodyProbe240), md5(bodyProbe245)].sort());
+    expect(pre).toMatch(/pré-imagem desconhecida[\s\S]*fail-closed/);
+    expect(pre).toContain("app_atualizar_disponibilidade_dias(bigint, jsonb)");
+  });
+
+  it("postcheck pina WRITE_FENCE_MANIFEST_HASH atual e verificação de app_alternar_loja_usuarios/2 pelo probe; cabeçalho PROPOSTA", () => {
+    const post = /do \$\$\n([\s\S]*)\nend \$\$;\s*$/.exec(sql245.replace(/\ncommit;\s*$/, ""));
+    expect(post, "postcheck da 245 não encontrado").toBeTruthy();
+    expect(post[1].match(/manifestHash['"]?\s*is distinct from\s*'([0-9a-f]{64})'/)[1]).toBe(WRITE_FENCE_MANIFEST_HASH);
+    expect(post[1]).toMatch(/missingPaths['"]?\)\s*@>\s*'\["RPC:app_alternar_loja_usuarios\/2"\]'::jsonb/);
+    expect(post[1]).toMatch(/unverifiedPaths['"]?\)\s*as u\s*\n\s*where u like 'RPC:app_alternar_loja_usuarios\/2:%'/);
+    expect(sql245).toMatch(/PROPOSTA,\s*NÃO EXECUTADA/);
+    expect(sql245).toMatch(/--\s*Escopo-release: hml/);
   });
 });
 
