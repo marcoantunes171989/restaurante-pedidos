@@ -3955,22 +3955,25 @@ export async function empresaConvenioBloqueada(empresaConvenioId) {
   if (error) throw error;
   return !!data;
 }
-// Emite o boleto do fechamento (API /api/boleto-emitir, servidor com o certificado do Cora) e
-// grava o retorno (app_convenio_registrar_boleto, migration 259). Lança CORA_NAO_CONFIGURADO
-// se as credenciais ainda não foram cadastradas no ambiente.
+// Emite o boleto do fechamento (acao "boleto_convenio" de /api/fiscal-emitir, servidor com
+// o certificado do Cora — reaproveita esse endpoint em vez de um arquivo próprio por causa
+// do limite de 12 Serverless Functions do plano Hobby da Vercel) e grava o retorno
+// (app_convenio_registrar_boleto, migration 259). Lança CORA_NAO_CONFIGURADO se as
+// credenciais ainda não foram cadastradas no ambiente.
 export async function emitirBoletoFechamento(fechamento, empresa) {
   const { data: sessao } = await supabase.auth.getSession();
   const token = sessao?.session?.access_token;
   if (!token) throw new Error('Sessão expirada — faça login de novo.');
-  const r = await fetch('/api/boleto-emitir', {
+  const r = await fetch('/api/fiscal-emitir', {
     method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
     body: JSON.stringify({
+      acao: 'boleto_convenio',
       fechamentoId: fechamento.id, empresaDocumento: empresa.cnpj, empresaNome: empresa.razaoSocial,
       empresaEndereco: empresa.endereco || null, valor: fechamento.valorTotal, vencimento: fechamento.vencimento,
     }),
   });
   const d = await r.json().catch(() => null);
-  if (!r.ok) throw new Error(d?.detalhe || d?.error || `Falha ao emitir boleto (HTTP ${r.status}).`);
+  if (!r.ok) throw new Error(d?.erro || `Falha ao emitir boleto (HTTP ${r.status}).`);
   return d;
 }
 // Resolve os PEDIDOS reais (com itens) por trás de um conjunto de pagamentos —

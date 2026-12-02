@@ -25,11 +25,17 @@
 //  { acao: "certificado"|"csc"|"revogar", lojaId, ... } → cadastro das
 //    credenciais fiscais (certificado A1, CSC), antes em /api/fiscal-credencial
 //    (ver server/fiscal/credencialService.js para o corpo de cada ação).
+//  { acao: "boleto_convenio", fechamentoId, empresaDocumento, empresaNome,
+//    empresaEmail?, empresaEndereco?, valor, vencimento } → emite o boleto
+//    (Cora) do fechamento de Convênio e grava o retorno (259_convenio_boleto_bloqueio.sql).
+//  POST .../fiscal-emitir?boletoWebhook=1 (sem token de usuário, com o header
+//    x-cora-webhook-secret) → confirmação de pagamento do boleto pelo Cora.
 //
 //  Vercel Hobby: limite de 12 Serverless Functions por deployment — por isso o
-//  envio de e-mail do XML e o cadastro de credenciais (antes em
-//  /api/fiscal-credencial) entram NESTE arquivo em vez de endpoints próprios;
-//  nunca criar outro arquivo em api/ sem antes conferir
+//  envio de e-mail do XML, o cadastro de credenciais (antes em
+//  /api/fiscal-credencial) e o boleto do Convênio (antes em /api/boleto-emitir
+//  e /api/boleto-webhook-cora) entram NESTE arquivo em vez de endpoints
+//  próprios; nunca criar outro arquivo em api/ sem antes conferir
 //  `ls api/*.js | wc -l` (ver docs/dev/RELEASE_CHECKLIST.md).
 // ════════════════════════════════════════════════════════════
 
@@ -41,6 +47,7 @@ import { cadeiaConfiavelSefaz } from "../server/fiscal/sefaz/cadeiaIcp.js";
 import { criarLeitorTabelaIbpt } from "../server/fiscal/ibptTabela.js";
 import { dbParaEmitente } from "../src/lib/emitenteFiscalService.js";
 import { nomeArquivoXml } from "../src/lib/fiscal/xmlNota.js";
+import { emitirBoletoCora, coraConfigurado } from "../server/boleto/coraClient.js";
 
 function json(res, status, body) {
   res.statusCode = status;
@@ -263,14 +270,78 @@ export function criarDeps(token) {
   };
 }
 
+// Boleto do Convênio (Cora) — emissão autenticada com o token do caller (RPC confere
+// capability/tenant igual a qualquer outra chamada do admin) + webhook de pagamento
+// (sem token de usuário; valida CORA_WEBHOOK_SECRET). Ver 259_convenio_boleto_bloqueio.sql.
+async function rpcComToken(nome, args, token) {
+  const r = await fetch(`${supabaseUrl()}/rest/v1/rpc/${nome}`, {
+    method: "POST",
+    headers: { apikey: anonKey(), authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify(args),
+  });
+  const data = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(data?.message || data?.error || `rpc ${nome} HTTP ${r.status}`);
+  return data;
+}
+async function rpcServiceRole(nome, args) {
+  const r = await fetch(`${supabaseUrl()}/rest/v1/rpc/${nome}`, {
+    method: "POST",
+    headers: { apikey: serviceKey(), authorization: `Bearer ${serviceKey()}`, "content-type": "application/json" },
+    body: JSON.stringify(args),
+  });
+  const data = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(data?.message || data?.error || `rpc ${nome} HTTP ${r.status}`);
+  return data;
+}
+async function emitirBoletoConvenio(body, token, res) {
+  if (!coraConfigurado()) return json(res, 503, { ok: false, code: "CORA_NAO_CONFIGURADO", erro: "Configure CORA_CLIENT_ID, CORA_MTLS_CERT_PEM, CORA_MTLS_KEY_PEM e CORA_API_BASE_URL." });
+  const { fechamentoId, empresaDocumento, empresaNome, empresaEmail, empresaEndereco, valor, vencimento } = body || {};
+  if (!fechamentoId || !empresaDocumento || !valor || !vencimento) return json(res, 400, { ok: false, erro: "Faltam dados para emitir o boleto." });
+  try {
+    const boleto = await emitirBoletoCora({
+      codigo: `convenio-fechamento-${fechamentoId}`,
+      destinatario: { documento: empresaDocumento, nome: empresaNome, email: empresaEmail, endereco: empresaEndereco },
+      valor, vencimento, descricao: `Fechamento de convênio #${fechamentoId}`,
+    });
+    const fechamento = await rpcComToken("app_convenio_registrar_boleto", {
+      p_fechamento_id: fechamentoId, p_boleto_id: boleto.id, p_boleto_url: boleto.url,
+      p_linha_digitavel: boleto.linhaDigitavel, p_codigo_barras: boleto.codigoBarras, p_vencimento: vencimento,
+    }, token);
+    return json(res, 200, { ok: true, boleto, fechamento });
+  } catch (e) {
+    return json(res, 502, { ok: false, erro: e?.message || "Falha ao emitir o boleto." });
+  }
+}
+const STATUS_BOLETO_PAGO = new Set(["PAID", "paid", "pago", "SETTLED"]);
+async function confirmarBoletoWebhookCora(req, res) {
+  const segredoEsperado = process.env.CORA_WEBHOOK_SECRET || "";
+  const segredoRecebido = req.headers["x-cora-webhook-secret"] || "";
+  if (!segredoEsperado || segredoRecebido !== segredoEsperado) return json(res, 401, { ok: false, erro: "assinatura_invalida" });
+  try {
+    let evento = req.body;
+    if (typeof evento === "string") { try { evento = JSON.parse(evento); } catch { evento = {}; } }
+    const codigo = evento?.invoice?.code || evento?.code || "";
+    const status = evento?.invoice?.status || evento?.status || "";
+    const m = /^convenio-fechamento-(\d+)$/.exec(String(codigo));
+    if (!m) return json(res, 200, { ok: true, ignorado: "evento_nao_e_de_convenio" });
+    if (!STATUS_BOLETO_PAGO.has(status)) return json(res, 200, { ok: true, ignorado: `status_${status}_nao_e_pagamento` });
+    await rpcServiceRole("app_convenio_boleto_confirmar_pagamento", { p_fechamento_id: Number(m[1]) });
+    return json(res, 200, { ok: true });
+  } catch (e) {
+    return json(res, 500, { ok: false, erro: e?.message || "Falha ao processar o webhook." });
+  }
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return json(res, 405, { ok: false, erro: "Método não permitido." });
   if (!serviceKey() || !supabaseUrl()) return json(res, 503, { ok: false, erro: "Configuração do servidor ausente." });
+  if (req.query?.boletoWebhook === "1") return confirmarBoletoWebhookCora(req, res);
   const auth = req.headers.authorization || req.headers.Authorization || "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
   if (!token) return json(res, 401, { ok: false, erro: "Faça login para continuar." });
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
+  if (body?.acao === "boleto_convenio") return emitirBoletoConvenio(body, token, res);
   if (body?.acao === "enviar_email_xml") {
     try { return await enviarEmailXml(body, token, res); }
     catch (e) {
