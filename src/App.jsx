@@ -7189,6 +7189,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   const quitados = porStatus("quitado");
   const totalAberto = abertos.reduce((s, t) => s + t.valor, 0);
   const totalQuitado = quitados.reduce((s, t) => s + t.valor, 0);
+  const totalFaturadoAguardando = [...fechadosSemNfe, ...emitidosNfe].reduce((s, t) => s + t.valor, 0);
   const clientesDaEmpresa = clientesConv.filter((c) => c.empresaConvenioId === empresaSelecionada?.id);
   const dataBr = (iso) => { const [y, m, d] = String(iso || "").split("-"); return d && m && y ? `${d}/${m}/${y}` : (iso || "—"); };
   const nomeCliente = (clienteId) => clientesConv.find((c) => c.id === clienteId)?.nome || "Cliente não identificado";
@@ -7434,10 +7435,13 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
         <p className="text-[12px] text-[var(--pp-text-muted)]">Empresas que pagam depois, em um fechamento único (venda a prazo). Títulos entram automaticamente em "Contas a Receber" ao fechar a conta com a forma Convênio.</p>
       </div>
       {msg && <div className={`mb-4 rounded-xl px-4 py-2.5 text-sm font-medium ${msg.tipo === "erro" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>{msg.texto}</div>}
-      <div className="mb-4 flex gap-2">
-        <FilterChip selected={aba === "empresas"} label="Empresas" onClick={() => setAba("empresas")} />
-        <FilterChip selected={aba === "titulos"} label="Títulos e fechamento" onClick={() => setAba("titulos")} />
-      </div>
+
+      {aba === "titulos" && (
+        <button type="button" onClick={() => setAba("empresas")}
+          className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#012E46] hover:underline">
+          ← Empresas conveniadas
+        </button>
+      )}
 
       {aba === "empresas" && (
         <div className="space-y-3">
@@ -7448,15 +7452,20 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
             <p className="rounded-2xl border border-[var(--pp-border)] bg-white p-6 text-center text-sm text-[var(--pp-text-muted)]">Nenhuma empresa conveniada cadastrada ainda.</p>
           ) : empresas.map((e) => (
             <div key={e.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-4">
-              <div>
-                <p className="text-sm font-semibold text-[var(--pp-text)]">{e.razaoSocial}{e.nomeFantasia ? ` · ${e.nomeFantasia}` : ""}</p>
-                <p className="text-[11px] text-[var(--pp-text-muted)]">{e.documentoTipo === "cpf" ? `CPF ${e.cpf}` : `CNPJ ${e.cnpj}`} · {e.condicaoVencimento === "prazo_dias" ? `${e.prazoDias} dias corridos` : `fecha todo dia ${e.diaFechamento}`}</p>
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgba(1,46,70,0.08)] text-lg" aria-hidden="true">
+                  {e.documentoTipo === "cpf" ? "👤" : "🏢"}
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{e.razaoSocial}{e.nomeFantasia ? ` · ${e.nomeFantasia}` : ""}</p>
+                  <p className="text-[11px] text-[var(--pp-text-muted)]">{e.documentoTipo === "cpf" ? `CPF ${e.cpf}` : `CNPJ ${e.cnpj}`} · {e.condicaoVencimento === "prazo_dias" ? `${e.prazoDias} dias corridos` : `fecha todo dia ${e.diaFechamento}`}</p>
+                </div>
               </div>
-              <div className="flex gap-2">
-                <button onClick={() => setVincularEm(e)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[12px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">Vincular cliente</button>
-                <button onClick={() => { setEmpresaSelecionada(e); setAba("titulos"); }} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[12px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">Ver títulos</button>
-                <button onClick={() => setModalEmpresa(e)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[12px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">Editar</button>
-                <button onClick={() => removerEmpresa(e.id)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[12px] font-semibold text-red-600 hover:bg-red-50">Remover</button>
+              <div className="flex flex-wrap gap-2">
+                <button onClick={() => setVincularEm(e)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[12px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">👥 Vincular cliente</button>
+                <button onClick={() => { setEmpresaSelecionada(e); setAba("titulos"); }} className="rounded-xl border border-[#012E46] bg-[#012E46] px-3 py-2 text-[12px] font-semibold text-white hover:bg-[#0B4561]">📄 Ver títulos</button>
+                <button onClick={() => setModalEmpresa(e)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[12px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">✎ Editar</button>
+                <button onClick={() => removerEmpresa(e.id)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[12px] font-semibold text-red-600 hover:bg-red-50">🗑 Remover</button>
               </div>
             </div>
           ))}
@@ -7465,13 +7474,16 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
 
       {aba === "titulos" && (
         <div className="space-y-4">
-          <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Empresa</label>
-            <select value={empresaSelecionada?.id || ""} onChange={(e) => setEmpresaSelecionada(empresas.find((x) => x.id === Number(e.target.value)) || null)}
-              className="w-full max-w-md rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60">
-              <option value="">Selecione…</option>
-              {empresas.map((e) => <option key={e.id} value={e.id}>{e.razaoSocial}</option>)}
-            </select>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Empresa</label>
+              <select value={empresaSelecionada?.id || ""} onChange={(e) => setEmpresaSelecionada(empresas.find((x) => x.id === Number(e.target.value)) || null)}
+                className="w-full max-w-md rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60">
+                <option value="">Selecione…</option>
+                {empresas.map((e) => <option key={e.id} value={e.id}>{e.razaoSocial}</option>)}
+              </select>
+            </div>
+            {empresaSelecionada && <button onClick={() => setVincularEm(empresaSelecionada)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[12px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">👥 Vincular cliente</button>}
           </div>
           {empresaSelecionada && (
             <>
@@ -7499,8 +7511,9 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                   </div>
                 </div>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 sm:grid-cols-3">
                 <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[11px] uppercase tracking-widest text-[var(--pp-text-muted)]">Em aberto</p><p className="text-[20px] font-semibold text-[#012E46]">{formatCurrency(totalAberto)}</p></div>
+                <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[11px] uppercase tracking-widest text-[var(--pp-text-muted)]">Faturado — aguardando pagamento</p><p className="text-[20px] font-semibold text-amber-700">{formatCurrency(totalFaturadoAguardando)}</p></div>
                 <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[11px] uppercase tracking-widest text-[var(--pp-text-muted)]">Quitado no período</p><p className="text-[20px] font-semibold text-emerald-700">{formatCurrency(totalQuitado)}</p></div>
               </div>
 
