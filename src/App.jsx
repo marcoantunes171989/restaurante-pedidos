@@ -1539,55 +1539,6 @@ export default function RestaurantePedidoApp() {
     }
   }
 
-  // Após login/sessão: recarrega dados operacionais do banco (só leitura).
-  // Não sobrescreve estado com arrays vazios — evita tela inconsistente.
-  useEffect(() => {
-    if (!dbReady || !currentUser) return;
-    let cancelado = false;
-    (async () => {
-      setCargaVendas({ carregando: true, erro: "" });
-      try {
-        // Mesas NÃO entram nesta chamada em lote (migration 122): app_listar_mesas
-        // exige a loja em foco (obrigatória p/ super, derivada do JWT p/ não-super) —
-        // a carga/refresh fica isolada no useEffect dedicado ([dbReady, lojaAtual]).
-        const [
-          listaU, listaC, ords, prods, ls, formas, cats, clientesL,
-          comandasL, setoresL,
-        ] = await Promise.all([
-          fetchUsuarios().catch(() => null),
-          fetchCargos().catch(() => null),
-          fetchPedidos().catch(() => null),
-          fetchProdutos().catch(() => null),
-          fetchLojas().catch(() => null),
-          fetchFormasPagamento().catch(() => null),
-          fetchCategorias().catch(() => null),
-          fetchClientes().catch(() => null),
-          fetchComandas().catch(() => null),
-          fetchSetoresCozinha().catch(() => null),
-        ]);
-        if (cancelado) return;
-        setCargaVendas({ carregando: false, erro: ords === null || prods === null ? ERRO_CARGA_VENDAS : "" });
-        if (Array.isArray(listaU) && listaU.length) setUsers(listaU);
-        if (Array.isArray(listaC) && listaC.length) setCargos(listaC);
-        if (Array.isArray(ords) && ords.length) setOrders(ords);
-        if (Array.isArray(prods) && prods.length) setProducts(prods);
-        if (Array.isArray(ls) && ls.length) setLojas(ls);
-        if (Array.isArray(formas) && formas.length) setFormasPagamento(formas);
-        if (Array.isArray(cats) && cats.length) setCategoriasDb(cats);
-        if (Array.isArray(clientesL) && clientesL.length) setClientes(clientesL);
-        if (Array.isArray(comandasL) && comandasL.length) {
-          setComandas(comandasL);
-          setComandasCarregadas(true);
-        }
-        if (Array.isArray(setoresL) && setoresL.length) setSetoresCozinha(setoresL);
-      } catch {
-        // Mantém o estado atual e avisa que os números podem estar desatualizados.
-        if (!cancelado) setCargaVendas({ carregando: false, erro: ERRO_CARGA_VENDAS });
-      }
-    })();
-    return () => { cancelado = true; };
-  }, [dbReady, currentUser?.id]);
-
   // ── Multi-loja: filtra todos os dados pela loja do usuário logado ──
   const isSuperAdmin = !!currentUser?.superAdmin;
   // O super admin não tem empresa fixa: escolhe uma "empresa em foco" para gerenciar os cadastros
@@ -1815,24 +1766,30 @@ export default function RestaurantePedidoApp() {
   const currentTableSubtotal = currentTableOrders.reduce((sum, o) => sum + orderTotal(o), 0);
   const currentTableTotal = currentTableSubtotal + valorDaTaxa(currentTableSubtotal, taxaPercentualMesa);
 
-  // Pedidos ativos = excluindo os já entregues (apenas para exibição na cozinha/painel)
-  const activeOrders = orders.filter((o) => o.status !== "delivered" && o.status !== "cancelled");
+  // Pedidos ativos/ordenados/agrupados (só usados por Cozinha/Painel) recalculavam
+  // clone+sort+3 filters em TODO render do App (qualquer um dos ~80 useState do
+  // componente raiz), mesmo em telas que nem usam esse dado (admin/tablet) — agora
+  // só refaz quando `orders` muda de verdade.
+  const groupedOrders = useMemo(() => {
+    // Pedidos ativos = excluindo os já entregues (apenas para exibição na cozinha/painel)
+    const activeOrders = orders.filter((o) => o.status !== "delivered" && o.status !== "cancelled");
 
-  // Ordenação estável: grupo de status, depois timestamp completo (não só
-  // "HH:MM"), com id como desempate final — evita pedidos trocando de posição
-  // a cada reload do realtime quando caem no mesmo minuto (flicker no painel/cozinha).
-  const sortedOrders = [...activeOrders].sort((a, b) => {
-    const diff = (statusMap[a.status]?.order ?? 9) - (statusMap[b.status]?.order ?? 9);
-    if (diff !== 0) return diff;
-    const t = (a.createdAtISO || "").localeCompare(b.createdAtISO || "");
-    return t !== 0 ? t : String(a.id).localeCompare(String(b.id));
-  });
+    // Ordenação estável: grupo de status, depois timestamp completo (não só
+    // "HH:MM"), com id como desempate final — evita pedidos trocando de posição
+    // a cada reload do realtime quando caem no mesmo minuto (flicker no painel/cozinha).
+    const sortedOrders = [...activeOrders].sort((a, b) => {
+      const diff = (statusMap[a.status]?.order ?? 9) - (statusMap[b.status]?.order ?? 9);
+      if (diff !== 0) return diff;
+      const t = (a.createdAtISO || "").localeCompare(b.createdAtISO || "");
+      return t !== 0 ? t : String(a.id).localeCompare(String(b.id));
+    });
 
-  const groupedOrders = {
-    received:  sortedOrders.filter((o) => o.status === "received"),
-    preparing: sortedOrders.filter((o) => o.status === "preparing"),
-    ready:     sortedOrders.filter((o) => o.status === "ready"),
-  };
+    return {
+      received:  sortedOrders.filter((o) => o.status === "received"),
+      preparing: sortedOrders.filter((o) => o.status === "preparing"),
+      ready:     sortedOrders.filter((o) => o.status === "ready"),
+    };
+  }, [orders]);
 
   function notify(type, text) { setMessage({ type, text }); }
   function clearMessage() { setMessage({ type: "", text: "" }); }
