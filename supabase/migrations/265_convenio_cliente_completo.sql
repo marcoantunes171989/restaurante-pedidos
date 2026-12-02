@@ -54,7 +54,7 @@ create table if not exists public.tab_clientes_vinculos (
   parente_id    bigint not null references public.tab_clientes(id) on delete cascade,
   tipo_vinculo  text not null check (tipo_vinculo in ('pai', 'mae', 'filho', 'conjuge', 'outro')),
   criado_em     timestamptz not null default now(),
-  constraint tab_clientes_vinculos_nao_consigo_mesmo ck check (cliente_id <> parente_id),
+  constraint tab_clientes_vinculos_nao_consigo_mesmo check (cliente_id <> parente_id),
   constraint tab_clientes_vinculos_unico unique (cliente_id, parente_id)
 );
 create index if not exists idx_clientes_vinculos_cliente on public.tab_clientes_vinculos (cliente_id);
