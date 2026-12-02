@@ -1,15 +1,6 @@
 -- ════════════════════════════════════════════════════════════
 -- 255 — Disponibilidade de produto por dia da semana
 --
--- Escopo-release: hml
---
--- Feature nova, ainda só testada em HML (não foi pedida promoção a
--- PROD nesta tarefa). Promover depois: remover esta linha de escopo e
--- adicionar um bloco "-- Rollback:" (SQL que restaura as definições
--- anteriores de pub_produtos_publico/app_listar_produtos — migrations
--- 123/120 — e remove a coluna/funções novas), conforme exigido pelo
--- executor de "Atualizar Produção" (tests/server/migrations-rollback.test.js).
---
 -- Permite marcar um produto como vendável só em certos dias da semana
 -- (ex.: "Marmitex de Stogonoff" só terça e quinta), de forma genérica para
 -- qualquer loja (multi-tenant) e refletida automaticamente em TODAS as
@@ -422,3 +413,198 @@ comment on function public.app_atualizar_disponibilidade_dias(bigint, jsonb) is
   'todos os dias). RPC dedicada e estreita — propositalmente fora de '
   'app_atualizar_produto/app_criar_produto para não tocar no write fence '
   'do PDB (congelado). Ver comentário acima da definição.';
+
+-- ════════════════════════════════════════════════════════════
+-- Rollback:
+-- create or replace function public.pub_produtos_publico(p_loja_id bigint)
+-- returns table(
+--   id             bigint,
+--   loja_id        bigint,
+--   nome           text,
+--   categoria      text,
+--   categoria_id   bigint,
+--   ordem_exibicao integer,
+--   preco          numeric,
+--   tempo_preparo  text,
+--   descricao      text,
+--   destaque       text,
+--   url_imagem     text,
+--   ingredientes   text[],
+--   adicionais     jsonb,
+--   disponivel     boolean,
+--   is_featured    boolean,
+--   featured_label text,
+--   featured_order integer,
+--   visivel_qr     boolean,
+--   visivel_externo boolean,
+--   setor_id       bigint
+-- )
+-- language plpgsql
+-- stable
+-- security definer
+-- set search_path = public
+-- as $$
+-- begin
+--   if p_loja_id is null then
+--     raise exception 'Loja inválida.';
+--   end if;
+--   if not exists (select 1 from public.tab_lojas l where l.id = p_loja_id and l.ativo = true) then
+--     raise exception 'Estabelecimento indisponível no momento.';
+--   end if;
+--
+--   return query
+--     select p.id, p.loja_id, p.nome, p.categoria, p.categoria_id,
+--            p.ordem_exibicao, p.preco, p.tempo_preparo, p.descricao,
+--            p.destaque, p.url_imagem,
+--            coalesce(p.ingredientes, '{}'::text[]),
+--            coalesce(p.adicionais, '[]'::jsonb),
+--            p.disponivel, p.is_featured, p.featured_label, p.featured_order,
+--            p.visivel_qr, p.visivel_externo, p.setor_id
+--       from public.tab_produtos p
+--      where p.loja_id = p_loja_id
+--        and p.ativo = true
+--      order by p.id;
+-- end;
+-- $$;
+-- revoke all on function public.pub_produtos_publico(bigint) from public;
+-- revoke all on function public.pub_produtos_publico(bigint) from anon, authenticated;
+-- grant execute on function public.pub_produtos_publico(bigint) to anon, authenticated;
+-- create or replace function public.app_listar_produtos()
+-- returns setof jsonb
+-- language plpgsql
+-- stable
+-- security definer
+-- set search_path = public
+-- as $$
+-- declare
+--   v_email  text := public.app_caller_email();
+--   v_caller public.tab_usuarios%rowtype;
+--   v_admin  boolean;
+-- begin
+--   if v_email is null or v_email = '' then
+--     return;
+--   end if;
+--
+--   select * into v_caller
+--   from public.tab_usuarios u
+--   where lower(trim(u.email)) = v_email
+--   limit 1;
+--
+--   if not found then
+--     return;
+--   end if;
+--
+--   if coalesce(v_caller.ativo, true) = false then
+--     return;
+--   end if;
+--
+--   if coalesce(v_caller.super_admin, false) then
+--     return query
+--       select jsonb_build_object(
+--         'id', p.id, 'nome', p.nome, 'categoria', p.categoria,
+--         'categoria_id', p.categoria_id, 'ordem_exibicao', p.ordem_exibicao,
+--         'preco', p.preco, 'custo', p.custo, 'ativo', p.ativo,
+--         'tempo_preparo', p.tempo_preparo, 'descricao', p.descricao,
+--         'destaque', p.destaque, 'url_imagem', p.url_imagem,
+--         'ingredientes', to_jsonb(coalesce(p.ingredientes, '{}'::text[])),
+--         'adicionais', coalesce(p.adicionais, '[]'::jsonb),
+--         'estoque', p.estoque, 'loja_id', p.loja_id,
+--         'controla_estoque', p.controla_estoque, 'estoque_minimo', p.estoque_minimo,
+--         'preco_promocional', p.preco_promocional,
+--         'visivel_tablet', p.visivel_tablet, 'visivel_qr', p.visivel_qr,
+--         'visivel_externo', p.visivel_externo,
+--         'is_featured', p.is_featured, 'featured_label', p.featured_label,
+--         'featured_order', p.featured_order, 'show_on_home', p.show_on_home,
+--         'disponivel', p.disponivel, 'setor_id', p.setor_id,
+--         'impressora_id', p.impressora_id,
+--         'ncm_id', p.ncm_id, 'cfop_id', p.cfop_id, 'pis_id', p.pis_id,
+--         'cofins_id', p.cofins_id, 'ipi_id', p.ipi_id, 'cest_id', p.cest_id,
+--         'loja_fiscal_regra_id', p.loja_fiscal_regra_id,
+--         'fiscal', coalesce(p.fiscal, '{}'::jsonb),
+--         'operacao', coalesce(p.operacao, '{}'::jsonb)
+--       )
+--       from public.tab_produtos p
+--       order by p.id;
+--     return;
+--   end if;
+--
+--   if v_caller.loja_id is null then
+--     return;
+--   end if;
+--
+--   v_admin :=
+--     lower(coalesce(v_caller.perfil, '')) in (
+--       'admin', 'administrador', 'admin geral', 'administrador geral',
+--       'gestor', 'gerente'
+--     )
+--     or 'admin' = any(coalesce(v_caller.ids_acesso, '{}'::text[]));
+--
+--   if v_admin then
+--     return query
+--       select jsonb_build_object(
+--         'id', p.id, 'nome', p.nome, 'categoria', p.categoria,
+--         'categoria_id', p.categoria_id, 'ordem_exibicao', p.ordem_exibicao,
+--         'preco', p.preco, 'custo', p.custo, 'ativo', p.ativo,
+--         'tempo_preparo', p.tempo_preparo, 'descricao', p.descricao,
+--         'destaque', p.destaque, 'url_imagem', p.url_imagem,
+--         'ingredientes', to_jsonb(coalesce(p.ingredientes, '{}'::text[])),
+--         'adicionais', coalesce(p.adicionais, '[]'::jsonb),
+--         'estoque', p.estoque, 'loja_id', p.loja_id,
+--         'controla_estoque', p.controla_estoque, 'estoque_minimo', p.estoque_minimo,
+--         'preco_promocional', p.preco_promocional,
+--         'visivel_tablet', p.visivel_tablet, 'visivel_qr', p.visivel_qr,
+--         'visivel_externo', p.visivel_externo,
+--         'is_featured', p.is_featured, 'featured_label', p.featured_label,
+--         'featured_order', p.featured_order, 'show_on_home', p.show_on_home,
+--         'disponivel', p.disponivel, 'setor_id', p.setor_id,
+--         'impressora_id', p.impressora_id,
+--         'ncm_id', p.ncm_id, 'cfop_id', p.cfop_id, 'pis_id', p.pis_id,
+--         'cofins_id', p.cofins_id, 'ipi_id', p.ipi_id, 'cest_id', p.cest_id,
+--         'loja_fiscal_regra_id', p.loja_fiscal_regra_id,
+--         'fiscal', coalesce(p.fiscal, '{}'::jsonb),
+--         'operacao', coalesce(p.operacao, '{}'::jsonb)
+--       )
+--       from public.tab_produtos p
+--       where p.loja_id = v_caller.loja_id
+--       order by p.id;
+--     return;
+--   end if;
+--
+--   return query
+--     select jsonb_build_object(
+--       'id', p.id, 'nome', p.nome, 'categoria', p.categoria,
+--       'categoria_id', p.categoria_id, 'ordem_exibicao', p.ordem_exibicao,
+--       'preco', p.preco, 'ativo', p.ativo,
+--       'tempo_preparo', p.tempo_preparo, 'descricao', p.descricao,
+--       'destaque', p.destaque, 'url_imagem', p.url_imagem,
+--       'ingredientes', to_jsonb(coalesce(p.ingredientes, '{}'::text[])),
+--       'adicionais', coalesce(p.adicionais, '[]'::jsonb),
+--       'estoque', p.estoque, 'loja_id', p.loja_id,
+--       'controla_estoque', p.controla_estoque, 'estoque_minimo', p.estoque_minimo,
+--       'preco_promocional', p.preco_promocional,
+--       'visivel_tablet', p.visivel_tablet, 'visivel_qr', p.visivel_qr,
+--       'visivel_externo', p.visivel_externo,
+--       'is_featured', p.is_featured, 'featured_label', p.featured_label,
+--       'featured_order', p.featured_order, 'show_on_home', p.show_on_home,
+--       'disponivel', p.disponivel, 'setor_id', p.setor_id,
+--       'impressora_id', p.impressora_id,
+--       'custo', null, 'ncm_id', null, 'cfop_id', null, 'pis_id', null,
+--       'cofins_id', null, 'ipi_id', null, 'cest_id', null,
+--       'loja_fiscal_regra_id', null,
+--       'fiscal', '{}'::jsonb, 'operacao', '{}'::jsonb
+--     )
+--     from public.tab_produtos p
+--     where p.loja_id = v_caller.loja_id
+--     order by p.id;
+-- end;
+-- $$;
+-- revoke all on function public.app_listar_produtos() from public;
+-- revoke all on function public.app_listar_produtos() from anon, authenticated;
+-- grant execute on function public.app_listar_produtos() to authenticated;
+-- comment on function public.app_listar_produtos() is
+--   'Lista produtos visíveis ao caller (security definer; ignora RLS). '
+--   'Operacional recebe custo/campos fiscais nulos; admin/super recebem valores reais.';
+-- drop function if exists public.app_atualizar_disponibilidade_dias(bigint, jsonb);
+-- drop function if exists public.produto_disponivel_hoje(boolean, jsonb, text);
+-- alter table public.tab_produtos drop column if exists dias_disponibilidade;
+-- ════════════════════════════════════════════════════════════
