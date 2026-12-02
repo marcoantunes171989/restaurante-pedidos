@@ -1839,6 +1839,13 @@ export default function RestaurantePedidoApp() {
   // Aplica o usuário autenticado: checa licença/atividade, define currentUser e
   // a aba inicial. Usado pelo login legacy e pela restauração de sessão (supabase).
   function aplicarLogin(credOk, { silencioso = false, forcarHome = false } = {}) {
+    // Pré-carrega o chunk do PDV JÁ AQUI, antes do primeiro render com
+    // activeTab "cashier": o useEffect([currentUser]) que fazia isso só
+    // dispara depois do commit — tarde demais para quem já pousa direto no
+    // caixa (login/restauração), que via o fallback do Suspense piscar antes
+    // do PDV de verdade. import() do mesmo módulo é cacheado, então chamar
+    // aqui e de novo naquele efeito não baixa o chunk duas vezes.
+    if (canAccess(credOk, "cashier")) import("./pages/pdv/CashierPdv");
     const lojaDoUser = lojas.find((l) => l.id === credOk.lojaId);
     if (!credOk.superAdmin && lojaDoUser && lojaDoUser.licencaBloqueada === true) {
       notify("error", "Licença suspensa, entre em contato com o administrador do sistema."); return false;
