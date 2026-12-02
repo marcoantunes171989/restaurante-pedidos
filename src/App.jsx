@@ -174,6 +174,7 @@ import TabletOrderTrackingDrawer from "./components/tablet/TabletOrderTrackingDr
 import PainelDetalhe from "./components/ModalCentral.jsx";
 import { marcarCargaInicial } from "./lib/tempoReal.js";
 import preguicoso from "./components/preguicoso.jsx";
+import FallbackPainel from "./components/FallbackPainel.jsx";
 import { CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, History, Unlock, Smartphone, Globe, Trash2, RefreshCw, Pencil, Scale, Compass, Monitor, Shuffle } from "lucide-react";
 
 export const fallbackImage = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80";
@@ -9699,6 +9700,11 @@ function RelatoriosAdmin({ orders, products, lojaInfo, pesquisas = [], irParaMes
       {dados.erro && <AvisoErro mensagem={dados.erro} onTentar={dados.atualizar} />}
 
       {dados.carregando && orders.length === 0 ? <Carregando /> : (
+        // RelatorioVisaoGeral/RelatorioVendas/HistoricoVendas/MovimentacoesEstoque
+        // são React.lazy() sem Suspense próprio: sem este, a 1ª visita a cada
+        // aba (chunk ainda não baixado) bolhava pro Suspense raiz (main.jsx) e
+        // apagava a tela inteira (cabeçalho, menu) em vez de só este painel.
+        <React.Suspense fallback={<FallbackPainel rotulo="Abrindo o relatório…" />}>
         <>
           {aba === "geral" && (
             <>
@@ -9734,6 +9740,7 @@ function RelatoriosAdmin({ orders, products, lojaInfo, pesquisas = [], irParaMes
           {aba === "permanencia" && <RelatorioPermanencia pedidos={filtrados} orders={orders} products={products} periodo={periodo} ini={ini} fim={fim} lojaInfo={lojaInfo} />}
           {aba === "satisfacao" && <RelatorioSatisfacao pesquisas={filtrarPesquisasPorPeriodo(pesquisas, periodo, ini, fim)} todasPesquisas={pesquisas} pedidos={filtrados} orders={orders} periodo={periodo} ini={ini} fim={fim} lojaInfo={lojaInfo} />}
         </>
+        </React.Suspense>
       )}
 
       {/* Drill-down: cupons de um produto */}
@@ -16211,7 +16218,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
 
       <AlternarVisao rotulo="Visão do programa" valor={visao} onMudar={setVisao} opcoes={[["programa", "Programa"], ["pontos", "Usados e vencidos"]]} />
       {visao === "pontos" && (
-        <React.Suspense fallback={<p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p>}>
+        <React.Suspense fallback={<FallbackPainel rotulo="Carregando…" />}>
           <PontosUsadosVencidos supabase={supabase} lojaId={lojaId} />
         </React.Suspense>
       )}
@@ -16410,7 +16417,14 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
       </>)}
 
       {clienteHistorico != null && (
-        <React.Suspense fallback={null}>
+        // fallback={null} fazia o clique em "ver histórico" não mostrar nada
+        // até o chunk baixar (sem feedback nenhum) — agora aparece já a
+        // moldura do modal (fundo escurecido + spinner) na hora do clique.
+        <React.Suspense fallback={
+          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4">
+            <FallbackPainel rotulo="Abrindo o histórico…" />
+          </div>
+        }>
           <HistoricoDoCliente supabase={supabase} lojaId={lojaId} clienteId={clienteHistorico} onFechar={() => setClienteHistorico(null)} />
         </React.Suspense>
       )}
