@@ -1460,16 +1460,26 @@ export default function CashierPdv({
       : `${n} cupons de produção enviados (um por setor).`);
   }
 
+  // Informações de controle do estabelecimento impressas junto do cupom da NFC-e (nunca fazem
+  // parte do XML/protocolo da SEFAZ): PDV fixo do caixa, operador logado, e nº de cupom interno
+  // (usa o código da venda/pagamento — mesma referência de "Ver venda" no financeiro/convênio).
+  const extrasDoCupomFiscal = () => ({
+    pdv: "PDV-CAIXA",
+    operadorNome: currentUser?.name || "",
+    operadorCodigo: currentUser?.id != null ? String(currentUser.id) : "",
+    numeroCupom: sucesso?.codigo ? (String(sucesso.codigo).replace(/\D/g, "").slice(-6) || String(sucesso.codigo)) : "",
+  });
+
   /** E8: DANFE NFC-e da venda (a janela abre no clique; os dados vêm do XML no servidor). */
   async function imprimirNotaFiscal(nota) {
-    const r = await imprimirDanfe({ documentoId: nota.documentoId, buscar: (corpo) => postarApiFiscal(supabase, corpo) });
+    const r = await imprimirDanfe({ documentoId: nota.documentoId, buscar: (corpo) => postarApiFiscal(supabase, corpo), extras: extrasDoCupomFiscal() });
     if (!r.ok) notify("error", r.erro);
     else auditar("imprimir_nota_fiscal", "comanda", null, { numero: nota.numero ?? null });
   }
 
   /** Modal de emissão: "Sim, visualizar" — abre o DANFE/cupom na tela, sem disparar a impressão sozinho. */
   async function visualizarNotaFiscal(nota) {
-    const r = await imprimirDanfe({ documentoId: nota.documentoId, buscar: (corpo) => postarApiFiscal(supabase, corpo), imprimir: false });
+    const r = await imprimirDanfe({ documentoId: nota.documentoId, buscar: (corpo) => postarApiFiscal(supabase, corpo), imprimir: false, extras: extrasDoCupomFiscal() });
     if (!r.ok) notify("error", r.erro);
     else auditar("visualizar_nota_fiscal", "comanda", null, { numero: nota.numero ?? null });
   }

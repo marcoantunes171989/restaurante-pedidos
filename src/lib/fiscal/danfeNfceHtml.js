@@ -91,6 +91,11 @@ function umaVia(d, qrDataUrl, via) {
   <div class="c">${consumidor}</div>${c?.nome ? `<div class="c">${esc(c.nome)}</div>` : ""}${c?.endereco ? `<div class="c">${d.entrega ? "ENTREGA A DOMICÍLIO: " : ""}${esc(c.endereco)}</div>` : ""}
   <div class="c b">NFC-e nº ${esc(d.numero)} Série ${esc(d.serie)} ${esc(dataHoraLocal(d.dhEmi))}${via === "estabelecimento" ? " · Via do Estabelecimento" : ""}</div>
   ${d.protocolo ? `<div class="c">Protocolo de autorização: ${esc(d.protocolo.nProt)}</div><div class="c">Data de autorização: ${esc(dataHoraLocal(d.protocolo.dhRecbto))}</div>` : ""}
+  ${(d.numeroCupom || d.pdv || d.operadorNome || d.dataImpressao) ? `<div class="sep"></div>
+  ${d.numeroCupom ? `<div class="row"><span>Cupom nº</span><span>${esc(d.numeroCupom)}</span></div>` : ""}
+  ${d.pdv ? `<div class="row"><span>PDV</span><span>${esc(d.pdv)}</span></div>` : ""}
+  ${(d.operadorNome || d.operadorCodigo) ? `<div class="row"><span>Operador</span><span>${esc(d.operadorNome || "—")}${d.operadorCodigo ? ` (${esc(d.operadorCodigo)})` : ""}</span></div>` : ""}
+  ${d.dataImpressao ? `<div class="row"><span>Impresso em</span><span>${esc(dataHoraLocal(d.dataImpressao))}</span></div>` : ""}` : ""}
   ${aviso}
   ${qrDataUrl ? `<img class="qr" alt="QR Code da NFC-e" src="${esc(qrDataUrl)}">` : ""}
   ${d.homologacao ? `<div class="alerta">EMITIDA EM AMBIENTE DE HOMOLOGAÇÃO – SEM VALOR FISCAL</div>` : ""}
