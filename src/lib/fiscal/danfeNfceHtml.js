@@ -50,6 +50,8 @@ th:nth-child(4),td:nth-child(4){padding-left:1.2mm}
 .chave{font-family:"Courier New",monospace;font-size:10px;text-align:center;word-break:break-all}
 .qr{display:block;margin:2mm auto;width:32mm;height:32mm;image-rendering:pixelated}
 .quebra{page-break-after:always;break-after:page}
+.sm{font-size:9px}
+.assin{margin-top:2mm}.assin .ln{border-bottom:1px solid #000;height:7mm;margin:2mm 3mm 1mm}
 `;
 
 function vias(d) {
@@ -119,9 +121,10 @@ export function htmlCupomSemValorFiscal(d) {
   const aviso = `<div class="alerta">${AVISO_CUPOM_NAO_FISCAL}</div>`;
   const itens = (d.itens || []).map((it) => `<tr><td>${esc(it.cProd)}</td><td>${esc(it.xProd)}</td><td class="n">${qtd(it.qCom)}</td><td>${esc(it.uCom)}</td><td class="n">${brl(it.vUnCom)}</td><td class="n">${brl(it.vProd)}</td></tr>`).join("");
   const temAjuste = (t.vAcresc || 0) > 0 || (t.vDesc || 0) > 0;
+  const cli = d.cliente || null;
   return `<div class="danfe">
   <div class="c">${so(e.cnpj) ? `<div>CNPJ: ${esc(mascaraCnpj(e.cnpj))}</div>` : ""}<div class="b">${esc(e.nome)}</div>${e.endereco ? `<div>${esc(e.endereco)}</div>` : ""}
-  <div class="b">Cupom de conferência da venda</div></div>
+  <div class="b">${esc(d.titulo || "Cupom de conferência da venda")}</div></div>
   ${aviso}
   <div class="sep"></div>
   <table><thead><tr><th>Código</th><th>Descrição</th><th class="n">Qtde</th><th>Un</th><th class="n">Vl Unit</th><th class="n">Vl Total</th></tr></thead><tbody>${itens}</tbody></table>
@@ -136,8 +139,31 @@ export function htmlCupomSemValorFiscal(d) {
   ${(d.troco || 0) > 0 ? `<div class="row"><span>Troco R$</span><span>${brl(d.troco)}</span></div>` : ""}
   <div class="sep"></div>
   ${d.identificacao ? `<div class="c">${esc(d.identificacao)}</div>` : ""}${d.dhVenda ? `<div class="c b">Venda em ${esc(dataHoraLocal(d.dhVenda))}</div>` : ""}
+  ${cli?.nome || cli?.telefone ? `<div class="sep"></div>${cli.nome ? `<div class="row"><span>Cliente</span><span class="b">${esc(cli.nome)}</span></div>` : ""}${cli.telefone ? `<div class="row"><span>Telefone</span><span>${esc(cli.telefone)}</span></div>` : ""}` : ""}
+  ${d.assinatura ? `<div class="assin"><div class="sm c">Confirmo o recebimento dos itens e valores acima — via de controle do estabelecimento.</div><div class="ln"></div><div class="sm c">Assinatura do cliente${cli?.documento ? ` · CPF ${esc(cli.documento)}` : ""}</div></div>` : ""}
   ${aviso}
 </div>`;
+}
+
+/**
+ * Monta os dados da 2ª via "cupom não fiscal" (mesmo layout do DANFE NFC-e) a partir do
+ * danfe JÁ AUTORIZADO pela SEFAZ (mesmo objeto usado em `umaVia`/`escreverDanfeNfce`) — reaproveita
+ * emitente/itens/totais/pagamentos, só remapeando o formato de pagamento pro esperado por
+ * `htmlCupomSemValorFiscal`. Fica com o estabelecimento, assinada pelo cliente, como prova
+ * do consumo (cobrar depois, se precisar comprovar algo) — nunca é o documento fiscal em si.
+ */
+export function dadosSegundaViaNaoFiscal(d, { cliente = null, titulo = "2ª via — comprovante não fiscal" } = {}) {
+  return {
+    emitente: d.emitente, titulo,
+    itens: d.itens || [],
+    totais: d.totais || {},
+    pagamentos: (d.pagamentos || []).map((p) => ({ forma: nomeMeioPagamento(p.tPag, p.xPag), valor: p.vPag })),
+    troco: d.troco || 0,
+    identificacao: d.numero ? `Referente à NFC-e nº ${d.numero}` : "",
+    dhVenda: d.dhEmi,
+    cliente,
+    assinatura: true,
+  };
 }
 
 /** Página completa do cupom sem valor fiscal. `imprimir`: abre o diálogo de impressão ao carregar. */

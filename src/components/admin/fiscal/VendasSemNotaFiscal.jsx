@@ -114,7 +114,9 @@ export default function VendasSemNotaFiscal({ supabase, lojaInfo, orders = [], p
   }, [supabase, fiscal, produtos, formasPagamento, ctxFiscal]);
 
   const imprimir = async () => {
-    const r = await imprimirNotaFiscal({ documentoId: resultado.documentoId, buscar: (corpo) => postarApiFiscal(supabase, corpo) });
+    // 2ª via "cupom não fiscal" com assinatura — mesma regra do caixa (CashierPdv). A venda do
+    // balcão não guarda nome/telefone do cliente aqui; a 2ª via sai sem esses dados preenchidos.
+    const r = await imprimirNotaFiscal({ documentoId: resultado.documentoId, buscar: (corpo) => postarApiFiscal(supabase, corpo), segundaViaNaoFiscal: {} });
     if (!r.ok) setResultado((x) => ({ ...x, texto: r.erro }));
   };
 

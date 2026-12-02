@@ -1463,7 +1463,12 @@ export default function CashierPdv({
 
   /** E8: DANFE NFC-e da venda (a janela abre no clique; os dados vêm do XML no servidor). */
   async function imprimirNotaFiscal(nota) {
-    const r = await imprimirDanfe({ documentoId: nota.documentoId, buscar: (corpo) => postarApiFiscal(supabase, corpo), extras: extrasDoCupomFiscal() });
+    const r = await imprimirDanfe({
+      documentoId: nota.documentoId, buscar: (corpo) => postarApiFiscal(supabase, corpo), extras: extrasDoCupomFiscal(),
+      // 2ª via "cupom não fiscal" com assinatura do cliente — fica com o estabelecimento como
+      // prova do consumo (cobrar depois, se precisar comprovar algo).
+      segundaViaNaoFiscal: { cliente: { nome: sucesso?.cliente || "", telefone: sucesso?.telefone || "" } },
+    });
     if (!r.ok) notify("error", r.erro);
     else auditar("imprimir_nota_fiscal", "comanda", null, { numero: nota.numero ?? null });
   }
