@@ -25,7 +25,6 @@ export default function PdvStatsBar({
   taxaPct = 0,
 }) {
   const [modalAberto, setModalAberto] = useState(false);
-  const dataTurno = agora.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
   const horaTurno = agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   const dataCompleta = agora.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" });
 
@@ -34,69 +33,27 @@ export default function PdvStatsBar({
       className="shrink-0 border-b border-[var(--pp-border)] bg-white px-3 py-2 sm:px-4 lg:px-4 lg:py-1.5"
       style={{ paddingLeft: "max(0.75rem, env(safe-area-inset-left))", paddingRight: "max(0.75rem, env(safe-area-inset-right))" }}
     >
-      {/* Mobile */}
-      <div className="flex items-center gap-2 lg:hidden">
-        <button
-          type="button"
-          onClick={() => setModalAberto(true)}
-          className="inline-flex min-h-11 flex-1 items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-left shadow-[inset_0_0_0_1px_rgba(1, 46, 70,0.04)] active:scale-[0.99]"
-        >
-          <span className="min-w-0 flex-1">
-            <span className="block text-[10px] font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">Resumo do turno · {dataTurno} {horaTurno}</span>
-            <span className="flex flex-wrap items-baseline gap-x-2 text-sm font-black text-[var(--pp-text)]">
-              <span className="text-[#1F7A3D]">{mesasDisponiveis} livres</span>
-              <span className="text-[var(--pp-primary-text)]">{mesasOcupadas} ocup.</span>
-              <span className="text-[#012E46]">{pagamentoPendente} pend.</span>
-              <span className="tabular-nums">{formatCurrency(faturamentoDia)}</span>
-            </span>
-            <span className="block truncate text-[10px] font-bold text-[var(--pp-text-muted)]">
-              Cozinha · {cozinha.recebido} receb. · {cozinha.preparando} preparo · {cozinha.pronto} pronto · {cozinha.retirado} retirado
-            </span>
+      {/* Uma linha só, poucos números — o detalhe completo (cozinha, financeiro,
+          contas) fica no "ver resumo do turno", a um toque de distância. */}
+      <button
+        type="button"
+        onClick={() => setModalAberto(true)}
+        className="flex min-h-11 w-full items-center gap-2 rounded-xl px-1 text-left active:scale-[0.99] sm:justify-between lg:min-h-9"
+      >
+        {/* Abaixo de sm, a faixa de turno (PdvFaixaTurno) não mostra número nenhum
+            (só "Venda PDV"): repete aqui. De sm pra cima ela já mostra turno,
+            faturamento, ticket médio, mesas livres e pendentes — não repetir. */}
+        <span className="min-w-0 flex-1 sm:hidden">
+          <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm font-black text-[var(--pp-text)]">
+            <span className="tabular-nums">{formatCurrency(faturamentoDia)}</span>
+            <span className="text-[#1F7A3D]">{mesasDisponiveis} livres</span>
+            {pagamentoPendente > 0 && <span className="text-[#012E46]">{pagamentoPendente} aguardando pagto.</span>}
           </span>
-          <ChevronDown size={16} className="shrink-0 text-[var(--pp-text-muted)]" aria-hidden="true" />
-        </button>
-        {pagamentoPendente > 0 && (
-          <button
-            type="button"
-            onClick={() => setModalAberto(true)}
-            className="grid h-11 min-w-11 place-items-center rounded-xl border border-[#F5DFA3] bg-white px-2 text-xs font-black text-[#012E46]"
-          >
-            {pagamentoPendente}
-          </button>
-        )}
-      </div>
-
-      {/* Desktop — turno · mesa · cozinha · financeiro */}
-      <div className="hidden items-stretch gap-2 lg:flex">
-        <button
-          type="button"
-          onClick={() => setModalAberto(true)}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--pp-border)] bg-white px-2.5 text-[11px] font-bold text-[var(--pp-text-body)] shadow-[inset_0_0_0_1px_rgba(1, 46, 70,0.03)] transition hover:border-[var(--pp-primary)] active:scale-[0.99]"
-        >
-          <span className="text-[var(--pp-text-muted)]">Turno</span>
-          <span className="font-black text-[var(--pp-text)]">{dataTurno} · {horaTurno}</span>
-          <ChevronDown size={13} aria-hidden="true" />
-        </button>
-
-        <GrupoInfo titulo="Mesa">
-          <Metrica label="Disponíveis" valor={mesasDisponiveis} tom="text-[#1F7A3D]" />
-          <Metrica label="Ocupadas" valor={mesasOcupadas} tom="text-[var(--pp-primary-text)]" />
-        </GrupoInfo>
-
-        <GrupoInfo titulo="Status cozinha" className="min-w-0">
-          <Metrica label="Recebido" valor={cozinha.recebido} tom="text-[#012E46]" />
-          <Metrica label="Em preparo" valor={cozinha.preparando} tom="text-[var(--pp-primary-text)]" />
-          <Metrica label="Pronto" valor={cozinha.pronto} tom="text-[#1F7A3D]" />
-          <Metrica label="Retirado" valor={cozinha.retirado} tom="text-[var(--pp-text-body)]" />
-          <Metrica label="Aguard. pagto" valor={pagamentoPendente} tom="text-[#012E46]" />
-        </GrupoInfo>
-
-        <GrupoInfo titulo="Financeiro" className="min-w-0 flex-1">
-          <Metrica label="Finalizados" valor={pagamentoFinalizado} tom="text-[#1F7A3D]" />
-          <Metrica label="Faturamento" valor={formatCurrency(faturamentoDia)} tom="text-[var(--pp-text)]" />
-          <Metrica label="Ticket médio" valor={formatCurrency(ticketMedio)} tom="text-[var(--pp-text)]" />
-        </GrupoInfo>
-      </div>
+        </span>
+        <span className="hidden shrink-0 text-[11px] font-bold text-[var(--pp-text-muted)] sm:inline">Análise completa do turno</span>
+        <span className="shrink-0 text-[11px] font-bold text-[var(--pp-text-muted)] sm:hidden">ver resumo</span>
+        <ChevronDown size={14} className="shrink-0 text-[var(--pp-text-muted)]" aria-hidden="true" />
+      </button>
 
       {modalAberto && (
         <ModalResumoTurno
@@ -396,32 +353,6 @@ function IndicadorLinha({ label, valor, destaque }) {
       <span className="font-semibold text-[var(--pp-text-muted)]">{label}</span>
       <span className={`font-black tabular-nums ${destaque ? "text-[var(--pp-primary-text)]" : "text-[var(--pp-text)]"}`}>{valor}</span>
     </li>
-  );
-}
-
-function GrupoInfo({ titulo, children, className = "" }) {
-  return (
-    <div
-      className={`flex items-center gap-x-2.5 rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1 shadow-[inset_0_0_0_1px_rgba(1, 46, 70,0.03)] ${className}`}
-    >
-      <span className="shrink-0 border-r border-[var(--pp-border)] pr-2 text-[9px] font-black uppercase leading-tight tracking-wide text-[var(--pp-text-muted)]">
-        {titulo.split(" ").map((p) => (
-          <span key={p} className="block">{p}</span>
-        ))}
-      </span>
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function Metrica({ label, valor, tom }) {
-  return (
-    <div className="min-w-0 leading-tight">
-      <p className="truncate text-[9px] font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">{label}</p>
-      <p className={`truncate text-[13px] font-black tabular-nums ${tom}`}>{valor}</p>
-    </div>
   );
 }
 
