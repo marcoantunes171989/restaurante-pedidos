@@ -3852,15 +3852,55 @@ function mapCliente(r) {
     id: r.id, nome: r.nome, telefone: r.telefone, lojaId: r.loja_id ?? null, criadoEm: r.criado_em,
     // Convênio (migration 258): cliente vinculado a uma empresa conveniada (venda a prazo).
     empresaConvenioId: r.empresa_convenio_id ?? null, documento: r.documento ?? null,
+    // Migration 265: endereço completo (mesmo formato jsonb do endereço da empresa/NF-e).
+    endereco: r.endereco ?? null,
   };
 }
-// Vincula/desvincula um cliente já cadastrado a uma empresa conveniada (e opcionalmente seu CPF).
-export async function vincularClienteConvenio(clienteId, { empresaConvenioId = null, documento = undefined } = {}) {
+// Vincula/desvincula um cliente já cadastrado a uma empresa conveniada (nome, CPF e
+// endereço opcionais — migration 265 ampliou o cadastro além do telefone).
+export async function vincularClienteConvenio(clienteId, { empresaConvenioId = null, documento = undefined, nome = undefined, endereco = undefined } = {}) {
   const patch = { empresa_convenio_id: empresaConvenioId };
   if (documento !== undefined) patch.documento = documento ? String(documento).trim() : null;
+  if (nome !== undefined) patch.nome = nome ? String(nome).trim() : null;
+  if (endereco !== undefined) patch.endereco = endereco || null;
   const { data, error } = await supabase.from('tab_clientes').update(patch).eq('id', clienteId).select().single();
   if (error) throw error;
   return mapCliente(data);
+}
+// Cria um cliente novo (pelo modal de convênio, quando o telefone ainda não existe)
+// já vinculado à empresa conveniada — mesma tabela tab_clientes do cadastro automático
+// pelo cardápio (upsertCliente), só que com nome/CPF/endereço preenchidos na hora.
+export async function criarClienteConvenio({ nome, telefone, lojaId = null, empresaConvenioId, documento = null, endereco = null }) {
+  const tel = String(telefone || '').replace(/\D/g, '');
+  if (!tel || !nome?.trim()) throw new Error('Nome e telefone são obrigatórios.');
+  const { data, error } = await supabase.from('tab_clientes').insert([{
+    nome: nome.trim(), telefone: tel, loja_id: lojaId, empresa_convenio_id: empresaConvenioId,
+    documento: documento ? String(documento).trim() : null, endereco: endereco || null,
+  }]).select().single();
+  if (error) throw error;
+  return mapCliente(data);
+}
+
+// ════════════════════════════════════════════════════════════
+//  tab_clientes_vinculos — vínculos familiares entre clientes de uma
+//  mesma empresa conveniada (pai/mãe/filho/cônjuge/outro — migration 265)
+// ════════════════════════════════════════════════════════════
+function mapVinculoCliente(r) {
+  return { id: r.id, clienteId: r.cliente_id, parenteId: r.parente_id, tipoVinculo: r.tipo_vinculo, criadoEm: r.criado_em };
+}
+export async function fetchVinculosDoCliente(clienteId) {
+  const { data, error } = await supabase.from('tab_clientes_vinculos').select('*').or(`cliente_id.eq.${clienteId},parente_id.eq.${clienteId}`);
+  if (error) throw error;
+  return (data || []).map(mapVinculoCliente);
+}
+export async function criarVinculoCliente({ lojaId = null, clienteId, parenteId, tipoVinculo }) {
+  const { data, error } = await supabase.from('tab_clientes_vinculos').insert([{ loja_id: lojaId, cliente_id: clienteId, parente_id: parenteId, tipo_vinculo: tipoVinculo }]).select().single();
+  if (error) throw error;
+  return mapVinculoCliente(data);
+}
+export async function removerVinculoCliente(id) {
+  const { error } = await supabase.from('tab_clientes_vinculos').delete().eq('id', id);
+  if (error) throw error;
 }
 
 // ════════════════════════════════════════════════════════════
@@ -3869,7 +3909,9 @@ export async function vincularClienteConvenio(clienteId, { empresaConvenioId = n
 function mapEmpresaConvenio(r) {
   return {
     id: r.id, lojaId: r.loja_id, razaoSocial: r.razao_social, nomeFantasia: r.nome_fantasia ?? "",
-    cnpj: r.cnpj, ie: r.ie ?? "", endereco: r.endereco ?? null,
+    // Migration 265: convênio pode ser pessoa física (CPF) — ela mesma é a "empresa" e o cliente.
+    documentoTipo: r.documento_tipo ?? "cnpj", cnpj: r.cnpj ?? "", cpf: r.cpf ?? "",
+    ie: r.ie ?? "", endereco: r.endereco ?? null,
     contatoNome: r.contato_nome ?? "", contatoTelefone: r.contato_telefone ?? "",
     condicaoVencimento: r.condicao_vencimento ?? "dia_fixo", diaFechamento: r.dia_fechamento ?? null,
     prazoDias: r.prazo_dias ?? null, limiteCredito: r.limite_credito != null ? Number(r.limite_credito) : null,
@@ -3877,9 +3919,13 @@ function mapEmpresaConvenio(r) {
   };
 }
 function empresaConvenioParaDb(e) {
+  const pessoaFisica = e.documentoTipo === 'cpf';
   return {
     loja_id: e.lojaId ?? null, razao_social: e.razaoSocial, nome_fantasia: e.nomeFantasia || null,
-    cnpj: String(e.cnpj || '').replace(/\D/g, ''), ie: e.ie || null, endereco: e.endereco || null,
+    documento_tipo: pessoaFisica ? 'cpf' : 'cnpj',
+    cnpj: pessoaFisica ? null : String(e.cnpj || '').replace(/\D/g, ''),
+    cpf: pessoaFisica ? String(e.cpf || '').replace(/\D/g, '') : null,
+    ie: e.ie || null, endereco: e.endereco || null,
     contato_nome: e.contatoNome || null, contato_telefone: e.contatoTelefone || null,
     condicao_vencimento: e.condicaoVencimento || 'dia_fixo',
     dia_fechamento: e.condicaoVencimento === 'prazo_dias' ? null : (e.diaFechamento || 10),

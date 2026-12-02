@@ -69,8 +69,9 @@ import {
   persistirUsuarioCampos, criarUsuarioNoBanco,
   fetchLancamentos, inserirLancamento, atualizarLancamento, excluirLancamento,
   fetchEmpresasConvenio, inserirEmpresaConvenio, atualizarEmpresaConvenio, excluirEmpresaConvenio, escutarEmpresasConvenio,
-  vincularClienteConvenio, fetchFechamentosConvenio, gerarFechamentoConvenio, darBaixaFechamentoConvenio, mesclarFechamentosConvenio,
+  vincularClienteConvenio, criarClienteConvenio, fetchFechamentosConvenio, gerarFechamentoConvenio, darBaixaFechamentoConvenio, mesclarFechamentosConvenio,
   fetchPedidosDePagamentos, vincularDocumentoFiscalFechamento, empresaConvenioBloqueada, emitirBoletoFechamento, boletoConvenioConfigurado,
+  fetchVinculosDoCliente, criarVinculoCliente, removerVinculoCliente,
   supabase,
 } from "./lib/supabase";
 import { usandoSupabaseAuth } from "./lib/authMode";
@@ -6861,7 +6862,7 @@ const CONDICOES_VENCIMENTO_CONVENIO = [
 ];
 function EmpresaConvenioModal({ inicial, onFechar, onSalvar, salvando }) {
   const [f, setF] = useState(() => ({
-    razaoSocial: "", nomeFantasia: "", cnpj: "", ie: "", contatoNome: "", contatoTelefone: "",
+    razaoSocial: "", nomeFantasia: "", documentoTipo: "cnpj", cnpj: "", cpf: "", ie: "", contatoNome: "", contatoTelefone: "",
     condicaoVencimento: "dia_fixo", diaFechamento: 10, prazoDias: 30, limiteCredito: "", ativo: true,
     endereco: null, // { CEP, xLgr, nro, xCpl, xBairro, xMun, UF, cMun, fone } — mesmo formato do destinatário da NF-e
     ...inicial,
@@ -6871,7 +6872,9 @@ function EmpresaConvenioModal({ inicial, onFechar, onSalvar, salvando }) {
   const setEnd = (k, v) => setF((c) => ({ ...c, endereco: { ...(c.endereco || {}), [k]: v } }));
   const inp = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60 placeholder:text-[var(--pp-text-muted)]";
   const lbl = "mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
-  const valido = f.razaoSocial.trim().length > 0 && String(f.cnpj || "").replace(/\D/g, "").length >= 11;
+  const pessoaFisica = f.documentoTipo === "cpf";
+  const valido = f.razaoSocial.trim().length > 0
+    && (pessoaFisica ? String(f.cpf || "").replace(/\D/g, "").length === 11 : String(f.cnpj || "").replace(/\D/g, "").length >= 11);
   // Busca o cadastro completo (razão social, IE e endereço) na Receita Federal — mesmo
   // padrão já usado para o destinatário da NF-e no PDV (PdvNotaFiscalCampos.jsx).
   async function buscarCnpjDados() {
@@ -6908,8 +6911,25 @@ function EmpresaConvenioModal({ inicial, onFechar, onSalvar, salvando }) {
           <button onClick={onFechar} className="rounded-lg p-1.5 text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.06)]">✕</button>
         </div>
         <div className="grid gap-3 overflow-y-auto p-6 sm:grid-cols-2">
-          <div className="sm:col-span-2"><label className={lbl}>Razão social *</label><input autoFocus value={f.razaoSocial} onChange={(e) => set("razaoSocial", e.target.value)} placeholder="Ex.: Indústria ABC Ltda" className={inp} /></div>
-          <div><label className={lbl}>Nome fantasia</label><input value={f.nomeFantasia} onChange={(e) => set("nomeFantasia", e.target.value)} className={inp} /></div>
+          <div className="sm:col-span-2">
+            <label className={lbl}>Tipo de convênio</label>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => set("documentoTipo", "cnpj")}
+                className={`flex-1 rounded-2xl border px-3 py-2 text-sm font-semibold transition ${!pessoaFisica ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[#012E46]"}`}>
+                Empresa (CNPJ)
+              </button>
+              <button type="button" onClick={() => set("documentoTipo", "cpf")}
+                className={`flex-1 rounded-2xl border px-3 py-2 text-sm font-semibold transition ${pessoaFisica ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[#012E46]"}`}>
+                Pessoa física (CPF)
+              </button>
+            </div>
+            <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">Pessoa física: ela mesma é o convênio e o cliente — não precisa de CNPJ.</p>
+          </div>
+          <div className="sm:col-span-2"><label className={lbl}>{pessoaFisica ? "Nome completo *" : "Razão social *"}</label><input autoFocus value={f.razaoSocial} onChange={(e) => set("razaoSocial", e.target.value)} placeholder={pessoaFisica ? "Ex.: Marco Antonio Antunes Junior" : "Ex.: Indústria ABC Ltda"} className={inp} /></div>
+          {!pessoaFisica && <div><label className={lbl}>Nome fantasia</label><input value={f.nomeFantasia} onChange={(e) => set("nomeFantasia", e.target.value)} className={inp} /></div>}
+          {pessoaFisica ? (
+            <div><label className={lbl}>CPF *</label><input value={f.cpf} onChange={(e) => set("cpf", e.target.value)} placeholder="000.000.000-00" className={inp} /></div>
+          ) : (
           <div>
             <label className={lbl}>CNPJ *</label>
             <div className="flex gap-2">
@@ -6922,7 +6942,8 @@ function EmpresaConvenioModal({ inicial, onFechar, onSalvar, salvando }) {
             {cnpjEstado.erro && <p className="mt-1 text-[11px] font-semibold text-red-600">{cnpjEstado.erro}</p>}
             {cnpjEstado.aviso && <p className="mt-1 text-[11px] font-semibold text-amber-600">{cnpjEstado.aviso}</p>}
           </div>
-          <div><label className={lbl}>Inscrição estadual</label><input value={f.ie} onChange={(e) => set("ie", e.target.value)} className={inp} /></div>
+          )}
+          {!pessoaFisica && <div><label className={lbl}>Inscrição estadual</label><input value={f.ie} onChange={(e) => set("ie", e.target.value)} className={inp} /></div>}
           <div><label className={lbl}>Contato</label><input value={f.contatoNome} onChange={(e) => set("contatoNome", e.target.value)} placeholder="Nome do responsável" className={inp} /></div>
           <div><label className={lbl}>Telefone do contato</label><input value={f.contatoTelefone} onChange={(e) => set("contatoTelefone", e.target.value)} className={inp} /></div>
           <div className="sm:col-span-2 rounded-2xl border border-[var(--pp-border)] p-3">
@@ -6958,40 +6979,135 @@ function EmpresaConvenioModal({ inicial, onFechar, onSalvar, salvando }) {
     </div>
   );
 }
-// Vincula um cliente já cadastrado (pelo telefone) a uma empresa conveniada.
-function VincularClienteConvenioModal({ empresa, onFechar, onVinculado }) {
+const TIPOS_VINCULO_FAMILIAR = [
+  { id: "pai", label: "Pai" }, { id: "mae", label: "Mãe" }, { id: "filho", label: "Filho(a)" },
+  { id: "conjuge", label: "Cônjuge" }, { id: "outro", label: "Outro parentesco" },
+];
+const ROTULO_VINCULO_FAMILIAR = Object.fromEntries(TIPOS_VINCULO_FAMILIAR.map((t) => [t.id, t.label]));
+
+// Vincula um cliente (localizado pelo telefone, ou cadastrado na hora — migration 265)
+// a uma empresa conveniada, e permite registrar vínculos familiares com outros clientes
+// já vinculados à mesma empresa (pai/mãe/filho/cônjuge/outro).
+function VincularClienteConvenioModal({ empresa, clientesDaEmpresa = [], onFechar, onVinculado }) {
   const [telefone, setTelefone] = useState("");
+  const [nome, setNome] = useState("");
   const [documento, setDocumento] = useState("");
+  const [endereco, setEndereco] = useState(null);
   const [buscando, setBuscando] = useState(false);
   const [erro, setErro] = useState("");
+  const [clienteEncontrado, setClienteEncontrado] = useState(undefined); // undefined=ainda não buscou, null=não existe, obj=achou
+  const [vinculado, setVinculado] = useState(null); // cliente já vinculado (fase 2: vínculos familiares)
+  const [vinculos, setVinculos] = useState([]);
+  const [parenteId, setParenteId] = useState("");
+  const [tipoVinculo, setTipoVinculo] = useState("filho");
   const inp = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60 placeholder:text-[var(--pp-text-muted)]";
   const lbl = "mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
-  async function vincular() {
+  const setEnd = (k, v) => setEndereco((c) => ({ ...(c || {}), [k]: v }));
+
+  async function buscarTelefone() {
     setErro(""); setBuscando(true);
     try {
       const cli = await buscarClientePorTelefone(empresa.lojaId, telefone);
-      if (!cli) { setErro("Nenhum cliente cadastrado com esse telefone. O cliente precisa ter feito pelo menos um pedido antes."); setBuscando(false); return; }
-      const atualizado = await vincularClienteConvenio(cli.id, { empresaConvenioId: empresa.id, documento: documento || undefined });
+      setClienteEncontrado(cli || null);
+      if (cli) { setNome(cli.nome || ""); setDocumento(cli.documento || ""); setEndereco(cli.endereco || null); }
+    } catch (e) { setErro(e?.message || "Não foi possível buscar."); }
+    setBuscando(false);
+  }
+  async function vincular() {
+    setErro(""); setBuscando(true);
+    try {
+      let atualizado;
+      if (clienteEncontrado) {
+        atualizado = await vincularClienteConvenio(clienteEncontrado.id, {
+          empresaConvenioId: empresa.id, documento: documento || undefined, nome: nome || undefined, endereco: endereco || undefined,
+        });
+      } else {
+        atualizado = await criarClienteConvenio({
+          nome, telefone, lojaId: empresa.lojaId, empresaConvenioId: empresa.id, documento: documento || null, endereco: endereco || null,
+        });
+      }
+      setVinculado(atualizado);
       onVinculado(atualizado);
     } catch (e) { setErro(e?.message || "Não foi possível vincular."); }
     setBuscando(false);
   }
+  async function adicionarVinculo() {
+    if (!vinculado || !parenteId) return;
+    setErro("");
+    try {
+      await criarVinculoCliente({ lojaId: empresa.lojaId, clienteId: vinculado.id, parenteId: Number(parenteId), tipoVinculo });
+      setVinculos((v) => [...v, { clienteId: vinculado.id, parenteId: Number(parenteId), tipoVinculo }]);
+      setParenteId("");
+    } catch (e) { setErro(e?.message || "Não foi possível adicionar o vínculo."); }
+  }
+  const podeVincular = (clienteEncontrado ? true : (nome.trim().length > 0)) && String(telefone || "").replace(/\D/g, "").length >= 10;
+  const outrosClientes = clientesDaEmpresa.filter((c) => c.id !== vinculado?.id);
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4" onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="tema-claro-area flex w-full max-w-sm flex-col overflow-hidden rounded-[1.75rem] border border-[var(--pp-border)] bg-white shadow-2xl">
+      <div onClick={(e) => e.stopPropagation()} className="tema-claro-area flex w-full max-w-lg flex-col overflow-hidden rounded-[1.75rem] border border-[var(--pp-border)] bg-white shadow-2xl max-h-[92dvh]">
         <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-6 py-4">
           <h3 className="text-lg font-semibold text-[var(--pp-text)]">Vincular cliente a {empresa.nomeFantasia || empresa.razaoSocial}</h3>
           <button onClick={onFechar} className="rounded-lg p-1.5 text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.06)]">✕</button>
         </div>
-        <div className="space-y-3 p-6">
-          <p className="text-[12px] text-[var(--pp-text-muted)]">Busca pelo telefone de um cliente que já fez pedido no estabelecimento.</p>
-          <div><label className={lbl}>Telefone do cliente *</label><input autoFocus value={telefone} onChange={(e) => setTelefone(e.target.value)} placeholder="(00) 00000-0000" className={inp} /></div>
-          <div><label className={lbl}>CPF do cliente (opcional, aparece na 2ª via)</label><input value={documento} onChange={(e) => setDocumento(e.target.value)} className={inp} /></div>
+        {!vinculado ? (
+        <div className="space-y-3 overflow-y-auto p-6">
+          <p className="text-[12px] text-[var(--pp-text-muted)]">Busca por telefone; se o cliente ainda não existir, cadastra na hora.</p>
+          <div className="flex gap-2 items-end">
+            <div className="flex-1"><label className={lbl}>Telefone *</label><input autoFocus value={telefone} onChange={(e) => { setTelefone(e.target.value); setClienteEncontrado(undefined); }} placeholder="(00) 00000-0000" className={inp} /></div>
+            <button type="button" onClick={buscarTelefone} disabled={buscando || !telefone.trim()} className="h-[46px] shrink-0 whitespace-nowrap rounded-2xl bg-[#012E46] px-3 text-sm font-semibold text-white disabled:opacity-60">{buscando ? "Buscando…" : "Buscar"}</button>
+          </div>
+          {clienteEncontrado === null && <p className="text-[12px] font-medium text-amber-700">Telefone novo — preencha os dados abaixo pra cadastrar o cliente.</p>}
+          {clienteEncontrado && <p className="text-[12px] font-medium text-emerald-700">Cliente já cadastrado: {clienteEncontrado.nome}.</p>}
+          {clienteEncontrado !== undefined && (
+            <>
+              <div><label className={lbl}>Nome {clienteEncontrado ? "" : "*"}</label><input value={nome} onChange={(e) => setNome(e.target.value)} className={inp} /></div>
+              <div><label className={lbl}>CPF (opcional, aparece na 2ª via)</label><input value={documento} onChange={(e) => setDocumento(e.target.value)} className={inp} /></div>
+              <div className="rounded-2xl border border-[var(--pp-border)] p-3">
+                <p className={lbl}>Endereço (opcional)</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <input value={endereco?.CEP || ""} onChange={(e) => setEnd("CEP", e.target.value)} placeholder="CEP" className={inp} />
+                  <input value={endereco?.xLgr || ""} onChange={(e) => setEnd("xLgr", e.target.value)} placeholder="Rua" className={inp} />
+                  <input value={endereco?.nro || ""} onChange={(e) => setEnd("nro", e.target.value)} placeholder="Número" className={inp} />
+                  <input value={endereco?.xCpl || ""} onChange={(e) => setEnd("xCpl", e.target.value)} placeholder="Complemento" className={inp} />
+                  <input value={endereco?.xBairro || ""} onChange={(e) => setEnd("xBairro", e.target.value)} placeholder="Bairro" className={inp} />
+                  <input value={endereco?.xMun || ""} onChange={(e) => setEnd("xMun", e.target.value)} placeholder="Município" className={inp} />
+                  <input value={endereco?.UF || ""} onChange={(e) => setEnd("UF", e.target.value.toUpperCase())} maxLength={2} placeholder="UF" className={inp} />
+                </div>
+              </div>
+            </>
+          )}
           {erro && <p className="text-[12px] font-medium text-red-600">{erro}</p>}
         </div>
+        ) : (
+        <div className="space-y-3 overflow-y-auto p-6">
+          <p className="text-[12px] font-medium text-emerald-700">{vinculado.nome} vinculado(a) com sucesso.</p>
+          <div className="rounded-2xl border border-[var(--pp-border)] p-3">
+            <p className={lbl}>Vínculo familiar (opcional)</p>
+            <p className="mb-2 text-[11px] text-[var(--pp-text-muted)]">Liga este cliente a outro já vinculado a {empresa.nomeFantasia || empresa.razaoSocial} (ex.: filho de um titular).</p>
+            <div className="flex flex-wrap gap-2">
+              <select value={parenteId} onChange={(e) => setParenteId(e.target.value)} className={`${inp} flex-1 min-w-[160px]`}>
+                <option value="">Selecione o parente…</option>
+                {outrosClientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+              </select>
+              <select value={tipoVinculo} onChange={(e) => setTipoVinculo(e.target.value)} className={`${inp} w-auto`}>
+                {TIPOS_VINCULO_FAMILIAR.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+              </select>
+              <button type="button" onClick={adicionarVinculo} disabled={!parenteId} className="rounded-2xl border border-[#012E46] px-3 py-2 text-sm font-semibold text-[#012E46] disabled:opacity-40">Adicionar</button>
+            </div>
+            {vinculos.length > 0 && (
+              <ul className="mt-2 space-y-1 text-[12px] text-[var(--pp-text)]">
+                {vinculos.map((v, i) => (
+                  <li key={i}>{ROTULO_VINCULO_FAMILIAR[v.tipoVinculo]} de {outrosClientes.find((c) => c.id === v.parenteId)?.nome || "—"}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+          {erro && <p className="text-[12px] font-medium text-red-600">{erro}</p>}
+        </div>
+        )}
         <div className="flex justify-end gap-2 border-t border-[var(--pp-border)] px-6 py-4">
-          <button onClick={onFechar} className="rounded-xl border border-[#DDE4E8] bg-white px-5 py-2.5 text-sm font-semibold text-[#012E46]">Cancelar</button>
-          <button onClick={vincular} disabled={!telefone.trim() || buscando} className="rounded-xl border border-[#012E46] bg-[#012E46] px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]">{buscando ? "Buscando…" : "Vincular"}</button>
+          <button onClick={onFechar} className="rounded-xl border border-[#DDE4E8] bg-white px-5 py-2.5 text-sm font-semibold text-[#012E46]">{vinculado ? "Concluir" : "Cancelar"}</button>
+          {!vinculado && <button onClick={vincular} disabled={!podeVincular || buscando} className="rounded-xl border border-[#012E46] bg-[#012E46] px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]">{buscando ? "Salvando…" : "Vincular"}</button>}
         </div>
       </div>
     </div>
@@ -7076,6 +7192,18 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   const clientesDaEmpresa = clientesConv.filter((c) => c.empresaConvenioId === empresaSelecionada?.id);
   const dataBr = (iso) => { const [y, m, d] = String(iso || "").split("-"); return d && m && y ? `${d}/${m}/${y}` : (iso || "—"); };
   const nomeCliente = (clienteId) => clientesConv.find((c) => c.id === clienteId)?.nome || "Cliente não identificado";
+  // Nº da venda (identifica o pagamento que originou o título) e nº do cupom fiscal
+  // (quando a venda já tem nota individual vinculada) — pedido do usuário pra não
+  // precisar abrir "Ver venda" só pra achar o identificador.
+  const refVenda = (t) => `Venda #${t.pagamentoId ?? "—"}`;
+  const refCupom = (t) => t.numeroCupomFiscal ? `Cupom ${t.numeroCupomFiscal}` : (t.notaIndividualId ? "Cupom emitido" : "Sem cupom");
+  // Agrupa uma lista de títulos por data de emissão (mais recente primeiro) — pedido
+  // do usuário pra organizar as listas "Fechados"/"NF-e emitida"/"Quitados" por data.
+  function agruparPorData(lista) {
+    const porData = {};
+    for (const t of lista) { (porData[t.data] ||= []).push(t); }
+    return Object.entries(porData).sort((a, b) => (a[0] < b[0] ? 1 : -1)).map(([data, titulos]) => ({ data, titulos }));
+  }
 
   // Relatório agrupado por cliente (abertos do período filtrado): cada grupo com
   // subtotal próprio, ordenado por nome, e o total geral soma todos os grupos.
@@ -7429,7 +7557,10 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                             {grupo.titulos.map((t) => (
                               <div key={t.id} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
                                 <input type="checkbox" checked={selecionados.has(t.id)} onChange={() => toggleSelecionado(t.id)} className="accent-[#012E46]" />
-                                <span className="min-w-0 flex-1 truncate text-[var(--pp-text)]">{t.descricao} · {dataBr(t.data)} · vence {dataBr(t.vencimento)}</span>
+                                <span className="min-w-0 flex-1 truncate text-[var(--pp-text)]">
+                                  {t.descricao} · {dataBr(t.data)} · vence {dataBr(t.vencimento)}
+                                  <span className="ml-1.5 text-[11px] text-[var(--pp-text-muted)]">· {refVenda(t)} · {refCupom(t)}</span>
+                                </span>
                                 {t.notaIndividualId && (
                                   <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700" title="Nota fiscal individual já emitida — não entra na NF-e consolidada">
                                     Nota própria
@@ -7462,11 +7593,18 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
               {(filtroStatus === "todos" || filtroStatus === "fechado") && fechadosSemNfe.length > 0 && (
               <div>
                 <h4 className="mb-2 text-sm font-semibold text-[var(--pp-text)]">Fechados — NF-e pendente de emissão ({fechadosSemNfe.length})</h4>
-                <div className="space-y-1.5">
-                  {fechadosSemNfe.map((t) => (
-                    <div key={t.id} className="flex items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm">
-                      <span className="flex-1 text-[var(--pp-text)]">{t.descricao} · {dataBr(t.data)}</span>
-                      <span className="font-semibold text-[#012E46]">{formatCurrency(t.valor)}</span>
+                <div className="space-y-3">
+                  {agruparPorData(fechadosSemNfe).map((g) => (
+                    <div key={g.data}>
+                      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{dataBr(g.data)}</p>
+                      <div className="space-y-1.5">
+                        {g.titulos.map((t) => (
+                          <div key={t.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm">
+                            <span className="min-w-0 flex-1 text-[var(--pp-text)]">{t.descricao} <span className="text-[11px] text-[var(--pp-text-muted)]">· {refVenda(t)} · {refCupom(t)}</span></span>
+                            <span className="font-semibold text-[#012E46]">{formatCurrency(t.valor)}</span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -7476,11 +7614,18 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
               {(filtroStatus === "todos" || filtroStatus === "emitido") && emitidosNfe.length > 0 && (
               <div>
                 <h4 className="mb-2 text-sm font-semibold text-[var(--pp-text)]">NF-e emitida — aguardando pagamento ({emitidosNfe.length})</h4>
-                <div className="space-y-1.5">
-                  {emitidosNfe.map((t) => (
-                    <div key={t.id} className="flex items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm">
-                      <span className="flex-1 text-[var(--pp-text)]">{t.descricao} · {dataBr(t.data)}</span>
-                      <span className="font-semibold text-[#012E46]">{formatCurrency(t.valor)}</span>
+                <div className="space-y-3">
+                  {agruparPorData(emitidosNfe).map((g) => (
+                    <div key={g.data}>
+                      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{dataBr(g.data)}</p>
+                      <div className="space-y-1.5">
+                        {g.titulos.map((t) => (
+                          <div key={t.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm">
+                            <span className="min-w-0 flex-1 text-[var(--pp-text)]">{t.descricao} <span className="text-[11px] text-[var(--pp-text-muted)]">· {refVenda(t)} · {refCupom(t)}</span></span>
+                            <span className="font-semibold text-[#012E46]">{formatCurrency(t.valor)}</span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -7490,11 +7635,18 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
               {(filtroStatus === "todos" || filtroStatus === "quitado") && quitados.length > 0 && (
               <div>
                 <h4 className="mb-2 text-sm font-semibold text-[var(--pp-text)]">Quitados no período ({quitados.length})</h4>
-                <div className="space-y-1.5">
-                  {quitados.map((t) => (
-                    <div key={t.id} className="flex items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm">
-                      <span className="flex-1 text-[var(--pp-text)]">{t.descricao} · {dataBr(t.data)}</span>
-                      <span className="font-semibold text-emerald-700">{formatCurrency(t.valor)}</span>
+                <div className="space-y-3">
+                  {agruparPorData(quitados).map((g) => (
+                    <div key={g.data}>
+                      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{dataBr(g.data)}</p>
+                      <div className="space-y-1.5">
+                        {g.titulos.map((t) => (
+                          <div key={t.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm">
+                            <span className="min-w-0 flex-1 text-[var(--pp-text)]">{t.descricao} <span className="text-[11px] text-[var(--pp-text-muted)]">· {refVenda(t)} · {refCupom(t)}</span></span>
+                            <span className="font-semibold text-emerald-700">{formatCurrency(t.valor)}</span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -7504,16 +7656,16 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
               <div>
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <h4 className="text-sm font-semibold text-[var(--pp-text)]">Fechamentos</h4>
-                  {fechamentosSelecionados.size > 0 && (
-                    <button onClick={mesclarFechamentos} disabled={fechamentosSelecionados.size < 2 || mesclando}
-                      className="rounded-xl border border-[#012E46] bg-[#012E46] px-4 py-2 text-[12px] font-semibold text-white disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]">
-                      {mesclando ? "Mesclando…" : `Mesclar em 1 fechamento (${fechamentosSelecionados.size})`}
-                    </button>
-                  )}
+                  <button onClick={mesclarFechamentos} disabled={fechamentosSelecionados.size < 2 || mesclando}
+                    aria-hidden={fechamentosSelecionados.size === 0}
+                    tabIndex={fechamentosSelecionados.size === 0 ? -1 : 0}
+                    className={`rounded-xl border border-[#012E46] bg-[#012E46] px-4 py-2 text-[12px] font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1] ${fechamentosSelecionados.size === 0 ? "pointer-events-none opacity-0" : "opacity-100"}`}>
+                    {mesclando ? "Mesclando…" : `Mesclar em 1 fechamento (${fechamentosSelecionados.size || 0})`}
+                  </button>
                 </div>
-                {fechamentosSelecionados.size === 1 && (
-                  <p className="mb-2 text-[11px] text-[var(--pp-text-muted)]">Marque mais um fechamento (sem NF-e nem boleto) pra juntar numa única nota.</p>
-                )}
+                <p className={`mb-2 min-h-[16px] text-[11px] text-[var(--pp-text-muted)] ${fechamentosSelecionados.size === 1 ? "opacity-100" : "opacity-0"}`} aria-hidden={fechamentosSelecionados.size !== 1}>
+                  Marque mais um fechamento (sem NF-e nem boleto) pra juntar numa única nota.
+                </p>
                 <div className="space-y-2">
                   {fechamentos.length === 0 && <p className="text-[12px] text-[var(--pp-text-muted)]">Nenhum fechamento gerado ainda.</p>}
                   {fechamentos.map((f) => {
@@ -7574,7 +7726,14 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
       )}
 
       {modalEmpresa && <EmpresaConvenioModal inicial={modalEmpresa} salvando={salvando} onFechar={() => setModalEmpresa(null)} onSalvar={salvarEmpresa} />}
-      {vincularEm && <VincularClienteConvenioModal empresa={vincularEm} onFechar={() => setVincularEm(null)} onVinculado={() => { setVincularEm(null); setMsg({ tipo: "sucesso", texto: "Cliente vinculado à empresa." }); }} />}
+      {vincularEm && (
+        <VincularClienteConvenioModal
+          empresa={vincularEm}
+          clientesDaEmpresa={clientesConv.filter((c) => c.empresaConvenioId === vincularEm.id)}
+          onFechar={() => { setVincularEm(null); fetchClientes().then(setClientesConv).catch(() => {}); }}
+          onVinculado={(cli) => { setMsg({ tipo: "sucesso", texto: "Cliente vinculado à empresa." }); setClientesConv((cs) => [...cs.filter((c) => c.id !== cli.id), cli]); }}
+        />
+      )}
       {vendaDetalhe && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 p-4" onClick={() => setVendaDetalhe(null)}>
           <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
