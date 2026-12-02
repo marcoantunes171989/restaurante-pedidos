@@ -28,4 +28,22 @@ describe("migration 257 — pub_produtos_publico expõe dias_disponibilidade", (
     expect(sql).toContain("revoke all on function public.pub_produtos_publico(bigint) from public;");
     expect(sql).toContain("grant execute on function public.pub_produtos_publico(bigint) to anon, authenticated;");
   });
+
+  it("não tem mais escopo HML (pronta pra PROD) e o bloco -- Rollback: existe, sem linha de prosa, restaurando o shape da 255 (20 colunas, sem dias_disponibilidade)", () => {
+    expect(sql).not.toContain("Escopo-release: hml");
+    const rollback = sql.slice(sql.indexOf("-- Rollback:"));
+    expect(rollback).toContain("-- drop function if exists public.pub_produtos_publico(bigint);");
+    expect(rollback).toContain("-- create function public.pub_produtos_publico(p_loja_id bigint)");
+    // sem a coluna nova no RETURNS TABLE nem a projeção extra no SELECT final
+    // (ainda referencia p.dias_disponibilidade internamente, dentro de
+    // produto_disponivel_hoje — isso é da 255, não muda no rollback da 257)
+    expect(rollback).not.toContain("dias_disponibilidade jsonb");
+    expect(rollback).not.toContain("coalesce(p.dias_disponibilidade, 'null'::jsonb)");
+    expect(rollback).toContain("--   setor_id       bigint\n-- )");
+    // nenhuma linha de prosa (terminando em "." ou ":") misturada no bloco
+    const linhasRollback = rollback.split("\n").filter((l) => l.startsWith("-- ") && !/^-- [═─]/.test(l) && !/^--\s*Rollback:\s*$/i.test(l));
+    for (const linha of linhasRollback) {
+      expect(linha.trim().endsWith(".") || linha.trim().endsWith(":")).toBe(false);
+    }
+  });
 });
