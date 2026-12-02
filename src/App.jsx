@@ -1234,10 +1234,16 @@ export default function RestaurantePedidoApp() {
   const mensagemTimerRef = useRef(null);
   useEffect(() => {
     if (mensagemTimerRef.current) clearTimeout(mensagemTimerRef.current);
-    if (!message.text) return;
+    // Só auto-fecha toast de tela LOGADA (ex.: "Operação concluída"). Na tela
+    // de login, `message` também carrega os avisos de sessão perdida/sem
+    // conexão (MSG_SESSAO_SEM_CONEXAO, MSG_SESSAO_ENCERRADA, "Usuário
+    // inativo..."), que precisam ficar visíveis até o usuário recarregar —
+    // sem essa guarda, eles somem sozinhos em 2s e a tela de login fica em
+    // branco sem explicação nenhuma.
+    if (!message.text || !currentUser) return;
     mensagemTimerRef.current = setTimeout(() => setMessage({ type: "", text: "" }), 2000);
     return () => clearTimeout(mensagemTimerRef.current);
-  }, [message]);
+  }, [message, currentUser]);
   const [adminSection, setAdminSection] = useState("dashboard");
   // Subseção do relatório atual (Microgate 03) — só tem sentido quando
   // adminSection === "relatorios"; único id permitido, nunca slug/pathname
