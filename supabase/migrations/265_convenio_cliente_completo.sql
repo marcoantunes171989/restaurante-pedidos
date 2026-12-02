@@ -63,6 +63,10 @@ create index if not exists idx_clientes_vinculos_parente on public.tab_clientes_
 alter table public.tab_clientes_vinculos enable row level security;
 drop policy if exists "clientes_vinculos_all" on public.tab_clientes_vinculos;
 create policy "clientes_vinculos_all" on public.tab_clientes_vinculos for all using (true) with check (true);
+-- Mesmo padrão de permissão de tab_empresas_convenio/tab_fechamento_convenio (258) — RLS
+-- "using(true)" já controla o acesso; sem o grant explícito a tabela nova fica sem
+-- privilégio nenhum e authenticated recebe "permission denied" mesmo passando pela RLS.
+grant select, insert, update, delete on public.tab_clientes_vinculos to authenticated, anon;
 
 do $$ begin
   if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'tab_clientes_vinculos') then

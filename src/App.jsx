@@ -7523,7 +7523,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
             <div key={e.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-4">
               <div>
                 <p className="text-sm font-semibold text-[var(--pp-text)]">{e.razaoSocial}{e.nomeFantasia ? ` · ${e.nomeFantasia}` : ""}</p>
-                <p className="text-[11px] text-[var(--pp-text-muted)]">CNPJ {e.cnpj} · {e.condicaoVencimento === "prazo_dias" ? `${e.prazoDias} dias corridos` : `fecha todo dia ${e.diaFechamento}`}</p>
+                <p className="text-[11px] text-[var(--pp-text-muted)]">{e.documentoTipo === "cpf" ? `CPF ${e.cpf}` : `CNPJ ${e.cnpj}`} · {e.condicaoVencimento === "prazo_dias" ? `${e.prazoDias} dias corridos` : `fecha todo dia ${e.diaFechamento}`}</p>
               </div>
               <div className="flex gap-2">
                 <button onClick={() => setVincularEm(e)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[12px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">Vincular cliente</button>
