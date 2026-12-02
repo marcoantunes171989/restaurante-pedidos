@@ -19,6 +19,7 @@ import { useEnderecoDoPedido } from "../hooks/useEnderecoDoPedido";
 import PdvNotaFiscalCampos from "./pdv/PdvNotaFiscalCampos";
 import { imprimirNotaFiscal as imprimirDanfe, abrirJanelaDeImpressao, fecharJanelaDeImpressao } from "../lib/fiscal/imprimirNota";
 import { imprimirComprovanteConvenio } from "./pdv/pdvCuponsTermicos";
+import { ehAdministrador, TELAS_EXTERNAS_FISCAIS } from "../lib/telasExternasFiscais";
 
 // Categoria só é usada para o badge/filtro visual — nunca decide o que a
 // conta PODE fazer (pagar antecipado é sempre permitido, como já era).
@@ -78,6 +79,7 @@ export default function CentralDoCaixa({
   ctxFiscal = undefined,
   produtos = [],
   clientes = [], // migration 258: resolve o cliente da conta p/ exigir vínculo de convênio no checkout
+  currentUser = null, // mesma regra do PDV principal: telas fiscais externas só p/ administrador
 }) {
   // Situação da nota da última conta fechada aqui (aviso fixo até fechar).
   const [notaAviso, setNotaAviso] = useState(null);
@@ -129,6 +131,13 @@ export default function CentralDoCaixa({
   const formasConvenioNomes = useMemo(
     () => new Set(formasPagamento.filter((f) => f.tipo === "convenio").map((f) => (f.nome || "").trim().toLowerCase())),
     [formasPagamento]
+  );
+  // Mesma regra do PDV principal (CashierPdv.jsx/pdvFuncoes.js): telas fiscais
+  // externas só para administrador — aqui aparecem no menu do checkout em vez
+  // da paleta de funções (layout diferente, mesma fonte de dados e regra).
+  const telasExternas = useMemo(
+    () => (ehAdministrador(currentUser) ? TELAS_EXTERNAS_FISCAIS.map((t) => ({ id: t.id, label: t.label, onAbrir: () => window.open(t.rota, "_blank", "noopener") })) : []),
+    [currentUser]
   );
 
   // E8: NFC-e da venda em segundo plano — nunca trava nem desfaz o pagamento.
@@ -362,6 +371,7 @@ export default function CentralDoCaixa({
           onFechar={() => setContaCheckout(null)}
           clientes={clientes}
           formasConvenioNomes={formasConvenioNomes}
+          telasExternas={telasExternas}
         />
       )}
     </div>

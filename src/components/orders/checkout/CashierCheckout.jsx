@@ -28,6 +28,7 @@ export default function CashierCheckout({
   indicadores, haTxt = () => "", onFecharConta, fechando = false, onFechar, fidCaixa = null,
   taxaPercentual = null, // taxa de serviço da empresa para esta conta
   clientes = [], formasConvenioNomes = null, // migration 258: exige cliente vinculado a convênio
+  telasExternas = [], // mesma regra do PDV principal — telas fiscais externas, só administrador
 }) {
   const total = totalCom(o);
   const pctTaxa = cobraTaxaServico(o.table) ? (taxaPercentual ?? 10) : 0;
@@ -84,7 +85,7 @@ export default function CashierCheckout({
 
   return (
     <div className="fixed inset-0 z-[120] flex flex-col bg-[var(--pp-bg)]" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }} role="dialog" aria-modal="true" aria-label={`Fechamento de conta — ${titulo}`}>
-      <CheckoutTopBar usuarioNome={usuarioNome} nivelAcesso={nivelAcesso} caixaLabel={lojaInfo?.nome || "Caixa 01"} onFechar={onFechar} />
+      <CheckoutTopBar usuarioNome={usuarioNome} nivelAcesso={nivelAcesso} caixaLabel={lojaInfo?.nome || "Caixa 01"} onFechar={onFechar} telasExternas={telasExternas} />
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
         <div className="mx-auto grid max-w-[1600px] grid-cols-1 gap-4 lg:grid-cols-[260px_minmax(0,1fr)_324px]">

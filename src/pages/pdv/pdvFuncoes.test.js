@@ -4,7 +4,7 @@ import { catalogoFuncoes, filtrarFuncoes, funcaoPorCodigo, agruparFuncoes, tecla
 const acao = () => vi.fn();
 const TODAS = ["incluirProduto", "buscar", "transferir", "separar", "observacoes", "historico", "dividir", "desconto", "acrescimo", "alternarTaxa", "cupom", "pontos", "registrarParcial", "identificarCliente", "cpfNaNota", "nfe", "preConta", "comprovante", "cozinha", "reimprimirNfce", "notasEmitidas", "cancelarNfce", "xmls", "cancelarNfe", "fecharConta", "resumoTurno", "mesas", "ajuda", "atalhos"];
 const acoes = () => Object.fromEntries(TODAS.map((k) => [k, acao()]));
-const estado = (extra = {}) => ({ temConta: true, emiteNota: true, nfeDisponivel: true, temItensParaSeparar: true, temUltimaNota: true, ...extra });
+const estado = (extra = {}) => ({ temConta: true, emiteNota: true, nfeDisponivel: true, temItensParaSeparar: true, temUltimaNota: true, souAdmin: true, ...extra });
 
 describe("catálogo de funções", () => {
   it("todas as funções do PDV atual existem, com código único de 2 dígitos", () => {
@@ -57,6 +57,17 @@ describe("catálogo de funções", () => {
     const g = (extra) => catalogoFuncoes({ a: acoes(), e: estado(extra) }).find((x) => x.codigo === "43");
     expect(g({}).disponivel).toBe(true);
     expect(g({ nfeDisponivel: false }).bloqueio).toMatch(/NF-e não habilitada/);
+  });
+  it("as 4 telas fiscais externas (40-43) só ficam disponíveis para administrador", () => {
+    const g = (extra) => catalogoFuncoes({ a: acoes(), e: estado(extra) });
+    for (const codigo of ["40", "41", "42", "43"]) {
+      expect(g({}).find((x) => x.codigo === codigo).disponivel, `código ${codigo} com souAdmin:true`).toBe(true);
+      const bloqueado = g({ souAdmin: false }).find((x) => x.codigo === codigo);
+      expect(bloqueado.disponivel, `código ${codigo} com souAdmin:false`).toBe(false);
+      expect(bloqueado.bloqueio).toBe("Somente administrador");
+    }
+    // NF-e desligada continua bloqueando o código 43 mesmo sendo administrador.
+    expect(g({ souAdmin: true, nfeDisponivel: false }).find((x) => x.codigo === "43").bloqueio).toMatch(/NF-e não habilitada/);
   });
   it("executar chama a ação real", () => {
     const a = acoes();
