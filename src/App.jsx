@@ -137,6 +137,7 @@ import ResumoFiscalCaixa from "./components/fiscal/ResumoFiscalCaixa";
 import AlertasFiscais from "./components/fiscal/AlertasFiscais";
 import { useAlertasFiscais } from "./hooks/useAlertasFiscais";
 import { EMISSAO_FISCAL_PDV_ATIVA, emitirNotaDaVenda } from "./lib/fiscal/emissaoPdv";
+import { paraCentavos, deCentavos } from "./lib/fiscal/vendaFiscal";
 import { consultarCnpj } from "./lib/cnpjLookup";
 import { AvisoErro, BarraDeAcoes, BotaoAcao, Carregando, Cartao, Composicao, Dado, GradeIndicadores, GraficoColunas, GraficoTendencia, Indicador, Paginador, Ranking, SituacaoDados, Vazio } from "./components/graficos/Graficos.jsx";
 import { ContextoDadosVendas, useDadosVendas } from "./components/graficos/contextoDados.js";
@@ -7113,9 +7114,21 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
       // (não emite NFC-e, decisão de evitar bitributação) — referencia pedido/mesa + data de cada venda.
       let infCpl = `Nota consolidada de convênio referente às vendas: ${titulosFechamento.slice(0, 20).map((t) => `${t.descricao} em ${dataBr(t.data)}`).join("; ")}.`;
       if (titulosFechamento.length > 20) infCpl += ` E mais ${titulosFechamento.length - 20} venda(s) no mesmo fechamento.`;
+      // Composição real da venda (mesmo padrão de dadosNotaContaOperacional): o valor do
+      // fechamento já inclui a taxa de serviço cobrada no PDV — recalcula o subtotal a
+      // partir dos itens reais dos pedidos, para a taxa não ficar zerada nem o total
+      // divergir da composição fiscal.
+      const subtotalC = pedidos.reduce((s, p) => {
+        if (["cancelled", "cancelado", "canceled"].includes(String(p?.status ?? "").toLowerCase())) return s;
+        return s + (p?.items || []).reduce((ss, it) => {
+          const q = Number(it?.quantity ?? it?.quantidade ?? 0);
+          return q > 0 ? ss + Math.round(paraCentavos(it?.price ?? it?.valorUnitario) * q) : ss;
+        }, 0);
+      }, 0);
+      const taxaServico = deCentavos(Math.max(0, paraCentavos(fechamento.valorTotal) - subtotalC));
       const r = await emitirNotaDaVenda({
         supabase, emitente: emitenteFiscal, pedidos, produtos, formas: formasPagamento,
-        composicao: { subtotal: fechamento.valorTotal, taxaServico: 0 },
+        composicao: { subtotal: deCentavos(subtotalC), taxaServico },
         pagamento: { total: fechamento.valorTotal, troco: 0, detalhes: [{ forma: "Convênio", valor: fechamento.valorTotal }] },
         config: configFiscalVenda, ctxFiscal, modelo: 55, infCpl,
         destinatario: { documento: emp.cnpj, nome: emp.razaoSocial, ie: emp.ie || "", ender: emp.endereco },
