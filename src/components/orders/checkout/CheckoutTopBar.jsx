@@ -7,8 +7,13 @@ import { useOnline } from "../../../lib/useOnline";
 // estado da operação (verde quando online), data + relógio ao vivo, caixa e
 // usuário logado, e o botão de fechar (volta para a lista do caixa). Só ícones
 // com aria-label; a data/hora usam o locale pt-BR.
-export default function CheckoutTopBar({ usuarioNome = "", nivelAcesso = "", caixaLabel = "Caixa 01", onFechar }) {
+// `telasExternas` (opcional, [{id,label,onAbrir}]): mesma regra do PDV principal
+// (src/pages/pdv/PdvPaletaFuncoes.jsx) — as telas fiscais externas (Notas
+// emitidas, Cancelar NFC-e/NF-e, XMLs) só abrem para administrador; quem chama
+// este componente já filtra a lista (vazia = sem acesso, o botão some).
+export default function CheckoutTopBar({ usuarioNome = "", nivelAcesso = "", caixaLabel = "Caixa 01", onFechar, telasExternas = [] }) {
   const online = useOnline();
+  const [menuAberto, setMenuAberto] = useState(false);
   const [agora, setAgora] = useState(() => new Date());
   useEffect(() => {
     const t = setInterval(() => setAgora(new Date()), 1000 * 30); // 30s basta p/ HH:MM
@@ -22,9 +27,28 @@ export default function CheckoutTopBar({ usuarioNome = "", nivelAcesso = "", cai
     <header className="flex shrink-0 items-center gap-3 border-b border-[var(--pp-border)] bg-[var(--pp-surface)] px-4 py-3 md:px-6">
       {/* Marca */}
       <div className="flex min-w-0 items-center gap-2.5">
-        <button type="button" aria-label="Menu" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[var(--pp-text-body)] transition-colors hover:bg-[var(--pp-bg)] lg:hidden">
-          <Menu aria-hidden="true" size={20} />
-        </button>
+        {telasExternas.length > 0 && (
+          <div className="relative lg:hidden">
+            <button type="button" aria-label="Menu" aria-expanded={menuAberto} onClick={() => setMenuAberto((v) => !v)}
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[var(--pp-text-body)] transition-colors hover:bg-[var(--pp-bg)]">
+              <Menu aria-hidden="true" size={20} />
+            </button>
+            {menuAberto && (
+              <>
+                <div className="fixed inset-0 z-10" onClick={() => setMenuAberto(false)} />
+                <div role="menu" aria-label="Telas externas (fiscal)" className="absolute left-0 top-full z-20 mt-1 w-64 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-1.5 shadow-xl">
+                  <p className="px-3 py-1.5 text-[10px] font-black uppercase tracking-wide text-[var(--pp-text-muted)]">Telas externas (fiscal)</p>
+                  {telasExternas.map((t) => (
+                    <button key={t.id} type="button" role="menuitem" onClick={() => { t.onAbrir(); setMenuAberto(false); }}
+                      className="block w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-[var(--pp-text-body)] transition-colors hover:bg-[var(--pp-bg)]">
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        )}
         <LogoPP size={34} />
         <p className="truncate text-lg font-black tracking-tight">
           <span className="text-[var(--op-nav-accent)]">Pedido Prime</span> <span className="text-[var(--pp-primary)]">PDV</span>

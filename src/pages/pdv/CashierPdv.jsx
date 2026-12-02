@@ -10,6 +10,7 @@ import PdvDeliveryStrip from "./PdvDeliveryStrip";
 import PdvPaymentPanel from "./PdvPaymentPanel";
 import PdvPaletaFuncoes from "./PdvPaletaFuncoes";
 import { catalogoFuncoes, teclaAbrePaleta, lerAtalhoFuncoes, salvarAtalhoFuncoes } from "./pdvFuncoes";
+import { ehAdministrador, TELAS_EXTERNAS_FISCAIS } from "../../lib/telasExternasFiscais";
 import PdvPassos from "./PdvPassos";
 import PdvPassoFechar from "./PdvPassoFechar";
 import PdvBarraAcao from "./PdvBarraAcao";
@@ -1833,11 +1834,13 @@ export default function CashierPdv({
   const emiteNotaTela = nfceNaLoja || nfeNaLoja;
   const tipoNotaTela = emiteNotaTela ? tipoDaNota(notaCaixa, { nfceDisponivel: nfceNaLoja, nfeDisponivel: nfeNaLoja }) : null;
   const abrirAdmin = (rota) => window.open(rota, "_blank", "noopener");
+  const abrirTelaExterna = (id) => abrirAdmin(TELAS_EXTERNAS_FISCAIS.find((t) => t.id === id)?.rota);
+  const souAdmin = ehAdministrador(currentUser);
   const funcoesPdv = catalogoFuncoes({
     e: {
       temConta, externo: !!contaSel?.externo, contaMulti: !!contaSel?.multiPagamento, temItensParaSeparar: itensParaSeparar.length > 0,
       semRestante: restanteSel <= 0.001, taxaRemovida, semTaxa: !(taxaPct > 0), semPontos: !fidAtiva || !formasComPontos.some((f) => f.pontos),
-      emiteNota: emiteNotaTela, nfeDisponivel: nfeNaLoja, temUltimaNota: !!ultimaNota,
+      emiteNota: emiteNotaTela, nfeDisponivel: nfeNaLoja, temUltimaNota: !!ultimaNota, souAdmin,
     },
     a: {
       incluirProduto: () => setModal("incluir"),
@@ -1860,10 +1863,10 @@ export default function CashierPdv({
       comprovante: emitirComprovanteMesa,
       cozinha: imprimirCuponsCozinha,
       reimprimirNfce: () => imprimirNotaFiscal({ documentoId: ultimaNota?.documentoId, numero: ultimaNota?.numero }),
-      notasEmitidas: () => abrirAdmin("/admin/notas-fiscais"),
-      cancelarNfce: () => abrirAdmin("/admin/cancelamento-nfce"),
-      cancelarNfe: () => abrirAdmin("/admin/cancelamento-nfe"),
-      xmls: () => abrirAdmin("/admin/xmls-fiscais"),
+      notasEmitidas: () => abrirTelaExterna("notas-fiscais"),
+      cancelarNfce: () => abrirTelaExterna("cancelamento-nfce"),
+      cancelarNfe: () => abrirTelaExterna("cancelamento-nfe"),
+      xmls: () => abrirTelaExterna("xmls-fiscais"),
       fecharConta: acionarFechar,
       resumoTurno: () => setTurnoAberto(true),
       mesas: () => trocarCanal("mesa"),
