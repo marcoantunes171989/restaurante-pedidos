@@ -1,4 +1,5 @@
 import { Clock, HandCoins, Pencil, Plus, Users } from "lucide-react";
+import { mascaraTelefone } from "../../lib/masks";
 import { formatCurrency, tempoAbertoISO } from "./pdvHelpers";
 import { ControlesItem } from "./PdvModais";
 
@@ -133,7 +134,7 @@ export default function PdvMesaDetail({
           </p>
           {(conta.telefone || comandasTxt) && (
             <p className="truncate text-[10px] text-[var(--pp-text-muted)]">
-              {conta.telefone && <span className="font-semibold tabular-nums text-[var(--pp-text-body)]">{conta.telefone}</span>}
+              {conta.telefone && <span className="font-semibold tabular-nums text-[var(--pp-text-body)]">{mascaraTelefone(conta.telefone)}</span>}
               {conta.telefone && comandasTxt && <span> · </span>}
               {comandasTxt}
             </p>
@@ -198,7 +199,7 @@ export default function PdvMesaDetail({
                     <p className="truncate text-[9px] font-semibold text-[var(--pp-text-muted)]">
                       {g.mesa}
                       {g.cliente ? ` · ${g.cliente}` : ""}
-                      {g.telefone ? ` · ${g.telefone}` : ""}
+                      {g.telefone ? ` · ${mascaraTelefone(g.telefone)}` : ""}
                     </p>
                   </div>
                   <span className="shrink-0 text-[10px] font-black tabular-nums text-[var(--pp-text)]">

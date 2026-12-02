@@ -1,6 +1,7 @@
 import React, { useMemo, useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { itemPersistidoDoCarrinho, copiarItemPedido, mensagemDeItemRecusado } from "./lib/pedidoItem.js";
+import { formatCurrency } from "./lib/formatCurrency.js";
 import { buscarEmitenteFiscal, buscarConfigFiscalVenda, configVendaParaSelo } from "./lib/fiscal/fiscalApi.js";
 import { produtosSemFiscal } from "./lib/fiscal/ativacaoFiscal.js";
 import { descricaoProdutoFiscal } from "./lib/fiscal/nfeXml.js";
@@ -463,9 +464,7 @@ export const statusMap = {
   cancelled: { label: "Cancelado",    title: "Pedido cancelado",   order: 5, progress: 0,   dot: "bg-[#DC2626]",  chip: "bg-[var(--pp-danger-soft)] text-[#DC2626] border-[#DC2626]/20" },
 };
 
-export function formatCurrency(value) {
-  return Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
+export { formatCurrency };
 
 // Formata duração em minutos de forma humana (helper global — evita reimplementar
 // em cada tela): 42 → "42min" · 2788 → "46h28min" · 3713 → "61h53min".
