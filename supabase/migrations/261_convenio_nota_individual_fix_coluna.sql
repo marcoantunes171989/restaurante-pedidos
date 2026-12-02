@@ -16,7 +16,7 @@
 --
 --  Requer a 260. Tudo aditivo e idempotente.
 -- ════════════════════════════════════════════════════════════════════════
-begin;
+-- Sem begin/commit explícitos (executor de PROD roda via EXECUTE — ver 237).
 
 do $$ begin
   if to_regprocedure('public.app_convenio_titulo_vincular_nota(bigint, uuid)') is null then
@@ -45,7 +45,6 @@ revoke all on function public.app_convenio_titulo_vincular_nota(bigint, uuid) fr
 grant execute on function public.app_convenio_titulo_vincular_nota(bigint, uuid) to authenticated;
 
 notify pgrst, 'reload schema';
-commit;
 
 -- Conferência (não altera nada). Esperado: true | true
 select
@@ -54,8 +53,7 @@ select
      from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'app_convenio_titulo_vincular_nota' limit 1) as usa_coluna_propria;
 
 -- Rollback:
--- begin;
--- -- restaura app_convenio_titulo_vincular_nota da 260 (grava em documento_fiscal_id) —
--- -- copiar o CREATE OR REPLACE FUNCTION da 260_convenio_nota_individual.sql e executar aqui.
 -- alter table public.tab_lancamentos drop column if exists nota_individual_id;
--- commit;
+
+-- Restaura app_convenio_titulo_vincular_nota da 260 (grava em documento_fiscal_id) —
+-- copiar o CREATE OR REPLACE FUNCTION da 260_convenio_nota_individual.sql e executar aqui, se precisar.

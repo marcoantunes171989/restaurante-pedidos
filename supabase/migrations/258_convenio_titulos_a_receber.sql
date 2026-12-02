@@ -16,7 +16,7 @@
 --  Requer a 227 (app_fechar_conta atual, 11 parâmetros). Tudo aditivo e
 --  idempotente — zero impacto em venda sem parcela de convênio.
 -- ════════════════════════════════════════════════════════════════════════
-begin;
+-- Sem begin/commit explícitos (executor de PROD roda via EXECUTE — ver 237).
 
 do $$ begin
   if to_regprocedure('public.app_fechar_conta(text[], jsonb, numeric, numeric, boolean, text, text, text, boolean, bigint, boolean)') is null
@@ -468,7 +468,6 @@ revoke all on function public.app_convenio_dar_baixa(bigint) from public, anon;
 grant execute on function public.app_convenio_dar_baixa(bigint) to authenticated;
 
 notify pgrst, 'reload schema';
-commit;
 
 -- Conferência (não altera nada). Esperado: 1 | 1 | 1 | true | false
 select
@@ -479,7 +478,6 @@ select
   has_function_privilege('anon', 'public.app_fechar_conta(text[], jsonb, numeric, numeric, boolean, text, text, text, boolean, bigint, boolean)', 'execute') as fechamento_aberto_ao_visitante;
 
 -- Rollback:
--- begin;
 -- drop function if exists public.app_convenio_dar_baixa(bigint);
 -- drop function if exists public.app_convenio_gerar_fechamento(bigint, bigint[]);
 -- drop function if exists public.app_pp_vencimento_convenio(bigint, date);
@@ -495,7 +493,7 @@ select
 --   drop column if exists empresa_convenio_id;
 -- drop table if exists public.tab_fechamento_convenio;
 -- drop table if exists public.tab_empresas_convenio;
--- -- restaura app_fechar_conta sem o bloco de convênio (volta ao corpo da 227) —
--- -- copiar create or replace function public.app_fechar_conta(...) da 227_caixa_venda_sem_o_troco.sql
--- -- e executar aqui antes do commit, se precisar desfazer também essa parte.
--- commit;
+
+-- Restaura app_fechar_conta sem o bloco de convênio (volta ao corpo da 227) —
+-- copiar create or replace function public.app_fechar_conta(...) da 227_caixa_venda_sem_o_troco.sql
+-- e executar aqui, se precisar desfazer também essa parte.

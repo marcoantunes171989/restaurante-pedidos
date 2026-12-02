@@ -18,7 +18,7 @@
 --
 --  Requer a 258. Tudo aditivo e idempotente.
 -- ════════════════════════════════════════════════════════════════════════
-begin;
+-- Sem begin/commit explícitos (executor de PROD roda via EXECUTE — ver 237).
 
 do $$ begin
   if to_regclass('public.tab_fechamento_convenio') is null
@@ -419,7 +419,6 @@ $$;
 revoke all on function public.app_convenio_boleto_confirmar_pagamento(bigint) from public, anon, authenticated;
 
 notify pgrst, 'reload schema';
-commit;
 
 -- Conferência (não altera nada). Esperado: true | true | false | false
 select
@@ -429,12 +428,9 @@ select
   has_function_privilege('anon', 'public.app_convenio_empresa_bloqueada(bigint)', 'execute') as visitante_ve_bloqueio;
 
 -- Rollback:
--- begin;
 -- drop function if exists public.app_convenio_boleto_confirmar_pagamento(bigint);
 -- drop function if exists public.app_convenio_registrar_boleto(bigint, text, text, text, text, date);
 -- drop function if exists public.app_convenio_empresa_bloqueada(bigint);
--- -- restaura app_fechar_conta e app_convenio_gerar_fechamento sem as mudanças desta migration —
--- -- copiar os dois CREATE OR REPLACE FUNCTION da 258_convenio_titulos_a_receber.sql e executar aqui.
 -- alter table public.tab_fechamento_convenio
 --   drop column if exists boleto_emitido_em,
 --   drop column if exists boleto_codigo_barras,
@@ -443,4 +439,6 @@ select
 --   drop column if exists boleto_id,
 --   drop column if exists boleto_status,
 --   drop column if exists vencimento;
--- commit;
+
+-- Restaura app_fechar_conta e app_convenio_gerar_fechamento sem as mudanças desta migration —
+-- copiar os dois CREATE OR REPLACE FUNCTION da 258_convenio_titulos_a_receber.sql e executar aqui, se precisar.
