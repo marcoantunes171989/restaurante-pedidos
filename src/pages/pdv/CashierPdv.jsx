@@ -135,6 +135,7 @@ export default function CashierPdv({
   lojaInfo,
   currentUser,
   caixaAberto = null,
+  operadorCaixaAtual = null,
   auditar = () => {},
   conexaoOk = true,
   editarItensPedido = async () => {},
@@ -1452,12 +1453,14 @@ export default function CashierPdv({
   }
 
   // Informações de controle do estabelecimento impressas junto do cupom da NFC-e (nunca fazem
-  // parte do XML/protocolo da SEFAZ): PDV fixo do caixa, operador logado, e nº de cupom interno
-  // (usa o código da venda/pagamento — mesma referência de "Ver venda" no financeiro/convênio).
+  // parte do XML/protocolo da SEFAZ): PDV fixo do caixa, operador, e nº de cupom interno (usa o
+  // código da venda/pagamento — mesma referência de "Ver venda" no financeiro/convênio).
+  // Operador de caixa (migration 266) tem prioridade sobre o usuário do painel: é quem está de
+  // fato na frente da gaveta nesta sessão — currentUser só entra se o caixa não tiver operador.
   const extrasDoCupomFiscal = () => ({
     pdv: "PDV-CAIXA",
-    operadorNome: currentUser?.name || "",
-    operadorCodigo: currentUser?.id != null ? String(currentUser.id) : "",
+    operadorNome: operadorCaixaAtual?.nome || currentUser?.name || "",
+    operadorCodigo: operadorCaixaAtual?.codigo || (currentUser?.id != null ? String(currentUser.id) : ""),
     numeroCupom: sucesso?.codigo ? (String(sucesso.codigo).replace(/\D/g, "").slice(-6) || String(sucesso.codigo)) : "",
   });
 

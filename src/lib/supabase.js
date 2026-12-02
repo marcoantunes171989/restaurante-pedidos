@@ -1419,7 +1419,49 @@ function dbParaCaixa(r) {
   return { id: r.id, lojaId: r.loja_id, abertoPor: r.aberto_por, fechadoPor: r.fechado_por,
     valorAbertura: Number(r.valor_abertura) || 0, valorFechamento: r.valor_fechamento != null ? Number(r.valor_fechamento) : null,
     valorEsperado: r.valor_esperado != null ? Number(r.valor_esperado) : null, diferenca: r.diferenca != null ? Number(r.diferenca) : null,
-    status: r.status ?? 'aberto', abertoEmISO: r.aberto_em, fechadoEmISO: r.fechado_em, observacoes: r.observacoes }
+    status: r.status ?? 'aberto', abertoEmISO: r.aberto_em, fechadoEmISO: r.fechado_em, observacoes: r.observacoes,
+    // Operador de caixa (migration 266) — pessoa física que operou, distinta do usuário do painel.
+    operadorAberturaId: r.operador_abertura_id ?? null, operadorFechamentoId: r.operador_fechamento_id ?? null }
+}
+
+// ════════════════════════════════════════════════════════════
+//  tab_operadores_caixa — operador de caixa (nome + código curto,
+//  migration 266), distinto do usuário administrativo (tab_usuarios).
+// ════════════════════════════════════════════════════════════
+function mapOperadorCaixa(r) {
+  return { id: r.id, lojaId: r.loja_id, nome: r.nome, codigo: r.codigo, ativo: r.ativo !== false, criadoEm: r.criado_em };
+}
+export async function fetchOperadoresCaixa(lojaId = null) {
+  let q = supabase.from('tab_operadores_caixa').select('*').order('nome', { ascending: true });
+  if (lojaId != null) q = q.eq('loja_id', lojaId);
+  const { data, error } = await q;
+  if (error) return [];
+  return (data || []).map(mapOperadorCaixa);
+}
+export async function inserirOperadorCaixa({ lojaId, nome, codigo }) {
+  const { data, error } = await supabase.from('tab_operadores_caixa').insert([{ loja_id: lojaId, nome: String(nome || '').trim(), codigo: String(codigo || '').trim() }]).select().single();
+  if (error) throw error;
+  return mapOperadorCaixa(data);
+}
+export async function atualizarOperadorCaixa(id, { nome, codigo, ativo }) {
+  const patch = {};
+  if (nome !== undefined) patch.nome = String(nome || '').trim();
+  if (codigo !== undefined) patch.codigo = String(codigo || '').trim();
+  if (ativo !== undefined) patch.ativo = !!ativo;
+  const { data, error } = await supabase.from('tab_operadores_caixa').update(patch).eq('id', id).select().single();
+  if (error) throw error;
+  return mapOperadorCaixa(data);
+}
+export async function excluirOperadorCaixa(id) {
+  const { error } = await supabase.from('tab_operadores_caixa').delete().eq('id', id);
+  if (error) throw error;
+}
+export function escutarOperadoresCaixa(onMudanca, lojaId = null) {
+  const reload = async () => { try { onMudanca(await fetchOperadoresCaixa(lojaId)); } catch {} };
+  const canal = supabase.channel('ch_operadores_caixa_' + Math.random().toString(36).slice(2))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_operadores_caixa' }, emLote(reload))
+    .subscribe(aoAssinar(reload));
+  return () => supabase.removeChannel(canal);
 }
 function dbParaCaixaMov(r) {
   return { id: r.id, lojaId: r.loja_id, caixaId: r.caixa_id, tipo: r.tipo, valor: Number(r.valor) || 0, formaPagamentoId: r.forma_pagamento_id ?? null, descricao: r.descricao ?? "", usuarioId: r.usuario_id ?? null, criadoEmISO: r.criado_em }
@@ -1443,8 +1485,8 @@ export async function fetchMovimentosCaixa(caixaId) {
   if (error || !data) return []
   return data.map(dbParaCaixaMov)
 }
-export async function abrirCaixa({ lojaId, valorAbertura, abertoPor, observacoes }) {
-  const { data, error } = await supabase.from('tab_caixas').insert([{ loja_id: lojaId ?? null, valor_abertura: Number(valorAbertura) || 0, aberto_por: abertoPor ?? null, observacoes: observacoes || null, status: 'aberto' }]).select().single()
+export async function abrirCaixa({ lojaId, valorAbertura, abertoPor, operadorAberturaId, observacoes }) {
+  const { data, error } = await supabase.from('tab_caixas').insert([{ loja_id: lojaId ?? null, valor_abertura: Number(valorAbertura) || 0, aberto_por: abertoPor ?? null, operador_abertura_id: operadorAberturaId ?? null, observacoes: observacoes || null, status: 'aberto' }]).select().single()
   if (error) throw error
   return dbParaCaixa(data)
 }
@@ -1453,8 +1495,8 @@ export async function registrarMovimentoCaixa({ caixaId, lojaId, tipo, valor, fo
   if (error) throw error
   return dbParaCaixaMov(data)
 }
-export async function fecharCaixa(caixaId, { valorFechamento, valorEsperado, diferenca, fechadoPor, observacoes }) {
-  const { data, error } = await supabase.from('tab_caixas').update({ status: 'fechado', valor_fechamento: Number(valorFechamento) || 0, valor_esperado: valorEsperado != null ? Number(valorEsperado) : null, diferenca: diferenca != null ? Number(diferenca) : null, fechado_por: fechadoPor ?? null, fechado_em: new Date().toISOString(), ...(observacoes ? { observacoes } : {}) }).eq('id', caixaId).select().single()
+export async function fecharCaixa(caixaId, { valorFechamento, valorEsperado, diferenca, fechadoPor, operadorFechamentoId, observacoes }) {
+  const { data, error } = await supabase.from('tab_caixas').update({ status: 'fechado', valor_fechamento: Number(valorFechamento) || 0, valor_esperado: valorEsperado != null ? Number(valorEsperado) : null, diferenca: diferenca != null ? Number(diferenca) : null, fechado_por: fechadoPor ?? null, operador_fechamento_id: operadorFechamentoId ?? null, fechado_em: new Date().toISOString(), ...(observacoes ? { observacoes } : {}) }).eq('id', caixaId).select().single()
   if (error) throw error
   return dbParaCaixa(data)
 }
