@@ -923,6 +923,24 @@ export default function RestaurantePedidoApp() {
           opcional(fetchPromocoes, setPromocoes),
           opcional(fetchGruposOpcoes, setGruposOpcoes),
           opcional(fetchOpcoes, setOpcoes),
+          opcional(fetchSetoresCozinha, setSetoresCozinha),
+          // Carga inicial de Setor Impressoras (ausente até aqui): sem ela, a lista fica vazia
+          // em todo login novo até o admin criar/editar uma impressora NESSA sessão — o
+          // escutarImpressoras (Realtime) assume que essa carga já aconteceu (aoAssinar/tempoReal.js)
+          // e por isso pula a releitura na primeira conexão do canal.
+          opcional(() => fetchImpressoras(lojaAtual), setImpressoras),
+          opcional(() => fetchImpressoesCozinha(lojaAtual), setImpressoesCozinha),
+          opcional(() => fetchCaixas(null), setCaixas),
+          opcional(fetchFidelidadeRegras, setFidRegras),
+          opcional(fetchFidelidadeRecompensas, setFidRecompensas),
+          opcional(() => fetchFidelidadeTransacoes(null), setFidTransacoes),
+        ]);
+        // Catálogo fiscal completo (19 tabelas) + chamados/auditoria/pesquisas: só usados
+        // por telas administrativas de baixo tráfego (Fiscal, Central Fiscal, Chamados,
+        // Auditoria — super-admin only, Satisfação). Buscados à parte, SEM entrar na
+        // corrida que seguraria a 1ª tela (abaixo) — a tela principal não precisa esperar
+        // por eles; chegam em segundo plano e populam o estado quando a tela certa for aberta.
+        const adiaveis = Promise.all([
           opcional(fetchFiscalIcms, setFiscalIcms),
           opcional(fetchFiscalNcm, setFiscalNcm),
           opcional(fetchFiscalCfop, setFiscalCfop),
@@ -943,17 +961,6 @@ export default function RestaurantePedidoApp() {
           opcional(fetchLojaFiscalRegras, setLojaFiscalRegras),
           opcional(fetchFiscalTemplates, setFiscalTemplates),
           opcional(fetchFiscalTemplateRegras, setFiscalTemplateRegras),
-          opcional(fetchSetoresCozinha, setSetoresCozinha),
-          // Carga inicial de Setor Impressoras (ausente até aqui): sem ela, a lista fica vazia
-          // em todo login novo até o admin criar/editar uma impressora NESSA sessão — o
-          // escutarImpressoras (Realtime) assume que essa carga já aconteceu (aoAssinar/tempoReal.js)
-          // e por isso pula a releitura na primeira conexão do canal.
-          opcional(() => fetchImpressoras(lojaAtual), setImpressoras),
-          opcional(() => fetchImpressoesCozinha(lojaAtual), setImpressoesCozinha),
-          opcional(() => fetchCaixas(null), setCaixas),
-          opcional(fetchFidelidadeRegras, setFidRegras),
-          opcional(fetchFidelidadeRecompensas, setFidRecompensas),
-          opcional(() => fetchFidelidadeTransacoes(null), setFidTransacoes),
           opcional(() => fetchChamados(null), setChamados),
           opcional(() => fetchAuditoria(null), setAuditoria),
           opcional(fetchPesquisas, setPesquisas),
@@ -962,6 +969,7 @@ export default function RestaurantePedidoApp() {
         await Promise.race([complementares, new Promise((seguir) => setTimeout(seguir, 8000))]);
         setDbReady(true);
         setLoading(false);
+        void adiaveis; // cada item já é tolerante (opcional()); só não entra na corrida acima
 
         // Ativa Realtime para todas as tabelas — atualizações instantâneas
         // (o que acabou de ser carregado não é lido de novo só porque o canal conectou).
