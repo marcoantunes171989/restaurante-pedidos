@@ -3722,6 +3722,10 @@ function dbParaLancamento(r) {
     clienteId: r.cliente_id ?? null, empresaConvenioId: r.empresa_convenio_id ?? null,
     pagamentoId: r.pagamento_id ?? null, numeroCupomFiscal: r.numero_cupom_fiscal ?? null,
     fechamentoConvenioId: r.fechamento_convenio_id ?? null,
+    // Nota fiscal INDIVIDUAL dessa venda de convênio (NFC-e/NF-e emitida na hora ou
+    // depois pela Venda Balcão) — coluna própria (261), nunca documento_fiscal_id
+    // (essa é só do lançamento que o sistema gera automaticamente para a nota em si).
+    notaIndividualId: r.nota_individual_id ?? null,
   }
 }
 function lancamentoParaDb(l) {

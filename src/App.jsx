@@ -7145,8 +7145,8 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
       // Venda que já tem nota fiscal individual (NFC-e/NF-e emitida na hora ou depois pela
       // Venda Balcão — migration 260) sai da consolidada: só é referenciada no infCpl, nunca
       // tributada de novo. A consolidada cobre só as vendas que ainda não têm nota própria.
-      const comNotaIndividual = titulosFechamento.filter((t) => t.documentoFiscalId);
-      const semNotaIndividual = titulosFechamento.filter((t) => !t.documentoFiscalId);
+      const comNotaIndividual = titulosFechamento.filter((t) => t.notaIndividualId);
+      const semNotaIndividual = titulosFechamento.filter((t) => !t.notaIndividualId);
       const refsComNota = comNotaIndividual.slice(0, 20).map((t) => `${t.descricao} em ${dataBr(t.data)} (já com nota fiscal individual)`);
       if (!semNotaIndividual.length) {
         setMsg({ tipo: "sucesso", texto: "Todas as vendas deste fechamento já têm nota fiscal individual — nada a consolidar. Pode dar baixa direto." });
@@ -7342,7 +7342,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                               <div key={t.id} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
                                 <input type="checkbox" checked={selecionados.has(t.id)} onChange={() => toggleSelecionado(t.id)} className="accent-[#012E46]" />
                                 <span className="min-w-0 flex-1 truncate text-[var(--pp-text)]">{t.descricao} · {dataBr(t.data)} · vence {dataBr(t.vencimento)}</span>
-                                {t.documentoFiscalId && (
+                                {t.notaIndividualId && (
                                   <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700" title="Nota fiscal individual já emitida — não entra na NF-e consolidada">
                                     Nota própria
                                   </span>
