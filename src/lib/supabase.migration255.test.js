@@ -63,6 +63,9 @@ describe("Migration 255 — disponibilidade por dia da semana", () => {
     expect(fn).toContain("if v_caller.loja_id is null or v_atual.loja_id is distinct from v_caller.loja_id then");
     expect(fn).toContain("where d.value ~ '^[0-6]$';");
     expect(fn).toContain("update public.tab_produtos set dias_disponibilidade = v_dias_validados");
+    // PROD ainda não tem app_assert_business_write_allowed (PDB-I2D1 nunca chegou lá) —
+    // a RPC chama o guard só onde ele existe, pra funcionar idêntica em HML e PROD.
+    expect(fn).toContain("to_regprocedure('public.app_assert_business_write_allowed(uuid, text)') is not null then");
     expect(fn).toContain("perform public.app_assert_business_write_allowed(null, null);");
     expect(sql).toContain("revoke all on function public.app_atualizar_disponibilidade_dias(bigint, jsonb) from public;");
     expect(sql).toContain("grant execute on function public.app_atualizar_disponibilidade_dias(bigint, jsonb) to authenticated;");
