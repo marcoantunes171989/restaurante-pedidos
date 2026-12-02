@@ -394,7 +394,12 @@ begin
     v_dias_validados := null;
   end if;
 
-  perform public.app_assert_business_write_allowed(null, null);
+  -- PROD ainda não tem o write fence (PDB-I2D1 congelado antes da migration
+  -- 160/162) — chama o guard só onde ele existe (HML), pra esta migration
+  -- funcionar idêntica nos dois ambientes sem quebrar em PROD.
+  if to_regprocedure('public.app_assert_business_write_allowed(uuid, text)') is not null then
+    perform public.app_assert_business_write_allowed(null, null);
+  end if;
 
   update public.tab_produtos set dias_disponibilidade = v_dias_validados
   where id = p_produto_id
