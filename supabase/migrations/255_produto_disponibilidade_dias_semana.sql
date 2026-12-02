@@ -1,6 +1,15 @@
 -- ════════════════════════════════════════════════════════════
 -- 255 — Disponibilidade de produto por dia da semana
 --
+-- Escopo-release: hml
+--
+-- Feature nova, ainda só testada em HML (não foi pedida promoção a
+-- PROD nesta tarefa). Promover depois: remover esta linha de escopo e
+-- adicionar um bloco "-- Rollback:" (SQL que restaura as definições
+-- anteriores de pub_produtos_publico/app_listar_produtos — migrations
+-- 123/120 — e remove a coluna/funções novas), conforme exigido pelo
+-- executor de "Atualizar Produção" (tests/server/migrations-rollback.test.js).
+--
 -- Permite marcar um produto como vendável só em certos dias da semana
 -- (ex.: "Marmitex de Stogonoff" só terça e quinta), de forma genérica para
 -- qualquer loja (multi-tenant) e refletida automaticamente em TODAS as
