@@ -169,7 +169,7 @@ export function upsertPasso(passos = [], novo) {
  */
 export async function emitirNotaDaVenda({
   supabase, emitente, pedidos = [], produtos = [], composicao = {}, pagamento = {}, formas = [],
-  config = {}, ctxFiscal = {}, cpf = "", modelo = 65, destinatario = null, entrega = false, entregaOpcoes = null, ativo = EMISSAO_FISCAL_PDV_ATIVA, fetchFn, subtle, tentativa = 0, onPasso,
+  config = {}, ctxFiscal = {}, cpf = "", modelo = 65, destinatario = null, entrega = false, entregaOpcoes = null, infCpl = "", ativo = EMISSAO_FISCAL_PDV_ATIVA, fetchFn, subtle, tentativa = 0, onPasso,
 } = {}) {
   const passo = (p) => { try { onPasso?.({ hora: horaCurta(), ...p }); } catch { /* UI não pode derrubar a emissão */ } };
   const nfe = Number(modelo) === 55;
@@ -212,7 +212,7 @@ export async function emitirNotaDaVenda({
     const idempotencyKey = await chaveIdempotenciaVenda(venda.lojaId, venda.pedidosIds, subtle, tentativa);
     reserva = await reservarDocumentoFiscal(supabase, {
       lojaId: venda.lojaId, modelo: nfe ? 55 : 65, ambiente, idempotencyKey,
-      rascunho: { versao: 1, origem: "pdv", venda, cpf: nfe ? "" : normalizarDocumentoFiscal(cpf), ...(nfe || emEntrega ? { dest: destinatario } : {}), ...(emEntrega ? { entrega: true, ...(entregaOpcoes ? { entregaOpcoes } : {}) } : {}) },
+      rascunho: { versao: 1, origem: "pdv", venda, cpf: nfe ? "" : normalizarDocumentoFiscal(cpf), ...(nfe || emEntrega ? { dest: destinatario } : {}), ...(emEntrega ? { entrega: true, ...(entregaOpcoes ? { entregaOpcoes } : {}) } : {}), ...(infCpl ? { infCpl } : {}) },
       pedidosIds: venda.pedidosIds, valorTotal: venda.totais.vNF, qtdItens: venda.itens.length,
     });
   } catch (e) {

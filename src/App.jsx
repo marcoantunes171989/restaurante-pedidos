@@ -7011,6 +7011,8 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   const [fim, setFim] = useState("");
   const [msg, setMsg] = useState(null);
   const [clientesConv, setClientesConv] = useState([]); // p/ reimprimir 2ª via com o nome do cliente
+  const [filtroCliente, setFiltroCliente] = useState(""); // relatório: "" = todos os clientes da empresa
+  const [filtroStatus, setFiltroStatus] = useState("todos"); // todos | aberto | fechado | emitido | quitado
 
   useEffect(() => { fetchClientes().then(setClientesConv).catch(() => {}); }, []);
 
@@ -7044,13 +7046,29 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   }
 
   const titulosPeriodo = titulos.filter((t) => (!ini || t.data >= ini) && (!fim || t.data <= fim));
-  const abertos = titulosPeriodo.filter((t) => t.status === "pendente" && !t.fechamentoConvenioId);
-  const quitados = titulosPeriodo.filter((t) => t.status === "pago");
+  const titulosFiltrados = titulosPeriodo.filter((t) => !filtroCliente || t.clienteId === Number(filtroCliente));
+  // Status do título p/ relatório: aberto (sem fechamento) · fechado (fechamento gerado, NF-e ainda não emitida)
+  // · emitido (NF-e da nota consolidada já saiu) · quitado (empresa já pagou o fechamento).
+  function statusTitulo(t) {
+    if (t.status === "pago") return "quitado";
+    if (t.fechamentoConvenioId) return fechamentos.find((f) => f.id === t.fechamentoConvenioId)?.documentoFiscalId ? "emitido" : "fechado";
+    return "aberto";
+  }
+  const porStatus = (chave) => titulosFiltrados.filter((t) => statusTitulo(t) === chave);
+  const abertos = porStatus("aberto");
+  const fechadosSemNfe = porStatus("fechado");
+  const emitidosNfe = porStatus("emitido");
+  const quitados = porStatus("quitado");
   const totalAberto = abertos.reduce((s, t) => s + t.valor, 0);
   const totalQuitado = quitados.reduce((s, t) => s + t.valor, 0);
+  const clientesDaEmpresa = clientesConv.filter((c) => c.empresaConvenioId === empresaSelecionada?.id);
+  const dataBr = (iso) => { const [y, m, d] = String(iso || "").split("-"); return d && m && y ? `${d}/${m}/${y}` : (iso || "—"); };
 
   function toggleSelecionado(id) {
     setSelecionados((cur) => { const n = new Set(cur); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  }
+  function selecionarTodosPesquisados() {
+    setSelecionados(new Set(abertos.map((t) => t.id)));
   }
   async function gerarFechamento() {
     if (!empresaSelecionada || selecionados.size === 0) return;
@@ -7084,17 +7102,22 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
     if (!emp?.endereco?.xLgr) { setMsg({ tipo: "erro", texto: "Cadastre o endereço completo da empresa (Editar empresa) antes de emitir a NF-e." }); return; }
     setEmitindoNfe(fechamento.id);
     try {
-      const pagamentoIds = titulos.filter((t) => t.fechamentoConvenioId === fechamento.id).map((t) => t.pagamentoId).filter(Boolean);
+      const titulosFechamento = titulos.filter((t) => t.fechamentoConvenioId === fechamento.id);
+      const pagamentoIds = titulosFechamento.map((t) => t.pagamentoId).filter(Boolean);
       const pedidos = await fetchPedidosDePagamentos(pagamentoIds);
       if (!pedidos.length) {
         setMsg({ tipo: "erro", texto: "Não encontrei os pedidos originais desta venda para montar a nota. Emita manualmente pelo módulo Fiscal, usando o CNPJ e o valor deste fechamento." });
         return;
       }
+      // Dados adicionais (infCpl): não há número de cupom fiscal em venda de convênio
+      // (não emite NFC-e, decisão de evitar bitributação) — referencia pedido/mesa + data de cada venda.
+      let infCpl = `Nota consolidada de convênio referente às vendas: ${titulosFechamento.slice(0, 20).map((t) => `${t.descricao} em ${dataBr(t.data)}`).join("; ")}.`;
+      if (titulosFechamento.length > 20) infCpl += ` E mais ${titulosFechamento.length - 20} venda(s) no mesmo fechamento.`;
       const r = await emitirNotaDaVenda({
         supabase, emitente: emitenteFiscal, pedidos, produtos, formas: formasPagamento,
         composicao: { subtotal: fechamento.valorTotal, taxaServico: 0 },
         pagamento: { total: fechamento.valorTotal, troco: 0, detalhes: [{ forma: "Convênio", valor: fechamento.valorTotal }] },
-        config: configFiscalVenda, ctxFiscal, modelo: 55,
+        config: configFiscalVenda, ctxFiscal, modelo: 55, infCpl,
         destinatario: { documento: emp.cnpj, nome: emp.razaoSocial, ie: emp.ie || "", ender: emp.endereco },
       });
       if (r?.documentoId && ["autorizada", "contingencia"].includes(r.estado)) {
@@ -7169,17 +7192,42 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
             <>
               <FiltroPeriodo valor={preset} onMudar={setPreset} ini={ini} fim={fim} onIni={setIni} onFim={setFim} />
               <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Cliente</label>
+                  <select value={filtroCliente} onChange={(e) => setFiltroCliente(e.target.value)}
+                    className="w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60">
+                    <option value="">Todos os clientes</option>
+                    {clientesDaEmpresa.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Status</label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[["todos", "Todos"], ["aberto", "Abertos"], ["fechado", "Fechado (sem NF-e)"], ["emitido", "NF-e emitida"], ["quitado", "Quitados"]].map(([v, l]) => (
+                      <FilterChip key={v} selected={filtroStatus === v} label={l} onClick={() => setFiltroStatus(v)} />
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[11px] uppercase tracking-widest text-[var(--pp-text-muted)]">Em aberto</p><p className="text-[20px] font-semibold text-[#012E46]">{formatCurrency(totalAberto)}</p></div>
                 <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[11px] uppercase tracking-widest text-[var(--pp-text-muted)]">Quitado no período</p><p className="text-[20px] font-semibold text-emerald-700">{formatCurrency(totalQuitado)}</p></div>
               </div>
 
+              {(filtroStatus === "todos" || filtroStatus === "aberto") && (
               <div>
-                <div className="mb-2 flex items-center justify-between">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <h4 className="text-sm font-semibold text-[var(--pp-text)]">Títulos em aberto ({abertos.length})</h4>
-                  <button onClick={gerarFechamento} disabled={selecionados.size === 0}
-                    className="rounded-xl border border-[#012E46] bg-[#012E46] px-4 py-2 text-[12px] font-semibold text-white disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]">
-                    Gerar fechamento ({selecionados.size})
-                  </button>
+                  <div className="flex gap-2">
+                    <button onClick={selecionarTodosPesquisados} disabled={abertos.length === 0}
+                      className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[12px] font-semibold text-[#012E46] disabled:cursor-not-allowed disabled:opacity-40 hover:bg-[rgba(1,46,70,0.06)]">
+                      Selecionar todos pesquisados
+                    </button>
+                    <button onClick={gerarFechamento} disabled={selecionados.size === 0}
+                      className="rounded-xl border border-[#012E46] bg-[#012E46] px-4 py-2 text-[12px] font-semibold text-white disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]">
+                      Gerar fechamento ({selecionados.size})
+                    </button>
+                  </div>
                 </div>
                 <div className="space-y-1.5">
                   {abertos.length === 0 && <p className="text-[12px] text-[var(--pp-text-muted)]">Nenhum título em aberto no período.</p>}
@@ -7196,6 +7244,49 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                   ))}
                 </div>
               </div>
+              )}
+
+              {(filtroStatus === "todos" || filtroStatus === "fechado") && fechadosSemNfe.length > 0 && (
+              <div>
+                <h4 className="mb-2 text-sm font-semibold text-[var(--pp-text)]">Fechados — NF-e pendente de emissão ({fechadosSemNfe.length})</h4>
+                <div className="space-y-1.5">
+                  {fechadosSemNfe.map((t) => (
+                    <div key={t.id} className="flex items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm">
+                      <span className="flex-1 text-[var(--pp-text)]">{t.descricao} · {dataBr(t.data)}</span>
+                      <span className="font-semibold text-[#012E46]">{formatCurrency(t.valor)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              )}
+
+              {(filtroStatus === "todos" || filtroStatus === "emitido") && emitidosNfe.length > 0 && (
+              <div>
+                <h4 className="mb-2 text-sm font-semibold text-[var(--pp-text)]">NF-e emitida — aguardando pagamento ({emitidosNfe.length})</h4>
+                <div className="space-y-1.5">
+                  {emitidosNfe.map((t) => (
+                    <div key={t.id} className="flex items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm">
+                      <span className="flex-1 text-[var(--pp-text)]">{t.descricao} · {dataBr(t.data)}</span>
+                      <span className="font-semibold text-[#012E46]">{formatCurrency(t.valor)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              )}
+
+              {(filtroStatus === "todos" || filtroStatus === "quitado") && quitados.length > 0 && (
+              <div>
+                <h4 className="mb-2 text-sm font-semibold text-[var(--pp-text)]">Quitados no período ({quitados.length})</h4>
+                <div className="space-y-1.5">
+                  {quitados.map((t) => (
+                    <div key={t.id} className="flex items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm">
+                      <span className="flex-1 text-[var(--pp-text)]">{t.descricao} · {dataBr(t.data)}</span>
+                      <span className="font-semibold text-emerald-700">{formatCurrency(t.valor)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              )}
 
               <div>
                 <h4 className="mb-2 text-sm font-semibold text-[var(--pp-text)]">Fechamentos</h4>
