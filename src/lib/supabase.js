@@ -3952,11 +3952,35 @@ export async function vincularDocumentoFiscalFechamento(fechamentoId, documentoF
   const { error } = await supabase.from('tab_fechamento_convenio').update({ documento_fiscal_id: documentoFiscalId }).eq('id', fechamentoId);
   if (error) throw error;
 }
+// Vincula a nota fiscal individual (NFC-e/NF-e emitida na hora ou depois, via Venda Balcão)
+// ao título de convênio (migration 260) — a NF-e consolidada do fechamento usa isso pra
+// excluir essa venda (já tributada) e só referenciá-la, evitando bitributação.
+export async function vincularNotaAoTituloConvenio(tituloId, documentoFiscalId) {
+  if (!tituloId || !documentoFiscalId) return null;
+  const { data, error } = await supabase.rpc('app_convenio_titulo_vincular_nota', { p_titulo_id: tituloId, p_documento_fiscal_id: documentoFiscalId });
+  if (error) throw error;
+  return dbParaLancamento(data);
+}
 // Empresa com boleto vencido sem pagamento — bloqueia só novas vendas em Convênio (migration 259).
 export async function empresaConvenioBloqueada(empresaConvenioId) {
   const { data, error } = await supabase.rpc('app_convenio_empresa_bloqueada', { p_empresa_id: empresaConvenioId });
   if (error) throw error;
   return !!data;
+}
+// Se o provedor de boleto (Cora) está configurado neste ambiente (acao "boleto_status"
+// de /api/fiscal-emitir). Sem configuração, a tela nem tenta emitir boleto — só a NF-e.
+export async function boletoConvenioConfigurado() {
+  const { data: sessao } = await supabase.auth.getSession();
+  const token = sessao?.session?.access_token;
+  if (!token) return false;
+  try {
+    const r = await fetch('/api/fiscal-emitir', {
+      method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+      body: JSON.stringify({ acao: 'boleto_status' }),
+    });
+    const d = await r.json().catch(() => null);
+    return !!d?.configurado;
+  } catch { return false; }
 }
 // Emite o boleto do fechamento (acao "boleto_convenio" de /api/fiscal-emitir, servidor com
 // o certificado do Cora — reaproveita esse endpoint em vez de um arquivo próprio por causa

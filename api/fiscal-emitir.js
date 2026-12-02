@@ -25,6 +25,9 @@
 //  { acao: "certificado"|"csc"|"revogar", lojaId, ... } → cadastro das
 //    credenciais fiscais (certificado A1, CSC), antes em /api/fiscal-credencial
 //    (ver server/fiscal/credencialService.js para o corpo de cada ação).
+//  { acao: "boleto_status" } → { configurado: boolean } — se o provedor de
+//    boleto (Cora) está configurado neste ambiente; a tela usa isso para só
+//    oferecer "+ boleto" quando faz sentido (sem credencial, emite só a NF-e).
 //  { acao: "boleto_convenio", fechamentoId, empresaDocumento, empresaNome,
 //    empresaEmail?, empresaEndereco?, valor, vencimento } → emite o boleto
 //    (Cora) do fechamento de Convênio e grava o retorno (259_convenio_boleto_bloqueio.sql).
@@ -341,6 +344,7 @@ export default async function handler(req, res) {
   if (!token) return json(res, 401, { ok: false, erro: "Faça login para continuar." });
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
+  if (body?.acao === "boleto_status") return json(res, 200, { ok: true, configurado: coraConfigurado() });
   if (body?.acao === "boleto_convenio") return emitirBoletoConvenio(body, token, res);
   if (body?.acao === "enviar_email_xml") {
     try { return await enviarEmailXml(body, token, res); }

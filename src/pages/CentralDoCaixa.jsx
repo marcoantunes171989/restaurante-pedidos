@@ -20,6 +20,7 @@ import PdvNotaFiscalCampos from "./pdv/PdvNotaFiscalCampos";
 import { imprimirNotaFiscal as imprimirDanfe, abrirJanelaDeImpressao, fecharJanelaDeImpressao } from "../lib/fiscal/imprimirNota";
 import { imprimirComprovanteConvenio } from "./pdv/pdvCuponsTermicos";
 import { ehAdministrador, TELAS_EXTERNAS_FISCAIS } from "../lib/telasExternasFiscais";
+import { vincularNotaAoTituloConvenio } from "../lib/supabase";
 
 // Categoria só é usada para o badge/filtro visual — nunca decide o que a
 // conta PODE fazer (pagar antecipado é sempre permitido, como já era).
@@ -141,7 +142,10 @@ export default function CentralDoCaixa({
   );
 
   // E8: NFC-e da venda em segundo plano — nunca trava nem desfaz o pagamento.
-  function emitirNotaDaConta(o, dadosNota, notaCx = { modelo: 65, cpf: "", destinatario: null }, janela = null) {
+  // tituloConvenioId (260): quando a venda tem parcela de Convênio, vincula a nota
+  // emitida ao título — a NF-e consolidada do fechamento usa isso pra excluir essa
+  // venda (já tributada individualmente) e só referenciá-la, evitando bitributação.
+  function emitirNotaDaConta(o, dadosNota, notaCx = { modelo: 65, cpf: "", destinatario: null }, janela = null, tituloConvenioId = null) {
     if (!supabase) { fecharJanelaDeImpressao(janela); return; }
     const rotulo = String(o.table || "Conta").split(" · ")[0];
     const marca = `${o.id}-${Date.now()}`;
@@ -153,6 +157,9 @@ export default function CentralDoCaixa({
     })
       .then((n) => {
         if (n?.estado === "fora") setNotaAviso((cur) => (cur && cur.marca === marca ? null : cur)); else atualizar(n);
+        if (tituloConvenioId && n?.documentoId && ["autorizada", "contingencia"].includes(n.estado)) {
+          vincularNotaAoTituloConvenio(tituloConvenioId, n.documentoId).catch(() => {});
+        }
         // Autorizada (ou em contingência): imprime a NFC-e na hora, na janela aberta no clique de pagar. Outro resultado: fecha a janela.
         if (janela && n?.documentoId && ["autorizada", "contingencia"].includes(n.estado)) {
           imprimirDanfe({ documentoId: n.documentoId, janela, buscar: (corpo) => postarApiFiscal(supabase, corpo) })
@@ -187,17 +194,20 @@ export default function CentralDoCaixa({
   async function confirmarPagamento() {
     if (!confirmacao) return;
     const { o, linhas, total } = confirmacao;
-    // Convênio (migration 258): o valor vira título a receber da empresa e entra
-    // na NF-e consolidada do fechamento — a venda NÃO emite NFC-e individual
-    // (senão tributaria o mesmo valor duas vezes). Decisão de produto.
+    // Convênio (258/260): o valor sempre vira título a receber da empresa. A venda
+    // PODE agora emitir NFC-e/NF-e individual na hora (decisão do usuário) — quando
+    // emite, o título fica vinculado a essa nota (app_convenio_titulo_vincular_nota) e
+    // a NF-e consolidada do fechamento exclui essa venda (só referencia, não tributa
+    // de novo). "Venda Balcão" continua disponível e some aberto pra Fiscal › Venda
+    // Balcão emitir depois, pelo processo normal, igual a qualquer outra venda.
     const temConvenio = linhas.some((l) => formasConvenioNomes.has(String(l.forma || "").trim().toLowerCase()));
-    const notaCx = (nfceNaLoja || nfeNaLoja) && !temConvenio ? dadosDaNotaNoCaixa(notaCaixa, { nfceDisponivel: nfceNaLoja, nfeDisponivel: nfeNaLoja, entregaDisponivel: entregaNaLoja, ufEmitente: emitenteFiscal?.uf }) : { ok: true, modelo: 65, cpf: "", destinatario: null };
+    const notaCx = (nfceNaLoja || nfeNaLoja) ? dadosDaNotaNoCaixa(notaCaixa, { nfceDisponivel: nfceNaLoja, nfeDisponivel: nfeNaLoja, entregaDisponivel: entregaNaLoja, ufEmitente: emitenteFiscal?.uf }) : { ok: true, modelo: 65, cpf: "", destinatario: null };
     if (!notaCx.ok) { setErroConfirmacao(notaCx.erro); return; }
     if (pagandoIdsRef.current.has(o.id)) return; // trava contra clique duplo antes do re-render
     pagandoIdsRef.current.add(o.id);
     setPagando(o.id);
     // NFC-e: abre a janela de impressão AGORA (no clique, senão o navegador bloqueia); ela imprime sozinha quando a SEFAZ autorizar.
-    const janelaNota = !temConvenio && nfceNaLoja && notaCx.modelo === 65 ? abrirJanelaDeImpressao() : null;
+    const janelaNota = nfceNaLoja && notaCx.modelo === 65 ? abrirJanelaDeImpressao() : null;
     let janelaEmUso = false;
     try {
       const detalhes = linhas.map((l) => ({ forma: l.forma, valor: Number(l.valor) || 0 }));
@@ -209,8 +219,9 @@ export default function CentralDoCaixa({
         const marca = `${o.id}-${Date.now()}`;
         const rotulo = String(o.table || "Conta").split(" · ")[0];
         if (balcao) setNotaAviso({ marca, rotulo, nota: { estado: "balcao", titulo: "Venda Balcão: sem nota fiscal", detalhe: "Para emitir depois, abra Fiscal › Venda Balcão." } });
-        // Guarda o que foi cobrado (migration 208): a tela Venda Balcão emite a nota depois com estes valores, sem edição.
-        if (!temConvenio && EMISSAO_FISCAL_PDV_ATIVA && supabase && lojaInfo?.id != null) {
+        // Guarda o que foi cobrado (migration 208): a tela Venda Balcão emite a nota depois com estes
+        // valores, sem edição — vale pra convênio também, inclusive pra ela aparecer lá com o botão de emitir.
+        if (EMISSAO_FISCAL_PDV_ATIVA && supabase && lojaInfo?.id != null) {
           registrarVendaCaixa(supabase, {
             lojaId: lojaInfo.id, codigo: `PAG-${Date.now().toString().slice(-8)}`, tipo: balcao ? "balcao" : notaCx.modelo === 55 ? "nfe" : "nfce", mesa: o.table || "",
             pedidos: [o], composicao: dadosNota.composicao, pagamento: dadosNota.pagamento,
@@ -218,10 +229,9 @@ export default function CentralDoCaixa({
             if (!r.ok && balcao) setNotaAviso({ marca, rotulo, nota: { estado: "erro", titulo: "Venda paga, mas não guardada para emitir depois", detalhe: r.erro } });
           });
         }
-        if (!temConvenio && !balcao) { janelaEmUso = true; emitirNotaDaConta(o, dadosNota, notaCx, janelaNota); }
-        // Convênio: imprime as 2 vias na hora (o nº do cupom fiscal fica vazio —
-        // esta venda não tem NFC-e; o valor só vira fiscal na NF-e consolidada
-        // do fechamento, emitida pela tela "Convênio").
+        if (!balcao) { janelaEmUso = true; emitirNotaDaConta(o, dadosNota, notaCx, janelaNota, temConvenio ? baixa.tituloConvenioId : null); }
+        // Convênio: sempre imprime as 2 vias (recibo com assinatura) — além da NFC-e/NF-e
+        // individual quando ela saiu agora, ou "em emissão" quando a venda ficou Venda Balcão.
         if (temConvenio) {
           imprimirComprovanteConvenio({
             lojaInfo, mesa: o.table, cliente: o.customer || "", itens: o.items || [],
