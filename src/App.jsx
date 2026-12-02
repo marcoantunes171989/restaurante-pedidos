@@ -20944,7 +20944,9 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
     }
   }
   function editGrupo(g, patch) {
-    if (ehEdicao && opcoesApi) opcoesApi.editarGrupo(g.id, patch);
+    // app_atualizar_grupo_opcoes é full-replace: manda o grupo inteiro com o campo alterado por
+    // cima, senão falta "p_nome" (sem default) e os demais campos com default voltariam ao padrão.
+    if (ehEdicao && opcoesApi) opcoesApi.editarGrupo(g.id, { ...g, ...patch });
     else setGruposNovos((cur) => cur.map((x) => (x._tid === g._tid ? { ...x, ...patch } : x)));
   }
   function removeGrupo(g) {
