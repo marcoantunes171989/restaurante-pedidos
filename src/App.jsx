@@ -21523,6 +21523,9 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
   // Migration 082 — vínculos fiscais por FK (CFOP, PIS, COFINS, IPI, CEST).
   const [vinc, setVinc] = useState(() => ({ cfopId: produto?.cfopId ?? null, pisId: produto?.pisId ?? null, cofinsId: produto?.cofinsId ?? null, ipiId: produto?.ipiId ?? null, cestId: produto?.cestId ?? null }));
   const setV = (k, v) => setVinc((cur) => ({ ...cur, [k]: v ? Number(v) : null }));
+  // CEST vem do cadastro vinculado (vinc.cestId) ou do NCM selecionado — nessa ordem.
+  const cestVinculado = (fiscalVinc?.cest || []).find((x) => String(x.id) === String(vinc.cestId)) || null;
+  const cestResolvido = cestVinculado?.codigo || ncmSel?.cest || "";
   // Migration 105 — vínculo com a configuração fiscal da loja (Fase 5).
   const [lojaFiscalRegraId, setLojaFiscalRegraId] = useState(produto?.lojaFiscalRegraId ?? null);
   const configFiscalSel = lojaFiscalRegras.find((c) => String(c.id) === String(lojaFiscalRegraId)) || null;
@@ -21980,9 +21983,13 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
             {secao("🧾", "Dados fiscais do item (inerentes à mercadoria)", "Só o que pertence ao PRODUTO. A tributação (CFOP, CST, alíquotas) vem da Configuração/Regra Fiscal da loja — não se repete por produto.", <>
               <div className="grid gap-3 sm:grid-cols-4">
                 {fIn("sku", "Código interno / SKU", "Ex.: XSALADA")}
-                {fIn("gtin", "GTIN / EAN", "Ex.: 7891234567890")}
-                {fIn("ncm", "NCM", "Ex.: 2106.90.30")}
-                {fIn("cest", "CEST", "Ex.: 17.015.00")}
+                {fIn("gtin", "GTIN / EAN (código de barras)", "Ex.: 7891234567890")}
+                {ncmSel
+                  ? <div><label className={PP_LBL}>NCM</label><div className={`${PP_INP} flex items-center text-[var(--pp-text-muted)]`}>{ncmSel.codigo} <span className="ml-1.5 text-[11px]">(do cadastro vinculado acima)</span></div></div>
+                  : fIn("ncm", "NCM", "Ex.: 2106.90.30")}
+                {cestResolvido
+                  ? <div><label className={PP_LBL}>CEST</label><div className={`${PP_INP} flex items-center text-[var(--pp-text-muted)]`}>{cestResolvido} <span className="ml-1.5 text-[11px]">(do cadastro vinculado)</span></div></div>
+                  : fIn("cest", "CEST", "Ex.: 17.015.00")}
                 {fSel("unidadeComercial", "Unidade comercial", ["UN - Unidade", "KG - Quilograma", "L - Litro", "PC - Pacote"])}
                 {fSel("unidadeTributavel", "Unidade tributável", ["UN - Unidade", "KG - Quilograma", "L - Litro", "PC - Pacote"])}
                 {fSel("origem", "Origem da mercadoria", ["0 - Nacional", "1 - Estrangeira (importação direta)", "2 - Estrangeira (mercado interno)", "3 - Nacional (importação entre 40% e 70%)", "4 - Nacional (processos produtivos básicos)", "5 - Nacional (importação até 40%)", "6 - Estrangeira (importação direta, sem similar nacional)", "7 - Estrangeira (mercado interno, sem similar nacional)", "8 - Nacional (importação acima de 70%)"], true)}
@@ -22011,10 +22018,9 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               </details>
             </>)}
             {secao("🖨️", "Informações para impressão e documentos", "Dados que aparecem no DANFE / NFC-e.", <>
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div><label className={PP_LBL}>Descrição resumida no DANFE / NFC-e</label><input value={fis.descricaoDanfe || ""} onChange={(e) => setF2("descricaoDanfe", e.target.value.slice(0, 60))} placeholder="Ex.: X-Salada" className={PP_INP} /><p className="mt-1 text-right text-[11px] text-[var(--pp-text-muted)]">{(fis.descricaoDanfe || "").length}/60</p></div>
                 <div><label className={PP_LBL}>Informação complementar</label><input value={fis.informacaoComplementar || ""} onChange={(e) => setF2("informacaoComplementar", e.target.value.slice(0, 200))} placeholder="Aparecerá no DANFE" className={PP_INP} /><p className="mt-1 text-right text-[11px] text-[var(--pp-text-muted)]">{(fis.informacaoComplementar || "").length}/200</p></div>
-                {fIn("codigoBarrasEan", "Código de barras (EAN)", "7891234567890")}
               </div>
             </>)}
             {secao("💬", "Observações do item no documento", "Mensagens e notas do próprio produto.",
