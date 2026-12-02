@@ -3715,6 +3715,10 @@ function dbParaLancamento(r) {
     formaPagamento: r.forma_pagamento ?? "", observacao: r.observacao ?? "", criadoEmISO: r.criado_em,
     // Lançamento gerado por nota fiscal autorizada (migration 197): somente leitura, a nota é definitiva.
     documentoFiscalId: r.documento_fiscal_id ?? null,
+    // Título de convênio (migration 258): gerado por app_fechar_conta, somente leitura.
+    clienteId: r.cliente_id ?? null, empresaConvenioId: r.empresa_convenio_id ?? null,
+    pagamentoId: r.pagamento_id ?? null, numeroCupomFiscal: r.numero_cupom_fiscal ?? null,
+    fechamentoConvenioId: r.fechamento_convenio_id ?? null,
   }
 }
 function lancamentoParaDb(l) {
@@ -3837,7 +3841,123 @@ function acessoParaDb(a) {
 //  tab_clientes — cadastro de clientes (pedidos externos / CRM)
 // ════════════════════════════════════════════════════════════
 function mapCliente(r) {
-  return { id: r.id, nome: r.nome, telefone: r.telefone, lojaId: r.loja_id ?? null, criadoEm: r.criado_em };
+  return {
+    id: r.id, nome: r.nome, telefone: r.telefone, lojaId: r.loja_id ?? null, criadoEm: r.criado_em,
+    // Convênio (migration 258): cliente vinculado a uma empresa conveniada (venda a prazo).
+    empresaConvenioId: r.empresa_convenio_id ?? null, documento: r.documento ?? null,
+  };
+}
+// Vincula/desvincula um cliente já cadastrado a uma empresa conveniada (e opcionalmente seu CPF).
+export async function vincularClienteConvenio(clienteId, { empresaConvenioId = null, documento = undefined } = {}) {
+  const patch = { empresa_convenio_id: empresaConvenioId };
+  if (documento !== undefined) patch.documento = documento ? String(documento).trim() : null;
+  const { data, error } = await supabase.from('tab_clientes').update(patch).eq('id', clienteId).select().single();
+  if (error) throw error;
+  return mapCliente(data);
+}
+
+// ════════════════════════════════════════════════════════════
+//  tab_empresas_convenio — empresas conveniadas (venda a prazo, migration 258)
+// ════════════════════════════════════════════════════════════
+function mapEmpresaConvenio(r) {
+  return {
+    id: r.id, lojaId: r.loja_id, razaoSocial: r.razao_social, nomeFantasia: r.nome_fantasia ?? "",
+    cnpj: r.cnpj, ie: r.ie ?? "", endereco: r.endereco ?? null,
+    contatoNome: r.contato_nome ?? "", contatoTelefone: r.contato_telefone ?? "",
+    condicaoVencimento: r.condicao_vencimento ?? "dia_fixo", diaFechamento: r.dia_fechamento ?? null,
+    prazoDias: r.prazo_dias ?? null, limiteCredito: r.limite_credito != null ? Number(r.limite_credito) : null,
+    ativo: r.ativo !== false, criadoEm: r.criado_em,
+  };
+}
+function empresaConvenioParaDb(e) {
+  return {
+    loja_id: e.lojaId ?? null, razao_social: e.razaoSocial, nome_fantasia: e.nomeFantasia || null,
+    cnpj: String(e.cnpj || '').replace(/\D/g, ''), ie: e.ie || null, endereco: e.endereco || null,
+    contato_nome: e.contatoNome || null, contato_telefone: e.contatoTelefone || null,
+    condicao_vencimento: e.condicaoVencimento || 'dia_fixo',
+    dia_fechamento: e.condicaoVencimento === 'prazo_dias' ? null : (e.diaFechamento || 10),
+    prazo_dias: e.condicaoVencimento === 'prazo_dias' ? (e.prazoDias || 30) : null,
+    limite_credito: e.limiteCredito != null && e.limiteCredito !== '' ? Number(e.limiteCredito) : null,
+    ativo: e.ativo !== false,
+  };
+}
+export async function fetchEmpresasConvenio(lojaId = null) {
+  let q = supabase.from('tab_empresas_convenio').select('*').order('razao_social', { ascending: true });
+  if (lojaId != null) q = q.eq('loja_id', lojaId);
+  const { data, error } = await q;
+  if (error) throw error;
+  return (data || []).map(mapEmpresaConvenio);
+}
+export async function inserirEmpresaConvenio(e) {
+  const { data, error } = await supabase.from('tab_empresas_convenio').insert([empresaConvenioParaDb(e)]).select().single();
+  if (error) throw error;
+  return mapEmpresaConvenio(data);
+}
+export async function atualizarEmpresaConvenio(id, e) {
+  const { data, error } = await supabase.from('tab_empresas_convenio').update(empresaConvenioParaDb(e)).eq('id', id).select().single();
+  if (error) throw error;
+  return mapEmpresaConvenio(data);
+}
+export async function excluirEmpresaConvenio(id) {
+  const { error } = await supabase.from('tab_empresas_convenio').delete().eq('id', id);
+  if (error) throw error;
+}
+export function escutarEmpresasConvenio(onMudanca) {
+  const reload = async () => { try { onMudanca(await fetchEmpresasConvenio()); } catch {} };
+  const canal = supabase.channel('ch_empresas_convenio_' + Math.random().toString(36).slice(2))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_empresas_convenio' }, emLote(reload))
+    .subscribe(aoAssinar(reload));
+  return () => supabase.removeChannel(canal);
+}
+
+// ════════════════════════════════════════════════════════════
+//  tab_fechamento_convenio — fechamento do período (1 NF-e p/ empresa, migration 258)
+// ════════════════════════════════════════════════════════════
+function mapFechamentoConvenio(r) {
+  return {
+    id: r.id, lojaId: r.loja_id, empresaConvenioId: r.empresa_convenio_id,
+    periodoInicio: r.periodo_inicio, periodoFim: r.periodo_fim, valorTotal: Number(r.valor_total) || 0,
+    documentoFiscalId: r.documento_fiscal_id ?? null, status: r.status ?? "faturado",
+    criadoEm: r.criado_em, pagoEm: r.pago_em ?? null,
+  };
+}
+export async function fetchFechamentosConvenio(empresaConvenioId = null) {
+  let q = supabase.from('tab_fechamento_convenio').select('*').order('criado_em', { ascending: false });
+  if (empresaConvenioId != null) q = q.eq('empresa_convenio_id', empresaConvenioId);
+  const { data, error } = await q;
+  if (error) throw error;
+  return (data || []).map(mapFechamentoConvenio);
+}
+// Consolida títulos abertos (mesma empresa) num fechamento — RPC server-side (app_convenio_gerar_fechamento, migration 258).
+export async function gerarFechamentoConvenio(empresaConvenioId, tituloIds) {
+  const { data, error } = await supabase.rpc('app_convenio_gerar_fechamento', {
+    p_empresa_id: empresaConvenioId, p_titulo_ids: tituloIds,
+  });
+  if (error) throw error;
+  return mapFechamentoConvenio(data);
+}
+// Marca o fechamento (e todos os títulos vinculados) como pago — RPC server-side (app_convenio_dar_baixa, migration 258).
+export async function darBaixaFechamentoConvenio(fechamentoId) {
+  const { error } = await supabase.rpc('app_convenio_dar_baixa', { p_fechamento_id: fechamentoId });
+  if (error) throw error;
+}
+export async function vincularDocumentoFiscalFechamento(fechamentoId, documentoFiscalId) {
+  const { error } = await supabase.from('tab_fechamento_convenio').update({ documento_fiscal_id: documentoFiscalId }).eq('id', fechamentoId);
+  if (error) throw error;
+}
+// Resolve os PEDIDOS reais (com itens) por trás de um conjunto de pagamentos —
+// usado para montar a NF-e consolidada do convênio reaproveitando o mesmo
+// motor de emissão (emitirNotaDaVenda) que já sabe tributar pedidos de verdade.
+export async function fetchPedidosDePagamentos(pagamentoIds = []) {
+  const ids = [...new Set((pagamentoIds || []).filter((x) => x != null))];
+  if (!ids.length) return [];
+  const { data: pagamentos, error: e1 } = await supabase.from('tab_pagamentos').select('id, composicao').in('id', ids);
+  if (e1) throw e1;
+  const pedidoIds = [...new Set((pagamentos || []).flatMap((p) => p.composicao?.pedidos || []))];
+  if (!pedidoIds.length) return [];
+  const { data: pedidos, error: e2 } = await supabase.from('tab_pedidos').select('*').in('id', pedidoIds);
+  if (e2) throw e2;
+  return (pedidos || []).map(dbParaPedido);
 }
 export async function buscarClientePorTelefone(lojaId, telefone) {
   const tel = String(telefone || '').replace(/\D/g, '');

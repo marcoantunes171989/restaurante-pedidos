@@ -8,6 +8,7 @@
  *  4. Conferência de mesa / comanda
  *  5. Pré-conta
  *  6. Comprovante de entrega / retirada
+ *  7. Comprovante de convênio (venda a prazo p/ empresa, 2 vias com assinatura)
  *
  * Fonte única dos layouts do PDV. A Central de Ajuda descreve estes modelos
  * na seção "Cupons térmicos" (pdvDocumentacao.js).
@@ -602,6 +603,66 @@ export function htmlComprovanteEntregaRetirada(ctx = {}) {
   `;
 }
 
+// ─── 7. Comprovante de convênio (venda a prazo p/ empresa conveniada) ────
+// 2 vias: 1ª fica com o cliente, 2ª com o estabelecimento (assinada). O nº do
+// cupom fiscal pode não existir ainda (emissão roda em 2º plano) — por
+// decisão de produto, imprime assim mesmo com "em emissão" e permite
+// reimprimir depois, já com o número certo, pela tela "Convênio".
+export function htmlComprovanteConvenio(ctx = {}) {
+  const {
+    lojaInfo,
+    via = 1,
+    mesa = "",
+    comanda = "",
+    cliente = "",
+    documentoCliente = "",
+    empresaRazaoSocial = "",
+    empresaCnpj = "",
+    itens = [],
+    subtotal = 0,
+    taxaServico = 0,
+    total = 0,
+    numeroCupomFiscal = "",
+    dataHora = new Date(),
+  } = ctx;
+  const linhas = itens.map(linhaItemSimples).join("");
+  return `
+    ${cabecalhoHtml(lojaInfo, [
+      "COMPROVANTE DE CONVÊNIO",
+      via === 2 ? `${esc(via)}ª VIA — FICA NO ESTABELECIMENTO` : `${esc(via)}ª VIA — CLIENTE`,
+    ])}
+    <div class="row"><span>Data/Hora</span><span>${esc(agoraFmt(dataHora))}</span></div>
+    ${mesa ? `<div class="row"><span>Mesa</span><span class="b">${esc(mesa)}</span></div>` : ""}
+    ${comanda ? `<div class="row"><span>Comanda</span><span>${esc(comanda)}</span></div>` : ""}
+    <div class="row"><span>Cliente</span><span class="b">${esc(cliente || "—")}</span></div>
+    ${documentoCliente ? `<div class="row"><span>CPF</span><span>${esc(documentoCliente)}</span></div>` : ""}
+    ${sep()}
+    <div class="row"><span>Empresa conveniada</span><span class="b">${esc(empresaRazaoSocial || "—")}</span></div>
+    ${empresaCnpj ? `<div class="row"><span>CNPJ</span><span>${esc(empresaCnpj)}</span></div>` : ""}
+    ${sep()}
+    <div class="cols"><span class="q">QTD</span><span class="d">DESCRIÇÃO</span><span class="t">TOTAL</span></div>
+    ${sep()}
+    ${linhas || '<div class="c sm mut">Sem itens</div>'}
+    ${blocoFinanceiro({ subtotal, taxaServico, total, labelTotal: "TOTAL EM CONVÊNIO" })}
+    ${sep()}
+    <div class="row"><span>Nº cupom fiscal</span><span class="b">${numeroCupomFiscal ? esc(numeroCupomFiscal) : "em emissão"}</span></div>
+    <div class="box">Este valor vira título a receber da empresa — não é pago agora.</div>
+    <div class="assin">
+      <div class="sm">Confirmo o consumo acima, a débito da empresa indicada.</div>
+      <div class="ln"></div>
+      <div class="sm">Assinatura do cliente</div>
+    </div>
+    ${rodapeMarca()}
+  `;
+}
+
+/** Imprime as 2 vias do comprovante de convênio (1ª cliente, 2ª estabelecimento). */
+export function imprimirComprovanteConvenio(ctx = {}) {
+  const ok1 = abrirCupomTermico("Convênio · 1ª via", htmlComprovanteConvenio({ ...ctx, via: 1 }));
+  setTimeout(() => abrirCupomTermico("Convênio · 2ª via", htmlComprovanteConvenio({ ...ctx, via: 2 })), 400);
+  return ok1;
+}
+
 /** Contexto padrão a partir da conta do PDV. */
 export function montarCtxConta({
   lojaInfo,
@@ -702,4 +763,5 @@ export const CUPONS_TERMICOS = {
   conferencia: "conferencia",
   preConta: "pre_conta",
   entregaRetirada: "entrega_retirada",
+  convenio: "convenio",
 };
