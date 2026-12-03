@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { listarDocumentosFiscais } from "../../../lib/fiscal/notasFiscais";
 import { buscarConfigFiscalVenda, buscarEmitenteFiscal, configVendaParaSelo } from "../../../lib/fiscal/fiscalApi";
 import { emitirNotaDaVenda, dadosDaNotaNoCaixa, tipoDaNota, ambienteNfceDaLoja, ambienteNfeDaLoja, postarApiFiscal, NOTA_VAZIA } from "../../../lib/fiscal/emissaoPdv";
-import { imprimirNotaFiscal } from "../../../lib/fiscal/imprimirNota";
+import { imprimirNotaFiscal, abrirJanelaDeImpressao, fecharJanelaDeImpressao } from "../../../lib/fiscal/imprimirNota";
 import { listarVendasCaixa, vendasDoBalcao, ROTULO_TIPO } from "../../../lib/fiscal/vendaCaixa";
 import { normalizarEntregaNfce } from "../../../lib/fiscal/entregaNfce";
 import { useEnderecoDoPedido } from "../../../hooks/useEnderecoDoPedido";
@@ -19,13 +19,18 @@ const botaoLeve = "inline-flex min-h-11 items-center justify-center rounded-xl b
 const brl = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const dataHora = (iso) => (iso ? new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—");
 
-// Aqui a nota não imprime sozinha: o texto dos botões é diferente do do caixa.
+// Sem impressora marcada em Setor Impressoras, a nota não imprime sozinha aqui (texto do botão
+// pede pra tocar em Imprimir); com ela marcada, sai sozinha igual ao caixa (ver AJUDAS_AUTO).
 const AJUDAS_DA_TELA = {
   nfce: "Cupom fiscal do consumidor. Depois de autorizada, toque em Imprimir nota fiscal.",
   nfe: "Nota para empresa (CNPJ e endereço). Depois de autorizada, toque em Imprimir nota fiscal.",
 };
+const AJUDAS_AUTO = {
+  nfce: "Cupom fiscal do consumidor. Sai sozinho na impressora marcada assim que a SEFAZ autorizar.",
+  nfe: "Nota para empresa (CNPJ e endereço). Sai sozinha na impressora marcada assim que a SEFAZ autorizar.",
+};
 
-function PainelNota({ venda, supabase, nfceDisponivel, nfeDisponivel, entregaConfig, ufEmitente, ocupado, onEmitir }) {
+function PainelNota({ venda, supabase, nfceDisponivel, nfeDisponivel, entregaConfig, ufEmitente, ocupado, onEmitir, autoImprimeNfce = false, autoImprimeNfe = false }) {
   const entregaDisponivel = nfceDisponivel && normalizarEntregaNfce(entregaConfig).ativo;
   // 268: CPF/CNPJ, endereço de entrega etc já digitados no caixa (tab_venda_caixa.nota_caixa) —
   // pré-preenche em vez de abrir tudo em branco e obrigar o operador a digitar de novo.
@@ -36,13 +41,19 @@ function PainelNota({ venda, supabase, nfceDisponivel, nfeDisponivel, entregaCon
   const endereco = useEnderecoDoPedido(supabase, venda.pedidos);
   const tipo = tipoDaNota(nota, { nfceDisponivel, nfeDisponivel });
   const resumo = dadosDoCupom(venda);
+  const ajudas = (tipo === "nfe" ? autoImprimeNfe : autoImprimeNfce) ? AJUDAS_AUTO : AJUDAS_DA_TELA;
 
   const emitir = () => {
     const d = dadosDaNotaNoCaixa(nota, { nfceDisponivel, nfeDisponivel, entregaDisponivel, ufEmitente });
     if (!d.ok) { setErro(d.erro); return; }
     if (d.balcao) { setErro("Escolha NFC-e ou NF-e."); return; }
     setErro("");
-    onEmitir(venda, d);
+    // Mesma trava do caixa (CashierPdv/CentralDoCaixa): só abre a janela AGORA, no clique (senão
+    // o navegador bloqueia o pop-up), quando há impressora marcada "imprime sozinho" p/ este tipo.
+    const vaiAutoImprimir = d.modelo === 55 ? autoImprimeNfe : autoImprimeNfce;
+    const janela = vaiAutoImprimir ? abrirJanelaDeImpressao() : null;
+    if (vaiAutoImprimir && !janela) setErro("Permita pop-ups para a nota imprimir sozinha. Toque em \"Imprimir nota fiscal\" ao final.");
+    onEmitir(venda, d, janela);
   };
 
   return (
@@ -52,7 +63,7 @@ function PainelNota({ venda, supabase, nfceDisponivel, nfeDisponivel, entregaCon
         Pago em: {resumo.pagamentos.map((p) => `${p.forma} ${brl(p.valor)}`).join(" + ")}{resumo.troco > 0 ? ` · troco ${brl(resumo.troco)}` : ""}
       </p>
       <p className="text-[11px] text-[var(--pp-text-muted)]">Itens, valores e forma de pagamento são os do caixa e não podem ser alterados aqui.</p>
-      <PdvNotaFiscalCampos valor={nota} onChange={(v) => { setNota(v); setErro(""); }} permiteBalcao={false} ajudas={AJUDAS_DA_TELA} nfceDisponivel={nfceDisponivel} nfeDisponivel={nfeDisponivel}
+      <PdvNotaFiscalCampos valor={nota} onChange={(v) => { setNota(v); setErro(""); }} permiteBalcao={false} ajudas={ajudas} nfceDisponivel={nfceDisponivel} nfeDisponivel={nfeDisponivel}
         entregaDisponivel={entregaDisponivel} entregaConfig={entregaConfig} pedidoDeEntrega={/entreg/i.test(venda.mesa || "")}
         pedidoComEndereco={endereco ? { endereco, cliente: "" } : null} />
       {erro && <p role="alert" className="mt-2 text-[12px] font-semibold text-[#C81E4A]" data-testid="erro-nota">{erro}</p>}
@@ -63,7 +74,7 @@ function PainelNota({ venda, supabase, nfceDisponivel, nfeDisponivel, entregaCon
   );
 }
 
-export default function VendasSemNotaFiscal({ supabase, lojaInfo, orders = [], produtos = [], formasPagamento = [], ctxFiscal = {} }) {
+export default function VendasSemNotaFiscal({ supabase, lojaInfo, orders = [], produtos = [], formasPagamento = [], ctxFiscal = {}, impressoras = [] }) {
   const lojaId = lojaInfo?.id ?? null;
   const [periodo, setPeriodo] = useState("7");
   const [ini, setIni] = useState("");
@@ -98,8 +109,14 @@ export default function VendasSemNotaFiscal({ supabase, lojaInfo, orders = [], p
   const nfceDisponivel = !!ambienteNfceDaLoja(fiscal.emitente);
   const nfeDisponivel = !!ambienteNfeDaLoja(fiscal.emitente);
   const emissaoLigada = nfceDisponivel || nfeDisponivel;
+  // Mesma trava do caixa (CashierPdv.jsx/CentralDoCaixa.jsx): só sai sozinha quando há impressora
+  // ATIVA marcada "imprime sozinho" em Setor Impressoras p/ aquele tipo de documento.
+  const impressoraNfce = impressoras.find((i) => i.ativo !== false && i.imprimeNfce);
+  const autoImprimeNfce = !!impressoraNfce && impressoraNfce.impressaoAuto !== false;
+  const impressoraNfe = impressoras.find((i) => i.ativo !== false && i.imprimeNfe);
+  const autoImprimeNfe = !!impressoraNfe && impressoraNfe.impressaoAuto !== false;
 
-  const emitir = useCallback(async (venda, nota) => {
+  const emitir = useCallback(async (venda, nota, janela = null) => {
     setOcupado(true); setResultado(null);
     try {
       const n = await emitirNotaDaVenda({
@@ -112,8 +129,18 @@ export default function VendasSemNotaFiscal({ supabase, lojaInfo, orders = [], p
       if (n.estado === "fora") setResultado({ ok: false, texto: "A emissão de notas está desligada neste ambiente." });
       else setResultado({ ok, documentoId: ok ? n.documentoId : null, texto: [n.titulo, n.detalhe].filter(Boolean).join(": ") + (existe && n.estado !== "autorizada" ? " A nota está em Notas emitidas." : "") });
       if (existe) { setAbertaId(null); setRecarga((r) => r + 1); }
+      // Autorizada/contingência: imprime sozinha na janela já aberta no clique; qualquer outro
+      // resultado (rejeitada, erro) fecha a janela em branco — o operador ainda pode imprimir
+      // depois pelo botão "Imprimir nota fiscal" se a nota existir.
+      if (janela) {
+        if (ok && n.documentoId) {
+          imprimirNotaFiscal({ documentoId: n.documentoId, buscar: (corpo) => postarApiFiscal(supabase, corpo), janela, segundaViaNaoFiscal: {} })
+            .then((r) => { if (!r.ok) setResultado((x) => (x ? { ...x, texto: r.erro } : x)); });
+        } else fecharJanelaDeImpressao(janela);
+      }
     } catch {
       setResultado({ ok: false, texto: "Não foi possível emitir agora. Tente de novo." });
+      fecharJanelaDeImpressao(janela);
     } finally { setOcupado(false); }
   }, [supabase, fiscal, produtos, formasPagamento, ctxFiscal]);
 
@@ -172,7 +199,7 @@ export default function VendasSemNotaFiscal({ supabase, lojaInfo, orders = [], p
                 {!v.registrada && <p className="mt-1.5 text-[12px] text-[#8A5200]" data-testid="venda-sem-registro">Venda sem o registro do fechamento (anterior a esta versão ou não guardada): sem os valores cobrados, não é possível emitir a nota por aqui.</p>}
                 {aberta && (
                   <PainelNota venda={v} supabase={supabase} nfceDisponivel={nfceDisponivel} nfeDisponivel={nfeDisponivel} entregaConfig={fiscal.config?.entregaNfce}
-                    ufEmitente={fiscal.emitente?.uf} ocupado={ocupado} onEmitir={emitir} />
+                    ufEmitente={fiscal.emitente?.uf} ocupado={ocupado} onEmitir={emitir} autoImprimeNfce={autoImprimeNfce} autoImprimeNfe={autoImprimeNfe} />
                 )}
               </li>
             );

@@ -6,10 +6,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // A emissão pelo caixa só liga com esta variável (build). Ligada AQUI, antes de carregar a tela: o teste não pode depender do .env.local
 // de quem roda (no GitHub a variável não existe e a emissão nem era tentada).
 vi.stubEnv("VITE_FISCAL_EMISSAO_PDV", "true");
+vi.mock("qrcode", () => ({ default: { toDataURL: async () => "data:image/png;base64,AAAA" } }));
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let root, el;
-afterEach(() => { act(() => root?.unmount()); el?.remove(); root = el = null; });
+afterEach(() => { act(() => root?.unmount()); el?.remove(); root = el = null; vi.restoreAllMocks(); });
 const esperar = (ms = 40) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
 const q = (id) => el.querySelector(`[data-testid="${id}"]`);
 const clicar = async (alvo) => act(async () => { alvo.click(); });
@@ -42,11 +43,11 @@ function banco({ documentos = [], registros = [], reservas = [], semMigracao = f
   };
 }
 
-async function montar({ orders = [], ...opcoes }) {
+async function montar({ orders = [], impressoras = [], ...opcoes }) {
   const { default: VendasSemNotaFiscal } = await import("./VendasSemNotaFiscal.jsx");
   const supabase = banco(opcoes);
   el = document.createElement("div"); document.body.appendChild(el); root = createRoot(el);
-  await act(async () => root.render(<VendasSemNotaFiscal supabase={supabase} lojaInfo={{ id: 9, nome: "Burger Station" }} orders={orders} produtos={PRODUTOS} formasPagamento={FORMAS} ctxFiscal={CTX} />));
+  await act(async () => root.render(<VendasSemNotaFiscal supabase={supabase} lojaInfo={{ id: 9, nome: "Burger Station" }} orders={orders} produtos={PRODUTOS} formasPagamento={FORMAS} ctxFiscal={CTX} impressoras={impressoras} />));
   await esperar(80);
 }
 const digitar = async (input, v) => act(async () => {
@@ -120,5 +121,38 @@ describe("Venda Balcão (tela)", () => {
   it("sem a migration 208: avisa", async () => {
     await montar({ orders: [PEDIDO("PED-A")], semMigracao: true });
     expect(q("vsn-sem-registro").textContent).toMatch(/208/);
+  });
+  it("com impressora marcada para NFC-e em Setor Impressoras: imprime sozinha, sem precisar tocar em Imprimir nota fiscal", async () => {
+    const DANFE = { numero: 4, serie: 1, chave: "3".repeat(44), urlChave: "https://www.nfce.fazenda.sp.gov.br/consulta", dhEmi: agoraISO(), homologacao: true, qrCode: "https://qr", emitente: { cnpj: "44422195000133", nome: "Burger Station", endereco: "Rua A, 1" }, itens: [{ cProd: "45", xProd: "X-Salada", qCom: 2, uCom: "UN", vUnCom: 26.4, vProd: 52.8 }], totais: { qtdItens: 1, vProd: 52.8, vNF: 58.08 }, pagamentos: [{ tPag: "17", vPag: 58.08 }], troco: 0, protocolo: { nProt: "135", dhRecbto: agoraISO() }, consumidor: null };
+    let abertas = 0;
+    const janela = { escritos: [], closed: false, document: { write(h) { janela.escritos.push(h); }, open() {}, close() {} }, close() { janela.closed = true; } };
+    vi.spyOn(window, "open").mockImplementation(() => { abertas += 1; return janela; });
+    globalThis.fetch = vi.fn(async (url, init) => {
+      const b = JSON.parse(init.body);
+      if (b.acao === "danfe") return { status: 200, json: async () => ({ ok: true, modelo: 65, danfe: DANFE }) };
+      return { status: 200, json: async () => ({ ok: true, situacao: "autorizada", numero: 4 }) };
+    });
+    await montar({ orders: [PEDIDO("PED-A")], registros: [REGISTRO("PED-A")], impressoras: [{ id: 1, nome: "Caixa 01", ativo: true, imprimeNfce: true, impressaoAuto: true }] });
+    await clicar(q("btn-abrir-emissao"));
+    await clicar(q("btn-emitir-venda"));
+    await esperar(400);
+    // 2 janelas: a NFC-e em si (reaproveita a janela aberta no clique) + a 2ª via "cupom não
+    // fiscal" com assinatura, aberta em sequência — mesmo padrão do caixa.
+    expect(abertas).toBe(2);
+    expect(q("resultado-emissao").textContent).toMatch(/NFC-e nº 4 autorizada/);
+    const html = janela.escritos.join("");
+    expect(html).toContain("window.print()");
+    expect(janela.closed).toBe(false);
+  });
+  it("sem impressora marcada: não abre janela nenhuma — continua precisando tocar em Imprimir nota fiscal", async () => {
+    let abertas = 0;
+    vi.spyOn(window, "open").mockImplementation(() => { abertas += 1; return null; });
+    globalThis.fetch = vi.fn(async () => ({ status: 200, json: async () => ({ ok: true, situacao: "autorizada", numero: 4 }) }));
+    await montar({ orders: [PEDIDO("PED-A")], registros: [REGISTRO("PED-A")], impressoras: [] });
+    await clicar(q("btn-abrir-emissao"));
+    await clicar(q("btn-emitir-venda"));
+    await esperar(300);
+    expect(abertas).toBe(0);
+    expect(q("btn-imprimir-nota")).not.toBeNull();
   });
 });
