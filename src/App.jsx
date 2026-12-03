@@ -3377,8 +3377,13 @@ export default function RestaurantePedidoApp() {
     return local;
   }
   async function editarImpressoraCadastro(id, dados) {
+    const anterior = impressoras.find((i) => i.id === id);
     setImpressoras((cur) => cur.map((i) => i.id === id ? { ...i, ...dados } : i));
-    if (dbReady) try { await atualizarImpressora(id, dados); } catch (e) { notify("error", "Erro ao salvar impressora: " + (e.message || e)); throw e; }
+    if (dbReady) try { await atualizarImpressora(id, dados); } catch (e) {
+      if (anterior) setImpressoras((cur) => cur.map((i) => i.id === id ? anterior : i)); // o banco recusou: desfaz o otimista (ex.: checkbox marcado sem ter salvo)
+      notify("error", "Erro ao salvar impressora: " + (e.message || e));
+      throw e;
+    }
   }
   async function removerImpressoraCadastro(id) {
     setImpressoras((cur) => cur.filter((i) => i.id !== id));
