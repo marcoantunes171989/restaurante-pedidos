@@ -36,7 +36,7 @@ export const HERO = {
     { label: "100% em nuvem", icon: "cloud" },
     { label: "Celular, tablet e computador", icon: "globe" },
     { label: "NFC-e e NF-e na venda", icon: "receipt" },
-    { label: "Atendimento pelo WhatsApp", icon: "messageCircle" },
+    { label: "Atendimento no WhatsApp com IA", icon: "messageCircle" },
   ],
   // Foto de fundo do cabeçalho (ambiente, mantida a pedido).
   bg: "/img/landing/hero-mockup-operacao.webp",
@@ -152,6 +152,7 @@ export const RECURSOS_PRODUTO = {
     { icon: "barChart3", titulo: "Relatórios gerenciais", desc: "Relatórios de todos os processos: vendas e margem, mesas e comandas, estoque, clientes, permanência, satisfação, financeiro, fidelidade, notas fiscais e auditoria." },
     { icon: "receiptText", titulo: "NFC-e e NF-e na venda", desc: "A nota é emitida automaticamente ao finalizar a venda, conforme a configuração da loja. Cancelamento, XMLs e cadastros tributários no mesmo sistema." },
     { icon: "wallet", titulo: "Financeiro e caixa", desc: "Fechamento de caixa, sangrias e suprimentos, lançamentos, contas a pagar e contas a receber." },
+    { icon: "messageCircle", titulo: "Atendimento no WhatsApp com IA", desc: "O cliente recebe o status do pedido e tira dúvidas pelo WhatsApp, com respostas automáticas por inteligência artificial.", selo: "Novidade" },
     { icon: "bot", titulo: "Copiloto de gestão", desc: "Pergunte sobre vendas, produtos e estoque da loja e receba a resposta a partir dos dados do sistema.", selo: "A partir do plano Profissional" },
     { icon: "shieldCheck", titulo: "Usuários e permissões", desc: "Defina acessos por função e mantenha cada equipe focada no que precisa executar." },
   ],
@@ -181,11 +182,11 @@ export const FISCAL = {
   observacao: "A emissão segue a configuração fiscal de cada loja (certificado digital e dados do emitente). A NF-e está disponível para estabelecimentos de São Paulo.",
 };
 
-// Anúncio de recurso futuro (pedido do responsável em 29/11/2026).
+// Anúncio de recurso futuro (pedido do responsável em 03/12/2026: só iFood no anúncio).
 export const EM_BREVE = {
   selo: "Em breve",
-  titulo: "Integração com iFood e 99Food",
-  desc: "Os pedidos dos aplicativos de delivery integrados à operação do Pedido Prime.",
+  titulo: "Integração com iFood",
+  desc: "Os pedidos do iFood integrados à operação do Pedido Prime.",
 };
 
 export const EXPERIENCIA_POR_PERFIL = {
@@ -214,7 +215,7 @@ export const FAQ = {
     { pergunta: "Os pedidos podem ser separados entre cozinha e bar?", resposta: "Sim. Produtos podem ser vinculados a setores de produção, permitindo organizar filas de cozinha e bar e direcionar impressões para cada setor configurado." },
     { pergunta: "O Pedido Prime possui cardápio digital e QR Code?", resposta: "Sim. O projeto inclui cardápio público, acesso por QR Code e experiências para tablet e smartphone, integradas ao fluxo de pedidos do estabelecimento." },
     { pergunta: "O Pedido Prime emite nota fiscal?", resposta: "Sim. A NFC-e e a NF-e são emitidas a partir da venda, de forma automática, conforme a configuração da loja. O sistema também faz cancelamento, guarda os XMLs (com envio por e-mail e WhatsApp) e, se a SEFAZ estiver fora do ar, emite em contingência e reenvia sozinho. A NF-e está disponível para estabelecimentos de São Paulo." },
-    { pergunta: "Há integração com iFood e 99Food?", resposta: "Está em desenvolvimento e chega em breve. Fale com um consultor para saber mais." },
+    { pergunta: "Há integração com iFood?", resposta: "Está em desenvolvimento e chega em breve. Fale com um consultor para saber mais." },
     { pergunta: "Há recursos para relacionamento e fidelização?", resposta: "Sim. A plataforma reúne cadastro e histórico de clientes, CRM, promoções, cupons e programa de fidelidade com regras de pontos e recompensas." },
     { pergunta: "Como funcionam implantação, suporte e valores?", resposta: "A equipe realiza uma apresentação inicial para entender estrutura, quantidade de pontos de atendimento, setores e recursos necessários. A partir desse diagnóstico, orienta a configuração, implantação e proposta comercial mais adequadas." },
   ],
