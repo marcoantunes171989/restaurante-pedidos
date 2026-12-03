@@ -38,7 +38,7 @@ function supabaseCom(emitenteNoBanco) {
 }
 const EMIT_BANCO_HML = { id: 1, loja_id: 9, nfce_habilitada: true, nfe_habilitada: false, nfce_ambiente: "homologacao", crt: "1", uf: "SP", razao_social: "Burger Teste Ltda", inscricao_estadual: "110042490114", cep: "01001000", logradouro: "Rua das Flores", numero: "100", bairro: "Centro", municipio: "São Paulo", codigo_municipio_ibge: "3550308", nfce_serie: 1 };
 
-async function fecharConta({ emitenteFiscal, supabase, fetchFn, baixaRetorno }) {
+async function fecharConta({ emitenteFiscal, supabase, fetchFn, baixaRetorno, impressoras = [] }) {
   const { default: CashierPdv } = await import("./CashierPdv.jsx");
   globalThis.fetch = fetchFn || (async (url, init) => { chamadas.push(`fetch:${url}:${JSON.parse(init.body).acao}`); return { status: 200, json: async () => ({ ok: true, situacao: "autorizada", numero: 7 }) }; });
   el = document.createElement("div"); document.body.appendChild(el);
@@ -46,7 +46,7 @@ async function fecharConta({ emitenteFiscal, supabase, fetchFn, baixaRetorno }) 
   const baixas = [];
   await act(async () => root.render(<CashierPdv orders={ORDERS} formasPagamento={[{ id: 1, nome: "Dinheiro", tipo: "dinheiro", active: true }, { id: 4, nome: "PIX", tipo: "pix", active: true }]}
     lojaInfo={{ id: 9, nome: "Burger Station" }} currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={{ id: 1 }}
-    products={PRODUTOS} emitenteFiscal={emitenteFiscal} ctxFiscal={CTX} configFiscalVenda={CONFIG} supabase={supabase}
+    products={PRODUTOS} emitenteFiscal={emitenteFiscal} ctxFiscal={CTX} configFiscalVenda={CONFIG} supabase={supabase} impressoras={impressoras}
     baixarComandas={async (...a) => { baixas.push(a); return baixaRetorno === undefined ? { alertas: [] } : baixaRetorno === "recusada" ? undefined : baixaRetorno; }} />));
   await esperar(50);
   const btn = (txt) => [...el.querySelectorAll("button")].find((b) => (b.textContent || "").trim() === txt);
@@ -259,6 +259,71 @@ describe("PDV: visualizar o DANFE/cupom sob demanda (não abre sozinho)", () => 
   it("loja sem emissão ligada: nem abre a janela", async () => {
     await fecharConta({ emitenteFiscal: { lojaId: 9, nfceHabilitada: true, nfceAmbiente: "simulacao" }, supabase: supabaseCom({ ...EMIT_BANCO_HML, nfce_ambiente: "simulacao" }) });
     expect(abertas).toBe(0);
+  });
+});
+
+// Setor Impressoras aceita mais de uma impressora marcada "imprime sozinho" por tipo de documento
+// (não só uma): cada uma marcada recebe a sua própria cópia da NFC-e, automaticamente.
+describe("PDV: mais de uma impressora marcada para NFC-e", () => {
+  const emit = () => ({ ...EMIT_COMPLETO, lojaId: 9, nfceHabilitada: true, nfeHabilitada: false, nfceAmbiente: "homologacao" });
+  const DANFE = { numero: 7, serie: 1, chave: "3".repeat(44), urlChave: "https://www.nfce.fazenda.sp.gov.br/consulta", dhEmi: "2026-11-20T15:00:00Z", homologacao: true, qrCode: "https://qr", emitente: { cnpj: "44422195000133", nome: "Burger Station", endereco: "Rua A, 1" },
+    itens: [{ cProd: "45", xProd: "X-Salada", qCom: 2, uCom: "UN", vUnCom: 25.9, vProd: 51.8 }], totais: { qtdItens: 1, vProd: 51.8, vNF: 56.98 }, pagamentos: [{ tPag: "01", vPag: 56.98 }], troco: 0, protocolo: { nProt: "135", dhRecbto: "2026-11-20T15:00:05Z" }, consumidor: null };
+  const resposta = (emissao) => async (url, init) => {
+    const b = JSON.parse(init.body); chamadas.push(`fetch:${url}:${b.acao}`);
+    if (b.acao === "danfe") return { status: 200, json: async () => ({ ok: true, modelo: 65, danfe: DANFE }) };
+    return { status: 200, json: async () => emissao };
+  };
+  let janelasAbertas;
+  beforeEach(() => {
+    janelasAbertas = [];
+    vi.spyOn(window, "open").mockImplementation(() => {
+      const j = { escritos: [], closed: false, document: { write(h) { j.escritos.push(h); }, open() {}, close() {} }, close() { j.closed = true; } };
+      janelasAbertas.push(j);
+      return j;
+    });
+  });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("2 impressoras marcadas (NFC-e): abrem 2 janelas no clique e as 2 recebem a nota, sem precisar de 'Sim, visualizar'", async () => {
+    const impressoras = [
+      { id: 1, nome: "Caixa 01", ativo: true, imprimeNfce: true, impressaoAuto: true },
+      { id: 2, nome: "Caixa 02", ativo: true, imprimeNfce: true, impressaoAuto: true },
+    ];
+    await fecharConta({ emitenteFiscal: emit(), supabase: supabaseCom(EMIT_BANCO_HML), fetchFn: resposta({ ok: true, situacao: "autorizada", numero: 7 }), impressoras });
+    // 2 das 3 primeiras janelas são as cópias da NFC-e (a 3ª é a 2ª via "cupom não fiscal").
+    expect(janelasAbertas.length).toBeGreaterThanOrEqual(2);
+    expect(chamadas).toContain("fetch:/api/fiscal-emitir:danfe");
+    const comDanfe = janelasAbertas.filter((j) => j.escritos.join("").includes("Documento Auxiliar da Nota Fiscal de Consumidor Eletrônica"));
+    expect(comDanfe).toHaveLength(2);
+    comDanfe.forEach((j) => { expect(j.escritos.join("")).toContain("window.print()"); expect(j.closed).toBe(false); });
+  });
+
+  it("uma das 2 impressoras com pop-up bloqueado: a outra ainda imprime normalmente", async () => {
+    const impressoras = [
+      { id: 1, nome: "Caixa 01", ativo: true, imprimeNfce: true, impressaoAuto: true },
+      { id: 2, nome: "Caixa 02", ativo: true, imprimeNfce: true, impressaoAuto: true },
+    ];
+    let chamada = 0;
+    vi.spyOn(window, "open").mockImplementation(() => {
+      chamada += 1;
+      if (chamada === 1) return null; // navegador bloqueou a 1ª
+      const j = { escritos: [], closed: false, document: { write(h) { j.escritos.push(h); }, open() {}, close() {} }, close() { j.closed = true; } };
+      janelasAbertas.push(j);
+      return j;
+    });
+    await fecharConta({ emitenteFiscal: emit(), supabase: supabaseCom(EMIT_BANCO_HML), fetchFn: resposta({ ok: true, situacao: "autorizada", numero: 7 }), impressoras });
+    const comDanfe = janelasAbertas.filter((j) => j.escritos.join("").includes("Documento Auxiliar da Nota Fiscal de Consumidor Eletrônica"));
+    expect(comDanfe).toHaveLength(1);
+  });
+
+  it("rejeitada pela SEFAZ: as 2 janelas abertas no clique são fechadas em branco (nenhuma fica pendurada)", async () => {
+    const impressoras = [
+      { id: 1, nome: "Caixa 01", ativo: true, imprimeNfce: true, impressaoAuto: true },
+      { id: 2, nome: "Caixa 02", ativo: true, imprimeNfce: true, impressaoAuto: true },
+    ];
+    await fecharConta({ emitenteFiscal: emit(), supabase: supabaseCom(EMIT_BANCO_HML), fetchFn: resposta({ ok: false, situacao: "rejeitada", cStat: 373, xMotivo: "Rejeição: teste" }), impressoras });
+    expect(janelasAbertas.length).toBe(2);
+    janelasAbertas.forEach((j) => expect(j.closed).toBe(true));
   });
 });
 

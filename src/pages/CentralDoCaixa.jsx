@@ -17,7 +17,7 @@ import { registrarVendaCaixa } from "../lib/fiscal/vendaCaixa";
 import { enderecoEmLinha } from "../lib/enderecoEntrega";
 import { useEnderecoDoPedido } from "../hooks/useEnderecoDoPedido";
 import PdvNotaFiscalCampos from "./pdv/PdvNotaFiscalCampos";
-import { imprimirNotaFiscal as imprimirDanfe, abrirJanelaDeImpressao, fecharJanelaDeImpressao } from "../lib/fiscal/imprimirNota";
+import { imprimirNotaFiscal as imprimirDanfe, abrirJanelaDeImpressao, fecharJanelasDeImpressao } from "../lib/fiscal/imprimirNota";
 import { imprimirComprovanteConvenio } from "./pdv/pdvCuponsTermicos";
 import { ehAdministrador, TELAS_EXTERNAS_FISCAIS } from "../lib/telasExternasFiscais";
 import { vincularNotaAoTituloConvenio } from "../lib/supabase";
@@ -159,8 +159,8 @@ export default function CentralDoCaixa({
   // tituloConvenioId (260): quando a venda tem parcela de Convênio, vincula a nota
   // emitida ao título — a NF-e consolidada do fechamento usa isso pra excluir essa
   // venda (já tributada individualmente) e só referenciá-la, evitando bitributação.
-  function emitirNotaDaConta(o, dadosNota, notaCx = { modelo: 65, cpf: "", destinatario: null }, janela = null, tituloConvenioId = null) {
-    if (!supabase) { fecharJanelaDeImpressao(janela); return; }
+  function emitirNotaDaConta(o, dadosNota, notaCx = { modelo: 65, cpf: "", destinatario: null }, janelas = [], tituloConvenioId = null) {
+    if (!supabase) { fecharJanelasDeImpressao(janelas); return; }
     const rotulo = String(o.table || "Conta").split(" · ")[0];
     const marca = `${o.id}-${Date.now()}`;
     const atualizar = (nota) => setNotaAviso((cur) => (cur && cur.marca === marca ? { ...cur, nota } : cur));
@@ -174,17 +174,17 @@ export default function CentralDoCaixa({
         if (tituloConvenioId && n?.documentoId && ["autorizada", "contingencia"].includes(n.estado)) {
           vincularNotaAoTituloConvenio(tituloConvenioId, n.documentoId).catch(() => {});
         }
-        // Autorizada (ou em contingência): imprime a NFC-e na hora, na janela aberta no clique de pagar. Outro resultado: fecha a janela.
-        if (janela && n?.documentoId && ["autorizada", "contingencia"].includes(n.estado)) {
+        // Autorizada (ou em contingência): imprime a NFC-e na hora, na(s) janela(s) aberta(s) no clique de pagar. Outro resultado: fecha.
+        if (janelas.some(Boolean) && n?.documentoId && ["autorizada", "contingencia"].includes(n.estado)) {
           imprimirDanfe({
-            documentoId: n.documentoId, janela, buscar: (corpo) => postarApiFiscal(supabase, corpo),
+            documentoId: n.documentoId, janelas, buscar: (corpo) => postarApiFiscal(supabase, corpo),
             extras: extrasDoCupomFiscal(o),
             segundaViaNaoFiscal: { cliente: { nome: o?.customer || "", telefone: o?.clienteTelefone || "" } },
           })
             .then((r) => { if (!r.ok) atualizar({ ...n, detalhe: r.erro }); });
-        } else fecharJanelaDeImpressao(janela);
+        } else fecharJanelasDeImpressao(janelas);
       })
-      .catch(() => { atualizar({ estado: "erro", titulo: "Nota fiscal pendente", detalhe: "Veja em Notas emitidas." }); fecharJanelaDeImpressao(janela); });
+      .catch(() => { atualizar({ estado: "erro", titulo: "Nota fiscal pendente", detalhe: "Veja em Notas emitidas." }); fecharJanelasDeImpressao(janelas); });
   }
 
   async function imprimirNota(nota) {
@@ -198,12 +198,11 @@ export default function CentralDoCaixa({
   const nfeNaLoja = EMISSAO_FISCAL_PDV_ATIVA && !!supabase && !!ambienteNfeDaLoja(emitenteFiscal);
   const entregaNaLoja = nfceNaLoja && normalizarEntregaNfce(configFiscalVenda?.entregaNfce).ativo;
   // Mesma regra do PDV principal (CashierPdv.jsx): só sai sozinha (sem precisar abrir o PDF p/
-  // imprimir manualmente) quando há uma impressora ATIVA marcada "imprime sozinho" em Setor
-  // Impressoras p/ aquele tipo de documento — sem isso, nada muda (fica como já era).
-  const impressoraNfce = impressoras.find((i) => i.ativo !== false && i.imprimeNfce);
-  const autoImprimeNfce = !!impressoraNfce && impressoraNfce.impressaoAuto !== false;
-  const impressoraNfe = impressoras.find((i) => i.ativo !== false && i.imprimeNfe);
-  const autoImprimeNfe = !!impressoraNfe && impressoraNfe.impressaoAuto !== false;
+  // imprimir manualmente) quando há impressora(s) ATIVA(s) marcada(s) "imprime sozinho" em Setor
+  // Impressoras p/ aquele tipo de documento — sem isso, nada muda (fica como já era). Mais de uma
+  // marcada: uma cópia por impressora.
+  const impressorasNfce = impressoras.filter((i) => i.ativo !== false && i.imprimeNfce && i.impressaoAuto !== false);
+  const impressorasNfe = impressoras.filter((i) => i.ativo !== false && i.imprimeNfe && i.impressaoAuto !== false);
   const [confirmacao, setConfirmacao] = useState(null); // { o, linhas, total }
   const [notaCaixa, setNotaCaixa] = useState(NOTA_VAZIA);
   const [erroConfirmacao, setErroConfirmacao] = useState("");
@@ -235,9 +234,10 @@ export default function CentralDoCaixa({
     // há impressora marcada "imprime sozinho" em Setor Impressoras p/ este tipo — igual ao PDV
     // principal. Sem impressora marcada, não abre nada: a nota sai normal e o operador imprime
     // depois pela tela de notas emitidas, como já era antes desta configuração existir.
-    const vaiAutoImprimirNota = notaCx.balcao !== true && (notaCx.modelo === 55 ? autoImprimeNfe : autoImprimeNfce);
-    const janelaNota = vaiAutoImprimirNota ? abrirJanelaDeImpressao() : null;
-    if (vaiAutoImprimirNota && !janelaNota) {
+    const impressorasAlvoNota = notaCx.balcao !== true ? (notaCx.modelo === 55 ? impressorasNfe : impressorasNfce) : [];
+    const vaiAutoImprimirNota = impressorasAlvoNota.length > 0;
+    const janelasNota = vaiAutoImprimirNota ? impressorasAlvoNota.map(() => abrirJanelaDeImpressao()) : [];
+    if (vaiAutoImprimirNota && !janelasNota.some(Boolean)) {
       setNotaAviso({ marca: `${o.id}-${Date.now()}`, rotulo: String(o.table || "Conta").split(" · ")[0], nota: { estado: "erro", titulo: "Permita pop-ups para a nota imprimir sozinha", detalhe: "Emita/imprima pela tela de Notas Emitidas." } });
     }
     let janelaEmUso = false;
@@ -261,7 +261,7 @@ export default function CentralDoCaixa({
             if (!r.ok && balcao) setNotaAviso({ marca, rotulo, nota: { estado: "erro", titulo: "Venda paga, mas não guardada para emitir depois", detalhe: r.erro } });
           });
         }
-        if (!balcao) { janelaEmUso = true; emitirNotaDaConta(o, dadosNota, notaCx, janelaNota, temConvenio ? baixa.tituloConvenioId : null); }
+        if (!balcao) { janelaEmUso = true; emitirNotaDaConta(o, dadosNota, notaCx, janelasNota, temConvenio ? baixa.tituloConvenioId : null); }
         // Convênio: sempre imprime as 2 vias (recibo com assinatura) — além da NFC-e/NF-e
         // individual quando ela saiu agora, ou "em emissão" quando a venda ficou Venda Balcão.
         if (temConvenio) {
@@ -280,7 +280,7 @@ export default function CentralDoCaixa({
         setContaCheckout((cur) => (cur && cur.id === o.id ? null : cur));
       }
     } catch { /* feedback já tratado no backend */ }
-    if (!janelaEmUso) fecharJanelaDeImpressao(janelaNota); // pagamento recusado ou sem nota: não deixa janela em branco
+    if (!janelaEmUso) fecharJanelasDeImpressao(janelasNota); // pagamento recusado ou sem nota: não deixa janela(s) em branco
     pagandoIdsRef.current.delete(o.id);
     setPagando(null);
     setConfirmacao(null);

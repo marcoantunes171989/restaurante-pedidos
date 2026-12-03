@@ -68,24 +68,22 @@ export default function SetorImpressorasAdmin({
   const categoriasVinculadas = (id) => categorias.filter((c) => String(c.impressoraId) === String(id)).length;
   const produtosVinculados = (id) => produtos.filter((p) => String(p.impressoraId) === String(id)).length;
 
-  // Impressão automática de documentos fiscais/balcão (migration 241): uma impressora
-  // ATIVA por loja marcada para cada documento. Trocar a marcação desliga a anterior.
+  // Impressão automática de documentos fiscais/balcão (migration 241, agora aceitando mais de
+  // uma impressora por documento): cada impressora ATIVA marcada pra um tipo recebe a sua própria
+  // cópia, impressa sozinha, assim que a venda fecha — útil com mais de um caixa/estação com
+  // impressora própria. Marcar/desmarcar uma não mexe nas outras.
   const DOCUMENTOS_AUTO = [
-    { campo: "imprimeNfce", rotulo: "NFC-e", dica: "Impressora que imprime sozinha a NFC-e quando a SEFAZ autoriza a venda." },
-    { campo: "imprimeNfe", rotulo: "NF-e", dica: "Impressora que imprime sozinha a NF-e quando a SEFAZ autoriza a venda." },
-    { campo: "imprimeVendaBalcao", rotulo: "Venda Balcão", dica: "Impressora que imprime sozinha o cupom do cliente nas vendas sem nota fiscal." },
+    { campo: "imprimeNfce", rotulo: "NFC-e", dica: "Impressoras que imprimem sozinhas a NFC-e (uma cópia cada) quando a SEFAZ autoriza a venda." },
+    { campo: "imprimeNfe", rotulo: "NF-e", dica: "Impressoras que imprimem sozinhas a NF-e (uma cópia cada) quando a SEFAZ autoriza a venda." },
+    { campo: "imprimeVendaBalcao", rotulo: "Venda Balcão", dica: "Impressoras que imprimem sozinhas o cupom do cliente (uma cópia cada) nas vendas sem nota fiscal." },
   ];
-  const impressoraAtivaDoCampo = (campo) => lista.find((i) => i.ativo !== false && i[campo]);
+  const impressorasAtivasDoCampo = (campo) => lista.filter((i) => i.ativo !== false && i[campo]);
 
-  async function definirImpressoraFiscal(campo, novoIdTexto) {
-    const novoId = novoIdTexto ? Number(novoIdTexto) : null;
-    const atual = impressoraAtivaDoCampo(campo);
-    if ((atual?.id ?? null) === novoId) return;
-    setSalvandoFiscal(campo);
+  async function alternarImpressoraFiscal(campo, imp) {
+    setSalvandoFiscal(`${campo}:${imp.id}`);
     try {
-      if (atual) await api?.editar(atual.id, { [campo]: false });
-      if (novoId != null) await api?.editar(novoId, { [campo]: true });
-      aviso("ok", novoId != null ? "Impressão automática configurada." : "Impressão automática desligada — volta a ser manual.");
+      await api?.editar(imp.id, { [campo]: !imp[campo] });
+      aviso("ok", !imp[campo] ? "Impressão automática configurada." : "Impressora removida desta impressão automática.");
     } catch (e) {
       aviso("erro", e?.message || "Não foi possível salvar a impressora automática.");
     } finally {
@@ -324,32 +322,38 @@ export default function SetorImpressorasAdmin({
       <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1, 46, 70,0.05)]">
         <h4 className="page-title text-base font-semibold text-[var(--pp-text)]">Impressão automática de NFC-e, NF-e e Venda Balcão</h4>
         <p className="text-xs text-[var(--pp-text-muted)]">
-          Escolha qual impressora cadastrada recebe cada documento assim que a venda é fechada no caixa — sem precisar clicar em
-          &quot;Imprimir&quot;. Escolher &quot;Nenhuma (manual)&quot; mantém o comportamento de sempre: o operador imprime pelo botão na tela de sucesso.
-          Cada documento usa no máximo uma impressora ativa por vez; a impressora também precisa estar com
-          &quot;Impressão automática&quot; ligada (toggle do cadastro).
+          Marque, para cada documento, qual(is) impressora(s) cadastrada(s) recebem a venda assim que ela fecha no caixa — sem
+          precisar clicar em &quot;Imprimir&quot;. Pode marcar mais de uma: cada impressora marcada recebe a sua própria cópia, útil
+          com mais de um caixa/estação com impressora própria. Sem nenhuma marcada, mantém o comportamento de sempre: o operador
+          imprime pelo botão na tela de sucesso. A impressora também precisa estar com &quot;Impressão automática&quot; ligada
+          (toggle do cadastro).
         </p>
         {lista.length === 0 ? (
           <p className="mt-4 text-sm text-[var(--pp-text-muted)]">Cadastre uma impressora acima para liberar esta configuração.</p>
         ) : (
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             {DOCUMENTOS_AUTO.map((d) => {
-              const atual = impressoraAtivaDoCampo(d.campo);
+              const marcadas = new Set(impressorasAtivasDoCampo(d.campo).map((i) => i.id));
               return (
                 <div key={d.campo} className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
                   <p className="text-sm font-semibold text-[var(--pp-text)]">{d.rotulo}</p>
                   <p className="mt-0.5 text-[11px] leading-4 text-[var(--pp-text-muted)]">{d.dica}</p>
-                  <select
-                    value={atual?.id ?? ""}
-                    disabled={salvandoFiscal === d.campo}
-                    onChange={(e) => definirImpressoraFiscal(d.campo, e.target.value)}
-                    className={`${inp} mt-2`}
-                  >
-                    <option value="">Nenhuma (manual)</option>
-                    {lista.filter((i) => i.ativo !== false).map((i) => (
-                      <option key={i.id} value={i.id}>{i.nome}{i.impressaoAuto === false ? " — impressão manual (ligue o toggle)" : ""}</option>
-                    ))}
-                  </select>
+                  <div className="mt-2 space-y-1.5">
+                    {lista.filter((i) => i.ativo !== false).length === 0 && (
+                      <p className="text-[11px] text-[var(--pp-text-muted)]">Nenhuma impressora ativa.</p>
+                    )}
+                    {lista.filter((i) => i.ativo !== false).map((i) => {
+                      const marcada = marcadas.has(i.id);
+                      const ocupado = salvandoFiscal === `${d.campo}:${i.id}`;
+                      return (
+                        <label key={i.id} className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-[13px] transition ${marcada ? "border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.08)]" : "border-[var(--pp-border)] bg-white"} ${ocupado ? "opacity-60" : "cursor-pointer hover:border-[rgba(1,46,70,0.24)]"}`}>
+                          <input type="checkbox" checked={marcada} disabled={ocupado} onChange={() => alternarImpressoraFiscal(d.campo, i)} className="h-4 w-4 accent-[#F38525]" />
+                          <span className="min-w-0 flex-1 truncate font-semibold text-[var(--pp-text)]">{i.nome}</span>
+                          {i.impressaoAuto === false && <span className="shrink-0 text-[10px] font-semibold text-[#B45309]">ligue o toggle</span>}
+                        </label>
+                      );
+                    })}
+                  </div>
                 </div>
               );
             })}
