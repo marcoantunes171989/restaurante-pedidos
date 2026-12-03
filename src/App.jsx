@@ -7229,6 +7229,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   const [bloqueada, setBloqueada] = useState(false); // empresa com boleto vencido sem pagamento (259)
   const [vendaDetalhe, setVendaDetalhe] = useState(null); // título em visualização ("Ver venda")
   const [emitindoBoleto, setEmitindoBoleto] = useState(null); // id do fechamento com boleto em emissão
+  const [modalBaixa, setModalBaixa] = useState(null); // fechamento em baixa (pede a data — migration 267)
   const [boletoAtivo, setBoletoAtivo] = useState(false); // provedor de boleto (Cora) configurado neste ambiente
   const [fechamentosSelecionados, setFechamentosSelecionados] = useState(new Set()); // mesclar em 1 NF-e (263)
   const [mesclando, setMesclando] = useState(false);
@@ -7496,13 +7497,17 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
     fetchFechamentosConvenio(empresaSelecionada.id).then(setFechamentos);
     setEmitindoBoleto(null);
   }
-  async function darBaixa(fechamentoId) {
-    if (!window.confirm("Confirmar que a empresa pagou este fechamento? Todos os títulos vinculados serão marcados como pagos.")) return;
+  function darBaixa(fechamento) {
+    setModalBaixa({ fechamento, data: new Date().toISOString().slice(0, 10) });
+  }
+  async function confirmarBaixa() {
+    if (!modalBaixa) return;
     try {
-      await darBaixaFechamentoConvenio(fechamentoId);
+      await darBaixaFechamentoConvenio(modalBaixa.fechamento.id, modalBaixa.data);
       fetchFechamentosConvenio(empresaSelecionada.id).then(setFechamentos);
       fetchLancamentos(lojaId).then((l) => setTitulos(l.filter((x) => x.empresaConvenioId === empresaSelecionada.id)));
-      setMsg({ tipo: "sucesso", texto: "Baixa registrada." });
+      setMsg({ tipo: "sucesso", texto: `Baixa registrada em ${dataBr(modalBaixa.data)}.` });
+      setModalBaixa(null);
     } catch (e) { setMsg({ tipo: "erro", texto: e?.message || "Erro ao dar baixa." }); }
   }
   function toggleFechamentoSelecionado(id) {
@@ -7821,7 +7826,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                             Ver boleto
                           </a>
                         )}
-                        {f.status === "faturado" && <button onClick={() => darBaixa(f.id)} className="rounded-lg border border-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50">Dar baixa manual</button>}
+                        {f.status === "faturado" && <button onClick={() => darBaixa(f)} className="rounded-lg border border-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50">Dar baixa manual</button>}
                       </div>
                     </div>
                   );})}
@@ -7840,6 +7845,22 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
           onFechar={() => { setVincularEm(null); fetchClientes().then(setClientesConv).catch(() => {}); }}
           onVinculado={(cli) => { setMsg({ tipo: "sucesso", texto: "Cliente vinculado à empresa." }); setClientesConv((cs) => [...cs.filter((c) => c.id !== cli.id), cli]); }}
         />
+      )}
+      {modalBaixa && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 p-4" onClick={() => setModalBaixa(null)}>
+          <div onClick={(e) => e.stopPropagation()} className="tema-claro-area w-full max-w-sm rounded-[1.75rem] border border-[var(--pp-border)] bg-white p-6 shadow-2xl">
+            <h3 className="text-lg font-semibold text-[var(--pp-text)]">Dar baixa no fechamento</h3>
+            <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Confirma que a empresa pagou {formatCurrency(modalBaixa.fechamento.valorTotal)} (período {dataBr(modalBaixa.fechamento.periodoInicio)} a {dataBr(modalBaixa.fechamento.periodoFim)}). Todos os títulos vinculados sobem como pagos na conta do cliente, na data abaixo.</p>
+            <label className="mt-4 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Data da baixa *</label>
+            <input type="date" value={modalBaixa.data} onChange={(e) => setModalBaixa((c) => ({ ...c, data: e.target.value }))}
+              max={new Date().toISOString().slice(0, 10)}
+              className="mt-1 w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60" />
+            <div className="mt-4 flex justify-end gap-2">
+              <button onClick={() => setModalBaixa(null)} className="rounded-xl border border-[#DDE4E8] bg-white px-5 py-2.5 text-sm font-semibold text-[#012E46]">Cancelar</button>
+              <button onClick={confirmarBaixa} disabled={!modalBaixa.data} className="rounded-xl border border-emerald-600 bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">Confirmar baixa</button>
+            </div>
+          </div>
+        </div>
       )}
       {vendaDetalhe && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 p-4" onClick={() => setVendaDetalhe(null)}>

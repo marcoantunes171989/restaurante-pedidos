@@ -77,6 +77,7 @@ import {
   htmlConferenciaMesa,
   htmlCupomClienteSimplificado,
   htmlPreConta,
+  imprimirComprovanteConvenio,
   imprimirPedidosProducaoPorSetor,
   montarCtxConta,
 } from "./pdvCuponsTermicos";
@@ -408,6 +409,12 @@ export default function CashierPdv({
   // da conta precisa existir e estar vinculado a uma empresa — senão
   // app_fechar_conta recusa no servidor. Só avisa (mensagemCliente já existente);
   // não trava o botão aqui para não alterar o fluxo de confirmação já existente.
+  // Nomes das formas marcadas tipo='convenio' (mesmo padrão de CentralDoCaixa.jsx) — usado
+  // depois de fechar a conta pra saber se imprime o comprovante de convênio (2 vias, assinado).
+  const formasConvenioNomes = useMemo(
+    () => new Set((formasPagamento || []).filter((f) => f.tipo === "convenio").map((f) => (f.nome || "").trim().toLowerCase())),
+    [formasPagamento]
+  );
   const avisoConvenioPdv = (formaAtual?.tipo === "convenio") ? (() => {
     if (!telefoneConta) return "Identifique o cliente desta conta para usar Convênio.";
     const cli = clientes.find((c) => String(c.telefone || "").replace(/\D/g, "") === telefoneConta);
@@ -1207,6 +1214,16 @@ export default function CashierPdv({
       // A nota sai sempre que o PAGAMENTO foi gravado (os pedidos constam como pagos): falha só em estoque/histórico/caixa não pode impedir a NFC-e.
       // Pagamento recusado (sem retorno) ou não gravado: nada de nota (nenhum número é reservado).
       const vendaGravada = !!baixa && typeof baixa === "object" && (!baixa.erro || baixa.pagamentoGravado === true);
+      // Convênio: além da NFC-e/NF-e normal da venda (segue o fluxo abaixo como qualquer
+      // outra forma), sempre imprime as 2 vias do comprovante de convênio — 1ª para o cliente
+      // assinar, 2ª fica assinada com o estabelecimento — mesma regra já usada em
+      // CentralDoCaixa.jsx (Operação Mobile), que faltava aqui no PDV principal.
+      if (vendaGravada && detalhes.some((d) => formasConvenioNomes.has(String(d.forma || "").trim().toLowerCase()))) {
+        imprimirComprovanteConvenio({
+          lojaInfo, mesa: mesaFechada, cliente: contaSel.cliente || "", itens: pedidosSel.flatMap((o) => o.items || []),
+          subtotal: subtotalSel, total: totalCobrar, taxaServico: taxaValorSel,
+        });
+      }
       const emiteNota = !balcao && vendaGravada && EMISSAO_FISCAL_PDV_ATIVA && !!supabase && !!ambienteDe(emitenteVenda);
       // Emissão ligada no sistema mas esta venda não gerou nota: diz o motivo (antes ficava só o recibo antigo, em silêncio).
       const motivoSem = !balcao && !emiteNota && vendaGravada && EMISSAO_FISCAL_PDV_ATIVA && !!supabase ? motivoSemNota(emitenteVenda, { nfe: ehNfe }) : null;
