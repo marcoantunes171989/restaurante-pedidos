@@ -94,6 +94,33 @@ export async function buscarConfigFiscalVenda(supabase, lojaId) {
   }
 }
 
+/**
+ * Vínculo fiscal (NCM/CFOP/PIS/COFINS/IPI/CEST/regra da loja) de cada produto, lido AGORA do
+ * banco — não o que está em memória desde a carga inicial (login), que fica desatualizado se o
+ * vínculo for cadastrado depois: nenhuma tela de venda espera pelo realtime/poll de produtos antes
+ * de montar a nota, então a emissão pode recusar por "pendência fiscal" um produto que já tem NCM.
+ * Usa o `supabase` recebido (injetável em teste), nunca o singleton de src/lib/supabase.js.
+ * Nunca lança: erro ou RPC fora do ar devolve [] (quem chama mantém o que já tinha em memória).
+ */
+export async function buscarVinculosFiscaisDosProdutos(supabase, lojaId) {
+  if (!supabase?.rpc || lojaId == null) return [];
+  try {
+    const { data, error } = await supabase.rpc("app_listar_produtos");
+    if (error || !Array.isArray(data)) return [];
+    return data
+      .filter((r) => Number(r.loja_id) === Number(lojaId))
+      .map((r) => ({
+        id: r.id,
+        ncmId: r.ncm_id ?? null, cfopId: r.cfop_id ?? null, pisId: r.pis_id ?? null,
+        cofinsId: r.cofins_id ?? null, ipiId: r.ipi_id ?? null, cestId: r.cest_id ?? null,
+        lojaFiscalRegraId: r.loja_fiscal_regra_id ?? null,
+        fiscal: (r.fiscal && typeof r.fiscal === "object") ? r.fiscal : {},
+      }));
+  } catch {
+    return [];
+  }
+}
+
 /** Formato que o selo/rascunho fiscal espera (seloFiscalDaConta.config). */
 export function configVendaParaSelo(c) {
   return { mapaMeios: c?.mapaMeios || {}, regras: c?.taxaServicoTratamento ? { taxaServico: c.taxaServicoTratamento } : {}, ...(c?.ibsCbsSn ? { ibsCbsSn: c.ibsCbsSn } : {}), ...(c?.entregaNfce ? { entregaNfce: c.entregaNfce } : {}) };

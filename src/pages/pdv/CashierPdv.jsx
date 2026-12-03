@@ -56,7 +56,7 @@ import { registrarVendaCaixa } from "../../lib/fiscal/vendaCaixa";
 import { normalizarEntregaNfce } from "../../lib/fiscal/entregaNfce";
 import { enderecoEmLinha } from "../../lib/enderecoEntrega";
 import { useEnderecoDoPedido } from "../../hooks/useEnderecoDoPedido";
-import { buscarEmitenteFiscal, buscarConfigFiscalVenda, configVendaParaSelo } from "../../lib/fiscal/fiscalApi";
+import { buscarEmitenteFiscal, buscarConfigFiscalVenda, configVendaParaSelo, buscarVinculosFiscaisDosProdutos } from "../../lib/fiscal/fiscalApi";
 import { useEnvioFiscalAutomatico } from "../../hooks/useEnvioFiscalAutomatico";
 import { useAlertasFiscais } from "../../hooks/useAlertasFiscais";
 import { listarDocumentosFiscais } from "../../lib/fiscal/notasFiscais";
@@ -1068,6 +1068,18 @@ export default function CashierPdv({
     if (passo !== 2) { setPasso(2); return; }
     confirmarEFinalizar();
   }
+  // Vínculo fiscal dos produtos lido AGORA do banco (não o que está em memória desde o login): pode
+  // ter sido cadastrado DEPOIS da carga inicial — sem reler agora, a emissão recusa a venda por
+  // "pendência fiscal" num produto que já tem NCM, só porque esta aba ainda não recebeu a atualização
+  // (realtime/poll de produtos não cobre a aba admin). Mesmo padrão já usado aqui para o emitente/
+  // config fiscal "velhos" (linhas abaixo). Nunca lança: sem conexão, mantém o `products` em memória.
+  async function produtosFrescosParaEmissao() {
+    if (!supabase?.rpc || lojaInfo?.id == null) return products;
+    const vinculos = await buscarVinculosFiscaisDosProdutos(supabase, lojaInfo.id);
+    if (!vinculos.length) return products;
+    const porId = new Map(vinculos.map((v) => [String(v.id), v]));
+    return products.map((p) => { const v = porId.get(String(p.id)); return v ? { ...p, ...v } : p; });
+  }
   // Venda paga que ficou sem nota: emite de novo com os mesmos dados. A chave de idempotência vem dos pedidos: nunca duplica.
   async function emitirVendaSemNota(v) {
     if (reemitindoSemNota) return;
@@ -1077,8 +1089,9 @@ export default function CashierPdv({
       if (supabase && lojaInfo?.id != null && !(emitente && emitente.nfceHabilitada === true)) {
         try { const e = await buscarEmitenteFiscal(supabase, lojaInfo.id); if (e) emitente = e; } catch { /* segue com o que tem */ }
       }
+      const produtosFrescos = await produtosFrescosParaEmissao();
       const n = await comPrazo(emitirNotaDaVenda({
-        supabase, emitente, pedidos: v.pedidos, produtos: products, composicao: v.composicao, pagamento: v.pagamento, formas: formasPagamento,
+        supabase, emitente, pedidos: v.pedidos, produtos: produtosFrescos, composicao: v.composicao, pagamento: v.pagamento, formas: formasPagamento,
         config: configFiscalVenda, ctxFiscal, modelo: v.modelo, cpf: v.cpf, destinatario: v.destinatario, entrega: v.entrega, entregaOpcoes: v.entregaOpcoes,
       }), 90000, () => ({ estado: "erro", titulo: "Nota fiscal pendente", detalhe: "A emissão demorou demais. Tente de novo." }));
       if (n.documentoId || ["autorizada", "contingencia"].includes(n.estado)) {
@@ -1212,6 +1225,10 @@ export default function CashierPdv({
           if (e) { emitenteVenda = e; configVenda = configVendaParaSelo(c); } // pagamentos mapeados depois de abrir o caixa também valem
         } catch { /* segue com o que tem */ }
       }
+      // Produtos frescos do banco antes de montar a nota (ver comentário em produtosFrescosParaEmissao):
+      // evita recusar a venda por "pendência fiscal" num produto que já tem NCM, mas cujo vínculo
+      // chegou nesta aba depois da carga inicial.
+      const produtosVenda = !balcao && EMISSAO_FISCAL_PDV_ATIVA ? await produtosFrescosParaEmissao() : products;
       // A nota sai sempre que o PAGAMENTO foi gravado (os pedidos constam como pagos): falha só em estoque/histórico/caixa não pode impedir a NFC-e.
       // Pagamento recusado (sem retorno) ou não gravado: nada de nota (nenhum número é reservado).
       const vendaGravada = !!baixa && typeof baixa === "object" && (!baixa.erro || baixa.pagamentoGravado === true);
@@ -1239,6 +1256,9 @@ export default function CashierPdv({
         registrarVendaCaixa(supabase, {
           lojaId: lojaInfo.id, codigo: codigoPagamento, tipo: balcao ? "balcao" : ehNfe ? "nfe" : "nfce", mesa: mesaFechada,
           pedidos: pedidosSel, composicao: info.composicao, pagamento: { total: totalCobrar, troco: trocoSel, detalhes },
+          // CPF/CNPJ, endereço de entrega etc digitados aqui no caixa — vai junto pra pré-preencher a
+          // emissão manual em Venda Balcão (sem isso, o operador tinha que digitar tudo de novo).
+          notaCaixa,
         }).then((r) => { if (!r.ok && balcao) notify("error", `A venda foi paga, mas não ficou guardada para emitir a nota depois: ${r.erro}`); });
       }
       const dadosSucesso = {
@@ -1286,7 +1306,7 @@ export default function CashierPdv({
         setVendasSemNotaVersao((v) => v + 1);
         // A emissão nunca fica eternamente em "Emitindo…": passou do prazo, a venda segue na fila para emitir de novo (sem duplicar).
         comPrazo(emitirNotaDaVenda({
-          supabase, emitente: emitenteVenda, pedidos: pedidosSel, produtos: products, composicao: info.composicao,
+          supabase, emitente: emitenteVenda, pedidos: pedidosSel, produtos: produtosVenda, composicao: info.composicao,
           pagamento: { total: totalCobrar, troco: trocoSel, detalhes }, formas: formasPagamento,
           config: configVenda, ctxFiscal, modelo: notaCx.modelo, cpf: notaCx.cpf, destinatario: notaCx.destinatario, entrega: notaCx.entrega, entregaOpcoes: notaCx.entregaOpcoes,
           onPasso: atualizarPasso,
