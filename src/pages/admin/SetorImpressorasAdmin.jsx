@@ -7,7 +7,8 @@ import {
   htmlTesteImpressora,
   rotuloTipoImpressora,
 } from "../../lib/impressaoCozinha";
-import { abrirCupomTermico } from "../pdv/pdvCuponsTermicos";
+import { abrirCupomTermico, montarHtmlCupomTermico } from "../pdv/pdvCuponsTermicos";
+import { imprimirViaQz } from "../../lib/fiscal/qzTray";
 
 // 160 cortava a observação no meio da frase, sem nenhum aviso (parecia que o
 // campo "não aceitava" a descrição) — 300 dá espaço de sobra e o contador
@@ -116,21 +117,20 @@ export default function SetorImpressorasAdmin({
   produtos = [],
   api = null,
   lojaInfo = null,
+  notify = () => {},
 }) {
   // Um único rascunho pros dois fluxos (cadastrar e editar): "modo" distingue o que o Salvar faz.
   // Antes eram dois modais com estado e JSX separados — o rótulo do nome, a dica do destino e o
   // contador da observação tinham ficado diferentes entre os dois sem ninguém perceber.
   const [form, setForm] = useState(null); // { modo: "criar"|"editar", id?, nome, destino, tipo, observacao, impressaoAuto, ativo }
   const [salvando, setSalvando] = useState(false);
-  const [msg, setMsg] = useState(null);
   const [busca, setBusca] = useState("");
   const [confirmar, setConfirmar] = useState(null);
   const [salvandoFiscal, setSalvandoFiscal] = useState(null); // campo em gravação (nfce|nfe|balcao) para desabilitar o checkbox
 
-  const aviso = (tipoMsg, texto) => {
-    setMsg({ tipo: tipoMsg, texto });
-    setTimeout(() => setMsg(null), 2500);
-  };
+  // Aviso padrão do sistema (App.jsx): centralizado, acima da barra lateral, mesma tipografia em
+  // toda tela admin — nunca mais um aviso "só desta tela".
+  const aviso = (tipoMsg, texto) => notify(tipoMsg === "ok" ? "success" : "error", texto);
 
   const lista = useMemo(
     () => [...impressoras].sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0) || String(a.nome).localeCompare(String(b.nome), "pt-BR")),
@@ -213,13 +213,22 @@ export default function SetorImpressorasAdmin({
     setConfirmar(null);
   }
 
-  function testar(imp) {
-    const ok = abrirCupomTermico(
-      `Teste — ${imp.nome || "Impressora"}`,
-      htmlTesteImpressora(imp, lojaInfo),
+  // Tenta primeiro pelo QZ Tray (sai direto na impressora pelo nome do Destino, sem diálogo
+  // nenhum). Sem QZ instalado/aberto nesta máquina, cai no jeito de sempre (abre a janela e o
+  // Windows/CUPS pergunta qual impressora usar) — e explica o porquê, em vez de só abrir a tela.
+  async function testar(imp) {
+    const titulo = `Teste — ${imp.nome || "Impressora"}`;
+    const corpo = htmlTesteImpressora(imp, lojaInfo);
+    const viaQz = await imprimirViaQz(imp.destino, montarHtmlCupomTermico(titulo, corpo));
+    if (viaQz.ok) { aviso("ok", `Saiu sozinho na impressora "${imp.destino}", pelo QZ Tray — sem perguntar nada.`); return; }
+    const ok = abrirCupomTermico(titulo, corpo);
+    if (!ok) { aviso("erro", "Pop-up bloqueado. Permita pop-ups e tente de novo."); return; }
+    aviso(
+      "ok",
+      viaQz.erro === "QZ_INDISPONIVEL"
+        ? "Janela de impressão aberta — escolha a fila apontada no destino. (QZ Tray não está instalado/aberto nesta máquina: instale para a impressão sair sozinha, sem perguntar.)"
+        : "Janela de impressão aberta — escolha a fila apontada no destino.",
     );
-    if (ok) aviso("ok", "Janela de impressão aberta — escolha a fila apontada no destino.");
-    else aviso("erro", "Pop-up bloqueado. Permita pop-ups e tente de novo.");
   }
 
   const iconeTipo = (t) => {
@@ -230,12 +239,6 @@ export default function SetorImpressorasAdmin({
 
   return (
     <main className="space-y-5">
-      {msg && (
-        <div className={`fixed left-1/2 top-5 z-[60] w-[calc(100%-2.5rem)] max-w-sm -translate-x-1/2 rounded-2xl border px-4 py-3 text-center text-sm font-semibold shadow-xl sm:left-auto sm:right-5 sm:w-auto sm:max-w-none sm:translate-x-0 sm:text-left ${msg.tipo === "ok" ? "border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.12)] text-[#2F9E52]" : "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.1)] text-[#C81E4A]"}`}>
-          {msg.texto}
-        </div>
-      )}
-
       <PageHeader
         icone={<Printer className="h-6 w-6" />}
         titulo="Setor Impressoras"

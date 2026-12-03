@@ -13,12 +13,15 @@ globalThis.IntersectionObserver = globalThis.IntersectionObserver || class { obs
 vi.stubEnv("VITE_FISCAL_EMISSAO_PDV", "true");
 vi.setConfig({ testTimeout: 60000 });
 vi.mock("qrcode", () => ({ default: { toDataURL: async () => "data:image/png;base64,AAAA" } }));
+vi.mock("../lib/fiscal/qzTray.js", () => ({ imprimirViaQz: vi.fn() }));
 
 let root, el, chamadas, janela, abertas;
-beforeEach(() => {
+beforeEach(async () => {
   chamadas = []; abertas = 0;
   janela = { escritos: [], closed: false, document: { write(h) { janela.escritos.push(h); }, open() {}, close() {} }, close() { janela.closed = true; } };
   vi.spyOn(window, "open").mockImplementation(() => { abertas += 1; return janela; });
+  const { imprimirViaQz } = await import("../lib/fiscal/qzTray.js");
+  imprimirViaQz.mockReset().mockResolvedValue({ ok: false, erro: "QZ_INDISPONIVEL" });
 });
 afterEach(() => { if (root) act(() => root.unmount()); el?.remove(); root = el = null; vi.restoreAllMocks(); });
 const esperar = (ms = 30) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
@@ -74,6 +77,19 @@ describe("Caixa operacional: impressão imediata da NFC-e", () => {
     expect(abertas).toBe(1);
     expect(chamadas).not.toContain("fetch:danfe");
     expect(janela.closed).toBe(true);
+  });
+});
+
+describe("Caixa operacional: QZ Tray disponível nesta máquina", () => {
+  it("sai direto na impressora pelo Destino, a janela aberta no clique nunca é escrita", async () => {
+    const { imprimirViaQz } = await import("../lib/fiscal/qzTray.js");
+    imprimirViaQz.mockResolvedValue({ ok: true });
+    await pagar({ ok: true, situacao: "autorizada", numero: 7 }, { alertas: [] }, [
+      { id: 1, nome: "Caixa 01", destino: "EPSON TM-T20 (Caixa 01)", ativo: true, imprimeNfce: true, impressaoAuto: true },
+    ]);
+    expect(imprimirViaQz).toHaveBeenCalledWith("EPSON TM-T20 (Caixa 01)", expect.any(String), { larguraMm: 80 });
+    expect(janela.escritos.join("")).not.toContain("Documento Auxiliar da Nota Fiscal de Consumidor Eletrônica");
+    expect(janela.closed).toBe(true); // fechada sem nunca ter sido escrita — quem imprimiu foi o QZ Tray
   });
 });
 

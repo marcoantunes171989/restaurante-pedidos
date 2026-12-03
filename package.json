@@ -29,6 +29,7 @@
     "lucide-react": "^1.24.0",
     "node-forge": "1.4.2",
     "qrcode": "^1.5.4",
+    "qz-tray": "^2.3.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "xlsx": "^0.18.5"
