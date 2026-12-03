@@ -9757,6 +9757,7 @@ function OperacaoMobileView({ fiscalVendaPdv = null, orders = [], updateOrderSta
         produtos={products}
         clientes={clientes}
         currentUser={currentUser}
+        operadorCaixaAtual={operadorCaixaAtual}
       />
     );
   }
