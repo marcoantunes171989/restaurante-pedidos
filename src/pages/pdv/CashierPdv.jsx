@@ -458,11 +458,18 @@ export default function CashierPdv({
   const nfeNaLoja = EMISSAO_FISCAL_PDV_ATIVA && !!supabase && !!ambienteNfeDaLoja(emitenteFiscal);
   // NFC-e de entrega a domicílio: só quando a loja ligou em Fiscal › Emissão (migration 206).
   const entregaNaLoja = nfceNaLoja && normalizarEntregaNfce(configFiscalVenda?.entregaNfce).ativo;
-  // NFC-e/NF-e: o modal de emissão pergunta se o operador quer visualizar o DANFE/cupom (não abre
-  // janela sozinho). Venda Balcão continua exigindo impressora marcada em Setor Impressoras
-  // (migration 241) — não fala com a SEFAZ, não passa pelo mesmo modal.
+  // Venda Balcão: impressora marcada em Setor Impressoras (migration 241) — não fala com a
+  // SEFAZ, imprime sozinha assim que a conta fecha.
   const impressoraVendaBalcao = impressoras.find((i) => i.ativo !== false && i.imprimeVendaBalcao);
   const autoImprimeVendaBalcao = !!impressoraVendaBalcao && impressoraVendaBalcao.impressaoAuto !== false;
+  // NFC-e/NF-e: mesma trava (impressora ativa marcada "imprime sozinho" em Setor Impressoras) —
+  // com ela, a nota sai sozinha na térmica de 80mm assim que a SEFAZ autoriza, sem esperar o
+  // clique em "Sim, visualizar" do modal de emissão. Sem impressora marcada, nada muda: o modal
+  // continua perguntando, igual sempre foi.
+  const impressoraNfce = impressoras.find((i) => i.ativo !== false && i.imprimeNfce);
+  const autoImprimeNfce = !!impressoraNfce && impressoraNfce.impressaoAuto !== false;
+  const impressoraNfe = impressoras.find((i) => i.ativo !== false && i.imprimeNfe);
+  const autoImprimeNfe = !!impressoraNfe && impressoraNfe.impressaoAuto !== false;
   // Endereço que o cliente informou no cardápio. Em pagamento de várias entregas juntas não vale (são clientes diferentes).
   const enderecoDoPedido = useEnderecoDoPedido(supabase, contaSel?.multiPagamento ? [] : pedidosSel);
   // E9 parte 2: alertas fiscais (prazos, rejeitadas, certificado) no topo do PDV.
@@ -1157,6 +1164,15 @@ export default function CashierPdv({
     const janelaBalcao = vaiAutoImprimirBalcao ? abrirJanelaDeImpressao() : null;
     if (vaiAutoImprimirBalcao && !janelaBalcao) notify("error", "Permita pop-ups para o cupom da Venda Balcão imprimir sozinho. Use o botão Imprimir comprovante ao final.");
     let janelaBalcaoEmUso = false;
+    // NFC-e/NF-e com impressora marcada: a janela precisa abrir JÁ NO CLIQUE (a SEFAZ demora
+    // alguns segundos — abrir depois desse "await" seria bloqueada pelo navegador). Só fica de
+    // fato em uso (e só então dispara a impressão sozinha) se a venda realmente for emitir nota
+    // (ver `emiteNota` mais abaixo); senão é fechada sem nunca ter sido escrita.
+    const ehNfeAntecipado = notaCx.modelo === 55;
+    const vaiAutoImprimirNota = notaCx.balcao !== true && (ehNfeAntecipado ? autoImprimeNfe : autoImprimeNfce);
+    const janelaNotaFiscalAuto = vaiAutoImprimirNota ? abrirJanelaDeImpressao() : null;
+    if (vaiAutoImprimirNota && !janelaNotaFiscalAuto) notify("error", "Permita pop-ups para a nota fiscal imprimir sozinha. Use \"Imprimir nota fiscal\" ao final.");
+    let janelaNotaFiscalAutoEmUso = false;
     const contaKey = contaSel.key;
     const mesaFechada = contaSel.mesa;
     try {
@@ -1197,7 +1213,7 @@ export default function CashierPdv({
         }),
       };
       const baixa = await baixarComandas(contaSel.comandas, info);
-      if (baixa?.recusado) return; // nada foi gravado: a conta e os recebimentos continuam na tela
+      if (baixa?.recusado) { if (janelaNotaFiscalAuto) fecharJanelaDeImpressao(janelaNotaFiscalAuto); return; } // nada foi gravado: a conta e os recebimentos continuam na tela
       auditar("finalizar_pagamento", "comanda", null, {
         mesa: info.mesa,
         comandas: contaSel.comandas,
@@ -1249,6 +1265,9 @@ export default function CashierPdv({
         });
       }
       const emiteNota = !balcao && vendaGravada && EMISSAO_FISCAL_PDV_ATIVA && !!supabase && !!ambienteDe(emitenteVenda);
+      // Não vai emitir (venda não gravou, emissão desligada etc.): a janela aberta no clique
+      // nunca seria escrita — fecha agora, não deixa em branco.
+      if (!emiteNota && janelaNotaFiscalAuto) fecharJanelaDeImpressao(janelaNotaFiscalAuto);
       // Emissão ligada no sistema mas esta venda não gerou nota: diz o motivo (antes ficava só o recibo antigo, em silêncio).
       const motivoSem = !balcao && !emiteNota && vendaGravada && EMISSAO_FISCAL_PDV_ATIVA && !!supabase ? motivoSemNota(emitenteVenda, { nfe: ehNfe }) : null;
       // Guarda o que foi cobrado (migration 208): a tela Venda Balcão emite a nota depois com estes valores, sem edição.
@@ -1293,6 +1312,10 @@ export default function CashierPdv({
       // Venda Balcão (ou emissão desligada): não abre modal de SEFAZ — fecha um que tenha sobrado da venda anterior.
       if (!emiteNota) setEmissaoFiscalModal(null);
       if (emiteNota) {
+        // A janela aberta no clique passa a ser responsabilidade do fluxo assíncrono abaixo
+        // (imprime sozinha ou fecha em branco, quando a SEFAZ responder) — o `finally` desta
+        // função não mexe mais nela a partir daqui.
+        if (janelaNotaFiscalAuto) janelaNotaFiscalAutoEmUso = true;
         const atualizarNota = (n) => setSucesso((cur) => (cur && cur.codigo === codigoPagamento ? { ...cur, notaFiscal: n } : cur));
         // Modal de emissão (log da SEFAZ): só NF-e/NFC-e de verdade — Venda Balcão não fala com a SEFAZ.
         setEmissaoFiscalModal({ codigo: codigoPagamento, nfe: ehNfe, numero: null, passos: [], resultado: null });
@@ -1319,13 +1342,25 @@ export default function CashierPdv({
           concluirModal(n);
           if (n.documentoId && ["autorizada", "contingencia"].includes(n.estado)) setUltimaNota({ documentoId: n.documentoId, numero: n.numero ?? null });
           auditar("nota_fiscal_venda", "comanda", null, { mesa: mesaFechada, estado: n.estado, numero: n.numero ?? null });
-          // Autorizada/contingência: o modal de emissão pergunta se o operador quer visualizar agora.
+          // Autorizada/contingência: com impressora marcada em Setor Impressoras, sai sozinha na
+          // janela já aberta no clique — sem esperar o clique em "Sim, visualizar" do modal.
+          if (janelaNotaFiscalAuto) {
+            if (n.documentoId && ["autorizada", "contingencia"].includes(n.estado)) {
+              imprimirDanfe({
+                documentoId: n.documentoId, buscar: (corpo) => postarApiFiscal(supabase, corpo), janela: janelaNotaFiscalAuto,
+                extras: extrasDoCupomFiscal(), segundaViaNaoFiscal: { cliente: { nome: dadosSucesso.cliente || "", telefone: dadosSucesso.telefone || "" } },
+              }).then((r) => { if (!r.ok) notify("error", r.erro); else auditar("imprimir_nota_fiscal_auto", "comanda", null, { numero: n.numero ?? null }); });
+            } else {
+              fecharJanelaDeImpressao(janelaNotaFiscalAuto); // recusada/pendente: não deixa a janela em branco
+            }
+          }
         }).catch(() => {
           marcarVendaPendente(lojaIdFila, codigoPagamento, "erro", "Falha ao emitir a nota.");
           setVendasSemNotaVersao((v) => v + 1);
           const n = { estado: "erro", titulo: "Nota fiscal pendente", detalhe: "A venda ficou em \"Venda sem nota fiscal\": use Emitir agora." };
           atualizarNota(n);
           concluirModal(n);
+          if (janelaNotaFiscalAuto) fecharJanelaDeImpressao(janelaNotaFiscalAuto);
         });
       }
       setNotaCaixa(NOTA_VAZIA);
@@ -1376,6 +1411,7 @@ export default function CashierPdv({
       notify("error", "Não foi possível finalizar o pagamento: " + (err?.message || "tente novamente."));
     } finally {
       if (!janelaBalcaoEmUso) fecharJanelaDeImpressao(janelaBalcao); // venda recusada/sem gravar: não deixa a janela do cupom em branco
+      if (!janelaNotaFiscalAutoEmUso) fecharJanelaDeImpressao(janelaNotaFiscalAuto); // idem, pro cupom/DANFE da NFC-e/NF-e
       processandoRef.current = false;
       setProcessando(false);
     }
