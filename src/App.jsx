@@ -18659,9 +18659,18 @@ Unregister-ScheduledTask -TaskName "QZ Tray (Pedido Prime)" -Confirm:$false`;
 // da janela nativa "Action Required" — nela, marcar "Remember this decision" mostra o botão Allow
 // com uma sobreposição esquisita (bug visual do próprio QZ Tray, não deste sistema) e, em alguns
 // casos, não grava a confiança de verdade. O comando baixa o mesmo certificado servido por
-// /qz-digital-certificate.txt e grava a confiança direto no allowed.dat do QZ Tray (cobre os dois
-// tipos de pedido — imprimir e acessar impressoras conectadas — porque a confiança é pelo
-// certificado, não por tipo de pedido). Ver docs oficiais: https://qz.io/docs/headless
+// /qz-digital-certificate.txt e grava a confiança direto no allowed.dat do QZ Tray.
+//
+// IMPORTANTE (motivo de o --whitelist sozinho não ter sido suficiente num teste real): o QZ Tray
+// guarda essa confiança em DOIS lugares possíveis — "%APPDATA%\qz\allowed.dat" (só da conta do
+// Windows em que o comando rodou) e "%ProgramData%\qz\allowed.dat" (de toda a máquina). Rodar o
+// comando como Administrador não garante usar a pasta certa: se o QZ Tray do dia a dia abre numa
+// conta diferente da que recebeu o clique "Executar como Administrador", ele lê o allowed.dat da
+// OUTRA pasta e a confiança gravada não vale pra ele — aí a janela "Action Required" volta a
+// aparecer em toda impressão, mesmo com o comando tendo rodado com sucesso. Por isso o comando
+// agora também copia a confiança gravada para a outra pasta automaticamente, cobrindo os dois
+// casos sem precisar descobrir qual conta o QZ Tray realmente usa. Ver docs oficiais:
+// https://qz.io/docs/headless e https://github.com/qzind/tray/wiki/headless (issue #749).
 function comandoConfiarCertificadoQz(origem) {
   return `# Rode como Administrador, na máquina onde o QZ Tray foi instalado
 $qzExe = @(
@@ -18680,9 +18689,25 @@ if (-not $qzConsole) {
   $certPath = Join-Path $Env:TEMP "qz-digital-certificate.txt"
   Invoke-WebRequest -Uri "${origem}/qz-digital-certificate.txt" -OutFile $certPath -UseBasicParsing
   & $qzConsole --whitelist $certPath
+
+  # Sincroniza a confiança entre a pasta da conta atual e a pasta de toda a máquina, nos dois
+  # sentidos, para funcionar não importa em qual conta o QZ Tray realmente é executado no dia a dia.
+  $userAllowed = Join-Path $Env:APPDATA "qz\\allowed.dat"
+  $sysDir = Join-Path $Env:ProgramData "qz"
+  $sysAllowed = Join-Path $sysDir "allowed.dat"
+  if (-not (Test-Path $sysDir)) { New-Item -ItemType Directory -Path $sysDir -Force | Out-Null }
+  foreach ($par in @(@($userAllowed, $sysAllowed), @($sysAllowed, $userAllowed))) {
+    $origemArq, $destinoArq = $par
+    if (Test-Path $origemArq) {
+      $existentes = if (Test-Path $destinoArq) { Get-Content $destinoArq } else { @() }
+      $novas = Get-Content $origemArq | Where-Object { $_ -and ($existentes -notcontains $_) }
+      if ($novas) { Add-Content -Path $destinoArq -Value $novas }
+    }
+  }
+
   Remove-Item $certPath -ErrorAction SilentlyContinue
   if ($qzExe) { Start-Process $qzExe }
-  Write-Host "Confira a linha acima: se apareceu 'Successfully added Pedido Prime to allowed list', terminou — o QZ Tray não pergunta mais nada, nem pra imprimir nem pra acessar impressoras." -ForegroundColor Green
+  Write-Host "Confira a linha acima: se apareceu 'Successfully added Pedido Prime to allowed list', terminou — a confiança foi gravada e sincronizada nas duas pastas (da conta atual e de toda a máquina), então o QZ Tray não deve perguntar mais nada, nem pra imprimir nem pra acessar impressoras, não importa em qual conta ele seja executado." -ForegroundColor Green
 }`;
 }
 
@@ -18810,10 +18835,20 @@ function ConfiguracoesAdmin({ lojaInfo, currentUser = null }) {
             Em vez de clicar nas janelas "Action Required" do QZ Tray (que têm um bug visual conhecido: marcar
             <b> "Remember this decision"</b> deixa o botão <b>Allow</b> com uma sobreposição esquisita e às vezes não
             salva a confiança de verdade), rode o comando abaixo — ele baixa o mesmo certificado e confia nele direto
-            pela linha de comando do próprio QZ Tray. Cobre os dois tipos de pedido que aparecem (imprimir e acessar
-            impressoras conectadas) de uma vez, porque a confiança é pelo certificado, não por tipo de pedido.
+            pela linha de comando do próprio QZ Tray, gravando a confiança nas duas pastas onde o QZ Tray pode
+            procurar essa informação (da conta do Windows que rodou o comando e da máquina toda), para funcionar
+            mesmo que o QZ Tray do dia a dia rode numa conta diferente da que recebeu o "Executar como
+            Administrador". Cobre os dois tipos de pedido que aparecem (imprimir e acessar impressoras conectadas)
+            de uma vez, porque a confiança é pelo certificado, não por tipo de pedido.
           </p>
           <BlocoComandoPowerShell comando={comandoConfiarCertificadoQz(window.location.origin)} />
+          <p className="mt-2 text-[11px] leading-4 text-[var(--pp-text-muted)]">
+            Se a janela "Action Required" continuar aparecendo mesmo depois de rodar o comando: feche o QZ Tray
+            pela bandeja do Windows (ícone perto do relógio → Exit/Sair) antes de rodar o comando de novo — ele
+            já tenta fechar sozinho, mas se o processo estiver preso o fechamento automático pode falhar
+            silenciosamente e o comando acaba confiando no certificado enquanto o QZ Tray antigo (sem a confiança
+            nova) continua rodando em segundo plano.
+          </p>
           <p className="mt-2 text-[11px] leading-4 text-[var(--pp-text-muted)]">
             Alternativa manual (se preferir clicar): na primeira impressão, o próprio QZ Tray mostra uma ou duas
             janelas "Action Required" perguntando se confia no certificado (nosso certificado é próprio da Pedido
