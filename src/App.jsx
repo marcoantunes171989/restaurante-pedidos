@@ -7169,6 +7169,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   const [boletoAtivo, setBoletoAtivo] = useState(false); // provedor de boleto (Cora) configurado neste ambiente
   const [fechamentosSelecionados, setFechamentosSelecionados] = useState(new Set()); // mesclar em 1 NF-e (263)
   const [mesclando, setMesclando] = useState(false);
+  const [fechamentosAbertos, setFechamentosAbertos] = useState(new Set()); // expandir (+) e ver os títulos de dentro
 
   useEffect(() => { fetchClientes().then(setClientesConv).catch(() => {}); }, []);
   useEffect(() => { boletoConvenioConfigurado().then(setBoletoAtivo).catch(() => {}); }, []);
@@ -7224,18 +7225,28 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   const clientesDaEmpresa = clientesConv.filter((c) => c.empresaConvenioId === empresaSelecionada?.id);
   const dataBr = (iso) => { const [y, m, d] = String(iso || "").split("-"); return d && m && y ? `${d}/${m}/${y}` : (iso || "—"); };
   const nomeCliente = (clienteId) => clientesConv.find((c) => c.id === clienteId)?.nome || "Cliente não identificado";
-  // Nº da venda (identifica o pagamento que originou o título) e nº do cupom fiscal
-  // (quando a venda já tem nota individual vinculada) — pedido do usuário pra não
-  // precisar abrir "Ver venda" só pra achar o identificador.
+  // Nº da venda (identifica o pagamento que originou o título) e como essa venda
+  // específica foi documentada: NFC-e própria (com número), nota própria emitida mas
+  // sem número ainda em cache, ou "Venda Balcão" (sem nota própria — entra na NF-e
+  // consolidada do fechamento) — identificação pedida pelo usuário pra controle preciso
+  // no financeiro, sem precisar abrir "Ver venda" só pra descobrir.
   const refVenda = (t) => `Venda #${t.pagamentoId ?? "—"}`;
-  const refCupom = (t) => t.numeroCupomFiscal ? `Cupom ${t.numeroCupomFiscal}` : (t.notaIndividualId ? "Cupom emitido" : "Sem cupom");
-  // Agrupa uma lista de títulos por data de emissão (mais recente primeiro) — pedido
-  // do usuário pra organizar as listas "Fechados"/"NF-e emitida"/"Quitados" por data.
-  function agruparPorData(lista) {
-    const porData = {};
-    for (const t of lista) { (porData[t.data] ||= []).push(t); }
-    return Object.entries(porData).sort((a, b) => (a[0] < b[0] ? 1 : -1)).map(([data, titulos]) => ({ data, titulos }));
+  const refCupom = (t) => t.numeroCupomFiscal ? `NFC-e ${t.numeroCupomFiscal}` : (t.notaIndividualId ? "Nota própria emitida" : "Venda Balcão");
+  // Nº do fechamento: sequencial por empresa (1, 2, 3…), estável — nunca muda de
+  // posição porque só cresce (nenhuma tela remove um fechamento, só cancela).
+  const fechamentosPorId = [...fechamentos].sort((a, b) => a.id - b.id);
+  const numeroFechamento = (f) => fechamentosPorId.findIndex((x) => x.id === f.id) + 1;
+  function toggleFechamentoAberto(id) {
+    setFechamentosAbertos((cur) => { const n = new Set(cur); n.has(id) ? n.delete(id) : n.add(id); return n; });
   }
+  // Título do grupo (Fechamentos) conforme o filtro de status escolhido — cada fechamento
+  // já reúne vários títulos com datas/documentos próprios, então o filtro agora opera no
+  // fechamento como um todo (antes operava título a título, em 3 listas soltas por data).
+  function statusFechamento(f) {
+    if (f.status === "pago") return "quitado";
+    return f.documentoFiscalId ? "emitido" : "fechado";
+  }
+  const fechamentosFiltrados = fechamentos.filter((f) => filtroStatus === "todos" || filtroStatus === "aberto" || statusFechamento(f) === filtroStatus);
 
   // Relatório agrupado por cliente (abertos do período filtrado): cada grupo com
   // subtotal próprio, ordenado por nome, e o total geral soma todos os grupos.
@@ -7638,72 +7649,10 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
               </div>
               )}
 
-              {(filtroStatus === "todos" || filtroStatus === "fechado") && fechadosSemNfe.length > 0 && (
-              <div>
-                <h4 className="mb-2 text-sm font-semibold text-[var(--pp-text)]">Fechados — NF-e pendente de emissão ({fechadosSemNfe.length})</h4>
-                <div className="space-y-3">
-                  {agruparPorData(fechadosSemNfe).map((g) => (
-                    <div key={g.data}>
-                      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{dataBr(g.data)}</p>
-                      <div className="space-y-1.5">
-                        {g.titulos.map((t) => (
-                          <div key={t.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm">
-                            <span className="min-w-0 flex-1 text-[var(--pp-text)]">{t.descricao} <span className="text-[11px] text-[var(--pp-text-muted)]">· {refVenda(t)} · {refCupom(t)}</span></span>
-                            <span className="font-semibold text-[#012E46]">{formatCurrency(t.valor)}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              )}
-
-              {(filtroStatus === "todos" || filtroStatus === "emitido") && emitidosNfe.length > 0 && (
-              <div>
-                <h4 className="mb-2 text-sm font-semibold text-[var(--pp-text)]">NF-e emitida — aguardando pagamento ({emitidosNfe.length})</h4>
-                <div className="space-y-3">
-                  {agruparPorData(emitidosNfe).map((g) => (
-                    <div key={g.data}>
-                      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{dataBr(g.data)}</p>
-                      <div className="space-y-1.5">
-                        {g.titulos.map((t) => (
-                          <div key={t.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm">
-                            <span className="min-w-0 flex-1 text-[var(--pp-text)]">{t.descricao} <span className="text-[11px] text-[var(--pp-text-muted)]">· {refVenda(t)} · {refCupom(t)}</span></span>
-                            <span className="font-semibold text-[#012E46]">{formatCurrency(t.valor)}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              )}
-
-              {(filtroStatus === "todos" || filtroStatus === "quitado") && quitados.length > 0 && (
-              <div>
-                <h4 className="mb-2 text-sm font-semibold text-[var(--pp-text)]">Quitados no período ({quitados.length})</h4>
-                <div className="space-y-3">
-                  {agruparPorData(quitados).map((g) => (
-                    <div key={g.data}>
-                      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{dataBr(g.data)}</p>
-                      <div className="space-y-1.5">
-                        {g.titulos.map((t) => (
-                          <div key={t.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm">
-                            <span className="min-w-0 flex-1 text-[var(--pp-text)]">{t.descricao} <span className="text-[11px] text-[var(--pp-text-muted)]">· {refVenda(t)} · {refCupom(t)}</span></span>
-                            <span className="font-semibold text-emerald-700">{formatCurrency(t.valor)}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              )}
-
+              {filtroStatus !== "aberto" && (
               <div>
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="text-sm font-semibold text-[var(--pp-text)]">Fechamentos</h4>
+                  <h4 className="text-sm font-semibold text-[var(--pp-text)]">Fechamentos ({fechamentosFiltrados.length})</h4>
                   <button onClick={mesclarFechamentos} disabled={fechamentosSelecionados.size < 2 || mesclando}
                     aria-hidden={fechamentosSelecionados.size === 0}
                     tabIndex={fechamentosSelecionados.size === 0 ? -1 : 0}
@@ -7715,59 +7664,105 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                   Marque mais um fechamento (sem NF-e nem boleto) pra juntar numa única nota.
                 </p>
                 <div className="space-y-2">
-                  {fechamentos.length === 0 && <p className="text-[12px] text-[var(--pp-text-muted)]">Nenhum fechamento gerado ainda.</p>}
-                  {fechamentos.map((f) => {
+                  {fechamentos.length === 0 ? (
+                    <p className="text-[12px] text-[var(--pp-text-muted)]">Nenhum fechamento gerado ainda.</p>
+                  ) : fechamentosFiltrados.length === 0 ? (
+                    <p className="text-[12px] text-[var(--pp-text-muted)]">Nenhum fechamento com esse status.</p>
+                  ) : fechamentosFiltrados.map((f) => {
                     const boletoVencido = f.boletoStatus !== "pago" && f.vencimento && f.vencimento < new Date().toISOString().slice(0, 10);
                     const mesclavel = f.status === "faturado" && !f.documentoFiscalId && f.boletoStatus === "nao_emitido";
+                    const titulosDoFechamento = titulos.filter((t) => t.fechamentoConvenioId === f.id);
+                    const aberto = fechamentosAbertos.has(f.id);
                     return (
-                    <div key={f.id} className={`rounded-2xl border bg-white p-3 ${fechamentosSelecionados.has(f.id) ? "border-[#012E46]" : "border-[var(--pp-border)]"}`}>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--pp-text)]">
-                          {mesclavel && (
-                            <input type="checkbox" checked={fechamentosSelecionados.has(f.id)} onChange={() => toggleFechamentoSelecionado(f.id)}
-                              aria-label={`Selecionar fechamento de ${dataBr(f.periodoInicio)} a ${dataBr(f.periodoFim)} para mesclar`}
-                              className="h-4 w-4 accent-[#012E46]" />
-                          )}
-                          <span className="font-semibold">{dataBr(f.periodoInicio)} a {dataBr(f.periodoFim)}</span>
-                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${f.status === "pago" ? "bg-emerald-50 text-emerald-700" : f.status === "cancelado" ? "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]" : "bg-amber-50 text-amber-700"}`}>
-                            {f.status === "pago" ? "Pago" : f.status === "cancelado" ? "Cancelado" : "Faturado"}
-                          </span>
-                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${f.documentoFiscalId ? "bg-emerald-50 text-emerald-700" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}>
-                            {f.documentoFiscalId ? "NF-e emitida" : "NF-e pendente"}
-                          </span>
-                          {f.boletoStatus !== "nao_emitido" && (
-                            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${f.boletoStatus === "pago" ? "bg-emerald-50 text-emerald-700" : boletoVencido ? "bg-red-50 text-red-700" : "bg-blue-50 text-blue-700"}`}>
-                              Boleto {f.boletoStatus === "pago" ? "pago" : boletoVencido ? "vencido" : "emitido"}{f.vencimento ? ` · vence ${dataBr(f.vencimento)}` : ""}
+                    <div key={f.id} className={`overflow-hidden rounded-2xl border bg-white ${fechamentosSelecionados.has(f.id) ? "border-[#012E46]" : "border-[var(--pp-border)]"}`}>
+                      <div className="p-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--pp-text)]">
+                            {mesclavel && (
+                              <input type="checkbox" checked={fechamentosSelecionados.has(f.id)} onChange={() => toggleFechamentoSelecionado(f.id)}
+                                aria-label={`Selecionar fechamento Nº ${numeroFechamento(f)} para mesclar`}
+                                className="h-4 w-4 accent-[#012E46]" />
+                            )}
+                            <button type="button" onClick={() => toggleFechamentoAberto(f.id)}
+                              aria-expanded={aberto} aria-label={`${aberto ? "Fechar" : "Abrir"} a lista de títulos do Fechamento Nº ${numeroFechamento(f)}`}
+                              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-[var(--pp-border)] text-[13px] font-bold leading-none text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">
+                              {aberto ? "−" : "+"}
+                            </button>
+                            <span className="font-semibold">Fechamento Nº {numeroFechamento(f)}</span>
+                            <span className="text-[var(--pp-text-muted)]">{dataBr(f.periodoInicio)} a {dataBr(f.periodoFim)} · {titulosDoFechamento.length} venda{titulosDoFechamento.length === 1 ? "" : "s"}</span>
+                            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${f.status === "pago" ? "bg-emerald-50 text-emerald-700" : f.status === "cancelado" ? "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]" : "bg-amber-50 text-amber-700"}`}>
+                              {f.status === "pago" ? "Pago" : f.status === "cancelado" ? "Cancelado" : "Faturado"}
                             </span>
+                            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${f.documentoFiscalId ? "bg-emerald-50 text-emerald-700" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}>
+                              {f.documentoFiscalId ? "NF-e emitida" : "NF-e pendente"}
+                            </span>
+                            {f.boletoStatus !== "nao_emitido" && (
+                              <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${f.boletoStatus === "pago" ? "bg-emerald-50 text-emerald-700" : boletoVencido ? "bg-red-50 text-red-700" : "bg-blue-50 text-blue-700"}`}>
+                                Boleto {f.boletoStatus === "pago" ? "pago" : boletoVencido ? "vencido" : "emitido"}{f.vencimento ? ` · vence ${dataBr(f.vencimento)}` : ""}
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-[16px] font-semibold text-[#012E46]">{formatCurrency(f.valorTotal)}</span>
+                        </div>
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          {f.status === "faturado" && !f.documentoFiscalId && (
+                            <button onClick={() => emitirNfeFechamento(f)} disabled={emitindoNfe === f.id}
+                              className="rounded-lg border border-[#012E46] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)] disabled:opacity-50">
+                              {emitindoNfe === f.id ? "Emitindo…" : boletoAtivo ? "Emitir NF-e + boleto" : "Emitir NF-e"}
+                            </button>
+                          )}
+                          {boletoAtivo && f.status === "faturado" && f.documentoFiscalId && f.boletoStatus === "nao_emitido" && (
+                            <button onClick={() => emitirBoleto(f, empresas.find((e) => e.id === f.empresaConvenioId))} disabled={emitindoBoleto === f.id}
+                              className="rounded-lg border border-[#012E46] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)] disabled:opacity-50">
+                              {emitindoBoleto === f.id ? "Emitindo…" : "Emitir boleto"}
+                            </button>
+                          )}
+                          {f.boletoUrl && (
+                            <a href={f.boletoUrl} target="_blank" rel="noopener noreferrer"
+                              className="rounded-lg border border-blue-600 px-2.5 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-50">
+                              Ver boleto
+                            </a>
+                          )}
+                          {f.status === "faturado" && <button onClick={() => darBaixa(f)} className="rounded-lg border border-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50">Dar baixa manual</button>}
+                        </div>
+                      </div>
+                      {aberto && (
+                        <div className="border-t border-[var(--pp-border)] bg-[rgba(1,46,70,0.03)] p-3">
+                          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Vendas deste fechamento</p>
+                          {titulosDoFechamento.length === 0 ? (
+                            <p className="text-[12px] text-[var(--pp-text-muted)]">Nenhuma venda encontrada (período fora do filtro atual — ajuste o período acima pra ver).</p>
+                          ) : (
+                            <div className="space-y-1.5">
+                              {[...titulosDoFechamento].sort((a, b) => (a.data || "").localeCompare(b.data || "")).map((t) => (
+                                <div key={t.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm">
+                                  <span className="min-w-0 flex-1 truncate text-[var(--pp-text)]">
+                                    {t.descricao} <span className="text-[11px] text-[var(--pp-text-muted)]">· {dataBr(t.data)} · {refVenda(t)} · {refCupom(t)}</span>
+                                  </span>
+                                  {t.notaIndividualId && (
+                                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700" title="Nota fiscal individual já emitida — não entra na NF-e consolidada">
+                                      Nota própria
+                                    </span>
+                                  )}
+                                  <span className="font-semibold text-[#012E46]">{formatCurrency(t.valor)}</span>
+                                  <button type="button" onClick={() => verVenda(t)}
+                                    className="rounded-lg border border-[var(--pp-border)] px-2 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">
+                                    Ver venda
+                                  </button>
+                                  <button type="button" onClick={() => reimprimirSegundaVia(t)}
+                                    className="rounded-lg border border-[var(--pp-border)] px-2 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">
+                                    2ª via{t.numeroCupomFiscal ? "" : " (sem cupom)"}
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
                           )}
                         </div>
-                        <span className="text-[16px] font-semibold text-[#012E46]">{formatCurrency(f.valorTotal)}</span>
-                      </div>
-                      <div className="mt-2 flex flex-wrap items-center gap-2">
-                        {f.status === "faturado" && !f.documentoFiscalId && (
-                          <button onClick={() => emitirNfeFechamento(f)} disabled={emitindoNfe === f.id}
-                            className="rounded-lg border border-[#012E46] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)] disabled:opacity-50">
-                            {emitindoNfe === f.id ? "Emitindo…" : boletoAtivo ? "Emitir NF-e + boleto" : "Emitir NF-e"}
-                          </button>
-                        )}
-                        {boletoAtivo && f.status === "faturado" && f.documentoFiscalId && f.boletoStatus === "nao_emitido" && (
-                          <button onClick={() => emitirBoleto(f, empresas.find((e) => e.id === f.empresaConvenioId))} disabled={emitindoBoleto === f.id}
-                            className="rounded-lg border border-[#012E46] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)] disabled:opacity-50">
-                            {emitindoBoleto === f.id ? "Emitindo…" : "Emitir boleto"}
-                          </button>
-                        )}
-                        {f.boletoUrl && (
-                          <a href={f.boletoUrl} target="_blank" rel="noopener noreferrer"
-                            className="rounded-lg border border-blue-600 px-2.5 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-50">
-                            Ver boleto
-                          </a>
-                        )}
-                        {f.status === "faturado" && <button onClick={() => darBaixa(f)} className="rounded-lg border border-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50">Dar baixa manual</button>}
-                      </div>
+                      )}
                     </div>
                   );})}
                 </div>
               </div>
+              )}
             </>
           )}
         </div>
