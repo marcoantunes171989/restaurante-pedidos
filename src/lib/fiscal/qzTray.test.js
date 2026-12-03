@@ -1,0 +1,93 @@
+// @vitest-environment jsdom
+// QZ Tray é o único jeito real de uma página web mandar imprimir numa impressora específica
+// SEM o diálogo do sistema aparecer — por isso todo o fluxo aqui precisa falhar "limpo" (nunca
+// travar a venda) quando o QZ Tray não está instalado/aberto na máquina.
+import { describe, it, expect, vi, beforeEach } from "vitest";
+
+const estado = { ativo: false, connectMock: vi.fn(), printMock: vi.fn(), findMock: vi.fn() };
+vi.mock("qz-tray", () => ({
+  default: {
+    websocket: {
+      isActive: () => estado.ativo,
+      connect: (...a) => estado.connectMock(...a),
+    },
+    configs: { create: (printer, options) => ({ printer, options }) },
+    print: (...a) => estado.printMock(...a),
+    printers: { find: (...a) => estado.findMock(...a) },
+  },
+}));
+
+beforeEach(() => {
+  estado.ativo = false;
+  estado.connectMock.mockReset();
+  estado.printMock.mockReset();
+  estado.findMock.mockReset();
+});
+
+describe("QZ Tray: indisponível (não instalado/aberto nesta máquina)", () => {
+  it("qzDisponivel() devolve false sem travar nem lançar erro", async () => {
+    estado.connectMock.mockRejectedValue(new Error("ECONNREFUSED"));
+    const { qzDisponivel } = await import("./qzTray.js");
+    expect(await qzDisponivel()).toBe(false);
+  });
+  it("imprimirViaQz: falha limpa com motivo QZ_INDISPONIVEL, nunca lança exceção", async () => {
+    estado.connectMock.mockRejectedValue(new Error("ECONNREFUSED"));
+    const { imprimirViaQz } = await import("./qzTray.js");
+    const r = await imprimirViaQz("Caixa 01", "<p>cupom</p>");
+    expect(r).toEqual({ ok: false, erro: "QZ_INDISPONIVEL" });
+    expect(estado.printMock).not.toHaveBeenCalled();
+  });
+  it("listarImpressorasDoSistema: devolve lista vazia, não null nem erro", async () => {
+    estado.connectMock.mockRejectedValue(new Error("x"));
+    const { listarImpressorasDoSistema } = await import("./qzTray.js");
+    expect(await listarImpressorasDoSistema()).toEqual([]);
+  });
+  it("sem nome de impressora: nem tenta conectar", async () => {
+    const { imprimirViaQz } = await import("./qzTray.js");
+    const r = await imprimirViaQz("", "<p>x</p>");
+    expect(r).toEqual({ ok: false, erro: "QZ_SEM_IMPRESSORA" });
+    expect(estado.connectMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("QZ Tray: disponível (instalado e aberto)", () => {
+  it("imprime direto na impressora pelo nome, em HTML puro (flavor plain, não busca URL)", async () => {
+    estado.connectMock.mockImplementation(async () => { estado.ativo = true; });
+    estado.printMock.mockResolvedValue(undefined);
+    const { imprimirViaQz } = await import("./qzTray.js");
+    const r = await imprimirViaQz("Caixa 01", "<p>cupom</p>");
+    expect(r).toEqual({ ok: true });
+    expect(estado.printMock).toHaveBeenCalledTimes(1);
+    const [config, dados] = estado.printMock.mock.calls[0];
+    expect(config.printer).toBe("Caixa 01");
+    expect(dados).toEqual([{ type: "pixel", format: "html", flavor: "plain", data: "<p>cupom</p>" }]);
+  });
+  it("largura em mm vira o tamanho de página da config (térmica 80mm)", async () => {
+    estado.connectMock.mockImplementation(async () => { estado.ativo = true; });
+    estado.printMock.mockResolvedValue(undefined);
+    const { imprimirViaQz } = await import("./qzTray.js");
+    await imprimirViaQz("Caixa 01", "<p>x</p>", { larguraMm: 80 });
+    expect(estado.printMock.mock.calls[0][0].options).toEqual({ units: "mm", size: { width: 80 } });
+  });
+  it("já conectado: não chama connect de novo", async () => {
+    estado.ativo = true;
+    estado.printMock.mockResolvedValue(undefined);
+    const { imprimirViaQz } = await import("./qzTray.js");
+    await imprimirViaQz("Caixa 01", "<p>x</p>");
+    expect(estado.connectMock).not.toHaveBeenCalled();
+  });
+  it("qz.print rejeita (ex.: impressora não existe mais no Windows): erro amigável, não trava", async () => {
+    estado.ativo = true;
+    estado.printMock.mockRejectedValue(new Error("Printer 'Caixa 01' not found"));
+    const { imprimirViaQz } = await import("./qzTray.js");
+    const r = await imprimirViaQz("Caixa 01", "<p>x</p>");
+    expect(r.ok).toBe(false);
+    expect(r.erro).toMatch(/not found/);
+  });
+  it("lista as impressoras reais do sistema (pelo nome exato do Windows/CUPS)", async () => {
+    estado.connectMock.mockImplementation(async () => { estado.ativo = true; });
+    estado.findMock.mockResolvedValue(["EPSON TM-T20", "EPSON L3250 Series"]);
+    const { listarImpressorasDoSistema } = await import("./qzTray.js");
+    expect(await listarImpressorasDoSistema()).toEqual(["EPSON TM-T20", "EPSON L3250 Series"]);
+  });
+});

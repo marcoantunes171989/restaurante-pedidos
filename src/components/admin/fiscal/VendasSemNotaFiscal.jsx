@@ -55,7 +55,7 @@ function PainelNota({ venda, supabase, nfceDisponivel, nfeDisponivel, entregaCon
     const impressorasAlvo = d.modelo === 55 ? impressorasNfe : impressorasNfce;
     const janelas = impressorasAlvo.length ? impressorasAlvo.map(() => abrirJanelaDeImpressao()) : [];
     if (impressorasAlvo.length && !janelas.some(Boolean)) setErro("Permita pop-ups para a nota imprimir sozinha. Toque em \"Imprimir nota fiscal\" ao final.");
-    onEmitir(venda, d, janelas);
+    onEmitir(venda, d, janelas, impressorasAlvo.map((i) => i.destino));
   };
 
   return (
@@ -117,7 +117,7 @@ export default function VendasSemNotaFiscal({ supabase, lojaInfo, orders = [], p
   const impressorasNfce = impressoras.filter((i) => i.ativo !== false && i.imprimeNfce && i.impressaoAuto !== false);
   const impressorasNfe = impressoras.filter((i) => i.ativo !== false && i.imprimeNfe && i.impressaoAuto !== false);
 
-  const emitir = useCallback(async (venda, nota, janelas = []) => {
+  const emitir = useCallback(async (venda, nota, janelas = [], impressorasQz = []) => {
     setOcupado(true); setResultado(null);
     try {
       const n = await emitirNotaDaVenda({
@@ -133,9 +133,9 @@ export default function VendasSemNotaFiscal({ supabase, lojaInfo, orders = [], p
       // Autorizada/contingência: imprime sozinha na(s) janela(s) já aberta(s) no clique; qualquer
       // outro resultado (rejeitada, erro) fecha a(s) janela(s) em branco — o operador ainda pode
       // imprimir depois pelo botão "Imprimir nota fiscal" se a nota existir.
-      if (janelas.some(Boolean)) {
+      if (janelas.some(Boolean) || impressorasQz.some(Boolean)) {
         if (ok && n.documentoId) {
-          imprimirNotaFiscal({ documentoId: n.documentoId, buscar: (corpo) => postarApiFiscal(supabase, corpo), janelas, segundaViaNaoFiscal: {} })
+          imprimirNotaFiscal({ documentoId: n.documentoId, buscar: (corpo) => postarApiFiscal(supabase, corpo), janelas, impressorasQz, segundaViaNaoFiscal: {} })
             .then((r) => { if (!r.ok) setResultado((x) => (x ? { ...x, texto: r.erro } : x)); });
         } else fecharJanelasDeImpressao(janelas);
       }

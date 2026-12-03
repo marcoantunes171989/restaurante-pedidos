@@ -5,8 +5,12 @@
 // numa única tela, reaproveitada pelos dois fluxos.
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SetorImpressorasAdmin from "./SetorImpressorasAdmin.jsx";
+import { imprimirViaQz } from "../../lib/fiscal/qzTray";
+
+vi.mock("../../lib/fiscal/qzTray", () => ({ imprimirViaQz: vi.fn() }));
+beforeEach(() => { imprimirViaQz.mockReset().mockResolvedValue({ ok: false, erro: "QZ_INDISPONIVEL" }); });
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let root, el;
@@ -20,9 +24,11 @@ const botao = (texto) => [...el.querySelectorAll("button")].find((b) => (b.textC
 const botaoModal = (texto) => [...el.querySelector('[role="dialog"]').querySelectorAll("button")].find((b) => (b.textContent || "").trim().replace(/^\+\s*/, "") === texto);
 const abrirNovo = () => act(() => { [...el.querySelectorAll("button")].find((b) => /Cadastrar impressora$/.test((b.textContent || "").trim())).click(); });
 
+let notify;
 function montar(props = {}) {
+  notify = vi.fn();
   el = document.createElement("div"); document.body.appendChild(el); root = createRoot(el);
-  act(() => root.render(<SetorImpressorasAdmin impressoras={[]} lojaInfo={{ id: 9 }} {...props} />));
+  act(() => root.render(<SetorImpressorasAdmin impressoras={[]} lojaInfo={{ id: 9 }} notify={notify} {...props} />));
 }
 
 describe("Setor Impressoras: observação não corta mais em silêncio", () => {
@@ -80,15 +86,28 @@ describe("Setor Impressoras: cadastro e edição na mesma tela (ImpressoraFormMo
     digitar(el.querySelector('input[placeholder="Nome da impressora no Windows / CUPS"]'), "x");
     await act(async () => { botaoModal("Cadastrar impressora").click(); });
     expect(add).not.toHaveBeenCalled();
-    expect(el.textContent).toContain("Já existe uma impressora com esse nome.");
+    expect(notify).toHaveBeenCalledWith("error", "Já existe uma impressora com esse nome."); // aviso padrão do sistema (App.jsx), não mais um texto só desta tela
   });
-  it("testar impressão funciona a partir do próprio formulário, antes mesmo de salvar", () => {
+  it("testar impressão funciona a partir do próprio formulário, antes mesmo de salvar (sem QZ Tray nesta máquina, cai pra janela)", async () => {
     const abertas = [];
     vi.spyOn(window, "open").mockImplementation(() => { const j = { document: { open() {}, write(h) { abertas.push(h); }, close() {} }, close() {}, focus() {} }; return j; });
     montar();
     act(() => { botao("Cadastrar impressora").click(); });
     digitar(el.querySelector('input[placeholder="Ex.: Cozinha 80mm, Bar, Caixa"]'), "Caixa Teste");
-    act(() => { botao("Testar").click(); });
+    await act(async () => { botao("Testar").click(); });
     expect(abertas.some((h) => h.includes("Caixa Teste"))).toBe(true);
+    expect(notify).toHaveBeenCalledWith("success", expect.stringContaining("QZ Tray não está instalado/aberto"));
+  });
+  it("com QZ Tray rodando nesta máquina: sai direto na impressora, SEM abrir janela nenhuma", async () => {
+    imprimirViaQz.mockResolvedValue({ ok: true });
+    const abrirJanela = vi.spyOn(window, "open");
+    montar();
+    act(() => { botao("Cadastrar impressora").click(); });
+    digitar(el.querySelector('input[placeholder="Ex.: Cozinha 80mm, Bar, Caixa"]'), "Caixa Teste");
+    digitar(el.querySelector('input[placeholder="Nome da impressora no Windows / CUPS"]'), "EPSON L3250 Series");
+    await act(async () => { botao("Testar").click(); });
+    expect(imprimirViaQz).toHaveBeenCalledWith("EPSON L3250 Series", expect.any(String));
+    expect(abrirJanela).not.toHaveBeenCalled();
+    expect(notify).toHaveBeenCalledWith("success", expect.stringContaining('Saiu sozinho na impressora "EPSON L3250 Series", pelo QZ Tray'));
   });
 });

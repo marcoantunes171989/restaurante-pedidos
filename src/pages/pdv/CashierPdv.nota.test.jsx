@@ -11,9 +11,14 @@ globalThis.ResizeObserver = globalThis.ResizeObserver || class { observe() {} un
 globalThis.IntersectionObserver = globalThis.IntersectionObserver || class { observe() {} unobserve() {} disconnect() {} };
 vi.stubEnv("VITE_FISCAL_EMISSAO_PDV", "true");
 vi.setConfig({ testTimeout: 60000 }); // a 1ª importação do PDV completo é lenta quando a suíte roda em paralelo
+vi.mock("../../lib/fiscal/qzTray.js", () => ({ imprimirViaQz: vi.fn().mockResolvedValue({ ok: false, erro: "QZ_INDISPONIVEL" }) }));
 
 let root, el, chamadas;
-beforeEach(() => { chamadas = []; });
+beforeEach(async () => {
+  chamadas = [];
+  const { imprimirViaQz } = await import("../../lib/fiscal/qzTray.js");
+  imprimirViaQz.mockReset().mockResolvedValue({ ok: false, erro: "QZ_INDISPONIVEL" });
+});
 afterEach(() => { if (root) act(() => root.unmount()); el?.remove(); root = el = null; });
 const esperar = (ms = 30) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
 
@@ -296,6 +301,16 @@ describe("PDV: mais de uma impressora marcada para NFC-e", () => {
     const comDanfe = janelasAbertas.filter((j) => j.escritos.join("").includes("Documento Auxiliar da Nota Fiscal de Consumidor Eletrônica"));
     expect(comDanfe).toHaveLength(2);
     comDanfe.forEach((j) => { expect(j.escritos.join("")).toContain("window.print()"); expect(j.closed).toBe(false); });
+  });
+
+  it("com QZ Tray disponível nesta máquina: sai direto na impressora pelo Destino, a janela aberta no clique nunca é escrita", async () => {
+    const { imprimirViaQz } = await import("../../lib/fiscal/qzTray.js");
+    imprimirViaQz.mockResolvedValue({ ok: true });
+    const impressoras = [{ id: 1, nome: "Caixa 01", destino: "EPSON TM-T20 (Caixa 01)", ativo: true, imprimeNfce: true, impressaoAuto: true }];
+    await fecharConta({ emitenteFiscal: emit(), supabase: supabaseCom(EMIT_BANCO_HML), fetchFn: resposta({ ok: true, situacao: "autorizada", numero: 7 }), impressoras });
+    expect(imprimirViaQz).toHaveBeenCalledWith("EPSON TM-T20 (Caixa 01)", expect.any(String), { larguraMm: 80 });
+    const comDanfe = janelasAbertas.filter((j) => j.escritos.join("").includes("Documento Auxiliar da Nota Fiscal de Consumidor Eletrônica"));
+    expect(comDanfe).toHaveLength(0); // nunca escrita: quem imprimiu foi o QZ Tray, não a janela
   });
 
   it("uma das 2 impressoras com pop-up bloqueado: a outra ainda imprime normalmente", async () => {

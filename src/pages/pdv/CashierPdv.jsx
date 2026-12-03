@@ -62,7 +62,8 @@ import { useAlertasFiscais } from "../../hooks/useAlertasFiscais";
 import { listarDocumentosFiscais } from "../../lib/fiscal/notasFiscais";
 import { comPrazo, guardarVendaPendente, listarVendasPendentes, marcarVendaPendente, removerVendaPendente, vendasParaAvisar } from "../../lib/fiscal/vendaPendenteNota";
 import { AvisoFiscalPdv } from "../../components/fiscal/AlertasFiscais";
-import { imprimirNotaFiscal as imprimirDanfe, abrirJanelaDeImpressao, fecharJanelasDeImpressao } from "../../lib/fiscal/imprimirNota";
+import { imprimirNotaFiscal as imprimirDanfe, abrirJanelaDeImpressao, fecharJanelaDeImpressao, fecharJanelasDeImpressao } from "../../lib/fiscal/imprimirNota";
+import { imprimirViaQz } from "../../lib/fiscal/qzTray";
 import AvisoNotaFiscal from "../../components/fiscal/AvisoNotaFiscal";
 import PdvEmissaoFiscalModal from "./PdvEmissaoFiscalModal";
 import { cobraTaxaServico } from "../../lib/taxaServico";
@@ -80,6 +81,7 @@ import {
   imprimirComprovanteConvenio,
   imprimirPedidosProducaoPorSetor,
   montarCtxConta,
+  montarHtmlCupomTermico,
 } from "./pdvCuponsTermicos";
 
 function chaveObsInterna(lojaId, mesa) {
@@ -1315,7 +1317,7 @@ export default function CashierPdv({
       // já aberta no clique (vaiAutoImprimirBalcao) — abrir uma nova aqui seria bloqueada.
       if (balcao && vendaGravada && janelasBalcao.some(Boolean)) {
         janelaBalcaoEmUso = true;
-        imprimirComprovante(dadosSucesso, "simplificado", janelasBalcao);
+        imprimirComprovante(dadosSucesso, "simplificado", janelasBalcao, impressorasVendaBalcao.map((i) => i.destino));
       }
       // Venda Balcão (ou emissão desligada): não abre modal de SEFAZ — fecha um que tenha sobrado da venda anterior.
       if (!emiteNota) setEmissaoFiscalModal(null);
@@ -1356,6 +1358,7 @@ export default function CashierPdv({
             if (n.documentoId && ["autorizada", "contingencia"].includes(n.estado)) {
               imprimirDanfe({
                 documentoId: n.documentoId, buscar: (corpo) => postarApiFiscal(supabase, corpo), janelas: janelasNotaFiscalAuto,
+                impressorasQz: impressorasAlvoNota.map((i) => i.destino),
                 extras: extrasDoCupomFiscal(), segundaViaNaoFiscal: { cliente: { nome: dadosSucesso.cliente || "", telefone: dadosSucesso.telefone || "" } },
               }).then((r) => { if (!r.ok) notify("error", r.erro); else auditar("imprimir_nota_fiscal_auto", "comanda", null, { numero: n.numero ?? null }); });
             } else {
@@ -1581,7 +1584,7 @@ export default function CashierPdv({
    * `janela`: quando já foi aberta no clique (impressão automática da Venda Balcão,
    * migration 241) — abrir uma nova aqui seria bloqueada, pois já não é mais o clique.
    */
-  function imprimirComprovante(dados, variante = "completo", janela = null) {
+  async function imprimirComprovante(dados, variante = "completo", janela = null, impressorasQz = null) {
     if (!dados) return;
     const itens = dados.itens || [];
     const base = {
@@ -1636,9 +1639,28 @@ export default function CashierPdv({
       html = htmlComprovanteCompletoPagamento(base);
     }
     // `janela` pode ser uma única janela (aberta no clique) ou uma lista — uma cópia por
-    // impressora marcada "imprime sozinho" em Setor Impressoras.
-    const alvos = Array.isArray(janela) ? janela.filter(Boolean) : janela ? [janela] : null;
-    const ok = alvos ? alvos.map((j) => escreverCupomTermico(j, titulo, html)).some(Boolean) : abrirCupomTermico(titulo, html);
+    // impressora marcada "imprime sozinho" em Setor Impressoras. `impressorasQz` (mesma ordem):
+    // nome exato da impressora pro QZ Tray — quando instalado/aberto nesta máquina, sai direto
+    // nela e a janela correspondente nem chega a ser escrita.
+    let listaJanelas = Array.isArray(janela) ? janela.slice() : janela ? [janela] : [null];
+    let listaQz = Array.isArray(impressorasQz) && impressorasQz.length ? impressorasQz.slice() : listaJanelas.map(() => null);
+    while (listaQz.length < listaJanelas.length) listaQz.push(null);
+    while (listaJanelas.length < listaQz.length) listaJanelas.push(null);
+
+    const resolvidoPorQz = new Array(listaJanelas.length).fill(false);
+    const indicesQz = listaQz.map((destino, i) => (destino ? i : -1)).filter((i) => i >= 0);
+    if (indicesQz.length) {
+      const htmlQz = montarHtmlCupomTermico(titulo, html);
+      const resultados = await Promise.all(indicesQz.map((i) => imprimirViaQz(listaQz[i], htmlQz, { larguraMm: 80 })));
+      resultados.forEach((res, k) => { if (res.ok) resolvidoPorQz[indicesQz[k]] = true; });
+    }
+
+    let ok = resolvidoPorQz.some(Boolean);
+    listaJanelas.forEach((j, i) => {
+      if (resolvidoPorQz[i]) { fecharJanelaDeImpressao(j); return; }
+      if (j && escreverCupomTermico(j, titulo, html)) ok = true;
+    });
+    if (!listaJanelas.some(Boolean) && !indicesQz.length && abrirCupomTermico(titulo, html)) ok = true;
     if (!ok) notify("error", "Permita pop-ups para imprimir na impressora de cupom.");
   }
 

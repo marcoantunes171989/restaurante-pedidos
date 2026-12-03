@@ -211,6 +211,15 @@ body{font-family:'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-seri
 @media print{body{padding:2.5mm 2mm}}
 `;
 
+/**
+ * Documento HTML completo do cupom térmico, "puro" (sem o script de auto-print nem diálogo
+ * nenhum) — usado tanto pra escrever na janela do navegador quanto para o QZ Tray imprimir direto
+ * numa impressora pelo nome, sem passar pela janela.
+ */
+export function montarHtmlCupomTermico(tituloDoc, corpoHtml) {
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${esc(tituloDoc)}</title><style>${CSS_TERMICO}</style></head><body>${corpoHtml}</body></html>`;
+}
+
 /** Escreve o cupom térmico numa janela JÁ ABERTA (abrirJanelaDeImpressao) e dispara o print. */
 export function escreverCupomTermico(janela, tituloDoc, corpoHtml) {
   if (!janela) return false;

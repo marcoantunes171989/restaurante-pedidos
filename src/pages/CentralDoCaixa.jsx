@@ -159,7 +159,7 @@ export default function CentralDoCaixa({
   // tituloConvenioId (260): quando a venda tem parcela de Convênio, vincula a nota
   // emitida ao título — a NF-e consolidada do fechamento usa isso pra excluir essa
   // venda (já tributada individualmente) e só referenciá-la, evitando bitributação.
-  function emitirNotaDaConta(o, dadosNota, notaCx = { modelo: 65, cpf: "", destinatario: null }, janelas = [], tituloConvenioId = null) {
+  function emitirNotaDaConta(o, dadosNota, notaCx = { modelo: 65, cpf: "", destinatario: null }, janelas = [], tituloConvenioId = null, impressorasQz = []) {
     if (!supabase) { fecharJanelasDeImpressao(janelas); return; }
     const rotulo = String(o.table || "Conta").split(" · ")[0];
     const marca = `${o.id}-${Date.now()}`;
@@ -174,10 +174,11 @@ export default function CentralDoCaixa({
         if (tituloConvenioId && n?.documentoId && ["autorizada", "contingencia"].includes(n.estado)) {
           vincularNotaAoTituloConvenio(tituloConvenioId, n.documentoId).catch(() => {});
         }
-        // Autorizada (ou em contingência): imprime a NFC-e na hora, na(s) janela(s) aberta(s) no clique de pagar. Outro resultado: fecha.
-        if (janelas.some(Boolean) && n?.documentoId && ["autorizada", "contingencia"].includes(n.estado)) {
+        // Autorizada (ou em contingência): imprime a NFC-e na hora, na(s) janela(s) aberta(s) no clique de pagar
+        // (ou direto na impressora pelo QZ Tray, se estiver instalado/aberto nesta máquina). Outro resultado: fecha.
+        if ((janelas.some(Boolean) || impressorasQz.some(Boolean)) && n?.documentoId && ["autorizada", "contingencia"].includes(n.estado)) {
           imprimirDanfe({
-            documentoId: n.documentoId, janelas, buscar: (corpo) => postarApiFiscal(supabase, corpo),
+            documentoId: n.documentoId, janelas, impressorasQz, buscar: (corpo) => postarApiFiscal(supabase, corpo),
             extras: extrasDoCupomFiscal(o),
             segundaViaNaoFiscal: { cliente: { nome: o?.customer || "", telefone: o?.clienteTelefone || "" } },
           })
@@ -261,7 +262,7 @@ export default function CentralDoCaixa({
             if (!r.ok && balcao) setNotaAviso({ marca, rotulo, nota: { estado: "erro", titulo: "Venda paga, mas não guardada para emitir depois", detalhe: r.erro } });
           });
         }
-        if (!balcao) { janelaEmUso = true; emitirNotaDaConta(o, dadosNota, notaCx, janelasNota, temConvenio ? baixa.tituloConvenioId : null); }
+        if (!balcao) { janelaEmUso = true; emitirNotaDaConta(o, dadosNota, notaCx, janelasNota, temConvenio ? baixa.tituloConvenioId : null, impressorasAlvoNota.map((i) => i.destino)); }
         // Convênio: sempre imprime as 2 vias (recibo com assinatura) — além da NFC-e/NF-e
         // individual quando ela saiu agora, ou "em emissão" quando a venda ficou Venda Balcão.
         if (temConvenio) {

@@ -1,15 +1,20 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // A emissão pelo caixa só liga com esta variável (build). Ligada AQUI, antes de carregar a tela: o teste não pode depender do .env.local
 // de quem roda (no GitHub a variável não existe e a emissão nem era tentada).
 vi.stubEnv("VITE_FISCAL_EMISSAO_PDV", "true");
 vi.mock("qrcode", () => ({ default: { toDataURL: async () => "data:image/png;base64,AAAA" } }));
+vi.mock("../../../lib/fiscal/qzTray.js", () => ({ imprimirViaQz: vi.fn() }));
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let root, el;
+beforeEach(async () => {
+  const { imprimirViaQz } = await import("../../../lib/fiscal/qzTray.js");
+  imprimirViaQz.mockReset().mockResolvedValue({ ok: false, erro: "QZ_INDISPONIVEL" });
+});
 afterEach(() => { act(() => root?.unmount()); el?.remove(); root = el = null; vi.restoreAllMocks(); });
 const esperar = (ms = 40) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
 const q = (id) => el.querySelector(`[data-testid="${id}"]`);
@@ -143,6 +148,27 @@ describe("Venda Balcão (tela)", () => {
     const html = janela.escritos.join("");
     expect(html).toContain("window.print()");
     expect(janela.closed).toBe(false);
+  });
+  it("com QZ Tray disponível nesta máquina: sai direto na impressora pelo Destino, a janela nunca é escrita", async () => {
+    const { imprimirViaQz } = await import("../../../lib/fiscal/qzTray.js");
+    imprimirViaQz.mockResolvedValue({ ok: true });
+    const DANFE = { numero: 4, serie: 1, chave: "3".repeat(44), urlChave: "https://www.nfce.fazenda.sp.gov.br/consulta", dhEmi: agoraISO(), homologacao: true, qrCode: "https://qr", emitente: { cnpj: "44422195000133", nome: "Burger Station", endereco: "Rua A, 1" }, itens: [{ cProd: "45", xProd: "X-Salada", qCom: 2, uCom: "UN", vUnCom: 26.4, vProd: 52.8 }], totais: { qtdItens: 1, vProd: 52.8, vNF: 58.08 }, pagamentos: [{ tPag: "17", vPag: 58.08 }], troco: 0, protocolo: { nProt: "135", dhRecbto: agoraISO() }, consumidor: null };
+    let abertas = 0;
+    const janela = { escritos: [], closed: false, document: { write(h) { janela.escritos.push(h); }, open() {}, close() {} }, close() { janela.closed = true; } };
+    vi.spyOn(window, "open").mockImplementation(() => { abertas += 1; return janela; });
+    globalThis.fetch = vi.fn(async (url, init) => {
+      const b = JSON.parse(init.body);
+      if (b.acao === "danfe") return { status: 200, json: async () => ({ ok: true, modelo: 65, danfe: DANFE }) };
+      return { status: 200, json: async () => ({ ok: true, situacao: "autorizada", numero: 4 }) };
+    });
+    await montar({ orders: [PEDIDO("PED-A")], registros: [REGISTRO("PED-A")], impressoras: [{ id: 1, nome: "Caixa 01", destino: "EPSON TM-T20 (Caixa 01)", ativo: true, imprimeNfce: true, impressaoAuto: true }] });
+    await clicar(q("btn-abrir-emissao"));
+    await clicar(q("btn-emitir-venda"));
+    await esperar(400);
+    expect(imprimirViaQz).toHaveBeenCalledWith("EPSON TM-T20 (Caixa 01)", expect.any(String), { larguraMm: 80 });
+    // a NFC-e em si nunca foi escrita na janela (quem imprimiu foi o QZ Tray) — só a 2ª via
+    // "cupom não fiscal" (recurso à parte, sempre por janela) chega a escrever nela.
+    expect(janela.escritos.join("")).not.toContain("Documento Auxiliar da Nota Fiscal de Consumidor Eletrônica");
   });
   it("sem impressora marcada: não abre janela nenhuma — continua precisando tocar em Imprimir nota fiscal", async () => {
     let abertas = 0;
