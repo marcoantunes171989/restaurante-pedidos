@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
-// Caixa Operacional (/operacional/caixa): a NFC-e imprime sozinha, na hora, quando a SEFAZ autoriza.
+// Caixa Operacional (/operacional/caixa): com uma impressora marcada "imprime sozinho" para NFC-e
+// em Setor Impressoras (mesma trava do PDV principal), a NFC-e imprime sozinha, na hora, quando a
+// SEFAZ autoriza.
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -29,7 +31,7 @@ const EMIT = { razaoSocial: "Burger Teste Ltda", inscricaoEstadual: "11004249011
 const DANFE = { numero: 7, serie: 1, chave: "3".repeat(44), urlChave: "https://www.nfce.fazenda.sp.gov.br/consulta", dhEmi: "2026-11-20T15:00:00Z", homologacao: true, qrCode: "https://qr", emitente: { cnpj: "44422195000133", nome: "Burger Station", endereco: "Rua A, 1" },
   itens: [{ cProd: "45", xProd: "X-Salada", qCom: 2, uCom: "UN", vUnCom: 25.9, vProd: 51.8 }], totais: { qtdItens: 1, vProd: 51.8, vNF: 51.8 }, pagamentos: [{ tPag: "01", vPag: 51.8 }], troco: 0, protocolo: { nProt: "135", dhRecbto: "2026-11-20T15:00:05Z" }, consumidor: null };
 
-async function pagar(emissao, baixa = { alertas: [] }) {
+async function pagar(emissao, baixa = { alertas: [] }, impressoras = [{ id: 1, nome: "Caixa 01", ativo: true, imprimeNfce: true, impressaoAuto: true }]) {
   const { default: CentralDoCaixa } = await import("./CentralDoCaixa.jsx");
   const supabase = {
     auth: { getSession: async () => ({ data: { session: { access_token: "t" } } }) },
@@ -42,7 +44,8 @@ async function pagar(emissao, baixa = { alertas: [] }) {
   el = document.createElement("div"); document.body.appendChild(el); root = createRoot(el);
   await act(async () => root.render(<CentralDoCaixa lojaInfo={{ id: 9, nome: "Burger Station" }} contas={[CONTA]} totalCom={() => 51.8} haTxt={() => "agora"} numeroPedido={{}} telMascarado={(t) => t} subtotalDe={() => 51.8}
     formasPagamento={[{ id: 1, nome: "Dinheiro", tipo: "dinheiro", active: true }]} baixarComandas={async () => baixa} supabase={supabase} emitenteFiscal={EMIT}
-    configFiscalVenda={{ mapaMeios: { "id:1": "01", dinheiro: "01" }, regras: {} }} ctxFiscal={CTX} produtos={PRODUTOS} />));
+    configFiscalVenda={{ mapaMeios: { "id:1": "01", dinheiro: "01" }, regras: {} }} ctxFiscal={CTX} produtos={PRODUTOS}
+    impressoras={impressoras} />));
   await esperar(50);
   await act(async () => { btn("Detalhes").click(); });
   await act(async () => { btn("Dinheiro").click(); });
@@ -71,6 +74,15 @@ describe("Caixa operacional: impressão imediata da NFC-e", () => {
     expect(abertas).toBe(1);
     expect(chamadas).not.toContain("fetch:danfe");
     expect(janela.closed).toBe(true);
+  });
+});
+
+describe("Caixa operacional: sem impressora marcada", () => {
+  it("não abre janela nem imprime — a nota sai, imprime-se depois manualmente", async () => {
+    await pagar({ ok: true, situacao: "autorizada", numero: 7 }, { alertas: [] }, []);
+    expect(abertas).toBe(0);
+    expect(chamadas).toContain("rpc:app_fiscal_reservar_documento");
+    expect(chamadas).not.toContain("fetch:danfe");
   });
 });
 
