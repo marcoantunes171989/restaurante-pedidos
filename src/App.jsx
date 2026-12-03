@@ -4609,7 +4609,7 @@ export default function RestaurantePedidoApp() {
               admin (abaixo, "operacaomobile") continua voltando ao dashboard —
               ali o usuário não está "saindo do app", só fechando a ferramenta. */}
           <EstacaoImpressaoAuto impressoes={filtraLoja(impressoesCozinha)} lojaInfo={lojaInfo} ativo onAtualizarStatus={atualizarStatusImpressao} />
-          <OperacaoMobileView fiscalVendaPdv={fiscalVendaPdv} orders={orders} updateOrderStatus={updateOrderStatus} marcarEntregue={marcarEntregue} confirmarRetirada={confirmarRetirada} marcarSetorPronto={marcarSetorPronto} baixarComandas={baixarComandas} products={products} setores={filtraLoja(setoresCozinha)} formasPagamento={formasPagamentoLoja} lojaInfo={lojaInfo} perms={acessosOperacionais(currentUser)} usuarioNome={currentUser?.name || ""} tabInicial={opmobileTab} onTabChange={setOpmobileTab} onFechar={logout} cancelarPedido={cancelarPedido} podeCancelarPedido={canAccess(currentUser, "kitchen")} fidCaixa={fidCaixa} clientes={filtraLoja(clientes)} currentUser={currentUser} operadorCaixaAtual={operadorCaixaAtual} empresasConvenio={filtraLoja(empresasConvenioGlobal)} />
+          <OperacaoMobileView fiscalVendaPdv={fiscalVendaPdv} orders={orders} updateOrderStatus={updateOrderStatus} marcarEntregue={marcarEntregue} confirmarRetirada={confirmarRetirada} marcarSetorPronto={marcarSetorPronto} baixarComandas={baixarComandas} products={products} setores={filtraLoja(setoresCozinha)} formasPagamento={formasPagamentoLoja} lojaInfo={lojaInfo} perms={acessosOperacionais(currentUser)} usuarioNome={currentUser?.name || ""} tabInicial={opmobileTab} onTabChange={setOpmobileTab} onFechar={logout} cancelarPedido={cancelarPedido} podeCancelarPedido={canAccess(currentUser, "kitchen")} fidCaixa={fidCaixa} clientes={filtraLoja(clientes)} currentUser={currentUser} operadorCaixaAtual={operadorCaixaAtual} empresasConvenio={filtraLoja(empresasConvenioGlobal)} impressoras={filtraLoja(impressoras)} />
         </div>
       ) : (
       <div className="relative mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
@@ -9241,7 +9241,7 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
           {ativo === "setores"    && (precisaEmpresa ? avisoEmpresa : <SetoresCozinhaAdmin setores={setores} produtos={products} orders={orders} api={setoresApi} vincularProduto={vincularProdutoSetor} irParaCozinha={irParaCozinha} />)}
           {ativo === "setor-impressoras" && (precisaEmpresa ? avisoEmpresa : <SetorImpressorasAdmin impressoras={impressoras} categorias={categoriasDb} produtos={products} api={impressorasApi} lojaInfo={lojaInfo} />)}
           {ativo === "impressoes" && (precisaEmpresa ? avisoEmpresa : <ImpressoesCozinhaAdmin impressoes={impressoesCozinha} impressoras={impressoras} categorias={categoriasDb} lojaInfo={lojaInfo} onAtualizarStatus={onAtualizarImpressao} onRecarregar={onRecarregarImpressoes} />)}
-          {ativo === "operacaomobile" && <OperacaoMobileView fiscalVendaPdv={fiscalVendaPdv} orders={orders} updateOrderStatus={updateOrderStatus} marcarEntregue={marcarEntregue} confirmarRetirada={confirmarRetirada} marcarSetorPronto={marcarSetorPronto} baixarComandas={baixarComandas} products={products} setores={setores} formasPagamento={formasPagamento} lojaInfo={lojaInfo} perms={acessosOperacionais(currentUser)} usuarioNome={currentUser?.name || ""} onFechar={() => setAdminSection("dashboard")} cancelarPedido={cancelarPedido} podeCancelarPedido={canAccess(currentUser, "kitchen")} fidCaixa={fidCaixa} clientes={clientes} currentUser={currentUser} operadorCaixaAtual={operadorCaixaAtual} empresasConvenio={empresasConvenio} />}
+          {ativo === "operacaomobile" && <OperacaoMobileView fiscalVendaPdv={fiscalVendaPdv} orders={orders} updateOrderStatus={updateOrderStatus} marcarEntregue={marcarEntregue} confirmarRetirada={confirmarRetirada} marcarSetorPronto={marcarSetorPronto} baixarComandas={baixarComandas} products={products} setores={setores} formasPagamento={formasPagamento} lojaInfo={lojaInfo} perms={acessosOperacionais(currentUser)} usuarioNome={currentUser?.name || ""} onFechar={() => setAdminSection("dashboard")} cancelarPedido={cancelarPedido} podeCancelarPedido={canAccess(currentUser, "kitchen")} fidCaixa={fidCaixa} clientes={clientes} currentUser={currentUser} operadorCaixaAtual={operadorCaixaAtual} empresasConvenio={empresasConvenio} impressoras={impressoras} />}
           {ativo === "cardapioqr"  && (precisaEmpresa ? avisoEmpresa : <CardapioQrConfigAdmin products={products} setores={setores} salvarProdutoQr={salvarProdutoQr} irParaProdutos={() => setAdminSection("products")} />)}
           {ativo === "acessosop"   && <AcessosOperacionaisAdmin users={filtraLoja(users)} definirAcessos={definirAcessos} />}
           {ativo === "whatsapp"   && (precisaEmpresa ? avisoEmpresa : <AtendimentoWhatsAppAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} pedidos={orders} onIrConfiguracao={() => setAdminSection("whatsapp-config")} />)}
@@ -9566,7 +9566,7 @@ function CardapioQrConfigAdmin({ products = [], setores = [], salvarProdutoQr = 
 //  Reaproveita os pedidos + ações existentes (status, baixa, caixa).
 //  Visual de aplicativo para pequenos estabelecimentos no celular.
 // ════════════════════════════════════════════════════════════
-function OperacaoMobileView({ fiscalVendaPdv = null, orders = [], updateOrderStatus, marcarEntregue, confirmarRetirada = async () => {}, marcarSetorPronto = async () => {}, baixarComandas, products = [], setores = [], formasPagamento = [], lojaInfo, perms = { pedidos: true, cozinha: true, bar: true, caixa: true, total: true }, usuarioNome = "", tabInicial = null, onTabChange = null, onFechar = null, cancelarPedido, podeCancelarPedido = false, fidCaixa = null, clientes = [], currentUser = null, operadorCaixaAtual = null, empresasConvenio = [] }) {
+function OperacaoMobileView({ fiscalVendaPdv = null, orders = [], updateOrderStatus, marcarEntregue, confirmarRetirada = async () => {}, marcarSetorPronto = async () => {}, baixarComandas, products = [], setores = [], formasPagamento = [], lojaInfo, perms = { pedidos: true, cozinha: true, bar: true, caixa: true, total: true }, usuarioNome = "", tabInicial = null, onTabChange = null, onFechar = null, cancelarPedido, podeCancelarPedido = false, fidCaixa = null, clientes = [], currentUser = null, operadorCaixaAtual = null, empresasConvenio = [], impressoras = [] }) {
   // Módulos liberados para este usuário (ordem fixa)
   const liberados = OP_MODULOS.filter((m) => perms[m.id]);
   // Itens da bottom nav única (OperationalBottomNav) — "Central" só entra
@@ -9859,6 +9859,7 @@ function OperacaoMobileView({ fiscalVendaPdv = null, orders = [], updateOrderSta
         currentUser={currentUser}
         operadorCaixaAtual={operadorCaixaAtual}
         empresasConvenio={empresasConvenio}
+        impressoras={impressoras}
       />
     );
   }

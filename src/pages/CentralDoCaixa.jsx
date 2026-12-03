@@ -83,6 +83,7 @@ export default function CentralDoCaixa({
   currentUser = null, // mesma regra do PDV principal: telas fiscais externas só p/ administrador
   operadorCaixaAtual = null, // migration 266: operador de caixa que abriu a sessão atual
   empresasConvenio = [], // migration 258/267: razão social/CNPJ p/ o comprovante de convênio assinado
+  impressoras = [], // Setor Impressoras: mesma trava do PDV principal p/ decidir se a NFC-e/NF-e sai sozinha
 }) {
   // Situação da nota da última conta fechada aqui (aviso fixo até fechar).
   const [notaAviso, setNotaAviso] = useState(null);
@@ -196,6 +197,13 @@ export default function CentralDoCaixa({
   const nfceNaLoja = EMISSAO_FISCAL_PDV_ATIVA && !!supabase && !!ambienteNfceDaLoja(emitenteFiscal);
   const nfeNaLoja = EMISSAO_FISCAL_PDV_ATIVA && !!supabase && !!ambienteNfeDaLoja(emitenteFiscal);
   const entregaNaLoja = nfceNaLoja && normalizarEntregaNfce(configFiscalVenda?.entregaNfce).ativo;
+  // Mesma regra do PDV principal (CashierPdv.jsx): só sai sozinha (sem precisar abrir o PDF p/
+  // imprimir manualmente) quando há uma impressora ATIVA marcada "imprime sozinho" em Setor
+  // Impressoras p/ aquele tipo de documento — sem isso, nada muda (fica como já era).
+  const impressoraNfce = impressoras.find((i) => i.ativo !== false && i.imprimeNfce);
+  const autoImprimeNfce = !!impressoraNfce && impressoraNfce.impressaoAuto !== false;
+  const impressoraNfe = impressoras.find((i) => i.ativo !== false && i.imprimeNfe);
+  const autoImprimeNfe = !!impressoraNfe && impressoraNfe.impressaoAuto !== false;
   const [confirmacao, setConfirmacao] = useState(null); // { o, linhas, total }
   const [notaCaixa, setNotaCaixa] = useState(NOTA_VAZIA);
   const [erroConfirmacao, setErroConfirmacao] = useState("");
@@ -223,8 +231,15 @@ export default function CentralDoCaixa({
     if (pagandoIdsRef.current.has(o.id)) return; // trava contra clique duplo antes do re-render
     pagandoIdsRef.current.add(o.id);
     setPagando(o.id);
-    // NFC-e: abre a janela de impressão AGORA (no clique, senão o navegador bloqueia); ela imprime sozinha quando a SEFAZ autorizar.
-    const janelaNota = nfceNaLoja && notaCx.modelo === 65 ? abrirJanelaDeImpressao() : null;
+    // NFC-e/NF-e: só abre a janela de impressão AGORA (no clique, senão o navegador bloqueia) quando
+    // há impressora marcada "imprime sozinho" em Setor Impressoras p/ este tipo — igual ao PDV
+    // principal. Sem impressora marcada, não abre nada: a nota sai normal e o operador imprime
+    // depois pela tela de notas emitidas, como já era antes desta configuração existir.
+    const vaiAutoImprimirNota = notaCx.balcao !== true && (notaCx.modelo === 55 ? autoImprimeNfe : autoImprimeNfce);
+    const janelaNota = vaiAutoImprimirNota ? abrirJanelaDeImpressao() : null;
+    if (vaiAutoImprimirNota && !janelaNota) {
+      setNotaAviso({ marca: `${o.id}-${Date.now()}`, rotulo: String(o.table || "Conta").split(" · ")[0], nota: { estado: "erro", titulo: "Permita pop-ups para a nota imprimir sozinha", detalhe: "Emita/imprima pela tela de Notas Emitidas." } });
+    }
     let janelaEmUso = false;
     try {
       const detalhes = linhas.map((l) => ({ forma: l.forma, valor: Number(l.valor) || 0 }));
