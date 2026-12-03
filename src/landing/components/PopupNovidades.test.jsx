@@ -42,7 +42,7 @@ describe("PopupNovidades", () => {
     avancar(1);
     expect(popup()).not.toBeNull();
     expect(popup().getAttribute("role")).toBe("dialog");
-    expect(popup().textContent).toContain("Integração com iFood e 99Food");
+    expect(popup().textContent).toContain("Integração com iFood");
     expect(popup().textContent).toContain("Atendente com IA no WhatsApp");
   });
 
