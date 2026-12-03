@@ -8,7 +8,7 @@ import {
   rotuloTipoImpressora,
 } from "../../lib/impressaoCozinha";
 import { abrirCupomTermico, montarHtmlCupomTermico } from "../pdv/pdvCuponsTermicos";
-import { imprimirViaQz } from "../../lib/fiscal/qzTray";
+import { imprimirViaQz, listarImpressorasDoSistema } from "../../lib/fiscal/qzTray";
 
 // 160 cortava a observação no meio da frase, sem nenhum aviso (parecia que o
 // campo "não aceitava" a descrição) — 300 dá espaço de sobra e o contador
@@ -45,6 +45,18 @@ function ImpressoraFormModal({ modo, form, onChange, onSalvar, onTestar, onFecha
   const nomeRef = useRef(null);
   const enterSalva = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onSalvar(); } };
 
+  // "Destino do driver" digitado de memória raramente bate 100% com o nome completo do driver no
+  // Windows/CUPS (ex.: cadastra "MP-4200 TH", o Windows chama "Bematech MP-4200 TH (Cópia 1)") — e
+  // isso faz o QZ Tray não achar a impressora na hora de imprimir, mesmo instalada e certa. Esta
+  // lista vem do QZ Tray desta máquina (só funciona com ele instalado/aberto aqui, no navegador de
+  // quem está cadastrando) e deixa clicar no nome exato em vez de digitar.
+  const [impressorasSistema, setImpressorasSistema] = useState(null); // null = nunca buscou
+  const [buscandoSistema, setBuscandoSistema] = useState(false);
+  async function buscarImpressorasDoSistema() {
+    setBuscandoSistema(true);
+    try { setImpressorasSistema(await listarImpressorasDoSistema()); } finally { setBuscandoSistema(false); }
+  }
+
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="impressora-modal-titulo">
       <button aria-label="Fechar" onClick={onFechar} className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
@@ -72,6 +84,26 @@ function ImpressoraFormModal({ modo, form, onChange, onSalvar, onTestar, onFecha
             <label className={lbl}>Destino do driver *</label>
             <input value={form.destino} onChange={(e) => set("destino", e.target.value)} placeholder={placeholderDestino(form.tipo)} className={inp} onKeyDown={enterSalva} />
             <p className="mt-1 text-[11px] leading-4 text-[var(--pp-text-muted)]">{dicaDestino(form.tipo)}</p>
+            {form.tipo === "local" ? (
+              <div className="mt-2">
+                <button type="button" onClick={buscarImpressorasDoSistema} disabled={buscandoSistema} className="text-[11px] font-semibold text-[#F38525] underline decoration-dotted underline-offset-2 disabled:opacity-50">
+                  {buscandoSistema ? "Procurando nesta máquina…" : "Ver o nome exato pelo QZ Tray desta máquina"}
+                </button>
+                {impressorasSistema !== null && (
+                  impressorasSistema.length ? (
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {impressorasSistema.map((nomeReal) => (
+                        <button key={nomeReal} type="button" onClick={() => set("destino", nomeReal)} className="rounded-full border border-[var(--pp-border)] bg-white px-2.5 py-1 text-[11px] text-[var(--pp-text)] transition hover:border-[#F38525] hover:bg-[rgba(243,133,37,0.08)]">
+                          {nomeReal}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">Nenhuma impressora encontrada — confira se o QZ Tray está instalado e aberto neste computador.</p>
+                  )
+                )}
+              </div>
+            ) : null}
           </div>
           <div>
             <label className={lbl}>Observação</label>

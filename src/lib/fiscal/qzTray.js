@@ -83,7 +83,7 @@ export async function listarImpressorasDoSistema() {
 
 /**
  * Imprime um HTML (cupom térmico ou DANFE) direto na impressora `nomeImpressora`
- * (nome exatamente igual ao que o Windows/CUPS usa — o campo "Destino do driver").
+ * (nome igual ao que o Windows/CUPS usa — o campo "Destino do driver").
  * Sem diálogo nenhum: se o QZ Tray estiver rodando e a impressora existir, sai sozinha.
  * @param {string} nomeImpressora
  * @param {string} html
@@ -96,7 +96,22 @@ export async function imprimirViaQz(nomeImpressora, html, opcoes = {}) {
   const ok = await garantirConexao();
   if (!ok) return { ok: false, erro: "QZ_INDISPONIVEL" };
   try {
-    const config = qz.configs.create(nome, opcoes.larguraMm
+    // `qz.print` exige o nome EXATO que o Windows/CUPS usa — mas o que fica cadastrado em "Destino
+    // do driver" costuma ser digitado de memória (ex.: "MP-4200 TH") e quase nunca bate 100% com o
+    // nome completo do driver instalado (ex.: "Bematech MP-4200 TH (Cópia 1)"), causando "Cannot
+    // find printer with name" mesmo com a impressora certa instalada. `qz.printers.find(busca)` faz
+    // essa busca por trecho (containing, sem diferenciar maiúsculas) no nome real do sistema — usamos
+    // o resultado dela na impressão; sem bater com nada, falha com um motivo claro pro admin corrigir
+    // o cadastro em vez de um erro genérico de impressora não encontrada.
+    let nomeReal = nome;
+    try {
+      const encontrada = await qz.printers.find(nome);
+      if (Array.isArray(encontrada)) nomeReal = encontrada[0] || nome;
+      else if (encontrada) nomeReal = encontrada;
+    } catch {
+      return { ok: false, erro: `Nenhuma impressora deste sistema contém "${nome}" no nome — confira o "Destino do driver" em Setor Impressoras.` };
+    }
+    const config = qz.configs.create(nomeReal, opcoes.larguraMm
       ? { units: "mm", size: { width: opcoes.larguraMm } }
       : undefined);
     await qz.print(config, [{ type: "pixel", format: "html", flavor: "plain", data: html }]);

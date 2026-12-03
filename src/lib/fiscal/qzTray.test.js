@@ -106,6 +106,25 @@ describe("QZ Tray: disponível (instalado e aberto)", () => {
     expect(r.ok).toBe(false);
     expect(r.erro).toMatch(/not found/);
   });
+  it("nome cadastrado não bate 100% com o do Windows: busca pelo trecho e imprime no nome real", async () => {
+    estado.ativo = true;
+    estado.findMock.mockResolvedValue("Bematech MP-4200 TH (Cópia 1)");
+    estado.printMock.mockResolvedValue(undefined);
+    const { imprimirViaQz } = await import("./qzTray.js");
+    const r = await imprimirViaQz("MP-4200 TH", "<p>x</p>");
+    expect(r).toEqual({ ok: true });
+    expect(estado.findMock).toHaveBeenCalledWith("MP-4200 TH");
+    expect(estado.printMock.mock.calls[0][0].printer).toBe("Bematech MP-4200 TH (Cópia 1)");
+  });
+  it("nenhuma impressora do sistema contém o nome cadastrado: erro claro, nunca trava", async () => {
+    estado.ativo = true;
+    estado.findMock.mockRejectedValue(new Error("Cannot find printer with name \"MP-4200 TH\""));
+    const { imprimirViaQz } = await import("./qzTray.js");
+    const r = await imprimirViaQz("MP-4200 TH", "<p>x</p>");
+    expect(r.ok).toBe(false);
+    expect(r.erro).toMatch(/MP-4200 TH/);
+    expect(estado.printMock).not.toHaveBeenCalled();
+  });
   it("lista as impressoras reais do sistema (pelo nome exato do Windows/CUPS)", async () => {
     estado.connectMock.mockImplementation(async () => { estado.ativo = true; });
     estado.findMock.mockResolvedValue(["EPSON TM-T20", "EPSON L3250 Series"]);
