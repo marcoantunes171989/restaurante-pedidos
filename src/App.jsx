@@ -18655,6 +18655,37 @@ if (-not $qzPath) {
 const COMANDO_REMOVER_TAREFA_QZ = `# Desfaz o passo acima — o QZ Tray volta a precisar ser aberto manualmente
 Unregister-ScheduledTask -TaskName "QZ Tray (Pedido Prime)" -Confirm:$false`;
 
+// Confia no certificado via linha de comando (qz-tray-console.exe --whitelist), em vez de depender
+// da janela nativa "Action Required" — nela, marcar "Remember this decision" mostra o botão Allow
+// com uma sobreposição esquisita (bug visual do próprio QZ Tray, não deste sistema) e, em alguns
+// casos, não grava a confiança de verdade. O comando baixa o mesmo certificado servido por
+// /qz-digital-certificate.txt e grava a confiança direto no allowed.dat do QZ Tray (cobre os dois
+// tipos de pedido — imprimir e acessar impressoras conectadas — porque a confiança é pelo
+// certificado, não por tipo de pedido). Ver docs oficiais: https://qz.io/docs/headless
+function comandoConfiarCertificadoQz(origem) {
+  return `# Rode como Administrador, na máquina onde o QZ Tray foi instalado
+$qzExe = @(
+  "$Env:ProgramFiles\\QZ Tray\\qz-tray.exe",
+  "\${Env:ProgramFiles(x86)}\\QZ Tray\\qz-tray.exe"
+) | Where-Object { Test-Path $_ } | Select-Object -First 1
+$qzConsole = @(
+  "$Env:ProgramFiles\\QZ Tray\\qz-tray-console.exe",
+  "\${Env:ProgramFiles(x86)}\\QZ Tray\\qz-tray-console.exe"
+) | Where-Object { Test-Path $_ } | Select-Object -First 1
+
+if (-not $qzConsole) {
+  Write-Host "QZ Tray não encontrado nos locais padrão — ajuste o caminho manualmente no script." -ForegroundColor Yellow
+} else {
+  Get-Process "qz-tray" -ErrorAction SilentlyContinue | Stop-Process -Force
+  $certPath = Join-Path $Env:TEMP "qz-digital-certificate.txt"
+  Invoke-WebRequest -Uri "${origem}/qz-digital-certificate.txt" -OutFile $certPath -UseBasicParsing
+  & $qzConsole --whitelist $certPath
+  Remove-Item $certPath -ErrorAction SilentlyContinue
+  if ($qzExe) { Start-Process $qzExe }
+  Write-Host "Confira a linha acima: se apareceu 'Successfully added Pedido Prime to allowed list', terminou — o QZ Tray não pergunta mais nada, nem pra imprimir nem pra acessar impressoras." -ForegroundColor Green
+}`;
+}
+
 // Reautenticação pontual: pede de novo a senha do admin quando ela não está
 // mais em memória (depois de um F5/navegação direta), só para autorizar a
 // RPC administrativa em curso — nunca persiste em storage (ver obterSenhaAdminAtual).
@@ -18774,23 +18805,26 @@ function ConfiguracoesAdmin({ lojaInfo, currentUser = null }) {
             tempo todo na máquina do caixa, falando com a impressora.
           </p>
 
-          <h4 className="mt-5 text-sm font-semibold text-[var(--pp-text)]">Depois de instalar: confirme o certificado UMA vez</h4>
+          <h4 className="mt-5 text-sm font-semibold text-[var(--pp-text)]">Depois de instalar: confie no certificado UMA vez (pelo PowerShell, recomendado)</h4>
           <p className="mt-1 text-sm text-[var(--pp-text-body)]">
-            Na primeira impressão depois de instalar, o próprio QZ Tray mostra uma ou duas janelas (não é o sistema, é
-            o programa QZ Tray mesmo) perguntando se confia no certificado do Pedido Prime — algo como{" "}
-            <b>"Action Required — Pedido Prime wants to print to [impressora]"</b> e/ou{" "}
-            <b>"Action Required — Pedido Prime wants to access connected printers"</b> (nosso certificado é próprio da
-            Pedido Prime, por isso aparece como "Untrusted website" nos detalhes — é esperado, não é erro). Em{" "}
-            <b>cada uma</b> dessas janelas, marque <b>"Remember this decision"</b> antes de clicar em{" "}
-            <b>Allow</b>. Isso só precisa ser feito <b>uma vez por máquina</b> (uma vez para cada janela que
-            aparecer): a partir daí a impressão sai sozinha, sem nenhum diálogo, em todas as vendas seguintes. Se
-            clicar em Allow sem marcar "Remember this decision", a janela volta a aparecer na próxima impressão.
+            Em vez de clicar nas janelas "Action Required" do QZ Tray (que têm um bug visual conhecido: marcar
+            <b> "Remember this decision"</b> deixa o botão <b>Allow</b> com uma sobreposição esquisita e às vezes não
+            salva a confiança de verdade), rode o comando abaixo — ele baixa o mesmo certificado e confia nele direto
+            pela linha de comando do próprio QZ Tray. Cobre os dois tipos de pedido que aparecem (imprimir e acessar
+            impressoras conectadas) de uma vez, porque a confiança é pelo certificado, não por tipo de pedido.
+          </p>
+          <BlocoComandoPowerShell comando={comandoConfiarCertificadoQz(window.location.origin)} />
+          <p className="mt-2 text-[11px] leading-4 text-[var(--pp-text-muted)]">
+            Alternativa manual (se preferir clicar): na primeira impressão, o próprio QZ Tray mostra uma ou duas
+            janelas "Action Required" perguntando se confia no certificado (nosso certificado é próprio da Pedido
+            Prime, por isso aparece como "Untrusted website" nos detalhes — é esperado). Marque{" "}
+            <b>"Remember this decision"</b> em cada uma antes de clicar em <b>Allow</b> — mas se o botão sumir/ficar
+            estranho ao marcar a caixinha, prefira o comando acima.
           </p>
           <p className="mt-2 text-[11px] leading-4 text-[var(--pp-text-muted)]">
-            Se em vez disso o diálogo do <b>sistema operacional</b> (Imprimir / escolher impressora) continuar
-            abrindo: confira se é exatamente essa janela do QZ Tray que apareceu (e não foi fechada/recusada sem
-            querer) e se o nome em <b>Setor Impressoras → Destino do driver</b> é idêntico ao nome que aparece nas
-            impressoras do Windows/macOS — qualquer diferença de nome faz o QZ Tray não achar a impressora e o
+            Se o diálogo do <b>sistema operacional</b> (Imprimir / escolher impressora) continuar abrindo mesmo depois
+            disso: confira se o nome em <b>Setor Impressoras → Destino do driver</b> é idêntico ao nome que aparece
+            nas impressoras do Windows/macOS — qualquer diferença de nome faz o QZ Tray não achar a impressora e o
             sistema cai de volta no jeito manual, mostrando o aviso amigável de "QZ Tray não disponível".
           </p>
 
