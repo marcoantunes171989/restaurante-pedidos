@@ -38,26 +38,33 @@ export function abrirJanelaDeImpressao({ abrir = (...a) => window.open(...a), te
   return j;
 }
 export function fecharJanelaDeImpressao(j) { try { j?.close(); } catch { /* já fechada */ } }
+/** Mesma coisa, pra várias janelas de uma vez (uma por impressora marcada) — aceita array ou null/undefined. */
+export function fecharJanelasDeImpressao(janelas) { (janelas || []).forEach(fecharJanelaDeImpressao); }
 
 /**
  * @returns {Promise<{ok:boolean, erro?:string}>} `janela`: janela já aberta no clique (impressão
- * imediata após a autorização). `imprimir`: false mostra o DANFE/cupom só para visualização, com um
- * botão "Imprimir" na tela em vez do diálogo de impressão abrir sozinho.
+ * imediata após a autorização) — pra UMA impressora. `janelas`: o mesmo, mas pra VÁRIAS impressoras
+ * marcadas "imprime sozinho" ao mesmo tempo (Setor Impressoras agora aceita mais de uma por tipo de
+ * documento) — a nota é buscada/montada UMA vez só e escrita em cada janela, que imprime na hora.
+ * `imprimir`: false mostra o DANFE/cupom só para visualização, com um botão "Imprimir" na tela em
+ * vez do diálogo de impressão abrir sozinho.
  * `extras` (só pro cupom de 80mm, NFC-e — nunca faz parte do XML/protocolo autorizado pela SEFAZ,
  * são só informações de controle do estabelecimento impressas junto): `pdv` (identificação do ponto
  * de venda), `operadorNome`/`operadorCodigo` (quem fechou a venda) e `numeroCupom` (nº de controle
  * interno, distinto do nº da NFC-e). A data/hora da impressão é sempre gerada aqui, no momento real
  * da impressão/reimpressão — nunca a mesma do `dhEmi` (emissão).
  */
-export async function imprimirNotaFiscal({ documentoId, buscar, abrir = (...a) => window.open(...a), gerarQr, janela = null, imprimir = true, extras = null, segundaViaNaoFiscal = null } = {}) {
-  const j = janela || abrir("", "_blank", "width=900,height=760");
-  if (!j) return { ok: false, erro: "Permita pop-ups para imprimir a nota fiscal." };
-  try { j.document.write('<p style="font-family:Arial;padding:16px">Preparando a nota fiscal…</p>'); } catch { /* janela fechada */ }
-  const fechar = () => { try { j.close(); } catch { /* já fechada */ } };
+export async function imprimirNotaFiscal({ documentoId, buscar, abrir = (...a) => window.open(...a), gerarQr, janela = null, janelas = null, imprimir = true, extras = null, segundaViaNaoFiscal = null } = {}) {
+  const alvos = (janelas && janelas.length ? janelas : [janela]).filter(Boolean);
+  if (!alvos.length) alvos.push(abrir("", "_blank", "width=900,height=760"));
+  if (!alvos[0]) return { ok: false, erro: "Permita pop-ups para imprimir a nota fiscal." };
+  const escrever = (j, html) => { try { j.document.write(html); } catch { /* janela fechada */ } };
+  alvos.forEach((j) => escrever(j, '<p style="font-family:Arial;padding:16px">Preparando a nota fiscal…</p>'));
+  const fechar = () => alvos.forEach((j) => { try { j.close(); } catch { /* já fechada */ } });
   const r = await buscar({ acao: "danfe", documentoId });
   if (!r?.ok || !r.danfe) { fechar(); return { ok: false, erro: r?.erro || "Não foi possível montar a nota para impressão." }; }
   if (Number(r.modelo) === 55) {
-    try { escreverDanfeNfe(j, r.danfe, { imprimir }); } catch (e) { fechar(); return { ok: false, erro: e?.message || "Não foi possível montar o DANFE." }; }
+    try { alvos.forEach((j) => escreverDanfeNfe(j, r.danfe, { imprimir })); } catch (e) { fechar(); return { ok: false, erro: e?.message || "Não foi possível montar o DANFE." }; }
     return { ok: true };
   }
   let qr;
@@ -66,9 +73,10 @@ export async function imprimirNotaFiscal({ documentoId, buscar, abrir = (...a) =
   const danfeComExtras = extras
     ? { ...r.danfe, pdv: extras.pdv || "", operadorNome: extras.operadorNome || "", operadorCodigo: extras.operadorCodigo || "", numeroCupom: extras.numeroCupom || "", dataImpressao: new Date().toISOString() }
     : r.danfe;
-  escreverDanfeNfce(j, danfeComExtras, qr, { imprimir });
+  alvos.forEach((j) => escreverDanfeNfce(j, danfeComExtras, qr, { imprimir }));
   // 2ª via "cupom não fiscal" (assinatura do cliente) — só na impressão de verdade (nunca na
-  // prévia de "visualizar antes de imprimir") e nunca atrasa/derruba a impressão da NFC-e.
+  // prévia de "visualizar antes de imprimir") e nunca atrasa/derruba a impressão da NFC-e. Uma
+  // via só, mesmo com várias impressoras marcadas — não é por impressora, é por venda.
   if (imprimir && segundaViaNaoFiscal) {
     try { imprimirSegundaViaNaoFiscal(r.danfe, { cliente: segundaViaNaoFiscal.cliente || null, abrir }); } catch { /* 2ª via é um extra — não falha a impressão da nota por causa dela */ }
   }
