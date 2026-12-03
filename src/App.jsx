@@ -9098,7 +9098,7 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
           {ativo === "vendas-sem-nota" && (precisaEmpresa ? avisoEmpresa : (
             <main className="space-y-5">
               <PageHeader icone={<Receipt className="h-4 w-4" />} titulo="Venda Balcão" descricao={`Vendas já pagas da ${lojaInfo?.nome || "sua loja"} sem nota fiscal: consulte o cupom e emita a NFC-e ou a NF-e.`} />
-              <VendasSemNotaFiscal supabase={supabase} lojaInfo={lojaInfo} orders={orders} produtos={products} formasPagamento={filtraLoja(formasPagamento)} ctxFiscal={ctxFiscalAdmin} />
+              <VendasSemNotaFiscal supabase={supabase} lojaInfo={lojaInfo} orders={orders} produtos={products} formasPagamento={filtraLoja(formasPagamento)} ctxFiscal={ctxFiscalAdmin} impressoras={impressoras} />
             </main>
           ))}
           {ativo === "cancelamento-nfce" && (precisaEmpresa ? avisoEmpresa : (
