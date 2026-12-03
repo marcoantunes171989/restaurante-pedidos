@@ -464,6 +464,10 @@ export default function CashierPdv({
   // mais de uma) — não fala com a SEFAZ, imprime sozinha (uma cópia por impressora marcada) assim
   // que a conta fecha.
   const impressorasVendaBalcao = impressoras.filter((i) => i.ativo !== false && i.imprimeVendaBalcao && i.impressaoAuto !== false);
+  // Comprovante de pagamento (mesa/comanda) pelo botão/teclas P e C na tela "Pagamento concluído":
+  // antes NUNCA passava pelo QZ Tray (nem recebia `impressorasQz`) — por isso sempre abria a janela
+  // com o diálogo do sistema, mesmo com o QZ Tray instalado e configurado em Setor Impressoras.
+  const impressorasComprovante = impressoras.filter((i) => i.ativo !== false && i.imprimeComprovante && i.impressaoAuto !== false);
   // NFC-e/NF-e: mesma trava (impressora(s) ativa(s) marcada(s) "imprime sozinho" em Setor
   // Impressoras) — com elas, a nota sai sozinha na térmica de 80mm (uma cópia por impressora
   // marcada) assim que a SEFAZ autoriza, sem esperar o clique em "Sim, visualizar" do modal de
@@ -1655,6 +1659,18 @@ export default function CashierPdv({
     if (!ok) notify("error", "Permita pop-ups para imprimir na impressora de cupom.");
   }
 
+  /**
+   * Chamado pelo botão/teclas P e C na tela "Pagamento concluído". Com impressora(s) marcada(s)
+   * em Setor Impressoras → "Comprovante (mesa/comanda)", abre a(s) janela(s) JÁ no clique (senão o
+   * navegador bloqueia o pop-up, pois o QZ Tray só responde depois de um await) e tenta o QZ Tray
+   * primeiro — sem nenhuma marcada, cai no caminho de sempre (janela com o diálogo do sistema).
+   */
+  function imprimirComprovanteAuto(dados, variante) {
+    const destinos = impressorasComprovante.map((i) => i.destino);
+    const janelas = destinos.length ? destinos.map(() => abrirJanelaDeImpressao()) : null;
+    imprimirComprovante(dados, variante, janelas, destinos);
+  }
+
   async function alterarQtdItem(orderId, index, novaQtd) {
     if (produtosBloqueados) {
       notify("error", "Comprovante emitido — alteração dos itens atuais bloqueada. Inclua novos produtos pela comanda do cliente.");
@@ -2450,7 +2466,7 @@ export default function CashierPdv({
             <div className="mt-5 space-y-2">
               <button
                 type="button"
-                onClick={() => imprimirComprovante(sucesso, sucesso.externo ? "entrega" : "completo")}
+                onClick={() => imprimirComprovanteAuto(sucesso, sucesso.externo ? "entrega" : "completo")}
                 className="btn-laranja flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl text-sm font-black text-[#012E46]"
               >
                 <IconImpressora width={16} height={16} />
@@ -2459,7 +2475,7 @@ export default function CashierPdv({
               {!sucesso.externo && (
                 <button
                   type="button"
-                  onClick={() => imprimirComprovante(sucesso, "simplificado")}
+                  onClick={() => imprimirComprovanteAuto(sucesso, "simplificado")}
                   className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--pp-border)] text-sm font-black text-[var(--pp-text-body)]"
                 >
                   <IconImpressora width={16} height={16} /> Cupom simplificado do cliente

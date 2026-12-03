@@ -1355,6 +1355,8 @@ function dbParaImpressora(r) {
     imprimeNfce: r.imprime_nfce === true,
     imprimeNfe: r.imprime_nfe === true,
     imprimeVendaBalcao: r.imprime_venda_balcao === true,
+    // Comprovante de pagamento (mesa/comanda) — migration 270.
+    imprimeComprovante: r.imprime_comprovante === true,
   }
 }
 export async function fetchImpressoras(lojaId = null) {
@@ -1380,6 +1382,7 @@ export async function inserirImpressora(i) {
     imprime_nfce: i.imprimeNfce === true,
     imprime_nfe: i.imprimeNfe === true,
     imprime_venda_balcao: i.imprimeVendaBalcao === true,
+    imprime_comprovante: i.imprimeComprovante === true,
   }]).select().single()
   if (error) throw error
   return dbParaImpressora(data)
@@ -1396,6 +1399,7 @@ export async function atualizarImpressora(id, i = {}) {
   if (i.imprimeNfce !== undefined) campos.imprime_nfce = i.imprimeNfce === true
   if (i.imprimeNfe !== undefined) campos.imprime_nfe = i.imprimeNfe === true
   if (i.imprimeVendaBalcao !== undefined) campos.imprime_venda_balcao = i.imprimeVendaBalcao === true
+  if (i.imprimeComprovante !== undefined) campos.imprime_comprovante = i.imprimeComprovante === true
   const { error } = await supabase.from('tab_impressoras').update(campos).eq('id', id)
   if (error) throw error
 }
