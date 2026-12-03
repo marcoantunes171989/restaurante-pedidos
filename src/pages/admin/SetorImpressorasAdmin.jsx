@@ -155,6 +155,7 @@ export default function SetorImpressorasAdmin({
     { campo: "imprimeNfce", rotulo: "NFC-e", dica: "Impressoras que imprimem sozinhas a NFC-e (uma cópia cada) quando a SEFAZ autoriza a venda." },
     { campo: "imprimeNfe", rotulo: "NF-e", dica: "Impressoras que imprimem sozinhas a NF-e (uma cópia cada) quando a SEFAZ autoriza a venda." },
     { campo: "imprimeVendaBalcao", rotulo: "Venda Balcão", dica: "Impressoras que imprimem sozinhas o cupom do cliente (uma cópia cada) nas vendas sem nota fiscal." },
+    { campo: "imprimeComprovante", rotulo: "Comprovante (mesa/comanda)", dica: "Impressoras que imprimem sozinhas (sem diálogo) quando o caixa clica em \"Imprimir comprovante\"/\"Cupom simplificado\" ou usa as teclas P/C, ao fechar mesa ou comanda." },
   ];
   const impressorasAtivasDoCampo = (campo) => lista.filter((i) => i.ativo !== false && i[campo]);
 
@@ -223,12 +224,14 @@ export default function SetorImpressorasAdmin({
     if (viaQz.ok) { aviso("ok", `Saiu sozinho na impressora "${imp.destino}", pelo QZ Tray — sem perguntar nada.`); return; }
     const ok = abrirCupomTermico(titulo, corpo);
     if (!ok) { aviso("erro", "Pop-up bloqueado. Permita pop-ups e tente de novo."); return; }
-    aviso(
-      "ok",
-      viaQz.erro === "QZ_INDISPONIVEL"
-        ? "Janela de impressão aberta — escolha a fila apontada no destino. (QZ Tray não está instalado/aberto nesta máquina: instale para a impressão sair sozinha, sem perguntar.)"
-        : "Janela de impressão aberta — escolha a fila apontada no destino.",
-    );
+    if (viaQz.erro === "QZ_INDISPONIVEL") {
+      aviso("ok", "Janela de impressão aberta — escolha a fila apontada no destino. (QZ Tray não está instalado/aberto nesta máquina: instale para a impressão sair sozinha, sem perguntar.)");
+      return;
+    }
+    // QZ Tray respondeu (conectado/certificado ok) mas a impressão em si falhou — mostra o motivo
+    // de verdade (ex.: nome de impressora não encontrado), senão a falha fica "muda" e parece só
+    // um pop-up/Windows pedindo a impressora, sem pista do que corrigir em "Destino do driver".
+    aviso("erro", `QZ Tray respondeu, mas não imprimiu sozinho: ${viaQz.erro || "motivo não informado"}. Janela de impressão aberta como alternativa — escolha a fila apontada no destino.`);
   }
 
   const iconeTipo = (t) => {
@@ -337,7 +340,7 @@ export default function SetorImpressorasAdmin({
 
       {/* Impressão automática de NFC-e, NF-e e Venda Balcão */}
       <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
-        <h4 className="page-title text-base font-semibold text-[var(--pp-text)]">Impressão automática de NFC-e, NF-e e Venda Balcão</h4>
+        <h4 className="page-title text-base font-semibold text-[var(--pp-text)]">Impressão automática de NFC-e, NF-e, Venda Balcão e Comprovante</h4>
         <p className="text-xs text-[var(--pp-text-muted)]">
           Marque, para cada documento, qual(is) impressora(s) cadastrada(s) recebem a venda assim que ela fecha no caixa — sem
           precisar clicar em &quot;Imprimir&quot;. Pode marcar mais de uma: cada impressora marcada recebe a sua própria cópia, útil
