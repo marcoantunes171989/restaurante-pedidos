@@ -931,6 +931,7 @@ export default function RestaurantePedidoApp() {
           opcional(fetchLojas, setLojas),
           opcional(fetchCargos, setCargos),
           opcional(fetchClientes, setClientes),
+          opcional(fetchEmpresasConvenio, setEmpresasConvenioGlobal),
           opcional(fetchDispositivos, setDispositivos),
           opcional(fetchComandas, (lista) => { setComandas(lista); setComandasCarregadas(true); }),
           opcional(fetchPlanos, setPlanos),
