@@ -181,7 +181,8 @@ export const FISCAL = {
   observacao: "A emissão segue a configuração fiscal de cada loja (certificado digital e dados do emitente). A NF-e está disponível para estabelecimentos de São Paulo.",
 };
 
-// Anúncios de recursos futuros (pedidos do responsável em 29 e 30/11/2026).
+// Anúncios de recursos futuros (pedidos do responsável em 29 e 30/11/2026;
+// anúncio restrito a só iFood a pedido do responsável em 03/12/2026).
 // WhatsApp IA: em desenvolvimento (worktree pp-whatsapp-evolution, migration 239).
 // O texto descreve só o que está sendo construído: a IA monta o pedido pelo
 // cardápio, o sistema confere preço/horário/opções, avisos de andamento e
@@ -191,8 +192,8 @@ export const EM_BREVE = {
   itens: [
     {
       icon: "bike",
-      titulo: "Integração com iFood e 99Food",
-      desc: "Os pedidos dos aplicativos de delivery integrados à operação do Pedido Prime.",
+      titulo: "Integração com iFood",
+      desc: "Os pedidos do iFood integrados à operação do Pedido Prime.",
     },
     {
       icon: "messageCircle",
@@ -219,7 +220,7 @@ export const POPUP_NOVIDADES = {
   tituloAccent: "para o seu restaurante.",
   desc: "Estamos preparando duas novidades para deixar o atendimento ainda mais rápido.",
   resumos: {
-    "Integração com iFood e 99Food": "Os pedidos dos aplicativos de delivery entram direto na operação do Pedido Prime.",
+    "Integração com iFood": "Os pedidos do iFood entram direto na operação do Pedido Prime.",
     "Atendente com IA no WhatsApp": "O cliente conversa com a IA no WhatsApp da loja, tira dúvidas sobre o cardápio e faz o pedido, que é conferido pelo sistema e enviado para a operação.",
   },
   cta: "Quero saber mais",
@@ -252,7 +253,7 @@ export const FAQ = {
     { pergunta: "Os pedidos podem ser separados entre cozinha e bar?", resposta: "Sim. Produtos podem ser vinculados a setores de produção, permitindo organizar filas de cozinha e bar e direcionar impressões para cada setor configurado." },
     { pergunta: "O Pedido Prime possui cardápio digital e QR Code?", resposta: "Sim. O projeto inclui cardápio público, acesso por QR Code e experiências para tablet e smartphone, integradas ao fluxo de pedidos do estabelecimento." },
     { pergunta: "O Pedido Prime emite nota fiscal?", resposta: "Sim. A NFC-e e a NF-e são emitidas a partir da venda, de forma automática, conforme a configuração da loja. O sistema também faz cancelamento, guarda os XMLs (com envio por e-mail e WhatsApp) e, se a SEFAZ estiver fora do ar, emite em contingência e reenvia sozinho. A NF-e está disponível para estabelecimentos de São Paulo." },
-    { pergunta: "Há integração com iFood e 99Food?", resposta: "Está em desenvolvimento e chega em breve. Fale com um consultor para saber mais." },
+    { pergunta: "Há integração com iFood?", resposta: "Está em desenvolvimento e chega em breve. Fale com um consultor para saber mais." },
     { pergunta: "O cliente vai poder pedir pelo WhatsApp?", resposta: "Sim, em breve. Estamos lançando um atendente com IA no WhatsApp do estabelecimento: o cliente conversa, tira dúvidas sobre o cardápio e faz o pedido, que é conferido pelo sistema e enviado para a operação. Ele também recebe avisos do andamento do pedido." },
     { pergunta: "Há recursos para relacionamento e fidelização?", resposta: "Sim. A plataforma reúne cadastro e histórico de clientes, CRM, promoções, cupons e programa de fidelidade com regras de pontos e recompensas." },
     { pergunta: "Como funcionam implantação, suporte e valores?", resposta: "A equipe realiza uma apresentação inicial para entender estrutura, quantidade de pontos de atendimento, setores e recursos necessários. A partir desse diagnóstico, orienta a configuração, implantação e proposta comercial mais adequadas." },
