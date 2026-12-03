@@ -27,7 +27,11 @@ const AJUDAS_DA_TELA = {
 
 function PainelNota({ venda, supabase, nfceDisponivel, nfeDisponivel, entregaConfig, ufEmitente, ocupado, onEmitir }) {
   const entregaDisponivel = nfceDisponivel && normalizarEntregaNfce(entregaConfig).ativo;
-  const [nota, setNota] = useState(() => ({ ...NOTA_VAZIA, nfe: nfeDisponivel && (venda.tipo === "nfe" || !nfceDisponivel) }));
+  // 268: CPF/CNPJ, endereço de entrega etc já digitados no caixa (tab_venda_caixa.nota_caixa) —
+  // pré-preenche em vez de abrir tudo em branco e obrigar o operador a digitar de novo.
+  const [nota, setNota] = useState(() => (venda.notaCaixa
+    ? { ...NOTA_VAZIA, ...venda.notaCaixa }
+    : { ...NOTA_VAZIA, nfe: nfeDisponivel && (venda.tipo === "nfe" || !nfceDisponivel) }));
   const [erro, setErro] = useState("");
   const endereco = useEnderecoDoPedido(supabase, venda.pedidos);
   const tipo = tipoDaNota(nota, { nfceDisponivel, nfeDisponivel });

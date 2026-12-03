@@ -27,12 +27,14 @@ export function pedidosParaRegistro(pedidos = []) {
 }
 
 /** Grava a venda fechada. Nunca lança: devolve { ok } ou { ok:false, erro, migracaoPendente? }. */
-export async function registrarVendaCaixa(supabase, { lojaId, codigo, tipo, mesa = "", pedidos = [], composicao, pagamento } = {}) {
+export async function registrarVendaCaixa(supabase, { lojaId, codigo, tipo, mesa = "", pedidos = [], composicao, pagamento, notaCaixa = null } = {}) {
   if (!supabase?.rpc || lojaId == null) return { ok: false, erro: "Sem conexão com o banco." };
   try {
     const { data, error } = await supabase.rpc("app_venda_caixa_registrar", {
       p_loja_id: lojaId,
-      p_venda: { codigo, tipo, mesa, composicao, pagamento, pedidos: pedidosParaRegistro(pedidos) },
+      // notaCaixa (268): o que foi digitado na tela "Dados da nota" do caixa (CPF/CNPJ, endereço de
+      // entrega etc — formato NOTA_VAZIA) — guardado pra pré-preencher a emissão manual em Venda Balcão.
+      p_venda: { codigo, tipo, mesa, composicao, pagamento, pedidos: pedidosParaRegistro(pedidos), notaCaixa: notaCaixa || null },
     });
     if (error) return rpcAusente(error) ? { ok: false, migracaoPendente: true, erro: "Registro de vendas não instalado no banco (migration 208)." } : { ok: false, erro: "Não foi possível guardar a venda." };
     return data?.ok ? { ok: true, existente: data.existente === true } : { ok: false, erro: MENSAGENS[data?.code] || "Não foi possível guardar a venda." };
@@ -79,6 +81,8 @@ export function vendasDoBalcao({ registros = [], orders = [], documentos = [], l
       composicao: r.composicao, pagamento: r.pagamento, total: Number(r.total) || 0, tipo: r.tipo_escolhido || "balcao",
       mesa: r.mesa || pedidos[0]?.table || "", comandas: [...new Set(pedidos.map((o) => o.command).filter(Boolean))],
       quando: r.criado_em || null, itens: somaItens(pedidos), tentativa: tentativasDescartadas(documentos, ids),
+      // 268: CPF/CNPJ, endereço de entrega etc digitados no caixa — pré-preenche a emissão manual aqui.
+      notaCaixa: r.nota_caixa || null,
     });
   }
 
