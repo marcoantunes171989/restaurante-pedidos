@@ -9,6 +9,11 @@ import {
 } from "../../lib/impressaoCozinha";
 import { abrirCupomTermico } from "../pdv/pdvCuponsTermicos";
 
+// 160 cortava a observação no meio da frase, sem nenhum aviso (parecia que o
+// campo "não aceitava" a descrição) — 300 dá espaço de sobra e o contador
+// abaixo do campo avisa quando chegar perto do limite.
+const OBSERVACAO_MAX = 300;
+
 /**
  * Cadastro de impressoras (driver local, IP/rede ou compartilhamento).
  * Usado por categorias (obrigatório) e produtos (opcional) para roteamento
@@ -195,7 +200,8 @@ export default function SetorImpressorasAdmin({
       </div>
       <div>
         <label className={lbl}>Observação</label>
-        <textarea value={observacao} maxLength={160} rows={2} onChange={(e) => setObservacao(e.target.value)} placeholder="Ex.: USB na estação da chapa; fila compartilhada do notebook do bar" className={`${inp} resize-none`} />
+        <textarea value={observacao} maxLength={OBSERVACAO_MAX} rows={2} onChange={(e) => setObservacao(e.target.value)} placeholder="Ex.: USB na estação da chapa; fila compartilhada do notebook do bar" className={`${inp} resize-none`} />
+        <p className={`mt-1 text-right text-[11px] ${observacao.length >= OBSERVACAO_MAX ? "font-semibold text-[#B45309]" : "text-[var(--pp-text-muted)]"}`}>{observacao.length}/{OBSERVACAO_MAX}{observacao.length >= OBSERVACAO_MAX ? " — limite atingido" : ""}</p>
       </div>
       <div className={toggleRow}>
         <span className="text-sm font-semibold text-[var(--pp-text-body)]">Impressão automática</span>
@@ -422,7 +428,8 @@ export default function SetorImpressorasAdmin({
               </div>
               <div>
                 <label className={lbl}>Observação</label>
-                <textarea value={editando.observacao || ""} maxLength={160} rows={2} onChange={(e) => setEditando({ ...editando, observacao: e.target.value })} className={`${inp} resize-none`} />
+                <textarea value={editando.observacao || ""} maxLength={OBSERVACAO_MAX} rows={2} onChange={(e) => setEditando({ ...editando, observacao: e.target.value })} className={`${inp} resize-none`} />
+                <p className={`mt-1 text-right text-[11px] ${(editando.observacao || "").length >= OBSERVACAO_MAX ? "font-semibold text-[#B45309]" : "text-[var(--pp-text-muted)]"}`}>{(editando.observacao || "").length}/{OBSERVACAO_MAX}{(editando.observacao || "").length >= OBSERVACAO_MAX ? " — limite atingido" : ""}</p>
               </div>
               <div className={toggleRow}>
                 <span className="text-sm font-semibold text-[var(--pp-text-body)]">Impressão automática</span>
