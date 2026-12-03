@@ -1258,6 +1258,22 @@ export default function RestaurantePedidoApp() {
     mensagemTimerRef.current = setTimeout(() => setMessage({ type: "", text: "" }), 2000);
     return () => clearTimeout(mensagemTimerRef.current);
   }, [message, currentUser]);
+
+  // Reautenticação pontual para RPCs administrativas sensíveis (app_admin_*).
+  // A senha do login só existe em memória enquanto a aba não recarrega (ver
+  // comentário em `credSessao`, acima); após um F5/navegação direta a uma
+  // tela como Acessos Operacionais ela já não está mais disponível. Em vez
+  // de persistir a senha em sessionStorage (o que a tornaria lida por
+  // qualquer script/extensão na aba), pedimos de volta ao admin uma única
+  // vez por sessão e guardamos só em memória (mesmo lugar/mesma garantia).
+  const [reautenticarAdmin, setReautenticarAdmin] = useState(null); // { resolve }
+  async function obterSenhaAdminAtual() {
+    if (!currentUser?.email) return "";
+    if (currentUser.password) return currentUser.password;
+    const senha = await new Promise((resolve) => setReautenticarAdmin({ resolve }));
+    if (senha) setCurrentUser((cu) => (cu ? { ...cu, password: senha } : cu));
+    return senha || "";
+  }
   const [adminSection, setAdminSection] = useState("dashboard");
   // Subseção do relatório atual (Microgate 03) — só tem sentido quando
   // adminSection === "relatorios"; único id permitido, nunca slug/pathname
@@ -4111,7 +4127,8 @@ export default function RestaurantePedidoApp() {
       });
       saved = res?.usuario ? mapUsuarioDb(res.usuario) : { ...atual, name: nome, email: emailNovo, role, cargoId, active: ativo, accessIds };
     } else {
-      const adminCreds = currentUser?.email ? { email: currentUser.email, password: currentUser.password || "" } : null;
+      const senhaAdmin = await obterSenhaAdminAtual();
+      const adminCreds = currentUser?.email ? { email: currentUser.email, password: senhaAdmin } : null;
       saved = await persistirUsuarioCampos(uid, {
         name: nome, email: emailNovo, emailAnterior: atual.email,
         password: senhaNova || undefined, role, cargoId, lojaId, active: ativo,
@@ -4211,7 +4228,8 @@ export default function RestaurantePedidoApp() {
         ? mapUsuarioDb(res.usuario)
         : { id: res?.id ?? Date.now(), name: nu.name, email: nu.email, role: nu.role, cargoId: nu.cargoId, active: true, accessIds: nu.accessIds, lojaId: nu.lojaId };
     } else {
-      const adminCreds = currentUser?.email ? { email: currentUser.email, password: currentUser.password || "" } : null;
+      const senhaAdmin = await obterSenhaAdminAtual();
+      const adminCreds = currentUser?.email ? { email: currentUser.email, password: senhaAdmin } : null;
       saved = await criarUsuarioNoBanco(nu, adminCreds);
     }
 
@@ -4417,10 +4435,9 @@ export default function RestaurantePedidoApp() {
     const prev = user.accessIds || [];
     setUsers((cur) => cur.map((u) => u.id === uid ? { ...u, accessIds } : u));
     if (!dbReady) return;
-    const adminCreds = currentUser?.email
-      ? { email: currentUser.email, password: currentUser.password || "" }
-      : null;
     try {
+      const senhaAdmin = await obterSenhaAdminAtual();
+      const adminCreds = currentUser?.email ? { email: currentUser.email, password: senhaAdmin } : null;
       const saved = await persistirUsuarioCampos(uid, {
         email: user.email,
         accessIds,
@@ -4441,10 +4458,9 @@ export default function RestaurantePedidoApp() {
     const next = Array.isArray(accessIds) ? accessIds : [];
     setUsers((cur) => cur.map((u) => u.id === uid ? { ...u, accessIds: next } : u));
     if (!dbReady) return;
-    const adminCreds = currentUser?.email
-      ? { email: currentUser.email, password: currentUser.password || "" }
-      : null;
     try {
+      const senhaAdmin = await obterSenhaAdminAtual();
+      const adminCreds = currentUser?.email ? { email: currentUser.email, password: senhaAdmin } : null;
       const saved = await persistirUsuarioCampos(uid, {
         email: user.email,
         accessIds: next,
@@ -4466,10 +4482,9 @@ export default function RestaurantePedidoApp() {
     const next = permissoesAcoes || {};
     setUsers((cur) => cur.map((u) => u.id === uid ? { ...u, permissoesAcoes: next } : u));
     if (!dbReady) return;
-    const adminCreds = currentUser?.email
-      ? { email: currentUser.email, password: currentUser.password || "" }
-      : null;
     try {
+      const senhaAdmin = await obterSenhaAdminAtual();
+      const adminCreds = currentUser?.email ? { email: currentUser.email, password: senhaAdmin } : null;
       const saved = await persistirUsuarioCampos(uid, {
         email: user.email,
         permissoesAcoes: next,
@@ -4489,10 +4504,9 @@ export default function RestaurantePedidoApp() {
     const active = !user.active;
     setUsers((cur) => cur.map((u) => u.id === uid ? { ...u, active } : u));
     if (!dbReady) return;
-    const adminCreds = currentUser?.email
-      ? { email: currentUser.email, password: currentUser.password || "" }
-      : null;
     try {
+      const senhaAdmin = await obterSenhaAdminAtual();
+      const adminCreds = currentUser?.email ? { email: currentUser.email, password: senhaAdmin } : null;
       const saved = await persistirUsuarioCampos(uid, {
         email: user.email,
         active,
@@ -4683,8 +4697,10 @@ export default function RestaurantePedidoApp() {
           // z-50, modais do PDV até z-130, cozinha/painel etc.) — antes ficava preso ao fluxo normal da
           // página, então um erro do caixa (ex.: pagamento recusado) nunca aparecia para o operador dentro
           // do PDV: a tela cheia do caixa cobria o aviso por baixo, sem nenhum sinal na tela ("não acontece nada").
-          <div role="alert" aria-live="assertive" className={`pp-anim-fade fixed inset-x-4 bottom-4 z-[9999] mx-auto max-w-lg rounded-3xl border p-4 shadow-2xl sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 ${message.type === "error" ? "border-red-400/30 bg-[#2a1210] text-red-100" : "border-emerald-400/30 bg-[#0f2a1c] text-emerald-100"}`}>
-            <div className="flex items-start justify-between gap-3">
+          // Padrão do sistema: SEMPRE no topo, ocupando toda a largura (nunca preso a um canto/rodapé
+          // sobre a barra lateral) — mesmo aviso para cadastro/edição/exclusão em qualquer tela.
+          <div role="alert" aria-live="assertive" className={`pp-anim-fade fixed inset-x-0 top-0 z-[9999] w-full border-b p-4 shadow-2xl ${message.type === "error" ? "border-red-400/30 bg-[#2a1210] text-red-100" : "border-emerald-400/30 bg-[#0f2a1c] text-emerald-100"}`}>
+            <div className="mx-auto flex max-w-5xl items-start justify-between gap-3">
               <div>
                 <p className="font-bold">{message.type === "error" ? "Atenção necessária" : "Operação concluída"}</p>
                 <p className="text-sm opacity-90">{message.text}</p>
@@ -4692,6 +4708,13 @@ export default function RestaurantePedidoApp() {
               <button type="button" onClick={clearMessage} aria-label="Fechar aviso" className="shrink-0 rounded-lg px-2 py-1 text-sm font-bold opacity-70 hover:opacity-100">✕</button>
             </div>
           </div>
+        )}
+
+        {reautenticarAdmin && (
+          <ReautenticarAdminModal
+            onConfirmar={(senha) => { reautenticarAdmin.resolve(senha); setReautenticarAdmin(null); }}
+            onCancelar={() => { reautenticarAdmin.resolve(""); setReautenticarAdmin(null); }}
+          />
         )}
 
         {activeTab === "tablet" && canAccess(currentUser, "tablet") && (
@@ -18632,6 +18655,38 @@ if (-not $qzPath) {
 const COMANDO_REMOVER_TAREFA_QZ = `# Desfaz o passo acima — o QZ Tray volta a precisar ser aberto manualmente
 Unregister-ScheduledTask -TaskName "QZ Tray (Pedido Prime)" -Confirm:$false`;
 
+// Reautenticação pontual: pede de novo a senha do admin quando ela não está
+// mais em memória (depois de um F5/navegação direta), só para autorizar a
+// RPC administrativa em curso — nunca persiste em storage (ver obterSenhaAdminAtual).
+function ReautenticarAdminModal({ onConfirmar, onCancelar }) {
+  const [senha, setSenha] = useState("");
+  return (
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
+      <form
+        onSubmit={(e) => { e.preventDefault(); onConfirmar(senha); }}
+        className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl"
+      >
+        <p className="text-[15px] font-semibold text-[#012E46]">Confirme sua senha</p>
+        <p className="mt-1 text-[13px] text-[var(--pp-text-muted)]">
+          Por segurança, essa ação precisa confirmar sua senha de administrador novamente nesta sessão.
+        </p>
+        <input
+          type="password"
+          autoFocus
+          value={senha}
+          onChange={(e) => setSenha(e.target.value)}
+          placeholder="Sua senha"
+          className="mt-3 w-full rounded-xl border border-[var(--pp-border)] px-3 py-2 text-[14px] outline-none focus:border-[#012E46]"
+        />
+        <div className="mt-4 flex justify-end gap-2">
+          <button type="button" onClick={onCancelar} className="rounded-xl border border-[var(--pp-border)] px-3 py-2 text-[13px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">Cancelar</button>
+          <button type="submit" disabled={!senha} className="rounded-xl bg-[#F38525] px-3 py-2 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F38525] disabled:opacity-40">Confirmar</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 function BlocoComandoPowerShell({ comando }) {
   const [copiado, setCopiado] = useState(false);
   const copiar = async () => {
@@ -18717,6 +18772,23 @@ function ConfiguracoesAdmin({ lojaInfo, currentUser = null }) {
             O link abre a página oficial de downloads do QZ Tray (qz.io) — ela detecta o sistema e mostra o instalador
             certo. Não existe QZ Tray para iOS/Android: só Windows, macOS e Linux, porque ele precisa ficar ligado o
             tempo todo na máquina do caixa, falando com a impressora.
+          </p>
+
+          <h4 className="mt-5 text-sm font-semibold text-[var(--pp-text)]">Depois de instalar: confirme o certificado UMA vez</h4>
+          <p className="mt-1 text-sm text-[var(--pp-text-body)]">
+            Na primeira impressão depois de instalar, o próprio QZ Tray mostra uma janela (não é o sistema, é o
+            programa QZ Tray mesmo) perguntando se confia no certificado do Pedido Prime — algo como
+            <b> "Action Required… Would you like to permanently trust this certificate?"</b>. Marque{" "}
+            <b>"Remember this decision"</b> e clique em <b>Allow</b>/<b>Yes</b>. Isso só aparece{" "}
+            <b>uma vez por máquina</b>: a partir daí a impressão sai sozinha, sem nenhum diálogo, em todas as
+            vendas seguintes.
+          </p>
+          <p className="mt-2 text-[11px] leading-4 text-[var(--pp-text-muted)]">
+            Se em vez disso o diálogo do <b>sistema operacional</b> (Imprimir / escolher impressora) continuar
+            abrindo: confira se é exatamente essa janela do QZ Tray que apareceu (e não foi fechada/recusada sem
+            querer) e se o nome em <b>Setor Impressoras → Destino do driver</b> é idêntico ao nome que aparece nas
+            impressoras do Windows/macOS — qualquer diferença de nome faz o QZ Tray não achar a impressora e o
+            sistema cai de volta no jeito manual, mostrando o aviso amigável de "QZ Tray não disponível".
           </p>
 
           <h4 className="mt-5 text-sm font-semibold text-[var(--pp-text)]">Deixar ligado sozinho (sobrevive a reiniciar/desligar)</h4>

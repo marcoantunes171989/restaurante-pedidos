@@ -5,9 +5,17 @@
 //  POST /api/access-event — registra eventos de acesso que
 //       ocorrem ANTES da autenticação (ex.: LOGIN_DENIED), usando
 //       service role no servidor.
-//  Dois métodos, mesmo arquivo: consolidado para caber no limite
+//  POST /api/access-event?scope=qz-sign { toSign } — assina a string
+//       que o QZ Tray pede, com a chave privada do certificado deste
+//       site (env QZ_PRIVATE_KEY_PEM). É o que permite o QZ Tray
+//       imprimir sem o diálogo manual "Action Required" em toda
+//       impressão (site assinado/confiável, sem segredo nenhum no
+//       navegador — só a chave pública, que é pública mesmo).
+//  Três rotas, mesmo arquivo: consolidado para caber no limite
 //  de Serverless Functions do plano Vercel (Hobby, máx. 12).
 // ════════════════════════════════════════════════════════════
+
+import forge from "node-forge";
 
 function json(res, status, body) {
   res.statusCode = status;
@@ -198,8 +206,41 @@ async function handleAccessEvent(req, res) {
   return json(res, 200, { ok: true });
 }
 
+function qzPrivateKeyPem() {
+  const raw = process.env.QZ_PRIVATE_KEY_PEM || "";
+  // Na Vercel, colar a chave com quebras de linha reais funciona; se vier
+  // com "\n" escapado (ex.: CLI/um único valor de linha), desfaz aqui.
+  return raw.includes("-----BEGIN") ? raw.replace(/\\n/g, "\n") : "";
+}
+
+async function handleQzSign(req, res) {
+  let body = req.body;
+  if (typeof body === "string") {
+    try { body = JSON.parse(body); } catch { body = {}; }
+  }
+  body = body || {};
+  const toSign = typeof body.toSign === "string" ? body.toSign : "";
+  if (!toSign) return json(res, 400, { error: "to_sign_required" });
+
+  const pem = qzPrivateKeyPem();
+  if (!pem) return json(res, 503, { error: "qz_private_key_not_configured" });
+
+  try {
+    const privateKey = forge.pki.privateKeyFromPem(pem);
+    const md = forge.md.sha512.create();
+    md.update(toSign, "utf8");
+    const signature = forge.util.encode64(privateKey.sign(md));
+    return json(res, 200, { signature });
+  } catch (e) {
+    return json(res, 500, { error: e?.message || "sign_failed" });
+  }
+}
+
 export default async function handler(req, res) {
   if (req.method === "GET") return handleSessionMeta(req, res);
-  if (req.method === "POST") return handleAccessEvent(req, res);
+  if (req.method === "POST") {
+    if (req.query?.scope === "qz-sign") return handleQzSign(req, res);
+    return handleAccessEvent(req, res);
+  }
   return json(res, 405, { error: "method_not_allowed" });
 }
