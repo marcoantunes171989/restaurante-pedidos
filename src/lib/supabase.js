@@ -4035,9 +4035,11 @@ export async function gerarFechamentoConvenio(empresaConvenioId, tituloIds) {
   if (error) throw error;
   return mapFechamentoConvenio(data);
 }
-// Marca o fechamento (e todos os títulos vinculados) como pago — RPC server-side (app_convenio_dar_baixa, migration 258).
-export async function darBaixaFechamentoConvenio(fechamentoId) {
-  const { error } = await supabase.rpc('app_convenio_dar_baixa', { p_fechamento_id: fechamentoId });
+// Marca o fechamento (e todos os títulos vinculados) como pago, na data informada pelo
+// caixa — RPC server-side (app_convenio_dar_baixa, migration 258/267). dataBaixa: "AAAA-MM-DD"
+// (string); sem ela, o servidor usa a data de hoje.
+export async function darBaixaFechamentoConvenio(fechamentoId, dataBaixa = null) {
+  const { error } = await supabase.rpc('app_convenio_dar_baixa', { p_fechamento_id: fechamentoId, p_data_baixa: dataBaixa || null });
   if (error) throw error;
 }
 // Mescla 2+ fechamentos já gerados (ainda "faturado", sem NF-e nem boleto) num fechamento
