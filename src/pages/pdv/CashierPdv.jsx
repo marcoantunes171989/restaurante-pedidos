@@ -137,6 +137,7 @@ export default function CashierPdv({
   currentUser,
   caixaAberto = null,
   operadorCaixaAtual = null,
+  empresasConvenio = [], // migration 258/267: razão social/CNPJ p/ o comprovante de convênio assinado
   auditar = () => {},
   conexaoOk = true,
   editarItensPedido = async () => {},
@@ -1227,9 +1228,15 @@ export default function CashierPdv({
       // assinar, 2ª fica assinada com o estabelecimento — mesma regra já usada em
       // CentralDoCaixa.jsx (Operação Mobile), que faltava aqui no PDV principal.
       if (vendaGravada && detalhes.some((d) => formasConvenioNomes.has(String(d.forma || "").trim().toLowerCase()))) {
+        const telCli = String(contaSel?.telefone || "").replace(/\D/g, "");
+        const cliConv = telCli ? clientes.find((c) => String(c.telefone || "").replace(/\D/g, "") === telCli) : null;
+        const empresaConv = cliConv?.empresaConvenioId != null ? empresasConvenio.find((e) => e.id === cliConv.empresaConvenioId) : null;
         imprimirComprovanteConvenio({
           lojaInfo, mesa: mesaFechada, cliente: contaSel.cliente || "", itens: pedidosSel.flatMap((o) => o.items || []),
           subtotal: subtotalSel, total: totalCobrar, taxaServico: taxaValorSel,
+          documentoCliente: cliConv?.documento || "",
+          empresaRazaoSocial: empresaConv?.razaoSocial || "",
+          empresaCnpj: empresaConv?.documentoTipo === "cpf" ? empresaConv?.cpf : empresaConv?.cnpj,
         });
       }
       const emiteNota = !balcao && vendaGravada && EMISSAO_FISCAL_PDV_ATIVA && !!supabase && !!ambienteDe(emitenteVenda);
