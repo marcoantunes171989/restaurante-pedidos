@@ -82,6 +82,7 @@ export default function CentralDoCaixa({
   clientes = [], // migration 258: resolve o cliente da conta p/ exigir vínculo de convênio no checkout
   currentUser = null, // mesma regra do PDV principal: telas fiscais externas só p/ administrador
   operadorCaixaAtual = null, // migration 266: operador de caixa que abriu a sessão atual
+  empresasConvenio = [], // migration 258/267: razão social/CNPJ p/ o comprovante de convênio assinado
 }) {
   // Situação da nota da última conta fechada aqui (aviso fixo até fechar).
   const [notaAviso, setNotaAviso] = useState(null);
@@ -249,10 +250,16 @@ export default function CentralDoCaixa({
         // Convênio: sempre imprime as 2 vias (recibo com assinatura) — além da NFC-e/NF-e
         // individual quando ela saiu agora, ou "em emissão" quando a venda ficou Venda Balcão.
         if (temConvenio) {
+          const telCli = String(o.clienteTelefone || "").replace(/\D/g, "");
+          const cliConv = telCli ? clientes.find((c) => String(c.telefone || "").replace(/\D/g, "") === telCli) : null;
+          const empresaConv = cliConv?.empresaConvenioId != null ? empresasConvenio.find((e) => e.id === cliConv.empresaConvenioId) : null;
           imprimirComprovanteConvenio({
             lojaInfo, mesa: o.table, cliente: o.customer || "", itens: o.items || [],
             subtotal: subtotalDe ? subtotalDe(o) : total, total,
             taxaServico: Math.max(0, total - (subtotalDe ? subtotalDe(o) : total)),
+            documentoCliente: cliConv?.documento || "",
+            empresaRazaoSocial: empresaConv?.razaoSocial || "",
+            empresaCnpj: empresaConv?.documentoTipo === "cpf" ? empresaConv?.cpf : empresaConv?.cnpj,
           });
         }
         setContaCheckout((cur) => (cur && cur.id === o.id ? null : cur));
