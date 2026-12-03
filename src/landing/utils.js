@@ -14,3 +14,11 @@ export function goTo(id) {
   const el = document.getElementById(id);
   if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
+
+// Página inicial do Pedido Prime: só a raiz do site ("/" ou "/index.html").
+// Query string (?utm=...) e âncoras (#planos) não importam — o pathname já
+// vem sem elas.
+export function ehPaginaInicial(pathname) {
+  const p = String(pathname || "/").replace(/\/+$/, "") || "/";
+  return p === "/" || p === "/index.html";
+}

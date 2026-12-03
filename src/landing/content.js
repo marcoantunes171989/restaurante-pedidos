@@ -36,7 +36,7 @@ export const HERO = {
     { label: "100% em nuvem", icon: "cloud" },
     { label: "Celular, tablet e computador", icon: "globe" },
     { label: "NFC-e e NF-e na venda", icon: "receipt" },
-    { label: "Atendimento no WhatsApp com IA", icon: "messageCircle" },
+    { label: "Atendimento pelo WhatsApp", icon: "messageCircle" },
   ],
   // Foto de fundo do cabeçalho (ambiente, mantida a pedido).
   bg: "/img/landing/hero-mockup-operacao.webp",
@@ -152,7 +152,6 @@ export const RECURSOS_PRODUTO = {
     { icon: "barChart3", titulo: "Relatórios gerenciais", desc: "Relatórios de todos os processos: vendas e margem, mesas e comandas, estoque, clientes, permanência, satisfação, financeiro, fidelidade, notas fiscais e auditoria." },
     { icon: "receiptText", titulo: "NFC-e e NF-e na venda", desc: "A nota é emitida automaticamente ao finalizar a venda, conforme a configuração da loja. Cancelamento, XMLs e cadastros tributários no mesmo sistema." },
     { icon: "wallet", titulo: "Financeiro e caixa", desc: "Fechamento de caixa, sangrias e suprimentos, lançamentos, contas a pagar e contas a receber." },
-    { icon: "messageCircle", titulo: "Atendimento no WhatsApp com IA", desc: "O cliente recebe o status do pedido e tira dúvidas pelo WhatsApp, com respostas automáticas por inteligência artificial.", selo: "Novidade" },
     { icon: "bot", titulo: "Copiloto de gestão", desc: "Pergunte sobre vendas, produtos e estoque da loja e receba a resposta a partir dos dados do sistema.", selo: "A partir do plano Profissional" },
     { icon: "shieldCheck", titulo: "Usuários e permissões", desc: "Defina acessos por função e mantenha cada equipe focada no que precisa executar." },
   ],
@@ -182,11 +181,50 @@ export const FISCAL = {
   observacao: "A emissão segue a configuração fiscal de cada loja (certificado digital e dados do emitente). A NF-e está disponível para estabelecimentos de São Paulo.",
 };
 
-// Anúncio de recurso futuro (pedido do responsável em 03/12/2026: só iFood no anúncio).
+// Anúncios de recursos futuros (pedidos do responsável em 29 e 30/11/2026;
+// anúncio restrito a só iFood a pedido do responsável em 03/12/2026).
+// WhatsApp IA: em desenvolvimento (worktree pp-whatsapp-evolution, migration 239).
+// O texto descreve só o que está sendo construído: a IA monta o pedido pelo
+// cardápio, o sistema confere preço/horário/opções, avisos de andamento e
+// número próprio de cada loja.
 export const EM_BREVE = {
   selo: "Em breve",
-  titulo: "Integração com iFood",
-  desc: "Os pedidos do iFood integrados à operação do Pedido Prime.",
+  itens: [
+    {
+      icon: "bike",
+      titulo: "Integração com iFood",
+      desc: "Os pedidos do iFood integrados à operação do Pedido Prime.",
+    },
+    {
+      icon: "messageCircle",
+      titulo: "Atendente com IA no WhatsApp",
+      desc: "O cliente faz o pedido conversando com a IA no WhatsApp do estabelecimento. Ela tira dúvidas sobre o cardápio, monta o pedido e o envia para a operação. Atendimento mais rápido, sem fila no telefone.",
+      pontos: [
+        "Pedido montado a partir do cardápio da loja",
+        "Preço, horário e opções conferidos pelo sistema",
+        "Avisos do andamento do pedido para o cliente",
+        "Funciona com o número de WhatsApp da própria loja",
+      ],
+    },
+  ],
+};
+
+// Pop-up de novidades (pedidos do responsável em 30/11 e 01/12/2026): abre 2 s
+// depois que a página inicial (URL "/") carrega, uma vez por carregamento/
+// atualização da página. Em outros endereços que também mostram a landing
+// (link digitado errado, por exemplo) ele não abre.
+export const POPUP_NOVIDADES = {
+  atrasoMs: 2000,
+  selo: "Em breve no Pedido Prime",
+  titulo: "Novidades chegando",
+  tituloAccent: "para o seu restaurante.",
+  desc: "Estamos preparando duas novidades para deixar o atendimento ainda mais rápido.",
+  resumos: {
+    "Integração com iFood": "Os pedidos do iFood entram direto na operação do Pedido Prime.",
+    "Atendente com IA no WhatsApp": "O cliente conversa com a IA no WhatsApp da loja, tira dúvidas sobre o cardápio e faz o pedido, que é conferido pelo sistema e enviado para a operação.",
+  },
+  cta: "Quero saber mais",
+  fechar: "Agora não",
 };
 
 export const EXPERIENCIA_POR_PERFIL = {
@@ -216,6 +254,7 @@ export const FAQ = {
     { pergunta: "O Pedido Prime possui cardápio digital e QR Code?", resposta: "Sim. O projeto inclui cardápio público, acesso por QR Code e experiências para tablet e smartphone, integradas ao fluxo de pedidos do estabelecimento." },
     { pergunta: "O Pedido Prime emite nota fiscal?", resposta: "Sim. A NFC-e e a NF-e são emitidas a partir da venda, de forma automática, conforme a configuração da loja. O sistema também faz cancelamento, guarda os XMLs (com envio por e-mail e WhatsApp) e, se a SEFAZ estiver fora do ar, emite em contingência e reenvia sozinho. A NF-e está disponível para estabelecimentos de São Paulo." },
     { pergunta: "Há integração com iFood?", resposta: "Está em desenvolvimento e chega em breve. Fale com um consultor para saber mais." },
+    { pergunta: "O cliente vai poder pedir pelo WhatsApp?", resposta: "Sim, em breve. Estamos lançando um atendente com IA no WhatsApp do estabelecimento: o cliente conversa, tira dúvidas sobre o cardápio e faz o pedido, que é conferido pelo sistema e enviado para a operação. Ele também recebe avisos do andamento do pedido." },
     { pergunta: "Há recursos para relacionamento e fidelização?", resposta: "Sim. A plataforma reúne cadastro e histórico de clientes, CRM, promoções, cupons e programa de fidelidade com regras de pontos e recompensas." },
     { pergunta: "Como funcionam implantação, suporte e valores?", resposta: "A equipe realiza uma apresentação inicial para entender estrutura, quantidade de pontos de atendimento, setores e recursos necessários. A partir desse diagnóstico, orienta a configuração, implantação e proposta comercial mais adequadas." },
   ],
