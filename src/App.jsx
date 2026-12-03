@@ -18730,12 +18730,15 @@ function ConfiguracoesAdmin({ lojaInfo, currentUser = null }) {
 
           <h4 className="mt-5 text-sm font-semibold text-[var(--pp-text)]">Depois de instalar: confirme o certificado UMA vez</h4>
           <p className="mt-1 text-sm text-[var(--pp-text-body)]">
-            Na primeira impressão depois de instalar, o próprio QZ Tray mostra uma janela (não é o sistema, é o
-            programa QZ Tray mesmo) perguntando se confia no certificado do Pedido Prime — algo como
-            <b> "Action Required… Would you like to permanently trust this certificate?"</b>. Marque{" "}
-            <b>"Remember this decision"</b> e clique em <b>Allow</b>/<b>Yes</b>. Isso só aparece{" "}
-            <b>uma vez por máquina</b>: a partir daí a impressão sai sozinha, sem nenhum diálogo, em todas as
-            vendas seguintes.
+            Na primeira impressão depois de instalar, o próprio QZ Tray mostra uma ou duas janelas (não é o sistema, é
+            o programa QZ Tray mesmo) perguntando se confia no certificado do Pedido Prime — algo como{" "}
+            <b>"Action Required — Pedido Prime wants to print to [impressora]"</b> e/ou{" "}
+            <b>"Action Required — Pedido Prime wants to access connected printers"</b> (nosso certificado é próprio da
+            Pedido Prime, por isso aparece como "Untrusted website" nos detalhes — é esperado, não é erro). Em{" "}
+            <b>cada uma</b> dessas janelas, marque <b>"Remember this decision"</b> antes de clicar em{" "}
+            <b>Allow</b>. Isso só precisa ser feito <b>uma vez por máquina</b> (uma vez para cada janela que
+            aparecer): a partir daí a impressão sai sozinha, sem nenhum diálogo, em todas as vendas seguintes. Se
+            clicar em Allow sem marcar "Remember this decision", a janela volta a aparecer na próxima impressão.
           </p>
           <p className="mt-2 text-[11px] leading-4 text-[var(--pp-text-muted)]">
             Se em vez disso o diálogo do <b>sistema operacional</b> (Imprimir / escolher impressora) continuar
