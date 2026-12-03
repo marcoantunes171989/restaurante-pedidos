@@ -118,12 +118,29 @@ describe("QZ Tray: disponível (instalado e aberto)", () => {
   });
   it("nenhuma impressora do sistema contém o nome cadastrado: erro claro, nunca trava", async () => {
     estado.ativo = true;
-    estado.findMock.mockRejectedValue(new Error("Cannot find printer with name \"MP-4200 TH\""));
+    // Nome diferente dos outros testes deste arquivo: o nome real resolvido fica em cache (só
+    // nesta aba, para não repetir o pedido "acessar impressoras conectadas" a cada impressão — ver
+    // qzTray.js), então reusar "MP-4200 TH" aqui pegaria o cache do teste anterior em vez de
+    // chamar o find() de novo.
+    estado.findMock.mockRejectedValue(new Error("Cannot find printer with name \"Impressora Fantasma\""));
     const { imprimirViaQz } = await import("./qzTray.js");
-    const r = await imprimirViaQz("MP-4200 TH", "<p>x</p>");
+    const r = await imprimirViaQz("Impressora Fantasma", "<p>x</p>");
     expect(r.ok).toBe(false);
-    expect(r.erro).toMatch(/MP-4200 TH/);
+    expect(r.erro).toMatch(/Impressora Fantasma/);
     expect(estado.printMock).not.toHaveBeenCalled();
+  });
+  it("nome ja resolvido antes (cache desta aba): nao chama find() de novo na proxima impressao", async () => {
+    estado.ativo = true;
+    estado.findMock.mockResolvedValue("Bematech MP-4200 TH (Cópia 1)");
+    estado.printMock.mockResolvedValue(undefined);
+    const { imprimirViaQz } = await import("./qzTray.js");
+    await imprimirViaQz("MP-4200 TH 2", "<p>primeira</p>");
+    expect(estado.findMock).toHaveBeenCalledTimes(1);
+    estado.findMock.mockClear();
+    const r = await imprimirViaQz("MP-4200 TH 2", "<p>segunda</p>");
+    expect(r).toEqual({ ok: true });
+    expect(estado.findMock).not.toHaveBeenCalled();
+    expect(estado.printMock.mock.calls[1][0].printer).toBe("Bematech MP-4200 TH (Cópia 1)");
   });
   it("lista as impressoras reais do sistema (pelo nome exato do Windows/CUPS)", async () => {
     estado.connectMock.mockImplementation(async () => { estado.ativo = true; });

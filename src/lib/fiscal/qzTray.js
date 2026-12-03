@@ -20,6 +20,11 @@ import qz from "qz-tray";
 
 let conexaoEmAndamento = null;
 let segurancaConfigurada = false;
+// Nome real já resolvido por busca (nome cadastrado → nome exato do Windows/CUPS), só nesta aba.
+// Evita chamar qz.printers.find() de novo a cada impressão — cada chamada é um pedido "acessar
+// impressoras conectadas" que o QZ Tray trata à parte do pedido de imprimir (dialogo próprio, ver
+// Configurações → QZ Tray), então resolver uma vez só já evita metade dos diálogos repetidos.
+const nomesReaisResolvidos = new Map();
 
 /**
  * Assina o site com um certificado próprio (gerado uma vez, chave privada
@@ -103,13 +108,23 @@ export async function imprimirViaQz(nomeImpressora, html, opcoes = {}) {
     // essa busca por trecho (containing, sem diferenciar maiúsculas) no nome real do sistema — usamos
     // o resultado dela na impressão; sem bater com nada, falha com um motivo claro pro admin corrigir
     // o cadastro em vez de um erro genérico de impressora não encontrada.
-    let nomeReal = nome;
-    try {
-      const encontrada = await qz.printers.find(nome);
-      if (Array.isArray(encontrada)) nomeReal = encontrada[0] || nome;
-      else if (encontrada) nomeReal = encontrada;
-    } catch {
-      return { ok: false, erro: `Nenhuma impressora deste sistema contém "${nome}" no nome — confira o "Destino do driver" em Setor Impressoras.` };
+    let nomeReal = nomesReaisResolvidos.get(nome);
+    if (!nomeReal) {
+      try {
+        const encontrada = await qz.printers.find(nome);
+        nomeReal = Array.isArray(encontrada) ? (encontrada[0] || nome) : (encontrada || nome);
+        nomesReaisResolvidos.set(nome, nomeReal);
+      } catch (e) {
+        // Erro de assinatura/certificado (QZ Tray não aceitou a confiança configurada em
+        // Configurações → QZ Tray) é bem diferente de impressora não encontrada — mostrar o
+        // motivo real aqui evita confundir com "confira o nome cadastrado" quando o problema é
+        // outro, já que o cadastro pode estar certo.
+        const msg = String(e?.message || e || "");
+        if (/sign|certificat|certificado/i.test(msg)) {
+          return { ok: false, erro: `QZ Tray recusou a assinatura do certificado (${msg}) — confira em Configurações → QZ Tray.` };
+        }
+        return { ok: false, erro: `Nenhuma impressora deste sistema contém "${nome}" no nome — confira o "Destino do driver" em Setor Impressoras.` };
+      }
     }
     const config = qz.configs.create(nomeReal, opcoes.larguraMm
       ? { units: "mm", size: { width: opcoes.larguraMm } }
