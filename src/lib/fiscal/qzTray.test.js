@@ -4,7 +4,15 @@
 // travar a venda) quando o QZ Tray não está instalado/aberto na máquina.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const estado = { ativo: false, connectMock: vi.fn(), printMock: vi.fn(), findMock: vi.fn() };
+const estado = {
+  ativo: false,
+  connectMock: vi.fn(),
+  printMock: vi.fn(),
+  findMock: vi.fn(),
+  setCertificatePromiseMock: vi.fn(),
+  setSignaturePromiseMock: vi.fn(),
+  setSignatureAlgorithmMock: vi.fn(),
+};
 vi.mock("qz-tray", () => ({
   default: {
     websocket: {
@@ -14,6 +22,11 @@ vi.mock("qz-tray", () => ({
     configs: { create: (printer, options) => ({ printer, options }) },
     print: (...a) => estado.printMock(...a),
     printers: { find: (...a) => estado.findMock(...a) },
+    security: {
+      setCertificatePromise: (...a) => estado.setCertificatePromiseMock(...a),
+      setSignaturePromise: (...a) => estado.setSignaturePromiseMock(...a),
+      setSignatureAlgorithm: (...a) => estado.setSignatureAlgorithmMock(...a),
+    },
   },
 }));
 
@@ -22,6 +35,9 @@ beforeEach(() => {
   estado.connectMock.mockReset();
   estado.printMock.mockReset();
   estado.findMock.mockReset();
+  estado.setCertificatePromiseMock.mockReset();
+  estado.setSignaturePromiseMock.mockReset();
+  estado.setSignatureAlgorithmMock.mockReset();
 });
 
 describe("QZ Tray: indisponível (não instalado/aberto nesta máquina)", () => {
@@ -29,6 +45,12 @@ describe("QZ Tray: indisponível (não instalado/aberto nesta máquina)", () => 
     estado.connectMock.mockRejectedValue(new Error("ECONNREFUSED"));
     const { qzDisponivel } = await import("./qzTray.js");
     expect(await qzDisponivel()).toBe(false);
+    // Assina o site (certificado + assinatura por request) ANTES de conectar —
+    // sem isso o QZ Tray trataria o site como anônimo e pediria "Allow" manual
+    // em toda impressão, mesmo com o QZ Tray instalado e aberto.
+    expect(estado.setCertificatePromiseMock).toHaveBeenCalledTimes(1);
+    expect(estado.setSignaturePromiseMock).toHaveBeenCalledTimes(1);
+    expect(estado.setSignatureAlgorithmMock).toHaveBeenCalledWith("SHA512");
   });
   it("imprimirViaQz: falha limpa com motivo QZ_INDISPONIVEL, nunca lança exceção", async () => {
     estado.connectMock.mockRejectedValue(new Error("ECONNREFUSED"));

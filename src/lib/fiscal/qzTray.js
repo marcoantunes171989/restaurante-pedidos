@@ -19,6 +19,37 @@
 import qz from "qz-tray";
 
 let conexaoEmAndamento = null;
+let segurancaConfigurada = false;
+
+/**
+ * Assina o site com um certificado próprio (gerado uma vez, chave privada
+ * só no servidor — ver api/access-event.js?scope=qz-sign). Sem isso, o QZ
+ * Tray mostra o diálogo manual "Action Required" (Untrusted website) em
+ * TODA impressão, porque trata qualquer site sem certificado como anônimo —
+ * aí nunca sai "sozinho", sempre depende de alguém clicar Allow a tempo.
+ * Com o certificado confiado (uma vez, no primeiro uso desta máquina — ver
+ * Configurações → QZ Tray), a assinatura elimina esse diálogo para sempre.
+ */
+function configurarSeguranca() {
+  if (segurancaConfigurada) return;
+  segurancaConfigurada = true;
+  qz.security.setCertificatePromise((resolve, reject) => {
+    fetch("/qz-digital-certificate.txt")
+      .then((r) => r.text())
+      .then(resolve, reject);
+  });
+  qz.security.setSignatureAlgorithm("SHA512");
+  qz.security.setSignaturePromise((toSign) => (resolve, reject) => {
+    fetch("/api/access-event?scope=qz-sign", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ toSign }),
+    })
+      .then((r) => r.json())
+      .then((d) => (d?.signature ? resolve(d.signature) : reject(d?.error || "QZ_SEM_ASSINATURA")))
+      .catch(reject);
+  });
+}
 
 function conectadoAgora() {
   try { return qz.websocket.isActive(); } catch { return false; }
@@ -27,6 +58,7 @@ function conectadoAgora() {
 /** Garante a conexão com o QZ Tray local, sem abrir mais de uma tentativa ao mesmo tempo. */
 async function garantirConexao() {
   if (conectadoAgora()) return true;
+  configurarSeguranca();
   if (!conexaoEmAndamento) {
     conexaoEmAndamento = qz.websocket.connect({ retries: 0 })
       .catch(() => false)
