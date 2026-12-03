@@ -14,6 +14,97 @@ import { abrirCupomTermico } from "../pdv/pdvCuponsTermicos";
 // abaixo do campo avisa quando chegar perto do limite.
 const OBSERVACAO_MAX = 300;
 
+const FORM_VAZIO = { nome: "", destino: "", tipo: "local", observacao: "", impressaoAuto: true, ativo: true };
+
+const inp = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] placeholder:text-[var(--pp-text-muted)]";
+const lbl = "mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
+const toggleRow = "flex items-center justify-between rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 shadow-[0_1px_2px_rgba(1,46,70,0.04)]";
+
+function placeholderDestino(tipo) {
+  return tipo === "compartilhada" ? "\\\\SERVIDOR\\NomeDaFila" : tipo === "rede" ? "192.168.0.50:9100" : "Nome da impressora no Windows / CUPS";
+}
+function dicaDestino(tipo) {
+  return tipo === "compartilhada"
+    ? "Use o caminho UNC do compartilhamento (\\\\PC\\Fila). A máquina do Pedido Prime precisa enxergar a fila."
+    : tipo === "rede"
+      ? "IP da impressora térmica na rede, com porta (padrão 9100 em muitas Epson/Bematech)."
+      : "Mesmo nome exibido em Configurações → Impressoras do sistema operacional desta máquina.";
+}
+
+/**
+ * Formulário de impressora — UMA tela só, reaproveitada tanto para cadastrar quanto para editar
+ * (antes eram dois modais com campos quase iguais, mas escritos por extenso duas vezes: rótulo,
+ * dica do destino e contador da observação já tinham ficado diferentes entre os dois). `form` é o
+ * rascunho em edição (nunca a impressora salva direto); salva/testa só quando o operador confirma.
+ */
+function ImpressoraFormModal({ modo, form, onChange, onSalvar, onTestar, onFechar, salvando }) {
+  const titulo = modo === "criar" ? "Nova impressora" : "Editar impressora";
+  const textoSalvar = modo === "criar" ? (salvando ? "Salvando…" : "Cadastrar impressora") : (salvando ? "Salvando…" : "Salvar alterações");
+  const set = (campo, valor) => onChange({ ...form, [campo]: valor });
+  const nomeRef = useRef(null);
+  const enterSalva = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onSalvar(); } };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="impressora-modal-titulo">
+      <button aria-label="Fechar" onClick={onFechar} className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
+      <div className="relative flex max-h-[92dvh] w-full flex-col rounded-t-3xl border border-[var(--pp-border)] bg-white shadow-2xl sm:max-w-md sm:rounded-3xl">
+        <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-5 py-4 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[rgba(243,133,37,0.12)] text-[#F38525]"><Printer className="h-[18px] w-[18px]" /></span>
+            <h4 id="impressora-modal-titulo" className="page-title text-base font-semibold text-[var(--pp-text)]">{titulo}</h4>
+          </div>
+          <button onClick={onFechar} aria-label="Fechar" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-lg text-[var(--pp-text-muted)] transition hover:bg-[rgba(1,46,70,0.04)]">✕</button>
+        </div>
+
+        <div className="space-y-3 overflow-y-auto px-5 py-4 sm:px-6">
+          <div>
+            <label className={lbl}>Nome amigável *</label>
+            <input ref={nomeRef} value={form.nome} onChange={(e) => set("nome", e.target.value)} placeholder="Ex.: Cozinha 80mm, Bar, Caixa" className={inp} autoFocus onKeyDown={enterSalva} />
+          </div>
+          <div>
+            <label className={lbl}>Tipo de instalação *</label>
+            <select value={form.tipo} onChange={(e) => set("tipo", e.target.value)} className={inp}>
+              {TIPOS_IMPRESSORA.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className={lbl}>Destino do driver *</label>
+            <input value={form.destino} onChange={(e) => set("destino", e.target.value)} placeholder={placeholderDestino(form.tipo)} className={inp} onKeyDown={enterSalva} />
+            <p className="mt-1 text-[11px] leading-4 text-[var(--pp-text-muted)]">{dicaDestino(form.tipo)}</p>
+          </div>
+          <div>
+            <label className={lbl}>Observação</label>
+            <textarea value={form.observacao} maxLength={OBSERVACAO_MAX} rows={2} onChange={(e) => set("observacao", e.target.value)} placeholder="Ex.: USB na estação da chapa; fila compartilhada do notebook do bar" className={`${inp} resize-none`} />
+            <p className={`mt-1 text-right text-[11px] ${form.observacao.length >= OBSERVACAO_MAX ? "font-semibold text-[#B45309]" : "text-[var(--pp-text-muted)]"}`}>
+              {form.observacao.length}/{OBSERVACAO_MAX}{form.observacao.length >= OBSERVACAO_MAX ? " — limite atingido" : ""}
+            </p>
+          </div>
+          <div className={toggleRow}>
+            <span className="text-sm font-semibold text-[var(--pp-text-body)]">Impressão automática</span>
+            <button type="button" onClick={() => set("impressaoAuto", !form.impressaoAuto)} className={`relative h-6 w-11 shrink-0 rounded-full transition ${form.impressaoAuto ? "bg-[#2F9E52]" : "bg-[var(--pp-border)]"}`}>
+              <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${form.impressaoAuto ? "left-[22px]" : "left-0.5"}`} />
+            </button>
+            <span className={`w-14 shrink-0 text-right text-xs font-semibold ${form.impressaoAuto ? "text-[#2F9E52]" : "text-[var(--pp-text-muted)]"}`}>{form.impressaoAuto ? "Ativa" : "Manual"}</span>
+          </div>
+          <div className={toggleRow}>
+            <span className="text-sm font-semibold text-[var(--pp-text-body)]">Status</span>
+            <button type="button" onClick={() => set("ativo", !form.ativo)} className={`relative h-6 w-11 shrink-0 rounded-full transition ${form.ativo ? "bg-[#2F9E52]" : "bg-[var(--pp-border)]"}`}>
+              <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${form.ativo ? "left-[22px]" : "left-0.5"}`} />
+            </button>
+            <span className={`w-14 shrink-0 text-right text-xs font-semibold ${form.ativo ? "text-[#2F9E52]" : "text-[var(--pp-text-muted)]"}`}>{form.ativo ? "Ativo" : "Inativo"}</span>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2 border-t border-[var(--pp-border)] px-5 py-4 sm:px-6">
+          <PrimeButton onClick={onSalvar} disabled={salvando} className="w-full sm:w-auto sm:flex-1"><span className="text-lg leading-none">{modo === "criar" ? "+" : ""}</span> {textoSalvar}</PrimeButton>
+          <button type="button" onClick={onTestar} className="flex-1 rounded-xl border border-[rgba(243,133,37,0.3)] bg-white px-4 py-2.5 text-sm font-semibold text-[#F38525] transition hover:bg-[rgba(243,133,37,0.08)] sm:flex-none">Testar</button>
+          <button type="button" onClick={onFechar} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] sm:flex-none">Cancelar</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Cadastro de impressoras (driver local, IP/rede ou compartilhamento).
  * Usado por categorias (obrigatório) e produtos (opcional) para roteamento
@@ -26,37 +117,20 @@ export default function SetorImpressorasAdmin({
   api = null,
   lojaInfo = null,
 }) {
-  const [nome, setNome] = useState("");
-  const [destino, setDestino] = useState("");
-  const [tipo, setTipo] = useState("local");
-  const [observacao, setObservacao] = useState("");
-  const [impressaoAuto, setImpressaoAuto] = useState(true);
-  const [ativoNovo, setAtivoNovo] = useState(true);
+  // Um único rascunho pros dois fluxos (cadastrar e editar): "modo" distingue o que o Salvar faz.
+  // Antes eram dois modais com estado e JSX separados — o rótulo do nome, a dica do destino e o
+  // contador da observação tinham ficado diferentes entre os dois sem ninguém perceber.
+  const [form, setForm] = useState(null); // { modo: "criar"|"editar", id?, nome, destino, tipo, observacao, impressaoAuto, ativo }
   const [salvando, setSalvando] = useState(false);
   const [msg, setMsg] = useState(null);
   const [busca, setBusca] = useState("");
-  const [criando, setCriando] = useState(false);
-  const [editando, setEditando] = useState(null);
   const [confirmar, setConfirmar] = useState(null);
-  const [salvandoFiscal, setSalvandoFiscal] = useState(null); // campo em gravação (nfce|nfe|balcao) para desabilitar o select
-  const nomeRef = useRef(null);
+  const [salvandoFiscal, setSalvandoFiscal] = useState(null); // campo em gravação (nfce|nfe|balcao) para desabilitar o checkbox
 
   const aviso = (tipoMsg, texto) => {
     setMsg({ tipo: tipoMsg, texto });
-    setTimeout(() => setMsg(null), 2000);
+    setTimeout(() => setMsg(null), 2500);
   };
-
-  const placeholderDestino = tipo === "compartilhada"
-    ? "\\\\SERVIDOR\\NomeDaFila"
-    : tipo === "rede"
-      ? "192.168.0.50:9100"
-      : "Nome da impressora no Windows / CUPS";
-
-  const dicaDestino = tipo === "compartilhada"
-    ? "Use o caminho UNC do compartilhamento (\\\\PC\\Fila). A máquina do Pedido Prime precisa enxergar a fila."
-    : tipo === "rede"
-      ? "IP da impressora térmica na rede, com porta (padrão 9100 em muitas Epson/Bematech)."
-      : "Mesmo nome exibido em Configurações → Impressoras do sistema operacional desta máquina.";
 
   const lista = useMemo(
     () => [...impressoras].sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0) || String(a.nome).localeCompare(String(b.nome), "pt-BR")),
@@ -99,56 +173,33 @@ export default function SetorImpressorasAdmin({
   const nomeDuplicado = (n, exceto = null) =>
     impressoras.some((i) => i.id !== exceto && (i.nome || "").trim().toLowerCase() === n.trim().toLowerCase());
 
-  async function criar() {
-    const n = nome.trim();
-    const d = destino.trim();
-    if (!n) { aviso("erro", "Informe o nome da impressora."); nomeRef.current?.focus(); return; }
+  const abrirCriar = () => setForm({ modo: "criar", ...FORM_VAZIO });
+  const abrirEditar = (imp) => setForm({
+    modo: "editar", id: imp.id, nome: imp.nome || "", destino: imp.destino || "", tipo: imp.tipo || "local",
+    observacao: imp.observacao || "", impressaoAuto: imp.impressaoAuto !== false, ativo: imp.ativo !== false, ordem: imp.ordem,
+  });
+  const fecharModal = () => setForm(null);
+
+  async function salvar() {
+    const n = form.nome.trim();
+    const d = form.destino.trim();
+    if (!n) { aviso("erro", "Informe o nome da impressora."); return; }
     if (!d) { aviso("erro", "Informe o destino do driver (obrigatório para o teste e a impressão)."); return; }
-    if (nomeDuplicado(n)) { aviso("erro", "Já existe uma impressora com esse nome."); return; }
+    if (nomeDuplicado(n, form.id ?? null)) { aviso("erro", "Já existe uma impressora com esse nome."); return; }
     setSalvando(true);
     try {
-      await api?.add({
-        nome: n,
-        destino: d,
-        tipo,
-        observacao: observacao.trim(),
-        impressaoAuto,
-        ativo: ativoNovo,
-        ordem: impressoras.length,
-      });
-      setNome(""); setDestino(""); setTipo("local"); setObservacao(""); setImpressaoAuto(true); setAtivoNovo(true); setCriando(false);
-      aviso("ok", "Impressora cadastrada. Faça um teste de impressão.");
+      if (form.modo === "criar") {
+        await api?.add({ nome: n, destino: d, tipo: form.tipo, observacao: form.observacao.trim(), impressaoAuto: form.impressaoAuto, ativo: form.ativo, ordem: impressoras.length });
+        aviso("ok", "Impressora cadastrada. Faça um teste de impressão.");
+      } else {
+        await api?.editar(form.id, { nome: n, destino: d, tipo: form.tipo, observacao: form.observacao.trim(), impressaoAuto: form.impressaoAuto, ativo: form.ativo, ordem: form.ordem ?? 0 });
+        aviso("ok", "Impressora atualizada.");
+      }
+      setForm(null);
     } catch (e) {
-      aviso("erro", e?.message || "Não foi possível cadastrar a impressora.");
+      aviso("erro", e?.message || "Não foi possível salvar a impressora.");
     } finally {
       setSalvando(false);
-    }
-  }
-
-  function limpar() {
-    setNome(""); setDestino(""); setTipo("local"); setObservacao(""); setImpressaoAuto(true); setAtivoNovo(true); setMsg(null);
-  }
-
-  async function salvarEdicao() {
-    const n = (editando.nome || "").trim();
-    const d = (editando.destino || "").trim();
-    if (!n) { aviso("erro", "O nome não pode ficar vazio."); return; }
-    if (!d) { aviso("erro", "O destino do driver é obrigatório."); return; }
-    if (nomeDuplicado(n, editando.id)) { aviso("erro", "Já existe uma impressora com esse nome."); return; }
-    try {
-      await api?.editar(editando.id, {
-        nome: n,
-        destino: d,
-        tipo: editando.tipo || "local",
-        observacao: (editando.observacao || "").trim(),
-        impressaoAuto: editando.impressaoAuto !== false,
-        ativo: editando.ativo !== false,
-        ordem: editando.ordem ?? 0,
-      });
-      setEditando(null);
-      aviso("ok", "Impressora atualizada.");
-    } catch (e) {
-      aviso("erro", e?.message || "Não foi possível salvar.");
     }
   }
 
@@ -164,7 +215,7 @@ export default function SetorImpressorasAdmin({
 
   function testar(imp) {
     const ok = abrirCupomTermico(
-      `Teste — ${imp.nome}`,
+      `Teste — ${imp.nome || "Impressora"}`,
       htmlTesteImpressora(imp, lojaInfo),
     );
     if (ok) aviso("ok", "Janela de impressão aberta — escolha a fila apontada no destino.");
@@ -177,53 +228,10 @@ export default function SetorImpressorasAdmin({
     return <HardDrive className="h-4 w-4" />;
   };
 
-  const inp = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1, 46, 70,0.12)] placeholder:text-[var(--pp-text-muted)]";
-  const lbl = "mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
-  const toggleRow = "flex items-center justify-between rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 shadow-[0_1px_2px_rgba(1, 46, 70,0.04)]";
-  // Campos do formulário (reaproveitados no modal de novo)
-  const camposNovo = (
-    <div className="space-y-3">
-      <div>
-        <label className={lbl}>Nome amigável *</label>
-        <input ref={nomeRef} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Cozinha 80mm, Bar, Caixa" className={inp} autoFocus onKeyDown={(e) => { if (e.key === "Enter") criar(); }} />
-      </div>
-      <div>
-        <label className={lbl}>Tipo de instalação *</label>
-        <select value={tipo} onChange={(e) => setTipo(e.target.value)} className={inp}>
-          {TIPOS_IMPRESSORA.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-        </select>
-      </div>
-      <div>
-        <label className={lbl}>Destino do driver *</label>
-        <input value={destino} onChange={(e) => setDestino(e.target.value)} placeholder={placeholderDestino} className={inp} />
-        <p className="mt-1 text-[11px] leading-4 text-[var(--pp-text-muted)]">{dicaDestino}</p>
-      </div>
-      <div>
-        <label className={lbl}>Observação</label>
-        <textarea value={observacao} maxLength={OBSERVACAO_MAX} rows={2} onChange={(e) => setObservacao(e.target.value)} placeholder="Ex.: USB na estação da chapa; fila compartilhada do notebook do bar" className={`${inp} resize-none`} />
-        <p className={`mt-1 text-right text-[11px] ${observacao.length >= OBSERVACAO_MAX ? "font-semibold text-[#B45309]" : "text-[var(--pp-text-muted)]"}`}>{observacao.length}/{OBSERVACAO_MAX}{observacao.length >= OBSERVACAO_MAX ? " — limite atingido" : ""}</p>
-      </div>
-      <div className={toggleRow}>
-        <span className="text-sm font-semibold text-[var(--pp-text-body)]">Impressão automática</span>
-        <button type="button" onClick={() => setImpressaoAuto((v) => !v)} className={`relative h-6 w-11 rounded-full transition ${impressaoAuto ? "bg-[#2F9E52]" : "bg-[var(--pp-border)]"}`}>
-          <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${impressaoAuto ? "left-[22px]" : "left-0.5"}`} />
-        </button>
-        <span className={`w-14 text-right text-xs font-semibold ${impressaoAuto ? "text-[#2F9E52]" : "text-[var(--pp-text-muted)]"}`}>{impressaoAuto ? "Ativa" : "Manual"}</span>
-      </div>
-      <div className={toggleRow}>
-        <span className="text-sm font-semibold text-[var(--pp-text-body)]">Status</span>
-        <button type="button" onClick={() => setAtivoNovo((v) => !v)} className={`relative h-6 w-11 rounded-full transition ${ativoNovo ? "bg-[#2F9E52]" : "bg-[var(--pp-border)]"}`}>
-          <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${ativoNovo ? "left-[22px]" : "left-0.5"}`} />
-        </button>
-        <span className={`w-14 text-right text-xs font-semibold ${ativoNovo ? "text-[#2F9E52]" : "text-[var(--pp-text-muted)]"}`}>{ativoNovo ? "Ativo" : "Inativo"}</span>
-      </div>
-    </div>
-  );
-
   return (
     <main className="space-y-5">
       {msg && (
-        <div className={`fixed right-5 top-5 z-[60] rounded-2xl border px-4 py-3 text-sm font-semibold shadow-xl ${msg.tipo === "ok" ? "border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.12)] text-[#2F9E52]" : "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.1)] text-[#C81E4A]"}`}>
+        <div className={`fixed left-1/2 top-5 z-[60] w-[calc(100%-2.5rem)] max-w-sm -translate-x-1/2 rounded-2xl border px-4 py-3 text-center text-sm font-semibold shadow-xl sm:left-auto sm:right-5 sm:w-auto sm:max-w-none sm:translate-x-0 sm:text-left ${msg.tipo === "ok" ? "border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.12)] text-[#2F9E52]" : "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.1)] text-[#C81E4A]"}`}>
           {msg.texto}
         </div>
       )}
@@ -238,11 +246,11 @@ export default function SetorImpressorasAdmin({
           { valor: comAuto, rotulo: "com auto-print", tom: "gold" },
           { valor: categorias.filter((c) => c.impressoraId).length, rotulo: "categorias vinculadas" },
         ]}
-        acao={<PrimeButton onClick={() => setCriando(true)}><span className="text-lg leading-none">+</span> Cadastrar impressora</PrimeButton>}
+        acao={<PrimeButton onClick={abrirCriar}><span className="text-lg leading-none">+</span> Cadastrar impressora</PrimeButton>}
       />
 
-      {/* Listagem (largura total) — cadastro abre em modal */}
-      <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1, 46, 70,0.05)]">
+      {/* Listagem (largura total) — cadastro e edição abrem na mesma tela (ImpressoraFormModal) */}
+      <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h4 className="page-title text-base font-semibold text-[var(--pp-text)]">Impressoras cadastradas</h4>
@@ -258,10 +266,10 @@ export default function SetorImpressorasAdmin({
 
         {lista.length === 0 ? (
           <div className="mt-4 rounded-2xl border border-dashed border-[var(--pp-border)] py-12 text-center">
-            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[rgba(243, 133, 37,0.3)] bg-[rgba(243, 133, 37,0.1)] text-[#F38525]"><Printer className="h-7 w-7" /></span>
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.1)] text-[#F38525]"><Printer className="h-7 w-7" /></span>
             <p className="mt-3 font-semibold text-[var(--pp-text)]">Nenhuma impressora cadastrada.</p>
             <p className="mx-auto mt-1 max-w-md text-sm text-[var(--pp-text-muted)]">Cadastre ao menos uma para vincular nas categorias e liberar a impressão automática.</p>
-            <button onClick={() => setCriando(true)} className="btn-laranja mt-4 rounded-xl px-5 py-2.5 text-sm font-semibold text-[#012E46]">Cadastrar impressora</button>
+            <button onClick={abrirCriar} className="btn-laranja mt-4 rounded-xl px-5 py-2.5 text-sm font-semibold text-[#012E46]">Cadastrar impressora</button>
           </div>
         ) : filtrados.length === 0 ? (
           <p className="mt-6 py-8 text-center text-sm text-[var(--pp-text-muted)]">Nenhuma impressora encontrada para &quot;{busca}&quot;.</p>
@@ -270,19 +278,19 @@ export default function SetorImpressorasAdmin({
             {filtrados.map((imp) => {
               const ativo = imp.ativo !== false;
               return (
-                <div key={imp.id} className={`rounded-2xl border p-4 transition ${ativo ? "border-[var(--pp-border)] bg-white shadow-[0_1px_2px_rgba(1, 46, 70,0.04)] hover:border-[rgba(1, 46, 70,0.24)]" : "border-[var(--pp-border)] bg-white opacity-70"}`}>
+                <div key={imp.id} className={`rounded-2xl border p-3.5 transition sm:p-4 ${ativo ? "border-[var(--pp-border)] bg-white shadow-[0_1px_2px_rgba(1,46,70,0.04)] hover:border-[rgba(1,46,70,0.24)]" : "border-[var(--pp-border)] bg-white opacity-70"}`}>
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="flex min-w-0 items-start gap-3">
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[rgba(1, 46, 70,0.2)] bg-[rgba(1, 46, 70,0.06)] text-[#012E46]">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.06)] text-[#012E46] sm:h-11 sm:w-11">
                         {iconeTipo(imp.tipo)}
                       </span>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="page-title truncate text-sm font-semibold text-[var(--pp-text)]">{imp.nome}</p>
-                          <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${ativo ? "border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.1)] text-[#2F9E52]" : "border-[var(--pp-border)] bg-[rgba(1, 46, 70,0.06)] text-[var(--pp-text-muted)]"}`}>
+                          <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${ativo ? "border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.1)] text-[#2F9E52]" : "border-[var(--pp-border)] bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>
                             {ativo ? "Ativa" : "Inativa"}
                           </span>
-                          <span className="rounded-full border border-[var(--pp-border)] bg-[rgba(1, 46, 70,0.05)] px-2 py-0.5 text-[10px] font-semibold text-[var(--pp-text-body)]">
+                          <span className="rounded-full border border-[var(--pp-border)] bg-[rgba(1,46,70,0.05)] px-2 py-0.5 text-[10px] font-semibold text-[var(--pp-text-body)]">
                             {rotuloTipoImpressora(imp.tipo)}
                           </span>
                           {DOCUMENTOS_AUTO.filter((d) => imp[d.campo]).map((d) => (
@@ -292,7 +300,7 @@ export default function SetorImpressorasAdmin({
                           ))}
                         </div>
                         <p className="mt-1 break-all font-mono text-[11px] text-[var(--pp-text-body)]">{imp.destino || "—"}</p>
-                        {imp.observacao ? <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">{imp.observacao}</p> : null}
+                        {imp.observacao ? <p className="mt-0.5 break-words text-xs text-[var(--pp-text-muted)]">{imp.observacao}</p> : null}
                         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[var(--pp-text-muted)]">
                           <span>{imp.impressaoAuto === false ? "Impressão manual" : "Impressão automática"}</span>
                           <span><b className="font-semibold text-[#012E46]">{categoriasVinculadas(imp.id)}</b> categoria(s)</span>
@@ -300,14 +308,14 @@ export default function SetorImpressorasAdmin({
                         </div>
                       </div>
                     </div>
-                    <div className="flex shrink-0 flex-wrap gap-1.5">
-                      <button type="button" onClick={() => testar(imp)} className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(243, 133, 37,0.3)] bg-white px-3 py-1.5 text-xs font-semibold text-[#F38525] shadow-[0_1px_2px_rgba(1, 46, 70,0.05)] transition hover:bg-[rgba(243, 133, 37,0.08)]">
+                    <div className="grid grid-cols-2 gap-1.5 sm:flex sm:shrink-0 sm:flex-wrap">
+                      <button type="button" onClick={() => testar(imp)} className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[rgba(243,133,37,0.3)] bg-white px-3 py-1.5 text-xs font-semibold text-[#F38525] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(243,133,37,0.08)] sm:col-span-1">
                         <FlaskConical className="h-3.5 w-3.5" /> Testar impressão
                       </button>
-                      <button type="button" onClick={() => setEditando({ ...imp })} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--pp-text-body)] shadow-[0_1px_2px_rgba(1, 46, 70,0.05)] transition hover:bg-[rgba(1, 46, 70,0.04)]">Editar</button>
+                      <button type="button" onClick={() => abrirEditar(imp)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--pp-text-body)] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(1,46,70,0.04)]">Editar</button>
                       {ativo
-                        ? <button type="button" onClick={() => setConfirmar(imp)} className="rounded-xl border border-[rgba(200,30,74,0.24)] bg-white px-3 py-1.5 text-xs font-semibold text-[#C81E4A] shadow-[0_1px_2px_rgba(1, 46, 70,0.05)] transition hover:bg-[rgba(200,30,74,0.08)]">Inativar</button>
-                        : <button type="button" onClick={() => alternarAtivo(imp, true)} className="rounded-xl border border-[rgba(47,158,82,0.3)] bg-white px-3 py-1.5 text-xs font-semibold text-[#2F9E52] shadow-[0_1px_2px_rgba(1, 46, 70,0.05)] transition hover:bg-[rgba(47,158,82,0.08)]">Ativar</button>}
+                        ? <button type="button" onClick={() => setConfirmar(imp)} className="rounded-xl border border-[rgba(200,30,74,0.24)] bg-white px-3 py-1.5 text-xs font-semibold text-[#C81E4A] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(200,30,74,0.08)]">Inativar</button>
+                        : <button type="button" onClick={() => alternarAtivo(imp, true)} className="rounded-xl border border-[rgba(47,158,82,0.3)] bg-white px-3 py-1.5 text-xs font-semibold text-[#2F9E52] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(47,158,82,0.08)]">Ativar</button>}
                     </div>
                   </div>
                 </div>
@@ -317,7 +325,7 @@ export default function SetorImpressorasAdmin({
         )}
 
         {categorias.some((c) => !c.impressoraId && c.active !== false) && (
-          <p className="mt-4 rounded-2xl border border-[rgba(243, 133, 37,0.3)] bg-[rgba(243, 133, 37,0.08)] px-4 py-3 text-xs text-[#F38525]">
+          <p className="mt-4 rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-4 py-3 text-xs text-[#F38525]">
             Há categorias ativas sem impressora. Vincule em <b className="font-semibold">Gestão → Categorias</b> para a impressão automática funcionar.
             {categorias.filter((c) => !c.impressoraId && c.active !== false).slice(0, 3).map((c) => ` “${c.nome}”`).join(",")}
           </p>
@@ -325,7 +333,7 @@ export default function SetorImpressorasAdmin({
       </div>
 
       {/* Impressão automática de NFC-e, NF-e e Venda Balcão */}
-      <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1, 46, 70,0.05)]">
+      <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
         <h4 className="page-title text-base font-semibold text-[var(--pp-text)]">Impressão automática de NFC-e, NF-e e Venda Balcão</h4>
         <p className="text-xs text-[var(--pp-text-muted)]">
           Marque, para cada documento, qual(is) impressora(s) cadastrada(s) recebem a venda assim que ela fecha no caixa — sem
@@ -337,7 +345,7 @@ export default function SetorImpressorasAdmin({
         {lista.length === 0 ? (
           <p className="mt-4 text-sm text-[var(--pp-text-muted)]">Cadastre uma impressora acima para liberar esta configuração.</p>
         ) : (
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {DOCUMENTOS_AUTO.map((d) => {
               const marcadas = new Set(impressorasAtivasDoCampo(d.campo).map((i) => i.id));
               return (
@@ -368,7 +376,7 @@ export default function SetorImpressorasAdmin({
       </div>
 
       {/* Como configurar rápido (largura total, informativo) */}
-      <div className="rounded-[2rem] border border-[rgba(243, 133, 37,0.25)] bg-white p-5 shadow-[0_1px_2px_rgba(1, 46, 70,0.05)]">
+      <div className="rounded-[2rem] border border-[rgba(243,133,37,0.25)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
         <h4 className="page-title text-sm font-semibold text-[#F38525]">Como configurar rápido</h4>
         <ol className="mt-2 list-decimal space-y-1.5 pl-4 text-xs leading-5 text-[var(--pp-text-body)]">
           <li>Instale ou compartilhe a impressora no Windows/Linux da estação.</li>
@@ -379,78 +387,16 @@ export default function SetorImpressorasAdmin({
         </ol>
       </div>
 
-      {/* Modal: nova impressora (padrão Mesas) */}
-      {criando && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <button aria-label="Fechar" onClick={() => setCriando(false)} className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
-          <div className="relative flex max-h-[88dvh] w-full max-w-md flex-col rounded-3xl border border-[var(--pp-border)] bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-6 py-4">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[rgba(243, 133, 37,0.12)] text-[#F38525]"><Printer className="h-[18px] w-[18px]" /></span>
-                <h4 className="page-title text-base font-semibold text-[var(--pp-text)]">Nova impressora</h4>
-              </div>
-              <button onClick={() => setCriando(false)} aria-label="Fechar" className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-lg text-[var(--pp-text-muted)] transition hover:bg-[rgba(1, 46, 70,0.04)]">✕</button>
-            </div>
-            <div className="overflow-y-auto px-6 py-4">{camposNovo}</div>
-            <div className="flex gap-2 border-t border-[var(--pp-border)] px-6 py-4">
-              <button onClick={limpar} className="rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1, 46, 70,0.04)]">Limpar</button>
-              <PrimeButton onClick={criar} disabled={salvando} className="flex-1"><span className="text-lg leading-none">+</span> {salvando ? "Salvando…" : "Cadastrar impressora"}</PrimeButton>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {editando && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <button aria-label="Fechar" onClick={() => setEditando(null)} className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
-          <div className="relative flex max-h-[88dvh] w-full max-w-md flex-col rounded-3xl border border-[var(--pp-border)] bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-6 py-4">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[rgba(243, 133, 37,0.12)] text-[#F38525]"><Printer className="h-[18px] w-[18px]" /></span>
-                <h4 className="page-title text-base font-semibold text-[var(--pp-text)]">Editar impressora</h4>
-              </div>
-              <button onClick={() => setEditando(null)} aria-label="Fechar" className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-lg text-[var(--pp-text-muted)] transition hover:bg-[rgba(1, 46, 70,0.04)]">✕</button>
-            </div>
-            <div className="space-y-3 overflow-y-auto px-6 py-4">
-              <div>
-                <label className={lbl}>Nome *</label>
-                <input value={editando.nome} onChange={(e) => setEditando({ ...editando, nome: e.target.value })} className={inp} autoFocus />
-              </div>
-              <div>
-                <label className={lbl}>Tipo *</label>
-                <select value={editando.tipo || "local"} onChange={(e) => setEditando({ ...editando, tipo: e.target.value })} className={inp}>
-                  {TIPOS_IMPRESSORA.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className={lbl}>Destino do driver *</label>
-                <input value={editando.destino || ""} onChange={(e) => setEditando({ ...editando, destino: e.target.value })} className={inp} />
-              </div>
-              <div>
-                <label className={lbl}>Observação</label>
-                <textarea value={editando.observacao || ""} maxLength={OBSERVACAO_MAX} rows={2} onChange={(e) => setEditando({ ...editando, observacao: e.target.value })} className={`${inp} resize-none`} />
-                <p className={`mt-1 text-right text-[11px] ${(editando.observacao || "").length >= OBSERVACAO_MAX ? "font-semibold text-[#B45309]" : "text-[var(--pp-text-muted)]"}`}>{(editando.observacao || "").length}/{OBSERVACAO_MAX}{(editando.observacao || "").length >= OBSERVACAO_MAX ? " — limite atingido" : ""}</p>
-              </div>
-              <div className={toggleRow}>
-                <span className="text-sm font-semibold text-[var(--pp-text-body)]">Impressão automática</span>
-                <button type="button" onClick={() => setEditando({ ...editando, impressaoAuto: editando.impressaoAuto === false })} className={`relative h-6 w-11 rounded-full transition ${editando.impressaoAuto !== false ? "bg-[#2F9E52]" : "bg-[var(--pp-border)]"}`}>
-                  <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${editando.impressaoAuto !== false ? "left-[22px]" : "left-0.5"}`} />
-                </button>
-              </div>
-              <div className={toggleRow}>
-                <span className="text-sm font-semibold text-[var(--pp-text-body)]">Status</span>
-                <button type="button" onClick={() => setEditando({ ...editando, ativo: editando.ativo === false })} className={`relative h-6 w-11 rounded-full transition ${editando.ativo !== false ? "bg-[#2F9E52]" : "bg-[var(--pp-border)]"}`}>
-                  <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${editando.ativo !== false ? "left-[22px]" : "left-0.5"}`} />
-                </button>
-              </div>
-            </div>
-            <div className="flex gap-2 border-t border-[var(--pp-border)] px-6 py-4">
-              <PrimeButton onClick={salvarEdicao} className="flex-1">Salvar</PrimeButton>
-              <button type="button" onClick={() => testar(editando)} className="rounded-xl border border-[rgba(243, 133, 37,0.3)] bg-white px-4 py-2.5 text-sm font-semibold text-[#F38525] transition hover:bg-[rgba(243, 133, 37,0.08)]">Testar</button>
-              <button type="button" onClick={() => setEditando(null)} className="rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1, 46, 70,0.04)]">Cancelar</button>
-            </div>
-          </div>
-        </div>
+      {form && (
+        <ImpressoraFormModal
+          modo={form.modo}
+          form={form}
+          onChange={setForm}
+          onSalvar={salvar}
+          onTestar={() => testar(form)}
+          onFechar={fecharModal}
+          salvando={salvando}
+        />
       )}
 
       {confirmar && (
@@ -459,10 +405,10 @@ export default function SetorImpressorasAdmin({
           <div className="relative w-full max-w-md rounded-3xl border border-[var(--pp-border)] bg-white p-6 shadow-2xl">
             <h4 className="page-title text-base font-semibold text-[var(--pp-text)]">Inativar impressora?</h4>
             <p className="mt-2 text-sm leading-6 text-[var(--pp-text-muted)]">Ela deixa de aparecer na seleção de categorias/produtos. Histórico da fila de impressão é preservado.</p>
-            <p className="mt-3 rounded-xl border border-[var(--pp-border)] bg-[rgba(1, 46, 70,0.04)] px-3 py-2 text-sm font-semibold text-[var(--pp-text)]">{confirmar.nome}</p>
-            <div className="mt-5 flex gap-2">
-              <button type="button" onClick={() => alternarAtivo(confirmar, false)} className="flex-1 rounded-xl bg-[#C81E4A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#B01A40]">Confirmar inativação</button>
-              <button type="button" onClick={() => setConfirmar(null)} className="rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1, 46, 70,0.04)]">Cancelar</button>
+            <p className="mt-3 rounded-xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] px-3 py-2 text-sm font-semibold text-[var(--pp-text)]">{confirmar.nome}</p>
+            <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+              <button type="button" onClick={() => alternarAtivo(confirmar, false)} className="order-1 flex-1 rounded-xl bg-[#C81E4A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#B01A40] sm:order-1">Confirmar inativação</button>
+              <button type="button" onClick={() => setConfirmar(null)} className="order-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] sm:order-2">Cancelar</button>
             </div>
           </div>
         </div>
