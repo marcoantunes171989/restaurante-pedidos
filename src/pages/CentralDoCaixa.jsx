@@ -81,6 +81,7 @@ export default function CentralDoCaixa({
   produtos = [],
   clientes = [], // migration 258: resolve o cliente da conta p/ exigir vínculo de convênio no checkout
   currentUser = null, // mesma regra do PDV principal: telas fiscais externas só p/ administrador
+  operadorCaixaAtual = null, // migration 266: operador de caixa que abriu a sessão atual
 }) {
   // Situação da nota da última conta fechada aqui (aviso fixo até fechar).
   const [notaAviso, setNotaAviso] = useState(null);
@@ -141,6 +142,17 @@ export default function CentralDoCaixa({
     [currentUser]
   );
 
+  // Mesmas informações de controle impressas no cupom da NFC-e do PDV principal
+  // (migration 265/266) — PDV fixo, operador que abriu o caixa (currentUser como
+  // alternativa quando não há operador de caixa cadastrado), e os últimos dígitos
+  // do id da conta como número de cupom interno.
+  const extrasDoCupomFiscal = (o) => ({
+    pdv: "PDV-OPERACIONAL",
+    operadorNome: operadorCaixaAtual?.nome || currentUser?.name || "",
+    operadorCodigo: operadorCaixaAtual?.codigo || (currentUser?.id != null ? String(currentUser.id) : ""),
+    numeroCupom: o?.id ? (String(o.id).replace(/\D/g, "").slice(-6) || String(o.id)) : "",
+  });
+
   // E8: NFC-e da venda em segundo plano — nunca trava nem desfaz o pagamento.
   // tituloConvenioId (260): quando a venda tem parcela de Convênio, vincula a nota
   // emitida ao título — a NF-e consolidada do fechamento usa isso pra excluir essa
@@ -162,7 +174,11 @@ export default function CentralDoCaixa({
         }
         // Autorizada (ou em contingência): imprime a NFC-e na hora, na janela aberta no clique de pagar. Outro resultado: fecha a janela.
         if (janela && n?.documentoId && ["autorizada", "contingencia"].includes(n.estado)) {
-          imprimirDanfe({ documentoId: n.documentoId, janela, buscar: (corpo) => postarApiFiscal(supabase, corpo) })
+          imprimirDanfe({
+            documentoId: n.documentoId, janela, buscar: (corpo) => postarApiFiscal(supabase, corpo),
+            extras: extrasDoCupomFiscal(o),
+            segundaViaNaoFiscal: { cliente: { nome: o?.customer || "", telefone: o?.clienteTelefone || "" } },
+          })
             .then((r) => { if (!r.ok) atualizar({ ...n, detalhe: r.erro }); });
         } else fecharJanelaDeImpressao(janela);
       })

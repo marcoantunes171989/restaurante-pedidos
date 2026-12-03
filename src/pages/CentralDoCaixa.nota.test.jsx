@@ -54,12 +54,16 @@ async function pagar(emissao, baixa = { alertas: [] }) {
 describe("Caixa operacional: impressão imediata da NFC-e", () => {
   it("autorizada: abre a janela no clique e imprime o cupom da NFC-e sem novo clique", async () => {
     await pagar({ ok: true, situacao: "autorizada", numero: 7 });
-    expect(abertas).toBe(1);
+    // 2 janelas: a NFC-e em si (reaproveita a janela aberta no clique) + a 2ª via
+    // "cupom não fiscal" com assinatura, aberta em sequência (migration 265/fase 4).
+    expect(abertas).toBe(2);
     expect(chamadas).toContain("fetch:danfe");
     const html = janela.escritos.join("");
     expect(html).toContain("Emitindo a nota fiscal");
     expect(html).toContain("Documento Auxiliar da Nota Fiscal de Consumidor Eletrônica");
     expect(html).toContain("window.print()");
+    expect(html).toContain("Assinatura do cliente");
+    expect(html).toContain("NÃO É DOCUMENTO FISCAL");
     expect(janela.closed).toBe(false);
   });
   it("rejeitada: não imprime e a janela em branco é fechada", async () => {
