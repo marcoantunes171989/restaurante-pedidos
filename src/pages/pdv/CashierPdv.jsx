@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { X } from "lucide-react";
 import { IconCheck, IconImpressora } from "../../components/PrimeIcons";
 import PdvHeader from "./PdvHeader";
 import PdvStatsBar from "./PdvStatsBar";
@@ -2419,7 +2420,10 @@ export default function CashierPdv({
           )}
         </main>
 
-        {/* Direita — a conta em 3 passos: Produtos → Pagamento → Fechar */}
+        {/* Direita — "Venda selecionada" (seção 3.4 da V3): cabeçalho + grade de itens +
+            resumo de valores SEMPRE visíveis juntos. "Fechamento" (pagamento/CPF/NFC-e,
+            seção 4.2) é uma tela auxiliar à parte, aberta pelo Finalizar/F12 — não mais
+            uma aba que troca de lugar com os produtos. */}
         <section
           aria-label="Conta"
           data-testid="painel-conta"
@@ -2427,41 +2431,59 @@ export default function CashierPdv({
             ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--pp-surface)]"
             : `${painelMobile === "salao" ? "hidden" : "flex min-h-0 flex-1"} min-w-0 flex-col overflow-hidden border-t border-[var(--pp-border)] bg-[var(--pp-surface)] md:flex md:w-[320px] md:flex-none md:border-l md:border-t-0 lg:w-[360px] xl:w-[420px]`}
         >
-          <div className="shrink-0 border-b border-[var(--pp-border)] p-2">
+          <PdvMesaDetail
+            conta={contaSel}
+            pedidos={pedidosSel}
+            subtotal={subtotalSel}
+            taxasDescontos={taxasSel}
+            total={totalCobrar > 0 ? totalCobrar : totalSel}
+            taxaServico={taxaValorSel}
+            taxaPct={taxaPct}
+            taxaRemovida={taxaRemovida}
+            acrescimo={acrescimoSel}
+            descontoManual={descontoManualSel}
+            descontoCupom={descontoCupom}
+            cupomCodigo={cupomSel?.codigo || ""}
+            recebido={recebidoEfetivo}
+            agora={agora}
+            mesaLivre={mesaLivreSel}
+            enderecoEntrega={enderecoEmLinha(enderecoDoPedido)}
+            onEditarCliente={temConta && !contaSel?.multiPagamento ? () => setModal("cliente") : undefined}
+            onIncluirProduto={temConta && !contaSel?.multiPagamento ? () => setModal("incluir") : undefined}
+            onAlterarQtd={contaSel?.multiPagamento ? undefined : alterarQtdItem}
+            onRemoverItem={contaSel?.multiPagamento ? undefined : removerItem}
+            produtosBloqueados={produtosBloqueados}
+            restante={temConta ? restanteSel : null}
+            onFinalizar={temConta ? acionarFechar : undefined}
+            finalizarDesabilitado={!temConta || !pedidosSel.some((o) => (o.items || []).length > 0) || processando}
+            className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+          />
+        </section>
+      </div>
+
+      {/* "Fechamento" (seção 4.2 da V3): tela auxiliar sobreposta, aberta pelo
+          Finalizar/F12 — Produtos continua visível por baixo, intacto. */}
+      {passo > 0 && temConta && (
+        <div className="fixed inset-0 z-[116] flex flex-col bg-[var(--pp-surface)]" role="dialog" aria-modal="true" aria-label={passo === 2 ? "Fechar venda" : "Pagamento"}>
+          <div className="flex shrink-0 items-center gap-2 border-b border-[var(--pp-border)] p-2">
+            <button
+              type="button"
+              onClick={() => setPasso(0)}
+              aria-label="Voltar aos produtos"
+              data-testid="fechamento-voltar"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[var(--pp-border)] text-[var(--pp-text-body)]"
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
             <PdvPassos
               passo={passo}
               onPasso={setPasso}
-              desabilitado={!temConta}
-              maxPasso={!temConta || !pedidosSel.some((o) => (o.items || []).length > 0) ? 0 : podeFechar ? 2 : 1}
+              desabilitado={false}
+              maxPasso={podeFechar ? 2 : 1}
             />
           </div>
-          {passo === 0 && (
-            <PdvMesaDetail
-              conta={contaSel}
-              pedidos={pedidosSel}
-              subtotal={subtotalSel}
-              taxasDescontos={taxasSel}
-              total={totalCobrar > 0 ? totalCobrar : totalSel}
-              taxaServico={taxaValorSel}
-              taxaPct={taxaPct}
-              taxaRemovida={taxaRemovida}
-              acrescimo={acrescimoSel}
-              descontoManual={descontoManualSel}
-              descontoCupom={descontoCupom}
-              cupomCodigo={cupomSel?.codigo || ""}
-              recebido={recebidoEfetivo}
-              agora={agora}
-              mesaLivre={mesaLivreSel}
-              enderecoEntrega={enderecoEmLinha(enderecoDoPedido)}
-              onEditarCliente={temConta && !contaSel?.multiPagamento ? () => setModal("cliente") : undefined}
-              onIncluirProduto={temConta && !contaSel?.multiPagamento ? () => setModal("incluir") : undefined}
-              onAlterarQtd={contaSel?.multiPagamento ? undefined : alterarQtdItem}
-              onRemoverItem={contaSel?.multiPagamento ? undefined : removerItem}
-              produtosBloqueados={produtosBloqueados}
-              className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
-            />
-          )}
-          {passo === 1 && (
+          <div className="min-h-0 flex-1 overflow-hidden">
+            {passo === 1 && (
             <PdvPaymentPanel
               totalConta={totalSel}
               totalCobrar={totalCobrar}
@@ -2537,9 +2559,10 @@ export default function CashierPdv({
               entregaDisponivel={entregaNaLoja}
               emiteNota={nfceNaLoja}
             />
-          )}
-        </section>
-      </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <PdvBarraAcao
         estado={{

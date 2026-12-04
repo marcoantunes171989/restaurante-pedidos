@@ -30,6 +30,9 @@ export default function PdvMesaDetail({
   onRemoverItem,
   produtosBloqueados = false,
   enderecoEntrega = "",
+  restante = null,
+  onFinalizar,
+  finalizarDesabilitado = false,
   className = "",
 }) {
   if (!conta) {
@@ -296,6 +299,27 @@ export default function PdvMesaDetail({
           </p>
         </div>
       </div>
+
+      {/* Restante + Finalizar (seção 3.4 da V3): sempre visível junto da grade de
+          itens e do resumo — "Fechamento" (F12) é uma tela auxiliar à parte
+          (seção 4.2), não mais uma aba que troca de lugar com os produtos. */}
+      {restante != null && typeof onFinalizar === "function" && (
+        <div className="shrink-0 border-t border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 py-2">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">Restante</span>
+            <span className="text-xl font-black tabular-nums text-[var(--pp-primary-text)]">{formatCurrency(restante)}</span>
+          </div>
+          <button
+            type="button"
+            onClick={onFinalizar}
+            disabled={finalizarDesabilitado}
+            data-testid="btn-finalizar-f12"
+            className="btn-laranja mt-1.5 flex h-11 w-full items-center justify-center gap-1.5 rounded-xl text-[13px] font-black text-[#012E46] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Finalizar <kbd className="rounded border border-[#012E46]/25 bg-white/60 px-1.5 text-[10px]">F12</kbd>
+          </button>
+        </div>
+      )}
     </aside>
   );
 }

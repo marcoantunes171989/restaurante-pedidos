@@ -18,6 +18,35 @@ uma entidade nova no banco ficou documentado como pendente, não implementado à
 Esta sessão entrega a reescrita até onde cabia com qualidade; o que falta está listado em
 "Pendente para as próximas etapas", ao final deste documento.
 
+## Correção estrutural pós-Etapa 7 — layout da seção 3.4
+
+As etapas 1–7 implementaram as FUNCIONALIDADES da V3 em cima da estrutura antiga da tela
+(Produtos → Pagamento → Fechar como 3 abas que trocam de lugar na mesma coluna). O usuário
+apontou, corretamente, que isso não é o que a seção 3.4/4.2 descreve: lá, a grade de itens
+e o resumo de valores (Subtotal/Taxa/Acréscimo/Cupom/Desconto/Restante+FINALIZAR) ficam
+**sempre visíveis juntos**; "Fechamento" (o teclado de pagamento, listado na seção "4. Telas
+auxiliares") é uma **tela separada**, aberta pelo F12/Finalizar — não uma aba que substitui
+a grade de produtos no mesmo lugar.
+
+Correção aplicada:
+- **`PdvMesaDetail.jsx`** (cabeçalho + grade de itens + resumo — já existia quase completo)
+  ganhou **Restante** e o botão **Finalizar (F12)**, sempre visíveis junto com os produtos.
+- **`CashierPdv.jsx`**: a coluna "Conta" agora renderiza `PdvMesaDetail` incondicionalmente
+  (não mais só no "passo 0"). "Pagamento" (`PdvPaymentPanel`) e "Fechar" (`PdvPassoFechar`)
+  passaram a ser uma **tela auxiliar sobreposta** (`position: fixed`, tela cheia, com um
+  botão de voltar e os mesmos 3 passos como indicador/navegação dentro dela) — os produtos
+  continuam visíveis por baixo, intactos.
+- `acionarFechar()` (a função que o F12 e o botão Finalizar chamam) **não mudou nada** —
+  já tinha exatamente a lógica certa (abre o pagamento se faltar receber, avança pra Fechar
+  quando já coberto, finaliza quando já está em Fechar); só estava presa atrás de uma aba.
+- Nenhuma lógica fiscal, de pagamento ou de auditoria foi alterada — só a MOLDURA ao redor
+  dos componentes já existentes. A suíte completa (incluindo o teste do CPF-na-nota-fiscal)
+  passou sem precisar de nenhum ajuste.
+- `PdvMesaDetail.test.jsx` (novo, 5 casos) cobre o rodapé de Restante/Finalizar.
+- Demonstrado no Browser pane: produtos+resumo+Restante sempre visíveis, Finalizar abrindo
+  a tela de Pagamento por cima (com X pra voltar), e o botão "Produtos" dentro da tela de
+  pagamento fechando a sobreposição corretamente.
+
 ## Decisões tomadas com o usuário (03/12/2026)
 
 1. **Atalhos**: migrar totalmente para F-keys fixas (seção 6 da V3), substituindo a
