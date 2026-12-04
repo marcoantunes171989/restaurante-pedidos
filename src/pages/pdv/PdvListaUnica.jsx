@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Plus, Search, X } from "lucide-react";
 import { mascaraTelefone } from "../../lib/masks";
-import { formatCurrency, tempoAbertoISO } from "./pdvHelpers";
+import { combinaBusca, formatCurrency, tempoAbertoISO, textoBuscaConta } from "./pdvHelpers";
 
 /**
  * Coluna esquerda reescrita (mockup enviado pelo usuário): uma LISTA ÚNICA de
@@ -61,7 +61,14 @@ export default function PdvListaUnica({
     }
     onSelecionar?.(c);
   }
-  const visiveis = filtro === "todos" ? categorizadas : categorizadas.filter((x) => x.categoria === filtro);
+  // Campo de busca (seção 5 da V3, "Localizar pedido") — achado testando em
+  // homologação: a lista nunca filtrava pelo texto digitado, só os chips de
+  // categoria funcionavam (o campo era puramente visual, sem lógica ligada).
+  const porCategoria = filtro === "todos" ? categorizadas : categorizadas.filter((x) => x.categoria === filtro);
+  const buscaNormalizada = busca.trim();
+  const visiveis = buscaNormalizada
+    ? porCategoria.filter((x) => combinaBusca(textoBuscaConta(x.conta), buscaNormalizada))
+    : porCategoria;
 
   return (
     <section data-testid="lista-unica" className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
