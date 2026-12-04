@@ -2544,6 +2544,19 @@ export default function CashierPdv({
             />
             )}
           </div>
+          {passo === 2 && (
+            <div className="shrink-0 border-t border-[var(--pp-border)] p-3">
+              <button
+                type="button"
+                data-testid="btn-concluir-venda"
+                onClick={acionarFechar}
+                disabled={processando}
+                className="btn-laranja flex h-11 w-full items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold text-[#012E46] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Concluir venda
+              </button>
+            </div>
+          )}
         </div>
       )}
 
