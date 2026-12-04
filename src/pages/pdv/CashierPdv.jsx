@@ -18,6 +18,7 @@ import PdvRodapeAtalhos from "./PdvRodapeAtalhos";
 import PdvLinhaMensagens from "./PdvLinhaMensagens";
 import { resolverAtalho, atalhoBloqueiaPadraoDoNavegador, foraDeCampoDeTexto } from "./pdvAtalhos";
 import PdvModalAjuste from "./PdvModalAjuste";
+import PdvDesconto from "./PdvDesconto";
 import PdvConfiguracoes from "./PdvConfiguracoes";
 import { lerConfigPdv, salvarConfigPdv } from "./pdvConfigEstabelecimento";
 import PdvSenhaSupervisor from "./PdvSenhaSupervisor";
@@ -2789,12 +2790,31 @@ export default function CashierPdv({
         onExecutar={(f) => { setPaletaAberta(false); f.executar(); }}
         onBloqueada={(txt) => notify("error", txt)}
       />
-      {ajusteModal && (
+      {ajusteModal === "desconto" && (
+        <PdvDesconto
+          mesa={contaSel?.mesa || "Balcão"}
+          pedidoRef={pedidosSel[0]?.id || ""}
+          itens={itensParaSeparar}
+          subtotal={subtotalSel}
+          taxaValor={taxaValorSel}
+          acrescimo={acrescimoSel}
+          descontoAtual={descontoManualSel}
+          motivoAtual={motivoAjusteSel}
+          limite={parametrosCaixa.desconto}
+          cupom={cupomSel}
+          totalAntes={totalCobrar}
+          onAplicar={(v, motivo) => { aplicarAjusteConfirmado("desconto", v, motivo); setAjusteModal(null); }}
+          onRemover={() => { patchAjuste({ desconto: 0 }); setAjusteModal(null); }}
+          onFechar={() => setAjusteModal(null)}
+          onPedirAutorizacaoSupervisor={(valor, motivo) => { setAutorizacaoErro(""); setAutorizacaoPendente({ tipo: "ajuste", valor, motivo }); }}
+        />
+      )}
+      {ajusteModal && ajusteModal !== "desconto" && (
         <PdvModalAjuste
           tipo={ajusteModal}
-          valorAtual={ajusteModal === "desconto" ? descontoManualSel : ajusteModal === "acrescimo" ? acrescimoSel : 0}
+          valorAtual={ajusteModal === "acrescimo" ? acrescimoSel : 0}
           compra={ajusteModal === "cupom" ? null : subtotalSel}
-          limite={ajusteModal === "acrescimo" ? parametrosCaixa.acrescimo : parametrosCaixa.desconto}
+          limite={parametrosCaixa.acrescimo}
           motivoAtual={motivoAjusteSel}
           processando={cupomProcessando}
           onConfirmar={(v, motivo) => { if (ajusteModal === "cupom") aplicarCupom(v, () => setAjusteModal(null)); else { aplicarAjusteConfirmado(ajusteModal, v, motivo); setAjusteModal(null); } }}
