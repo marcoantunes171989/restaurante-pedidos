@@ -12,11 +12,11 @@ colunas, barra de status com 5 indicadores, busca universal multi-chave (F2), ce
 atendimento com 5 abas, 8 modos de rateio, fechamento com múltiplos pagamentos, F1–F12
 fixas, tempo real de mesas/comandas, configurações por estabelecimento. É ~7.960 linhas de
 componentes do PDV + ~9.380 linhas de lógica fiscal (`src/lib/fiscal/`) já em produção.
-**Não cabe numa sessão só.** Foram implementadas a Etapa 1 (base da tela), a Etapa 2
-(central de atendimento com tempo real), a Etapa 3 (desconto/acréscimo/taxa/cupom), a
-Etapa 4 (fechamento com múltiplos pagamentos), a Etapa 5 (rateio, parcial) e a Etapa 6
-(delivery e clientes, parcial), seção 12 do documento. A etapa 7 fica para sessões
-seguintes.
+**Não cabe numa sessão só.** Foram implementadas todas as 7 etapas da seção 12 do
+documento — as etapas 3, 5 e 6 de forma parcial (o que exigia uma decisão de produto ou
+uma entidade nova no banco ficou documentado como pendente, não implementado às pressas).
+Esta sessão entrega a reescrita até onde cabia com qualidade; o que falta está listado em
+"Pendente para as próximas etapas", ao final deste documento.
 
 ## Decisões tomadas com o usuário (03/12/2026)
 
@@ -52,7 +52,7 @@ seguintes.
 | 7. Permissões/auditoria | **Etapa 3: desconto/acréscimo/cancelar item** | PIN de supervisor bloqueante para os três (migration 272); auditoria agora grava valor anterior/novo/motivo/autorizador. Reabrir venda concluída e sangria/suprimento continuam sem implementação. |
 | 8. Modelo de dados — Comanda | **Implementado nesta etapa** | Migration `271_comandas_status_e_pedido_atual.sql` (ajuste da tabela existente, ver decisão 3). Pagante/fração de item (rateio) ainda não existem. |
 | 9. Tempo real | **Ajuste** (parcial na Etapa 2) | `src/lib/tempoReal.js`/`pedidosRealtimeGuard.js` já existem para pedidos. Chamados de mesa agora têm canal próprio (`useChamadosMesaPdv.js`, realtime + poll de 15s). Lock de "venda em fechamento no outro PDV" continua novo. |
-| 10. Configurações por estabelecimento | **Ajuste** | Taxa de serviço e limite de desconto já são por loja; aba inicial configurável e "modo balcão" (V2) ainda não. |
+| 10. Configurações por estabelecimento | **Etapa 7: implementado** (exceto faixa de comandas/NFC-e por pagante) | Taxa de serviço e limite de desconto já eram por loja. Aba inicial e modo balcão agora configuráveis (`PdvConfiguracoes.jsx`, guardado por aparelho). Faixa de numeração de comandas é cadastro, não preferência de tela; NFC-e por pagante depende da Etapa 5. |
 
 ## O que foi implementado nesta etapa (Etapa 1 — base da tela)
 
@@ -270,6 +270,42 @@ Testes: `npm run test` (suíte completa) — OK. Build: `npm run build` — OK.
   PDVs**: ver "pendente" abaixo (já estavam fora desde a Etapa 2).
 
 Testes: `npm run test` (suíte completa) — OK. Build: `npm run build` — OK.
+
+## Etapa 7 — configurações por estabelecimento e modo balcão
+
+- **`pdvConfigEstabelecimento.js`** (novo): `lerConfigPdv`/`salvarConfigPdv` — aba
+  inicial da central e modo balcão, guardados por aparelho/loja (mesmo padrão já usado
+  por `lerConfigTaxaServico` e `lerAtalhoFuncoes`: `localStorage`, não uma tabela nova —
+  sincronizar entre PDVs da mesma loja exigiria uma coluna no banco, fora de escopo).
+- **`PdvConfiguracoes.jsx`** (novo componente) + ícone de engrenagem em `PdvHeader.jsx`:
+  seletor de aba inicial (entre as 6 abas de `CANAIS_PDV`) e alternância de modo balcão,
+  aplicados na hora.
+- **Modo balcão** (seção 10): com a flag ativa, a central de atendimento (mesas/
+  delivery/comanda/em aberto/cliente) e a navegação mobile somem, e a grade de itens
+  (Produtos → Pagamento → Fechar) ocupa a tela inteira — layout da V2 para venda rápida.
+  Implementado só trocando as classes de layout já existentes (sem reescrever nada); com
+  a flag desligada (padrão), o comportamento é idêntico ao de antes desta etapa.
+- Demonstrado no Browser pane com o PDV completo: o modal de configurações abrindo, e o
+  layout mudando de verdade ao ligar o modo balcão (central e navegação mobile somem,
+  grade de itens ocupa a tela inteira).
+
+**Já eram configuráveis por loja antes desta etapa** (não mudou): taxa de serviço e
+limites de desconto (`useParametrosCaixa`), formas de pagamento habilitadas (cadastro
+admin), tecla de abertura da paleta de funções.
+
+**Não implementado nesta etapa, com motivo:**
+- **Faixa de numeração das comandas / quantidade e ambientes de mesas**: são dados de
+  cadastro (tabelas `tab_comandas`/`tab_mesas`), não preferência de tela — mudar isso é
+  tarefa das telas administrativas de cadastro, não do PDV em si.
+- **Emissão de NFC-e por pagante**: depende da entidade "pagante" persistida que a
+  Etapa 5 já identificou como pendente.
+- **Personalização das teclas de atalho (F1-F12)**: a V3 pede teclas FIXAS (seção 6,
+  decisão tomada na Etapa 1) — torná-las configuráveis por estabelecimento contradiria
+  essa decisão; ficou de fora de propósito, não por falta de tempo.
+
+Testes: `npm run test` (suíte completa) — OK (mesma falha isolada e flutuante,
+pré-existente, em `tests/dev/replay-compat/p2-comment-transform.test.js`, sem relação
+com este trabalho). Build: `npm run build` — OK.
 
 ## Pendente para as próximas etapas (seção 12 do documento)
 

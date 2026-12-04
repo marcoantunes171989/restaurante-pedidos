@@ -1,4 +1,4 @@
-import { Sun, Moon, Search, X, HelpCircle, LogOut } from "lucide-react";
+import { Sun, Moon, Search, X, HelpCircle, LogOut, Settings } from "lucide-react";
 import { LogoPP } from "../../components/BrandLogo";
 import NotificationBell from "../../components/NotificationBell";
 import { CANAIS_PDV } from "./pdvHelpers";
@@ -18,6 +18,7 @@ export default function PdvHeader({
   temaClaro = true,
   onToggleTema,
   onAbrirAjuda,
+  onAbrirConfiguracoes,
   onSair,
 }) {
   return (
@@ -98,6 +99,17 @@ export default function PdvHeader({
               className="grid h-11 w-11 place-items-center rounded-lg border border-[var(--pp-primary)]/40 bg-[var(--pp-primary-soft)] text-[var(--pp-primary-text)] transition hover:border-[var(--pp-primary)] active:scale-[0.97] lg:h-9 lg:w-9"
             >
               <HelpCircle size={16} aria-hidden="true" />
+            </button>
+          )}
+          {typeof onAbrirConfiguracoes === "function" && (
+            <button
+              type="button"
+              onClick={onAbrirConfiguracoes}
+              aria-label="Configurações do PDV"
+              title="Configurações do PDV (aba inicial, modo balcão)"
+              className="grid h-11 w-11 place-items-center rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)] active:scale-[0.97] lg:h-9 lg:w-9"
+            >
+              <Settings size={15} aria-hidden="true" />
             </button>
           )}
           <NotificationBell />
