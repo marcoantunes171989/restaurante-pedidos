@@ -129,6 +129,23 @@ describe("QZ Tray: disponível (instalado e aberto)", () => {
     expect(r.erro).toMatch(/Impressora Fantasma/);
     expect(estado.printMock).not.toHaveBeenCalled();
   });
+  it("find() devolve lista vazia (sem erro): falha com o mesmo motivo claro, SEM cachear o nome não confirmado", async () => {
+    estado.ativo = true;
+    estado.findMock.mockResolvedValue([]);
+    const { imprimirViaQz } = await import("./qzTray.js");
+    const r1 = await imprimirViaQz("Impressora Inexistente", "<p>x</p>");
+    expect(r1.ok).toBe(false);
+    expect(r1.erro).toMatch(/Impressora Inexistente/);
+    expect(estado.printMock).not.toHaveBeenCalled();
+    // Corrigindo o cadastro (nome real passa a existir) e tentando de novo na mesma aba: tem que
+    // chamar find() outra vez, nunca usar um nome não confirmado que ficou cacheado da falha acima.
+    estado.findMock.mockResolvedValue(["Impressora Real 01"]);
+    estado.printMock.mockResolvedValue(undefined);
+    const r2 = await imprimirViaQz("Impressora Inexistente", "<p>x</p>");
+    expect(r2).toEqual({ ok: true });
+    expect(estado.findMock).toHaveBeenCalledTimes(2);
+    expect(estado.printMock.mock.calls[0][0].printer).toBe("Impressora Real 01");
+  });
   it("nome ja resolvido antes (cache desta aba): nao chama find() de novo na proxima impressao", async () => {
     estado.ativo = true;
     estado.findMock.mockResolvedValue("Bematech MP-4200 TH (Cópia 1)");

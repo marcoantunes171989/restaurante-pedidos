@@ -110,10 +110,9 @@ export async function imprimirViaQz(nomeImpressora, html, opcoes = {}) {
     // o cadastro em vez de um erro genérico de impressora não encontrada.
     let nomeReal = nomesReaisResolvidos.get(nome);
     if (!nomeReal) {
+      let encontrada;
       try {
-        const encontrada = await qz.printers.find(nome);
-        nomeReal = Array.isArray(encontrada) ? (encontrada[0] || nome) : (encontrada || nome);
-        nomesReaisResolvidos.set(nome, nomeReal);
+        encontrada = await qz.printers.find(nome);
       } catch (e) {
         // Erro de assinatura/certificado (QZ Tray não aceitou a confiança configurada em
         // Configurações → QZ Tray) é bem diferente de impressora não encontrada — mostrar o
@@ -125,6 +124,17 @@ export async function imprimirViaQz(nomeImpressora, html, opcoes = {}) {
         }
         return { ok: false, erro: `Nenhuma impressora deste sistema contém "${nome}" no nome — confira o "Destino do driver" em Setor Impressoras.` };
       }
+      // Em algumas versões do QZ Tray, nenhuma correspondência não dá erro: devolve lista vazia —
+      // sinal claro e definitivo de "não achei nada com esse trecho". Caindo pro próprio nome
+      // digitado (não confirmado) e cacheando isso, toda impressão seguinte na mesma aba (inclusive
+      // a térmica de 80mm) ia tentar imprimir num nome que nunca existiu no Windows/CUPS, falhando
+      // calada e sem nunca mais repetir a mensagem clara de "confira o Destino do driver". Por isso
+      // lista vazia falha aqui, sem cachear nada, e deixa o próximo clique tentar de novo.
+      if (Array.isArray(encontrada) && encontrada.length === 0) {
+        return { ok: false, erro: `Nenhuma impressora deste sistema contém "${nome}" no nome — confira o "Destino do driver" em Setor Impressoras.` };
+      }
+      nomeReal = Array.isArray(encontrada) ? (encontrada[0] || nome) : (encontrada || nome);
+      nomesReaisResolvidos.set(nome, nomeReal);
     }
     const config = qz.configs.create(nomeReal, opcoes.larguraMm
       ? { units: "mm", size: { width: opcoes.larguraMm } }
