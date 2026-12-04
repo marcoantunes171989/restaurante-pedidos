@@ -2505,10 +2505,15 @@ export async function fetchAuditoria(lojaId, limite = 500) {
 }
 export async function registrarAuditoria(a) {
   try {
-    const { data, error } = await supabase.from('tab_auditoria').insert([{ loja_id: a.lojaId ?? null, usuario_id: a.usuarioId ?? null, usuario_nome: a.usuarioNome || null, acao: a.acao, entidade: a.entidade || null, entidade_id: a.entidadeId ?? null, dados: a.dados ?? null, user_agent: a.userAgent || null }]).select().single()
-    // Erro aqui ficava mudo (só `return null`, sem log) — achado testando transferir/juntar
-    // mesas em homologação: o INSERT falha de forma intermitente (400/403), e o .catch() de
-    // quem chama registrarAuditoria() nunca disparava porque essa função nunca rejeitava.
+    // `entidade_id` é bigint no banco — várias telas (transferir mesa, criar pedido no
+    // caixa, etc.) passam o id do PEDIDO como entidadeId, mas esse id é texto (ex.:
+    // "PED-672691470"), não numérico. Causava "invalid input syntax for type bigint"
+    // (achado testando transferir mesa em homologação, só visível depois de corrigir o
+    // log mudo acima). Guarda a referência original em `dados` quando não for inteiro,
+    // em vez de inventar um id numérico ou perder a rastreabilidade.
+    const idNumerico = /^-?\d+$/.test(String(a.entidadeId ?? '')) ? a.entidadeId : null
+    const dados = idNumerico == null && a.entidadeId != null ? { ...(a.dados || {}), entidadeRef: a.entidadeId } : (a.dados ?? null)
+    const { data, error } = await supabase.from('tab_auditoria').insert([{ loja_id: a.lojaId ?? null, usuario_id: a.usuarioId ?? null, usuario_nome: a.usuarioNome || null, acao: a.acao, entidade: a.entidade || null, entidade_id: idNumerico, dados, user_agent: a.userAgent || null }]).select().single()
     if (error) { console.error('Falha ao gravar auditoria:', error); return null }
     return dbParaAuditoria(data)
   } catch (err) { console.error('Falha ao gravar auditoria:', err); return null }
