@@ -27,6 +27,8 @@ import { useVersaoApp } from "../../lib/useVersaoApp";
 import { forcarAtualizacaoApp } from "../../lib/versaoApp";
 import ModalDividirConta from "./PdvDividirConta";
 import ModalIdentificarCliente from "./PdvIdentificarCliente";
+import PdvVincularConvenio from "./PdvVincularConvenio";
+import { criarClienteConvenio, vincularClienteConvenio } from "../../lib/supabase";
 import PdvAjuda from "./PdvAjuda";
 import {
   ModalCliente,
@@ -551,6 +553,13 @@ export default function CashierPdv({
     if (!cli || !cli.empresaConvenioId) return "Este cliente não está vinculado a uma empresa conveniada.";
     return null;
   })() : null;
+  // Convênio é obrigatório ter cliente vinculado (pedido do usuário, 04/12/2026): o aviso acima
+  // trava o "Registrar" (confirmarDesabilitado) e oferece o botão que abre o cadastro/vínculo na hora.
+  const mensagemClientePdv = avisoConvenioPdv
+    ? { texto: avisoConvenioPdv, tom: "text-[var(--pp-warning-text)]", acao: "convenio" }
+    : avisoCliente || (contaSel && !clienteIdentificado
+      ? { texto: "Cliente não identificado — sem pontos nesta compra", tom: "text-[var(--pp-text-muted)]" }
+      : null);
 
   // Pagamento dividido: cada OK vira uma parcela; o painel cobra só o restante.
   const pagamentosSel = (contaSel && pagamentosPorConta[contaSel.key]) || [];
@@ -1061,6 +1070,28 @@ export default function CashierPdv({
         tom: "text-[#1F7A3D]",
       });
       notify("success", jaCadastrado ? "Cliente identificado." : "Cliente cadastrado com sucesso.");
+    } finally {
+      setAcaoProcessando(false);
+    }
+  }
+
+  /**
+   * Convênio exige cliente cadastrado E vinculado a uma empresa conveniada
+   * (pedido do usuário, 04/12/2026): cadastra/vincula na hora, pelo telefone,
+   * reaproveitando as mesmas funções do cadastro de convênio do admin
+   * (criarClienteConvenio/vincularClienteConvenio — migration 258/265).
+   */
+  async function vincularClienteAoConvenio({ clienteId, nome, telefone, documento, empresaConvenioId }, { onErro } = {}) {
+    setAcaoProcessando(true);
+    try {
+      const cli = clienteId
+        ? await vincularClienteConvenio(clienteId, { empresaConvenioId, documento: documento || undefined, nome })
+        : await criarClienteConvenio({ nome, telefone, lojaId: lojaInfo?.id ?? null, empresaConvenioId, documento: documento || null });
+      if (contaSel) await atualizarClientePedidos(pedidosSel.map((o) => o.id), { customer: cli.nome, clienteTelefone: cli.telefone });
+      setModal(null);
+      notify("success", `Cliente vinculado ao convênio · ${cli.nome}`);
+    } catch (e) {
+      onErro?.(e?.message || "Não foi possível vincular o cliente ao convênio.");
     } finally {
       setAcaoProcessando(false);
     }
@@ -2489,13 +2520,12 @@ export default function CashierPdv({
               saldoPontos={saldoPontos}
               pontosGanhar={pontosGanhar}
               fidelidadeAtiva={fidAtiva}
-              mensagemCliente={avisoConvenioPdv ? { texto: avisoConvenioPdv, tom: "text-[var(--pp-warning-text)]" } : avisoCliente || (contaSel && !clienteIdentificado
-                ? { texto: "Cliente não identificado — sem pontos nesta compra", tom: "text-[var(--pp-text-muted)]" }
-                : null)}
+              mensagemCliente={mensagemClientePdv}
               onSelecionarForma={selecionarForma}
               onRemoverPagamento={pedirEstornoPagamento}
               onDividir={() => setModal("dividir")}
               onIdentificarCliente={temConta ? () => setModal("identificar") : undefined}
+              onResolverConvenio={temConta ? () => setModal("convenio") : undefined}
               onAplicarCupom={aplicarCupom}
               onRemoverCupom={removerCupom}
               onPrevalidarCupom={prevalidarCupomDigitado}
@@ -2510,7 +2540,7 @@ export default function CashierPdv({
               onApagar={tecladoApagar}
               onValorTotal={lancarValorTotal}
               onConfirmar={registrarPagamentoParcial}
-              confirmarDesabilitado={!contaSel || totalCobrar <= 0 || restanteSel <= 0.001}
+              confirmarDesabilitado={!contaSel || totalCobrar <= 0 || restanteSel <= 0.001 || !!avisoConvenioPdv}
               bufferEntrada={bufferEntrada}
               seloFiscal={seloFiscal}
               modoLimpo
@@ -2683,6 +2713,17 @@ export default function CashierPdv({
             taxaServico: taxaPct,
           }}
           onFechar={() => setAjudaAberta(false)}
+        />
+      )}
+      {modal === "convenio" && contaSel && (
+        <PdvVincularConvenio
+          telefoneInicial={contaSel.telefone}
+          nomeInicial={contaSel.cliente}
+          empresasConvenio={empresasConvenio}
+          clientes={clientes}
+          onConfirmar={vincularClienteAoConvenio}
+          onFechar={() => setModal(null)}
+          salvando={acaoProcessando}
         />
       )}
       {modal === "identificar" && contaSel && (

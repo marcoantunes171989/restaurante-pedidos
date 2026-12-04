@@ -48,6 +48,7 @@ export default function PdvPaymentPanel({
   onRemoverPagamento,
   onDividir,
   onIdentificarCliente,
+  onResolverConvenio,
   onAplicarCupom,
   onRemoverCupom,
   onPrevalidarCupom,
@@ -422,8 +423,17 @@ export default function PdvPaymentPanel({
           </div>
           <div className="min-h-[14px]">
             {mensagemCliente && (
-              <p className={`truncate pt-0.5 text-[9px] font-bold ${mensagemCliente.tom || "text-[var(--pp-text-muted)]"}`}>
-                {mensagemCliente.texto}
+              <p className={`flex items-center gap-1.5 truncate pt-0.5 text-[9px] font-bold ${mensagemCliente.tom || "text-[var(--pp-text-muted)]"}`}>
+                <span className="truncate">{mensagemCliente.texto}</span>
+                {mensagemCliente.acao === "convenio" && onResolverConvenio && (
+                  <button
+                    type="button"
+                    onClick={onResolverConvenio}
+                    className="ml-auto shrink-0 rounded-md border border-current px-1.5 py-0.5 text-[9px] font-black"
+                  >
+                    Cadastrar/vincular
+                  </button>
+                )}
               </p>
             )}
           </div>
