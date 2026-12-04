@@ -73,13 +73,15 @@ describe("PdvPaletaFuncoes", () => {
 });
 
 describe("PdvModalAjuste", () => {
-  it("desconto: centavos digitados viram reais ao confirmar", async () => {
+  it("desconto: centavos digitados viram reais ao confirmar (motivo é sempre obrigatório, seção 4.3 da V3)", async () => {
     const onConfirmar = vi.fn();
     await montar(<PdvModalAjuste tipo="desconto" onConfirmar={onConfirmar} onFechar={() => {}} />);
     expect(q("ajuste-confirmar").disabled).toBe(true);
-    await digitar(el.querySelector("input"), "550");
+    await digitar(el.querySelector("input[inputmode='numeric']"), "550");
+    expect(q("ajuste-confirmar").disabled).toBe(true); // falta o motivo
+    await digitar(el.querySelector('input[aria-label="Motivo"]'), "cliente fiel");
     await act(async () => q("ajuste-confirmar").click());
-    expect(onConfirmar).toHaveBeenCalledWith(5.5);
+    expect(onConfirmar).toHaveBeenCalledWith(5.5, "cliente fiel");
   });
   it("cupom: envia o código em maiúsculas", async () => {
     const onConfirmar = vi.fn();

@@ -19,6 +19,8 @@ import PdvRodapeAtalhos from "./PdvRodapeAtalhos";
 import PdvLinhaMensagens from "./PdvLinhaMensagens";
 import { resolverAtalho, atalhoBloqueiaPadraoDoNavegador } from "./pdvAtalhos";
 import PdvModalAjuste from "./PdvModalAjuste";
+import PdvSenhaSupervisor from "./PdvSenhaSupervisor";
+import { verificarPinSupervisor } from "../../lib/supervisorPdv";
 import PdvFaixaTurno from "./PdvFaixaTurno";
 import { useVersaoApp } from "../../lib/useVersaoApp";
 import { forcarAtualizacaoApp } from "../../lib/versaoApp";
@@ -215,6 +217,11 @@ export default function CashierPdv({
   const [bloqueioProdutos, setBloqueioProdutos] = useState({});
   const [modal, setModal] = useState(null); // null | incluir | cliente | transferir | separar | historico | observacoes | dividir | identificar
   const [excluirPendente, setExcluirPendente] = useState(null); // { orderId, index, name, quantity }
+  // Autorização de supervisor por PIN (seção 4.3/7 da V3): desconto/acréscimo acima
+  // do limite, e cancelar item. null | { tipo: "excluirItem" } | { tipo: "ajuste", valor, motivo }
+  const [autorizacaoPendente, setAutorizacaoPendente] = useState(null);
+  const [autorizacaoErro, setAutorizacaoErro] = useState("");
+  const [autorizacaoProcessando, setAutorizacaoProcessando] = useState(false);
   const [acaoProcessando, setAcaoProcessando] = useState(false);
   // Mobile/tablet: Conta (produtos) | Mesa | Pagar — abre em Conta (pedido em destaque).
   const [painelMobile, setPainelMobile] = useState("conta");
@@ -414,6 +421,48 @@ export default function CashierPdv({
       [contaSel.key]: { ...(cur[contaSel.key] || {}), ...patch },
     }));
     setBufferEntrada("");
+  }
+
+  /**
+   * Aplica desconto/acréscimo e grava a auditoria (seção 7 da V3: usuário,
+   * valor anterior, valor novo, motivo — e quem autorizou, quando acima do
+   * limite). `tipo` é "desconto" ou "acrescimo" (não "cupom", que tem seu
+   * próprio fluxo em aplicarCupom).
+   */
+  function aplicarAjusteConfirmado(tipo, valor, motivo, autorizadoPor = null) {
+    const campo = tipo === "desconto" ? "desconto" : "acrescimo";
+    const valorAnterior = tipo === "desconto" ? descontoManualSel : acrescimoSel;
+    patchAjuste({ [campo]: valor, motivo });
+    auditar(tipo === "desconto" ? "aplicar_desconto" : "aplicar_acrescimo", "pedido", contaSel?.pedidosIds?.[0] ?? null, {
+      mesa: contaSel?.mesa,
+      valorAnterior,
+      valorNovo: valor,
+      motivo,
+      ...(autorizadoPor ? { autorizadoPor: autorizadoPor.nome, autorizadoPorId: autorizadoPor.id } : {}),
+    });
+  }
+
+  /** Verifica o PIN digitado e, se válido, segue com a ação que estava pendente (desconto/acréscimo acima do limite, ou cancelar item). */
+  async function confirmarAutorizacaoSupervisor(pin) {
+    if (!autorizacaoPendente) return;
+    setAutorizacaoProcessando(true);
+    setAutorizacaoErro("");
+    try {
+      const r = await verificarPinSupervisor(supabase, { lojaId: lojaInfo?.id ?? null, pin });
+      if (!r.ok) {
+        setAutorizacaoErro(r.motivo || "PIN incorreto.");
+        return;
+      }
+      if (autorizacaoPendente.tipo === "ajuste") {
+        aplicarAjusteConfirmado(ajusteModal, autorizacaoPendente.valor, autorizacaoPendente.motivo, r.usuario);
+        setAjusteModal(null);
+      } else if (autorizacaoPendente.tipo === "excluirItem") {
+        await confirmarExclusaoItem(r.usuario);
+      }
+      setAutorizacaoPendente(null);
+    } finally {
+      setAutorizacaoProcessando(false);
+    }
   }
 
   // Fidelidade: só cliente identificado acumula e resgata pontos.
@@ -1766,7 +1815,7 @@ export default function CashierPdv({
     });
   }
 
-  async function confirmarExclusaoItem() {
+  async function confirmarExclusaoItem(autorizadoPor = null) {
     if (!excluirPendente || !contaSel) return;
     const { orderId, index, name, quantity, price } = excluirPendente;
     setAcaoProcessando(true);
@@ -1778,6 +1827,8 @@ export default function CashierPdv({
         quantidade: quantity,
         valor: (Number(price) || 0) * (Number(quantity) || 0),
         comandas: contaSel.comandas,
+        // Seção 7 da V3: cancelar item é ação de supervisor — guarda quem autorizou.
+        ...(autorizadoPor ? { autorizadoPor: autorizadoPor.nome, autorizadoPorId: autorizadoPor.id } : {}),
       });
       notify("success", `${name} removido da conta.`);
       setExcluirPendente(null);
@@ -1963,7 +2014,7 @@ export default function CashierPdv({
         if (!paletaAberta && !ajudaAberta && !modal && !ajusteModal && !sucesso && !excluirPendente) setPaletaAberta(true);
         return;
       }
-      const modalAberto = paletaAberta || ajusteModal || ajudaAberta || !!excluirPendente || !!modal || !!sucesso;
+      const modalAberto = paletaAberta || ajusteModal || ajudaAberta || !!excluirPendente || !!modal || !!sucesso || !!autorizacaoPendente;
       const combinacao = resolverAtalho(e, { modalAberto });
       // F1–F12 nunca abrem menu/ajuda do navegador enquanto o PDV está em foco (seção 6),
       // mesmo quando um diálogo modal está aberto e a tecla em si não faz nada aqui.
@@ -2058,6 +2109,10 @@ export default function CashierPdv({
         break;
       case "alt+l":
         trocarCanal("cliente");
+        break;
+      // Ctrl+T (seção 6): liga/desliga a taxa de serviço da conta aberta.
+      case "ctrl+t":
+        if (contaSel && taxaPct > 0) acoesPdv.alternarTaxa();
         break;
       default:
         break;
@@ -2499,7 +2554,7 @@ export default function CashierPdv({
             <h2 className="text-base font-black text-[var(--pp-text)]">Excluir produto?</h2>
             <p className="mt-2 text-sm font-semibold text-[var(--pp-text-body)]">
               Remover <strong className="text-[var(--pp-text)]">{excluirPendente.quantity}x {excluirPendente.name}</strong> desta conta?
-              A exclusão será registrada na auditoria.
+              Exige o PIN de um supervisor (seção 7 da V3) e fica registrado na auditoria.
             </p>
             <div className="mt-4 grid grid-cols-2 gap-2">
               <button type="button" onClick={() => setExcluirPendente(null)} className="min-h-11 rounded-2xl border border-[var(--pp-border)] text-sm font-black text-[var(--pp-text-body)]">
@@ -2508,7 +2563,7 @@ export default function CashierPdv({
               <button
                 type="button"
                 disabled={acaoProcessando}
-                onClick={confirmarExclusaoItem}
+                onClick={() => { setAutorizacaoErro(""); setAutorizacaoPendente({ tipo: "excluirItem" }); }}
                 className="min-h-11 rounded-2xl border border-[var(--pp-danger)]/40 bg-[var(--pp-danger-soft)] text-sm font-black text-[var(--pp-danger)] disabled:opacity-60"
               >
                 {acaoProcessando ? "Removendo…" : "Excluir"}
@@ -2607,9 +2662,22 @@ export default function CashierPdv({
           limite={ajusteModal === "acrescimo" ? parametrosCaixa.acrescimo : parametrosCaixa.desconto}
           motivoAtual={motivoAjusteSel}
           processando={cupomProcessando}
-          onConfirmar={(v, motivo) => { if (ajusteModal === "cupom") aplicarCupom(v, () => setAjusteModal(null)); else { patchAjuste({ ...(ajusteModal === "desconto" ? { desconto: v } : { acrescimo: v }), motivo }); setAjusteModal(null); } }}
+          onConfirmar={(v, motivo) => { if (ajusteModal === "cupom") aplicarCupom(v, () => setAjusteModal(null)); else { aplicarAjusteConfirmado(ajusteModal, v, motivo); setAjusteModal(null); } }}
           onRemover={() => { patchAjuste(ajusteModal === "desconto" ? { desconto: 0 } : { acrescimo: 0 }); setAjusteModal(null); }}
           onFechar={() => setAjusteModal(null)}
+          onPedirAutorizacaoSupervisor={ajusteModal === "cupom" ? undefined : (valor, motivo) => { setAutorizacaoErro(""); setAutorizacaoPendente({ tipo: "ajuste", valor, motivo }); }}
+        />
+      )}
+      {autorizacaoPendente && (
+        <PdvSenhaSupervisor
+          titulo="Autorização do supervisor"
+          descricao={autorizacaoPendente.tipo === "excluirItem"
+            ? "Cancelar este item exige o PIN de um supervisor."
+            : "Valor acima do limite — exige o PIN de um supervisor."}
+          erro={autorizacaoErro}
+          processando={autorizacaoProcessando}
+          onConfirmar={confirmarAutorizacaoSupervisor}
+          onFechar={() => { setAutorizacaoPendente(null); setAutorizacaoErro(""); }}
         />
       )}
 

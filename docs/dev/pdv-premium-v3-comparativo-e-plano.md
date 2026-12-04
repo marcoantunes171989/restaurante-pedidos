@@ -12,9 +12,9 @@ colunas, barra de status com 5 indicadores, busca universal multi-chave (F2), ce
 atendimento com 5 abas, 8 modos de rateio, fechamento com múltiplos pagamentos, F1–F12
 fixas, tempo real de mesas/comandas, configurações por estabelecimento. É ~7.960 linhas de
 componentes do PDV + ~9.380 linhas de lógica fiscal (`src/lib/fiscal/`) já em produção.
-**Não cabe numa sessão só.** Foram implementadas a Etapa 1 (base da tela) e a Etapa 2
-(central de atendimento com tempo real), seção 12 do documento. As etapas 3–7 ficam para
-sessões seguintes.
+**Não cabe numa sessão só.** Foram implementadas a Etapa 1 (base da tela), a Etapa 2
+(central de atendimento com tempo real) e a Etapa 3 (desconto/acréscimo/taxa/cupom),
+seção 12 do documento. As etapas 4–7 ficam para sessões seguintes.
 
 ## Decisões tomadas com o usuário (03/12/2026)
 
@@ -43,11 +43,11 @@ sessões seguintes.
 | 3.6 Rodapé de atalhos fixo | **Implementado nesta etapa** | `PdvRodapeAtalhos.jsx` — F1–F12 + Esc sempre visíveis e clicáveis. |
 | 4.1 Rateio (F9) | **Ajuste grande** | `PdvDividirConta.jsx` cobre 3 dos 8 modos (pessoas, percentual, produto). Os outros 5 (valor informado, grupos, por comanda/assento, conta do cliente, pagante nominal com NFC-e própria) ficam para uma etapa futura — é o item de maior risco/esforço do documento. |
 | 4.2 Fechamento (F12) | **Já pronto** (base) | `PdvPaymentPanel.jsx` já lança múltiplos pagamentos parciais + troco. TEF com mensagem de pinpad não existe (não há integração TEF real no projeto). |
-| 4.3 Desconto/Acréscimo (F6/F7) | **Já pronto** (base) | `PdvModalAjuste.jsx`. Falta desconto por item individual (hoje só por venda inteira) e bloqueio efetivo por senha acima do limite (hoje é só alerta visual). |
-| 4.4 Cupom (F8) | **Já pronto** (base) | `pdvCupomValidacao.js` cobre vigência/horário; regras de uso único/por cliente/por origem dependem de RPC no backend (não conferido). |
+| 4.3 Desconto/Acréscimo (F6/F7) | **Etapa 3: implementado** (exceto item individual) | `PdvModalAjuste.jsx` + PIN de supervisor acima do limite (migration 272). Falta desconto por item individual (hoje só por venda inteira). |
+| 4.4 Cupom (F8) | **Conferido na Etapa 3** | `pdvCupomValidacao.js` cobre vigência/horário/canal/usos/mínimo. Por cliente/categorias/acumulativo dependem de colunas novas na RPC `cupom_validar` (076) — fora de escopo. |
 | 4.5 Pré-conta (F10) | **Já pronto** | `pdvCuponsTermicos.js` (`htmlPreConta`). |
 | 6. Mapa de atalhos | **Implementado** (Etapa 1 + 2) | `pdvAtalhos.js` — F1–F12 fixas, `atalhoBloqueiaPadraoDoNavegador`, portão de modal. Etapa 2 acrescentou `Alt+M/D/C/A/L` (abas da central). |
-| 7. Permissões/auditoria | **Ajuste** | `auditar()` já existe; cancelar item com senha bloqueante e reabrir venda concluída não foram confirmados/implementados. |
+| 7. Permissões/auditoria | **Etapa 3: desconto/acréscimo/cancelar item** | PIN de supervisor bloqueante para os três (migration 272); auditoria agora grava valor anterior/novo/motivo/autorizador. Reabrir venda concluída e sangria/suprimento continuam sem implementação. |
 | 8. Modelo de dados — Comanda | **Implementado nesta etapa** | Migration `271_comandas_status_e_pedido_atual.sql` (ajuste da tabela existente, ver decisão 3). Pagante/fração de item (rateio) ainda não existem. |
 | 9. Tempo real | **Ajuste** (parcial na Etapa 2) | `src/lib/tempoReal.js`/`pedidosRealtimeGuard.js` já existem para pedidos. Chamados de mesa agora têm canal próprio (`useChamadosMesaPdv.js`, realtime + poll de 15s). Lock de "venda em fechamento no outro PDV" continua novo. |
 | 10. Configurações por estabelecimento | **Ajuste** | Taxa de serviço e limite de desconto já são por loja; aba inicial configurável e "modo balcão" (V2) ainda não. |
@@ -126,13 +126,52 @@ estado "reservada" (precisaria de campo de reserva em `tab_mesas`, que não exis
 Clientes com histórico completo, filtro por ambiente (Salão/Varanda) na grade de mesas,
 e o lock "venda em fechamento no outro PDV" (seção 9).
 
+## Etapa 3 — desconto, acréscimo, taxa de serviço e cupom (implementada)
+
+Decisão tomada com o usuário: o PIN de supervisor é um **PIN numérico próprio**
+(4-8 dígitos, hash bcrypt via pgcrypto — mesma técnica da migration 112), verificado por
+uma RPC `security definer` (`app_pdv_verificar_pin_supervisor`), nunca comparado no
+navegador. Não usa `auth.signInWithPassword`: isso trocaria a sessão do operador do caixa
+pela do supervisor, que é exatamente o problema que o PIN evita.
+
+- **Migration 272** (`tab_usuarios.pin_supervisor_hash` + RPCs
+  `app_pdv_verificar_pin_supervisor`/`app_pdv_definir_pin_supervisor`): entregue ao
+  usuário via `_migrations-bundle.sql`; **não aplicada no banco**. Sem tela própria ainda
+  para um supervisor cadastrar o PIN — só a RPC de autoatendimento (`app_pdv_definir_pin_supervisor`,
+  por JWT), chamável diretamente. Uma tela de perfil/admin para isso é follow-up.
+- **`src/lib/supervisorPdv.js`** (novo): `verificarPinSupervisor`/`pinValido`, puro e
+  testado, embrulha a RPC.
+- **`PdvSenhaSupervisor.jsx`** (novo componente): modal de PIN reaproveitado nos dois
+  pontos abaixo.
+- **`PdvModalAjuste.jsx`**: motivo passa a ser **sempre obrigatório** em desconto/
+  acréscimo (antes só quando havia limite configurado — seção 4.3). Acima do limite, em
+  vez de só bloquear, mostra "pedir autorização do supervisor (PIN)"; com o PIN certo, o
+  MESMO valor digitado é aplicado.
+- **`CashierPdv.jsx`**: `aplicarAjusteConfirmado` agora grava auditoria (usuário, valor
+  anterior, valor novo, motivo e quem autorizou — seção 7) em TODO desconto/acréscimo, o
+  que não acontecia antes. Cancelar item (Del/botão Excluir) passou a exigir sempre o PIN
+  de supervisor (seção 7: "Cancelar item | supervisor") — antes era só um Sim/Não sem
+  nenhuma autorização. `Ctrl+T` (seção 6) ligado ao liga/desliga de taxa de serviço, que
+  já existia mas não tinha atalho global.
+- **Cupom** (`pdvCupomValidacao.js`): já cobre vigência, horário, canal interno/externo,
+  quantidade de usos e valor mínimo — conferido, sem necessidade de mudança nesta etapa.
+  "Por cliente", "categorias elegíveis" e "acumulativo com outros descontos" continuam de
+  fora: dependem de colunas novas na RPC `cupom_validar` (076) do banco, fora do escopo
+  desta etapa (ver "pendente" abaixo).
+- Demonstrado no Browser pane (preview isolado, descartado depois): o botão de pedir
+  autorização aparecendo só acima do limite, e o modal de PIN com e sem erro.
+
+Testes: `npm run test` (suíte completa) — OK. Build: `npm run build` — OK.
+
 ## Pendente para as próximas etapas (seção 12 do documento)
 
 2. **Delivery em tempo real**: quadro de 4 colunas (Novos/Em preparo/Pronto/Em rota),
    indicadores de tempo médio/valor a cobrar/entregadores disponíveis; aba Clientes com
    histórico/etiqueta; filtro por ambiente nas mesas; estado "reservada"; lock de venda
    simultânea em dois PDVs.
-3. **Valores**: desconto por item individual, bloqueio efetivo por senha acima do limite.
+3. **Valores (resto)**: desconto por item individual (hoje só por venda inteira); tela
+   para um supervisor cadastrar/trocar o próprio PIN; regras de cupom "por cliente" /
+   categorias elegíveis / acumulativo (precisam de colunas novas na RPC `cupom_validar`).
 4. **Fechamento**: TEF (não existe integração real — decidir com o usuário se vale simular
    ou se o projeto não usa TEF de fato), estorno `Ctrl+E` com senha.
 5. **Rateio**: os 5 modos que faltam (valor informado, grupos, por comanda/assento, conta
