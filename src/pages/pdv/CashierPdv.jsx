@@ -14,6 +14,9 @@ import { ehAdministrador, TELAS_EXTERNAS_FISCAIS } from "../../lib/telasExternas
 import PdvPassos from "./PdvPassos";
 import PdvPassoFechar from "./PdvPassoFechar";
 import PdvBarraAcao from "./PdvBarraAcao";
+import PdvRodapeAtalhos from "./PdvRodapeAtalhos";
+import PdvLinhaMensagens from "./PdvLinhaMensagens";
+import { resolverAtalho, atalhoBloqueiaPadraoDoNavegador } from "./pdvAtalhos";
 import PdvModalAjuste from "./PdvModalAjuste";
 import PdvFaixaTurno from "./PdvFaixaTurno";
 import { useVersaoApp } from "../../lib/useVersaoApp";
@@ -1917,55 +1920,103 @@ export default function CashierPdv({
 
   useEffect(() => {
     function onKey(e) {
-      // Paleta de funções: * (teclado numérico), F12 ou Ctrl+K. Com ela ou o modal de ajuste abertos, as demais teclas são deles.
+      // Paleta com o catálogo completo de funções: * (teclado numérico) ou Ctrl+K. F12 é,
+      // desde a V3 (seção 6), a tecla fixa "Finalizar" — não abre mais a paleta (ver
+      // pdvFuncoes.teclaAbrePaleta).
       if (teclaAbrePaleta(e)) {
         e.preventDefault();
         if (!paletaAberta && !ajudaAberta && !modal && !ajusteModal && !sucesso && !excluirPendente) setPaletaAberta(true);
         return;
       }
+      const modalAberto = paletaAberta || ajusteModal || ajudaAberta || !!excluirPendente || !!modal || !!sucesso;
+      const combinacao = resolverAtalho(e, { modalAberto });
+      // F1–F12 nunca abrem menu/ajuda do navegador enquanto o PDV está em foco (seção 6),
+      // mesmo quando um diálogo modal está aberto e a tecla em si não faz nada aqui.
+      if (combinacao && atalhoBloqueiaPadraoDoNavegador(combinacao)) e.preventDefault();
       if (paletaAberta || ajusteModal) return;
-      if (e.key === "F1") {
-        e.preventDefault();
+      if (combinacao === "F1") {
         setAjudaAberta((a) => !a);
         return;
       }
       if (ajudaAberta) {
-        if (e.key === "Escape") setAjudaAberta(false);
+        if (combinacao === "esc") setAjudaAberta(false);
         return;
       }
       if (excluirPendente) {
-        if (e.key === "Escape") setExcluirPendente(null);
+        if (combinacao === "esc") setExcluirPendente(null);
         return;
       }
       if (modal || sucesso) {
-        if (e.key === "Escape") {
+        if (combinacao === "esc") {
           setModal(null);
           setSucesso(null);
         }
         return;
       }
-      if (e.key === "F2") {
-        e.preventDefault();
-        document.getElementById("pdv-busca-global")?.focus();
-      } else if (e.key === "F3") {
-        e.preventDefault();
-        trocarCanal("mesa");
-      } else if (e.key === "F4" && contaSel) {
-        e.preventDefault();
-        imprimirPreConta();
-      } else if (e.key === "F5" && contaSel) {
-        e.preventDefault();
-        acionarFechar();
-      } else if (e.key === "F6") {
-        e.preventDefault();
-        registrarPagamentoParcial();
-      }
+      acionarAtalhoFixo(combinacao);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-    // Sem lista de dependências de propósito: o atalho (F5 = fechar conta etc.) tem de enxergar SEMPRE o estado atual. Com a lista
+    // Sem lista de dependências de propósito: o atalho (F12 = fechar conta etc.) tem de enxergar SEMPRE o estado atual. Com a lista
     // antiga ele usava um CPF/CNPJ velho (vazio) e a nota saía sem o documento do consumidor digitado no passo Fechar.
   });
+
+  /**
+   * Teclas fixas da seção 6 (F2–F12), fora dos casos já tratados acima (F1, Esc por
+   * contexto). Também é chamada pelo clique no rodapé de atalhos (PdvRodapeAtalhos) —
+   * mouse/touch e teclado disparam sempre a mesma ação.
+   */
+  function acionarAtalhoFixo(combinacao) {
+    switch (combinacao) {
+      case "F2":
+        document.getElementById("pdv-busca-global")?.focus();
+        break;
+      case "F3":
+        acoesPdv.incluirProduto();
+        break;
+      case "F4":
+        notify("error", "Nova venda balcão direto pelo F4 ainda não está disponível nesta etapa — abra ou crie a conta normalmente e use Incluir produto.");
+        break;
+      case "F5":
+        trocarCanal("mesa");
+        break;
+      case "F6":
+        acoesPdv.desconto();
+        break;
+      case "F7":
+        acoesPdv.acrescimo();
+        break;
+      case "F8":
+        acoesPdv.cupom();
+        break;
+      case "F9":
+        acoesPdv.dividir();
+        break;
+      case "F10":
+        if (contaSel) imprimirPreConta();
+        break;
+      case "F11":
+        notify("error", "Sangria/suprimento ainda não está disponível nesta etapa.");
+        break;
+      case "F12":
+        if (contaSel) acionarFechar();
+        break;
+      default:
+        break;
+    }
+  }
+
+  /** Mesmo mapa de acionarAtalhoFixo, mas para o clique no rodapé (seção 3.6): F1 e Esc têm regra própria por contexto (modal/ajuda abertos). */
+  function onCliqueAtalhoFixo(tecla) {
+    if (tecla === "F1") { setAjudaAberta((a) => !a); return; }
+    if (tecla === "Esc") {
+      if (ajudaAberta) setAjudaAberta(false);
+      else if (excluirPendente) setExcluirPendente(null);
+      else if (modal || sucesso) { setModal(null); setSucesso(null); }
+      return;
+    }
+    acionarAtalhoFixo(tecla);
+  }
 
   const temConta = !!contaSel;
   const emiteNotaTela = nfceNaLoja || nfeNaLoja;
@@ -1973,43 +2024,47 @@ export default function CashierPdv({
   const abrirAdmin = (rota) => window.open(rota, "_blank", "noopener");
   const abrirTelaExterna = (id) => abrirAdmin(TELAS_EXTERNAS_FISCAIS.find((t) => t.id === id)?.rota);
   const souAdmin = ehAdministrador(currentUser);
+  // Ações reais do PDV, por nome — a paleta (catálogo completo) e as teclas fixas da V3
+  // (acionarAtalhoFixo, seção 6) chamam as mesmas funções, para nunca haver dois jeitos
+  // de fazer a mesma coisa com comportamentos diferentes.
+  const acoesPdv = {
+    incluirProduto: () => setModal("incluir"),
+    buscar: () => document.getElementById("pdv-busca-global")?.focus(),
+    transferir: () => setModal("transferir"),
+    separar: () => setModal("separar"),
+    observacoes: () => setModal("observacoes"),
+    historico: () => setModal("historico"),
+    dividir: () => { setPasso(1); setModal("dividir"); },
+    desconto: () => setAjusteModal("desconto"),
+    acrescimo: () => setAjusteModal("acrescimo"),
+    alternarTaxa: () => patchAjuste({ taxaRemovida: !taxaRemovida }),
+    cupom: () => setAjusteModal("cupom"),
+    pontos: () => { setPasso(1); const f = formasComPontos.find((x) => x.pontos); if (f) selecionarForma(f); },
+    registrarParcial: () => { setPasso(1); registrarPagamentoParcial(); },
+    identificarCliente: () => setModal("identificar"),
+    cpfNaNota: () => { if (podeFechar) setPasso(2); else notify("error", "Receba o valor total primeiro: o CPF na nota é informado no passo Fechar."); },
+    nfe: () => { if (podeFechar) setPasso(2); else notify("error", "Receba o valor total primeiro: a NF-e é informada no passo Fechar."); },
+    preConta: imprimirPreConta,
+    comprovante: emitirComprovanteMesa,
+    cozinha: imprimirCuponsCozinha,
+    reimprimirNfce: () => imprimirNotaFiscal({ documentoId: ultimaNota?.documentoId, numero: ultimaNota?.numero }),
+    notasEmitidas: () => abrirTelaExterna("notas-fiscais"),
+    cancelarNfce: () => abrirTelaExterna("cancelamento-nfce"),
+    cancelarNfe: () => abrirTelaExterna("cancelamento-nfe"),
+    xmls: () => abrirTelaExterna("xmls-fiscais"),
+    fecharConta: acionarFechar,
+    resumoTurno: () => setTurnoAberto(true),
+    mesas: () => trocarCanal("mesa"),
+    ajuda: () => setAjudaAberta(true),
+    atalhos: () => setAjudaAberta(true),
+  };
   const funcoesPdv = catalogoFuncoes({
     e: {
       temConta, externo: !!contaSel?.externo, contaMulti: !!contaSel?.multiPagamento, temItensParaSeparar: itensParaSeparar.length > 0,
       semRestante: restanteSel <= 0.001, taxaRemovida, semTaxa: !(taxaPct > 0), semPontos: !fidAtiva || !formasComPontos.some((f) => f.pontos),
       emiteNota: emiteNotaTela, nfeDisponivel: nfeNaLoja, temUltimaNota: !!ultimaNota, souAdmin,
     },
-    a: {
-      incluirProduto: () => setModal("incluir"),
-      buscar: () => document.getElementById("pdv-busca-global")?.focus(),
-      transferir: () => setModal("transferir"),
-      separar: () => setModal("separar"),
-      observacoes: () => setModal("observacoes"),
-      historico: () => setModal("historico"),
-      dividir: () => { setPasso(1); setModal("dividir"); },
-      desconto: () => setAjusteModal("desconto"),
-      acrescimo: () => setAjusteModal("acrescimo"),
-      alternarTaxa: () => patchAjuste({ taxaRemovida: !taxaRemovida }),
-      cupom: () => setAjusteModal("cupom"),
-      pontos: () => { setPasso(1); const f = formasComPontos.find((x) => x.pontos); if (f) selecionarForma(f); },
-      registrarParcial: () => { setPasso(1); registrarPagamentoParcial(); },
-      identificarCliente: () => setModal("identificar"),
-      cpfNaNota: () => { if (podeFechar) setPasso(2); else notify("error", "Receba o valor total primeiro: o CPF na nota é informado no passo Fechar."); },
-      nfe: () => { if (podeFechar) setPasso(2); else notify("error", "Receba o valor total primeiro: a NF-e é informada no passo Fechar."); },
-      preConta: imprimirPreConta,
-      comprovante: emitirComprovanteMesa,
-      cozinha: imprimirCuponsCozinha,
-      reimprimirNfce: () => imprimirNotaFiscal({ documentoId: ultimaNota?.documentoId, numero: ultimaNota?.numero }),
-      notasEmitidas: () => abrirTelaExterna("notas-fiscais"),
-      cancelarNfce: () => abrirTelaExterna("cancelamento-nfce"),
-      cancelarNfe: () => abrirTelaExterna("cancelamento-nfe"),
-      xmls: () => abrirTelaExterna("xmls-fiscais"),
-      fecharConta: acionarFechar,
-      resumoTurno: () => setTurnoAberto(true),
-      mesas: () => trocarCanal("mesa"),
-      ajuda: () => setAjudaAberta(true),
-      atalhos: () => setAjudaAberta(true),
-    },
+    a: acoesPdv,
   });
   const selecionadoCanalKey = canal === "cliente"
     ? cardsCliente.find((c) => c.contaKey === contaSel?.key)?.key
@@ -2300,6 +2355,16 @@ export default function CashierPdv({
         fechando={processando}
         onFuncoes={() => setPaletaAberta(true)}
         onAcao={(a) => { if (a === "receber") setPasso(1); else if (a === "continuar") setPasso(2); else if (a === "fechar") confirmarEFinalizar(); }}
+      />
+      <PdvLinhaMensagens
+        alertas={[
+          ...alertasFiscaisPdv.slice(0, 2).map((a) => a?.texto).filter(Boolean),
+          vendasSemNota.length > 0 ? `${vendasSemNota.length} venda(s) sem nota fiscal` : null,
+        ]}
+      />
+      <PdvRodapeAtalhos
+        onAtalho={onCliqueAtalhoFixo}
+        desabilitadas={{ F6: !temConta, F7: !temConta, F8: !temConta, F9: !temConta || restanteSel <= 0.001, F10: !temConta, F12: !temConta }}
       />
       {/* Sem rodapé: a conexão só aparece quando há problema. */}
       {!conexaoOk && (
