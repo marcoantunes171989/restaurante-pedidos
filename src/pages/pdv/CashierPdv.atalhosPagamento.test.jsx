@@ -34,6 +34,16 @@ const q = (id) => el.querySelector(`[data-testid="${id}"]`);
 const btn = (txt) => [...el.querySelectorAll("button")].find((b) => (b.textContent || "").trim() === txt);
 const tecla = async (key, extra = {}) => act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, ...extra })); });
 
+/** Digita um valor em reais no campo "Valor a pagar" e clica em Lançar (tela Receber Pagamento). */
+async function lancarValor(valor) {
+  const campo = q("receber-pagamento-valor");
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(campo, valor);
+    campo.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await act(async () => { q("receber-pagamento-lancar").click(); });
+}
+
 async function abrirMesaEIrParaPagamento() {
   const mesa = [...el.querySelectorAll("button")].find((b) => (b.getAttribute("title") || "").startsWith("Mesa 01"));
   await act(async () => { mesa.click(); });
@@ -73,9 +83,9 @@ describe("PDV: atalhos do fechamento (Etapa 4 da V3)", () => {
     await abrirMesaEIrParaPagamento();
     await tecla("1"); // escolhe Dinheiro
     await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
-    for (const k of ["5", "0", "OK"]) await act(async () => { btn(k).click(); });
+    await lancarValor("50");
     await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
-    expect(el.textContent).toContain("Recebimentos (1)");
+    expect(el.textContent).toContain("Pagamentos lançados (1)");
 
     await tecla("e", { ctrlKey: true });
     await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
@@ -91,7 +101,7 @@ describe("PDV: atalhos do fechamento (Etapa 4 da V3)", () => {
 
     expect(rpc).toHaveBeenCalledWith("app_pdv_verificar_pin_supervisor", { p_loja_id: 9, p_pin: "1234" });
     expect(q("modal-senha-supervisor")).toBeNull();
-    expect(el.textContent).not.toContain("Recebimentos (1)");
+    expect(el.textContent).not.toContain("Pagamentos lançados (1)");
   });
 
   it("Ctrl+E com PIN incorreto mantém o pagamento (não estorna)", async () => {
@@ -100,7 +110,7 @@ describe("PDV: atalhos do fechamento (Etapa 4 da V3)", () => {
     await abrirMesaEIrParaPagamento();
     await tecla("1");
     await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
-    for (const k of ["5", "0", "OK"]) await act(async () => { btn(k).click(); });
+    await lancarValor("50");
     await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
 
     await tecla("e", { ctrlKey: true });
@@ -114,6 +124,6 @@ describe("PDV: atalhos do fechamento (Etapa 4 da V3)", () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
 
     expect(q("senha-supervisor-erro")).not.toBeNull();
-    expect(el.textContent).toContain("Recebimentos (1)");
+    expect(el.textContent).toContain("Pagamentos lançados (1)");
   });
 });

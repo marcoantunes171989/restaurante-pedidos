@@ -22,6 +22,16 @@ beforeEach(async () => {
 afterEach(() => { if (root) act(() => root.unmount()); el?.remove(); root = el = null; });
 const esperar = (ms = 30) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
 
+/** Digita um valor (em centavos, ex.: "5698" = R$ 56,98) no campo "Valor a pagar" e clica em Lançar. */
+async function lancarValorCampo(centavos) {
+  const campo = el.querySelector('[data-testid="receber-pagamento-valor"]');
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(campo, centavos);
+    campo.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await act(async () => { el.querySelector('[data-testid="receber-pagamento-lancar"]').click(); });
+}
+
 const ORDERS = [{ id: "P1", lojaId: 9, table: "Externo · Consumo no local", command: "C1", status: "delivered", paymentStatus: "open", createdAtISO: "2026-11-20T10:00:00Z",
   items: [{ productId: 45, name: "X-Salada", price: 25.9, quantity: 2 }] }];
 const PRODUTOS = [{ id: 45, name: "X-Salada", lojaId: 9, active: true, lojaFiscalRegraId: 3, fiscal: { creditoSnAliquota: 1.25 } }];
@@ -60,9 +70,8 @@ async function fecharConta({ emitenteFiscal, supabase, fetchFn, baixaRetorno, im
     products={PRODUTOS} emitenteFiscal={emitenteFiscal} ctxFiscal={ctxFiscal} configFiscalVenda={CONFIG} supabase={supabase} impressoras={impressoras}
     baixarComandas={async (...a) => { baixas.push(a); return baixaRetorno === undefined ? { alertas: [] } : baixaRetorno === "recusada" ? undefined : baixaRetorno; }} />));
   await esperar(50);
-  const btn = (txt) => [...el.querySelectorAll("button")].find((b) => (b.textContent || "").trim() === txt);
-  if (!btn("OK")) await act(async () => { el.querySelector("[data-testid=\"btn-finalizar-f12\"]").click(); }); // passo 1 → Pagamento
-  for (const k of ["5", "6", "9", "8", "OK"]) await act(async () => { btn(k).click(); }); // R$ 56,98 em dinheiro (51,80 + 10% de serviço)
+  if (!el.querySelector('[data-testid="receber-pagamento-valor"]')) await act(async () => { el.querySelector("[data-testid=\"btn-finalizar-f12\"]").click(); }); // passo 1 → Pagamento
+  await lancarValorCampo("5698"); // R$ 56,98 em dinheiro (51,80 + 10% de serviço)
   await esperar();
   await act(async () => { el.querySelector("[data-testid=\"btn-finalizar-f12\"]").click(); });
   await esperar();
@@ -170,8 +179,12 @@ describe("PDV: a nota só sai no fechamento, com o valor total coberto (conta di
     return { baixas, rerender: (novas) => act(async () => root.render(<CashierPdv orders={novas} {...props} />)) };
   }
   const botao = (txt) => [...el.querySelectorAll("button")].find((b) => (b.textContent || "").trim() === txt);
-  const digitar = async (txt) => { for (const k of txt) await act(async () => { botao(k).click(); }); };
-  const receber = async (forma, centavos) => { if (!botao("OK")) await act(async () => { fecharConta().click(); }); await act(async () => { botao(forma).click(); }); await digitar(centavos); await act(async () => { botao("OK").click(); }); await esperar(); };
+  const receber = async (forma, centavos) => {
+    if (!el.querySelector('[data-testid="receber-pagamento-valor"]')) await act(async () => { fecharConta().click(); });
+    await act(async () => { botao(forma).click(); });
+    await lancarValorCampo(centavos);
+    await esperar();
+  };
   const fecharConta = () => el.querySelector("[data-testid=\"btn-finalizar-f12\"]");
 
   it("pagando em DUAS formas: com só a 1ª parcela o botão não fecha e nada é gravado nem emitido; com o total coberto, fecha e emite UMA nota com as duas formas", async () => {
@@ -437,7 +450,6 @@ describe("PDV: comprovante de entrega com o endereço", () => {
       products={PRODUTOS} emitenteFiscal={{ ...EMIT_COMPLETO, lojaId: 9, nfceHabilitada: true, nfeHabilitada: false, nfceAmbiente: "homologacao" }} ctxFiscal={CTX}
       configFiscalVenda={{ ...CONFIG, entregaNfce: { ativo: true } }} supabase={supabase} baixarComandas={async () => ({ alertas: [] })} />));
     await esperar(50);
-    const btn = (txt) => [...el.querySelectorAll("button")].find((b) => (b.textContent || "").trim() === txt);
     const principal = () => el.querySelector("[data-testid=\"btn-finalizar-f12\"]");
     const campo = (titulo) => [...el.querySelectorAll("label")].find((l) => l.querySelector("span")?.textContent === titulo)?.querySelector("input");
     const digitar = async (input, v) => act(async () => {
@@ -445,7 +457,7 @@ describe("PDV: comprovante de entrega com o endereço", () => {
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
     await act(async () => { principal().click(); }); // → Pagamento
-    for (const k of ["5", "1", "8", "0", "OK"]) await act(async () => { btn(k).click(); }); // entrega não tem taxa de serviço
+    await lancarValorCampo("5180"); // entrega não tem taxa de serviço
     await esperar();
     await act(async () => { principal().click(); }); // → Fechar
     await esperar();
@@ -493,10 +505,9 @@ describe("PDV: CPF/CNPJ na nota", () => {
       lojaInfo={{ id: 9, nome: "Burger Station" }} currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={{ id: 1 }}
       products={PRODUTOS} emitenteFiscal={emit()} ctxFiscal={CTX} configFiscalVenda={CONFIG} supabase={supabase} baixarComandas={async () => ({ alertas: [] })} />));
     await esperar(50);
-    const btn = (txt) => [...el.querySelectorAll("button")].find((b) => (b.textContent || "").trim() === txt);
     const principal = () => el.querySelector("[data-testid=\"btn-finalizar-f12\"]");
     await act(async () => { principal().click(); }); // → Pagamento
-    for (const k of ["5", "6", "9", "8", "OK"]) await act(async () => { btn(k).click(); });
+    await lancarValorCampo("5698");
     await esperar();
     await act(async () => { principal().click(); }); // → Fechar
     await esperar();

@@ -8,7 +8,7 @@ import PdvMobileNav from "./PdvMobileNav";
 import PdvMesaDetail from "./PdvMesaDetail";
 import PdvVendaCentro from "./PdvVendaCentro";
 import PdvVendaResumo from "./PdvVendaResumo";
-import PdvPaymentPanel from "./PdvPaymentPanel";
+import PdvReceberPagamento from "./PdvReceberPagamento";
 import PdvPaletaFuncoes from "./PdvPaletaFuncoes";
 import { catalogoFuncoes, teclaAbrePaleta, lerAtalhoFuncoes, salvarAtalhoFuncoes } from "./pdvFuncoes";
 import { ehAdministrador, TELAS_EXTERNAS_FISCAIS } from "../../lib/telasExternasFiscais";
@@ -62,7 +62,7 @@ import {
   textoBuscaConta,
 } from "./pdvHelpers";
 import { useChamadosMesaPdv } from "./useChamadosMesaPdv";
-import { detalhesCupomUi, legendaCupom } from "./pdvCupomValidacao";
+import { detalhesCupomUi } from "./pdvCupomValidacao";
 import { composicaoDaConta } from "../../lib/fiscal/vendaFiscal";
 import { seloFiscalDaConta, PREVIA_FISCAL_PDV_ATIVA } from "../../lib/fiscal/seloFiscal";
 import { emitirNotaDaVenda, EMISSAO_FISCAL_PDV_ATIVA, ambienteNfceDaLoja, ambienteNfeDaLoja, postarApiFiscal, dadosDaNotaNoCaixa, motivoSemNota, NOTA_VAZIA, upsertPasso } from "../../lib/fiscal/emissaoPdv";
@@ -850,27 +850,19 @@ export default function CashierPdv({
   }
 
   /**
-   * Teto do que pode ser digitado: nunca acima do que falta receber.
-   * Só o dinheiro escapa da trava — é dele que sai o troco.
+   * Define o valor do campo "Valor a pagar" (tela Receber Pagamento, mockup
+   * 04/12/2026), respeitando o mesmo teto do que falta receber — só o
+   * dinheiro escapa da trava, pois é dele que sai o troco.
    */
-  function tecladoDigito(d) {
-    if (!/^\d+$/.test(d)) return;
+  function tecladoDefinir(valorDigitado) {
+    const digits = String(valorDigitado || "").replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 9);
     const teto = tetoDaForma();
-    setBufferEntrada((cur) => {
-      const next = `${cur}${d}`.replace(/^0+(?=\d)/, "").slice(0, 9);
-      const valor = Number(next || 0) / 100;
-      // Dinheiro é a única forma que pode passar do restante (troco).
-      if ((!trocoLiberado || formaEhPontos) && teto > 0 && valor > teto + 0.001) {
-        return String(Math.round(teto * 100));
-      }
-      return next;
-    });
-  }
-  function tecladoApagar() {
-    setBufferEntrada((cur) => cur.slice(0, -1));
-  }
-  function tecladoLimpar() {
-    setBufferEntrada("");
+    const valor = Number(digits || 0) / 100;
+    if ((!trocoLiberado || formaEhPontos) && teto > 0 && valor > teto + 0.001) {
+      setBufferEntrada(String(Math.round(teto * 100)));
+      return;
+    }
+    setBufferEntrada(digits);
   }
   /** Atalho para quando o cliente paga tudo de uma vez só. */
   function lancarValorTotal() {
@@ -1023,10 +1015,6 @@ export default function CashierPdv({
     setCupomStatusUi({ status: "vazio" });
     setBufferEntrada("");
   }
-
-  const cupomLegenda = cupomSel
-    ? legendaCupom("valido", { desconto: descontoCupom, restantes: cupomSel?.restantes })
-    : legendaCupom(cupomStatusUi.status, cupomStatusUi);
 
   /** Identificação do cliente no pagamento — habilita acúmulo e resgate. */
   // ───────────────────────────────────────────────────────────────────────
@@ -2467,6 +2455,7 @@ export default function CashierPdv({
           Finalizar/F12 — Produtos continua visível por baixo, intacto. */}
       {passo > 0 && temConta && (
         <div className="fixed inset-0 z-[116] flex flex-col bg-[var(--pp-surface)]" role="dialog" aria-modal="true" aria-label={passo === 2 ? "Fechar venda" : "Pagamento"}>
+          {passo !== 1 && (
           <div className="flex shrink-0 items-center gap-2 border-b border-[var(--pp-border)] p-2">
             <button
               type="button"
@@ -2484,55 +2473,45 @@ export default function CashierPdv({
               maxPasso={podeFechar ? 2 : 1}
             />
           </div>
+          )}
           <div className="min-h-0 flex-1 overflow-hidden">
             {passo === 1 && (
-            <PdvPaymentPanel
-              totalConta={totalSel}
+            <PdvReceberPagamento
+              mesa={contaSel?.mesa}
+              operadorNome={operadorCaixaAtual?.nome || currentUser?.name || ""}
+              caixaNumero={caixaAberto?.id != null ? String(caixaAberto.id).slice(-2).padStart(2, "0") : ""}
               totalCobrar={totalCobrar}
-              subtotal={subtotalSel}
-              taxaServico={taxaValorSel}
-              taxaPct={taxaPct}
-              taxaRemovida={taxaRemovida}
-              acrescimo={acrescimoSel}
-              descontoManual={descontoManualSel}
-              descontoCupom={descontoCupom}
-              cupomAplicado={cupomSel}
               recebido={recebidoEfetivo}
               restante={restanteSel}
               troco={trocoSel}
+              permiteTroco={trocoLiberado && !formaEhPontos}
               pagamentos={pagamentosSel}
               formasPagamento={formasComPontos}
               formaSelecionada={formaAtual}
-              permiteTroco={trocoLiberado && !formaEhPontos}
               cliente={contaSel ? { nome: contaSel.cliente, telefone: contaSel.telefone } : null}
               saldoPontos={saldoPontos}
               pontosGanhar={pontosGanhar}
               fidelidadeAtiva={fidAtiva}
               mensagemCliente={mensagemClientePdv}
+              seloFiscal={seloFiscal}
+              cpfNota={notaCaixa.documento || ""}
+              emiteNota={emiteNotaTela}
+              bufferEntrada={bufferEntrada}
+              confirmarDesabilitado={!contaSel || totalCobrar <= 0 || restanteSel <= 0.001 || !!avisoConvenioPdv}
+              dividirDesabilitado={!contaSel || restanteSel <= 0.001}
+              finalizarDesabilitado={!podeFechar || processando}
               onSelecionarForma={selecionarForma}
               onRemoverPagamento={pedirEstornoPagamento}
               onDividir={() => setModal("dividir")}
               onIdentificarCliente={temConta ? () => setModal("identificar") : undefined}
               onResolverConvenio={temConta ? () => setModal("convenio") : undefined}
-              onAplicarCupom={aplicarCupom}
-              onRemoverCupom={removerCupom}
-              onPrevalidarCupom={prevalidarCupomDigitado}
-              cupomLegenda={cupomLegenda}
-              onAlterarAcrescimo={(v) => patchAjuste({ acrescimo: Math.max(0, Number(v) || 0) })}
-              onAlterarDescontoManual={(v) => patchAjuste({ desconto: Math.max(0, Number(v) || 0) })}
-              onToggleTaxaServico={() => patchAjuste({ taxaRemovida: !taxaRemovida })}
-              cupomProcessando={cupomProcessando}
-              dividirDesabilitado={!contaSel || restanteSel <= 0.001}
-              onDigito={tecladoDigito}
-              onLimpar={tecladoLimpar}
-              onApagar={tecladoApagar}
+              onDefinirValor={tecladoDefinir}
               onValorTotal={lancarValorTotal}
               onConfirmar={registrarPagamentoParcial}
-              confirmarDesabilitado={!contaSel || totalCobrar <= 0 || restanteSel <= 0.001 || !!avisoConvenioPdv}
-              bufferEntrada={bufferEntrada}
-              seloFiscal={seloFiscal}
-              modoLimpo
-              className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+              onCpfChange={(v) => setNotaCaixa({ ...notaCaixa, documento: v })}
+              onFinalizar={acionarFechar}
+              onImprimirPreConta={imprimirPreConta}
+              onVoltar={() => setPasso(0)}
             />
           )}
           {passo === 2 && (
