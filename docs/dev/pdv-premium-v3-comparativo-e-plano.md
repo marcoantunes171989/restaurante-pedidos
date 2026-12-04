@@ -769,3 +769,24 @@ vermelho suave no botão remover item) — ação sólida continua só laranja/p
 Testes: `npx vitest run src/pages/pdv` — 229 passaram (229, não 223 — 6 a mais que a
 rodada anterior, de outra correção já commitada separadamente), 1 pulado (mesmo de
 sempre). Lint: sem erro novo. Build: OK.
+
+## Paridade localhost × homologação — divergência real encontrada e corrigida
+
+Criada a skill `paridade-localhost-homologacao` (gatilho: sempre depois de
+sincronizar pra homologação, comparar os dois ambientes de verdade — cor
+computada do DOM, não só visual). Aplicando-a pela primeira vez, achamos uma
+divergência real: o badge "Caixa aberto/fechado" (`PdvTopoCaixa.jsx`) aparecia
+translúcido no preview isolado local, mas opaco (`#F5F4F0`) em homologação.
+
+Causa raiz: a raiz do `CashierPdv` ainda tinha a classe legada
+`tema-claro-area` (de antes do `.pdv-tema` dedicado existir), cuja regra geral
+de `src/index.css` (pensada pra normalizar navbars escuras genéricas de
+*outras* telas — `slate-800`/`blue-950`/etc.) também casava com `.bg-white/10`
+do caixa e achatava pra branco opaco com `!important`. O preview isolado não
+reproduzia isso por não montar o mesmo wrapper de rota que a aplicação real
+usa — exatamente o tipo de divergência que a nova skill existe pra pegar.
+
+Corrigido removendo `tema-claro-area` da raiz do caixa (o `.pdv-tema` já tem
+seu próprio teto de peso 600 independente, não dependia de nada ali) e
+repetindo em `.pdv-tema` a única regra cosmética que se perderia (sombra
+sutil dos modais `rounded-3xl`). 229 testes, lint e build OK.
