@@ -49,9 +49,9 @@ export default function PdvTopoCaixa({
 
       <div
         data-testid="status-caixa"
-        className={`flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${aberto ? "bg-white/10 text-white" : "bg-[#F38525]/20 text-[#FDE7D3]"}`}
+        className="flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white"
       >
-        <span aria-hidden="true" className={`h-2 w-2 rounded-full ${aberto ? "bg-[#1FB15C]" : "bg-[#F38525]"}`} />
+        <span aria-hidden="true" className={`h-2 w-2 rounded-full ${aberto ? "bg-[#1FB15C]" : "bg-white/40"}`} />
         {aberto
           ? `Caixa aberto desde ${horaAbertura || "—"}${fundoTroco ? ` · fundo de troco ${fundoTroco}` : ""}`
           : "Caixa fechado"}
