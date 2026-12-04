@@ -2513,8 +2513,12 @@ export async function registrarAuditoria(a) {
     // em vez de inventar um id numérico ou perder a rastreabilidade.
     const idNumerico = /^-?\d+$/.test(String(a.entidadeId ?? '')) ? a.entidadeId : null
     const dados = idNumerico == null && a.entidadeId != null ? { ...(a.dados || {}), entidadeRef: a.entidadeId } : (a.dados ?? null)
-    const { data, error } = await supabase.from('tab_auditoria').insert([{ loja_id: a.lojaId ?? null, usuario_id: a.usuarioId ?? null, usuario_nome: a.usuarioNome || null, acao: a.acao, entidade: a.entidade || null, entidade_id: idNumerico, dados, user_agent: a.userAgent || null }]).select().single()
-    if (error) { console.error('Falha ao gravar auditoria:', error); return null }
+    const payload = { loja_id: a.lojaId ?? null, usuario_id: a.usuarioId ?? null, usuario_nome: a.usuarioNome || null, acao: a.acao, entidade: a.entidade || null, entidade_id: idNumerico, dados, user_agent: a.userAgent || null }
+    const { data, error } = await supabase.from('tab_auditoria').insert([payload]).select().single()
+    // Investigando falha de RLS intermitente (42501) ao gravar auditoria em homologação:
+    // loga também o payload enviado (sem user_agent, que só polui) pra comparar loja_id
+    // de verdade enviado contra o esperado, da próxima vez que acontecer.
+    if (error) { console.error('Falha ao gravar auditoria:', error, { loja_id: payload.loja_id, usuario_id: payload.usuario_id, acao: payload.acao }); return null }
     return dbParaAuditoria(data)
   } catch (err) { console.error('Falha ao gravar auditoria:', err); return null }
 }
