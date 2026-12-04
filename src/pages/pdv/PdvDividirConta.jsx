@@ -1,12 +1,14 @@
 import { useMemo, useState } from "react";
-import { Minus, Percent, Plus, Users, UtensilsCrossed, X } from "lucide-react";
-import { cotaPorPessoa, formatCurrency } from "./pdvHelpers";
+import { ClipboardList, Coins, Minus, Percent, Plus, Users, UtensilsCrossed, X } from "lucide-react";
+import { cotaPorPessoa, formatCurrency, numeroParaMoeda } from "./pdvHelpers";
 
-const MODOS = [
+const MODOS_BASE = [
   { id: "pessoas", label: "Por pessoa", Icon: Users },
   { id: "percentual", label: "Percentual", Icon: Percent },
   { id: "produtos", label: "Por produto", Icon: UtensilsCrossed },
+  { id: "valorInformado", label: "Valor informado", Icon: Coins },
 ];
+const MODO_COMANDA = { id: "comanda", label: "Por comanda", Icon: ClipboardList };
 
 const PERCENTUAIS = [10, 20, 25, 50, 75, 100];
 
@@ -16,12 +18,19 @@ const PERCENTUAIS = [10, 20, 25, 50, 75, 100];
  * (a garrafa de 1L entre 3, o rodízio inteiro entre 2…). O resultado vira o
  * valor do teclado, que pode então ser recebido em qualquer forma.
  */
-export default function ModalDividirConta({ total = 0, restante = 0, itens = [], onAplicar, onFechar }) {
+export default function ModalDividirConta({ total = 0, restante = 0, itens = [], comandas = [], onAplicar, onFechar }) {
   const [modo, setModo] = useState("pessoas");
   const [pessoas, setPessoas] = useState(2);
   const [cotas, setCotas] = useState(1);
   const [percentual, setPercentual] = useState(50);
   const [divisores, setDivisores] = useState({});
+  // Modo 4 (valor informado): quantas pessoas no total, quanto a 1ª declara, e qual das
+  // duas partes ("declarante" ou "demais") é o valor a receber agora.
+  const [pessoasValorInformado, setPessoasValorInformado] = useState(2);
+  const [valorDeclaradoTxt, setValorDeclaradoTxt] = useState("");
+  const [receberDe, setReceberDe] = useState("declarante");
+  // Modo 7 (por comanda): quais comandas desta conta entram nesta cobrança.
+  const [comandasSel, setComandasSel] = useState(() => new Set());
 
   // Cota arredondada para cima: a última pessoa paga o que falta e a conta não sobra com centavos em aberto.
   const porPessoa = cotaPorPessoa(total, pessoas);
@@ -37,8 +46,24 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
     [itens, divisores],
   );
 
-  const valor = modo === "pessoas" ? valorPessoas : modo === "percentual" ? valorPercentual : valorProdutos;
+  const valorDeclarado = Math.min(Number(valorDeclaradoTxt || 0) / 100, total);
+  const demais = Math.max(0, pessoasValorInformado - 1);
+  const saldoApósDeclarante = Math.max(0, total - valorDeclarado);
+  const cotaDosDemais = demais > 0 ? cotaPorPessoa(saldoApósDeclarante, demais) : 0;
+  const valorValorInformado = receberDe === "declarante" ? valorDeclarado : cotaDosDemais;
+
+  const valorComanda = useMemo(
+    () => comandas.filter((c) => comandasSel.has(c.comanda)).reduce((soma, c) => soma + (Number(c.total) || 0), 0),
+    [comandas, comandasSel],
+  );
+
+  const valor = modo === "pessoas" ? valorPessoas
+    : modo === "percentual" ? valorPercentual
+      : modo === "produtos" ? valorProdutos
+        : modo === "valorInformado" ? valorValorInformado
+          : valorComanda;
   const excede = valor > restante + 0.001;
+  const MODOS = comandas.length > 1 ? [...MODOS_BASE, MODO_COMANDA] : MODOS_BASE;
 
   return (
     <div className="fixed inset-0 z-[118] flex items-end justify-center bg-black/45 p-0 backdrop-blur-sm sm:items-center sm:p-4">
@@ -62,7 +87,7 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
         </div>
 
         <div className="shrink-0 px-4 pt-3">
-          <div className="grid grid-cols-3 gap-1 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] p-0.5">
+          <div className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] p-0.5 sm:grid-cols-3">
             {MODOS.map(({ id, label, Icon }) => {
               const on = modo === id;
               return (
@@ -174,6 +199,82 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
                       )}
                     </div>
                   </div>
+                );
+              })}
+            </div>
+          )}
+
+          {modo === "valorInformado" && (
+            <div className="space-y-3">
+              <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">
+                Uma pessoa declara quanto vai pagar; o restante é dividido igualmente entre as demais.
+              </p>
+              <Stepper
+                rotulo="Quantas pessoas no total"
+                valor={pessoasValorInformado}
+                min={2}
+                max={30}
+                onChange={setPessoasValorInformado}
+              />
+              <label className="block">
+                <span className="mb-1 block text-[11px] font-bold text-[var(--pp-text-body)]">Valor que a 1ª pessoa vai pagar</span>
+                <input
+                  value={valorDeclaradoTxt === "" ? "" : numeroParaMoeda(valorDeclarado)}
+                  onChange={(e) => setValorDeclaradoTxt(e.target.value.replace(/\D/g, "").slice(0, 9))}
+                  inputMode="numeric"
+                  placeholder="0,00"
+                  aria-label="Valor que a 1ª pessoa vai pagar"
+                  className="h-11 w-full rounded-lg border-2 border-[#012E46] px-3 text-right text-lg font-black tabular-nums text-[var(--pp-text)] outline-none"
+                />
+              </label>
+              <p className="rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-[11px] font-semibold text-[var(--pp-text-body)]">
+                {demais > 0
+                  ? `As outras ${demais} pessoa${demais === 1 ? " paga" : "s pagam"} ${formatCurrency(cotaDosDemais)} cada.`
+                  : "Informe ao menos 2 pessoas para ratear o restante."}
+              </p>
+              <div className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] p-0.5">
+                {[["declarante", "Receber da 1ª pessoa"], ["demais", "Receber de um dos demais"]].map(([id, rotulo]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setReceberDe(id)}
+                    aria-pressed={receberDe === id}
+                    disabled={id === "demais" && demais <= 0}
+                    className={`h-9 rounded-md px-1 text-[10px] font-black transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                      receberDe === id ? "border border-[var(--pp-primary)] bg-[var(--pp-primary-soft)] text-[var(--pp-primary-text)]" : "text-[var(--pp-text-body)] hover:bg-[var(--pp-surface)]"
+                    }`}
+                  >
+                    {rotulo}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {modo === "comanda" && (
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">
+                Marque as comandas desta conta que entram nesta cobrança.
+              </p>
+              {comandas.map((c) => {
+                const marcada = comandasSel.has(c.comanda);
+                return (
+                  <button
+                    key={c.comanda}
+                    type="button"
+                    onClick={() => setComandasSel((cur) => {
+                      const novo = new Set(cur);
+                      if (novo.has(c.comanda)) novo.delete(c.comanda); else novo.add(c.comanda);
+                      return novo;
+                    })}
+                    aria-pressed={marcada}
+                    className={`flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition ${
+                      marcada ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)]" : "border-[var(--pp-border)] bg-[var(--pp-bg)]"
+                    }`}
+                  >
+                    <span className="truncate text-[12px] font-bold text-[var(--pp-text)]">{c.comanda}</span>
+                    <span className="shrink-0 text-[12px] font-black tabular-nums text-[var(--pp-text)]">{formatCurrency(c.total)}</span>
+                  </button>
                 );
               })}
             </div>

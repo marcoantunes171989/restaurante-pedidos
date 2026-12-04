@@ -2634,6 +2634,7 @@ export default function CashierPdv({
             quantity: it.quantity,
             total: (Number(it.price) || 0) * (Number(it.quantity) || 0) * (1 + (taxaRemovida ? 0 : taxaPct) / 100),
           }))}
+          comandas={cardsComanda.filter((c) => c.contaKey === contaSel.key).map((c) => ({ comanda: c.comanda, total: c.total }))}
           onAplicar={(valor) => {
             setBufferEntrada(valor > 0 ? String(Math.round(valor * 100)) : "");
             setModal(null);

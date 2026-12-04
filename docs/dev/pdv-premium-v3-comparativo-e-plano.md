@@ -13,9 +13,9 @@ atendimento com 5 abas, 8 modos de rateio, fechamento com múltiplos pagamentos,
 fixas, tempo real de mesas/comandas, configurações por estabelecimento. É ~7.960 linhas de
 componentes do PDV + ~9.380 linhas de lógica fiscal (`src/lib/fiscal/`) já em produção.
 **Não cabe numa sessão só.** Foram implementadas a Etapa 1 (base da tela), a Etapa 2
-(central de atendimento com tempo real), a Etapa 3 (desconto/acréscimo/taxa/cupom) e a
-Etapa 4 (fechamento com múltiplos pagamentos), seção 12 do documento. As etapas 5–7
-ficam para sessões seguintes.
+(central de atendimento com tempo real), a Etapa 3 (desconto/acréscimo/taxa/cupom), a
+Etapa 4 (fechamento com múltiplos pagamentos) e a Etapa 5 (rateio, parcial), seção 12 do
+documento. As etapas 6–7 ficam para sessões seguintes.
 
 ## Decisões tomadas com o usuário (03/12/2026)
 
@@ -42,7 +42,7 @@ ficam para sessões seguintes.
 | 3.4 Venda selecionada / grade | **Já pronto** (base) | `PdvMesaDetail`/`PdvPaymentPanel` já cobrem a grade e o resumo de valores. `QTD*CÓDIGO` não confirmado. |
 | 3.5 Linha de mensagens | **Implementado nesta etapa** | `PdvLinhaMensagens.jsx` — faixa laranja com alertas fiscais/vendas sem nota. |
 | 3.6 Rodapé de atalhos fixo | **Implementado nesta etapa** | `PdvRodapeAtalhos.jsx` — F1–F12 + Esc sempre visíveis e clicáveis. |
-| 4.1 Rateio (F9) | **Ajuste grande** | `PdvDividirConta.jsx` cobre 3 dos 8 modos (pessoas, percentual, produto). Os outros 5 (valor informado, grupos, por comanda/assento, conta do cliente, pagante nominal com NFC-e própria) ficam para uma etapa futura — é o item de maior risco/esforço do documento. |
+| 4.1 Rateio (F9) | **Etapa 5: 5 dos 8 modos** | `PdvDividirConta.jsx` cobre pessoas, percentual, produto (fração de item) + valor informado e por comanda (novos). Grupos, conta do cliente e a tabela "por pagante" com NFC-e própria continuam fora — exigem uma entidade pagante persistida, maior item de esforço do documento. |
 | 4.2 Fechamento (F12) | **Etapa 4: implementado** (exceto TEF) | `PdvPaymentPanel.jsx` já lançava múltiplos pagamentos + troco; ganhou teclas 1-9 (forma) e Ctrl+E (estorno com PIN). TEF não existe (sem integração real de pinpad no projeto) — fora de escopo. |
 | 4.3 Desconto/Acréscimo (F6/F7) | **Etapa 3: implementado** (exceto item individual) | `PdvModalAjuste.jsx` + PIN de supervisor acima do limite (migration 272). Falta desconto por item individual (hoje só por venda inteira). |
 | 4.4 Cupom (F8) | **Conferido na Etapa 3** | `pdvCupomValidacao.js` cobre vigência/horário/canal/usos/mínimo. Por cliente/categorias/acumulativo dependem de colunas novas na RPC `cupom_validar` (076) — fora de escopo. |
@@ -199,6 +199,46 @@ pagante — depende do rateio (Etapa 5), que ainda não tem pagantes.
 
 Testes: `npm run test` (suíte completa) — OK. Build: `npm run build` — OK.
 
+## Etapa 5 — rateio (parcial: 5 dos 8 modos)
+
+Achado ao investigar: o rateio no PDV é uma **calculadora de valor** (não uma entidade
+persistente) — o modal só calcula um número que vai para o teclado de pagamento, que daí
+segue o fluxo normal de "lançar pagamento parcial". Não existe tabela de "pagantes" (P1…P9
+com consumo/status/NFC-e própria) nem persistência entre aberturas do modal, exceto o
+progresso de "pessoas" já existente (`progressoDivisao`). Os 4 modos novos abaixo foram
+implementados DENTRO desse mesmo paradigma — continuam sendo calculadoras de valor, não
+um cadastro de pagantes.
+
+- **Modo 4 — Valor informado**: pessoas no total + valor que a 1ª declara → mostra quanto
+  cada uma das demais paga (rateio do saldo), com opção de receber da 1ª pessoa ou de uma
+  das demais.
+- **Modo 7 — Por comanda**: lista as comandas já lançadas nesta conta (reaproveita
+  `cardsComanda` da Etapa 2) com o total de cada uma; marcar 1+ soma os totais. Só aparece
+  como aba quando a conta tem mais de uma comanda.
+- Modos 1 (pessoas), 2/3 (produtos — já cobre fração de item) e 5 (percentual) já
+  existiam e não mudaram.
+- Testes novos em `divisaoPorPessoa.test.jsx` (12 casos). Demonstrado no Browser pane
+  (preview isolado, descartado depois): os dois modos novos, com o cálculo conferido.
+
+**Não implementados nesta etapa — e por quê (são os que exigem uma entidade "pagante"
+de verdade, não cabem na calculadora de valor):**
+- **Modo 6 — Por grupos** (subcontas "Família A"/"Família B"): precisaria atribuir cada
+  item a um grupo nomeado, guardado em algum lugar — mais parecido com o modo "por
+  produto" de hoje, mas com nome de grupo em vez de divisor numérico. Daria pra fazer na
+  mesma calculadora, mas ficou de fora por tempo nesta etapa.
+- **Modo 8 — Lançar na conta do cliente**: precisa de um saldo devedor por cliente
+  (conta corrente/crédito) que não existe — a fidelidade do projeto tem pontos, não
+  dívida. Exigiria tabela nova e decisão de produto (limite de crédito, cobrança), fora
+  do escopo de uma calculadora de valor.
+- **Tabela "por pagante"** com status (`PIX ✓`, `Crédito ✓`, `A receber`), `Ins` novo
+  pagante, `Ctrl+P` pré-conta por pagante, e NFC-e por pagante: é o item de maior
+  esforço do documento inteiro — precisaria de uma entidade "pagante" persistida (tabela
+  nova, ligada ao pedido), uma UI de lista própria (não um modal calculadora) e integração
+  com o fechamento (cada pagante vira um "sub-fechamento"). Recomendo tratar como uma
+  etapa própria, não um incremento desta.
+
+Testes: `npm run test` (suíte completa) — OK. Build: `npm run build` — OK.
+
 ## Pendente para as próximas etapas (seção 12 do documento)
 
 2. **Delivery em tempo real**: quadro de 4 colunas (Novos/Em preparo/Pronto/Em rota),
@@ -211,6 +251,9 @@ Testes: `npm run test` (suíte completa) — OK. Build: `npm run build` — OK.
 4. **Fechamento (resto)**: TEF (sem integração real — decidir com o usuário se o projeto
    chegará a usar isso de fato), envio de comprovante por WhatsApp (coordenar com o
    worktree `pp-whatsapp-clientes-evolution`), NFC-e por pagante.
+5. **Rateio (resto)**: modo por grupos; lançar na conta do cliente (precisa de crédito do
+   cliente); a entidade "pagante" persistida com status e NFC-e própria — maior item
+   pendente do documento inteiro, merece etapa própria.
 4. **Fechamento**: TEF (não existe integração real — decidir com o usuário se vale simular
    ou se o projeto não usa TEF de fato), estorno `Ctrl+E` com senha.
 5. **Rateio**: os 5 modos que faltam (valor informado, grupos, por comanda/assento, conta
