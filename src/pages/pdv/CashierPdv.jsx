@@ -757,6 +757,10 @@ export default function CashierPdv({
           total: 0,
           aberturaISO: c.aberturaISO,
           vip: !!c.vip,
+          // Etiqueta de pontos (seção 3.3 da V3: "pontos, conta do cliente/limite,
+          // delivery, retirada" — pontos é o que o projeto já tem; conta do cliente/
+          // limite de crédito não existe ainda, ver docs/dev/pdv-premium-v3-comparativo-e-plano.md).
+          pontos: fidAtiva && tel ? (fidCaixa?.saldoPorTelefone?.[tel] ?? 0) : null,
           status: c.solicitada ? "pendente" : "ocupada",
           statusLabel: c.solicitada ? "Conta pedida" : "Em consumo",
           statusChip: c.solicitada ? "bg-[#FBEFC4] text-[#012E46]" : "bg-[#FCE8D4] text-[#012E46]",
@@ -782,7 +786,7 @@ export default function CashierPdv({
         return { ...row, produtosResumo: nomes.slice(0, 4).join(" · ") };
       })
       .sort((a, b) => b.total - a.total);
-  }, [contasAbertas, orders]);
+  }, [contasAbertas, orders, fidAtiva, fidCaixa]);
 
   // Cards Comanda — uma por comanda em aberto
   const cardsComanda = useMemo(() => {

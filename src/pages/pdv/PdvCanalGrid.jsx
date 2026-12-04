@@ -70,6 +70,9 @@ export default function PdvCanalGrid({
                       {item.vip && (
                         <span className="ml-1 rounded bg-[var(--op-nav-accent-soft)] px-1 py-px text-[8px] font-black uppercase text-[var(--op-nav-accent)]">VIP</span>
                       )}
+                      {item.pontos != null && (
+                        <span className="ml-1 rounded bg-[#F2FBF5] px-1 py-px text-[8px] font-black text-[#1F7A3D]">{item.pontos} pts</span>
+                      )}
                     </p>
                   )}
 
