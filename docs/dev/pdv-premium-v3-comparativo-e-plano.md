@@ -726,3 +726,46 @@ componentes do PDV reescritos nesta sessão.
   registrado para o usuário decidir se quer migrar para opacidade das cores oficiais.
 - Testes/lint/build: sem nenhuma mudança (nenhum teste verifica a classe exata de peso;
   suíte completa do PDV — 223 testes — passou sem alteração, lint limpo, build OK).
+
+## Responsividade — 2 bugs reais corrigidos (mobile 375px e tablet 768px)
+
+Testando a reescrita (`PdvVendaCentro.jsx`/`PdvVendaResumo.jsx`) nos 3 tamanhos padrão
+do projeto (desktop 1440px, tablet 768px, mobile 375px — skill
+`compatibilidade-dispositivos`), achei 2 bugs reais e confirmados, ambos de layout/CSS
+(nenhuma lógica de negócio mudou):
+
+**Bug 1 — mobile (375px): a grade de itens ficava quase invisível.** A coluna central
+(`PdvVendaCentro`) e a de resumo (`PdvVendaResumo`) competiam por espaço num flex
+empilhado (`flex-col`) sem altura própria suficiente; a causa raiz final foi uma
+diferença de "automatic minimum size" do flexbox entre as duas: `PdvVendaCentro` tinha
+`overflow-hidden` sempre (chão de encolhimento = 0, por isso era espremido a ~29px),
+enquanto `PdvVendaResumo` tinha `overflow-y-auto` sempre (chão de encolhimento = seu
+próprio conteúdo). Correção: abaixo de `md`, nenhum dos dois força `flex-1`/scroll
+próprio — o container "Conta" inteiro (`CashierPdv.jsx`) passa a rolar como uma coluna
+só (header + grade de itens + resumo, naturalmente, sem scroll aninhado); a partir de
+`md` (layout 2 colunas lado a lado), cada coluna volta a rolar por conta própria, como
+antes. Confirmado: a grade de itens e o resumo ficam 100% visíveis/roláveis no mobile.
+
+**Bug 2 — tablet (768px): as colunas "Unit." e "Total" ficavam cortadas e
+inacessíveis.** A decisão de "tablet 768px+ ganha o layout de 2 colunas lado a lado"
+já existia (commit `09ec703`, mantida sem mudança) — mas com 3 colunas de largura fixa
+(lista 300px + resumo 300px) sobrando só ~157px pra 5 colunas de tabela, o conteúdo
+não cabia e não tinha scroll horizontal utilizável. Correção, sem tocar no breakpoint
+de 768px: (1) as colunas "Pessoa" e "Unit." da tabela passam a aparecer só a partir de
+`lg` (1024px, onde a V3 pede resolução mínima 1366×768 para o layout completo) — o
+valor unitário continua sempre visível, só que como uma linha pequena embaixo do nome
+do item ("R$ 38,90 un."), não uma coluna própria; (2) a largura fixa das colunas
+lista/resumo no intervalo `md`-`lg` caiu de 300px para 240px cada, sobrando ~288px pro
+centro (de volta ao tamanho da tabela de 3 colunas, sem cortar nada). A partir de `lg`
+(desktop), as larguras voltam a 340px e as 5 colunas completas (como no mockup) voltam
+a aparecer — nada mudou no desktop.
+
+Confirmado nos 3 tamanhos (preview navegável): mobile — grade de itens e resumo
+visíveis/roláveis; tablet — tabela de 3 colunas sem corte, sem scroll horizontal
+necessário; desktop — idêntico a antes (5 colunas, larguras 340px). Paleta de cores:
+nenhuma cor nova encontrada além das 3 semânticas já documentadas (verde/âmbar/
+vermelho suave no botão remover item) — ação sólida continua só laranja/petróleo.
+
+Testes: `npx vitest run src/pages/pdv` — 229 passaram (229, não 223 — 6 a mais que a
+rodada anterior, de outra correção já commitada separadamente), 1 pulado (mesmo de
+sempre). Lint: sem erro novo. Build: OK.

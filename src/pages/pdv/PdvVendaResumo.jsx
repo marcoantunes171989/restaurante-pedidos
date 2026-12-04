@@ -37,7 +37,7 @@ export default function PdvVendaResumo({
   className = "",
 }) {
   return (
-    <aside className={`flex w-full flex-col overflow-y-auto border-l border-[var(--pp-border)] bg-[var(--pp-surface)] px-3 py-2.5 ${className}`}>
+    <aside className={`flex w-full flex-col md:overflow-y-auto border-l border-[var(--pp-border)] bg-[var(--pp-surface)] px-3 py-2.5 ${className}`}>
       <div className="space-y-1">
         <LinhaResumo label={`Subtotal · ${itensCount} ${itensCount === 1 ? "item" : "itens"}`} valor={formatCurrency(subtotal)} />
         <LinhaResumo

@@ -2349,7 +2349,7 @@ export default function CashierPdv({
             aberto/Clientes) das etapas anteriores. Modo balcão (seção 10 da V3):
             escondida, a grade de itens ocupa a tela inteira — layout da V2. */}
         <main
-          className={configPdv.modoBalcao ? "hidden" : `${painelMobile === "salao" ? "flex" : "hidden"} min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--pp-surface)] p-2 sm:p-2.5 md:flex md:w-[300px] md:flex-none md:p-3 lg:w-[340px]`}
+          className={configPdv.modoBalcao ? "hidden" : `${painelMobile === "salao" ? "flex" : "hidden"} min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--pp-surface)] p-2 sm:p-2.5 md:flex md:w-[240px] md:flex-none md:p-3 lg:w-[340px]`}
         >
           <PdvListaUnica
             contas={contasAbertas}
@@ -2376,8 +2376,8 @@ export default function CashierPdv({
           aria-label="Conta"
           data-testid="painel-conta"
           className={configPdv.modoBalcao
-            ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--pp-surface)] md:flex-row"
-            : `${painelMobile === "salao" ? "hidden" : "flex min-h-0 flex-1"} min-w-0 flex-col overflow-hidden border-t border-[var(--pp-border)] bg-[var(--pp-surface)] md:flex md:border-l md:border-t-0 md:flex-row`}
+            ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-[var(--pp-surface)] md:overflow-hidden md:flex-row"
+            : `${painelMobile === "salao" ? "hidden" : "flex min-h-0 flex-1"} min-w-0 flex-col overflow-y-auto border-t border-[var(--pp-border)] bg-[var(--pp-surface)] md:flex md:overflow-hidden md:border-l md:border-t-0 md:flex-row`}
         >
           {temConta ? (
             <>
@@ -2396,7 +2396,7 @@ export default function CashierPdv({
                 onTransferir={!contaSel?.multiPagamento ? () => setModal("transferir") : undefined}
                 onJuntarMesas={acoesPdv.juntarMesas}
                 onPreConta={imprimirPreConta}
-                className="min-h-0 min-w-0 flex-1"
+                className="md:min-h-0 md:min-w-0 md:flex-1"
               />
               <PdvVendaResumo
                 itensCount={pedidosSel.reduce((s, o) => s + (o.items || []).length, 0)}
@@ -2426,7 +2426,7 @@ export default function CashierPdv({
                 cpfNota={notaCaixa.documento || ""}
                 onCpfChange={(v) => setNotaCaixa({ ...notaCaixa, documento: v })}
                 emiteNota={emiteNotaTela}
-                className="md:w-[300px] md:flex-none lg:w-[340px]"
+                className="md:w-[240px] md:flex-none lg:w-[340px]"
               />
             </>
           ) : (

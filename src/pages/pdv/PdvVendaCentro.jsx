@@ -83,7 +83,7 @@ export default function PdvVendaCentro({
   ].filter(Boolean).join(" · ");
 
   return (
-    <section aria-label="Venda selecionada" className={`flex w-full flex-col overflow-hidden bg-[var(--pp-surface)] ${className}`}>
+    <section aria-label="Venda selecionada" className={`flex w-full flex-col overflow-visible md:overflow-hidden bg-[var(--pp-surface)] ${className}`}>
       <div className="shrink-0 border-b border-[var(--pp-border)] px-3 py-2.5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="truncate text-[26px] font-semibold uppercase leading-none tracking-tight text-[#012E46]" style={{ fontFamily: "'Anton', 'Inter', sans-serif" }}>
@@ -136,7 +136,12 @@ export default function PdvVendaCentro({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      {/* Abaixo de md (telas empilhadas, seção "compatibilidade-dispositivos"): não
+          força scroll/flex-1 próprios aqui — quem rola é o container "Conta" inteiro
+          (CashierPdv.jsx), senão a grade de itens fica espremida a poucos px de altura
+          enquanto PdvVendaResumo ocupa o resto. A partir de md (2 colunas lado a lado,
+          cada uma com sua própria rolagem), o comportamento de sempre é mantido. */}
+      <div className="md:min-h-0 md:flex-1 md:overflow-y-auto overscroll-contain">
         {typeof onIncluirProduto === "function" && !conta.multiPagamento && (
           <div className="flex items-center gap-1.5 border-b border-[var(--pp-border)] px-3 py-2">
             <button
@@ -171,8 +176,8 @@ export default function PdvVendaCentro({
             <tr className="border-b border-[var(--pp-border)] text-[9px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
               <th className="px-3 py-1.5 font-semibold">QTD</th>
               <th className="px-1.5 py-1.5 font-semibold">Item</th>
-              <th className="hidden px-1.5 py-1.5 font-semibold sm:table-cell">Pessoa</th>
-              <th className="px-1.5 py-1.5 text-right font-semibold">Unit.</th>
+              <th className="hidden px-1.5 py-1.5 font-semibold lg:table-cell">Pessoa</th>
+              <th className="hidden px-1.5 py-1.5 text-right font-semibold lg:table-cell">Unit.</th>
               <th className="px-3 py-1.5 text-right font-semibold">Total</th>
             </tr>
           </thead>
@@ -199,6 +204,11 @@ export default function PdvVendaCentro({
                       <td className="px-3 py-2 text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{it.quantity}</td>
                       <td className="px-1.5 py-2">
                         <p className="text-[12px] font-semibold leading-snug text-[var(--pp-text)]">{it.name}</p>
+                        {/* Unit. some como coluna própria só a partir de lg (telas menores
+                            não têm largura pras 5 colunas sem cortar — ver bug de tablet
+                            768px, seção "compatibilidade-dispositivos"); abaixo disso o
+                            valor unitário continua visível aqui, junto do nome do item. */}
+                        <p className="text-[10px] text-[var(--pp-text-muted)] lg:hidden">{formatCurrency(it.unit)} un.</p>
                         {it.observation && <p className="text-[10px] text-[var(--pp-text-muted)]">{it.observation}</p>}
                         {it.removed?.length > 0 && <p className="text-[10px] text-[var(--pp-text-muted)]">Sem: {it.removed.join(", ")}</p>}
                         {it.extrasList?.length > 0 && <p className="text-[10px] text-[var(--pp-text-muted)]">Extra: {it.extrasList.join(", ")}</p>}
@@ -211,10 +221,10 @@ export default function PdvVendaCentro({
                           />
                         )}
                       </td>
-                      <td className="hidden px-1.5 py-2 text-[11px] font-semibold text-[var(--pp-text-muted)] sm:table-cell">
+                      <td className="hidden px-1.5 py-2 text-[11px] font-semibold text-[var(--pp-text-muted)] lg:table-cell">
                         {conta.multiPagamento ? "—" : "Mesa"}
                       </td>
-                      <td className="px-1.5 py-2 text-right text-[11px] tabular-nums text-[var(--pp-text-muted)]">{formatCurrency(it.unit)}</td>
+                      <td className="hidden px-1.5 py-2 text-right text-[11px] tabular-nums text-[var(--pp-text-muted)] lg:table-cell">{formatCurrency(it.unit)}</td>
                       <td className="px-3 py-2 text-right text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(it.total)}</td>
                     </tr>
                   );
