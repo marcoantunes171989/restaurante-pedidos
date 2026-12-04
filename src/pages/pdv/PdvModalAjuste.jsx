@@ -13,7 +13,7 @@ const TEXTOS = {
  * Com `compra` (soma dos itens), o desconto e o acréscimo podem ser digitados em reais ou em percentual, respeitam o limite
  * da empresa (`limite`) e exigem o motivo.
  */
-export default function PdvModalAjuste({ tipo = "desconto", valorAtual = 0, compra = null, limite = null, motivoAtual = "", processando = false, onConfirmar, onRemover, onFechar }) {
+export default function PdvModalAjuste({ tipo = "desconto", valorAtual = 0, compra = null, limite = null, motivoAtual = "", processando = false, onConfirmar, onRemover, onFechar, onPedirAutorizacaoSupervisor }) {
   const t = TEXTOS[tipo] || TEXTOS.desconto;
   const ehCupom = tipo === "cupom";
   const comLimite = !ehCupom && compra != null;
@@ -28,14 +28,15 @@ export default function PdvModalAjuste({ tipo = "desconto", valorAtual = 0, comp
   const valor = comLimite && emPercentual ? Math.floor((Math.round(compra * 100) * Math.round(digitado * 100)) / 10000) / 100 : digitado;
   const maximo = comLimite ? limiteEmReais(limite, compra) : null;
   const passou = comLimite && valor > maximo + 0.0001;
-  const faltaMotivo = comLimite && motivo.trim().length < 3;
+  // Motivo é sempre obrigatório em desconto/acréscimo (seção 4.3 da V3) — antes só
+  // era exigido quando a empresa tinha limite configurado.
+  const faltaMotivo = !ehCupom && motivo.trim().length < 3;
   const pode = ehCupom ? codigo.trim().length > 0 : valor > 0 && !passou && !faltaMotivo;
   const confirmar = (e) => {
     e?.preventDefault();
     if (!pode || processando) return;
     if (ehCupom) onConfirmar?.(codigo.trim().toUpperCase());
-    else if (comLimite) onConfirmar?.(valor, motivo.trim());
-    else onConfirmar?.(valor);
+    else onConfirmar?.(valor, motivo.trim());
   };
   const trocarModo = (percentual) => { setEmPercentual(percentual); setDigitos(""); };
 
@@ -60,13 +61,25 @@ export default function PdvModalAjuste({ tipo = "desconto", valorAtual = 0, comp
             className="mt-3 min-h-12 w-full rounded-xl border-2 border-[#012E46] px-3 text-right text-2xl font-black tabular-nums text-[var(--pp-text)] outline-none" />
         )}
         {comLimite && (
-          <>
-            <p className={`mt-2 text-xs font-bold ${passou ? "text-[var(--pp-danger)]" : "text-[var(--pp-text-body)]"}`} role={passou ? "alert" : undefined} data-testid="ajuste-limite">
-              {passou ? "Acima do limite. " : ""}{emPercentual && valor > 0 ? `Corresponde a R$ ${numeroParaMoeda(valor)}. ` : ""}Máximo nesta conta: R$ {numeroParaMoeda(maximo)}.
-            </p>
-            <input value={motivo} onChange={(e) => setMotivo(e.target.value.slice(0, 120))} aria-label="Motivo" placeholder="Motivo (obrigatório)" autoComplete="off"
-              className="mt-3 min-h-11 w-full rounded-xl border border-[var(--pp-border)] px-3 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
-          </>
+          <p className={`mt-2 text-xs font-bold ${passou ? "text-[var(--pp-danger)]" : "text-[var(--pp-text-body)]"}`} role={passou ? "alert" : undefined} data-testid="ajuste-limite">
+            {passou ? "Acima do limite. " : ""}{emPercentual && valor > 0 ? `Corresponde a R$ ${numeroParaMoeda(valor)}. ` : ""}Máximo nesta conta: R$ {numeroParaMoeda(maximo)}.
+          </p>
+        )}
+        {!ehCupom && (
+          <input value={motivo} onChange={(e) => setMotivo(e.target.value.slice(0, 120))} aria-label="Motivo" placeholder="Motivo (obrigatório)" autoComplete="off"
+            className="mt-3 min-h-11 w-full rounded-xl border border-[var(--pp-border)] px-3 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
+        )}
+        {/* Acima do limite: a V3 (seção 4.3/7) não bloqueia de vez — deixa pedir
+            autorização de um supervisor por PIN, que destrava o mesmo valor digitado. */}
+        {passou && typeof onPedirAutorizacaoSupervisor === "function" && (
+          <button
+            type="button"
+            data-testid="ajuste-pedir-autorizacao"
+            onClick={() => onPedirAutorizacaoSupervisor(valor, motivo.trim())}
+            className="mt-2 w-full rounded-xl border border-[#012E46]/30 bg-[#012E46]/5 px-3 py-2 text-xs font-black text-[#012E46]"
+          >
+            Acima do limite — pedir autorização do supervisor (PIN)
+          </button>
         )}
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button type="button" onClick={onFechar} className="min-h-11 rounded-2xl border border-[var(--pp-border)] text-sm font-black text-[var(--pp-text-body)]">Cancelar</button>

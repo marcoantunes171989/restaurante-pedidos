@@ -57,4 +57,20 @@ describe("PdvModalAjuste com limite da empresa", () => {
     await digitar("Valor", "7999");
     expect(q("ajuste-confirmar").disabled).toBe(false);
   });
+  it("acima do limite, com onPedirAutorizacaoSupervisor, mostra o botão de pedir PIN e chama com valor/motivo", async () => {
+    const onPedirAutorizacaoSupervisor = vi.fn();
+    await montar({ tipo: "desconto", compra: 200, limite: LIMITE, onPedirAutorizacaoSupervisor });
+    expect(q("ajuste-pedir-autorizacao")).toBeNull(); // só aparece acima do limite
+    await digitar("Valor", "2500"); // R$ 25,00 > máximo de R$ 20,00 (10% de 200)
+    await digitar("Motivo", "cliente fiel");
+    expect(q("ajuste-pedir-autorizacao")).not.toBeNull();
+    await act(async () => q("ajuste-pedir-autorizacao").click());
+    expect(onPedirAutorizacaoSupervisor).toHaveBeenCalledWith(25, "cliente fiel");
+  });
+  it("sem onPedirAutorizacaoSupervisor, o botão não aparece mesmo acima do limite", async () => {
+    await montar({ tipo: "desconto", compra: 200, limite: LIMITE });
+    await digitar("Valor", "2500");
+    await digitar("Motivo", "cliente fiel");
+    expect(q("ajuste-pedir-autorizacao")).toBeNull();
+  });
 });
