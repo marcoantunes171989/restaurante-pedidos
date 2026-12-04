@@ -4822,7 +4822,13 @@ export default function RestaurantePedidoApp() {
               <button type="button" onClick={() => setActiveTab("cashier")} className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[#012E46] hover:underline">
                 ← Voltar para o caixa
               </button>
-              <CaixaSessaoAdmin caixaAberto={caixaAberto} caixas={caixasLoja} api={caixaApi} operadores={operadoresCaixa} operadoresApi={operadoresCaixaApi} />
+              <CaixaSessaoAdmin
+                caixaAberto={caixaAberto}
+                caixas={filtraLoja(caixas)}
+                api={{ abrir: abrirCaixaFn, movimentar: movimentarCaixaFn, fechar: fecharCaixaFn, fetchMovimentos: fetchMovimentosCaixa }}
+                operadores={filtraLoja(operadoresCaixa)}
+                operadoresApi={{ criar: criarOperadorCaixaFn, editar: editarOperadorCaixaFn, remover: removerOperadorCaixaFn }}
+              />
             </div>
           </div>
         )}
