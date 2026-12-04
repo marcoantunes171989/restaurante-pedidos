@@ -1647,6 +1647,14 @@ export default function RestaurantePedidoApp() {
     setActiveTab("admin");
   }
 
+  // Fechar caixa (F12 do PDV, barra superior): abre o fluxo real já existente no
+  // painel administrativo (CaixaSessaoAdmin) — mesmo padrão de irParaNotasFiscais.
+  function irParaFecharCaixa() {
+    if (!canAccess(currentUser, "admin") && !canAccess(currentUser, "cashier")) { notify("error", "Sem permissão para fechar o caixa."); return; }
+    setAdminSection("caixa");
+    setActiveTab("admin");
+  }
+
   function irParaCozinha(setorId) {
     return aoAcionarCozinhaAdmin(currentUser, planoCtxCozinha, {
       setorId: setorId ?? null,
@@ -4796,7 +4804,7 @@ export default function RestaurantePedidoApp() {
           </div>
         )}
         {activeTab === "panel" && canAccess(currentUser, "panel") && <PanelView groupedOrders={groupedOrders} products={products} lojaInfo={lojaInfo} />}
-        {activeTab === "cashier" && canAccess(currentUser, "cashier") && <CashierPdv orders={orders} mesas={filtraLoja(mesas).filter((m) => m.active !== false)} clientes={filtraLoja(clientes)} baixarComandas={baixarComandas} formasPagamento={formasPagamentoLoja} lojaInfo={lojaInfo} currentUser={currentUser} caixaAberto={caixaAberto} operadorCaixaAtual={operadorCaixaAtual} empresasConvenio={filtraLoja(empresasConvenioGlobal)} auditar={auditar} conexaoOk={conexaoOk} editarItensPedido={editarItensPedido} criarPedidoCaixa={criarPedidoCaixa} products={products} categories={categoriasDb} setores={filtraLoja(setoresCozinha)} fidCaixa={fidCaixa} atualizarClientePedidos={atualizarClientePedidos} transferirMesaPedidos={transferirMesaPedidos} separarItensPedidos={separarItensPedidos} notify={notify} validarCupom={validarCupomCaixa} onSair={logout} emitenteFiscal={emitenteFiscalLoja} ctxFiscal={ctxFiscalPdv} configFiscalVenda={configFiscalVendaLoja} supabase={supabase} impressoras={filtraLoja(impressoras)} onAbrirNotasFiscais={irParaNotasFiscais} />}
+        {activeTab === "cashier" && canAccess(currentUser, "cashier") && <CashierPdv orders={orders} mesas={filtraLoja(mesas).filter((m) => m.active !== false)} clientes={filtraLoja(clientes)} baixarComandas={baixarComandas} formasPagamento={formasPagamentoLoja} lojaInfo={lojaInfo} currentUser={currentUser} caixaAberto={caixaAberto} operadorCaixaAtual={operadorCaixaAtual} empresasConvenio={filtraLoja(empresasConvenioGlobal)} auditar={auditar} conexaoOk={conexaoOk} editarItensPedido={editarItensPedido} criarPedidoCaixa={criarPedidoCaixa} products={products} categories={categoriasDb} setores={filtraLoja(setoresCozinha)} fidCaixa={fidCaixa} atualizarClientePedidos={atualizarClientePedidos} transferirMesaPedidos={transferirMesaPedidos} separarItensPedidos={separarItensPedidos} notify={notify} validarCupom={validarCupomCaixa} onSair={logout} emitenteFiscal={emitenteFiscalLoja} ctxFiscal={ctxFiscalPdv} configFiscalVenda={configFiscalVendaLoja} supabase={supabase} impressoras={filtraLoja(impressoras)} onAbrirNotasFiscais={irParaNotasFiscais} onAbrirFecharCaixa={irParaFecharCaixa} />}
         {/* activeTab === "opmobile" agora é tratado pelo branch dedicado no início desta função (sem cabeçalho/grade de módulos) */}
         {activeTab === "admin" && canAccess(currentUser, "admin") && <ContextoDadosVendas.Provider value={{
           carregando: cargaVendas.carregando,

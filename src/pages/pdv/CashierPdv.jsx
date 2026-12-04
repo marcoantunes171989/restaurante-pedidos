@@ -1,14 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { IconCheck, IconImpressora } from "../../components/PrimeIcons";
-import PdvHeader from "./PdvHeader";
+import PdvTopoCaixa from "./PdvTopoCaixa";
+import PdvListaUnica from "./PdvListaUnica";
 import PdvStatsBar from "./PdvStatsBar";
 import PdvMobileNav from "./PdvMobileNav";
 import PdvMesaDetail from "./PdvMesaDetail";
-import PdvMesasGrid from "./PdvMesasGrid";
-import PdvCanalGrid from "./PdvCanalGrid";
-import PdvAbertoTabela from "./PdvAbertoTabela";
-import PdvDeliveryStrip from "./PdvDeliveryStrip";
 import PdvPaymentPanel from "./PdvPaymentPanel";
 import PdvPaletaFuncoes from "./PdvPaletaFuncoes";
 import { catalogoFuncoes, teclaAbrePaleta, lerAtalhoFuncoes, salvarAtalhoFuncoes } from "./pdvFuncoes";
@@ -50,10 +47,8 @@ import {
   numeroMesaDe,
   orderTotal,
   mesaTemChamadoGarcom,
-  resumoComandas,
   resumoCozinha,
   rotuloMesa,
-  rotuloStatusPedido,
   situacaoMesaVisual,
   statusPedidosConta,
   textoBuscaConta,
@@ -182,6 +177,9 @@ export default function CashierPdv({
   impressoras = [],
   // Atalho do aviso de nota com problema (AvisoFiscalPdv) direto para Fiscal › Notas Emitidas.
   onAbrirNotasFiscais = null,
+  // Fechar caixa (F12, barra superior): reaproveita o fluxo real já existente no painel
+  // administrativo (CaixaSessaoAdmin) — não duplica a lógica de fechamento de turno aqui.
+  onAbrirFecharCaixa = null,
 }) {
   // ───────────────────────────────────────────────────────────────────────
   // ESTADO LOCAL DA TELA — cada bloco comentado indica a seção da V3 que atende.
@@ -196,7 +194,11 @@ export default function CashierPdv({
   // balcão — guardadas por aparelho/loja (ver pdvConfigEstabelecimento.js).
   const [configPdv, setConfigPdv] = useState(() => lerConfigPdv(lojaInfo?.id));
   const [configPdvAberta, setConfigPdvAberta] = useState(false);
-  const [canal, setCanal] = useState(() => configPdv.abaInicial);
+  // Canal/aba da central de atendimento: vestigial após a lista única (PdvListaUnica)
+  // substituir as abas Mesas/Delivery/Comandas/Em aberto/Clientes — mantido só para não
+  // quebrar trocarCanal() (usado por vários handlers) e a configuração "aba inicial"
+  // existente (seção 10), que hoje não tem mais efeito visível na tela.
+  const [, setCanal] = useState(() => configPdv.abaInicial);
   const [busca, setBusca] = useState("");
   const [temaClaro, setTemaClaro] = useState(true);
   const [selecionadaKey, setSelecionadaKey] = useState(null);
@@ -255,8 +257,6 @@ export default function CashierPdv({
   // Delivery: pagar vários pedidos/comandas no mesmo fechamento.
   const [deliveryMultiAtivo, setDeliveryMultiAtivo] = useState(false);
   const [deliveryIdsSel, setDeliveryIdsSel] = useState([]);
-  // Aba "Em aberto" (seção 3.3 da V3): filtro rápido Todos / Aguardando pagamento.
-  const [filtroAberto, setFiltroAberto] = useState("todos");
   const processandoRef = useRef(false);
 
   const [agora, setAgora] = useState(() => new Date());
@@ -692,21 +692,6 @@ export default function CashierPdv({
     [mesasPainel, busca],
   );
 
-  const deliveries = useMemo(() => {
-    return orders
-      .filter((o) => ehPedidoExterno(o) && o.paymentStatus !== "paid" && o.status !== "cancelled")
-      .map((o) => ({
-        ...o,
-        customer: nomeClienteDe(o, clientes) || o.customer || "Cliente",
-        total: resumoDosPedidos([o], taxaPct).total,
-      }))
-      .sort((a, b) => new Date(a.createdAtISO || 0) - new Date(b.createdAtISO || 0));
-  }, [orders, taxaPct, clientes]);
-
-  const deliveriesFiltrados = useMemo(() => {
-    if (!busca.trim()) return deliveries;
-    return deliveries.filter((p) => combinaBusca(textoBuscaConta({ mesa: p.table, cliente: p.customer, telefone: p.clienteTelefone, comandas: [p.command], total: p.total }, [p]), busca));
-  }, [deliveries, busca]);
 
   const pagosHoje = useMemo(() => {
     const hoje = new Date();
@@ -774,144 +759,6 @@ export default function CashierPdv({
     });
     setPainelMobile("conta");
   }
-
-  function selecionarCardCanal(item) {
-    if (!item?.contaKey && !item?.orderId && !item?.comanda) return;
-    const conta = contasAbertas.find((c) =>
-      c.key === item.contaKey
-      || (item.comanda && c.comandas.includes(item.comanda))
-      || (item.orderId && c.pedidosIds?.includes(item.orderId)),
-    );
-    if (conta) selecionarConta(conta, { manterCanal: true });
-  }
-
-  // Cards Cliente — só identificados (nome ou telefone) com conta em aberto
-  const cardsCliente = useMemo(() => {
-    const mapa = {};
-    contasAbertas.forEach((c) => {
-      const tel = String(c.telefone || "").replace(/\D/g, "");
-      const nome = (c.cliente || "").trim();
-      if (!tel && !nome) return;
-      const key = tel || `nome:${nome.toLowerCase()}`;
-      if (!mapa[key]) {
-        mapa[key] = {
-          key,
-          contaKey: c.key,
-          titulo: nome || "Cliente",
-          subtitulo: c.externo ? "Delivery" : c.mesa,
-          telefone: c.telefone || "",
-          mesa: c.externo ? null : c.mesa,
-          comanda: c.comandas?.[0],
-          total: 0,
-          aberturaISO: c.aberturaISO,
-          vip: !!c.vip,
-          // Etiqueta de pontos (seção 3.3 da V3: "pontos, conta do cliente/limite,
-          // delivery, retirada" — pontos é o que o projeto já tem; conta do cliente/
-          // limite de crédito não existe ainda, ver docs/dev/pdv-premium-v3-comparativo-e-plano.md).
-          pontos: fidAtiva && tel ? (fidCaixa?.saldoPorTelefone?.[tel] ?? 0) : null,
-          status: c.solicitada ? "pendente" : "ocupada",
-          statusLabel: c.solicitada ? "Conta pedida" : "Em consumo",
-          statusChip: c.solicitada ? "bg-[#FBEFC4] text-[#012E46]" : "bg-[#FCE8D4] text-[#012E46]",
-          produtosResumo: "",
-          orderIds: [],
-        };
-      }
-      const row = mapa[key];
-      row.total += c.total || 0;
-      if (c.aberturaISO && (!row.aberturaISO || c.aberturaISO < row.aberturaISO)) row.aberturaISO = c.aberturaISO;
-      row.orderIds.push(...(c.pedidosIds || []));
-      if (c.vip) row.vip = true;
-      if (c.solicitada) {
-        row.status = "pendente";
-        row.statusLabel = "Conta pedida";
-        row.statusChip = "bg-[#FBEFC4] text-[#012E46]";
-      }
-    });
-    return Object.values(mapa)
-      .map((row) => {
-        const pedidos = orders.filter((o) => row.orderIds.includes(o.id));
-        const nomes = pedidos.flatMap((o) => (o.items || []).map((it) => `${it.quantity}x ${it.name}`));
-        return { ...row, produtosResumo: nomes.slice(0, 4).join(" · ") };
-      })
-      .sort((a, b) => b.total - a.total);
-  }, [contasAbertas, orders, fidAtiva, fidCaixa]);
-
-  // Cards Comanda — uma por comanda em aberto
-  const cardsComanda = useMemo(() => {
-    return contasAbertas.flatMap((c) =>
-      (c.comandas || []).map((cmd) => {
-        const pedidos = orders.filter((o) => o.command === cmd && o.paymentStatus !== "paid" && o.status !== "cancelled");
-        const nomes = pedidos.flatMap((o) => (o.items || []).map((it) => `${it.quantity}x ${it.name}`));
-        return {
-          key: `cmd-${cmd}`,
-          contaKey: c.key,
-          comanda: cmd,
-          orderId: pedidos[0]?.id,
-          titulo: cmd,
-          subtitulo: c.cliente || (c.externo ? "Delivery" : c.mesa),
-          telefone: c.telefone || "",
-          mesa: c.externo ? null : c.mesa,
-          total: resumoDosPedidos(pedidos, taxaPct).total,
-          aberturaISO: c.aberturaISO,
-          vip: !!c.vip,
-          status: c.solicitada ? "pendente" : "ocupada",
-          statusLabel: c.solicitada ? "Conta pedida" : "Aberta",
-          statusChip: c.solicitada ? "bg-[#FBEFC4] text-[#012E46]" : "bg-[#FCE8D4] text-[#012E46]",
-          produtosResumo: nomes.slice(0, 4).join(" · "),
-        };
-      }),
-    ).sort((a, b) => b.total - a.total);
-  }, [contasAbertas, orders, taxaPct]);
-
-  // Cards Pedido — um por pedido aberto
-  const cardsPedido = useMemo(() => {
-    return orders
-      .filter((o) => o.paymentStatus !== "paid" && o.status !== "cancelled")
-      .map((o) => {
-        const tot = resumoDosPedidos([o], taxaPct).total;
-        const nomes = (o.items || []).map((it) => `${it.quantity}x ${it.name}`);
-        const conta = contasAbertas.find((c) => c.comandas.includes(o.command) || c.pedidosIds?.includes(o.id));
-        // Status vem em inglês do banco — o card sempre mostra o rótulo em PT-BR.
-        const st = rotuloStatusPedido(o.status);
-        const solicitado = o.paymentStatus === "requested";
-        return {
-          key: o.id,
-          contaKey: conta?.key,
-          orderId: o.id,
-          comanda: o.command,
-          titulo: o.id,
-          subtitulo: nomeClienteDe(o, clientes) || o.customer || "Sem cliente",
-          telefone: o.clienteTelefone || "",
-          mesa: o.table,
-          total: tot,
-          aberturaISO: o.createdAtISO,
-          vip: conta?.vip,
-          status: solicitado ? "pendente" : "ocupada",
-          statusLabel: solicitado ? "Conta pedida" : st.label,
-          statusChip: solicitado ? "bg-[#FBEFC4] text-[#012E46]" : st.chip,
-          produtosResumo: nomes.slice(0, 4).join(" · "),
-        };
-      })
-      .sort((a, b) => new Date(a.aberturaISO || 0) - new Date(b.aberturaISO || 0));
-  }, [orders, taxaPct, contasAbertas, clientes]);
-
-  const resumoComandasPainel = useMemo(() => resumoComandas(cardsComanda), [cardsComanda]);
-
-  // Aba "Em aberto": toda conta em aberto (qualquer origem), já ordenada da mais
-  // antiga pra mais nova (mesmo critério de contasAbertas); busca + filtro rápido.
-  const contasAbertasFiltradas = useMemo(() => {
-    const base = busca.trim() ? contasAbertas.filter((c) => combinaBusca(c.indiceBusca, busca)) : contasAbertas;
-    return filtroAberto === "aguardando" ? base.filter((c) => c.solicitada) : base;
-  }, [contasAbertas, busca, filtroAberto]);
-
-  /** Busca global vale para os cards de Cliente/Comanda/Pedido também. */
-  const filtrarCards = (lista) => {
-    if (!busca.trim()) return lista;
-    return lista.filter((c) => combinaBusca(
-      normalizarBusca([c.titulo, c.subtitulo, c.telefone, c.mesa, c.comanda, c.produtosResumo, c.statusLabel, formatCurrency(c.total)].filter(Boolean).join(" ")),
-      busca,
-    ));
-  };
 
   function selecionarDelivery(p) {
     if (deliveryMultiAtivo) {
@@ -2246,20 +2093,22 @@ export default function CashierPdv({
       case "F4":
         abrirNovaVendaBalcao();
         break;
+      // F5–F9 remapeadas (mockup do usuário, 04/12/2026): Desconto/Acréscimo/Cupom/Dividir
+      // sobem uma posição, e "Pagar" (F9) assume o antigo lugar do Finalizar (F12).
       case "F5":
-        trocarCanal("mesa");
-        break;
-      case "F6":
         acoesPdv.desconto();
         break;
-      case "F7":
+      case "F6":
         acoesPdv.acrescimo();
         break;
-      case "F8":
+      case "F7":
         acoesPdv.cupom();
         break;
-      case "F9":
+      case "F8":
         acoesPdv.dividir();
+        break;
+      case "F9":
+        if (contaSel) acionarFechar();
         break;
       case "F10":
         if (contaSel) imprimirPreConta();
@@ -2267,8 +2116,11 @@ export default function CashierPdv({
       case "F11":
         notify("error", "Sangria/suprimento ainda não está disponível nesta etapa.");
         break;
+      // F12 passa a ser "Fechar caixa" (barra superior) — encerra o turno, não a venda;
+      // reaproveita o fluxo real já existente no painel administrativo (CaixaSessaoAdmin).
       case "F12":
-        if (contaSel) acionarFechar();
+        if (typeof onAbrirFecharCaixa === "function") onAbrirFecharCaixa();
+        else notify("error", "Fechar caixa não está disponível aqui — abra pelo painel administrativo.");
         break;
       // Alt+M/D/C/A/L (seção 6): abas da central de atendimento, de qualquer lugar da tela.
       case "alt+m":
@@ -2360,13 +2212,6 @@ export default function CashierPdv({
     },
     a: acoesPdv,
   });
-  const selecionadoCanalKey = canal === "cliente"
-    ? cardsCliente.find((c) => c.contaKey === contaSel?.key)?.key
-    : canal === "comanda"
-      ? cardsComanda.find((c) => c.contaKey === contaSel?.key)?.key
-      : canal === "pedido"
-        ? cardsPedido.find((c) => c.contaKey === contaSel?.key || contaSel?.pedidosIds?.includes(c.orderId))?.key
-        : contaSel?.mesa;
   // NF-e/NFC-e de verdade (não "balcao"/"desligada"): o modal de emissão (passos da SEFAZ +
   // "Deseja visualizar?") já mostra o resultado da nota e o botão de abrir o DANFE/cupom — repetir
   // isso na tela "Pagamento concluído" só duplicava a mesma informação.
@@ -2397,23 +2242,17 @@ export default function CashierPdv({
           <span className="text-[11px] font-medium">Termine a venda em andamento antes de atualizar.</span>
         </div>
       )}
-      <PdvHeader
-        canal={canal}
-        onCanalChange={(c) => {
-          trocarCanal(c);
-          if (c !== "mesa") setMesaLivreSel(null);
-          setPainelMobile("salao");
-        }}
-        busca={busca}
-        onBuscaChange={setBusca}
-        onBuscar={executarBusca}
+      <PdvTopoCaixa
+        caixaAberto={caixaAberto}
+        operadorCaixaAtual={operadorCaixaAtual}
         currentUser={currentUser}
+        lojaInfo={lojaInfo}
+        agora={agora}
         temaClaro={temaClaro}
         onToggleTema={() => setTemaClaro((t) => !t)}
         onAbrirAjuda={() => setAjudaAberta(true)}
         onAbrirConfiguracoes={() => setConfigPdvAberta(true)}
-        onNovaVendaBalcao={abrirNovaVendaBalcao}
-        onNovaComanda={abrirNovaComanda}
+        onAbrirFecharCaixa={onAbrirFecharCaixa}
         onSair={onSair}
       />
       {configPdvAberta && (
@@ -2484,79 +2323,21 @@ export default function CashierPdv({
         <main
           className={configPdv.modoBalcao ? "hidden" : `${painelMobile === "salao" ? "flex" : "hidden"} min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--pp-surface)] p-2 sm:p-2.5 md:flex md:p-3`}
         >
-          {canal === "mesa" && (
-            <PdvMesasGrid
-              mesasPainel={mesasFiltradas}
-              totalMesas={mesasPainel.length}
-              mesasOcupadas={mesasPainel.filter((m) => m.status !== "livre").length}
-              mesasLivres={mesasDisponiveis}
-              busca={busca}
-              selecionadaKey={contaSel?.mesa || mesaLivreSel?.key}
-              onSelecionar={selecionarMesaPainel}
-              agora={agora}
-            />
-          )}
-
-          {canal === "delivery" && (
-            <PdvDeliveryStrip
-              pedidos={deliveriesFiltrados}
-              selecionadoId={pedidosSel.find((o) => ehPedidoExterno(o))?.id}
-              selecionadosIds={deliveryIdsEfetivos}
-              multiAtivo={deliveryMultiAtivo}
-              onSelecionar={selecionarDelivery}
-              onToggleMulti={toggleDeliveryMulti}
-              agora={agora}
-            />
-          )}
-
-          {canal === "aberto" && (
-            <PdvAbertoTabela
-              contas={contasAbertasFiltradas}
-              filtro={filtroAberto}
-              onFiltroChange={setFiltroAberto}
-              selecionadaKey={contaSel?.key}
-              onSelecionar={(c) => selecionarConta(c, { manterCanal: true })}
-              agora={agora}
-            />
-          )}
-          {canal === "cliente" && (
-            <PdvCanalGrid
-              canal="cliente"
-              itens={filtrarCards(cardsCliente)}
-              selecionadoKey={selecionadoCanalKey}
-              onSelecionar={selecionarCardCanal}
-              agora={agora}
-              busca={busca}
-            />
-          )}
-          {canal === "comanda" && (
-            <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden">
-              <PdvCanalGrid
-                canal="comanda"
-                itens={filtrarCards(cardsComanda)}
-                selecionadoKey={selecionadoCanalKey}
-                onSelecionar={selecionarCardCanal}
-                agora={agora}
-                busca={busca}
-              />
-              {resumoComandasPainel.quantidade > 0 && (
-                <p data-testid="comandas-resumo" className="shrink-0 px-0.5 text-[11px] font-bold text-[var(--pp-text-muted)]">
-                  {resumoComandasPainel.quantidade} comanda(s) aberta(s) · soma {formatCurrency(resumoComandasPainel.soma)}
-                  {resumoComandasPainel.maisAntiga ? ` · mais antiga: ${resumoComandasPainel.maisAntiga}` : ""}
-                </p>
-              )}
-            </div>
-          )}
-          {canal === "pedido" && (
-            <PdvCanalGrid
-              canal="pedido"
-              itens={filtrarCards(cardsPedido)}
-              selecionadoKey={selecionadoCanalKey}
-              onSelecionar={selecionarCardCanal}
-              agora={agora}
-              busca={busca}
-            />
-          )}
+          <PdvListaUnica
+            contas={contasAbertas}
+            busca={busca}
+            onBuscaChange={setBusca}
+            onBuscar={executarBusca}
+            selecionadaKey={contaSel?.key}
+            onSelecionar={(c) => selecionarConta(c, { manterCanal: true })}
+            onNovaVendaBalcao={abrirNovaVendaBalcao}
+            onNovaComanda={abrirNovaComanda}
+            agora={agora}
+            deliveryMultiAtivo={deliveryMultiAtivo}
+            deliveryIdsSel={deliveryIdsEfetivos}
+            onToggleDeliveryMulti={toggleDeliveryMulti}
+            onSelecionarDelivery={selecionarDelivery}
+          />
         </main>
 
         {/* Direita — "Venda selecionada" (seção 3.4 da V3): cabeçalho + grade de itens +
@@ -2726,7 +2507,7 @@ export default function CashierPdv({
       />
       <PdvRodapeAtalhos
         onAtalho={onCliqueAtalhoFixo}
-        desabilitadas={{ F6: !temConta, F7: !temConta, F8: !temConta, F9: !temConta || restanteSel <= 0.001, F10: !temConta, F12: !temConta }}
+        desabilitadas={{ F5: !temConta, F6: !temConta, F7: !temConta, F8: !temConta || restanteSel <= 0.001, F9: !temConta, F10: !temConta, F12: !onAbrirFecharCaixa }}
       />
       {/* Sem rodapé: a conexão só aparece quando há problema. */}
       {!conexaoOk && (
@@ -2861,7 +2642,10 @@ export default function CashierPdv({
             quantity: it.quantity,
             total: (Number(it.price) || 0) * (Number(it.quantity) || 0) * (1 + (taxaRemovida ? 0 : taxaPct) / 100),
           }))}
-          comandas={cardsComanda.filter((c) => c.contaKey === contaSel.key).map((c) => ({ comanda: c.comanda, total: c.total }))}
+          comandas={(contaSel.comandas || []).map((cmd) => ({
+            comanda: cmd,
+            total: resumoDosPedidos(pedidosSel.filter((o) => o.command === cmd), taxaPct).total,
+          }))}
           progresso={progressoDivisao[contaSel.key] || null}
           onAplicar={(valor, infoPessoas) => {
             setBufferEntrada(valor > 0 ? String(Math.round(valor * 100)) : "");

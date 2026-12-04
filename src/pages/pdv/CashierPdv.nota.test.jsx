@@ -501,7 +501,7 @@ describe("PDV: CPF/CNPJ na nota", () => {
     await act(async () => { principal().click(); }); // → Fechar
     await esperar();
     if (cpf != null) await digitar(el.querySelector("input[placeholder=\"Só números\"]"), cpf);
-    if (viaF12) await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "F12", bubbles: true })); });
+    if (viaF12) await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "F9", bubbles: true })); });
     else await act(async () => { principal().click(); }); // fecha e emite
     await esperar(300);
   }
@@ -510,7 +510,7 @@ describe("PDV: CPF/CNPJ na nota", () => {
     expect(reservas).toHaveLength(1);
     expect(reservas[0].p_rascunho.cpf).toBe("52998224725");
   });
-  it("fechar com a tecla F12 (Finalizar, seção 6 da V3) depois de digitar o CPF: o CPF vai na nota (não o valor antigo)", async () => {
+  it("fechar com a tecla F9 (Pagar — era F12/Finalizar antes do remapeamento de 04/12/2026) depois de digitar o CPF: o CPF vai na nota (não o valor antigo)", async () => {
     await fecharComCpf("529.982.247-25", { viaF12: true });
     expect(reservas).toHaveLength(1);
     expect(reservas[0].p_rascunho.cpf).toBe("52998224725");

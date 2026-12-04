@@ -10,18 +10,18 @@
 
 /** Teclas fixas da seção 6, na ordem do rodapé (F1→F12, depois Esc). */
 export const ATALHOS_FIXOS = [
-  { tecla: "F1", rotulo: "Ajuda" },
+  { tecla: "F1", rotulo: "Atalhos" },
   { tecla: "F2", rotulo: "Localizar" },
-  { tecla: "F3", rotulo: "Produto" },
-  { tecla: "F4", rotulo: "Venda balcão" },
-  { tecla: "F5", rotulo: "Mesas" },
-  { tecla: "F6", rotulo: "Desconto" },
-  { tecla: "F7", rotulo: "Acréscimo" },
-  { tecla: "F8", rotulo: "Cupom" },
-  { tecla: "F9", rotulo: "Dividir conta" },
+  { tecla: "F3", rotulo: "Consultar preço" },
+  { tecla: "F4", rotulo: "Nova venda" },
+  { tecla: "F5", rotulo: "Desconto" },
+  { tecla: "F6", rotulo: "Acréscimo" },
+  { tecla: "F7", rotulo: "Cupom" },
+  { tecla: "F8", rotulo: "Dividir" },
+  { tecla: "F9", rotulo: "Pagar" },
   { tecla: "F10", rotulo: "Pré-conta" },
-  { tecla: "F11", rotulo: "Sangria" },
-  { tecla: "F12", rotulo: "Finalizar" },
+  { tecla: "F11", rotulo: "Sangria / suprimento" },
+  { tecla: "F12", rotulo: "Fechar caixa" },
   { tecla: "Esc", rotulo: "Voltar" },
 ];
 

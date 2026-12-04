@@ -27,11 +27,6 @@ async function montar(orders) {
   await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
   return () => el.textContent.replace(/\s+/g, " ");
 }
-const aba = async (texto) => {
-  const botao = [...el.querySelectorAll('[role="tab"], button')].find((b) => (b.textContent || "").trim() === texto);
-  await act(async () => { botao.click(); await new Promise((r) => setTimeout(r, 30)); });
-};
-
 describe("PDV: taxa de serviço só no consumo no local", () => {
   it("cartão de retirada e de entrega mostra o valor sem a taxa; consumo no local mostra com a taxa", async () => {
     const tela = await montar([
@@ -39,7 +34,8 @@ describe("PDV: taxa de serviço só no consumo no local", () => {
       pedido("E1", "Externo · Entrega", { items: [{ productId: 45, name: "Batata", price: 26.9, quantity: 1 }] }),
       pedido("L1", "Externo · Consumo no local", { items: [{ productId: 45, name: "Suco", price: 10, quantity: 1 }] }),
     ]);
-    await aba("Delivery");
+    // Lista única (reescrita do mockup, 04/12/2026): todos os cartões já aparecem juntos,
+    // sem precisar trocar de aba (a central de atendimento com abas foi substituída).
     expect(tela()).toContain("29,90");
     expect(tela()).toContain("26,90");
     expect(tela()).toContain("11,00");

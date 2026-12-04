@@ -236,6 +236,11 @@ export default function PdvMesaDetail({
                         </p>
                         <p className="text-[9px] font-semibold text-[var(--pp-text-muted)]">
                           {formatCurrency(it.unit)} <span className="font-normal">un.</span>
+                          {/* Coluna "Pessoa" do mockup (quem consumiu o item, p/ rateio por item —
+                              seção 4.1, modos 2/3/7): o projeto não guarda pagante por item ainda,
+                              só a divisão por pessoas/igual (ver docs/dev/pdv-premium-v3-comparativo-e-plano.md).
+                              Mostra "Mesa" (ticket único) como valor real hoje, não um dado inventado. */}
+                          {!conta.multiPagamento && <span className="font-normal"> · Mesa</span>}
                         </p>
                         {it.observation && (
                           <p className="truncate text-[9px] font-semibold text-[#012E46]">Obs.: {it.observation}</p>

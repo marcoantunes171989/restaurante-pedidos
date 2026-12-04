@@ -488,6 +488,72 @@ Testes: `npm run test` (suíte completa) — OK (mesma falha isolada e flutuante
 pré-existente, em `tests/dev/replay-compat/p2-comment-transform.test.js`, sem relação
 com este trabalho). Build: `npm run build` — OK.
 
+## Reescrita da coluna esquerda e da barra superior (mockup do usuário, 04/12/2026)
+
+O usuário enviou um mockup (imagem) com um layout diferente do desenhado pela V3
+original na seção 3: lista única de pedidos com filtros, em vez da central de
+atendimento em abas (Mesas/Delivery/Comandas/Em aberto/Clientes), e uma barra
+superior com a identidade do caixa (nº, aberto desde quando, fundo de troco,
+operador) em vez do turno/canais. O usuário confirmou explicitamente que o mockup
+**substitui** a estrutura de abas, não é só um ajuste visual.
+
+**Implementado:**
+- **`PdvListaUnica.jsx`** (novo): lista única de todas as contas em aberto
+  (`contasAbertas`, o mesmo dado que já alimentava as 5 abas), com busca
+  ("Localizar pedido F2") e chips de filtro com contador — Todos / Mesas / Comandas
+  / Balcão / Delivery. Substitui `PdvMesasGrid`, `PdvCanalGrid`, `PdvAbertoTabela` e
+  `PdvDeliveryStrip` na tela principal (os arquivos continuam no repositório, sem uso
+  — não foram apagados por segurança, já que remover arquivo é menos reversível que
+  parar de importar; podem ser removidos numa limpeza futura se não fizerem falta).
+  "Pagar vários" (pagamento conjunto de delivery) ganhou um chip próprio dentro do
+  filtro Delivery, preservando a função que a antiga `PdvDeliveryStrip` tinha.
+- **`PdvTopoCaixa.jsx`** (novo): identidade do caixa (nº, ambiente, "Caixa aberto
+  desde HH:MM · fundo de troco R$ X" ou "Caixa fechado"), ajuda/configurações/
+  notificações/tema (vindos do antigo `PdvHeader`), operador, data/hora e o botão
+  **Fechar caixa (F12)**. Substitui `PdvHeader` na tela principal (mesmo caso do
+  parágrafo acima — arquivo mantido, sem uso). `PdvFaixaTurno`/`PdvStatsBar`
+  continuam exatamente como antes, logo abaixo da nova barra — o resumo do turno
+  (faturamento, ticket médio, mesas livres) não tinha equivalente no mockup e
+  continuaria fazendo falta, então foi mantido.
+- **Remapeamento de teclas** (`pdvAtalhos.js`, `CashierPdv.jsx`): o mockup desloca
+  Desconto/Acréscimo/Cupom/Dividir uma posição (F6→F5, F7→F6, F8→F7, F9→F8) e dá a
+  F9 o lugar do antigo "Finalizar" ("Pagar"); **F12 deixa de finalizar a venda e
+  passa a abrir o fechamento do CAIXA** (turno), via `onAbrirFecharCaixa` — reaproveita
+  o fluxo real já existente no painel administrativo (`CaixaSessaoAdmin`, com o
+  resumo fiscal do turno e o fechamento de verdade), sem duplicar essa lógica dentro
+  do PDV. `App.jsx` ganhou `irParaFecharCaixa()` (mesmo padrão de `irParaNotasFiscais`)
+  e passa `onAbrirFecharCaixa` para `CashierPdv`.
+- **Coluna "Pessoa"** na grade de itens (`PdvMesaDetail.jsx`): o projeto não guarda
+  qual pagante consumiu cada item (isso é o maior item pendente do rateio, seção
+  4.1 modos 2/3/7 — ver "Pendente" abaixo), então o valor mostrado é "Mesa" (ticket
+  único) para toda conta que não está em pagamento múltiplo — um valor real hoje,
+  não um dado inventado, e documentado aqui como simplificação.
+
+**Não implementado, com motivo:**
+- **Aba "Clientes"** (busca por nome/telefone/CPF e histórico do cliente): não tinha
+  equivalente no mockup enviado; a lista única não cobre esse caso de uso. Fica como
+  pendência — se o usuário ainda precisar dela, precisa de uma tela própria (talvez
+  um modal "Buscar cliente" a partir do campo de busca).
+  - **Chip "Pedidos por link" separado de "Delivery"**: o mockup mostra os dois
+  separados; o projeto só distingue "pedido externo" de forma genérica
+  (`ehPedidoExterno`), sem guardar a origem exata (link/WhatsApp/marketplace) por
+  pedido — os dois foram agrupados em um único chip "Delivery", simplificação
+  consciente, não dado inventado.
+- **"Ambiente" do caixa** (a barra mostra "Salão" fixo): o projeto não tem um campo
+  de ambiente/estação por caixa — é um texto fixo até existir esse dado.
+
+Testes: `npx vitest run src/pages/pdv` (205→210, sem perder nenhum; 2 testes
+existentes precisaram ser atualizados para o novo mapa de teclas/lista única —
+`CashierPdv.nota.test.jsx` usava F12 para finalizar, agora usa F9; `CashierPdv.
+taxaExterna.test.jsx` trocava de aba "Delivery" antes de conferir o texto, o que não
+existe mais — a lista única já mostra tudo junto) — todos passando. Suíte completa
+do projeto (`npx vitest run`) — 5575 testes passando, 1 pulado (mesmo de sempre).
+Lint: sem erro novo (o único erro em `CashierPdv.jsx` é pré-existente). Build:
+bundle do `CashierPdv` até ficou menor (271 kB → 253 kB), por causa do código morto
+removido junto com as abas. Demonstrado no Browser pane com preview navegável: lista
+única com filtros funcionando, seleção de conta, F9 abrindo Pagamento, F12 abrindo
+o fechamento de caixa.
+
 ## Pendente para as próximas etapas (seção 12 do documento)
 
 2. **Delivery/mesas (resto)**: indicadores "valor a cobrar na entrega"/"entregadores

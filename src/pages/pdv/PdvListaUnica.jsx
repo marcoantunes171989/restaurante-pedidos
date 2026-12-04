@@ -1,0 +1,191 @@
+import { useState } from "react";
+import { Plus, ClipboardList, Search, X } from "lucide-react";
+import { formatCurrency, tempoAbertoISO } from "./pdvHelpers";
+
+/**
+ * Coluna esquerda reescrita (mockup enviado pelo usuário): uma LISTA ÚNICA de
+ * todos os pedidos/mesas/comandas/delivery em aberto, com busca e filtros por
+ * origem — substitui a central de atendimento em abas (Mesas/Delivery/
+ * Comandas/Em aberto/Clientes) das etapas anteriores. A aba "Clientes" (busca
+ * por nome/telefone/CPF e histórico) não tinha equivalente no mockup e fica
+ * registrada como pendência em docs/dev/pdv-premium-v3-comparativo-e-plano.md.
+ *
+ * Categoria de cada conta: Mesas (`!externo` com mesa numerada), Comandas
+ * (`!externo` com comanda, sem mesa numerada — ex. venda avulsa por comanda),
+ * Balcão (`!externo`, sem comanda), Delivery (`externo`). O mockup também
+ * mostra um chip "Pedidos por link" separado de "Delivery" — o projeto não
+ * distingue hoje a origem externa (link/WhatsApp/marketplace) por pedido, só
+ * "pedido externo" de forma genérica; os dois foram agrupados em "Delivery",
+ * registrado como simplificação consciente (não um dado inventado).
+ */
+const FILTROS = [
+  { id: "todos", label: "Todos" },
+  { id: "mesa", label: "Mesas" },
+  { id: "comanda", label: "Comandas" },
+  { id: "balcao", label: "Balcão" },
+  { id: "delivery", label: "Delivery" },
+];
+
+function categoriaDaConta(c) {
+  if (c.externo) return "delivery";
+  if (/^mesa\b/i.test(c.mesa || "")) return "mesa";
+  if ((c.comandas || []).length > 0) return "comanda";
+  return "balcao";
+}
+
+export default function PdvListaUnica({
+  contas = [],
+  busca = "",
+  onBuscaChange,
+  onBuscar,
+  selecionadaKey,
+  onSelecionar,
+  onNovaVendaBalcao,
+  onNovaComanda,
+  agora,
+  deliveryMultiAtivo = false,
+  deliveryIdsSel = [],
+  onToggleDeliveryMulti,
+  onSelecionarDelivery,
+}) {
+  const [filtro, setFiltro] = useState("todos");
+  const categorizadas = contas.map((c) => ({ conta: c, categoria: categoriaDaConta(c) }));
+  const contagens = FILTROS.reduce((acc, f) => {
+    acc[f.id] = f.id === "todos" ? categorizadas.length : categorizadas.filter((x) => x.categoria === f.id).length;
+    return acc;
+  }, {});
+  function aoClicarConta(c, categoria) {
+    if (categoria === "delivery" && deliveryMultiAtivo && typeof onSelecionarDelivery === "function") {
+      onSelecionarDelivery(c.pedidos?.[0] || { id: c.pedidosIds?.[0], command: c.comandas?.[0] });
+      return;
+    }
+    onSelecionar?.(c);
+  }
+  const visiveis = filtro === "todos" ? categorizadas : categorizadas.filter((x) => x.categoria === filtro);
+
+  return (
+    <section data-testid="lista-unica" className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
+      <h2 className="sr-only">Localizar pedido</h2>
+      <form
+        className="flex shrink-0 items-center"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onBuscar?.();
+        }}
+      >
+        <label htmlFor="pdv-busca-global" className="sr-only">Localizar pedido</label>
+        <div className="relative w-full">
+          <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" aria-hidden="true" />
+          <input
+            id="pdv-busca-global"
+            value={busca}
+            onChange={(e) => onBuscaChange?.(e.target.value)}
+            placeholder="Mesa, comanda, nº do pedido, cliente…"
+            title="Localizar pedido (F2)"
+            className="h-10 w-full rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] pl-8 pr-8 text-[12px] font-semibold text-[var(--pp-text)] outline-none transition placeholder:font-normal placeholder:text-[var(--pp-text-muted)] focus:border-[var(--pp-primary)] focus:bg-[var(--pp-surface)]"
+          />
+          {busca && (
+            <button type="button" onClick={() => onBuscaChange?.("")} aria-label="Limpar busca" className="absolute right-1.5 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-md text-[var(--pp-text-muted)] hover:bg-[var(--pp-bg)]">
+              <X size={13} />
+            </button>
+          )}
+        </div>
+      </form>
+
+      <div className="flex shrink-0 flex-wrap gap-1" role="tablist" aria-label="Filtrar pedidos por origem">
+        {FILTROS.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            role="tab"
+            aria-selected={filtro === f.id}
+            data-testid={`lista-filtro-${f.id}`}
+            onClick={() => setFiltro(f.id)}
+            className={`rounded-full px-2.5 py-1 text-[11px] font-black ${filtro === f.id ? "btn-laranja text-[#012E46]" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}
+          >
+            {f.label} <span className="tabular-nums">{contagens[f.id]}</span>
+          </button>
+        ))}
+        {filtro === "delivery" && typeof onToggleDeliveryMulti === "function" && (
+          <button
+            type="button"
+            data-testid="btn-pagar-varios"
+            onClick={() => onToggleDeliveryMulti(!deliveryMultiAtivo)}
+            className={`ml-auto rounded-full px-2.5 py-1 text-[11px] font-black ${deliveryMultiAtivo ? "btn-laranja text-[#012E46]" : "border border-[var(--pp-border)] text-[var(--pp-text-muted)]"}`}
+          >
+            {deliveryMultiAtivo ? `Pagar vários (${deliveryIdsSel.length})` : "Pagar vários"}
+          </button>
+        )}
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5">
+        {visiveis.length === 0 ? (
+          <div className="grid h-full min-h-[120px] place-items-center rounded-xl border border-dashed border-[var(--pp-border)] bg-[var(--pp-surface)] px-4 py-6 text-center">
+            <p className="text-[12px] font-bold text-[var(--pp-text-muted)]">Nenhum pedido em aberto nesse filtro.</p>
+          </div>
+        ) : (
+          <ul className="space-y-1.5">
+            {visiveis.map(({ conta: c, categoria }) => {
+              const emMultiDelivery = categoria === "delivery" && deliveryMultiAtivo;
+              const marcada = emMultiDelivery && c.pedidos?.[0] && deliveryIdsSel.includes(c.pedidos[0].id);
+              const selecionada = emMultiDelivery ? marcada : selecionadaKey === c.key;
+              const titulo = c.externo ? (c.mesa || "Delivery") : (c.comandas?.[0] && !/^mesa\b/i.test(c.mesa || "") ? (c.comandas[0].length <= 6 && /^\d+$/.test(c.comandas[0]) ? `Comanda ${c.comandas[0]}` : c.comandas[0]) : (c.mesa || "Balcão"));
+              const detalhe = c.externo
+                ? [c.cliente || "Cliente", c.solicitada ? "a receber" : "em rota"].filter(Boolean).join(" · ")
+                : [c.pedidosIds?.length ? `#${String(c.pedidosIds[0]).slice(-4)}` : null, tempoAbertoISO(c.aberturaISO, agora)].filter(Boolean).join(" · ");
+              return (
+                <li key={c.key}>
+                  <button
+                    type="button"
+                    title={`${titulo} · ${c.solicitada ? "Pediu a conta" : "Em consumo"}`}
+                    onClick={() => aoClicarConta(c, categoria)}
+                    data-testid="lista-unica-card"
+                    className={`flex w-full flex-col gap-0.5 rounded-xl border px-3 py-2 text-left transition ${
+                      selecionada ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)]" : "border-[var(--pp-border)] bg-[var(--pp-surface)] hover:border-[var(--pp-primary)]/40"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-[13px] font-black text-[var(--pp-text)]">{titulo}</span>
+                      <span className="shrink-0 text-[12px] font-black tabular-nums text-[var(--pp-text)]">{formatCurrency(c.total || 0)}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-[10px] font-semibold text-[var(--pp-text-muted)]">{detalhe}</span>
+                      {c.solicitada && (
+                        <span className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-black uppercase text-[#012E46]" style={{ background: "#FBEFC4" }}>Pediu a conta</span>
+                      )}
+                    </div>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
+      <div className="flex shrink-0 items-stretch gap-1.5">
+        {typeof onNovaVendaBalcao === "function" && (
+          <button
+            type="button"
+            onClick={onNovaVendaBalcao}
+            title="Nova venda balcão (F4)"
+            data-testid="btn-nova-venda-balcao"
+            className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-dashed border-[var(--pp-border)] text-[12px] font-black text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]"
+          >
+            <Plus size={14} aria-hidden="true" /> Nova venda balcão
+          </button>
+        )}
+        {typeof onNovaComanda === "function" && (
+          <button
+            type="button"
+            onClick={onNovaComanda}
+            title="Nova comanda"
+            aria-label="Nova comanda"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-dashed border-[var(--pp-border)] text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]"
+          >
+            <ClipboardList size={16} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
