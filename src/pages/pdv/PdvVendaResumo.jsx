@@ -61,14 +61,14 @@ export default function PdvVendaResumo({
               <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition ${taxaRemovida ? "translate-x-1" : "translate-x-4.5"}`} style={{ transform: taxaRemovida ? "translateX(2px)" : "translateX(18px)" }} />
             </button>
             <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-[var(--pp-text-muted)]">Taxa de serviço {taxaPct}%</span>
-            <span className="shrink-0 text-[11px] font-black tabular-nums text-[var(--pp-text)]">{taxaRemovida ? formatCurrency(0) : `+ ${formatCurrency(taxaServico)}`}</span>
+            <span className="shrink-0 text-[11px] font-semibold tabular-nums text-[var(--pp-text)]">{taxaRemovida ? formatCurrency(0) : `+ ${formatCurrency(taxaServico)}`}</span>
           </div>
         ) : null}
 
         <div className="!mt-2 border-t border-[var(--pp-border)] pt-2">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">Total</span>
-            <span className="text-[26px] font-black leading-none tabular-nums text-[#012E46]" style={{ fontFamily: "'Anton', 'Inter', sans-serif" }}>{formatCurrency(total)}</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Total</span>
+            <span className="text-[26px] font-semibold leading-none tabular-nums text-[#012E46]" style={{ fontFamily: "'Anton', 'Inter', sans-serif" }}>{formatCurrency(total)}</span>
           </div>
         </div>
       </div>
@@ -81,7 +81,7 @@ export default function PdvVendaResumo({
 
       {emiteNota && (
         <div className="mt-2.5">
-          <label htmlFor="pdv-cpf-nota" className="mb-0.5 block text-[10px] font-bold text-[var(--pp-text-muted)]">CPF/CNPJ na NFC-e (opcional)</label>
+          <label htmlFor="pdv-cpf-nota" className="mb-0.5 block text-[10px] font-semibold text-[var(--pp-text-muted)]">CPF/CNPJ na NFC-e (opcional)</label>
           <input
             id="pdv-cpf-nota"
             data-testid="campo-cpf-nota"
@@ -99,7 +99,7 @@ export default function PdvVendaResumo({
           type="button"
           onClick={onDividirConta}
           data-testid="btn-dividir-conta-resumo"
-          className="mt-2.5 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--pp-border)] text-[12px] font-black text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]"
+          className="mt-2.5 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--pp-border)] text-[12px] font-semibold text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]"
         >
           Dividir conta <kbd className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1 text-[9px]">F8</kbd>
         </button>
@@ -111,7 +111,7 @@ export default function PdvVendaResumo({
           onClick={onFinalizar}
           disabled={finalizarDesabilitado}
           data-testid="btn-finalizar-f12"
-          className="btn-laranja mt-1.5 flex h-11 w-full items-center justify-center gap-1.5 rounded-xl text-[13px] font-black text-[#012E46] disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn-laranja mt-1.5 flex h-11 w-full items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold text-[#012E46] disabled:cursor-not-allowed disabled:opacity-50"
         >
           Receber pagamento <kbd className="rounded border border-[#012E46]/25 bg-white/60 px-1.5 text-[10px]">F9</kbd>
         </button>
@@ -125,9 +125,9 @@ function LinhaResumo({ label, valor, tag }) {
     <div className="flex h-6 items-center justify-between gap-2">
       <span className="flex min-w-0 shrink items-center gap-1.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">
         <span className="truncate">{label}</span>
-        {tag && <span className="shrink-0 rounded bg-[var(--pp-primary-soft)] px-1.5 py-0.5 text-[9px] font-black uppercase text-[var(--pp-primary-text)]">{tag}</span>}
+        {tag && <span className="shrink-0 rounded bg-[var(--pp-primary-soft)] px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[var(--pp-primary-text)]">{tag}</span>}
       </span>
-      <span className="shrink-0 text-right text-[12px] font-black tabular-nums text-[var(--pp-text)]">{valor}</span>
+      <span className="shrink-0 text-right text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{valor}</span>
     </div>
   );
 }
@@ -138,10 +138,10 @@ function BotaoAjuste({ label, tecla, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex h-9 flex-col items-center justify-center gap-0 rounded-lg border border-[var(--pp-border)] text-[11px] font-black text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]"
+      className="flex h-9 flex-col items-center justify-center gap-0 rounded-lg border border-[var(--pp-border)] text-[11px] font-semibold text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]"
     >
       {label}
-      <kbd className="text-[9px] font-bold text-[var(--pp-text-muted)]">{tecla}</kbd>
+      <kbd className="text-[9px] font-semibold text-[var(--pp-text-muted)]">{tecla}</kbd>
     </button>
   );
 }

@@ -695,3 +695,34 @@ M." em destaque quando identificado, e rodapé sem a barra duplicada.
 6. **Delivery e Clientes**: quadro de etapas, conta do cliente/limite.
 7. **Configurações por estabelecimento**: aba inicial configurável, modo balcão (V2),
    busca universal dedicada (F2 — painel de resultados, `Alt+0..9`, detecção de formato).
+
+## Tipografia e paleta oficiais aplicadas ao PDV reescrito
+
+As skills **`identidade-visual`** (paleta: laranja `#F38525` = ação, petróleo `#012E46`
+= institucional, fundo branco, sem matiz nova) e **`tipografia-clean`** +
+**`escala-de-fontes`** (teto de peso SEMIBOLD/600, nunca `font-black`/`font-bold`,
+ênfase por tamanho+cor, não por peso) **já existem no projeto** e já são a fonte única
+de verdade — não foi criada nenhuma skill nova, só aplicadas as existentes nos 5
+componentes do PDV reescritos nesta sessão.
+
+- `PdvTopoCaixa.jsx`, `PdvListaUnica.jsx`, `PdvVendaCentro.jsx`, `PdvVendaResumo.jsx`,
+  `PdvMesaDetail.jsx`: as 38 ocorrências de `font-black` e 12 de `font-bold` viraram
+  `font-semibold`, escrevendo diretamente a classe correta em vez de depender da rede
+  de segurança do CSS (boa prática que a própria skill recomenda).
+- **Achado:** a rede de segurança que rebaixa peso automaticamente (`src/index.css`,
+  linhas ~716-727) **já cobre todo o `.pdv-tema`** desde antes desta sessão — incluindo
+  os 5 arquivos reescritos hoje, que já renderizavam em 600 mesmo com `font-black` no
+  código-fonte. A troca de classe não mudou nada visualmente (confirmado no preview);
+  é só higiene de código (escrever a classe certa, não depender do rebaixamento).
+  Não foi necessário estender nenhuma regra de CSS.
+- **Paleta de cores:** os 5 arquivos usam só `#012E46` (petróleo), `#F38525` (laranja),
+  `#011E2F` (petróleo escuro, já documentado na seção 2 da V3 para a barra de status) e
+  tons neutros — dentro da paleta oficial. **Achado para decisão futura:** há cores
+  semânticas de estado (verde `#1FB15C`/`#1F7A3D`/`#DFF3E6` para "caixa aberto"/mesa
+  livre, âmbar `#FBEFC4`/`#F5DFA3`/`#FFFBEB` para "pediu a conta"/avisos) que não estão
+  na paleta de 2 cores da `identidade-visual` (só laranja+petróleo+neutros) — a skill
+  permite "exceções normativas documentadas" para semântica, mas isso não foi decidido
+  explicitamente para o PDV; manter por ora (são estados, não ação/marca), mas fica
+  registrado para o usuário decidir se quer migrar para opacidade das cores oficiais.
+- Testes/lint/build: sem nenhuma mudança (nenhum teste verifica a classe exata de peso;
+  suíte completa do PDV — 223 testes — passou sem alteração, lint limpo, build OK).

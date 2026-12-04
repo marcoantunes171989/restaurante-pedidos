@@ -41,7 +41,7 @@ export default function PdvTopoCaixa({
       style={{ paddingLeft: "max(0.75rem, env(safe-area-inset-left))", paddingRight: "max(0.75rem, env(safe-area-inset-right))" }}
     >
       <div className="flex min-w-0 items-center gap-2">
-        <span className="shrink-0 text-[15px] font-black tracking-tight">PDV</span>
+        <span className="shrink-0 text-[15px] font-semibold tracking-tight">PDV</span>
         <span className="truncate text-[12px] font-semibold text-white/70">
           {caixaAberto?.id != null ? `Caixa ${String(caixaAberto.id).slice(-2).padStart(2, "0")}` : "Caixa"} · {lojaInfo?.ambiente || "Salão"}
         </span>
@@ -49,7 +49,7 @@ export default function PdvTopoCaixa({
 
       <div
         data-testid="status-caixa"
-        className={`flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${aberto ? "bg-white/10 text-white" : "bg-[#F38525]/20 text-[#FDE7D3]"}`}
+        className={`flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${aberto ? "bg-white/10 text-white" : "bg-[#F38525]/20 text-[#FDE7D3]"}`}
       >
         <span aria-hidden="true" className={`h-2 w-2 rounded-full ${aberto ? "bg-[#1FB15C]" : "bg-[#F38525]"}`} />
         {aberto
@@ -75,12 +75,12 @@ export default function PdvTopoCaixa({
       </div>
 
       <div className="flex shrink-0 items-center gap-2 border-l border-white/15 pl-3">
-        <span className="grid h-8 w-8 place-items-center rounded-full bg-[#F38525] text-[11px] font-black text-[#012E46]">
+        <span className="grid h-8 w-8 place-items-center rounded-full bg-[#F38525] text-[11px] font-semibold text-[#012E46]">
           {nomeOperador.slice(0, 2).toUpperCase()}
         </span>
         <div className="hidden leading-tight sm:block">
           <p className="text-[9px] font-semibold uppercase text-white/60">Operador</p>
-          <p className="truncate text-[12px] font-black text-white">{nomeOperador}</p>
+          <p className="truncate text-[12px] font-semibold text-white">{nomeOperador}</p>
         </div>
         <span className="hidden shrink-0 text-[11px] font-semibold text-white/70 lg:inline">{dataHora}</span>
         {typeof onAbrirFecharCaixa === "function" && (
@@ -88,9 +88,9 @@ export default function PdvTopoCaixa({
             type="button"
             onClick={onAbrirFecharCaixa}
             title="Fechar caixa (F12)"
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-white px-3 text-[12px] font-black text-[#012E46] transition hover:bg-white/90"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-white px-3 text-[12px] font-semibold text-[#012E46] transition hover:bg-white/90"
           >
-            Fechar caixa <kbd className="rounded bg-[#012E46]/10 px-1 text-[10px] font-black">F12</kbd>
+            Fechar caixa <kbd className="rounded bg-[#012E46]/10 px-1 text-[10px] font-semibold">F12</kbd>
           </button>
         )}
         {typeof onSair === "function" && (

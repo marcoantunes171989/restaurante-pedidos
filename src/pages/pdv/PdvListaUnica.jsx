@@ -101,7 +101,7 @@ export default function PdvListaUnica({
             aria-selected={filtro === f.id}
             data-testid={`lista-filtro-${f.id}`}
             onClick={() => setFiltro(f.id)}
-            className={`rounded-full px-2.5 py-1 text-[11px] font-black ${filtro === f.id ? "btn-laranja text-[#012E46]" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}
+            className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${filtro === f.id ? "btn-laranja text-[#012E46]" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}
           >
             {f.label} <span className="tabular-nums">{contagens[f.id]}</span>
           </button>
@@ -111,7 +111,7 @@ export default function PdvListaUnica({
             type="button"
             data-testid="btn-pagar-varios"
             onClick={() => onToggleDeliveryMulti(!deliveryMultiAtivo)}
-            className={`ml-auto rounded-full px-2.5 py-1 text-[11px] font-black ${deliveryMultiAtivo ? "btn-laranja text-[#012E46]" : "border border-[var(--pp-border)] text-[var(--pp-text-muted)]"}`}
+            className={`ml-auto rounded-full px-2.5 py-1 text-[11px] font-semibold ${deliveryMultiAtivo ? "btn-laranja text-[#012E46]" : "border border-[var(--pp-border)] text-[var(--pp-text-muted)]"}`}
           >
             {deliveryMultiAtivo ? `Pagar vários (${deliveryIdsSel.length})` : "Pagar vários"}
           </button>
@@ -121,7 +121,7 @@ export default function PdvListaUnica({
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5">
         {visiveis.length === 0 ? (
           <div className="grid h-full min-h-[120px] place-items-center rounded-xl border border-dashed border-[var(--pp-border)] bg-[var(--pp-surface)] px-4 py-6 text-center">
-            <p className="text-[12px] font-bold text-[var(--pp-text-muted)]">Nenhum pedido em aberto nesse filtro.</p>
+            <p className="text-[12px] font-semibold text-[var(--pp-text-muted)]">Nenhum pedido em aberto nesse filtro.</p>
           </div>
         ) : (
           <ul className="space-y-1.5">
@@ -154,13 +154,13 @@ export default function PdvListaUnica({
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-[13px] font-black text-[var(--pp-text)]">{titulo}</span>
-                      <span className="shrink-0 text-[12px] font-black tabular-nums text-[var(--pp-text)]">{formatCurrency(c.total || 0)}</span>
+                      <span className="truncate text-[13px] font-semibold text-[var(--pp-text)]">{titulo}</span>
+                      <span className="shrink-0 text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(c.total || 0)}</span>
                     </div>
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate text-[10px] font-semibold text-[var(--pp-text-muted)]">{detalhe}</span>
                       {c.solicitada && (
-                        <span className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-black uppercase text-[#012E46]" style={{ background: "#FBEFC4" }}>Pediu a conta</span>
+                        <span className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[#012E46]" style={{ background: "#FBEFC4" }}>Pediu a conta</span>
                       )}
                     </div>
                   </button>
@@ -180,7 +180,7 @@ export default function PdvListaUnica({
           onClick={onNovaVendaBalcao}
           title="Nova venda balcão (F4)"
           data-testid="btn-nova-venda-balcao"
-          className="flex h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl border border-dashed border-[var(--pp-border)] text-[12px] font-black text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]"
+          className="flex h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl border border-dashed border-[var(--pp-border)] text-[12px] font-semibold text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]"
         >
           <Plus size={14} aria-hidden="true" /> Nova venda balcão
         </button>

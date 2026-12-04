@@ -15,7 +15,7 @@ export default function PdvMesaDetail({ conta, mesaLivre = null, className = "" 
         <MesaDisponivel mesa={mesaLivre} />
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-1.5 p-5 text-center">
-          <p className="text-[13px] font-black text-[var(--pp-text)]">Nenhuma conta selecionada</p>
+          <p className="text-[13px] font-semibold text-[var(--pp-text)]">Nenhuma conta selecionada</p>
           <p className="max-w-xs text-[11px] text-[var(--pp-text-muted)]">
             Toque em uma mesa ou pedido delivery. No Delivery, use Pagar vários para somar comandas no mesmo pagamento.
           </p>
@@ -31,8 +31,8 @@ function MesaDisponivel({ mesa }) {
     <div className="flex flex-1 flex-col overflow-hidden">
       <div className="shrink-0 border-b border-[var(--pp-border)] px-2.5 py-2">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="truncate text-[15px] font-black tracking-tight text-[var(--pp-text)]">{mesa.label}</h2>
-          <span className="shrink-0 rounded-md bg-[#DFF3E6] px-1.5 py-0.5 text-[9px] font-black uppercase text-[#1F7A3D]">
+          <h2 className="truncate text-[15px] font-semibold tracking-tight text-[var(--pp-text)]">{mesa.label}</h2>
+          <span className="shrink-0 rounded-md bg-[#DFF3E6] px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[#1F7A3D]">
             Disponível
           </span>
         </div>
@@ -62,7 +62,7 @@ function FichaLinha({ Icon, rotulo, valor }) {
         {Icon && <Icon size={11} aria-hidden="true" />}
         {rotulo}
       </span>
-      <span className="truncate text-[11px] font-black text-[var(--pp-text)]">{valor}</span>
+      <span className="truncate text-[11px] font-semibold text-[var(--pp-text)]">{valor}</span>
     </div>
   );
 }

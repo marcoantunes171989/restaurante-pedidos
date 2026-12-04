@@ -86,11 +86,11 @@ export default function PdvVendaCentro({
     <section aria-label="Venda selecionada" className={`flex w-full flex-col overflow-hidden bg-[var(--pp-surface)] ${className}`}>
       <div className="shrink-0 border-b border-[var(--pp-border)] px-3 py-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="truncate text-[26px] font-black uppercase leading-none tracking-tight text-[#012E46]" style={{ fontFamily: "'Anton', 'Inter', sans-serif" }}>
+          <h2 className="truncate text-[26px] font-semibold uppercase leading-none tracking-tight text-[#012E46]" style={{ fontFamily: "'Anton', 'Inter', sans-serif" }}>
             {titulo}
           </h2>
           {conta.solicitada && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#FBEFC4] px-1.5 py-0.5 text-[9px] font-black uppercase text-[#012E46]">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#FBEFC4] px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[#012E46]">
               <HandCoins size={10} aria-hidden="true" /> Pediu a conta
             </span>
           )}
@@ -104,10 +104,10 @@ export default function PdvVendaCentro({
         {(conta.cliente || conta.telefone) && (
           <p className="mt-0.5 flex flex-wrap items-center gap-x-1 text-[11px]">
             <UserRound size={11} aria-hidden="true" className="shrink-0 text-[var(--pp-text-muted)]" />
-            <span className="truncate font-bold text-[var(--pp-text)]">{conta.cliente || "Cliente identificado"}</span>
+            <span className="truncate font-semibold text-[var(--pp-text)]">{conta.cliente || "Cliente identificado"}</span>
             {conta.telefone && <span className="font-semibold tabular-nums text-[var(--pp-text-muted)]">· {mascaraTelefone(conta.telefone)}</span>}
             {typeof onEditarCliente === "function" && (
-              <button type="button" onClick={onEditarCliente} className="inline-flex h-5 shrink-0 items-center gap-0.5 rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface)] px-1 text-[9px] font-black text-[var(--pp-text-body)]">
+              <button type="button" onClick={onEditarCliente} className="inline-flex h-5 shrink-0 items-center gap-0.5 rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface)] px-1 text-[9px] font-semibold text-[var(--pp-text-body)]">
                 <Pencil size={9} aria-hidden="true" /> Trocar
               </button>
             )}
@@ -115,7 +115,7 @@ export default function PdvVendaCentro({
         )}
         {enderecoEntrega && (
           <p className="mt-0.5 break-words text-[11px] text-[var(--pp-text-body)]" data-testid="endereco-do-pedido">
-            <span className="font-semibold text-[var(--pp-text-muted)]">Entregar em:</span> <span className="font-bold text-[var(--pp-text)]">{enderecoEntrega}</span>
+            <span className="font-semibold text-[var(--pp-text-muted)]">Entregar em:</span> <span className="font-semibold text-[var(--pp-text)]">{enderecoEntrega}</span>
           </p>
         )}
 
@@ -149,8 +149,8 @@ export default function PdvVendaCentro({
               <Search size={14} aria-hidden="true" className="shrink-0" />
               <span className="truncate">Adicionar item: código, nome ou leitor de código de barras</span>
             </button>
-            <span className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--pp-border)] px-2.5 text-[11px] font-bold text-[var(--pp-text-muted)]">
-              Qtd <span className="font-black text-[var(--pp-text)]">1</span>
+            <span className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--pp-border)] px-2.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">
+              Qtd <span className="font-semibold text-[var(--pp-text)]">1</span>
             </span>
           </div>
         )}
@@ -168,12 +168,12 @@ export default function PdvVendaCentro({
 
         <table className="w-full border-collapse text-left">
           <thead>
-            <tr className="border-b border-[var(--pp-border)] text-[9px] font-black uppercase tracking-wide text-[var(--pp-text-muted)]">
-              <th className="px-3 py-1.5 font-black">QTD</th>
-              <th className="px-1.5 py-1.5 font-black">Item</th>
-              <th className="hidden px-1.5 py-1.5 font-black sm:table-cell">Pessoa</th>
-              <th className="px-1.5 py-1.5 text-right font-black">Unit.</th>
-              <th className="px-3 py-1.5 text-right font-black">Total</th>
+            <tr className="border-b border-[var(--pp-border)] text-[9px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
+              <th className="px-3 py-1.5 font-semibold">QTD</th>
+              <th className="px-1.5 py-1.5 font-semibold">Item</th>
+              <th className="hidden px-1.5 py-1.5 font-semibold sm:table-cell">Pessoa</th>
+              <th className="px-1.5 py-1.5 text-right font-semibold">Unit.</th>
+              <th className="px-3 py-1.5 text-right font-semibold">Total</th>
             </tr>
           </thead>
           <tbody>
@@ -181,9 +181,9 @@ export default function PdvVendaCentro({
               <Fragment key={g.orderId}>
                 {agrupar && (
                   <tr key={`${g.orderId}-cab`} className="bg-[var(--pp-bg)]">
-                    <td colSpan={5} className="px-3 py-1 text-[10px] font-black text-[var(--pp-text)]">
+                    <td colSpan={5} className="px-3 py-1 text-[10px] font-semibold text-[var(--pp-text)]">
                       #{g.comanda} · Pedido {g.orderId}
-                      {g.cliente ? <span className="ml-1 font-bold text-[var(--pp-text-muted)]">· {g.cliente}</span> : null}
+                      {g.cliente ? <span className="ml-1 font-semibold text-[var(--pp-text-muted)]">· {g.cliente}</span> : null}
                       <span className="float-right tabular-nums">{formatCurrency(g.subtotal)}</span>
                     </td>
                   </tr>
@@ -196,9 +196,9 @@ export default function PdvVendaCentro({
                       data-testid={destacado ? "item-recem-lancado" : "linha-item"}
                       className={`border-b border-[var(--pp-border)] align-top transition-colors ${destacado ? "bg-[var(--pp-primary-soft)]" : ""}`}
                     >
-                      <td className="px-3 py-2 text-[12px] font-black tabular-nums text-[var(--pp-text)]">{it.quantity}</td>
+                      <td className="px-3 py-2 text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{it.quantity}</td>
                       <td className="px-1.5 py-2">
-                        <p className="text-[12px] font-bold leading-snug text-[var(--pp-text)]">{it.name}</p>
+                        <p className="text-[12px] font-semibold leading-snug text-[var(--pp-text)]">{it.name}</p>
                         {it.observation && <p className="text-[10px] text-[var(--pp-text-muted)]">{it.observation}</p>}
                         {it.removed?.length > 0 && <p className="text-[10px] text-[var(--pp-text-muted)]">Sem: {it.removed.join(", ")}</p>}
                         {it.extrasList?.length > 0 && <p className="text-[10px] text-[var(--pp-text-muted)]">Extra: {it.extrasList.join(", ")}</p>}
@@ -215,7 +215,7 @@ export default function PdvVendaCentro({
                         {conta.multiPagamento ? "—" : "Mesa"}
                       </td>
                       <td className="px-1.5 py-2 text-right text-[11px] tabular-nums text-[var(--pp-text-muted)]">{formatCurrency(it.unit)}</td>
-                      <td className="px-3 py-2 text-right text-[12px] font-black tabular-nums text-[var(--pp-text)]">{formatCurrency(it.total)}</td>
+                      <td className="px-3 py-2 text-right text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(it.total)}</td>
                     </tr>
                   );
                 })}
@@ -238,12 +238,12 @@ export default function PdvVendaCentro({
           <ul className="space-y-1 px-3 py-2" data-testid="itens-cancelados">
             {itensCancelados.map((it, i) => (
               <li key={`${it.name}-${i}`} data-testid="item-cancelado" className="flex items-start gap-1.5 rounded-lg border border-dashed border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-1.5 opacity-70">
-                <span className="grid h-6 min-w-6 shrink-0 place-items-center rounded-md bg-[var(--pp-border)] text-[10px] font-black text-[var(--pp-text-muted)] line-through">{it.quantity}x</span>
+                <span className="grid h-6 min-w-6 shrink-0 place-items-center rounded-md bg-[var(--pp-border)] text-[10px] font-semibold text-[var(--pp-text-muted)] line-through">{it.quantity}x</span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[12px] font-bold leading-snug text-[var(--pp-text-muted)] line-through">{it.name}</p>
+                  <p className="truncate text-[12px] font-semibold leading-snug text-[var(--pp-text-muted)] line-through">{it.name}</p>
                   <p className="text-[9px] font-semibold text-[var(--pp-text-muted)]">Cancelado{it.autorizadoPor ? ` — autorizado por ${it.autorizadoPor}` : ""}</p>
                 </div>
-                <span className="shrink-0 text-right text-[11px] font-black tabular-nums text-[var(--pp-text-muted)] line-through">{formatCurrency((Number(it.price) || 0) * (Number(it.quantity) || 0))}</span>
+                <span className="shrink-0 text-right text-[11px] font-semibold tabular-nums text-[var(--pp-text-muted)] line-through">{formatCurrency((Number(it.price) || 0) * (Number(it.quantity) || 0))}</span>
               </li>
             ))}
           </ul>
@@ -264,10 +264,10 @@ function BotaoAcao({ Icon, rotulo, tecla, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 text-[11px] font-bold text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]"
+      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 text-[11px] font-semibold text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]"
     >
       <Icon size={13} aria-hidden="true" /> {rotulo}
-      {tecla && <kbd className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1 text-[9px] font-black text-[var(--pp-text-muted)]">{tecla}</kbd>}
+      {tecla && <kbd className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1 text-[9px] font-semibold text-[var(--pp-text-muted)]">{tecla}</kbd>}
     </button>
   );
 }
