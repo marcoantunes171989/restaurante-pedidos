@@ -73,11 +73,13 @@ begin
   end if;
 end $$;
 
--- Conferência (não altera nada). Esperado: true | true (job agendado se pg_cron existir)
+-- Conferência (não altera nada). Esperado: true | true em HML; tem_pg_cron pode vir
+-- false em ambientes sem a extensão (ex.: hoje em PROD) — nunca referencia `cron.job`
+-- direto aqui: numa consulta estática isso quebra o parse (schema inexistente) mesmo
+-- "protegido" por WHERE/CASE, porque o Postgres resolve os nomes antes de executar.
 select
   exists (select 1 from pg_proc where proname = 'pp_release_executor_tick') as tem_funcao,
-  exists (select 1 from pg_extension where extname = 'pg_cron') as tem_pg_cron,
-  (select count(*) from cron.job where jobname = 'pp-release-executor-tick') as jobs_agendados;
+  exists (select 1 from pg_extension where extname = 'pg_cron') as tem_pg_cron;
 
 -- Rollback:
 -- select cron.unschedule(jobid) from cron.job where jobname = 'pp-release-executor-tick';
