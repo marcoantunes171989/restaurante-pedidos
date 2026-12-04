@@ -1653,12 +1653,15 @@ export default function RestaurantePedidoApp() {
     setActiveTab("admin");
   }
 
-  // Fechar caixa (F12 do PDV, barra superior): abre o fluxo real já existente no
-  // painel administrativo (CaixaSessaoAdmin) — mesmo padrão de irParaNotasFiscais.
+  // Abrir/fechar caixa (F12 do PDV, barra superior): abre o fluxo real já existente
+  // (CaixaSessaoAdmin) numa aba própria ("caixa-sessao"), fora do portão só-admin da
+  // aba "admin" — o operador de caixa (perfil "cashier", sem acesso admin) precisa
+  // conseguir abrir/fechar o PRÓPRIO caixa sem depender de um administrador; antes
+  // disso o botão levava esse perfil a um loop (hub genérico → "Pagamento" → PDV
+  // fechado de novo), igual à aba "opmobile" já faz para a Operação Mobile.
   function irParaFecharCaixa() {
     if (!canAccess(currentUser, "admin") && !canAccess(currentUser, "cashier")) { notify("error", "Sem permissão para fechar o caixa."); return; }
-    setAdminSection("caixa");
-    setActiveTab("admin");
+    setActiveTab("caixa-sessao");
   }
 
   function irParaCozinha(setorId) {
@@ -4813,6 +4816,16 @@ export default function RestaurantePedidoApp() {
         )}
         {activeTab === "panel" && canAccess(currentUser, "panel") && <PanelView groupedOrders={groupedOrders} products={products} lojaInfo={lojaInfo} />}
         {activeTab === "cashier" && canAccess(currentUser, "cashier") && <CashierPdv orders={orders} mesas={filtraLoja(mesas).filter((m) => m.active !== false)} clientes={filtraLoja(clientes)} baixarComandas={baixarComandas} formasPagamento={formasPagamentoLoja} lojaInfo={lojaInfo} currentUser={currentUser} caixaAberto={caixaAberto} operadorCaixaAtual={operadorCaixaAtual} empresasConvenio={filtraLoja(empresasConvenioGlobal)} auditar={auditar} conexaoOk={conexaoOk} editarItensPedido={editarItensPedido} criarPedidoCaixa={criarPedidoCaixa} products={products} categories={categoriasDb} setores={filtraLoja(setoresCozinha)} fidCaixa={fidCaixa} atualizarClientePedidos={atualizarClientePedidos} transferirMesaPedidos={transferirMesaPedidos} separarItensPedidos={separarItensPedidos} notify={notify} validarCupom={validarCupomCaixa} onSair={logout} emitenteFiscal={emitenteFiscalLoja} ctxFiscal={ctxFiscalPdv} configFiscalVenda={configFiscalVendaLoja} supabase={supabase} impressoras={filtraLoja(impressoras)} onAbrirNotasFiscais={irParaNotasFiscais} onAbrirFecharCaixa={irParaFecharCaixa} />}
+        {activeTab === "caixa-sessao" && (canAccess(currentUser, "admin") || canAccess(currentUser, "cashier")) && (
+          <div data-theme="light" className="pp-admin-module fixed inset-0 z-50 overflow-y-auto bg-white p-4 sm:p-6">
+            <div className="mx-auto max-w-3xl">
+              <button type="button" onClick={() => setActiveTab("cashier")} className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[#012E46] hover:underline">
+                ← Voltar para o caixa
+              </button>
+              <CaixaSessaoAdmin caixaAberto={caixaAberto} caixas={caixasLoja} api={caixaApi} operadores={operadoresCaixa} operadoresApi={operadoresCaixaApi} />
+            </div>
+          </div>
+        )}
         {/* activeTab === "opmobile" agora é tratado pelo branch dedicado no início desta função (sem cabeçalho/grade de módulos) */}
         {activeTab === "admin" && canAccess(currentUser, "admin") && <ContextoDadosVendas.Provider value={{
           carregando: cargaVendas.carregando,
