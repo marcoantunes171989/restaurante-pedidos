@@ -3,7 +3,35 @@ import {
   mensagemErroFiscal, buscarEmitenteFiscal, buscarConfigFiscalVenda, salvarConfigFiscalVenda,
   configVendaParaSelo, listarSeriesFiscais, salvarSerieFiscal, reservarDocumentoFiscal,
   resumoCredenciaisFiscais, enviarCredencialFiscal, arquivoParaBase64, testarConexaoSefaz,
+  buscarLojaFiscalRegrasFrescas,
 } from "./fiscalApi.js";
+
+describe("buscarLojaFiscalRegrasFrescas", () => {
+  const supaDe = (data, error = null) => ({
+    from: vi.fn(() => ({ select: vi.fn(() => ({ eq: vi.fn().mockResolvedValue({ data, error }) })) })),
+  });
+  it("lê a regra da loja AGORA (não o que estava em memória) e mapeia os campos fiscais", async () => {
+    const linha = { id: 12, loja_id: 9, regra_nome: "Teste", ncm_codigo: "21069090", cfop_codigo: "5102", csosn: "102", ativo: true };
+    const supa = supaDe([linha]);
+    const r = await buscarLojaFiscalRegrasFrescas(supa, 9);
+    expect(supa.from).toHaveBeenCalledWith("loja_fiscal_regra");
+    expect(r).toEqual([expect.objectContaining({ id: 12, lojaId: 9, regraNome: "Teste", ncmCodigo: "21069090", cfopCodigo: "5102", csosn: "102", ativo: true })]);
+  });
+  it("sem supabase.from ou sem lojaId → null, sem lançar", async () => {
+    expect(await buscarLojaFiscalRegrasFrescas(null, 9)).toBeNull();
+    expect(await buscarLojaFiscalRegrasFrescas(supaDe([]), null)).toBeNull();
+  });
+  it("erro do banco → null (quem chama mantém o ctxFiscal que já tinha)", async () => {
+    expect(await buscarLojaFiscalRegrasFrescas(supaDe(null, { message: "falhou" }), 9)).toBeNull();
+  });
+  it("loja sem nenhuma regra → lista vazia (resposta válida, não um erro)", async () => {
+    expect(await buscarLojaFiscalRegrasFrescas(supaDe([]), 9)).toEqual([]);
+  });
+  it("exceção na chamada → null, nunca lança", async () => {
+    const supa = { from: vi.fn(() => { throw new Error("rede"); }) };
+    await expect(buscarLojaFiscalRegrasFrescas(supa, 9)).resolves.toBeNull();
+  });
+});
 
 describe("enviarCredencialFiscal (API do servidor)", () => {
   const supa = (token = "tok-usuario") => ({ auth: { getSession: vi.fn().mockResolvedValue({ data: { session: token ? { access_token: token } : null } }) } });

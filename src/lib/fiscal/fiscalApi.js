@@ -121,6 +121,44 @@ export async function buscarVinculosFiscaisDosProdutos(supabase, lojaId) {
   }
 }
 
+/**
+ * Regras fiscais da loja (`loja_fiscal_regra`), lidas AGORA do banco — mesmo motivo de
+ * buscarVinculosFiscaisDosProdutos: a tela carrega essa lista uma vez no login e depois só por
+ * assinatura realtime; se o realtime cair em silêncio (aba em segundo plano há muito tempo, rede
+ * instável), a lista nunca mais atualiza e a venda é recusada por "Sem configuração fiscal" com a
+ * regra existindo e correta no banco (reproduzido 04/12: Burger Vegetariano, regra 12 intacta).
+ * Usa o `supabase` recebido (injetável em teste), nunca o singleton de src/lib/supabase.js.
+ * Nunca lança: erro devolve null (quem chama mantém o ctxFiscal que já tinha).
+ */
+export async function buscarLojaFiscalRegrasFrescas(supabase, lojaId) {
+  if (!supabase?.from || lojaId == null) return null;
+  try {
+    const { data, error } = await supabase.from("loja_fiscal_regra").select("*").eq("loja_id", lojaId);
+    if (error || !Array.isArray(data)) return null;
+    return data.map((r) => ({
+      id: r.id, lojaId: r.loja_id ?? null, regraGlobalId: r.regra_global_id ?? null,
+      regraNome: r.regra_nome ?? "", versaoImportada: r.versao_importada ?? null,
+      ultimaVersaoChecada: r.ultima_versao_checada ?? null, customizada: r.customizada === true,
+      tipoOperacao: r.tipo_operacao ?? "", modeloDocumento: r.modelo_documento ?? "",
+      ufOrigem: r.uf_origem ?? "", ufDestino: r.uf_destino ?? "", ambito: r.ambito ?? "",
+      consumidorFinal: r.consumidor_final === true, contribuinteIcms: r.contribuinte_icms === true,
+      ncmCodigo: r.ncm_codigo ?? "", cestCodigo: r.cest_codigo ?? "", cfopCodigo: r.cfop_codigo ?? "",
+      cstIcms: r.cst_icms ?? "", csosn: r.csosn ?? "",
+      icmsAliquota: Number(r.icms_aliquota ?? 0), icmsReducao: Number(r.icms_reducao ?? 0),
+      fcpAliquota: Number(r.fcp_aliquota ?? 0), icmsSt: r.icms_st === true, mva: Number(r.mva ?? 0),
+      cstPis: r.cst_pis ?? "", pisAliquota: Number(r.pis_aliquota ?? 0),
+      cstCofins: r.cst_cofins ?? "", cofinsAliquota: Number(r.cofins_aliquota ?? 0),
+      ipiCst: r.ipi_cst ?? "", ipiAliquota: Number(r.ipi_aliquota ?? 0),
+      ibsAliquota: Number(r.ibs_aliquota ?? 0), cbsAliquota: Number(r.cbs_aliquota ?? 0),
+      impostoSeletivo: Number(r.imposto_seletivo ?? 0), beneficioCbenef: r.beneficio_cbenef ?? "",
+      observacao: r.observacao ?? "", vigenciaInicio: r.vigencia_inicio ?? "", vigenciaFim: r.vigencia_fim ?? "",
+      ativo: r.ativo !== false, importadoEmISO: r.importado_em ?? null,
+    }));
+  } catch {
+    return null;
+  }
+}
+
 /** Formato que o selo/rascunho fiscal espera (seloFiscalDaConta.config). */
 export function configVendaParaSelo(c) {
   return { mapaMeios: c?.mapaMeios || {}, regras: c?.taxaServicoTratamento ? { taxaServico: c.taxaServicoTratamento } : {}, ...(c?.ibsCbsSn ? { ibsCbsSn: c.ibsCbsSn } : {}), ...(c?.entregaNfce ? { entregaNfce: c.entregaNfce } : {}) };
