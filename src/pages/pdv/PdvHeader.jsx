@@ -1,4 +1,4 @@
-import { Sun, Moon, Search, X, HelpCircle, LogOut } from "lucide-react";
+import { Sun, Moon, Search, X, HelpCircle, LogOut, Settings } from "lucide-react";
 import { LogoPP } from "../../components/BrandLogo";
 import NotificationBell from "../../components/NotificationBell";
 import { CANAIS_PDV } from "./pdvHelpers";
@@ -19,6 +19,7 @@ export default function PdvHeader({
   onToggleTema,
   onAbrirAjuda,
   onFuncoes,
+  onAbrirConfiguracoes,
   onSair,
 }) {
   return (
@@ -95,7 +96,7 @@ export default function PdvHeader({
               type="button"
               onClick={onFuncoes}
               data-testid="btn-funcoes"
-              title="Funções do PDV (tecla *, F12 ou Ctrl+K)"
+              title="Funções do PDV (tecla * ou Ctrl+K)"
               className="flex h-11 items-center gap-2 rounded-lg border border-[#F38525] bg-[#FEF1E3] px-3 text-[12px] font-black text-[#012E46] transition hover:brightness-95 lg:h-9"
             >
               Funções <kbd className="rounded border border-[#F38525]/50 bg-white px-1.5 text-[10px]">*</kbd>
@@ -110,6 +111,17 @@ export default function PdvHeader({
               className="grid h-11 w-11 place-items-center rounded-lg border border-[var(--pp-primary)]/40 bg-[var(--pp-primary-soft)] text-[var(--pp-primary-text)] transition hover:border-[var(--pp-primary)] active:scale-[0.97] lg:h-9 lg:w-9"
             >
               <HelpCircle size={16} aria-hidden="true" />
+            </button>
+          )}
+          {typeof onAbrirConfiguracoes === "function" && (
+            <button
+              type="button"
+              onClick={onAbrirConfiguracoes}
+              aria-label="Configurações do PDV"
+              title="Configurações do PDV (aba inicial, modo balcão)"
+              className="grid h-11 w-11 place-items-center rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)] active:scale-[0.97] lg:h-9 lg:w-9"
+            >
+              <Settings size={15} aria-hidden="true" />
             </button>
           )}
           <NotificationBell />

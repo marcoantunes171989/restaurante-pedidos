@@ -19,6 +19,8 @@ import PdvRodapeAtalhos from "./PdvRodapeAtalhos";
 import PdvLinhaMensagens from "./PdvLinhaMensagens";
 import { resolverAtalho, atalhoBloqueiaPadraoDoNavegador, foraDeCampoDeTexto } from "./pdvAtalhos";
 import PdvModalAjuste from "./PdvModalAjuste";
+import PdvConfiguracoes from "./PdvConfiguracoes";
+import { lerConfigPdv, salvarConfigPdv } from "./pdvConfigEstabelecimento";
 import PdvSenhaSupervisor from "./PdvSenhaSupervisor";
 import { verificarPinSupervisor } from "../../lib/supervisorPdv";
 import PdvFaixaTurno from "./PdvFaixaTurno";
@@ -178,7 +180,11 @@ export default function CashierPdv({
   const SERVICE_FEE = parametrosCaixa.taxaServico;
   const taxaPct = SERVICE_FEE.enabled && SERVICE_FEE.chargingRule !== "nao_cobrar" ? SERVICE_FEE.percent : 0;
 
-  const [canal, setCanal] = useState("mesa");
+  // Configurações por estabelecimento (seção 10 da V3): aba inicial da central e modo
+  // balcão — guardadas por aparelho/loja (ver pdvConfigEstabelecimento.js).
+  const [configPdv, setConfigPdv] = useState(() => lerConfigPdv(lojaInfo?.id));
+  const [configPdvAberta, setConfigPdvAberta] = useState(false);
+  const [canal, setCanal] = useState(() => configPdv.abaInicial);
   const [busca, setBusca] = useState("");
   const [temaClaro, setTemaClaro] = useState(true);
   const [selecionadaKey, setSelecionadaKey] = useState(null);
@@ -688,6 +694,12 @@ export default function CashierPdv({
       setDeliveryMultiAtivo(false);
       setDeliveryIdsSel([]);
     }
+  }
+
+  /** Configurações do PDV (seção 10 da V3) — salva e aplica na hora. */
+  function salvarConfigPdvNoAparelho(patch) {
+    const novo = salvarConfigPdv(lojaInfo?.id, patch);
+    setConfigPdv(novo);
   }
 
   function selecionarConta(conta, { manterCanal = false } = {}) {
@@ -2029,10 +2041,10 @@ export default function CashierPdv({
       // pdvFuncoes.teclaAbrePaleta).
       if (teclaAbrePaleta(e)) {
         e.preventDefault();
-        if (!paletaAberta && !ajudaAberta && !modal && !ajusteModal && !sucesso && !excluirPendente) setPaletaAberta(true);
+        if (!paletaAberta && !ajudaAberta && !modal && !ajusteModal && !sucesso && !excluirPendente && !configPdvAberta) setPaletaAberta(true);
         return;
       }
-      const modalAberto = paletaAberta || ajusteModal || ajudaAberta || !!excluirPendente || !!modal || !!sucesso || !!autorizacaoPendente;
+      const modalAberto = paletaAberta || ajusteModal || ajudaAberta || !!excluirPendente || !!modal || !!sucesso || !!autorizacaoPendente || configPdvAberta;
       const combinacao = resolverAtalho(e, { modalAberto });
       // F1–F12 nunca abrem menu/ajuda do navegador enquanto o PDV está em foco (seção 6),
       // mesmo quando um diálogo modal está aberto e a tecla em si não faz nada aqui.
@@ -2248,8 +2260,16 @@ export default function CashierPdv({
         onToggleTema={() => setTemaClaro((t) => !t)}
         onAbrirAjuda={() => setAjudaAberta(true)}
         onFuncoes={() => setPaletaAberta(true)}
+        onAbrirConfiguracoes={() => setConfigPdvAberta(true)}
         onSair={onSair}
       />
+      {configPdvAberta && (
+        <PdvConfiguracoes
+          config={configPdv}
+          onSalvar={salvarConfigPdvNoAparelho}
+          onFechar={() => setConfigPdvAberta(false)}
+        />
+      )}
 
       {vendasSemNota.length > 0 && (
         <section role="alert" className="shrink-0 border-b border-[#B26A00]/30 bg-[#FFF5E5] px-3 py-2" data-testid="vendas-sem-nota">
@@ -2295,17 +2315,21 @@ export default function CashierPdv({
         />
       </PdvFaixaTurno>
 
-      <PdvMobileNav
-        ativo={painelMobile}
-        onChange={setPainelMobile}
-        temConta={temConta}
-        totalLabel={temConta ? formatCurrency(totalSel) : ""}
-      />
+      {!configPdv.modoBalcao && (
+        <PdvMobileNav
+          ativo={painelMobile}
+          onChange={setPainelMobile}
+          temConta={temConta}
+          totalLabel={temConta ? formatCurrency(totalSel) : ""}
+        />
+      )}
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        {/* Esquerda — escolher a conta: Mesa / Delivery / Comanda / Cliente / Pedido */}
+        {/* Esquerda — escolher a conta: Mesa / Delivery / Comanda / Cliente / Pedido.
+            Modo balcão (seção 10 da V3): escondida, a grade de itens ocupa a tela
+            inteira — layout da V2 para lojas de venda rápida. */}
         <main
-          className={`${painelMobile === "salao" ? "flex" : "hidden"} min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--pp-surface)] p-2 sm:p-2.5 lg:flex lg:p-3`}
+          className={configPdv.modoBalcao ? "hidden" : `${painelMobile === "salao" ? "flex" : "hidden"} min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--pp-surface)] p-2 sm:p-2.5 lg:flex lg:p-3`}
         >
           {canal === "mesa" && (
             <PdvMesasGrid
@@ -2384,7 +2408,9 @@ export default function CashierPdv({
         <section
           aria-label="Conta"
           data-testid="painel-conta"
-          className={`${painelMobile === "salao" ? "hidden" : "flex min-h-0 flex-1"} min-w-0 flex-col overflow-hidden border-t border-[var(--pp-border)] bg-[var(--pp-surface)] lg:flex lg:w-[360px] lg:flex-none lg:border-l lg:border-t-0 xl:w-[420px]`}
+          className={configPdv.modoBalcao
+            ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--pp-surface)]"
+            : `${painelMobile === "salao" ? "hidden" : "flex min-h-0 flex-1"} min-w-0 flex-col overflow-hidden border-t border-[var(--pp-border)] bg-[var(--pp-surface)] lg:flex lg:w-[360px] lg:flex-none lg:border-l lg:border-t-0 xl:w-[420px]`}
         >
           <div className="shrink-0 border-b border-[var(--pp-border)] p-2">
             <PdvPassos
