@@ -34,10 +34,12 @@ describe("catálogo de funções", () => {
     const a = acoes(); delete a.xmls;
     expect(catalogoFuncoes({ a, e: estado() }).some((f) => f.codigo === "42")).toBe(false);
   });
-  it("atalhos de teclado existentes ficam indicados (F1 a F6)", () => {
+  it("atalhos de teclado ficam indicados conforme a seção 6 da V3 (F1 a F12)", () => {
     const f = catalogoFuncoes({ a: acoes(), e: estado() });
     const por = (c) => f.find((x) => x.codigo === c).atalho;
-    expect([por("02"), por("16"), por("30"), por("50"), por("52"), por("90")]).toEqual(["F2", "F6", "F4", "F5", "F3", "F1"]);
+    expect([por("01"), por("02"), por("10"), por("11"), por("12"), por("14"), por("30"), por("50"), por("52"), por("90")])
+      .toEqual(["F3", "F2", "F9", "F6", "F7", "F8", "F10", "F12", "F5", "F1"]);
+    expect(por("16")).toBeFalsy(); // "registrar valor parcial" não tem mais tecla fixa própria (F6 agora é Desconto)
   });
   it("sem conta: as que dependem de conta ficam bloqueadas com o motivo; as gerais seguem livres", () => {
     const f = catalogoFuncoes({ a: acoes(), e: estado({ temConta: false }) });
@@ -118,16 +120,16 @@ describe("busca na paleta", () => {
 
 describe("tecla que abre a paleta", () => {
   const ev = (key, extra = {}) => ({ key, target: { tagName: "DIV" }, ...extra });
-  it("*, F12 e Ctrl+K abrem", () => {
+  it("* e Ctrl+K abrem (F12 agora é a tecla fixa Finalizar, seção 6 da V3 — não abre mais a paleta)", () => {
     expect(teclaAbrePaleta(ev("*"))).toBe(true);
-    expect(teclaAbrePaleta(ev("F12"))).toBe(true);
+    expect(teclaAbrePaleta(ev("F12"))).toBe(false);
     expect(teclaAbrePaleta(ev("k", { ctrlKey: true }))).toBe(true);
     expect(teclaAbrePaleta(ev("K", { ctrlKey: true }))).toBe(true);
   });
   it("* não abre quando o operador está digitando em um campo", () => {
     for (const tagName of ["INPUT", "TEXTAREA", "SELECT"]) expect(teclaAbrePaleta(ev("*", { target: { tagName } }))).toBe(false);
     expect(teclaAbrePaleta(ev("*", { target: { tagName: "DIV", isContentEditable: true } }))).toBe(false);
-    expect(teclaAbrePaleta(ev("F12", { target: { tagName: "INPUT" } }))).toBe(true); // F12 e Ctrl+K valem em qualquer lugar
+    expect(teclaAbrePaleta(ev("k", { ctrlKey: true, target: { tagName: "INPUT" } }))).toBe(true); // Ctrl+K vale em qualquer lugar
   });
   it("outras teclas e combinações não abrem", () => {
     expect(teclaAbrePaleta(ev("a"))).toBe(false);
