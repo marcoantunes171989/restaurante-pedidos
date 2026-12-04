@@ -67,12 +67,18 @@ export default function PdvMesasGrid({
   );
 }
 
+const ESTADOS_COM_CONTA = new Set(["ocupada", "pendente", "chamando", "parcial"]);
+
 function CardMesa({ mesa, selecionada, agora, onSelecionar }) {
   const meta = MESA_STATUS_META[mesa.status] || MESA_STATUS_META.livre;
-  const ocupada = mesa.status === "ocupada" || mesa.status === "pendente";
+  const ocupada = ESTADOS_COM_CONTA.has(mesa.status);
   const conta = mesa.conta;
   const tempo = ocupada ? tempoAbertoISO(conta?.aberturaISO, agora) : null;
   const statusPedido = conta?.statusPedido;
+  // "chamando" tem fundo petróleo escuro (seção 3.3): o texto precisa ser claro
+  // para manter o contraste — as demais situações já usam o texto padrão escuro.
+  const texto = meta.texto || "text-[var(--pp-text)]";
+  const textoSecundario = mesa.status === "chamando" ? "text-white/80" : "text-[var(--pp-text-muted)]";
 
   return (
     <button
@@ -86,21 +92,21 @@ function CardMesa({ mesa, selecionada, agora, onSelecionar }) {
       }`}
     >
       <div className="flex items-center justify-between gap-1">
-        <span className="truncate text-[13px] font-black text-[var(--pp-text)]">{rotuloMesa(mesa.numero)}</span>
+        <span className={`truncate text-[13px] font-black ${texto}`}>{rotuloMesa(mesa.numero)}</span>
         <span className={`h-2 w-2 shrink-0 rounded-full ${meta.dot}`} />
       </div>
 
       <span className={`inline-flex w-fit max-w-full items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] font-black uppercase leading-tight ${meta.chip}`}>
-        {mesa.status === "pendente" && <HandCoins size={10} className="shrink-0" aria-hidden="true" />}
+        {(mesa.status === "pendente" || mesa.status === "chamando") && <HandCoins size={10} className="shrink-0" aria-hidden="true" />}
         <span className="truncate">{meta.curto || meta.label}</span>
       </span>
 
       {ocupada && conta ? (
         <div className="mt-auto w-full space-y-0.5">
           {conta.cliente && (
-            <p className="truncate text-[10px] font-semibold text-[var(--pp-text-body)]">{conta.cliente}</p>
+            <p className={`truncate text-[10px] font-semibold ${mesa.status === "chamando" ? "text-white" : "text-[var(--pp-text-body)]"}`}>{conta.cliente}</p>
           )}
-          <div className="flex items-center gap-1 text-[9px] font-bold text-[var(--pp-text-muted)]">
+          <div className={`flex items-center gap-1 text-[9px] font-bold ${textoSecundario}`}>
             <Clock size={9} className="shrink-0" aria-hidden="true" />
             <span className="truncate">{tempo || "—"}</span>
           </div>
@@ -109,7 +115,7 @@ function CardMesa({ mesa, selecionada, agora, onSelecionar }) {
               {statusPedido.label}
             </span>
           )}
-          <p className="text-[12px] font-black tabular-nums text-[var(--pp-text)]">
+          <p className={`text-[12px] font-black tabular-nums ${texto}`}>
             {formatCurrency(conta.total || 0)}
           </p>
         </div>
