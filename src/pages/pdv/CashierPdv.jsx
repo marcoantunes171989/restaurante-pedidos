@@ -20,6 +20,7 @@ import { resolverAtalho, atalhoBloqueiaPadraoDoNavegador, foraDeCampoDeTexto } f
 import PdvModalAjuste from "./PdvModalAjuste";
 import PdvDesconto from "./PdvDesconto";
 import PdvAcrescimo from "./PdvAcrescimo";
+import PdvNovaVenda from "./PdvNovaVenda";
 import PdvConfiguracoes from "./PdvConfiguracoes";
 import { lerConfigPdv, salvarConfigPdv } from "./pdvConfigEstabelecimento";
 import PdvSenhaSupervisor from "./PdvSenhaSupervisor";
@@ -48,6 +49,7 @@ import {
   ehPedidoExterno,
   formaPermiteTroco,
   formatCurrency,
+  itemDeProduto,
   nomeClienteDe,
   normalizarBusca,
   numeroMesaDe,
@@ -61,7 +63,6 @@ import {
 } from "./pdvHelpers";
 import { useChamadosMesaPdv } from "./useChamadosMesaPdv";
 import { legendaCupom } from "./pdvCupomValidacao";
-import { produtoIdDoItem } from "../../lib/pedidoItem";
 import { composicaoDaConta } from "../../lib/fiscal/vendaFiscal";
 import { seloFiscalDaConta, PREVIA_FISCAL_PDV_ATIVA } from "../../lib/fiscal/seloFiscal";
 import { emitirNotaDaVenda, EMISSAO_FISCAL_PDV_ATIVA, ambienteNfceDaLoja, ambienteNfeDaLoja, postarApiFiscal, dadosDaNotaNoCaixa, motivoSemNota, NOTA_VAZIA, upsertPasso } from "../../lib/fiscal/emissaoPdv";
@@ -120,23 +121,6 @@ function salvarObsInterna(lojaId, mesa, texto) {
 // Defaults estáveis (evitam recalcular o selo fiscal a cada render).
 const SEM_CTX_FISCAL = Object.freeze({});
 const SEM_CONFIG_FISCAL = Object.freeze({});
-
-function itemDeProduto(produto, quantidade = 1) {
-  const preco = produto.precoPromocional != null ? Number(produto.precoPromocional) : Number(produto.price) || 0;
-  // productId (aditivo): vínculo com o cadastro, base da nota fiscal.
-  const productId = produtoIdDoItem({ productId: produto.id });
-  return {
-    ...(productId != null ? { productId } : {}),
-    name: produto.name,
-    quantity: Math.max(1, Math.floor(Number(quantidade) || 1)),
-    price: preco,
-    selectedIngredients: [...(produto.ingredients || [])],
-    removedIngredients: [],
-    extraIngredients: [],
-    observation: "",
-  };
-}
-
 
 // ════════════════════════════════════════════════════════════════════════
 // Orquestrador do PDV — organizado para espelhar a especificação V3 Premium
@@ -244,7 +228,6 @@ export default function CashierPdv({
   // item lançado destacado com faixa laranja").
   const [ultimoItemLancado, setUltimoItemLancado] = useState(null); // { orderId, index } | null
   // "+Venda balcão" (comanda automática) ou "+Comanda" (operador digita), seção 3.2 da V3.
-  const [novaVendaModo, setNovaVendaModo] = useState("balcao");
   const [comandaNovaVenda, setComandaNovaVenda] = useState("");
   const [excluirPendente, setExcluirPendente] = useState(null); // { orderId, index, name, quantity }
   // Autorização de supervisor por PIN (seção 4.3/7 da V3): desconto/acréscimo acima
@@ -1913,23 +1896,38 @@ export default function CashierPdv({
     }
   }
 
-  /** Comanda nova válida para o formato que ModalIncluirProduto exige (PREFIXO-NNNNNN). */
   // ───────────────────────────────────────────────────────────────────────
   // SEÇÃO 3.2 — "+ Venda balcão" e "+ Comanda" do cabeçalho.
   // ───────────────────────────────────────────────────────────────────────
-  function gerarComandaBalcao() {
-    const prefixo = (lojaInfo?.prefixo || "CMD").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5) || "CMD";
-    return `${prefixo}-${String(Date.now()).slice(-6)}`;
+  function abrirNovaVendaBalcao() {
+    setModal("novaVendaBalcao");
   }
 
-  function abrirNovaVendaBalcao() {
-    setNovaVendaModo("balcao");
-    setComandaNovaVenda(gerarComandaBalcao());
-    setModal("novaVenda");
+  /**
+   * Tela cheia "Nova venda" (F4, mockup 04/12/2026) — monta o carrinho local
+   * e só grava no banco aqui, de uma vez (criarPedidoCaixa aceita vários
+   * itens), ao contrário do fluxo antigo (ModalIncluirProduto) que criava a
+   * venda já no primeiro produto clicado.
+   */
+  async function criarNovaVendaCompleta({ table, command, customer, clienteTelefone, items, observacao, finalizarComo }) {
+    if (!items?.length) return;
+    setAcaoProcessando(true);
+    try {
+      const itensComObs = observacao && items[0]
+        ? [{ ...items[0], observation: [items[0].observation, observacao].filter(Boolean).join(" — ") }, ...items.slice(1)]
+        : items;
+      const criado = await criarPedidoCaixa({ table, command: command || undefined, customer, clienteTelefone, items: itensComObs });
+      if (!criado) return;
+      setModal(null);
+      selecionarConta(criado);
+      if (finalizarComo === "receber") setPasso(1);
+      notify("success", finalizarComo === "receber" ? "Venda criada — recebendo pagamento." : "Venda enviada à cozinha.");
+    } finally {
+      setAcaoProcessando(false);
+    }
   }
 
   function abrirNovaComanda() {
-    setNovaVendaModo("comanda");
     setComandaNovaVenda("");
     setModal("novaVenda");
   }
@@ -2623,6 +2621,21 @@ export default function CashierPdv({
           processando={acaoProcessando}
         />
       )}
+      {modal === "novaVendaBalcao" && (
+        <PdvNovaVenda
+          products={products}
+          categories={categories}
+          caixaNumero={caixaAberto?.id != null ? String(caixaAberto.id).slice(-2).padStart(2, "0") : ""}
+          caixaAbertoDesde={caixaAberto?.abertoEmISO ? new Date(caixaAberto.abertoEmISO).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : ""}
+          operadorNome={operadorCaixaAtual?.nome || currentUser?.name || ""}
+          prefixoLoja={lojaInfo?.prefixo || ""}
+          processando={acaoProcessando}
+          onCriar={criarNovaVendaCompleta}
+          onFechar={() => setModal(null)}
+          onAbrirPedidosAbertos={() => setModal(null)}
+          onAbrirAtalhos={() => setAjudaAberta(true)}
+        />
+      )}
       {modal === "novaVenda" && (
         <ModalIncluirProduto
           products={products}
@@ -2630,11 +2643,9 @@ export default function CashierPdv({
           onFechar={() => setModal(null)}
           exigeComanda
           comandaInicial={comandaNovaVenda}
-          tituloPersonalizado={novaVendaModo === "balcao" ? "Nova venda balcão" : "Nova comanda"}
+          tituloPersonalizado="Nova comanda"
           subtituloPersonalizado="Escolha o primeiro produto para abrir a venda"
-          avisoComandaPersonalizado={novaVendaModo === "balcao"
-            ? "Comanda gerada automaticamente — pode trocar se preferir."
-            : "Informe a comanda do cliente."}
+          avisoComandaPersonalizado="Informe a comanda do cliente."
           fidelidadeAtiva={fidAtiva}
           clienteIdentificado={false}
           prefixoLoja={lojaInfo?.prefixo || ""}

@@ -29,20 +29,22 @@ const btnContendo = (txt) => [...el.querySelectorAll("button")].find((b) => (b.t
 const btnTitulo = (titulo) => el.querySelector(`button[title="${titulo}"]`);
 
 describe("PDV: +Venda balcão e +Comanda (Etapa 7 — correção da seção 3.2)", () => {
-  it("+Venda balcão pré-preenche uma comanda automática e, ao escolher o produto, cria a venda", async () => {
+  it("+Venda balcão abre a tela cheia Nova venda; escolher o produto só monta o carrinho, e Receber cria a venda (mockup 04/12/2026)", async () => {
     const criado = { id: "PED-1", table: "Balcão", command: "BUR-123456", items: [{ name: "Burger", quantity: 1, price: 29.9 }], status: "received", paymentStatus: "open", createdAtISO: new Date().toISOString() };
     const criarPedidoCaixa = vi.fn().mockResolvedValue(criado);
     await montar({ criarPedidoCaixa });
     await act(async () => { btnTitulo("Nova venda balcão (F4)").click(); });
     await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
-    expect(el.querySelector('[role="dialog"]')?.textContent).toContain("Nova venda balcão");
-    const inputComanda = el.querySelector("input.uppercase");
-    expect(inputComanda.value).toMatch(/^BUR-\d{6}$/); // comanda já vem preenchida
+    expect(el.querySelector('[data-testid="nova-venda-busca"]')).toBeTruthy();
+    // Escolher o produto só monta o carrinho — nada é criado ainda.
     await act(async () => { btnContendo("Burger").click(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    expect(criarPedidoCaixa).not.toHaveBeenCalled();
+    await act(async () => { el.querySelector('[data-testid="nova-venda-receber"]').click(); });
     await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
     expect(criarPedidoCaixa).toHaveBeenCalledWith(expect.objectContaining({
       table: "Balcão",
-      command: inputComanda.value,
+      command: expect.stringMatching(/^BUR-\d{6}$/),
       items: [expect.objectContaining({ name: "Burger" })],
     }));
   });
@@ -67,6 +69,6 @@ describe("PDV: +Venda balcão e +Comanda (Etapa 7 — correção da seção 3.2)
     await montar({ criarPedidoCaixa: vi.fn() });
     await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "F4", bubbles: true })); });
     await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
-    expect(el.querySelector('[role="dialog"]')?.textContent).toContain("Nova venda balcão");
+    expect(el.querySelector('[data-testid="nova-venda-busca"]')).toBeTruthy();
   });
 });

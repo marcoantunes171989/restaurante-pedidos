@@ -1,5 +1,23 @@
 // Helpers do PDV — isolados do App.jsx para evitar acoplamento circular.
 export { formatCurrency } from "../../lib/formatCurrency.js";
+import { produtoIdDoItem } from "../../lib/pedidoItem";
+
+/** Item de pedido a partir de um produto do catálogo — usado ao incluir produto numa conta e na Nova venda. */
+export function itemDeProduto(produto, quantidade = 1) {
+  const preco = produto.precoPromocional != null ? Number(produto.precoPromocional) : Number(produto.price) || 0;
+  // productId (aditivo): vínculo com o cadastro, base da nota fiscal.
+  const productId = produtoIdDoItem({ productId: produto.id });
+  return {
+    ...(productId != null ? { productId } : {}),
+    name: produto.name,
+    quantity: Math.max(1, Math.floor(Number(quantidade) || 1)),
+    price: preco,
+    selectedIngredients: [...(produto.ingredients || [])],
+    removedIngredients: [],
+    extraIngredients: [],
+    observation: "",
+  };
+}
 
 export const TAXA_SERVICO_DEFAULT = {
   enabled: true,
