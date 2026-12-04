@@ -1,0 +1,183 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Search } from "lucide-react";
+import { formatCurrency } from "./pdvHelpers";
+
+// ════════════════════════════════════════════════════════════════════════
+//  Consulta de preço (F3) — mockup do usuário, 04/12/2026. Só LEITURA: nunca
+//  inclui item na conta (isso já existe no botão "Adicionar item" da conta
+//  selecionada, em PdvVendaCentro.jsx). Serve para o operador checar preço,
+//  estoque e disponibilidade sem mexer em nenhuma venda em andamento —
+//  por isso funciona mesmo sem conta selecionada.
+// ════════════════════════════════════════════════════════════════════════
+
+const norm = (v) => String(v ?? "").toLowerCase();
+
+function precoDe(p) {
+  return p?.precoPromocional != null ? Number(p.precoPromocional) : Number(p?.price) || 0;
+}
+
+function estoqueTexto(p) {
+  if (!p?.controlaEstoque) return null;
+  return `Estoque: ${Number(p.estoque) || 0}`;
+}
+
+function adicionaisTexto(p) {
+  const itens = Array.isArray(p?.adicionais) ? p.adicionais.filter((a) => a?.nome) : [];
+  if (itens.length === 0) return null;
+  const primeiro = itens[0];
+  const precoAd = Number(primeiro.preco) || 0;
+  const rotulo = `${primeiro.nome} ${precoAd > 0 ? formatCurrency(precoAd) : "grátis"}`;
+  return `Adicionais: ${rotulo}${itens.length > 1 ? ` +${itens.length - 1}` : ""}`;
+}
+
+function cardapioTexto(p) {
+  return p?.visivelExterno || p?.visivelQr || p?.visivelTablet
+    ? "Disponível no cardápio digital"
+    : "Só venda interna";
+}
+
+export default function PdvConsultaPreco({ products = [], onFechar }) {
+  const [busca, setBusca] = useState("");
+  const [selecionado, setSelecionado] = useState(0);
+  const inputRef = useRef(null);
+
+  // Toda vez que a busca muda, a seleção volta pro primeiro resultado — feito
+  // aqui, junto da troca do texto (nunca num efeito reagindo a ela), pra não
+  // disparar uma renderização em cascata.
+  function mudarBusca(valor) {
+    setBusca(valor);
+    setSelecionado(0);
+  }
+
+  const lista = useMemo(() => {
+    const q = norm(busca).trim();
+    const disponiveis = (products || []).filter((p) => p.active !== false);
+    if (!q) {
+      return [...disponiveis].sort((a, b) => norm(a.name).localeCompare(norm(b.name), "pt-BR")).slice(0, 30);
+    }
+    return disponiveis
+      .filter((p) => norm(p.name).includes(q) || norm(p.category).includes(q) || String(p.id).includes(q))
+      .sort((a, b) => {
+        const ai = norm(a.name).indexOf(q);
+        const bi = norm(b.name).indexOf(q);
+        if (ai !== bi) return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
+        return norm(a.name).localeCompare(norm(b.name), "pt-BR");
+      })
+      .slice(0, 30);
+  }, [products, busca]);
+
+  useEffect(() => { inputRef.current?.focus(); }, []);
+
+  useEffect(() => {
+    function onKey(e) {
+      if (e.key === "Escape") { e.preventDefault(); onFechar?.(); return; }
+      if (e.key === "ArrowDown") { e.preventDefault(); setSelecionado((i) => Math.min(lista.length - 1, i + 1)); return; }
+      if (e.key === "ArrowUp") { e.preventDefault(); setSelecionado((i) => Math.max(0, i - 1)); return; }
+      if (e.key === "Enter") { e.preventDefault(); mudarBusca(""); inputRef.current?.focus(); }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lista.length, onFechar]);
+
+  const atual = lista[selecionado] || null;
+  const outros = lista.filter((_, i) => i !== selecionado);
+
+  return (
+    <div
+      className="fixed inset-0 z-[120] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      onClick={onFechar}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Consulta de preço"
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-3xl"
+        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pp-border)] px-4 py-3 sm:px-5">
+          <div className="flex items-center gap-2">
+            <h2 className="text-lg font-black uppercase tracking-tight text-[var(--pp-text)] sm:text-xl">Consulta de preço</h2>
+            <kbd className="rounded-md bg-[var(--pp-primary-text)] px-2 py-0.5 text-[11px] font-black text-white">F3</kbd>
+          </div>
+          <span className="rounded-full border border-[#F38525] bg-white px-3 py-1 text-[11px] font-bold text-[#8A4B0D]">
+            Só consulta · não entra na venda
+          </span>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 sm:px-5">
+          <label className="relative mb-3 block">
+            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" aria-hidden="true" />
+            <input
+              ref={inputRef}
+              value={busca}
+              onChange={(e) => mudarBusca(e.target.value)}
+              placeholder="Buscar produto por nome, código ou categoria…"
+              data-testid="consulta-preco-busca"
+              className="min-h-12 w-full rounded-xl border-2 border-[var(--pp-border)] bg-white py-2 pl-10 pr-3 text-base font-semibold text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)] sm:min-h-11 sm:text-sm"
+            />
+          </label>
+
+          {atual ? (
+            <div className="rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3 sm:p-4">
+              <div className="flex gap-3">
+                <div className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white text-center text-[11px] font-semibold leading-tight text-[var(--pp-text-muted)]">
+                  {atual.imageUrl ? (
+                    <img src={atual.imageUrl} alt={atual.name} className="h-full w-full object-cover" />
+                  ) : (
+                    <span>Foto do produto<br />(cadastro)</span>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-semibold text-[var(--pp-text-muted)]">
+                    Cód. {String(atual.id).padStart(4, "0")}{atual.category ? ` · ${atual.category}` : ""}
+                  </p>
+                  <h3 className="truncate text-lg font-black text-[var(--pp-text)] sm:text-xl">{atual.name}</h3>
+                  <p className="text-3xl font-black tabular-nums text-[var(--pp-primary-text)]">{formatCurrency(precoDe(atual))}</p>
+                </div>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {estoqueTexto(atual) && (
+                  <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--pp-text-body)]">{estoqueTexto(atual)}</span>
+                )}
+                {adicionaisTexto(atual) && (
+                  <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--pp-text-body)]">{adicionaisTexto(atual)}</span>
+                )}
+                <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--pp-text-body)]">{cardapioTexto(atual)}</span>
+              </div>
+            </div>
+          ) : (
+            <p className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-8 text-center text-sm text-[var(--pp-text-muted)]">
+              {busca.trim() ? `Nenhum produto encontrado para "${busca.trim()}".` : "Nenhum produto cadastrado."}
+            </p>
+          )}
+
+          {outros.length > 0 && (
+            <ul className="mt-3 divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)] bg-white">
+              {outros.map((p) => (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    onClick={() => setSelecionado(lista.indexOf(p))}
+                    className="flex min-h-12 w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-[#FFF7EF]"
+                  >
+                    <span className="min-w-0 truncate text-sm font-semibold text-[var(--pp-text)]">
+                      {p.name} <span className="font-normal text-[var(--pp-text-muted)]">· {String(p.id).padStart(4, "0")}</span>
+                    </span>
+                    <span className="shrink-0 text-sm font-black tabular-nums text-[var(--pp-text)]">{formatCurrency(precoDe(p))}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--pp-border)] px-4 py-2.5 text-[11px] font-semibold text-[var(--pp-text-muted)] sm:px-5">
+          <span className="inline-flex items-center gap-1"><kbd className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 py-0.5 font-black">↑↓</kbd> navega</span>
+          <span className="inline-flex items-center gap-1"><kbd className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 py-0.5 font-black">Enter</kbd> nova consulta</span>
+          <span className="inline-flex items-center gap-1"><kbd className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 py-0.5 font-black">Esc</kbd> fecha e volta para a venda, sem alterar nada</span>
+        </div>
+      </div>
+    </div>
+  );
+}

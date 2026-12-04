@@ -26,6 +26,7 @@ import PdvFaixaTurno from "./PdvFaixaTurno";
 import { useVersaoApp } from "../../lib/useVersaoApp";
 import { forcarAtualizacaoApp } from "../../lib/versaoApp";
 import PdvReceberDividido from "./PdvReceberDividido";
+import PdvConsultaPreco from "./PdvConsultaPreco";
 import ModalIdentificarCliente from "./PdvIdentificarCliente";
 import PdvVincularConvenio from "./PdvVincularConvenio";
 import { criarClienteConvenio, vincularClienteConvenio } from "../../lib/supabase";
@@ -2130,7 +2131,7 @@ export default function CashierPdv({
         document.getElementById("pdv-busca-global")?.focus();
         break;
       case "F3":
-        acoesPdv.incluirProduto();
+        acoesPdv.consultarPreco();
         break;
       case "F4":
         abrirNovaVendaBalcao();
@@ -2216,6 +2217,7 @@ export default function CashierPdv({
   // de fazer a mesma coisa com comportamentos diferentes.
   const acoesPdv = {
     incluirProduto: () => setModal("incluir"),
+    consultarPreco: () => setModal("consultaPreco"),
     buscar: () => document.getElementById("pdv-busca-global")?.focus(),
     transferir: () => setModal("transferir"),
     separar: () => setModal("separar"),
@@ -2604,6 +2606,9 @@ export default function CashierPdv({
         </p>
       )}
 
+      {modal === "consultaPreco" && (
+        <PdvConsultaPreco products={products} onFechar={() => setModal(null)} />
+      )}
       {modal === "incluir" && (
         <ModalIncluirProduto
           products={products}
