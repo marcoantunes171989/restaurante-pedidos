@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { ArrowLeftRight, Combine, HandCoins, Pencil, Receipt, Search } from "lucide-react";
+import { ArrowLeftRight, Combine, HandCoins, Pencil, Receipt, Search, UserRound } from "lucide-react";
 import { mascaraTelefone } from "../../lib/masks";
 import { formatCurrency, tempoAbertoISO } from "./pdvHelpers";
 import { ControlesItem } from "./PdvModais";
@@ -72,12 +72,14 @@ export default function PdvVendaCentro({
   const pedidoRef = conta.multiPagamento ? `${pedidos.length} pedidos` : (pedidos[0]?.id || conta.comandas?.[0] || "—");
   const edicaoAtiva = typeof onAlterarQtd === "function" && !produtosBloqueados;
 
-  // Subtítulo único "Pedido #X · Garçom Y · aberta às HH:MM" (seção 3.4 do mockup) —
-  // garçom só aparece quando o pedido realmente tem (campo real, não inventado).
+  // Subtítulo único "Pedido #X · Garçom Y · aberta às HH:MM · N pessoas" (seção 3.4
+  // do mockup) — garçom e pessoas só aparecem quando o pedido/mesa realmente tem
+  // esse dado (campo real: capacidade cadastrada da mesa — não um número inventado).
   const subtitulo = [
     conta.multiPagamento ? pedidoRef : `Pedido #${pedidoRef}`,
     conta.garcom ? `Garçom ${conta.garcom}` : null,
     aberturaHora ? `aberta às ${aberturaHora}` : (tempo ? `${tempo} aberta` : null),
+    conta.pessoas ? `${conta.pessoas} pessoas` : null,
   ].filter(Boolean).join(" · ");
 
   return (
@@ -95,26 +97,31 @@ export default function PdvVendaCentro({
         </div>
         <p className="mt-0.5 truncate text-[11px] font-semibold text-[var(--pp-text-muted)]">{subtitulo}</p>
 
-        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
-          <p className="flex flex-wrap items-center gap-x-1">
-            <span className="font-semibold text-[var(--pp-text-muted)]">Cliente:</span>
-            <span className="truncate font-bold text-[var(--pp-text)]">{conta.cliente || "Não identificado"}</span>
+        {/* Cliente (mockup 04/12/2026 não tem linha fixa "Cliente: Não identificado"):
+            identificado → nome em destaque discreto, ligado à fidelidade (seção 3.3
+            Clientes); não identificado → sem linha fixa, a ação de identificar vive
+            no botão "Cliente" da linha de ações abaixo, não ocupa espaço sozinha. */}
+        {(conta.cliente || conta.telefone) && (
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-1 text-[11px]">
+            <UserRound size={11} aria-hidden="true" className="shrink-0 text-[var(--pp-text-muted)]" />
+            <span className="truncate font-bold text-[var(--pp-text)]">{conta.cliente || "Cliente identificado"}</span>
             {conta.telefone && <span className="font-semibold tabular-nums text-[var(--pp-text-muted)]">· {mascaraTelefone(conta.telefone)}</span>}
             {typeof onEditarCliente === "function" && (
-              <button type="button" onClick={onEditarCliente} className="inline-flex h-6 shrink-0 items-center gap-0.5 rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface)] px-1.5 text-[9px] font-black text-[var(--pp-text-body)]">
-                <Pencil size={10} aria-hidden="true" />
-                {conta.cliente || conta.telefone ? "Trocar" : "Incluir"}
+              <button type="button" onClick={onEditarCliente} className="inline-flex h-5 shrink-0 items-center gap-0.5 rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface)] px-1 text-[9px] font-black text-[var(--pp-text-body)]">
+                <Pencil size={9} aria-hidden="true" /> Trocar
               </button>
             )}
           </p>
-        </div>
+        )}
         {enderecoEntrega && (
           <p className="mt-0.5 break-words text-[11px] text-[var(--pp-text-body)]" data-testid="endereco-do-pedido">
             <span className="font-semibold text-[var(--pp-text-muted)]">Entregar em:</span> <span className="font-bold text-[var(--pp-text)]">{enderecoEntrega}</span>
           </p>
         )}
 
-        {/* Linha de ações (seção 3.4 do mockup): Transferir / Juntar mesas / Pré-conta. */}
+        {/* Linha de ações (seção 3.4 do mockup): Transferir / Juntar mesas / Pré-conta.
+            "Cliente" só aparece aqui quando ainda NÃO identificado — depois de
+            identificado, o nome já aparece em destaque acima (não duplica o botão). */}
         <div className="mt-2 flex flex-wrap gap-1.5">
           {typeof onTransferir === "function" && (
             <BotaoAcao Icon={ArrowLeftRight} rotulo="Transferir" tecla="Ctrl T" onClick={onTransferir} />
@@ -122,6 +129,9 @@ export default function PdvVendaCentro({
           <BotaoAcao Icon={Combine} rotulo="Juntar mesas" tecla="Ctrl J" onClick={onJuntarMesas} />
           {typeof onPreConta === "function" && (
             <BotaoAcao Icon={Receipt} rotulo="Pré-conta" tecla="F10" onClick={onPreConta} />
+          )}
+          {typeof onEditarCliente === "function" && !conta.cliente && !conta.telefone && (
+            <BotaoAcao Icon={UserRound} rotulo="Cliente" onClick={onEditarCliente} />
           )}
         </div>
       </div>
@@ -257,7 +267,7 @@ function BotaoAcao({ Icon, rotulo, tecla, onClick }) {
       className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 text-[11px] font-bold text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]"
     >
       <Icon size={13} aria-hidden="true" /> {rotulo}
-      <kbd className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1 text-[9px] font-black text-[var(--pp-text-muted)]">{tecla}</kbd>
+      {tecla && <kbd className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1 text-[9px] font-black text-[var(--pp-text-muted)]">{tecla}</kbd>}
     </button>
   );
 }

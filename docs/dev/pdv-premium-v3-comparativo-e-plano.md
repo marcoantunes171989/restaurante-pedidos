@@ -630,6 +630,47 @@ apagada sem um equivalente novo. Suíte completa do projeto (`npx vitest run`) �
 Build: OK. Demonstrado no Browser pane com preview navegável, incluindo F9 abrindo
 o Pagamento com o total certo da conta selecionada.
 
+## Terceira rodada de ajuste fino contra o mockup — "N pessoas", linha Cliente, rodapé duplicado
+
+Depois da reescrita das colunas central/direita (rodada anterior), o usuário comparou de
+novo pixel a pixel com a imagem enviada e confirmou manter o botão "Receber pagamento"
+em azul-petróleo (decisão de 01/12/2026, não mexida). Restavam 3 divergências reais,
+corrigidas nesta rodada:
+
+1. **"N pessoas" ausente no subtítulo.** `contasAbertas` (`CashierPdv.jsx`) ganhou um
+   campo `pessoas`, lido da capacidade REAL cadastrada da mesa (`mesas[].capacidade`,
+   o mesmo cadastro que já alimenta a grade de mesas) — `null` para contas que não são
+   de mesa (balcão/comanda/delivery), nunca um número inventado. `PdvVendaCentro.jsx`
+   anexa `· N pessoas` ao final do subtítulo quando o dado existe.
+2. **Linha fixa "Cliente: Não identificado · Incluir".** Removida a linha sempre
+   visível. Agora: cliente identificado → nome em destaque discreto logo abaixo do
+   subtítulo (com telefone mascarado e botão "Trocar"), importante para fidelidade;
+   cliente NÃO identificado → nenhuma linha fixa, a ação de identificar vira um botão
+   "Cliente" dentro da mesma linha de Transferir/Juntar mesas/Pré-conta — função
+   preservada, só sem ocupar espaço permanente quando não há nada a mostrar.
+3. **Barra duplicada no rodapé** (`PdvBarraAcao`: "Passo 1 de 3 / Mais funções /
+   Receber R$X"). Removida da composição de `CashierPdv.jsx` — o botão "Receber
+   pagamento (F9)" de `PdvVendaResumo` já cobre a mesma função (mesmo handler,
+   `acionarFechar`). "Mais funções" continua acessível pela paleta `Ctrl+K`, que já
+   existia antes como ponto de entrada alternativo. O componente `PdvBarraAcao.jsx`
+   em si NÃO foi apagado (ainda testado isoladamente em `PdvNovoLayout.test.jsx`),
+   só parou de ser usado na tela principal.
+   - Efeito colateral encontrado e corrigido: o botão antigo desabilitava quando o
+     passo era "Pagamento"/"Fechar" e o restante > 0 (regra de `pdvAcaoPrincipal.js`).
+     O `btn-finalizar-f12` novo não tinha essa regra — adicionada em `CashierPdv.jsx`
+     (`finalizarDesabilitado` agora inclui `passo >= 1 && !podeFechar`), com os 2
+     testes de `CashierPdv.nota.test.jsx` que pegaram essa regressão voltando a
+     passar. Os testids `acao-principal` usados em `CashierPdv.atalhosPagamento.test.jsx`
+     e `CashierPdv.nota.test.jsx` foram trocados para `btn-finalizar-f12` (mesmo
+     handler, `acionarFechar` ≡ `onFinalizar`).
+
+Suíte completa do projeto: 5588 testes passando, 1 pulado (pré-existente). Lint sem
+erro novo (`tipoNotaTela`/`tipoDaNota` ficaram órfãos com a remoção do `PdvBarraAcao`
+e foram removidos; o único erro restante em `CashierPdv.jsx` é o mesmo pré-existente
+de sempre). Build OK. Demonstrado no Browser pane: "Mesa 12 · Garçom Carlos · aberta
+às 19:42 · 4 pessoas", botão "Cliente" discreto quando não identificado, nome "Juliana
+M." em destaque quando identificado, e rodapé sem a barra duplicada.
+
 ## Pendente para as próximas etapas (seção 12 do documento)
 
 2. **Delivery/mesas (resto)**: indicadores "valor a cobrar na entrega"/"entregadores

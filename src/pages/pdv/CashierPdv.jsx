@@ -14,7 +14,6 @@ import { catalogoFuncoes, teclaAbrePaleta, lerAtalhoFuncoes, salvarAtalhoFuncoes
 import { ehAdministrador, TELAS_EXTERNAS_FISCAIS } from "../../lib/telasExternasFiscais";
 import PdvPassos from "./PdvPassos";
 import PdvPassoFechar from "./PdvPassoFechar";
-import PdvBarraAcao from "./PdvBarraAcao";
 import PdvRodapeAtalhos from "./PdvRodapeAtalhos";
 import PdvLinhaMensagens from "./PdvLinhaMensagens";
 import { resolverAtalho, atalhoBloqueiaPadraoDoNavegador, foraDeCampoDeTexto } from "./pdvAtalhos";
@@ -60,7 +59,7 @@ import { legendaCupom } from "./pdvCupomValidacao";
 import { produtoIdDoItem } from "../../lib/pedidoItem";
 import { composicaoDaConta } from "../../lib/fiscal/vendaFiscal";
 import { seloFiscalDaConta, PREVIA_FISCAL_PDV_ATIVA } from "../../lib/fiscal/seloFiscal";
-import { emitirNotaDaVenda, EMISSAO_FISCAL_PDV_ATIVA, ambienteNfceDaLoja, ambienteNfeDaLoja, postarApiFiscal, dadosDaNotaNoCaixa, motivoSemNota, tipoDaNota, NOTA_VAZIA, upsertPasso } from "../../lib/fiscal/emissaoPdv";
+import { emitirNotaDaVenda, EMISSAO_FISCAL_PDV_ATIVA, ambienteNfceDaLoja, ambienteNfeDaLoja, postarApiFiscal, dadosDaNotaNoCaixa, motivoSemNota, NOTA_VAZIA, upsertPasso } from "../../lib/fiscal/emissaoPdv";
 import { registrarVendaCaixa } from "../../lib/fiscal/vendaCaixa";
 import { normalizarEntregaNfce } from "../../lib/fiscal/entregaNfce";
 import { enderecoEmLinha } from "../../lib/enderecoEntrega";
@@ -309,6 +308,16 @@ export default function CashierPdv({
   // ───────────────────────────────────────────────────────────────────────
   const contasAbertas = useMemo(() => {
     const configCrm = lojaInfo?.configCrm || {};
+    // Capacidade cadastrada por nº de mesa (coluna central do mockup, 04/12/2026:
+    // "N pessoas" no subtítulo) — mesmo cadastro já usado pela grade de mesas
+    // (mesasPainel), não um número inventado.
+    const capacidadePorNumero = {};
+    mesas.filter((m) => m.active !== false).forEach((m) => {
+      const n = Number(m.numero);
+      if (Number.isFinite(n) && n > 0 && capacidadePorNumero[n] == null && m.capacidade) {
+        capacidadePorNumero[n] = m.capacidade;
+      }
+    });
     const mapa = {};
     orders.forEach((o) => {
       if (o.status === "cancelled" || o.paymentStatus === "paid") return;
@@ -332,6 +341,9 @@ export default function CashierPdv({
           // Garçom (coluna central do mockup, 04/12/2026): campo real do pedido
           // (r.garcom em src/lib/supabase.js) — não um dado inventado.
           garcom: o.garcom || "",
+          // Pessoas (idem, subtítulo "· N pessoas"): capacidade cadastrada da mesa,
+          // quando a conta é de mesa — null para balcão/comanda/delivery.
+          pessoas: capacidadePorNumero[numeroMesaDe(o.table)] || null,
         };
       }
       const m = mapa[key];
@@ -362,7 +374,7 @@ export default function CashierPdv({
       })
       .filter((c) => c.total > 0.001)
       .sort((a, b) => new Date(a.aberturaISO || 0) - new Date(b.aberturaISO || 0));
-  }, [orders, taxaPct, clientes, lojaInfo?.configCrm]);
+  }, [orders, taxaPct, clientes, lojaInfo?.configCrm, mesas]);
 
   const selecionadaEfetiva = useMemo(() => {
     if (selecionadaKey && contasAbertas.some((c) => c.key === selecionadaKey)) return selecionadaKey;
@@ -2171,7 +2183,6 @@ export default function CashierPdv({
 
   const temConta = !!contaSel;
   const emiteNotaTela = nfceNaLoja || nfeNaLoja;
-  const tipoNotaTela = emiteNotaTela ? tipoDaNota(notaCaixa, { nfceDisponivel: nfceNaLoja, nfeDisponivel: nfeNaLoja }) : null;
   const abrirAdmin = (rota) => window.open(rota, "_blank", "noopener");
   const abrirTelaExterna = (id) => abrirAdmin(TELAS_EXTERNAS_FISCAIS.find((t) => t.id === id)?.rota);
   const souAdmin = ehAdministrador(currentUser);
@@ -2401,7 +2412,13 @@ export default function CashierPdv({
                 total={totalCobrar > 0 ? totalCobrar : totalSel}
                 restante={restanteSel}
                 onFinalizar={acionarFechar}
-                finalizarDesabilitado={!pedidosSel.some((o) => (o.items || []).length > 0) || processando}
+                finalizarDesabilitado={
+                  !pedidosSel.some((o) => (o.items || []).length > 0)
+                  || processando
+                  // A partir do passo "Pagamento" (1), só libera quando o total já estiver
+                  // coberto (mesma regra que já existia na barra de ação antiga, seção 4.2).
+                  || (passo >= 1 && !podeFechar)
+                }
                 onAbrirDesconto={acoesPdv.desconto}
                 onAbrirAcrescimo={acoesPdv.acrescimo}
                 onAbrirCupom={acoesPdv.cupom}
@@ -2521,16 +2538,6 @@ export default function CashierPdv({
         </div>
       )}
 
-      <PdvBarraAcao
-        estado={{
-          temConta, passo, temItens: pedidosSel.some((o) => (o.items || []).length > 0), restante: restanteSel, podeFechar,
-          total: totalCobrar > 0 ? totalCobrar : totalSel,
-          emiteNota: tipoNotaTela === "nfce" || tipoNotaTela === "nfe", nfe: tipoNotaTela === "nfe", balcao: tipoNotaTela === "balcao",
-        }}
-        fechando={processando}
-        onFuncoes={() => setPaletaAberta(true)}
-        onAcao={(a) => { if (a === "receber") setPasso(1); else if (a === "continuar") setPasso(2); else if (a === "fechar") confirmarEFinalizar(); }}
-      />
       <PdvLinhaMensagens
         alertas={[
           chamadosAbertos.filter((c) => c.tipo === "garcom").length > 0

@@ -38,7 +38,7 @@ async function abrirMesaEIrParaPagamento() {
   const mesa = [...el.querySelectorAll("button")].find((b) => (b.getAttribute("title") || "").startsWith("Mesa 01"));
   await act(async () => { mesa.click(); });
   await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
-  await act(async () => { q("acao-principal").click(); }); // → Pagamento
+  await act(async () => { q("btn-finalizar-f12").click(); }); // → Pagamento
   await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
 }
 
