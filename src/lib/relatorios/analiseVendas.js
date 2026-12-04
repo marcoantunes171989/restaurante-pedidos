@@ -46,9 +46,11 @@ export function ehPago(o) {
   return !ehCancelado(o) && o?.paymentStatus === "paid";
 }
 
-export const CANAIS = Object.freeze(["Mesa / QR Code", "Externo / Delivery", "Balcão"]);
+// "WhatsApp": pedido feito na conversa do WhatsApp (tab_pedidos.origem, migration 247).
+export const CANAIS = Object.freeze(["Mesa / QR Code", "Externo / Delivery", "Balcão", "WhatsApp"]);
 
 export function canalDoPedido(o) {
+  if (o?.origem === "whatsapp") return CANAIS[3];
   if (ehPedidoExterno(o)) return CANAIS[1];
   const mesa = String(o?.table || "").trim();
   if (/^balc[aã]o/i.test(mesa)) return CANAIS[2];

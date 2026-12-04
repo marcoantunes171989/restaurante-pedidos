@@ -8,7 +8,7 @@ export const EVENTOS_WEBHOOK = ["MESSAGES_UPSERT", "CONNECTION_UPDATE", "QRCODE_
 
 export class ErroEvolution extends Error {
   constructor(mensagem, status, corpo) {
-    super(mensagem);
+    super(typeof mensagem === "string" ? mensagem : JSON.stringify(mensagem));
     this.name = "ErroEvolution";
     this.status = status;
     this.corpo = corpo;
@@ -46,7 +46,7 @@ export function criarEvolution({ url, apiKey, fetchFn = globalThis.fetch, timeou
   }
 
   const enc = encodeURIComponent;
-  const webhookCfg = (urlWebhook) => ({ enabled: true, url: urlWebhook, byEvents: false, base64: false, events: EVENTOS_WEBHOOK });
+  const webhookCfg = (urlWebhook) => ({ enabled: true, url: urlWebhook, byEvents: false, base64: true, events: EVENTOS_WEBHOOK });
 
   return {
     criarInstancia: (nome, urlWebhook) => req("POST", "/instance/create", {
@@ -67,7 +67,16 @@ export function criarEvolution({ url, apiKey, fetchFn = globalThis.fetch, timeou
     reiniciar: (nome) => req("POST", `/instance/restart/${enc(nome)}`),
     sair: (nome) => req("DELETE", `/instance/logout/${enc(nome)}`),
     apagar: (nome) => req("DELETE", `/instance/delete/${enc(nome)}`),
-    enviarTexto: (nome, numero, texto) => req("POST", `/message/sendText/${enc(nome)}`, { number: numero, text: texto, delay: 1200, linkPreview: true }),
+    enviarTexto: (nome, numero, texto, { delay = 1200 } = {}) => req("POST", `/message/sendText/${enc(nome)}`, { number: numero, text: texto, delay, linkPreview: true }),
+    // Mídia recebida em base64 — reserva para quando o webhook não trouxer o arquivo.
+    // Com a mensagem completa (key + message) a Evolution baixa do WhatsApp sem ter
+    // guardado a mensagem (DATABASE_SAVE_DATA_NEW_MESSAGE=false).
+    // Mensagens guardadas pela Evolution (DATABASE_SAVE_DATA_NEW_MESSAGE=true) desde um
+    // instante (segundos Unix) — usado para recuperar o que não chegou pelo webhook.
+    buscarMensagens: (nome, desdeSeg, pagina = 1) => req("POST", `/chat/findMessages/${enc(nome)}`, {
+      where: { messageTimestamp: { gte: Math.floor(desdeSeg) } }, page: pagina, offset: 100,
+    }),
+    baixarMidia: (nome, messageId, mensagem = null) => req("POST", `/chat/getBase64FromMediaMessage/${enc(nome)}`, { message: mensagem || { key: { id: messageId } }, convertToMp4: false }),
   };
 }
 

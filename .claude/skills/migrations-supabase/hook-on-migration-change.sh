@@ -34,8 +34,20 @@ OUT="$(bash "$BUNDLER" all 2>/dev/null || true)"
 [ -n "$OUT" ] || exit 0
 
 MIG_NAME="$(basename "$FILE_NORM")"
+
+# Mesma conferência do "Atualizar Produção": migration nova sem "-- Rollback:"
+# válido é bloqueada na publicação em PROD. Avisa na hora (aspas trocadas para não quebrar o JSON).
+ROLLBACK_AVISO=""
+CHECK="$ROOT/scripts/dev/checar-rollback-migration.mjs"
+if [ -f "$CHECK" ] && command -v node >/dev/null 2>&1; then
+  ROLLBACK_AVISO="$(node "$CHECK" "$FILE_NORM" 2>/dev/null | tr '"' "'" | tr -d '\r\n' || true)"
+fi
+
 # Injeta um lembrete no contexto do assistente (PostToolUse additionalContext).
 # Sem aspas duplas na mensagem para não quebrar o JSON.
 MSG="[migrations-supabase] Migration alterada: ${MIG_NAME}. Bundle consolidado (re)gerado em: ${OUT}. Acao obrigatoria: apresente/entregue este arquivo ao usuario (ex.: SendUserFile, display attach) para revisao manual antes de qualquer execucao no SQL Editor do Supabase. Nunca execute a migration de forma automatica e nunca escolha sozinho o ambiente afetado, seja homologacao ou producao. Qualquer escrita no Supabase exige aprovacao humana explicita e previa. Antes de qualquer escrita, confirme com o usuario: o ambiente alvo (homologacao ou producao), o project ref correto desse ambiente, e a migration exata a ser aplicada. Producao exige gate/precheck proprio, adicional a esta confirmacao."
+if [ -n "$ROLLBACK_AVISO" ]; then
+  MSG="ATENCAO - ROLLBACK INVALIDO: ${ROLLBACK_AVISO}. Corrija antes de commitar: sem isso o Atualizar Producao bloqueia (MIGRATION_SEM_ROLLBACK). ${MSG}"
+fi
 printf '{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"%s"}}\n' "$MSG"
 exit 0

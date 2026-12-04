@@ -14,6 +14,12 @@ export const HISTORICO_EXPIRA_H = 6;    // conversa parada há mais tempo recome
 
 const brl = (n) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
+/** Número do pedido para o cliente: "#27" (curto, migration 247) ou o PED- antigo. */
+export function rotuloPedido(p) {
+  const n = Number(p?.numero);
+  return Number.isInteger(n) && n > 0 ? `#${n}` : String(p?.id || "");
+}
+
 /** Só dígitos, com DDI 55 quando vier só DDD + número. */
 export function normalizarTelefone(valor) {
   const d = String(valor ?? "").split("@")[0].split(":")[0].replace(/\D/g, "");
@@ -43,6 +49,24 @@ function textoDaMensagem(m) {
 }
 
 /**
+ * Localização que o próprio cliente compartilhou (locationMessage /
+ * liveLocationMessage). null quando não há coordenada válida.
+ */
+export function localizacaoDaMensagem(m) {
+  const l = m?.locationMessage || m?.liveLocationMessage;
+  if (!l || typeof l !== "object") return null;
+  const lat = Number(l.degreesLatitude);
+  const lng = Number(l.degreesLongitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) return null;
+  return {
+    lat: Math.round(lat * 1e6) / 1e6,
+    lng: Math.round(lng * 1e6) / 1e6,
+    nome: String(l.name || "").trim().slice(0, 120),
+    endereco: String(l.address || "").trim().slice(0, 200),
+  };
+}
+
+/**
  * Normaliza o corpo do webhook da Evolution API v2.
  * Retorna null quando não é algo que o robô trate.
  */
@@ -56,7 +80,9 @@ export function lerWebhook(body) {
     return { tipo: "conexao", instancia, estado, numero: normalizarTelefone(body.data?.wuid || body.sender || "") };
   }
   if (evento === "qrcode.updated") {
-    return { tipo: "qrcode", instancia };
+    const q = body.data?.qrcode || body.data || {};
+    const b = String(q.base64 || "");
+    return { tipo: "qrcode", instancia, base64: b ? (b.startsWith("data:") ? b : `data:image/png;base64,${b}`) : "" };
   }
   if (evento !== "messages.upsert") return null;
 
@@ -82,6 +108,12 @@ export function lerWebhook(body) {
     id: String(key.id || ""),
     semTexto: !texto,
     midia: tipoMidia,
+    localizacao: localizacaoDaMensagem(d?.message),
+    // Áudio/mídia: com o webhook em base64 a Evolution já manda o arquivo junto
+    // (ela não guarda as mensagens). `bruta` é a reserva para baixar depois.
+    midiaBase64: String(d?.message?.base64 || ""),
+    mimetype: String((d?.message?.audioMessage || d?.message?.pttMessage || {}).mimetype || ""),
+    bruta: d?.message ? { key, message: Object.fromEntries(Object.entries(d.message).filter(([k]) => k !== "base64")) } : null,
   };
 }
 
@@ -98,19 +130,76 @@ export function pausaAte(agora = new Date(), minutos = PAUSA_ATENDENTE_MIN) {
 const sem = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /** Intenções simples, usadas pelo robô sem IA (e como atalho com IA). */
-export function detectarIntencao(texto) {
+/**
+ * Intenção da mensagem. Números soltos ("1", "2", "3") só valem como atalho do
+ * menu do ROBÔ quando a última mensagem enviada foi esse menu — se a IA tinha
+ * mostrado outra lista numerada (ex.: 3 = comer aqui), o número é da lista dela.
+ */
+export function detectarIntencao(texto, { menuRobo = true } = {}) {
   const t = sem(texto).trim();
   if (!t) return "vazio";
-  if (/\b(atendente|humano|pessoa|falar com (alguem|voce|voces|o dono|a loja)|gerente)\b/.test(t) || t === "3") return "atendente";
-  if (/\b(status|meu pedido|cade|onde esta|acompanhar|ja saiu|demora|previsao)\b/.test(t) || t === "2") return "status";
-  if (/\b(cardapio|menu|pedir|quero pedir|fazer (um )?pedido|link|catalogo|precos?)\b/.test(t) || t === "1") return "cardapio";
+  if (/\b(atendente|humano|pessoa|falar com (alguem|voce|voces|o dono|a loja)|gerente)\b/.test(t) || (menuRobo && t === "3")) return "atendente";
+  if (/\b(status|meu pedido|cade|onde esta|acompanhar|ja saiu|demora|previsao)\b/.test(t) || (menuRobo && t === "2")) return "status";
+  if (/\b(cardapio|menu|pedir|quero pedir|fazer (um )?pedido|link|catalogo|precos?)\b/.test(t) || (menuRobo && t === "1")) return "cardapio";
   if (/^(oi+|ola|opa|bom dia|boa tarde|boa noite|e ai|eai|hello|hi|ei)\b/.test(t)) return "saudacao";
   return "outro";
 }
 
-export function linkCardapio(origem, prefixo) {
+/** A mensagem enviada é o menu numerado do robô (1 cardápio · 2 pedido · 3 equipe)? */
+export function ehMenuRobo(texto) {
+  return /\*3\*\s*(—|-|para)\s*falar/i.test(String(texto || ""));
+}
+
+/**
+ * Tipo de mensagem SEM texto: áudio, imagem/vídeo/figurinha, documento,
+ * localização — ou "ignorar" (reação, enquete, mensagem interativa/de sistema,
+ * protocolo): essas não pedem resposta e nunca viram "não consegui ouvir o áudio".
+ */
+export function categoriaMidia(midia) {
+  const m = String(midia || "");
+  if (/audio|ptt/i.test(m)) return "audio";
+  if (/location/i.test(m)) return "localizacao";
+  if (/image|video|sticker/i.test(m)) return "imagem";
+  if (/document/i.test(m)) return "documento";
+  if (/contact/i.test(m)) return "contato";
+  return "ignorar";
+}
+
+/** tab_pedidos grava pedido novo como "recebido" (versões antigas: "pendente"). */
+export function statusNormalizado(status) {
+  return status === "recebido" ? "pendente" : String(status || "");
+}
+
+/** Mensagem de resumo que o cardápio abre no WhatsApp do cliente ("*PEDIDO PED-123*"). */
+export function pedidoDaMensagem(texto) {
+  const m = String(texto || "").match(/\bPEDIDO\s+\*?([A-Z]{2,6}-[A-Za-z0-9-]{2,30})\*?/);
+  return m ? m[1] : null;
+}
+
+export function textoPedidoConfirmado({ pedido, loja }) {
+  const rotulo = ROTULO_STATUS[pedido?.status] || pedido?.status || "recebido";
+  return [
+    `✅ *${loja?.nome || "A loja"}* já registrou seu pedido *${rotuloPedido(pedido)}*.`,
+    `Situação agora: *${rotulo}*.`,
+    "",
+    "Vou te avisando por aqui a cada etapa. Para falar com alguém da equipe, responda *3*.",
+  ].join("\n");
+}
+
+export function linkCardapio(origem, prefixo, codigo = "") {
   const base = String(origem || "https://pedidoprime.com.br").replace(/\/+$/, "");
-  return `${base}/cardapio?e=${encodeURIComponent(String(prefixo || ""))}`;
+  const p = String(prefixo || "");
+  // Link curto da conversa (/c/<PREFIXO>/<código>): sabemos quando o cliente abre.
+  if (codigo && /^[A-Za-z0-9_-]{1,20}$/.test(p) && /^[A-Za-z0-9]{6,16}$/.test(codigo)) return `${base}/c/${p}/${codigo}`;
+  return `${base}/cardapio?e=${encodeURIComponent(p)}`;
+}
+
+/** Código aleatório do link curto (8 letras/números, sem caracteres ambíguos). */
+export function novoCodigoLink(aleatorio = () => Math.random()) {
+  const alfabeto = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let c = "";
+  for (let i = 0; i < 8; i += 1) c += alfabeto[Math.floor(aleatorio() * alfabeto.length) % alfabeto.length];
+  return c;
 }
 
 export function textoBoasVindas({ loja, link, mensagem, comIa }) {
@@ -129,6 +218,7 @@ export function textoBoasVindas({ loja, link, mensagem, comIa }) {
 
 export const ROTULO_STATUS = {
   pendente: "Recebido — aguardando preparo",
+  recebido: "Recebido — aguardando preparo",
   preparando: "Em preparo",
   finalizado: "Pronto",
   entregue: "Entregue",
@@ -146,7 +236,7 @@ function tipoEntrega(mesa) {
 export function textoStatusPedidos(pedidos) {
   const lista = (Array.isArray(pedidos) ? pedidos : []).filter(Boolean).slice(0, 3);
   if (!lista.length) return "Não encontrei pedidos recentes neste número. Se pediu por outro telefone, me envie o número do pedido.";
-  return ["*Seus pedidos recentes:*", ...lista.map((p) => `• Pedido *${p.id}* — ${ROTULO_STATUS[p.status] || p.status}${p.status_pagamento === "pago" ? " · pago" : ""}`)].join("\n");
+  return ["*Seus pedidos recentes:*", ...lista.map((p) => `• Pedido *${rotuloPedido(p)}* — ${ROTULO_STATUS[p.status] || p.status}${p.status_pagamento === "pago" ? " · pago" : ""}`)].join("\n");
 }
 
 /** Total do pedido a partir dos itens gravados (mesma base do cupom). */
@@ -155,42 +245,127 @@ export function totalItens(itens) {
 }
 
 /**
+ * Mensagens automáticas de status — textos padrão, editáveis por loja
+ * (tab_whatsapp_config.modelos, migration 243). Marcadores aceitos:
+ * {cliente} {pedido} {loja} {total} {itens} {motivo}. Linha que ficar só
+ * com um marcador vazio ({itens}/{total}/{motivo}) é removida.
+ */
+export const MODELOS_AVISO = Object.freeze([
+  { chave: "pendente", rotulo: "Pedido recebido",
+    padrao: "✅ *{loja}* recebeu seu pedido *{pedido}*.\n\n{itens}\n\n{total}\n\nVou te avisando por aqui a cada etapa." },
+  { chave: "preparando", rotulo: "Em preparo",
+    padrao: "👨‍🍳 Seu pedido *{pedido}* está em preparo." },
+  { chave: "pronto_entrega", rotulo: "Pronto · entrega",
+    padrao: "🛵 Seu pedido *{pedido}* está pronto e vai sair para entrega." },
+  { chave: "pronto_retirada", rotulo: "Pronto · retirada",
+    padrao: "🛍️ Seu pedido *{pedido}* está pronto para retirada no balcão." },
+  { chave: "pronto_local", rotulo: "Pronto · consumo no local",
+    padrao: "🍽️ Seu pedido *{pedido}* está pronto!" },
+  { chave: "entregue", rotulo: "Entregue",
+    padrao: "🙌 Pedido *{pedido}* entregue. Obrigado pela preferência — bom apetite!" },
+  { chave: "cancelado", rotulo: "Cancelado",
+    padrao: "❌ Seu pedido *{pedido}* foi cancelado.\n{motivo}\nSe precisar, responda esta mensagem." },
+  { chave: "pagamento_pendente", rotulo: "Pagamento pendente (pedido pronto, ainda não pago)",
+    padrao: "Oi, {cliente}! 😊 Seu pedido *{pedido}* já está pronto.\nSó falta confirmar o pagamento de *{valor}*{forma}.\nAssim que o pagamento for confirmado, liberamos seu pedido. Qualquer dúvida, é só responder aqui." },
+]);
+export const MARCADORES_AVISO = ["{cliente}", "{pedido}", "{loja}", "{total}", "{valor}", "{forma}", "{itens}", "{motivo}"];
+
+/** Retirada/entrega ainda não paga: só pode ser liberada depois do pagamento. */
+export function pedidoAguardandoPagamento(pedido) {
+  const tipo = tipoEntrega(pedido?.mesa);
+  return (tipo === "entrega" || tipo === "retirada") && pedido?.status_pagamento !== "pago";
+}
+
+/** Linha amigável acrescentada ao aviso de "pronto" quando ainda falta pagar. */
+export function linhaPagamentoPendente(pedido) {
+  const total = totalItens(pedido?.itens);
+  const forma = String(pedido?.pagamento_forma || "").trim();
+  return `💳 Falta só confirmar o pagamento${total > 0 ? ` de *${brl(total)}*` : ""}${forma ? ` (${forma})` : ""}. Assim que confirmar, liberamos seu pedido.`;
+}
+
+/** Chave do modelo para o status + modalidade do pedido (null = sem aviso). */
+export function chaveAviso(status, mesa) {
+  const tipo = tipoEntrega(mesa);
+  if (tipo === "mesa") return null;
+  if (status === "finalizado") return `pronto_${tipo}`;
+  const st = statusNormalizado(status);
+  return ["pendente", "preparando", "entregue", "cancelado"].includes(st) ? st : null;
+}
+
+export function aplicarModelo(modelo, valores) {
+  const linhas = String(modelo || "").split("\n").filter((linha) => {
+    const t = linha.trim();
+    return !["{itens}", "{total}", "{motivo}"].some((m) => t === m && !valores[m.slice(1, -1)]);
+  });
+  return linhas.join("\n")
+    .replace(/\{(cliente|pedido|loja|total|valor|forma|itens|motivo)\}/g, (_, k) => String(valores[k] ?? ""))
+    .replace(/Oi, !/g, "Oi!")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/**
  * Aviso automático de mudança de status. Retorna null quando o status
  * não gera aviso (ex.: mesa — o cliente está na loja).
  */
-export function textoAvisoStatus({ status, pedido, loja }) {
-  const id = pedido?.id || "";
-  const nomeLoja = loja?.nome || "a loja";
-  const tipo = tipoEntrega(pedido?.mesa);
-  if (tipo === "mesa") return null;
-  switch (status) {
-    case "pendente": {
-      const itens = (Array.isArray(pedido?.itens) ? pedido.itens : []).slice(0, 15)
-        .map((i) => `• ${Number(i?.quantity) || 1}x ${i?.name || "Item"}`);
-      const total = totalItens(pedido?.itens);
-      return [
-        `✅ *${nomeLoja}* recebeu seu pedido *${id}*.`,
-        ...(itens.length ? ["", ...itens] : []),
-        ...(total > 0 ? ["", `Total: *${brl(total)}*`] : []),
-        "",
-        "Vou te avisando por aqui a cada etapa.",
-      ].join("\n");
-    }
-    case "preparando":
-      return `👨‍🍳 Seu pedido *${id}* está em preparo.`;
-    case "finalizado":
-      if (tipo === "entrega") return `🛵 Seu pedido *${id}* está pronto e vai sair para entrega.`;
-      if (tipo === "retirada") return `🛍️ Seu pedido *${id}* está pronto para retirada no balcão.`;
-      return `🍽️ Seu pedido *${id}* está pronto!`;
-    case "entregue":
-      return `🙌 Pedido *${id}* entregue. Obrigado pela preferência — bom apetite!`;
-    case "cancelado": {
-      const motivo = String(pedido?.motivo_cancelamento || "").trim();
-      return `❌ Seu pedido *${id}* foi cancelado.${motivo ? `\nMotivo: ${motivo}` : ""}\nSe precisar, responda esta mensagem.`;
-    }
-    default:
-      return null;
+function valoresDoPedido(pedido, loja) {
+  const total = totalItens(pedido?.itens);
+  const motivo = String(pedido?.motivo_cancelamento || "").trim();
+  const forma = String(pedido?.pagamento_forma || "").trim();
+  return {
+    cliente: String(pedido?.cliente || "").trim().split(/\s+/)[0] || "",
+    pedido: rotuloPedido(pedido),
+    loja: loja?.nome || "a loja",
+    itens: (Array.isArray(pedido?.itens) ? pedido.itens : []).slice(0, 15)
+      .map((i) => `• ${Number(i?.quantity) || 1}x ${i?.name || "Item"}`).join("\n"),
+    total: total > 0 ? `Total: *${brl(total)}*` : "",
+    valor: total > 0 ? brl(total) : "seu pedido",
+    forma: forma ? ` (${forma})` : "",
+    motivo: motivo ? `Motivo: ${motivo}` : "",
+  };
+}
+
+export function textoAvisoStatus({ status, pedido, loja, modelos = {} }) {
+  const chave = chaveAviso(status, pedido?.mesa);
+  if (!chave) return null;
+  const padrao = MODELOS_AVISO.find((m) => m.chave === chave)?.padrao || "";
+  const personalizado = String(modelos?.[chave] || "").trim();
+  const texto = aplicarModelo(personalizado || padrao, valoresDoPedido(pedido, loja));
+  // Pronto (retirada/entrega) ainda sem pagamento: já avisa, com carinho, que falta pagar.
+  if ((chave === "pronto_entrega" || chave === "pronto_retirada") && pedidoAguardandoPagamento(pedido)) {
+    return `${texto}\n\n${linhaPagamentoPendente(pedido)}`;
   }
+  return texto;
+}
+
+/** Lembrete amigável quando a equipe tenta liberar um pedido ainda não pago. */
+export function textoLembretePagamento({ pedido, loja, modelos = {} }) {
+  const personalizado = String(modelos?.pagamento_pendente || "").trim();
+  const padrao = MODELOS_AVISO.find((m) => m.chave === "pagamento_pendente").padrao;
+  return aplicarModelo(personalizado || padrao, valoresDoPedido(pedido, loja));
+}
+
+/** Resumo de uma linha para a lista de conversas do atendimento. */
+export function previaMensagem(texto, max = 90) {
+  const t = String(texto || "").replace(/\s+/g, " ").trim();
+  return t.length > max ? `${t.slice(0, max - 1)}…` : t;
+}
+
+/** Valida/limpa o que o painel manda salvar (modelos e respostas rápidas). */
+export function limparModelos(entrada) {
+  const out = {};
+  for (const { chave } of MODELOS_AVISO) {
+    const v = String(entrada?.[chave] ?? "").trim().slice(0, 1000);
+    if (v) out[chave] = v;
+  }
+  return out;
+}
+
+export function limparRespostasRapidas(lista) {
+  return (Array.isArray(lista) ? lista : [])
+    .map((r) => ({ titulo: String(r?.titulo || "").trim().slice(0, 40), texto: String(r?.texto || "").trim().slice(0, 1000) }))
+    .filter((r) => r.titulo && r.texto)
+    .slice(0, 30);
 }
 
 /** Histórico curto para a IA (só texto; expira após horas sem conversa). */

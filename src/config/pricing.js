@@ -28,7 +28,7 @@ export const planosPedidoPrime = [
       "Tudo do plano Start", "Pedido por tablet na mesa", "Pedido por QR Code na comanda",
       "Controle de mesas", "Controle de comandas", "Envio do pedido para a cozinha",
       "Painel da cozinha", "Acompanhamento do pedido pelo cliente", "Solicitação de conta pela mesa",
-      "Personalização com a identidade do estabelecimento", "Suporte prioritário",
+      "Personalização com a identidade do estabelecimento", "Copiloto de gestão (IA)", "Suporte prioritário",
     ],
     obs: "O tablet deve ser adquirido pelo estabelecimento. O equipamento não está incluso no valor do plano.",
     indicado: "Restaurantes, pizzarias, hamburguerias, bares e cafeterias com atendimento presencial.",

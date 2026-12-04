@@ -30,12 +30,14 @@ export const MODULOS_LABEL = {
   "controle-acessos": "Controle de Acessos",
   chamados: "Chamados de Mesa",
   setores: "Setores de Cozinha",
+  whatsapp: "Atendimento WhatsApp",
+  copiloto: "Copiloto IA", // migration 238 — a partir do plano Profissional
 };
 
 // Fallback offline: módulos liberados por plano (espelha o seed do banco).
 // Usado apenas quando o vínculo plano×módulo do banco não estiver disponível.
-const MOD_START = ["dashboard", "products", "categorias", "cardapioext", "pagamento", "users", "config", "minhaempresa"];
-const MOD_PROF  = [...MOD_START, "relatorios", "crm", "mesas", "comandas", "tablet", "kitchen", "panel", "cashier", "cargos", "access", "link"];
+const MOD_START = ["dashboard", "products", "categorias", "cardapioext", "pagamento", "users", "config", "minhaempresa", "whatsapp"];
+const MOD_PROF  = [...MOD_START, "relatorios", "crm", "mesas", "comandas", "tablet", "kitchen", "panel", "cashier", "cargos", "access", "link", "copiloto"];
 const MOD_PRIME = [...MOD_PROF, "promocoes", "caixa", "fidelidade", "destaque"];
 export const PLANO_MODULOS_FALLBACK = {
   start: MOD_START,
@@ -60,8 +62,12 @@ export function modulosDoPlano(plano, planoModulos = []) {
   return fb === undefined ? null : fb;
 }
 
+// Telas que pertencem a um módulo com outro slug (mesma liberação de plano).
+export const MODULO_DA_TELA = { "whatsapp-config": "whatsapp" };
+
 // Pode acessar um módulo? PERMISSIVO por padrão.
-export function canAccessModule(slug, ctx = {}) {
+export function canAccessModule(slugTela, ctx = {}) {
+  const slug = MODULO_DA_TELA[slugTela] || slugTela;
   if (!BLOQUEIO_PLANO_ATIVO) return true;                 // flag desligada: nunca bloqueia
   if (MODULOS_SEMPRE_LIVRES.includes(slug)) return true;  // essenciais sempre livres
   const { assinatura, plano, planoModulos, isSuperAdmin } = ctx;

@@ -100,11 +100,14 @@ import {
   podeMontarPainelCozinha,
 } from "./lib/lojaContextoStorage";
 import { statusAssinatura, getCurrentCompanyPlan, modulosDoPlano, MODULOS_LABEL, canAccessModule, getBlockedModuleMessage, bloqueioAcessoEmpresa, avisoPagamentoPendente } from "./lib/plans";
+import { usePreferenciasMenu } from "./lib/menuLateralPreferencias";
+import { numeroPedido, pedidoDoWhatsapp } from "./lib/numeroPedido";
+import SeloWhatsapp from "./components/orders/SeloWhatsapp";
+import { SidebarTrilho } from "./components/admin/MenuLateral";
 import {
   ACESSO_COZINHA, ADMIN_COZINHA_NAV, aoAcionarCozinhaAdmin, decidirAcessoCozinhaAdmin,
   filtrarBuscaTelas, montarContextoPlanoCozinha, montarSecoesBuscaAdmin, resolverRotaAdminCozinha,
 } from "./lib/adminCozinhaNav";
-import { ADMIN_VERSOES_NAV } from "./lib/adminVersionsNav";
 import {
   aplicarEscritaHistorico,
   classificarPathname,
@@ -129,7 +132,9 @@ import { mensagemErroAcesso } from "./login/authMessages";
 import UsuarioFormModal from "./components/admin/usuarios/UsuarioFormModal";
 import { acessosIniciaisDoPerfil } from "./lib/usuarioForm";
 import { numeroWhatsAppValido } from "./lib/whatsappPedido";
-import WhatsAppAutomaticoPainel from "./components/admin/WhatsAppAutomaticoPainel";
+import WhatsAppConfigAdmin from "./pages/admin/WhatsAppConfigAdmin";
+import { whatsappAutomaticoApi } from "./lib/whatsappAutomatico";
+import { useNaoLidasWhatsapp } from "./hooks/useNaoLidasWhatsapp";
 import LoginPage from "./login/LoginPage";
 import TelaManutencao from "./components/TelaManutencao";
 import { useStatusSistema } from "./hooks/useStatusSistema";
@@ -149,7 +154,6 @@ import { agruparVisitas, ajustePedido, taxaPedido, totalPedido, intervaloPeriodo
 import { baixarCsv, escHtml } from "./lib/relatorios/exportacao.js";
 import FiltroPeriodo from "./components/FiltroPeriodo.jsx";
 import { rotuloPeriodoSelecionado } from "./lib/periodos.js";
-import ControleAtualizacaoAdmin from "./pages/admin/ControleAtualizacaoAdmin";
 import LojaCadastroModal from "./components/admin/loja/LojaCadastroModal";
 import { normalizarFuncionamento, gradeDoCanal, avaliarFuncionamentoLoja } from "./lib/horarioFuncionamentoService";
 import { useUserSessionHeartbeat } from "./hooks/useUserSessionHeartbeat";
@@ -183,10 +187,11 @@ import TabletMobileCartBar from "./components/tablet/TabletMobileCartBar";
 import TabletOrderTrackingDrawer from "./components/tablet/TabletOrderTrackingDrawer";
 import PainelDetalhe from "./components/ModalCentral.jsx";
 import { marcarCargaInicial } from "./lib/tempoReal.js";
+import { sessaoEntreAbas } from "./lib/sessaoEntreAbas.js";
 import preguicoso from "./components/preguicoso.jsx";
 import FallbackPainel from "./components/FallbackPainel.jsx";
 import SeletorDiasSemana from "./components/common/SeletorDiasSemana.jsx";
-import { CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, History, Unlock, Smartphone, Globe, Trash2, RefreshCw, Pencil, Scale, Compass, Monitor, Shuffle } from "lucide-react";
+import { CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, History, Unlock, Smartphone, Globe, Trash2, RefreshCw, Pencil, Scale, Compass, Monitor, Shuffle, PanelLeftClose } from "lucide-react";
 
 export const fallbackImage = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80";
 
@@ -199,6 +204,7 @@ const ImpressoesCozinhaAdmin = React.lazy(() => import("./pages/admin/Impressoes
 const SetorImpressorasAdmin = React.lazy(() => import("./pages/admin/SetorImpressorasAdmin"));
 const ControleAcessosAdmin = React.lazy(() => import("./pages/admin/ControleAcessosAdmin"));
 const LandingAnalyticsAdmin = React.lazy(() => import("./pages/admin/LandingAnalyticsAdmin"));
+const AtendimentoWhatsAppAdmin = React.lazy(() => import("./pages/admin/AtendimentoWhatsAppAdmin"));
 const DashboardGerencial = React.lazy(() => import("./pages/admin/DashboardGerencial"));
 const RelatorioVisaoGeral = React.lazy(() => import("./pages/admin/relatorios/RelatorioVisaoGeral.jsx"));
 const RelatorioVendas = React.lazy(() => import("./pages/admin/relatorios/RelatorioVendas.jsx"));
@@ -594,7 +600,7 @@ function ehDominioProducao() {
 
 // Seções do admin exclusivas do administrador geral (superAdmin) — acesso
 // direto por URL também cai no dashboard para quem não é superAdmin.
-const SECOES_SUPERADMIN = ["controle-acessos", "audiencia-landing", "atualizar-producao", "monitoramento-banco", "licencas", "central-fiscal", "lojas", "auditoria", "ambientes", "manutencao", "controle-atualizacao"];
+const SECOES_SUPERADMIN = ["controle-acessos", "audiencia-landing", "atualizar-producao", "monitoramento-banco", "licencas", "central-fiscal", "lojas", "auditoria", "ambientes", "manutencao"];
 
 // IDs reservados de acesso operacional (Central Operacional / Operação Mobile)
 const OP_MODULOS = [
@@ -2110,6 +2116,8 @@ export default function RestaurantePedidoApp() {
       if (usandoSupabaseAuth()) {
         try { await logoutSupabaseAuth(); } catch { /* ignore */ }
       }
+      // Sair numa aba desloga todas as abas do sistema neste navegador.
+      sessaoEntreAbas().avisarSaida();
       setTableNumber("");
       setLoginForm({ email: "", password: "" });
       setAdminSection("dashboard");
@@ -5776,6 +5784,15 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
 //  (pedido atrasado, observações, aviso de pagamento).
 // ════════════════════════════════════════════════════════════
 const KDS_ATRASO_MIN = 20; // minutos sem finalizar → pedido atrasado
+const KDS_ALERTA_MIN = 10; // a partir daqui o cronômetro já avisa (laranja claro)
+const KDS_NOVO_MIN = 2;    // pedido que acabou de chegar ganha o selo "Novo"
+const kdsChaveSetor = (lojaId) => `pp-cozinha-setor:${lojaId ?? "geral"}`;
+function kdsLerSetorSalvo(lojaId) {
+  try { const v = window.localStorage.getItem(kdsChaveSetor(lojaId)); return v ? JSON.parse(v) : null; } catch { return null; }
+}
+function kdsSalvarSetor(lojaId, setorId) {
+  try { if (setorId == null) window.localStorage.removeItem(kdsChaveSetor(lojaId)); else window.localStorage.setItem(kdsChaveSetor(lojaId), JSON.stringify(setorId)); } catch { /* armazenamento indisponível */ }
+}
 
 const kitchenCols = [
   { key: "received",  label: "Na fila",    vazio: "Nenhum pedido na fila" },
@@ -5793,7 +5810,7 @@ function kdsTipoPedido(o) {
 }
 
 function KdsIconeTipo({ tipo }) {
-  const p = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
+  const p = { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
   if (tipo === "entrega") return <svg {...p}><circle cx="5.5" cy="17.5" r="3" /><circle cx="18.5" cy="17.5" r="3" /><path d="M15 6h2l3.5 11.5M5.5 17.5 9 10h6l-3 7.5" /></svg>;
   if (tipo === "retirada" || tipo === "externo") return <svg {...p}><path d="M6 7h12l-1 13H7L6 7Z" /><path d="M9 7a3 3 0 0 1 6 0" /></svg>;
   return <svg {...p}><path d="M3 10h18M5 10v9M19 10v9M8 6h8" /></svg>;
@@ -5802,19 +5819,31 @@ function KdsIconeTipo({ tipo }) {
 function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entregandoId = null, statusAtualizandoIds = null, cancelarPedido, currentUser, lojaInfo, setores = [], produtos = [], setorInicial = null }) {
   const [cancelando, setCancelando] = useState(null); // pedido a cancelar
   const [avisoPagamentoPendente, setAvisoPagamentoPendente] = useState(null); // pedido bloqueado por falta de pagamento (Retirada/Entrega)
-  const [setorFiltro, setSetorFiltro] = useState(setorInicial); // null = todos
+  // null = todos. Sem setor vindo da tela de Setores, usa o último escolhido neste aparelho.
+  const [setorFiltro, setSetorFiltroState] = useState(() => setorInicial ?? kdsLerSetorSalvo(lojaInfo?.id));
+  const setSetorFiltro = (id) => { setSetorFiltroState(id); kdsSalvarSetor(lojaInfo?.id, id); };
+  const [telaCheia, setTelaCheia] = useState(false);
   const [colunaMobile, setColunaMobile] = useState("received"); // celular: uma coluna por vez
   // "Filtrar cozinha" (vindo da tela de Setores) define o setor inicial
-  useEffect(() => { if (setorInicial != null) setSetorFiltro(setorInicial); }, [setorInicial]);
+  useEffect(() => { if (setorInicial != null) setSetorFiltroState(setorInicial); }, [setorInicial]);
+  useEffect(() => {
+    const aoMudar = () => setTelaCheia(!!(document.fullscreenElement || document.webkitFullscreenElement));
+    document.addEventListener("fullscreenchange", aoMudar);
+    document.addEventListener("webkitfullscreenchange", aoMudar);
+    return () => { document.removeEventListener("fullscreenchange", aoMudar); document.removeEventListener("webkitfullscreenchange", aoMudar); };
+  }, []);
   // Mapa nome do produto → setor (itens do pedido referenciam por nome)
   const setorDoProduto = useMemo(() => { const m = {}; produtos.forEach((p) => { if (p.setorId) m[p.name] = p.setorId; }); return m; }, [produtos]);
   const setoresAtivos = setores.filter((s) => s.ativo !== false);
+  // Setor salvo que não existe mais (ou ainda não carregou) não esconde pedidos
+  const setorAtual = setorFiltro != null && setoresAtivos.some((s) => s.id === setorFiltro) ? setorFiltro : null;
+  const nomeSetorAtual = setoresAtivos.find((s) => s.id === setorAtual)?.nome || "";
   // Aplica o filtro de setor sobre as colunas já agrupadas (sem alterar a lógica original)
-  const pedidoNoSetor = (o) => setorFiltro == null || (o.items || []).some((it) => setorDoProduto[it.name] === setorFiltro);
+  const pedidoNoSetor = (o) => setorAtual == null || (o.items || []).some((it) => setorDoProduto[it.name] === setorAtual);
   const grouped = useMemo(() => {
-    if (setorFiltro == null) return groupedOrders;
+    if (setorAtual == null) return groupedOrders;
     const out = {}; for (const k of Object.keys(groupedOrders || {})) out[k] = (groupedOrders[k] || []).filter(pedidoNoSetor); return out;
-  }, [groupedOrders, setorFiltro, setorDoProduto]);
+  }, [groupedOrders, setorAtual, setorDoProduto]);
   groupedOrders = grouped;
   // Relógio: "agora" em estado (atualiza o relógio e os cronômetros dos cards)
   const [agoraMs, setAgoraMs] = useState(() => Date.now());
@@ -5843,9 +5872,15 @@ function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entrega
     const alterando = statusAtualizandoIds?.has(order.id);
     const aguardandoPagamento = pedidoAguardandoPagamento(order);
     const titulo = tipo === "mesa" ? order.table || "Balcão" : tipo === "entrega" ? "Entrega" : tipo === "retirada" ? "Retirada" : (order.table || "Externo");
-    const numeroCurto = order.numero != null ? `#${order.numero}` : null;
-    const ehWhatsapp = String(order.origem || "").toLowerCase() === "whatsapp";
-    const btnPrincipal = "flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-semibold transition duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
+    const numeroCurto = order.numero ? numeroPedido(order) : null; // pedido antigo (sem nº curto) não mostra o id longo
+    const ehWhatsapp = pedidoDoWhatsapp(order);
+    const alerta = !atrasado && minutos != null && minutos >= KDS_ALERTA_MIN && (order.status === "received" || order.status === "preparing");
+    const novo = order.status === "received" && minutos != null && minutos < KDS_NOVO_MIN;
+    // Com setor escolhido, o card mostra só os itens desse setor (o resto vira um aviso)
+    const todosItens = order.items || [];
+    const itens = setorAtual == null ? todosItens : todosItens.filter((it) => setorDoProduto[it.name] === setorAtual);
+    const outrosItens = todosItens.length - itens.length;
+    const btnPrincipal = "flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
     const btnPetroleo = `${btnPrincipal} bg-[#012E46] text-white hover:bg-[#023F5F]`;
 
     return (
@@ -5854,47 +5889,50 @@ function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entrega
         <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 ${atrasado ? "bg-[#F38525]" : order.status === "ready" ? "bg-[#012E46]" : "bg-[#012E46]/15"}`} />
 
         {/* Topo: onde vai + número · cronômetro */}
-        <header className="flex items-start justify-between gap-3 py-3 pl-5 pr-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 text-[#012E46]">
-              <KdsIconeTipo tipo={tipo} />
-              <h3 className="truncate text-xl font-semibold leading-tight">{titulo}</h3>
-              {numeroCurto && <span className="shrink-0 text-xl font-semibold leading-tight text-[#012E46]/55 tabular-nums">{numeroCurto}</span>}
+        <header className="flex items-start justify-between gap-2 py-2.5 pl-4 pr-2">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start gap-1.5 text-[#012E46]">
+              <span className="mt-0.5 shrink-0"><KdsIconeTipo tipo={tipo} /></span>
+              <h3 className="min-w-0 break-words text-[15px] font-semibold leading-snug">
+                {titulo}{numeroCurto && <span className="ml-1.5 whitespace-nowrap tabular-nums text-[#012E46]/55">{numeroCurto}</span>}
+              </h3>
             </div>
-            <p className="mt-0.5 truncate text-[13px] text-[#52606D]">
-              {order.command}{ehWhatsapp && <span className="ml-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#012E46]">· WhatsApp</span>}
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 break-all text-[12px] text-[#52606D]">
+              <span>{order.command}</span>
+              {ehWhatsapp && <SeloWhatsapp />}
+              {novo && <span className="rounded-full bg-[#FFF4E5] px-1.5 py-px text-[10px] font-semibold uppercase tracking-wider text-[#012E46] ring-1 ring-[#F38525]/50">Novo</span>}
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-0.5">
             {minutos != null && (
               <span title={`Entrou às ${order.createdAt || ""}`}
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold tabular-nums ${atrasado ? "bg-[#F38525] text-[#012E46]" : "bg-[#012E46]/[0.07] text-[#012E46]"}`}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M10 2h4" /></svg>
+                className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[12px] font-semibold tabular-nums ${atrasado ? "bg-[#F38525] text-[#012E46]" : alerta ? "bg-[#FFF4E5] text-[#012E46] ring-1 ring-[#F38525]/60" : "bg-[#012E46]/[0.07] text-[#012E46]"}`}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M10 2h4" /></svg>
                 {minutos} min
               </span>
             )}
             {order.status !== "delivered" && (
               <button type="button" onClick={() => setCancelando(order)} aria-label={`Cancelar pedido ${numeroCurto || order.command || ""}`} title="Cancelar pedido"
-                className="flex h-10 w-10 items-center justify-center rounded-full text-[#7B8794] transition hover:bg-[#012E46]/[0.06] hover:text-[#012E46]">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M18 6 6 18M6 6l12 12" /></svg>
+                className="flex h-9 w-9 items-center justify-center rounded-full text-[#7B8794] transition hover:bg-[#012E46]/[0.06] hover:text-[#012E46]">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M18 6 6 18M6 6l12 12" /></svg>
               </button>
             )}
           </div>
         </header>
 
         {/* Itens */}
-        <ul className="space-y-2 border-t border-[#012E46]/[0.08] py-3 pl-5 pr-4">
-          {order.items.map((item, idx) => {
+        <ul className="space-y-2 border-t border-[#012E46]/[0.08] py-2.5 pl-4 pr-3">
+          {itens.map((item, idx) => {
             const sem = item.removedIngredients?.length ? item.removedIngredients.join(", ") : "";
             const mais = item.extraIngredients?.length ? item.extraIngredients.join(", ") : "";
             const temDetalhe = sem || mais || item.observation;
             return (
-              <li key={`${order.id}-${idx}`} className="flex gap-3">
-                <span className="flex h-8 min-w-[2rem] shrink-0 items-center justify-center rounded-lg bg-[#012E46] px-1.5 text-[15px] font-semibold tabular-nums text-white">{item.quantity}</span>
-                <div className="min-w-0 flex-1 pt-0.5">
-                  <p className="break-words text-base font-semibold leading-snug text-[#012E46] lg:text-[17px]">{item.name}</p>
+              <li key={`${order.id}-${idx}`} className="flex gap-2.5">
+                <span className="flex h-6 min-w-[1.5rem] shrink-0 items-center justify-center rounded-md bg-[#012E46] px-1 text-[12px] font-semibold tabular-nums text-white">{item.quantity}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="break-words text-sm font-semibold leading-6 text-[#012E46]">{item.name}</p>
                   {temDetalhe && (
-                    <div className="mt-1 space-y-0.5 rounded-lg border-l-[3px] border-[#F38525] bg-[#FFF4E5] px-2.5 py-1.5 text-sm leading-snug text-[#012E46]">
+                    <div className="mt-1 space-y-0.5 break-words rounded-md border-l-[3px] border-[#F38525] bg-[#FFF4E5] px-2 py-1 text-[12px] leading-snug text-[#012E46]">
                       {sem && <p><span className="font-semibold">Sem:</span> {sem}</p>}
                       {mais && <p><span className="font-semibold">Adicionar:</span> {mais}</p>}
                       {item.observation && <p><span className="font-semibold">Obs.:</span> {item.observation}</p>}
@@ -5904,13 +5942,16 @@ function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entrega
               </li>
             );
           })}
+          {outrosItens > 0 && (
+            <li className="pl-[34px] text-[11px] font-medium text-[#7B8794]">+ {outrosItens} {outrosItens > 1 ? "itens" : "item"} de outros setores</li>
+          )}
         </ul>
 
         {/* Ação (uma principal por etapa) */}
-        <footer className="space-y-2 border-t border-[#012E46]/[0.08] px-4 py-3">
+        <footer className="space-y-2 border-t border-[#012E46]/[0.08] px-3 py-2.5">
           {aguardandoPagamento && (
-            <p className="flex items-center gap-1.5 text-[12px] font-semibold text-[#012E46]">
-              <span className="h-2 w-2 rounded-full bg-[#F38525]" aria-hidden /> Aguardando pagamento no caixa
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#012E46]">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[#F38525]" aria-hidden /> Aguardando pagamento no caixa
             </p>
           )}
           {order.status === "received" && (
@@ -5919,21 +5960,30 @@ function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entrega
                 {alterando ? "Alterando…" : "Iniciar preparo"}
               </button>
               <button type="button" onClick={() => updateOrderStatus(order.id, "ready")} disabled={alterando}
-                className="min-h-[52px] rounded-2xl border border-[#012E46]/20 bg-white px-4 text-[15px] font-semibold text-[#012E46] transition hover:bg-[#012E46]/[0.05] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50">
+                className="min-h-[44px] rounded-xl border border-[#012E46]/20 bg-white px-3 text-sm font-semibold text-[#012E46] transition hover:bg-[#012E46]/[0.05] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50">
                 Pronto
               </button>
             </div>
           )}
           {order.status === "preparing" && (
             <button type="button" onClick={() => updateOrderStatus(order.id, "ready")} disabled={alterando} className={`${btnPetroleo} w-full`}>
-              {alterando ? "Alterando…" : (<><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m5 12 5 5L20 7" /></svg>Marcar pronto</>)}
+              {alterando ? "Alterando…" : (<><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m5 12 5 5L20 7" /></svg>Marcar pronto</>)}
             </button>
           )}
           {order.status === "ready" && (
             <button type="button"
               onClick={async () => {
                 const r = await marcarEntregue(order.id);
-                if (r?.blocked && r.motivo === "pagamento") setAvisoPagamentoPendente(r.pedido || order);
+                if (r?.blocked && r.motivo === "pagamento") {
+                  const ped = r.pedido || order;
+                  setAvisoPagamentoPendente({ ...ped, whatsapp: lojaInfo?.id ? "enviando" : null });
+                  // Avisa o cliente pelo WhatsApp da loja (se conectado), com no máximo 1 lembrete a cada 15 min.
+                  if (lojaInfo?.id) {
+                    whatsappAutomaticoApi.lembrarPagamento(lojaInfo.id, ped.id)
+                      .then((res) => setAvisoPagamentoPendente((cur) => (cur?.id === ped.id ? { ...cur, whatsapp: res?.enviado ? "enviado" : res?.jaAvisado ? "recente" : null } : cur)))
+                      .catch(() => setAvisoPagamentoPendente((cur) => (cur?.id === ped.id ? { ...cur, whatsapp: null } : cur)));
+                  }
+                }
               }}
               disabled={entregandoId === order.id}
               className={aguardandoPagamento
@@ -5951,36 +6001,43 @@ function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entrega
     <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-[#012E46]" style={{ paddingTop: "calc(env(safe-area-inset-top) + 24px)" }}>
 
       {/* ── Cabeçalho petróleo ─────────────────────────────── */}
-      <header className="flex shrink-0 items-center justify-between gap-3 px-4 pb-3 pt-1 text-white sm:px-6">
-        <div className="flex min-w-0 items-center gap-3">
-          <LogoPP size={34} />
+      <header className="flex shrink-0 items-center justify-between gap-3 px-4 pb-2.5 pt-1 text-white sm:px-6">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <LogoPP size={30} />
           <div className="min-w-0">
-            <p className="truncate text-lg font-semibold leading-tight">Cozinha{lojaInfo && <span className="ml-1.5 text-sm font-medium text-white/70">· {lojaInfo.nome}</span>}</p>
-            {currentUser?.name && <p className="truncate text-[12px] text-white/60">{currentUser.name}</p>}
+            <p className="break-words text-base font-semibold leading-tight">Cozinha{lojaInfo && <span className="ml-1.5 text-[13px] font-medium text-white/70">· {lojaInfo.nome}</span>}</p>
+            <p className="break-words text-[11px] text-white/60">{[currentUser?.name, nomeSetorAtual && `Setor: ${nomeSetorAtual}`].filter(Boolean).join(" · ")}</p>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-2">
           {totalAtrasados > 0 && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F38525] px-3 py-1.5 text-sm font-semibold text-[#012E46]" role="status">
+            <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[#F38525] px-2.5 py-1 text-[12px] font-semibold text-[#012E46]" role="status">
               {totalAtrasados} atrasado{totalAtrasados > 1 ? "s" : ""}
             </span>
           )}
-          <p className="text-2xl font-semibold tabular-nums">{hora}</p>
+          <p className="text-lg font-semibold tabular-nums">{hora}</p>
+          <button type="button" onClick={() => (telaCheia ? sairTelaCheia() : entrarTelaCheia())}
+            aria-label={telaCheia ? "Sair da tela cheia" : "Tela cheia"} title={telaCheia ? "Sair da tela cheia" : "Tela cheia (TV)"}
+            className="hidden h-9 w-9 items-center justify-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white md:flex">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              {telaCheia ? <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /> : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />}
+            </svg>
+          </button>
         </div>
       </header>
 
       {/* ── Área de pedidos ──────────────────────────────────── */}
-      <div className="flex min-h-0 flex-1 flex-col rounded-t-[28px] bg-[#F2F5F7]">
+      <div className="flex min-h-0 flex-1 flex-col rounded-t-[24px] bg-[#F2F5F7]">
 
         {/* Barra: setores (se houver) + abas no celular */}
         <div className="shrink-0 space-y-2 px-3 pt-3 sm:px-5">
           {setoresAtivos.length > 0 && (
-            <div className="scrollbar-none flex items-center gap-2 overflow-x-auto" role="group" aria-label="Filtrar por setor">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2" role="group" aria-label="Filtrar por setor">
               {[{ id: null, nome: "Todos os setores" }, ...setoresAtivos].map((s) => {
-                const ativo = setorFiltro === s.id || (s.id == null && setorFiltro == null);
+                const ativo = setorAtual === s.id || (s.id == null && setorAtual == null);
                 return (
                   <button key={s.id ?? "todos"} type="button" onClick={() => setSetorFiltro(s.id)} aria-pressed={ativo}
-                    className={`min-h-[40px] shrink-0 rounded-full px-4 text-sm font-semibold transition ${ativo ? "bg-[#012E46] text-white" : "bg-white text-[#012E46] ring-1 ring-[#012E46]/15 hover:bg-[#012E46]/[0.05]"}`}>
+                    className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold transition ${ativo ? "bg-[#012E46] text-white" : "bg-white text-[#012E46] ring-1 ring-[#012E46]/15 hover:bg-[#012E46]/[0.05]"}`}>
                     {s.nome}
                   </button>
                 );
@@ -5994,9 +6051,9 @@ function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entrega
               const n = groupedOrders[key]?.length || 0;
               return (
                 <button key={key} type="button" role="tab" aria-selected={ativo} onClick={() => setColunaMobile(key)}
-                  className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl text-sm font-semibold transition ${ativo ? "bg-[#012E46] text-white" : "text-[#012E46]"}`}>
+                  className={`flex min-h-[40px] items-center justify-center gap-1 whitespace-nowrap rounded-xl px-1 text-[13px] font-semibold transition ${ativo ? "bg-[#012E46] text-white" : "text-[#012E46]"}`}>
                   {label}
-                  <span className={`min-w-[1.5rem] rounded-full px-1.5 text-[12px] tabular-nums ${ativo ? "bg-white/15" : "bg-[#012E46]/[0.07]"}`}>{n}</span>
+                  <span className={`min-w-[1.25rem] rounded-full px-1.5 text-[11px] tabular-nums ${ativo ? "bg-white/15" : "bg-[#012E46]/[0.07]"}`}>{n}</span>
                 </button>
               );
             })}
@@ -6004,17 +6061,17 @@ function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entrega
         </div>
 
         {/* Colunas: 3 lado a lado (tablet/TV) ou 1 por vez (celular) */}
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 px-3 pb-3 pt-3 sm:px-5 md:grid-cols-3">
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 px-3 pb-2 pt-3 sm:px-5 md:grid-cols-3 lg:gap-4">
           {kitchenCols.map(({ key, label, vazio }) => {
             const lista = groupedOrders[key] || [];
             return (
               <section key={key} aria-label={label} className={`min-h-0 flex-col ${colunaMobile === key ? "flex" : "hidden"} md:flex`}>
                 <h2 className="mb-2 hidden items-center gap-2 px-1 md:flex">
                   <span className={`h-2.5 w-2.5 rounded-full ${key === "preparing" ? "bg-[#F38525]" : key === "ready" ? "bg-[#012E46]" : "bg-[#012E46]/35"}`} aria-hidden />
-                  <span className="text-[13px] font-semibold uppercase tracking-[0.12em] text-[#012E46]">{label}</span>
-                  <span className="ml-auto rounded-full bg-[#012E46] px-2.5 py-0.5 text-sm font-semibold tabular-nums text-white">{lista.length}</span>
+                  <span className="text-[11px] font-semibold uppercase tracking-widest text-[#012E46]">{label}</span>
+                  <span className="ml-auto rounded-full bg-[#012E46] px-2 py-0.5 text-[12px] font-semibold tabular-nums text-white">{lista.length}</span>
                 </h2>
-                <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pb-6 pr-0.5">
+                <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain pb-6 pr-0.5">
                   {lista.length === 0 && (
                     <p className="mt-10 text-center text-sm font-medium text-[#7B8794]">{vazio}</p>
                   )}
@@ -6056,7 +6113,7 @@ function CancelarModal({ pedido, onConfirmar, onFechar }) {
         <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-6 py-4">
           <div>
             <h2 className="text-lg font-semibold text-[var(--pp-text)]">✕ Cancelar pedido</h2>
-            <p className="text-xs text-[var(--pp-text-muted)]">{pedido.id} • {pedido.table} • {pedido.command}</p>
+            <p className="text-xs text-[var(--pp-text-muted)]">{numeroPedido(pedido)} • {pedido.table} • {pedido.command}</p>
           </div>
           <button onClick={onFechar} className="rounded-full border border-[var(--pp-border)] bg-[var(--pp-bg)] px-4 py-2 text-sm font-semibold text-[var(--pp-text-body)] hover:bg-[var(--pp-border)]/40 transition duration-200">✕</button>
         </div>
@@ -6086,36 +6143,59 @@ function CancelarModal({ pedido, onConfirmar, onFechar }) {
 }
 
 // ════════════════════════════════════════════════════════════
-//  Aviso ao tentar "Marcar como Entregue" com pagamento pendente
+//  Aviso ao tentar "Entregue" com pagamento pendente
 //  (pedido de Retirada/Entrega ainda não pago) — orienta o operador
 //  sobre o que fazer, em vez de deixar só um toast passageiro.
 // ════════════════════════════════════════════════════════════
+// Visual no padrão da cozinha: petróleo, laranja só no destaque, texto curto.
 function AvisoPagamentoPendenteModal({ pedido, onFechar }) {
+  const tipo = kdsTipoPedido(pedido);
+  const tipoTxt = tipo === "entrega" ? "Entrega" : tipo === "retirada" ? "Retirada" : "";
+  const whatsTxt = pedido.whatsapp === "enviando" ? "Avisando o cliente pelo WhatsApp…"
+    : pedido.whatsapp === "enviado" ? "Cliente avisado pelo WhatsApp."
+    : pedido.whatsapp ? "Cliente já foi lembrado pelo WhatsApp há poucos minutos." : "";
+  const passos = ["Leve o pedido ao Caixa", "Caixa confirma o pagamento", "Toque em Entregue de novo"];
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-[24px] border border-[var(--pp-border)] bg-white shadow-2xl">
-        <div className="px-6 pt-6 text-center">
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--pp-warning-soft)] text-2xl">⚠️</span>
-          <h2 className="mt-3 text-lg font-semibold text-[var(--pp-text)]">Pagamento pendente</h2>
-          <p className="mt-1 text-xs text-[var(--pp-text-muted)]">{pedido.id} • {pedido.command}</p>
-        </div>
-        <div className="px-6 py-4">
-          <p className="text-sm leading-6 text-[var(--pp-text-body)]">
-            Este pedido é de <strong className="text-[var(--pp-text)]">retirada/entrega</strong> e ainda não tem o pagamento confirmado
-            {pedido.pagamentoForma ? <> (forma escolhida: <strong className="text-[var(--pp-text)]">{pedido.pagamentoForma}</strong>)</> : ""}.
-            Por regra do estabelecimento, o produto só pode ser liberado depois que o pagamento for confirmado no <strong className="text-[var(--pp-text)]">Caixa</strong>.
-          </p>
-          <div className="mt-3 rounded-2xl border border-[var(--pp-warning)]/30 bg-[var(--pp-warning-soft)] p-3.5">
-            <p className="text-xs font-semibold uppercase tracking-widest text-[var(--pp-info)]">O que fazer agora</p>
-            <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-xs leading-5 text-[var(--pp-warning-text)]">
-              <li>Encaminhe o cliente (ou o pedido) para o Caixa.</li>
-              <li>No Caixa, confirme o recebimento do pagamento.</li>
-              <li>Volte aqui e toque em "Entregue" novamente.</li>
-            </ol>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#012E46]/45 p-4 backdrop-blur-sm" onClick={onFechar}>
+      <div role="alertdialog" aria-modal="true" aria-labelledby="aviso-pagto-titulo" onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-[22rem] overflow-hidden rounded-2xl bg-white shadow-[0_20px_50px_rgba(1,46,70,0.25)]">
+        {/* Topo */}
+        <div className="flex items-start gap-3 px-5 pb-3 pt-5">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFF4E5] text-[#F38525]" aria-hidden>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h3" /></svg>
+          </span>
+          <div className="min-w-0">
+            <h2 id="aviso-pagto-titulo" className="text-base font-semibold leading-snug text-[#012E46]">Falta o pagamento</h2>
+            <p className="mt-0.5 break-words text-[12px] text-[#52606D]">{[numeroPedido(pedido), tipoTxt, pedido.command].filter(Boolean).join(" · ")}</p>
           </div>
         </div>
-        <div className="border-t border-[var(--pp-border)] px-6 py-4">
-          <button onClick={onFechar} className="w-full rounded-2xl bg-[var(--pp-info)] py-3.5 text-sm font-semibold text-white transition duration-200 hover:brightness-110 active:scale-95">
+
+        <div className="space-y-3 px-5 pb-4">
+          <p className="text-[13px] leading-relaxed text-[#52606D]">
+            Entrega e retirada só saem depois do pagamento confirmado no <span className="font-semibold text-[#012E46]">Caixa</span>.
+            {pedido.pagamentoForma && <> Forma escolhida: <span className="font-semibold text-[#012E46]">{pedido.pagamentoForma}</span>.</>}
+          </p>
+
+          {whatsTxt && (
+            <p role="status" className="flex items-center gap-2 rounded-xl bg-[#012E46]/[0.05] px-3 py-2 text-[12px] font-medium text-[#012E46]">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" /></svg>
+              {whatsTxt}
+            </p>
+          )}
+
+          <ol className="space-y-1.5">
+            {passos.map((txt, i) => (
+              <li key={txt} className="flex items-center gap-2.5 text-[13px] text-[#012E46]">
+                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums ${i === 0 ? "bg-[#F38525] text-[#012E46]" : "bg-[#012E46]/[0.08] text-[#012E46]"}`}>{i + 1}</span>
+                {txt}
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div className="px-5 pb-5">
+          <button type="button" onClick={onFechar} autoFocus
+            className="min-h-[44px] w-full rounded-xl bg-[#012E46] text-sm font-semibold text-white transition hover:bg-[#023F5F] active:scale-[0.98]">
             Entendi
           </button>
         </div>
@@ -6324,7 +6404,7 @@ function PanelView({ groupedOrders, products = [], lojaInfo }) {
                           <p className="font-bold uppercase tracking-widest text-[#98A2B3] truncate"
                             style={{ fontSize: "clamp(6px,0.6vw,9px)" }}>Ordem de liberação</p>
                           <p className="text-[#667085] truncate"
-                            style={{ fontSize: "clamp(7px,0.65vw,10px)" }}>{order.id} • {order.createdAt}</p>
+                            style={{ fontSize: "clamp(7px,0.65vw,10px)" }}>{numeroPedido(order)} • {order.createdAt}{pedidoDoWhatsapp(order) ? " • 💬 WhatsApp" : ""}</p>
                         </div>
                         {isReady && (
                           <span className="shrink-0 animate-pulse rounded-full bg-[#16A34A] font-black text-white"
@@ -8629,7 +8709,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
 
 // Cabeçalho: marca + subtítulo de contexto. `onClose` (opcional) mostra o
 // botão de fechar — usado só no drawer mobile.
-function SidebarHeader({ subtitulo, onClose }) {
+function SidebarHeader({ subtitulo, onClose, onRecolher }) {
   return (
     <div className="flex items-center gap-2.5 border-b border-white/10 px-4 py-3">
       <LogoPP size={34} />
@@ -8637,6 +8717,12 @@ function SidebarHeader({ subtitulo, onClose }) {
         <p className="text-[13px] font-black leading-tight truncate"><span className="text-white">PEDIDO</span> <span className="text-[var(--pp-primary)]">PRIME</span></p>
         <p className="text-[10.5px] text-white/70 truncate">{subtitulo}</p>
       </div>
+      {onRecolher && (
+        <button type="button" onClick={onRecolher} aria-label="Recolher menu lateral" title="Recolher menu (mostra só os ícones)" data-testid="menu-recolher"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/80">
+          <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+        </button>
+      )}
       {onClose && (
         <button onClick={onClose} aria-label="Fechar menu"
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-white/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-nav-accent)]">✕</button>
@@ -8652,7 +8738,7 @@ function SidebarHeader({ subtitulo, onClose }) {
 // claro suave rgba(243, 133, 37,.10) + rótulo branco), selecionado (fundo
 // rgba(243, 133, 37,.16) + borda esquerda 3px petróleo claro + ícone e rótulo em
 // petróleo claro, peso 700). O petróleo claro passa AA (~5:1) no fundo profundo.
-const SidebarItem = React.memo(function SidebarItem({ icon, label, selected, blocked, title, onClick, ariaExpanded }) {
+const SidebarItem = React.memo(function SidebarItem({ icon, label, selected, blocked, title, onClick, ariaExpanded, badge = 0 }) {
   return (
     <button onClick={onClick} title={title} aria-current={selected ? "page" : undefined}
       {...(ariaExpanded !== undefined ? { "aria-expanded": ariaExpanded } : {})}
@@ -8665,6 +8751,11 @@ const SidebarItem = React.memo(function SidebarItem({ icon, label, selected, blo
       )}>
       <span className={cxSidebar("shrink-0 text-base text-white transition-opacity duration-200", blocked ? "opacity-35" : "opacity-90 group-hover:opacity-100")} aria-hidden="true">{icon}</span>
       <span className={cxSidebar("truncate", blocked && "opacity-50")}>{label}</span>
+      {!blocked && badge > 0 && (
+        <span className="ml-auto shrink-0 rounded-full bg-[#5E8C31] px-1.5 py-0.5 text-[10px] font-bold leading-none text-white" aria-label={`${badge} mensagem(ns) não lida(s)`}>
+          {badge > 99 ? "99+" : badge}
+        </span>
+      )}
       {blocked && <LockKeyhole className="ml-auto h-3.5 w-3.5 shrink-0 text-white/45" aria-label="Disponível em outro plano" />}
     </button>
   );
@@ -8688,23 +8779,16 @@ const SidebarSubItem = React.memo(function SidebarSubItem({ label, selected, onC
 });
 const cxSidebar = (...c) => c.filter(Boolean).join(" ");
 
-// Grupo do menu (Visão Geral, Operação…): só um fica aberto por vez. A altura
-// anima pela grade (0fr → 1fr), sem medir nada em JavaScript.
-function SidebarSection({ titulo, aberto, temAtivo, onAlternar, children }) {
+// Grupo do menu (Visão Geral, Operação…): sempre aberto, sem seta. O nome do
+// grupo é um título em negrito, com respiro acima — os grupos ficam separados
+// pelo espaço, não por caixas.
+function SidebarSection({ titulo, children }) {
   const id = React.useId();
   return (
-    <div>
-      <button type="button" onClick={onAlternar} aria-expanded={aberto} aria-controls={id}
-        className="flex min-h-[38px] w-full items-center gap-2 rounded-xl px-3 text-left text-[10.5px] font-semibold uppercase tracking-widest transition-colors duration-200 hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/80"
-        style={{ color: aberto || temAtivo ? "#FFFFFF" : "rgba(255,255,255,0.66)", background: aberto ? "rgba(255,255,255,0.05)" : undefined }}>
-        <span className="min-w-0 flex-1 truncate">{titulo}</span>
-        {!aberto && temAtivo && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#F38525]" aria-hidden="true" />}
-        <ChevronDown className={cxSidebar("h-4 w-4 shrink-0 transition-transform duration-300", aberto && "rotate-180")} aria-hidden="true" />
-      </button>
-      <div id={id} className="pp-grupo" data-aberto={aberto ? "true" : "false"} inert={!aberto}>
-        <div><div className="space-y-0.5 py-1">{children}</div></div>
-      </div>
-    </div>
+    <section aria-labelledby={id} className="pt-5 first:pt-1">
+      <h3 id={id} className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-[0.12em] text-white">{titulo}</h3>
+      <div className="space-y-1">{children}</div>
+    </section>
   );
 }
 
@@ -8768,16 +8852,10 @@ function AdminUserActions({ currentUser, isSuperAdmin, lojaInfo, onSair }) {
 // (nenhum outro componente deve renderizar itens de menu fora deste par).
 function SidebarNavItems({ menu, ativo, setAdminSection, canAccessModule, assinaturaAtual, planoAtual, planoModulos, isSuperAdmin, onNavigate, irParaCozinha, relatorioSub = "geral", onRelatorioSubChange = () => {} }) {
   const grupos = menuComConfiguracoesAgrupadas(menu);
-  const contem = (g) => g.itens.some((i) => i.id === ativo || !!i.tambem?.includes(ativo));
-  const grupoAtivo = grupos.find(contem)?.grupo ?? grupos[0]?.grupo;
-  const [grupoAberto, setGrupoAberto] = useState(grupoAtivo);
-  // Ao navegar (busca rápida, atalhos), o grupo da tela atual passa a ser o aberto.
-  useEffect(() => { setGrupoAberto(grupoAtivo); }, [grupoAtivo]);
   return (
-    <nav className="scrollbar-none flex-1 overflow-y-auto overscroll-contain px-2.5 py-2 space-y-1" aria-label="Navegação principal">
+    <nav className="scrollbar-none flex-1 overflow-y-auto overscroll-contain px-3 pb-4 pt-3" aria-label="Navegação principal">
       {grupos.map((g) => (
-        <SidebarSection key={g.grupo} titulo={g.grupo} aberto={grupoAberto === g.grupo} temAtivo={contem(g)}
-          onAlternar={() => setGrupoAberto((atual) => (atual === g.grupo ? null : g.grupo))}>
+        <SidebarSection key={g.grupo} titulo={g.grupo}>
           {g.itens.map((it) => {
             const sel = ativo === it.id || !!it.tambem?.includes(ativo);
             const bloq = !canAccessModule(it.id, { assinatura: assinaturaAtual, plano: planoAtual, planoModulos, isSuperAdmin });
@@ -8785,7 +8863,7 @@ function SidebarNavItems({ menu, ativo, setAdminSection, canAccessModule, assina
             const expandido = ehRelatorios && sel;
             return (
               <React.Fragment key={it.id}>
-                <SidebarItem icon={it.icon} label={it.label} selected={sel} blocked={bloq}
+                <SidebarItem icon={it.icon} label={it.label} selected={sel} blocked={bloq} badge={it.badge || 0}
                   title={bloq ? "Disponível em outro plano" : (it.id === "operacaomobile" ? "Abre a Central Operacional (tela cheia)" : (it.id === ADMIN_COZINHA_NAV.id ? "Abre o painel da Cozinha" : undefined))}
                   ariaExpanded={ehRelatorios ? expandido : undefined}
                   onClick={() => {
@@ -8856,12 +8934,19 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
   const percentualAberto = temParametros && parametrosCobranca.taxaServico.enabled !== false && parametrosCobranca.taxaServico.chargingRule !== "nao_cobrar"
     ? Number(parametrosCobranca.taxaServico.percent) || 0 : temParametros ? 0 : null;
   const orders = useCobranca(supabase, pedidosDoApp, lojaInfo?.id ?? null, percentualAberto);
+  // Mensagens não lidas do WhatsApp da loja (contador no item do menu lateral).
+  const naoLidasWhatsapp = useNaoLidasWhatsapp(lojaInfo?.id ?? null);
   // Menu reorganizado por contexto (SaaS premium) — mesmos ids e permissões de antes
   const menu = [
     { grupo: "Visão Geral", itens: [
       { id: "dashboard", icon: <IconDashboard />, label: "Dashboard" },
       { id: "copiloto", icon: <Bot className="h-4 w-4" />, label: "Copiloto IA" },
       { id: "relatorios", icon: <IconRelatorios />, label: "Relatórios" },
+    ]},
+    // WhatsApp da loja: atendimento (com contador de não lidas) e configurações, num grupo próprio.
+    { grupo: "WhatsApp", itens: [
+      { id: "whatsapp", icon: <MessageCircle className="h-4 w-4" />, label: "Atendimento", badge: naoLidasWhatsapp },
+      { id: "whatsapp-config", icon: <SlidersHorizontal className="h-4 w-4" />, label: "Configurações" },
     ]},
     { grupo: "Operação", itens: [
       { id: "mesas", icon: <IconMesas />, label: "Mesas" },
@@ -8941,13 +9026,8 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
         ...(ehDominioProducao() ? [] : [{ id: "atualizar-producao", icon: <Rocket className="h-4 w-4" />, label: "Atualizar Produção" }]),
         { id: "monitoramento-banco", icon: <Database className="h-4 w-4" />, label: "Monitoramento do Banco" },
       ]},
-      // Versões & Atualizações (PDB-I3-FE3): Ambientes & Releases e Manutenção já
-      // foram unificados a Atualizar Produção / Controle de Atualização (ver
-      // commit "unifica Ambientes & Releases, Controle de Atualização e Atualizar
-      // Produção em uma só tela"); só o item ainda sem entrada no menu é exposto aqui.
-      { grupo: ADMIN_VERSOES_NAV.grupo, itens: [
-        { id: ADMIN_VERSOES_NAV.controleAtualizacao.id, icon: <LockKeyhole className="h-4 w-4" />, label: ADMIN_VERSOES_NAV.controleAtualizacao.label },
-      ]},
+      // O antigo grupo "Versões & Atualizações" (Controle de Atualização) foi
+      // removido: tudo fica em Plataforma → Atualizar Produção.
     ] : []),
   ];
   // "kitchen" é aba operacional (/admin/cozinha), não seção interna do AdminView.
@@ -8956,6 +9036,8 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
   // Drawer de navegação mobile (substitui o menu fixo em telas pequenas)
   const [menuMobileAberto, setMenuMobileAberto] = useState(false);
   const botaoMenuRef = useRef(null);
+  // Menu lateral: grupos fixos (abertos) e recolher para ícones no computador — salvos neste navegador.
+  const prefMenu = usePreferenciasMenu();
   useEffect(() => { setMenuMobileAberto(false); }, [adminSection]); // fecha ao navegar
   // Toda tela do admin começa do topo: o conteúdo (pp-admin-content) é um único
   // container rolável reaproveitado entre as seções (só remonta ao trocar a
@@ -9021,18 +9103,27 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
 
       {/* ── Menu lateral esquerdo (fixo) — hierarquia oficial: Logo → Usuário
           → Empresa → Menu (protagonista) → Rodapé → Sair ── */}
-      <aside className="hidden lg:flex h-full w-64 shrink-0 flex-col overflow-hidden bg-[var(--pp-nav)]">
-        <SidebarHeader subtitulo={isSuperAdmin ? "Administrador geral" : (lojaInfo ? lojaInfo.nome : "Painel gerencial")} />
-        {isSuperAdmin && (
-          <div className="border-b border-white/10 px-3 py-2">
-            <label className="mb-1 block text-[9.5px] font-bold uppercase tracking-widest text-white/55">Empresa em foco</label>
-            <CompanySelector lojas={lojas} valor={lojaContexto} onChange={setLojaContexto} />
-          </div>
+      <aside className={cxSidebar("hidden lg:flex h-full shrink-0 flex-col overflow-hidden bg-[var(--pp-nav)] transition-[width] duration-200", prefMenu.recolhido ? "w-[72px]" : "w-64")}
+        data-recolhido={prefMenu.recolhido ? "true" : "false"}>
+        {prefMenu.recolhido ? (
+          <SidebarTrilho menu={menu} ativo={ativo} setAdminSection={setAdminSection} canAccessModule={canAccessModule}
+            assinaturaAtual={assinaturaAtual} planoAtual={planoAtual} planoModulos={planoModulos} isSuperAdmin={isSuperAdmin} irParaCozinha={irParaCozinha}
+            onExpandir={prefMenu.alternarRecolhido} onBuscar={() => setCmdOpen(true)} />
+        ) : (
+          <>
+            <SidebarHeader subtitulo={isSuperAdmin ? "Administrador geral" : (lojaInfo ? lojaInfo.nome : "Painel gerencial")} onRecolher={prefMenu.alternarRecolhido} />
+            {isSuperAdmin && (
+              <div className="border-b border-white/10 px-3 py-2">
+                <label className="mb-1 block text-[9.5px] font-bold uppercase tracking-widest text-white/55">Empresa em foco</label>
+                <CompanySelector lojas={lojas} valor={lojaContexto} onChange={setLojaContexto} />
+              </div>
+            )}
+            {buscaRapida()}
+            <SidebarNavItems menu={menu} ativo={ativo} setAdminSection={setAdminSection} canAccessModule={canAccessModule}
+              assinaturaAtual={assinaturaAtual} planoAtual={planoAtual} planoModulos={planoModulos} isSuperAdmin={isSuperAdmin} irParaCozinha={irParaCozinha}
+              relatorioSub={relatorioSub} onRelatorioSubChange={onRelatorioSubChange} />
+          </>
         )}
-        {buscaRapida()}
-        <SidebarNavItems menu={menu} ativo={ativo} setAdminSection={setAdminSection} canAccessModule={canAccessModule}
-          assinaturaAtual={assinaturaAtual} planoAtual={planoAtual} planoModulos={planoModulos} isSuperAdmin={isSuperAdmin} irParaCozinha={irParaCozinha}
-          relatorioSub={relatorioSub} onRelatorioSubChange={onRelatorioSubChange} />
       </aside>
 
       {/* ── Drawer de navegação mobile (substitui o menu fixo) — mesma
@@ -9192,6 +9283,8 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
           {ativo === "operacaomobile" && <OperacaoMobileView fiscalVendaPdv={fiscalVendaPdv} orders={orders} updateOrderStatus={updateOrderStatus} marcarEntregue={marcarEntregue} confirmarRetirada={confirmarRetirada} marcarSetorPronto={marcarSetorPronto} baixarComandas={baixarComandas} products={products} setores={setores} formasPagamento={formasPagamento} lojaInfo={lojaInfo} perms={acessosOperacionais(currentUser)} usuarioNome={currentUser?.name || ""} onFechar={() => setAdminSection("dashboard")} cancelarPedido={cancelarPedido} podeCancelarPedido={canAccess(currentUser, "kitchen")} fidCaixa={fidCaixa} clientes={clientes} currentUser={currentUser} operadorCaixaAtual={operadorCaixaAtual} empresasConvenio={empresasConvenio} impressoras={impressoras} />}
           {ativo === "cardapioqr"  && (precisaEmpresa ? avisoEmpresa : <CardapioQrConfigAdmin products={products} setores={setores} salvarProdutoQr={salvarProdutoQr} irParaProdutos={() => setAdminSection("products")} />)}
           {ativo === "acessosop"   && <AcessosOperacionaisAdmin users={filtraLoja(users)} definirAcessos={definirAcessos} />}
+          {ativo === "whatsapp"   && (precisaEmpresa ? avisoEmpresa : <AtendimentoWhatsAppAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} pedidos={orders} onIrConfiguracao={() => setAdminSection("whatsapp-config")} />)}
+          {ativo === "whatsapp-config" && (precisaEmpresa ? avisoEmpresa : <WhatsAppConfigAdmin key={lojaInfo?.id} lojaInfo={lojaInfo} superAdmin={isSuperAdmin} salvarConfigExterno={salvarConfigExterno} onAbrirAtendimento={() => setAdminSection("whatsapp")} />)}
           {ativo === "chamados"   && <ChamadosPainel chamados={chamados} atenderChamado={atenderChamado} assumirChamado={assumirChamado} usuarios={usersLoja} />}
           {ativo === "auditoria"  && <AuditoriaAdmin
             logs={auditoria} lojas={lojas}
@@ -9270,18 +9363,6 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
                   <h3 className="text-lg font-bold text-[#012E46]">Acesso negado</h3>
                   <p className="mt-2 text-sm text-[#6B7280]">
                     Monitoramento do Banco é exclusivo do administrador geral do projeto.
-                  </p>
-                </main>
-              )
-          )}
-          {ativo === ADMIN_VERSOES_NAV.controleAtualizacao.id && (
-            isSuperAdmin
-              ? <ControleAtualizacaoAdmin />
-              : (
-                <main className="mx-auto max-w-lg rounded-2xl border border-[#D1D5DB] bg-white p-6 text-center">
-                  <h3 className="text-lg font-bold text-[#012E46]">Acesso negado</h3>
-                  <p className="mt-2 text-sm text-[#6B7280]">
-                    Controle de Atualização é exclusivo do administrador geral do projeto.
                   </p>
                 </main>
               )
@@ -9542,7 +9623,8 @@ function OperacaoMobileView({ fiscalVendaPdv = null, orders = [], updateOrderSta
   // Sincroniza com a rota (voltar/avançar do navegador → /operacional/:sub)
   useEffect(() => { if (tabValida(tabInicial) && tabInicial !== tab) setTabState(tabInicial); /* eslint-disable-next-line */ }, [tabInicial]);
   const [filtroCentral, setFiltroCentral] = useState("todos"); // todos | cozinha | bar
-  const origemDe = (o) => (o.table === "Externo" || /^EXT-/.test(o.command || "")) ? { l: "Delivery", ic: "🛵" } : { l: "Mesa / QR", ic: "🍽️" };
+  // Origem: WhatsApp (pedido feito na conversa, migration 247), Delivery (externo) ou Mesa / QR.
+  const origemDe = (o) => (o.origem === "whatsapp" ? { l: "WhatsApp", ic: "💬" } : (o.table === "Externo" || /^EXT-/.test(o.command || "")) ? { l: "Delivery", ic: "🛵" } : { l: "Mesa / QR", ic: "🍽️" });
   const setorPorNome = useMemo(() => { const m = {}; products.forEach((p) => { if (p.setorId != null) m[p.name] = p.setorId; }); return m; }, [products]);
   const catPorNome = useMemo(() => { const m = {}; products.forEach((p) => { m[p.name] = p.category; }); return m; }, [products]);
   const setorNomePorId = useMemo(() => { const m = {}; setores.forEach((s) => { if (s.id != null) m[s.id] = s.nome; }); return m; }, [setores]);
@@ -9591,13 +9673,14 @@ function OperacaoMobileView({ fiscalVendaPdv = null, orders = [], updateOrderSta
   const haTxt = (o) => { const m = minutos(o); return m == null ? "" : (m < 1 ? "agora" : m < 60 ? `há ${m} min` : `há ${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}`); };
   // Telefone mascarado: oculta tudo menos os 4 últimos dígitos (privacidade na operação)
   const telMascarado = (t) => { const d = String(t || "").replace(/\D/g, ""); return d.length >= 4 ? `****-${d.slice(-4)}` : ""; };
-  // Número curto e sequencial por dia (1, 2, 3…) na ordem cronológica de criação.
+  // Número curto do pedido: o da loja (servidor, migration 247 — igual em todas
+  // as telas e aparelhos); pedidos antigos sem número usam a contagem do dia.
   const numeroPedido = useMemo(() => {
     const porDia = {}; const map = {};
     [...orders].filter((o) => o.createdAtISO).sort((a, b) => new Date(a.createdAtISO) - new Date(b.createdAtISO)).forEach((o) => {
       const dia = new Date(o.createdAtISO).toLocaleDateString("pt-BR");
       porDia[dia] = (porDia[dia] || 0) + 1;
-      map[o.id] = porDia[dia];
+      map[o.id] = Number(o.numero) > 0 ? Number(o.numero) : porDia[dia];
     });
     return map;
   }, [orders]);
@@ -12273,7 +12356,7 @@ function CuponsProdutoModal({ nome, cupons, lojaInfo, onFechar }) {
             return (
               <div key={o.id} className="flex items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.035)] px-4 py-3">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-bold uppercase tracking-widest text-[var(--pp-text-muted)]">{o.id} • {o.table} • {o.command}</p>
+                  <p className="truncate text-xs font-bold uppercase tracking-widest text-[var(--pp-text-muted)]">{numeroPedido(o)} • {o.table} • {o.command}</p>
                   <p className="truncate text-sm text-[var(--pp-text)]">{o.customer || "-"} • {o.createdAtISO ? new Date(o.createdAtISO).toLocaleString("pt-BR") : o.createdAt}</p>
                 </div>
                 <div className="text-right shrink-0">
@@ -14305,7 +14388,7 @@ function CrmAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompens
                         <div key={o.id} className="rounded-2xl border border-[var(--pp-border)] bg-white p-3">
                           <div className="mb-1 flex flex-wrap items-center justify-between gap-1">
                             <span className="text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">
-                              {o.id} • {new Date(o.createdAtISO).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                              {numeroPedido(o)} • {new Date(o.createdAtISO).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
                               {o.table ? ` • ${o.table}` : ""}{o.command ? ` • ${o.command}` : ""}
                             </span>
                             <span className="flex items-center gap-1.5">
@@ -14633,7 +14716,7 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
   );
   const ABAS = [
     ["link", "Link público"], ["qrmesa", "QR por mesa"], ["pedido", "Pedido externo"],
-    ["whatsapp", "WhatsApp"], ["pagamento", "Pagamento"], ["entrega", "Entrega"], ["horarios", "Horários"],
+    ["pagamento", "Pagamento"], ["entrega", "Entrega"], ["horarios", "Horários"],
   ];
   const DIAS = [["seg", "Segunda"], ["ter", "Terça"], ["qua", "Quarta"], ["qui", "Quinta"], ["sex", "Sexta"], ["sab", "Sábado"], ["dom", "Domingo"]];
 
@@ -14790,36 +14873,6 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
           <BotaoSalvarCfg />
         </div>
       )}
-
-      {/* Aba: continuidade comercial pelo WhatsApp */}
-      {aba === "whatsapp" && (
-        <div className="space-y-4 rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-          <div>
-            <h3 className="text-base font-semibold text-[var(--pp-text)]">💬 Pedidos pelo WhatsApp</h3>
-            <p className="mt-1 text-xs leading-5 text-[var(--pp-text-muted)]">O Pedido Prime registra o pedido normalmente e, em seguida, abre o WhatsApp comercial com cliente, itens, quantidades, observações, pagamento e total.</p>
-          </div>
-          <Toggle on={cfg.pedidoViaWhatsapp} onClick={() => setC("pedidoViaWhatsapp", !cfg.pedidoViaWhatsapp)} label="Continuar atendimento pelo WhatsApp" hint="Após confirmar o pedido, o cliente conversa diretamente com a empresa" />
-          <div>
-            <label className={lblCfg}>WhatsApp comercial *</label>
-            <input type="tel" inputMode="numeric" value={cfg.whatsappNumero || ""} onChange={(e) => setC("whatsappNumero", e.target.value.replace(/\D/g, "").slice(0, 13))} placeholder="Ex.: 5511987654321" className={inpCfg} />
-            <p className="mt-1.5 text-[11px] text-[var(--pp-text-muted)]">Informe DDI + DDD + número. Exemplo: 55 11 98765-4321.</p>
-          </div>
-          <div>
-            <label className={lblCfg}>Mensagem inicial</label>
-            <textarea value={cfg.whatsappMensagem || ""} onChange={(e) => setC("whatsappMensagem", e.target.value.slice(0, 180))} rows={3} maxLength={180} placeholder="Olá! Fiz um pedido pelo cardápio digital." className={`${inpCfg} resize-y`} />
-            <p className="mt-1 text-right text-[10px] text-[var(--pp-text-muted)]">{(cfg.whatsappMensagem || "").length}/180</p>
-          </div>
-          {cfg.pedidoViaWhatsapp && String(cfg.whatsappNumero || "").replace(/\D/g, "").length < 12 && (
-            <p className="rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-2 text-xs font-semibold text-[#8A4A10]">Informe um número comercial válido antes de ativar este canal.</p>
-          )}
-          <div className="rounded-2xl border border-[rgba(94,140,49,0.25)] bg-[rgba(94,140,49,0.1)] p-4">
-            <p className="text-xs font-semibold text-[#3F6420]">Fluxo do cliente</p>
-            <p className="mt-1 text-[11px] leading-5 text-[var(--pp-text-body)]">Link público → produtos e quantidades → identificação → pedido registrado → WhatsApp aberto com o resumo → empresa confirma e continua o atendimento.</p>
-          </div>
-          <BotaoSalvarCfg />
-        </div>
-      )}
-      {aba === "whatsapp" && <WhatsAppAutomaticoPainel key={lojaInfo?.id} lojaId={lojaInfo?.id} />}
 
       {/* Aba: Pagamento */}
       {aba === "pagamento" && (

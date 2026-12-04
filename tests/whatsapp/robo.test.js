@@ -147,3 +147,123 @@ describe("instância por loja e ambiente", () => {
     expect(lojaDaInstancia("hml", "pedidoprime-aprovacao")).toBeNull();
   });
 });
+
+import { MODELOS_AVISO, chaveAviso, aplicarModelo, previaMensagem, limparModelos, limparRespostasRapidas } from "../../supabase/functions/whatsapp-evolution/robo.js";
+
+describe("QR pelo webhook", () => {
+  it("lê o base64 do QRCODE_UPDATED (com e sem prefixo)", () => {
+    expect(lerWebhook({ event: "qrcode.updated", instance: "hml-loja-9", data: { qrcode: { base64: "data:image/png;base64,AAA" } } }))
+      .toEqual({ tipo: "qrcode", instancia: "hml-loja-9", base64: "data:image/png;base64,AAA" });
+    expect(lerWebhook({ event: "QRCODE_UPDATED", instance: "x", data: { qrcode: { base64: "BBB" } } }).base64).toBe("data:image/png;base64,BBB");
+    expect(lerWebhook({ event: "qrcode.updated", instance: "x", data: {} }).base64).toBe("");
+  });
+});
+
+describe("mensagens automáticas editáveis", () => {
+  const loja = { nome: "Burger Station" };
+  const pedido = { id: "77", cliente: "Maria Souza", mesa: "Externo · Retirada", itens: [{ name: "X", quantity: 1, price: 30 }] };
+  it("chave do modelo por status e modalidade", () => {
+    expect(chaveAviso("finalizado", "Externo · Entrega")).toBe("pronto_entrega");
+    expect(chaveAviso("finalizado", "Externo · Retirada")).toBe("pronto_retirada");
+    expect(chaveAviso("finalizado", "Externo · Local")).toBe("pronto_local");
+    expect(chaveAviso("preparando", "Mesa 3")).toBeNull();
+    expect(chaveAviso("xyz", "Externo · Entrega")).toBeNull();
+    expect(MODELOS_AVISO.map((m) => m.chave)).toEqual(["pendente", "preparando", "pronto_entrega", "pronto_retirada", "pronto_local", "entregue", "cancelado", "pagamento_pendente"]);
+  });
+  it("usa o modelo da loja com marcadores", () => {
+    const t = textoAvisoStatus({ status: "preparando", pedido, loja, modelos: { preparando: "Oi {cliente}! O pedido {pedido} da {loja} já está no fogo. {total}" } });
+    expect(t).toBe("Oi Maria! O pedido 77 da Burger Station já está no fogo. Total: *R$ 30,00*");
+  });
+  it("modelo vazio cai no padrão; linha só com marcador vazio some", () => {
+    expect(textoAvisoStatus({ status: "preparando", pedido, loja, modelos: { preparando: "  " } })).toContain("está em preparo");
+    expect(aplicarModelo("A\n{motivo}\nB", { motivo: "" })).toBe("A\nB");
+    expect(textoAvisoStatus({ status: "cancelado", pedido, loja })).not.toMatch(/\n\n\n/);
+  });
+  it("prévia e limpeza do que o painel salva", () => {
+    expect(previaMensagem("a   b\nc")).toBe("a b c");
+    expect(previaMensagem("x".repeat(200)).length).toBe(90);
+    expect(limparModelos({ preparando: " Olá ", inventado: "x", entregue: "" })).toEqual({ preparando: "Olá" });
+    expect(limparRespostasRapidas([{ titulo: "Pix", texto: "chave" }, { titulo: "", texto: "x" }, null])).toEqual([{ titulo: "Pix", texto: "chave" }]);
+    expect(limparRespostasRapidas(Array.from({ length: 40 }, (_, i) => ({ titulo: `t${i}`, texto: "x" })))).toHaveLength(30);
+  });
+});
+
+import { statusNormalizado, pedidoDaMensagem, textoPedidoConfirmado } from "../../supabase/functions/whatsapp-evolution/robo.js";
+
+describe("pedido novo (status recebido) e resumo do cardápio", () => {
+  const loja = { nome: "Burger Station" };
+  it("recebido e pendente geram o mesmo aviso de pedido recebido", () => {
+    expect(statusNormalizado("recebido")).toBe("pendente");
+    expect(statusNormalizado("preparando")).toBe("preparando");
+    expect(chaveAviso("recebido", "Externo · Entrega")).toBe("pendente");
+    const t = textoAvisoStatus({ status: "recebido", pedido: { id: "PED-1", mesa: "Externo · Entrega", itens: [] }, loja });
+    expect(t).toContain("recebeu seu pedido *PED-1*");
+  });
+  it("reconhece o resumo que o cardápio abre no WhatsApp", () => {
+    const msg = "Olá! Fiz um pedido pelo cardápio digital.\n\n*PEDIDO PED-182494080*\nCliente: Marco";
+    expect(pedidoDaMensagem(msg)).toBe("PED-182494080");
+    expect(pedidoDaMensagem("PEDIDO EXT-123456")).toBe("EXT-123456");
+    expect(pedidoDaMensagem("quero fazer um pedido")).toBeNull();
+  });
+  it("confirmação traz o pedido e a situação atual", () => {
+    const t = textoPedidoConfirmado({ pedido: { id: "PED-9", status: "recebido" }, loja });
+    expect(t).toContain("*PED-9*");
+    expect(t).toContain("Recebido — aguardando preparo");
+    expect(t).toContain("responda *3*");
+  });
+});
+
+import { pedidoAguardandoPagamento, linhaPagamentoPendente, textoLembretePagamento } from "../../supabase/functions/whatsapp-evolution/robo.js";
+
+describe("pagamento pendente (retirada/entrega)", () => {
+  const loja = { nome: "Burger Station" };
+  const base = { id: "PED-1", cliente: "Marco Empresa", mesa: "Externo · Entrega", status_pagamento: "pendente", pagamento_forma: "Pix", itens: [{ name: "Marmitex", quantity: 1, price: 25 }] };
+  it("só retirada/entrega não pagas aguardam pagamento", () => {
+    expect(pedidoAguardandoPagamento(base)).toBe(true);
+    expect(pedidoAguardandoPagamento({ ...base, mesa: "Externo · Retirada" })).toBe(true);
+    expect(pedidoAguardandoPagamento({ ...base, status_pagamento: "pago" })).toBe(false);
+    expect(pedidoAguardandoPagamento({ ...base, mesa: "Externo · Consumo no local" })).toBe(false);
+    expect(pedidoAguardandoPagamento({ ...base, mesa: "Mesa 3" })).toBe(false);
+  });
+  it("aviso de pronto ganha a linha de pagamento quando falta pagar", () => {
+    const t = textoAvisoStatus({ status: "finalizado", pedido: base, loja });
+    expect(t).toContain("vai sair para entrega");
+    expect(t).toContain(linhaPagamentoPendente(base));
+    expect(t).toContain("R$ 25,00");
+    expect(t).toContain("(Pix)");
+    expect(textoAvisoStatus({ status: "finalizado", pedido: { ...base, status_pagamento: "pago" }, loja })).not.toContain("💳");
+  });
+  it("lembrete amigável com nome, valor e forma (e sem nome fica natural)", () => {
+    const t = textoLembretePagamento({ pedido: base, loja });
+    expect(t).toContain("Oi, Marco! 😊 Seu pedido *PED-1* já está pronto.");
+    expect(t).toContain("*R$ 25,00* (Pix)");
+    expect(textoLembretePagamento({ pedido: { ...base, cliente: "" }, loja }).startsWith("Oi! 😊")).toBe(true);
+    expect(textoLembretePagamento({ pedido: base, loja, modelos: { pagamento_pendente: "Pague {valor}, {cliente}." } })).toBe("Pague R$ 25,00, Marco.");
+  });
+});
+
+describe("lerWebhook — localização compartilhada (migration 251)", () => {
+  const corpo = (message) => ({ event: "messages.upsert", instance: "i", data: { key: { remoteJid: "5511987654321@s.whatsapp.net", fromMe: false, id: "3A0123456789ABCDEF01" }, pushName: "Ana", message } });
+  it("extrai coordenada, nome e endereço", () => {
+    const r = lerWebhook(corpo({ locationMessage: { degreesLatitude: -23.5505199, degreesLongitude: -46.6333094, name: "Casa", address: "Rua A, 10" } }));
+    expect(r.localizacao).toEqual({ lat: -23.55052, lng: -46.633309, nome: "Casa", endereco: "Rua A, 10" });
+    expect(r.semTexto).toBe(true);
+  });
+  it("localização em tempo real também vale", () => {
+    expect(lerWebhook(corpo({ liveLocationMessage: { degreesLatitude: -3.7, degreesLongitude: -38.5 } })).localizacao).toMatchObject({ lat: -3.7, lng: -38.5 });
+  });
+  it("texto comum ou coordenada inválida → sem localização", () => {
+    expect(lerWebhook(corpo({ conversation: "oi" })).localizacao).toBeNull();
+    expect(lerWebhook(corpo({ locationMessage: { degreesLatitude: 0, degreesLongitude: 0 } })).localizacao).toBeNull();
+  });
+});
+
+describe("lerWebhook — áudio com base64 no webhook", () => {
+  it("traz o arquivo e o mimetype, e a mensagem bruta sem o base64", () => {
+    const r = lerWebhook({ event: "messages.upsert", instance: "i", data: { key: { remoteJid: "5511987654321@s.whatsapp.net", fromMe: false, id: "3A0123456789ABCDEF01" }, messageType: "audioMessage", message: { audioMessage: { mimetype: "audio/ogg; codecs=opus", mediaKey: "k" }, base64: "T2dnUw==" } } });
+    expect(r.midiaBase64).toBe("T2dnUw==");
+    expect(r.mimetype).toBe("audio/ogg; codecs=opus");
+    expect(r.bruta.message).toEqual({ audioMessage: { mimetype: "audio/ogg; codecs=opus", mediaKey: "k" } });
+    expect(r.semTexto).toBe(true);
+  });
+});

@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import {
   montarCardapioTexto, montarIndisponiveisHojeTexto, montarSystemPrompt, montarContextoTurno, conversarComIA, itensParaRpc,
   enderecoParaRpc, enderecoEmTexto, regrasDaLoja, FERRAMENTAS_IA, MODELO_IA,
+  limparRespostaIA, clienteConfirmou, montarPromocoesTexto,
 } from "../../supabase/functions/whatsapp-evolution/ia.js";
 
 const produtos = [
@@ -89,7 +90,7 @@ describe("regras e prompt", () => {
   it("system prompt traz loja, link, regra de confirmação e endereço completo quando exigido", () => {
     const s = montarSystemPrompt({ loja: { nome: "Burger", config_externo: { entrega: true } }, cardapioTexto: "CARD", link: "https://x/cardapio?e=B", pedeEnderecoCompleto: true });
     expect(s).toContain("Burger");
-    expect(s).toContain("https://x/cardapio?e=B");
+    expect(s).not.toContain("https://x/cardapio?e=B"); // o link da conversa vai no contexto do turno
     expect(s).toContain("Só chame registrar_pedido depois");
     expect(s).toContain("CEP, rua, número");
     expect(s.endsWith("CARD")).toBe(true);
@@ -197,5 +198,77 @@ describe("conversarComIA", () => {
     const r = await conversarComIA({ ...base, client, texto: "x", acoes: { consultarPedidos: async () => [] }, maxVoltas: 3 });
     expect(client.chamadas).toHaveLength(3);
     expect(r.resposta).toContain("atendente");
+  });
+});
+
+describe("atendimento mais seguro e vendedor", () => {
+  const base = { system: "SYS", historico: [], contexto: "CTX" };
+
+  it("resto de marcação interna nunca chega ao cliente (caso Lucas)", async () => {
+    expect(limparRespostaIA("antml:reasoning_effort>5</reasoning_effort>")).toBe("");
+    expect(limparRespostaIA("Oi, Lucas! 😊 <x_tag>lixo</x_tag>")).toBe("Oi, Lucas! 😊 lixo");
+    const client = clienteFalso([{ stop_reason: "end_turn", content: [{ type: "text", text: "antml:reasoning_effort>5</reasoning_effort>" }] }]);
+    const r = await conversarComIA({ ...base, client, texto: "Boa noite", acoes: {} });
+    expect(r.resposta).not.toMatch(/antml|reasoning/);
+    expect(r.resposta).toContain("Pode me mandar de novo");
+  });
+
+  it("recusa depois de avisar a equipe: não manda o cliente digitar atendente", async () => {
+    const client = clienteFalso([
+      { stop_reason: "tool_use", content: [{ type: "tool_use", id: "t1", name: "encaminhar_para_equipe", input: { motivo: "promoção especial" } }] },
+      { stop_reason: "refusal", content: [] },
+    ]);
+    const r = await conversarComIA({ ...base, client, texto: "Sim", acoes: { encaminharEquipe: async () => ({ ok: true }) } });
+    expect(r.avisouEquipe).toBe(true);
+    expect(r.resposta).toContain("Já passei o seu recado");
+    expect(r.resposta).not.toContain("digite");
+  });
+
+  it("consultar_entrega chama a ação de entrega", async () => {
+    const client = clienteFalso([
+      { stop_reason: "tool_use", content: [{ type: "tool_use", id: "t1", name: "consultar_entrega", input: { cep: "19000000" } }] },
+      { stop_reason: "end_turn", content: [{ type: "text", text: "Entregamos aí! Taxa R$ 8,00." }] },
+    ]);
+    const consultarEntrega = vi.fn(async () => ({ atende: true, taxa: 8 }));
+    const r = await conversarComIA({ ...base, client, texto: "CEP 19000-000", acoes: { consultarEntrega } });
+    expect(consultarEntrega).toHaveBeenCalledWith({ cep: "19000000" });
+    expect(r.resposta).toContain("Taxa");
+    expect(FERRAMENTAS_IA.map((f) => f.name)).toContain("consultar_entrega");
+  });
+
+  it("confirmação do cliente: só um sim de verdade libera a cozinha", () => {
+    for (const t of ["Sim", "pode mandar", "Isso mesmo!", "1", "👍", "Confirmo", "ok", "Pode sim, obrigado"]) expect(clienteConfirmou(t)).toBe(true);
+    for (const t of ["não", "quero trocar a bebida", "quanto fica?", "X-Bacon", "", "espera"]) expect(clienteConfirmou(t)).toBe(false);
+  });
+
+  it("prompt pede opções numeradas, sugestões de outras categorias e confirmação antes da cozinha", () => {
+    const p = montarSystemPrompt({ loja: { nome: "Burger", config_externo: { entrega: true } }, cardapioTexto: "-", link: "https://x/cardapio?e=B", regrasEntregaTexto: "Taxa de entrega: R$ 8,00.", promocoesTexto: "- Terça do Smash (20% off)", pixAutomatico: true });
+    expect(p).toContain("opções numeradas");
+    expect(p).toContain("OUTRA categoria");
+    expect(p).toContain("Posso enviar para a cozinha");
+    expect(p).toContain("Taxa de entrega: R$ 8,00.");
+    expect(p).toContain("Terça do Smash");
+    expect(p).toContain("Pix copia e cola");
+    expect(p).toContain("SUGESTÃO, nunca como obrigação");
+  });
+
+  it("promoções viram texto curto com desconto, itens e quando vale", () => {
+    const t = montarPromocoesTexto([
+      { id: 1, nome: "Terça do Smash", descricao: "Smash com desconto", desconto_percent: 20, produto_id: 1, produto_ids: [], dias_semana: [2], hora_inicio: "18:00:00", hora_fim: "23:00:00", ativo: true },
+      { id: 2, nome: "Vencida", desconto_valor: 5, data_fim: "2020-01-01", ativo: true },
+    ], [{ id: 1, nome: "Smash Duplo" }]);
+    expect(t).toContain("Terça do Smash: Smash com desconto (20% off) · itens: Smash Duplo · vale: ter, 18:00–23:00");
+    expect(t).not.toContain("Vencida");
+  });
+});
+
+describe("link do cardápio com contexto", () => {
+  it("contexto informa o link da conversa e se o cliente abriu", () => {
+    const base = { agora: new Date("2026-12-01T22:00:00Z"), link: "https://x/c/HAM/k3x9Qa7p" };
+    expect(montarContextoTurno({ ...base, situacaoLink: { situacao: "nunca" } })).toContain("Link do cardápio desta conversa: https://x/c/HAM/k3x9Qa7p");
+    expect(montarContextoTurno({ ...base, situacaoLink: { situacao: "nunca" } })).toContain("ofereça só se houver um motivo real");
+    expect(montarContextoTurno({ ...base, situacaoLink: { situacao: "aberto", desde: "2026-12-01T21:00:00Z" } })).toContain("JÁ ABRIU");
+    expect(montarContextoTurno({ ...base, situacaoLink: { situacao: "nao_aberto", desde: "2026-11-30T21:00:00Z" } })).toContain("ainda NÃO abriu");
+    expect(montarContextoTurno({ ...base, situacaoLink: { situacao: "recente" } })).toContain("enviado há pouco");
   });
 });

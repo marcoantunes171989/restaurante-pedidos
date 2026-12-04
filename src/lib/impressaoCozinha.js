@@ -157,7 +157,9 @@ export function montarFilasImpressaoPedido(pedido, ctx = {}, origem = "sistema")
   const { grupos, semSetor } = agruparItensPorSetorCadastro(itens, ctx);
   const mesa = pedido?.table || "";
   const comanda = pedido?.command || "";
-  const atendimento = /externo|entreg|retir/i.test(mesa) ? "Delivery" : "Salão";
+  const canal = /externo|entreg|retir/i.test(mesa) ? "Delivery" : "Salão";
+  // Pedido feito pelo WhatsApp (migration 247) sai marcado no cupom da cozinha, com o número curto.
+  const atendimento = [pedido?.origem === "whatsapp" ? "WhatsApp" : "", canal, Number(pedido?.numero) > 0 ? `Pedido #${pedido.numero}` : ""].filter(Boolean).join(" · ");
 
   const filas = grupos.map((g) => ({
     lojaId: pedido?.lojaId ?? ctx.lojaId ?? null,

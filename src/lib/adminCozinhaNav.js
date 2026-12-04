@@ -34,6 +34,12 @@ export const ADMIN_VISAO_GERAL_ITENS = [
   { id: "relatorios", label: "Relatórios" },
 ];
 
+// Grupo próprio do WhatsApp da loja no menu lateral.
+export const ADMIN_WHATSAPP_ITENS = [
+  { id: "whatsapp", label: "Atendimento" },
+  { id: "whatsapp-config", label: "Configurações" },
+];
+
 export const ADMIN_GESTAO_ITENS = [
   { id: "products", label: "Produtos" },
   { id: "categorias", label: "Categorias" },
@@ -198,6 +204,7 @@ export function itensCozinhaDoMenu(menu) {
 export function menuAdminRelevanteParaTeste() {
   return [
     { grupo: "Visão Geral", itens: ADMIN_VISAO_GERAL_ITENS },
+    { grupo: "WhatsApp", itens: ADMIN_WHATSAPP_ITENS },
     { grupo: ADMIN_COZINHA_NAV.grupo, itens: ADMIN_OPERACAO_ITENS },
     { grupo: "Gestão", itens: ADMIN_GESTAO_ITENS },
     { grupo: "Fiscal", itens: ADMIN_FISCAL_ITENS },

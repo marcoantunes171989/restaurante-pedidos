@@ -77,6 +77,32 @@ aplique cada migration pendente com `apply_migration` (uma por vez, na ordem) e
 confirme com `list_migrations`. Só caia no modo manual quando o `apply_migration`
 retornar erro de permissão.
 
+## Regra obrigatória: bloco `-- Rollback:` (Atualizar Produção)
+
+O botão **Atualizar Produção** recusa a publicação (`MIGRATION_SEM_ROLLBACK`) se
+alguma migration pendente não tiver um rollback que ele consiga ler — e, se o
+rollback tiver texto que não é SQL, a reversão quebra no meio de uma falha em PROD.
+Toda migration nova (245 em diante) precisa, logo **depois** do cabeçalho:
+
+```sql
+-- ════════════════════════════════════════════════════════════
+
+-- Rollback:
+-- drop function if exists public.minha_funcao(bigint);
+-- alter table public.tab_x drop column if exists coluna_nova;
+
+<SQL da migration>
+```
+
+- Uma linha em branco **antes e depois** do bloco; só SQL nele (cada comando
+  terminando em `;`), nada de frases/observações.
+- O rollback desfaz exatamente o que a migration cria (na ordem inversa).
+- Migration que não vai para PROD: marque `-- Escopo-release: hml` (dispensa rollback).
+- Conferência automática: `tests/server/migrations-rollback.test.js` (roda nos
+  testes antes de todo commit) e o hook avisa ao editar
+  (`scripts/dev/checar-rollback-migration.mjs`, mesma leitura de
+  `server/release-prod-migrate.js`).
+
 ## Observações
 
 - **Nunca** peça para o usuário colar chaves de serviço/segredos no chat para
