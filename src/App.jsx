@@ -2536,7 +2536,14 @@ export default function RestaurantePedidoApp() {
   function auditar(acao, entidade, entidadeId = null, dados = null, usuario = null) {
     if (!dbReady) return;
     const u = usuario || currentUser;
-    registrarAuditoria({ lojaId: lojaAtual, usuarioId: u?.id ?? null, usuarioNome: u?.name || u?.email || "—", acao, entidade, entidadeId, dados, userAgent: (navigator.userAgent || "").slice(0, 200) })
+    // Quando um `usuario` explícito é passado (ex.: aplicarLogin logo após setCurrentUser,
+    // cujo state ainda não comitou), `lojaAtual` (derivado do STATE currentUser, não desse
+    // parâmetro) fica desatualizado/null nessa mesma chamada síncrona — achado investigando
+    // "new row violates row-level security policy" intermitente na auditoria de login em
+    // homologação (loja_id ia null, RLS exige loja_id = app_loja_id()). Prioriza o lojaId do
+    // usuário explícito, com o mesmo fallback de isSuperAdmin/lojaContexto de sempre.
+    const lojaIdEfetivo = usuario ? (resolverLojaAtual({ isSuperAdmin, lojaContexto, lojaIdUsuario: usuario?.lojaId }) ?? lojaAtual) : lojaAtual;
+    registrarAuditoria({ lojaId: lojaIdEfetivo, usuarioId: u?.id ?? null, usuarioNome: u?.name || u?.email || "—", acao, entidade, entidadeId, dados, userAgent: (navigator.userAgent || "").slice(0, 200) })
       .then((row) => { if (row) setAuditoria((cur) => [row, ...cur].slice(0, 500)); })
       // Erro engolido em silêncio sumia sem rastro (achado testando desconto/cupom em
       // homologação: INSERT em tab_auditoria falhou 1x com 403 intermitente e ninguém saberia
