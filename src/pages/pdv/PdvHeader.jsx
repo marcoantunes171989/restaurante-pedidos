@@ -1,4 +1,4 @@
-import { Sun, Moon, Search, X, HelpCircle, LogOut, Settings } from "lucide-react";
+import { Sun, Moon, Search, X, HelpCircle, LogOut, Settings, Plus, ClipboardList } from "lucide-react";
 import { LogoPP } from "../../components/BrandLogo";
 import NotificationBell from "../../components/NotificationBell";
 import { CANAIS_PDV } from "./pdvHelpers";
@@ -19,6 +19,8 @@ export default function PdvHeader({
   onToggleTema,
   onAbrirAjuda,
   onAbrirConfiguracoes,
+  onNovaVendaBalcao,
+  onNovaComanda,
   onSair,
 }) {
   return (
@@ -88,6 +90,31 @@ export default function PdvHeader({
             )}
           </div>
         </form>
+
+        {/* "+Venda balcão" e "+Comanda" (seção 3.2 da V3): abrem uma venda nova, sem
+            precisar escolher mesa primeiro. */}
+        <div className="flex shrink-0 items-center gap-1.5">
+          {typeof onNovaVendaBalcao === "function" && (
+            <button
+              type="button"
+              onClick={onNovaVendaBalcao}
+              title="Nova venda balcão (F4)"
+              className="inline-flex h-11 shrink-0 items-center gap-1 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 text-[12px] font-black text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)] lg:h-9 lg:px-2 lg:text-[11px]"
+            >
+              <Plus size={14} aria-hidden="true" /> Balcão
+            </button>
+          )}
+          {typeof onNovaComanda === "function" && (
+            <button
+              type="button"
+              onClick={onNovaComanda}
+              title="Nova comanda"
+              className="inline-flex h-11 shrink-0 items-center gap-1 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 text-[12px] font-black text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)] lg:h-9 lg:px-2 lg:text-[11px]"
+            >
+              <ClipboardList size={14} aria-hidden="true" /> Comanda
+            </button>
+          )}
+        </div>
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5 lg:ml-0">
           {typeof onAbrirAjuda === "function" && (

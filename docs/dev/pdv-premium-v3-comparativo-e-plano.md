@@ -47,6 +47,62 @@ Correção aplicada:
   a tela de Pagamento por cima (com X pra voltar), e o botão "Produtos" dentro da tela de
   pagamento fechando a sobreposição corretamente.
 
+## Reanálise completa pós-correção estrutural — 3 lacunas da seção 3.2/3.4
+
+Depois da correção estrutural acima, foi feita uma nova comparação completa do documento
+MD contra a tela (com preview navegável no Browser pane), seção por seção. Confirmaram-se
+3 lacunas reais que as etapas anteriores não cobriram:
+
+1. **Botões "+Venda balcão" e "+Comanda" no cabeçalho** (seção 3.2): a V3 pede os dois
+   atalhos de abertura rápida sempre visíveis no topo, não só o F4 escondido. Implementado
+   em `PdvHeader.jsx` (dois botões novos, ícones `Plus`/`ClipboardList`) + `CashierPdv.jsx`:
+   `abrirNovaVendaBalcao()` (gera comanda automática `PREFIXO-123456` a partir de
+   `lojaInfo.prefixo`) e `abrirNovaComanda()` (comanda vazia, obrigando o operador a
+   informá-la) — ambos abrem o `ModalIncluirProduto` já existente, reaproveitado com textos
+   personalizados (`tituloPersonalizado`/`avisoComandaPersonalizado`) em vez de duplicar o
+   modal. `criarVendaAvulsa()` chama o mesmo `criarPedidoCaixa` de sempre. O atalho F4, que
+   antes mostrava "ainda não disponível", agora abre esse mesmo fluxo de balcão.
+2. **Item cancelado permanece visível, riscado, com o nome de quem autorizou** (seção 3.4):
+   antes, `alterarQtdItem(..., 0)` só tirava o item da lista — nada ficava registrado na
+   tela (só na auditoria em segundo plano). Agora `confirmarExclusaoItem` guarda o item
+   removido num estado por conta (`itensCanceladosPorConta`, em memória — não é uma tabela
+   nova, seção "não implementado" abaixo explica por quê) com o nome do supervisor que deu
+   o PIN; `PdvMesaDetail.jsx` renderiza essa lista logo abaixo dos itens ativos, com
+   quantidade/nome/preço riscados e "Cancelado — autorizado por {nome}".
+3. **Campo de produto aceita `QTD*CÓDIGO`** (seção 3.4): `ModalIncluirProduto` agora tenta
+   esse atalho a cada Enter no campo de busca (`tentarAtalhoQuantidade`) — aceita código
+   exato ou nome (exato ou parcial) do produto, e lança direto com a quantidade informada,
+   sem precisar abrir a lista e clicar. Formato que não bate com `NÚMERO*ALGO` cai na busca
+   normal, sem efeito colateral; código/nome que não bate com nenhum produto não limpa o
+   campo nem dispara nada, para o operador perceber o erro de digitação.
+
+**Não implementado nesta rodada, com motivo:**
+- **Persistir itens cancelados no banco**: a V3 não pede isso explicitamente (só "fica
+  visível na tela, riscado, com quem autorizou") — guardar em estado React resolve o caso de
+  uso descrito sem precisar de uma tabela/coluna nova nem de uma migration; se precisar
+  sobreviver a um F5/reabertura do PDV, é uma etapa própria (settar no board de "pendente").
+- **PIN de supervisor sendo definido pela própria tela**: já documentado como pendência da
+  Etapa 1/2 (migration 272) — a função de GRAVAR o PIN foi removida por violar o write-fence
+  (escrita em `tab_usuarios` sem registro); só a verificação (leitura) existe hoje.
+
+Testes novos: `CashierPdv.novaVenda.test.jsx` (3 casos — balcão pré-preenche comanda e cria
+venda, comanda força o preenchimento antes de liberar a lista, F4 abre o mesmo fluxo de
+balcão), `PdvModais.incluirProduto.test.jsx` (5 casos — código exato, nome parcial, código
+inexistente não limpa o campo, texto fora do formato cai na busca normal, clique na lista
+continua lançando quantidade 1), `PdvMesaDetail.test.jsx` (+3 casos — lista vazia some,
+item único mostra nome+supervisor+preço riscado, múltiplos itens aparecem todos).
+
+Demonstrado no Browser pane (preview navegável com dados de exemplo): os dois botões no
+cabeçalho abrindo o modal certo; `2*401`/`3*batata` lançando o produto direto no carrinho;
+e o fluxo completo de cancelamento (remover item → PIN do supervisor → item riscado com
+"Cancelado — autorizado por Marcos Supervisor" na lista) confirmado tanto pelos testes
+automatizados quanto inspecionando o DOM renderizado ao vivo.
+
+Testes: `npx vitest run src/pages/pdv` (suíte completa do PDV) — 205 passaram, 1 pulado
+(pré-existente, sem relação). Lint: sem erros novos nos arquivos desta rodada (o único erro
+restante em `CashierPdv.jsx` é pré-existente, fora do que foi tocado aqui). Build:
+`npm run build` — OK.
+
 ## Decisões tomadas com o usuário (03/12/2026)
 
 1. **Atalhos**: migrar totalmente para F-keys fixas (seção 6 da V3), substituindo a

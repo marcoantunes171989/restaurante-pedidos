@@ -47,9 +47,13 @@ export function ModalIncluirProduto({
   clienteIdentificado = false,
   prefixoLoja = "",
   processando = false,
+  tituloPersonalizado = "",
+  subtituloPersonalizado = "",
+  avisoComandaPersonalizado = "",
+  comandaInicial = "",
 }) {
   const [busca, setBusca] = useState("");
-  const [comanda, setComanda] = useState("");
+  const [comanda, setComanda] = useState(comandaInicial);
   const [pendente, setPendente] = useState(null); // produto aguardando decisão de pontuar
 
   const lista = useMemo(() => {
@@ -62,21 +66,42 @@ export function ModalIncluirProduto({
 
   const comandaOk = !exigeComanda || /^[A-Z]{1,5}-\d{4,8}$/i.test(comanda.trim());
   const perguntaPontos = fidelidadeAtiva && !clienteIdentificado;
+  const [quantidadePendente, setQuantidadePendente] = useState(1);
 
-  function escolherProduto(p) {
+  function escolherProduto(p, quantidade = 1) {
     if (exigeComanda && !comandaOk) return;
     if (perguntaPontos) {
       setPendente(p);
+      setQuantidadePendente(quantidade);
       return;
     }
-    onIncluir?.(p, { comanda: comanda.trim().toUpperCase(), pontuar: false });
+    onIncluir?.(p, { comanda: comanda.trim().toUpperCase(), pontuar: false, quantidade });
+  }
+
+  /**
+   * Campo de produto (seção 3.4 da V3): `QTD*código ou nome` (ex.: "2*0401", "3*Burger")
+   * lança a quantidade direto, sem precisar tocar no produto na lista. Só o "código" (id
+   * interno do produto) ou o nome exato/parcial — este projeto não tem EAN cadastrado.
+   */
+  function tentarAtalhoQuantidade(valorDigitado) {
+    const m = String(valorDigitado || "").trim().match(/^(\d+)\s*\*\s*(.+)$/);
+    if (!m) return false;
+    const qtd = Math.max(1, parseInt(m[1], 10) || 1);
+    const alvo = m[2].trim().toLowerCase();
+    if (!alvo) return false;
+    const disponiveis = (products || []).filter((p) => p.active !== false && p.disponivelHoje !== false);
+    const achado = disponiveis.find((p) => String(p.id) === alvo || String(p.name || "").toLowerCase() === alvo)
+      || disponiveis.find((p) => String(p.name || "").toLowerCase().includes(alvo));
+    if (!achado) return false;
+    escolherProduto(achado, qtd);
+    return true;
   }
 
   function confirmarComPontuar(querPontuar) {
     if (!pendente) return;
     const p = pendente;
     setPendente(null);
-    onIncluir?.(p, { comanda: comanda.trim().toUpperCase(), pontuar: querPontuar });
+    onIncluir?.(p, { comanda: comanda.trim().toUpperCase(), pontuar: querPontuar, quantidade: quantidadePendente });
   }
 
   if (pendente) {
@@ -109,15 +134,15 @@ export function ModalIncluirProduto({
 
   return (
     <ModalShell
-      titulo="Incluir produto"
-      subtitulo={exigeComanda ? "Nova venda vinculada à comanda do cliente" : "Ajuste de conta — sem ticket de cozinha"}
+      titulo={tituloPersonalizado || "Incluir produto"}
+      subtitulo={subtituloPersonalizado || (exigeComanda ? "Nova venda vinculada à comanda do cliente" : "Ajuste de conta — sem ticket de cozinha")}
       onFechar={onFechar}
       largura="max-w-xl"
     >
       {exigeComanda && (
         <div className="mb-3 space-y-2">
           <p className="rounded-xl border border-[#F5DFA3] bg-[#FFFBEB] px-3 py-2.5 text-sm font-semibold text-[#012E46]">
-            Comprovante já emitido. Informe a comanda do cliente para vincular esta nova venda.
+            {avisoComandaPersonalizado || "Comprovante já emitido. Informe a comanda do cliente para vincular esta nova venda."}
           </p>
           <label className="block">
             <span className="mb-1 block text-xs font-black uppercase tracking-wide text-[var(--pp-text-muted)]">
@@ -134,17 +159,28 @@ export function ModalIncluirProduto({
         </div>
       )}
 
-      <label className={`relative mb-3 block ${exigeComanda && !comandaOk ? "pointer-events-none opacity-45" : ""}`}>
-        <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" aria-hidden="true" />
-        <input
-          value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-          placeholder="Buscar produto…"
-          disabled={exigeComanda && !comandaOk}
-          className="min-h-12 w-full rounded-xl border border-[var(--pp-border)] bg-white py-2 pl-10 pr-3 text-base font-semibold text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)] sm:min-h-11 sm:text-sm disabled:cursor-not-allowed"
-          autoFocus={!exigeComanda}
-        />
-      </label>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (tentarAtalhoQuantidade(busca)) setBusca("");
+        }}
+      >
+        <label className={`relative mb-1 block ${exigeComanda && !comandaOk ? "pointer-events-none opacity-45" : ""}`}>
+          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" aria-hidden="true" />
+          <input
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Buscar produto… ou QTD*código (ex.: 2*0401)"
+            disabled={exigeComanda && !comandaOk}
+            data-testid="campo-produto-busca"
+            className="min-h-12 w-full rounded-xl border border-[var(--pp-border)] bg-white py-2 pl-10 pr-3 text-base font-semibold text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)] sm:min-h-11 sm:text-sm disabled:cursor-not-allowed"
+            autoFocus={!exigeComanda}
+          />
+        </label>
+      </form>
+      <p className="mb-3 px-1 text-[10px] text-[var(--pp-text-muted)]">
+        Dica: digite <span className="font-mono font-bold">QTD*código</span> (ex.: 2*{products[0]?.id ?? "0401"}) e Enter para lançar direto.
+      </p>
       <ul className={`divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)] bg-white ${exigeComanda && !comandaOk ? "pointer-events-none opacity-45" : ""}`}>
         {lista.map((p) => {
           const preco = p.precoPromocional != null ? Number(p.precoPromocional) : Number(p.price) || 0;

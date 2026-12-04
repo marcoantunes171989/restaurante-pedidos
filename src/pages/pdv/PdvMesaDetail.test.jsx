@@ -45,3 +45,28 @@ describe("PdvMesaDetail — Restante e Finalizar (seção 3.4 da V3)", () => {
     expect(texto()).toContain("R$ 0,00");
   });
 });
+
+describe("PdvMesaDetail — item cancelado riscado (seção 3.4 da V3)", () => {
+  it("sem itens cancelados, não mostra a lista", async () => {
+    await montar({});
+    expect(q("itens-cancelados")).toBeNull();
+  });
+
+  it("mostra o item cancelado com o nome do supervisor que autorizou", async () => {
+    await montar({ itensCancelados: [{ name: "Burger", quantity: 2, price: 29.9, autorizadoPor: "Marcos Supervisor" }] });
+    expect(q("itens-cancelados")).not.toBeNull();
+    expect(texto()).toContain("Burger");
+    expect(texto()).toContain("Cancelado — autorizado por Marcos Supervisor");
+    expect(texto()).toContain("R$ 59,80"); // 2 x 29,90 — só exibido riscado, não soma no total
+  });
+
+  it("vários itens cancelados aparecem todos, na ordem", async () => {
+    await montar({
+      itensCancelados: [
+        { name: "Burger", quantity: 1, price: 10, autorizadoPor: "Ana" },
+        { name: "Batata", quantity: 1, price: 5, autorizadoPor: "Ana" },
+      ],
+    });
+    expect(el.querySelectorAll('[data-testid="item-cancelado"]').length).toBe(2);
+  });
+});

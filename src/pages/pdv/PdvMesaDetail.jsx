@@ -30,6 +30,7 @@ export default function PdvMesaDetail({
   onRemoverItem,
   produtosBloqueados = false,
   enderecoEntrega = "",
+  itensCancelados = [],
   restante = null,
   onFinalizar,
   finalizarDesabilitado = false,
@@ -263,6 +264,33 @@ export default function PdvMesaDetail({
             <div className="rounded-lg border border-dashed border-[var(--pp-border)] px-3 py-5 text-center text-[11px] text-[var(--pp-text-muted)]">
               Nenhum produto nesta conta.
             </div>
+          )}
+
+          {/* Itens cancelados nesta visita (seção 3.4 da V3): riscados, com o
+              supervisor que autorizou — não entram no total. */}
+          {itensCancelados.length > 0 && (
+            <ul className="mt-2 space-y-1" data-testid="itens-cancelados">
+              {itensCancelados.map((it, i) => (
+                <li
+                  key={`${it.name}-${i}`}
+                  data-testid="item-cancelado"
+                  className="flex items-start gap-1.5 rounded-lg border border-dashed border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-1.5 opacity-70"
+                >
+                  <span className="grid h-6 min-w-6 shrink-0 place-items-center rounded-md bg-[var(--pp-border)] text-[10px] font-black text-[var(--pp-text-muted)] line-through">
+                    {it.quantity}x
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[12px] font-bold leading-snug text-[var(--pp-text-muted)] line-through">{it.name}</p>
+                    <p className="text-[9px] font-semibold text-[var(--pp-text-muted)]">
+                      Cancelado{it.autorizadoPor ? ` — autorizado por ${it.autorizadoPor}` : ""}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-right text-[11px] font-black tabular-nums text-[var(--pp-text-muted)] line-through">
+                    {formatCurrency((Number(it.price) || 0) * (Number(it.quantity) || 0))}
+                  </span>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
 

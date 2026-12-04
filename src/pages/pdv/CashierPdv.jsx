@@ -120,14 +120,14 @@ function salvarObsInterna(lojaId, mesa, texto) {
 const SEM_CTX_FISCAL = Object.freeze({});
 const SEM_CONFIG_FISCAL = Object.freeze({});
 
-function itemDeProduto(produto) {
+function itemDeProduto(produto, quantidade = 1) {
   const preco = produto.precoPromocional != null ? Number(produto.precoPromocional) : Number(produto.price) || 0;
   // productId (aditivo): vínculo com o cadastro, base da nota fiscal.
   const productId = produtoIdDoItem({ productId: produto.id });
   return {
     ...(productId != null ? { productId } : {}),
     name: produto.name,
-    quantity: 1,
+    quantity: Math.max(1, Math.floor(Number(quantidade) || 1)),
     price: preco,
     selectedIngredients: [...(produto.ingredients || [])],
     removedIngredients: [],
@@ -222,7 +222,13 @@ export default function CashierPdv({
   const [sucesso, setSucesso] = useState(null);
   const [emissaoFiscalModal, setEmissaoFiscalModal] = useState(null); // { codigo, nfe, numero, passos:[], resultado } — NF-e/NFC-e em emissão (log da SEFAZ)
   const [bloqueioProdutos, setBloqueioProdutos] = useState({});
-  const [modal, setModal] = useState(null); // null | incluir | cliente | transferir | separar | historico | observacoes | dividir | identificar
+  const [modal, setModal] = useState(null); // null | incluir | cliente | transferir | separar | historico | observacoes | dividir | identificar | novaVenda
+  // Itens cancelados nesta visita ao caixa, por conta — só para exibição riscada na grade
+  // (seção 3.4 da V3); não afeta items/totais/nota fiscal, já tratados por alterarQtdItem.
+  const [itensCanceladosPorConta, setItensCanceladosPorConta] = useState({});
+  // "+Venda balcão" (comanda automática) ou "+Comanda" (operador digita), seção 3.2 da V3.
+  const [novaVendaModo, setNovaVendaModo] = useState("balcao");
+  const [comandaNovaVenda, setComandaNovaVenda] = useState("");
   const [excluirPendente, setExcluirPendente] = useState(null); // { orderId, index, name, quantity }
   // Autorização de supervisor por PIN (seção 4.3/7 da V3): desconto/acréscimo acima
   // do limite, e cancelar item. null | { tipo: "excluirItem" } | { tipo: "ajuste", valor, motivo }
@@ -1870,6 +1876,14 @@ export default function CashierPdv({
         // Seção 7 da V3: cancelar item é ação de supervisor — guarda quem autorizou.
         ...(autorizadoPor ? { autorizadoPor: autorizadoPor.nome, autorizadoPorId: autorizadoPor.id } : {}),
       });
+      // Seção 3.4 da V3: "item cancelado permanece na grade riscado, com o supervisor que
+      // autorizou". Guardado só nesta tela (não entra em items/totais/nota fiscal — o item
+      // já saiu de verdade da conta pelo alterarQtdItem acima; isto é só o registro visual).
+      const chave = contaSel.key;
+      setItensCanceladosPorConta((cur) => ({
+        ...cur,
+        [chave]: [...(cur[chave] || []), { name, quantity, price, autorizadoPor: autorizadoPor?.nome || null, canceladoEmISO: new Date().toISOString() }],
+      }));
       notify("success", `${name} removido da conta.`);
       setExcluirPendente(null);
     } finally {
@@ -1893,7 +1907,7 @@ export default function CashierPdv({
     }
     const comandaInformada = String(opts.comanda || "").trim().toUpperCase();
     const querPontuar = !!opts.pontuar;
-    const novo = itemDeProduto(produto);
+    const novo = itemDeProduto(produto, opts.quantidade);
 
     setAcaoProcessando(true);
     try {
@@ -1908,7 +1922,7 @@ export default function CashierPdv({
           const itens = [...(pedidoComanda.items || [])];
           const mesmo = itens.findIndex((it) => it.name === novo.name && Number(it.price) === Number(novo.price) && !it.observation);
           if (mesmo >= 0) {
-            itens[mesmo] = { ...itens[mesmo], quantity: (Number(itens[mesmo].quantity) || 0) + 1 };
+            itens[mesmo] = { ...itens[mesmo], quantity: (Number(itens[mesmo].quantity) || 0) + (Number(novo.quantity) || 1) };
           } else {
             itens.push(novo);
           }
@@ -1933,7 +1947,7 @@ export default function CashierPdv({
         const itens = [...(alvo.items || [])];
         const mesmo = itens.findIndex((it) => it.name === novo.name && Number(it.price) === Number(novo.price) && !it.observation);
         if (mesmo >= 0) {
-          itens[mesmo] = { ...itens[mesmo], quantity: (Number(itens[mesmo].quantity) || 0) + 1 };
+          itens[mesmo] = { ...itens[mesmo], quantity: (Number(itens[mesmo].quantity) || 0) + (Number(novo.quantity) || 1) };
         } else {
           itens.push(novo);
         }
@@ -1949,6 +1963,56 @@ export default function CashierPdv({
           tom: "text-[#1F7A3D]",
         });
       }
+    } finally {
+      setAcaoProcessando(false);
+    }
+  }
+
+  /** Comanda nova válida para o formato que ModalIncluirProduto exige (PREFIXO-NNNNNN). */
+  function gerarComandaBalcao() {
+    const prefixo = (lojaInfo?.prefixo || "CMD").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5) || "CMD";
+    return `${prefixo}-${String(Date.now()).slice(-6)}`;
+  }
+
+  function abrirNovaVendaBalcao() {
+    setNovaVendaModo("balcao");
+    setComandaNovaVenda(gerarComandaBalcao());
+    setModal("novaVenda");
+  }
+
+  function abrirNovaComanda() {
+    setNovaVendaModo("comanda");
+    setComandaNovaVenda("");
+    setModal("novaVenda");
+  }
+
+  /**
+   * "+Venda balcão" e "+Comanda" do cabeçalho (seção 3.2 da V3): abrem uma venda nova,
+   * sem precisar de uma conta já selecionada — ao contrário de incluirProduto (ajuste de
+   * conta aberta). Reaproveita criarPedidoCaixa, o mesmo caminho que já existia para
+   * vincular uma venda nova a uma comanda depois do comprovante emitido.
+   */
+  async function criarVendaAvulsa(produto, opts = {}) {
+    const comandaInformada = String(opts.comanda || "").trim().toUpperCase();
+    if (!comandaInformada) {
+      notify("error", "Informe a comanda para abrir a nova venda.");
+      return;
+    }
+    setAcaoProcessando(true);
+    try {
+      const criado = await criarPedidoCaixa({
+        table: "Balcão",
+        command: comandaInformada,
+        customer: "Cliente",
+        items: [itemDeProduto(produto, opts.quantidade)],
+      });
+      if (!criado) return;
+      notify("success", `Venda aberta — comanda ${comandaInformada}.`);
+      setModal(null);
+      setMesaLivreSel(null);
+      setSelecionadaKey(chaveConta(criado));
+      trocarCanal("pedido");
+      setPainelMobile("conta");
     } finally {
       setAcaoProcessando(false);
     }
@@ -2115,7 +2179,7 @@ export default function CashierPdv({
         acoesPdv.incluirProduto();
         break;
       case "F4":
-        notify("error", "Nova venda balcão direto pelo F4 ainda não está disponível nesta etapa — abra ou crie a conta normalmente e use Incluir produto.");
+        abrirNovaVendaBalcao();
         break;
       case "F5":
         trocarCanal("mesa");
@@ -2277,6 +2341,8 @@ export default function CashierPdv({
         onToggleTema={() => setTemaClaro((t) => !t)}
         onAbrirAjuda={() => setAjudaAberta(true)}
         onAbrirConfiguracoes={() => setConfigPdvAberta(true)}
+        onNovaVendaBalcao={abrirNovaVendaBalcao}
+        onNovaComanda={abrirNovaComanda}
         onSair={onSair}
       />
       {configPdvAberta && (
@@ -2453,6 +2519,7 @@ export default function CashierPdv({
             onAlterarQtd={contaSel?.multiPagamento ? undefined : alterarQtdItem}
             onRemoverItem={contaSel?.multiPagamento ? undefined : removerItem}
             produtosBloqueados={produtosBloqueados}
+            itensCancelados={contaSel ? (itensCanceladosPorConta[contaSel.key] || []) : []}
             restante={temConta ? restanteSel : null}
             onFinalizar={temConta ? acionarFechar : undefined}
             finalizarDesabilitado={!temConta || !pedidosSel.some((o) => (o.items || []).length > 0) || processando}
@@ -2602,6 +2669,24 @@ export default function CashierPdv({
           exigeComanda={produtosBloqueados}
           fidelidadeAtiva={fidAtiva}
           clienteIdentificado={clienteIdentificado}
+          prefixoLoja={lojaInfo?.prefixo || ""}
+          processando={acaoProcessando}
+        />
+      )}
+      {modal === "novaVenda" && (
+        <ModalIncluirProduto
+          products={products}
+          onIncluir={criarVendaAvulsa}
+          onFechar={() => setModal(null)}
+          exigeComanda
+          comandaInicial={comandaNovaVenda}
+          tituloPersonalizado={novaVendaModo === "balcao" ? "Nova venda balcão" : "Nova comanda"}
+          subtituloPersonalizado="Escolha o primeiro produto para abrir a venda"
+          avisoComandaPersonalizado={novaVendaModo === "balcao"
+            ? "Comanda gerada automaticamente — pode trocar se preferir."
+            : "Informe a comanda do cliente."}
+          fidelidadeAtiva={fidAtiva}
+          clienteIdentificado={false}
           prefixoLoja={lojaInfo?.prefixo || ""}
           processando={acaoProcessando}
         />

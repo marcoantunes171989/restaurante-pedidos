@@ -1,0 +1,67 @@
+// @vitest-environment jsdom
+// "+Venda balcão" e "+Comanda" no cabeçalho (seção 3.2 da V3): abrem uma venda nova sem
+// precisar escolher mesa primeiro.
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+window.matchMedia = window.matchMedia || ((q) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+globalThis.ResizeObserver = globalThis.ResizeObserver || class { observe() {} unobserve() {} disconnect() {} };
+globalThis.IntersectionObserver = globalThis.IntersectionObserver || class { observe() {} unobserve() {} disconnect() {} };
+vi.setConfig({ testTimeout: 60000 });
+
+let root, el;
+afterEach(() => { if (root) act(() => root.unmount()); el?.remove(); root = el = null; });
+
+const PRODUTOS = [{ id: 45, name: "Burger", price: 29.9, category: "Lanches" }];
+
+async function montar({ criarPedidoCaixa } = {}) {
+  const { default: CashierPdv } = await import("./CashierPdv.jsx");
+  el = document.createElement("div"); document.body.appendChild(el);
+  root = createRoot(el);
+  await act(async () => root.render(<CashierPdv orders={[]} products={PRODUTOS} lojaInfo={{ id: 9, nome: "Burger Station", prefixo: "BUR" }}
+    currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={{ id: 1 }}
+    criarPedidoCaixa={criarPedidoCaixa} />));
+  await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+}
+const btnContendo = (txt) => [...el.querySelectorAll("button")].find((b) => (b.textContent || "").includes(txt));
+const btnTitulo = (titulo) => el.querySelector(`button[title="${titulo}"]`);
+
+describe("PDV: +Venda balcão e +Comanda (Etapa 7 — correção da seção 3.2)", () => {
+  it("+Venda balcão pré-preenche uma comanda automática e, ao escolher o produto, cria a venda", async () => {
+    const criado = { id: "PED-1", table: "Balcão", command: "BUR-123456", items: [{ name: "Burger", quantity: 1, price: 29.9 }], status: "received", paymentStatus: "open", createdAtISO: new Date().toISOString() };
+    const criarPedidoCaixa = vi.fn().mockResolvedValue(criado);
+    await montar({ criarPedidoCaixa });
+    await act(async () => { btnTitulo("Nova venda balcão (F4)").click(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    expect(el.querySelector('[role="dialog"]')?.textContent).toContain("Nova venda balcão");
+    const inputComanda = el.querySelector("input.uppercase");
+    expect(inputComanda.value).toMatch(/^BUR-\d{6}$/); // comanda já vem preenchida
+    await act(async () => { btnContendo("Burger").click(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    expect(criarPedidoCaixa).toHaveBeenCalledWith(expect.objectContaining({
+      table: "Balcão",
+      command: inputComanda.value,
+      items: [expect.objectContaining({ name: "Burger" })],
+    }));
+  });
+
+  it("+Comanda não pré-preenche — o operador digita a comanda antes de ver os produtos", async () => {
+    await montar({ criarPedidoCaixa: vi.fn() });
+    await act(async () => { btnTitulo("Nova comanda").click(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    expect(el.querySelector('[role="dialog"]')?.textContent).toContain("Nova comanda");
+    const inputComanda = el.querySelector("input.uppercase");
+    expect(inputComanda.value).toBe("");
+    // Sem comanda válida, a lista de produtos fica desabilitada (mesmo padrão já existente).
+    expect(btnContendo("Burger").disabled).toBe(true);
+  });
+
+  it("tecla F4 abre o mesmo fluxo de venda balcão", async () => {
+    await montar({ criarPedidoCaixa: vi.fn() });
+    await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "F4", bubbles: true })); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    expect(el.querySelector('[role="dialog"]')?.textContent).toContain("Nova venda balcão");
+  });
+});
