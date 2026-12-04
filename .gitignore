@@ -46,3 +46,4 @@ scripts/__pycache__/
 
 # Diretorio orfao identificado no Git Bash (DEV-02-C2) - nome real contem U+F03A, nao ':' ASCII
 /C/
+.env*
