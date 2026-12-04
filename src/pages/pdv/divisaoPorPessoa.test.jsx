@@ -172,3 +172,78 @@ describe("Dividir a conta — modo por produto", () => {
     expect(onAplicar).toHaveBeenCalledWith(11.25, null);
   });
 });
+
+describe("Dividir a conta — modo 4: valor informado (seção 4.1 da V3)", () => {
+  const clicarAba = async (label) => act(async () => [...el.querySelectorAll("button")].find((b) => b.textContent.trim() === label).click());
+  const usar = () => act(async () => [...el.querySelectorAll("button")].find((b) => b.textContent.trim() === "Usar este valor").click());
+  const digitarValor = async (v) => act(async () => {
+    const input = el.querySelector('input[aria-label="Valor que a 1ª pessoa vai pagar"]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, v);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const aumentar = (indice) => act(async () => el.querySelectorAll('button[aria-label="Aumentar"]')[indice].click());
+
+  it("1ª pessoa declara um valor; o saldo é rateado entre as demais (padrão 2 pessoas)", async () => {
+    const onAplicar = vi.fn();
+    await montar(<ModalDividirConta total={100} restante={100} onAplicar={onAplicar} onFechar={() => {}} />);
+    await clicarAba("Valor informado");
+    await digitarValor("6000"); // R$ 60,00
+    expect(texto(document.body.textContent)).toContain("As outras 1 pessoa paga R$ 40,00 cada.");
+    await usar();
+    expect(onAplicar).toHaveBeenCalledWith(60, null); // por padrão, recebe da 1ª pessoa (o valor declarado)
+  });
+
+  it("alternar pra \"receber de um dos demais\" cobra a cota do restante", async () => {
+    const onAplicar = vi.fn();
+    await montar(<ModalDividirConta total={100} restante={100} onAplicar={onAplicar} onFechar={() => {}} />);
+    await clicarAba("Valor informado");
+    await aumentar(0); // 2 → 3 pessoas
+    await digitarValor("4000"); // R$ 40,00 declarados; saldo 60 entre 2 demais = 30 cada
+    await clicarAba("Receber de um dos demais");
+    expect(texto(document.body.textContent)).toContain("R$ 30,00");
+    await usar();
+    expect(onAplicar).toHaveBeenCalledWith(30, null);
+  });
+
+  it("valor declarado nunca passa do total da conta", async () => {
+    await montar(<ModalDividirConta total={50} restante={50} onAplicar={vi.fn()} onFechar={() => {}} />);
+    await clicarAba("Valor informado");
+    await digitarValor("9999900"); // R$ 99.999,00 — bem acima do total
+    expect(texto(document.body.textContent)).toContain("R$ 50,00");
+  });
+});
+
+describe("Dividir a conta — modo 7: por comanda (seção 4.1 da V3)", () => {
+  const COMANDAS = [
+    { comanda: "C-001", total: 40 },
+    { comanda: "C-002", total: 60 },
+  ];
+  const abrirComanda = async () => {
+    const onAplicar = vi.fn();
+    await montar(<ModalDividirConta total={100} restante={100} comandas={COMANDAS} onAplicar={onAplicar} onFechar={() => {}} />);
+    await act(async () => [...el.querySelectorAll("button")].find((b) => b.textContent.trim() === "Por comanda").click());
+    return onAplicar;
+  };
+  const usar = () => act(async () => [...el.querySelectorAll("button")].find((b) => b.textContent.trim() === "Usar este valor").click());
+
+  it("a aba \"Por comanda\" só aparece com mais de uma comanda na conta", async () => {
+    await montar(<ModalDividirConta total={40} restante={40} comandas={[{ comanda: "C-001", total: 40 }]} onAplicar={vi.fn()} onFechar={() => {}} />);
+    expect([...el.querySelectorAll("button")].some((b) => b.textContent.trim() === "Por comanda")).toBe(false);
+  });
+
+  it("marcar uma comanda cobra só o total dela", async () => {
+    const onAplicar = await abrirComanda();
+    await act(async () => [...el.querySelectorAll("button")].find((b) => b.textContent.includes("C-001")).click());
+    expect(texto(document.body.textContent)).toContain("R$ 40,00");
+    await usar();
+    expect(onAplicar).toHaveBeenCalledWith(40, null);
+  });
+
+  it("marcar as duas comandas soma os dois totais", async () => {
+    const onAplicar = await abrirComanda();
+    await act(async () => [...el.querySelectorAll("button")].find((b) => b.textContent.includes("C-001")).click());
+    await act(async () => [...el.querySelectorAll("button")].find((b) => b.textContent.includes("C-002")).click());
+    await usar();
+    expect(onAplicar).toHaveBeenCalledWith(100, null);
+  });
+});
