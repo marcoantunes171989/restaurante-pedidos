@@ -65,20 +65,36 @@ export function rotuloMesa(n) {
 }
 
 /**
- * Situação visual da mesa no salão.
+ * Situação visual da mesa no salão (tabela da seção 3.3 da V3).
  * Conta paga/finalizada → Disponível (libera a mesa para novo consumo).
+ * `chamandoGarcom` e `pagamentoParcial` vêm de fora (chamado de mesa real,
+ * migration 044; e pagamentos já lançados nesta visita ao caixa) — a função
+ * continua pura, só decide a prioridade entre os estados possíveis.
+ * Prioridade (mais urgente primeiro): chamando garçom > pediu a conta >
+ * pagamento parcial > ocupada. A V3 não diz qual vence quando dois são
+ * verdadeiros ao mesmo tempo; esta é a ordem adotada aqui.
  */
-export function situacaoMesaVisual(conta) {
+export function situacaoMesaVisual(conta, { chamandoGarcom = false, pagamentoParcial = false } = {}) {
   if (!conta) return "livre";
   if (conta.paymentStatus === "paid" || conta.situacao === "finalizada") return "livre";
+  if (chamandoGarcom) return "chamando";
   if (conta.solicitada || conta.situacao === "solicitado") return "pendente";
+  if (pagamentoParcial) return "parcial";
   if (conta.pendentePreparo) return "ocupada";
   return "ocupada";
 }
 
+/** A mesa (pelo rótulo, ex.: "Mesa 07") tem chamado de garçom pendente agora? */
+export function mesaTemChamadoGarcom(chamados = [], mesaLabel) {
+  if (!mesaLabel) return false;
+  const alvo = normalizarBusca(mesaLabel);
+  return chamados.some((c) => c.tipo === "garcom" && normalizarBusca(c.mesa) === alvo);
+}
+
 /**
  * Cor da mesa = leitura instantânea do salão (só na tela de Mesa):
- * verde livre, laranja claro em consumo, amarelo aguardando pagamento.
+ * verde livre, laranja claro em consumo, amarelo aguardando pagamento,
+ * petróleo com borda laranja chamando garçom, laranja claro pagamento parcial.
  */
 export const MESA_STATUS_META = {
   livre: {
@@ -107,6 +123,24 @@ export const MESA_STATUS_META = {
     card: "bg-[#FFFBEB]",
     texto: "text-[#012E46]",
     chip: "bg-[#FBEFC4] text-[#012E46]",
+  },
+  chamando: {
+    label: "Chamando garçom",
+    curto: "Chamando",
+    dot: "bg-[#F38525]",
+    border: "border-2 border-[#F38525]",
+    card: "bg-[#012E46]",
+    texto: "text-white",
+    chip: "bg-[#F38525] text-[#012E46]",
+  },
+  parcial: {
+    label: "Pagamento parcial",
+    curto: "Pago em parte",
+    dot: "bg-[#F38525]",
+    border: "border-[#F38525]",
+    card: "bg-[#FFEFE0]",
+    texto: "text-[#012E46]",
+    chip: "bg-[#FDE7D3] text-[#9A4A0B]",
   },
 };
 
@@ -187,6 +221,9 @@ export const CANAIS_PDV = [
   { id: "mesa", label: "Mesa", dica: "Mesas do atendimento" },
   { id: "delivery", label: "Delivery", dica: "Pedidos de entrega e retirada" },
   { id: "comanda", label: "Comanda", dica: "Comandas em aberto" },
+  // "aberto" (seção 3.3 da V3): todos os pedidos em aberto, de qualquer origem, numa
+  // tabela só. Não substitui "pedido" (que já existia e tem uso próprio) — fica a mais.
+  { id: "aberto", label: "Em aberto", dica: "Todos os pedidos em aberto, de qualquer origem" },
   { id: "cliente", label: "Cliente", dica: "Clientes identificados" },
   { id: "pedido", label: "Pedido", dica: "Pedidos em aberto" },
 ];
@@ -211,6 +248,21 @@ export function resumoCozinha(orders = []) {
     else if (o.status === "ready") base.pronto += 1;
   });
   return base;
+}
+
+/**
+ * Rodapé da aba Comandas (seção 3.3 da V3): quantas estão abertas, a soma
+ * do consumo e qual é a mais antiga. `cards` é a lista de cardsComanda do
+ * PDV (cada item com `total`, `aberturaISO` e `comanda`).
+ */
+export function resumoComandas(cards = []) {
+  if (!cards.length) return { quantidade: 0, soma: 0, maisAntiga: null };
+  const soma = cards.reduce((s, c) => s + (Number(c.total) || 0), 0);
+  const maisAntiga = cards.reduce(
+    (a, b) => (!a || (b.aberturaISO && (!a.aberturaISO || b.aberturaISO < a.aberturaISO)) ? b : a),
+    null,
+  );
+  return { quantidade: cards.length, soma, maisAntiga: maisAntiga?.comanda || null };
 }
 
 export function tempoAbertoISO(iso, agora = new Date()) {

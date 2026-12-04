@@ -12,8 +12,9 @@ colunas, barra de status com 5 indicadores, busca universal multi-chave (F2), ce
 atendimento com 5 abas, 8 modos de rateio, fechamento com múltiplos pagamentos, F1–F12
 fixas, tempo real de mesas/comandas, configurações por estabelecimento. É ~7.960 linhas de
 componentes do PDV + ~9.380 linhas de lógica fiscal (`src/lib/fiscal/`) já em produção.
-**Não cabe numa sessão só.** Esta sessão implementou a Etapa 1 (base da tela, seção 12 do
-documento) e deixa as etapas 2–7 para sessões seguintes.
+**Não cabe numa sessão só.** Foram implementadas a Etapa 1 (base da tela) e a Etapa 2
+(central de atendimento com tempo real), seção 12 do documento. As etapas 3–7 ficam para
+sessões seguintes.
 
 ## Decisões tomadas com o usuário (03/12/2026)
 
@@ -36,7 +37,7 @@ documento) e deixa as etapas 2–7 para sessões seguintes.
 | 2. Identidade visual | **Já pronto** | `#012E46`/`#F38525` já oficiais (`src/index.css`); tabular-nums já em uso. Anton/JetBrains Mono descartados (decisão 2). |
 | 3.1 Barra de status (5 indicadores) | **Novo** (parcial) | Hoje só há aviso fiscal (`AvisoFiscalPdv`) e turno (`PdvFaixaTurno`). TEF e gaveta **não existem como integração real** no projeto (grep não encontrou hardware de pinpad/gaveta) — construir indicadores "verdes" para eles seria enganoso; ficou fora desta etapa. |
 | 3.2 Busca universal (F2) | **Ajuste** | Índice de busca (`normalizarBusca`/`combinaBusca`/`textoBuscaConta`, `pdvHelpers.js`) é reaproveitável. Falta a UI dedicada (painel de resultados, `Alt+0..9` por chave, detecção automática de formato) — não entrou nesta etapa. |
-| 3.3 Central de atendimento (abas) | **Já pronto** (base) | `CANAIS_PDV` já tem mesa/delivery/comanda/cliente/pedido. Estados "chamando garçom"/"reservada", filtro por ambiente e aba "Em aberto" agregada ainda são novos. |
+| 3.3 Central de atendimento (abas) | **Etapa 2: implementado** (base + Em aberto + chamando garçom) | `CANAIS_PDV` já tinha mesa/delivery/comanda/cliente/pedido; ganhou "Em aberto" (`PdvAbertoTabela.jsx`). Estado "chamando garçom" ligado a `tab_chamados` (migration 044, já existia). "Reservada" e filtro por ambiente continuam novos. |
 | 3.4 Venda selecionada / grade | **Já pronto** (base) | `PdvMesaDetail`/`PdvPaymentPanel` já cobrem a grade e o resumo de valores. `QTD*CÓDIGO` não confirmado. |
 | 3.5 Linha de mensagens | **Implementado nesta etapa** | `PdvLinhaMensagens.jsx` — faixa laranja com alertas fiscais/vendas sem nota. |
 | 3.6 Rodapé de atalhos fixo | **Implementado nesta etapa** | `PdvRodapeAtalhos.jsx` — F1–F12 + Esc sempre visíveis e clicáveis. |
@@ -45,10 +46,10 @@ documento) e deixa as etapas 2–7 para sessões seguintes.
 | 4.3 Desconto/Acréscimo (F6/F7) | **Já pronto** (base) | `PdvModalAjuste.jsx`. Falta desconto por item individual (hoje só por venda inteira) e bloqueio efetivo por senha acima do limite (hoje é só alerta visual). |
 | 4.4 Cupom (F8) | **Já pronto** (base) | `pdvCupomValidacao.js` cobre vigência/horário; regras de uso único/por cliente/por origem dependem de RPC no backend (não conferido). |
 | 4.5 Pré-conta (F10) | **Já pronto** | `pdvCuponsTermicos.js` (`htmlPreConta`). |
-| 6. Mapa de atalhos | **Implementado nesta etapa** | `pdvAtalhos.js` — F1–F12 fixas (seção 6), `atalhoBloqueiaPadraoDoNavegador`, portão de modal (só Esc/Enter passam com modal aberto). |
+| 6. Mapa de atalhos | **Implementado** (Etapa 1 + 2) | `pdvAtalhos.js` — F1–F12 fixas, `atalhoBloqueiaPadraoDoNavegador`, portão de modal. Etapa 2 acrescentou `Alt+M/D/C/A/L` (abas da central). |
 | 7. Permissões/auditoria | **Ajuste** | `auditar()` já existe; cancelar item com senha bloqueante e reabrir venda concluída não foram confirmados/implementados. |
 | 8. Modelo de dados — Comanda | **Implementado nesta etapa** | Migration `271_comandas_status_e_pedido_atual.sql` (ajuste da tabela existente, ver decisão 3). Pagante/fração de item (rateio) ainda não existem. |
-| 9. Tempo real | **Ajuste** | `src/lib/tempoReal.js`/`pedidosRealtimeGuard.js` já existem para pedidos; lock de "venda em fechamento no outro PDV" é novo. |
+| 9. Tempo real | **Ajuste** (parcial na Etapa 2) | `src/lib/tempoReal.js`/`pedidosRealtimeGuard.js` já existem para pedidos. Chamados de mesa agora têm canal próprio (`useChamadosMesaPdv.js`, realtime + poll de 15s). Lock de "venda em fechamento no outro PDV" continua novo. |
 | 10. Configurações por estabelecimento | **Ajuste** | Taxa de serviço e limite de desconto já são por loja; aba inicial configurável e "modo balcão" (V2) ainda não. |
 
 ## O que foi implementado nesta etapa (Etapa 1 — base da tela)
@@ -87,10 +88,50 @@ documento) e deixa as etapas 2–7 para sessões seguintes.
   agora é "Mesas") e continua passando.
 - `npm run test` (suíte completa) e `npm run build` rodados após as mudanças.
 
+## Etapa 2 — central de atendimento com tempo real (implementada)
+
+Achado importante ao investigar: o projeto **já tinha** um sistema completo de "chamado
+de mesa" (migration 044, tabela `tab_chamados`, painel admin `ChamadosPainel` em
+`App.jsx`) que o comparativo inicial não viu, por ter olhado só os arquivos do PDV — ele
+só não estava ligado à tela do Caixa. "Chamando garçom" acabou sendo **ajuste** (ligar o
+que já existia), não **novo**.
+
+- **`pdvHelpers.js`**: `situacaoMesaVisual` ganhou um 2º argumento opcional
+  (`{ chamandoGarcom, pagamentoParcial }`) com a prioridade chamando garçom > pediu a
+  conta > pagamento parcial > ocupada (a V3 não define essa ordem; foi a adotada aqui).
+  `MESA_STATUS_META` ganhou os estados `chamando` e `parcial` da tabela da seção 3.3.
+  Novas funções puras `mesaTemChamadoGarcom` e `resumoComandas`, com testes.
+- **`useChamadosMesaPdv.js`** (novo hook): lê `tab_chamados` pendentes tipo "garcom" da
+  loja usando o `supabase` que o PDV já recebe por prop (nunca o singleton de
+  `src/lib/supabase.js`, que quebraria o isolamento dos testes) — tempo real via
+  `channel()` quando o cliente oferece, poll de 15s como rede de segurança.
+- **`PdvMesasGrid.jsx`**: contraste de texto corrigido para o novo estado "chamando"
+  (fundo petróleo escuro → texto branco).
+- **`PdvAbertoTabela.jsx`** (novo componente): aba "Em aberto" — todas as contas abertas
+  (qualquer origem) numa tabela só, com filtro Todos/Aguardando pagamento e ordenação por
+  mais antigo (reaproveita `contasAbertas`, que já tinha tudo isso calculado). Virou uma
+  6ª aba de `CANAIS_PDV`, ao lado das 5 que a V3 pede — **não substituiu** a aba "Pedido"
+  que já existia, para não tirar uma função que já funciona sem o usuário pedir.
+- **Atalhos**: `Alt+M/D/C/A/L` (seção 6) ligados às 5 abas da central (`pdvAtalhos.js` já
+  reconhecia a combinação; faltava o `case` em `CashierPdv.jsx`).
+- **Aba Comandas**: rodapé com quantidade aberta, soma e comanda mais antiga
+  (`resumoComandas`), como a seção 3.3 pede.
+- **Demonstrado no Browser pane** (preview isolado com `PdvMesasGrid`/`PdvAbertoTabela`
+  com dados de exemplo, descartado depois) — os 5 estados de mesa, a nova aba e a
+  rolagem horizontal da tabela em tela de celular (390px) foram conferidos visualmente.
+
+**Não implementado nesta etapa** (ficou maior/mais arriscado do que cabia): quadro de
+delivery em 4 colunas (`PdvDeliveryStrip.jsx` continua sendo uma tira, não um board),
+estado "reservada" (precisaria de campo de reserva em `tab_mesas`, que não existe), aba
+Clientes com histórico completo, filtro por ambiente (Salão/Varanda) na grade de mesas,
+e o lock "venda em fechamento no outro PDV" (seção 9).
+
 ## Pendente para as próximas etapas (seção 12 do documento)
 
-2. **Central de atendimento com tempo real**: quadro de delivery em 4 colunas, estados de
-   mesa "chamando garçom"/"reservada", aba "Em aberto" agregada, aba Clientes com histórico.
+2. **Delivery em tempo real**: quadro de 4 colunas (Novos/Em preparo/Pronto/Em rota),
+   indicadores de tempo médio/valor a cobrar/entregadores disponíveis; aba Clientes com
+   histórico/etiqueta; filtro por ambiente nas mesas; estado "reservada"; lock de venda
+   simultânea em dois PDVs.
 3. **Valores**: desconto por item individual, bloqueio efetivo por senha acima do limite.
 4. **Fechamento**: TEF (não existe integração real — decidir com o usuário se vale simular
    ou se o projeto não usa TEF de fato), estorno `Ctrl+E` com senha.
