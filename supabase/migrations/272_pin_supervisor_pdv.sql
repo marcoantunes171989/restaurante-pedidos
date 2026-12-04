@@ -14,13 +14,18 @@
 --  cadastrado, algum cujo PIN bata. Devolve {ok, usuario:{id,nome}} ou
 --  {ok:false, code}. Concedida a anon+authenticated (mesmo padrão de
 --  app_validar_login) porque o PDV roda com a sessão do OPERADOR do caixa,
---  não a do supervisor — ela não pode depender de um JWT de admin.
+--  não a do supervisor — ela não pode depender de um JWT de admin. Só LÊ
+--  (nenhum insert/update/delete): não entra no inventário de "escritores de
+--  negócio" do write-fence (tests/server/db-release-i2d1-write-fence.test.js).
 --
---  app_pdv_definir_pin_supervisor(pin): autoatendimento — o próprio usuário
---  (identificado pelo JWT, mesmo padrão de app_salvar_usuario) define o seu
---  PIN. Ainda SEM tela própria nesta etapa (fica para uma tela de perfil/
---  admin futura) — pode ser chamada direto via `supabase.rpc(...)` por
---  quem já está autenticado no painel administrativo.
+--  NÃO inclui, de propósito, uma função para CADASTRAR o PIN (ela
+--  escreveria em tab_usuarios e precisaria entrar no manifesto do write-fence
+--  — server/db-release-write-fence-manifest.js — com guard e hash
+--  corretos, o que é trabalho à parte, de quem já mexe nesse manifesto).
+--  Até existir essa função (ou uma tela), o PIN de cada supervisor é
+--  cadastrado manualmente por quem tem acesso de escrita ao banco:
+--    update tab_usuarios set pin_supervisor_hash = crypt('1234', gen_salt('bf', 10))
+--      where id = <id do supervisor>;
 --
 --  Tudo aditivo e idempotente.
 -- ════════════════════════════════════════════════════════════════════════
@@ -37,7 +42,7 @@ alter table public.tab_usuarios
   add column if not exists pin_supervisor_hash text;
 
 comment on column public.tab_usuarios.pin_supervisor_hash is
-  'Hash bcrypt (pgcrypto crypt/gen_salt bf) do PIN de autorização do PDV. NUNCA retornar nem comparar fora do banco.';
+  'Hash bcrypt (pgcrypto crypt/gen_salt bf) do PIN de autorização do PDV. NUNCA retornar nem comparar fora do banco. Cadastrado manualmente por quem tem acesso de escrita ao banco (ver cabeçalho desta migration) até existir uma função/tela própria.';
 
 create or replace function public.app_pdv_verificar_pin_supervisor(p_loja_id bigint, p_pin text)
 returns jsonb
@@ -71,50 +76,16 @@ $$;
 revoke all on function public.app_pdv_verificar_pin_supervisor(bigint, text) from public;
 grant execute on function public.app_pdv_verificar_pin_supervisor(bigint, text) to anon, authenticated;
 comment on function public.app_pdv_verificar_pin_supervisor(bigint, text) is
-  'Verifica PIN de supervisor por HASH para autorizações do PDV (V3 seção 4.3/7). NUNCA retorna PIN nem hash.';
-
-create or replace function public.app_pdv_definir_pin_supervisor(p_pin text)
-returns jsonb
-language plpgsql
-security definer
-set search_path = public
-as $$
-declare
-  v_email text := lower(coalesce(auth.jwt() ->> 'email', ''));
-  v_id bigint;
-begin
-  if v_email = '' then
-    return jsonb_build_object('ok', false, 'code', 'AUTH_REQUIRED');
-  end if;
-  if p_pin is null or p_pin !~ '^[0-9]{4,8}$' then
-    return jsonb_build_object('ok', false, 'code', 'INVALID_INPUT', 'error', 'PIN deve ter de 4 a 8 dígitos.');
-  end if;
-
-  select id into v_id from public.tab_usuarios where lower(email) = v_email and coalesce(ativo, true) = true limit 1;
-  if v_id is null then
-    return jsonb_build_object('ok', false, 'code', 'NOT_FOUND');
-  end if;
-
-  update public.tab_usuarios set pin_supervisor_hash = crypt(p_pin, gen_salt('bf', 10)) where id = v_id;
-  return jsonb_build_object('ok', true);
-end;
-$$;
-revoke all on function public.app_pdv_definir_pin_supervisor(text) from public;
-grant execute on function public.app_pdv_definir_pin_supervisor(text) to authenticated;
-comment on function public.app_pdv_definir_pin_supervisor(text) is
-  'Autoatendimento: o próprio usuário (JWT) define o PIN de supervisor do PDV. Grava HASH; nunca retorna PIN.';
+  'Verifica PIN de supervisor por HASH para autorizações do PDV (V3 seção 4.3/7). Só leitura. NUNCA retorna PIN nem hash.';
 
 notify pgrst, 'reload schema';
 
--- Conferência (não altera nada). Esperado: true | true | true
+-- Conferência (não altera nada). Esperado: true | true
 select
   exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'tab_usuarios' and column_name = 'pin_supervisor_hash') as tem_coluna,
-  exists (select 1 from pg_proc where proname = 'app_pdv_verificar_pin_supervisor') as tem_funcao_verificar,
-  exists (select 1 from pg_proc where proname = 'app_pdv_definir_pin_supervisor') as tem_funcao_definir;
+  exists (select 1 from pg_proc where proname = 'app_pdv_verificar_pin_supervisor') as tem_funcao_verificar;
 
 -- Rollback:
--- revoke execute on function public.app_pdv_definir_pin_supervisor(text) from authenticated;
--- drop function if exists public.app_pdv_definir_pin_supervisor(text);
 -- revoke execute on function public.app_pdv_verificar_pin_supervisor(bigint, text) from anon, authenticated;
 -- drop function if exists public.app_pdv_verificar_pin_supervisor(bigint, text);
 -- alter table public.tab_usuarios drop column if exists pin_supervisor_hash;

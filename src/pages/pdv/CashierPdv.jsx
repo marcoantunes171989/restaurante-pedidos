@@ -17,7 +17,7 @@ import PdvPassoFechar from "./PdvPassoFechar";
 import PdvBarraAcao from "./PdvBarraAcao";
 import PdvRodapeAtalhos from "./PdvRodapeAtalhos";
 import PdvLinhaMensagens from "./PdvLinhaMensagens";
-import { resolverAtalho, atalhoBloqueiaPadraoDoNavegador } from "./pdvAtalhos";
+import { resolverAtalho, atalhoBloqueiaPadraoDoNavegador, foraDeCampoDeTexto } from "./pdvAtalhos";
 import PdvModalAjuste from "./PdvModalAjuste";
 import PdvSenhaSupervisor from "./PdvSenhaSupervisor";
 import { verificarPinSupervisor } from "../../lib/supervisorPdv";
@@ -458,6 +458,8 @@ export default function CashierPdv({
         setAjusteModal(null);
       } else if (autorizacaoPendente.tipo === "excluirItem") {
         await confirmarExclusaoItem(r.usuario);
+      } else if (autorizacaoPendente.tipo === "estornoPagamento") {
+        removerPagamentoParcial(autorizacaoPendente.pagamentoId, r.usuario);
       }
       setAutorizacaoPendente(null);
     } finally {
@@ -1138,13 +1140,34 @@ export default function CashierPdv({
     }
   }
 
-  function removerPagamentoParcial(id) {
+  /**
+   * Estorna um pagamento já lançado nesta visita ao caixa (seção 6/7 da V3:
+   * Ctrl+E, sempre com PIN de supervisor — ver pedirEstornoPagamento). Grava
+   * auditoria com quem autorizou, a forma e o valor estornado.
+   */
+  function removerPagamentoParcial(id, autorizadoPor = null) {
     if (!contaSel) return;
+    const pagamento = pagamentosSel.find((p) => p.id === id);
     setPagamentosPorConta((cur) => ({
       ...cur,
       [contaSel.key]: (cur[contaSel.key] || []).filter((p) => p.id !== id),
     }));
     setBufferEntrada("");
+    if (pagamento) {
+      auditar("estornar_pagamento", "pedido", contaSel.pedidosIds?.[0] ?? null, {
+        mesa: contaSel.mesa,
+        forma: pagamento.forma,
+        valor: pagamento.valor,
+        ...(autorizadoPor ? { autorizadoPor: autorizadoPor.nome, autorizadoPorId: autorizadoPor.id } : {}),
+      });
+    }
+  }
+
+  /** Abre a autorização de supervisor para estornar um pagamento (botão "x" ou Ctrl+E). */
+  function pedirEstornoPagamento(id) {
+    if (!id) return;
+    setAutorizacaoErro("");
+    setAutorizacaoPendente({ tipo: "estornoPagamento", pagamentoId: id });
   }
 
   const passo = contaSel && passoState.key === contaSel.key ? passoState.passo : 0;
@@ -2046,6 +2069,13 @@ export default function CashierPdv({
         }
         return;
       }
+      // 1–9 (seção 4.2 da V3): no passo de pagamento, escolhem a forma pela posição —
+      // só fora de campo de texto, pra não atrapalhar quem digita cupom/motivo/busca.
+      if (/^[1-9]$/.test(combinacao) && passo === 1 && contaSel && foraDeCampoDeTexto(e)) {
+        const forma = formasComPontos[Number(combinacao) - 1];
+        if (forma) selecionarForma(forma);
+        return;
+      }
       acionarAtalhoFixo(combinacao);
     }
     window.addEventListener("keydown", onKey);
@@ -2113,6 +2143,11 @@ export default function CashierPdv({
       // Ctrl+T (seção 6): liga/desliga a taxa de serviço da conta aberta.
       case "ctrl+t":
         if (contaSel && taxaPct > 0) acoesPdv.alternarTaxa();
+        break;
+      // Ctrl+E (seção 6): estornar pagamento — sem um pagamento "selecionado" na tela,
+      // estorna o último lançado (o mais recente), sempre com PIN de supervisor.
+      case "ctrl+e":
+        if (pagamentosSel.length > 0) pedirEstornoPagamento(pagamentosSel[pagamentosSel.length - 1].id);
         break;
       default:
         break;
@@ -2423,7 +2458,7 @@ export default function CashierPdv({
                 ? { texto: "Cliente não identificado — sem pontos nesta compra", tom: "text-[var(--pp-text-muted)]" }
                 : null)}
               onSelecionarForma={selecionarForma}
-              onRemoverPagamento={removerPagamentoParcial}
+              onRemoverPagamento={pedirEstornoPagamento}
               onDividir={() => setModal("dividir")}
               onIdentificarCliente={temConta ? () => setModal("identificar") : undefined}
               onAplicarCupom={aplicarCupom}
@@ -2673,7 +2708,9 @@ export default function CashierPdv({
           titulo="Autorização do supervisor"
           descricao={autorizacaoPendente.tipo === "excluirItem"
             ? "Cancelar este item exige o PIN de um supervisor."
-            : "Valor acima do limite — exige o PIN de um supervisor."}
+            : autorizacaoPendente.tipo === "estornoPagamento"
+              ? "Estornar este pagamento exige o PIN de um supervisor."
+              : "Valor acima do limite — exige o PIN de um supervisor."}
           erro={autorizacaoErro}
           processando={autorizacaoProcessando}
           onConfirmar={confirmarAutorizacaoSupervisor}
