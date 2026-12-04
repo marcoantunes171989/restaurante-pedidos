@@ -23,6 +23,8 @@ export function catalogoFuncoes({ a = {}, e = {} } = {}) {
     { codigo: "04", grupo: "Conta", nome: "Separar itens", descricao: "Tirar itens para uma conta nova", ...conta({ bloqueio: e.externo ? "Só para contas de mesa" : !e.temItensParaSeparar ? "Não há itens para separar" : null }), acao: a.separar },
     { codigo: "05", grupo: "Conta", nome: "Observações da conta", descricao: "Anotações internas da mesa", ...conta(), acao: a.observacoes },
     { codigo: "06", grupo: "Conta", nome: "Histórico da conta", descricao: "O que foi lançado e por quem", ...conta(), acao: a.historico },
+    { codigo: "07", grupo: "Conta", nome: "Nova comanda", descricao: "Abrir uma venda avulsa por comanda", acao: a.novaComanda },
+    { codigo: "08", grupo: "Conta", nome: "Juntar mesas", descricao: "Somar duas mesas na mesma conta", atalho: "Ctrl+J", acao: a.juntarMesas },
 
     { codigo: "10", grupo: "Pagamento", nome: "Dividir pagamento", descricao: "Por pessoa, percentual ou produto", atalho: "F9", ...conta({ bloqueio: e.semRestante ? "Nada a receber" : null }), acao: a.dividir },
     { codigo: "11", grupo: "Pagamento", nome: "Desconto", descricao: "Aplicar desconto manual na conta", atalho: "F6", ...conta(), acao: a.desconto },

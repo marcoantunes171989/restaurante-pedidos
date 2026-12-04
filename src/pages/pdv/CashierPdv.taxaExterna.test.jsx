@@ -47,6 +47,14 @@ describe("PDV: taxa de serviço só no consumo no local", () => {
       pedido("R1", "Externo · Retirada", { paymentStatus: "paid" }),
       pedido("R2", "Externo · Retirada", { paymentStatus: "paid" }),
     ]);
+    // Reescrita do mockup (04/12/2026): o resumo do turno não fica mais numa
+    // faixa fixa sempre visível — abre sob demanda pela paleta de funções
+    // (Ctrl+K → "Resumo do turno"), sem perder o dado.
+    await act(async () => {
+      el.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true }));
+    });
+    const item = [...el.querySelectorAll("button")].find((b) => b.textContent.includes("Resumo do turno"));
+    await act(async () => item.click());
     expect(tela()).toMatch(/Faturamento\s*R\$\s*59,80/);
     expect(tela()).not.toContain("65,78");
   });

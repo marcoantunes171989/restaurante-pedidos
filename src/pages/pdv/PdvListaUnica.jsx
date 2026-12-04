@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Plus, ClipboardList, Search, X } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
+import { mascaraTelefone } from "../../lib/masks";
 import { formatCurrency, tempoAbertoISO } from "./pdvHelpers";
 
 /**
@@ -41,7 +42,6 @@ export default function PdvListaUnica({
   selecionadaKey,
   onSelecionar,
   onNovaVendaBalcao,
-  onNovaComanda,
   agora,
   deliveryMultiAtivo = false,
   deliveryIdsSel = [],
@@ -130,9 +130,18 @@ export default function PdvListaUnica({
               const marcada = emMultiDelivery && c.pedidos?.[0] && deliveryIdsSel.includes(c.pedidos[0].id);
               const selecionada = emMultiDelivery ? marcada : selecionadaKey === c.key;
               const titulo = c.externo ? (c.mesa || "Delivery") : (c.comandas?.[0] && !/^mesa\b/i.test(c.mesa || "") ? (c.comandas[0].length <= 6 && /^\d+$/.test(c.comandas[0]) ? `Comanda ${c.comandas[0]}` : c.comandas[0]) : (c.mesa || "Balcão"));
+              // Linha de detalhe do card (mockup, 04/12/2026): pedido + garçom (campo real,
+              // quando existe) + tempo aberto; delivery mostra cliente/telefone + situação
+              // de pagamento. "Nº de pessoas" seguiria aqui (seção 3.2 do mockup), mas o
+              // projeto não guarda quantas pessoas estão na mesa — pendência real, não
+              // inventada (ver docs/dev/pdv-premium-v3-comparativo-e-plano.md).
               const detalhe = c.externo
-                ? [c.cliente || "Cliente", c.solicitada ? "a receber" : "em rota"].filter(Boolean).join(" · ")
-                : [c.pedidosIds?.length ? `#${String(c.pedidosIds[0]).slice(-4)}` : null, tempoAbertoISO(c.aberturaISO, agora)].filter(Boolean).join(" · ");
+                ? [c.cliente || "Cliente", c.telefone ? mascaraTelefone(c.telefone) : null, c.solicitada ? "a receber" : "em rota"].filter(Boolean).join(" · ")
+                : [
+                    c.pedidosIds?.length ? `#${String(c.pedidosIds[0]).slice(-4)}` : null,
+                    c.garcom ? `Garçom ${c.garcom}` : null,
+                    tempoAbertoISO(c.aberturaISO, agora),
+                  ].filter(Boolean).join(" · ");
               return (
                 <li key={c.key}>
                   <button
@@ -162,30 +171,20 @@ export default function PdvListaUnica({
         )}
       </div>
 
-      <div className="flex shrink-0 items-stretch gap-1.5">
-        {typeof onNovaVendaBalcao === "function" && (
-          <button
-            type="button"
-            onClick={onNovaVendaBalcao}
-            title="Nova venda balcão (F4)"
-            data-testid="btn-nova-venda-balcao"
-            className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-dashed border-[var(--pp-border)] text-[12px] font-black text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]"
-          >
-            <Plus size={14} aria-hidden="true" /> Nova venda balcão
-          </button>
-        )}
-        {typeof onNovaComanda === "function" && (
-          <button
-            type="button"
-            onClick={onNovaComanda}
-            title="Nova comanda"
-            aria-label="Nova comanda"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-dashed border-[var(--pp-border)] text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]"
-          >
-            <ClipboardList size={16} aria-hidden="true" />
-          </button>
-        )}
-      </div>
+      {/* "Nova comanda" (mockup, 04/12/2026): o mockup só tem este botão de venda
+          avulsa no rodapé — "Nova comanda" continua disponível pela paleta de
+          funções (Ctrl+K → código 07), sem duplicar espaço com dois botões aqui. */}
+      {typeof onNovaVendaBalcao === "function" && (
+        <button
+          type="button"
+          onClick={onNovaVendaBalcao}
+          title="Nova venda balcão (F4)"
+          data-testid="btn-nova-venda-balcao"
+          className="flex h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl border border-dashed border-[var(--pp-border)] text-[12px] font-black text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]"
+        >
+          <Plus size={14} aria-hidden="true" /> Nova venda balcão
+        </button>
+      )}
     </section>
   );
 }

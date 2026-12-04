@@ -1,0 +1,93 @@
+// @vitest-environment jsdom
+// Coluna central "venda selecionada" (mockup enviado pelo usuário, 04/12/2026):
+// grade de itens em tabela, item cancelado riscado e o último item lançado em
+// destaque — migrados de PdvMesaDetail.test.jsx quando a tela virou 2 colunas
+// (centro + resumo) em vez de uma só.
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, describe, expect, it } from "vitest";
+import PdvVendaCentro from "./PdvVendaCentro";
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+let root, el;
+const CONTA = { mesa: "Mesa 01", cliente: "Ana", aberturaISO: new Date().toISOString() };
+const montar = async (props) => { el = document.createElement("div"); document.body.appendChild(el); root = createRoot(el); await act(async () => root.render(<PdvVendaCentro conta={CONTA} {...props} />)); };
+afterEach(() => { act(() => root?.unmount()); el?.remove(); root = el = null; });
+const q = (id) => el.querySelector(`[data-testid="${id}"]`);
+const texto = () => el.textContent.split(String.fromCharCode(160)).join(" ");
+
+describe("PdvVendaCentro — título e itens (seção 3.4 do mockup)", () => {
+  it("mostra o título da conta em caixa alta", async () => {
+    await montar({});
+    expect(texto()).toContain("MESA 01");
+  });
+
+  it("sem pedidos, mostra o aviso de nenhum produto", async () => {
+    await montar({ pedidos: [] });
+    expect(texto()).toContain("Nenhum produto nesta conta");
+  });
+});
+
+describe("PdvVendaCentro — item cancelado riscado (seção 3.4 do mockup)", () => {
+  it("sem itens cancelados, não mostra a lista", async () => {
+    await montar({});
+    expect(q("itens-cancelados")).toBeNull();
+  });
+
+  it("mostra o item cancelado com o nome do supervisor que autorizou", async () => {
+    await montar({ itensCancelados: [{ name: "Burger", quantity: 2, price: 29.9, autorizadoPor: "Marcos Supervisor" }] });
+    expect(q("itens-cancelados")).not.toBeNull();
+    expect(texto()).toContain("Burger");
+    expect(texto()).toContain("Cancelado — autorizado por Marcos Supervisor");
+    expect(texto()).toContain("R$ 59,80"); // 2 x 29,90 — só exibido riscado, não soma no total
+  });
+
+  it("vários itens cancelados aparecem todos, na ordem", async () => {
+    await montar({
+      itensCancelados: [
+        { name: "Burger", quantity: 1, price: 10, autorizadoPor: "Ana" },
+        { name: "Batata", quantity: 1, price: 5, autorizadoPor: "Ana" },
+      ],
+    });
+    expect(el.querySelectorAll('[data-testid="item-cancelado"]').length).toBe(2);
+  });
+});
+
+describe("PdvVendaCentro — último item lançado em destaque (seção 3.4 do mockup)", () => {
+  const PEDIDOS = [{
+    id: "P1",
+    items: [
+      { name: "Burger", quantity: 1, price: 10 },
+      { name: "Batata", quantity: 1, price: 5 },
+    ],
+  }];
+
+  it("sem ultimoItemLancado, nenhum item fica destacado", async () => {
+    await montar({ pedidos: PEDIDOS });
+    expect(q("item-recem-lancado")).toBeNull();
+  });
+
+  it("com ultimoItemLancado apontando pro 2º item, só ele fica destacado", async () => {
+    await montar({ pedidos: PEDIDOS, ultimoItemLancado: { orderId: "P1", index: 1 } });
+    const destacados = el.querySelectorAll('[data-testid="item-recem-lancado"]');
+    expect(destacados.length).toBe(1);
+    expect(destacados[0].textContent).toContain("Batata");
+  });
+});
+
+describe("PdvVendaCentro — botões de ação (Transferir/Juntar mesas/Pré-conta)", () => {
+  it("Transferir e Pré-conta só aparecem quando há handler", async () => {
+    await montar({});
+    expect([...el.querySelectorAll("button")].some((b) => b.textContent.includes("Transferir"))).toBe(false);
+    expect([...el.querySelectorAll("button")].some((b) => b.textContent.includes("Pré-conta"))).toBe(false);
+  });
+
+  it("Transferir chama onTransferir; Juntar mesas sempre aparece (avisa pendência)", async () => {
+    const onTransferir = () => { el.dataset.transferiu = "1"; };
+    await montar({ onTransferir, onJuntarMesas: () => {}, onPreConta: () => {} });
+    const btn = [...el.querySelectorAll("button")].find((b) => b.textContent.includes("Transferir"));
+    await act(async () => btn.click());
+    expect(el.dataset.transferiu).toBe("1");
+    expect([...el.querySelectorAll("button")].some((b) => b.textContent.includes("Juntar mesas"))).toBe(true);
+  });
+});

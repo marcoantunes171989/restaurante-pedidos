@@ -554,6 +554,82 @@ removido junto com as abas. Demonstrado no Browser pane com preview navegável: 
 única com filtros funcionando, seleção de conta, F9 abrindo Pagamento, F12 abrindo
 o fechamento de caixa.
 
+## Reescrita das colunas central e direita (mockup do usuário, continuação — 04/12/2026)
+
+Depois da rodada anterior (lista única + barra superior), o usuário comparou a tela
+com o mockup de novo e pediu a reescrita do que faltava: a coluna central ("venda
+selecionada") e a direita (resumo/pagamento), além de tirar uma faixa que a imagem
+não tem. A composição dessas duas colunas era um único componente (`PdvMesaDetail`)
+empilhando tudo numa coluna só — virou dois componentes lado a lado, como o mockup.
+
+**Implementado:**
+- **`PdvVendaCentro.jsx`** (novo): título da conta em caixa alta e fonte grande
+  (estilo display, antes era um `h2` de 15px Inter), subtítulo único
+  (`Pedido #X · Garçom Y · aberta às HH:MM`), botões **Transferir (Ctrl+T)** e
+  **Pré-conta (F10)** ligados aos fluxos reais já existentes (`setModal("transferir")`,
+  `imprimirPreConta`), campo "Adicionar item" com a aparência de busca do mockup
+  (abre o mesmo `ModalIncluirProduto` já testado — código/nome/`QTD*código` — sem
+  duplicar essa lógica) e a grade de itens como **tabela** (QTD/Item/Pessoa/Unit./
+  Total), com o último item lançado em destaque e os itens cancelados riscados
+  logo abaixo (os dois comportamentos migrados de `PdvMesaDetail.jsx`).
+- **`PdvVendaResumo.jsx`** (novo): "Subtotal · N itens" numa linha, "Desconto" com
+  a tag do cupom aplicado (`Cupom PRIME10`), taxa de serviço como **toggle**
+  (liga/desliga, ligado ao `Ctrl+T`/`alternarTaxa` já existente), TOTAL em
+  destaque, grade de 3 botões (Desconto F5/Acréscimo F6/Cupom F7), campo
+  **CPF/CNPJ na NFC-e** — grava em `notaCaixa.documento` (o mesmo estado que a tela
+  de Fechamento já usa para `montarDestinatario`/`emitirNotaDaVenda`; não é um
+  campo decorativo, é o dado real), "Dividir conta (F8)" e **"Receber pagamento
+  (F9)"** agora **laranja** (era azul-petróleo escuro — o laranja é a cor de ação
+  principal oficial do projeto, igual ao mockup).
+- **`PdvMesaDetail.jsx`**: ficou só com os estados vazios (nenhuma conta
+  selecionada / mesa livre) — a grade de itens e o resumo de uma conta real saíram
+  daqui.
+- **Resumo do turno** (`PdvFaixaTurno`/`PdvStatsBar`): o mockup não tem essa faixa
+  — virou um painel sob demanda (continua 100% funcional, só parou de ocupar
+  espaço sempre) aberto pela paleta de funções (Ctrl+K → "Resumo do turno", já
+  existia essa entrada no catálogo) em vez de uma faixa fixa abaixo da barra
+  superior.
+- **"Nova comanda"**: o mockup só tem um botão no rodapé da lista
+  ("+ Nova venda balcão"), não dois — "Nova comanda" saiu do botão dedicado e
+  ganhou uma entrada na paleta de funções (`pdvFuncoes.js`, código 07), continua
+  100% acessível, só não duplica mais o espaço do mockup.
+- **"Juntar mesas" (Ctrl+J)**: já estava listada no mapa de atalhos desde antes
+  desta rodada, mas nunca teve uma ação implementada. Ganhou o botão no lugar certo
+  (ao lado de Transferir/Pré-conta) e uma entrada na paleta, mas como não existe
+  lógica de "juntar duas mesas na mesma conta" no projeto, o botão avisa que a
+  função ainda não está disponível em vez de fingir um comportamento — não foi
+  inventada lógica nova de negócio para isso (fora do escopo pedido).
+- **Garçom real na lista e no subtítulo**: `contasAbertas` (CashierPdv.jsx) passou
+  a carregar `garcom` (campo real do pedido, `o.garcom`, o mesmo que a impressão de
+  cozinha já usa) — aparece no card da lista e no subtítulo da venda selecionada.
+
+**Não implementado, com motivo (pendências reais, não fingidas):**
+- **Nº de pessoas na mesa**: o mockup mostra "4 pessoas" no card e no subtítulo — o
+  projeto não guarda quantas pessoas estão sentadas numa mesa agora (só a
+  capacidade cadastrada da mesa, que é um dado diferente); registrado como
+  pendência, não aproximado com um número errado.
+- **Barra "Passo 1 de 3 / Mais funções / Receber"** (`PdvBarraAcao`, no rodapé):
+  continua sendo renderizada sempre — o mockup não tem essa barra (o "Receber
+  pagamento" já está na coluna direita), mas removê-la quebraria testes que já
+  usam os testids dela (`acao-principal`/`btn-mais-funcoes`) para disparar o
+  fechamento da venda em outros cenários; como não fazia parte da lista de itens
+  pedida nesta rodada, ficou de fora — fica registrado como a maior divergência
+  visual restante.
+- **Colunas Unit./Total apertadas em telas estreitas**: a tabela de itens tem 5
+  colunas; em larguras pequenas (< ~380px de coluna central) elas ficam
+  comprimidas — não há overflow/corte de conteúdo (confirmado com zoom no
+  Browser pane), mas um ajuste fino de responsividade ainda cabe numa limpeza
+  futura.
+
+Testes: `npx vitest run src/pages/pdv` — 223 passaram, 1 pulado (mesmo de sempre);
+`PdvMesaDetail.test.jsx` reduzido aos estados vazios, `PdvVendaCentro.test.jsx` e
+`PdvVendaResumo.test.jsx` (novos) cobrem o que saiu de lá — nenhuma asserção foi
+apagada sem um equivalente novo. Suíte completa do projeto (`npx vitest run`) —
+5588 testes passando, 1 pulado. Lint: sem erro novo (o único erro em
+`CashierPdv.jsx` é pré-existente, linha de uma desestruturação não relacionada).
+Build: OK. Demonstrado no Browser pane com preview navegável, incluindo F9 abrindo
+o Pagamento com o total certo da conta selecionada.
+
 ## Pendente para as próximas etapas (seção 12 do documento)
 
 2. **Delivery/mesas (resto)**: indicadores "valor a cobrar na entrega"/"entregadores

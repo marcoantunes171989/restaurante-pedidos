@@ -48,8 +48,13 @@ describe("PDV: +Venda balcão e +Comanda (Etapa 7 — correção da seção 3.2)
   });
 
   it("+Comanda não pré-preenche — o operador digita a comanda antes de ver os produtos", async () => {
+    // Reescrita do mockup (04/12/2026): "Nova comanda" não tem mais botão dedicado na
+    // lista (o mockup só tem "+ Nova venda balcão") — continua disponível pela paleta
+    // de funções (Ctrl+K → "Nova comanda"), sem duplicar espaço com dois botões.
     await montar({ criarPedidoCaixa: vi.fn() });
-    await act(async () => { btnTitulo("Nova comanda").click(); });
+    await act(async () => { el.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true })); });
+    const itemPaleta = [...el.querySelectorAll("button")].find((b) => b.textContent.includes("Nova comanda"));
+    await act(async () => { itemPaleta.click(); });
     await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
     expect(el.querySelector('[role="dialog"]')?.textContent).toContain("Nova comanda");
     const inputComanda = el.querySelector("input.uppercase");

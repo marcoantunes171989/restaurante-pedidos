@@ -1,0 +1,263 @@
+import { Fragment } from "react";
+import { ArrowLeftRight, Combine, HandCoins, Pencil, Receipt, Search } from "lucide-react";
+import { mascaraTelefone } from "../../lib/masks";
+import { formatCurrency, tempoAbertoISO } from "./pdvHelpers";
+import { ControlesItem } from "./PdvModais";
+
+/**
+ * Coluna central "venda selecionada" (mockup enviado pelo usuário, 04/12/2026):
+ * título grande da conta, linha de ações (Transferir/Juntar mesas/Pré-conta),
+ * campo de adicionar item e a grade de itens como TABELA (QTD/ITEM/PESSOA/
+ * UNIT/TOTAL) — separada da coluna de resumo/pagamento (ver PdvVendaResumo).
+ *
+ * "Adicionar item" abre o mesmo ModalIncluirProduto já testado (busca por
+ * código/nome/QTD*código) — não duplica essa lógica, só estiliza a entrada
+ * como uma barra de busca, igual ao mockup, em vez de só um botão genérico.
+ *
+ * "Pessoa" (quem consumiu o item, para o rateio por item — seção 4.1, modos
+ * 2/3/7): o projeto não guarda pagante por item ainda, só a divisão por
+ * pessoas/igual. Mostra "Mesa" (ticket único) como valor real hoje, não um
+ * dado inventado (ver docs/dev/pdv-premium-v3-comparativo-e-plano.md).
+ *
+ * "Juntar mesas" (Ctrl+J) está no mapa de atalhos (pdvAtalhos.js) desde antes
+ * desta rodada, mas nunca teve uma ação implementada — o botão avisa que a
+ * função ainda não existe, em vez de fingir um comportamento.
+ */
+export default function PdvVendaCentro({
+  conta,
+  pedidos = [],
+  agora,
+  onEditarCliente,
+  onIncluirProduto,
+  onAlterarQtd,
+  onRemoverItem,
+  produtosBloqueados = false,
+  enderecoEntrega = "",
+  itensCancelados = [],
+  ultimoItemLancado = null,
+  onTransferir,
+  onJuntarMesas,
+  onPreConta,
+  className = "",
+}) {
+  const grupos = pedidos.map((o) => {
+    const itens = (o.items || []).map((it, idx) => ({
+      key: `${o.id}-${idx}`,
+      orderId: o.id,
+      index: idx,
+      name: it.name,
+      quantity: Number(it.quantity) || 0,
+      unit: Number(it.price) || 0,
+      total: (Number(it.price) || 0) * (Number(it.quantity) || 0),
+      observation: it.observation,
+      removed: it.removedIngredients || [],
+      extrasList: it.extraIngredients || [],
+    }));
+    return {
+      orderId: o.id,
+      comanda: o.command || "—",
+      mesa: o.table || conta.mesa || "Delivery",
+      cliente: o.customer || conta.cliente || "Cliente",
+      telefone: o.clienteTelefone || "",
+      itens,
+      subtotal: itens.reduce((s, it) => s + it.total, 0),
+    };
+  });
+  const agrupar = !!(conta.multiPagamento || pedidos.length > 1);
+  const titulo = (conta.multiPagamento ? (conta.mesa || `Delivery · ${pedidos.length} pedidos`) : (conta.mesa || "Conta")).toUpperCase();
+  const tempo = tempoAbertoISO(conta.aberturaISO, agora);
+  const aberturaHora = conta.aberturaISO
+    ? new Date(conta.aberturaISO).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+    : null;
+  const pedidoRef = conta.multiPagamento ? `${pedidos.length} pedidos` : (pedidos[0]?.id || conta.comandas?.[0] || "—");
+  const edicaoAtiva = typeof onAlterarQtd === "function" && !produtosBloqueados;
+
+  // Subtítulo único "Pedido #X · Garçom Y · aberta às HH:MM" (seção 3.4 do mockup) —
+  // garçom só aparece quando o pedido realmente tem (campo real, não inventado).
+  const subtitulo = [
+    conta.multiPagamento ? pedidoRef : `Pedido #${pedidoRef}`,
+    conta.garcom ? `Garçom ${conta.garcom}` : null,
+    aberturaHora ? `aberta às ${aberturaHora}` : (tempo ? `${tempo} aberta` : null),
+  ].filter(Boolean).join(" · ");
+
+  return (
+    <section aria-label="Venda selecionada" className={`flex w-full flex-col overflow-hidden bg-[var(--pp-surface)] ${className}`}>
+      <div className="shrink-0 border-b border-[var(--pp-border)] px-3 py-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="truncate text-[26px] font-black uppercase leading-none tracking-tight text-[#012E46]" style={{ fontFamily: "'Anton', 'Inter', sans-serif" }}>
+            {titulo}
+          </h2>
+          {conta.solicitada && (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#FBEFC4] px-1.5 py-0.5 text-[9px] font-black uppercase text-[#012E46]">
+              <HandCoins size={10} aria-hidden="true" /> Pediu a conta
+            </span>
+          )}
+        </div>
+        <p className="mt-0.5 truncate text-[11px] font-semibold text-[var(--pp-text-muted)]">{subtitulo}</p>
+
+        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
+          <p className="flex flex-wrap items-center gap-x-1">
+            <span className="font-semibold text-[var(--pp-text-muted)]">Cliente:</span>
+            <span className="truncate font-bold text-[var(--pp-text)]">{conta.cliente || "Não identificado"}</span>
+            {conta.telefone && <span className="font-semibold tabular-nums text-[var(--pp-text-muted)]">· {mascaraTelefone(conta.telefone)}</span>}
+            {typeof onEditarCliente === "function" && (
+              <button type="button" onClick={onEditarCliente} className="inline-flex h-6 shrink-0 items-center gap-0.5 rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface)] px-1.5 text-[9px] font-black text-[var(--pp-text-body)]">
+                <Pencil size={10} aria-hidden="true" />
+                {conta.cliente || conta.telefone ? "Trocar" : "Incluir"}
+              </button>
+            )}
+          </p>
+        </div>
+        {enderecoEntrega && (
+          <p className="mt-0.5 break-words text-[11px] text-[var(--pp-text-body)]" data-testid="endereco-do-pedido">
+            <span className="font-semibold text-[var(--pp-text-muted)]">Entregar em:</span> <span className="font-bold text-[var(--pp-text)]">{enderecoEntrega}</span>
+          </p>
+        )}
+
+        {/* Linha de ações (seção 3.4 do mockup): Transferir / Juntar mesas / Pré-conta. */}
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {typeof onTransferir === "function" && (
+            <BotaoAcao Icon={ArrowLeftRight} rotulo="Transferir" tecla="Ctrl T" onClick={onTransferir} />
+          )}
+          <BotaoAcao Icon={Combine} rotulo="Juntar mesas" tecla="Ctrl J" onClick={onJuntarMesas} />
+          {typeof onPreConta === "function" && (
+            <BotaoAcao Icon={Receipt} rotulo="Pré-conta" tecla="F10" onClick={onPreConta} />
+          )}
+        </div>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        {typeof onIncluirProduto === "function" && !conta.multiPagamento && (
+          <div className="flex items-center gap-1.5 border-b border-[var(--pp-border)] px-3 py-2">
+            <button
+              type="button"
+              onClick={onIncluirProduto}
+              title={produtosBloqueados ? "Comprovante emitido — informe a comanda para vincular nova venda" : "Adicionar item: código, nome ou leitor de código de barras"}
+              data-testid="campo-adicionar-item"
+              className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 text-left text-[12px] font-semibold text-[var(--pp-text-muted)] transition hover:border-[var(--pp-primary)]"
+            >
+              <Search size={14} aria-hidden="true" className="shrink-0" />
+              <span className="truncate">Adicionar item: código, nome ou leitor de código de barras</span>
+            </button>
+            <span className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--pp-border)] px-2.5 text-[11px] font-bold text-[var(--pp-text-muted)]">
+              Qtd <span className="font-black text-[var(--pp-text)]">1</span>
+            </span>
+          </div>
+        )}
+
+        {produtosBloqueados && (
+          <p className="mx-3 mt-1.5 rounded-md border border-[#F5DFA3] bg-[#FFFBEB] px-1.5 py-1 text-[9px] font-semibold text-[#012E46]">
+            Comprovante emitido — para incluir produto, informe a comanda do cliente.
+          </p>
+        )}
+        {conta.multiPagamento && (
+          <p className="mx-3 mt-1.5 rounded-md border border-[var(--pp-primary)]/30 bg-[var(--pp-primary-soft)] px-1.5 py-1 text-[9px] font-semibold text-[var(--pp-primary-text)]">
+            Pagamento combinado — produtos agrupados por comanda/pedido.
+          </p>
+        )}
+
+        <table className="w-full border-collapse text-left">
+          <thead>
+            <tr className="border-b border-[var(--pp-border)] text-[9px] font-black uppercase tracking-wide text-[var(--pp-text-muted)]">
+              <th className="px-3 py-1.5 font-black">QTD</th>
+              <th className="px-1.5 py-1.5 font-black">Item</th>
+              <th className="hidden px-1.5 py-1.5 font-black sm:table-cell">Pessoa</th>
+              <th className="px-1.5 py-1.5 text-right font-black">Unit.</th>
+              <th className="px-3 py-1.5 text-right font-black">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {grupos.map((g) => (
+              <Fragment key={g.orderId}>
+                {agrupar && (
+                  <tr key={`${g.orderId}-cab`} className="bg-[var(--pp-bg)]">
+                    <td colSpan={5} className="px-3 py-1 text-[10px] font-black text-[var(--pp-text)]">
+                      #{g.comanda} · Pedido {g.orderId}
+                      {g.cliente ? <span className="ml-1 font-bold text-[var(--pp-text-muted)]">· {g.cliente}</span> : null}
+                      <span className="float-right tabular-nums">{formatCurrency(g.subtotal)}</span>
+                    </td>
+                  </tr>
+                )}
+                {g.itens.map((it) => {
+                  const destacado = ultimoItemLancado && it.orderId === ultimoItemLancado.orderId && it.index === ultimoItemLancado.index;
+                  return (
+                    <tr
+                      key={it.key}
+                      data-testid={destacado ? "item-recem-lancado" : "linha-item"}
+                      className={`border-b border-[var(--pp-border)] align-top transition-colors ${destacado ? "bg-[var(--pp-primary-soft)]" : ""}`}
+                    >
+                      <td className="px-3 py-2 text-[12px] font-black tabular-nums text-[var(--pp-text)]">{it.quantity}</td>
+                      <td className="px-1.5 py-2">
+                        <p className="text-[12px] font-bold leading-snug text-[var(--pp-text)]">{it.name}</p>
+                        {it.observation && <p className="text-[10px] text-[var(--pp-text-muted)]">{it.observation}</p>}
+                        {it.removed?.length > 0 && <p className="text-[10px] text-[var(--pp-text-muted)]">Sem: {it.removed.join(", ")}</p>}
+                        {it.extrasList?.length > 0 && <p className="text-[10px] text-[var(--pp-text-muted)]">Extra: {it.extrasList.join(", ")}</p>}
+                        {edicaoAtiva && !conta.multiPagamento && (
+                          <ControlesItem
+                            quantity={it.quantity}
+                            onMenos={() => onAlterarQtd?.(it.orderId, it.index, it.quantity - 1)}
+                            onMais={() => onAlterarQtd?.(it.orderId, it.index, it.quantity + 1)}
+                            onRemover={() => onRemoverItem?.(it.orderId, it.index)}
+                          />
+                        )}
+                      </td>
+                      <td className="hidden px-1.5 py-2 text-[11px] font-semibold text-[var(--pp-text-muted)] sm:table-cell">
+                        {conta.multiPagamento ? "—" : "Mesa"}
+                      </td>
+                      <td className="px-1.5 py-2 text-right text-[11px] tabular-nums text-[var(--pp-text-muted)]">{formatCurrency(it.unit)}</td>
+                      <td className="px-3 py-2 text-right text-[12px] font-black tabular-nums text-[var(--pp-text)]">{formatCurrency(it.total)}</td>
+                    </tr>
+                  );
+                })}
+                {g.itens.length === 0 && (
+                  <tr key={`${g.orderId}-vazio`}>
+                    <td colSpan={5} className="px-3 py-3 text-center text-[11px] text-[var(--pp-text-muted)]">Nenhum produto neste pedido.</td>
+                  </tr>
+                )}
+              </Fragment>
+            ))}
+            {grupos.length === 0 && (
+              <tr>
+                <td colSpan={5} className="px-3 py-5 text-center text-[11px] text-[var(--pp-text-muted)]">Nenhum produto nesta conta.</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+
+        {itensCancelados.length > 0 && (
+          <ul className="space-y-1 px-3 py-2" data-testid="itens-cancelados">
+            {itensCancelados.map((it, i) => (
+              <li key={`${it.name}-${i}`} data-testid="item-cancelado" className="flex items-start gap-1.5 rounded-lg border border-dashed border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-1.5 opacity-70">
+                <span className="grid h-6 min-w-6 shrink-0 place-items-center rounded-md bg-[var(--pp-border)] text-[10px] font-black text-[var(--pp-text-muted)] line-through">{it.quantity}x</span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[12px] font-bold leading-snug text-[var(--pp-text-muted)] line-through">{it.name}</p>
+                  <p className="text-[9px] font-semibold text-[var(--pp-text-muted)]">Cancelado{it.autorizadoPor ? ` — autorizado por ${it.autorizadoPor}` : ""}</p>
+                </div>
+                <span className="shrink-0 text-right text-[11px] font-black tabular-nums text-[var(--pp-text-muted)] line-through">{formatCurrency((Number(it.price) || 0) * (Number(it.quantity) || 0))}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="shrink-0 border-t border-[var(--pp-border)] px-3 py-1.5">
+        <p className="truncate text-[10px] text-[var(--pp-text-muted)]">
+          ↑↓ seleciona o item · +/− altera quantidade · Del cancela o item (pede senha do supervisor)
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function BotaoAcao({ Icon, rotulo, tecla, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 text-[11px] font-bold text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]"
+    >
+      <Icon size={13} aria-hidden="true" /> {rotulo}
+      <kbd className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1 text-[9px] font-black text-[var(--pp-text-muted)]">{tecla}</kbd>
+    </button>
+  );
+}

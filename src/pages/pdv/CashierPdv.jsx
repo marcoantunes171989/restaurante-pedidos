@@ -6,6 +6,8 @@ import PdvListaUnica from "./PdvListaUnica";
 import PdvStatsBar from "./PdvStatsBar";
 import PdvMobileNav from "./PdvMobileNav";
 import PdvMesaDetail from "./PdvMesaDetail";
+import PdvVendaCentro from "./PdvVendaCentro";
+import PdvVendaResumo from "./PdvVendaResumo";
 import PdvPaymentPanel from "./PdvPaymentPanel";
 import PdvPaletaFuncoes from "./PdvPaletaFuncoes";
 import { catalogoFuncoes, teclaAbrePaleta, lerAtalhoFuncoes, salvarAtalhoFuncoes } from "./pdvFuncoes";
@@ -327,6 +329,9 @@ export default function CashierPdv({
           pendentePreparo: false,
           solicitada: false,
           externo: ehPedidoExterno(o),
+          // Garçom (coluna central do mockup, 04/12/2026): campo real do pedido
+          // (r.garcom em src/lib/supabase.js) — não um dado inventado.
+          garcom: o.garcom || "",
         };
       }
       const m = mapa[key];
@@ -336,6 +341,7 @@ export default function CashierPdv({
       m.subtotal += orderTotal(o);
       if (o.createdAtISO && (!m.aberturaISO || o.createdAtISO < m.aberturaISO)) m.aberturaISO = o.createdAtISO;
       if (!m.cliente) m.cliente = nomeClienteDe(o, clientes);
+      if (!m.garcom && o.garcom) m.garcom = o.garcom;
       if (!m.telefone && o.clienteTelefone) {
         m.telefone = o.clienteTelefone;
         m.vip = clienteEhVip({ telefone: o.clienteTelefone, orders, configCrm });
@@ -445,7 +451,6 @@ export default function CashierPdv({
   const limiteDescontoSel = limiteEmReais(parametrosCaixa.desconto, subtotalSel);
   const limiteAcrescimoSel = limiteEmReais(parametrosCaixa.acrescimo, subtotalSel);
   const motivoAjusteSel = String(ajusteSel.motivo || "");
-  const taxasSel = totalSel - subtotalSel;
 
   // Cupom validado para esta conta — o desconto reduz o que será cobrado.
   const cupomSel = (contaSel && cupomPorConta[contaSel.key]) || null;
@@ -2188,6 +2193,8 @@ export default function CashierPdv({
     pontos: () => { setPasso(1); const f = formasComPontos.find((x) => x.pontos); if (f) selecionarForma(f); },
     registrarParcial: () => { setPasso(1); registrarPagamentoParcial(); },
     identificarCliente: () => setModal("identificar"),
+    novaComanda: abrirNovaComanda,
+    juntarMesas: () => notify("error", "Juntar mesas (Ctrl+J) ainda não está disponível neste PDV."),
     cpfNaNota: () => { if (podeFechar) setPasso(2); else notify("error", "Receba o valor total primeiro: o CPF na nota é informado no passo Fechar."); },
     nfe: () => { if (podeFechar) setPasso(2); else notify("error", "Receba o valor total primeiro: a NF-e é informada no passo Fechar."); },
     preConta: imprimirPreConta,
@@ -2278,34 +2285,43 @@ export default function CashierPdv({
           {vendasSemNota.length > 3 && <p className="mt-1 text-[11px] text-[#8A5200]">e mais {vendasSemNota.length - 3} venda(s) sem nota.</p>}
         </section>
       )}
-      <PdvFaixaTurno
-        agora={agora}
-        faturamentoDia={faturamentoDia}
-        ticketMedio={ticketMedio}
-        mesasDisponiveis={mesasDisponiveis}
-        pagamentoPendente={pagamentoPendente}
-        nfceAtiva={nfceNaLoja || nfeNaLoja}
-        alertasFiscais={alertasFiscaisPdv.length}
-        aberta={turnoAberto}
-        onAlternar={() => setTurnoAberto((v) => !v)}
-        versao={versaoApp.rodando}
-      >
-        <AvisoFiscalPdv alertas={alertasFiscaisPdv} onAbrirNotasFiscais={onAbrirNotasFiscais} />
-        <PdvStatsBar
-          agora={agora}
-          cozinha={statusCozinha}
-          mesasDisponiveis={mesasDisponiveis}
-          mesasOcupadas={mesasOcupadas}
-          totalMesas={mesasPainel.length}
-          pagamentoPendente={pagamentoPendente}
-          pagamentoFinalizado={pagamentoFinalizado}
-          faturamentoDia={faturamentoDia}
-          ticketMedio={ticketMedio}
-          contasAbertas={contasAbertas}
-          pagosHoje={pagosHoje}
-          taxaPct={taxaPct}
-        />
-      </PdvFaixaTurno>
+      {/* Resumo do turno (seção 3.1 do mockup, 04/12/2026): o mockup não tem uma
+          faixa fixa ocupando espaço — virou um painel sob demanda, aberto pela
+          paleta de funções (código 51 "Resumo do turno", Ctrl+K) ou por
+          resumoTurno(); nada de funcionalidade foi perdido, só parou de ocupar
+          espaço sempre. */}
+      {turnoAberto && (
+        <div className="absolute inset-x-0 top-14 z-40 shadow-lg">
+          <PdvFaixaTurno
+            agora={agora}
+            faturamentoDia={faturamentoDia}
+            ticketMedio={ticketMedio}
+            mesasDisponiveis={mesasDisponiveis}
+            pagamentoPendente={pagamentoPendente}
+            nfceAtiva={nfceNaLoja || nfeNaLoja}
+            alertasFiscais={alertasFiscaisPdv.length}
+            aberta
+            onAlternar={() => setTurnoAberto(false)}
+            versao={versaoApp.rodando}
+          >
+            <AvisoFiscalPdv alertas={alertasFiscaisPdv} onAbrirNotasFiscais={onAbrirNotasFiscais} />
+            <PdvStatsBar
+              agora={agora}
+              cozinha={statusCozinha}
+              mesasDisponiveis={mesasDisponiveis}
+              mesasOcupadas={mesasOcupadas}
+              totalMesas={mesasPainel.length}
+              pagamentoPendente={pagamentoPendente}
+              pagamentoFinalizado={pagamentoFinalizado}
+              faturamentoDia={faturamentoDia}
+              ticketMedio={ticketMedio}
+              contasAbertas={contasAbertas}
+              pagosHoje={pagosHoje}
+              taxaPct={taxaPct}
+            />
+          </PdvFaixaTurno>
+        </div>
+      )}
 
       {!configPdv.modoBalcao && (
         <PdvMobileNav
@@ -2317,11 +2333,12 @@ export default function CashierPdv({
       )}
 
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        {/* Esquerda — escolher a conta: Mesa / Delivery / Comanda / Cliente / Pedido.
-            Modo balcão (seção 10 da V3): escondida, a grade de itens ocupa a tela
-            inteira — layout da V2 para lojas de venda rápida. */}
+        {/* Esquerda — lista única de pedidos em aberto (reescrita do mockup, 04/12/2026):
+            substitui a central de atendimento em abas (Mesas/Delivery/Comandas/Em
+            aberto/Clientes) das etapas anteriores. Modo balcão (seção 10 da V3):
+            escondida, a grade de itens ocupa a tela inteira — layout da V2. */}
         <main
-          className={configPdv.modoBalcao ? "hidden" : `${painelMobile === "salao" ? "flex" : "hidden"} min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--pp-surface)] p-2 sm:p-2.5 md:flex md:p-3`}
+          className={configPdv.modoBalcao ? "hidden" : `${painelMobile === "salao" ? "flex" : "hidden"} min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--pp-surface)] p-2 sm:p-2.5 md:flex md:w-[300px] md:flex-none md:p-3 lg:w-[340px]`}
         >
           <PdvListaUnica
             contas={contasAbertas}
@@ -2331,7 +2348,6 @@ export default function CashierPdv({
             selecionadaKey={contaSel?.key}
             onSelecionar={(c) => selecionarConta(c, { manterCanal: true })}
             onNovaVendaBalcao={abrirNovaVendaBalcao}
-            onNovaComanda={abrirNovaComanda}
             agora={agora}
             deliveryMultiAtivo={deliveryMultiAtivo}
             deliveryIdsSel={deliveryIdsEfetivos}
@@ -2340,47 +2356,66 @@ export default function CashierPdv({
           />
         </main>
 
-        {/* Direita — "Venda selecionada" (seção 3.4 da V3): cabeçalho + grade de itens +
-            resumo de valores SEMPRE visíveis juntos. "Fechamento" (pagamento/CPF/NFC-e,
-            seção 4.2) é uma tela auxiliar à parte, aberta pelo Finalizar/F12 — não mais
-            uma aba que troca de lugar com os produtos. */}
-        <section
+        {/* Centro + direita — "Venda selecionada" (seção 3.4 do mockup): título grande +
+            grade de itens em tabela (PdvVendaCentro) e resumo/pagamento (PdvVendaResumo),
+            SEMPRE visíveis juntos quando há conta. Sem conta/mesa livre: PdvMesaDetail
+            ocupa o espaço inteiro. "Fechamento" (CPF completo/NFC-e, seção 4.2) é a tela
+            auxiliar aberta pelo Finalizar/F9 — não mais uma aba que troca de lugar. */}
+        <div
           aria-label="Conta"
           data-testid="painel-conta"
           className={configPdv.modoBalcao
-            ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--pp-surface)]"
-            : `${painelMobile === "salao" ? "hidden" : "flex min-h-0 flex-1"} min-w-0 flex-col overflow-hidden border-t border-[var(--pp-border)] bg-[var(--pp-surface)] md:flex md:w-[320px] md:flex-none md:border-l md:border-t-0 lg:w-[360px] xl:w-[420px]`}
+            ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--pp-surface)] md:flex-row"
+            : `${painelMobile === "salao" ? "hidden" : "flex min-h-0 flex-1"} min-w-0 flex-col overflow-hidden border-t border-[var(--pp-border)] bg-[var(--pp-surface)] md:flex md:border-l md:border-t-0 md:flex-row`}
         >
-          <PdvMesaDetail
-            conta={contaSel}
-            pedidos={pedidosSel}
-            subtotal={subtotalSel}
-            taxasDescontos={taxasSel}
-            total={totalCobrar > 0 ? totalCobrar : totalSel}
-            taxaServico={taxaValorSel}
-            taxaPct={taxaPct}
-            taxaRemovida={taxaRemovida}
-            acrescimo={acrescimoSel}
-            descontoManual={descontoManualSel}
-            descontoCupom={descontoCupom}
-            cupomCodigo={cupomSel?.codigo || ""}
-            recebido={recebidoEfetivo}
-            agora={agora}
-            mesaLivre={mesaLivreSel}
-            enderecoEntrega={enderecoEmLinha(enderecoDoPedido)}
-            onEditarCliente={temConta && !contaSel?.multiPagamento ? () => setModal("cliente") : undefined}
-            onIncluirProduto={temConta && !contaSel?.multiPagamento ? () => setModal("incluir") : undefined}
-            onAlterarQtd={contaSel?.multiPagamento ? undefined : alterarQtdItem}
-            onRemoverItem={contaSel?.multiPagamento ? undefined : removerItem}
-            produtosBloqueados={produtosBloqueados}
-            itensCancelados={contaSel ? (itensCanceladosPorConta[contaSel.key] || []) : []}
-            ultimoItemLancado={ultimoItemLancado}
-            restante={temConta ? restanteSel : null}
-            onFinalizar={temConta ? acionarFechar : undefined}
-            finalizarDesabilitado={!temConta || !pedidosSel.some((o) => (o.items || []).length > 0) || processando}
-            className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
-          />
-        </section>
+          {temConta ? (
+            <>
+              <PdvVendaCentro
+                conta={contaSel}
+                pedidos={pedidosSel}
+                agora={agora}
+                enderecoEntrega={enderecoEmLinha(enderecoDoPedido)}
+                onEditarCliente={!contaSel?.multiPagamento ? () => setModal("cliente") : undefined}
+                onIncluirProduto={!contaSel?.multiPagamento ? () => setModal("incluir") : undefined}
+                onAlterarQtd={contaSel?.multiPagamento ? undefined : alterarQtdItem}
+                onRemoverItem={contaSel?.multiPagamento ? undefined : removerItem}
+                produtosBloqueados={produtosBloqueados}
+                itensCancelados={itensCanceladosPorConta[contaSel.key] || []}
+                ultimoItemLancado={ultimoItemLancado}
+                onTransferir={!contaSel?.multiPagamento ? () => setModal("transferir") : undefined}
+                onJuntarMesas={acoesPdv.juntarMesas}
+                onPreConta={imprimirPreConta}
+                className="min-h-0 min-w-0 flex-1"
+              />
+              <PdvVendaResumo
+                itensCount={pedidosSel.reduce((s, o) => s + (o.items || []).length, 0)}
+                subtotal={subtotalSel}
+                taxaServico={taxaValorSel}
+                taxaPct={taxaPct}
+                taxaRemovida={taxaRemovida}
+                onAlternarTaxa={acoesPdv.alternarTaxa}
+                acrescimo={acrescimoSel}
+                descontoManual={descontoManualSel}
+                descontoCupom={descontoCupom}
+                cupomCodigo={cupomSel?.codigo || ""}
+                total={totalCobrar > 0 ? totalCobrar : totalSel}
+                restante={restanteSel}
+                onFinalizar={acionarFechar}
+                finalizarDesabilitado={!pedidosSel.some((o) => (o.items || []).length > 0) || processando}
+                onAbrirDesconto={acoesPdv.desconto}
+                onAbrirAcrescimo={acoesPdv.acrescimo}
+                onAbrirCupom={acoesPdv.cupom}
+                onDividirConta={restanteSel > 0.001 ? acoesPdv.dividir : undefined}
+                cpfNota={notaCaixa.documento || ""}
+                onCpfChange={(v) => setNotaCaixa({ ...notaCaixa, documento: v })}
+                emiteNota={emiteNotaTela}
+                className="md:w-[300px] md:flex-none lg:w-[340px]"
+              />
+            </>
+          ) : (
+            <PdvMesaDetail conta={contaSel} mesaLivre={mesaLivreSel} className="min-h-0 min-w-0 flex-1" />
+          )}
+        </div>
       </div>
 
       {/* "Fechamento" (seção 4.2 da V3): tela auxiliar sobreposta, aberta pelo
