@@ -19,6 +19,7 @@ import PdvLinhaMensagens from "./PdvLinhaMensagens";
 import { resolverAtalho, atalhoBloqueiaPadraoDoNavegador, foraDeCampoDeTexto } from "./pdvAtalhos";
 import PdvModalAjuste from "./PdvModalAjuste";
 import PdvDesconto from "./PdvDesconto";
+import PdvAcrescimo from "./PdvAcrescimo";
 import PdvConfiguracoes from "./PdvConfiguracoes";
 import { lerConfigPdv, salvarConfigPdv } from "./pdvConfigEstabelecimento";
 import PdvSenhaSupervisor from "./PdvSenhaSupervisor";
@@ -2809,18 +2810,36 @@ export default function CashierPdv({
           onPedirAutorizacaoSupervisor={(valor, motivo) => { setAutorizacaoErro(""); setAutorizacaoPendente({ tipo: "ajuste", valor, motivo }); }}
         />
       )}
-      {ajusteModal && ajusteModal !== "desconto" && (
-        <PdvModalAjuste
-          tipo={ajusteModal}
-          valorAtual={ajusteModal === "acrescimo" ? acrescimoSel : 0}
-          compra={ajusteModal === "cupom" ? null : subtotalSel}
+      {ajusteModal === "acrescimo" && (
+        <PdvAcrescimo
+          mesa={contaSel?.mesa || "Balcão"}
+          pedidoRef={pedidosSel[0]?.id || ""}
+          itens={itensParaSeparar}
+          pessoas={contaSel?.pessoas || 0}
+          subtotal={subtotalSel}
+          taxaValor={taxaValorSel}
+          descontoManual={descontoManualSel}
+          acrescimoAtual={acrescimoSel}
+          motivoAtual={motivoAjusteSel}
           limite={parametrosCaixa.acrescimo}
+          cupom={cupomSel}
+          totalAntes={totalCobrar}
+          onAplicar={(v, motivo) => { aplicarAjusteConfirmado("acrescimo", v, motivo); setAjusteModal(null); }}
+          onRemover={() => { patchAjuste({ acrescimo: 0 }); setAjusteModal(null); }}
+          onFechar={() => setAjusteModal(null)}
+          onPedirAutorizacaoSupervisor={(valor, motivo) => { setAutorizacaoErro(""); setAutorizacaoPendente({ tipo: "ajuste", valor, motivo }); }}
+        />
+      )}
+      {ajusteModal === "cupom" && (
+        <PdvModalAjuste
+          tipo="cupom"
+          valorAtual={0}
+          compra={null}
+          limite={null}
           motivoAtual={motivoAjusteSel}
           processando={cupomProcessando}
-          onConfirmar={(v, motivo) => { if (ajusteModal === "cupom") aplicarCupom(v, () => setAjusteModal(null)); else { aplicarAjusteConfirmado(ajusteModal, v, motivo); setAjusteModal(null); } }}
-          onRemover={() => { patchAjuste(ajusteModal === "desconto" ? { desconto: 0 } : { acrescimo: 0 }); setAjusteModal(null); }}
+          onConfirmar={(v) => aplicarCupom(v, () => setAjusteModal(null))}
           onFechar={() => setAjusteModal(null)}
-          onPedirAutorizacaoSupervisor={ajusteModal === "cupom" ? undefined : (valor, motivo) => { setAutorizacaoErro(""); setAutorizacaoPendente({ tipo: "ajuste", valor, motivo }); }}
         />
       )}
       {autorizacaoPendente && (

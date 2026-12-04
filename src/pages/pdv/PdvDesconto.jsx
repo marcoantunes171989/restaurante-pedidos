@@ -23,6 +23,13 @@ const MOTIVOS = [
 ];
 
 const VALORES_RAPIDOS = [2, 5, 10, 20];
+
+// textoDoLimite já devolve "até X% da compra" quando a empresa não configurou limite
+// (só nesse caso) — sem este guard, "até {textoDoLimite(...)}" duplicava o "até".
+function textoLimiteComAte(limite) {
+  const t = textoDoLimite(limite);
+  return t.startsWith("até") ? t : `até ${t}`;
+}
 const PERCENTUAIS_RAPIDOS = [5, 10, 15, 20];
 
 export default function PdvDesconto({
@@ -103,35 +110,36 @@ export default function PdvDesconto({
           )}
         </div>
 
-        <div className="mt-5">
-          <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">Aplicar sobre</p>
-          <div className="grid grid-cols-3 gap-2">
-            {[["conta", "Conta"], ["item", "Item"], ["parte", "Parte"]].map(([v, rotulo]) => (
-              <button
-                key={v}
-                type="button"
-                onClick={() => setAplicarSobre(v)}
-                className={`min-h-11 rounded-xl border text-sm font-black transition ${aplicarSobre === v ? "border-[var(--pp-primary-text)] bg-[var(--pp-primary-text)] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}
-              >
-                {rotulo}
-              </button>
-            ))}
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">Aplicar sobre</p>
+            <div className="grid grid-cols-3 gap-2">
+              {[["conta", "Conta"], ["item", "Item"], ["parte", "Parte"]].map(([v, rotulo]) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => setAplicarSobre(v)}
+                  className={`min-h-11 rounded-xl border text-sm font-black transition ${aplicarSobre === v ? "border-[var(--pp-primary-text)] bg-[var(--pp-primary-text)] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}
+                >
+                  {rotulo}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-
-        <div className="mt-4">
-          <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">Tipo</p>
-          <div className="grid grid-cols-2 gap-2">
-            {[["percentual", "Percentual %"], ["valor", "Valor R$"]].map(([v, rotulo]) => (
-              <button
-                key={v}
-                type="button"
-                onClick={() => { setTipo(v); setDigitos(""); }}
-                className={`min-h-11 rounded-xl border text-sm font-black transition ${tipo === v ? "border-[var(--pp-primary-text)] bg-[var(--pp-primary-text)] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}
-              >
-                {rotulo}
-              </button>
-            ))}
+          <div>
+            <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">Tipo</p>
+            <div className="grid grid-cols-2 gap-2">
+              {[["percentual", "Percentual %"], ["valor", "Valor R$"]].map(([v, rotulo]) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => { setTipo(v); setDigitos(""); }}
+                  className={`min-h-11 rounded-xl border text-sm font-black transition ${tipo === v ? "border-[var(--pp-primary-text)] bg-[var(--pp-primary-text)] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}
+                >
+                  {rotulo}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -225,7 +233,7 @@ export default function PdvDesconto({
         <div className="mt-4 flex items-start gap-2 rounded-xl border border-[#F5DFA3] bg-[#FFFBEB] px-3 py-2.5">
           <Lock size={16} className="mt-0.5 shrink-0 text-[#8A5200]" aria-hidden="true" />
           <p className="text-xs font-semibold text-[#8A5200]">
-            Seu limite como operador: <b>até {textoDoLimite(limite)}</b>. Acima disso, o sistema pede a senha do supervisor.
+            Seu limite como operador: <b>{textoLimiteComAte(limite)}</b>. Acima disso, o sistema pede a senha do supervisor.
           </p>
         </div>
 
