@@ -115,14 +115,19 @@ export function montarDestinatario({ modelo, cpfConsumidor = "", destinatario = 
   if (!UFS.includes(uf)) return { erro: `${rotulo}: UF do ${quem} inválida.` };
   if (!/^[0-9]{7}$/.test(so(en.cMun)) || so(en.cMun).slice(0, 2) !== codigoUf(uf)) return { erro: `${rotulo}: código IBGE do município do ${quem} inválido.` };
   if (!/^[0-9]{8}$/.test(so(en.CEP))) return { erro: `${rotulo}: CEP do ${quem} inválido.` };
-  const ie = nfe ? so(x.ie) : "";
-  if (ie && !/^[0-9]{2,14}$/.test(ie)) return { erro: "NF-e: inscrição estadual do destinatário inválida." };
+  // "ISENTO" (contribuinte isento de IE) não pode passar pelo `so()` (só dígitos):
+  // isso apagava o texto e a nota saía como indIEDest=9 (não contribuinte) sem
+  // nenhuma IE — a SEFAZ rejeita (232: "IE do destinatário não informada") toda
+  // vez que o destinatário é uma empresa (CNPJ) sem IE real e sem o isento marcado.
+  const ieNorm = nfe ? normalizarInscricaoEstadual(x.ie) : "";
+  const ieIsento = ieNorm === "ISENTO";
+  if (ieNorm && !ieIsento && !/^[0-9]{2,14}$/.test(ieNorm)) return { erro: "NF-e: inscrição estadual do destinatário inválida." };
   return {
     dest: {
       ...grupoDoc(d), xNome: nome,
       ender: { xLgr: String(en.xLgr).trim(), nro: String(en.nro).trim(), xCpl: String(en.xCpl || "").trim(), xBairro: String(en.xBairro).trim(),
         cMun: so(en.cMun), xMun: String(en.xMun).trim(), UF: uf, CEP: so(en.CEP), fone: so(en.fone) },
-      indIEDest: ie ? "1" : "9", IE: ie || undefined,
+      indIEDest: ieIsento ? "2" : ieNorm ? "1" : "9", IE: ieIsento ? undefined : (ieNorm || undefined),
     },
   };
 }

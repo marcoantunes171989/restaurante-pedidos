@@ -218,6 +218,34 @@ describe("NF-e para destinatário de outra UF", () => {
   });
 });
 
+describe("IE do destinatário da NF-e", () => {
+  const NFE = { ...BASE, modelo: 55 };
+  const dest = (ie) => ({
+    documento: "11222333000181", nome: "Empresa Cliente Ltda", ie,
+    ender: { xLgr: "Av Central", nro: "10", xBairro: "Centro", cMun: "3550308", xMun: "São Paulo", UF: "SP", CEP: "01001000" },
+  });
+
+  it('"ISENTO" vira indIEDest 2 e some do XML (não é descartada como se não tivesse IE)', () => {
+    const r = dadosNFeDaVenda({ ...NFE, venda: venda(), destinatario: dest("ISENTO") });
+    expect(r.ok, r.erro).toBe(true);
+    expect(r.dados.dest.indIEDest).toBe("2");
+    expect(r.dados.dest.IE).toBeUndefined();
+    const xml = montarXmlNFe(r.dados).xml;
+    expect(xml).toContain("<indIEDest>2</indIEDest>");
+  });
+  it("IE numérica vira indIEDest 1 com o número no XML", () => {
+    const r = dadosNFeDaVenda({ ...NFE, venda: venda(), destinatario: dest("110042490114") });
+    expect(r.ok, r.erro).toBe(true);
+    expect(r.dados.dest.indIEDest).toBe("1");
+    expect(montarXmlNFe(r.dados).xml).toContain("<IE>110042490114</IE>");
+  });
+  it("sem IE nenhuma: indIEDest 9 (não contribuinte)", () => {
+    const r = dadosNFeDaVenda({ ...NFE, venda: venda(), destinatario: dest("") });
+    expect(r.ok, r.erro).toBe(true);
+    expect(r.dados.dest.indIEDest).toBe("9");
+  });
+});
+
 // ── Tributos aproximados (IBPT, Lei 12.741/2012) ───────────
 describe("tributos aproximados na nota", () => {
   // Tabela FICTÍCIA só para o teste.
