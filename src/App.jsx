@@ -2538,7 +2538,10 @@ export default function RestaurantePedidoApp() {
     const u = usuario || currentUser;
     registrarAuditoria({ lojaId: lojaAtual, usuarioId: u?.id ?? null, usuarioNome: u?.name || u?.email || "—", acao, entidade, entidadeId, dados, userAgent: (navigator.userAgent || "").slice(0, 200) })
       .then((row) => { if (row) setAuditoria((cur) => [row, ...cur].slice(0, 500)); })
-      .catch(() => {});
+      // Erro engolido em silêncio sumia sem rastro (achado testando desconto/cupom em
+      // homologação: INSERT em tab_auditoria falhou 1x com 403 intermitente e ninguém saberia
+      // — a ação em si não depende da auditoria, então não propaga o erro pra UI, só registra.
+      .catch((err) => console.error(`Falha ao gravar auditoria (${acao}/${entidade}):`, err));
   }
 
   // ── Chamados de mesa (migration 044) ────────────────────────
