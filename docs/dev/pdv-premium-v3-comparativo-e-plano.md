@@ -13,8 +13,9 @@ atendimento com 5 abas, 8 modos de rateio, fechamento com múltiplos pagamentos,
 fixas, tempo real de mesas/comandas, configurações por estabelecimento. É ~7.960 linhas de
 componentes do PDV + ~9.380 linhas de lógica fiscal (`src/lib/fiscal/`) já em produção.
 **Não cabe numa sessão só.** Foram implementadas a Etapa 1 (base da tela), a Etapa 2
-(central de atendimento com tempo real) e a Etapa 3 (desconto/acréscimo/taxa/cupom),
-seção 12 do documento. As etapas 4–7 ficam para sessões seguintes.
+(central de atendimento com tempo real), a Etapa 3 (desconto/acréscimo/taxa/cupom) e a
+Etapa 4 (fechamento com múltiplos pagamentos), seção 12 do documento. As etapas 5–7
+ficam para sessões seguintes.
 
 ## Decisões tomadas com o usuário (03/12/2026)
 
@@ -42,7 +43,7 @@ seção 12 do documento. As etapas 4–7 ficam para sessões seguintes.
 | 3.5 Linha de mensagens | **Implementado nesta etapa** | `PdvLinhaMensagens.jsx` — faixa laranja com alertas fiscais/vendas sem nota. |
 | 3.6 Rodapé de atalhos fixo | **Implementado nesta etapa** | `PdvRodapeAtalhos.jsx` — F1–F12 + Esc sempre visíveis e clicáveis. |
 | 4.1 Rateio (F9) | **Ajuste grande** | `PdvDividirConta.jsx` cobre 3 dos 8 modos (pessoas, percentual, produto). Os outros 5 (valor informado, grupos, por comanda/assento, conta do cliente, pagante nominal com NFC-e própria) ficam para uma etapa futura — é o item de maior risco/esforço do documento. |
-| 4.2 Fechamento (F12) | **Já pronto** (base) | `PdvPaymentPanel.jsx` já lança múltiplos pagamentos parciais + troco. TEF com mensagem de pinpad não existe (não há integração TEF real no projeto). |
+| 4.2 Fechamento (F12) | **Etapa 4: implementado** (exceto TEF) | `PdvPaymentPanel.jsx` já lançava múltiplos pagamentos + troco; ganhou teclas 1-9 (forma) e Ctrl+E (estorno com PIN). TEF não existe (sem integração real de pinpad no projeto) — fora de escopo. |
 | 4.3 Desconto/Acréscimo (F6/F7) | **Etapa 3: implementado** (exceto item individual) | `PdvModalAjuste.jsx` + PIN de supervisor acima do limite (migration 272). Falta desconto por item individual (hoje só por venda inteira). |
 | 4.4 Cupom (F8) | **Conferido na Etapa 3** | `pdvCupomValidacao.js` cobre vigência/horário/canal/usos/mínimo. Por cliente/categorias/acumulativo dependem de colunas novas na RPC `cupom_validar` (076) — fora de escopo. |
 | 4.5 Pré-conta (F10) | **Já pronto** | `pdvCuponsTermicos.js` (`htmlPreConta`). |
@@ -134,11 +135,20 @@ uma RPC `security definer` (`app_pdv_verificar_pin_supervisor`), nunca comparado
 navegador. Não usa `auth.signInWithPassword`: isso trocaria a sessão do operador do caixa
 pela do supervisor, que é exatamente o problema que o PIN evita.
 
-- **Migration 272** (`tab_usuarios.pin_supervisor_hash` + RPCs
-  `app_pdv_verificar_pin_supervisor`/`app_pdv_definir_pin_supervisor`): entregue ao
-  usuário via `_migrations-bundle.sql`; **não aplicada no banco**. Sem tela própria ainda
-  para um supervisor cadastrar o PIN — só a RPC de autoatendimento (`app_pdv_definir_pin_supervisor`,
-  por JWT), chamável diretamente. Uma tela de perfil/admin para isso é follow-up.
+- **Migration 272** (`tab_usuarios.pin_supervisor_hash` + RPC
+  `app_pdv_verificar_pin_supervisor`, só leitura): entregue ao usuário via
+  `_migrations-bundle.sql`; **não aplicada no banco**. A versão original desta migration
+  também tinha uma função de autoatendimento para CADASTRAR o PIN
+  (`app_pdv_definir_pin_supervisor`) — removida depois que `npm run test` (suíte
+  completa) pegou que ela escrevia em `tab_usuarios` sem estar classificada no sistema de
+  **write-fence** do projeto (`tests/server/db-release-i2d1-write-fence.test.js` +
+  `server/db-release-write-fence-manifest.js` — um inventário de todo escritor de tabela
+  de negócio, com hash e guard próprios). Registrar uma função nova nesse manifesto é
+  trabalho de quem já mexe nele — não um ajuste a fazer de passagem nesta etapa. Sem essa
+  função, **o PIN de cada supervisor precisa ser cadastrado manualmente** por quem tem
+  acesso de escrita ao banco, com o comando que está no cabeçalho da própria migration
+  272 (`update tab_usuarios set pin_supervisor_hash = crypt('1234', gen_salt('bf', 10))
+  where id = <id>`) — sem isso, a autorização no PDV não acha ninguém pra autorizar.
 - **`src/lib/supervisorPdv.js`** (novo): `verificarPinSupervisor`/`pinValido`, puro e
   testado, embrulha a RPC.
 - **`PdvSenhaSupervisor.jsx`** (novo componente): modal de PIN reaproveitado nos dois
@@ -163,6 +173,32 @@ pela do supervisor, que é exatamente o problema que o PIN evita.
 
 Testes: `npm run test` (suíte completa) — OK. Build: `npm run build` — OK.
 
+## Etapa 4 — fechamento com múltiplos pagamentos (implementada)
+
+Achado ao investigar: `PdvPaymentPanel.jsx` já lançava múltiplos pagamentos parciais +
+troco (não mudou nesta etapa). O que faltava era TECLADO — tudo dependia de clique/toque.
+
+- **Teclas físicas 1–9** (seção 4.2): no passo de pagamento, escolhem a forma pela
+  posição (1=Dinheiro, 2=PIX…, na ordem cadastrada) — só fora de campo de texto, pra não
+  atrapalhar quem digita cupom/motivo/busca. Hoje não havia NENHUM listener de teclado
+  físico alimentando o teclado numérico em tela (os dígitos só funcionavam por clique) —
+  então não havia conflito real em usar 1–9 fisicamente para outra coisa.
+- **Ctrl+E — estornar pagamento** (seção 6/7): sem um "pagamento selecionado" na tela, a
+  interpretação adotada foi estornar o **último lançado**. Sempre com PIN de supervisor
+  (mesma infraestrutura da Etapa 3) e auditoria (forma, valor, quem autorizou). O "x" de
+  cada linha em Recebimentos também passou a pedir o PIN, em vez de remover direto.
+- Demonstrado no Browser pane com o PDV completo (não um preview isolado): tecla física
+  "2" destacando PIX, pagamento lançado, `Ctrl+E` abrindo a autorização do supervisor.
+
+**Fora de escopo, com motivo**: TEF ("Insira ou aproxime o cartão") — não existe
+integração real de maquininha/pinpad neste projeto (grep não encontrou nada); construir
+essa tela seria simular um hardware que não existe. Comprovante por WhatsApp — já existe
+uma frente própria disso em outro worktree (`pp-whatsapp-clientes-evolution`, Evolution
+API); implementar aqui duplicaria/conflitaria com esse trabalho em andamento. NFC-e por
+pagante — depende do rateio (Etapa 5), que ainda não tem pagantes.
+
+Testes: `npm run test` (suíte completa) — OK. Build: `npm run build` — OK.
+
 ## Pendente para as próximas etapas (seção 12 do documento)
 
 2. **Delivery em tempo real**: quadro de 4 colunas (Novos/Em preparo/Pronto/Em rota),
@@ -172,6 +208,9 @@ Testes: `npm run test` (suíte completa) — OK. Build: `npm run build` — OK.
 3. **Valores (resto)**: desconto por item individual (hoje só por venda inteira); tela
    para um supervisor cadastrar/trocar o próprio PIN; regras de cupom "por cliente" /
    categorias elegíveis / acumulativo (precisam de colunas novas na RPC `cupom_validar`).
+4. **Fechamento (resto)**: TEF (sem integração real — decidir com o usuário se o projeto
+   chegará a usar isso de fato), envio de comprovante por WhatsApp (coordenar com o
+   worktree `pp-whatsapp-clientes-evolution`), NFC-e por pagante.
 4. **Fechamento**: TEF (não existe integração real — decidir com o usuário se vale simular
    ou se o projeto não usa TEF de fato), estorno `Ctrl+E` com senha.
 5. **Rateio**: os 5 modos que faltam (valor informado, grupos, por comanda/assento, conta
