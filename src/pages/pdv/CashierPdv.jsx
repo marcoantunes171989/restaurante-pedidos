@@ -137,6 +137,14 @@ function itemDeProduto(produto, quantidade = 1) {
 }
 
 
+// ════════════════════════════════════════════════════════════════════════
+// Orquestrador do PDV — organizado para espelhar a especificação V3 Premium
+// (PDV-Premium-V3-especificacao.md): estado/handlers primeiro (anotados por
+// seção do documento), composição visual (JSX) por último, na mesma ordem
+// das seções 3 e 4 do documento. A lógica fiscal/pagamento/auditoria já
+// validada em produção não muda de comportamento nesta reorganização —
+// só ganha comentários indicando a qual seção da V3 ela atende.
+// ════════════════════════════════════════════════════════════════════════
 /**
  * PDV Pedido Prime — layout do mockup alimentado pelos dados atuais do sistema
  * (pedidos, mesas, formas de pagamento e clientes da loja). Finaliza via baixarComandas.
@@ -175,6 +183,9 @@ export default function CashierPdv({
   // Atalho do aviso de nota com problema (AvisoFiscalPdv) direto para Fiscal › Notas Emitidas.
   onAbrirNotasFiscais = null,
 }) {
+  // ───────────────────────────────────────────────────────────────────────
+  // ESTADO LOCAL DA TELA — cada bloco comentado indica a seção da V3 que atende.
+  // ───────────────────────────────────────────────────────────────────────
   const versaoApp = useVersaoApp();
   // Taxa e limites vêm da empresa (migration 218); o servidor confere tudo de novo no fechamento.
   const { parametros: parametrosCaixa } = useParametrosCaixa(supabase, lojaInfo?.id ?? null);
@@ -280,6 +291,10 @@ export default function CashierPdv({
     ? formaSelecionada
     : formaPadrao;
 
+  // ───────────────────────────────────────────────────────────────────────
+  // SEÇÃO 3.3 — Central de atendimento: dados derivados por aba (Mesas,
+  // Delivery, Comandas, Em aberto, Clientes), a partir dos pedidos reais.
+  // ───────────────────────────────────────────────────────────────────────
   const contasAbertas = useMemo(() => {
     const configCrm = lojaInfo?.configCrm || {};
     const mapa = {};
@@ -427,6 +442,10 @@ export default function CashierPdv({
   const descontoCupom = Math.min(Number(cupomSel?.desconto) || 0, totalSel);
   const totalCobrar = Math.max(0, emCentavos(totalSel) - emCentavos(descontoCupom)) / 100;
 
+  // ───────────────────────────────────────────────────────────────────────
+  // SEÇÃO 4.3 — Desconto e acréscimo (venda inteira ou item, com motivo e
+  // limite por perfil) · SEÇÃO 7 — Autorização do supervisor por PIN.
+  // ───────────────────────────────────────────────────────────────────────
   function patchAjuste(patch) {
     if (!contaSel) return;
     setAjustePorConta((cur) => ({
@@ -932,6 +951,10 @@ export default function CashierPdv({
    * Trocar a forma zera o valor — exceto Pontos, que já lança o saldo
    * disponível em reais (teto do resgate) para o caixa só confirmar com OK.
    */
+  // ───────────────────────────────────────────────────────────────────────
+  // SEÇÃO 4.2 — Fechamento: escolha da forma, teclado numérico e registro
+  // de cada pagamento parcial até o restante chegar a zero.
+  // ───────────────────────────────────────────────────────────────────────
   function selecionarForma(forma) {
     setFormaSelecionada(forma);
     setPainelMobile("pagamento");
@@ -1047,6 +1070,9 @@ export default function CashierPdv({
   }
 
   /** Canal da conta selecionada — usado na validação do cupom (interno × externo). */
+  // ───────────────────────────────────────────────────────────────────────
+  // SEÇÃO 4.4 — Cupom de desconto (validação, aplicação e remoção).
+  // ───────────────────────────────────────────────────────────────────────
   function canalDaConta(conta = contaSel) {
     return conta?.externo ? "externo" : "interno";
   }
@@ -1147,6 +1173,9 @@ export default function CashierPdv({
     : legendaCupom(cupomStatusUi.status, cupomStatusUi);
 
   /** Identificação do cliente no pagamento — habilita acúmulo e resgate. */
+  // ───────────────────────────────────────────────────────────────────────
+  // SEÇÃO 3.3 (aba Clientes) — Identificar cliente na conta.
+  // ───────────────────────────────────────────────────────────────────────
   async function identificarCliente({ nome, telefone, jaCadastrado }) {
     if (!contaSel) return;
     setAcaoProcessando(true);
@@ -1197,6 +1226,10 @@ export default function CashierPdv({
   const setPasso = (n) => setPassoState({ key: contaSel?.key ?? null, passo: n });
 
   // F5 / função 50: com o total coberto leva ao passo Fechar; já no passo Fechar, fecha a conta (emite e imprime a NFC-e).
+  // ───────────────────────────────────────────────────────────────────────
+  // SEÇÃO 4.2 — Fechamento da venda: habilita Finalizar/F12, decide entre
+  // abrir o pagamento, avançar para Fechar, ou concluir e emitir a nota.
+  // ───────────────────────────────────────────────────────────────────────
   function acionarFechar() {
     if (processandoRef.current) return;
     if (!contaSel) {
@@ -1605,6 +1638,9 @@ export default function CashierPdv({
   }
 
   /** Pré-conta (modelo 5) — documento sem valor fiscal para o cliente. */
+  // ───────────────────────────────────────────────────────────────────────
+  // SEÇÃO 4.5 — Pré-conta · impressão de comprovantes e cupons de cozinha.
+  // ───────────────────────────────────────────────────────────────────────
   function imprimirPreConta() {
     if (!contaSel || pedidosSel.length === 0) {
       notify("error", "Selecione uma conta com produtos para imprimir a pré-conta.");
@@ -1819,6 +1855,10 @@ export default function CashierPdv({
     imprimirComprovante(dados, variante, janelas, destinos);
   }
 
+  // ───────────────────────────────────────────────────────────────────────
+  // SEÇÃO 3.4 — Grade de itens: alterar quantidade, cancelar item (exige
+  // PIN de supervisor, fica riscado na grade) e incluir produto na conta.
+  // ───────────────────────────────────────────────────────────────────────
   async function alterarQtdItem(orderId, index, novaQtd) {
     if (produtosBloqueados) {
       notify("error", "Comprovante emitido — alteração dos itens atuais bloqueada. Inclua novos produtos pela comanda do cliente.");
@@ -1969,6 +2009,9 @@ export default function CashierPdv({
   }
 
   /** Comanda nova válida para o formato que ModalIncluirProduto exige (PREFIXO-NNNNNN). */
+  // ───────────────────────────────────────────────────────────────────────
+  // SEÇÃO 3.2 — "+ Venda balcão" e "+ Comanda" do cabeçalho.
+  // ───────────────────────────────────────────────────────────────────────
   function gerarComandaBalcao() {
     const prefixo = (lojaInfo?.prefixo || "CMD").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5) || "CMD";
     return `${prefixo}-${String(Date.now()).slice(-6)}`;
@@ -2018,6 +2061,10 @@ export default function CashierPdv({
     }
   }
 
+  // ───────────────────────────────────────────────────────────────────────
+  // SEÇÃO 3.3/3.4 — Editar cliente da conta, transferir e separar itens
+  // entre mesas/comandas (Ctrl+X / Ctrl+J).
+  // ───────────────────────────────────────────────────────────────────────
   async function salvarCliente({ customer, clienteTelefone }) {
     if (!contaSel) return;
     setAcaoProcessando(true);
@@ -2108,6 +2155,10 @@ export default function CashierPdv({
     );
   }, [pedidosSel]);
 
+  // ───────────────────────────────────────────────────────────────────────
+  // SEÇÃO 6 — Mapa de atalhos: captura o teclado, bloqueia o comportamento
+  // padrão do navegador em F1–F12 e resolve cada tecla fixa da especificação.
+  // ───────────────────────────────────────────────────────────────────────
   useEffect(() => {
     function onKey(e) {
       // Paleta com o catálogo completo de funções: * (teclado numérico), Ctrl+K ou o atalho
@@ -2307,6 +2358,12 @@ export default function CashierPdv({
   // isso na tela "Pagamento concluído" só duplicava a mesma informação.
   const notaJaMostradaNoModal = !!sucesso?.notaFiscal && !["balcao", "desligada"].includes(sucesso.notaFiscal.estado);
 
+  // ═══════════════════════════════════════════════════════════════════════
+  // SEÇÃO 3 — LAYOUT DA TELA: barra de status (3.1), cabeçalho com busca
+  // universal (3.2), central de atendimento (3.3) + venda selecionada (3.4),
+  // linha de mensagens (3.5) e rodapé de atalhos (3.6). "Fechamento" (4.2) e
+  // as demais telas auxiliares (4.1/4.3/4.4/4.5) aparecem como overlays.
+  // ═══════════════════════════════════════════════════════════════════════
   return (
     <div
       data-theme="light"
