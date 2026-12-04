@@ -2241,10 +2241,19 @@ export default function CashierPdv({
   // linha de mensagens (3.5) e rodapé de atalhos (3.6). "Fechamento" (4.2) e
   // as demais telas auxiliares (4.1/4.3/4.4/4.5) aparecem como overlays.
   // ═══════════════════════════════════════════════════════════════════════
+  // `tema-claro-area` foi removida daqui (achado comparando localhost x HML,
+  // skill paridade-localhost-homologacao): era herdada de uma versão antiga
+  // do caixa, anterior ao `.pdv-tema` dedicado, e sua regra geral
+  // `.bg-white/10 { background-color: #F5F4F0 !important; }` (pensada pra
+  // navbars escuras genéricas tipo slate-800/blue-950 de outras telas)
+  // achatava os badges translúcidos do caixa (ex.: status do caixa aberto/
+  // fechado) pra um branco opaco só em produção — o preview isolado local
+  // não reproduzia isso por não montar o mesmo wrapper. `.pdv-tema` já tem
+  // seu próprio teto de peso 600 independente, então nada se perde.
   return (
     <div
       data-theme="light"
-      className="pdv-tema pdv-toque tema-claro-area fixed inset-0 z-50 flex flex-col overflow-hidden bg-[var(--pp-surface)]"
+      className="pdv-tema pdv-toque fixed inset-0 z-50 flex flex-col overflow-hidden bg-[var(--pp-surface)]"
       style={{
         height: "100dvh",
         maxHeight: "100dvh",

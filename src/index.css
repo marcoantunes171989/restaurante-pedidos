@@ -711,6 +711,13 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
   background-color: #012E46 !important;
   filter: brightness(0.95);
 }
+/* Sombra sutil dos cards de modal (rounded-3xl) do caixa — repete aqui o
+   mesmo efeito que a regra geral de `.tema-claro-area` dava, já que essa
+   classe foi removida da raiz do CashierPdv (ver comentário no JSX). */
+.pdv-tema .rounded-3xl,
+.pdv-tema .rounded-\[2rem\] {
+  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.06);
+}
 /* Exceção: o selo numerado do passo ativo (PdvPassos.jsx) é um badge redondo
    pequeno, não um botão de ação — vira petróleo igual às regras acima e some
    sobre o petróleo do passo selecionado. Mantém o laranja oficial como "miolo"
