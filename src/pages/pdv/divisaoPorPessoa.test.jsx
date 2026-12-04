@@ -102,7 +102,7 @@ describe("Dividir a conta — modo 4: valor informado (seção 4.1 da V3)", () =
     await digitarValor("6000"); // R$ 60,00
     expect(texto(document.body.textContent)).toContain("As outras 1 pessoa paga R$ 40,00 cada.");
     await usar();
-    expect(onAplicar).toHaveBeenCalledWith(60, null); // por padrão, recebe da 1ª pessoa (o valor declarado)
+    expect(onAplicar).toHaveBeenCalledWith(60); // por padrão, recebe da 1ª pessoa (o valor declarado)
   });
 
   it("alternar pra \"receber de um dos demais\" cobra a cota do restante", async () => {
@@ -114,7 +114,7 @@ describe("Dividir a conta — modo 4: valor informado (seção 4.1 da V3)", () =
     await clicarAba("Receber de um dos demais");
     expect(texto(document.body.textContent)).toContain("R$ 30,00");
     await usar();
-    expect(onAplicar).toHaveBeenCalledWith(30, null);
+    expect(onAplicar).toHaveBeenCalledWith(30);
   });
 
   it("valor declarado nunca passa do total da conta", async () => {
@@ -148,7 +148,7 @@ describe("Dividir a conta — modo 7: por comanda (seção 4.1 da V3)", () => {
     await act(async () => [...el.querySelectorAll("button")].find((b) => b.textContent.includes("C-001")).click());
     expect(texto(document.body.textContent)).toContain("R$ 40,00");
     await usar();
-    expect(onAplicar).toHaveBeenCalledWith(40, null);
+    expect(onAplicar).toHaveBeenCalledWith(40);
   });
 
   it("marcar as duas comandas soma os dois totais", async () => {
@@ -156,6 +156,6 @@ describe("Dividir a conta — modo 7: por comanda (seção 4.1 da V3)", () => {
     await act(async () => [...el.querySelectorAll("button")].find((b) => b.textContent.includes("C-001")).click());
     await act(async () => [...el.querySelectorAll("button")].find((b) => b.textContent.includes("C-002")).click());
     await usar();
-    expect(onAplicar).toHaveBeenCalledWith(100, null);
+    expect(onAplicar).toHaveBeenCalledWith(100);
   });
 });
