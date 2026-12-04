@@ -28,13 +28,25 @@
 --      where id = <id do supervisor>;
 --
 --  Tudo aditivo e idempotente.
+--
+--  CORRIGIDO EM 04/12/2026 (achado ao publicar em PROD pela tela Atualizar
+--  Produção — nunca tinha aplicado em nenhum ambiente): o precheck abaixo
+--  checava os schemas errados do pgcrypto (`pgcrypto.crypt`/`public.crypt`
+--  — no Supabase o crypt() mora em `extensions`), então SEMPRE lançava a
+--  exceção, mesmo com o pgcrypto instalado e funcionando. Mesma classe de
+--  bug da migration 112, já corrigida uma vez pela 113. Como esta migration
+--  roda automaticamente em ordem pela tela Atualizar Produção e para na
+--  primeira que falhar, deixá-la quebrada travaria TODA publicação futura
+--  pra sempre — por isso a correção foi feita aqui, direto no arquivo (e
+--  não numa migration nova), já que ela nunca chegou a aplicar em lugar
+--  nenhum (sem risco de "desfazer algo que já está no ar").
 -- ════════════════════════════════════════════════════════════════════════
 -- Sem begin/commit explícitos (executor de PROD roda via EXECUTE — ver 237).
 
 do $$ begin
   if to_regclass('public.tab_usuarios') is null
-     or to_regprocedure('pgcrypto.crypt(text,text)') is null and to_regprocedure('public.crypt(text,text)') is null then
-    raise exception 'precheck 272: falta tab_usuarios ou a extensão pgcrypto (migration 112); nada foi alterado.';
+     or (to_regprocedure('extensions.crypt(text,text)') is null and to_regprocedure('public.crypt(text,text)') is null) then
+    raise exception 'precheck 272: falta tab_usuarios ou a extensão pgcrypto (migration 112/113); nada foi alterado.';
   end if;
 end $$;
 
@@ -48,7 +60,7 @@ create or replace function public.app_pdv_verificar_pin_supervisor(p_loja_id big
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   r record;
