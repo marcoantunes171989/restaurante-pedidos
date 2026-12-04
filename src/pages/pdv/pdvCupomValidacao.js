@@ -189,6 +189,31 @@ export function validarCupomLocal({
     desconto,
     restantes,
     canal: canalCupom,
+    minimoCompra: minimo,
+    quantidadeTotal: c.quantidadeTotal ?? null,
+    inicioEm: c.inicioEm ?? null,
+    fimEm: c.fimEm ?? null,
+    horaInicio: c.horaInicio ?? null,
+    horaFim: c.horaFim ?? null,
+  };
+}
+
+/** Campos de exibição (tela de Cupom, F7) extraídos de uma resposta válida — do RPC ou do fallback local. */
+export function detalhesCupomUi(r = {}) {
+  return {
+    desconto: Number(r.desconto) || 0,
+    restantes: r.restantes ?? null,
+    codigo: r.codigo ?? null,
+    descricao: r.descricao ?? null,
+    tipo: r.tipo ?? null,
+    valor: r.valor != null ? Number(r.valor) : null,
+    canal: r.canal ?? null,
+    minimoCompra: r.minimoCompra != null ? Number(r.minimoCompra) : null,
+    quantidadeTotal: r.quantidadeTotal ?? null,
+    inicioEm: r.inicioEm ?? null,
+    fimEm: r.fimEm ?? null,
+    horaInicio: r.horaInicio ?? null,
+    horaFim: r.horaFim ?? null,
   };
 }
 

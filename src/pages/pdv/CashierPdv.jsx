@@ -17,10 +17,10 @@ import PdvPassoFechar from "./PdvPassoFechar";
 import PdvRodapeAtalhos from "./PdvRodapeAtalhos";
 import PdvLinhaMensagens from "./PdvLinhaMensagens";
 import { resolverAtalho, atalhoBloqueiaPadraoDoNavegador, foraDeCampoDeTexto } from "./pdvAtalhos";
-import PdvModalAjuste from "./PdvModalAjuste";
 import PdvDesconto from "./PdvDesconto";
 import PdvAcrescimo from "./PdvAcrescimo";
 import PdvNovaVenda from "./PdvNovaVenda";
+import PdvCupom from "./PdvCupom";
 import PdvConfiguracoes from "./PdvConfiguracoes";
 import { lerConfigPdv, salvarConfigPdv } from "./pdvConfigEstabelecimento";
 import PdvSenhaSupervisor from "./PdvSenhaSupervisor";
@@ -62,7 +62,7 @@ import {
   textoBuscaConta,
 } from "./pdvHelpers";
 import { useChamadosMesaPdv } from "./useChamadosMesaPdv";
-import { legendaCupom } from "./pdvCupomValidacao";
+import { detalhesCupomUi, legendaCupom } from "./pdvCupomValidacao";
 import { composicaoDaConta } from "../../lib/fiscal/vendaFiscal";
 import { seloFiscalDaConta, PREVIA_FISCAL_PDV_ATIVA } from "../../lib/fiscal/seloFiscal";
 import { emitirNotaDaVenda, EMISSAO_FISCAL_PDV_ATIVA, ambienteNfceDaLoja, ambienteNfeDaLoja, postarApiFiscal, dadosDaNotaNoCaixa, motivoSemNota, NOTA_VAZIA, upsertPasso } from "../../lib/fiscal/emissaoPdv";
@@ -975,11 +975,7 @@ export default function CashierPdv({
           restantes: r.restantes ?? null,
         },
       }));
-      setCupomStatusUi({
-        status: "valido",
-        desconto: Number(r.desconto) || 0,
-        restantes: r.restantes ?? null,
-      });
+      setCupomStatusUi({ status: "valido", ...detalhesCupomUi(r) });
       setBufferEntrada("");
       aoAplicar?.();
       const restTxt = r.restantes != null ? ` · ${r.restantes} restante(s)` : "";
@@ -1014,11 +1010,7 @@ export default function CashierPdv({
       });
       return;
     }
-    setCupomStatusUi({
-      status: "valido",
-      desconto: Number(r.desconto) || 0,
-      restantes: r.restantes ?? null,
-    });
+    setCupomStatusUi({ status: "valido", ...detalhesCupomUi(r) });
   }
 
   function removerCupom() {
@@ -2227,7 +2219,7 @@ export default function CashierPdv({
     desconto: () => setAjusteModal("desconto"),
     acrescimo: () => setAjusteModal("acrescimo"),
     alternarTaxa: () => patchAjuste({ taxaRemovida: !taxaRemovida }),
-    cupom: () => setAjusteModal("cupom"),
+    cupom: () => { setAjusteModal("cupom"); if (cupomSel) prevalidarCupomDigitado(cupomSel.codigo); },
     pontos: () => { setPasso(1); const f = formasComPontos.find((x) => x.pontos); if (f) selecionarForma(f); },
     registrarParcial: () => { setPasso(1); registrarPagamentoParcial(); },
     identificarCliente: () => setModal("identificar"),
@@ -2842,14 +2834,16 @@ export default function CashierPdv({
         />
       )}
       {ajusteModal === "cupom" && (
-        <PdvModalAjuste
-          tipo="cupom"
-          valorAtual={0}
-          compra={null}
-          limite={null}
-          motivoAtual={motivoAjusteSel}
+        <PdvCupom
+          mesa={contaSel?.mesa || "Balcão"}
+          pedidoRef={pedidosSel[0]?.id || ""}
+          statusUi={cupomStatusUi}
+          totalSemCupom={totalSel}
+          cupomAtual={cupomSel}
           processando={cupomProcessando}
-          onConfirmar={(v) => aplicarCupom(v, () => setAjusteModal(null))}
+          onValidar={prevalidarCupomDigitado}
+          onAplicar={(v) => aplicarCupom(v, () => setAjusteModal(null))}
+          onRemover={() => { removerCupom(); setAjusteModal(null); }}
           onFechar={() => setAjusteModal(null)}
         />
       )}
