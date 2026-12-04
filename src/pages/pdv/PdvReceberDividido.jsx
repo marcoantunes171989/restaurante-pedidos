@@ -104,9 +104,6 @@ export default function PdvReceberDividido({
   }, [pessoas, cota, total, pagamentos]);
 
   const parteAtual = partes[parteSelecionada] || partes[0] || { numero: 1, valor: 0 };
-  const valorDestaParteTxt = numeroParaMoeda(parteAtual.valor);
-  const valorRecebido = Number(valorRecebidoTxt || 0) / 100;
-  const troco = Math.max(0, Math.round((valorRecebido - parteAtual.valor) * 100) / 100);
 
   const valorPercentual = Math.round(((total * percentual) / 100) * 100) / 100;
   const valorDigitado = Number(valorDigitadoTxt || 0) / 100;
@@ -114,13 +111,25 @@ export default function PdvReceberDividido({
     () => itens.filter((it) => itensSelecionados.has(it.key)).reduce((s, it) => s + (Number(it.total) || 0), 0),
     [itens, itensSelecionados],
   );
+  // Item compartilhado: a soma dos itens marcados é dividida entre as pessoas do grupo;
+  // Por itens/Por pessoa lançada: cada item marcado é pago inteiro por essa pessoa.
+  const valorItemCompartilhado = pessoas > 0 ? Math.round((valorItensSelecionados / pessoas) * 100) / 100 : 0;
+
+  // Valor a receber AGORA — depende do modo escolhido (usado pro campo "Valor desta
+  // parte", pro troco e pro que é de fato lançado em lancarPagamento).
+  const valorAReceber = modo === "partesIguais" ? parteAtual.valor
+    : modo === "porPercentual" ? valorPercentual
+      : modo === "porValor" ? valorDigitado
+        : modo === "itemCompartilhado" ? valorItemCompartilhado
+          : valorItensSelecionados; // porItens / porPessoaLancada
+
+  const valorDestaParteTxt = numeroParaMoeda(valorAReceber);
+  const valorRecebido = Number(valorRecebidoTxt || 0) / 100;
+  const troco = Math.max(0, Math.round((valorRecebido - valorAReceber) * 100) / 100);
 
   function lancarPagamento() {
     if (!formaSel) return;
-    let valor = parteAtual.valor;
-    if (modo === "porPercentual") valor = valorPercentual;
-    else if (modo === "porValor") valor = valorDigitado;
-    else if (modo === "itemCompartilhado" || modo === "porItens") valor = valorItensSelecionados;
+    const valor = valorAReceber;
     if (!(valor > 0)) return;
     onLancarPagamento?.({ forma: formaSel.nome, formaId: formaSel.id ?? null, valor: Math.min(valor, falta || valor), parte: modo === "partesIguais" ? parteAtual.numero : null });
     setValorRecebidoTxt("");
@@ -389,7 +398,7 @@ export default function PdvReceberDividido({
                     R$ {v}
                   </button>
                 ))}
-                <button type="button" onClick={() => setValorRecebidoTxt(String(Math.round(parteAtual.valor * 100)))} className="h-9 rounded-lg border border-[var(--pp-border)] px-3 text-[12px] font-bold text-[var(--pp-text-body)]">
+                <button type="button" onClick={() => setValorRecebidoTxt(String(Math.round(valorAReceber * 100)))} className="h-9 rounded-lg border border-[var(--pp-border)] px-3 text-[12px] font-bold text-[var(--pp-text-body)]">
                   Valor exato
                 </button>
               </div>
@@ -404,7 +413,7 @@ export default function PdvReceberDividido({
               <button
                 type="button"
                 onClick={lancarPagamento}
-                disabled={!formaSel || !(valorRecebido > 0 || (modo !== "partesIguais"))}
+                disabled={!formaSel || !(valorAReceber > 0)}
                 className="btn-laranja mt-3 h-11 w-full rounded-xl text-[13px] font-black text-[#012E46] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Lançar pagamento <span className="ml-1 opacity-70">Enter</span>
