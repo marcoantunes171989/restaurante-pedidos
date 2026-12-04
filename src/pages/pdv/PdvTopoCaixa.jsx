@@ -87,10 +87,10 @@ export default function PdvTopoCaixa({
           <button
             type="button"
             onClick={onAbrirFecharCaixa}
-            title="Fechar caixa (F12)"
+            title={aberto ? "Fechar caixa (F12)" : "Abrir caixa (F12)"}
             className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-white px-3 text-[12px] font-semibold text-[#012E46] transition hover:bg-white/90"
           >
-            Fechar caixa <kbd className="rounded bg-[#012E46]/10 px-1 text-[10px] font-semibold">F12</kbd>
+            {aberto ? "Fechar caixa" : "Abrir caixa"} <kbd className="rounded bg-[#012E46]/10 px-1 text-[10px] font-semibold">F12</kbd>
           </button>
         )}
         {typeof onSair === "function" && (
