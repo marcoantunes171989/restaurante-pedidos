@@ -29,7 +29,9 @@ const CTX = { lojaFiscalRegras: [{ id: 3, ncmCodigo: "21069090", cfopCodigo: "51
 const CONFIG = { mapaMeios: { "id:1": "01", "id:4": "17" }, regras: { taxaServico: "outras_despesas" } };
 
 // Banco simulado: o que o cadastro fiscal da empresa diz AGORA (pode diferir do que o PDV tinha em memória).
-function supabaseCom(emitenteNoBanco) {
+// `regrasFrescas`: resposta de loja_fiscal_regra lida AGORA do banco (pode trazer uma regra que o
+// `ctxFiscal` em memória não tem — mesma lógica do cadastro fiscal do emitente, aplicada à regra).
+function supabaseCom(emitenteNoBanco, regrasFrescas = null) {
   return {
     auth: { getSession: async () => ({ data: { session: { access_token: "t" } } }) },
     rpc: async (nome) => {
@@ -39,11 +41,15 @@ function supabaseCom(emitenteNoBanco) {
       if (nome === "app_fiscal_reservar_documento") return { data: { ok: true, documento_id: "D1", modelo: 65, serie: 1, numero: 7, ambiente: "homologacao", status: "reservado" }, error: null };
       return { data: { ok: true }, error: null };
     },
+    from: (tabela) => {
+      chamadas.push("from:" + tabela);
+      return { select: () => ({ eq: async () => ({ data: tabela === "loja_fiscal_regra" ? (regrasFrescas || []) : [], error: null }) }) };
+    },
   };
 }
 const EMIT_BANCO_HML = { id: 1, loja_id: 9, nfce_habilitada: true, nfe_habilitada: false, nfce_ambiente: "homologacao", crt: "1", uf: "SP", razao_social: "Burger Teste Ltda", inscricao_estadual: "110042490114", cep: "01001000", logradouro: "Rua das Flores", numero: "100", bairro: "Centro", municipio: "São Paulo", codigo_municipio_ibge: "3550308", nfce_serie: 1 };
 
-async function fecharConta({ emitenteFiscal, supabase, fetchFn, baixaRetorno, impressoras = [] }) {
+async function fecharConta({ emitenteFiscal, supabase, fetchFn, baixaRetorno, impressoras = [], ctxFiscal = CTX }) {
   const { default: CashierPdv } = await import("./CashierPdv.jsx");
   globalThis.fetch = fetchFn || (async (url, init) => { chamadas.push(`fetch:${url}:${JSON.parse(init.body).acao}`); return { status: 200, json: async () => ({ ok: true, situacao: "autorizada", numero: 7 }) }; });
   el = document.createElement("div"); document.body.appendChild(el);
@@ -51,7 +57,7 @@ async function fecharConta({ emitenteFiscal, supabase, fetchFn, baixaRetorno, im
   const baixas = [];
   await act(async () => root.render(<CashierPdv orders={ORDERS} formasPagamento={[{ id: 1, nome: "Dinheiro", tipo: "dinheiro", active: true }, { id: 4, nome: "PIX", tipo: "pix", active: true }]}
     lojaInfo={{ id: 9, nome: "Burger Station" }} currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={{ id: 1 }}
-    products={PRODUTOS} emitenteFiscal={emitenteFiscal} ctxFiscal={CTX} configFiscalVenda={CONFIG} supabase={supabase} impressoras={impressoras}
+    products={PRODUTOS} emitenteFiscal={emitenteFiscal} ctxFiscal={ctxFiscal} configFiscalVenda={CONFIG} supabase={supabase} impressoras={impressoras}
     baixarComandas={async (...a) => { baixas.push(a); return baixaRetorno === undefined ? { alertas: [] } : baixaRetorno === "recusada" ? undefined : baixaRetorno; }} />));
   await esperar(50);
   const btn = (txt) => [...el.querySelectorAll("button")].find((b) => (b.textContent || "").trim() === txt);
@@ -75,6 +81,17 @@ describe("PDV: fechar a conta e a NFC-e", () => {
     expect(baixas).toHaveLength(1);
     expect(chamadas).toContain("rpc:app_fiscal_reservar_documento");
     expect(chamadas).toContain("fetch:/api/fiscal-emitir:emitir");
+    expect(tela).toContain("NFC-e nº 7 autorizada");
+  });
+  it('ctxFiscal.lojaFiscalRegras vazio em memória (realtime perdido) — relê a regra da loja AGORA e emite, sem "Sem configuração fiscal"', async () => {
+    const emit = { ...EMIT_COMPLETO, lojaId: 9, nfceHabilitada: true, nfeHabilitada: false, nfceAmbiente: "homologacao" };
+    const regraFresca = { id: 3, loja_id: 9, ncm_codigo: "21069090", cfop_codigo: "5102", csosn: "101", cst_pis: "49", cst_cofins: "49" };
+    const { tela } = await fecharConta({
+      emitenteFiscal: emit, supabase: supabaseCom(EMIT_BANCO_HML, [regraFresca]),
+      ctxFiscal: { lojaFiscalRegras: [] }, // a aba nunca recebeu (ou perdeu) a atualização por realtime
+    });
+    expect(chamadas).toContain("from:loja_fiscal_regra");
+    expect(tela).not.toContain("Sem configuração fiscal");
     expect(tela).toContain("NFC-e nº 7 autorizada");
   });
   it("modal de emissão: mostra os passos reais da comunicação com a SEFAZ e, ao final, o resultado com o botão de imprimir", async () => {
