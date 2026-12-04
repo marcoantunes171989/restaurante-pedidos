@@ -62,17 +62,23 @@ export default function PdvNovaVenda({
 
   useEffect(() => { buscaRef.current?.focus(); }, []);
 
+  const categoriasCadastradas = useMemo(
+    () => [...(categories || [])].filter((c) => c.active !== false).sort((a, b) => (a.ordem || 0) - (b.ordem || 0)),
+    [categories],
+  );
+  // Com o cadastro carregado, a aba filtra por categoriaId (fonte de verdade —
+  // mesmo critério do cardápio/admin). O texto de `produto.category` pode
+  // divergir do nome cadastrado da categoria (ex.: categoria renomeada depois
+  // sem atualizar os produtos) — comparar só pelo nome falha nesse caso.
   const nomesCategorias = useMemo(() => {
-    const cadastradas = [...(categories || [])].filter((c) => c.active !== false).sort((a, b) => (a.ordem || 0) - (b.ordem || 0)).map((c) => c.nome);
-    if (cadastradas.length) return cadastradas;
-    // Sem o cadastro de categorias carregado: deriva as abas direto da
-    // categoria de cada produto, senão a tela fica sem nenhuma aba usável.
+    if (categoriasCadastradas.length) return categoriasCadastradas.map((c) => c.nome);
     return [...new Set((products || []).map((p) => p.category).filter(Boolean))];
-  }, [categories, products]);
+  }, [categoriasCadastradas, products]);
   const abas = useMemo(() => [...nomesCategorias, ABA_MAIS_VENDIDOS], [nomesCategorias]);
   // Sem efeito pra "escolher a 1ª aba": deriva direto do render (evita um
   // passo de renderização extra só pra preencher o estado inicial).
   const abaAtiva = categoriaAtiva || abas[0] || "";
+  const idDaAbaAtiva = categoriasCadastradas.find((c) => c.nome === abaAtiva)?.id ?? null;
 
   const disponiveis = useMemo(() => (products || []).filter((p) => p.active !== false), [products]);
 
@@ -86,8 +92,9 @@ export default function PdvNovaVenda({
     if (abaAtiva === ABA_MAIS_VENDIDOS) {
       return disponiveis.filter((p) => p.isFeatured).sort((a, b) => (a.featuredOrder || 0) - (b.featuredOrder || 0));
     }
+    if (idDaAbaAtiva != null) return disponiveis.filter((p) => p.categoriaId === idDaAbaAtiva);
     return disponiveis.filter((p) => p.category === abaAtiva);
-  }, [disponiveis, abaAtiva, busca]);
+  }, [disponiveis, abaAtiva, idDaAbaAtiva, busca]);
 
   function esgotado(p) {
     return p.disponivelHoje === false || (p.controlaEstoque && Number(p.estoque) <= 0);
