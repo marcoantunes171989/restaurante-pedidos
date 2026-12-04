@@ -14,8 +14,9 @@ fixas, tempo real de mesas/comandas, configurações por estabelecimento. É ~7.
 componentes do PDV + ~9.380 linhas de lógica fiscal (`src/lib/fiscal/`) já em produção.
 **Não cabe numa sessão só.** Foram implementadas a Etapa 1 (base da tela), a Etapa 2
 (central de atendimento com tempo real), a Etapa 3 (desconto/acréscimo/taxa/cupom), a
-Etapa 4 (fechamento com múltiplos pagamentos) e a Etapa 5 (rateio, parcial), seção 12 do
-documento. As etapas 6–7 ficam para sessões seguintes.
+Etapa 4 (fechamento com múltiplos pagamentos), a Etapa 5 (rateio, parcial) e a Etapa 6
+(delivery e clientes, parcial), seção 12 do documento. A etapa 7 fica para sessões
+seguintes.
 
 ## Decisões tomadas com o usuário (03/12/2026)
 
@@ -38,7 +39,7 @@ documento. As etapas 6–7 ficam para sessões seguintes.
 | 2. Identidade visual | **Já pronto** | `#012E46`/`#F38525` já oficiais (`src/index.css`); tabular-nums já em uso. Anton/JetBrains Mono descartados (decisão 2). |
 | 3.1 Barra de status (5 indicadores) | **Novo** (parcial) | Hoje só há aviso fiscal (`AvisoFiscalPdv`) e turno (`PdvFaixaTurno`). TEF e gaveta **não existem como integração real** no projeto (grep não encontrou hardware de pinpad/gaveta) — construir indicadores "verdes" para eles seria enganoso; ficou fora desta etapa. |
 | 3.2 Busca universal (F2) | **Ajuste** | Índice de busca (`normalizarBusca`/`combinaBusca`/`textoBuscaConta`, `pdvHelpers.js`) é reaproveitável. Falta a UI dedicada (painel de resultados, `Alt+0..9` por chave, detecção automática de formato) — não entrou nesta etapa. |
-| 3.3 Central de atendimento (abas) | **Etapa 2: implementado** (base + Em aberto + chamando garçom) | `CANAIS_PDV` já tinha mesa/delivery/comanda/cliente/pedido; ganhou "Em aberto" (`PdvAbertoTabela.jsx`). Estado "chamando garçom" ligado a `tab_chamados` (migration 044, já existia). "Reservada" e filtro por ambiente continuam novos. |
+| 3.3 Central de atendimento (abas) | **Etapas 2+6: implementado** (exceto reservada/ambiente) | `CANAIS_PDV` já tinha mesa/delivery/comanda/cliente/pedido; ganhou "Em aberto" (Etapa 2) e o quadro de 4 colunas do delivery + pontos no card do cliente (Etapa 6). "Reservada" e filtro por ambiente continuam novos. |
 | 3.4 Venda selecionada / grade | **Já pronto** (base) | `PdvMesaDetail`/`PdvPaymentPanel` já cobrem a grade e o resumo de valores. `QTD*CÓDIGO` não confirmado. |
 | 3.5 Linha de mensagens | **Implementado nesta etapa** | `PdvLinhaMensagens.jsx` — faixa laranja com alertas fiscais/vendas sem nota. |
 | 3.6 Rodapé de atalhos fixo | **Implementado nesta etapa** | `PdvRodapeAtalhos.jsx` — F1–F12 + Esc sempre visíveis e clicáveis. |
@@ -239,12 +240,42 @@ de verdade, não cabem na calculadora de valor):**
 
 Testes: `npm run test` (suíte completa) — OK. Build: `npm run build` — OK.
 
+## Etapa 6 — delivery e clientes (parcial)
+
+- **`PdvDeliveryStrip.jsx` reescrito**: de uma "tira" linear para o quadro de 4 colunas
+  da seção 3.3 (Novos/Em preparo/Pronto/Em rota). Achado ao investigar: os 4 status que a
+  V3 pede **já existiam** no pedido (`received`/`preparing`/`ready`/`delivered`) — o
+  componente já rotulava `delivered` como "Saiu para entrega" (não "já entregue"; o
+  pedido pago sai da lista de "em andamento" antes disso), então "Em rota" foi só trocar
+  o rótulo, não um status novo. Ganhou também o indicador "tempo médio" (seção 3.3). O
+  recurso "Pagar vários" (marcar pedidos de colunas diferentes pro mesmo pagamento) foi
+  preservado sem mudança de comportamento. `PdvDeliveryStrip.test.jsx` (novo, 5 casos).
+- **Aba Clientes**: `cardsCliente` ganhou o campo `pontos` (saldo de fidelidade por
+  telefone, já calculado em `fidCaixa.saldoPorTelefone` — só faltava ligar ao card) e
+  `PdvCanalGrid.jsx` passou a mostrar essa etiqueta ao lado do VIP. O resto do cartão do
+  cliente (nome, telefone, status, histórico de produtos) já existia e já atendia à
+  seção 3.3.
+- Demonstrado no Browser pane (preview isolado, descartado depois): o quadro de 4
+  colunas em desktop e em 390px (celular, com rolagem horizontal).
+
+**Não implementado nesta etapa, com motivo:**
+- **Indicadores "valor a cobrar na entrega" e "entregadores disponíveis"** (seção 3.3):
+  não existe no projeto um campo de forma de pagamento "cobrar na entrega" nem um
+  cadastro de entregadores — construir os indicadores sem esse dado seria inventar um
+  número. Ficam para quando essas informações existirem.
+- **"Conta do cliente" / limite de crédito** (também citado na seção 3.3 e no modo 8 do
+  rateio, Etapa 5): precisa de uma tabela de saldo devedor por cliente, que não existe —
+  a fidelidade do projeto é só pontos. Decisão de produto fora do escopo desta etapa.
+- **Filtro por ambiente nas mesas, estado "reservada", lock de venda simultânea em dois
+  PDVs**: ver "pendente" abaixo (já estavam fora desde a Etapa 2).
+
+Testes: `npm run test` (suíte completa) — OK. Build: `npm run build` — OK.
+
 ## Pendente para as próximas etapas (seção 12 do documento)
 
-2. **Delivery em tempo real**: quadro de 4 colunas (Novos/Em preparo/Pronto/Em rota),
-   indicadores de tempo médio/valor a cobrar/entregadores disponíveis; aba Clientes com
-   histórico/etiqueta; filtro por ambiente nas mesas; estado "reservada"; lock de venda
-   simultânea em dois PDVs.
+2. **Delivery/mesas (resto)**: indicadores "valor a cobrar na entrega"/"entregadores
+   disponíveis" (sem dado-fonte no projeto); filtro por ambiente nas mesas; estado
+   "reservada"; lock de venda simultânea em dois PDVs.
 3. **Valores (resto)**: desconto por item individual (hoje só por venda inteira); tela
    para um supervisor cadastrar/trocar o próprio PIN; regras de cupom "por cliente" /
    categorias elegíveis / acumulativo (precisam de colunas novas na RPC `cupom_validar`).
@@ -254,6 +285,9 @@ Testes: `npm run test` (suíte completa) — OK. Build: `npm run build` — OK.
 5. **Rateio (resto)**: modo por grupos; lançar na conta do cliente (precisa de crédito do
    cliente); a entidade "pagante" persistida com status e NFC-e própria — maior item
    pendente do documento inteiro, merece etapa própria.
+6. **Clientes (resto)**: "conta do cliente"/limite de crédito (mesma pendência do rateio
+   modo 8); histórico completo de pedidos por cliente (hoje o card só resume os produtos
+   da conta atual, não o histórico de visitas anteriores).
 4. **Fechamento**: TEF (não existe integração real — decidir com o usuário se vale simular
    ou se o projeto não usa TEF de fato), estorno `Ctrl+E` com senha.
 5. **Rateio**: os 5 modos que faltam (valor informado, grupos, por comanda/assento, conta
