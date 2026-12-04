@@ -237,6 +237,9 @@ export default function CashierPdv({
   // Itens cancelados nesta visita ao caixa, por conta — só para exibição riscada na grade
   // (seção 3.4 da V3); não afeta items/totais/nota fiscal, já tratados por alterarQtdItem.
   const [itensCanceladosPorConta, setItensCanceladosPorConta] = useState({});
+  // Último item lançado, com faixa laranja por alguns segundos (seção 3.4 da V3: "Último
+  // item lançado destacado com faixa laranja").
+  const [ultimoItemLancado, setUltimoItemLancado] = useState(null); // { orderId, index } | null
   // "+Venda balcão" (comanda automática) ou "+Comanda" (operador digita), seção 3.2 da V3.
   const [novaVendaModo, setNovaVendaModo] = useState("balcao");
   const [comandaNovaVenda, setComandaNovaVenda] = useState("");
@@ -269,6 +272,13 @@ export default function CashierPdv({
     const iv = setInterval(() => setAgora(new Date()), 30000);
     return () => clearInterval(iv);
   }, []);
+
+  // Faixa laranja do último item (seção 3.4 da V3) desaparece sozinha.
+  useEffect(() => {
+    if (!ultimoItemLancado) return undefined;
+    const t = setTimeout(() => setUltimoItemLancado(null), 4000);
+    return () => clearTimeout(t);
+  }, [ultimoItemLancado]);
 
   // Seleção múltipla só considera pedidos ainda em aberto.
   const deliveryIdsEfetivos = useMemo(
@@ -1967,6 +1977,7 @@ export default function CashierPdv({
             itens.push(novo);
           }
           if (await editarItensPedido(pedidoComanda.id, itens) === false) return;
+          setUltimoItemLancado({ orderId: pedidoComanda.id, index: mesmo >= 0 ? mesmo : itens.length - 1 });
         } else {
           const criado = await criarPedidoCaixa({
             table: contaSel.mesa,
@@ -1976,6 +1987,7 @@ export default function CashierPdv({
             items: [novo],
           });
           if (!criado) return;
+          setUltimoItemLancado({ orderId: criado.id, index: 0 });
         }
         notify("success", `${produto.name} vinculado à comanda ${comandaInformada}.`);
       } else {
@@ -1992,6 +2004,7 @@ export default function CashierPdv({
           itens.push(novo);
         }
         if (await editarItensPedido(alvo.id, itens) === false) return;
+        setUltimoItemLancado({ orderId: alvo.id, index: mesmo >= 0 ? mesmo : itens.length - 1 });
         notify("success", `${produto.name} incluído na conta.`);
       }
 
@@ -2050,6 +2063,7 @@ export default function CashierPdv({
         items: [itemDeProduto(produto, opts.quantidade)],
       });
       if (!criado) return;
+      setUltimoItemLancado({ orderId: criado.id, index: 0 });
       notify("success", `Venda aberta — comanda ${comandaInformada}.`);
       setModal(null);
       setMesaLivreSel(null);
@@ -2474,6 +2488,8 @@ export default function CashierPdv({
             <PdvMesasGrid
               mesasPainel={mesasFiltradas}
               totalMesas={mesasPainel.length}
+              mesasOcupadas={mesasPainel.filter((m) => m.status !== "livre").length}
+              mesasLivres={mesasDisponiveis}
               busca={busca}
               selecionadaKey={contaSel?.mesa || mesaLivreSel?.key}
               onSelecionar={selecionarMesaPainel}
@@ -2577,6 +2593,7 @@ export default function CashierPdv({
             onRemoverItem={contaSel?.multiPagamento ? undefined : removerItem}
             produtosBloqueados={produtosBloqueados}
             itensCancelados={contaSel ? (itensCanceladosPorConta[contaSel.key] || []) : []}
+            ultimoItemLancado={ultimoItemLancado}
             restante={temConta ? restanteSel : null}
             onFinalizar={temConta ? acionarFechar : undefined}
             finalizarDesabilitado={!temConta || !pedidosSel.some((o) => (o.items || []).length > 0) || processando}

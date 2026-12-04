@@ -70,3 +70,25 @@ describe("PdvMesaDetail — item cancelado riscado (seção 3.4 da V3)", () => {
     expect(el.querySelectorAll('[data-testid="item-cancelado"]').length).toBe(2);
   });
 });
+
+describe("PdvMesaDetail — último item lançado em destaque (seção 3.4 da V3)", () => {
+  const PEDIDOS = [{
+    id: "P1",
+    items: [
+      { name: "Burger", quantity: 1, price: 10 },
+      { name: "Batata", quantity: 1, price: 5 },
+    ],
+  }];
+
+  it("sem ultimoItemLancado, nenhum item fica destacado", async () => {
+    await montar({ pedidos: PEDIDOS });
+    expect(q("item-recem-lancado")).toBeNull();
+  });
+
+  it("com ultimoItemLancado apontando pro 2º item, só ele fica destacado", async () => {
+    await montar({ pedidos: PEDIDOS, ultimoItemLancado: { orderId: "P1", index: 1 } });
+    const destacados = el.querySelectorAll('[data-testid="item-recem-lancado"]');
+    expect(destacados.length).toBe(1);
+    expect(destacados[0].textContent).toContain("Batata");
+  });
+});

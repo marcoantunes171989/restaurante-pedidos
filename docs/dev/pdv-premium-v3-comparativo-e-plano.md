@@ -5,6 +5,47 @@ lida na sessão que fez este comparativo). Este documento registra o que foi com
 contra o código real, as decisões tomadas com o usuário e o que foi implementado nesta
 primeira etapa, para orientar as próximas sessões/PRs.
 
+## Auditoria dos 14 critérios de aceite (seção 11 da V3)
+
+Em vez de insistir no reordenamento físico do `CashierPdv.jsx` (decidido com o usuário:
+mecanicamente arriscado e sem ganho de comportamento, já que a composição visual e os
+critérios de aceite são o que realmente define "bater com o MD"), auditamos os 14
+critérios da seção 11 um por um contra o código real.
+
+| # | Critério | Veredito |
+|---|---|---|
+| 1 | Contagem correta de mesas ocupadas/livres/reservadas | **Corrigido nesta rodada** (resumo "X ocupadas · Y livres · Z reservas" em `PdvMesasGrid.jsx`) — "reservas" sempre 0, pendência real (ver abaixo) |
+| 2 | Estados de mesa da seção 3.3, sem recarregar página | OK — `MESA_STATUS_META` cobre livre/ocupada/pendente(aguardando pagamento)/chamando/parcial, atualiza via estado React; falta só "reservada" (mesma pendência do item 1) |
+| 3 | Delivery em 4 etapas, com pagamento e tempo/prazo | Parcial — as 4 colunas (Novos/Em preparo/Pronto/Em rota) existem (`PdvDeliveryStrip.jsx`); falta o badge de situação de pagamento (Pago online/Cobrar na entrega/Aguarda entregador) e bairro/origem — **pendência real**: o pedido não guarda hoje esses campos (bairro, origem do canal, forma de pagamento prevista) |
+| 4 | Busca F2 por qualquer chave da seção 5 | Parcial — cobre mesa, comanda, pedido, cliente, telefone, produtos e valores (`combinaBusca`/`textoBuscaConta`); faltam CPF/CNPJ, senha de retirada, QR e código externo, e o `Alt+0..9` de restringir por chave — **pendência real**: "senha de retirada" e "código externo de marketplace" não existem como conceito no projeto hoje |
+| 5 | `QTD*CÓDIGO` lança certo e destaca o último item | **Corrigido nesta rodada** — o atalho já existia (etapa anterior); a faixa laranja do último item lançado (`ultimoItemLancado` em `CashierPdv.jsx` + destaque em `PdvMesaDetail.jsx`) não existia e foi implementada agora |
+| 6 | Cancelamento exige senha, risca e audita | OK — `pedirExclusaoItem`/`confirmarExclusaoItem` + PIN de supervisor + `auditar(...)` + lista riscada (etapa anterior) |
+| 7 | Desconto/acréscimo/cupom recalculam e respeitam limites | OK — `PdvModalAjuste` com limite por perfil e senha de supervisor acima do limite (`PdvModalAjuste.limite.test.jsx`), cupom validado por `pdvCupomValidacao.js` |
+| 8 | 8 modos de rateio fecham o total exato | Parcial, já documentado em etapas anteriores — 5 dos 8 modos existem (pessoas, percentual, por produto, valor informado, por comanda), todos testados fechando o total exato; faltam fração de item, por grupos e conta do cliente |
+| 9 | Receber com 3+ formas de pagamento | OK — testado em `CashierPdv.atalhosPagamento.test.jsx` |
+| 10 | Troco só para dinheiro | OK — `formaPermiteTroco` |
+| 11 | Concluir venda só com restante = 0 | OK — `finalizarDesabilitado` |
+| 12 | Atalhos da seção 6 funcionam, sem ação do navegador | OK — `pdvAtalhos.js` centraliza o mapa e bloqueia o padrão do navegador em F1–F12 |
+| 13 | Barra de status reflete impressora/SEFAZ/TEF reais | **Já documentado como pendência** (rodada anterior) — sem fonte de dado centralizada; fingir o indicador seria pior que não ter |
+| 14 | Dois PDVs não fecham a mesma venda ao mesmo tempo | **Pendência real, não implementada** — exigiria um lock em tempo real (Supabase Realtime/presence) que o projeto não tem hoje; nenhuma tela atual impede isso |
+
+**Corrigido nesta rodada** (itens 1 e 5 — dados reais, sem inventar nada):
+- `PdvMesasGrid.jsx` ganhou o resumo "X ocupadas · Y livres · Z reservas" (reservas fixo em
+  0, pendência registrada, não fingida) — `PdvMesasGrid.test.jsx` (novo, 3 casos).
+- `CashierPdv.jsx`/`PdvMesaDetail.jsx`: último item lançado (balcão, comanda ou `QTD*CÓDIGO`)
+  fica com faixa laranja por 4s (`ultimoItemLancado`) — `PdvMesaDetail.test.jsx` (+2 casos).
+
+**Pendências reais confirmadas nesta auditoria** (não implementadas — exigiriam dado/feature
+que não existe no projeto hoje, implementar fingindo seria pior que não ter):
+- Reserva de mesa com horário (itens 1/2).
+- Bairro, origem do canal e forma de pagamento prevista no pedido de delivery (item 3).
+- CPF/CNPJ, senha de retirada, QR e código externo na busca universal; `Alt+0..9` (item 4).
+- Lock de venda entre dois PDVs simultâneos (item 14).
+- Indicadores reais de impressora/SEFAZ/TEF na barra de status (item 13, já documentado).
+
+Testes: `npx vitest run src/pages/pdv` — 210 passaram (205 + 5 novos), 1 pulado (mesmo de
+sempre). Lint: sem erro novo. Build: OK.
+
 ## Reescrita do arquivo orquestrador — `CashierPdv.jsx` apagado e recriado
 
 O usuário pediu explicitamente para "excluir a tela de venda PDV atual e criar a nova tela

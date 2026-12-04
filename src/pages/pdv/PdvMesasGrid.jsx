@@ -12,13 +12,15 @@ export default function PdvMesasGrid({
   onSelecionar,
   agora,
   totalMesas = 0,
+  mesasOcupadas = 0,
+  mesasLivres = 0,
   busca = "",
 }) {
   const filtrando = !!busca.trim();
 
   return (
     <section className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-0.5 pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-0.5 pb-1">
         <h2 className="text-[13px] font-black text-[var(--pp-text)]">
           Mesas
           <span className="ml-1.5 font-bold text-[var(--pp-text-muted)]">
@@ -34,6 +36,16 @@ export default function PdvMesasGrid({
           ))}
         </div>
       </div>
+
+      {/* Resumo "X ocupadas · Y livres · Z reservas" (seção 3.3 da V3). Reservas
+          sempre 0 por ora: o projeto ainda não tem reserva de mesa com horário
+          (ver docs/dev/pdv-premium-v3-comparativo-e-plano.md — pendência registrada,
+          não um dado fingido). */}
+      {!filtrando && totalMesas > 0 && (
+        <p className="px-0.5 pb-1.5 text-[10px] font-bold text-[var(--pp-text-muted)]" data-testid="resumo-mesas">
+          {mesasOcupadas} ocupadas · {mesasLivres} livres · 0 reservas
+        </p>
+      )}
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5">
         {mesasPainel.length === 0 ? (

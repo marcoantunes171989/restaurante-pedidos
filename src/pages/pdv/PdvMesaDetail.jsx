@@ -31,6 +31,7 @@ export default function PdvMesaDetail({
   produtosBloqueados = false,
   enderecoEntrega = "",
   itensCancelados = [],
+  ultimoItemLancado = null,
   restante = null,
   onFinalizar,
   finalizarDesabilitado = false,
@@ -212,10 +213,18 @@ export default function PdvMesaDetail({
                 </div>
               )}
               <ul className="space-y-1">
-                {g.itens.map((it) => (
+                {g.itens.map((it) => {
+                  // Último item lançado (seção 3.4 da V3): faixa laranja por alguns segundos.
+                  const destacado = ultimoItemLancado && it.orderId === ultimoItemLancado.orderId && it.index === ultimoItemLancado.index;
+                  return (
                   <li
                     key={it.key}
-                    className="overflow-hidden rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1.5"
+                    data-testid={destacado ? "item-recem-lancado" : undefined}
+                    className={`overflow-hidden rounded-lg border px-2 py-1.5 transition-colors ${
+                      destacado
+                        ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)]"
+                        : "border-[var(--pp-border)] bg-[var(--pp-surface)]"
+                    }`}
                   >
                     <div className="flex items-start gap-1.5">
                       <span className="grid h-6 min-w-6 shrink-0 place-items-center rounded-md bg-[var(--pp-primary-soft)] text-[10px] font-black text-[var(--pp-primary-text)]">
@@ -251,7 +260,8 @@ export default function PdvMesaDetail({
                       </span>
                     </div>
                   </li>
-                ))}
+                  );
+                })}
                 {g.itens.length === 0 && (
                   <li className="rounded-lg border border-dashed border-[var(--pp-border)] px-3 py-3 text-center text-[11px] text-[var(--pp-text-muted)]">
                     Nenhum produto neste pedido.
