@@ -25,7 +25,7 @@ import { verificarPinSupervisor } from "../../lib/supervisorPdv";
 import PdvFaixaTurno from "./PdvFaixaTurno";
 import { useVersaoApp } from "../../lib/useVersaoApp";
 import { forcarAtualizacaoApp } from "../../lib/versaoApp";
-import ModalDividirConta from "./PdvDividirConta";
+import PdvReceberDividido from "./PdvReceberDividido";
 import ModalIdentificarCliente from "./PdvIdentificarCliente";
 import PdvVincularConvenio from "./PdvVincularConvenio";
 import { criarClienteConvenio, vincularClienteConvenio } from "../../lib/supabase";
@@ -225,11 +225,6 @@ export default function CashierPdv({
   // Atalho de 1 tecla configurável pelo operador pra abrir a paleta (padrão "f";
   // * /F12/Ctrl+K continuam valendo sempre). Preferência do aparelho (localStorage).
   const [atalhoFuncoes, setAtalhoFuncoes] = useState(() => lerAtalhoFuncoes());
-  // Progresso da divisão "por pessoa" (função 10), por conta: quantas pessoas foram
-  // combinadas e quantas cotas já foram recebidas nesta visita ao caixa — reabrir
-  // "Dividir a conta" pra cobrar a próxima pessoa não pergunta tudo de novo do zero.
-  // Só em memória (nunca precisa sobreviver a um F5): limpo quando a conta fecha.
-  const [progressoDivisao, setProgressoDivisao] = useState({});
   const [ajusteModal, setAjusteModal] = useState(null); // null | desconto | acrescimo | cupom
   const [turnoAberto, setTurnoAberto] = useState(false);
   const [ultimaNota, setUltimaNota] = useState(null); // { documentoId, numero } da última NFC-e emitida nesta sessão (função 33: reimprimir)
@@ -1392,7 +1387,6 @@ export default function CashierPdv({
         endereco: enderecoEmLinha(notaCx.entrega ? notaCx.destinatario?.ender : enderecoDoPedido),
       };
       setSucesso(dadosSucesso);
-      setProgressoDivisao((cur) => { if (!(contaSel.key in cur)) return cur; const { [contaSel.key]: _removido, ...resto } = cur; return resto; });
       // Venda Balcão com impressora marcada (Setor Impressoras): imprime o cupom do
       // cliente sozinho, sem esperar o clique em "Imprimir comprovante". Usa a janela
       // já aberta no clique (vaiAutoImprimirBalcao) — abrir uma nova aqui seria bloqueada.
@@ -2738,33 +2732,32 @@ export default function CashierPdv({
         />
       )}
       {modal === "dividir" && contaSel && (
-        <ModalDividirConta
+        <PdvReceberDividido
+          mesa={contaSel.mesa || "Balcão"}
+          operadorNome={operadorCaixaAtual?.nome || currentUser?.name || ""}
+          caixaNumero={caixaAberto?.id != null ? String(caixaAberto.id).slice(-2).padStart(2, "0") : ""}
           total={totalCobrar}
-          restante={restanteSel}
+          recebido={recebidoEfetivo}
           itens={itensParaSeparar.map((it) => ({
             key: it.key,
             name: it.name,
             quantity: it.quantity,
             total: (Number(it.price) || 0) * (Number(it.quantity) || 0) * (1 + (taxaRemovida ? 0 : taxaPct) / 100),
           }))}
-          comandas={(contaSel.comandas || []).map((cmd) => ({
-            comanda: cmd,
-            total: resumoDosPedidos(pedidosSel.filter((o) => o.command === cmd), taxaPct).total,
-          }))}
-          progresso={progressoDivisao[contaSel.key] || null}
-          onAplicar={(valor, infoPessoas) => {
-            setBufferEntrada(valor > 0 ? String(Math.round(valor * 100)) : "");
-            if (infoPessoas) {
-              const key = contaSel.key;
-              setProgressoDivisao((cur) => ({
-                ...cur,
-                [key]: { pessoas: infoPessoas.pessoas, cotasPagas: Math.min(infoPessoas.pessoas, (cur[key]?.cotasPagas || 0) + infoPessoas.cotas) },
-              }));
-            }
-            setModal(null);
-            setPainelMobile("pagamento");
-            notify("success", `Valor de ${formatCurrency(valor)} pronto para receber. Escolha a forma e toque em OK.`);
+          formasPagamento={formasAtivas}
+          pagamentos={pagamentosSel}
+          onLancarPagamento={({ forma, formaId, valor, parte }) => {
+            const parcela = {
+              id: `pg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+              forma, formaId: formaId ?? null, valor, ...(parte ? { parte } : {}),
+            };
+            setPagamentosPorConta((cur) => ({ ...cur, [contaSel.key]: [...(cur[contaSel.key] || []), parcela] }));
+            notify("success", `${forma} · ${formatCurrency(valor)} recebido.`);
           }}
+          onEstornarPagamento={(id) => pedirEstornoPagamento(id)}
+          onImprimirPreContaPorParte={() => notify("error", "Pré-conta por parte ainda não está disponível — use Pré-conta (F10) pra conta inteira.")}
+          onEmitirUmaNfcePorParte={() => notify("error", "Emitir uma NFC-e por parte ainda não está disponível — a conta fecha numa nota só, no F12/Fechar.")}
+          onDeixarParteEmAberto={() => { setModal(null); notify("success", "Parte paga; o restante continua na mesa. Feche normalmente quando quitar tudo."); }}
           onFechar={() => setModal(null)}
         />
       )}
