@@ -39,4 +39,10 @@ describe("PdvReceberPagamento", () => {
     await act(async () => { el.querySelector('[data-testid="receber-pagamento-voltar"]').click(); });
     expect(onVoltar).toHaveBeenCalledTimes(1);
   });
+
+  it("não foca o campo de valor sozinho ao abrir — senão 1–9 (escolher forma pela posição, seção 4.2) " +
+     "cairia digitando no valor em vez de selecionar a forma", async () => {
+    await montar({});
+    expect(document.activeElement).not.toBe(el.querySelector('[data-testid="receber-pagamento-valor"]'));
+  });
 });

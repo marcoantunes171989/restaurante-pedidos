@@ -1,4 +1,3 @@
-import { useEffect, useRef } from "react";
 import { BadgeCheck, Gift, SplitSquareHorizontal, UserPlus } from "lucide-react";
 import { formatCurrency, numeroParaMoeda, rotuloFormaCurto } from "./pdvHelpers";
 import PdvSeloFiscal from "./PdvSeloFiscal";
@@ -49,7 +48,6 @@ export default function PdvReceberPagamento({
   onImprimirPreConta,
   onVoltar,
 }) {
-  const inputRef = useRef(null);
   const formas = formasPagamento.filter((f) => f.active !== false && (f.nome || "").trim());
   const valorCampo = Number(bufferEntrada || 0) / 100;
   const formaLabel = formaSelecionada?.nome ? rotuloFormaCurto(formaSelecionada.nome) : "";
@@ -57,8 +55,9 @@ export default function PdvReceberPagamento({
   const pct = totalCobrar > 0 ? Math.min(100, Math.round((recebido / totalCobrar) * 100)) : 0;
   const quitado = restante <= 0.001 && totalCobrar > 0;
 
-  useEffect(() => { inputRef.current?.focus(); }, []);
-
+  // Sem foco automático no campo de propósito: a tela abre com o atalho 1–9 (escolher a
+  // forma pela posição, seção 4.2 da V3) pronto pra usar — se o campo já viesse focado,
+  // digitar "1".."9" cairia direto no valor em vez de selecionar a forma.
   function aoDigitarValor(e) {
     onDefinirValor?.(e.target.value);
   }
@@ -201,7 +200,6 @@ export default function PdvReceberPagamento({
                     {formaLabel ? `Valor recebido em ${formaLabel}` : "Escolha a forma de pagamento acima"}
                   </span>
                   <input
-                    ref={inputRef}
                     value={valorCampo === 0 ? "" : numeroParaMoeda(valorCampo)}
                     onChange={aoDigitarValor}
                     inputMode="numeric"
