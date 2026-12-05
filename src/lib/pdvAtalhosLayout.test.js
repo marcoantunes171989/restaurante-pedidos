@@ -144,6 +144,26 @@ describe("mapaAtalhosCtrlAtual / aplicarRemapeamentoCtrl / teclaPadraoEquivalent
     const { mapa } = aplicarRemapeamentoCtrl("estornar", "ctrl+r", {});
     expect(teclaPadraoEquivalenteCtrl("ctrl+r", mapa)).toBe("ctrl+e");
   });
+
+  it("tecla órfã (era o padrão de uma ação que mudou de lugar): NUNCA deixa passar como se nada tivesse mudado", () => {
+    // "estornar" saiu de ctrl+e pra ctrl+r (atribuição simples, SEM swap — ctrl+e
+    // fica sem dono). Se isso vazasse como "ctrl+e" sem tradução, o switch fixo
+    // do CashierPdv ainda bateria no case "ctrl+e" e disparava Estornar de novo,
+    // mesmo a tecla já pertencendo a ninguém — por isso devolve null, não a
+    // combinação em si (ver comentário de teclaPadraoEquivalenteCtrl).
+    const { mapa } = aplicarRemapeamentoCtrl("estornar", "ctrl+r", {});
+    expect(teclaPadraoEquivalenteCtrl("ctrl+e", mapa)).toBeNull();
+    // mas a NOVA tecla da ação funciona normalmente, traduzindo pro padrão dela
+    expect(teclaPadraoEquivalenteCtrl("ctrl+r", mapa)).toBe("ctrl+e");
+    // combinação fora do catálogo (nunca foi padrão de ninguém aqui): passa como veio
+    expect(teclaPadraoEquivalenteCtrl("ctrl+o", mapa)).toBe("ctrl+o");
+  });
+
+  it("depois de um SWAP, as duas teclas continuam com dono — nenhuma fica órfã", () => {
+    const { mapa } = aplicarRemapeamentoCtrl("estornar", "ctrl+t", {}); // troca com taxaServico
+    expect(teclaPadraoEquivalenteCtrl("ctrl+e", mapa)).toBe("ctrl+t"); // taxaServico agora usa ctrl+e
+    expect(teclaPadraoEquivalenteCtrl("ctrl+t", mapa)).toBe("ctrl+e"); // estornar agora usa ctrl+t
+  });
 });
 
 describe("lerAtalhosCtrlPersonalizados / salvarAtalhosCtrlPersonalizados", () => {

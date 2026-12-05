@@ -206,9 +206,18 @@ export function acaoDaTeclaCtrl(tecla, personalizados = {}) {
 export function aplicarRemapeamentoCtrl(acaoId, novaTecla, personalizados = {}) {
   return aplicarRemapeamentoGenerico(ACOES_ATALHO_CTRL, teclaCtrlValida, "Escolha uma combinação Ctrl + letra (menos Ctrl+K).", acaoId, novaTecla, personalizados);
 }
-/** Mesma ideia de teclaPadraoEquivalente, para o catálogo Ctrl+<letra>. */
+/**
+ * Mesma ideia de teclaPadraoEquivalente, para o catálogo Ctrl+<letra> — com uma
+ * diferença importante: aqui PODE sobrar tecla órfã (ao contrário de F2–F12,
+ * que preenche as 11 teclas por completo). Se "ctrl+e" deixou de ser de
+ * "estornar" (foi remapeado pra outra letra) e nenhuma outra ação do catálogo
+ * assumiu "ctrl+e", a tecla fica sem dono: devolve null (em vez da própria
+ * combinação) pra NÃO deixar o switch do CashierPdv disparar a ação antiga só
+ * porque o case ainda bate com o literal "ctrl+e".
+ */
 export function teclaPadraoEquivalenteCtrl(combinacaoPressionada, personalizados = {}) {
   const acaoId = acaoDaTeclaCtrl(combinacaoPressionada, personalizados);
-  if (!acaoId) return combinacaoPressionada;
-  return ACOES_ATALHO_CTRL.find((a) => a.id === acaoId)?.teclaPadrao || combinacaoPressionada;
+  if (acaoId) return ACOES_ATALHO_CTRL.find((a) => a.id === acaoId)?.teclaPadrao || combinacaoPressionada;
+  const eraPadraoDeAlguem = ACOES_ATALHO_CTRL.some((a) => a.teclaPadrao === combinacaoPressionada);
+  return eraPadraoDeAlguem ? null : combinacaoPressionada;
 }

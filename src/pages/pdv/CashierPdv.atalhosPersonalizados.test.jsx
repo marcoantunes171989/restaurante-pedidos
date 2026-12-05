@@ -6,7 +6,10 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { aplicarRemapeamento, salvarAtalhosPersonalizadosPdv } from "../../lib/pdvAtalhosLayout";
+import {
+  aplicarRemapeamento, salvarAtalhosPersonalizadosPdv,
+  aplicarRemapeamentoCtrl, salvarAtalhosCtrlPersonalizados,
+} from "../../lib/pdvAtalhosLayout";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 window.matchMedia = window.matchMedia || ((q) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
@@ -31,7 +34,7 @@ async function montar() {
   await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
 }
 const q = (id) => el.querySelector(`[data-testid="${id}"]`);
-const tecla = async (key) => act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })); });
+const tecla = async (key, extra = {}) => act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, ...extra })); });
 // Fecha um modal próprio (ex.: PdvDesconto) que trata Escape no próprio onKeyDown
 // (bubble via React, não no listener global de CashierPdv) — precisa ser disparado
 // num elemento DENTRO da árvore, não em window, pra bolhar pelo container do React.
@@ -41,6 +44,16 @@ async function abrirMesa01() {
   const mesa = [...el.querySelectorAll("button")].find((b) => (b.getAttribute("title") || "").startsWith("Mesa 01"));
   await act(async () => { mesa.click(); });
   await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+}
+
+/** Abre "Receber pagamento" (F9 padrão) e lança o valor cheio, pra ter um pagamento pra estornar. */
+async function lancarPagamentoCheio() {
+  await act(async () => { q("btn-finalizar-f12")?.click(); });
+  await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+  const valorQueFalta = [...el.querySelectorAll("button")].find((b) => (b.textContent || "").startsWith("Valor que falta"));
+  await act(async () => { valorQueFalta?.click(); });
+  await act(async () => { q("receber-pagamento-lancar")?.click(); });
+  await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
 }
 
 describe("PDV: atalhos fixos remapeados (tela Atalhos do Caixa)", () => {
@@ -72,5 +85,37 @@ describe("PDV: atalhos fixos remapeados (tela Atalhos do Caixa)", () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
     expect(q("receber-pagamento-valor")).not.toBeNull(); // F5 agora abre "Pagar" (trocado)
     expect(q("modal-desconto")).toBeNull();
+  });
+});
+
+describe("PDV: Ctrl+E remapeado (tela Atalhos do Caixa)", () => {
+  it("sem remapeamento: Ctrl+E pede o PIN pra estornar (comportamento padrão, sem regressão)", async () => {
+    await montar();
+    await abrirMesa01();
+    await lancarPagamentoCheio();
+
+    await tecla("e", { ctrlKey: true });
+    await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+    expect(q("modal-senha-supervisor")).not.toBeNull();
+  });
+
+  it("com Estornar remapeado para Ctrl+R (atribuição simples, SEM swap — Ctrl+E fica órfão): " +
+     "Ctrl+R pede o PIN, e o Ctrl+E antigo NÃO faz mais nada", async () => {
+    const { mapa } = aplicarRemapeamentoCtrl("estornar", "ctrl+r", {});
+    salvarAtalhosCtrlPersonalizados(LOJA_ID, mapa);
+
+    await montar();
+    await abrirMesa01();
+    await lancarPagamentoCheio();
+
+    // a tecla antiga (órfã) não pode disparar o estorno por engano
+    await tecla("e", { ctrlKey: true });
+    await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+    expect(q("modal-senha-supervisor")).toBeNull();
+
+    // a tecla nova funciona
+    await tecla("r", { ctrlKey: true });
+    await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+    expect(q("modal-senha-supervisor")).not.toBeNull();
   });
 });
