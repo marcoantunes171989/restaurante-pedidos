@@ -22,12 +22,12 @@ const ORDERS = [
   { id: "P2", lojaId: 9, table: "Externo", command: "D-1", status: "delivered", paymentStatus: "open", createdAtISO: AGORA, updatedAtISO: AGORA, customer: "Marco", items: [{ productId: 2, name: "Pizza", price: 40, quantity: 1 }] },
 ];
 
-async function montar() {
+async function montar({ notify } = {}) {
   const { default: CashierPdv } = await import("./CashierPdv.jsx");
   el = document.createElement("div"); document.body.appendChild(el);
   root = createRoot(el);
   await act(async () => root.render(<CashierPdv orders={ORDERS} formasPagamento={[]} lojaInfo={{ id: 9, nome: "Burger Station" }}
-    currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={{ id: 1 }} />));
+    currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={{ id: 1 }} notify={notify} />));
   await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
 }
 const q = (id) => el.querySelector(`[data-testid="${id}"]`);
@@ -88,5 +88,21 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
 
     expect(abaSelecionada("mesa")).toBe(true);
+  });
+
+  // Achado testando Ctrl+J em homologação: o atalho não fazia NADA (nem o
+  // aviso que o botão "Juntar mesas" já mostrava) — corrigido pra chamar a
+  // mesma ação (a função em si continua um aviso, decisão do usuário).
+  it("Ctrl+J com uma conta selecionada chama a mesma ação do botão \"Juntar mesas\"", async () => {
+    const notify = vi.fn();
+    await montar({ notify });
+    const mesa = [...el.querySelectorAll("button")].find((b) => (b.getAttribute("title") || "").startsWith("Mesa 01"));
+    await act(async () => { mesa.click(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+
+    await tecla("j", { ctrlKey: true });
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+
+    expect(notify).toHaveBeenCalledWith("error", expect.stringContaining("Juntar mesas"));
   });
 });

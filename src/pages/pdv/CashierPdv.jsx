@@ -2241,6 +2241,12 @@ export default function CashierPdv({
       case "ctrl+e":
         if (pagamentosSel.length > 0) pedirEstornoPagamento(pagamentosSel[pagamentosSel.length - 1].id);
         break;
+      // Ctrl+J (seção 6): juntar mesas — achado testando em homologação: o atalho não
+      // fazia NADA (nem o aviso do botão aparecia); liga pra mesma ação do botão, que
+      // ainda avisa "não disponível" (função em si segue pendente, decisão do usuário).
+      case "ctrl+j":
+        if (contaSel) acoesPdv.juntarMesas();
+        break;
       default:
         break;
     }
