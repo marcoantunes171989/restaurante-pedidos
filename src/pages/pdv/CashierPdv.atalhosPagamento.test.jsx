@@ -69,6 +69,17 @@ describe("PDV: atalhos do fechamento (Etapa 4 da V3)", () => {
     expect(btn("PIX")?.getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("Esc no passo de pagamento volta pros produtos, mesmo sem nada focado na tela (ex.: depois de escolher a forma pela tecla 1-9, sem clique nenhum)", async () => {
+    await montar({});
+    await abrirMesaEIrParaPagamento();
+    await tecla("1"); // escolhe forma pelo teclado — não move o foco do DOM
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    expect(q("receber-pagamento-valor")).not.toBeNull();
+    await tecla("Escape");
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    expect(q("receber-pagamento-valor")).toBeNull();
+  });
+
   it("Ctrl+E sem nenhum pagamento lançado não abre nada", async () => {
     await montar({});
     await abrirMesaEIrParaPagamento();

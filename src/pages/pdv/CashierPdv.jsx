@@ -2102,6 +2102,14 @@ export default function CashierPdv({
         }
         return;
       }
+      // Esc na tela "Receber pagamento" (passo 1): mesmo "Voltar" do botão — tratado
+      // aqui (não só no onKeyDown local do PdvReceberPagamento) porque o foco pode
+      // estar fora da tela (ex.: depois de escolher a forma pelas teclas 1–9, sem
+      // clique nenhum) e aí o evento nunca chegaria no handler local por bolha.
+      if (passo === 1 && combinacao === "esc") {
+        setPasso(0);
+        return;
+      }
       // 1–9 (seção 4.2 da V3): no passo de pagamento, escolhem a forma pela posição —
       // só fora de campo de texto, pra não atrapalhar quem digita cupom/motivo/busca.
       if (/^[1-9]$/.test(combinacao) && passo === 1 && contaSel && foraDeCampoDeTexto(e)) {
