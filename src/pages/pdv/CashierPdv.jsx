@@ -52,6 +52,7 @@ import {
 } from "./PdvModais";
 import {
   chaveConta,
+  categoriaDaConta,
   clienteEhVip,
   combinaBusca,
   ehPedidoExterno,
@@ -805,12 +806,19 @@ export default function CashierPdv({
   // Pendências do Fechamento de Caixa (F12, mockup 05/12/2026): o mockup original tinha
   // "mesas abertas / pedidos por link / delivery a receber", mas o projeto não distingue
   // "por link" de delivery (mesmo ajuste já feito em PdvListaUnica.jsx) — aqui ficam os três
-  // grupos que o sistema realmente sabe separar, com contagem real, nunca inventada.
-  const pendenciasFechamento = useMemo(() => ({
-    mesasAbertas: contasAbertas.filter((c) => !c.externo && c.mesa).length,
-    comandasAbertas: contasAbertas.filter((c) => !c.externo && !c.mesa && c.comandas.size > 0).length,
-    externoAberto: contasAbertas.filter((c) => c.externo).length,
-  }), [contasAbertas]);
+  // grupos que o sistema realmente sabe separar, com contagem real, nunca inventada. Reaproveita
+  // categoriaDaConta (mesma classificação da tela Localizar/Mesa) — achado testando em
+  // homologação: um `c.mesa` truthy sozinho não basta (comandas também têm texto em `mesa`),
+  // contar assim marcava comanda aberta como "mesa aberta".
+  const pendenciasFechamento = useMemo(() => {
+    const categorias = contasAbertas.map(categoriaDaConta);
+    return {
+      mesasAbertas: categorias.filter((c) => c === "mesa").length,
+      comandasAbertas: categorias.filter((c) => c === "comanda").length,
+      balcaoAberto: categorias.filter((c) => c === "balcao").length,
+      externoAberto: categorias.filter((c) => c === "delivery").length,
+    };
+  }, [contasAbertas]);
   const pagamentoPendente = contasAbertas.filter((c) => c.solicitada || c.situacao === "pagamento").length;
   const pagamentoFinalizado = new Set(pagosHoje.filter((o) => !ehPedidoExterno(o)).map((o) => o.table)).size;
 

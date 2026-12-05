@@ -2,6 +2,22 @@
 export { formatCurrency } from "../../lib/formatCurrency.js";
 import { produtoIdDoItem } from "../../lib/pedidoItem";
 
+/**
+ * Categoria de uma conta aberta (seção 5 da V3, "Localizar pedido"): mesa (`!externo` com
+ * mesa numerada, ex. "Mesa 01"), comanda (`!externo` com comanda, ex. código "HAM-466286"),
+ * balcão (`!externo`, sem comanda) ou delivery (`externo`). Fica aqui (módulo puro, sem
+ * componente) em vez de dentro de PdvListaUnica.jsx pra também ser usada no Fechamento de
+ * Caixa (CashierPdv.jsx) — achado testando um fechamento completo em homologação: uma conta
+ * de comanda tem o campo `mesa` preenchido com o código da comanda (não vazio), então um
+ * `c.mesa` truthy sozinho contava ela como "mesa aberta" nas pendências.
+ */
+export function categoriaDaConta(c) {
+  if (c.externo) return "delivery";
+  if (/^mesa\b/i.test(c.mesa || "")) return "mesa";
+  if ((c.comandas || []).length > 0) return "comanda";
+  return "balcao";
+}
+
 /** Item de pedido a partir de um produto do catálogo — usado ao incluir produto numa conta e na Nova venda. */
 export function itemDeProduto(produto, quantidade = 1) {
   const preco = produto.precoPromocional != null ? Number(produto.precoPromocional) : Number(produto.price) || 0;

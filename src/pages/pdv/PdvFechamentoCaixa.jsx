@@ -28,7 +28,7 @@ export default function PdvFechamentoCaixa({
   abertoEmISO = null,
   fundoCaixa = 0,
   formasPagamento = [],
-  pendencias = { mesasAbertas: 0, comandasAbertas: 0, externoAberto: 0 },
+  pendencias = { mesasAbertas: 0, comandasAbertas: 0, balcaoAberto: 0, externoAberto: 0 },
   processando = false,
   onEncerrar,
   onFechar,
@@ -80,7 +80,7 @@ export default function PdvFechamentoCaixa({
 
   const totalInformado = Object.values(informados).reduce((s, v) => s + (Number(v) || 0), 0);
   const faltam = formas.filter((f) => !(f in informados));
-  const pendenciasTotal = (pendencias.mesasAbertas || 0) + (pendencias.comandasAbertas || 0) + (pendencias.externoAberto || 0);
+  const pendenciasTotal = (pendencias.mesasAbertas || 0) + (pendencias.comandasAbertas || 0) + (pendencias.balcaoAberto || 0) + (pendencias.externoAberto || 0);
   const podeEncerrar = faltam.length === 0 && pendenciasTotal === 0 && !processando;
   const deixarSoFundo = () => setDigitos(String(Math.round(Math.max(0, fundoCaixa) * 100)));
 
@@ -113,7 +113,7 @@ export default function PdvFechamentoCaixa({
         <aside className="space-y-3">
           <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5">
             <PassoLinha ok={pendenciasTotal === 0} numero={1} titulo="Pendências"
-              descricao={`${pendencias.mesasAbertas || 0} mesa(s) aberta(s) · ${pendencias.comandasAbertas || 0} comanda(s) aberta(s) · ${pendencias.externoAberto || 0} pedido(s) externo(s) em aberto`} />
+              descricao={`${pendencias.mesasAbertas || 0} mesa(s) aberta(s) · ${pendencias.comandasAbertas || 0} comanda(s) aberta(s) · ${pendencias.balcaoAberto || 0} balcão em aberto · ${pendencias.externoAberto || 0} pedido(s) externo(s) em aberto`} />
             <PassoLinha ok={faltam.length === 0} atual={pendenciasTotal === 0 && faltam.length > 0} numero={2} titulo="Informar valores"
               descricao="Por finalizadora, sem ver o esperado" />
             <PassoLinha ok={false} atual={pendenciasTotal === 0 && faltam.length === 0} numero={3} titulo="Encerrar e imprimir fita"

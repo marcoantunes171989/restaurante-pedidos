@@ -1,7 +1,7 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { Plus, Search, X } from "lucide-react";
 import { mascaraTelefone } from "../../lib/masks";
-import { combinaBusca, formatCurrency, tempoAbertoISO, textoBuscaConta } from "./pdvHelpers";
+import { categoriaDaConta, combinaBusca, formatCurrency, tempoAbertoISO, textoBuscaConta } from "./pdvHelpers";
 
 /**
  * Coluna esquerda reescrita (mockup enviado pelo usuário): uma LISTA ÚNICA de
@@ -26,13 +26,6 @@ const FILTROS = [
   { id: "balcao", label: "Balcão" },
   { id: "delivery", label: "Delivery" },
 ];
-
-function categoriaDaConta(c) {
-  if (c.externo) return "delivery";
-  if (/^mesa\b/i.test(c.mesa || "")) return "mesa";
-  if ((c.comandas || []).length > 0) return "comanda";
-  return "balcao";
-}
 
 /**
  * Ponte imperativa para os atalhos Alt+M/D/C/A/L (seção 6 — CashierPdv.jsx):

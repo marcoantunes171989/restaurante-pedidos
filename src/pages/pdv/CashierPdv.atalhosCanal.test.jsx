@@ -263,4 +263,27 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
     expect(q("tela-fechamento-caixa")).toBeFalsy();
     expect(notify).toHaveBeenCalledWith("error", expect.stringContaining("Nenhum caixa aberto"));
   });
+
+  // Achado testando um fechamento completo em homologação: uma conta de comanda (o campo
+  // "table" tem o código da comanda, ex. "HAM-466286" — não começa com "Mesa") contava como
+  // "mesa aberta" nas pendências, porque a checagem era só `c.mesa` truthy. Corrigido pra
+  // reaproveitar a mesma categoriaDaConta da tela Localizar/Mesa (PdvListaUnica.jsx).
+  it("conta de comanda (table = código, não \"Mesa N\") conta como comanda aberta, não mesa aberta", async () => {
+    const { default: CashierPdv } = await import("./CashierPdv.jsx");
+    const ordersComComanda = [
+      { id: "P9", lojaId: 9, table: "HAM-466286", command: "HAM-466286", status: "delivered", paymentStatus: "open", createdAtISO: AGORA, updatedAtISO: AGORA, items: [{ productId: 1, name: "Burger", price: 50, quantity: 1 }] },
+    ];
+    el = document.createElement("div"); document.body.appendChild(el);
+    root = createRoot(el);
+    await act(async () => root.render(<CashierPdv orders={ordersComComanda} formasPagamento={[{ nome: "Dinheiro" }]} lojaInfo={{ id: 9, nome: "Burger Station" }}
+      currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={{ id: 1, valorAbertura: 500 }}
+      fetchMovimentosCaixa={async () => []} fecharCaixa={vi.fn()} />));
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+
+    await tecla("F12");
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+
+    expect(el.textContent).toMatch(/0 mesa\(s\) aberta\(s\)/);
+    expect(el.textContent).toMatch(/1 comanda\(s\) aberta\(s\)/);
+  });
 });
