@@ -123,8 +123,12 @@ export default function PdvVendaCentro({
             "Cliente" só aparece aqui quando ainda NÃO identificado — depois de
             identificado, o nome já aparece em destaque acima (não duplica o botão). */}
         <div className="mt-2 flex flex-wrap gap-1.5">
+          {/* Sem atalho de teclado: achado testando Ctrl+X em homologação — o botão
+              mostrava "Ctrl T", mas essa tecla já é a taxa de serviço (alternarTaxa).
+              Ctrl+X (seção 6: "transferir ITENS entre mesas/comandas") é uma função
+              diferente desta (transferir a MESA inteira) e continua pendente. */}
           {typeof onTransferir === "function" && (
-            <BotaoAcao Icon={ArrowLeftRight} rotulo="Transferir" tecla="Ctrl T" onClick={onTransferir} />
+            <BotaoAcao Icon={ArrowLeftRight} rotulo="Transferir" onClick={onTransferir} />
           )}
           <BotaoAcao Icon={Combine} rotulo="Juntar mesas" tecla="Ctrl J" onClick={onJuntarMesas} />
           {typeof onPreConta === "function" && (
