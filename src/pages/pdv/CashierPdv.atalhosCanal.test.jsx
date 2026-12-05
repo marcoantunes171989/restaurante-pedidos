@@ -9,10 +9,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Ctrl+G (abrir gaveta) manda o pulso ESC/POS pelo QZ Tray — mock mínimo do pacote,
 // igual ao de qzTray.test.js, só pra confirmar que a chamada sai com os dados certos.
-const qz = { ativo: false, printMock: vi.fn(), findMock: vi.fn() };
+const qz = { ativo: false, falhaConexao: false, printMock: vi.fn(), findMock: vi.fn() };
 vi.mock("qz-tray", () => ({
   default: {
-    websocket: { isActive: () => qz.ativo, connect: async () => { qz.ativo = true; } },
+    websocket: { isActive: () => qz.ativo, connect: async () => { if (qz.falhaConexao) throw new Error("ECONNREFUSED"); qz.ativo = true; } },
     configs: { create: (printer) => ({ printer }) },
     print: (...a) => qz.printMock(...a),
     printers: { find: (...a) => qz.findMock(...a) },
@@ -215,5 +215,23 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
     expect(config.printer).toBe("Bematech MP-4200 TH");
     expect(dados).toEqual([{ type: "raw", format: "command", data: "\x1B\x70\x00\x19\xFA" }]);
     expect(notify).toHaveBeenCalledWith("success", "Gaveta aberta.");
+  });
+
+  // Achado demonstrando ao vivo em homologação: sem QZ Tray aberto na máquina, o aviso
+  // mostrava o código interno cru "QZ_INDISPONIVEL" em vez de uma mensagem amigável.
+  it("Ctrl+G sem QZ Tray aberto avisa com mensagem amigável (não o código cru)", async () => {
+    const notify = vi.fn();
+    qz.ativo = false;
+    qz.falhaConexao = true;
+    qz.printMock.mockReset();
+    qz.findMock.mockReset();
+    await montar({ notify, impressoras: [{ ativo: true, imprimeComprovante: true, impressaoAuto: true, destino: "Caixa 01" }] });
+
+    await tecla("g", { ctrlKey: true });
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    qz.falhaConexao = false;
+
+    expect(notify).toHaveBeenCalledWith("error", expect.stringContaining("QZ Tray não está aberto"));
+    expect(notify).not.toHaveBeenCalledWith("error", "QZ_INDISPONIVEL");
   });
 });

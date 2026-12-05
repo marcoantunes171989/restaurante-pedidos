@@ -1834,8 +1834,14 @@ export default function CashierPdv({
       return;
     }
     const resultados = await Promise.all(destinos.map((d) => abrirGavetaViaQz(d)));
-    if (resultados.some((r) => r.ok)) notify("success", "Gaveta aberta.");
-    else notify("error", resultados[0]?.erro || "Não foi possível abrir a gaveta — confira se o QZ Tray está aberto.");
+    if (resultados.some((r) => r.ok)) { notify("success", "Gaveta aberta."); return; }
+    const erro = resultados[0]?.erro;
+    // "QZ_INDISPONIVEL" é um código interno (ver qzTray.js) — sem ele instalado/aberto não
+    // existe outro jeito de pulsar a gaveta (ao contrário da impressão, que cai pra janela do
+    // navegador), então o aviso aqui tem de ser o mais claro possível pro operador.
+    notify("error", erro === "QZ_INDISPONIVEL"
+      ? "QZ Tray não está aberto nesta máquina — sem ele, não dá para abrir a gaveta automaticamente."
+      : erro || "Não foi possível abrir a gaveta — confira se o QZ Tray está aberto.");
   }
 
   // ───────────────────────────────────────────────────────────────────────
