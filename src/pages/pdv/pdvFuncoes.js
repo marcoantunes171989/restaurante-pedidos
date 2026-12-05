@@ -17,7 +17,7 @@ export const normalizarBusca = (v) => String(v ?? "").normalize("NFD").replace(/
 export function catalogoFuncoes({ a = {}, e = {} } = {}) {
   const conta = (extra = {}) => ({ requer: "conta", ...extra });
   const defs = [
-    { codigo: "01", grupo: "Conta", nome: "Incluir produto", descricao: "Escolher no cardápio e somar na conta", atalho: "F3", ...conta({ bloqueio: e.contaMulti ? "Conta com vários pedidos: inclua pelo pedido" : null }), acao: a.incluirProduto },
+    { codigo: "01", grupo: "Conta", nome: "Incluir produto", descricao: "Escolher no cardápio e somar na conta", ...conta({ bloqueio: e.contaMulti ? "Conta com vários pedidos: inclua pelo pedido" : null }), acao: a.incluirProduto },
     { codigo: "02", grupo: "Conta", nome: "Buscar conta", descricao: "Mesa, comanda, cliente ou pedido", atalho: "F2", acao: a.buscar },
     { codigo: "03", grupo: "Conta", nome: "Transferir mesa", descricao: "Passar a conta para outra mesa", ...conta({ bloqueio: e.externo ? "Só para contas de mesa" : null }), acao: a.transferir },
     { codigo: "04", grupo: "Conta", nome: "Separar itens", descricao: "Tirar itens para uma conta nova", ...conta({ bloqueio: e.externo ? "Só para contas de mesa" : !e.temItensParaSeparar ? "Não há itens para separar" : null }), acao: a.separar },
@@ -26,13 +26,13 @@ export function catalogoFuncoes({ a = {}, e = {} } = {}) {
     { codigo: "07", grupo: "Conta", nome: "Nova comanda", descricao: "Abrir uma venda avulsa por comanda", acao: a.novaComanda },
     { codigo: "08", grupo: "Conta", nome: "Juntar mesas", descricao: "Somar duas mesas na mesma conta", atalho: "Ctrl+J", acao: a.juntarMesas },
 
-    { codigo: "10", grupo: "Pagamento", nome: "Dividir pagamento", descricao: "Por pessoa, percentual ou produto", atalho: "F9", ...conta({ bloqueio: e.semRestante ? "Nada a receber" : null }), acao: a.dividir },
-    { codigo: "11", grupo: "Pagamento", nome: "Desconto", descricao: "Aplicar desconto manual na conta", atalho: "F6", ...conta(), acao: a.desconto },
-    { codigo: "12", grupo: "Pagamento", nome: "Acréscimo", descricao: "Somar um valor extra na conta", atalho: "F7", ...conta(), acao: a.acrescimo },
+    { codigo: "10", grupo: "Pagamento", nome: "Dividir pagamento", descricao: "Por pessoa, percentual ou produto", atalho: "F8", ...conta({ bloqueio: e.semRestante ? "Nada a receber" : null }), acao: a.dividir },
+    { codigo: "11", grupo: "Pagamento", nome: "Desconto", descricao: "Aplicar desconto manual na conta", atalho: "F5", ...conta(), acao: a.desconto },
+    { codigo: "12", grupo: "Pagamento", nome: "Acréscimo", descricao: "Somar um valor extra na conta", atalho: "F6", ...conta(), acao: a.acrescimo },
     { codigo: "13", grupo: "Pagamento", nome: e.taxaRemovida ? "Taxa de serviço (aplicar)" : "Taxa de serviço (remover)", descricao: "Aplicar ou remover a taxa da conta", ...conta({ bloqueio: e.semTaxa ? "A loja não cobra taxa de serviço" : null }), acao: a.alternarTaxa },
-    { codigo: "14", grupo: "Pagamento", nome: "Cupom de desconto", descricao: "Validar e aplicar o código do cupom", atalho: "F8", ...conta(), acao: a.cupom },
+    { codigo: "14", grupo: "Pagamento", nome: "Cupom de desconto", descricao: "Validar e aplicar o código do cupom", atalho: "F7", ...conta(), acao: a.cupom },
     { codigo: "15", grupo: "Pagamento", nome: "Pagar com pontos", descricao: "Usar o saldo de pontos do cliente", ...conta({ bloqueio: e.semPontos ? "Fidelidade desligada ou cliente sem saldo" : null }), acao: a.pontos },
-    { codigo: "16", grupo: "Pagamento", nome: "Registrar valor parcial", descricao: "Mesmo que o OK do teclado", ...conta({ bloqueio: e.semRestante ? "Nada a receber" : null }), acao: a.registrarParcial },
+    { codigo: "16", grupo: "Pagamento", nome: "Registrar valor parcial", descricao: "Mesmo que lançar na tela de pagamento (F9)", ...conta({ bloqueio: e.semRestante ? "Nada a receber" : null }), acao: a.registrarParcial },
 
     { codigo: "20", grupo: "Cliente e nota", nome: "Identificar cliente", descricao: "Cadastrar na hora e acumular pontos", ...conta(), acao: a.identificarCliente },
     { codigo: "21", grupo: "Cliente e nota", nome: "CPF/CNPJ na nota", descricao: "Informar o documento na NFC-e", ...conta({ bloqueio: !e.emiteNota ? "Emissão de nota fiscal desligada" : null }), acao: a.cpfNaNota },
@@ -52,7 +52,7 @@ export function catalogoFuncoes({ a = {}, e = {} } = {}) {
 
     { codigo: "50", grupo: "Caixa", nome: "Fechar conta", descricao: "Confirmar, emitir a NFC-e e imprimir", atalho: "F12", ...conta(), acao: a.fecharConta },
     { codigo: "51", grupo: "Caixa", nome: "Resumo do turno", descricao: "Faturamento, formas, aberto × pago", acao: a.resumoTurno },
-    { codigo: "52", grupo: "Caixa", nome: "Voltar às mesas", descricao: "Canal Mesa, de qualquer lugar da tela", atalho: "F5", acao: a.mesas },
+    { codigo: "52", grupo: "Caixa", nome: "Voltar às mesas", descricao: "Canal Mesa, de qualquer lugar da tela", atalho: "Alt+M", acao: a.mesas },
 
     { codigo: "90", grupo: "Ajuda", nome: "Central de ajuda", descricao: "Manual do PDV e PDF para imprimir", atalho: "F1", acao: a.ajuda },
     { codigo: "91", grupo: "Ajuda", nome: "Lista de atalhos", descricao: "Todas as teclas e códigos numa folha", acao: a.atalhos },

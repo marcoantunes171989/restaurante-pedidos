@@ -34,12 +34,13 @@ describe("catálogo de funções", () => {
     const a = acoes(); delete a.xmls;
     expect(catalogoFuncoes({ a, e: estado() }).some((f) => f.codigo === "42")).toBe(false);
   });
-  it("atalhos de teclado ficam indicados conforme a seção 6 da V3 (F1 a F12)", () => {
+  it("atalhos de teclado ficam indicados conforme a seção 6 da V3, já com o remapeamento F5–F9 (mockup 04/12/2026)", () => {
     const f = catalogoFuncoes({ a: acoes(), e: estado() });
     const por = (c) => f.find((x) => x.codigo === c).atalho;
-    expect([por("01"), por("02"), por("10"), por("11"), por("12"), por("14"), por("30"), por("50"), por("52"), por("90")])
-      .toEqual(["F3", "F2", "F9", "F6", "F7", "F8", "F10", "F12", "F5", "F1"]);
-    expect(por("16")).toBeFalsy(); // "registrar valor parcial" não tem mais tecla fixa própria (F6 agora é Desconto)
+    expect([por("02"), por("10"), por("11"), por("12"), por("14"), por("30"), por("50"), por("52"), por("90")])
+      .toEqual(["F2", "F8", "F5", "F6", "F7", "F10", "F12", "Alt+M", "F1"]);
+    expect(por("01")).toBeFalsy(); // "incluir produto" não tem tecla fixa própria (abre pelo "Adicionar item" da tela)
+    expect(por("16")).toBeFalsy(); // "registrar valor parcial" não tem mais tecla fixa própria (F5 agora é Desconto)
   });
   it("sem conta: as que dependem de conta ficam bloqueadas com o motivo; as gerais seguem livres", () => {
     const f = catalogoFuncoes({ a: acoes(), e: estado({ temConta: false }) });

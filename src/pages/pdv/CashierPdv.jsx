@@ -2296,7 +2296,9 @@ export default function CashierPdv({
     xmls: () => abrirTelaExterna("xmls-fiscais"),
     fecharConta: acionarFechar,
     resumoTurno: () => setTurnoAberto(true),
-    mesas: () => trocarCanal("mesa"),
+    // Mesmo caminho do atalho Alt+M (seção 6) — achado testando a paleta Ctrl+K: este
+    // item ("Voltar às mesas") ainda chamava o trocarCanal() vestigial, sem efeito.
+    mesas: () => { setPainelMobile("salao"); listaUnicaRef.current?.irParaFiltro("mesa"); },
     ajuda: () => setAjudaAberta(true),
     atalhos: () => setAjudaAberta(true),
   };

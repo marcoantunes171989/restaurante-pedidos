@@ -64,4 +64,29 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
     expect(document.activeElement).toBe(el.querySelector("#pdv-busca-global"));
   });
+
+  // Achado testando a paleta Ctrl+K: "Voltar às mesas" (código 52) chamava o
+  // mesmo `trocarCanal` vestigial do Alt+M — corrigido pro mesmo caminho (ref).
+  it("Ctrl+K → código 52 \"Voltar às mesas\" troca o filtro de verdade", async () => {
+    await montar();
+    await tecla("d", { altKey: true }); // sai de Mesas primeiro, pra garantir que o 52 muda algo
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(abaSelecionada("delivery")).toBe(true);
+
+    await tecla("k", { ctrlKey: true });
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    const entrada = q("paleta-entrada");
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(entrada, "52");
+      entrada.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    // Enter é tratado no onKeyDown do próprio campo (React) — precisa bolhar
+    // dali, não de window, senão nunca chega no handler (mesmo padrão já visto
+    // nos modais que tratam Esc no próprio onKeyDown, ex.: PdvDesconto).
+    await act(async () => { entrada.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+
+    expect(abaSelecionada("mesa")).toBe(true);
+  });
 });

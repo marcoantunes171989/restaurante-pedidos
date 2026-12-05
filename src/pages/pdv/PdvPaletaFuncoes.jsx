@@ -133,7 +133,7 @@ export default function PdvPaletaFuncoes({ aberta, funcoes = [], atalho = null, 
         </div>
 
         <footer className="flex flex-wrap gap-x-4 gap-y-1 border-t border-[var(--pp-border)] px-4 py-2 text-xs text-[var(--pp-text-muted)]">
-          {[["F1", "Ajuda"], ["F2", "Buscar"], ["F3", "Mesas"], ["F4", "Pré-conta"], ["F5", "Fechar conta"], ["F6", "Registrar valor"]].map(([k, n]) => (
+          {[["F1", "Ajuda"], ["F2", "Localizar"], ["F3", "Consultar preço"], ["F4", "Nova venda"], ["F5", "Desconto"], ["F6", "Acréscimo"]].map(([k, n]) => (
             <span key={k}><kbd className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 text-[10px]">{k}</kbd> {n}</span>
           ))}
         </footer>
