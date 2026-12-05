@@ -36,15 +36,15 @@ describe("cota por pessoa", () => {
 
 describe("pré-conta impressa", () => {
   const preConta = (total, pessoas) => texto(htmlPreConta({ mesa: "Mesa 1", total, subtotal: total, pessoas, itens: [] }));
-  it("divisão exata: valor certo e sem ajuste", () => {
+  it("divisão exata: valor certo e sem nota de ajuste", () => {
     const html = preConta(0.14, 2);
-    expect(html).toContain("R$ 0,07 / pessoa");
-    expect(html).not.toContain("Ajuste de arredondamento");
+    expect(html).toContain("2 x R$ 0,07");
+    expect(html).not.toContain("a última parte paga");
   });
-  it("com sobra: mostra a cota e o ajuste", () => {
+  it("com sobra: mostra a cota e a nota de quanto a última parte paga", () => {
     const html = preConta(100, 3);
-    expect(html).toContain("R$ 33,34 / pessoa");
-    expect(html).toMatch(/Ajuste de arredondamento<\/span><span>R\$ 0,02/);
+    expect(html).toContain("3 x R$ 33,34");
+    expect(html).toMatch(/a última parte paga R\$ 33,36/);
   });
 });
 

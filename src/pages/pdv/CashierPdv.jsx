@@ -9,6 +9,7 @@ import PdvMesaDetail from "./PdvMesaDetail";
 import PdvVendaCentro from "./PdvVendaCentro";
 import PdvVendaResumo from "./PdvVendaResumo";
 import PdvReceberPagamento from "./PdvReceberPagamento";
+import PdvPreContaModal from "./PdvPreContaModal";
 import PdvPaletaFuncoes from "./PdvPaletaFuncoes";
 import { catalogoFuncoes, teclaAbrePaleta, lerAtalhoFuncoes, salvarAtalhoFuncoes } from "./pdvFuncoes";
 import { ehAdministrador, TELAS_EXTERNAS_FISCAIS } from "../../lib/telasExternasFiscais";
@@ -1497,12 +1498,18 @@ export default function CashierPdv({
       caixaAberto,
       pessoas: mesaCad?.capacidade || extras.pessoas || 0,
       observacaoGeral: contaSel ? lerObsInterna(lojaInfo?.id, contaSel.mesa) : "",
+      // Garçom da conta (dado real, vindo do pedido — ver mesasPainel acima) e CPF
+      // já digitado pelo cliente pra NFC-e (notaCaixa.documento), se houver.
+      garcom: pedidosSel.find((o) => o.garcom)?.garcom || "",
+      cpfCliente: notaCaixa.documento || "",
       financeiros: {
         subtotal: subtotalSel,
         desconto: descontoCupom + descontoManualSel,
         descontoProvisorio: descontoCupom + descontoManualSel,
+        cupomCodigo: cupomSel?.codigo || "",
         acrescimo: acrescimoSel,
         taxaServico: taxaValorSel,
+        taxaServicoPct: taxaRemovida ? 0 : taxaPct,
         taxaEstimada: taxaValorSel,
         taxaEntrega: 0,
         total: totalCobrar > 0 ? totalCobrar : totalSel,
@@ -1518,21 +1525,26 @@ export default function CashierPdv({
   // ───────────────────────────────────────────────────────────────────────
   // SEÇÃO 4.5 — Pré-conta · impressão de comprovantes e cupons de cozinha.
   // ───────────────────────────────────────────────────────────────────────
+  // Pedido do usuário (04/12/2026): antes de imprimir direto, mostra o cupom
+  // renderizado num modal — o operador confere e só então dispara a impressão.
+  const [preContaPreview, setPreContaPreview] = useState(null);
   function imprimirPreConta() {
     if (!contaSel || pedidosSel.length === 0) {
       notify("error", "Selecione uma conta com produtos para imprimir a pré-conta.");
       return;
     }
     const ctx = ctxCupomConta();
-    const ok = abrirCupomTermico(
-      `Pré-conta · ${ctx.mesa || ctx.comanda}`,
-      htmlPreConta(ctx),
-    );
+    setPreContaPreview({ titulo: `Pré-conta · ${ctx.mesa || ctx.comanda}`, corpoHtml: htmlPreConta(ctx), mesa: contaSel.mesa, total: ctx.total });
+  }
+  function confirmarImpressaoPreConta() {
+    if (!preContaPreview) return;
+    const ok = abrirCupomTermico(preContaPreview.titulo, preContaPreview.corpoHtml);
     if (!ok) {
       notify("error", "Permita pop-ups para imprimir a pré-conta na impressora de cupom.");
       return;
     }
-    auditar("imprimir_pre_conta", "comanda", null, { mesa: contaSel.mesa, total: ctx.total });
+    auditar("imprimir_pre_conta", "comanda", null, { mesa: preContaPreview.mesa, total: preContaPreview.total });
+    setPreContaPreview(null);
   }
 
   /**
@@ -2923,6 +2935,15 @@ export default function CashierPdv({
             </div>
           </div>
         </div>
+      )}
+
+      {preContaPreview && (
+        <PdvPreContaModal
+          titulo={preContaPreview.titulo}
+          corpoHtml={preContaPreview.corpoHtml}
+          onFechar={() => setPreContaPreview(null)}
+          onImprimir={confirmarImpressaoPreConta}
+        />
       )}
 
       {emissaoFiscalModal && (

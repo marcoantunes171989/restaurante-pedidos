@@ -4,7 +4,9 @@ import {
   htmlComprovanteCompletoPagamento,
   htmlComprovanteEntregaRetirada,
   htmlCupomClienteSimplificado,
+  htmlPreConta,
   linhasModificadores,
+  montarCtxConta,
   setorDoItemCupom,
 } from "./pdvCuponsTermicos";
 
@@ -111,5 +113,84 @@ describe("pdvCuponsTermicos", () => {
     expect(html).toMatch(/PIX/);
     expect(html).toMatch(/CONTROLE INTERNO/);
     expect(html).toMatch(/PAG-123/);
+  });
+
+  // Mockup do usuário (04/12/2026): itens por comanda (com cliente/"Sem
+  // identificação"), itens compartilhados da mesa, divisão sugerida por
+  // comanda e por pessoa, e CPF do cliente mascarado no papel.
+  describe("pré-conta (mockup 04/12/2026)", () => {
+    const pedidos = [
+      { id: "P1", command: "101", customer: "Maria Fernandes", createdAtISO: "2026-12-04T19:42:00Z", garcom: "Carlos", items: [{ name: "Burger Bacon Duplo", quantity: 2, price: 38.9 }] },
+      { id: "P2", command: "102", items: [{ name: "Pizza Média Calabresa", quantity: 1, price: 54.9 }] },
+      { id: "P3", items: [{ name: "Porção Batata Rústica", quantity: 1, price: 32 }] }, // sem comanda → itens da mesa
+    ];
+    const conta = { mesa: "Mesa 12", aberturaISO: "2026-12-04T19:42:00Z" };
+    function ctxBase(extra = {}) {
+      return montarCtxConta({
+        lojaInfo: { nome: "Burger Station" },
+        conta,
+        pedidos,
+        currentUser: { name: "Ana Souza" },
+        pessoas: 4,
+        garcom: "Carlos",
+        cpfCliente: "52998224725",
+        financeiros: {
+          subtotal: 2 * 38.9 + 54.9 + 32,
+          desconto: 10,
+          cupomCodigo: "PRIME10",
+          acrescimo: 0,
+          taxaServico: 15,
+          taxaServicoPct: 10,
+          total: 2 * 38.9 + 54.9 + 32 - 10 + 15,
+        },
+        ...extra,
+      });
+    }
+
+    it("agrupa por comanda, com o nome do cliente ou 'Sem identificação'", () => {
+      const html = htmlPreConta(ctxBase());
+      expect(html).toContain("COMANDA 101");
+      expect(html).toContain("MARIA FERNANDES");
+      expect(html).toContain("COMANDA 102");
+      expect(html).toContain("SEM IDENTIFICAÇÃO");
+      expect(html).toContain("ITENS DA MESA");
+      expect(html).toContain("COMPARTILHADOS");
+      expect(html).toMatch(/Subtotal comanda 101/);
+      expect(html).toMatch(/Subtotal itens da mesa/);
+    });
+
+    it("mostra o bloco financeiro com os rótulos do mockup", () => {
+      const html = htmlPreConta(ctxBase());
+      expect(html).toMatch(/VALOR A PAGAR R\$/);
+      expect(html).toMatch(/Sem taxa de serviço R\$/);
+      expect(html).toContain("PRIME10");
+      expect(html).toMatch(/Acréscimo R\$/);
+      expect(html).toMatch(/Taxa de serviço 10% \(opcional\)/);
+    });
+
+    it("sugere divisão igual por pessoa e por comanda (com fração dos itens da mesa)", () => {
+      const html = htmlPreConta(ctxBase());
+      expect(html).toMatch(/Igual por 4 pessoas/);
+      expect(html).toMatch(/Comanda 101 \+ 1\/2 mesa/);
+      expect(html).toMatch(/Comanda 102 \+ 1\/2 mesa/);
+    });
+
+    it("mascara o CPF do cliente — nunca mostra o documento inteiro no papel", () => {
+      const html = htmlPreConta(ctxBase());
+      expect(html).toContain("***.982.247-**");
+      expect(html).not.toContain("52998224725");
+    });
+
+    it("sem nenhuma comanda (só balcão/mesa direta): lista os itens direto, sem grupos", () => {
+      const html = htmlPreConta(montarCtxConta({
+        lojaInfo: { nome: "Burger Station" },
+        conta: { mesa: "Balcão" },
+        pedidos: [{ id: "P9", items: [{ name: "Água", quantity: 1, price: 5 }] }],
+        financeiros: { subtotal: 5, total: 5 },
+      }));
+      expect(html).not.toContain("COMANDA");
+      expect(html).not.toContain("ITENS DA MESA");
+      expect(html).toContain("Água");
+    });
   });
 });
