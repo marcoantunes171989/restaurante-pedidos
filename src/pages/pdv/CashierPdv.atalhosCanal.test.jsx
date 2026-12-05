@@ -35,14 +35,14 @@ const ORDERS = [
   { id: "P2", lojaId: 9, table: "Externo", command: "D-1", status: "delivered", paymentStatus: "open", createdAtISO: AGORA, updatedAtISO: AGORA, customer: "Marco", items: [{ productId: 2, name: "Pizza", price: 40, quantity: 1 }] },
 ];
 
-async function montar({ notify, fetchMovimentosCaixa, editarItensPedido, impressoras } = {}) {
+async function montar({ notify, fetchMovimentosCaixa, editarItensPedido, impressoras, formasPagamento, fecharCaixa } = {}) {
   const { default: CashierPdv } = await import("./CashierPdv.jsx");
   el = document.createElement("div"); document.body.appendChild(el);
   root = createRoot(el);
-  await act(async () => root.render(<CashierPdv orders={ORDERS} formasPagamento={[]} lojaInfo={{ id: 9, nome: "Burger Station" }}
+  await act(async () => root.render(<CashierPdv orders={ORDERS} formasPagamento={formasPagamento || []} lojaInfo={{ id: 9, nome: "Burger Station" }}
     currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={{ id: 1, valorAbertura: 500 }}
     fetchMovimentosCaixa={fetchMovimentosCaixa || (async () => [])} editarItensPedido={editarItensPedido}
-    impressoras={impressoras} notify={notify} />));
+    impressoras={impressoras} notify={notify} fecharCaixa={fecharCaixa} />));
   await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
 }
 const q = (id) => el.querySelector(`[data-testid="${id}"]`);
@@ -233,5 +233,34 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
 
     expect(notify).toHaveBeenCalledWith("error", expect.stringContaining("QZ Tray não está aberto"));
     expect(notify).not.toHaveBeenCalledWith("error", "QZ_INDISPONIVEL");
+  });
+
+  // Fechamento de Caixa (F12) por conferência cega, mockup 05/12/2026 — antes F12 só
+  // navegava pro admin genérico (CaixaSessaoAdmin), que já mostrava o esperado em dinheiro
+  // na hora; agora, com `fecharCaixa` disponível, abre a tela cega de verdade sem sair do PDV.
+  it("F12 com fecharCaixa disponível abre a tela de conferência cega (não navega pra fora)", async () => {
+    await montar({ formasPagamento: [{ nome: "Dinheiro" }, { nome: "Pix" }], fecharCaixa: vi.fn() });
+
+    await tecla("F12");
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+
+    expect(q("tela-fechamento-caixa")).toBeTruthy();
+  });
+
+  it("F12 sem nenhum caixa aberto avisa e não abre a tela", async () => {
+    const { default: CashierPdv } = await import("./CashierPdv.jsx");
+    const notify = vi.fn();
+    el = document.createElement("div"); document.body.appendChild(el);
+    root = createRoot(el);
+    await act(async () => root.render(<CashierPdv orders={ORDERS} formasPagamento={[{ nome: "Dinheiro" }]} lojaInfo={{ id: 9, nome: "Burger Station" }}
+      currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={null}
+      fetchMovimentosCaixa={async () => []} notify={notify} fecharCaixa={vi.fn()} />));
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+
+    await tecla("F12");
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+
+    expect(q("tela-fechamento-caixa")).toBeFalsy();
+    expect(notify).toHaveBeenCalledWith("error", expect.stringContaining("Nenhum caixa aberto"));
   });
 });

@@ -919,6 +919,59 @@ export function imprimirComprovanteSangria(ctx = {}) {
   return ok1;
 }
 
+/**
+ * Fita do Fechamento de Caixa (F12), conferência cega — a comparação informado × esperado
+ * só aparece AQUI, nunca na tela, pra não guiar a contagem do operador (ver PdvFechamentoCaixa.jsx).
+ * `itens` vem de resumoPorFinalizadora + o que o operador informou: [{forma, informado, esperado, diferenca}].
+ */
+export function htmlComprovanteFechamentoCaixa(ctx = {}) {
+  const {
+    lojaInfo,
+    via = 1,
+    caixaNumero = "",
+    operadorNome = "",
+    autorizadoPorNome = "",
+    abertoEmISO = null,
+    itens = [],
+    dataHora = new Date(),
+  } = ctx;
+  const totalInformado = itens.reduce((s, it) => s + (Number(it.informado) || 0), 0);
+  const totalEsperado = itens.reduce((s, it) => s + (Number(it.esperado) || 0), 0);
+  const totalDiferenca = Math.round((totalInformado - totalEsperado) * 100) / 100;
+  return `
+    ${cabecalhoHtml(lojaInfo, [
+      "FECHAMENTO DE CAIXA",
+      via === 2 ? `${esc(via)}ª VIA — FICA NO ESTABELECIMENTO` : `${esc(via)}ª VIA`,
+    ])}
+    <div class="row"><span>Abertura</span><span>${abertoEmISO ? esc(agoraFmt(new Date(abertoEmISO))) : "—"}</span></div>
+    <div class="row"><span>Fechamento</span><span>${esc(agoraFmt(dataHora))}</span></div>
+    ${caixaNumero ? `<div class="row"><span>Caixa</span><span class="b">${esc(caixaNumero)}</span></div>` : ""}
+    <div class="row"><span>Operador</span><span>${esc(operadorNome || "—")}</span></div>
+    ${autorizadoPorNome ? `<div class="row"><span>Autorizado por</span><span>${esc(autorizadoPorNome)}</span></div>` : ""}
+    ${sep()}
+    <div class="row b"><span>Finalizadora</span><span>Informado / Esperado / Dif.</span></div>
+    ${itens.map((it) => `
+      <div class="row"><span>${esc(it.forma)}</span><span>${moeda(it.informado)} / ${moeda(it.esperado)} / ${it.diferenca < 0 ? "–" : it.diferenca > 0 ? "+" : ""}${moeda(Math.abs(it.diferenca))}</span></div>
+    `).join("")}
+    ${sep()}
+    <div class="row b"><span>Total informado</span><span>${moeda(totalInformado)}</span></div>
+    <div class="row b"><span>Total esperado</span><span>${moeda(totalEsperado)}</span></div>
+    <div class="row b"><span>Diferença total</span><span>${totalDiferenca < 0 ? "–" : totalDiferenca > 0 ? "+" : ""}${moeda(Math.abs(totalDiferenca))}</span></div>
+    <div class="assin">
+      <div class="sm">Assinatura (operador): ___________________</div>
+      <div class="sm" style="margin-top:10px">Assinatura (supervisor): _________________</div>
+    </div>
+    ${rodapeMarca()}
+  `;
+}
+
+/** Imprime as 2 vias da fita de fechamento (1ª operador, 2ª fica no estabelecimento/tesouraria). */
+export function imprimirComprovanteFechamentoCaixa(ctx = {}) {
+  const ok1 = abrirCupomTermico("Fechamento de caixa · 1ª via", htmlComprovanteFechamentoCaixa({ ...ctx, via: 1 }));
+  setTimeout(() => abrirCupomTermico("Fechamento de caixa · 2ª via", htmlComprovanteFechamentoCaixa({ ...ctx, via: 2 })), 400);
+  return ok1;
+}
+
 /** Contexto padrão a partir da conta do PDV. */
 export function montarCtxConta({
   lojaInfo,

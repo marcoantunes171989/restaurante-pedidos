@@ -1431,7 +1431,9 @@ function dbParaCaixa(r) {
     valorEsperado: r.valor_esperado != null ? Number(r.valor_esperado) : null, diferenca: r.diferenca != null ? Number(r.diferenca) : null,
     status: r.status ?? 'aberto', abertoEmISO: r.aberto_em, fechadoEmISO: r.fechado_em, observacoes: r.observacoes,
     // Operador de caixa (migration 266) — pessoa física que operou, distinta do usuário do painel.
-    operadorAberturaId: r.operador_abertura_id ?? null, operadorFechamentoId: r.operador_fechamento_id ?? null }
+    operadorAberturaId: r.operador_abertura_id ?? null, operadorFechamentoId: r.operador_fechamento_id ?? null,
+    // Conferência cega por finalizadora no fechamento (migration 277) — {"Dinheiro": 540, "Pix": 2380.4, ...}.
+    valoresInformados: r.valores_informados ?? null }
 }
 
 // ════════════════════════════════════════════════════════════
@@ -1505,8 +1507,8 @@ export async function registrarMovimentoCaixa({ caixaId, lojaId, tipo, valor, fo
   if (error) throw error
   return dbParaCaixaMov(data)
 }
-export async function fecharCaixa(caixaId, { valorFechamento, valorEsperado, diferenca, fechadoPor, operadorFechamentoId, observacoes }) {
-  const { data, error } = await supabase.from('tab_caixas').update({ status: 'fechado', valor_fechamento: Number(valorFechamento) || 0, valor_esperado: valorEsperado != null ? Number(valorEsperado) : null, diferenca: diferenca != null ? Number(diferenca) : null, fechado_por: fechadoPor ?? null, operador_fechamento_id: operadorFechamentoId ?? null, fechado_em: new Date().toISOString(), ...(observacoes ? { observacoes } : {}) }).eq('id', caixaId).select().single()
+export async function fecharCaixa(caixaId, { valorFechamento, valorEsperado, diferenca, fechadoPor, operadorFechamentoId, observacoes, valoresInformados }) {
+  const { data, error } = await supabase.from('tab_caixas').update({ status: 'fechado', valor_fechamento: Number(valorFechamento) || 0, valor_esperado: valorEsperado != null ? Number(valorEsperado) : null, diferenca: diferenca != null ? Number(diferenca) : null, fechado_por: fechadoPor ?? null, operador_fechamento_id: operadorFechamentoId ?? null, fechado_em: new Date().toISOString(), ...(observacoes ? { observacoes } : {}), ...(valoresInformados ? { valores_informados: valoresInformados } : {}) }).eq('id', caixaId).select().single()
   if (error) throw error
   return dbParaCaixa(data)
 }

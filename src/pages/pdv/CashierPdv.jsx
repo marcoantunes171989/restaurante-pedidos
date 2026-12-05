@@ -25,7 +25,8 @@ import {
 import PdvDesconto from "./PdvDesconto";
 import PdvAcrescimo from "./PdvAcrescimo";
 import PdvSangria from "./PdvSangria";
-import { resumoDoCaixa } from "../../lib/caixaResumo";
+import PdvFechamentoCaixa from "./PdvFechamentoCaixa";
+import { resumoDoCaixa, resumoPorFinalizadora } from "../../lib/caixaResumo";
 import PdvNovaVenda from "./PdvNovaVenda";
 import PdvCupom from "./PdvCupom";
 import PdvConfiguracoes from "./PdvConfiguracoes";
@@ -102,6 +103,7 @@ import {
   htmlPreContaPorParte,
   imprimirComprovanteConvenio,
   imprimirComprovanteSangria,
+  imprimirComprovanteFechamentoCaixa,
   imprimirPedidosProducaoPorSetor,
   montarCtxConta,
   montarHtmlCupomTermico,
@@ -178,9 +180,12 @@ export default function CashierPdv({
   impressoras = [],
   // Atalho do aviso de nota com problema (AvisoFiscalPdv) direto para Fiscal › Notas Emitidas.
   onAbrirNotasFiscais = null,
-  // Fechar caixa (F12, barra superior): reaproveita o fluxo real já existente no painel
-  // administrativo (CaixaSessaoAdmin) — não duplica a lógica de fechamento de turno aqui.
+  // Fechar caixa (F12, barra superior): quando `fecharCaixa` é passada, abre a tela de
+  // conferência cega de verdade (PdvFechamentoCaixa, mockup 05/12/2026) sem sair do PDV;
+  // `onAbrirFecharCaixa` continua como fallback (ex.: nenhum caixa aberto ainda) e também
+  // é o que habilita o rodapé "F12" mesmo sem a função de fechar de verdade disponível.
   onAbrirFecharCaixa = null,
+  fecharCaixa = null,
 }) {
   // ───────────────────────────────────────────────────────────────────────
   // ESTADO LOCAL DA TELA — cada bloco comentado indica a seção da V3 que atende.
@@ -260,6 +265,7 @@ export default function CashierPdv({
   // Sangria de caixa (F11, mockup 05/12/2026): movimentos do caixa aberto, carregados
   // junto quando o caixa muda — mesma conta da tela de Fechamento de Caixa (caixaResumo.js).
   const [sangriaModal, setSangriaModal] = useState(false);
+  const [fechamentoModal, setFechamentoModal] = useState(false);
   const [movimentosCaixa, setMovimentosCaixa] = useState([]);
   useEffect(() => {
     let vivo = true;
@@ -324,6 +330,13 @@ export default function CashierPdv({
   const formaPadrao = useMemo(
     () => formasAtivas.find((f) => /dinheiro|espécie|especie/i.test(f.nome || "")) || formasAtivas[0] || null,
     [formasAtivas],
+  );
+  // Resumo por finalizadora pro Fechamento de Caixa cego (F12, mockup 05/12/2026) — ver
+  // resumoPorFinalizadora em caixaResumo.js. Só calcula o ESPERADO; o informado é digitado
+  // na tela, às cegas, e os dois só se encontram na fita impressa, nunca na tela.
+  const resumoFechamentoCaixa = useMemo(
+    () => resumoPorFinalizadora(movimentosCaixa, caixaAberto?.valorAbertura || 0, formasAtivas),
+    [movimentosCaixa, caixaAberto?.valorAbertura, formasAtivas],
   );
   const formaAtual = formaSelecionada
     && (formaSelecionada.pontos || formasAtivas.some((f) => f.id === formaSelecionada.id || f.nome === formaSelecionada.nome))
@@ -573,6 +586,8 @@ export default function CashierPdv({
         removerPagamentoParcial(autorizacaoPendente.pagamentoId, r.usuario);
       } else if (autorizacaoPendente.tipo === "sangria") {
         await confirmarSangria(autorizacaoPendente.valor, autorizacaoPendente.motivo, autorizacaoPendente.observacao, r.usuario);
+      } else if (autorizacaoPendente.tipo === "fecharCaixa") {
+        await confirmarFechamentoCego(autorizacaoPendente.informados, r.usuario);
       }
       setAutorizacaoPendente(null);
     } finally {
@@ -787,6 +802,15 @@ export default function CashierPdv({
   const statusCozinha = useMemo(() => resumoCozinha(orders), [orders]);
   const mesasDisponiveis = mesasPainel.filter((m) => m.status === "livre").length;
   const mesasOcupadas = new Set(contasAbertas.filter((c) => !c.externo).map((c) => c.mesa)).size;
+  // Pendências do Fechamento de Caixa (F12, mockup 05/12/2026): o mockup original tinha
+  // "mesas abertas / pedidos por link / delivery a receber", mas o projeto não distingue
+  // "por link" de delivery (mesmo ajuste já feito em PdvListaUnica.jsx) — aqui ficam os três
+  // grupos que o sistema realmente sabe separar, com contagem real, nunca inventada.
+  const pendenciasFechamento = useMemo(() => ({
+    mesasAbertas: contasAbertas.filter((c) => !c.externo && c.mesa).length,
+    comandasAbertas: contasAbertas.filter((c) => !c.externo && !c.mesa && c.comandas.size > 0).length,
+    externoAberto: contasAbertas.filter((c) => c.externo).length,
+  }), [contasAbertas]);
   const pagamentoPendente = contasAbertas.filter((c) => c.solicitada || c.situacao === "pagamento").length;
   const pagamentoFinalizado = new Set(pagosHoje.filter((o) => !ehPedidoExterno(o)).map((o) => o.table)).size;
 
@@ -1844,6 +1868,41 @@ export default function CashierPdv({
       : erro || "Não foi possível abrir a gaveta — confira se o QZ Tray está aberto.");
   }
 
+  /** F12: abre a conferência cega de verdade quando há caixa e a função de fechar foi passada;
+   * sem isso, cai no fallback antigo (navegar pro admin genérico) — ver props no topo do arquivo. */
+  function abrirFechamentoCaixa() {
+    if (!caixaAberto) { notify("error", "Nenhum caixa aberto."); return; }
+    if (typeof fecharCaixa === "function") { setFechamentoModal(true); return; }
+    if (typeof onAbrirFecharCaixa === "function") onAbrirFecharCaixa();
+  }
+
+  /** Encerra o caixa com o que foi informado às cegas: só agora o esperado por finalizadora
+   * (resumoFechamentoCaixa) encontra o informado, pra ir na fita impressa — nunca na tela. */
+  async function confirmarFechamentoCego(informados, autorizadoPor) {
+    if (!fecharCaixa || !caixaAberto) return;
+    const porFormaEsperado = Object.fromEntries(resumoFechamentoCaixa.map((r) => [r.forma, r.esperado]));
+    const nomeDinheiro = Object.keys(informados).find((f) => /dinheiro/i.test(f)) || "Dinheiro";
+    const dinheiroInformado = informados[nomeDinheiro] ?? 0;
+    const dinheiroEsperado = porFormaEsperado[nomeDinheiro] ?? 0;
+    const diferencaDinheiro = Math.round((dinheiroInformado - dinheiroEsperado) * 100) / 100;
+    const ok = await fecharCaixa(dinheiroInformado, dinheiroEsperado, diferencaDinheiro, autorizadoPor?.id ?? null, informados);
+    if (!ok) return;
+    const itens = Object.keys(informados).map((forma) => {
+      const informado = informados[forma] ?? 0;
+      const esperado = porFormaEsperado[forma] ?? 0;
+      return { forma, informado, esperado, diferenca: Math.round((informado - esperado) * 100) / 100 };
+    });
+    imprimirComprovanteFechamentoCaixa({
+      lojaInfo,
+      caixaNumero: caixaAberto?.id != null ? String(caixaAberto.id).slice(-2).padStart(2, "0") : "",
+      operadorNome: operadorCaixaAtual?.nome || currentUser?.name || "",
+      autorizadoPorNome: autorizadoPor?.nome || "",
+      abertoEmISO: caixaAberto?.abertoEmISO,
+      itens,
+    });
+    setFechamentoModal(false);
+  }
+
   // ───────────────────────────────────────────────────────────────────────
   // SEÇÃO 3.4 — Grade de itens: alterar quantidade, cancelar item (exige
   // PIN de supervisor, fica riscado na grade) e incluir produto na conta.
@@ -2313,7 +2372,7 @@ export default function CashierPdv({
       // F12 passa a ser "Fechar caixa" (barra superior) — encerra o turno, não a venda;
       // reaproveita o fluxo real já existente no painel administrativo (CaixaSessaoAdmin).
       case "F12":
-        if (typeof onAbrirFecharCaixa === "function") onAbrirFecharCaixa();
+        if (typeof fecharCaixa === "function" || typeof onAbrirFecharCaixa === "function") abrirFechamentoCaixa();
         else notify("error", "Fechar caixa não está disponível aqui — abra pelo painel administrativo.");
         break;
       // Alt+M/D/C/A/L (seção 6): filtro da lista única, de qualquer lugar da tela.
@@ -2488,7 +2547,7 @@ export default function CashierPdv({
         onToggleTema={() => setTemaClaro((t) => !t)}
         onAbrirAjuda={() => setAjudaAberta(true)}
         onAbrirConfiguracoes={() => setConfigPdvAberta(true)}
-        onAbrirFecharCaixa={onAbrirFecharCaixa}
+        onAbrirFecharCaixa={abrirFechamentoCaixa}
         onSair={onSair}
       />
       {configPdvAberta && (
@@ -2772,7 +2831,7 @@ export default function CashierPdv({
       />
       <PdvRodapeAtalhos
         onAtalho={onCliqueAtalhoFixo}
-        desabilitadas={{ F5: !temConta, F6: !temConta, F7: !temConta, F8: !temConta || restanteSel <= 0.001, F9: !temConta, F10: !temConta, F12: !onAbrirFecharCaixa }}
+        desabilitadas={{ F5: !temConta, F6: !temConta, F7: !temConta, F8: !temConta || restanteSel <= 0.001, F9: !temConta, F10: !temConta, F12: !fecharCaixa && !onAbrirFecharCaixa }}
       />
       {/* Sem rodapé: a conexão só aparece quando há problema. */}
       {!conexaoOk && (
@@ -3043,6 +3102,19 @@ export default function CashierPdv({
           onFechar={() => setSangriaModal(false)}
         />
       )}
+      {fechamentoModal && (
+        <PdvFechamentoCaixa
+          caixaNumero={caixaAberto?.id != null ? String(caixaAberto.id).slice(-2).padStart(2, "0") : ""}
+          operadorNome={operadorCaixaAtual?.nome || currentUser?.name || ""}
+          abertoEmISO={caixaAberto?.abertoEmISO}
+          fundoCaixa={caixaAberto?.valorAbertura || 0}
+          formasPagamento={formasAtivas}
+          pendencias={pendenciasFechamento}
+          processando={autorizacaoProcessando}
+          onEncerrar={(informados) => { setAutorizacaoErro(""); setAutorizacaoPendente({ tipo: "fecharCaixa", informados }); }}
+          onFechar={() => setFechamentoModal(false)}
+        />
+      )}
       {autorizacaoPendente && (
         <PdvSenhaSupervisor
           titulo="Autorização do supervisor"
@@ -3052,7 +3124,9 @@ export default function CashierPdv({
               ? "Estornar este pagamento exige o PIN de um supervisor."
               : autorizacaoPendente.tipo === "sangria"
                 ? "Sangria de caixa exige o PIN de um supervisor."
-                : "Valor acima do limite — exige o PIN de um supervisor."}
+                : autorizacaoPendente.tipo === "fecharCaixa"
+                  ? "Encerrar o caixa exige o PIN de um supervisor."
+                  : "Valor acima do limite — exige o PIN de um supervisor."}
           erro={autorizacaoErro}
           processando={autorizacaoProcessando}
           onConfirmar={confirmarAutorizacaoSupervisor}

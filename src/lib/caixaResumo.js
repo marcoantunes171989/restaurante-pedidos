@@ -50,3 +50,20 @@ export function resumoDoCaixa(movimentos = [], valorAbertura = 0) {
     esperadoEmDinheiro: Math.round(((Number(valorAbertura) || 0) + suprimentos - sangrias + dinheiro) * 100) / 100,
   };
 }
+
+/**
+ * Esperado por finalizadora pro Fechamento de Caixa cego (seção 6, F12): dinheiro é o único
+ * que passa pela abertura/suprimentos/sangrias (fica fisicamente na gaveta); as demais formas
+ * (Pix, Crédito, Débito, Vale-refeição, Outros) só têm o líquido vendido-estornado da sessão,
+ * sem ajuste de gaveta. Inclui toda forma cadastrada ativa mesmo sem nenhuma venda (esperado 0),
+ * pra a tela pedir a conferência cega de todas, não só das que tiveram movimento.
+ */
+export function resumoPorFinalizadora(movimentos = [], valorAbertura = 0, formasPagamento = []) {
+  const { porForma, esperadoEmDinheiro } = resumoDoCaixa(movimentos, valorAbertura);
+  const nomes = new Set(formasPagamento.map((f) => (f.nome || "").trim()).filter(Boolean));
+  Object.keys(porForma).forEach((f) => nomes.add(f));
+  return [...nomes].map((forma) => ({
+    forma,
+    esperado: /dinheiro/i.test(forma) ? esperadoEmDinheiro : Math.round(((porForma[forma] || 0)) * 100) / 100,
+  }));
+}
