@@ -17,6 +17,7 @@ import PdvPassoFechar from "./PdvPassoFechar";
 import PdvRodapeAtalhos from "./PdvRodapeAtalhos";
 import PdvLinhaMensagens from "./PdvLinhaMensagens";
 import { resolverAtalho, atalhoBloqueiaPadraoDoNavegador, foraDeCampoDeTexto } from "./pdvAtalhos";
+import { lerAtalhosPersonalizadosPdv, teclaPadraoEquivalente } from "../../lib/pdvAtalhosLayout";
 import PdvDesconto from "./PdvDesconto";
 import PdvAcrescimo from "./PdvAcrescimo";
 import PdvNovaVenda from "./PdvNovaVenda";
@@ -212,6 +213,9 @@ export default function CashierPdv({
   // Atalho de 1 tecla configurável pelo operador pra abrir a paleta (padrão "f";
   // * /F12/Ctrl+K continuam valendo sempre). Preferência do aparelho (localStorage).
   const [atalhoFuncoes, setAtalhoFuncoes] = useState(() => lerAtalhoFuncoes());
+  // Atalhos fixos (F2–F12) remapeados pela tela "Atalhos do Caixa" (Configurações →
+  // Financeiro). Preferência do aparelho/loja (localStorage) — ver src/lib/pdvAtalhosLayout.js.
+  const [atalhosPdvPersonalizados] = useState(() => lerAtalhosPersonalizadosPdv(lojaInfo?.id));
   const [ajusteModal, setAjusteModal] = useState(null); // null | desconto | acrescimo | cupom
   const [turnoAberto, setTurnoAberto] = useState(false);
   const [ultimaNota, setUltimaNota] = useState(null); // { documentoId, numero } da última NFC-e emitida nesta sessão (função 33: reimprimir)
@@ -2054,7 +2058,11 @@ export default function CashierPdv({
         return;
       }
       const modalAberto = paletaAberta || ajusteModal || ajudaAberta || !!excluirPendente || !!modal || !!sucesso || !!autorizacaoPendente || configPdvAberta;
-      const combinacao = resolverAtalho(e, { modalAberto });
+      // Traduz a tecla pressionada para a tecla PADRÃO equivalente, segundo os
+      // overrides de "Atalhos do Caixa" — sem override, é sempre um no-op (ver
+      // teclaPadraoEquivalente). O resto desta função nunca precisa saber que a
+      // tecla foi remapeada: continua decidindo tudo pela tecla padrão de sempre.
+      const combinacao = teclaPadraoEquivalente(resolverAtalho(e, { modalAberto }), atalhosPdvPersonalizados);
       // F1–F12 nunca abrem menu/ajuda do navegador enquanto o PDV está em foco (seção 6),
       // mesmo quando um diálogo modal está aberto e a tecla em si não faz nada aqui.
       if (combinacao && atalhoBloqueiaPadraoDoNavegador(combinacao)) e.preventDefault();

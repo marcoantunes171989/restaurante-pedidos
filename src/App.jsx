@@ -204,6 +204,7 @@ const ImpressoesCozinhaAdmin = React.lazy(() => import("./pages/admin/Impressoes
 const SetorImpressorasAdmin = React.lazy(() => import("./pages/admin/SetorImpressorasAdmin"));
 const ControleAcessosAdmin = React.lazy(() => import("./pages/admin/ControleAcessosAdmin"));
 const FiscalCaixaAdmin = React.lazy(() => import("./pages/admin/FiscalCaixaAdmin"));
+const AtalhosCaixaAdmin = React.lazy(() => import("./pages/admin/AtalhosCaixaAdmin"));
 const LandingAnalyticsAdmin = React.lazy(() => import("./pages/admin/LandingAnalyticsAdmin"));
 const AtendimentoWhatsAppAdmin = React.lazy(() => import("./pages/admin/AtendimentoWhatsAppAdmin"));
 const DashboardGerencial = React.lazy(() => import("./pages/admin/DashboardGerencial"));
@@ -18807,17 +18808,32 @@ function BlocoComandoPowerShell({ comando }) {
 
 function ConfiguracoesAdmin({ lojaInfo, currentUser = null }) {
   const [taxaCfg, setTaxaCfg] = useState(() => lerConfigTaxaServico(lojaInfo?.id));
+  const [abaConfig, setAbaConfig] = useState("geral");
   function atualizarTaxa(patch) {
     setTaxaCfg((cur) => { const novo = { ...cur, ...patch }; salvarConfigTaxaServico(lojaInfo?.id, novo); return novo; });
   }
+  const ABAS_CONFIG = [["geral", "Geral"], ["financeiro", "Financeiro"]];
   return (
     <main className="space-y-5">
       <PageHeader
         icone={<IconConfig />}
         titulo="Configurações"
-        descricao="Parâmetros do caixa da empresa: taxa de serviço e limites de desconto e acréscimo."
+        descricao="Parâmetros do caixa da empresa: taxa de serviço, limites de desconto/acréscimo e atalhos do caixa."
       />
 
+      <div className="flex gap-2 border-b border-[var(--pp-border)]">
+        {ABAS_CONFIG.map(([id, label]) => (
+          <button key={id} type="button" onClick={() => setAbaConfig(id)}
+            className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold transition ${abaConfig === id ? "border-[#012E46] text-[#012E46]" : "border-transparent text-[#6B7280] hover:text-[#012E46]"}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {abaConfig === "financeiro" && <AtalhosCaixaAdmin lojaInfo={lojaInfo} />}
+
+      {abaConfig === "geral" && (
+        <>
       <ParametrosCaixa key={lojaInfo?.id ?? "sem-loja"} supabase={supabase} lojaId={lojaInfo?.id ?? null} semBanco={(
         <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
           <h3 className="text-base font-semibold text-[var(--pp-text)]">Taxa de serviço</h3>
@@ -18935,6 +18951,8 @@ function ConfiguracoesAdmin({ lojaInfo, currentUser = null }) {
           <h4 className="mt-5 text-sm font-semibold text-[var(--pp-text)]">Para desfazer</h4>
           <BlocoComandoPowerShell comando={COMANDO_REMOVER_TAREFA_QZ} />
         </div>
+      )}
+        </>
       )}
     </main>
   );
