@@ -28,7 +28,10 @@ export const ATALHOS_FIXOS = [
 /** Combinações com modificador citadas na seção 6, fora do rodapé (atalhos "de mão", não botões). */
 export const ATALHOS_MODIFICADOS = [
   { combinacao: "Del", rotulo: "Cancelar item (com senha)" },
-  { combinacao: "*", rotulo: "Alterar quantidade" },
+  // Achado testando em homologação: * nunca alterou quantidade nenhuma — abre a paleta de
+  // funções, exatamente como Ctrl+K (ver teclaAbrePaleta em pdvFuncoes.js). "Alterar
+  // quantidade" de verdade é o +/− no item em foco (ver "Del"/seleção de item acima).
+  { combinacao: "*", rotulo: "Abre a paleta de funções (mesmo que Ctrl+K)" },
   // Achado testando em homologação: o PDV nunca teve observação POR ITEM editável
   // (só a nota geral da conta/mesa) — ligado nela, não num recurso por item.
   { combinacao: "ctrl+o", rotulo: "Observação da conta (mesa)" },
