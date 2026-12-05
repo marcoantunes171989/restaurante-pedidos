@@ -97,6 +97,7 @@ import {
   htmlConferenciaMesa,
   htmlCupomClienteSimplificado,
   htmlPreConta,
+  htmlPreContaPorParte,
   imprimirComprovanteConvenio,
   imprimirPedidosProducaoPorSetor,
   montarCtxConta,
@@ -1534,7 +1535,28 @@ export default function CashierPdv({
       return;
     }
     const ctx = ctxCupomConta();
-    setPreContaPreview({ titulo: `Pré-conta · ${ctx.mesa || ctx.comanda}`, corpoHtml: htmlPreConta(ctx), mesa: contaSel.mesa, total: ctx.total });
+    setPreContaPreview({ titulo: `Pré-conta · ${ctx.mesa || ctx.comanda}`, corpoHtml: htmlPreConta(ctx), mesa: contaSel.mesa, total: ctx.total, acaoAuditoria: "imprimir_pre_conta" });
+  }
+
+  /**
+   * Pré-conta de UMA PARTE da divisão (achado testando "Dividir a conta" em
+   * homologação: o botão existia mas sempre avisava "ainda não disponível").
+   * Cada modo de divisão calcula seu próprio valor em PdvReceberDividido —
+   * aqui só monta o cupom com o que a tela já calculou (dadosParteAtual).
+   */
+  function imprimirPreContaPorParte(parte) {
+    if (!contaSel || !(parte?.valor > 0)) {
+      notify("error", "Escolha a parte ou preencha o valor antes de imprimir a pré-conta.");
+      return;
+    }
+    const ctx = ctxCupomConta();
+    setPreContaPreview({
+      titulo: `Pré-conta · parte · ${ctx.mesa || ctx.comanda}`,
+      corpoHtml: htmlPreContaPorParte({ ...ctx, parte }),
+      mesa: contaSel.mesa,
+      total: parte.valor,
+      acaoAuditoria: "imprimir_pre_conta_por_parte",
+    });
   }
   function confirmarImpressaoPreConta() {
     if (!preContaPreview) return;
@@ -1543,7 +1565,7 @@ export default function CashierPdv({
       notify("error", "Permita pop-ups para imprimir a pré-conta na impressora de cupom.");
       return;
     }
-    auditar("imprimir_pre_conta", "comanda", null, { mesa: preContaPreview.mesa, total: preContaPreview.total });
+    auditar(preContaPreview.acaoAuditoria || "imprimir_pre_conta", "comanda", null, { mesa: preContaPreview.mesa, total: preContaPreview.total });
     setPreContaPreview(null);
   }
 
@@ -2794,7 +2816,7 @@ export default function CashierPdv({
             notify("success", `${forma} · ${formatCurrency(valor)} recebido.`);
           }}
           onEstornarPagamento={(id) => pedirEstornoPagamento(id)}
-          onImprimirPreContaPorParte={() => notify("error", "Pré-conta por parte ainda não está disponível — use Pré-conta (F10) pra conta inteira.")}
+          onImprimirPreContaPorParte={imprimirPreContaPorParte}
           onEmitirUmaNfcePorParte={() => notify("error", "Emitir uma NFC-e por parte ainda não está disponível — a conta fecha numa nota só, no F12/Fechar.")}
           onDeixarParteEmAberto={() => { setModal(null); notify("success", "Parte paga; o restante continua na mesa. Feche normalmente quando quitar tudo."); }}
           onFechar={() => setModal(null)}

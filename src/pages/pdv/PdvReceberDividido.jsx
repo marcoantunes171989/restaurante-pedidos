@@ -127,6 +127,22 @@ export default function PdvReceberDividido({
   const valorRecebido = Number(valorRecebidoTxt || 0) / 100;
   const troco = Math.max(0, Math.round((valorRecebido - valorAReceber) * 100) / 100);
 
+  /**
+   * Descreve a parte sendo trabalhada agora, pro cupom "Pré-conta por parte"
+   * (achado testando a tela de dividir conta em homologação: o botão existia
+   * mas sempre dizia "ainda não disponível" — cada modo de divisão aqui tem
+   * sua própria forma de calcular o valor, então o cupom recebe já pronto o
+   * que precisa mostrar, sem duplicar essa lógica em pdvCuponsTermicos.js).
+   */
+  function dadosParteAtual() {
+    const base = { modo, valor: valorAReceber };
+    if (modo === "partesIguais") return { ...base, numeroParte: parteAtual.numero, totalPartes: pessoas, taxaPorPessoa };
+    if (modo === "porPercentual") return { ...base, percentual };
+    if (modo === "itemCompartilhado") return { ...base, itens: itens.filter((it) => itensSelecionados.has(it.key)), pessoas };
+    if (modo === "porItens" || modo === "porPessoaLancada") return { ...base, itens: itens.filter((it) => itensSelecionados.has(it.key)) };
+    return base; // porValor — só o valor digitado mesmo
+  }
+
   function lancarPagamento() {
     if (!formaSel) return;
     const valor = valorAReceber;
@@ -325,7 +341,7 @@ export default function PdvReceberDividido({
             )}
 
             <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--pp-border)] pt-3">
-              <button type="button" onClick={onImprimirPreContaPorParte} className="h-10 rounded-lg border border-[var(--pp-border)] px-3 text-[12px] font-bold text-[var(--pp-text-body)]">
+              <button type="button" onClick={() => onImprimirPreContaPorParte?.(dadosParteAtual())} className="h-10 rounded-lg border border-[var(--pp-border)] px-3 text-[12px] font-bold text-[var(--pp-text-body)]">
                 Imprimir pré-conta por parte
               </button>
               <button type="button" onClick={onEmitirUmaNfcePorParte} className="h-10 rounded-lg border border-[var(--pp-border)] px-3 text-[12px] font-bold text-[var(--pp-text-body)]">

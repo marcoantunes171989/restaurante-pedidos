@@ -707,6 +707,52 @@ export function htmlPreConta(ctx = {}) {
   `;
 }
 
+/** Título e descrição legível de uma parte da divisão (ver PdvReceberDividido.jsx — `dadosParteAtual`). */
+function descricaoParteDividida(parte = {}) {
+  switch (parte.modo) {
+    case "partesIguais":
+      return { titulo: `PARTE ${parte.numeroParte} DE ${parte.totalPartes}`, linha: `Divisão em ${esc(parte.totalPartes)} partes iguais${parte.taxaPorPessoa === false ? " · sem taxa de serviço" : ""}` };
+    case "porPercentual":
+      return { titulo: "POR PERCENTUAL", linha: `${esc(parte.percentual)}% do total da conta` };
+    case "itemCompartilhado":
+      return { titulo: "ITEM COMPARTILHADO", linha: `Dividido entre ${esc(parte.pessoas)} pessoas` };
+    case "porPessoaLancada":
+      return { titulo: "POR PESSOA", linha: "Itens consumidos por esta pessoa" };
+    case "porItens":
+      return { titulo: "POR ITENS", linha: "Itens selecionados para esta parte" };
+    default: // porValor
+      return { titulo: "VALOR DECLARADO", linha: "Valor informado pelo cliente" };
+  }
+}
+
+// ─── 5b. Pré-conta de UMA PARTE da divisão (pedido do usuário, 04/12/2026) ──
+// Achado testando a tela "Dividir a conta": o botão "Imprimir pré-conta por
+// parte" sempre avisava que ainda não existia. Cada modo de divisão
+// (PdvReceberDividido.jsx) calcula o valor da parte à sua própria maneira —
+// o cupom só MOSTRA o que a tela já calculou, nunca refaz essa conta.
+export function htmlPreContaPorParte(ctx = {}) {
+  const { lojaInfo, mesa = "", pedidoNumero = "", operador = "", parte = {} } = ctx;
+  const { titulo, linha } = descricaoParteDividida(parte);
+  const itensDaParte = parte.itens || [];
+  return `
+    ${cabecalhoHtml(lojaInfo, ["PRÉ-CONTA · PARTE DA DIVISÃO", "NÃO É DOCUMENTO FISCAL"])}
+    <div class="row"><span>Mesa: <b>${esc(mesa || "—")}</b></span><span>PEDIDO: #${esc(pedidoNumero || "—")}</span></div>
+    <div class="row"><span>Operador: ${esc(operador || "—")}</span><span>Emissão: ${esc(new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }))}</span></div>
+    ${sep()}
+    <div class="c b">${esc(titulo)}</div>
+    <div class="c sm">${esc(linha)}</div>
+    ${sep()}
+    ${itensDaParte.length ? `
+      <div class="cols"><span class="d">DESCRIÇÃO</span><span class="t">TOTAL</span></div>
+      ${itensDaParte.map((it) => `<div class="row"><span>${esc(it.quantity)}x ${esc(it.name)}</span><span>${moeda(it.total)}</span></div>`).join("")}
+      ${sep()}
+    ` : ""}
+    <div class="row b big"><span>VALOR DESTA PARTE</span><span>${moeda(parte.valor)}</span></div>
+    <div class="box">Esta é só a pré-conta DESTA parte — não é a conta inteira.</div>
+    ${rodapeMarca()}
+  `;
+}
+
 // ─── 6. Comprovante de entrega / retirada ─────────────────────────
 export function htmlComprovanteEntregaRetirada(ctx = {}) {
   const {

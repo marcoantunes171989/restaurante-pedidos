@@ -5,6 +5,7 @@ import {
   htmlComprovanteEntregaRetirada,
   htmlCupomClienteSimplificado,
   htmlPreConta,
+  htmlPreContaPorParte,
   linhasModificadores,
   montarCtxConta,
   setorDoItemCupom,
@@ -191,6 +192,57 @@ describe("pdvCuponsTermicos", () => {
       expect(html).not.toContain("COMANDA");
       expect(html).not.toContain("ITENS DA MESA");
       expect(html).toContain("Água");
+    });
+  });
+
+  // Pré-conta de UMA parte da divisão (pedido do usuário, 04/12/2026): a tela
+  // de dividir conta (PdvReceberDividido.jsx) já calcula o valor de cada modo
+  // — o cupom só mostra o que ela manda, sem refazer a conta.
+  describe("pré-conta por parte (tela Dividir a conta)", () => {
+    const ctxBase = { lojaInfo: { nome: "Burger Station" }, mesa: "Mesa 12", pedidoNumero: "1038", operador: "Ana Souza" };
+
+    it("partes iguais: mostra o número da parte e o total de partes", () => {
+      const html = htmlPreContaPorParte({ ...ctxBase, parte: { modo: "partesIguais", numeroParte: 2, totalPartes: 4, taxaPorPessoa: true, valor: 54.21 } });
+      expect(html).toContain("PARTE 2 DE 4");
+      expect(html).toMatch(/VALOR DESTA PARTE/);
+      expect(html).toMatch(/R\$\s54,21/);
+    });
+
+    it("por percentual: mostra o percentual escolhido", () => {
+      const html = htmlPreContaPorParte({ ...ctxBase, parte: { modo: "porPercentual", percentual: 60, valor: 130.08 } });
+      expect(html).toContain("POR PERCENTUAL");
+      expect(html).toContain("60%");
+    });
+
+    it("item compartilhado: lista os itens marcados e quantas pessoas dividem", () => {
+      const html = htmlPreContaPorParte({
+        ...ctxBase,
+        parte: { modo: "itemCompartilhado", pessoas: 3, valor: 10.67, itens: [{ name: "Porção de batata", quantity: 1, total: 32 }] },
+      });
+      expect(html).toContain("ITEM COMPARTILHADO");
+      expect(html).toContain("3 pessoas");
+      expect(html).toContain("Porção de batata");
+    });
+
+    it("por itens: lista os itens selecionados dessa parte", () => {
+      const html = htmlPreContaPorParte({
+        ...ctxBase,
+        parte: { modo: "porItens", valor: 54.9, itens: [{ name: "Pizza Média Calabresa", quantity: 1, total: 54.9 }] },
+      });
+      expect(html).toContain("POR ITENS");
+      expect(html).toContain("Pizza Média Calabresa");
+    });
+
+    it("por valor: não lista itens, só o valor declarado", () => {
+      const html = htmlPreContaPorParte({ ...ctxBase, parte: { modo: "porValor", valor: 40 } });
+      expect(html).toContain("VALOR DECLARADO");
+      expect(html).not.toContain("DESCRIÇÃO");
+      expect(html).toMatch(/R\$\s40,00/);
+    });
+
+    it("deixa claro que é só a pré-conta DESTA parte, não da conta inteira", () => {
+      const html = htmlPreContaPorParte({ ...ctxBase, parte: { modo: "porValor", valor: 40 } });
+      expect(html).toMatch(/só a pré-conta DESTA parte/);
     });
   });
 });
