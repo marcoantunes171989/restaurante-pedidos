@@ -35,6 +35,7 @@ export default function PdvVendaCentro({
   enderecoEntrega = "",
   itensCancelados = [],
   ultimoItemLancado = null,
+  itemFocoKey = null,
   onTransferir,
   onJuntarMesas,
   onPreConta,
@@ -199,11 +200,12 @@ export default function PdvVendaCentro({
                 )}
                 {g.itens.map((it) => {
                   const destacado = ultimoItemLancado && it.orderId === ultimoItemLancado.orderId && it.index === ultimoItemLancado.index;
+                  const emFoco = it.key === itemFocoKey;
                   return (
                     <tr
                       key={it.key}
-                      data-testid={destacado ? "item-recem-lancado" : "linha-item"}
-                      className={`border-b border-[var(--pp-border)] align-top transition-colors ${destacado ? "bg-[var(--pp-primary-soft)]" : ""}`}
+                      data-testid={emFoco ? "linha-item-foco" : destacado ? "item-recem-lancado" : "linha-item"}
+                      className={`border-b border-[var(--pp-border)] align-top transition-colors ${emFoco ? "bg-[var(--pp-primary-soft)] ring-1 ring-inset ring-[var(--pp-primary-text)]" : destacado ? "bg-[var(--pp-primary-soft)]" : ""}`}
                     >
                       <td className="px-3 py-2 text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{it.quantity}</td>
                       <td className="px-1.5 py-2">

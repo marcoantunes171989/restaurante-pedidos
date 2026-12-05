@@ -18,17 +18,17 @@ afterEach(() => { if (root) act(() => root.unmount()); el?.remove(); root = el =
 
 const AGORA = new Date().toISOString();
 const ORDERS = [
-  { id: "P1", lojaId: 9, table: "Mesa 01", command: "C-P1", status: "delivered", paymentStatus: "open", createdAtISO: AGORA, updatedAtISO: AGORA, items: [{ productId: 1, name: "Burger", price: 50, quantity: 1 }] },
+  { id: "P1", lojaId: 9, table: "Mesa 01", command: "C-P1", status: "delivered", paymentStatus: "open", createdAtISO: AGORA, updatedAtISO: AGORA, items: [{ productId: 1, name: "Burger", price: 50, quantity: 1 }, { productId: 3, name: "Batata frita", price: 15, quantity: 1 }] },
   { id: "P2", lojaId: 9, table: "Externo", command: "D-1", status: "delivered", paymentStatus: "open", createdAtISO: AGORA, updatedAtISO: AGORA, customer: "Marco", items: [{ productId: 2, name: "Pizza", price: 40, quantity: 1 }] },
 ];
 
-async function montar({ notify, fetchMovimentosCaixa } = {}) {
+async function montar({ notify, fetchMovimentosCaixa, editarItensPedido } = {}) {
   const { default: CashierPdv } = await import("./CashierPdv.jsx");
   el = document.createElement("div"); document.body.appendChild(el);
   root = createRoot(el);
   await act(async () => root.render(<CashierPdv orders={ORDERS} formasPagamento={[]} lojaInfo={{ id: 9, nome: "Burger Station" }}
     currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={{ id: 1, valorAbertura: 500 }}
-    fetchMovimentosCaixa={fetchMovimentosCaixa || (async () => [])} notify={notify} />));
+    fetchMovimentosCaixa={fetchMovimentosCaixa || (async () => [])} editarItensPedido={editarItensPedido} notify={notify} />));
   await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
 }
 const q = (id) => el.querySelector(`[data-testid="${id}"]`);
@@ -135,5 +135,40 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
     expect(q("modal-sangria")).toBeTruthy();
     // valorAbertura 500 + venda em dinheiro 100 = 600 (R$ com espaço não separável no formatCurrency)
     expect(el.textContent).toMatch(/R\$\s*600,00/);
+  });
+
+  // Achado testando o Del em homologação: nunca existiu seleção de item por teclado —
+  // o hint do rodapé ("↑↓ seleciona o item · +/− altera quantidade · Del cancela o item")
+  // descrevia um recurso que nunca foi construído. Por decisão do usuário, implementei de
+  // verdade: ↑↓ realça uma linha, Del abre a MESMA confirmação (com PIN) que o botão já usa.
+  it("↓ realça um item e Del abre a confirmação de exclusão dele", async () => {
+    await montar();
+    const mesa = [...el.querySelectorAll("button")].find((b) => (b.getAttribute("title") || "").startsWith("Mesa 01"));
+    await act(async () => { mesa.click(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+
+    await tecla("ArrowDown");
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(q("linha-item-foco")).toBeTruthy();
+    expect(q("linha-item-foco").textContent).toContain("Burger");
+
+    await tecla("Delete");
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(document.body.textContent).toMatch(/Excluir produto\?/);
+  });
+
+  it("+ aumenta a quantidade do item em foco", async () => {
+    const editarItensPedido = vi.fn(async () => true);
+    await montar({ editarItensPedido });
+    const mesa = [...el.querySelectorAll("button")].find((b) => (b.getAttribute("title") || "").startsWith("Mesa 01"));
+    await act(async () => { mesa.click(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+
+    await tecla("ArrowDown");
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    await tecla("+");
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+
+    expect(editarItensPedido).toHaveBeenCalledWith("P1", [expect.objectContaining({ quantity: 2 }), expect.objectContaining({ name: "Batata frita" })]);
   });
 });

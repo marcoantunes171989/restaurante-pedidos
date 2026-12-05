@@ -242,6 +242,12 @@ export default function CashierPdv({
   // Último item lançado, com faixa laranja por alguns segundos (seção 3.4 da V3: "Último
   // item lançado destacado com faixa laranja").
   const [ultimoItemLancado, setUltimoItemLancado] = useState(null); // { orderId, index } | null
+  // Seleção de item por teclado (seção 3.4/6, mockup 05/12/2026): achado testando o Del
+  // em homologação — o hint do rodapé ("↑↓ seleciona o item · +/− altera quantidade · Del
+  // cancela o item") nunca tinha sido implementado, só existiam os botões de clique por
+  // linha. Guarda a `key` (mesmo formato "<orderId>-<index>" de itensParaSeparar/PdvVendaCentro);
+  // some sozinha quando o item some da lista ou a conta muda (chave deixa de bater).
+  const [itemFocoKey, setItemFocoKey] = useState(null);
   // "+Venda balcão" (comanda automática) ou "+Comanda" (operador digita), seção 3.2 da V3.
   const [comandaNovaVenda, setComandaNovaVenda] = useState("");
   const [excluirPendente, setExcluirPendente] = useState(null); // { orderId, index, name, quantity }
@@ -2206,6 +2212,35 @@ export default function CashierPdv({
         if (forma) selecionarForma(forma);
         return;
       }
+      // ↑↓/+/−/Del (seção 3.4/6, mockup 05/12/2026): seleção de item por teclado — mesmo
+      // portão de "edicaoAtiva" que já libera os botões de +/−/remover por linha
+      // (PdvVendaCentro): conta aberta, sem multiPagamento, sem comprovante emitido.
+      if (contaSel && !contaSel.multiPagamento && !produtosBloqueados && foraDeCampoDeTexto(e)) {
+        if (combinacao === "ArrowDown" || combinacao === "ArrowUp") {
+          e.preventDefault();
+          if (itensParaSeparar.length) {
+            setItemFocoKey((atual) => {
+              const i = itensParaSeparar.findIndex((it) => it.key === atual);
+              const prox = combinacao === "ArrowDown"
+                ? Math.min(itensParaSeparar.length - 1, (i < 0 ? -1 : i) + 1)
+                : Math.max(0, (i < 0 ? itensParaSeparar.length : i) - 1);
+              return itensParaSeparar[prox]?.key ?? null;
+            });
+          }
+          return;
+        }
+        const itemFoco = itensParaSeparar.find((it) => it.key === itemFocoKey);
+        if (itemFoco && (combinacao === "+" || combinacao === "-")) {
+          e.preventDefault();
+          alterarQtdItem(itemFoco.orderId, itemFoco.index, (Number(itemFoco.quantity) || 1) + (combinacao === "+" ? 1 : -1));
+          return;
+        }
+        if (itemFoco && combinacao === "del") {
+          e.preventDefault();
+          pedirExclusaoItem(itemFoco.orderId, itemFoco.index);
+          return;
+        }
+      }
       acionarAtalhoFixo(combinacao);
     }
     window.addEventListener("keydown", onKey);
@@ -2546,6 +2581,7 @@ export default function CashierPdv({
                 onIncluirProduto={!contaSel?.multiPagamento ? () => setModal("incluir") : undefined}
                 onAlterarQtd={contaSel?.multiPagamento ? undefined : alterarQtdItem}
                 onRemoverItem={contaSel?.multiPagamento ? undefined : removerItem}
+                itemFocoKey={itemFocoKey}
                 produtosBloqueados={produtosBloqueados}
                 itensCancelados={itensCanceladosPorConta[contaSel.key] || []}
                 ultimoItemLancado={ultimoItemLancado}

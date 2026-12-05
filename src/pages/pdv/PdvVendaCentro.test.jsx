@@ -75,6 +75,31 @@ describe("PdvVendaCentro — último item lançado em destaque (seção 3.4 do m
   });
 });
 
+// Achado testando o Del em homologação: o hint "↑↓ seleciona o item" nunca teve
+// realce nenhum — agora a linha com foco de teclado (CashierPdv) ganha data-testid
+// próprio, pra distinguir do destaque de "último item lançado".
+describe("PdvVendaCentro — item em foco pelo teclado (seção 3.4/6, achado testando Del)", () => {
+  const PEDIDOS = [{
+    id: "P1",
+    items: [
+      { name: "Burger", quantity: 1, price: 10 },
+      { name: "Batata", quantity: 1, price: 5 },
+    ],
+  }];
+
+  it("sem itemFocoKey, nenhuma linha tem o testid de foco", async () => {
+    await montar({ pedidos: PEDIDOS });
+    expect(q("linha-item-foco")).toBeNull();
+  });
+
+  it("com itemFocoKey apontando pro 2º item, só ele fica em foco", async () => {
+    await montar({ pedidos: PEDIDOS, itemFocoKey: "P1-1" });
+    const emFoco = el.querySelectorAll('[data-testid="linha-item-foco"]');
+    expect(emFoco.length).toBe(1);
+    expect(emFoco[0].textContent).toContain("Batata");
+  });
+});
+
 describe("PdvVendaCentro — botões de ação (Transferir/Juntar mesas/Pré-conta)", () => {
   it("Transferir e Pré-conta só aparecem quando há handler", async () => {
     await montar({});
