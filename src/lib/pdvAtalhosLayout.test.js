@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   ACOES_ATALHO_PDV, teclaAtalhoValida, lerAtalhosPersonalizadosPdv, salvarAtalhosPersonalizadosPdv,
   mapaAtalhosAtual, teclaDaAcao, acaoDaTecla, aplicarRemapeamento, teclaPadraoEquivalente,
+  ACOES_ATALHO_CTRL, teclaCtrlValida, rotuloTeclaCtrl, lerAtalhosCtrlPersonalizados, salvarAtalhosCtrlPersonalizados,
+  mapaAtalhosCtrlAtual, teclaDaAcaoCtrl, acaoDaTeclaCtrl, aplicarRemapeamentoCtrl, teclaPadraoEquivalenteCtrl,
 } from "./pdvAtalhosLayout";
 
 beforeEach(() => { localStorage.clear(); });
@@ -87,6 +89,70 @@ describe("teclaPadraoEquivalente", () => {
     const { mapa } = aplicarRemapeamento("desconto", "F9", {});
     expect(teclaPadraoEquivalente("F9", mapa)).toBe("F5"); // pressionou F9 → ação "desconto" → tecla padrão F5
     expect(teclaPadraoEquivalente("F5", mapa)).toBe("F9"); // pressionou F5 → ação "pagar" (trocada) → tecla padrão F9
+  });
+});
+
+describe("teclaCtrlValida / rotuloTeclaCtrl", () => {
+  it("aceita ctrl+<letra>, exceto ctrl+k (reservada pra paleta)", () => {
+    expect(teclaCtrlValida("ctrl+e")).toBe(true);
+    expect(teclaCtrlValida("ctrl+t")).toBe(true);
+    expect(teclaCtrlValida("ctrl+z")).toBe(true);
+    expect(teclaCtrlValida("ctrl+k")).toBe(false);
+    expect(teclaCtrlValida("ctrl+1")).toBe(false);
+    expect(teclaCtrlValida("ctrl+ee")).toBe(false);
+    expect(teclaCtrlValida("alt+e")).toBe(false);
+    expect(teclaCtrlValida("F5")).toBe(false);
+  });
+  it("rotuloTeclaCtrl mostra em maiúscula pra exibição", () => {
+    expect(rotuloTeclaCtrl("ctrl+e")).toBe("Ctrl+E");
+  });
+});
+
+describe("mapaAtalhosCtrlAtual / aplicarRemapeamentoCtrl / teclaPadraoEquivalenteCtrl", () => {
+  it("sem overrides, usa o padrão de cada ação", () => {
+    const mapa = mapaAtalhosCtrlAtual({});
+    for (const acao of ACOES_ATALHO_CTRL) expect(mapa[acao.id]).toBe(acao.teclaPadrao);
+    expect(teclaDaAcaoCtrl("estornar", {})).toBe("ctrl+e");
+    expect(acaoDaTeclaCtrl("ctrl+t", {})).toBe("taxaServico");
+  });
+
+  it("tecla livre (não usada por nenhuma das duas ações): só atribui, sem troca", () => {
+    const r = aplicarRemapeamentoCtrl("estornar", "ctrl+r", {});
+    expect(r.ok).toBe(true);
+    expect(r.mapa.estornar).toBe("ctrl+r");
+    expect(r.trocouCom).toBeNull();
+    // "taxaServico" continua com seu padrão — nunca duplicou, mas também não precisou trocar
+    expect(teclaDaAcaoCtrl("taxaServico", r.mapa)).toBe("ctrl+t");
+  });
+
+  it("tecla já usada pela outra ação do catálogo: troca (nunca duplica)", () => {
+    const r = aplicarRemapeamentoCtrl("estornar", "ctrl+t", {});
+    expect(r.ok).toBe(true);
+    expect(r.mapa.estornar).toBe("ctrl+t");
+    expect(r.mapa.taxaServico).toBe("ctrl+e");
+    expect(r.trocouCom).toEqual({ acaoId: "taxaServico", label: "Taxa de serviço", teclaRecebida: "ctrl+e" });
+  });
+
+  it("rejeita Ctrl+K e combinações fora do formato", () => {
+    expect(aplicarRemapeamentoCtrl("estornar", "ctrl+k", {})).toMatchObject({ ok: false });
+    expect(aplicarRemapeamentoCtrl("estornar", "F5", {})).toMatchObject({ ok: false });
+  });
+
+  it("teclaPadraoEquivalenteCtrl traduz a tecla pressionada; sem override, não mexe em nada", () => {
+    expect(teclaPadraoEquivalenteCtrl("ctrl+e", {})).toBe("ctrl+e");
+    expect(teclaPadraoEquivalenteCtrl("F5", {})).toBe("F5");
+    const { mapa } = aplicarRemapeamentoCtrl("estornar", "ctrl+r", {});
+    expect(teclaPadraoEquivalenteCtrl("ctrl+r", mapa)).toBe("ctrl+e");
+  });
+});
+
+describe("lerAtalhosCtrlPersonalizados / salvarAtalhosCtrlPersonalizados", () => {
+  it("salva e relê por loja, ignorando lixo/inválidos", () => {
+    salvarAtalhosCtrlPersonalizados(9, { estornar: "ctrl+r" });
+    expect(lerAtalhosCtrlPersonalizados(9)).toEqual({ estornar: "ctrl+r" });
+    expect(lerAtalhosCtrlPersonalizados(10)).toEqual({});
+    salvarAtalhosCtrlPersonalizados(11, { estornar: "ctrl+k" }); // reservada: deve ser filtrada ao reler
+    expect(lerAtalhosCtrlPersonalizados(11)).toEqual({});
   });
 });
 
