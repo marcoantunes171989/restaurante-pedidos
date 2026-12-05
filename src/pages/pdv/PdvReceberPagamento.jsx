@@ -69,7 +69,10 @@ export default function PdvReceberPagamento({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--pp-bg)]">
+    <div
+      className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--pp-bg)]"
+      onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onVoltar?.(); } }}
+    >
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 bg-[var(--pp-primary-text)] px-4 py-2.5 text-white">
         <button
           type="button"
