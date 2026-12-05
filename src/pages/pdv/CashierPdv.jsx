@@ -1117,7 +1117,7 @@ export default function CashierPdv({
       return;
     }
     if (!podeFechar) {
-      notify("error", `Ainda faltam ${formatCurrency(restanteSel)}. Registre o recebimento no teclado (OK).`);
+      notify("error", `Ainda faltam ${formatCurrency(restanteSel)}. Escolha a forma de pagamento e registre o valor.`);
       setPasso(1);
       return;
     }
