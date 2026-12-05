@@ -42,4 +42,28 @@ describe("verificarPinSupervisor", () => {
     const rpcLanca = vi.fn().mockRejectedValue(new Error("rede"));
     expect(await verificarPinSupervisor({ rpc: rpcLanca }, { lojaId: 9, pin: "1234" })).toMatchObject({ ok: false });
   });
+
+  it("PIN não cadastrado em tab_usuarios, mas cadastrado como Fiscal de Caixa (migration 276): também libera", async () => {
+    const rpc = vi.fn(async (nome) => {
+      if (nome === "app_pdv_verificar_pin_supervisor") return { data: { ok: false, code: "INVALID_PIN" }, error: null };
+      if (nome === "app_pdv_verificar_autorizador_caixa") return { data: { ok: true, autorizador: { id: 3, nome: "Ana Ferreira", cargo: "fiscal_caixa" } }, error: null };
+      throw new Error("rpc inesperada: " + nome);
+    });
+    const r = await verificarPinSupervisor({ rpc }, { lojaId: 9, pin: "9876" });
+    expect(rpc).toHaveBeenCalledWith("app_pdv_verificar_pin_supervisor", { p_loja_id: 9, p_pin: "9876" });
+    expect(rpc).toHaveBeenCalledWith("app_pdv_verificar_autorizador_caixa", { p_loja_id: 9, p_credencial: "9876", p_tipo: "pin" });
+    expect(r).toEqual({ ok: true, usuario: { id: 3, nome: "Ana Ferreira", cargo: "fiscal_caixa" } });
+  });
+
+  it("PIN errado nas duas fontes: ok false com motivo claro, sem tentar uma 3ª fonte", async () => {
+    const rpc = vi.fn(async (nome) => {
+      if (nome === "app_pdv_verificar_pin_supervisor") return { data: { ok: false, code: "INVALID_PIN" }, error: null };
+      if (nome === "app_pdv_verificar_autorizador_caixa") return { data: { ok: false, code: "INVALID_CREDENTIAL" }, error: null };
+      throw new Error("rpc inesperada: " + nome);
+    });
+    const r = await verificarPinSupervisor({ rpc }, { lojaId: 9, pin: "0000" });
+    expect(rpc).toHaveBeenCalledTimes(2);
+    expect(r.ok).toBe(false);
+    expect(r.motivo).toContain("incorreto");
+  });
 });
