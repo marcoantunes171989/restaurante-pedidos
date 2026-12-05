@@ -95,47 +95,52 @@ export async function listarImpressorasDoSistema() {
  * @param {{ larguraMm?: number }} [opcoes] larguraMm: só pra térmicas (ex.: 80) — A4/NF-e usa o padrão da impressora.
  * @returns {Promise<{ok: boolean, erro?: string}>}
  */
+/**
+ * Resolve o nome cadastrado ("Destino do driver", digitado de memória, ex.: "MP-4200 TH")
+ * pro nome EXATO que o Windows/CUPS usa (ex.: "Bematech MP-4200 TH (Cópia 1)") — `qz.print`
+ * exige o nome exato, então sem essa busca por trecho (`qz.printers.find(busca)`) ia falhar
+ * com "Cannot find printer with name" mesmo com a impressora certa instalada. Cacheada em
+ * `nomesReaisResolvidos` (ver comentário na declaração do Map): usada tanto por imprimirViaQz
+ * quanto por abrirGavetaViaQz, pra nunca resolver o mesmo nome duas vezes nesta aba.
+ */
+async function resolverNomeReal(nome) {
+  let nomeReal = nomesReaisResolvidos.get(nome);
+  if (nomeReal) return nomeReal;
+  let encontrada;
+  try {
+    encontrada = await qz.printers.find(nome);
+  } catch (e) {
+    // Erro de assinatura/certificado (QZ Tray não aceitou a confiança configurada em
+    // Configurações → QZ Tray) é bem diferente de impressora não encontrada — mostrar o
+    // motivo real aqui evita confundir com "confira o nome cadastrado" quando o problema é
+    // outro, já que o cadastro pode estar certo.
+    const msg = String(e?.message || e || "");
+    if (/sign|certificat|certificado/i.test(msg)) {
+      throw new Error(`QZ Tray recusou a assinatura do certificado (${msg}) — confira em Configurações → QZ Tray.`, { cause: e });
+    }
+    throw new Error(`Nenhuma impressora deste sistema contém "${nome}" no nome — confira o "Destino do driver" em Setor Impressoras.`, { cause: e });
+  }
+  // Em algumas versões do QZ Tray, nenhuma correspondência não dá erro: devolve lista vazia —
+  // sinal claro e definitivo de "não achei nada com esse trecho". Caindo pro próprio nome
+  // digitado (não confirmado) e cacheando isso, toda impressão seguinte na mesma aba (inclusive
+  // a térmica de 80mm) ia tentar imprimir num nome que nunca existiu no Windows/CUPS, falhando
+  // calada e sem nunca mais repetir a mensagem clara de "confira o Destino do driver". Por isso
+  // lista vazia falha aqui, sem cachear nada, e deixa o próximo clique tentar de novo.
+  if (Array.isArray(encontrada) && encontrada.length === 0) {
+    throw new Error(`Nenhuma impressora deste sistema contém "${nome}" no nome — confira o "Destino do driver" em Setor Impressoras.`);
+  }
+  nomeReal = Array.isArray(encontrada) ? (encontrada[0] || nome) : (encontrada || nome);
+  nomesReaisResolvidos.set(nome, nomeReal);
+  return nomeReal;
+}
+
 export async function imprimirViaQz(nomeImpressora, html, opcoes = {}) {
   const nome = String(nomeImpressora || "").trim();
   if (!nome) return { ok: false, erro: "QZ_SEM_IMPRESSORA" };
   const ok = await garantirConexao();
   if (!ok) return { ok: false, erro: "QZ_INDISPONIVEL" };
   try {
-    // `qz.print` exige o nome EXATO que o Windows/CUPS usa — mas o que fica cadastrado em "Destino
-    // do driver" costuma ser digitado de memória (ex.: "MP-4200 TH") e quase nunca bate 100% com o
-    // nome completo do driver instalado (ex.: "Bematech MP-4200 TH (Cópia 1)"), causando "Cannot
-    // find printer with name" mesmo com a impressora certa instalada. `qz.printers.find(busca)` faz
-    // essa busca por trecho (containing, sem diferenciar maiúsculas) no nome real do sistema — usamos
-    // o resultado dela na impressão; sem bater com nada, falha com um motivo claro pro admin corrigir
-    // o cadastro em vez de um erro genérico de impressora não encontrada.
-    let nomeReal = nomesReaisResolvidos.get(nome);
-    if (!nomeReal) {
-      let encontrada;
-      try {
-        encontrada = await qz.printers.find(nome);
-      } catch (e) {
-        // Erro de assinatura/certificado (QZ Tray não aceitou a confiança configurada em
-        // Configurações → QZ Tray) é bem diferente de impressora não encontrada — mostrar o
-        // motivo real aqui evita confundir com "confira o nome cadastrado" quando o problema é
-        // outro, já que o cadastro pode estar certo.
-        const msg = String(e?.message || e || "");
-        if (/sign|certificat|certificado/i.test(msg)) {
-          return { ok: false, erro: `QZ Tray recusou a assinatura do certificado (${msg}) — confira em Configurações → QZ Tray.` };
-        }
-        return { ok: false, erro: `Nenhuma impressora deste sistema contém "${nome}" no nome — confira o "Destino do driver" em Setor Impressoras.` };
-      }
-      // Em algumas versões do QZ Tray, nenhuma correspondência não dá erro: devolve lista vazia —
-      // sinal claro e definitivo de "não achei nada com esse trecho". Caindo pro próprio nome
-      // digitado (não confirmado) e cacheando isso, toda impressão seguinte na mesma aba (inclusive
-      // a térmica de 80mm) ia tentar imprimir num nome que nunca existiu no Windows/CUPS, falhando
-      // calada e sem nunca mais repetir a mensagem clara de "confira o Destino do driver". Por isso
-      // lista vazia falha aqui, sem cachear nada, e deixa o próximo clique tentar de novo.
-      if (Array.isArray(encontrada) && encontrada.length === 0) {
-        return { ok: false, erro: `Nenhuma impressora deste sistema contém "${nome}" no nome — confira o "Destino do driver" em Setor Impressoras.` };
-      }
-      nomeReal = Array.isArray(encontrada) ? (encontrada[0] || nome) : (encontrada || nome);
-      nomesReaisResolvidos.set(nome, nomeReal);
-    }
+    const nomeReal = await resolverNomeReal(nome);
     const config = qz.configs.create(nomeReal, opcoes.larguraMm
       ? { units: "mm", size: { width: opcoes.larguraMm } }
       : undefined);
@@ -143,5 +148,29 @@ export async function imprimirViaQz(nomeImpressora, html, opcoes = {}) {
     return { ok: true };
   } catch (e) {
     return { ok: false, erro: e?.message || "Não foi possível enviar para a impressora pelo QZ Tray." };
+  }
+}
+
+/**
+ * Abre a gaveta de dinheiro ligada (por cabo RJ11/RJ12) à impressora `nomeImpressora`,
+ * mandando o pulso ESC/POS padrão de abertura (ESC p 0 25 250 — "liga o pino 2"), o mesmo
+ * usado por praticamente toda impressora térmica com gaveta (seção 6, Ctrl+G, achado
+ * testando em homologação: o atalho não fazia nada — não existia nenhum jeito de abrir a
+ * gaveta neste projeto; por decisão do usuário, implementado de verdade via QZ Tray).
+ * Sem impressora com gaveta cabeada ou sem QZ Tray rodando, falha "limpo" como as demais
+ * funções daqui — quem chama decide a mensagem pro operador.
+ */
+export async function abrirGavetaViaQz(nomeImpressora) {
+  const nome = String(nomeImpressora || "").trim();
+  if (!nome) return { ok: false, erro: "QZ_SEM_IMPRESSORA" };
+  const ok = await garantirConexao();
+  if (!ok) return { ok: false, erro: "QZ_INDISPONIVEL" };
+  try {
+    const nomeReal = await resolverNomeReal(nome);
+    const config = qz.configs.create(nomeReal);
+    await qz.print(config, [{ type: "raw", format: "command", data: "\x1B\x70\x00\x19\xFA" }]);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, erro: e?.message || "Não foi possível abrir a gaveta pelo QZ Tray." };
   }
 }

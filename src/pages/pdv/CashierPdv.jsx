@@ -84,7 +84,7 @@ import { listarDocumentosFiscais } from "../../lib/fiscal/notasFiscais";
 import { comPrazo, guardarVendaPendente, listarVendasPendentes, marcarVendaPendente, removerVendaPendente, vendasParaAvisar } from "../../lib/fiscal/vendaPendenteNota";
 import { AvisoFiscalPdv } from "../../components/fiscal/AlertasFiscais";
 import { imprimirNotaFiscal as imprimirDanfe, abrirJanelaDeImpressao, fecharJanelaDeImpressao, fecharJanelasDeImpressao } from "../../lib/fiscal/imprimirNota";
-import { imprimirViaQz } from "../../lib/fiscal/qzTray";
+import { abrirGavetaViaQz, imprimirViaQz } from "../../lib/fiscal/qzTray";
 import AvisoNotaFiscal from "../../components/fiscal/AvisoNotaFiscal";
 import PdvEmissaoFiscalModal from "./PdvEmissaoFiscalModal";
 import { cobraTaxaServico } from "../../lib/taxaServico";
@@ -1823,6 +1823,21 @@ export default function CashierPdv({
     imprimirComprovante(dados, variante, janelas, destinos);
   }
 
+  /** Ctrl+G (seção 6): abre a gaveta de dinheiro via QZ Tray — achado testando em homologação, o
+   * atalho não fazia nada. Usa a(s) mesma(s) impressora(s) marcada(s) "Comprovante (mesa/comanda)"
+   * em Setor Impressoras (já é a impressora física do caixa), já que o projeto não tem um
+   * cadastro separado de "impressora com gaveta". Sem nenhuma configurada, avisa em vez de fingir. */
+  async function abrirGaveta() {
+    const destinos = impressorasComprovante.map((i) => i.destino).filter(Boolean);
+    if (!destinos.length) {
+      notify("error", "Nenhuma impressora de comprovante configurada em Setor Impressoras — não há como abrir a gaveta.");
+      return;
+    }
+    const resultados = await Promise.all(destinos.map((d) => abrirGavetaViaQz(d)));
+    if (resultados.some((r) => r.ok)) notify("success", "Gaveta aberta.");
+    else notify("error", resultados[0]?.erro || "Não foi possível abrir a gaveta — confira se o QZ Tray está aberto.");
+  }
+
   // ───────────────────────────────────────────────────────────────────────
   // SEÇÃO 3.4 — Grade de itens: alterar quantidade, cancelar item (exige
   // PIN de supervisor, fica riscado na grade) e incluir produto na conta.
@@ -2341,6 +2356,12 @@ export default function CashierPdv({
       case "ctrl+o":
         if (contaSel) acoesPdv.observacoes();
         break;
+      // Ctrl+G (seção 6, "Abrir gaveta"): achado testando em homologação — não existia NENHUM
+      // jeito de abrir a gaveta no projeto (nem botão, nem comando). Por decisão do usuário,
+      // implementado de verdade via QZ Tray (acoesPdv.abrirGaveta já faz o aviso sem caixa aberto).
+      case "ctrl+g":
+        acoesPdv.abrirGaveta();
+        break;
       default:
         break;
     }
@@ -2385,6 +2406,7 @@ export default function CashierPdv({
     novaComanda: abrirNovaComanda,
     juntarMesas: () => notify("error", "Juntar mesas (Ctrl+J) ainda não está disponível neste PDV."),
     sangria: () => { if (caixaAberto) setSangriaModal(true); else notify("error", "Nenhum caixa aberto."); },
+    abrirGaveta: () => { if (caixaAberto) abrirGaveta(); else notify("error", "Nenhum caixa aberto."); },
     cpfNaNota: () => { if (podeFechar) setPasso(2); else notify("error", "Receba o valor total primeiro: o CPF na nota é informado no passo Fechar."); },
     nfe: () => { if (podeFechar) setPasso(2); else notify("error", "Receba o valor total primeiro: a NF-e é informada no passo Fechar."); },
     preConta: imprimirPreConta,

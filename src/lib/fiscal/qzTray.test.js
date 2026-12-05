@@ -70,6 +70,13 @@ describe("QZ Tray: indisponível (não instalado/aberto nesta máquina)", () => 
     expect(r).toEqual({ ok: false, erro: "QZ_SEM_IMPRESSORA" });
     expect(estado.connectMock).not.toHaveBeenCalled();
   });
+  it("abrirGavetaViaQz: falha limpa com motivo QZ_INDISPONIVEL, nunca lança exceção", async () => {
+    estado.connectMock.mockRejectedValue(new Error("ECONNREFUSED"));
+    const { abrirGavetaViaQz } = await import("./qzTray.js");
+    const r = await abrirGavetaViaQz("Caixa 01");
+    expect(r).toEqual({ ok: false, erro: "QZ_INDISPONIVEL" });
+    expect(estado.printMock).not.toHaveBeenCalled();
+  });
 });
 
 describe("QZ Tray: disponível (instalado e aberto)", () => {
@@ -164,5 +171,48 @@ describe("QZ Tray: disponível (instalado e aberto)", () => {
     estado.findMock.mockResolvedValue(["EPSON TM-T20", "EPSON L3250 Series"]);
     const { listarImpressorasDoSistema } = await import("./qzTray.js");
     expect(await listarImpressorasDoSistema()).toEqual(["EPSON TM-T20", "EPSON L3250 Series"]);
+  });
+});
+
+// Ctrl+G (seção 6, achado testando em homologação: o atalho não fazia nada — não existia
+// nenhum jeito de abrir a gaveta no projeto). Por decisão do usuário, implementado via o
+// pulso ESC/POS padrão, mandado pra mesma impressora já cadastrada pro comprovante.
+describe("QZ Tray: abrir gaveta (Ctrl+G)", () => {
+  it("manda o pulso ESC/POS de abertura (raw/command) pro nome real da impressora", async () => {
+    estado.connectMock.mockImplementation(async () => { estado.ativo = true; });
+    estado.findMock.mockResolvedValue("Bematech MP-4200 TH");
+    estado.printMock.mockResolvedValue(undefined);
+    const { abrirGavetaViaQz } = await import("./qzTray.js");
+    const r = await abrirGavetaViaQz("MP-4200 TH caixa");
+    expect(r).toEqual({ ok: true });
+    const [config, dados] = estado.printMock.mock.calls[0];
+    expect(config.printer).toBe("Bematech MP-4200 TH");
+    expect(dados).toEqual([{ type: "raw", format: "command", data: "\x1B\x70\x00\x19\xFA" }]);
+  });
+  it("sem nome de impressora: nem tenta conectar", async () => {
+    const { abrirGavetaViaQz } = await import("./qzTray.js");
+    const r = await abrirGavetaViaQz("");
+    expect(r).toEqual({ ok: false, erro: "QZ_SEM_IMPRESSORA" });
+    expect(estado.connectMock).not.toHaveBeenCalled();
+  });
+  it("impressora não encontrada no sistema: erro claro, nunca trava", async () => {
+    estado.ativo = true;
+    estado.findMock.mockRejectedValue(new Error('Cannot find printer with name "Gaveta Fantasma"'));
+    const { abrirGavetaViaQz } = await import("./qzTray.js");
+    const r = await abrirGavetaViaQz("Gaveta Fantasma");
+    expect(r.ok).toBe(false);
+    expect(r.erro).toMatch(/Gaveta Fantasma/);
+    expect(estado.printMock).not.toHaveBeenCalled();
+  });
+  it("mesmo nome já resolvido por imprimirViaQz antes: reusa o cache, não chama find() de novo", async () => {
+    estado.ativo = true;
+    estado.findMock.mockResolvedValue("Bematech MP-4200 TH (compartilhada)");
+    estado.printMock.mockResolvedValue(undefined);
+    const { imprimirViaQz, abrirGavetaViaQz } = await import("./qzTray.js");
+    await imprimirViaQz("Impressora compartilhada", "<p>cupom</p>");
+    estado.findMock.mockClear();
+    const r = await abrirGavetaViaQz("Impressora compartilhada");
+    expect(r).toEqual({ ok: true });
+    expect(estado.findMock).not.toHaveBeenCalled();
   });
 });

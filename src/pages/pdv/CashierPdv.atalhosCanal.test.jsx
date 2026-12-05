@@ -7,6 +7,19 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+// Ctrl+G (abrir gaveta) manda o pulso ESC/POS pelo QZ Tray — mock mínimo do pacote,
+// igual ao de qzTray.test.js, só pra confirmar que a chamada sai com os dados certos.
+const qz = { ativo: false, printMock: vi.fn(), findMock: vi.fn() };
+vi.mock("qz-tray", () => ({
+  default: {
+    websocket: { isActive: () => qz.ativo, connect: async () => { qz.ativo = true; } },
+    configs: { create: (printer) => ({ printer }) },
+    print: (...a) => qz.printMock(...a),
+    printers: { find: (...a) => qz.findMock(...a) },
+    security: { setCertificatePromise() {}, setSignaturePromise() {}, setSignatureAlgorithm() {} },
+  },
+}));
+
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 window.matchMedia = window.matchMedia || ((q) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
 globalThis.ResizeObserver = globalThis.ResizeObserver || class { observe() {} unobserve() {} disconnect() {} };
@@ -22,13 +35,14 @@ const ORDERS = [
   { id: "P2", lojaId: 9, table: "Externo", command: "D-1", status: "delivered", paymentStatus: "open", createdAtISO: AGORA, updatedAtISO: AGORA, customer: "Marco", items: [{ productId: 2, name: "Pizza", price: 40, quantity: 1 }] },
 ];
 
-async function montar({ notify, fetchMovimentosCaixa, editarItensPedido } = {}) {
+async function montar({ notify, fetchMovimentosCaixa, editarItensPedido, impressoras } = {}) {
   const { default: CashierPdv } = await import("./CashierPdv.jsx");
   el = document.createElement("div"); document.body.appendChild(el);
   root = createRoot(el);
   await act(async () => root.render(<CashierPdv orders={ORDERS} formasPagamento={[]} lojaInfo={{ id: 9, nome: "Burger Station" }}
     currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={{ id: 1, valorAbertura: 500 }}
-    fetchMovimentosCaixa={fetchMovimentosCaixa || (async () => [])} editarItensPedido={editarItensPedido} notify={notify} />));
+    fetchMovimentosCaixa={fetchMovimentosCaixa || (async () => [])} editarItensPedido={editarItensPedido}
+    impressoras={impressoras} notify={notify} />));
   await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
 }
 const q = (id) => el.querySelector(`[data-testid="${id}"]`);
@@ -170,5 +184,36 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
 
     expect(editarItensPedido).toHaveBeenCalledWith("P1", [expect.objectContaining({ quantity: 2 }), expect.objectContaining({ name: "Batata frita" })]);
+  });
+
+  // Achado testando o Ctrl+G em homologação: o atalho não fazia NADA — o projeto nunca teve
+  // nenhum jeito de abrir a gaveta (nem botão, nem comando). Por decisão do usuário,
+  // implementado de verdade via QZ Tray (pulso ESC/POS pra impressora de comprovante).
+  it("Ctrl+G sem impressora de comprovante configurada avisa claramente", async () => {
+    const notify = vi.fn();
+    await montar({ notify, impressoras: [] });
+
+    await tecla("g", { ctrlKey: true });
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+
+    expect(notify).toHaveBeenCalledWith("error", expect.stringContaining("Nenhuma impressora de comprovante"));
+  });
+
+  it("Ctrl+G com impressora de comprovante configurada manda o pulso de abrir a gaveta", async () => {
+    const notify = vi.fn();
+    qz.ativo = false;
+    qz.printMock.mockReset();
+    qz.findMock.mockReset().mockResolvedValue("Bematech MP-4200 TH");
+    qz.printMock.mockResolvedValue(undefined);
+    await montar({ notify, impressoras: [{ ativo: true, imprimeComprovante: true, impressaoAuto: true, destino: "Caixa 01" }] });
+
+    await tecla("g", { ctrlKey: true });
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+
+    expect(qz.printMock).toHaveBeenCalledTimes(1);
+    const [config, dados] = qz.printMock.mock.calls[0];
+    expect(config.printer).toBe("Bematech MP-4200 TH");
+    expect(dados).toEqual([{ type: "raw", format: "command", data: "\x1B\x70\x00\x19\xFA" }]);
+    expect(notify).toHaveBeenCalledWith("success", "Gaveta aberta.");
   });
 });
