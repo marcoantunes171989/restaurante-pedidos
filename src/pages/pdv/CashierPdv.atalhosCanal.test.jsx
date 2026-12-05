@@ -1,0 +1,67 @@
+// @vitest-environment jsdom
+// Alt+M/D/C/A/L (seção 6) — achado testando um por um em homologação: ficaram
+// "mortos" depois que a central de atendimento virou lista única
+// (PdvListaUnica.jsx), porque o filtro passou a ser estado interno do
+// componente e os atalhos só gravavam num `canal` vestigial sem leitor.
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+window.matchMedia = window.matchMedia || ((q) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+globalThis.ResizeObserver = globalThis.ResizeObserver || class { observe() {} unobserve() {} disconnect() {} };
+globalThis.IntersectionObserver = globalThis.IntersectionObserver || class { observe() {} unobserve() {} disconnect() {} };
+vi.setConfig({ testTimeout: 60000 });
+
+let root, el;
+afterEach(() => { if (root) act(() => root.unmount()); el?.remove(); root = el = null; });
+
+const AGORA = new Date().toISOString();
+const ORDERS = [
+  { id: "P1", lojaId: 9, table: "Mesa 01", command: "C-P1", status: "delivered", paymentStatus: "open", createdAtISO: AGORA, updatedAtISO: AGORA, items: [{ productId: 1, name: "Burger", price: 50, quantity: 1 }] },
+  { id: "P2", lojaId: 9, table: "Externo", command: "D-1", status: "delivered", paymentStatus: "open", createdAtISO: AGORA, updatedAtISO: AGORA, customer: "Marco", items: [{ productId: 2, name: "Pizza", price: 40, quantity: 1 }] },
+];
+
+async function montar() {
+  const { default: CashierPdv } = await import("./CashierPdv.jsx");
+  el = document.createElement("div"); document.body.appendChild(el);
+  root = createRoot(el);
+  await act(async () => root.render(<CashierPdv orders={ORDERS} formasPagamento={[]} lojaInfo={{ id: 9, nome: "Burger Station" }}
+    currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={{ id: 1 }} />));
+  await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+}
+const q = (id) => el.querySelector(`[data-testid="${id}"]`);
+const tecla = async (key, extra = {}) => act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, ...extra })); });
+const abaSelecionada = (id) => q(`lista-filtro-${id}`)?.getAttribute("aria-selected") === "true";
+
+describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homologação)", () => {
+  it("Alt+D filtra só Delivery; Alt+M volta pra Mesas", async () => {
+    await montar();
+    await tecla("d", { altKey: true });
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(abaSelecionada("delivery")).toBe(true);
+    expect(el.querySelectorAll('[data-testid="lista-unica-card"]').length).toBe(1);
+
+    await tecla("m", { altKey: true });
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(abaSelecionada("mesa")).toBe(true);
+    expect(el.querySelectorAll('[data-testid="lista-unica-card"]').length).toBe(1);
+  });
+
+  it("Alt+A volta pra Todos (não existe mais aba \"Em aberto\" separada)", async () => {
+    await montar();
+    await tecla("d", { altKey: true });
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    await tecla("a", { altKey: true });
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(abaSelecionada("todos")).toBe(true);
+    expect(el.querySelectorAll('[data-testid="lista-unica-card"]').length).toBe(2);
+  });
+
+  it("Alt+L foca a busca (não existe mais aba \"Clientes\" separada)", async () => {
+    await montar();
+    await tecla("l", { altKey: true });
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(document.activeElement).toBe(el.querySelector("#pdv-busca-global"));
+  });
+});

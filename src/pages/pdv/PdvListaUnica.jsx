@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { Plus, Search, X } from "lucide-react";
 import { mascaraTelefone } from "../../lib/masks";
 import { combinaBusca, formatCurrency, tempoAbertoISO, textoBuscaConta } from "./pdvHelpers";
@@ -34,7 +34,13 @@ function categoriaDaConta(c) {
   return "balcao";
 }
 
-export default function PdvListaUnica({
+/**
+ * Ponte imperativa para os atalhos Alt+M/D/C/A/L (seção 6 — CashierPdv.jsx):
+ * o filtro é estado interno deste componente (não tinha prop pra ser
+ * controlado de fora), então os atalhos globais ficaram sem efeito até esse
+ * `ref` existir — achado testando os 5 atalhos um por um em homologação.
+ */
+const PdvListaUnica = forwardRef(function PdvListaUnica({
   contas = [],
   busca = "",
   onBuscaChange,
@@ -47,8 +53,13 @@ export default function PdvListaUnica({
   deliveryIdsSel = [],
   onToggleDeliveryMulti,
   onSelecionarDelivery,
-}) {
+}, ref) {
   const [filtro, setFiltro] = useState("todos");
+  const buscaInputRef = useRef(null);
+  useImperativeHandle(ref, () => ({
+    irParaFiltro: (id) => setFiltro(id),
+    focarBusca: () => buscaInputRef.current?.focus(),
+  }), []);
   const categorizadas = contas.map((c) => ({ conta: c, categoria: categoriaDaConta(c) }));
   const contagens = FILTROS.reduce((acc, f) => {
     acc[f.id] = f.id === "todos" ? categorizadas.length : categorizadas.filter((x) => x.categoria === f.id).length;
@@ -85,6 +96,7 @@ export default function PdvListaUnica({
           <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" aria-hidden="true" />
           <input
             id="pdv-busca-global"
+            ref={buscaInputRef}
             value={busca}
             onChange={(e) => onBuscaChange?.(e.target.value)}
             placeholder="Mesa, comanda, nº do pedido, cliente…"
@@ -194,4 +206,6 @@ export default function PdvListaUnica({
       )}
     </section>
   );
-}
+});
+
+export default PdvListaUnica;

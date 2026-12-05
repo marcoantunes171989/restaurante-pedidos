@@ -250,6 +250,10 @@ export default function CashierPdv({
   const [deliveryMultiAtivo, setDeliveryMultiAtivo] = useState(false);
   const [deliveryIdsSel, setDeliveryIdsSel] = useState([]);
   const processandoRef = useRef(false);
+  // Ponte pros atalhos Alt+M/D/C/A/L (seção 6) — a lista única controla o filtro
+  // internamente (ver PdvListaUnica.jsx); achado testando os 5 atalhos em
+  // homologação: eles só gravavam no `canal` vestigial, sem efeito na tela.
+  const listaUnicaRef = useRef(null);
 
   const [agora, setAgora] = useState(() => new Date());
   // Vendas pagas cuja NFC-e ainda não saiu (emissão interrompida ou com falha): ficam na fila do aparelho até a nota existir.
@@ -2170,21 +2174,29 @@ export default function CashierPdv({
         if (typeof onAbrirFecharCaixa === "function") onAbrirFecharCaixa();
         else notify("error", "Fechar caixa não está disponível aqui — abra pelo painel administrativo.");
         break;
-      // Alt+M/D/C/A/L (seção 6): abas da central de atendimento, de qualquer lugar da tela.
+      // Alt+M/D/C/A/L (seção 6): filtro da lista única, de qualquer lugar da tela.
+      // Alt+A vai para "Todos" (não existe mais aba "Em aberto" separada) e Alt+L
+      // foca a busca (não existe mais aba "Clientes" — a busca já localiza por
+      // nome/telefone, ver comentário de PdvListaUnica.jsx).
       case "alt+m":
-        trocarCanal("mesa");
+        setPainelMobile("salao");
+        listaUnicaRef.current?.irParaFiltro("mesa");
         break;
       case "alt+d":
-        trocarCanal("delivery");
+        setPainelMobile("salao");
+        listaUnicaRef.current?.irParaFiltro("delivery");
         break;
       case "alt+c":
-        trocarCanal("comanda");
+        setPainelMobile("salao");
+        listaUnicaRef.current?.irParaFiltro("comanda");
         break;
       case "alt+a":
-        trocarCanal("aberto");
+        setPainelMobile("salao");
+        listaUnicaRef.current?.irParaFiltro("todos");
         break;
       case "alt+l":
-        trocarCanal("cliente");
+        setPainelMobile("salao");
+        listaUnicaRef.current?.focarBusca();
         break;
       // Ctrl+T (seção 6): liga/desliga a taxa de serviço da conta aberta.
       case "ctrl+t":
@@ -2393,6 +2405,7 @@ export default function CashierPdv({
           className={configPdv.modoBalcao ? "hidden" : `${painelMobile === "salao" ? "flex" : "hidden"} min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--pp-surface)] p-2 sm:p-2.5 md:flex md:w-[240px] md:flex-none md:p-3 lg:w-[340px]`}
         >
           <PdvListaUnica
+            ref={listaUnicaRef}
             contas={contasAbertas}
             busca={busca}
             onBuscaChange={setBusca}

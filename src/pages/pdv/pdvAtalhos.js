@@ -39,8 +39,8 @@ export const ATALHOS_MODIFICADOS = [
   { combinacao: "alt+m", rotulo: "Aba Mesas" },
   { combinacao: "alt+d", rotulo: "Aba Delivery" },
   { combinacao: "alt+c", rotulo: "Aba Comandas" },
-  { combinacao: "alt+a", rotulo: "Aba Em aberto" },
-  { combinacao: "alt+l", rotulo: "Aba Clientes" },
+  { combinacao: "alt+a", rotulo: "Aba Todos (tudo em aberto)" },
+  { combinacao: "alt+l", rotulo: "Localizar cliente (foca a busca)" },
 ];
 
 const TECLAS_F = new Set(["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"]);

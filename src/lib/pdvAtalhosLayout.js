@@ -59,8 +59,8 @@ export const ATALHOS_FIXOS_REFERENCIA = [
   { tecla: "Alt+M", label: "Canal Mesa" },
   { tecla: "Alt+D", label: "Canal Delivery" },
   { tecla: "Alt+C", label: "Canal Comanda" },
-  { tecla: "Alt+A", label: "Canal Em aberto" },
-  { tecla: "Alt+L", label: "Canal Clientes" },
+  { tecla: "Alt+A", label: "Aba Todos (tudo em aberto)" },
+  { tecla: "Alt+L", label: "Localizar cliente (foca a busca)" },
 ];
 
 export function teclaAtalhoValida(tecla) {
