@@ -29,7 +29,9 @@ export const ATALHOS_FIXOS = [
 export const ATALHOS_MODIFICADOS = [
   { combinacao: "Del", rotulo: "Cancelar item (com senha)" },
   { combinacao: "*", rotulo: "Alterar quantidade" },
-  { combinacao: "ctrl+o", rotulo: "Observação do item" },
+  // Achado testando em homologação: o PDV nunca teve observação POR ITEM editável
+  // (só a nota geral da conta/mesa) — ligado nela, não num recurso por item.
+  { combinacao: "ctrl+o", rotulo: "Observação da conta (mesa)" },
   { combinacao: "ctrl+t", rotulo: "Liga/desliga taxa de serviço" },
   { combinacao: "ctrl+x", rotulo: "Transferir itens entre mesas/comandas" },
   { combinacao: "ctrl+j", rotulo: "Juntar mesas" },

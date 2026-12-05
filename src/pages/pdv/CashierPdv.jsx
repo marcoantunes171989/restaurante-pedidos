@@ -2247,6 +2247,13 @@ export default function CashierPdv({
       case "ctrl+j":
         if (contaSel) acoesPdv.juntarMesas();
         break;
+      // Ctrl+O (seção 6, "Observação do item"): achado testando em homologação — o atalho
+      // não fazia nada, e o PDV nunca teve observação POR ITEM editável (só na hora de
+      // criar a venda). Por decisão do usuário, liga na nota da CONTA (mesa) que já existe
+      // de verdade — mais perto do atalho documentado do que deixá-lo sem nenhum efeito.
+      case "ctrl+o":
+        if (contaSel) acoesPdv.observacoes();
+        break;
       default:
         break;
     }

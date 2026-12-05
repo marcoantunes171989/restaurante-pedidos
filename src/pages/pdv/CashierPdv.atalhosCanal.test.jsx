@@ -105,4 +105,19 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
 
     expect(notify).toHaveBeenCalledWith("error", expect.stringContaining("Juntar mesas"));
   });
+
+  // Achado testando Ctrl+O em homologação: o atalho não fazia NADA — o PDV nunca
+  // teve observação por item editável, só a nota geral da conta/mesa. Por decisão
+  // do usuário, Ctrl+O abre essa nota (modal "Observações") em vez de ficar morto.
+  it("Ctrl+O com uma conta selecionada abre o modal de observações da conta", async () => {
+    await montar();
+    const mesa = [...el.querySelectorAll("button")].find((b) => (b.getAttribute("title") || "").startsWith("Mesa 01"));
+    await act(async () => { mesa.click(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+
+    await tecla("o", { ctrlKey: true });
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+
+    expect(document.body.textContent).toMatch(/Observações internas/);
+  });
 });
