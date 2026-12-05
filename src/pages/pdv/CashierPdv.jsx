@@ -24,6 +24,8 @@ import {
 } from "../../lib/pdvAtalhosLayout";
 import PdvDesconto from "./PdvDesconto";
 import PdvAcrescimo from "./PdvAcrescimo";
+import PdvSangria from "./PdvSangria";
+import { resumoDoCaixa } from "../../lib/caixaResumo";
 import PdvNovaVenda from "./PdvNovaVenda";
 import PdvCupom from "./PdvCupom";
 import PdvConfiguracoes from "./PdvConfiguracoes";
@@ -99,6 +101,7 @@ import {
   htmlPreConta,
   htmlPreContaPorParte,
   imprimirComprovanteConvenio,
+  imprimirComprovanteSangria,
   imprimirPedidosProducaoPorSetor,
   montarCtxConta,
   montarHtmlCupomTermico,
@@ -150,6 +153,8 @@ export default function CashierPdv({
   currentUser,
   caixaAberto = null,
   operadorCaixaAtual = null,
+  fetchMovimentosCaixa = null,
+  registrarMovimentoCaixa = null,
   empresasConvenio = [], // migration 258/267: razão social/CNPJ p/ o comprovante de convênio assinado
   auditar = () => {},
   conexaoOk = true,
@@ -246,6 +251,26 @@ export default function CashierPdv({
   const [autorizacaoErro, setAutorizacaoErro] = useState("");
   const [autorizacaoProcessando, setAutorizacaoProcessando] = useState(false);
   const [acaoProcessando, setAcaoProcessando] = useState(false);
+  // Sangria de caixa (F11, mockup 05/12/2026): movimentos do caixa aberto, carregados
+  // junto quando o caixa muda — mesma conta da tela de Fechamento de Caixa (caixaResumo.js).
+  const [sangriaModal, setSangriaModal] = useState(false);
+  const [movimentosCaixa, setMovimentosCaixa] = useState([]);
+  useEffect(() => {
+    let vivo = true;
+    const carregar = caixaAberto?.id && fetchMovimentosCaixa
+      ? fetchMovimentosCaixa(caixaAberto.id).catch(() => [])
+      : Promise.resolve([]);
+    carregar.then((m) => { if (vivo) setMovimentosCaixa(m || []); });
+    return () => { vivo = false; };
+  }, [caixaAberto?.id, fetchMovimentosCaixa]);
+  const resumoCaixaSangria = useMemo(() => resumoDoCaixa(movimentosCaixa, caixaAberto?.valorAbertura || 0), [movimentosCaixa, caixaAberto?.valorAbertura]);
+  const sangriasHojeMovs = useMemo(() => movimentosCaixa.filter((m) => m.tipo === "sangria"), [movimentosCaixa]);
+  const sangriasHojeUltimaHora = useMemo(() => {
+    const ultima = sangriasHojeMovs[sangriasHojeMovs.length - 1];
+    const iso = ultima?.criadoEmISO || ultima?.createdAtISO || ultima?.criadoEm || null;
+    if (!iso) return "";
+    try { return new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); } catch { return ""; }
+  }, [sangriasHojeMovs]);
   // Mobile/tablet: Conta (produtos) | Mesa | Pagar — abre em Conta (pedido em destaque).
   const [painelMobile, setPainelMobile] = useState("conta");
   // Delivery: pagar vários pedidos/comandas no mesmo fechamento.
@@ -498,6 +523,30 @@ export default function CashierPdv({
     });
   }
 
+  /** Sangria (F11): grava o movimento, reimprime o comprovante em 2 vias e atualiza o resumo do caixa. */
+  async function confirmarSangria(valor, motivo, observacao, autorizadoPor) {
+    if (!registrarMovimentoCaixa) return;
+    const dinheiroAntes = resumoCaixaSangria.esperadoEmDinheiro;
+    const descricao = [motivo, observacao].filter(Boolean).join(" — ");
+    const ok = await registrarMovimentoCaixa("sangria", valor, descricao);
+    if (!ok) return;
+    if (fetchMovimentosCaixa && caixaAberto?.id) {
+      fetchMovimentosCaixa(caixaAberto.id).then((m) => setMovimentosCaixa(m || [])).catch(() => {});
+    }
+    imprimirComprovanteSangria({
+      lojaInfo,
+      caixaNumero: caixaAberto?.id != null ? String(caixaAberto.id).slice(-2).padStart(2, "0") : "",
+      operadorNome: operadorCaixaAtual?.nome || currentUser?.name || "",
+      autorizadoPorNome: autorizadoPor?.nome || "",
+      valor,
+      motivo,
+      observacao,
+      dinheiroAntes,
+      dinheiroDepois: Math.max(0, Math.round((dinheiroAntes - valor) * 100) / 100),
+    });
+    setSangriaModal(false);
+  }
+
   /** Verifica o PIN digitado e, se válido, segue com a ação que estava pendente (desconto/acréscimo acima do limite, ou cancelar item). */
   async function confirmarAutorizacaoSupervisor(pin) {
     if (!autorizacaoPendente) return;
@@ -516,6 +565,8 @@ export default function CashierPdv({
         await confirmarExclusaoItem(r.usuario);
       } else if (autorizacaoPendente.tipo === "estornoPagamento") {
         removerPagamentoParcial(autorizacaoPendente.pagamentoId, r.usuario);
+      } else if (autorizacaoPendente.tipo === "sangria") {
+        await confirmarSangria(autorizacaoPendente.valor, autorizacaoPendente.motivo, autorizacaoPendente.observacao, r.usuario);
       }
       setAutorizacaoPendente(null);
     } finally {
@@ -2199,8 +2250,9 @@ export default function CashierPdv({
       case "F10":
         if (contaSel) imprimirPreConta();
         break;
+      // F11 (seção 6, mockup 05/12/2026): sangria de caixa — exige caixa aberto.
       case "F11":
-        notify("error", "Sangria/suprimento ainda não está disponível nesta etapa.");
+        acoesPdv.sangria();
         break;
       // F12 passa a ser "Fechar caixa" (barra superior) — encerra o turno, não a venda;
       // reaproveita o fluxo real já existente no painel administrativo (CaixaSessaoAdmin).
@@ -2297,6 +2349,7 @@ export default function CashierPdv({
     identificarCliente: () => setModal("identificar"),
     novaComanda: abrirNovaComanda,
     juntarMesas: () => notify("error", "Juntar mesas (Ctrl+J) ainda não está disponível neste PDV."),
+    sangria: () => { if (caixaAberto) setSangriaModal(true); else notify("error", "Nenhum caixa aberto."); },
     cpfNaNota: () => { if (podeFechar) setPasso(2); else notify("error", "Receba o valor total primeiro: o CPF na nota é informado no passo Fechar."); },
     nfe: () => { if (podeFechar) setPasso(2); else notify("error", "Receba o valor total primeiro: a NF-e é informada no passo Fechar."); },
     preConta: imprimirPreConta,
@@ -2913,6 +2966,19 @@ export default function CashierPdv({
           onFechar={() => setAjusteModal(null)}
         />
       )}
+      {sangriaModal && (
+        <PdvSangria
+          caixaNumero={caixaAberto?.id != null ? String(caixaAberto.id).slice(-2).padStart(2, "0") : ""}
+          operadorNome={operadorCaixaAtual?.nome || currentUser?.name || ""}
+          dinheiroNaGaveta={resumoCaixaSangria.esperadoEmDinheiro}
+          fundoCaixa={caixaAberto?.valorAbertura || 0}
+          sangriasHojeQtd={sangriasHojeMovs.length}
+          sangriasHojeTotal={resumoCaixaSangria.sangrias}
+          sangriasHojeUltimaHora={sangriasHojeUltimaHora}
+          onConfirmar={(valor, motivo, observacao) => { setAutorizacaoErro(""); setAutorizacaoPendente({ tipo: "sangria", valor, motivo, observacao }); }}
+          onFechar={() => setSangriaModal(false)}
+        />
+      )}
       {autorizacaoPendente && (
         <PdvSenhaSupervisor
           titulo="Autorização do supervisor"
@@ -2920,7 +2986,9 @@ export default function CashierPdv({
             ? "Cancelar este item exige o PIN de um supervisor."
             : autorizacaoPendente.tipo === "estornoPagamento"
               ? "Estornar este pagamento exige o PIN de um supervisor."
-              : "Valor acima do limite — exige o PIN de um supervisor."}
+              : autorizacaoPendente.tipo === "sangria"
+                ? "Sangria de caixa exige o PIN de um supervisor."
+                : "Valor acima do limite — exige o PIN de um supervisor."}
           erro={autorizacaoErro}
           processando={autorizacaoProcessando}
           onConfirmar={confirmarAutorizacaoSupervisor}

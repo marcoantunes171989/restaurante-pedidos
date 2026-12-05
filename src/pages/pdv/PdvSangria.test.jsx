@@ -1,0 +1,58 @@
+// @vitest-environment jsdom
+// Sangria de caixa (F11, mockup 05/12/2026): valor não pode passar do dinheiro na
+// gaveta, motivo é obrigatório, "Deixar só o fundo" calcula a retirada certa.
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import PdvSangria from "./PdvSangria";
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+let root, el;
+const montar = async (props) => {
+  el = document.createElement("div"); document.body.appendChild(el); root = createRoot(el);
+  await act(async () => root.render(
+    <PdvSangria caixaNumero="01" operadorNome="Ana Souza" dinheiroNaGaveta={1045.5} fundoCaixa={500} sangriasHojeQtd={1} sangriasHojeTotal={300} sangriasHojeUltimaHora="15:10" onFechar={() => {}} {...props} />
+  ));
+};
+afterEach(() => { act(() => root?.unmount()); el?.remove(); root = el = null; });
+const q = (id) => el.querySelector(`[data-testid="${id}"]`);
+const digitarValor = async (valor) => {
+  const input = q("sangria-valor");
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, valor);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+};
+
+describe("PdvSangria (F11)", () => {
+  it("mostra o dinheiro na gaveta e as sangrias de hoje", async () => {
+    await montar();
+    expect(el.textContent).toMatch(/R\$\s*1\.045,50/);
+    expect(el.textContent).toMatch(/1 · R\$\s*300,00/);
+    expect(el.textContent).toContain("última às 15:10");
+  });
+
+  it("motivo padrão já vem selecionado; confirma com valor e motivo válidos", async () => {
+    const onConfirmar = vi.fn();
+    await montar({ onConfirmar });
+    await digitarValor("60000"); // R$ 600,00 em centavos
+    await act(async () => q("sangria-confirmar").click());
+    expect(onConfirmar).toHaveBeenCalledWith(600, "Recolhimento para o cofre", "");
+  });
+
+  it("não deixa confirmar valor maior que o dinheiro na gaveta", async () => {
+    const onConfirmar = vi.fn();
+    await montar({ onConfirmar });
+    await digitarValor("999999"); // R$ 9.999,99
+    expect(q("sangria-confirmar").disabled).toBe(true);
+    await act(async () => q("sangria-confirmar").click());
+    expect(onConfirmar).not.toHaveBeenCalled();
+  });
+
+  it('"Deixar só o fundo" retira tudo acima do fundo de caixa', async () => {
+    await montar();
+    await act(async () => q("sangria-so-fundo").click());
+    // dinheiroNaGaveta 1045,50 − fundoCaixa 500 = 545,50
+    expect(q("sangria-valor").value).toBe("545,50");
+  });
+});

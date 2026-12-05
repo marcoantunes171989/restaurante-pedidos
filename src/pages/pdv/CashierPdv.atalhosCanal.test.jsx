@@ -22,12 +22,13 @@ const ORDERS = [
   { id: "P2", lojaId: 9, table: "Externo", command: "D-1", status: "delivered", paymentStatus: "open", createdAtISO: AGORA, updatedAtISO: AGORA, customer: "Marco", items: [{ productId: 2, name: "Pizza", price: 40, quantity: 1 }] },
 ];
 
-async function montar({ notify } = {}) {
+async function montar({ notify, fetchMovimentosCaixa } = {}) {
   const { default: CashierPdv } = await import("./CashierPdv.jsx");
   el = document.createElement("div"); document.body.appendChild(el);
   root = createRoot(el);
   await act(async () => root.render(<CashierPdv orders={ORDERS} formasPagamento={[]} lojaInfo={{ id: 9, nome: "Burger Station" }}
-    currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={{ id: 1 }} notify={notify} />));
+    currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={{ id: 1, valorAbertura: 500 }}
+    fetchMovimentosCaixa={fetchMovimentosCaixa || (async () => [])} notify={notify} />));
   await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
 }
 const q = (id) => el.querySelector(`[data-testid="${id}"]`);
@@ -119,5 +120,20 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
 
     expect(document.body.textContent).toMatch(/Observações internas/);
+  });
+
+  // Achado testando F11 em homologação: o atalho só mostrava "ainda não está
+  // disponível nesta etapa" — agora abre a tela de sangria de verdade, com o
+  // dinheiro na gaveta calculado a partir dos movimentos reais do caixa.
+  it("F11 com caixa aberto abre a tela de sangria com o dinheiro na gaveta certo", async () => {
+    const fetchMovimentosCaixa = async () => [{ tipo: "venda", valor: 100, descricao: "Venda Dinheiro · Mesa 01" }];
+    await montar({ fetchMovimentosCaixa });
+
+    await tecla("F11");
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+
+    expect(q("modal-sangria")).toBeTruthy();
+    // valorAbertura 500 + venda em dinheiro 100 = 600 (R$ com espaço não separável no formatCurrency)
+    expect(el.textContent).toMatch(/R\$\s*600,00/);
   });
 });

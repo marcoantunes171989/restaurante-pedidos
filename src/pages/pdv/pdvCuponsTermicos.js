@@ -871,6 +871,54 @@ export function imprimirComprovanteConvenio(ctx = {}) {
   return ok1;
 }
 
+// ─── 8. Comprovante de sangria de caixa (mockup do usuário, 05/12/2026) ──
+// 2 vias com assinatura: 1ª fica com quem retirou o dinheiro, 2ª fica no
+// caixa (assinada pelo operador e pelo supervisor que autorizou).
+export function htmlComprovanteSangria(ctx = {}) {
+  const {
+    lojaInfo,
+    via = 1,
+    caixaNumero = "",
+    operadorNome = "",
+    autorizadoPorNome = "",
+    valor = 0,
+    motivo = "",
+    observacao = "",
+    dinheiroAntes = 0,
+    dinheiroDepois = 0,
+    dataHora = new Date(),
+  } = ctx;
+  return `
+    ${cabecalhoHtml(lojaInfo, [
+      "COMPROVANTE DE SANGRIA",
+      via === 2 ? `${esc(via)}ª VIA — FICA NO CAIXA` : `${esc(via)}ª VIA`,
+    ])}
+    <div class="row"><span>Data/Hora</span><span>${esc(agoraFmt(dataHora))}</span></div>
+    ${caixaNumero ? `<div class="row"><span>Caixa</span><span class="b">${esc(caixaNumero)}</span></div>` : ""}
+    <div class="row"><span>Operador</span><span>${esc(operadorNome || "—")}</span></div>
+    ${autorizadoPorNome ? `<div class="row"><span>Autorizado por</span><span>${esc(autorizadoPorNome)}</span></div>` : ""}
+    ${sep()}
+    <div class="row"><span>Dinheiro antes</span><span>${moeda(dinheiroAntes)}</span></div>
+    <div class="row b"><span>Sangria</span><span>– ${moeda(valor)}</span></div>
+    <div class="row b"><span>Fica na gaveta</span><span>${moeda(dinheiroDepois)}</span></div>
+    ${sep()}
+    <div class="row"><span>Motivo</span><span class="b">${esc(motivo || "—")}</span></div>
+    ${observacao ? `<div class="row"><span>Observação</span><span>${esc(observacao)}</span></div>` : ""}
+    <div class="assin">
+      <div class="sm">Assinatura (operador): ___________________</div>
+      <div class="sm" style="margin-top:10px">Assinatura (supervisor): _________________</div>
+    </div>
+    ${rodapeMarca()}
+  `;
+}
+
+/** Imprime as 2 vias do comprovante de sangria (1ª quem retirou, 2ª fica no caixa). */
+export function imprimirComprovanteSangria(ctx = {}) {
+  const ok1 = abrirCupomTermico("Sangria · 1ª via", htmlComprovanteSangria({ ...ctx, via: 1 }));
+  setTimeout(() => abrirCupomTermico("Sangria · 2ª via", htmlComprovanteSangria({ ...ctx, via: 2 })), 400);
+  return ok1;
+}
+
 /** Contexto padrão a partir da conta do PDV. */
 export function montarCtxConta({
   lojaInfo,
