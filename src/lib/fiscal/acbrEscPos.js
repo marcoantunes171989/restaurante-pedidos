@@ -102,7 +102,17 @@ export function htmlParaAcbrTexto(html, { largura = LARGURA_PADRAO } = {}) {
     // Bloco genérico (div/p/h*): uma linha, com negrito/centralização preservados. O negrito do
     // PRÓPRIO elemento (não só dos filhos, já tratado em textoComTags) entra aqui, pra ".c .b"
     // no mesmo elemento (ex.: título do cupom) sair negrito E centralizado, não só centralizado.
-    if (["DIV", "P", "H1", "H2", "H3"].includes(el.tagName)) {
+    //
+    // Só vira "uma linha só" quando NENHUM filho direto é ele mesmo um bloco (div/p/h*) — ex.:
+    // ".item" (pdvCuponsTermicos.js) embrulha o nome do produto e cada modificador (+extra/
+    // -removido/Obs) em divs IRMÃS, cada uma já pensada pra ser sua própria linha no cupom.
+    // Achado validando com o emulador de impressora 80mm (06/12/2026): sem essa checagem, esses
+    // filhos saíam todos concatenados numa linha só, sem separador nenhum entre eles — ilegível
+    // na impressora de verdade. Com filho-bloco, o elemento é um embrulho transparente: desce
+    // pra cada filho virar a sua própria linha, igual já acontecia pra tags fora do vocabulário
+    // reconhecido aqui (fallback de baixo).
+    const temFilhoBloco = [...el.children].some((f) => ["DIV", "P", "H1", "H2", "H3"].includes(f.tagName));
+    if (!temFilhoBloco && ["DIV", "P", "H1", "H2", "H3"].includes(el.tagName)) {
       let linha = textoComTags(el);
       if (!linha.trim()) return;
       if (cls.contains("b")) linha = `<n>${linha}</n>`;

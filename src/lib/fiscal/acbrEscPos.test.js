@@ -48,6 +48,25 @@ describe("htmlParaAcbrTexto", () => {
     const linhas = htmlParaAcbrTexto(html, { largura: 20 }).split("\n");
     expect(linhas[1]).toBe(`Burger${" ".repeat(6)}R$ 10,00`);
   });
+  // Achado validando com o emulador de impressora 80mm (06/12/2026): um wrapper div (ex.: ".item"
+  // em pdvCuponsTermicos.js) cujos filhos são OUTRAS divs (nome do produto + cada modificador em
+  // sua própria div, ver modsHtml) saía tudo concatenado numa linha só, sem separador nenhum.
+  it("div-embrulho com filhos que também são div (ex.: item + modificadores): cada filho vira sua própria linha, não concatena", async () => {
+    const { htmlParaAcbrTexto } = await import("./acbrEscPos.js");
+    const html = `<div class="item"><div class="b">2x X-Burger</div><div class="mod">+ Bacon extra</div><div class="mod">- Sem Cebola</div><div class="mod">Obs: Bem passado</div></div>`;
+    const linhas = htmlParaAcbrTexto(html).split("\n");
+    expect(linhas).toEqual([
+      "<n>2x X-Burger</n>",
+      "+ Bacon extra",
+      "- Sem Cebola",
+      "Obs: Bem passado",
+    ]);
+  });
+  it("div-embrulho sem filho-bloco continua numa linha só (span não conta como bloco)", async () => {
+    const { htmlParaAcbrTexto } = await import("./acbrEscPos.js");
+    const html = `<div class="box">Mesa: <span class="xxl">07</span></div>`;
+    expect(htmlParaAcbrTexto(html)).toBe("Mesa: 07");
+  });
 });
 
 describe("imprimirViaAcbr / abrirGavetaViaAcbr", () => {
