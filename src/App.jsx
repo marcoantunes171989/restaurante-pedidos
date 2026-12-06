@@ -7192,9 +7192,9 @@ function EmpresaConvenioDetalhe({ empresa, resumo = RESUMO_CONVENIO_VAZIO, onSal
       </div>
       <div className="mb-5 grid gap-3 sm:grid-cols-3">
         <div><label className={lbl}>E-mail para NF-e e boleto</label><input type="email" value={f.emailNfe} onChange={(e) => set("emailNfe", e.target.value)} placeholder="financeiro@empresa.com.br" className={inp} /></div>
-        <div className="flex gap-2">
-          <div className="flex-1"><label className={lbl}>Contato financeiro</label><input value={f.contatoNome} onChange={(e) => set("contatoNome", e.target.value)} placeholder="Nome" className={inp} /></div>
-          <div className="w-28 shrink-0"><label className={lbl}>&nbsp;</label><input value={f.contatoTelefone} onChange={(e) => set("contatoTelefone", e.target.value)} placeholder="Telefone" className={inp} /></div>
+        <div className="space-y-2">
+          <div><label className={lbl}>Contato financeiro</label><input value={f.contatoNome} onChange={(e) => set("contatoNome", e.target.value)} placeholder="Nome" className={inp} /></div>
+          <input value={f.contatoTelefone} onChange={(e) => set("contatoTelefone", e.target.value)} placeholder="Telefone" className={inp} />
         </div>
         <div>
           <label className={lbl}>Natureza / CFOP padrão</label>
@@ -8004,7 +8004,32 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
               };
               const SITUACAO_LABEL = { ativo: "Ativo", perto_limite: "Perto do limite", bloqueado: "Bloqueado" };
               return (
-                <div className="overflow-x-auto">
+                <>
+                {/* Celular: cartões (a tabela de 6 colunas não cabe confortavelmente numa tela pequena) */}
+                <div className="space-y-2 sm:hidden">
+                  {linhas.map(({ c, resumoCli, situacao }) => {
+                    const pct = resumoCli.limite ? Math.min(100, (resumoCli.usadoCiclo / resumoCli.limite) * 100) : 0;
+                    const corBarra = situacao === "bloqueado" || resumoCli.usadoCiclo === 0 ? "bg-[var(--pp-border)]" : pct >= 90 ? "bg-red-600" : pct >= 70 ? "bg-[#F38525]" : "bg-[#012E46]";
+                    return (
+                      <button key={c.id} type="button" onClick={() => setClienteSelecionado(c)}
+                        className={`block w-full rounded-2xl border p-3.5 text-left transition ${clienteSelecionado?.id === c.id ? "border-[#F38525] bg-[#F38525]/[0.07]" : "border-[var(--pp-border)] bg-white"}`}>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{c.nome}</p>
+                            <p className="text-[11px] text-[var(--pp-text-muted)]">{c.documento ? `CPF ${c.documento.replace(/^(\d{3})\d{3}(\d{3})\d{2}$/, "***.$2-**")}` : "sem CPF"}{c.matriculaConvenio ? ` · ${c.matriculaConvenio}` : ""}</p>
+                          </div>
+                          <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${SITUACAO_BADGE[situacao]}`}>
+                            {situacao === "bloqueado" && c.motivoBloqueioConvenio ? `Bloqueado · ${c.motivoBloqueioConvenio}` : SITUACAO_LABEL[situacao]}
+                          </span>
+                        </div>
+                        <p className="mt-2 text-[12px] text-[var(--pp-text)]">{formatCurrency(resumoCli.usadoCiclo)} de {resumoCli.limite != null ? formatCurrency(resumoCli.limite) : "sem limite"} · {resumoCli.compras} compra{resumoCli.compras === 1 ? "" : "s"}</p>
+                        <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[var(--pp-bg)]"><div className={`h-full rounded-full ${corBarra}`} style={{ width: `${pct}%` }} /></div>
+                        <button type="button" onClick={(e) => { e.stopPropagation(); setFiltroCliente(String(c.id)); setAba("titulos"); }} className="mt-2 text-[12px] font-semibold text-[#012E46] underline hover:no-underline">ver títulos</button>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="hidden overflow-x-auto sm:block">
                   <table className="w-full min-w-[720px] text-left text-[13px]">
                     <thead><tr className="text-[11px] uppercase tracking-widest text-[var(--pp-text-muted)]">
                       <th className="px-3 py-2">Cliente</th><th className="px-3 py-2">Matrícula</th><th className="px-3 py-2">Limite / usado no ciclo</th><th className="px-3 py-2">Compras</th><th className="px-3 py-2">Situação</th><th className="px-3 py-2"></th>
@@ -8040,6 +8065,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                     </tbody>
                   </table>
                 </div>
+                </>
               );
             })()}
             <p className="mt-4 text-[11px] text-[var(--pp-text-muted)]">O limite é renovado no dia de fechamento da empresa. Cliente bloqueado não compra no convênio, mas o histórico e os títulos continuam visíveis.</p>
@@ -8075,8 +8101,8 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
           {empresas.length === 0 ? (
             <p className="rounded-2xl border border-[var(--pp-border)] bg-white p-6 text-center text-[13px] text-[var(--pp-text-muted)]">Nenhuma empresa conveniada cadastrada ainda.</p>
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white">
-              <table className="w-full text-left text-[13px]">
+            <div className="overflow-x-auto rounded-2xl border border-[var(--pp-border)] bg-white">
+              <table className="w-full min-w-[520px] text-left text-[13px]">
                 <thead><tr className="border-b border-[var(--pp-border)] bg-[var(--pp-bg)] text-[11px] uppercase tracking-widest text-[var(--pp-text-muted)]">
                   <th className="px-4 py-2.5">Empresa</th><th className="px-4 py-2.5">Usado no ciclo</th><th className="px-4 py-2.5">A receber</th><th className="px-4 py-2.5">Vencido</th>
                 </tr></thead>
