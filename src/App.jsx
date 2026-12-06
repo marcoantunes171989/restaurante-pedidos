@@ -6807,8 +6807,8 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
 function LancamentoModal({ inicial, contexto = "todos", onFechar, onSalvar, salvando }) {
   const [f, setF] = useState(() => ({ ...inicial, valor: (inicial.valor !== "" && inicial.valor != null) ? rawParaMoeda(String(Math.round(Number(inicial.valor) * 100))) : "" }));
   const set = (k, v) => setF((c) => ({ ...c, [k]: v }));
-  const inp = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60 placeholder:text-[var(--pp-text-muted)]";
-  const lbl = "mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
+  const inp = CAMPO_INPUT_CLS;
+  const lbl = CAMPO_LABEL_CLS;
   const catsSugeridas = f.tipo === "receita" ? ["Vendas", "Serviços", "Gorjetas", "Outros"] : ["Insumos", "Aluguel", "Salários", "Energia", "Água", "Marketing", "Manutenção", "Impostos", "Outros"];
   const valido = f.descricao.trim() && moedaParaNum(String(f.valor)) > 0 && f.data;
   const ehReceita = f.tipo === "receita";
@@ -6834,11 +6834,11 @@ function LancamentoModal({ inicial, contexto = "todos", onFechar, onSalvar, salv
         </div>
         <div className="grid gap-3 overflow-y-auto p-6 sm:grid-cols-2">
           <div className="sm:col-span-2"><label className={lbl}>Descrição do lançamento *</label><input autoFocus value={f.descricao} onChange={(e) => set("descricao", e.target.value)} placeholder={contaReceber ? "Ex.: Serviço prestado ou venda faturada" : contaPagar ? "Ex.: Fornecedor de insumos ou aluguel" : "Ex.: Compra de insumos ou serviço prestado"} className={inp} /></div>
-          <div><label className={lbl}>Natureza *</label><select value={f.tipo} onChange={(e) => set("tipo", e.target.value)} disabled={contexto !== "todos"} className={`${inp} disabled:cursor-not-allowed disabled:bg-[rgba(1,46,70,0.04)] disabled:text-[var(--pp-text-muted)]`}><option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
+          <div><label className={lbl}>Natureza *</label><select value={f.tipo} onChange={(e) => set("tipo", e.target.value)} disabled={contexto !== "todos"} className={`${CAMPO_SELECT_CLS} disabled:cursor-not-allowed disabled:bg-[rgba(1,46,70,0.04)] disabled:text-[var(--pp-text-muted)]`}><option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
           <div><label className={lbl}>Valor (R$) *</label><input inputMode="numeric" value={f.valor} onChange={(e) => { const { display } = handleMoeda(e); set("valor", display); }} placeholder="R$ 0,00" className={inp} /></div>
           <div><label className={lbl}>Data do lançamento *</label><input type="date" value={f.data} onChange={(e) => set("data", e.target.value)} className={inp} /></div>
           <div><label className={lbl}>Data de vencimento</label><input type="date" value={f.vencimento || ""} onChange={(e) => set("vencimento", e.target.value)} className={inp} /></div>
-          <div><label className={lbl}>Situação</label><select value={f.status} onChange={(e) => set("status", e.target.value)} className={inp}><option value="pendente">Pendente</option><option value="pago">Pago</option><option value="cancelado">Cancelado</option></select></div>
+          <div><label className={lbl}>Situação</label><select value={f.status} onChange={(e) => set("status", e.target.value)} className={CAMPO_SELECT_CLS}><option value="pendente">Pendente</option><option value="pago">Pago</option><option value="cancelado">Cancelado</option></select></div>
           <div className="sm:col-span-2">
             <label className={lbl}>Categoria</label>
             <input value={f.categoria} onChange={(e) => set("categoria", e.target.value)} placeholder={ehReceita ? "Ex.: Vendas ou Serviços" : "Ex.: Insumos ou Aluguel"} className={inp} />
@@ -10270,7 +10270,7 @@ function CardapioQrConfigAdmin({ products = [], setores = [], salvarProdutoQr = 
   const noQr = products.filter((p) => p.visivelQr !== false).length;
   const comSetor = products.filter((p) => p.setorId).length;
   const sugBebidas = products.filter(ehBebida).length;
-  const inp = "rounded-2xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60";
+  const inp = CAMPO_INPUT_CLS;
 
   return (
     <main className="space-y-5">
@@ -10319,7 +10319,7 @@ function CardapioQrConfigAdmin({ products = [], setores = [], salvarProdutoQr = 
                     </div>
                   </div>
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
-                    <select value={p.setorId ?? ""} onChange={(e) => salvarProdutoQr(p.id, { setorId: e.target.value ? Number(e.target.value) : null })} className={inp} title="Setor responsável">
+                    <select value={p.setorId ?? ""} onChange={(e) => salvarProdutoQr(p.id, { setorId: e.target.value ? Number(e.target.value) : null })} className={CAMPO_SELECT_CLS} title="Setor responsável">
                       <option value="">Sem setor</option>
                       {setoresAtivos.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
                     </select>
@@ -15164,7 +15164,7 @@ function ConfigCrmModal({ cfg, onSalvar, onFechar }) {
   useScrollLock();
   const [f, setF] = useState({ vipPedidos: cfg.vipPedidos, vipValor: cfg.vipValor, inatividadeDias: cfg.inatividadeDias });
   const num = (v, min = 1) => Math.max(min, Math.round(Number(String(v).replace(/\D/g, "")) || 0));
-  const inp = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]";
+  const inp = CAMPO_INPUT_CLS;
   return (
     <div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-6">
       <div className="flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-[2rem] border border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-[2rem]">
@@ -16509,8 +16509,8 @@ function MeuPlanoAdmin({ planoAtual, assinaturaAtual, planos = [], planoModulos 
       observacoes: form.observacoes || "",
     });
   }
-  const inp = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] placeholder:text-[var(--pp-text-muted)]";
-  const lbl = "mb-1.5 block text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
+  const inp = CAMPO_INPUT_CLS;
+  const lbl = CAMPO_LABEL_CLS;
 
   return (
     <main className="space-y-5">
@@ -16567,14 +16567,14 @@ function MeuPlanoAdmin({ planoAtual, assinaturaAtual, planos = [], planoModulos 
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
               <span className={lbl}>Plano</span>
-              <select value={form.planoId} onChange={(e) => setForm({ ...form, planoId: e.target.value ? Number(e.target.value) : "" })} className={inp}>
+              <select value={form.planoId} onChange={(e) => setForm({ ...form, planoId: e.target.value ? Number(e.target.value) : "" })} className={CAMPO_SELECT_CLS}>
                 <option value="">— Sem plano (acesso completo) —</option>
                 {planos.map((p) => <option key={p.id} value={p.id}>{p.nome}{p.precoBase != null ? ` · ${formatCurrency(p.precoBase)}/mês` : ""}</option>)}
               </select>
             </div>
             <div>
               <span className={lbl}>Status</span>
-              <select value={form.status} onChange={(e) => mudarStatus(e.target.value)} className={inp}>
+              <select value={form.status} onChange={(e) => mudarStatus(e.target.value)} className={CAMPO_SELECT_CLS}>
                 {[["active", "Ativa"], ["trial", "Período de teste"], ["overdue", "Em atraso"], ["blocked", "Bloqueada"], ["canceled", "Cancelada"]].map(([s, l]) => <option key={s} value={s}>{l}</option>)}
               </select>
             </div>
@@ -16625,10 +16625,7 @@ function MeuPlanoAdmin({ planoAtual, assinaturaAtual, planos = [], planoModulos 
               <p className="mt-1 text-sm text-[var(--pp-text-muted)]">Desde quando cada empresa usa o sistema, recorrência e próximo vencimento — filtre por data de pagamento (vencimento).</p>
             </div>
             <div className="flex flex-wrap items-end gap-2">
-              <label className="text-left"><span className="mb-1 block text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Vencimento de</span>
-                <input type="date" value={gFiltroIni} onChange={(e) => setGFiltroIni(e.target.value)} className={inp} /></label>
-              <label className="text-left"><span className="mb-1 block text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">até</span>
-                <input type="date" value={gFiltroFim} onChange={(e) => setGFiltroFim(e.target.value)} className={inp} /></label>
+              <CampoPeriodo className="contents" ini={gFiltroIni} fim={gFiltroFim} onIniChange={setGFiltroIni} onFimChange={setGFiltroFim} rotuloIni="Vencimento de" />
               {(gFiltroIni || gFiltroFim) && <button onClick={() => { setGFiltroIni(""); setGFiltroFim(""); }} className="rounded-2xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-xs font-semibold text-[var(--pp-text)] hover:bg-[rgba(1,46,70,0.04)]">Limpar</button>}
             </div>
           </div>
@@ -17168,8 +17165,8 @@ function PromocaoModal({ promocao, produtos = [], categoriasDb = [], onSalvar, o
     mostrarCardapio: promocao?.mostrarCardapio !== false, mostrarTablet: promocao?.mostrarTablet !== false, ativo: promocao?.ativo !== false,
   });
   const [addProd, setAddProd] = useState(""); // select temporário p/ adicionar produto
-  const inp = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text)] outline-none transition placeholder:text-[var(--pp-text-muted)] focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]";
-  const lbl = "mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
+  const inp = CAMPO_INPUT_CLS;
+  const lbl = CAMPO_LABEL_CLS;
   const hojeISO = new Date().toISOString().slice(0, 10);
   const horaAgora = new Date().toTimeString().slice(0, 5);
   const dataInvalida = f.dataInicio && f.dataFim && f.dataFim < f.dataInicio;
@@ -17246,7 +17243,7 @@ function PromocaoModal({ promocao, produtos = [], categoriasDb = [], onSalvar, o
           <div>
             <span className={lbl}>Produtos da oferta (opcional)</span>
             <div className="flex gap-2">
-              <select value={addProd} onChange={(e) => { adicionarProduto(e.target.value); setAddProd(""); }} className={inp}>
+              <select value={addProd} onChange={(e) => { adicionarProduto(e.target.value); setAddProd(""); }} className={CAMPO_SELECT_CLS}>
                 <option value="">{produtosDisponiveis.length ? "+ Adicionar produto…" : "Todos os produtos já adicionados"}</option>
                 {produtosDisponiveis.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
@@ -17263,7 +17260,7 @@ function PromocaoModal({ promocao, produtos = [], categoriasDb = [], onSalvar, o
           </div>
           <div>
             <span className={lbl}>Categoria vinculada (opcional)</span>
-            <select value={f.categoriaId} onChange={(e) => setF({ ...f, categoriaId: e.target.value ? Number(e.target.value) : "" })} className={inp}>
+            <select value={f.categoriaId} onChange={(e) => setF({ ...f, categoriaId: e.target.value ? Number(e.target.value) : "" })} className={CAMPO_SELECT_CLS}>
               <option value="">— Nenhuma —</option>
               {categoriasDb.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
             </select>
@@ -17400,7 +17397,7 @@ function SetoresCozinhaAdmin({ setores = [], produtos = [], orders = [], api, vi
     setConfirmar(null);
   }
 
-  const inp = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1, 46, 70,0.12)] placeholder:text-[var(--pp-text-muted)]";
+  const inp = CAMPO_INPUT_CLS;
 
   return (
     <main className="space-y-5">
@@ -17643,7 +17640,7 @@ function VincularProdutosModal({ setor, produtos = [], setores = [], onFechar, o
     await onSalvar(alteracoes);
     setSalvando(false);
   }
-  const inp = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1, 46, 70,0.12)] placeholder:text-[var(--pp-text-muted)]";
+  const inp = CAMPO_INPUT_CLS;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <button aria-label="Fechar" onClick={onFechar} className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
@@ -18403,8 +18400,8 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
 // Modal de cadastro/edição de recompensa (tema claro)
 function RecompensaModal({ recompensa, onFechar, onSalvar }) {
   const [f, setF] = useState({ nome: recompensa?.nome || "", descricao: recompensa?.descricao || "", pontosNecessarios: recompensa?.pontosNecessarios != null ? String(recompensa.pontosNecessarios) : "" });
-  const inp = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-dash-navy outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]";
-  const lbl = "mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
+  const inp = CAMPO_INPUT_CLS;
+  const lbl = CAMPO_LABEL_CLS;
   const valido = f.nome.trim().length > 0 && Number(f.pontosNecessarios) > 0;
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[rgba(33,24,20,0.4)] p-4 backdrop-blur-sm" onClick={onFechar}>
@@ -19186,7 +19183,7 @@ function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = null, onMarcarAna
     else { setOrdCol(col); setOrdDir(col === "quando" ? "desc" : "asc"); }
   }
 
-  const inp = "min-h-11 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40";
+  const inp = CAMPO_INPUT_CLS;
   const Seta = ({ col }) => (
     <span className={`ml-1 inline-block text-[9px] transition ${ordCol === col ? "text-[#012E46]" : "text-[var(--pp-text-muted)]"}`}>{ordCol === col ? (ordDir === "asc" ? "▲" : "▼") : "↕"}</span>
   );
@@ -19232,14 +19229,13 @@ function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = null, onMarcarAna
             <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
             <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por usuário, e-mail, ação, entidade, IP ou dados alterados..." className={`${inp} w-full pl-11`} />
           </div>
-          <select value={fAcao} onChange={(e) => setFAcao(e.target.value)} className={inp}><option value="todas">Todas as ações</option>{acoes.map((a) => <option key={a} value={a}>{a}</option>)}</select>
-          <select value={fEnt} onChange={(e) => setFEnt(e.target.value)} className={inp}><option value="todas">Todas as entidades</option>{entidades.map((e) => <option key={e} value={e}>{e}</option>)}</select>
-          <select value={fUser} onChange={(e) => setFUser(e.target.value)} className={inp}><option value="todos">Todos os usuários</option>{usuarios.map((u) => <option key={u} value={u}>{u}</option>)}</select>
-          <select value={fRisco} onChange={(e) => setFRisco(e.target.value)} className={inp}><option value="todos">Todos os riscos</option>{Object.entries(AUDIT_RISCO).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>
+          <select value={fAcao} onChange={(e) => setFAcao(e.target.value)} className={CAMPO_SELECT_CLS}><option value="todas">Todas as ações</option>{acoes.map((a) => <option key={a} value={a}>{a}</option>)}</select>
+          <select value={fEnt} onChange={(e) => setFEnt(e.target.value)} className={CAMPO_SELECT_CLS}><option value="todas">Todas as entidades</option>{entidades.map((e) => <option key={e} value={e}>{e}</option>)}</select>
+          <select value={fUser} onChange={(e) => setFUser(e.target.value)} className={CAMPO_SELECT_CLS}><option value="todos">Todos os usuários</option>{usuarios.map((u) => <option key={u} value={u}>{u}</option>)}</select>
+          <select value={fRisco} onChange={(e) => setFRisco(e.target.value)} className={CAMPO_SELECT_CLS}><option value="todos">Todos os riscos</option>{Object.entries(AUDIT_RISCO).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
-          <label className="flex flex-col gap-1"><span className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Data inicial</span><input type="date" value={ini} onChange={(e) => setIni(e.target.value)} className={inp} /></label>
-          <label className="flex flex-col gap-1"><span className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Data final</span><input type="date" value={fim} onChange={(e) => setFim(e.target.value)} className={inp} /></label>
+          <CampoPeriodo className="contents" ini={ini} fim={fim} onIniChange={setIni} onFimChange={setFim} rotuloIni="Data inicial" rotuloFim="Data final" />
           <button onClick={limpar} className="min-h-11 self-end rounded-xl border border-[#012E46]/20 bg-white px-5 text-sm font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.04)]">Limpar filtros</button>
         </div>
       </div>
@@ -19792,8 +19788,8 @@ function PagamentoAdmin({ formasPagamento, addFormaPagamento, toggleFormaPagamen
 // Modal de edição de forma de pagamento
 function FormaPagamentoEditModal({ forma, onSalvar, onToggle, onFechar }) {
   const [f, setF] = useState({ nome: forma.nome, tipo: forma.tipo || "outro", permiteTroco: !!forma.permiteTroco });
-  const inp = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-[var(--pp-text)] outline-none focus:border-[#012E46] placeholder:text-[var(--pp-text-muted)]";
-  const lbl = "mb-1 block text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
+  const inp = CAMPO_INPUT_CLS;
+  const lbl = CAMPO_LABEL_CLS;
   const valido = f.nome.trim().length > 0;
   const ativa = forma.active !== false;
   const alterado = f.nome.trim() !== forma.nome || f.tipo !== (forma.tipo || "outro") || f.permiteTroco !== !!forma.permiteTroco;
@@ -19821,7 +19817,7 @@ function FormaPagamentoEditModal({ forma, onSalvar, onToggle, onFechar }) {
           {/* Tipo */}
           <div>
             <span className={lbl}>Tipo</span>
-            <select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })} className={inp}>
+            <select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })} className={CAMPO_SELECT_CLS}>
               {TIPOS_PAGAMENTO.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
             </select>
           </div>
@@ -19864,8 +19860,8 @@ function FormaPagamentoEditModal({ forma, onSalvar, onToggle, onFechar }) {
 // Modal de cadastro de forma de pagamento (mesmo padrão dos demais)
 function FormaPagamentoCadastroModal({ onSalvar, onFechar }) {
   const [form, setForm] = useState({ nome: "", tipo: "outro", permiteTroco: false });
-  const inp = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-[var(--pp-text)] outline-none focus:border-[#012E46] placeholder:text-[var(--pp-text-muted)]";
-  const lbl = "mb-1 block text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
+  const inp = CAMPO_INPUT_CLS;
+  const lbl = CAMPO_LABEL_CLS;
   const valido = form.nome.trim().length > 0;
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4" onClick={onFechar}>
@@ -19886,7 +19882,7 @@ function FormaPagamentoCadastroModal({ onSalvar, onFechar }) {
           </div>
           <div>
             <span className={lbl}>Tipo</span>
-            <select value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })} className={inp}>
+            <select value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })} className={CAMPO_SELECT_CLS}>
               {TIPOS_PAGAMENTO.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
             </select>
           </div>
@@ -23684,8 +23680,8 @@ function CargoAdmin({ cargos = [], users = [], addCargo, editarCargo, toggleCarg
 // Modal de cadastro de cargo (mesmo padrão dos demais)
 function CargoCadastroModal({ onSalvar, onFechar }) {
   const [form, setForm] = useState({ nome: "", descricao: "" });
-  const inp = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-[var(--pp-text)] outline-none focus:border-[#012E46] placeholder:text-[var(--pp-text-muted)]";
-  const lbl = "mb-1.5 block text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
+  const inp = CAMPO_INPUT_CLS;
+  const lbl = CAMPO_LABEL_CLS;
   const valido = form.nome.trim().length > 0;
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4" onClick={onFechar}>
@@ -23725,8 +23721,8 @@ function CargoCadastroModal({ onSalvar, onFechar }) {
 function CargoEditModal({ cargo, onSalvar, onFechar }) {
   const [nome, setNome] = useState(cargo.nome || "");
   const [descricao, setDescricao] = useState(cargo.descricao || "");
-  const inp = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[#012E46]/10";
-  const lbl = "mb-1.5 block text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
+  const inp = CAMPO_INPUT_CLS;
+  const lbl = CAMPO_LABEL_CLS;
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4" onClick={onFechar}>
       <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-[2rem] border border-[var(--pp-border)] bg-white shadow-2xl">
@@ -23917,8 +23913,8 @@ function AccessAdmin({ accesses, accessForm, setAccessForm, addAccess, toggleAcc
 
 // Modal de cadastro de permissão de acesso (mesmo padrão dos demais)
 function PermissaoCadastroModal({ accessForm, setAccessForm, onSalvar, onFechar }) {
-  const inp = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-4 py-3 text-[var(--pp-text)] outline-none focus:border-[#012E46] placeholder:text-[var(--pp-text-muted)]";
-  const lbl = "mb-1.5 block text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
+  const inp = CAMPO_INPUT_CLS;
+  const lbl = CAMPO_LABEL_CLS;
   const valido = (accessForm.id || "").trim() && (accessForm.label || "").trim();
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" onClick={onFechar}>
@@ -24469,8 +24465,8 @@ function MesaAdmin({ mesas = [], mesasErro = "", addMesa, editarMesa, toggleMesa
 // Ícones (linha) reutilizados nos modais de mesa — visual premium, na paleta.
 const IconMesaLinha = (p) => (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><ellipse cx="12" cy="7" rx="8" ry="3" /><path d="M6 9v7M18 9v7M12 10v9" /></svg>);
 const MesaFormCampos = ({ form, setForm, onEnter }) => {
-  const inp = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1, 46, 70,0.12)] placeholder:text-[var(--pp-text-muted)]";
-  const lbl = "mb-1 block text-[11px] font-bold uppercase tracking-wide text-[var(--pp-text-muted)]";
+  const inp = CAMPO_INPUT_CLS;
+  const lbl = CAMPO_LABEL_CLS;
   return (
     <>
       <div className="grid grid-cols-2 gap-3">
