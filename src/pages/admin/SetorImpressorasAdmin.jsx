@@ -7,8 +7,9 @@ import {
   htmlTesteImpressora,
   rotuloTipoImpressora,
 } from "../../lib/impressaoCozinha";
-import { abrirCupomTermico, montarHtmlCupomTermico } from "../pdv/pdvCuponsTermicos";
-import { imprimirViaQz, listarImpressorasDoSistema } from "../../lib/fiscal/qzTray";
+import { abrirCupomTermico } from "../pdv/pdvCuponsTermicos";
+import { listarImpressorasDoSistema } from "../../lib/fiscal/qzTray";
+import { imprimirViaAcbr } from "../../lib/fiscal/acbrEscPos";
 
 // 160 cortava a observação no meio da frase, sem nenhum aviso (parecia que o
 // campo "não aceitava" a descrição) — 300 dá espaço de sobra e o contador
@@ -246,24 +247,24 @@ export default function SetorImpressorasAdmin({
     setConfirmar(null);
   }
 
-  // Tenta primeiro pelo QZ Tray (sai direto na impressora pelo nome do Destino, sem diálogo
-  // nenhum). Sem QZ instalado/aberto nesta máquina, cai no jeito de sempre (abre a janela e o
-  // Windows/CUPS pergunta qual impressora usar) — e explica o porquê, em vez de só abrir a tela.
+  // Tenta primeiro pelo ACBrMonitor (emulador de impressora não fiscal, via QZ Tray — pedido do
+  // usuário, 06/12/2026): sai direto na impressora que o ACBrMonitor já tem configurada, sem
+  // diálogo nenhum. Sem QZ Tray instalado/aberto nesta máquina (ou sem o ACBrMonitor rodando
+  // nele), cai no jeito de sempre (abre a janela e o Windows/CUPS pergunta qual impressora usar).
   async function testar(imp) {
     const titulo = `Teste — ${imp.nome || "Impressora"}`;
     const corpo = htmlTesteImpressora(imp, lojaInfo);
-    const viaQz = await imprimirViaQz(imp.destino, montarHtmlCupomTermico(titulo, corpo));
-    if (viaQz.ok) { aviso("ok", `Saiu sozinho na impressora "${imp.destino}", pelo QZ Tray — sem perguntar nada.`); return; }
-    const ok = abrirCupomTermico(titulo, corpo);
+    const viaAcbr = await imprimirViaAcbr(corpo, { destino: imp.destino });
+    if (viaAcbr.ok) { aviso("ok", `Saiu sozinho pelo ACBrMonitor, destino "${imp.destino}" — sem perguntar nada.`); return; }
+    const ok = await abrirCupomTermico(titulo, corpo);
     if (!ok) { aviso("erro", "Pop-up bloqueado. Permita pop-ups e tente de novo."); return; }
-    if (viaQz.erro === "QZ_INDISPONIVEL") {
-      aviso("ok", "Janela de impressão aberta — escolha a fila apontada no destino. (QZ Tray não está instalado/aberto nesta máquina: instale para a impressão sair sozinha, sem perguntar.)");
+    if (viaAcbr.erro === "QZ_INDISPONIVEL") {
+      aviso("ok", "Janela de impressão aberta — escolha a fila apontada no destino. (QZ Tray não está instalado/aberto nesta máquina, ou o ACBrMonitor não está rodando nele: sem isso, a impressão não sai sozinha.)");
       return;
     }
-    // QZ Tray respondeu (conectado/certificado ok) mas a impressão em si falhou — mostra o motivo
-    // de verdade (ex.: nome de impressora não encontrado), senão a falha fica "muda" e parece só
-    // um pop-up/Windows pedindo a impressora, sem pista do que corrigir em "Destino do driver".
-    aviso("erro", `QZ Tray respondeu, mas não imprimiu sozinho: ${viaQz.erro || "motivo não informado"}. Janela de impressão aberta como alternativa — escolha a fila apontada no destino.`);
+    // QZ Tray respondeu (conectado) mas o ACBrMonitor não imprimiu — mostra o motivo de verdade,
+    // senão a falha fica "muda" e parece só um pop-up/Windows pedindo a impressora.
+    aviso("erro", `QZ Tray respondeu, mas o ACBrMonitor não imprimiu sozinho: ${viaAcbr.erro || "motivo não informado"}. Janela de impressão aberta como alternativa — escolha a fila apontada no destino.`);
   }
 
   const iconeTipo = (t) => {

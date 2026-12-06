@@ -32,7 +32,7 @@ export default function EstacaoImpressaoAuto({
         // Espaça pop-ups para não serem bloqueados em sequência.
         if (i > 0) await new Promise((r) => setTimeout(r, 400));
         try {
-          const ok = imprimirFilaProducao(job, { lojaInfo });
+          const ok = await imprimirFilaProducao(job, { lojaInfo });
           if (ok) {
             await onAtualizarStatus(job.id, {
               status: "impresso",

@@ -204,21 +204,24 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
     expect(notify).toHaveBeenCalledWith("error", expect.stringContaining("Nenhuma impressora de comprovante"));
   });
 
-  it("Ctrl+G com impressora de comprovante configurada manda o pulso de abrir a gaveta", async () => {
+  // Ctrl+G agora manda o pulso pelo ACBrMonitor (emulador de impressora não fiscal, pedido do
+  // usuário 06/12/2026) em vez de um comando ESC/POS cru direto na impressora do Windows.
+  it("Ctrl+G com impressora de comprovante configurada manda o pulso de abrir a gaveta (via ACBrMonitor)", async () => {
     const notify = vi.fn();
     qz.ativo = false;
     qz.printMock.mockReset();
-    qz.findMock.mockReset().mockResolvedValue("Bematech MP-4200 TH");
     qz.printMock.mockResolvedValue(undefined);
     await montar({ notify, impressoras: [{ ativo: true, imprimeComprovante: true, impressaoAuto: true, destino: "Caixa 01" }] });
 
     await tecla("g", { ctrlKey: true });
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
 
-    expect(qz.printMock).toHaveBeenCalledTimes(1);
-    const [config, dados] = qz.printMock.mock.calls[0];
-    expect(config.printer).toBe("Bematech MP-4200 TH");
-    expect(dados).toEqual([{ type: "raw", format: "command", data: "\x1B\x70\x00\x19\xFA" }]);
+    expect(qz.printMock).toHaveBeenCalledTimes(3);
+    const [config0] = qz.printMock.mock.calls[0];
+    expect(config0.printer).toEqual({ host: "localhost", port: 3434 });
+    expect(qz.printMock.mock.calls[0][1][0].data).toBe('ESCPOS.SetPorta("Caixa 01")\r\n.\r\n');
+    expect(qz.printMock.mock.calls[1][1][0].data).toBe('ESCPOS.Ativar()\r\n.\r\n');
+    expect(qz.printMock.mock.calls[2][1][0].data).toBe('ESCPOS.Imprimir("</abre_gaveta>")\r\n.\r\n');
     expect(notify).toHaveBeenCalledWith("success", "Gaveta aberta.");
   });
 

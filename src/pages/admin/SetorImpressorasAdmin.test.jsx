@@ -7,10 +7,10 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SetorImpressorasAdmin from "./SetorImpressorasAdmin.jsx";
-import { imprimirViaQz } from "../../lib/fiscal/qzTray";
+import { imprimirViaAcbr } from "../../lib/fiscal/acbrEscPos";
 
-vi.mock("../../lib/fiscal/qzTray", () => ({ imprimirViaQz: vi.fn() }));
-beforeEach(() => { imprimirViaQz.mockReset().mockResolvedValue({ ok: false, erro: "QZ_INDISPONIVEL" }); });
+vi.mock("../../lib/fiscal/acbrEscPos", () => ({ imprimirViaAcbr: vi.fn() }));
+beforeEach(() => { imprimirViaAcbr.mockReset().mockResolvedValue({ ok: false, erro: "QZ_INDISPONIVEL" }); });
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let root, el;
@@ -94,20 +94,20 @@ describe("Setor Impressoras: cadastro e edição na mesma tela (ImpressoraFormMo
     montar();
     act(() => { botao("Cadastrar impressora").click(); });
     digitar(el.querySelector('input[placeholder="Ex.: Cozinha 80mm, Bar, Caixa"]'), "Caixa Teste");
-    await act(async () => { botao("Testar").click(); });
+    await act(async () => { botao("Testar").click(); await new Promise((r) => setTimeout(r, 20)); });
     expect(abertas.some((h) => h.includes("Caixa Teste"))).toBe(true);
     expect(notify).toHaveBeenCalledWith("success", expect.stringContaining("QZ Tray não está instalado/aberto"));
   });
-  it("com QZ Tray rodando nesta máquina: sai direto na impressora, SEM abrir janela nenhuma", async () => {
-    imprimirViaQz.mockResolvedValue({ ok: true });
+  it("com QZ Tray + ACBrMonitor rodando nesta máquina: sai direto na impressora, SEM abrir janela nenhuma", async () => {
+    imprimirViaAcbr.mockResolvedValue({ ok: true });
     const abrirJanela = vi.spyOn(window, "open");
     montar();
     act(() => { botao("Cadastrar impressora").click(); });
     digitar(el.querySelector('input[placeholder="Ex.: Cozinha 80mm, Bar, Caixa"]'), "Caixa Teste");
     digitar(el.querySelector('input[placeholder="Nome da impressora no Windows / CUPS"]'), "EPSON L3250 Series");
-    await act(async () => { botao("Testar").click(); });
-    expect(imprimirViaQz).toHaveBeenCalledWith("EPSON L3250 Series", expect.any(String));
+    await act(async () => { botao("Testar").click(); await new Promise((r) => setTimeout(r, 20)); });
+    expect(imprimirViaAcbr).toHaveBeenCalledWith(expect.any(String), { destino: "EPSON L3250 Series" });
     expect(abrirJanela).not.toHaveBeenCalled();
-    expect(notify).toHaveBeenCalledWith("success", expect.stringContaining('Saiu sozinho na impressora "EPSON L3250 Series", pelo QZ Tray'));
+    expect(notify).toHaveBeenCalledWith("success", expect.stringContaining('Saiu sozinho pelo ACBrMonitor, destino "EPSON L3250 Series"'));
   });
 });

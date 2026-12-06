@@ -11,13 +11,24 @@ globalThis.ResizeObserver = globalThis.ResizeObserver || class { observe() {} un
 globalThis.IntersectionObserver = globalThis.IntersectionObserver || class { observe() {} unobserve() {} disconnect() {} };
 vi.stubEnv("VITE_FISCAL_EMISSAO_PDV", "true");
 vi.setConfig({ testTimeout: 60000 }); // a 1ª importação do PDV completo é lenta quando a suíte roda em paralelo
+// DANFE/NFC-e (fiscal) continua pelo QZ Tray direto numa impressora por nome — fora do escopo
+// do ACBrMonitor, que é só pro cupom NÃO fiscal (pedido do usuário, 06/12/2026).
 vi.mock("../../lib/fiscal/qzTray.js", () => ({ imprimirViaQz: vi.fn().mockResolvedValue({ ok: false, erro: "QZ_INDISPONIVEL" }) }));
+// Impressão de 80mm NÃO fiscal (comprovante, pré-conta, etc.) tenta o ACBrMonitor antes da
+// janela do navegador (ver pdvCuponsTermicos.js) — mockado aqui pra sempre cair rápido no
+// fallback de janela, sem esperar uma conexão de verdade (qz-tray) que não existe no teste.
+vi.mock("../../lib/fiscal/acbrEscPos.js", () => ({
+  imprimirViaAcbr: vi.fn().mockResolvedValue({ ok: false, erro: "QZ_INDISPONIVEL" }),
+  abrirGavetaViaAcbr: vi.fn().mockResolvedValue({ ok: false, erro: "QZ_INDISPONIVEL" }),
+}));
 
 let root, el, chamadas;
 beforeEach(async () => {
   chamadas = [];
   const { imprimirViaQz } = await import("../../lib/fiscal/qzTray.js");
   imprimirViaQz.mockReset().mockResolvedValue({ ok: false, erro: "QZ_INDISPONIVEL" });
+  const { imprimirViaAcbr } = await import("../../lib/fiscal/acbrEscPos.js");
+  imprimirViaAcbr.mockReset().mockResolvedValue({ ok: false, erro: "QZ_INDISPONIVEL" });
 });
 afterEach(() => { if (root) act(() => root.unmount()); el?.remove(); root = el = null; });
 const esperar = (ms = 30) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
@@ -472,6 +483,10 @@ describe("PDV: comprovante de entrega com o endereço", () => {
     impresso = "";
     const imprimir = [...document.querySelectorAll("button")].find((b) => (b.textContent || "").trim().startsWith("Imprimir retirada / entrega"));
     await act(async () => { imprimir.click(); });
+    // abrirCupomTermico agora é assíncrono (tenta o ACBrMonitor antes de cair na janela do
+    // navegador, ver pdvCuponsTermicos.js) — sem isso, a leitura de `impresso` corre antes do
+    // fallback de janela escrever o conteúdo.
+    await esperar(50);
   }
 
   it("sem endereço na nota: imprime o informado no pedido", async () => {

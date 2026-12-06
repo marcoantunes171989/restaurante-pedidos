@@ -49,7 +49,7 @@ export default function ImpressoesCozinhaAdmin({
   async function reimprimir(job) {
     setProcessandoId(job.id);
     try {
-      const ok = imprimirFilaProducao(job, { lojaInfo });
+      const ok = await imprimirFilaProducao(job, { lojaInfo });
       if (ok) {
         await onAtualizarStatus(job.id, {
           status: job.status === "impresso" ? "reimpresso" : "impresso",

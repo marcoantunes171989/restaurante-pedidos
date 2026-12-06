@@ -15,6 +15,7 @@
  */
 
 import { cotaPorPessoa, formatCurrency } from "./pdvHelpers";
+import { imprimirViaAcbr } from "../../lib/fiscal/acbrEscPos";
 
 const MARCA = "PEDIDO PRIME";
 const SITE = "pedidoprime.com.br";
@@ -278,8 +279,16 @@ export function escreverCupomTermico(janela, tituloDoc, corpoHtml) {
   } catch { return false; } // janela fechada pelo usuário antes de a venda terminar
 }
 
-/** Abre janela de impressão térmica 80mm e dispara o print. */
-export function abrirCupomTermico(tituloDoc, corpoHtml) {
+/**
+ * Imprime um cupom de 80mm — pedido do usuário, 06/12/2026: toda impressão de 80mm passa a ir
+ * pro emulador de impressora não fiscal do ACBrMonitor (via QZ Tray, ver acbrEscPos.js), em vez
+ * de abrir direto uma janela do navegador. Sem QZ Tray instalado/aberto (ou sem o ACBrMonitor
+ * rodando nele), não tem como alcançar o ACBrMonitor — a janela do navegador continua como
+ * último recurso, exatamente como antes, pra nunca travar a venda por causa da impressora.
+ */
+export async function abrirCupomTermico(tituloDoc, corpoHtml, { destino = "" } = {}) {
+  const viaAcbr = await imprimirViaAcbr(corpoHtml, { destino }).catch((e) => ({ ok: false, erro: e?.message }));
+  if (viaAcbr.ok) return true;
   const j = window.open("", "_blank", "width=420,height=720");
   return escreverCupomTermico(j, tituloDoc, corpoHtml);
 }
@@ -865,8 +874,8 @@ export function htmlComprovanteConvenio(ctx = {}) {
 }
 
 /** Imprime as 2 vias do comprovante de convênio (1ª cliente, 2ª estabelecimento). */
-export function imprimirComprovanteConvenio(ctx = {}) {
-  const ok1 = abrirCupomTermico("Convênio · 1ª via", htmlComprovanteConvenio({ ...ctx, via: 1 }));
+export async function imprimirComprovanteConvenio(ctx = {}) {
+  const ok1 = await abrirCupomTermico("Convênio · 1ª via", htmlComprovanteConvenio({ ...ctx, via: 1 }));
   setTimeout(() => abrirCupomTermico("Convênio · 2ª via", htmlComprovanteConvenio({ ...ctx, via: 2 })), 400);
   return ok1;
 }
@@ -913,8 +922,8 @@ export function htmlComprovanteSangria(ctx = {}) {
 }
 
 /** Imprime as 2 vias do comprovante de sangria (1ª quem retirou, 2ª fica no caixa). */
-export function imprimirComprovanteSangria(ctx = {}) {
-  const ok1 = abrirCupomTermico("Sangria · 1ª via", htmlComprovanteSangria({ ...ctx, via: 1 }));
+export async function imprimirComprovanteSangria(ctx = {}) {
+  const ok1 = await abrirCupomTermico("Sangria · 1ª via", htmlComprovanteSangria({ ...ctx, via: 1 }));
   setTimeout(() => abrirCupomTermico("Sangria · 2ª via", htmlComprovanteSangria({ ...ctx, via: 2 })), 400);
   return ok1;
 }
@@ -1090,7 +1099,7 @@ export function montarHtmlRelatorioFechamento(relatorio, meta = {}) {
 }
 
 /** Imprime o relatório de fechamento (1 via, 3 assinaturas) — chamado pelo modal de prévia. */
-export function imprimirRelatorioFechamento(relatorio, meta = {}) {
+export async function imprimirRelatorioFechamento(relatorio, meta = {}) {
   return abrirCupomTermico("Fechamento de caixa", htmlRelatorioFechamentoCaixa(relatorio, meta));
 }
 
@@ -1141,11 +1150,11 @@ export function montarCtxConta({
 }
 
 /** Imprime um cupom por setor de cozinha (finalidade produção). */
-export function imprimirPedidosProducaoPorSetor(ctx = {}) {
+export async function imprimirPedidosProducaoPorSetor(ctx = {}) {
   const { itens = [], products = [], setores = [], categories = [], lojaInfo } = ctx;
   const grupos = agruparItensPorSetor(itens, products, setores, categories);
   if (!grupos.length) {
-    const ok = abrirCupomTermico("Cozinha", htmlPedidoProducao({ ...ctx, setor: "Cozinha", itens: [] }));
+    const ok = await abrirCupomTermico("Cozinha", htmlPedidoProducao({ ...ctx, setor: "Cozinha", itens: [] }));
     return ok ? 1 : 0;
   }
   let n = 0;

@@ -88,7 +88,7 @@ import { listarDocumentosFiscais } from "../../lib/fiscal/notasFiscais";
 import { comPrazo, guardarVendaPendente, listarVendasPendentes, marcarVendaPendente, removerVendaPendente, vendasParaAvisar } from "../../lib/fiscal/vendaPendenteNota";
 import { AvisoFiscalPdv } from "../../components/fiscal/AlertasFiscais";
 import { imprimirNotaFiscal as imprimirDanfe, abrirJanelaDeImpressao, fecharJanelaDeImpressao, fecharJanelasDeImpressao } from "../../lib/fiscal/imprimirNota";
-import { abrirGavetaViaQz, imprimirViaQz } from "../../lib/fiscal/qzTray";
+import { imprimirViaAcbr, abrirGavetaViaAcbr } from "../../lib/fiscal/acbrEscPos";
 import AvisoNotaFiscal from "../../components/fiscal/AvisoNotaFiscal";
 import PdvEmissaoFiscalModal from "./PdvEmissaoFiscalModal";
 import { cobraTaxaServico } from "../../lib/taxaServico";
@@ -109,7 +109,6 @@ import {
   imprimirRelatorioFechamento,
   imprimirPedidosProducaoPorSetor,
   montarCtxConta,
-  montarHtmlCupomTermico,
 } from "./pdvCuponsTermicos";
 
 function chaveObsInterna(lojaId, mesa) {
@@ -1668,9 +1667,9 @@ export default function CashierPdv({
       acaoAuditoria: "imprimir_pre_conta_por_parte",
     });
   }
-  function confirmarImpressaoPreConta() {
+  async function confirmarImpressaoPreConta() {
     if (!preContaPreview) return;
-    const ok = abrirCupomTermico(preContaPreview.titulo, preContaPreview.corpoHtml);
+    const ok = await abrirCupomTermico(preContaPreview.titulo, preContaPreview.corpoHtml);
     if (!ok) {
       notify("error", "Permita pop-ups para imprimir a pré-conta na impressora de cupom.");
       return;
@@ -1678,9 +1677,9 @@ export default function CashierPdv({
     auditar(preContaPreview.acaoAuditoria || "imprimir_pre_conta", "comanda", null, { mesa: preContaPreview.mesa, total: preContaPreview.total });
     setPreContaPreview(null);
   }
-  function confirmarImpressaoFitaFechamento() {
+  async function confirmarImpressaoFitaFechamento() {
     if (!fitaFechamentoModal) return;
-    const ok = imprimirRelatorioFechamento(fitaFechamentoModal.relatorio, fitaFechamentoModal.meta);
+    const ok = await imprimirRelatorioFechamento(fitaFechamentoModal.relatorio, fitaFechamentoModal.meta);
     if (!ok) { notify("error", "Permita pop-ups para imprimir o fechamento na impressora de cupom."); return; }
     auditar("imprimir_fechamento_caixa", "caixa", null, { codigoConferencia: fitaFechamentoModal.meta?.codigoConferencia });
     setFitaFechamentoModal(null);
@@ -1690,13 +1689,13 @@ export default function CashierPdv({
    * Conferência de mesa (modelo 4) ou comprovante de retirada/entrega (modelo 6)
    * quando a conta é externa. Bloqueia alteração dos itens já impressos.
    */
-  function emitirComprovanteMesa() {
+  async function emitirComprovanteMesa() {
     if (!contaSel || pedidosSel.length === 0) {
       notify("error", "Selecione uma conta com produtos para emitir o comprovante.");
       return;
     }
     const ctx = ctxCupomConta();
-    const ok = contaSel.externo
+    const ok = await (contaSel.externo
       ? abrirCupomTermico(
         `Retirada/Entrega · #${ctx.pedidoNumero}`,
         htmlComprovanteEntregaRetirada({
@@ -1715,7 +1714,7 @@ export default function CashierPdv({
       : abrirCupomTermico(
         `Conferência · ${ctx.mesa || ctx.comanda}`,
         htmlConferenciaMesa(ctx),
-      );
+      ));
     if (!ok) {
       notify("error", "Permita pop-ups para imprimir o comprovante na impressora de cupom.");
       return;
@@ -1730,13 +1729,13 @@ export default function CashierPdv({
   }
 
   /** Produção: um cupom por setor de cozinha (modelo 3). */
-  function imprimirCuponsCozinha() {
+  async function imprimirCuponsCozinha() {
     if (!contaSel || pedidosSel.length === 0) {
       notify("error", "Selecione uma conta com produtos para imprimir a cozinha.");
       return;
     }
     const ctx = ctxCupomConta();
-    const n = imprimirPedidosProducaoPorSetor(ctx);
+    const n = await imprimirPedidosProducaoPorSetor(ctx);
     if (!n) {
       notify("error", "Permita pop-ups para imprimir os cupons de produção.");
       return;
@@ -1854,20 +1853,23 @@ export default function CashierPdv({
     while (listaQz.length < listaJanelas.length) listaQz.push(null);
     while (listaJanelas.length < listaQz.length) listaJanelas.push(null);
 
-    const resolvidoPorQz = new Array(listaJanelas.length).fill(false);
-    const indicesQz = listaQz.map((destino, i) => (destino ? i : -1)).filter((i) => i >= 0);
-    if (indicesQz.length) {
-      const htmlQz = montarHtmlCupomTermico(titulo, html);
-      const resultados = await Promise.all(indicesQz.map((i) => imprimirViaQz(listaQz[i], htmlQz, { larguraMm: 80 })));
-      resultados.forEach((res, k) => { if (res.ok) resolvidoPorQz[indicesQz[k]] = true; });
+    // Pedido do usuário, 06/12/2026: a impressão de 80mm não vai mais pra impressora do
+    // Windows pelo nome via QZ Tray — vai pro ACBrMonitor (emulador de impressora não fiscal),
+    // que é quem fala com a impressora de verdade. `destino` (cadastro de Setor Impressoras)
+    // agora é o valor repassado pra ESCPOS.SetPorta, não mais um nome de impressora do Windows.
+    const resolvidoPorAcbr = new Array(listaJanelas.length).fill(false);
+    const indicesAcbr = listaQz.map((destino, i) => (destino ? i : -1)).filter((i) => i >= 0);
+    if (indicesAcbr.length) {
+      const resultados = await Promise.all(indicesAcbr.map((i) => imprimirViaAcbr(html, { destino: listaQz[i] })));
+      resultados.forEach((res, k) => { if (res.ok) resolvidoPorAcbr[indicesAcbr[k]] = true; });
     }
 
-    let ok = resolvidoPorQz.some(Boolean);
+    let ok = resolvidoPorAcbr.some(Boolean);
     listaJanelas.forEach((j, i) => {
-      if (resolvidoPorQz[i]) { fecharJanelaDeImpressao(j); return; }
+      if (resolvidoPorAcbr[i]) { fecharJanelaDeImpressao(j); return; }
       if (j && escreverCupomTermico(j, titulo, html)) ok = true;
     });
-    if (!listaJanelas.some(Boolean) && !indicesQz.length && abrirCupomTermico(titulo, html)) ok = true;
+    if (!listaJanelas.some(Boolean) && !indicesAcbr.length && (await abrirCupomTermico(titulo, html))) ok = true;
     if (!ok) notify("error", "Permita pop-ups para imprimir na impressora de cupom.");
   }
 
@@ -1893,7 +1895,7 @@ export default function CashierPdv({
       notify("error", "Nenhuma impressora de comprovante configurada em Setor Impressoras — não há como abrir a gaveta.");
       return;
     }
-    const resultados = await Promise.all(destinos.map((d) => abrirGavetaViaQz(d)));
+    const resultados = await Promise.all(destinos.map((d) => abrirGavetaViaAcbr({ destino: d })));
     if (resultados.some((r) => r.ok)) { notify("success", "Gaveta aberta."); return; }
     const erro = resultados[0]?.erro;
     // "QZ_INDISPONIVEL" é um código interno (ver qzTray.js) — sem ele instalado/aberto não
