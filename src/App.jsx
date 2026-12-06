@@ -7131,23 +7131,23 @@ function EmpresaConvenioDetalhe({ empresa, resumo = RESUMO_CONVENIO_VAZIO, onSal
   }
   return (
     <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-5 sm:p-6">
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <div className="mb-1 flex gap-2">
+      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="page-title text-lg font-semibold uppercase tracking-tight text-[var(--pp-text)]">
+          {f.razaoSocial.trim() || (pessoaFisica ? "Nova pessoa conveniada" : "Nova empresa conveniada")}
+          {convenioDesde && <span className="ml-2 text-[12px] font-normal normal-case text-[var(--pp-text-muted)]">Convênio desde {convenioDesde}</span>}
+        </h3>
+        {!f.id && (
+          <div className="flex gap-1.5">
             <button type="button" onClick={() => set("documentoTipo", "cnpj")}
-              className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition ${!pessoaFisica ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[#012E46]"}`}>
-              Empresa (CNPJ)
+              className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${!pessoaFisica ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}>
+              CNPJ
             </button>
             <button type="button" onClick={() => set("documentoTipo", "cpf")}
-              className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition ${pessoaFisica ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[#012E46]"}`}>
-              Pessoa física (CPF)
+              className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${pessoaFisica ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}>
+              CPF
             </button>
           </div>
-          <h3 className="page-title text-lg font-semibold uppercase tracking-tight text-[var(--pp-text)]">
-            {f.razaoSocial.trim() || (pessoaFisica ? "Nova pessoa conveniada" : "Nova empresa conveniada")}
-          </h3>
-          {convenioDesde && <p className="text-[12px] text-[var(--pp-text-muted)]">Convênio desde {convenioDesde}</p>}
-        </div>
+        )}
       </div>
 
       <p className={secao}>Dados para a NF-e</p>
@@ -7205,16 +7205,21 @@ function EmpresaConvenioDetalhe({ empresa, resumo = RESUMO_CONVENIO_VAZIO, onSal
       <p className={secao}>Regras do convênio</p>
       <div className="mb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <label className={lbl}>Vencimento</label>
-          <select value={f.condicaoVencimento} onChange={(e) => set("condicaoVencimento", e.target.value)} className={inp}>
-            {CONDICOES_VENCIMENTO_CONVENIO.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-          </select>
+          <label className={lbl}>Dia de fechamento</label>
+          <input type="number" min="1" max="28" value={f.diaFechamento} onChange={(e) => set("diaFechamento", Number(e.target.value) || 10)}
+            disabled={f.condicaoVencimento === "prazo_dias"} className={`${inp} disabled:bg-[var(--pp-bg)] disabled:text-[var(--pp-text-muted)]`} />
         </div>
-        {f.condicaoVencimento === "prazo_dias" ? (
-          <div><label className={lbl}>Prazo (dias)</label><input type="number" min="1" value={f.prazoDias} onChange={(e) => set("prazoDias", Number(e.target.value) || 30)} className={inp} /></div>
-        ) : (
-          <div><label className={lbl}>Dia de fechamento</label><input type="number" min="1" max="28" value={f.diaFechamento} onChange={(e) => set("diaFechamento", Number(e.target.value) || 10)} className={inp} /></div>
-        )}
+        <div>
+          <label className={lbl}>Vencimento</label>
+          <div className="flex gap-2">
+            <select value={f.condicaoVencimento} onChange={(e) => set("condicaoVencimento", e.target.value)} className={inp}>
+              {CONDICOES_VENCIMENTO_CONVENIO.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+            </select>
+            {f.condicaoVencimento === "prazo_dias" && (
+              <input type="number" min="1" value={f.prazoDias} onChange={(e) => set("prazoDias", Number(e.target.value) || 30)} className={`${inp} w-20 shrink-0 px-2 text-center`} />
+            )}
+          </div>
+        </div>
         <div><label className={lbl}>Limite da empresa / mês</label><input inputMode="numeric" value={f.limiteCredito ?? ""} onChange={(e) => set("limiteCredito", e.target.value.replace(/[^\d,.]/g, ""))} placeholder="Sem limite" className={inp} /></div>
         <div><label className={lbl}>Limite padrão por cliente</label><input inputMode="numeric" value={f.limiteClientePadrao ?? ""} onChange={(e) => set("limiteClientePadrao", e.target.value.replace(/[^\d,.]/g, ""))} placeholder="Sem limite" className={inp} /></div>
       </div>
@@ -7758,6 +7763,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   return (
     <main className="tema-claro-area mx-auto max-w-6xl p-4 sm:p-6">
       <div className="mb-4">
+        <p className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Financeiro</p>
         <h2 className="page-title text-xl font-semibold text-[var(--pp-text)]">Convênios</h2>
         <p className="text-[12px] text-[var(--pp-text-muted)]">Empresas que pagam depois, em um fechamento único (venda a prazo). Títulos entram automaticamente em "Contas a Receber" ao fechar a conta com a forma Convênio.</p>
       </div>
@@ -7766,7 +7772,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
       <div className="mb-4 flex flex-wrap gap-1 border-b border-[var(--pp-border)]">
         {[["empresas", "Empresas"], ["clientes", "Clientes vinculados"], ["titulos", "Títulos e fechamento"], ["relatorio", "Relatório"]].map(([v, l]) => (
           <button key={v} type="button" onClick={() => setAba(v)}
-            className={`-mb-px rounded-t-lg border-b-2 px-3 py-2 text-[13px] font-semibold transition ${aba === v ? "border-[#012E46] text-[#012E46]" : "border-transparent text-[var(--pp-text-muted)] hover:text-[#012E46]"}`}>
+            className={`-mb-px rounded-t-lg border-b-2 px-3 py-2 text-[13px] font-semibold transition ${aba === v ? "border-[#F38525] text-[#012E46]" : "border-transparent text-[var(--pp-text-muted)] hover:text-[#012E46]"}`}>
             {l}
           </button>
         ))}
@@ -7795,7 +7801,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                     const selecionada = !novaEmpresa && empresaSelecionada?.id === e.id;
                     return (
                       <button key={e.id} type="button" onClick={() => { setNovaEmpresa(null); setEmpresaSelecionada(e); }}
-                        className={`block w-full rounded-2xl border p-3.5 text-left transition ${selecionada ? "border-[#F38525] bg-[#F38525]/[0.06]" : "border-[var(--pp-border)] bg-white hover:border-[#012E46]/30"}`}>
+                        className={`block w-full rounded-2xl border p-3.5 text-left transition ${selecionada ? "border-l-4 border-l-[#F38525] border-y-[#F38525]/30 border-r-[#F38525]/30 bg-[#F38525]/[0.07]" : "border-[var(--pp-border)] bg-white hover:border-[#012E46]/30"}`}>
                         <div className="flex items-start justify-between gap-2">
                           <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{e.razaoSocial}</p>
                           <span className="shrink-0 text-[13px] font-semibold text-[#012E46]">{formatCurrency(resumo.usadoCiclo)}</span>
