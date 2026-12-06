@@ -2,10 +2,11 @@
 import { useState } from "react";
 import { ATIVIDADES_SN, normalizarIbsCbsSn, pendenciasIbsCbsSn } from "../../../lib/fiscal/ibsCbsSimples";
 import { salvarIbsCbsSn } from "../../../lib/fiscal/fiscalApi";
+import { CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS } from "../../Prime";
 
 const botao = "inline-flex min-h-10 items-center justify-center rounded-xl bg-[#012E46] px-4 py-2 text-[13px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45";
-const campo = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]";
-const rotulo = "mb-1 block text-[12px] font-semibold text-[var(--pp-text-body)]";
+const campo = CAMPO_INPUT_CLS;
+const rotulo = CAMPO_LABEL_CLS;
 const soNumeros = (v, n) => v.replace(/\D/g, "").slice(0, n);
 const percentual = (v) => v.replace(",", ".").replace(/[^0-9.]/g, "").slice(0, 8);
 
@@ -57,7 +58,7 @@ export default function IbsCbsSimplesConfig({ supabase, lojaId, config, onSalvo 
           {entrada("ibscbs-class", "cClassTrib", "cClassTrib (6 números)", (v) => soNumeros(v, 6))}
           <div className="sm:col-span-3">
             <label htmlFor="ibscbs-ativ" className={rotulo}>Atividade no Simples (cAtivSN)</label>
-            <select id="ibscbs-ativ" value={x.cAtivSN} onChange={(e) => muda("cAtivSN", e.target.value)} className={campo}>
+            <select id="ibscbs-ativ" value={x.cAtivSN} onChange={(e) => muda("cAtivSN", e.target.value)} className={CAMPO_SELECT_CLS}>
               <option value="">Escolha com o contador</option>
               {ATIVIDADES_SN.map(([v, r]) => <option key={v} value={v}>{v} — {r}</option>)}
             </select>

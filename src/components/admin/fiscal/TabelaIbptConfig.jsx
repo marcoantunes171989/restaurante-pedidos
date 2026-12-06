@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { buscarEmitenteFiscal, resumoTabelasIbpt, importarTabelaIbpt } from "../../../lib/fiscal/fiscalApi";
 import { decodificarCsvIbpt, parseCsvIbpt, ufDoNomeArquivo, conferirTabelaIbpt, situacaoTabelaIbpt, UFS_BR } from "../../../lib/fiscal/ibpt";
+import { CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS } from "../../Prime";
 
 // ════════════════════════════════════════════════════════════
 //  Aba "Tributos (IBPT)" da Configuração Fiscal (migration 190).
@@ -10,8 +11,8 @@ import { decodificarCsvIbpt, parseCsvIbpt, ufDoNomeArquivo, conferirTabelaIbpt, 
 // ════════════════════════════════════════════════════════════
 
 const botao = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#012E46] px-4 py-2 text-[13px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45";
-const campo = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]";
-const rotulo = "mb-1 block text-[12px] font-semibold text-[var(--pp-text-body)]";
+const campo = CAMPO_INPUT_CLS;
+const rotulo = CAMPO_LABEL_CLS;
 const cartao = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 const ESTADO = {
   vigente: { texto: "Vigente", cls: "bg-[#E8F5EC] text-[#1F7A3D]" },
@@ -154,7 +155,7 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
                 <label className={rotulo} htmlFor="ibpt-uf">UF da tabela</label>
-                <select id="ibpt-uf" value={uf} onChange={(e) => setUf(e.target.value)} className={campo}>
+                <select id="ibpt-uf" value={uf} onChange={(e) => setUf(e.target.value)} className={CAMPO_SELECT_CLS}>
                   <option value="">Escolha…</option>
                   {UFS_BR.map((u) => <option key={u} value={u}>{u}</option>)}
                 </select>
