@@ -4699,7 +4699,7 @@ export default function RestaurantePedidoApp() {
               </div>
               <h1 className="max-w-4xl text-3xl font-black tracking-tight text-white sm:text-5xl">Pedido digital completo para restaurante</h1>
               <p className="mt-3 text-sm leading-6 text-slate-300">Usuário logado: <strong className="text-white">{currentUser.name}</strong> • Perfil: {currentUser.role}</p>
-              <p className="text-sm leading-6 text-slate-300">Empresa: <strong className="text-blue-300">{isSuperAdmin ? "Administrador geral (todas)" : (lojaInfo?.nome || "—")}</strong>{!isSuperAdmin && lojaInfo && <span className="text-slate-400"> ({lojaInfo.prefixo})</span>}</p>
+              <p className="text-sm leading-6 text-slate-300">Empresa: <strong className="text-white">{isSuperAdmin ? "Administrador geral (todas)" : (lojaInfo?.nome || "—")}</strong>{!isSuperAdmin && lojaInfo && <span className="text-slate-400"> ({lojaInfo.prefixo})</span>}</p>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:w-[560px]">
               <Metric label="Mesa" value={currentTable} />
@@ -14455,7 +14455,7 @@ function NomearDispositivoModal({ lojas = [], onSalvar }) {
               onKeyDown={(e) => { if (e.key === "Enter") salvar(); }} />
           </div>
           {valido && (
-            <p className="rounded-2xl border border-blue-400/20 bg-blue-500/10 px-3 py-2 text-xs font-bold text-blue-200">
+            <p className="rounded-2xl border border-blue-400/20 bg-blue-500/10 px-3 py-2 text-xs font-bold text-white">
               Será salvo como: <span className="text-white">{empresa.nome} — {ref.trim()}</span>
             </p>
           )}
