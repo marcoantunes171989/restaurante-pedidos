@@ -285,6 +285,15 @@ export default function CashierPdv({
     carregar.then((m) => { if (vivo) setMovimentosCaixa(m || []); });
     return () => { vivo = false; };
   }, [caixaAberto?.id, fetchMovimentosCaixa]);
+  // Achado testando um fechamento completo em homologação: movimentosCaixa só recarregava na
+  // ABERTURA do caixa (efeito acima) — uma venda feita durante o turno nunca atualizava esse
+  // estado sozinha, então o "esperado" da Sangria (F11) e do Fechamento (F12) podia ficar
+  // desatualizado (mostrou "0 vendas" com uma venda real já registrada no banco). Chamada antes
+  // de abrir os dois, pra sempre partir do que está no banco agora, não do que tinha na abertura.
+  function recarregarMovimentosCaixa() {
+    if (!fetchMovimentosCaixa || !caixaAberto?.id) return Promise.resolve();
+    return fetchMovimentosCaixa(caixaAberto.id).then((m) => setMovimentosCaixa(m || [])).catch(() => {});
+  }
   const resumoCaixaSangria = useMemo(() => resumoDoCaixa(movimentosCaixa, caixaAberto?.valorAbertura || 0), [movimentosCaixa, caixaAberto?.valorAbertura]);
   const sangriasHojeMovs = useMemo(() => movimentosCaixa.filter((m) => m.tipo === "sangria"), [movimentosCaixa]);
   const sangriasHojeUltimaHora = useMemo(() => {
@@ -340,13 +349,6 @@ export default function CashierPdv({
   const formaPadrao = useMemo(
     () => formasAtivas.find((f) => /dinheiro|espécie|especie/i.test(f.nome || "")) || formasAtivas[0] || null,
     [formasAtivas],
-  );
-  // Resumo por finalizadora pro Fechamento de Caixa cego (F12, mockup 05/12/2026) — ver
-  // resumoPorFinalizadora em caixaResumo.js. Só calcula o ESPERADO; o informado é digitado
-  // na tela, às cegas, e os dois só se encontram na fita impressa, nunca na tela.
-  const resumoFechamentoCaixa = useMemo(
-    () => resumoPorFinalizadora(movimentosCaixa, caixaAberto?.valorAbertura || 0, formasAtivas),
-    [movimentosCaixa, caixaAberto?.valorAbertura, formasAtivas],
   );
   const formaAtual = formaSelecionada
     && (formaSelecionada.pontos || formasAtivas.some((f) => f.id === formaSelecionada.id || f.nome === formaSelecionada.nome))
@@ -1914,7 +1916,7 @@ export default function CashierPdv({
       else notify("error", "Nenhum caixa aberto.");
       return;
     }
-    if (typeof fecharCaixa === "function") { setFechamentoModal(true); return; }
+    if (typeof fecharCaixa === "function") { recarregarMovimentosCaixa(); setFechamentoModal(true); return; }
     if (typeof onAbrirFecharCaixa === "function") onAbrirFecharCaixa();
   }
 
@@ -1924,7 +1926,12 @@ export default function CashierPdv({
    * num modal (PdvFitaFechamentoCaixa) em vez de imprimir direto, pro operador conferir antes. */
   async function confirmarFechamentoCego(informados, cedulasDinheiro, autorizadoPor) {
     if (!fecharCaixa || !caixaAberto) return;
-    const porFormaEsperado = Object.fromEntries(resumoFechamentoCaixa.map((r) => [r.forma, r.esperado]));
+    // Busca os movimentos direto do banco aqui (não o estado movimentosCaixa, que só recarrega
+    // na abertura do caixa ou ao abrir Sangria/F12 — ver recarregarMovimentosCaixa) pra garantir
+    // que o esperado e o relatório usam a última venda feita, mesmo a poucos segundos do clique.
+    const movimentosFrescos = fetchMovimentosCaixa ? await fetchMovimentosCaixa(caixaAberto.id).catch(() => movimentosCaixa) : movimentosCaixa;
+    const resumoFresco = resumoPorFinalizadora(movimentosFrescos, caixaAberto.valorAbertura || 0, formasAtivas);
+    const porFormaEsperado = Object.fromEntries(resumoFresco.map((r) => [r.forma, r.esperado]));
     const nomeDinheiro = Object.keys(informados).find((f) => /dinheiro/i.test(f)) || "Dinheiro";
     const dinheiroInformado = informados[nomeDinheiro] ?? 0;
     const dinheiroEsperado = porFormaEsperado[nomeDinheiro] ?? 0;
@@ -1936,7 +1943,7 @@ export default function CashierPdv({
     let notasFiscais = [];
     try { notasFiscais = supabase && lojaInfo?.id != null ? await listarDocumentosFiscais(supabase, lojaInfo.id, { limite: 200 }) : []; } catch { /* sem notas fiscais, segue sem essa parte do relatório */ }
     const relatorio = montarRelatorioFechamento({
-      movimentos: movimentosCaixa, valorAbertura: caixaAberto.valorAbertura || 0, formasPagamento: formasAtivas,
+      movimentos: movimentosFrescos, valorAbertura: caixaAberto.valorAbertura || 0, formasPagamento: formasAtivas,
       informados, cedulasDinheiro, auditoriaSessao, orders, notasFiscais,
       abertoEmISO: caixaAberto.abertoEmISO, fechadoEmISO,
     });
@@ -2522,7 +2529,7 @@ export default function CashierPdv({
     identificarCliente: () => setModal("identificar"),
     novaComanda: abrirNovaComanda,
     juntarMesas: () => notify("error", "Juntar mesas (Ctrl+J) ainda não está disponível neste PDV."),
-    sangria: () => { if (caixaAberto) setSangriaModal(true); else notify("error", "Nenhum caixa aberto."); },
+    sangria: () => { if (caixaAberto) { recarregarMovimentosCaixa(); setSangriaModal(true); } else notify("error", "Nenhum caixa aberto."); },
     abrirGaveta: () => { if (caixaAberto) abrirGaveta(); else notify("error", "Nenhum caixa aberto."); },
     cpfNaNota: () => { if (podeFechar) setPasso(2); else notify("error", "Receba o valor total primeiro: o CPF na nota é informado no passo Fechar."); },
     nfe: () => { if (podeFechar) setPasso(2); else notify("error", "Receba o valor total primeiro: a NF-e é informada no passo Fechar."); },

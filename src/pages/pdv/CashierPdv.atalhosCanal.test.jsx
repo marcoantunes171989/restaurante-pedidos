@@ -344,6 +344,45 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
     expect(q("modal-fita-fechamento")).toBeTruthy();
     expect(q("fita-fechamento-iframe").getAttribute("srcdoc")).toContain("FC-0007-01");
   });
+
+  // Achado testando um fechamento completo em homologação: movimentosCaixa só recarregava na
+  // abertura do caixa — uma venda feita durante o turno nunca atualizava esse estado sozinha,
+  // então F12 chegava a mostrar "0 vendas" com uma venda real já registrada no banco. F11 (Sangria)
+  // e F12 agora recarregam do banco ao abrir, em vez de confiar no que tinha quando o caixa abriu.
+  it("F12 recarrega os movimentos do caixa do banco ao abrir (não usa só o que tinha na abertura)", async () => {
+    const fetchMovimentosCaixa = vi.fn().mockResolvedValue([]);
+    const { default: CashierPdv } = await import("./CashierPdv.jsx");
+    el = document.createElement("div"); document.body.appendChild(el);
+    root = createRoot(el);
+    await act(async () => root.render(<CashierPdv orders={[]} formasPagamento={[{ nome: "Dinheiro" }]} lojaInfo={{ id: 9, nome: "Burger Station" }}
+      currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={{ id: 7, valorAbertura: 100 }}
+      fetchMovimentosCaixa={fetchMovimentosCaixa} fecharCaixa={vi.fn()} />));
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    const chamadasNaAbertura = fetchMovimentosCaixa.mock.calls.length;
+    expect(chamadasNaAbertura).toBeGreaterThan(0);
+
+    await tecla("F12");
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+
+    expect(fetchMovimentosCaixa.mock.calls.length).toBeGreaterThan(chamadasNaAbertura);
+  });
+
+  it("F11 (Sangria) recarrega os movimentos do caixa do banco ao abrir", async () => {
+    const fetchMovimentosCaixa = vi.fn().mockResolvedValue([]);
+    const { default: CashierPdv } = await import("./CashierPdv.jsx");
+    el = document.createElement("div"); document.body.appendChild(el);
+    root = createRoot(el);
+    await act(async () => root.render(<CashierPdv orders={[]} formasPagamento={[{ nome: "Dinheiro" }]} lojaInfo={{ id: 9, nome: "Burger Station" }}
+      currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={{ id: 7, valorAbertura: 100 }}
+      fetchMovimentosCaixa={fetchMovimentosCaixa} />));
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    const chamadasNaAbertura = fetchMovimentosCaixa.mock.calls.length;
+
+    await tecla("F11");
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+
+    expect(fetchMovimentosCaixa.mock.calls.length).toBeGreaterThan(chamadasNaAbertura);
+  });
 });
 
 async function digitar2(input, valor) {
