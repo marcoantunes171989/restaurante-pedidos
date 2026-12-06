@@ -34,6 +34,10 @@ const fake = vi.hoisted(() => {
   const semRede = () => ({ data: null, error: { message: "TypeError: Failed to fetch" } });
   function responder(nome) {
     if (estado.falhaDados) return semRede();
+    // RPC pública (anon), não exige sessão — mesma regra da migration 279.
+    if (nome === "pub_identificar_empresa_login") {
+      return { data: [{ id: USUARIO.loja_id, nome: "Empresa Teste", prefixo: "TST", logo_url: null, ativo: true, licenca_bloqueada: false }], error: null };
+    }
     if (!estado.sessao) return { data: null, error: { message: "permission denied", code: "42501" } };
     if (nome === "app_usuario_sessao" || nome === "app_listar_usuarios") {
       return { data: [{ ...USUARIO, ativo: estado.usuarioAtivo }], error: null };
@@ -118,6 +122,11 @@ beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   sessionStorage.clear();
   localStorage.clear();
+  // Este arquivo testa sessão EXISTENTE que cai/expira/sai — não o primeiro
+  // acesso (esse é o LoginEmpresaStep.test.jsx). Um navegador nessas
+  // condições já teria identificado a empresa antes (mesmo localStorage
+  // onde o JWT do Supabase também vive) — ver lembrarEmpresaLogin.js.
+  localStorage.setItem("pedido-prime:lembrar-empresa-login", JSON.stringify({ id: 1, nome: "Empresa Teste", logoUrl: null, documento: "44422195000133" }));
   fake.estado.sessao = SESSAO_VALIDA;
   fake.estado.erroSessao = null;
   fake.estado.falhaDados = false;

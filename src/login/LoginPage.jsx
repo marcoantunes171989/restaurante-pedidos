@@ -46,6 +46,15 @@ export default function LoginPage({ loginForm, setLoginForm, login, message, dbR
     setLoginForm((f) => ({ ...f, empresaId: null }));
   }
 
+  // Sessão existente que caiu (expirou, foi revogada, apagada em outra aba,
+  // F5 sem conexão etc. — ver useSessaoAuthPerdida/restore em App.jsx): App.jsx
+  // já manda uma `message` explicando o que houve. Nesses casos SEMPRE mostra
+  // a tela de credenciais direto (mesmo sem empresa lembrada), nunca a etapa
+  // de CNPJ — pular o aviso aqui seria escondê-lo do usuário (LoginEmpresaStep
+  // não tem onde mostrar `message`), e pedir o CNPJ de novo não faz sentido
+  // pra quem só teve a sessão caída, não trocou de empresa.
+  const pularEtapaDeEmpresa = !!(message && message.text);
+
   async function voltarAoSite() {
     // Limpa sessão local + JWT para "/" não auto-restaurar a tela anterior.
     try {
@@ -76,7 +85,7 @@ export default function LoginPage({ loginForm, setLoginForm, login, message, dbR
           style={{ paddingTop: "calc(env(safe-area-inset-top) + clamp(0.75rem, 2vh, 1.5rem))", paddingBottom: "calc(env(safe-area-inset-bottom) + clamp(1rem, 2.5vh, 2rem))" }}
         >
           <AvisoManutencaoLogin status={statusSistema} />
-          {empresa
+          {(empresa || pularEtapaDeEmpresa)
             ? (
               <LoginForm
                 loginForm={loginForm}

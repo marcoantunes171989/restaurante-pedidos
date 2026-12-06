@@ -585,13 +585,14 @@ describe("migration 240 — inventário completo do write fence (9 md5/origin de
     expect(sql240).not.toMatch(/grant execute on function public\.app_db_release_write_coverage_probe\(\)[^;]*\b(anon|authenticated)\b/i);
   });
 
-  it("literal da 240 é IDÊNTICO ao WRITE_FENCE_MANIFEST atual, exceto os excludedWriters novos da 256, da 262 e da 264", () => {
+  it("literal da 240 é IDÊNTICO ao WRITE_FENCE_MANIFEST atual, exceto os excludedWriters novos da 256, da 262, da 264 e da 280", () => {
     const literal = manifestLiteralIn(sql240);
     const FUTURE_WRITERS = [
       "app_atualizar_disponibilidade_dias",
       "app_convenio_gerar_fechamento", "app_convenio_dar_baixa", "app_convenio_registrar_boleto",
       "app_convenio_boleto_confirmar_pagamento", "app_convenio_titulo_vincular_nota",
       "app_convenio_fechamentos_mesclar",
+      "app_autorizador_caixa_salvar", "app_autorizador_caixa_excluir",
     ];
     const liveSemExcludedWriterDa245 = {
       ...JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST)),
@@ -657,12 +658,13 @@ describe("migration 256 — mais 1 excludedWriter do write fence (app_atualizar_
     expect(sql245).not.toMatch(/grant execute on function public\.app_db_release_write_coverage_probe\(\)[^;]*\b(anon|authenticated)\b/i);
   });
 
-  it("literal da 256 é IDÊNTICO ao WRITE_FENCE_MANIFEST atual, exceto os excludedWriters novos da 262 e da 264", () => {
+  it("literal da 256 é IDÊNTICO ao WRITE_FENCE_MANIFEST atual, exceto os excludedWriters novos da 262, da 264 e da 280", () => {
     const literal = manifestLiteralIn(sql245);
     const CONVENIO_WRITERS = [
       "app_convenio_gerar_fechamento", "app_convenio_dar_baixa", "app_convenio_registrar_boleto",
       "app_convenio_boleto_confirmar_pagamento", "app_convenio_titulo_vincular_nota",
       "app_convenio_fechamentos_mesclar",
+      "app_autorizador_caixa_salvar", "app_autorizador_caixa_excluir",
     ];
     const liveSemExcludedWritersDa262 = {
       ...JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST)),
@@ -727,12 +729,12 @@ describe("migration 262 — mais 5 excludedWriters do write fence (Convênio: ap
     expect(sql262).not.toMatch(/grant execute on function public\.app_db_release_write_coverage_probe\(\)[^;]*\b(anon|authenticated)\b/i);
   });
 
-  it("literal da 262 é IDÊNTICO ao WRITE_FENCE_MANIFEST atual, exceto o excludedWriter novo da 264", () => {
+  it("literal da 262 é IDÊNTICO ao WRITE_FENCE_MANIFEST atual, exceto os excludedWriters novos da 264 e da 280", () => {
     const literal = manifestLiteralIn(sql262);
     const liveSemExcludedWriterDa264 = {
       ...JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST)),
       excludedWriters: WRITE_FENCE_MANIFEST.excludedWriters.filter(
-        (writer) => writer.name !== "app_convenio_fechamentos_mesclar",
+        (writer) => !["app_convenio_fechamentos_mesclar", "app_autorizador_caixa_salvar", "app_autorizador_caixa_excluir"].includes(writer.name),
       ),
     };
     expect(literal).toEqual(liveSemExcludedWriterDa264);
@@ -795,9 +797,15 @@ describe("migration 264 — mais 1 excludedWriter do write fence (Convênio: app
     expect(sql264).not.toMatch(/grant execute on function public\.app_db_release_write_coverage_probe\(\)[^;]*\b(anon|authenticated)\b/i);
   });
 
-  it("literal da 264 é IDÊNTICO ao WRITE_FENCE_MANIFEST atual", () => {
+  it("literal da 264 é IDÊNTICO ao WRITE_FENCE_MANIFEST atual, exceto os excludedWriters novos da 280", () => {
     const literal = manifestLiteralIn(sql264);
-    expect(literal).toEqual(JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST)));
+    const liveSemExcludedWritersDa280 = {
+      ...JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST)),
+      excludedWriters: WRITE_FENCE_MANIFEST.excludedWriters.filter(
+        (writer) => !["app_autorizador_caixa_salvar", "app_autorizador_caixa_excluir"].includes(writer.name),
+      ),
+    };
+    expect(literal).toEqual(liveSemExcludedWritersDa280);
   });
 
   it("strip() da 264 contra a 262: só o excludedWriters mudou (mais 1 escritor, nenhuma entry tocada)", () => {
@@ -829,6 +837,65 @@ describe("migration 264 — mais 1 excludedWriter do write fence (Convênio: app
     expect(post[1]).toMatch(/unverifiedPaths['"]?\)\s*as u\s*\n\s*where u like 'RPC:app_alternar_loja_usuarios\/2:%'/);
     expect(sql264).toMatch(/PROPOSTA,\s*NÃO EXECUTADA/);
     expect(sql264).toMatch(/--\s*Escopo-release: hml/);
+  });
+});
+
+describe("migration 280 — mais 2 excludedWriters do write fence (Autorizadores do caixa: app_autorizador_caixa_salvar e app_autorizador_caixa_excluir, da migration 276)", () => {
+  const sql280 = readMigration("280_write_fence_autorizadores_caixa_excludedwriters.sql");
+  const sql264 = readMigration("264_write_fence_convenio_mesclar_excludedwriter.sql");
+  const NEW_EXCLUDED_WRITERS = ["app_autorizador_caixa_salvar", "app_autorizador_caixa_excluir"];
+
+  it("existe exatamente uma migration 280_* e é a última definição do probe (as duas de pedido do I2C2 continuam lendo .at(-1) dinamicamente)", () => {
+    expect(listMigrations().filter((name) => name.startsWith("280_"))).toEqual(["280_write_fence_autorizadores_caixa_excludedwriters.sql"]);
+    expect(functionBodyIn(sql280, "app_db_release_write_coverage_probe")).toBeTruthy();
+  });
+
+  it("corpo do probe da 280 == corpo da 264 fora do literal (só o manifesto muda)", () => {
+    const re = /\$manifest\$[\s\S]*?\$manifest\$::jsonb/g;
+    const norm = (sql) => functionBodyIn(sql, "app_db_release_write_coverage_probe").replace(re, "__MANIFEST_LITERAL__");
+    expect(norm(sql280)).toBe(norm(sql264));
+    expect(sql280).toMatch(/revoke all on function public\.app_db_release_write_coverage_probe\(\) from public, anon, authenticated, service_role;/);
+    expect(sql280).toMatch(/grant execute on function public\.app_db_release_write_coverage_probe\(\) to service_role;/);
+    expect(sql280).not.toMatch(/grant execute on function public\.app_db_release_write_coverage_probe\(\)[^;]*\b(anon|authenticated)\b/i);
+  });
+
+  it("literal da 280 é IDÊNTICO ao WRITE_FENCE_MANIFEST atual", () => {
+    const literal = manifestLiteralIn(sql280);
+    expect(literal).toEqual(JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST)));
+  });
+
+  it("strip() da 280 contra a 264: só o excludedWriters mudou (mais 2 escritores, nenhuma entry tocada)", () => {
+    const literal = manifestLiteralIn(sql280);
+    const literal264 = manifestLiteralIn(sql264);
+    const strip = (m) => ({ ...m, excludedWriters: null });
+    expect(strip(literal)).toEqual(strip(literal264));
+    expect(literal.entries).toEqual(literal264.entries);
+    expect(literal.excludedWriters.length).toBe(literal264.excludedWriters.length + 2);
+    for (const name of NEW_EXCLUDED_WRITERS) {
+      expect(literal.excludedWriters.some((writer) => writer.name === name)).toBe(true);
+      expect(literal264.excludedWriters.some((writer) => writer.name === name)).toBe(false);
+    }
+  });
+
+  it("precheck pina as 2 pré-imagens aceitas do probe (264 e a própria 280) e exige as 2 RPCs dos autorizadores (da 276) já existentes", () => {
+    const pre = sql280.match(/do \$pre\$([\s\S]*?)\$pre\$;/)[1];
+    const list = pre.match(/v_md5 not in \(([^)]*)\)/)[1].match(/[0-9a-f]{32}/g);
+    const bodyProbe264 = functionBodyIn(sql264, "app_db_release_write_coverage_probe");
+    const bodyProbe280 = functionBodyIn(sql280, "app_db_release_write_coverage_probe");
+    expect(list.sort()).toEqual([md5(bodyProbe264), md5(bodyProbe280)].sort());
+    expect(pre).toMatch(/pré-imagem desconhecida[\s\S]*fail-closed/);
+    expect(pre).toContain("app_autorizador_caixa_salvar(text, text, bigint, bigint, text, text, boolean)");
+    expect(pre).toContain("app_autorizador_caixa_excluir(bigint)");
+  });
+
+  it("postcheck pina WRITE_FENCE_MANIFEST_HASH atual e verificação de app_alternar_loja_usuarios/2 pelo probe; cabeçalho PROPOSTA", () => {
+    const post = /do \$\$\n([\s\S]*)\nend \$\$;\s*$/.exec(sql280.replace(/\ncommit;\s*$/, ""));
+    expect(post, "postcheck da 280 não encontrado").toBeTruthy();
+    expect(post[1].match(/manifestHash['"]?\s*is distinct from\s*'([0-9a-f]{64})'/)[1]).toBe(WRITE_FENCE_MANIFEST_HASH);
+    expect(post[1]).toMatch(/missingPaths['"]?\)\s*@>\s*'\["RPC:app_alternar_loja_usuarios\/2"\]'::jsonb/);
+    expect(post[1]).toMatch(/unverifiedPaths['"]?\)\s*as u\s*\n\s*where u like 'RPC:app_alternar_loja_usuarios\/2:%'/);
+    expect(sql280).toMatch(/PROPOSTA,\s*NÃO EXECUTADA/);
+    expect(sql280).toMatch(/--\s*Escopo-release: hml/);
   });
 });
 

@@ -6,6 +6,10 @@ const ler = (f) => readFileSync(f, "utf8").replace(/\r\n/g, "\n");
 const sql = ler("supabase/migrations/217_preco_do_pedido_no_servidor.sql");
 const app = ler("src/App.jsx");
 const caixa = ler("src/pages/pdv/CashierPdv.jsx");
+// produtoIdDoItem() saiu de CashierPdv.jsx pra pdvHelpers.js na reescrita da
+// tela de Nova venda (F4) em tela cheia (commit 45bfc8c) — mesma chamada,
+// arquivo novo.
+const pdvHelpers = ler("src/pages/pdv/pdvHelpers.js");
 const semComentarios = sql.replace(/--[^\n]*/g, "");
 // O comportamento no banco é conferido em supabase/tests/preco-217-integration.sql (PostgreSQL local).
 
@@ -34,7 +38,7 @@ describe("app — itens do pedido e recusas do banco", () => {
   it("os itens enviados pelo painel levam o produto, que o banco usa para achar o preço", () => {
     expect(itemPersistidoDoCarrinho({ id: 5, name: "Suco", quantity: 1, price: 10 }).productId).toBe(5);
     expect(copiarItemPedido({ productId: 5, name: "Suco", quantity: 1, price: 10 }).productId).toBe(5);
-    expect(caixa).toContain("const productId = produtoIdDoItem({ productId: produto.id });");
+    expect(pdvHelpers).toContain("const productId = produtoIdDoItem({ productId: produto.id });");
   });
 
   it("explica a recusa pelo nome do item", () => {
