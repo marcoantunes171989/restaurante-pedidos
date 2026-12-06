@@ -1,4 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+// Cada teste chama um subprocesso Python (execFileSync) — sob carga (suíte completa
+// rodando em paralelo), o timeout padrão de 5s pode não bastar mesmo sem nada errado.
+vi.setConfig({ testTimeout: 15000 });
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';

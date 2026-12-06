@@ -12,6 +12,16 @@ globalThis.IntersectionObserver = globalThis.IntersectionObserver || class { obs
 vi.stubEnv("VITE_FISCAL_EMISSAO_PDV", "true");
 vi.setConfig({ testTimeout: 60000 });
 vi.mock("qrcode", () => ({ default: { toDataURL: async () => "data:image/png;base64,AAAA" } }));
+// Impressão de 80mm NÃO fiscal (comprovante de convênio) tenta o ACBrMonitor antes da janela
+// do navegador (ver pdvCuponsTermicos.js) — mockado aqui pra sempre cair rápido no fallback de
+// janela, sem esperar uma conexão de verdade (qz-tray) que não existe no teste. Sem isso, a 2ª
+// via (disparada num setTimeout de 400ms, sem await — ver imprimirComprovanteConvenio) podia
+// só abrir a janela DEPOIS do teste da vez acabar, vazando pro teste seguinte (ex.: a venda em
+// Dinheiro "via" o comprovante de convênio do teste anterior).
+vi.mock("../lib/fiscal/acbrEscPos.js", () => ({
+  imprimirViaAcbr: vi.fn().mockResolvedValue({ ok: false, erro: "QZ_INDISPONIVEL" }),
+  abrirGavetaViaAcbr: vi.fn().mockResolvedValue({ ok: false, erro: "QZ_INDISPONIVEL" }),
+}));
 
 let root, el, chamadas, janelas;
 beforeEach(() => {
