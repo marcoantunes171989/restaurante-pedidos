@@ -728,7 +728,7 @@ function PainelVisualizar({ comandasRegistradas, orders, empresa, prefixoLoja, o
 function ModalEditarComanda({ comanda, prefixoLoja, onSalvar, onFechar }) {
   const [codigo, setCodigo] = useState(comanda.codigo);
   const [qr, setQr]         = useState("");
-  const campo = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 font-mono text-lg font-black tracking-widest text-dash-navy outline-none transition focus:border-[#F38525]";
+  const campo = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 font-mono text-lg font-black tracking-widest text-[var(--pp-text)] outline-none transition focus:border-[#012E46]";
   const alterado = codigo.trim().toUpperCase() !== comanda.codigo;
   const valido   = /^[A-Z]{2,5}-\d{1,6}$/.test(codigo.trim().toUpperCase());
 
