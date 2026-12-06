@@ -73,7 +73,9 @@ export default function EntregaNfceConfig({ supabase, lojaId, config, onSalvo })
           {x.marketplaces.map((m, i) => (
             <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]" data-testid="linha-marketplace">
               <input aria-label={`Nome do marketplace ${i + 1}`} placeholder="Nome" className={campo} value={m.nome} onChange={(e) => mudaMarket(i, "nome", e.target.value)} />
-              <CampoDocumentoFiscal aria-label={`CNPJ do marketplace ${i + 1}`} placeholder="CNPJ da plataforma" className={campo} value={m.cnpj} onChange={(d) => mudaMarket(i, "cnpj", d)} />
+              <div>
+                <CampoDocumentoFiscal aria-label={`CNPJ do marketplace ${i + 1}`} placeholder="CNPJ da plataforma" className={campo} value={m.cnpj} onChange={(d) => mudaMarket(i, "cnpj", d)} />
+              </div>
               <input aria-label={`Identificador no marketplace ${i + 1}`} placeholder="Identificador da loja" maxLength={60} className={campo} value={m.idCadIntTran} onChange={(e) => mudaMarket(i, "idCadIntTran", e.target.value)} />
               <button type="button" className={botaoLeve} onClick={() => muda("marketplaces", x.marketplaces.filter((_, j) => j !== i))}>Remover</button>
             </div>

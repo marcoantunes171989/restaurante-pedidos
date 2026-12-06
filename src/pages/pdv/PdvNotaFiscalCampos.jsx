@@ -97,13 +97,15 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
           <label className="block">
             <span className={rotulo}>{nfe ? "CNPJ da empresa (obrigatório)" : entrega ? "CPF/CNPJ do cliente (obrigatório na entrega)" : "CPF/CNPJ na nota (opcional)"}</span>
             <div className={nfe ? "flex gap-2" : undefined}>
-              <CampoDocumentoFiscal
-                testId="campo-documento-nota"
-                value={valor.documento}
-                onChange={(d) => onChange({ ...valor, documento: d })}
-                className={campo}
-                mostrarValido={false}
-              />
+              <div className={nfe ? "flex-1" : undefined}>
+                <CampoDocumentoFiscal
+                  testId="campo-documento-nota"
+                  value={valor.documento}
+                  onChange={(d) => onChange({ ...valor, documento: d })}
+                  className={campo}
+                  mostrarValido={false}
+                />
+              </div>
               {nfe && (
                 <button type="button" onClick={buscarCnpjDados} disabled={cnpjEstado.buscando || !(docValidacao?.valido && docValidacao.tipo === "cnpj")} className="min-h-11 shrink-0 whitespace-nowrap rounded-xl bg-[#012E46] px-3 text-sm font-black text-white disabled:opacity-60">
                   {cnpjEstado.buscando ? "Buscando…" : "Buscar CNPJ"}
