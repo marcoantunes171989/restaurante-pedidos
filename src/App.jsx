@@ -7369,7 +7369,7 @@ function ClienteConvenioDetalhe({ empresa, clienteEditando, onSalvo, onBloquear,
   );
 }
 
-function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, configFiscalVenda = undefined, ctxFiscal = undefined, produtos = [], formasPagamento = [] }) {
+function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, configFiscalVenda = undefined, ctxFiscal = undefined, produtos = [], formasPagamento = [], currentUser = null }) {
   const [emitindoNfe, setEmitindoNfe] = useState(null); // id do fechamento em emissão
   const [aba, setAba] = useState("empresas"); // empresas | clientes | titulos | relatorio
   const [empresas, setEmpresas] = useState([]);
@@ -7584,32 +7584,99 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
 
   // "Imprimir relatório do período" — um só botão no lugar dos 3 exports antigos (CSV/Excel/PDF),
   // igual ao mockup; imprime os grupos selecionados ou, sem seleção, todos os títulos em aberto do período.
+  // "Imprimir relatório do período" — documento de conferência por empresa (modelo do
+  // mockup): agrupado por cliente com subtotal, resumo (clientes/vendas/desconto já
+  // aplicado) e as linhas de assinatura. Precisa de UMA empresa em foco (pelo filtro,
+  // ou — se nada selecionado no filtro — pelos grupos marcados, desde que todos sejam
+  // da mesma empresa); com mais de uma, pede pra escolher antes de imprimir.
   function imprimirRelatorioPeriodo() {
-    const grupos = gruposSelecionados.size > 0 ? gruposTitulosAbertos.filter((g) => gruposSelecionados.has(g.chave)) : gruposTitulosAbertos;
-    const linhas = grupos.flatMap((g) => g.titulos.map((t) => [verPorTitulos === "cliente" ? g.nome : nomeCliente(t.clienteId), dataBr(t.data), dataBr(t.vencimento), Number(t.valor.toFixed(2))]));
-    const total = grupos.reduce((s, g) => s + g.valor, 0);
-    const cabecalho = ["Cliente", "Data", "Vencimento", "Valor"];
-    const tituloRelatorio = empresaFiltroIdNum ? escHtml(empresaNomeDe(empresaFiltroIdNum)) : "Todas as empresas";
+    const gruposParaImprimir = gruposSelecionados.size > 0 ? gruposTitulosAbertos.filter((g) => gruposSelecionados.has(g.chave)) : gruposTitulosAbertos;
+    const empresaIdsEnvolvidos = [...new Set(gruposParaImprimir.map((g) => g.empresaId))];
+    const empresaIdAlvo = empresaFiltroIdNum || (empresaIdsEnvolvidos.length === 1 ? empresaIdsEnvolvidos[0] : null);
+    if (!empresaIdAlvo) { setMsg({ tipo: "erro", texto: "Escolha uma empresa (no filtro, ou selecione só grupos da mesma empresa) para imprimir o relatório." }); return; }
+    const emp = empresas.find((e) => e.id === empresaIdAlvo);
+    const titulosDaEmpresa = gruposParaImprimir.flatMap((g) => g.titulos).filter((t) => t.empresaConvenioId === empresaIdAlvo);
+    if (titulosDaEmpresa.length === 0) { setMsg({ tipo: "erro", texto: "Nenhum título em aberto para imprimir." }); return; }
+
+    const vRef = (t) => `V#${t.pagamentoId ?? "—"}`;
+    const matriculaDe = (clienteId) => clientesConv.find((c) => c.id === clienteId)?.matriculaConvenio || "—";
+    const gruposPorCliente = Object.values(
+      titulosDaEmpresa.reduce((acc, t) => {
+        const chave = t.clienteId ?? "sem-cliente";
+        if (!acc[chave]) acc[chave] = { clienteId: t.clienteId, nome: nomeCliente(t.clienteId), documento: clientesConv.find((c) => c.id === t.clienteId)?.documento || "", titulos: [], subtotal: 0 };
+        acc[chave].titulos.push(t);
+        acc[chave].subtotal += t.valor;
+        return acc;
+      }, {})
+    ).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    const totalAFaturar = titulosDaEmpresa.reduce((s, t) => s + t.valor, 0);
+    const totalVendas = titulosDaEmpresa.length;
+    const desconto = emp?.descontoPercentual || 0;
+    const valorDesconto = desconto > 0 ? (totalAFaturar / (1 - desconto / 100)) - totalAFaturar : 0;
+
+    const nomeEstabelecimento = escHtml(emitenteFiscal?.nomeFantasia || emitenteFiscal?.razaoSocial || lojaInfo?.nome || "Estabelecimento");
+    const cnpjEstabelecimento = escHtml(formatarDoc(lojaInfo?.documento || ""));
+    const enderecoEstabelecimento = escHtml([emitenteFiscal?.logradouro && `${emitenteFiscal.logradouro}${emitenteFiscal?.numero ? `, ${emitenteFiscal.numero}` : ""}`, emitenteFiscal?.bairro, emitenteFiscal?.municipio && emitenteFiscal?.uf ? `${emitenteFiscal.municipio}/${emitenteFiscal.uf}` : null].filter(Boolean).join(" · ") || "Endereço não cadastrado");
+    const telefoneEstabelecimento = escHtml(emitenteFiscal?.telefoneFiscal || "—");
+    const agoraFmt = new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    const empNomeHtml = escHtml(emp?.razaoSocial || "—");
+    const empDocumento = escHtml(formatarDoc(emp?.documentoTipo === "cpf" ? emp?.cpf : emp?.cnpj) || "—");
+    const fechamentoTxt = emp?.diaFechamento ? `dia ${emp.diaFechamento}` : "—";
+    const vencimentoTxt = emp?.condicaoVencimento === "prazo_dias" ? `${emp.prazoDias || 0} dias` : fechamentoTxt;
+    const cobrancaLabel = (FORMAS_COBRANCA_CONVENIO.find((c) => c.id === emp?.formaCobranca)?.label || "Boleto").toLowerCase();
+
     const janela = window.open("", "_blank", "width=900,height=700");
     if (!janela) { setMsg({ tipo: "erro", texto: "Libere os pop-ups do navegador para gerar o PDF." }); return; }
-    janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Convênio — ${tituloRelatorio}</title>
+    janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Relatório de fechamento — ${empNomeHtml}</title>
       <style>
-        @page { size: A4; margin: 14mm; } * { box-sizing: border-box; }
-        body { font-family: 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; }
-        h1 { font-size:18px; margin:0; color:#012E46; border-bottom:3px solid #012E46; padding-bottom:8px; }
-        p { font-size:11px; color:#475569; }
-        table { width:100%; border-collapse:collapse; font-size:11px; margin-top:12px; }
-        th { background:#012E46; color:#fff; text-align:left; padding:6px 8px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-        td { padding:6px 8px; border-bottom:1px solid #e2e8f0; } .r { text-align:right; }
+        @page { size: A4; margin: 16mm; } * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; font-size:12px; }
+        .topo { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid #d1d5db; padding-bottom:10px; }
+        .topo .nome { font-weight:700; font-size:14px; }
+        .topo .sub { color:#475569; font-size:11px; margin-top:2px; }
+        .topo .dir { text-align:right; color:#475569; font-size:11px; }
+        h1 { font-size:22px; margin:16px 0 4px; color:#012E46; letter-spacing:.02em; }
+        .periodo { color:#475569; font-size:12px; margin-bottom:14px; }
+        .infobox { display:flex; justify-content:space-between; gap:24px; background:#f1f5f9; border-radius:10px; padding:12px 16px; margin-bottom:14px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+        .infobox div { font-size:12px; color:#334155; line-height:1.6; }
+        .infobox b { color:#012E46; }
+        table { width:100%; border-collapse:collapse; font-size:12px; }
+        th { text-align:left; padding:6px 4px; border-bottom:2px solid #012E46; color:#334155; font-size:11px; text-transform:uppercase; letter-spacing:.03em; }
+        td { padding:5px 4px; border-bottom:1px solid #e2e8f0; }
+        .r { text-align:right; } .cliente-row td { background:#f8fafc; font-weight:700; color:#012E46; padding-top:10px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+        .subtotal-row td { font-weight:700; border-bottom:2px solid #cbd5e1; }
+        .resumo { margin-top:18px; display:flex; justify-content:flex-end; }
+        .resumo table { width:auto; min-width:280px; } .resumo td { padding:3px 4px; border:none; }
+        .total-row td { font-weight:700; color:#012E46; font-size:18px; border-top:2px solid #012E46; padding-top:8px; }
+        .nota { margin-top:18px; color:#475569; font-size:11px; line-height:1.5; }
+        .assinaturas { margin-top:48px; display:flex; justify-content:space-between; gap:40px; }
+        .assinaturas div { flex:1; border-top:1px solid #0f172a; padding-top:4px; font-size:11px; color:#475569; }
       </style></head><body>
-      <h1>Convênio — ${tituloRelatorio}</h1>
-      <p>Período: <b>${ini ? dataBr(ini) : "—"} a ${fim ? dataBr(fim) : "—"}</b> · Emitido em ${new Date().toLocaleString("pt-BR")}</p>
-      <p>${grupos.length} empresa(s)/cliente(s) · ${linhas.length} título(s) · Total: <b>${formatCurrency(total)}</b></p>
-      <table><thead><tr>${cabecalho.map((c, i) => `<th class="${i === 3 ? "r" : ""}">${c}</th>`).join("")}</tr></thead><tbody>${
-        linhas.map((l) => `<tr>${l.map((c, i) => `<td class="${i === 3 ? "r" : ""}">${escHtml(i === 3 ? formatCurrency(c) : c)}</td>`).join("")}</tr>`).join("")
-        || `<tr><td colspan="${cabecalho.length}">Nenhum título em aberto no período.</td></tr>`
-      }</tbody></table>
-      <p>Documento sem valor fiscal — relatório gerencial.</p>
+      <div class="topo">
+        <div><div class="nome">${nomeEstabelecimento}</div><div class="sub">CNPJ ${cnpjEstabelecimento} · ${enderecoEstabelecimento} · ${telefoneEstabelecimento}</div></div>
+        <div class="dir">Emitido em ${agoraFmt}<br/>por ${escHtml(currentUser?.name || "—")} · Página 1 de 1</div>
+      </div>
+      <h1>RELATÓRIO DE FECHAMENTO DE CONVÊNIO</h1>
+      <p class="periodo">Período de ${ini ? dataBr(ini) : "—"} a ${fim ? dataBr(fim) : "—"} · títulos em aberto · base para emissão da NF-e</p>
+      <div class="infobox">
+        <div>Empresa: <b>${empNomeHtml}</b><br/>Fechamento: ${fechamentoTxt} · vencimento ${vencimentoTxt}</div>
+        <div>CNPJ: ${empDocumento}<br/>Cobrança: ${escHtml(cobrancaLabel)}${emp?.emailNfe ? ` · ${escHtml(emp.emailNfe)}` : ""}</div>
+      </div>
+      <table><thead><tr><th>Venda / Cupom</th><th>Data</th><th>Matrícula</th><th class="r">Valor (R$)</th></tr></thead><tbody>
+        ${gruposPorCliente.map((g) => `
+          <tr class="cliente-row"><td colspan="4">${escHtml(g.nome)}${g.documento ? ` · CPF ${escHtml(g.documento)}` : ""}</td></tr>
+          ${[...g.titulos].sort((a, b) => (a.data || "").localeCompare(b.data || "")).map((t) => `<tr><td>${vRef(t)}</td><td>${dataBr(t.data)}</td><td>${escHtml(matriculaDe(t.clienteId))}</td><td class="r">${t.valor.toFixed(2).replace(".", ",")}</td></tr>`).join("")}
+          <tr class="subtotal-row"><td colspan="3">Subtotal ${escHtml(g.nome)} · ${g.titulos.length} venda${g.titulos.length === 1 ? "" : "s"}</td><td class="r">${g.subtotal.toFixed(2).replace(".", ",")}</td></tr>
+        `).join("")}
+      </tbody></table>
+      <div class="resumo"><table>
+        <tr><td>Clientes</td><td class="r">${gruposPorCliente.length}</td></tr>
+        <tr><td>Vendas</td><td class="r">${totalVendas}</td></tr>
+        ${desconto > 0 ? `<tr><td>Desconto do convênio (${desconto}%) já aplicado</td><td class="r">${valorDesconto.toFixed(2).replace(".", ",")}</td></tr>` : ""}
+        <tr class="total-row"><td>TOTAL A FATURAR</td><td class="r">${formatCurrency(totalAFaturar)}</td></tr>
+      </table></div>
+      <p class="nota">Após a conferência, este período vira um lote: é emitida uma NF-e para a empresa e gerado o ${escHtml(cobrancaLabel)} com vencimento em ${vencimentoTxt}. O relatório por cliente pode ser enviado ao RH para desconto em folha.</p>
+      <div class="assinaturas"><div>Conferido pelo estabelecimento</div><div>De acordo — ${empNomeHtml} (nome e data)</div></div>
       <script>window.onload=function(){window.print();}</script>
       </body></html>`);
     janela.document.close();
@@ -9643,7 +9710,7 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
           {ativo === "contas-pagar" && (precisaEmpresa ? avisoEmpresa : <LancamentosAdmin lojaId={lojaInfo?.id} orders={filtraLoja(orders)} modo="pagar" />)}
           {ativo === "convenio" && (precisaEmpresa ? avisoEmpresa : <ConvenioAdmin lojaId={lojaInfo?.id} lojaInfo={lojaInfo}
             emitenteFiscal={fiscalVendaPdv?.emitente ?? null} configFiscalVenda={fiscalVendaPdv?.config} ctxFiscal={ctxFiscalAdmin}
-            produtos={products} formasPagamento={formasPagamento} />)}
+            produtos={products} formasPagamento={formasPagamento} currentUser={currentUser} />)}
           {ativo === "caixa"      && (precisaEmpresa ? avisoEmpresa : <CaixaSessaoAdmin caixaAberto={caixaAberto} caixas={caixasLoja} api={caixaApi} operadores={operadoresCaixa} operadoresApi={operadoresCaixaApi} />)}
           {ativo === "users"      && <UserAdmin      users={filtraLoja(users)} userForm={userForm} setUserForm={setUserForm} addUser={addUser} toggleUserStatus={toggleUserStatus} editarUsuario={editarUsuario} removerUsuario={removerUsuario} lojaInfo={lojaInfo} lojas={lojas} isSuperAdmin={isSuperAdmin} cargos={cargos} currentUser={currentUser} />}
           {ativo === "cargos"     && <CargoAdmin     cargos={filtraLoja(cargos)} users={filtraLoja(users)} addCargo={addCargo} editarCargo={editarCargo} toggleCargo={toggleCargo} removerCargo={removerCargo} />}
