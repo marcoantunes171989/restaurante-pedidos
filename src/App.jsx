@@ -7408,10 +7408,17 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   const [gruposTituloAbertos, setGruposTituloAbertos] = useState(new Set()); // expandir (+) um grupo de títulos em aberto
   const [gruposSelecionados, setGruposSelecionados] = useState(new Set()); // checkbox por grupo (empresa ou cliente, conforme verPorTitulos)
   const [fechandoLote, setFechandoLote] = useState(false);
+  // Aba "Relatório" — prévia na tela do documento de fechamento (mesmo modelo do
+  // mockup impresso), por UMA empresa de cada vez + período próprio (não compartilha
+  // o filtro "Todas" da aba Títulos e fechamento).
+  const [relatorioEmpresaId, setRelatorioEmpresaId] = useState("");
+  const [relatorioIni, setRelatorioIni] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10); });
+  const [relatorioFim, setRelatorioFim] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10); });
 
   useEffect(() => { if (filtroCliente) setVerPorTitulos("cliente"); }, [filtroCliente]);
   useEffect(() => { fetchClientes().then(setClientesConv).catch(() => {}); }, []);
   useEffect(() => { boletoConvenioConfigurado().then(setBoletoAtivo).catch(() => {}); }, []);
+  useEffect(() => { if (!relatorioEmpresaId && empresas.length > 0) setRelatorioEmpresaId(String(empresas[0].id)); }, [empresas, relatorioEmpresaId]);
 
   useEffect(() => {
     let vivo = true;
@@ -7594,10 +7601,15 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
     const empresaIdsEnvolvidos = [...new Set(gruposParaImprimir.map((g) => g.empresaId))];
     const empresaIdAlvo = empresaFiltroIdNum || (empresaIdsEnvolvidos.length === 1 ? empresaIdsEnvolvidos[0] : null);
     if (!empresaIdAlvo) { setMsg({ tipo: "erro", texto: "Escolha uma empresa (no filtro, ou selecione só grupos da mesma empresa) para imprimir o relatório." }); return; }
-    const emp = empresas.find((e) => e.id === empresaIdAlvo);
     const titulosDaEmpresa = gruposParaImprimir.flatMap((g) => g.titulos).filter((t) => t.empresaConvenioId === empresaIdAlvo);
     if (titulosDaEmpresa.length === 0) { setMsg({ tipo: "erro", texto: "Nenhum título em aberto para imprimir." }); return; }
-
+    imprimirRelatorioDeEmpresa(empresaIdAlvo, ini, fim, titulosDaEmpresa);
+  }
+  // Monta e abre o PDF do "Relatório de fechamento de convênio" (mesmo modelo do
+  // mockup impresso) para UMA empresa e um conjunto de títulos já filtrados —
+  // reaproveitado pelo botão da aba "Títulos e fechamento" e pela prévia da aba "Relatório".
+  function imprimirRelatorioDeEmpresa(empresaIdAlvo, periodoIni, periodoFim, titulosDaEmpresa) {
+    const emp = empresas.find((e) => e.id === empresaIdAlvo);
     const vRef = (t) => `V#${t.pagamentoId ?? "—"}`;
     const matriculaDe = (clienteId) => clientesConv.find((c) => c.id === clienteId)?.matriculaConvenio || "—";
     const gruposPorCliente = Object.values(
@@ -7657,7 +7669,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
         <div class="dir">Emitido em ${agoraFmt}<br/>por ${escHtml(currentUser?.name || "—")} · Página 1 de 1</div>
       </div>
       <h1>RELATÓRIO DE FECHAMENTO DE CONVÊNIO</h1>
-      <p class="periodo">Período de ${ini ? dataBr(ini) : "—"} a ${fim ? dataBr(fim) : "—"} · títulos em aberto · base para emissão da NF-e</p>
+      <p class="periodo">Período de ${periodoIni ? dataBr(periodoIni) : "—"} a ${periodoFim ? dataBr(periodoFim) : "—"} · títulos em aberto · base para emissão da NF-e</p>
       <div class="infobox">
         <div>Empresa: <b>${empNomeHtml}</b><br/>Fechamento: ${fechamentoTxt} · vencimento ${vencimentoTxt}</div>
         <div>CNPJ: ${empDocumento}<br/>Cobrança: ${escHtml(cobrancaLabel)}${emp?.emailNfe ? ` · ${escHtml(emp.emailNfe)}` : ""}</div>
@@ -8031,37 +8043,129 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
       )}
 
       {aba === "relatorio" && (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {empresas.length === 0 ? (
             <p className="rounded-2xl border border-[var(--pp-border)] bg-white p-6 text-center text-[13px] text-[var(--pp-text-muted)]">Nenhuma empresa conveniada cadastrada ainda.</p>
-          ) : (
-            <div className="overflow-x-auto rounded-2xl border border-[var(--pp-border)] bg-white">
-              <table className="w-full min-w-[520px] text-left text-[13px]">
-                <thead><tr className="border-b border-[var(--pp-border)] bg-[var(--pp-bg)] text-[11px] uppercase tracking-widest text-[var(--pp-text-muted)]">
-                  <th className="px-4 py-2.5">Empresa</th><th className="px-4 py-2.5">Usado no ciclo</th><th className="px-4 py-2.5">A receber</th><th className="px-4 py-2.5">Vencido</th>
-                </tr></thead>
-                <tbody className="divide-y divide-[var(--pp-border)]">
-                  {empresas.map((e) => {
-                    const r = calcResumoConvenio(e);
-                    return (
-                      <tr key={e.id}>
-                        <td className="px-4 py-2.5 font-semibold text-[var(--pp-text)]">{e.razaoSocial}</td>
-                        <td className="px-4 py-2.5 text-[#012E46]">{formatCurrency(r.usadoCiclo)}</td>
-                        <td className="px-4 py-2.5 text-amber-700">{formatCurrency(r.aReceber)}</td>
-                        <td className={`px-4 py-2.5 font-semibold ${r.vencido > 0 ? "text-red-700" : "text-emerald-700"}`}>{formatCurrency(r.vencido)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-                <tfoot><tr className="border-t border-[#012E46] bg-[rgba(1,46,70,0.06)] font-semibold text-[#012E46]">
-                  <td className="px-4 py-2.5">Total</td>
-                  <td className="px-4 py-2.5">{formatCurrency(empresas.reduce((s, e) => s + calcResumoConvenio(e).usadoCiclo, 0))}</td>
-                  <td className="px-4 py-2.5">{formatCurrency(empresas.reduce((s, e) => s + calcResumoConvenio(e).aReceber, 0))}</td>
-                  <td className="px-4 py-2.5">{formatCurrency(empresas.reduce((s, e) => s + calcResumoConvenio(e).vencido, 0))}</td>
-                </tr></tfoot>
-              </table>
-            </div>
-          )}
+          ) : (() => {
+            const empId = relatorioEmpresaId ? Number(relatorioEmpresaId) : null;
+            const emp = empresas.find((e) => e.id === empId);
+            const titulosDaEmpresa = empId ? todosTitulos.filter((t) => t.empresaConvenioId === empId && t.status === "pendente" && !t.fechamentoConvenioId && (!relatorioIni || t.data >= relatorioIni) && (!relatorioFim || t.data <= relatorioFim)) : [];
+            const gruposPorCliente = Object.values(
+              titulosDaEmpresa.reduce((acc, t) => {
+                const chave = t.clienteId ?? "sem-cliente";
+                if (!acc[chave]) acc[chave] = { clienteId: t.clienteId, nome: nomeCliente(t.clienteId), documento: clientesConv.find((c) => c.id === t.clienteId)?.documento || "", titulos: [], subtotal: 0 };
+                acc[chave].titulos.push(t);
+                acc[chave].subtotal += t.valor;
+                return acc;
+              }, {})
+            ).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+            const totalAFaturar = titulosDaEmpresa.reduce((s, t) => s + t.valor, 0);
+            const totalVendas = titulosDaEmpresa.length;
+            const desconto = emp?.descontoPercentual || 0;
+            const valorDesconto = desconto > 0 ? (totalAFaturar / (1 - desconto / 100)) - totalAFaturar : 0;
+            const matriculaDe = (clienteId) => clientesConv.find((c) => c.id === clienteId)?.matriculaConvenio || "—";
+            const nomeEstabelecimento = emitenteFiscal?.nomeFantasia || emitenteFiscal?.razaoSocial || lojaInfo?.nome || "Estabelecimento";
+            const cnpjEstabelecimento = formatarDoc(lojaInfo?.documento || "") || "—";
+            const enderecoEstabelecimento = [emitenteFiscal?.logradouro && `${emitenteFiscal.logradouro}${emitenteFiscal?.numero ? `, ${emitenteFiscal.numero}` : ""}`, emitenteFiscal?.bairro, emitenteFiscal?.municipio && emitenteFiscal?.uf ? `${emitenteFiscal.municipio}/${emitenteFiscal.uf}` : null].filter(Boolean).join(" · ") || "Endereço não cadastrado";
+            const telefoneEstabelecimento = emitenteFiscal?.telefoneFiscal || "—";
+            const agoraFmt = new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+            const empDocumento = formatarDoc(emp?.documentoTipo === "cpf" ? emp?.cpf : emp?.cnpj) || "—";
+            const fechamentoTxt = emp?.diaFechamento ? `dia ${emp.diaFechamento}` : "—";
+            const vencimentoTxt = emp?.condicaoVencimento === "prazo_dias" ? `${emp.prazoDias || 0} dias` : fechamentoTxt;
+            const cobrancaLabel = (FORMAS_COBRANCA_CONVENIO.find((c) => c.id === emp?.formaCobranca)?.label || "Boleto").toLowerCase();
+            return (
+              <>
+                <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                      <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Empresa</label>
+                      <select value={relatorioEmpresaId} onChange={(e) => setRelatorioEmpresaId(e.target.value)}
+                        className="w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60">
+                        {empresas.map((e) => <option key={e.id} value={e.id}>{e.razaoSocial}</option>)}
+                      </select>
+                    </div>
+                    <div><label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Período de</label><input type="date" value={relatorioIni} onChange={(e) => setRelatorioIni(e.target.value)} className="w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60" /></div>
+                    <div><label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">até</label><input type="date" value={relatorioFim} onChange={(e) => setRelatorioFim(e.target.value)} className="w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60" /></div>
+                  </div>
+                </div>
+
+                {!emp ? (
+                  <p className="rounded-2xl border border-[var(--pp-border)] bg-white p-6 text-center text-[13px] text-[var(--pp-text-muted)]">Escolha uma empresa para ver o relatório.</p>
+                ) : titulosDaEmpresa.length === 0 ? (
+                  <p className="rounded-2xl border border-[var(--pp-border)] bg-white p-6 text-center text-[13px] text-[var(--pp-text-muted)]">Nenhum título em aberto para "{emp.razaoSocial}" no período selecionado.</p>
+                ) : (
+                  <div className="overflow-x-auto rounded-2xl border border-[var(--pp-border)] bg-white p-6">
+                    <div className="min-w-[640px]">
+                      <div className="flex items-start justify-between gap-4 border-b border-[var(--pp-border)] pb-2.5">
+                        <div>
+                          <p className="text-sm font-semibold text-[var(--pp-text)]">{nomeEstabelecimento}</p>
+                          <p className="text-[11px] text-[var(--pp-text-muted)]">CNPJ {cnpjEstabelecimento} · {enderecoEstabelecimento} · {telefoneEstabelecimento}</p>
+                        </div>
+                        <div className="text-right text-[11px] text-[var(--pp-text-muted)]">
+                          <p>Emitido em {agoraFmt}</p>
+                          <p>por {currentUser?.name || "—"} · Página 1 de 1</p>
+                        </div>
+                      </div>
+                      <h3 className="mt-4 text-xl font-semibold tracking-wide text-[#012E46]">RELATÓRIO DE FECHAMENTO DE CONVÊNIO</h3>
+                      <p className="mb-3 text-[12px] text-[var(--pp-text-muted)]">Período de {dataBr(relatorioIni)} a {dataBr(relatorioFim)} · títulos em aberto · base para emissão da NF-e</p>
+                      <div className="mb-3 flex flex-wrap justify-between gap-4 rounded-xl bg-[var(--pp-bg)] p-3 text-[12px] text-[var(--pp-text)]">
+                        <div><span className="font-semibold text-[#012E46]">Empresa:</span> {emp.razaoSocial}<br/>Fechamento: {fechamentoTxt} · vencimento {vencimentoTxt}</div>
+                        <div>CNPJ: {empDocumento}<br/>Cobrança: {cobrancaLabel}{emp?.emailNfe ? ` · ${emp.emailNfe}` : ""}</div>
+                      </div>
+                      <table className="w-full text-left text-[12px]">
+                        <thead><tr className="border-b-2 border-[#012E46] text-[11px] uppercase tracking-widest text-[var(--pp-text-muted)]">
+                          <th className="py-1.5 pr-2">Venda / Cupom</th><th className="py-1.5 pr-2">Data</th><th className="py-1.5 pr-2">Matrícula</th><th className="py-1.5 text-right">Valor (R$)</th>
+                        </tr></thead>
+                        <tbody>
+                          {gruposPorCliente.map((g) => (
+                            <React.Fragment key={g.clienteId ?? "sem-cliente"}>
+                              <tr className="bg-[var(--pp-bg)]"><td colSpan={4} className="pt-2.5 pb-1 pr-2 font-semibold text-[#012E46]">{g.nome}{g.documento ? ` · CPF ${g.documento}` : ""}</td></tr>
+                              {[...g.titulos].sort((a, b) => (a.data || "").localeCompare(b.data || "")).map((t) => (
+                                <tr key={t.id} className="border-b border-[var(--pp-border)]">
+                                  <td className="py-1.5 pr-2">V#{t.pagamentoId ?? "—"}</td>
+                                  <td className="py-1.5 pr-2">{dataBr(t.data)}</td>
+                                  <td className="py-1.5 pr-2">{matriculaDe(t.clienteId)}</td>
+                                  <td className="py-1.5 text-right">{t.valor.toFixed(2).replace(".", ",")}</td>
+                                </tr>
+                              ))}
+                              <tr className="border-b-2 border-[var(--pp-border)] font-semibold">
+                                <td colSpan={3} className="py-1.5 pr-2">Subtotal {g.nome} · {g.titulos.length} venda{g.titulos.length === 1 ? "" : "s"}</td>
+                                <td className="py-1.5 text-right">{g.subtotal.toFixed(2).replace(".", ",")}</td>
+                              </tr>
+                            </React.Fragment>
+                          ))}
+                        </tbody>
+                      </table>
+                      <div className="mt-4 flex justify-end">
+                        <table className="min-w-[260px] text-[12px] text-[var(--pp-text)]">
+                          <tbody>
+                            <tr><td className="py-0.5 pr-4">Clientes</td><td className="py-0.5 text-right">{gruposPorCliente.length}</td></tr>
+                            <tr><td className="py-0.5 pr-4">Vendas</td><td className="py-0.5 text-right">{totalVendas}</td></tr>
+                            {desconto > 0 && <tr><td className="py-0.5 pr-4">Desconto do convênio ({desconto}%) já aplicado</td><td className="py-0.5 text-right">{valorDesconto.toFixed(2).replace(".", ",")}</td></tr>}
+                            <tr className="border-t-2 border-[#012E46] font-semibold text-[#012E46]"><td className="pt-2 pr-4 text-[13px]">TOTAL A FATURAR</td><td className="pt-2 text-right text-[18px]">{formatCurrency(totalAFaturar)}</td></tr>
+                          </tbody>
+                        </table>
+                      </div>
+                      <p className="mt-4 text-[11px] text-[var(--pp-text-muted)]">Após a conferência, este período vira um lote: é emitida uma NF-e para a empresa e gerado o {cobrancaLabel} com vencimento em {vencimentoTxt}. O relatório por cliente pode ser enviado ao RH para desconto em folha.</p>
+                      <div className="mt-10 flex justify-between gap-10 text-[11px] text-[var(--pp-text-muted)]">
+                        <div className="flex-1 border-t border-[var(--pp-text)] pt-1">Conferido pelo estabelecimento</div>
+                        <div className="flex-1 border-t border-[var(--pp-text)] pt-1">De acordo — {emp.razaoSocial} (nome e data)</div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {emp && titulosDaEmpresa.length > 0 && (
+                  <div className="flex justify-end">
+                    <button type="button" onClick={() => imprimirRelatorioDeEmpresa(empId, relatorioIni, relatorioFim, titulosDaEmpresa)}
+                      className="rounded-2xl border border-[var(--pp-border)] bg-white px-5 py-2.5 text-[13px] font-semibold text-[#012E46] hover:bg-[var(--pp-bg)]">
+                      Imprimir relatório
+                    </button>
+                  </div>
+                )}
+              </>
+            );
+          })()}
         </div>
       )}
 
