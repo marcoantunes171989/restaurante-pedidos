@@ -9535,7 +9535,6 @@ function SidebarSection({ titulo, children }) {
 // Usuário no topo: nome visível e, ao tocar, os dados da conta e a saída.
 function AdminUserActions({ currentUser, isSuperAdmin, lojaInfo, onSair }) {
   const nome = currentUser?.name || "Usuário";
-  const iniciais = nome.split(/\s+/).slice(0, 2).map((parte) => parte.charAt(0)).join("").toUpperCase();
   const papel = isSuperAdmin ? "Administrador geral" : (currentUser?.role || "Usuário");
   const versao = (typeof __APP_VERSION__ !== "undefined") ? __APP_VERSION__ : "local";
   const [aberto, setAberto] = useState(false);
@@ -9549,16 +9548,10 @@ function AdminUserActions({ currentUser, isSuperAdmin, lojaInfo, onSair }) {
     document.addEventListener("keydown", tecla);
     return () => { document.removeEventListener("pointerdown", fora); document.removeEventListener("keydown", tecla); };
   }, [aberto]);
-  const avatar = (
-    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#012E46] text-xs font-semibold tracking-wide" style={{ color: "#FFFFFF" }} aria-hidden="true">
-      {iniciais || "U"}
-    </span>
-  );
   return (
     <div ref={raizRef} className="relative min-w-0 font-[inherit]">
       <button ref={botaoRef} type="button" onClick={() => setAberto((v) => !v)} aria-haspopup="menu" aria-expanded={aberto} aria-label={`Conta de ${nome}`} data-testid="menu-usuario"
-        className="flex min-h-11 max-w-full items-center gap-2 rounded-full border border-[#E1E7EB] bg-white py-1 pl-1 pr-2.5 text-left transition-colors duration-150 hover:bg-[#F7F9FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525]">
-        {avatar}
+        className="flex min-h-11 max-w-full items-center gap-2 rounded-full border border-[#E1E7EB] bg-white py-1 pl-3 pr-2.5 text-left transition-colors duration-150 hover:bg-[#F7F9FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525]">
         <span className="min-w-0">
           <span className="block max-w-[10rem] truncate text-[13px] font-semibold leading-4 text-[#012E46] sm:max-w-56">{nome}</span>
           <span className="hidden max-w-56 truncate text-[11px] leading-4 text-[#667085] sm:block">{lojaInfo?.nome || papel}</span>
@@ -9567,8 +9560,7 @@ function AdminUserActions({ currentUser, isSuperAdmin, lojaInfo, onSair }) {
       </button>
       {aberto && (
         <div role="menu" className="pp-menu absolute right-0 top-full z-[90] mt-2 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-[#E1E7EB] bg-white shadow-[0_18px_40px_-12px_rgba(1,46,70,0.28)]">
-          <div className="flex items-center gap-3 border-b border-[#EEF2F4] p-3">
-            {avatar}
+          <div className="border-b border-[#EEF2F4] p-3">
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-[#012E46]">{nome}</p>
               {currentUser?.email && <p className="truncate text-xs text-[#667085]">{currentUser.email}</p>}
