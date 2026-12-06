@@ -68,7 +68,7 @@ export default function PdvVendaResumo({
         <div className="!mt-2 border-t border-[var(--pp-border)] pt-2">
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Total</span>
-            <span className="text-[26px] font-semibold leading-none tabular-nums text-[#012E46]">{formatCurrency(total)}</span>
+            <span className="text-2xl font-semibold leading-none tabular-nums text-[#012E46]">{formatCurrency(total)}</span>
           </div>
         </div>
       </div>
