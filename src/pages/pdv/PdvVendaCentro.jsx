@@ -87,7 +87,7 @@ export default function PdvVendaCentro({
     <section aria-label="Venda selecionada" className={`flex w-full flex-col overflow-visible md:overflow-hidden bg-[var(--pp-surface)] ${className}`}>
       <div className="shrink-0 border-b border-[var(--pp-border)] px-3 py-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="truncate text-[26px] font-semibold uppercase leading-none tracking-tight text-[#012E46]" style={{ fontFamily: "'Anton', 'Inter', sans-serif" }}>
+          <h2 className="truncate text-[26px] font-semibold uppercase leading-none tracking-tight text-[#012E46]">
             {titulo}
           </h2>
           {conta.solicitada && (
