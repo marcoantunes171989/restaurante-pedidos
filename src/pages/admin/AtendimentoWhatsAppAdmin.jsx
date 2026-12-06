@@ -380,7 +380,16 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
   const resolver = () => executar("resolver", () => api.resolverEquipe(lojaId, sel.id), "Marcado como resolvido.");
 
   if (!lojaId) return null;
-  if (carregando) {
+  // A lista de conversas (consulta local) carrega bem mais rápido que o
+  // status do WhatsApp (api.status(), que fala com a Evolution API — rede
+  // externa, alguns segundos). Antes a tela inteira ficava presa num
+  // esqueleto de carregamento até o status voltar; agora o esqueleto some
+  // assim que a lista chega, e a caixa de entrada já aparece — otimista,
+  // assumindo conectado — com um selo "Verificando conexão…" no lugar do
+  // "Conectado" enquanto `cfg` ainda não chegou. Erro/desconectado só são
+  // decididos (e só então trocam a tela) depois que o status realmente
+  // responde (`!carregando`).
+  if (!listaCarregada) {
     return (
       <main className="flex flex-col gap-3" data-testid="atendimento-whatsapp" aria-busy="true">
         <span className="sr-only">Carregando atendimento…</span>
@@ -391,7 +400,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
     );
   }
 
-  if (erroCarga) {
+  if (!carregando && erroCarga) {
     return (
       <main className="mx-auto max-w-xl rounded-[2rem] border border-[rgba(200,30,74,0.25)] bg-white p-6 text-center sm:p-8" data-testid="atendimento-whatsapp">
         <p className="text-4xl" aria-hidden="true">📡</p>
@@ -402,7 +411,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
     );
   }
 
-  if (!cfg || cfg.status !== "conectado") {
+  if (!carregando && (!cfg || cfg.status !== "conectado")) {
     return (
       <main className="mx-auto max-w-xl rounded-[2rem] border border-[var(--pp-border)] bg-white p-6 text-center sm:p-8" data-testid="atendimento-whatsapp">
         <p className="text-4xl" aria-hidden="true">💬</p>
@@ -422,9 +431,15 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
           <div className="min-w-0">
             <h2 className="text-lg font-semibold text-[var(--pp-text)]">Atendimento WhatsApp</h2>
             <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--pp-text-muted)]">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] px-2 py-0.5 font-semibold text-[#3F6420]"><span className="h-1.5 w-1.5 rounded-full bg-[#5E8C31]" />Conectado</span>
-              <span className="font-medium text-[var(--pp-text-body)]">{formatarNumeroWhats(cfg.numero_conectado)}</span>
-              <span className="hidden sm:inline">· {cfg.ia_ativa ? "🤖 IA atendendo" : cfg.robo_ativo ? "🤖 Robô atendendo" : "Robô desligado"}</span>
+              {cfg ? (
+                <>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] px-2 py-0.5 font-semibold text-[#3F6420]"><span className="h-1.5 w-1.5 rounded-full bg-[#5E8C31]" />Conectado</span>
+                  <span className="font-medium text-[var(--pp-text-body)]">{formatarNumeroWhats(cfg.numero_conectado)}</span>
+                  <span className="hidden sm:inline">· {cfg.ia_ativa ? "🤖 IA atendendo" : cfg.robo_ativo ? "🤖 Robô atendendo" : "Robô desligado"}</span>
+                </>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-0.5 font-semibold text-[var(--pp-text-muted)]"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--pp-text-muted)]" />Verificando conexão…</span>
+              )}
             </p>
           </div>
           <div className="flex gap-2">
