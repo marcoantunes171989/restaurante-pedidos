@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { MARKETPLACE_VAZIO, MODALIDADES_FRETE, normalizarEntregaNfce, pendenciasDaEntrega } from "../../../lib/fiscal/entregaNfce";
 import { salvarEntregaNfce } from "../../../lib/fiscal/fiscalApi";
+import CampoDocumentoFiscal from "../../CampoDocumentoFiscal";
 
 const botao = "inline-flex min-h-10 items-center justify-center rounded-xl bg-[#012E46] px-4 py-2 text-[13px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45";
 const botaoLeve = "inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[12px] font-semibold text-[var(--pp-text-body)] hover:border-[#012E46]";
@@ -72,7 +73,7 @@ export default function EntregaNfceConfig({ supabase, lojaId, config, onSalvo })
           {x.marketplaces.map((m, i) => (
             <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]" data-testid="linha-marketplace">
               <input aria-label={`Nome do marketplace ${i + 1}`} placeholder="Nome" className={campo} value={m.nome} onChange={(e) => mudaMarket(i, "nome", e.target.value)} />
-              <input aria-label={`CNPJ do marketplace ${i + 1}`} placeholder="CNPJ da plataforma" className={campo} value={m.cnpj} onChange={(e) => mudaMarket(i, "cnpj", e.target.value)} />
+              <CampoDocumentoFiscal aria-label={`CNPJ do marketplace ${i + 1}`} placeholder="CNPJ da plataforma" className={campo} value={m.cnpj} onChange={(d) => mudaMarket(i, "cnpj", d)} />
               <input aria-label={`Identificador no marketplace ${i + 1}`} placeholder="Identificador da loja" maxLength={60} className={campo} value={m.idCadIntTran} onChange={(e) => mudaMarket(i, "idCadIntTran", e.target.value)} />
               <button type="button" className={botaoLeve} onClick={() => muda("marketplaces", x.marketplaces.filter((_, j) => j !== i))}>Remover</button>
             </div>

@@ -1,4 +1,5 @@
 import { formatCurrency } from "./pdvHelpers";
+import CampoDocumentoFiscal from "../../components/CampoDocumentoFiscal";
 
 /**
  * Coluna direita "resumo e pagamento" (mockup enviado pelo usuário, 04/12/2026):
@@ -81,14 +82,13 @@ export default function PdvVendaResumo({
 
       {emiteNota && (
         <div className="mt-2.5">
-          <label htmlFor="pdv-cpf-nota" className="mb-0.5 block text-[10px] font-semibold text-[var(--pp-text-muted)]">CPF/CNPJ na NFC-e (opcional)</label>
-          <input
+          <CampoDocumentoFiscal
             id="pdv-cpf-nota"
-            data-testid="campo-cpf-nota"
+            testId="campo-cpf-nota"
+            label="CPF/CNPJ na NFC-e (opcional)"
             value={cpfNota}
-            onChange={(e) => onCpfChange?.(e.target.value)}
-            placeholder="000.000.000-00"
-            inputMode="numeric"
+            onChange={onCpfChange}
+            labelClassName="mb-0.5 block text-[10px] font-semibold text-[var(--pp-text-muted)]"
             className="h-9 w-full rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 text-[12px] font-semibold tabular-nums text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)] focus:bg-[var(--pp-surface)]"
           />
         </div>

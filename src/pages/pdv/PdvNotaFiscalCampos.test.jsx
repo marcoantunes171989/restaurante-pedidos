@@ -46,7 +46,7 @@ describe("PdvNotaFiscalCampos — Buscar CNPJ (NF-e)", () => {
       ok: true,
       dados: { nome: "Empresa Baixada", situacao: { descricao: "BAIXADA", ativa: false }, campos: { razaoSocial: "EMPRESA BAIXADA LTDA", cep: "", logradouro: "", numero: "", complemento: "", bairro: "", municipio: "", uf: "", codigoMunicipioIbge: "", telefoneFiscal: "" } },
     });
-    const h = montar({ ...VAZIO, documento: "99888777000166" });
+    const h = montar({ ...VAZIO, documento: "99888777000100" });
     await act(async () => { botao("Buscar CNPJ").click(); });
     expect(h.el.textContent).toContain("Situação cadastral na Receita: BAIXADA");
     expect(h.valor.nome).toBe("Empresa Baixada");
@@ -54,7 +54,7 @@ describe("PdvNotaFiscalCampos — Buscar CNPJ (NF-e)", () => {
 
   it("não encontrado: mostra o motivo e não mexe nos campos já preenchidos", async () => {
     consultarCnpj.mockResolvedValue({ ok: false, codigo: "NAO_ENCONTRADO", motivo: "CNPJ não encontrado na base da Receita." });
-    const h = montar({ ...VAZIO, documento: "00000000000000", nome: "Já digitado" });
+    const h = montar({ ...VAZIO, documento: "00000000000191", nome: "Já digitado" });
     await act(async () => { botao("Buscar CNPJ").click(); });
     expect(h.el.textContent).toContain("CNPJ não encontrado na base da Receita.");
     expect(h.valor.nome).toBe("Já digitado");

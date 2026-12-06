@@ -1,6 +1,7 @@
 import { BadgeCheck, Gift, SplitSquareHorizontal, UserPlus } from "lucide-react";
 import { formatCurrency, numeroParaMoeda, rotuloFormaCurto } from "./pdvHelpers";
 import PdvSeloFiscal from "./PdvSeloFiscal";
+import CampoDocumentoFiscal from "../../components/CampoDocumentoFiscal";
 
 // ════════════════════════════════════════════════════════════════════════
 //  Receber pagamento (passo 1 do fechamento) — mockup do usuário, 04/12/2026.
@@ -274,17 +275,14 @@ export default function PdvReceberPagamento({
             </div>
 
             {emiteNota && (
-              <label className="block">
-                <span className="mb-1 block text-xs font-semibold text-[var(--pp-text-muted)]">CPF/CNPJ na NFC-e (opcional)</span>
-                <input
-                  value={cpfNota}
-                  onChange={(e) => onCpfChange?.(e.target.value)}
-                  placeholder="000.000.000-00"
-                  inputMode="numeric"
-                  data-testid="campo-cpf-nota"
-                  className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold tabular-nums text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)]"
-                />
-              </label>
+              <CampoDocumentoFiscal
+                testId="campo-cpf-nota"
+                label="CPF/CNPJ na NFC-e (opcional)"
+                value={cpfNota}
+                onChange={onCpfChange}
+                labelClassName="mb-1 block text-xs font-semibold text-[var(--pp-text-muted)]"
+                className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold tabular-nums text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)]"
+              />
             )}
 
             <button

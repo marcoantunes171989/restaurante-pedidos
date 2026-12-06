@@ -98,7 +98,7 @@ describe("Venda Balcão (tela)", () => {
     globalThis.fetch = vi.fn(async () => ({ status: 200, json: async () => ({ ok: true, situacao: "autorizada", numero: 4 }) }));
     await montar({ orders: [PEDIDO("PED-A")], registros: [REGISTRO("PED-A")], reservas });
     await clicar(q("btn-abrir-emissao"));
-    await digitar(el.querySelector('input[placeholder="Só números"]'), "529.982.247-25");
+    await digitar(el.querySelector('[data-testid="campo-documento-nota"]'), "529.982.247-25");
     await clicar(q("btn-emitir-venda"));
     await esperar(300);
     expect(reservas).toHaveLength(1);

@@ -475,7 +475,7 @@ describe("PDV: comprovante de entrega com o endereço", () => {
     if (numeroNaNota) {
       await act(async () => { [...el.querySelectorAll("label")].find((l) => l.textContent.includes("Entrega a domicílio")).querySelector("input").click(); });
       expect(campo("Rua").value).toBe("Avenida Paulista"); // veio do pedido
-      await digitar(el.querySelector("input[placeholder=\"Só números\"]"), "529.982.247-25");
+      await digitar(el.querySelector("[data-testid=\"campo-documento-nota\"]"), "529.982.247-25");
       await digitar(campo("Número"), numeroNaNota);
     }
     await act(async () => { principal().click(); }); // fecha
@@ -526,7 +526,7 @@ describe("PDV: CPF/CNPJ na nota", () => {
     await esperar();
     await act(async () => { principal().click(); }); // → Fechar
     await esperar();
-    if (cpf != null) await digitar(el.querySelector("input[placeholder=\"Só números\"]"), cpf);
+    if (cpf != null) await digitar(el.querySelector("[data-testid=\"campo-documento-nota\"]"), cpf);
     if (viaF12) await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "F9", bubbles: true })); });
     else await act(async () => { principal().click(); }); // fecha e emite
     await esperar(300);

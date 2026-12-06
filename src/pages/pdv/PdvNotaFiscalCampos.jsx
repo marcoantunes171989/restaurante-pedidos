@@ -5,6 +5,8 @@ import { tipoDaNota } from "../../lib/fiscal/emissaoPdv";
 import { completarComEnderecoDoPedido, enderecoEmLinha } from "../../lib/enderecoEntrega";
 import { normalizarEntregaNfce, problemaMarketplace, temTerceiro } from "../../lib/fiscal/entregaNfce";
 import { consultarCnpj } from "../../lib/cnpjLookup";
+import { validarDocumentoFiscal, normalizarDocumentoFiscal } from "../../lib/emitenteFiscalService";
+import CampoDocumentoFiscal from "../../components/CampoDocumentoFiscal";
 
 const campo = "min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm text-[var(--pp-text)] focus:border-[#012E46] focus:outline-none";
 const rotulo = "text-[11px] font-bold uppercase tracking-wide text-[var(--pp-text-muted)]";
@@ -53,6 +55,8 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
   const nfce = tipo === "nfce";
   const nfe = tipo === "nfe";
   const entrega = entregaDisponivel && nfce && !!valor.entrega;
+  const docNorm = normalizarDocumentoFiscal(valor.documento);
+  const docValidacao = docNorm ? validarDocumentoFiscal(docNorm) : null;
 
   async function buscarCep() {
     setCepEstado({ buscando: true, erro: "" });
@@ -93,9 +97,15 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
           <label className="block">
             <span className={rotulo}>{nfe ? "CNPJ da empresa (obrigatório)" : entrega ? "CPF/CNPJ do cliente (obrigatório na entrega)" : "CPF/CNPJ na nota (opcional)"}</span>
             <div className={nfe ? "flex gap-2" : undefined}>
-              <input className={campo} inputMode="text" autoComplete="off" value={valor.documento} onChange={muda("documento")} placeholder="Só números" />
+              <CampoDocumentoFiscal
+                testId="campo-documento-nota"
+                value={valor.documento}
+                onChange={(d) => onChange({ ...valor, documento: d })}
+                className={campo}
+                mostrarValido={false}
+              />
               {nfe && (
-                <button type="button" onClick={buscarCnpjDados} disabled={cnpjEstado.buscando} className="min-h-11 shrink-0 whitespace-nowrap rounded-xl bg-[#012E46] px-3 text-sm font-black text-white disabled:opacity-60">
+                <button type="button" onClick={buscarCnpjDados} disabled={cnpjEstado.buscando || !(docValidacao?.valido && docValidacao.tipo === "cnpj")} className="min-h-11 shrink-0 whitespace-nowrap rounded-xl bg-[#012E46] px-3 text-sm font-black text-white disabled:opacity-60">
                   {cnpjEstado.buscando ? "Buscando…" : "Buscar CNPJ"}
                 </button>
               )}
