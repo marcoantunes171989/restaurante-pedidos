@@ -17807,7 +17807,7 @@ function CaixaSessaoAdmin({ caixaAberto, caixas = [], api, operadores = [], oper
               <div className="max-h-64 overflow-y-auto">
                 {[...movs].reverse().map((m) => (
                   <div key={m.id} className="flex items-center justify-between gap-2 border-t border-white/5 px-5 py-2.5 text-sm">
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${m.tipo === "venda" ? "bg-emerald-500/15 text-emerald-300" : m.tipo === "suprimento" ? "bg-blue-500/15 text-blue-300" : saiDoCaixa(m) ? "bg-amber-500/15 text-amber-300" : "bg-white/[0.06] text-slate-400"}`}>{m.tipo}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${m.tipo === "venda" ? "bg-emerald-500/15 text-emerald-300" : m.tipo === "suprimento" ? "bg-blue-500/15 text-white" : saiDoCaixa(m) ? "bg-amber-500/15 text-amber-300" : "bg-white/[0.06] text-slate-400"}`}>{m.tipo}</span>
                     <span className="min-w-0 flex-1 truncate text-slate-400">{m.descricao || "—"}</span>
                     <span className={`font-black ${saiDoCaixa(m) ? "text-amber-300" : "text-white"}`}>{saiDoCaixa(m) ? "−" : "+"}{formatCurrency(m.valor)}</span>
                   </div>
