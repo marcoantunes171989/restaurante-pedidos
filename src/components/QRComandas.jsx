@@ -5,6 +5,7 @@ import {
   IconBusca, IconImpressora, IconQr, IconComanda, IconCheck, IconLixeira,
   IconChevronDown, IconMesas, IconRecibo, IconCardapio,
 } from "./PrimeIcons";
+import { CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS } from "./Prime";
 
 // ── Helpers ───────────────────────────────────────────────────
 function gerarCodigo(prefixo = "CMD", numero) {
@@ -32,8 +33,8 @@ const rotuloTamanho = (id) => (TAMANHOS.find((t) => t.id === id) || TAMANHOS[0])
 const chaveModelo = (lojaId) => `pp_modelo_comanda_${lojaId || "default"}`;
 
 // ── Controles reutilizáveis (tema claro do painel) ────────────
-const lbl = "mb-1.5 block text-xs font-bold uppercase tracking-wider text-[var(--pp-text-muted)]";
-const inp = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-dash-navy outline-none transition focus:border-[#F38525] placeholder:text-[var(--pp-text-muted)]";
+const lbl = CAMPO_LABEL_CLS;
+const inp = CAMPO_INPUT_CLS;
 
 function Switch({ ligado, onChange, label }) {
   return (
@@ -369,7 +370,7 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
               </div>
               <div>
                 <span className={lbl}>Colunas por linha</span>
-                <select value={colunas} onChange={(e) => setColunas(Number(e.target.value))} className={inp}>
+                <select value={colunas} onChange={(e) => setColunas(Number(e.target.value))} className={CAMPO_SELECT_CLS}>
                   <option value={2}>2 por linha</option>
                   <option value={3}>3 por linha (padrão)</option>
                   <option value={4}>4 por linha</option>
@@ -391,20 +392,20 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <div>
                 <span className={lbl}>Tamanho de impressão</span>
-                <select value={tamanho} onChange={(e) => setTamanho(e.target.value)} className={inp}>
+                <select value={tamanho} onChange={(e) => setTamanho(e.target.value)} className={CAMPO_SELECT_CLS}>
                   {TAMANHOS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
                 </select>
               </div>
               <div>
                 <span className={lbl}>Densidade do QR</span>
-                <select value={densidade} onChange={(e) => setDensidade(e.target.value)} className={inp}>
+                <select value={densidade} onChange={(e) => setDensidade(e.target.value)} className={CAMPO_SELECT_CLS}>
                   <option value="alta">Alta (mais robusto)</option>
                   <option value="media">Média (mais leve)</option>
                 </select>
               </div>
               <div>
                 <span className={lbl}>Layout</span>
-                <select value={layout} onChange={(e) => setLayout(e.target.value)} className={inp}>
+                <select value={layout} onChange={(e) => setLayout(e.target.value)} className={CAMPO_SELECT_CLS}>
                   <option value="padrao">Padrão</option>
                   <option value="compacto">Compacto</option>
                 </select>
