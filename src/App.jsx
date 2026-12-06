@@ -127,6 +127,7 @@ import { ehIdRelatorioValido, RELATORIOS_IDS } from "./lib/relatoriosNav";
 import { useUpgradeModais } from "./components/upgrade/UpgradeModais";
 import { QRScannerModal  } from "./components/QRScanner";
 import { LogoPP, OperationalBrandLogo } from "./components/BrandLogo";
+import CampoDocumentoFiscal from "./components/CampoDocumentoFiscal";
 import { gerarLoginQRTexto } from "./lib/loginQr";
 import { mensagemErroAcesso } from "./login/authMessages";
 import UsuarioFormModal from "./components/admin/usuarios/UsuarioFormModal";
@@ -140,7 +141,7 @@ import TelaManutencao from "./components/TelaManutencao";
 import { useStatusSistema } from "./hooks/useStatusSistema";
 import { deveBloquearPorManutencao } from "./lib/sistemaStatus";
 import { IconDashboard, IconRelatorios, IconCrm, IconProdutos, IconCategorias, IconMesas, IconCozinha, IconPagamento, IconQr, IconCardapio, IconEmpresas, IconUsuarios, IconCargos, IconPermissoes, IconLink, IconLicencas, IconVersoes, IconEmpresa, IconBusca, IconConfig, IconPromocao, IconComanda, IconCheck, IconAlerta, IconCarteira, IconRecibo, IconImpressora, IconSpinner, IconRelogio, IconMais, IconMenos } from "./components/PrimeIcons";
-import { PageHeader, PrimeButton, EmptyState, FilterChip, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, CampoMoeda, CampoDocumento, CampoPeriodo, PrimeModal } from "./components/Prime";
+import { PageHeader, PrimeButton, EmptyState, FilterChip, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, CampoMoeda, CampoPeriodo, PrimeModal } from "./components/Prime";
 import CentralDePedidos from "./pages/CentralDePedidos";
 import ResumoFiscalCaixa from "./components/fiscal/ResumoFiscalCaixa";
 import AlertasFiscais from "./components/fiscal/AlertasFiscais";
@@ -7154,12 +7155,12 @@ function EmpresaConvenioDetalhe({ empresa, resumo = RESUMO_CONVENIO_VAZIO, onSal
       <p className={secao}>Dados para a NF-e</p>
       <div className="mb-3 grid gap-3 sm:grid-cols-2">
         {pessoaFisica ? (
-          <CampoDocumento rotulo="CPF *" value={f.cpf} onChange={(v) => set("cpf", v)} />
+          <CampoDocumentoFiscal label="CPF" obrigatorio value={f.cpf} onChange={(v) => set("cpf", v)} className={CAMPO_INPUT_CLS} labelClassName={CAMPO_LABEL_CLS} />
         ) : (
           <div>
             <label className={lbl}>CNPJ *</label>
             <div className="flex gap-2">
-              <CampoDocumento value={f.cnpj} onChange={(v) => set("cnpj", v)} placeholder="00.000.000/0000-00" className="flex-1" />
+              <CampoDocumentoFiscal value={f.cnpj} onChange={(v) => set("cnpj", v)} placeholder="00.000.000/0000-00" className={`${CAMPO_INPUT_CLS} flex-1`} />
               <button type="button" onClick={buscarCnpjDados} disabled={cnpjEstado.buscando} className="shrink-0 whitespace-nowrap rounded-2xl bg-[#012E46] px-3 text-sm font-semibold text-white disabled:opacity-60">
                 {cnpjEstado.buscando ? "Buscando…" : "Buscar"}
               </button>
@@ -7338,7 +7339,7 @@ function ClienteConvenioDetalhe({ empresa, clienteEditando, onSalvo, onBloquear,
       )}
 
       <div className="mb-3 grid gap-3 sm:grid-cols-2">
-        <CampoDocumento rotulo="CPF (obrigatório)" value={f.documento} onChange={(v) => set("documento", v)} placeholder="000.000.000-00" />
+        <CampoDocumentoFiscal label="CPF" obrigatorio value={f.documento} onChange={(v) => set("documento", v)} placeholder="000.000.000-00" className={CAMPO_INPUT_CLS} labelClassName={CAMPO_LABEL_CLS} />
         <div><label className={lbl}>Matrícula na empresa</label><input value={f.matriculaConvenio} onChange={(e) => set("matriculaConvenio", e.target.value)} placeholder="Ex.: RS-0045" className={inp} /></div>
       </div>
       <div className="mb-3 grid gap-3 sm:grid-cols-2">

@@ -3,7 +3,7 @@
 //  Reutilizáveis em todas as telas administrativas.
 // ════════════════════════════════════════════════════════════
 import { memo, useEffect, useState } from "react";
-import { soDigitos, formatarDocumento, formatarCentavosParaReais, centavosParaNumero, numeroParaCentavos } from "../lib/mascaras";
+import { soDigitos, formatarCentavosParaReais, centavosParaNumero, numeroParaCentavos } from "../lib/mascaras";
 
 // ── FilterChip ────────────────────────────────────────────────
 // Componente OFICIAL de filtro/chip/segment-button/aba de filtro do
@@ -285,16 +285,11 @@ export function CampoMoeda({ rotulo, value, onChange, placeholder = "R$ 0,00", c
   );
 }
 
-/** Campo de CPF/CNPJ — detecta e formata enquanto digita (padrão ÚNICO de documento no admin). */
-export function CampoDocumento({ rotulo, value, onChange, placeholder = "00.000.000/0000-00 ou 000.000.000-00", className = "", inputClassName = "", disabled = false, ...rest }) {
-  return (
-    <div className={className}>
-      {rotulo && <label className={CAMPO_LABEL_CLS}>{rotulo}</label>}
-      <input inputMode="numeric" disabled={disabled} value={formatarDocumento(value)} onChange={(e) => onChange(soDigitos(e.target.value).slice(0, 14))}
-        placeholder={placeholder} className={`${CAMPO_INPUT_CLS} ${inputClassName}`} {...rest} />
-    </div>
-  );
-}
+// Campo de CPF/CNPJ do admin: use `CampoDocumentoFiscal` (src/components/
+// CampoDocumentoFiscal.jsx) — componente já canônico do sistema (com
+// validação de dígito verificador e CNPJ alfanumérico 2026), não um daqui.
+// Passe className={CAMPO_INPUT_CLS} labelClassName={CAMPO_LABEL_CLS} pra
+// manter a mesma caixa dos outros campos do admin.
 
 /**
  * Par simples "Período de / até" — intervalo de datas customizado, sem
