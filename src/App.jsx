@@ -7160,8 +7160,10 @@ function EmpresaConvenioDetalhe({ empresa, resumo = RESUMO_CONVENIO_VAZIO, onSal
           <div>
             <label className={lbl}>CNPJ *</label>
             <div className="flex gap-2">
-              <CampoDocumentoFiscal value={f.cnpj} onChange={(v) => set("cnpj", v)} placeholder="00.000.000/0000-00" className={`${CAMPO_INPUT_CLS} flex-1`} />
-              <button type="button" onClick={buscarCnpjDados} disabled={cnpjEstado.buscando} className="shrink-0 whitespace-nowrap rounded-2xl bg-[#012E46] px-3 text-sm font-semibold text-white disabled:opacity-60">
+              <div className="flex-1">
+                <CampoDocumentoFiscal value={f.cnpj} onChange={(v) => set("cnpj", v)} placeholder="00.000.000/0000-00" className={`${CAMPO_INPUT_CLS} w-full`} />
+              </div>
+              <button type="button" onClick={buscarCnpjDados} disabled={cnpjEstado.buscando} className="h-11 shrink-0 self-start whitespace-nowrap rounded-2xl bg-[#012E46] px-3 text-sm font-semibold text-white disabled:opacity-60">
                 {cnpjEstado.buscando ? "Buscando…" : "Buscar"}
               </button>
             </div>
