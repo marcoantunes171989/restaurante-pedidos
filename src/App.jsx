@@ -7069,6 +7069,12 @@ const FORMAS_COBRANCA_CONVENIO = [
   { id: "pix", label: "Pix" },
   { id: "manual", label: "Manual (combinado fora do sistema)" },
 ];
+// Aba "Relatório" (Convênio): filtro salvo no navegador — "Salvar filtro" (sem
+// backend; é uma preferência pessoal de quem gera o relatório, não um dado da loja).
+const CHAVE_FILTRO_RELATORIO_CONVENIO = "pp_filtro_relatorio_convenio";
+function lerFiltroRelatorioConvenioSalvo() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_FILTRO_RELATORIO_CONVENIO) || "null") || null; } catch { return null; }
+}
 const IDENTIFICACAO_PDV_CONVENIO = [
   { id: "telefone", label: "Telefone do cliente" },
   { id: "cpf_pin", label: "CPF + PIN do cliente" },
@@ -7408,17 +7414,44 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   const [gruposTituloAbertos, setGruposTituloAbertos] = useState(new Set()); // expandir (+) um grupo de títulos em aberto
   const [gruposSelecionados, setGruposSelecionados] = useState(new Set()); // checkbox por grupo (empresa ou cliente, conforme verPorTitulos)
   const [fechandoLote, setFechandoLote] = useState(false);
-  // Aba "Relatório" — prévia na tela do documento de fechamento (mesmo modelo do
-  // mockup impresso), por UMA empresa de cada vez + período próprio (não compartilha
-  // o filtro "Todas" da aba Títulos e fechamento).
-  const [relatorioEmpresaId, setRelatorioEmpresaId] = useState("");
-  const [relatorioIni, setRelatorioIni] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10); });
-  const [relatorioFim, setRelatorioFim] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10); });
+  // Aba "Relatório" — gerador de relatório de convênio (mockup): filtro de período
+  // (com atalhos), status, empresa (ou "Todas"), seleção manual de títulos (por
+  // padrão todos marcados), opções do documento e geração do PDF igual ao mesmo
+  // modelo de fechamento já usado na aba Títulos e fechamento.
+  const [relatorioEmpresaId, setRelatorioEmpresaId] = useState(() => lerFiltroRelatorioConvenioSalvo()?.relatorioEmpresaId ?? ""); // "" = Todas as empresas
+  const [relatorioIni, setRelatorioIni] = useState(() => lerFiltroRelatorioConvenioSalvo()?.relatorioIni || (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10); })());
+  const [relatorioFim, setRelatorioFim] = useState(() => lerFiltroRelatorioConvenioSalvo()?.relatorioFim || (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10); })());
+  const [relatorioStatusFiltro, setRelatorioStatusFiltro] = useState(() => lerFiltroRelatorioConvenioSalvo()?.relatorioStatusFiltro || "todos"); // todos | aberto | fechado
+  const [relatorioSelecionarPor, setRelatorioSelecionarPor] = useState(() => lerFiltroRelatorioConvenioSalvo()?.relatorioSelecionarPor || "empresa"); // empresa | cliente (agrupamento da prévia)
+  const [relatorioTitulosSelecionados, setRelatorioTitulosSelecionados] = useState(new Set());
+  const [relatorioOpcoes, setRelatorioOpcoes] = useState(() => ({ subtotalPorCliente: true, mostrarProdutos: false, esconderCpf: true, espacoAssinatura: true, umaPaginaPorCliente: false, ...lerFiltroRelatorioConvenioSalvo()?.relatorioOpcoes }));
+  const [relatorioSalvandoFiltro, setRelatorioSalvandoFiltro] = useState(false);
+  const [gerandoRelatorio, setGerandoRelatorio] = useState(false);
+  function toggleRelatorioTitulo(id) {
+    setRelatorioTitulosSelecionados((cur) => { const n = new Set(cur); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  }
+  function salvarFiltroRelatorioConvenio() {
+    setRelatorioSalvandoFiltro(true);
+    try {
+      localStorage.setItem(CHAVE_FILTRO_RELATORIO_CONVENIO, JSON.stringify({ relatorioEmpresaId, relatorioIni, relatorioFim, relatorioStatusFiltro, relatorioSelecionarPor, relatorioOpcoes }));
+      setMsg({ tipo: "sucesso", texto: "Filtro salvo neste navegador — abre já aplicado da próxima vez." });
+    } catch { setMsg({ tipo: "erro", texto: "Não foi possível salvar o filtro neste navegador." }); }
+    setRelatorioSalvandoFiltro(false);
+  }
 
   useEffect(() => { if (filtroCliente) setVerPorTitulos("cliente"); }, [filtroCliente]);
   useEffect(() => { fetchClientes().then(setClientesConv).catch(() => {}); }, []);
   useEffect(() => { boletoConvenioConfigurado().then(setBoletoAtivo).catch(() => {}); }, []);
-  useEffect(() => { if (!relatorioEmpresaId && empresas.length > 0) setRelatorioEmpresaId(String(empresas[0].id)); }, [empresas, relatorioEmpresaId]);
+  // Título em aberto ou faturado (vencido entra no filtro "todos"/"fechado" normalmente —
+  // só "cancelado" fica de fora, pois não compõe nenhum relatório de cobrança).
+  const relatorioEmpresaIdNum = relatorioEmpresaId ? Number(relatorioEmpresaId) : null;
+  const relatorioTitulosBase = todosTitulos.filter((t) =>
+    (!relatorioEmpresaIdNum || t.empresaConvenioId === relatorioEmpresaIdNum) &&
+    (!relatorioIni || t.data >= relatorioIni) && (!relatorioFim || t.data <= relatorioFim) &&
+    (relatorioStatusFiltro === "todos" || (relatorioStatusFiltro === "aberto" ? (t.status === "pendente" && !t.fechamentoConvenioId) : !!t.fechamentoConvenioId))
+  );
+  const relatorioEscopoChave = `${relatorioEmpresaId}|${relatorioIni}|${relatorioFim}|${relatorioStatusFiltro}`;
+  useEffect(() => { setRelatorioTitulosSelecionados(new Set(relatorioTitulosBase.map((t) => t.id))); }, [relatorioEscopoChave]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     let vivo = true;
@@ -7693,6 +7726,168 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
       </body></html>`);
     janela.document.close();
   }
+
+  // Aba "Relatório": gera o PDF de fechamento (mesmo modelo de documento) a partir dos
+  // títulos marcados manualmente na tela, com as opções escolhidas (agrupar por cliente,
+  // mostrar produtos, esconder CPF, espaço p/ assinatura, 1 página por cliente). Pode
+  // reunir mais de uma empresa num só relatório — cada empresa vira um bloco com seu
+  // próprio infobox/desconto, já que fechamento/vencimento/desconto são por empresa.
+  async function gerarRelatorioConvenio(titulosObjs, opcoes) {
+    if (titulosObjs.length === 0) { setMsg({ tipo: "erro", texto: "Marque ao menos um título para gerar o relatório." }); return; }
+    let itensPorTitulo = {};
+    if (opcoes.mostrarProdutos) {
+      setGerandoRelatorio(true);
+      const pares = await Promise.all(titulosObjs.map(async (t) => {
+        try { const pedidos = await fetchPedidosDePagamentos([t.pagamentoId]); return [t.id, pedidos.flatMap((p) => p.items || [])]; }
+        catch { return [t.id, []]; }
+      }));
+      itensPorTitulo = Object.fromEntries(pares);
+      setGerandoRelatorio(false);
+    }
+
+    const cpfExibir = (doc) => {
+      if (!doc) return "";
+      if (!opcoes.esconderCpf) return formatarDoc(doc);
+      const d = String(doc).replace(/\D/g, "");
+      return d.length === 11 ? d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, "***.$2.$3-**") : formatarDoc(doc);
+    };
+    const matriculaDe = (clienteId) => clientesConv.find((c) => c.id === clienteId)?.matriculaConvenio || "—";
+
+    const blocosPorEmpresa = Object.values(
+      titulosObjs.reduce((acc, t) => {
+        const k = t.empresaConvenioId;
+        if (!acc[k]) acc[k] = { empresaId: k, titulos: [] };
+        acc[k].titulos.push(t);
+        return acc;
+      }, {})
+    ).sort((a, b) => empresaNomeDe(a.empresaId).localeCompare(empresaNomeDe(b.empresaId), "pt-BR"));
+
+    const nomeEstabelecimento = escHtml(emitenteFiscal?.nomeFantasia || emitenteFiscal?.razaoSocial || lojaInfo?.nome || "Estabelecimento");
+    const cnpjEstabelecimento = escHtml(formatarDoc(lojaInfo?.documento || ""));
+    const enderecoEstabelecimento = escHtml([emitenteFiscal?.logradouro && `${emitenteFiscal.logradouro}${emitenteFiscal?.numero ? `, ${emitenteFiscal.numero}` : ""}`, emitenteFiscal?.bairro, emitenteFiscal?.municipio && emitenteFiscal?.uf ? `${emitenteFiscal.municipio}/${emitenteFiscal.uf}` : null].filter(Boolean).join(" · ") || "Endereço não cadastrado");
+    const telefoneEstabelecimento = escHtml(emitenteFiscal?.telefoneFiscal || "—");
+    const agoraFmt = new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+    const blocosHtml = blocosPorEmpresa.map((bloco, idxBloco) => {
+      const emp = empresas.find((e) => e.id === bloco.empresaId);
+      const empNomeHtml = escHtml(emp?.razaoSocial || "—");
+      const empDocumento = escHtml(formatarDoc(emp?.documentoTipo === "cpf" ? emp?.cpf : emp?.cnpj) || "—");
+      const fechamentoTxt = emp?.diaFechamento ? `dia ${emp.diaFechamento}` : "—";
+      const vencimentoTxt = emp?.condicaoVencimento === "prazo_dias" ? `${emp.prazoDias || 0} dias` : fechamentoTxt;
+      const cobrancaLabel = (FORMAS_COBRANCA_CONVENIO.find((c) => c.id === emp?.formaCobranca)?.label || "Boleto").toLowerCase();
+      const desconto = emp?.descontoPercentual || 0;
+      const totalBloco = bloco.titulos.reduce((s, t) => s + t.valor, 0);
+      const valorDesconto = desconto > 0 ? (totalBloco / (1 - desconto / 100)) - totalBloco : 0;
+
+      const linhaVenda = (t) => {
+        const itens = itensPorTitulo[t.id] || [];
+        const linhaBase = `<tr><td>V#${t.pagamentoId ?? "—"}</td><td>${dataBr(t.data)}</td><td>${escHtml(matriculaDe(t.clienteId))}</td><td class="r">${t.valor.toFixed(2).replace(".", ",")}</td></tr>`;
+        if (!opcoes.mostrarProdutos || itens.length === 0) return linhaBase;
+        const linhasItens = itens.map((it) => `<tr class="produto-row"><td colspan="3">${escHtml(it.quantity)}x ${escHtml(it.name)}</td><td class="r">${(Number(it.price || 0) * Number(it.quantity || 0)).toFixed(2).replace(".", ",")}</td></tr>`).join("");
+        return linhaBase + linhasItens;
+      };
+
+      let corpoTabela, totalClientes;
+      if (opcoes.subtotalPorCliente) {
+        const gruposPorCliente = Object.values(
+          bloco.titulos.reduce((acc, t) => {
+            const chave = t.clienteId ?? "sem-cliente";
+            if (!acc[chave]) acc[chave] = { clienteId: t.clienteId, nome: nomeCliente(t.clienteId), documento: clientesConv.find((c) => c.id === t.clienteId)?.documento || "", titulos: [], subtotal: 0 };
+            acc[chave].titulos.push(t);
+            acc[chave].subtotal += t.valor;
+            return acc;
+          }, {})
+        ).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+        totalClientes = gruposPorCliente.length;
+        corpoTabela = gruposPorCliente.map((g, idxG) => `
+          <tr class="cliente-row${opcoes.umaPaginaPorCliente && idxG > 0 ? " quebra-pagina" : ""}"><td colspan="4">${escHtml(g.nome)}${g.documento ? ` · CPF ${escHtml(cpfExibir(g.documento))}` : ""}</td></tr>
+          ${[...g.titulos].sort((a, b) => (a.data || "").localeCompare(b.data || "")).map(linhaVenda).join("")}
+          <tr class="subtotal-row"><td colspan="3">Subtotal ${escHtml(g.nome)} · ${g.titulos.length} venda${g.titulos.length === 1 ? "" : "s"}</td><td class="r">${g.subtotal.toFixed(2).replace(".", ",")}</td></tr>
+        `).join("");
+      } else {
+        totalClientes = new Set(bloco.titulos.map((t) => t.clienteId)).size;
+        corpoTabela = [...bloco.titulos].sort((a, b) => (a.data || "").localeCompare(b.data || "")).map(linhaVenda).join("")
+          + `<tr class="subtotal-row"><td colspan="3">Subtotal ${empNomeHtml} · ${bloco.titulos.length} venda${bloco.titulos.length === 1 ? "" : "s"}</td><td class="r">${totalBloco.toFixed(2).replace(".", ",")}</td></tr>`;
+      }
+
+      return `
+      <div class="${idxBloco > 0 ? "bloco-empresa quebra-pagina" : "bloco-empresa"}">
+        <h1>RELATÓRIO DE FECHAMENTO DE CONVÊNIO</h1>
+        <p class="periodo">Período de ${relatorioIni ? dataBr(relatorioIni) : "—"} a ${relatorioFim ? dataBr(relatorioFim) : "—"} · base para emissão da NF-e</p>
+        <div class="infobox">
+          <div>Empresa: <b>${empNomeHtml}</b><br/>Fechamento: ${fechamentoTxt} · vencimento ${vencimentoTxt}</div>
+          <div>CNPJ: ${empDocumento}<br/>Cobrança: ${escHtml(cobrancaLabel)}${emp?.emailNfe ? ` · ${escHtml(emp.emailNfe)}` : ""}</div>
+        </div>
+        <table><thead><tr><th>Venda / Cupom</th><th>Data</th><th>Matrícula</th><th class="r">Valor (R$)</th></tr></thead><tbody>
+          ${corpoTabela}
+        </tbody></table>
+        <div class="resumo"><table>
+          <tr><td>Clientes</td><td class="r">${totalClientes}</td></tr>
+          <tr><td>Vendas</td><td class="r">${bloco.titulos.length}</td></tr>
+          ${desconto > 0 ? `<tr><td>Desconto do convênio (${desconto}%) já aplicado</td><td class="r">${valorDesconto.toFixed(2).replace(".", ",")}</td></tr>` : ""}
+          <tr class="total-row"><td>TOTAL A FATURAR</td><td class="r">${formatCurrency(totalBloco)}</td></tr>
+        </table></div>
+        <p class="nota">Após a conferência, este período vira um lote: é emitida uma NF-e para a empresa e gerado o ${escHtml(cobrancaLabel)} com vencimento em ${vencimentoTxt}. O relatório por cliente pode ser enviado ao RH para desconto em folha.</p>
+        ${opcoes.espacoAssinatura ? `<div class="assinaturas"><div>Conferido pelo estabelecimento</div><div>De acordo — ${empNomeHtml} (nome e data)</div></div>` : ""}
+      </div>`;
+    }).join("");
+
+    const janela = window.open("", "_blank", "width=900,height=700");
+    if (!janela) { setMsg({ tipo: "erro", texto: "Libere os pop-ups do navegador para gerar o PDF." }); return; }
+    janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Relatório de convênio</title>
+      <style>
+        @page { size: A4; margin: 16mm; } * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; font-size:12px; }
+        .topo { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid #d1d5db; padding-bottom:10px; }
+        .topo .nome { font-weight:700; font-size:14px; }
+        .topo .sub { color:#475569; font-size:11px; margin-top:2px; }
+        .topo .dir { text-align:right; color:#475569; font-size:11px; }
+        h1 { font-size:22px; margin:16px 0 4px; color:#012E46; letter-spacing:.02em; }
+        .periodo { color:#475569; font-size:12px; margin-bottom:14px; }
+        .infobox { display:flex; justify-content:space-between; gap:24px; background:#f1f5f9; border-radius:10px; padding:12px 16px; margin-bottom:14px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+        .infobox div { font-size:12px; color:#334155; line-height:1.6; }
+        .infobox b { color:#012E46; }
+        table { width:100%; border-collapse:collapse; font-size:12px; }
+        th { text-align:left; padding:6px 4px; border-bottom:2px solid #012E46; color:#334155; font-size:11px; text-transform:uppercase; letter-spacing:.03em; }
+        td { padding:5px 4px; border-bottom:1px solid #e2e8f0; }
+        .r { text-align:right; } .cliente-row td { background:#f8fafc; font-weight:700; color:#012E46; padding-top:10px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+        .produto-row td { color:#64748b; font-size:11px; border-bottom:none; padding-left:16px; }
+        .subtotal-row td { font-weight:700; border-bottom:2px solid #cbd5e1; }
+        .resumo { margin-top:18px; display:flex; justify-content:flex-end; }
+        .resumo table { width:auto; min-width:280px; } .resumo td { padding:3px 4px; border:none; }
+        .total-row td { font-weight:700; color:#012E46; font-size:18px; border-top:2px solid #012E46; padding-top:8px; }
+        .nota { margin-top:18px; color:#475569; font-size:11px; line-height:1.5; }
+        .assinaturas { margin-top:48px; display:flex; justify-content:space-between; gap:40px; }
+        .assinaturas div { flex:1; border-top:1px solid #0f172a; padding-top:4px; font-size:11px; color:#475569; }
+        .quebra-pagina, .bloco-empresa.quebra-pagina { page-break-before: always; }
+      </style></head><body>
+      <div class="topo">
+        <div><div class="nome">${nomeEstabelecimento}</div><div class="sub">CNPJ ${cnpjEstabelecimento} · ${enderecoEstabelecimento} · ${telefoneEstabelecimento}</div></div>
+        <div class="dir">Emitido em ${agoraFmt}<br/>por ${escHtml(currentUser?.name || "—")} · ${blocosPorEmpresa.length} empresa${blocosPorEmpresa.length === 1 ? "" : "s"}</div>
+      </div>
+      ${blocosHtml}
+      <script>window.onload=function(){window.print();}</script>
+      </body></html>`);
+    janela.document.close();
+  }
+
+  // "Enviar por e-mail": não existe (ainda) um backend de disparo de e-mail arbitrário
+  // para este relatório (só o de reenvio de XML fiscal já emitido, que refaz a busca no
+  // servidor por segurança). Em vez de fingir um envio, abre o cliente de e-mail do
+  // usuário já preenchido — real e funcional, mas não anexa o PDF sozinho (é preciso
+  // gerar o relatório e anexar à mão antes de enviar).
+  function enviarRelatorioPorEmail(titulosObjs) {
+    const empresaIds = [...new Set(titulosObjs.map((t) => t.empresaConvenioId))];
+    if (empresaIds.length !== 1) { setMsg({ tipo: "erro", texto: "Escolha uma única empresa (no filtro) para enviar por e-mail." }); return; }
+    const emp = empresas.find((e) => e.id === empresaIds[0]);
+    if (!emp?.emailNfe) { setMsg({ tipo: "erro", texto: "Essa empresa não tem e-mail cadastrado (Dados para a NF-e)." }); return; }
+    const assunto = `Relatório de fechamento de convênio — ${emp.razaoSocial} — ${dataBr(relatorioIni)} a ${dataBr(relatorioFim)}`;
+    const corpo = `Olá,\n\nSegue o relatório de fechamento de convênio de ${emp.razaoSocial}, período de ${dataBr(relatorioIni)} a ${dataBr(relatorioFim)}.\n\nGere o PDF em "Gerar relatório" e anexe aqui antes de enviar.\n\nAtenciosamente.`;
+    const a = document.createElement("a");
+    a.href = `mailto:${emp.emailNfe}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo)}`;
+    a.click();
+  }
+
   function reimprimirSegundaVia(titulo) {
     const cli = clientesConv.find((c) => c.id === titulo.clienteId);
     const emp = empresas.find((e) => e.id === titulo.empresaConvenioId);
@@ -8042,132 +8237,181 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
         </div>
       )}
 
-      {aba === "relatorio" && (
-        <div className="space-y-4">
-          {empresas.length === 0 ? (
-            <p className="rounded-2xl border border-[var(--pp-border)] bg-white p-6 text-center text-[13px] text-[var(--pp-text-muted)]">Nenhuma empresa conveniada cadastrada ainda.</p>
-          ) : (() => {
-            const empId = relatorioEmpresaId ? Number(relatorioEmpresaId) : null;
-            const emp = empresas.find((e) => e.id === empId);
-            const titulosDaEmpresa = empId ? todosTitulos.filter((t) => t.empresaConvenioId === empId && t.status === "pendente" && !t.fechamentoConvenioId && (!relatorioIni || t.data >= relatorioIni) && (!relatorioFim || t.data <= relatorioFim)) : [];
-            const gruposPorCliente = Object.values(
-              titulosDaEmpresa.reduce((acc, t) => {
-                const chave = t.clienteId ?? "sem-cliente";
-                if (!acc[chave]) acc[chave] = { clienteId: t.clienteId, nome: nomeCliente(t.clienteId), documento: clientesConv.find((c) => c.id === t.clienteId)?.documento || "", titulos: [], subtotal: 0 };
-                acc[chave].titulos.push(t);
-                acc[chave].subtotal += t.valor;
-                return acc;
-              }, {})
-            ).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-            const totalAFaturar = titulosDaEmpresa.reduce((s, t) => s + t.valor, 0);
-            const totalVendas = titulosDaEmpresa.length;
-            const desconto = emp?.descontoPercentual || 0;
-            const valorDesconto = desconto > 0 ? (totalAFaturar / (1 - desconto / 100)) - totalAFaturar : 0;
-            const matriculaDe = (clienteId) => clientesConv.find((c) => c.id === clienteId)?.matriculaConvenio || "—";
-            const nomeEstabelecimento = emitenteFiscal?.nomeFantasia || emitenteFiscal?.razaoSocial || lojaInfo?.nome || "Estabelecimento";
-            const cnpjEstabelecimento = formatarDoc(lojaInfo?.documento || "") || "—";
-            const enderecoEstabelecimento = [emitenteFiscal?.logradouro && `${emitenteFiscal.logradouro}${emitenteFiscal?.numero ? `, ${emitenteFiscal.numero}` : ""}`, emitenteFiscal?.bairro, emitenteFiscal?.municipio && emitenteFiscal?.uf ? `${emitenteFiscal.municipio}/${emitenteFiscal.uf}` : null].filter(Boolean).join(" · ") || "Endereço não cadastrado";
-            const telefoneEstabelecimento = emitenteFiscal?.telefoneFiscal || "—";
-            const agoraFmt = new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
-            const empDocumento = formatarDoc(emp?.documentoTipo === "cpf" ? emp?.cpf : emp?.cnpj) || "—";
-            const fechamentoTxt = emp?.diaFechamento ? `dia ${emp.diaFechamento}` : "—";
-            const vencimentoTxt = emp?.condicaoVencimento === "prazo_dias" ? `${emp.prazoDias || 0} dias` : fechamentoTxt;
-            const cobrancaLabel = (FORMAS_COBRANCA_CONVENIO.find((c) => c.id === emp?.formaCobranca)?.label || "Boleto").toLowerCase();
-            return (
-              <>
-                <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    <div>
-                      <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Empresa</label>
-                      <select value={relatorioEmpresaId} onChange={(e) => setRelatorioEmpresaId(e.target.value)}
-                        className="w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60">
-                        {empresas.map((e) => <option key={e.id} value={e.id}>{e.razaoSocial}</option>)}
-                      </select>
-                    </div>
-                    <div><label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Período de</label><input type="date" value={relatorioIni} onChange={(e) => setRelatorioIni(e.target.value)} className="w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60" /></div>
-                    <div><label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">até</label><input type="date" value={relatorioFim} onChange={(e) => setRelatorioFim(e.target.value)} className="w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60" /></div>
+      {aba === "relatorio" && (() => {
+        const titulosFiltrados = relatorioTitulosBase;
+        const tituloEstaAberto = (t) => t.status === "pendente" && !t.fechamentoConvenioId;
+        const loteDoTitulo = (t) => (t.fechamentoConvenioId ? todosFechamentos.find((f) => f.id === t.fechamentoConvenioId) || null : null);
+        const titulosSelecionadosObjs = titulosFiltrados.filter((t) => relatorioTitulosSelecionados.has(t.id));
+        const totalSelecionado = titulosSelecionadosObjs.reduce((s, t) => s + t.valor, 0);
+        const totalAbertoSel = titulosSelecionadosObjs.filter(tituloEstaAberto).reduce((s, t) => s + t.valor, 0);
+        const totalFechadoSel = totalSelecionado - totalAbertoSel;
+        const previaNomeDe = (t) => (relatorioSelecionarPor === "cliente" ? nomeCliente(t.clienteId) : empresaNomeDe(t.empresaConvenioId));
+        const previaGrupos = Object.values(
+          titulosSelecionadosObjs.reduce((acc, t) => {
+            const k = relatorioSelecionarPor === "cliente" ? (t.clienteId ?? "sem-cliente") : t.empresaConvenioId;
+            if (!acc[k]) acc[k] = { chave: k, nome: previaNomeDe(t), vendas: 0, subtotal: 0 };
+            acc[k].vendas += 1; acc[k].subtotal += t.valor;
+            return acc;
+          }, {})
+        ).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+        const mesAtualLabel = mesAtualNome.replace(/^./, (c) => c.toUpperCase());
+        const statusBadge = (t) => {
+          if (tituloEstaAberto(t)) return <span className="inline-flex rounded-full bg-[#F38525]/15 px-2 py-0.5 text-[11px] font-semibold text-[#8A4A10]">Em aberto</span>;
+          const f = loteDoTitulo(t);
+          const rotulo = f?.status === "cancelado" ? "Cancelado" : f?.status === "pago" ? "Pago" : "Faturado";
+          const cor = f?.status === "cancelado" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700";
+          return <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${cor}`}>{rotulo}</span>;
+        };
+        const loteLabel = (t) => { const f = loteDoTitulo(t); return f ? `Lote ${numeroLote(f)}` : "—"; };
+
+        return (
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
+              <h3 className="page-title mb-4 text-lg font-semibold uppercase tracking-tight text-[var(--pp-text)]">Gerar relatório</h3>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div><label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Período de</label><input type="date" value={relatorioIni} onChange={(e) => setRelatorioIni(e.target.value)} className="w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60" /></div>
+                <div><label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">até</label><input type="date" value={relatorioFim} onChange={(e) => setRelatorioFim(e.target.value)} className="w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60" /></div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Status</label>
+                  <div className="flex rounded-2xl border border-[var(--pp-border)] p-1">
+                    {[["todos", "Todos"], ["aberto", "Em aberto"], ["fechado", "Fechados (NF-e)"]].map(([v, l]) => (
+                      <button key={v} type="button" onClick={() => setRelatorioStatusFiltro(v)}
+                        className={`flex-1 rounded-xl px-2 py-2 text-[12px] font-semibold transition ${relatorioStatusFiltro === v ? "bg-[#012E46] text-white" : "text-[#012E46]"}`}>{l}</button>
+                    ))}
                   </div>
                 </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Selecionar por</label>
+                  <div className="flex rounded-2xl border border-[var(--pp-border)] p-1">
+                    <button type="button" onClick={() => setRelatorioSelecionarPor("empresa")} className={`flex-1 rounded-xl px-3 py-2 text-[13px] font-semibold transition ${relatorioSelecionarPor === "empresa" ? "bg-[#012E46] text-white" : "text-[#012E46]"}`}>Empresa</button>
+                    <button type="button" onClick={() => setRelatorioSelecionarPor("cliente")} className={`flex-1 rounded-xl px-3 py-2 text-[13px] font-semibold transition ${relatorioSelecionarPor === "cliente" ? "bg-[#012E46] text-white" : "text-[#012E46]"}`}>Cliente</button>
+                  </div>
+                </div>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-3 text-[12px]">
+                <span className="font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Atalhos</span>
+                <button type="button" onClick={() => { const d = new Date(); setRelatorioIni(new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10)); setRelatorioFim(new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10)); }}
+                  className="font-semibold text-[#012E46] underline hover:no-underline">{mesAtualLabel}</button>
+                <button type="button" onClick={() => { const d = new Date(); setRelatorioIni(new Date(d.getFullYear(), d.getMonth() - 2, 1).toISOString().slice(0, 10)); setRelatorioFim(new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10)); }}
+                  className="font-semibold text-[#012E46] underline hover:no-underline">Últimos 3 meses</button>
+              </div>
+              <div className="mt-3">
+                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Empresa conveniada</label>
+                <select value={relatorioEmpresaId} onChange={(e) => setRelatorioEmpresaId(e.target.value)}
+                  className="w-full max-w-sm rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60">
+                  <option value="">Todas as empresas</option>
+                  {empresas.map((e) => <option key={e.id} value={e.id}>{e.razaoSocial}</option>)}
+                </select>
+              </div>
+            </div>
 
-                {!emp ? (
-                  <p className="rounded-2xl border border-[var(--pp-border)] bg-white p-6 text-center text-[13px] text-[var(--pp-text-muted)]">Escolha uma empresa para ver o relatório.</p>
-                ) : titulosDaEmpresa.length === 0 ? (
-                  <p className="rounded-2xl border border-[var(--pp-border)] bg-white p-6 text-center text-[13px] text-[var(--pp-text-muted)]">Nenhum título em aberto para "{emp.razaoSocial}" no período selecionado.</p>
+            <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+              <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
+                <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-[var(--pp-text)]">Títulos encontrados · {titulosFiltrados.length}</h3>
+                  <div className="flex items-center gap-3 text-[12px] font-semibold text-[#012E46]">
+                    <button type="button" onClick={() => setRelatorioTitulosSelecionados(new Set(titulosFiltrados.map((t) => t.id)))} className="underline hover:no-underline">Marcar todos</button>
+                    <button type="button" onClick={() => setRelatorioTitulosSelecionados(new Set())} className="underline hover:no-underline">Desmarcar todos</button>
+                  </div>
+                </div>
+                <p className="mb-3 text-[11px] text-[var(--pp-text-muted)]">Só os marcados entram no relatório.</p>
+                {titulosFiltrados.length === 0 ? (
+                  <p className="text-[13px] text-[var(--pp-text-muted)]">Nenhum título encontrado para esse filtro.</p>
                 ) : (
-                  <div className="overflow-x-auto rounded-2xl border border-[var(--pp-border)] bg-white p-6">
-                    <div className="min-w-[640px]">
-                      <div className="flex items-start justify-between gap-4 border-b border-[var(--pp-border)] pb-2.5">
-                        <div>
-                          <p className="text-sm font-semibold text-[var(--pp-text)]">{nomeEstabelecimento}</p>
-                          <p className="text-[11px] text-[var(--pp-text-muted)]">CNPJ {cnpjEstabelecimento} · {enderecoEstabelecimento} · {telefoneEstabelecimento}</p>
-                        </div>
-                        <div className="text-right text-[11px] text-[var(--pp-text-muted)]">
-                          <p>Emitido em {agoraFmt}</p>
-                          <p>por {currentUser?.name || "—"} · Página 1 de 1</p>
-                        </div>
-                      </div>
-                      <h3 className="mt-4 text-xl font-semibold tracking-wide text-[#012E46]">RELATÓRIO DE FECHAMENTO DE CONVÊNIO</h3>
-                      <p className="mb-3 text-[12px] text-[var(--pp-text-muted)]">Período de {dataBr(relatorioIni)} a {dataBr(relatorioFim)} · títulos em aberto · base para emissão da NF-e</p>
-                      <div className="mb-3 flex flex-wrap justify-between gap-4 rounded-xl bg-[var(--pp-bg)] p-3 text-[12px] text-[var(--pp-text)]">
-                        <div><span className="font-semibold text-[#012E46]">Empresa:</span> {emp.razaoSocial}<br/>Fechamento: {fechamentoTxt} · vencimento {vencimentoTxt}</div>
-                        <div>CNPJ: {empDocumento}<br/>Cobrança: {cobrancaLabel}{emp?.emailNfe ? ` · ${emp.emailNfe}` : ""}</div>
-                      </div>
-                      <table className="w-full text-left text-[12px]">
-                        <thead><tr className="border-b-2 border-[#012E46] text-[11px] uppercase tracking-widest text-[var(--pp-text-muted)]">
-                          <th className="py-1.5 pr-2">Venda / Cupom</th><th className="py-1.5 pr-2">Data</th><th className="py-1.5 pr-2">Matrícula</th><th className="py-1.5 text-right">Valor (R$)</th>
+                  <>
+                    <div className="space-y-2 sm:hidden">
+                      {titulosFiltrados.map((t) => (
+                        <label key={t.id} className="flex items-start gap-2.5 rounded-xl border border-[var(--pp-border)] p-3">
+                          <input type="checkbox" checked={relatorioTitulosSelecionados.has(t.id)} onChange={() => toggleRelatorioTitulo(t.id)} className="mt-0.5 h-4 w-4 accent-[#012E46]" />
+                          <span className="flex-1 text-[13px]">
+                            <span className="block font-semibold text-[var(--pp-text)]">V#{t.pagamentoId ?? "—"} · {nomeCliente(t.clienteId)}</span>
+                            <span className="block text-[11px] text-[var(--pp-text-muted)]">{empresaNomeDe(t.empresaConvenioId)} · {dataBr(t.data)} · {loteLabel(t)}</span>
+                            <span className="mt-1 flex items-center justify-between gap-2">
+                              {statusBadge(t)}
+                              <span className="font-semibold text-[var(--pp-text)]">{formatCurrency(t.valor)}</span>
+                            </span>
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                    <div className="hidden overflow-x-auto sm:block">
+                      <table className="w-full min-w-[680px] text-left text-[13px]">
+                        <thead><tr className="border-b border-[var(--pp-border)] text-[11px] uppercase tracking-widest text-[var(--pp-text-muted)]">
+                          <th className="w-8 px-2 py-2"></th><th className="px-2 py-2">Venda</th><th className="px-2 py-2">Data</th><th className="px-2 py-2">Cliente</th><th className="px-2 py-2">Empresa</th><th className="px-2 py-2">Status</th><th className="px-2 py-2">Lote / NF-e</th><th className="px-2 py-2 text-right">Valor</th>
                         </tr></thead>
-                        <tbody>
-                          {gruposPorCliente.map((g) => (
-                            <React.Fragment key={g.clienteId ?? "sem-cliente"}>
-                              <tr className="bg-[var(--pp-bg)]"><td colSpan={4} className="pt-2.5 pb-1 pr-2 font-semibold text-[#012E46]">{g.nome}{g.documento ? ` · CPF ${g.documento}` : ""}</td></tr>
-                              {[...g.titulos].sort((a, b) => (a.data || "").localeCompare(b.data || "")).map((t) => (
-                                <tr key={t.id} className="border-b border-[var(--pp-border)]">
-                                  <td className="py-1.5 pr-2">V#{t.pagamentoId ?? "—"}</td>
-                                  <td className="py-1.5 pr-2">{dataBr(t.data)}</td>
-                                  <td className="py-1.5 pr-2">{matriculaDe(t.clienteId)}</td>
-                                  <td className="py-1.5 text-right">{t.valor.toFixed(2).replace(".", ",")}</td>
-                                </tr>
-                              ))}
-                              <tr className="border-b-2 border-[var(--pp-border)] font-semibold">
-                                <td colSpan={3} className="py-1.5 pr-2">Subtotal {g.nome} · {g.titulos.length} venda{g.titulos.length === 1 ? "" : "s"}</td>
-                                <td className="py-1.5 text-right">{g.subtotal.toFixed(2).replace(".", ",")}</td>
-                              </tr>
-                            </React.Fragment>
+                        <tbody className="divide-y divide-[var(--pp-border)]">
+                          {titulosFiltrados.map((t) => (
+                            <tr key={t.id}>
+                              <td className="px-2 py-2"><input type="checkbox" checked={relatorioTitulosSelecionados.has(t.id)} onChange={() => toggleRelatorioTitulo(t.id)} className="h-4 w-4 accent-[#012E46]" /></td>
+                              <td className="px-2 py-2 font-semibold text-[var(--pp-text)]">V#{t.pagamentoId ?? "—"}</td>
+                              <td className="px-2 py-2 text-[var(--pp-text-muted)]">{dataBr(t.data)}</td>
+                              <td className="px-2 py-2">{nomeCliente(t.clienteId)}</td>
+                              <td className="px-2 py-2 text-[var(--pp-text-muted)]">{empresaNomeDe(t.empresaConvenioId)}</td>
+                              <td className="px-2 py-2">{statusBadge(t)}</td>
+                              <td className="px-2 py-2 text-[var(--pp-text-muted)]">{loteLabel(t)}</td>
+                              <td className="px-2 py-2 text-right font-semibold text-[var(--pp-text)]">{formatCurrency(t.valor)}</td>
+                            </tr>
                           ))}
                         </tbody>
                       </table>
-                      <div className="mt-4 flex justify-end">
-                        <table className="min-w-[260px] text-[12px] text-[var(--pp-text)]">
-                          <tbody>
-                            <tr><td className="py-0.5 pr-4">Clientes</td><td className="py-0.5 text-right">{gruposPorCliente.length}</td></tr>
-                            <tr><td className="py-0.5 pr-4">Vendas</td><td className="py-0.5 text-right">{totalVendas}</td></tr>
-                            {desconto > 0 && <tr><td className="py-0.5 pr-4">Desconto do convênio ({desconto}%) já aplicado</td><td className="py-0.5 text-right">{valorDesconto.toFixed(2).replace(".", ",")}</td></tr>}
-                            <tr className="border-t-2 border-[#012E46] font-semibold text-[#012E46]"><td className="pt-2 pr-4 text-[13px]">TOTAL A FATURAR</td><td className="pt-2 text-right text-[18px]">{formatCurrency(totalAFaturar)}</td></tr>
-                          </tbody>
-                        </table>
-                      </div>
-                      <p className="mt-4 text-[11px] text-[var(--pp-text-muted)]">Após a conferência, este período vira um lote: é emitida uma NF-e para a empresa e gerado o {cobrancaLabel} com vencimento em {vencimentoTxt}. O relatório por cliente pode ser enviado ao RH para desconto em folha.</p>
-                      <div className="mt-10 flex justify-between gap-10 text-[11px] text-[var(--pp-text-muted)]">
-                        <div className="flex-1 border-t border-[var(--pp-text)] pt-1">Conferido pelo estabelecimento</div>
-                        <div className="flex-1 border-t border-[var(--pp-text)] pt-1">De acordo — {emp.razaoSocial} (nome e data)</div>
-                      </div>
                     </div>
-                  </div>
+                  </>
                 )}
+              </div>
 
-                {emp && titulosDaEmpresa.length > 0 && (
-                  <div className="flex justify-end">
-                    <button type="button" onClick={() => imprimirRelatorioDeEmpresa(empId, relatorioIni, relatorioFim, titulosDaEmpresa)}
-                      className="rounded-2xl border border-[var(--pp-border)] bg-white px-5 py-2.5 text-[13px] font-semibold text-[#012E46] hover:bg-[var(--pp-bg)]">
-                      Imprimir relatório
-                    </button>
+              <div className="space-y-4">
+                <div className="rounded-2xl bg-[#012E46] p-4 text-white">
+                  <p className="text-[11px] uppercase tracking-widest text-white/70">No relatório · {titulosSelecionadosObjs.length} de {titulosFiltrados.length} títulos</p>
+                  <p className="mt-1 text-[26px] font-semibold">{formatCurrency(totalSelecionado)}</p>
+                  <p className="mt-1 text-[11px] text-white/80">Em aberto: {formatCurrency(totalAbertoSel)} · Faturado: {formatCurrency(totalFechadoSel)}</p>
+                </div>
+
+                <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Prévia · subtotal por {relatorioSelecionarPor === "cliente" ? "cliente" : "empresa"}</p>
+                  {previaGrupos.length === 0 ? (
+                    <p className="text-[12px] text-[var(--pp-text-muted)]">Nenhum título marcado.</p>
+                  ) : (
+                    <ul className="space-y-1.5 text-[13px]">
+                      {previaGrupos.map((g) => (
+                        <li key={g.chave} className="flex items-center justify-between gap-2">
+                          <span className="text-[var(--pp-text)]">{g.nome} <span className="text-[11px] text-[var(--pp-text-muted)]">· {g.vendas} venda{g.vendas === 1 ? "" : "s"}</span></span>
+                          <span className="font-semibold text-[#012E46]">{formatCurrency(g.subtotal)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Opções do relatório</p>
+                  <div className="space-y-2 text-[13px] text-[var(--pp-text)]">
+                    <label className="flex items-center gap-2"><input type="checkbox" checked={relatorioOpcoes.subtotalPorCliente} onChange={(e) => setRelatorioOpcoes((o) => ({ ...o, subtotalPorCliente: e.target.checked }))} className="h-4 w-4 accent-[#012E46]" /> Subtotal por cliente dentro da empresa</label>
+                    <label className="flex items-center gap-2"><input type="checkbox" checked={relatorioOpcoes.mostrarProdutos} onChange={(e) => setRelatorioOpcoes((o) => ({ ...o, mostrarProdutos: e.target.checked }))} className="h-4 w-4 accent-[#012E46]" /> Mostrar os produtos de cada venda</label>
+                    <label className="flex items-center gap-2"><input type="checkbox" checked={relatorioOpcoes.esconderCpf} onChange={(e) => setRelatorioOpcoes((o) => ({ ...o, esconderCpf: e.target.checked }))} className="h-4 w-4 accent-[#012E46]" /> Esconder parte do CPF</label>
+                    <label className="flex items-center gap-2"><input type="checkbox" checked={relatorioOpcoes.espacoAssinatura} onChange={(e) => setRelatorioOpcoes((o) => ({ ...o, espacoAssinatura: e.target.checked }))} className="h-4 w-4 accent-[#012E46]" /> Espaço para assinatura de aceite</label>
+                    <label className="flex items-center gap-2"><input type="checkbox" checked={relatorioOpcoes.umaPaginaPorCliente} onChange={(e) => setRelatorioOpcoes((o) => ({ ...o, umaPaginaPorCliente: e.target.checked }))} className="h-4 w-4 accent-[#012E46]" /> Uma página por cliente (para o RH)</label>
                   </div>
-                )}
-              </>
-            );
-          })()}
-        </div>
-      )}
+                  <div className="mt-3">
+                    <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Formato</label>
+                    <select disabled value="pdf" className="w-full cursor-not-allowed rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-4 py-2.5 text-sm text-[var(--pp-text-muted)] outline-none">
+                      <option value="pdf">PDF (A4)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <PrimeButton className="!w-full !py-3 !text-[14px]" disabled={titulosSelecionadosObjs.length === 0 || gerandoRelatorio}
+                  onClick={() => gerarRelatorioConvenio(titulosSelecionadosObjs, relatorioOpcoes)}>
+                  {gerandoRelatorio ? "Gerando…" : "Gerar relatório"}
+                </PrimeButton>
+                <div className="grid grid-cols-2 gap-2">
+                  <PrimeButton variante="ghost" disabled={titulosSelecionadosObjs.length === 0} onClick={() => enviarRelatorioPorEmail(titulosSelecionadosObjs)}>Enviar por e-mail</PrimeButton>
+                  <PrimeButton variante="ghost" disabled={relatorioSalvandoFiltro} onClick={salvarFiltroRelatorioConvenio}>{relatorioSalvandoFiltro ? "Salvando…" : "Salvar filtro"}</PrimeButton>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {aba === "titulos" && (
         <div className="space-y-4">
