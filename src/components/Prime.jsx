@@ -2,7 +2,8 @@
 //  Componentes globais Pedido Prime — padrão visual SaaS premium
 //  Reutilizáveis em todas as telas administrativas.
 // ════════════════════════════════════════════════════════════
-import { memo } from "react";
+import { memo, useEffect, useState } from "react";
+import { soDigitos, formatarDocumento, formatarCentavosParaReais, centavosParaNumero, numeroParaCentavos } from "../lib/mascaras";
 
 // ── FilterChip ────────────────────────────────────────────────
 // Componente OFICIAL de filtro/chip/segment-button/aba de filtro do
@@ -226,4 +227,110 @@ export function StatusBadge({ tipo = "neutro", children }) {
     neutro: "border-white/10 bg-white/[0.06] text-slate-300",
   };
   return <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${estilos[tipo]}`}>{children}</span>;
+}
+
+// ════════════════════════════════════════════════════════════
+//  Padrão ÚNICO de campo do painel administrativo — ver skill
+//  padrao-visual-admin. Toda tela nova (e toda manutenção de tela
+//  existente) usa ESTAS classes/componentes em vez de recriar o
+//  próprio "inp"/"lbl" local — era a maior fonte de inconsistência
+//  entre telas (mais de 15 variações quase iguais espalhadas pelo admin).
+// ════════════════════════════════════════════════════════════
+export const CAMPO_LABEL_CLS = "mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
+export const CAMPO_INPUT_CLS = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] placeholder:text-[var(--pp-text-muted)]";
+// Select/combo: mesma caixa do input, mas fonte um degrau menor — "elegante",
+// sem concorrer visualmente com o valor/rótulo ao lado (pedido explícito).
+export const CAMPO_SELECT_CLS = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]";
+
+/** Campo de texto rotulado — wrapper fino sobre o padrão oficial (label + input). */
+export function CampoTexto({ rotulo, className = "", inputClassName = "", ...rest }) {
+  return (
+    <div className={className}>
+      {rotulo && <label className={CAMPO_LABEL_CLS}>{rotulo}</label>}
+      <input className={`${CAMPO_INPUT_CLS} ${inputClassName}`} {...rest} />
+    </div>
+  );
+}
+
+/** Select rotulado — mesma caixa do CampoTexto, fonte menor (padrão "combo"). */
+export function CampoSelect({ rotulo, className = "", children, ...rest }) {
+  return (
+    <div className={className}>
+      {rotulo && <label className={CAMPO_LABEL_CLS}>{rotulo}</label>}
+      <select className={CAMPO_SELECT_CLS} {...rest}>{children}</select>
+    </div>
+  );
+}
+
+/**
+ * Campo de valor em reais — digitação "a partir dos centavos" (padrão
+ * ÚNICO de valor monetário no admin; nunca aceitar vírgula/ponto livres).
+ * `value`: número em reais (ou null/"" = vazio, útil p/ "sem limite").
+ * `onChange(numero|null)`.
+ */
+export function CampoMoeda({ rotulo, value, onChange, placeholder = "R$ 0,00", className = "", inputClassName = "", disabled = false, ...rest }) {
+  const [raw, setRaw] = useState(() => numeroParaCentavos(value));
+  useEffect(() => { if (value == null || value === "") setRaw(""); }, [value]); // eslint-disable-line react-hooks/set-state-in-effect -- reseta o buffer quando o form externo volta a "vazio" (ex.: trocar de empresa editada)
+  function handleChange(e) {
+    const digits = soDigitos(e.target.value).replace(/^0+(?=\d)/, "");
+    setRaw(digits);
+    onChange(digits ? centavosParaNumero(digits) : null);
+  }
+  return (
+    <div className={className}>
+      {rotulo && <label className={CAMPO_LABEL_CLS}>{rotulo}</label>}
+      <input inputMode="numeric" disabled={disabled} value={raw ? formatarCentavosParaReais(raw) : ""} onChange={handleChange}
+        placeholder={placeholder} className={`${CAMPO_INPUT_CLS} ${inputClassName}`} {...rest} />
+    </div>
+  );
+}
+
+/** Campo de CPF/CNPJ — detecta e formata enquanto digita (padrão ÚNICO de documento no admin). */
+export function CampoDocumento({ rotulo, value, onChange, placeholder = "00.000.000/0000-00 ou 000.000.000-00", className = "", inputClassName = "", disabled = false, ...rest }) {
+  return (
+    <div className={className}>
+      {rotulo && <label className={CAMPO_LABEL_CLS}>{rotulo}</label>}
+      <input inputMode="numeric" disabled={disabled} value={formatarDocumento(value)} onChange={(e) => onChange(soDigitos(e.target.value).slice(0, 14))}
+        placeholder={placeholder} className={`${CAMPO_INPUT_CLS} ${inputClassName}`} {...rest} />
+    </div>
+  );
+}
+
+/** Par "Período de / até" — busca por período, padrão ÚNICO em todo o admin. */
+export function CampoPeriodo({ ini, fim, onIniChange, onFimChange, className = "grid grid-cols-2 gap-3", rotuloIni = "Período de", rotuloFim = "até" }) {
+  return (
+    <div className={className}>
+      <div><label className={CAMPO_LABEL_CLS}>{rotuloIni}</label><input type="date" value={ini} onChange={(e) => onIniChange(e.target.value)} className={CAMPO_INPUT_CLS} /></div>
+      <div><label className={CAMPO_LABEL_CLS}>{rotuloFim}</label><input type="date" value={fim} onChange={(e) => onFimChange(e.target.value)} className={CAMPO_INPUT_CLS} /></div>
+    </div>
+  );
+}
+
+/**
+ * Modal padrão do admin — substitui painéis laterais/inline de preenchimento
+ * e pesquisa (ex.: o antigo "lista + detalhe" do Convênio) por uma janela
+ * modal única, consistente em qualquer tela. Fecha com ESC, clique fora ou
+ * o botão ✕; `footer` é onde entram os botões de ação (Cancelar/Salvar).
+ */
+export function PrimeModal({ titulo, subtitulo = null, onFechar, children, footer = null, maxWidth = "max-w-lg" }) {
+  useEffect(() => {
+    function onKey(e) { if (e.key === "Escape") onFechar?.(); }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onFechar]);
+  return (
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-[#012E46]/40 p-4 backdrop-blur-sm" onClick={onFechar}>
+      <div className={`flex max-h-[90vh] w-full ${maxWidth} flex-col overflow-hidden rounded-[2rem] border border-[var(--pp-border)] bg-white shadow-2xl`} onClick={(e) => e.stopPropagation()}>
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--pp-border)] px-6 py-4">
+          <div>
+            <h2 className="text-lg font-semibold text-[#012E46]">{titulo}</h2>
+            {subtitulo && <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">{subtitulo}</p>}
+          </div>
+          <button type="button" onClick={onFechar} aria-label="Fechar" className="shrink-0 rounded-full p-1.5 text-[var(--pp-text-muted)] transition hover:bg-[var(--pp-bg)]">✕</button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
+        {footer && <div className="flex shrink-0 justify-end gap-2 border-t border-[var(--pp-border)] px-6 py-4">{footer}</div>}
+      </div>
+    </div>
+  );
 }
