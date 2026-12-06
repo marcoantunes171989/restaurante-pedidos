@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CAMPO_INPUT_CLS, CAMPO_LABEL_CLS, CAMPO_SELECT_CLS } from "../../components/Prime";
 import { whatsappAutomaticoApi, formatarNumeroWhats } from "../../lib/whatsappAutomatico";
 import { numeroWhatsAppValido } from "../../lib/whatsappPedido";
 import { MODELOS_AVISO, MARCADORES_AVISO, textoAvisoStatus, textoLembretePagamento } from "../../../supabase/functions/whatsapp-evolution/robo.js";
@@ -17,9 +18,9 @@ const ROTULO_COBRANCA = { pendente: "Aguardando", pago: "Pago", expirado: "Expir
 const btnPetroleo = "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#012E46] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#023a58] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40";
 const btnClaro = "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40";
 const btnPerigo = "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[rgba(200,30,74,0.24)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.08)] active:scale-95 disabled:opacity-40";
-const inp = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] placeholder:text-[var(--pp-text-muted)]";
+const inp = CAMPO_INPUT_CLS;
 const cartao = "rounded-[1.5rem] border border-[var(--pp-border)] bg-white p-4 sm:p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]";
-const rotulo = "mb-1.5 block text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
+const rotulo = CAMPO_LABEL_CLS;
 
 const ABAS = [
   { id: "conexao", rotulo: "Conexão", icone: "📱", descricao: "Número da loja e QR Code" },
@@ -470,7 +471,7 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
               <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
                 <div>
                   <label className={rotulo} htmlFor="wa-asaas-ambiente">Ambiente</label>
-                  <select id="wa-asaas-ambiente" value={ambienteAsaas} onChange={(e) => setAsaas((a) => ({ ...a, ambiente: e.target.value }))} className={inp}>
+                  <select id="wa-asaas-ambiente" value={ambienteAsaas} onChange={(e) => setAsaas((a) => ({ ...a, ambiente: e.target.value }))} className={CAMPO_SELECT_CLS}>
                     <option value="sandbox">Teste (sandbox)</option>
                     <option value="producao">Produção</option>
                   </select>
@@ -515,7 +516,7 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
               <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
                 <div>
                   <label className={rotulo} htmlFor="wa-pix-tipo">Tipo da chave</label>
-                  <select id="wa-pix-tipo" value={rascunho.pix_tipo || ""} onChange={(e) => set("pix_tipo", e.target.value)} className={inp}>
+                  <select id="wa-pix-tipo" value={rascunho.pix_tipo || ""} onChange={(e) => set("pix_tipo", e.target.value)} className={CAMPO_SELECT_CLS}>
                     <option value="">Selecione</option>
                     {TIPOS_CHAVE_PIX.map((t) => <option key={t} value={t}>{ROTULO_TIPO_PIX[t]}</option>)}
                   </select>

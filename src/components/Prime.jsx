@@ -296,7 +296,15 @@ export function CampoDocumento({ rotulo, value, onChange, placeholder = "00.000.
   );
 }
 
-/** Par "Período de / até" — busca por período, padrão ÚNICO em todo o admin. */
+/**
+ * Par simples "Período de / até" — intervalo de datas customizado, sem
+ * atalhos (Hoje/Semana/Mês). Use para um formulário/gerador de relatório que
+ * SEMPRE pede um período digitado à mão (ex.: aba Relatório do Convênio,
+ * Auditoria Gerencial) — não é o mesmo componente, nem substitui,
+ * `src/components/FiltroPeriodo.jsx` (botões de atalho + folha no celular,
+ * já usado em Dashboard/CRM/Fiscal/Controle de Acessos): quando a tela se
+ * beneficia de "Hoje/Ontem/Semana/Mês", use FiltroPeriodo, não este.
+ */
 export function CampoPeriodo({ ini, fim, onIniChange, onFimChange, className = "grid grid-cols-2 gap-3", rotuloIni = "Período de", rotuloFim = "até" }) {
   return (
     <div className={className}>

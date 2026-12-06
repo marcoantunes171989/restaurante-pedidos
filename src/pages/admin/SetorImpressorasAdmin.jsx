@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { Printer, Wifi, HardDrive, Share2, FlaskConical } from "lucide-react";
-import { PageHeader, PrimeButton } from "../../components/Prime";
+import { PageHeader, PrimeButton, CAMPO_INPUT_CLS, CAMPO_LABEL_CLS, CAMPO_SELECT_CLS } from "../../components/Prime";
 import { IconBusca } from "../../components/PrimeIcons";
 import {
   TIPOS_IMPRESSORA,
@@ -18,8 +18,8 @@ const OBSERVACAO_MAX = 300;
 
 const FORM_VAZIO = { nome: "", destino: "", tipo: "local", observacao: "", impressaoAuto: true, ativo: true };
 
-const inp = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] placeholder:text-[var(--pp-text-muted)]";
-const lbl = "mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
+const inp = CAMPO_INPUT_CLS;
+const lbl = CAMPO_LABEL_CLS;
 const toggleRow = "flex items-center justify-between rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 shadow-[0_1px_2px_rgba(1,46,70,0.04)]";
 
 function placeholderDestino(tipo) {
@@ -77,7 +77,7 @@ function ImpressoraFormModal({ modo, form, onChange, onSalvar, onTestar, onFecha
           </div>
           <div>
             <label className={lbl}>Tipo de instalação *</label>
-            <select value={form.tipo} onChange={(e) => set("tipo", e.target.value)} className={inp}>
+            <select value={form.tipo} onChange={(e) => set("tipo", e.target.value)} className={CAMPO_SELECT_CLS}>
               {TIPOS_IMPRESSORA.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
             </select>
           </div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { PrimeButton } from "../Prime";
+import { PrimeButton, CAMPO_INPUT_CLS, CAMPO_LABEL_CLS } from "../Prime";
 import {
   TETO_PERCENTUAL, buscarParametrosCaixa, configDoFormulario, formularioDosParametros, mensagemDeRecusaDoCaixa, salvarParametrosCaixa,
 } from "../../lib/parametrosCaixa";
@@ -9,8 +9,8 @@ import { lerConfigTaxaServico } from "../../pages/pdv/pdvHelpers";
 //  Configurações › Parâmetros do caixa — por empresa, gravados no banco (migration 218).
 //  Taxa de serviço e limites de desconto e acréscimo manual. O servidor confere tudo no fechamento.
 // ════════════════════════════════════════════════════════════
-const CAMPO = "min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46]";
-const ROTULO = "mb-1 block text-xs font-semibold text-[var(--pp-text-body)]";
+const CAMPO = CAMPO_INPUT_CLS;
+const ROTULO = CAMPO_LABEL_CLS;
 const REGRAS = [["fixa", "Fixa"], ["opcional", "Opcional"], ["nao_cobrar", "Não cobrar"]];
 const PARCIAL = [["proporcional_itens", "Proporcional aos itens"], ["proporcional_valor", "Proporcional ao valor"], ["manual", "Manual"], ["nao_ratear", "Não ratear"]];
 const pct = String(TETO_PERCENTUAL).replace(".", ",");
