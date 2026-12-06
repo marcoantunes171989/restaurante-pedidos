@@ -442,6 +442,40 @@ describe("releases-executor — resultados do dispatch", () => {
     assertNoSecrets(String(res.body));
   });
 
+  it("liga a manutenção do PROD antes de disparar uma release agendada (RELEASE-AUTO-08)", async () => {
+    process.env.SUPABASE_PROD_ANON_KEY = "anon-key-prod-teste-0123456789abcdef";
+    process.env.RELEASE_PROD_MANUTENCAO_KEY = "chave-release-manutencao-secreta-teste-0123456789abcdef";
+    const registry = createExecutorRegistryMock({
+      seed: [scheduledRow({ id: releaseId, scheduledAt: pastIso(), updatedAt: pastIso(180_000) })],
+    });
+    const events = createEventsRegistryMock();
+    const github = readyGithub({ runs: () => githubOk({ workflow_runs: [] }) });
+    const fn = vi.fn(async (url, options) => {
+      const target = String(url);
+      if (target.includes("/rpc/app_release_manutencao_ligar")) return githubOk({ ok: true });
+      if (target.includes("/rest/v1/app_release_events")) return events.handle(target, options);
+      if (target.includes("/rest/v1/app_release_runs")) return registry.handle(target, options);
+      if (target.includes("api.github.com")) return github(target, options);
+      throw new Error(`fetch inesperado no teste: ${target}`);
+    });
+    vi.stubGlobal("fetch", fn);
+    try {
+      const res = await callExecutor();
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({ ok: true, releaseId, result: "DISPATCHED" });
+      const ligarCalls = fn.mock.calls.filter(([u]) => String(u).includes("/rpc/app_release_manutencao_ligar"));
+      expect(ligarCalls).toHaveLength(1);
+      // Liga ANTES de disparar o GitHub Actions — mesma ordem do caminho imediato.
+      const ligarIdx = fn.mock.calls.findIndex(([u]) => String(u).includes("/rpc/app_release_manutencao_ligar"));
+      const dispatchIdx = fn.mock.calls.findIndex(([u]) => String(u).includes("/dispatches"));
+      expect(ligarIdx).toBeGreaterThan(-1);
+      expect(dispatchIdx).toBeGreaterThan(ligarIdx);
+    } finally {
+      delete process.env.SUPABASE_PROD_ANON_KEY;
+      delete process.env.RELEASE_PROD_MANUTENCAO_KEY;
+    }
+  });
+
   it("RELEASE_NOT_READY (branch divergiu entre o agendamento e a execução) → BLOCKED", async () => {
     const registry = createExecutorRegistryMock({
       seed: [scheduledRow({ id: releaseId, scheduledAt: pastIso(), updatedAt: pastIso(180_000) })],

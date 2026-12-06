@@ -22,6 +22,7 @@
 
 import crypto from "node:crypto";
 import { executeReleaseCandidate } from "../server/release-core.js";
+import { ligarManutencaoProd } from "../server/release-prod-manutencao.js";
 import {
   claimReleaseForValidation,
   findDueScheduledRelease,
@@ -176,6 +177,16 @@ async function runExecutorCycle(res) {
   }
 
   const release = claim.row;
+
+  // Liga o aviso "Sistema em atualização" no PROD (RELEASE-AUTO-08), igual
+  // ao caminho imediato (handlePromote em api/releases.js) — antes esse
+  // aviso só aparecia quando alguém clicava "Atualizar produção agora" na
+  // hora; uma release AGENDADA disparava pelo Cron sem avisar ninguém.
+  // Fail-soft: se não conseguir ligar, não impede o dispatch (mesma regra
+  // de release-prod-manutencao.js); quem desliga de verdade, nos dois
+  // caminhos, é o ciclo de status da release (reconcileReleaseGithub).
+  await ligarManutencaoProd();
+
   const execResult = await executeReleaseCandidate({
     requestedTargetSha: release.target_sha,
     releaseId: release.id,

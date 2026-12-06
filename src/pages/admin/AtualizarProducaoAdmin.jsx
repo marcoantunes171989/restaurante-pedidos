@@ -213,7 +213,8 @@ function ResumoAmbientesSecao() {
   const [verDeploys, setVerDeploys] = useState(false);
   const montadoRef = useRef(true);
 
-  const carregar = useCallback(async () => {
+  const carregar = useCallback(async (silencioso = false) => {
+    if (!silencioso) setEstado((e) => ({ ...e, status: "loading" }));
     try {
       const { data } = await supabase.auth.getSession();
       const token = data?.session?.access_token;
@@ -233,7 +234,13 @@ function ResumoAmbientesSecao() {
   useEffect(() => {
     montadoRef.current = true;
     const t0 = setTimeout(carregar, 0);
-    return () => { montadoRef.current = false; clearTimeout(t0); };
+    // Antes só carregava uma vez (precisava clicar "Atualizar" pra ver a
+    // Vercel terminar um deploy); agora acompanha sozinho, no mesmo
+    // intervalo do preflight (20s) — commit/branch/saúde de HML e PROD
+    // chegam atualizados sem precisar lembrar de clicar. "Silencioso" pra
+    // não piscar "Carregando…" por cima dos cartões a cada 20s.
+    const iv = setInterval(() => carregar(true), INTERVALO_PREFLIGHT_MS);
+    return () => { montadoRef.current = false; clearTimeout(t0); clearInterval(iv); };
   }, [carregar]);
 
   const envHml = Array.isArray(estado.environments) ? estado.environments.find((e) => e.environment === "homologacao") : null;
@@ -243,7 +250,7 @@ function ResumoAmbientesSecao() {
   return (
     <Cartao titulo="Ambientes" icone={<ServerCog className="h-4 w-4" />}
       acao={(
-        <PrimeButton variante="ghost" onClick={carregar}>
+        <PrimeButton variante="ghost" onClick={() => carregar()}>
           <RefreshCw className="h-4 w-4" /> Atualizar
         </PrimeButton>
       )}>
@@ -400,6 +407,47 @@ function BloqueioAcessoSecao() {
         <p>Por até <b className="text-[var(--pp-text)]">{minutos} minutos</b>, só o administrador geral continua entrando. O cardápio do cliente não é bloqueado.</p>
       </ConfirmDialog>
     </Cartao>
+  );
+}
+
+// ── Lista de commits ("Novidades") paginada ──────────────────────
+// Antes era uma caixa com scroll interno mostrando só os 30 primeiros
+// (sem contar quantos ficavam de fora). Agora pagina de verdade, igual ao
+// histórico de releases logo abaixo — mesmo visual, mesmo tamanho de página.
+const COMMITS_POR_PAGINA = 10;
+
+function ListaCommitsPaginada({ commits = [] }) {
+  const [pagina, setPagina] = useState(1);
+  const total = commits.length;
+  if (total === 0) return null;
+  const totalPaginas = Math.max(1, Math.ceil(total / COMMITS_POR_PAGINA));
+  // Preflight novo (ex.: depois de publicar) pode encolher a lista — nunca
+  // deixa a página ficar presa num número que não existe mais no conjunto
+  // atual. Clampar aqui (em vez de um efeito) evita o "volta pra página 1"
+  // forçado a cada atualização silenciosa de 20s enquanto a pessoa lê.
+  const paginaAtual = Math.min(pagina, totalPaginas);
+  const visiveis = commits.slice((paginaAtual - 1) * COMMITS_POR_PAGINA, paginaAtual * COMMITS_POR_PAGINA);
+  return (
+    <>
+      <ul className="mt-3 divide-y divide-[var(--pp-border)] text-sm">
+        {visiveis.map((c) => (
+          <li key={c.sha} className="py-1.5">
+            <span className="font-mono text-xs text-[var(--pp-text-muted)]">{c.shortSha}</span> {c.message}
+          </li>
+        ))}
+      </ul>
+      {totalPaginas > 1 && (
+        <div className="mt-3 flex items-center justify-between gap-3 border-t border-[var(--pp-border)] pt-3 text-xs text-[var(--pp-text-muted)]">
+          <span>Mostrando {(paginaAtual - 1) * COMMITS_POR_PAGINA + 1}–{Math.min(paginaAtual * COMMITS_POR_PAGINA, total)} de {total} · página {paginaAtual}/{totalPaginas}</span>
+          <div className="flex shrink-0 gap-1.5">
+            <button type="button" disabled={paginaAtual <= 1} onClick={() => setPagina((p) => p - 1)}
+              className="rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1 font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:cursor-not-allowed disabled:opacity-40">‹ Anterior</button>
+            <button type="button" disabled={paginaAtual >= totalPaginas} onClick={() => setPagina((p) => p + 1)}
+              className="rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1 font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:cursor-not-allowed disabled:opacity-40">Próxima ›</button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -712,15 +760,7 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
               <div><p className="text-[var(--pp-text-muted)]">Produção</p><CopiarSha sha={preflight?.destination?.sha} /></div>
               <div><p className="text-[var(--pp-text-muted)]">Novidades</p><p className="text-xl font-semibold tabular-nums text-[var(--pp-text)]">{preflight?.compare?.ahead ?? "—"}</p></div>
             </div>
-            {(preflight?.commits || []).length > 0 && (
-              <ul className="mt-3 max-h-56 divide-y divide-[var(--pp-border)] overflow-auto text-sm">
-                {preflight.commits.slice(0, 30).map((c) => (
-                  <li key={c.sha} className="py-1.5">
-                    <span className="font-mono text-xs text-[var(--pp-text-muted)]">{c.shortSha}</span> {c.message}
-                  </li>
-                ))}
-              </ul>
-            )}
+            <ListaCommitsPaginada commits={preflight?.commits || []} />
           </>
         )}
       </Cartao>
