@@ -269,6 +269,27 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
     expect(notify).toHaveBeenCalledWith("error", expect.stringContaining("Nenhum caixa aberto"));
   });
 
+  // Achado testando um fechamento completo em homologação: o botão "Abrir caixa" (que some
+  // tempo usa o MESMO F12/onAbrirFecharCaixa do "Fechar caixa", ver PdvTopoCaixa.jsx) caía
+  // direto no aviso "Nenhum caixa aberto." em vez de navegar pro fluxo de abertura.
+  it("F12 sem caixa aberto, mas com onAbrirFecharCaixa disponível, navega pro fluxo de abrir (não avisa erro)", async () => {
+    const { default: CashierPdv } = await import("./CashierPdv.jsx");
+    const notify = vi.fn();
+    const onAbrirFecharCaixa = vi.fn();
+    el = document.createElement("div"); document.body.appendChild(el);
+    root = createRoot(el);
+    await act(async () => root.render(<CashierPdv orders={ORDERS} formasPagamento={[{ nome: "Dinheiro" }]} lojaInfo={{ id: 9, nome: "Burger Station" }}
+      currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={null}
+      fetchMovimentosCaixa={async () => []} notify={notify} fecharCaixa={vi.fn()} onAbrirFecharCaixa={onAbrirFecharCaixa} />));
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+
+    await tecla("F12");
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+
+    expect(onAbrirFecharCaixa).toHaveBeenCalledTimes(1);
+    expect(notify).not.toHaveBeenCalledWith("error", expect.stringContaining("Nenhum caixa aberto"));
+  });
+
   // Achado testando um fechamento completo em homologação: uma conta de comanda (o campo
   // "table" tem o código da comanda, ex. "HAM-466286" — não começa com "Mesa") contava como
   // "mesa aberta" nas pendências, porque a checagem era só `c.mesa` truthy. Corrigido pra

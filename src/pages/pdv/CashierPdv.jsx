@@ -1905,7 +1905,15 @@ export default function CashierPdv({
   /** F12: abre a conferência cega de verdade quando há caixa e a função de fechar foi passada;
    * sem isso, cai no fallback antigo (navegar pro admin genérico) — ver props no topo do arquivo. */
   function abrirFechamentoCaixa() {
-    if (!caixaAberto) { notify("error", "Nenhum caixa aberto."); return; }
+    // Achado testando um fechamento completo em homologação: o botão "Abrir caixa" (quando
+    // não há caixa aberto) usa o MESMO handler do "Fechar caixa" — sem este desvio, clicar
+    // nele pra abrir o turno caía direto no aviso "Nenhum caixa aberto." em vez de navegar
+    // pro fluxo de abertura (PdvTopoCaixa.jsx decide o rótulo, não a ação).
+    if (!caixaAberto) {
+      if (typeof onAbrirFecharCaixa === "function") onAbrirFecharCaixa();
+      else notify("error", "Nenhum caixa aberto.");
+      return;
+    }
     if (typeof fecharCaixa === "function") { setFechamentoModal(true); return; }
     if (typeof onAbrirFecharCaixa === "function") onAbrirFecharCaixa();
   }
