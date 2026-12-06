@@ -4025,6 +4025,15 @@ function mapEmpresaConvenio(r) {
     condicaoVencimento: r.condicao_vencimento ?? "dia_fixo", diaFechamento: r.dia_fechamento ?? null,
     prazoDias: r.prazo_dias ?? null, limiteCredito: r.limite_credito != null ? Number(r.limite_credito) : null,
     ativo: r.ativo !== false, criadoEm: r.criado_em,
+    // Migration 282: regras avançadas da tela "Financeiro › Convênios › Empresas".
+    emailNfe: r.email_nfe ?? "", naturezaCfopPadrao: r.natureza_cfop_padrao ?? "",
+    limiteClientePadrao: r.limite_cliente_padrao != null ? Number(r.limite_cliente_padrao) : null,
+    formaCobranca: r.forma_cobranca ?? "boleto", descontoPercentual: Number(r.desconto_percentual) || 0,
+    bloquearAposDiasVencido: Number(r.bloquear_apos_dias_vencido) || 0,
+    identificacaoPdv: r.identificacao_pdv ?? "telefone",
+    imprimirComprovante: r.imprimir_comprovante !== false,
+    enviarExtratoMensal: r.enviar_extrato_mensal === true,
+    aceitarTaxaServico: r.aceitar_taxa_servico === true,
   };
 }
 function empresaConvenioParaDb(e) {
@@ -4041,6 +4050,15 @@ function empresaConvenioParaDb(e) {
     prazo_dias: e.condicaoVencimento === 'prazo_dias' ? (e.prazoDias || 30) : null,
     limite_credito: e.limiteCredito != null && e.limiteCredito !== '' ? Number(e.limiteCredito) : null,
     ativo: e.ativo !== false,
+    // Migration 282
+    email_nfe: e.emailNfe || null, natureza_cfop_padrao: e.naturezaCfopPadrao || null,
+    limite_cliente_padrao: e.limiteClientePadrao != null && e.limiteClientePadrao !== '' ? Number(e.limiteClientePadrao) : null,
+    forma_cobranca: e.formaCobranca || 'boleto', desconto_percentual: Number(e.descontoPercentual) || 0,
+    bloquear_apos_dias_vencido: Number(e.bloquearAposDiasVencido) || 0,
+    identificacao_pdv: e.identificacaoPdv || 'telefone',
+    imprimir_comprovante: e.imprimirComprovante !== false,
+    enviar_extrato_mensal: e.enviarExtratoMensal === true,
+    aceitar_taxa_servico: e.aceitarTaxaServico === true,
   };
 }
 export async function fetchEmpresasConvenio(lojaId = null) {

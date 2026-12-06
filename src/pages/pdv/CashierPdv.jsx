@@ -1430,13 +1430,17 @@ export default function CashierPdv({
         const telCli = String(contaSel?.telefone || "").replace(/\D/g, "");
         const cliConv = telCli ? clientes.find((c) => String(c.telefone || "").replace(/\D/g, "") === telCli) : null;
         const empresaConv = cliConv?.empresaConvenioId != null ? empresasConvenio.find((e) => e.id === cliConv.empresaConvenioId) : null;
-        imprimirComprovanteConvenio({
-          lojaInfo, mesa: mesaFechada, cliente: contaSel.cliente || "", itens: pedidosSel.flatMap((o) => o.items || []),
-          subtotal: subtotalSel, total: totalCobrar, taxaServico: taxaValorSel,
-          documentoCliente: cliConv?.documento || "",
-          empresaRazaoSocial: empresaConv?.razaoSocial || "",
-          empresaCnpj: empresaConv?.documentoTipo === "cpf" ? empresaConv?.cpf : empresaConv?.cnpj,
-        });
+        // Migration 282: a empresa conveniada pode desligar a impressão do comprovante
+        // (padrão true — sem a coluna, ou empresa não encontrada, imprime como sempre).
+        if (empresaConv?.imprimirComprovante !== false) {
+          imprimirComprovanteConvenio({
+            lojaInfo, mesa: mesaFechada, cliente: contaSel.cliente || "", itens: pedidosSel.flatMap((o) => o.items || []),
+            subtotal: subtotalSel, total: totalCobrar, taxaServico: taxaValorSel,
+            documentoCliente: cliConv?.documento || "",
+            empresaRazaoSocial: empresaConv?.razaoSocial || "",
+            empresaCnpj: empresaConv?.documentoTipo === "cpf" ? empresaConv?.cpf : empresaConv?.cnpj,
+          });
+        }
       }
       const emiteNota = !balcao && vendaGravada && EMISSAO_FISCAL_PDV_ATIVA && !!supabase && !!ambienteDe(emitenteVenda);
       // Não vai emitir (venda não gravou, emissão desligada etc.): a janela aberta no clique

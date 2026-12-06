@@ -269,14 +269,17 @@ export default function CentralDoCaixa({
           const telCli = String(o.clienteTelefone || "").replace(/\D/g, "");
           const cliConv = telCli ? clientes.find((c) => String(c.telefone || "").replace(/\D/g, "") === telCli) : null;
           const empresaConv = cliConv?.empresaConvenioId != null ? empresasConvenio.find((e) => e.id === cliConv.empresaConvenioId) : null;
-          imprimirComprovanteConvenio({
-            lojaInfo, mesa: o.table, cliente: o.customer || "", itens: o.items || [],
-            subtotal: subtotalDe ? subtotalDe(o) : total, total,
-            taxaServico: Math.max(0, total - (subtotalDe ? subtotalDe(o) : total)),
-            documentoCliente: cliConv?.documento || "",
-            empresaRazaoSocial: empresaConv?.razaoSocial || "",
-            empresaCnpj: empresaConv?.documentoTipo === "cpf" ? empresaConv?.cpf : empresaConv?.cnpj,
-          });
+          // Migration 282: empresa conveniada pode desligar a impressão do comprovante.
+          if (empresaConv?.imprimirComprovante !== false) {
+            imprimirComprovanteConvenio({
+              lojaInfo, mesa: o.table, cliente: o.customer || "", itens: o.items || [],
+              subtotal: subtotalDe ? subtotalDe(o) : total, total,
+              taxaServico: Math.max(0, total - (subtotalDe ? subtotalDe(o) : total)),
+              documentoCliente: cliConv?.documento || "",
+              empresaRazaoSocial: empresaConv?.razaoSocial || "",
+              empresaCnpj: empresaConv?.documentoTipo === "cpf" ? empresaConv?.cpf : empresaConv?.cnpj,
+            });
+          }
         }
         setContaCheckout((cur) => (cur && cur.id === o.id ? null : cur));
       }

@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect, useRef } from "react";
+import React, { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { itemPersistidoDoCarrinho, copiarItemPedido, mensagemDeItemRecusado } from "./lib/pedidoItem.js";
 import { formatCurrency } from "./lib/formatCurrency.js";
@@ -71,7 +71,7 @@ import {
   gerenciarUsuarioAuth, mapUsuarioDb, SENHA_MIN_AUTH,
   persistirUsuarioCampos, criarUsuarioNoBanco,
   fetchLancamentos, inserirLancamento, atualizarLancamento, excluirLancamento,
-  fetchEmpresasConvenio, inserirEmpresaConvenio, atualizarEmpresaConvenio, excluirEmpresaConvenio, escutarEmpresasConvenio,
+  fetchEmpresasConvenio, inserirEmpresaConvenio, atualizarEmpresaConvenio, escutarEmpresasConvenio,
   vincularClienteConvenio, criarClienteConvenio, fetchFechamentosConvenio, gerarFechamentoConvenio, darBaixaFechamentoConvenio, mesclarFechamentosConvenio,
   fetchPedidosDePagamentos, vincularDocumentoFiscalFechamento, empresaConvenioBloqueada, emitirBoletoFechamento, boletoConvenioConfigurado,
   fetchVinculosDoCliente, criarVinculoCliente, removerVinculoCliente,
@@ -7052,25 +7052,57 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
 }
 
 // ── Financeiro → Convênio (migration 258) — empresas conveniadas, títulos e fechamento ──
+// "AAAA-MM-DD" + N dias, em string ISO — usado só para comparar com "hoje" (sem bloqueio
+// de verdade: o bloqueio real é sempre no servidor, em app_convenio_empresa_bloqueada, 282).
+function addDiasIso(iso, dias) {
+  const d = new Date(`${iso}T00:00:00`);
+  d.setDate(d.getDate() + (Number(dias) || 0));
+  return d.toISOString().slice(0, 10);
+}
 const CONDICOES_VENCIMENTO_CONVENIO = [
   { id: "dia_fixo", label: "Dia fixo do mês" },
-  { id: "prazo_dias", label: "Prazo em dias corridos" },
+  { id: "prazo_dias", label: "Prazo em dias corridos (a partir da venda)" },
 ];
-function EmpresaConvenioModal({ inicial, onFechar, onSalvar, salvando }) {
-  const [f, setF] = useState(() => ({
-    razaoSocial: "", nomeFantasia: "", documentoTipo: "cnpj", cnpj: "", cpf: "", ie: "", contatoNome: "", contatoTelefone: "",
-    condicaoVencimento: "dia_fixo", diaFechamento: 10, prazoDias: 30, limiteCredito: "", ativo: true,
-    endereco: null, // { CEP, xLgr, nro, xCpl, xBairro, xMun, UF, cMun, fone } — mesmo formato do destinatário da NF-e
-    ...inicial,
-  }));
+// Migration 282 — opções novas da tela "Financeiro › Convênios › Empresas".
+const FORMAS_COBRANCA_CONVENIO = [
+  { id: "boleto", label: "Boleto" },
+  { id: "pix", label: "Pix" },
+  { id: "manual", label: "Manual (combinado fora do sistema)" },
+];
+const IDENTIFICACAO_PDV_CONVENIO = [
+  { id: "telefone", label: "Telefone do cliente" },
+  { id: "cpf_pin", label: "CPF + PIN do cliente" },
+];
+const VAZIO_EMPRESA_CONVENIO = {
+  razaoSocial: "", nomeFantasia: "", documentoTipo: "cnpj", cnpj: "", cpf: "", ie: "", contatoNome: "", contatoTelefone: "",
+  condicaoVencimento: "dia_fixo", diaFechamento: 10, prazoDias: 30, limiteCredito: "", ativo: true,
+  endereco: null, // { CEP, xLgr, nro, xCpl, xBairro, xMun, UF, cMun, fone } — mesmo formato do destinatário da NF-e
+  emailNfe: "", naturezaCfopPadrao: "", limiteClientePadrao: "", formaCobranca: "boleto",
+  descontoPercentual: 0, bloquearAposDiasVencido: 0, identificacaoPdv: "telefone",
+  imprimirComprovante: true, enviarExtratoMensal: false, aceitarTaxaServico: false,
+};
+// Resumo "em branco" do ciclo de uma empresa — ver calcResumoConvenio em ConvenioAdmin.
+const RESUMO_CONVENIO_VAZIO = { usadoCiclo: 0, disponivel: null, aReceber: 0, vencido: 0 };
+
+// ── Painel de detalhe (lista + detalhe, substitui o modal antigo) ───────
+// `empresa` pode ser um rascunho sem `id` ("+ Nova empresa"): `onSalvar` decide
+// entre inserir/atualizar olhando `dados.id`.
+function EmpresaConvenioDetalhe({ empresa, resumo = RESUMO_CONVENIO_VAZIO, onSalvar, onInativar, salvando }) {
+  const [f, setF] = useState(empresa);
   const [cnpjEstado, setCnpjEstado] = useState({ buscando: false, erro: "", aviso: "" });
+  const [enderecoAberto, setEnderecoAberto] = useState(!empresa?.endereco?.xLgr);
+  useEffect(() => { setF(empresa); setEnderecoAberto(!empresa?.endereco?.xLgr); }, [empresa]);
   const set = (k, v) => setF((c) => ({ ...c, [k]: v }));
   const setEnd = (k, v) => setF((c) => ({ ...c, endereco: { ...(c.endereco || {}), [k]: v } }));
   const inp = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60 placeholder:text-[var(--pp-text-muted)]";
   const lbl = "mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
+  const secao = "mb-3 text-[12px] font-semibold uppercase tracking-widest text-[#012E46]";
   const pessoaFisica = f.documentoTipo === "cpf";
   const valido = f.razaoSocial.trim().length > 0
     && (pessoaFisica ? String(f.cpf || "").replace(/\D/g, "").length === 11 : String(f.cnpj || "").replace(/\D/g, "").length >= 11);
+  const enderecoResumo = [f.endereco?.xLgr && `${f.endereco.xLgr}${f.endereco.nro ? `, ${f.endereco.nro}` : ""}`, f.endereco?.xBairro, f.endereco?.xMun && f.endereco?.UF ? `${f.endereco.xMun}/${f.endereco.UF}` : f.endereco?.xMun, f.endereco?.CEP]
+    .filter(Boolean).join(" · ");
+  const convenioDesde = f.criadoEm ? new Date(f.criadoEm).toLocaleDateString("pt-BR", { month: "2-digit", year: "numeric" }) : null;
   // Busca o cadastro completo (razão social, IE e endereço) na Receita Federal — mesmo
   // padrão já usado para o destinatário da NF-e no PDV (PdvNotaFiscalCampos.jsx).
   async function buscarCnpjDados() {
@@ -7083,6 +7115,7 @@ function EmpresaConvenioModal({ inicial, onFechar, onSalvar, salvando }) {
       aviso: r.dados.situacao.descricao && !r.dados.situacao.ativa
         ? `Situação cadastral na Receita: ${r.dados.situacao.descricao}. A SEFAZ não autoriza nota para CNPJ que não está ativo.` : "",
     });
+    setEnderecoAberto(true);
     setF((cur) => ({
       ...cur,
       razaoSocial: r.dados.nome || cur.razaoSocial,
@@ -7097,54 +7130,49 @@ function EmpresaConvenioModal({ inicial, onFechar, onSalvar, salvando }) {
     }));
   }
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/70 p-4" onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="tema-claro-area flex w-full max-w-lg flex-col overflow-hidden rounded-[1.75rem] border border-[var(--pp-border)] bg-white shadow-2xl max-h-[92dvh]">
-        <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-6 py-4">
-          <div>
-            <h3 className="page-title text-lg font-semibold text-[var(--pp-text)]">{inicial?.id ? "Editar empresa conveniada" : "Nova empresa conveniada"}</h3>
-            <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">Empresa cujos funcionários consomem no estabelecimento e pagam depois, em um único fechamento.</p>
+    <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-5 sm:p-6">
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <div className="mb-1 flex gap-2">
+            <button type="button" onClick={() => set("documentoTipo", "cnpj")}
+              className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition ${!pessoaFisica ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[#012E46]"}`}>
+              Empresa (CNPJ)
+            </button>
+            <button type="button" onClick={() => set("documentoTipo", "cpf")}
+              className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition ${pessoaFisica ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[#012E46]"}`}>
+              Pessoa física (CPF)
+            </button>
           </div>
-          <button onClick={onFechar} className="rounded-lg p-1.5 text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.06)]">✕</button>
+          <h3 className="page-title text-lg font-semibold uppercase tracking-tight text-[var(--pp-text)]">
+            {f.razaoSocial.trim() || (pessoaFisica ? "Nova pessoa conveniada" : "Nova empresa conveniada")}
+          </h3>
+          {convenioDesde && <p className="text-[12px] text-[var(--pp-text-muted)]">Convênio desde {convenioDesde}</p>}
         </div>
-        <div className="grid gap-3 overflow-y-auto p-6 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <label className={lbl}>Tipo de convênio</label>
-            <div className="flex gap-2">
-              <button type="button" onClick={() => set("documentoTipo", "cnpj")}
-                className={`flex-1 rounded-2xl border px-3 py-2 text-sm font-semibold transition ${!pessoaFisica ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[#012E46]"}`}>
-                Empresa (CNPJ)
-              </button>
-              <button type="button" onClick={() => set("documentoTipo", "cpf")}
-                className={`flex-1 rounded-2xl border px-3 py-2 text-sm font-semibold transition ${pessoaFisica ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[#012E46]"}`}>
-                Pessoa física (CPF)
-              </button>
-            </div>
-            <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">Pessoa física: ela mesma é o convênio e o cliente — não precisa de CNPJ.</p>
-          </div>
-          <div className="sm:col-span-2"><label className={lbl}>{pessoaFisica ? "Nome completo *" : "Razão social *"}</label><input autoFocus value={f.razaoSocial} onChange={(e) => set("razaoSocial", e.target.value)} placeholder={pessoaFisica ? "Ex.: Marco Antonio Antunes Junior" : "Ex.: Indústria ABC Ltda"} className={inp} /></div>
-          {!pessoaFisica && <div><label className={lbl}>Nome fantasia</label><input value={f.nomeFantasia} onChange={(e) => set("nomeFantasia", e.target.value)} className={inp} /></div>}
-          {pessoaFisica ? (
-            <div><label className={lbl}>CPF *</label><input value={f.cpf} onChange={(e) => set("cpf", e.target.value)} placeholder="000.000.000-00" className={inp} /></div>
-          ) : (
+      </div>
+
+      <p className={secao}>Dados para a NF-e</p>
+      <div className="mb-3 grid gap-3 sm:grid-cols-2">
+        {pessoaFisica ? (
+          <div><label className={lbl}>CPF *</label><input value={f.cpf} onChange={(e) => set("cpf", e.target.value)} placeholder="000.000.000-00" className={inp} /></div>
+        ) : (
           <div>
             <label className={lbl}>CNPJ *</label>
             <div className="flex gap-2">
               <input value={f.cnpj} onChange={(e) => set("cnpj", e.target.value)} placeholder="00.000.000/0000-00" className={inp} />
               <button type="button" onClick={buscarCnpjDados} disabled={cnpjEstado.buscando} className="shrink-0 whitespace-nowrap rounded-2xl bg-[#012E46] px-3 text-sm font-semibold text-white disabled:opacity-60">
-                {cnpjEstado.buscando ? "Buscando…" : "Buscar CNPJ"}
+                {cnpjEstado.buscando ? "Buscando…" : "Buscar"}
               </button>
             </div>
-            <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">Preenche razão social e endereço — necessário para emitir a NF-e consolidada depois.</p>
             {cnpjEstado.erro && <p className="mt-1 text-[11px] font-semibold text-red-600">{cnpjEstado.erro}</p>}
             {cnpjEstado.aviso && <p className="mt-1 text-[11px] font-semibold text-amber-600">{cnpjEstado.aviso}</p>}
           </div>
-          )}
-          {!pessoaFisica && <div><label className={lbl}>Inscrição estadual</label><input value={f.ie} onChange={(e) => set("ie", e.target.value)} className={inp} /></div>}
-          <div><label className={lbl}>Contato</label><input value={f.contatoNome} onChange={(e) => set("contatoNome", e.target.value)} placeholder="Nome do responsável" className={inp} /></div>
-          <div><label className={lbl}>Telefone do contato</label><input value={f.contatoTelefone} onChange={(e) => set("contatoTelefone", e.target.value)} className={inp} /></div>
-          <div className="sm:col-span-2 rounded-2xl border border-[var(--pp-border)] p-3">
-            <p className={lbl}>Endereço (para a NF-e consolidada)</p>
-            <div className="grid gap-2 sm:grid-cols-2">
+        )}
+        <div><label className={lbl}>{pessoaFisica ? "Nome completo *" : "Razão social *"}</label><input value={f.razaoSocial} onChange={(e) => set("razaoSocial", e.target.value)} placeholder={pessoaFisica ? "Ex.: Marco Antonio Antunes Junior" : "Ex.: Transportadora Rota Sul Ltda"} className={inp} /></div>
+        {!pessoaFisica && <div><label className={lbl}>Inscrição estadual</label><input value={f.ie} onChange={(e) => set("ie", e.target.value)} className={inp} /></div>}
+        <div className={pessoaFisica ? "sm:col-span-2" : ""}>
+          <label className={lbl}>Endereço completo</label>
+          {enderecoAberto ? (
+            <div className="grid gap-2 rounded-2xl border border-[var(--pp-border)] p-3 sm:grid-cols-2">
               <input value={f.endereco?.CEP || ""} onChange={(e) => setEnd("CEP", e.target.value)} placeholder="CEP" className={inp} />
               <input value={f.endereco?.xLgr || ""} onChange={(e) => setEnd("xLgr", e.target.value)} placeholder="Rua" className={inp} />
               <input value={f.endereco?.nro || ""} onChange={(e) => setEnd("nro", e.target.value)} placeholder="Número" className={inp} />
@@ -7153,24 +7181,81 @@ function EmpresaConvenioModal({ inicial, onFechar, onSalvar, salvando }) {
               <input value={f.endereco?.xMun || ""} onChange={(e) => setEnd("xMun", e.target.value)} placeholder="Município" className={inp} />
               <input value={f.endereco?.UF || ""} onChange={(e) => setEnd("UF", e.target.value.toUpperCase())} maxLength={2} placeholder="UF" className={inp} />
               <input value={f.endereco?.cMun || ""} onChange={(e) => setEnd("cMun", e.target.value)} maxLength={7} placeholder="Código IBGE" className={inp} />
+              {enderecoResumo && <button type="button" onClick={() => setEnderecoAberto(false)} className="sm:col-span-2 text-left text-[11px] font-semibold text-[#012E46] hover:underline">Recolher</button>}
             </div>
-          </div>
-          <div className="sm:col-span-2"><label className={lbl}>Vencimento dos títulos *</label>
-            <select value={f.condicaoVencimento} onChange={(e) => set("condicaoVencimento", e.target.value)} className={inp}>
-              {CONDICOES_VENCIMENTO_CONVENIO.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-            </select>
-          </div>
-          {f.condicaoVencimento === "prazo_dias" ? (
-            <div><label className={lbl}>Prazo (dias corridos da venda)</label><input type="number" min="1" value={f.prazoDias} onChange={(e) => set("prazoDias", Number(e.target.value) || 30)} className={inp} /></div>
           ) : (
-            <div><label className={lbl}>Dia de fechamento no mês</label><input type="number" min="1" max="28" value={f.diaFechamento} onChange={(e) => set("diaFechamento", Number(e.target.value) || 10)} className={inp} /></div>
+            <button type="button" onClick={() => setEnderecoAberto(true)} className={`${inp} text-left text-[var(--pp-text-muted)] hover:border-[#012E46]/40`}>
+              {enderecoResumo || "Rua, nº, bairro, cidade/UF, CEP"}
+            </button>
           )}
-          <div><label className={lbl}>Limite de crédito (opcional)</label><input inputMode="numeric" value={f.limiteCredito ?? ""} onChange={(e) => set("limiteCredito", e.target.value.replace(/[^\d,.]/g, ""))} placeholder="Sem limite" className={inp} /></div>
         </div>
-        <div className="flex justify-end gap-2 border-t border-[var(--pp-border)] px-6 py-4">
-          <button onClick={onFechar} className="rounded-xl border border-[#DDE4E8] bg-white px-5 py-2.5 text-sm font-semibold text-[#012E46] transition hover:border-[#AFC2CC] hover:bg-[#F7F9FA]">Cancelar</button>
-          <button onClick={() => valido && onSalvar(f)} disabled={!valido || salvando} className="rounded-xl border border-[#012E46] bg-[#012E46] px-5 py-2.5 text-sm font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]">{salvando ? "Salvando…" : "Salvar empresa"}</button>
+      </div>
+      <div className="mb-5 grid gap-3 sm:grid-cols-3">
+        <div><label className={lbl}>E-mail para NF-e e boleto</label><input type="email" value={f.emailNfe} onChange={(e) => set("emailNfe", e.target.value)} placeholder="financeiro@empresa.com.br" className={inp} /></div>
+        <div className="flex gap-2">
+          <div className="flex-1"><label className={lbl}>Contato financeiro</label><input value={f.contatoNome} onChange={(e) => set("contatoNome", e.target.value)} placeholder="Nome" className={inp} /></div>
+          <div className="w-28 shrink-0"><label className={lbl}>&nbsp;</label><input value={f.contatoTelefone} onChange={(e) => set("contatoTelefone", e.target.value)} placeholder="Telefone" className={inp} /></div>
         </div>
+        <div>
+          <label className={lbl}>Natureza / CFOP padrão</label>
+          <input value={f.naturezaCfopPadrao} onChange={(e) => set("naturezaCfopPadrao", e.target.value)} placeholder="Venda a consumidor · 5.102" className={inp} />
+        </div>
+      </div>
+
+      <p className={secao}>Regras do convênio</p>
+      <div className="mb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <label className={lbl}>Vencimento</label>
+          <select value={f.condicaoVencimento} onChange={(e) => set("condicaoVencimento", e.target.value)} className={inp}>
+            {CONDICOES_VENCIMENTO_CONVENIO.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+          </select>
+        </div>
+        {f.condicaoVencimento === "prazo_dias" ? (
+          <div><label className={lbl}>Prazo (dias)</label><input type="number" min="1" value={f.prazoDias} onChange={(e) => set("prazoDias", Number(e.target.value) || 30)} className={inp} /></div>
+        ) : (
+          <div><label className={lbl}>Dia de fechamento</label><input type="number" min="1" max="28" value={f.diaFechamento} onChange={(e) => set("diaFechamento", Number(e.target.value) || 10)} className={inp} /></div>
+        )}
+        <div><label className={lbl}>Limite da empresa / mês</label><input inputMode="numeric" value={f.limiteCredito ?? ""} onChange={(e) => set("limiteCredito", e.target.value.replace(/[^\d,.]/g, ""))} placeholder="Sem limite" className={inp} /></div>
+        <div><label className={lbl}>Limite padrão por cliente</label><input inputMode="numeric" value={f.limiteClientePadrao ?? ""} onChange={(e) => set("limiteClientePadrao", e.target.value.replace(/[^\d,.]/g, ""))} placeholder="Sem limite" className={inp} /></div>
+      </div>
+      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <label className={lbl}>Cobrança</label>
+          <select value={f.formaCobranca} onChange={(e) => set("formaCobranca", e.target.value)} className={inp}>
+            {FORMAS_COBRANCA_CONVENIO.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+          </select>
+        </div>
+        <div><label className={lbl}>Desconto do convênio</label>
+          <div className="relative"><input type="number" min="0" max="100" step="0.5" value={f.descontoPercentual} onChange={(e) => set("descontoPercentual", Math.max(0, Math.min(100, Number(e.target.value) || 0)))} className={inp} /><span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[12px] text-[var(--pp-text-muted)]">%</span></div>
+        </div>
+        <div><label className={lbl}>Bloquear se vencido há</label>
+          <div className="relative"><input type="number" min="0" value={f.bloquearAposDiasVencido} onChange={(e) => set("bloquearAposDiasVencido", Math.max(0, Number(e.target.value) || 0))} className={inp} /><span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[12px] text-[var(--pp-text-muted)]">dias</span></div>
+        </div>
+        <div>
+          <label className={lbl}>Identificação no PDV</label>
+          <select value={f.identificacaoPdv} onChange={(e) => set("identificacaoPdv", e.target.value)} className={inp}>
+            {IDENTIFICACAO_PDV_CONVENIO.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+          </select>
+          {f.identificacaoPdv === "cpf_pin" && <p className="mt-1 text-[11px] text-amber-700">Em implantação — o PDV ainda identifica por telefone.</p>}
+        </div>
+      </div>
+      <div className="mb-5 space-y-2">
+        <label className="flex items-center gap-2 text-[13px] text-[var(--pp-text)]"><input type="checkbox" checked={f.imprimirComprovante} onChange={(e) => set("imprimirComprovante", e.target.checked)} className="h-4 w-4 accent-[#012E46]" />Imprimir comprovante para o cliente assinar</label>
+        <label className="flex items-center gap-2 text-[13px] text-[var(--pp-text)]"><input type="checkbox" checked={f.enviarExtratoMensal} onChange={(e) => set("enviarExtratoMensal", e.target.checked)} className="h-4 w-4 accent-[#012E46]" />Enviar extrato mensal por cliente (desconto em folha)</label>
+        <label className="flex items-center gap-2 text-[13px] text-[var(--pp-text)]"><input type="checkbox" checked={f.aceitarTaxaServico} onChange={(e) => set("aceitarTaxaServico", e.target.checked)} className="h-4 w-4 accent-[#012E46]" />Aceitar taxa de serviço no convênio</label>
+      </div>
+
+      <div className="mb-5 grid gap-3 sm:grid-cols-4">
+        <div className="rounded-2xl bg-[var(--pp-bg)] p-3.5"><p className="text-[11px] text-[var(--pp-text-muted)]">Usado no ciclo</p><p className="text-[18px] font-semibold text-[#012E46]">{formatCurrency(resumo.usadoCiclo)}</p></div>
+        <div className="rounded-2xl bg-[var(--pp-bg)] p-3.5"><p className="text-[11px] text-[var(--pp-text-muted)]">Disponível</p><p className="text-[18px] font-semibold text-[#012E46]">{resumo.disponivel == null ? "Sem limite" : formatCurrency(resumo.disponivel)}</p></div>
+        <div className="rounded-2xl bg-[var(--pp-bg)] p-3.5"><p className="text-[11px] text-[var(--pp-text-muted)]">A receber (faturado)</p><p className="text-[18px] font-semibold text-amber-700">{formatCurrency(resumo.aReceber)}</p></div>
+        <div className="rounded-2xl bg-[var(--pp-bg)] p-3.5"><p className="text-[11px] text-[var(--pp-text-muted)]">Vencido</p><p className={`text-[18px] font-semibold ${resumo.vencido > 0 ? "text-red-700" : "text-emerald-700"}`}>{formatCurrency(resumo.vencido)}</p></div>
+      </div>
+      <p className="-mt-3 mb-4 text-[11px] text-[var(--pp-text-muted)]">Valor = consumo do ciclo atual, ainda não faturado.</p>
+
+      <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--pp-border)] pt-4">
+        {f.id && <button onClick={() => onInativar(f)} className="rounded-xl border border-[#DDE4E8] bg-white px-5 py-2.5 text-sm font-semibold text-[#012E46] transition hover:border-[#AFC2CC] hover:bg-[#F7F9FA]">{f.ativo === false ? "Reativar convênio" : "Inativar convênio"}</button>}
+        <PrimeButton onClick={() => valido && onSalvar(f)} disabled={!valido || salvando}>{salvando ? "Salvando…" : "Salvar empresa"}</PrimeButton>
       </div>
     </div>
   );
@@ -7311,15 +7396,21 @@ function VincularClienteConvenioModal({ empresa, clientesDaEmpresa = [], onFecha
 }
 function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, configFiscalVenda = undefined, ctxFiscal = undefined, produtos = [], formasPagamento = [] }) {
   const [emitindoNfe, setEmitindoNfe] = useState(null); // id do fechamento em emissão
-  const [aba, setAba] = useState("empresas"); // empresas | titulos
+  const [aba, setAba] = useState("empresas"); // empresas | clientes | titulos | relatorio
   const [empresas, setEmpresas] = useState([]);
   const [carregando, setCarregando] = useState(true);
-  const [modalEmpresa, setModalEmpresa] = useState(null); // null | {} | empresa
+  const [novaEmpresa, setNovaEmpresa] = useState(null); // rascunho em edição ("+ Nova empresa", sem id ainda)
+  const [buscaEmpresa, setBuscaEmpresa] = useState("");
   const [vincularEm, setVincularEm] = useState(null); // empresa p/ vincular cliente
   const [salvando, setSalvando] = useState(false);
-  const [empresaSelecionada, setEmpresaSelecionada] = useState(null); // aba Títulos
-  const [titulos, setTitulos] = useState([]);
-  const [fechamentos, setFechamentos] = useState([]);
+  const [empresaSelecionada, setEmpresaSelecionada] = useState(null); // empresa em foco (Empresas/Clientes/Títulos)
+  // Todos os títulos/fechamentos de convênio da loja — a lista de empresas e o Relatório
+  // agregam daqui; `titulos`/`fechamentos` (abaixo) continuam sendo "da empresa selecionada",
+  // só que agora é um filtro client-side em vez de um fetch à parte por seleção.
+  const [todosTitulos, setTodosTitulos] = useState([]);
+  const [todosFechamentos, setTodosFechamentos] = useState([]);
+  const titulos = useMemo(() => empresaSelecionada?.id ? todosTitulos.filter((t) => t.empresaConvenioId === empresaSelecionada.id) : [], [todosTitulos, empresaSelecionada]);
+  const fechamentos = useMemo(() => empresaSelecionada?.id ? todosFechamentos.filter((f) => f.empresaConvenioId === empresaSelecionada.id) : [], [todosFechamentos, empresaSelecionada]);
   const [selecionados, setSelecionados] = useState(new Set());
   const [preset, setPreset] = useState("mes");
   const [ini, setIni] = useState("");
@@ -7346,29 +7437,56 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
     return escutarEmpresasConvenio((l) => { if (vivo) setEmpresas(l); });
   }, [lojaId]);
 
+  // Títulos/fechamentos de TODA a loja — a lista de empresas (consumo do ciclo) e o
+  // Relatório agregam daqui; a empresa selecionada só filtra client-side (useMemo acima).
+  const recarregarTitulosEFechamentos = useCallback(() => {
+    fetchLancamentos(lojaId).then(setTodosTitulos).catch(() => {});
+    fetchFechamentosConvenio(null).then((l) => setTodosFechamentos(l.filter((f) => empresas.some((e) => e.id === f.empresaConvenioId)))).catch(() => {});
+  }, [lojaId, empresas]);
+  useEffect(() => { if (empresas.length > 0) recarregarTitulosEFechamentos(); }, [empresas.length, lojaId]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     setFechamentosSelecionados(new Set());
-    if (!empresaSelecionada) { setTitulos([]); setFechamentos([]); setBloqueada(false); return; }
+    if (!empresaSelecionada?.id) { setBloqueada(false); return; }
     let vivo = true;
-    fetchLancamentos(lojaId).then((l) => { if (vivo) setTitulos(l.filter((x) => x.empresaConvenioId === empresaSelecionada.id)); }).catch(() => {});
-    fetchFechamentosConvenio(empresaSelecionada.id).then((l) => { if (vivo) setFechamentos(l); }).catch(() => {});
     empresaConvenioBloqueada(empresaSelecionada.id).then((b) => { if (vivo) setBloqueada(b); }).catch(() => {});
     return () => { vivo = false; };
-  }, [empresaSelecionada, lojaId]);
+  }, [empresaSelecionada]);
+
+  // Mesma conta de app_convenio_empresa_bloqueada (282), só que client-side — serve para
+  // o selo da LISTA de empresas; o bloqueio de verdade continua no servidor (app_fechar_conta).
+  const hoje = new Date().toISOString().slice(0, 10);
+  const empresaBloqueadaClient = useCallback((empresa) => todosFechamentos.some((f) =>
+    f.empresaConvenioId === empresa.id && f.status === "faturado" && ["emitido", "vencido"].includes(f.boletoStatus)
+    && f.vencimento && addDiasIso(f.vencimento, empresa.bloquearAposDiasVencido || 0) < hoje
+  ), [todosFechamentos, hoje]);
+  function calcResumoConvenio(empresa) {
+    const usadoCiclo = todosTitulos.filter((t) => t.empresaConvenioId === empresa.id && t.status === "pendente" && !t.fechamentoConvenioId).reduce((s, t) => s + t.valor, 0);
+    const doEmpresa = todosFechamentos.filter((f) => f.empresaConvenioId === empresa.id && f.status === "faturado");
+    const aReceber = doEmpresa.reduce((s, f) => s + f.valorTotal, 0);
+    const vencido = doEmpresa.filter((f) => f.vencimento && f.vencimento < hoje).reduce((s, f) => s + f.valorTotal, 0);
+    const disponivel = empresa.limiteCredito != null ? Math.max(0, empresa.limiteCredito - usadoCiclo) : null;
+    return { usadoCiclo, disponivel, aReceber, vencido };
+  }
 
   async function salvarEmpresa(dados) {
     setSalvando(true);
     try {
-      if (dados.id) await atualizarEmpresaConvenio(dados.id, { ...dados, lojaId });
-      else await inserirEmpresaConvenio({ ...dados, lojaId });
-      setModalEmpresa(null);
+      const salva = dados.id ? await atualizarEmpresaConvenio(dados.id, { ...dados, lojaId }) : await inserirEmpresaConvenio({ ...dados, lojaId });
+      setNovaEmpresa(null);
+      setEmpresaSelecionada(salva);
       setMsg({ tipo: "sucesso", texto: "Empresa conveniada salva." });
     } catch (e) { setMsg({ tipo: "erro", texto: e?.message || "Erro ao salvar empresa." }); }
     setSalvando(false);
   }
-  async function removerEmpresa(id) {
-    if (!window.confirm("Remover esta empresa conveniada? Títulos já lançados não são afetados.")) return;
-    try { await excluirEmpresaConvenio(id); } catch (e) { setMsg({ tipo: "erro", texto: e?.message || "Erro ao remover." }); }
+  async function inativarEmpresa(empresa) {
+    const acao = empresa.ativo === false ? "reativar" : "inativar";
+    if (!window.confirm(`Deseja ${acao} o convênio com "${empresa.razaoSocial}"? Títulos já lançados não são afetados.`)) return;
+    try {
+      const salva = await atualizarEmpresaConvenio(empresa.id, { ...empresa, ativo: !(empresa.ativo !== false) });
+      setEmpresaSelecionada(salva);
+      setMsg({ tipo: "sucesso", texto: acao === "inativar" ? "Convênio inativado." : "Convênio reativado." });
+    } catch (e) { setMsg({ tipo: "erro", texto: e?.message || "Erro ao atualizar." }); }
   }
 
   const titulosPeriodo = titulos.filter((t) => (!ini || t.data >= ini) && (!fim || t.data <= fim));
@@ -7455,8 +7573,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
       await gerarFechamentoConvenio(empresaSelecionada.id, Array.from(selecionados));
       setSelecionados(new Set());
       setMsg({ tipo: "sucesso", texto: "Fechamento gerado. Use o botão \"Emitir NF-e\" para gerar a nota consolidada desta empresa." });
-      fetchLancamentos(lojaId).then((l) => setTitulos(l.filter((x) => x.empresaConvenioId === empresaSelecionada.id)));
-      fetchFechamentosConvenio(empresaSelecionada.id).then(setFechamentos);
+      recarregarTitulosEFechamentos();
     } catch (e) { setMsg({ tipo: "erro", texto: e?.message || "Erro ao gerar fechamento." }); }
   }
 
@@ -7576,7 +7693,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
       });
       if (r?.documentoId && ["autorizada", "contingencia"].includes(r.estado)) {
         await vincularDocumentoFiscalFechamento(fechamento.id, r.documentoId);
-        fetchFechamentosConvenio(empresaSelecionada.id).then(setFechamentos);
+        recarregarTitulosEFechamentos();
         // Sem provedor de boleto configurado neste ambiente, emite só a NF-e — não tenta o
         // boleto nem mostra erro de configuração (parâmetro automático, não precisa de tela própria).
         if (boletoAtivo) {
@@ -7607,7 +7724,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
         ? "NF-e emitida, mas o boleto ainda não pode ser gerado: o provedor Cora não está configurado neste ambiente."
         : (e?.message || "Erro ao emitir o boleto.") });
     }
-    fetchFechamentosConvenio(empresaSelecionada.id).then(setFechamentos);
+    recarregarTitulosEFechamentos();
     setEmitindoBoleto(null);
   }
   function darBaixa(fechamento) {
@@ -7617,8 +7734,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
     if (!modalBaixa) return;
     try {
       await darBaixaFechamentoConvenio(modalBaixa.fechamento.id, modalBaixa.data);
-      fetchFechamentosConvenio(empresaSelecionada.id).then(setFechamentos);
-      fetchLancamentos(lojaId).then((l) => setTitulos(l.filter((x) => x.empresaConvenioId === empresaSelecionada.id)));
+      recarregarTitulosEFechamentos();
       setMsg({ tipo: "sucesso", texto: `Baixa registrada em ${dataBr(modalBaixa.data)}.` });
       setModalBaixa(null);
     } catch (e) { setMsg({ tipo: "erro", texto: e?.message || "Erro ao dar baixa." }); }
@@ -7634,53 +7750,149 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
       await mesclarFechamentosConvenio(empresaSelecionada.id, Array.from(fechamentosSelecionados));
       setFechamentosSelecionados(new Set());
       setMsg({ tipo: "sucesso", texto: "Fechamentos mesclados. Use \"Emitir NF-e\" para gerar a nota única." });
-      fetchFechamentosConvenio(empresaSelecionada.id).then(setFechamentos);
-      fetchLancamentos(lojaId).then((l) => setTitulos(l.filter((x) => x.empresaConvenioId === empresaSelecionada.id)));
+      recarregarTitulosEFechamentos();
     } catch (e) { setMsg({ tipo: "erro", texto: e?.message || "Erro ao mesclar fechamentos." }); }
     setMesclando(false);
   }
 
   return (
-    <main className="tema-claro-area mx-auto max-w-5xl p-4 sm:p-6">
+    <main className="tema-claro-area mx-auto max-w-6xl p-4 sm:p-6">
       <div className="mb-4">
-        <h2 className="page-title text-xl font-semibold text-[var(--pp-text)]">Convênio</h2>
+        <h2 className="page-title text-xl font-semibold text-[var(--pp-text)]">Convênios</h2>
         <p className="text-[12px] text-[var(--pp-text-muted)]">Empresas que pagam depois, em um fechamento único (venda a prazo). Títulos entram automaticamente em "Contas a Receber" ao fechar a conta com a forma Convênio.</p>
       </div>
       {msg && <div className={`mb-4 rounded-xl px-4 py-2.5 text-sm font-medium ${msg.tipo === "erro" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>{msg.texto}</div>}
 
-      {aba === "titulos" && (
-        <button type="button" onClick={() => setAba("empresas")}
-          className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#012E46] hover:underline">
-          ← Empresas conveniadas
-        </button>
-      )}
+      <div className="mb-4 flex flex-wrap gap-1 border-b border-[var(--pp-border)]">
+        {[["empresas", "Empresas"], ["clientes", "Clientes vinculados"], ["titulos", "Títulos e fechamento"], ["relatorio", "Relatório"]].map(([v, l]) => (
+          <button key={v} type="button" onClick={() => setAba(v)}
+            className={`-mb-px rounded-t-lg border-b-2 px-3 py-2 text-[13px] font-semibold transition ${aba === v ? "border-[#012E46] text-[#012E46]" : "border-transparent text-[var(--pp-text-muted)] hover:text-[#012E46]"}`}>
+            {l}
+          </button>
+        ))}
+      </div>
 
       {aba === "empresas" && (
-        <div className="space-y-3">
-          <div className="flex justify-end">
-            <PrimeButton onClick={() => setModalEmpresa({})}><span className="text-lg leading-none">+</span> Cadastrar empresa</PrimeButton>
-          </div>
-          {carregando ? <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p> : empresas.length === 0 ? (
-            <p className="rounded-2xl border border-[var(--pp-border)] bg-white p-6 text-center text-sm text-[var(--pp-text-muted)]">Nenhuma empresa conveniada cadastrada ainda.</p>
-          ) : empresas.map((e) => (
-            <div key={e.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-4">
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgba(1,46,70,0.08)] text-lg" aria-hidden="true">
-                  {e.documentoTipo === "cpf" ? "👤" : "🏢"}
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{e.razaoSocial}{e.nomeFantasia ? ` · ${e.nomeFantasia}` : ""}</p>
-                  <p className="text-[11px] text-[var(--pp-text-muted)]">{e.documentoTipo === "cpf" ? `CPF ${e.cpf}` : `CNPJ ${e.cnpj}`} · {e.condicaoVencimento === "prazo_dias" ? `${e.prazoDias} dias corridos` : `fecha todo dia ${e.diaFechamento}`}</p>
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button onClick={() => setVincularEm(e)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[12px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">👥 Vincular cliente</button>
-                <button onClick={() => { setEmpresaSelecionada(e); setAba("titulos"); }} className="rounded-xl border border-[#012E46] bg-[#012E46] px-3 py-2 text-[12px] font-semibold text-white hover:bg-[#0B4561]">📄 Ver títulos</button>
-                <button onClick={() => setModalEmpresa(e)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[12px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">✎ Editar</button>
-                <button onClick={() => removerEmpresa(e.id)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[12px] font-semibold text-red-600 hover:bg-red-50">🗑 Remover</button>
-              </div>
+        <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-[var(--pp-text)]">Empresas conveniadas · {empresas.length}</h3>
+              <PrimeButton onClick={() => { setNovaEmpresa({ ...VAZIO_EMPRESA_CONVENIO, lojaId }); setEmpresaSelecionada(null); }} className="!px-3 !py-2 text-[12px]">
+                <span className="text-lg leading-none">+</span> Nova empresa
+              </PrimeButton>
             </div>
-          ))}
+            <input value={buscaEmpresa} onChange={(e) => setBuscaEmpresa(e.target.value)} placeholder="Buscar por nome ou CNPJ"
+              className="w-full rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60" />
+            {carregando ? <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p> : empresas.length === 0 ? (
+              <p className="rounded-2xl border border-[var(--pp-border)] bg-white p-5 text-center text-[12px] text-[var(--pp-text-muted)]">Nenhuma empresa conveniada cadastrada ainda.</p>
+            ) : (
+              <div className="space-y-2">
+                {empresas
+                  .filter((e) => { const termo = buscaEmpresa.trim().toLowerCase(); if (!termo) return true; return `${e.razaoSocial} ${e.cnpj} ${e.cpf}`.toLowerCase().includes(termo); })
+                  .map((e) => {
+                    const resumo = calcResumoConvenio(e);
+                    const bloqueadaNaLista = empresaBloqueadaClient(e);
+                    const selecionada = !novaEmpresa && empresaSelecionada?.id === e.id;
+                    return (
+                      <button key={e.id} type="button" onClick={() => { setNovaEmpresa(null); setEmpresaSelecionada(e); }}
+                        className={`block w-full rounded-2xl border p-3.5 text-left transition ${selecionada ? "border-[#F38525] bg-[#F38525]/[0.06]" : "border-[var(--pp-border)] bg-white hover:border-[#012E46]/30"}`}>
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{e.razaoSocial}</p>
+                          <span className="shrink-0 text-[13px] font-semibold text-[#012E46]">{formatCurrency(resumo.usadoCiclo)}</span>
+                        </div>
+                        <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">
+                          {clientesConv.filter((c) => c.empresaConvenioId === e.id).length} clientes
+                          {e.condicaoVencimento === "prazo_dias" ? ` · vence ${e.prazoDias} dias` : ` · fecha dia ${e.diaFechamento}`}
+                        </p>
+                        <span className={`mt-1.5 inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                          e.ativo === false ? "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"
+                          : bloqueadaNaLista ? "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]" : "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]"}`}>
+                          {e.ativo === false ? "Inativa" : bloqueadaNaLista ? "Bloqueada · título vencido" : "Ativa"}
+                        </span>
+                      </button>
+                    );
+                  })}
+              </div>
+            )}
+          </div>
+          <div>
+            {novaEmpresa ? (
+              <EmpresaConvenioDetalhe empresa={novaEmpresa} onSalvar={salvarEmpresa} onInativar={() => setNovaEmpresa(null)} salvando={salvando} />
+            ) : empresaSelecionada ? (
+              <EmpresaConvenioDetalhe empresa={empresaSelecionada} resumo={calcResumoConvenio(empresaSelecionada)} onSalvar={salvarEmpresa} onInativar={inativarEmpresa} salvando={salvando} />
+            ) : (
+              <div className="flex h-full min-h-[240px] items-center justify-center rounded-2xl border border-dashed border-[var(--pp-border)] bg-white p-8 text-center text-[13px] text-[var(--pp-text-muted)]">
+                Selecione uma empresa na lista, ou cadastre uma nova.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {aba === "clientes" && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Empresa</label>
+              <select value={empresaSelecionada?.id || ""} onChange={(e) => setEmpresaSelecionada(empresas.find((x) => x.id === Number(e.target.value)) || null)}
+                className="w-full max-w-md rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60">
+                <option value="">Selecione…</option>
+                {empresas.map((e) => <option key={e.id} value={e.id}>{e.razaoSocial}</option>)}
+              </select>
+            </div>
+            {empresaSelecionada && <PrimeButton onClick={() => setVincularEm(empresaSelecionada)} className="!px-3 !py-2 text-[12px]">👥 Vincular cliente</PrimeButton>}
+          </div>
+          {!empresaSelecionada ? (
+            <p className="rounded-2xl border border-[var(--pp-border)] bg-white p-6 text-center text-[13px] text-[var(--pp-text-muted)]">Selecione uma empresa para ver os clientes vinculados.</p>
+          ) : clientesDaEmpresa.length === 0 ? (
+            <p className="rounded-2xl border border-[var(--pp-border)] bg-white p-6 text-center text-[13px] text-[var(--pp-text-muted)]">Nenhum cliente vinculado a {empresaSelecionada.razaoSocial} ainda.</p>
+          ) : (
+            <div className="divide-y divide-[var(--pp-border)] overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white">
+              {clientesDaEmpresa.map((c) => (
+                <div key={c.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{c.nome}</p>
+                    <p className="text-[11px] text-[var(--pp-text-muted)]">{c.telefone}{c.documento ? ` · CPF ${c.documento}` : ""}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {aba === "relatorio" && (
+        <div className="space-y-3">
+          {empresas.length === 0 ? (
+            <p className="rounded-2xl border border-[var(--pp-border)] bg-white p-6 text-center text-[13px] text-[var(--pp-text-muted)]">Nenhuma empresa conveniada cadastrada ainda.</p>
+          ) : (
+            <div className="overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white">
+              <table className="w-full text-left text-[13px]">
+                <thead><tr className="border-b border-[var(--pp-border)] bg-[var(--pp-bg)] text-[11px] uppercase tracking-widest text-[var(--pp-text-muted)]">
+                  <th className="px-4 py-2.5">Empresa</th><th className="px-4 py-2.5">Usado no ciclo</th><th className="px-4 py-2.5">A receber</th><th className="px-4 py-2.5">Vencido</th>
+                </tr></thead>
+                <tbody className="divide-y divide-[var(--pp-border)]">
+                  {empresas.map((e) => {
+                    const r = calcResumoConvenio(e);
+                    return (
+                      <tr key={e.id}>
+                        <td className="px-4 py-2.5 font-semibold text-[var(--pp-text)]">{e.razaoSocial}</td>
+                        <td className="px-4 py-2.5 text-[#012E46]">{formatCurrency(r.usadoCiclo)}</td>
+                        <td className="px-4 py-2.5 text-amber-700">{formatCurrency(r.aReceber)}</td>
+                        <td className={`px-4 py-2.5 font-semibold ${r.vencido > 0 ? "text-red-700" : "text-emerald-700"}`}>{formatCurrency(r.vencido)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot><tr className="border-t border-[#012E46] bg-[rgba(1,46,70,0.06)] font-semibold text-[#012E46]">
+                  <td className="px-4 py-2.5">Total</td>
+                  <td className="px-4 py-2.5">{formatCurrency(empresas.reduce((s, e) => s + calcResumoConvenio(e).usadoCiclo, 0))}</td>
+                  <td className="px-4 py-2.5">{formatCurrency(empresas.reduce((s, e) => s + calcResumoConvenio(e).aReceber, 0))}</td>
+                  <td className="px-4 py-2.5">{formatCurrency(empresas.reduce((s, e) => s + calcResumoConvenio(e).vencido, 0))}</td>
+                </tr></tfoot>
+              </table>
+            </div>
+          )}
         </div>
       )}
 
@@ -7934,7 +8146,6 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
         </div>
       )}
 
-      {modalEmpresa && <EmpresaConvenioModal inicial={modalEmpresa} salvando={salvando} onFechar={() => setModalEmpresa(null)} onSalvar={salvarEmpresa} />}
       {vincularEm && (
         <VincularClienteConvenioModal
           empresa={vincularEm}
