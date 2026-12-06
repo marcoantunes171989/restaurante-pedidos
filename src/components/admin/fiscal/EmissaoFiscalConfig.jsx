@@ -20,9 +20,20 @@ import { prontidaoProducao } from "../../../lib/fiscal/prontidaoProducao";
 //  Aba "Emissão" da Configuração Fiscal (Etapa E4 parte 3).
 //  Certificado A1 + senha e CSC vão direto para a API do servidor
 //  (/api/fiscal-emitir → cofre). A tela nunca recebe o segredo de volta.
+//
+//  UI/UX (06/12/2026, a pedido do usuário): CSC, séries e teste de conexão
+//  SEMPRE existem em par — um valor de homologação e um de produção — e
+//  antes ficavam misturados num só formulário com um combo "Ambiente".
+//  Risco real: escolher o ambiente errado no combo sem perceber, num
+//  cadastro onde errar é caro (número de série queimado em SP não volta).
+//  Agora cada par fica em DOIS blocos lado a lado (`BlocoAmbiente`):
+//  HOMOLOGAÇÃO em cinza neutro, PRODUÇÃO com borda/fundo rosado — o mesmo
+//  tom de alerta que o cartão "Ambiente de emissão" já usa ao confirmar a
+//  troca para produção (ver AmbienteEmissao.jsx). Cada bloco tem seu
+//  próprio mini-formulário, sem combo de ambiente: o ambiente já está
+//  implícito em qual bloco a pessoa está preenchendo.
 // ════════════════════════════════════════════════════════════
 
-const AMBIENTES = [["homologacao", "Homologação (testes)"], ["producao", "Produção"]];
 const MODELOS = [[65, "NFC-e (65)"], [55, "NF-e (55)"]];
 const botao = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#012E46] px-4 py-2 text-[13px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45";
 const campo = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]";
@@ -33,6 +44,44 @@ const TOM = { ok: "text-[#1F7A3D]", vencendo: "text-[#B45309]", vencido: "text-[
 function Aviso({ msg }) {
   if (!msg) return null;
   return <p role="status" className={`mt-2 text-[12px] font-semibold ${msg.tipo === "erro" ? "text-[#C81E4A]" : "text-[#1F7A3D]"}`}>{msg.texto}</p>;
+}
+
+/** Par homologação/produção: um bloco por ambiente, cor neutra (homologação) ou de atenção (produção). */
+function BlocoAmbiente({ ambiente, children, ...rest }) {
+  const prod = ambiente === "producao";
+  return (
+    <div
+      {...rest}
+      className={`rounded-xl border p-3 sm:p-4 ${prod ? "border-[#F5C2CD] bg-[#FDECEF]/40" : "border-[var(--pp-border)] bg-[var(--pp-bg)]"}`}
+    >
+      <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${prod ? "bg-[#C81E4A]/10 text-[#C81E4A]" : "bg-[#012E46]/10 text-[#012E46]"}`}>
+        {prod ? "Produção" : "Homologação"}
+      </span>
+      <div className="mt-2">{children}</div>
+    </div>
+  );
+}
+
+/** Tabela compacta de séries de UM ambiente (a coluna "Ambiente" não existe mais — já está implícita no BlocoAmbiente). */
+function TabelaSeries({ series }) {
+  if (series.length === 0) return <p className="text-[12px] text-[var(--pp-text-muted)]">Nenhuma série cadastrada.</p>;
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[260px] text-left text-[13px]">
+        <thead><tr className="text-[11px] uppercase tracking-wide text-[var(--pp-text-muted)]"><th className="py-1.5">Documento</th><th>Série</th><th>Próximo nº</th><th>Situação</th></tr></thead>
+        <tbody>
+          {series.map((s) => (
+            <tr key={s.id} className="border-t border-[var(--pp-border)] text-[var(--pp-text-body)]">
+              <td className="py-1.5">{s.modelo === 65 ? "NFC-e" : "NF-e"}</td>
+              <td className="tabular-nums">{s.serie}</td>
+              <td className="tabular-nums">{s.proximoNumero}</td>
+              <td>{s.ativa ? "em uso" : "inativa"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
 
 export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagamento = [], emitenteLegado = null, produtos = [], regrasLoja = [], salvarEmitente = null, ctxFiscal = {}, onIrPara = null, onIrTela = null, focoInicial = null, onFocoConsumido = null }) {
@@ -48,8 +97,10 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
 
   const [arquivo, setArquivo] = useState(null);
   const [senha, setSenha] = useState("");
-  const [csc, setCsc] = useState({ ambiente: "homologacao", idCsc: "", codigo: "" });
-  const [serieForm, setSerieForm] = useState({ modelo: 65, ambiente: "homologacao", serie: "1", proximoNumero: "1" });
+  const [cscHom, setCscHom] = useState({ idCsc: "", codigo: "" });
+  const [cscProd, setCscProd] = useState({ idCsc: "", codigo: "" });
+  const [serieFormHom, setSerieFormHom] = useState({ modelo: 65, serie: "1", proximoNumero: "1" });
+  const [serieFormProd, setSerieFormProd] = useState({ modelo: 65, serie: "1", proximoNumero: "1" });
   const [mapa, setMapa] = useState({});
   const [taxa, setTaxa] = useState("");
   // Último teste de conexão (E9). Fica guardado no navegador por 12 h para não sumir ao recarregar a página.
@@ -138,12 +189,13 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
     }
   }
 
-  async function enviarCsc(ev) {
+  async function enviarCsc(ev, ambiente) {
     ev.preventDefault();
-    setEnviando("csc");
+    const atual = ambiente === "producao" ? cscProd : cscHom;
+    setEnviando(`csc-${ambiente}`);
     try {
-      await enviarCredencialFiscal(supabase, { acao: "csc", lojaId, ambiente: csc.ambiente, idCsc: csc.idCsc, csc: csc.codigo });
-      setCsc((c) => ({ ...c, idCsc: "", codigo: "" }));
+      await enviarCredencialFiscal(supabase, { acao: "csc", lojaId, ambiente, idCsc: atual.idCsc, csc: atual.codigo });
+      (ambiente === "producao" ? setCscProd : setCscHom)({ idCsc: "", codigo: "" });
       aviso("csc", "ok", "CSC guardado no cofre.");
       await carregar();
     } catch (err) {
@@ -153,13 +205,14 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
     }
   }
 
-  async function salvarSerie(ev) {
+  async function salvarSerie(ev, ambiente) {
     ev.preventDefault();
-    const erros = validarSerieForm(serieForm);
+    const atual = ambiente === "producao" ? serieFormProd : serieFormHom;
+    const erros = validarSerieForm({ ...atual, ambiente });
     if (erros.length) return aviso("serie", "erro", erros.join(" "));
-    setEnviando("serie");
+    setEnviando(`serie-${ambiente}`);
     try {
-      await salvarSerieFiscal(supabase, lojaId, { modelo: Number(serieForm.modelo), serie: Number(serieForm.serie), ambiente: serieForm.ambiente, proximoNumero: Number(serieForm.proximoNumero) });
+      await salvarSerieFiscal(supabase, lojaId, { modelo: Number(atual.modelo), serie: Number(atual.serie), ambiente, proximoNumero: Number(atual.proximoNumero) });
       aviso("serie", "ok", "Série salva.");
       await carregar();
     } catch (err) {
@@ -195,7 +248,8 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
       if (onIrTela) return onIrTela("dados-fiscais-empresa", "empresa");
       return aviso("assist", "erro", "Complete os dados fiscais em Configurações › Dados da Empresa (CNPJ, IE, CRT, endereço e código IBGE) e marque NFC-e/NF-e como habilitada.");
     }
-    if (passo?.id === "series" && passo.modeloSugerido) setSerieForm((f) => ({ ...f, modelo: passo.modeloSugerido, ambiente: "homologacao" }));
+    // O passo "series" do assistente é sempre sobre a série de HOMOLOGAÇÃO (ver ativacaoFiscal.js).
+    if (passo?.id === "series" && passo.modeloSugerido) setSerieFormHom((f) => ({ ...f, modelo: passo.modeloSugerido }));
     const secao = document.getElementById(alvo)?.closest("section");
     secao?.scrollIntoView?.({ behavior: "smooth", block: "start" });
     if (secao) {
@@ -251,6 +305,8 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
   const prontidao = prontidaoProducao({ emitente, documentoLoja: lojaInfo?.documento || "", credenciais, series, formas, config, produtos, regrasLoja, ctxFiscal, producao, testeProducao: testeProd, testeProducaoNfe: testeProdNfe });
   const ativacao = passosAtivacao({ emitente, documentoLoja: lojaInfo?.documento || "", credenciais, series, formas, config, produtos, regrasLoja, ctxFiscal, teste });
   const cscDe = (amb) => credenciais.find((c) => c.tipo === "csc" && c.ambiente === amb);
+  const seriesDe = (amb) => series.filter((s) => s.ambiente === amb);
+  const testarHabilitado = emitente?.nfceHabilitada || emitente?.nfeHabilitada;
 
   return (
     <div className="space-y-4" data-testid="emissao-fiscal-config">
@@ -274,21 +330,27 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
           </div>
           <button type="submit" disabled={enviando === "cert"} className={botao}>{enviando === "cert" ? "Enviando…" : cert ? "Trocar certificado" : "Enviar certificado"}</button>
         </form>
-        <p className="mt-2 text-[12px] text-[var(--pp-text-muted)]">O arquivo e a senha vão direto para o cofre do servidor. A tela nunca mostra a senha de volta.</p>
+        <p className="mt-2 text-[12px] text-[var(--pp-text-muted)]">O arquivo e a senha vão direto para o cofre do servidor. A tela nunca mostra a senha de volta. O certificado é o mesmo para homologação e produção — só muda qual SEFAZ ele fala.</p>
         <Aviso msg={msg.cert} />
         {cert && (
-          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--pp-border)] pt-3">
-            <span className="text-[13px] font-semibold text-[var(--pp-text-body)]">Testar conexão com a SEFAZ (homologação):</span>
-            <button id="emissao-testar-65" type="button" onClick={() => testarConexao(65)} disabled={!!enviando} className={botao}>{enviando === "teste65" ? "Testando…" : "NFC-e"}</button>
-            {emitente?.nfeHabilitada && <button id="emissao-testar-55" type="button" onClick={() => testarConexao(55)} disabled={!!enviando} className={botao}>{enviando === "teste55" ? "Testando…" : "NF-e"}</button>}
-          </div>
-        )}
-        {cert && (emitente?.nfceHabilitada || emitente?.nfeHabilitada) && (
-          <div className="mt-2 flex flex-wrap items-center gap-2" data-testid="teste-producao">
-            <span className="text-[13px] font-semibold text-[var(--pp-text-body)]">Testar conexão com a SEFAZ de PRODUÇÃO:</span>
-            {emitente?.nfceHabilitada && <button id="emissao-testar-prod-65" type="button" onClick={() => testarConexao(65, "producao")} disabled={!!enviando} className={botao}>{enviando === "testeP65" ? "Testando…" : "NFC-e (produção)"}</button>}
-            {emitente?.nfeHabilitada && <button id="emissao-testar-prod-55" type="button" onClick={() => testarConexao(55, "producao")} disabled={!!enviando} className={botao}>{enviando === "testeP55" ? "Testando…" : "NF-e (produção)"}</button>}
-            <span className="text-[12px] text-[var(--pp-text-muted)]">Só consulta se o serviço está no ar com o seu certificado. Não gera nota nem número.</span>
+          <div className="mt-3 grid gap-3 border-t border-[var(--pp-border)] pt-3 sm:grid-cols-2">
+            <BlocoAmbiente ambiente="homologacao">
+              <p className="mb-2 text-[12px] font-semibold text-[var(--pp-text-body)]">Testar conexão com a SEFAZ:</p>
+              <div className="flex flex-wrap gap-2">
+                <button id="emissao-testar-65" type="button" onClick={() => testarConexao(65)} disabled={!!enviando} className={botao}>{enviando === "teste65" ? "Testando…" : "NFC-e"}</button>
+                {emitente?.nfeHabilitada && <button id="emissao-testar-55" type="button" onClick={() => testarConexao(55)} disabled={!!enviando} className={botao}>{enviando === "teste55" ? "Testando…" : "NF-e"}</button>}
+              </div>
+            </BlocoAmbiente>
+            {testarHabilitado && (
+              <BlocoAmbiente ambiente="producao" data-testid="teste-producao">
+                <p className="mb-2 text-[12px] font-semibold text-[var(--pp-text-body)]">Testar conexão com a SEFAZ:</p>
+                <div className="flex flex-wrap gap-2">
+                  {emitente?.nfceHabilitada && <button id="emissao-testar-prod-65" type="button" onClick={() => testarConexao(65, "producao")} disabled={!!enviando} className={botao}>{enviando === "testeP65" ? "Testando…" : "NFC-e"}</button>}
+                  {emitente?.nfeHabilitada && <button id="emissao-testar-prod-55" type="button" onClick={() => testarConexao(55, "producao")} disabled={!!enviando} className={botao}>{enviando === "testeP55" ? "Testando…" : "NF-e"}</button>}
+                </div>
+                <p className="mt-2 text-[11px] text-[var(--pp-text-muted)]">Só consulta se o serviço está no ar. Não gera nota nem número.</p>
+              </BlocoAmbiente>
+            )}
           </div>
         )}
         <Aviso msg={msg.teste} />
@@ -296,79 +358,85 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
 
       <section className={cartao} aria-labelledby="emissao-csc">
         <h3 id="emissao-csc" className="flex items-center gap-2 text-[15px] font-bold text-[var(--pp-text)]"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#012E46]/[0.06] text-[#012E46]" aria-hidden="true"><KeyRound size={16} /></span>CSC da NFC-e (código de segurança da SEFAZ)</h3>
-        <ul className="mt-1 text-[13px] text-[var(--pp-text-body)]">
-          {AMBIENTES.map(([v, r]) => {
-            const c = cscDe(v);
-            return <li key={v}>{r}: {c ? <span className="font-semibold text-[#1F7A3D]">cadastrado (id {c.idCsc})</span> : <span className="text-[var(--pp-text-muted)]">não cadastrado</span>}</li>;
-          })}
-        </ul>
-        <form onSubmit={enviarCsc} className="mt-3 grid gap-3 sm:grid-cols-[auto_8rem_1fr_auto] sm:items-end">
-          <div>
-            <label htmlFor="emissao-csc-amb" className={rotulo}>Ambiente</label>
-            <select id="emissao-csc-amb" value={csc.ambiente} onChange={(e) => setCsc((c) => ({ ...c, ambiente: e.target.value }))} className={campo}>
-              {AMBIENTES.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="emissao-csc-id" className={rotulo}>Id do CSC</label>
-            <input id="emissao-csc-id" inputMode="numeric" value={csc.idCsc} onChange={(e) => setCsc((c) => ({ ...c, idCsc: e.target.value.replace(/\D/g, "").slice(0, 6) }))} className={campo} />
-          </div>
-          <div className="min-w-0">
-            <label htmlFor="emissao-csc-cod" className={rotulo}>CSC</label>
-            <input id="emissao-csc-cod" type="password" autoComplete="off" value={csc.codigo} onChange={(e) => setCsc((c) => ({ ...c, codigo: e.target.value }))} className={campo} />
-          </div>
-          <button type="submit" disabled={enviando === "csc"} className={botao}>Salvar CSC</button>
-        </form>
-        <p className="mt-2 text-[12px] text-[var(--pp-text-muted)]">Gerado no portal da SEFAZ do seu estado. O QR Code versão 3 dispensa o CSC na emissão normal; ele continua útil para a versão 2.</p>
+        <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Gerado no portal da SEFAZ do seu estado. O QR Code versão 3 dispensa o CSC na emissão normal; ele continua útil para a versão 2.</p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <BlocoAmbiente ambiente="homologacao">
+            <p className="mb-2 text-[12px]">{cscDe("homologacao") ? <span className="font-semibold text-[#1F7A3D]">Cadastrado (id {cscDe("homologacao").idCsc})</span> : <span className="text-[var(--pp-text-muted)]">Não cadastrado</span>}</p>
+            <form onSubmit={(e) => enviarCsc(e, "homologacao")} className="grid gap-2 sm:grid-cols-[6rem_1fr_auto] sm:items-end">
+              <div>
+                <label htmlFor="emissao-csc-id" className={rotulo}>Id do CSC</label>
+                <input id="emissao-csc-id" inputMode="numeric" value={cscHom.idCsc} onChange={(e) => setCscHom((c) => ({ ...c, idCsc: e.target.value.replace(/\D/g, "").slice(0, 6) }))} className={campo} />
+              </div>
+              <div className="min-w-0">
+                <label htmlFor="emissao-csc-cod" className={rotulo}>CSC</label>
+                <input id="emissao-csc-cod" type="password" autoComplete="off" value={cscHom.codigo} onChange={(e) => setCscHom((c) => ({ ...c, codigo: e.target.value }))} className={campo} />
+              </div>
+              <button type="submit" disabled={enviando === "csc-homologacao"} className={botao}>{enviando === "csc-homologacao" ? "Salvando…" : "Salvar"}</button>
+            </form>
+          </BlocoAmbiente>
+          <BlocoAmbiente ambiente="producao">
+            <p className="mb-2 text-[12px]">{cscDe("producao") ? <span className="font-semibold text-[#1F7A3D]">Cadastrado (id {cscDe("producao").idCsc})</span> : <span className="text-[var(--pp-text-muted)]">Não cadastrado</span>}</p>
+            <form onSubmit={(e) => enviarCsc(e, "producao")} className="grid gap-2 sm:grid-cols-[6rem_1fr_auto] sm:items-end">
+              <div>
+                <label htmlFor="emissao-csc-id-prod" className={rotulo}>Id do CSC</label>
+                <input id="emissao-csc-id-prod" inputMode="numeric" value={cscProd.idCsc} onChange={(e) => setCscProd((c) => ({ ...c, idCsc: e.target.value.replace(/\D/g, "").slice(0, 6) }))} className={campo} />
+              </div>
+              <div className="min-w-0">
+                <label htmlFor="emissao-csc-cod-prod" className={rotulo}>CSC</label>
+                <input id="emissao-csc-cod-prod" type="password" autoComplete="off" value={cscProd.codigo} onChange={(e) => setCscProd((c) => ({ ...c, codigo: e.target.value }))} className={campo} />
+              </div>
+              <button type="submit" disabled={enviando === "csc-producao"} className={botao}>{enviando === "csc-producao" ? "Salvando…" : "Salvar"}</button>
+            </form>
+          </BlocoAmbiente>
+        </div>
         <Aviso msg={msg.csc} />
       </section>
 
       <section className={cartao} aria-labelledby="emissao-series">
         <h3 id="emissao-series" className="flex items-center gap-2 text-[15px] font-bold text-[var(--pp-text)]"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#012E46]/[0.06] text-[#012E46]" aria-hidden="true"><ListOrdered size={16} /></span>Séries e numeração</h3>
-        {series.length === 0
-          ? <p className="mt-1 text-[13px] text-[var(--pp-text-muted)]">Nenhuma série cadastrada.</p>
-          : (
-            <div className="mt-2 overflow-x-auto">
-              <table className="w-full min-w-[420px] text-left text-[13px]">
-                <thead><tr className="text-[11px] uppercase tracking-wide text-[var(--pp-text-muted)]"><th className="py-1.5">Documento</th><th>Ambiente</th><th>Série</th><th>Próximo nº</th><th>Situação</th></tr></thead>
-                <tbody>
-                  {series.map((s) => (
-                    <tr key={s.id} className="border-t border-[var(--pp-border)] text-[var(--pp-text-body)]">
-                      <td className="py-1.5">{s.modelo === 65 ? "NFC-e" : "NF-e"}</td>
-                      <td>{s.ambiente === "producao" ? "Produção" : "Homologação"}</td>
-                      <td className="tabular-nums">{s.serie}</td>
-                      <td className="tabular-nums">{s.proximoNumero}</td>
-                      <td>{s.ativa ? "em uso" : "inativa"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        <form onSubmit={salvarSerie} className="mt-3 grid gap-3 sm:grid-cols-[auto_auto_6rem_9rem_auto] sm:items-end">
-          <div>
-            <label htmlFor="emissao-serie-mod" className={rotulo}>Documento</label>
-            <select id="emissao-serie-mod" value={serieForm.modelo} onChange={(e) => setSerieForm((f) => ({ ...f, modelo: Number(e.target.value) }))} className={campo}>
-              {MODELOS.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="emissao-serie-amb" className={rotulo}>Ambiente</label>
-            <select id="emissao-serie-amb" value={serieForm.ambiente} onChange={(e) => setSerieForm((f) => ({ ...f, ambiente: e.target.value }))} className={campo}>
-              {AMBIENTES.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="emissao-serie-num" className={rotulo}>Série</label>
-            <input id="emissao-serie-num" inputMode="numeric" value={serieForm.serie} onChange={(e) => setSerieForm((f) => ({ ...f, serie: e.target.value.replace(/\D/g, "").slice(0, 3) }))} className={campo} />
-          </div>
-          <div>
-            <label htmlFor="emissao-serie-prox" className={rotulo}>Próximo número</label>
-            <input id="emissao-serie-prox" inputMode="numeric" value={serieForm.proximoNumero} onChange={(e) => setSerieForm((f) => ({ ...f, proximoNumero: e.target.value.replace(/\D/g, "").slice(0, 9) }))} className={campo} />
-          </div>
-          <button type="submit" disabled={enviando === "serie"} className={botao}>Salvar série</button>
-        </form>
-        <p className="mt-2 text-[12px] text-[var(--pp-text-muted)]">Homologação e produção têm numeração separada. O sistema não deixa voltar para um número já usado.</p>
+        <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Homologação e produção têm numeração separada. O sistema não deixa voltar para um número já usado.</p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <BlocoAmbiente ambiente="homologacao">
+            <TabelaSeries series={seriesDe("homologacao")} />
+            <form onSubmit={(e) => salvarSerie(e, "homologacao")} className="mt-3 grid gap-2 sm:grid-cols-[1fr_5rem_7rem_auto] sm:items-end">
+              <div>
+                <label htmlFor="emissao-serie-mod" className={rotulo}>Documento</label>
+                <select id="emissao-serie-mod" value={serieFormHom.modelo} onChange={(e) => setSerieFormHom((f) => ({ ...f, modelo: Number(e.target.value) }))} className={campo}>
+                  {MODELOS.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="emissao-serie-num" className={rotulo}>Série</label>
+                <input id="emissao-serie-num" inputMode="numeric" value={serieFormHom.serie} onChange={(e) => setSerieFormHom((f) => ({ ...f, serie: e.target.value.replace(/\D/g, "").slice(0, 3) }))} className={campo} />
+              </div>
+              <div>
+                <label htmlFor="emissao-serie-prox" className={rotulo}>Próximo número</label>
+                <input id="emissao-serie-prox" inputMode="numeric" value={serieFormHom.proximoNumero} onChange={(e) => setSerieFormHom((f) => ({ ...f, proximoNumero: e.target.value.replace(/\D/g, "").slice(0, 9) }))} className={campo} />
+              </div>
+              <button type="submit" disabled={enviando === "serie-homologacao"} className={botao}>{enviando === "serie-homologacao" ? "Salvando…" : "Salvar"}</button>
+            </form>
+          </BlocoAmbiente>
+          <BlocoAmbiente ambiente="producao">
+            <TabelaSeries series={seriesDe("producao")} />
+            <form onSubmit={(e) => salvarSerie(e, "producao")} className="mt-3 grid gap-2 sm:grid-cols-[1fr_5rem_7rem_auto] sm:items-end">
+              <div>
+                <label htmlFor="emissao-serie-mod-prod" className={rotulo}>Documento</label>
+                <select id="emissao-serie-mod-prod" value={serieFormProd.modelo} onChange={(e) => setSerieFormProd((f) => ({ ...f, modelo: Number(e.target.value) }))} className={campo}>
+                  {MODELOS.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="emissao-serie-num-prod" className={rotulo}>Série</label>
+                <input id="emissao-serie-num-prod" inputMode="numeric" value={serieFormProd.serie} onChange={(e) => setSerieFormProd((f) => ({ ...f, serie: e.target.value.replace(/\D/g, "").slice(0, 3) }))} className={campo} />
+              </div>
+              <div>
+                <label htmlFor="emissao-serie-prox-prod" className={rotulo}>Próximo número</label>
+                <input id="emissao-serie-prox-prod" inputMode="numeric" value={serieFormProd.proximoNumero} onChange={(e) => setSerieFormProd((f) => ({ ...f, proximoNumero: e.target.value.replace(/\D/g, "").slice(0, 9) }))} className={campo} />
+              </div>
+              <button type="submit" disabled={enviando === "serie-producao"} className={botao}>{enviando === "serie-producao" ? "Salvando…" : "Salvar"}</button>
+            </form>
+          </BlocoAmbiente>
+        </div>
         <Aviso msg={msg.serie} />
       </section>
 
