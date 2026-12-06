@@ -3963,6 +3963,12 @@ function mapCliente(r) {
     empresaConvenioId: r.empresa_convenio_id ?? null, documento: r.documento ?? null,
     // Migration 265: endereço completo (mesmo formato jsonb do endereço da empresa/NF-e).
     endereco: r.endereco ?? null,
+    // Migration 283: vínculo de convênio mais completo (tela "Clientes vinculados").
+    // pin_convenio_hash NUNCA é lido aqui — nem a coluna é selecionada por fora do banco.
+    matriculaConvenio: r.matricula_convenio ?? "", limiteCicloConvenio: r.limite_ciclo_convenio != null ? Number(r.limite_ciclo_convenio) : null,
+    validadeVinculoConvenio: r.validade_vinculo_convenio ?? null, setorConvenio: r.setor_convenio ?? "",
+    autorizouDescontoFolha: r.autorizou_desconto_folha === true, podeComprarDependentes: r.pode_comprar_dependentes === true,
+    bloqueadoConvenio: r.bloqueado_convenio === true, motivoBloqueioConvenio: r.motivo_bloqueio_convenio ?? "",
   };
 }
 // Vincula/desvincula um cliente já cadastrado a uma empresa conveniada (nome, CPF e
@@ -3975,6 +3981,37 @@ export async function vincularClienteConvenio(clienteId, { empresaConvenioId = n
   const { data, error } = await supabase.from('tab_clientes').update(patch).eq('id', clienteId).select().single();
   if (error) throw error;
   return mapCliente(data);
+}
+// Grava os campos do vínculo (migration 283) — tudo exceto o PIN, que tem sua própria
+// RPC (definirPinClienteConvenio) porque precisa de hash no servidor.
+export async function salvarVinculoConvenio(clienteId, dados = {}) {
+  const patch = {
+    matricula_convenio: dados.matriculaConvenio || null,
+    limite_ciclo_convenio: dados.limiteCicloConvenio != null && dados.limiteCicloConvenio !== '' ? Number(dados.limiteCicloConvenio) : null,
+    validade_vinculo_convenio: dados.validadeVinculoConvenio || null,
+    setor_convenio: dados.setorConvenio || null,
+    autorizou_desconto_folha: dados.autorizouDescontoFolha === true,
+    pode_comprar_dependentes: dados.podeComprarDependentes === true,
+  };
+  const { data, error } = await supabase.from('tab_clientes').update(patch).eq('id', clienteId).select().single();
+  if (error) throw error;
+  return mapCliente(data);
+}
+// Bloqueia/desbloqueia o cliente individualmente no convênio (motivo livre, ex.:
+// "desligado") — diferente do bloqueio da empresa inteira (259/282, boleto vencido).
+export async function bloquearClienteConvenio(clienteId, bloquear, motivo = null) {
+  const { data, error } = await supabase.from('tab_clientes')
+    .update({ bloqueado_convenio: !!bloquear, motivo_bloqueio_convenio: bloquear ? (motivo || null) : null })
+    .eq('id', clienteId).select().single();
+  if (error) throw error;
+  return mapCliente(data);
+}
+// Define/troca o PIN de compra no PDV (hash bcrypt, server-side — RPC migration 283).
+// pin vazio/nulo não altera o PIN atual.
+export async function definirPinClienteConvenio(clienteId, pin) {
+  if (!pin) return;
+  const { error } = await supabase.rpc('app_convenio_cliente_definir_pin', { p_cliente_id: clienteId, p_pin: String(pin) });
+  if (error) throw error;
 }
 // Cria um cliente novo (pelo modal de convênio, quando o telefone ainda não existe)
 // já vinculado à empresa conveniada — mesma tabela tab_clientes do cadastro automático
