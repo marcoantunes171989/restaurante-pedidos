@@ -1433,7 +1433,13 @@ function dbParaCaixa(r) {
     // Operador de caixa (migration 266) — pessoa física que operou, distinta do usuário do painel.
     operadorAberturaId: r.operador_abertura_id ?? null, operadorFechamentoId: r.operador_fechamento_id ?? null,
     // Conferência cega por finalizadora no fechamento (migration 277) — {"Dinheiro": 540, "Pix": 2380.4, ...}.
-    valoresInformados: r.valores_informados ?? null }
+    valoresInformados: r.valores_informados ?? null,
+    // Conferência da tesouraria (migration 278) — ver Relatório de Fechamento F12.
+    codigoConferencia: r.codigo_conferencia ?? null,
+    tesourariaStatus: r.tesouraria_status ?? 'pendente',
+    tesourariaConferidoPor: r.tesouraria_conferido_por ?? null,
+    tesourariaConferidoEmISO: r.tesouraria_conferido_em ?? null,
+    proximoFundoTroco: r.proximo_fundo_troco != null ? Number(r.proximo_fundo_troco) : null }
 }
 
 // ════════════════════════════════════════════════════════════
@@ -1508,7 +1514,16 @@ export async function registrarMovimentoCaixa({ caixaId, lojaId, tipo, valor, fo
   return dbParaCaixaMov(data)
 }
 export async function fecharCaixa(caixaId, { valorFechamento, valorEsperado, diferenca, fechadoPor, operadorFechamentoId, observacoes, valoresInformados }) {
-  const { data, error } = await supabase.from('tab_caixas').update({ status: 'fechado', valor_fechamento: Number(valorFechamento) || 0, valor_esperado: valorEsperado != null ? Number(valorEsperado) : null, diferenca: diferenca != null ? Number(diferenca) : null, fechado_por: fechadoPor ?? null, operador_fechamento_id: operadorFechamentoId ?? null, fechado_em: new Date().toISOString(), ...(observacoes ? { observacoes } : {}), ...(valoresInformados ? { valores_informados: valoresInformados } : {}) }).eq('id', caixaId).select().single()
+  // Código de conferência (migration 278) a partir do próprio id do caixa — nunca uma
+  // sequência nova pra manter (cada caixa só fecha uma vez, então "-01" é sempre o mesmo).
+  const codigoConferencia = `FC-${String(caixaId).padStart(4, '0')}-01`
+  const { data, error } = await supabase.from('tab_caixas').update({ status: 'fechado', valor_fechamento: Number(valorFechamento) || 0, valor_esperado: valorEsperado != null ? Number(valorEsperado) : null, diferenca: diferenca != null ? Number(diferenca) : null, fechado_por: fechadoPor ?? null, operador_fechamento_id: operadorFechamentoId ?? null, fechado_em: new Date().toISOString(), ...(observacoes ? { observacoes } : {}), ...(valoresInformados ? { valores_informados: valoresInformados } : {}), codigo_conferencia: codigoConferencia, tesouraria_status: 'pendente' }).eq('id', caixaId).select().single()
+  if (error) throw error
+  return dbParaCaixa(data)
+}
+/** Tesouraria confere o dinheiro físico contra a fita e já define o fundo do próximo turno (migration 278). */
+export async function conferirTesouraria(caixaId, { conferidoPor, proximoFundoTroco }) {
+  const { data, error } = await supabase.from('tab_caixas').update({ tesouraria_status: 'conferido', tesouraria_conferido_por: conferidoPor ?? null, tesouraria_conferido_em: new Date().toISOString(), proximo_fundo_troco: proximoFundoTroco != null ? Number(proximoFundoTroco) : null }).eq('id', caixaId).select().single()
   if (error) throw error
   return dbParaCaixa(data)
 }

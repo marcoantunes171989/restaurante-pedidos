@@ -7,6 +7,11 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+// Fechamento de Caixa (F12) completo até encerrar — só o PIN de supervisor é mockado
+// (não é objetivo deste teste validar o PIN em si, só o fluxo de encerrar).
+const pinSupervisorMock = vi.fn();
+vi.mock("../../lib/supervisorPdv", () => ({ verificarPinSupervisor: (...a) => pinSupervisorMock(...a) }));
+
 // Ctrl+G (abrir gaveta) manda o pulso ESC/POS pelo QZ Tray — mock mínimo do pacote,
 // igual ao de qzTray.test.js, só pra confirmar que a chamada sai com os dados certos.
 const qz = { ativo: false, falhaConexao: false, printMock: vi.fn(), findMock: vi.fn() };
@@ -286,4 +291,43 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
     expect(el.textContent).toMatch(/0 mesa\(s\) aberta\(s\)/);
     expect(el.textContent).toMatch(/1 comanda\(s\) aberta\(s\)/);
   });
+
+  // Fechamento completo (pedido do usuário, 05/12/2026): informar a única finalizadora,
+  // encerrar, confirmar o PIN e abrir a prévia da fita — nunca imprimir direto sem conferir.
+  it("fechamento completo até encerrar abre a prévia da fita, com o código de conferência do caixa fechado", async () => {
+    const fecharCaixa = vi.fn().mockResolvedValue({ id: 7, codigoConferencia: "FC-0007-01" });
+    pinSupervisorMock.mockResolvedValue({ ok: true, usuario: { id: 9, nome: "Paulo Lima" } });
+    const { default: CashierPdv } = await import("./CashierPdv.jsx");
+    el = document.createElement("div"); document.body.appendChild(el);
+    root = createRoot(el);
+    await act(async () => root.render(<CashierPdv orders={[]} formasPagamento={[{ nome: "Dinheiro" }]} lojaInfo={{ id: 9, nome: "Burger Station" }}
+      currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={{ id: 7, valorAbertura: 100, abertoEmISO: new Date().toISOString() }}
+      fetchMovimentosCaixa={async () => []} fecharCaixa={fecharCaixa} />));
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+
+    await tecla("F12");
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    await digitar2(q("fechamento-valor"), "10000");
+    await act(async () => { q("fechamento-informar").click(); });
+    expect(q("fechamento-encerrar").disabled).toBe(false);
+
+    await act(async () => { q("fechamento-encerrar").click(); });
+    const pinInput = el.querySelector('input[type="password"]');
+    await digitar2(pinInput, "123456");
+    await act(async () => {
+      [...el.querySelectorAll("button")].find((b) => b.textContent === "Autorizar").click();
+      await new Promise((r) => setTimeout(r, 30));
+    });
+
+    expect(fecharCaixa).toHaveBeenCalledWith(100, 100, 0, 9, { Dinheiro: 100 });
+    expect(q("modal-fita-fechamento")).toBeTruthy();
+    expect(q("fita-fechamento-iframe").getAttribute("srcdoc")).toContain("FC-0007-01");
+  });
 });
+
+async function digitar2(input, valor) {
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, valor);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}

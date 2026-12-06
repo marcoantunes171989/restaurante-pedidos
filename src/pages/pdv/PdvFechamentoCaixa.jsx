@@ -35,6 +35,10 @@ export default function PdvFechamentoCaixa({
 }) {
   const formas = useMemo(() => formasPagamento.map((f) => (f.nome || "").trim()).filter(Boolean), [formasPagamento]);
   const [informados, setInformados] = useState({});
+  // Contagem de cédulas do Dinheiro (seção 2), guardada à parte quando informada de verdade —
+  // vai pra seção 6 da fita impressa (relatorioFechamentoCaixa.js); se o operador digitou o
+  // total direto, sem usar a contagem, fica null (a fita avisa "não informada", nunca inventa).
+  const [cedulasDinheiro, setCedulasDinheiro] = useState(null);
   const [finalizadoraSel, setFinalizadoraSel] = useState(formas[0] || null);
   const [digitos, setDigitos] = useState("");
   const [cedulas, setCedulas] = useState({});
@@ -70,11 +74,14 @@ export default function PdvFechamentoCaixa({
     if (!finalizadoraSel || processando) return;
     const atualizados = { ...informados, [finalizadoraSel]: valor };
     setInformados(atualizados);
+    const usouContagem = Object.values(cedulas).some((q) => Number(q) > 0) || Number(String(moedas).replace(",", ".")) > 0;
+    if (ehDinheiro(finalizadoraSel)) setCedulasDinheiro(usouContagem ? { ...cedulas, moedas } : null);
     selecionar(formas.find((f) => !(f in atualizados)) || null);
   }
 
   function corrigir(forma) {
     setInformados((cur) => { const n = { ...cur }; delete n[forma]; return n; });
+    if (ehDinheiro(forma)) setCedulasDinheiro(null);
     selecionar(forma);
   }
 
@@ -256,7 +263,7 @@ export default function PdvFechamentoCaixa({
 
           <button
             type="button"
-            onClick={() => onEncerrar?.(informados)}
+            onClick={() => onEncerrar?.(informados, cedulasDinheiro)}
             disabled={!podeEncerrar}
             data-testid="fechamento-encerrar"
             className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#012E46] text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-40"

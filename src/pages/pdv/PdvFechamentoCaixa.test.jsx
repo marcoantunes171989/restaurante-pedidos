@@ -119,7 +119,24 @@ describe("PdvFechamentoCaixa — conferência cega (F12)", () => {
       await act(async () => { q("fechamento-informar").click(); });
     }
     act(() => { q("fechamento-encerrar").click(); });
-    expect(onEncerrar).toHaveBeenCalledWith({ Dinheiro: 10, Pix: 10, "Crédito": 10 });
+    expect(onEncerrar).toHaveBeenCalledWith({ Dinheiro: 10, Pix: 10, "Crédito": 10 }, null);
+  });
+
+  it("Encerrar leva a contagem de cédulas do Dinheiro pra fita, quando foi usada", async () => {
+    const onEncerrar = vi.fn();
+    montar({ onEncerrar });
+    await digitar("fechamento-cedula-100", "2");
+    await act(async () => { q("fechamento-informar").click(); });
+    for (const forma of ["Pix", "Crédito"]) {
+      act(() => { q(`fechamento-finalizadora-${forma}`).click(); });
+      await digitar("fechamento-valor", "1000");
+      await act(async () => { q("fechamento-informar").click(); });
+    }
+    act(() => { q("fechamento-encerrar").click(); });
+    expect(onEncerrar).toHaveBeenCalledWith(
+      { Dinheiro: 200, Pix: 10, "Crédito": 10 },
+      expect.objectContaining({ 100: "2" }),
+    );
   });
 
   it("Esc chama onFechar", () => {

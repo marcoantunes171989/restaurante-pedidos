@@ -26,7 +26,9 @@ import PdvDesconto from "./PdvDesconto";
 import PdvAcrescimo from "./PdvAcrescimo";
 import PdvSangria from "./PdvSangria";
 import PdvFechamentoCaixa from "./PdvFechamentoCaixa";
+import PdvFitaFechamentoCaixa from "./PdvFitaFechamentoCaixa";
 import { resumoDoCaixa, resumoPorFinalizadora } from "../../lib/caixaResumo";
+import { montarRelatorioFechamento } from "../../lib/relatorioFechamentoCaixa";
 import PdvNovaVenda from "./PdvNovaVenda";
 import PdvCupom from "./PdvCupom";
 import PdvConfiguracoes from "./PdvConfiguracoes";
@@ -104,7 +106,7 @@ import {
   htmlPreContaPorParte,
   imprimirComprovanteConvenio,
   imprimirComprovanteSangria,
-  imprimirComprovanteFechamentoCaixa,
+  imprimirRelatorioFechamento,
   imprimirPedidosProducaoPorSetor,
   montarCtxConta,
   montarHtmlCupomTermico,
@@ -187,6 +189,11 @@ export default function CashierPdv({
   // é o que habilita o rodapé "F12" mesmo sem a função de fechar de verdade disponível.
   onAbrirFecharCaixa = null,
   fecharCaixa = null,
+  // Auditoria da loja (App.jsx, fetchAuditoria) — usada só pro Relatório de Fechamento de
+  // Caixa (F12) reconstruir descontos/cupons/cancelamentos/reimpressões da sessão; limitada
+  // às últimas 500 entradas da loja (ver App.jsx), então um caixa MUITO movimentado pode
+  // perder entradas antigas — limitação conhecida, nunca um número inventado por causa dela.
+  auditoria = [],
 }) {
   // ───────────────────────────────────────────────────────────────────────
   // ESTADO LOCAL DA TELA — cada bloco comentado indica a seção da V3 que atende.
@@ -267,6 +274,8 @@ export default function CashierPdv({
   // junto quando o caixa muda — mesma conta da tela de Fechamento de Caixa (caixaResumo.js).
   const [sangriaModal, setSangriaModal] = useState(false);
   const [fechamentoModal, setFechamentoModal] = useState(false);
+  // Prévia do Relatório de Fechamento (F12) depois de encerrar — { relatorio, meta } | null.
+  const [fitaFechamentoModal, setFitaFechamentoModal] = useState(null);
   const [movimentosCaixa, setMovimentosCaixa] = useState([]);
   useEffect(() => {
     let vivo = true;
@@ -588,7 +597,7 @@ export default function CashierPdv({
       } else if (autorizacaoPendente.tipo === "sangria") {
         await confirmarSangria(autorizacaoPendente.valor, autorizacaoPendente.motivo, autorizacaoPendente.observacao, r.usuario);
       } else if (autorizacaoPendente.tipo === "fecharCaixa") {
-        await confirmarFechamentoCego(autorizacaoPendente.informados, r.usuario);
+        await confirmarFechamentoCego(autorizacaoPendente.informados, autorizacaoPendente.cedulasDinheiro, r.usuario);
       }
       setAutorizacaoPendente(null);
     } finally {
@@ -1370,11 +1379,21 @@ export default function CashierPdv({
         comandas: contaSel.comandas,
         total: totalCobrar,
         formas: detalhes.map((d) => d.forma),
+        // subtotal/taxa (aditivo): base para o Relatório de Fechamento de Caixa (F12, seção 1
+        // "Resumo de vendas" do mockup) reconstruir o total bruto em produtos sem adivinhar —
+        // antes só dava pra saber o valor líquido cobrado, nunca o subtotal antes dos ajustes.
+        subtotal: subtotalSel,
+        canal: canalDaConta(contaSel),
+        // Mesa/comanda/balcão vêm de categoriaDaConta (mesma da tela Localizar/Mesa); externo
+        // sem endereço registrado é retirada por link, com endereço é delivery — não existe
+        // campo próprio "tipo de entrega" no pedido (ver pdvHelpers.js), então usa o mesmo
+        // sinal real que já decide se a tela mostra "Entregar em:" ou não.
+        tipoVenda: categoriaDaConta(contaSel) === "delivery" ? (enderecoDoPedido ? "delivery" : "retirada") : categoriaDaConta(contaSel),
         ...(descontoCupom > 0 ? { cupom: cupomSel?.codigo, descontoCupom } : {}),
         ...(descontoManualSel > 0 ? { descontoManual: descontoManualSel } : {}),
         ...(acrescimoSel > 0 ? { acrescimo: acrescimoSel } : {}),
         ...(motivoAjusteSel.trim() ? { motivo: motivoAjusteSel.trim() } : {}),
-        ...(taxaRemovida ? { taxaRemovida: true } : {}),
+        ...(taxaRemovida ? { taxaRemovida: true } : { taxaValor: taxaValorSel }),
       });
       const codigoPagamento = `PAG-${Date.now().toString().slice(-8)}`;
       // E8: NFC-e da venda em segundo plano — nunca trava nem desfaz a venda.
@@ -1657,6 +1676,13 @@ export default function CashierPdv({
     auditar(preContaPreview.acaoAuditoria || "imprimir_pre_conta", "comanda", null, { mesa: preContaPreview.mesa, total: preContaPreview.total });
     setPreContaPreview(null);
   }
+  function confirmarImpressaoFitaFechamento() {
+    if (!fitaFechamentoModal) return;
+    const ok = imprimirRelatorioFechamento(fitaFechamentoModal.relatorio, fitaFechamentoModal.meta);
+    if (!ok) { notify("error", "Permita pop-ups para imprimir o fechamento na impressora de cupom."); return; }
+    auditar("imprimir_fechamento_caixa", "caixa", null, { codigoConferencia: fitaFechamentoModal.meta?.codigoConferencia });
+    setFitaFechamentoModal(null);
+  }
 
   /**
    * Conferência de mesa (modelo 4) ou comprovante de retirada/entrega (modelo 6)
@@ -1884,29 +1910,39 @@ export default function CashierPdv({
     if (typeof onAbrirFecharCaixa === "function") onAbrirFecharCaixa();
   }
 
-  /** Encerra o caixa com o que foi informado às cegas: só agora o esperado por finalizadora
-   * (resumoFechamentoCaixa) encontra o informado, pra ir na fita impressa — nunca na tela. */
-  async function confirmarFechamentoCego(informados, autorizadoPor) {
+  /** Encerra o caixa com o que foi informado às cegas e monta o Relatório de Fechamento
+   * (mockup 05/12/2026): o esperado por finalizadora só encontra o informado AQUI, pra ir na
+   * fita impressa — nunca na tela de conferência cega (PdvFechamentoCaixa.jsx). A prévia abre
+   * num modal (PdvFitaFechamentoCaixa) em vez de imprimir direto, pro operador conferir antes. */
+  async function confirmarFechamentoCego(informados, cedulasDinheiro, autorizadoPor) {
     if (!fecharCaixa || !caixaAberto) return;
     const porFormaEsperado = Object.fromEntries(resumoFechamentoCaixa.map((r) => [r.forma, r.esperado]));
     const nomeDinheiro = Object.keys(informados).find((f) => /dinheiro/i.test(f)) || "Dinheiro";
     const dinheiroInformado = informados[nomeDinheiro] ?? 0;
     const dinheiroEsperado = porFormaEsperado[nomeDinheiro] ?? 0;
     const diferencaDinheiro = Math.round((dinheiroInformado - dinheiroEsperado) * 100) / 100;
-    const ok = await fecharCaixa(dinheiroInformado, dinheiroEsperado, diferencaDinheiro, autorizadoPor?.id ?? null, informados);
-    if (!ok) return;
-    const itens = Object.keys(informados).map((forma) => {
-      const informado = informados[forma] ?? 0;
-      const esperado = porFormaEsperado[forma] ?? 0;
-      return { forma, informado, esperado, diferenca: Math.round((informado - esperado) * 100) / 100 };
+    const caixaFechado = await fecharCaixa(dinheiroInformado, dinheiroEsperado, diferencaDinheiro, autorizadoPor?.id ?? null, informados);
+    if (!caixaFechado) return;
+    const fechadoEmISO = new Date().toISOString();
+    const auditoriaSessao = auditoria.filter((a) => a.lojaId === lojaInfo?.id && a.criadoEmISO >= (caixaAberto.abertoEmISO || "") && a.criadoEmISO <= fechadoEmISO);
+    let notasFiscais = [];
+    try { notasFiscais = supabase && lojaInfo?.id != null ? await listarDocumentosFiscais(supabase, lojaInfo.id, { limite: 200 }) : []; } catch { /* sem notas fiscais, segue sem essa parte do relatório */ }
+    const relatorio = montarRelatorioFechamento({
+      movimentos: movimentosCaixa, valorAbertura: caixaAberto.valorAbertura || 0, formasPagamento: formasAtivas,
+      informados, cedulasDinheiro, auditoriaSessao, orders, notasFiscais,
+      abertoEmISO: caixaAberto.abertoEmISO, fechadoEmISO,
     });
-    imprimirComprovanteFechamentoCaixa({
-      lojaInfo,
-      caixaNumero: caixaAberto?.id != null ? String(caixaAberto.id).slice(-2).padStart(2, "0") : "",
-      operadorNome: operadorCaixaAtual?.nome || currentUser?.name || "",
-      autorizadoPorNome: autorizadoPor?.nome || "",
-      abertoEmISO: caixaAberto?.abertoEmISO,
-      itens,
+    setFitaFechamentoModal({
+      relatorio,
+      meta: {
+        lojaInfo,
+        caixaNumero: caixaAberto?.id != null ? String(caixaAberto.id).slice(-2).padStart(2, "0") : "",
+        operadorNome: operadorCaixaAtual?.nome || currentUser?.name || "",
+        supervisorNome: autorizadoPor?.nome || "",
+        abertoEmISO: caixaAberto.abertoEmISO,
+        fechadoEmISO,
+        codigoConferencia: caixaFechado.codigoConferencia || "",
+      },
     });
     setFechamentoModal(false);
   }
@@ -3119,8 +3155,16 @@ export default function CashierPdv({
           formasPagamento={formasAtivas}
           pendencias={pendenciasFechamento}
           processando={autorizacaoProcessando}
-          onEncerrar={(informados) => { setAutorizacaoErro(""); setAutorizacaoPendente({ tipo: "fecharCaixa", informados }); }}
+          onEncerrar={(informados, cedulasDinheiro) => { setAutorizacaoErro(""); setAutorizacaoPendente({ tipo: "fecharCaixa", informados, cedulasDinheiro }); }}
           onFechar={() => setFechamentoModal(false)}
+        />
+      )}
+      {fitaFechamentoModal && (
+        <PdvFitaFechamentoCaixa
+          relatorio={fitaFechamentoModal.relatorio}
+          meta={fitaFechamentoModal.meta}
+          onFechar={() => setFitaFechamentoModal(null)}
+          onImprimir={confirmarImpressaoFitaFechamento}
         />
       )}
       {autorizacaoPendente && (

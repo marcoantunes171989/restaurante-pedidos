@@ -919,57 +919,179 @@ export function imprimirComprovanteSangria(ctx = {}) {
   return ok1;
 }
 
+// ════════════════════════════════════════════════════════════════════════
+//  Relatório de Fechamento de Caixa (F12) — mockup do usuário, 05/12/2026.
+//  Documento gerencial (NÃO é cupom fiscal) com 8 seções, bem maior e mais
+//  largo que os cupons de 80mm acima — usa seu próprio CSS (monoespaçado,
+//  barras pretas de seção) em vez de CSS_TERMICO, pra não arriscar quebrar
+//  os outros cupons. `relatorio` vem de montarRelatorioFechamento
+//  (src/lib/relatorioFechamentoCaixa.js) — este arquivo só formata em HTML,
+//  nenhuma conta é refeita aqui.
+// ════════════════════════════════════════════════════════════════════════
+const CSS_RELATORIO_FECHAMENTO = `
+*{margin:0;padding:0;box-sizing:border-box}
+@page{size:80mm auto;margin:0}
+body{font-family:'Courier New',ui-monospace,monospace;font-size:11px;width:80mm;padding:3mm;color:#000;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.c{text-align:center}.b{font-weight:700}.mut{color:#333}
+.sep{border-top:1px dashed #000;margin:4px 0}
+.row{display:flex;justify-content:space-between;gap:6px;margin:1px 0}
+.row span:last-child{white-space:nowrap;text-align:right}
+.sec{background:#000;color:#fff;font-weight:700;padding:3px 4px;margin:7px 0 4px;font-size:11px}
+table{width:100%;border-collapse:collapse;font-size:10px;margin:3px 0}
+th,td{text-align:right;padding:1px 2px}
+th:first-child,td:first-child{text-align:left}
+thead tr{border-bottom:1px solid #000}
+tfoot tr{border-top:1px solid #000;font-weight:700}
+.box{border:2px solid #000;padding:6px;margin:6px 0;text-align:center}
+.box .tit{font-size:11px;font-weight:700}
+.box .val{font-size:15px;font-weight:700;margin-top:2px}
+.aviso{font-size:10px;margin:3px 0}
+.assin{margin-top:14px;font-size:10px}
+.assin .ln{border-bottom:1px solid #000;margin:14px 0 2px}
+@media print{body{padding:2.5mm 2mm}}
+`;
+
+function linhaSec(numero, titulo) {
+  return `<div class="sec">${esc(numero)}. ${esc(titulo).toUpperCase()}</div>`;
+}
+function linhaQtdValor(label, qtd, valor, sinal = "") {
+  return `<div class="row"><span>${esc(label)}${qtd != null ? ` (${qtd})` : ""}</span><span>${sinal}${moeda(valor)}</span></div>`;
+}
+
 /**
- * Fita do Fechamento de Caixa (F12), conferência cega — a comparação informado × esperado
- * só aparece AQUI, nunca na tela, pra não guiar a contagem do operador (ver PdvFechamentoCaixa.jsx).
- * `itens` vem de resumoPorFinalizadora + o que o operador informou: [{forma, informado, esperado, diferenca}].
+ * Relatório completo de Fechamento de Caixa — único documento (não "vias"), 3 linhas de
+ * assinatura (operador/supervisor/tesouraria), igual ao mockup. `relatorio` é o retorno de
+ * montarRelatorioFechamento; o resto são os metadados que a conta pura não carrega.
  */
-export function htmlComprovanteFechamentoCaixa(ctx = {}) {
+export function htmlRelatorioFechamentoCaixa(relatorio, meta = {}) {
   const {
-    lojaInfo,
-    via = 1,
-    caixaNumero = "",
-    operadorNome = "",
-    autorizadoPorNome = "",
-    abertoEmISO = null,
-    itens = [],
-    dataHora = new Date(),
-  } = ctx;
-  const totalInformado = itens.reduce((s, it) => s + (Number(it.informado) || 0), 0);
-  const totalEsperado = itens.reduce((s, it) => s + (Number(it.esperado) || 0), 0);
-  const totalDiferenca = Math.round((totalInformado - totalEsperado) * 100) / 100;
+    lojaInfo, caixaNumero = "", operadorNome = "", supervisorNome = "",
+    abertoEmISO = null, fechadoEmISO = new Date().toISOString(), codigoConferencia = "",
+  } = meta;
+  const { resumoVendas: rv, porTipo, movimentoDinheiro: md, conferencia, totalEsperado, totalInformado, quebraCaixa,
+    avisosCompensacao, contagemDinheiro, repasses, notasFiscaisResumo } = relatorio;
+
+  const totalPorTipo = arredHtml(porTipo.salao + porTipo.balcao + porTipo.retirada + porTipo.delivery + porTipo.naoClassificado);
+  const tempoDeCaixa = abertoEmISO && fechadoEmISO ? tempoEntre(abertoEmISO, fechadoEmISO) : "—";
+
   return `
-    ${cabecalhoHtml(lojaInfo, [
-      "FECHAMENTO DE CAIXA",
-      via === 2 ? `${esc(via)}ª VIA — FICA NO ESTABELECIMENTO` : `${esc(via)}ª VIA`,
-    ])}
-    <div class="row"><span>Abertura</span><span>${abertoEmISO ? esc(agoraFmt(new Date(abertoEmISO))) : "—"}</span></div>
-    <div class="row"><span>Fechamento</span><span>${esc(agoraFmt(dataHora))}</span></div>
-    ${caixaNumero ? `<div class="row"><span>Caixa</span><span class="b">${esc(caixaNumero)}</span></div>` : ""}
+    ${cabecalhoHtml(lojaInfo, ["FECHAMENTO DE CAIXA", "CONFERÊNCIA CEGA", "Relatório gerencial · não é documento fiscal"])}
+    ${codigoConferencia ? `<div class="row"><span>Fechamento nº</span><span class="b">${esc(codigoConferencia)}</span></div>` : ""}
+    ${caixaNumero ? `<div class="row"><span>Caixa / Terminal</span><span>${esc(caixaNumero)}</span></div>` : ""}
     <div class="row"><span>Operador</span><span>${esc(operadorNome || "—")}</span></div>
-    ${autorizadoPorNome ? `<div class="row"><span>Autorizado por</span><span>${esc(autorizadoPorNome)}</span></div>` : ""}
+    <div class="row"><span>Supervisor</span><span>${esc(supervisorNome || "—")}</span></div>
+    <div class="row"><span>Abertura</span><span>${abertoEmISO ? esc(dataHoraFmt(abertoEmISO)) : "—"}</span></div>
+    <div class="row"><span>Fechamento</span><span>${esc(dataHoraFmt(fechadoEmISO))}</span></div>
+    <div class="row"><span>Tempo de caixa</span><span>${esc(tempoDeCaixa)}</span></div>
+
+    ${linhaSec(1, "Resumo de vendas")}
+    <div class="row"><span>Vendas finalizadas</span><span>${rv.vendasFinalizadas}</span></div>
+    <div class="row"><span>Ticket médio</span><span>${moeda(rv.ticketMedio)}</span></div>
+    <div class="row"><span>NFC-e emitidas</span><span>${notasFiscaisResumo.emitidas}</span></div>
+    <div class="row"><span>NFC-e em contingência</span><span>${notasFiscaisResumo.contingencia}</span></div>
     ${sep()}
-    <div class="row b"><span>Finalizadora</span><span>Informado / Esperado / Dif.</span></div>
-    ${itens.map((it) => `
-      <div class="row"><span>${esc(it.forma)}</span><span>${moeda(it.informado)} / ${moeda(it.esperado)} / ${it.diferenca < 0 ? "–" : it.diferenca > 0 ? "+" : ""}${moeda(Math.abs(it.diferenca))}</span></div>
-    `).join("")}
+    <div class="row"><span>(+) Total em produtos</span><span>${moeda(rv.totalProdutos)}</span></div>
+    ${linhaQtdValor("(-) Descontos manuais", rv.descontosManuais.qtd, rv.descontosManuais.valor)}
+    ${linhaQtdValor("(-) Cupons", rv.cupons.qtd, rv.cupons.valor)}
+    ${linhaQtdValor("(+) Acréscimos", rv.acrescimos.qtd, rv.acrescimos.valor)}
+    <div class="row"><span>(+) Taxa de serviço</span><span>${moeda(rv.taxaServico)}</span></div>
+    <div class="row b"><span>(=) TOTAL LÍQUIDO</span><span>${moeda(rv.totalLiquido)}</span></div>
     ${sep()}
-    <div class="row b"><span>Total informado</span><span>${moeda(totalInformado)}</span></div>
-    <div class="row b"><span>Total esperado</span><span>${moeda(totalEsperado)}</span></div>
-    <div class="row b"><span>Diferença total</span><span>${totalDiferenca < 0 ? "–" : totalDiferenca > 0 ? "+" : ""}${moeda(Math.abs(totalDiferenca))}</span></div>
-    <div class="assin">
-      <div class="sm">Assinatura (operador): ___________________</div>
-      <div class="sm" style="margin-top:10px">Assinatura (supervisor): _________________</div>
+    ${linhaQtdValor("Itens cancelados", rv.itensCancelados.qtd, rv.itensCancelados.valor)}
+    ${linhaQtdValor("Vendas canceladas", rv.vendasCanceladas.qtd, rv.vendasCanceladas.valor)}
+    ${linhaQtdValor("Estornos de pagamento", rv.estornos.qtd, rv.estornos.valor)}
+
+    ${linhaSec(2, "Vendas por tipo")}
+    <div class="row"><span>Salão (mesas/comandas)</span><span>${moeda(porTipo.salao)}</span></div>
+    <div class="row"><span>Balcão</span><span>${moeda(porTipo.balcao)}</span></div>
+    <div class="row"><span>Retirada (pedido por link)</span><span>${moeda(porTipo.retirada)}</span></div>
+    <div class="row"><span>Delivery</span><span>${moeda(porTipo.delivery)}</span></div>
+    ${porTipo.naoClassificado ? `<div class="row"><span>Não classificado</span><span>${moeda(porTipo.naoClassificado)}</span></div>` : ""}
+    <div class="row b"><span>TOTAL</span><span>${moeda(totalPorTipo)}</span></div>
+
+    ${linhaSec(3, "Movimento de dinheiro")}
+    <div class="row"><span>(+) Fundo de troco</span><span>${moeda(md.fundoDeTroco)}</span></div>
+    <div class="row"><span>(+) Vendas em dinheiro</span><span>${moeda(md.vendasEmDinheiro)}</span></div>
+    ${linhaQtdValor("(+) Suprimentos", md.suprimentos.qtd, md.suprimentos.valor)}
+    ${linhaQtdValor("(-) Sangrias", md.sangrias.qtd, md.sangrias.valor)}
+    <div class="row b"><span>(=) ESPERADO NA GAVETA</span><span>${moeda(md.esperadoNaGaveta)}</span></div>
+    ${md.detalhe.length ? `<div class="sm mut" style="margin-top:3px">Detalhe:</div>${md.detalhe.map((m) => `<div class="row" style="font-size:9px"><span>${horaFmt(m.horaISO)} ${esc(m.tipo === "suprimento" ? "SUPRIM." : "SANGRIA")} ${esc(m.descricao)}</span><span>${moeda(m.valor)}</span></div>`).join("")}` : ""}
+
+    ${linhaSec(4, "Conferência por finalizadora")}
+    <table>
+      <thead><tr><th>Finaliz.</th><th>Sistema</th><th>Inform.</th><th>Dif.</th></tr></thead>
+      <tbody>
+        ${conferencia.map((c) => `<tr><td>${esc(c.forma)}</td><td>${moeda(c.esperado)}</td><td>${moeda(c.informado)}</td><td>${c.diferenca < 0 ? "-" : c.diferenca > 0 ? "+" : ""}${moeda(Math.abs(c.diferenca))}</td></tr>`).join("")}
+      </tbody>
+      <tfoot><tr><td>TOTAL</td><td>${moeda(totalEsperado)}</td><td>${moeda(totalInformado)}</td><td>${quebraCaixa < 0 ? "-" : quebraCaixa > 0 ? "+" : ""}${moeda(Math.abs(quebraCaixa))}</td></tr></tfoot>
+    </table>
+    <div class="sm mut">Sistema = esperado pelo PDV (dinheiro já com fundo, suprimentos e sangrias). Informado = contado pelo operador às cegas.</div>
+
+    ${linhaSec(5, "Resultado do caixa")}
+    <div class="row"><span>Total esperado</span><span>${moeda(totalEsperado)}</span></div>
+    <div class="row"><span>Total informado</span><span>${moeda(totalInformado)}</span></div>
+    <div class="box">
+      <div class="tit">QUEBRA DE CAIXA: ${quebraCaixa < 0 ? "-" : quebraCaixa > 0 ? "+" : ""}${moeda(Math.abs(quebraCaixa)).replace("R$", "").trim()}</div>
+      <div class="val">${quebraCaixa < 0 ? "(FALTA)" : quebraCaixa > 0 ? "(SOBRA)" : "(CONFERE)"}</div>
     </div>
-    ${rodapeMarca()}
+    ${avisosCompensacao.length || Math.abs(quebraCaixa) > 0.004 ? `
+      <div class="sm b">Atenção tesouraria:</div>
+      ${avisosCompensacao.map((a) => `<div class="aviso">* ${esc(a)}</div>`).join("")}
+      ${avisosCompensacao.length ? `<div class="aviso">* Diferença real a apurar: dinheiro ${moeda(conferencia.find((c) => /dinheiro/i.test(c.forma))?.diferenca ?? quebraCaixa)}.</div>` : ""}
+    ` : ""}
+
+    ${contagemDinheiro ? `
+      ${linhaSec(6, "Contagem do dinheiro")}
+      <table>
+        <thead><tr><th>Cédula</th><th>Qtd</th><th>Total</th></tr></thead>
+        <tbody>
+          ${[200, 100, 50, 20, 10, 5, 2].map((c) => `<tr><td>R$ ${c}</td><td>${contagemDinheiro[c]}</td><td>${moeda(contagemDinheiro[c] * c)}</td></tr>`).join("")}
+          <tr><td>Moedas</td><td>-</td><td>${moeda(contagemDinheiro.moedas)}</td></tr>
+        </tbody>
+        <tfoot><tr><td>TOTAL</td><td></td><td>${moeda([200, 100, 50, 20, 10, 5, 2].reduce((s, c) => s + contagemDinheiro[c] * c, 0) + contagemDinheiro.moedas)}</td></tr></tfoot>
+      </table>
+    ` : `${linhaSec(6, "Contagem do dinheiro")}<div class="sm mut">Contagem detalhada não informada — total digitado direto.</div>`}
+
+    ${linhaSec(7, "Repasses e controles")}
+    <div class="row"><span>Taxa de serviço a repassar</span><span>${moeda(repasses.taxaServico)}</span></div>
+    ${Object.entries(repasses.porSupervisor).map(([nome, d]) => `<div class="row"><span>Descontos acima do limite autorizados por ${esc(nome)}</span><span>${d.qtd} / ${moeda(d.valor)}</span></div>`).join("") || `<div class="row"><span>Descontos acima do limite</span><span>0</span></div>`}
+    <div class="row"><span>Cancelamentos c/ supervisor</span><span>${repasses.cancelamentosComSupervisor}</span></div>
+    <div class="row"><span>Reimpressões de pré-conta</span><span>${repasses.reimpressoesPreConta}</span></div>
+
+    ${linhaSec(8, "Tesouraria")}
+    <div class="row"><span>Status</span><span class="b">PENDENTE DE CONFERÊNCIA</span></div>
+    <div class="row"><span>Dinheiro a entregar</span><span>${moeda(conferencia.find((c) => /dinheiro/i.test(c.forma))?.informado ?? 0)}</span></div>
+    <div class="row"><span>Próximo fundo de troco</span><span>[definir]</span></div>
+    ${codigoConferencia ? `<div class="row"><span>Código p/ conferência</span><span class="b">${esc(codigoConferencia)}</span></div>` : ""}
+
+    <div class="assin">
+      <div class="ln"></div>Operador: ${esc(operadorNome || "")}
+      <div class="ln"></div>Supervisor: ${esc(supervisorNome || "")}
+      <div class="ln"></div>Tesouraria (nome e data)
+    </div>
+    <div class="sep"></div>
+    <div class="c sm mut">Impresso em ${esc(dataHoraFmt(new Date()))} · 1ª via</div>
+    <div class="c sm mut">Valores não podem ser alterados no PDV</div>
   `;
 }
 
-/** Imprime as 2 vias da fita de fechamento (1ª operador, 2ª fica no estabelecimento/tesouraria). */
-export function imprimirComprovanteFechamentoCaixa(ctx = {}) {
-  const ok1 = abrirCupomTermico("Fechamento de caixa · 1ª via", htmlComprovanteFechamentoCaixa({ ...ctx, via: 1 }));
-  setTimeout(() => abrirCupomTermico("Fechamento de caixa · 2ª via", htmlComprovanteFechamentoCaixa({ ...ctx, via: 2 })), 400);
-  return ok1;
+function arredHtml(v) { return Math.round((Number(v) || 0) * 100) / 100; }
+function tempoEntre(isoInicio, isoFim) {
+  const ms = new Date(isoFim).getTime() - new Date(isoInicio).getTime();
+  if (!Number.isFinite(ms) || ms < 0) return "—";
+  const h = Math.floor(ms / 3600000);
+  const m = Math.floor((ms % 3600000) / 60000);
+  return `${h}h${String(m).padStart(2, "0")}`;
+}
+
+/** Monta o documento completo (HTML + CSS próprio) pra preview no modal ou impressão direta. */
+export function montarHtmlRelatorioFechamento(relatorio, meta = {}) {
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Fechamento de Caixa</title><style>${CSS_RELATORIO_FECHAMENTO}</style></head><body>${htmlRelatorioFechamentoCaixa(relatorio, meta)}</body></html>`;
+}
+
+/** Imprime o relatório de fechamento (1 via, 3 assinaturas) — chamado pelo modal de prévia. */
+export function imprimirRelatorioFechamento(relatorio, meta = {}) {
+  return abrirCupomTermico("Fechamento de caixa", htmlRelatorioFechamentoCaixa(relatorio, meta));
 }
 
 /** Contexto padrão a partir da conta do PDV. */
