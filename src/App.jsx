@@ -7446,6 +7446,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   // só "cancelado" fica de fora, pois não compõe nenhum relatório de cobrança).
   const relatorioEmpresaIdNum = relatorioEmpresaId ? Number(relatorioEmpresaId) : null;
   const relatorioTitulosBase = todosTitulos.filter((t) =>
+    t.empresaConvenioId != null && // só lançamentos de convênio — fetchLancamentos(lojaId) traz TODO o financeiro da loja
     (!relatorioEmpresaIdNum || t.empresaConvenioId === relatorioEmpresaIdNum) &&
     (!relatorioIni || t.data >= relatorioIni) && (!relatorioFim || t.data <= relatorioFim) &&
     (relatorioStatusFiltro === "todos" || (relatorioStatusFiltro === "aberto" ? (t.status === "pendente" && !t.fechamentoConvenioId) : !!t.fechamentoConvenioId))
@@ -7544,7 +7545,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   // ── Aba "Títulos e fechamento" — escopo próprio (não depende de empresaSelecionada,
   // que fica só para Empresas/Clientes): "Todas" olha a loja inteira, ou uma empresa só. ──
   const empresaFiltroIdNum = filtroEmpresaTitulos ? Number(filtroEmpresaTitulos) : null;
-  const titulosEscopo = todosTitulos.filter((t) => !empresaFiltroIdNum || t.empresaConvenioId === empresaFiltroIdNum);
+  const titulosEscopo = todosTitulos.filter((t) => t.empresaConvenioId != null && (!empresaFiltroIdNum || t.empresaConvenioId === empresaFiltroIdNum));
   const fechamentosEscopo = todosFechamentos.filter((f) => !empresaFiltroIdNum || f.empresaConvenioId === empresaFiltroIdNum);
   const titulosNoPeriodo = titulosEscopo.filter((t) => (!ini || t.data >= ini) && (!fim || t.data <= fim));
   const abertosNoPeriodo = titulosNoPeriodo.filter((t) => t.status === "pendente" && !t.fechamentoConvenioId);
