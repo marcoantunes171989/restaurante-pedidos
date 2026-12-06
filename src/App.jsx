@@ -7451,7 +7451,9 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
     (!relatorioIni || t.data >= relatorioIni) && (!relatorioFim || t.data <= relatorioFim) &&
     (relatorioStatusFiltro === "todos" || (relatorioStatusFiltro === "aberto" ? (t.status === "pendente" && !t.fechamentoConvenioId) : !!t.fechamentoConvenioId))
   );
-  const relatorioEscopoChave = `${relatorioEmpresaId}|${relatorioIni}|${relatorioFim}|${relatorioStatusFiltro}`;
+  // `todosTitulos` chega assíncrono (depois do 1º render, com a lista ainda vazia) — sem
+  // reagir ao tamanho dela aqui, a seleção "marca tudo" rodava cedo demais e ficava vazia.
+  const relatorioEscopoChave = `${relatorioEmpresaId}|${relatorioIni}|${relatorioFim}|${relatorioStatusFiltro}|${todosTitulos.length}`;
   useEffect(() => { setRelatorioTitulosSelecionados(new Set(relatorioTitulosBase.map((t) => t.id))); }, [relatorioEscopoChave]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
