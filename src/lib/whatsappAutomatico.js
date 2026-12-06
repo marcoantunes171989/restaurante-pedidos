@@ -3,17 +3,21 @@
 // e a da IA ficam só no servidor). Leitura de mensagens usa a RLS da 239.
 import { supabase } from "./supabase";
 
-// Cache curtíssimo (memória, só desta aba) de "status": a Edge Function fala
-// de verdade com a Evolution API (rede externa) e pode levar alguns segundos.
+// Cache curto (memória, só desta aba) de "status": a Edge Function fala de
+// verdade com a Evolution API (rede externa) e pode levar alguns segundos —
 // Atendimento e Configurações chamam "status" cada um por conta própria ao
-// montar — sem isso, ir de uma tela pra outra em poucos segundos pagava o
-// mesmo custo de rede duas vezes seguidas. TTL curto (bem menor que os 5s do
-// próprio polling de "aguardando_qr") pra nunca mostrar um status realmente
-// desatualizado — é só pra não duplicar uma chamada que acabou de voltar.
-// Qualquer ação que NÃO seja "status" (conectar/reiniciar/desconectar/salvar…)
-// invalida o cache na hora: depois de mexer na conexão, o próximo status()
-// tem que ser de verdade, nunca um valor preso de antes da mudança.
-const CACHE_STATUS_TTL_MS = 4000;
+// montar, então ir de uma tela pra outra em poucos segundos pagava o mesmo
+// custo de rede duas vezes seguidas. O relógio do TTL só começa a contar
+// QUANDO A RESPOSTA CHEGA (não em quem pediu) — a própria chamada já demora
+// uns bons segundos; contar a partir do pedido deixaria quase nenhuma janela
+// de reaproveitamento depois que a tela termina de carregar. Enquanto a
+// chamada ainda está em andamento (`em: Infinity`), uma segunda tela que
+// peça "status" nesse meio-tempo reaproveita a MESMA promessa em vez de
+// disparar outra chamada em paralelo. Qualquer ação que NÃO seja "status"
+// (conectar/reiniciar/desconectar/salvar…) invalida o cache na hora: depois
+// de mexer na conexão, o próximo status() tem que ser de verdade, nunca um
+// valor preso de antes da mudança.
+const CACHE_STATUS_TTL_MS = 15000;
 const cacheStatus = new Map(); // lojaId → { em, promessa }
 
 async function chamar(acao, lojaId, extra = {}) {
@@ -32,9 +36,12 @@ function statusComCache(lojaId) {
   const atual = cacheStatus.get(lojaId);
   if (atual && Date.now() - atual.em < CACHE_STATUS_TTL_MS) return atual.promessa;
   const promessa = chamar("status", lojaId);
-  cacheStatus.set(lojaId, { em: Date.now(), promessa });
-  // Uma chamada que falhou não deve ficar "grudada" no cache até o TTL passar.
-  promessa.catch(() => cacheStatus.delete(lojaId));
+  const entry = { em: Infinity, promessa };
+  cacheStatus.set(lojaId, entry);
+  promessa
+    .then(() => { if (cacheStatus.get(lojaId) === entry) entry.em = Date.now(); })
+    // Uma chamada que falhou não deve ficar "grudada" no cache até o TTL passar.
+    .catch(() => { if (cacheStatus.get(lojaId) === entry) cacheStatus.delete(lojaId); });
   return promessa;
 }
 

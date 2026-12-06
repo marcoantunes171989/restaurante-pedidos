@@ -39,4 +39,29 @@ describe("whatsappAutomaticoApi.status — cache curto", () => {
     await expect(whatsappAutomaticoApi.status(105)).resolves.toMatchObject({ config: { status: "conectado" } });
     expect(invoke).toHaveBeenCalledTimes(2);
   });
+
+  it("duas chamadas simultâneas (antes da resposta chegar) compartilham a mesma rede", async () => {
+    let resolver;
+    invoke.mockReturnValueOnce(new Promise((r) => { resolver = r; }));
+    const p1 = whatsappAutomaticoApi.status(106);
+    const p2 = whatsappAutomaticoApi.status(106);
+    resolver({ data: { config: { status: "conectado" } }, error: null });
+    await Promise.all([p1, p2]);
+    expect(invoke).toHaveBeenCalledTimes(1);
+  });
+
+  it("o TTL conta a partir de quando a resposta chega, não de quando foi pedida", async () => {
+    vi.useFakeTimers();
+    try {
+      await whatsappAutomaticoApi.status(107);
+      await vi.advanceTimersByTimeAsync(10000); // 10s depois da resposta, ainda dentro do TTL (15s)
+      await whatsappAutomaticoApi.status(107);
+      expect(invoke).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(6000); // agora 16s depois da resposta — TTL já passou
+      await whatsappAutomaticoApi.status(107);
+      expect(invoke).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
