@@ -274,8 +274,12 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
   }, [api, lojaId, tentativa]);
 
   // Lista e conversa aberta se atualizam sozinhas (só com a aba visível).
+  // Antes só começava depois de `cfg` chegar — e `cfg` vem de api.status(),
+  // que chama a Evolution API de verdade (rede externa, pode levar alguns
+  // segundos). A lista de conversas (consulta local, rápida) não precisa
+  // esperar isso: já carrega em paralelo, então quando o status finalmente
+  // responder e a tela sair do "Carregando…", a lista já está pronta.
   useEffect(() => {
-    if (!cfg) return undefined;
     let ativo = true;
     let primeira = true;
     const tick = async () => {
