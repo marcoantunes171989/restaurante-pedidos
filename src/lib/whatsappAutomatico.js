@@ -3,7 +3,21 @@
 // e a da IA ficam só no servidor). Leitura de mensagens usa a RLS da 239.
 import { supabase } from "./supabase";
 
+// Cache curtíssimo (memória, só desta aba) de "status": a Edge Function fala
+// de verdade com a Evolution API (rede externa) e pode levar alguns segundos.
+// Atendimento e Configurações chamam "status" cada um por conta própria ao
+// montar — sem isso, ir de uma tela pra outra em poucos segundos pagava o
+// mesmo custo de rede duas vezes seguidas. TTL curto (bem menor que os 5s do
+// próprio polling de "aguardando_qr") pra nunca mostrar um status realmente
+// desatualizado — é só pra não duplicar uma chamada que acabou de voltar.
+// Qualquer ação que NÃO seja "status" (conectar/reiniciar/desconectar/salvar…)
+// invalida o cache na hora: depois de mexer na conexão, o próximo status()
+// tem que ser de verdade, nunca um valor preso de antes da mudança.
+const CACHE_STATUS_TTL_MS = 4000;
+const cacheStatus = new Map(); // lojaId → { em, promessa }
+
 async function chamar(acao, lojaId, extra = {}) {
+  if (acao !== "status") cacheStatus.delete(lojaId);
   const { data, error } = await supabase.functions.invoke("whatsapp-evolution", { body: { acao, loja_id: lojaId, ...extra } });
   if (error) {
     let msg = error.message || "Falha ao falar com o servidor do WhatsApp.";
@@ -14,8 +28,18 @@ async function chamar(acao, lojaId, extra = {}) {
   return data;
 }
 
+function statusComCache(lojaId) {
+  const atual = cacheStatus.get(lojaId);
+  if (atual && Date.now() - atual.em < CACHE_STATUS_TTL_MS) return atual.promessa;
+  const promessa = chamar("status", lojaId);
+  cacheStatus.set(lojaId, { em: Date.now(), promessa });
+  // Uma chamada que falhou não deve ficar "grudada" no cache até o TTL passar.
+  promessa.catch(() => cacheStatus.delete(lojaId));
+  return promessa;
+}
+
 export const whatsappAutomaticoApi = {
-  status: (lojaId) => chamar("status", lojaId),
+  status: statusComCache,
   conectar: (lojaId) => chamar("conectar", lojaId),
   reiniciar: (lojaId) => chamar("reiniciar", lojaId),
   desconectar: (lojaId) => chamar("desconectar", lojaId),
