@@ -21,7 +21,7 @@ const FOCO_NEUTRO = "focus:border-[#C9C3B9] focus:shadow-[0_0_0_3px_rgba(45,52,5
 //  vinda do servidor. Não altera a lógica de login em si: só decide
 //  QUANDO chamá-la e o que mostrar antes disso.
 // ════════════════════════════════════════════════════════════
-export default function LoginForm({ loginForm, setLoginForm, login, message, dbReady = true, onQrClick }) {
+export default function LoginForm({ loginForm, setLoginForm, login, message, dbReady = true, onQrClick, empresa = null, onTrocarEmpresa }) {
   const [entrando, setEntrando] = useState(false);
   const [avisoSenha, setAvisoSenha] = useState(false);
   const [tocado, setTocado] = useState({ email: false, senha: false });
@@ -117,6 +117,29 @@ export default function LoginForm({ loginForm, setLoginForm, login, message, dbR
           </h1>
           <p className="mt-2 text-sm leading-6 text-[var(--login-text-secondary)]">{FORM.subtitulo}</p>
         </div>
+
+        {/* Empresa identificada na etapa anterior (CNPJ/CPF, ver LoginEmpresaStep)
+            — mostra em qual estabelecimento o login vai entrar, com opção de
+            trocar sem perder o fluxo. */}
+        {empresa && (
+          <div className="-mt-1 mb-1 flex items-center justify-between gap-2 rounded-xl border border-[var(--login-border)] bg-[var(--login-surface-secondary)] px-3 py-2">
+            <div className="flex min-w-0 items-center gap-2">
+              {empresa.logoUrl
+                ? <img src={empresa.logoUrl} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+                /* Cor inline (não a classe `text-white`): dentro de `.tema-claro-area`
+                   o projeto força `.text-white` para grafite (ver src/index.css,
+                   "Textos neutros → escuros"), e esse fundo petróleo específico
+                   não está na lista de exceções que devolvem branco. */
+                : <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold" style={{ backgroundColor: "var(--login-primary)", color: "#FFFFFF" }}>{(empresa.nome || "?").trim().charAt(0).toUpperCase()}</span>}
+              <span className="min-w-0 truncate text-[13px] font-semibold text-[var(--login-text-primary)]" title={empresa.nome}>{empresa.nome}</span>
+            </div>
+            {onTrocarEmpresa && (
+              <button type="button" onClick={onTrocarEmpresa} className="shrink-0 text-[12px] font-bold text-[var(--login-primary-hover)] hover:text-[var(--login-primary)]">
+                Trocar
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Aviso persistente de indisponibilidade do servidor — só aparece quando
             o app não conseguiu alcançar o Supabase (dbReady=false). Fica sempre

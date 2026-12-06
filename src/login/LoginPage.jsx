@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { QRScannerModal } from "../components/QRScanner";
 import { lerLoginQRTexto } from "../lib/loginQr";
 import { logoutSupabaseAuth } from "../lib/supabase";
 import { usandoSupabaseAuth } from "../lib/authMode";
+import { lerEmpresaLembrada, salvarEmpresaLembrada, limparEmpresaLembrada } from "../lib/lembrarEmpresaLogin";
 import LoginBrandPanel from "./LoginBrandPanel";
+import LoginEmpresaStep from "./LoginEmpresaStep";
 import LoginForm from "./LoginForm";
 import LoginFooter from "./LoginFooter";
 import { AvisoManutencaoLogin } from "../components/TelaManutencao";
@@ -17,6 +19,32 @@ import { AvisoManutencaoLogin } from "../components/TelaManutencao";
 // ════════════════════════════════════════════════════════════
 export default function LoginPage({ loginForm, setLoginForm, login, message, dbReady = true, statusSistema = null }) {
   const [scanLogin, setScanLogin] = useState(false);
+  // Empresa identificada por CNPJ/CPF (nova etapa, antes das credenciais) —
+  // lembrada neste dispositivo para não pedir o CNPJ de novo a cada login
+  // (ver lembrarEmpresaLogin.js). loginForm.empresaId viaja junto com o
+  // e-mail/senha para App.jsx conferir, depois do login, que a conta
+  // autenticada pertence mesmo a essa empresa (ver login()/
+  // loginComSupabaseAuth em App.jsx) — nenhuma rota nova, só esse campo a
+  // mais no mesmo objeto que já existia.
+  const [empresa, setEmpresa] = useState(() => lerEmpresaLembrada());
+
+  useEffect(() => {
+    if (empresa && loginForm.empresaId !== empresa.id) {
+      setLoginForm((f) => ({ ...f, empresaId: empresa.id }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [empresa]);
+
+  function handleEmpresaIdentificada(emp) {
+    salvarEmpresaLembrada(emp);
+    setEmpresa(emp);
+  }
+
+  function handleTrocarEmpresa() {
+    limparEmpresaLembrada();
+    setEmpresa(null);
+    setLoginForm((f) => ({ ...f, empresaId: null }));
+  }
 
   async function voltarAoSite() {
     // Limpa sessão local + JWT para "/" não auto-restaurar a tela anterior.
@@ -48,14 +76,20 @@ export default function LoginPage({ loginForm, setLoginForm, login, message, dbR
           style={{ paddingTop: "calc(env(safe-area-inset-top) + clamp(0.75rem, 2vh, 1.5rem))", paddingBottom: "calc(env(safe-area-inset-bottom) + clamp(1rem, 2.5vh, 2rem))" }}
         >
           <AvisoManutencaoLogin status={statusSistema} />
-          <LoginForm
-            loginForm={loginForm}
-            setLoginForm={setLoginForm}
-            login={login}
-            message={message}
-            dbReady={dbReady}
-            onQrClick={() => setScanLogin(true)}
-          />
+          {empresa
+            ? (
+              <LoginForm
+                loginForm={loginForm}
+                setLoginForm={setLoginForm}
+                login={login}
+                message={message}
+                dbReady={dbReady}
+                onQrClick={() => setScanLogin(true)}
+                empresa={empresa}
+                onTrocarEmpresa={handleTrocarEmpresa}
+              />
+            )
+            : <LoginEmpresaStep onIdentificada={handleEmpresaIdentificada} />}
           <div className="w-full max-w-[390px]">
             <LoginFooter onVoltar={voltarAoSite} />
           </div>
@@ -69,7 +103,8 @@ export default function LoginPage({ loginForm, setLoginForm, login, message, dbR
             setScanLogin(false);
             const creds = lerLoginQRTexto(texto);
             if (!creds) return;
-            setLoginForm(creds);
+            // Mescla (não substitui): preserva empresaId já identificado nesta tela.
+            setLoginForm((f) => ({ ...f, ...creds }));
             login(creds);
           }}
           onCancelar={() => setScanLogin(false)}

@@ -2001,6 +2001,37 @@ export async function loginSupabaseAuth(email, senha) {
 }
 
 /**
+ * Identifica a empresa pelo CNPJ/CPF ANTES do login (nova etapa da tela de
+ * login, migration 279: pub_identificar_empresa_login — RPC pública, sem
+ * JWT, só leitura, nunca dado sensível). Usada para mostrar a empresa certa
+ * (nome/logo) antes de pedir e-mail/senha, e para conferir depois que as
+ * credenciais pertencem a essa mesma empresa.
+ */
+export async function identificarEmpresaLogin(documento) {
+  const doc = String(documento || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase()
+  if (doc.length < 11) return { ok: false, error: 'DOCUMENTO_INVALIDO' }
+  try {
+    const { data, error } = await supabase.rpc('pub_identificar_empresa_login', { p_documento: doc })
+    if (error) return { ok: false, error: error.message }
+    const row = Array.isArray(data) ? data[0] : data
+    if (!row) return { ok: false, error: 'NAO_ENCONTRADA' }
+    return {
+      ok: true,
+      empresa: {
+        id: row.id,
+        nome: row.nome,
+        prefixo: row.prefixo ?? null,
+        logoUrl: row.logo_url ?? null,
+        ativo: row.ativo !== false,
+        licencaBloqueada: row.licenca_bloqueada === true,
+      },
+    }
+  } catch (e) {
+    return { ok: false, error: e?.message || 'Não foi possível conferir o CNPJ agora.' }
+  }
+}
+
+/**
  * Valida e-mail/senha em tab_usuarios (fonte da verdade do cadastro).
  * Ordem:
  *  1) RPC app_validar_login (security definer — funciona com RLS / sem service role)

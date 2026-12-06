@@ -2013,6 +2013,13 @@ export default function RestaurantePedidoApp() {
       registrarLoginNegado({ email, motivo: "Usuário inativo" });
       return notify("error", "Usuário inativo, entre em contato com o administrador do sistema.");
     }
+    // Etapa de identificação por CNPJ/CPF (ver LoginEmpresaStep/LoginPage):
+    // credenciais válidas, mas de outra empresa, não entram — super admin
+    // não tem loja fixa, então fica de fora desta conferência.
+    if (!credOk.superAdmin && loginForm.empresaId && credOk.lojaId !== loginForm.empresaId) {
+      registrarLoginNegado({ email, motivo: "Credenciais de outra empresa" });
+      return notify("error", "Essas credenciais não pertencem à empresa informada. Confira o CNPJ/CPF ou troque a empresa.");
+    }
 
     // A lista global de usuários NUNCA guarda senha.
     const credLista = credOk;
@@ -2074,6 +2081,16 @@ export default function RestaurantePedidoApp() {
       return notify("error", credOk
         ? "Usuário inativo, entre em contato com o administrador do sistema."
         : "E-mail ou senha incorretos.");
+    }
+    // Etapa de identificação por CNPJ/CPF (ver LoginEmpresaStep/LoginPage):
+    // credenciais válidas, mas de outra empresa, não entram — mesmo
+    // fail-closed do bloco acima, desfaz a sessão Auth já criada. Super
+    // admin não tem loja fixa, então fica de fora desta conferência.
+    if (!credOk.superAdmin && loginForm.empresaId && credOk.lojaId !== loginForm.empresaId) {
+      registrarLoginNegado({ email, motivo: "Credenciais de outra empresa" });
+      limparMarcadoresSessaoLocal();
+      try { await logoutSupabaseAuth(); } catch { /* ignore */ }
+      return notify("error", "Essas credenciais não pertencem à empresa informada. Confira o CNPJ/CPF ou troque a empresa.");
     }
 
     // A lista global de usuários NUNCA guarda senha (fetchUsuarioPorEmail já
