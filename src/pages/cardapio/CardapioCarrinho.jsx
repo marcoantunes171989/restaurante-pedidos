@@ -1,21 +1,10 @@
 import { useState } from "react";
 import { formatCurrency, fallbackImage } from "../../App";
+import { resumoDoItem } from "../../lib/resumoDoItem";
 import { useScrollLock } from "../../lib/scrollLock";
 import { CxCabecalhoInterno } from "../../components/cardapio/CxBase.jsx";
 import { CkIconMais, CkIconMenos, CkIconPresente, CkIconCadeado } from "../../components/cardapio/CkIcons.jsx";
 import "../../styles/cardapio-premium.css";
-
-// Resumo das escolhas do item: opções, ingredientes retirados, adicionais e observação.
-function resumoDoItem(item) {
-  const partes = [
-    ...(item.selectedOptions || []).map((o) => o.nome),
-    ...(item.removedIngredients || []).map((n) => `sem ${n}`),
-    ...(item.extraIngredients || []).map((n) => `+ ${n}`),
-    item.observation,
-  ].filter(Boolean);
-  if (item.comboId) partes.unshift(`Combo ${item.comboNome}`);
-  return partes.length ? partes.join(" · ") : "Sem observações";
-}
 
 function FotoItem({ item }) {
   const [src, setSrc] = useState(item.imageUrl || fallbackImage);

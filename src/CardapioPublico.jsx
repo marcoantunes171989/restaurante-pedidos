@@ -7,7 +7,6 @@ import {
   rpcPesquisaSatisfacao, inserirPesquisaSatisfacao, rpcStatusMesa, supabase,
 } from "./lib/supabase";
 import { ENDERECO_VAZIO, problemaDoEndereco, enderecoEmLinha, lojaPedeEndereco, criarPedidoEntrega } from "./lib/enderecoEntrega";
-import EnderecoEntregaCampos from "./components/EnderecoEntregaCampos";
 import { cardapioViaRpc } from "./lib/authMode";
 import { resumoDosPedidos, textoDoPercentual, valorDaTaxa } from "./lib/parametrosCaixa";
 import { useTaxaPublica } from "./hooks/useTaxaPublica";
@@ -25,19 +24,18 @@ import { criarUrlPedidoWhatsApp, numeroWhatsAppValido } from "./lib/whatsappPedi
 import CardapioBoasVindas from "./pages/cardapio/CardapioBoasVindas.jsx";
 import CardapioProduto from "./pages/cardapio/CardapioProduto.jsx";
 import CardapioCarrinho from "./pages/cardapio/CardapioCarrinho.jsx";
+import CardapioCheckout from "./pages/cardapio/CardapioCheckout.jsx";
+import CardapioPedidoConfirmado from "./pages/cardapio/CardapioPedidoConfirmado.jsx";
 import CardapioLojaFechada from "./pages/cardapio/CardapioLojaFechada.jsx";
 import CardapioProdutoCard from "./pages/cardapio/CardapioProdutoCard.jsx";
 import { CxDialogo } from "./components/cardapio/CxBase.jsx";
-import Gaveta from "./components/cardapio/Gaveta.jsx";
-import EtapaProgresso from "./components/cardapio/EtapaProgresso.jsx";
-import CardItemCarrinho from "./components/cardapio/CardItemCarrinho.jsx";
 import CardapioMeusPedidos from "./pages/cardapio/CardapioMeusPedidos.jsx";
 import "./styles/cardapio-premium.css";
 import {
-  CkIconCheck, CkIconTag, CkIconEstrela, CkIconAlerta,
-  CkIconRelogio, CkIconLoja, CkIconMoto, CkIconGarfo, CkIconCartao, CkIconPix, CkIconDinheiro, CkIconSpinner,
+  CkIconTag, CkIconEstrela,
+  CkIconRelogio, CkIconSpinner,
   CkIconRecibo, CkIconCarteira, CkIconSino,
-  CkIconCarrinho, CkIconMesa, CkIconAjuda, CkIconLimpeza,
+  CkIconCarrinho, CkIconAjuda, CkIconLimpeza,
   CkIconCompartilhar, CkIconBusca, CkIconMais, CkIconQr, CkIconCadeado,
 } from "./components/cardapio/CkIcons.jsx";
 
@@ -223,11 +221,12 @@ export default function CardapioPublico() {
   const [telefone, setTelefone]   = useState("");
   const [observacaoPedido, setObservacaoPedido] = useState("");
   const modoExterno = !mesaURL; // link geral (divulgação) → pedido externo (delivery/retirada)
-  const [aba, setAba]             = useState(null); // null | 'carrinho' | 'checkout' | 'conta'
+  const [aba, setAba]             = useState(null); // null | 'carrinho' | 'checkout' | 'confirmado' | 'conta'
   const taxaPct = useTaxaPublica(supabase, loja?.id ?? null, aba); // taxa de serviço da empresa
   const [qrModal, setQrModal]     = useState(null); // dataURL do QR do cardápio (botão "Ver QR")
   const [survey, setSurvey]       = useState(null); // pesquisa de satisfação na finalização: { pedidoId, mesa, origem }
   const [enviando, setEnviando]   = useState(false);
+  const [pedidoConfirmado, setPedidoConfirmado] = useState(null); // dados da tela "Pedido recebido"
   const enviandoRef = useRef(false); // trava síncrona contra clique duplo (ver enviar())
   const [msg, setMsg]             = useState(null);
   // Tela de boas-vindas (premium) como ENTRADA tanto no QR da mesa quanto no
@@ -1331,12 +1330,20 @@ export default function CardapioPublico() {
           else window.location.href = urlWhatsapp;
         }
       }
-      setCart([]); setTrocoResposta(""); setTrocoValor(""); setObservacaoPedido(""); setEndereco(ENDERECO_VAZIO); setAba("conta");
-      setMsg({ t: "success", m: usarPedidoWhatsapp
-        ? "Pedido registrado. O WhatsApp foi aberto para continuar o atendimento com a empresa."
-        : modoExterno && tipoPedido === "local"
-        ? "Pedido enviado com sucesso. Foi encaminhado para preparação — o pagamento será feito no fechamento da conta."
-        : "Pedido enviado com sucesso. Foi encaminhado para preparação." });
+      setPedidoConfirmado({
+        nome: (novo.customer && novo.customer !== "Cliente" ? novo.customer : "").split(" ")[0],
+        numero: String(pedidoId || "").replace(/\D/g, "").slice(-4),
+        hora: novo.createdAt,
+        local: !modoExterno ? currentTable
+          : pedeEnderecoAgora ? enderecoCurto(endereco)
+          : ({ local: "Consumo no local", retirada: "Retirada no balcão", entrega: "Entrega" }[tipoEntregaSel] || ""),
+        pagamento: formaSel
+          ? `${formaSel.label} · ${momentoPagto.toLowerCase()}${trocoParaNum ? ` · troco para ${formatCurrency(trocoParaNum)}` : ""}`
+          : modoExterno ? "Pagamento no fechamento da conta" : "Pagamento no caixa",
+        total: totalCart + taxaServicoCart,
+        nota: usarPedidoWhatsapp ? "O WhatsApp foi aberto para continuar o atendimento com a empresa." : "",
+      });
+      setCart([]); setTrocoResposta(""); setTrocoValor(""); setObservacaoPedido(""); setEndereco(ENDERECO_VAZIO); setAba("confirmado");
     } catch (e) {
       if (janelaWhatsapp && !janelaWhatsapp.closed) janelaWhatsapp.close();
       console.error("Erro ao criar pedido:", e);
@@ -1643,24 +1650,39 @@ export default function CardapioPublico() {
   const podeEnviar = cart.length > 0 && pagtoOk && !bloqueioHorario && (!modoExterno || (
     aceitaExterno && opcoesEntrega.length > 0 && opcoesEntrega.some((o) => o.id === tipoPedido) && minimoFalta <= 0
   ));
-  // Indicador de progresso do checkout (Pedido → Identificação → Confirmação —
-  // nunca "Pagamento" como etapa obrigatória, ver regra do consumo no local).
-  const identificacaoOk = modoExterno
-    ? (cliente.trim().length > 0 && telDig.length >= 10 && !!tipoPedido && opcoesEntrega.some((o) => o.id === tipoPedido))
-    : (!!mesa && Number(mesa) > 0 && mesaValida && (!!comURL || (isValidCommand(comanda) && comanda.split("-")[0] === loja.prefixo)));
-  const etapasCheckout = [
-    { label: "Pedido", feito: cart.length > 0 },
-    { label: "Identificação", feito: identificacaoOk },
-    { label: "Confirmação", feito: pagtoOk },
-  ];
-  const etapaAtualIdx = cart.length === 0 ? 0 : !identificacaoOk ? 1 : 2;
-  const ICONES_ENTREGA = { local: CkIconGarfo, retirada: CkIconLoja, entrega: CkIconMoto };
-  const ICONES_PAGTO = { pix: CkIconPix, cartao: CkIconCartao, dinheiro: CkIconDinheiro };
-  const DESC_ENTREGA = {
-    local: "Envie o pedido agora e pague somente no fechamento da conta.",
-    retirada: "Retire o pedido diretamente no balcão do estabelecimento.",
-    entrega: "Receba o pedido no endereço combinado com a equipe.",
-  };
+  // Fechamento em passos: cada "Continuar" confere só o que é daquele passo
+  // (as mesmas exigências do envio, que continua conferindo tudo no fim).
+  function validarPasso(passo) {
+    if (passo === "entrega") {
+      if (!aceitaExterno) return "Esta empresa não está aceitando pedidos pelo cardápio no momento.";
+      if (opcoesEntrega.length === 0) return "Nenhuma forma de pedido (consumo, retirada ou entrega) está disponível no momento.";
+      if (!opcoesEntrega.some((o) => o.id === tipoPedido)) return "Escolha como deseja receber o pedido.";
+      return pedeEnderecoAgora ? problemaDoEndereco(endereco) : null;
+    }
+    if (passo === "dados") {
+      if (!cliente.trim()) return "Informe o seu nome.";
+      if (telDig.length < 10) return "Informe um telefone válido (com DDD).";
+      return null;
+    }
+    if (passo === "mesa") {
+      if (!podeMesa) return "O QR Code por mesa está disponível nos modos Interno ou Ambos.";
+      if (!mesa || Number(mesa) <= 0) return "Informe o número da mesa.";
+      if (!mesaValida) return "Mesa não encontrada ou inativa. Verifique o QR Code.";
+      if (!isValidCommand(comanda)) return "Escaneie o QR Code da mesa (comanda) para pedir.";
+      if (comanda.split("-")[0] !== loja.prefixo) return `Comanda de outra empresa (${comanda.split("-")[0]}).`;
+      return null;
+    }
+    return null;
+  }
+  const enderecoCurto = (e) => [[e.xLgr, e.nro].map((v) => String(v || "").trim()).filter(Boolean).join(", "), String(e.xBairro || "").trim()].filter(Boolean).join(" — ");
+  const opcoesEntregaTela = opcoesEntrega.map((o) => ({
+    ...o,
+    label: o.id === "entrega" ? "Entrega" : o.label,
+    desc: o.id === "entrega"
+      ? ([cfgExt.tempoEntregaMin && `${String(cfgExt.tempoEntregaMin).replace("-", "–")} min`, taxaEntregaCfg > 0 && `taxa ${formatCurrency(taxaEntregaCfg)}`].filter(Boolean).join(" · ") || "Receba no endereço informado")
+      : o.id === "retirada" ? "Retire no balcão do estabelecimento"
+      : "Pagamento no fechamento da conta",
+  }));
   // ── Tela do cardápio ("Premium") ─────────────────────────────
   const ROTULO_TIPO = { entrega: "Entrega", retirada: "Retirada", local: "No local" };
   const mostrarTabs = modoExterno && aceitaExterno && opcoesEntrega.length > 1;
@@ -2029,249 +2051,32 @@ export default function CardapioPublico() {
         />
       )}
 
-      {/* Gaveta: fechamento do pedido (dados, entrega e pagamento) */}
+      {/* Fechamento do pedido em passos (visual Premium) */}
       {aba === "checkout" && (
-        <Gaveta className="pp-checkout" titulo="Finalizar pedido" subtitulo={cart.length > 0 ? "Revise os dados antes de confirmar" : undefined} onFechar={() => setAba(cart.length > 0 && !ehDesktop ? "carrinho" : null)}
-          rodape={cart.length === 0 ? undefined : (
-            <>
-              {modoExterno && minimoExterno > 0 && (
-                <p className={`mb-1.5 text-[10px] font-semibold leading-4 ${minimoFalta > 0 ? "text-[var(--client-warning)]" : "text-[var(--client-success)]"}`}>
-                  {minimoFalta > 0 ? `Pedido mínimo de ${formatCurrency(minimoExterno)} — faltam ${formatCurrency(minimoFalta)}.` : `Pedido mínimo de ${formatCurrency(minimoExterno)} atingido.`}
-                </p>
-              )}
-              <button onClick={enviar} disabled={!podeEnviar || enviando} type="button"
-                className={`mx-auto flex h-12 w-full items-center justify-center gap-1.5 rounded-2xl px-3 text-sm font-bold transition active:scale-95 ${(!podeEnviar || enviando) ? "bg-[var(--client-disabled-background)] text-[var(--client-disabled-text)]" : "btn-laranja bg-[var(--client-primary-hover)] text-[var(--client-info)] shadow-[0_2px_10px_rgba(243,133,37,0.4)] hover:bg-[var(--client-primary)]"}`}>
-                {enviando && <CkIconSpinner />}
-                {enviando ? "Enviando…" : bloqueioHorario ? "Pedido indisponível no momento" : usarPedidoWhatsapp ? "Confirmar e continuar no WhatsApp" : "Confirmar e enviar pedido"}
-              </button>
-              {!enviando && !bloqueioHorario && (
-                <p className="mt-2 text-center text-[11px] text-[var(--client-text-secondary)]">
-                  {modoExterno && tipoPedido === "local" ? "Você pagará somente após o consumo." : `Pagamento: ${momentoPagto}.`}
-                </p>
-              )}
-            </>
-          )}>
-          {bloqueioHorario && (
-            <div className="mb-3 flex items-center gap-2.5 rounded-2xl border border-[var(--client-error-border)] bg-[var(--client-error-soft)] px-4 py-3">
-              <CkIconAlerta className="shrink-0 text-[var(--client-error)]" />
-              <div>
-                <p className="text-sm font-semibold text-[var(--client-error)]">Estabelecimento fechado no momento</p>
-                <p className="mt-0.5 text-xs font-medium text-[var(--client-error-hover)]">Consulte os horários de atendimento.</p>
-              </div>
-            </div>
-          )}
+        <CardapioCheckout
+          loja={loja} modoExterno={modoExterno} validarPasso={validarPasso} onErro={(m) => setMsg({ t: "error", m })}
+          onSair={() => setAba(cart.length > 0 && !ehDesktop ? "carrinho" : null)} onEditarItens={() => setAba("carrinho")}
+          aceitaExterno={aceitaExterno} opcoesEntrega={opcoesEntregaTela} tipoPedido={tipoPedido} onTipoPedido={escolherTipoPedido}
+          pedeEndereco={pedeEnderecoAgora} endereco={endereco} onEndereco={setEndereco} enderecoResumo={enderecoCurto(endereco)}
+          mesaConfirmada={!!mesaURL} mesa={mesa} onMesa={(v) => setMesa(v.replace(/\D/g, "").slice(0, 2))}
+          comandaFixa={!!comURL} comanda={comanda} onComanda={(v) => setComanda(v.toUpperCase())}
+          telefone={mascararTelefone(telefone)} onTelefone={(v) => setTelefone(v.replace(/\D/g, "").slice(0, 11))}
+          cliente={cliente} onCliente={(v) => setCliente(capitalizarNome(v))}
+          observacao={observacaoPedido} onObservacao={setObservacaoPedido}
+          saldoPontos={saldoPontos} saldoReais={reaisEmPontosSaldo} pontosGanhar={fidRegraPub ? pontosGanharCart : 0}
+          formasPagto={formasPagto} formaPagto={formaPagto} onFormaPagto={escolherFormaPagto} exigePagamento={exigePagamentoAgora} momentoPagto={momentoPagto}
+          trocoResposta={trocoResposta} onTrocoResposta={(id) => { setTrocoResposta(id); if (id === "nao") setTrocoValor(""); }}
+          trocoValor={trocoValor} onTrocoValor={(v) => setTrocoValor(v.replace(/[^\d.,]/g, ""))} trocoParaNum={parseMoedaBR(trocoValor)}
+          cart={cart} subtotal={totalCart} economia={economiaCart}
+          taxaServico={taxaServicoCart} rotuloTaxaServico={`Taxa de serviço (${textoDoPercentual(taxaPct)}%)`} total={totalCart + taxaServicoCart}
+          minimo={modoExterno ? minimoExterno : 0} minimoFalta={minimoFalta} bloqueado={bloqueioHorario}
+          podeEnviar={podeEnviar} enviando={enviando} onEnviar={enviar} viaWhatsapp={usarPedidoWhatsapp}
+        />
+      )}
 
-          {cart.length === 0 ? (
-            <div className="py-10 text-center">
-              <p className="text-sm text-[var(--client-text-secondary)]">Seu carrinho está vazio.</p>
-              <button onClick={() => setAba(null)} type="button" className="mt-4 min-h-11 rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] px-5 py-2.5 text-sm font-semibold text-[var(--client-text-secondary)] transition hover:bg-[var(--client-surface-secondary)]">Voltar ao cardápio</button>
-            </div>
-          ) : (
-            <>
-              <EtapaProgresso etapas={etapasCheckout} atualIdx={etapaAtualIdx} />
-
-              {/* Itens do pedido */}
-              <div className="mt-3">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <h3 className="text-[11px] font-semibold uppercase tracking-widest text-[var(--client-text-secondary)]">Seu pedido</h3>
-                  <button onClick={() => setConfirmarLimpar(true)} type="button" className="min-h-8 rounded-lg px-2 text-xs font-semibold text-[var(--client-text-muted)] transition hover:bg-[var(--client-error-soft)] hover:text-[var(--client-error)]">Limpar carrinho</button>
-                </div>
-                <div>
-                  {cart.map((i) => <CardItemCarrinho key={i._uid} item={i} onRemover={pedirRemover} />)}
-                </div>
-              </div>
-
-              {/* Forma de recebimento (externo) / mesa+comanda (interno) */}
-              {modoExterno ? (
-                <div className="mt-4 space-y-2.5">
-                  <h3 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--client-text-secondary)]">Como deseja receber?</h3>
-                  {!aceitaExterno ? (
-                    <div className="rounded-2xl border border-[var(--client-warning-border)] bg-[var(--client-warning-soft)] px-4 py-3 text-sm font-semibold text-[var(--client-warning)]">Esta empresa não está aceitando pedidos pelo cardápio no momento.</div>
-                  ) : opcoesEntrega.length === 0 ? (
-                    <div className="rounded-2xl border border-[var(--client-warning-border)] bg-[var(--client-warning-soft)] px-4 py-3 text-sm font-semibold text-[var(--client-warning)]">Nenhuma forma de pedido disponível no momento.</div>
-                  ) : (
-                    <div role="radiogroup" aria-label="Como deseja receber o pedido" className="space-y-2">
-                      {opcoesEntrega.map((o) => {
-                        const Icone = ICONES_ENTREGA[o.id] || CkIconLoja;
-                        const sel = tipoPedido === o.id;
-                        return (
-                          <button key={o.id} type="button" role="radio" aria-checked={sel} onClick={() => escolherTipoPedido(o.id)}
-                            className={`flex w-full items-start gap-2.5 rounded-xl border bg-white p-3 text-left transition ${sel ? "border-[var(--client-primary)]" : "border-[var(--client-border)] hover:border-[var(--client-border-strong)]"}`}>
-                            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border bg-white ${sel ? "border-[var(--client-primary)] text-[var(--client-primary-hover)]" : "border-[var(--client-border)] text-[var(--client-text-secondary)]"}`}><Icone width={16} height={16} /></span>
-                            <span className="min-w-0 flex-1">
-                              <span className="block text-[11px] font-semibold text-[var(--client-info)]">{o.label}</span>
-                              <span className="mt-0.5 block text-[11px] text-[var(--client-text-secondary)]">{DESC_ENTREGA[o.id]}</span>
-                            </span>
-                            <span className={`mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${sel ? "border-[var(--client-primary)]" : "border-[var(--client-border-strong)]"}`}>{sel && <span className="h-2 w-2 rounded-full bg-[var(--client-primary-hover)]" />}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <label className="block"><span className="mb-1 block text-[11px] font-semibold text-[var(--client-text-secondary)]">Telefone (WhatsApp) <span className="text-[var(--client-error)]">*</span></span>
-                      <input type="tel" inputMode="numeric" autoComplete="tel" value={mascararTelefone(telefone)} onChange={(e) => setTelefone(e.target.value.replace(/\D/g, "").slice(0, 11))} placeholder="(11) 98765-4321" maxLength={16}
-                        className="w-full min-h-11 rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] px-3 py-2.5 text-xs font-semibold text-[var(--client-text-primary)] outline-none transition focus:border-[var(--client-primary)] focus:ring-[3px] focus:ring-[var(--client-focus-primary)] placeholder:font-normal placeholder:text-[var(--client-text-muted)]" /></label>
-                    <label className="block"><span className="mb-1 block text-[11px] font-semibold text-[var(--client-text-secondary)]">Seu nome <span className="text-[var(--client-error)]">*</span></span>
-                      <input autoComplete="name" value={cliente} onChange={(e) => setCliente(capitalizarNome(e.target.value))} placeholder="Nome completo"
-                        className="w-full min-h-11 rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] px-3 py-2.5 text-xs text-[var(--client-text-primary)] outline-none transition focus:border-[var(--client-primary)] focus:ring-[3px] focus:ring-[var(--client-focus-primary)] placeholder:text-[var(--client-text-muted)]" /></label>
-                  </div>
-                  {pedeEnderecoAgora && <EnderecoEntregaCampos valor={endereco} onChange={setEndereco} />}
-                  <label className="block">
-                    <span className="mb-1 flex items-center justify-between gap-2 text-[11px] font-semibold text-[var(--client-text-secondary)]">
-                      <span>Observação do pedido <span className="font-normal text-[var(--client-text-muted)]">(opcional)</span></span>
-                      <span className="font-normal tabular-nums text-[var(--client-text-muted)]">{observacaoPedido.length}/500</span>
-                    </span>
-                    <textarea value={observacaoPedido} onChange={(e) => setObservacaoPedido(e.target.value.slice(0, 500))} maxLength={500} rows={3}
-                      placeholder="Ex.: retirar no horário combinado ou outra orientação para o estabelecimento"
-                      className="w-full resize-y rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] px-3 py-2.5 text-xs leading-[1.45] text-[var(--client-text-primary)] outline-none transition focus:border-[var(--client-primary)] focus:ring-[3px] focus:ring-[var(--client-focus-primary)] placeholder:text-[var(--client-text-muted)]" />
-                  </label>
-                </div>
-              ) : (
-                <div className="mt-5 space-y-3">
-                  <h3 className="text-[11px] font-semibold uppercase tracking-widest text-[var(--client-text-secondary)]">Confirme sua mesa</h3>
-                  {mesaURL ? (
-                    <>
-                      {/* Mesa confirmada pelo QR — selo elegante em vez de campo desabilitado */}
-                      <div className="flex items-center gap-3 rounded-2xl border border-[var(--client-primary-border)] bg-[var(--client-primary-soft)] px-4 py-3">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--client-primary-hover)] text-[var(--client-info)]"><CkIconMesa width={18} height={18} /></span>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--client-text-secondary)]">Sua mesa</p>
-                          <p className="text-base font-semibold leading-tight text-[var(--client-text-primary)]">Mesa {mesa}</p>
-                        </div>
-                        <span className="flex items-center gap-1 rounded-full bg-[var(--client-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--client-primary-active)]"><CkIconCheck width={12} height={12} /> Confirmada</span>
-                      </div>
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <label className="block"><span className="mb-1.5 block text-xs font-semibold text-[var(--client-text-secondary)]">Telefone (WhatsApp) <span className="font-normal text-[var(--client-text-muted)]">— para acumular pontos</span></span>
-                          <input type="tel" inputMode="numeric" autoComplete="tel" value={mascararTelefone(telefone)} onChange={(e) => setTelefone(e.target.value.replace(/\D/g, "").slice(0, 11))} placeholder="(11) 98765-4321" maxLength={16}
-                            className="w-full min-h-11 rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] px-3 py-2.5 text-sm font-semibold text-[var(--client-text-primary)] outline-none transition focus:border-[var(--client-primary)] focus:ring-[3px] focus:ring-[var(--client-focus-primary)] placeholder:font-normal placeholder:text-[var(--client-text-muted)]" /></label>
-                        <label className="block"><span className="mb-1.5 block text-xs font-semibold text-[var(--client-text-secondary)]">Seu nome (opcional)</span>
-                          <input value={cliente} onChange={(e) => setCliente(capitalizarNome(e.target.value))} placeholder="Nome" className="w-full min-h-11 rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] px-3 py-2.5 text-sm text-[var(--client-text-primary)] outline-none transition focus:border-[var(--client-primary)] focus:ring-[3px] focus:ring-[var(--client-focus-primary)] placeholder:text-[var(--client-text-muted)]" /></label>
-                      </div>
-                      {fidRegraPub && pontosGanharCart > 0 && (
-                        <p className="flex items-center gap-1.5 rounded-xl border border-[var(--client-primary-border)] bg-[var(--client-primary-soft)] px-3 py-2 text-[11px] font-semibold text-[var(--client-primary-hover)]"><CkIconEstrela width={13} height={13} className="shrink-0" /> Informe seu telefone e ganhe {pontosGanharCart.toLocaleString("pt-BR")} pontos nesta compra.</p>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                    <div className="grid grid-cols-2 gap-3">
-                      <label className="block"><span className="mb-1.5 block text-xs font-semibold text-[var(--client-text-secondary)]">Mesa <span className="text-[var(--client-error)]">*</span></span>
-                        <input type="tel" inputMode="numeric" value={mesa} onChange={(e) => setMesa(e.target.value.replace(/\D/g, "").slice(0, 2))} placeholder="Nº"
-                          className="w-full min-h-11 rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] px-3 py-2.5 text-sm font-semibold text-[var(--client-text-primary)] outline-none transition focus:border-[var(--client-primary)] focus:ring-[3px] focus:ring-[var(--client-focus-primary)]" /></label>
-                      <label className="block"><span className="mb-1.5 block text-xs font-semibold text-[var(--client-text-secondary)]">Seu nome (opcional)</span>
-                        <input value={cliente} onChange={(e) => setCliente(capitalizarNome(e.target.value))} placeholder="Nome" className="w-full min-h-11 rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] px-3 py-2.5 text-sm text-[var(--client-text-primary)] outline-none transition focus:border-[var(--client-primary)] focus:ring-[3px] focus:ring-[var(--client-focus-primary)] placeholder:text-[var(--client-text-muted)]" /></label>
-                    </div>
-                    <label className="block"><span className="mb-1.5 block text-xs font-semibold text-[var(--client-text-secondary)]">Telefone (WhatsApp) <span className="font-normal text-[var(--client-text-muted)]">— para acumular pontos</span></span>
-                      <input type="tel" inputMode="numeric" autoComplete="tel" value={mascararTelefone(telefone)} onChange={(e) => setTelefone(e.target.value.replace(/\D/g, "").slice(0, 11))} placeholder="(11) 98765-4321" maxLength={16}
-                        className="w-full min-h-11 rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] px-3 py-2.5 text-sm font-semibold text-[var(--client-text-primary)] outline-none transition focus:border-[var(--client-primary)] focus:ring-[3px] focus:ring-[var(--client-focus-primary)] placeholder:font-normal placeholder:text-[var(--client-text-muted)]" /></label>
-                    </>
-                  )}
-                  {!comURL && (
-                    <div><span className="mb-1.5 block text-xs font-semibold text-[var(--client-text-secondary)]">Comanda <span className="text-[var(--client-error)]">*</span></span>
-                      <input value={comanda} onChange={(e) => setComanda(e.target.value.toUpperCase())} placeholder={`Ex.: ${loja.prefixo}-000001`}
-                        autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck={false} inputMode="text" enterKeyHint="done" name="comanda"
-                        className="w-full min-h-11 rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] px-3 py-2.5 font-mono text-sm font-semibold tracking-widest text-[var(--client-text-primary)] outline-none transition focus:border-[var(--client-primary)] focus:ring-[3px] focus:ring-[var(--client-focus-primary)] placeholder:font-sans placeholder:font-normal placeholder:text-[var(--client-text-muted)]" />
-                      <p className="mt-1 text-[11px] text-[var(--client-text-secondary)]">Escaneie o QR Code da mesa ou digite a comanda.</p></div>
-                  )}
-                </div>
-              )}
-
-              {/* Pagamento — só no canal externo. No acesso interno (mesa/QR) o
-                  pagamento é no caixa, então a tela não pede forma alguma. */}
-              {modoExterno && (tipoPedido === "local" || formasPagto.length > 0) && (
-              <div className="mt-5">
-                <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-[var(--client-text-secondary)]">Pagamento</h3>
-                {!exigePagamentoAgora ? (
-                  <div className="rounded-2xl border border-[var(--client-info-border)] bg-[var(--client-info-soft)] p-4">
-                    <div className="flex items-start gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--client-info)] text-white"><CkIconRelogio width={17} height={17} /></span>
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-[var(--client-text-primary)]">Pagamento após o consumo</p>
-                        <p className="mt-1 text-xs leading-5 text-[var(--client-text-secondary)]">Seu pedido será enviado agora. A forma de pagamento será escolhida no fechamento da conta.</p>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    <fieldset>
-                      <legend className="sr-only">Forma de pagamento</legend>
-                      <div role="radiogroup" aria-label="Forma de pagamento" className="grid grid-cols-3 gap-2">
-                        {formasPagto.map((f) => {
-                          const Icone = ICONES_PAGTO[f.id] || CkIconCartao;
-                          const sel = formaPagto === f.id;
-                          return (
-                            <button key={f.id} type="button" role="radio" aria-checked={sel} onClick={() => escolherFormaPagto(f.id)}
-                              className={`flex min-h-11 flex-col items-center justify-center gap-1 rounded-2xl border px-2 py-3 text-xs font-semibold transition ${sel ? "border-[var(--client-primary)] bg-[var(--client-primary-soft)] text-[var(--client-primary-active)]" : "border-[var(--client-border)] bg-[var(--client-surface)] text-[var(--client-text-secondary)] hover:bg-[var(--client-surface-secondary)]"}`}>
-                              <Icone width={18} height={18} />
-                              {f.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </fieldset>
-                    <p className="mt-2 text-[11px] text-[var(--client-text-secondary)]">Pagamento: <span className="font-semibold text-[var(--client-text-secondary)]">{momentoPagto}</span>.</p>
-
-                    {formaPagto === "dinheiro" && (
-                      <div className="mt-3 rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface-secondary)] p-3.5">
-                        <p className="mb-2 text-xs font-semibold text-[var(--client-text-primary)]">Precisa de troco?</p>
-                        <div role="radiogroup" aria-label="Precisa de troco?" className="flex gap-2">
-                          {[["sim", "Sim"], ["nao", "Não"]].map(([id, l]) => {
-                            const sel = trocoResposta === id;
-                            return (
-                              <button key={id} type="button" role="radio" aria-checked={sel}
-                                onClick={() => { setTrocoResposta(id); if (id === "nao") setTrocoValor(""); }}
-                                className={`min-h-11 flex-1 rounded-xl border text-sm font-semibold transition ${sel ? "border-[var(--client-primary)] bg-[var(--client-primary-soft)] text-[var(--client-primary-active)]" : "border-[var(--client-border)] bg-[var(--client-surface)] text-[var(--client-text-secondary)] hover:bg-[var(--client-surface-secondary)]"}`}>{l}</button>
-                            );
-                          })}
-                        </div>
-                        {trocoResposta === "sim" && (
-                          <div className="mt-3">
-                            <label className="block"><span className="mb-1.5 block text-xs font-semibold text-[var(--client-text-secondary)]">Vai pagar com quanto?</span>
-                              <input type="text" inputMode="decimal" value={trocoValor} onChange={(e) => setTrocoValor(e.target.value.replace(/[^\d.,]/g, ""))} placeholder={formatCurrency(totalCart)}
-                                className="w-full min-h-11 rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] px-3 py-2.5 text-sm font-semibold text-[var(--client-text-primary)] outline-none transition focus:border-[var(--client-primary)] focus:ring-[3px] focus:ring-[var(--client-focus-primary)] placeholder:font-normal placeholder:text-[var(--client-text-muted)]" /></label>
-                            {trocoValor && parseMoedaBR(trocoValor) > 0 && parseMoedaBR(trocoValor) < totalCart && (
-                              <p className="mt-1.5 text-xs font-semibold text-[var(--client-error)]">O valor deve ser de pelo menos {formatCurrency(totalCart)} (total do pedido).</p>
-                            )}
-                            {trocoValor && parseMoedaBR(trocoValor) >= totalCart && (
-                              <p className="mt-1.5 text-xs font-semibold text-[var(--client-success)]">Troco: {formatCurrency(parseMoedaBR(trocoValor) - totalCart)}.</p>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-              )}
-
-              {economiaCart > 0 && (
-                <div className="mt-4 flex items-center justify-center gap-1.5 rounded-2xl border border-[var(--client-offer-border)] bg-[var(--client-offer-soft)] px-3 py-2 text-sm font-semibold text-[var(--client-offer-hover)]">
-                  <CkIconCheck width={16} height={16} /> Você economizou {formatCurrency(economiaCart)} nesta compra!
-                </div>
-              )}
-
-              {/* Resumo financeiro */}
-              <div className="mt-4 space-y-1.5 border-t border-[var(--client-border)] pt-3.5">
-                {economiaCart > 0 && (
-                  <>
-                    <div className="flex items-center justify-between text-sm"><span className="text-[var(--client-text-secondary)]">Subtotal</span><span className="text-[var(--client-text-secondary)]">{formatCurrency(totalCart + economiaCart)}</span></div>
-                    <div className="flex items-center justify-between text-sm"><span className="text-[var(--client-text-secondary)]">Desconto</span><span className="font-semibold text-[var(--client-offer-hover)]">-{formatCurrency(economiaCart)}</span></div>
-                  </>
-                )}
-                <div className="flex items-center justify-between"><span className="text-xs font-semibold text-[var(--client-text-secondary)]">Total do pedido</span><span className="text-lg font-semibold text-[var(--client-text-primary)]">{formatCurrency(totalCart)}</span></div>
-                {modoExterno && tipoPedido === "local" && <p className="text-[11px] text-[var(--client-text-secondary)]">Pagamento realizado no fechamento da conta.</p>}
-              </div>
-
-              {/* Fidelidade — pontos creditados nesta compra (informado no pagamento) */}
-              {pontosGanharCart > 0 && (
-                <div className="mt-3 flex items-center justify-center gap-1.5 rounded-2xl border border-[var(--client-primary)] bg-[var(--client-primary-soft)] px-3 py-2.5 text-xs font-semibold text-[var(--client-primary-hover)]">
-                  <CkIconEstrela width={14} height={14} className="shrink-0" /> Você ganhará {pontosGanharCart.toLocaleString("pt-BR")} pontos com esta compra
-                  {saldoPontos > 0 && <span className="font-semibold text-[var(--client-text-secondary)]">· saldo passa a {(saldoPontos + pontosGanharCart).toLocaleString("pt-BR")} pts</span>}
-                </div>
-              )}
-            </>
-          )}
-        </Gaveta>
+      {/* Pedido confirmado */}
+      {aba === "confirmado" && pedidoConfirmado && (
+        <CardapioPedidoConfirmado pedido={pedidoConfirmado} onAcompanhar={() => setAba("conta")} onVoltar={() => setAba(null)} />
       )}
 
       {/* Gaveta: Acompanhar / Conta */}

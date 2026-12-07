@@ -692,3 +692,108 @@
   .cx .cx-pm-qtd button { width: 36px; }
   .cx .cx-pm-acoes .cx-cta { gap: 8px; padding: 0 12px; font-size: 15px; }
 }
+
+/* ── Fechamento do pedido (3 passos) ──────────────────────── */
+.cx .cx-etapas {
+  display: flex; gap: 6px; flex-shrink: 0; margin: 0; padding: 14px 16px; list-style: none;
+  background: var(--client-surface); border-bottom: 1px solid var(--client-border);
+}
+.cx .cx-etapas li { display: flex; flex: 1 1 auto; align-items: center; gap: 6px; min-width: 0; }
+.cx .cx-etapas li:last-child { flex: 0 1 auto; }
+.cx .cx-etapa-num {
+  display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; flex-shrink: 0;
+  border-radius: 999px; border: 1px solid var(--client-border-strong); color: var(--client-text-secondary);
+  font-size: 13px; font-weight: 600;
+}
+.cx .cx-etapa-nome { font-size: 13px; font-weight: 600; color: var(--client-text-secondary); white-space: nowrap; }
+.cx .cx-etapa-linha { flex: 1; min-width: 8px; height: 1px; margin-left: 4px; background: var(--client-border-strong); }
+.cx .cx-etapas .cx-atual .cx-etapa-num { border: 2px solid var(--client-copper); color: var(--client-copper); font-weight: 700; }
+.cx .cx-etapas .cx-feita .cx-etapa-num { border-color: var(--client-navy); background: var(--client-navy); color: var(--client-on-navy); }
+.cx .cx-etapas .cx-atual .cx-etapa-nome, .cx .cx-etapas .cx-feita .cx-etapa-nome { color: var(--client-text-primary); }
+.cx .cx-corpo--ck { gap: 16px; }
+.cx .cx-ck-sec { display: flex; flex-direction: column; gap: 8px; }
+.cx .cx-ck-sec--pg { gap: 10px; }
+.cx .cx-ck-bloco { display: flex; flex-direction: column; gap: 12px; }
+.cx .cx-ck-bloco--troco, .cx .cx-ck-bloco--recap { gap: 10px; }
+.cx .cx-h2--menor { font-size: 17px; }
+.cx .cx-ck-ico { display: flex; flex-shrink: 0; color: var(--client-navy); }
+.cx .cx-opt b { font-weight: 700; }
+.cx .cx-opt-txt b { display: block; font-size: 15px; }
+.cx .cx-ck-opt-desc { font-size: 13px; color: var(--client-text-secondary); }
+.cx .cx-ck-ajuda { margin: 0; font-size: 13px; font-weight: 400; color: var(--client-text-secondary); }
+.cx .cx-ck-ajuda--maior { font-size: 14px; }
+.cx .cx-ck-erro { margin: 0; font-size: 14px; font-weight: 600; color: var(--client-error-text); }
+.cx .cx-ck-ok { margin: 0; font-size: 14px; font-weight: 600; color: var(--client-success); }
+.cx .cx-ck-alerta {
+  margin: 0; padding: 12px 14px; border: 1px solid var(--client-seal-border); border-radius: 14px;
+  background: var(--client-points-soft); font-size: 14px; font-weight: 600; color: var(--client-copper-text);
+}
+.cx .cx-ck-grade { display: grid; gap: 10px; align-items: end; }
+.cx .cx-ck-grade--cep { grid-template-columns: 1fr 1.4fr; }
+.cx .cx-ck-grade--cep .cx-sec { font-size: 14px; }
+.cx .cx-ck-grade--num { grid-template-columns: 1fr 1.6fr; }
+.cx .cx-ck-grade--cidade { grid-template-columns: 1fr 88px; }
+.cx .cx-in--codigo { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; letter-spacing: 0.08em; }
+.cx .cx-ck-formas { display: flex; gap: 8px; }
+.cx .cx-ck-forma { flex: 1; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; min-height: 76px; }
+.cx .cx-ck-forma b { font-size: 14px; }
+.cx .cx-ck-simnao { flex: 1; justify-content: center; min-height: 48px; }
+.cx .cx-ck-simnao.cx-on { font-weight: 700; }
+.cx .cx-ck-info { display: flex; align-items: flex-start; gap: 12px; }
+.cx .cx-ck-info p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--client-text-secondary); }
+.cx .cx-ck-info b { display: block; font-size: 15px; font-weight: 700; color: var(--client-text-primary); }
+.cx .cx-ck-mesa { display: flex; align-items: center; gap: 12px; }
+.cx .cx-ck-mesa p { flex: 1; margin: 0; }
+.cx .cx-ck-mesa b { display: block; font-size: 17px; font-weight: 700; color: var(--client-navy); }
+.cx .cx-ck-mesa .cx-cap { display: block; }
+.cx .cx-ck-mesa .cx-selo { align-self: center; }
+.cx .cx-ck-link {
+  display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0; border: 0; background: transparent;
+  color: var(--client-navy); font-size: 14px; font-weight: 700;
+}
+.cx .cx-ck-item { display: flex; align-items: flex-start; gap: 10px; }
+.cx .cx-ck-item-qtd { min-width: 22px; font-size: 14px; font-weight: 700; color: var(--client-navy); }
+.cx .cx-ck-item-info { flex: 1; min-width: 0; }
+.cx .cx-ck-item-info p { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.cx .cx-ck-item-info p.cx-ck-item-det, .cx .cx-ck-item-det { margin: 2px 0 0; font-size: 13px; font-weight: 400; color: var(--client-text-secondary); }
+.cx .cx-ck-item-preco { flex-shrink: 0; font-size: 15px; font-weight: 600; }
+.cx .cx-ck-fio { height: 1px; background: var(--client-divider); }
+.cx .cx-ck-recap { display: flex; align-items: center; gap: 10px; color: var(--client-navy); }
+.cx .cx-ck-recap > svg { flex-shrink: 0; }
+.cx .cx-ck-recap-txt { flex: 1; min-width: 0; }
+.cx .cx-ck-recap-txt p { margin: 0; font-size: 15px; color: var(--client-text-primary); overflow-wrap: anywhere; }
+.cx .cx-ck-recap-txt p:first-child { font-weight: 600; }
+.cx .cx-ck-editar {
+  display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex-shrink: 0; padding: 0;
+  border: 0; background: transparent; color: var(--client-navy);
+}
+.cx .cx-ck-total { font-size: 14px; color: var(--client-text-secondary); }
+.cx .cx-ck-total b { font-size: 17px; font-weight: 700; color: var(--client-navy); }
+.cx .cx-nota--mini { font-size: 12px; }
+
+/* ── Pedido confirmado ────────────────────────────────────── */
+.cx .cx-ok-topo {
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 56px) 24px 88px; background: var(--client-navy); text-align: center;
+}
+.cx .cx-ok-selo {
+  display: flex; align-items: center; justify-content: center; width: 72px; height: 72px; border-radius: 999px;
+  border: 2px solid var(--client-topline); color: var(--client-accent-light);
+}
+.cx .cx-ok-titulo { margin: 0; font-size: 28px; color: var(--client-on-navy); }
+.cx .cx-ok-sub { margin: 0; font-size: 15px; color: var(--client-on-navy-2); }
+.cx .cx-ok-corpo { margin-top: -56px; }
+.cx .cx-ok-card { display: flex; flex-direction: column; gap: 14px; box-shadow: 0 12px 32px rgba(1, 46, 70, 0.14); }
+.cx .cx-ok-linha { align-items: flex-start; gap: 12px; }
+.cx .cx-ok-dir { margin-left: auto; text-align: right; }
+.cx .cx-ok-num { margin: 2px 0 0; font-size: 24px; font-weight: 800; color: var(--client-navy); }
+.cx .cx-ok-item { display: flex; gap: 10px; color: var(--client-navy); }
+.cx .cx-ok-item svg { flex-shrink: 0; }
+.cx .cx-ok-item p { margin: 0; font-size: 15px; color: var(--client-text-primary); overflow-wrap: anywhere; }
+.cx .cx-ok-total { font-size: 17px; font-weight: 800; color: var(--client-navy); }
+.cx .cx-ok-voltar { font-size: 15px; }
+
+@media (min-width: 640px) {
+  /* A barra de etapas acompanha a coluna central */
+  .cx .cx-etapas { padding-left: max(16px, calc(50% - 280px)); padding-right: max(16px, calc(50% - 280px)); }
+}
