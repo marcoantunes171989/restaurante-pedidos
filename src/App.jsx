@@ -5980,10 +5980,14 @@ function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entrega
   const setorAtual = setorFiltro != null && setoresAtivos.some((s) => s.id === setorFiltro) ? setorFiltro : null;
   const nomeSetorAtual = setoresAtivos.find((s) => s.id === setorAtual)?.nome || "";
   // Aplica o filtro de setor sobre as colunas já agrupadas (sem alterar a lógica original)
-  const pedidoNoSetor = (o) => setorAtual == null || (o.items || []).some((it) => setorDoProduto[it.name] === setorAtual);
+  // Prato pesado na balança (comida por quilo, item em kg) já saiu do buffet: não entra no preparo.
+  // Achado testando em HML: o card mostrava "0.642 · Refeição por kg" para a cozinha preparar.
+  const itensDePreparo = (o) => (o.items || []).filter((it) => it?.unidade !== "kg");
+  const soPratosPesados = (o) => (o.items || []).length > 0 && itensDePreparo(o).length === 0;
+  const pedidoNoSetor = (o) => setorAtual == null || itensDePreparo(o).some((it) => setorDoProduto[it.name] === setorAtual);
   const grouped = useMemo(() => {
-    if (setorAtual == null) return groupedOrders;
-    const out = {}; for (const k of Object.keys(groupedOrders || {})) out[k] = (groupedOrders[k] || []).filter(pedidoNoSetor); return out;
+    const out = {}; for (const k of Object.keys(groupedOrders || {})) out[k] = (groupedOrders[k] || []).filter((o) => !soPratosPesados(o) && pedidoNoSetor(o)); return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupedOrders, setorAtual, setorDoProduto]);
   groupedOrders = grouped;
   // Relógio: "agora" em estado (atualiza o relógio e os cronômetros dos cards)
@@ -6018,7 +6022,7 @@ function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entrega
     const alerta = !atrasado && minutos != null && minutos >= KDS_ALERTA_MIN && (order.status === "received" || order.status === "preparing");
     const novo = order.status === "received" && minutos != null && minutos < KDS_NOVO_MIN;
     // Com setor escolhido, o card mostra só os itens desse setor (o resto vira um aviso)
-    const todosItens = order.items || [];
+    const todosItens = itensDePreparo(order);
     const itens = setorAtual == null ? todosItens : todosItens.filter((it) => setorDoProduto[it.name] === setorAtual);
     const outrosItens = todosItens.length - itens.length;
     const btnPrincipal = "flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
