@@ -1,7 +1,7 @@
 import { Fragment } from "react";
-import { ArrowLeftRight, Bike, Combine, HandCoins, Pencil, Receipt, Search, UserRound } from "lucide-react";
+import { ArrowLeftRight, Bike, Combine, HandCoins, Pencil, Receipt, Scale, Search, UserRound } from "lucide-react";
 import { mascaraTelefone } from "../../lib/masks";
-import { formatCurrency, tempoAbertoISO } from "./pdvHelpers";
+import { formatCurrency, itemPorPeso, rotuloQuantidade, tempoAbertoISO } from "./pdvHelpers";
 import { ControlesItem } from "./PdvModais";
 
 /**
@@ -29,6 +29,8 @@ export default function PdvVendaCentro({
   agora,
   onEditarCliente,
   onIncluirProduto,
+  // Balança (produto vendido por peso): abre a pesagem do prato. Ausente = loja sem produto por peso.
+  onPesar,
   onAlterarQtd,
   onRemoverItem,
   produtosBloqueados = false,
@@ -51,8 +53,10 @@ export default function PdvVendaCentro({
       index: idx,
       name: it.name,
       quantity: Number(it.quantity) || 0,
+      porPeso: itemPorPeso(it),
+      rotuloQtd: itemPorPeso(it) ? rotuloQuantidade(it) : String(Number(it.quantity) || 0),
       unit: Number(it.price) || 0,
-      total: (Number(it.price) || 0) * (Number(it.quantity) || 0),
+      total: Math.round((Number(it.price) || 0) * (Number(it.quantity) || 0) * 100) / 100,
       observation: it.observation,
       removed: it.removedIngredients || [],
       extrasList: it.extraIngredients || [],
@@ -176,6 +180,18 @@ export default function PdvVendaCentro({
             <span className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--pp-border)] px-2.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">
               Qtd <span className="font-semibold text-[var(--pp-text)]">1</span>
             </span>
+            {typeof onPesar === "function" && (
+              <button
+                type="button"
+                onClick={onPesar}
+                data-testid="botao-pesar-prato"
+                title="Pesar o prato na balança e lançar nesta conta (Ctrl+B)"
+                className="btn-laranja inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold"
+              >
+                <Scale size={15} aria-hidden="true" /> Pesar prato
+                <kbd className="hidden rounded border border-white/40 px-1 text-[9px] font-semibold sm:inline">Ctrl B</kbd>
+              </button>
+            )}
           </div>
         )}
 
@@ -221,20 +237,21 @@ export default function PdvVendaCentro({
                       data-testid={emFoco ? "linha-item-foco" : destacado ? "item-recem-lancado" : "linha-item"}
                       className={`border-b border-[var(--pp-border)] align-top transition-colors ${emFoco ? "bg-[var(--pp-primary-soft)] ring-1 ring-inset ring-[var(--pp-primary-text)]" : destacado ? "bg-[var(--pp-primary-soft)]" : ""}`}
                     >
-                      <td className="px-3 py-2 text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{it.quantity}</td>
+                      <td className="whitespace-nowrap px-3 py-2 text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{it.rotuloQtd}</td>
                       <td className="px-1.5 py-2">
                         <p className="text-[12px] font-semibold leading-snug text-[var(--pp-text)]">{it.name}</p>
                         {/* Unit. some como coluna própria só a partir de lg (telas menores
                             não têm largura pras 5 colunas sem cortar — ver bug de tablet
                             768px, seção "compatibilidade-dispositivos"); abaixo disso o
                             valor unitário continua visível aqui, junto do nome do item. */}
-                        <p className="text-[10px] text-[var(--pp-text-muted)] lg:hidden">{formatCurrency(it.unit)} un.</p>
+                        <p className="text-[10px] text-[var(--pp-text-muted)] lg:hidden">{formatCurrency(it.unit)} {it.porPeso ? "/kg" : "un."}</p>
                         {it.observation && <p className="text-[10px] text-[var(--pp-text-muted)]">{it.observation}</p>}
                         {it.removed?.length > 0 && <p className="text-[10px] text-[var(--pp-text-muted)]">Sem: {it.removed.join(", ")}</p>}
                         {it.extrasList?.length > 0 && <p className="text-[10px] text-[var(--pp-text-muted)]">Extra: {it.extrasList.join(", ")}</p>}
                         {edicaoAtiva && !conta.multiPagamento && (
                           <ControlesItem
                             quantity={it.quantity}
+                            semQuantidade={it.porPeso}
                             onMenos={() => onAlterarQtd?.(it.orderId, it.index, it.quantity - 1)}
                             onMais={() => onAlterarQtd?.(it.orderId, it.index, it.quantity + 1)}
                             onRemover={() => onRemoverItem?.(it.orderId, it.index)}
@@ -244,7 +261,7 @@ export default function PdvVendaCentro({
                       <td className="hidden px-1.5 py-2 text-[11px] font-semibold text-[var(--pp-text-muted)] lg:table-cell">
                         {conta.multiPagamento ? "—" : "Mesa"}
                       </td>
-                      <td className="hidden px-1.5 py-2 text-right text-[11px] tabular-nums text-[var(--pp-text-muted)] lg:table-cell">{formatCurrency(it.unit)}</td>
+                      <td className="hidden px-1.5 py-2 text-right text-[11px] tabular-nums text-[var(--pp-text-muted)] lg:table-cell">{formatCurrency(it.unit)}{it.porPeso ? "/kg" : ""}</td>
                       <td className="px-3 py-2 text-right text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(it.total)}</td>
                     </tr>
                   );

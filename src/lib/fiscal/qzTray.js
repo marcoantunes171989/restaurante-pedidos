@@ -79,6 +79,12 @@ export async function qzDisponivel() {
   return garantirConexao();
 }
 
+/** O objeto qz já conectado (com a mesma assinatura do site), ou null — usado pela leitura da balança. */
+export async function qzConectado() {
+  if (typeof window === "undefined") return null;
+  return (await garantirConexao()) ? qz : null;
+}
+
 /** Nomes reais das impressoras que o Windows/CUPS desta máquina enxerga (via QZ Tray). */
 export async function listarImpressorasDoSistema() {
   const ok = await garantirConexao();

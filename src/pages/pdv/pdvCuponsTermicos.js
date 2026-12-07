@@ -14,7 +14,7 @@
  * na seção "Cupons térmicos" (pdvDocumentacao.js).
  */
 
-import { cotaPorPessoa, formatCurrency } from "./pdvHelpers";
+import { cotaPorPessoa, formatCurrency, itemPorPeso, rotuloQuantidade } from "./pdvHelpers";
 import { imprimirViaAcbr } from "../../lib/fiscal/acbrEscPos";
 
 const MARCA = "PEDIDO PRIME";
@@ -296,7 +296,7 @@ export async function abrirCupomTermico(tituloDoc, corpoHtml, { destino = "" } =
 function linhaItemSimples(it) {
   const tot = (Number(it.price) || 0) * (Number(it.quantity) || 0);
   return `<div class="item">
-    <div class="row"><span class="nome">${esc(it.quantity)}x ${esc(it.name)}</span><span>${moeda(tot)}</span></div>
+    <div class="row"><span class="nome">${esc(rotuloQuantidade(it))} ${esc(it.name)}</span><span>${moeda(tot)}</span></div>
     ${modsHtml(it)}
   </div>`;
 }
@@ -306,7 +306,7 @@ function linhaItemCompleta(it) {
   const unit = Number(it.price) || 0;
   return `<div class="item">
     <div class="cols">
-      <span class="q">${esc(qtd)}</span>
+      <span class="q">${esc(itemPorPeso(it) ? rotuloQuantidade(it) : qtd)}</span>
       <span class="d">${esc(it.name)}</span>
       <span class="u">${moeda(unit)}</span>
       <span class="t">${moeda(unit * qtd)}</span>
@@ -332,7 +332,7 @@ function linhaItemPreConta(it, numero) {
       <span class="d">${esc(it.name)}</span>
     </div>
     <div class="row sm" style="padding-left:${codigoProduto ? "54px" : "22px"}">
-      <span>${esc(qtd)} UN x ${moeda(unit)}</span><span class="b">${moeda(unit * qtd)}</span>
+      <span>${itemPorPeso(it) ? `${esc(rotuloQuantidade(it).toUpperCase())} x ${moeda(unit)}/KG` : `${esc(qtd)} UN x ${moeda(unit)}`}</span><span class="b">${moeda(unit * qtd)}</span>
     </div>
     ${modsHtml(it)}
   </div>`;
@@ -348,7 +348,7 @@ function linhaItemComHora(it) {
   return `<div class="item">
     <div class="cols">
       <span class="q" style="width:36px">${esc(horaFmt(it._hora))}</span>
-      <span class="q">${esc(it.quantity)}</span>
+      <span class="q">${esc(itemPorPeso(it) ? rotuloQuantidade(it) : it.quantity)}</span>
       <span class="d">${esc(it.name)}</span>
       <span class="t">${moeda(tot)}</span>
     </div>
@@ -513,12 +513,12 @@ export function htmlPedidoProducao(ctx = {}) {
     itens = [],
     observacaoGeral = "",
   } = ctx;
-  const qtdTotal = itens.reduce((s, it) => s + (Number(it.quantity) || 0), 0);
+  const qtdTotal = itens.reduce((s, it) => s + (itemPorPeso(it) ? 1 : (Number(it.quantity) || 0)), 0);
   const ehDelivery = /externo|entreg|retir|delivery/i.test(`${mesa} ${atendimento}`);
   const rotuloLocal = ehDelivery ? "Entrega / Retirada" : "Mesa";
   const linhas = itens.map((it) => `
     <div class="item">
-      <div class="xxl b">${esc(it.quantity)}x ${esc(it.name)}</div>
+      <div class="xxl b">${esc(rotuloQuantidade(it))} ${esc(it.name)}</div>
       ${modsHtml(it, { grande: true })}
     </div>
   `).join("");
@@ -563,7 +563,7 @@ export function htmlConferenciaMesa(ctx = {}) {
     taxaEstimada = 0,
     totalEstimado = 0,
   } = ctx;
-  const qtd = itens.reduce((s, it) => s + (Number(it.quantity) || 0), 0);
+  const qtd = itens.reduce((s, it) => s + (itemPorPeso(it) ? 1 : (Number(it.quantity) || 0)), 0);
   return `
     ${cabecalhoHtml(lojaInfo, [
       "CONFERÊNCIA DE MESA / COMANDA",
@@ -688,7 +688,7 @@ export function htmlPreConta(ctx = {}) {
     ${itensCompartilhadosHtml}
     ${semComandas ? (itens.map((it, i) => linhaItemPreConta(it, i + 1)).join("") || '<div class="c sm mut">Sem itens</div>') : ""}
     ${sepDuplo()}
-    <div class="row"><span>QTD. TOTAL DE ITENS</span><span>${esc(itens.reduce((s, it) => s + (Number(it.quantity) || 0), 0))}</span></div>
+    <div class="row"><span>QTD. TOTAL DE ITENS</span><span>${esc(itens.reduce((s, it) => s + (itemPorPeso(it) ? 1 : (Number(it.quantity) || 0)), 0))}</span></div>
     <div class="row"><span>VALOR TOTAL R$</span><span>${moeda(subtotalNum)}</span></div>
     ${desconto > 0 ? `<div class="row"><span>Desconto${cupomCodigo ? ` (cupom ${String(cupomCodigo).toUpperCase()})` : ""} R$</span><span>-${moeda(desconto)}</span></div>` : ""}
     <div class="row"><span>Acréscimo R$</span><span>${moeda(acrescimo)}</span></div>
@@ -753,7 +753,7 @@ export function htmlPreContaPorParte(ctx = {}) {
     ${sep()}
     ${itensDaParte.length ? `
       <div class="cols"><span class="d">DESCRIÇÃO</span><span class="t">TOTAL</span></div>
-      ${itensDaParte.map((it) => `<div class="row"><span>${esc(it.quantity)}x ${esc(it.name)}</span><span>${moeda(it.total)}</span></div>`).join("")}
+      ${itensDaParte.map((it) => `<div class="row"><span>${esc(rotuloQuantidade(it))} ${esc(it.name)}</span><span>${moeda(it.total)}</span></div>`).join("")}
       ${sep()}
     ` : ""}
     <div class="row b big"><span>VALOR DESTA PARTE</span><span>${moeda(parte.valor)}</span></div>
@@ -799,7 +799,7 @@ export function htmlComprovanteEntregaRetirada(ctx = {}) {
     ${sep()}
     ${itens.map((it) => `
       <div class="item">
-        <div class="row"><span class="nome">${esc(it.quantity)}x ${esc(it.name)}</span></div>
+        <div class="row"><span class="nome">${esc(rotuloQuantidade(it))} ${esc(it.name)}</span></div>
         ${modsHtml(it)}
       </div>
     `).join("") || '<div class="c sm mut">Sem itens</div>'}

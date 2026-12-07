@@ -23121,6 +23121,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
     canalSalao: op.canalSalao ?? true, canalRetirada: op.canalRetirada ?? true, canalDelivery: op.canalDelivery ?? true,
     impressaoAutomatica: op.impressaoAutomatica ?? true, permitirObservacoes: op.permitirObservacoes ?? true, separarFila: op.separarFila ?? true,
     permitirPromo: op.permitirPromo ?? true, exibirMargemAutorizados: op.exibirMargemAutorizados ?? false, alertaEstoqueMinimo: op.alertaEstoqueMinimo ?? true,
+    vendaPorPeso: op.vendaPorPeso === true,
   }));
   const set = (k, v) => setF((cur) => ({ ...cur, [k]: v }));
   const [tags, setTags] = useState([...(produto?.ingredients || [])]);
@@ -23244,7 +23245,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
       canalSalao: f.canalSalao, canalRetirada: f.canalRetirada, canalDelivery: f.canalDelivery,
       impressaoAutomatica: f.impressaoAutomatica, permitirObservacoes: f.permitirObservacoes, separarFila: f.separarFila,
       permitirPromo: f.permitirPromo, exibirMargemAutorizados: f.exibirMargemAutorizados, alertaEstoqueMinimo: f.alertaEstoqueMinimo,
-      tipoProduto,
+      tipoProduto, vendaPorPeso: f.vendaPorPeso,
     };
     await onSalvar({
       name: f.name, category: f.category, categoriaId: f.categoriaId, price: precoNum, cost: custoNum,
@@ -23369,7 +23370,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                     return <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]" data-testid="nome-na-nota">{nf ? <>Na nota fiscal sairá: <b className="text-[var(--pp-text)]">{nf}</b> (ajustado ao padrão da SEFAZ; o cardápio mantém o nome acima).</> : <span className="font-semibold text-[#C81E4A]">Este nome não tem texto válido para a nota fiscal: use letras ou números.</span>}</p>;
                   })()}
                 </div>
-                <div><label className={PP_LBL}>Preço de venda *</label><input inputMode="numeric" value={f.price} onChange={(e) => { const { display } = handleMoeda(e); set("price", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
+                <div><label className={PP_LBL}>{f.vendaPorPeso ? "Preço por kg *" : "Preço de venda *"}</label><input inputMode="numeric" value={f.price} onChange={(e) => { const { display } = handleMoeda(e); set("price", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
               </div>
               <div className="mt-3"><label className={PP_LBL}>Categoria *</label>
                 {categoriasAtivas.length === 0 ? <p className="rounded-xl border border-[rgba(243, 133, 37,0.3)] bg-[rgba(243, 133, 37,0.06)] px-3 py-2 text-xs font-semibold text-[#F38525]">Nenhuma categoria ativa. Cadastre em Gestão › Categorias.</p>
@@ -23392,6 +23393,15 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
 
           {/* ══ ABA COMERCIAL & ESTOQUE ══ */}
           {aba === "comercial" && (<>
+            {secao("⚖️", "Venda por peso (balança)", "Para comida por quilo: o caixa pesa o prato na balança e o sistema cobra o peso × o preço por kg.", <>
+              {linha("Vendido por peso", f.vendaPorPeso, () => {
+                const liga = !f.vendaPorPeso;
+                set("vendaPorPeso", liga);
+                // A nota sai em KG: preenche a unidade comercial se ainda estiver vazia.
+                if (liga && !fis.unidadeComercial) setF2("unidadeComercial", "KG - Quilograma");
+              })}
+              {f.vendaPorPeso && <p className="mt-2 text-[12px] text-[var(--pp-text-muted)]">O preço de venda passa a ser o <b className="font-semibold text-[var(--pp-text)]">preço por kg</b>. O peso vem sempre da balança, nunca digitado.</p>}
+            </>)}
             {secao("🏷️", "Custo e promoção", "Opcional. Com o custo informado, a margem é calculada sozinha.", <>
               <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                 <div><label className={PP_LBL}>Custo</label><input inputMode="numeric" value={f.cost} onChange={(e) => { const { display } = handleMoeda(e); set("cost", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>

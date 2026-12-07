@@ -105,6 +105,8 @@ export function agruparItensPorSetorCadastro(itens = [], ctx = {}) {
   const semSetor = [];
 
   itens.forEach((it, idx) => {
+    // Prato pesado na balança (comida por quilo) já saiu do buffet: não vai para a produção.
+    if (it?.unidade === "kg") return;
     const r = resolverImpressoraDoItem(it, ctx);
     if (!r.setorId || !r.setor) {
       semSetor.push({ ...it, _idx: idx });

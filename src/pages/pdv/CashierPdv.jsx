@@ -7,6 +7,7 @@ import PdvStatsBar from "./PdvStatsBar";
 import PdvMobileNav from "./PdvMobileNav";
 import PdvMesaDetail from "./PdvMesaDetail";
 import PdvVendaCentro from "./PdvVendaCentro";
+import PdvPesarPrato from "./PdvPesarPrato";
 import PdvVendaResumo from "./PdvVendaResumo";
 import PdvReceberPagamento from "./PdvReceberPagamento";
 import PdvPreContaModal from "./PdvPreContaModal";
@@ -61,6 +62,8 @@ import {
   formaPermiteTroco,
   formatCurrency,
   itemDeProduto,
+  itemPorPeso,
+  produtoPorPeso,
   nomeClienteDe,
   normalizarBusca,
   numeroMesaDe,
@@ -746,6 +749,8 @@ export default function CashierPdv({
     && recebidoEfetivo + 0.001 >= totalCobrar;
 
   const produtosBloqueados = !!(contaSel && bloqueioProdutos[contaSel.key]);
+  // Loja com comida por quilo (produto marcado "Vendido por peso"): mostra o "Pesar prato".
+  const temProdutoPorPeso = useMemo(() => (products || []).some((p) => p.active !== false && produtoPorPeso(p)), [products]);
 
   // Chamados de mesa (migration 044) pendentes desta loja — base do estado
   // "chamando garçom" da seção 3.3 da V3. Tempo real quando o supabase
@@ -1990,6 +1995,12 @@ export default function CashierPdv({
     const pedido = orders.find((o) => o.id === orderId);
     if (!pedido) return false;
     const itens = [...(pedido.items || [])];
+    // Peso vem só da balança: item pesado não muda de quantidade à mão (remove e pesa de novo).
+    // (o "−" também não remove: a remoção é pelo botão de lixeira/Del, com as regras de cancelamento.)
+    if (itemPorPeso(itens[index])) {
+      notify("error", "O peso vem da balança e não pode ser alterado. Remova o item e pese o prato de novo.");
+      return false;
+    }
     if (novaQtd <= 0) {
       itens.splice(index, 1);
     } else {
@@ -2070,7 +2081,10 @@ export default function CashierPdv({
     }
     const comandaInformada = String(opts.comanda || "").trim().toUpperCase();
     const querPontuar = !!opts.pontuar;
-    const novo = itemDeProduto(produto, opts.quantidade);
+    const novo = itemDeProduto(produto, opts.quantidade, opts.pesagem);
+    // Prato pesado nunca se soma a outro: cada pesagem é uma linha (conferência e nota).
+    const acharIgual = (itens) => itemPorPeso(novo) ? -1
+      : itens.findIndex((it) => !itemPorPeso(it) && it.name === novo.name && Number(it.price) === Number(novo.price) && !it.observation);
 
     setAcaoProcessando(true);
     try {
@@ -2083,7 +2097,7 @@ export default function CashierPdv({
         const pedidoComanda = pedidosSel.find((o) => String(o.command || "").toUpperCase() === comandaInformada);
         if (pedidoComanda) {
           const itens = [...(pedidoComanda.items || [])];
-          const mesmo = itens.findIndex((it) => it.name === novo.name && Number(it.price) === Number(novo.price) && !it.observation);
+          const mesmo = acharIgual(itens);
           if (mesmo >= 0) {
             itens[mesmo] = { ...itens[mesmo], quantity: (Number(itens[mesmo].quantity) || 0) + (Number(novo.quantity) || 1) };
           } else {
@@ -2110,7 +2124,7 @@ export default function CashierPdv({
         }
         const alvo = [...pedidosSel].sort((a, b) => new Date(b.createdAtISO || 0) - new Date(a.createdAtISO || 0))[0];
         const itens = [...(alvo.items || [])];
-        const mesmo = itens.findIndex((it) => it.name === novo.name && Number(it.price) === Number(novo.price) && !it.observation);
+        const mesmo = acharIgual(itens);
         if (mesmo >= 0) {
           itens[mesmo] = { ...itens[mesmo], quantity: (Number(itens[mesmo].quantity) || 0) + (Number(novo.quantity) || 1) };
         } else {
@@ -2325,6 +2339,8 @@ export default function CashierPdv({
       // F1–F12 nunca abrem menu/ajuda do navegador enquanto o PDV está em foco (seção 6),
       // mesmo quando um diálogo modal está aberto e a tecla em si não faz nada aqui.
       if (combinacao && atalhoBloqueiaPadraoDoNavegador(combinacao)) e.preventDefault();
+      // Ctrl+B (Pesar prato): o Firefox abriria a barra de favoritos.
+      if (combinacao === "ctrl+b") e.preventDefault();
       if (paletaAberta || ajusteModal) return;
       if (combinacao === "F1") {
         setAjudaAberta((a) => !a);
@@ -2502,6 +2518,10 @@ export default function CashierPdv({
       case "ctrl+g":
         acoesPdv.abrirGaveta();
         break;
+      // Ctrl+B: pesar o prato na balança e lançar na conta aberta (comida por quilo).
+      case "ctrl+b":
+        acoesPdv.pesarPrato();
+        break;
       default:
         break;
     }
@@ -2529,6 +2549,12 @@ export default function CashierPdv({
   // de fazer a mesma coisa com comportamentos diferentes.
   const acoesPdv = {
     incluirProduto: () => setModal("incluir"),
+    pesarPrato: () => {
+      if (!temProdutoPorPeso) { notify("error", "Nenhum produto está marcado como \"Vendido por peso\" no cadastro."); return; }
+      if (!contaSel || contaSel.multiPagamento) { notify("error", "Abra a comanda do cliente (leia o QR do cartão) antes de pesar o prato."); return; }
+      if (produtosBloqueados) { notify("error", "Esta conta já tem comprovante emitido. Abra a comanda do cliente para pesar um prato novo."); return; }
+      setModal("pesar");
+    },
     consultarPreco: () => setModal("consultaPreco"),
     buscar: () => document.getElementById("pdv-busca-global")?.focus(),
     transferir: () => setModal("transferir"),
@@ -2741,6 +2767,7 @@ export default function CashierPdv({
                 enderecoEntrega={enderecoEmLinha(enderecoDoPedido)}
                 onEditarCliente={!contaSel?.multiPagamento ? () => setModal("cliente") : undefined}
                 onIncluirProduto={!contaSel?.multiPagamento ? () => setModal("incluir") : undefined}
+                onPesar={temProdutoPorPeso && !contaSel?.multiPagamento ? acoesPdv.pesarPrato : undefined}
                 onAlterarQtd={contaSel?.multiPagamento ? undefined : alterarQtdItem}
                 onRemoverItem={contaSel?.multiPagamento ? undefined : removerItem}
                 itemFocoKey={itemFocoKey}
@@ -2925,6 +2952,16 @@ export default function CashierPdv({
 
       {modal === "consultaPreco" && (
         <PdvConsultaPreco products={products} onFechar={() => setModal(null)} />
+      )}
+      {modal === "pesar" && contaSel && (
+        <PdvPesarPrato
+          products={products}
+          lojaId={lojaInfo?.id}
+          contaTitulo={contaSel.mesa || "Conta"}
+          processando={acaoProcessando}
+          onLancar={(produto, prato) => incluirProduto(produto, { pesagem: prato })}
+          onFechar={() => setModal(null)}
+        />
       )}
       {modal === "incluir" && (
         <ModalIncluirProduto

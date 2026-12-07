@@ -18,15 +18,41 @@ export function categoriaDaConta(c) {
   return "balcao";
 }
 
-/** Item de pedido a partir de um produto do catálogo — usado ao incluir produto numa conta e na Nova venda. */
-export function itemDeProduto(produto, quantidade = 1) {
+/** Produto marcado no cadastro como "Vendido por peso" (balança). */
+export function produtoPorPeso(produto) {
+  return produto?.operacao?.vendaPorPeso === true;
+}
+
+/** Item lançado pela balança (quantidade em kg). */
+export function itemPorPeso(item) {
+  return item?.unidade === "kg";
+}
+
+/** Quantidade para mostrar: "0,642 kg" no item pesado, "2x" nos demais. */
+export function rotuloQuantidade(item) {
+  if (itemPorPeso(item)) {
+    return `${(Number(item.quantity) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} kg`;
+  }
+  return `${item?.quantity ?? 0}x`;
+}
+
+/**
+ * Item de pedido a partir de um produto do catálogo — usado ao incluir produto numa conta e na Nova venda.
+ * Produto vendido por peso + `pesagem` (leitura da balança): quantidade = kg líquidos (3 casas) e
+ * preço = preço por kg; `pesagem` guarda peso bruto e tara daquela leitura, para conferência.
+ */
+export function itemDeProduto(produto, quantidade = 1, pesagem = null) {
   const preco = produto.precoPromocional != null ? Number(produto.precoPromocional) : Number(produto.price) || 0;
   // productId (aditivo): vínculo com o cadastro, base da nota fiscal.
   const productId = produtoIdDoItem({ productId: produto.id });
+  const porPeso = produtoPorPeso(produto) && pesagem;
   return {
     ...(productId != null ? { productId } : {}),
     name: produto.name,
-    quantity: Math.max(1, Math.floor(Number(quantidade) || 1)),
+    quantity: porPeso
+      ? Math.round(Number(pesagem.pesoLiquidoKg) * 1000) / 1000
+      : Math.max(1, Math.floor(Number(quantidade) || 1)),
+    ...(porPeso ? { unidade: "kg", pesagem: { brutoKg: pesagem.pesoBrutoKg, taraKg: pesagem.taraKg, lidoEm: new Date().toISOString() } } : {}),
     price: preco,
     selectedIngredients: [...(produto.ingredients || [])],
     removedIngredients: [],
@@ -54,7 +80,8 @@ export function lerConfigTaxaServico(lojaId) {
 }
 
 export function orderTotal(order) {
-  return (order?.items || []).reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.quantity) || 0), 0);
+  // Cada item no centavo (como a nota fiscal): item pesado dá 0,642 kg × 79,90 = 51,2958 → 51,30.
+  return (order?.items || []).reduce((sum, item) => sum + Math.round((Number(item.price) || 0) * (Number(item.quantity) || 0) * 100) / 100, 0);
 }
 
 /**

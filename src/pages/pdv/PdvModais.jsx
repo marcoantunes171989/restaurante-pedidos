@@ -599,9 +599,11 @@ export function ModalObservacoes({ mesa, obsItens = [], valorInicial = "", onSal
 }
 
 /** Controles de quantidade / remoção — compactos no desktop, confortáveis no toque. */
-export function ControlesItem({ quantity, onMenos, onMais, onRemover, desabilitado }) {
+export function ControlesItem({ quantity, onMenos, onMais, onRemover, desabilitado, semQuantidade = false }) {
   return (
     <div className="mt-1.5 flex items-center gap-1">
+      {/* Item pesado na balança: o peso não se altera à mão (só remove e pesa de novo). */}
+      {!semQuantidade && (<>
       <button
         type="button"
         disabled={desabilitado}
@@ -621,6 +623,7 @@ export function ControlesItem({ quantity, onMenos, onMais, onRemover, desabilita
       >
         <Plus size={13} aria-hidden="true" />
       </button>
+      </>)}
       <button
         type="button"
         disabled={desabilitado}
