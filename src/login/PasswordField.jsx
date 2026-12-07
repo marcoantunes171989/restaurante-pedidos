@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { IconLock, IconEyeOpen, IconEyeClosed } from "./icons";
 
-const FIELD_CLS = "box-border min-h-[44px] w-full rounded-[11px] border bg-[var(--login-surface)] py-2.5 pl-10 pr-11 text-[15px] text-[var(--login-text-primary)] caret-[var(--login-primary)] outline-none transition placeholder:text-[var(--login-text-secondary)]/60";
+const FIELD_CLS = "box-border min-h-[48px] w-full rounded-xl border bg-[var(--login-surface)] py-3 pl-10 pr-12 text-[16px] text-[var(--login-text-primary)] caret-[var(--login-primary)] outline-none transition placeholder:text-[var(--login-text-secondary)]/60";
 
 // ════════════════════════════════════════════════════════════
 //  Campo de senha — label, ícone neutro, alternância mostrar/ocultar
@@ -33,14 +33,14 @@ export default function PasswordField({ id, label, value, onChange, onBlur, erro
           placeholder="••••••••"
           aria-invalid={invalido}
           aria-describedby={invalido ? describedById : undefined}
-          className={`${FIELD_CLS} ${invalido ? "border-[var(--login-error)] focus:border-[var(--login-error)] focus:shadow-[0_0_0_3px_rgba(180,35,77,0.12)]" : "border-[var(--login-border)] focus:border-[#C9C3B9] focus:shadow-[0_0_0_3px_rgba(45,52,54,0.05)]"}`}
+          className={`${FIELD_CLS} ${invalido ? "border-[var(--login-error)] focus:border-[var(--login-error)] focus:shadow-[0_0_0_3px_rgba(180,35,77,0.12)]" : "border-[var(--login-border)] focus:border-[#012E46]/45 focus:shadow-[0_0_0_4px_rgba(1,46,70,0.08)]"}`}
         />
         <button
           type="button"
           onClick={() => setVisivel((v) => !v)}
           aria-label={visivel ? "Ocultar senha" : "Mostrar senha"}
           title={visivel ? "Ocultar senha" : "Mostrar senha"}
-          className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--login-text-secondary)] transition hover:bg-[var(--login-surface-secondary)] hover:text-[var(--login-text-primary)]"
+          className="absolute right-1.5 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--login-text-secondary)] transition hover:bg-[var(--login-surface-secondary)] hover:text-[var(--login-text-primary)]"
         >
           {visivel ? <IconEyeClosed /> : <IconEyeOpen />}
         </button>

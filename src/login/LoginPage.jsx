@@ -28,6 +28,25 @@ export default function LoginPage({ loginForm, setLoginForm, login, message, dbR
   // mais no mesmo objeto que já existia.
   const [empresa, setEmpresa] = useState(() => lerEmpresaLembrada());
 
+  // Tela de login TRAVADA (sem arrastar, sem efeito elástico e sem zoom),
+  // só enquanto ela está aberta — o resto do sistema não muda. O iOS ignora
+  // "user-scalable=no" do viewport, por isso o gesto de pinça é barrado aqui.
+  useEffect(() => {
+    const html = document.documentElement;
+    html.classList.add("pp-login-travada");
+    const bloquearGesto = (e) => e.preventDefault();
+    const bloquearPinca = (e) => { if (e.touches && e.touches.length > 1) e.preventDefault(); };
+    document.addEventListener("gesturestart", bloquearGesto, { passive: false });
+    document.addEventListener("gesturechange", bloquearGesto, { passive: false });
+    document.addEventListener("touchmove", bloquearPinca, { passive: false });
+    return () => {
+      html.classList.remove("pp-login-travada");
+      document.removeEventListener("gesturestart", bloquearGesto);
+      document.removeEventListener("gesturechange", bloquearGesto);
+      document.removeEventListener("touchmove", bloquearPinca);
+    };
+  }, []);
+
   useEffect(() => {
     if (empresa && loginForm.empresaId !== empresa.id) {
       setLoginForm((f) => ({ ...f, empresaId: empresa.id }));
@@ -75,15 +94,19 @@ export default function LoginPage({ loginForm, setLoginForm, login, message, dbR
     // .tema-claro-area` só casa quando estão em elementos diferentes.
     <div data-theme="light">
       <div
-        className="pp-login-shell tema-claro-area pp-brand-manrope relative flex min-h-dvh w-full items-stretch overflow-x-hidden text-[var(--login-text-primary)]"
+        className="pp-login-shell tema-claro-area pp-brand-manrope relative flex h-dvh w-full items-stretch overflow-hidden text-[var(--login-text-primary)]"
         style={{ fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif", backgroundColor: "var(--login-background)", boxSizing: "border-box", margin: 0 }}
       >
         <LoginBrandPanel />
 
         <main
-          className="relative z-10 flex min-h-dvh w-full flex-1 flex-col items-center justify-center overflow-y-auto bg-[#FBFCFC] px-[clamp(1.25rem,5vw,4rem)]"
+          className="pp-login-main relative z-10 flex h-dvh w-full flex-1 flex-col items-center overflow-y-auto overscroll-contain bg-white px-[clamp(1.25rem,5vw,4rem)] md:bg-[#F6F8F9]"
           style={{ paddingTop: "calc(env(safe-area-inset-top) + clamp(0.75rem, 2vh, 1.5rem))", paddingBottom: "calc(env(safe-area-inset-bottom) + clamp(1rem, 2.5vh, 2rem))" }}
         >
+          {/* Espaçadores flexíveis: centralizam o conteúdo na altura disponível
+              e, se a tela for baixa demais (celular deitado), o conteúdo
+              rola por dentro sem mover a página. */}
+          <div aria-hidden="true" className="flex-1" />
           <AvisoManutencaoLogin status={statusSistema} />
           {(empresa || pularEtapaDeEmpresa)
             ? (
@@ -99,9 +122,10 @@ export default function LoginPage({ loginForm, setLoginForm, login, message, dbR
               />
             )
             : <LoginEmpresaStep onIdentificada={handleEmpresaIdentificada} />}
-          <div className="w-full max-w-[390px]">
+          <div className="w-full max-w-[420px]">
             <LoginFooter onVoltar={voltarAoSite} />
           </div>
+          <div aria-hidden="true" className="flex-1" />
         </main>
       </div>
 

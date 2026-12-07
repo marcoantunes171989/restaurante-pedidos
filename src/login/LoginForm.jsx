@@ -11,8 +11,8 @@ import { biometriaDisponivel, lerCredencialBiometrica, confirmarBiometria } from
 
 // Campos mais enxutos (elegantes) e com FOCO NEUTRO (sem borda/anel colorido) —
 // visual gourmet: no foco só um leve escurecer da borda + sombra neutra suave.
-const CAMPO_CLS = "box-border min-h-[44px] w-full rounded-[11px] border bg-[var(--login-surface)] py-2.5 pl-10 pr-4 text-[15px] text-[var(--login-text-primary)] caret-[var(--login-primary)] outline-none transition placeholder:text-[var(--login-text-secondary)]/60";
-const FOCO_NEUTRO = "focus:border-[#C9C3B9] focus:shadow-[0_0_0_3px_rgba(45,52,54,0.05)]";
+const CAMPO_CLS = "box-border min-h-[48px] w-full rounded-xl border bg-[var(--login-surface)] py-3 pl-10 pr-4 text-[16px] text-[var(--login-text-primary)] caret-[var(--login-primary)] outline-none transition placeholder:text-[var(--login-text-secondary)]/60";
+const FOCO_NEUTRO = "focus:border-[#012E46]/45 focus:shadow-[0_0_0_4px_rgba(1,46,70,0.08)]";
 
 // ════════════════════════════════════════════════════════════
 //  Formulário de autenticação — único ponto de cor forte é o botão
@@ -97,17 +97,17 @@ export default function LoginForm({ loginForm, setLoginForm, login, message, dbR
   }
 
   return (
-    <div className="pp-anim-up relative w-full max-w-[390px] shrink-0">
+    <div className="pp-anim-up pp-login-card relative w-full max-w-[420px] shrink-0 md:rounded-[24px] md:border md:border-[#E3E8EB] md:bg-white md:px-9 md:py-8 md:shadow-[0_1px_2px_rgba(1,46,70,0.04),0_24px_64px_rgba(1,46,70,0.09)]">
       <form
         onSubmit={handleSubmit}
         autoComplete="off"
         noValidate
-        className="relative flex flex-col gap-3.5 bg-transparent p-1 sm:p-2"
+        className="pp-login-form relative flex flex-col gap-4 bg-transparent"
       >
         <div className="mb-2 text-left">
-          <div className="mb-8 flex h-11 items-center md:hidden"><LogoPP size={42} /></div>
+          <div className="pp-login-logo-mobile mb-5 flex h-11 items-center md:hidden"><LogoPP size={42} /></div>
           <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F38525]">Área administrativa</span>
-          <h1 className="font-display mt-2 text-[1.65rem] font-extrabold tracking-[-0.025em] text-[#012E46]">
+          <h1 className="font-display mt-2 text-[clamp(1.45rem,5.6vw,1.75rem)] font-extrabold leading-tight tracking-[-0.025em] text-[#012E46]">
             {(() => {
               // "Prime" em laranja (só nesta tela) — mantém o resto no grafite.
               const t = FORM.titulo;
@@ -115,7 +115,7 @@ export default function LoginForm({ loginForm, setLoginForm, login, message, dbR
               return i === -1 ? t : <>{t.slice(0, i)}<span className="text-[#F38525]">{t.slice(i)}</span></>;
             })()}
           </h1>
-          <p className="mt-2 text-sm leading-6 text-[var(--login-text-secondary)]">{FORM.subtitulo}</p>
+          <p className="pp-login-subtitulo mt-2 text-sm leading-6 text-[var(--login-text-secondary)]">{FORM.subtitulo}</p>
         </div>
 
         {/* Empresa identificada na etapa anterior (CNPJ/CPF, ver LoginEmpresaStep)
@@ -193,33 +193,34 @@ export default function LoginForm({ loginForm, setLoginForm, login, message, dbR
             </button>
           }
         />
-        <p id="login-aviso-senha" aria-hidden={!avisoSenha}
-          className={`-mt-2.5 min-h-[36px] rounded-xl border p-2.5 text-xs transition-opacity duration-150 ${avisoSenha ? "border-[var(--login-border)] bg-[var(--login-surface-secondary)] text-[var(--login-text-secondary)] opacity-100" : "border-transparent bg-transparent opacity-0"}`}>
-          {FORM.avisoSenha}
-        </p>
+        {avisoSenha && (
+          <p id="login-aviso-senha" className="pp-anim-up -mt-2 rounded-xl border border-[var(--login-border)] bg-[var(--login-surface-secondary)] p-2.5 text-xs leading-5 text-[var(--login-text-secondary)]">
+            {FORM.avisoSenha}
+          </p>
+        )}
 
         {/* "Lembrar" — salva usuário/senha neste dispositivo (ver lembrarLogin.js).
             Some junto com a desmarcação: ao desmarcar e enviar, o que já
             estava salvo é apagado (handleSubmit). */}
-        <label htmlFor="login-lembrar" className="-mt-1 flex cursor-pointer select-none items-center gap-2 text-[13px] font-semibold text-[var(--login-text-secondary)]">
+        <label htmlFor="login-lembrar" className="-my-1 flex min-h-[40px] cursor-pointer select-none items-center gap-2.5 text-[13px] font-semibold text-[var(--login-text-secondary)]">
           <input
             id="login-lembrar" type="checkbox" checked={lembrar}
             onChange={(e) => setLembrar(e.target.checked)}
             className="h-4 w-4 shrink-0 rounded border-[var(--login-border)] text-[var(--login-primary)] accent-[var(--login-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--login-primary)]"
           />
-          Lembrar meu usuário e senha neste dispositivo
+          Lembrar meu acesso neste aparelho
         </label>
 
         <LoginAlert id="login-mensagem" message={message} />
 
         <button type="submit" disabled={entrando}
-          className="mt-1 flex h-[46px] w-full items-center justify-center gap-2 rounded-[11px] btn-petroleo px-5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(1,46,70,0.16)] transition duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--login-primary)] active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:translate-y-0">
+          className="flex h-[50px] w-full items-center justify-center gap-2 rounded-xl btn-petroleo px-5 text-[15px] font-semibold tracking-[0.01em] text-white shadow-[0_10px_24px_rgba(1,46,70,0.18)] transition duration-200 hover:-translate-y-0.5 active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--login-primary)] active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:translate-y-0">
           {entrando ? <><IconSpinner /> {FORM.botaoEntrando}</> : FORM.botaoEntrar}
         </button>
 
         {biometriaPronta && (
           <button type="button" onClick={entrarComBiometria} disabled={entrando || autenticandoBiometria}
-            className="flex h-[44px] w-full items-center justify-center gap-2 rounded-[11px] border border-[#012E46]/15 bg-white text-sm font-semibold text-[#012E46] transition hover:border-[#012E46]/30 hover:bg-[#F7F9FA] disabled:cursor-not-allowed disabled:opacity-70">
+            className="flex h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-[#012E46]/15 bg-white text-sm font-semibold text-[#012E46] transition hover:border-[#012E46]/30 hover:bg-[#F7F9FA] disabled:cursor-not-allowed disabled:opacity-70">
             <Fingerprint size={17} aria-hidden="true" /> {autenticandoBiometria ? "Confirmando…" : "Entrar com biometria"}
           </button>
         )}
@@ -227,13 +228,13 @@ export default function LoginForm({ loginForm, setLoginForm, login, message, dbR
 
       {onQrClick && (
         <>
-          <div className="my-3.5 flex items-center gap-3">
+          <div className="my-4 flex items-center gap-3">
             <span className="h-px flex-1 bg-[var(--login-border)]" />
             <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--login-text-secondary)]">ou</span>
             <span className="h-px flex-1 bg-[var(--login-border)]" />
           </div>
           <button type="button" onClick={onQrClick}
-            className="flex h-[44px] w-full items-center justify-center gap-2 rounded-[11px] border border-[#012E46]/15 bg-white text-sm font-semibold text-[#012E46] transition hover:border-[#012E46]/30 hover:bg-[#F7F9FA]">
+            className="flex h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-[#012E46]/15 bg-white text-sm font-semibold text-[#012E46] transition hover:border-[#012E46]/30 hover:bg-[#F7F9FA]">
             <IconQr /> {FORM.botaoQr}
           </button>
         </>

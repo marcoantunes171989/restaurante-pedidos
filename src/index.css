@@ -904,6 +904,50 @@ a[class~="bg-[#012E46]"] > *,
 [data-theme="light"] .pp-login-shell.tema-claro-area {
   background-color: #FFFFFF !important;
 }
+/* Tela de LOGIN travada (classe colocada por LoginPage só enquanto ela está
+   aberta): a página não arrasta, não tem efeito elástico (iOS/Android) e não
+   dá zoom com toque duplo. Se a tela for baixa demais (celular deitado), só a
+   coluna do formulário rola por dentro (.pp-login-main), sem mover a página. */
+html.pp-login-travada,
+html.pp-login-travada body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+html.pp-login-travada #root { height: 100%; }
+html.pp-login-travada .pp-login-shell { touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+html.pp-login-travada .pp-login-main { -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+html.pp-login-travada .pp-login-main::-webkit-scrollbar { display: none; }
+/* Celular baixo (ex.: 360×640) ou deitado: compacta para caber sem rolar —
+   esconde o logo repetido e a frase de apoio, aperta os espaços. */
+@media (max-width: 767px) and (max-height: 760px) {
+  .pp-login-shell .pp-login-logo-mobile { display: none; }
+  .pp-login-shell .pp-login-subtitulo { display: none; }
+  .pp-login-shell .pp-login-form { gap: 0.75rem; }
+}
+/* Notebook/tablet deitado com pouca altura (ex.: 1366×768): cartão mais
+   enxuto para caber inteiro, com o rodapé visível. */
+@media (min-width: 768px) and (max-height: 860px) {
+  .pp-login-shell .pp-login-subtitulo { display: none; }
+  .pp-login-shell .pp-login-card { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+  .pp-login-shell .pp-login-form { gap: 0.8rem; }
+}
+/* Celular DEITADO (tela larga e muito baixa): o painel azul some e o
+   formulário usa a largura toda, sem cartão. */
+@media (max-height: 500px) {
+  .pp-login-shell .pp-login-brand { display: none !important; }
+  .pp-login-shell .pp-login-main { background-color: #FFFFFF; }
+  .pp-login-shell .pp-login-card { border: 0; box-shadow: none; padding: 0.75rem 0; background: transparent; }
+  .pp-login-shell .pp-login-subtitulo,
+  .pp-login-shell .pp-login-logo-mobile { display: none; }
+  .pp-login-shell .pp-login-form { gap: 0.75rem; }
+}
+@media (max-width: 767px) and (max-height: 600px) {
+  .pp-login-shell .pp-login-form > div:first-of-type { margin-bottom: 0; }
+}
 /* Padrão "superfícies brancas" (skill superficies-brancas-admin): as caixinhas/
    tiles/chips/itens internos do admin que usam o off-white da paleta (--pp-bg)
    passam a BRANCO, para não destoarem do fundo branco — a separação fica na

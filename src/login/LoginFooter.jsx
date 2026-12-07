@@ -9,7 +9,7 @@ import { FORM } from "./content";
 // ════════════════════════════════════════════════════════════
 export default function LoginFooter({ onVoltar }) {
   return (
-    <div className="mt-5 flex flex-col items-center gap-2.5 text-center">
+    <div className="mt-4 flex flex-col items-center gap-2.5 pb-1 text-center">
       <p className="flex items-center justify-center gap-1.5 text-[11px] text-[var(--login-text-secondary)]">
         <IconShield /> {FORM.seguranca}
       </p>

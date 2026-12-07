@@ -15,11 +15,9 @@ export default function LoginAlert({ id, message }) {
       role="alert"
       aria-live="polite"
       aria-hidden={!ativo}
-      className={`flex min-h-[44px] items-start gap-2 rounded-xl border p-3 text-sm transition-opacity duration-200 ${
-        ativo
-          ? `opacity-100 ${erro ? "border-[var(--login-error)]/25 bg-[var(--login-error-soft)]" : "border-[var(--login-success)]/25 bg-[var(--pp-success-soft)]"}`
-          : "border-transparent bg-transparent opacity-0"
-      }`}
+      className={ativo
+        ? `pp-anim-up flex items-start gap-2 rounded-xl border p-3 text-sm ${erro ? "border-[var(--login-error)]/25 bg-[var(--login-error-soft)]" : "border-[var(--login-success)]/25 bg-[var(--pp-success-soft)]"}`
+        : "sr-only"}
     >
       {ativo && (
         <>
