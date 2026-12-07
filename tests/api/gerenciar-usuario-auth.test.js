@@ -755,3 +755,59 @@ describe("gerenciar-usuario-auth (Vercel) — criar: rollback completo quando a 
     expect(calls.some((c) => c.method === "DELETE" && c.url.startsWith(`${SUPABASE_URL}/rest/v1/tab_usuarios?id=eq.77`))).toBe(true);
   });
 });
+
+describe("gerenciar-usuario-auth (Vercel) — login por usuário (migration 298)", () => {
+  it("criar SEM e-mail: gera e-mail interno e grava o usuário", async () => {
+    const authId = "auth-uuid-interno";
+    const emailInterno = `u${OPERADOR_LOJA}.caixa2@login.pedidoprime.local`;
+    const routes = [
+      ...rotasOperador(operadorRow({ superAdmin: true })),
+      // usuário livre na empresa
+      { method: "GET", test: (url) => url.startsWith(`${SUPABASE_URL}/rest/v1/tab_usuarios?usuario=ilike.`), respond: () => ({ status: 200, body: [] }) },
+      { method: "GET", test: (url) => url.startsWith(`${SUPABASE_URL}/rest/v1/tab_usuarios?email=ilike.`), respond: () => ({ status: 200, body: [] }) },
+      { method: "GET", test: (url) => url.startsWith(`${SUPABASE_URL}/auth/v1/admin/users?`), respond: () => ({ status: 200, body: { users: [] } }) },
+      { method: "POST", test: (url) => url === `${SUPABASE_URL}/auth/v1/admin/users`, respond: () => ({ status: 200, body: { id: authId, email: emailInterno } }) },
+      { method: "POST", test: (url) => url.startsWith(`${SUPABASE_URL}/rest/v1/tab_usuarios?on_conflict=email`), respond: (_u, o) => ({ status: 201, body: [{ id: 90, ...JSON.parse(o.body)[0] }] }) },
+      { method: "POST", test: (url) => url === `${SUPABASE_URL}/rest/v1/rpc/app_definir_senha_hash`, respond: () => ({ status: 200, body: { ok: true } }) },
+      { method: "GET", test: (url) => url === `${SUPABASE_URL}/auth/v1/admin/users/${authId}`, respond: () => ({ status: 200, body: { id: authId, email: emailInterno, banned_until: null } }) },
+    ];
+    const { fn, calls } = makeFetchMock(routes);
+    vi.stubGlobal("fetch", fn);
+
+    const res = makeRes();
+    await handler(makeReq({ acao: "criar", email: "", usuario: "caixa2", senha: "senha123", nome: "Caixa 2", lojaId: OPERADOR_LOJA, perfil: "Caixa" }), res);
+
+    expect(res.statusCode).toBe(200);
+    const criacao = calls.find((c) => c.method === "POST" && c.url === `${SUPABASE_URL}/auth/v1/admin/users`);
+    expect(criacao.body.email).toBe(emailInterno);
+    const upsert = calls.find((c) => c.url.includes("on_conflict=email"));
+    expect(upsert.body[0].usuario).toBe("caixa2");
+    expect(upsert.body[0].email).toBe(emailInterno);
+  });
+
+  it("recusa usuário que já existe na mesma empresa (409) sem criar login", async () => {
+    const routes = [
+      ...rotasOperador(operadorRow({ superAdmin: true })),
+      { method: "GET", test: (url) => url.startsWith(`${SUPABASE_URL}/rest/v1/tab_usuarios?usuario=ilike.`), respond: () => ({ status: 200, body: [{ id: 5, loja_id: OPERADOR_LOJA, super_admin: false, usuario: "Caixa" }] }) },
+      { method: "GET", test: (url) => url.startsWith(`${SUPABASE_URL}/rest/v1/tab_usuarios?email=ilike.`), respond: () => ({ status: 200, body: [] }) },
+      { method: "GET", test: (url) => url.startsWith(`${SUPABASE_URL}/auth/v1/admin/users?`), respond: () => ({ status: 200, body: { users: [] } }) },
+    ];
+    const { fn, calls } = makeFetchMock(routes);
+    vi.stubGlobal("fetch", fn);
+
+    const res = makeRes();
+    await handler(makeReq({ acao: "criar", email: "novo@lojax.com", usuario: "caixa", senha: "senha123", nome: "Outro", lojaId: OPERADOR_LOJA }), res);
+
+    expect(res.statusCode).toBe(409);
+    expect(res.json().code).toBe("USUARIO_EM_USO");
+    expect(calls.some((c) => c.method === "POST" && c.url === `${SUPABASE_URL}/auth/v1/admin/users`)).toBe(false);
+  });
+
+  it("recusa usuário com espaço", async () => {
+    const { fn } = makeFetchMock([...rotasOperador(operadorRow({ superAdmin: true }))]);
+    vi.stubGlobal("fetch", fn);
+    const res = makeRes();
+    await handler(makeReq({ acao: "criar", email: "", usuario: "joao silva", senha: "senha123", lojaId: OPERADOR_LOJA }), res);
+    expect(res.statusCode).toBe(400);
+  });
+});

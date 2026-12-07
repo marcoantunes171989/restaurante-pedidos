@@ -5,7 +5,7 @@ import { mensagemPorCodigoAuth, ehErroInternoAuth } from './authMessages'
 // inválida"; credencial errada NÃO pode virar mensagem interna.
 describe('mensagemPorCodigoAuth', () => {
   it('credencial inválida → mensagem de credencial', () => {
-    expect(mensagemPorCodigoAuth('INVALID_CREDENTIALS')).toMatch(/e-mail ou senha/i)
+    expect(mensagemPorCodigoAuth('INVALID_CREDENTIALS')).toMatch(/usuário ou senha/i)
   })
   it('usuário inativo → mensagem de inativo', () => {
     expect(mensagemPorCodigoAuth('INACTIVE')).toMatch(/inativo/i)

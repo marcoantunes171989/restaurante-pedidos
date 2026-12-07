@@ -7,6 +7,7 @@
 const base = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" };
 
 export const IconMail = (p) => (<svg {...base} className="h-[18px] w-[18px]" {...p}><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m3.5 7 8.5 6 8.5-6" /></svg>);
+export const IconUser = (p) => (<svg {...base} className="h-[18px] w-[18px]" {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>);
 export const IconLock = (p) => (<svg {...base} className="h-[18px] w-[18px]" {...p}><rect x="4" y="11" width="16" height="9" rx="2.5" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>);
 export const IconEyeOpen = (p) => (<svg {...base} className="h-[18px] w-[18px]" {...p}><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>);
 export const IconEyeClosed = (p) => (<svg {...base} className="h-[18px] w-[18px]" {...p}><path d="m2 2 20 20" /><path d="M6.7 6.7C4 8.5 2 12 2 12s3.5 7 10 7c2.1 0 3.9-.6 5.3-1.6" /><path d="M9.9 4.2A11 11 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.4 3.3" /></svg>);

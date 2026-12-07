@@ -47,9 +47,9 @@ export default function BiometriaEnrollDialog() {
       if (biometriaFoiRecusada()) return;
       if (lerCredencialBiometrica()) return; // já cadastrado neste aparelho
       const lembrado = lerLoginLembrado();
-      if (!lembrado?.email || !lembrado?.password) return; // nada pra liberar com a biometria
+      if (!lembrado?.usuario || !lembrado?.password) return; // nada pra liberar com a biometria
       if (!(await biometriaDisponivel())) return;
-      setEmail(lembrado.email);
+      setEmail(lembrado.usuario); // rótulo da credencial no aparelho (o usuário de acesso)
       setVisivel(true);
     })();
   }, []);

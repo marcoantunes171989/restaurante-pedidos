@@ -36,8 +36,8 @@ export const FORM = {
   titulo: "Bem-vindo ao Pedido Prime",
   subtitulo: "Entre com suas credenciais para acessar seu ambiente de gestão.",
   fraseValorMobile: "Pedidos, cozinha, caixa e gestão conectados.",
-  labelEmail: "E-mail",
-  placeholderEmail: "seu@email.com",
+  labelUsuario: "Usuário",
+  placeholderUsuario: "seu usuário",
   labelSenha: "Senha",
   esqueciSenha: "Esqueci minha senha",
   avisoSenha: "Entre em contato com o administrador do sistema para redefinir sua senha.",
@@ -50,12 +50,6 @@ export const FORM = {
 };
 
 export const VALIDACAO = {
-  emailVazio: "Informe um e-mail válido.",
-  emailInvalido: "Informe um e-mail válido.",
+  usuarioVazio: "Informe seu usuário.",
   senhaVazia: "Digite sua senha.",
 };
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-export function emailValido(v) {
-  return EMAIL_RE.test(String(v || "").trim());
-}

@@ -2007,6 +2007,32 @@ export const SENHA_MIN_AUTH = 6
 // SELECT diretos (fallback) para que a senha nunca trafegue até o cliente.
 const USUARIO_COLS_SEM_SENHA = 'id,nome,email,perfil,ativo,ids_acesso,loja_id,cargo_id,super_admin,permissoes_acoes'
 
+/**
+ * Login por USUÁRIO (migration 298): o banco confere empresa + usuário + senha
+ * (senha_hash) e só então devolve o e-mail interno usado no Supabase Auth.
+ * Nunca revela e-mail para quem não sabe a senha. Devolve
+ * { ok:true, email } ou { ok:false, code } — code: INVALID_CREDENTIALS,
+ * USER_INACTIVE, TOO_MANY_ATTEMPTS, INVALID_INPUT, NETWORK ou SERVER_ERROR.
+ */
+export async function resolverEmailDoUsuario({ lojaId = null, usuario, senha }) {
+  try {
+    const { data, error } = await supabase.rpc('pub_login_usuario', {
+      p_loja_id: lojaId != null && lojaId !== '' ? Number(lojaId) : null,
+      p_usuario: String(usuario || '').trim(),
+      p_senha: senha != null ? String(senha) : '',
+    })
+    if (error) {
+      const msg = String(error.message || '').toLowerCase()
+      return { ok: false, code: /fetch|network|timeout|offline/.test(msg) ? 'NETWORK' : 'SERVER_ERROR' }
+    }
+    if (data?.ok && data.email) return { ok: true, email: String(data.email).trim().toLowerCase() }
+    return { ok: false, code: data?.code || 'INVALID_CREDENTIALS' }
+  } catch (e) {
+    const msg = String(e?.message || '').toLowerCase()
+    return { ok: false, code: /fetch|network|timeout|offline/.test(msg) ? 'NETWORK' : 'SERVER_ERROR' }
+  }
+}
+
 export async function loginSupabaseAuth(email, senha) {
   try {
     const { data, error } = await supabase.auth.signInWithPassword({
@@ -2357,7 +2383,7 @@ export async function fetchUsuarioPorEmail(email) {
  * Tenta a rota Vercel e, se indisponível, a Edge Function.
  */
 export async function gerenciarUsuarioAuth({
-  acao, email, senha, nome, lojaId, emailAnterior,
+  acao, email, usuario, senha, nome, lojaId, emailAnterior,
   perfil, cargoId, ativo, idsAcesso, permissoesAcoes, usuarioId,
   persistirPerfil = true,
 }) {
@@ -2368,6 +2394,7 @@ export async function gerenciarUsuarioAuth({
   const payload = {
     acao,
     email: (email || '').trim().toLowerCase(),
+    ...(usuario != null && String(usuario).trim() ? { usuario: String(usuario).trim() } : {}),
     senha: senha != null ? String(senha) : '',
     nome: nome || '',
     lojaId: lojaId ?? null,
@@ -2496,6 +2523,7 @@ export function mapUsuarioDb(r) {
     id: r.id,
     name: r.nome,
     email: r.email,
+    usuario: r.usuario ?? null,
     // Fase 7.2: a senha NUNCA é trazida para o estado do app. As RPCs/API
     // deixaram de retorná-la; leituras diretas também não a expõem.
     role: r.perfil,
@@ -3774,6 +3802,7 @@ function dbParaUsuario(r) {
     id:        r.id,
     name:      r.nome,
     email:     r.email,
+    usuario:   r.usuario ?? null,
     // Fase 7.2: senha NÃO é mapeada para o estado do app.
     role:      r.perfil,
     active:    r.ativo,

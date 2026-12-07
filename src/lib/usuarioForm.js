@@ -15,6 +15,24 @@ export const normalizarEmail = (v) => String(v ?? "").trim().toLowerCase();
 const RE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const emailValido = (v) => RE_EMAIL.test(normalizarEmail(v));
 
+// Login por usuário (migration 298): nome de acesso único POR EMPRESA,
+// sem espaços. Mesma regra do servidor (api/gerenciar-usuario-auth.js).
+export const normalizarUsuario = (v) => String(v ?? "").trim();
+const RE_USUARIO = /^[A-Za-z0-9._+-]{2,40}$/;
+export const usuarioValido = (v) => RE_USUARIO.test(normalizarUsuario(v));
+
+// E-mail INTERNO gerado quando o cadastro vem sem e-mail — não é mostrado.
+export const DOMINIO_EMAIL_INTERNO = "login.pedidoprime.local";
+export const ehEmailInterno = (v) => normalizarEmail(v).endsWith(`@${DOMINIO_EMAIL_INTERNO}`);
+export const emailVisivel = (v) => (ehEmailInterno(v) ? "" : String(v || ""));
+
+// Sugestão de usuário a partir do nome ("Maria Souza" → "maria"): primeiro
+// nome, minúsculo, sem acento. Só sugestão — a pessoa pode trocar.
+export function sugerirUsuario(nome) {
+  const primeiro = String(nome || "").trim().split(/\s+/)[0] || "";
+  return primeiro.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 40);
+}
+
 /**
  * Valida o formulário de usuário conforme o modo ("novo" | "editar").
  * Retorna { valido, erros: { campo: mensagem } }.
@@ -29,9 +47,13 @@ export function validarUsuarioForm(dados = {}, opcoes = {}) {
   const nome = normalizarNome(dados.nome);
   if (nome.length < 2) erros.nome = "Informe o nome do usuário.";
 
+  const usuario = normalizarUsuario(dados.usuario);
+  if (!usuario) erros.usuario = "Informe o usuário de acesso.";
+  else if (!usuarioValido(usuario)) erros.usuario = "Use de 2 a 40 letras, números, ponto, hífen ou sublinhado (sem espaços).";
+
+  // E-mail é opcional (contato); se preenchido, precisa ser válido.
   const email = normalizarEmail(dados.email);
-  if (!email) erros.email = "Informe o e-mail de acesso.";
-  else if (!emailValido(email)) erros.email = "E-mail inválido. Ex.: usuario@empresa.com";
+  if (email && !emailValido(email)) erros.email = "E-mail inválido. Ex.: usuario@empresa.com";
 
   if (exigeEmpresa && (dados.lojaId == null || dados.lojaId === "")) {
     erros.lojaId = "Selecione a empresa do usuário.";
@@ -156,6 +178,9 @@ export function mensagemErroUsuario(code, fallback) {
   switch (String(code || "").toUpperCase()) {
     case "DUPLICATE":
       return "Este e-mail já está vinculado a outro usuário.";
+    case "USUARIO_EM_USO":
+    case "DUPLICATE_USUARIO":
+      return "Este usuário já existe nesta empresa. Escolha outro nome de acesso.";
     case "INVALID_INPUT":
       return "Dados inválidos. Revise os campos e tente novamente.";
     case "FORBIDDEN":

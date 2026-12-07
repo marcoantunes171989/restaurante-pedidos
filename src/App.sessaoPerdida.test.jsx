@@ -38,6 +38,8 @@ const fake = vi.hoisted(() => {
     if (nome === "pub_identificar_empresa_login") {
       return { data: [{ id: USUARIO.loja_id, nome: "Empresa Teste", prefixo: "TST", logo_url: null, ativo: true, licenca_bloqueada: false }], error: null };
     }
+    // Login por usuário (migration 298): RPC pública que devolve o e-mail interno.
+    if (nome === "pub_login_usuario") return { data: { ok: true, email: EMAIL }, error: null };
     if (!estado.sessao) return { data: null, error: { message: "permission denied", code: "42501" } };
     if (nome === "app_usuario_sessao" || nome === "app_listar_usuarios") {
       return { data: [{ ...USUARIO, ativo: estado.usuarioAtivo }], error: null };
@@ -91,7 +93,7 @@ let root;
 async function avancar(ms) {
   await act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 }
-const naTelaDeLogin = () => !!container.querySelector("#login-email");
+const naTelaDeLogin = () => !!container.querySelector("#login-usuario");
 const aviso = () => container.querySelector("#login-mensagem")?.textContent || "";
 
 async function abrirApp({ abaNova = false } = {}) {
@@ -287,7 +289,7 @@ describe("alcance da saída", () => {
     fake.estado.sessao = null;
     fake.estado.usuarioAtivo = false;
     await abrirApp({ abaNova: true });
-    await preencher("#login-email", fake.EMAIL);
+    await preencher("#login-usuario", "operador");
     await preencher("#login-senha", "senha-de-teste");
     await act(async () => { container.querySelector("form").requestSubmit(); });
     await avancar(1000);

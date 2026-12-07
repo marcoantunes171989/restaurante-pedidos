@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 import {
-  User, Building2, Mail, Lock, Eye, EyeOff, ShieldCheck, BadgeCheck,
+  User, Building2, Mail, Lock, AtSign, Eye, EyeOff, ShieldCheck, BadgeCheck,
   CircleDollarSign, ChefHat, Utensils, Monitor, X, Check, Loader2,
 } from "lucide-react";
 import {
   validarUsuarioForm, forcaSenha, agruparCargos, metaDoPerfil,
-  mensagemErroUsuario, normalizarNome, normalizarEmail, SENHA_MIN,
+  mensagemErroUsuario, normalizarNome, normalizarEmail, normalizarUsuario,
+  sugerirUsuario, emailVisivel, SENHA_MIN,
 } from "../../../lib/usuarioForm";
 
 // Paleta oficial (clara) — sem dark mode, sem verde como ação.
@@ -50,7 +51,9 @@ export default function UsuarioFormModal({
 
   const [form, setForm] = useState({
     nome: edicao ? (usuario?.name || "") : "",
-    email: edicao ? (usuario?.email || "") : "",
+    usuario: edicao ? (usuario?.usuario || "") : "",
+    // E-mail interno (gerado quando o cadastro vem sem e-mail) não aparece.
+    email: edicao ? emailVisivel(usuario?.email) : "",
     lojaId: edicao ? (usuario?.lojaId ?? "") : (isSuperAdmin ? "" : (lojaInfo?.id ?? "")),
     cargoId: cargoInicial,
     senha: "",
@@ -65,6 +68,12 @@ export default function UsuarioFormModal({
   const [erroServidor, setErroServidor] = useState("");
 
   const patch = (campo, valor) => setForm((f) => ({ ...f, [campo]: valor }));
+  // Cadastro novo: sugere o usuário a partir do primeiro nome enquanto a
+  // pessoa não mexer no campo "Usuário".
+  const [usuarioEditado, setUsuarioEditado] = useState(edicao);
+  const mudarNome = (valor) => setForm((f) => ({
+    ...f, nome: valor, ...(usuarioEditado ? {} : { usuario: sugerirUsuario(valor) }),
+  }));
   const marcar = (campo) => setTouched((t) => ({ ...t, [campo]: true }));
 
   const { valido, erros } = validarUsuarioForm(form, { modo, exigeEmpresa });
@@ -83,6 +92,7 @@ export default function UsuarioFormModal({
     try {
       const dados = {
         name: normalizarNome(form.nome),
+        usuario: normalizarUsuario(form.usuario),
         email: normalizarEmail(form.email),
         password: form.senha ? form.senha : undefined, // senha sem trim (§47)
         role: cargoSel?.nome || usuario?.role || "Operador",
@@ -182,14 +192,29 @@ export default function UsuarioFormModal({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="uf-nome" className={label}>Nome completo *</label>
-                <input id="uf-nome" value={form.nome} onChange={(e) => patch("nome", e.target.value)} onBlur={() => marcar("nome")}
+                <input id="uf-nome" value={form.nome} onChange={(e) => mudarNome(e.target.value)} onBlur={() => marcar("nome")}
                   placeholder="Ex.: Maria Souza" autoComplete="off"
                   aria-invalid={!!mostrar("nome")} aria-describedby={mostrar("nome") ? "uf-nome-err" : undefined}
                   className={inputCls("nome")} style={inputStyle("nome")} />
                 {mostrar("nome") && <p id="uf-nome-err" className="mt-1 text-xs text-red-600" role="alert">{erros.nome}</p>}
               </div>
               <div>
-                <label htmlFor="uf-email" className={label}>E-mail de acesso *</label>
+                <label htmlFor="uf-usuario" className={label}>Usuário de acesso *</label>
+                <div className="relative">
+                  <AtSign className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
+                  <input id="uf-usuario" value={form.usuario}
+                    onChange={(e) => { setUsuarioEditado(true); patch("usuario", e.target.value.replace(/s+/g, "")); }}
+                    onBlur={() => marcar("usuario")}
+                    placeholder="Ex.: maria" autoComplete="off" autoCapitalize="none" spellCheck={false}
+                    aria-invalid={!!mostrar("usuario")} aria-describedby={mostrar("usuario") ? "uf-usuario-err" : undefined}
+                    className={`${inputCls("usuario")} pl-9`} style={inputStyle("usuario")} />
+                </div>
+                {mostrar("usuario")
+                  ? <p id="uf-usuario-err" className="mt-1 text-xs text-red-600" role="alert">{erros.usuario}</p>
+                  : <p className={help}>O login é feito com este usuário e a senha.</p>}
+              </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="uf-email" className={label}>E-mail <span className="font-normal text-[#6B7280]">(opcional)</span></label>
                 <div className="relative">
                   <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
                   <input id="uf-email" type="email" value={form.email} onChange={(e) => patch("email", e.target.value)} onBlur={() => marcar("email")}
@@ -199,7 +224,7 @@ export default function UsuarioFormModal({
                 </div>
                 {mostrar("email")
                   ? <p id="uf-email-err" className="mt-1 text-xs text-red-600" role="alert">{erros.email}</p>
-                  : <p className={help}>O login é feito com este e-mail.</p>}
+                  : <p className={help}>Só para contato. Não é usado para entrar no sistema.</p>}
               </div>
             </div>
           </section>
@@ -311,7 +336,7 @@ export default function UsuarioFormModal({
             <span className="mx-2 text-[#D1D5DB]">|</span>
             <span className="text-[#6B7280]">Perfil: </span><b className="text-[#111111]">{cargoSel?.nome || "—"}</b>
             <span className="mx-2 text-[#D1D5DB]">|</span>
-            <span className="text-[#6B7280]">E-mail: </span><b className="text-[#111111]">{normalizarEmail(form.email) || "—"}</b>
+            <span className="text-[#6B7280]">Usuário: </span><b className="text-[#111111]">{normalizarUsuario(form.usuario) || "—"}</b>
           </div>
 
           {erroServidor && (

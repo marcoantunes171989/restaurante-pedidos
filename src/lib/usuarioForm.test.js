@@ -19,7 +19,7 @@ describe('emailValido / normalização', () => {
 })
 
 describe('validarUsuarioForm — modo novo', () => {
-  const base = { nome: 'Ana', email: 'ana@x.com', lojaId: 3, cargoId: 1, senha: 'abc123', confirmarSenha: 'abc123' }
+  const base = { nome: 'Ana', usuario: 'ana', email: 'ana@x.com', lojaId: 3, cargoId: 1, senha: 'abc123', confirmarSenha: 'abc123' }
   it('form completo é válido', () => {
     expect(validarUsuarioForm(base, { modo: 'novo' }).valido).toBe(true)
   })
@@ -50,7 +50,7 @@ describe('validarUsuarioForm — modo novo', () => {
 })
 
 describe('validarUsuarioForm — modo editar', () => {
-  const base = { nome: 'Ana', email: 'ana@x.com', lojaId: 3, cargoId: 1 }
+  const base = { nome: 'Ana', usuario: 'ana', email: 'ana@x.com', lojaId: 3, cargoId: 1 }
   it('sem senha é válido (mantém a atual)', () => {
     expect(validarUsuarioForm(base, { modo: 'editar' }).valido).toBe(true)
   })

@@ -110,11 +110,12 @@ export default function LoginPage({ loginForm, setLoginForm, login, message, dbR
           modo="login"
           onSucesso={(texto) => {
             setScanLogin(false);
-            const creds = lerLoginQRTexto(texto);
-            if (!creds) return;
-            // Mescla (não substitui): preserva empresaId já identificado nesta tela.
-            setLoginForm((f) => ({ ...f, ...creds }));
-            login(creds);
+            const lido = lerLoginQRTexto(texto);
+            if (!lido) return;
+            // O QR traz só o usuário (nunca a senha): preenche o campo e a
+            // pessoa digita a senha. Mescla para preservar a empresa escolhida.
+            setLoginForm((f) => ({ ...f, usuario: lido.usuario, password: "" }));
+            setTimeout(() => { try { document.getElementById("login-senha")?.focus(); } catch { /* ignore */ } }, 50);
           }}
           onCancelar={() => setScanLogin(false)}
         />

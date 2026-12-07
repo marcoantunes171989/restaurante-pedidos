@@ -89,7 +89,53 @@ function filtroEmail(email) {
 // Fase 7.2.2 (§10): allowlist de colunas seguras. NUNCA inclui senha nem
 // senha_hash — evita que `select=*` devolva a credencial pós-migration 112.
 const COLS_USUARIO_SEGURAS =
-  "id,email,loja_id,ativo,super_admin,ids_acesso,nome,perfil,cargo_id,permissoes_acoes";
+  "id,email,usuario,loja_id,ativo,super_admin,ids_acesso,nome,perfil,cargo_id,permissoes_acoes";
+
+// Login por usuário (migration 298): nome de acesso único POR EMPRESA.
+const USUARIO_RE = /^[A-Za-z0-9._+-]{2,40}$/;
+// Domínio do e-mail INTERNO gerado quando o cadastro vem sem e-mail.
+const DOMINIO_EMAIL_INTERNO = "login.pedidoprime.local";
+
+function normalizarUsuario(valor) {
+  return String(valor ?? "").trim();
+}
+
+function validarUsuario(usuario) {
+  if (!usuario) return "Informe o usuário de acesso.";
+  if (!USUARIO_RE.test(usuario)) {
+    return "Usuário deve ter de 2 a 40 caracteres: letras, números, ponto, hífen ou sublinhado (sem espaços).";
+  }
+  return null;
+}
+
+// Devolve a recusa (texto) se o usuário já existe na empresa — ou se é o nome de
+// acesso de um administrador geral (que entra por qualquer empresa) —, senão null.
+async function recusaUsuarioEmUso(usuario, lojaId, ignorarId = null) {
+  const alvo = usuario.toLowerCase();
+  const rows = await rest(
+    `/tab_usuarios?usuario=ilike.${encodeURIComponent(alvo)}&select=id,loja_id,super_admin,usuario`,
+  );
+  const iguais = (Array.isArray(rows) ? rows : [])
+    .filter((r) => String(r?.usuario || "").toLowerCase() === alvo)
+    .filter((r) => ignorarId == null || String(r.id) !== String(ignorarId));
+  if (iguais.some((r) => r.super_admin)) return "Este usuário é reservado. Escolha outro nome de acesso.";
+  const loja = lojaId == null || lojaId === "" ? null : String(lojaId);
+  if (iguais.some((r) => (r.loja_id == null ? null : String(r.loja_id)) === loja)) {
+    return "Este usuário já existe nesta empresa. Escolha outro nome de acesso.";
+  }
+  return null;
+}
+
+// E-mail interno (invisível) para quem é cadastrado só com usuário.
+async function gerarEmailInterno(usuario, lojaId) {
+  const base = `u${lojaId ?? 0}.${usuario.toLowerCase().replace(/[^a-z0-9._-]/g, "")}`;
+  for (let n = 1; n <= 50; n += 1) {
+    const email = `${n === 1 ? base : `${base}${n}`}@${DOMINIO_EMAIL_INTERNO}`;
+    const linha = await restSelectUsuarioPorEmail(email);
+    if (!linha && !(await encontrarAuthPorEmail(email))) return email;
+  }
+  throw new Error("Não foi possível gerar o acesso interno do usuário.");
+}
 
 // Fase 7.2.2 (§26): remove qualquer chave sensível de um payload de resposta.
 const CHAVES_SEGREDO = ["senha", "password", "senha_hash", "password_hash", "secret", "token"];
@@ -259,9 +305,10 @@ function podeGerenciarLoja(operador, lojaIdAlvo) {
 
 // Fase 7.2.1: NUNCA grava `senha` (texto claro) no tab_usuarios. A credencial
 // vai só para senha_hash, via a RPC app_definir_senha_hash (ver definirSenhaHash).
-function montarRowApp({ email, nome, lojaId, perfil, cargoId, ativo, idsAcesso, permissoesAcoes }) {
+function montarRowApp({ email, usuario, nome, lojaId, perfil, cargoId, ativo, idsAcesso, permissoesAcoes }) {
   const row = {
     email: email != null ? String(email).trim().toLowerCase() : undefined,
+    usuario: usuario != null ? (String(usuario).trim() || undefined) : undefined,
     nome: nome != null ? (String(nome).trim() || undefined) : undefined,
     perfil: perfil != null ? (String(perfil).trim() || "Operador") : undefined,
     ativo: typeof ativo === "boolean" ? ativo : undefined,
@@ -290,7 +337,7 @@ async function definirSenhaHash(id, senha) {
 async function restSelectUsuarioPorId(id) {
   if (id == null || id === "") return null;
   const rows = await rest(
-    `/tab_usuarios?id=eq.${encodeURIComponent(id)}&select=id,email,loja_id,ativo,super_admin,ids_acesso,nome,perfil,cargo_id,permissoes_acoes`,
+    `/tab_usuarios?id=eq.${encodeURIComponent(id)}&select=${COLS_USUARIO_SEGURAS}`,
   );
   return Array.isArray(rows) && rows[0] ? rows[0] : null;
 }
@@ -356,7 +403,10 @@ export default async function handler(req, res) {
     if (!operador) return json(res, 401, { error: "Sem permissão para gerenciar usuários de login." });
 
     const acao = String(body.acao || "").trim();
-    const email = String(body.email || "").trim().toLowerCase();
+    let email = String(body.email || "").trim().toLowerCase();
+    // Nome de acesso (login por usuário). Vazio = não altera (ou, ao criar, o
+    // banco usa o trecho antes do "@" do e-mail).
+    const usuarioAcesso = body.usuario != null ? normalizarUsuario(body.usuario) : "";
     const emailAnterior = String(body.emailAnterior || "").trim().toLowerCase();
     const senha = body.senha != null ? String(body.senha) : "";
     const nome = String(body.nome || "").trim();
@@ -374,6 +424,16 @@ export default async function handler(req, res) {
 
     if (!["criar", "atualizar", "excluir", "perfil"].includes(acao)) {
       return json(res, 400, { error: "Ação inválida." });
+    }
+    if (usuarioAcesso) {
+      const errUsuario = validarUsuario(usuarioAcesso);
+      if (errUsuario) return json(res, 400, { error: errUsuario });
+    }
+    // E-mail é opcional no cadastro: sem ele, o acesso usa um e-mail interno.
+    if (acao === "criar" && !email) {
+      const errUsuario = validarUsuario(usuarioAcesso);
+      if (errUsuario) return json(res, 400, { error: errUsuario });
+      email = await gerarEmailInterno(usuarioAcesso, lojaId);
     }
     // "perfil" pode vir só com usuarioId (ex.: só ids_acesso / ativo).
     if (acao !== "perfil" && (!email || !email.includes("@"))) {
@@ -395,6 +455,11 @@ export default async function handler(req, res) {
       }
       const errSenha = validarSenha(senha);
       if (errSenha) return json(res, 400, { error: errSenha });
+      if (usuarioAcesso && persistirPerfil) {
+        const linhaMesmoEmail = await restSelectUsuarioPorEmail(email);
+        const emUso = await recusaUsuarioEmUso(usuarioAcesso, lojaId, linhaMesmoEmail?.id ?? null);
+        if (emUso) return json(res, 409, { error: emUso, code: "USUARIO_EM_USO" });
+      }
 
       // Fail-closed (§4/§15/§28): coordena Auth + tab_usuarios + hash e só
       // responde ok se a credencial autenticar de fato. Se o Auth foi criado
@@ -433,7 +498,7 @@ export default async function handler(req, res) {
         let usuario = null;
         if (persistirPerfil) {
           usuario = await upsertTabUsuario(montarRowApp({
-            email, nome, lojaId, perfil, cargoId,
+            email, usuario: usuarioAcesso || undefined, nome, lojaId, perfil, cargoId,
             ativo: ativo !== false,
             idsAcesso: Array.isArray(idsAcesso) ? idsAcesso : [],
             permissoesAcoes: permissoesAcoes || {},
@@ -478,8 +543,14 @@ export default async function handler(req, res) {
         if (errSenha) return json(res, 400, { error: errSenha });
       }
       const emailNovo = email && email.includes("@") ? email : rowApp.email;
+      if (usuarioAcesso) {
+        const lojaAlvo = lojaId != null ? lojaId : rowApp.loja_id;
+        const emUso = await recusaUsuarioEmUso(usuarioAcesso, lojaAlvo, rowApp.id);
+        if (emUso) return json(res, 409, { error: emUso, code: "USUARIO_EM_USO" });
+      }
       const campos = montarRowApp({
         email: emailNovo,
+        usuario: usuarioAcesso || undefined,
         nome: nome || undefined,
         lojaId: lojaId != null ? lojaId : undefined,
         perfil: body.perfil != null ? perfil : undefined,
@@ -578,6 +649,10 @@ export default async function handler(req, res) {
         const errSenha = validarSenha(senha);
         if (errSenha) return json(res, 400, { error: errSenha });
       }
+      if (usuarioAcesso && persistirPerfil) {
+        const emUso = await recusaUsuarioEmUso(usuarioAcesso, lojaEfetiva, rowApp?.id ?? null);
+        if (emUso) return json(res, 409, { error: emUso, code: "USUARIO_EM_USO" });
+      }
 
       let authUser = await encontrarAuthPorEmail(emailBusca);
       if (!authUser && email !== emailBusca) {
@@ -616,6 +691,7 @@ export default async function handler(req, res) {
       if (persistirPerfil) {
         const campos = montarRowApp({
           email,
+          usuario: usuarioAcesso || undefined,
           nome: nome || rowApp?.nome,
           lojaId: lojaEfetiva,
           perfil: body.perfil != null ? perfil : (rowApp?.perfil || perfil),

@@ -4,9 +4,11 @@ import { useEffect, useRef, useState, useCallback } from "react";
 function validarComanda(codigo) {
   return /^[A-Z]{1,5}-\d{4,8}$/.test(String(codigo || "").trim().toUpperCase());
 }
-const LOGIN_QR_PREFIX = "PPLOGIN1:";
+// PPLOGIN2 = login por usuário (só o usuário, sem senha); PPLOGIN1 = formato antigo.
+const LOGIN_QR_PREFIXOS = ["PPLOGIN2:", "PPLOGIN1:"];
 function ehLoginQR(texto) {
-  return String(texto || "").trim().startsWith(LOGIN_QR_PREFIX);
+  const t = String(texto || "").trim();
+  return LOGIN_QR_PREFIXOS.some((p) => t.startsWith(p));
 }
 
 export function QRScannerModal({ onSucesso, onCancelar, prefixoLoja = "CMD", lojaNome = "", modo = "comanda" }) {

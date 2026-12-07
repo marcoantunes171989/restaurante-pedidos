@@ -20,7 +20,7 @@ export function mensagemErroAcesso(erroBruto) {
     return "Sua conexão parece estar indisponível.";
   }
   if (raw.includes("invalid") || raw.includes("credencial") || raw.includes("inválid") || raw.includes("incorret")) {
-    return "E-mail ou senha incorretos.";
+    return "Usuário ou senha incorretos.";
   }
   if (raw.includes("service_role") || raw.includes("não configurada")) {
     return "Login temporariamente indisponível. Peça ao administrador para configurar o acesso ao banco (SERVICE_ROLE) na Vercel.";
@@ -33,9 +33,10 @@ export function mensagemErroAcesso(erroBruto) {
 //  mensagem amigável, SEM mascarar problema de infraestrutura como
 //  "senha inválida". Nunca expõe detalhe técnico ao usuário final.
 // ════════════════════════════════════════════════════════════
-const MSG_CREDENCIAL = "E-mail ou senha inválidos.";
+const MSG_CREDENCIAL = "Usuário ou senha inválidos.";
 const MSG_INATIVO = "Usuário inativo, entre em contato com o administrador do sistema.";
 const MSG_INTERNO = "Não foi possível concluir a autenticação. Tente novamente em instantes.";
+const MSG_MUITAS_TENTATIVAS = "Muitas tentativas com senha errada. Aguarde 15 minutos ou peça ao administrador para redefinir sua senha.";
 
 export function mensagemPorCodigoAuth(code) {
   switch (String(code || "").toUpperCase()) {
@@ -43,7 +44,10 @@ export function mensagemPorCodigoAuth(code) {
     case "INVALID_INPUT":
       return MSG_CREDENCIAL;
     case "INACTIVE":
+    case "USER_INACTIVE":
       return MSG_INATIVO;
+    case "TOO_MANY_ATTEMPTS":
+      return MSG_MUITAS_TENTATIVAS;
     case "MAINTENANCE_LOGIN_LOCKED":
       return "Acesso temporariamente indisponível por manutenção.";
     case "AUTH_SYNC_FAILED":

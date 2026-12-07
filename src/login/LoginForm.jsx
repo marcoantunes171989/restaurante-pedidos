@@ -2,31 +2,31 @@ import { useEffect, useRef, useState } from "react";
 import { Fingerprint } from "lucide-react";
 import { LogoPP } from "../components/BrandLogo";
 import { IconSpinner, IconAlerta } from "../components/PrimeIcons";
-import { IconMail, IconQr } from "./icons";
+import { IconUser, IconQr } from "./icons";
 import PasswordField from "./PasswordField";
 import LoginAlert from "./LoginAlert";
-import { FORM, VALIDACAO, emailValido } from "./content";
+import { FORM, VALIDACAO } from "./content";
 import { lerLoginLembrado, salvarLoginLembrado, limparLoginLembrado } from "../lib/lembrarLogin";
 import { biometriaDisponivel, lerCredencialBiometrica, confirmarBiometria } from "../lib/biometriaLogin";
 
 // Campos mais enxutos (elegantes) e com FOCO NEUTRO (sem borda/anel colorido) —
 // visual gourmet: no foco só um leve escurecer da borda + sombra neutra suave.
-const EMAIL_CLS = "box-border min-h-[44px] w-full rounded-[11px] border bg-[var(--login-surface)] py-2.5 pl-10 pr-4 text-[15px] text-[var(--login-text-primary)] caret-[var(--login-primary)] outline-none transition placeholder:text-[var(--login-text-secondary)]/60";
+const CAMPO_CLS = "box-border min-h-[44px] w-full rounded-[11px] border bg-[var(--login-surface)] py-2.5 pl-10 pr-4 text-[15px] text-[var(--login-text-primary)] caret-[var(--login-primary)] outline-none transition placeholder:text-[var(--login-text-secondary)]/60";
 const FOCO_NEUTRO = "focus:border-[#C9C3B9] focus:shadow-[0_0_0_3px_rgba(45,52,54,0.05)]";
 
 // ════════════════════════════════════════════════════════════
 //  Formulário de autenticação — único ponto de cor forte é o botão
 //  "Entrar na plataforma" (terracota). Campos neutros, validação local
-//  (e-mail/senha vazios ou formato inválido) além da mensagem de erro
+//  (usuário/senha vazios) além da mensagem de erro
 //  vinda do servidor. Não altera a lógica de login em si: só decide
 //  QUANDO chamá-la e o que mostrar antes disso.
 // ════════════════════════════════════════════════════════════
 export default function LoginForm({ loginForm, setLoginForm, login, message, dbReady = true, onQrClick, empresa = null, onTrocarEmpresa }) {
   const [entrando, setEntrando] = useState(false);
   const [avisoSenha, setAvisoSenha] = useState(false);
-  const [tocado, setTocado] = useState({ email: false, senha: false });
+  const [tocado, setTocado] = useState({ usuario: false, senha: false });
   const [tentativa, setTentativa] = useState(false);
-  // "Lembrar neste dispositivo": começa marcado quando já existe e-mail/senha
+  // "Lembrar neste dispositivo": começa marcado quando já existe usuário/senha
   // salvos (ver lembrarLogin.js) — reflete o estado real, não assume opt-in.
   const [lembrar, setLembrar] = useState(() => !!lerLoginLembrado());
   // Guarda em ref (síncrona) — o guard só em useState(entrando) tem uma
@@ -57,39 +57,37 @@ export default function LoginForm({ loginForm, setLoginForm, login, message, dbR
       const reconhecida = await confirmarBiometria(credencialBiometrica.credentialId);
       if (!reconhecida) return;
       const lembrado = lerLoginLembrado();
-      if (!lembrado?.email || !lembrado?.password) return; // credencial sem o que liberar (ex.: "Lembrar" foi desligado depois)
+      if (!lembrado?.usuario || !lembrado?.password) return; // credencial sem o que liberar (ex.: "Lembrar" foi desligado depois)
       setEntrando(true);
-      login({ email: lembrado.email, password: lembrado.password });
+      login({ usuario: lembrado.usuario, password: lembrado.password });
     } finally {
       setAutenticandoBiometria(false);
     }
   }
 
-  // Preenche e-mail/senha salvos neste dispositivo — só uma vez, ao montar,
+  // Preenche usuário/senha salvos neste dispositivo — só uma vez, ao montar,
   // e só se o formulário ainda estiver vazio (nunca sobrescreve o que o
   // usuário já digitou ou um restore em andamento).
   useEffect(() => {
     const salvo = lerLoginLembrado();
-    if (salvo && !loginForm.email && !loginForm.password) {
-      setLoginForm({ email: salvo.email, password: salvo.password });
+    if (salvo && !loginForm.usuario && !loginForm.password) {
+      setLoginForm((f) => ({ ...f, usuario: salvo.usuario, password: salvo.password }));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const emailVazio = !loginForm.email.trim();
-  const emailFormatoInvalido = !emailVazio && !emailValido(loginForm.email);
+  const usuarioVazio = !String(loginForm.usuario || "").trim();
   const senhaVazia = !loginForm.password;
 
-  const mostrarErroEmail = (tocado.email || tentativa) && (emailVazio || emailFormatoInvalido);
+  const mostrarErroUsuario = (tocado.usuario || tentativa) && usuarioVazio;
   const mostrarErroSenha = (tocado.senha || tentativa) && senhaVazia;
-  const erroEmailTexto = emailVazio ? VALIDACAO.emailVazio : VALIDACAO.emailInvalido;
 
   function handleSubmit(e) {
     e.preventDefault();
     if (enviandoRef.current) return; // impede envio duplicado
     setTentativa(true);
-    if (emailVazio || emailFormatoInvalido || senhaVazia) return; // validação local — não chama login()
-    if (lembrar) salvarLoginLembrado(loginForm.email, loginForm.password);
+    if (usuarioVazio || senhaVazia) return; // validação local — não chama login()
+    if (lembrar) salvarLoginLembrado(String(loginForm.usuario).trim(), loginForm.password);
     else limparLoginLembrado();
     enviandoRef.current = true;
     setEntrando(true);
@@ -156,24 +154,25 @@ export default function LoginForm({ loginForm, setLoginForm, login, message, dbR
         <input type="text" name="username" autoComplete="username" tabIndex={-1} aria-hidden="true" className="pointer-events-none absolute h-0 w-0 opacity-0" />
         <input type="password" name="password" autoComplete="current-password" tabIndex={-1} aria-hidden="true" className="pointer-events-none absolute h-0 w-0 opacity-0" />
 
-        {/* E-mail */}
+        {/* Usuário */}
         <div>
-          <label htmlFor="login-email" className="mb-1.5 block text-[13px] font-semibold text-[var(--login-text-primary)]">{FORM.labelEmail}</label>
+          <label htmlFor="login-usuario" className="mb-1.5 block text-[13px] font-semibold text-[var(--login-text-primary)]">{FORM.labelUsuario}</label>
           <div className="relative">
-            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--login-text-secondary)]"><IconMail /></span>
+            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--login-text-secondary)]"><IconUser /></span>
             <input
-              id="login-email" autoFocus type="email" inputMode="email"
-              autoComplete="email" name="login_email_nofill" data-lpignore="true" data-form-type="other"
-              value={loginForm.email}
-              onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
-              onBlur={() => setTocado((t) => ({ ...t, email: true }))}
-              placeholder={FORM.placeholderEmail}
-              aria-invalid={mostrarErroEmail}
-              aria-describedby={mostrarErroEmail ? "login-email-erro" : "login-mensagem"}
-              className={`${EMAIL_CLS} ${mostrarErroEmail ? "border-[var(--login-error)] focus:border-[var(--login-error)] focus:shadow-[0_0_0_3px_rgba(180,35,77,0.12)]" : `border-[var(--login-border)] ${FOCO_NEUTRO}`}`}
+              id="login-usuario" autoFocus type="text" inputMode="text"
+              autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+              name="login_usuario_nofill" data-lpignore="true" data-form-type="other"
+              value={loginForm.usuario || ""}
+              onChange={(e) => setLoginForm({ ...loginForm, usuario: e.target.value })}
+              onBlur={() => setTocado((t) => ({ ...t, usuario: true }))}
+              placeholder={FORM.placeholderUsuario}
+              aria-invalid={mostrarErroUsuario}
+              aria-describedby={mostrarErroUsuario ? "login-usuario-erro" : "login-mensagem"}
+              className={`${CAMPO_CLS} ${mostrarErroUsuario ? "border-[var(--login-error)] focus:border-[var(--login-error)] focus:shadow-[0_0_0_3px_rgba(180,35,77,0.12)]" : `border-[var(--login-border)] ${FOCO_NEUTRO}`}`}
             />
           </div>
-          {mostrarErroEmail && <p id="login-email-erro" className="mt-1.5 text-xs font-semibold text-[var(--login-error)]">{erroEmailTexto}</p>}
+          {mostrarErroUsuario && <p id="login-usuario-erro" className="mt-1.5 text-xs font-semibold text-[var(--login-error)]">{VALIDACAO.usuarioVazio}</p>}
         </div>
 
         {/* Senha */}
@@ -197,7 +196,7 @@ export default function LoginForm({ loginForm, setLoginForm, login, message, dbR
           {FORM.avisoSenha}
         </p>
 
-        {/* "Lembrar" — salva e-mail/senha neste dispositivo (ver lembrarLogin.js).
+        {/* "Lembrar" — salva usuário/senha neste dispositivo (ver lembrarLogin.js).
             Some junto com a desmarcação: ao desmarcar e enviar, o que já
             estava salvo é apagado (handleSubmit). */}
         <label htmlFor="login-lembrar" className="-mt-1 flex cursor-pointer select-none items-center gap-2 text-[13px] font-semibold text-[var(--login-text-secondary)]">
@@ -206,7 +205,7 @@ export default function LoginForm({ loginForm, setLoginForm, login, message, dbR
             onChange={(e) => setLembrar(e.target.checked)}
             className="h-4 w-4 shrink-0 rounded border-[var(--login-border)] text-[var(--login-primary)] accent-[var(--login-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--login-primary)]"
           />
-          Lembrar meu e-mail e senha neste dispositivo
+          Lembrar meu usuário e senha neste dispositivo
         </label>
 
         <LoginAlert id="login-mensagem" message={message} />

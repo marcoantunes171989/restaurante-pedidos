@@ -66,7 +66,7 @@ import {
   fetchPesquisas, escutarPesquisas,
   fetchChamados, criarChamado, atualizarChamado, escutarChamados,
   fetchAuditoria, registrarAuditoria, escutarAuditoria, marcarAuditoriaAnalisada,
-  loginSupabaseAuth, logoutSupabaseAuth, aguardarSessao, getSessionEmail, verificarSessaoAuth,
+  loginSupabaseAuth, resolverEmailDoUsuario, logoutSupabaseAuth, aguardarSessao, getSessionEmail, verificarSessaoAuth,
   validarLoginNoBanco, fetchUsuarioPorEmail,
   gerenciarUsuarioAuth, mapUsuarioDb, SENHA_MIN_AUTH,
   persistirUsuarioCampos, criarUsuarioNoBanco,
@@ -130,9 +130,14 @@ import { QRScannerModal  } from "./components/QRScanner";
 import { LogoPP, OperationalBrandLogo } from "./components/BrandLogo";
 import CampoDocumentoFiscal from "./components/CampoDocumentoFiscal";
 import { gerarLoginQRTexto } from "./lib/loginQr";
-import { mensagemErroAcesso } from "./login/authMessages";
+import { mensagemErroAcesso, mensagemPorCodigoAuth } from "./login/authMessages";
 import UsuarioFormModal from "./components/admin/usuarios/UsuarioFormModal";
-import { acessosIniciaisDoPerfil } from "./lib/usuarioForm";
+import { acessosIniciaisDoPerfil, emailVisivel } from "./lib/usuarioForm";
+
+// Login por usuário (migration 298): nas listas o acesso aparece como
+// "@usuario"; o e-mail só aparece quando é real (o interno nunca).
+const rotuloAcesso = (u) => (u?.usuario ? `@${u.usuario}` : emailVisivel(u?.email));
+const textoBuscaUsuario = (u) => `${u?.name || ""} ${u?.usuario || ""} ${emailVisivel(u?.email)}`;
 import { numeroWhatsAppValido } from "./lib/whatsappPedido";
 import WhatsAppConfigAdmin from "./pages/admin/WhatsAppConfigAdmin";
 import { whatsappAutomaticoApi } from "./lib/whatsappAutomatico";
@@ -754,7 +759,7 @@ export default function RestaurantePedidoApp() {
   const [accesses, setAccesses] = useState([]);
   const [users, setUsers] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
-  const [loginForm, setLoginForm] = useState({ email: "", password: "" });
+  const [loginForm, setLoginForm] = useState({ usuario: "", password: "" });
   const [activeTab, setActiveTab] = useState("tablet");
   const [cozinhaSetorInicial, setCozinhaSetorInicial] = useState(null); // "Filtrar cozinha" (tela de Setores → painel)
   const [cozinhaBloqueadaPlano, setCozinhaBloqueadaPlano] = useState(false);
@@ -1968,19 +1973,31 @@ export default function RestaurantePedidoApp() {
   }
 
   async function login(credsOverride) {
-    const creds = (credsOverride && credsOverride.email) ? credsOverride : loginForm;
-    const email = (creds.email || "").trim().toLowerCase();
+    const creds = (credsOverride && credsOverride.usuario) ? credsOverride : loginForm;
+    const usuario = String(creds.usuario || "").trim();
     const senha = creds.password != null ? String(creds.password) : "";
-    if (!email || !senha) return notify("error", "Informe e-mail e senha.");
+    if (!usuario || !senha) return notify("error", "Informe usuário e senha.");
 
     // Bloqueio de dispositivo (site/PWA) — antes de validar credenciais
     try {
       const blk = await verificarDispositivoBloqueado(obterDeviceId());
       if (blk?.blocked) {
-        registrarLoginNegado({ email, motivo: "Dispositivo bloqueado" });
+        registrarLoginNegado({ email: usuario, motivo: "Dispositivo bloqueado" });
         return notify("error", blk.mensagem || MSG_DISPOSITIVO_BLOQUEADO);
       }
     } catch { /* best-effort — segue para validação normal */ }
+
+    // Login por USUÁRIO (migration 298): o banco confere empresa + usuário +
+    // senha e só então devolve o e-mail interno; o login no Supabase Auth
+    // continua sendo feito por este navegador com esse e-mail. A tentativa
+    // errada já fica registrada pelo próprio banco (LOGIN_DENIED).
+    const resolvido = await resolverEmailDoUsuario({ lojaId: loginForm.empresaId ?? null, usuario, senha });
+    if (!resolvido.ok) {
+      return notify("error", resolvido.code === "NETWORK"
+        ? mensagemErroAcesso("network")
+        : mensagemPorCodigoAuth(resolvido.code));
+    }
+    const email = resolvido.email;
 
     // Modo Supabase Auth endurecido: autentica no Auth PRIMEIRO — nenhuma
     // leitura protegida por RLS é tentada antes de existir um JWT, e o
@@ -2008,7 +2025,7 @@ export default function RestaurantePedidoApp() {
       }
       if (code === "INVALID_CREDENTIALS" || e?.status === 401) {
         registrarLoginNegado({ email, motivo: "Credenciais inválidas" });
-        return notify("error", "E-mail ou senha incorretos.");
+        return notify("error", "Usuário ou senha incorretos.");
       }
       // Qualquer outra falha (rede/banco) é genérica — nunca cai para uma
       // comparação local de senha.
@@ -2018,7 +2035,7 @@ export default function RestaurantePedidoApp() {
 
     if (!credOk) {
       registrarLoginNegado({ email, motivo: "Credenciais inválidas" });
-      return notify("error", "E-mail ou senha incorretos.");
+      return notify("error", "Usuário ou senha incorretos.");
     }
     if (credOk.active === false) {
       registrarLoginNegado({ email, motivo: "Usuário inativo" });
@@ -2091,7 +2108,7 @@ export default function RestaurantePedidoApp() {
       try { await logoutSupabaseAuth({ todosOsAparelhos: credOk?.active === false }); } catch { /* ignore */ }
       return notify("error", credOk
         ? "Usuário inativo, entre em contato com o administrador do sistema."
-        : "E-mail ou senha incorretos.");
+        : "Usuário ou senha incorretos.");
     }
     // Etapa de identificação por CNPJ/CPF (ver LoginEmpresaStep/LoginPage):
     // credenciais válidas, mas de outra empresa, não entram — mesmo
@@ -2152,7 +2169,7 @@ export default function RestaurantePedidoApp() {
       // Sair numa aba desloga todas as abas do sistema neste navegador.
       sessaoEntreAbas().avisarSaida();
       setTableNumber("");
-      setLoginForm({ email: "", password: "" });
+      setLoginForm({ usuario: "", password: "" });
       setAdminSection("dashboard");
       setLojaContexto(null);
       setLojaContextoHydrated(false);
@@ -2223,7 +2240,7 @@ export default function RestaurantePedidoApp() {
         // Fase 7.2: a lista de usuários não guarda senha (nem a recém-criada).
         const novoUser = { id: Date.now(), name: dados.nomeResponsavel, email, role: cargo?.nome || "Gestor", cargoId: cargo?.id || null, active: true, accessIds: ["tablet","kitchen","panel","cashier","admin"], lojaId: loja.id };
         setUsers((cur) => [...cur, novoUser]);
-        notify("success", `Empresa "${loja.nome}" criada. Acesso do gestor: ${email}. Comandas: ${loja.prefixo}-000001.`);
+        notify("success", `Empresa "${loja.nome}" criada. Acesso do gestor: usuário "${String(email || "").split("@")[0].toLowerCase()}". Comandas: ${loja.prefixo}-000001.`);
       } else {
         notify("success", `Empresa "${loja.nome}" criada. Comandas: ${loja.prefixo}-000001. Cadastre os usuários em "Usuários".`);
       }
@@ -4157,7 +4174,10 @@ export default function RestaurantePedidoApp() {
       throw Object.assign(new Error("Senha muito curta."), { code: "INVALID_INPUT" });
     }
     const cargoId = dados.cargoId != null && dados.cargoId !== "" ? Number(dados.cargoId) : (atual.cargoId ?? null);
-    const emailNovo = String(dados.email ?? atual.email ?? "").trim().toLowerCase();
+    // E-mail é opcional (login por usuário): em branco mantém o atual (que
+    // pode ser o e-mail interno, nunca mostrado na tela).
+    const emailNovo = String(dados.email || atual.email || "").trim().toLowerCase();
+    const usuarioNovo = String(dados.usuario ?? atual.usuario ?? "").trim();
     const nome = String(dados.name ?? atual.name ?? "").trim();
     const role = dados.role || atual.role;
     const cargoMudou = String(cargoId ?? "") !== String(atual.cargoId ?? "") || role !== atual.role;
@@ -4171,9 +4191,12 @@ export default function RestaurantePedidoApp() {
       return true;
     }
 
-    // E-mail duplicado (outro usuário) — defesa; a API é a fonte da verdade.
+    // E-mail/usuário duplicado (outro usuário) — defesa; a API é a fonte da verdade.
     if (emailNovo && users.some((u) => u.id !== uid && (u.email || "").toLowerCase() === emailNovo)) {
       throw Object.assign(new Error("Este e-mail já está vinculado a outro usuário."), { code: "DUPLICATE" });
+    }
+    if (usuarioNovo && users.some((u) => u.id !== uid && String(u.lojaId ?? "") === String(lojaId ?? "") && String(u.usuario || "").toLowerCase() === usuarioNovo.toLowerCase())) {
+      throw Object.assign(new Error("Este usuário já existe nesta empresa."), { code: "USUARIO_EM_USO" });
     }
 
     let saved;
@@ -4181,6 +4204,7 @@ export default function RestaurantePedidoApp() {
       const res = await gerenciarUsuarioAuth({
         acao: "atualizar",
         email: emailNovo,
+        usuario: usuarioNovo || undefined,
         emailAnterior: atual.email,
         senha: senhaNova || undefined, // undefined = mantém a senha atual
         nome,
@@ -4192,7 +4216,7 @@ export default function RestaurantePedidoApp() {
         permissoesAcoes: atual.permissoesAcoes || {},
         persistirPerfil: true,
       });
-      saved = res?.usuario ? mapUsuarioDb(res.usuario) : { ...atual, name: nome, email: emailNovo, role, cargoId, active: ativo, accessIds };
+      saved = res?.usuario ? mapUsuarioDb(res.usuario) : { ...atual, name: nome, email: emailNovo, usuario: usuarioNovo || atual.usuario, role, cargoId, active: ativo, accessIds };
     } else {
       const senhaAdmin = await obterSenhaAdminAtual();
       const adminCreds = currentUser?.email ? { email: currentUser.email, password: senhaAdmin } : null;
@@ -4253,9 +4277,11 @@ export default function RestaurantePedidoApp() {
       cargoId: userForm.cargoId || null, lojaId: userForm.lojaId || lojaAtual, active: true,
     };
     const emailNorm = String(src.email || "").trim().toLowerCase();
+    const usuarioNorm = String(src.usuario || "").trim();
     const nu = {
       name: String(src.name || "").trim(),
       email: emailNorm,
+      usuario: usuarioNorm,
       password: src.password, // sem trim (§47)
       role: src.role || "Operador",
       cargoId: src.cargoId ?? null,
@@ -4265,11 +4291,14 @@ export default function RestaurantePedidoApp() {
     };
     // Guardas de defesa (o modal já valida inline).
     if (isSuperAdmin && !nu.lojaId) throw Object.assign(new Error("Selecione a empresa do usuário."), { code: "INVALID_INPUT" });
-    if (!nu.name || !nu.email) throw Object.assign(new Error("Informe nome e e-mail."), { code: "INVALID_INPUT" });
+    if (!nu.name || !nu.usuario) throw Object.assign(new Error("Informe nome e usuário."), { code: "INVALID_INPUT" });
     if (!nu.password || String(nu.password).length < SENHA_MIN_AUTH) throw Object.assign(new Error("Senha muito curta."), { code: "INVALID_INPUT" });
     if (!nu.cargoId) throw Object.assign(new Error("Selecione o cargo/perfil."), { code: "INVALID_INPUT" });
-    if (users.some((u) => (u.email || "").toLowerCase() === emailNorm)) {
+    if (emailNorm && users.some((u) => (u.email || "").toLowerCase() === emailNorm)) {
       throw Object.assign(new Error("Este e-mail já está vinculado a outro usuário."), { code: "DUPLICATE" });
+    }
+    if (users.some((u) => String(u.lojaId ?? "") === String(nu.lojaId ?? "") && String(u.usuario || "").toLowerCase() === usuarioNorm.toLowerCase())) {
+      throw Object.assign(new Error("Este usuário já existe nesta empresa."), { code: "USUARIO_EM_USO" });
     }
 
     if (!dbReady) {
@@ -4287,13 +4316,13 @@ export default function RestaurantePedidoApp() {
       // (a API faz rollback compensatório e lança se algo falhar).
       const res = await gerenciarUsuarioAuth({
         acao: "criar",
-        email: nu.email, senha: nu.password, nome: nu.name,
+        email: nu.email, usuario: nu.usuario, senha: nu.password, nome: nu.name,
         lojaId: nu.lojaId, perfil: nu.role, cargoId: nu.cargoId,
         ativo: true, idsAcesso: nu.accessIds, persistirPerfil: true,
       });
       saved = res?.usuario
         ? mapUsuarioDb(res.usuario)
-        : { id: res?.id ?? Date.now(), name: nu.name, email: nu.email, role: nu.role, cargoId: nu.cargoId, active: true, accessIds: nu.accessIds, lojaId: nu.lojaId };
+        : { id: res?.id ?? Date.now(), name: nu.name, email: nu.email, usuario: nu.usuario, role: nu.role, cargoId: nu.cargoId, active: true, accessIds: nu.accessIds, lojaId: nu.lojaId };
     } else {
       const senhaAdmin = await obterSenhaAdminAtual();
       const adminCreds = currentUser?.email ? { email: currentUser.email, password: senhaAdmin } : null;
@@ -4302,8 +4331,8 @@ export default function RestaurantePedidoApp() {
 
     const savedSemSenha = { ...saved };
     delete savedSemSenha.password;
-    setUsers((cur) => [savedSemSenha, ...cur.filter((u) => (u.email || "").toLowerCase() !== (savedSemSenha.email || "").toLowerCase())]);
-    auditar("criar", "usuario", savedSemSenha.id, { nome: nu.name, email: nu.email, cargo: nu.role });
+    setUsers((cur) => [savedSemSenha, ...cur.filter((u) => u.id !== savedSemSenha.id && (u.email || "").toLowerCase() !== (savedSemSenha.email || "").toLowerCase())]);
+    auditar("criar", "usuario", savedSemSenha.id, { nome: nu.name, usuario: nu.usuario, cargo: nu.role });
     notify("success", "Usuário cadastrado com sucesso.");
     return true;
   }
@@ -10197,7 +10226,7 @@ function AcessosOperacionaisAdmin({ users = [], definirAcessos = async () => {} 
   const [busca, setBusca] = useState("");
   const elegiveis = users.filter((u) => !u.superAdmin);
   const termo = busca.trim().toLowerCase();
-  const lista = (termo ? elegiveis.filter((u) => `${u.name} ${u.email} ${u.role}`.toLowerCase().includes(termo)) : elegiveis)
+  const lista = (termo ? elegiveis.filter((u) => `${textoBuscaUsuario(u)} ${u.role}`.toLowerCase().includes(termo)) : elegiveis)
     .sort((a, b) => String(a.name).localeCompare(String(b.name), "pt-BR"));
 
   // Aplica um novo conjunto de permissões efetivas, materializando os op_*
@@ -10236,7 +10265,7 @@ function AcessosOperacionaisAdmin({ users = [], definirAcessos = async () => {} 
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[rgba(1, 46, 70,0.08)] text-base font-semibold uppercase text-[#012E46]">{(u.name || "?").charAt(0)}</span>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2"><p className="truncate text-sm font-semibold text-[var(--pp-text)]">{u.name}</p>{!u.active && <span className="rounded-full border border-[var(--pp-border)] bg-[rgba(1, 46, 70,0.06)] px-2 py-0.5 text-[9px] font-semibold text-[var(--pp-text-muted)]">Inativo</span>}</div>
-                      <p className="truncate text-[11px] text-[var(--pp-text-muted)]">{u.role || "Operador"}{u.email ? ` · ${u.email}` : ""}</p>
+                      <p className="truncate text-[11px] text-[var(--pp-text-muted)]">{u.role || "Operador"}{rotuloAcesso(u) ? ` · ${rotuloAcesso(u)}` : ""}</p>
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -15878,7 +15907,7 @@ function MinhaEmpresa({ lojaInfo, usuarios = [], produtos = [], formasPagamento 
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[rgba(1,46,70,0.07)] text-base">👤</span>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-[var(--pp-text)] truncate">{u.name}</p>
-                  <p className="text-xs text-[var(--pp-text-muted)] truncate">{u.email}{u.role ? ` · ${u.role}` : ""}</p>
+                  <p className="text-xs text-[var(--pp-text-muted)] truncate">{rotuloAcesso(u)}{u.role ? ` · ${u.role}` : ""}</p>
                 </div>
                 <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${u.active !== false ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>
                   {u.active !== false ? "Ativo" : "Inativo"}
@@ -23785,7 +23814,7 @@ function UserAdmin({ users, addUser, toggleUserStatus, editarUsuario, removerUsu
   const termo = busca.trim().toLowerCase();
   const usuariosFiltrados = baseUsuarios.filter((u) => {
     if (!termo) return true;
-    return `${u.name} ${u.email} ${u.role} ${lojaDoUser(u)?.nome || ""}`.toLowerCase().includes(termo);
+    return `${textoBuscaUsuario(u)} ${u.role} ${lojaDoUser(u)?.nome || ""}`.toLowerCase().includes(termo);
   });
 
   function abrirCadastro() {
@@ -23812,7 +23841,7 @@ function UserAdmin({ users, addUser, toggleUserStatus, editarUsuario, removerUsu
         <div className="mb-4">
           <div className="relative">
             <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome, e-mail, cargo ou empresa..."
+            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome, usuário, cargo ou empresa..."
               className="w-full rounded-2xl border border-[var(--pp-border)] bg-white py-3 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
           </div>
         </div>
@@ -23831,7 +23860,7 @@ function UserAdmin({ users, addUser, toggleUserStatus, editarUsuario, removerUsu
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[rgba(1,46,70,0.08)] text-lg">👤</div>
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-[var(--pp-text)] truncate">{u.name}{u.superAdmin && <span className="ml-2 rounded-full bg-[var(--pp-destaque-soft)] px-2 py-0.5 text-[10px] font-semibold text-[#F38525] align-middle">ADMIN GERAL</span>}</p>
-                <p className="text-xs text-[var(--pp-text-muted)] truncate">{u.email}</p>
+                <p className="text-xs text-[var(--pp-text-muted)] truncate">{rotuloAcesso(u)}</p>
                 {/* Fase 7.2: a senha nunca é exibida na lista. Para trocar,
                     use "Editar" → Redefinir senha. */}
                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -23859,7 +23888,7 @@ function UserAdmin({ users, addUser, toggleUserStatus, editarUsuario, removerUsu
       )}
       {excluir && (
         <ConfirmModal tema="claro" titulo="Excluir usuário?"
-          mensagem={`Deseja excluir o usuário "${excluir.name}" (${excluir.email})? Esta ação não pode ser desfeita.`}
+          mensagem={`Deseja excluir o usuário "${excluir.name}" (${rotuloAcesso(excluir)})? Esta ação não pode ser desfeita.`}
           confirmar="Sim, excluir"
           onConfirmar={() => { removerUsuario(excluir.id); setExcluir(null); }}
           onCancelar={() => setExcluir(null)} />
@@ -24001,7 +24030,7 @@ function UserAccessAdmin({ users, accesses, toggleUserAccess, definirAcessos, de
   const termo = busca.trim().toLowerCase();
   const filtrados = baseUsuarios.filter((u) => {
     if (!termo) return true;
-    return `${u.name} ${u.email} ${u.role} ${nomeLoja(u.lojaId)} ${prefLoja(u.lojaId)}`.toLowerCase().includes(termo);
+    return `${textoBuscaUsuario(u)} ${u.role} ${nomeLoja(u.lojaId)} ${prefLoja(u.lojaId)}`.toLowerCase().includes(termo);
   });
   const comAcesso = baseUsuarios.filter((u) => u.accessIds.length > 0).length;
   const editando = users.find((u) => u.id === editandoId) || null; // live (reflete toggles)
@@ -24048,7 +24077,7 @@ function UserAccessAdmin({ users, accesses, toggleUserAccess, definirAcessos, de
                   {u.name}
                   {u.superAdmin && <span className="ml-2 rounded-full bg-[#012E46] px-2 py-0.5 text-[10px] font-semibold text-white align-middle">ADMIN GERAL</span>}
                 </p>
-                <p className="truncate text-xs text-[var(--pp-text-muted)]">{u.email} · {u.role || "—"}{isSuperAdmin ? ` · ${nomeLoja(u.lojaId)}` : ""}</p>
+                <p className="truncate text-xs text-[var(--pp-text-muted)]">{rotuloAcesso(u)} · {u.role || "—"}{isSuperAdmin ? ` · ${nomeLoja(u.lojaId)}` : ""}</p>
               </div>
               <span className="hidden shrink-0 text-xs text-[var(--pp-text-muted)] transition group-hover:text-[#012E46] sm:inline">Gerenciar acessos</span>
               <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${u.accessIds.length > 0 ? "bg-[rgba(1,46,70,0.08)] text-[#012E46]" : "bg-[rgba(200,30,74,0.08)] text-[#C81E4A]"}`}>
@@ -24112,7 +24141,7 @@ function UserAccessModal({ usuario, acessosAtivos = [], nomeLoja, toggleUserAcce
               {usuario.name}
               {usuario.superAdmin && <span className="ml-2 rounded-full bg-[#012E46] px-2 py-0.5 text-[10px] font-semibold text-white align-middle">ADMIN GERAL</span>}
             </h2>
-            <p className="text-sm text-[var(--pp-text-muted)] truncate">{usuario.email}</p>
+            <p className="text-sm text-[var(--pp-text-muted)] truncate">{rotuloAcesso(usuario)}</p>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <span className="rounded-full bg-[rgba(1,46,70,0.06)] px-2.5 py-0.5 text-xs font-semibold text-[var(--pp-text)]">🪪 {usuario.role || "—"}</span>
               <span className="rounded-full bg-[rgba(1,46,70,0.08)] px-2.5 py-0.5 text-xs font-semibold text-[#012E46]">🏪 {usuario.superAdmin ? "Todas" : nomeLoja(usuario.lojaId)}</span>
@@ -24280,7 +24309,8 @@ function QRLoginCardModal({ usuario, nomeEmpresa, onFechar }) {
           <p class="sub" style="color:#012E46">${usuario.role || "—"}</p>
         </div></div>
         <div class="qr"><img src="${qrUrl}" alt="QR de login" /></div>
-        <p class="rodape">Aponte na tela de login → "Entrar com QR Code"</p>
+        <p class="sub" style="margin-top:6px">Usuário: <b>${usuario.usuario || "—"}</b></p>
+        <p class="rodape">Na tela de login, toque em "Entrar com QR Code" e depois digite a senha.</p>
         <p class="marca">Pedido Prime • Acesso por QR</p>
       </div>
       <script>window.onload=function(){setTimeout(function(){window.print()},250)}</script>
