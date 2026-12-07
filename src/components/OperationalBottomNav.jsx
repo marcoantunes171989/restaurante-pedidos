@@ -12,7 +12,7 @@
 //  competindo, e elimina o hardcode por tela (nenhuma tela decide mais
 //  sozinha qual item destacar).
 // ════════════════════════════════════════════════════════════
-import { ChefHat, ClipboardList, CreditCard, Home, Wine } from "lucide-react";
+import { Bike, ChefHat, ClipboardList, CreditCard, Home, Wine } from "lucide-react";
 
 const ICONS = {
   central: Home,
@@ -20,6 +20,7 @@ const ICONS = {
   cozinha: ChefHat,
   bar: Wine,
   caixa: CreditCard,
+  entregas: Bike,
 };
 
 export default function OperationalBottomNav({ items, active, onNavigate }) {

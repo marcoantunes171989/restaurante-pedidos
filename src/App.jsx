@@ -207,6 +207,7 @@ const SetorImpressorasAdmin = React.lazy(() => import("./pages/admin/SetorImpres
 const ControleAcessosAdmin = React.lazy(() => import("./pages/admin/ControleAcessosAdmin"));
 const FiscalCaixaAdmin = React.lazy(() => import("./pages/admin/FiscalCaixaAdmin"));
 const EntregadoresAdmin = React.lazy(() => import("./pages/admin/EntregadoresAdmin"));
+import OpEntregas from "./pages/operacional/OpEntregas";
 const AtalhosCaixaAdmin = React.lazy(() => import("./pages/admin/AtalhosCaixaAdmin"));
 const LandingAnalyticsAdmin = React.lazy(() => import("./pages/admin/LandingAnalyticsAdmin"));
 const AtendimentoWhatsAppAdmin = React.lazy(() => import("./pages/admin/AtendimentoWhatsAppAdmin"));
@@ -616,7 +617,14 @@ const OP_MODULOS = [
 ];
 // Resolve as permissões operacionais do usuário (compatível com o legado:
 // admin/superAdmin = acesso total; sem op_* específico → deriva de kitchen/cashier).
+// "Entregas" (op_entregas, migration 292) é do entregador: fica fora do cálculo de
+// "acesso total" e não depende de op_managed, para não mudar quem já tinha acesso.
+const OP_MODULO_ENTREGAS = { id: "entregas", acesso: "op_entregas", label: "Entregas", desc: "Pedidos despachados para você e confirmação da entrega com o código do cliente." };
 function acessosOperacionais(user) {
+  const base = acessosOperacionaisBase(user);
+  return { ...base, entregas: !!user?.active && (base.total || (user.accessIds || []).includes("op_entregas")) };
+}
+function acessosOperacionaisBase(user) {
   const vazio = { pedidos: false, cozinha: false, bar: false, caixa: false, total: false };
   if (!user || !user.active) return vazio;
   const has = (id) => (user.accessIds || []).includes(id);
@@ -629,7 +637,7 @@ function acessosOperacionais(user) {
   // Legado: quem tinha "kitchen" via Pedidos/Cozinha/Bar; "cashier" via Caixa.
   return { pedidos: has("kitchen"), cozinha: has("kitchen"), bar: has("kitchen"), caixa: has("cashier"), total: false };
 }
-const temAcessoOperacional = (user) => { const p = acessosOperacionais(user); return p.pedidos || p.cozinha || p.bar || p.caixa; };
+const temAcessoOperacional = (user) => { const p = acessosOperacionais(user); return p.pedidos || p.cozinha || p.bar || p.caixa || p.entregas; };
 
 // Abas do menu principal (fora da Central Operacional /operacional).
 const MENU_PRINCIPAL_IDS = ["admin", "tablet", "kitchen", "panel", "cashier"];
@@ -4731,7 +4739,7 @@ export default function RestaurantePedidoApp() {
               <p className="mt-1 text-xs opacity-75">{tab.desc}</p>
             </button>
           ))}
-          {["pedidos", "cozinha", "bar", "caixa"].some((k) => acessosOperacionais(currentUser)[k]) && (
+          {["pedidos", "cozinha", "bar", "caixa", "entregas"].some((k) => acessosOperacionais(currentUser)[k]) && (
             <button onClick={() => { setActiveTab("opmobile"); clearMessage(); }} className={`rounded-3xl border p-4 text-left transition ${activeTab === "opmobile" ? "border-[#F38525] bg-[#F38525] text-[#012E46] shadow-xl shadow-black/30" : "border-[#F38525]/30 bg-[#F38525]/10 text-[#F38525] hover:bg-[#F38525]/20"}`}>
               <p className="text-sm font-black">📱 Operação Mobile</p>
               <p className="mt-1 text-xs opacity-75">Central de pedidos, cozinha, bar e caixa no celular</p>
@@ -10104,7 +10112,7 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
                 </main>
               )
           )}
-          {ativo === "entregadores" && (precisaEmpresa ? avisoEmpresa : <EntregadoresAdmin lojaInfo={lojaInfo} />)}
+          {ativo === "entregadores" && (precisaEmpresa ? avisoEmpresa : <EntregadoresAdmin lojaInfo={lojaInfo} usuarios={filtraLoja(users)} definirAcessos={definirAcessos} />)}
           {ativo === "cardapioext" && (precisaEmpresa ? avisoEmpresa : <CardapioExternoAdmin lojaInfo={lojaInfo} editarLoja={editarLoja} emitenteFiscalApi={emitenteFiscalApi} salvarConfigExterno={salvarConfigExterno} mesas={mesas} />)}
           {ativo === "minhaempresa" && (
             <MinhaEmpresa
@@ -10192,7 +10200,7 @@ function AcessosOperacionaisAdmin({ users = [], definirAcessos = async () => {} 
 
   // Aplica um novo conjunto de permissões efetivas, materializando os op_*
   function aplicar(user, eff) {
-    const base = (user.accessIds || []).filter((id) => id !== "op_managed" && !id.startsWith("op_"));
+    const base = (user.accessIds || []).filter((id) => id !== "op_managed" && (id === "op_entregas" || !id.startsWith("op_")));
     const opIds = OP_MODULOS.filter((m) => eff[m.id]).map((m) => m.acesso);
     definirAcessos(user.id, [...base, "op_managed", ...opIds]);
   }
@@ -10200,7 +10208,7 @@ function AcessosOperacionaisAdmin({ users = [], definirAcessos = async () => {} 
   const setTotal = (user, val) => aplicar(user, { pedidos: val, cozinha: val, bar: val, caixa: val });
   function restaurarPadrao(user) {
     // Remove a configuração operacional → volta ao comportamento legado (acessos do usuário).
-    definirAcessos(user.id, (user.accessIds || []).filter((id) => id !== "op_managed" && !id.startsWith("op_")));
+    definirAcessos(user.id, (user.accessIds || []).filter((id) => id !== "op_managed" && (id === "op_entregas" || !id.startsWith("op_"))));
   }
 
   return (
@@ -10345,7 +10353,7 @@ function CardapioQrConfigAdmin({ products = [], setores = [], salvarProdutoQr = 
 // ════════════════════════════════════════════════════════════
 function OperacaoMobileView({ fiscalVendaPdv = null, orders = [], updateOrderStatus, marcarEntregue, confirmarRetirada = async () => {}, marcarSetorPronto = async () => {}, baixarComandas, products = [], setores = [], formasPagamento = [], lojaInfo, perms = { pedidos: true, cozinha: true, bar: true, caixa: true, total: true }, usuarioNome = "", tabInicial = null, onTabChange = null, onFechar = null, cancelarPedido, podeCancelarPedido = false, fidCaixa = null, clientes = [], currentUser = null, operadorCaixaAtual = null, empresasConvenio = [], impressoras = [] }) {
   // Módulos liberados para este usuário (ordem fixa)
-  const liberados = OP_MODULOS.filter((m) => perms[m.id]);
+  const liberados = [...OP_MODULOS.filter((m) => perms[m.id]), ...(perms.entregas ? [OP_MODULO_ENTREGAS] : [])];
   // Itens da bottom nav única (OperationalBottomNav) — "Central" só entra
   // quando há mais de um módulo liberado (mesma regra de sempre). Calculado
   // uma vez aqui (fonte única) em vez de cada tela decidir sozinha.
@@ -10354,7 +10362,7 @@ function OperacaoMobileView({ fiscalVendaPdv = null, orders = [], updateOrderSta
   // Tela inicial: rota (tabInicial) tem prioridade. Senão: acesso a TODOS os módulos → Central;
   // acesso parcial → abre direto no primeiro módulo que o usuário tem.
   const tabValida = (t) => t && (t === "central" || permitido(t));
-  const temTodos = liberados.length === OP_MODULOS.length;
+  const temTodos = OP_MODULOS.every((m) => perms[m.id]);
   const tabPadrao = temTodos ? "central" : (liberados[0]?.id || "central");
   const [tab, setTabState] = useState(tabValida(tabInicial) ? tabInicial : tabPadrao);
   const setTab = (t) => { setTabState(t); onTabChange?.(t); };
@@ -10467,7 +10475,7 @@ function OperacaoMobileView({ fiscalVendaPdv = null, orders = [], updateOrderSta
       }, i * 350);
     });
   }
-  const titulo = tab === "central" ? "Central Operacional" : tab === "pedidos" ? "Pedidos" : tab === "cozinha" ? "Cozinha" : tab === "bar" ? "Bar" : "Venda PDV";
+  const titulo = tab === "central" ? "Central Operacional" : tab === "pedidos" ? "Pedidos" : tab === "cozinha" ? "Cozinha" : tab === "bar" ? "Bar" : tab === "entregas" ? "Entregas" : "Venda PDV";
 
   // Central Operacional — tela dedicada (src/pages/OperationalCentral.jsx),
   // substitui totalmente o antigo grid de cards + cabeçalho compartilhado
@@ -10488,8 +10496,8 @@ function OperacaoMobileView({ fiscalVendaPdv = null, orders = [], updateOrderSta
     const aguardandoPagamento = contas.filter((o) => o.paymentStatus !== "paid" && o.status !== "ready").length;
     const totalReceberCentral = contasAbertas.reduce((s, o) => s + totalCom(o), 0);
     const qtdPorTipoSetor = (bar) => ativos.reduce((acc, o) => acc + (o.items || []).filter((it) => barLike(setorDoItem(it)) === bar).reduce((s, it) => s + it.quantity, 0), 0);
-    const ICONE_MODULO = { pedidos: ClipboardList, cozinha: ChefHat, bar: Wine, caixa: CreditCard };
-    const TINT_MODULO = { pedidos: "#F38525", cozinha: "#f38525", bar: "#012E46", caixa: "#16a34a" };
+    const ICONE_MODULO = { pedidos: ClipboardList, cozinha: ChefHat, bar: Wine, caixa: CreditCard, entregas: Bike };
+    const TINT_MODULO = { pedidos: "#F38525", cozinha: "#f38525", bar: "#012E46", caixa: "#16a34a", entregas: "#012E46" };
     const CONTAGEM_MODULO = { pedidos: ativos.length, cozinha: qtdPorTipoSetor(false), bar: qtdPorTipoSetor(true), caixa: contasAbertas.length };
     const modulosReais = liberados.map((m) => ({ id: m.id, label: m.label, desc: m.desc, icon: ICONE_MODULO[m.id], tint: TINT_MODULO[m.id], count: CONTAGEM_MODULO[m.id] }));
     // Variantes semânticas (ver OperationalMetricCard): info/warning/success
@@ -10690,6 +10698,8 @@ function OperacaoMobileView({ fiscalVendaPdv = null, orders = [], updateOrderSta
           <button onClick={() => setTab("central")} className="button-primary mt-4 min-h-[44px] px-5 py-2.5 text-sm">Voltar para a Central</button>
         </div>
       )}
+
+      {tab === "entregas" && permitido("entregas") && <OpEntregas />}
 
       <OperationalBottomNav items={navItems} active={tab} onNavigate={(id) => setTab(id)} />
     </div>

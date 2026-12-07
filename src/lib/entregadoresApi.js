@@ -6,7 +6,7 @@
 import { supabase } from "./supabase";
 
 function dbParaEntregador(r) {
-  return { id: r?.id ?? null, lojaId: r?.lojaId ?? null, nome: r?.nome ?? "", telefone: r?.telefone ?? "", ativo: r?.ativo !== false };
+  return { id: r?.id ?? null, lojaId: r?.lojaId ?? null, nome: r?.nome ?? "", telefone: r?.telefone ?? "", ativo: r?.ativo !== false, usuarioId: r?.usuarioId ?? null };
 }
 
 /** Lista os entregadores da loja (super admin pode filtrar por loja). */
@@ -32,6 +32,26 @@ export async function despacharPedido(pedidoId, entregadorId) {
   return { entregadorNome: data?.entregadorNome ?? "", codigo: data?.codigo ?? "" };
 }
 
+/** Liga (ou desliga, com null) o usuário do aplicativo a um entregador (migration 292). */
+export async function vincularUsuarioEntregador(entregadorId, usuarioId) {
+  const { error } = await supabase.rpc("app_entregador_vincular_usuario", { p_entregador_id: entregadorId, p_usuario_id: usuarioId ?? null });
+  if (error) throw error;
+}
+
+/** Pedidos despachados para o entregador logado, das últimas 24 horas (nunca o código). */
+export async function minhasEntregas() {
+  const { data, error } = await supabase.rpc("app_minhas_entregas");
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+/** Confirma a entrega com o código do cliente: { ok, codigo, tentativasRestantes? }. */
+export async function confirmarEntrega(pedidoId, codigo) {
+  const { data, error } = await supabase.rpc("app_entrega_confirmar", { p_pedido_id: pedidoId, p_codigo: codigo });
+  if (error) throw error;
+  return { ok: data?.ok === true, codigo: String(data?.codigo || ""), tentativasRestantes: data?.tentativasRestantes ?? null };
+}
+
 /** Pedido de ENTREGA pronto (status "ready") pode ser despachado; despachado de novo troca o entregador. */
 export function podeDespachar(pedido) {
   return !!pedido && /^\s*Externo · Entrega/i.test(pedido.table || "") && pedido.status === "ready";
@@ -45,6 +65,10 @@ const MENSAGENS = {
   pedido_nao_esta_pronto: "O pedido precisa estar pronto para ser despachado.",
   entregador_invalido: "Entregador não encontrado nesta loja.",
   entregador_inativo: "Este entregador está desativado.",
+  usuario_invalido: "Escolha um usuário ativo desta loja.",
+  usuario_ja_vinculado: "Este usuário já está ligado a outro entregador.",
+  sem_cadastro_de_entregador: "Seu usuário não está ligado a um entregador. Fale com a loja.",
+  pedido_nao_encontrado: "Pedido não encontrado para você.",
 };
 /** Mensagem em português para os erros das funções acima. */
 export function mensagemDeErroEntrega(erro) {

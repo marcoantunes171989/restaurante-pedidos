@@ -30,7 +30,7 @@ export const SECOES_ADMIN_RECONHECIDAS = Object.freeze([
 
 const SECOES_ADMIN = new Set(SECOES_ADMIN_RECONHECIDAS);
 const SEGS_APP = new Set(["painel", "caixa", "tablet", "operacao"]);
-const SUBS_OPERACIONAL = new Set(["pedidos", "cozinha", "bar", "caixa"]);
+const SUBS_OPERACIONAL = new Set(["pedidos", "cozinha", "bar", "caixa", "entregas"]);
 const ROTAS_PUBLICAS = new Set(["/", "/login", "/cardapio"]);
 const PROTOCOLO_EXPLICITO = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
 const DESTACAR_OK = /^[A-Za-z0-9._-]{1,80}$/;
@@ -125,7 +125,7 @@ export function classificarPathname(pathname) {
   if (pathname === "/operacional" || pathname === "/operacional/") {
     return { tipo: "operacional", sub: "central" };
   }
-  const op = pathname.match(/^\/operacional\/(pedidos|cozinha|bar|caixa)$/);
+  const op = pathname.match(/^\/operacional\/(pedidos|cozinha|bar|caixa|entregas)$/);
   if (op && SUBS_OPERACIONAL.has(op[1])) return { tipo: "operacional", sub: op[1] };
   if (pathname === "/app" || pathname === "/app/") return { tipo: "app_raiz" };
   const app = pathname.match(/^\/app\/(painel|caixa|tablet|operacao)$/);

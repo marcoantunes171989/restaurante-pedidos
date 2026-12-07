@@ -1,12 +1,14 @@
 // Cadastro de entregadores da loja (Cardápio externo → Entrega e retirada).
 // Sem exclusão: desativar tira o entregador da lista do caixa e mantém o histórico.
 import { useEffect, useState } from "react";
-import { listarEntregadores, salvarEntregador, mensagemDeErroEntrega } from "../lib/entregadoresApi";
+import { listarEntregadores, salvarEntregador, vincularUsuarioEntregador, mensagemDeErroEntrega } from "../lib/entregadoresApi";
 import { mascaraTelefone } from "../lib/masks";
 
 const inp = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.15)]";
 
-export default function EntregadoresCadastro({ lojaId = null, semTitulo = false }) {
+// `usuarios` + `definirAcessos` (opcionais): ligam o entregador ao usuário do aplicativo
+// (módulo "Entregas" da Operação Mobile, migration 292) e liberam esse acesso.
+export default function EntregadoresCadastro({ lojaId = null, semTitulo = false, usuarios = null, definirAcessos = null }) {
   const [lista, setLista] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
@@ -34,6 +36,18 @@ export default function EntregadoresCadastro({ lojaId = null, semTitulo = false 
       carregar();
     } catch (e) { setErro(mensagemDeErroEntrega(e)); }
     finally { setSalvando(false); }
+  }
+  async function vincular(e, usuarioId) {
+    const novo = usuarioId ? (usuarios || []).find((u) => String(u.id) === String(usuarioId)) : null;
+    const antigo = e.usuarioId ? (usuarios || []).find((u) => String(u.id) === String(e.usuarioId)) : null;
+    try {
+      await vincularUsuarioEntregador(e.id, novo ? novo.id : null);
+      if (definirAcessos) {
+        if (antigo && (!novo || antigo.id !== novo.id)) await definirAcessos(antigo.id, (antigo.accessIds || []).filter((id) => id !== "op_entregas"));
+        if (novo && !(novo.accessIds || []).includes("op_entregas")) await definirAcessos(novo.id, [...(novo.accessIds || []), "op_entregas"]);
+      }
+      carregar();
+    } catch (er) { setErro(mensagemDeErroEntrega(er)); }
   }
   async function alternarAtivo(e) {
     try { await salvarEntregador({ ...e, lojaId, ativo: !e.ativo }); carregar(); }
@@ -67,6 +81,13 @@ export default function EntregadoresCadastro({ lojaId = null, semTitulo = false 
                 <p className={`truncate text-sm font-semibold ${e.ativo ? "text-[var(--pp-text)]" : "text-[var(--pp-text-muted)] line-through"}`}>{e.nome}</p>
                 {e.telefone && <p className="text-xs text-[var(--pp-text-muted)]">{mascaraTelefone(e.telefone)}</p>}
               </div>
+              {usuarios && (
+                <select value={e.usuarioId ?? ""} onChange={(ev) => vincular(e, ev.target.value || null)} aria-label={`Usuário do aplicativo de ${e.nome}`}
+                  className="ml-auto max-w-[220px] rounded-xl border border-[var(--pp-border)] bg-white px-2 py-1.5 text-xs text-[var(--pp-text)]">
+                  <option value="">Sem acesso ao aplicativo</option>
+                  {usuarios.filter((u) => u.active !== false && !u.superAdmin).map((u) => <option key={u.id} value={u.id}>{u.name} ({u.email})</option>)}
+                </select>
+              )}
               <button type="button" onClick={() => alternarAtivo(e)} aria-label={`${e.ativo ? "Desativar" : "Reativar"} ${e.nome}`}
                 className="shrink-0 rounded-xl border border-[var(--pp-border)] px-3 py-1.5 text-xs font-semibold text-[#012E46] hover:border-[#012E46]">
                 {e.ativo ? "Desativar" : "Reativar"}
