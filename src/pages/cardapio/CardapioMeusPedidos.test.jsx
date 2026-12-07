@@ -96,6 +96,14 @@ describe("Meus pedidos e acompanhamento (visual Premium)", () => {
     expect(botao("Cancelar pedido")).toBeUndefined();
   });
 
+  it("entrega que já saiu e ainda não foi paga aparece como \"Saiu para entrega\"", () => {
+    const EM_ROTA = { ...PEDIDO, status: "delivered", paymentStatus: "open" };
+    montar({ meusPedidos: [EM_ROTA], pedidoEmRota: (o, modo) => modo === "entrega" && o.status === "delivered" && o.paymentStatus !== "paid" });
+    expect(container.querySelector(".cx-mp-topo-titulo").textContent).toBe("Saiu para entrega");
+    expect(container.querySelector('[aria-current="step"]').textContent).toContain("Saiu para entrega");
+    expect(container.querySelector(".cx-mp-barra > div").style.width).toBe("80%");
+  });
+
   it("\"Falar com a loja\" só aparece quando a loja tem WhatsApp", () => {
     montar({ meusPedidos: [PEDIDO] });
     expect(container.querySelector("a.cx-sec")).toBeNull();

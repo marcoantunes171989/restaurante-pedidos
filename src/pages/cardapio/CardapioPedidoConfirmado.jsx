@@ -1,6 +1,6 @@
 import { formatCurrency } from "../../App";
 import { useScrollLock } from "../../lib/scrollLock";
-import { CkIconCheck, CkIconPin, CkIconCarteira } from "../../components/cardapio/CkIcons.jsx";
+import { CkIconCheck, CkIconPin, CkIconCarteira, CkIconChat } from "../../components/cardapio/CkIcons.jsx";
 import "../../styles/cardapio-premium.css";
 
 // ════════════════════════════════════════════════════════════
@@ -10,7 +10,7 @@ import "../../styles/cardapio-premium.css";
 // ════════════════════════════════════════════════════════════
 export default function CardapioPedidoConfirmado({ pedido, onAcompanhar, onVoltar }) {
   useScrollLock();
-  const { nome, numero, hora, local, pagamento, total, nota } = pedido;
+  const { nome, numero, hora, local, pagamento, total, nota, avisosWhatsapp } = pedido;
   return (
     <div className="cx cx-tela cx-tela--sobre">
       <div className="cx-tela-rolo">
@@ -30,6 +30,12 @@ export default function CardapioPedidoConfirmado({ pedido, onAcompanhar, onVolta
             {pagamento && <div className="cx-ok-item"><CkIconCarteira width={20} height={20} /><p>{pagamento}</p></div>}
             <div className="cx-row cx-ok-total"><span>Total</span><span>{formatCurrency(total)}</span></div>
           </div>
+          {avisosWhatsapp && (
+            <div className="cx-card cx-ok-aviso" role="note">
+              <CkIconChat width={20} height={20} style={{ flexShrink: 0 }} />
+              <p>Você receberá as atualizações deste pedido pelo WhatsApp.</p>
+            </div>
+          )}
           {nota && <p className="cx-nota">{nota}</p>}
           <button type="button" className="cx-cta" onClick={onAcompanhar}>Acompanhar pedido</button>
           <button type="button" className="cx-ck-link cx-ok-voltar" onClick={onVoltar}>Voltar ao cardápio</button>

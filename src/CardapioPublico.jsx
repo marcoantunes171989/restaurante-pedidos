@@ -150,8 +150,15 @@ function modoEntregaPedido(pedido, modoExterno) {
 // Rótulo do status operacional (enum oficial STATUS_DB_PARA_APP/STATUS_APP_PARA_DB
 // — nunca um valor inventado) em linguagem amigável pro cliente, sem confundir
 // consumo local/mesa ("Entregue") com retirada ("Retirado") ou entrega ("Entregue").
+// Pedido de ENTREGA que já saiu da loja e ainda não foi pago: está "em rota". É a
+// mesma leitura do quadro de delivery do caixa (PdvDeliveryStrip: "delivered" = "Em
+// rota"); quando o caixa confirma o pagamento, o pedido passa a "Entregue".
+function pedidoEmRota(pedido, modo) {
+  return modo === "entrega" && pedido.status === "delivered" && pedido.paymentStatus !== "paid";
+}
 function statusClienteLabel(pedido, modo) {
   if (pedido.status === "cancelled") return "Cancelado";
+  if (pedidoEmRota(pedido, modo)) return "Saiu para entrega";
   if (pedido.status === "delivered") return modo === "retirada" ? "Retirado" : "Entregue";
   if (pedido.status === "ready") return modo === "retirada" ? "Pronto para retirada" : modo === "entrega" ? "Pronto para entrega" : "Pronto para servir";
   if (pedido.status === "preparing") return "Em preparação";
@@ -1355,6 +1362,8 @@ export default function CardapioPublico() {
           : modoExterno ? "Pagamento no fechamento da conta" : "Pagamento no caixa",
         total: totalCart + taxaServicoCart,
         nota: usarPedidoWhatsapp ? "O WhatsApp foi aberto para continuar o atendimento com a empresa." : "",
+        // A loja avisa pelo WhatsApp a cada mudança de status (migration 288) e o pedido tem telefone.
+        avisosWhatsapp: cfgExt.avisosWhatsapp === true && !!novo.clienteTelefone,
       });
       setCart([]); setTrocoResposta(""); setTrocoValor(""); setObservacaoPedido(""); setAba("confirmado");
       if (pedeEnderecoAgora && salvarEndereco) guardarEnderecoSalvo(loja.id, endereco);
@@ -2079,7 +2088,7 @@ export default function CardapioPublico() {
           modoExterno={modoExterno} currentTable={currentTable} comanda={comanda}
           statusGeralConta={statusGeralConta} tomStatusGeral={tomStatusGeral} contaAbertaEm={contaAbertaEm} totalMesa={totalMesa} pagamentoPosteriorConta={pagamentoPosteriorConta}
           fidRegraPub={fidRegraPub} pontosGanharConta={pontosGanharConta} clienteIdentificado={clienteIdentificado} saldoPontos={saldoPontos} saldoReais={reaisEmPontosSaldo}
-          setoresDoPedido={setoresDoPedido} modoEntregaPedido={modoEntregaPedido} statusClienteLabel={statusClienteLabel}
+          setoresDoPedido={setoresDoPedido} modoEntregaPedido={modoEntregaPedido} statusClienteLabel={statusClienteLabel} pedidoEmRota={pedidoEmRota}
           resumoMesa={resumoMesa} taxaPct={taxaPct} subtotal={subtotal}
           contaSolicitada={contaSolicitada} contaPaga={contaPaga} podeFechar={podeFechar}
           usarPontos={usarPontos} onUsarPontosChange={setUsarPontos} solicitando={solicitando} onSolicitarFechamento={() => setConfirmarFechamento(true)}

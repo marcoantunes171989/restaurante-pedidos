@@ -15,6 +15,7 @@ const hora = (iso) => { if (!iso) return ""; const d = new Date(iso); return Num
 const totalDoPedido = (o) => (o.items || []).reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.quantity) || 0), 0);
 const ROTULO_MODO = { entrega: "Entrega", retirada: "Retirada", local: "No local", mesa: "Mesa" };
 const PROGRESSO = { received: 10, preparing: 30, ready: 62, delivered: 100 };
+const PROGRESSO_EM_ROTA = 80;
 // "Hoje, 19:42" ou "02/12, 20:10" — só com a data real do pedido; sem ela, só a hora.
 function quando(o) {
   const d = o.createdAtISO ? new Date(o.createdAtISO) : null;
@@ -23,7 +24,8 @@ function quando(o) {
   const mesmoDia = d.getFullYear() === hoje.getFullYear() && d.getMonth() === hoje.getMonth() && d.getDate() === hoje.getDate();
   return `${mesmoDia ? "Hoje" : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}, ${hora(o.createdAtISO)}`;
 }
-function tituloEFrase(o, modo, rotulo) {
+function tituloEFrase(o, modo, rotulo, emRota) {
+  if (emRota) return ["Saiu para entrega", "Seu pedido está a caminho."];
   if (o.status === "delivered") return [modo === "retirada" ? "Pedido retirado" : "Pedido entregue", "Bom apetite!"];
   if (o.status === "ready") return [rotulo, modo === "retirada" ? "Pode vir buscar. Seu pedido está no balcão." : modo === "entrega" ? "Seu pedido está pronto para sair para entrega." : "Seu pedido está pronto e será servido."];
   if (o.status === "preparing") return ["Em preparação", "A cozinha está preparando seu pedido."];
@@ -61,7 +63,7 @@ export default function CardapioMeusPedidos({
   modoExterno, currentTable, comanda,
   statusGeralConta, tomStatusGeral, contaAbertaEm, totalMesa, pagamentoPosteriorConta,
   fidRegraPub, pontosGanharConta, clienteIdentificado, saldoPontos, saldoReais = 0,
-  setoresDoPedido, modoEntregaPedido, statusClienteLabel,
+  setoresDoPedido, modoEntregaPedido, statusClienteLabel, pedidoEmRota = () => false,
   resumoMesa, taxaPct, subtotal,
   contaSolicitada, contaPaga, podeFechar,
   usarPontos, onUsarPontosChange, solicitando, onSolicitarFechamento,
@@ -110,7 +112,8 @@ export default function CardapioMeusPedidos({
       );
     }
 
-    const [titulo, frase] = tituloEFrase(aberto, modo, rotulo);
+    const emRota = pedidoEmRota(aberto, modo);
+    const [titulo, frase] = tituloEFrase(aberto, modo, rotulo, emRota);
     const horaPronto = hora(aberto.prontoEmISO);
     const [capTopo, horaTopo] = aberto.status === "ready" && horaPronto ? ["Pronto desde", horaPronto] : ["Pedido feito às", aberto.createdAt];
     return (
@@ -121,13 +124,13 @@ export default function CardapioMeusPedidos({
           <div className="cx-mp-topo">
             <p className="cx-mp-topo-cap">{capTopo}</p>
             <p className="cx-display cx-mp-topo-hora">{horaTopo}</p>
-            <div className="cx-mp-barra" role="img" aria-label={`Progresso do pedido: ${titulo}`}><div style={{ width: `${PROGRESSO[aberto.status] ?? 10}%` }} /></div>
+            <div className="cx-mp-barra" role="img" aria-label={`Progresso do pedido: ${titulo}`}><div style={{ width: `${emRota ? PROGRESSO_EM_ROTA : (PROGRESSO[aberto.status] ?? 10)}%` }} /></div>
             <p className="cx-mp-topo-titulo" role="status" aria-live="polite">{titulo}</p>
             <p className="cx-mp-topo-frase">{frase}</p>
           </div>
           <div className="cx-bv-corpo cx-mp-corpo">
             <section className="cx-card cx-mp-linha">
-              <LinhaTempoOperacional status={aberto.status} setorStatus={aberto.setorStatus} setoresPedido={setoresDoPedido(aberto)} modo={modo}
+              <LinhaTempoOperacional status={aberto.status} setorStatus={aberto.setorStatus} setoresPedido={setoresDoPedido(aberto)} modo={modo} emRota={emRota}
                 horas={{ recebido: aberto.createdAt, preparo: hora(aberto.preparoEmISO), pronto: horaPronto }} />
             </section>
             <div className="cx-mp-lado">{detalhes}</div>
@@ -152,7 +155,7 @@ export default function CardapioMeusPedidos({
       <article key={o.id} className="cx-card cx-mp-card">
         <div className="cx-row">
           <p className="cx-mp-num">#{numeroDoPedido(o)}</p>
-          <span className={`cx-mp-selo cx-mp-selo--${o.status}`} role={andamento ? "status" : undefined} aria-live={andamento ? "polite" : undefined}>{statusClienteLabel(o, modo)}</span>
+          <span className={`cx-mp-selo cx-mp-selo--${pedidoEmRota(o, modo) ? "rota" : o.status}`} role={andamento ? "status" : undefined} aria-live={andamento ? "polite" : undefined}>{statusClienteLabel(o, modo)}</span>
         </div>
         <p className="cx-mp-itens">{(o.items || []).map((i) => `${i.quantity}x ${i.name}`).join(", ")}</p>
         <div className="cx-row"><span className="cx-ck-ajuda">{[quando(o), ROTULO_MODO[modo]].filter(Boolean).join(" · ")}</span><b className="cx-mp-valor">{formatCurrency(totalDoPedido(o))}</b></div>

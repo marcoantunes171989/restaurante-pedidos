@@ -49,6 +49,27 @@ describe("Linha do tempo do pedido", () => {
     expect(atual()).toBeNull();
   });
 
+  it("entrega: tem a etapa \"Saiu para entrega\"; em rota ela é a atual, depois vira feita", () => {
+    montar({ status: "ready", modo: "entrega" });
+    expect([...container.querySelectorAll(".cx-lt-nome")].map((e) => e.textContent)).toEqual(["Pedido recebido", "Em preparação", "Pronto para entrega", "Saiu para entrega", "Entregue"]);
+    expect(atual().textContent).toContain("Pronto para entrega");
+    act(() => root.unmount()); container.remove();
+    montar({ status: "delivered", modo: "entrega", emRota: true });
+    expect(atual().textContent).toContain("Saiu para entrega");
+    expect(atual().textContent).toContain("Seu pedido está a caminho.");
+    expect(container.querySelectorAll(".cx-feito").length).toBe(3);
+    act(() => root.unmount()); container.remove();
+    montar({ status: "delivered", modo: "entrega", emRota: false });
+    expect(atual()).toBeNull();
+    expect(container.querySelectorAll(".cx-feito").length).toBe(5);
+  });
+
+  it("retirada e mesa não ganham a etapa de entrega", () => {
+    montar({ status: "ready", modo: "retirada" });
+    expect(container.textContent).not.toContain("Saiu para entrega");
+    expect(container.querySelectorAll("li").length).toBe(4);
+  });
+
   it("horário que o pedido não tem não aparece", () => {
     montar({ status: "preparing", horas: { recebido: "19:42", preparo: "", pronto: "20:02" } });
     expect(container.querySelectorAll(".cx-lt-hora").length).toBe(1); // "pronto" ainda não aconteceu

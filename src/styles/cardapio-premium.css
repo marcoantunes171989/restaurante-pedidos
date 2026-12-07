@@ -991,3 +991,6 @@ a.cx-sec { text-decoration: none; }
 @media (min-width: 1024px) {
   .cx .cx-mp-cancelar { grid-column: 1; justify-self: start; padding: 0 18px; }
 }
+.cx .cx-mp-selo--rota { background: var(--client-preparing-soft); color: var(--client-preparing-text); }
+.cx .cx-ok-aviso { display: flex; align-items: center; gap: 10px; color: var(--client-navy); }
+.cx .cx-ok-aviso p { margin: 0; font-size: 14px; color: var(--client-text-label); }

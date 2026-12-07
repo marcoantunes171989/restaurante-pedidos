@@ -148,6 +148,9 @@ describe("Pedido confirmado (cardápio externo Premium)", () => {
     expect(container.textContent).not.toContain("RECEBIDO ÀS"); // sem a hora do banco, não mostra hora nenhuma
     expect(texto).toContain("Rua Exemplo, 123 — Centro");
     expect(texto).toMatch(/Total\s*R\$\s81,80/);
+    expect(container.textContent).not.toContain("pelo WhatsApp"); // loja sem avisos: não promete nada
+    act(() => root.render(<CardapioPedidoConfirmado pedido={{ ...pedido, avisosWhatsapp: true }} onAcompanhar={onAcompanhar} onVoltar={onVoltar} />));
+    expect(container.textContent).toContain("Você receberá as atualizações deste pedido pelo WhatsApp.");
     clicar(botao("Acompanhar pedido")); expect(onAcompanhar).toHaveBeenCalled();
     clicar(botao("Voltar ao cardápio")); expect(onVoltar).toHaveBeenCalled();
   });
