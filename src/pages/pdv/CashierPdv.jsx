@@ -8,6 +8,7 @@ import PdvMobileNav from "./PdvMobileNav";
 import PdvMesaDetail from "./PdvMesaDetail";
 import PdvVendaCentro from "./PdvVendaCentro";
 import PdvPesarPrato from "./PdvPesarPrato";
+import PdvCancelarConta from "./PdvCancelarConta";
 import PdvVendaResumo from "./PdvVendaResumo";
 import PdvReceberPagamento from "./PdvReceberPagamento";
 import PdvPreContaModal from "./PdvPreContaModal";
@@ -55,6 +56,7 @@ import {
 } from "./PdvModais";
 import {
   chaveConta,
+  ehMesaBalcao,
   categoriaDaConta,
   clienteEhVip,
   combinaBusca,
@@ -120,6 +122,11 @@ function chaveObsInterna(lojaId, mesa) {
   return `pedidoPrime:obsInterna:${lojaId || "geral"}:${mesa || "-"}`;
 }
 
+/** Anotação interna: por mesa (como sempre); no balcão, por comanda (cada cliente é uma conta). */
+function refObsConta(conta) {
+  return conta && ehMesaBalcao(conta.mesa) ? conta.key : conta?.mesa;
+}
+
 function lerObsInterna(lojaId, mesa) {
   try {
     return localStorage.getItem(chaveObsInterna(lojaId, mesa)) || "";
@@ -169,6 +176,8 @@ export default function CashierPdv({
   conexaoOk = true,
   editarItensPedido = async () => {},
   criarPedidoCaixa = async () => null,
+  // Cancelar a conta inteira (App.jsx → app_pedido_atualizar_status), depois do PIN do supervisor.
+  cancelarContaCaixa = async () => ({ ok: false, erro: "Cancelar conta indisponível." }),
   products = [],
   categories = [],
   setores = [],
@@ -596,6 +605,21 @@ export default function CashierPdv({
       const r = await verificarPinSupervisor(supabase, { lojaId: lojaInfo?.id ?? null, pin });
       if (!r.ok) {
         setAutorizacaoErro(r.motivo || "PIN incorreto.");
+        return;
+      }
+      // Cancelar conta (todos os pedidos da comanda/mesa), com o supervisor que autorizou no motivo.
+      if (autorizacaoPendente.tipo === "cancelarConta") {
+        const { pedidoIds, motivo, titulo } = autorizacaoPendente;
+        const motivoGravado = `${motivo} — autorizado por ${r.usuario?.nome || "supervisor"}`;
+        const rc = await cancelarContaCaixa(pedidoIds, motivoGravado);
+        if (!rc?.ok) { setAutorizacaoErro(rc?.erro || "Não foi possível cancelar a conta."); return; }
+        auditar("cancelar_conta_caixa", "pedido", pedidoIds[0] || null, {
+          conta: titulo, pedidos: pedidoIds, motivo,
+          autorizadoPor: r.usuario?.nome || null, autorizadoPorId: r.usuario?.id ?? null,
+        });
+        notify("success", `Conta ${titulo} cancelada.`);
+        setAutorizacaoPendente(null);
+        setSelecionadaKey(null);
         return;
       }
       if (autorizacaoPendente.tipo === "ajuste") {
@@ -1630,7 +1654,7 @@ export default function CashierPdv({
       currentUser,
       caixaAberto,
       pessoas: mesaCad?.capacidade || extras.pessoas || 0,
-      observacaoGeral: contaSel ? lerObsInterna(lojaInfo?.id, contaSel.mesa) : "",
+      observacaoGeral: contaSel ? lerObsInterna(lojaInfo?.id, refObsConta(contaSel)) : "",
       // Garçom da conta (dado real, vindo do pedido — ver mesasPainel acima) e CPF
       // já digitado pelo cliente pra NFC-e (notaCaixa.documento), se houver.
       garcom: pedidosSel.find((o) => o.garcom)?.garcom || "",
@@ -2012,7 +2036,7 @@ export default function CashierPdv({
       itens[index] = { ...itens[index], quantity: novaQtd };
     }
     if (itens.length === 0) {
-      notify("error", "A conta precisa de ao menos um produto. Remova a conta pelo fluxo de cancelamento se necessário.");
+      notify("error", "A conta precisa de ao menos um produto. Para desfazer a venda, use \"Cancelar conta\".");
       return false;
     }
     return editarItensPedido(orderId, itens);
@@ -2028,7 +2052,7 @@ export default function CashierPdv({
     const item = pedido?.items?.[index];
     if (!item) return;
     if ((pedido.items || []).length <= 1) {
-      notify("error", "A conta precisa de ao menos um produto. Use o cancelamento da conta se necessário.");
+      notify("error", "A conta precisa de ao menos um produto. Para desfazer a venda, use \"Cancelar conta\".");
       return;
     }
     setExcluirPendente({
@@ -2284,7 +2308,10 @@ export default function CashierPdv({
     return orders
       .filter((o) => {
         if (ehPedidoExterno(o) || o.status === "cancelled") return false;
-        if (numeroMesaDe(o.table) !== n && o.table !== contaSel.mesa) return false;
+        // Conta de comanda de balcão: o histórico é só daquela comanda (não de todo o balcão).
+        if (ehMesaBalcao(contaSel.mesa)) {
+          if (!contaSel.comandas.includes(o.command)) return false;
+        } else if (numeroMesaDe(o.table) !== n && o.table !== contaSel.mesa) return false;
         const ref = o.updatedAtISO || o.createdAtISO;
         if (ref && new Date(ref).toDateString() !== hoje.toDateString() && o.paymentStatus === "paid") return false;
         return true;
@@ -2557,6 +2584,13 @@ export default function CashierPdv({
   // de fazer a mesma coisa com comportamentos diferentes.
   const acoesPdv = {
     incluirProduto: () => setModal("incluir"),
+    // Cancelar conta: motivo → PIN do supervisor → cancela todos os pedidos da conta (cancelarContaCaixa).
+    cancelarConta: () => {
+      if (!contaSel || contaSel.multiPagamento) { notify("error", "Selecione a conta que quer cancelar."); return; }
+      if (!pedidosSel.length) { notify("error", "Nenhum pedido em aberto nesta conta."); return; }
+      if (pagamentosSel.length) { notify("error", "Esta conta tem pagamento lançado. Estorne o pagamento antes de cancelar."); return; }
+      setModal("cancelarConta");
+    },
     pesarPrato: () => {
       if (!temProdutoPorPeso) { notify("error", "Nenhum produto está marcado como \"Vendido por peso\" no cadastro."); return; }
       if (!contaSel || contaSel.multiPagamento) { notify("error", "Abra a comanda do cliente (leia o QR do cartão) antes de pesar o prato."); return; }
@@ -2784,6 +2818,7 @@ export default function CashierPdv({
                 ultimoItemLancado={ultimoItemLancado}
                 onTransferir={!contaSel?.multiPagamento ? () => setModal("transferir") : undefined}
                 onJuntarMesas={acoesPdv.juntarMesas}
+                onCancelarConta={!contaSel?.multiPagamento && !produtosBloqueados ? acoesPdv.cancelarConta : undefined}
                 onPreConta={imprimirPreConta}
                 despacho={pedidoDespachavel?.entregadorNome ? {
                   entregadorNome: pedidoDespachavel.entregadorNome,
@@ -2960,6 +2995,19 @@ export default function CashierPdv({
 
       {modal === "consultaPreco" && (
         <PdvConsultaPreco products={products} onFechar={() => setModal(null)} />
+      )}
+      {modal === "cancelarConta" && contaSel && (
+        <PdvCancelarConta
+          titulo={tituloContaPesagem}
+          total={contaSel.total ?? contaSel.subtotal}
+          qtdPedidos={pedidosSel.length}
+          onFechar={() => setModal(null)}
+          onContinuar={(motivo) => {
+            setModal(null);
+            setAutorizacaoErro("");
+            setAutorizacaoPendente({ tipo: "cancelarConta", motivo, pedidoIds: pedidosSel.map((o) => o.id), titulo: tituloContaPesagem });
+          }}
+        />
       )}
       {modal === "pesar" && contaSel && (
         <PdvPesarPrato
@@ -3166,9 +3214,9 @@ export default function CashierPdv({
         <ModalObservacoes
           mesa={contaSel.mesa}
           obsItens={obsItens}
-          valorInicial={lerObsInterna(lojaInfo?.id, contaSel.mesa)}
+          valorInicial={lerObsInterna(lojaInfo?.id, refObsConta(contaSel))}
           onSalvar={(texto) => {
-            salvarObsInterna(lojaInfo?.id, contaSel.mesa, texto);
+            salvarObsInterna(lojaInfo?.id, refObsConta(contaSel), texto);
             notify("success", "Observação interna salva.");
             setModal(null);
           }}
@@ -3275,7 +3323,9 @@ export default function CashierPdv({
       {autorizacaoPendente && (
         <PdvSenhaSupervisor
           titulo="Autorização do supervisor"
-          descricao={autorizacaoPendente.tipo === "excluirItem"
+          descricao={autorizacaoPendente.tipo === "cancelarConta"
+            ? `Cancelar a conta ${autorizacaoPendente.titulo} (${autorizacaoPendente.motivo}) exige o PIN de um supervisor.`
+            : autorizacaoPendente.tipo === "excluirItem"
             ? "Cancelar este item exige o PIN de um supervisor."
             : autorizacaoPendente.tipo === "estornoPagamento"
               ? "Estornar este pagamento exige o PIN de um supervisor."

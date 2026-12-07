@@ -112,8 +112,24 @@ export function ehPedidoExterno(o) {
   return o?.table === "Externo" || /^Externo\b/i.test(o?.table || "") || /^EXT-|^D-/i.test(o?.command || "");
 }
 
+/** Pedido de balcão (sem mesa): "Balcão"/"Balcao", ou vazio. */
+export function ehMesaBalcao(table) {
+  const t = String(table || "").trim();
+  return !t || /^balc[aã]o$/i.test(t);
+}
+
+/**
+ * Conta do PDV a que o pedido pertence:
+ *  • delivery/retirada → pela comanda (cada pedido externo é uma conta);
+ *  • BALCÃO com comanda → pela comanda: cada cliente (cartão de comanda) é uma conta, com
+ *    total e pagamento próprios. Achado testando a balança em HML (07/12/2026): antes todas
+ *    as vendas de balcão caíam numa conta só, "Balcão" — pagar uma cobrava todos os clientes;
+ *  • mesa → pela mesa (vários pedidos/comandas da mesa somam na mesma conta, como sempre).
+ */
 export function chaveConta(o) {
-  return ehPedidoExterno(o) ? o.command : o.table;
+  if (ehPedidoExterno(o)) return o.command;
+  if (ehMesaBalcao(o?.table) && o?.command) return o.command;
+  return o.table;
 }
 
 export function numeroMesaDe(table) {

@@ -2579,6 +2579,35 @@ export default function RestaurantePedidoApp() {
     notify("success", `Pedido cancelado (${motivo}).`);
   }
 
+  // Cancelar a CONTA inteira pelo caixa (achado testando a balança em HML, 07/12/2026: o caixa
+  // mandava "usar o cancelamento da conta", que não existia). O PIN do supervisor é pedido antes,
+  // no caixa (mesmo jeito do cancelar item). Usa a mesma função do servidor da cozinha
+  // (app_pedido_atualizar_status), que decide quem pode: acesso cozinha/tablet ou administrador.
+  // Devolve { ok } ou { ok:false, erro } — quem chama mostra a mensagem.
+  async function cancelarContaCaixa(pedidoIds, motivo) {
+    const ids = [...new Set((pedidoIds || []).filter(Boolean))];
+    if (!ids.length) return { ok: false, erro: "Nenhum pedido em aberto nesta conta." };
+    const cancelados = [];
+    for (const oid of ids) {
+      try {
+        if (dbReady) await atualizarStatusPedido(oid, "cancelado", motivo);
+        cancelados.push(oid);
+      } catch (err) {
+        console.error("Erro ao cancelar conta no caixa:", err);
+        const texto = String(err?.message || "");
+        const erro = texto.includes("forbidden")
+          ? "Seu usuário não tem permissão para cancelar pedidos. Peça a um gerente (acesso à cozinha ou administrador) para cancelar a conta."
+          : texto.includes("transicao_status_invalida")
+            ? "Pedido já entregue não pode ser cancelado."
+            : motivoDaRecusaDoCancelamento(err);
+        if (cancelados.length) setOrders((cur) => cur.map((o) => cancelados.includes(o.id) ? { ...o, status: "cancelled", cancelReason: motivo } : o));
+        return { ok: false, erro: cancelados.length ? `${erro} (${cancelados.length} de ${ids.length} pedidos já foram cancelados.)` : erro };
+      }
+    }
+    setOrders((cur) => cur.map((o) => ids.includes(o.id) ? { ...o, status: "cancelled", cancelReason: motivo } : o));
+    return { ok: true, cancelados: ids.length };
+  }
+
   // Cancelamento pelo CLIENTE no tablet — permitido só enquanto o pedido está
   // "na fila" (received) ou "preparando" (preparing). Depois disso, não.
   async function cancelarPedidoTablet(oid, motivo = "Cancelado pelo cliente") {
@@ -4937,7 +4966,7 @@ export default function RestaurantePedidoApp() {
           </div>
         )}
         {activeTab === "panel" && canAccess(currentUser, "panel") && <PanelView groupedOrders={groupedOrders} products={products} lojaInfo={lojaInfo} />}
-        {activeTab === "cashier" && canAccess(currentUser, "cashier") && <CashierPdv orders={orders} mesas={filtraLoja(mesas).filter((m) => m.active !== false)} clientes={filtraLoja(clientes)} baixarComandas={baixarComandas} formasPagamento={formasPagamentoLoja} lojaInfo={lojaInfo} currentUser={currentUser} caixaAberto={caixaAberto} operadorCaixaAtual={operadorCaixaAtual} fetchMovimentosCaixa={fetchMovimentosCaixa} registrarMovimentoCaixa={movimentarCaixaFn} empresasConvenio={filtraLoja(empresasConvenioGlobal)} auditar={auditar} conexaoOk={conexaoOk} editarItensPedido={editarItensPedido} criarPedidoCaixa={criarPedidoCaixa} products={products} categories={categoriasDb} setores={filtraLoja(setoresCozinha)} fidCaixa={fidCaixa} atualizarClientePedidos={atualizarClientePedidos} transferirMesaPedidos={transferirMesaPedidos} separarItensPedidos={separarItensPedidos} notify={notify} validarCupom={validarCupomCaixa} onSair={logout} emitenteFiscal={emitenteFiscalLoja} ctxFiscal={ctxFiscalPdv} configFiscalVenda={configFiscalVendaLoja} supabase={supabase} impressoras={filtraLoja(impressoras)} onAbrirNotasFiscais={irParaNotasFiscais} onAbrirFecharCaixa={irParaFecharCaixa} fecharCaixa={fecharCaixaFn} auditoria={auditoria} />}
+        {activeTab === "cashier" && canAccess(currentUser, "cashier") && <CashierPdv orders={orders} mesas={filtraLoja(mesas).filter((m) => m.active !== false)} clientes={filtraLoja(clientes)} baixarComandas={baixarComandas} formasPagamento={formasPagamentoLoja} lojaInfo={lojaInfo} currentUser={currentUser} caixaAberto={caixaAberto} operadorCaixaAtual={operadorCaixaAtual} fetchMovimentosCaixa={fetchMovimentosCaixa} registrarMovimentoCaixa={movimentarCaixaFn} empresasConvenio={filtraLoja(empresasConvenioGlobal)} auditar={auditar} conexaoOk={conexaoOk} editarItensPedido={editarItensPedido} criarPedidoCaixa={criarPedidoCaixa} cancelarContaCaixa={cancelarContaCaixa} products={products} categories={categoriasDb} setores={filtraLoja(setoresCozinha)} fidCaixa={fidCaixa} atualizarClientePedidos={atualizarClientePedidos} transferirMesaPedidos={transferirMesaPedidos} separarItensPedidos={separarItensPedidos} notify={notify} validarCupom={validarCupomCaixa} onSair={logout} emitenteFiscal={emitenteFiscalLoja} ctxFiscal={ctxFiscalPdv} configFiscalVenda={configFiscalVendaLoja} supabase={supabase} impressoras={filtraLoja(impressoras)} onAbrirNotasFiscais={irParaNotasFiscais} onAbrirFecharCaixa={irParaFecharCaixa} fecharCaixa={fecharCaixaFn} auditoria={auditoria} />}
         {activeTab === "caixa-sessao" && (canAccess(currentUser, "admin") || canAccess(currentUser, "cashier")) && (
           <div data-theme="light" className="pp-admin-module fixed inset-0 z-50 overflow-y-auto bg-white p-4 sm:p-6">
             <div className="mx-auto max-w-3xl">

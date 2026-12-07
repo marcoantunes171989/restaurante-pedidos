@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { ArrowLeftRight, Bike, Combine, HandCoins, Pencil, Receipt, Scale, Search, UserRound } from "lucide-react";
+import { ArrowLeftRight, Ban, Bike, Combine, HandCoins, Pencil, Receipt, Scale, Search, UserRound } from "lucide-react";
 import { mascaraTelefone } from "../../lib/masks";
 import { formatCurrency, itemPorPeso, rotuloQuantidade, tempoAbertoISO } from "./pdvHelpers";
 import { ControlesItem } from "./PdvModais";
@@ -41,6 +41,8 @@ export default function PdvVendaCentro({
   onTransferir,
   onJuntarMesas,
   onPreConta,
+  // Cancelar a conta inteira (motivo + PIN de supervisor).
+  onCancelarConta,
   // Despacho da entrega (migration 289): { entregadorNome, saiuEm, codigo } e a ação de (re)despachar.
   despacho = null,
   onDespachar,
@@ -155,6 +157,12 @@ export default function PdvVendaCentro({
           )}
           {typeof onEditarCliente === "function" && !conta.cliente && !conta.telefone && (
             <BotaoAcao Icon={UserRound} rotulo="Cliente" onClick={onEditarCliente} />
+          )}
+          {typeof onCancelarConta === "function" && (
+            <button type="button" onClick={onCancelarConta} data-testid="botao-cancelar-conta"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] px-2.5 text-[11px] font-semibold text-[var(--pp-danger)] transition hover:border-[var(--pp-danger)]">
+              <Ban size={13} aria-hidden="true" /> Cancelar conta
+            </button>
           )}
         </div>
       </div>

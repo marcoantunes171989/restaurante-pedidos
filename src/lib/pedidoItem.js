@@ -37,6 +37,8 @@ const RECUSAS_DE_ITEM = [
   ["item_preco_abaixo_do_cadastro", (n) => `O preço de ${n} está abaixo do cadastro. Atualize a tela e inclua o item novamente.`],
   ["item_sem_produto_no_cadastro", (n) => `${n} não está no cadastro de produtos desta empresa. Inclua o item pela lista de produtos.`],
   ["item_invalido", (n) => `Confira a quantidade e o preço de ${n}.`],
+  // Migration 302: produto vendido por peso só entra pesado na balança.
+  ["item_peso_sem_balanca", (n) => `${n} é vendido por peso: use "Pesar prato" (Ctrl+B) para lançar pela balança. Se o aviso continuar, atualize a tela.`],
 ];
 
 /** Mensagem para o usuário quando o banco recusa um item; null se o erro for outro. */
@@ -61,6 +63,9 @@ export function copiarItemPedido(it) {
     extraIngredients: it.extraIngredients || [],
     observation: it.observation || "",
     selectedOptions: it.selectedOptions || [],
+    // Prato pesado na balança: a cópia mantém "kg" e a leitura da balança (senão vira "0.642x"
+    // e o banco recusa — migration 302 exige a pesagem em item de produto vendido por peso).
+    ...(it?.unidade === "kg" ? { unidade: "kg", ...(it.pesagem ? { pesagem: it.pesagem } : {}) } : {}),
   };
   return pid != null ? { productId: pid, ...base } : base;
 }
