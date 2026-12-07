@@ -33,6 +33,7 @@ import {
   resolverMigrationsParaAutomacao,
   reverterMigrationsAplicadas,
   runPreflight,
+  simularMigrationsDaRelease,
 } from "../server/release-core.js";
 import {
   CANCELABLE_RELEASE_STATUSES,
@@ -236,6 +237,21 @@ async function handlePromote(reqBody, res, operator) {
       error: migrationsResolucao.error,
       action: "promote",
       file: migrationsResolucao.file || null,
+      detail: migrationsResolucao.detail || null,
+    });
+  }
+
+  // Ensaio geral no PROD (migration 294): todas as pendentes + rollbacks numa
+  // transação sempre desfeita. Falhou → nada foi mudado e a tela mostra o motivo.
+  const simulacao = await simularMigrationsDaRelease(migrationsResolucao.migrations);
+  if (!simulacao.ok) {
+    return json(res, 409, {
+      ok: false,
+      error: simulacao.error === "SIMULACAO_FALHOU" ? "SIMULACAO_FALHOU" : (simulacao.error || "SIMULACAO_FALHOU"),
+      action: "promote",
+      file: simulacao.file || null,
+      fase: simulacao.fase || null,
+      detail: simulacao.detail || null,
     });
   }
 
@@ -312,6 +328,7 @@ async function handlePromote(reqBody, res, operator) {
         error: aplicacao.error,
         action: "promote",
         file: aplicacao.file,
+        detail: aplicacao.detail || null,
         rollbackOk: aplicacao.rollbackOk,
       });
     }

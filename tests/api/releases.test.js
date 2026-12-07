@@ -232,6 +232,7 @@ function mockFetch({
   migrateApplyErro = "erro de teste",
   migrateRollbackOk = true,
   manutencaoOk = true,
+  simulacao = { ok: true, simuladas: 1 },
 } = {}) {
   const fn = vi.fn(async (url, options) => {
     const target = String(url);
@@ -249,6 +250,11 @@ function mockFetch({
     if (target.includes("/rest/v1/rpc/app_release_prod_status")) {
       if (!prodOk) return { ok: false, status: 403, json: async () => ({}) };
       return { ok: true, status: 200, json: async () => ({ ok: true, online: prodOnline, em_manutencao: false }) };
+    }
+    if (target.includes("/rest/v1/rpc/app_release_migration_simular")) {
+      // Ensaio no PROD (migration 294). simulacao === 404 → função ainda não existe no PROD.
+      if (simulacao === 404) return { ok: false, status: 404, json: async () => ({ code: "PGRST202" }) };
+      return { ok: true, status: 200, json: async () => simulacao };
     }
     if (target.includes("/rest/v1/rpc/app_release_migration_apply")) {
       if (!migrateApplyOk) return { ok: true, status: 200, json: async () => ({ ok: false, erro: migrateApplyErro }) };
@@ -1833,6 +1839,28 @@ describe("releases — atualizar produção pela tela (usuários online e migrat
     const migrateCalls = fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_migration_apply"));
     expect(migrateCalls).toHaveLength(1);
     expect(JSON.parse(migrateCalls[0][1].body)).toMatchObject({ p_arquivo: "174_release_prod_status.sql" });
+  });
+
+  // Incidente da 285 (07/12/2026): erro de script só aparecia no meio da atualização.
+  it("ensaio no PROD com erro → SIMULACAO_FALHOU com arquivo e motivo; nada aplicado, manutenção nem ligada", async () => {
+    const fn = mockFetch({
+      operatorRows: [superAdminRow], github: githubComMigration(),
+      simulacao: { ok: false, arquivo: "174_release_prod_status.sql", fase: "apply", erro: "EXECUTE of transaction commands is not implemented" },
+    });
+    const res = await promote();
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toMatchObject({ error: "SIMULACAO_FALHOU", file: "174_release_prod_status.sql", fase: "apply", detail: "EXECUTE of transaction commands is not implemented" });
+    expect(fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_migration_apply"))).toHaveLength(0);
+    expect(fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_manutencao_ligar"))).toHaveLength(0);
+    expect(dispatchCalls(fn)).toHaveLength(0);
+  });
+
+  it("simulador ausente no PROD (sem a 294 na leva) → bloqueia sem aplicar nada", async () => {
+    const fn = mockFetch({ operatorRows: [superAdminRow], github: githubComMigration(), simulacao: 404 });
+    const res = await promote();
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toMatchObject({ error: "SIMULACAO_INDISPONIVEL" });
+    expect(fn.mock.calls.filter(([url]) => String(url).includes("/rpc/app_release_migration_apply"))).toHaveLength(0);
   });
 
   it("promote reverte a migration já aplicada se o disparo no GitHub falhar depois", async () => {

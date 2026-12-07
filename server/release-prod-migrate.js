@@ -16,6 +16,8 @@
 
 /* global process */
 
+import { sqlSemComandosDeTransacao } from "./migration-sql-prod.js";
+
 export const PROD_SUPABASE_URL_PADRAO = "https://rwnzggjxhxnfrhstbxkm.supabase.co";
 const TIMEOUT_MS = 20000; // DDL pode demorar mais que uma checagem simples
 
@@ -149,11 +151,14 @@ async function chamarRpcProd(nomeFuncao, payload) {
 // em vez de ancorar direto no início/fim do texto (ancorar assim nunca
 // batia, e mandar "begin;"/"commit;" soltos pro EXECUTE da função do
 // PROD — migration 231 — sempre falhava).
+//
+// 07/12/2026 (falha da 285 no PROD): tirar só o "commit;" da ÚLTIMA linha
+// não bastava — a 285 (e 286, 288, 289, 292) tem "notify"/conferência
+// DEPOIS do commit. Agora o SQL é lido comando a comando
+// (server/migration-sql-prod.js) e TODO comando de transação solto sai,
+// em qualquer posição, sem tocar em corpos $$…$$.
 export function prepararSqlParaAutomacao(sqlTexto) {
-  let sql = String(sqlTexto || "").trim();
-  sql = sql.replace(/^(?:[ \t]*--[^\n]*\n)*\s*begin\s*;[ \t]*\n?/i, "");
-  sql = sql.replace(/commit\s*;[ \t]*(?:\n[ \t]*(?:--[^\n]*)?)*$/i, "");
-  return sql.trim();
+  return sqlSemComandosDeTransacao(sqlTexto);
 }
 
 // Aplica uma migration no PROD (SQL exatamente como está no repositório,
@@ -165,6 +170,65 @@ export function aplicarMigrationProd({ file, sql }) {
     p_arquivo: file,
     p_sql: prepararSqlParaAutomacao(sql),
   });
+}
+
+// Simula, NO PROD, todas as migrations pendentes e depois os rollbacks delas
+// (ordem inversa), numa transação que é sempre desfeita (migration 294) —
+// pega dependência faltando, erro de sintaxe, comando proibido e rollback
+// quebrado ANTES de aplicar qualquer coisa. Já aplicadas (retomada) são
+// puladas pela própria função.
+// { ok:true } | { ok:false, error:"SIMULACAO_FALHOU", file, fase, detail } |
+// { ok:false, error:"SIMULACAO_INDISPONIVEL" } (PROD ainda sem a 294).
+export async function simularMigrationsProd(migrations) {
+  const lista = (migrations || []).filter((m) => m.escopo !== "hml");
+  if (lista.length === 0) return { ok: true, simuladas: 0 };
+  const r = await chamarRpcProdBruto("app_release_migration_simular", {
+    p_chave: migrateKey(),
+    p_arquivos: lista.map((m) => m.file),
+    p_sqls: lista.map((m) => prepararSqlParaAutomacao(m.sql)),
+    p_rollbacks: lista.map((m) => prepararSqlParaAutomacao(m.rollbackSql)),
+  });
+  if (!r.ok) {
+    // 404 = a função ainda não existe no PROD (a própria 294 está nesta leva).
+    return { ok: false, error: r.httpStatus === 404 ? "SIMULACAO_INDISPONIVEL" : (r.error || "PROD_MIGRATE_UNAVAILABLE") };
+  }
+  const body = r.body;
+  if (body.ok === true) return { ok: true, simuladas: Number(body.simuladas) || 0 };
+  return {
+    ok: false,
+    error: "SIMULACAO_FALHOU",
+    file: typeof body.arquivo === "string" ? body.arquivo : null,
+    fase: body.fase === "rollback" ? "rollback" : "apply",
+    detail: typeof body.erro === "string" ? body.erro : null,
+  };
+}
+
+async function chamarRpcProdBruto(nomeFuncao, payload) {
+  if (!prodMigrateConfigurado()) return { ok: false, error: "PROD_MIGRATE_NOT_CONFIGURED" };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS * 3);
+  try {
+    const response = await fetch(`${prodUrl()}/rest/v1/rpc/${nomeFuncao}`, {
+      method: "POST",
+      signal: controller.signal,
+      headers: {
+        apikey: prodAnonKey(),
+        Authorization: `Bearer ${prodAnonKey()}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+    let body = null;
+    try { body = await response.json(); } catch { body = null; }
+    if (!response.ok || !body || typeof body !== "object") {
+      return { ok: false, error: "PROD_MIGRATE_UNAVAILABLE", httpStatus: response.status };
+    }
+    return { ok: true, body };
+  } catch {
+    return { ok: false, error: "PROD_MIGRATE_UNAVAILABLE" };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 // Reverte uma migration já aplicada, rodando o bloco "-- Rollback:" dela.

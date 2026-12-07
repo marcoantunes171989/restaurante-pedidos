@@ -598,7 +598,9 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
         acompanhar();
       } else {
         let msg = textoErro(body, httpStatus);
-        if (body?.file) msg += ` (arquivo: ${body.file})`;
+        if (body?.file) msg += ` (arquivo: ${body.file}${body?.fase === "rollback" ? ", no rollback" : ""})`;
+        // Motivo real vindo do banco/checagem — sem ele ninguém sabe o que corrigir.
+        if (body?.detail) msg += ` Motivo: ${String(body.detail).slice(0, 300)}`;
         if (body?.rollbackOk === false) msg += " ATENÇÃO: não foi possível reverter tudo no PROD — confira manualmente no SQL Editor.";
         // Atualiza o preflight ANTES de mostrar o erro: carregarPreflight() limpa
         // o erro quando a checagem volta ok (setErro(null)) — chamado sem esperar

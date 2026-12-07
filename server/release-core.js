@@ -11,8 +11,11 @@ import {
   aplicarMigrationProd,
   escopoDaMigration,
   parseRollbackSql,
+  prepararSqlParaAutomacao,
   reverterMigrationProd,
+  simularMigrationsProd,
 } from "./release-prod-migrate.js";
+import { problemasParaExecutorProd } from "./migration-sql-prod.js";
 import { desligarManutencaoProd } from "./release-prod-manutencao.js";
 
 export const DATABASE_STATUS = {
@@ -182,9 +185,36 @@ export async function resolverMigrationsParaAutomacao(migrations, targetSha) {
     }
     const rollbackSql = parseRollbackSql(lido.sql);
     if (!rollbackSql) return { ok: false, error: "MIGRATION_SEM_ROLLBACK", file: m.file };
+    // O executor do PROD roda o SQL dentro de uma função (EXECUTE): comando que
+    // não roda ali (transação solta, CONCURRENTLY, VACUUM…) bloqueia AQUI, antes
+    // de mexer no PROD — nunca mais no meio da atualização (incidente da 285).
+    const problemas = [
+      ...problemasParaExecutorProd(prepararSqlParaAutomacao(lido.sql)),
+      ...problemasParaExecutorProd(prepararSqlParaAutomacao(rollbackSql)).map((p) => `no rollback: ${p}`),
+    ];
+    if (problemas.length) return { ok: false, error: "MIGRATION_INCOMPATIVEL_PROD", file: m.file, detail: problemas.join("; ") };
     resolvidas.push({ file: m.file, escopo: "prod", sql: lido.sql, rollbackSql });
   }
   return { ok: true, migrations: resolvidas };
+}
+
+// Arquivo que cria a função de simulação no PROD. Só enquanto ELE está na
+// própria leva pendente a simulação pode faltar (a função ainda não existe).
+export const MIGRATION_SIMULADOR = "294_release_migration_simular.sql";
+
+// Ensaio geral no PROD, antes de aplicar: roda todas as pendentes e os
+// rollbacks delas numa transação sempre desfeita (migration 294). Qualquer
+// erro bloqueia a atualização sem ter mudado nada.
+export async function simularMigrationsDaRelease(migrationsResolvidas) {
+  const prod = (migrationsResolvidas || []).filter((m) => m.escopo !== "hml");
+  if (prod.length === 0) return { ok: true, simuladas: 0 };
+  const r = await simularMigrationsProd(prod);
+  if (r.ok) return r;
+  if (r.error === "SIMULACAO_INDISPONIVEL" && prod.some((m) => m.file === MIGRATION_SIMULADOR)) {
+    console.warn("[release] simulação indisponível: a 294 (que cria o simulador) está nesta leva — segue só com a checagem estática.");
+    return { ok: true, simuladas: 0, semSimulacao: true };
+  }
+  return { ok: false, error: r.error, file: r.file || null, fase: r.fase || null, detail: r.detail || null };
 }
 
 // Reverte (ordem inversa) uma lista de migrations já aplicadas — usado
