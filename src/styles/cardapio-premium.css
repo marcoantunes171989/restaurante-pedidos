@@ -891,3 +891,68 @@ a.cx-sec { text-decoration: none; }
 .cx .cx-av-linha .cx-estrelas { margin-left: -9px; }
 .cx textarea.cx-av-coment { height: 96px; }
 .cx .cx-dlg-valor { display: block; margin: 10px 0 6px; font-size: 20px; font-weight: 800; color: var(--client-navy); }
+
+/* ── Avisos de tela inteira, janela do QR, consulta da comanda e carregamento ── */
+.cx .cx-toast--topo { z-index: 125; }
+.cx .cx-cab-sem-voltar { width: 8px; flex-shrink: 0; }
+.cx .cx-dlg-acoes--pilha { flex-direction: column-reverse; }
+.cx .cx-dlg-acoes--pilha .cx-sec, .cx .cx-dlg-acoes--pilha .cx-cta { flex: none; width: 100%; }
+.cx .cx-dlg--qr { align-items: center; max-width: 320px; text-align: center; }
+.cx .cx-dlg--qr img { width: 100%; border-radius: 16px; background: #fff; }
+.cx .cx-dlg--qr .cx-sec { width: 100%; }
+.cx.cx-aviso-tela {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: 24px; text-align: center;
+}
+.cx.cx-aviso-tela p { margin: 0; max-width: 320px; font-size: 15px; line-height: 1.45; color: var(--client-text-secondary); }
+.cx .cx-aviso-tela-ico {
+  display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; margin-bottom: 6px;
+  border-radius: 999px; border: 2px solid var(--client-topline); color: var(--client-copper);
+  font-family: var(--client-font-display); font-size: 30px; font-weight: 700;
+}
+.cx .cx-aviso-tela-ico.cx-gira { border-color: var(--client-border-strong); border-top-color: var(--client-navy); }
+.cx .cx-cc-codigo { gap: 12px; }
+.cx .cx-cc-comanda { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 18px; font-weight: 700; letter-spacing: 0.04em; color: var(--client-navy); }
+.cx .cx-cc-dia { display: flex; flex-direction: column; gap: 10px; }
+.cx .cx-cc-dia-cab { gap: 12px; }
+.cx .cx-esq-topo { display: flex; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top) + 16px) 16px 16px; background: var(--client-navy); }
+.cx .cx-esq-logo { width: 46px; height: 46px; border-radius: 14px; background: rgba(255, 255, 255, 0.16); }
+.cx .cx-esq-linha { width: 140px; height: 16px; border-radius: 8px; background: rgba(255, 255, 255, 0.16); }
+.cx .cx-esq-chips { display: flex; gap: 8px; padding: 12px 16px; background: var(--client-surface); border-bottom: 1px solid var(--client-border); }
+.cx .cx-esq-chips span { height: 36px; border-radius: 999px; background: var(--client-surface-secondary); }
+.cx .cx-esq-lista { max-width: 720px; margin: 0 auto; padding: 8px 16px; background: var(--client-surface); }
+.cx .cx-esq-item { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--client-divider); }
+.cx .cx-esq-item > div { display: flex; flex: 1; flex-direction: column; gap: 8px; padding-top: 4px; }
+.cx .cx-esq-item > div span { height: 12px; border-radius: 6px; background: var(--client-surface-secondary); }
+.cx .cx-esq-foto { width: 96px; height: 96px; flex-shrink: 0; border-radius: 14px; background: var(--client-surface-secondary); }
+@media (prefers-reduced-motion: no-preference) {
+  .cx .cx-aviso-tela-ico.cx-gira { animation: cx-gira 0.9s linear infinite; }
+  .cx.cx-esq span { animation: cx-pulsa 1.4s ease-in-out infinite; }
+}
+@keyframes cx-gira { to { transform: rotate(360deg); } }
+@keyframes cx-pulsa { 50% { opacity: 0.55; } }
+
+/* Acompanhamento: no tablet o painel azul acompanha a coluna central; no desktop
+   vira duas colunas (situação e linha do tempo à esquerda, detalhes à direita). */
+@media (min-width: 640px) {
+  .cx .cx-mp-topo { padding-left: max(20px, calc(50% - 280px)); padding-right: max(20px, calc(50% - 280px)); }
+}
+@media (min-width: 1024px) {
+  .cx .cx-mp-grade {
+    display: grid; grid-template-columns: minmax(0, 1fr) 380px; align-items: start; gap: 20px 28px;
+    max-width: 1160px; margin: 0 auto; padding: 32px 40px;
+  }
+  .cx .cx-mp-topo { grid-column: 1; padding: 28px; border-radius: 20px; }
+  .cx .cx-mp-topo-hora { font-size: 36px; }
+  .cx .cx-mp-corpo { display: contents; }
+  .cx .cx-mp-linha { grid-column: 1; padding: 24px; box-shadow: none; }
+  .cx .cx-mp-lado { grid-column: 2; grid-row: 1 / span 3; }
+  .cx .cx-mp-falar { grid-column: 1; justify-self: start; padding: 0 18px; }
+  .cx .cx-mp-linha .cx-lt { display: flex; }
+  .cx .cx-mp-linha .cx-lt li { flex: 1; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+  .cx .cx-mp-linha .cx-lt-marca { width: 34px; height: 34px; }
+  .cx .cx-mp-linha .cx-lt-fio { display: none; }
+  .cx .cx-mp-linha .cx-lt-txt { padding-bottom: 0; }
+  .cx .cx-mp-linha .cx-lt-txt .cx-row { flex-direction: column; gap: 4px; }
+  .cx .cx-mp-linha .cx-lt-nome { margin: 0; font-size: 14px; }
+}

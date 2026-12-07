@@ -117,6 +117,7 @@ export default function CardapioMeusPedidos({
       <div className="cx cx-tela cx-tela--sobre">
         {cabecalho}
         <div className="cx-tela-rolo">
+          <div className="cx-mp-grade">
           <div className="cx-mp-topo">
             <p className="cx-mp-topo-cap">{capTopo}</p>
             <p className="cx-display cx-mp-topo-hora">{horaTopo}</p>
@@ -129,8 +130,9 @@ export default function CardapioMeusPedidos({
               <LinhaTempoOperacional status={aberto.status} setorStatus={aberto.setorStatus} setoresPedido={setoresDoPedido(aberto)} modo={modo}
                 horas={{ recebido: aberto.createdAt, preparo: hora(aberto.preparoEmISO), pronto: horaPronto }} />
             </section>
-            {detalhes}
-            <FalarComLoja url={urlFalarComLoja} />
+            <div className="cx-mp-lado">{detalhes}</div>
+            <FalarComLoja url={urlFalarComLoja} className="cx-mp-falar" />
+          </div>
           </div>
         </div>
       </div>

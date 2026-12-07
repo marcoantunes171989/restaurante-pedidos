@@ -28,13 +28,13 @@ import CardapioCheckout from "./pages/cardapio/CardapioCheckout.jsx";
 import CardapioPedidoConfirmado from "./pages/cardapio/CardapioPedidoConfirmado.jsx";
 import CardapioLojaFechada from "./pages/cardapio/CardapioLojaFechada.jsx";
 import CardapioProdutoCard from "./pages/cardapio/CardapioProdutoCard.jsx";
-import { CxDialogo } from "./components/cardapio/CxBase.jsx";
+import { CxDialogo, CxAvisoTela, CxCabecalhoInterno } from "./components/cardapio/CxBase.jsx";
 import CardapioMeusPedidos from "./pages/cardapio/CardapioMeusPedidos.jsx";
 import "./styles/cardapio-premium.css";
 import {
-  CkIconTag, CkIconEstrela,
+  CkIconTag,
   CkIconRelogio, CkIconSpinner,
-  CkIconRecibo, CkIconCarteira, CkIconSino,
+  CkIconCarteira, CkIconSino,
   CkIconCarrinho, CkIconAjuda, CkIconLimpeza,
   CkIconCompartilhar, CkIconBusca, CkIconMais, CkIconQr, CkIconCadeado,
 } from "./components/cardapio/CkIcons.jsx";
@@ -156,30 +156,6 @@ function statusClienteLabel(pedido, modo) {
   if (pedido.status === "preparing") return "Em preparação";
   return "Recebido";
 }
-// Chip de status do pedido — paleta própria do cliente (--client-*), local a
-// esta tela: NÃO reaproveita o statusMap de App.jsx (esse é compartilhado com
-// cozinha/painel, fora do escopo desta padronização). Cada estágio com sua
-// própria cor semântica (nunca duas etapas com significados diferentes
-// dividindo a mesma cor): recebido = azul (informativo/aguardando), em
-// preparo = âmbar (em andamento), pronto = verde (concluído de fato),
-// entregue = neutro (arquivado, sem destaque), cancelado = crimson.
-function estiloStatusCliente(status) {
-  switch (status) {
-    case "received":
-      return { chip: "bg-[var(--client-info-soft)] text-[var(--client-info)] border-[var(--client-info-border)]", dot: "bg-[var(--client-info)]" };
-    case "preparing":
-      return { chip: "bg-[var(--client-warning-soft)] text-[var(--client-warning)] border-[var(--client-warning-border)]", dot: "bg-[var(--client-warning)]" };
-    case "ready":
-      return { chip: "bg-[var(--client-success-soft)] text-[var(--client-success)] border-[var(--client-success-border)]", dot: "bg-[var(--client-success)]" };
-    case "delivered":
-      return { chip: "bg-[var(--client-status-neutral-soft)] text-[var(--client-status-neutral)] border-[var(--client-status-neutral-border)]", dot: "bg-[var(--client-status-neutral)]" };
-    case "cancelled":
-      return { chip: "bg-[var(--client-error-soft)] text-[var(--client-error)] border-[var(--client-error-border)]", dot: "bg-[var(--client-error)]" };
-    default:
-      return { chip: "bg-[var(--client-status-neutral-soft)] text-[var(--client-status-neutral)] border-[var(--client-status-neutral-border)]", dot: "bg-[var(--client-status-neutral)]" };
-  }
-}
-
 export default function CardapioPublico() {
   const params = new URLSearchParams(window.location.search);
   const prefixo  = (params.get("e") || "").toUpperCase();
@@ -1429,7 +1405,7 @@ export default function CardapioPublico() {
 
   // ── Estados de carregamento/erro ───────────────────────────
   if (loja === undefined) return <CardapioSkeleton />;
-  if (loja === null) return <Centro><span className="text-5xl">🔍</span><p className="mt-3 font-semibold text-[var(--client-text-primary)]">Empresa não encontrada</p><p className="mt-1 text-sm text-[var(--client-text-secondary)]">Verifique o link/QR do cardápio.</p></Centro>;
+  if (loja === null) return <CxAvisoTela titulo="Empresa não encontrada">Verifique o link ou o QR Code do cardápio.</CxAvisoTela>;
 
   // ── Consulta read-only por comanda (QR do relatório) ───────────
   // Mostra os pedidos/itens vinculados à comanda escaneada. Independe do canal
@@ -1455,134 +1431,86 @@ export default function CardapioPublico() {
     }
     const pagaC = pedidosC.length > 0 && pedidosC.every((o) => o.paymentStatus === "paid");
     const solicC = pedidosC.some((o) => o.paymentStatus === "requested");
-    const statusConta = pagaC ? { t: "Pagamento confirmado", cls: "border-[var(--client-success-border)] bg-[var(--client-success-soft)] text-[var(--client-success)]", ic: "bg-[var(--client-success)]" }
-      : solicC ? { t: "Fechamento solicitado", cls: "border-[var(--client-warning-border)] bg-[var(--client-warning-soft)] text-[var(--client-warning)]", ic: "bg-[var(--client-warning)]" }
-      : { t: "Conta em aberto", cls: "border-[var(--client-info-border)] bg-[var(--client-info-soft)] text-[var(--client-text-primary)]", ic: "bg-[var(--client-info)]" };
+    const tituloConta = pagaC ? "Pagamento confirmado" : solicC ? "Fechamento solicitado" : "Conta em aberto";
+    const pontosC = valorPorPontoPub > 0 ? pontosPor(pagaC ? totalC : totalAbertoC, valorPorPontoPub) : 0;
 
     return (
-      <div data-theme="light" className="tema-claro-area min-h-screen w-full max-w-full overflow-x-hidden bg-[var(--client-background)] text-[var(--client-text-primary)]" style={{ minHeight: "100dvh" }}>
-        {/* Cabeçalho da marca */}
-        <header className="border-b border-[var(--client-border)] bg-[var(--client-surface)] px-4 pb-4" style={{ paddingTop: "calc(env(safe-area-inset-top) + 1rem)" }}>
-          <div className="mx-auto flex max-w-md items-center gap-3">
-            {loja.logoUrl ? <img src={loja.logoUrl} alt="" className="h-11 w-11 shrink-0 rounded-2xl object-cover" /> : <LogoPP size={44} />}
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-base font-semibold text-[var(--client-text-primary)]">{loja.nome}</p>
-              <p className="truncate text-xs text-[var(--client-text-secondary)]">Consulta da comanda</p>
+      <div data-theme="light" className="tema-claro-area w-full max-w-full overflow-x-clip" style={{ minHeight: "100dvh" }}>
+        <div className="cx cx-tela">
+          <CxCabecalhoInterno loja={loja.nome} titulo="Consulta da comanda" />
+          <div className="cx-corpo">
+            <div className="cx-card cx-row cx-cc-codigo">
+              <span className="cx-cc-comanda">{comanda}</span>
+              {pedidosC.length > 0 && <span className="cx-ck-ajuda">{pedidosC.length} pedido{pedidosC.length > 1 ? "s" : ""} · {itensC} {itensC === 1 ? "item" : "itens"}</span>}
             </div>
-          </div>
-        </header>
 
-        <div className="mx-auto w-full max-w-md px-4 py-4" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 2rem)" }}>
-          {/* Código da comanda */}
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--client-primary-border)] bg-[var(--client-primary-soft)] px-4 py-3">
-            <div className="flex items-center gap-2 text-[var(--client-primary-hover)]">
-              <CkIconRecibo width={18} height={18} />
-              <span className="font-mono text-lg font-semibold tracking-wide">{comanda}</span>
-            </div>
-            {pedidosC.length > 0 && <span className="shrink-0 text-xs font-semibold text-[var(--client-primary-hover)]">{pedidosC.length} pedido{pedidosC.length > 1 ? "s" : ""} · {itensC} {itensC === 1 ? "item" : "itens"}</span>}
-          </div>
-
-          {pedidosC.length === 0 ? (
-            <div className="mt-10 flex flex-col items-center text-center">
-              {pedidosSync ? (
-                <>
-                  <span className="text-5xl">🧾</span>
-                  <p className="mt-3 font-semibold text-[var(--client-text-primary)]">Nenhum pedido nesta comanda ainda</p>
-                  <p className="mt-1 text-sm text-[var(--client-text-secondary)]">Assim que um pedido for lançado na comanda <b>{comanda}</b>, ele aparece aqui automaticamente.</p>
-                  <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-[var(--client-border)] bg-[var(--client-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--client-text-secondary)]"><span className="h-1.5 w-1.5 rounded-full bg-[var(--client-success)]" aria-hidden="true" /> Atualizando ao vivo</p>
-                </>
-              ) : (
-                <>
-                  <Spinner />
-                  <p className="mt-3 text-sm text-[var(--client-text-secondary)]">Buscando os pedidos da comanda…</p>
-                </>
-              )}
-            </div>
-          ) : (
-            <>
-              {/* Pedidos e itens — separados por dia */}
-              <div className="mt-3 space-y-4">
-                {diasC.map((dia) => (
-                  <div key={dia.key} className="space-y-2.5">
-                    {/* Cabeçalho do dia */}
-                    <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--client-primary-border)] bg-[var(--client-primary-soft)] px-3 py-2">
-                      <span className="flex items-center gap-2 text-[13px] font-semibold text-[var(--client-primary-hover)]">
-                        <CkIconRecibo width={14} height={14} />
-                        {rotuloDiaConsulta(dia.iso)}
-                        <span className="rounded-full bg-[var(--client-surface)] px-2 py-0.5 text-[10px] font-semibold text-[var(--client-text-secondary)]">{dia.pedidos.length} pedido{dia.pedidos.length > 1 ? "s" : ""}</span>
-                      </span>
-                      <span className="shrink-0 text-[13px] font-semibold text-[var(--client-primary-hover)]">{formatCurrency(resumoDosPedidos(dia.pedidos, taxaPct).total)}</span>
-                    </div>
-                    {dia.pedidos.map((o) => {
-                      const s = estiloStatusCliente(o.status);
-                      const modoPedido = modoEntregaPedido(o, true);
-                      const subtotalO = subtotalPedido(o);
-                      return (
-                        <div key={o.id} className="rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] p-3.5 shadow-[var(--client-shadow-sm)]">
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="min-w-0">
-                              <p className="text-sm font-semibold text-[var(--client-text-primary)]">Pedido nº {String(o.id || "").replace(/\D/g, "").slice(-4)}</p>
-                              {o.createdAt && <p className="text-[11px] text-[var(--client-text-secondary)]">Realizado às {o.createdAt}</p>}
-                            </div>
-                            <span className={`flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${s.chip}`}>
-                              <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} aria-hidden="true" />{statusClienteLabel(o, modoPedido)}
-                            </span>
-                          </div>
-                          <div className="mt-3 space-y-1 border-t border-[var(--client-border)] pt-3">
-                            {o.items.map((it, idx) => (
-                              <div key={idx} className="flex justify-between gap-3 text-sm">
-                                <span className="min-w-0 text-[var(--client-text-secondary)]"><b className="text-[var(--client-text-primary)]">{it.quantity}×</b> {it.name}{it.observation ? <i className="text-[var(--client-text-muted)]"> — {it.observation}</i> : ""}</span>
-                                <span className="shrink-0 font-semibold text-[var(--client-text-primary)]">{formatCurrency(it.price * it.quantity)}</span>
-                              </div>
-                            ))}
-                            <div className="flex justify-between gap-3 pt-1 text-xs font-semibold text-[var(--client-text-secondary)]"><span>Subtotal do pedido</span><span>{formatCurrency(subtotalO)}</span></div>
-                          </div>
-                        </div>
-                      );
-                    })}
+            {pedidosC.length === 0 ? (
+              <div className="cx-card cx-cart-vazio">
+                {pedidosSync ? (
+                  <div>
+                    <p className="cx-mp-vazio-titulo">Nenhum pedido nesta comanda ainda</p>
+                    <p>Assim que um pedido for lançado na comanda {comanda}, ele aparece aqui automaticamente.</p>
                   </div>
-                ))}
-              </div>
-
-              {/* Status financeiro */}
-              <div className={`mt-3 flex items-center gap-3 rounded-2xl border p-3.5 ${statusConta.cls}`}>
-                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white ${statusConta.ic}`}><CkIconCarteira width={17} height={17} /></span>
-                <p className="text-sm font-semibold">{statusConta.t}</p>
-              </div>
-
-              {/* Totais */}
-              <div className="mt-3 space-y-1.5 rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] p-3.5">
-                <div className="flex items-center justify-between text-sm"><span className="text-[var(--client-text-secondary)]">Subtotal</span><span className="text-[var(--client-text-secondary)]">{formatCurrency(subtotalC)}</span></div>
-                {taxaC > 0 && <div className="flex items-center justify-between text-sm"><span className="text-[var(--client-text-secondary)]">Taxa de serviço ({textoDoPercentual(taxaPct)}%)</span><span className="text-[var(--client-text-secondary)]">{formatCurrency(taxaC)}</span></div>}
-                <div className="flex items-center justify-between border-t border-[var(--client-border)] pt-2">
-                  <span className={`text-sm font-semibold ${pagaC ? "text-[var(--client-success)]" : "text-[var(--client-text-secondary)]"}`}>{pagaC ? "Total pago" : "Total"}</span>
-                  <span className={`text-xl font-semibold ${pagaC ? "text-[var(--client-success)]" : "text-[var(--client-text-primary)]"}`}>{formatCurrency(totalC)}</span>
-                </div>
-                {valorPorPontoPub > 0 && pontosPor(pagaC ? totalC : totalAbertoC, valorPorPontoPub) > 0 && (
-                  <div className="flex items-center justify-between border-t border-[var(--client-border)] pt-2 text-xs font-semibold text-[var(--client-primary-hover)]">
-                    <span className="inline-flex items-center gap-1"><CkIconEstrela width={12} height={12} className="shrink-0" /> {pagaC ? "Pontos creditados" : "Pontos desta conta"}</span>
-                    <span>+{pontosPor(pagaC ? totalC : totalAbertoC, valorPorPontoPub).toLocaleString("pt-BR")} pts</span>
-                  </div>
+                ) : (
+                  <p className="cx-mp-vazio-titulo"><CkIconSpinner /> Buscando os pedidos da comanda…</p>
                 )}
               </div>
-              <p className="mt-3 text-center text-[11px] text-[var(--client-text-muted)]">Atualiza automaticamente · Consulta somente leitura</p>
-            </>
-          )}
-          {pedidosOffline && <p className="mt-3 text-center text-[11px] text-[var(--client-warning)]">Reconectando à atualização em tempo real…</p>}
+            ) : (
+              <>
+                {diasC.map((dia) => (
+                  <section key={dia.key} className="cx-cc-dia">
+                    <div className="cx-row cx-cc-dia-cab">
+                      <h2 className="cx-display cx-h2 cx-h2--menor">{rotuloDiaConsulta(dia.iso)}</h2>
+                      <span className="cx-ck-ajuda">{dia.pedidos.length} pedido{dia.pedidos.length > 1 ? "s" : ""} · {formatCurrency(resumoDosPedidos(dia.pedidos, taxaPct).total)}</span>
+                    </div>
+                    {dia.pedidos.map((o) => (
+                      <article key={o.id} className="cx-card cx-ck-bloco">
+                        <div className="cx-row">
+                          <div><p className="cx-mp-num">#{String(o.id || "").replace(/\D/g, "").slice(-4)}</p>{o.createdAt && <p className="cx-ck-ajuda">Realizado às {o.createdAt}</p>}</div>
+                          <span className={`cx-mp-selo cx-mp-selo--${o.status}`}>{statusClienteLabel(o, modoEntregaPedido(o, true))}</span>
+                        </div>
+                        {o.items.map((it, idx) => (
+                          <div key={idx} className="cx-ck-item">
+                            <span className="cx-ck-item-qtd">{it.quantity}x</span>
+                            <div className="cx-ck-item-info"><p>{it.name}</p>{it.observation && <p className="cx-ck-item-det">{it.observation}</p>}</div>
+                            <span className="cx-ck-item-preco">{formatCurrency(it.price * it.quantity)}</span>
+                          </div>
+                        ))}
+                        <div className="cx-ck-fio" />
+                        <div className="cx-row cx-ck-ajuda"><span>Subtotal do pedido</span><span>{formatCurrency(subtotalPedido(o))}</span></div>
+                      </article>
+                    ))}
+                  </section>
+                ))}
+
+                <section className="cx-card cx-ck-bloco" aria-label="Conta">
+                  <div className="cx-mp-conta-info"><CkIconCarteira width={20} height={20} style={{ flexShrink: 0 }} /><p><b>{tituloConta}</b></p></div>
+                  <div className="cx-totais">
+                    <div><span>Subtotal</span><span>{formatCurrency(subtotalC)}</span></div>
+                    {taxaC > 0 && <div><span>Taxa de serviço ({textoDoPercentual(taxaPct)}%)</span><span>{formatCurrency(taxaC)}</span></div>}
+                    <div className="cx-total"><span>{pagaC ? "Total pago" : "Total"}</span><span>{formatCurrency(totalC)}</span></div>
+                  </div>
+                  {pontosC > 0 && <p className="cx-pontos-nota">{pagaC ? "Pontos creditados" : "Pontos desta conta"}: +{pontosC.toLocaleString("pt-BR")}</p>}
+                </section>
+                <p className="cx-nota">Atualiza automaticamente · Consulta somente leitura</p>
+              </>
+            )}
+            {pedidosOffline && <p className="cx-nota cx-nota--alerta">Reconectando à atualização em tempo real…</p>}
+          </div>
         </div>
       </div>
     );
   }
   if (!canalPermitido) return mesaURL
-    ? <Centro><span className="text-5xl">📵</span><p className="mt-3 font-semibold text-[var(--client-text-primary)]">QR por mesa indisponível</p><p className="mt-1 text-sm text-[var(--client-text-secondary)]">O QR Code por mesa está disponível nos modos Interno ou Ambos.</p></Centro>
-    : <Centro><span className="text-5xl">📵</span><p className="mt-3 font-semibold text-[var(--client-text-primary)]">Cardápio externo indisponível</p><p className="mt-1 text-sm text-[var(--client-text-secondary)]">Esta empresa não habilitou o cardápio digital para o cliente.</p></Centro>;
-  if (mesaURL && !mesaValida) return <Centro><span className="text-5xl">🚫</span><p className="mt-3 font-semibold text-[var(--client-text-primary)]">QR Code inválido</p><p className="mt-1 text-sm text-[var(--client-text-secondary)]">Esta mesa não foi encontrada ou está inativa. Fale com a equipe do estabelecimento.</p></Centro>;
+    ? <CxAvisoTela titulo="QR por mesa indisponível">O QR Code por mesa está disponível nos modos Interno ou Ambos.</CxAvisoTela>
+    : <CxAvisoTela titulo="Cardápio externo indisponível">Esta empresa não habilitou o cardápio digital para o cliente.</CxAvisoTela>;
+  if (mesaURL && !mesaValida) return <CxAvisoTela titulo="QR Code inválido">Esta mesa não foi encontrada ou está inativa. Fale com a equipe do estabelecimento.</CxAvisoTela>;
   // Nunca libera o cardápio antes de saber se a mesa está ocupada — evita
   // qualquer flash do cardápio antes do modal de confirmação aparecer.
-  if (mesaURL && podeMesa && statusMesa === null) return <Centro><Spinner /><p className="mt-3 text-sm text-[var(--client-text-secondary)]">Verificando a mesa…</p></Centro>;
+  if (mesaURL && podeMesa && statusMesa === null) return <CxAvisoTela carregando titulo="Verificando a mesa…" />;
   // Cliente recusou a confirmação de mesa ocupada — bloqueia e orienta a
   // escanear o QR certo (não deixa seguir para o cardápio).
-  if (mesaURL && ocupacaoRecusada) return <Centro><span className="text-5xl">🔍</span><p className="mt-3 font-semibold text-[var(--client-text-primary)]">Confira o QR Code</p><p className="mt-1 text-sm text-[var(--client-text-secondary)]">Escaneie o QR Code afixado na sua mesa para continuar.</p></Centro>;
+  if (mesaURL && ocupacaoRecusada) return <CxAvisoTela titulo="Confira o QR Code">Escaneie o QR Code afixado na sua mesa para continuar.</CxAvisoTela>;
   // Confirmação OBRIGATÓRIA de mesa ocupada — status vem sempre do backend
   // (pub_status_mesa, migration 067), nunca de cache. Só aparece quando
   // realmente ocupada (nunca para mesa disponível) e bloqueia o cardápio até
@@ -1590,23 +1518,12 @@ export default function CardapioPublico() {
   if (mesaURL && statusMesa?.ocupada && !ocupacaoConfirmada) {
     const numeroFmt = String(statusMesa.numero ?? mesaURL).padStart(2, "0");
     return (
-      <div data-theme="light" className="tema-claro-area fixed inset-0 z-[130] flex min-h-screen w-full max-w-full items-center justify-center overflow-x-hidden bg-black/60 p-6 backdrop-blur-sm" style={{ minHeight: "100dvh" }}>
-        <div role="alertdialog" aria-modal="true" aria-labelledby="msg-mesa-ocupada" className="w-full max-w-sm rounded-3xl border border-[var(--client-border)] bg-[var(--client-surface)] p-5 text-center shadow-[var(--client-shadow-floating)]">
-          <p className="text-3xl">🍽️</p>
-          <p id="msg-mesa-ocupada" className="mt-2 text-base font-semibold text-[var(--client-text-primary)]">Esta mesa já está ocupada.</p>
-          <p className="mt-1 text-sm text-[var(--client-text-secondary)]">
-            Você está realmente na <b className="text-[var(--client-text-primary)]">Mesa {numeroFmt}{statusMesa.nome ? ` — ${statusMesa.nome}` : ""}</b>?
-          </p>
-          <p className="mt-2 text-xs text-[var(--client-text-muted)]">Ao continuar, seu pedido será adicionado aos pedidos já existentes desta mesa.</p>
-          <div className="mt-4 flex flex-col gap-2">
-            <button onClick={() => setOcupacaoConfirmada(true)} type="button" className="min-h-[44px] w-full rounded-2xl btn-laranja bg-[var(--client-primary-hover)] py-3 text-sm font-semibold text-[var(--client-info)] transition active:scale-95 hover:bg-[var(--client-primary)]">
-              Sim, estou na Mesa {numeroFmt}
-            </button>
-            <button onClick={() => setOcupacaoRecusada(true)} type="button" className="min-h-[44px] w-full rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] py-3 text-sm font-semibold text-[var(--client-text-secondary)] transition active:scale-95 hover:bg-[var(--client-surface-secondary)]">
-              Não, cancelar
-            </button>
-          </div>
-        </div>
+      <div data-theme="light" className="tema-claro-area" style={{ minHeight: "100dvh" }}>
+        <CxDialogo titulo="Esta mesa já está ocupada." empilhado fecharNoFundo={false}
+          rotuloConfirmar={`Sim, estou na Mesa ${numeroFmt}`} rotuloCancelar="Não, cancelar"
+          onConfirmar={() => setOcupacaoConfirmada(true)} onCancelar={() => setOcupacaoRecusada(true)}>
+          Você está realmente na <b>Mesa {numeroFmt}{statusMesa.nome ? ` — ${statusMesa.nome}` : ""}</b>? Ao continuar, seu pedido será adicionado aos pedidos já existentes desta mesa.
+        </CxDialogo>
       </div>
     );
   }
@@ -1724,7 +1641,7 @@ export default function CardapioPublico() {
     : meusPedidos.length > 1 ? `${meusPedidos.length} pedidos · ${rotuloPedido}`
     : `Pedido #${String(pedidoRecente.id || "").replace(/\D/g, "").slice(-4)} · ${rotuloPedido}`;
   const overlayAberto = !!(aba || detalhe || survey);
-  const alturaAviso = aba ? "82px"
+  const alturaAviso = aba ? "132px"
     : ehDesktop ? "24px"
     : `calc(env(safe-area-inset-bottom) + ${28 + (cart.length > 0 ? 68 : 0) + (pedidoRecente ? 52 : 0)}px)`;
 
@@ -1989,8 +1906,8 @@ export default function CardapioPublico() {
 
       {/* Mensagem */}
       {msg && (
-        <div className="fixed inset-x-0 z-[120] flex justify-center px-4" style={{ bottom: alturaAviso }}>
-          <div role={msg.t === "error" ? "alert" : "status"} aria-live={msg.t === "error" ? "assertive" : "polite"} className={`rounded-2xl border px-4 py-2.5 text-sm font-semibold shadow-xl ${msg.t === "error" ? "border-[var(--client-error-border)] bg-[var(--client-error-soft)] text-[var(--client-error)]" : "border-[var(--client-success-border)] bg-[var(--client-success-soft)] text-[var(--client-success)]"}`}>{msg.m}</div>
+        <div className="cx">
+          <div role={msg.t === "error" ? "alert" : "status"} aria-live={msg.t === "error" ? "assertive" : "polite"} className={`cx-toast cx-toast--topo ${msg.t === "error" ? "cx-erro" : ""}`} style={{ bottom: alturaAviso }}>{msg.m}</div>
         </div>
       )}
 
@@ -2035,12 +1952,12 @@ export default function CardapioPublico() {
 
       {/* Modal "Ver QR" — QR do link deste cardápio */}
       {qrModal && (
-        <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm" onClick={() => setQrModal(null)}>
-          <div className="w-full max-w-xs rounded-3xl border border-[var(--client-border)] bg-[var(--client-surface)] p-5 text-center shadow-[var(--client-shadow-floating)]" onClick={(e) => e.stopPropagation()}>
-            <p className="mb-3 text-sm font-semibold text-[var(--client-text-primary)]">{currentTable || loja.nome}</p>
-            <img src={qrModal} alt="QR do cardápio" className="mx-auto w-full rounded-2xl bg-white p-2" />
-            <p className="mt-3 text-xs text-[var(--client-text-secondary)]">Aponte a câmera para abrir este cardápio</p>
-            <button onClick={() => setQrModal(null)} className="mt-4 w-full rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] py-2.5 text-sm font-semibold text-[var(--client-text-secondary)] hover:bg-[var(--client-surface-secondary)]">Fechar</button>
+        <div className="cx cx-dlg-fundo" onClick={() => setQrModal(null)}>
+          <div className="cx-dlg cx-dlg--qr" role="dialog" aria-modal="true" aria-label="QR Code do cardápio" onClick={(e) => e.stopPropagation()}>
+            <h2 className="cx-display cx-h2">{currentTable || loja.nome}</h2>
+            <img src={qrModal} alt="QR Code do cardápio" />
+            <p className="cx-dlg-txt">Aponte a câmera para abrir este cardápio.</p>
+            <button type="button" className="cx-sec" onClick={() => setQrModal(null)}>Fechar</button>
           </div>
         </div>
       )}
@@ -2104,42 +2021,19 @@ export default function CardapioPublico() {
   );
 }
 
-function Centro({ children }) {
-  return <div data-theme="light" className="tema-claro-area flex min-h-screen w-full max-w-full flex-col items-center justify-center overflow-x-hidden bg-[var(--client-background)] px-6 text-center text-[var(--client-text-primary)]" style={{ minHeight: "100dvh" }}>{children}</div>;
-}
-function Spinner() { return <div className="h-10 w-10 animate-spin rounded-full border-4 border-[var(--client-primary-border)] border-t-[var(--client-primary)]" />; }
-
 // Skeleton do primeiro carregamento — repete o formato real (cabeçalho +
 // categorias + grade de cards) em vez de um spinner solto, pra reduzir a
 // sensação de espera. Mesmo padrão já usado no projeto (animate-pulse +
 // blocos cinza claro), sem CSS novo.
-function BlocoSkeleton({ className }) { return <div className={`animate-pulse rounded-full bg-[var(--client-surface-secondary)] ${className}`} />; }
 function CardapioSkeleton() {
   return (
-    <div data-theme="light" className="tema-claro-area min-h-screen w-full max-w-full bg-[var(--client-background)]" style={{ minHeight: "100dvh" }} aria-busy="true" aria-label="Carregando cardápio">
-      <header className="sticky top-0 z-30 border-b border-[var(--client-border)] bg-[var(--client-surface)] px-4 pb-3" style={{ paddingTop: "calc(env(safe-area-inset-top) + 0.75rem)" }}>
-        <div className="mx-auto flex max-w-3xl items-center gap-3">
-          <div className="h-12 w-12 shrink-0 animate-pulse rounded-2xl bg-[var(--client-surface-secondary)]" />
-          <div className="min-w-0 flex-1 space-y-2">
-            <BlocoSkeleton className="h-4 w-32" />
-            <BlocoSkeleton className="h-3 w-20" />
-          </div>
-        </div>
-      </header>
-      <div className="mx-auto max-w-3xl px-4">
-        <div className="flex gap-2 border-b border-[var(--client-border)] py-4">
-          {[76, 60, 92, 68].map((w, i) => <div key={i} className="h-8 shrink-0 animate-pulse rounded-full bg-[var(--client-surface-secondary)]" style={{ width: w }} />)}
-        </div>
-        <div className="grid grid-cols-1 gap-3 py-4 sm:grid-cols-2">
+    <div data-theme="light" className="tema-claro-area w-full max-w-full" style={{ minHeight: "100dvh" }} aria-busy="true" aria-label="Carregando cardápio">
+      <div className="cx cx-tela cx-esq">
+        <div className="cx-esq-topo"><span className="cx-esq-logo" /><span className="cx-esq-linha" /></div>
+        <div className="cx-esq-chips">{[76, 60, 92, 68].map((w, i) => <span key={i} style={{ width: w }} />)}</div>
+        <div className="cx-esq-lista">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="flex gap-3 rounded-[1.25rem] border border-[var(--client-border)] bg-[var(--client-surface)] p-3">
-              <div className="h-[88px] w-[88px] shrink-0 animate-pulse rounded-2xl bg-[var(--client-surface-secondary)]" />
-              <div className="min-w-0 flex-1 space-y-2 py-1">
-                <BlocoSkeleton className="h-3.5 w-4/5" />
-                <BlocoSkeleton className="h-2.5 w-full" />
-                <BlocoSkeleton className="h-2.5 w-3/5" />
-              </div>
-            </div>
+            <div key={i} className="cx-esq-item"><div><span style={{ width: "70%" }} /><span /><span style={{ width: "40%" }} /></div><span className="cx-esq-foto" /></div>
           ))}
         </div>
       </div>
