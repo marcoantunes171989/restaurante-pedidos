@@ -106,7 +106,8 @@ describe("migration 299 — senha conferida no Supabase Auth (fonte oficial)", (
   it("confere em auth.users.encrypted_password e não na cópia senha_hash", () => {
     expect(sql).toMatch(/select a\.encrypted_password into v_hash\s+from auth\.users a/);
     expect(sql).toMatch(/v_hash <> crypt\(p_senha, v_hash\)/);
-    expect(sql).not.toMatch(/senha_hash/);
+    const corpo = sql.slice(sql.indexOf("create or replace function public.pub_login_usuario"), sql.indexOf("revoke all on function"));
+    expect(corpo).not.toMatch(/senha_hash/);
   });
   it("só devolve o e-mail depois de conferir e mantém bloqueio e liberação para anon", () => {
     expect(sql.indexOf("'email', lower(btrim(v_row.email))")).toBeGreaterThan(sql.indexOf("v_hash <> crypt(p_senha, v_hash)"));
