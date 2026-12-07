@@ -85,7 +85,7 @@ export default function EntregadoresCadastro({ lojaId = null, semTitulo = false,
                 <select value={e.usuarioId ?? ""} onChange={(ev) => vincular(e, ev.target.value || null)} aria-label={`Usuário do aplicativo de ${e.nome}`}
                   className="ml-auto max-w-[220px] rounded-xl border border-[var(--pp-border)] bg-white px-2 py-1.5 text-xs text-[var(--pp-text)]">
                   <option value="">Sem acesso ao aplicativo</option>
-                  {usuarios.filter((u) => u.active !== false && !u.superAdmin).map((u) => <option key={u.id} value={u.id}>{u.name} ({u.email})</option>)}
+                  {usuarios.filter((u) => u.active !== false && !u.superAdmin && (e.lojaId == null || Number(u.lojaId) === Number(e.lojaId))).map((u) => <option key={u.id} value={u.id}>{u.name} ({u.email})</option>)}
                 </select>
               )}
               <button type="button" onClick={() => alternarAtivo(e)} aria-label={`${e.ativo ? "Desativar" : "Reativar"} ${e.nome}`}
