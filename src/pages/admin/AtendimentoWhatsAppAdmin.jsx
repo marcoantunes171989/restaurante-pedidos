@@ -393,9 +393,9 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
     return (
       <main className="flex flex-col gap-3" data-testid="atendimento-whatsapp" aria-busy="true">
         <span className="sr-only">Carregando atendimento…</span>
-        <div className="h-6 w-48 animate-pulse rounded-lg bg-[var(--pp-bg)]" />
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-16 animate-pulse rounded-2xl bg-[var(--pp-bg)]" />)}</div>
-        <div className="h-[50vh] animate-pulse rounded-[1.5rem] bg-[var(--pp-bg)]" />
+        <div className="h-6 w-48 animate-pulse rounded-lg bg-slate-100" />
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-16 animate-pulse rounded-2xl bg-slate-100" />)}</div>
+        <div className="h-[50vh] animate-pulse rounded-[1.5rem] bg-slate-100" />
       </main>
     );
   }

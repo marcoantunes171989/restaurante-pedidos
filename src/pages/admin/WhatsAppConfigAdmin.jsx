@@ -283,9 +283,9 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
         // "pulo" de layout quando o conteúdo real chegar.
         <div className={`${cartao} space-y-3`} aria-busy="true">
           <span className="sr-only">Carregando configurações…</span>
-          <div className="h-5 w-40 animate-pulse rounded-lg bg-[var(--pp-bg)]" />
-          <div className="h-24 animate-pulse rounded-2xl bg-[var(--pp-bg)]" />
-          <div className="h-10 w-48 animate-pulse rounded-xl bg-[var(--pp-bg)]" />
+          <div className="h-5 w-40 animate-pulse rounded-lg bg-slate-100" />
+          <div className="h-24 animate-pulse rounded-2xl bg-slate-100" />
+          <div className="h-10 w-48 animate-pulse rounded-xl bg-slate-100" />
         </div>
       ) : (
         <>
