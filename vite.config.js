@@ -41,35 +41,54 @@ function carimbarServiceWorker() {
   }
 }
 
-// Só em desenvolvimento local, e só se SUPABASE_SERVICE_ROLE_KEY estiver no .env.local (arquivo ignorado pelo git): serve a rota
-// /api/fiscal-emitir com o código DESTE repositório (o servidor de emissão novo), para validar a emissão no navegador antes do deploy.
-function apiLocalFiscal(env) {
+// Rotas /api que rodam AQUI no computador (código deste repositório) quando SUPABASE_SERVICE_ROLE_KEY está no .env.local
+// (arquivo ignorado pelo git). As demais seguem pelo proxy (VITE_DEV_API_PROXY), se houver.
+// gerenciar-usuario-auth está na lista para o cadastro/edição de usuários funcionar no localhost (antes caía no HTML do Vite
+// e o app mostrava "Não foi possível sincronizar o login").
+const ROTAS_API_LOCAIS = ['/api/fiscal-emitir', '/api/gerenciar-usuario-auth']
+
+function apiLocal(env, apiProxy) {
   return {
-    name: 'api-local-fiscal',
+    name: 'api-local',
     apply: 'serve',
     configureServer(server) {
       // Aviso no terminal ao iniciar (só diz se a chave existe; nunca mostra o valor).
       if (!env.SUPABASE_SERVICE_ROLE_KEY) {
-        console.log('\n[api-local] Emissão LOCAL INATIVA: falta SUPABASE_SERVICE_ROLE_KEY no .env.local. As chamadas /api vão para o servidor do HML (versão publicada).\n')
-        return
-      }
-      console.log('\n[api-local] Emissão LOCAL ATIVA: /api/fiscal-emitir roda com o código deste repositório, no banco de homologação.\n')
-      process.env.SUPABASE_SERVICE_ROLE_KEY = env.SUPABASE_SERVICE_ROLE_KEY
-      process.env.SUPABASE_URL = env.SUPABASE_URL || env.VITE_SUPABASE_URL
-      server.middlewares.use('/api/fiscal-emitir', async (req, res) => {
-        const partes = []
-        for await (const parte of req) partes.push(parte)
-        req.body = Buffer.concat(partes).toString('utf8')
-        try {
-          const mod = await server.ssrLoadModule('/api/fiscal-emitir.js')
-          await mod.default(req, res)
-        } catch (e) {
-          console.error('[api-local fiscal-emitir]', e)
-          res.statusCode = 500
-          res.setHeader('content-type', 'application/json')
-          res.end(JSON.stringify({ ok: false, erro: 'Falha no servidor local: ' + String(e?.message || e).slice(0, 200) }))
+        console.log(`\n[api-local] Rotas LOCAIS INATIVAS: falta SUPABASE_SERVICE_ROLE_KEY no .env.local. ${apiProxy ? `As chamadas /api vão para ${apiProxy}.` : 'Sem VITE_DEV_API_PROXY: cadastro de usuários e emissão fiscal não funcionam neste localhost.'}\n`)
+      } else {
+        console.log(`\n[api-local] Rotas LOCAIS ATIVAS (código deste repositório): ${ROTAS_API_LOCAIS.join(', ')}\n`)
+        process.env.SUPABASE_SERVICE_ROLE_KEY = env.SUPABASE_SERVICE_ROLE_KEY
+        process.env.SUPABASE_URL = env.SUPABASE_URL || env.VITE_SUPABASE_URL
+        if (!process.env.SUPABASE_ANON_KEY) process.env.SUPABASE_ANON_KEY = env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || ''
+        for (const rota of ROTAS_API_LOCAIS) {
+          server.middlewares.use(rota, async (req, res) => {
+            const partes = []
+            for await (const parte of req) partes.push(parte)
+            req.body = Buffer.concat(partes).toString('utf8')
+            try {
+              const mod = await server.ssrLoadModule(`${rota}.js`)
+              await mod.default(req, res)
+            } catch (e) {
+              console.error(`[api-local ${rota}]`, e)
+              res.statusCode = 500
+              res.setHeader('content-type', 'application/json')
+              const msg = 'Falha no servidor local: ' + String(e?.message || e).slice(0, 200)
+              res.end(JSON.stringify({ ok: false, erro: msg, error: msg }))
+            }
+          })
         }
-      })
+      }
+      // Sem proxy: qualquer /api que não rode aqui responde JSON claro (e não o HTML do Vite),
+      // para a tela mostrar o motivo real em vez de um erro genérico.
+      if (!apiProxy) {
+        server.middlewares.use('/api', (req, res, next) => {
+          if (res.headersSent) return next()
+          res.statusCode = 503
+          res.setHeader('content-type', 'application/json; charset=utf-8')
+          const msg = 'Esta função do servidor não está ativa no localhost. Coloque SUPABASE_SERVICE_ROLE_KEY (ou VITE_DEV_API_PROXY) no .env.local e reinicie o npm run dev.'
+          res.end(JSON.stringify({ ok: false, code: 'API_LOCAL_INATIVA', erro: msg, error: msg }))
+        })
+      }
     },
   }
 }
@@ -78,9 +97,9 @@ export default defineConfig(({ mode }) => {
   // Só em desenvolvimento local: VITE_DEV_API_PROXY encaminha /api para um servidor já publicado (ex.: o de homologação).
   const env = loadEnv(mode, process.cwd(), '')
   const apiProxy = env.VITE_DEV_API_PROXY
-  const rotaLocal = !!env.SUPABASE_SERVICE_ROLE_KEY // com a chave local, só /api/fiscal-emitir roda aqui; o resto segue pelo proxy
+  const rotaLocal = !!env.SUPABASE_SERVICE_ROLE_KEY // com a chave local, as ROTAS_API_LOCAIS rodam aqui; o resto segue pelo proxy
   return {
-  plugins: [react(), carimbarServiceWorker(), apiLocalFiscal(env)],
+  plugins: [react(), carimbarServiceWorker(), apiLocal(env, apiProxy)],
   define: {
     __APP_VERSION__: JSON.stringify(APP_VERSAO),
   },
@@ -99,7 +118,7 @@ export default defineConfig(({ mode }) => {
       },
     },
   },
-  ...(apiProxy ? { server: { proxy: { '/api': { target: apiProxy, changeOrigin: true, secure: true, bypass: (req) => (rotaLocal && req.url?.startsWith('/api/fiscal-emitir') ? req.url : undefined) } } } } : {}),
+  ...(apiProxy ? { server: { proxy: { '/api': { target: apiProxy, changeOrigin: true, secure: true, bypass: (req) => (rotaLocal && ROTAS_API_LOCAIS.some((r) => req.url?.startsWith(r)) ? req.url : undefined) } } } } : {}),
   // Valores fictícios exclusivos do Vitest.
   // Evitam depender de .env/segredos reais; src/lib/supabase.js continua fail-closed em runtime.
   test: {

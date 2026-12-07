@@ -2381,49 +2381,52 @@ export async function gerenciarUsuarioAuth({
     persistirPerfil: persistirPerfil !== false,
   }
 
-  // 1) Vercel Serverless (produção) — sobe com o deploy; exige SERVICE_ROLE na Vercel.
-  let tentarEdge = true
-  try {
-    const r = await fetch('/api/gerenciar-usuario-auth', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-      body: JSON.stringify(payload),
-    })
+  // 1) Rota do servidor (/api na Vercel; no localhost, servida pelo vite.config.js).
+  //    Resposta JSON = resposta oficial (sucesso ou recusa) → devolve/lança na hora.
+  //    Sem resposta JSON (rede caiu, servidor reiniciando, HTML de 404/proteção de
+  //    preview) → tenta de novo uma vez e só então cai no plano B (Edge Function).
+  let motivoApi = ''
+  for (let tentativa = 1; tentativa <= 2; tentativa += 1) {
+    let r
+    try {
+      r = await fetch('/api/gerenciar-usuario-auth', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+        body: JSON.stringify(payload),
+      })
+    } catch {
+      motivoApi = 'sem conexão com o servidor'
+      if (tentativa === 1) { await new Promise((ok) => setTimeout(ok, 1200)); continue }
+      break
+    }
     const ct = r.headers.get('content-type') || ''
-    let data = {}
+    let data = null
     if (ct.includes('application/json')) {
-      try { data = await r.json() } catch { data = {} }
-    } else {
-      // HTML (vite local / 404) — tenta Edge Function.
-      tentarEdge = true
-      data = null
+      try { data = await r.json() } catch { data = null }
     }
-    if (data && r.ok && !data.error) return data
-    if (data && (r.status === 400 || r.status === 401 || r.status === 403 || r.status === 503)) {
-      throw Object.assign(new Error(data.error || `Erro ${r.status} ao sincronizar login.`), { code: data.code })
+    if (data) {
+      if (r.ok && !data.error) return data
+      const msg = data.error || data.erro || `Erro ${r.status} ao salvar o login do usuário.`
+      throw Object.assign(new Error(msg), { code: data.code, status: r.status })
     }
-    if (data && r.status >= 500) {
-      throw Object.assign(new Error(data.error || `Erro ${r.status} ao sincronizar login.`), { code: data.code })
-    }
-    // 404/não-JSON → Edge
-  } catch (e) {
-    if (e?.message && /SERVICE_ROLE|não configurada|Sem permissão|Senha deve|E-mail|Só é possível|Ação inválida|Sessão inválida|Erro \d+/i.test(e.message)) {
-      throw e
-    }
-    // rede / rota ausente → Edge
+    // Não-JSON: 404 = rota não existe neste endereço (não adianta repetir).
+    motivoApi = `servidor respondeu HTTP ${r.status} sem dados`
+    if (r.status === 404 || r.status === 401) break
+    if (tentativa === 1) await new Promise((ok) => setTimeout(ok, 1200))
   }
 
-  if (!tentarEdge) throw new Error('Falha ao sincronizar login no Auth.')
-
-  // 2) Edge Function Supabase (se publicada).
+  // 2) Plano B: Edge Function no Supabase (só funciona se estiver publicada).
   const { data, error } = await supabase.functions.invoke('gerenciar-usuario-auth', { body: payload })
   if (error) {
-    const detalhe = (typeof error.message === 'string' && error.message) || 'Falha ao chamar gerenciar-usuario-auth.'
-    throw new Error(
-      /Failed to send|not found|404|FunctionsFetchError|FunctionsHttpError/i.test(detalhe)
-        ? 'Não foi possível sincronizar o login. Configure SUPABASE_SERVICE_ROLE_KEY na Vercel (ou publique a Edge Function gerenciar-usuario-auth).'
-        : detalhe,
-    )
+    const detalhe = (typeof error.message === 'string' && error.message) || ''
+    if (detalhe && !/Failed to send|not found|404|FunctionsFetchError|FunctionsHttpError|FunctionsRelayError/i.test(detalhe)) {
+      throw new Error(detalhe)
+    }
+    const local = typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location?.hostname || '')
+    throw Object.assign(new Error(local
+      ? 'Não foi possível sincronizar o login: no localhost, a função de usuários precisa de SUPABASE_SERVICE_ROLE_KEY (ou VITE_DEV_API_PROXY) no .env.local. Reinicie o npm run dev depois de configurar.'
+      : `Não foi possível sincronizar o login (${motivoApi || 'servidor indisponível'}). Aguarde alguns segundos e tente de novo; se continuar, avise o suporte.`),
+    { code: 'API_USUARIOS_INDISPONIVEL' })
   }
   if (data?.error) throw new Error(data.error)
   return data
