@@ -200,7 +200,7 @@ describe("gerenciar-usuario-auth (Vercel) — atualizar: usuário só em tab_usu
     const chamadaCriacao = calls.find((c) => c.method === "POST" && c.url === `${SUPABASE_URL}/auth/v1/admin/users`);
     expect(chamadaCriacao).toBeTruthy();
     expect(chamadaCriacao.body.email).toBe(targetEmail);
-    expect(chamadaCriacao.body.password).toBe("NOVASENHA123"); // senha sempre em caixa alta (migration 300)
+    expect(chamadaCriacao.body.password).toBe("novaSenha123"); // senha como digitada (migration 301)
 
     // Compatibilidade legada: hash gravado via RPC existente.
     expect(calls.some((c) => c.url === `${SUPABASE_URL}/rest/v1/rpc/app_definir_senha_hash`)).toBe(true);
@@ -786,7 +786,7 @@ describe("gerenciar-usuario-auth (Vercel) — login por usuário (migration 298)
     const criacao = calls.find((c) => c.method === "POST" && c.url === `${SUPABASE_URL}/auth/v1/admin/users`);
     expect(criacao.body.email).toBe(emailInterno);
     const upsert = calls.find((c) => c.url.includes("on_conflict=email"));
-    expect(upsert.body[0].usuario).toBe("CAIXA2");
+    expect(upsert.body[0].usuario).toBe("caixa2");
     expect(upsert.body[0].email).toBe(emailInterno);
   });
 
@@ -817,7 +817,7 @@ describe("gerenciar-usuario-auth (Vercel) — login por usuário (migration 298)
   });
 });
 
-describe("gerenciar-usuario-auth (Vercel) — caixa alta e nome único por loja (migration 300)", () => {
+describe("gerenciar-usuario-auth (Vercel) — nome único por loja (migration 300)", () => {
   it("recusa nome completo repetido na mesma loja (409 NOME_EM_USO) sem criar login", async () => {
     const routes = [
       ...rotasOperador(operadorRow({ superAdmin: true })),

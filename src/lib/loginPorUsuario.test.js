@@ -2,7 +2,6 @@
 // Login por usuário (migration 298): regras do formulário, "lembrar",
 // QR sem senha e o contrato da migration.
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   validarUsuarioForm, sugerirUsuario, ehEmailInterno, emailVisivel, usuarioValido,
@@ -29,7 +28,7 @@ describe("formulário de usuário — usuário obrigatório, e-mail opcional", (
     expect(usuarioValido("Administrador")).toBe(true);
   });
   it("sugere o primeiro nome sem acento", () => {
-    expect(sugerirUsuario("João da Silva")).toBe("JOAO");
+    expect(sugerirUsuario("João da Silva")).toBe("joao");
     expect(sugerirUsuario("")).toBe("");
   });
   it("e-mail interno nunca aparece", () => {
@@ -43,11 +42,11 @@ describe("lembrar login neste dispositivo", () => {
   beforeEach(() => localStorage.clear());
   it("guarda usuário e senha", () => {
     salvarLoginLembrado("caixa", "123456");
-    expect(lerLoginLembrado()).toEqual({ usuario: "CAIXA", password: "123456" });
+    expect(lerLoginLembrado()).toEqual({ usuario: "caixa", password: "123456" });
   });
   it("registro antigo (e-mail) vira o usuário antes do @", () => {
     localStorage.setItem("pedido-prime:lembrar-login", JSON.stringify({ email: "Caixa.Ham@demo.com", password: "x1" }));
-    expect(lerLoginLembrado()).toEqual({ usuario: "CAIXA.HAM", password: "x1" });
+    expect(lerLoginLembrado()).toEqual({ usuario: "caixa.ham", password: "x1" });
   });
 });
 
@@ -56,11 +55,11 @@ describe("QR de login — nunca leva a senha", () => {
     const texto = gerarLoginQRTexto({ usuario: "caixa", lojaId: 9, password: "segredo" });
     expect(texto.startsWith("PPLOGIN2:")).toBe(true);
     expect(atob(texto.slice(9))).not.toContain("segredo");
-    expect(lerLoginQRTexto(texto)).toEqual({ usuario: "CAIXA", lojaId: 9 });
+    expect(lerLoginQRTexto(texto)).toEqual({ usuario: "caixa", lojaId: 9 });
   });
   it("QR antigo (e-mail) vira o usuário e ignora a senha", () => {
     const antigo = "PPLOGIN1:" + btoa(JSON.stringify({ e: "garcom@demo.com", p: "abc" }));
-    expect(lerLoginQRTexto(antigo)).toEqual({ usuario: "GARCOM", lojaId: null });
+    expect(lerLoginQRTexto(antigo)).toEqual({ usuario: "garcom", lojaId: null });
   });
   it("sem usuário não gera QR", () => {
     expect(gerarLoginQRTexto({ email: "x@y.com" })).toBe("");
@@ -68,7 +67,7 @@ describe("QR de login — nunca leva a senha", () => {
 });
 
 describe("migration 298 — contrato do login por usuário", () => {
-  const sql = readFileSync(resolve(__dirname, "../../supabase/migrations/298_login_por_usuario.sql"), "utf8");
+  const sql = readFileSync("supabase/migrations/298_login_por_usuario.sql", "utf8").replace(/\r\n/g, "\n");
   const corpoLogin = sql.slice(sql.indexOf("create or replace function public.pub_login_usuario"), sql.indexOf("revoke all on function public.pub_login_usuario"));
 
   it("tem bloco de rollback e roda no HML e na PRODUÇÃO", () => {
@@ -102,7 +101,7 @@ describe("migration 298 — contrato do login por usuário", () => {
 });
 
 describe("migration 299 — senha conferida no Supabase Auth (fonte oficial)", () => {
-  const sql = readFileSync(resolve(__dirname, "../../supabase/migrations/299_login_usuario_confere_no_auth.sql"), "utf8");
+  const sql = readFileSync("supabase/migrations/299_login_usuario_confere_no_auth.sql", "utf8").replace(/\r\n/g, "\n");
   it("confere em auth.users.encrypted_password e não na cópia senha_hash", () => {
     expect(sql).toMatch(/select a\.encrypted_password into v_hash\s+from auth\.users a/);
     expect(sql).toMatch(/v_hash <> crypt\(p_senha, v_hash\)/);
@@ -133,8 +132,12 @@ describe("caixa alta e repetidos na mesma loja (migration 300)", () => {
     { id: 2, lojaId: 4, usuario: "COZINHA", name: "João Lima", email: "joao@y.com" },
   ];
   const novo = { nome: "Ana Souza", usuario: "ana", lojaId: 3, cargoId: 1, senha: "abc123", confirmarSenha: "ABC123" };
-  it("senha é considerada em caixa alta (abc123 = ABC123)", () => {
-    expect(validarUsuarioForm(novo, { modo: "novo" }).valido).toBe(true);
+  it("senha diferencia maiúsculas: abc123 ≠ ABC123 na confirmação (migration 301)", () => {
+    expect(validarUsuarioForm(novo, { modo: "novo" }).erros.confirmarSenha).toBeTruthy();
+    expect(validarUsuarioForm({ ...novo, confirmarSenha: "abc123" }, { modo: "novo" }).valido).toBe(true);
+  });
+  it("usuário aceita maiúsculas e minúsculas como digitado", () => {
+    expect(validarUsuarioForm({ ...novo, usuario: "Maria.Silva", confirmarSenha: "abc123" }, { modo: "novo" }).valido).toBe(true);
   });
   it("usuário repetido na mesma loja (sem diferenciar maiúsculas) é recusado", () => {
     expect(validarUsuarioForm({ ...novo, usuario: "caixa" }, { modo: "novo", existentes }).erros.usuario).toMatch(/nesta loja/);
@@ -156,7 +159,7 @@ describe("caixa alta e repetidos na mesma loja (migration 300)", () => {
     expect(r.erros.email).toBeUndefined();
   });
 
-  const sql = readFileSync(resolve(__dirname, "../../supabase/migrations/300_login_caixa_alta_nome_unico.sql"), "utf8");
+  const sql = readFileSync("supabase/migrations/300_login_caixa_alta_nome_unico.sql", "utf8").replace(/\r\n/g, "\n");
   it("migration 300: usuários em caixa alta, nome único por loja e senha conferida em caixa alta primeiro", () => {
     expect(sql).toMatch(/set usuario = upper\(usuario\)/);
     expect(sql).toMatch(/create unique index if not exists ux_tab_usuarios_loja_nome/);
@@ -164,5 +167,17 @@ describe("caixa alta e repetidos na mesma loja (migration 300)", () => {
     expect(sql.indexOf("crypt(upper(p_senha), v_hash)")).toBeLessThan(sql.indexOf("crypt(p_senha, v_hash)"));
     expect(sql).toMatch(/'senha', v_forma/);
     expect(sql).toMatch(/-- Rollback:\n-- drop index if exists public\.ux_tab_usuarios_loja_nome;\n/);
+  });
+});
+
+describe("migration 301 — usuário como digitado", () => {
+  const sql = readFileSync("supabase/migrations/301_usuario_maiusculas_minusculas.sql", "utf8").replace(/\r\n/g, "\n");
+  it("gatilho guarda o usuário como digitado e o padrão do e-mail em minúsculas", () => {
+    expect(sql).toMatch(/new\.usuario := btrim\(new\.usuario\);/);
+    expect(sql).not.toMatch(/upper\(/);
+    expect(sql).toMatch(/v_base := nullif\(lower\(split_part/);
+  });
+  it("tem rollback válido", () => {
+    expect(sql).toMatch(/-- Rollback:\n-- select 1;\n/);
   });
 });

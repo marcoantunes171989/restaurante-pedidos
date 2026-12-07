@@ -1,16 +1,21 @@
 import { useState } from "react";
-import { Eye, EyeOff, Lock } from "lucide-react";
-import { CampoLogin } from "./LoginUi";
+import { ArrowBigUp, Eye, EyeOff, Lock } from "lucide-react";
+import { CampoLogin, LARANJA_TEXTO } from "./LoginUi";
 
 // ════════════════════════════════════════════════════════════
 //  Campo de senha (Layout A · Premium Clara): cadeado à esquerda e botão
 //  de olho à direita (alvo de 44×44px, aria-label alterna). Pontos da senha
-//  levemente espaçados. A senha é considerada em caixa alta pelo sistema
-//  (migration 300), por isso não há aviso de Caps Lock.
+//  levemente espaçados. A senha diferencia maiúsculas e minúsculas
+//  (migration 301).
 // ════════════════════════════════════════════════════════════
 export default function PasswordField({ id, label, value, onChange, onBlur, error, topRight, autoComplete = "current-password", placeholder = "Digite sua senha" }) {
   const [visivel, setVisivel] = useState(false);
+  // Aviso de Caps Lock — só aparece com a tecla ligada (a senha diferencia
+  // maiúsculas e minúsculas).
+  const [capsLigado, setCapsLigado] = useState(false);
+  const conferirCaps = (e) => { try { setCapsLigado(!!e.getModifierState?.("CapsLock")); } catch { /* ignore */ } };
   return (
+    <div>
     <CampoLogin
       id={id}
       label={label}
@@ -19,10 +24,12 @@ export default function PasswordField({ id, label, value, onChange, onBlur, erro
       type={visivel ? "text" : "password"}
       autoComplete={autoComplete}
       name="login_senha_nofill" data-lpignore="true" data-form-type="other"
-      autoCapitalize="characters" spellCheck={false}
+      autoCapitalize="none" autoCorrect="off" spellCheck={false}
       value={value}
       onChange={onChange}
-      onBlur={onBlur}
+      onBlur={(e) => { setCapsLigado(false); onBlur?.(e); }}
+      onKeyDown={conferirCaps}
+      onKeyUp={conferirCaps}
       placeholder={placeholder}
       erro={error}
       className={value && !visivel ? "tracking-[0.18em]" : ""}
@@ -38,5 +45,11 @@ export default function PasswordField({ id, label, value, onChange, onBlur, erro
         </button>
       )}
     />
+    {capsLigado && (
+      <p role="status" className="mt-2 flex items-center gap-1.5 text-[12.5px] font-medium" style={{ color: LARANJA_TEXTO }}>
+        <ArrowBigUp className="h-4 w-4 shrink-0" aria-hidden="true" /> Caps Lock está ativado
+      </p>
+    )}
+    </div>
   );
 }

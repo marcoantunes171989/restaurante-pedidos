@@ -16,11 +16,12 @@ const RE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const emailValido = (v) => RE_EMAIL.test(normalizarEmail(v));
 
 // Login por usuário (migration 298): nome de acesso único POR EMPRESA,
-// sem espaços, sempre em CAIXA ALTA (migration 300). Mesma regra do servidor
-// (api/gerenciar-usuario-auth.js).
-export const normalizarUsuario = (v) => String(v ?? "").trim().toUpperCase();
-// Senha sempre em CAIXA ALTA (migration 300). Sem trim (§47).
-export const normalizarSenha = (v) => String(v ?? "").toUpperCase();
+// sem espaços; aceita maiúsculas e minúsculas como digitado (migration 301),
+// mas a comparação (repetidos e login) não diferencia maiúsculas.
+// Mesma regra do servidor (api/gerenciar-usuario-auth.js).
+export const normalizarUsuario = (v) => String(v ?? "").trim();
+// Senha exatamente como digitada (maiúsculas/minúsculas importam). Sem trim (§47).
+export const normalizarSenha = (v) => String(v ?? "");
 const RE_USUARIO = /^[A-Za-z0-9._+-]{2,40}$/;
 export const usuarioValido = (v) => RE_USUARIO.test(normalizarUsuario(v));
 
@@ -29,11 +30,11 @@ export const DOMINIO_EMAIL_INTERNO = "login.pedidoprime.local";
 export const ehEmailInterno = (v) => normalizarEmail(v).endsWith(`@${DOMINIO_EMAIL_INTERNO}`);
 export const emailVisivel = (v) => (ehEmailInterno(v) ? "" : String(v || ""));
 
-// Sugestão de usuário a partir do nome ("Maria Souza" → "MARIA"): primeiro
-// nome, em caixa alta, sem acento. Só sugestão — a pessoa pode trocar.
+// Sugestão de usuário a partir do nome ("Maria Souza" → "maria"): primeiro
+// nome, minúsculo, sem acento. A pessoa pode trocar e usar maiúsculas. Só sugestão — a pessoa pode trocar.
 export function sugerirUsuario(nome) {
   const primeiro = String(nome || "").trim().split(/\s+/)[0] || "";
-  return primeiro.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 40).toUpperCase();
+  return primeiro.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 40);
 }
 
 /**
@@ -73,7 +74,7 @@ export function validarUsuarioForm(dados = {}, opcoes = {}) {
   const existentes = Array.isArray(opcoes.existentes) ? opcoes.existentes : [];
   const outros = existentes.filter((u) => opcoes.idAtual == null || String(u?.id) !== String(opcoes.idAtual));
   const mesmaLoja = (u) => String(u?.lojaId ?? "") === String(dados.lojaId ?? "");
-  if (!erros.usuario && usuario && outros.some((u) => mesmaLoja(u) && normalizarUsuario(u?.usuario) === usuario)) {
+  if (!erros.usuario && usuario && outros.some((u) => mesmaLoja(u) && normalizarUsuario(u?.usuario).toLowerCase() === usuario.toLowerCase())) {
     erros.usuario = "Já existe este usuário nesta loja.";
   }
   if (!erros.nome && nome && outros.some((u) => mesmaLoja(u) && normalizarNome(u?.name).toLowerCase() === nome.toLowerCase())) {

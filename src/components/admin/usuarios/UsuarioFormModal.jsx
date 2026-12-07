@@ -91,7 +91,16 @@ export default function UsuarioFormModal({
   async function submeter() {
     setSubmitAttempted(true);
     setErroServidor("");
-    if (!valido || salvando) return;
+    if (!valido) {
+      // Leva a pessoa direto ao primeiro campo com problema (os erros já
+      // aparecem porque submitAttempted ficou true).
+      const ordem = ["lojaId", "nome", "usuario", "email", "senha", "confirmarSenha", "cargoId"];
+      const primeiro = ordem.find((c) => erros[c]);
+      const alvo = primeiro && document.getElementById({ nome: "uf-nome", usuario: "uf-usuario", email: "uf-email", senha: "uf-senha", confirmarSenha: "uf-confirmar" }[primeiro] || "");
+      if (alvo) { alvo.scrollIntoView({ block: "center", behavior: "smooth" }); try { alvo.focus({ preventScroll: true }); } catch { /* ignore */ } }
+      return;
+    }
+    if (salvando) return;
     setSalvando(true);
     try {
       const dados = {
@@ -121,7 +130,7 @@ export default function UsuarioFormModal({
   const secaoStyle = { borderColor: BORDA, background: "#FFFFFF" };
   const label = "mb-1 block text-sm font-semibold text-[#111111]";
   const help = "mt-1 text-xs text-[#6B7280]";
-  const inputBase = "w-full rounded-lg border bg-white px-3 py-2.5 text-sm text-[#111111] outline-none transition placeholder:text-[#9CA3AF] focus:ring-2 focus:ring-[#012E46]/30 focus:border-[#012E46]";
+  const inputBase = "min-h-[44px] w-full rounded-lg border bg-white px-3 py-2.5 text-sm text-[#111111] outline-none transition placeholder:text-[#9CA3AF] focus:ring-2 focus:ring-[#012E46]/30 focus:border-[#012E46]";
   const inputCls = (campo) => `${inputBase} ${mostrar(campo) ? "border-red-500" : ""}`;
   const inputStyle = (campo) => (mostrar(campo) ? {} : { borderColor: BORDA });
   const tituloSecao = "mb-1 flex items-center gap-2 text-sm font-bold text-[#012E46]";
@@ -130,16 +139,18 @@ export default function UsuarioFormModal({
     mostrar(campo) ? <p className="mt-1 text-xs text-red-600" role="alert">{erros[campo]}</p> : null;
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-start justify-center overflow-y-auto bg-black/50 p-3 sm:items-center sm:p-4" onClick={onFechar}>
+    // Celular: folha que ocupa a tela (cantos de cima arredondados); do
+    // tablet em diante: janela centralizada. Altura em dvh (barra do navegador).
+    <div className="fixed inset-0 z-[120] flex items-end justify-center overscroll-contain bg-black/50 sm:items-center sm:p-4" onClick={onFechar}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="my-auto flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
-        style={{ maxHeight: "92vh", border: `1px solid ${BORDA}` }}
+        className="flex h-[100dvh] w-full max-w-3xl flex-col overflow-hidden bg-white shadow-2xl sm:h-auto sm:max-h-[92dvh] sm:rounded-2xl"
+        style={{ border: `1px solid ${BORDA}` }}
         role="dialog" aria-modal="true" aria-label={edicao ? "Editar usuário" : "Novo usuário"}
       >
         {/* Cabeçalho */}
-        <div className="flex shrink-0 items-center justify-between border-b px-5 py-4" style={{ borderColor: BORDA }}>
-          <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b px-4 py-3.5 sm:px-5 sm:py-4" style={{ borderColor: BORDA, paddingTop: "max(0.875rem, env(safe-area-inset-top))" }}>
+          <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: PETROLEO, color: "#FFFFFF" }}>
               <User className="h-5 w-5" />
             </span>
@@ -151,13 +162,13 @@ export default function UsuarioFormModal({
             </div>
           </div>
           <button type="button" onClick={onFechar} aria-label="Fechar"
-            className="rounded-lg border p-2 text-[#6B7280] hover:bg-[#F3F4F6]" style={{ borderColor: BORDA }}>
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border text-[#6B7280] hover:bg-[#F3F4F6]" style={{ borderColor: BORDA }}>
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Corpo */}
-        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+        <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
           {/* Empresa */}
           <section className={secao} style={secaoStyle}>
             <div className={tituloSecao}><Building2 className="h-4 w-4" /> Empresa do usuário</div>
@@ -207,11 +218,11 @@ export default function UsuarioFormModal({
                 <div className="relative">
                   <AtSign className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
                   <input id="uf-usuario" value={form.usuario}
-                    onChange={(e) => { setUsuarioEditado(true); patch("usuario", e.target.value.replace(/\s+/g, "").toUpperCase()); }}
+                    onChange={(e) => { setUsuarioEditado(true); patch("usuario", e.target.value.replace(/\s+/g, ""));  }}
                     onBlur={() => marcar("usuario")}
-                    placeholder="Ex.: MARIA" autoComplete="off" autoCapitalize="characters" spellCheck={false}
+                    placeholder="Ex.: maria" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false}
                     aria-invalid={!!mostrar("usuario")} aria-describedby={mostrar("usuario") ? "uf-usuario-err" : undefined}
-                    className={`${inputCls("usuario")} pl-9 uppercase`} style={inputStyle("usuario")} />
+                    className={`${inputCls("usuario")} pl-9`} style={inputStyle("usuario")} />
                 </div>
                 {mostrar("usuario")
                   ? <p id="uf-usuario-err" className="mt-1 text-xs text-red-600" role="alert">{erros.usuario}</p>
@@ -245,7 +256,7 @@ export default function UsuarioFormModal({
                 <div className="relative">
                   <input id="uf-senha" type={verSenha ? "text" : "password"} value={form.senha}
                     onChange={(e) => patch("senha", normalizarSenha(e.target.value))} onBlur={() => marcar("senha")}
-                    autoCapitalize="characters" spellCheck={false}
+                    autoCapitalize="none" spellCheck={false}
                     placeholder={edicao ? "Deixe em branco para manter" : `Mínimo ${SENHA_MIN} caracteres`}
                     autoComplete="new-password"
                     aria-invalid={!!mostrar("senha")}
@@ -262,7 +273,7 @@ export default function UsuarioFormModal({
                 <div className="relative">
                   <input id="uf-confirmar" type={verConfirmar ? "text" : "password"} value={form.confirmarSenha}
                     onChange={(e) => patch("confirmarSenha", normalizarSenha(e.target.value))} onBlur={() => marcar("confirmarSenha")}
-                    autoCapitalize="characters" spellCheck={false}
+                    autoCapitalize="none" spellCheck={false}
                     placeholder="Repita a senha" autoComplete="new-password"
                     aria-invalid={!!mostrar("confirmarSenha")}
                     className={`${inputCls("confirmarSenha")} pr-10`} style={inputStyle("confirmarSenha")} />
@@ -354,14 +365,17 @@ export default function UsuarioFormModal({
         </div>
 
         {/* Rodapé */}
-        <div className="flex shrink-0 items-center justify-end gap-3 border-t px-5 py-4" style={{ borderColor: BORDA }}>
+        {/* Celular: botões grandes empilhados (principal em cima); tablet+: lado a lado.
+            O principal fica sempre clicável — com dados incompletos ele mostra os erros. */}
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:gap-3 sm:px-5 sm:py-4"
+          style={{ borderColor: BORDA, paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
           <button type="button" onClick={onFechar} disabled={salvando}
-            className="rounded-lg border px-4 py-2.5 text-sm font-semibold text-[#111111] hover:bg-[#F3F4F6] disabled:opacity-50"
+            className="min-h-[46px] rounded-lg border px-4 py-2.5 text-sm font-semibold text-[#111111] hover:bg-[#F3F4F6] disabled:opacity-50 sm:min-h-0"
             style={{ borderColor: BORDA }}>
             Cancelar
           </button>
-          <button type="button" onClick={submeter} disabled={!valido || salvando}
-            className="inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50"
+          <button type="button" onClick={submeter} disabled={salvando}
+            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold transition hover:brightness-125 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-0"
             style={{ background: PETROLEO, color: "#FFFFFF" }}>
             {salvando && <Loader2 className="h-4 w-4 animate-spin" style={{ color: "#FFFFFF" }} />}
             {salvando ? "Salvando..." : edicao ? "Salvar alterações" : "Cadastrar usuário"}

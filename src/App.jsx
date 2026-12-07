@@ -1998,8 +1998,8 @@ export default function RestaurantePedidoApp() {
         : mensagemPorCodigoAuth(resolvido.code));
     }
     const email = resolvido.email;
-    // Senha considerada em CAIXA ALTA (migration 300); senhas antigas em
-    // minúsculas continuam valendo — o banco diz qual forma conferiu.
+    // O banco diz qual forma da senha conferiu (como digitada, ou em caixa
+    // alta/minúscula para quem cadastrou na fase da migration 300).
     const senhaAuth = resolvido.senhaForma === "MAIUSCULA" ? senha.toUpperCase()
       : resolvido.senhaForma === "MINUSCULA" ? senha.toLowerCase() : senha;
 
@@ -4181,7 +4181,7 @@ export default function RestaurantePedidoApp() {
     // E-mail é opcional (login por usuário): em branco mantém o atual (que
     // pode ser o e-mail interno, nunca mostrado na tela).
     const emailNovo = String(dados.email || atual.email || "").trim().toLowerCase();
-    const usuarioNovo = String(dados.usuario ?? atual.usuario ?? "").trim().toUpperCase();
+    const usuarioNovo = String(dados.usuario ?? atual.usuario ?? "").trim();
     const nome = String(dados.name ?? atual.name ?? "").trim();
     const role = dados.role || atual.role;
     const cargoMudou = String(cargoId ?? "") !== String(atual.cargoId ?? "") || role !== atual.role;
@@ -4284,7 +4284,7 @@ export default function RestaurantePedidoApp() {
       cargoId: userForm.cargoId || null, lojaId: userForm.lojaId || lojaAtual, active: true,
     };
     const emailNorm = String(src.email || "").trim().toLowerCase();
-    const usuarioNorm = String(src.usuario || "").trim().toUpperCase();
+    const usuarioNorm = String(src.usuario || "").trim();
     const nu = {
       name: String(src.name || "").trim(),
       email: emailNorm,

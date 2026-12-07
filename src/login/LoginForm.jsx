@@ -134,20 +134,20 @@ export default function LoginForm({ loginForm, setLoginForm, login, message, dbR
       <input type="password" name="password" autoComplete="current-password" tabIndex={-1} aria-hidden="true" className="pointer-events-none absolute h-0 w-0 opacity-0" />
 
       <div className="flex flex-col gap-4">
-        {/* Usuário — sempre em CAIXA ALTA (migration 300) */}
+        {/* Usuário — como digitado; o login não diferencia maiúsculas (migration 301) */}
         <CampoLogin
           id="login-usuario"
           label={FORM.labelUsuario}
           Icone={User}
           autoFocus type="text" inputMode="text"
-          autoComplete="username" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
+          autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false}
           name="login_usuario_nofill" data-lpignore="true" data-form-type="other"
           value={loginForm.usuario || ""}
-          onChange={(e) => setLoginForm({ ...loginForm, usuario: e.target.value.replace(/\s+/g, "").toUpperCase() })}
+          onChange={(e) => setLoginForm({ ...loginForm, usuario: e.target.value.replace(/\s+/g, "") })}
           onBlur={() => setTocado((t) => ({ ...t, usuario: true }))}
           placeholder={FORM.placeholderUsuario}
           erro={erroUsuario}
-          className="tracking-[0.08em]"
+          className="tracking-[0.01em]"
         />
 
         <div>

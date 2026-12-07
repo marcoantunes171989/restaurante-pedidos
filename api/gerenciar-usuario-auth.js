@@ -96,9 +96,10 @@ const USUARIO_RE = /^[A-Za-z0-9._+-]{2,40}$/;
 // Domínio do e-mail INTERNO gerado quando o cadastro vem sem e-mail.
 const DOMINIO_EMAIL_INTERNO = "login.pedidoprime.local";
 
-// Usuário e senha sempre em CAIXA ALTA (migration 300).
+// Usuário como digitado (maiúsculas e minúsculas, migration 301); a
+// comparação de repetidos e o login não diferenciam maiúsculas.
 function normalizarUsuario(valor) {
-  return String(valor ?? "").trim().toUpperCase();
+  return String(valor ?? "").trim();
 }
 
 function validarUsuario(usuario) {
@@ -422,8 +423,8 @@ export default async function handler(req, res) {
     // banco usa o trecho antes do "@" do e-mail).
     const usuarioAcesso = body.usuario != null ? normalizarUsuario(body.usuario) : "";
     const emailAnterior = String(body.emailAnterior || "").trim().toLowerCase();
-    // Senha sempre em CAIXA ALTA (migration 300) — o login confere em caixa alta.
-    const senha = body.senha != null ? String(body.senha).toUpperCase() : "";
+    // Senha exatamente como digitada (diferencia maiúsculas e minúsculas).
+    const senha = body.senha != null ? String(body.senha) : "";
     const nome = String(body.nome || "").trim();
     const lojaId = body.lojaId != null && body.lojaId !== "" ? body.lojaId : null;
     const perfil = body.perfil != null ? String(body.perfil) : "Operador";

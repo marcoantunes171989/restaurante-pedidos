@@ -37,14 +37,14 @@ export function lerLoginQRTexto(texto) {
     if (t.startsWith(LOGIN_QR_PREFIX)) {
       const o = decodificar(t.slice(LOGIN_QR_PREFIX.length));
       if (o && typeof o.u === "string" && o.u.trim()) {
-        return { usuario: o.u.trim().toUpperCase(), lojaId: o.l ?? null };
+        return { usuario: o.u.trim(), lojaId: o.l ?? null };
       }
       return null;
     }
     if (t.startsWith(LOGIN_QR_PREFIX_ANTIGO)) {
       const o = decodificar(t.slice(LOGIN_QR_PREFIX_ANTIGO.length));
       if (o && typeof o.e === "string" && o.e.includes("@")) {
-        return { usuario: o.e.split("@")[0].trim().toUpperCase(), lojaId: null };
+        return { usuario: o.e.split("@")[0].trim().toLowerCase(), lojaId: null };
       }
     }
     return null;
