@@ -1,7 +1,7 @@
 // A tela logada só vale enquanto a sessão do Supabase Auth existir neste navegador.
 // Sem ela, as chamadas saem com a chave anônima e o banco responde 401 em repetição.
 
-export const MSG_SESSAO_ENCERRADA = "Sua sessão foi encerrada. Entre novamente com e-mail e senha.";
+export const MSG_SESSAO_ENCERRADA = "Sua sessão foi encerrada. Entre novamente com usuário e senha.";
 export const MSG_SESSAO_SEM_CONEXAO = "Não foi possível confirmar sua sessão. Verifique a internet e recarregue a página.";
 export const INTERVALO_VERIFICACAO_SESSAO_MS = 15_000;
 

@@ -42,9 +42,13 @@ export const FORM = {
   esqueciSenha: "Esqueci minha senha",
   avisoSenha: "Entre em contato com o administrador do sistema para redefinir sua senha.",
   botaoEntrar: "Entrar na plataforma",
-  botaoEntrando: "Entrando...",
+  botaoEntrando: "Validando acesso…",
+  manterConectado: "Manter conectado neste aparelho",
   botaoQr: "Entrar com QR Code",
-  seguranca: "Acesso seguro e protegido.",
+  seguranca: "Conexão criptografada · Dados protegidos conforme a LGPD",
+  segurancaCurta: "Conexão criptografada · LGPD",
+  ajuda: "Precisa de ajuda?",
+  falarSuporte: "Falar com o suporte",
   voltarSite: "← Voltar ao site",
   offline: "Sistema offline — não foi possível conectar ao servidor. Acione o suporte.",
 };
@@ -55,3 +59,20 @@ export const VALIDACAO = {
   usuarioEhEmail: "O acesso agora é pelo usuário, não pelo e-mail. Ex.: Administrador ou caixa.loja",
   senhaVazia: "Digite sua senha.",
 };
+
+// Saudação conforme o horário e documento mascarado do cartão da empresa
+// (tela de login, Layout A).
+export function saudacaoDoHorario(data = new Date()) {
+  const h = data.getHours();
+  if (h >= 5 && h < 12) return "Bom dia";
+  if (h >= 12 && h < 18) return "Boa tarde";
+  return "Boa noite";
+}
+
+// "11222333000181" → "CNPJ ••.•••.•••/0001-81"; CPF mostra só o fim.
+export function documentoMascaradoCurto(doc) {
+  const d = String(doc || "").replace(/[^0-9A-Za-z]/g, "").toUpperCase();
+  if (d.length === 14) return `CNPJ ••.•••.•••/${d.slice(8, 12)}-${d.slice(12)}`;
+  if (d.length === 11) return `CPF •••.•••.•••-${d.slice(9)}`;
+  return "";
+}

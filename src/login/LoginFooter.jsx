@@ -1,28 +1,24 @@
-import { IconShield } from "./icons";
-import { linkWhatsappConsultor } from "../config/contato";
+import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { FORM } from "./content";
 
 // ════════════════════════════════════════════════════════════
-//  Rodapé da autenticação — selo de segurança, suporte (canal real,
-//  já usado em toda a plataforma) e retorno ao site público. Sem
-//  número de versão (não pertence à tela principal).
+//  Rodapé do login (Layout A · Premium Clara): selo de segurança/LGPD e
+//  retorno ao site público. Termos de uso e Privacidade ficam de fora até
+//  existirem essas páginas (sem links quebrados). O suporte fica no topo
+//  ("Precisa de ajuda?", ver LoginPage).
 // ════════════════════════════════════════════════════════════
 export default function LoginFooter({ onVoltar }) {
   return (
-    <div className="mt-4 flex flex-col items-center gap-2.5 pb-1 text-center">
-      <p className="flex items-center justify-center gap-1.5 text-[11px] text-[var(--login-text-secondary)]">
-        <IconShield /> {FORM.seguranca}
+    <div className="flex flex-col items-center gap-2.5 text-center">
+      <p className="flex items-center justify-center gap-1.5 text-[12.5px] text-[#6B7A8B]">
+        <ShieldCheck className="h-4 w-4 shrink-0 text-[#2F9E52]" aria-hidden="true" />
+        <span className="hidden sm:inline">{FORM.seguranca}</span>
+        <span className="sm:hidden">{FORM.segurancaCurta}</span>
       </p>
-      <div className="flex items-center gap-4 text-xs font-bold">
-        <a href={linkWhatsappConsultor("Olá! Preciso de ajuda para acessar minha conta no Pedido Prime.")} target="_blank" rel="noopener noreferrer"
-          className="text-[var(--login-text-secondary)] transition hover:text-[var(--login-primary-hover)]">
-          Falar com o suporte
-        </a>
-        <span className="h-3 w-px bg-[var(--login-border)]" />
-        <button type="button" onClick={onVoltar} className="text-[var(--login-text-secondary)] transition hover:text-[var(--login-primary-hover)]">
-          {FORM.voltarSite}
-        </button>
-      </div>
+      <button type="button" onClick={onVoltar}
+        className="inline-flex items-center gap-1.5 rounded text-[13px] font-medium text-[#012E46] transition hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]">
+        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Voltar ao site
+      </button>
     </div>
   );
 }

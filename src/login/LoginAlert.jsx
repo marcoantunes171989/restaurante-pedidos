@@ -1,32 +1,33 @@
-import { IconAlerta, IconCheck } from "../components/PrimeIcons";
+import { AlertCircle, CheckCircle2, Lock } from "lucide-react";
 
 // ════════════════════════════════════════════════════════════
-//  Alerta geral de autenticação (acima do botão) — erro em crimson
-//  exclusivo (nunca terracota), sucesso no verde já usado no resto do
-//  sistema. Sempre montado com altura mínima reservada: só a opacidade
-//  muda, para o formulário nunca "pular" quando a mensagem aparece.
+//  Alerta do formulário de login (Layout A · Premium Clara), no topo dos
+//  campos. Três tons: erro (credenciais, bloqueio), sessão encerrada
+//  (neutro, com cadeado) e sucesso. Sem mensagem, fica só como região
+//  aria-live oculta — não ocupa espaço na tela.
 // ════════════════════════════════════════════════════════════
 export default function LoginAlert({ id, message }) {
-  const ativo = !!message?.text;
+  const texto = message?.text || "";
+  const ativo = !!texto;
   const erro = message?.type === "error";
+  const sessao = /sess[aã]o/i.test(texto);
+
+  if (!ativo) return <div id={id} role="alert" aria-live="polite" className="sr-only" />;
+
+  const tom = sessao
+    ? { caixa: "border-[#D9DEE5] bg-[#F2F5F8]", texto: "text-[#012E46]", Icone: Lock, titulo: "Sessão encerrada por segurança" }
+    : erro
+      ? { caixa: "border-[var(--login-error)]/20 bg-[#FFF7F3]", texto: "text-[var(--login-error)]", Icone: AlertCircle, titulo: "" }
+      : { caixa: "border-[#2F9E52]/25 bg-[rgba(47,158,82,0.08)]", texto: "text-[#1F7A3D]", Icone: CheckCircle2, titulo: "" };
+  const { Icone } = tom;
+
   return (
-    <div
-      id={id}
-      role="alert"
-      aria-live="polite"
-      aria-hidden={!ativo}
-      className={ativo
-        ? `pp-anim-up flex items-start gap-2 rounded-xl border p-3 text-sm ${erro ? "border-[var(--login-error)]/25 bg-[var(--login-error-soft)]" : "border-[var(--login-success)]/25 bg-[var(--pp-success-soft)]"}`
-        : "sr-only"}
-    >
-      {ativo && (
-        <>
-          <span className={`mt-0.5 shrink-0 ${erro ? "text-[var(--login-error)]" : "text-[var(--login-success)]"}`}>
-            {erro ? <IconAlerta /> : <IconCheck />}
-          </span>
-          <span className={erro ? "text-[var(--login-error)]" : "text-[var(--login-success)]"}>{message.text}</span>
-        </>
-      )}
+    <div id={id} role="alert" aria-live="polite" className={`pp-anim-up mb-5 flex items-start gap-3 rounded-[14px] border p-3.5 ${tom.caixa}`}>
+      <Icone className={`mt-0.5 h-[18px] w-[18px] shrink-0 ${tom.texto}`} aria-hidden="true" />
+      <div className="min-w-0 text-[13.5px] leading-5">
+        {tom.titulo && <p className={`font-semibold ${tom.texto}`}>{tom.titulo}</p>}
+        <p className={tom.titulo ? "text-[#5B6B7C]" : `font-medium ${tom.texto}`}>{texto}</p>
+      </div>
     </div>
   );
 }

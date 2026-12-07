@@ -50,7 +50,7 @@ describe("LoginEmpresaStep — identificar a empresa antes do login (pedido do u
     digitar("11222333000181");
     await submeter();
     expect(identificarEmpresaLogin).toHaveBeenCalledWith("11222333000181");
-    expect(onIdentificada).toHaveBeenCalledWith({ id: 9, nome: "Burger Station", prefixo: "HAM", logoUrl: null, ativo: true, licencaBloqueada: false, documento: "11222333000181" });
+    expect(onIdentificada).toHaveBeenCalledWith({ id: 9, nome: "Burger Station", prefixo: "HAM", logoUrl: null, ativo: true, licencaBloqueada: false, documento: "11222333000181" }, { lembrar: true });
   });
 
   it("empresa não encontrada: mostra o aviso e não chama onIdentificada", async () => {
@@ -59,7 +59,7 @@ describe("LoginEmpresaStep — identificar a empresa antes do login (pedido do u
     montar({ onIdentificada });
     digitar("11222333000181");
     await submeter();
-    expect(el.textContent).toContain("Não encontramos nenhuma empresa");
+    expect(el.textContent).toContain("Não encontramos uma empresa com este documento");
     expect(onIdentificada).not.toHaveBeenCalled();
   });
 
@@ -81,5 +81,34 @@ describe("LoginEmpresaStep — identificar a empresa antes do login (pedido do u
     await submeter();
     expect(el.textContent).toContain("licença");
     expect(onIdentificada).not.toHaveBeenCalled();
+  });
+
+  it("seletor CPF troca rótulo, placeholder e máscara (só números)", () => {
+    montar();
+    const cpf = [...el.querySelectorAll('[role="radio"]')].find((b) => b.textContent.trim().toLowerCase() === "cpf");
+    act(() => { cpf.click(); });
+    expect(el.querySelector('label[for="login-empresa-documento"]').textContent).toBe("CPF do responsável");
+    expect(campo().placeholder).toBe("000.000.000-00");
+    digitar("529982247a25");
+    expect(campo().value).toBe("529.982.247-25");
+    expect(botao().disabled).toBe(false);
+  });
+
+  it("desmarcar 'Lembrar esta empresa' é repassado para quem salva", async () => {
+    identificarEmpresaLogin.mockResolvedValue({ ok: true, empresa: { id: 9, nome: "Burger Station", prefixo: "HAM", logoUrl: null, ativo: true, licencaBloqueada: false } });
+    const onIdentificada = vi.fn();
+    montar({ onIdentificada });
+    const lembrar = el.querySelector('input[type="checkbox"]');
+    expect(lembrar.checked).toBe(true);
+    act(() => { lembrar.click(); });
+    digitar("11222333000181");
+    await submeter();
+    expect(onIdentificada.mock.calls[0][1]).toEqual({ lembrar: false });
+  });
+
+  it("nenhum erro aparece antes de interagir", () => {
+    montar();
+    expect(el.querySelector('[id$="-erro"]')).toBeNull();
+    expect(campo().getAttribute("aria-invalid")).toBe("false");
   });
 });
