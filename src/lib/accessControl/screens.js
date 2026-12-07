@@ -29,6 +29,7 @@ const LABELS_ADMIN = {
   cupons: "Cupons",
   cardapioqr: "Cardápio QR",
   cardapioext: "Cardápio Externo",
+  entregadores: "Entregadores",
   whatsapp: "Atendimento WhatsApp",
   "whatsapp-config": "Configurações do WhatsApp",
   "painel-fiscal": "Painel Fiscal",

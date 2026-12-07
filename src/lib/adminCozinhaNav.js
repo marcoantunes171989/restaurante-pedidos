@@ -49,6 +49,7 @@ export const ADMIN_GESTAO_ITENS = [
   { id: "fidelidade", label: "Fidelidade" },
   { id: "cardapioqr", label: "Cardápio QR" },
   { id: "cardapioext", label: "Cardápio Externo" },
+  { id: "entregadores", label: "Entregadores" },
 ];
 
 // Grupo Fiscal do menu (etapa 1 da reorganização): telas fiscais da loja, mesmos ids de antes.

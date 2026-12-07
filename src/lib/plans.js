@@ -63,7 +63,7 @@ export function modulosDoPlano(plano, planoModulos = []) {
 }
 
 // Telas que pertencem a um módulo com outro slug (mesma liberação de plano).
-export const MODULO_DA_TELA = { "whatsapp-config": "whatsapp" };
+export const MODULO_DA_TELA = { "whatsapp-config": "whatsapp", entregadores: "cardapioext" };
 
 // Pode acessar um módulo? PERMISSIVO por padrão.
 export function canAccessModule(slugTela, ctx = {}) {

@@ -19,7 +19,7 @@ export const SECOES_ADMIN_RECONHECIDAS = Object.freeze([
   "mesas", "comandas-gestao", "comandas", "chamados", "whatsapp", "whatsapp-config", "setores",
   "setor-impressoras", "impressoes", "operacaomobile", "acessosop",
   "products", "categorias", "painel-fiscal", "notas-fiscais", "vendas-sem-nota", "cancelamento-nfce", "cancelamento-nfe", "xmls-fiscais", "dados-fiscais-empresa", "emissao-fiscal", "tributos-ibpt", "testes-fiscais", "como-funciona-fiscal", "fiscal", "config-fiscal", "promocoes",
-  "cupons", "crm", "fidelidade", "cardapioqr", "cardapioext",
+  "cupons", "crm", "fidelidade", "cardapioqr", "cardapioext", "entregadores",
   "financeiro", "lancamentos", "contas-receber", "contas-pagar",
   "caixa", "pagamento",
   "config", "plano", "minhaempresa", "versoes",

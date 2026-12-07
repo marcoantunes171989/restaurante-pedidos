@@ -6,7 +6,7 @@ import { mascaraTelefone } from "../lib/masks";
 
 const inp = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.15)]";
 
-export default function EntregadoresCadastro({ lojaId = null }) {
+export default function EntregadoresCadastro({ lojaId = null, semTitulo = false }) {
   const [lista, setLista] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
@@ -41,8 +41,8 @@ export default function EntregadoresCadastro({ lojaId = null }) {
   }
 
   return (
-    <section className="space-y-3 border-t border-[var(--pp-border)] pt-4" aria-label="Entregadores">
-      <div>
+    <section className={`space-y-3 ${semTitulo ? "" : "border-t border-[var(--pp-border)] pt-4"}`} aria-label="Entregadores">
+      <div className={semTitulo ? "sr-only" : ""}>
         <h4 className="text-sm font-semibold text-[var(--pp-text)]">Entregadores</h4>
         <p className="text-xs text-[var(--pp-text-muted)]">Aparecem para o caixa escolher ao despachar um pedido de entrega. O cliente vê o nome no acompanhamento.</p>
       </div>
