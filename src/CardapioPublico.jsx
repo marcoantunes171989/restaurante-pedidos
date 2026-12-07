@@ -23,6 +23,7 @@ import { LogoPP } from "./components/BrandLogo";
 import { normalizarFuncionamento, avaliarDisponibilidadeCanal, MOTIVO } from "./lib/horarioFuncionamentoService";
 import { criarUrlPedidoWhatsApp, numeroWhatsAppValido } from "./lib/whatsappPedido";
 import CardapioBoasVindas from "./pages/cardapio/CardapioBoasVindas.jsx";
+import CardapioLojaFechada from "./pages/cardapio/CardapioLojaFechada.jsx";
 import CardapioProdutoCard from "./pages/cardapio/CardapioProdutoCard.jsx";
 import Gaveta from "./components/cardapio/Gaveta.jsx";
 import EtapaProgresso from "./components/cardapio/EtapaProgresso.jsx";
@@ -230,7 +231,7 @@ export default function CardapioPublico() {
   // link geral de divulgação (externo). O cliente vê a apresentação da marca +
   // destaques e toca "Ver cardápio" para entrar. Os blocos exclusivos de mesa
   // (ex.: "Precisa de algo?") já são condicionados a !modoExterno && mesa.
-  const [etapa, setEtapa]         = useState("welcome"); // welcome | cardapio
+  const [etapa, setEtapa]         = useState("welcome"); // welcome | fechada | cardapio
   const [tipoPedido, setTipoPedido] = useState(""); // pedido externo: local | retirada | entrega (config_externo)
   const [formaPagto, setFormaPagto] = useState(""); // forma de pagamento: pix | cartao | dinheiro (config_externo)
   // Endereço de entrega (migration 207): só quando a loja pede. Fica na memória da página, não no aparelho.
@@ -509,6 +510,7 @@ export default function CardapioPublico() {
     .filter((c) => c.itens.length >= 1 && c.somaOriginal > 0), [promosVigentes, produtos]);
 
   function adicionarCombo(combo) {
+    if (bloqueioHorario) { setMsg({ t: "error", m: mensagemCanalIndisponivel(disp, modoExterno) }); return; }
     const inst = `${combo.promo.id}-${Date.now()}`;
     const fator = combo.precoCombo / combo.somaOriginal; // distribui o preço fechado proporcionalmente
     const nItens = combo.itens.length;
@@ -926,7 +928,7 @@ export default function CardapioPublico() {
     : { ...item, lojaId: item.lojaId ?? loja?.id });
   const renderProduto = (item) => {
     const promo = promoDoProduto(item);
-    return <CardapioProdutoCard key={item.id} item={item} promo={promo} favorito={favSet.has(item.id)} onAbrir={() => abrirProduto(item, promo)} />;
+    return <CardapioProdutoCard key={item.id} item={item} promo={promo} favorito={favSet.has(item.id)} semAdicionar={bloqueioHorario} onAbrir={() => abrirProduto(item, promo)} />;
   };
   // Compartilhar o link do cardápio (menu nativo do aparelho; sem ele, copia o link).
   const compartilhar = async () => {
@@ -1146,6 +1148,7 @@ export default function CardapioPublico() {
     return [...ordemSetoresCli.filter((n) => pres.includes(n)), ...pres.filter((n) => !ordemSetoresCli.includes(n))];
   };
   function addConfigurado(item) {
+    if (bloqueioHorario) { setDetalhe(null); setMsg({ t: "error", m: mensagemCanalIndisponivel(disp, modoExterno) }); return; }
     setCart((c) => [...c, { ...item, _uid: Date.now() + Math.random() }]);
     setDetalhe(null);
   }
@@ -1589,6 +1592,21 @@ export default function CardapioPublico() {
   // ── Tela de boas-vindas (QR da mesa / link externo) ──────────
   // Extraída para src/pages/cardapio/CardapioBoasVindas.jsx (mesmo
   // comportamento; cores/tipografia agora nos tokens --client-* oficiais).
+  // Condições do pedido: só o que a loja realmente configurou e o banco entrega
+  // ao cardápio público. Sem dado, a célula não aparece.
+  const taxaEntregaCfg = parseMoedaBR(cfgExt.taxaEntrega);
+  const condicoes = !modoExterno ? [] : [
+    tipoPedido === "entrega" && cfgExt.tempoEntregaMin && { curto: "Tempo", longo: "Tempo", valor: `${String(cfgExt.tempoEntregaMin).replace("-", "–")} min` },
+    tipoPedido === "entrega" && taxaEntregaCfg > 0 && { curto: "Taxa", longo: "Taxa", valor: formatCurrency(taxaEntregaCfg) },
+    minimoExterno > 0 && { curto: "Mínimo", longo: "Pedido mínimo", valor: formatCurrency(minimoExterno) },
+  ].filter(Boolean);
+  const lojaFechada = bloqueioHorario && disp.motivo === MOTIVO.FORA_HORARIO;
+  if (etapa === "fechada" && lojaFechada) {
+    return (
+      <CardapioLojaFechada loja={loja} funcionamento={funcLoja} canal={canalAtual} proximaAbertura={disp.proximaAbertura}
+        onVoltar={() => setEtapa("welcome")} onVerCardapio={() => setEtapa("cardapio")} />
+    );
+  }
   if (etapa === "welcome") {
     const lojaStatus = abertoAgora ? "aberto" : disp.motivo === MOTIVO.FORA_HORARIO ? "fechado" : null;
     const fechaHoje = abertoAgora ? (disp.intervaloAtual?.fecha || null) : null;
@@ -1600,7 +1618,8 @@ export default function CardapioPublico() {
         mesa={mesa} meusPedidos={meusPedidos} chamando={chamando} chamar={chamar} msg={msg}
         detalhe={detalhe} gruposOpcoes={gruposOpcoes} opcoes={opcoes} addConfigurado={addConfigurado}
         onFecharDetalhe={() => setDetalhe(null)}
-        onAbrirCardapio={() => setEtapa("cardapio")}
+        condicoes={condicoes} rodape={modoExterno ? [cfgExt.endereco, cfgExt.telefone].filter(Boolean).join(" · ") : ""}
+        onAbrirCardapio={() => setEtapa(lojaFechada ? "fechada" : "cardapio")}
         onAbrirProduto={(p) => { setEtapa("cardapio"); setDetalhe(p); }}
         onAcompanharPedido={() => { setEtapa("cardapio"); setAba("conta"); }}
       />
@@ -1642,14 +1661,6 @@ export default function CardapioPublico() {
   // ── Tela do cardápio ("Premium") ─────────────────────────────
   const ROTULO_TIPO = { entrega: "Entrega", retirada: "Retirada", local: "No local" };
   const mostrarTabs = modoExterno && aceitaExterno && opcoesEntrega.length > 1;
-  // Condições do pedido: só o que a loja realmente configurou e o banco entrega
-  // ao cardápio público. Sem dado, a célula não aparece.
-  const taxaEntregaCfg = parseMoedaBR(cfgExt.taxaEntrega);
-  const condicoes = !modoExterno ? [] : [
-    tipoPedido === "entrega" && cfgExt.tempoEntregaMin && { curto: "Tempo", longo: "Tempo", valor: `${String(cfgExt.tempoEntregaMin).replace("-", "–")} min` },
-    tipoPedido === "entrega" && taxaEntregaCfg > 0 && { curto: "Taxa", longo: "Taxa", valor: formatCurrency(taxaEntregaCfg) },
-    minimoExterno > 0 && { curto: "Mínimo", longo: "Pedido mínimo", valor: formatCurrency(minimoExterno) },
-  ].filter(Boolean);
   const textoStatus = !modoExterno
     ? (currentTable ? `${currentTable}${comanda ? " · " + comanda : ""}` : "Cardápio digital")
     : abertoAgora
@@ -1769,7 +1780,7 @@ export default function CardapioPublico() {
         {bloqueioHorario && (
           <div className="cx-aviso" role="status">
             <CkIconCadeado width={22} height={22} style={{ flexShrink: 0 }} />
-            <div><b>Fechado no momento</b>{mensagemCanalIndisponivel(disp, modoExterno)}</div>
+            <div><b>{lojaFechada ? "Fechado no momento" : "Pedidos indisponíveis"}</b>{mensagemCanalIndisponivel(disp, modoExterno)}</div>
           </div>
         )}
 
@@ -1819,7 +1830,7 @@ export default function CardapioPublico() {
                           {c.precoCombo < c.somaOriginal && <><span className="cx-preco-de">{formatCurrency(c.somaOriginal)}</span>{" "}</>}
                           <span className="cx-preco-por">{formatCurrency(c.precoCombo)}</span>
                         </p>
-                        <button type="button" className="cx-btn-add" onClick={() => adicionarCombo(c)} aria-label={`Adicionar ${c.promo.nome}`}>Adicionar</button>
+                        <button type="button" className="cx-btn-add" disabled={bloqueioHorario} onClick={() => adicionarCombo(c)} aria-label={`Adicionar ${c.promo.nome}`}>Adicionar</button>
                       </div>
                     </article>
                   ))}
@@ -1855,7 +1866,7 @@ export default function CardapioPublico() {
                               onError={(e) => { if (e.currentTarget.src !== fallbackImage) e.currentTarget.src = fallbackImage; }} />
                           </button>
                           <span className="cx-selo">{item.featuredLabel || "Destaque"}</span>
-                          <button type="button" className="cx-add" onClick={abrir} aria-label={`Adicionar ${item.name}`}><CkIconMais width={16} height={16} /></button>
+                          {!bloqueioHorario && <button type="button" className="cx-add" onClick={abrir} aria-label={`Adicionar ${item.name}`}><CkIconMais width={16} height={16} /></button>}
                         </div>
                         <p className="cx-destaque-nome">{item.name}</p>
                         <p className="cx-destaque-preco">{formatCurrency(promo ? promo.preco : item.price)}</p>

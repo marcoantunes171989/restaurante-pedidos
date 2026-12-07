@@ -8,7 +8,7 @@ import { CkIconCoracao, CkIconMais } from "../../components/cardapio/CkIcons.jsx
 //  tablet = cartão com foto à esquerda; desktop = foto no topo e
 //  "+ Adicionar" no pé. Ação de adicionar sempre em azul-marinho.
 // ════════════════════════════════════════════════════════════
-export default function CardapioProdutoCard({ item, promo, favorito, onAbrir }) {
+export default function CardapioProdutoCard({ item, promo, favorito, onAbrir, semAdicionar = false }) {
   const indisponivel = item.disponivel === false;
   const abrir = () => { if (!indisponivel) onAbrir(); };
 
@@ -33,7 +33,7 @@ export default function CardapioProdutoCard({ item, promo, favorito, onAbrir }) 
           ) : (
             <span className="cx-prod-preco">{formatCurrency(item.price)}</span>
           )}
-          {!indisponivel && <button type="button" className="cx-prod-add-txt" onClick={abrir} aria-label={`Adicionar ${item.name}`}>+ Adicionar</button>}
+          {!indisponivel && !semAdicionar && <button type="button" className="cx-prod-add-txt" onClick={abrir} aria-label={`Adicionar ${item.name}`}>+ Adicionar</button>}
         </div>
       </div>
       <div className="cx-prod-media">
@@ -43,7 +43,7 @@ export default function CardapioProdutoCard({ item, promo, favorito, onAbrir }) 
               onError={(e) => { if (e.currentTarget.src !== fallbackImage) e.currentTarget.src = fallbackImage; }} />
           )}
         </div>
-        {!indisponivel && <button type="button" className="cx-add" onClick={abrir} aria-label={`Adicionar ${item.name}`}><CkIconMais width={16} height={16} /></button>}
+        {!indisponivel && !semAdicionar && <button type="button" className="cx-add" onClick={abrir} aria-label={`Adicionar ${item.name}`}><CkIconMais width={16} height={16} /></button>}
       </div>
     </article>
   );

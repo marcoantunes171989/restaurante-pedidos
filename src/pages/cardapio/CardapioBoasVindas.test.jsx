@@ -28,43 +28,43 @@ function montar(props = {}) {
   return { ...base, ...props };
 }
 
-describe("Tela de boas-vindas do Cardápio Externo", () => {
+describe("Tela de boas-vindas do cardápio externo (Premium)", () => {
   it("mostra a marca da loja e o destaque ativo (primeiro produto em destaque)", () => {
     montar();
-    expect(container.textContent).toContain("Burger Station");
+    expect(container.querySelector("h1").textContent).toBe("Burger Station");
+    expect(container.textContent).toContain("DESTAQUE DA CASA");
     expect(container.textContent).toContain("X-Bacon");
-    expect(container.textContent).toContain("R$");
-  });
-
-  it("modo externo sem mesa: mostra \"Pedido online\" e os 3 selos de benefício", () => {
-    montar({ modoExterno: true, currentTable: null });
-    expect(container.textContent).toContain("Pedido online");
-    expect(container.textContent).toContain("Ingredientes");
-    expect(container.textContent).toContain("Preparo");
-    expect(container.textContent).toContain("Qualidade");
-  });
-
-  it("com mesa (QR): mostra o número da mesa em vez de \"Pedido online\"", () => {
-    montar({ modoExterno: false, currentTable: "Mesa 07", mesa: 7 });
-    expect(container.textContent).toContain("Mesa 07");
-    expect(container.textContent).not.toContain("Pedido online");
+    expect(container.textContent).toContain("28,90");
   });
 
   it("status aberto: mostra \"Aberto agora\" com o horário de fechamento", () => {
     montar({ lojaStatus: "aberto", fechaHoje: "23:30" });
-    expect(container.textContent).toContain("Aberto agora");
-    expect(container.textContent).toContain("Até 23:30");
+    expect(container.textContent).toContain("Aberto agora · fecha às 23:30");
   });
 
-  it("status fechado: mostra \"Fechado agora\"", () => {
+  it("status fechado: mostra \"Fechado no momento\"", () => {
     montar({ lojaStatus: "fechado", fechaHoje: null });
-    expect(container.textContent).toContain("Fechado agora");
+    expect(container.textContent).toContain("Fechado no momento");
+  });
+
+  it("com mesa (QR): mostra o número da mesa e o botão vira \"Ver cardápio\"", () => {
+    montar({ modoExterno: false, currentTable: "Mesa 07", mesa: 7 });
+    expect(container.textContent).toContain("Mesa 07");
+    expect(botao("Ver cardápio").textContent).toBe("Ver cardápio");
+  });
+
+  it("mostra só as condições informadas (tempo, taxa, mínimo) e o rodapé com endereço", () => {
+    montar({ condicoes: [{ curto: "Mínimo", valor: "R$ 20,00" }], rodape: "Rua Exemplo, 123" });
+    expect(container.textContent).toContain("Mínimo");
+    expect(container.textContent).toContain("R$ 20,00");
+    expect(container.textContent).not.toContain("Taxa");
+    expect(container.textContent).toContain("Rua Exemplo, 123");
   });
 
   it("clicar no destaque chama onAbrirProduto com o produto ativo", async () => {
     const onAbrirProduto = vi.fn();
     montar({ onAbrirProduto });
-    await act(async () => { container.querySelector('[role="button"][aria-label^="Ver "]').click(); });
+    await act(async () => { container.querySelector('[aria-label="Ver X-Bacon"]').click(); });
     expect(onAbrirProduto).toHaveBeenCalledWith(expect.objectContaining({ id: "p1" }));
   });
 
@@ -75,17 +75,22 @@ describe("Tela de boas-vindas do Cardápio Externo", () => {
     expect(container.textContent).toContain("Batata Frita");
   });
 
-  it("botão \"Ver cardápio completo\" chama onAbrirCardapio", async () => {
+  it("botão \"Ver cardápio e pedir\" chama onAbrirCardapio", async () => {
     const onAbrirCardapio = vi.fn();
     montar({ onAbrirCardapio });
-    await act(async () => { botao("Ver cardápio completo").click(); });
+    await act(async () => { botao("Ver cardápio e pedir").click(); });
     expect(onAbrirCardapio).toHaveBeenCalledTimes(1);
   });
 
-  it("com pedidos em andamento, mostra o atalho \"Acompanhar pedido\" e chama onAcompanharPedido", async () => {
+  it("sem pedido em andamento, não mostra \"Acompanhar meu pedido\"", () => {
+    montar();
+    expect(botao("Acompanhar meu pedido")).toBeUndefined();
+  });
+
+  it("com pedidos em andamento, mostra \"Acompanhar meu pedido\" e chama onAcompanharPedido", async () => {
     const onAcompanharPedido = vi.fn();
     montar({ meusPedidos: [{ id: "o1" }, { id: "o2" }], onAcompanharPedido });
-    const btn = botao("Acompanhar pedido");
+    const btn = botao("Acompanhar meu pedido");
     expect(btn.textContent).toContain("(2)");
     await act(async () => { btn.click(); });
     expect(onAcompanharPedido).toHaveBeenCalledTimes(1);
@@ -100,7 +105,7 @@ describe("Tela de boas-vindas do Cardápio Externo", () => {
 
   it("sem produtos disponíveis, não quebra (sem carrossel)", () => {
     montar({ produtos: [] });
-    expect(container.textContent).not.toContain("Destaques da casa");
+    expect(container.textContent).not.toContain("DESTAQUE DA CASA");
   });
 
   it("avança o carrossel sozinho a cada 4s (regressão: o timer precisa viver aqui, não no componente pai)", async () => {
@@ -114,6 +119,12 @@ describe("Tela de boas-vindas do Cardápio Externo", () => {
 
   it("mensagem de erro/sucesso aparece quando msg é informado", () => {
     montar({ msg: { t: "error", m: "Algo deu errado" } });
-    expect(container.textContent).toContain("Algo deu errado");
+    expect(container.querySelector('[role="alert"]').textContent).toBe("Algo deu errado");
+  });
+
+  it("não usa emoji nem botão laranja", () => {
+    montar({ modoExterno: false, currentTable: "Mesa 07", mesa: 7 });
+    expect(container.innerHTML).not.toMatch(/btn-laranja/);
+    expect(container.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 });
