@@ -161,7 +161,12 @@ export async function buscarLojaFiscalRegrasFrescas(supabase, lojaId) {
 
 /** Formato que o selo/rascunho fiscal espera (seloFiscalDaConta.config). */
 export function configVendaParaSelo(c) {
-  return { mapaMeios: c?.mapaMeios || {}, regras: c?.taxaServicoTratamento ? { taxaServico: c.taxaServicoTratamento } : {}, ...(c?.ibsCbsSn ? { ibsCbsSn: c.ibsCbsSn } : {}), ...(c?.entregaNfce ? { entregaNfce: c.entregaNfce } : {}) };
+  const regras = {
+    ...(c?.taxaServicoTratamento ? { taxaServico: c.taxaServicoTratamento } : {}),
+    // Taxa de entrega (migration 291): a regra fica na configuração de entrega da loja (jsonb entrega_nfce, migration 206).
+    ...(c?.entregaNfce?.taxaTratamento ? { taxaEntrega: c.entregaNfce.taxaTratamento } : {}),
+  };
+  return { mapaMeios: c?.mapaMeios || {}, regras, ...(c?.ibsCbsSn ? { ibsCbsSn: c.ibsCbsSn } : {}), ...(c?.entregaNfce ? { entregaNfce: c.entregaNfce } : {}) };
 }
 
 /** NFC-e de entrega a domicílio da loja (migration 206). `config` no formato de normalizarEntregaNfce. */

@@ -1,7 +1,7 @@
 // NFC-e de entrega a domicílio por loja. Desligado por padrão; ligado, o caixa pode pedir CPF/CNPJ, nome e endereço do cliente.
 // Quem entrega (própria loja ou terceiro) e as vendas por marketplace também são cadastrados aqui.
 import { useState } from "react";
-import { MARKETPLACE_VAZIO, MODALIDADES_FRETE, normalizarEntregaNfce, pendenciasDaEntrega } from "../../../lib/fiscal/entregaNfce";
+import { MARKETPLACE_VAZIO, MODALIDADES_FRETE, TRATAMENTOS_TAXA_ENTREGA, normalizarEntregaNfce, pendenciasDaEntrega } from "../../../lib/fiscal/entregaNfce";
 import { salvarEntregaNfce } from "../../../lib/fiscal/fiscalApi";
 import CampoDocumentoFiscal from "../../CampoDocumentoFiscal";
 
@@ -57,6 +57,14 @@ export default function EntregaNfceConfig({ supabase, lojaId, config, onSalvo })
           <select id="entrega-frete" value={x.modFrete} onChange={(e) => muda("modFrete", e.target.value)} className={campo}>
             {MODALIDADES_FRETE.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
           </select>
+        </div>
+        <div>
+          <label htmlFor="entrega-taxa" className={rotulo}>Taxa de entrega na nota</label>
+          <select id="entrega-taxa" value={x.taxaTratamento} onChange={(e) => muda("taxaTratamento", e.target.value)} className={campo}>
+            <option value="">Não definida (a venda com taxa de entrega fica sem nota)</option>
+            {TRATAMENTOS_TAXA_ENTREGA.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+          </select>
+          <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Defina com o contador. Vale para os pedidos de entrega que cobram taxa no cardápio.</p>
         </div>
         <fieldset className="grid gap-3 rounded-xl border border-[var(--pp-border)] p-3 sm:grid-cols-2">
           <legend className="px-1 text-[12px] font-bold text-[var(--pp-text)]">Transportador terceiro (opcional)</legend>

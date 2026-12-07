@@ -18,6 +18,12 @@ export const MARKETPLACE_VAZIO = Object.freeze({ nome: "", cnpj: "", idCadIntTra
 const texto = (v) => String(v ?? "").trim();
 const so = (v) => String(v ?? "").replace(/\D/g, "");
 
+/** Como a taxa de entrega entra na nota (valor, rótulo). Frete (vFrete) não é oferecido: depende de validação com o contador. */
+export const TRATAMENTOS_TAXA_ENTREGA = [
+  ["outras_despesas", "Outras despesas (soma no valor da nota)"],
+  ["fora_da_nota", "Fora da nota (não entra na nota fiscal)"],
+];
+
 export function normalizarEntregaNfce(config) {
   const c = config || {};
   const t = c.terceiro || {};
@@ -29,6 +35,9 @@ export function normalizarEntregaNfce(config) {
     informarTransportador: true,
     // O cardápio público pede o endereço na entrega (migration 207). Desligado por padrão.
     pedirNoCardapio: c.pedirNoCardapio === true,
+    // Taxa de entrega na nota (migration 291), decisão da loja com o contador — mesmas opções da taxa de serviço.
+    // Vazio = sem regra: a venda com taxa de entrega fica com pendência e não vira nota.
+    taxaTratamento: TRATAMENTOS_TAXA_ENTREGA.some(([v]) => v === c.taxaTratamento) ? c.taxaTratamento : "",
     terceiro: Object.fromEntries(Object.keys(TERCEIRO_VAZIO).map((k) => [k, texto(t[k])])),
     marketplaces: (Array.isArray(c.marketplaces) ? c.marketplaces : []).map((m) => ({ nome: texto(m?.nome), cnpj: texto(m?.cnpj), idCadIntTran: texto(m?.idCadIntTran) })),
   };

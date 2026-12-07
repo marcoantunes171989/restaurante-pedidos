@@ -5,6 +5,8 @@ import { resumoDosPedidos, taxaEntregaDoPedido, taxaEntregaDosPedidos, totalDoPe
 import { distribuirPagamentos } from "./valoresCobrados";
 import { composicaoDaConta, montarVendaFiscal } from "./fiscal/vendaFiscal.js";
 import { dadosNotaContaOperacional } from "./fiscal/emissaoPdv.js";
+import { configVendaParaSelo } from "./fiscal/fiscalApi.js";
+import { normalizarEntregaNfce } from "./fiscal/entregaNfce.js";
 import { resumoConta } from "../components/orders/checkout/usePagamentoConta";
 
 const pedido = (id, table, precos, extra = {}) => ({ id, table, lojaId: 7, status: "delivered", paymentStatus: "open",
@@ -65,8 +67,37 @@ describe("taxa de entrega na composição e na nota fiscal", () => {
       ajustes, pagamento: { total: 35, troco: 0, detalhes: [{ forma: "PIX", valor: 35 }] },
     });
     expect(v.apto).toBe(false);
-    expect(v.pendencias).toEqual(["Taxa de entrega sem regra fiscal definida (entra na nota como frete, outras despesas ou fica fora da nota?)."]);
+    expect(v.pendencias).toEqual(["Taxa de entrega sem regra fiscal definida (entra na nota como outras despesas ou fica fora da nota? Defina em Fiscal › Emissão › Entrega)."]);
     expect(v.totais.vNF).toBe(30);
+  });
+
+  const vendaCom = (regras) => montarVendaFiscal({
+    pedidos: [pedido("P1", "Externo · Entrega", [30], { taxaEntrega: 5 })],
+    produtos: [{ id: 10, name: "X-Burger", lojaId: 7, lojaFiscalRegraId: 50 }],
+    ctxFiscal: { lojaFiscalRegras: [{ id: 50, ncmCodigo: "21069090", cfopCodigo: "5102", csosn: "102" }] },
+    formas: [{ id: 2, nome: "PIX", tipo: "pix" }], mapaMeios: { pix: "COD_PIX" }, regras,
+    ajustes: composicaoDaConta({ subtotal: 30, taxaEntrega: 5 }), pagamento: { total: 35, troco: 0, detalhes: [{ forma: "PIX", valor: 35 }] },
+  });
+
+  it("regra 'outras despesas': a taxa entra na nota como vOutro e a venda fica apta", () => {
+    const v = vendaCom({ taxaEntrega: "outras_despesas" });
+    expect(v.pendencias).toEqual([]);
+    expect(v.apto).toBe(true);
+    expect(v.totais).toMatchObject({ vProd: 30, vOutro: 5, vNF: 35, vPag: 35 });
+  });
+
+  it("regra 'fora da nota': a nota fica só com os itens e o pagamento fiscal desconta a taxa", () => {
+    const v = vendaCom({ taxaEntrega: "fora_da_nota" });
+    expect(v.apto).toBe(true);
+    expect(v.totais).toMatchObject({ vProd: 30, vOutro: 0, vNF: 30, vPag: 30, taxaEntregaForaDaNota: 5 });
+  });
+
+  it("a regra vem da configuração de entrega da loja; valor desconhecido é ignorado", () => {
+    expect(normalizarEntregaNfce({ taxaTratamento: "outras_despesas" }).taxaTratamento).toBe("outras_despesas");
+    expect(normalizarEntregaNfce({ taxaTratamento: "frete" }).taxaTratamento).toBe("");
+    expect(configVendaParaSelo({ taxaServicoTratamento: "fora_da_nota", entregaNfce: { taxaTratamento: "outras_despesas" } }).regras)
+      .toEqual({ taxaServico: "fora_da_nota", taxaEntrega: "outras_despesas" });
+    expect(configVendaParaSelo({}).regras).toEqual({});
   });
 
   it("Central do Caixa: dados da nota separam taxa de entrega da taxa de serviço", () => {

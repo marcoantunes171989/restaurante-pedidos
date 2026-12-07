@@ -45,7 +45,7 @@ const AGORA = new Date("2026-11-26T15:00:00Z");
 
 describe("parâmetros da entrega", () => {
   it("padrão: desligado, entrega pela própria loja, sem terceiro nem marketplace", () => {
-    expect(normalizarEntregaNfce(null)).toEqual({ ativo: false, modFrete: "3", informarTransportador: true, pedirNoCardapio: false,
+    expect(normalizarEntregaNfce(null)).toEqual({ ativo: false, modFrete: "3", informarTransportador: true, pedirNoCardapio: false, taxaTratamento: "",
       terceiro: { documento: "", nome: "", ie: "", endereco: "", municipio: "", uf: "" }, marketplaces: [] });
     for (const antigo of ["7", "9"]) expect(normalizarEntregaNfce({ modFrete: antigo }).modFrete).toBe("3");
     // O transportador é sempre informado (a SEFAZ exige na entrega).
