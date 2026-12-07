@@ -670,6 +670,12 @@ function abaInicialDoUsuario(user) {
   if (temAcessoOperacional(user)) return "opmobile";
   return "blocked";
 }
+// Usuário ativo, mas sem nenhuma tela liberada no cargo: não pode entrar.
+// (Inativo tem a própria mensagem — fica fora daqui.)
+const MSG_SEM_MODULO_LIBERADO = "Seu acesso ainda não foi liberado. Peça ao administrador da empresa para liberar suas telas em Usuários → Controle de acessos.";
+function usuarioSemModuloLiberado(user) {
+  return !!user && user.active !== false && abaInicialDoUsuario(user) === "blocked";
+}
 function perfilExclusivoOperacional(user) {
   return !!user && temAcessoOperacional(user) && !temAcessoMenuPrincipal(user);
 }
@@ -1174,7 +1180,13 @@ export default function RestaurantePedidoApp() {
           }
           if (u) setUsers((cur) => (cur.some((x) => x.id === u.id) ? cur : [...cur, u]));
         }
-        if (u && u.active !== false) {
+        if (usuarioSemModuloLiberado(u)) {
+          // Sessão restaurada de quem não tem mais nenhuma tela liberada.
+          limparMarcadoresSessaoLocal();
+          if (usandoSupabaseAuth()) try { await logoutSupabaseAuth(); } catch { /* ignore */ }
+          forcarUrlLogin();
+          setMessage({ type: "error", text: MSG_SEM_MODULO_LIBERADO });
+        } else if (u && u.active !== false) {
           limparRedirectPosLogin();
           if (pousoHomePosLogin) {
             forcarUrlLogin();
@@ -2053,6 +2065,11 @@ export default function RestaurantePedidoApp() {
       return notify("error", "Essas credenciais não pertencem à empresa informada. Confira o CNPJ/CPF ou troque a empresa.");
     }
 
+    if (usuarioSemModuloLiberado(credOk)) {
+      registrarLoginNegado({ email, motivo: "Sem telas liberadas" });
+      return notify("error", MSG_SEM_MODULO_LIBERADO);
+    }
+
     // A lista global de usuários NUNCA guarda senha.
     const credLista = credOk;
     setUsers((cur) => (cur.some((u) => u.id === credLista.id) ? cur : [credLista, ...cur]));
@@ -2123,6 +2140,13 @@ export default function RestaurantePedidoApp() {
       limparMarcadoresSessaoLocal();
       try { await logoutSupabaseAuth(); } catch { /* ignore */ }
       return notify("error", "Essas credenciais não pertencem à empresa informada. Confira o CNPJ/CPF ou troque a empresa.");
+    }
+    // Senha certa, mas o cargo não tem nenhuma tela liberada: não entra.
+    if (usuarioSemModuloLiberado(credOk)) {
+      registrarLoginNegado({ email, motivo: "Sem telas liberadas" });
+      limparMarcadoresSessaoLocal();
+      try { await logoutSupabaseAuth(); } catch { /* ignore */ }
+      return notify("error", MSG_SEM_MODULO_LIBERADO);
     }
 
     // A lista global de usuários NUNCA guarda senha (fetchUsuarioPorEmail já
@@ -2214,6 +2238,18 @@ export default function RestaurantePedidoApp() {
       setMessage({ type: "error", text: motivo });
     })();
   }, [lojas, currentUser]);
+
+  // Usuário logado que fica SEM nenhuma tela liberada (ex.: o administrador
+  // tirou todos os acessos do cargo com a pessoa já dentro) nunca vê a antiga
+  // tela "Acesso aguardando configuração": a sessão é encerrada e o aviso
+  // aparece na tela de login.
+  useEffect(() => {
+    if (!usuarioSemModuloLiberado(currentUser)) return;
+    (async () => {
+      try { await logoutRef.current(); } catch { /* ignore */ }
+      setMessage({ type: "error", text: MSG_SEM_MODULO_LIBERADO });
+    })();
+  }, [currentUser]);
 
   // Revalida a licença ao voltar para a página/app (foreground) — rede pode
   // ter ficado offline; força um refresh do estado das empresas.
@@ -4682,6 +4718,12 @@ export default function RestaurantePedidoApp() {
     return <TelaManutencao status={statusSistema} onSair={logout} />;
   }
 
+  // Sem nenhuma tela liberada: nada do sistema aparece — só um fundo neutro
+  // pelo instante em que o efeito acima encerra a sessão e volta ao login.
+  if (usuarioSemModuloLiberado(currentUser)) {
+    return <div data-theme="light" className="min-h-screen bg-[#F7F8FA]" style={{ minHeight: "100dvh" }} aria-busy="true" />;
+  }
+
   // Bloqueio total da empresa: trial vencido (ou status "blocked"). Super admin nunca bloqueia.
   const bloqueioEmpresa = bloqueioAcessoEmpresa(assinaturaAtual, isSuperAdmin);
   if (bloqueioEmpresa) {
@@ -4789,14 +4831,6 @@ export default function RestaurantePedidoApp() {
           <button onClick={logout} className="rounded-3xl border p-4 text-left transition hover:shadow-md" style={{ background: "#FFFFFF", borderColor: "#FCA5A5", color: "#B91C1C" }}><p className="text-sm font-black">Sair</p><p className="mt-1 text-xs opacity-75">Encerrar sessão</p></button>
         </section>
 
-        {activeTab === "blocked" && (
-          <section className="mb-6 rounded-3xl border bg-white p-6 shadow-sm" style={{ borderColor: "#D1D5DB" }}>
-            <h2 className="text-lg font-black text-[#012E46]">Acesso aguardando configuração</h2>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-[#4B5563]">
-              Este cargo ainda não possui módulos liberados. Solicite ao administrador da empresa a configuração das permissões em Usuários → Controle de acessos.
-            </p>
-          </section>
-        )}
 
         {message.text && (
           // position fixed + z-[9999]: este aviso precisa aparecer por cima de QUALQUER tela cheia (PDV
