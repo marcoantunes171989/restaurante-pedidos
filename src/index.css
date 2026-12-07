@@ -595,7 +595,7 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
   --client-shadow-bar: 0 10px 24px rgba(1, 46, 70, 0.30);
   --client-shadow-footer: 0 -6px 20px rgba(1, 46, 70, 0.06);
 
-  --client-font-display: "Fraunces", Georgia, serif;
+  --client-font-display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; /* padrão do projeto: uma só família (Inter) */
   --client-font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
