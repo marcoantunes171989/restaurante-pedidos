@@ -18,6 +18,10 @@
 --
 --  NÃO altera corpo de nenhuma outra função, tabela, RLS ou dado —
 --  só o valor de retorno desta função.
+--
+--  Escopo-release: hml
+--  (depende da 161, que é só do HML — no PROD a função não existe e o
+--  precheck acima pararia a publicação.)
 -- ════════════════════════════════════════════════════════════
 
 begin;
