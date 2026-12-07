@@ -7,20 +7,22 @@ import CardapioMeusPedidos from "./CardapioMeusPedidos";
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let root, container;
 afterEach(() => { if (root) act(() => root.unmount()); container?.remove(); root = container = null; vi.restoreAllMocks(); });
-const botao = (txt) => [...container.querySelectorAll("button")].find((b) => (b.textContent || "").includes(txt));
+const botao = (txt) => [...container.querySelectorAll("button")].find((b) => ((b.getAttribute("aria-label") || "") + " " + (b.textContent || "")).includes(txt));
+const clicar = (el) => act(() => el.dispatchEvent(new MouseEvent("click", { bubbles: true })));
 
-const PEDIDO = { id: "o1", createdAt: "14:32", status: "preparing", setorStatus: {}, items: [{ quantity: 1, name: "X-Bacon", price: 28.9 }] };
+const PEDIDO = { id: "PED-0001042", createdAt: "14:32", status: "preparing", setorStatus: {}, table: "Externo · Entrega", pagamentoForma: "Dinheiro", pagamentoTrocoPara: 100, enderecoEntrega: "Rua Exemplo, 123 · Centro", items: [{ quantity: 1, name: "X-Bacon", price: 28.9 }] };
+const OUTRO = { ...PEDIDO, id: "PED-0001043", status: "received", items: [{ quantity: 2, name: "Suco", price: 9 }] };
+const CANCELADO = { ...PEDIDO, id: "PED-0000988", status: "cancelled", cancelReason: "item indisponível" };
+const ROTULOS = { received: "Recebido", preparing: "Em preparação", ready: "Pronto para entrega", delivered: "Entregue", cancelled: "Cancelado" };
 
 function montar(props = {}) {
   container = document.createElement("div"); document.body.appendChild(container); root = createRoot(container);
   const base = {
-    meusPedidos: [], pedidosOffline: false, onFechar: vi.fn(),
+    loja: { nome: "Burger Station" }, meusPedidos: [], anteriores: [], pedidosOffline: false, onFechar: vi.fn(),
     modoExterno: true, currentTable: null, comanda: null,
     statusGeralConta: null, tomStatusGeral: "info", contaAbertaEm: "14:30", totalMesa: 28.9, pagamentoPosteriorConta: false,
     fidRegraPub: null, pontosGanharConta: 0, clienteIdentificado: false, saldoPontos: 0,
-    pedidoRecolhido: {}, onToggleRecolhido: vi.fn(),
-    setoresDoPedido: () => ["Cozinha"], modoEntregaPedido: () => "mesa",
-    estiloStatusCliente: () => ({ chip: "border-x bg-y text-z", dot: "bg-z" }), statusClienteLabel: () => "Em preparo",
+    setoresDoPedido: () => ["Cozinha"], modoEntregaPedido: () => "entrega", statusClienteLabel: (o) => ROTULOS[o.status],
     resumoMesa: { taxa: 0 }, taxaPct: 10, subtotal: 28.9,
     contaSolicitada: false, contaPaga: false, podeFechar: false,
     usarPontos: false, onUsarPontosChange: vi.fn(), solicitando: false, onSolicitarFechamento: vi.fn(),
@@ -29,48 +31,87 @@ function montar(props = {}) {
   return { ...base, ...props };
 }
 
-describe("Gaveta Meus Pedidos", () => {
-  it("sem pedidos: mensagem vazia e botão para voltar ao cardápio", async () => {
-    const onFechar = vi.fn();
-    montar({ onFechar });
-    expect(container.textContent).toContain("Nenhum pedido para acompanhar ainda");
-    await act(async () => { botao("Voltar ao cardápio").click(); });
-    expect(onFechar).toHaveBeenCalledTimes(1);
+describe("Meus pedidos e acompanhamento (visual Premium)", () => {
+  it("sem pedidos: mensagem vazia e botão para voltar ao cardápio", () => {
+    const p = montar();
+    expect(container.textContent).toContain("Nenhum pedido para acompanhar ainda.");
+    clicar(botao("Voltar ao cardápio"));
+    expect(p.onFechar).toHaveBeenCalled();
   });
 
   it("offline sem pedidos: avisa que não foi possível consultar (não diz que não há pedido)", () => {
     montar({ pedidosOffline: true });
-    expect(container.querySelector('[data-testid="acompanhamento-indisponivel"]')).toBeTruthy();
+    expect(container.querySelector('[data-testid="acompanhamento-indisponivel"]')).not.toBeNull();
+    expect(container.textContent).not.toContain("Nenhum pedido para acompanhar ainda.");
   });
 
-  it("com pedido: mostra o resumo da conta, a timeline operacional e os itens", () => {
-    montar({ meusPedidos: [PEDIDO], totalMesa: 28.9 });
-    expect(container.textContent).toContain("Pedido nº");
-    expect(container.textContent).toContain("Em preparo");
-    expect(container.textContent).toContain("X-Bacon");
-    expect(container.textContent).toContain("Preparo · Cozinha"); // vem da LinhaTempoOperacional de verdade
+  it("um pedido em andamento: abre direto no acompanhamento, com linha do tempo e detalhes reais", () => {
+    montar({ meusPedidos: [PEDIDO] });
+    const texto = container.textContent;
+    expect(texto).toContain("Pedido #1042");
+    expect(texto).toContain("Pedido feito às");
+    expect(container.querySelector('[aria-current="step"]').textContent).toContain("Em preparação");
+    expect(texto).toContain("X-Bacon");
+    expect(texto).toContain("Rua Exemplo, 123 · Centro");
+    expect(texto).toMatch(/Dinheiro · troco para R\$\s100,00/);
+    expect(texto).not.toContain("Cancelar pedido"); // depende do banco: fica oculto
+    clicar(botao("Voltar para meus pedidos"));
+    expect(container.textContent).toContain("Em andamento");
   });
 
-  it("clicar no cabeçalho do pedido chama onToggleRecolhido com o id", async () => {
-    const onToggleRecolhido = vi.fn();
-    montar({ meusPedidos: [PEDIDO, { ...PEDIDO, id: "o2" }], onToggleRecolhido });
-    await act(async () => { container.querySelector('[aria-expanded]').click(); });
-    expect(onToggleRecolhido).toHaveBeenCalledWith("o1");
+  it("vários pedidos: lista com situação de cada um e abre o escolhido", () => {
+    montar({ meusPedidos: [OUTRO, PEDIDO], anteriores: [CANCELADO] });
+    expect(container.textContent).toContain("Em andamento");
+    expect(container.textContent).toContain("Anteriores");
+    expect(container.textContent).toContain("2x Suco");
+    clicar(botao("Acompanhar pedido 1043"));
+    expect(container.textContent).toContain("Pedido #1043");
+    expect(container.querySelector('[aria-current="step"]').textContent).toContain("Pedido recebido");
   });
 
-  it("quando pode fechar, o botão de solicitar fechamento fica habilitado e chama onSolicitarFechamento", async () => {
-    const onSolicitarFechamento = vi.fn();
-    montar({ meusPedidos: [PEDIDO], podeFechar: true, onSolicitarFechamento });
-    const btn = botao("Solicitar fechamento da conta");
-    expect(btn.disabled).toBe(false);
-    await act(async () => { btn.click(); });
-    expect(onSolicitarFechamento).toHaveBeenCalledTimes(1);
+  it("pedido cancelado: aviso com o motivo real e caminho para novo pedido", () => {
+    const p = montar({ anteriores: [CANCELADO] });
+    clicar(botao("Ver detalhes do pedido 0988"));
+    expect(container.textContent).toContain("Pedido cancelado");
+    expect(container.textContent).toContain("Motivo: item indisponível");
+    expect(container.querySelector(".cx-lt")).toBeNull();
+    clicar(botao("Fazer novo pedido"));
+    expect(p.onFechar).toHaveBeenCalled();
   });
 
-  it("com saldo de pontos, o checkbox \"usar pontos\" chama onUsarPontosChange", async () => {
-    const onUsarPontosChange = vi.fn();
-    montar({ meusPedidos: [PEDIDO], saldoPontos: 120, onUsarPontosChange });
-    await act(async () => { container.querySelector('input[type="checkbox"]').click(); });
-    expect(onUsarPontosChange).toHaveBeenCalledWith(true);
+  it("\"Falar com a loja\" só aparece quando a loja tem WhatsApp", () => {
+    montar({ meusPedidos: [PEDIDO] });
+    expect(container.querySelector("a.cx-sec")).toBeNull();
+    act(() => root.unmount()); container.remove();
+    montar({ meusPedidos: [PEDIDO], urlFalarComLoja: "https://wa.me/5511999999999" });
+    expect(container.querySelector("a.cx-sec").getAttribute("href")).toBe("https://wa.me/5511999999999");
+  });
+
+  it("conta: quando pode fechar, o botão fica habilitado e chama onSolicitarFechamento", () => {
+    const p = montar({ meusPedidos: [OUTRO, PEDIDO], podeFechar: true, statusGeralConta: "Pedidos entregues", tomStatusGeral: "success" });
+    expect(container.textContent).toContain("Fechamento disponível");
+    const b = botao("Solicitar fechamento da conta");
+    expect(b.disabled).toBe(false);
+    clicar(b);
+    expect(p.onSolicitarFechamento).toHaveBeenCalled();
+  });
+
+  it("conta: sem poder fechar, o botão fica travado e explica", () => {
+    montar({ meusPedidos: [OUTRO, PEDIDO] });
+    expect(botao("Solicitar fechamento da conta").disabled).toBe(true);
+    expect(container.textContent).toContain("Disponível quando todos os pedidos forem entregues.");
+  });
+
+  it("com saldo de pontos, marcar \"usar pontos\" chama onUsarPontosChange", () => {
+    const p = montar({ meusPedidos: [OUTRO, PEDIDO], saldoPontos: 240, saldoReais: 12 });
+    expect(container.textContent).toContain("240 pontos de fidelidade");
+    clicar(container.querySelector('.cx-mp-usar-pontos input[type="checkbox"]'));
+    expect(p.onUsarPontosChange).toHaveBeenCalledWith(true);
+  });
+
+  it("mesa (QR): o título é a mesa e a conta mostra a comanda", () => {
+    montar({ modoExterno: false, currentTable: "Mesa 05", comanda: "DEMO-0001", meusPedidos: [OUTRO, PEDIDO], modoEntregaPedido: () => "mesa" });
+    expect(container.querySelector(".cx-cab-titulo").textContent).toBe("Mesa 05");
+    expect(container.textContent).toContain("Comanda DEMO-0001");
   });
 });

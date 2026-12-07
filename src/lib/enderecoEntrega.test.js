@@ -62,3 +62,27 @@ describe("migration 207", () => {
     expect(sql).toContain("public.app_pode_receber_pagamento(e.loja_id)");
   });
 });
+
+describe("salvar o endereço neste aparelho (só a pedido do cliente)", () => {
+  it("guarda só os campos do endereço, por loja, e apaga quando o cliente desmarca", async () => {
+    const { lerEnderecoSalvo, guardarEnderecoSalvo, apagarEnderecoSalvo } = await import("./enderecoEntrega.js");
+    const mem = new Map();
+    vi.stubGlobal("localStorage", { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) });
+    try {
+      expect(lerEnderecoSalvo(7)).toBeNull();
+      guardarEnderecoSalvo(7, { ...ENDERECO_VAZIO, CEP: "01001000", xLgr: "Rua Exemplo", nro: "123", telefone: "11999999999" });
+      expect(lerEnderecoSalvo(7)).toEqual({ ...ENDERECO_VAZIO, CEP: "01001000", xLgr: "Rua Exemplo", nro: "123" }); // nada além do endereço
+      expect(lerEnderecoSalvo(8)).toBeNull(); // outra loja não enxerga
+      apagarEnderecoSalvo(7);
+      expect(lerEnderecoSalvo(7)).toBeNull();
+    } finally { vi.unstubAllGlobals(); }
+  });
+  it("sem armazenamento no aparelho, nada quebra", async () => {
+    const { lerEnderecoSalvo, guardarEnderecoSalvo, apagarEnderecoSalvo } = await import("./enderecoEntrega.js");
+    vi.stubGlobal("localStorage", { getItem: () => { throw new Error("bloqueado"); }, setItem: () => { throw new Error("bloqueado"); }, removeItem: () => { throw new Error("bloqueado"); } });
+    try {
+      expect(lerEnderecoSalvo(7)).toBeNull();
+      expect(() => { guardarEnderecoSalvo(7, ENDERECO_VAZIO); apagarEnderecoSalvo(7); }).not.toThrow();
+    } finally { vi.unstubAllGlobals(); }
+  });
+});

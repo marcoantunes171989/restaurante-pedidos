@@ -2,10 +2,32 @@
 //  Endereço de ENTREGA informado no cardápio público (migration 207).
 //  Só é pedido quando a loja ligou. Sem a migration no banco, tudo fica
 //  desligado e o cardápio e o caixa seguem como antes.
-//  Dado pessoal: não é guardado no aparelho do cliente.
+//  Dado pessoal: só fica guardado no aparelho se o cliente marcar
+//  "Salvar este endereço neste aparelho" (desmarcado por padrão).
 // ════════════════════════════════════════════════════════════
 
 export const ENDERECO_VAZIO = Object.freeze({ CEP: "", xLgr: "", nro: "", xCpl: "", xBairro: "", xMun: "", UF: "", cMun: "" });
+
+const CHAVE_SALVO = (lojaId) => `pedidoPrime:enderecoEntrega:${lojaId}`;
+
+/** Endereço que o cliente pediu para guardar neste aparelho, ou null. */
+export function lerEnderecoSalvo(lojaId) {
+  if (lojaId == null) return null;
+  try {
+    const e = JSON.parse(localStorage.getItem(CHAVE_SALVO(lojaId)) || "null");
+    if (!e || typeof e !== "object") return null;
+    return Object.fromEntries(Object.keys(ENDERECO_VAZIO).map((k) => [k, String(e[k] ?? "")]));
+  } catch { return null; }
+}
+/** Guarda (só os campos do endereço) a pedido do cliente. Falha de armazenamento não atrapalha o pedido. */
+export function guardarEnderecoSalvo(lojaId, e) {
+  if (lojaId == null || !e) return;
+  try { localStorage.setItem(CHAVE_SALVO(lojaId), JSON.stringify(Object.fromEntries(Object.keys(ENDERECO_VAZIO).map((k) => [k, String(e[k] ?? "")])))); } catch { /* sem armazenamento: segue sem guardar */ }
+}
+export function apagarEnderecoSalvo(lojaId) {
+  if (lojaId == null) return;
+  try { localStorage.removeItem(CHAVE_SALVO(lojaId)); } catch { /* nada a apagar */ }
+}
 
 const so = (v) => String(v ?? "").replace(/\D/g, "");
 const texto = (v) => String(v ?? "").trim();

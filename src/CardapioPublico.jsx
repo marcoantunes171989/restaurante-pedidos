@@ -6,7 +6,7 @@ import {
   rpcCriarPedidoPublicoV2, rpcSetoresPublico, rpcUpsertClientePublico, rpcPedidosComanda, rpcPedidosCliente, rpcSolicitarContaPublico, rpcSaldoFidelidade, rpcFidelidadeRegra, rpcCriarChamadoPublico,
   rpcPesquisaSatisfacao, inserirPesquisaSatisfacao, rpcStatusMesa, supabase,
 } from "./lib/supabase";
-import { ENDERECO_VAZIO, problemaDoEndereco, enderecoEmLinha, lojaPedeEndereco, criarPedidoEntrega } from "./lib/enderecoEntrega";
+import { ENDERECO_VAZIO, problemaDoEndereco, enderecoEmLinha, lojaPedeEndereco, criarPedidoEntrega, lerEnderecoSalvo, guardarEnderecoSalvo, apagarEnderecoSalvo } from "./lib/enderecoEntrega";
 import { cardapioViaRpc } from "./lib/authMode";
 import { resumoDosPedidos, textoDoPercentual, valorDaTaxa } from "./lib/parametrosCaixa";
 import { useTaxaPublica } from "./hooks/useTaxaPublica";
@@ -20,7 +20,7 @@ import {
 } from "./App";
 import { LogoPP } from "./components/BrandLogo";
 import { normalizarFuncionamento, avaliarDisponibilidadeCanal, MOTIVO } from "./lib/horarioFuncionamentoService";
-import { criarUrlPedidoWhatsApp, numeroWhatsAppValido } from "./lib/whatsappPedido";
+import { criarUrlPedidoWhatsApp, numeroWhatsAppValido, normalizarNumeroWhatsApp } from "./lib/whatsappPedido";
 import CardapioBoasVindas from "./pages/cardapio/CardapioBoasVindas.jsx";
 import CardapioProduto from "./pages/cardapio/CardapioProduto.jsx";
 import CardapioCarrinho from "./pages/cardapio/CardapioCarrinho.jsx";
@@ -238,6 +238,7 @@ export default function CardapioPublico() {
   const [formaPagto, setFormaPagto] = useState(""); // forma de pagamento: pix | cartao | dinheiro (config_externo)
   // Endereço de entrega (migration 207): só quando a loja pede. Fica na memória da página, não no aparelho.
   const [endereco, setEndereco] = useState(ENDERECO_VAZIO);
+  const [salvarEndereco, setSalvarEndereco] = useState(false); // o cliente pediu para guardar o endereço neste aparelho
   const [lojaComEndereco, setLojaComEndereco] = useState(null); // id da loja que pede o endereço
   const [agora, setAgora] = useState(() => new Date()); // relógio p/ reavaliar aberto/fechado ao vivo
   const [comboRemover, setComboRemover] = useState(null); // item de combo aguardando confirmação de remoção
@@ -253,10 +254,6 @@ export default function CardapioPublico() {
   const solicitandoRef = useRef(false); // trava síncrona contra clique duplo (mesmo padrão de enviandoRef)
   const [chamando, setChamando] = useState(""); // tipo do chamado (garcom|ajuda|limpeza) em andamento, "" se nenhum
   const chamandoRef = useRef(false); // trava síncrona contra clique duplo (mesmo padrão de enviandoRef/solicitandoRef)
-  const [pedidoRecolhido, setPedidoRecolhido] = useState({}); // { [id]: true } — cartão de pedido recolhido pelo cliente (padrão: expandido)
-  // Acessibilidade "Ajustar tela": escala de texto (1 = normal, 1.1, 1.2) aplicada
-  // à raiz do documento (rem escala junto), persistida. Real e segura (largura fica
-  // limitada pelo viewport), ajuda quem precisa de fonte maior para ler o cardápio.
   const [escalaA11y, setEscalaA11y] = useState(() => { try { const v = Number(localStorage.getItem("pedidoPrime:a11yEscala")); return v >= 1 && v <= 1.2 ? v : 1; } catch { return 1; } });
   // Notificações do navegador ("Notificações e novidades"): avisamos quando o
   // pedido fica pronto. Estado reflete a permissão real concedida pelo cliente.
@@ -455,7 +452,13 @@ export default function CardapioPublico() {
   useEffect(() => {
     if (lojaIdEndereco == null) return undefined;
     let vivo = true;
-    lojaPedeEndereco(supabase, lojaIdEndereco).then((sim) => { if (vivo) setLojaComEndereco(sim ? lojaIdEndereco : null); });
+    lojaPedeEndereco(supabase, lojaIdEndereco).then((sim) => {
+      if (!vivo) return;
+      setLojaComEndereco(sim ? lojaIdEndereco : null);
+      // Endereço que o cliente pediu para guardar neste aparelho: já vem preenchido.
+      const salvo = sim ? lerEnderecoSalvo(lojaIdEndereco) : null;
+      if (salvo) { setEndereco(salvo); setSalvarEndereco(true); }
+    });
     return () => { vivo = false; };
   }, [lojaIdEndereco]);
   // Horário de funcionamento — FONTE ÚNICA: loja.funcionamento (migration 110),
@@ -1044,6 +1047,13 @@ export default function CardapioPublico() {
   const meusPedidos = modoExterno
     ? orders.filter((o) => telDig && o.clienteTelefone === telDig && o.status !== "cancelled" && !concluido(o))
     : orders.filter((o) => o.table === currentTable && o.command === comanda && o.status !== "cancelled" && !concluido(o));
+  // Pedidos já encerrados (cancelados ou concluídos) do mesmo cliente/comanda — só leitura, na lista "Anteriores".
+  const pedidosAnteriores = (modoExterno
+    ? orders.filter((o) => telDig && o.clienteTelefone === telDig)
+    : orders.filter((o) => o.table === currentTable && o.command === comanda)
+  ).filter((o) => o.status === "cancelled" || concluido(o));
+  // Conversa com a loja pelo WhatsApp, quando ela cadastrou um número válido.
+  const urlFalarComLoja = numeroWhatsAppValido(cfgExt.whatsappNumero) ? `https://wa.me/${normalizarNumeroWhatsApp(cfgExt.whatsappNumero)}` : "";
   // Notificação do navegador quando um pedido acompanhado fica PRONTO (só se o
   // cliente ativou em "Notificações e novidades"). Dispara uma vez por pedido.
   const prontoNotifRef = useRef(new Set());
@@ -1052,7 +1062,7 @@ export default function CardapioPublico() {
     for (const o of meusPedidos) {
       if (o.status === "ready" && !prontoNotifRef.current.has(o.id)) {
         prontoNotifRef.current.add(o.id);
-        try { new Notification("Seu pedido está pronto! 🍽️", { body: `${loja?.nome || "Pedido"}${currentTable ? " · " + currentTable : ""}`, tag: `pp-pronto-${o.id}` }); } catch { /* notificação indisponível */ }
+        try { new Notification("Seu pedido está pronto!", { body: `${loja?.nome || "Pedido"}${currentTable ? " · " + currentTable : ""}`, tag: `pp-pronto-${o.id}` }); } catch { /* notificação indisponível */ }
       }
     }
   }, [meusPedidos, notifOn, loja?.nome, currentTable]);
@@ -1343,7 +1353,9 @@ export default function CardapioPublico() {
         total: totalCart + taxaServicoCart,
         nota: usarPedidoWhatsapp ? "O WhatsApp foi aberto para continuar o atendimento com a empresa." : "",
       });
-      setCart([]); setTrocoResposta(""); setTrocoValor(""); setObservacaoPedido(""); setEndereco(ENDERECO_VAZIO); setAba("confirmado");
+      setCart([]); setTrocoResposta(""); setTrocoValor(""); setObservacaoPedido(""); setAba("confirmado");
+      if (pedeEnderecoAgora && salvarEndereco) guardarEnderecoSalvo(loja.id, endereco);
+      else setEndereco(ENDERECO_VAZIO);
     } catch (e) {
       if (janelaWhatsapp && !janelaWhatsapp.closed) janelaWhatsapp.close();
       console.error("Erro ao criar pedido:", e);
@@ -1380,13 +1392,13 @@ export default function CardapioPublico() {
     if (temNota || temComentario) await salvarPesquisa({ notas, comentario });
     marcarPesquisaConcluida(survey?.pedidoId);
     setSurvey(null);
-    setMsg({ t: "success", m: (temNota || temComentario) ? "Obrigado pela sua avaliação! 💛" : "Tudo certo, obrigado!" });
+    setMsg({ t: "success", m: (temNota || temComentario) ? "Obrigado pela sua avaliação!" : "Tudo certo, obrigado!" });
   }
   // "Finalizar sem avaliar"
   function finalizarSemPesquisa() {
     marcarPesquisaConcluida(survey?.pedidoId);
     setSurvey(null);
-    setMsg({ t: "success", m: "Tudo certo, obrigado! 👋" });
+    setMsg({ t: "success", m: "Tudo certo, obrigado!" });
   }
 
   // Confirma (2º passo, após o diálogo) a solicitação — ou o reenvio — do
@@ -1983,7 +1995,7 @@ export default function CardapioPublico() {
       )}
 
       {/* Pesquisa de Satisfação (na finalização do pedido) */}
-      {survey && <SatisfactionSurvey onEnviar={finalizarComPesquisa} onPular={finalizarSemPesquisa} />}
+      {survey && <SatisfactionSurvey loja={loja.nome} onEnviar={finalizarComPesquisa} onPular={finalizarSemPesquisa} />}
 
       {/* Modal de produto (reutilizado) */}
       {detalhe && <CardapioProduto key={detalhe.id} produto={detalhe} grupos={gruposOpcoes} opcoes={opcoes} onFechar={() => setDetalhe(null)} onAdicionar={addConfigurado} />}
@@ -2012,19 +2024,13 @@ export default function CardapioPublico() {
           esta ação só AVISA o caixa; não marca a conta como paga nem gera
           baixa financeira (isso só acontece de verdade no caixa). */}
       {confirmarFechamento && (
-        <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm" onClick={() => setConfirmarFechamento(false)}>
-          <div role="alertdialog" aria-modal="true" aria-labelledby="msg-fechar-conta" className="w-full max-w-sm rounded-3xl border border-[var(--client-border)] bg-[var(--client-surface)] p-5 text-center shadow-[var(--client-shadow-floating)]" onClick={(e) => e.stopPropagation()}>
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--client-primary-soft)] text-[var(--client-primary-hover)]"><CkIconRecibo width={22} height={22} /></span>
-            <p id="msg-fechar-conta" className="mt-3 text-base font-semibold text-[var(--client-text-primary)]">{contaSolicitada ? "Reenviar solicitação ao caixa?" : "Solicitar fechamento da conta?"}</p>
-            <p className="mt-1 text-sm text-[var(--client-text-secondary)]">{contaSolicitada ? "Confirme para avisar novamente o caixa sobre o fechamento da sua conta." : "Confirme para avisar o caixa que você deseja finalizar o atendimento."}</p>
-            <p className="mt-3 rounded-2xl bg-[var(--client-surface-secondary)] py-2.5 text-lg font-semibold text-[var(--client-text-primary)]">{formatCurrency(totalMesa)}</p>
-            {usarPontos && saldoPontos > 0 && <p className="mt-2 rounded-2xl border border-[var(--client-primary)] bg-[var(--client-primary-soft)] px-3 py-2 text-xs font-semibold text-[var(--client-primary-hover)]">⭐ Pagar com pontos — o caixa aplica o desconto dos seus {saldoPontos.toLocaleString("pt-BR")} pontos.</p>}
-            <div className="mt-4 flex gap-2">
-              <button onClick={() => setConfirmarFechamento(false)} type="button" className="min-h-[44px] flex-1 rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] py-3 text-sm font-semibold text-[var(--client-text-secondary)] hover:bg-[var(--client-surface-secondary)]">Continuar consumindo</button>
-              <button onClick={confirmarSolicitarConta} type="button" className="min-h-[44px] flex-1 rounded-2xl btn-laranja bg-[var(--client-primary-hover)] py-3 text-sm font-semibold text-[var(--client-info)] hover:bg-[var(--client-primary)]">{contaSolicitada ? "Reenviar" : "Solicitar fechamento"}</button>
-            </div>
-          </div>
-        </div>
+        <CxDialogo titulo={contaSolicitada ? "Reenviar solicitação ao caixa?" : "Solicitar fechamento da conta?"}
+          rotuloCancelar="Continuar consumindo" rotuloConfirmar={contaSolicitada ? "Reenviar" : "Solicitar"}
+          onCancelar={() => setConfirmarFechamento(false)} onConfirmar={confirmarSolicitarConta}>
+          {contaSolicitada ? "Confirme para avisar novamente o caixa sobre o fechamento da sua conta." : "Confirme para avisar o caixa que você deseja finalizar o atendimento."}
+          <b className="cx-dlg-valor">{formatCurrency(totalMesa)}</b>
+          {usarPontos && saldoPontos > 0 && <>O caixa aplica o desconto dos seus {saldoPontos.toLocaleString("pt-BR")} pontos.</>}
+        </CxDialogo>
       )}
 
       {/* Modal "Ver QR" — QR do link deste cardápio */}
@@ -2058,6 +2064,7 @@ export default function CardapioPublico() {
           onSair={() => setAba(cart.length > 0 && !ehDesktop ? "carrinho" : null)} onEditarItens={() => setAba("carrinho")}
           aceitaExterno={aceitaExterno} opcoesEntrega={opcoesEntregaTela} tipoPedido={tipoPedido} onTipoPedido={escolherTipoPedido}
           pedeEndereco={pedeEnderecoAgora} endereco={endereco} onEndereco={setEndereco} enderecoResumo={enderecoCurto(endereco)}
+          salvarEndereco={salvarEndereco} onSalvarEndereco={(v) => { setSalvarEndereco(v); if (!v) apagarEnderecoSalvo(loja.id); }}
           mesaConfirmada={!!mesaURL} mesa={mesa} onMesa={(v) => setMesa(v.replace(/\D/g, "").slice(0, 2))}
           comandaFixa={!!comURL} comanda={comanda} onComanda={(v) => setComanda(v.toUpperCase())}
           telefone={mascararTelefone(telefone)} onTelefone={(v) => setTelefone(v.replace(/\D/g, "").slice(0, 11))}
@@ -2079,15 +2086,15 @@ export default function CardapioPublico() {
         <CardapioPedidoConfirmado pedido={pedidoConfirmado} onAcompanhar={() => setAba("conta")} onVoltar={() => setAba(null)} />
       )}
 
-      {/* Gaveta: Acompanhar / Conta */}
+      {/* Meus pedidos, acompanhamento e conta */}
       {aba === "conta" && (
         <CardapioMeusPedidos
-          meusPedidos={meusPedidos} pedidosOffline={pedidosOffline} onFechar={() => setAba(null)}
+          loja={loja} meusPedidos={meusPedidos} anteriores={pedidosAnteriores} pedidosOffline={pedidosOffline} onFechar={() => setAba(null)}
+          urlFalarComLoja={urlFalarComLoja}
           modoExterno={modoExterno} currentTable={currentTable} comanda={comanda}
           statusGeralConta={statusGeralConta} tomStatusGeral={tomStatusGeral} contaAbertaEm={contaAbertaEm} totalMesa={totalMesa} pagamentoPosteriorConta={pagamentoPosteriorConta}
-          fidRegraPub={fidRegraPub} pontosGanharConta={pontosGanharConta} clienteIdentificado={clienteIdentificado} saldoPontos={saldoPontos}
-          pedidoRecolhido={pedidoRecolhido} onToggleRecolhido={(id) => setPedidoRecolhido((p) => ({ ...p, [id]: !p[id] }))}
-          setoresDoPedido={setoresDoPedido} modoEntregaPedido={modoEntregaPedido} estiloStatusCliente={estiloStatusCliente} statusClienteLabel={statusClienteLabel}
+          fidRegraPub={fidRegraPub} pontosGanharConta={pontosGanharConta} clienteIdentificado={clienteIdentificado} saldoPontos={saldoPontos} saldoReais={reaisEmPontosSaldo}
+          setoresDoPedido={setoresDoPedido} modoEntregaPedido={modoEntregaPedido} statusClienteLabel={statusClienteLabel}
           resumoMesa={resumoMesa} taxaPct={taxaPct} subtotal={subtotal}
           contaSolicitada={contaSolicitada} contaPaga={contaPaga} podeFechar={podeFechar}
           usarPontos={usarPontos} onUsarPontosChange={setUsarPontos} solicitando={solicitando} onSolicitarFechamento={() => setConfirmarFechamento(true)}

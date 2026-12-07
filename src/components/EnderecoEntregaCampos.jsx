@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { buscarEnderecoPorCep } from "../lib/fiscal/cep";
 
-export default function EnderecoEntregaCampos({ valor, onChange }) {
+export default function EnderecoEntregaCampos({ valor, onChange, salvar = false, onSalvar }) {
   const [cep, setCep] = useState({ buscando: false, erro: "" });
 
   // Trocar cidade ou UF à mão invalida o código IBGE que veio do CEP.
@@ -43,6 +43,13 @@ export default function EnderecoEntregaCampos({ valor, onChange }) {
         {entrada("xMun", "Cidade", { autoComplete: "address-level2" })}
         {entrada("UF", "UF", { maxLength: 2, autoComplete: "address-level1", onChange: (e) => muda("UF", e.target.value.toUpperCase()) })}
       </div>
+      {onSalvar && (
+        <label className="cx-ck-marcar">
+          <input type="checkbox" checked={salvar} onChange={(e) => onSalvar(e.target.checked)} />
+          <span className={`cx-ck ${salvar ? "cx-s" : ""}`} aria-hidden="true">{salvar && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}</span>
+          Salvar este endereço neste aparelho
+        </label>
+      )}
       <p className="cx-ck-ajuda">O endereço é usado pelo estabelecimento para a entrega e para a nota fiscal.</p>
     </section>
   );

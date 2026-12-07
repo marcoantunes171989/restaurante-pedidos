@@ -12,33 +12,45 @@ function montar(props) {
   container = document.createElement("div"); document.body.appendChild(container); root = createRoot(container);
   act(() => root.render(<LinhaTempoOperacional {...props} />));
 }
+const atual = () => container.querySelector('[aria-current="step"]');
 
-describe("Linha do tempo operacional do pedido", () => {
-  it("pedido cancelado: mostra só o aviso, sem a timeline", () => {
+describe("Linha do tempo do pedido", () => {
+  it("pedido cancelado: mostra só o aviso, sem a linha do tempo", () => {
     montar({ status: "cancelled" });
     expect(container.textContent).toContain("Pedido cancelado");
     expect(container.querySelectorAll("li").length).toBe(0);
   });
 
-  it("recebido: mostra o passo atual em azul (informativo), nenhum feito ainda", () => {
-    montar({ status: "received", setoresPedido: ["Cozinha"] });
-    const atual = container.querySelector('[aria-current="step"]');
-    expect(atual.textContent).toContain("Pedido recebido");
+  it("recebido: é a etapa atual, com o horário real, e nada feito ainda", () => {
+    montar({ status: "received", setoresPedido: ["Cozinha"], horas: { recebido: "19:42" } });
+    expect(atual().textContent).toContain("Pedido recebido");
+    expect(atual().textContent).toContain("19:42");
+    expect(container.querySelectorAll(".cx-feito").length).toBe(0);
   });
 
-  it("em preparo: mostra o setor correspondente como etapa atual", () => {
-    montar({ status: "preparing", setoresPedido: ["Cozinha", "Bar"] });
-    expect(container.textContent).toContain("Preparo · Cozinha");
-    expect(container.textContent).toContain("Preparo · Bar");
+  it("em preparo com dois setores: mostra a situação de cada um", () => {
+    montar({ status: "preparing", setoresPedido: ["Cozinha", "Bar"], setorStatus: { Bar: "ready" } });
+    expect(atual().textContent).toContain("Em preparação");
+    expect(atual().textContent).toContain("Cozinha: em preparo");
+    expect(atual().textContent).toContain("Bar: pronto");
+    expect(container.querySelectorAll(".cx-feito").length).toBe(1);
   });
 
-  it("pronto, modo retirada: rótulo específico de retirada", () => {
+  it("pronto, na retirada: rótulos próprios de retirada", () => {
     montar({ status: "ready", modo: "retirada" });
-    expect(container.textContent).toContain("Pronto para retirada");
+    expect(atual().textContent).toContain("Pronto para retirada");
+    expect(container.textContent).toContain("Retirado");
   });
 
-  it("entregue, modo mesa (padrão): rótulo \"Entregue na mesa\"", () => {
+  it("entregue na mesa: todas as etapas feitas, nenhuma pendente", () => {
     montar({ status: "delivered" });
     expect(container.textContent).toContain("Entregue na mesa");
+    expect(container.querySelectorAll(".cx-feito").length).toBe(4);
+    expect(atual()).toBeNull();
+  });
+
+  it("horário que o pedido não tem não aparece", () => {
+    montar({ status: "preparing", horas: { recebido: "19:42", preparo: "", pronto: "20:02" } });
+    expect(container.querySelectorAll(".cx-lt-hora").length).toBe(1); // "pronto" ainda não aconteceu
   });
 });

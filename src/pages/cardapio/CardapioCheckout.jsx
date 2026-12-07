@@ -37,7 +37,7 @@ function Etapas({ passos, atual }) {
 export default function CardapioCheckout({
   loja, modoExterno, onSair, onEditarItens, validarPasso, onErro,
   // Entrega
-  aceitaExterno = true, opcoesEntrega = [], tipoPedido, onTipoPedido, pedeEndereco = false, endereco, onEndereco, enderecoResumo = "",
+  aceitaExterno = true, opcoesEntrega = [], tipoPedido, onTipoPedido, pedeEndereco = false, endereco, onEndereco, enderecoResumo = "", salvarEndereco = false, onSalvarEndereco,
   // Mesa (QR)
   mesaConfirmada = false, mesa = "", onMesa, comandaFixa = false, comanda = "", onComanda,
   // Dados
@@ -140,7 +140,7 @@ export default function CardapioCheckout({
                   </div>
                 )}
               </section>
-              {pedeEndereco && <EnderecoEntregaCampos valor={endereco} onChange={onEndereco} />}
+              {pedeEndereco && <EnderecoEntregaCampos valor={endereco} onChange={onEndereco} salvar={salvarEndereco} onSalvar={onSalvarEndereco} />}
             </>
           )}
 
