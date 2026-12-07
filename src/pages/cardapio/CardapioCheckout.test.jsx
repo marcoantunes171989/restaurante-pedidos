@@ -95,6 +95,13 @@ describe("Fechamento do pedido em passos (cardápio externo Premium)", () => {
     clicar(botao("Confirmar pedido")); expect(p.onEnviar).toHaveBeenCalledTimes(1);
   });
 
+  it("taxa de entrega aparece como aviso, sem entrar no total", () => {
+    montar({ tipoPedido: "entrega", notaEntrega: "Taxa de entrega de R$ 5,00, cobrada à parte na entrega (não está somada no total)." });
+    clicar(botao("Continuar")); clicar(botao("Continuar"));
+    expect(container.textContent).toContain("Taxa de entrega de R$ 5,00, cobrada à parte na entrega");
+    expect(container.textContent).toMatch(/Total\s*R\$\s51,90/);
+  });
+
   it("consumo no local não pede forma de pagamento", () => {
     montar({ exigePagamento: false, tipoPedido: "local", opcoesEntrega: [{ id: "local", label: "Consumir no local" }] });
     clicar(botao("Continuar")); clicar(botao("Continuar"));

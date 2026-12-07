@@ -47,7 +47,7 @@ export default function CardapioCheckout({
   formasPagto = [], formaPagto, onFormaPagto, exigePagamento = false, momentoPagto = "",
   trocoResposta = "", onTrocoResposta, trocoValor = "", onTrocoValor, trocoParaNum = 0,
   cart, subtotal, economia = 0, taxaServico = 0, rotuloTaxaServico = "Taxa de serviço", total,
-  minimo = 0, minimoFalta = 0, bloqueado = false, podeEnviar, enviando = false, onEnviar, viaWhatsapp = false,
+  minimo = 0, minimoFalta = 0, bloqueado = false, notaEntrega = "", podeEnviar, enviando = false, onEnviar, viaWhatsapp = false,
 }) {
   useScrollLock();
   const passos = modoExterno
@@ -100,6 +100,7 @@ export default function CardapioCheckout({
         {taxaServico > 0 && <div><span>{rotuloTaxaServico}</span><span>{formatCurrency(taxaServico)}</span></div>}
         <div className="cx-total"><span>Total</span><span>{formatCurrency(total)}</span></div>
       </div>
+      {notaEntrega && <p className="cx-ck-ajuda">{notaEntrega}</p>}
     </section>
   );
 

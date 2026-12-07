@@ -1534,6 +1534,9 @@ export default function CardapioPublico() {
   // Condições do pedido: só o que a loja realmente configurou e o banco entrega
   // ao cardápio público. Sem dado, a célula não aparece.
   const taxaEntregaCfg = parseMoedaBR(cfgExt.taxaEntrega);
+  // Dados que a loja escolhe divulgar no cardápio (migration 285). Sem cadastro, nada aparece.
+  const enderecoDaLoja = String(cfgExt.enderecoLoja || "").trim();
+  const telefoneDaLoja = mascararTelefone(String(cfgExt.telefoneLoja || ""));
   const condicoes = !modoExterno ? [] : [
     tipoPedido === "entrega" && cfgExt.tempoEntregaMin && { curto: "Tempo", longo: "Tempo", valor: `${String(cfgExt.tempoEntregaMin).replace("-", "–")} min` },
     tipoPedido === "entrega" && taxaEntregaCfg > 0 && { curto: "Taxa", longo: "Taxa", valor: formatCurrency(taxaEntregaCfg) },
@@ -1557,7 +1560,7 @@ export default function CardapioPublico() {
         mesa={mesa} meusPedidos={meusPedidos} chamando={chamando} chamar={chamar} msg={msg}
         detalhe={detalhe} gruposOpcoes={gruposOpcoes} opcoes={opcoes} addConfigurado={addConfigurado}
         onFecharDetalhe={() => setDetalhe(null)}
-        condicoes={condicoes} rodape={modoExterno ? [cfgExt.endereco, cfgExt.telefone].filter(Boolean).join(" · ") : ""}
+        condicoes={condicoes} rodape={modoExterno ? [enderecoDaLoja, telefoneDaLoja].filter(Boolean).join(" · ") : ""}
         onAbrirCardapio={() => setEtapa(lojaFechada ? "fechada" : "cardapio")}
         onAbrirProduto={(p) => { setEtapa("cardapio"); setDetalhe(p); }}
         onAcompanharPedido={() => { setEtapa("cardapio"); setAba("conta"); }}
@@ -1697,7 +1700,7 @@ export default function CardapioPublico() {
             <h1 className="cx-display cx-topo-nome">{loja.nome}</h1>
             <p className="cx-topo-status">
               <span className={`cx-ponto ${abertoAgora ? "" : "cx-ponto--off"}`} aria-hidden="true" />
-              <span>{textoStatus}{modoExterno && cfgExt.endereco ? <span className="cx-topo-end"> · {cfgExt.endereco}</span> : null}</span>
+              <span>{textoStatus}{modoExterno && enderecoDaLoja ? <span className="cx-topo-end"> · {enderecoDaLoja}</span> : null}</span>
             </p>
           </div>
           {ehDesktop && campoBusca}
@@ -1711,10 +1714,10 @@ export default function CardapioPublico() {
         </header>
 
         {ehDesktop ? (
-          (condicoes.length > 0 || (modoExterno && cfgExt.endereco)) && (
+          (condicoes.length > 0 || (modoExterno && enderecoDaLoja)) && (
             <div className="cx-faixa">
               {condicoes.map((c) => <span key={c.longo}>{c.longo} <b>{c.valor}</b></span>)}
-              {modoExterno && cfgExt.endereco && <span className="cx-faixa-fim">{cfgExt.endereco}</span>}
+              {modoExterno && enderecoDaLoja && <span className="cx-faixa-fim">{enderecoDaLoja}</span>}
             </div>
           )
         ) : (
@@ -1995,6 +1998,7 @@ export default function CardapioPublico() {
           cart={cart} subtotal={totalCart} economia={economiaCart}
           taxaServico={taxaServicoCart} rotuloTaxaServico={`Taxa de serviço (${textoDoPercentual(taxaPct)}%)`} total={totalCart + taxaServicoCart}
           minimo={modoExterno ? minimoExterno : 0} minimoFalta={minimoFalta} bloqueado={bloqueioHorario}
+          notaEntrega={modoExterno && tipoPedido === "entrega" && taxaEntregaCfg > 0 ? `Taxa de entrega de ${formatCurrency(taxaEntregaCfg)}, cobrada à parte na entrega (não está somada no total).` : ""}
           podeEnviar={podeEnviar} enviando={enviando} onEnviar={enviar} viaWhatsapp={usarPedidoWhatsapp}
         />
       )}

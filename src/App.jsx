@@ -15387,6 +15387,7 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
     pedidoViaWhatsapp: false, whatsappNumero: "", whatsappMensagem: "Olá! Fiz um pedido pelo cardápio digital.",
     pagOnline: false, pagEntrega: true, pagRetirada: true, pagPix: true, pagCartao: true, pagDinheiro: true,
     taxaEntrega: "", tempoEntregaMin: "", areaAtendimento: "", areasAtendimento: [], obsEntrega: "",
+    enderecoLoja: "", telefoneLoja: "", // aparecem no cardápio do cliente (migration 285)
     horarios: { seg: "", ter: "", qua: "", qui: "", sex: "", sab: "", dom: "" }, bloquearForaHorario: false,
   };
   const [aba, setAba] = useState("link"); // link | qrmesa | pedido | pagamento | entrega | horarios
@@ -15673,6 +15674,17 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
             <textarea value={cfg.obsEntrega} onChange={(e) => setC("obsEntrega", e.target.value)} rows={3} maxLength={500} placeholder="Texto livre — ex.: Não entregamos em condomínios fechados após 22h. Pedido mínimo para bairros distantes." className={`${inpCfg} resize-y`} />
             <p className="mt-1 text-right text-[10px] text-[var(--pp-text-muted)]">{(cfg.obsEntrega || "").length}/500</p>
           </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className={lblCfg}>Endereço da loja</label>
+              <input value={cfg.enderecoLoja || ""} onChange={(e) => setC("enderecoLoja", e.target.value.slice(0, 120))} maxLength={120} placeholder="Ex.: Rua das Flores, 123 — Centro" className={inpCfg} />
+            </div>
+            <div>
+              <label className={lblCfg}>Telefone da loja</label>
+              <input inputMode="numeric" value={cfg.telefoneLoja || ""} onChange={(e) => setC("telefoneLoja", e.target.value.replace(/D/g, "").slice(0, 11))} placeholder="DDD + número" className={inpCfg} />
+            </div>
+          </div>
+          <p className="text-[11px] text-[var(--pp-text-muted)]">Endereço, telefone, taxa e tempo de entrega aparecem para o cliente no cardápio. A taxa é só um aviso — ela não é somada ao valor do pedido.</p>
           <BotaoSalvarCfg />
         </div>
       )}
