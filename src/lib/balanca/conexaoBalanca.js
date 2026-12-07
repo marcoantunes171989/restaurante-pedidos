@@ -25,6 +25,8 @@ export const CONFIG_BALANCA_PADRAO = {
   velocidade: VELOCIDADE_PADRAO,
   taraKg: 0,
   produtoId: null,
+  // Lança o prato na comanda sozinho quando o peso parar (sem apertar Enter).
+  autoLancar: true,
 };
 
 const chave = (lojaId) => `pedidoPrime:balanca:${lojaId || "geral"}`;

@@ -2,14 +2,18 @@
 // Fluxo do operador no caixa: comanda aberta → "Pesar prato" → balança (simulada) → Enter lança na conta.
 import { act, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("qz-tray", () => ({ default: {} }));
 
 import PdvVendaCentro from "./PdvVendaCentro";
 import PdvPesarPrato from "./PdvPesarPrato";
 import { itemDeProduto, orderTotal } from "./pdvHelpers";
-import { salvarConfigBalanca } from "../../lib/balanca/conexaoBalanca";
+import { definirPesoSimulado, salvarConfigBalanca } from "../../lib/balanca/conexaoBalanca";
+import { marcarBalancaVazia, marcarPratoLancado } from "../../lib/balanca/pesagemAutomatica";
+
+// Cada teste começa com a balança vazia e sem prato lançado antes.
+beforeEach(() => { definirPesoSimulado(0); marcarBalancaVazia(); });
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -17,6 +21,7 @@ const PRODUTOS = [
   { id: 90, name: "Refeição por kg", price: 79.9, active: true, operacao: { vendaPorPeso: true } },
   { id: 91, name: "Refri lata", price: 7, active: true },
 ];
+const SOBREMESA = { id: 92, name: "Sobremesa por kg", price: 59.9, active: true, operacao: { vendaPorPeso: true } };
 
 let raiz; let el;
 afterEach(() => { act(() => raiz?.unmount()); el?.remove(); localStorage.clear(); });
@@ -25,7 +30,7 @@ const AGORA = new Date("2026-12-07T12:00:00").getTime();
 const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const porTeste = (id) => el.querySelector(`[data-testid="${id}"]`);
 
-function Caixa({ onTotal }) {
+function Caixa({ onTotal, produtos = PRODUTOS }) {
   const [pedido, setPedido] = useState({ id: 501, command: "CHU-0042", items: [itemDeProduto(PRODUTOS[1], 2)] });
   const [aberto, setAberto] = useState(false);
   onTotal(orderTotal(pedido), pedido);
@@ -35,7 +40,7 @@ function Caixa({ onTotal }) {
       <PdvVendaCentro conta={conta} pedidos={[pedido]} agora={AGORA} onIncluirProduto={() => {}} onPesar={() => setAberto(true)}
         onAlterarQtd={() => {}} onRemoverItem={() => {}} onJuntarMesas={() => {}} />
       {aberto && (
-        <PdvPesarPrato products={PRODUTOS} lojaId={1} contaTitulo={conta.mesa}
+        <PdvPesarPrato products={produtos} lojaId={1} contaTitulo={conta.mesa}
           onLancar={async (produto, prato) => { setPedido((p) => ({ ...p, items: [...p.items, itemDeProduto(produto, 1, prato)] })); setAberto(false); }}
           onFechar={() => setAberto(false)} />
       )}
@@ -44,8 +49,67 @@ function Caixa({ onTotal }) {
 }
 
 describe("Pesar prato no caixa", () => {
-  it("pesa (balança simulada), desconta a tara e lança 0,642 kg na comanda", async () => {
+  it("AUTOMÁTICO: prato colocado na balança é lançado sozinho quando o peso para", async () => {
     salvarConfigBalanca(1, { ativa: true, conexao: "simulada", taraKg: 0.3, produtoId: 90 });
+    let total = 0; let pedido;
+    el = document.createElement("div"); document.body.appendChild(el);
+    raiz = createRoot(el);
+    act(() => raiz.render(<Caixa onTotal={(t, p) => { total = t; pedido = p; }} />));
+
+    act(() => porTeste("botao-pesar-prato").click());
+    await act(async () => { await esperar(900); });
+    // balança vazia: esperando o prato, nada lançado
+    expect(porTeste("modal-pesar-prato").dataset.fase).toBe("aguardando");
+    expect(pedido.items).toHaveLength(1);
+
+    // cliente põe o prato (0,942 kg, balança 3 leituras e depois para)
+    const campo = porTeste("peso-simulado");
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(campo, "0,942");
+      campo.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    act(() => porTeste("sim-colocar").click());
+    // ~5 leituras de (120 ms + 300 ms) até as duas paradas e iguais
+    for (let i = 0; i < 40 && porTeste("modal-pesar-prato"); i += 1) await act(async () => { await esperar(100); });
+
+    expect(porTeste("modal-pesar-prato")).toBeNull(); // lançou e fechou sozinho, sem Enter
+    expect(pedido.items[1]).toMatchObject({ name: "Refeição por kg", quantity: 0.642, price: 79.9, unidade: "kg" });
+    expect(pedido.items[1].pesagem).toMatchObject({ brutoKg: 0.942, taraKg: 0.3 });
+    expect(total).toBeCloseTo(65.3, 2);
+  }, 15000);
+
+  it("AUTOMÁTICO: prato já em cima da balança ao abrir (primeiro do dia) lança sozinho", async () => {
+    salvarConfigBalanca(1, { ativa: true, conexao: "simulada", taraKg: 0.3, produtoId: 90 });
+    let pedido;
+    el = document.createElement("div"); document.body.appendChild(el);
+    raiz = createRoot(el);
+    act(() => raiz.render(<Caixa onTotal={(t, p) => { pedido = p; }} />));
+    definirPesoSimulado(0.942); // o cliente apoiou o prato enquanto o operador lia a comanda
+    act(() => porTeste("botao-pesar-prato").click());
+    for (let i = 0; i < 30 && porTeste("modal-pesar-prato"); i += 1) await act(async () => { await esperar(100); });
+    expect(porTeste("modal-pesar-prato")).toBeNull();
+    expect(pedido.items[1]).toMatchObject({ quantity: 0.642 });
+  }, 15000);
+
+  it("AUTOMÁTICO: o prato lançado por último ainda na balança não entra de novo sozinho (pede Enter)", async () => {
+    salvarConfigBalanca(1, { ativa: true, conexao: "simulada", taraKg: 0.3, produtoId: 90 });
+    let pedido;
+    el = document.createElement("div"); document.body.appendChild(el);
+    raiz = createRoot(el);
+    act(() => raiz.render(<Caixa onTotal={(t, p) => { pedido = p; }} />));
+    marcarPratoLancado(); // o prato anterior foi lançado…
+    definirPesoSimulado(0.942); // …e continua em cima da balança
+    act(() => porTeste("botao-pesar-prato").click());
+    await act(async () => { await esperar(1500); });
+    expect(porTeste("modal-pesar-prato").dataset.fase).toBe("ja_estava");
+    expect(pedido.items).toHaveLength(1);
+    await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" })); await esperar(20); });
+    expect(porTeste("modal-pesar-prato")).toBeNull();
+    expect(pedido.items[1]).toMatchObject({ quantity: 0.642 });
+  }, 15000);
+
+  it("MANUAL: pesa (balança simulada), desconta a tara e lança 0,642 kg com Enter", async () => {
+    salvarConfigBalanca(1, { ativa: true, conexao: "simulada", taraKg: 0.3, produtoId: 90, autoLancar: false });
     let total = 0; let pedido;
     el = document.createElement("div"); document.body.appendChild(el);
     raiz = createRoot(el);
@@ -74,15 +138,37 @@ describe("Pesar prato no caixa", () => {
     expect(el.textContent).toContain("0,642 kg");
   });
 
-  it("sobrecarga mostra o aviso e não deixa lançar", async () => {
+  it("sobrecarga mostra o aviso e não deixa lançar (automático)", async () => {
     salvarConfigBalanca(1, { ativa: true, conexao: "simulada", taraKg: 0, produtoId: 90 });
+    let pedido;
     el = document.createElement("div"); document.body.appendChild(el);
     raiz = createRoot(el);
-    act(() => raiz.render(<Caixa onTotal={() => {}} />));
+    act(() => raiz.render(<Caixa onTotal={(t, p) => { pedido = p; }} />));
     act(() => porTeste("botao-pesar-prato").click());
-    await act(async () => { await esperar(300); }); // a janela já pesa sozinha ao abrir
-    await act(async () => { [...el.querySelectorAll("button")].find((b) => b.textContent === "Sobrecarga").click(); await esperar(300); });
+    await act(async () => { await esperar(500); });
+    await act(async () => { [...el.querySelectorAll("button")].find((b) => b.textContent === "Sobrecarga").click(); await esperar(1000); });
     expect(el.querySelector('[role="alert"]').textContent).toMatch(/limite da balança/);
     expect(porTeste("lancar-prato").disabled).toBe(true);
+    expect(pedido.items).toHaveLength(1);
   });
+
+  it("vários produtos por peso: escolhe pela tecla 2 e depois pesa", async () => {
+    salvarConfigBalanca(1, { ativa: true, conexao: "simulada", taraKg: 0.3, produtoId: 90 });
+    let pedido;
+    el = document.createElement("div"); document.body.appendChild(el);
+    raiz = createRoot(el);
+    act(() => raiz.render(<Caixa onTotal={(t, p) => { pedido = p; }} produtos={[...PRODUTOS, SOBREMESA]} />));
+    act(() => porTeste("botao-pesar-prato").click());
+    expect(porTeste("modal-pesar-prato").dataset.fase).toBe("produto");
+    await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "2" })); await esperar(600); });
+    expect(el.textContent).toContain("Sobremesa por kg");
+    const campo = porTeste("peso-simulado");
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(campo, "0,500");
+      campo.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    act(() => porTeste("sim-colocar").click());
+    for (let i = 0; i < 40 && porTeste("modal-pesar-prato"); i += 1) await act(async () => { await esperar(100); });
+    expect(pedido.items[1]).toMatchObject({ name: "Sobremesa por kg", quantity: 0.2, price: 59.9 });
+  }, 15000);
 });

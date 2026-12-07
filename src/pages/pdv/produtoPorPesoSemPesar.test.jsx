@@ -31,7 +31,7 @@ describe("produto por peso nunca entra sem pesar", () => {
     expect(onPesarProduto).toHaveBeenCalledWith(QUILO, expect.objectContaining({ comanda: "" }));
   });
 
-  it("Nova venda: abre a pesagem e o carrinho recebe o prato em kg", async () => {
+  it("Nova venda: abre a pesagem e o carrinho recebe o prato em kg", { timeout: 15000 }, async () => {
     salvarConfigBalanca(9, { ativa: true, conexao: "simulada", taraKg: 0.3 });
     const onCriar = vi.fn();
     await montar(<PdvNovaVenda products={[QUILO, REFRI]} lojaId={9} onCriar={onCriar} onFechar={() => {}} />);
@@ -45,8 +45,9 @@ describe("produto por peso nunca entra sem pesar", () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(campo, "0,942");
       campo.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    await act(async () => { botaoComTexto("Pesar de novo").click(); await esperar(300); });
-    await act(async () => { document.querySelector('[data-testid="lancar-prato"]').click(); await esperar(10); });
+    // o cliente põe o prato: o peso para e o prato entra sozinho no carrinho (sem Enter)
+    await act(async () => { document.querySelector('[data-testid="sim-colocar"]').click(); });
+    for (let i = 0; i < 40 && document.querySelector('[data-testid="modal-pesar-prato"]'); i += 1) await act(async () => { await esperar(100); });
 
     expect(document.querySelector('[data-testid="modal-pesar-prato"]')).toBeNull();
     const linha = document.querySelector('[data-testid="linha-prato-pesado"]');

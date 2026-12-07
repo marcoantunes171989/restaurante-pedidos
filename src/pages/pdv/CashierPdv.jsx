@@ -2082,7 +2082,7 @@ export default function CashierPdv({
   async function incluirProduto(produto, opts = {}) {
     if (!contaSel) {
       notify("error", "Selecione uma conta para incluir o produto.");
-      return;
+      return false;
     }
     const comandaInformada = String(opts.comanda || "").trim().toUpperCase();
     const querPontuar = !!opts.pontuar;
@@ -2096,7 +2096,7 @@ export default function CashierPdv({
       if (produtosBloqueados) {
         if (!comandaInformada) {
           notify("error", "Informe a comanda do cliente para vincular a nova venda.");
-          return;
+          return false;
         }
         // Mescla em pedido aberto da mesma comanda nesta mesa; senão cria nova venda.
         const pedidoComanda = pedidosSel.find((o) => String(o.command || "").toUpperCase() === comandaInformada);
@@ -2108,7 +2108,7 @@ export default function CashierPdv({
           } else {
             itens.push(novo);
           }
-          if (await editarItensPedido(pedidoComanda.id, itens) === false) return;
+          if (await editarItensPedido(pedidoComanda.id, itens) === false) return false;
           setUltimoItemLancado({ orderId: pedidoComanda.id, index: mesmo >= 0 ? mesmo : itens.length - 1 });
         } else {
           const criado = await criarPedidoCaixa({
@@ -2118,14 +2118,14 @@ export default function CashierPdv({
             clienteTelefone: contaSel.telefone || null,
             items: [novo],
           });
-          if (!criado) return;
+          if (!criado) return false;
           setUltimoItemLancado({ orderId: criado.id, index: 0 });
         }
         notify("success", `${produto.name} vinculado à comanda ${comandaInformada}.`);
       } else {
         if (!pedidosSel.length) {
           notify("error", "Nenhum pedido aberto nesta conta.");
-          return;
+          return false;
         }
         const alvo = [...pedidosSel].sort((a, b) => new Date(b.createdAtISO || 0) - new Date(a.createdAtISO || 0))[0];
         const itens = [...(alvo.items || [])];
@@ -2135,7 +2135,7 @@ export default function CashierPdv({
         } else {
           itens.push(novo);
         }
-        if (await editarItensPedido(alvo.id, itens) === false) return;
+        if (await editarItensPedido(alvo.id, itens) === false) return false;
         setUltimoItemLancado({ orderId: alvo.id, index: mesmo >= 0 ? mesmo : itens.length - 1 });
         notify("success", `${produto.name} incluído na conta.`);
       }
@@ -2148,6 +2148,8 @@ export default function CashierPdv({
           tom: "text-[#1F7A3D]",
         });
       }
+      // true/false: a pesagem automática (PdvPesarPrato) precisa saber se o prato entrou na comanda.
+      return true;
     } finally {
       setAcaoProcessando(false);
     }
@@ -2199,7 +2201,7 @@ export default function CashierPdv({
     const comandaInformada = String(opts.comanda || "").trim().toUpperCase();
     if (!comandaInformada) {
       notify("error", "Informe a comanda para abrir a nova venda.");
-      return;
+      return false;
     }
     setAcaoProcessando(true);
     try {
@@ -2209,7 +2211,7 @@ export default function CashierPdv({
         customer: "Cliente",
         items: [itemDeProduto(produto, opts.quantidade, opts.pesagem)],
       });
-      if (!criado) return;
+      if (!criado) return false;
       setUltimoItemLancado({ orderId: criado.id, index: 0 });
       notify("success", `Venda aberta — comanda ${comandaInformada}.`);
       setModal(null);
@@ -2217,6 +2219,7 @@ export default function CashierPdv({
       setSelecionadaKey(chaveConta(criado));
       trocarCanal("pedido");
       setPainelMobile("conta");
+      return true;
     } finally {
       setAcaoProcessando(false);
     }

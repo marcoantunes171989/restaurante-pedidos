@@ -1,23 +1,33 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Scale, Settings } from "lucide-react";
 import { formatCurrency, produtoPorPeso } from "./pdvHelpers";
-import { MOTIVOS_PESO, VELOCIDADES_TOLEDO, calcularPrato, formatarKg } from "../../lib/balanca/protocoloToledo";
+import { MOTIVOS_PESO, VELOCIDADES_TOLEDO, calcularPrato, formatarKg, interpretarRespostaToledo } from "../../lib/balanca/protocoloToledo";
 import {
-  definirPesoSimulado, escolherPortaWebSerial, lerConfigBalanca, lerPesoEstavel, pedidosAoEmulador,
+  abrirTransporte, definirPesoSimulado, escolherPortaWebSerial, lerConfigBalanca, lerPesoEstavel, pedidosAoEmulador,
   salvarConfigBalanca, simulacaoPermitida, webSerialDisponivel,
 } from "../../lib/balanca/conexaoBalanca";
+import {
+  INTERVALO_LEITURA_MS, avancarPesagem, estadoInicialPesagem, marcarBalancaVazia, marcarPratoLancado,
+} from "../../lib/balanca/pesagemAutomatica";
 
 // ════════════════════════════════════════════════════════════════════════
 //  Pesar prato (Ctrl+B) — comida por quilo com balança Toledo Prix ligada
 //  no computador do caixa.
 //
-//  Fluxo: a conta (comanda) já está aberta no PDV → o operador põe o prato
-//  na balança → esta janela pede o peso, espera ficar parado, desconta a
-//  tara (prato vazio) e mostra peso × preço por kg → Enter lança na conta.
+//  Fluxo do operador:
+//    1. Lê a comanda do cliente (a conta abre no PDV).
+//    2. Ctrl+B → escolhe o produto por peso pela tecla 1, 2, 3… (se a loja
+//       tiver só um, essa etapa é pulada).
+//    3. O cliente põe o prato na balança.
+//    4. Modo automático (padrão): a janela pergunta o peso à balança várias
+//       vezes por segundo; quando o peso PARA (duas leituras iguais), lança
+//       sozinha na comanda: peso líquido (− tara) × preço por kg.
+//       Modo manual (desligável na configuração): mostra o peso e o operador
+//       aperta Enter.
 //
-//  O peso NUNCA é digitado (regra de venda por peso): só a balança informa.
-//  A configuração (porta, velocidade, tara, produto) é deste computador e
-//  fica na aba "Configurar balança" desta mesma janela.
+//  Segurança: só lança sozinho um prato colocado DEPOIS de a janela abrir
+//  (ver pesagemAutomatica.js) — prato esquecido na balança pede Enter.
+//  O peso NUNCA é digitado: só a balança informa.
 // ════════════════════════════════════════════════════════════════════════
 
 const CONEXOES = [
@@ -28,67 +38,141 @@ const CONEXOES = [
 
 const kgParaTexto = (kg) => (Number(kg) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const textoParaKg = (t) => Math.max(0, Number(String(t || "").replace(/\./g, "").replace(",", ".")) || 0);
+const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const precoDe = (p) => (p ? (p.precoPromocional != null ? Number(p.precoPromocional) : Number(p.price) || 0) : 0);
 
 // produtoFixo: o operador já clicou num produto por peso (Nova venda / Adicionar item) — pesa esse.
 export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaId, contaTitulo = "", onLancar, onFechar, processando = false }) {
   const produtosPeso = useMemo(() => (products || []).filter((p) => p.active !== false && produtoPorPeso(p)), [products]);
   const [config, setConfig] = useState(() => lerConfigBalanca(lojaId));
   const [tela, setTela] = useState(() => (lerConfigBalanca(lojaId).ativa ? "pesar" : "config"));
+  const fixo = produtoFixo && produtoPorPeso(produtoFixo) ? produtoFixo : null;
+  // Etapa 1 (escolher o produto) só quando há mais de um produto por peso e nenhum veio escolhido.
+  const [etapa, setEtapa] = useState(() => (!fixo && produtosPeso.length > 1 ? "produto" : "pesando"));
+  const [produtoId, setProdutoId] = useState(() => fixo?.id ?? lerConfigBalanca(lojaId).produtoId ?? null);
+  const produto = fixo || produtosPeso.find((p) => String(p.id) === String(produtoId)) || produtosPeso[0] || null;
+  const precoKg = precoDe(produto);
+  const auto = config.autoLancar !== false;
+
+  // Modo automático: estado da pesagem (ver pesagemAutomatica.js) e do envio à comanda.
+  const [st, setSt] = useState(estadoInicialPesagem);
+  const [envio, setEnvio] = useState(null); // null | "lancando" | "falhou"
+  const [ciclo, setCiclo] = useState(0); // muda para recomeçar a leitura contínua
+  const [erroConexao, setErroConexao] = useState("");
+  // Modo manual: leitura única.
   const [leitura, setLeitura] = useState({ estado: "parado" }); // parado | lendo | ok | erro
-  const [simulado, setSimulado] = useState("0,650");
+  const [simulado, setSimulado] = useState("0,942");
   const leituraAtual = useRef(0);
   const podeSimular = simulacaoPermitida();
+  const ehSimulada = config.conexao === "simulada" && podeSimular;
 
-  const produto = (produtoFixo && produtoPorPeso(produtoFixo) ? produtoFixo : null)
-    || produtosPeso.find((p) => String(p.id) === String(config.produtoId)) || produtosPeso[0] || null;
-  const precoKg = produto ? (produto.precoPromocional != null ? Number(produto.precoPromocional) : Number(produto.price) || 0) : 0;
+  // Balança simulada começa vazia: o "cliente" põe o prato depois (botão Colocar prato).
+  // (A balança simulada guarda o que está "em cima" entre uma pesagem e outra, como a real:
+  //  o prato lançado continua lá até o testador clicar em "Tirar prato".)
 
-  // balancando: no emulador, o prato fica instável por 3 leituras e depois para (como um prato real).
+  const lancarPrato = useCallback(async (prato) => {
+    if (!produto || !prato) return;
+    setEnvio("lancando");
+    let ok;
+    try { ok = (await onLancar?.(produto, prato)) !== false; } catch { ok = false; }
+    // Sucesso: quem abriu a janela fecha; a balança precisa esvaziar antes do próximo lançamento automático.
+    if (ok) marcarPratoLancado();
+    else setEnvio("falhou");
+  }, [onLancar, produto]);
+
+  // ── Leitura contínua (modo automático) ─────────────────────────────────
+  useEffect(() => {
+    if (tela !== "pesar" || etapa !== "pesando" || !auto || !produto) return undefined;
+    let vivo = true;
+    let transporte = null;
+    (async () => {
+      setErroConexao("");
+      setEnvio(null);
+      try {
+        transporte = await abrirTransporte(config, { timeoutMs: 1500 });
+      } catch (err) {
+        if (vivo) { setErroConexao(err.message); setSt({ ...estadoInicialPesagem(), fase: "erro", motivo: err.codigo || "SEM_RESPOSTA" }); }
+        return;
+      }
+      if (!vivo) { transporte.fechar(); return; }
+      let estado = estadoInicialPesagem();
+      while (vivo) {
+        let resposta;
+        try { resposta = await transporte.pedirPeso(); } catch { resposta = ""; }
+        if (!vivo) break;
+        estado = avancarPesagem(estado, interpretarRespostaToledo(resposta), { taraKg: config.taraKg, precoKg });
+        if (estado.fase === "aguardando") marcarBalancaVazia();
+        setSt(estado);
+        if (estado.fase === "lancar") { vivo = false; await lancarPrato(estado.prato); break; }
+        await esperar(INTERVALO_LEITURA_MS);
+      }
+    })();
+    return () => { vivo = false; transporte?.fechar?.(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tela, etapa, auto, produto?.id, ciclo, config.conexao, config.porta, config.velocidade, config.taraKg, precoKg]);
+
+  // ── Leitura única (modo manual) ────────────────────────────────────────
   const pesar = useCallback(async (cfg = config, { balancando = false } = {}) => {
     const minha = ++leituraAtual.current;
     if (cfg.conexao === "simulada") definirPesoSimulado(textoParaKg(simulado), balancando ? 3 : 0);
     setLeitura({ estado: "lendo", aviso: balancando ? "Prato balançando — esperando o peso parar…" : "" });
     const r = await lerPesoEstavel(cfg);
-    if (minha !== leituraAtual.current) return; // chegou depois de outra leitura: ignora
-    if (!r.ok) {
-      setLeitura({ estado: "erro", mensagem: r.erro || MOTIVOS_PESO[r.motivo] || MOTIVOS_PESO.INVALIDA });
-      return;
-    }
+    if (minha !== leituraAtual.current) return;
+    if (!r.ok) { setLeitura({ estado: "erro", mensagem: r.erro || MOTIVOS_PESO[r.motivo] || MOTIVOS_PESO.INVALIDA }); return; }
     const prato = calcularPrato({ pesoBrutoKg: r.pesoKg, taraKg: cfg.taraKg, precoKg });
     if (!prato.ok) setLeitura({ estado: "erro", mensagem: MOTIVOS_PESO[prato.motivo] });
     else setLeitura({ estado: "ok", prato });
   }, [config, simulado, precoKg]);
 
-  // Ao abrir já pesa (o prato normalmente já está na balança). Trocar de aba chama irParaPesagem().
+  // Manual: ao abrir já pesa uma vez.
   useEffect(() => {
-    if (tela !== "pesar" || !produto) return undefined;
+    if (tela !== "pesar" || etapa !== "pesando" || auto || !produto) return undefined;
     const t = setTimeout(() => pesar(), 0);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [tela, etapa, auto]);
+
+  // O que pode ir para a comanda agora (Enter / botão): no automático, o prato que está sendo conferido.
+  const pratoAtual = auto ? (st.prato && st.fase !== "erro" ? st.prato : null) : (leitura.estado === "ok" ? leitura.prato : null);
+  const podeLancarAgora = !!pratoAtual && envio !== "lancando" && !processando;
+
+  function lancarAgora() {
+    if (!podeLancarAgora) return;
+    if (auto) lancarPrato(pratoAtual);
+    else { marcarPratoLancado(); onLancar?.(produto, pratoAtual); }
+  }
+
+  function escolherProduto(p) {
+    setProdutoId(p.id);
+    salvar({ produtoId: p.id });
+    setSt(estadoInicialPesagem());
+    setEtapa("pesando");
+  }
 
   function irParaPesagem() {
     setTela("pesar");
-    if (produto) pesar();
-    else setLeitura({ estado: "parado" });
+    setSt(estadoInicialPesagem());
+    setCiclo((c) => c + 1);
+    if (!auto && etapa === "pesando" && produto) pesar();
   }
 
-  async function lancar() {
-    if (leitura.estado !== "ok" || !produto || processando) return;
-    await onLancar?.(produto, leitura.prato);
-  }
-
+  // Teclas: Esc fecha; 1–9 escolhem o produto; Enter lança (ou pesa de novo no manual).
+  // Fase de captura + stopPropagation: não chegam à tela de trás (Nova venda / PDV).
   useEffect(() => {
-    // Fase de captura + stopPropagation: Esc/Enter desta janela não chegam à tela de trás
-    // (ex.: o Esc fecharia também a "Nova venda" ou o PDV inteiro).
     function onKey(e) {
       if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); onFechar?.(); return; }
       if (tela !== "pesar" || e.target?.tagName === "INPUT" || e.target?.tagName === "SELECT") return;
+      if (etapa === "produto" && /^[1-9]$/.test(e.key)) {
+        const p = produtosPeso[Number(e.key) - 1];
+        if (p) { e.preventDefault(); e.stopPropagation(); escolherProduto(p); }
+        return;
+      }
       if (e.key === "Enter") {
         e.preventDefault();
         e.stopPropagation();
-        if (leitura.estado === "ok") lancar();
-        else if (leitura.estado !== "lendo") pesar();
+        if (etapa === "produto") { if (produto) escolherProduto(produto); return; }
+        if (podeLancarAgora) lancarAgora();
+        else if (!auto && leitura.estado !== "lendo") pesar();
       }
     }
     window.addEventListener("keydown", onKey, true);
@@ -108,8 +192,52 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
     setLeitura({ estado: "parado", aviso: `Tara gravada: ${formatarKg(r.pesoKg)}.` });
   }
 
+  // Simulador: no automático só muda o que está "em cima" da balança (a leitura contínua percebe sozinha).
+  function colocarPratoSimulado() {
+    if (auto) definirPesoSimulado(textoParaKg(simulado), 3);
+    else pesar(config, { balancando: true });
+  }
+  async function simularEstado(m) {
+    definirPesoSimulado(m);
+    if (auto) return;
+    const minha = ++leituraAtual.current;
+    setLeitura({ estado: "lendo" });
+    const r = await lerPesoEstavel(config, { tentativas: 3 });
+    if (minha === leituraAtual.current) setLeitura({ estado: "erro", mensagem: MOTIVOS_PESO[r.motivo] });
+  }
+
   const caixaInput = "min-h-11 w-full rounded-xl border-2 border-[var(--pp-border)] bg-white px-3 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)]";
   const rotulo = "mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
+  const botaoSim = "h-9 rounded-lg border border-[var(--pp-border)] bg-white px-2 text-[11px] font-semibold text-[var(--pp-text-body)]";
+
+  const blocoPrato = (prato) => (
+    <>
+      <p className="text-[12px] font-semibold text-[var(--pp-text-muted)]">{produto?.name}</p>
+      <p className="mt-1 text-4xl font-semibold tabular-nums text-[var(--pp-text)]" data-testid="peso-liquido">{formatarKg(prato.pesoLiquidoKg)}</p>
+      <p className="mt-1 text-[12px] tabular-nums text-[var(--pp-text-muted)]">
+        Balança {formatarKg(prato.pesoBrutoKg)} − prato {formatarKg(prato.taraKg)} · {formatCurrency(prato.precoKg)}/kg
+      </p>
+      <p className="mt-2 text-3xl font-semibold tabular-nums text-[var(--pp-laranja)]" data-testid="valor-prato">{formatCurrency(prato.total)}</p>
+    </>
+  );
+  const aviso = (texto, cor = "text-[var(--pp-text-muted)]") => <p className={`py-6 text-base font-semibold ${cor}`}>{texto}</p>;
+
+  function resultadoAutomatico() {
+    if (erroConexao) return <p className="py-5 text-[14px] font-semibold text-[var(--pp-danger)]" role="alert">{erroConexao}</p>;
+    if (envio === "falhou") {
+      return <>{st.prato && blocoPrato(st.prato)}<p className="mt-2 text-[13px] font-semibold text-[var(--pp-danger)]" role="alert">Não foi possível lançar na comanda. Confira e aperte Enter para tentar de novo.</p></>;
+    }
+    switch (st.fase) {
+      case "aguardando": return <>{aviso("Coloque o prato na balança")}<p className="-mt-4 text-[12px] text-[var(--pp-text-muted)]">Quando o peso parar, o prato entra na comanda sozinho.</p></>;
+      case "balancando": return aviso("Prato balançando — esperando o peso parar…");
+      case "erro": return <p className="py-5 text-[14px] font-semibold text-[var(--pp-danger)]" role="alert">{MOTIVOS_PESO[st.motivo] || MOTIVOS_PESO.INVALIDA}</p>;
+      case "ja_estava":
+        return <>{blocoPrato(st.prato)}<p className="mt-2 rounded-lg bg-[#FFFBEB] px-2 py-1.5 text-[12px] font-semibold text-[#012E46]" role="alert">A balança não esvaziou desde o último prato lançado — pode ser o mesmo prato. Tire o prato da balança e coloque o próximo, ou confira e aperte Enter para lançar este peso.</p></>;
+      case "conferindo": return <>{blocoPrato(st.prato)}<p className="mt-2 text-[12px] font-semibold text-[var(--pp-text-muted)]">Peso parou — conferindo…</p></>;
+      case "lancar": return <>{blocoPrato(st.prato)}<p className="mt-2 text-[13px] font-semibold text-[#1F7A3D]" data-testid="lancando">Lançando na comanda…</p></>;
+      default: return aviso("Lendo a balança…");
+    }
+  }
 
   return (
     <div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={onFechar}>
@@ -118,6 +246,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
         aria-modal="true"
         aria-label="Pesar prato"
         data-testid="modal-pesar-prato"
+        data-fase={tela === "pesar" ? (etapa === "produto" ? "produto" : auto ? (envio || st.fase) : leitura.estado) : "config"}
         onClick={(e) => e.stopPropagation()}
         className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-3xl"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
@@ -125,7 +254,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
         <div className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)] px-4 py-3 sm:px-5">
           <div className="flex min-w-0 items-center gap-2">
             <Scale size={20} aria-hidden="true" className="shrink-0 text-[var(--pp-laranja)]" />
-            <h2 className="truncate text-lg font-semibold text-[var(--pp-text)]">{tela === "pesar" ? "Pesar prato" : "Configurar balança"}</h2>
+            <h2 className="truncate text-lg font-semibold text-[var(--pp-text)]">{tela === "config" ? "Configurar balança" : etapa === "produto" ? "Qual produto?" : "Pesar prato"}</h2>
             <kbd className="rounded-md bg-[var(--pp-primary-text)] px-2 py-0.5 text-[11px] font-semibold text-white">Ctrl B</kbd>
           </div>
           <button
@@ -139,34 +268,25 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
-          {!produtosPeso.length && (
+          {!produtosPeso.length && !fixo && (
             <p className="mb-3 rounded-xl border border-[#F5DFA3] bg-[#FFFBEB] px-3 py-2 text-[12px] font-semibold text-[#012E46]">
               Nenhum produto está marcado como "Vendido por peso". No cadastro do produto (aba Preço), ligue "Vendido por peso".
             </p>
           )}
 
-          {config.conexao === "simulada" && podeSimular && (
+          {ehSimulada && !(tela === "pesar" && etapa === "produto") && (
             <div className="mb-3 rounded-xl border border-dashed border-[var(--pp-border)] bg-[var(--pp-bg)] p-3" data-testid="painel-simulador">
               <p className="mb-1.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">Balança simulada — só para teste (não existe no site de produção)</p>
               <div className="flex flex-wrap items-center gap-1.5">
                 <label className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--pp-text)]">
-                  Peso na balança
+                  Peso do prato
                   <input value={simulado} onChange={(e) => setSimulado(e.target.value.replace(/[^\d,]/g, ""))} inputMode="decimal" data-testid="peso-simulado"
                     className="h-9 w-24 rounded-lg border border-[var(--pp-border)] px-2 text-right tabular-nums" /> kg
                 </label>
-                <button type="button" onClick={() => pesar(config, { balancando: true })}
-                  className="h-9 rounded-lg border border-[var(--pp-border)] bg-white px-2 text-[11px] font-semibold text-[var(--pp-text-body)]">
-                  Prato balançando
-                </button>
+                <button type="button" onClick={colocarPratoSimulado} className={botaoSim} data-testid="sim-colocar">Colocar prato</button>
+                {auto && <button type="button" onClick={() => definirPesoSimulado(0)} className={botaoSim} data-testid="sim-tirar">Tirar prato</button>}
                 {["INSTAVEL", "SOBRECARGA", "NEGATIVO"].map((m) => (
-                  <button key={m} type="button" onClick={async () => {
-                    const minha = ++leituraAtual.current;
-                    definirPesoSimulado(m);
-                    setLeitura({ estado: "lendo" });
-                    const r = await lerPesoEstavel(config, { tentativas: 3 });
-                    if (minha === leituraAtual.current) setLeitura({ estado: "erro", mensagem: MOTIVOS_PESO[r.motivo] });
-                  }}
-                    className="h-9 rounded-lg border border-[var(--pp-border)] bg-white px-2 text-[11px] font-semibold text-[var(--pp-text-body)]">
+                  <button key={m} type="button" onClick={() => simularEstado(m)} className={botaoSim}>
                     {m === "INSTAVEL" ? "Instável" : m === "SOBRECARGA" ? "Sobrecarga" : "Negativo"}
                   </button>
                 ))}
@@ -177,43 +297,54 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
             </div>
           )}
 
-          {tela === "pesar" ? (
+          {tela === "pesar" && etapa === "produto" && (
+            <div className="space-y-2" data-testid="escolher-produto">
+              <p className="text-[12px] font-semibold text-[var(--pp-text-muted)]">
+                Lançar em: <span className="text-[var(--pp-text)]">{contaTitulo || "conta selecionada"}</span> · aperte o número do produto
+              </p>
+              {produtosPeso.slice(0, 9).map((p, i) => (
+                <button key={p.id} type="button" onClick={() => escolherProduto(p)}
+                  className={`flex min-h-12 w-full items-center gap-3 rounded-xl border-2 px-3 text-left transition ${String(p.id) === String(produto?.id) ? "border-[#F38525] bg-[#FFF4E5]" : "border-[var(--pp-border)] bg-white hover:border-[#F38525]"}`}>
+                  <kbd className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--pp-primary-text)] text-sm font-semibold text-white">{i + 1}</kbd>
+                  <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--pp-text)]">{p.name}</span>
+                  <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(precoDe(p))}/kg</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {tela === "pesar" && etapa === "pesando" && (
             <>
               <p className="text-[12px] font-semibold text-[var(--pp-text-muted)]">
                 Lançar em: <span className="text-[var(--pp-text)]">{contaTitulo || "conta selecionada"}</span>
+                {produto && <> · <span className="text-[var(--pp-text)]">{produto.name}</span></>}
+                {produtosPeso.length > 1 && !fixo && (
+                  <button type="button" onClick={() => setEtapa("produto")} className="ml-2 text-[12px] font-semibold text-[var(--pp-primary-text)] underline">trocar</button>
+                )}
               </p>
-              {produtosPeso.length > 1 && !produtoFixo && (
-                <div className="mt-2">
-                  <label className={rotulo} htmlFor="pesar-produto">Produto</label>
-                  <select id="pesar-produto" value={produto?.id ?? ""} onChange={(e) => { salvar({ produtoId: e.target.value }); setLeitura({ estado: "parado" }); }} className={caixaInput}>
-                    {produtosPeso.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                  </select>
-                </div>
-              )}
-
               <div className="mt-3 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-4 text-center" aria-live="polite" data-testid="resultado-pesagem">
-                {leitura.estado === "lendo" && <p className="py-6 text-base font-semibold text-[var(--pp-text-muted)]">{leitura.aviso || "Lendo a balança…"}</p>}
-                {leitura.estado === "parado" && <p className="py-6 text-base font-semibold text-[var(--pp-text-muted)]">{leitura.aviso || "Coloque o prato na balança e aperte Enter."}</p>}
-                {leitura.estado === "erro" && (
-                  <p className="py-5 text-[14px] font-semibold text-[var(--pp-danger)]" role="alert">{leitura.mensagem}</p>
-                )}
-                {leitura.estado === "ok" && (
-                  <>
-                    <p className="text-[12px] font-semibold text-[var(--pp-text-muted)]">{produto?.name}</p>
-                    <p className="mt-1 text-4xl font-semibold tabular-nums text-[var(--pp-text)]" data-testid="peso-liquido">{formatarKg(leitura.prato.pesoLiquidoKg)}</p>
-                    <p className="mt-1 text-[12px] tabular-nums text-[var(--pp-text-muted)]">
-                      Balança {formatarKg(leitura.prato.pesoBrutoKg)} − prato {formatarKg(leitura.prato.taraKg)} · {formatCurrency(leitura.prato.precoKg)}/kg
-                    </p>
-                    <p className="mt-2 text-3xl font-semibold tabular-nums text-[var(--pp-laranja)]" data-testid="valor-prato">{formatCurrency(leitura.prato.total)}</p>
-                  </>
-                )}
+                {auto ? resultadoAutomatico() : (<>
+                  {leitura.estado === "lendo" && aviso(leitura.aviso || "Lendo a balança…")}
+                  {leitura.estado === "parado" && aviso(leitura.aviso || "Coloque o prato na balança e aperte Enter.")}
+                  {leitura.estado === "erro" && <p className="py-5 text-[14px] font-semibold text-[var(--pp-danger)]" role="alert">{leitura.mensagem}</p>}
+                  {leitura.estado === "ok" && blocoPrato(leitura.prato)}
+                </>)}
               </div>
             </>
-          ) : (
+          )}
+
+          {tela === "config" && (
             <div className="space-y-3">
               <label className="flex items-center justify-between gap-3 rounded-xl border border-[var(--pp-border)] px-3 py-2.5">
                 <span className="text-[13px] font-semibold text-[var(--pp-text)]">Usar balança neste computador</span>
                 <input type="checkbox" checked={config.ativa} onChange={(e) => salvar({ ativa: e.target.checked })} className="h-5 w-5 accent-[#F38525]" data-testid="balanca-ativa" />
+              </label>
+              <label className="flex items-center justify-between gap-3 rounded-xl border border-[var(--pp-border)] px-3 py-2.5">
+                <span className="min-w-0">
+                  <span className="block text-[13px] font-semibold text-[var(--pp-text)]">Lançar sozinho quando o peso parar</span>
+                  <span className="block text-[11px] text-[var(--pp-text-muted)]">Desligado: o operador confere o peso e aperta Enter.</span>
+                </span>
+                <input type="checkbox" checked={auto} onChange={(e) => salvar({ autoLancar: e.target.checked })} className="h-5 w-5 shrink-0 accent-[#F38525]" data-testid="balanca-auto" />
               </label>
               <div>
                 <label className={rotulo} htmlFor="balanca-conexao">Como a balança se conecta</label>
@@ -258,22 +389,26 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
         </div>
 
         <div className="flex gap-2 border-t border-[var(--pp-border)] px-4 py-3 sm:px-5">
-          {tela === "pesar" ? (
-            <>
-              <button type="button" onClick={() => pesar()} disabled={leitura.estado === "lendo" || !produto}
-                className="min-h-12 flex-1 rounded-xl border-2 border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text)] disabled:opacity-40">
-                Pesar de novo
-              </button>
-              <button type="button" onClick={lancar} disabled={leitura.estado !== "ok" || processando} data-testid="lancar-prato"
-                className="btn-laranja min-h-12 flex-[2] rounded-xl text-sm font-semibold disabled:opacity-50">
-                {processando ? "Lançando…" : "Lançar na conta (Enter)"}
-              </button>
-            </>
-          ) : (
+          {tela === "config" ? (
             <button type="button" onClick={irParaPesagem} disabled={!config.ativa}
               className="btn-laranja min-h-12 flex-1 rounded-xl text-sm font-semibold disabled:opacity-50">
               {config.ativa ? "Pronto, ir para a pesagem" : "Ligue a balança para continuar"}
             </button>
+          ) : etapa === "produto" ? (
+            <button type="button" onClick={onFechar} className="min-h-12 flex-1 rounded-xl border-2 border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text)]">Cancelar (Esc)</button>
+          ) : (
+            <>
+              <button type="button"
+                onClick={() => { if (auto) { setSt(estadoInicialPesagem()); setCiclo((c) => c + 1); } else pesar(); }}
+                disabled={(!auto && leitura.estado === "lendo") || !produto || envio === "lancando"}
+                className="min-h-12 flex-1 rounded-xl border-2 border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text)] disabled:opacity-40">
+                {auto ? "Recomeçar" : "Pesar de novo"}
+              </button>
+              <button type="button" onClick={lancarAgora} disabled={!podeLancarAgora} data-testid="lancar-prato"
+                className="btn-laranja min-h-12 flex-[2] rounded-xl text-sm font-semibold disabled:opacity-50">
+                {envio === "lancando" || processando ? "Lançando…" : auto ? "Lançar agora (Enter)" : "Lançar na conta (Enter)"}
+              </button>
+            </>
           )}
         </div>
       </div>
