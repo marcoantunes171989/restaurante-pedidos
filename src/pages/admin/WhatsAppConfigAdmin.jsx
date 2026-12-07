@@ -232,7 +232,9 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
           <p className="mt-0.5 text-xs leading-5 text-[var(--pp-text-muted)] sm:text-sm">Conecte o número da loja, ajuste o robô e a IA e personalize as mensagens que o cliente recebe.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {cfg && <SeloStatus status={cfg.status} />}
+          {cfg ? <SeloStatus status={cfg.status} /> : carregando && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--pp-text-muted)]"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--pp-text-muted)]" />Verificando conexão…</span>
+          )}
           {onAbrirAtendimento && conectado && <button type="button" className={btnPetroleo} onClick={onAbrirAtendimento}>💬 Abrir atendimento</button>}
         </div>
       </header>
@@ -274,7 +276,18 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
       </nav>
 
       <div className="min-w-0 space-y-4">
-      {carregando ? <p className={`${cartao} text-sm text-[var(--pp-text-muted)]`}>Carregando…</p> : (
+      {carregando ? (
+        // Todo o conteúdo depende do status da Evolution API (rede externa,
+        // alguns segundos) — ao contrário do Atendimento, não há aqui uma
+        // lista local rápida pra mostrar antes; o esqueleto só evita o
+        // "pulo" de layout quando o conteúdo real chegar.
+        <div className={`${cartao} space-y-3`} aria-busy="true">
+          <span className="sr-only">Carregando configurações…</span>
+          <div className="h-5 w-40 animate-pulse rounded-lg bg-[var(--pp-bg)]" />
+          <div className="h-24 animate-pulse rounded-2xl bg-[var(--pp-bg)]" />
+          <div className="h-10 w-48 animate-pulse rounded-xl bg-[var(--pp-bg)]" />
+        </div>
+      ) : (
         <>
           {/* ── Conexão ── */}
           {aba === "conexao" && (
