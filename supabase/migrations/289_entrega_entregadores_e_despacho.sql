@@ -20,7 +20,9 @@
 --     só pedido de ENTREGA, "Pronto" (finalizado) e não cancelado. Grava o
 --     entregador e a hora de saída e gera o código (mantém o código se o
 --     pedido for despachado de novo, ex.: troca de entregador).
---  5) pub_acompanhar_pedidos passa a devolver entregador_nome e
+--  5) pub_acompanhar_pedidos passa a devolver entregador_nome,
+--     taxa_entrega (0 enquanto a coluna não existir — ela vem com a migration
+--     da taxa de entrega, sem ordem obrigatória entre as duas) e
 --     saiu_entrega_em; o codigo_entrega só para quem consulta pelo próprio
 --     telefone (nunca pela comanda). Todo o resto do corpo é o da 216.
 --
@@ -363,7 +365,8 @@ begin
                  'pagamento_troco_para', to_jsonb(p)->'pagamento_troco_para',
                  'entregador_nome', to_jsonb(p)->'entregador_nome',
                  'saiu_entrega_em', to_jsonb(p)->'saiu_entrega_em',
-                 'codigo_entrega', case when v_por_telefone then to_jsonb(p)->'codigo_entrega' end
+                 'codigo_entrega', case when v_por_telefone then to_jsonb(p)->'codigo_entrega' end,
+                 'taxa_entrega', coalesce(to_jsonb(p)->'taxa_entrega', '0'::jsonb)
                ) as x
           from public.tab_pedidos p
          where p.loja_id = p_loja_id
