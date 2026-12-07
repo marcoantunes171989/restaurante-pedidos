@@ -16,7 +16,7 @@ import { nomeLembrado, lembrarNome } from "./lib/nomeNoAparelho";
 import { CATEGORIA_TODOS, agruparProdutosPorCategoria, montarListaCategorias, escolherCategoriaAtiva, calcularDestinoScroll } from "./lib/cardapioCategorias";
 import SatisfactionSurvey from "./components/SatisfactionSurvey";
 import {
-  ProdutoModal, formatCurrency, isValidCommand,
+  ProdutoModal, formatCurrency, fallbackImage, isValidCommand,
   promocaoVigente, promoResumoDesconto, qrMesaEnabled, externalOrderingEnabled,
 } from "./App";
 import { LogoPP } from "./components/BrandLogo";
@@ -28,11 +28,13 @@ import Gaveta from "./components/cardapio/Gaveta.jsx";
 import EtapaProgresso from "./components/cardapio/EtapaProgresso.jsx";
 import CardItemCarrinho from "./components/cardapio/CardItemCarrinho.jsx";
 import CardapioMeusPedidos from "./pages/cardapio/CardapioMeusPedidos.jsx";
+import "./styles/cardapio-premium.css";
 import {
-  CkIconCheck, CkIconTag, CkIconEstrela, CkIconCalendario, CkIconAlerta,
+  CkIconCheck, CkIconTag, CkIconEstrela, CkIconAlerta,
   CkIconRelogio, CkIconLoja, CkIconMoto, CkIconGarfo, CkIconCartao, CkIconPix, CkIconDinheiro, CkIconSpinner,
   CkIconRecibo, CkIconCarteira, CkIconSino,
-  CkIconSacola, CkIconCarrinho, CkIconMesa, CkIconAjuda, CkIconLimpeza,
+  CkIconCarrinho, CkIconMesa, CkIconAjuda, CkIconLimpeza,
+  CkIconCompartilhar, CkIconBusca, CkIconMais, CkIconQr, CkIconCadeado,
 } from "./components/cardapio/CkIcons.jsx";
 
 // ════════════════════════════════════════════════════════════
@@ -97,6 +99,28 @@ function mensagemCanalIndisponivel(disp, modoExterno) {
 // em vez de "smooth" quando o usuário pediu menos movimento no sistema.
 function motionOk() {
   try { return !window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return true; }
+}
+// Busca do cardápio: compara sem acento e sem diferença de maiúsculas.
+function semAcento(v) {
+  return String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+// Seção "Destaques da casa" entra na navegação de categorias com um id próprio
+// (nunca colide: ids reais são numéricos ou começam com "cat-").
+const CATEGORIA_DESTAQUES = "destaques-da-casa";
+// Layout por largura (desktop a partir de 1024px) — só decide QUAIS blocos
+// renderizar; medidas e cores continuam no CSS.
+function useLarguraMinima(px) {
+  const consulta = `(min-width: ${px}px)`;
+  const [atende, setAtende] = useState(() => { try { return window.matchMedia(consulta).matches; } catch { return false; } });
+  useEffect(() => {
+    let mq;
+    try { mq = window.matchMedia(consulta); } catch { return undefined; }
+    const ouvir = () => setAtende(mq.matches);
+    ouvir();
+    mq.addEventListener?.("change", ouvir);
+    return () => mq.removeEventListener?.("change", ouvir);
+  }, [consulta]);
+  return atende;
 }
 // Converte o pedido mínimo salvo ("20,00" / "20" / "20.00") em número de reais.
 function parseMoedaBR(v) {
@@ -417,9 +441,9 @@ export default function CardapioPublico() {
   const cfgExt = loja?.configExterno || {};
   const aceitaExterno = cfgExt.aceitaPedidoExterno !== false; // padrão: aceita
   const opcoesEntrega = [
-    cfgExt.consumoLocal !== false && { id: "local",    label: "Consumir no local", icon: "🍽️" },
-    cfgExt.retirada     !== false && { id: "retirada", label: "Retirada no balcão", icon: "🛍️" },
-    cfgExt.entrega      === true  && { id: "entrega",  label: "Entrega (delivery)", icon: "🛵" },
+    cfgExt.consumoLocal !== false && { id: "local",    label: "Consumir no local" },
+    cfgExt.retirada     !== false && { id: "retirada", label: "Retirada no balcão" },
+    cfgExt.entrega      === true  && { id: "entrega",  label: "Entrega (delivery)" },
   ].filter(Boolean);
   const minimoExterno = parseMoedaBR(cfgExt.pedidoMinimo); // número em reais (0 = sem mínimo)
   const usarPedidoWhatsapp = modoExterno && cfgExt.pedidoViaWhatsapp === true && numeroWhatsAppValido(cfgExt.whatsappNumero);
@@ -498,7 +522,7 @@ export default function CardapioPublico() {
         comboId: inst, comboNome: combo.promo.nome, comboPromoId: combo.promo.id, removedIngredients: [], extraIngredients: [], selectedOptions: [], observation: "", _uid: Date.now() + Math.random() + idx };
     });
     setCart((c) => [...c, ...novos]);
-    setMsg({ t: "success", m: `🍔 Combo "${combo.promo.nome}" adicionado!` });
+    setMsg({ t: "success", m: `Combo "${combo.promo.nome}" adicionado!` });
   }
   // Remoção sempre pede confirmação antes de tirar o item do carrinho — se o
   // item faz parte de um combo, o aviso é o de "desfazer o combo" (demais
@@ -520,7 +544,7 @@ export default function CardapioPublico() {
   const formasPagto = [
     cfgExt.pagPix      !== false && { id: "pix",      label: "PIX",      icon: "📱" },
     cfgExt.pagCartao   !== false && { id: "cartao",   label: "Cartão",   icon: "💳" },
-    cfgExt.pagDinheiro !== false && { id: "dinheiro", label: "Dinheiro", icon: "💵" },
+    cfgExt.pagDinheiro !== false && { id: "dinheiro", label: "Dinheiro" },
   ].filter(Boolean);
   // Momento do pagamento conforme o tipo de pedido + toggles da empresa
   const momentoPagto = !modoExterno ? "No caixa"
@@ -560,7 +584,25 @@ export default function CardapioPublico() {
   // src/lib/cardapioCategorias.js (testável isoladamente, sem depender de
   // DOM/scroll; ver cardapioCategorias.test.js).
   const grupos = useMemo(() => agruparProdutosPorCategoria(produtos, categorias), [produtos, categorias]);
-  const cats = useMemo(() => montarListaCategorias(grupos).filter((c) => c.id !== CATEGORIA_TODOS), [grupos]); // sem o chip "Todos"
+  // Busca (só frontend): filtra por nome/descrição mantendo o agrupamento por categoria.
+  const [busca, setBusca] = useState("");
+  const termoBusca = semAcento(busca.trim());
+  const gruposVisiveis = useMemo(() => {
+    if (!termoBusca) return grupos;
+    return grupos
+      .map((g) => ({ ...g, produtos: g.produtos.filter((p) => semAcento(p.name).includes(termoBusca) || semAcento(p.description).includes(termoBusca)) }))
+      .filter((g) => g.produtos.length > 0);
+  }, [grupos, termoBusca]);
+  const destaquesCasa = useMemo(() => produtos
+    .filter((p) => p.isFeatured && p.disponivel !== false)
+    .sort((a, b) => (Number(a.featuredOrder) || 0) - (Number(b.featuredOrder) || 0)), [produtos]);
+  // Lista que alimenta a navegação e a sincronização de rolagem: as categorias
+  // visíveis e, fora da busca, a seção "Destaques" no começo.
+  const gruposNav = useMemo(() => (!termoBusca && destaquesCasa.length > 0
+    ? [{ id: CATEGORIA_DESTAQUES, nome: "Destaques", produtos: destaquesCasa }, ...gruposVisiveis]
+    : gruposVisiveis), [gruposVisiveis, destaquesCasa, termoBusca]);
+  const cats = useMemo(() => montarListaCategorias(gruposNav).filter((c) => c.id !== CATEGORIA_TODOS), [gruposNav]); // sem o chip "Todos"
+  const ehDesktop = useLarguraMinima(1024);
 
   const secRefs = useRef({});      // uma ref por seção de categoria — alvo do clique e do IntersectionObserver
   const chipRefs = useRef({});
@@ -601,7 +643,12 @@ export default function CardapioPublico() {
   // a árvore real (com os refs corretos) acabou de montar.
   useLayoutEffect(() => {
     const medir = () => {
-      setHeaderH(Math.ceil(headerRef.current?.getBoundingClientRect().height || 0));
+      // No celular/tablet o topo azul rola junto com a página (só a faixa de
+      // categorias fica fixa) — a altura dele só entra na conta quando está
+      // fixo (desktop).
+      const topo = headerRef.current;
+      const topoFixo = !!topo && getComputedStyle(topo).position === "sticky";
+      setHeaderH(topoFixo ? Math.ceil(topo.getBoundingClientRect().height) : 0);
       setCatBarH(Math.ceil(catBarRef.current?.getBoundingClientRect().height || 0));
     };
     medir();
@@ -619,7 +666,7 @@ export default function CardapioPublico() {
       window.removeEventListener("resize", medir);
       window.removeEventListener("orientationchange", medir);
     };
-  }, [loja, etapa]);
+  }, [loja, etapa, ehDesktop]);
   const [catAtivaId, setCatAtivaId] = useState(CATEGORIA_TODOS);
   // Enquanto true, um clique (categoria ou "Todos") disparou uma rolagem suave
   // programática — a sincronização abaixo ignora as seções que cruzam a linha
@@ -645,12 +692,12 @@ export default function CardapioPublico() {
   // IntersectionObserver usa a viewport como referência por padrão, que
   // nesta tela não é quem rola.
   useEffect(() => {
-    if (!grupos.length) return;
+    if (!gruposNav.length) return;
     const el = scrollEl();
-    if (!el) return; // raiz ainda não montada — o efeito roda de novo quando grupos mudar
+    if (!el) return; // raiz ainda não montada — o efeito roda de novo quando gruposNav mudar
     // Fallback generoso (~130px) antes das alturas reais serem medidas.
     const linha = (headerH + catBarH) || 130;
-    const primeira = grupos[0]?.id ?? CATEGORIA_TODOS; // sem "Todos": a 1ª categoria é a ativa no topo
+    const primeira = gruposNav[0]?.id ?? CATEGORIA_TODOS; // sem "Todos": a 1ª categoria é a ativa no topo
 
     if (typeof IntersectionObserver === "undefined") {
       // Fallback sem IntersectionObserver: geometria a cada scroll, com
@@ -668,7 +715,7 @@ export default function CardapioPublico() {
         if (rolandoPorCliqueRef.current) return;
         if (el.scrollTop <= 0) { setCatAtivaId((cur) => (cur === primeira ? cur : primeira)); return; }
         let atual = primeira;
-        for (const g of grupos) {
+        for (const g of gruposNav) {
           const secEl = secRefs.current[g.id];
           if (secEl && secEl.getBoundingClientRect().top - linha <= 0) atual = g.id;
         }
@@ -703,13 +750,13 @@ export default function CardapioPublico() {
       debounceEscolha = setTimeout(() => {
         let alvo;
         if (el.scrollTop <= 0) alvo = primeira;
-        else if (grupos.length && el.scrollHeight - el.scrollTop - el.clientHeight <= 120) alvo = grupos[grupos.length - 1].id; // fim da rolagem → última categoria
-        else alvo = escolherCategoriaAtiva(grupos, visiveisAbaixoDaLinha);
+        else if (gruposNav.length && el.scrollHeight - el.scrollTop - el.clientHeight <= 120) alvo = gruposNav[gruposNav.length - 1].id; // fim da rolagem → última categoria
+        else alvo = escolherCategoriaAtiva(gruposNav, visiveisAbaixoDaLinha);
         setCatAtivaId((cur) => (cur === alvo ? cur : alvo));
       }, 80);
     };
     // obsSecoes é recriado (não só reposicionado) sempre que o CONTAINER DE
-    // ROLAGEM muda de tamanho — não apenas quando grupos/headerH/catBarH
+    // ROLAGEM muda de tamanho — não apenas quando gruposNav/headerH/catBarH
     // mudam. O rootMargin abaixo usa el.clientHeight capturado no instante da
     // criação; se essa altura mudar depois (ex.: iframe embutido num site
     // externo redimensionado pelo script de auto-resize do host DEPOIS do
@@ -760,13 +807,13 @@ export default function CardapioPublico() {
       let atual;
       if (el.scrollTop <= 0) {
         atual = primeira;
-      } else if (grupos.length && el.scrollHeight - el.scrollTop - el.clientHeight <= 120) {
+      } else if (gruposNav.length && el.scrollHeight - el.scrollTop - el.clientHeight <= 120) {
         // Fim da rolagem: a última categoria é a ativa assim que seus produtos
         // aparecem — sem precisar de espaço vazio para "empurrá-la" até o topo.
-        atual = grupos[grupos.length - 1].id;
+        atual = gruposNav[gruposNav.length - 1].id;
       } else {
         atual = primeira;
-        for (const g of grupos) {
+        for (const g of gruposNav) {
           const secEl = secRefs.current[g.id];
           if (secEl && secEl.getBoundingClientRect().top - linha <= 0) atual = g.id;
         }
@@ -785,7 +832,7 @@ export default function CardapioPublico() {
       el.removeEventListener("scroll", onScrollGeom);
       cancelAnimationFrame(rafGeom);
     };
-  }, [grupos, headerH, catBarH]);
+  }, [gruposNav, headerH, catBarH]);
   // Mantém o chip ativo visível (e centralizado) na barra horizontal — rola
   // SÓ a barra (catBarRef.scrollTo no eixo X), calculado na mão, em vez de
   // chip.scrollIntoView(). Causa raiz confirmada com teste real de navegador
@@ -848,9 +895,6 @@ export default function CardapioPublico() {
   const combosRef = useRef(null);
   const DIAS_CURTOS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
   const fmtHora = (h) => { if (!h) return ""; const hh = h.slice(0, 2), mm = h.slice(3, 5); return mm === "00" ? `${hh}h` : `${hh}h${mm}`; };
-  // Ícone da oferta por tipo — SVG inline (não emoji: renderização consistente
-  // entre iOS/Android/Windows, mesmo icon-set do resto do app).
-  const iconeOferta = (p) => p.tipo === "combo" ? CkIconSacola : p.tipo === "horario" ? CkIconRelogio : p.tipo === "destaque" ? CkIconEstrela : p.tipo === "valor" ? CkIconCarteira : CkIconTag;
   const validadeOferta = (p) => {
     const partes = [];
     if (Array.isArray(p.diasSemana) && p.diasSemana.length > 0 && p.diasSemana.length < 7) partes.push(p.diasSemana.map((d) => DIAS_CURTOS[d]).join(", "));
@@ -860,7 +904,7 @@ export default function CardapioPublico() {
   const clicarOferta = (p) => {
     if (p.tipo === "combo") { combosRef.current?.scrollIntoView({ behavior: motionOk() ? "smooth" : "auto", block: "center" }); return; }
     const catNome = p.categoriaId != null ? catNomePorId[p.categoriaId] : null;
-    const grupoAlvo = catNome ? grupos.find((g) => g.nome === catNome) : null;
+    const grupoAlvo = catNome ? gruposNav.find((g) => g.nome === catNome) : null;
     // Sempre passa por selecionarCategoria (mesmo no fallback pro topo) —
     // única fonte de verdade da categoria ativa, sem caminho paralelo que
     // rola a tela sem atualizar catAtivaId.
@@ -874,16 +918,24 @@ export default function CardapioPublico() {
     try { return new Set(JSON.parse(localStorage.getItem(`pedidoPrime:favoritos:${loja?.id || "geral"}`) || "[]")); }
     catch { return new Set(); }
   }, [loja?.id, detalhe]);
+  // lojaId garante que a chave de favoritos do ProdutoModal case com a lida
+  // aqui (mesma loja) — o coração marcado no modal reflete no card.
+  // Abre o modal com o produto já no preço promocional (carrinho/total refletem o desconto)
+  const abrirProduto = (item, promo) => setDetalhe(promo
+    ? { ...item, lojaId: item.lojaId ?? loja?.id, price: promo.preco, precoOriginal: promo.original, economiaUnit: promo.original - promo.preco }
+    : { ...item, lojaId: item.lojaId ?? loja?.id });
   const renderProduto = (item) => {
     const promo = promoDoProduto(item);
-    const favorito = favSet.has(item.id);
-    // lojaId garante que a chave de favoritos do ProdutoModal case com a lida
-    // aqui (mesma loja) — o coração marcado no modal reflete no card.
-    // Abre o modal com o produto já no preço promocional (carrinho/total refletem o desconto)
-    const abrir = () => setDetalhe(promo
-      ? { ...item, lojaId: item.lojaId ?? loja?.id, price: promo.preco, precoOriginal: promo.original, economiaUnit: promo.original - promo.preco }
-      : { ...item, lojaId: item.lojaId ?? loja?.id });
-    return <CardapioProdutoCard key={item.id} item={item} promo={promo} favorito={favorito} onAbrir={abrir} />;
+    return <CardapioProdutoCard key={item.id} item={item} promo={promo} favorito={favSet.has(item.id)} onAbrir={() => abrirProduto(item, promo)} />;
+  };
+  // Compartilhar o link do cardápio (menu nativo do aparelho; sem ele, copia o link).
+  const compartilhar = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) { await navigator.share({ title: loja?.nome || "Cardápio", url }); return; }
+      await navigator.clipboard.writeText(url);
+      setMsg({ t: "success", m: "Link do cardápio copiado." });
+    } catch { /* compartilhamento cancelado pelo cliente */ }
   };
   // "Ver QR": gera o QR do link deste cardápio (para o cliente compartilhar a mesa).
   const abrirQr = async () => {
@@ -1099,6 +1151,13 @@ export default function CardapioPublico() {
   }
   function removerItem(uid) { setCart((c) => c.filter((i) => i._uid !== uid)); }
   function limparCarrinho() { setCart([]); setConfirmarLimpar(false); }
+  // Quantidade no carrinho: diminuir até zero cai na confirmação de remoção já
+  // existente; item de combo não aumenta (o combo é um pacote fechado).
+  function alterarQtd(item, delta) {
+    if (delta < 0 && item.quantity <= 1) { pedirRemover(item); return; }
+    if (delta > 0 && item.comboId) return;
+    setCart((c) => c.map((i) => (i._uid === item._uid ? { ...i, quantity: i.quantity + delta } : i)));
+  }
 
   // Chamados de mesa (garçom/ajuda/limpeza) — só no modo mesa (QR na mesa)
   async function chamar(tipo, rotulo) {
@@ -1580,238 +1639,309 @@ export default function CardapioPublico() {
     retirada: "Retire o pedido diretamente no balcão do estabelecimento.",
     entrega: "Receba o pedido no endereço combinado com a equipe.",
   };
+  // ── Tela do cardápio ("Premium") ─────────────────────────────
+  const ROTULO_TIPO = { entrega: "Entrega", retirada: "Retirada", local: "No local" };
+  const mostrarTabs = modoExterno && aceitaExterno && opcoesEntrega.length > 1;
+  // Condições do pedido: só o que a loja realmente configurou e o banco entrega
+  // ao cardápio público. Sem dado, a célula não aparece.
+  const taxaEntregaCfg = parseMoedaBR(cfgExt.taxaEntrega);
+  const condicoes = !modoExterno ? [] : [
+    tipoPedido === "entrega" && cfgExt.tempoEntregaMin && { curto: "Tempo", longo: "Tempo", valor: `${String(cfgExt.tempoEntregaMin).replace("-", "–")} min` },
+    tipoPedido === "entrega" && taxaEntregaCfg > 0 && { curto: "Taxa", longo: "Taxa", valor: formatCurrency(taxaEntregaCfg) },
+    minimoExterno > 0 && { curto: "Mínimo", longo: "Pedido mínimo", valor: formatCurrency(minimoExterno) },
+  ].filter(Boolean);
+  const textoStatus = !modoExterno
+    ? (currentTable ? `${currentTable}${comanda ? " · " + comanda : ""}` : "Cardápio digital")
+    : abertoAgora
+    ? `Aberto agora${disp.intervaloAtual?.fecha ? ` · fecha às ${disp.intervaloAtual.fecha}` : ""}`
+    : disp.motivo === MOTIVO.FORA_HORARIO
+    ? `Fechado no momento${disp.proximaAbertura ? ` · abre ${disp.proximaAbertura.emDias === 0 ? "hoje" : disp.proximaAbertura.diaRotulo} às ${disp.proximaAbertura.hora}` : ""}`
+    : "Cardápio digital";
+  const qtdPorCategoria = Object.fromEntries(gruposNav.map((g) => [g.id, g.produtos.length]));
+  // Ofertas sem preço fechado de combo viram cartão simples (levam à categoria).
+  const promosCartao = promosVigentes.filter((p) => !combosVigentes.some((c) => c.promo.id === p.id));
+  const mostrarOfertas = !termoBusca && (combosVigentes.length > 0 || promosCartao.length > 0);
+  const margemRolagem = headerH + catBarH + 8;
+  const taxaServicoCart = carrinhoComTaxa ? valorDaTaxa(totalCart, taxaPct) : 0;
+  const detalheDoItem = (i) => [
+    ...(i.selectedOptions || []).map((o) => o.nome),
+    ...(i.removedIngredients || []).map((n) => `Sem ${n}`),
+    ...(i.extraIngredients || []).map((n) => `+ ${n}`),
+    formatCurrency(i.price),
+  ].filter(Boolean).join(" · ");
+  // Pedido em andamento mais recente (meusPedidos vem do mais novo para o mais antigo).
+  const pedidoRecente = meusPedidos[0] || null;
+  const rotuloPedido = pedidoRecente ? statusClienteLabel(pedidoRecente, modoEntregaPedido(pedidoRecente, modoExterno)) : "";
+  const textoPedido = !pedidoRecente ? ""
+    : meusPedidos.length > 1 ? `${meusPedidos.length} pedidos · ${rotuloPedido}`
+    : `Pedido #${String(pedidoRecente.id || "").replace(/\D/g, "").slice(-4)} · ${rotuloPedido}`;
+  const overlayAberto = !!(aba || detalhe || survey);
+  const alturaAviso = aba ? "82px"
+    : ehDesktop ? "24px"
+    : `calc(env(safe-area-inset-bottom) + ${28 + (cart.length > 0 ? 68 : 0) + (pedidoRecente ? 52 : 0)}px)`;
+
+  const campoBusca = (
+    <label className="cx-busca">
+      <CkIconBusca width={18} height={18} />
+      <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar no cardápio" aria-label="Buscar no cardápio" />
+    </label>
+  );
+  const tabsTipo = mostrarTabs ? (
+    <div role="tablist" aria-label="Tipo de pedido" className="cx-tabs">
+      {["entrega", "retirada", "local"].map((id) => opcoesEntrega.find((o) => o.id === id)).filter(Boolean).map((o) => (
+        <button key={o.id} type="button" role="tab" aria-selected={tipoPedido === o.id} onClick={() => escolherTipoPedido(o.id)}
+          className={`cx-tab ${tipoPedido === o.id ? "cx-on" : ""}`}>{ROTULO_TIPO[o.id] || o.label}</button>
+      ))}
+    </div>
+  ) : null;
+  const pillPedido = pedidoRecente ? (
+    <button type="button" className="cx-pill" onClick={() => setAba("conta")} aria-label={`Acompanhar — ${textoPedido}`}>
+      <CkIconRelogio width={18} height={18} />
+      <span className="cx-pill-txt"><span className="cx-pill-longo">{textoPedido}</span><span className="cx-pill-curto">{rotuloPedido}</span></span>
+      <span className="cx-pill-acao">Acompanhar ›</span>
+    </button>
+  ) : null;
+  // Funções de mesa (QR): mesmas ações de antes, agora como ícones brancos no topo azul.
+  const acoesMesa = !modoExterno && mesa ? (
+    <div className="cx-topo-acoes">
+      {[["garcom", CkIconSino, "Garçom", "Chamar garçom"], ["ajuda", CkIconAjuda, "Ajuda", "Pedir ajuda"], ["limpeza", CkIconLimpeza, "Limpeza", "Solicitar limpeza"]].map(([t, Icone, rotulo, aria]) => {
+        const emAndamento = chamando === t;
+        return (
+          <button key={t} type="button" onClick={() => chamar(t, rotulo)} disabled={!!chamando} aria-busy={emAndamento} aria-label={aria} title={aria} className="cx-topo-btn cx-topo-btn--mesa">
+            {emAndamento ? <CkIconSpinner /> : <Icone width={20} height={20} />}
+          </button>
+        );
+      })}
+      <button type="button" onClick={abrirQr} aria-label="Ver QR Code da mesa" title="Ver QR Code" className="cx-topo-btn cx-topo-btn--mesa"><CkIconQr width={20} height={20} /></button>
+    </div>
+  ) : null;
+
   return (
-    <div ref={raizRef} data-theme="light" className="tema-claro-area min-h-screen w-full max-w-full overflow-x-clip bg-[var(--client-background)] text-[var(--client-text-primary)]" style={{ minHeight: "100dvh", paddingBottom: "calc(env(safe-area-inset-bottom) + 78px)", paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}>
-      {/* Cabeçalho */}
-      {/* Cabeçalho + categorias num ÚNICO container sticky (top-0): grudam
-          JUNTOS no topo por CSS nativo, sem depender do valor MEDIDO do header
-          para posicionar a barra (o antigo top:headerH era frágil — soltava a
-          barra quando a medição chegava errada). A medição (headerH/catBarH)
-          continua só para o scroll-margin e o realce da categoria ativa. */}
-      <div className="sticky top-0 z-30">
-      {/* Hero laranja — identidade do cardápio: o laranja da marca domina o
-          topo da tela (fundo sólido, sem degradê — ver skill
-          botao-laranja-degrade), com nome/status em petróleo sobre ele
-          (contraste obrigatório: texto sobre laranja nunca é branco). Ações
-          secundárias (garçom/ajuda/limpeza/QR) viram círculos brancos com
-          ícone petróleo, flutuando sobre o laranja. */}
-      <header ref={headerRef} className="bg-[var(--client-primary)] px-3 pb-3" style={{ paddingTop: "calc(env(safe-area-inset-top) + 0.75rem)" }}>
-        <div className="mx-auto flex max-w-3xl items-center gap-2.5">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-[0_2px_8px_rgba(1,46,70,0.18)]">
-            {loja.logoUrl ? <img src={loja.logoUrl} alt="" className="h-full w-full object-cover" /> : <LogoPP size={30} />}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-base font-bold leading-tight text-[var(--client-info)]">{loja.nome}</p>
-            <p className="truncate text-[11px] font-semibold leading-4 text-[var(--client-info)]/75">{currentTable ? `${currentTable}${comanda ? " · " + comanda : ""}` : "Cardápio digital"}</p>
-          </div>
-          {!modoExterno && mesa && (
-            <div className="flex shrink-0 items-center gap-1.5">
-              {[["garcom", CkIconSino, "Garçom", "Chamar garçom"], ["ajuda", CkIconAjuda, "Ajuda", "Pedir ajuda"], ["limpeza", CkIconLimpeza, "Limpeza", "Solicitar limpeza"]].map(([t, Icone, rotulo, aria]) => {
-                const emAndamento = chamando === t;
-                return (
-                  <button key={t} onClick={() => chamar(t, rotulo)} disabled={!!chamando} aria-busy={emAndamento} aria-label={aria} title={aria}
-                    className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[var(--client-info)] shadow-[0_1px_4px_rgba(1,46,70,0.15)] transition active:scale-90 hover:bg-[var(--client-info-soft)] disabled:cursor-not-allowed disabled:opacity-60">
-                    {emAndamento ? <CkIconSpinner /> : <Icone width={18} height={18} />}
-                  </button>
-                );
-              })}
-              <button onClick={abrirQr} aria-label="Ver QR Code da mesa" title="Ver QR Code"
-                className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[var(--client-info)] shadow-[0_1px_4px_rgba(1,46,70,0.15)] transition active:scale-90 hover:bg-[var(--client-info-soft)]">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><line x1="14" y1="14" x2="14" y2="21"/><line x1="18" y1="14" x2="18" y2="18"/><line x1="21" y1="14" x2="21" y2="21"/></svg>
-              </button>
-            </div>
-          )}
-        </div>
-      </header>
-
-      {bloqueioHorario && (
-        <div className="mx-auto max-w-3xl bg-[var(--client-surface)] px-4 pt-3">
-          <div className="flex items-center justify-center gap-2 rounded-2xl border border-[var(--client-error-border)] bg-[var(--client-error-soft)] px-4 py-2.5 text-center text-sm font-semibold text-[var(--client-error)]">
-            <CkIconAlerta width={16} height={16} /> Fechado no momento — pedidos indisponíveis fora do horário de funcionamento.
-          </div>
-        </div>
-      )}
-
-        {/* Categorias — fazem parte do container sticky acima (grudam junto com
-            o cabeçalho). Selecionada em laranja SÓLIDO (preenchimento cheio,
-            não só o tom suave) para reforçar a predominância da cor da marca;
-            texto sempre petróleo sobre laranja. */}
-        <div ref={catBarRef} className="border-b border-[var(--client-border)] bg-[var(--client-surface)] shadow-[var(--client-shadow-sm)]">
-          <div ref={catScrollRef} className="pp-noscrollbar mx-auto flex max-w-3xl gap-1.5 overflow-x-auto px-3 py-2">
-          {cats.map((c) => { const ativo = catAtivaId === c.id;
-            return (
-              <button key={c.id} type="button" ref={(el) => (chipRefs.current[c.id] = el)} onClick={() => selecionarCategoria(c.id)}
-                aria-current={ativo ? "true" : undefined} aria-pressed={ativo}
-                className={`flex min-h-[34px] shrink-0 items-center rounded-full border px-3.5 text-xs font-bold transition duration-200 ${ativo ? "border-[var(--client-primary)] bg-[var(--client-primary)] text-[var(--client-info)] shadow-[0_2px_6px_rgba(243,133,37,0.35)]" : "border-[var(--client-border)] bg-[var(--client-surface)] text-[var(--client-text-secondary)] hover:bg-[var(--client-surface-secondary)]"}`}>
-                {c.nome}
-              </button>
-            );
-          })}
-          </div>
-        </div>
-      </div>
-
-      <main className="mx-auto max-w-3xl px-3">
-        {/* Sentinela do topo — "Todos" rola até aqui (scrollIntoView); quem rola
-            é #root, não a window. */}
+    <div ref={raizRef} data-theme="light" className="tema-claro-area min-h-screen w-full max-w-full overflow-x-clip bg-[var(--client-background)] text-[var(--client-text-primary)]" style={{ minHeight: "100dvh", paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}>
+      <div className="cx cx-menu">
+        {/* Sentinela do topo — quem rola é #root, não a window. */}
         <div ref={topoRef} aria-hidden="true" style={{ scrollMarginTop: 0 }} />
 
-        {/* Ofertas vigentes */}
-        {promosVigentes.length > 0 && (
-          <div className="mb-4">
-            <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-[var(--client-offer-hover)]"><CkIconTag width={13} height={13} /> Ofertas de hoje</p>
-            <div className="-mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1">
-              {promosVigentes.map((p) => {
-                const ehCombo = p.tipo === "combo";
-                const val = validadeOferta(p);
+        {/* Topo azul: identidade + status. No celular/tablet rola junto com a
+            página; no desktop fica fixo e leva a busca e o tipo de pedido. */}
+        <header ref={headerRef} className={`cx-topo ${acoesMesa ? "cx-topo--mesa" : ""}`}>
+          <span className="cx-topo-logo">
+            {loja.logoUrl ? <img src={loja.logoUrl} alt="" /> : <LogoPP size={36} />}
+          </span>
+          <div className="cx-topo-id">
+            <h1 className="cx-display cx-topo-nome">{loja.nome}</h1>
+            <p className="cx-topo-status">
+              <span className={`cx-ponto ${abertoAgora ? "" : "cx-ponto--off"}`} aria-hidden="true" />
+              <span>{textoStatus}{modoExterno && cfgExt.endereco ? <span className="cx-topo-end"> · {cfgExt.endereco}</span> : null}</span>
+            </p>
+          </div>
+          {ehDesktop && campoBusca}
+          {ehDesktop && tabsTipo}
+          {acoesMesa}
+          {!ehDesktop && modoExterno && (
+            <div className="cx-topo-acoes">
+              <button type="button" onClick={compartilhar} aria-label="Compartilhar cardápio" className="cx-topo-btn"><CkIconCompartilhar width={20} height={20} /></button>
+            </div>
+          )}
+        </header>
+
+        {ehDesktop ? (
+          (condicoes.length > 0 || (modoExterno && cfgExt.endereco)) && (
+            <div className="cx-faixa">
+              {condicoes.map((c) => <span key={c.longo}>{c.longo} <b>{c.valor}</b></span>)}
+              {modoExterno && cfgExt.endereco && <span className="cx-faixa-fim">{cfgExt.endereco}</span>}
+            </div>
+          )
+        ) : (
+          <section aria-label="Opções do pedido" className={`cx-pedido ${tabsTipo && condicoes.length > 0 ? "" : "cx-pedido--simples"}`}>
+            {tabsTipo}
+            {condicoes.length > 0 && (
+              <div className="cx-conds">
+                {condicoes.map((c) => (
+                  <div key={c.curto}><p className="cx-cond-rot">{c.curto}</p><p className="cx-cond-val">{c.valor}</p></div>
+                ))}
+              </div>
+            )}
+            {campoBusca}
+          </section>
+        )}
+
+        {bloqueioHorario && (
+          <div className="cx-aviso" role="status">
+            <CkIconCadeado width={22} height={22} style={{ flexShrink: 0 }} />
+            <div><b>Fechado no momento</b>{mensagemCanalIndisponivel(disp, modoExterno)}</div>
+          </div>
+        )}
+
+        {/* Categorias — a única faixa fixa ao rolar (celular e tablet). */}
+        {!ehDesktop && cats.length > 0 && (
+          <nav ref={catBarRef} aria-label="Categorias" className="cx-cats">
+            <div ref={catScrollRef} className="cx-cats-rolo cx-noscroll">
+              {cats.map((c) => { const ativo = catAtivaId === c.id;
                 return (
-                  <button key={p.id} type="button" onClick={() => clicarOferta(p)}
-                    className="group flex min-w-[200px] shrink-0 items-center gap-3 rounded-2xl border border-[var(--client-offer-border)] bg-[var(--client-offer-soft)] px-3.5 py-3 text-left shadow-[var(--client-shadow-sm)] transition active:scale-[0.97]">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[var(--client-offer-hover)]">{(() => { const Icone = iconeOferta(p); return <Icone width={17} height={17} />; })()}</span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-[var(--client-text-primary)]">{p.nome}</p>
-                      <p className="truncate text-xs font-semibold text-[var(--client-offer-hover)]">{promoResumoDesconto(p)}{ehCombo ? " · combo" : ""}</p>
-                      {val && <p className="flex items-center gap-1 truncate text-[10px] font-semibold text-[var(--client-text-secondary)]"><CkIconCalendario width={11} height={11} className="shrink-0" /> {val}</p>}
-                    </div>
-                    <span className="shrink-0 text-[var(--client-text-muted)] transition group-hover:translate-x-0.5">›</span>
-                  </button>
+                  <button key={c.id} type="button" ref={(el) => (chipRefs.current[c.id] = el)} onClick={() => selecionarCategoria(c.id)}
+                    aria-current={ativo ? "true" : undefined} aria-pressed={ativo} className={`cx-chip ${ativo ? "cx-on" : ""}`}>{c.nome}</button>
                 );
               })}
             </div>
-          </div>
+          </nav>
         )}
 
-        {/* Combos — pacotes com preço fechado (adiciona todos os produtos de uma vez) */}
-        {combosVigentes.length > 0 && (
-          <div ref={combosRef} className="mb-4 space-y-2 scroll-mt-28">
-            {combosVigentes.map((c) => (
-              <div key={c.promo.id} className="rounded-2xl border border-[var(--client-offer-border)] bg-[var(--client-offer-soft)] p-3.5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="flex items-center gap-1.5 text-sm font-semibold text-[var(--client-text-primary)]"><CkIconSacola width={15} height={15} className="shrink-0 text-[var(--client-offer-hover)]" /> {c.promo.nome} <span className="rounded-full bg-[var(--client-offer-hover)] px-1.5 py-0.5 text-[9px] font-semibold text-white">COMBO</span></p>
-                    {c.promo.descricao && <p className="mt-0.5 text-[11px] text-[var(--client-text-secondary)]">{c.promo.descricao}</p>}
-                    <p className="mt-1 text-[11px] text-[var(--client-text-secondary)]">{c.itens.map((i) => i.name).join(" + ")}</p>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    {c.precoCombo < c.somaOriginal && <p className="text-[11px] font-semibold text-[var(--client-text-muted)] line-through">{formatCurrency(c.somaOriginal)}</p>}
-                    <p className="text-lg font-semibold text-[var(--client-text-primary)]">{formatCurrency(c.precoCombo)}</p>
-                  </div>
+        <div className="cx-layout">
+          {/* Categorias laterais (desktop) — fixas ao rolar. */}
+          {ehDesktop && (
+            <nav aria-label="Categorias" className="cx-catnav cx-noscroll">
+              <p className="cx-catnav-titulo">CATEGORIAS</p>
+              {cats.map((c) => { const ativo = catAtivaId === c.id;
+                return (
+                  <button key={c.id} type="button" onClick={() => selecionarCategoria(c.id)} aria-current={ativo ? "true" : undefined} aria-pressed={ativo}
+                    className={`cx-cat ${ativo ? "cx-on" : ""}`}>{c.nome}<span>{qtdPorCategoria[c.id]}</span></button>
+                );
+              })}
+            </nav>
+          )}
+
+          <main className="cx-main">
+            {/* Ofertas + combos num só carrossel */}
+            {mostrarOfertas && (
+              <section ref={combosRef} aria-labelledby="cx-t-ofertas">
+                <h2 id="cx-t-ofertas" className="cx-display cx-titulo-sec"><CkIconTag width={18} height={18} /> Ofertas e combos de hoje</h2>
+                <div className="cx-ofertas cx-noscroll">
+                  {combosVigentes.map((c) => (
+                    <article key={c.promo.id} className="cx-oferta cx-oferta--combo">
+                      <div className="cx-oferta-corpo">
+                        <span className="cx-selo" style={{ letterSpacing: "0.04em" }}>COMBO</span>
+                        <p className="cx-oferta-nome">{c.promo.nome}</p>
+                        <p className="cx-oferta-desc">{c.promo.descricao || c.itens.map((i) => i.name).join(" + ")}</p>
+                      </div>
+                      <div className="cx-oferta-pe">
+                        <p className="cx-oferta-precos">
+                          {c.precoCombo < c.somaOriginal && <><span className="cx-preco-de">{formatCurrency(c.somaOriginal)}</span>{" "}</>}
+                          <span className="cx-preco-por">{formatCurrency(c.precoCombo)}</span>
+                        </p>
+                        <button type="button" className="cx-btn-add" onClick={() => adicionarCombo(c)} aria-label={`Adicionar ${c.promo.nome}`}>Adicionar</button>
+                      </div>
+                    </article>
+                  ))}
+                  {promosCartao.map((p) => {
+                    const validade = validadeOferta(p);
+                    const resumo = promoResumoDesconto(p);
+                    const texto = [p.descricao, validade && `Válido: ${validade}`].filter(Boolean).join(" · ");
+                    return (
+                      <button key={p.id} type="button" className="cx-oferta" onClick={() => clicarOferta(p)}>
+                        {resumo && <span className="cx-selo">{resumo}</span>}
+                        <span className="cx-oferta-nome">{p.nome}</span>
+                        {texto && <span className="cx-oferta-desc">{texto}</span>}
+                      </button>
+                    );
+                  })}
                 </div>
-                <button onClick={() => adicionarCombo(c)} className="mt-2.5 w-full min-h-[44px] rounded-xl bg-[var(--client-offer-hover)] py-2.5 text-sm font-semibold text-white transition active:scale-95 hover:bg-[var(--client-offer)]">+ Adicionar combo</button>
-              </div>
+              </section>
+            )}
+
+            {/* Destaques da casa — também é a primeira "categoria" da navegação. */}
+            {!termoBusca && destaquesCasa.length > 0 && (
+              <section ref={(el) => (secRefs.current[CATEGORIA_DESTAQUES] = el)} data-cat-id={CATEGORIA_DESTAQUES} aria-labelledby="cx-t-destaques" style={{ scrollMarginTop: margemRolagem }}>
+                <h2 id="cx-t-destaques" className="cx-display cx-titulo-sec">Destaques da casa</h2>
+                <div className="cx-destaques cx-noscroll">
+                  {destaquesCasa.map((item) => {
+                    const promo = promoDoProduto(item);
+                    const abrir = () => abrirProduto(item, promo);
+                    return (
+                      <article key={item.id} className="cx-destaque">
+                        <div className="cx-destaque-media">
+                          <button type="button" className="cx-destaque-foto" onClick={abrir} aria-label={`Ver ${item.name}`}>
+                            <img src={item.imageUrl || fallbackImage} alt="" loading="lazy" decoding="async"
+                              onError={(e) => { if (e.currentTarget.src !== fallbackImage) e.currentTarget.src = fallbackImage; }} />
+                          </button>
+                          <span className="cx-selo">{item.featuredLabel || "Destaque"}</span>
+                          <button type="button" className="cx-add" onClick={abrir} aria-label={`Adicionar ${item.name}`}><CkIconMais width={16} height={16} /></button>
+                        </div>
+                        <p className="cx-destaque-nome">{item.name}</p>
+                        <p className="cx-destaque-preco">{formatCurrency(promo ? promo.preco : item.price)}</p>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {/* Cardápio agrupado por categoria — cada seção é âncora do clique e
+                da sincronização de rolagem. */}
+            {gruposVisiveis.length === 0 && (
+              <p className="cx-vazio">{termoBusca ? `Nenhum item encontrado para “${busca.trim()}”.` : "Nenhum produto disponível."}</p>
+            )}
+            {gruposVisiveis.map((g) => (
+              <section key={g.id} ref={(el) => (secRefs.current[g.id] = el)} id={`cat-${g.id}`} data-cat-id={g.id} className="cx-cat-sec" style={{ scrollMarginTop: margemRolagem }}>
+                <div className="cx-cat-cab">
+                  <h2 className="cx-display cx-cat-nome">{g.nome}</h2>
+                  <span className="cx-cat-qtd">{g.produtos.length} {g.produtos.length === 1 ? "item" : "itens"}</span>
+                </div>
+                <div className="cx-lista">{g.produtos.map(renderProduto)}</div>
+              </section>
             ))}
-          </div>
-        )}
+          </main>
 
-        {/* Cardápio dividido por grupo — cada seção é âncora do clique e da
-            sincronização de rolagem (todas ficam visíveis ao mesmo tempo). */}
-        <div className="pb-6">
-          {grupos.length === 0 && <p className="py-10 text-center text-sm text-[var(--client-text-secondary)]">Nenhum produto disponível.</p>}
-          {grupos.map((g) => (
-            <section key={g.id} ref={(el) => (secRefs.current[g.id] = el)} id={`cat-${g.id}`} data-cat-id={g.id} style={{ scrollMarginTop: headerH + catBarH + 8 }}>
-              <div className="sticky z-10 -mx-3 mb-2 mt-0.5 flex items-center gap-1.5 bg-[var(--client-surface)]/95 px-3 py-1 backdrop-blur" style={{ top: headerH + catBarH }}>
-                <span className="h-3.5 w-1 rounded-full bg-[var(--client-primary-hover)]" />
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--client-info)]">{g.nome}</h2>
-                <span className="text-[10px] font-semibold text-[var(--client-text-muted)]">{g.produtos.length} {g.produtos.length === 1 ? "item" : "itens"}</span>
-              </div>
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
-                {g.produtos.map(renderProduto)}
-              </div>
-            </section>
-          ))}
-        </div>
-      </main>
-
-
-      {/* Barra inferior fixa — resumo/Finalizar + Acompanhar/Carrinho.
-          OCULTA quando qualquer overlay está aberto (gaveta carrinho/conta,
-          modal de produto ou pesquisa): no iOS, um elemento position:fixed
-          bottom-0 flutua ACIMA do teclado, reaparecendo sobre a gaveta e
-          duplicando os botões ao focar um campo (ex.: comanda). Esconder na
-          raiz resolve em iOS, Android e desktop. */}
-      <div className={`fixed inset-x-0 bottom-0 z-40 border-t border-[var(--client-border)] bg-white shadow-[0_-6px_24px_rgba(45,52,54,0.10)] ${(aba || detalhe || survey) ? "hidden" : ""}`} style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
-        {/* Fidelidade — faixa de incentivo colada ao carrinho: pontos que a compra
-            rende + saldo atual do cliente (quando identificado). Estimula recompra. */}
-        {((cart.length > 0 && pontosGanharCart > 0) || saldoPontos > 0) && (
-          <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-x-1.5 border-b border-[var(--client-border)] bg-[var(--client-primary-soft)] px-3 py-1 text-[10px] font-semibold leading-4 text-[var(--client-primary-hover)]">
-            {cart.length > 0 && pontosGanharCart > 0 && (
-              <span className="inline-flex items-center gap-1"><CkIconEstrela width={12} height={12} className="shrink-0" /> Você ganhará <b>{pontosGanharCart.toLocaleString("pt-BR")} pontos</b> com esta compra</span>
-            )}
-            {saldoPontos > 0 && (
-              <span className="text-[var(--client-text-secondary)]">{cart.length > 0 && pontosGanharCart > 0 ? "· " : ""}Seu saldo: <b className="text-[var(--client-primary-hover)]">{saldoPontos.toLocaleString("pt-BR")} pts</b>{reaisEmPontosSaldo > 0 ? ` (≈ ${formatCurrency(reaisEmPontosSaldo)})` : ""}</span>
-            )}
-          </div>
-        )}
-        {/* Barra SÓLIDA full-width, colada na base (borda superior + sombra p/
-            cima). Antes era um card flutuante (rounded + margens px-3/pb-2), que
-            deixava o produto atrás VAZAR pelas laterais e por baixo. Agora ocupa
-            toda a largura e a base, cobrindo o fundo. Conteúdo em UMA linha:
-            carrinho + Acompanhar (ícone com contador de pedidos, petróleo) +
-            Finalizar (laranja). */}
-        <div className="mx-auto flex max-w-3xl items-center gap-1.5 px-3 pb-1 pt-2">
-            <button onClick={() => setAba("carrinho")} disabled={cart.length === 0} aria-label={cart.length > 0 ? "Ver carrinho" : "Carrinho vazio"}
-              className="flex min-w-0 flex-1 items-center gap-2 rounded-xl text-left disabled:cursor-default">
-              <span className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${cart.length > 0 ? "bg-[var(--client-primary-soft)] text-[var(--client-primary-hover)]" : "bg-[var(--client-surface-secondary)] text-[var(--client-text-muted)]"}`}>
-                <CkIconCarrinho width={18} height={18} />
-                {qtdCart > 0 && <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--client-primary-hover)] px-1 text-[10px] font-semibold text-[var(--client-info)]">{qtdCart}</span>}
-              </span>
-              <span className="min-w-0">
-                {cart.length > 0 ? (
-                  <><span className="block text-[13px] font-semibold leading-4 text-[var(--client-text-primary)]">Ver carrinho</span><span className="block truncate text-[11px] leading-4 text-[var(--client-text-secondary)]">{qtdCart} {qtdCart === 1 ? "item" : "itens"} · {formatCurrency(totalCart)}</span></>
-                ) : meusPedidos.length > 0 ? (
-                  // Com pedido ativo, o acompanhamento divide a barra: mensagem
-                  // concisa (1 linha) p/ caber sem cortar nem espremer o texto.
-                  <span className="block truncate text-sm font-semibold text-[var(--client-text-secondary)]">Carrinho vazio</span>
-                ) : (
-                  <><span className="block text-[13px] font-semibold leading-4 text-[var(--client-text-secondary)]">Seu carrinho está vazio</span><span className="block truncate text-[11px] leading-4 text-[var(--client-text-muted)]">Toque num produto para começar</span></>
+          {/* Carrinho fixo à direita (desktop) */}
+          {ehDesktop && (
+            <aside aria-label="Seu pedido" className="cx-aside cx-noscroll">
+              {pillPedido}
+              <div className="cx-seu-pedido">
+                <h2 className="cx-display cx-seu-pedido-titulo">Seu pedido</h2>
+                {cart.length === 0 ? (
+                  <p className="cx-aside-vazio">Seu carrinho está vazio. Escolha um produto para começar.</p>
+                ) : cart.map((i) => (
+                  <div key={i._uid} className="cx-item">
+                    <div className="cx-item-info">
+                      <p className="cx-item-nome">{i.name}</p>
+                      <p className="cx-item-det">{detalheDoItem(i)}</p>
+                    </div>
+                    <div className="cx-item-qtd">
+                      <button type="button" className="cx-qty" aria-label={`Diminuir ${i.name}`} onClick={() => alterarQtd(i, -1)}>−</button>
+                      <span>{i.quantity}</span>
+                      <button type="button" className="cx-qty" aria-label={`Aumentar ${i.name}`} disabled={!!i.comboId} onClick={() => alterarQtd(i, 1)}>+</button>
+                    </div>
+                  </div>
+                ))}
+                {cart.length > 0 && (
+                  <div className="cx-totais">
+                    <div><span>Subtotal</span><span>{formatCurrency(totalCart)}</span></div>
+                    {taxaServicoCart > 0 && <div><span>Taxa de serviço ({textoDoPercentual(taxaPct)}%)</span><span>{formatCurrency(taxaServicoCart)}</span></div>}
+                    <div className="cx-total"><span>Total</span><span>{formatCurrency(totalCart + taxaServicoCart)}</span></div>
+                  </div>
                 )}
-              </span>
-            </button>
-            {meusPedidos.length > 0 && (() => {
-              // Linha de processo AGRUPADA: um único mini-stepper que reflete a
-              // etapa MAIS AVANÇADA já alcançada por qualquer pedido (= o último
-              // status atualizado, já que o fluxo só avança), sempre atual. O
-              // detalhe por pedido abre ao tocar (aba "conta"). Rótulo curto +
-              // botão compacto p/ não espremer a mensagem do carrinho vazio.
-              const TOM_CLS = {
-                info:    "border-[var(--client-info-border)] bg-[var(--client-info-soft)] text-[var(--client-info)]",
-                warning: "border-[var(--client-warning-border)] bg-[var(--client-warning-soft)] text-[var(--client-warning)]",
-                success: "border-[var(--client-success-border)] bg-[var(--client-success-soft)] text-[var(--client-success)]",
-              };
-              const DOT_CLS = { info: "bg-[var(--client-info)]", warning: "bg-[var(--client-warning)]", success: "bg-[var(--client-success)]" };
-              const ORDEM = ["received", "preparing", "ready", "delivered"];
-              const CURTO = ["Recebido", "Em preparo", "Pronto", "Entregue"];
-              const stepIdx = Math.max(0, ...meusPedidos.map((o) => ORDEM.indexOf(o.status)));
-              const tom = stepIdx >= 2 ? "success" : stepIdx === 1 ? "warning" : "info";
-              return (
-                <button onClick={() => setAba("conta")} aria-label={`Acompanhar pedidos — ${CURTO[stepIdx]}`} title="Acompanhar pedidos"
-                  className={`relative flex h-12 shrink-0 items-center gap-2 rounded-2xl border px-3 transition active:scale-90 hover:brightness-95 ${TOM_CLS[tom]}`}>
-                  <CkIconRecibo width={20} height={20} className="shrink-0" />
-                  {cart.length === 0 && (
-                    <span className="min-w-0 leading-tight">
-                      <span className="block text-[10px] font-semibold uppercase tracking-wide opacity-70">Meu pedido</span>
-                      <span className="flex items-center gap-1.5">
-                        <span aria-hidden="true" className="flex shrink-0 gap-0.5">
-                          {[0, 1, 2, 3].map((i) => <span key={i} className={`h-1 w-2.5 rounded-full bg-current ${i <= stepIdx ? "" : "opacity-25"}`} />)}
-                        </span>
-                        <span className="whitespace-nowrap text-xs font-semibold">{CURTO[stepIdx]}</span>
-                      </span>
-                    </span>
-                  )}
-                  <span className={`absolute -right-1.5 -top-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full px-1 text-[11px] font-semibold text-white ${DOT_CLS[tom]}`}>{meusPedidos.length}</span>
-                </button>
-              );
-            })()}
-            {cart.length > 0 && (
-              <button onClick={() => setAba("carrinho")}
-                className="flex h-12 shrink-0 items-center gap-1 rounded-2xl btn-laranja bg-[var(--client-primary-hover)] px-5 text-sm font-bold text-[var(--client-info)] shadow-[0_2px_10px_rgba(243,133,37,0.4)] transition active:scale-95 hover:bg-[var(--client-primary)]">Finalizar&nbsp;›</button>
-            )}
+                {cart.length > 0 && pontosGanharCart > 0 && (
+                  <p className="cx-pontos">Você ganha {pontosGanharCart.toLocaleString("pt-BR")} pontos de fidelidade com este pedido</p>
+                )}
+                {saldoPontos > 0 && (
+                  <p className="cx-pontos">Seu saldo: {saldoPontos.toLocaleString("pt-BR")} pontos{reaisEmPontosSaldo > 0 ? ` (≈ ${formatCurrency(reaisEmPontosSaldo)})` : ""}</p>
+                )}
+                <button type="button" className="cx-cta" disabled={cart.length === 0} onClick={() => setAba("carrinho")}>Finalizar pedido</button>
+              </div>
+            </aside>
+          )}
         </div>
+
+        {/* Barra flutuante (celular e tablet) — OCULTA quando qualquer overlay
+            está aberto: no iOS, um position:fixed na base flutua acima do
+            teclado e reapareceria sobre a gaveta ao focar um campo. */}
+        {!ehDesktop && !overlayAberto && (pedidoRecente || cart.length > 0) && (
+          <div className="cx-barra">
+            {pillPedido}
+            {cart.length > 0 && (
+              <button type="button" className="cx-carrinho" onClick={() => setAba("carrinho")} aria-label={`Ver carrinho — ${qtdCart} ${qtdCart === 1 ? "item" : "itens"}, ${formatCurrency(totalCart)}`}>
+                <span className="cx-carrinho-ico"><CkIconCarrinho width={24} height={24} /><span className="cx-carrinho-qtd">{qtdCart}</span></span>
+                <span className="cx-carrinho-txt">Ver carrinho<span className="cx-carrinho-itens"> · {qtdCart} {qtdCart === 1 ? "item" : "itens"}</span></span>
+                <span className="cx-carrinho-total">{formatCurrency(totalCart)}</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Mensagem */}
       {msg && (
-        <div className={`fixed inset-x-0 z-[120] flex justify-center px-4`} style={{ bottom: "82px" }}>
+        <div className="fixed inset-x-0 z-[120] flex justify-center px-4" style={{ bottom: alturaAviso }}>
           <div role={msg.t === "error" ? "alert" : "status"} aria-live={msg.t === "error" ? "assertive" : "polite"} className={`rounded-2xl border px-4 py-2.5 text-sm font-semibold shadow-xl ${msg.t === "error" ? "border-[var(--client-error-border)] bg-[var(--client-error-soft)] text-[var(--client-error)]" : "border-[var(--client-success-border)] bg-[var(--client-success-soft)] text-[var(--client-success)]"}`}>{msg.m}</div>
         </div>
       )}

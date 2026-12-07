@@ -37,3 +37,18 @@ export const CkIconLimpeza  = (p) => (<svg {...ckIconBase} {...p}><path d="M12 3
 // Mesmo desenho do selo "Personalizável" sobre a imagem do produto — promovido
 // a componente para reuso também no aviso "Personalize do seu jeito!".
 export const CkIconAjustes  = (p) => (<svg {...ckIconBase} {...p}><line x1="4" y1="7" x2="20" y2="7" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="17" x2="20" y2="17" /><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none" /><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none" /><circle cx="8" cy="17" r="2" fill="currentColor" stroke="none" /></svg>);
+// ── Ícones do cardápio externo "Premium" (mesmo traço dos mockups aprovados) ──
+export const CkIconCompartilhar = (p) => (<svg {...ckIconBase} {...p}><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" /></svg>);
+export const CkIconBusca    = (p) => (<svg {...ckIconBase} {...p}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>);
+export const CkIconMais     = (p) => (<svg {...ckIconBase} strokeWidth={3} {...p}><path d="M12 5v14M5 12h14" /></svg>);
+export const CkIconMenos    = (p) => (<svg {...ckIconBase} strokeWidth={2.5} {...p}><path d="M6 12h12" /></svg>);
+export const CkIconVoltar   = (p) => (<svg {...ckIconBase} width={22} height={22} strokeWidth={2.2} {...p}><path d="M15 18l-6-6 6-6" /></svg>);
+export const CkIconFechar   = (p) => (<svg {...ckIconBase} strokeWidth={2.4} {...p}><path d="M6 6l12 12M18 6L6 18" /></svg>);
+export const CkIconCadeado  = (p) => (<svg {...ckIconBase} {...p}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 018 0v3" /></svg>);
+export const CkIconPresente = (p) => (<svg {...ckIconBase} {...p}><rect x="4" y="9" width="16" height="11" rx="1.5" /><path d="M12 9v11M3 9h18M12 9C10 5 7 5 7 7s5 2 5 2 5 0 5-2-3-2-5 2" /></svg>);
+export const CkIconPin      = (p) => (<svg {...ckIconBase} {...p}><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>);
+export const CkIconPessoa   = (p) => (<svg {...ckIconBase} {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0116 0" /></svg>);
+export const CkIconChat     = (p) => (<svg {...ckIconBase} {...p}><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z" /></svg>);
+export const CkIconEditar   = (p) => (<svg {...ckIconBase} {...p}><path d="M4 20h4L19 9l-4-4L4 16v4z" /></svg>);
+export const CkIconRepetir  = (p) => (<svg {...ckIconBase} {...p}><path d="M20 11a8 8 0 10-2.3 6.3M20 4v7h-7" /></svg>);
+export const CkIconQr       = (p) => (<svg {...ckIconBase} {...p}><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><path d="M14 14v7M18 14v4M21 14v7" /></svg>);

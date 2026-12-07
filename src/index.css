@@ -537,6 +537,68 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
   --client-shadow-floating: 0 18px 48px rgba(57, 40, 31, 0.14);
 }
 
+/* ══════════════════════════════════════════════════════════════
+   TOKENS DO CLIENTE — CARDÁPIO EXTERNO "PREMIUM" (escopo .cx)
+   Valores aprovados nos mockups do cardápio externo. Ficam no
+   escopo .cx (e não em :root) porque os --client-* de :root também
+   alimentam o tablet do salão, que mantém o visual próprio.
+   Aqui o botão principal é AZUL-MARINHO com texto BRANCO; o laranja
+   da marca não é fundo de botão — o acento é o cobre.
+   ══════════════════════════════════════════════════════════════ */
+.cx {
+  --client-primary: #012E46;
+  --client-primary-hover: #012E46;
+  --client-primary-active: #012E46;
+  --client-navy: #012E46;
+
+  --client-text-primary: #14202C;
+  --client-text-secondary: #596877;
+  --client-text-label: #3B4A5A;
+  --client-text-muted: #8FA1B3;
+
+  --client-background: #F4F7FA;
+  --client-surface: #FFFFFF;
+  --client-surface-secondary: #EAF0F5;
+  --client-search: #F1F4F8;
+
+  --client-border: #E1E7EE;
+  --client-border-strong: #CBD5DF;
+  --client-divider: #E8EDF2;
+
+  --client-copper: #B5561A;
+  --client-copper-text: #A9480A;
+  --client-topline: #C98B55;
+  --client-accent-light: #F6B37A;
+  --client-seal-border: #E8C3A0;
+  --client-promo-price: #B4560B;
+  --client-points-soft: #FCEFE1;
+
+  --client-on-navy: #FFFFFF;
+  --client-on-navy-2: #D3DEE6;
+  --client-on-navy-3: #B9C7D3;
+  --client-open: #5EE08F;
+
+  --client-success: #17824B;
+  --client-error: #B4234D;
+  --client-error-text: #901D3E;
+  --client-error-soft: #FBE7EE;
+  --client-error-border: #E8AEC1;
+  --client-preparing-text: #8A4A0F;
+  --client-preparing-soft: #FFF1D9;
+  --client-info-soft: #E8EDF0;
+  --client-info-border: #9BB4C0;
+
+  --client-focus: rgba(1, 46, 70, 0.28);
+  --client-shadow-cta: 0 8px 20px rgba(1, 46, 70, 0.22);
+  --client-shadow-card: 0 8px 24px rgba(1, 46, 70, 0.10);
+  --client-shadow-add: 0 2px 8px rgba(1, 46, 70, 0.18);
+  --client-shadow-bar: 0 10px 24px rgba(1, 46, 70, 0.30);
+  --client-shadow-footer: 0 -6px 20px rgba(1, 46, 70, 0.06);
+
+  --client-font-display: "Fraunces", Georgia, serif;
+  --client-font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
 /* Equivalentes propostos para modo escuro (NÃO ativado — este projeto
    ainda não tem um toggle de tema claro/escuro geral; ver
    docs/design-tokens.md). Documentado aqui para quando existir. */
