@@ -11,7 +11,11 @@ import { biometriaDisponivel, lerCredencialBiometrica, confirmarBiometria } from
 
 // Campos mais enxutos (elegantes) e com FOCO NEUTRO (sem borda/anel colorido) —
 // visual gourmet: no foco só um leve escurecer da borda + sombra neutra suave.
-const CAMPO_CLS = "box-border min-h-[48px] w-full rounded-xl border bg-[var(--login-surface)] py-3 pl-10 pr-4 text-[16px] text-[var(--login-text-primary)] caret-[var(--login-primary)] outline-none transition placeholder:text-[var(--login-text-secondary)]/60";
+// 14px (abaixo dos 15px do botão, que fica como destaque). O zoom automático
+// do iPhone ao focar não acontece porque a página usa maximum-scale=1.
+// Usuário em caixa alta com leve espaçamento entre letras (estilo crachá);
+// o texto de exemplo fica normal, leve e suave.
+const CAMPO_CLS = "box-border min-h-[46px] w-full rounded-xl border bg-[var(--login-surface)] py-2.5 pl-10 pr-4 text-[14px] font-medium tracking-[0.08em] text-[var(--login-text-primary)] caret-[var(--login-primary)] outline-none transition placeholder:font-normal placeholder:tracking-normal placeholder:text-[13.5px] placeholder:text-[var(--login-text-secondary)]/55";
 const FOCO_NEUTRO = "focus:border-[#012E46]/45 focus:shadow-[0_0_0_4px_rgba(1,46,70,0.08)]";
 
 // ════════════════════════════════════════════════════════════

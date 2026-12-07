@@ -921,6 +921,13 @@ html.pp-login-travada #root { height: 100%; }
 html.pp-login-travada .pp-login-shell { touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
 html.pp-login-travada .pp-login-main { -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 html.pp-login-travada .pp-login-main::-webkit-scrollbar { display: none; }
+/* Campos do login em 14px também no celular (exceção à regra global de 16px
+   mais abaixo): a tela de login fica travada sem zoom (maximum-scale=1 +
+   classe pp-login-travada), então o iPhone não amplia ao focar o campo. */
+html.pp-login-travada .pp-login-shell input#login-usuario,
+html.pp-login-travada .pp-login-shell input#login-senha {
+  font-size: 14px !important;
+}
 /* Celular baixo (ex.: 360×640) ou deitado: compacta para caber sem rolar —
    esconde o logo repetido e a frase de apoio, aperta os espaços. */
 @media (max-width: 767px) and (max-height: 760px) {

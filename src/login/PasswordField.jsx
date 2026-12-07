@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { IconLock, IconEyeOpen, IconEyeClosed } from "./icons";
 
-const FIELD_CLS = "box-border min-h-[48px] w-full rounded-xl border bg-[var(--login-surface)] py-3 pl-10 pr-12 text-[16px] text-[var(--login-text-primary)] caret-[var(--login-primary)] outline-none transition placeholder:text-[var(--login-text-secondary)]/60";
+// 14px como o campo de usuário; pontos da senha mais espaçados (acabamento).
+const FIELD_CLS = "box-border min-h-[46px] w-full rounded-xl border bg-[var(--login-surface)] py-2.5 pl-10 pr-12 text-[14px] font-medium tracking-[0.12em] text-[var(--login-text-primary)] caret-[var(--login-primary)] outline-none transition placeholder:font-normal placeholder:tracking-[0.12em] placeholder:text-[var(--login-text-secondary)]/55";
 
 // ════════════════════════════════════════════════════════════
 //  Campo de senha — label, ícone neutro, alternância mostrar/ocultar
