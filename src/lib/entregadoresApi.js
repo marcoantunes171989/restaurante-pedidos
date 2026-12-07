@@ -52,6 +52,21 @@ export async function confirmarEntrega(pedidoId, codigo) {
   return { ok: data?.ok === true, codigo: String(data?.codigo || ""), tentativasRestantes: data?.tentativasRestantes ?? null };
 }
 
+/** Tempo médio de entrega nos últimos N dias, no geral e por entregador (migration 295). */
+export async function relatorioEntregas(lojaId, dias) {
+  const { data, error } = await supabase.rpc("app_relatorio_entregas", { p_loja_id: lojaId ?? null, p_dias: dias });
+  if (error) throw error;
+  const r = data || {};
+  return { dias: r.dias ?? dias, resumo: r.resumo || {}, porEntregador: Array.isArray(r.porEntregador) ? r.porEntregador : [] };
+}
+
+/** Minutos em texto curto: 42 → "42 min", 135 → "2h15". */
+export function formatarMinutos(min) {
+  if (min == null || !Number.isFinite(Number(min))) return "—";
+  const m = Math.round(Number(min));
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}`;
+}
+
 /** Pedido de ENTREGA pronto (status "ready") pode ser despachado; despachado de novo troca o entregador. */
 export function podeDespachar(pedido) {
   return !!pedido && /^\s*Externo · Entrega/i.test(pedido.table || "") && pedido.status === "ready";
@@ -69,6 +84,7 @@ const MENSAGENS = {
   usuario_ja_vinculado: "Este usuário já está ligado a outro entregador.",
   sem_cadastro_de_entregador: "Seu usuário não está ligado a um entregador. Fale com a loja.",
   pedido_nao_encontrado: "Pedido não encontrado para você.",
+  loja_obrigatoria: "Escolha uma loja para ver o relatório.",
 };
 /** Mensagem em português para os erros das funções acima. */
 export function mensagemDeErroEntrega(erro) {

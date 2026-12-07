@@ -1804,9 +1804,15 @@ export async function rpcStatusMesa({ lojaId, mesaNumero, mesaId = null }) {
 // foram fechadas para anon pelas migrations de endurecimento ("permission denied for function"): só servem de reserva quando a nova ainda não
 // existe no banco (PGRST202/42883), para não quebrar ambientes onde a 195 ainda não foi aplicada.
 const funcaoAusente = (e) => !!e && (e.code === 'PGRST202' || e.code === '42883' || /could not find the function|does not exist/i.test(String(e.message || '')))
+// Só na visão do CLIENTE: entrega confirmada pelo entregador com o código (migration 292) já
+// aparece como "Entregue", mesmo antes de o caixa dar a baixa no pedido (que segue com o caixa).
+export function entregaConfirmadaParaCliente(p) {
+  if (!p?.entregueClienteEmISO || p.status === 'cancelled') return p
+  return { ...p, status: 'delivered' }
+}
 async function acompanharPedidos({ lojaId, telefone = null, comanda = null }, legado) {
   const { data, error } = await supabase.rpc('pub_acompanhar_pedidos', { p_loja_id: lojaId, p_telefone: telefone, p_comanda: comanda })
-  if (!error) return (Array.isArray(data) ? data : []).map(dbParaPedido)
+  if (!error) return (Array.isArray(data) ? data : []).map(dbParaPedido).map(entregaConfirmadaParaCliente)
   if (!funcaoAusente(error)) throw error
   return legado()
 }
@@ -3814,6 +3820,7 @@ function dbParaPedido(r) {
     // Despacho da entrega (migration 289): entregador, hora em que saiu e código de 4 dígitos.
     entregadorNome:   r.entregador_nome ?? null,
     saiuEntregaEmISO: r.saiu_entrega_em ?? null,
+    entregueClienteEmISO: r.entregue_cliente_em ?? null, // entregador confirmou com o código (migration 292)
     codigoEntrega:    r.codigo_entrega ?? null,
     taxaEntrega:   Number(r.taxa_entrega) || 0,  // taxa de entrega guardada no pedido (migration 291; sem a coluna = 0)
   }

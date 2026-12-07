@@ -158,6 +158,7 @@ function modoEntregaPedido(pedido, modoExterno) {
 // continua valendo para pedidos sem despacho.
 function pedidoEmRota(pedido, modo) {
   if (modo !== "entrega") return false;
+  if (pedido.entregueClienteEmISO) return false; // entregador já confirmou com o código (migration 292)
   if (pedido.status === "ready" && pedido.saiuEntregaEmISO) return true;
   return pedido.status === "delivered" && pedido.paymentStatus !== "paid";
 }

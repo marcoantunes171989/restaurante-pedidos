@@ -116,7 +116,9 @@ export default function CardapioMeusPedidos({
     const [titulo, frase] = tituloEFrase(aberto, modo, rotulo, emRota);
     const horaPronto = hora(aberto.prontoEmISO);
     const horaSaida = hora(aberto.saiuEntregaEmISO);
-    const [capTopo, horaTopo] = emRota && horaSaida ? ["Saiu às", horaSaida]
+    const horaEntregue = hora(aberto.entregueClienteEmISO);
+    const [capTopo, horaTopo] = horaEntregue ? ["Entregue às", horaEntregue]
+      : emRota && horaSaida ? ["Saiu às", horaSaida]
       : aberto.status === "ready" && horaPronto ? ["Pronto desde", horaPronto]
       : ["Pedido feito às", aberto.createdAt];
     return (
