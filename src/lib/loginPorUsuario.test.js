@@ -100,3 +100,20 @@ describe("migration 298 — contrato do login por usuário", () => {
     expect(resto.match(/'usuario', (v_row|u)\.usuario/g)).toHaveLength(2);
   });
 });
+
+describe("migration 299 — senha conferida no Supabase Auth (fonte oficial)", () => {
+  const sql = readFileSync(resolve(__dirname, "../../supabase/migrations/299_login_usuario_confere_no_auth.sql"), "utf8");
+  it("confere em auth.users.encrypted_password e não na cópia senha_hash", () => {
+    expect(sql).toMatch(/select a\.encrypted_password into v_hash\s+from auth\.users a/);
+    expect(sql).toMatch(/v_hash <> crypt\(p_senha, v_hash\)/);
+    expect(sql).not.toMatch(/senha_hash/);
+  });
+  it("só devolve o e-mail depois de conferir e mantém bloqueio e liberação para anon", () => {
+    expect(sql.indexOf("'email', lower(btrim(v_row.email))")).toBeGreaterThan(sql.indexOf("v_hash <> crypt(p_senha, v_hash)"));
+    expect(sql).toMatch(/v_erros >= 8/);
+    expect(sql).toMatch(/grant execute on function public\.pub_login_usuario\(bigint, text, text\) to anon, authenticated;/);
+  });
+  it("tem rollback terminado em ponto e vírgula", () => {
+    expect(sql).toMatch(/-- Rollback:\n-- select 1;\n/);
+  });
+});
