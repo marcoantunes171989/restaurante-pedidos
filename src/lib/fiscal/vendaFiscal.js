@@ -186,6 +186,11 @@ export function montarVendaFiscal({
         // pendenciasFiscais() só vê o resultado fiscal, não o item: aqui nomeia o produto, senão o aviso
         // ("Sem configuração fiscal") chega igual pra qualquer item e ninguém acha qual é sem abrir o código.
         pend.push(...pendenciasFiscais(fiscal).map((p) => `Item "${it?.name}": ${p}`));
+        // Prato pesado na balança (unidade "kg", 3 casas): a nota precisa sair em KG. Com o produto em UN (ou sem unidade,
+        // que vira UN), a nota diria "0,642 UN" a R$ 79,90 — quantidade e preço sem sentido. Para antes de gastar número.
+        if (String(it?.unidade || "").toLowerCase() === "kg" && fiscal?.unidadeComercial !== "KG") {
+          pend.push(`Item "${it?.name}": vendido por peso, mas a unidade da nota no cadastro do produto é ${fiscal?.unidadeComercial || "UN (vazia)"}. Mude para KG na aba Nota fiscal do produto.`);
+        }
       }
       if (brutoC <= 0) pend.push("Item com valor zero.");
       itens.push({

@@ -272,3 +272,34 @@ describe("pontos do programa de fidelidade = desconto incondicional rateado nos 
     expect(errado.apto).toBe(false); // 11 + 30 = 41 ≠ 44 cobrado
   });
 });
+
+describe("montarVendaFiscal — prato pesado na balança (kg)", () => {
+  const regras = { lojaFiscalRegras: [REGRA] };
+  const venda = (fiscal) => montarVendaFiscal({
+    pedidos: [{ id: "P1", lojaId: 7, status: "delivered", items: [{ productId: 20, name: "Refeição por kg", price: 79.9, quantity: 0.642, unidade: "kg" }] }],
+    produtos: [{ id: 20, name: "Refeição por kg", lojaId: 7, lojaFiscalRegraId: 50, ...(fiscal ? { fiscal } : {}) }],
+    ctxFiscal: regras, formas: FORMAS, mapaMeios: MAPA,
+    pagamento: { total: 51.3, troco: 0, detalhes: [{ forma: "PIX", valor: 51.3 }] },
+  });
+  it("produto em KG: apto, valor = kg × preço/kg arredondado no centavo", () => {
+    const v = venda({ unidadeComercial: "KG - Quilograma" });
+    expect(v.apto).toBe(true);
+    expect(v.itens[0]).toMatchObject({ quantidade: 0.642, valorUnitario: 79.9, valorBruto: 51.3 });
+    expect(v.itens[0].fiscal.unidadeComercial).toBe("KG");
+  });
+  it("produto em UN ou sem unidade: pendência (nunca nota \"0,642 UN\")", () => {
+    for (const fiscal of [{ unidadeComercial: "UN - Unidade" }, null]) {
+      const v = venda(fiscal);
+      expect(v.apto).toBe(false);
+      expect(v.itens[0].pendencias.join(" ")).toMatch(/vendido por peso.*KG/);
+    }
+  });
+  it("item comum (sem unidade kg) com produto em UN continua apto", () => {
+    const v = montarVendaFiscal({
+      pedidos: [{ id: "P1", lojaId: 7, status: "delivered", items: [{ productId: 10, name: "X-Burger", price: 30, quantity: 1 }] }],
+      produtos: PRODUTOS, ctxFiscal: regras, formas: FORMAS, mapaMeios: MAPA,
+      pagamento: { total: 30, troco: 0, detalhes: [{ forma: "PIX", valor: 30 }] },
+    });
+    expect(v.apto).toBe(true);
+  });
+});
