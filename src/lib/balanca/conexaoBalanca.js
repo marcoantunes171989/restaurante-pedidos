@@ -42,9 +42,14 @@ export function salvarConfigBalanca(lojaId, config) {
   return limpo;
 }
 
-/** A balança simulada só existe fora do site de produção. */
+/**
+ * A balança simulada só existe fora do site de produção.
+ * Produção = exatamente pedidoprime.com.br / www.pedidoprime.com.br. Achado testando em HML:
+ * a regra antiga ("termina em pedidoprime.com.br") escondia a simulação também em
+ * homologacao.pedidoprime.com.br, onde ela é justamente necessária.
+ */
 export function simulacaoPermitida(host = typeof window !== "undefined" ? window.location.hostname : "") {
-  return !/(^|\.)pedidoprime\.com\.br$/i.test(String(host || ""));
+  return !/^(www\.)?pedidoprime\.com\.br$/i.test(String(host || "").trim());
 }
 
 // ── Balança simulada ─────────────────────────────────────────────────────

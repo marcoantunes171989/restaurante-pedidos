@@ -753,6 +753,9 @@ export default function CashierPdv({
   const [pesagemPendente, setPesagemPendente] = useState(null);
   // Loja com comida por quilo (produto marcado "Vendido por peso"): mostra o "Pesar prato".
   const temProdutoPorPeso = useMemo(() => (products || []).some((p) => p.active !== false && produtoPorPeso(p)), [products]);
+  // "Lançar em" da pesagem: mesa/balcão + código da comanda (o operador confere com o cartão).
+  const comandasDaConta = (contaSel?.comandas || []).filter((c) => c && c !== contaSel?.mesa);
+  const tituloContaPesagem = [contaSel?.mesa || "Conta", comandasDaConta.length ? `comanda ${comandasDaConta.join(", ")}` : ""].filter(Boolean).join(" · ");
 
   // Chamados de mesa (migration 044) pendentes desta loja — base do estado
   // "chamando garçom" da seção 3.3 da V3. Tempo real quando o supabase
@@ -2959,7 +2962,7 @@ export default function CashierPdv({
         <PdvPesarPrato
           products={products}
           lojaId={lojaInfo?.id}
-          contaTitulo={contaSel.mesa || "Conta"}
+          contaTitulo={tituloContaPesagem}
           processando={acaoProcessando}
           onLancar={(produto, prato) => incluirProduto(produto, { pesagem: prato })}
           onFechar={() => setModal(null)}
@@ -2971,7 +2974,7 @@ export default function CashierPdv({
           products={products}
           produtoFixo={pesagemPendente.produto}
           lojaId={lojaInfo?.id}
-          contaTitulo={pesagemPendente.destino === "novaComanda" ? `Nova comanda ${pesagemPendente.comanda}` : (contaSel?.mesa || "Conta")}
+          contaTitulo={pesagemPendente.destino === "novaComanda" ? `Nova comanda ${pesagemPendente.comanda}` : tituloContaPesagem}
           processando={acaoProcessando}
           onLancar={(produto, prato) => (pesagemPendente.destino === "novaComanda"
             ? criarVendaAvulsa(produto, { comanda: pesagemPendente.comanda, pesagem: prato })

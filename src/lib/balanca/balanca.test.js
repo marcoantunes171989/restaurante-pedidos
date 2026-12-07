@@ -81,6 +81,8 @@ describe("leitura até estabilizar", () => {
     expect(simulacaoPermitida("www.pedidoprime.com.br")).toBe(false);
     expect(simulacaoPermitida("localhost")).toBe(true);
     expect(simulacaoPermitida("pedido-prime-homologacao.vercel.app")).toBe(true);
+    // achado em HML: o site de homologação também termina em pedidoprime.com.br
+    expect(simulacaoPermitida("homologacao.pedidoprime.com.br")).toBe(true);
   });
 });
 
