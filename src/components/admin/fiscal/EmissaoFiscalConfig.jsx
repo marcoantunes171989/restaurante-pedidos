@@ -39,7 +39,7 @@ const botao = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl
 const campo = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]";
 const rotulo = "mb-1 block text-[12px] font-semibold text-[var(--pp-text-body)]";
 const cartao = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
-const TOM = { ok: "text-[#1F7A3D]", vencendo: "text-[#B45309]", vencido: "text-[#C81E4A]", ausente: "text-[var(--pp-text-muted)]" };
+const TOM = { ok: "text-[#1F7A3D]", vencendo: "text-[var(--pp-laranja)]", vencido: "text-[#C81E4A]", ausente: "text-[var(--pp-text-muted)]" };
 
 function Aviso({ msg }) {
   if (!msg) return null;

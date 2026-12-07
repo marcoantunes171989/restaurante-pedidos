@@ -6,9 +6,10 @@ import { ArrowRight, AlertCircle, Check, Loader2, QrCode } from "lucide-react";
 //  (destaque) e Inter. Só aparência — nenhuma regra de login mora aqui.
 // ════════════════════════════════════════════════════════════
 
-// Laranja escurecido para TEXTO PEQUENO (eyebrow, "Trocar", "Esqueci…"):
-// o #F38525 puro não tem contraste AA sobre branco em 12–13px.
-export const LARANJA_TEXTO = "#B8590C";
+// Laranja dos textos pequenos (eyebrow, "Trocar", "Esqueci…"): o MESMO
+// laranja oficial #F38525 — padrão único de laranja no sistema (decisão de
+// 07/12/2026; não usar tons escurecidos/cobre).
+export const LARANJA_TEXTO = "#F38525";
 
 /** Barra de 2 etapas: "Etapa 1 de 2 · Empresa" ↔ "Empresa ✓ … Etapa 2 de 2 · Acesso". */
 export function ProgressoEtapas({ etapa = 1 }) {

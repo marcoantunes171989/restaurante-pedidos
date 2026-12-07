@@ -246,7 +246,7 @@ export default function DetalhesNotaFiscal({ nota, supabase, tentativas = [], on
         <div data-testid="painel-historico" className="mt-2">
           {hist.carregando && <p className="text-[12px] text-[var(--pp-text-muted)]">Carregando o histórico…</p>}
           {!hist.carregando && hist.erro && (
-            <p className={`text-[12px] ${hist.pendente ? "text-[#B45309]" : "text-[#C81E4A]"}`} data-testid="historico-erro">
+            <p className={`text-[12px] ${hist.pendente ? "text-[var(--pp-laranja)]" : "text-[#C81E4A]"}`} data-testid="historico-erro">
               {hist.erro}{hist.pendente ? " Peça para rodar o script no banco. Enquanto isso, a aba Detalhes já mostra a situação e o motivo atuais." : ""}
             </p>
           )}

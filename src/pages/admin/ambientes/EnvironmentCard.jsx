@@ -61,7 +61,7 @@ export default function EnvironmentCard({ env }) {
           {env.alerts.map((alert) => (
             <li
               key={alert.id}
-              className="flex items-start gap-2 rounded-xl border border-[#F9D8AE] bg-[#FFF7ED] px-3 py-2 text-[13px] leading-5 text-[#9A5B12]"
+              className="flex items-start gap-2 rounded-xl border border-[#F9D8AE] bg-[#FFF7ED] px-3 py-2 text-[13px] leading-5 text-[var(--pp-laranja)]"
             >
               <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="min-w-0">{alert.text}</span>

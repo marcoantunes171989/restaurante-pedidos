@@ -14,7 +14,7 @@ export const TONES = {
   positive: "border-[#B8DFC4] bg-[#F0FDF4] text-[#166534]",
   neutral: "border-[#D1D5DB] bg-[#F9FAFB] text-[#4B5563]",
   muted: "border-dashed border-[#D1D5DB] bg-white text-[#4B5563]",
-  attention: "border-[#F9D8AE] bg-[#FFF7ED] text-[#9A5B12]",
+  attention: "border-[#F9D8AE] bg-[#FFF7ED] text-[var(--pp-laranja)]",
   danger: "border-[#F3C1CE] bg-[#FDF0F3] text-[#9F1239]",
   brand: "border-[#AFC2CC] bg-[#F0F6F8] text-[#012E46]",
   // Estado ambíguo/que exige análise humana (PDB-I3-FE2): borda dupla e fundo

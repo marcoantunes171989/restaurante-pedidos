@@ -16,7 +16,7 @@ const rotulo = CAMPO_LABEL_CLS;
 const cartao = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 const ESTADO = {
   vigente: { texto: "Vigente", cls: "bg-[#E8F5EC] text-[#1F7A3D]" },
-  vencendo: { texto: "Vencendo", cls: "bg-[#FEF3E2] text-[#B45309]" },
+  vencendo: { texto: "Vencendo", cls: "bg-[#FEF3E2] text-[var(--pp-laranja)]" },
   vencida: { texto: "VENCIDA", cls: "bg-[#FDE8EE] text-[#C81E4A]" },
   sem_data: { texto: "Sem vigência", cls: "bg-[#F3F4F6] text-[#6B7280]" },
 };
@@ -111,7 +111,7 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
         {carregando && <p className="mt-3 text-[12px] text-[var(--pp-text-muted)]">Carregando…</p>}
         {erro && <p role="alert" className="mt-3 text-[12px] font-semibold text-[#C81E4A]">{erro}</p>}
         {!carregando && !erro && semTabelaDaLoja && (
-          <p role="alert" className="mt-3 rounded-xl bg-[#FEF3E2] px-3 py-2 text-[12px] font-semibold text-[#B45309]">
+          <p role="alert" className="mt-3 rounded-xl bg-[#FEF3E2] px-3 py-2 text-[12px] font-semibold text-[var(--pp-laranja)]">
             Não há tabela IBPT para {ufLoja}: as notas estão saindo sem o valor aproximado dos tributos.
           </p>
         )}
@@ -194,7 +194,7 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
               </ul>
             )}
             {conferencia.avisos.length > 0 && (
-              <ul className="space-y-1 rounded-xl bg-[#FEF3E2] p-3 text-[12px] font-semibold text-[#B45309]">
+              <ul className="space-y-1 rounded-xl bg-[#FEF3E2] p-3 text-[12px] font-semibold text-[var(--pp-laranja)]">
                 {conferencia.avisos.map((a) => <li key={a}>⚠ {a}</li>)}
               </ul>
             )}

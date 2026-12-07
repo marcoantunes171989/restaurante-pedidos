@@ -100,7 +100,7 @@ export default function PdvConsultaPreco({ products = [], onFechar }) {
             <h2 className="text-lg font-black uppercase tracking-tight text-[var(--pp-text)] sm:text-xl">Consulta de preço</h2>
             <kbd className="rounded-md bg-[var(--pp-primary-text)] px-2 py-0.5 text-[11px] font-black text-white">F3</kbd>
           </div>
-          <span className="rounded-full border border-[#F38525] bg-white px-3 py-1 text-[11px] font-bold text-[#8A4B0D]">
+          <span className="rounded-full border border-[#F38525] bg-white px-3 py-1 text-[11px] font-bold text-[var(--pp-laranja)]">
             Só consulta · não entra na venda
           </span>
         </div>

@@ -220,7 +220,7 @@ export default function AtalhosCaixaAdmin({ lojaInfo }) {
       <TecladoVisual mapa={mapa} mapaCtrl={personalizadosCtrl} selecao={selecao} onEscolherTecla={escolherTecla} onEscolherLetraCtrl={escolherLetraCtrl} />
 
       {selecao && (
-        <div className="rounded-xl border px-4 py-3 text-sm font-semibold" style={{ borderColor: LARANJA, background: "#FFF7ED", color: "#8A4A10" }}>
+        <div className="rounded-xl border px-4 py-3 text-sm font-semibold" style={{ borderColor: LARANJA, background: "#FFF7ED", color: "#F38525" }}>
           Escolha a nova tecla no teclado acima para "{acaoSelecionadaLabel}" (ou clique nela de novo para cancelar).
         </div>
       )}

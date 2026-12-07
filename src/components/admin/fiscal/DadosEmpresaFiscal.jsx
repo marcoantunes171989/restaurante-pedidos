@@ -87,7 +87,7 @@ export default function DadosEmpresaFiscal({ supabase, lojaInfo, emitenteApi = n
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--pp-bg)]" aria-hidden="true">
           <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: barra }} />
         </div>
-        {!estado.emitente && <p className="mt-2 text-[12px] font-semibold text-[#B45309]">Esta empresa ainda não tem cadastro fiscal. Use “Editar dados fiscais” para começar.</p>}
+        {!estado.emitente && <p className="mt-2 text-[12px] font-semibold text-[var(--pp-laranja)]">Esta empresa ainda não tem cadastro fiscal. Use “Editar dados fiscais” para começar.</p>}
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -100,7 +100,7 @@ export default function DadosEmpresaFiscal({ supabase, lojaInfo, emitenteApi = n
                 <h3 className="flex items-center gap-2 text-[15px] font-bold text-[var(--pp-text)]">
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#012E46]/[0.06] text-[#012E46]" aria-hidden="true"><Icone size={16} /></span>
                   {s.titulo}
-                  {faltaNaSecao > 0 && <span className="rounded-full bg-[#FEF3E2] px-2 py-0.5 text-[11px] font-bold text-[#B45309]">{faltaNaSecao} faltando</span>}
+                  {faltaNaSecao > 0 && <span className="rounded-full bg-[#FEF3E2] px-2 py-0.5 text-[11px] font-bold text-[var(--pp-laranja)]">{faltaNaSecao} faltando</span>}
                 </h3>
                 {emitenteApi && <button type="button" className={botaoLeve} onClick={() => setEditando(s.aba)}><PencilLine size={13} aria-hidden="true" /> Editar</button>}
               </div>
@@ -110,8 +110,8 @@ export default function DadosEmpresaFiscal({ supabase, lojaInfo, emitenteApi = n
                     <dt className="text-[12px] font-semibold text-[var(--pp-text-muted)]">{c.rotulo}
                       {c.usos?.length > 0 && <span className="ml-1.5 inline-flex flex-wrap gap-1 align-middle">{c.usos.map((u) => <span key={u} className={`rounded px-1.5 py-px text-[9px] font-bold uppercase tracking-wide ${u === "Gerencial" ? "bg-[#E5E7EB] text-[#4B5563]" : "bg-[#012E46] text-white"}`}>{u}</span>)}</span>}
                     </dt>
-                    <dd className={`text-[13px] ${c.faltando ? "font-semibold text-[#B45309]" : c.valor === "Não informado" ? "text-[var(--pp-text-muted)]" : "font-semibold text-[var(--pp-text)]"}`}>{c.faltando ? "Falta preencher" : c.valor}</dd>
-                    {c.aviso && <p role="alert" className="w-full text-[12px] font-semibold text-[#B45309]">⚠ {c.aviso}</p>}
+                    <dd className={`text-[13px] ${c.faltando ? "font-semibold text-[var(--pp-laranja)]" : c.valor === "Não informado" ? "text-[var(--pp-text-muted)]" : "font-semibold text-[var(--pp-text)]"}`}>{c.faltando ? "Falta preencher" : c.valor}</dd>
+                    {c.aviso && <p role="alert" className="w-full text-[12px] font-semibold text-[var(--pp-laranja)]">⚠ {c.aviso}</p>}
                   </div>
                 ))}
               </dl>

@@ -18,7 +18,7 @@ import { indicadoresNotas, alertaIbpt, destinoDoPasso, destinoDoAlerta, statusGe
 
 const TOM_STATUS = {
   ok: "border-[#1F7A3D]/30 bg-[#EAF6EE] text-[#1F7A3D]",
-  alerta: "border-[#F8D9A8] bg-[#FEF3E2] text-[#B45309]",
+  alerta: "border-[#F8D9A8] bg-[#FEF3E2] text-[var(--pp-laranja)]",
   erro: "border-[#F5C2CD] bg-[#FDECEF] text-[#C81E4A]",
   neutro: "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]",
 };
@@ -27,8 +27,8 @@ const botaoLeve = "inline-flex min-h-9 items-center justify-center gap-1.5 round
 const brl = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 function Indicador({ valor, rotulo, tom, Icone }) {
-  const cor = tom === "erro" ? "text-[#C81E4A]" : tom === "alerta" ? "text-[#B45309]" : "text-[var(--pp-text)]";
-  const fundoIcone = tom === "erro" ? "bg-[#FDECEF] text-[#C81E4A]" : tom === "alerta" ? "bg-[#FEF3E2] text-[#B45309]" : "bg-[#012E46]/[0.06] text-[#012E46]";
+  const cor = tom === "erro" ? "text-[#C81E4A]" : tom === "alerta" ? "text-[var(--pp-laranja)]" : "text-[var(--pp-text)]";
+  const fundoIcone = tom === "erro" ? "bg-[#FDECEF] text-[#C81E4A]" : tom === "alerta" ? "bg-[#FEF3E2] text-[var(--pp-laranja)]" : "bg-[#012E46]/[0.06] text-[#012E46]";
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3">
       <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${fundoIcone}`} aria-hidden="true"><Icone size={17} /></span>

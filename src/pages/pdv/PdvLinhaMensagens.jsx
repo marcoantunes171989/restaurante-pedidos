@@ -17,7 +17,7 @@ export default function PdvLinhaMensagens({ frase, alertas = [] }) {
         </p>
       )}
       {alertas.filter(Boolean).map((texto, i) => (
-        <span key={i} data-testid="linha-mensagens-alerta" className="shrink-0 font-black text-[#9A4A0B]">
+        <span key={i} data-testid="linha-mensagens-alerta" className="shrink-0 font-black text-[var(--pp-laranja)]">
           ⚠ {texto}
         </span>
       ))}

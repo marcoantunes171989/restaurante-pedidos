@@ -33,7 +33,7 @@ function HistoryEntry({ entry, podeAvaliar, onDetalhes, onAvaliar }) {
         </div>
 
         {entry.rollbackOf && (
-          <p className="mt-2 flex items-start gap-1.5 text-[13px] font-semibold leading-5 text-[#9A5B12]" data-testid="rollback-relation">
+          <p className="mt-2 flex items-start gap-1.5 text-[13px] font-semibold leading-5 text-[var(--pp-laranja)]" data-testid="rollback-relation">
             <CornerDownRight className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             {entry.rollbackOf.label}
           </p>

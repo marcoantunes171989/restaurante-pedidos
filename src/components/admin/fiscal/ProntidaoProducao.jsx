@@ -22,7 +22,7 @@ export default function ProntidaoProducao({ resultado }) {
       <ul className="mt-2 divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
         {itens.map((i) => (
           <li key={i.id} className="flex gap-2 px-3 py-2" data-testid={`prontidao-${i.id}`} data-ok={i.ok ? "true" : "false"}>
-            <span aria-hidden="true" className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[12px] font-black text-white ${i.ok ? "bg-[#1F7A3D]" : i.bloqueia ? "bg-[#C81E4A]" : "bg-[#B45309]"}`}>{i.ok ? "✓" : i.bloqueia ? "✕" : "!"}</span>
+            <span aria-hidden="true" className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[12px] font-black text-white ${i.ok ? "bg-[#1F7A3D]" : i.bloqueia ? "bg-[#C81E4A]" : "bg-[var(--pp-laranja)]"}`}>{i.ok ? "✓" : i.bloqueia ? "✕" : "!"}</span>
             <span className="min-w-0">
               <span className="block text-[13px] font-semibold text-[var(--pp-text)]">{i.rotulo}{!i.ok && !i.bloqueia ? " (aviso)" : ""}</span>
               {!i.ok && i.dica && <span className="block text-[12px] text-[var(--pp-text-body)]">{i.dica}</span>}

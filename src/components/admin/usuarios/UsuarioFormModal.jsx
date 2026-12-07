@@ -15,7 +15,7 @@ const LARANJA = "#F38525";
 const BORDA = "#D1D5DB";
 const VERDE = "#3F6420";
 const VERMELHO = "#C81E4A";
-const AMBAR = "#8A4A10";
+const AMBAR = "#F38525";
 
 const ICONES = { ShieldCheck, BadgeCheck, CircleDollarSign, ChefHat, Utensils, Monitor, User };
 function IconePerfil({ nome, className }) {

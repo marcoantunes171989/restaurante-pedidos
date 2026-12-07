@@ -174,7 +174,7 @@ export const MESA_STATUS_META = {
     border: "border-[#F38525]",
     card: "bg-[#FFEFE0]",
     texto: "text-[#012E46]",
-    chip: "bg-[#FDE7D3] text-[#9A4A0B]",
+    chip: "bg-[#FDE7D3] text-[var(--pp-laranja)]",
   },
 };
 

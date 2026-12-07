@@ -17,7 +17,7 @@ import { origemDoCliente } from "../../lib/origemClienteWhatsapp";
 
 const STATUS_PEDIDO = {
   received: ["Recebido", "bg-[rgba(1,46,70,0.08)] text-[#012E46]"], pendente: ["Recebido", "bg-[rgba(1,46,70,0.08)] text-[#012E46]"],
-  preparing: ["Em preparo", "bg-[rgba(243,133,37,0.15)] text-[#8A4A10]"], preparando: ["Em preparo", "bg-[rgba(243,133,37,0.15)] text-[#8A4A10]"],
+  preparing: ["Em preparo", "bg-[rgba(243,133,37,0.15)] text-[var(--pp-laranja)]"], preparando: ["Em preparo", "bg-[rgba(243,133,37,0.15)] text-[var(--pp-laranja)]"],
   ready: ["Pronto", "bg-[rgba(94,140,49,0.15)] text-[#3F6420]"], finalizado: ["Pronto", "bg-[rgba(94,140,49,0.15)] text-[#3F6420]"],
   delivered: ["Entregue", "bg-[rgba(94,140,49,0.15)] text-[#3F6420]"], entregue: ["Entregue", "bg-[rgba(94,140,49,0.15)] text-[#3F6420]"],
   cancelled: ["Cancelado", "bg-[rgba(200,30,74,0.1)] text-[#C81E4A]"], cancelado: ["Cancelado", "bg-[rgba(200,30,74,0.1)] text-[#C81E4A]"],
@@ -28,7 +28,7 @@ const FILTROS = [
   { id: "equipe", rotulo: "Precisam da equipe" },
   { id: "atendente", rotulo: "Com atendente" },
 ];
-const CORES_AVATAR = ["#012E46", "#5E8C31", "#8A4A10", "#3B5B7A", "#7A3B69", "#2F6F6A"];
+const CORES_AVATAR = ["#012E46", "#5E8C31", "#F38525", "#3B5B7A", "#7A3B69", "#2F6F6A"];
 
 const brl = (n) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const totalPedido = (p) => (p?.items || p?.itens || []).reduce((s, i) => s + (Number(i?.price) || 0) * (Number(i?.quantity) || 0), 0);
@@ -120,7 +120,7 @@ function situacaoCardapio(c) {
   const aberto = c?.link_aberto_em ? new Date(c.link_aberto_em) : null;
   const dt = (d) => d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   if (aberto && (!enviado || aberto >= enviado)) return { texto: `Abriu o cardápio em ${dt(aberto)}`, tom: "text-[#3F6420] bg-[rgba(94,140,49,0.1)]", icone: "👀" };
-  if (enviado) return { texto: `Recebeu o link em ${dt(enviado)} e ainda não abriu`, tom: "text-[#8A4A10] bg-[rgba(243,133,37,0.1)]", icone: "🔗" };
+  if (enviado) return { texto: `Recebeu o link em ${dt(enviado)} e ainda não abriu`, tom: "text-[var(--pp-laranja)] bg-[rgba(243,133,37,0.1)]", icone: "🔗" };
   return { texto: "Ainda não recebeu o link do cardápio", tom: "text-[var(--pp-text-muted)] bg-[rgba(1,46,70,0.05)]", icone: "📋" };
 }
 
@@ -203,7 +203,7 @@ function DadosCliente({ sel, pedidosCliente, ocupado, onEnviarStatus, onResolver
       <OrigemCliente origem={origem} />
       {sel.precisa_equipe && (
         <div className="rounded-2xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.08)] p-3">
-          <p className="text-xs font-semibold text-[#8A4A10]">⚠ Precisa da equipe</p>
+          <p className="text-xs font-semibold text-[var(--pp-laranja)]">⚠ Precisa da equipe</p>
           {sel.precisa_equipe_motivo && <p className="mt-0.5 text-xs leading-5 text-[var(--pp-text-body)]">{sel.precisa_equipe_motivo}</p>}
           <button type="button" className={`${btnClaro} mt-2 w-full`} disabled={!!ocupado} onClick={onResolver}>✓ Marcar como resolvido</button>
         </div>
@@ -467,7 +467,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
             <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5" role="tablist" aria-label="Filtrar conversas">
               {FILTROS.map((f) => (
                 <button key={f.id} type="button" role="tab" aria-selected={filtro === f.id} onClick={() => setFiltro(f.id)}
-                  className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-3 text-[11.5px] font-semibold transition lg:min-h-[32px] ${filtro === f.id ? "bg-[#012E46] text-white" : f.id === "equipe" && contagem.equipe > 0 ? "border border-[rgba(243,133,37,0.45)] bg-[rgba(243,133,37,0.1)] text-[#8A4A10]" : "border border-[var(--pp-border)] text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]"}`}>
+                  className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-3 text-[11.5px] font-semibold transition lg:min-h-[32px] ${filtro === f.id ? "bg-[#012E46] text-white" : f.id === "equipe" && contagem.equipe > 0 ? "border border-[rgba(243,133,37,0.45)] bg-[rgba(243,133,37,0.1)] text-[var(--pp-laranja)]" : "border border-[var(--pp-border)] text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]"}`}>
                   {f.rotulo}{contagem[f.id] > 0 ? ` (${contagem[f.id]})` : ""}
                 </button>
               ))}
@@ -498,8 +498,8 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
                       {c.nao_lidas > 0 && <span className="shrink-0 rounded-full bg-[#5E8C31] px-1.5 text-[10px] font-bold text-white">{c.nao_lidas}</span>}
                     </span>
                     <span className="mt-1 flex flex-wrap gap-1.5">
-                      <span className={`text-[10px] font-semibold ${atendenteAssumiu(c) ? "text-[#8A4A10]" : "text-[#3F6420]"}`}>{atendenteAssumiu(c) ? "👤 Atendente" : "🤖 Robô"}</span>
-                      {c.precisa_equipe && <span className="rounded-full bg-[rgba(243,133,37,0.15)] px-1.5 text-[10px] font-semibold text-[#8A4A10]">⚠ Precisa da equipe</span>}
+                      <span className={`text-[10px] font-semibold ${atendenteAssumiu(c) ? "text-[var(--pp-laranja)]" : "text-[#3F6420]"}`}>{atendenteAssumiu(c) ? "👤 Atendente" : "🤖 Robô"}</span>
+                      {c.precisa_equipe && <span className="rounded-full bg-[rgba(243,133,37,0.15)] px-1.5 text-[10px] font-semibold text-[var(--pp-laranja)]">⚠ Precisa da equipe</span>}
                     </span>
                   </span>
                 </button>
@@ -554,7 +554,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
 
               {sel?.precisa_equipe && (
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-2">
-                  <p className="min-w-0 flex-1 text-xs font-semibold text-[#8A4A10]">⚠ Precisa da equipe{sel.precisa_equipe_motivo ? `: ${sel.precisa_equipe_motivo}` : ""}</p>
+                  <p className="min-w-0 flex-1 text-xs font-semibold text-[var(--pp-laranja)]">⚠ Precisa da equipe{sel.precisa_equipe_motivo ? `: ${sel.precisa_equipe_motivo}` : ""}</p>
                   <button type="button" className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2 text-[11px] font-semibold text-[#012E46] underline lg:min-h-[32px]" disabled={!!ocupado} onClick={resolver}>Marcar como resolvido</button>
                 </div>
               )}

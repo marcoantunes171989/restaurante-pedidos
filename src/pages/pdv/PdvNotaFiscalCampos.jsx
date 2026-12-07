@@ -115,7 +115,7 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
           </label>
           {nfe && <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">Busca o cadastro completo (razão social e endereço) na Receita Federal.</p>}
           {cnpjEstado.erro && <p role="status" className="mt-1 text-xs font-semibold text-[#B42318]">{cnpjEstado.erro}</p>}
-          {cnpjEstado.aviso && <p role="status" className="mt-1 text-xs font-semibold text-[#B54708]">{cnpjEstado.aviso}</p>}
+          {cnpjEstado.aviso && <p role="status" className="mt-1 text-xs font-semibold text-[var(--pp-laranja)]">{cnpjEstado.aviso}</p>}
         </div>
       )}
       {entregaDisponivel && nfce && (
@@ -125,7 +125,7 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
         </label>
       )}
       {pedidoDeEntrega && entregaDisponivel && nfce && !valor.entrega && (
-        <p role="status" className="text-xs font-semibold text-[#B54708]">Pedido de entrega: marque a opção acima para a nota levar o endereço do cliente.</p>
+        <p role="status" className="text-xs font-semibold text-[var(--pp-laranja)]">Pedido de entrega: marque a opção acima para a nota levar o endereço do cliente.</p>
       )}
       {entregaDisponivel && nfce && !valor.entrega && pedidoComEndereco && (
         <p className="text-xs text-[var(--pp-text-body)]">Endereço informado no pedido: <b>{enderecoEmLinha(pedidoComEndereco.endereco)}</b>. Ao marcar, os campos já vêm preenchidos.</p>

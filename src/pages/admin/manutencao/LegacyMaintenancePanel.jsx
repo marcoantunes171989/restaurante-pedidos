@@ -112,7 +112,7 @@ function mensagemErroAcao(errorCode, httpStatus) {
 function StatusPill({ tom = "neutro", children }) {
   const estilos = {
     ok: "border-[#B8DFC4] bg-[#F0FDF4] text-[#166534]",
-    alerta: "border-[#F9D8AE] bg-[#FFF7ED] text-[#9A5B12]",
+    alerta: "border-[#F9D8AE] bg-[#FFF7ED] text-[var(--pp-laranja)]",
     erro: "border-[#F3C1CE] bg-[#FDF0F3] text-[#9F1239]",
     azul: "border-[#AFC2CC] bg-[#F0F6F8] text-[#012E46]",
     neutro: "border-[#D1D5DB] bg-[#F9FAFB] text-[#6B7280]",
@@ -227,7 +227,7 @@ function PhaseChip({ phase, atual }) {
       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold ${atual ? "" : "opacity-60"} ${
         {
           ok: "border-[#B8DFC4] bg-[#F0FDF4] text-[#166534]",
-          alerta: "border-[#F9D8AE] bg-[#FFF7ED] text-[#9A5B12]",
+          alerta: "border-[#F9D8AE] bg-[#FFF7ED] text-[var(--pp-laranja)]",
           erro: "border-[#F3C1CE] bg-[#FDF0F3] text-[#9F1239]",
           azul: "border-[#AFC2CC] bg-[#F0F6F8] text-[#012E46]",
           neutro: "border-[#D1D5DB] bg-[#F9FAFB] text-[#6B7280]",

@@ -54,7 +54,7 @@ export default function LoginBrandPanel({ eyebrowCelular, tituloCelular, sistema
         <Circulos />
         <div className="relative z-10">
           <Marca tamanho={38} />
-          {eyebrowCelular && <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.24em] text-[#F7A866]">{eyebrowCelular}</p>}
+          {eyebrowCelular && <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.24em] text-[var(--pp-laranja)]">{eyebrowCelular}</p>}
           {tituloCelular && <h1 className="mt-1.5 text-[1.7rem] font-extrabold leading-[1.12] tracking-[-0.03em]" style={{ color: "#FFFFFF" }}>{tituloCelular}</h1>}
         </div>
       </header>
@@ -76,7 +76,7 @@ export default function LoginBrandPanel({ eyebrowCelular, tituloCelular, sistema
           <Marca />
 
           <div className="my-auto max-w-[560px] py-8">
-            <p className="flex items-center gap-3 text-[12px] font-bold uppercase tracking-[0.26em] text-[#F7A866]">
+            <p className="flex items-center gap-3 text-[12px] font-bold uppercase tracking-[0.26em] text-[var(--pp-laranja)]">
               <span className="h-px w-8 bg-[#F38525]" aria-hidden="true" />
               {INSTITUCIONAL.selo}
             </p>
@@ -90,7 +90,7 @@ export default function LoginBrandPanel({ eyebrowCelular, tituloCelular, sistema
                 <li key={titulo} className="flex items-center gap-4 rounded-[14px] border px-4 py-3.5"
                   style={{ backgroundColor: "rgba(255,255,255,0.06)", borderColor: "rgba(255,255,255,0.10)" }}>
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px]"
-                    style={{ backgroundColor: "rgba(243,133,37,0.16)", color: "#F7A866" }}>
+                    style={{ backgroundColor: "rgba(243,133,37,0.16)", color: "#F38525" }}>
                     <Icone className="h-[18px] w-[18px]" aria-hidden="true" />
                   </span>
                   <span className="min-w-0">

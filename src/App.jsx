@@ -7028,14 +7028,14 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
     const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "lancamentos.csv"; a.click(); URL.revokeObjectURL(url);
   }
   const novoVazio = () => ({ descricao: "", tipo: modo === "receber" ? "receita" : "despesa", valor: "", data: hoje, vencimento: "", status: "pendente", categoria: "", formaPagamento: "" });
-  const badgeStatus = { pendente: "bg-[rgba(243,133,37,0.12)] text-[#8A4A10]", pago: "bg-[rgba(94,140,49,0.12)] text-[#3F6420]", cancelado: "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]" };
+  const badgeStatus = { pendente: "bg-[rgba(243,133,37,0.12)] text-[var(--pp-laranja)]", pago: "bg-[rgba(94,140,49,0.12)] text-[#3F6420]", cancelado: "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]" };
   const CARDS = [
     { l: "Vendas (pedidos)", v: formatCurrency(vendasPagas), c: "text-[#5E8C31]" },
     { l: "Receitas manuais", v: formatCurrency(receitasPagas), c: "text-[#5E8C31]" },
     { l: "Despesas (pago)", v: formatCurrency(despesasPagas), c: "text-[#C81E4A]" },
     { l: "Saldo", v: formatCurrency(saldo), c: saldo < 0 ? "text-[#C81E4A]" : "text-[var(--pp-text)]" },
-    { l: "A receber", v: formatCurrency(aReceber), c: "text-[#8A4A10]" },
-    { l: "A pagar", v: formatCurrency(aPagar), c: "text-[#8A4A10]" },
+    { l: "A receber", v: formatCurrency(aReceber), c: "text-[var(--pp-laranja)]" },
+    { l: "A pagar", v: formatCurrency(aPagar), c: "text-[var(--pp-laranja)]" },
   ];
 
   return (
@@ -8233,7 +8233,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
               if (linhas.length === 0) return <p className="rounded-2xl border border-dashed border-[var(--pp-border)] p-6 text-center text-[13px] text-[var(--pp-text-muted)]">Nenhum cliente encontrado com esse filtro.</p>;
               const SITUACAO_BADGE = {
                 ativo: "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]",
-                perto_limite: "border-[#F38525]/40 bg-[#F38525]/10 text-[#8A4A10]",
+                perto_limite: "border-[#F38525]/40 bg-[#F38525]/10 text-[var(--pp-laranja)]",
                 bloqueado: "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]",
               };
               const SITUACAO_LABEL = { ativo: "Ativo", perto_limite: "Perto do limite", bloqueado: "Bloqueado" };
@@ -8348,7 +8348,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
         ).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
         const mesAtualLabel = mesAtualNome.replace(/^./, (c) => c.toUpperCase());
         const statusBadge = (t) => {
-          if (tituloEstaAberto(t)) return <span className="inline-flex rounded-full bg-[#F38525]/15 px-2 py-0.5 text-[11px] font-semibold text-[#8A4A10]">Em aberto</span>;
+          if (tituloEstaAberto(t)) return <span className="inline-flex rounded-full bg-[#F38525]/15 px-2 py-0.5 text-[11px] font-semibold text-[var(--pp-laranja)]">Em aberto</span>;
           const f = loteDoTitulo(t);
           const rotulo = f?.status === "cancelado" ? "Cancelado" : f?.status === "pago" ? "Pago" : "Faturado";
           const cor = f?.status === "cancelado" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700";
@@ -8539,7 +8539,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
           <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
             <h3 className="page-title mb-3 text-lg font-semibold uppercase tracking-tight text-[var(--pp-text)]">Títulos em aberto</h3>
             {filtroCliente && (
-              <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-[#F38525]/10 px-3 py-2 text-[12px] font-semibold text-[#8A4A10]">
+              <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-[#F38525]/10 px-3 py-2 text-[12px] font-semibold text-[var(--pp-laranja)]">
                 Filtrado por {nomeCliente(Number(filtroCliente))}
                 <button type="button" onClick={() => setFiltroCliente("")} className="underline hover:no-underline">limpar</button>
               </div>
@@ -10823,7 +10823,7 @@ function corTextoContraste(hex) {
 // vermelho — vermelho reservado ao caso realmente crítico: estoque zerado).
 const INSIGHT_TONS_VENDAS = {
   success: { Icone: TrendingUp, bg: "bg-[#2F9E52]/10 text-[#1F7A3D]" },
-  warning: { Icone: AlertTriangle, bg: "bg-[#F38525]/10 text-[#9A4D0B]" },
+  warning: { Icone: AlertTriangle, bg: "bg-[#F38525]/10 text-[var(--pp-laranja)]" },
   info:    { Icone: Star, bg: "bg-[#012E46]/10 text-[#012E46]" },
   violet:  { Icone: Star, bg: "bg-[#012E46]/10 text-[#012E46]" },
   danger:  { Icone: AlertTriangle, bg: "bg-[#C81E4A]/10 text-[#C81E4A]" },
@@ -14177,7 +14177,7 @@ function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedidos = []
                   <li key={m.key} className="min-w-0">
                     <div className="mb-1 flex items-baseline justify-between gap-2">
                       <span className="min-w-0 text-[13px] font-semibold text-[var(--pp-text)]">{m.label}</span>
-                      <span className="shrink-0 text-[13px] font-semibold tabular-nums" style={{ color: melhor ? "#8A4A10" : "#012E46" }}>{m.media.toFixed(1).replace(".", ",")} · {classe.label}</span>
+                      <span className="shrink-0 text-[13px] font-semibold tabular-nums" style={{ color: melhor ? "#F38525" : "#012E46" }}>{m.media.toFixed(1).replace(".", ",")} · {classe.label}</span>
                     </div>
                     <div className="flex h-5 gap-0.5 overflow-hidden rounded-md bg-[#F1F4F6]">
                       {m.dist.map((c, i) => c > 0 && (
@@ -14274,7 +14274,7 @@ function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedidos = []
 // ════════════════════════════════════════════════════════════
 const SELO_LICENCA = {
   ok: "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]",
-  alerta: "border-[#F38525]/40 bg-[#F38525]/10 text-[#8A4A10]",
+  alerta: "border-[#F38525]/40 bg-[#F38525]/10 text-[var(--pp-laranja)]",
   erro: "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]",
   neutro: "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]",
 };
@@ -14557,7 +14557,7 @@ function NomearDispositivoModal({ lojas = [], onSalvar }) {
 
 const SELO_VERSAO = {
   ok: "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]",
-  alerta: "border-[#F38525]/40 bg-[#F38525]/10 text-[#8A4A10]",
+  alerta: "border-[#F38525]/40 bg-[#F38525]/10 text-[var(--pp-laranja)]",
 };
 function SeloVersao({ tipo = "ok", mono = false, children }) {
   return <span className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold ${mono ? "font-mono" : ""} ${SELO_VERSAO[tipo]}`}>{children}</span>;
@@ -14840,7 +14840,7 @@ function CrmAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompens
   const segmentosDoCliente = (c) => {
     const tags = [];
     if (c.qtd === 0) return [{ t: "Sem pedidos", cls: "border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] text-[var(--pp-text-muted)]" }];
-    if (ehVip(c)) tags.push({ t: "⭐ VIP", cls: "border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.12)] text-[#8A4A10]", key: "vip" });
+    if (ehVip(c)) tags.push({ t: "⭐ VIP", cls: "border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.12)] text-[var(--pp-laranja)]", key: "vip" });
     if (ehInativo(c)) tags.push({ t: "💤 Inativo", cls: "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] text-[#C81E4A]", key: "inativo" });
     else if (ehRisco(c)) tags.push({ t: "⚠ Em risco", cls: "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] text-[#C81E4A]", key: "risco" });
     if (c.qtd >= 2 && !ehVip(c)) tags.push({ t: "🔁 Recorrente", cls: "border-[var(--pp-border)] bg-[rgba(1,46,70,0.06)] text-[#012E46]", key: "recorrente" });
@@ -14923,7 +14923,7 @@ function CrmAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompens
     ticketTop && { cat: "Ticket médio", cls: "border-[rgba(94,140,49,0.3)] text-[#3F6420]", txt: `${ticketTop.nome} tem um dos maiores tickets médios entre os recorrentes (${formatCurrency(ticketTop.ticket)}).` },
     inativos > 0 && { cat: "Retenção", cls: "border-[rgba(200,30,74,0.3)] text-[#C81E4A]", txt: `${inativos} cliente(s) sem comprar há mais de 30 dias — considere uma campanha de retorno.` },
     recorrentes > 0 && { cat: "Recorrência", cls: "border-[var(--pp-border)] text-[#012E46]", txt: `${recorrentes} cliente(s) com comportamento recorrente podem receber campanhas de fidelidade.` },
-    ticketGeral > 0 && { cat: "Oportunidade", cls: "border-[rgba(243,133,37,0.3)] text-[#8A4A10]", txt: `Ticket médio geral de ${formatCurrency(ticketGeral)} — aumente com combos, adicionais e ofertas personalizadas.` },
+    ticketGeral > 0 && { cat: "Oportunidade", cls: "border-[rgba(243,133,37,0.3)] text-[var(--pp-laranja)]", txt: `Ticket médio geral de ${formatCurrency(ticketGeral)} — aumente com combos, adicionais e ofertas personalizadas.` },
   ].filter(Boolean);
 
   const rotuloPeriodo = preset === "tudo" ? "todo o histórico" : (ROTULOS_PERIODO[preset] || rotuloPeriodoSelecionado(preset, dataIni, dataFim)).toLowerCase();
@@ -14997,7 +14997,7 @@ function CrmAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompens
             { t: "Faturamento",           v: formatCurrency(totalGeral),  ic: "💰", c: "text-[#5E8C31]" },
             { t: "Ticket médio",          v: formatCurrency(ticketGeral), ic: "🧾", c: "text-[var(--pp-text)]" },
             { t: "Recorrentes",           v: String(recorrentes),         ic: "🔁", c: "text-[var(--pp-text)]" },
-            { t: "VIP",                   v: String(vips),                ic: "⭐", c: "text-[#8A4A10]" },
+            { t: "VIP",                   v: String(vips),                ic: "⭐", c: "text-[var(--pp-laranja)]" },
             { t: "Inativos",              v: String(inativos),            ic: "💤", c: "text-[#C81E4A]" },
             { t: "Pontos distribuídos",   v: pontosDistribuidos.toLocaleString("pt-BR"), sub: "fidelidade (créditos)", ic: "⭐", c: "text-[var(--pp-text)]", small: true },
             { t: "Maior cliente",         v: maiorCliente && maiorCliente.total > 0 ? maiorCliente.nome : "—", sub: maiorCliente && maiorCliente.total > 0 ? `${formatCurrency(maiorCliente.total)} · ${maiorCliente.qtd} ped.` : "sem vendas", ic: "🏆", c: "text-[#5E8C31]", small: true },
@@ -15036,7 +15036,7 @@ function CrmAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompens
               { t: "Taxa de recorrência", v: `${taxaRecorrencia}%`, c: "text-[var(--pp-text)]" },
               { t: "Tempo médio entre pedidos", v: tempoMedioEntrePedidos != null ? `${tempoMedioEntrePedidos} dias` : "—", c: "text-[var(--pp-text)]" },
               { t: "Em risco", v: String(emRisco), c: "text-[#C81E4A]" },
-              { t: "Recuperáveis", v: String(recuperaveis), c: "text-[#8A4A10]" },
+              { t: "Recuperáveis", v: String(recuperaveis), c: "text-[var(--pp-laranja)]" },
             ].map((k) => (
               <div key={k.t} className="rounded-2xl border border-[var(--pp-border)] bg-white px-3 py-2.5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
                 <p className={`page-title text-xl font-semibold ${k.c}`}>{k.v}</p>
@@ -15164,7 +15164,7 @@ function CrmAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompens
                     <p className="text-sm font-semibold text-[var(--pp-text)]">{c.qtd} pedido(s)</p>
                     <p className="text-xs font-semibold text-[#3F6420]">{formatCurrency(c.total)}</p>
                   </div>
-                  {c.pontos > 0 && <span className="hidden shrink-0 rounded-full border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.12)] px-2.5 py-1 text-[11px] font-semibold text-[#8A4A10] sm:inline">⭐ {c.pontos} pts</span>}
+                  {c.pontos > 0 && <span className="hidden shrink-0 rounded-full border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.12)] px-2.5 py-1 text-[11px] font-semibold text-[var(--pp-laranja)] sm:inline">⭐ {c.pontos} pts</span>}
                   <span className={`shrink-0 text-[var(--pp-text-muted)] transition-transform ${exp ? "rotate-180" : ""}`}>▾</span>
                 </button>
                 {exp && (
@@ -15172,7 +15172,7 @@ function CrmAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompens
                     {/* Resumo do cliente */}
                     <div className="flex flex-wrap items-center gap-2">
                       {c.favorito && (
-                        <span className="rounded-full border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.12)] px-3 py-1 text-[11px] font-semibold text-[#8A4A10]">
+                        <span className="rounded-full border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.12)] px-3 py-1 text-[11px] font-semibold text-[var(--pp-laranja)]">
                           ❤️ Favorito: {c.favorito.nome} ({c.favorito.qtd}×)
                         </span>
                       )}
@@ -15196,7 +15196,7 @@ function CrmAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompens
                           <p>Horário: <b className="text-[var(--pp-text)]">{c.horario}</b> · Origem: <b className="text-[var(--pp-text)]">{c.canal}</b></p>
                         </div>
                         <div className="rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] p-3">
-                          <p className="text-[10px] font-semibold uppercase tracking-widest text-[#8A4A10]">💡 Ação sugerida</p>
+                          <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-laranja)]">💡 Ação sugerida</p>
                           <p className="mt-1 text-sm leading-5 text-[var(--pp-text-body)]">{acaoSugerida(c)}</p>
                         </div>
                       </div>
@@ -15216,7 +15216,7 @@ function CrmAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompens
                               {o.table ? ` • ${o.table}` : ""}{o.command ? ` • ${o.command}` : ""}
                             </span>
                             <span className="flex items-center gap-1.5">
-                              <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${o.paymentStatus === "paid" ? "bg-[rgba(94,140,49,0.15)] text-[#3F6420]" : "bg-[rgba(243,133,37,0.15)] text-[#8A4A10]"}`}>
+                              <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${o.paymentStatus === "paid" ? "bg-[rgba(94,140,49,0.15)] text-[#3F6420]" : "bg-[rgba(243,133,37,0.15)] text-[var(--pp-laranja)]"}`}>
                                 {o.paymentStatus === "paid" ? "✓ Pago" : "Em aberto"}
                               </span>
                               <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${statusMap[o.status]?.chip}`}>{STATUS_TABLET_LABEL[o.status] || statusMap[o.status]?.label}</span>
@@ -15261,7 +15261,7 @@ function ConfigCrmModal({ cfg, onSalvar, onFechar }) {
           <p className="text-sm text-[var(--pp-text-muted)]">Ajuste as regras que classificam os clientes. As mudanças refletem na segmentação, nos indicadores e nas campanhas.</p>
 
           <div className="rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] p-4">
-            <p className="text-sm font-semibold text-[#8A4A10]">⭐ Cliente VIP</p>
+            <p className="text-sm font-semibold text-[var(--pp-laranja)]">⭐ Cliente VIP</p>
             <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">É VIP quando atingir <b className="text-[var(--pp-text)]">qualquer</b> um dos critérios:</p>
             <div className="mt-3 grid grid-cols-2 gap-3">
               <label><span className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Nº de pedidos ≥</span>
@@ -15326,7 +15326,7 @@ function CampanhaModal({ clientes = [], rotuloSegmento = "Todos", onFechar }) {
         <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-5 py-4">
           <div>
             <h2 className="page-title text-lg font-semibold text-[var(--pp-text)]">✨ Criar campanha</h2>
-            <p className="text-xs text-[var(--pp-text-muted)]">Segmento: <b className="text-[#8A4A10]">{rotuloSegmento}</b> · {comTel.length} cliente(s) com WhatsApp</p>
+            <p className="text-xs text-[var(--pp-text-muted)]">Segmento: <b className="text-[var(--pp-laranja)]">{rotuloSegmento}</b> · {comTel.length} cliente(s) com WhatsApp</p>
           </div>
           <button onClick={onFechar} className="rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--pp-text)] hover:bg-[rgba(1,46,70,0.04)]">Fechar ✕</button>
         </div>
@@ -15574,7 +15574,7 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
         {/* Aviso conforme o modo (derivado do mesmo campo) */}
         {!ativo && (
           <div className="mt-3 rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-2.5">
-            <p className="text-xs font-semibold text-[#8A4A10]">⚠ Cardápio externo desativado</p>
+            <p className="text-xs font-semibold text-[var(--pp-laranja)]">⚠ Cardápio externo desativado</p>
             <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">O estabelecimento está configurado somente para atendimento interno. Altere para Externo ou Ambos para disponibilizar link e QR Code aos clientes.</p>
           </div>
         )}
@@ -15635,11 +15635,11 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
         <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Selecione as mesas cadastradas para gerar um QR por mesa. O cliente aponta a câmera, abre o cardápio já na mesa e pede pelo celular.</p>
 
         {!podeMesa ? (
-          <p className="mt-4 rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-2 text-xs font-semibold text-[#8A4A10]">
+          <p className="mt-4 rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-2 text-xs font-semibold text-[var(--pp-laranja)]">
             ⚠️ O QR Code por mesa está disponível nos modos Interno ou Ambos.
           </p>
         ) : mesasAtivas.length === 0 ? (
-          <p className="mt-4 rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-2 text-xs font-semibold text-[#8A4A10]">
+          <p className="mt-4 rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-2 text-xs font-semibold text-[var(--pp-laranja)]">
             Nenhuma mesa cadastrada. Cadastre em <b className="text-[var(--pp-text)]">Cadastros → Mesas</b> para gerar os QRs.
           </p>
         ) : (
@@ -15794,7 +15794,7 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
             </div>
             <button type="button" onClick={() => setEditarEmpresa(true)} className="shrink-0 rounded-xl bg-[#012E46] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0B4561]">✏️ Alterar horários</button>
           </div>
-          <p className={`rounded-2xl border px-3 py-2 text-xs font-semibold ${aval.aberto ? "border-[rgba(94,140,49,0.25)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" : "border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] text-[#8A4A10]"}`}>
+          <p className={`rounded-2xl border px-3 py-2 text-xs font-semibold ${aval.aberto ? "border-[rgba(94,140,49,0.25)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" : "border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] text-[var(--pp-laranja)]"}`}>
             {aval.aberto
               ? `✓ Aberto agora${aval.intervaloAtual ? ` — fecha às ${aval.intervaloAtual.fecha}` : ""}`
               : aval.proximaAbertura
@@ -16265,7 +16265,7 @@ function CategoriaAdmin({ categoriasDb, produtos, setores = [], impressoras = []
                   <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-[var(--pp-text-muted)]">
                     <span><b className="text-[var(--pp-text)]">{usos}</b> produto(s)</span>
                     <span>{c.setorId ? `Setor: ${nomeSetor(c.setorId) || c.setorId}` : "Sem setor definido"}</span>
-                    <span className={!c.impressoraId ? "font-semibold text-[#B45309]" : ""}>{c.impressoraId ? `Impressora: ${nomeImp(c.impressoraId) || c.impressoraId}` : "Sem impressora"}</span>
+                    <span className={!c.impressoraId ? "font-semibold text-[var(--pp-laranja)]" : ""}>{c.impressoraId ? `Impressora: ${nomeImp(c.impressoraId) || c.impressoraId}` : "Sem impressora"}</span>
                   </div>
                 </div>
                 <span className="shrink-0 text-[12px] font-semibold text-[#012E46]/70 transition group-hover:text-[#012E46]">Editar</span>
@@ -16305,7 +16305,7 @@ function CategoriaAdmin({ categoriasDb, produtos, setores = [], impressoras = []
             <span className="flex h-12 w-12 items-center justify-center mx-auto rounded-2xl bg-[rgba(200,30,74,0.1)] text-2xl text-[#C81E4A]">🚫</span>
             <h2 className="mt-3 text-[16px] font-bold text-[var(--pp-text)]">Não é possível excluir</h2>
             <p className="mt-2 text-[13px] text-[var(--pp-text-body)]">
-              A categoria <b className="text-[var(--pp-text)]">"{excluir.nome}"</b> tem <b className="text-[#B45309]">{contagem(excluir)} produto(s)</b> vinculado(s).
+              A categoria <b className="text-[var(--pp-text)]">"{excluir.nome}"</b> tem <b className="text-[var(--pp-laranja)]">{contagem(excluir)} produto(s)</b> vinculado(s).
               Mude a categoria desses produtos ou apenas <b className="text-[var(--pp-text)]">inative</b> a categoria em vez de excluir.
             </p>
             <button onClick={() => setExcluir(null)} className={`mt-6 w-full justify-center ${CAT_BTN}`}>Entendi</button>
@@ -16544,7 +16544,7 @@ function MeuPlanoAdmin({ planoAtual, assinaturaAtual, planos = [], planoModulos 
   const todos = Object.keys(MODULOS_LABEL);
   const liberados = permitidos ? todos.filter((s) => permitidos.includes(s)) : todos;
   const bloqueados = permitidos ? todos.filter((s) => !permitidos.includes(s)) : [];
-  const tomBadge = { ok: "text-[#5E8C31]", trial: "text-[#8A4A10]", alerta: "text-[#8A4A10]", erro: "text-[#C81E4A]", neutro: "text-[var(--pp-text-muted)]" }[st.tom] || "text-[var(--pp-text-muted)]";
+  const tomBadge = { ok: "text-[#5E8C31]", trial: "text-[var(--pp-laranja)]", alerta: "text-[var(--pp-laranja)]", erro: "text-[#C81E4A]", neutro: "text-[var(--pp-text-muted)]" }[st.tom] || "text-[var(--pp-text-muted)]";
   function falar(msg) { window.open(`https://wa.me/${PLANO_WHATS}?text=${encodeURIComponent(msg)}`, "_blank"); }
 
   // Edição (somente super admin)
@@ -16661,7 +16661,7 @@ function MeuPlanoAdmin({ planoAtual, assinaturaAtual, planos = [], planoModulos 
       {isSuperAdmin && (
         <div className="rounded-[2rem] border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.05)] p-6">
           <h3 className="page-title text-base font-semibold tracking-tight text-[var(--pp-text)]">Gerenciar assinatura (administrador geral)</h3>
-          <p className="mt-1 text-sm text-[var(--pp-text-muted)]">{lojaInfo ? <>Empresa em foco: <b className="text-[#8A4A10]">{lojaInfo.nome}</b></> : "Selecione a empresa em foco no menu lateral."}</p>
+          <p className="mt-1 text-sm text-[var(--pp-text-muted)]">{lojaInfo ? <>Empresa em foco: <b className="text-[var(--pp-laranja)]">{lojaInfo.nome}</b></> : "Selecione a empresa em foco no menu lateral."}</p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
               <span className={lbl}>Plano</span>
@@ -16679,7 +16679,7 @@ function MeuPlanoAdmin({ planoAtual, assinaturaAtual, planos = [], planoModulos 
             <div>
               <span className={lbl}>Fim do trial {form.status === "trial" && <span className="text-[#C81E4A]">*</span>}</span>
               <input type="date" disabled={form.status !== "trial"} value={form.dataTrialFim || ""} onChange={(e) => setForm({ ...form, dataTrialFim: e.target.value })} className={`${inp} ${form.status !== "trial" ? "cursor-not-allowed opacity-60" : ""}`} />
-              {diasFormTrial != null && <p className={`mt-1 text-[11px] font-semibold ${diasFormTrial < 0 ? "text-[#C81E4A]" : diasFormTrial <= 7 ? "text-[#8A4A10]" : "text-[#3F6420]"}`}>{diasFormTrial < 0 ? `Trial vencido há ${Math.abs(diasFormTrial)} dia(s) — acesso bloqueado` : `Faltam ${diasFormTrial} dia(s) para o vencimento`}</p>}
+              {diasFormTrial != null && <p className={`mt-1 text-[11px] font-semibold ${diasFormTrial < 0 ? "text-[#C81E4A]" : diasFormTrial <= 7 ? "text-[var(--pp-laranja)]" : "text-[#3F6420]"}`}>{diasFormTrial < 0 ? `Trial vencido há ${Math.abs(diasFormTrial)} dia(s) — acesso bloqueado` : `Faltam ${diasFormTrial} dia(s) para o vencimento`}</p>}
             </div>
             <div>
               <span className={lbl}>Vencimento {form.status === "active" && <span className="text-[#C81E4A]">*</span>}{form.status === "trial" && <span className="text-[10px] font-semibold text-[var(--pp-text-muted)]">(= fim do trial)</span>}</span>
@@ -16706,7 +16706,7 @@ function MeuPlanoAdmin({ planoAtual, assinaturaAtual, planos = [], planoModulos 
             <span className={lbl}>Observação {(form.status === "overdue" || form.status === "blocked") && <span className="text-[10px] font-semibold text-[var(--pp-text-muted)]">(motivo do bloqueio)</span>}</span>
             <textarea rows={2} value={form.observacoes || ""} onChange={(e) => setForm({ ...form, observacoes: e.target.value })} placeholder="Descreva o motivo do bloqueio / pagamento pendente (visível ao cliente na mensagem)." className={`${inp} resize-none`} />
           </div>
-          {form.status === "overdue" && <p className="mt-2 text-[11px] font-semibold text-[#8A4A10]">⏳ Ao salvar como "Em atraso", a empresa terá <b className="text-[var(--pp-text)]">7 dias</b> com aviso aos usuários; após esse prazo o acesso é bloqueado automaticamente.</p>}
+          {form.status === "overdue" && <p className="mt-2 text-[11px] font-semibold text-[var(--pp-laranja)]">⏳ Ao salvar como "Em atraso", a empresa terá <b className="text-[var(--pp-text)]">7 dias</b> com aviso aos usuários; após esse prazo o acesso é bloqueado automaticamente.</p>}
           {erroForm && <p className="mt-3 rounded-2xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-4 py-2.5 text-sm font-semibold text-[#C81E4A]">⚠ {erroForm}</p>}
           <div className="mt-4">
             <PrimeButton onClick={salvar}>Salvar assinatura</PrimeButton>
@@ -16746,7 +16746,7 @@ function MeuPlanoAdmin({ planoAtual, assinaturaAtual, planos = [], planoModulos 
               <tbody className="divide-y divide-[var(--pp-border)]">
                 {linhasGrade.length === 0 && <tr><td colSpan={8} className="px-4 py-8 text-center text-[var(--pp-text-muted)]">Nenhuma assinatura no período selecionado.</td></tr>}
                 {linhasGrade.map((a) => {
-                  const tom = a.status === "active" ? "text-[#3F6420]" : a.status === "trial" ? "text-[#8A4A10]" : a.status === "overdue" ? "text-[#8A4A10]" : "text-[#C81E4A]";
+                  const tom = a.status === "active" ? "text-[#3F6420]" : a.status === "trial" ? "text-[var(--pp-laranja)]" : a.status === "overdue" ? "text-[var(--pp-laranja)]" : "text-[#C81E4A]";
                   return (
                     <tr key={a.id} className="text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.03)]">
                       <td className="px-4 py-3 font-semibold text-[var(--pp-text)]">{nomeLojaDe(a.lojaId)}</td>
@@ -16980,7 +16980,7 @@ function CuponsAdmin({ cupons = [], cuponsErro = "", addCupom, editarCupom, togg
           <CampoCupom label="Horário final" tipo="time" valor={form.horaFim} onChange={(v) => setForm({ ...form, horaFim: v })} />
           <CampoCupom label="Descrição" valor={form.descricao} onChange={(v) => setForm({ ...form, descricao: v })} placeholder="Campanha Pedido Prime" />
         </div>
-        {percentualInvalido && <p className="mt-3 rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.12)] px-3 py-2 text-xs font-semibold text-[#8A4A10]">O percentual máximo permitido é 100%.</p>}
+        {percentualInvalido && <p className="mt-3 rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.12)] px-3 py-2 text-xs font-semibold text-[var(--pp-laranja)]">O percentual máximo permitido é 100%.</p>}
         {feedback && (
           <p
             role="status"
@@ -17036,7 +17036,7 @@ function CuponsAdmin({ cupons = [], cuponsErro = "", addCupom, editarCupom, togg
                     <p className="truncate font-semibold tracking-wide text-[#012E46]">{c.codigo}</p>
                     <p className="truncate text-xs text-[var(--pp-text-muted)]">{c.descricao || "Sem descrição"}</p>
                   </div>
-                  <span className="shrink-0 rounded-lg bg-[rgba(243,133,37,0.12)] px-2.5 py-1 text-xs font-semibold text-[#8A4A10]">
+                  <span className="shrink-0 rounded-lg bg-[rgba(243,133,37,0.12)] px-2.5 py-1 text-xs font-semibold text-[var(--pp-laranja)]">
                     {c.tipo === "valor" ? formatCurrency(c.valor) : `${c.valor}%`}
                   </span>
                 </div>
@@ -17199,7 +17199,7 @@ function PromocoesAdmin({ promocoes = [], produtos = [], categoriasDb = [], addP
                 </div>
                 <h3 className="page-title mt-3 text-base font-semibold tracking-tight text-[#012E46]">{p.nome}</h3>
                 <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                  <span className="rounded-lg bg-[#F38525]/10 px-2.5 py-1 text-sm font-semibold text-[#9A4B0C]">{promoResumoDesconto(p)}</span>
+                  <span className="rounded-lg bg-[#F38525]/10 px-2.5 py-1 text-sm font-semibold text-[var(--pp-laranja)]">{promoResumoDesconto(p)}</span>
                   {p.ativo && (vigente
                     ? <span className="text-[11px] font-semibold text-[#2F9E52]">● vigente agora</span>
                     : <span className="text-[11px] font-semibold text-[var(--pp-text-muted)]">fora de vigência</span>)}
@@ -17312,7 +17312,7 @@ function PromocaoModal({ promocao, produtos = [], categoriasDb = [], onSalvar, o
                 <button key={t.id} type="button" onClick={() => setF({ ...f, tipo: t.id })}
                   className={`rounded-xl border px-2 py-2.5 text-center transition ${f.tipo === t.id ? "border-[#F38525] bg-[#F38525]/10 shadow-sm" : "border-[var(--pp-border)] bg-white hover:bg-[rgba(1,46,70,0.04)]"}`}>
                   <p className="text-base leading-none">{t.icon}</p>
-                  <p className={`mt-1 text-[10px] font-semibold ${f.tipo === t.id ? "text-[#9A4B0C]" : "text-[var(--pp-text-muted)]"}`}>{t.label}</p>
+                  <p className={`mt-1 text-[10px] font-semibold ${f.tipo === t.id ? "text-[var(--pp-laranja)]" : "text-[var(--pp-text-muted)]"}`}>{t.label}</p>
                 </button>
               ))}
             </div>
@@ -17327,7 +17327,7 @@ function PromocaoModal({ promocao, produtos = [], categoriasDb = [], onSalvar, o
             </div>
           )}
           {beneficioInvalido && (f.tipo === "percentual" || f.tipo === "valor" || f.tipo === "combo") && (
-            <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#8A4A10]">
+            <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[var(--pp-laranja)]">
               {f.tipo === "percentual" ? "Informe um desconto entre 1% e 100%." : f.tipo === "combo" ? "Informe um preço de combo maior que zero." : "Informe um desconto maior que zero."}
             </p>
           )}
@@ -17349,7 +17349,7 @@ function PromocaoModal({ promocao, produtos = [], categoriasDb = [], onSalvar, o
             {f.produtoIds.length > 0 ? (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {f.produtoIds.map((id) => (
-                  <span key={id} className="inline-flex items-center gap-1.5 rounded-full border border-[#F38525]/30 bg-[#F38525]/10 px-3 py-1 text-xs font-semibold text-[#9A4B0C]">🍽️ {nomeProd(id)}
+                  <span key={id} className="inline-flex items-center gap-1.5 rounded-full border border-[#F38525]/30 bg-[#F38525]/10 px-3 py-1 text-xs font-semibold text-[var(--pp-laranja)]">🍽️ {nomeProd(id)}
                     <button type="button" onClick={() => removerProduto(id)} aria-label={`Remover ${nomeProd(id)}`} className="text-red-600 hover:text-red-700">✕</button></span>
                 ))}
                 <button type="button" onClick={() => setF({ ...f, produtoIds: [] })} className="rounded-full px-2 py-1 text-[11px] font-semibold text-[var(--pp-text-muted)] underline hover:text-[var(--pp-text)]">limpar</button>
@@ -17380,7 +17380,7 @@ function PromocaoModal({ promocao, produtos = [], categoriasDb = [], onSalvar, o
           <div className="flex flex-wrap gap-2">
             {[["mostrarCardapio", "📱 Exibir no cardápio externo"], ["mostrarTablet", "📲 Exibir no tablet"]].map(([k, t]) => (
               <button key={k} type="button" onClick={() => setF({ ...f, [k]: !f[k] })}
-                className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${f[k] ? "border-[#F38525]/50 bg-[#F38525]/10 text-[#9A4B0C]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}>
+                className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${f[k] ? "border-[#F38525]/50 bg-[#F38525]/10 text-[var(--pp-laranja)]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}>
                 <span className={`mr-1.5 ${f[k] ? "" : "opacity-40"}`}>{f[k] ? "✓" : "○"}</span>{t}
               </button>
             ))}
@@ -18089,11 +18089,11 @@ function FidelidadePainelCliente({ cliente, pontos, recompensas = [], lancarPont
   return (
     <div className="rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.05)] p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="flex items-center gap-1.5 text-sm font-semibold text-[#8A4A10]">⭐ {pontos} ponto(s)</span>
+        <span className="flex items-center gap-1.5 text-sm font-semibold text-[var(--pp-laranja)]">⭐ {pontos} ponto(s)</span>
         <div className="ml-auto flex items-center gap-1.5">
           <input inputMode="numeric" value={valor} onChange={(e) => setValor(e.target.value.replace(/\D/g, ""))} placeholder="qtd" className="w-16 rounded-lg border border-[var(--pp-border)] bg-white px-2 py-1.5 text-center text-xs text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
           <button onClick={() => { if (n > 0) { lancarPontos(cliente.id, n, "adjust", "Ajuste manual"); setValor(""); } }} className="rounded-lg border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] px-2.5 py-1.5 text-xs font-semibold text-[#3F6420] hover:bg-[rgba(94,140,49,0.2)]">+ Lançar</button>
-          <button onClick={() => { if (n > 0 && n <= pontos) { lancarPontos(cliente.id, -n, "redeem", "Resgate manual"); setValor(""); } }} disabled={n <= 0 || n > pontos} className="rounded-lg border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.1)] px-2.5 py-1.5 text-xs font-semibold text-[#8A4A10] hover:bg-[rgba(243,133,37,0.2)] disabled:opacity-40">− Resgatar</button>
+          <button onClick={() => { if (n > 0 && n <= pontos) { lancarPontos(cliente.id, -n, "redeem", "Resgate manual"); setValor(""); } }} disabled={n <= 0 || n > pontos} className="rounded-lg border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.1)] px-2.5 py-1.5 text-xs font-semibold text-[var(--pp-laranja)] hover:bg-[rgba(243,133,37,0.2)] disabled:opacity-40">− Resgatar</button>
         </div>
       </div>
       {recompensas.filter((r) => r.ativo !== false).length > 0 && (
@@ -18102,7 +18102,7 @@ function FidelidadePainelCliente({ cliente, pontos, recompensas = [], lancarPont
             const pode = pontos >= r.pontosNecessarios;
             return (
               <button key={r.id} disabled={!pode} onClick={() => lancarPontos(cliente.id, -r.pontosNecessarios, "redeem", `Resgate: ${r.nome}`, r.id)}
-                className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition ${pode ? "border-[rgba(243,133,37,0.5)] bg-[rgba(243,133,37,0.1)] text-[#8A4A10]" : "border-[var(--pp-border)] bg-[rgba(1,46,70,0.03)] text-[var(--pp-text-muted)]"}`}>
+                className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition ${pode ? "border-[rgba(243,133,37,0.5)] bg-[rgba(243,133,37,0.1)] text-[var(--pp-laranja)]" : "border-[var(--pp-border)] bg-[rgba(1,46,70,0.03)] text-[var(--pp-text-muted)]"}`}>
                 🎁 {r.nome} · {r.pontosNecessarios}pts
               </button>
             );
@@ -18982,7 +18982,7 @@ const AUDIT_ACAO = { login: { l: "Login realizado" }, logout: { l: "Logout reali
 // Níveis de risco e suas cores oficiais (verde / laranja / vermelho — duas intensidades)
 const AUDIT_RISCO = {
   baixo:   { label: "Baixo",   classes: "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]", dot: "bg-[#5E8C31]" },
-  medio:   { label: "Médio",   classes: "border-[#F38525]/40 bg-[#F38525]/10 text-[#8A4A10]", dot: "bg-[#F38525]" },
+  medio:   { label: "Médio",   classes: "border-[#F38525]/40 bg-[#F38525]/10 text-[var(--pp-laranja)]", dot: "bg-[#F38525]" },
   alto:    { label: "Alto",    classes: "border-[#C81E4A]/25 bg-[#C81E4A]/[0.06] text-[#A0173B]", dot: "bg-[#C81E4A]/70" },
   critico: { label: "Crítico", classes: "border-[#C81E4A]/40 bg-[#C81E4A]/10 text-[#A0173B]", dot: "bg-[#C81E4A]" },
 };
@@ -19107,10 +19107,10 @@ function RiscoBadge({ risco }) {
 function KpiCard({ titulo, valor, sub = null, delta = null, deltaTom = "good", icone, iconeTom = "gold" }) {
   const iconBg =
     iconeTom === "red" ? "border-[#C81E4A]/25 bg-[#C81E4A]/10 text-[#C81E4A]"
-    : iconeTom === "orange" ? "border-[#F38525]/30 bg-[#F38525]/10 text-[#8A4A10]"
+    : iconeTom === "orange" ? "border-[#F38525]/30 bg-[#F38525]/10 text-[var(--pp-laranja)]"
     : iconeTom === "blue" ? "border-[#012E46]/25 bg-[#012E46]/10 text-[#012E46]"
     : iconeTom === "emerald" ? "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]"
-    : "border-[#F38525]/30 bg-[#F38525]/10 text-[#8A4A10]";
+    : "border-[#F38525]/30 bg-[#F38525]/10 text-[var(--pp-laranja)]";
   const up = delta != null && delta >= 0;
   const deltaCor = delta == null ? "" : (deltaTom === "bad" ? (up ? "text-[#A0173B]" : "text-[#3F6420]") : (up ? "text-[#3F6420]" : "text-[#A0173B]"));
   return (
@@ -20209,7 +20209,7 @@ const SEGMENTOS_FISCAIS = ["Restaurante", "Hamburgueria", "Pizzaria", "Açaí/So
 
 // Rótulo/estilo de cada status de regra/versão.
 const STATUS_REGRA = {
-  rascunho:    { rot: "Rascunho",    cls: "border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.1)] text-[#8A4A10]" },
+  rascunho:    { rot: "Rascunho",    cls: "border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.1)] text-[var(--pp-laranja)]" },
   publicada:   { rot: "Publicada",   cls: "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]" },
   substituida: { rot: "Substituída", cls: "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]" },
   inativa:     { rot: "Inativa",     cls: "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]" },
@@ -20351,7 +20351,7 @@ function CentralFiscalAdmin({ dados = null, api = null, regras = [], versoes = [
       />
 
       {!ehSuper && (
-        <div className="rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-4 py-3 text-[13px] font-semibold text-[#8A4A10]">
+        <div className="rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-4 py-3 text-[13px] font-semibold text-[var(--pp-laranja)]">
           Você está no modo consulta. Apenas o super administrador pode criar, editar ou remover itens da Central Fiscal.
         </div>
       )}
@@ -20464,7 +20464,7 @@ function CatalogoFiscalLista({ tipo, itens = [], api = null, ehSuper = false }) 
                 <p className="text-base font-semibold tabular-nums text-[var(--pp-text)]">{x.codigo}</p>
                 <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--pp-text-muted)]">
                   {cfg.resumo(x).map((r, i) => <span key={i} className="truncate">{r}</span>)}
-                  {x.fonte && <span className="rounded-full bg-[rgba(243,133,37,0.12)] px-2 py-0.5 font-semibold text-[#8A4A10]">{x.fonte}</span>}
+                  {x.fonte && <span className="rounded-full bg-[rgba(243,133,37,0.12)] px-2 py-0.5 font-semibold text-[var(--pp-laranja)]">{x.fonte}</span>}
                 </div>
               </div>
               <div className="ml-auto flex shrink-0 items-center gap-2">
@@ -20604,7 +20604,7 @@ function FiscalRegraLista({ regras = [], versoes = [], api = null, catalogos = {
                     {r.regime && <span>{r.regime}</span>}
                     <span className="text-[var(--pp-text-muted)]">v{pub?.versao ?? r.versaoAtual ?? "—"} publicada · {total} versão(ões)</span>
                     {pub?.vigenciaInicio && <span className="text-[#3F6420]">vigência {formatarDataBR(pub.vigenciaInicio)}{pub.vigenciaFim ? `–${formatarDataBR(pub.vigenciaFim)}` : ""}</span>}
-                    {rasc && <span className="text-[#8A4A10]">rascunho v{rasc.versao} pendente</span>}
+                    {rasc && <span className="text-[var(--pp-laranja)]">rascunho v{rasc.versao} pendente</span>}
                   </div>
                 </div>
                 {ehSuper && (
@@ -20800,7 +20800,7 @@ function FiscalRegraVersoes({ regras = [], versoes = [] }) {
                       {(v.cstIcms || v.csosn) && <span>ICMS {v.cstIcms || v.csosn} · {Number(v.icmsAliquota || 0).toFixed(2)}%</span>}
                       {v.vigenciaInicio && <span className="text-[#3F6420]">vig. {formatarDataBR(v.vigenciaInicio)}{v.vigenciaFim ? `–${formatarDataBR(v.vigenciaFim)}` : ""}</span>}
                       {v.publicadoEmISO && <span className="text-[var(--pp-text-muted)]">publicada {formatarDataBR(v.publicadoEmISO)}</span>}
-                      {v.fonte && <span className="rounded-full bg-[rgba(243,133,37,0.12)] px-2 py-0.5 font-semibold text-[#8A4A10]">{v.fonte}</span>}
+                      {v.fonte && <span className="rounded-full bg-[rgba(243,133,37,0.12)] px-2 py-0.5 font-semibold text-[var(--pp-laranja)]">{v.fonte}</span>}
                     </div>
                   ))}
                 </div>
@@ -21021,7 +21021,7 @@ function LojaFiscalBiblioteca({ publicadas = [], publicadaDe, importadaDe, api }
                     {r.segmento && <span className="rounded-full bg-[rgba(1,46,70,0.06)] px-2 py-0.5">{r.segmento}</span>}
                     {r.regime && <span>{r.regime}</span>}
                     {pub && <span className="text-[#3F6420]">v{pub.versao} publicada</span>}
-                    {pub?.fonte && <span className="rounded-full bg-[rgba(243,133,37,0.12)] px-2 py-0.5 font-semibold text-[#8A4A10]">{pub.fonte}</span>}
+                    {pub?.fonte && <span className="rounded-full bg-[rgba(243,133,37,0.12)] px-2 py-0.5 font-semibold text-[var(--pp-laranja)]">{pub.fonte}</span>}
                   </div>
                 </div>
                 <div className="ml-auto flex shrink-0 items-center gap-2">
@@ -21081,7 +21081,7 @@ function LojaFiscalMinhaLoja({ importadas = [], atualizacaoDe, api }) {
               </div>
               {nova && (
                 <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.04)] px-3 py-2">
-                  <span className="text-[13px] font-semibold text-[#8A4A10]">⚠ Atualização fiscal disponível — Central publicou a v{nova.versao}.</span>
+                  <span className="text-[13px] font-semibold text-[var(--pp-laranja)]">⚠ Atualização fiscal disponível — Central publicou a v{nova.versao}.</span>
                   <button onClick={() => setComparar({ imp, nova })} className="ml-auto rounded-xl bg-[#012E46] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0B4561]">Comparar e decidir</button>
                 </div>
               )}
@@ -21277,7 +21277,7 @@ function LojaFiscalSugestoes({ templates = [], templateRegras = [], regras = [],
           <select value={perfil.regime} onChange={(e) => setP("regime", e.target.value)} className={selCls}><option value="">Todos</option>{REGIMES_FISCAIS.map((s) => <option key={s}>{s}</option>)}</select></div>
       </div>
 
-      <p className="mb-3 rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-[12px] font-semibold text-[#8A4A10]">As sugestões são referência e não garantem o enquadramento tributário — confirme com o seu contador antes de emitir.</p>
+      <p className="mb-3 rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-[12px] font-semibold text-[var(--pp-laranja)]">As sugestões são referência e não garantem o enquadramento tributário — confirme com o seu contador antes de emitir.</p>
 
       {compativeis.length === 0 ? (
         <EmptyState titulo="Nenhum template compatível" dica="Ajuste o perfil acima ou aguarde a Central publicar templates para o seu segmento." />
@@ -21426,7 +21426,7 @@ function LojaFiscalProdutos({ produtos = [], importadas = [], ctxFiscal = {}, ap
                     {nome
                       ? <span className="rounded-full bg-[rgba(1,46,70,0.1)] px-2 py-0.5 font-semibold text-[#012E46]">🔗 {nome}</span>
                       : <span className="text-[var(--pp-text-muted)]">sem configuração fiscal</span>}
-                    {pendenciasPorProduto.has(String(p.id)) && <span className="rounded-full bg-[rgba(243,133,37,0.12)] px-2 py-0.5 font-semibold text-[#8A4A10]">falta: {pendenciasPorProduto.get(String(p.id)).join(", ")}</span>}
+                    {pendenciasPorProduto.has(String(p.id)) && <span className="rounded-full bg-[rgba(243,133,37,0.12)] px-2 py-0.5 font-semibold text-[var(--pp-laranja)]">falta: {pendenciasPorProduto.get(String(p.id)).join(", ")}</span>}
                   </div>
                 </div>
               </div>
@@ -21529,7 +21529,7 @@ function LojaNfcePreValidacao({ lojaInfo, produtos = [], importadas = [], ctxFis
     <div className="space-y-4" style={{ fontFamily: "Inter, sans-serif" }}>
       {/* Aviso de simulação — nunca deve parecer autorização fiscal */}
       <div className="rounded-2xl border border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.08)] px-4 py-2.5">
-        <p className="text-[13px] font-bold text-[#B45309]">🧪 SIMULAÇÃO — SEM VALIDADE FISCAL</p>
+        <p className="text-[13px] font-bold text-[var(--pp-laranja)]">🧪 SIMULAÇÃO — SEM VALIDADE FISCAL</p>
         <p className="text-[12px] text-[#6B7280]">Conferência estrutural interna. Não emite, não assina e não contata a SEFAZ.</p>
       </div>
 
@@ -21555,7 +21555,7 @@ function LojaNfcePreValidacao({ lojaInfo, produtos = [], importadas = [], ctxFis
           <div className="h-2 w-full overflow-hidden rounded-full bg-[#E5E7EB]"><div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: barraPct }} /></div>
         </div>
 
-        {!emitente && <p className="mt-3 rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.07)] px-3 py-2 text-[12px] font-semibold text-[#B45309]">Cadastro fiscal do emitente pendente — abra <b>Minha Empresa → Cadastro fiscal (NFC-e)</b>.</p>}
+        {!emitente && <p className="mt-3 rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.07)] px-3 py-2 text-[12px] font-semibold text-[var(--pp-laranja)]">Cadastro fiscal do emitente pendente — abra <b>Minha Empresa → Cadastro fiscal (NFC-e)</b>.</p>}
         {pv.pendenciasEmitente.length > 0 && (
           <div className="mt-3">
             <p className="text-[12px] font-bold text-[#111111]">Pendências do emitente</p>
@@ -21591,11 +21591,11 @@ function LojaNfcePreValidacao({ lojaInfo, produtos = [], importadas = [], ctxFis
         {chave.chave ? (
           <>
             <p className="break-all rounded-xl border border-[#D1D5DB] bg-[#F9FAFB] px-3 py-2 font-mono text-[13px] text-[#012E46]">{chave.chave}</p>
-            <p className="mt-1.5 text-[11px] font-semibold text-[#B45309]">Chave gerada apenas para validação estrutural interna. Não autorizada pela SEFAZ.</p>
+            <p className="mt-1.5 text-[11px] font-semibold text-[var(--pp-laranja)]">Chave gerada apenas para validação estrutural interna. Não autorizada pela SEFAZ.</p>
             <p className="mt-0.5 text-[11px] text-[#6B7280]">44 dígitos · modelo 65 · número/cNF simulados (a numeração real vem na fase de emissão).</p>
           </>
         ) : (
-          <p className="rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.07)] px-3 py-2 text-[12px] font-semibold text-[#B45309]">{chave.erro}</p>
+          <p className="rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.07)] px-3 py-2 text-[12px] font-semibold text-[var(--pp-laranja)]">{chave.erro}</p>
         )}
       </div>
 
@@ -21614,7 +21614,7 @@ function LojaNfcePreValidacao({ lojaInfo, produtos = [], importadas = [], ctxFis
             {emitindo ? "Emitindo…" : "🧾 Emitir simulação"}
           </button>
         </div>
-        {!pv.apto && <p className="rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.07)] px-3 py-2 text-[12px] font-semibold text-[#B45309]">Resolva as pendências acima para habilitar a emissão simulada.</p>}
+        {!pv.apto && <p className="rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.07)] px-3 py-2 text-[12px] font-semibold text-[var(--pp-laranja)]">Resolva as pendências acima para habilitar a emissão simulada.</p>}
         {erroEmissao && <p className="mt-2 rounded-xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] px-3 py-2 text-[12px] font-semibold text-[#C81E4A]">{erroEmissao}</p>}
 
         {historico.length > 0 && (
@@ -21714,7 +21714,7 @@ function DanfeNfceCupom({ nota, emitente = null, lojaInfo = null, onFechar }) {
           {qrImg && (
             <div className="mt-3 flex flex-col items-center">
               <img src={qrImg} alt="QR Code NFC-e (simulado)" className="h-40 w-40" />
-              <p className="mt-1 text-center text-[10px] font-semibold text-[#B45309]">QR de simulação — não consultável na SEFAZ.</p>
+              <p className="mt-1 text-center text-[10px] font-semibold text-[var(--pp-laranja)]">QR de simulação — não consultável na SEFAZ.</p>
             </div>
           )}
         </div>
@@ -21816,7 +21816,7 @@ function BulkBar({ n, onAtivar, onInativar, onExcluir = null, onLimpar }) {
       <span className="text-[12px] font-bold text-[#012E46]">{n} selecionado{n === 1 ? "" : "s"}</span>
       <div className="ml-auto flex gap-2">
         <button onClick={onAtivar} className="rounded-xl border border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.08)] px-3 py-1.5 text-[12px] font-bold text-[#1F7A3D] transition hover:bg-[rgba(47,158,82,0.16)]">Ativar</button>
-        <button onClick={onInativar} className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-1.5 text-[12px] font-semibold text-[#8A4A10] transition hover:bg-[rgba(243,133,37,0.16)]">Inativar</button>
+        <button onClick={onInativar} className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-1.5 text-[12px] font-semibold text-[var(--pp-laranja)] transition hover:bg-[rgba(243,133,37,0.16)]">Inativar</button>
         {onExcluir && <button onClick={onExcluir} className="rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-3 py-1.5 text-[12px] font-bold text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.16)]">Excluir</button>}
         <button onClick={onLimpar} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-[12px] font-bold text-[var(--pp-text-muted)] transition hover:bg-[rgba(1,46,70,0.04)]">Limpar</button>
       </div>
@@ -21952,7 +21952,7 @@ function FiscalNcmLista({ ncm, icms, api, produtos = [], produtosPorNcm }) {
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[var(--pp-text-muted)]">
                     {n.descricao && <span className="truncate">{n.descricao}</span>}
                     {n.tipo && <span className="rounded bg-[rgba(243,133,37,0.12)] px-1.5 py-0.5 font-semibold text-[#8A5200]">{n.tipo}</span>}
-                    {rIcms ? <span className="rounded-full bg-[var(--pp-bg)] px-2 py-0.5">ICMS: {rIcms}</span> : <span className="text-[#B45309]">sem regra de ICMS</span>}
+                    {rIcms ? <span className="rounded-full bg-[var(--pp-bg)] px-2 py-0.5">ICMS: {rIcms}</span> : <span className="text-[var(--pp-laranja)]">sem regra de ICMS</span>}
                     {n.cest && <span>CEST {n.cest}</span>}
                     <span className={uso > 0 ? "text-[#1F7A3D]" : "text-[var(--pp-text-muted)]"}>{uso} produto{uso === 1 ? "" : "s"}</span>
                   </div>
@@ -22070,7 +22070,7 @@ function FiscalIcmsLista({ icms, api, ncmsPorIcms, produtosPorIcms }) {
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[var(--pp-text-muted)]">
                     {(r.cst || r.csosn) && <span className="rounded-full bg-[var(--pp-bg)] px-2 py-0.5">{r.cst ? `CST ${r.cst}` : `CSOSN ${r.csosn}`}</span>}
                     <span>{Number(r.aliquota || 0).toFixed(2)}%</span>
-                    {r.icmsSt && <span className="text-[#B45309]">ST · MVA {Number(r.mva || 0).toFixed(2)}%</span>}
+                    {r.icmsSt && <span className="text-[var(--pp-laranja)]">ST · MVA {Number(r.mva || 0).toFixed(2)}%</span>}
                     <span className="text-[var(--pp-text-muted)]">{nn} NCM{nn === 1 ? "" : "s"}</span>
                     <span className={pp > 0 ? "text-[#1F7A3D]" : "text-[var(--pp-text-muted)]"}>{pp} produto{pp === 1 ? "" : "s"}</span>
                   </div>
@@ -22504,7 +22504,7 @@ function FiscalLoteView({ produtos = [], categoriasDb = [], ncm = [], icms = [],
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[13px] font-semibold text-[var(--pp-text)]">{p.name} <span className="text-[11px] font-semibold text-[var(--pp-text-muted)]">· {catNome(p.categoriaId)}</span></p>
                     <div className="flex flex-wrap gap-1">
-                      {chipsFiscais(p).length ? chipsFiscais(p).map((c, i) => <span key={i} className="rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[var(--pp-text-muted)]">{c}</span>) : <span className="text-[10px] text-[#B45309]">sem vínculos fiscais</span>}
+                      {chipsFiscais(p).length ? chipsFiscais(p).map((c, i) => <span key={i} className="rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[var(--pp-text-muted)]">{c}</span>) : <span className="text-[10px] text-[var(--pp-laranja)]">sem vínculos fiscais</span>}
                     </div>
                   </div>
                 </label>
@@ -22808,10 +22808,10 @@ function FiscalHistoricoView({ loteLog = [], listas = {}, reverter }) {
                     <span className="text-[var(--pp-text-muted)]">{exp ? "▾" : "▸"}</span>
                     <div>
                       <p className="text-[13px] font-semibold text-[var(--pp-text)]">{fmtData(g.criadoEm)} <span className="ml-1 text-[12px] font-semibold text-[var(--pp-text-muted)]">· {g.usuario}</span></p>
-                      <p className="text-[12px] text-[var(--pp-text-muted)]">{g.itens.length} alteração(ões) {pend.length === 0 && <span className="text-[#B45309]">· revertido</span>}</p>
+                      <p className="text-[12px] text-[var(--pp-text-muted)]">{g.itens.length} alteração(ões) {pend.length === 0 && <span className="text-[var(--pp-laranja)]">· revertido</span>}</p>
                     </div>
                   </button>
-                  {pend.length > 0 && reverter && <button onClick={() => reverter(pend)} className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-1.5 text-[12px] font-bold text-[#B45309] transition hover:bg-[rgba(243,133,37,0.16)]">↩ Reverter lote</button>}
+                  {pend.length > 0 && reverter && <button onClick={() => reverter(pend)} className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-1.5 text-[12px] font-bold text-[var(--pp-laranja)] transition hover:bg-[rgba(243,133,37,0.16)]">↩ Reverter lote</button>}
                 </div>
                 {exp && (
                   <div className="mt-3 space-y-1.5">
@@ -22825,7 +22825,7 @@ function FiscalHistoricoView({ loteLog = [], listas = {}, reverter }) {
                           <span className="text-[#1F7A3D]">{rotulo(l.campo, l.valorPosterior)}</span>
                         </span>
                         {l.revertido ? <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[var(--pp-text-muted)]">revertido</span>
-                          : (reverter && <button onClick={() => reverter([l])} className="rounded-lg border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-2 py-0.5 text-[10px] font-bold text-[#B45309] transition hover:bg-[rgba(243,133,37,0.16)]">↩ reverter</button>)}
+                          : (reverter && <button onClick={() => reverter([l])} className="rounded-lg border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-2 py-0.5 text-[10px] font-bold text-[var(--pp-laranja)] transition hover:bg-[rgba(243,133,37,0.16)]">↩ reverter</button>)}
                       </div>
                     ))}
                   </div>

@@ -31,7 +31,7 @@ export default function ExecutorCard({ executor }) {
       </div>
 
       {executor.note && (
-        <p className="mt-3 flex items-start gap-1.5 rounded-xl border border-[#F9D8AE] bg-[#FFF7ED] px-3 py-2 text-[13px] leading-5 text-[#9A5B12]" role="note" data-testid="executor-note">
+        <p className="mt-3 flex items-start gap-1.5 rounded-xl border border-[#F9D8AE] bg-[#FFF7ED] px-3 py-2 text-[13px] leading-5 text-[var(--pp-laranja)]" role="note" data-testid="executor-note">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span className="min-w-0">{executor.note}</span>
         </p>

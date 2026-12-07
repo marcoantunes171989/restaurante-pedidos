@@ -43,7 +43,7 @@ export default function EstornoDeVenda({ supabase, vendaId, motivoInicial = "", 
       rodape={(
         <div className="space-y-2">
           {/* No rodapé fixo: em tela baixa o aviso ficava escondido abaixo da rolagem. */}
-          {confirmando && !feito && <p role="status" data-testid="estorno-aviso" className="text-[13px] font-semibold text-[#B45309] sm:text-right">O estorno não pode ser desfeito. Confirmar?</p>}
+          {confirmando && !feito && <p role="status" data-testid="estorno-aviso" className="text-[13px] font-semibold text-[var(--pp-laranja)] sm:text-right">O estorno não pode ser desfeito. Confirmar?</p>}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             {feito ? <button type="button" className={principal} onClick={onFechar}>Concluir</button> : (
               <>
@@ -64,7 +64,7 @@ export default function EstornoDeVenda({ supabase, vendaId, motivoInicial = "", 
         <>
           {bloqueios.length > 0 ? (
             <ul className="space-y-2" data-testid="estorno-bloqueios">
-              {bloqueios.map((b) => <li key={b.codigo} role="alert" className="rounded-xl bg-[#FEF3E2] px-3 py-3 text-[13px] font-semibold text-[#B45309]">{textoDoBloqueio(b)}</li>)}
+              {bloqueios.map((b) => <li key={b.codigo} role="alert" className="rounded-xl bg-[#FEF3E2] px-3 py-3 text-[13px] font-semibold text-[var(--pp-laranja)]">{textoDoBloqueio(b)}</li>)}
             </ul>
           ) : (
             <>

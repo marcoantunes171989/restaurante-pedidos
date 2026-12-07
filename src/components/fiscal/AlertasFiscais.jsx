@@ -3,7 +3,7 @@ import { useState } from "react";
 
 const TOM = {
   erro: "border-[#F5C2CD] bg-[#FDECEF] text-[#C81E4A]",
-  alerta: "border-[#F8D9A8] bg-[#FEF3E2] text-[#B45309]",
+  alerta: "border-[#F8D9A8] bg-[#FEF3E2] text-[var(--pp-laranja)]",
 };
 
 /** Lista de alertas (painel Fiscal). onIr(destino) leva à aba certa. */

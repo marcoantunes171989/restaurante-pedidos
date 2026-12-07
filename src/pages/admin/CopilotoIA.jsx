@@ -164,7 +164,7 @@ export default function CopilotoIA({ orders = [], products = [], pesquisas = [],
               </>
             )}
             {m.carregandoIA && <p role="status" className="mt-2 flex items-center gap-2 text-sm text-[var(--pp-text-muted)]"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Consultando a IA…</p>}
-            {m.erroIA && <p className="mt-2 text-sm text-[#8A4A10]">{m.erroIA}</p>}
+            {m.erroIA && <p className="mt-2 text-sm text-[var(--pp-laranja)]">{m.erroIA}</p>}
             {m.ia && (
               <div className="mt-3 rounded-xl bg-[rgba(1,46,70,0.04)] p-3">
                 <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]"><Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Análise da IA</p>

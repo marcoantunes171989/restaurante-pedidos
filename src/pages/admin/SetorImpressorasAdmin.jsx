@@ -109,7 +109,7 @@ function ImpressoraFormModal({ modo, form, onChange, onSalvar, onTestar, onFecha
           <div>
             <label className={lbl}>Observação</label>
             <textarea value={form.observacao} maxLength={OBSERVACAO_MAX} rows={2} onChange={(e) => set("observacao", e.target.value)} placeholder="Ex.: USB na estação da chapa; fila compartilhada do notebook do bar" className={`${inp} resize-none`} />
-            <p className={`mt-1 text-right text-[11px] ${form.observacao.length >= OBSERVACAO_MAX ? "font-semibold text-[#B45309]" : "text-[var(--pp-text-muted)]"}`}>
+            <p className={`mt-1 text-right text-[11px] ${form.observacao.length >= OBSERVACAO_MAX ? "font-semibold text-[var(--pp-laranja)]" : "text-[var(--pp-text-muted)]"}`}>
               {form.observacao.length}/{OBSERVACAO_MAX}{form.observacao.length >= OBSERVACAO_MAX ? " — limite atingido" : ""}
             </p>
           </div>
@@ -402,7 +402,7 @@ export default function SetorImpressorasAdmin({
                         <label key={i.id} className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-[13px] transition ${marcada ? "border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.08)]" : "border-[var(--pp-border)] bg-white"} ${ocupado ? "opacity-60" : "cursor-pointer hover:border-[rgba(1,46,70,0.24)]"}`}>
                           <input type="checkbox" checked={marcada} disabled={ocupado} onChange={() => alternarImpressoraFiscal(d.campo, i)} className="h-4 w-4 accent-[#F38525]" />
                           <span className="min-w-0 flex-1 truncate font-semibold text-[var(--pp-text)]">{i.nome}</span>
-                          {i.impressaoAuto === false && <span className="shrink-0 text-[10px] font-semibold text-[#B45309]">ligue o toggle</span>}
+                          {i.impressaoAuto === false && <span className="shrink-0 text-[10px] font-semibold text-[var(--pp-laranja)]">ligue o toggle</span>}
                         </label>
                       );
                     })}

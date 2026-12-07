@@ -28,7 +28,7 @@ export default function PdvFaixaTurno({
             type="button"
             onClick={onAlternar}
             data-testid="chip-fiscal"
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-black ${alertasFiscais > 0 ? "bg-[#FEF3E2] text-[#B45309]" : "bg-[#E6F4EA] text-[#1F7A3D]"}`}
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-black ${alertasFiscais > 0 ? "bg-[#FEF3E2] text-[var(--pp-laranja)]" : "bg-[#E6F4EA] text-[#1F7A3D]"}`}
           >
             <span aria-hidden="true" className="h-2 w-2 rounded-full bg-current" />
             {alertasFiscais > 0 ? `NFC-e: ${alertasFiscais} com problema` : "NFC-e pronta"}

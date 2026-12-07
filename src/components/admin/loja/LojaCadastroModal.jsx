@@ -196,7 +196,7 @@ function LojaCadastroModal({
         {usos.map((u) => (
           <span key={u} title={m.motivo} className={`rounded px-1.5 py-px text-[9px] font-bold uppercase tracking-wide ${u === "Gerencial" ? "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]" : "bg-[#012E46] text-white"}`}>{u}</span>
         ))}
-        {faltaObrig(chave) && <span className="text-[10px] font-bold normal-case text-[#8A4A10]">• falta preencher</span>}
+        {faltaObrig(chave) && <span className="text-[10px] font-bold normal-case text-[var(--pp-laranja)]">• falta preencher</span>}
       </span>
     );
   };
@@ -322,7 +322,7 @@ function LojaCadastroModal({
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--pp-text-muted)]" data-testid="legenda-obrigatorios">
                 <span className="inline-flex items-center gap-1"><span className="rounded bg-[#012E46] px-1.5 py-px text-[9px] font-bold uppercase text-white">NFC-e</span><span className="rounded bg-[#012E46] px-1.5 py-px text-[9px] font-bold uppercase text-white">NF-e</span> obrigatório para emitir</span>
                 <span className="inline-flex items-center gap-1"><span className="rounded bg-[rgba(1,46,70,0.06)] px-1.5 py-px text-[9px] font-bold uppercase text-[var(--pp-text-muted)]">Gerencial</span> usado em relatórios e análises</span>
-                <span className="font-semibold text-[#8A4A10]">
+                <span className="font-semibold text-[var(--pp-laranja)]">
                   {faltando.obrigatorios.length === 0 ? "✓ Nada obrigatório falta" : `Faltam ${faltando.nfce.length} para a NFC-e e ${faltando.nfe.length} para a NF-e`}
                   {faltando.gerencial.length > 0 && ` · ${faltando.gerencial.length} recomendado(s) para a análise gerencial`}
                 </span>
@@ -389,8 +389,8 @@ function LojaCadastroModal({
                         )}
                         {resultadoCnpj.diferentes.length > 0 && (
                           <div className="rounded-lg border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.06)] px-2.5 py-2">
-                            <p className="font-semibold text-[#8A4A10]">A Receita informa valor diferente do que está no cadastro (mantive o seu): {resultadoCnpj.diferentes.map((d) => CAMPOS_CADASTRO.find((c) => c.chave === d.chave)?.rotulo || d.chave).join(", ")}.</p>
-                            <button type="button" onClick={usarDadosDaReceita} className="mt-1.5 rounded-lg border border-[#8A4A10] bg-white px-2.5 py-1 text-[11px] font-bold text-[#8A4A10] hover:bg-[rgba(243,133,37,0.12)]">Usar os dados da Receita nestes campos</button>
+                            <p className="font-semibold text-[var(--pp-laranja)]">A Receita informa valor diferente do que está no cadastro (mantive o seu): {resultadoCnpj.diferentes.map((d) => CAMPOS_CADASTRO.find((c) => c.chave === d.chave)?.rotulo || d.chave).join(", ")}.</p>
+                            <button type="button" onClick={usarDadosDaReceita} className="mt-1.5 rounded-lg border border-[var(--pp-laranja)] bg-white px-2.5 py-1 text-[11px] font-bold text-[var(--pp-laranja)] hover:bg-[rgba(243,133,37,0.12)]">Usar os dados da Receita nestes campos</button>
                           </div>
                         )}
                         {resultadoCnpj.avisos.map((a) => <p key={a} className={`font-semibold ${/Situação cadastral/.test(a) ? "text-[#C81E4A]" : "text-[var(--pp-text-muted)]"}`}>{/Situação cadastral/.test(a) ? "⚠ " : "ⓘ "}{a}</p>)}

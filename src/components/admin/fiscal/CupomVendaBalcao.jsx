@@ -63,7 +63,7 @@ export default function CupomVendaBalcao({ venda, lojaInfo, emitente = null, onF
         className="flex max-h-[94dvh] w-full max-w-md flex-col rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
         <div className="shrink-0 px-4 pt-4">
           <h3 id="cupom-titulo" className="text-base font-black text-[var(--pp-text)]">Cupom fiscal</h3>
-          <p className="mt-0.5 text-[11px] font-black uppercase tracking-wide text-[#B45309]">Prévia — {AVISO_PREVIA.toLowerCase()}</p>
+          <p className="mt-0.5 text-[11px] font-black uppercase tracking-wide text-[var(--pp-laranja)]">Prévia — {AVISO_PREVIA.toLowerCase()}</p>
         </div>
         <div className="min-h-0 flex-1 overflow-auto bg-[var(--pp-bg)] p-3">
           {/* Papel de 80 mm, isolado em um quadro: o estilo do cupom não mistura com o da tela. */}

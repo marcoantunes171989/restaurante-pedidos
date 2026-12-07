@@ -155,7 +155,7 @@ function mensagemErroResource(resourceState) {
 function StatusPill({ tom = "neutro", children }) {
   const estilos = {
     ok: "border-[#B8DFC4] bg-[#F0FDF4] text-[#166534]",
-    alerta: "border-[#F9D8AE] bg-[#FFF7ED] text-[#9A5B12]",
+    alerta: "border-[#F9D8AE] bg-[#FFF7ED] text-[var(--pp-laranja)]",
     erro: "border-[#F3C1CE] bg-[#FDF0F3] text-[#9F1239]",
     azul: "border-[#AFC2CC] bg-[#F0F6F8] text-[#012E46]",
     neutro: "border-[#D1D5DB] bg-[#F9FAFB] text-[#6B7280]",
@@ -286,7 +286,7 @@ function EnvCard({ ambiente, envData, envState, deployState, healthState }) {
         <p className="text-[11px] text-[#6B7280]">Integração GitHub não configurada neste ambiente.</p>
       )}
       {envData.source === "github_error" && (
-        <p className="text-[11px] text-[#9A5B12]">Falha ao consultar o GitHub para este ambiente.</p>
+        <p className="text-[11px] text-[var(--pp-laranja)]">Falha ao consultar o GitHub para este ambiente.</p>
       )}
     </article>
   );
@@ -665,7 +665,7 @@ export default function LiveVersionsPanel() {
         </div>
       )}
       {pageStatus === "PARTIAL" && (
-        <div className="rounded-2xl border border-[#F9D8AE] bg-[#FFF7ED] px-4 py-2.5 text-[12px] font-semibold text-[#9A5B12]" role="note">
+        <div className="rounded-2xl border border-[#F9D8AE] bg-[#FFF7ED] px-4 py-2.5 text-[12px] font-semibold text-[var(--pp-laranja)]" role="note">
           Alguns dados não puderam ser carregados agora. As demais informações continuam disponíveis.
         </div>
       )}
@@ -775,8 +775,8 @@ export default function LiveVersionsPanel() {
             <p className="mt-1 text-[12px] text-[#6B7280]">Não verificado nesta integração.</p>
           </div>
           <div className="rounded-xl border border-[#F9D8AE] bg-[#FFF7ED] p-3">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-[#9A5B12]">Estado real de aplicação</p>
-            <p className="mt-1 text-sm font-bold text-[#9A5B12]">Não consultado nesta fase.</p>
+            <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--pp-laranja)]">Estado real de aplicação</p>
+            <p className="mt-1 text-sm font-bold text-[var(--pp-laranja)]">Não consultado nesta fase.</p>
           </div>
         </div>
       </Secao>
@@ -838,7 +838,7 @@ export default function LiveVersionsPanel() {
               ))}
             </div>
             {deploymentsState.data.source === "partial" && (
-              <p className="mt-2 text-[11px] text-[#9A5B12]">Alguns ambientes não retornaram deployments agora.</p>
+              <p className="mt-2 text-[11px] text-[var(--pp-laranja)]">Alguns ambientes não retornaram deployments agora.</p>
             )}
           </>
         )}
@@ -888,7 +888,7 @@ export default function LiveVersionsPanel() {
                 {releaseBlockers.map((b, i) => (
                   <li
                     key={b.code || i}
-                    className="flex items-start gap-2 rounded-xl border border-[#F9D8AE] bg-[#FFF7ED] px-3 py-2 text-[12px] font-semibold text-[#9A5B12]"
+                    className="flex items-start gap-2 rounded-xl border border-[#F9D8AE] bg-[#FFF7ED] px-3 py-2 text-[12px] font-semibold text-[var(--pp-laranja)]"
                   >
                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span className="min-w-0 break-words">{RELEASE_BLOCKER_LABEL[b.code] || b.code}</span>

@@ -2918,7 +2918,7 @@ export default function CashierPdv({
       />
       {/* Sem rodapé: a conexão só aparece quando há problema. */}
       {!conexaoOk && (
-        <p role="status" className="fixed left-1/2 top-3 z-[90] -translate-x-1/2 rounded-full border border-[#F38525] bg-white px-4 py-2 text-xs font-semibold text-[#8A4B0D] shadow-lg">
+        <p role="status" className="fixed left-1/2 top-3 z-[90] -translate-x-1/2 rounded-full border border-[#F38525] bg-white px-4 py-2 text-xs font-semibold text-[var(--pp-laranja)] shadow-lg">
           Reconectando…
         </p>
       )}

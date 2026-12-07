@@ -64,7 +64,7 @@ export default function AssistenteAtivacaoFiscal({ resultado, onIr, onLigar, pro
                       {p.lista.map((x) => (
                         <button key={x.id} type="button" onClick={() => onIr(p.alvo, p)}
                           className="rounded-full border border-[var(--pp-border)] bg-white px-2.5 py-0.5 text-[12px] text-[var(--pp-text-body)] hover:border-[#012E46]">
-                          {x.nome} · <span className="text-[#B45309]">{x.pendencias.join(", ")}</span>
+                          {x.nome} · <span className="text-[var(--pp-laranja)]">{x.pendencias.join(", ")}</span>
                         </button>
                       ))}
                     </div>

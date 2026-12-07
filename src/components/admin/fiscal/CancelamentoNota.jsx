@@ -20,8 +20,8 @@ function LinhaCancelamento({ regras, nota, restanteMs, limite, prazoMin, extempo
   const urgente = restanteMs < regras.urgenteMs;
   const pct = Math.max(0, Math.min(100, (restanteMs / (prazoMin * 60000)) * 100));
   const falta = !!erroTexto || !saiu || (extemporaneo && !ciente);
-  const cor = urgente ? "text-[#C81E4A]" : extemporaneo ? "text-[#B45309]" : "text-[#1F7A3D]";
-  const fundo = urgente ? "bg-[#C81E4A]" : extemporaneo ? "bg-[#B45309]" : "bg-[#1F7A3D]";
+  const cor = urgente ? "text-[#C81E4A]" : extemporaneo ? "text-[var(--pp-laranja)]" : "text-[#1F7A3D]";
+  const fundo = urgente ? "bg-[#C81E4A]" : extemporaneo ? "bg-[var(--pp-laranja)]" : "bg-[#1F7A3D]";
   return (
     <li className="rounded-xl border border-[var(--pp-border)] bg-white p-3" data-testid="linha-cancelamento" data-nota={nota.id}>
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -29,7 +29,7 @@ function LinhaCancelamento({ regras, nota, restanteMs, limite, prazoMin, extempo
           <p className="text-[13px] font-bold text-[var(--pp-text)]">{regras.sigla} nº {nota.numero} · série {nota.serie} · {brl(nota.valorTotal)}</p>
           <p className="text-[12px] text-[var(--pp-text-muted)]">Autorizada {regras.quando(nota.dhAutorizacao)} · limite para cancelar: {regras.ateQuando(limite)} · protocolo {nota.protocolo}</p>
           {nota.ambiente === "homologacao" && <p className="text-[11px] text-[var(--pp-text-muted)]">Homologação (teste, sem valor fiscal)</p>}
-          {extemporaneo && <p className="text-[11px] font-semibold text-[#B45309]" data-testid="canc-extemporaneo">{regras.avisoExtemporaneo}</p>}
+          {extemporaneo && <p className="text-[11px] font-semibold text-[var(--pp-laranja)]" data-testid="canc-extemporaneo">{regras.avisoExtemporaneo}</p>}
         </div>
         <div className="text-right">
           <p className={`text-[18px] font-bold tabular-nums ${cor}`} data-testid="contagem" aria-label="Tempo restante para cancelar">{regras.contagem(restanteMs)}</p>
@@ -46,7 +46,7 @@ function LinhaCancelamento({ regras, nota, restanteMs, limite, prazoMin, extempo
               placeholder={regras.exemploMotivo}
               className="mt-0.5 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
           </label>
-          {tam > 0 && erroTexto && <p className="text-[12px] text-[#B45309]">{erroTexto}</p>}
+          {tam > 0 && erroTexto && <p className="text-[12px] text-[var(--pp-laranja)]">{erroTexto}</p>}
           <label className="flex items-start gap-2 text-[12px] text-[var(--pp-text-body)]">
             <input type="checkbox" checked={saiu} onChange={(e) => setSaiu(e.target.checked)} data-testid="mercadoria-nao-saiu" className="mt-0.5" />
             <span>{regras.condicao}</span>
@@ -62,7 +62,7 @@ function LinhaCancelamento({ regras, nota, restanteMs, limite, prazoMin, extempo
               <button type="button" className={botao} disabled={falta || ocupado} onClick={() => setConfirmando(true)} data-testid="btn-cancelar-nota">Cancelar {regras.sigla}</button>
             ) : (
               <>
-                <span className="text-[12px] font-semibold text-[#B45309]">O cancelamento não pode ser desfeito. Confirmar?</span>
+                <span className="text-[12px] font-semibold text-[var(--pp-laranja)]">O cancelamento não pode ser desfeito. Confirmar?</span>
                 <button type="button" className={botao} disabled={ocupado || falta} onClick={() => onConfirmar(texto.trim())} data-testid="btn-confirmar-cancelamento">{ocupado ? "Cancelando…" : "Sim, cancelar"}</button>
                 <button type="button" className={botaoLeve} disabled={ocupado} onClick={() => setConfirmando(false)}>Voltar</button>
               </>

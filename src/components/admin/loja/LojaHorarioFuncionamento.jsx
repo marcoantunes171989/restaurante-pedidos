@@ -144,7 +144,7 @@ function LojaHorarioFuncionamento({ value, onChange, modoUso = "ambos", readOnly
           {/* Confirmação ao unificar grades divergentes (FASE 38) */}
           {confirmarUnificar && (
             <div className="mt-3 rounded-xl border border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.08)] p-3">
-              <p className="text-[12px] font-bold text-[#B45309]">Qual horário deseja usar como padrão?</p>
+              <p className="text-[12px] font-bold text-[var(--pp-laranja)]">Qual horário deseja usar como padrão?</p>
               <p className="text-[11px] text-[#6B7280]">As grades Interno e Externo estão diferentes. Escolha qual será aplicada aos dois.</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <button type="button" onClick={() => aplicarUnificado("interno")} className="rounded-lg bg-[#012E46] px-3 py-1.5 text-[12px] font-bold text-white">Usar Interno</button>

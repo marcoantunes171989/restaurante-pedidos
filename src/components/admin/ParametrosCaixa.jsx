@@ -103,7 +103,7 @@ export default function ParametrosCaixa({ supabase, lojaId, semBanco = null }) {
   return (
     <form onSubmit={salvar} className="space-y-4" data-testid="parametros-caixa">
       {!estado.definido && (
-        <p className="rounded-xl border border-[#F38525]/40 bg-[#F38525]/10 p-3 text-sm text-[#8A4A10]">Esta empresa ainda não definiu os parâmetros. Confira e salve.</p>
+        <p className="rounded-xl border border-[#F38525]/40 bg-[#F38525]/10 p-3 text-sm text-[var(--pp-laranja)]">Esta empresa ainda não definiu os parâmetros. Confira e salve.</p>
       )}
       <Cartao titulo="Taxa de serviço" descricao="Aplicada no fechamento de contas de consumo no local. Retirada e entrega externas não têm taxa.">
         <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2">

@@ -565,12 +565,12 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
   --client-border-strong: #CBD5DF;
   --client-divider: #E8EDF2;
 
-  --client-copper: #B5561A;
-  --client-copper-text: #A9480A;
-  --client-topline: #C98B55;
-  --client-accent-light: #F6B37A;
+  --client-copper: #F38525;
+  --client-copper-text: #F38525;
+  --client-topline: #F38525;
+  --client-accent-light: #F38525;
   --client-seal-border: #E8C3A0;
-  --client-promo-price: #B4560B;
+  --client-promo-price: #F38525;
   --client-points-soft: #FCEFE1;
 
   --client-on-navy: #FFFFFF;
@@ -583,7 +583,7 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
   --client-error-text: #901D3E;
   --client-error-soft: #FBE7EE;
   --client-error-border: #E8AEC1;
-  --client-preparing-text: #8A4A0F;
+  --client-preparing-text: #F38525;
   --client-preparing-soft: #FFF1D9;
   --client-info-soft: #E8EDF0;
   --client-info-border: #9BB4C0;

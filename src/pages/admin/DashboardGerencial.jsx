@@ -37,7 +37,7 @@ import { formatCurrency } from "../pdv/pdvHelpers.js";
 
 const PRIORIDADE = {
   alta: { rotulo: "Alta", fundo: "rgba(200,30,74,0.08)", cor: "#C81E4A" },
-  media: { rotulo: "Média", fundo: "rgba(243,133,37,0.12)", cor: "#8A4A10" },
+  media: { rotulo: "Média", fundo: "rgba(243,133,37,0.12)", cor: "#F38525" },
   baixa: { rotulo: "Baixa", fundo: "rgba(1,46,70,0.06)", cor: "#012E46" },
 };
 
@@ -231,7 +231,7 @@ export default function DashboardGerencial({
                     {reposicao.slice(0, 5).map((p) => (
                       <li key={p.id ?? p.name} className="flex items-center justify-between gap-3 py-1.5 text-[13px]">
                         <span className="min-w-0 truncate font-semibold text-[var(--pp-text)]">{p.name}</span>
-                        <span className="shrink-0 font-semibold" style={{ color: (Number(p.estoque) || 0) <= 0 ? "#C81E4A" : "#8A4A10" }}>
+                        <span className="shrink-0 font-semibold" style={{ color: (Number(p.estoque) || 0) <= 0 ? "#C81E4A" : "#F38525" }}>
                           {(Number(p.estoque) || 0) <= 0 ? "Zerado" : `${p.estoque} un.`}
                         </span>
                       </li>
@@ -270,7 +270,7 @@ export default function DashboardGerencial({
                 <MiniEstatistica rotulo="Unidades" valor={inteiro(estoque.unidades)} />
               </dl>
               {estoque.valorParado > 0 && (
-                <p className="mt-2 text-xs text-[#8A4A10]">{formatCurrency(estoque.valorParado)} em estoque parado (sem venda no período).</p>
+                <p className="mt-2 text-xs text-[var(--pp-laranja)]">{formatCurrency(estoque.valorParado)} em estoque parado (sem venda no período).</p>
               )}
             </Cartao>
 

@@ -258,7 +258,7 @@ export default function PdvDesconto({
           )}
           <div className="flex items-center justify-between">
             <span className="text-[var(--pp-text-body)]">Este desconto</span>
-            <span className="font-black text-[#C1670B]">{valor > 0 ? `– ${formatCurrency(valor)}` : "—"}</span>
+            <span className="font-black text-[var(--pp-laranja)]">{valor > 0 ? `– ${formatCurrency(valor)}` : "—"}</span>
           </div>
           <div className="flex items-end justify-between pt-1">
             <span className="text-xs font-black uppercase tracking-wide text-[var(--pp-text-muted)]">

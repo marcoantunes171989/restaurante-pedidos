@@ -86,7 +86,7 @@ function Chave({ on, onClick, label, hint, disabled }) {
 function SeloStatus({ status }) {
   const mapa = {
     conectado: ["Conectado", "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] text-[#3F6420]"],
-    aguardando_qr: ["Aguardando leitura do QR", "border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.1)] text-[#8A4A10]"],
+    aguardando_qr: ["Aguardando leitura do QR", "border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.1)] text-[var(--pp-laranja)]"],
     desconectado: ["Desconectado", "border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] text-[var(--pp-text-muted)]"],
   };
   const [txt, cls] = mapa[status] || mapa.desconectado;
@@ -511,7 +511,7 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
                       <li key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto_7.5rem] items-center gap-x-3 gap-y-1 px-3 py-2 text-xs sm:grid-cols-[minmax(0,1fr)_6rem_7.5rem_6rem]">
                         <span className="truncate font-semibold text-[var(--pp-text)]">{c.pedido_id}</span>
                         <span className="text-right tabular-nums text-[var(--pp-text-body)]">{Number(c.valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>
-                        <span className={`justify-self-end rounded-full px-2 py-0.5 text-[10px] font-semibold ${c.status === "pago" ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : c.status === "divergente" ? "bg-[rgba(200,30,74,0.08)] text-[#8F1736]" : "bg-[rgba(243,133,37,0.12)] text-[#8A4A10]"}`}>{ROTULO_COBRANCA[c.status] || c.status}</span>
+                        <span className={`justify-self-end rounded-full px-2 py-0.5 text-[10px] font-semibold ${c.status === "pago" ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : c.status === "divergente" ? "bg-[rgba(200,30,74,0.08)] text-[#8F1736]" : "bg-[rgba(243,133,37,0.12)] text-[var(--pp-laranja)]"}`}>{ROTULO_COBRANCA[c.status] || c.status}</span>
                         <span className="col-span-3 text-right sm:col-span-1">{c.comprovante_url && <a href={c.comprovante_url} target="_blank" rel="noreferrer" className="font-semibold text-[#012E46] underline">Comprovante</a>}</span>
                       </li>
                     ))}
@@ -601,7 +601,7 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
                 <textarea id="wa-link-msg" rows={3} maxLength={180} value={link.whatsappMensagem} onChange={(e) => setLink((l) => ({ ...l, whatsappMensagem: e.target.value.slice(0, 180) }))} placeholder="Olá! Fiz um pedido pelo cardápio digital." className={`${inp} resize-y`} />
                 <p className="mt-1 text-right text-[10px] text-[var(--pp-text-muted)]">{link.whatsappMensagem.length}/180</p>
               </div>
-              {linkInvalido && <p className="rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-2 text-xs font-semibold text-[#8A4A10]">Informe um número comercial válido antes de ativar.</p>}
+              {linkInvalido && <p className="rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-2 text-xs font-semibold text-[var(--pp-laranja)]">Informe um número comercial válido antes de ativar.</p>}
               <button type="button" className={btnPetroleo} disabled={!linkAlterado || !!ocupado} onClick={salvarLink}>{ocupado === "link" ? "Salvando…" : "Salvar pedido pelo link"}</button>
             </section>
           )}
@@ -615,7 +615,7 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
         </p>
       )}
 
-      <p className="rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-[11px] leading-5 text-[#8A4A10]">
+      <p className="rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-[11px] leading-5 text-[var(--pp-laranja)]">
         Use o número comercial da loja e só para atender quem chamou ou fez pedido. Nada de mensagens em massa: o WhatsApp pode bloquear o número.
       </p>
       </div>

@@ -86,7 +86,7 @@ function Cartao({ titulo, icone = null, children, acao = null }) {
 
 const CAIXA = {
   ok: "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]",
-  alerta: "border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.1)] text-[#8A4A10]",
+  alerta: "border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.1)] text-[var(--pp-laranja)]",
   erro: "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]",
   neutro: "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]",
 };

@@ -28,7 +28,7 @@ const botao = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-x
 const botaoLeve = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-[12px] font-semibold text-[var(--pp-text-body)] transition hover:border-[#012E46]";
 const TOM = {
   ok: "bg-[#E8F5EC] text-[#1F7A3D]", erro: "bg-[#FDECEF] text-[#C81E4A]",
-  alerta: "bg-[#FEF3E2] text-[#B45309]", neutro: "bg-[var(--pp-bg)] text-[var(--pp-text-body)]",
+  alerta: "bg-[#FEF3E2] text-[var(--pp-laranja)]", neutro: "bg-[var(--pp-bg)] text-[var(--pp-text-body)]",
 };
 const moeda = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const data = (iso) => (iso ? new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—");
@@ -68,7 +68,7 @@ function PainelEvento({ nota, acao, onFechar, onConcluido, onCancelada, supabase
       </label>
       <textarea id={`evento-texto-${nota.id}`} rows={cancelar ? 2 : 4} maxLength={max} value={texto} onChange={(e) => setTexto(e.target.value)}
         className="mt-1 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
-      <p className={`text-[11px] ${erroTexto && texto ? "text-[#B45309]" : "text-[var(--pp-text-muted)]"}`}>{erroTexto && texto ? erroTexto : `${texto.trim().length}/${max} caracteres (mínimo 15).`}</p>
+      <p className={`text-[11px] ${erroTexto && texto ? "text-[var(--pp-laranja)]" : "text-[var(--pp-text-muted)]"}`}>{erroTexto && texto ? erroTexto : `${texto.trim().length}/${max} caracteres (mínimo 15).`}</p>
       {resultado && <p role="status" className={`mt-2 text-[12px] font-semibold ${resultado.ok ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}>{resultado.texto}</p>}
       <div className="mt-2 flex flex-wrap gap-2">
         {!resultado?.ok && !confirmando && (
@@ -76,7 +76,7 @@ function PainelEvento({ nota, acao, onFechar, onConcluido, onCancelada, supabase
         )}
         {confirmando && (
           <>
-            <span className="self-center text-[12px] font-semibold text-[#B45309]">{cancelar ? "O cancelamento não pode ser desfeito. Confirmar?" : "A correção fica registrada na SEFAZ. Confirmar?"}</span>
+            <span className="self-center text-[12px] font-semibold text-[var(--pp-laranja)]">{cancelar ? "O cancelamento não pode ser desfeito. Confirmar?" : "A correção fica registrada na SEFAZ. Confirmar?"}</span>
             <button type="button" className={botao} disabled={enviando} onClick={enviar}>{enviando ? "Enviando…" : "Sim, confirmar"}</button>
             <button type="button" className={botaoLeve} disabled={enviando} onClick={() => setConfirmando(false)}>Voltar</button>
           </>
@@ -125,7 +125,7 @@ function AvisoContingencia({ resumo, supabase, onConcluido }) {
   const urgente = resumo.vencidas > 0;
   return (
     <div role="alert" className={`mt-3 rounded-xl border p-3 ${urgente ? "border-[#F5C2CD] bg-[#FDECEF]" : "border-[#F8D9A8] bg-[#FEF3E2]"}`}>
-      <p className={`text-[13px] font-bold ${urgente ? "text-[#C81E4A]" : "text-[#B45309]"}`}>
+      <p className={`text-[13px] font-bold ${urgente ? "text-[#C81E4A]" : "text-[var(--pp-laranja)]"}`}>
         {resumo.pendentes} nota(s) em contingência aguardando envio à SEFAZ
       </p>
       <p className="mt-0.5 text-[12px] text-[var(--pp-text-body)]">
@@ -414,7 +414,7 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
                         </p>
                         <ChaveAcessoNota nota={n} />
                         {(n.status === "rejeitado" || n.status === "erro") && n.xMotivo && <p className={`mt-0.5 text-[12px] ${n.contingenciaNumero && Number(n.cStat) === 217 ? "text-[var(--pp-text-muted)]" : "text-[#C81E4A]"}`}>{n.xMotivo}</p>}
-                        {n.ultimoEvento?.status === "rejeitado" && <p className="mt-0.5 text-[12px] text-[#B45309]">Último pedido recusado pela SEFAZ: {n.ultimoEvento.xmotivo}</p>}
+                        {n.ultimoEvento?.status === "rejeitado" && <p className="mt-0.5 text-[12px] text-[var(--pp-laranja)]">Último pedido recusado pela SEFAZ: {n.ultimoEvento.xmotivo}</p>}
                         {[6, 7].includes(n.tpEmis) && n.contingencia && !n.contingencia.prazo && !["autorizado", "cancelado"].includes(n.status) && (
                           <p className="mt-0.5 text-[12px] text-[var(--pp-text-body)]">
                             Emitida pela SVC (servidor reserva da SEFAZ){n.contingencia.numeroOrigem ? ` no lugar da nº ${n.contingencia.numeroOrigem}` : ""}
@@ -430,7 +430,7 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
                         {n.contingenciaNumero && !["autorizado", "cancelado"].includes(n.status) && Number(n.cStat) !== 217 && (
                           <p className="mt-0.5 text-[12px] text-[var(--pp-text-body)]">A venda saiu na {n.modelo === 65 ? "NFC-e" : "NF-e"} nº {n.contingenciaNumero} (contingência). Esta nota não será reenviada: só consultada.</p>
                         )}
-                        {avisos[n.id] && <p role="status" data-testid="aviso-nota" className={`mt-1 text-[12px] font-semibold ${avisos[n.id].sugerir ? "text-[#B45309]" : avisos[n.id].ok ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}>{avisos[n.id].texto}</p>}
+                        {avisos[n.id] && <p role="status" data-testid="aviso-nota" className={`mt-1 text-[12px] font-semibold ${avisos[n.id].sugerir ? "text-[var(--pp-laranja)]" : avisos[n.id].ok ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}>{avisos[n.id].texto}</p>}
                         {aberto?.id !== n.id && (
                           <div className="mt-2 flex flex-wrap gap-2">
                             {a.emitir && <button type="button" className={botao} disabled={ocupado === n.id} onClick={() => emitirAgora(n)}><Send size={13} aria-hidden="true" />{ocupado === n.id ? "Enviando…" : "Emitir agora"}</button>}

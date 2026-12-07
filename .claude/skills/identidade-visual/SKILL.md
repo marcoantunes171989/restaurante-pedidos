@@ -31,6 +31,22 @@ Paleta para transmitir **confiança, praticidade e eficiência**, unindo
 - Fundo de tela → `#FFFFFF`.
 - Gráficos → só `#012E46` e `#F38525` nas séries.
 
+## Laranja ÚNICO (decisão do dono — 07/12/2026)
+Existe **um só laranja** no sistema: `#F38525` — o mesmo do "Prime" da tela
+de login. Vale para texto (inclusive pequeno: eyebrow, links, selos, status
+"pendente/em aberto", valores), ícone, borda e preenchimento.
+- **Proibido** criar tons escurecidos/cobre/âmbar-laranja para "dar
+  contraste" (ex.: `#8A4A10`, `#B45309`, `#B8590C`, `#9A4B0C`, `#C1670B`,
+  `#B5561A`, `#A9480A`, `#F7A866`, `#FFC98A`) — todos foram trocados por
+  `#F38525`. Precisa de mais leitura? Use peso 600 ou um fundo suave
+  (`#F38525` com 8–15% de opacidade), nunca outro tom.
+- Em classe Tailwind sem opacidade, prefira `text-[var(--pp-laranja)]`
+  (no admin, `text-[#F38525]` cru é remapeado para petróleo de propósito —
+  skill `admin-acao-petroleo`); com opacidade use `[#F38525]/NN`.
+- Tokens do cardápio (`--client-copper*`, `--client-promo-price`,
+  `--client-preparing-text`, `--client-topline`, `--client-accent-light`)
+  também apontam para `#F38525`.
+
 ## Estados (hover, foco, sucesso, alerta, erro)
 Não introduzir matiz nova. Preferir borda/sublinhado, opacidade das cores
 oficiais ou cinzas neutros. Exceções normativas (conteúdo do usuário, logos

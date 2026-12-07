@@ -101,7 +101,7 @@ export default function PdvFechamentoCaixa({
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="text-base font-black uppercase tracking-tight sm:text-lg">Fechamento de caixa</h1>
           <kbd className="rounded-md bg-white/15 px-2 py-0.5 text-[11px] font-black">F12</kbd>
-          <span className="flex items-center gap-1.5 rounded-full bg-[#F38525]/20 px-2.5 py-1 text-[11px] font-bold text-[#FFC98A]">
+          <span className="flex items-center gap-1.5 rounded-full bg-[#F38525]/20 px-2.5 py-1 text-[11px] font-bold text-[var(--pp-laranja)]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#F38525]" aria-hidden="true" /> Conferência cega · vendas bloqueadas
           </span>
         </div>

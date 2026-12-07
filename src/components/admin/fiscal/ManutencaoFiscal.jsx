@@ -180,7 +180,7 @@ export default function ManutencaoFiscal({ nota, buscar, supabase, mensagemEmiss
           {aba === "log" && (
             <div className="mt-2" data-testid="manutencao-log">
               {logCarregando && <p className="text-[12px] text-[var(--pp-text-muted)]">Carregando o log…</p>}
-              {log.erro && <p className="text-[12px] text-[#B45309]">{log.erro}</p>}
+              {log.erro && <p className="text-[12px] text-[var(--pp-laranja)]">{log.erro}</p>}
               {!logCarregando && !log.erro && log.linhas.length === 0 && <p className="text-[12px] text-[var(--pp-text-muted)]">Nenhuma manutenção registrada nesta nota.</p>}
               <ol className="space-y-2">
                 {log.linhas.map((l) => (
