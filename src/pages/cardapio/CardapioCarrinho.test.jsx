@@ -58,6 +58,11 @@ describe("Carrinho (cardápio externo Premium)", () => {
     expect(container.textContent).toMatch(/Total\s*R\$\s68,09/);
   });
 
+  it("explica quando a taxa de serviço vale só para consumo no local", () => {
+    montar({ taxaServico: 6.19, total: 68.09, notaTaxaServico: "A taxa de serviço vale só para consumo no local." });
+    expect(container.textContent).toContain("A taxa de serviço vale só para consumo no local.");
+  });
+
   it("pontos e pedido mínimo aparecem só quando se aplicam", () => {
     montar();
     expect(container.textContent).not.toContain("pontos");

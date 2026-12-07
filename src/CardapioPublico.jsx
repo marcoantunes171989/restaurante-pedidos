@@ -1319,7 +1319,7 @@ export default function CardapioPublico() {
       setPedidoConfirmado({
         nome: (novo.customer && novo.customer !== "Cliente" ? novo.customer : "").split(" ")[0],
         numero: String(pedidoId || "").replace(/\D/g, "").slice(-4),
-        hora: novo.createdAt,
+        id: pedidoId, // a hora mostrada vem do banco (o relógio do aparelho pode estar diferente)
         local: !modoExterno ? currentTable
           : pedeEnderecoAgora ? enderecoCurto(endereco)
           : ({ local: "Consumo no local", retirada: "Retirada no balcão", entrega: "Entrega" }[tipoEntregaSel] || ""),
@@ -1969,6 +1969,7 @@ export default function CardapioPublico() {
           onLimpar={() => setConfirmarLimpar(true)} onContinuar={() => setAba("checkout")}
           subtotal={totalCart} economia={economiaCart}
           taxaServico={taxaServicoCart} rotuloTaxaServico={`Taxa de serviço (${textoDoPercentual(taxaPct)}%)`}
+          notaTaxaServico={modoExterno && taxaServicoCart > 0 && opcoesEntrega.length > 1 ? "A taxa de serviço vale só para consumo no local. Em retirada ou entrega ela não é cobrada." : ""}
           total={totalCart + taxaServicoCart} pontos={pontosGanharCart}
           minimo={modoExterno ? minimoExterno : 0} minimoFalta={minimoFalta} bloqueado={bloqueioHorario}
         />
@@ -2000,7 +2001,7 @@ export default function CardapioPublico() {
 
       {/* Pedido confirmado */}
       {aba === "confirmado" && pedidoConfirmado && (
-        <CardapioPedidoConfirmado pedido={pedidoConfirmado} onAcompanhar={() => setAba("conta")} onVoltar={() => setAba(null)} />
+        <CardapioPedidoConfirmado pedido={{ ...pedidoConfirmado, hora: orders.find((o) => o.id === pedidoConfirmado.id)?.createdAt || "" }} onAcompanhar={() => setAba("conta")} onVoltar={() => setAba(null)} />
       )}
 
       {/* Meus pedidos, acompanhamento e conta */}

@@ -956,3 +956,4 @@ a.cx-sec { text-decoration: none; }
   .cx .cx-mp-linha .cx-lt-txt .cx-row { flex-direction: column; gap: 4px; }
   .cx .cx-mp-linha .cx-lt-nome { margin: 0; font-size: 14px; }
 }
+.cx .cx-cart-nota-taxa { margin-top: 10px; }

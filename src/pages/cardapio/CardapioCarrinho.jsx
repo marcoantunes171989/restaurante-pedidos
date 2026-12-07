@@ -17,7 +17,7 @@ function FotoItem({ item }) {
 // ════════════════════════════════════════════════════════════
 export default function CardapioCarrinho({
   loja, cart, onVoltar, onAlterarQtd, onLimpar, onContinuar,
-  subtotal, economia = 0, taxaServico = 0, rotuloTaxaServico = "Taxa de serviço", total,
+  subtotal, economia = 0, taxaServico = 0, rotuloTaxaServico = "Taxa de serviço", notaTaxaServico = "", total,
   pontos = 0, minimo = 0, minimoFalta = 0, bloqueado = false,
 }) {
   useScrollLock();
@@ -79,6 +79,7 @@ export default function CardapioCarrinho({
                   {taxaServico > 0 && <div><span>{rotuloTaxaServico}</span><span>{formatCurrency(taxaServico)}</span></div>}
                   <div className="cx-total"><span>Total</span><span>{formatCurrency(total)}</span></div>
                 </div>
+                {notaTaxaServico && <p className="cx-ck-ajuda cx-cart-nota-taxa">{notaTaxaServico}</p>}
               </div>
             </>
           )}

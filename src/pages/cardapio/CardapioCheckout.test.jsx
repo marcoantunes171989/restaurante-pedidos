@@ -137,6 +137,8 @@ describe("Pedido confirmado (cardápio externo Premium)", () => {
     expect(texto).toContain("Obrigado, Ana! Já avisamos a cozinha.");
     expect(texto).toContain("#1042");
     expect(texto).toContain("20:05");
+    act(() => root.render(<CardapioPedidoConfirmado pedido={{ ...pedido, hora: "" }} onAcompanhar={onAcompanhar} onVoltar={onVoltar} />));
+    expect(container.textContent).not.toContain("RECEBIDO ÀS"); // sem a hora do banco, não mostra hora nenhuma
     expect(texto).toContain("Rua Exemplo, 123 — Centro");
     expect(texto).toMatch(/Total\s*R\$\s81,80/);
     clicar(botao("Acompanhar pedido")); expect(onAcompanhar).toHaveBeenCalled();
