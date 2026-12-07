@@ -96,8 +96,9 @@ const USUARIO_RE = /^[A-Za-z0-9._+-]{2,40}$/;
 // Domínio do e-mail INTERNO gerado quando o cadastro vem sem e-mail.
 const DOMINIO_EMAIL_INTERNO = "login.pedidoprime.local";
 
+// Usuário e senha sempre em CAIXA ALTA (migration 300).
 function normalizarUsuario(valor) {
-  return String(valor ?? "").trim();
+  return String(valor ?? "").trim().toUpperCase();
 }
 
 function validarUsuario(usuario) {
@@ -124,6 +125,19 @@ async function recusaUsuarioEmUso(usuario, lojaId, ignorarId = null) {
     return "Este usuário já existe nesta empresa. Escolha outro nome de acesso.";
   }
   return null;
+}
+
+// Nome completo único por loja (migration 300). Devolve a recusa ou null.
+async function recusaNomeEmUso(nome, lojaId, ignorarId = null) {
+  const alvo = String(nome || "").trim().toLowerCase();
+  if (!alvo) return null;
+  const rows = await rest(`/tab_usuarios?nome=ilike.${encodeURIComponent(alvo)}&select=id,loja_id,nome`);
+  const loja = lojaId == null || lojaId === "" ? null : String(lojaId);
+  const repetido = (Array.isArray(rows) ? rows : [])
+    .filter((r) => String(r?.nome || "").trim().toLowerCase() === alvo)
+    .filter((r) => ignorarId == null || String(r.id) !== String(ignorarId))
+    .some((r) => (r.loja_id == null ? null : String(r.loja_id)) === loja);
+  return repetido ? "Já existe um usuário com este nome nesta loja." : null;
 }
 
 // E-mail interno (invisível) para quem é cadastrado só com usuário.
@@ -408,7 +422,8 @@ export default async function handler(req, res) {
     // banco usa o trecho antes do "@" do e-mail).
     const usuarioAcesso = body.usuario != null ? normalizarUsuario(body.usuario) : "";
     const emailAnterior = String(body.emailAnterior || "").trim().toLowerCase();
-    const senha = body.senha != null ? String(body.senha) : "";
+    // Senha sempre em CAIXA ALTA (migration 300) — o login confere em caixa alta.
+    const senha = body.senha != null ? String(body.senha).toUpperCase() : "";
     const nome = String(body.nome || "").trim();
     const lojaId = body.lojaId != null && body.lojaId !== "" ? body.lojaId : null;
     const perfil = body.perfil != null ? String(body.perfil) : "Operador";
@@ -459,6 +474,11 @@ export default async function handler(req, res) {
         const linhaMesmoEmail = await restSelectUsuarioPorEmail(email);
         const emUso = await recusaUsuarioEmUso(usuarioAcesso, lojaId, linhaMesmoEmail?.id ?? null);
         if (emUso) return json(res, 409, { error: emUso, code: "USUARIO_EM_USO" });
+      }
+      if (nome && persistirPerfil) {
+        const linhaMesmoEmail = await restSelectUsuarioPorEmail(email);
+        const nomeEmUso = await recusaNomeEmUso(nome, lojaId, linhaMesmoEmail?.id ?? null);
+        if (nomeEmUso) return json(res, 409, { error: nomeEmUso, code: "NOME_EM_USO" });
       }
 
       // Fail-closed (§4/§15/§28): coordena Auth + tab_usuarios + hash e só
@@ -547,6 +567,10 @@ export default async function handler(req, res) {
         const lojaAlvo = lojaId != null ? lojaId : rowApp.loja_id;
         const emUso = await recusaUsuarioEmUso(usuarioAcesso, lojaAlvo, rowApp.id);
         if (emUso) return json(res, 409, { error: emUso, code: "USUARIO_EM_USO" });
+      }
+      if (nome) {
+        const nomeEmUso = await recusaNomeEmUso(nome, lojaId != null ? lojaId : rowApp.loja_id, rowApp.id);
+        if (nomeEmUso) return json(res, 409, { error: nomeEmUso, code: "NOME_EM_USO" });
       }
       const campos = montarRowApp({
         email: emailNovo,
@@ -652,6 +676,10 @@ export default async function handler(req, res) {
       if (usuarioAcesso && persistirPerfil) {
         const emUso = await recusaUsuarioEmUso(usuarioAcesso, lojaEfetiva, rowApp?.id ?? null);
         if (emUso) return json(res, 409, { error: emUso, code: "USUARIO_EM_USO" });
+      }
+      if (nome && persistirPerfil) {
+        const nomeEmUso = await recusaNomeEmUso(nome, lojaEfetiva, rowApp?.id ?? null);
+        if (nomeEmUso) return json(res, 409, { error: nomeEmUso, code: "NOME_EM_USO" });
       }
 
       let authUser = await encontrarAuthPorEmail(emailBusca);

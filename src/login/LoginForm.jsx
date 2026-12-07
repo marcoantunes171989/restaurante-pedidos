@@ -156,17 +156,20 @@ export default function LoginForm({ loginForm, setLoginForm, login, message, dbR
         <input type="text" name="username" autoComplete="username" tabIndex={-1} aria-hidden="true" className="pointer-events-none absolute h-0 w-0 opacity-0" />
         <input type="password" name="password" autoComplete="current-password" tabIndex={-1} aria-hidden="true" className="pointer-events-none absolute h-0 w-0 opacity-0" />
 
-        {/* Usuário */}
+        {/* Credenciais: usuário, senha e "lembrar" num bloco mais junto
+            (espaçamento menor entre eles do que entre os blocos da tela). */}
+        <div className="pp-login-credenciais flex flex-col gap-2.5">
+        {/* Usuário — sempre em CAIXA ALTA (migration 300) */}
         <div>
           <label htmlFor="login-usuario" className="mb-1.5 block text-[13px] font-semibold text-[var(--login-text-primary)]">{FORM.labelUsuario}</label>
           <div className="relative">
             <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--login-text-secondary)]"><IconUser /></span>
             <input
               id="login-usuario" autoFocus type="text" inputMode="text"
-              autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+              autoComplete="username" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
               name="login_usuario_nofill" data-lpignore="true" data-form-type="other"
               value={loginForm.usuario || ""}
-              onChange={(e) => setLoginForm({ ...loginForm, usuario: e.target.value })}
+              onChange={(e) => setLoginForm({ ...loginForm, usuario: e.target.value.replace(/\s+/g, "").toUpperCase() })}
               onBlur={() => setTocado((t) => ({ ...t, usuario: true }))}
               placeholder={FORM.placeholderUsuario}
               aria-invalid={mostrarErroUsuario}
@@ -194,7 +197,7 @@ export default function LoginForm({ loginForm, setLoginForm, login, message, dbR
           }
         />
         {avisoSenha && (
-          <p id="login-aviso-senha" className="pp-anim-up -mt-2 rounded-xl border border-[var(--login-border)] bg-[var(--login-surface-secondary)] p-2.5 text-xs leading-5 text-[var(--login-text-secondary)]">
+          <p id="login-aviso-senha" className="pp-anim-up rounded-xl border border-[var(--login-border)] bg-[var(--login-surface-secondary)] p-2.5 text-xs leading-5 text-[var(--login-text-secondary)]">
             {FORM.avisoSenha}
           </p>
         )}
@@ -202,7 +205,7 @@ export default function LoginForm({ loginForm, setLoginForm, login, message, dbR
         {/* "Lembrar" — salva usuário/senha neste dispositivo (ver lembrarLogin.js).
             Some junto com a desmarcação: ao desmarcar e enviar, o que já
             estava salvo é apagado (handleSubmit). */}
-        <label htmlFor="login-lembrar" className="-my-1 flex min-h-[40px] cursor-pointer select-none items-center gap-2.5 text-[13px] font-semibold text-[var(--login-text-secondary)]">
+        <label htmlFor="login-lembrar" className="-mt-0.5 flex min-h-[36px] cursor-pointer select-none items-center gap-2.5 text-[13px] font-semibold text-[var(--login-text-secondary)]">
           <input
             id="login-lembrar" type="checkbox" checked={lembrar}
             onChange={(e) => setLembrar(e.target.checked)}
@@ -210,6 +213,7 @@ export default function LoginForm({ loginForm, setLoginForm, login, message, dbR
           />
           Lembrar meu acesso neste aparelho
         </label>
+        </div>
 
         <LoginAlert id="login-mensagem" message={message} />
 

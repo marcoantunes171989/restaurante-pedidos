@@ -6,7 +6,7 @@ import {
 import {
   validarUsuarioForm, forcaSenha, agruparCargos, metaDoPerfil,
   mensagemErroUsuario, normalizarNome, normalizarEmail, normalizarUsuario,
-  sugerirUsuario, emailVisivel, SENHA_MIN,
+  sugerirUsuario, emailVisivel, normalizarSenha, SENHA_MIN,
 } from "../../../lib/usuarioForm";
 
 // Paleta oficial (clara) — sem dark mode, sem verde como ação.
@@ -35,7 +35,7 @@ function IconePerfil({ nome, className }) {
  */
 export default function UsuarioFormModal({
   modo = "novo", usuario = null, cargos = [], lojas = [],
-  isSuperAdmin = false, lojaInfo = null, onSalvar, onFechar,
+  isSuperAdmin = false, lojaInfo = null, onSalvar, onFechar, existentes = [],
 }) {
   const edicao = modo === "editar";
   const exigeEmpresa = !!isSuperAdmin;
@@ -76,7 +76,11 @@ export default function UsuarioFormModal({
   }));
   const marcar = (campo) => setTouched((t) => ({ ...t, [campo]: true }));
 
-  const { valido, erros } = validarUsuarioForm(form, { modo, exigeEmpresa });
+  // Na mesma loja não repete usuário nem nome; e-mail não repete (ver usuarioForm.js).
+  const lojaDoForm = form.lojaId || (isSuperAdmin ? "" : (lojaInfo?.id ?? ""));
+  const { valido, erros } = validarUsuarioForm({ ...form, lojaId: lojaDoForm }, {
+    modo, exigeEmpresa, existentes, idAtual: edicao ? usuario?.id : null,
+  });
   const mostrar = (campo) => (touched[campo] || submitAttempted) && erros[campo];
 
   const gruposCargo = useMemo(() => agruparCargos(cargos), [cargos]);
@@ -94,7 +98,7 @@ export default function UsuarioFormModal({
         name: normalizarNome(form.nome),
         usuario: normalizarUsuario(form.usuario),
         email: normalizarEmail(form.email),
-        password: form.senha ? form.senha : undefined, // senha sem trim (§47)
+        password: form.senha ? normalizarSenha(form.senha) : undefined, // caixa alta, sem trim (§47)
         role: cargoSel?.nome || usuario?.role || "Operador",
         cargoId: form.cargoId || null,
         lojaId: form.lojaId || (isSuperAdmin ? null : lojaInfo?.id) || null,
@@ -203,11 +207,11 @@ export default function UsuarioFormModal({
                 <div className="relative">
                   <AtSign className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
                   <input id="uf-usuario" value={form.usuario}
-                    onChange={(e) => { setUsuarioEditado(true); patch("usuario", e.target.value.replace(/s+/g, "")); }}
+                    onChange={(e) => { setUsuarioEditado(true); patch("usuario", e.target.value.replace(/\s+/g, "").toUpperCase()); }}
                     onBlur={() => marcar("usuario")}
-                    placeholder="Ex.: maria" autoComplete="off" autoCapitalize="none" spellCheck={false}
+                    placeholder="Ex.: MARIA" autoComplete="off" autoCapitalize="characters" spellCheck={false}
                     aria-invalid={!!mostrar("usuario")} aria-describedby={mostrar("usuario") ? "uf-usuario-err" : undefined}
-                    className={`${inputCls("usuario")} pl-9`} style={inputStyle("usuario")} />
+                    className={`${inputCls("usuario")} pl-9 uppercase`} style={inputStyle("usuario")} />
                 </div>
                 {mostrar("usuario")
                   ? <p id="uf-usuario-err" className="mt-1 text-xs text-red-600" role="alert">{erros.usuario}</p>
@@ -240,7 +244,8 @@ export default function UsuarioFormModal({
                 <label htmlFor="uf-senha" className={label}>{edicao ? "Nova senha" : "Senha *"}</label>
                 <div className="relative">
                   <input id="uf-senha" type={verSenha ? "text" : "password"} value={form.senha}
-                    onChange={(e) => patch("senha", e.target.value)} onBlur={() => marcar("senha")}
+                    onChange={(e) => patch("senha", normalizarSenha(e.target.value))} onBlur={() => marcar("senha")}
+                    autoCapitalize="characters" spellCheck={false}
                     placeholder={edicao ? "Deixe em branco para manter" : `Mínimo ${SENHA_MIN} caracteres`}
                     autoComplete="new-password"
                     aria-invalid={!!mostrar("senha")}
@@ -256,7 +261,8 @@ export default function UsuarioFormModal({
                 <label htmlFor="uf-confirmar" className={label}>{edicao ? "Confirmar nova senha" : "Confirmar senha *"}</label>
                 <div className="relative">
                   <input id="uf-confirmar" type={verConfirmar ? "text" : "password"} value={form.confirmarSenha}
-                    onChange={(e) => patch("confirmarSenha", e.target.value)} onBlur={() => marcar("confirmarSenha")}
+                    onChange={(e) => patch("confirmarSenha", normalizarSenha(e.target.value))} onBlur={() => marcar("confirmarSenha")}
+                    autoCapitalize="characters" spellCheck={false}
                     placeholder="Repita a senha" autoComplete="new-password"
                     aria-invalid={!!mostrar("confirmarSenha")}
                     className={`${inputCls("confirmarSenha")} pr-10`} style={inputStyle("confirmarSenha")} />

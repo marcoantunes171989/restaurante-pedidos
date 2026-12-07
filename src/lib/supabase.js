@@ -2025,7 +2025,9 @@ export async function resolverEmailDoUsuario({ lojaId = null, usuario, senha }) 
       const msg = String(error.message || '').toLowerCase()
       return { ok: false, code: /fetch|network|timeout|offline/.test(msg) ? 'NETWORK' : 'SERVER_ERROR' }
     }
-    if (data?.ok && data.email) return { ok: true, email: String(data.email).trim().toLowerCase() }
+    // migration 300: 'senha' diz qual forma conferiu (MAIUSCULA / DIGITADA /
+    // MINUSCULA) — o login no Auth usa exatamente essa forma.
+    if (data?.ok && data.email) return { ok: true, email: String(data.email).trim().toLowerCase(), senhaForma: data.senha || 'DIGITADA' }
     return { ok: false, code: data?.code || 'INVALID_CREDENTIALS' }
   } catch (e) {
     const msg = String(e?.message || '').toLowerCase()

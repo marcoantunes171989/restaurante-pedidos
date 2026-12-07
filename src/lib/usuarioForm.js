@@ -16,8 +16,11 @@ const RE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const emailValido = (v) => RE_EMAIL.test(normalizarEmail(v));
 
 // Login por usuário (migration 298): nome de acesso único POR EMPRESA,
-// sem espaços. Mesma regra do servidor (api/gerenciar-usuario-auth.js).
-export const normalizarUsuario = (v) => String(v ?? "").trim();
+// sem espaços, sempre em CAIXA ALTA (migration 300). Mesma regra do servidor
+// (api/gerenciar-usuario-auth.js).
+export const normalizarUsuario = (v) => String(v ?? "").trim().toUpperCase();
+// Senha sempre em CAIXA ALTA (migration 300). Sem trim (§47).
+export const normalizarSenha = (v) => String(v ?? "").toUpperCase();
 const RE_USUARIO = /^[A-Za-z0-9._+-]{2,40}$/;
 export const usuarioValido = (v) => RE_USUARIO.test(normalizarUsuario(v));
 
@@ -26,11 +29,11 @@ export const DOMINIO_EMAIL_INTERNO = "login.pedidoprime.local";
 export const ehEmailInterno = (v) => normalizarEmail(v).endsWith(`@${DOMINIO_EMAIL_INTERNO}`);
 export const emailVisivel = (v) => (ehEmailInterno(v) ? "" : String(v || ""));
 
-// Sugestão de usuário a partir do nome ("Maria Souza" → "maria"): primeiro
-// nome, minúsculo, sem acento. Só sugestão — a pessoa pode trocar.
+// Sugestão de usuário a partir do nome ("Maria Souza" → "MARIA"): primeiro
+// nome, em caixa alta, sem acento. Só sugestão — a pessoa pode trocar.
 export function sugerirUsuario(nome) {
   const primeiro = String(nome || "").trim().split(/\s+/)[0] || "";
-  return primeiro.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 40);
+  return primeiro.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 40).toUpperCase();
 }
 
 /**
@@ -38,6 +41,9 @@ export function sugerirUsuario(nome) {
  * Retorna { valido, erros: { campo: mensagem } }.
  *  - novo:  senha + confirmação OBRIGATÓRIAS.
  *  - editar: senha opcional; se preenchida, exige confirmação igual.
+ *  - opcoes.existentes: usuários já cadastrados ({ id, lojaId, usuario, name,
+ *    email }) — na MESMA loja não pode repetir usuário nem nome; e-mail não
+ *    repete em lugar nenhum. opcoes.idAtual ignora o próprio registro.
  */
 export function validarUsuarioForm(dados = {}, opcoes = {}) {
   const modo = opcoes.modo === "editar" ? "editar" : "novo";
@@ -63,8 +69,22 @@ export function validarUsuarioForm(dados = {}, opcoes = {}) {
     erros.cargoId = "Selecione o cargo/perfil.";
   }
 
-  const senha = dados.senha != null ? String(dados.senha) : "";
-  const confirmar = dados.confirmarSenha != null ? String(dados.confirmarSenha) : "";
+  // Repetidos (mesma regra do banco e do servidor).
+  const existentes = Array.isArray(opcoes.existentes) ? opcoes.existentes : [];
+  const outros = existentes.filter((u) => opcoes.idAtual == null || String(u?.id) !== String(opcoes.idAtual));
+  const mesmaLoja = (u) => String(u?.lojaId ?? "") === String(dados.lojaId ?? "");
+  if (!erros.usuario && usuario && outros.some((u) => mesmaLoja(u) && normalizarUsuario(u?.usuario) === usuario)) {
+    erros.usuario = "Já existe este usuário nesta loja.";
+  }
+  if (!erros.nome && nome && outros.some((u) => mesmaLoja(u) && normalizarNome(u?.name).toLowerCase() === nome.toLowerCase())) {
+    erros.nome = "Já existe um usuário com este nome nesta loja.";
+  }
+  if (!erros.email && email && outros.some((u) => normalizarEmail(u?.email) === email)) {
+    erros.email = "Este e-mail já está em uso por outro usuário.";
+  }
+
+  const senha = normalizarSenha(dados.senha);
+  const confirmar = normalizarSenha(dados.confirmarSenha);
   const senhaObrigatoria = modo === "novo";
 
   if (senhaObrigatoria || senha.length > 0) {
@@ -181,6 +201,8 @@ export function mensagemErroUsuario(code, fallback) {
     case "USUARIO_EM_USO":
     case "DUPLICATE_USUARIO":
       return "Este usuário já existe nesta empresa. Escolha outro nome de acesso.";
+    case "NOME_EM_USO":
+      return "Já existe um usuário com este nome nesta loja.";
     case "INVALID_INPUT":
       return "Dados inválidos. Revise os campos e tente novamente.";
     case "FORBIDDEN":

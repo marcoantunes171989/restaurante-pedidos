@@ -1998,6 +1998,10 @@ export default function RestaurantePedidoApp() {
         : mensagemPorCodigoAuth(resolvido.code));
     }
     const email = resolvido.email;
+    // Senha considerada em CAIXA ALTA (migration 300); senhas antigas em
+    // minúsculas continuam valendo — o banco diz qual forma conferiu.
+    const senhaAuth = resolvido.senhaForma === "MAIUSCULA" ? senha.toUpperCase()
+      : resolvido.senhaForma === "MINUSCULA" ? senha.toLowerCase() : senha;
 
     // Modo Supabase Auth endurecido: autentica no Auth PRIMEIRO — nenhuma
     // leitura protegida por RLS é tentada antes de existir um JWT, e o
@@ -2006,7 +2010,7 @@ export default function RestaurantePedidoApp() {
     // app_validar_login não é exposta para `anon` e /api/login-banco não
     // roda localmente, então chamá-la antes do Auth sempre resulta DB_ERROR.
     if (usandoSupabaseAuth()) {
-      return loginComSupabaseAuth(email, senha);
+      return loginComSupabaseAuth(email, senhaAuth);
     }
 
     // ── Modo legacy: fonte da verdade é tab_usuarios (e-mail + senha),
@@ -4177,7 +4181,7 @@ export default function RestaurantePedidoApp() {
     // E-mail é opcional (login por usuário): em branco mantém o atual (que
     // pode ser o e-mail interno, nunca mostrado na tela).
     const emailNovo = String(dados.email || atual.email || "").trim().toLowerCase();
-    const usuarioNovo = String(dados.usuario ?? atual.usuario ?? "").trim();
+    const usuarioNovo = String(dados.usuario ?? atual.usuario ?? "").trim().toUpperCase();
     const nome = String(dados.name ?? atual.name ?? "").trim();
     const role = dados.role || atual.role;
     const cargoMudou = String(cargoId ?? "") !== String(atual.cargoId ?? "") || role !== atual.role;
@@ -4197,6 +4201,9 @@ export default function RestaurantePedidoApp() {
     }
     if (usuarioNovo && users.some((u) => u.id !== uid && String(u.lojaId ?? "") === String(lojaId ?? "") && String(u.usuario || "").toLowerCase() === usuarioNovo.toLowerCase())) {
       throw Object.assign(new Error("Este usuário já existe nesta empresa."), { code: "USUARIO_EM_USO" });
+    }
+    if (nome && users.some((u) => u.id !== uid && String(u.lojaId ?? "") === String(lojaId ?? "") && String(u.name || "").trim().toLowerCase() === nome.toLowerCase())) {
+      throw Object.assign(new Error("Já existe um usuário com este nome nesta loja."), { code: "NOME_EM_USO" });
     }
 
     let saved;
@@ -4277,7 +4284,7 @@ export default function RestaurantePedidoApp() {
       cargoId: userForm.cargoId || null, lojaId: userForm.lojaId || lojaAtual, active: true,
     };
     const emailNorm = String(src.email || "").trim().toLowerCase();
-    const usuarioNorm = String(src.usuario || "").trim();
+    const usuarioNorm = String(src.usuario || "").trim().toUpperCase();
     const nu = {
       name: String(src.name || "").trim(),
       email: emailNorm,
@@ -4299,6 +4306,9 @@ export default function RestaurantePedidoApp() {
     }
     if (users.some((u) => String(u.lojaId ?? "") === String(nu.lojaId ?? "") && String(u.usuario || "").toLowerCase() === usuarioNorm.toLowerCase())) {
       throw Object.assign(new Error("Este usuário já existe nesta empresa."), { code: "USUARIO_EM_USO" });
+    }
+    if (users.some((u) => String(u.lojaId ?? "") === String(nu.lojaId ?? "") && String(u.name || "").trim().toLowerCase() === nu.name.toLowerCase())) {
+      throw Object.assign(new Error("Já existe um usuário com este nome nesta loja."), { code: "NOME_EM_USO" });
     }
 
     if (!dbReady) {
@@ -23879,11 +23889,11 @@ function UserAdmin({ users, addUser, toggleUserStatus, editarUsuario, removerUsu
       </div>
 
       {criando && (
-        <UsuarioFormModal modo="novo" cargos={cargosAtivos} lojas={lojasAtivas} isSuperAdmin={isSuperAdmin} lojaInfo={lojaInfo}
+        <UsuarioFormModal modo="novo" cargos={cargosAtivos} lojas={lojasAtivas} isSuperAdmin={isSuperAdmin} lojaInfo={lojaInfo} existentes={users}
           onSalvar={(d) => addUser(d)} onFechar={() => setCriando(false)} />
       )}
       {editando && (
-        <UsuarioFormModal modo="editar" usuario={editando} cargos={cargosAtivos} lojas={lojasAtivas} isSuperAdmin={isSuperAdmin} lojaInfo={lojaInfo}
+        <UsuarioFormModal modo="editar" usuario={editando} cargos={cargosAtivos} lojas={lojasAtivas} isSuperAdmin={isSuperAdmin} lojaInfo={lojaInfo} existentes={users}
           onSalvar={(d) => editarUsuario(editando.id, d)} onFechar={() => setEditando(null)} />
       )}
       {excluir && (

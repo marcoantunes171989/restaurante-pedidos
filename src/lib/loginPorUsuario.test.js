@@ -29,7 +29,7 @@ describe("formulário de usuário — usuário obrigatório, e-mail opcional", (
     expect(usuarioValido("Administrador")).toBe(true);
   });
   it("sugere o primeiro nome sem acento", () => {
-    expect(sugerirUsuario("João da Silva")).toBe("joao");
+    expect(sugerirUsuario("João da Silva")).toBe("JOAO");
     expect(sugerirUsuario("")).toBe("");
   });
   it("e-mail interno nunca aparece", () => {
@@ -43,11 +43,11 @@ describe("lembrar login neste dispositivo", () => {
   beforeEach(() => localStorage.clear());
   it("guarda usuário e senha", () => {
     salvarLoginLembrado("caixa", "123456");
-    expect(lerLoginLembrado()).toEqual({ usuario: "caixa", password: "123456" });
+    expect(lerLoginLembrado()).toEqual({ usuario: "CAIXA", password: "123456" });
   });
   it("registro antigo (e-mail) vira o usuário antes do @", () => {
     localStorage.setItem("pedido-prime:lembrar-login", JSON.stringify({ email: "Caixa.Ham@demo.com", password: "x1" }));
-    expect(lerLoginLembrado()).toEqual({ usuario: "caixa.ham", password: "x1" });
+    expect(lerLoginLembrado()).toEqual({ usuario: "CAIXA.HAM", password: "x1" });
   });
 });
 
@@ -56,11 +56,11 @@ describe("QR de login — nunca leva a senha", () => {
     const texto = gerarLoginQRTexto({ usuario: "caixa", lojaId: 9, password: "segredo" });
     expect(texto.startsWith("PPLOGIN2:")).toBe(true);
     expect(atob(texto.slice(9))).not.toContain("segredo");
-    expect(lerLoginQRTexto(texto)).toEqual({ usuario: "caixa", lojaId: 9 });
+    expect(lerLoginQRTexto(texto)).toEqual({ usuario: "CAIXA", lojaId: 9 });
   });
   it("QR antigo (e-mail) vira o usuário e ignora a senha", () => {
     const antigo = "PPLOGIN1:" + btoa(JSON.stringify({ e: "garcom@demo.com", p: "abc" }));
-    expect(lerLoginQRTexto(antigo)).toEqual({ usuario: "garcom", lojaId: null });
+    expect(lerLoginQRTexto(antigo)).toEqual({ usuario: "GARCOM", lojaId: null });
   });
   it("sem usuário não gera QR", () => {
     expect(gerarLoginQRTexto({ email: "x@y.com" })).toBe("");
@@ -124,5 +124,45 @@ describe("tela de login — e-mail no campo Usuário", () => {
     const { VALIDACAO } = await import("../login/content");
     expect(VALIDACAO.usuarioEhEmail).toMatch(/usuário, não pelo e-mail/);
     expect(VALIDACAO.usuarioEhEmail).toMatch(/Administrador/);
+  });
+});
+
+describe("caixa alta e repetidos na mesma loja (migration 300)", () => {
+  const existentes = [
+    { id: 1, lojaId: 3, usuario: "CAIXA", name: "Maria Souza", email: "maria@x.com" },
+    { id: 2, lojaId: 4, usuario: "COZINHA", name: "João Lima", email: "joao@y.com" },
+  ];
+  const novo = { nome: "Ana Souza", usuario: "ana", lojaId: 3, cargoId: 1, senha: "abc123", confirmarSenha: "ABC123" };
+  it("senha é considerada em caixa alta (abc123 = ABC123)", () => {
+    expect(validarUsuarioForm(novo, { modo: "novo" }).valido).toBe(true);
+  });
+  it("usuário repetido na mesma loja (sem diferenciar maiúsculas) é recusado", () => {
+    expect(validarUsuarioForm({ ...novo, usuario: "caixa" }, { modo: "novo", existentes }).erros.usuario).toMatch(/nesta loja/);
+  });
+  it("mesmo usuário em OUTRA loja é permitido", () => {
+    expect(validarUsuarioForm({ ...novo, usuario: "cozinha" }, { modo: "novo", existentes }).erros.usuario).toBeUndefined();
+  });
+  it("nome repetido na mesma loja é recusado; em outra loja é permitido", () => {
+    expect(validarUsuarioForm({ ...novo, nome: "maria souza" }, { modo: "novo", existentes }).erros.nome).toMatch(/nesta loja/);
+    expect(validarUsuarioForm({ ...novo, nome: "João Lima" }, { modo: "novo", existentes }).erros.nome).toBeUndefined();
+  });
+  it("e-mail repetido é recusado", () => {
+    expect(validarUsuarioForm({ ...novo, email: "MARIA@x.com" }, { modo: "novo", existentes }).erros.email).toMatch(/em uso/);
+  });
+  it("na edição o próprio registro não conta como repetido", () => {
+    const r = validarUsuarioForm({ ...novo, usuario: "CAIXA", nome: "Maria Souza", email: "maria@x.com" }, { modo: "editar", existentes, idAtual: 1 });
+    expect(r.erros.usuario).toBeUndefined();
+    expect(r.erros.nome).toBeUndefined();
+    expect(r.erros.email).toBeUndefined();
+  });
+
+  const sql = readFileSync(resolve(__dirname, "../../supabase/migrations/300_login_caixa_alta_nome_unico.sql"), "utf8");
+  it("migration 300: usuários em caixa alta, nome único por loja e senha conferida em caixa alta primeiro", () => {
+    expect(sql).toMatch(/set usuario = upper\(usuario\)/);
+    expect(sql).toMatch(/create unique index if not exists ux_tab_usuarios_loja_nome/);
+    expect(sql.indexOf("crypt(upper(p_senha), v_hash)")).toBeGreaterThan(0);
+    expect(sql.indexOf("crypt(upper(p_senha), v_hash)")).toBeLessThan(sql.indexOf("crypt(p_senha, v_hash)"));
+    expect(sql).toMatch(/'senha', v_forma/);
+    expect(sql).toMatch(/-- Rollback:\n-- drop index if exists public\.ux_tab_usuarios_loja_nome;\n/);
   });
 });

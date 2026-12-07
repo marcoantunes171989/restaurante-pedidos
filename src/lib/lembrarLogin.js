@@ -19,10 +19,10 @@ export function lerLoginLembrado() {
     const dados = JSON.parse(bruto);
     if (!dados || typeof dados.password !== "string") return null;
     if (typeof dados.usuario === "string" && dados.usuario.trim()) {
-      return { usuario: dados.usuario, password: dados.password };
+      return { usuario: dados.usuario.trim().toUpperCase(), password: dados.password };
     }
     if (typeof dados.email === "string" && dados.email.includes("@")) {
-      return { usuario: dados.email.split("@")[0].trim().toLowerCase(), password: dados.password };
+      return { usuario: dados.email.split("@")[0].trim().toUpperCase(), password: dados.password };
     }
     return null;
   } catch {

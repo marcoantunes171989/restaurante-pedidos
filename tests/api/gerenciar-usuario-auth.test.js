@@ -61,7 +61,12 @@ function makeFetchMock(routes) {
     const method = (opts.method || "GET").toUpperCase();
     const urlStr = String(url);
     calls.push({ url: urlStr, method, body: opts.body ? JSON.parse(opts.body) : undefined });
-    const rota = routes.find((r) => r.method === method && r.test(urlStr));
+    let rota = routes.find((r) => r.method === method && r.test(urlStr));
+    // Conferência de nome repetido na loja (migration 300): sem rota própria
+    // no teste, ninguém tem o mesmo nome.
+    if (!rota && method === "GET" && urlStr.includes("/rest/v1/tab_usuarios?nome=ilike.")) {
+      rota = { respond: () => ({ status: 200, body: [] }) };
+    }
     if (!rota) {
       throw new Error(`Unmocked fetch chamado no teste: ${method} ${urlStr}`);
     }
@@ -195,7 +200,7 @@ describe("gerenciar-usuario-auth (Vercel) — atualizar: usuário só em tab_usu
     const chamadaCriacao = calls.find((c) => c.method === "POST" && c.url === `${SUPABASE_URL}/auth/v1/admin/users`);
     expect(chamadaCriacao).toBeTruthy();
     expect(chamadaCriacao.body.email).toBe(targetEmail);
-    expect(chamadaCriacao.body.password).toBe("novaSenha123");
+    expect(chamadaCriacao.body.password).toBe("NOVASENHA123"); // senha sempre em caixa alta (migration 300)
 
     // Compatibilidade legada: hash gravado via RPC existente.
     expect(calls.some((c) => c.url === `${SUPABASE_URL}/rest/v1/rpc/app_definir_senha_hash`)).toBe(true);
@@ -781,7 +786,7 @@ describe("gerenciar-usuario-auth (Vercel) — login por usuário (migration 298)
     const criacao = calls.find((c) => c.method === "POST" && c.url === `${SUPABASE_URL}/auth/v1/admin/users`);
     expect(criacao.body.email).toBe(emailInterno);
     const upsert = calls.find((c) => c.url.includes("on_conflict=email"));
-    expect(upsert.body[0].usuario).toBe("caixa2");
+    expect(upsert.body[0].usuario).toBe("CAIXA2");
     expect(upsert.body[0].email).toBe(emailInterno);
   });
 
@@ -809,5 +814,24 @@ describe("gerenciar-usuario-auth (Vercel) — login por usuário (migration 298)
     const res = makeRes();
     await handler(makeReq({ acao: "criar", email: "", usuario: "joao silva", senha: "senha123", lojaId: OPERADOR_LOJA }), res);
     expect(res.statusCode).toBe(400);
+  });
+});
+
+describe("gerenciar-usuario-auth (Vercel) — caixa alta e nome único por loja (migration 300)", () => {
+  it("recusa nome completo repetido na mesma loja (409 NOME_EM_USO) sem criar login", async () => {
+    const routes = [
+      ...rotasOperador(operadorRow({ superAdmin: true })),
+      { method: "GET", test: (url) => url.startsWith(`${SUPABASE_URL}/rest/v1/tab_usuarios?usuario=ilike.`), respond: () => ({ status: 200, body: [] }) },
+      { method: "GET", test: (url) => url.startsWith(`${SUPABASE_URL}/rest/v1/tab_usuarios?email=ilike.`), respond: () => ({ status: 200, body: [] }) },
+      { method: "GET", test: (url) => url.startsWith(`${SUPABASE_URL}/rest/v1/tab_usuarios?nome=ilike.`), respond: () => ({ status: 200, body: [{ id: 3, loja_id: OPERADOR_LOJA, nome: "Maria Souza" }] }) },
+      { method: "GET", test: (url) => url.startsWith(`${SUPABASE_URL}/auth/v1/admin/users?`), respond: () => ({ status: 200, body: { users: [] } }) },
+    ];
+    const { fn, calls } = makeFetchMock(routes);
+    vi.stubGlobal("fetch", fn);
+    const res = makeRes();
+    await handler(makeReq({ acao: "criar", email: "", usuario: "maria2", senha: "senha123", nome: "maria souza", lojaId: OPERADOR_LOJA }), res);
+    expect(res.statusCode).toBe(409);
+    expect(res.json().code).toBe("NOME_EM_USO");
+    expect(calls.some((c) => c.method === "POST" && c.url === `${SUPABASE_URL}/auth/v1/admin/users`)).toBe(false);
   });
 });
