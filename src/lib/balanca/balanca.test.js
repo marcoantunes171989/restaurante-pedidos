@@ -4,7 +4,7 @@ import { describe, it, expect, vi } from "vitest";
 vi.mock("qz-tray", () => ({ default: {} }));
 
 import { interpretarRespostaToledo, calcularPrato, formatarKg, STX, ETX } from "./protocoloToledo.js";
-import { lerPesoEstavel, definirPesoSimulado, simulacaoPermitida, lerConfigBalanca, salvarConfigBalanca } from "./conexaoBalanca.js";
+import { lerPesoEstavel, definirPesoSimulado, simulacaoPermitida, lerConfigBalanca, salvarConfigBalanca, pedidosAoEmulador } from "./conexaoBalanca.js";
 
 const q = (corpo) => `${STX}${corpo}${ETX}`;
 
@@ -74,6 +74,28 @@ describe("leitura até estabilizar", () => {
     expect(await lerPesoEstavel({ conexao: "simulada" }, { intervaloMs: 0 })).toEqual({ ok: true, pesoKg: 0.735 });
     definirPesoSimulado("SOBRECARGA");
     expect((await lerPesoEstavel({ conexao: "simulada" }, { intervaloMs: 0 })).motivo).toBe("SOBRECARGA");
+  });
+
+  it("balança simulada é o emulador da Prix: prato balançando para depois de 3 leituras", async () => {
+    const antes = pedidosAoEmulador();
+    definirPesoSimulado(0.942, 3);
+    expect(await lerPesoEstavel({ conexao: "simulada" }, { intervaloMs: 0 })).toEqual({ ok: true, pesoKg: 0.942 });
+    expect(pedidosAoEmulador() - antes).toBe(4); // 3 ENQ instáveis + 1 estável
+    definirPesoSimulado("INSTAVEL");
+    expect((await lerPesoEstavel({ conexao: "simulada" }, { intervaloMs: 0, tentativas: 3 })).motivo).toBe("INSTAVEL");
+    definirPesoSimulado("NEGATIVO");
+    expect((await lerPesoEstavel({ conexao: "simulada" }, { intervaloMs: 0 })).motivo).toBe("NEGATIVO");
+  });
+
+  it("configuração continua valendo se o navegador não deixar gravar (Safari anônimo)", () => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = () => { throw new Error("QuotaExceededError"); };
+    try {
+      expect(() => salvarConfigBalanca(77, { ativa: true, taraKg: 0.4 })).not.toThrow();
+      expect(lerConfigBalanca(77)).toMatchObject({ ativa: true, taraKg: 0.4 });
+    } finally {
+      Storage.prototype.setItem = original;
+    }
   });
 
   it("simulação proibida no site de produção", () => {

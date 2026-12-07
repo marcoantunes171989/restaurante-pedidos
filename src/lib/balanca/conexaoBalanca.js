@@ -15,6 +15,7 @@
 //  no localStorage desta máquina, separada por loja.
 // ════════════════════════════════════════════════════════════════════════
 import { ENQ, ETX, STX, VELOCIDADE_PADRAO, interpretarRespostaToledo } from "./protocoloToledo.js";
+import { criarEmuladorPrix } from "./emuladorPrix.js";
 import { qzConectado } from "../fiscal/qzTray.js";
 
 export const CONFIG_BALANCA_PADRAO = {
@@ -28,17 +29,22 @@ export const CONFIG_BALANCA_PADRAO = {
 
 const chave = (lojaId) => `pedidoPrime:balanca:${lojaId || "geral"}`;
 
+// Cópia em memória: se o navegador não deixar gravar (Safari anônimo, armazenamento cheio),
+// a configuração vale até fechar a aba, em vez de quebrar a tela.
+const configEmMemoria = new Map();
+
 export function lerConfigBalanca(lojaId) {
   try {
-    return { ...CONFIG_BALANCA_PADRAO, ...JSON.parse(localStorage.getItem(chave(lojaId)) || "{}") };
-  } catch {
-    return { ...CONFIG_BALANCA_PADRAO };
-  }
+    const salvo = localStorage.getItem(chave(lojaId));
+    if (salvo) return { ...CONFIG_BALANCA_PADRAO, ...JSON.parse(salvo) };
+  } catch { /* segue para a memória */ }
+  return { ...CONFIG_BALANCA_PADRAO, ...(configEmMemoria.get(chave(lojaId)) || {}) };
 }
 
 export function salvarConfigBalanca(lojaId, config) {
   const limpo = { ...CONFIG_BALANCA_PADRAO, ...config };
-  localStorage.setItem(chave(lojaId), JSON.stringify(limpo));
+  configEmMemoria.set(chave(lojaId), limpo);
+  try { localStorage.setItem(chave(lojaId), JSON.stringify(limpo)); } catch { /* fica só na memória */ }
   return limpo;
 }
 
@@ -52,23 +58,39 @@ export function simulacaoPermitida(host = typeof window !== "undefined" ? window
   return !/^(www\.)?pedidoprime\.com\.br$/i.test(String(host || "").trim());
 }
 
-// ── Balança simulada ─────────────────────────────────────────────────────
-// Guarda o que a "balança" responderia. A tela de pesagem mostra um campo
-// para o testador mudar o peso; os testes automáticos mudam por aqui.
-const simulador = { resposta: `${STX}00000${ETX}` };
+// ── Balança simulada = emulador da Prix ──────────────────────────────────
+// Não é um atalho: o caixa manda o byte ENQ para o emulador (emuladorPrix.js)
+// e recebe de volta os bytes STX + peso + ETX, exatamente como pelo cabo.
+// Funciona em qualquer navegador (não usa porta serial nem programa instalado).
+// A tela de pesagem tem um campo para o testador mudar o peso.
+const CAPACIDADE_KG = 15;
+const emulador = criarEmuladorPrix({ pesoKg: 0, capacidadeKg: CAPACIDADE_KG });
 
-/** Define o que a balança simulada vai responder: um peso em kg, ou "INSTAVEL" / "NEGATIVO" / "SOBRECARGA". */
-export function definirPesoSimulado(valor) {
-  const especiais = { INSTAVEL: "IIIII", NEGATIVO: "NNNNN", SOBRECARGA: "SSSSS" };
-  const corpo = especiais[valor] ?? String(Math.max(0, Math.round((Number(valor) || 0) * 1000))).padStart(5, "0");
-  simulador.resposta = `${STX}${corpo}${ETX}`;
+/**
+ * Coloca algo na balança emulada:
+ *  • um peso em kg (opcional: `leiturasInstaveis` = quantas leituras o prato ainda balança antes de parar);
+ *  • "INSTAVEL" (nunca para de mexer), "NEGATIVO" ou "SOBRECARGA".
+ */
+export function definirPesoSimulado(valor, leiturasInstaveis = 0) {
+  if (valor === "INSTAVEL") emulador.colocar(emulador.pesoAtual, 1e6);
+  else if (valor === "NEGATIVO") emulador.colocar(-0.1);
+  else if (valor === "SOBRECARGA") emulador.colocar(CAPACIDADE_KG + 1);
+  else emulador.colocar(Math.max(0, Number(valor) || 0), leiturasInstaveis);
+}
+
+/** Quantas vezes o caixa já pediu o peso ao emulador (mostra na tela de teste). */
+export function pedidosAoEmulador() {
+  return emulador.pedidos;
 }
 
 function transporteSimulado() {
+  const codificar = new TextEncoder();
+  const decodificar = new TextDecoder();
   return {
     async pedirPeso() {
-      await new Promise((ok) => setTimeout(ok, 120));
-      return simulador.resposta;
+      await new Promise((ok) => setTimeout(ok, 120)); // tempo de resposta de uma balança real
+      const resposta = emulador.receber(codificar.encode(ENQ));
+      return decodificar.decode(resposta);
     },
     async fechar() {},
   };

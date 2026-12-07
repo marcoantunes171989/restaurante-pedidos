@@ -3,7 +3,7 @@ import { Scale, Settings } from "lucide-react";
 import { formatCurrency, produtoPorPeso } from "./pdvHelpers";
 import { MOTIVOS_PESO, VELOCIDADES_TOLEDO, calcularPrato, formatarKg } from "../../lib/balanca/protocoloToledo";
 import {
-  definirPesoSimulado, escolherPortaWebSerial, lerConfigBalanca, lerPesoEstavel,
+  definirPesoSimulado, escolherPortaWebSerial, lerConfigBalanca, lerPesoEstavel, pedidosAoEmulador,
   salvarConfigBalanca, simulacaoPermitida, webSerialDisponivel,
 } from "../../lib/balanca/conexaoBalanca";
 
@@ -43,10 +43,11 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
     || produtosPeso.find((p) => String(p.id) === String(config.produtoId)) || produtosPeso[0] || null;
   const precoKg = produto ? (produto.precoPromocional != null ? Number(produto.precoPromocional) : Number(produto.price) || 0) : 0;
 
-  const pesar = useCallback(async (cfg = config) => {
+  // balancando: no emulador, o prato fica instável por 3 leituras e depois para (como um prato real).
+  const pesar = useCallback(async (cfg = config, { balancando = false } = {}) => {
     const minha = ++leituraAtual.current;
-    if (cfg.conexao === "simulada") definirPesoSimulado(textoParaKg(simulado));
-    setLeitura({ estado: "lendo" });
+    if (cfg.conexao === "simulada") definirPesoSimulado(textoParaKg(simulado), balancando ? 3 : 0);
+    setLeitura({ estado: "lendo", aviso: balancando ? "Prato balançando — esperando o peso parar…" : "" });
     const r = await lerPesoEstavel(cfg);
     if (minha !== leituraAtual.current) return; // chegou depois de outra leitura: ignora
     if (!r.ok) {
@@ -153,13 +154,26 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
                   <input value={simulado} onChange={(e) => setSimulado(e.target.value.replace(/[^\d,]/g, ""))} inputMode="decimal" data-testid="peso-simulado"
                     className="h-9 w-24 rounded-lg border border-[var(--pp-border)] px-2 text-right tabular-nums" /> kg
                 </label>
+                <button type="button" onClick={() => pesar(config, { balancando: true })}
+                  className="h-9 rounded-lg border border-[var(--pp-border)] bg-white px-2 text-[11px] font-semibold text-[var(--pp-text-body)]">
+                  Prato balançando
+                </button>
                 {["INSTAVEL", "SOBRECARGA", "NEGATIVO"].map((m) => (
-                  <button key={m} type="button" onClick={async () => { definirPesoSimulado(m); setLeitura({ estado: "lendo" }); const r = await lerPesoEstavel(config, { tentativas: 3 }); setLeitura({ estado: "erro", mensagem: MOTIVOS_PESO[r.motivo] }); }}
+                  <button key={m} type="button" onClick={async () => {
+                    const minha = ++leituraAtual.current;
+                    definirPesoSimulado(m);
+                    setLeitura({ estado: "lendo" });
+                    const r = await lerPesoEstavel(config, { tentativas: 3 });
+                    if (minha === leituraAtual.current) setLeitura({ estado: "erro", mensagem: MOTIVOS_PESO[r.motivo] });
+                  }}
                     className="h-9 rounded-lg border border-[var(--pp-border)] bg-white px-2 text-[11px] font-semibold text-[var(--pp-text-body)]">
                     {m === "INSTAVEL" ? "Instável" : m === "SOBRECARGA" ? "Sobrecarga" : "Negativo"}
                   </button>
                 ))}
               </div>
+              <p className="mt-1.5 text-[10px] text-[var(--pp-text-muted)]" data-testid="contador-emulador">
+                Emulador Toledo Prix (mesmo protocolo do cabo: ENQ → STX + peso + ETX) · {pedidosAoEmulador()} leitura(s)
+              </p>
             </div>
           )}
 
@@ -178,7 +192,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
               )}
 
               <div className="mt-3 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-4 text-center" aria-live="polite" data-testid="resultado-pesagem">
-                {leitura.estado === "lendo" && <p className="py-6 text-base font-semibold text-[var(--pp-text-muted)]">Lendo a balança…</p>}
+                {leitura.estado === "lendo" && <p className="py-6 text-base font-semibold text-[var(--pp-text-muted)]">{leitura.aviso || "Lendo a balança…"}</p>}
                 {leitura.estado === "parado" && <p className="py-6 text-base font-semibold text-[var(--pp-text-muted)]">{leitura.aviso || "Coloque o prato na balança e aperte Enter."}</p>}
                 {leitura.estado === "erro" && (
                   <p className="py-5 text-[14px] font-semibold text-[var(--pp-danger)]" role="alert">{leitura.mensagem}</p>
