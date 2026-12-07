@@ -80,6 +80,7 @@ import {
 import { usandoSupabaseAuth } from "./lib/authMode";
 import { fecharContaNoServidor, mensagemDeRecusaDoCaixa, taxaDaMesa, totalDoPedido, valorDaTaxa } from "./lib/parametrosCaixa";
 import { rotulosDasEtiquetas } from "./lib/etiquetasAvaliacao";
+import EntregadoresCadastro from "./components/EntregadoresCadastro";
 import { parcelasNoCaixa, resumoDoCaixa, saiDoCaixa } from "./lib/caixaResumo";
 import { registrarVencimentos, rotuloDoLancamento } from "./lib/relatorios/pontos";
 import { useParametrosCaixa } from "./hooks/useParametrosCaixa";
@@ -15688,6 +15689,7 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
           </div>
           <p className="text-[11px] text-[var(--pp-text-muted)]">Endereço, telefone, taxa e tempo de entrega aparecem para o cliente no cardápio. A taxa é só um aviso — ela não é somada ao valor do pedido.</p>
           <BotaoSalvarCfg />
+          <EntregadoresCadastro lojaId={lojaInfo?.id ?? null} />
         </div>
       )}
 

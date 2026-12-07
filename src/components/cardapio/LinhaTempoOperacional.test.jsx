@@ -64,6 +64,13 @@ describe("Linha do tempo do pedido", () => {
     expect(container.querySelectorAll(".cx-feito").length).toBe(5);
   });
 
+  it("entrega pronta e despachada: \"Saiu para entrega\" é a atual, com a hora de saída", () => {
+    montar({ status: "ready", modo: "entrega", emRota: true, horas: { rota: "20:08" } });
+    expect(atual().textContent).toContain("Saiu para entrega");
+    expect(atual().textContent).toContain("20:08");
+    expect(container.querySelectorAll(".cx-feito").length).toBe(3);
+  });
+
   it("retirada e mesa não ganham a etapa de entrega", () => {
     montar({ status: "ready", modo: "retirada" });
     expect(container.textContent).not.toContain("Saiu para entrega");

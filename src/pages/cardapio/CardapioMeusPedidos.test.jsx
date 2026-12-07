@@ -104,6 +104,16 @@ describe("Meus pedidos e acompanhamento (visual Premium)", () => {
     expect(container.querySelector(".cx-mp-barra > div").style.width).toBe("80%");
   });
 
+  it("pedido pronto e despachado: entregador, hora de saída e código de entrega", () => {
+    const DESPACHADO = { ...PEDIDO, status: "ready", paymentStatus: "open", entregadorNome: "Carlos", saiuEntregaEmISO: "2026-12-07T23:08:00Z", codigoEntrega: "4721" };
+    montar({ meusPedidos: [DESPACHADO], pedidoEmRota: (o) => o.status === "ready" && !!o.saiuEntregaEmISO });
+    expect(container.querySelector(".cx-mp-topo-titulo").textContent).toBe("Saiu para entrega");
+    expect(container.querySelector(".cx-mp-topo-frase").textContent).toBe("Com Carlos. Seu pedido está a caminho.");
+    expect(container.querySelector(".cx-mp-topo-cap").textContent).toBe("Saiu às");
+    expect(container.querySelector(".cx-mp-codigo-num").textContent).toBe("4721");
+    expect(container.querySelector('[aria-current="step"]').textContent).toContain("Saiu para entrega");
+  });
+
   it("\"Falar com a loja\" só aparece quando a loja tem WhatsApp", () => {
     montar({ meusPedidos: [PEDIDO] });
     expect(container.querySelector("a.cx-sec")).toBeNull();

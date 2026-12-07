@@ -13,7 +13,7 @@ export default function LinhaTempoOperacional({ status, setorStatus = {}, setore
   // "idx" segue valendo para o preparo (0–3); "atualIdx" é a etapa mostrada como atual.
   const idx = idxStatus;
   const comRota = modo === "entrega";
-  const atualIdx = !comRota ? idxStatus : idxStatus < 3 ? idxStatus : emRota ? 3 : 4;
+  const atualIdx = !comRota ? idxStatus : emRota ? 3 : idxStatus < 3 ? idxStatus : 4;
   const setores = setoresPedido.length ? setoresPedido : ["Cozinha"];
   const situacao = (s) => (setorStatus?.[s] === "ready" || idx >= 2 ? "pronto" : status === "preparing" ? "em preparo" : "na fila");
   const passos = [
@@ -23,7 +23,7 @@ export default function LinhaTempoOperacional({ status, setorStatus = {}, setore
       sub: status === "preparing" && setores.length === 1 ? "A cozinha está preparando." : "",
       setores: setores.length > 1 && idx <= 1 ? setores.map((s) => ({ nome: s, situacao: situacao(s) })) : null },
     { key: "pronto", label: modo === "retirada" ? "Pronto para retirada" : modo === "entrega" ? "Pronto para entrega" : "Pronto para servir", hora: idx >= 2 ? horas.pronto : "" },
-    ...(comRota ? [{ key: "rota", label: "Saiu para entrega", sub: emRota ? "Seu pedido está a caminho." : "" }] : []),
+    ...(comRota ? [{ key: "rota", label: "Saiu para entrega", hora: horas.rota, sub: emRota ? "Seu pedido está a caminho." : "" }] : []),
     { key: "entregue", label: modo === "retirada" ? "Retirado" : modo === "entrega" ? "Entregue" : "Entregue na mesa" },
   ];
   return (

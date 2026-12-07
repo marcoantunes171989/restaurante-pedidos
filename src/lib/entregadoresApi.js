@@ -1,0 +1,56 @@
+// ════════════════════════════════════════════════════════════
+//  Entregadores e despacho da entrega (migration 289).
+//  Tudo por funções do banco (security definer): a loja de quem chama é
+//  resolvida no servidor, nunca pelo navegador.
+// ════════════════════════════════════════════════════════════
+import { supabase } from "./supabase";
+
+function dbParaEntregador(r) {
+  return { id: r?.id ?? null, lojaId: r?.lojaId ?? null, nome: r?.nome ?? "", telefone: r?.telefone ?? "", ativo: r?.ativo !== false };
+}
+
+/** Lista os entregadores da loja (super admin pode filtrar por loja). */
+export async function listarEntregadores(lojaId = null) {
+  const { data, error } = await supabase.rpc("app_listar_entregadores", { p_loja_id: lojaId ?? null });
+  if (error) throw error;
+  return Array.isArray(data) ? data.map(dbParaEntregador) : [];
+}
+
+/** Cria (sem id) ou atualiza um entregador. Não há exclusão: desativar mantém o histórico dos pedidos. */
+export async function salvarEntregador({ id = null, lojaId = null, nome, telefone = "", ativo = true } = {}) {
+  const { data, error } = await supabase.rpc("app_entregador_salvar", {
+    p_nome: nome, p_telefone: telefone || null, p_id: id, p_loja_id: lojaId, p_ativo: ativo !== false,
+  });
+  if (error) throw error;
+  return dbParaEntregador(data);
+}
+
+/** Despacha um pedido de entrega pronto: grava entregador, hora de saída e código. */
+export async function despacharPedido(pedidoId, entregadorId) {
+  const { data, error } = await supabase.rpc("app_pedido_despachar", { p_pedido_id: pedidoId, p_entregador_id: entregadorId });
+  if (error) throw error;
+  return { entregadorNome: data?.entregadorNome ?? "", codigo: data?.codigo ?? "" };
+}
+
+/** Pedido de ENTREGA pronto (status "ready") pode ser despachado; despachado de novo troca o entregador. */
+export function podeDespachar(pedido) {
+  return !!pedido && /^\s*Externo · Entrega/i.test(pedido.table || "") && pedido.status === "ready";
+}
+
+const MENSAGENS = {
+  forbidden: "Seu usuário não tem permissão para isso.",
+  nome_invalido: "Informe o nome do entregador (de 2 a 80 letras).",
+  telefone_invalido: "Telefone inválido. Use DDD + número.",
+  pedido_nao_e_entrega: "Só pedidos de entrega podem ser despachados.",
+  pedido_nao_esta_pronto: "O pedido precisa estar pronto para ser despachado.",
+  entregador_invalido: "Entregador não encontrado nesta loja.",
+  entregador_inativo: "Este entregador está desativado.",
+};
+/** Mensagem em português para os erros das funções acima. */
+export function mensagemDeErroEntrega(erro) {
+  const texto = String(erro?.message || "");
+  const chave = Object.keys(MENSAGENS).find((k) => texto.includes(k));
+  if (chave) return MENSAGENS[chave];
+  if (/could not find the function|does not exist|PGRST202/i.test(texto)) return "O cadastro de entregadores ainda não está disponível neste ambiente.";
+  return "Não foi possível concluir agora. Tente de novo.";
+}

@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { ArrowLeftRight, Combine, HandCoins, Pencil, Receipt, Search, UserRound } from "lucide-react";
+import { ArrowLeftRight, Bike, Combine, HandCoins, Pencil, Receipt, Search, UserRound } from "lucide-react";
 import { mascaraTelefone } from "../../lib/masks";
 import { formatCurrency, tempoAbertoISO } from "./pdvHelpers";
 import { ControlesItem } from "./PdvModais";
@@ -39,6 +39,9 @@ export default function PdvVendaCentro({
   onTransferir,
   onJuntarMesas,
   onPreConta,
+  // Despacho da entrega (migration 289): { entregadorNome, saiuEm, codigo } e a ação de (re)despachar.
+  despacho = null,
+  onDespachar,
   className = "",
 }) {
   const grupos = pedidos.map((o) => {
@@ -120,6 +123,14 @@ export default function PdvVendaCentro({
           </p>
         )}
 
+        {despacho?.entregadorNome && (
+          <p className="mt-0.5 text-[11px] text-[var(--pp-text-body)]" data-testid="despacho-do-pedido">
+            <span className="font-semibold text-[var(--pp-text-muted)]">Saiu para entrega:</span>{" "}
+            <span className="font-semibold text-[var(--pp-text)]">{despacho.entregadorNome}{despacho.saiuEm ? ` às ${despacho.saiuEm}` : ""}</span>
+            {despacho.codigo && <span className="font-semibold tabular-nums text-[var(--pp-text-muted)]"> · código {despacho.codigo}</span>}
+          </p>
+        )}
+
         {/* Linha de ações (seção 3.4 do mockup): Transferir / Juntar mesas / Pré-conta.
             "Cliente" só aparece aqui quando ainda NÃO identificado — depois de
             identificado, o nome já aparece em destaque acima (não duplica o botão). */}
@@ -134,6 +145,9 @@ export default function PdvVendaCentro({
           <BotaoAcao Icon={Combine} rotulo="Juntar mesas" tecla="Ctrl J" onClick={onJuntarMesas} />
           {typeof onPreConta === "function" && (
             <BotaoAcao Icon={Receipt} rotulo="Pré-conta" tecla="F10" onClick={onPreConta} />
+          )}
+          {typeof onDespachar === "function" && (
+            <BotaoAcao Icon={Bike} rotulo={despacho?.entregadorNome ? "Trocar entregador" : "Despachar"} onClick={onDespachar} />
           )}
           {typeof onEditarCliente === "function" && !conta.cliente && !conta.telefone && (
             <BotaoAcao Icon={UserRound} rotulo="Cliente" onClick={onEditarCliente} />

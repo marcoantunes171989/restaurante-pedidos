@@ -153,8 +153,13 @@ function modoEntregaPedido(pedido, modoExterno) {
 // Pedido de ENTREGA que já saiu da loja e ainda não foi pago: está "em rota". É a
 // mesma leitura do quadro de delivery do caixa (PdvDeliveryStrip: "delivered" = "Em
 // rota"); quando o caixa confirma o pagamento, o pedido passa a "Entregue".
+// Desde a migration 289 o caixa DESPACHA o pedido pronto (entregador, hora de saída e
+// código): pronto + despachado = em rota. A leitura antiga (entregue e ainda não pago)
+// continua valendo para pedidos sem despacho.
 function pedidoEmRota(pedido, modo) {
-  return modo === "entrega" && pedido.status === "delivered" && pedido.paymentStatus !== "paid";
+  if (modo !== "entrega") return false;
+  if (pedido.status === "ready" && pedido.saiuEntregaEmISO) return true;
+  return pedido.status === "delivered" && pedido.paymentStatus !== "paid";
 }
 function statusClienteLabel(pedido, modo) {
   if (pedido.status === "cancelled") return "Cancelado";

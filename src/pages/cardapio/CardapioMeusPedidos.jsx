@@ -25,7 +25,7 @@ function quando(o) {
   return `${mesmoDia ? "Hoje" : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}, ${hora(o.createdAtISO)}`;
 }
 function tituloEFrase(o, modo, rotulo, emRota) {
-  if (emRota) return ["Saiu para entrega", "Seu pedido está a caminho."];
+  if (emRota) return ["Saiu para entrega", o.entregadorNome ? `Com ${o.entregadorNome}. Seu pedido está a caminho.` : "Seu pedido está a caminho."];
   if (o.status === "delivered") return [modo === "retirada" ? "Pedido retirado" : "Pedido entregue", "Bom apetite!"];
   if (o.status === "ready") return [rotulo, modo === "retirada" ? "Pode vir buscar. Seu pedido está no balcão." : modo === "entrega" ? "Seu pedido está pronto para sair para entrega." : "Seu pedido está pronto e será servido."];
   if (o.status === "preparing") return ["Em preparação", "A cozinha está preparando seu pedido."];
@@ -115,7 +115,10 @@ export default function CardapioMeusPedidos({
     const emRota = pedidoEmRota(aberto, modo);
     const [titulo, frase] = tituloEFrase(aberto, modo, rotulo, emRota);
     const horaPronto = hora(aberto.prontoEmISO);
-    const [capTopo, horaTopo] = aberto.status === "ready" && horaPronto ? ["Pronto desde", horaPronto] : ["Pedido feito às", aberto.createdAt];
+    const horaSaida = hora(aberto.saiuEntregaEmISO);
+    const [capTopo, horaTopo] = emRota && horaSaida ? ["Saiu às", horaSaida]
+      : aberto.status === "ready" && horaPronto ? ["Pronto desde", horaPronto]
+      : ["Pedido feito às", aberto.createdAt];
     return (
       <div className="cx cx-tela cx-tela--sobre">
         {cabecalho}
@@ -131,8 +134,15 @@ export default function CardapioMeusPedidos({
           <div className="cx-bv-corpo cx-mp-corpo">
             <section className="cx-card cx-mp-linha">
               <LinhaTempoOperacional status={aberto.status} setorStatus={aberto.setorStatus} setoresPedido={setoresDoPedido(aberto)} modo={modo} emRota={emRota}
-                horas={{ recebido: aberto.createdAt, preparo: hora(aberto.preparoEmISO), pronto: horaPronto }} />
+                horas={{ recebido: aberto.createdAt, preparo: hora(aberto.preparoEmISO), pronto: horaPronto, rota: horaSaida }} />
             </section>
+            {emRota && aberto.codigoEntrega && (
+              <section className="cx-card cx-mp-codigo" aria-label="Código de entrega">
+                <p className="cx-cap">CÓDIGO DE ENTREGA</p>
+                <p className="cx-mp-codigo-num">{aberto.codigoEntrega}</p>
+                <p className="cx-ck-ajuda">Informe ao entregador ao receber o pedido.</p>
+              </section>
+            )}
             <div className="cx-mp-lado">{detalhes}</div>
             {onCancelarPedido && podeCancelar?.(aberto) && (
               <button type="button" className="cx-sec cx-mp-cancelar" onClick={() => onCancelarPedido(aberto)}>Cancelar pedido</button>

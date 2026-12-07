@@ -1011,3 +1011,10 @@ a.cx-sec { text-decoration: none; }
 .cx .cx-totais, .cx .cx-cta-valor, .cx .cx-cart-preco, .cx .cx-ck-item-preco, .cx .cx-pm-preco, .cx .cx-ok-total, .cx .cx-ok-num, .cx .cx-mp-valor, .cx .cx-mp-topo-hora {
   font-variant-numeric: tabular-nums;
 }
+
+/* Código de entrega (migration 289) */
+.cx .cx-mp-codigo { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.cx .cx-mp-codigo-num { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: 0.3em; padding-left: 0.3em; color: var(--client-navy); font-variant-numeric: tabular-nums; }
+@media (min-width: 1024px) {
+  .cx .cx-mp-codigo { grid-column: 1; }
+}

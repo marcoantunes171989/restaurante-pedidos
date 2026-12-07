@@ -116,3 +116,24 @@ describe("PdvVendaCentro — botões de ação (Transferir/Juntar mesas/Pré-con
     expect([...el.querySelectorAll("button")].some((b) => b.textContent.includes("Juntar mesas"))).toBe(true);
   });
 });
+
+describe("PdvVendaCentro — despacho da entrega (migration 289)", () => {
+  const botao = (txt) => [...el.querySelectorAll("button")].find((b) => b.textContent.includes(txt));
+  it("sem ação de despacho, não mostra o botão", async () => {
+    await montar({});
+    expect(botao("Despachar")).toBeUndefined();
+  });
+  it("pedido pronto para despachar: botão Despachar chama a ação", async () => {
+    let chamou = false;
+    await montar({ onDespachar: () => { chamou = true; } });
+    await act(async () => botao("Despachar").click());
+    expect(chamou).toBe(true);
+    expect(q("despacho-do-pedido")).toBeNull();
+  });
+  it("já despachado: mostra entregador, hora e código e oferece trocar o entregador", async () => {
+    await montar({ despacho: { entregadorNome: "Carlos", saiuEm: "20:08", codigo: "4721" }, onDespachar: () => {} });
+    expect(q("despacho-do-pedido").textContent).toContain("Carlos às 20:08");
+    expect(q("despacho-do-pedido").textContent).toContain("código 4721");
+    expect(botao("Trocar entregador")).toBeTruthy();
+  });
+});

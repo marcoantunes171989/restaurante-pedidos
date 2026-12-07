@@ -95,6 +95,8 @@ import { cobraTaxaServico } from "../../lib/taxaServico";
 import { emCentavos, limiteEmReais, resumoDosPedidos, totalDoPedido, valorDaTaxa } from "../../lib/parametrosCaixa";
 import { pontosDaVenda, pontosDoCliente, reaisDosPontos } from "../../lib/fidelidade";
 import { useParametrosCaixa } from "../../hooks/useParametrosCaixa";
+import PdvDespachar from "./PdvDespachar.jsx";
+import { podeDespachar } from "../../lib/entregadoresApi";
 import {
   abrirCupomTermico,
   escreverCupomTermico,
@@ -503,6 +505,8 @@ export default function CashierPdv({
       contaSel.comandas.includes(o.command) && o.paymentStatus !== "paid" && o.status !== "cancelled",
     );
   }, [orders, contaSel]);
+  // Despacho da entrega: só com UM pedido de entrega pronto selecionado (não em "Pagar vários").
+  const pedidoDespachavel = !contaSel?.multiPagamento && pedidosSel.length === 1 && podeDespachar(pedidosSel[0]) ? pedidosSel[0] : null;
   const subtotalSel = contaSel?.subtotal || 0;
   const ajusteSel = (contaSel && ajustePorConta[contaSel.key]) || {};
   // Retirada/entrega externa não tem taxa de serviço (o cliente viu o valor sem ela).
@@ -2740,6 +2744,12 @@ export default function CashierPdv({
                 onTransferir={!contaSel?.multiPagamento ? () => setModal("transferir") : undefined}
                 onJuntarMesas={acoesPdv.juntarMesas}
                 onPreConta={imprimirPreConta}
+                despacho={pedidoDespachavel?.entregadorNome ? {
+                  entregadorNome: pedidoDespachavel.entregadorNome,
+                  saiuEm: pedidoDespachavel.saiuEntregaEmISO ? new Date(pedidoDespachavel.saiuEntregaEmISO).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "",
+                  codigo: pedidoDespachavel.codigoEntrega || "",
+                } : null}
+                onDespachar={pedidoDespachavel ? () => setModal("despachar") : undefined}
                 className="md:min-h-0 md:min-w-0 md:flex-1"
               />
               <PdvVendaResumo
@@ -2960,6 +2970,10 @@ export default function CashierPdv({
           salvando={acaoProcessando}
         />
       )}
+      {modal === "despachar" && pedidoDespachavel && (
+        <PdvDespachar pedido={pedidoDespachavel} notify={notify} onFechar={() => setModal(null)} />
+      )}
+
       {modal === "transferir" && contaSel && (
         <ModalTransferirMesa
           mesaAtual={contaSel.mesa}
