@@ -35,6 +35,16 @@ describe("Avaliação do pedido (visual Premium)", () => {
     expect(p.onEnviar).toHaveBeenCalledWith({ notas: { exp_geral: 4, tempo: 5 }, comentario: "" });
   });
 
+  it("etiquetas marcadas seguem junto das notas; sem etiqueta, nada extra é enviado", async () => {
+    const p = montar();
+    await clicar(botao("Sabor"));
+    await clicar(botao("Embalagem"));
+    await clicar(botao("Embalagem")); // desmarca
+    await clicar(botao("Preço"));
+    await clicar(botao("Enviar avaliação"));
+    expect(p.onEnviar).toHaveBeenCalledWith({ notas: { etiquetas: ["sabor", "preco"] }, comentario: "" });
+  });
+
   it("\"Agora não\" e a seta de voltar finalizam sem avaliar", async () => {
     const p = montar();
     await clicar(botao("Agora não"));

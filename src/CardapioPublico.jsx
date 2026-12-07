@@ -4,7 +4,7 @@ import {
   escutarLojaPublica, escutarPedidos,
   upsertCliente, criarChamado,
   rpcCriarPedidoPublicoV2, rpcSetoresPublico, rpcUpsertClientePublico, rpcPedidosComanda, rpcPedidosCliente, rpcSolicitarContaPublico, rpcSaldoFidelidade, rpcFidelidadeRegra, rpcCriarChamadoPublico,
-  rpcPesquisaSatisfacao, inserirPesquisaSatisfacao, rpcStatusMesa, supabase,
+  rpcPesquisaSatisfacao, inserirPesquisaSatisfacao, rpcStatusMesa, rpcCancelarPedidoPublico, supabase,
 } from "./lib/supabase";
 import { ENDERECO_VAZIO, problemaDoEndereco, enderecoEmLinha, lojaPedeEndereco, criarPedidoEntrega, lerEnderecoSalvo, guardarEnderecoSalvo, apagarEnderecoSalvo } from "./lib/enderecoEntrega";
 import { cardapioViaRpc } from "./lib/authMode";
@@ -203,7 +203,10 @@ export default function CardapioPublico() {
   const [qrModal, setQrModal]     = useState(null); // dataURL do QR do cardápio (botão "Ver QR")
   const [survey, setSurvey]       = useState(null); // pesquisa de satisfação na finalização: { pedidoId, mesa, origem }
   const [enviando, setEnviando]   = useState(false);
-  const [pedidoConfirmado, setPedidoConfirmado] = useState(null); // dados da tela "Pedido recebido"
+  const [pedidoConfirmado, setPedidoConfirmado] = useState(null);
+  const [pedidoCancelar, setPedidoCancelar] = useState(null); // pedido aguardando a confirmação de cancelamento pelo cliente
+  const [cancelando, setCancelando] = useState(false);
+  const [cancelamentoIndisponivel, setCancelamentoIndisponivel] = useState(false); // o banco deste ambiente ainda não tem a função (migration 286) // dados da tela "Pedido recebido"
   const enviandoRef = useRef(false); // trava síncrona contra clique duplo (ver enviar())
   const [msg, setMsg]             = useState(null);
   // Tela de boas-vindas (premium) como ENTRADA tanto no QR da mesa quanto no
@@ -1387,12 +1390,38 @@ export default function CardapioPublico() {
   }
   // "Enviar avaliação": grava se houver nota/comentário; senão trata como sem avaliação.
   async function finalizarComPesquisa({ notas, comentario }) {
-    const temNota = Object.values(notas || {}).some((v) => Number(v) > 0);
+    const temNota = Object.values(notas || {}).some((v) => Number(v) > 0) || (Array.isArray(notas?.etiquetas) && notas.etiquetas.length > 0);
     const temComentario = (comentario || "").trim().length > 0;
     if (temNota || temComentario) await salvarPesquisa({ notas, comentario });
     marcarPesquisaConcluida(survey?.pedidoId);
     setSurvey(null);
     setMsg({ t: "success", m: (temNota || temComentario) ? "Obrigado pela sua avaliação!" : "Tudo certo, obrigado!" });
+  }
+  // Cancelamento pelo cliente (migration 286): só pedido do link, deste telefone, ainda "Recebido" e não pago.
+  // A regra de verdade é a do banco; aqui é só para mostrar ou não o botão.
+  const podeCancelarPedido = (o) => modoExterno && !cancelamentoIndisponivel && cardapioViaRpc()
+    && o.status === "received" && o.paymentStatus !== "paid" && /^\s*Externo/i.test(o.table || "") && telDig.length >= 10;
+  async function confirmarCancelamento() {
+    const alvo = pedidoCancelar;
+    if (!alvo || cancelando) return;
+    setCancelando(true);
+    try {
+      const r = await rpcCancelarPedidoPublico({ lojaId: loja.id, pedidoId: alvo.id, telefone: telDig });
+      if (r.ok) {
+        setOrders((lista) => lista.map((o) => (o.id === alvo.id ? { ...o, status: "cancelled", cancelReason: "Cancelado pelo cliente" } : o)));
+        setMsg({ t: "success", m: "Pedido cancelado." });
+      } else if (r.codigo === "indisponivel") {
+        setCancelamentoIndisponivel(true);
+        setMsg({ t: "error", m: "O cancelamento pelo aplicativo não está disponível. Fale com a loja." });
+      } else {
+        setMsg({ t: "error", m: r.codigo === "ja_em_preparo" ? "A loja já começou a preparar este pedido. Fale com a loja para cancelar."
+          : r.codigo === "ja_pago" ? "Este pedido já foi pago. Fale com a loja para cancelar."
+          : "Não encontramos este pedido para cancelar. Fale com a loja." });
+      }
+    } catch (e) {
+      console.error("Erro ao cancelar o pedido:", e);
+      setMsg({ t: "error", m: /Muitas tentativas/i.test(String(e?.message || "")) ? "Muitas tentativas. Aguarde alguns minutos." : "Não foi possível cancelar agora. Tente de novo ou fale com a loja." });
+    } finally { setCancelando(false); setPedidoCancelar(null); }
   }
   // "Finalizar sem avaliar"
   function finalizarSemPesquisa() {
@@ -2033,11 +2062,20 @@ export default function CardapioPublico() {
         <CardapioPedidoConfirmado pedido={{ ...pedidoConfirmado, hora: orders.find((o) => o.id === pedidoConfirmado.id)?.createdAt || "" }} onAcompanhar={() => setAba("conta")} onVoltar={() => setAba(null)} />
       )}
 
+      {/* Confirmação do cancelamento pelo cliente */}
+      {pedidoCancelar && (
+        <CxDialogo titulo="Cancelar este pedido?" perigo rotuloCancelar="Manter pedido" rotuloConfirmar={cancelando ? "Cancelando…" : "Cancelar pedido"}
+          onCancelar={() => { if (!cancelando) setPedidoCancelar(null); }} onConfirmar={confirmarCancelamento}>
+          O pedido <b>#{String(pedidoCancelar.id || "").replace(/\D/g, "").slice(-4)}</b> será cancelado. Isso não pode ser desfeito.
+        </CxDialogo>
+      )}
+
       {/* Meus pedidos, acompanhamento e conta */}
       {aba === "conta" && (
         <CardapioMeusPedidos
           loja={loja} meusPedidos={meusPedidos} anteriores={pedidosAnteriores} pedidosOffline={pedidosOffline} onFechar={() => setAba(null)}
           urlFalarComLoja={urlFalarComLoja} onPedirDeNovo={pedirDeNovo}
+          podeCancelar={podeCancelarPedido} onCancelarPedido={setPedidoCancelar}
           modoExterno={modoExterno} currentTable={currentTable} comanda={comanda}
           statusGeralConta={statusGeralConta} tomStatusGeral={tomStatusGeral} contaAbertaEm={contaAbertaEm} totalMesa={totalMesa} pagamentoPosteriorConta={pagamentoPosteriorConta}
           fidRegraPub={fidRegraPub} pontosGanharConta={pontosGanharConta} clienteIdentificado={clienteIdentificado} saldoPontos={saldoPontos} saldoReais={reaisEmPontosSaldo}

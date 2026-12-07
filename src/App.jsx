@@ -79,6 +79,7 @@ import {
 } from "./lib/supabase";
 import { usandoSupabaseAuth } from "./lib/authMode";
 import { fecharContaNoServidor, mensagemDeRecusaDoCaixa, taxaDaMesa, totalDoPedido, valorDaTaxa } from "./lib/parametrosCaixa";
+import { rotulosDasEtiquetas } from "./lib/etiquetasAvaliacao";
 import { parcelasNoCaixa, resumoDoCaixa, saiDoCaixa } from "./lib/caixaResumo";
 import { registrarVencimentos, rotuloDoLancamento } from "./lib/relatorios/pontos";
 import { useParametrosCaixa } from "./hooks/useParametrosCaixa";
@@ -14150,6 +14151,7 @@ function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedidos = []
                 <span>{q.criadoEmISO ? new Date(q.criadoEmISO).toLocaleString("pt-BR") : ""}{media != null ? ` · ${media.toFixed(1)}★` : ""}</span>
               </div>
               {q.comentario && <p className="mt-1 text-sm text-[var(--pp-text-body)]">"{q.comentario}"</p>}
+              {rotulosDasEtiquetas(q.etiquetas).length > 0 && <p className="mt-1 text-[11px] font-semibold text-[var(--pp-text-muted)]">Mais gostou: {rotulosDasEtiquetas(q.etiquetas).join(" · ")}</p>}
               <div className="mt-2 flex flex-wrap gap-2">
                 <button onClick={() => abrirPedidoRelacionadoSatE(q.pedidoId)} disabled={!pedidoEncontrado} title={pedidoEncontrado ? "Ver pedido/cupom relacionado" : "Pedido não encontrado no histórico"}
                   className="rounded-lg border border-[var(--pp-border)] px-2 py-1 text-[10px] font-bold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.06)] disabled:cursor-not-allowed disabled:text-[var(--pp-text-muted)] disabled:opacity-60">Ver pedido</button>

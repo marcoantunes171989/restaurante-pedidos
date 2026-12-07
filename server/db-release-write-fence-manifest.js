@@ -1013,7 +1013,8 @@ export const WRITE_FENCE_MANIFEST = deepFreeze({
     { "name": "app_convenio_titulo_vincular_nota", "reason": "CAIXA_ESTOQUE_FORA_DO_ESCOPO_PDB_I2D1" },
     { "name": "app_convenio_fechamentos_mesclar", "reason": "CAIXA_ESTOQUE_FORA_DO_ESCOPO_PDB_I2D1" },
     { "name": "app_autorizador_caixa_salvar", "reason": "CAIXA_ESTOQUE_FORA_DO_ESCOPO_PDB_I2D1" },
-    { "name": "app_autorizador_caixa_excluir", "reason": "CAIXA_ESTOQUE_FORA_DO_ESCOPO_PDB_I2D1" }
+    { "name": "app_autorizador_caixa_excluir", "reason": "CAIXA_ESTOQUE_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "pub_cancelar_pedido", "reason": "PEDIDO_CANCELAMENTO_CLIENTE_FORA_DO_ESCOPO_PDB_I2D1" }
   ]
 });
 

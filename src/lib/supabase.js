@@ -1751,7 +1751,7 @@ export async function rpcPesquisaSatisfacao({ pedidoId, lojaId, telefone, mesa, 
 function dbParaPesquisa(r) {
   return { id: r.id, pedidoId: r.pedido_id, lojaId: r.loja_id, clienteTelefone: r.cliente_telefone ?? null, mesa: r.mesa ?? null, origem: r.origem ?? null,
     notas: { exp_geral: r.exp_geral, facilidade: r.facilidade, tempo: r.tempo, qualidade: r.qualidade, cardapio: r.cardapio, atendimento: r.atendimento, status_pedido: r.status_pedido, recomendacao: r.recomendacao },
-    comentario: r.comentario ?? "", criadoEmISO: r.criado_em }
+    comentario: r.comentario ?? "", etiquetas: Array.isArray(r.etiquetas) ? r.etiquetas : [], criadoEmISO: r.criado_em }
 }
 export async function fetchPesquisas() {
   try {
@@ -1825,6 +1825,18 @@ export async function rpcPedidosCliente({ lojaId, telefone }) {
     if (error) throw error
     return (data || []).map(dbParaPedido)
   })
+}
+/**
+ * Cliente cancela o próprio pedido do link (migration 286): só enquanto "recebido" e não pago.
+ * Devolve { ok, codigo } do banco; { ok: false, codigo: "indisponivel" } quando a função ainda não existe no ambiente.
+ */
+export async function rpcCancelarPedidoPublico({ lojaId, pedidoId, telefone }) {
+  const { data, error } = await supabase.rpc('pub_cancelar_pedido', { p_loja_id: lojaId, p_pedido_id: pedidoId, p_telefone: telefone })
+  if (error) {
+    if (funcaoAusente(error)) return { ok: false, codigo: 'indisponivel' }
+    throw error
+  }
+  return { ok: data?.ok === true, codigo: String(data?.codigo || '') }
 }
 export async function rpcSolicitarContaPublico({ lojaId, comanda, usarPontos = false }) {
   // Overload com intenção de pagar com pontos (migration 073). Só quando o overload não existe no banco cai para a assinatura

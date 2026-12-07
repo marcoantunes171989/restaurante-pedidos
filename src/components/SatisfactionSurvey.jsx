@@ -9,6 +9,7 @@ import { useState } from "react";
 import { useScrollLock } from "../lib/scrollLock";
 import { CxCabecalhoInterno } from "./cardapio/CxBase.jsx";
 import { CkIconEstrela, CkIconChevron } from "./cardapio/CkIcons.jsx";
+import { ETIQUETAS_AVALIACAO } from "../lib/etiquetasAvaliacao";
 import "../styles/cardapio-premium.css";
 
 export const PERGUNTAS_SATISFACAO = [
@@ -54,8 +55,10 @@ export default function SatisfactionSurvey({ onEnviar, onPular, loja = "" }) {
   const [comentario, setComentario] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [detalhes, setDetalhes] = useState(false);
+  const [etiquetas, setEtiquetas] = useState([]);
+  const alternarEtiqueta = (k) => setEtiquetas((e) => (e.includes(k) ? e.filter((x) => x !== k) : [...e, k]));
   const set = (k, v) => setNotas((s) => ({ ...s, [k]: v }));
-  const acaoEnviar = async () => { if (enviando) return; setEnviando(true); try { await onEnviar({ notas, comentario }); } finally { setEnviando(false); } };
+  const acaoEnviar = async () => { if (enviando) return; setEnviando(true); try { await onEnviar({ notas: etiquetas.length > 0 ? { ...notas, etiquetas } : notas, comentario }); } finally { setEnviando(false); } };
   const acaoPular = async () => { if (enviando) return; setEnviando(true); try { await onPular(); } finally { setEnviando(false); } };
   const [principal, ...demais] = PERGUNTAS_SATISFACAO;
   const geral = notas[principal.key] || 0;
@@ -69,6 +72,15 @@ export default function SatisfactionSurvey({ onEnviar, onPular, loja = "" }) {
             <h2 className="cx-display cx-h2">Como foi sua experiência?</h2>
             <StarRating grande value={geral} onChange={(v) => set(principal.key, v)} label={principal.label} />
             <p className="cx-av-rotulo" aria-live="polite">{geral > 0 ? ESCALA[geral] : "Toque nas estrelas para avaliar"}</p>
+          </section>
+
+          <section className="cx-card cx-ck-bloco cx-av-gostou">
+            <h2 className="cx-display cx-h2 cx-h2--menor">O que você mais gostou?</h2>
+            <div className="cx-av-etiquetas" role="group" aria-label="O que você mais gostou?">
+              {ETIQUETAS_AVALIACAO.map((e) => (
+                <button key={e.key} type="button" aria-pressed={etiquetas.includes(e.key)} className={etiquetas.includes(e.key) ? "cx-on" : ""} onClick={() => alternarEtiqueta(e.key)}>{e.label}</button>
+              ))}
+            </div>
           </section>
 
           <section className="cx-card cx-ck-bloco">

@@ -87,6 +87,15 @@ describe("Meus pedidos e acompanhamento (visual Premium)", () => {
     expect(p.onPedirDeNovo).toHaveBeenCalledWith(ENTREGUE);
   });
 
+  it("Cancelar pedido: só aparece quando a regra permite e chama a ação com o pedido", () => {
+    const p = montar({ meusPedidos: [OUTRO], podeCancelar: (o) => o.status === "received", onCancelarPedido: vi.fn() });
+    clicar(botao("Cancelar pedido"));
+    expect(p.onCancelarPedido).toHaveBeenCalledWith(OUTRO);
+    act(() => root.unmount()); container.remove();
+    montar({ meusPedidos: [PEDIDO], podeCancelar: (o) => o.status === "received", onCancelarPedido: vi.fn() }); // já em preparação
+    expect(botao("Cancelar pedido")).toBeUndefined();
+  });
+
   it("\"Falar com a loja\" só aparece quando a loja tem WhatsApp", () => {
     montar({ meusPedidos: [PEDIDO] });
     expect(container.querySelector("a.cx-sec")).toBeNull();

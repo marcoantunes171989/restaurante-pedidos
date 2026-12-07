@@ -978,3 +978,16 @@ a.cx-sec { text-decoration: none; }
 @media (min-width: 1024px) {
   .cx .cx-mp-denovo { grid-column: 1; justify-self: start; width: auto; padding: 0 24px; }
 }
+
+/* ── Etiquetas da avaliação e cancelamento pelo cliente ───── */
+.cx .cx-av-gostou { gap: 10px; }
+.cx .cx-av-etiquetas { display: flex; flex-wrap: wrap; gap: 8px; }
+.cx .cx-av-etiquetas button {
+  min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--client-border-strong);
+  background: var(--client-surface); color: var(--client-text-label); font-size: 14px; font-weight: 600;
+}
+.cx .cx-av-etiquetas button.cx-on { border: 1.5px solid var(--client-navy); background: var(--client-navy); color: var(--client-on-navy); }
+.cx .cx-mp-cancelar { border-color: var(--client-error); color: var(--client-error); }
+@media (min-width: 1024px) {
+  .cx .cx-mp-cancelar { grid-column: 1; justify-self: start; padding: 0 18px; }
+}
