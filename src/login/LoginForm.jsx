@@ -77,16 +77,18 @@ export default function LoginForm({ loginForm, setLoginForm, login, message, dbR
   }, []);
 
   const usuarioVazio = !String(loginForm.usuario || "").trim();
+  const usuarioEhEmail = String(loginForm.usuario || "").includes("@");
   const senhaVazia = !loginForm.password;
 
-  const mostrarErroUsuario = (tocado.usuario || tentativa) && usuarioVazio;
+  const mostrarErroUsuario = (tocado.usuario || tentativa) && (usuarioVazio || usuarioEhEmail);
+  const erroUsuarioTexto = usuarioVazio ? VALIDACAO.usuarioVazio : VALIDACAO.usuarioEhEmail;
   const mostrarErroSenha = (tocado.senha || tentativa) && senhaVazia;
 
   function handleSubmit(e) {
     e.preventDefault();
     if (enviandoRef.current) return; // impede envio duplicado
     setTentativa(true);
-    if (usuarioVazio || senhaVazia) return; // validação local — não chama login()
+    if (usuarioVazio || usuarioEhEmail || senhaVazia) return; // validação local — não chama login()
     if (lembrar) salvarLoginLembrado(String(loginForm.usuario).trim(), loginForm.password);
     else limparLoginLembrado();
     enviandoRef.current = true;
@@ -172,7 +174,7 @@ export default function LoginForm({ loginForm, setLoginForm, login, message, dbR
               className={`${CAMPO_CLS} ${mostrarErroUsuario ? "border-[var(--login-error)] focus:border-[var(--login-error)] focus:shadow-[0_0_0_3px_rgba(180,35,77,0.12)]" : `border-[var(--login-border)] ${FOCO_NEUTRO}`}`}
             />
           </div>
-          {mostrarErroUsuario && <p id="login-usuario-erro" className="mt-1.5 text-xs font-semibold text-[var(--login-error)]">{VALIDACAO.usuarioVazio}</p>}
+          {mostrarErroUsuario && <p id="login-usuario-erro" className="mt-1.5 text-xs font-semibold text-[var(--login-error)]">{erroUsuarioTexto}</p>}
         </div>
 
         {/* Senha */}

@@ -51,5 +51,7 @@ export const FORM = {
 
 export const VALIDACAO = {
   usuarioVazio: "Informe seu usuário.",
+  // Login por usuário (migration 298): o e-mail não entra mais.
+  usuarioEhEmail: "O acesso agora é pelo usuário, não pelo e-mail. Ex.: Administrador ou caixa.loja",
   senhaVazia: "Digite sua senha.",
 };

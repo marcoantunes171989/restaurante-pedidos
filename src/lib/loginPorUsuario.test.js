@@ -118,3 +118,11 @@ describe("migration 299 — senha conferida no Supabase Auth (fonte oficial)", (
     expect(sql).toMatch(/-- Rollback:\n-- select 1;\n/);
   });
 });
+
+describe("tela de login — e-mail no campo Usuário", () => {
+  it("tem aviso explicando que o acesso é pelo usuário", async () => {
+    const { VALIDACAO } = await import("../login/content");
+    expect(VALIDACAO.usuarioEhEmail).toMatch(/usuário, não pelo e-mail/);
+    expect(VALIDACAO.usuarioEhEmail).toMatch(/Administrador/);
+  });
+});
