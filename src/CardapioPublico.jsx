@@ -8,6 +8,7 @@ import {
 } from "./lib/supabase";
 import { ENDERECO_VAZIO, problemaDoEndereco, enderecoEmLinha, lojaPedeEndereco, criarPedidoEntrega, lerEnderecoSalvo, guardarEnderecoSalvo, apagarEnderecoSalvo } from "./lib/enderecoEntrega";
 import { cardapioViaRpc } from "./lib/authMode";
+import { produtoEhSimples, itemDeCarrinho, montarItensParaRepetir } from "./lib/repetirPedido";
 import { resumoDosPedidos, textoDoPercentual, valorDaTaxa } from "./lib/parametrosCaixa";
 import { useTaxaPublica } from "./hooks/useTaxaPublica";
 import { pontosPor, reaisDosPontos } from "./lib/fidelidade";
@@ -1150,6 +1151,29 @@ export default function CardapioPublico() {
     setCart((c) => c.map((i) => (i._uid === item._uid ? { ...i, quantity: i.quantity + delta } : i)));
   }
 
+  // "Peça também": destaques da casa que ainda não estão no carrinho (no máximo 2).
+  const sugestoesCarrinho = bloqueioHorario ? [] : destaquesCasa
+    .filter((p) => !cart.some((i) => i.id === p.id))
+    .slice(0, 2)
+    .map((p) => { const promo = promoDoProduto(p); return { id: p.id, name: p.name, price: promo ? promo.preco : p.price, produto: p, promo }; });
+  // Produto sem escolhas entra direto; o que pede escolha (ponto, adicionais…) abre a tela do produto.
+  function adicionarSugestao(s) {
+    if (produtoEhSimples(s.produto, gruposOpcoes)) { addConfigurado(itemDeCarrinho({ ...s.produto, lojaId: s.produto.lojaId ?? loja?.id }, s.promo)); return; }
+    setAba(null);
+    abrirProduto(s.produto, s.promo);
+  }
+  // "Pedir de novo": refaz o pedido com o cadastro de hoje e leva ao carrinho.
+  function pedirDeNovo(pedido) {
+    if (bloqueioHorario) { setMsg({ t: "error", m: mensagemCanalIndisponivel(disp, modoExterno) }); return; }
+    const { itens, faltando } = montarItensParaRepetir(pedido, { produtos, grupos: gruposOpcoes, opcoes, promoDoProduto });
+    if (itens.length === 0) { setMsg({ t: "error", m: "Os itens deste pedido não estão disponíveis agora." }); return; }
+    setCart((c) => [...c, ...itens.map((i, n) => ({ ...i, lojaId: i.lojaId ?? loja?.id, _uid: Date.now() + Math.random() + n }))]);
+    setAba("carrinho");
+    setMsg(faltando.length > 0
+      ? { t: "error", m: `Não disponível agora: ${faltando.join(", ")}. Os outros itens estão no carrinho.` }
+      : { t: "success", m: "Itens do pedido adicionados ao carrinho." });
+  }
+
   // Chamados de mesa (garçom/ajuda/limpeza) — só no modo mesa (QR na mesa)
   async function chamar(tipo, rotulo) {
     if (!loja || chamandoRef.current) return;
@@ -1975,6 +1999,7 @@ export default function CardapioPublico() {
           notaTaxaServico={modoExterno && taxaServicoCart > 0 && opcoesEntrega.length > 1 ? "A taxa de serviço vale só para consumo no local. Em retirada ou entrega ela não é cobrada." : ""}
           total={totalCart + taxaServicoCart} pontos={pontosGanharCart}
           minimo={modoExterno ? minimoExterno : 0} minimoFalta={minimoFalta} bloqueado={bloqueioHorario}
+          sugestoes={sugestoesCarrinho} onAdicionarSugestao={adicionarSugestao}
         />
       )}
 
@@ -2012,7 +2037,7 @@ export default function CardapioPublico() {
       {aba === "conta" && (
         <CardapioMeusPedidos
           loja={loja} meusPedidos={meusPedidos} anteriores={pedidosAnteriores} pedidosOffline={pedidosOffline} onFechar={() => setAba(null)}
-          urlFalarComLoja={urlFalarComLoja}
+          urlFalarComLoja={urlFalarComLoja} onPedirDeNovo={pedirDeNovo}
           modoExterno={modoExterno} currentTable={currentTable} comanda={comanda}
           statusGeralConta={statusGeralConta} tomStatusGeral={tomStatusGeral} contaAbertaEm={contaAbertaEm} totalMesa={totalMesa} pagamentoPosteriorConta={pagamentoPosteriorConta}
           fidRegraPub={fidRegraPub} pontosGanharConta={pontosGanharConta} clienteIdentificado={clienteIdentificado} saldoPontos={saldoPontos} saldoReais={reaisEmPontosSaldo}

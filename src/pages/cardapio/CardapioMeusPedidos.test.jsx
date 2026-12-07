@@ -79,6 +79,14 @@ describe("Meus pedidos e acompanhamento (visual Premium)", () => {
     expect(p.onFechar).toHaveBeenCalled();
   });
 
+  it("Pedir de novo: aparece nos pedidos concluídos (não nos cancelados) e chama a ação com o pedido", () => {
+    const ENTREGUE = { ...PEDIDO, id: "PED-0001017", status: "delivered" };
+    const p = montar({ anteriores: [ENTREGUE, CANCELADO], onPedirDeNovo: vi.fn() });
+    expect(botao("Pedir de novo o pedido 0988")).toBeUndefined();
+    clicar(botao("Pedir de novo o pedido 1017"));
+    expect(p.onPedirDeNovo).toHaveBeenCalledWith(ENTREGUE);
+  });
+
   it("\"Falar com a loja\" só aparece quando a loja tem WhatsApp", () => {
     montar({ meusPedidos: [PEDIDO] });
     expect(container.querySelector("a.cx-sec")).toBeNull();

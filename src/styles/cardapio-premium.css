@@ -957,3 +957,24 @@ a.cx-sec { text-decoration: none; }
   .cx .cx-mp-linha .cx-lt-nome { margin: 0; font-size: 14px; }
 }
 .cx .cx-cart-nota-taxa { margin-top: 10px; }
+
+/* ── Peça também (carrinho) e Pedir de novo ───────────────── */
+.cx .cx-cart-sug { display: flex; flex-direction: column; gap: 10px; }
+.cx .cx-cart-sug-lista { display: flex; gap: 10px; }
+.cx .cx-cart-sug-item {
+  display: flex; flex: 1; flex-direction: column; justify-content: space-between; gap: 4px; min-width: 0; padding: 10px;
+  border: 1px solid var(--client-border); border-radius: 12px;
+}
+.cx .cx-cart-sug-item p { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.cx .cx-cart-sug-item .cx-row { gap: 8px; }
+.cx .cx-cart-sug-item span { font-size: 14px; color: var(--client-text-secondary); }
+.cx .cx-cart-sug-item button {
+  position: relative; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0; padding: 0;
+  border: 1.5px solid var(--client-navy); border-radius: 999px; background: var(--client-surface); color: var(--client-navy);
+}
+.cx .cx-cart-sug-item button::after { content: ""; position: absolute; inset: -4px; }
+.cx .cx-mp-acoes { display: flex; gap: 8px; }
+.cx .cx-mp-acoes .cx-sec { flex: 1; min-width: 0; padding: 0 8px; font-size: 14px; }
+@media (min-width: 1024px) {
+  .cx .cx-mp-denovo { grid-column: 1; justify-self: start; width: auto; padding: 0 24px; }
+}

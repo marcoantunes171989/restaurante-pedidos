@@ -63,6 +63,17 @@ describe("Carrinho (cardápio externo Premium)", () => {
     expect(container.textContent).toContain("A taxa de serviço vale só para consumo no local.");
   });
 
+  it("Peça também: mostra as sugestões e adiciona a escolhida", () => {
+    const sug = [{ id: 9, name: "Brownie", price: 12 }, { id: 8, name: "Suco natural", price: 9 }];
+    const p = montar({ sugestoes: sug, onAdicionarSugestao: vi.fn() });
+    expect(container.textContent).toContain("Peça também");
+    clicar(botao("Adicionar Brownie"));
+    expect(p.onAdicionarSugestao).toHaveBeenCalledWith(sug[0]);
+    act(() => root.unmount()); container.remove();
+    montar();
+    expect(container.textContent).not.toContain("Peça também"); // sem sugestão, o bloco não aparece
+  });
+
   it("pontos e pedido mínimo aparecem só quando se aplicam", () => {
     montar();
     expect(container.textContent).not.toContain("pontos");

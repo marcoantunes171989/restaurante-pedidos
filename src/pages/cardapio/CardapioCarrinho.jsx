@@ -18,7 +18,7 @@ function FotoItem({ item }) {
 export default function CardapioCarrinho({
   loja, cart, onVoltar, onAlterarQtd, onLimpar, onContinuar,
   subtotal, economia = 0, taxaServico = 0, rotuloTaxaServico = "Taxa de serviço", notaTaxaServico = "", total,
-  pontos = 0, minimo = 0, minimoFalta = 0, bloqueado = false,
+  pontos = 0, minimo = 0, minimoFalta = 0, bloqueado = false, sugestoes = [], onAdicionarSugestao,
 }) {
   useScrollLock();
   const vazio = cart.length === 0;
@@ -64,6 +64,23 @@ export default function CardapioCarrinho({
                   <button type="button" className="cx-cart-limpar" onClick={onLimpar}>Limpar</button>
                 </div>
               </div>
+
+              {sugestoes.length > 0 && onAdicionarSugestao && (
+                <section className="cx-card cx-cart-sug" aria-label="Peça também">
+                  <h2 className="cx-display cx-h2 cx-h2--menor">Peça também</h2>
+                  <div className="cx-cart-sug-lista">
+                    {sugestoes.map((s) => (
+                      <div key={s.id} className="cx-cart-sug-item">
+                        <p>{s.name}</p>
+                        <div className="cx-row">
+                          <span>{formatCurrency(s.price)}</span>
+                          <button type="button" aria-label={`Adicionar ${s.name}`} onClick={() => onAdicionarSugestao(s)}><CkIconMais width={14} height={14} /></button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
 
               {pontos > 0 && (
                 <div className="cx-card cx-cart-pontos">

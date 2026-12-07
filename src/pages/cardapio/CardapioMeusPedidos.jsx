@@ -6,7 +6,7 @@ import { resumoDoItem } from "../../lib/resumoDoItem";
 import { CxCabecalhoInterno } from "../../components/cardapio/CxBase.jsx";
 import LinhaTempoOperacional from "../../components/cardapio/LinhaTempoOperacional.jsx";
 import {
-  CkIconCarteira, CkIconPresente, CkIconPin, CkIconChat, CkIconSpinner, CkIconWifiOff, CkIconAlerta, CkIconCheck,
+  CkIconCarteira, CkIconPresente, CkIconPin, CkIconChat, CkIconSpinner, CkIconWifiOff, CkIconAlerta, CkIconCheck, CkIconRepetir,
 } from "../../components/cardapio/CkIcons.jsx";
 import "../../styles/cardapio-premium.css";
 
@@ -57,7 +57,7 @@ function FalarComLoja({ url, className = "" }) {
 //  o único estado próprio é qual pedido está aberto na tela.
 // ════════════════════════════════════════════════════════════
 export default function CardapioMeusPedidos({
-  loja, meusPedidos, anteriores = [], pedidosOffline, onFechar, urlFalarComLoja = "",
+  loja, meusPedidos, anteriores = [], pedidosOffline, onFechar, urlFalarComLoja = "", onPedirDeNovo,
   modoExterno, currentTable, comanda,
   statusGeralConta, tomStatusGeral, contaAbertaEm, totalMesa, pagamentoPosteriorConta,
   fidRegraPub, pontosGanharConta, clienteIdentificado, saldoPontos, saldoReais = 0,
@@ -131,6 +131,9 @@ export default function CardapioMeusPedidos({
                 horas={{ recebido: aberto.createdAt, preparo: hora(aberto.preparoEmISO), pronto: horaPronto }} />
             </section>
             <div className="cx-mp-lado">{detalhes}</div>
+            {aberto.status === "delivered" && onPedirDeNovo && (
+              <button type="button" className="cx-cta cx-mp-denovo" onClick={() => onPedirDeNovo(aberto)}><CkIconRepetir width={18} height={18} /> Pedir de novo</button>
+            )}
             <FalarComLoja url={urlFalarComLoja} className="cx-mp-falar" />
           </div>
           </div>
@@ -152,7 +155,12 @@ export default function CardapioMeusPedidos({
         <div className="cx-row"><span className="cx-ck-ajuda">{[quando(o), ROTULO_MODO[modo]].filter(Boolean).join(" · ")}</span><b className="cx-mp-valor">{formatCurrency(totalDoPedido(o))}</b></div>
         {andamento
           ? <button type="button" className="cx-cta cx-mp-acomp" onClick={() => setAbertoId(o.id)} aria-label={`Acompanhar pedido ${numeroDoPedido(o)}`}>Acompanhar</button>
-          : <button type="button" className="cx-sec" onClick={() => setAbertoId(o.id)} aria-label={`Ver detalhes do pedido ${numeroDoPedido(o)}`}>Ver detalhes</button>}
+          : (
+            <div className="cx-mp-acoes">
+              <button type="button" className="cx-sec" onClick={() => setAbertoId(o.id)} aria-label={`Ver detalhes do pedido ${numeroDoPedido(o)}`}>Ver detalhes</button>
+              {o.status !== "cancelled" && onPedirDeNovo && <button type="button" className="cx-sec" onClick={() => onPedirDeNovo(o)} aria-label={`Pedir de novo o pedido ${numeroDoPedido(o)}`}>Pedir de novo</button>}
+            </div>
+          )}
       </article>
     );
   };
