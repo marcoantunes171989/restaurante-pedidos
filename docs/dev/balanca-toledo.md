@@ -1,0 +1,77 @@
+# Balança Toledo Prix — comida por quilo no caixa (como funciona e onde parou)
+
+Registro para continuidade (07/12/2026). Cliente: churrascaria por quilo, Toledo **Prix só com
+visor ligada no PC do caixa**, comanda em cartão com QR/código, prato pesado **no caixa** na hora
+de pagar.
+
+## O que o operador vive
+
+1. Lê a comanda do cliente (conta abre no PDV) — ou **Ctrl+K → Nova comanda** e lê o cartão.
+2. **Ctrl+B** (ou botão laranja "Pesar prato"). Com mais de um produto por peso, escolhe pela
+   tecla **1, 2, 3…**; com um só, pula.
+3. O cliente põe o prato. A janela pergunta o peso ~3×/s: *esperando → balançando → conferindo →
+   lança sozinho* (duas leituras paradas e iguais, até 2 g de diferença). Sem Enter.
+4. Grava na comanda: `quantity` = kg líquidos (3 casas), `price` = preço/kg, `unidade: "kg"`,
+   `pesagem: { brutoKg, taraKg, lidoEm }`. Total = kg × preço/kg arredondado no centavo.
+5. Cupom/pré-conta mostram "0,642 KG x R$ 79,90/KG". Nota sai em KG (`qCom` com 4 casas).
+
+## Proteções
+
+- **Peso nunca digitado**; item pesado não muda de quantidade à mão (remove e pesa de novo).
+- **Cobrança em dobro**: depois de um prato lançado, a balança precisa **esvaziar** antes de lançar
+  sozinho o próximo (senão aviso + Enter). Primeiro prato do dia lança mesmo já estando na balança.
+- Instável / negativo / sobrecarga: aviso e nada é lançado.
+- Produto por peso clicado em **Nova venda (F4)**, **Adicionar item** ou **+ Comanda** abre a pesagem
+  (antes lançava 1 un pelo preço do kg).
+- **Servidor (migration 302)**: o banco recusa item NOVO de produto "Vendido por peso" sem
+  `unidade: "kg"`, sem `pesagem` ou com quantidade fora de 0,001–50 kg / mais de 3 casas
+  (`item_peso_sem_balanca`). Vale para telas logadas e cardápio sem login; itens já gravados não mudam.
+- Cozinha: prato pesado não imprime nem aparece no KDS (já saiu do buffet).
+
+## Mudanças de caixa que vieram junto (achadas testando em HML)
+
+- **Uma conta por comanda de balcão** (`chaveConta` em `pdvHelpers.js`): antes todas as vendas
+  "Balcão" caíam numa conta só — pagar uma cobrava todos. Mesa continua somando por mesa.
+- **Cancelar conta** no caixa: motivo → PIN de supervisor (mesmo do cancelar item) → cancela os
+  pedidos pela `app_pedido_atualizar_status`. **Limite**: o servidor só deixa quem tem acesso
+  cozinha/tablet ou administrador; usuário só "caixa" recebe aviso. Liberar exige escritor novo no
+  inventário WFC-2 (PDB congelado) — decisão do dono do projeto. A versão com RPC própria (303) foi
+  descartada por isso.
+- Separar/transferir itens mantém `unidade` e `pesagem` (`copiarItemPedido`).
+
+## Peças
+
+| Peça | Onde |
+|---|---|
+| Protocolo Toledo (ENQ → STX + 5 dígitos em gramas + ETX; IIIII/NNNNN/SSSSS) e cálculo | `src/lib/balanca/protocoloToledo.js` |
+| Conexão (QZ Tray serial / Web Serial Chrome-Edge / simulada) e config por computador (localStorage) | `src/lib/balanca/conexaoBalanca.js` |
+| Regra do lançamento automático | `src/lib/balanca/pesagemAutomatica.js` |
+| Emulador da Prix (bytes) | `src/lib/balanca/emuladorPrix.js` + `scripts/emulador-balanca-prix.mjs` (porta COM real, com0com) |
+| Janela de pesagem | `src/pages/pdv/PdvPesarPrato.jsx` |
+| Cancelar conta | `src/pages/pdv/PdvCancelarConta.jsx` + `cancelarContaCaixa` em `src/App.jsx` |
+| Cadastro "Vendido por peso" | `src/App.jsx` (form do produto, aba Preço) → `operacao.vendaPorPeso` (sem migration) |
+| Trava no banco | `supabase/migrations/302_item_por_peso_so_com_balanca.sql` |
+| Testes | `src/lib/balanca/*.test.js`, `src/pages/pdv/{PdvPesarPrato,produtoPorPesoSemPesar,itemPorPeso,contaPorComanda,PdvCancelarConta}.test.*`, `src/lib/supabase.migration302.test.js` |
+
+"Balança simulada (teste)" = o emulador da Prix no navegador; só aparece fora de
+`pedidoprime.com.br`/`www`. Testado em Chromium, Chrome, Edge e WebKit (computador e celular);
+Firefox não testado.
+
+## Estado (07/12/2026)
+
+- Branch `feat/balanca-toledo` (worktree `C:\PedidoPrime\Codigo\pp-balanca-toledo`), HML em
+  `9efb2649` (deploy ok). **Migration 302 aplicada no HML** (corpo conferido por md5 = arquivo;
+  teste 5/5 com rollback). **PROD: nada** — vai pelo "Atualizar Produção" (a 302 tem `-- Rollback:`).
+- Simulação real em HML: HAM-990001 (PIX R$ 64,13), HAM-990002 (débito R$ 77,34), HAM-990003
+  (crédito R$ 17,58) — contas separadas, trava do prato anterior funcionou, pagamentos 334–336 certos.
+- Produto de teste "Refeição por kg (teste balança)" (id 132, loja 9) ativo, escondido do cardápio,
+  **sem configuração fiscal** (vendas fechadas como "Venda Balcão").
+
+## Pendências
+
+1. Configurar nota fiscal do produto por quilo e testar NFC-e em HML.
+2. Teste com a balança real (QZ Tray no caixa) — confirmar modelo/velocidade pela etiqueta.
+3. PIN de supervisor da loja (tela Fiscal de Caixa) e teste do "Cancelar conta" até o fim.
+4. Decidir se usuário só "caixa" pode cancelar conta (mexe no inventário WFC-2/PDB).
+5. Um iPhone com versão antiga em cache lançou 1 un sem pesar antes da 302 — avaliar aviso de
+   "nova versão" mais insistente no PWA.
