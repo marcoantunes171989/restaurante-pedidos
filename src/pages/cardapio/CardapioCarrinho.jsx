@@ -17,7 +17,7 @@ function FotoItem({ item }) {
 // ════════════════════════════════════════════════════════════
 export default function CardapioCarrinho({
   loja, cart, onVoltar, onAlterarQtd, onLimpar, onContinuar,
-  subtotal, economia = 0, taxaServico = 0, rotuloTaxaServico = "Taxa de serviço", notaTaxaServico = "", total,
+  subtotal, economia = 0, taxaServico = 0, rotuloTaxaServico = "Taxa de serviço", notaTaxaServico = "", taxaEntrega = 0, total,
   pontos = 0, minimo = 0, minimoFalta = 0, bloqueado = false, sugestoes = [], onAdicionarSugestao,
 }) {
   useScrollLock();
@@ -94,6 +94,7 @@ export default function CardapioCarrinho({
                   <div><span>Subtotal</span><span>{formatCurrency(subtotal + economia)}</span></div>
                   {economia > 0 && <div><span>Desconto</span><span>-{formatCurrency(economia)}</span></div>}
                   {taxaServico > 0 && <div><span>{rotuloTaxaServico}</span><span>{formatCurrency(taxaServico)}</span></div>}
+                  {taxaEntrega > 0 && <div><span>Taxa de entrega</span><span>{formatCurrency(taxaEntrega)}</span></div>}
                   <div className="cx-total"><span>Total</span><span>{formatCurrency(total)}</span></div>
                 </div>
                 {notaTaxaServico && <p className="cx-ck-ajuda cx-cart-nota-taxa">{notaTaxaServico}</p>}

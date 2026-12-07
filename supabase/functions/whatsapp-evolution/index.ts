@@ -650,7 +650,8 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
         validarEndereco = Boolean(av.validar_com_equipe);
         taxa = regras.taxa;
       }
-      const obsBase = [validarEndereco ? "⚠ Endereço a confirmar pela equipe" : "", String(inp.observacao_pedido || "").trim(), taxa > 0 ? `Taxa de entrega ${taxa.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}` : ""].filter(Boolean).join(" · ");
+      // A taxa de entrega não vai mais na observação: o banco guarda no pedido e o caixa já soma (migration 291).
+      const obsBase = [validarEndereco ? "⚠ Endereço a confirmar pela equipe" : "", String(inp.observacao_pedido || "").trim()].filter(Boolean).join(" · ");
       const comum = {
         p_loja_id: lojaId, p_itens: itens, p_comanda: `EXT-${telPedido.slice(-6)}`,
         p_cliente: String(inp.nome_cliente || nome || ev.nome || "Cliente").slice(0, 80), p_telefone: telPedido,
@@ -675,6 +676,8 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
       const numero = rotuloPedido(ped || { id: pedidoId });
       if (validarEndereco) await marcarEquipe(`Confirmar o endereço de entrega do pedido ${numero}: ${enderecoEmTexto(inp.endereco)} (CEP não localizado ou bairro fora da lista)`);
       const subtotal = totalItens(ped?.itens);
+      // Vale a taxa que o banco guardou no pedido (a mesma que o caixa cobra); banco sem a 291 = taxa da configuração.
+      if (ped && Object.prototype.hasOwnProperty.call(ped, "taxa_entrega")) taxa = Number(ped.taxa_entrega) || 0;
       const total = Math.round((subtotal + taxa) * 100) / 100;
       if (inp.forma_pagamento === "pix" && pixAutomatico && total > 0) pixParaEnviar = { pedidoId, numero, valor: total };
       return {

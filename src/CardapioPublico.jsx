@@ -1087,6 +1087,10 @@ export default function CardapioPublico() {
   const subtotal = resumoMesa.subtotal;
   const totalMesa = resumoMesa.total;
   const totalCart = cart.reduce((s, i) => s + i.price * i.quantity, 0);
+  // Taxa de entrega (Cardápio externo › Entrega e retirada): cobrada no total do pedido de entrega — o servidor
+  // guarda o mesmo valor no pedido (migration 291). Não conta para o pedido mínimo nem gera pontos.
+  const taxaEntregaCfg = parseMoedaBR(cfgExt.taxaEntrega);
+  const taxaEntregaCart = modoExterno && tipoPedido === "entrega" && taxaEntregaCfg > 0 ? taxaEntregaCfg : 0;
   const economiaCart = cart.reduce((s, i) => s + (Number(i.economiaUnit) || 0) * i.quantity, 0);
   const qtdCart = cart.reduce((s, i) => s + i.quantity, 0);
   // Fidelidade (incentivo): pontos que o cliente ganha nesta compra e o saldo
@@ -1259,7 +1263,7 @@ export default function CardapioPublico() {
           if (trocoResposta === "sim") {
             trocoParaNum = parseMoedaBR(trocoValor);
             if (!(trocoParaNum > 0)) return setMsg({ t: "error", m: "Informe o valor que vai usar para pagar." });
-            if (trocoParaNum < totalCart) return setMsg({ t: "error", m: `O valor deve ser de pelo menos ${formatCurrency(totalCart)} (total do pedido).` });
+            if (trocoParaNum < totalCart + taxaEntregaCart) return setMsg({ t: "error", m: `O valor deve ser de pelo menos ${formatCurrency(totalCart + taxaEntregaCart)} (total do pedido).` });
           }
         }
       }
@@ -1346,7 +1350,7 @@ export default function CardapioPublico() {
       try { const pend = lerSetLS(SURVEY_PEND_KEY); pend.add(pedidoId); salvarSetLS(SURVEY_PEND_KEY, pend); } catch { /* Pedido já foi criado com sucesso; falha aqui só adia o convite de pesquisa */ }
       if (usarPedidoWhatsapp) {
         const urlWhatsapp = criarUrlPedidoWhatsApp(cfgExt.whatsappNumero, {
-          pedido: { ...novo, lojaNome: loja.nome }, pedidoId, total: totalCart,
+          pedido: { ...novo, lojaNome: loja.nome }, pedidoId, total: totalCart + taxaEntregaCart, taxaEntrega: taxaEntregaCart,
           formaPagamento: formaSel?.label || "", momentoPagamento: momentoPagto,
           introducao: cfgExt.whatsappMensagem,
         });
@@ -1365,7 +1369,7 @@ export default function CardapioPublico() {
         pagamento: formaSel
           ? `${formaSel.label} · ${momentoPagto.toLowerCase()}${trocoParaNum ? ` · troco para ${formatCurrency(trocoParaNum)}` : ""}`
           : modoExterno ? "Pagamento no fechamento da conta" : "Pagamento no caixa",
-        total: totalCart + taxaServicoCart,
+        total: totalCart + taxaServicoCart + taxaEntregaCart,
         nota: usarPedidoWhatsapp ? "O WhatsApp foi aberto para continuar o atendimento com a empresa." : "",
         // A loja avisa pelo WhatsApp a cada mudança de status (migration 288) e o pedido tem telefone.
         avisosWhatsapp: cfgExt.avisosWhatsapp === true && !!novo.clienteTelefone,
@@ -1600,7 +1604,6 @@ export default function CardapioPublico() {
   // comportamento; cores/tipografia agora nos tokens --client-* oficiais).
   // Condições do pedido: só o que a loja realmente configurou e o banco entrega
   // ao cardápio público. Sem dado, a célula não aparece.
-  const taxaEntregaCfg = parseMoedaBR(cfgExt.taxaEntrega);
   // Dados que a loja escolhe divulgar no cardápio (migration 285). Sem cadastro, nada aparece.
   const enderecoDaLoja = String(cfgExt.enderecoLoja || "").trim();
   const telefoneDaLoja = mascararTelefone(String(cfgExt.telefoneLoja || ""));
@@ -1942,7 +1945,8 @@ export default function CardapioPublico() {
                   <div className="cx-totais">
                     <div><span>Subtotal</span><span>{formatCurrency(totalCart)}</span></div>
                     {taxaServicoCart > 0 && <div><span>Taxa de serviço ({textoDoPercentual(taxaPct)}%)</span><span>{formatCurrency(taxaServicoCart)}</span></div>}
-                    <div className="cx-total"><span>Total</span><span>{formatCurrency(totalCart + taxaServicoCart)}</span></div>
+                    {taxaEntregaCart > 0 && <div><span>Taxa de entrega</span><span>{formatCurrency(taxaEntregaCart)}</span></div>}
+                    <div className="cx-total"><span>Total</span><span>{formatCurrency(totalCart + taxaServicoCart + taxaEntregaCart)}</span></div>
                   </div>
                 )}
                 {cart.length > 0 && pontosGanharCart > 0 && (
@@ -2040,7 +2044,8 @@ export default function CardapioPublico() {
           subtotal={totalCart} economia={economiaCart}
           taxaServico={taxaServicoCart} rotuloTaxaServico={`Taxa de serviço (${textoDoPercentual(taxaPct)}%)`}
           notaTaxaServico={modoExterno && taxaServicoCart > 0 && opcoesEntrega.length > 1 ? "A taxa de serviço vale só para consumo no local. Em retirada ou entrega ela não é cobrada." : ""}
-          total={totalCart + taxaServicoCart} pontos={pontosGanharCart}
+          taxaEntrega={taxaEntregaCart}
+          total={totalCart + taxaServicoCart + taxaEntregaCart} pontos={pontosGanharCart}
           minimo={modoExterno ? minimoExterno : 0} minimoFalta={minimoFalta} bloqueado={bloqueioHorario}
           sugestoes={sugestoesCarrinho} onAdicionarSugestao={adicionarSugestao}
         />
@@ -2064,9 +2069,9 @@ export default function CardapioPublico() {
           trocoResposta={trocoResposta} onTrocoResposta={(id) => { setTrocoResposta(id); if (id === "nao") setTrocoValor(""); }}
           trocoValor={trocoValor} onTrocoValor={(v) => setTrocoValor(v.replace(/[^\d.,]/g, ""))} trocoParaNum={parseMoedaBR(trocoValor)}
           cart={cart} subtotal={totalCart} economia={economiaCart}
-          taxaServico={taxaServicoCart} rotuloTaxaServico={`Taxa de serviço (${textoDoPercentual(taxaPct)}%)`} total={totalCart + taxaServicoCart}
+          taxaServico={taxaServicoCart} rotuloTaxaServico={`Taxa de serviço (${textoDoPercentual(taxaPct)}%)`}
+          taxaEntrega={taxaEntregaCart} total={totalCart + taxaServicoCart + taxaEntregaCart}
           minimo={modoExterno ? minimoExterno : 0} minimoFalta={minimoFalta} bloqueado={bloqueioHorario}
-          notaEntrega={modoExterno && tipoPedido === "entrega" && taxaEntregaCfg > 0 ? `Taxa de entrega de ${formatCurrency(taxaEntregaCfg)}, cobrada à parte na entrega (não está somada no total).` : ""}
           podeEnviar={podeEnviar} enviando={enviando} onEnviar={enviar} viaWhatsapp={usarPedidoWhatsapp}
         />
       )}

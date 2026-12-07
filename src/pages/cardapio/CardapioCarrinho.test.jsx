@@ -26,6 +26,18 @@ function montar(props = {}) {
 const botao = (rotulo) => [...container.querySelectorAll("button")].find((b) => (b.getAttribute("aria-label") || b.textContent).trim() === rotulo);
 const clicar = (el) => act(() => el.dispatchEvent(new MouseEvent("click", { bubbles: true })));
 
+describe("Carrinho — taxa de entrega (migration 291)", () => {
+  it("mostra a linha da taxa quando há, e o total já com ela", () => {
+    montar({ taxaEntrega: 5.99, total: 67.89 });
+    expect(container.textContent).toMatch(/Taxa de entrega\s*R\$\s5,99/);
+    expect(container.textContent).toMatch(/Total\s*R\$\s67,89/);
+  });
+  it("sem taxa, a linha não aparece", () => {
+    montar();
+    expect(container.textContent).not.toContain("Taxa de entrega");
+  });
+});
+
 describe("Carrinho (cardápio externo Premium)", () => {
   it("mostra cada item com o resumo das escolhas e o valor da linha", () => {
     montar();

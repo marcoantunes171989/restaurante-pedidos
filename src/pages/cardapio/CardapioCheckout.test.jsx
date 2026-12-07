@@ -95,10 +95,18 @@ describe("Fechamento do pedido em passos (cardápio externo Premium)", () => {
     clicar(botao("Confirmar pedido")); expect(p.onEnviar).toHaveBeenCalledTimes(1);
   });
 
-  it("taxa de entrega aparece como aviso, sem entrar no total", () => {
-    montar({ tipoPedido: "entrega", notaEntrega: "Taxa de entrega de R$ 5,00, cobrada à parte na entrega (não está somada no total)." });
+  it("taxa de entrega aparece como linha própria e entra no total (migration 291)", () => {
+    montar({ tipoPedido: "entrega", taxaEntrega: 5, total: 56.9 });
     clicar(botao("Continuar")); clicar(botao("Continuar"));
-    expect(container.textContent).toContain("Taxa de entrega de R$ 5,00, cobrada à parte na entrega");
+    expect(container.textContent).toMatch(/Taxa de entrega\s*R\$\s5,00/);
+    expect(container.textContent).not.toContain("cobrada à parte");
+    expect(container.textContent).toMatch(/Total\s*R\$\s56,90/);
+  });
+
+  it("sem taxa de entrega, o total fica só com os itens", () => {
+    montar({ tipoPedido: "retirada" });
+    clicar(botao("Continuar")); clicar(botao("Continuar"));
+    expect(container.textContent).not.toContain("Taxa de entrega");
     expect(container.textContent).toMatch(/Total\s*R\$\s51,90/);
   });
 
