@@ -29,7 +29,8 @@ const CONEXOES = [
 const kgParaTexto = (kg) => (Number(kg) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const textoParaKg = (t) => Math.max(0, Number(String(t || "").replace(/\./g, "").replace(",", ".")) || 0);
 
-export default function PdvPesarPrato({ products = [], lojaId, contaTitulo = "", onLancar, onFechar, processando = false }) {
+// produtoFixo: o operador já clicou num produto por peso (Nova venda / Adicionar item) — pesa esse.
+export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaId, contaTitulo = "", onLancar, onFechar, processando = false }) {
   const produtosPeso = useMemo(() => (products || []).filter((p) => p.active !== false && produtoPorPeso(p)), [products]);
   const [config, setConfig] = useState(() => lerConfigBalanca(lojaId));
   const [tela, setTela] = useState(() => (lerConfigBalanca(lojaId).ativa ? "pesar" : "config"));
@@ -38,7 +39,8 @@ export default function PdvPesarPrato({ products = [], lojaId, contaTitulo = "",
   const leituraAtual = useRef(0);
   const podeSimular = simulacaoPermitida();
 
-  const produto = produtosPeso.find((p) => String(p.id) === String(config.produtoId)) || produtosPeso[0] || null;
+  const produto = (produtoFixo && produtoPorPeso(produtoFixo) ? produtoFixo : null)
+    || produtosPeso.find((p) => String(p.id) === String(config.produtoId)) || produtosPeso[0] || null;
   const precoKg = produto ? (produto.precoPromocional != null ? Number(produto.precoPromocional) : Number(produto.price) || 0) : 0;
 
   const pesar = useCallback(async (cfg = config) => {
@@ -76,17 +78,20 @@ export default function PdvPesarPrato({ products = [], lojaId, contaTitulo = "",
   }
 
   useEffect(() => {
+    // Fase de captura + stopPropagation: Esc/Enter desta janela não chegam à tela de trás
+    // (ex.: o Esc fecharia também a "Nova venda" ou o PDV inteiro).
     function onKey(e) {
-      if (e.key === "Escape") { e.preventDefault(); onFechar?.(); return; }
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); onFechar?.(); return; }
       if (tela !== "pesar" || e.target?.tagName === "INPUT" || e.target?.tagName === "SELECT") return;
       if (e.key === "Enter") {
         e.preventDefault();
+        e.stopPropagation();
         if (leitura.estado === "ok") lancar();
         else if (leitura.estado !== "lendo") pesar();
       }
     }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   });
 
   function salvar(mudancas) {
@@ -163,7 +168,7 @@ export default function PdvPesarPrato({ products = [], lojaId, contaTitulo = "",
               <p className="text-[12px] font-semibold text-[var(--pp-text-muted)]">
                 Lançar em: <span className="text-[var(--pp-text)]">{contaTitulo || "conta selecionada"}</span>
               </p>
-              {produtosPeso.length > 1 && (
+              {produtosPeso.length > 1 && !produtoFixo && (
                 <div className="mt-2">
                   <label className={rotulo} htmlFor="pesar-produto">Produto</label>
                   <select id="pesar-produto" value={produto?.id ?? ""} onChange={(e) => { salvar({ produtoId: e.target.value }); setLeitura({ estado: "parado" }); }} className={caixaInput}>

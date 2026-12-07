@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Minus, Plus, Search } from "lucide-react";
-import { formatCurrency, itemDeProduto } from "./pdvHelpers";
+import { formatCurrency, itemDeProduto, produtoPorPeso } from "./pdvHelpers";
 import PdvConsultaPreco from "./PdvConsultaPreco";
+import PdvPesarPrato from "./PdvPesarPrato";
+import { formatarKg } from "../../lib/balanca/protocoloToledo";
 
 // ════════════════════════════════════════════════════════════════════════
 //  Nova venda (F4) — mockup do usuário, 04/12/2026. Tela cheia (não modal),
@@ -42,6 +44,7 @@ export default function PdvNovaVenda({
   caixaAbertoDesde = "",
   operadorNome = "",
   prefixoLoja = "",
+  lojaId,
   processando = false,
   onCriar,
   onFechar,
@@ -57,6 +60,8 @@ export default function PdvNovaVenda({
   const [carrinho, setCarrinho] = useState([]);
   const [observacao, setObservacao] = useState("");
   const [consultaPrecoAberta, setConsultaPrecoAberta] = useState(false);
+  // Produto vendido por peso clicado: abre a pesagem (o peso vem só da balança).
+  const [pesando, setPesando] = useState(null);
   const buscaRef = useRef(null);
   const clienteRef = useRef(null);
 
@@ -102,6 +107,7 @@ export default function PdvNovaVenda({
 
   function adicionarProduto(produto, quantidade = 1) {
     if (esgotado(produto)) return;
+    if (produtoPorPeso(produto)) { setPesando(produto); return; }
     setCarrinho((cur) => {
       const idx = cur.findIndex((l) => l.produto.id === produto.id);
       if (idx >= 0) {
@@ -127,13 +133,21 @@ export default function PdvNovaVenda({
     return true;
   }
 
+  /** Prato pesado: uma linha por pesagem (nunca soma com outra), quantidade em kg. */
+  function adicionarPrato(produto, prato) {
+    setCarrinho((cur) => [...cur, { key: `${produto.id}-peso-${Date.now()}`, produto, quantidade: 1, prato }]);
+    setPesando(null);
+  }
+
   function alterarQuantidadeCarrinho(key, delta) {
     setCarrinho((cur) => cur
-      .map((l) => (l.key === key ? { ...l, quantidade: l.quantidade + delta } : l))
+      // Prato pesado não muda de quantidade: o "−" só tira a linha.
+      .map((l) => (l.key === key ? { ...l, quantidade: l.prato ? (delta < 0 ? 0 : 1) : l.quantidade + delta } : l))
       .filter((l) => l.quantidade > 0));
   }
 
-  const subtotal = carrinho.reduce((s, l) => s + (Number(l.produto.precoPromocional ?? l.produto.price) || 0) * l.quantidade, 0);
+  const valorLinha = (l) => (l.prato ? l.prato.total : (Number(l.produto.precoPromocional ?? l.produto.price) || 0) * l.quantidade);
+  const subtotal = carrinho.reduce((s, l) => s + valorLinha(l), 0);
   const qtdItens = carrinho.reduce((s, l) => s + l.quantidade, 0);
   const telefoneCliente = (cliente.match(/\d/g) || []).join("");
   const nomeCliente = cliente.replace(/[\d()\-.\s]/g, "").trim() || cliente.trim();
@@ -153,7 +167,7 @@ export default function PdvNovaVenda({
   function finalizar(finalizarComo) {
     if (!podeFinalizar) return;
     const { table, command } = montarDestino();
-    const itens = carrinho.map((l) => itemDeProduto(l.produto, l.quantidade));
+    const itens = carrinho.map((l) => itemDeProduto(l.produto, l.quantidade, l.prato || null));
     onCriar?.({
       table, command,
       customer: nomeCliente || "Cliente",
@@ -166,7 +180,7 @@ export default function PdvNovaVenda({
 
   useEffect(() => {
     function onKey(e) {
-      if (consultaPrecoAberta) return; // ela cuida do próprio Esc
+      if (consultaPrecoAberta || pesando) return; // elas cuidam do próprio Esc/Enter
       const tag = String(e.target?.tagName || "").toUpperCase();
       const foraDeCampo = !(tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT");
       if (e.key === "Escape") { e.preventDefault(); onFechar?.(); return; }
@@ -184,7 +198,7 @@ export default function PdvNovaVenda({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [consultaPrecoAberta, podeFinalizar, carrinho, canal, mesaNumero, cliente, observacao]);
+  }, [consultaPrecoAberta, pesando, podeFinalizar, carrinho, canal, mesaNumero, cliente, observacao]);
 
   const ATALHOS_RODAPE = [
     ["F1", "Atalhos"], ["F2", "Pedidos abertos"], ["F3", "Consultar preço"],
@@ -356,6 +370,18 @@ export default function PdvNovaVenda({
             )}
             <ul className="space-y-2">
               {carrinho.map((l) => {
+                if (l.prato) {
+                  return (
+                    <li key={l.key} className="flex items-center gap-2" data-testid="linha-prato-pesado">
+                      <button type="button" onClick={() => alterarQuantidadeCarrinho(l.key, -1)} aria-label="Remover prato" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[var(--pp-border)] text-[var(--pp-text-body)]">
+                        <Minus size={14} aria-hidden="true" />
+                      </button>
+                      <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatarKg(l.prato.pesoLiquidoKg)}</span>
+                      <span className="min-w-0 flex-1 truncate text-sm font-bold text-[var(--pp-text)]">{l.produto.name}</span>
+                      <span className="shrink-0 text-sm font-black tabular-nums text-[var(--pp-text)]">{formatCurrency(l.prato.total)}</span>
+                    </li>
+                  );
+                }
                 const preco = l.produto.precoPromocional != null ? Number(l.produto.precoPromocional) : Number(l.produto.price) || 0;
                 return (
                   <li key={l.key} className="flex items-center gap-2">
@@ -458,6 +484,16 @@ export default function PdvNovaVenda({
 
       {consultaPrecoAberta && (
         <PdvConsultaPreco products={products} onFechar={() => setConsultaPrecoAberta(false)} />
+      )}
+      {pesando && (
+        <PdvPesarPrato
+          products={products}
+          produtoFixo={pesando}
+          lojaId={lojaId}
+          contaTitulo="Nova venda"
+          onLancar={async (produto, prato) => adicionarPrato(produto, prato)}
+          onFechar={() => setPesando(null)}
+        />
       )}
     </div>
   );

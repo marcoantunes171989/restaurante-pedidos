@@ -749,6 +749,8 @@ export default function CashierPdv({
     && recebidoEfetivo + 0.001 >= totalCobrar;
 
   const produtosBloqueados = !!(contaSel && bloqueioProdutos[contaSel.key]);
+  // Produto por peso escolhido em "Adicionar item"/"+ Comanda": { produto, comanda, destino }.
+  const [pesagemPendente, setPesagemPendente] = useState(null);
   // Loja com comida por quilo (produto marcado "Vendido por peso"): mostra o "Pesar prato".
   const temProdutoPorPeso = useMemo(() => (products || []).some((p) => p.active !== false && produtoPorPeso(p)), [products]);
 
@@ -2202,7 +2204,7 @@ export default function CashierPdv({
         table: "Balcão",
         command: comandaInformada,
         customer: "Cliente",
-        items: [itemDeProduto(produto, opts.quantidade)],
+        items: [itemDeProduto(produto, opts.quantidade, opts.pesagem)],
       });
       if (!criado) return;
       setUltimoItemLancado({ orderId: criado.id, index: 0 });
@@ -2963,9 +2965,24 @@ export default function CashierPdv({
           onFechar={() => setModal(null)}
         />
       )}
+      {/* Produto por peso clicado em "Adicionar item" ou "+ Comanda": pesa antes de lançar. */}
+      {modal === "pesarProduto" && pesagemPendente && (
+        <PdvPesarPrato
+          products={products}
+          produtoFixo={pesagemPendente.produto}
+          lojaId={lojaInfo?.id}
+          contaTitulo={pesagemPendente.destino === "novaComanda" ? `Nova comanda ${pesagemPendente.comanda}` : (contaSel?.mesa || "Conta")}
+          processando={acaoProcessando}
+          onLancar={(produto, prato) => (pesagemPendente.destino === "novaComanda"
+            ? criarVendaAvulsa(produto, { comanda: pesagemPendente.comanda, pesagem: prato })
+            : incluirProduto(produto, { comanda: pesagemPendente.comanda, pesagem: prato }))}
+          onFechar={() => { setPesagemPendente(null); setModal(null); }}
+        />
+      )}
       {modal === "incluir" && (
         <ModalIncluirProduto
           products={products}
+          onPesarProduto={(produto, { comanda }) => { setPesagemPendente({ produto, comanda, destino: "incluir" }); setModal("pesarProduto"); }}
           onIncluir={incluirProduto}
           onFechar={() => setModal(null)}
           exigeComanda={produtosBloqueados}
@@ -2983,6 +3000,7 @@ export default function CashierPdv({
           caixaAbertoDesde={caixaAberto?.abertoEmISO ? new Date(caixaAberto.abertoEmISO).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : ""}
           operadorNome={operadorCaixaAtual?.nome || currentUser?.name || ""}
           prefixoLoja={lojaInfo?.prefixo || ""}
+          lojaId={lojaInfo?.id}
           processando={acaoProcessando}
           onCriar={criarNovaVendaCompleta}
           onFechar={() => setModal(null)}
@@ -2994,6 +3012,7 @@ export default function CashierPdv({
         <ModalIncluirProduto
           products={products}
           onIncluir={criarVendaAvulsa}
+          onPesarProduto={(produto, { comanda }) => { setPesagemPendente({ produto, comanda, destino: "novaComanda" }); setModal("pesarProduto"); }}
           onFechar={() => setModal(null)}
           exigeComanda
           comandaInicial={comandaNovaVenda}

@@ -51,6 +51,8 @@ export function ModalIncluirProduto({
   subtituloPersonalizado = "",
   avisoComandaPersonalizado = "",
   comandaInicial = "",
+  // Produto vendido por peso: em vez de lançar 1 unidade, abre a pesagem (o peso vem só da balança).
+  onPesarProduto,
 }) {
   const [busca, setBusca] = useState("");
   const [comanda, setComanda] = useState(comandaInicial);
@@ -70,6 +72,10 @@ export function ModalIncluirProduto({
 
   function escolherProduto(p, quantidade = 1) {
     if (exigeComanda && !comandaOk) return;
+    if (p?.operacao?.vendaPorPeso === true) {
+      if (typeof onPesarProduto === "function") onPesarProduto(p, { comanda: comanda.trim().toUpperCase() });
+      return;
+    }
     if (perguntaPontos) {
       setPendente(p);
       setQuantidadePendente(quantidade);
