@@ -15,6 +15,8 @@
 //   - Taxa de serviço NÃO tem tratamento fixo: a loja (com o contador) escolhe
 //     "outras_despesas" (entra na nota como vOutro) ou "fora_da_nota". Sem
 //     escolha, a venda fica com pendência — o sistema não decide sozinho.
+//   - Taxa de ENTREGA (migration 291) também espera a decisão do contador (frete, outras
+//     despesas ou fora da nota): enquanto não houver regra, a venda fica com pendência.
 //   - Códigos de meio de pagamento (tPag) NÃO estão fixos aqui: vêm do mapa
 //     configurado (fonte oficial: Informe Técnico de meios de pagamento ENCAT).
 //   - Nunca adivinha: produto não encontrado, nome ambíguo, forma sem código
@@ -119,13 +121,17 @@ export function mapearPagamentos(detalhes = [], formas = [], mapaMeios = {}) {
  * manual − cupom, nunca abaixo de zero. Serve direto como `ajustes` de
  * montarVendaFiscal (subtotal/total são ignorados lá).
  */
-export function composicaoDaConta({ subtotal, taxaServico, acrescimo, descontoManual, descontoCupom } = {}) {
+export function composicaoDaConta({ subtotal, taxaServico, acrescimo, descontoManual, descontoCupom, taxaEntrega } = {}) {
   const pos = (v) => Math.max(0, paraCentavos(v));
   const c = { subtotal: pos(subtotal), taxaServico: pos(taxaServico), acrescimo: pos(acrescimo), descontoManual: pos(descontoManual), descontoCupom: pos(descontoCupom) };
-  const total = Math.max(0, c.subtotal + c.taxaServico + c.acrescimo - c.descontoManual - c.descontoCupom);
+  const entregaC = pos(taxaEntrega);
+  // Taxa de entrega entra depois do cupom/desconto (como no servidor — migration 291).
+  const total = Math.max(0, c.subtotal + c.taxaServico + c.acrescimo - c.descontoManual - c.descontoCupom) + entregaC;
   return {
     subtotal: deCentavos(c.subtotal), taxaServico: deCentavos(c.taxaServico), acrescimo: deCentavos(c.acrescimo),
-    descontoManual: deCentavos(c.descontoManual), descontoCupom: deCentavos(c.descontoCupom), total: deCentavos(total),
+    descontoManual: deCentavos(c.descontoManual), descontoCupom: deCentavos(c.descontoCupom),
+    ...(entregaC > 0 ? { taxaEntrega: deCentavos(entregaC) } : {}),
+    total: deCentavos(total),
   };
 }
 
@@ -209,6 +215,11 @@ export function montarVendaFiscal({
     pendencias.push("Taxa de serviço sem regra fiscal definida (entra na nota como outras despesas ou fica fora da nota?).");
   }
   const taxaNaNotaC = taxaC > 0 && tratTaxa === "outras_despesas" ? taxaC : 0;
+  // Taxa de entrega (migration 291): sem regra fiscal ainda — vira pendência, nunca entra na nota por conta própria.
+  const entregaC = paraCentavos(ajustes.taxaEntrega);
+  if (entregaC > 0) {
+    pendencias.push("Taxa de entrega sem regra fiscal definida (entra na nota como frete, outras despesas ou fica fora da nota?).");
+  }
   const taxaForaC = taxaC > 0 && tratTaxa === "fora_da_nota" ? taxaC : 0;
 
   const bases = itens.map((x) => x._brutoC);
@@ -235,7 +246,7 @@ export function montarVendaFiscal({
 
   // 4) Pagamentos: confere o que o caixa cobrou (inclui os pontos) com a composição.
   const cobradoC = paraCentavos(pagamento?.total);
-  const esperadoC = vNFC + pontosC + taxaForaC + (taxaC > 0 && !TRATAMENTOS_TAXA.has(tratTaxa) ? taxaC : 0);
+  const esperadoC = vNFC + pontosC + taxaForaC + (taxaC > 0 && !TRATAMENTOS_TAXA.has(tratTaxa) ? taxaC : 0) + entregaC;
   if (!parcial && itens.length && cobradoC !== esperadoC) {
     pendencias.push(`Total cobrado (R$ ${brl(cobradoC)}) difere da composição da venda (R$ ${brl(esperadoC)}): diferença de R$ ${brl(cobradoC - esperadoC)}.`);
   }
@@ -244,7 +255,8 @@ export function montarVendaFiscal({
   const foraPorPag = ratearCentavos(taxaForaC, pagosC);
   pagamentos.forEach((p, i) => { p.valorCentavos -= foraPorPag[i]; p.valor = deCentavos(p.valorCentavos); });
   const vPagC = pagamentos.reduce((s, p) => s + p.valorCentavos, 0);
-  const trocoCalcC = Math.max(0, vPagC - vNFC);
+  // A taxa de entrega sem regra (pendência acima) foi paga, mas não está na nota: não é troco.
+  const trocoCalcC = Math.max(0, vPagC - vNFC - entregaC);
   if (!parcial && pagamento?.troco != null && pagamento.troco !== "" && paraCentavos(pagamento.troco) !== trocoCalcC) {
     pendencias.push(`Troco informado (R$ ${brl(paraCentavos(pagamento.troco))}) difere de pago − valor da nota (R$ ${brl(trocoCalcC)}).`);
   }

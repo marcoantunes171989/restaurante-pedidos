@@ -274,7 +274,7 @@ export default function CentralDoCaixa({
             imprimirComprovanteConvenio({
               lojaInfo, mesa: o.table, cliente: o.customer || "", itens: o.items || [],
               subtotal: subtotalDe ? subtotalDe(o) : total, total,
-              taxaServico: Math.max(0, total - (subtotalDe ? subtotalDe(o) : total)),
+              taxaServico: Math.max(0, total - (subtotalDe ? subtotalDe(o) : total) - (Number(o.taxaEntrega) || 0)),
               documentoCliente: cliConv?.documento || "",
               empresaRazaoSocial: empresaConv?.razaoSocial || "",
               empresaCnpj: empresaConv?.documentoTipo === "cpf" ? empresaConv?.cpf : empresaConv?.cnpj,

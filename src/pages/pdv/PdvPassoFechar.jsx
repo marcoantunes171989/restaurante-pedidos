@@ -8,7 +8,7 @@ import { tipoDaNota } from "../../lib/fiscal/emissaoPdv";
  * O botão de fechar fica na barra de ação, embaixo.
  */
 export default function PdvPassoFechar({
-  conta, subtotal = 0, taxaPct = 0, taxaRemovida = false, taxaValor = 0, acrescimo = 0, descontoManual = 0, descontoCupom = 0, cupomCodigo = "",
+  conta, subtotal = 0, taxaPct = 0, taxaRemovida = false, taxaValor = 0, taxaEntrega = 0, acrescimo = 0, descontoManual = 0, descontoCupom = 0, cupomCodigo = "",
   total = 0, pagamentos = [], recebido = 0, troco = 0, pontosGanhar = 0,
   mostraNota = false, notaCaixa, onNotaChange, nfeDisponivel = false, entregaDisponivel = false, emiteNota = false, pedidoComEndereco = null, entregaConfig = null,
 }) {
@@ -23,6 +23,7 @@ export default function PdvPassoFechar({
         {taxaPct > 0 && (
           <div className="flex justify-between"><span>{taxaRemovida ? `Taxa ${taxaPct}% (removida)` : `Taxa ${taxaPct}%`}</span><strong>{formatCurrency(taxaValor)}</strong></div>
         )}
+        {taxaEntrega > 0 && <div className="flex justify-between"><span>Taxa de entrega</span><strong>{formatCurrency(taxaEntrega)}</strong></div>}
         {acrescimo > 0 && <div className="flex justify-between text-[#1F7A3D]"><span>Acréscimo</span><strong>+{formatCurrency(acrescimo)}</strong></div>}
         {descontoManual > 0 && <div className="flex justify-between text-[var(--pp-danger)]"><span>Desconto</span><strong>−{formatCurrency(descontoManual)}</strong></div>}
         {descontoCupom > 0 && <div className="flex justify-between text-[#1F7A3D]"><span>Cupom {cupomCodigo}</span><strong>−{formatCurrency(descontoCupom)}</strong></div>}

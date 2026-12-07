@@ -17,6 +17,7 @@ export default function PdvVendaResumo({
   itensCount = 0,
   subtotal = 0,
   taxaServico = 0,
+  taxaEntrega = 0,
   taxaPct = 0,
   taxaRemovida = false,
   onAlternarTaxa,
@@ -65,6 +66,9 @@ export default function PdvVendaResumo({
             <span className="shrink-0 text-[11px] font-semibold tabular-nums text-[var(--pp-text)]">{taxaRemovida ? formatCurrency(0) : `+ ${formatCurrency(taxaServico)}`}</span>
           </div>
         ) : null}
+
+        {/* Taxa de entrega guardada no pedido (migration 291) — fora do cupom e dos limites de desconto. */}
+        {taxaEntrega > 0 ? <LinhaResumo label="Taxa de entrega" valor={`+ ${formatCurrency(taxaEntrega)}`} /> : null}
 
         <div className="!mt-2 border-t border-[var(--pp-border)] pt-2">
           <div className="flex items-baseline justify-between gap-2">

@@ -27,10 +27,21 @@ export function taxaDaMesa(taxaServico, mesa) {
   return t.enabled !== false && t.chargingRule !== "nao_cobrar" && cobraTaxaServico(mesa) ? Number(t.percent) || 0 : 0;
 }
 
-/** Total de um pedido (itens + taxa de serviço da empresa), como o servidor calcula. */
+/** Taxa de entrega guardada no pedido (migration 291). Pedido sem ela = 0. */
+export function taxaEntregaDoPedido(pedido) {
+  return Math.max(0, emCentavos(pedido?.taxaEntrega)) / 100;
+}
+
+/** Taxa de entrega somada de vários pedidos, em reais. */
+export function taxaEntregaDosPedidos(pedidos) {
+  return (pedidos || []).reduce((s, p) => s + emCentavos(taxaEntregaDoPedido(p)), 0) / 100;
+}
+
+/** Total de um pedido (itens + taxa de serviço da empresa + taxa de entrega), como o servidor calcula. */
 export function totalDoPedido(pedido, taxaServico) {
   const itens = emCentavos(orderTotal(pedido)) / 100;
-  return (emCentavos(itens) + emCentavos(valorDaTaxa(itens, taxaDaMesa(taxaServico, pedido?.table)))) / 100;
+  return (emCentavos(itens) + emCentavos(valorDaTaxa(itens, taxaDaMesa(taxaServico, pedido?.table)))
+    + emCentavos(taxaEntregaDoPedido(pedido))) / 100;
 }
 
 const numeroOuNulo = (v) => (v === null || v === undefined || v === "" ? null : Number(v));
@@ -52,17 +63,25 @@ export const PERCENTUAL_PADRAO = TAXA_SERVICO_DEFAULT.percent;
 /** Percentual em texto: 12.5 → "12,5". */
 export const textoDoPercentual = (p) => String(Math.round((Number(p) || 0) * 100) / 100).replace(".", ",");
 
-/** Subtotal, taxa e total de vários pedidos, como o servidor calcula (retirada e entrega externas não pagam). */
+/**
+ * Subtotal, taxa de serviço e total de vários pedidos, como o servidor calcula (retirada e entrega externas não
+ * pagam taxa de serviço). O total inclui a taxa de entrega guardada nos pedidos; `entrega` só aparece quando há.
+ */
 export function resumoDosPedidos(pedidos, percentual) {
   let itens = 0;
   let base = 0;
+  let entrega = 0;
   for (const p of pedidos || []) {
     const valor = emCentavos(orderTotal(p));
     itens += valor;
     if (cobraTaxaServico(p?.table)) base += valor;
+    entrega += emCentavos(taxaEntregaDoPedido(p));
   }
   const taxa = emCentavos(valorDaTaxa(base / 100, percentual));
-  return { subtotal: itens / 100, taxa: taxa / 100, total: (itens + taxa) / 100 };
+  return {
+    subtotal: itens / 100, taxa: taxa / 100, total: (itens + taxa + entrega) / 100,
+    ...(entrega > 0 ? { entrega: entrega / 100 } : {}),
+  };
 }
 
 /** Taxa que o cardápio mostra, sem login (migration 219). null = banco sem a função. */

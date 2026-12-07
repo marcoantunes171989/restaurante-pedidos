@@ -21,7 +21,9 @@ export function usePagamentoConta(total, opcoesPontos = null) {
   const maxPontosReais = Math.max(0, Math.round((Number(opcoesPontos?.maxReais) || 0) * 100) / 100);
 
   // semTaxa: retirada/entrega externa — o total já é o subtotal.
-  const { sub, taxa } = resumoConta(total, { semTaxa: !!opcoesPontos?.semTaxa, percentual: opcoesPontos?.percentual });
+  // entrega: taxa de entrega guardada no pedido (migration 291) — está no total, mas não é subtotal nem taxa de serviço.
+  const entrega = Math.max(0, Math.round((Number(opcoesPontos?.entrega) || 0) * 100) / 100);
+  const { sub, taxa } = resumoConta(Math.round((total - entrega) * 100) / 100, { semTaxa: !!opcoesPontos?.semTaxa, percentual: opcoesPontos?.percentual });
 
   const soma = Math.round(linhas.reduce((s, l) => s + (Number(l.valor) || 0), 0) * 100) / 100;
   const restante = Math.round((total - soma) * 100) / 100;

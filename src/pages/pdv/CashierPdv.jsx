@@ -92,7 +92,7 @@ import { imprimirViaAcbr, abrirGavetaViaAcbr } from "../../lib/fiscal/acbrEscPos
 import AvisoNotaFiscal from "../../components/fiscal/AvisoNotaFiscal";
 import PdvEmissaoFiscalModal from "./PdvEmissaoFiscalModal";
 import { cobraTaxaServico } from "../../lib/taxaServico";
-import { emCentavos, limiteEmReais, resumoDosPedidos, totalDoPedido, valorDaTaxa } from "../../lib/parametrosCaixa";
+import { emCentavos, limiteEmReais, resumoDosPedidos, taxaEntregaDoPedido, taxaEntregaDosPedidos, totalDoPedido, valorDaTaxa } from "../../lib/parametrosCaixa";
 import { pontosDaVenda, pontosDoCliente, reaisDosPontos } from "../../lib/fidelidade";
 import { useParametrosCaixa } from "../../hooks/useParametrosCaixa";
 import PdvDespachar from "./PdvDespachar.jsx";
@@ -523,7 +523,10 @@ export default function CashierPdv({
   // Cupom validado para esta conta — o desconto reduz o que será cobrado.
   const cupomSel = (contaSel && cupomPorConta[contaSel.key]) || null;
   const descontoCupom = Math.min(Number(cupomSel?.desconto) || 0, totalSel);
-  const totalCobrar = Math.max(0, emCentavos(totalSel) - emCentavos(descontoCupom)) / 100;
+  // Taxa de entrega guardada nos pedidos (migration 291): entra depois do cupom, como no servidor
+  // (o cupom não abate a entrega e os limites de desconto/acréscimo continuam sobre os itens).
+  const taxaEntregaSel = taxaEntregaDosPedidos(pedidosSel);
+  const totalCobrar = Math.max(0, emCentavos(totalSel) - emCentavos(descontoCupom) + emCentavos(taxaEntregaSel)) / 100;
 
   // ───────────────────────────────────────────────────────────────────────
   // SEÇÃO 4.3 — Desconto e acréscimo (venda inteira ou item, com motivo e
@@ -660,13 +663,13 @@ export default function CashierPdv({
     produtos: products,
     composicao: composicaoDaConta({
       subtotal: subtotalSel, taxaServico: taxaValorSel, acrescimo: acrescimoSel,
-      descontoManual: descontoManualSel, descontoCupom,
+      descontoManual: descontoManualSel, descontoCupom, taxaEntrega: taxaEntregaSel,
     }),
     pagamentos: (contaSel && pagamentosPorConta[contaSel.key]) || [],
     formas: formasPagamento,
     config: configFiscalVenda,
     ctxFiscal,
-  }), [emitenteFiscal, pedidosSel, products, subtotalSel, taxaValorSel, acrescimoSel, descontoManualSel, descontoCupom, contaSel, pagamentosPorConta, formasPagamento, configFiscalVenda, ctxFiscal]);
+  }), [emitenteFiscal, pedidosSel, products, subtotalSel, taxaValorSel, acrescimoSel, descontoManualSel, descontoCupom, taxaEntregaSel, contaSel, pagamentosPorConta, formasPagamento, configFiscalVenda, ctxFiscal]);
 
   // E8: nota fiscal da venda (CPF/CNPJ na nota e NF-e para empresa).
   // Os dados digitados valem só para a conta em que foram digitados: CPF e endereço de um cliente não passam para outra conta.
@@ -731,8 +734,8 @@ export default function CashierPdv({
   // Pontos ganhos: sobre o total pago (sem a parte paga com pontos) — a mesma conta do crédito.
   const pontosGanhar = (fidAtiva && telefoneConta && valorPorPonto > 0)
     ? pontosDoCliente(pontosDaVenda({
-      pedidos: contaSel?.pedidos || [], total: Math.min(recebidoEfetivo, totalCobrar), pagoComPontos: pontosJaUsados,
-      valorPorPonto, valorDoPedido: (o) => totalDoPedido(o, SERVICE_FEE),
+      pedidos: contaSel?.pedidos || [], total: Math.max(0, Math.min(recebidoEfetivo, totalCobrar) - taxaEntregaSel), pagoComPontos: pontosJaUsados,
+      valorPorPonto, valorDoPedido: (o) => totalDoPedido(o, SERVICE_FEE) - taxaEntregaDoPedido(o),
     }), telefoneConta)
     : 0;
 
@@ -1351,6 +1354,7 @@ export default function CashierPdv({
         detalhes,
         comandas: [...contaSel.comandas],
         taxaServico: taxaValorSel,
+        ...(taxaEntregaSel > 0 ? { taxaEntrega: taxaEntregaSel } : {}),
         acrescimo: acrescimoSel,
         descontoManual: descontoManualSel,
         ...(descontoCupom > 0 ? { desconto: descontoCupom, cupom: cupomSel?.codigo } : {}),
@@ -1374,7 +1378,7 @@ export default function CashierPdv({
         // fiscal (src/lib/fiscal/vendaFiscal.js). Não muda o que é cobrado.
         composicao: composicaoDaConta({
           subtotal: subtotalSel, taxaServico: taxaValorSel, acrescimo: acrescimoSel,
-          descontoManual: descontoManualSel, descontoCupom,
+          descontoManual: descontoManualSel, descontoCupom, taxaEntrega: taxaEntregaSel,
         }),
       };
       const baixa = await baixarComandas(contaSel.comandas, info);
@@ -1469,6 +1473,7 @@ export default function CashierPdv({
           : motivoSem ? { estado: "desligada", titulo: "Nota fiscal não emitida", detalhe: motivoSem } : null,
         subtotal: subtotalSel,
         taxa: taxaValorSel,
+        taxaEntrega: taxaEntregaSel,
         acrescimo: acrescimoSel,
         descontoManual: descontoManualSel,
         pontosGanhos: pontosGanhar,
@@ -1629,7 +1634,7 @@ export default function CashierPdv({
         taxaServico: taxaValorSel,
         taxaServicoPct: taxaRemovida ? 0 : taxaPct,
         taxaEstimada: taxaValorSel,
-        taxaEntrega: 0,
+        taxaEntrega: taxaEntregaSel,
         total: totalCobrar > 0 ? totalCobrar : totalSel,
         totalEstimado: totalCobrar > 0 ? totalCobrar : totalSel,
         formasAceitas: formasNomes,
@@ -1817,6 +1822,7 @@ export default function CashierPdv({
       cupomCodigo: dados.cupom || "",
       acrescimo: Number(dados.acrescimo) || 0,
       taxaServico: Number(dados.taxa) || 0,
+      taxaEntrega: Number(dados.taxaEntrega) || 0,
       total: dados.total || 0,
       pagamentos: dados.detalhes || [],
       troco: dados.troco || 0,
@@ -2756,6 +2762,7 @@ export default function CashierPdv({
                 itensCount={pedidosSel.reduce((s, o) => s + (o.items || []).length, 0)}
                 subtotal={subtotalSel}
                 taxaServico={taxaValorSel}
+                taxaEntrega={taxaEntregaSel}
                 taxaPct={taxaPct}
                 taxaRemovida={taxaRemovida}
                 onAlternarTaxa={acoesPdv.alternarTaxa}
@@ -2861,6 +2868,7 @@ export default function CashierPdv({
               taxaPct={taxaPct}
               taxaRemovida={taxaRemovida}
               taxaValor={taxaValorSel}
+              taxaEntrega={taxaEntregaSel}
               acrescimo={acrescimoSel}
               descontoManual={descontoManualSel}
               descontoCupom={descontoCupom}

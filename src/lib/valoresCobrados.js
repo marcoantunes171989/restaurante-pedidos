@@ -4,7 +4,7 @@
 //  a função app_valores_cobrados (migration 221) entrega isso ao painel. Aqui o valor de uma conta é repartido
 //  entre os seus pedidos, em centavos, sem sobrar nem faltar.
 // ════════════════════════════════════════════════════════════
-import { emCentavos, funcaoAusente, resumoDosPedidos } from "./parametrosCaixa";
+import { emCentavos, funcaoAusente, resumoDosPedidos, taxaEntregaDoPedido } from "./parametrosCaixa";
 import { cobraTaxaServico } from "./taxaServico";
 import { orderTotal } from "../pages/pdv/pdvHelpers";
 
@@ -18,7 +18,10 @@ function repartir(valor, pesos) {
   return partes;
 }
 
-/** Map(id do pedido → { total, taxa }) em reais. Conta com algum pedido não carregado fica de fora. */
+/**
+ * Map(id do pedido → { total, taxa, entrega }) em reais. Conta com algum pedido não carregado fica de fora.
+ * A taxa de entrega (migration 291) vai para o pedido que a tem — não entra como acréscimo nem é rateada pelos itens.
+ */
 export function distribuirPagamentos(composicoes, pedidos) {
   const porId = new Map((pedidos || []).map((o) => [String(o.id), o]));
   const mapa = new Map();
@@ -28,10 +31,16 @@ export function distribuirPagamentos(composicoes, pedidos) {
     const itens = doPagamento.map((o) => emCentavos(orderTotal(o)));
     const base = doPagamento.map((o, i) => (cobraTaxaServico(o.table) ? itens[i] : 0));
     const taxaTotal = emCentavos(c.taxaServico);
-    const ajusteTotal = emCentavos(c.total) - itens.reduce((s, v) => s + v, 0) - taxaTotal; // acréscimo − descontos
+    const entregaTotal = emCentavos(c.taxaEntrega);
+    const ajusteTotal = emCentavos(c.total) - itens.reduce((s, v) => s + v, 0) - taxaTotal - entregaTotal; // acréscimo − descontos
     const taxas = repartir(taxaTotal, base.some((v) => v > 0) ? base : itens);
+    const pesoEntrega = doPagamento.map((o) => emCentavos(taxaEntregaDoPedido(o)));
+    const entregas = entregaTotal > 0 ? repartir(entregaTotal, pesoEntrega.some((v) => v > 0) ? pesoEntrega : itens) : itens.map(() => 0);
     const ajustes = repartir(ajusteTotal, itens);
-    doPagamento.forEach((o, i) => mapa.set(String(o.id), { total: (itens[i] + taxas[i] + ajustes[i]) / 100, taxa: taxas[i] / 100 }));
+    doPagamento.forEach((o, i) => mapa.set(String(o.id), {
+      total: (itens[i] + taxas[i] + entregas[i] + ajustes[i]) / 100, taxa: taxas[i] / 100,
+      ...(entregas[i] > 0 ? { entrega: entregas[i] / 100 } : {}),
+    }));
   }
   return mapa;
 }
@@ -45,8 +54,8 @@ export function anotarCobranca(pedidos, mapa, percentualAberto = null) {
     const gravado = mapa?.get(String(o.id));
     if (gravado) return { ...o, cobrado: gravado };
     if (o.paymentStatus === "paid" || percentualAberto === null) return o;
-    const { total, taxa } = resumoDosPedidos([o], percentualAberto);
-    return { ...o, cobrado: { total, taxa } };
+    const { total, taxa, entrega } = resumoDosPedidos([o], percentualAberto);
+    return { ...o, cobrado: { total, taxa, ...(entrega ? { entrega } : {}) } };
   });
 }
 

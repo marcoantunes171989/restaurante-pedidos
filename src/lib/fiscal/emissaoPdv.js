@@ -140,10 +140,11 @@ export async function postarApiFiscal(supabase, corpo, { fetchFn = (...a) => glo
  */
 export function dadosNotaContaOperacional({ pedido, subtotal, total, detalhes = [] } = {}) {
   const c = (v) => Math.round((Number(v) || 0) * 100) / 100;
-  const sub = c(subtotal), tot = c(total);
+  const sub = c(subtotal), tot = c(total), entrega = Math.max(0, c(pedido?.taxaEntrega));
   return {
     pedidos: pedido ? [pedido] : [],
-    composicao: composicaoDaConta({ subtotal: sub, taxaServico: Math.max(0, c(tot - sub)) }),
+    // Taxa de entrega guardada no pedido (migration 291) vai separada; o resto da diferença é a taxa de serviço.
+    composicao: composicaoDaConta({ subtotal: sub, taxaServico: Math.max(0, c(tot - sub - entrega)), taxaEntrega: entrega }),
     pagamento: { total: tot, troco: 0, detalhes: detalhes.map((d) => ({ forma: d.forma, valor: c(d.valor) })) },
   };
 }

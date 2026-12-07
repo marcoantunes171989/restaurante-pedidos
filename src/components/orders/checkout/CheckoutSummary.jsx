@@ -7,7 +7,7 @@ import { textoDoPercentual } from "../../../lib/parametrosCaixa";
 // de destaque com o TOTAL GERAL (petróleo), o valor já pago e o saldo restante
 // (laranja). Desconto/acréscimos são fiéis ao mockup, porém 0,00 nesta fase
 // (persistência entra depois). Os demais valores são reais.
-export default function CheckoutSummary({ subtotal, taxa, percentual = 10, desconto = 0, acrescimo = 0, total, pago = 0, restante }) {
+export default function CheckoutSummary({ subtotal, taxa, entrega = 0, percentual = 10, desconto = 0, acrescimo = 0, total, pago = 0, restante }) {
   return (
     <section className="grid grid-cols-1 gap-4 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-[0_1px_2px_rgba(43,35,32,0.04)] md:p-5 lg:grid-cols-2">
       {/* Componentes do valor */}
@@ -22,6 +22,12 @@ export default function CheckoutSummary({ subtotal, taxa, percentual = 10, desco
             <dt className="text-[var(--pp-text-body)]">Taxa de serviço ({textoDoPercentual(percentual)}%)</dt>
             <dd className="tabular-nums text-[var(--pp-text)]">{formatCurrency(taxa)}</dd>
           </div>
+          {entrega > 0 && (
+            <div className="flex justify-between gap-2">
+              <dt className="text-[var(--pp-text-body)]">Taxa de entrega</dt>
+              <dd className="tabular-nums text-[var(--pp-text)]">{formatCurrency(entrega)}</dd>
+            </div>
+          )}
           <div className="flex justify-between gap-2">
             <dt className="inline-flex items-center gap-1.5 text-[var(--pp-danger)]"><MinusCircle aria-hidden="true" size={15} /> Desconto</dt>
             <dd className="tabular-nums font-semibold text-[var(--pp-danger)]">{formatCurrency(desconto)}</dd>

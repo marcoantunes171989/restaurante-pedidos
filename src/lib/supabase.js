@@ -3815,6 +3815,7 @@ function dbParaPedido(r) {
     entregadorNome:   r.entregador_nome ?? null,
     saiuEntregaEmISO: r.saiu_entrega_em ?? null,
     codigoEntrega:    r.codigo_entrega ?? null,
+    taxaEntrega:   Number(r.taxa_entrega) || 0,  // taxa de entrega guardada no pedido (migration 291; sem a coluna = 0)
   }
 }
 

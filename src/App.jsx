@@ -78,7 +78,7 @@ import {
   supabase,
 } from "./lib/supabase";
 import { usandoSupabaseAuth } from "./lib/authMode";
-import { fecharContaNoServidor, mensagemDeRecusaDoCaixa, taxaDaMesa, totalDoPedido, valorDaTaxa } from "./lib/parametrosCaixa";
+import { fecharContaNoServidor, mensagemDeRecusaDoCaixa, taxaDaMesa, taxaEntregaDoPedido, taxaEntregaDosPedidos, totalDoPedido, valorDaTaxa } from "./lib/parametrosCaixa";
 import { rotulosDasEtiquetas } from "./lib/etiquetasAvaliacao";
 import { parcelasNoCaixa, resumoDoCaixa, saiDoCaixa } from "./lib/caixaResumo";
 import { registrarVencimentos, rotuloDoLancamento } from "./lib/relatorios/pontos";
@@ -2899,9 +2899,11 @@ export default function RestaurantePedidoApp() {
               }
               // 2) Ganho: pontos sobre o TOTAL PAGO — exceto a parcela paga em pontos.
               if (fidRegraAtual.valorPorPonto > 0) {
-                const valorDoPedido = (o) => totalDoPedido(o, parametrosTablet.taxaServico);
+                // A taxa de entrega (migration 291) não gera pontos — mesma regra do servidor.
+                const valorDoPedido = (o) => totalDoPedido(o, parametrosTablet.taxaServico) - taxaEntregaDoPedido(o);
+                const cobrado = { total: totalDoServidor ?? info?.total ?? alvo.reduce((s, o) => s + totalDoPedido(o, parametrosTablet.taxaServico), 0) };
                 const porCliente = pontosDaVenda({
-                  pedidos: alvo, total: totalDoServidor ?? info?.total ?? alvo.reduce((s, o) => s + valorDoPedido(o), 0),
+                  pedidos: alvo, total: Math.max(0, cobrado.total - taxaEntregaDosPedidos(alvo)),
                   pagoComPontos: valorPontos, valorPorPonto: fidRegraAtual.valorPorPonto, valorDoPedido,
                 });
                 for (const [tel, { valor, pontos: pts }] of Object.entries(porCliente)) {

@@ -14,6 +14,17 @@ afterEach(() => { act(() => root?.unmount()); el?.remove(); root = el = null; })
 const q = (id) => el.querySelector(`[data-testid="${id}"]`);
 const texto = () => el.textContent.split(String.fromCharCode(160)).join(" ");
 
+describe("PdvVendaResumo — taxa de entrega (migration 291)", () => {
+  it("mostra a linha só quando o pedido tem taxa de entrega", async () => {
+    await montar({ subtotal: 30, taxaEntrega: 5.99, total: 35.99 });
+    expect(texto()).toContain("Taxa de entrega");
+    expect(texto()).toContain("+ R$ 5,99");
+    act(() => root.unmount()); el.remove();
+    await montar({ subtotal: 30, total: 30 });
+    expect(texto()).not.toContain("Taxa de entrega");
+  });
+});
+
 describe("PdvVendaResumo — Restante e Receber pagamento (seção 4.2 do mockup)", () => {
   it("sem restante/onFinalizar, não mostra o botão de receber", async () => {
     await montar({});

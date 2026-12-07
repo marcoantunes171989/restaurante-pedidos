@@ -4,6 +4,7 @@ import { X, Utensils, CalendarClock, Star } from "lucide-react";
 import { formatCurrency } from "../../../App";
 import { empresaConvenioBloqueada } from "../../../lib/supabase";
 import { usePagamentoConta } from "./usePagamentoConta";
+import { taxaEntregaDoPedido } from "../../../lib/parametrosCaixa";
 import { pontosPor, reaisDosPontos } from "../../../lib/fidelidade";
 import CheckoutTopBar from "./CheckoutTopBar";
 import CheckoutQuickLookup from "./CheckoutQuickLookup";
@@ -32,6 +33,8 @@ export default function CashierCheckout({
   telasExternas = [], // mesma regra do PDV principal — telas fiscais externas, só administrador
 }) {
   const total = totalCom(o);
+  // Taxa de entrega guardada no pedido (migration 291): já está no total; não gera pontos.
+  const entrega = taxaEntregaDoPedido(o);
   const pctTaxa = cobraTaxaServico(o.table) ? (taxaPercentual ?? 10) : 0;
   // Fidelidade: saldo do cliente identificado + R$ que os pontos cobrem.
   const pontosPorReal = Number(fidCaixa?.pontosPorReal) || 100;
@@ -42,9 +45,9 @@ export default function CashierCheckout({
   // Pontos que o cliente identificado ganha nesta compra (incentivo no fechamento).
   const valorPorPontoCx = Number(fidCaixa?.valorPorPonto) || 0;
   const clienteIdent = !!(fidCaixa?.ativo && o.clienteTelefone);
-  const pontosGanhar = (clienteIdent && valorPorPontoCx > 0) ? pontosPor(total, valorPorPontoCx) : 0;
+  const pontosGanhar = (clienteIdent && valorPorPontoCx > 0) ? pontosPor(Math.max(0, total - entrega), valorPorPontoCx) : 0;
   const opcoesPag = maxPontosReais > 0 ? [...opcoes, "Pontos"] : opcoes;
-  const { linhas, soma, restante, valido, sub, taxa, toggleForma, setLinhas, formaAtiva } = usePagamentoConta(total, { formaPontos: "Pontos", maxReais: maxPontosReais, percentual: pctTaxa });
+  const { linhas, soma, restante, valido, sub, taxa, toggleForma, setLinhas, formaAtiva } = usePagamentoConta(total, { formaPontos: "Pontos", maxReais: maxPontosReais, percentual: pctTaxa, entrega });
   const [entrada, setEntrada] = useState(""); // dígitos em centavos, aplicados à forma ativa
   const [pessoas, setPessoas] = useState(2);
 
@@ -140,7 +143,7 @@ export default function CashierCheckout({
             </section>
 
             <CheckoutItemsTable itens={o.items || []} />
-            <CheckoutSummary subtotal={sub} taxa={taxa} percentual={pctTaxa} total={total} pago={soma} restante={restante} />
+            <CheckoutSummary subtotal={sub} taxa={taxa} entrega={entrega} percentual={pctTaxa} total={total} pago={soma} restante={restante} />
             {avisoConvenio && (
               <div className="rounded-xl border border-[var(--pp-warning)] bg-[var(--pp-warning-soft)] px-3 py-2 text-xs font-bold text-[var(--pp-warning-text)]">
                 ⚠️ {avisoConvenio}

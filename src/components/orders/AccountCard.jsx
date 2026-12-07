@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { cobraTaxaServico } from "../../lib/taxaServico";
-import { textoDoPercentual } from "../../lib/parametrosCaixa";
+import { taxaEntregaDoPedido, textoDoPercentual } from "../../lib/parametrosCaixa";
 import { pontosPor, reaisDosPontos } from "../../lib/fidelidade";
 import { User, Phone, Loader2, CreditCard, Check } from "lucide-react";
 import { formatCurrency } from "../../App";
@@ -28,6 +28,8 @@ export default function AccountCard({
 }) {
   const [aberto, setAberto] = useState(false);
   const total = totalCom(o);
+  // Taxa de entrega guardada no pedido (migration 291): já está no total; não gera pontos.
+  const entrega = taxaEntregaDoPedido(o);
   const pctTaxa = cobraTaxaServico(o.table) ? (taxaPercentual ?? 10) : 0;
   const pago = categoria === "pago";
   const externo = o.table === "Externo" || /^EXT-/.test(o.command || "");
@@ -43,12 +45,12 @@ export default function AccountCard({
   const pediuPontos = /pontos/i.test(o.pagamentoForma || "");
   // Pontos que o cliente identificado ganha ao pagar esta conta (incentivo).
   const valorPorPontoAc = Number(fidCaixa?.valorPorPonto) || 0;
-  const pontosGanhar = (fidCaixa?.ativo && o.clienteTelefone && valorPorPontoAc > 0) ? pontosPor(total, valorPorPontoAc) : 0;
+  const pontosGanhar = (fidCaixa?.ativo && o.clienteTelefone && valorPorPontoAc > 0) ? pontosPor(Math.max(0, total - entrega), valorPorPontoAc) : 0;
   const opcoesPag = maxPontosReais > 0 && !pago ? [...opcoes, "Pontos"] : opcoes;
 
   // Estado do formulário de pagamento (múltiplas formas) — lógica compartilhada
   // com a tela PDV (usePagamentoConta), escondida atrás de "Receber".
-  const { linhas, soma, restante, valido, sub, taxa, fmtMoeda, toggleForma, editarValor } = usePagamentoConta(total, { formaPontos: "Pontos", maxReais: maxPontosReais, percentual: pctTaxa });
+  const { linhas, soma, restante, valido, sub, taxa, fmtMoeda, toggleForma, editarValor } = usePagamentoConta(total, { formaPontos: "Pontos", maxReais: maxPontosReais, percentual: pctTaxa, entrega });
 
   const itensVisiveis = (o.items || []).slice(0, 3);
   const itensExtra = (o.items || []).length - itensVisiveis.length;
@@ -144,6 +146,7 @@ export default function AccountCard({
           </div>
           <div className="space-y-0.5 border-t border-[var(--pp-border)] pt-2 text-xs">
             <div className="flex flex-wrap justify-between gap-x-2 text-[var(--pp-text-muted)]"><span>Subtotal</span><span className="tabular-nums text-[var(--pp-text)]">{formatCurrency(sub)}</span></div>
+            {entrega > 0 && <div className="flex flex-wrap justify-between gap-x-2 text-[var(--pp-text-muted)]"><span>Taxa de entrega</span><span className="tabular-nums text-[var(--pp-text)]">{formatCurrency(entrega)}</span></div>}
             {pctTaxa > 0 && <div className="flex flex-wrap justify-between gap-x-2 text-[var(--pp-text-muted)]"><span>Taxa de serviço ({textoDoPercentual(pctTaxa)}%)</span><span className="tabular-nums text-[var(--pp-text)]">{formatCurrency(taxa)}</span></div>}
             <div className="flex flex-wrap justify-between gap-x-2 text-sm font-black"><span className="text-[var(--pp-text)]">Total</span><span className="tabular-nums text-[var(--pp-success-text)]">{formatCurrency(total)}</span></div>
           </div>
