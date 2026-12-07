@@ -16,15 +16,18 @@ import { nomeLembrado, lembrarNome } from "./lib/nomeNoAparelho";
 import { CATEGORIA_TODOS, agruparProdutosPorCategoria, montarListaCategorias, escolherCategoriaAtiva, calcularDestinoScroll } from "./lib/cardapioCategorias";
 import SatisfactionSurvey from "./components/SatisfactionSurvey";
 import {
-  ProdutoModal, formatCurrency, fallbackImage, isValidCommand,
+  formatCurrency, fallbackImage, isValidCommand,
   promocaoVigente, promoResumoDesconto, qrMesaEnabled, externalOrderingEnabled,
 } from "./App";
 import { LogoPP } from "./components/BrandLogo";
 import { normalizarFuncionamento, avaliarDisponibilidadeCanal, MOTIVO } from "./lib/horarioFuncionamentoService";
 import { criarUrlPedidoWhatsApp, numeroWhatsAppValido } from "./lib/whatsappPedido";
 import CardapioBoasVindas from "./pages/cardapio/CardapioBoasVindas.jsx";
+import CardapioProduto from "./pages/cardapio/CardapioProduto.jsx";
+import CardapioCarrinho from "./pages/cardapio/CardapioCarrinho.jsx";
 import CardapioLojaFechada from "./pages/cardapio/CardapioLojaFechada.jsx";
 import CardapioProdutoCard from "./pages/cardapio/CardapioProdutoCard.jsx";
+import { CxDialogo } from "./components/cardapio/CxBase.jsx";
 import Gaveta from "./components/cardapio/Gaveta.jsx";
 import EtapaProgresso from "./components/cardapio/EtapaProgresso.jsx";
 import CardItemCarrinho from "./components/cardapio/CardItemCarrinho.jsx";
@@ -220,7 +223,7 @@ export default function CardapioPublico() {
   const [telefone, setTelefone]   = useState("");
   const [observacaoPedido, setObservacaoPedido] = useState("");
   const modoExterno = !mesaURL; // link geral (divulgação) → pedido externo (delivery/retirada)
-  const [aba, setAba]             = useState(null); // null | 'carrinho' | 'conta'
+  const [aba, setAba]             = useState(null); // null | 'carrinho' | 'checkout' | 'conta'
   const taxaPct = useTaxaPublica(supabase, loja?.id ?? null, aba); // taxa de serviço da empresa
   const [qrModal, setQrModal]     = useState(null); // dataURL do QR do cardápio (botão "Ver QR")
   const [survey, setSurvey]       = useState(null); // pesquisa de satisfação na finalização: { pedidoId, mesa, origem }
@@ -1927,7 +1930,7 @@ export default function CardapioPublico() {
                 {saldoPontos > 0 && (
                   <p className="cx-pontos">Seu saldo: {saldoPontos.toLocaleString("pt-BR")} pontos{reaisEmPontosSaldo > 0 ? ` (≈ ${formatCurrency(reaisEmPontosSaldo)})` : ""}</p>
                 )}
-                <button type="button" className="cx-cta" disabled={cart.length === 0} onClick={() => setAba("carrinho")}>Finalizar pedido</button>
+                <button type="button" className="cx-cta" disabled={cart.length === 0} onClick={() => setAba("checkout")}>Finalizar pedido</button>
               </div>
             </aside>
           )}
@@ -1961,51 +1964,26 @@ export default function CardapioPublico() {
       {survey && <SatisfactionSurvey onEnviar={finalizarComPesquisa} onPular={finalizarSemPesquisa} />}
 
       {/* Modal de produto (reutilizado) */}
-      {detalhe && <ProdutoModal produto={detalhe} grupos={gruposOpcoes} opcoes={opcoes} onFechar={() => setDetalhe(null)} onAdicionar={addConfigurado} />}
+      {detalhe && <CardapioProduto key={detalhe.id} produto={detalhe} grupos={gruposOpcoes} opcoes={opcoes} onFechar={() => setDetalhe(null)} onAdicionar={addConfigurado} />}
 
-      {/* Confirmação ao remover item avulso (não-combo) do carrinho */}
+      {/* Confirmações do carrinho: remover item, desfazer combo e limpar tudo */}
       {itemRemover && (
-        <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm" onClick={() => setItemRemover(null)}>
-          <div role="alertdialog" aria-modal="true" aria-labelledby="msg-remover-item" className="w-full max-w-sm rounded-3xl border border-[var(--client-border)] bg-[var(--client-surface)] p-5 text-center shadow-[var(--client-shadow-floating)]" onClick={(e) => e.stopPropagation()}>
-            <p className="text-3xl">🗑️</p>
-            <p id="msg-remover-item" className="mt-2 text-base font-semibold text-[var(--client-text-primary)]">Remover item?</p>
-            <p className="mt-1 text-sm text-[var(--client-text-secondary)]"><b className="text-[var(--client-text-primary)]">{itemRemover.quantity}× {itemRemover.name}</b> será removido do seu pedido.</p>
-            <div className="mt-4 flex gap-2">
-              <button onClick={() => setItemRemover(null)} type="button" className="min-h-[44px] flex-1 rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] py-3 text-sm font-semibold text-[var(--client-text-secondary)] hover:bg-[var(--client-surface-secondary)]">Manter item</button>
-              <button onClick={() => { removerItem(itemRemover._uid); setItemRemover(null); }} type="button" className="min-h-[44px] flex-1 rounded-2xl bg-[var(--client-error)] py-3 text-sm font-semibold text-white hover:bg-[var(--client-error-hover)]">Remover</button>
-            </div>
-          </div>
-        </div>
+        <CxDialogo titulo="Remover item?" perigo rotuloCancelar="Manter item" rotuloConfirmar="Remover"
+          onCancelar={() => setItemRemover(null)} onConfirmar={() => { removerItem(itemRemover._uid); setItemRemover(null); }}>
+          <b>{itemRemover.quantity}× {itemRemover.name}</b> será removido do seu pedido.
+        </CxDialogo>
       )}
-
-      {/* Confirmação ao remover item de combo */}
       {comboRemover && (
-        <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm" onClick={() => setComboRemover(null)}>
-          <div className="w-full max-w-sm rounded-3xl border border-[var(--client-border)] bg-[var(--client-surface)] p-5 text-center shadow-[var(--client-shadow-floating)]" onClick={(e) => e.stopPropagation()}>
-            <p className="text-3xl">🍔</p>
-            <p className="mt-2 text-base font-semibold text-[var(--client-text-primary)]">Sair do combo?</p>
-            <p className="mt-1 text-sm text-[var(--client-text-secondary)]">Ao remover <b className="text-[var(--client-text-primary)]">{comboRemover.name}</b>, o combo <b className="text-[var(--client-offer-hover)]">{comboRemover.comboNome}</b> será desfeito. Os demais itens deixam a regra do combo e <b className="text-[var(--client-text-primary)]">voltam ao preço normal</b>.</p>
-            <div className="mt-4 flex gap-2">
-              <button onClick={() => setComboRemover(null)} className="flex-1 rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] py-3 text-sm font-semibold text-[var(--client-text-secondary)] hover:bg-[var(--client-surface-secondary)]">Manter combo</button>
-              <button onClick={() => desfazerCombo(comboRemover)} className="flex-1 rounded-2xl bg-[var(--client-error)] py-3 text-sm font-semibold text-white hover:bg-[var(--client-error-hover)]">Remover assim mesmo</button>
-            </div>
-          </div>
-        </div>
+        <CxDialogo titulo="Sair do combo?" perigo rotuloCancelar="Manter combo" rotuloConfirmar="Remover"
+          onCancelar={() => setComboRemover(null)} onConfirmar={() => desfazerCombo(comboRemover)}>
+          Ao remover <b>{comboRemover.name}</b>, o combo <b>{comboRemover.comboNome}</b> será desfeito. Os demais itens <b>voltam ao preço normal</b>.
+        </CxDialogo>
       )}
-
-      {/* Confirmação obrigatória antes de esvaziar o carrinho inteiro */}
       {confirmarLimpar && (
-        <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm" onClick={() => setConfirmarLimpar(false)}>
-          <div role="alertdialog" aria-modal="true" className="w-full max-w-sm rounded-3xl border border-[var(--client-border)] bg-[var(--client-surface)] p-5 text-center shadow-[var(--client-shadow-floating)]" onClick={(e) => e.stopPropagation()}>
-            <p className="text-3xl">🗑️</p>
-            <p className="mt-2 text-base font-semibold text-[var(--client-text-primary)]">Limpar o carrinho?</p>
-            <p className="mt-1 text-sm text-[var(--client-text-secondary)]">Todos os {qtdCart} {qtdCart === 1 ? "item" : "itens"} do seu pedido serão removidos.</p>
-            <div className="mt-4 flex gap-2">
-              <button onClick={() => setConfirmarLimpar(false)} type="button" className="min-h-[44px] flex-1 rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] py-3 text-sm font-semibold text-[var(--client-text-secondary)] hover:bg-[var(--client-surface-secondary)]">Manter itens</button>
-              <button onClick={limparCarrinho} type="button" className="min-h-[44px] flex-1 rounded-2xl bg-[var(--client-error)] py-3 text-sm font-semibold text-white hover:bg-[var(--client-error-hover)]">Limpar tudo</button>
-            </div>
-          </div>
-        </div>
+        <CxDialogo titulo="Limpar o carrinho?" perigo rotuloCancelar="Manter itens" rotuloConfirmar="Limpar tudo"
+          onCancelar={() => setConfirmarLimpar(false)} onConfirmar={limparCarrinho}>
+          Todos os {qtdCart} {qtdCart === 1 ? "item" : "itens"} do seu pedido serão removidos.
+        </CxDialogo>
       )}
 
       {/* Confirmação ao solicitar (ou reenviar) o fechamento da conta ao caixa —
@@ -2039,9 +2017,21 @@ export default function CardapioPublico() {
         </div>
       )}
 
-      {/* Gaveta: Carrinho */}
+      {/* Carrinho (visual Premium) */}
       {aba === "carrinho" && (
-        <Gaveta className="pp-checkout" titulo="Finalizar pedido" subtitulo={cart.length > 0 ? "Revise os dados antes de confirmar" : undefined} onFechar={() => setAba(null)}
+        <CardapioCarrinho
+          loja={loja} cart={cart} onVoltar={() => setAba(null)} onAlterarQtd={alterarQtd}
+          onLimpar={() => setConfirmarLimpar(true)} onContinuar={() => setAba("checkout")}
+          subtotal={totalCart} economia={economiaCart}
+          taxaServico={taxaServicoCart} rotuloTaxaServico={`Taxa de serviço (${textoDoPercentual(taxaPct)}%)`}
+          total={totalCart + taxaServicoCart} pontos={pontosGanharCart}
+          minimo={modoExterno ? minimoExterno : 0} minimoFalta={minimoFalta} bloqueado={bloqueioHorario}
+        />
+      )}
+
+      {/* Gaveta: fechamento do pedido (dados, entrega e pagamento) */}
+      {aba === "checkout" && (
+        <Gaveta className="pp-checkout" titulo="Finalizar pedido" subtitulo={cart.length > 0 ? "Revise os dados antes de confirmar" : undefined} onFechar={() => setAba(cart.length > 0 && !ehDesktop ? "carrinho" : null)}
           rodape={cart.length === 0 ? undefined : (
             <>
               {modoExterno && minimoExterno > 0 && (

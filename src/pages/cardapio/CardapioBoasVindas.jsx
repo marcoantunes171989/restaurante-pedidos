@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ProdutoModal, formatCurrency, fallbackImage } from "../../App";
+import { formatCurrency, fallbackImage } from "../../App";
+import CardapioProduto from "./CardapioProduto.jsx";
 import { CkIconRelogio, CkIconSino, CkIconAjuda, CkIconLimpeza, CkIconSpinner } from "../../components/cardapio/CkIcons.jsx";
 import "../../styles/cardapio-premium.css";
 
@@ -147,7 +148,7 @@ export default function CardapioBoasVindas({
           <div role={msg.t === "error" ? "alert" : "status"} aria-live={msg.t === "error" ? "assertive" : "polite"} className={`cx-toast ${msg.t === "error" ? "cx-erro" : ""}`}>{msg.m}</div>
         )}
       </div>
-      {detalhe && <ProdutoModal produto={detalhe} grupos={gruposOpcoes} opcoes={opcoes} onFechar={onFecharDetalhe} onAdicionar={addConfigurado} />}
+      {detalhe && <CardapioProduto key={detalhe.id} produto={detalhe} grupos={gruposOpcoes} opcoes={opcoes} onFechar={onFecharDetalhe} onAdicionar={addConfigurado} />}
     </div>
   );
 }
