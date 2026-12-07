@@ -402,6 +402,10 @@ export default async function handler(req, res) {
       let authId = null;
       const existente = await encontrarAuthPorEmail(email);
       const authCriadoAgora = !existente;
+      // Linha em tab_usuarios criada NESTA operação também entra no rollback:
+      // antes ficava órfã (sem login) e travava o e-mail ("já vinculado").
+      const linhaAnterior = persistirPerfil ? await restSelectUsuarioPorEmail(email) : null;
+      let linhaCriadaId = null;
       try {
         if (existente) {
           await authAdmin(`/admin/users/${existente.id}`, {
@@ -434,6 +438,7 @@ export default async function handler(req, res) {
             idsAcesso: Array.isArray(idsAcesso) ? idsAcesso : [],
             permissoesAcoes: permissoesAcoes || {},
           }));
+          if (!linhaAnterior && usuario?.id) linhaCriadaId = usuario.id;
           // Credencial → apenas hash (bcrypt), nunca texto claro.
           if (usuario?.id) await definirSenhaHash(usuario.id, senha);
         }
@@ -447,6 +452,9 @@ export default async function handler(req, res) {
         // Rollback compensatório: só remove o Auth se ele foi criado agora.
         if (authCriadoAgora && authId) {
           try { await authAdmin(`/admin/users/${authId}`, { method: "DELETE" }); } catch { /* registra abaixo */ }
+        }
+        if (linhaCriadaId != null) {
+          try { await deleteTabUsuarioPorId(linhaCriadaId); } catch { /* registra abaixo */ }
         }
         console.error("[gerenciar-usuario-auth] criar falhou (rollback):", e?.message || e);
         return json(res, 500, {

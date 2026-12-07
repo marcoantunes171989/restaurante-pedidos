@@ -692,3 +692,66 @@ describe("gerenciar-usuario-auth (Vercel) — operador de loja não alcança con
     expect(escritas.map((c) => c.method)).toEqual(["DELETE"]);
   });
 });
+
+describe("gerenciar-usuario-auth (Vercel) — criar: rollback completo quando a senha protegida falha", () => {
+  it("apaga o login E a linha de tab_usuarios criados agora (não deixa e-mail travado)", async () => {
+    const targetEmail = "novo.entregador@lojax.com";
+    const authIdNovo = "auth-uuid-rollback";
+    const linhaNova = {
+      id: 77, email: targetEmail, loja_id: OPERADOR_LOJA, ativo: true, super_admin: false,
+      ids_acesso: [], nome: "Novo", perfil: "Entregador", cargo_id: null, permissoes_acoes: {},
+    };
+    const routes = [
+      ...rotasOperador(operadorRow({ superAdmin: true })),
+      {
+        method: "GET",
+        test: (url) => url.startsWith(`${SUPABASE_URL}/rest/v1/tab_usuarios?email=ilike.${encEmail(targetEmail)}`),
+        respond: () => ({ status: 200, body: [] }),
+      },
+      {
+        method: "GET",
+        test: (url) => url.startsWith(`${SUPABASE_URL}/auth/v1/admin/users?`),
+        respond: () => ({ status: 200, body: { users: [] } }),
+      },
+      {
+        method: "POST",
+        test: (url) => url === `${SUPABASE_URL}/auth/v1/admin/users`,
+        respond: () => ({ status: 200, body: { id: authIdNovo, email: targetEmail } }),
+      },
+      {
+        method: "POST",
+        test: (url) => url.startsWith(`${SUPABASE_URL}/rest/v1/tab_usuarios?on_conflict=email`),
+        respond: () => ({ status: 201, body: [linhaNova] }),
+      },
+      // Banco sem permissão de EXECUTE para service_role (drift visto em HML).
+      {
+        method: "POST",
+        test: (url) => url === `${SUPABASE_URL}/rest/v1/rpc/app_definir_senha_hash`,
+        respond: () => ({ status: 403, body: { code: "42501", message: "permission denied for function app_definir_senha_hash" } }),
+      },
+      {
+        method: "DELETE",
+        test: (url) => url === `${SUPABASE_URL}/auth/v1/admin/users/${authIdNovo}`,
+        respond: () => ({ status: 200, body: {} }),
+      },
+      {
+        method: "DELETE",
+        test: (url) => url.startsWith(`${SUPABASE_URL}/rest/v1/tab_usuarios?id=eq.77`),
+        respond: () => ({ status: 204, body: null }),
+      },
+    ];
+    const { fn, calls } = makeFetchMock(routes);
+    vi.stubGlobal("fetch", fn);
+
+    const res = makeRes();
+    await handler(
+      makeReq({ acao: "criar", email: targetEmail, senha: "senha123", nome: "Novo", lojaId: OPERADOR_LOJA, perfil: "Entregador" }),
+      res,
+    );
+
+    expect(res.statusCode).toBe(500);
+    expect(res.json().code).toBe("CREATE_INCONSISTENT");
+    expect(calls.some((c) => c.method === "DELETE" && c.url === `${SUPABASE_URL}/auth/v1/admin/users/${authIdNovo}`)).toBe(true);
+    expect(calls.some((c) => c.method === "DELETE" && c.url.startsWith(`${SUPABASE_URL}/rest/v1/tab_usuarios?id=eq.77`))).toBe(true);
+  });
+});
