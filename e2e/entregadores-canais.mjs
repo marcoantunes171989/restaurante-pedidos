@@ -74,6 +74,13 @@ try {
     ok(/próxima/.test(await p.textContent("[data-testid=mapa-ao-vivo]")) && /entregue/.test(await p.textContent("[data-testid=mapa-ao-vivo]")), "mostra o que já foi entregue e a próxima");
     ok(!!(await p.$("[data-testid=mapa-embutido]")), "mapa do Google (embutido, sem chave) na posição do entregador");
     ok(!!(await p.$("[data-testid=graficos-entregadores]")), "gráficos por entregador aparecem");
+    // (+) de uma entrega já feita → trajeto e comprovante da confirmação
+    await p.click("[data-testid=linha-entregador] [data-testid=linha-entrega] button[aria-expanded=false]");
+    await p.waitForSelector("[data-testid=trajeto-entrega]");
+    ok(/Código confirmado às .* neste ponto \(precisão de 9 m\)/.test(await p.textContent("[data-testid=comprovante-entrega]")), "comprovante: ponto e precisão de onde o código foi digitado");
+    ok(!!(await p.$("[data-testid=desenho-trajeto] polyline")), "trajeto desenhado (sem chave do Google)");
+    ok(/percorridos/.test(await p.textContent("[data-testid=trajeto-entrega]")), "distância percorrida e tempo da entrega");
+    if (PRINTS) await p.locator("[data-testid=linha-entregador] [data-testid=linha-entrega]").first().screenshot({ path: join(PRINTS, `trajeto-${nome}.png`) }).catch(() => {});
     await print(p, `entregadores-${nome}`);
     ok(erros.length === 0, `sem erro de tela${erros.length ? `: ${erros[0]}` : ""}`);
     await p.context().close();

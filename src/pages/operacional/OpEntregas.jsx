@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Bike, CheckCircle2, Clock, MapPin, RefreshCw } from "lucide-react";
 import { minhasEntregas, confirmarEntrega, mensagemDeErroEntrega } from "../../lib/entregadoresApi";
 import { enderecoEmLinha } from "../../lib/enderecoEntrega";
-import { useEnvioGps } from "./useEnvioGps";
+import { enviarPontoAgora, useEnvioGps } from "./useEnvioGps";
 
 // Aviso do GPS no topo de "Minhas entregas" (migration 306).
 const AVISO_GPS = {
@@ -43,6 +43,7 @@ export function CardEntrega({ pedido, onConfirmado }) {
     if (enviando || codigo.length !== 4) return;
     setEnviando(true); setAviso(null);
     try {
+      await enviarPontoAgora(); // comprovante: ponto de GPS de onde o código foi digitado (308)
       const r = await confirmarEntrega(pedido.id, codigo);
       if (r.ok) { setAviso({ ok: true, texto: "Entrega confirmada." }); onConfirmado?.(); }
       else if (r.codigo === "codigo_incorreto") setAviso({ ok: false, texto: `Código incorreto. ${r.tentativasRestantes} tentativa(s) restante(s).` });

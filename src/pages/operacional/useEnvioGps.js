@@ -57,3 +57,20 @@ export function useEnvioGps(ativo) {
 
   return status;
 }
+
+/**
+ * Manda um ponto de GPS AGORA (antes de confirmar o código): vira o comprovante
+ * de onde a entrega foi confirmada (migration 308). Nunca impede a confirmação.
+ */
+export function enviarPontoAgora(limiteMs = 6000) {
+  if (typeof navigator === "undefined" || !navigator.geolocation) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const desiste = setTimeout(() => resolve(false), limiteMs + 500);
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      try {
+        await registrarLocalizacao({ lat: pos.coords.latitude, lng: pos.coords.longitude, precisao: pos.coords.accuracy ?? null });
+        resolve(true);
+      } catch { resolve(false); } finally { clearTimeout(desiste); }
+    }, () => { clearTimeout(desiste); resolve(false); }, { enableHighAccuracy: true, maximumAge: 5000, timeout: limiteMs });
+  });
+}

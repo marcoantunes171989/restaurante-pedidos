@@ -51,3 +51,13 @@ Nenhuma função nova grava em `tab_pedidos` (sem impacto no WFC-2/PDB).
 
 ## Gráficos por entregador
 Entregas por dia (com período anterior), quem mais entregou, rota média, faixas do tempo de rota, entregas no prazo (até 45 min), valor entregue e horários de saída — para todos ou um entregador.
+
+---
+
+# Parte 3 (08/12): comprovante de entrega e trajeto
+
+- **306 aplicada no HML** em 08/12 (3 funções conferidas byte a byte). **307 não aplicada**: o probe WFC-2 do HML está na versão da 164 (169→305 nunca aplicadas, PDB congelado), então o precheck da 307 recusaria. Ela só atualiza o inventário de diagnóstico; o GPS não depende dela.
+- **308** `app_entrega_trajeto(pedido)` — só leitura (sem mudança no WFC-2): caminho da saída até o código e o **comprovante** = último ponto de GPS até 3 min antes da confirmação.
+- O celular manda um ponto de GPS **na hora** em que o entregador toca em "Confirmar entrega" (`enviarPontoAgora`, antes de `app_entrega_confirmar`). Nunca impede a confirmação.
+- Admin → Entregadores → Desempenho → (+) do entregador → (+) da entrega: produtos, comprovante ("Código confirmado a 15 m do endereço" com a chave do Google; sem a chave: ponto e precisão + link do Google Maps com a distância), desenho do caminho (ou mapa do Google com a chave), distância percorrida e tempo.
+- Distância até o endereço: precisa da chave do Google (Geocoding). Faixas: até 150 m ok (verde), até 500 m confira (laranja), acima disso longe (vermelho).

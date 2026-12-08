@@ -5,6 +5,7 @@ import { Minus, Plus } from "lucide-react";
 import { formatarMinutos } from "../../../lib/entregadoresApi";
 import { formatarQuantidade, hora, itensDoPedido, numeroDoPedido, produtosAgrupados, temposDaEntrega, valorDaEntrega } from "../../../lib/relatorios/analiseEntregas.js";
 import { formatCurrency } from "../../pdv/pdvHelpers.js";
+import TrajetoEntrega from "./TrajetoEntrega.jsx";
 
 const dataCurta = (iso) => (iso ? new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : "");
 
@@ -89,7 +90,13 @@ export function LinhaEntrega({ pedido, emRota = false, agora = new Date(), mostr
           <p className={`text-[11px] ${pedido.paymentStatus === "paid" ? "text-[#1F7A3D]" : "text-[#667085]"}`}>{pedido.paymentStatus === "paid" ? "Pago" : `Cobrar${pedido.pagamentoForma ? `: ${pedido.pagamentoForma}` : " na entrega"}`}</p>
         </div>
       </div>
-      {aberto && <div className="mt-2 pl-12"><ListaProdutos id={idProdutos} itens={itensDoPedido(pedido)} /></div>}
+      {aberto && (
+        <div className="mt-2 space-y-2 pl-12">
+          <ListaProdutos id={idProdutos} itens={itensDoPedido(pedido)} />
+          {/* Entrega do histórico: o caminho percorrido e onde o código foi confirmado (migration 308). */}
+          {!emRota && <TrajetoEntrega pedidoId={pedido.id} />}
+        </div>
+      )}
     </li>
   );
 }

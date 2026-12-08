@@ -27,3 +27,19 @@ export function carregarGoogleMaps() {
   });
   return carregando;
 }
+
+const enderecosAchados = new Map(); // texto do endereço → Promise<{lat,lng}|null> (vale para a sessão)
+
+/** Coordenadas de um endereço (Geocoding do Google; precisa da chave). null se não achar. */
+export function geocodificar(texto) {
+  const chave = String(texto || "").trim();
+  if (!chave) return Promise.resolve(null);
+  if (!enderecosAchados.has(chave)) {
+    enderecosAchados.set(chave, carregarGoogleMaps().then((gm) => new Promise((resolve) => {
+      new gm.Geocoder().geocode({ address: chave, region: "BR" }, (res, st) => {
+        resolve(st === "OK" && res?.[0] ? { lat: res[0].geometry.location.lat(), lng: res[0].geometry.location.lng() } : null);
+      });
+    })).catch(() => null));
+  }
+  return enderecosAchados.get(chave);
+}

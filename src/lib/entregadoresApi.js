@@ -117,3 +117,10 @@ export async function localizacaoDaEntrega(lojaId, telefone, pedidoId) {
   if (error) throw error;
   return data || { ativo: false };
 }
+
+/** Trajeto de uma entrega (saída até o código) e o ponto de GPS da confirmação (migration 308). */
+export async function trajetoDaEntrega(pedidoId) {
+  const { data, error } = await supabase.rpc("app_entrega_trajeto", { p_pedido_id: pedidoId });
+  if (error) throw error;
+  return data || { ok: false };
+}

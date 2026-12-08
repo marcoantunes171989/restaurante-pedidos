@@ -37,3 +37,38 @@ export const linkRotaGoogleMaps = (origem, destinoTexto) =>
   `https://www.google.com/maps/dir/?api=1&origin=${origem.lat},${origem.lng}&destination=${encodeURIComponent(destinoTexto)}&travelmode=driving`;
 /** Mapa do Google embutido (iframe) num ponto — não precisa de chave. */
 export const embedGoogleMaps = (p, zoom = 16) => `https://maps.google.com/maps?q=${p.lat},${p.lng}&z=${zoom}&output=embed`;
+
+/** Até `n` pontos espalhados do trajeto (o primeiro e o último sempre entram). */
+export function amostrarPontos(pontos = [], n = 10) {
+  if (pontos.length <= n) return [...pontos];
+  const passo = (pontos.length - 1) / (n - 1);
+  return Array.from({ length: n }, (_, i) => pontos[Math.round(i * passo)]);
+}
+
+/** Link do Google Maps com o trajeto (saída → paradas → confirmação). Sem chave, até 8 paradas. */
+export function linkTrajetoGoogleMaps(pontos = []) {
+  if (pontos.length < 2) return pontos.length ? linkGoogleMaps(pontos[0]) : "";
+  const a = amostrarPontos(pontos, 10);
+  const txt = (p) => `${p.lat},${p.lng}`;
+  const meio = a.slice(1, -1).map(txt).join("|");
+  return `https://www.google.com/maps/dir/?api=1&origin=${txt(a[0])}&destination=${txt(a[a.length - 1])}${meio ? `&waypoints=${encodeURIComponent(meio)}` : ""}&travelmode=driving`;
+}
+
+/** Distância total percorrida (m) somando os trechos. */
+export function distanciaPercorrida(pontos = []) {
+  let total = 0;
+  for (let i = 1; i < pontos.length; i += 1) total += distanciaMetros(pontos[i - 1], pontos[i]);
+  return total;
+}
+
+/** "15 m", "1,2 km". */
+export function formatarDistancia(m) {
+  if (m == null || !Number.isFinite(m)) return "—";
+  return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} km`;
+}
+
+/** Confirmação perto do endereço? até 150 m ok, até 500 m atenção, acima disso longe. */
+export function situacaoDistancia(m) {
+  if (m == null || !Number.isFinite(m)) return null;
+  return m <= 150 ? "perto" : m <= 500 ? "atencao" : "longe";
+}

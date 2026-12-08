@@ -37,6 +37,13 @@ export const supabase = {
       return { data: { ok: true, codigo: "registrado", emRota: 1 }, error: null };
     }
     if (nome === "app_entregas_mapa") return { data: mapa(), error: null };
+    if (nome === "app_entrega_trajeto") {
+      const saiu = Date.now() - 40 * 60000, fim = saiu + 22 * 60000;
+      const pontos = Array.from({ length: 12 }, (_, i) => [-23.5650 + i * 0.0003, -46.6520 - i * 0.00035 - (i % 3) * 0.0001, new Date(saiu + i * 120000).toISOString()]);
+      return { data: { ok: true, pedidoId: args.p_pedido_id, numero: 109, cliente: "Cliente 0-2", entregadorNome: "Carlos Moto",
+        endereco: end("Rua Haddock Lobo", "320", "Cerqueira César"), saiuEm: new Date(saiu).toISOString(), entregueEm: new Date(fim).toISOString(), pontos,
+        comprovante: { lat: -23.56175, lng: -46.65595, precisao: 9, em: new Date(fim - 8000).toISOString(), segundosAntes: 8 } }, error: null };
+    }
     if (nome === "pub_entrega_localizacao") return { data: { ativo: true, entregadorNome: "Carlos Moto", posicao: { lat: -23.5617, lng: -46.6559, precisao: 8, em: new Date().toISOString() } }, error: null };
     return { data: null, error: { message: `função ${nome} não simulada` } };
   },
