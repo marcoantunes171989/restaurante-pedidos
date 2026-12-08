@@ -3086,6 +3086,11 @@ export default function CashierPdv({
           onFechar={() => setModal(null)}
           onAbrirPedidosAbertos={() => setModal(null)}
           onAbrirAtalhos={() => setAjudaAberta(true)}
+          contaDaComanda={(cmd) => {
+            // Conta já aberta com essa comanda: balcão (mesma chave) → os itens entram nela; mesa → fica separada.
+            const c = contasAbertas.find((x) => x.key === cmd || (x.comandas || []).includes(cmd));
+            return c ? { titulo: c.mesa, total: c.total ?? c.subtotal ?? 0, mesmaConta: c.key === cmd } : null;
+          }}
         />
       )}
       {modal === "novaVenda" && (

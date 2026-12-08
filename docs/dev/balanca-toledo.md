@@ -92,6 +92,16 @@ Firefox não testado.
   `app_listar_produtos` devolvia `operacao = {}` nesse perfil. A 303 devolve só
   `operacao.vendaPorPeso` ao caixa (troca cirúrgica de uma linha, idempotente, com rollback).
 
+### Venda balcão (F4) com comanda do cliente
+
+Na Nova venda, canal **Balcão**, o campo "Comanda do cliente" (opcional, **Ctrl M**) aceita a comanda
+**antes ou depois** de pesar: leitor que manda só o número ganha o prefixo da loja ("990001" →
+"HAM-990001"); formato PREFIXO-NÚMERO (mesmo do "+Comanda"). Prato pesado sem comanda mostra o aviso
+"Prato sem comanda" com "Informar comanda"; cada prato mostra a comanda vinculada. A venda é criada com
+`command` = comanda → entra na mesma conta de outra venda balcão aberta com ela (`chaveConta`); sem
+comanda, código automático como antes. Testes: `PdvNovaVenda.comanda.test.jsx` e
+`npm run test:e2e:novavenda` (Chromium, balança simulada, 375/768/1366 px).
+
 ## Pendências
 
 1. Configurar nota fiscal do produto por quilo e testar NFC-e em HML.

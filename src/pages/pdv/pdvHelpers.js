@@ -401,3 +401,21 @@ export function rotuloFormaCurto(nome) {
   const limpo = n.replace(/^cart(ã|a)o\s+(de\s+)?/i, "");
   return limpo.length > 16 ? `${limpo.slice(0, 15)}…` : limpo;
 }
+
+// Mesmo formato da comanda do "+Comanda" (PdvModais): PREFIXO-NÚMERO, ex.: HAM-990001.
+const FORMATO_COMANDA = /^[A-Z]{1,5}-\d{4,8}$/;
+
+/**
+ * Comanda digitada ou lida no cartão: maiúsculas, sem espaços; só números (leitor que manda
+ * só o número do cartão) ganha o prefixo da loja — "990001" → "HAM-990001".
+ */
+export function normalizarComanda(valor, prefixoLoja = "") {
+  const v = String(valor || "").toUpperCase().replace(/\s+/g, "");
+  const prefixo = String(prefixoLoja || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5);
+  if (prefixo && /^\d{4,8}$/.test(v)) return `${prefixo}-${v}`;
+  return v;
+}
+
+export function comandaValida(valor) {
+  return FORMATO_COMANDA.test(String(valor || ""));
+}

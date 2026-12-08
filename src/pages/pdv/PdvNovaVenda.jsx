@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Minus, Plus, Search } from "lucide-react";
-import { formatCurrency, itemDeProduto, produtoPorPeso } from "./pdvHelpers";
+import { Minus, Plus, ScanLine, Search, X } from "lucide-react";
+import { comandaValida, formatCurrency, itemDeProduto, normalizarComanda, produtoPorPeso } from "./pdvHelpers";
 import PdvConsultaPreco from "./PdvConsultaPreco";
 import PdvPesarPrato from "./PdvPesarPrato";
 import { formatarKg } from "../../lib/balanca/protocoloToledo";
@@ -33,6 +33,11 @@ function gerarCodigoBalcao(prefixoLoja) {
   return `${prefixo}-${String(Date.now()).slice(-6)}`;
 }
 
+/** Final da comanda externa: os 6 últimos dígitos do telefone, ou do relógio se não houver. */
+function sufixoExterno(telefone) {
+  return String(telefone || "").slice(-6) || String(Date.now()).slice(-6);
+}
+
 function normaliza(v) {
   return String(v ?? "").toLowerCase();
 }
@@ -50,10 +55,15 @@ export default function PdvNovaVenda({
   onFechar,
   onAbrirPedidosAbertos,
   onAbrirAtalhos,
+  // (comanda) → { titulo, total, mesmaConta } da conta já aberta com essa comanda, ou null.
+  contaDaComanda,
 }) {
   const [canal, setCanal] = useState("balcao");
   const [mesaNumero, setMesaNumero] = useState("");
   const [cliente, setCliente] = useState("");
+  // Comanda do cliente (cartão) na venda balcão: pode ser informada antes ou depois da pesagem.
+  const [comandaDigitada, setComandaDigitada] = useState("");
+  const comandaRef = useRef(null);
   const [categoriaAtiva, setCategoriaAtiva] = useState("");
   const [busca, setBusca] = useState("");
   const [qtdAtual, setQtdAtual] = useState(1);
@@ -152,16 +162,23 @@ export default function PdvNovaVenda({
   const telefoneCliente = (cliente.match(/\d/g) || []).join("");
   const nomeCliente = cliente.replace(/[\d()\-.\s]/g, "").trim() || cliente.trim();
   const precisaCliente = canal === "retirada" || canal === "delivery";
+  const usaComanda = canal === "balcao";
+  const comanda = usaComanda ? normalizarComanda(comandaDigitada, prefixoLoja) : "";
+  const comandaOk = !comanda || comandaValida(comanda);
+  const contaExistente = comanda && comandaOk ? (contaDaComanda?.(comanda) || null) : null;
+  const pratosSemComanda = usaComanda && !comanda && carrinho.some((l) => l.prato);
   const precisaMesa = canal === "mesa";
-  const podeFinalizar = carrinho.length > 0 && !processando
+  const podeFinalizar = carrinho.length > 0 && !processando && comandaOk
     && (!precisaCliente || telefoneCliente.length >= 8)
     && (!precisaMesa || Number(mesaNumero) > 0);
 
   function montarDestino() {
     if (canal === "mesa") return { table: `Mesa ${String(Number(mesaNumero) || 0).padStart(2, "0")}`, command: "" };
-    if (canal === "retirada") return { table: "Externo · Retirada", command: `EXT-${telefoneCliente.slice(-6) || Date.now().toString().slice(-6)}` };
-    if (canal === "delivery") return { table: "Externo · Entrega", command: `EXT-${telefoneCliente.slice(-6) || Date.now().toString().slice(-6)}` };
-    return { table: "Balcão", command: gerarCodigoBalcao(prefixoLoja) };
+    if (canal === "retirada") return { table: "Externo · Retirada", command: `EXT-${sufixoExterno(telefoneCliente)}` };
+    if (canal === "delivery") return { table: "Externo · Entrega", command: `EXT-${sufixoExterno(telefoneCliente)}` };
+    // Comanda informada (cartão do cliente): a venda fica vinculada a ela — e entra na mesma conta
+    // de outra venda balcão aberta com a mesma comanda (chaveConta). Sem comanda: código automático.
+    return { table: "Balcão", command: comanda && comandaOk ? comanda : gerarCodigoBalcao(prefixoLoja) };
   }
 
   function finalizar(finalizarComo) {
@@ -193,17 +210,18 @@ export default function PdvNovaVenda({
       }
       if (e.key === "F9") { e.preventDefault(); finalizar("receber"); return; }
       if (e.ctrlKey && e.key.toLowerCase() === "k") { e.preventDefault(); clienteRef.current?.focus(); return; }
+      if (e.ctrlKey && e.key.toLowerCase() === "m") { e.preventDefault(); if (canal !== "balcao") setCanal("balcao"); setTimeout(() => comandaRef.current?.focus(), 0); return; }
       if (e.ctrlKey && e.key.toLowerCase() === "s") { e.preventDefault(); finalizar("cozinha"); }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [consultaPrecoAberta, pesando, podeFinalizar, carrinho, canal, mesaNumero, cliente, observacao]);
+  }, [consultaPrecoAberta, pesando, podeFinalizar, carrinho, canal, mesaNumero, cliente, observacao, comandaDigitada]);
 
   const ATALHOS_RODAPE = [
     ["F1", "Atalhos"], ["F2", "Pedidos abertos"], ["F3", "Consultar preço"],
     ["F5", "Desconto"], ["F6", "Acréscimo"], ["F7", "Cupom"], ["F9", "Receber"],
-    ["Ctrl K", "Cliente"], ["Ctrl S", "Enviar à cozinha"], ["Esc", "Voltar"],
+    ["Ctrl K", "Cliente"], ["Ctrl M", "Comanda"], ["Ctrl S", "Enviar à cozinha"], ["Esc", "Voltar"],
   ];
 
   return (
@@ -317,7 +335,7 @@ export default function PdvNovaVenda({
           </p>
         </div>
 
-        <div className="flex w-full shrink-0 flex-col border-t border-[var(--pp-border)] bg-white p-4 lg:w-[400px] lg:overflow-hidden lg:border-l lg:border-t-0">
+        <div className="flex w-full shrink-0 flex-col border-t border-[var(--pp-border)] bg-white p-4 lg:w-[400px] lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-t-0">
           <div className="flex items-center gap-2">
             <h2 className="text-2xl font-black uppercase tracking-tight text-[var(--pp-text)]">Nova venda</h2>
             <kbd className="rounded-md bg-[var(--pp-primary-text)] px-2 py-0.5 text-[11px] font-black text-white">F4</kbd>
@@ -349,6 +367,68 @@ export default function PdvNovaVenda({
             </label>
           )}
 
+          {usaComanda && (
+            <div className="mt-2" data-testid="nova-venda-bloco-comanda">
+              <label className="block">
+                <span className="mb-1 flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
+                  <span>Comanda do cliente <span className="normal-case tracking-normal">(opcional<span className="hidden sm:inline"> · antes ou depois de pesar</span>)</span></span>
+                  <kbd className="hidden shrink-0 rounded bg-[var(--pp-bg)] px-1.5 py-0.5 text-[10px] font-black normal-case text-[var(--pp-text-muted)] sm:inline">Ctrl M</kbd>
+                </span>
+                <span className="relative block">
+                  <ScanLine size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#012E46]" />
+                  <input
+                    ref={comandaRef}
+                    value={comandaDigitada}
+                    onChange={(e) => setComandaDigitada(e.target.value.toUpperCase().replace(/\s+/g, "").slice(0, 16))}
+                    onKeyDown={(e) => {
+                      // Leitor do cartão termina com Enter: confere e volta para a busca de produto.
+                      if (e.key !== "Enter") return;
+                      e.preventDefault();
+                      if (comandaOk) buscaRef.current?.focus();
+                    }}
+                    onBlur={() => { if (comanda && comanda !== comandaDigitada) setComandaDigitada(comanda); }}
+                    inputMode="text"
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    enterKeyHint="next"
+                    placeholder={`Leia ou digite: ${String(prefixoLoja || "CMD").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5) || "CMD"}-000001`}
+                    aria-invalid={!comandaOk}
+                    aria-describedby="nova-venda-comanda-ajuda"
+                    data-testid="nova-venda-comanda"
+                    className={`min-h-12 w-full rounded-xl border-2 bg-white py-2 pl-10 pr-10 text-base font-bold uppercase tabular-nums text-[var(--pp-text)] outline-none sm:text-sm ${comandaOk ? "border-[var(--pp-border)] focus:border-[#012E46]" : "border-[var(--pp-danger)]"}`}
+                  />
+                  {comandaDigitada && (
+                    <button type="button" onClick={() => { setComandaDigitada(""); comandaRef.current?.focus(); }} aria-label="Tirar a comanda"
+                      className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-[var(--pp-text-muted)] hover:bg-[var(--pp-bg)]">
+                      <X size={16} aria-hidden="true" />
+                    </button>
+                  )}
+                </span>
+              </label>
+              <div id="nova-venda-comanda-ajuda" aria-live="polite">
+                {!comandaOk && (
+                  <p className="mt-1 text-xs font-semibold text-[var(--pp-danger)]" data-testid="nova-venda-comanda-erro">
+                    Comanda inválida. Use o código do cartão, ex.: {String(prefixoLoja || "CMD").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5) || "CMD"}-000001.
+                  </p>
+                )}
+                {comanda && comandaOk && (
+                  <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--pp-text-body)]" data-testid="nova-venda-comanda-vinculo">
+                    <span className="inline-flex items-center rounded-full bg-[#012E46] px-2 py-0.5 text-[11px] font-black text-white">{comanda}</span>
+                    {contaExistente
+                      ? <span>{contaExistente.mesmaConta ? <>Já tem conta aberta ({formatCurrency(contaExistente.total)}): os itens entram nela.</> : <>Esta comanda está em <b>{contaExistente.titulo}</b>; a venda balcão fica numa conta separada.</>}</span>
+                      : <span>{carrinho.length ? "Itens vinculados a esta comanda." : "Os itens que você lançar ficam nesta comanda."}</span>}
+                  </p>
+                )}
+                {pratosSemComanda && (
+                  <div className="mt-1.5 flex items-center gap-2 rounded-xl border border-[#F5DFA3] bg-[#FFFBEB] py-1.5 pl-3 pr-1.5" data-testid="nova-venda-aviso-sem-comanda">
+                    <p className="min-w-0 flex-1 text-xs font-semibold leading-snug text-[#012E46]">Prato sem comanda. Leia o cartão ou siga sem.</p>
+                    <button type="button" onClick={() => comandaRef.current?.focus()} className="min-h-9 shrink-0 rounded-lg bg-[#012E46] px-3 text-xs font-bold text-white">Informar comanda</button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           <label className="relative mt-2 block">
             <input
               ref={clienteRef}
@@ -364,7 +444,8 @@ export default function PdvNovaVenda({
             <p className="mt-1 text-xs font-semibold text-[var(--pp-danger)]">Informe um telefone com DDD.</p>
           )}
 
-          <div className="mt-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+          {/* Lista com altura mínima: avisos acima (comanda) não espremem os itens; em tela baixa a coluna rola. */}
+          <div className="mt-3 lg:min-h-[72px] lg:flex-1 lg:overflow-y-auto">
             {carrinho.length === 0 && (
               <p className="py-8 text-center text-sm text-[var(--pp-text-muted)]">Nenhum item ainda — clique num produto ao lado.</p>
             )}
@@ -377,7 +458,12 @@ export default function PdvNovaVenda({
                         <Minus size={14} aria-hidden="true" />
                       </button>
                       <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatarKg(l.prato.pesoLiquidoKg)}</span>
-                      <span className="min-w-0 flex-1 truncate text-sm font-bold text-[var(--pp-text)]">{l.produto.name}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-bold text-[var(--pp-text)]">{l.produto.name}</span>
+                        {usaComanda && (comanda && comandaOk
+                          ? <span className="block truncate text-[11px] font-semibold text-[#012E46]" data-testid="prato-comanda">Comanda {comanda}</span>
+                          : <span className="block text-[11px] text-[var(--pp-text-muted)]">Sem comanda</span>)}
+                      </span>
                       <span className="shrink-0 text-sm font-black tabular-nums text-[var(--pp-text)]">{formatCurrency(l.prato.total)}</span>
                     </li>
                   );
@@ -490,7 +576,7 @@ export default function PdvNovaVenda({
           products={products}
           produtoFixo={pesando}
           lojaId={lojaId}
-          contaTitulo="Nova venda"
+          contaTitulo={usaComanda ? (comanda && comandaOk ? `Nova venda · comanda ${comanda}` : "Nova venda balcão (a comanda pode ser informada depois)") : "Nova venda"}
           onLancar={async (produto, prato) => adicionarPrato(produto, prato)}
           onFechar={() => setPesando(null)}
         />
