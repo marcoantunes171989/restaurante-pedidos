@@ -2202,8 +2202,13 @@ export default function CashierPdv({
       const criado = await criarPedidoCaixa({ table, command: command || undefined, customer, clienteTelefone, items: itensComObs });
       if (!criado) return;
       setModal(null);
-      selecionarConta(criado);
-      if (finalizarComo === "receber") setPasso(1);
+      // `criado` é o PEDIDO, não a conta: a conta é achada pela chave (comanda/mesa). Antes ia o pedido
+      // direto (sem `.key`) e o caixa caía na conta aberta mais antiga — "Receber" abria o pagamento de
+      // OUTRO cliente (achado em HML, 07/12/2026). O passo fica preso à chave da venda nova: se ela ainda
+      // não chegou na lista, nada abre para outra conta; quando chega, o Receber abre nela.
+      const chave = chaveConta(criado);
+      selecionarConta({ key: chave, externo: ehPedidoExterno(criado) });
+      if (finalizarComo === "receber") setPassoState({ key: chave, passo: 1 });
       notify("success", finalizarComo === "receber" ? "Venda criada — recebendo pagamento." : "Venda enviada à cozinha.");
     } finally {
       setAcaoProcessando(false);

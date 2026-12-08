@@ -72,3 +72,34 @@ describe("PDV: +Venda balcão e +Comanda (Etapa 7 — correção da seção 3.2)
     expect(el.querySelector('[data-testid="nova-venda-busca"]')).toBeTruthy();
   });
 });
+
+describe("Nova venda → Receber abre o pagamento da venda NOVA (achado em HML, 07/12/2026)", () => {
+  it("com outra conta aberta (entrega), Receber nunca abre o pagamento dela; abre o da venda nova quando ela chega", async () => {
+    const antiga = new Date(Date.now() - 3600_000).toISOString();
+    const entrega = { id: "PED-ENT", table: "Externo", command: "EXT-1", customer: "Marco", items: [{ name: "Burger", quantity: 2, price: 32.9 }], status: "delivering", paymentStatus: "open", createdAtISO: antiga };
+    const criado = { id: "PED-NOVO", table: "Balcão", command: "BUR-654321", items: [{ name: "Burger", quantity: 1, price: 29.9 }], status: "received", paymentStatus: "open", createdAtISO: new Date().toISOString() };
+    const criarPedidoCaixa = vi.fn().mockResolvedValue(criado);
+    const { default: CashierPdv } = await import("./CashierPdv.jsx");
+    el = document.createElement("div"); document.body.appendChild(el);
+    root = createRoot(el);
+    const render = (orders) => root.render(<CashierPdv orders={orders} products={PRODUTOS} lojaInfo={{ id: 9, nome: "Burger Station", prefixo: "BUR" }}
+      currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={{ id: 1 }}
+      formasPagamento={[{ nome: "PIX", tipo: "pix" }]} criarPedidoCaixa={criarPedidoCaixa} />);
+    await act(async () => render([entrega]));
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    await act(async () => { btnTitulo("Nova venda balcão (F4)").click(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    await act(async () => { btnContendo("Burger").click(); });
+    await act(async () => { el.querySelector('[data-testid="nova-venda-receber"]').click(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    expect(criarPedidoCaixa).toHaveBeenCalled();
+    // A venda nova ainda não voltou do banco: o pagamento da entrega (R$ 65,80) NÃO pode abrir.
+    expect(el.textContent).not.toMatch(/Total da conta/);
+    expect(el.textContent).not.toMatch(/Total da conta\s*R\$\s*65,80/);
+    // A venda nova chega (realtime): o Receber abre nela.
+    await act(async () => render([entrega, criado]));
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    const total = (el.textContent.match(/Total da conta\s*R\$\s*([\d.,]+)/) || [])[1];
+    expect(["29,90", "32,89"]).toContain(total); // com ou sem os 10% de serviço
+  });
+});
