@@ -83,6 +83,7 @@ declare
   v_pedido public.tab_pedidos%rowtype;
   v_loja   public.tab_lojas%rowtype;
   v_pos    record;
+  v_posicao jsonb;
   v_ativo  boolean;
 begin
   if nullif(btrim(coalesce(p_pedido_id, '')), '') is null or length(coalesce(p_token, '')) <> 24 then
@@ -110,6 +111,10 @@ begin
       from public.tab_entregador_localizacao l
      where l.entregador_id = v_pedido.entregador_id and l.registrado_em >= v_pedido.saiu_entrega_em
      order by l.registrado_em desc limit 1;
+    -- Só lê v_pos quando o select achou um ponto (record sem linha não pode ser lido).
+    if found then
+      v_posicao := jsonb_build_object('lat', v_pos.lat, 'lng', v_pos.lng, 'precisao', v_pos.precisao_m, 'em', v_pos.registrado_em);
+    end if;
   end if;
 
   return jsonb_build_object(
@@ -131,8 +136,7 @@ begin
     'entregadorNome', v_pedido.entregador_nome,
     'codigoEntrega', case when v_ativo then v_pedido.codigo_entrega end,
     'motivoCancelamento', to_jsonb(v_pedido)->'motivo_cancelamento',
-    'posicao', case when v_pos.lat is null then null
-                    else jsonb_build_object('lat', v_pos.lat, 'lng', v_pos.lng, 'precisao', v_pos.precisao_m, 'em', v_pos.registrado_em) end);
+    'posicao', v_posicao);
 end;
 $$;
 revoke all on function public.pub_acompanhar_por_link(text, text) from public;

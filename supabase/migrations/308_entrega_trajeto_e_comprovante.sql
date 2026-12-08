@@ -41,6 +41,7 @@ declare
   v_pedido public.tab_pedidos%rowtype;
   v_fim    timestamptz;
   v_comp   record;
+  v_comprovante jsonb;
 begin
   if v_email is null or trim(v_email) = '' then
     raise exception 'not_authenticated';
@@ -72,6 +73,11 @@ begin
        and l.registrado_em <= v_pedido.entregue_cliente_em + interval '5 seconds'
        and l.registrado_em >= v_pedido.entregue_cliente_em - interval '3 minutes'
      order by l.registrado_em desc limit 1;
+    -- Só lê v_comp quando o select achou um ponto (record sem linha não pode ser lido).
+    if found then
+      v_comprovante := jsonb_build_object('lat', v_comp.lat, 'lng', v_comp.lng, 'precisao', v_comp.precisao_m, 'em', v_comp.registrado_em,
+                                          'segundosAntes', round(extract(epoch from (v_pedido.entregue_cliente_em - v_comp.registrado_em))));
+    end if;
   end if;
 
   return jsonb_build_object(
@@ -91,9 +97,7 @@ begin
                                    and l.registrado_em <= v_fim + interval '5 seconds'
                                  order by l.registrado_em
                                  limit 1500) r), '[]'::jsonb),
-    'comprovante', case when v_comp.lat is null then null
-                        else jsonb_build_object('lat', v_comp.lat, 'lng', v_comp.lng, 'precisao', v_comp.precisao_m, 'em', v_comp.registrado_em,
-                                                'segundosAntes', round(extract(epoch from (v_pedido.entregue_cliente_em - v_comp.registrado_em)))) end);
+    'comprovante', v_comprovante);
 end;
 $$;
 revoke all on function public.app_entrega_trajeto(text) from public, anon, authenticated;
