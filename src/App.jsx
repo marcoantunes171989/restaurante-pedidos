@@ -130,9 +130,10 @@ import {
   rotaDoEstado,
   validarRotaNavegacaoInterna,
 } from "./lib/historicoNavegacao";
-import { ehIdRelatorioValido, RELATORIOS_IDS } from "./lib/relatoriosNav";
+import { ehIdRelatorioValido, RELATORIOS_IDS, relatorioVisivelNaLoja } from "./lib/relatoriosNav";
 import { ATALHOS_TELAS_EXTERNAS, TELAS_EXTERNAS_ADMIN, atalhoTelaExterna, ehAtalhoTelaExterna, podeAbrirTela } from "./lib/telasExternasAdmin.js";
 import { Tv as IconeTv, Tablet as IconeTablet } from "lucide-react";
+import { lojaVendePorPeso } from "./lib/relatorios/vendasPorQuilo.js";
 import { useUpgradeModais } from "./components/upgrade/UpgradeModais";
 import { QRScannerModal  } from "./components/QRScanner";
 import { LogoPP, OperationalBrandLogo } from "./components/BrandLogo";
@@ -226,7 +227,7 @@ import preguicoso from "./components/preguicoso.jsx";
 import { sefazAvisoApi } from "./lib/sefazAvisoWhatsapp";
 import FallbackPainel from "./components/FallbackPainel.jsx";
 import SeletorDiasSemana from "./components/common/SeletorDiasSemana.jsx";
-import { Activity, Bike, CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, Smartphone, Globe, PanelLeftClose, Plug } from "lucide-react";
+import { Activity, Bike, CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, Scale, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, Smartphone, Globe, PanelLeftClose, Plug } from "lucide-react";
 
 // Metadata VISUAL do submenu lateral de Relatórios (Microgate 04) — rótulos
 // exibidos no menu e no título contextual da tela. Ids/paths/slugs continuam
@@ -249,6 +250,7 @@ const DashboardGerencial = React.lazy(() => import("./pages/admin/DashboardGeren
 const RelatorioVisaoGeral = React.lazy(() => import("./pages/admin/relatorios/RelatorioVisaoGeral.jsx"));
 const RelatorioControleCanais = React.lazy(() => import("./pages/admin/relatorios/RelatorioControleCanais.jsx"));
 const RelatorioVendas = React.lazy(() => import("./pages/admin/relatorios/RelatorioVendas.jsx"));
+const RelatorioVendasPorQuilo = React.lazy(() => import("./pages/admin/relatorios/RelatorioVendasPorQuilo.jsx"));
 const HistoricoVendas = React.lazy(() => import("./pages/admin/relatorios/HistoricoVendas.jsx"));
 const PontosUsadosVencidos = React.lazy(() => import("./pages/admin/fidelidade/PontosUsadosVencidos.jsx"));
 const HistoricoDoCliente = React.lazy(() => import("./pages/admin/fidelidade/HistoricoDoCliente.jsx"));
@@ -283,6 +285,7 @@ const RELATORIOS_SUBMENU_LABELS = {
   geral: "Visão geral",
   vendas: "Vendas",
   canais: "Canais",
+  quilo: "Vendas por quilo",
   cupom: "Cupom / Mesa / Comanda",
   estoque: "Estoque",
   clientes: "Clientes",
@@ -9837,7 +9840,7 @@ function AdminUserActions({ currentUser, isSuperAdmin, lojaInfo, onSair }) {
 
 // Menu de navegação — monta as seções a partir de SidebarSection + SidebarItem
 // (nenhum outro componente deve renderizar itens de menu fora deste par).
-function SidebarNavItems({ menu, ativo, setAdminSection, canAccessModule, assinaturaAtual, planoAtual, planoModulos, isSuperAdmin, liberacoes, onNavigate, irParaCozinha, relatorioSub = "geral", onRelatorioSubChange = () => {} }) {
+function SidebarNavItems({ menu, ativo, setAdminSection, canAccessModule, assinaturaAtual, planoAtual, planoModulos, isSuperAdmin, liberacoes, onNavigate, irParaCozinha, relatorioSub = "geral", onRelatorioSubChange = () => {}, vendePorPeso = false }) {
   const grupos = menuComConfiguracoesAgrupadas(menu);
   return (
     <nav className="scrollbar-none flex-1 overflow-y-auto overscroll-contain px-3 pb-4 pt-3" aria-label="Navegação principal">
@@ -9863,7 +9866,7 @@ function SidebarNavItems({ menu, ativo, setAdminSection, canAccessModule, assina
                   }} />
                 {expandido && (
                   <div className="ml-[18px] mt-0.5 space-y-0.5 border-l border-white/10 pl-2.5" aria-label="Subseções de Relatórios">
-                    {RELATORIOS_SUBMENU_ITENS.map((sub) => (
+                    {RELATORIOS_SUBMENU_ITENS.filter((sub) => relatorioVisivelNaLoja(sub.id, { vendePorPeso })).map((sub) => (
                       <SidebarSubItem key={sub.id} label={sub.label} selected={relatorioSub === sub.id}
                         onClick={() => { onRelatorioSubChange(sub.id); onNavigate?.(); }} />
                     ))}
@@ -10054,6 +10057,8 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
   // "Empresa em foco"), então sem isso a tela nova abria com o scroll onde a
   // anterior tinha ficado, em vez de do início.
   const conteudoAdminRef = useRef(null);
+  // "Vendas por quilo" só aparece para loja que vende por peso (balança).
+  const vendePorPeso = useMemo(() => lojaVendePorPeso(products), [products]);
   useEffect(() => { conteudoAdminRef.current?.scrollTo(0, 0); }, [ativo, relatorioSub]);
   // Painel Fiscal → abre a Configuração Fiscal já na aba certa; some ao sair da tela (menu volta ao padrão).
   const [fiscalAba, setFiscalAba] = useState(null);
@@ -10138,7 +10143,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
             {buscaRapida()}
             <SidebarNavItems menu={menu} ativo={ativo} setAdminSection={navegarAdmin} canAccessModule={canAccessModule}
               assinaturaAtual={assinaturaAtual} planoAtual={planoAtual} planoModulos={planoModulos} isSuperAdmin={isSuperAdmin} liberacoes={liberacoes} irParaCozinha={irParaCozinha}
-              relatorioSub={relatorioSub} onRelatorioSubChange={onRelatorioSubChange} />
+              relatorioSub={relatorioSub} onRelatorioSubChange={onRelatorioSubChange} vendePorPeso={vendePorPeso} />
           </>
         )}
       </aside>
@@ -10157,7 +10162,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
         <SidebarNavItems menu={menu} ativo={ativo} setAdminSection={navegarAdmin} canAccessModule={canAccessModule}
           assinaturaAtual={assinaturaAtual} planoAtual={planoAtual} planoModulos={planoModulos} isSuperAdmin={isSuperAdmin} liberacoes={liberacoes}
           onNavigate={() => setMenuMobileAberto(false)} irParaCozinha={irParaCozinha}
-          relatorioSub={relatorioSub} onRelatorioSubChange={onRelatorioSubChange} />
+          relatorioSub={relatorioSub} onRelatorioSubChange={onRelatorioSubChange} vendePorPeso={vendePorPeso} />
       </MobileAdminDrawer>
 
       {/* ── Conteúdo ─────────────────────────────────────────── */}
@@ -10214,7 +10219,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
               irParaRelatorio={(sub) => { setAdminSection("relatorios"); onRelatorioSubChange(sub); }}
             />
           ))}
-          {ativo === "relatorios" && <RelatoriosAdmin orders={orders} products={products} lojaInfo={lojaInfo} pesquisas={filtraLoja(pesquisas)} irParaMesas={() => setAdminSection("mesas")} irParaProdutos={() => setAdminSection("products")} currentUser={currentUser} aba={relatorioSub} onAbaChange={onRelatorioSubChange} />}
+          {ativo === "relatorios" && <RelatoriosAdmin orders={orders} products={products} lojaInfo={lojaInfo} pesquisas={filtraLoja(pesquisas)} irParaMesas={() => setAdminSection("mesas")} irParaProdutos={() => setAdminSection("products")} currentUser={currentUser} aba={relatorioSub} onAbaChange={onRelatorioSubChange} vendePorPeso={vendePorPeso} />}
           {ativo === "crm"        && <CrmClientesAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} statusMap={statusMap} statusLabels={STATUS_TABLET_LABEL} clientes={clientes} orders={orders} fidTransacoes={fidTransacoes} fidRecompensas={fidRecompensas} lancarPontos={fidApi?.lancarPontos} configCrm={lojaInfo?.configCrm || {}} salvarConfigCrm={salvarConfigCrm} />}
           {ativo === "fidelidade" && (precisaEmpresa ? avisoEmpresa : <FidelidadeAdmin key={lojaInfo?.id ?? "sem-loja"} supabase={supabase} lojaId={lojaInfo?.id ?? null} regra={fidRegra} recompensas={fidRecompensas} transacoes={fidTransacoes} clientes={clientes} orders={orders} api={fidApi} onVerClientes={() => setAdminSection("crm")} />)}
           {ativo === "products"   && (precisaEmpresa ? avisoEmpresa : <ProductAdmin   products={products} categories={categories} categoriasDb={categoriasDb} adminForm={adminForm} setAdminForm={setAdminForm} addProduct={addProduct} toggleProduct={toggleProduct} editarProduto={editarProduto} removerProduto={removerProduto} lojaId={lojaInfo?.id} opcoesApi={opcoesApi} setores={setores} impressoras={impressoras} fiscalNcm={fiscalNcm} fiscalIcms={fiscalIcms} fiscalCfop={fiscalCfop} fiscalPis={fiscalPis} fiscalCofins={fiscalCofins} fiscalIpi={fiscalIpi} fiscalCest={fiscalCest} lojaFiscalRegras={lojaFiscalRegras} />)}
@@ -11766,6 +11771,7 @@ const DESCRICAO_RELATORIO = {
   geral: "Resultado do período: quanto, quando e por onde você vende.",
   vendas: "Produtos, categorias e combinações que mais faturam.",
   canais: "Quanto cada canal representa nos pedidos, com o período anterior.",
+  quilo: "Quilos, pratos e horário de pico do buffet.",
   cupom: "Cada venda paga: valores, tempos e itens.",
   estoque: "Situação, reposição e dinheiro parado em estoque.",
   clientes: "Quem compra, com que frequência e quem procurar.",
@@ -11795,14 +11801,15 @@ function AlternarVisao({ rotulo, valor, onMudar, opcoes }) {
   );
 }
 
-function RelatoriosAdmin({ orders, products, lojaInfo, pesquisas = [], irParaMesas = () => {}, irParaProdutos = () => {}, currentUser = null, aba: abaProp = "geral", onAbaChange = () => {} }) {
+function RelatoriosAdmin({ orders, products, lojaInfo, pesquisas = [], irParaMesas = () => {}, irParaProdutos = () => {}, currentUser = null, aba: abaProp = "geral", onAbaChange = () => {}, vendePorPeso = false }) {
   const [periodo, setPeriodo] = useState("7");
   const [ini, setIni] = useState("");
   const [fim, setFim] = useState("");
   // Controlado pelo App (Microgate 03) — fonte única de verdade é o estado
   // central integrado à URL; nenhum useState local para a aba aqui. Sub
   // inválido/ausente cai em "geral" (mesmo fallback do contrato de rota).
-  const aba = ehIdRelatorioValido(abaProp) ? abaProp : "geral"; // geral | vendas | cupom | estoque | clientes | permanencia | satisfacao
+  // "quilo" (Vendas por quilo) só para loja com produto por peso; sem isso cai na Visão geral.
+  const aba = ehIdRelatorioValido(abaProp) && relatorioVisivelNaLoja(abaProp, { vendePorPeso }) ? abaProp : "geral"; // geral | vendas | quilo | cupom | estoque | clientes | permanencia | satisfacao
   const [drill, setDrill] = useState(null);  // produto clicado → cupons
   const [visaoVendas, setVisaoVendas] = useState("analise");   // analise | historico
   const [visaoEstoque, setVisaoEstoque] = useState("situacao"); // situacao | movimentos
@@ -11847,6 +11854,7 @@ function RelatoriosAdmin({ orders, products, lojaInfo, pesquisas = [], irParaMes
               <nav aria-label="Outros relatórios" className="grid gap-2 min-[400px]:grid-cols-2 lg:grid-cols-3">
                 <AtalhoRelatorio icone={Store} titulo="Canais" texto="Entrega, WhatsApp, balcão, mesa…" onClick={() => onAbaChange("canais")} />
                 <AtalhoRelatorio icone={ShoppingBag} titulo="Vendas" texto="Produtos e curva ABC" onClick={() => onAbaChange("vendas")} />
+                {vendePorPeso && <AtalhoRelatorio icone={Scale} titulo="Vendas por quilo" texto="Quilos, pratos e pico do buffet" onClick={() => onAbaChange("quilo")} />}
                 <AtalhoRelatorio icone={Receipt} titulo="Cupom / Mesa / Comanda" texto="Venda a venda" onClick={() => onAbaChange("cupom")} />
                 <AtalhoRelatorio icone={Package} titulo="Estoque" texto="Reposição e cobertura" onClick={() => onAbaChange("estoque")} />
                 <AtalhoRelatorio icone={Users} titulo="Clientes" texto="Frequência e retorno" onClick={() => onAbaChange("clientes")} />
@@ -11864,6 +11872,7 @@ function RelatoriosAdmin({ orders, products, lojaInfo, pesquisas = [], irParaMes
             </>
           )}
           {aba === "canais" && <RelatorioControleCanais orders={orders} filtrados={filtrados} periodo={periodo} ini={ini} fim={fim} lojaInfo={lojaInfo} rotuloPeriodo={rotuloPeriodo} />}
+          {aba === "quilo" && <RelatorioVendasPorQuilo {...comum} rotuloPeriodo={rotuloPeriodo} />}
           {aba === "cupom" && <RelatorioCupom pedidos={filtrados} products={products} lojaInfo={lojaInfo} periodo={periodo} ini={ini} fim={fim} currentUser={currentUser} />}
           {aba === "estoque" && (
             <>

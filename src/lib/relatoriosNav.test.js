@@ -8,16 +8,17 @@ import {
   RELATORIOS_NAV,
   RELATORIOS_SLUGS_PERMITIDOS,
   rotaRelatorioPorId,
+  relatorioVisivelNaLoja,
   slugsRelatoriosPermitidos,
 } from "./relatoriosNav.js";
 
 describe("MICROGATE 02 — relatoriosNav: contrato puro de navegação", () => {
-  it("1. existem exatamente 8 ids internos", () => {
+  it("1. existem exatamente 9 ids internos", () => {
     expect(RELATORIOS_IDS).toEqual([
-      "geral", "vendas", "canais", "cupom", "estoque", "clientes", "permanencia", "satisfacao",
+      "geral", "vendas", "canais", "quilo", "cupom", "estoque", "clientes", "permanencia", "satisfacao",
     ]);
-    expect(RELATORIOS_IDS).toHaveLength(8);
-    expect(Object.keys(RELATORIOS_NAV)).toHaveLength(8);
+    expect(RELATORIOS_IDS).toHaveLength(9);
+    expect(Object.keys(RELATORIOS_NAV)).toHaveLength(9);
   });
 
   it("2. geral aponta para /admin/relatorios", () => {
@@ -92,11 +93,11 @@ describe("MICROGATE 02 — relatoriosNav: contrato puro de navegação", () => {
     expect(RELATORIOS_NAV.vendas.path).toBe("/admin/relatorios/vendas");
   });
 
-  it("allowlist de slugs contém exatamente os 7 slugs de subseção esperados", () => {
+  it("allowlist de slugs contém exatamente os 8 slugs de subseção esperados", () => {
     expect(slugsRelatoriosPermitidos().sort()).toEqual(
-      ["clientes", "controle-por-canal", "cupom-mesa-comanda", "estoque", "permanencia", "satisfacao", "vendas"].sort(),
+      ["clientes", "controle-por-canal", "cupom-mesa-comanda", "estoque", "permanencia", "satisfacao", "vendas", "vendas-por-quilo"].sort(),
     );
-    expect(slugsRelatoriosPermitidos()).toHaveLength(7);
+    expect(slugsRelatoriosPermitidos()).toHaveLength(8);
   });
 
   it("todas as 8 entradas possuem id e path canônico; 7 possuem slug e 1 (geral) não", () => {
@@ -125,5 +126,22 @@ describe("MICROGATE 02 — relatoriosNav: contrato puro de navegação", () => {
     copia.push("hackeado");
     expect(slugsRelatoriosPermitidos()).not.toContain("hackeado");
     expect(RELATORIOS_SLUGS_PERMITIDOS).not.toContain("hackeado");
+  });
+});
+
+describe("Vendas por quilo — rota e visibilidade por loja", () => {
+  it("quilo aponta para /admin/relatorios/vendas-por-quilo", () => {
+    expect(rotaRelatorioPorId("quilo")).toBe("/admin/relatorios/vendas-por-quilo");
+    expect(idRelatorioPorSlug("vendas-por-quilo")).toBe("quilo");
+  });
+
+  it("só aparece para loja que vende por peso; os demais relatórios sempre aparecem", () => {
+    expect(relatorioVisivelNaLoja("quilo", { vendePorPeso: true })).toBe(true);
+    expect(relatorioVisivelNaLoja("quilo", { vendePorPeso: false })).toBe(false);
+    expect(relatorioVisivelNaLoja("quilo")).toBe(false);
+    for (const id of RELATORIOS_IDS.filter((i) => i !== "quilo")) {
+      expect(relatorioVisivelNaLoja(id)).toBe(true);
+    }
+    expect(relatorioVisivelNaLoja("nao-existe", { vendePorPeso: true })).toBe(false);
   });
 });
