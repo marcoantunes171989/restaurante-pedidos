@@ -88,6 +88,10 @@ Firefox não testado.
 - Produto de teste "Refeição por kg (teste balança)" (id 132, loja 9) ativo, escondido do cardápio,
   **sem configuração fiscal** (vendas fechadas como "Venda Balcão").
 
+- **Migration 303** (07/12): "Pesar prato" sumia para o usuário caixa (não-admin) porque
+  `app_listar_produtos` devolvia `operacao = {}` nesse perfil. A 303 devolve só
+  `operacao.vendaPorPeso` ao caixa (troca cirúrgica de uma linha, idempotente, com rollback).
+
 ## Pendências
 
 1. Configurar nota fiscal do produto por quilo e testar NFC-e em HML.
