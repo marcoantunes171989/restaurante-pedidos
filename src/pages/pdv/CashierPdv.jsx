@@ -39,7 +39,9 @@ import PdvSenhaSupervisor from "./PdvSenhaSupervisor";
 import { verificarPinSupervisor } from "../../lib/supervisorPdv";
 import PdvFaixaTurno from "./PdvFaixaTurno";
 import { useVersaoApp } from "../../lib/useVersaoApp";
-import { forcarAtualizacaoApp } from "../../lib/versaoApp";
+import { useAtualizacaoAutomatica, registrarAvisoProprio } from "../../lib/atualizacaoAutomatica";
+import { vendaEmAndamento, campoFocadoComTexto } from "./pdvVendaEmAndamento";
+import { AvisoVersaoNovaCaixa } from "../../components/AvisoVersaoNova";
 import PdvReceberDividido from "./PdvReceberDividido";
 import PdvConsultaPreco from "./PdvConsultaPreco";
 import ModalIdentificarCliente from "./PdvIdentificarCliente";
@@ -1244,6 +1246,18 @@ export default function CashierPdv({
 
   const passo = contaSel && passoState.key === contaSel.key ? passoState.passo : 0;
   const setPasso = (n) => setPassoState({ key: contaSel?.key ?? null, passo: n });
+
+  // Versão nova do sistema: o caixa se atualiza sozinho, mas só sem venda em andamento e com a tela parada
+  // (ver lib/atualizacaoAutomatica.js). Caso real: iPhone com o caixa aberto há horas lançou kg sem pesar.
+  const emAndamentoAtualizacao = vendaEmAndamento({
+    processando, acaoProcessando, cupomProcessando, autorizacaoProcessando, emissaoFiscalModal, sucesso,
+    pagamentosPorConta, cupomPorConta, ajustePorConta, passo, formaSelecionada, bufferEntrada, busca, comandaNovaVenda,
+    modal, ajusteModal, excluirPendente, autorizacaoPendente, sangriaModal, fechamentoModal, fitaFechamentoModal,
+    paletaAberta, configPdvAberta, ajudaAberta, deliveryMultiAtivo, deliveryIdsSel,
+    campoComTexto: versaoApp.desatualizada && campoFocadoComTexto(),
+  });
+  const autoAtualizacao = useAtualizacaoAutomatica({ desatualizada: versaoApp.desatualizada, publicada: versaoApp.publicada, emAndamento: emAndamentoAtualizacao });
+  useEffect(() => registrarAvisoProprio(), []);
 
   // F5 / função 50: com o total coberto leva ao passo Fechar; já no passo Fechar, fecha a conta (emite e imprime a NFC-e).
   // ───────────────────────────────────────────────────────────────────────
@@ -2679,11 +2693,7 @@ export default function CashierPdv({
       }}
     >
       {versaoApp.desatualizada && (
-        <div role="alert" data-testid="aviso-versao-desatualizada" className="flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-[#F8D9A8] bg-[#FEF3E2] px-3 py-2 text-[13px] font-semibold text-[#8A5200]">
-          <span>Há uma versão nova do sistema (esta tela roda a {versaoApp.rodando}, a atual é a {versaoApp.publicada}). Correções, como a da nota fiscal, só valem depois de atualizar.</span>
-          <button type="button" onClick={forcarAtualizacaoApp} className="rounded-lg bg-[#012E46] px-3 py-1 text-[12px] font-black text-white">Atualizar agora</button>
-          <span className="text-[11px] font-medium">Termine a venda em andamento antes de atualizar.</span>
-        </div>
+        <AvisoVersaoNovaCaixa rodando={versaoApp.rodando} publicada={versaoApp.publicada} auto={autoAtualizacao} emAndamento={emAndamentoAtualizacao} />
       )}
       <PdvTopoCaixa
         caixaAberto={caixaAberto}

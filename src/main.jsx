@@ -5,6 +5,7 @@ import { solicitarNavegacaoInterna } from './lib/historicoNavegacao'
 import { guardarPromptInstalacao, limparPromptInstalacao } from './lib/pwaInstallBridge'
 import { linkWhatsappDaUrl, abrirLinkWhatsapp } from './lib/linkWhatsapp'
 import BiometriaEnrollDialog from './components/BiometriaEnrollDialog.jsx'
+import AvisoVersaoNova from './components/AvisoVersaoNova.jsx'
 import { sessaoEntreAbas } from './lib/sessaoEntreAbas'
 
 // Cada porta de entrada baixa só o que usa: site, sistema ou cardápio.
@@ -259,6 +260,7 @@ function Root() {
         {(ehSistema || sessaoAtiva) ? <App /> : <LandingPage navigate={navigate} />}
       </Suspense>
       {(ehSistema || sessaoAtiva) && <BiometriaEnrollDialog />}
+      {(ehSistema || sessaoAtiva) && import.meta.env.PROD && <AvisoVersaoNova />}
     </>
   )
 }
