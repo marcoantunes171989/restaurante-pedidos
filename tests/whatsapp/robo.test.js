@@ -168,7 +168,7 @@ describe("mensagens automáticas editáveis", () => {
     expect(chaveAviso("finalizado", "Externo · Local")).toBe("pronto_local");
     expect(chaveAviso("preparando", "Mesa 3")).toBeNull();
     expect(chaveAviso("xyz", "Externo · Entrega")).toBeNull();
-    expect(MODELOS_AVISO.map((m) => m.chave)).toEqual(["pendente", "preparando", "pronto_entrega", "pronto_retirada", "pronto_local", "entregue", "cancelado", "pagamento_pendente"]);
+    expect(MODELOS_AVISO.map((m) => m.chave)).toEqual(["pendente", "preparando", "pronto_entrega", "saiu_entrega", "pronto_retirada", "pronto_local", "entregue", "cancelado", "pagamento_pendente"]);
   });
   it("usa o modelo da loja com marcadores", () => {
     const t = textoAvisoStatus({ status: "preparando", pedido, loja, modelos: { preparando: "Oi {cliente}! O pedido {pedido} da {loja} já está no fogo. {total}" } });
@@ -265,5 +265,31 @@ describe("lerWebhook — áudio com base64 no webhook", () => {
     expect(r.mimetype).toBe("audio/ogg; codecs=opus");
     expect(r.bruta.message).toEqual({ audioMessage: { mimetype: "audio/ogg; codecs=opus", mediaKey: "k" } });
     expect(r.semTexto).toBe(true);
+  });
+});
+
+describe("saiu para entrega com o link do mapa (migration 309)", () => {
+  const loja = { nome: "Burger Station" };
+  const pedido = { id: "PED-9", numero: 5, mesa: "Externo · Entrega", entregador_nome: "Carlos", codigo_entrega: "4926", status_pagamento: "pago" };
+  it("modelo próprio só para entrega", () => {
+    expect(chaveAviso("saiu_entrega", "Externo · Entrega")).toBe("saiu_entrega");
+    expect(chaveAviso("saiu_entrega", "Externo · Retirada")).toBeNull();
+    expect(MODELOS_AVISO.some((m) => m.chave === "saiu_entrega")).toBe(true);
+  });
+  it("mensagem com entregador, link e código", async () => {
+    const { linkAcompanhamento } = await import("../../supabase/functions/whatsapp-evolution/robo.js");
+    const link = linkAcompanhamento("https://homologacao.pedidoprime.com.br/", "PED-9", "0123456789abcdef01234567");
+    expect(link).toBe("https://homologacao.pedidoprime.com.br/cardapio/acompanhar?p=PED-9&k=0123456789abcdef01234567");
+    const t = textoAvisoStatus({ status: "saiu_entrega", pedido, loja, link });
+    expect(t).toContain("saiu para entrega com Carlos");
+    expect(t).toContain(link);
+    expect(t).toContain("*4926*");
+  });
+  it("sem link válido, a linha do link some (nunca manda link quebrado)", async () => {
+    const { linkAcompanhamento } = await import("../../supabase/functions/whatsapp-evolution/robo.js");
+    expect(linkAcompanhamento("https://x", "PED-9", "curto")).toBe("");
+    const t = textoAvisoStatus({ status: "saiu_entrega", pedido, loja, link: "" });
+    expect(t).not.toContain("Acompanhe no mapa");
+    expect(t).toContain("*4926*");
   });
 });

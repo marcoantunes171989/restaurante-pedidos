@@ -12,6 +12,8 @@ import { sessaoEntreAbas } from './lib/sessaoEntreAbas'
 const App = lazy(() => import('./App.jsx'))
 const LandingPage = lazy(() => import('./landing/LandingPage.jsx'))
 const CardapioPublico = lazy(() => import('./CardapioPublico.jsx'))
+// Link de acompanhamento do WhatsApp (migration 309): página própria, sem montar o cardápio.
+const CardapioAcompanharLink = lazy(() => import('./pages/cardapio/CardapioAcompanharLink.jsx'))
 
 // Espera leve enquanto o código da tela é baixado (sem depender de outros módulos).
 function Abrindo() {
@@ -252,6 +254,7 @@ function Root() {
   // O badge de versão é exibido apenas na TELA DE LOGIN (dentro de <App/>),
   // não na landing nem nas demais telas.
   // Cardápio digital público (cliente externo) — sem banner PWA/instância
+  if (/^\/cardapio\/acompanhar\/?$/.test(path)) return <Suspense fallback={<Abrindo />}><CardapioAcompanharLink /></Suspense>
   if (ehCardapio) return <Suspense fallback={<Abrindo />}><CardapioPublico /></Suspense>
 
   return (

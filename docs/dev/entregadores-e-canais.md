@@ -61,3 +61,11 @@ Entregas por dia (com período anterior), quem mais entregou, rota média, faixa
 - O celular manda um ponto de GPS **na hora** em que o entregador toca em "Confirmar entrega" (`enviarPontoAgora`, antes de `app_entrega_confirmar`). Nunca impede a confirmação.
 - Admin → Entregadores → Desempenho → (+) do entregador → (+) da entrega: produtos, comprovante ("Código confirmado a 15 m do endereço" com a chave do Google; sem a chave: ponto e precisão + link do Google Maps com a distância), desenho do caminho (ou mapa do Google com a chave), distância percorrida e tempo.
 - Distância até o endereço: precisa da chave do Google (Geocoding). Faixas: até 150 m ok (verde), até 500 m confira (laranja), acima disso longe (vermelho).
+
+---
+
+# Parte 4 (08/12): link de acompanhamento no WhatsApp ao despachar
+
+- **309** (sem gravar em tabela nenhuma): `app_token_acompanhamento` (só service_role; código de 24 letras calculado do pedido + telefone + segredo do Vault `whatsapp_webhook_secret`), `pub_acompanhar_por_link(pedido, código)` (anon; vale 48 h; posição só entre saída e código) e o gatilho `trg_whatsapp_pedido_saiu` (quando `saiu_entrega_em` muda, chama a função do WhatsApp com o evento `saiu_entrega`).
+- Função **whatsapp-evolution**: modelo novo "Saiu para entrega (com o link do mapa)" com `{entregador}`, `{link}` e `{codigo}`; editável na tela de Configurações do WhatsApp. Sem link válido, a linha do link some. **Precisa publicar a função** (`supabase functions deploy whatsapp-evolution --no-verify-jwt --project-ref <ref>`), além de aplicar a 309.
+- Página pública `/cardapio/acompanhar?p=<pedido>&k=<código>` (`CardapioAcompanharLink`): etapas, entregador, código, mapa do Google, itens e total. Atualiza a cada 10 s e para quando entrega/cancela.

@@ -25,7 +25,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
 import {
-  lerWebhook, roboPausado, pausaAte, detectarIntencao, linkCardapio,
+  lerWebhook, roboPausado, pausaAte, detectarIntencao, linkCardapio, linkAcompanhamento,
   textoStatusPedidos, textoAvisoStatus, historicoAtual, acrescentarHistorico,
   nomeInstancia, lojaDaInstancia, normalizarTelefone, telefoneDoPedido, totalItens,
   previaMensagem, limparModelos, limparRespostasRapidas, novoCodigoLink,
@@ -299,7 +299,13 @@ async function eventoPedido(body: { pedido_id?: string; loja_id?: number; status
   if (tel.length < 12) return json({ ok: true, ignorado: "telefone" });
 
   const loja = await lerLoja(lojaId);
-  const texto = textoAvisoStatus({ status, pedido, loja, modelos: cfg.modelos });
+  // Despacho (migration 309): a mensagem leva o link do mapa do entregador.
+  let link = "";
+  if (status === "saiu_entrega") {
+    const { data: token } = await admin.rpc("app_token_acompanhamento", { p_pedido_id: pedidoId });
+    link = linkAcompanhamento(APP_ORIGEM, pedidoId, token);
+  }
+  const texto = textoAvisoStatus({ status, pedido, loja, modelos: cfg.modelos, link });
   if (!texto) return json({ ok: true, ignorado: "status sem aviso" });
 
   const { error: dup } = await admin.from("tab_whatsapp_aviso_enviado").insert({ pedido_id: pedidoId, status, loja_id: lojaId });

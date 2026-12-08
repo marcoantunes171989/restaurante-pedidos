@@ -63,14 +63,16 @@ const PEDIDO_EXEMPLO = {
   id: "PED-1048", cliente: "Maria Souza", mesa: "Externo · Entrega", status_pagamento: "pendente", pagamento_forma: "Pix",
   itens: [{ name: "X-Bacon", quantity: 2, price: 28.9 }, { name: "Coca Cola Lata", quantity: 1, price: 7 }],
   motivo_cancelamento: "Item indisponível no momento",
+  entregador_nome: "Carlos", codigo_entrega: "4821",
 };
-const STATUS_DO_MODELO = { pendente: "recebido", preparando: "preparando", pronto_entrega: "finalizado", pronto_retirada: "finalizado", pronto_local: "finalizado", entregue: "entregue", cancelado: "cancelado" };
+const STATUS_DO_MODELO = { pendente: "recebido", preparando: "preparando", saiu_entrega: "saiu_entrega", pronto_entrega: "finalizado", pronto_retirada: "finalizado", pronto_local: "finalizado", entregue: "entregue", cancelado: "cancelado" };
 const MESA_DO_MODELO = { pronto_retirada: "Externo · Retirada", pronto_local: "Externo · Consumo no local" };
 
 function previaModelo(chave, modelos, loja) {
   if (chave === "pagamento_pendente") return textoLembretePagamento({ pedido: PEDIDO_EXEMPLO, loja, modelos });
   const pedido = { ...PEDIDO_EXEMPLO, mesa: MESA_DO_MODELO[chave] || PEDIDO_EXEMPLO.mesa, status_pagamento: "pago" };
-  return textoAvisoStatus({ status: STATUS_DO_MODELO[chave], pedido, loja, modelos }) || "";
+  const link = chave === "saiu_entrega" ? "https://pedidoprime.com.br/cardapio/acompanhar?p=PED-1048&k=…" : "";
+  return textoAvisoStatus({ status: STATUS_DO_MODELO[chave], pedido, loja, modelos, link }) || "";
 }
 
 function Chave({ on, onClick, label, hint, disabled }) {

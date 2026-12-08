@@ -124,3 +124,10 @@ export async function trajetoDaEntrega(pedidoId) {
   if (error) throw error;
   return data || { ok: false };
 }
+
+/** Cliente abre o link do WhatsApp (migration 309): situação, código e posição do entregador. */
+export async function acompanharPorLink(pedidoId, token) {
+  const { data, error } = await supabase.rpc("pub_acompanhar_por_link", { p_pedido_id: pedidoId, p_token: token });
+  if (error) throw error;
+  return data || { ok: false };
+}

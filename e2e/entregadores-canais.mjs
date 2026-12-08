@@ -124,6 +124,23 @@ try {
     await p.context().close();
   }
 
+  console.log("\n▶ Link do WhatsApp: acompanhamento sem login");
+  {
+    const p = await (await navegador.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    await p.goto(`${base}?tela=link&p=PED-1&k=0123456789abcdef01234567`);
+    await p.waitForSelector("[data-testid=titulo-acompanhar]");
+    ok((await p.textContent("[data-testid=titulo-acompanhar]")) === "Saiu para entrega", "situação: saiu para entrega");
+    ok(/4926/.test(await p.textContent("[data-testid=codigo-acompanhar]")), "código de entrega aparece");
+    ok(!!(await p.$("[data-testid=mapa-acompanhar] iframe")), "mapa do entregador aparece");
+    ok(/Teste GPS/.test(await p.textContent("[data-testid=acompanhar-link]")), "nome do entregador aparece");
+    await p.waitForTimeout(1500);
+    await print(p, "link-whatsapp-celular");
+    await p.goto(`${base}?tela=link&p=PED-1&k=errado`);
+    await p.waitForSelector("[role=alert]");
+    ok(/Link inválido/.test(await p.textContent("[role=alert]")), "link com código errado não mostra nada do pedido");
+    await p.context().close();
+  }
+
   for (const [nome, w, h] of TAMANHOS) {
     console.log(`\n▶ Relatórios → Canais — ${nome}`);
     const ctx = await navegador.newContext({ viewport: { width: w, height: h }, acceptDownloads: true });

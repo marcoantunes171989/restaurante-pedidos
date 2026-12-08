@@ -186,6 +186,13 @@ export function textoPedidoConfirmado({ pedido, loja }) {
   ].join("\n");
 }
 
+/** Link de acompanhamento do pedido (migration 309): abre o mapa do entregador, sem login. */
+export function linkAcompanhamento(origem, pedidoId, token) {
+  const base = String(origem || "https://pedidoprime.com.br").replace(/\/+$/, "");
+  if (!pedidoId || !/^[0-9a-f]{24}$/.test(String(token || ""))) return "";
+  return `${base}/cardapio/acompanhar?p=${encodeURIComponent(pedidoId)}&k=${token}`;
+}
+
 export function linkCardapio(origem, prefixo, codigo = "") {
   const base = String(origem || "https://pedidoprime.com.br").replace(/\/+$/, "");
   const p = String(prefixo || "");
@@ -257,6 +264,8 @@ export const MODELOS_AVISO = Object.freeze([
     padrao: "👨‍🍳 Seu pedido *{pedido}* está em preparo." },
   { chave: "pronto_entrega", rotulo: "Pronto · entrega",
     padrao: "🛵 Seu pedido *{pedido}* está pronto e vai sair para entrega." },
+  { chave: "saiu_entrega", rotulo: "Saiu para entrega (com o link do mapa)",
+    padrao: "🛵 Seu pedido *{pedido}* saiu para entrega{entregador}!\n\nAcompanhe no mapa: {link}\n\nCódigo de entrega: *{codigo}* — informe ao entregador quando receber." },
   { chave: "pronto_retirada", rotulo: "Pronto · retirada",
     padrao: "🛍️ Seu pedido *{pedido}* está pronto para retirada no balcão." },
   { chave: "pronto_local", rotulo: "Pronto · consumo no local",
@@ -268,7 +277,7 @@ export const MODELOS_AVISO = Object.freeze([
   { chave: "pagamento_pendente", rotulo: "Pagamento pendente (pedido pronto, ainda não pago)",
     padrao: "Oi, {cliente}! 😊 Seu pedido *{pedido}* já está pronto.\nSó falta confirmar o pagamento de *{valor}*{forma}.\nAssim que o pagamento for confirmado, liberamos seu pedido. Qualquer dúvida, é só responder aqui." },
 ]);
-export const MARCADORES_AVISO = ["{cliente}", "{pedido}", "{loja}", "{total}", "{valor}", "{forma}", "{itens}", "{motivo}"];
+export const MARCADORES_AVISO = ["{cliente}", "{pedido}", "{loja}", "{total}", "{valor}", "{forma}", "{itens}", "{motivo}", "{entregador}", "{link}", "{codigo}"];
 
 /** Retirada/entrega ainda não paga: só pode ser liberada depois do pagamento. */
 export function pedidoAguardandoPagamento(pedido) {
@@ -287,6 +296,8 @@ export function linhaPagamentoPendente(pedido) {
 export function chaveAviso(status, mesa) {
   const tipo = tipoEntrega(mesa);
   if (tipo === "mesa") return null;
+  // Despacho (migration 309): o pedido continua "finalizado", mas saiu com o entregador.
+  if (status === "saiu_entrega") return tipo === "entrega" ? "saiu_entrega" : null;
   if (status === "finalizado") return `pronto_${tipo}`;
   const st = statusNormalizado(status);
   return ["pendente", "preparando", "entregue", "cancelado"].includes(st) ? st : null;
@@ -295,10 +306,12 @@ export function chaveAviso(status, mesa) {
 export function aplicarModelo(modelo, valores) {
   const linhas = String(modelo || "").split("\n").filter((linha) => {
     const t = linha.trim();
-    return !["{itens}", "{total}", "{motivo}"].some((m) => t === m && !valores[m.slice(1, -1)]);
+    if (["{itens}", "{total}", "{motivo}"].some((m) => t === m && !valores[m.slice(1, -1)])) return false;
+    // Linha com {link} ou {codigo} sem valor (ex.: link ainda indisponível) sai inteira.
+    return !["link", "codigo"].some((k) => t.includes(`{${k}}`) && !valores[k]);
   });
   return linhas.join("\n")
-    .replace(/\{(cliente|pedido|loja|total|valor|forma|itens|motivo)\}/g, (_, k) => String(valores[k] ?? ""))
+    .replace(/\{(cliente|pedido|loja|total|valor|forma|itens|motivo|entregador|link|codigo)\}/g, (_, k) => String(valores[k] ?? ""))
     .replace(/Oi, !/g, "Oi!")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
@@ -308,7 +321,7 @@ export function aplicarModelo(modelo, valores) {
  * Aviso automático de mudança de status. Retorna null quando o status
  * não gera aviso (ex.: mesa — o cliente está na loja).
  */
-function valoresDoPedido(pedido, loja) {
+function valoresDoPedido(pedido, loja, extras = {}) {
   const total = totalItens(pedido?.itens);
   const motivo = String(pedido?.motivo_cancelamento || "").trim();
   const forma = String(pedido?.pagamento_forma || "").trim();
@@ -322,15 +335,18 @@ function valoresDoPedido(pedido, loja) {
     valor: total > 0 ? brl(total) : "seu pedido",
     forma: forma ? ` (${forma})` : "",
     motivo: motivo ? `Motivo: ${motivo}` : "",
+    entregador: String(pedido?.entregador_nome || "").trim() ? ` com ${String(pedido.entregador_nome).trim()}` : "",
+    codigo: String(pedido?.codigo_entrega || "").trim(),
+    link: String(extras.link || "").trim(),
   };
 }
 
-export function textoAvisoStatus({ status, pedido, loja, modelos = {} }) {
+export function textoAvisoStatus({ status, pedido, loja, modelos = {}, link = "" }) {
   const chave = chaveAviso(status, pedido?.mesa);
   if (!chave) return null;
   const padrao = MODELOS_AVISO.find((m) => m.chave === chave)?.padrao || "";
   const personalizado = String(modelos?.[chave] || "").trim();
-  const texto = aplicarModelo(personalizado || padrao, valoresDoPedido(pedido, loja));
+  const texto = aplicarModelo(personalizado || padrao, valoresDoPedido(pedido, loja, { link }));
   // Pronto (retirada/entrega) ainda sem pagamento: já avisa, com carinho, que falta pagar.
   if ((chave === "pronto_entrega" || chave === "pronto_retirada") && pedidoAguardandoPagamento(pedido)) {
     return `${texto}\n\n${linhaPagamentoPendente(pedido)}`;

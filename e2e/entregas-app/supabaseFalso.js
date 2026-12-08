@@ -37,6 +37,13 @@ export const supabase = {
       return { data: { ok: true, codigo: "registrado", emRota: 1 }, error: null };
     }
     if (nome === "app_entregas_mapa") return { data: mapa(), error: null };
+    if (nome === "pub_acompanhar_por_link") {
+      if (args.p_token !== "0123456789abcdef01234567") return { data: { ok: false, motivo: "link_invalido" }, error: null };
+      return { data: { ok: true, loja: { nome: "Burger Station", prefixo: "HAM" }, pedidoId: args.p_pedido_id, numero: 5, mesa: "Externo · Entrega",
+        status: "finalizado", statusPagamento: "aberto", pagamentoForma: "Dinheiro", itens: [{ nome: "Smash Duplo", qtd: 1, preco: 32.9 }], taxaEntrega: 5.99,
+        criadoEm: ha(30), prontoEm: ha(12), saiuEm: ha(8), entregueEm: null, entregadorNome: "Teste GPS", codigoEntrega: "4926",
+        posicao: { lat: -22.1258, lng: -51.3881, precisao: 7, em: ha(0.1) } }, error: null };
+    }
     if (nome === "app_entrega_trajeto") {
       const saiu = Date.now() - 40 * 60000, fim = saiu + 22 * 60000;
       const pontos = Array.from({ length: 12 }, (_, i) => [-23.5650 + i * 0.0003, -46.6520 - i * 0.00035 - (i % 3) * 0.0001, new Date(saiu + i * 120000).toISOString()]);
