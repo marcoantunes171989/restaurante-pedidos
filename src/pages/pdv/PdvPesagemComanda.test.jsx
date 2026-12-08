@@ -155,3 +155,47 @@ describe("Pesagem por comanda", () => {
     expect(q("pesagem-comanda-vinculo").textContent).toMatch(/Conta aberta: R\$\s*64,13/);
   });
 });
+
+describe("Pesagem por comanda — cadastro de comandas e câmera", () => {
+  const CADASTRO = [{ codigo: "HAM-000001", lojaId: 9, ativo: true }, { codigo: "HAM-000002", lojaId: 9, ativo: false }];
+
+  it("comanda NÃO cadastrada: avisa e não lança; cadastrada: mostra ✓ Cadastrada e lança", async () => {
+    const { onLancarNaComanda } = await montar({ comandasRegistradas: CADASTRO });
+    await lerComanda("HAM-000099");
+    expect(q("pesagem-comanda-erro").textContent).toMatch(/não está cadastrada/);
+    const refri = [...el.querySelectorAll("button")].find((b) => b.textContent.includes("Refri lata"));
+    await act(async () => { refri.click(); });
+    await act(async () => { q("pesagem-lancar").click(); });
+    expect(onLancarNaComanda).not.toHaveBeenCalled();
+    await lerComanda("1"); // só o número → HAM-000001
+    expect(q("pesagem-comanda").value).toBe("HAM-000001");
+    expect(q("pesagem-comanda-cadastrada").textContent).toMatch(/Cadastrada/);
+    await act(async () => { q("pesagem-lancar").click(); });
+    expect(onLancarNaComanda).toHaveBeenCalledWith({ command: "HAM-000001", items: [expect.objectContaining({ name: "Refri lata" })] });
+  });
+
+  it("comanda inativa é recusada com explicação", async () => {
+    await montar({ comandasRegistradas: CADASTRO });
+    await lerComanda("2");
+    expect(q("pesagem-comanda-erro").textContent).toMatch(/inativa/);
+  });
+
+  it("botão da câmera: sem câmera no aparelho, digita no leitor e a comanda entra conferida", async () => {
+    await montar({ comandasRegistradas: CADASTRO });
+    await act(async () => { q("pesagem-camera").click(); });
+    expect(document.querySelector('[data-testid="leitor-erro"]').textContent).toMatch(/não acessa a câmera/);
+    await digitar(document.querySelector('[data-testid="leitor-digitar"]'), "1");
+    await act(async () => { document.querySelector('[data-testid="leitor-usar"]').click(); });
+    expect(document.querySelector('[data-testid="leitor-comanda-camera"]')).toBeNull();
+    expect(q("pesagem-comanda").value).toBe("HAM-000001");
+    expect(q("pesagem-aviso").textContent).toMatch(/HAM-000001: aguardando o prato/);
+  });
+
+  it("Esc com a câmera aberta fecha só a câmera", async () => {
+    const { onFechar } = await montar();
+    await act(async () => { q("pesagem-camera").click(); });
+    await tecla("Escape");
+    expect(document.querySelector('[data-testid="leitor-comanda-camera"]')).toBeNull();
+    expect(onFechar).not.toHaveBeenCalled();
+  });
+});

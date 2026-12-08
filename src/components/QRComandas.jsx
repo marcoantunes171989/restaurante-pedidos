@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
+import { ListPlus } from "lucide-react";
+import CadastroComandasManual from "./CadastroComandasManual";
 import QRCode from "qrcode";
 import { uploadImagemProduto, validarImagemProduto } from "../lib/supabase";
 import {
@@ -74,7 +76,7 @@ export function GeradorComandas({
   onSalvarLogo,
   onIrCardapioExterno,
 }) {
-  const [aba, setAba] = useState("gerar"); // "gerar" | "visualizar"
+  const [aba, setAba] = useState("gerar"); // "gerar" | "manual" | "visualizar"
 
   return (
     <main className="space-y-5">
@@ -92,6 +94,10 @@ export function GeradorComandas({
             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${aba === "gerar" ? "bg-[#012E46] text-white shadow-sm" : "border border-[var(--pp-border)] bg-white text-dash-navy hover:bg-[var(--pp-bg)]"}`}>
             <IconQr /> Gerar comandas
           </button>
+          <button onClick={() => setAba("manual")} data-testid="aba-cadastrar-manual"
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${aba === "manual" ? "bg-[#012E46] text-white shadow-sm" : "border border-[var(--pp-border)] bg-white text-dash-navy hover:bg-[var(--pp-bg)]"}`}>
+            <ListPlus className="h-4 w-4" aria-hidden="true" /> Cadastrar manualmente
+          </button>
           <button onClick={() => setAba("visualizar")}
             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${aba === "visualizar" ? "bg-[#012E46] text-white shadow-sm" : "border border-[var(--pp-border)] bg-white text-dash-navy hover:bg-[var(--pp-bg)]"}`}>
             <IconRecibo /> Visualizar comandas ({comandasRegistradas.length})
@@ -99,7 +105,9 @@ export function GeradorComandas({
         </div>
       </div>
 
-      {aba === "gerar" ? (
+      {aba === "manual" ? (
+        <CadastroComandasManual prefixoLoja={prefixoLoja} comandasRegistradas={comandasRegistradas} onCadastrar={onGerar} />
+      ) : aba === "gerar" ? (
         <PainelGerar
           prefixoLoja={prefixoLoja}
           empresa={empresa}

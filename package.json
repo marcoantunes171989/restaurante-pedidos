@@ -15,6 +15,7 @@
     "test:e2e:balanca": "node e2e/balanca-porta.mjs",
     "test:e2e:novavenda": "node e2e/novavenda-comanda.mjs",
     "test:e2e:pesagem": "node e2e/pesagem-comanda.mjs",
+    "test:e2e:camera": "node e2e/camera-comanda.mjs",
     "preview": "vite preview",
     "dev:vpn-gateway": "node scripts/dev/vpn-gateway.mjs start",
     "dev:vpn-status": "node scripts/dev/vpn-gateway.mjs status",

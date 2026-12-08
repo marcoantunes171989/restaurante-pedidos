@@ -163,6 +163,8 @@ const SEM_CONFIG_FISCAL = Object.freeze({});
  */
 export default function CashierPdv({
   orders = [],
+  // Cadastro de comandas da loja (tab_comandas): Nova venda e Pesagem por comanda conferem a comanda lida.
+  comandasRegistradas = [],
   mesas = [],
   clientes = [],
   baixarComandas = async () => {},
@@ -3118,6 +3120,7 @@ export default function CashierPdv({
           onAbrirPedidosAbertos={() => setModal(null)}
           onAbrirAtalhos={() => setAjudaAberta(true)}
           contaDaComanda={contaDaComanda}
+          comandasRegistradas={comandasRegistradas}
           onAbrirPesagemComanda={temProdutoPorPeso ? () => setModal("pesagemComanda") : undefined}
         />
       )}
@@ -3129,6 +3132,7 @@ export default function CashierPdv({
           prefixoLoja={lojaInfo?.prefixo || ""}
           processando={acaoProcessando}
           contaDaComanda={contaDaComanda}
+          comandasRegistradas={comandasRegistradas}
           onLancarNaComanda={lancarPesagemNaComanda}
           onReceberAgora={({ command, items }) => criarNovaVendaCompleta({ table: "Balcão", command, customer: "Cliente", clienteTelefone: null, items, observacao: "", finalizarComo: "receber" })}
           onFechar={() => setModal(null)}

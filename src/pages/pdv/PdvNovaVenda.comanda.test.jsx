@@ -99,6 +99,8 @@ describe("Nova venda balcão com peso variável e comanda", () => {
     const { onCriar } = await montar();
     await pesarPrato();
     await digitar(q("nova-venda-comanda"), "XX");
+    expect(q("nova-venda-receber").disabled).toBe(true); // bloqueia já enquanto digita
+    await act(async () => { q("nova-venda-comanda").dispatchEvent(new FocusEvent("focusout", { bubbles: true })); }); // saiu do campo
     expect(q("nova-venda-comanda-erro").textContent).toMatch(/HAM-000001/);
     expect(q("nova-venda-receber").disabled).toBe(true);
     expect(onCriar).not.toHaveBeenCalled();
@@ -118,5 +120,23 @@ describe("Nova venda balcão com peso variável e comanda", () => {
     const mesa = [...el.querySelectorAll("button")].find((b) => b.textContent === "Mesa");
     await act(async () => { mesa.click(); });
     expect(q("nova-venda-comanda")).toBeNull();
+  });
+});
+
+describe("Nova venda — comanda conferida no cadastro da loja", () => {
+  const CADASTRO = [{ codigo: "HAM-000001", lojaId: 9, ativo: true }];
+  it("não cadastrada bloqueia; só o número de uma cadastrada vira HAM-000001 com ✓", async () => {
+    const { onCriar } = await montar({ comandasRegistradas: CADASTRO });
+    await pesarPrato();
+    await digitar(q("nova-venda-comanda"), "HAM-000077");
+    await act(async () => { q("nova-venda-comanda").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+    expect(q("nova-venda-comanda-erro").textContent).toMatch(/não está cadastrada/);
+    expect(q("nova-venda-receber").disabled).toBe(true);
+    await digitar(q("nova-venda-comanda"), "1");
+    await act(async () => { q("nova-venda-comanda").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+    expect(q("nova-venda-comanda").value).toBe("HAM-000001");
+    expect(q("nova-venda-comanda-vinculo").textContent).toMatch(/Cadastrada/);
+    await act(async () => { q("nova-venda-receber").click(); });
+    expect(onCriar.mock.calls[0][0].command).toBe("HAM-000001");
   });
 });

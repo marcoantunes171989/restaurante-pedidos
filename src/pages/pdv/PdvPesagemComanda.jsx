@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Minus, Plus, Scale, ScanLine, Search, Settings, Trash2, X } from "lucide-react";
-import { comandaValida, formatCurrency, gerarCodigoBalcao, itemDeProduto, normalizarComanda, produtoPorPeso } from "./pdvHelpers";
+import { BadgeCheck, Camera, Check, Minus, Plus, Scale, ScanLine, Search, Settings, Trash2, X } from "lucide-react";
+import { formatCurrency, gerarCodigoBalcao, itemDeProduto, normalizarComanda, produtoPorPeso } from "./pdvHelpers";
+import LeitorComandaCamera from "../../components/LeitorComandaCamera";
+import { extrairCodigoComanda, situacaoComanda } from "../../lib/comandaCadastro";
 import PdvPesarPrato from "./PdvPesarPrato";
 import { MOTIVOS_PESO, formatarKg, interpretarRespostaToledo } from "../../lib/balanca/protocoloToledo";
 import { MENSAGENS_PORTA, abrirTransporte, definirPesoSimulado, lerConfigBalanca, salvarConfigBalanca, simulacaoPermitida } from "../../lib/balanca/conexaoBalanca";
@@ -48,6 +50,8 @@ export default function PdvPesagemComanda({
   prefixoLoja = "",
   processando = false,
   contaDaComanda,
+  // Cadastro de comandas da loja (tab_comandas): a comanda lida precisa estar cadastrada e ativa (mesma regra do tablet).
+  comandasRegistradas = [],
   onLancarNaComanda,
   onReceberAgora,
   onFechar,
@@ -64,7 +68,10 @@ export default function PdvPesagemComanda({
   // ── Cliente atual ────────────────────────────────────────────────────────
   const [comandaDigitada, setComandaDigitada] = useState("");
   const comanda = normalizarComanda(comandaDigitada, prefixoLoja);
-  const comandaOk = comandaValida(comanda);
+  const situacao = situacaoComanda(comanda, { comandas: comandasRegistradas, lojaId, prefixoLoja });
+  const comandaOk = situacao.ok;
+  const [comandaConferida, setComandaConferida] = useState(false); // Enter/saída do campo/câmera: já pode mostrar o erro
+  const [cameraAberta, setCameraAberta] = useState(false);
   const contaExistente = comandaOk ? (contaDaComanda?.(comanda) || null) : null;
   const [carrinho, setCarrinho] = useState([]); // [{ key, produto, quantidade, prato? }]
   const [contagem, setContagem] = useState(null); // { fim: ms } — lançamento automático em andamento
@@ -170,7 +177,8 @@ export default function PdvPesagemComanda({
     if (ocupado || enviandoRef.current) return;
     if (!carrinho.length) { setAviso({ tipo: "erro", texto: "Nada para lançar: ponha o prato na balança ou escolha um produto." }); return; }
     if (!comandaOk) {
-      setAviso({ tipo: "erro", texto: comandaDigitada ? "Comanda inválida. Leia o cartão de novo." : "Leia a comanda do cliente para lançar." });
+      setAviso({ tipo: "erro", texto: comandaDigitada ? (situacao.texto || "Comanda inválida. Leia o cartão de novo.") : "Leia a comanda do cliente para lançar." });
+      setComandaConferida(true);
       comandaRef.current?.focus();
       return;
     }
@@ -188,6 +196,7 @@ export default function PdvPesagemComanda({
     setAviso({ tipo: "ok", texto: `Lançado na comanda ${comanda}: ${formatCurrency(total)}. Próximo cliente.` });
     setCarrinho([]);
     setComandaDigitada("");
+    setComandaConferida(false);
     setBusca("");
     comandaRef.current?.focus();
   }
@@ -208,18 +217,21 @@ export default function PdvPesagemComanda({
 
   function pausar() { if (contagem) { setContagem(null); setAviso({ tipo: "info", texto: "Lançamento automático pausado. Aperte Enter para lançar." }); } }
 
-  function confirmarComanda() {
-    if (!comandaOk) {
-      if (comandaDigitada) setAviso({ tipo: "erro", texto: "Comanda inválida. Leia o cartão de novo." });
-      return;
-    }
-    if (comanda !== comandaDigitada) setComandaDigitada(comanda);
+  /** Enter no campo, leitor do cartão ou câmera: normaliza ("1" → HAM-000001), confere no cadastro e segue o fluxo. */
+  function confirmarComanda(lido) {
+    const cod = extrairCodigoComanda(lido ?? comandaDigitada, prefixoLoja);
+    if (!cod) return;
+    setComandaDigitada(cod);
+    setComandaConferida(true);
+    const sit = situacaoComanda(cod, { comandas: comandasRegistradas, lojaId, prefixoLoja });
+    // O motivo aparece logo abaixo do campo (pesagem-comanda-erro) — sem repetir no aviso.
+    if (!sit.ok) { setContagem(null); setAviso(null); comandaRef.current?.focus(); return; }
     if (temPrato) {
-      // Prato primeiro → comanda: lança (com a contagem, para dar tempo de pedir uma bebida).
-      if (autoLancar) setContagem({ fim: Date.now() + SEGUNDOS_PARA_LANCAR * 1000 });
-      else lancar();
+      // Prato primeiro → comanda: lança (com a contagem, para dar tempo de pedir uma bebida). Sem "Lançar sozinho",
+      // lança no próximo "tique" (o estado da comanda já atualizado).
+      setContagem({ fim: Date.now() + (autoLancar ? SEGUNDOS_PARA_LANCAR * 1000 : 0) });
     } else {
-      setAviso({ tipo: "info", texto: `Comanda ${comanda}: aguardando o prato na balança.` });
+      setAviso({ tipo: "info", texto: `Comanda ${cod}: aguardando o prato na balança.` });
     }
   }
 
@@ -244,6 +256,7 @@ export default function PdvPesagemComanda({
     setContagem(null);
     setCarrinho([]);
     setComandaDigitada("");
+    setComandaConferida(false);
     setAviso(null);
     comandaRef.current?.focus();
   }
@@ -281,6 +294,11 @@ export default function PdvPesagemComanda({
   useEffect(() => {
     function onKey(e) {
       if (configAberta) return;
+      if (cameraAberta) {
+        // Esc fecha só a câmera (não a tela inteira, nem chega no caixa por trás).
+        if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setCameraAberta(false); comandaRef.current?.focus(); }
+        return;
+      }
       const tag = String(e.target?.tagName || "").toUpperCase();
       const emCampo = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
       const tratar = () => { e.preventDefault(); e.stopPropagation(); };
@@ -438,24 +456,34 @@ export default function PdvPesagemComanda({
             <span className="relative block">
               <ScanLine size={20} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#012E46]" />
               <input ref={comandaRef} value={comandaDigitada}
-                onChange={(e) => { setComandaDigitada(e.target.value.toUpperCase().replace(/\s+/g, "").slice(0, 16)); setContagem(null); }}
+                onChange={(e) => { setComandaDigitada(e.target.value.toUpperCase().replace(/\s+/g, "").slice(0, 20)); setComandaConferida(false); setContagem(null); }}
                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); confirmarComanda(); } }}
-                onBlur={() => { if (comandaOk && comanda !== comandaDigitada) setComandaDigitada(comanda); }}
+                onBlur={() => { if (comandaDigitada) { setComandaDigitada(extrairCodigoComanda(comandaDigitada, prefixoLoja)); setComandaConferida(true); } }}
                 placeholder={`Leia o cartão: ${String(prefixoLoja || "CMD").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5) || "CMD"}-000001`}
-                autoComplete="off" autoCapitalize="characters" enterKeyHint="go" aria-invalid={!!comandaDigitada && !comandaOk}
+                autoComplete="off" autoCapitalize="characters" enterKeyHint="go" aria-invalid={comandaConferida && !!comandaDigitada && !comandaOk}
                 data-testid="pesagem-comanda"
-                className={`min-h-14 w-full rounded-2xl border-2 bg-white py-2 pl-11 pr-11 text-lg font-black uppercase tabular-nums text-[var(--pp-text)] outline-none ${comandaDigitada && !comandaOk ? "border-[var(--pp-danger)]" : "border-[#012E46]/30 focus:border-[#012E46]"}`} />
-              {comandaDigitada && (
-                <button type="button" onClick={() => { setComandaDigitada(""); setContagem(null); comandaRef.current?.focus(); }} aria-label="Tirar a comanda"
-                  className="absolute right-1.5 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-xl text-[var(--pp-text-muted)] hover:bg-[var(--pp-bg)]">
-                  <X size={18} aria-hidden="true" />
+                className={`min-h-14 w-full rounded-2xl border-2 bg-white py-2 pl-11 pr-24 text-lg font-black uppercase tabular-nums text-[var(--pp-text)] outline-none ${comandaConferida && comandaDigitada && !comandaOk ? "border-[var(--pp-danger)]" : "border-[#012E46]/30 focus:border-[#012E46]"}`} />
+              <span className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-1">
+                {comandaDigitada && (
+                  <button type="button" onClick={() => { setComandaDigitada(""); setComandaConferida(false); setContagem(null); comandaRef.current?.focus(); }} aria-label="Tirar a comanda"
+                    className="grid h-10 w-10 place-items-center rounded-xl text-[var(--pp-text-muted)] hover:bg-[var(--pp-bg)]">
+                    <X size={18} aria-hidden="true" />
+                  </button>
+                )}
+                <button type="button" onClick={() => { pausar(); setCameraAberta(true); }} aria-label="Ler a comanda com a câmera" title="Ler QR ou código de barras com a câmera"
+                  data-testid="pesagem-camera" className="grid h-10 w-10 place-items-center rounded-xl bg-[#012E46] text-white">
+                  <Camera size={18} aria-hidden="true" />
                 </button>
-              )}
+              </span>
             </span>
           </label>
+          {comandaConferida && comandaDigitada && !comandaOk && situacao.texto && (
+            <p className="mt-1.5 text-xs font-semibold text-[var(--pp-danger)]" role="alert" data-testid="pesagem-comanda-erro">{situacao.texto}</p>
+          )}
           {comandaOk && (
             <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--pp-text-body)]" data-testid="pesagem-comanda-vinculo">
               <span className="rounded-full bg-[#012E46] px-2 py-0.5 text-[11px] font-black text-white">{comanda}</span>
+              {situacao.cadastrada && <span className="inline-flex items-center gap-0.5 font-semibold text-[#1F7A3D]" data-testid="pesagem-comanda-cadastrada"><BadgeCheck size={13} aria-hidden="true" /> Cadastrada</span>}
               {contaExistente ? <span>Conta aberta: {formatCurrency(contaExistente.total)} — os itens somam nela.</span> : <span>Comanda nova.</span>}
             </p>
           )}
@@ -538,6 +566,11 @@ export default function PdvPesagemComanda({
         </aside>
       </div>
 
+      {cameraAberta && (
+        <LeitorComandaCamera prefixoLoja={prefixoLoja} titulo="Ler a comanda do cliente"
+          onLido={(codigo) => { setCameraAberta(false); confirmarComanda(codigo); }}
+          onFechar={() => { setCameraAberta(false); comandaRef.current?.focus(); }} />
+      )}
       {configAberta && (
         <PdvPesarPrato products={products} lojaId={lojaId} soConfigurar
           onFechar={() => { setConfigAberta(false); setConfig(lerConfigBalanca(lojaId)); setCiclo((c) => c + 1); }} />

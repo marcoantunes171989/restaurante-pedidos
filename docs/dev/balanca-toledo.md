@@ -122,6 +122,24 @@ da Nova venda) ou Ctrl+K → 09. Um cliente por vez:
 - Testes: `PdvPesagemComanda.test.jsx` (emulador de verdade) e `npm run test:e2e:pesagem` (Chromium,
   375/768/1366).
 
+### Comanda pela câmera e cadastro manual de comandas
+
+- **Câmera:** botão ao lado do campo da comanda (Pesagem por comanda e Nova venda) abre
+  `src/components/LeitorComandaCamera.jsx` — lê **QR Code e código de barras** (Code 128, Code 39, EAN, ITF…)
+  com `@zxing/browser` (carregado só ao abrir a câmera), começa pela câmera de trás, "Trocar câmera",
+  e aceita digitar no mesmo quadro se não houver câmera/permissão. Esc fecha só a câmera.
+- **Código lido/digitado:** `extrairCodigoComanda` (`src/lib/comandaCadastro.js`) — link do QR → código;
+  só o número ("1", "000042") → HAM-000001 / HAM-000042.
+- **Conferência:** `situacaoComanda` — mesma regra do tablet: se a loja tem comandas cadastradas
+  (tab_comandas), a comanda precisa estar cadastrada, ativa e ser da loja; loja sem cadastro aceita qualquer
+  código no formato. Erro aparece abaixo do campo; "✓ Cadastrada" quando confere.
+- **Cadastro manual:** Administrativo → Comandas → aba **Cadastrar manualmente**
+  (`src/components/CadastroComandasManual.jsx`): uma a uma (digitar ou câmera em sequência), faixa de números
+  (até 1000 por vez, 4–8 dígitos) ou colar lista; prévia com novas / já cadastradas / inválidas; grava só as
+  novas pelo mesmo caminho do "Gerar comandas".
+- Testes: `comandaCadastro.test.js`, `CadastroComandasManual.test.jsx`, testes da Pesagem/Nova venda e
+  `npm run test:e2e:camera` (Chromium com câmera falsa: vídeo com QR e com Code 128).
+
 ## Pendências
 
 1. Configurar nota fiscal do produto por quilo e testar NFC-e em HML.

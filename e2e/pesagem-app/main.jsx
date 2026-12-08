@@ -3,6 +3,7 @@
 import { createRoot } from "react-dom/client";
 import "../../src/index.css";
 import PdvPesagemComanda from "../../src/pages/pdv/PdvPesagemComanda.jsx";
+import CadastroComandasManual from "../../src/components/CadastroComandasManual.jsx";
 import { salvarConfigBalanca } from "../../src/lib/balanca/conexaoBalanca.js";
 
 salvarConfigBalanca(9, { ativa: true, conexao: "simulada", autoLancar: true, taraKg: 0.3 });
@@ -16,8 +17,18 @@ const produtos = [
 ];
 window.__lancamentos = [];
 window.__recebidos = [];
-createRoot(document.getElementById("root")).render(
+const cadastro = [1, 2, 3, 17].map((n) => ({ codigo: `HAM-${String(n).padStart(6, "0")}`, lojaId: 9, ativo: true }));
+// ?tela=cadastro: a tela de cadastro manual de comandas (Administrativo → Comandas).
+if (new URLSearchParams(location.search).get("tela") === "cadastro") {
+  window.__cadastradas = [];
+  createRoot(document.getElementById("root")).render(
+    <div data-theme="light" style={{ padding: 16, background: "#F3F5F7", minHeight: "100vh" }}>
+      <CadastroComandasManual prefixoLoja="HAM" comandasRegistradas={cadastro} onCadastrar={async (c) => { window.__cadastradas.push(...c); }} />
+    </div>,
+  );
+} else createRoot(document.getElementById("root")).render(
   <PdvPesagemComanda products={produtos} lojaId={9} prefixoLoja="HAM"
+    comandasRegistradas={new URLSearchParams(location.search).get("cadastro") ? cadastro : []}
     contaDaComanda={(cmd) => (cmd === "HAM-555555" ? { titulo: "Balcão", total: 64.13, mesmaConta: true } : null)}
     onLancarNaComanda={async (v) => { window.__lancamentos.push(v); return true; }}
     onReceberAgora={(v) => { window.__recebidos.push(v); }} onFechar={() => {}} />,
