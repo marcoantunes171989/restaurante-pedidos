@@ -25,6 +25,8 @@ export function catalogoFuncoes({ a = {}, e = {} } = {}) {
     { codigo: "06", grupo: "Conta", nome: "Histórico da conta", descricao: "O que foi lançado e por quem", ...conta(), acao: a.historico },
     { codigo: "07", grupo: "Conta", nome: "Nova comanda", descricao: "Abrir uma venda avulsa por comanda", acao: a.novaComanda },
     { codigo: "08", grupo: "Conta", nome: "Juntar mesas", descricao: "Somar duas mesas na mesma conta", atalho: "Ctrl+J", acao: a.juntarMesas },
+    // 09: tela própria do balcão de comida por quilo — pesa e lança na comanda do cliente, um cliente atrás do outro.
+    { codigo: "09", grupo: "Conta", nome: "Pesagem por comanda", descricao: "Balança + comanda do cliente (comida por quilo)", novo: true, bloqueio: e.temProdutoPorPeso === false ? "Nenhum produto vendido por peso" : null, acao: a.pesagemComanda },
 
     { codigo: "10", grupo: "Pagamento", nome: "Dividir pagamento", descricao: "Por pessoa, percentual ou produto", atalho: "F8", ...conta({ bloqueio: e.semRestante ? "Nada a receber" : null }), acao: a.dividir },
     { codigo: "11", grupo: "Pagamento", nome: "Desconto", descricao: "Aplicar desconto manual na conta", atalho: "F5", ...conta(), acao: a.desconto },

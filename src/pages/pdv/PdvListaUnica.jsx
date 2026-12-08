@@ -1,5 +1,5 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from "react";
-import { Plus, Search, X } from "lucide-react";
+import { Plus, Search, X, Scale } from "lucide-react";
 import { mascaraTelefone } from "../../lib/masks";
 import { categoriaDaConta, combinaBusca, formatCurrency, tempoAbertoISO, textoBuscaConta } from "./pdvHelpers";
 
@@ -41,6 +41,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
   selecionadaKey,
   onSelecionar,
   onNovaVendaBalcao,
+  onPesagemComanda,
   agora,
   deliveryMultiAtivo = false,
   deliveryIdsSel = [],
@@ -195,6 +196,18 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
           className="flex h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl border border-dashed border-[var(--pp-border)] text-[12px] font-semibold text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]"
         >
           <Plus size={14} aria-hidden="true" /> Nova venda balcão
+        </button>
+      )}
+      {/* Loja com comida por quilo: atalho para a tela própria de pesagem por comanda. */}
+      {typeof onPesagemComanda === "function" && (
+        <button
+          type="button"
+          onClick={onPesagemComanda}
+          title="Pesagem por comanda (Ctrl+K → 09)"
+          data-testid="btn-pesagem-comanda"
+          className="flex h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#012E46] text-[12px] font-semibold text-white transition hover:opacity-95"
+        >
+          <Scale size={14} aria-hidden="true" /> Pesagem por comanda
         </button>
       )}
     </section>

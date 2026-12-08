@@ -102,6 +102,26 @@ Na Nova venda, canal **Balcão**, o campo "Comanda do cliente" (opcional, **Ctrl
 comanda, código automático como antes. Testes: `PdvNovaVenda.comanda.test.jsx` e
 `npm run test:e2e:novavenda` (Chromium, balança simulada, 375/768/1366 px).
 
+### Pesagem por comanda (tela própria do balcão de comida por quilo)
+
+`src/pages/pdv/PdvPesagemComanda.jsx`. Abre pelo botão "Pesagem por comanda" (lista do caixa e cabeçalho
+da Nova venda) ou Ctrl+K → 09. Um cliente por vez:
+
+- **Comanda primeiro:** lê o cartão (Enter) → "aguardando o prato" → peso parado entra na lista → lança
+  sozinho na comanda depois de 4 s (barra de contagem; Enter lança na hora) → tela limpa para o próximo.
+- **Prato primeiro:** peso parado entra na lista → foco vai para a comanda → lê o cartão → mesma contagem.
+- **Bebida junto:** tocar num produto de unidade (ou digitar o código, `3*código`) PAUSA a contagem;
+  Enter lança prato + bebida na mesma comanda. "Esperar — o cliente quer mais alguma coisa" também pausa.
+- **Só bebida / sem comanda:** "Receber agora" (F9) vai para o pagamento (código automático).
+- Esc: pausa → limpa o cliente → sai. Alt+1…9 troca o produto por quilo. "Lançar sozinho" liga/desliga
+  (guardado por computador). Engrenagem abre a configuração da balança.
+- Mesmas travas da pesagem: peso só da balança; o mesmo prato só é registrado de novo depois de a balança
+  esvaziar. Nada é gravado antes de "Lançar"/"Receber". Grava com `criarPedidoCaixa` (Balcão + comanda;
+  entra na conta aberta da comanda) e audita `pesagem_comanda`.
+- Telas: celular/tablet = peso → cliente → outros produtos, ações presas embaixo; computador = 2 colunas.
+- Testes: `PdvPesagemComanda.test.jsx` (emulador de verdade) e `npm run test:e2e:pesagem` (Chromium,
+  375/768/1366).
+
 ## Pendências
 
 1. Configurar nota fiscal do produto por quilo e testar NFC-e em HML.

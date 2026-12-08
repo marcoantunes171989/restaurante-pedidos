@@ -10,6 +10,7 @@ import PdvVendaCentro from "./PdvVendaCentro";
 import PdvPesarPrato from "./PdvPesarPrato";
 import PdvCancelarConta from "./PdvCancelarConta";
 import PdvCancelarNfce from "./PdvCancelarNfce";
+import PdvPesagemComanda from "./PdvPesagemComanda";
 import PdvVendaResumo from "./PdvVendaResumo";
 import PdvReceberPagamento from "./PdvReceberPagamento";
 import PdvPreContaModal from "./PdvPreContaModal";
@@ -2196,6 +2197,34 @@ export default function CashierPdv({
     setModal("novaVendaBalcao");
   }
 
+  function abrirPesagemComanda() {
+    if (!temProdutoPorPeso) { notify("error", "Nenhum produto está marcado como \"Vendido por peso\" no cadastro."); return; }
+    setModal("pesagemComanda");
+  }
+
+  // Conta já aberta com essa comanda: balcão (mesma chave) → os itens entram nela; mesa → fica separada.
+  function contaDaComanda(cmd) {
+    const c = contasAbertas.find((x) => x.key === cmd || (x.comandas || []).includes(cmd));
+    return c ? { titulo: c.mesa, total: c.total ?? c.subtotal ?? 0, mesmaConta: c.key === cmd } : null;
+  }
+
+  /**
+   * Pesagem por comanda: grava a venda do cliente na comanda (sem pagamento — ele paga na saída)
+   * e a tela continua aberta para o próximo cliente. Devolve true/false.
+   */
+  async function lancarPesagemNaComanda({ command, items }) {
+    if (!items?.length || !command) return false;
+    setAcaoProcessando(true);
+    try {
+      const criado = await criarPedidoCaixa({ table: "Balcão", command, customer: "Cliente", clienteTelefone: null, items });
+      if (!criado) return false;
+      auditar("pesagem_comanda", "pedido", criado.id ?? null, { comanda: command, itens: items.length, kg: items.filter((i) => i.unidade === "kg").reduce((s, i) => s + (Number(i.quantity) || 0), 0) });
+      return true;
+    } finally {
+      setAcaoProcessando(false);
+    }
+  }
+
   /**
    * Tela cheia "Nova venda" (F4, mockup 04/12/2026) — monta o carrinho local
    * e só grava no banco aqui, de uma vez (criarPedidoCaixa aceita vários
@@ -2627,6 +2656,7 @@ export default function CashierPdv({
     registrarParcial: () => { setPasso(1); registrarPagamentoParcial(); },
     identificarCliente: () => setModal("identificar"),
     novaComanda: abrirNovaComanda,
+    pesagemComanda: abrirPesagemComanda,
     juntarMesas: () => notify("error", "Juntar mesas (Ctrl+J) ainda não está disponível neste PDV."),
     sangria: () => { if (caixaAberto) { recarregarMovimentosCaixa(); setSangriaModal(true); } else notify("error", "Nenhum caixa aberto."); },
     abrirGaveta: () => { if (caixaAberto) abrirGaveta(); else notify("error", "Nenhum caixa aberto."); },
@@ -2653,7 +2683,7 @@ export default function CashierPdv({
     e: {
       temConta, externo: !!contaSel?.externo, contaMulti: !!contaSel?.multiPagamento, temItensParaSeparar: itensParaSeparar.length > 0,
       semRestante: restanteSel <= 0.001, taxaRemovida, semTaxa: !(taxaPct > 0), semPontos: !fidAtiva || !formasComPontos.some((f) => f.pontos),
-      emiteNota: emiteNotaTela, nfeDisponivel: nfeNaLoja, temUltimaNota: !!ultimaNota, souAdmin,
+      emiteNota: emiteNotaTela, nfeDisponivel: nfeNaLoja, temUltimaNota: !!ultimaNota, souAdmin, temProdutoPorPeso,
     },
     a: acoesPdv,
   });
@@ -2792,6 +2822,7 @@ export default function CashierPdv({
             selecionadaKey={contaSel?.key}
             onSelecionar={(c) => selecionarConta(c, { manterCanal: true })}
             onNovaVendaBalcao={abrirNovaVendaBalcao}
+            onPesagemComanda={temProdutoPorPeso ? abrirPesagemComanda : undefined}
             agora={agora}
             deliveryMultiAtivo={deliveryMultiAtivo}
             deliveryIdsSel={deliveryIdsEfetivos}
@@ -3086,11 +3117,21 @@ export default function CashierPdv({
           onFechar={() => setModal(null)}
           onAbrirPedidosAbertos={() => setModal(null)}
           onAbrirAtalhos={() => setAjudaAberta(true)}
-          contaDaComanda={(cmd) => {
-            // Conta já aberta com essa comanda: balcão (mesma chave) → os itens entram nela; mesa → fica separada.
-            const c = contasAbertas.find((x) => x.key === cmd || (x.comandas || []).includes(cmd));
-            return c ? { titulo: c.mesa, total: c.total ?? c.subtotal ?? 0, mesmaConta: c.key === cmd } : null;
-          }}
+          contaDaComanda={contaDaComanda}
+          onAbrirPesagemComanda={temProdutoPorPeso ? () => setModal("pesagemComanda") : undefined}
+        />
+      )}
+      {modal === "pesagemComanda" && (
+        <PdvPesagemComanda
+          products={products}
+          categories={categories}
+          lojaId={lojaInfo?.id}
+          prefixoLoja={lojaInfo?.prefixo || ""}
+          processando={acaoProcessando}
+          contaDaComanda={contaDaComanda}
+          onLancarNaComanda={lancarPesagemNaComanda}
+          onReceberAgora={({ command, items }) => criarNovaVendaCompleta({ table: "Balcão", command, customer: "Cliente", clienteTelefone: null, items, observacao: "", finalizarComo: "receber" })}
+          onFechar={() => setModal(null)}
         />
       )}
       {modal === "novaVenda" && (

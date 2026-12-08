@@ -15,7 +15,7 @@ function stubLocalStorage() {
 }
 
 const acao = () => vi.fn();
-const TODAS = ["incluirProduto", "buscar", "transferir", "separar", "observacoes", "historico", "dividir", "desconto", "acrescimo", "alternarTaxa", "cupom", "pontos", "registrarParcial", "identificarCliente", "cpfNaNota", "nfe", "preConta", "comprovante", "cozinha", "reimprimirNfce", "notasEmitidas", "cancelarNfce", "xmls", "cancelarNfe", "fecharConta", "resumoTurno", "mesas", "ajuda", "atalhos"];
+const TODAS = ["incluirProduto", "buscar", "pesagemComanda", "transferir", "separar", "observacoes", "historico", "dividir", "desconto", "acrescimo", "alternarTaxa", "cupom", "pontos", "registrarParcial", "identificarCliente", "cpfNaNota", "nfe", "preConta", "comprovante", "cozinha", "reimprimirNfce", "notasEmitidas", "cancelarNfce", "xmls", "cancelarNfe", "fecharConta", "resumoTurno", "mesas", "ajuda", "atalhos"];
 const acoes = () => Object.fromEntries(TODAS.map((k) => [k, acao()]));
 const estado = (extra = {}) => ({ temConta: true, emiteNota: true, nfeDisponivel: true, temItensParaSeparar: true, temUltimaNota: true, souAdmin: true, ...extra });
 
@@ -67,7 +67,7 @@ describe("catálogo de funções", () => {
     expect(g({ taxaRemovida: true })).toBe("Taxa de serviço (aplicar)");
   });
   it("as funções novas (reimprimir NFC-e, cancelar NFC-e, XMLs, cancelar NF-e) vêm marcadas", () => {
-    expect(catalogoFuncoes({ a: acoes(), e: estado() }).filter((f) => f.novo).map((f) => f.codigo)).toEqual(["33", "41", "42", "43"]);
+    expect(catalogoFuncoes({ a: acoes(), e: estado() }).filter((f) => f.novo).map((f) => f.codigo)).toEqual(["09", "33", "41", "42", "43"]);
   });
   it("cancelar NF-e só fica disponível com NF-e habilitada", () => {
     const g = (extra) => catalogoFuncoes({ a: acoes(), e: estado(extra) }).find((x) => x.codigo === "43");
@@ -91,6 +91,11 @@ describe("catálogo de funções", () => {
     const caixa = g({ souAdmin: false });
     expect(caixa.disponivel).toBe(true);
     expect(caixa.descricao).toMatch(/PIN do supervisor/);
+  });
+  it("09 Pesagem por comanda: disponível com produto vendido por peso; bloqueado sem nenhum", () => {
+    const g = (extra) => catalogoFuncoes({ a: acoes(), e: estado(extra) }).find((x) => x.codigo === "09");
+    expect(g({ temProdutoPorPeso: true }).disponivel).toBe(true);
+    expect(g({ temProdutoPorPeso: false }).bloqueio).toMatch(/Nenhum produto vendido por peso/);
   });
   it("executar chama a ação real", () => {
     const a = acoes();

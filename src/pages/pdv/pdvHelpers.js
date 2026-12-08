@@ -419,3 +419,9 @@ export function normalizarComanda(valor, prefixoLoja = "") {
 export function comandaValida(valor) {
   return FORMATO_COMANDA.test(String(valor || ""));
 }
+
+/** Código automático da venda balcão sem comanda: PREFIXO-6 dígitos do relógio. */
+export function gerarCodigoBalcao(prefixoLoja) {
+  const prefixo = String(prefixoLoja || "CMD").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5) || "CMD";
+  return `${prefixo}-${String(Date.now()).slice(-6)}`;
+}

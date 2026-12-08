@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Minus, Plus, ScanLine, Search, X } from "lucide-react";
-import { comandaValida, formatCurrency, itemDeProduto, normalizarComanda, produtoPorPeso } from "./pdvHelpers";
+import { Minus, Plus, Scale, ScanLine, Search, X } from "lucide-react";
+import { comandaValida, formatCurrency, gerarCodigoBalcao, itemDeProduto, normalizarComanda, produtoPorPeso } from "./pdvHelpers";
 import PdvConsultaPreco from "./PdvConsultaPreco";
 import PdvPesarPrato from "./PdvPesarPrato";
 import { formatarKg } from "../../lib/balanca/protocoloToledo";
@@ -28,11 +28,6 @@ const CANAIS = [
 
 const ABA_MAIS_VENDIDOS = "Mais vendidos";
 
-function gerarCodigoBalcao(prefixoLoja) {
-  const prefixo = String(prefixoLoja || "CMD").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5) || "CMD";
-  return `${prefixo}-${String(Date.now()).slice(-6)}`;
-}
-
 /** Final da comanda externa: os 6 últimos dígitos do telefone, ou do relógio se não houver. */
 function sufixoExterno(telefone) {
   return String(telefone || "").slice(-6) || String(Date.now()).slice(-6);
@@ -57,6 +52,7 @@ export default function PdvNovaVenda({
   onAbrirAtalhos,
   // (comanda) → { titulo, total, mesmaConta } da conta já aberta com essa comanda, ou null.
   contaDaComanda,
+  onAbrirPesagemComanda,
 }) {
   const [canal, setCanal] = useState("balcao");
   const [mesaNumero, setMesaNumero] = useState("");
@@ -237,7 +233,13 @@ export default function PdvNovaVenda({
           )}
         </div>
         <div className="flex items-center gap-3">
-          {operadorNome && <span className="text-xs font-semibold text-white/80">Operador <b className="text-white">{operadorNome}</b></span>}
+          {operadorNome && <span className="hidden text-xs font-semibold text-white/80 sm:inline">Operador <b className="text-white">{operadorNome}</b></span>}
+          {typeof onAbrirPesagemComanda === "function" && (
+            <button type="button" onClick={onAbrirPesagemComanda} data-testid="nova-venda-ir-pesagem"
+              className="flex min-h-9 items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 text-xs font-bold">
+              <Scale size={14} aria-hidden="true" /> <span className="hidden sm:inline">Pesagem por comanda</span><span className="sm:hidden">Pesagem</span>
+            </button>
+          )}
           <button type="button" onClick={onAbrirPedidosAbertos} className="flex min-h-9 items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 text-xs font-bold">
             ← Pedidos abertos <kbd className="rounded bg-black/20 px-1.5 py-0.5 text-[10px]">F2</kbd>
           </button>

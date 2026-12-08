@@ -44,10 +44,11 @@ const focoPetroleo = "outline-none focus-visible:!border-[#012E46] focus-visible
 const precoDe = (p) => (p ? (p.precoPromocional != null ? Number(p.precoPromocional) : Number(p.price) || 0) : 0);
 
 // produtoFixo: o operador já clicou num produto por peso (Nova venda / Adicionar item) — pesa esse.
-export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaId, contaTitulo = "", onLancar, onFechar, processando = false }) {
+// soConfigurar: abre direto em "Configurar balança" e o "Pronto" só fecha (tela Pesagem por comanda, que lê a balança sozinha).
+export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaId, contaTitulo = "", onLancar, onFechar, processando = false, soConfigurar = false }) {
   const produtosPeso = useMemo(() => (products || []).filter((p) => p.active !== false && produtoPorPeso(p)), [products]);
   const [config, setConfig] = useState(() => lerConfigBalanca(lojaId));
-  const [tela, setTela] = useState(() => (lerConfigBalanca(lojaId).ativa ? "pesar" : "config"));
+  const [tela, setTela] = useState(() => (!soConfigurar && lerConfigBalanca(lojaId).ativa ? "pesar" : "config"));
   const fixo = produtoFixo && produtoPorPeso(produtoFixo) ? produtoFixo : null;
   // Etapa 1 (escolher o produto) só quando há mais de um produto por peso e nenhum veio escolhido.
   const [etapa, setEtapa] = useState(() => (!fixo && produtosPeso.length > 1 ? "produto" : "pesando"));
@@ -297,7 +298,8 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
           <button
             type="button"
             onClick={() => { if (tela === "pesar") { setTela("config"); setLeitura({ estado: "parado" }); } else irParaPesagem(); }}
-            disabled={tela === "config" && !config.ativa}
+            disabled={(tela === "config" && !config.ativa) || soConfigurar}
+            hidden={soConfigurar}
             className={`inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--pp-border)] px-2.5 text-[12px] font-semibold text-[var(--pp-text-body)] disabled:opacity-40 ${focoPetroleo}`}
           >
             {tela === "pesar" ? <><Settings size={14} aria-hidden="true" /> Configurar</> : <><Scale size={14} aria-hidden="true" /> Voltar a pesar</>}
@@ -448,9 +450,9 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
 
         <div className="flex gap-2 border-t border-[var(--pp-border)] px-4 py-3 sm:px-5">
           {tela === "config" ? (
-            <button type="button" onClick={irParaPesagem} disabled={!config.ativa}
+            <button type="button" onClick={soConfigurar ? onFechar : irParaPesagem} disabled={!config.ativa && !soConfigurar}
               className="min-h-12 flex-1 rounded-xl bg-[#012E46] text-sm font-semibold text-white outline-none transition-opacity hover:opacity-95 focus-visible:ring-2 focus-visible:ring-[#012E46]/30 focus-visible:ring-offset-2 disabled:opacity-50" data-testid="ir-para-pesagem">
-              {config.ativa ? "Pronto, ir para a pesagem" : "Ligue a balança para continuar"}
+              {soConfigurar ? "Pronto" : config.ativa ? "Pronto, ir para a pesagem" : "Ligue a balança para continuar"}
             </button>
           ) : etapa === "produto" ? (
             <button type="button" onClick={onFechar} className="min-h-12 flex-1 rounded-xl border-2 border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text)]">Cancelar (Esc)</button>
