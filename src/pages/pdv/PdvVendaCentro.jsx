@@ -44,8 +44,11 @@ export default function PdvVendaCentro({
   // Cancelar a conta inteira (motivo + PIN de supervisor).
   onCancelarConta,
   // Despacho da entrega (migration 289): { entregadorNome, saiuEm, codigo } e a ação de (re)despachar.
+  // Conta com vários pedidos de entrega: lista de { numero, entregadorNome, saiuEm, codigo }, um por pedido.
   despacho = null,
   onDespachar,
+  // Texto do botão quando a tela já sabe qual é (ex.: "Despachar (2)"); senão, Despachar/Trocar entregador.
+  rotuloDespachar,
   className = "",
 }) {
   const grupos = pedidos.map((o) => {
@@ -73,6 +76,7 @@ export default function PdvVendaCentro({
       subtotal: itens.reduce((s, it) => s + it.total, 0),
     };
   });
+  const despachos = (Array.isArray(despacho) ? despacho : despacho ? [despacho] : []).filter((d) => d?.entregadorNome);
   const agrupar = !!(conta.multiPagamento || pedidos.length > 1);
   const titulo = (conta.multiPagamento ? (conta.mesa || `Delivery · ${pedidos.length} pedidos`) : (conta.mesa || "Conta")).toUpperCase();
   const tempo = tempoAbertoISO(conta.aberturaISO, agora);
@@ -129,13 +133,13 @@ export default function PdvVendaCentro({
           </p>
         )}
 
-        {despacho?.entregadorNome && (
-          <p className="mt-0.5 text-[11px] text-[var(--pp-text-body)]" data-testid="despacho-do-pedido">
-            <span className="font-semibold text-[var(--pp-text-muted)]">Saiu para entrega:</span>{" "}
-            <span className="font-semibold text-[var(--pp-text)]">{despacho.entregadorNome}{despacho.saiuEm ? ` às ${despacho.saiuEm}` : ""}</span>
-            {despacho.codigo && <span className="font-semibold tabular-nums text-[var(--pp-text-muted)]"> · código {despacho.codigo}</span>}
+        {despachos.map((d, i) => (
+          <p key={d.pedidoId || d.numero || i} className="mt-0.5 text-[11px] text-[var(--pp-text-body)]" data-testid="despacho-do-pedido">
+            <span className="font-semibold text-[var(--pp-text-muted)]">Saiu para entrega{despachos.length > 1 && d.numero ? ` (${d.numero})` : ""}:</span>{" "}
+            <span className="font-semibold text-[var(--pp-text)]">{d.entregadorNome}{d.saiuEm ? ` às ${d.saiuEm}` : ""}</span>
+            {d.codigo && <span className="font-semibold tabular-nums text-[var(--pp-text-muted)]"> · código {d.codigo}</span>}
           </p>
-        )}
+        ))}
 
         {/* Linha de ações (seção 3.4 do mockup): Transferir / Juntar mesas / Pré-conta.
             "Cliente" só aparece aqui quando ainda NÃO identificado — depois de
@@ -153,7 +157,7 @@ export default function PdvVendaCentro({
             <BotaoAcao Icon={Receipt} rotulo="Pré-conta" tecla="F10" onClick={onPreConta} />
           )}
           {typeof onDespachar === "function" && (
-            <BotaoAcao Icon={Bike} rotulo={despacho?.entregadorNome ? "Trocar entregador" : "Despachar"} onClick={onDespachar} />
+            <BotaoAcao Icon={Bike} rotulo={rotuloDespachar || (despachos.length ? "Trocar entregador" : "Despachar")} onClick={onDespachar} />
           )}
           {typeof onEditarCliente === "function" && !conta.cliente && !conta.telefone && (
             <BotaoAcao Icon={UserRound} rotulo="Cliente" onClick={onEditarCliente} />

@@ -65,6 +65,36 @@ export function podeDespachar(pedido) {
   return !!pedido && /^\s*Externo · Entrega/i.test(pedido.table || "") && pedido.status === "ready";
 }
 
+/**
+ * "Saiu com X às HH:MM · código Y" de um pedido já despachado (ou null).
+ * Só lê o que o pedido já traz do banco — não grava nada.
+ */
+export function resumoDespacho(pedido) {
+  if (!pedido?.entregadorNome) return null;
+  const saiuEm = pedido.saiuEntregaEmISO
+    ? new Date(pedido.saiuEntregaEmISO).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+    : "";
+  return { pedidoId: pedido.id, entregadorNome: pedido.entregadorNome, saiuEm, codigo: pedido.codigoEntrega || "" };
+}
+
+/**
+ * Despacho na conta aberta no PDV. Mesmo cliente com 2 pedidos de entrega cai na
+ * mesma conta (comanda EXT-…): cada pedido pronto pode sair com o seu entregador.
+ * Em "Pagar vários" (multiPagamento) não há despacho.
+ * Devolve os pedidos que podem sair, o "Saiu com…" de cada pedido e o texto do botão.
+ */
+export function despachoDaConta({ multiPagamento = false, pedidos = [], numero = (p) => p.id } = {}) {
+  if (multiPagamento) return { despachaveis: [], despachos: [], rotulo: "" };
+  const despachaveis = pedidos.filter(podeDespachar);
+  const despachos = pedidos
+    .map((p) => { const d = resumoDespacho(p); return d ? { ...d, numero: numero(p) } : null; })
+    .filter(Boolean);
+  let rotulo = "";
+  if (despachaveis.length > 1) rotulo = `Despachar (${despachaveis.length})`;
+  else if (despachaveis.length === 1) rotulo = despachaveis[0].entregadorNome ? "Trocar entregador" : "Despachar";
+  return { despachaveis, despachos, rotulo };
+}
+
 const MENSAGENS = {
   forbidden: "Seu usuário não tem permissão para isso.",
   nome_invalido: "Informe o nome do entregador (de 2 a 80 letras).",

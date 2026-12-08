@@ -136,4 +136,21 @@ describe("PdvVendaCentro — despacho da entrega (migration 289)", () => {
     expect(q("despacho-do-pedido").textContent).toContain("código 4721");
     expect(botao("Trocar entregador")).toBeTruthy();
   });
+  it("conta com 2 pedidos de entrega: um 'Saiu para entrega' por pedido e botão com a quantidade", async () => {
+    await montar({
+      despacho: [
+        { pedidoId: "P5", numero: "#5", entregadorNome: "Carlos", saiuEm: "20:08", codigo: "4721" },
+        { pedidoId: "P6", numero: "#6", entregadorNome: "Bia", saiuEm: "20:10", codigo: "1093" },
+      ],
+      onDespachar: () => {},
+      rotuloDespachar: "Despachar (2)",
+    });
+    const linhas = [...el.querySelectorAll('[data-testid="despacho-do-pedido"]')].map((n) => n.textContent);
+    expect(linhas.length).toBe(2);
+    expect(linhas[0]).toContain("(#5)");
+    expect(linhas[0]).toContain("Carlos às 20:08 · código 4721");
+    expect(linhas[1]).toContain("(#6)");
+    expect(linhas[1]).toContain("Bia às 20:10 · código 1093");
+    expect(botao("Despachar (2)")).toBeTruthy();
+  });
 });
