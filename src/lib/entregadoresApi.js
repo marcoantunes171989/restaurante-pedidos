@@ -87,3 +87,33 @@ export function mensagemDeErroEntrega(erro) {
   if (/could not find the function|does not exist|PGRST202/i.test(texto)) return "O cadastro de entregadores ainda não está disponível neste ambiente.";
   return "Não foi possível concluir agora. Tente de novo.";
 }
+
+// ── Localização do entregador (migration 306) ──────────────────
+
+/** A função do banco ainda não existe (migration 306 não aplicada neste ambiente). */
+export function funcaoAusente(e) {
+  return e?.code === "PGRST202" || /could not find the function/i.test(String(e?.message || ""));
+}
+
+/** Celular do entregador manda a posição de GPS. Só grava se ele tiver entrega na rua. */
+export async function registrarLocalizacao({ lat, lng, precisao = null, velocidade = null, direcao = null }) {
+  const { data, error } = await supabase.rpc("app_entregador_localizacao_registrar", {
+    p_lat: lat, p_lng: lng, p_precisao: precisao, p_velocidade: velocidade, p_direcao: direcao,
+  });
+  if (error) throw error;
+  return { ok: data?.ok === true, codigo: String(data?.codigo || ""), emRota: Number(data?.emRota) || 0 };
+}
+
+/** Mapa do estabelecimento: entregadores na rua, posição atual, caminho e ordem das entregas. */
+export async function mapaEntregas(lojaId = null) {
+  const { data, error } = await supabase.rpc("app_entregas_mapa", { p_loja_id: lojaId ?? null });
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+/** Cliente (sem login): posição do entregador do pedido dele, só durante a entrega. */
+export async function localizacaoDaEntrega(lojaId, telefone, pedidoId) {
+  const { data, error } = await supabase.rpc("pub_entrega_localizacao", { p_loja_id: lojaId, p_telefone: telefone, p_pedido_id: pedidoId });
+  if (error) throw error;
+  return data || { ativo: false };
+}

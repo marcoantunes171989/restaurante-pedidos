@@ -64,3 +64,21 @@ describe("entregas por entregador", () => {
     expect(valorDaEntrega({ ...ana1, cobrado: { total: 45, taxa: 0, entrega: 5 } })).toBe(45);
   });
 });
+
+describe("gráficos por entregador", () => {
+  it("entregas por dia com o período anterior", async () => {
+    const { serieEntregasPorDia } = await import("./analiseEntregas.js");
+    const intervalo = [new Date("2026-12-07T00:00:00"), new Date("2026-12-08T23:59:59")];
+    const anteriores = [pedido({ id: "x", saiuEntregaEmISO: iso("19:00", "2026-12-05") })];
+    const serie = serieEntregasPorDia([ana1, ana2, bia1], intervalo, anteriores);
+    expect(serie.map((p) => [p.rotulo, p.valor, p.anterior])).toEqual([["07/12", 0, 1], ["08/12", 3, 0]]);
+  });
+
+  it("faixas do tempo de rota e pontualidade", async () => {
+    const { distribuicaoRota, pontualidade } = await import("./analiseEntregas.js");
+    expect(distribuicaoRota([ana1, ana2]).find((f) => f.rotulo === "30–45 min").valor).toBe(1);
+    expect(pontualidade([ana1], 45)).toEqual({ noPrazo: 0, total: 1, pct: 0 }); // 50 min do pedido à entrega
+    expect(pontualidade([ana1], 60).pct).toBe(100);
+    expect(pontualidade([ana2], 45)).toBeNull();
+  });
+});

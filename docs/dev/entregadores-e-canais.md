@@ -30,3 +30,24 @@ Tudo calculado dos pedidos já carregados no admin (`orders`), em `src/lib/relat
 
 ## Escrita no banco
 Nenhuma função nova grava em `tab_pedidos` (sem impacto no WFC-2/PDB).
+
+---
+
+# Parte 2 (08/12): telas externas do admin, GPS do entregador e gráficos
+
+## Telas externas para o administrador
+- `src/lib/telasExternasAdmin.js`: administrador (acesso "admin") e super admin abrem PDV, Painel, Tablet e Cozinha mesmo sem o acesso específico no cargo. Demais usuários: só o que o cargo libera.
+- Menu lateral: grupo novo **Telas do sistema** (só administrador): Venda PDV, Painel de pedidos (TV), Tablet da mesa, App do celular (entregador — `/operacional`), Cardápio do cliente (abre em outra aba).
+- Botão flutuante **Painel admin** (canto inferior esquerdo) nas telas externas, para voltar sem deslogar.
+- Cozinha: `temPermissaoFuncionalCozinha` passa a aceitar administrador (o plano continua valendo).
+- Só navegação na tela; as funções do banco seguem conferindo cada ação.
+
+## GPS do entregador (migration 306 + 307)
+- **306** `tab_entregador_localizacao` + `app_entregador_localizacao_registrar` (celular manda o ponto, só com entrega na rua; 1 ponto a cada 4 s no máximo; histórico de 30 dias), `app_entregas_mapa` (gestor: posição, caminho e ordem das entregas, do despacho até a última confirmação) e `pub_entrega_localizacao` (cliente pelo telefone, só entre a saída e o código). Não grava em `tab_pedidos`.
+- **307** só atualiza o literal do probe WFC-2 (excludedWriter `app_entregador_localizacao_registrar`), igual às 293/305. Gerada por `scripts/dev/gerar-307-write-fence.mjs`. Escopo HML.
+- Celular (`OpEntregas` e o cartão de confirmação do admin): `useEnvioGps` usa o GPS com alta precisão e mantém a tela acesa. Limite do navegador: com a tela apagada ou o app fechado o GPS para.
+- Admin: **Mapa ao vivo** (atualiza a cada 10 s). Com `VITE_GOOGLE_MAPS_API_KEY` (Maps JavaScript API + Geocoding API): todos no mesmo mapa, caminho e destinos numerados. Sem a chave: mapa do Google embutido na posição do entregador escolhido + links do Google Maps.
+- Cliente: "Onde está o entregador" no acompanhamento do pedido, só enquanto está "Saiu para entrega".
+
+## Gráficos por entregador
+Entregas por dia (com período anterior), quem mais entregou, rota média, faixas do tempo de rota, entregas no prazo (até 45 min), valor entregue e horários de saída — para todos ou um entregador.

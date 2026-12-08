@@ -12,9 +12,11 @@ import { entregasEmRota, entregasNoIntervalo, entregasPorEntregador, resumoEntre
 import { baixarCsv } from "../../../lib/relatorios/exportacao.js";
 import { rotuloPeriodoSelecionado } from "../../../lib/periodos.js";
 import { formatCurrency } from "../../pdv/pdvHelpers.js";
-import { CardEntrega } from "../../operacional/OpEntregas.jsx";
+import { AvisoGps, CardEntrega } from "../../operacional/OpEntregas.jsx";
+import { useEnvioGps } from "../../operacional/useEnvioGps.js";
 import { hora } from "../../../lib/relatorios/analiseEntregas.js";
 import { BotaoExpandir, LinhaEntrega, ProdutosAgrupados } from "./LinhasEntrega.jsx";
+import GraficosEntregadores from "./GraficosEntregadores.jsx";
 
 const inteiro = (v) => Number(v || 0).toLocaleString("pt-BR");
 
@@ -170,6 +172,7 @@ export function DesempenhoEntregadores({ orders = [] }) {
               {grupos.map((g) => <LinhaEntregador key={g.chave} grupo={g} total={r.entregas} anterior={gruposAnteriores.get(g.chave) || null} comparadoA={comparadoA} />)}
             </ul>
             <BarraDeAcoes><BotaoAcao icone={Download} onClick={exportar}>Exportar CSV</BotaoAcao></BarraDeAcoes>
+            <GraficosEntregadores atuais={atuais} anteriores={temAnterior ? anteriores : null} intervalo={intervaloPeriodo(periodo, ini, fim)} />
           </>
         )}
       </div>
@@ -193,11 +196,13 @@ export function ConfirmarEntregaCodigo() {
     return () => { vivo = false; };
   }, [versao]);
   const emRota = (lista || []).filter((p) => !p.entregueClienteEm);
+  const gps = useEnvioGps(emRota.length > 0);
 
   return (
     <Cartao titulo="Confirmar entrega com o código" descricao="O cliente recebe um código de 4 dígitos no acompanhamento do pedido. O entregador digita esse código para confirmar a entrega.">
       {emRota.length > 0 ? (
         <div className="grid gap-3 md:grid-cols-2" aria-label="Minhas entregas">
+          <div className="md:col-span-2"><AvisoGps status={gps} /></div>
           {emRota.map((p) => <CardEntrega key={p.id} pedido={p} onConfirmado={() => setVersao((v) => v + 1)} />)}
         </div>
       ) : (

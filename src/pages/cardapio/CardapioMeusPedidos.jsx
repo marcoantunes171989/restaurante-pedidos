@@ -9,6 +9,7 @@ import {
   CkIconCarteira, CkIconPresente, CkIconPin, CkIconChat, CkIconSpinner, CkIconWifiOff, CkIconAlerta, CkIconCheck, CkIconRepetir,
 } from "../../components/cardapio/CkIcons.jsx";
 import "../../styles/cardapio-premium.css";
+import CardapioRastreioEntregador from "./CardapioRastreioEntregador.jsx";
 
 const numeroDoPedido = (o) => String(o.numero ?? o.id ?? "").replace(/\D/g, "").slice(-4);
 const hora = (iso) => { if (!iso) return ""; const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
@@ -144,6 +145,9 @@ export default function CardapioMeusPedidos({
                 <p className="cx-mp-codigo-num">{aberto.codigoEntrega}</p>
                 <p className="cx-ck-ajuda">Informe ao entregador ao receber o pedido.</p>
               </section>
+            )}
+            {emRota && !aberto.entregueClienteEmISO && aberto.clienteTelefone && (
+              <CardapioRastreioEntregador lojaId={loja?.id ?? aberto.lojaId} telefone={aberto.clienteTelefone} pedidoId={aberto.id} />
             )}
             <div className="cx-mp-lado">{detalhes}</div>
             {onCancelarPedido && podeCancelar?.(aberto) && (

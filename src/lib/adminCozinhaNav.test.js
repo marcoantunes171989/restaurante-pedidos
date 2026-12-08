@@ -30,7 +30,9 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const userKitchen = { id: 3, active: true, accessIds: ["kitchen"], superAdmin: false, lojaId: 1 };
 const userAdminKitchen = { id: 2, active: true, accessIds: ["admin", "kitchen"], superAdmin: false, lojaId: 1 };
-const userSemKitchen = { id: 4, active: true, accessIds: ["admin", "cashier"], superAdmin: false, lojaId: 1 };
+// Sem kitchen e SEM admin: o administrador agora abre todas as telas externas (Cozinha inclusa).
+const userSemKitchen = { id: 4, active: true, accessIds: ["cashier"], superAdmin: false, lojaId: 1 };
+const userAdminSemKitchen = { id: 6, active: true, accessIds: ["admin", "cashier"], superAdmin: false, lojaId: 1 };
 const userInativo = { id: 5, active: false, accessIds: ["kitchen"], superAdmin: false, lojaId: 1 };
 const superAdminKitchen = {
   id: 1, active: true, accessIds: ["admin", "kitchen"], superAdmin: true, lojaId: null,
@@ -117,14 +119,17 @@ describe("REL-02D — regra única de acesso da Cozinha", () => {
     expect(abriu).toBe(true);
   });
 
-  it("super admin segue o bypass de plano existente, mas obedece a permissão funcional de kitchen", () => {
+  it("super admin segue o bypass de plano e, como administrador, abre a Cozinha mesmo sem kitchen", () => {
     const ctxStart = { ...planoStartSemKitchen, isSuperAdmin: true };
     expect(canAccessModule("kitchen", ctxStart)).toBe(true);
     expect(decidirAcessoCozinhaAdmin(superAdminKitchen, ctxStart).permitido).toBe(true);
-    expect(decidirAcessoCozinhaAdmin(superAdminSemKitchen, ctxStart)).toMatchObject({
-      estado: ACESSO_COZINHA.NEGADO_PERMISSAO,
-      permitido: false,
-    });
+    expect(decidirAcessoCozinhaAdmin(superAdminSemKitchen, ctxStart).permitido).toBe(true);
+  });
+
+  it("administrador da loja abre a Cozinha sem kitchen (telas externas do admin), mas o plano continua valendo", () => {
+    expect(temPermissaoFuncionalCozinha(userAdminSemKitchen)).toBe(true);
+    expect(decidirAcessoCozinhaAdmin(userAdminSemKitchen, planoComKitchen).permitido).toBe(true);
+    expect(decidirAcessoCozinhaAdmin(userAdminSemKitchen, planoStartSemKitchen).estado).toBe(ACESSO_COZINHA.BLOQUEADO_PLANO);
   });
 
   it("menu e CommandPalette usam a mesma decisão", () => {

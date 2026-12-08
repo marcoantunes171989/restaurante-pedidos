@@ -2,6 +2,29 @@ import { useEffect, useState } from "react";
 import { Bike, CheckCircle2, Clock, MapPin, RefreshCw } from "lucide-react";
 import { minhasEntregas, confirmarEntrega, mensagemDeErroEntrega } from "../../lib/entregadoresApi";
 import { enderecoEmLinha } from "../../lib/enderecoEntrega";
+import { useEnvioGps } from "./useEnvioGps";
+
+// Aviso do GPS no topo de "Minhas entregas" (migration 306).
+const AVISO_GPS = {
+  pedindo: ["Ligando o GPS…", "neutro"],
+  ativo: ["GPS ligado: a loja e o cliente acompanham sua posição até a entrega.", "ok"],
+  negado: ["Localização bloqueada. Libere a localização deste site nas configurações do navegador para a loja acompanhar a entrega.", "erro"],
+  indisponivel: ["Este aparelho não tem GPS disponível no navegador.", "erro"],
+  sem_banco: ["O acompanhamento por GPS ainda não foi ativado nesta loja.", "neutro"],
+  erro: ["Não foi possível enviar a localização agora. Tentando de novo…", "erro"],
+};
+export function AvisoGps({ status }) {
+  const aviso = AVISO_GPS[status?.estado];
+  if (!aviso) return null;
+  const [texto, tom] = aviso;
+  const cor = tom === "ok" ? "bg-[#DFF3E6] text-[#1F7A3D]" : tom === "erro" ? "bg-[#FEF3F2] text-[#B42318]" : "bg-[#F1F4F6] text-[#344054]";
+  return (
+    <p role="status" data-testid="aviso-gps" className={`flex items-start gap-2 rounded-2xl px-3 py-2 text-xs font-semibold ${cor}`}>
+      <MapPin size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+      <span>{texto}{status.estado === "ativo" && status.precisao != null ? ` Precisão de ${status.precisao} m.` : ""} {status.estado === "ativo" ? "Mantenha esta tela aberta durante a entrega." : ""}</span>
+    </p>
+  );
+}
 
 const moeda = (v) => (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "");
@@ -92,6 +115,7 @@ export default function OpEntregas() {
 
   const emRota = (lista || []).filter((p) => !p.entregueClienteEm);
   const entregues = (lista || []).filter((p) => p.entregueClienteEm);
+  const gps = useEnvioGps(emRota.length > 0);
   const tempos = entregues.map((p) => minutosEntre(p.saiuEntregaEm, p.entregueClienteEm)).filter((n) => n != null);
   const media = tempos.length ? Math.round(tempos.reduce((s, n) => s + n, 0) / tempos.length) : null;
 
@@ -102,6 +126,7 @@ export default function OpEntregas() {
         <button type="button" onClick={recarregar} aria-label="Atualizar" className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-2xl border border-[#E5E7EB] bg-white text-[#012E46]"><RefreshCw size={16} /></button>
       </div>
       {erro && <p role="alert" className="rounded-2xl bg-[#FEF3F2] px-3 py-2 text-xs font-semibold text-[#B42318]">{erro}</p>}
+      <AvisoGps status={gps} />
       {lista === null ? (
         <p className="py-8 text-center text-sm text-[#667085]">Carregando…</p>
       ) : lista.length === 0 ? (

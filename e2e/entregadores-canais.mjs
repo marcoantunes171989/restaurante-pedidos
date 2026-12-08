@@ -68,6 +68,12 @@ try {
     const linha = await p.textContent("[data-testid=linha-entregador]");
     ok(/Produtos entregues \(somados\)/.test(linha) && /Entregas \(\d+\)/.test(linha), "(+) do entregador mostra produtos somados e as entregas");
     ok((await p.$$("[data-testid=linha-entregador]")).length === 2, "desempenho: uma linha por entregador");
+    await p.waitForSelector("[data-testid=entregador-mapa]");
+    ok((await p.$$("[data-testid=entregador-mapa]")).length === 2, "mapa ao vivo: 2 entregadores com GPS");
+    ok((await p.$$("[data-testid=ordem-entrega]")).length === 4, "mapa ao vivo: ordem das entregas (entregue, próxima, falta)");
+    ok(/próxima/.test(await p.textContent("[data-testid=mapa-ao-vivo]")) && /entregue/.test(await p.textContent("[data-testid=mapa-ao-vivo]")), "mostra o que já foi entregue e a próxima");
+    ok(!!(await p.$("[data-testid=mapa-embutido]")), "mapa do Google (embutido, sem chave) na posição do entregador");
+    ok(!!(await p.$("[data-testid=graficos-entregadores]")), "gráficos por entregador aparecem");
     await print(p, `entregadores-${nome}`);
     ok(erros.length === 0, `sem erro de tela${erros.length ? `: ${erros[0]}` : ""}`);
     await p.context().close();
@@ -75,9 +81,13 @@ try {
 
   console.log("\n▶ Confirmar entrega com o código (usuário logado é entregador)");
   {
-    const p = await (await navegador.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    const p = await (await navegador.newContext({ viewport: { width: 390, height: 844 }, permissions: ["geolocation"], geolocation: { latitude: -23.5617, longitude: -46.6559, accuracy: 8 } })).newPage();
     await p.goto(`${base}?tela=entregadores&motorista=1`);
     await p.waitForSelector("[data-testid=card-entrega]");
+    await p.waitForFunction(() => /GPS ligado/.test(document.querySelector("[data-testid=aviso-gps]")?.textContent || ""), null, { timeout: 15000 });
+    ok(true, "GPS do celular ligado durante a entrega");
+    await p.waitForFunction(() => (window.__localizacoes || []).length > 0, null, { timeout: 15000 });
+    ok(await p.evaluate(() => Math.abs(window.__localizacoes[0].p_lat - -23.5617) < 0.001), "posição enviada ao banco (app_entregador_localizacao_registrar)");
     const campo = p.locator("[data-testid=card-entrega] input[inputmode=numeric]");
     await campo.fill("1111");
     await p.click("[data-testid=card-entrega] button:has-text('Confirmar entrega')");
@@ -89,6 +99,19 @@ try {
     await p.click("[data-testid=card-entrega] button:has-text('Confirmar entrega')");
     await p.waitForSelector("text=Entrega confirmada");
     ok(await p.evaluate(() => window.__confirmacoes?.length === 2 && window.__confirmacoes[1].p_codigo === "4321"), "código certo confirma a entrega (app_entrega_confirmar)");
+    await p.context().close();
+  }
+
+  console.log("\n▶ Cliente acompanha o entregador no mapa");
+  {
+    const p = await (await navegador.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    await p.goto(`${base}?tela=cliente`);
+    await p.waitForSelector("[data-testid=rastreio-entregador]");
+    const t = await p.textContent("[data-testid=rastreio-entregador]");
+    ok(/ONDE ESTÁ O ENTREGADOR/.test(t) && /Carlos Moto/.test(t) && /precisão de 8 m/.test(t), "cliente vê o entregador, a hora e a precisão");
+    ok(!!(await p.$("[data-testid=rastreio-entregador] iframe")), "mapa do Google na posição do entregador");
+    await p.waitForTimeout(1500);
+    await print(p, "cliente-rastreio-celular", false);
     await p.context().close();
   }
 

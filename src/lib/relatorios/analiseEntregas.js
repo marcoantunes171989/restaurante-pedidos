@@ -131,6 +131,57 @@ export function produtosAgrupados(lista = []) {
   return [...mapa.values()].sort((a, b) => b.quantidade - a.quantidade || a.nome.localeCompare(b.nome, "pt-BR"));
 }
 
+// ── Gráficos por entregador ───────────────────────────────────
+const DIA_MS = 864e5;
+const inicioDia = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+const chaveDiaLocal = (d) => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+
+/**
+ * Entregas por dia no intervalo (pela hora de saída), com o mesmo dia do
+ * período anterior em `anterior` (para a linha tracejada). Formato do GraficoTendencia.
+ */
+export function serieEntregasPorDia(lista = [], intervalo, anteriores = null) {
+  if (!intervalo) return [];
+  const [a, b] = intervalo;
+  const ini = inicioDia(lista.length && a.getTime() === 0 ? Math.min(...lista.map((o) => new Date(o.saiuEntregaEmISO))) : a);
+  const fim = inicioDia(b);
+  const dias = Math.max(1, Math.round((fim - ini) / DIA_MS) + 1);
+  if (dias > 120) return []; // "Tudo" muito longo: o gráfico diário perde o sentido
+  const conta = new Map();
+  for (const o of lista) { const k = chaveDiaLocal(o.saiuEntregaEmISO); conta.set(k, (conta.get(k) || 0) + 1); }
+  const contaAnt = new Map();
+  for (const o of anteriores || []) {
+    const desloc = Math.round((inicioDia(o.saiuEntregaEmISO) - (ini - dias * DIA_MS)) / DIA_MS);
+    contaAnt.set(desloc, (contaAnt.get(desloc) || 0) + 1);
+  }
+  return Array.from({ length: dias }, (_, i) => {
+    const d = new Date(ini.getTime() + i * DIA_MS);
+    const k = chaveDiaLocal(d);
+    const valor = conta.get(k) || 0;
+    return { chave: k, rotulo: d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }), valor, qtd: valor, anterior: anteriores ? (contaAnt.get(i) || 0) : undefined };
+  });
+}
+
+/** Faixas do tempo de rota (saída → entrega), só confirmadas. Formato do GraficoColunas. */
+export const FAIXAS_ROTA = Object.freeze([[0, 15, "até 15"], [15, 30, "15–30"], [30, 45, "30–45"], [45, 60, "45–60"], [60, Infinity, "60+"]]);
+export function distribuicaoRota(lista = []) {
+  const valores = lista.filter(foiConfirmada).map((o) => minutos(o.saiuEntregaEmISO, o.entregueClienteEmISO)).filter((m) => m != null);
+  return FAIXAS_ROTA.map(([de, ate, rotulo]) => ({ rotulo: `${rotulo} min`, valor: valores.filter((m) => m >= de && m < ate).length }));
+}
+
+/** % de entregas confirmadas dentro do prazo (pedido → entrega ≤ limite), por entregador. */
+export function pontualidade(lista = [], limiteMin = 45) {
+  const conf = lista.filter(foiConfirmada);
+  if (!conf.length) return null;
+  const noPrazo = conf.filter((o) => (minutos(o.createdAtISO, o.entregueClienteEmISO) ?? Infinity) <= limiteMin).length;
+  return { noPrazo, total: conf.length, pct: (noPrazo / conf.length) * 100 };
+}
+
+/** Pedidos no formato que o mapaCalor da Visão geral espera, contando 1 por entrega (hora da saída). */
+export function entregasParaMapaCalor(lista = []) {
+  return lista.map((o) => ({ createdAtISO: o.saiuEntregaEmISO, cobrado: { total: 1, taxa: 0 } }));
+}
+
 /** Itens de um pedido para a lista de produtos da entrega (com a observação de cada item). */
 export function itensDoPedido(o) {
   return (o?.items || []).map((it) => {

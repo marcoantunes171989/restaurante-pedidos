@@ -1,4 +1,5 @@
 import { canAccessModule, getBlockedModuleMessage, getCurrentCompanyPlan } from "./plans.js";
+import { podeAbrirTela } from "./telasExternasAdmin.js";
 
 /** Item único da Cozinha no menu administrativo (grupo Operação). */
 export const ADMIN_COZINHA_NAV = {
@@ -70,11 +71,12 @@ export const ADMIN_FISCAL_ITENS = [
 const MSG_SEM_PERMISSAO = "Sem permissão";
 
 /**
- * Permissão funcional da Cozinha — espelha `canAccess(user, "kitchen")`.
- * Super admin NÃO ignora esta checagem (só o plano tem bypass).
+ * Permissão funcional da Cozinha — quem tem "kitchen" no cargo ou é
+ * administrador (telas externas do admin, ver telasExternasAdmin.js).
+ * O plano continua valendo (só o super admin tem bypass de plano).
  */
 export function temPermissaoFuncionalCozinha(user) {
-  return Boolean(user && user.active && Array.isArray(user.accessIds) && user.accessIds.includes(ADMIN_COZINHA_NAV.id));
+  return podeAbrirTela(user, ADMIN_COZINHA_NAV.id);
 }
 
 export function montarContextoPlanoCozinha(user, { lojaContexto = null, assinaturas = [], planos = [], planoModulos = [] } = {}) {

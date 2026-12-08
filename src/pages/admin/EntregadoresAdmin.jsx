@@ -3,6 +3,7 @@ import { PageHeader } from "../../components/Prime";
 import { Cartao } from "../../components/graficos/Graficos.jsx";
 import EntregadoresCadastro from "../../components/EntregadoresCadastro";
 import { ConfirmarEntregaCodigo, DesempenhoEntregadores, EmRotaAgora } from "./entregadores/PainelEntregas.jsx";
+import MapaEntregasAoVivo from "./entregadores/MapaEntregasAoVivo.jsx";
 
 // Tela "Entregadores" do menu lateral (Gestão): o que está na rua agora, o
 // desempenho de cada entregador no período, a confirmação com o código e o
@@ -15,6 +16,7 @@ export default function EntregadoresAdmin({ lojaInfo, orders = [], usuarios = nu
         titulo="Entregadores"
         descricao="Veja quem está na rua agora, o tempo médio e a quantidade de entregas de cada entregador. O entregador confirma a entrega no celular com o código que o cliente informa."
       />
+      <MapaEntregasAoVivo lojaId={lojaInfo?.id ?? null} />
       <EmRotaAgora orders={orders} />
       <DesempenhoEntregadores orders={orders} />
       <ConfirmarEntregaCodigo />
