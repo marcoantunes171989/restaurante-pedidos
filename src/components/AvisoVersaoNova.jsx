@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useVersaoApp } from "../lib/useVersaoApp.js";
 import { useHaAvisoProprio } from "../lib/atualizacaoAutomatica.js";
-import { forcarAtualizacaoApp } from "../lib/versaoApp.js";
+import { forcarAtualizacaoApp, atualizacaoConcluida, esquecerAtualizacao } from "../lib/versaoApp.js";
 
 /**
  * Faixa do CAIXA: há versão nova. Mostra se vai atualizar sozinho (contagem) ou se espera a venda terminar.
@@ -62,6 +62,34 @@ export default function AvisoVersaoNova({ intervaloMs } = {}) {
         className="min-h-10 shrink-0 rounded-xl px-2 text-[12px] font-semibold text-[var(--pp-text-muted,#64748B)]">Depois</button>
       <button type="button" onClick={forcarAtualizacaoApp} data-testid="aviso-versao-geral-atualizar"
         className="min-h-10 shrink-0 rounded-xl bg-[#012E46] px-3 text-[13px] font-semibold text-white">Atualizar</button>
+    </div>
+  );
+}
+
+const MOSTRAR_ATUALIZADO_MS = 8000;
+
+/**
+ * "Sistema atualizado": aparece por alguns segundos logo depois que a tela recarregou numa versão nova
+ * (sozinha ou pelo botão). Sem ele, quem não estava olhando não percebe que o caixa se atualizou.
+ */
+export function AvisoAtualizado() {
+  const [info, setInfo] = useState(() => atualizacaoConcluida());
+  useEffect(() => {
+    if (!info) return undefined;
+    esquecerAtualizacao();
+    const t = setTimeout(() => setInfo(null), MOSTRAR_ATUALIZADO_MS);
+    return () => clearTimeout(t);
+  }, [info]);
+  if (!info) return null;
+  return (
+    <div role="status" aria-live="polite" data-testid="aviso-sistema-atualizado"
+      className="pointer-events-none fixed inset-x-0 z-[2147483000] mx-auto flex w-[calc(100%-24px)] max-w-md items-center gap-3 rounded-2xl bg-[#012E46] px-4 py-3 text-white shadow-[0_8px_24px_rgba(1,46,70,0.25)]"
+      style={{ top: "calc(12px + env(safe-area-inset-top))" }}>
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#5E8C31] text-[13px]" aria-hidden="true">✓</span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[13px] font-semibold">Sistema atualizado</p>
+        <p className="text-[12px] text-white/80">Esta tela já está na versão nova ({info.para}).</p>
+      </div>
     </div>
   );
 }

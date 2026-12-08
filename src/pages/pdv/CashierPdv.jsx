@@ -38,9 +38,7 @@ import { lerConfigPdv, salvarConfigPdv } from "./pdvConfigEstabelecimento";
 import PdvSenhaSupervisor from "./PdvSenhaSupervisor";
 import { verificarPinSupervisor } from "../../lib/supervisorPdv";
 import PdvFaixaTurno from "./PdvFaixaTurno";
-import { useVersaoApp } from "../../lib/useVersaoApp";
-import { useAtualizacaoAutomatica, registrarAvisoProprio } from "../../lib/atualizacaoAutomatica";
-import { vendaEmAndamento, campoFocadoComTexto } from "./pdvVendaEmAndamento";
+import { useAtualizacaoCaixa } from "../../lib/useAtualizacaoCaixa";
 import { AvisoVersaoNovaCaixa } from "../../components/AvisoVersaoNova";
 import PdvReceberDividido from "./PdvReceberDividido";
 import PdvConsultaPreco from "./PdvConsultaPreco";
@@ -213,7 +211,6 @@ export default function CashierPdv({
   // ───────────────────────────────────────────────────────────────────────
   // ESTADO LOCAL DA TELA — cada bloco comentado indica a seção da V3 que atende.
   // ───────────────────────────────────────────────────────────────────────
-  const versaoApp = useVersaoApp();
   // Taxa e limites vêm da empresa (migration 218); o servidor confere tudo de novo no fechamento.
   const { parametros: parametrosCaixa } = useParametrosCaixa(supabase, lojaInfo?.id ?? null);
   const SERVICE_FEE = parametrosCaixa.taxaServico;
@@ -1249,15 +1246,12 @@ export default function CashierPdv({
 
   // Versão nova do sistema: o caixa se atualiza sozinho, mas só sem venda em andamento e com a tela parada
   // (ver lib/atualizacaoAutomatica.js). Caso real: iPhone com o caixa aberto há horas lançou kg sem pesar.
-  const emAndamentoAtualizacao = vendaEmAndamento({
+  const { versaoApp, auto: autoAtualizacao, emAndamento: emAndamentoAtualizacao } = useAtualizacaoCaixa({
     processando, acaoProcessando, cupomProcessando, autorizacaoProcessando, emissaoFiscalModal, sucesso,
     pagamentosPorConta, cupomPorConta, ajustePorConta, passo, formaSelecionada, bufferEntrada, busca, comandaNovaVenda,
     modal, ajusteModal, excluirPendente, autorizacaoPendente, sangriaModal, fechamentoModal, fitaFechamentoModal,
     paletaAberta, configPdvAberta, ajudaAberta, deliveryMultiAtivo, deliveryIdsSel,
-    campoComTexto: versaoApp.desatualizada && campoFocadoComTexto(),
   });
-  const autoAtualizacao = useAtualizacaoAutomatica({ desatualizada: versaoApp.desatualizada, publicada: versaoApp.publicada, emAndamento: emAndamentoAtualizacao });
-  useEffect(() => registrarAvisoProprio(), []);
 
   // F5 / função 50: com o total coberto leva ao passo Fechar; já no passo Fechar, fecha a conta (emite e imprime a NFC-e).
   // ───────────────────────────────────────────────────────────────────────

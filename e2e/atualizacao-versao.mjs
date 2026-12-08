@@ -87,6 +87,13 @@ async function cenarios(navegador, nome, baseUrl) {
     await p.waitForFunction(() => document.querySelector("[data-testid=versao-rodando]")?.textContent === "bbbbbbb", null, { timeout: 15000 });
     ok((await cargas(p)) === 2, "terminou a venda → contagem → recarregou UMA vez");
     ok((await p.$("[data-testid=aviso-versao-desatualizada]")) === null, "já na versão nova (bbbbbbb), aviso sumiu");
+    const atualizado = await p.waitForSelector("[data-testid=aviso-sistema-atualizado]", { timeout: 3000 }).catch(() => null);
+    ok(!!atualizado && /Sistema atualizado/.test(await atualizado.textContent()), "depois da recarga aparece 'Sistema atualizado'");
+    await espera(9000);
+    ok((await p.$("[data-testid=aviso-sistema-atualizado]")) === null, "o 'Sistema atualizado' some sozinho em alguns segundos");
+    await p.reload();
+    await espera(1500);
+    ok((await p.$("[data-testid=aviso-sistema-atualizado]")) === null, "num F5 depois, não aparece de novo");
     await ctx.close();
   }
 
@@ -106,6 +113,21 @@ async function cenarios(navegador, nome, baseUrl) {
     await p.fill("[data-testid=busca]", "");
     await p.waitForFunction(() => document.querySelector("[data-testid=versao-rodando]")?.textContent === "bbbbbbb", null, { timeout: 15000 });
     ok((await cargas(p)) === 2, "busca limpa e tela parada → atualizou");
+    await ctx.close();
+  }
+
+  // 2b) Janela aberta na tela (ex.: fechamento de conta de outro componente) segura a atualização.
+  publicar(V.A);
+  {
+    const { ctx, p } = await novaPagina();
+    await p.click("[data-testid=abrir-janela]");
+    publicar(V.B);
+    await p.waitForSelector("[data-testid=aviso-versao-desatualizada]", { timeout: 5000 });
+    await espera(9000);
+    ok((await cargas(p)) === 1 && (await estadoAviso(p)) === "aguardando", "janela aberta na tela: não recarrega");
+    await p.click("[data-testid=fechar-janela]");
+    await p.waitForFunction(() => document.querySelector("[data-testid=versao-rodando]")?.textContent === "bbbbbbb", null, { timeout: 15000 });
+    ok((await cargas(p)) === 2, "fechou a janela → atualizou");
     await ctx.close();
   }
 

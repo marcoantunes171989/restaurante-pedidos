@@ -21,6 +21,8 @@ import { imprimirNotaFiscal as imprimirDanfe, abrirJanelaDeImpressao, fecharJane
 import { imprimirComprovanteConvenio } from "./pdv/pdvCuponsTermicos";
 import { ehAdministrador, TELAS_EXTERNAS_FISCAIS } from "../lib/telasExternasFiscais";
 import { vincularNotaAoTituloConvenio } from "../lib/supabase";
+import { useAtualizacaoCaixa } from "../lib/useAtualizacaoCaixa";
+import { AvisoVersaoNovaCaixa } from "../components/AvisoVersaoNova";
 
 // Categoria só é usada para o badge/filtro visual — nunca decide o que a
 // conta PODE fazer (pagar antecipado é sempre permitido, como já era).
@@ -209,6 +211,15 @@ export default function CentralDoCaixa({
   const [erroConfirmacao, setErroConfirmacao] = useState("");
   const enderecoDoPedido = useEnderecoDoPedido(supabase, confirmacao ? [confirmacao.o] : []);
 
+  // Versão nova do sistema: esta tela de caixa também se atualiza sozinha, só sem venda em andamento
+  // (conta aberta no fechamento, confirmação, pagamento/retirada em curso, nota emitindo) e com a tela
+  // parada — mesma regra do PDV do computador (lib/useAtualizacaoCaixa.js).
+  const { versaoApp, auto: autoAtualizacao, emAndamento: emAndamentoAtualizacao } = useAtualizacaoCaixa({
+    modal: contaCheckout || confirmacao,
+    processando: !!pagando || !!retirando,
+    notaEmitindo: notaAviso?.nota?.estado === "emitindo",
+  });
+
   function finalizar(o, linhas, total) {
     if (pagandoIdsRef.current.has(o.id)) return;
     setNotaCaixa(NOTA_VAZIA);
@@ -320,6 +331,11 @@ export default function CentralDoCaixa({
 
   return (
     <div className="pdv-toque min-h-[100dvh] w-full pb-28" style={{ background: "var(--pp-bg)", paddingTop: "env(safe-area-inset-top)" }}>
+      {versaoApp.desatualizada && (
+        <div className="sticky top-0 z-[110]">
+          <AvisoVersaoNovaCaixa rodando={versaoApp.rodando} publicada={versaoApp.publicada} auto={autoAtualizacao} emAndamento={emAndamentoAtualizacao} />
+        </div>
+      )}
       <div className="mx-auto max-w-[1600px] px-3 pb-6 pt-4 sm:px-4 sm:pt-6 md:px-6 md:pt-10 lg:px-10">
         <OrdersHeader titulo="Venda PDV" usuarioNome={usuarioNome} lojaInfo={lojaInfo} onFechar={onFechar} nivelAcesso={nivelAcesso} />
 

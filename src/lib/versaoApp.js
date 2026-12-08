@@ -22,6 +22,31 @@ export function versaoDesatualizada(rodando, publicada) {
   return !!rodando && rodando !== "local" && !!publicada && rodando !== publicada;
 }
 
+// ── "Sistema atualizado" depois da recarga ──────────────────────────────
+// Antes de recarregar, guarda de qual versão a aba saiu; ao abrir de novo, se a versão mudou, a tela
+// mostra por alguns segundos que atualizou (quem não estava olhando entende o que aconteceu).
+const CHAVE_ATUALIZADO = "pp_atualizado_de";
+const VALIDADE_ATUALIZADO_MS = 10 * 60 * 1000;
+function sessao() { try { return typeof sessionStorage !== "undefined" ? sessionStorage : null; } catch { return null; } }
+
+export function marcarAtualizacao(de = versaoRodando(), agora = Date.now(), armazenamento = sessao()) {
+  try { armazenamento?.setItem(CHAVE_ATUALIZADO, JSON.stringify({ de, em: agora })); } catch { /* sem sessionStorage: só não mostra o aviso */ }
+}
+
+/** { de, para } se esta aba acabou de recarregar numa versão diferente; null caso contrário. Não apaga a marca. */
+export function atualizacaoConcluida(rodando = versaoRodando(), agora = Date.now(), armazenamento = sessao()) {
+  try {
+    const m = JSON.parse(armazenamento?.getItem(CHAVE_ATUALIZADO) || "null");
+    if (!m || !m.de || rodando === "local" || rodando === m.de) return null;
+    if (agora - Number(m.em || 0) > VALIDADE_ATUALIZADO_MS) return null;
+    return { de: m.de, para: rodando };
+  } catch { return null; }
+}
+
+export function esquecerAtualizacao(armazenamento = sessao()) {
+  try { armazenamento?.removeItem(CHAVE_ATUALIZADO); } catch { /* nada a fazer */ }
+}
+
 /**
  * Força esta aba a buscar a versão mais nova: avisa o Service Worker em espera para assumir
  * (SKIP_WAITING), apaga os caches dele e recarrega. Sem isso, um SW "esperando" só assume sozinho
@@ -29,6 +54,7 @@ export function versaoDesatualizada(rodando, publicada) {
  * mostrando correções velhas enquanto a aba ficar aberta.
  */
 export async function forcarAtualizacaoApp() {
+  marcarAtualizacao();
   try {
     const reg = await navigator.serviceWorker?.getRegistration?.();
     if (reg?.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });

@@ -3,7 +3,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { decidirAtualizacao, tentativaRecente, registrarTentativa, useAtualizacaoAutomatica, ESPERA_REPETIR_MS } from "./atualizacaoAutomatica.js";
-import { motivosVendaEmAndamento, vendaEmAndamento } from "../pages/pdv/pdvVendaEmAndamento.js";
+import { motivosVendaEmAndamento, vendaEmAndamento, janelaAbertaNaTela } from "../pages/pdv/pdvVendaEmAndamento.js";
+import { marcarAtualizacao, atualizacaoConcluida, esquecerAtualizacao } from "./versaoApp.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -123,5 +124,25 @@ describe("useAtualizacaoAutomatica (relógio falso)", () => {
     passar(60000);
     expect(saida.atual.estado).toBe("nada");
     expect(atualizar).not.toHaveBeenCalled();
+  });
+});
+
+describe("redes de segurança da Venda PDV e 'Sistema atualizado'", () => {
+  beforeEach(() => { sessionStorage.clear(); document.body.innerHTML = ""; });
+  it("janela aberta na página (role=dialog/aria-modal/dialog aberto) conta como venda em andamento", () => {
+    expect(janelaAbertaNaTela()).toBe(false);
+    document.body.innerHTML = '<div role="dialog">Fechamento</div>';
+    expect(janelaAbertaNaTela()).toBe(true);
+    expect(vendaEmAndamento({ janelaNaTela: true })).toBe(true);
+    expect(vendaEmAndamento({ notaEmitindo: true })).toBe(true);
+  });
+  it("mostra 'atualizado' só quando a aba voltou numa versão diferente, dentro de 10 min", () => {
+    marcarAtualizacao("aaaaaaa", 1000);
+    expect(atualizacaoConcluida("aaaaaaa", 2000)).toBeNull(); // continuou antiga
+    expect(atualizacaoConcluida("bbbbbbb", 2000)).toEqual({ de: "aaaaaaa", para: "bbbbbbb" });
+    expect(atualizacaoConcluida("bbbbbbb", 1000 + 11 * 60 * 1000)).toBeNull(); // marca velha
+    expect(atualizacaoConcluida("local", 2000)).toBeNull();
+    esquecerAtualizacao();
+    expect(atualizacaoConcluida("bbbbbbb", 2000)).toBeNull();
   });
 });

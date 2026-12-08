@@ -29,6 +29,8 @@ export function motivosVendaEmAndamento(e = {}) {
     || e.fitaFechamentoModal || e.paletaAberta || e.configPdvAberta || e.ajudaAberta) m.push("janela_aberta");
   if (e.deliveryMultiAtivo || temAlgo(e.deliveryIdsSel)) m.push("delivery_multiplo");
   if (e.campoComTexto) m.push("campo_com_texto");
+  if (e.janelaNaTela) m.push("janela_na_tela");
+  if (e.notaEmitindo) m.push("emissao_nota");
   return m;
 }
 
@@ -40,4 +42,9 @@ export function campoFocadoComTexto(doc = typeof document !== "undefined" ? docu
   if (!el || typeof el.matches !== "function") return false;
   if (el.matches("textarea, input:not([type=button]):not([type=submit]):not([type=checkbox]):not([type=radio])")) return String(el.value || "").trim() !== "";
   return !!el.isContentEditable;
+}
+
+/** Há alguma janela (modal) aberta na tela? Rede de segurança: pagamento, confirmação, pesagem… */
+export function janelaAbertaNaTela(doc = typeof document !== "undefined" ? document : null) {
+  try { return !!doc?.querySelector?.('[role="dialog"], [aria-modal="true"], dialog[open]'); } catch { return false; }
 }
