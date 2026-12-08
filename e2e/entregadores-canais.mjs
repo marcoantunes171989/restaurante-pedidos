@@ -74,6 +74,8 @@ try {
     ok(/próxima/.test(await p.textContent("[data-testid=mapa-ao-vivo]")) && /entregue/.test(await p.textContent("[data-testid=mapa-ao-vivo]")), "mostra o que já foi entregue e a próxima");
     ok(!!(await p.$("[data-testid=mapa-embutido]")), "mapa do Google (embutido, sem chave) na posição do entregador");
     ok(!!(await p.$("[data-testid=graficos-entregadores]")), "gráficos por entregador aparecem");
+    await p.waitForSelector("[data-testid=alertas-entregas]");
+    ok(/Tudo certo/.test(await p.textContent("[data-testid=alertas-entregas]")), "alertas: nenhum GPS parado nem confirmação sem GPS");
     // (+) de uma entrega já feita → trajeto e comprovante da confirmação
     await p.click("[data-testid=linha-entregador] [data-testid=linha-entrega] button[aria-expanded=false]");
     await p.waitForSelector("[data-testid=trajeto-entrega]");
