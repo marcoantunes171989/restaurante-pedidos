@@ -46,7 +46,8 @@ export function catalogoFuncoes({ a = {}, e = {} } = {}) {
     // 40-43: telas externas (abrem /admin/... em nova aba) — só administrador
     // (ver src/lib/telasExternasFiscais.js, mesma regra na Operação Mobile).
     { codigo: "40", grupo: "Fiscal", nome: "Notas emitidas", descricao: "Situação, reenvio e histórico das notas", bloqueio: !e.souAdmin ? "Somente administrador" : null, acao: a.notasEmitidas },
-    { codigo: "41", grupo: "Fiscal", nome: "Cancelar NFC-e (até 30 min)", descricao: "Só aparecem as notas ainda no prazo legal", novo: true, bloqueio: !e.souAdmin ? "Somente administrador" : null, acao: a.cancelarNfce },
+    // 41: o caixa também cancela, com o PIN do supervisor / fiscal de caixa (migration 304) — janela no próprio PDV.
+    { codigo: "41", grupo: "Fiscal", nome: "Cancelar NFC-e (até 30 min)", descricao: e.souAdmin ? "Só aparecem as notas ainda no prazo legal" : "Notas no prazo legal · pede o PIN do supervisor", novo: true, acao: a.cancelarNfce },
     { codigo: "42", grupo: "Fiscal", nome: "XMLs fiscais", descricao: "Pesquisar e baixar XML por período", novo: true, bloqueio: !e.souAdmin ? "Somente administrador" : null, acao: a.xmls },
     { codigo: "43", grupo: "Fiscal", nome: "Cancelar NF-e", descricao: "Só aparecem as notas que ainda podem ser canceladas", novo: true, bloqueio: !e.souAdmin ? "Somente administrador" : (!e.nfeDisponivel ? "NF-e não habilitada nesta empresa" : null), acao: a.cancelarNfe },
 

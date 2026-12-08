@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buscarEmitenteFiscal } from "../../../lib/fiscal/fiscalApi";
 import { postarApiFiscal } from "../../../lib/fiscal/emissaoPdv";
 import PerguntaEstornoDaNota from "../PerguntaEstornoDaNota.jsx";
+import PdvSenhaSupervisor from "../../../pages/pdv/PdvSenhaSupervisor.jsx";
 
 // Tela de cancelamento (NFC-e e NF-e): lista SOMENTE as notas que ainda podem ser canceladas, com a contagem regressiva. Passou do
 // prazo, a nota sai da lista sozinha. As regras de cada modelo vêm em `regras` (CancelamentoNfce.jsx e CancelamentoNfe.jsx).
@@ -78,7 +79,8 @@ function LinhaCancelamento({ regras, nota, restanteMs, limite, prazoMin, extempo
   );
 }
 
-export default function CancelamentoNota({ supabase, lojaInfo, regras }) {
+export default function CancelamentoNota({ supabase, lojaInfo, regras, onCancelada }) {
+  const [pinPendente, setPinPendente] = useState(null); // { nota, xJust, erro } — só quando regras.pedirPinSupervisor
   const lojaId = lojaInfo?.id ?? null;
   const [estado, setEstado] = useState({ carregando: true, erro: "", notas: [], uf: "", parcial: false });
   const [agora, setAgora] = useState(() => new Date());
@@ -108,13 +110,25 @@ export default function CancelamentoNota({ supabase, lojaInfo, regras }) {
     return { elegiveis: el, foraDoPrazo: estado.notas.filter((n) => regras.fora(n, { uf: estado.uf, agora })).length };
   }, [estado.notas, estado.uf, agora, regras]);
 
-  async function cancelar(nota, xJust) {
+  async function cancelar(nota, xJust, pinSupervisor = null) {
+    // Caixa (migration 304): antes de enviar, pede o PIN do supervisor / fiscal de caixa (o servidor confere).
+    if (regras.pedirPinSupervisor && !pinSupervisor) { setPinPendente({ nota, xJust, erro: "" }); return; }
     setOcupado(nota.id);
     try {
-      const r = await postarApiFiscal(supabase, { acao: "cancelar", documentoId: nota.id, xJust });
-      if (r?.ok) { setResultados((v) => ({ ...v, [nota.id]: { ok: true, texto: `${regras.sigla} nº ${nota.numero} cancelada na SEFAZ. Protocolo ${r.protocolo || "—"}.` } })); setAberto(null); setPergunta({ documentoId: nota.id, motivo: xJust }); carregar(); }
+      const r = await postarApiFiscal(supabase, { acao: "cancelar", documentoId: nota.id, xJust, ...(pinSupervisor ? { pinSupervisor } : {}) });
+      if (r?.code === "PIN_INVALIDO") { setPinPendente({ nota, xJust, erro: r.erro || "PIN do supervisor incorreto." }); return; }
+      setPinPendente(null);
+      if (r?.ok) {
+        const quem = r.autorizadoPor?.nome ? ` Autorizado por ${r.autorizadoPor.nome}.` : "";
+        setResultados((v) => ({ ...v, [nota.id]: { ok: true, texto: `${regras.sigla} nº ${nota.numero} cancelada na SEFAZ. Protocolo ${r.protocolo || "—"}.${quem}` } }));
+        setAberto(null);
+        // O estorno da venda é da tela do administrador; no caixa, avisa quem chamou (auditoria/atualização da tela).
+        if (regras.pedirPinSupervisor) onCancelada?.({ nota, motivo: xJust, protocolo: r.protocolo || null, autorizadoPor: r.autorizadoPor || null });
+        else setPergunta({ documentoId: nota.id, motivo: xJust });
+        carregar();
+      }
       else setResultados((v) => ({ ...v, [nota.id]: { ok: false, texto: r?.erro || r?.xMotivo || "Não foi possível cancelar." } }));
-    } catch { setResultados((v) => ({ ...v, [nota.id]: { ok: false, texto: "Não foi possível cancelar agora. Tente novamente." } })); } finally { setOcupado(null); }
+    } catch { setPinPendente(null); setResultados((v) => ({ ...v, [nota.id]: { ok: false, texto: "Não foi possível cancelar agora. Tente novamente." } })); } finally { setOcupado(null); }
   }
 
   if (lojaId == null) return <p className="text-[13px] text-[var(--pp-text-muted)]">Selecione uma empresa.</p>;
@@ -149,6 +163,16 @@ export default function CancelamentoNota({ supabase, lojaInfo, regras }) {
         </>
       )}
       {pergunta && <PerguntaEstornoDaNota supabase={supabase} documentoId={pergunta.documentoId} motivo={pergunta.motivo} onFechar={() => setPergunta(null)} />}
+      {pinPendente && (
+        <PdvSenhaSupervisor
+          titulo="Autorização do supervisor"
+          descricao={`Cancelar a ${regras.sigla} nº ${pinPendente.nota.numero} (${brl(pinPendente.nota.valorTotal)}) exige o PIN de um supervisor ou fiscal de caixa.`}
+          erro={pinPendente.erro}
+          processando={ocupado === pinPendente.nota.id}
+          onConfirmar={(pin) => cancelar(pinPendente.nota, pinPendente.xJust, pin)}
+          onFechar={() => setPinPendente(null)}
+        />
+      )}
     </section>
   );
 }

@@ -594,6 +594,7 @@ describe("migration 240 — inventário completo do write fence (9 md5/origin de
       "app_convenio_fechamentos_mesclar",
       "app_autorizador_caixa_salvar", "app_autorizador_caixa_excluir",
       "pub_cancelar_pedido", "app_entregador_salvar", "app_pedido_despachar", "app_entregador_vincular_usuario", "app_entrega_confirmar",
+      "app_caixa_cancelar_conta",
     ];
     const liveSemExcludedWriterDa245 = {
       ...JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST)),
@@ -667,6 +668,7 @@ describe("migration 256 — mais 1 excludedWriter do write fence (app_atualizar_
       "app_convenio_fechamentos_mesclar",
       "app_autorizador_caixa_salvar", "app_autorizador_caixa_excluir",
       "pub_cancelar_pedido", "app_entregador_salvar", "app_pedido_despachar", "app_entregador_vincular_usuario", "app_entrega_confirmar",
+      "app_caixa_cancelar_conta",
     ];
     const liveSemExcludedWritersDa262 = {
       ...JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST)),
@@ -736,7 +738,7 @@ describe("migration 262 — mais 5 excludedWriters do write fence (Convênio: ap
     const liveSemExcludedWriterDa264 = {
       ...JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST)),
       excludedWriters: WRITE_FENCE_MANIFEST.excludedWriters.filter(
-        (writer) => !["app_convenio_fechamentos_mesclar", "app_autorizador_caixa_salvar", "app_autorizador_caixa_excluir", "pub_cancelar_pedido", "app_entregador_salvar", "app_pedido_despachar", "app_entregador_vincular_usuario", "app_entrega_confirmar"].includes(writer.name),
+        (writer) => !["app_convenio_fechamentos_mesclar", "app_autorizador_caixa_salvar", "app_autorizador_caixa_excluir", "pub_cancelar_pedido", "app_entregador_salvar", "app_pedido_despachar", "app_entregador_vincular_usuario", "app_entrega_confirmar", "app_caixa_cancelar_conta"].includes(writer.name),
       ),
     };
     expect(literal).toEqual(liveSemExcludedWriterDa264);
@@ -804,7 +806,7 @@ describe("migration 264 — mais 1 excludedWriter do write fence (Convênio: app
     const liveSemExcludedWritersDa280 = {
       ...JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST)),
       excludedWriters: WRITE_FENCE_MANIFEST.excludedWriters.filter(
-        (writer) => !["app_autorizador_caixa_salvar", "app_autorizador_caixa_excluir", "pub_cancelar_pedido", "app_entregador_salvar", "app_pedido_despachar", "app_entregador_vincular_usuario", "app_entrega_confirmar"].includes(writer.name),
+        (writer) => !["app_autorizador_caixa_salvar", "app_autorizador_caixa_excluir", "pub_cancelar_pedido", "app_entregador_salvar", "app_pedido_despachar", "app_entregador_vincular_usuario", "app_entrega_confirmar", "app_caixa_cancelar_conta"].includes(writer.name),
       ),
     };
     expect(literal).toEqual(liveSemExcludedWritersDa280);
@@ -865,7 +867,7 @@ describe("migration 280 — mais 2 excludedWriters do write fence (Autorizadores
     const literal = manifestLiteralIn(sql280);
     const liveSemExcludedWriterDa287 = {
       ...JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST)),
-      excludedWriters: WRITE_FENCE_MANIFEST.excludedWriters.filter((writer) => !["pub_cancelar_pedido", "app_entregador_salvar", "app_pedido_despachar", "app_entregador_vincular_usuario", "app_entrega_confirmar"].includes(writer.name)),
+      excludedWriters: WRITE_FENCE_MANIFEST.excludedWriters.filter((writer) => !["pub_cancelar_pedido", "app_entregador_salvar", "app_pedido_despachar", "app_entregador_vincular_usuario", "app_entrega_confirmar", "app_caixa_cancelar_conta"].includes(writer.name)),
     };
     expect(literal).toEqual(liveSemExcludedWriterDa287);
   });
@@ -930,7 +932,7 @@ describe("migration 287 — mais 1 excludedWriter do write fence (cardápio púb
     const literal = manifestLiteralIn(sql287);
     expect(literal).toEqual({
       ...JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST)),
-      excludedWriters: WRITE_FENCE_MANIFEST.excludedWriters.filter((writer) => !["app_entregador_salvar", "app_pedido_despachar", "app_entregador_vincular_usuario", "app_entrega_confirmar"].includes(writer.name)),
+      excludedWriters: WRITE_FENCE_MANIFEST.excludedWriters.filter((writer) => !["app_entregador_salvar", "app_pedido_despachar", "app_entregador_vincular_usuario", "app_entrega_confirmar", "app_caixa_cancelar_conta"].includes(writer.name)),
     });
   });
 
@@ -1000,7 +1002,7 @@ describe("migration 290 — mais 2 excludedWriters do write fence (entrega: app_
   it("literal da 290 é IDÊNTICO ao WRITE_FENCE_MANIFEST atual, exceto os excludedWriters novos da 293", () => {
     expect(manifestLiteralIn(sql290)).toEqual({
       ...JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST)),
-      excludedWriters: WRITE_FENCE_MANIFEST.excludedWriters.filter((writer) => !["app_entregador_vincular_usuario", "app_entrega_confirmar"].includes(writer.name)),
+      excludedWriters: WRITE_FENCE_MANIFEST.excludedWriters.filter((writer) => !["app_entregador_vincular_usuario", "app_entrega_confirmar", "app_caixa_cancelar_conta"].includes(writer.name)),
     });
   });
 
@@ -1048,16 +1050,18 @@ describe("migration 293 — mais 2 excludedWriters do write fence (aplicativo do
   const sql290 = readMigration("290_write_fence_entrega_despacho_excludedwriters.sql");
   const sql292 = readMigration("292_entrega_app_do_entregador.sql");
 
-  it("é a última definição do probe e o corpo é o da 290 fora do literal", () => {
-    expect(all.filter((def) => def.name === "app_db_release_write_coverage_probe").at(-1).file).toBe("293_write_fence_app_entregador_excludedwriters.sql");
+  it("o corpo é o da 290 fora do literal", () => {
     const re = /\$manifest\$[\s\S]*?\$manifest\$::jsonb/g;
     const norm = (sql) => functionBodyIn(sql, "app_db_release_write_coverage_probe").replace(re, "__MANIFEST_LITERAL__");
     expect(norm(sql293)).toBe(norm(sql290));
   });
 
-  it("literal da 293 é IDÊNTICO ao manifesto atual e só acrescenta os 2 escritores", () => {
+  it("literal da 293 é IDÊNTICO ao manifesto atual (exceto o excludedWriter novo da 305) e só acrescenta os 2 escritores", () => {
     const literal = manifestLiteralIn(sql293);
-    expect(literal).toEqual(JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST)));
+    expect(literal).toEqual({
+      ...JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST)),
+      excludedWriters: WRITE_FENCE_MANIFEST.excludedWriters.filter((writer) => writer.name !== "app_caixa_cancelar_conta"),
+    });
     expect({ ...literal, excludedWriters: null }).toEqual({ ...manifestLiteralIn(sql290), excludedWriters: null });
     expect(literal.excludedWriters.length).toBe(manifestLiteralIn(sql290).excludedWriters.length + 2);
   });
@@ -1080,6 +1084,48 @@ describe("migration 293 — mais 2 excludedWriters do write fence (aplicativo do
     const v = stripComments(functionBodyIn(sql292, "app_entregador_vincular_usuario")).toLowerCase();
     expect(v).toMatch(/v_usuario\.loja_id is distinct from v_entregador\.loja_id/);
     expect(sql292).not.toMatch(/grant execute on function public\.app_(entrega_confirmar|minhas_entregas|entregador_vincular_usuario)[^;]*\banon\b/i);
+  });
+});
+
+describe("migration 305 — mais 1 excludedWriter do write fence (caixa cancela conta com PIN do supervisor, da migration 304)", () => {
+  const sql305 = readMigration("305_write_fence_caixa_cancelar_conta_excludedwriter.sql");
+  const sql293 = readMigration("293_write_fence_app_entregador_excludedwriters.sql");
+  const sql304 = readMigration("304_caixa_cancelar_com_pin_supervisor.sql");
+
+  it("é a última definição do probe e o corpo é o da 293 fora do literal", () => {
+    expect(all.filter((def) => def.name === "app_db_release_write_coverage_probe").at(-1).file).toBe("305_write_fence_caixa_cancelar_conta_excludedwriter.sql");
+    const re = /\$manifest\$[\s\S]*?\$manifest\$::jsonb/g;
+    const norm = (sql) => functionBodyIn(sql, "app_db_release_write_coverage_probe").replace(re, "__MANIFEST_LITERAL__");
+    expect(norm(sql305)).toBe(norm(sql293));
+  });
+
+  it("literal da 305 é IDÊNTICO ao manifesto atual e só acrescenta app_caixa_cancelar_conta", () => {
+    const literal = manifestLiteralIn(sql305);
+    expect(literal).toEqual(JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST)));
+    expect({ ...literal, excludedWriters: null }).toEqual({ ...manifestLiteralIn(sql293), excludedWriters: null });
+    expect(literal.excludedWriters.length).toBe(manifestLiteralIn(sql293).excludedWriters.length + 1);
+    expect(literal.excludedWriters.at(-1)).toEqual({ name: "app_caixa_cancelar_conta", reason: "CAIXA_ESTOQUE_FORA_DO_ESCOPO_PDB_I2D1" });
+  });
+
+  it("precheck pina as pré-imagens (293 e 305); cabeçalho PROPOSTA e escopo HML", () => {
+    const pre = sql305.match(/do \$pre\$([\s\S]*?)\$pre\$;/)[1];
+    const list = pre.match(/v_md5 not in \(([^)]*)\)/)[1].match(/[0-9a-f]{32}/g);
+    expect(list.sort()).toEqual([md5(functionBodyIn(sql293, "app_db_release_write_coverage_probe")), md5(functionBodyIn(sql305, "app_db_release_write_coverage_probe"))].sort());
+    expect(pre).toContain("app_caixa_cancelar_conta(text[], text, text)");
+    expect(sql305).toMatch(/PROPOSTA,\s*NÃO EXECUTADA/);
+    expect(sql305).toMatch(/--\s*Escopo-release: hml/);
+  });
+
+  it("cancelar conta do caixa: PIN conferido no servidor, mesma loja, tudo ou nada, nunca pedido pago, só tab_pedidos", () => {
+    const c = stripComments(functionBodyIn(sql304, "app_caixa_cancelar_conta")).toLowerCase();
+    expect(c).toContain("app_caixa_conferir_supervisor(v_loja, p_pin)");
+    expect(c).toContain("v_caller.loja_id is distinct from v_loja");
+    expect(c).toContain("v_p.loja_id is distinct from v_loja");
+    expect(c).toContain("status not in ('recebido', 'preparando', 'finalizado')");
+    expect(c).toContain("status_pagamento = 'pago'");
+    expect(c).toContain("for update");
+    expect([...c.matchAll(/\b(?:update|insert\s+into|delete\s+from)\s+public\.([a-z_]+)/g)].map((m) => m[1])).toEqual(["tab_pedidos"]);
+    expect(sql304).not.toMatch(/grant execute on function public\.app_caixa_[^;]*\banon\b/i);
   });
 });
 

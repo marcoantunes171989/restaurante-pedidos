@@ -175,6 +175,26 @@ export async function listarDocumentosFiscais(supabase, lojaId, { limite = 50, a
   }));
 }
 
+/**
+ * Migration 304: NFC-e normais autorizadas há pouco (janela de cancelamento) — para o CAIXA, que não
+ * enxerga a lista completa de notas (app_fiscal_listar_documentos é do administrador).
+ */
+export async function listarNfceCancelaveisCaixa(supabase, lojaId) {
+  const { data, error } = await supabase.rpc("app_caixa_listar_nfce_cancelaveis", { p_loja_id: lojaId });
+  if (error) {
+    const ausente = /could not find the function|does not exist/i.test(String(error.message)) || ["42883", "PGRST202"].includes(String(error.code));
+    throw Object.assign(new Error(ausente ? "O cancelamento de NFC-e pelo caixa ainda não está instalado no banco (migration 304)." : "Não foi possível carregar as notas."), { code: ausente ? "MIGRACAO_PENDENTE" : "RPC_ERROR" });
+  }
+  if (data?.ok === false) throw Object.assign(new Error("Sem permissão para ver as notas desta loja."), { code: data.code });
+  return (data?.documentos || []).map((d) => ({
+    id: d.id, modelo: d.modelo, serie: d.serie, numero: d.numero, ambiente: d.ambiente, status: d.status,
+    chave: d.chave, protocolo: d.protocolo, valorTotal: Number(d.valor_total || 0),
+    criadoEm: d.criado_em, dhAutorizacao: d.dh_autorizacao, tpEmis: Number(d.tp_emis || 1),
+    pedidosIds: Array.isArray(d.pedidos_ids) ? d.pedidos_ids.map(String) : [],
+    contingenciaNumero: d.contingencia_numero ?? null,
+  }));
+}
+
 /** U2: a venda guardada na nota (para refazer a parte fiscal). */
 export async function buscarVendaDaNota(supabase, documentoId) {
   const { data, error } = await supabase.rpc("app_fiscal_documento_venda", { p_documento_id: documentoId });

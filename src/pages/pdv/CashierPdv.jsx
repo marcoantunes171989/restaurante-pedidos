@@ -9,6 +9,7 @@ import PdvMesaDetail from "./PdvMesaDetail";
 import PdvVendaCentro from "./PdvVendaCentro";
 import PdvPesarPrato from "./PdvPesarPrato";
 import PdvCancelarConta from "./PdvCancelarConta";
+import PdvCancelarNfce from "./PdvCancelarNfce";
 import PdvVendaResumo from "./PdvVendaResumo";
 import PdvReceberPagamento from "./PdvReceberPagamento";
 import PdvPreContaModal from "./PdvPreContaModal";
@@ -609,8 +610,8 @@ export default function CashierPdv({
       // Cancelar conta (todos os pedidos da comanda/mesa), com o supervisor que autorizou no motivo.
       if (autorizacaoPendente.tipo === "cancelarConta") {
         const { pedidoIds, motivo, titulo } = autorizacaoPendente;
-        const motivoGravado = `${motivo} — autorizado por ${r.usuario?.nome || "supervisor"}`;
-        const rc = await cancelarContaCaixa(pedidoIds, motivoGravado);
+        // O PIN vai junto: o servidor confere de novo e cancela com a autoridade do supervisor (migration 304).
+        const rc = await cancelarContaCaixa(pedidoIds, motivo, { pin, autorizadoPor: r.usuario?.nome || "supervisor" });
         if (!rc?.ok) { setAutorizacaoErro(rc?.erro || "Não foi possível cancelar a conta."); return; }
         auditar("cancelar_conta_caixa", "pedido", pedidoIds[0] || null, {
           conta: titulo, pedidos: pedidoIds, motivo,
@@ -2034,7 +2035,8 @@ export default function CashierPdv({
     const itens = [...(pedido.items || [])];
     // Peso vem só da balança: item pesado não muda de quantidade à mão (remove e pesa de novo).
     // (o "−" também não remove: a remoção é pelo botão de lixeira/Del, com as regras de cancelamento.)
-    if (itemPorPeso(itens[index])) {
+    // Remover (qtd 0 — cancelamento de item com PIN do supervisor) vale também para o prato pesado.
+    if (novaQtd > 0 && itemPorPeso(itens[index])) {
       notify("error", "O peso vem da balança e não pode ser alterado. Remova o item e pese o prato de novo.");
       return false;
     }
@@ -2635,7 +2637,8 @@ export default function CashierPdv({
     cozinha: imprimirCuponsCozinha,
     reimprimirNfce: () => imprimirNotaFiscal({ documentoId: ultimaNota?.documentoId, numero: ultimaNota?.numero }),
     notasEmitidas: () => abrirTelaExterna("notas-fiscais"),
-    cancelarNfce: () => abrirTelaExterna("cancelamento-nfce"),
+    // Administrador: tela completa do painel. Caixa: janela no PDV com PIN do supervisor (migration 304).
+    cancelarNfce: () => (souAdmin ? abrirTelaExterna("cancelamento-nfce") : setModal("cancelarNfce")),
     cancelarNfe: () => abrirTelaExterna("cancelamento-nfe"),
     xmls: () => abrirTelaExterna("xmls-fiscais"),
     fecharConta: acionarFechar,
@@ -3015,6 +3018,20 @@ export default function CashierPdv({
             setModal(null);
             setAutorizacaoErro("");
             setAutorizacaoPendente({ tipo: "cancelarConta", motivo, pedidoIds: pedidosSel.map((o) => o.id), titulo: tituloContaPesagem });
+          }}
+        />
+      )}
+      {modal === "cancelarNfce" && (
+        <PdvCancelarNfce
+          supabase={supabase}
+          lojaInfo={lojaInfo}
+          onFechar={() => setModal(null)}
+          onCancelada={({ nota, motivo, protocolo, autorizadoPor }) => {
+            auditar("cancelar_nfce_caixa", "nota_fiscal", null, {
+              documentoId: nota.id, numero: nota.numero, serie: nota.serie, valor: nota.valorTotal, motivo, protocolo,
+              autorizadoPor: autorizadoPor?.nome || null, autorizadoPorId: autorizadoPor?.id ?? null,
+            });
+            notify("success", `NFC-e nº ${nota.numero} cancelada.`);
           }}
         />
       )}

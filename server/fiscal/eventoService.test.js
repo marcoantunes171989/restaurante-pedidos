@@ -82,3 +82,43 @@ describe("eventos de nota autorizada pela SVC", () => {
     expect(d.enviados[1].url).toBe("https://homologacao.nfe.fazenda.sp.gov.br/ws/nferecepcaoevento4.asmx");
   });
 });
+
+// Caixa cancelando NFC-e com PIN do supervisor / fiscal de caixa (migration 304, decisão do usuário em 07/12/2026).
+describe("cancelar NFC-e pelo caixa com PIN do supervisor", () => {
+  const AUT = "2026-12-07T22:00:00-03:00";
+  const caixa = (extra = {}) => ({
+    podeConfigurar: vi.fn().mockResolvedValue(false),
+    conferirSupervisorCaixa: vi.fn().mockResolvedValue({ ok: true, autorizador: { id: 2, nome: "Marco" } }),
+    paraDanfe: vi.fn().mockResolvedValue({ documento: { dh_autorizacao: AUT } }),
+    agora: () => new Date("2026-12-07T22:10:00-03:00"),
+    ...extra,
+  });
+  const corpo = (extra = {}) => ({ acao: "cancelar", documentoId: "d1", xJust: "Venda desfeita pelo cliente no caixa", pinSupervisor: "123456", ...extra });
+
+  it("com PIN válido cancela, e devolve quem autorizou", async () => {
+    const d = deps({}, caixa());
+    const r = await processarEmissao(corpo(), d);
+    expect(r).toMatchObject({ ok: true, situacao: "registrado", autorizadoPor: { id: 2, nome: "Marco" } });
+    expect(d.conferirSupervisorCaixa).toHaveBeenCalledWith(7, "123456");
+  });
+  it("sem PIN, ou PIN errado: recusa sem falar com a SEFAZ", async () => {
+    const d1 = deps({}, caixa());
+    expect(await processarEmissao(corpo({ pinSupervisor: "" }), d1)).toMatchObject({ code: "FORBIDDEN" });
+    const d2 = deps({}, caixa({ conferirSupervisorCaixa: vi.fn().mockResolvedValue({ ok: false, code: "INVALID_PIN" }) }));
+    expect(await processarEmissao(corpo(), d2)).toMatchObject({ code: "PIN_INVALIDO", erro: "PIN do supervisor incorreto." });
+    expect(d1.enviados.length + d2.enviados.length).toBe(0);
+  });
+  it("caixa só cancela NFC-e normal: NF-e, contingência, substituição e CC-e continuam só do administrador", async () => {
+    expect(await processarEmissao(corpo(), deps({ modelo: 55 }, caixa()))).toMatchObject({ code: "FORBIDDEN" });
+    expect(await processarEmissao(corpo(), deps({ contingencia_documento_id: "c1" }, caixa()))).toMatchObject({ code: "FORBIDDEN" });
+    expect(await processarEmissao(corpo(), deps({ tp_emis: 9 }, caixa()))).toMatchObject({ code: "FORBIDDEN" });
+    expect(await processarEmissao(corpo({ acao: "substituir", chNFeRef: CHAVE_SUBST }), deps({}, caixa()))).toMatchObject({ code: "FORBIDDEN" });
+  });
+  it("fora dos 30 minutos, ou sem a hora da autorização, o caixa não envia", async () => {
+    const tarde = deps({}, caixa({ agora: () => new Date("2026-12-07T22:31:00-03:00") }));
+    expect(await processarEmissao(corpo(), tarde)).toMatchObject({ code: "PRAZO_EXPIRADO" });
+    const semHora = deps({}, caixa({ paraDanfe: vi.fn().mockResolvedValue(null) }));
+    expect(await processarEmissao(corpo(), semHora)).toMatchObject({ code: "PRAZO_EXPIRADO" });
+    expect(tarde.enviados.length + semHora.enviados.length).toBe(0);
+  });
+});

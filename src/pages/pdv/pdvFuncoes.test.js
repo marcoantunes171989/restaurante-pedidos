@@ -74,9 +74,9 @@ describe("catálogo de funções", () => {
     expect(g({}).disponivel).toBe(true);
     expect(g({ nfeDisponivel: false }).bloqueio).toMatch(/NF-e não habilitada/);
   });
-  it("as 4 telas fiscais externas (40-43) só ficam disponíveis para administrador", () => {
+  it("as telas fiscais externas 40, 42 e 43 só ficam disponíveis para administrador", () => {
     const g = (extra) => catalogoFuncoes({ a: acoes(), e: estado(extra) });
-    for (const codigo of ["40", "41", "42", "43"]) {
+    for (const codigo of ["40", "42", "43"]) {
       expect(g({}).find((x) => x.codigo === codigo).disponivel, `código ${codigo} com souAdmin:true`).toBe(true);
       const bloqueado = g({ souAdmin: false }).find((x) => x.codigo === codigo);
       expect(bloqueado.disponivel, `código ${codigo} com souAdmin:false`).toBe(false);
@@ -84,6 +84,13 @@ describe("catálogo de funções", () => {
     }
     // NF-e desligada continua bloqueando o código 43 mesmo sendo administrador.
     expect(g({ souAdmin: true, nfeDisponivel: false }).find((x) => x.codigo === "43").bloqueio).toMatch(/NF-e não habilitada/);
+  });
+  it("41 Cancelar NFC-e também fica disponível para o caixa (janela no PDV com PIN do supervisor, migration 304)", () => {
+    const g = (extra) => catalogoFuncoes({ a: acoes(), e: estado(extra) }).find((x) => x.codigo === "41");
+    expect(g({}).disponivel).toBe(true);
+    const caixa = g({ souAdmin: false });
+    expect(caixa.disponivel).toBe(true);
+    expect(caixa.descricao).toMatch(/PIN do supervisor/);
   });
   it("executar chama a ação real", () => {
     const a = acoes();

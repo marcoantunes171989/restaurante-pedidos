@@ -2,6 +2,7 @@
 //  Eventos pedidos pela tela (Etapa E6): cancelar, cancelar por
 //  substituição (NFC-e) e carta de correção (NF-e). Permissão: gestão da
 //  loja (app_fiscal_pode_configurar). Registro via migration 178.
+//  Caixa (migration 304): só cancelar NFC-e normal, com PIN do supervisor conferido no banco.
 // ════════════════════════════════════════════════════════════
 
 import { Buffer } from "node:buffer";
@@ -22,6 +23,7 @@ const MENSAGENS = {
   CERTIFICADO_ILEGIVEL: "Não foi possível abrir o certificado guardado. Envie o certificado de novo.",
   UF_NAO_SUPORTADA: "O estado da loja ainda não está configurado no emissor.",
   PRAZO_EXPIRADO: "O prazo legal para cancelar esta NFC-e já passou.",
+  PIN_INVALIDO: "PIN do supervisor incorreto.",
 };
 const falha = (code, extra = {}) => ({ ok: false, code, erro: MENSAGENS[code] || "Não foi possível concluir.", ...extra });
 
@@ -30,7 +32,17 @@ export async function processarEvento(body, deps) {
   const tpEvento = TIPO[acao];
   const doc = await deps.documento(String(body.documentoId || ""));
   if (!doc) return falha("NAO_ENCONTRADO");
-  if (!(await deps.podeConfigurar(doc.loja_id))) return falha("FORBIDDEN");
+  // Admin da loja: tudo. Caixa (migration 304, decisão do usuário em 07/12/2026): SÓ o cancelamento normal de NFC-e, com o PIN do
+  // supervisor / fiscal de caixa conferido no banco (app_caixa_conferir_supervisor) — nunca substituição, CC-e, NF-e ou contingência.
+  let autorizadoPor = null;
+  if (!(await deps.podeConfigurar(doc.loja_id))) {
+    const pin = String(body.pinSupervisor || "");
+    const soCancelarNfce = acao === "cancelar" && Number(doc.modelo) === 65 && !doc.contingencia_documento_id && Number(doc.tp_emis || 1) === 1;
+    if (!pin || !soCancelarNfce || typeof deps.conferirSupervisorCaixa !== "function") return falha("FORBIDDEN");
+    const r = await deps.conferirSupervisorCaixa(doc.loja_id, pin).catch(() => null);
+    if (!r?.ok) return falha(r?.code === "INVALID_PIN" || r?.code === "INVALID_INPUT" ? "PIN_INVALIDO" : "FORBIDDEN");
+    autorizadoPor = r.autorizador || { nome: "supervisor" };
+  }
   if (doc.status !== "autorizado" || !doc.protocolo || !doc.chave) return falha("STATUS_NAO_PERMITE");
   if (acao === "substituir" && Number(doc.modelo) !== 65) return falha("SO_NFCE");
   if (acao === "cce" && Number(doc.modelo) !== 55) return falha("SO_NFE");
@@ -50,6 +62,9 @@ export async function processarEvento(body, deps) {
       if (!j.dentro) {
         return falha("PRAZO_EXPIRADO", { prazoMin: j.prazoMin, erro: `O prazo legal para cancelar a NFC-e é de ${j.prazoMin} minutos da autorização e já passou (limite: ${j.limite.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}). Fora do prazo, só por pedido de regularização ao fisco do estado (em SP: Posto Fiscal, via SIPET).` });
       }
+    } else if (autorizadoPor) {
+      // Caixa: sem a hora da autorização não há como provar o prazo — não envia (o administrador ainda pode cancelar pela tela dele).
+      return falha("PRAZO_EXPIRADO");
     }
   }
 
@@ -85,5 +100,8 @@ export async function processarEvento(body, deps) {
     documentoId: doc.id, tpEvento, nSeq, status: r.situacao, cStat: r.cStat ?? null, xMotivo: r.xMotivo ?? null,
     protocolo: r.nProt ?? null, xml: r.situacao === "registrado" ? r.procEvento : null,
   });
-  return { ok: r.situacao === "registrado", situacao: r.situacao, cStat: r.cStat ?? null, xMotivo: r.xMotivo ?? null, protocolo: r.nProt ?? null, nSeq };
+  return {
+    ok: r.situacao === "registrado", situacao: r.situacao, cStat: r.cStat ?? null, xMotivo: r.xMotivo ?? null, protocolo: r.nProt ?? null, nSeq,
+    ...(autorizadoPor ? { autorizadoPor: { id: autorizadoPor.id ?? null, nome: autorizadoPor.nome || "supervisor" } } : {}),
+  };
 }

@@ -16,6 +16,7 @@
 //
 //  Permissões conferidas no banco com o TOKEN DO USUÁRIO:
 //   status, cancelar, substituir, cce → app_fiscal_pode_configurar (admin da loja / super)
+//   cancelar NFC-e normal também pelo CAIXA com { pinSupervisor } → app_caixa_conferir_supervisor (migration 304)
 //   emitir, contingencia, transmitir_contingencia, pendentes_contingencia →
 //     app_pode_receber_pagamento (caixa da loja / super)
 //   enviar_email_xml → app_fiscal_xml_lote (mesma permissão da tela XMLs fiscais)
@@ -178,6 +179,10 @@ export function criarDeps(token) {
   return {
     podeConfigurar: async (lojaId) => { try { return (await rpc("app_fiscal_pode_configurar", { p_loja_id: lojaId }, token)) === true; } catch { return false; } },
     podeEmitir: async (lojaId) => { try { return (await rpc("app_pode_receber_pagamento", { p_loja_id: lojaId }, token)) === true; } catch { return false; } },
+    // Caixa cancelando NFC-e com PIN do supervisor (migration 304): conferido com o TOKEN DO USUÁRIO (precisa ser caixa da loja).
+    conferirSupervisorCaixa: async (lojaId, pin) => {
+      try { return (await rpc("app_caixa_conferir_supervisor", { p_loja_id: Number(lojaId), p_pin: String(pin) }, token)) || { ok: false }; } catch { return { ok: false, code: "FORBIDDEN" }; }
+    },
     ufDaLoja: async (lojaId) => (await lojaServidor(lojaId))?.emitente?.uf || "",
     segredoCertificado: async (lojaId) => {
       const r = await doServidor("app_fiscal_credencial_segredo", { p_loja_id: lojaId, p_tipo: "certificado_a1", p_ambiente: null });

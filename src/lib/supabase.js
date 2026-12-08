@@ -3575,6 +3575,28 @@ export async function atualizarStatusPedido(id, status, motivoCancelamento = nul
   })
 }
 
+/**
+ * Migration 304 — o caixa cancela a conta inteira com o PIN do supervisor / fiscal de caixa,
+ * conferido NO SERVIDOR (tudo ou nada). Erros do banco vêm como na RPC (ex.: 'pin_supervisor_invalido').
+ * Banco sem a 304: lança erro com code 'RPC_AUSENTE' (quem chama volta ao caminho antigo).
+ * @returns {Promise<{ ok: true, cancelados: number, autorizador: { id, nome } }>}
+ */
+export async function cancelarContaCaixaComPin(pedidoIds, motivo, pin) {
+  return pedidosRealtimeGuard.executarMutacao(async () => {
+    const { data, error } = await supabase.rpc('app_caixa_cancelar_conta', {
+      p_pedido_ids: pedidoIds,
+      p_motivo: motivo,
+      p_pin: String(pin ?? ''),
+    })
+    if (error) {
+      const ausente = /could not find the function|does not exist/i.test(String(error.message)) || ['42883', 'PGRST202'].includes(String(error.code))
+      if (ausente) throw Object.assign(new Error('app_caixa_cancelar_conta ausente'), { code: 'RPC_AUSENTE' })
+      throw error
+    }
+    return data
+  })
+}
+
 // Migration 132 (revisão R0H-C5C5): não envia mais o objeto setor_status
 // inteiro — só o setor concluído + a lista de setores presentes no pedido.
 // O merge e o cálculo de "todosProntos"/novo status são feitos no SERVIDOR.

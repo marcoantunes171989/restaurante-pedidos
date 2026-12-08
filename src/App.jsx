@@ -19,7 +19,7 @@ import {
   fetchUsuarios,  inserirUsuario,  atualizarUsuario,  atualizarUsuariosPorLoja,  escutarUsuarios,
   fetchAcessos,   inserirAcesso,   atualizarAcesso,   escutarAcessos,
   fetchPedidos,   inserirPedido,   escutarPedidos,
-  atualizarStatusPedido, marcarSetorProntoPedido, atualizarItensPedido,
+  atualizarStatusPedido, cancelarContaCaixaComPin, marcarSetorProntoPedido, atualizarItensPedido,
   atualizarClientePedido, transferirMesaPedido, solicitarContaMesa, marcarPagoPedido,
   fetchFormasPagamento, inserirFormaPagamento, atualizarFormaPagamento, escutarFormasPagamento,
   fetchCategorias, inserirCategoria, atualizarCategoria, excluirCategoria, escutarCategorias,
@@ -2583,10 +2583,35 @@ export default function RestaurantePedidoApp() {
   // mandava "usar o cancelamento da conta", que não existia). O PIN do supervisor é pedido antes,
   // no caixa (mesmo jeito do cancelar item). Usa a mesma função do servidor da cozinha
   // (app_pedido_atualizar_status), que decide quem pode: acesso cozinha/tablet ou administrador.
+  // Migration 304 (07/12/2026): com o PIN, vai por app_caixa_cancelar_conta — o SERVIDOR confere o PIN do
+  // supervisor/fiscal de caixa e cancela tudo ou nada; assim o usuário só "caixa" também cancela. Banco sem
+  // a 304 (PROD antes do Atualizar Produção): volta ao caminho antigo, pedido a pedido.
   // Devolve { ok } ou { ok:false, erro } — quem chama mostra a mensagem.
-  async function cancelarContaCaixa(pedidoIds, motivo) {
+  async function cancelarContaCaixa(pedidoIds, motivo, { pin = "", autorizadoPor = "" } = {}) {
     const ids = [...new Set((pedidoIds || []).filter(Boolean))];
     if (!ids.length) return { ok: false, erro: "Nenhum pedido em aberto nesta conta." };
+    const gravado = (nome) => (nome ? `${motivo} — autorizado por ${nome}` : motivo);
+    if (pin && dbReady) {
+      try {
+        const r = await cancelarContaCaixaComPin(ids, motivo, pin);
+        const motivoFinal = gravado(r?.autorizador?.nome || autorizadoPor || "supervisor");
+        setOrders((cur) => cur.map((o) => ids.includes(o.id) ? { ...o, status: "cancelled", cancelReason: motivoFinal } : o));
+        return { ok: true, cancelados: Number(r?.cancelados) || ids.length, autorizador: r?.autorizador || null };
+      } catch (err) {
+        if (err?.code !== "RPC_AUSENTE") {
+          console.error("Erro ao cancelar conta no caixa:", err);
+          const texto = String(err?.message || "");
+          const erro = texto.includes("pin_supervisor_invalido") ? "PIN incorreto."
+            : texto.includes("forbidden") ? "Seu usuário não pode cancelar contas desta loja."
+              : texto.includes("transicao_status_invalida") ? "Esta conta tem pedido já entregue/fechado e não pode ser cancelada."
+                : texto.includes("pedido_pago_nao_pode_ser_cancelado") ? "Esta conta já tem pagamento registrado e não pode ser cancelada."
+                  : texto.includes("write_fence") || texto.includes("maintenance") ? "Sistema em manutenção. Tente de novo em alguns minutos."
+                    : "Não foi possível cancelar a conta.";
+          return { ok: false, erro };
+        }
+      }
+    }
+    motivo = gravado(autorizadoPor);
     const cancelados = [];
     for (const oid of ids) {
       try {
