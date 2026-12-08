@@ -1,6 +1,6 @@
 /**
- * Fonte única de verdade da navegação do módulo Relatórios (7 telas: Visão
- * geral + 6 subseções). A rota raiz representa a Visão geral — não existe
+ * Fonte única de verdade da navegação do módulo Relatórios (8 telas: Visão
+ * geral + 7 subseções). A rota raiz representa a Visão geral — não existe
  * /admin/relatorios/geral. Nenhuma outra função do app pode gerar
  * /admin/relatorios/<valor-livre>; somente os slugs desta allowlist são
  * válidos.
@@ -12,6 +12,7 @@
 const ENTRADAS_RELATORIOS = [
   { id: "geral", slug: null, path: "/admin/relatorios" },
   { id: "vendas", slug: "vendas", path: "/admin/relatorios/vendas" },
+  { id: "canais", slug: "controle-por-canal", path: "/admin/relatorios/controle-por-canal" },
   { id: "cupom", slug: "cupom-mesa-comanda", path: "/admin/relatorios/cupom-mesa-comanda" },
   { id: "estoque", slug: "estoque", path: "/admin/relatorios/estoque" },
   { id: "clientes", slug: "clientes", path: "/admin/relatorios/clientes" },
@@ -24,7 +25,7 @@ export const RELATORIOS_NAV = Object.freeze(
   Object.fromEntries(ENTRADAS_RELATORIOS.map((entrada) => [entrada.id, Object.freeze({ ...entrada })])),
 );
 
-/** Lista estável dos 7 ids internos, na ordem canônica das telas. */
+/** Lista estável dos 8 ids internos, na ordem canônica das telas. */
 export const RELATORIOS_IDS = Object.freeze(ENTRADAS_RELATORIOS.map((entrada) => entrada.id));
 
 const ID_POR_SLUG = new Map(
@@ -54,7 +55,7 @@ export function idRelatorioPorPath(path) {
   return entrada ? entrada.id : null;
 }
 
-/** true somente para um dos 7 ids internos reconhecidos. */
+/** true somente para um dos 8 ids internos reconhecidos. */
 export function ehIdRelatorioValido(id) {
   return Object.prototype.hasOwnProperty.call(RELATORIOS_NAV, id);
 }

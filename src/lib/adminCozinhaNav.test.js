@@ -176,8 +176,11 @@ describe("REL-02D — regra única de acesso da Cozinha", () => {
     expect(ADMIN_VISAO_GERAL_ITENS.map((i) => i.id)).toEqual(["dashboard", "copiloto", "relatorios"]);
     expect(ADMIN_OPERACAO_ITENS.map((i) => i.id)).toEqual([
       "mesas", "comandas-gestao", "comandas", "chamados", "kitchen",
-      "setores", "setor-impressoras", "impressoes", "operacaomobile", "acessosop",
+      "setores", "setor-impressoras", "impressoes",
     ]);
+    // Operação Mobile e Acessos Operacionais saíram do menu (o app do celular continua em /operacional).
+    expect(ADMIN_OPERACAO_ITENS.map((i) => i.id)).not.toContain("operacaomobile");
+    expect(ADMIN_OPERACAO_ITENS.map((i) => i.id)).not.toContain("acessosop");
     expect(ADMIN_GESTAO_ITENS.map((i) => i.id)).toEqual([
       "products", "categorias", "promocoes",
       "cupons", "crm", "fidelidade", "cardapioqr", "cardapioext", "entregadores",

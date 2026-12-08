@@ -3874,6 +3874,7 @@ function dbParaPedido(r) {
     pagamentoMomento: r.pagamento_momento ?? null, // quando pagar (na entrega/retirada/local)
     pagamentoTrocoPara: r.pagamento_troco_para ?? null, // valor p/ troco em dinheiro (migration 071)
     // Despacho da entrega (migration 289): entregador, hora em que saiu e código de 4 dígitos.
+    entregadorId:     r.entregador_id ?? null,
     entregadorNome:   r.entregador_nome ?? null,
     saiuEntregaEmISO: r.saiu_entrega_em ?? null,
     entregueClienteEmISO: r.entregue_cliente_em ?? null, // entregador confirmou com o código (migration 292)

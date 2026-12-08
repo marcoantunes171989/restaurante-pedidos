@@ -12,12 +12,12 @@ import {
 } from "./relatoriosNav.js";
 
 describe("MICROGATE 02 — relatoriosNav: contrato puro de navegação", () => {
-  it("1. existem exatamente 7 ids internos", () => {
+  it("1. existem exatamente 8 ids internos", () => {
     expect(RELATORIOS_IDS).toEqual([
-      "geral", "vendas", "cupom", "estoque", "clientes", "permanencia", "satisfacao",
+      "geral", "vendas", "canais", "cupom", "estoque", "clientes", "permanencia", "satisfacao",
     ]);
-    expect(RELATORIOS_IDS).toHaveLength(7);
-    expect(Object.keys(RELATORIOS_NAV)).toHaveLength(7);
+    expect(RELATORIOS_IDS).toHaveLength(8);
+    expect(Object.keys(RELATORIOS_NAV)).toHaveLength(8);
   });
 
   it("2. geral aponta para /admin/relatorios", () => {
@@ -92,14 +92,14 @@ describe("MICROGATE 02 — relatoriosNav: contrato puro de navegação", () => {
     expect(RELATORIOS_NAV.vendas.path).toBe("/admin/relatorios/vendas");
   });
 
-  it("allowlist de slugs contém exatamente os 6 slugs de subseção esperados", () => {
+  it("allowlist de slugs contém exatamente os 7 slugs de subseção esperados", () => {
     expect(slugsRelatoriosPermitidos().sort()).toEqual(
-      ["clientes", "cupom-mesa-comanda", "estoque", "permanencia", "satisfacao", "vendas"].sort(),
+      ["clientes", "controle-por-canal", "cupom-mesa-comanda", "estoque", "permanencia", "satisfacao", "vendas"].sort(),
     );
-    expect(slugsRelatoriosPermitidos()).toHaveLength(6);
+    expect(slugsRelatoriosPermitidos()).toHaveLength(7);
   });
 
-  it("todas as 7 entradas possuem id e path canônico; 6 possuem slug e 1 (geral) não", () => {
+  it("todas as 8 entradas possuem id e path canônico; 7 possuem slug e 1 (geral) não", () => {
     for (const id of RELATORIOS_IDS) {
       const entrada = RELATORIOS_NAV[id];
       expect(entrada.id).toBe(id);

@@ -8,7 +8,7 @@ const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString("pt-BR", { hour: "
 const minutosEntre = (a, b) => (a && b ? Math.max(0, Math.round((new Date(b) - new Date(a)) / 60000)) : null);
 const totalDoPedido = (p) => (p.itens || []).reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.quantity) || 0), 0) + (Number(p.taxaEntrega) || 0);
 
-function CardEntrega({ pedido, onConfirmado }) {
+export function CardEntrega({ pedido, onConfirmado }) {
   const [codigo, setCodigo] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState(null);

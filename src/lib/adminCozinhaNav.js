@@ -24,8 +24,6 @@ export const ADMIN_OPERACAO_ITENS = [
   { id: "setores", label: "Setores de Produtos" },
   { id: "setor-impressoras", label: "Setor Impressoras" },
   { id: "impressoes", label: "Impressões Setores" },
-  { id: "operacaomobile", label: "Operação Mobile" },
-  { id: "acessosop", label: "Acessos Operacionais" },
 ];
 
 export const ADMIN_VISAO_GERAL_ITENS = [

@@ -71,10 +71,11 @@ describe("MICROGATE 03 — URL → relatorioSub (via classificarPathname + ehIdR
 });
 
 describe("MICROGATE 03 — relatorioSub → URL (via rotaDoEstado real, 5º argumento)", () => {
-  it("12/13/14. cobre os 7 ids e a raiz sempre volta para geral em id inválido", () => {
+  it("12/13/14. cobre os 8 ids e a raiz sempre volta para geral em id inválido", () => {
     const esperado = {
       geral: "/admin/relatorios",
       vendas: "/admin/relatorios/vendas",
+      canais: "/admin/relatorios/controle-por-canal",
       cupom: "/admin/relatorios/cupom-mesa-comanda",
       estoque: "/admin/relatorios/estoque",
       clientes: "/admin/relatorios/clientes",
@@ -200,18 +201,19 @@ describe("MICROGATE 03 — wiring estrutural em App.jsx (sentinela sobre o texto
 // contrato de ids/slugs/paths dentro do teste.
 // ============================================================
 describe("MICROGATE 04 — submenu lateral de Relatórios", () => {
-  it("1/3. o submenu possui exatamente 7 subitens, sem ids duplicados (derivados de RELATORIOS_IDS)", () => {
-    expect(RELATORIOS_IDS.length).toBe(7);
-    expect(new Set(RELATORIOS_IDS).size).toBe(7);
+  it("1/3. o submenu possui exatamente 8 subitens, sem ids duplicados (derivados de RELATORIOS_IDS)", () => {
+    expect(RELATORIOS_IDS.length).toBe(8);
+    expect(new Set(RELATORIOS_IDS).size).toBe(8);
     expect(appSource).toContain(
       "RELATORIOS_IDS.map((id) => Object.freeze({ id, label: RELATORIOS_SUBMENU_LABELS[id] }))",
     );
   });
 
-  it("2/4-10. labels visuais corretos para cada um dos 7 ids (geral/vendas/cupom/estoque/clientes/permanencia/satisfacao)", () => {
+  it("2/4-10. labels visuais corretos para cada um dos 8 ids (geral/vendas/cupom/estoque/clientes/permanencia/satisfacao)", () => {
     const esperado = {
       geral: "Visão geral",
       vendas: "Vendas",
+      canais: "Canais",
       cupom: "Cupom / Mesa / Comanda",
       estoque: "Estoque",
       clientes: "Clientes",

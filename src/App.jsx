@@ -218,6 +218,7 @@ const LandingAnalyticsAdmin = React.lazy(() => import("./pages/admin/LandingAnal
 const AtendimentoWhatsAppAdmin = React.lazy(() => import("./pages/admin/AtendimentoWhatsAppAdmin"));
 const DashboardGerencial = React.lazy(() => import("./pages/admin/DashboardGerencial"));
 const RelatorioVisaoGeral = React.lazy(() => import("./pages/admin/relatorios/RelatorioVisaoGeral.jsx"));
+const RelatorioControleCanais = React.lazy(() => import("./pages/admin/relatorios/RelatorioControleCanais.jsx"));
 const RelatorioVendas = React.lazy(() => import("./pages/admin/relatorios/RelatorioVendas.jsx"));
 const HistoricoVendas = React.lazy(() => import("./pages/admin/relatorios/HistoricoVendas.jsx"));
 const PontosUsadosVencidos = React.lazy(() => import("./pages/admin/fidelidade/PontosUsadosVencidos.jsx"));
@@ -248,6 +249,7 @@ const GeradorComandas = preguicoso(() => import("./components/QRComandas").then(
 const RELATORIOS_SUBMENU_LABELS = {
   geral: "Visão geral",
   vendas: "Vendas",
+  canais: "Canais",
   cupom: "Cupom / Mesa / Comanda",
   estoque: "Estoque",
   clientes: "Clientes",
@@ -9832,8 +9834,9 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
       { id: "setores", icon: <IconCategorias />, label: "Setores de Produtos" },
       { id: "setor-impressoras", icon: <IconImpressora />, label: "Setor Impressoras" },
       { id: "impressoes", icon: <IconImpressora />, label: "Impressões Setores" },
-      { id: "operacaomobile", icon: <IconQr />, label: "Operação Mobile" },
-      { id: "acessosop", icon: <IconPermissoes />, label: "Acessos Operacionais" },
+      // "Operação Mobile" e "Acessos Operacionais" saíram do menu (duplicavam o PDV e
+      // ficaram sem uso). As rotas continuam: /operacional segue sendo o app do
+      // celular (garçom, entregador, op_managed) e os acessos op_* não mudam.
     ]},
     { grupo: "Gestão", itens: [
       { id: "products", icon: <IconProdutos />, label: "Produtos" },
@@ -10245,7 +10248,7 @@ function AdminView({ fiscalVendaPdv = null, currentUser = null, products, catego
                 </main>
               )
           )}
-          {ativo === "entregadores" && (precisaEmpresa ? avisoEmpresa : <EntregadoresAdmin lojaInfo={lojaInfo} usuarios={filtraLoja(users)} definirAcessos={definirAcessos} />)}
+          {ativo === "entregadores" && (precisaEmpresa ? avisoEmpresa : <EntregadoresAdmin lojaInfo={lojaInfo} orders={orders} usuarios={filtraLoja(users)} definirAcessos={definirAcessos} />)}
           {ativo === "cardapioext" && (precisaEmpresa ? avisoEmpresa : <CardapioExternoAdmin lojaInfo={lojaInfo} editarLoja={editarLoja} emitenteFiscalApi={emitenteFiscalApi} salvarConfigExterno={salvarConfigExterno} mesas={mesas} />)}
           {ativo === "minhaempresa" && (
             <MinhaEmpresa
@@ -11610,6 +11613,7 @@ const ROTULOS_PERIODO = { hoje: "Hoje", ontem: "Ontem", "7": "Últimos 7 dias", 
 const DESCRICAO_RELATORIO = {
   geral: "Resultado do período: quanto, quando e por onde você vende.",
   vendas: "Produtos, categorias e combinações que mais faturam.",
+  canais: "Quanto cada canal representa nos pedidos, com o período anterior.",
   cupom: "Cada venda paga: valores, tempos e itens.",
   estoque: "Situação, reposição e dinheiro parado em estoque.",
   clientes: "Quem compra, com que frequência e quem procurar.",
@@ -11689,6 +11693,7 @@ function RelatoriosAdmin({ orders, products, lojaInfo, pesquisas = [], irParaMes
             <>
               <RelatorioVisaoGeral {...comum} irParaMesas={irParaMesas} irParaVendas={() => onAbaChange("vendas")} />
               <nav aria-label="Outros relatórios" className="grid gap-2 min-[400px]:grid-cols-2 lg:grid-cols-3">
+                <AtalhoRelatorio icone={Store} titulo="Canais" texto="Entrega, WhatsApp, balcão, mesa…" onClick={() => onAbaChange("canais")} />
                 <AtalhoRelatorio icone={ShoppingBag} titulo="Vendas" texto="Produtos e curva ABC" onClick={() => onAbaChange("vendas")} />
                 <AtalhoRelatorio icone={Receipt} titulo="Cupom / Mesa / Comanda" texto="Venda a venda" onClick={() => onAbaChange("cupom")} />
                 <AtalhoRelatorio icone={Package} titulo="Estoque" texto="Reposição e cobertura" onClick={() => onAbaChange("estoque")} />
@@ -11706,6 +11711,7 @@ function RelatoriosAdmin({ orders, products, lojaInfo, pesquisas = [], irParaMes
                 : <HistoricoVendas key={lojaInfo?.id ?? "todas"} supabase={supabase} lojaId={lojaInfo?.id ?? null} periodo={periodo} ini={ini} fim={fim} />}
             </>
           )}
+          {aba === "canais" && <RelatorioControleCanais orders={orders} filtrados={filtrados} periodo={periodo} ini={ini} fim={fim} lojaInfo={lojaInfo} rotuloPeriodo={rotuloPeriodo} />}
           {aba === "cupom" && <RelatorioCupom pedidos={filtrados} products={products} lojaInfo={lojaInfo} periodo={periodo} ini={ini} fim={fim} currentUser={currentUser} />}
           {aba === "estoque" && (
             <>

@@ -52,13 +52,6 @@ export async function confirmarEntrega(pedidoId, codigo) {
   return { ok: data?.ok === true, codigo: String(data?.codigo || ""), tentativasRestantes: data?.tentativasRestantes ?? null };
 }
 
-/** Tempo médio de entrega nos últimos N dias, no geral e por entregador (migration 295). */
-export async function relatorioEntregas(lojaId, dias) {
-  const { data, error } = await supabase.rpc("app_relatorio_entregas", { p_loja_id: lojaId ?? null, p_dias: dias });
-  if (error) throw error;
-  const r = data || {};
-  return { dias: r.dias ?? dias, resumo: r.resumo || {}, porEntregador: Array.isArray(r.porEntregador) ? r.porEntregador : [] };
-}
 
 /** Minutos em texto curto: 42 → "42 min", 135 → "2h15". */
 export function formatarMinutos(min) {
