@@ -3,8 +3,8 @@ import { Scale, Settings } from "lucide-react";
 import { formatCurrency, produtoPorPeso } from "./pdvHelpers";
 import { MOTIVOS_PESO, VELOCIDADES_TOLEDO, calcularPrato, formatarKg, interpretarRespostaToledo } from "../../lib/balanca/protocoloToledo";
 import {
-  abrirTransporte, definirPesoSimulado, escolherPortaWebSerial, lerConfigBalanca, lerPesoEstavel, pedidosAoEmulador,
-  salvarConfigBalanca, simulacaoPermitida, webSerialDisponivel,
+  MENSAGENS_PORTA, abrirTransporte, definirPesoSimulado, descreverPorta, escolherPortaWebSerial, lerConfigBalanca, lerPesoEstavel,
+  pedidosAoEmulador, portaAutorizadaWebSerial, salvarConfigBalanca, simulacaoPermitida, webSerialDisponivel,
 } from "../../lib/balanca/conexaoBalanca";
 import {
   INTERVALO_LEITURA_MS, avancarPesagem, estadoInicialPesagem, marcarBalancaVazia, marcarPratoLancado,
@@ -39,6 +39,8 @@ const CONEXOES = [
 const kgParaTexto = (kg) => (Number(kg) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const textoParaKg = (t) => Math.max(0, Number(String(t || "").replace(/\./g, "").replace(",", ".")) || 0);
 const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
+// Controles desta janela: azul petróleo (#012E46) com branco — sem acento laranja.
+const focoPetroleo = "outline-none focus-visible:!border-[#012E46] focus-visible:ring-2 focus-visible:ring-[#012E46]/20";
 const precoDe = (p) => (p ? (p.precoPromocional != null ? Number(p.precoPromocional) : Number(p.price) || 0) : 0);
 
 // produtoFixo: o operador já clicou num produto por peso (Nova venda / Adicionar item) — pesa esse.
@@ -62,6 +64,10 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
   // Modo manual: leitura única.
   const [leitura, setLeitura] = useState({ estado: "parado" }); // parado | lendo | ok | erro
   const [simulado, setSimulado] = useState("0,942");
+  // Web Serial: porta já autorizada neste computador ({ descricao, reaproveitada }) e se está escolhendo agora.
+  const [portaWeb, setPortaWeb] = useState(null);
+  const [escolhendoPorta, setEscolhendoPorta] = useState(false);
+  const serialOk = webSerialDisponivel();
   const leituraAtual = useRef(0);
   const podeSimular = simulacaoPermitida();
   const ehSimulada = config.conexao === "simulada" && podeSimular;
@@ -69,6 +75,31 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
   // Balança simulada começa vazia: o "cliente" põe o prato depois (botão Colocar prato).
   // (A balança simulada guarda o que está "em cima" entre uma pesagem e outra, como a real:
   //  o prato lançado continua lá até o testador clicar em "Tirar prato".)
+
+  // Porta já autorizada antes (getPorts): mostra qual é, sem abrir a janelinha do navegador.
+  useEffect(() => {
+    if (config.conexao !== "webserial" || !serialOk) return undefined;
+    let vivo = true;
+    portaAutorizadaWebSerial().then((port) => { if (vivo) setPortaWeb(port ? { descricao: descreverPorta(port), reaproveitada: true } : null); });
+    return () => { vivo = false; };
+  }, [config.conexao, serialOk]);
+
+  async function escolherPorta(trocar = false) {
+    setEscolhendoPorta(true);
+    setLeitura({ estado: "parado" });
+    try {
+      const r = await escolherPortaWebSerial({ trocar, velocidade: config.velocidade });
+      setPortaWeb({ descricao: r.descricao, reaproveitada: r.reaproveitada });
+      setLeitura({
+        estado: "parado",
+        aviso: r.reaproveitada ? `Porta já autorizada neste computador (${r.descricao}) — pronta para usar.` : `Porta escolhida: ${r.descricao}.`,
+      });
+    } catch (err) {
+      setLeitura({ estado: "erro", codigo: err.codigo, mensagem: err.message });
+    } finally {
+      setEscolhendoPorta(false);
+    }
+  }
 
   const lancarPrato = useCallback(async (prato) => {
     if (!produto || !prato) return;
@@ -98,7 +129,13 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
       let estado = estadoInicialPesagem();
       while (vivo) {
         let resposta;
-        try { resposta = await transporte.pedirPeso(); } catch { resposta = ""; }
+        try {
+          resposta = await transporte.pedirPeso();
+        } catch (err) {
+          // Cabo solto / porta presa: mostra a explicação em vez de "a balança não respondeu".
+          if (err?.codigo && MENSAGENS_PORTA[err.codigo]) { if (vivo) setErroConexao(err.message); break; }
+          resposta = "";
+        }
         if (!vivo) break;
         estado = avancarPesagem(estado, interpretarRespostaToledo(resposta), { taraKg: config.taraKg, precoKg });
         if (estado.fase === "aguardando") marcarBalancaVazia();
@@ -206,7 +243,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
     if (minha === leituraAtual.current) setLeitura({ estado: "erro", mensagem: MOTIVOS_PESO[r.motivo] });
   }
 
-  const caixaInput = "min-h-11 w-full rounded-xl border-2 border-[var(--pp-border)] bg-white px-3 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)]";
+  const caixaInput = "min-h-11 w-full rounded-xl border-2 border-[var(--pp-border)] bg-white px-3 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[#012E46]/20";
   const rotulo = "mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
   const botaoSim = "h-9 rounded-lg border border-[var(--pp-border)] bg-white px-2 text-[11px] font-semibold text-[var(--pp-text-body)]";
 
@@ -253,7 +290,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
       >
         <div className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)] px-4 py-3 sm:px-5">
           <div className="flex min-w-0 items-center gap-2">
-            <Scale size={20} aria-hidden="true" className="shrink-0 text-[var(--pp-laranja)]" />
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#012E46] text-white" aria-hidden="true" data-testid="icone-balanca"><Scale size={17} /></span>
             <h2 className="truncate text-lg font-semibold text-[var(--pp-text)]">{tela === "config" ? "Configurar balança" : etapa === "produto" ? "Qual produto?" : "Pesar prato"}</h2>
             <kbd className="rounded-md bg-[var(--pp-primary-text)] px-2 py-0.5 text-[11px] font-semibold text-white">Ctrl B</kbd>
           </div>
@@ -261,7 +298,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
             type="button"
             onClick={() => { if (tela === "pesar") { setTela("config"); setLeitura({ estado: "parado" }); } else irParaPesagem(); }}
             disabled={tela === "config" && !config.ativa}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--pp-border)] px-2.5 text-[12px] font-semibold text-[var(--pp-text-body)] disabled:opacity-40"
+            className={`inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--pp-border)] px-2.5 text-[12px] font-semibold text-[var(--pp-text-body)] disabled:opacity-40 ${focoPetroleo}`}
           >
             {tela === "pesar" ? <><Settings size={14} aria-hidden="true" /> Configurar</> : <><Scale size={14} aria-hidden="true" /> Voltar a pesar</>}
           </button>
@@ -304,7 +341,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
               </p>
               {produtosPeso.slice(0, 9).map((p, i) => (
                 <button key={p.id} type="button" onClick={() => escolherProduto(p)}
-                  className={`flex min-h-12 w-full items-center gap-3 rounded-xl border-2 px-3 text-left transition ${String(p.id) === String(produto?.id) ? "border-[#F38525] bg-[#FFF4E5]" : "border-[var(--pp-border)] bg-white hover:border-[#F38525]"}`}>
+                  className={`flex min-h-12 w-full items-center gap-3 rounded-xl border-2 px-3 text-left transition ${String(p.id) === String(produto?.id) ? "border-[#012E46] bg-[#EEF4F7]" : "border-[var(--pp-border)] bg-white hover:border-[#012E46]"} ${focoPetroleo}`}>
                   <kbd className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--pp-primary-text)] text-sm font-semibold text-white">{i + 1}</kbd>
                   <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--pp-text)]">{p.name}</span>
                   <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(precoDe(p))}/kg</span>
@@ -337,14 +374,14 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
             <div className="space-y-3">
               <label className="flex items-center justify-between gap-3 rounded-xl border border-[var(--pp-border)] px-3 py-2.5">
                 <span className="text-[13px] font-semibold text-[var(--pp-text)]">Usar balança neste computador</span>
-                <input type="checkbox" checked={config.ativa} onChange={(e) => salvar({ ativa: e.target.checked })} className="h-5 w-5 accent-[#F38525]" data-testid="balanca-ativa" />
+                <input type="checkbox" checked={config.ativa} onChange={(e) => salvar({ ativa: e.target.checked })} className="h-5 w-5 accent-[#012E46]" data-testid="balanca-ativa" />
               </label>
               <label className="flex items-center justify-between gap-3 rounded-xl border border-[var(--pp-border)] px-3 py-2.5">
                 <span className="min-w-0">
                   <span className="block text-[13px] font-semibold text-[var(--pp-text)]">Lançar sozinho quando o peso parar</span>
                   <span className="block text-[11px] text-[var(--pp-text-muted)]">Desligado: o operador confere o peso e aperta Enter.</span>
                 </span>
-                <input type="checkbox" checked={auto} onChange={(e) => salvar({ autoLancar: e.target.checked })} className="h-5 w-5 shrink-0 accent-[#F38525]" data-testid="balanca-auto" />
+                <input type="checkbox" checked={auto} onChange={(e) => salvar({ autoLancar: e.target.checked })} className="h-5 w-5 shrink-0 accent-[#012E46]" data-testid="balanca-auto" />
               </label>
               <div>
                 <label className={rotulo} htmlFor="balanca-conexao">Como a balança se conecta</label>
@@ -360,10 +397,29 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
                 </div>
               )}
               {config.conexao === "webserial" && (
-                <button type="button" disabled={!webSerialDisponivel()} onClick={() => escolherPortaWebSerial().then(() => setLeitura({ estado: "parado", aviso: "Porta escolhida." })).catch((err) => setLeitura({ estado: "erro", mensagem: err.message }))}
-                  className="min-h-11 w-full rounded-xl border-2 border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text)] disabled:opacity-40">
-                  {webSerialDisponivel() ? "Escolher porta da balança" : "Este navegador não acessa a balança"}
-                </button>
+                <div className="space-y-1.5" data-testid="porta-webserial">
+                  {serialOk ? (
+                    <>
+                      <button type="button" disabled={escolhendoPorta} onClick={() => escolherPorta(false)} data-testid="escolher-porta"
+                        className={`min-h-11 w-full rounded-xl border-2 border-[var(--pp-border)] bg-white text-sm font-semibold text-[#012E46] disabled:opacity-50 ${focoPetroleo}`}>
+                        {escolhendoPorta ? "Conferindo a porta…" : portaWeb ? "Testar porta da balança" : "Escolher porta da balança"}
+                      </button>
+                      {portaWeb ? (
+                        <p className="flex flex-wrap items-center gap-x-2 text-[11px] text-[var(--pp-text-muted)]" data-testid="porta-autorizada">
+                          <span>Porta autorizada: <span className="font-semibold text-[var(--pp-text)]">{portaWeb.descricao}</span></span>
+                          <button type="button" disabled={escolhendoPorta} onClick={() => escolherPorta(true)} data-testid="trocar-porta"
+                            className="rounded font-semibold text-[#012E46] underline underline-offset-2 disabled:opacity-50">Trocar porta</button>
+                        </p>
+                      ) : (
+                        <p className="text-[11px] text-[var(--pp-text-muted)]">Ligue a balança no cabo COM/USB, clique no botão e escolha a porta na lista do navegador (só na primeira vez).</p>
+                      )}
+                    </>
+                  ) : (
+                    <p className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2.5 text-[12px] font-semibold text-[#012E46]" role="note" data-testid="webserial-indisponivel">
+                      {MENSAGENS_PORTA.WEBSERIAL_INDISPONIVEL}
+                    </p>
+                  )}
+                </div>
               )}
               {config.conexao !== "simulada" && (
                 <div>
@@ -377,13 +433,15 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
                 <label className={rotulo} htmlFor="balanca-tara">Peso do prato vazio (tara)</label>
                 <div className="flex gap-2">
                   <input id="balanca-tara" readOnly value={`${kgParaTexto(config.taraKg)} kg`} className={`${caixaInput} bg-[var(--pp-bg)]`} data-testid="tara-atual" />
-                  <button type="button" onClick={pesarTara} className="min-h-11 shrink-0 rounded-xl border-2 border-[var(--pp-border)] px-3 text-[12px] font-semibold text-[var(--pp-text)]">Pesar prato vazio</button>
+                  <button type="button" onClick={pesarTara} className={`min-h-11 shrink-0 rounded-xl border-2 border-[var(--pp-border)] bg-white px-3 text-[12px] font-semibold text-[var(--pp-text)] ${focoPetroleo}`}>Pesar prato vazio</button>
                   {config.taraKg > 0 && <button type="button" onClick={() => salvar({ taraKg: 0 })} className="min-h-11 shrink-0 rounded-xl border-2 border-[var(--pp-border)] px-3 text-[12px] font-semibold text-[var(--pp-text-muted)]">Zerar</button>}
                 </div>
                 <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">Ponha um prato vazio na balança e clique em "Pesar prato vazio". Esse peso é descontado de cada prato.</p>
               </div>
-              {leitura.estado === "erro" && <p className="text-[12px] font-semibold text-[var(--pp-danger)]" role="alert">{leitura.mensagem}</p>}
-              {leitura.estado === "parado" && leitura.aviso && <p className="text-[12px] font-semibold text-[#1F7A3D]">{leitura.aviso}</p>}
+              {leitura.estado === "erro" && (leitura.codigo === "NENHUMA_PORTA"
+                ? <p className="rounded-xl border border-[#F5DFA3] bg-[#FFFBEB] px-3 py-2 text-[12px] font-semibold text-[#012E46]" role="alert" data-testid="aviso-balanca">{leitura.mensagem}</p>
+                : <p className="rounded-xl border border-[#F5C2C0] bg-[#FEF3F2] px-3 py-2 text-[12px] font-semibold text-[var(--pp-danger)]" role="alert" data-testid="erro-balanca">{leitura.mensagem}</p>)}
+              {leitura.estado === "parado" && leitura.aviso && <p className="text-[12px] font-semibold text-[#1F7A3D]" data-testid="ok-balanca">{leitura.aviso}</p>}
             </div>
           )}
         </div>
@@ -391,7 +449,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
         <div className="flex gap-2 border-t border-[var(--pp-border)] px-4 py-3 sm:px-5">
           {tela === "config" ? (
             <button type="button" onClick={irParaPesagem} disabled={!config.ativa}
-              className="btn-laranja min-h-12 flex-1 rounded-xl text-sm font-semibold disabled:opacity-50">
+              className="min-h-12 flex-1 rounded-xl bg-[#012E46] text-sm font-semibold text-white outline-none transition-opacity hover:opacity-95 focus-visible:ring-2 focus-visible:ring-[#012E46]/30 focus-visible:ring-offset-2 disabled:opacity-50" data-testid="ir-para-pesagem">
               {config.ativa ? "Pronto, ir para a pesagem" : "Ligue a balança para continuar"}
             </button>
           ) : etapa === "produto" ? (
@@ -405,7 +463,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
                 {auto ? "Recomeçar" : "Pesar de novo"}
               </button>
               <button type="button" onClick={lancarAgora} disabled={!podeLancarAgora} data-testid="lancar-prato"
-                className="btn-laranja min-h-12 flex-[2] rounded-xl text-sm font-semibold disabled:opacity-50">
+                className="min-h-12 flex-[2] rounded-xl bg-[#012E46] text-sm font-semibold text-white outline-none transition-opacity hover:opacity-95 focus-visible:ring-2 focus-visible:ring-[#012E46]/30 focus-visible:ring-offset-2 disabled:opacity-50">
                 {envio === "lancando" || processando ? "Lançando…" : auto ? "Lançar agora (Enter)" : "Lançar na conta (Enter)"}
               </button>
             </>

@@ -53,6 +53,27 @@ de pagar.
 | Trava no banco | `supabase/migrations/302_item_por_peso_so_com_balanca.sql` |
 | Testes | `src/lib/balanca/*.test.js`, `src/pages/pdv/{PdvPesarPrato,produtoPorPesoSemPesar,itemPorPeso,contaPorComanda,PdvCancelarConta}.test.*`, `src/lib/supabase.migration302.test.js` |
 
+### Porta pelo navegador (Chrome/Edge — Web Serial)
+
+"Escolher porta da balança" nunca mostra o erro cru do navegador (ex.: *Failed to execute
+'requestPort' on 'Serial': No port selected by the user.*). `traduzirErroSerial` +
+`MENSAGENS_PORTA` em `conexaoBalanca.js`:
+
+| Situação | O que o operador vê |
+|---|---|
+| Fechou a janelinha sem escolher / nenhuma porta na lista (`NotFoundError`) | aviso amarelo "Nenhuma porta escolhida. Ligue a balança no cabo COM/USB…" |
+| Porta já autorizada antes (`navigator.serial.getPorts`) | reaproveitada sem janelinha; mostra "Porta autorizada: cabo USB-serial (VID:PID)" + "Trocar porta" (esquece a antiga) |
+| Porta presa por outro programa (`NetworkError` no `open`) | "…sendo usada por outro programa… Feche esse programa" |
+| Cabo solto durante a pesagem | "A balança foi desligada ou o cabo saiu…" |
+| Navegador sem Web Serial (Safari, iPhone, Firefox) | explica: Chrome/Edge no computador ou QZ Tray |
+| Bloqueado por permissão (`SecurityError`) | "O navegador bloqueou o acesso…" |
+
+Ao escolher, a porta é aberta e fechada para conferir que está livre. Teste e2e no navegador
+real: `npm run test:e2e:balanca` (Chromium com `navigator.serial` real → erro real do Chrome; porta
+COM virtual simulada; WebKit). Prints opcionais: `E2E_PRINTS=pasta`. Janela isolada no navegador:
+`npx vite --config e2e/balanca-app/vite.config.mjs`. Cores dessa janela: azul petróleo `#012E46`
+com branco (ícone, checkboxes, foco, botões do rodapé); o valor do prato segue em laranja (destaque).
+
 "Balança simulada (teste)" = o emulador da Prix no navegador; só aparece fora de
 `pedidoprime.com.br`/`www`. Testado em Chromium, Chrome, Edge e WebKit (computador e celular);
 Firefox não testado.

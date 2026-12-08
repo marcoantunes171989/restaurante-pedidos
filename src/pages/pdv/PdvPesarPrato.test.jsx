@@ -172,3 +172,74 @@ describe("Pesar prato no caixa", () => {
     expect(pedido.items[1]).toMatchObject({ name: "Sobremesa por kg", quantity: 0.2, price: 59.9 });
   }, 15000);
 });
+
+// ── Configurar balança pelo Chrome/Edge (porta COM pelo navegador) ──────────
+describe("Configurar balança — escolher a porta COM", () => {
+  const erroChrome = () => Object.assign(new Error("Failed to execute 'requestPort' on 'Serial': No port selected by the user."), { name: "NotFoundError" });
+  function porta({ ocupada = false } = {}) {
+    return {
+      readable: null, writable: null,
+      getInfo: () => ({ usbVendorId: 0x067b, usbProductId: 0x2303 }),
+      async open() { if (ocupada) throw Object.assign(new Error("Failed to open serial port."), { name: "NetworkError" }); this.readable = {}; this.writable = {}; },
+      async close() { this.readable = null; this.writable = null; },
+    };
+  }
+  function instalar({ autorizadas = [], escolha = null } = {}) {
+    const serial = {
+      requestPort: vi.fn(async () => { if (!escolha) throw erroChrome(); autorizadas.push(escolha); return escolha; }),
+      getPorts: vi.fn(async () => autorizadas),
+    };
+    Object.defineProperty(navigator, "serial", { value: serial, configurable: true });
+    return serial;
+  }
+  afterEach(() => { delete navigator.serial; });
+
+  async function abrirConfig() {
+    salvarConfigBalanca(1, { ativa: true, conexao: "webserial" });
+    el = document.createElement("div"); document.body.appendChild(el);
+    raiz = createRoot(el);
+    await act(async () => { raiz.render(<PdvPesarPrato products={PRODUTOS} lojaId={1} onFechar={() => {}} />); await esperar(10); });
+    // Com a balança ativa a janela abre na pesagem: vai para a configuração.
+    const config = [...el.querySelectorAll("button")].find((b) => /Configurar/.test(b.textContent));
+    await act(async () => { config.click(); await esperar(10); });
+  }
+
+  it("fechar a janelinha sem escolher a porta mostra aviso em português, sem o erro técnico", async () => {
+    instalar();
+    await abrirConfig();
+    await act(async () => { porTeste("escolher-porta").click(); await esperar(20); });
+    expect(porTeste("aviso-balanca").textContent).toBe("Nenhuma porta escolhida. Ligue a balança no cabo COM/USB do computador e escolha a porta na lista.");
+    expect(el.textContent).not.toMatch(/requestPort|No port selected/);
+  });
+
+  it("porta já autorizada aparece e é reaproveitada sem abrir a janelinha", async () => {
+    const serial = instalar({ autorizadas: [porta()] });
+    await abrirConfig();
+    expect(porTeste("porta-autorizada").textContent).toContain("cabo USB-serial (067B:2303)");
+    expect(porTeste("escolher-porta").textContent).toBe("Testar porta da balança");
+    await act(async () => { porTeste("escolher-porta").click(); await esperar(20); });
+    expect(serial.requestPort).not.toHaveBeenCalled();
+    expect(porTeste("ok-balanca").textContent).toMatch(/já autorizada/);
+  });
+
+  it("porta ocupada por outro programa", async () => {
+    instalar({ escolha: porta({ ocupada: true }) });
+    await abrirConfig();
+    await act(async () => { porTeste("escolher-porta").click(); await esperar(20); });
+    expect(porTeste("erro-balanca").textContent).toMatch(/outro programa/);
+  });
+
+  it("navegador sem acesso à porta explica Chrome/Edge ou QZ Tray", async () => {
+    await abrirConfig();
+    expect(porTeste("escolher-porta")).toBeNull();
+    expect(porTeste("webserial-indisponivel").textContent).toMatch(/Chrome.*Edge.*QZ Tray/);
+  });
+
+  it("controles da janela em azul petróleo (sem laranja)", async () => {
+    await abrirConfig();
+    expect(porTeste("balanca-ativa").className).toContain("accent-[#012E46]");
+    expect(porTeste("balanca-auto").className).toContain("accent-[#012E46]");
+    expect(porTeste("icone-balanca").className).toContain("bg-[#012E46]");
+    expect(porTeste("modal-pesar-prato").innerHTML).not.toMatch(/F38525|pp-laranja/i);
+  });
+});

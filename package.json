@@ -12,6 +12,7 @@
     "test:node": "node --test tests/scripts/preview-guard.test.mjs",
     "test:e2e": "node e2e/categorias.cjs",
     "test:e2e:versao": "node e2e/atualizacao-versao.mjs",
+    "test:e2e:balanca": "node e2e/balanca-porta.mjs",
     "preview": "vite preview",
     "dev:vpn-gateway": "node scripts/dev/vpn-gateway.mjs start",
     "dev:vpn-status": "node scripts/dev/vpn-gateway.mjs status",

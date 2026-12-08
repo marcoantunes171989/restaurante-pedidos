@@ -154,31 +154,130 @@ export function webSerialDisponivel() {
   return typeof navigator !== "undefined" && !!navigator.serial;
 }
 
-/** Abre a janelinha do navegador para o operador escolher a porta (precisa ser chamado por um clique). */
-export async function escolherPortaWebSerial() {
-  if (!webSerialDisponivel()) throw new Error("Este navegador não acessa a porta da balança. Use o Chrome ou o Edge, ou o QZ Tray.");
-  return navigator.serial.requestPort();
+// Mensagens que o operador entende — nunca o erro cru do navegador em inglês
+// (ex.: "Failed to execute 'requestPort' on 'Serial': No port selected by the user.").
+export const MENSAGENS_PORTA = {
+  WEBSERIAL_INDISPONIVEL:
+    "Este navegador não acessa a balança. No computador do caixa, use o Google Chrome ou o Microsoft Edge — ou escolha \"QZ Tray\" em \"Como a balança se conecta\". Celular, iPhone e iPad não leem a balança.",
+  NENHUMA_PORTA:
+    "Nenhuma porta escolhida. Ligue a balança no cabo COM/USB do computador e escolha a porta na lista.",
+  PORTA_BLOQUEADA:
+    "O navegador bloqueou o acesso à porta da balança. Permita o acesso (cadeado ao lado do endereço do site) ou use o QZ Tray.",
+  PORTA_OCUPADA:
+    "A porta da balança está sendo usada por outro programa (outro sistema de caixa, o programa da Toledo ou outra aba). Feche esse programa e tente de novo.",
+  PORTA_DESCONECTADA:
+    "A balança foi desligada ou o cabo saiu. Confira o cabo COM/USB e escolha a porta de novo.",
+  SEM_PORTA:
+    "Escolha a porta da balança nas configurações (botão \"Escolher porta da balança\").",
+};
+
+function erroPorta(codigo, causa) {
+  const e = new Error(MENSAGENS_PORTA[codigo]);
+  e.codigo = codigo;
+  if (causa) e.cause = causa;
+  return e;
+}
+
+/**
+ * Traduz um erro do Web Serial para uma mensagem clara em português.
+ * `etapa`: "escolher" (requestPort) ou "abrir" (port.open).
+ */
+export function traduzirErroSerial(err, etapa = "abrir") {
+  if (err?.codigo && MENSAGENS_PORTA[err.codigo]) return err;
+  const nome = err?.name || "";
+  const texto = String(err?.message || err || "");
+  if (nome === "NotFoundError" || /no port selected/i.test(texto)) return erroPorta("NENHUMA_PORTA", err);
+  if (nome === "SecurityError" || nome === "NotAllowedError") return erroPorta("PORTA_BLOQUEADA", err);
+  if (etapa === "abrir" && (nome === "NetworkError" || /failed to open|access denied|in use|busy/i.test(texto))) return erroPorta("PORTA_OCUPADA", err);
+  if (nome === "NetworkError" || /device has been lost|disconnected/i.test(texto)) return erroPorta("PORTA_DESCONECTADA", err);
+  const e = new Error("Não foi possível falar com a balança pela porta escolhida. Confira o cabo e a velocidade da porta e tente de novo.");
+  e.codigo = "PORTA_FALHOU";
+  e.cause = err;
+  return e;
+}
+
+/** Nome amigável de uma porta autorizada (o Web Serial não informa "COM3"). */
+export function descreverPorta(port) {
+  const info = port?.getInfo?.() || {};
+  if (info.usbVendorId != null) {
+    const hex = (n) => Number(n).toString(16).toUpperCase().padStart(4, "0");
+    return `cabo USB-serial (${hex(info.usbVendorId)}:${hex(info.usbProductId ?? 0)})`;
+  }
+  return "porta COM do computador";
+}
+
+const opcoesPorta = (velocidade) => ({ baudRate: Number(velocidade) || VELOCIDADE_PADRAO, dataBits: 8, stopBits: 1, parity: "none" });
+
+/** Confere se a porta abre (não está presa a outro programa) e a deixa fechada de novo. */
+async function testarPorta(port, velocidade) {
+  if (port.readable) return; // já aberta por esta aba
+  try {
+    await port.open(opcoesPorta(velocidade));
+  } catch (err) {
+    if (err?.name === "InvalidStateError") return; // já aberta (leitura em andamento nesta aba)
+    throw traduzirErroSerial(err, "abrir");
+  }
+  try { await port.close(); } catch { /* nada a fazer */ }
+}
+
+/**
+ * Escolhe a porta da balança no Chrome/Edge (precisa ser chamado por um clique).
+ *  • Se este computador já autorizou uma porta, reaproveita sem abrir a janelinha do navegador.
+ *  • `trocar: true` abre a janelinha para escolher outra; as antigas são esquecidas.
+ *  • Confere que a porta abre (outro programa pode estar com ela presa).
+ * Erros já vêm traduzidos (err.codigo em MENSAGENS_PORTA).
+ * @returns {Promise<{ port: SerialPort, reaproveitada: boolean, descricao: string }>}
+ */
+export async function escolherPortaWebSerial({ trocar = false, velocidade = VELOCIDADE_PADRAO } = {}) {
+  if (!webSerialDisponivel()) throw erroPorta("WEBSERIAL_INDISPONIVEL");
+  let antigas = [];
+  try { antigas = await navigator.serial.getPorts(); } catch { /* sem portas autorizadas */ }
+  let port = trocar ? null : antigas[0] || null;
+  const reaproveitada = !!port;
+  if (!port) {
+    try {
+      port = await navigator.serial.requestPort();
+    } catch (err) {
+      throw traduzirErroSerial(err, "escolher");
+    }
+  }
+  await testarPorta(port, velocidade);
+  // A leitura usa a primeira porta autorizada: esquece as outras para não ler a porta errada.
+  for (const p of antigas) {
+    if (p !== port) { try { await p.forget?.(); } catch { /* navegador sem forget */ } }
+  }
+  return { port, reaproveitada, descricao: descreverPorta(port) };
+}
+
+/** Porta já autorizada neste computador (sem abrir janela), ou null. */
+export async function portaAutorizadaWebSerial() {
+  if (!webSerialDisponivel()) return null;
+  try { return (await navigator.serial.getPorts())[0] || null; } catch { return null; }
 }
 
 async function transporteWebSerial(config, { timeoutMs }) {
-  if (!webSerialDisponivel()) {
-    const e = new Error("Este navegador não acessa a porta da balança. Use o Chrome ou o Edge, ou o QZ Tray.");
-    e.codigo = "WEBSERIAL_INDISPONIVEL";
-    throw e;
+  if (!webSerialDisponivel()) throw erroPorta("WEBSERIAL_INDISPONIVEL");
+  let port;
+  try { [port] = await navigator.serial.getPorts(); } catch { port = null; }
+  if (!port) throw erroPorta("SEM_PORTA");
+  if (!port.readable) {
+    try {
+      await port.open(opcoesPorta(config.velocidade));
+    } catch (err) {
+      if (err?.name !== "InvalidStateError") throw traduzirErroSerial(err, "abrir");
+    }
   }
-  const [port] = await navigator.serial.getPorts();
-  if (!port) {
-    const e = new Error("Escolha a porta da balança nas configurações (botão \"Escolher porta\").");
-    e.codigo = "SEM_PORTA";
-    throw e;
-  }
-  if (!port.readable) await port.open({ baudRate: Number(config.velocidade) || VELOCIDADE_PADRAO, dataBits: 8, stopBits: 1, parity: "none" });
   const decoder = new TextDecoder();
   return {
     async pedirPeso() {
-      const writer = port.writable.getWriter();
-      await writer.write(new Uint8Array([0x05]));
-      writer.releaseLock();
+      // Cabo solto / balança desligada: a porta perde os fluxos — avisa em português.
+      if (!port.writable || !port.readable) throw erroPorta("PORTA_DESCONECTADA");
+      try {
+        const writer = port.writable.getWriter();
+        try { await writer.write(new Uint8Array([0x05])); } finally { writer.releaseLock(); }
+      } catch (err) {
+        throw traduzirErroSerial(err, "ler");
+      }
       const reader = port.readable.getReader();
       const timer = setTimeout(() => reader.cancel().catch(() => {}), timeoutMs);
       let texto = "";
@@ -188,6 +287,8 @@ async function transporteWebSerial(config, { timeoutMs }) {
           if (done) break;
           texto += decoder.decode(value, { stream: true });
         }
+      } catch (err) {
+        throw traduzirErroSerial(err, "ler");
       } finally {
         clearTimeout(timer);
         reader.releaseLock();
