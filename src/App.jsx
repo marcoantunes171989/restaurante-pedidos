@@ -144,6 +144,7 @@ import { numeroWhatsAppValido } from "./lib/whatsappPedido";
 import WhatsAppConfigAdmin from "./pages/admin/WhatsAppConfigAdmin";
 import { whatsappAutomaticoApi } from "./lib/whatsappAutomatico";
 import { useNaoLidasWhatsapp } from "./hooks/useNaoLidasWhatsapp";
+import { useForaDaMetaWhatsapp } from "./hooks/useForaDaMetaWhatsapp";
 import LoginPage from "./login/LoginPage";
 import TelaManutencao from "./components/TelaManutencao";
 import { useStatusSistema } from "./hooks/useStatusSistema";
@@ -9647,7 +9648,7 @@ function SidebarHeader({ subtitulo, onClose, onRecolher }) {
 // claro suave rgba(243, 133, 37,.10) + rótulo branco), selecionado (fundo
 // rgba(243, 133, 37,.16) + borda esquerda 3px petróleo claro + ícone e rótulo em
 // petróleo claro, peso 700). O petróleo claro passa AA (~5:1) no fundo profundo.
-const SidebarItem = React.memo(function SidebarItem({ icon, label, selected, blocked, title, onClick, ariaExpanded, badge = 0 }) {
+const SidebarItem = React.memo(function SidebarItem({ icon, label, selected, blocked, title, onClick, ariaExpanded, badge = 0, badgeTipo }) {
   return (
     <button onClick={onClick} title={title} aria-current={selected ? "page" : undefined}
       {...(ariaExpanded !== undefined ? { "aria-expanded": ariaExpanded } : {})}
@@ -9661,7 +9662,7 @@ const SidebarItem = React.memo(function SidebarItem({ icon, label, selected, blo
       <span className={cxSidebar("shrink-0 text-base text-white transition-opacity duration-200", blocked ? "opacity-35" : "opacity-90 group-hover:opacity-100")} aria-hidden="true">{icon}</span>
       <span className={cxSidebar("truncate", blocked && "opacity-50")}>{label}</span>
       {!blocked && badge > 0 && (
-        <span className="ml-auto shrink-0 rounded-full bg-[#5E8C31] px-1.5 py-0.5 text-[10px] font-bold leading-none text-white" aria-label={`${badge} mensagem(ns) não lida(s)`}>
+        <span className={`ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none text-white ${badgeTipo === "espera" ? "bg-[#C81E4A]" : "bg-[#5E8C31]"}`} aria-label={badgeTipo === "espera" ? `${badge} conversa(s) esperando além da meta` : `${badge} mensagem(ns) não lida(s)`}>
           {badge > 99 ? "99+" : badge}
         </span>
       )}
@@ -9764,7 +9765,7 @@ function SidebarNavItems({ menu, ativo, setAdminSection, canAccessModule, assina
             const expandido = ehRelatorios && sel;
             return (
               <React.Fragment key={it.id}>
-                <SidebarItem icon={it.icon} label={it.label} selected={sel} blocked={bloq} badge={it.badge || 0}
+                <SidebarItem icon={it.icon} label={it.label} selected={sel} blocked={bloq} badge={it.badge || 0} badgeTipo={it.badgeTipo}
                   title={bloq ? "Disponível em outro plano" : (it.id === "operacaomobile" ? "Abre a Central Operacional (tela cheia)" : (it.id === ADMIN_COZINHA_NAV.id ? "Abre o painel da Cozinha" : undefined))}
                   ariaExpanded={ehRelatorios ? expandido : undefined}
                   onClick={() => {
@@ -9837,6 +9838,7 @@ function AdminView({ onAbrirTelaExterna = () => {}, fiscalVendaPdv = null, curre
   const orders = useCobranca(supabase, pedidosDoApp, lojaInfo?.id ?? null, percentualAberto);
   // Mensagens não lidas do WhatsApp da loja (contador no item do menu lateral).
   const naoLidasWhatsapp = useNaoLidasWhatsapp(lojaInfo?.id ?? null);
+  const foraDaMetaWhatsapp = useForaDaMetaWhatsapp(lojaInfo?.id ?? null);
   // Menu reorganizado por contexto (SaaS premium) — mesmos ids e permissões de antes
   const menu = [
     { grupo: "Visão Geral", itens: [
@@ -9847,7 +9849,7 @@ function AdminView({ onAbrirTelaExterna = () => {}, fiscalVendaPdv = null, curre
     // WhatsApp da loja: atendimento (com contador de não lidas) e configurações, num grupo próprio.
     { grupo: "WhatsApp", itens: [
       { id: "whatsapp", icon: <MessageCircle className="h-4 w-4" />, label: "Atendimento", badge: naoLidasWhatsapp },
-      { id: "whatsapp-crm", icon: <Users className="h-4 w-4" />, label: "CRM" },
+      { id: "whatsapp-crm", icon: <Users className="h-4 w-4" />, label: "CRM", badge: foraDaMetaWhatsapp, badgeTipo: "espera" },
       { id: "whatsapp-config", icon: <SlidersHorizontal className="h-4 w-4" />, label: "Configurações" },
     ]},
     { grupo: "Operação", itens: [
@@ -10196,7 +10198,7 @@ function AdminView({ onAbrirTelaExterna = () => {}, fiscalVendaPdv = null, curre
           {ativo === "operacaomobile" && <OperacaoMobileView fiscalVendaPdv={fiscalVendaPdv} orders={orders} updateOrderStatus={updateOrderStatus} marcarEntregue={marcarEntregue} confirmarRetirada={confirmarRetirada} marcarSetorPronto={marcarSetorPronto} baixarComandas={baixarComandas} products={products} setores={setores} formasPagamento={formasPagamento} lojaInfo={lojaInfo} perms={acessosOperacionais(currentUser)} usuarioNome={currentUser?.name || ""} onFechar={() => setAdminSection("dashboard")} cancelarPedido={cancelarPedido} podeCancelarPedido={canAccess(currentUser, "kitchen")} fidCaixa={fidCaixa} clientes={clientes} currentUser={currentUser} operadorCaixaAtual={operadorCaixaAtual} empresasConvenio={empresasConvenio} impressoras={impressoras} />}
           {ativo === "cardapioqr"  && (precisaEmpresa ? avisoEmpresa : <CardapioQrConfigAdmin products={products} setores={setores} salvarProdutoQr={salvarProdutoQr} irParaProdutos={() => setAdminSection("products")} />)}
           {ativo === "acessosop"   && <AcessosOperacionaisAdmin users={filtraLoja(users)} definirAcessos={definirAcessos} />}
-          {ativo === "whatsapp"   && (precisaEmpresa ? avisoEmpresa : <AtendimentoWhatsAppAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} pedidos={orders} onIrConfiguracao={() => setAdminSection("whatsapp-config")} />)}
+          {ativo === "whatsapp"   && (precisaEmpresa ? avisoEmpresa : <AtendimentoWhatsAppAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} nomeUsuario={currentUser?.name || ""} pedidos={orders} onIrConfiguracao={() => setAdminSection("whatsapp-config")} />)}
           {ativo === "whatsapp-config" && (precisaEmpresa ? avisoEmpresa : <WhatsAppConfigAdmin key={lojaInfo?.id} lojaInfo={lojaInfo} superAdmin={isSuperAdmin} salvarConfigExterno={salvarConfigExterno} onAbrirAtendimento={() => setAdminSection("whatsapp")} />)}
           {ativo === "whatsapp-crm" && (precisaEmpresa ? avisoEmpresa : <CrmWhatsAppAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} nomeLoja={lojaInfo?.nome} nomeUsuario={currentUser?.name || ""} onAbrirAtendimento={() => setAdminSection("whatsapp")} />)}
           {ativo === "chamados"   && <ChamadosPainel chamados={chamados} atenderChamado={atenderChamado} assumirChamado={assumirChamado} usuarios={usersLoja} />}

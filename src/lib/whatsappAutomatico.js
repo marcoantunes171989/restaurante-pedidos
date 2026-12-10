@@ -2,6 +2,8 @@
 // Tudo passa pela Edge Function whatsapp-evolution (a chave da Evolution
 // e a da IA ficam só no servidor). Leitura de mensagens usa a RLS da 239.
 import { supabase } from "./supabase";
+import { estaAberto } from "./horarioAtendimento";
+import { contarConversasForaDaMeta } from "./alertaEspera";
 
 // Cache curto (memória, só desta aba) de "status": a Edge Function fala de
 // verdade com a Evolution API (rede externa) e pode levar alguns segundos —
@@ -69,8 +71,9 @@ export const whatsappAutomaticoApi = {
     const base = "id, jid, telefone, nome, nome_preferido, humano_ate, ultima_msg_em, nao_lidas, ultima_previa, ultima_direcao, precisa_equipe, precisa_equipe_motivo, link_enviado_em";
     const consultar = (campos) => supabase.from("tab_whatsapp_conversa").select(campos)
       .eq("loja_id", lojaId).order("ultima_msg_em", { ascending: false }).limit(limite);
-    // link_aberto_em vem da 249 e localizacao da 251; sem elas, segue sem essas informações.
-    let { data, error } = await consultar(`${base}, link_aberto_em, localizacao`);
+    // link_aberto_em vem da 249, localizacao da 251 e status_atendimento da 312; sem elas, segue sem essas informações.
+    let { data, error } = await consultar(`${base}, link_aberto_em, localizacao, status_atendimento`);
+    if (error && /status_atendimento|42703/.test(`${error.code} ${error.message}`)) ({ data, error } = await consultar(`${base}, link_aberto_em, localizacao`));
     if (error && /localizacao|42703/.test(`${error.code} ${error.message}`)) ({ data, error } = await consultar(`${base}, link_aberto_em`));
     if (error && /link_aberto_em|42703/.test(`${error.code} ${error.message}`)) ({ data, error } = await consultar(base));
     if (error) throw error;
@@ -121,6 +124,32 @@ export const whatsappAutomaticoApi = {
     return data || [];
   },
   pesquisaSalvar: (lojaId, dados) => chamar("pesquisa_salvar", lojaId, dados),
+  // ── Notas internas (migration 315) ──
+  notas: async (conversaId, limite = 100) => {
+    const { data, error } = await supabase.from("tab_whatsapp_nota").select("id, autor, texto, criado_em")
+      .eq("conversa_id", conversaId).order("criado_em", { ascending: false }).limit(limite);
+    if (error) {
+      if (/tab_whatsapp_nota|PGRST205|42P01/.test(`${error.code} ${error.message}`)) return null; // sem a 315: o recurso se esconde
+      throw error;
+    }
+    return data || [];
+  },
+  notaSalvar: (lojaId, { conversaId, texto, autor }) => chamar("nota_salvar", lojaId, { conversa_id: conversaId, texto, autor }),
+  notaRemover: (lojaId, id) => chamar("nota_remover", lojaId, { id }),
+  // ── Alerta ao vivo: conversas esperando resposta além da meta (312 + 313) ──
+  contarForaDaMeta: async (lojaId) => {
+    const ler = (campos) => supabase.from("tab_whatsapp_config").select(campos).eq("loja_id", lojaId).maybeSingle();
+    const [base, hor] = await Promise.all([ler("sla_resposta_min, numero_conectado"), ler("horario_ativo, horario_semana")]);
+    const sla = Number(base.data?.sla_resposta_min) || 10;
+    // Fora do expediente ninguém está atrasado: sem alerta.
+    if (!hor.error && hor.data?.horario_ativo === true && !estaAberto(hor.data.horario_semana, new Date())) return { qtd: 0, maisAntigaMin: 0, sla };
+    const consultar = (campos) => supabase.from("tab_whatsapp_conversa").select(campos).eq("loja_id", lojaId).eq("ultima_direcao", "entrada").limit(300);
+    let { data, error } = await consultar("id, telefone, ultima_msg_em, status_atendimento");
+    if (error) ({ data, error } = await consultar("id, telefone, ultima_msg_em"));
+    if (error) return { qtd: 0, maisAntigaMin: 0, sla };
+    const proprio = String(base.data?.numero_conectado || "");
+    return contarConversasForaDaMeta(data || [], sla, new Date(), proprio);
+  },
   passivoSalvar: (lojaId, dados) => chamar("passivo_salvar", lojaId, dados),
   // Captação (migration 311): linha de divulgação do Pedido Prime. Sem a 311 → indisponível.
   crmCaptacao: async (lojaId) => {

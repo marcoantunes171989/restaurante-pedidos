@@ -57,6 +57,7 @@ import { enderecoDaLocalizacao, enderecoEmLinha } from "./localizacao.js";
 import { validarAnotacaoCrm, chaveTelefone, detectarOptOut, textoOptOut, textoOptIn } from "./crm.js";
 import { validarPassivo } from "./passivo.js";
 import { estaAberto, textoForaHorario, avisoRecente } from "./horario.js";
+import { validarNota, validarRemocaoNota, NOTAS_POR_CONVERSA_MAX } from "./nota.js";
 import { lerNota, textoPesquisa, textoAgradecimento, textoAgradecimentoComentario, efeitoDaNota, podeEnviarPesquisa, validarPesquisa, EXPIRA_HORAS } from "./pesquisa.js";
 import { textoApresentacao, classificarRespostaLead, efeitoDaResposta, textoInteresse, textoSemInteresse, textoDepois, textoDuvida } from "./captacao.js";
 
@@ -1532,6 +1533,26 @@ async function painel(req: Request, body: Record<string, any>) {
       if ("ativa" in body) campos.captacao_ativa = body.ativa === true;
       if ("apresentacao" in body) campos.captacao_apresentacao = String(body.apresentacao ?? "").trim().slice(0, 1500) || null;
       const { error } = await admin.from("tab_whatsapp_config").update(campos).eq("loja_id", lojaId);
+      if (error) return json({ error: error.message }, 400);
+      return json({ ok: true });
+    }
+    case "nota_salvar": {
+      // Notas internas (migration 315): recado da equipe sobre a conversa. Nunca vai ao cliente.
+      const v = validarNota(body);
+      if (v.erro) return json({ error: v.erro }, 400);
+      const conversa = await conversaDaLoja(v.conversaId);
+      if (!conversa) return json({ error: "Conversa não encontrada." }, 404);
+      const { count } = await admin.from("tab_whatsapp_nota").select("id", { count: "exact", head: true }).eq("conversa_id", conversa.id);
+      if ((count || 0) >= NOTAS_POR_CONVERSA_MAX) return json({ error: "Limite de notas desta conversa atingido." }, 400);
+      const { data, error } = await admin.from("tab_whatsapp_nota").insert({ loja_id: lojaId, conversa_id: conversa.id, autor: v.autor, texto: v.texto })
+        .select("id, autor, texto, criado_em").single();
+      if (error) return json({ error: /tab_whatsapp_nota|42P01/.test(`${error.code} ${error.message}`) ? "Falta a atualização 315 do banco neste ambiente." : error.message }, 400);
+      return json({ ok: true, nota: data });
+    }
+    case "nota_remover": {
+      const v = validarRemocaoNota(body);
+      if (v.erro) return json({ error: v.erro }, 400);
+      const { error } = await admin.from("tab_whatsapp_nota").delete().eq("id", v.id).eq("loja_id", lojaId);
       if (error) return json({ error: error.message }, 400);
       return json({ ok: true });
     }

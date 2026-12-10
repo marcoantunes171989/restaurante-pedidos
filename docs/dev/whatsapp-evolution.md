@@ -183,3 +183,13 @@ CRM → **Passivo** → botão **⭐ Pesquisa** (configurar) e seção **Satisfa
 - **Resultados:** nota média, % de satisfeitos (4–5), respostas ÷ enviadas, distribuição das notas e avaliações recentes (com comentário e botão "Atender" nas notas baixas), no período escolhido.
 - Regras puras: `supabase/functions/whatsapp-evolution/pesquisa.js`; resultados: `src/lib/pesquisaSatisfacao.js`. Gravação pela ação `pesquisa_salvar`; envio/captura em `index.ts` (`pesquisasSatisfacao`, bloco "PESQUISA DE SATISFAÇÃO").
 - Ativar: migration 314 (depois da 239/222; usa o Vault da 252) → publicar a função `whatsapp-evolution` → publicar o front → WhatsApp → Configurações (avisos ligados) → CRM → Passivo → ⭐ Pesquisa → ligar.
+
+### Notas internas e alerta ao vivo — migration 315
+
+**Notas internas** (`tab_whatsapp_nota`, `src/components/admin/NotasInternas.jsx`): recados da equipe sobre uma conversa ("cliente alérgico a amendoim", "prometi 10% de desconto"), para o próximo atendente. Aparecem no **Atendimento** (painel do cliente) e no **CRM passivo** (painel da conversa), com autor e data; apagar pede confirmação. **Nunca são enviadas ao cliente.** Até 200 por conversa, 1000 caracteres cada. Leitura pela RLS (gestor da loja); escrita pelas ações `nota_salvar` / `nota_remover` da Edge Function. Sem a migration, o bloco se esconde sozinho.
+
+**Alerta ao vivo de espera além da meta** (sem tabela nova; usa a meta de resposta da 312 e o horário da 313):
+- **Menu lateral:** o item **CRM** ganha um selo **vermelho** com quantas conversas esperam resposta há mais que a meta (`useForaDaMetaWhatsapp`, a cada 30 s, só com a aba visível). Fora do horário de atendimento o selo some (ninguém está atrasado).
+- **Atendimento:** banner "N conversa(s) esperando além da meta de X min · a mais antiga há Y" com o botão **Ver quem espera**, filtro **Fora da meta** e o tempo (⏱ 47 min, em vermelho) no lugar da hora nas conversas atrasadas. O tempo avança sozinho a cada 30 s.
+- Conta só quem mandou a última mensagem e não está resolvido (status 312); ignora o número da própria loja. Regras puras em `src/lib/alertaEspera.js`.
+- Ativar: migration 315 (notas; depois da 239/222) → publicar a função `whatsapp-evolution` → publicar o front. O alerta funciona com a 312 já aplicada.

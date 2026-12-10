@@ -139,4 +139,45 @@ describe("helpers do atendimento", () => {
     await act(async () => {});
     expect(container.textContent).toContain('Atendimento WhatsApp');
   });
+
+  describe("alerta de espera além da meta", () => {
+    const agoraMs = Date.now();
+    const atras = (m) => new Date(agoraMs - m * 60000).toISOString();
+    const esperando = [
+      { id: 1, telefone: "5518999990001", nome: "Maria Souza", nao_lidas: 1, ultima_previa: "Cadê meu pedido?", ultima_direcao: "entrada", ultima_msg_em: atras(35), humano_ate: null },
+      { id: 2, telefone: "5511988887777", nome: "João", nao_lidas: 1, ultima_previa: "Oi", ultima_direcao: "entrada", ultima_msg_em: atras(3), humano_ate: null },
+      { id: 3, telefone: "5518977770000", nome: "Ana", nao_lidas: 0, ultima_previa: "ok", ultima_direcao: "entrada", ultima_msg_em: atras(50), status_atendimento: "resolvida", humano_ate: null },
+    ];
+    const comSla = (over = {}) => apiFalsa({ conversas: vi.fn(async () => esperando), crmPassivoSla: vi.fn(async () => ({ sla: 10 })), ...over });
+
+    it("mostra o banner e o tempo só de quem passou da meta (resolvida não conta)", async () => {
+      await montar({ api: comSla() });
+      const banner = container.querySelector('[data-testid="alerta-espera"]');
+      expect(banner.textContent).toContain("1 conversa(s) esperando além da meta de 10 min");
+      expect(banner.textContent).toContain("35 min");
+      expect(container.textContent).toContain("⏱ 35 min");
+      expect(container.textContent).not.toContain("⏱ 3 min");
+    });
+
+    it("'Ver quem espera' filtra a lista", async () => {
+      await montar({ api: comSla() });
+      await act(async () => { botao("Ver quem espera").click(); });
+      const itens = [...container.querySelectorAll("ul li")].map((li) => li.textContent);
+      expect(itens.some((t) => t.includes("Maria Souza"))).toBe(true);
+      expect(itens.some((t) => t.includes("João"))).toBe(false);
+    });
+
+    it("sem meta definida (ou sem a 312) não mostra alerta", async () => {
+      await montar({ api: comSla({ crmPassivoSla: vi.fn(async () => ({})) }) });
+      expect(container.querySelector('[data-testid="alerta-espera"]')).toBeNull();
+    });
+  });
+
+  it("mostra as notas internas no painel do cliente e esconde sem a 315", async () => {
+    const api = apiFalsa({ notas: vi.fn(async () => [{ id: 1, autor: "Carla", texto: "Cliente prefere sem cebola", criado_em: new Date().toISOString() }]), notaSalvar: vi.fn(), notaRemover: vi.fn() });
+    await montar({ api, nomeUsuario: "Carla" });
+    await act(async () => { container.querySelector("ul li button").click(); });
+    expect(container.textContent).toContain("Cliente prefere sem cebola");
+    expect(container.querySelector('[data-testid="notas-internas"]')).toBeTruthy();
+  });
 });

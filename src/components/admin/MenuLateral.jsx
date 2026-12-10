@@ -40,7 +40,7 @@ export function SidebarTrilho({ menu, ativo, setAdminSection, canAccessModule, a
                   onClick={() => { if (it.id === "operacaomobile") abrirOperacaoMobile(); else if (it.id === ADMIN_COZINHA_NAV.id) irParaCozinha?.(); else setAdminSection(it.id); }}
                   className={cxSidebar(botao, sel ? "bg-white/[0.14] text-white" : "text-white/70 hover:bg-white/[0.08] hover:text-white", bloq && "opacity-40")}>
                   <span className="text-base" aria-hidden="true">{it.icon}</span>
-                  {!bloq && it.badge > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#5E8C31] ring-2 ring-[var(--pp-nav)]" aria-label={`${it.badge} não lida(s)`} />}
+                  {!bloq && it.badge > 0 && <span className={`absolute right-1 top-1 h-2 w-2 rounded-full ring-2 ring-[var(--pp-nav)] ${it.badgeTipo === "espera" ? "bg-[#C81E4A]" : "bg-[#5E8C31]"}`} aria-label={it.badgeTipo === "espera" ? `${it.badge} conversa(s) esperando além da meta` : `${it.badge} não lida(s)`} />}
                 </button>
               );
             })}

@@ -4,6 +4,8 @@ import {
   whatsappAutomaticoApi, formatarNumeroWhats, ROTULO_ORIGEM, pedidosDaConversa, atendenteAssumiu,
 } from "../../lib/whatsappAutomatico";
 import { origemDoCliente } from "../../lib/origemClienteWhatsapp";
+import { esperaEmMinutos, foraDaMeta, textoEspera } from "../../lib/alertaEspera";
+import NotasInternas from "../../components/admin/NotasInternas";
 
 // ════════════════════════════════════════════════════════════
 //  Atendimento WhatsApp (menu lateral → WhatsApp → Atendimento)
@@ -27,6 +29,7 @@ const FILTROS = [
   { id: "naoLidas", rotulo: "Não lidas" },
   { id: "equipe", rotulo: "Precisam da equipe" },
   { id: "atendente", rotulo: "Com atendente" },
+  { id: "foraMeta", rotulo: "Fora da meta" },
 ];
 const CORES_AVATAR = ["#012E46", "#5E8C31", "#F38525", "#3B5B7A", "#7A3B69", "#2F6F6A"];
 
@@ -178,7 +181,7 @@ function OrigemCliente({ origem }) {
   );
 }
 
-function DadosCliente({ sel, pedidosCliente, ocupado, onEnviarStatus, onResolver, origem }) {
+function DadosCliente({ sel, pedidosCliente, ocupado, onEnviarStatus, onResolver, origem, lojaId, api, nomeUsuario }) {
   const [copiado, setCopiado] = useState(false);
   if (!sel) return <Vazio icone="👤" titulo="Dados do cliente" texto="Abra uma conversa para ver quem é, os pedidos recentes e se já olhou o cardápio." />;
   const cardapio = situacaoCardapio(sel);
@@ -208,6 +211,7 @@ function DadosCliente({ sel, pedidosCliente, ocupado, onEnviarStatus, onResolver
           <button type="button" className={`${btnClaro} mt-2 w-full`} disabled={!!ocupado} onClick={onResolver}>✓ Marcar como resolvido</button>
         </div>
       )}
+      <NotasInternas key={sel.id} lojaId={lojaId} conversaId={sel.id} api={api} nomeUsuario={nomeUsuario} />
       <div>
         <p className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Pedidos recentes</p>
         {pedidosCliente.length === 0 && <p className="rounded-2xl border border-dashed border-[var(--pp-border)] p-3 text-center text-xs text-[var(--pp-text-muted)]">Nenhum pedido recente com este telefone.</p>}
@@ -231,7 +235,7 @@ function DadosCliente({ sel, pedidosCliente, ocupado, onEnviarStatus, onResolver
   );
 }
 
-export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = whatsappAutomaticoApi, intervaloMs = 5000, onIrConfiguracao }) {
+export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = whatsappAutomaticoApi, intervaloMs = 5000, onIrConfiguracao, nomeUsuario = "" }) {
   const [cfg, setCfg] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [conversas, setConversas] = useState([]);
@@ -248,6 +252,8 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
   const [erroCarga, setErroCarga] = useState("");
   const [tentativa, setTentativa] = useState(0);
   const [exibirOrigem, setExibirOrigem] = useState(false); // liberado pelo super admin (migration 251)
+  const [slaMin, setSlaMin] = useState(null); // meta de resposta da loja (migration 312); null = sem alerta
+  const [agora, setAgora] = useState(() => new Date()); // relógio do alerta de espera
   const fimRef = useRef(null);
   const areaRef = useRef(null);
   const vivo = useRef(true);
@@ -270,6 +276,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
       .finally(() => { if (vivo.current) setCarregando(false); });
     // Sem a 251 ou sem a função na api (prévia/testes) = bloqueado.
     Promise.resolve(api.exibirOrigem?.(lojaId)).then((v) => { if (vivo.current) setExibirOrigem(v === true); }).catch(() => {});
+    Promise.resolve(api.crmPassivoSla?.(lojaId)).then((r) => { if (vivo.current && r?.sla) setSlaMin(r.sla); }).catch(() => {});
     return () => { vivo.current = false; };
   }, [api, lojaId, tentativa]);
 
@@ -297,6 +304,12 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
   }, [cfg, selId, recarregarConversas, api, intervaloMs]);
 
   useEffect(() => { fimRef.current?.scrollIntoView?.({ block: "end" }); }, [mensagens.length, selId]);
+
+  // Alerta ao vivo: o tempo de espera avança sozinho (a cada 30 s, só com a aba visível).
+  useEffect(() => {
+    const t = setInterval(() => { if (document.visibilityState !== "hidden") setAgora(new Date()); }, 30000);
+    return () => clearInterval(t);
+  }, []);
 
   // Caixa de texto cresce com o conteúdo (até ~6 linhas).
   useEffect(() => {
@@ -342,17 +355,19 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
     naoLidas: conversas.filter((c) => c.nao_lidas > 0).length,
     equipe: conversas.filter((c) => c.precisa_equipe).length,
     atendente: conversas.filter((c) => atendenteAssumiu(c)).length,
-  }), [conversas]);
+    foraMeta: slaMin ? conversas.filter((c) => foraDaMeta(c, slaMin, agora)).length : 0,
+  }), [conversas, slaMin, agora]);
+  const maisAntigaForaMeta = useMemo(() => (slaMin ? Math.max(0, ...conversas.filter((c) => foraDaMeta(c, slaMin, agora)).map((c) => esperaEmMinutos(c, agora))) : 0), [conversas, slaMin, agora]);
   const filtradas = useMemo(() => {
     const porFiltro = {
-      todas: () => true, naoLidas: (c) => c.nao_lidas > 0, equipe: (c) => c.precisa_equipe, atendente: (c) => atendenteAssumiu(c),
+      todas: () => true, naoLidas: (c) => c.nao_lidas > 0, equipe: (c) => c.precisa_equipe, atendente: (c) => atendenteAssumiu(c), foraMeta: (c) => Boolean(slaMin) && foraDaMeta(c, slaMin, agora),
     }[filtro];
     const base = conversas.filter(porFiltro);
     const q = busca.trim().toLowerCase();
     if (!q) return base;
     const dig = q.replace(/\D/g, "");
     return base.filter((c) => String(c.nome_preferido || c.nome || "").toLowerCase().includes(q) || (dig && String(c.telefone || "").includes(dig)));
-  }, [conversas, busca, filtro]);
+  }, [conversas, busca, filtro, slaMin, agora]);
   const totalNaoLidas = conversas.reduce((s, c) => s + (Number(c.nao_lidas) || 0), 0);
   // Indicadores do dia: conversas com movimento hoje e pedidos feitos pelo WhatsApp (origem, migration 247/248).
   const hojeTxt = new Date().toDateString();
@@ -458,6 +473,13 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
         </div>
       </header>
 
+      {contagem.foraMeta > 0 && (
+        <div role="alert" data-testid="alerta-espera" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[rgba(200,30,74,0.35)] bg-[rgba(200,30,74,0.06)] px-3.5 py-2.5">
+          <p className="min-w-0 flex-1 text-xs font-semibold leading-5 text-[#C81E4A]">⏱ {contagem.foraMeta} conversa(s) esperando além da meta de {slaMin} min · a mais antiga há {textoEspera(maisAntigaForaMeta)}</p>
+          <button type="button" className={btnClaro} onClick={() => setFiltro("foraMeta")}>Ver quem espera</button>
+        </div>
+      )}
+
       <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden rounded-[1.5rem] border border-[var(--pp-border)] bg-white md:grid-cols-[minmax(260px,320px)_1fr] xl:grid-cols-[320px_1fr_300px] 2xl:grid-cols-[360px_1fr_340px]">
         {/* ── Lista de conversas ── */}
         <section className={`min-h-0 flex-col border-r border-[var(--pp-border)] ${podeEscrever ? "hidden md:flex" : "flex"}`} aria-label="Conversas">
@@ -491,7 +513,9 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2">
                       <span className={`truncate text-sm ${c.nao_lidas > 0 ? "font-bold" : "font-semibold"} text-[var(--pp-text)]`}>{nomeDe(c)}</span>
-                      <span className={`shrink-0 text-[10.5px] ${c.nao_lidas > 0 ? "font-semibold text-[#3F6420]" : "text-[var(--pp-text-muted)]"}`}>{quando(c.ultima_msg_em)}</span>
+                      {slaMin && foraDaMeta(c, slaMin, agora)
+                        ? <span className="shrink-0 text-[10.5px] font-semibold tabular-nums text-[#C81E4A]" title={`Esperando além da meta de ${slaMin} min`}>⏱ {textoEspera(esperaEmMinutos(c, agora))}</span>
+                        : <span className={`shrink-0 text-[10.5px] ${c.nao_lidas > 0 ? "font-semibold text-[#3F6420]" : "text-[var(--pp-text-muted)]"}`}>{quando(c.ultima_msg_em)}</span>}
                     </span>
                     <span className="mt-0.5 flex items-center justify-between gap-2">
                       <span className="truncate text-xs text-[var(--pp-text-muted)]">{c.ultima_direcao === "saida" ? "Você: " : ""}{c.ultima_previa || "—"}</span>
@@ -596,7 +620,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
 
         {/* ── Dados do cliente: coluna no computador ── */}
         <aside className="hidden min-h-0 overflow-y-auto border-l border-[var(--pp-border)] xl:block" aria-label="Dados do cliente">
-          <DadosCliente sel={sel} pedidosCliente={pedidosCliente} ocupado={ocupado} onEnviarStatus={enviarStatus} onResolver={resolver} origem={origem} />
+          <DadosCliente sel={sel} pedidosCliente={pedidosCliente} ocupado={ocupado} onEnviarStatus={enviarStatus} onResolver={resolver} origem={origem} lojaId={lojaId} api={api} nomeUsuario={nomeUsuario} />
         </aside>
       </div>
 
@@ -609,7 +633,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
               <p className="text-sm font-semibold text-[var(--pp-text)]">Dados do cliente</p>
               <button type="button" className={btnIcone} onClick={() => setPainelCliente(false)} aria-label="Fechar dados do cliente">✕</button>
             </div>
-            <DadosCliente sel={sel} pedidosCliente={pedidosCliente} ocupado={ocupado} onEnviarStatus={enviarStatus} onResolver={resolver} origem={origem} />
+            <DadosCliente sel={sel} pedidosCliente={pedidosCliente} ocupado={ocupado} onEnviarStatus={enviarStatus} onResolver={resolver} origem={origem} lojaId={lojaId} api={api} nomeUsuario={nomeUsuario} />
           </div>
         </div>
       )}

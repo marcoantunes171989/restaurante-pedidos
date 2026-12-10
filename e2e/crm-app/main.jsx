@@ -3,6 +3,7 @@
 import { createRoot } from "react-dom/client";
 import "../../src/index.css";
 import CrmWhatsAppAdmin from "../../src/pages/admin/CrmWhatsAppAdmin.jsx";
+import AtendimentoWhatsAppAdmin from "../../src/pages/admin/AtendimentoWhatsAppAdmin.jsx";
 
 const dias = (n) => new Date(Date.now() - n * 86400000).toISOString();
 const contatos = [
@@ -40,6 +41,8 @@ const pesquisasEx = [
   [2, "João Lima", "Chegou frio e faltou a batata"], [5, "Aline Souza", null], [4, "Diego Pires", null], [1, "Bruno Teixeira", null], [5, "Patrícia Rocha", null],
 ].map(([nota, cliente, comentario], i) => ({ id: i + 1, pedido_id: `#${120 + i}`, telefone: `55189999${String(9000 + i)}`.slice(2), cliente, status: "respondida", nota, comentario, enviada_em: minAtras(900 - i * 60), respondida_em: minAtras(880 - i * 60) }))
   .concat([{ id: 20, pedido_id: "#130", telefone: "18999999100", cliente: "Rafael Dias", status: "enviada", nota: null, comentario: null, enviada_em: minAtras(40), respondida_em: null }, { id: 21, pedido_id: "#131", telefone: "18999999101", cliente: "Ana Costa", status: "expirada", nota: null, comentario: null, enviada_em: minAtras(3000), respondida_em: null }]);
+const notasEx = { 100: [{ id: 2, autor: "Carla", texto: "Prometi 10% de desconto no próximo pedido.", criado_em: minAtras(120) }, { id: 1, autor: "Rafael", texto: "Cliente alérgico a amendoim.", criado_em: minAtras(1500) }] };
+const conversasAt = passivo.map((c) => ({ id: c.conversa_id, telefone: c.telefone, nome: c.nome, nao_lidas: c.nao_lidas, ultima_previa: c.ultima_previa, ultima_direcao: c.ultima_direcao, ultima_msg_em: c.ultima_msg_em, humano_ate: null, status_atendimento: c.status_atendimento, precisa_equipe: c.precisa_equipe }));
 const ligada = new URLSearchParams(location.search).get("cap") === "ligada";
 window.__chamadas = [];
 const api = {
@@ -52,10 +55,18 @@ const api = {
   pesquisas: async () => pesquisasEx,
   pesquisaSalvar: async (_l, d) => { window.__chamadas.push(["pesquisaSalvar", d]); return { ok: true }; },
   passivoSalvar: async (_l, d) => { window.__chamadas.push(["passivoSalvar", d]); return { ok: true }; },
+  conversas: async () => conversasAt,
+  status: async () => ({ config: { status: "conectado", numero_conectado: "5518977776666", robo_ativo: true } }),
+  mensagensDaConversa: async () => [{ id: 1, direcao: "entrada", origem: "cliente", texto: "Cadê meu pedido?", criado_em: minAtras(47) }],
+  marcarLida: async () => ({ ok: true }),
+  notas: async (id) => notasEx[id] || [],
+  notaSalvar: async (_l, d) => { window.__chamadas.push(["notaSalvar", d]); return { ok: true, nota: { id: Date.now(), autor: d.autor, texto: d.texto, criado_em: new Date().toISOString() } }; },
+  notaRemover: async () => ({ ok: true }),
   enviar: async (_l, d) => { window.__chamadas.push(["enviar", d]); return { ok: true }; },
 };
+const telaAtendimento = new URLSearchParams(location.search).get("tela") === "atendimento";
 createRoot(document.getElementById("root")).render(
   <div data-theme="light" style={{ padding: 16, background: "#fff", minHeight: "100vh" }}>
-    <CrmWhatsAppAdmin lojaId={9} nomeUsuario="Carla" abaInicial={new URLSearchParams(location.search).get("aba") || "ativo"} intervaloMs={0} api={api} nomeLoja="Burger Station" numeroProprio="5518977776666" onAbrirAtendimento={() => {}} />
+    {telaAtendimento ? <AtendimentoWhatsAppAdmin lojaId={9} api={api} nomeUsuario="Carla" pedidos={[]} intervaloMs={600000} /> : <CrmWhatsAppAdmin lojaId={9} nomeUsuario="Carla" abaInicial={new URLSearchParams(location.search).get("aba") || "ativo"} intervaloMs={0} api={api} nomeLoja="Burger Station" numeroProprio="5518977776666" onAbrirAtendimento={() => {}} />}
   </div>,
 );

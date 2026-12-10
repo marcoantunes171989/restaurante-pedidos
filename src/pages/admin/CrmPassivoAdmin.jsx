@@ -5,6 +5,7 @@ import {
   filtrarPassivo, formatarDuracao, tomEspera,
 } from "../../lib/crmPassivo";
 import { textoForaHorario, estaAberto, MENSAGEM_PADRAO } from "../../lib/horarioAtendimento";
+import NotasInternas from "../../components/admin/NotasInternas";
 import { NOTAS, ATRASOS, estrelas, previaPesquisa, resumoPesquisas, tomMedia, MENSAGEM_PADRAO as PESQUISA_PADRAO } from "../../lib/pesquisaSatisfacao";
 
 // ════════════════════════════════════════════════════════════
@@ -245,7 +246,7 @@ function SecaoSatisfacao({ linhas, onAbrirAtendimento }) {
   );
 }
 
-function PainelConversa({ c, slaMin, nomeUsuario, onAlterar, onFechar, onAbrirAtendimento, ocupado }) {
+function PainelConversa({ c, slaMin, nomeUsuario, onAlterar, onFechar, onAbrirAtendimento, ocupado, lojaId, api }) {
   const [resp, setResp] = useState(c.responsavel_nome || "");
   return (
     <div className="space-y-4 p-4" data-testid="passivo-painel">
@@ -297,6 +298,8 @@ function PainelConversa({ c, slaMin, nomeUsuario, onAlterar, onFechar, onAbrirAt
           )}
         </div>
       </section>
+
+      <NotasInternas key={c.conversa_id} lojaId={lojaId} conversaId={c.conversa_id} api={api} nomeUsuario={nomeUsuario} />
 
       <div className="flex flex-wrap gap-2">
         {onAbrirAtendimento && <button type="button" className={btnPetroleo} onClick={onAbrirAtendimento}>Abrir no atendimento</button>}
@@ -510,7 +513,7 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
         </ul>
         <aside className="hidden max-h-[65vh] overflow-y-auto border-l border-[var(--pp-border)] xl:block" aria-label="Conversa selecionada">
           {sel
-            ? <PainelConversa key={sel.conversa_id} c={sel} slaMin={sla} nomeUsuario={nomeUsuario} onAlterar={alterar} onFechar={() => setSelId(null)} onAbrirAtendimento={onAbrirAtendimento} ocupado={ocupado} />
+            ? <PainelConversa key={sel.conversa_id} c={sel} slaMin={sla} nomeUsuario={nomeUsuario} onAlterar={alterar} onFechar={() => setSelId(null)} onAbrirAtendimento={onAbrirAtendimento} ocupado={ocupado} lojaId={lojaId} api={api} />
             : <p className="p-6 text-center text-xs text-[var(--pp-text-muted)]">Escolha uma conversa para definir status, motivo e responsável.</p>}
         </aside>
       </div>
@@ -553,7 +556,7 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
         <div className="fixed inset-0 z-[80] flex justify-end xl:hidden" role="dialog" aria-modal="true" aria-label="Conversa">
           <button type="button" className="absolute inset-0 bg-black/40" aria-label="Fechar" onClick={() => setSelId(null)} />
           <div className="relative h-full w-full max-w-md overflow-y-auto bg-white shadow-2xl" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
-            <PainelConversa key={sel.conversa_id} c={sel} slaMin={sla} nomeUsuario={nomeUsuario} onAlterar={alterar} onFechar={() => setSelId(null)} onAbrirAtendimento={onAbrirAtendimento} ocupado={ocupado} />
+            <PainelConversa key={sel.conversa_id} c={sel} slaMin={sla} nomeUsuario={nomeUsuario} onAlterar={alterar} onFechar={() => setSelId(null)} onAbrirAtendimento={onAbrirAtendimento} ocupado={ocupado} lojaId={lojaId} api={api} />
           </div>
         </div>
       )}
