@@ -27,7 +27,7 @@ const dados = [
 function apiFalsa(over = {}) {
   return {
     crmPassivo: vi.fn().mockResolvedValue(dados), crmPassivoSla: vi.fn().mockResolvedValue({ sla: 10, numero: "5518977776666", horario: { ativo: false, semana: {}, mensagem: "" } }),
-    passivoSalvar: vi.fn().mockResolvedValue({ ok: true }), crmContatos: vi.fn().mockResolvedValue([]), ...over,
+    passivoSalvar: vi.fn().mockResolvedValue({ ok: true }), pesquisaSalvar: vi.fn().mockResolvedValue({ ok: true }), crmContatos: vi.fn().mockResolvedValue([]), ...over,
   };
 }
 async function montar(api, props = {}) {
@@ -130,5 +130,57 @@ describe("CRM passivo", () => {
     await montar(api);
     expect(container.textContent).toContain("Fora do horário");
     expect(container.textContent).toMatch(/\d+ fora do horário/);
+  });
+
+  const avaliacoes = [
+    { id: 1, pedido_id: "#10", telefone: "18999990001", cliente: "Maria", status: "respondida", nota: 5, comentario: null, respondida_em: min(30) },
+    { id: 2, pedido_id: "#11", telefone: "18999990002", cliente: "João", status: "respondida", nota: 2, comentario: "Chegou frio", respondida_em: min(20) },
+    { id: 3, pedido_id: "#12", telefone: "18999990003", cliente: "Ana", status: "enviada", nota: null, comentario: null, respondida_em: null },
+  ];
+  const slaComPesquisa = (pesquisa) => vi.fn().mockResolvedValue({ sla: 10, numero: "5518977776666", horario: null, pesquisa });
+
+  it("mostra a satisfação: nota média, satisfeitos, respostas e comentário da nota baixa", async () => {
+    const api = apiFalsa({ crmPassivoSla: slaComPesquisa({ ativa: true, atraso_min: 30, mensagem: "", link: "" }), pesquisas: vi.fn().mockResolvedValue(avaliacoes) });
+    await montar(api, { onAbrirAtendimento: () => {} });
+    const sec = container.querySelector('[data-testid="secao-satisfacao"]');
+    expect(sec.textContent).toContain("3,5");          // média (5 + 2) / 2
+    expect(sec.textContent).toContain("50%");          // 1 de 2 satisfeito
+    expect(sec.textContent).toContain("de 3 · 67%");   // 2 respostas de 3 enviadas
+    expect(sec.textContent).toContain("Chegou frio");
+    expect(sec.textContent).toContain("Atender");
+  });
+
+  it("sem pesquisas no período mostra o convite para ligar", async () => {
+    const api = apiFalsa({ crmPassivoSla: slaComPesquisa({ ativa: false, atraso_min: 30, mensagem: "", link: "" }), pesquisas: vi.fn().mockResolvedValue([]) });
+    await montar(api);
+    expect(container.querySelector('[data-testid="secao-satisfacao"]').textContent).toContain("Nenhuma pesquisa enviada");
+  });
+
+  it("painel da pesquisa: liga, define espera e link e salva", async () => {
+    const api = apiFalsa({ crmPassivoSla: slaComPesquisa({ ativa: false, atraso_min: 30, mensagem: "", link: "" }), pesquisas: vi.fn().mockResolvedValue([]) });
+    await montar(api, { nomeLoja: "Burger" });
+    await act(async () => { botao("Pesquisa").click(); });
+    const painel = container.querySelector('[data-testid="painel-pesquisa"]');
+    expect(painel.querySelector('[data-testid="previa-pesquisa"]').textContent).toContain("1 a 5");
+    await act(async () => { painel.querySelector('input[type="checkbox"]').click(); });
+    const sel = painel.querySelector('select[aria-label="Enviar depois de"]');
+    await act(async () => { sel.value = "60"; sel.dispatchEvent(new Event("change", { bubbles: true })); });
+    const inp = painel.querySelector('input[aria-label="Link de avaliação"]');
+    await act(async () => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; set.call(inp, "https://g.page/r/abc"); inp.dispatchEvent(new Event("input", { bubbles: true })); });
+    await act(async () => { botao("Salvar pesquisa", painel).click(); });
+    expect(api.pesquisaSalvar).toHaveBeenCalledWith(9, { ativa: true, atraso_min: 60, mensagem: "", link: "https://g.page/r/abc" });
+  });
+
+  it("link sem https bloqueia o salvar; sem a 314 não aparece pesquisa", async () => {
+    const api = apiFalsa({ crmPassivoSla: slaComPesquisa({ ativa: false, atraso_min: 30, mensagem: "", link: "http://x.com" }), pesquisas: vi.fn().mockResolvedValue([]) });
+    await montar(api);
+    await act(async () => { botao("Pesquisa").click(); });
+    const painel = container.querySelector('[data-testid="painel-pesquisa"]');
+    expect(botao("Salvar pesquisa", painel).disabled).toBe(true);
+    expect(painel.textContent).toContain("https://");
+    act(() => root.unmount()); container.remove();
+    await montar(apiFalsa());
+    expect(botao("Pesquisa")).toBeFalsy();
+    expect(container.querySelector('[data-testid="secao-satisfacao"]')).toBeFalsy();
   });
 });

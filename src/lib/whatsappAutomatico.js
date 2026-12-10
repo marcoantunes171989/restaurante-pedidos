@@ -95,18 +95,32 @@ export const whatsappAutomaticoApi = {
     }
     return Array.isArray(data) ? data : [];
   },
+  // Configuração do atendimento: meta de resposta + horário (313) + pesquisa de satisfação (314).
+  // Cada bloco extra é lido à parte: sem a migration correspondente o bloco vem null e a tela esconde o recurso.
   crmPassivoSla: async (lojaId) => {
-    const consultar = (campos) => supabase.from("tab_whatsapp_config").select(campos).eq("loja_id", lojaId).maybeSingle();
-    // horario_* vem da 313; sem ela segue só com a meta de resposta.
-    let { data, error } = await consultar("sla_resposta_min, numero_conectado, horario_ativo, horario_semana, mensagem_fora_horario");
-    let horarioDisponivel = !error;
-    if (error) ({ data, error } = await consultar("sla_resposta_min, numero_conectado"));
-    if (error) return { sla: 10, numero: "", horario: null };
+    const ler = (campos) => supabase.from("tab_whatsapp_config").select(campos).eq("loja_id", lojaId).maybeSingle();
+    const [base, hor, pes] = await Promise.all([
+      ler("sla_resposta_min, numero_conectado"),
+      ler("horario_ativo, horario_semana, mensagem_fora_horario"),
+      ler("pesquisa_ativa, pesquisa_atraso_min, pesquisa_mensagem, pesquisa_link_avaliacao"),
+    ]);
+    if (base.error) return { sla: 10, numero: "", horario: null, pesquisa: null };
     return {
-      sla: Number(data?.sla_resposta_min) || 10, numero: data?.numero_conectado || "",
-      horario: horarioDisponivel ? { ativo: data?.horario_ativo === true, semana: data?.horario_semana || {}, mensagem: data?.mensagem_fora_horario || "" } : null,
+      sla: Number(base.data?.sla_resposta_min) || 10, numero: base.data?.numero_conectado || "",
+      horario: hor.error ? null : { ativo: hor.data?.horario_ativo === true, semana: hor.data?.horario_semana || {}, mensagem: hor.data?.mensagem_fora_horario || "" },
+      pesquisa: pes.error ? null : { ativa: pes.data?.pesquisa_ativa === true, atraso_min: Number(pes.data?.pesquisa_atraso_min) || 30, mensagem: pes.data?.pesquisa_mensagem || "", link: pes.data?.pesquisa_link_avaliacao || "" },
     };
   },
+  pesquisas: async (lojaId, { desde } = {}) => {
+    let q = supabase.from("tab_whatsapp_pesquisa")
+      .select("id, pedido_id, conversa_id, telefone, cliente, status, nota, comentario, enviada_em, respondida_em")
+      .eq("loja_id", lojaId).in("status", ["enviada", "respondida", "expirada"]).order("enviada_em", { ascending: false }).limit(1000);
+    if (desde) q = q.gte("enviada_em", desde);
+    const { data, error } = await q;
+    if (error) return [];
+    return data || [];
+  },
+  pesquisaSalvar: (lojaId, dados) => chamar("pesquisa_salvar", lojaId, dados),
   passivoSalvar: (lojaId, dados) => chamar("passivo_salvar", lojaId, dados),
   // Captação (migration 311): linha de divulgação do Pedido Prime. Sem a 311 → indisponível.
   crmCaptacao: async (lojaId) => {

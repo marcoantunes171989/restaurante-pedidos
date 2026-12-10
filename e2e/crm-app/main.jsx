@@ -35,6 +35,11 @@ const passivo = nomes.map((nome, i) => {
     primeira_resposta_humana_em: humano ? minAtras(inicio - [0, 14, 0, 30, 0, 5, 0, 22, 8, 0, 44, 6][i]) : null,
   };
 });
+const pesquisasEx = [
+  [5, "Maria Souza", null], [5, "Carlos Mendes", null], [4, "Fernanda Alves", null], [5, "Luiza Prado", null], [3, "Marcos Vieira", "Demorou mais que o combinado"],
+  [2, "João Lima", "Chegou frio e faltou a batata"], [5, "Aline Souza", null], [4, "Diego Pires", null], [1, "Bruno Teixeira", null], [5, "Patrícia Rocha", null],
+].map(([nota, cliente, comentario], i) => ({ id: i + 1, pedido_id: `#${120 + i}`, telefone: `55189999${String(9000 + i)}`.slice(2), cliente, status: "respondida", nota, comentario, enviada_em: minAtras(900 - i * 60), respondida_em: minAtras(880 - i * 60) }))
+  .concat([{ id: 20, pedido_id: "#130", telefone: "18999999100", cliente: "Rafael Dias", status: "enviada", nota: null, comentario: null, enviada_em: minAtras(40), respondida_em: null }, { id: 21, pedido_id: "#131", telefone: "18999999101", cliente: "Ana Costa", status: "expirada", nota: null, comentario: null, enviada_em: minAtras(3000), respondida_em: null }]);
 const ligada = new URLSearchParams(location.search).get("cap") === "ligada";
 window.__chamadas = [];
 const api = {
@@ -43,7 +48,9 @@ const api = {
   crmSalvar: async (_l, d) => { window.__chamadas.push(["crmSalvar", d]); return { ok: true }; },
   captacaoSalvar: async (_l, d) => { window.__chamadas.push(["captacaoSalvar", d]); return { ok: true }; },
   crmPassivo: async () => passivo,
-  crmPassivoSla: async () => ({ sla: 10, numero: "5518977776666", horario: { ativo: true, semana: { 1: [["11:00", "23:00"]], 2: [["11:00", "23:00"]], 3: [["11:00", "23:00"]], 4: [["11:00", "23:00"]], 5: [["11:00", "23:59"]], 6: [["12:00", "23:59"]] }, mensagem: "" } }),
+  crmPassivoSla: async () => ({ sla: 10, numero: "5518977776666", horario: { ativo: true, semana: { 1: [["11:00", "23:00"]], 2: [["11:00", "23:00"]], 3: [["11:00", "23:00"]], 4: [["11:00", "23:00"]], 5: [["11:00", "23:59"]], 6: [["12:00", "23:59"]] }, mensagem: "" }, pesquisa: { ativa: true, atraso_min: 30, mensagem: "", link: "https://g.page/r/exemplo" } }),
+  pesquisas: async () => pesquisasEx,
+  pesquisaSalvar: async (_l, d) => { window.__chamadas.push(["pesquisaSalvar", d]); return { ok: true }; },
   passivoSalvar: async (_l, d) => { window.__chamadas.push(["passivoSalvar", d]); return { ok: true }; },
   enviar: async (_l, d) => { window.__chamadas.push(["enviar", d]); return { ok: true }; },
 };

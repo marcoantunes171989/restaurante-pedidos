@@ -173,3 +173,13 @@ CRM → **Passivo** → botão **🕒 Horário**:
 - O CRM passivo marca "🌙 Fora do horário" nas conversas cuja 1ª mensagem chegou fora do expediente e mostra a contagem no indicador de conversas.
 - Regras puras: `supabase/functions/whatsapp-evolution/horario.js` (servidor) e `src/lib/horarioAtendimento.js` (espelho; `tests/whatsapp/horario.test.js` garante que são iguais). Gravação pela ação `passivo_salvar` (campo `horario`).
 - Ativar: migration 313 (depois da 239) → publicar a função `whatsapp-evolution` → publicar o front.
+
+### Pesquisa de satisfação — migration 314
+
+CRM → **Passivo** → botão **⭐ Pesquisa** (configurar) e seção **Satisfação dos clientes** (resultados).
+- **Fluxo:** pedido entregue → o aviso "entregue" sai como hoje → a pesquisa fica **agendada** (15, 30, 60 ou 120 min) → o cron `pp-whatsapp-pesquisas` (a cada minuto, só chama a função se houver pesquisa vencida) envia **uma** mensagem pedindo nota de 1 a 5 → o cliente responde com o número ("5", "nota 4", "⭐⭐⭐", "cinco"…; só mensagem inteira e curta) → a nota é gravada em `tab_whatsapp_pesquisa`.
+- **Nota 4–5:** agradece (na 5, envia o link de avaliação pública da loja, se informado — só `https://`). **Nota 1–3:** pede o motivo, marca "Precisa da equipe", pausa o robô e guarda o comentário seguinte; **1–2** já nasce como motivo "reclamação" no CRM passivo.
+- **Cuidados:** desligada por padrão; uma pergunta por pedido; nunca para contato "não contatar" (cancela); fora do horário de atendimento (313) espera abrir; conversa com atendente ativo espera; sem resposta em 48 h = expirada. Depende dos **avisos de status** ligados (usa o aviso "entregue"; pedido de mesa não recebe).
+- **Resultados:** nota média, % de satisfeitos (4–5), respostas ÷ enviadas, distribuição das notas e avaliações recentes (com comentário e botão "Atender" nas notas baixas), no período escolhido.
+- Regras puras: `supabase/functions/whatsapp-evolution/pesquisa.js`; resultados: `src/lib/pesquisaSatisfacao.js`. Gravação pela ação `pesquisa_salvar`; envio/captura em `index.ts` (`pesquisasSatisfacao`, bloco "PESQUISA DE SATISFAÇÃO").
+- Ativar: migration 314 (depois da 239/222; usa o Vault da 252) → publicar a função `whatsapp-evolution` → publicar o front → WhatsApp → Configurações (avisos ligados) → CRM → Passivo → ⭐ Pesquisa → ligar.

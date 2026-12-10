@@ -486,7 +486,7 @@ export default function CrmWhatsAppAdmin({ nomeUsuario = "", intervaloMs, abaIni
       </div>
       {aba === "ativo"
         ? <CrmAtivo {...props} />
-        : <CrmPassivoAdmin lojaId={props.lojaId} api={props.api} nomeUsuario={nomeUsuario} onAbrirAtendimento={props.onAbrirAtendimento} agora={props.agora} {...(intervaloMs !== undefined ? { intervaloMs } : {})} />}
+        : <CrmPassivoAdmin lojaId={props.lojaId} api={props.api} nomeUsuario={nomeUsuario} nomeLoja={props.nomeLoja} onAbrirAtendimento={props.onAbrirAtendimento} agora={props.agora} {...(intervaloMs !== undefined ? { intervaloMs } : {})} />}
     </div>
   );
 }

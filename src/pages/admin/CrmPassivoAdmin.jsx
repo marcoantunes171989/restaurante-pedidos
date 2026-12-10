@@ -5,6 +5,7 @@ import {
   filtrarPassivo, formatarDuracao, tomEspera,
 } from "../../lib/crmPassivo";
 import { textoForaHorario, estaAberto, MENSAGEM_PADRAO } from "../../lib/horarioAtendimento";
+import { NOTAS, ATRASOS, estrelas, previaPesquisa, resumoPesquisas, tomMedia, MENSAGEM_PADRAO as PESQUISA_PADRAO } from "../../lib/pesquisaSatisfacao";
 
 // ════════════════════════════════════════════════════════════
 //  CRM passivo (CRM → aba "Passivo"): controle do atendimento interno.
@@ -126,6 +127,124 @@ function PainelHorario({ horario, onSalvar, onFechar }) {
   );
 }
 
+// Pesquisa de satisfação (migration 314): nota de 1 a 5 pelo WhatsApp depois do pedido entregue.
+function PainelPesquisa({ pesquisa, nomeLoja, onSalvar, onFechar }) {
+  const [ativa, setAtiva] = useState(Boolean(pesquisa.ativa));
+  const [atraso, setAtraso] = useState(pesquisa.atraso_min || 30);
+  const [mensagem, setMensagem] = useState(pesquisa.mensagem || "");
+  const [link, setLink] = useState(pesquisa.link || "");
+  const [ocupado, setOcupado] = useState(false);
+  const linkInvalido = link.trim() !== "" && !/^https:\/\/\S+$/i.test(link.trim());
+  async function salvar() { setOcupado(true); try { await onSalvar({ ativa, atraso_min: atraso, mensagem, link: link.trim() }); } finally { setOcupado(false); } }
+  return (
+    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-4" aria-label="Pesquisa de satisfação" data-testid="painel-pesquisa">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-[var(--pp-text)]">Pesquisa de satisfação</p>
+          <p className="mt-0.5 text-xs leading-5 text-[var(--pp-text-muted)]">Depois do aviso de pedido entregue, o cliente recebe uma mensagem pedindo nota de 1 a 5. Uma pergunta por pedido, nunca para quem pediu para parar. Nota baixa chama a equipe.</p>
+        </div>
+        <label className="flex min-h-[44px] items-center gap-2 text-xs font-semibold text-[var(--pp-text-body)]">
+          <input type="checkbox" checked={ativa} onChange={(e) => setAtiva(e.target.checked)} className="h-5 w-5" /> Perguntar após a entrega
+        </label>
+      </div>
+      <div className="mt-3 grid gap-4 lg:grid-cols-2">
+        <div className="space-y-3">
+          <label className="block text-xs font-semibold text-[var(--pp-text-body)]">Enviar depois de
+            <select value={atraso} onChange={(e) => setAtraso(Number(e.target.value))} aria-label="Enviar depois de" className={`${campo} mt-1`}>
+              {ATRASOS.map((m) => <option key={m} value={m}>{m} minutos da entrega</option>)}
+            </select>
+          </label>
+          <label className="block text-xs font-semibold text-[var(--pp-text-body)]">Link de avaliação pública (opcional)
+            <input value={link} onChange={(e) => setLink(e.target.value.slice(0, 500))} placeholder="https://g.page/r/..." aria-label="Link de avaliação" className={`${campo} mt-1`} inputMode="url" />
+          </label>
+          {linkInvalido
+            ? <p role="alert" className="text-[11px] font-semibold text-[#C81E4A]">O link precisa começar com https://</p>
+            : <p className="text-[10.5px] leading-4 text-[var(--pp-text-muted)]">Quem dá nota 5 recebe este link (ex.: avaliação no Google). Vazio = não envia link.</p>}
+          <p className="rounded-xl bg-[rgba(1,46,70,0.05)] px-3 py-2 text-[11px] leading-5 text-[var(--pp-text-body)]">Usa o aviso de “pedido entregue”: os <b>avisos de status</b> precisam estar ligados em WhatsApp → Configurações.</p>
+        </div>
+        <div className="space-y-2">
+          <label className="block text-xs font-semibold text-[var(--pp-text-body)]">Mensagem da pesquisa
+            <textarea value={mensagem} onChange={(e) => setMensagem(e.target.value.slice(0, 1000))} rows={4} aria-label="Mensagem da pesquisa" placeholder={PESQUISA_PADRAO}
+              className="mt-1 w-full rounded-2xl border border-[var(--pp-border)] px-3 py-2.5 text-sm leading-5 outline-none focus:border-[#012E46]" />
+          </label>
+          <p className="text-[10.5px] leading-4 text-[var(--pp-text-muted)]">Marcadores: {"{nome}"} · {"{pedido}"} · {"{loja}"}. Vazio = texto padrão.</p>
+          <div className="rounded-xl bg-[rgba(1,46,70,0.05)] p-3">
+            <p className={rotuloSecao}>Como o cliente vê</p>
+            <p className="mt-1 whitespace-pre-line text-xs leading-5 text-[var(--pp-text-body)]" data-testid="previa-pesquisa">{previaPesquisa({ modelo: mensagem, loja: nomeLoja || "sua loja" })}</p>
+          </div>
+        </div>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" className={btnPetroleo} disabled={ocupado || linkInvalido} onClick={salvar}>{ocupado ? "Salvando…" : "Salvar pesquisa"}</button>
+        <button type="button" className={btnClaro} onClick={onFechar}>Fechar</button>
+      </div>
+    </section>
+  );
+}
+
+// Resultados: nota média, % satisfeitos, taxa de resposta, distribuição e avaliações recentes.
+function SecaoSatisfacao({ linhas, onAbrirAtendimento }) {
+  const r = useMemo(() => resumoPesquisas(linhas), [linhas]);
+  const maxNota = Math.max(0, ...Object.values(r.distribuicao));
+  const tom = tomMedia(r.media);
+  return (
+    <section className="space-y-3" aria-label="Satisfação dos clientes" data-testid="secao-satisfacao">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-semibold text-[var(--pp-text)]">Satisfação dos clientes</h3>
+          <p className="text-xs text-[var(--pp-text-muted)]">Notas dadas pelo WhatsApp depois da entrega, no período escolhido.</p>
+        </div>
+      </div>
+      {r.enviadas === 0 ? (
+        <p className="rounded-2xl border border-dashed border-[var(--pp-border)] p-6 text-center text-xs leading-5 text-[var(--pp-text-muted)]">Nenhuma pesquisa enviada neste período. Ligue a pesquisa em “⭐ Pesquisa” para começar a medir.</p>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+            <Indicador rotulo="Nota média" valor={r.media == null ? "—" : r.media.toFixed(1).replace(".", ",")} detalhe={r.media == null ? "" : estrelas(Math.round(r.media))} tom={tom} />
+            <Indicador rotulo="Clientes satisfeitos (4 e 5)" valor={pct(r.satisfacao)} tom={r.satisfacao == null ? "neutro" : r.satisfacao >= 0.8 ? "verde" : "alerta"} />
+            <Indicador rotulo="Respostas" valor={r.respondidas} detalhe={`de ${r.enviadas} · ${pct(r.taxaResposta)}`} />
+            <Indicador rotulo="Notas baixas (1 a 3)" valor={r.insatisfeitos} tom={r.insatisfeitos ? "alerta" : "verde"} />
+          </div>
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,320px)_1fr]">
+            <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3 sm:p-4">
+              <p className={rotuloSecao}>Distribuição das notas</p>
+              <ul className="mt-2 space-y-1.5">
+                {NOTAS.map((n) => <Barra key={n} rotulo={`${n} ${estrelas(n)}`} n={r.distribuicao[n]} max={maxNota} />)}
+              </ul>
+            </div>
+            <div className="rounded-2xl border border-[var(--pp-border)] bg-white">
+              <p className={`${rotuloSecao} px-3 pt-3 sm:px-4 sm:pt-4`}>Avaliações recentes</p>
+              {r.recentes.length === 0
+                ? <p className="p-4 text-xs text-[var(--pp-text-muted)]">Ainda sem respostas.</p>
+                : (
+                  <ul className="mt-2 max-h-72 divide-y divide-[var(--pp-border)] overflow-y-auto" aria-label="Avaliações recentes">
+                    {r.recentes.slice(0, 30).map((p) => (
+                      <li key={p.id} className="flex items-start justify-between gap-3 px-3 py-2.5 sm:px-4">
+                        <span className="min-w-0 flex-1">
+                          <span className="flex flex-wrap items-center gap-1.5">
+                            <span className={`text-sm font-semibold ${p.nota <= 3 ? "text-[#C81E4A]" : "text-[#3F6420]"}`} aria-label={`Nota ${p.nota}`}>{estrelas(p.nota)}</span>
+                            <span className="truncate text-xs font-semibold text-[var(--pp-text)]">{p.cliente || formatarNumeroWhats(`55${p.telefone}`)}</span>
+                            <span className="text-[11px] text-[var(--pp-text-muted)]">pedido {p.pedido_id}</span>
+                          </span>
+                          {p.comentario && <span className="mt-0.5 block break-words text-xs leading-5 text-[var(--pp-text-body)]">“{p.comentario}”</span>}
+                          {p.nota <= 3 && !p.comentario && <span className="mt-0.5 block text-[11px] text-[var(--pp-text-muted)]">Sem comentário ainda.</span>}
+                        </span>
+                        <span className="shrink-0 text-right text-[11px] text-[var(--pp-text-muted)]">
+                          {p.respondida_em ? new Date(p.respondida_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : ""}
+                          {p.nota <= 3 && onAbrirAtendimento && <button type="button" onClick={onAbrirAtendimento} className="mt-1 block min-h-[32px] font-semibold text-[#012E46] underline">Atender</button>}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+            </div>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
 function PainelConversa({ c, slaMin, nomeUsuario, onAlterar, onFechar, onAbrirAtendimento, ocupado }) {
   const [resp, setResp] = useState(c.responsavel_nome || "");
   return (
@@ -187,7 +306,7 @@ function PainelConversa({ c, slaMin, nomeUsuario, onAlterar, onFechar, onAbrirAt
   );
 }
 
-export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, nomeUsuario = "", onAbrirAtendimento, agora, intervaloMs = 60000 }) {
+export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, nomeUsuario = "", nomeLoja = "", onAbrirAtendimento, agora, intervaloMs = 60000 }) {
   const [periodo, setPeriodo] = useState("7d");
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState("");
@@ -195,6 +314,9 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
   const [numeroProprio, setNumeroProprio] = useState("");
   const [horario, setHorario] = useState(null); // { ativo, semana, mensagem } — null = sem a migration 313
   const [horarioAberto, setHorarioAberto] = useState(false);
+  const [pesquisa, setPesquisa] = useState(null); // { ativa, atraso_min, mensagem, link } — null = sem a migration 314
+  const [pesquisaAberta, setPesquisaAberta] = useState(false);
+  const [avaliacoes, setAvaliacoes] = useState([]);
   const [aba, setAba] = useState("aguardando");
   const [busca, setBusca] = useState("");
   const [selId, setSelId] = useState(null);
@@ -206,6 +328,7 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
 
   const carregar = useCallback(() => {
     const { desde, ate } = intervaloDoPeriodo(periodo, agora || new Date());
+    Promise.resolve(api.pesquisas?.(lojaId, { desde })).then((l) => { if (vivo.current && Array.isArray(l)) setAvaliacoes(l); }).catch(() => {});
     return Promise.resolve(api.crmPassivo(lojaId, { desde, ate }))
       .then((lista) => { if (vivo.current) { setDados(lista); setErro(""); setRelogio(agora || new Date()); } })
       .catch((e) => { if (vivo.current) setErro(e?.message || "Não foi possível carregar o atendimento."); });
@@ -214,7 +337,7 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
   useEffect(() => {
     vivo.current = true;
     carregar();
-    Promise.resolve(api.crmPassivoSla?.(lojaId)).then((r) => { if (vivo.current && r) { setSla(r.sla || 10); setNumeroProprio(r.numero || ""); setHorario(r.horario || null); } }).catch(() => {});
+    Promise.resolve(api.crmPassivoSla?.(lojaId)).then((r) => { if (vivo.current && r) { setSla(r.sla || 10); setNumeroProprio(r.numero || ""); setHorario(r.horario || null); setPesquisa(r.pesquisa || null); } }).catch(() => {});
     // Atualiza sozinho (só com a aba visível): a fila muda toda hora.
     const t = intervaloMs > 0 ? setInterval(() => { if (document.visibilityState !== "hidden") carregar(); }, intervaloMs) : null;
     return () => { vivo.current = false; if (t) clearInterval(t); };
@@ -251,6 +374,14 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
       await api.passivoSalvar(lojaId, { horario: novo });
       setHorario(novo); setAviso({ tipo: "ok", texto: novo.ativo ? "Horário de atendimento salvo e ligado." : "Horário salvo (controle desligado)." });
     } catch (e) { setAviso({ tipo: "erro", texto: e.message || "Não foi possível salvar o horário." }); }
+  }
+  async function salvarPesquisa(novo) {
+    setAviso(null);
+    try {
+      await api.pesquisaSalvar(lojaId, novo);
+      setPesquisa({ ativa: novo.ativa, atraso_min: novo.atraso_min, mensagem: novo.mensagem, link: novo.link });
+      setAviso({ tipo: "ok", texto: novo.ativa ? "Pesquisa de satisfação salva e ligada." : "Pesquisa salva (desligada)." });
+    } catch (e) { setAviso({ tipo: "erro", texto: e.message || "Não foi possível salvar a pesquisa." }); }
   }
   async function salvarSla(v) {
     const anterior = sla;
@@ -309,6 +440,7 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
               </select>
             </label>
             {horario && <button type="button" className={btnClaro} aria-expanded={horarioAberto} onClick={() => setHorarioAberto((v) => !v)}>🕒 Horário{horario.ativo ? " · ligado" : ""}</button>}
+            {pesquisa && <button type="button" className={btnClaro} aria-expanded={pesquisaAberta} onClick={() => setPesquisaAberta((v) => !v)}>⭐ Pesquisa{pesquisa.ativa ? " · ligada" : ""}</button>}
             <button type="button" className={btnClaro} onClick={() => { carregar(); }} aria-label="Atualizar">↻ Atualizar</button>
           </div>
         </div>
@@ -324,6 +456,8 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
       </header>
 
       {horarioAberto && horario && <PainelHorario key={JSON.stringify(horario)} horario={horario} onSalvar={salvarHorario} onFechar={() => setHorarioAberto(false)} />}
+
+      {pesquisaAberta && pesquisa && <PainelPesquisa key={JSON.stringify(pesquisa)} pesquisa={pesquisa} nomeLoja={nomeLoja} onSalvar={salvarPesquisa} onFechar={() => setPesquisaAberta(false)} />}
 
       {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`rounded-xl px-3 py-2 text-xs font-semibold ${aviso.tipo === "erro" ? "bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "bg-[rgba(94,140,49,0.12)] text-[#3F6420]"}`}>{aviso.tipo === "erro" ? "⚠ " : "✓ "}{aviso.texto}</p>}
 
@@ -412,6 +546,7 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
           <div className="mt-1 flex justify-between text-[10px] text-[var(--pp-text-muted)]"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>
         </div>
       </section>
+      {pesquisa && <SecaoSatisfacao linhas={avaliacoes} onAbrirAtendimento={onAbrirAtendimento} />}
       {fila.length > 0 && <p className="text-[11px] text-[var(--pp-text-muted)]">Dica: responda primeiro quem espera há mais tempo — a lista “Aguardando resposta” já está nessa ordem.</p>}
 
       {sel && (

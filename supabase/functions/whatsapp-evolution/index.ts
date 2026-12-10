@@ -57,6 +57,7 @@ import { enderecoDaLocalizacao, enderecoEmLinha } from "./localizacao.js";
 import { validarAnotacaoCrm, chaveTelefone, detectarOptOut, textoOptOut, textoOptIn } from "./crm.js";
 import { validarPassivo } from "./passivo.js";
 import { estaAberto, textoForaHorario, avisoRecente } from "./horario.js";
+import { lerNota, textoPesquisa, textoAgradecimento, textoAgradecimentoComentario, efeitoDaNota, podeEnviarPesquisa, validarPesquisa, EXPIRA_HORAS } from "./pesquisa.js";
 import { textoApresentacao, classificarRespostaLead, efeitoDaResposta, textoInteresse, textoSemInteresse, textoDepois, textoDuvida } from "./captacao.js";
 
 const env = (k: string) => Deno.env.get(k) || "";
@@ -317,7 +318,52 @@ async function eventoPedido(body: { pedido_id?: string; loja_id?: number; status
 
   const conversa = await conversaDe(lojaId, `${tel}@s.whatsapp.net`, tel, pedido.cliente || "");
   await enviar(cfg, conversa, texto, "aviso", pedidoId);
+  // Pesquisa de satisfação (migration 314): pedido entregue → agenda UMA pesquisa para daqui a N minutos.
+  if (status === "entregue" && cfg.pesquisa_ativa === true) {
+    const chave = chaveTelefone(tel);
+    if (chave) {
+      await admin.from("tab_whatsapp_pesquisa").upsert({
+        loja_id: lojaId, pedido_id: pedidoId, conversa_id: conversa.id, telefone: chave, cliente: pedido.cliente || null,
+        enviar_em: new Date(Date.now() + (Number(cfg.pesquisa_atraso_min) || 30) * 60_000).toISOString(),
+      }, { onConflict: "loja_id,pedido_id", ignoreDuplicates: true });
+    }
+  }
   return json({ ok: true, enviado: true });
+}
+
+// ── pesquisa de satisfação (cron a cada minuto, migration 314) ─────
+async function pesquisasSatisfacao() {
+  const agora = new Date();
+  await admin.from("tab_whatsapp_pesquisa").update({ status: "expirada" }).eq("status", "enviada")
+    .lte("enviada_em", new Date(agora.getTime() - EXPIRA_HORAS * 3600_000).toISOString());
+  const { data: vencidas } = await admin.from("tab_whatsapp_pesquisa").select("*").eq("status", "agendada")
+    .lte("enviar_em", agora.toISOString()).order("enviar_em").limit(30);
+  let enviadas = 0;
+  for (const p of vencidas || []) {
+    try {
+      const cfg = await lerConfig(p.loja_id);
+      if (!cfg || cfg.status !== "conectado" || cfg.pesquisa_ativa !== true) continue; // espera ligar/conectar
+      const { data: crm } = await admin.from("tab_whatsapp_crm_contato").select("nao_contatar").eq("loja_id", p.loja_id).eq("telefone", p.telefone).maybeSingle();
+      const dec = podeEnviarPesquisa({ naoContatar: crm?.nao_contatar === true, aberto: cfg.horario_ativo !== true || estaAberto(cfg.horario_semana, agora) });
+      if (!dec.enviar) {
+        if (dec.acao === "cancelar") await admin.from("tab_whatsapp_pesquisa").update({ status: "cancelada" }).eq("id", p.id).eq("status", "agendada");
+        continue;
+      }
+      let conversa = p.conversa_id ? (await admin.from("tab_whatsapp_conversa").select("*").eq("id", p.conversa_id).maybeSingle()).data : null;
+      if (!conversa) conversa = await conversaDe(p.loja_id, `55${p.telefone}@s.whatsapp.net`, `55${p.telefone}`, p.cliente || "");
+      if (roboPausado(conversa, agora)) continue; // atendente conversando: tenta de novo no próximo minuto
+      // Trava atômica: duas execuções do cron nunca mandam duas pesquisas.
+      const { data: travou } = await admin.from("tab_whatsapp_pesquisa").update({ status: "enviada", enviada_em: agora.toISOString(), conversa_id: conversa.id })
+        .eq("id", p.id).eq("status", "agendada").select("id").maybeSingle();
+      if (!travou) continue;
+      const { data: pedido } = await admin.from("tab_pedidos").select("id, numero").eq("id", p.pedido_id).eq("loja_id", p.loja_id).maybeSingle();
+      const loja = await lerLoja(p.loja_id);
+      const nome = nomeDeTratamento({ conversa }) || (p.cliente ? capitalizarNome(String(p.cliente).split(/\s+/)[0]) : null);
+      await enviar(cfg, conversa, textoPesquisa({ nome, pedido: rotuloPedido(pedido || { id: p.pedido_id }), loja: loja?.nome, modelo: cfg.pesquisa_mensagem }), "robo", p.pedido_id);
+      enviadas += 1;
+    } catch (e) { console.error("pesquisa falhou", p.id, e); }
+  }
+  return json({ ok: true, enviadas });
 }
 
 // ── webhook da Evolution ─────────────────────────────────────
@@ -457,6 +503,38 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
       }
     }
   }
+  // PESQUISA DE SATISFAÇÃO (migration 314): resposta de quem recebeu a pergunta. A nota é registrada
+  // sempre; a resposta automática só sai se o robô estiver livre (ou se a nota pede a equipe).
+  if (cfg.pesquisa_ativa === true && !opts.recuperacao && texto) {
+    const { data: pesq } = await admin.from("tab_whatsapp_pesquisa").select("*").eq("conversa_id", conversa.id).eq("status", "respondida")
+      .eq("aguarda_comentario", true).order("respondida_em", { ascending: false }).limit(1).maybeSingle();
+    const { data: aberta } = pesq ? { data: null } : await admin.from("tab_whatsapp_pesquisa").select("*").eq("conversa_id", conversa.id).eq("status", "enviada")
+      .order("enviada_em", { ascending: false }).limit(1).maybeSingle();
+    const n = nomeDeTratamento({ conversa });
+    const roboLivre = Boolean(cfg.robo_ativo) && !roboPausado(conversa, agora);
+    if (aberta) {
+      const nota = lerNota(texto);
+      if (nota) {
+        const ef = efeitoDaNota(nota);
+        await admin.from("tab_whatsapp_pesquisa").update({ nota, status: "respondida", respondida_em: agora.toISOString(), aguarda_comentario: ef.pedirComentario }).eq("id", aberta.id);
+        await registrarMensagem({ loja_id: lojaId, conversa_id: conversa.id, direcao: "saida", origem: "sistema", texto: `⭐ Pesquisa de satisfação: nota ${nota} (pedido ${aberta.pedido_id})` });
+        if (ef.chamarEquipe) {
+          await admin.from("tab_whatsapp_conversa").update({ humano_ate: pausaAte(agora), precisa_equipe: true, precisa_equipe_motivo: `Nota ${nota} na pesquisa de satisfação (pedido ${aberta.pedido_id})`, precisa_equipe_em: agora.toISOString() }).eq("id", conversa.id);
+        }
+        // CRM passivo (312): nota muito baixa já nasce classificada como reclamação.
+        if (ef.motivoReclamacao && "motivo" in conversa) await admin.from("tab_whatsapp_conversa").update({ motivo: "reclamacao" }).eq("id", conversa.id);
+        if (roboLivre || ef.chamarEquipe) await enviar(cfg, conversa, textoAgradecimento(nota, { nome: n, link: cfg.pesquisa_link_avaliacao || "" }), "robo");
+        return json({ ok: true, pesquisa: nota });
+      }
+    } else if (pesq) {
+      // Depois da nota baixa, a próxima mensagem é o motivo.
+      await admin.from("tab_whatsapp_pesquisa").update({ comentario: String(texto).slice(0, 500), aguarda_comentario: false }).eq("id", pesq.id);
+      await registrarMensagem({ loja_id: lojaId, conversa_id: conversa.id, direcao: "saida", origem: "sistema", texto: "💬 Comentário da pesquisa de satisfação registrado" });
+      if (roboLivre) await enviar(cfg, conversa, textoAgradecimentoComentario(n), "robo");
+      return json({ ok: true, pesquisa: "comentario" });
+    }
+  }
+
   if (!cfg.robo_ativo || roboPausado(conversa, agora)) return json({ ok: true, silencioso: true });
 
   // CAPTAÇÃO (migration 311): linha de divulgação do Pedido Prime. Quem escreve primeiro recebe a
@@ -1457,6 +1535,17 @@ async function painel(req: Request, body: Record<string, any>) {
       if (error) return json({ error: error.message }, 400);
       return json({ ok: true });
     }
+    case "pesquisa_salvar": {
+      // Pesquisa de satisfação (migration 314): liga/desliga, espera, texto e link de avaliação.
+      const v = validarPesquisa(body);
+      if (v.erro) return json({ error: v.erro }, 400);
+      const cfg = await lerConfig(lojaId);
+      if (!cfg) return json({ error: "Esta loja ainda não configurou o WhatsApp." }, 400);
+      if (!("pesquisa_ativa" in cfg)) return json({ error: "Falta a atualização 314 do banco neste ambiente." }, 400);
+      const { error } = await admin.from("tab_whatsapp_config").update({ ...v.campos, atualizado_em: new Date().toISOString() }).eq("loja_id", lojaId);
+      if (error) return json({ error: error.message }, 400);
+      return json({ ok: true });
+    }
     case "passivo_salvar": {
       // CRM passivo (migration 312): status, responsável, motivo da conversa e meta de resposta (SLA).
       const v = validarPassivo(body);
@@ -1542,6 +1631,7 @@ Deno.serve(async (req) => {
       const { data: ok } = await admin.rpc("whatsapp_validar_webhook", { p_secret: secret });
       if (ok !== true) return json({ ok: false }, 401);
       if (body?.evento === "lembretes_inatividade") return await lembretesInatividade();
+      if (body?.evento === "pesquisas_satisfacao") return await pesquisasSatisfacao();
       if (body?.evento === "recuperar_mensagens") return await recuperarMensagens();
       if (body?.evento === "itens_pedido") return await eventoItensPedido(body);
       return await eventoPedido(body);
