@@ -54,7 +54,7 @@ import {
   diferencaItens, mudancaFeitaPeloWhatsapp, textoPedidoAlterado,
 } from "./memoria.js";
 import { enderecoDaLocalizacao, enderecoEmLinha } from "./localizacao.js";
-import { validarAnotacaoCrm, chaveTelefone } from "./crm.js";
+import { validarAnotacaoCrm, chaveTelefone, detectarOptOut, textoOptOut, textoOptIn } from "./crm.js";
 
 const env = (k: string) => Deno.env.get(k) || "";
 const SUPABASE_URL = env("SUPABASE_URL");
@@ -426,6 +426,29 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
 
   if (cfg.status !== "conectado") await gravarConfig(lojaId, { status: "conectado" });
   if (opts.soRegistrar) return json({ ok: true, registrado: true });
+
+  // CRM: o cliente pediu para não receber mais contato ("PARAR") ou voltou a querer ("VOLTAR").
+  // Vale mesmo com atendente humano na conversa; a confirmação só sai se o robô estiver livre.
+  const pedidoOptOut = !opts.recuperacao && texto ? detectarOptOut(texto) : null;
+  const chaveCrm = pedidoOptOut ? chaveTelefone(ev.telefone) : null;
+  if (pedidoOptOut && chaveCrm) {
+    const { data: crmAtual } = await admin.from("tab_whatsapp_crm_contato").select("nao_contatar").eq("loja_id", lojaId).eq("telefone", chaveCrm).maybeSingle();
+    const bloqueado = crmAtual?.nao_contatar === true;
+    // "voltar" de quem não estava bloqueado é conversa normal; "parar" de quem já está bloqueado não repete a confirmação.
+    if ((pedidoOptOut === "parar" && !bloqueado) || (pedidoOptOut === "voltar" && bloqueado)) {
+      const { error: eCrm } = await admin.from("tab_whatsapp_crm_contato").upsert(
+        { loja_id: lojaId, telefone: chaveCrm, nao_contatar: pedidoOptOut === "parar", atualizado_em: agora.toISOString() }, { onConflict: "loja_id,telefone" });
+      if (!eCrm) {
+        await registrarMensagem({ loja_id: lojaId, conversa_id: conversa.id, direcao: "saida", origem: "sistema",
+          texto: pedidoOptOut === "parar" ? "🚫 Cliente pediu para não receber mais contato (CRM: não contatar)" : "✓ Cliente voltou a aceitar contato (CRM)" });
+        if (cfg.robo_ativo && !roboPausado(conversa, agora)) {
+          const n = nomeDeTratamento({ conversa });
+          await enviar(cfg, conversa, pedidoOptOut === "parar" ? textoOptOut(n) : textoOptIn(n), "robo");
+        }
+        return json({ ok: true, crm: pedidoOptOut });
+      }
+    }
+  }
   if (!cfg.robo_ativo || roboPausado(conversa, agora)) return json({ ok: true, silencioso: true });
 
   // Cliente que manda várias mensagens seguidas ("Oi" + "Boa noite"): espera um

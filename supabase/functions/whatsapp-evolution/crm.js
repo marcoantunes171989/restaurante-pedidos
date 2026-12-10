@@ -57,3 +57,32 @@ export function validarAnotacaoCrm(body = {}) {
   if (Object.keys(campos).length === 0) return { erro: "Nada para salvar." };
   return { telefone, campos };
 }
+
+// ── Opt-out / opt-in pelo próprio cliente ───────────────────────
+const semAcento = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+// Mensagem inteira (sem pontuação/emoji); frase longa nunca conta — evita falso positivo
+// em "para de fritar a batata" ou "vou sair mais tarde".
+const limpar = (s) => semAcento(s).replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+const PARAR = /^(parar|pare|sair|stop|descadastrar|descadastra|nao quero (mais )?(receber|mensagens?|contato|propagandas?|promocoes)|nao (me )?(mande|envie|chame) mais( mensagens?)?|pode parar( de (mandar|enviar) mensagens?)?|pare de (me )?(mandar|enviar|chamar)( mensagens?)?|(me )?(tire|tira|remova) (da|dessa) lista|sair da lista)$/;
+const VOLTAR = /^(voltar|volta|reativar|quero receber|pode (mandar|enviar|voltar)|quero voltar a receber)$/;
+
+/**
+ * O cliente pediu para não receber mais contato da loja? ("PARAR", "SAIR",
+ * "não quero receber mensagens"…). Só vale a mensagem INTEIRA, curta.
+ * Retorna "parar" | "voltar" | null. "voltar" só faz sentido para quem está bloqueado.
+ */
+export function detectarOptOut(texto) {
+  const t = limpar(texto);
+  if (!t || t.length > 60) return null;
+  if (PARAR.test(t)) return "parar";
+  if (VOLTAR.test(t)) return "voltar";
+  return null;
+}
+
+export function textoOptOut(nome) {
+  return `Tudo bem${nome ? `, ${nome}` : ""}! Não vamos mais te procurar com novidades ou promoções. 🙏\n\nOs avisos dos seus pedidos continuam normalmente, e se quiser pedir é só mandar uma mensagem. Para voltar a receber novidades, responda *VOLTAR*.`;
+}
+
+export function textoOptIn(nome) {
+  return `Combinado${nome ? `, ${nome}` : ""}! Você voltou a receber nossas novidades. 😊`;
+}
