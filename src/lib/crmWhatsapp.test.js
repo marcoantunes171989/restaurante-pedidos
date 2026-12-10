@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  chaveTelefone, classificarContato, classificarTodos, paraAbordar, filaAbordagem, resumoFunil, filtrarContatos, mensagemSugerida, haQuanto,
+  chaveTelefone, classificarContato, classificarTodos, paraAbordar, filaAbordagem, resumoFunil, resumoCaptacao, filtrarContatos, mensagemSugerida, haQuanto,
 } from "./crmWhatsapp";
 
 const agora = new Date("2026-12-10T12:00:00Z");
@@ -95,5 +95,35 @@ describe("resumo, filtros e texto", () => {
     expect(haQuanto(dias(0), agora)).toBe("hoje");
     expect(haQuanto(dias(1), agora)).toBe("ontem");
     expect(haQuanto(dias(65), agora)).toBe("há 2 meses");
+  });
+});
+
+describe("funil de captação", () => {
+  const lead = (o) => ({ telefone: "18988880001", funil: "captacao", etapa_manual: "apresentacao", apresentado_em: dias(0.1), captado_em: dias(0.1), ultima_direcao: "saida", ultima_msg_em: dias(0.1), ...o });
+  it("apresentação recente fica em Apresentação; sem resposta há 1 dia → Aguardando retorno", () => {
+    expect(classificarContato(lead(), agora).etapa).toBe("apresentacao");
+    expect(classificarContato(lead({ apresentado_em: dias(2) }), agora)).toMatchObject({ etapa: "aguardando_retorno", auto: true });
+  });
+  it("quem respondeu continua em Apresentação até o servidor mover a etapa", () => {
+    expect(classificarContato(lead({ apresentado_em: dias(2), ultima_direcao: "entrada" }), agora).etapa).toBe("apresentacao");
+  });
+  it("etapas gravadas pelo servidor valem; não contatar → sem interesse", () => {
+    expect(classificarContato(lead({ etapa_manual: "interessado" }), agora).etapa).toBe("interessado");
+    expect(classificarContato(lead({ etapa_manual: "sem_interesse" }), agora).etapa).toBe("sem_interesse");
+    expect(classificarContato(lead({ nao_contatar: true }), agora).etapa).toBe("sem_interesse");
+  });
+  it("fila: interessado primeiro, depois sem resposta; sem interesse nunca", () => {
+    const todos = classificarTodos([
+      lead({ telefone: "1", apresentado_em: dias(3), ultima_msg_em: dias(3) }),
+      lead({ telefone: "2", etapa_manual: "interessado", ultima_direcao: "entrada", ultima_msg_em: dias(0.5) }),
+      lead({ telefone: "3", etapa_manual: "sem_interesse", nao_contatar: true }),
+    ], agora);
+    expect(filaAbordagem(todos, agora).map((c) => c.telefone)).toEqual(["2", "1"]);
+  });
+  it("resumo e mensagem sugerida do funil", () => {
+    const todos = classificarTodos([lead({ telefone: "1", apresentado_em: dias(3) }), lead({ telefone: "2", etapa_manual: "interessado" }), ...[base()]], agora);
+    expect(resumoCaptacao(todos)).toMatchObject({ total: 2, aguardando: 1, interessado: 1 });
+    expect(mensagemSugerida({ ...todos[1], nome: "BURGER TOP" })).toContain("demonstração");
+    expect(filtrarContatos(todos, { funil: "captacao" })).toHaveLength(2);
   });
 });

@@ -13,8 +13,17 @@ export const ETAPAS = [
   { id: "recorrente", rotulo: "Recorrente", grupo: "cliente", cor: "bg-[rgba(94,140,49,0.15)] text-[#3F6420]", dica: "Pediu 2 vezes ou mais." },
   { id: "vip", rotulo: "VIP", grupo: "cliente", cor: "bg-[rgba(122,59,105,0.14)] text-[#7A3B69]", dica: "Muitos pedidos ou alto valor acumulado." },
   { id: "inativo", rotulo: "Inativo", grupo: "cliente", cor: "bg-[rgba(200,30,74,0.1)] text-[#C81E4A]", dica: "Já comprou, mas sumiu." },
+  { id: "apresentacao", rotulo: "Apresentação", grupo: "captacao", cor: "bg-[rgba(1,46,70,0.08)] text-[#012E46]", dica: "Recebeu a apresentação do Pedido Prime e ainda não respondeu." },
+  { id: "aguardando_retorno", rotulo: "Aguardando retorno", grupo: "captacao", cor: "bg-[rgba(59,91,122,0.12)] text-[#3B5B7A]", dica: "Sem resposta há 1 dia ou pediu para falar depois." },
+  { id: "sem_interesse", rotulo: "Sem interesse", grupo: "captacao", cor: "bg-[rgba(200,30,74,0.1)] text-[#C81E4A]", dica: "Recusou ou pediu para parar: não contatar mais." },
   { id: "perdido", rotulo: "Perdido", grupo: "perdido", cor: "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]", dica: "Marcado pela equipe: não vai comprar." },
 ];
+// Dois funis na mesma tela: clientes da loja e captação (divulgação do Pedido Prime).
+export const FUNIS = [
+  { id: "loja", rotulo: "Clientes da loja", etapas: ["novo", "interessado", "frio", "primeira_compra", "recorrente", "vip", "inativo", "perdido"] },
+  { id: "captacao", rotulo: "Captação Pedido Prime", etapas: ["apresentacao", "interessado", "aguardando_retorno", "sem_interesse"] },
+];
+export const etapasDoFunil = (funil) => (FUNIS.find((f) => f.id === funil) || FUNIS[0]).etapas.map((id) => ETAPA_POR_ID[id]);
 export const ETAPA_POR_ID = Object.fromEntries(ETAPAS.map((e) => [e.id, e]));
 
 export const ORIGENS = [
@@ -56,6 +65,7 @@ export function primeiroNome(c) {
 export function classificarContato(c, agora = new Date(), regras = REGRAS_PADRAO) {
   const r = { ...REGRAS_PADRAO, ...regras };
   const t = agora.getTime();
+  if (c?.funil === "captacao") return classificarCaptacao(c, t, r);
   const qtd = Number(c?.pedidos_qtd) || 0;
   const total = Number(c?.pedidos_total) || 0;
   const diasUltimoPedido = c?.ultimo_pedido_em ? Math.floor((t - ms(c.ultimo_pedido_em)) / DIA_MS) : null;
@@ -84,6 +94,20 @@ export function classificarContato(c, agora = new Date(), regras = REGRAS_PADRAO
   return { ...auto, auto: true };
 }
 
+// Funil de captação: a etapa vem do servidor (apresentação → resposta). Só "aguardando retorno"
+// também é automática: apresentação sem resposta há 1 dia ou mais.
+function classificarCaptacao(c, t, r) {
+  const e = c.etapa_manual && ETAPA_POR_ID[c.etapa_manual]?.grupo === "captacao" ? c.etapa_manual : c.etapa_manual === "interessado" ? "interessado" : "apresentacao";
+  if (c.nao_contatar || e === "sem_interesse") return { etapa: "sem_interesse", auto: false, motivo: "Recusou ou pediu para não receber mais mensagens." };
+  if (e === "apresentacao") {
+    const desde = c.apresentado_em ? Math.floor((t - ms(c.apresentado_em)) / DIA_MS) : 0;
+    if (c.ultima_direcao !== "entrada" && desde >= (r.retornoCaptacaoDias ?? 1)) return { etapa: "aguardando_retorno", auto: true, motivo: `Apresentação enviada há ${desde} dia(s) e sem resposta.` };
+    return { etapa: "apresentacao", auto: true, motivo: "Apresentação enviada: aguardando a primeira resposta." };
+  }
+  const motivos = { interessado: "Respondeu com interesse: combine a demonstração.", aguardando_retorno: "Pediu para falar depois ou sumiu." };
+  return { etapa: e, auto: true, motivo: motivos[e] || "" };
+}
+
 export const ehLead = (etapa) => ETAPA_POR_ID[etapa]?.grupo === "lead";
 export const ehCliente = (etapa) => ETAPA_POR_ID[etapa]?.grupo === "cliente";
 
@@ -103,12 +127,17 @@ export function classificarTodos(contatos, agora = new Date(), regras) {
  */
 export function paraAbordar(c, agora = new Date(), regras = REGRAS_PADRAO) {
   const r = { ...REGRAS_PADRAO, ...regras };
-  if (c.nao_contatar || c.etapa === "perdido") return null;
+  if (c.nao_contatar || c.etapa === "perdido" || c.etapa === "sem_interesse") return null;
   const t = agora.getTime();
   if (c.proximo_contato_em && ms(c.proximo_contato_em) <= t) return { motivo: "Retorno agendado venceu.", prioridade: 0 };
   const procuradoHa = c.ultima_direcao === "saida" && c.ultima_msg_em ? (t - ms(c.ultima_msg_em)) / DIA_MS : Infinity;
   if (procuradoHa < r.intervaloAbordagemDias) return null;
   if (c.proximo_contato_em) return null; // já tem retorno marcado no futuro
+  if (c.funil === "captacao") {
+    if (c.etapa === "interessado") return { motivo: "Interessado no Pedido Prime: combine a demonstração.", prioridade: 0 };
+    if (c.etapa === "aguardando_retorno") return { motivo: "Sem resposta: faça uma nova tentativa.", prioridade: 2 };
+    return null;
+  }
   if (c.etapa === "interessado") return { motivo: "Viu o cardápio e não pediu.", prioridade: 1 };
   if (c.etapa === "primeira_compra" && c.ultimo_pedido_em && (t - ms(c.ultimo_pedido_em)) / DIA_MS >= 7) return { motivo: "Comprou uma vez: convide para voltar.", prioridade: 2 };
   if (c.etapa === "inativo") return { motivo: "Cliente sumiu: reative.", prioridade: 3 };
@@ -140,10 +169,11 @@ export function resumoFunil(contatos) {
   return { porEtapa, receita, leads, clientes, total: contatos.length, conversao: base ? clientes / base : 0 };
 }
 
-export function filtrarContatos(contatos, { etapa = "todas", busca = "", tag = "", soAbordar = false, origem = "" } = {}) {
+export function filtrarContatos(contatos, { etapa = "todas", busca = "", tag = "", soAbordar = false, origem = "", funil = "" } = {}) {
   const q = busca.trim().toLowerCase();
   const dig = q.replace(/\D/g, "");
   return contatos.filter((c) => {
+    if (funil && (c.funil || "loja") !== funil) return false;
     if (soAbordar && !c.abordar) return false;
     if (etapa !== "todas" && c.etapa !== etapa) return false;
     if (tag && !(c.tags || []).some((t) => t.toLowerCase() === tag.toLowerCase())) return false;
@@ -159,6 +189,12 @@ export function mensagemSugerida(c, { loja = "nossa loja", link = "" } = {}) {
   const nome = primeiroNome(c);
   const oi = nome ? `Oi, ${nome}!` : "Oi!";
   const cardapio = link ? `\n\nÉ só pedir por aqui: ${link}` : "";
+  if (c.funil === "captacao") {
+    const pp = "*Pedido Prime*";
+    if (c.etapa === "interessado") return `${oi} Aqui é do ${pp}. Vi que você tem interesse — vamos marcar uma demonstração rápida? Qual o melhor dia e horário para você?`;
+    if (c.etapa === "aguardando_retorno") return `${oi} Aqui é do ${pp}. Passando só para saber se ainda faz sentido conhecer o sistema. Se preferir, volto a falar em outro dia — é só me dizer.`;
+    return `${oi} Aqui é do ${pp}. Posso te mostrar como funciona em poucos minutos?`;
+  }
   switch (c.etapa) {
     case "interessado":
       return `${oi} Aqui é da ${loja}. Vi que você deu uma olhada no nosso cardápio. Posso te ajudar a escolher ou tirar alguma dúvida?${cardapio}`;
@@ -186,4 +222,16 @@ export function haQuanto(iso, agora = new Date()) {
   if (d < 30) return `há ${d} dias`;
   const m = Math.floor(d / 30);
   return m === 1 ? "há 1 mês" : `há ${m} meses`;
+}
+
+/** Números do funil de captação (só contatos do funil "captacao"). */
+export function resumoCaptacao(contatos) {
+  const c = contatos.filter((x) => x.funil === "captacao");
+  const n = (id) => c.filter((x) => x.etapa === id).length;
+  const total = c.length;
+  const respondeu = c.filter((x) => x.etapa === "interessado" || x.etapa === "sem_interesse" || (x.etapa === "aguardando_retorno" && x.etapaAuto === false)).length;
+  return {
+    total, apresentacao: n("apresentacao"), aguardando: n("aguardando_retorno"), interessado: n("interessado"), semInteresse: n("sem_interesse"),
+    taxaResposta: total ? respondeu / total : 0, taxaInteresse: total ? n("interessado") / total : 0,
+  };
 }

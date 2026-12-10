@@ -1,7 +1,7 @@
 // CRM do WhatsApp — validação pura do que o painel grava (testável, sem rede).
 // Usada pela ação "crm_salvar" da Edge Function e espelhada em src/lib/crmWhatsapp.js.
 
-export const ETAPAS_MANUAIS = ["novo", "interessado", "frio", "primeira_compra", "recorrente", "vip", "inativo", "perdido"];
+export const ETAPAS_MANUAIS = ["novo", "interessado", "frio", "primeira_compra", "recorrente", "vip", "inativo", "perdido", "apresentacao", "aguardando_retorno", "sem_interesse"];
 export const ORIGENS_CONTATO = ["instagram", "indicacao", "cardapio", "google", "balcao", "evento", "outro"];
 
 /** Telefone do CRM = DDD + número (sem 55). Null se inválido. */

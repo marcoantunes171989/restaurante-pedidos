@@ -86,6 +86,13 @@ export const whatsappAutomaticoApi = {
     return Array.isArray(data) ? data : [];
   },
   crmSalvar: (lojaId, anotacao) => chamar("crm_salvar", lojaId, anotacao),
+  // Captação (migration 311): linha de divulgação do Pedido Prime. Sem a 311 → indisponível.
+  crmCaptacao: async (lojaId) => {
+    const { data, error } = await supabase.from("tab_whatsapp_config").select("captacao_ativa, captacao_apresentacao, numero_conectado, status").eq("loja_id", lojaId).maybeSingle();
+    if (error) return { disponivel: false, ativa: false, apresentacao: "", numero: "", conectado: false };
+    return { disponivel: true, ativa: data?.captacao_ativa === true, apresentacao: data?.captacao_apresentacao || "", numero: data?.numero_conectado || "", conectado: data?.status === "conectado" };
+  },
+  captacaoSalvar: (lojaId, dados) => chamar("captacao_salvar", lojaId, dados),
   // "De onde o cliente fala" (migration 251): a loja só LÊ; quem libera é o super admin.
   exibirOrigem: async (lojaId) => {
     const { data, error } = await supabase.from("tab_whatsapp_config").select("exibir_origem_cliente").eq("loja_id", lojaId).maybeSingle();

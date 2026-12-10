@@ -139,3 +139,13 @@ Tela **WhatsApp → CRM** (`src/pages/admin/CrmWhatsAppAdmin.jsx`, regras em `sr
 - Indicadores: contatos, leads, clientes + receita, conversão lead → cliente, fila de abordagem.
 - **Opt-out automático:** o cliente que manda só "PARAR", "SAIR", "STOP", "não quero receber mensagens" etc. (mensagem inteira, curta) vira **não contatar** no CRM e recebe uma confirmação; "VOLTAR" desfaz. Funciona mesmo com atendente humano na conversa (a confirmação só sai se o robô estiver livre). Não cancela pedido nem os avisos de status. Regras em `detectarOptOut` (`supabase/functions/whatsapp-evolution/crm.js`); "cancelar"/"remover" soltos não contam (podem ser do pedido). Exige a função `whatsapp-evolution` publicada.
 - Ativar: migration 310 (depois de 239/249) → deploy da função `whatsapp-evolution` → publicar o front. Testes: `src/lib/crmWhatsapp.test.js`, `tests/whatsapp/crm.test.js`, `src/pages/admin/CrmWhatsAppAdmin.test.jsx`.
+
+### Funil de captação (divulgação do Pedido Prime) — migration 311
+
+Segundo funil na mesma tela (**CRM → Captação Pedido Prime**), para a linha de WhatsApp de divulgação:
+
+- **Captura:** link `wa.me` + QR Code com mensagem pronta ("Quero conhecer o Pedido Prime"), para bio do Instagram, anúncios e site. **Só entra quem escreve primeiro** — não há lista fria nem disparo em massa.
+- **Primeiro atendimento automático** (chave "Captação automática", `tab_whatsapp_config.captacao_ativa`): a primeira mensagem recebe a apresentação (texto editável; padrão em `captacao.js`) e o contato entra como **Apresentação**. Com a chave ligada o robô de cardápio fica pausado naquele número.
+- **Etapas:** Apresentação → **Interessado** (disse sim/quer ver/preço: equipe é chamada e o robô se cala 2 h) · **Aguardando retorno** ("depois", ou sem resposta há 1 dia) · **Sem interesse** (recusou ou PARAR: vira não contatar). Dúvida que o robô não entende vai para a equipe. Regras em `classificarRespostaLead` (`supabase/functions/whatsapp-evolution/captacao.js`).
+- **Fila "Para abordar":** interessado primeiro, depois quem não respondeu (uma mensagem por vez, pela equipe; intervalo de 3 dias).
+- Ativar: migration 311 (depois da 310) → publicar a função `whatsapp-evolution` → publicar o front → Conectar o número → CRM → Captação → Ligar. Prévia local com dados de exemplo: `e2e/crm-app/servir.mjs`.

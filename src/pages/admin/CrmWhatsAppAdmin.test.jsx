@@ -40,9 +40,10 @@ describe("CrmWhatsAppAdmin", () => {
     expect(t).toContain("Maria Souza");
     expect(t).not.toContain("Loja ·");
     expect(container.querySelectorAll('ul[aria-label="Contatos"] li')).toHaveLength(3);
-    expect(t).toContain("Interessado (1)");
-    expect(t).toContain("VIP (1)");
-    expect(t).toContain("Inativo (1)");
+    const cartao = (nome) => [...container.querySelectorAll('[role="tab"]')].find((b) => b.textContent.startsWith(nome));
+    expect(cartao("Interessado").textContent).toMatch(/Interessado1$/);
+    expect(cartao("VIP").textContent).toMatch(/VIP1$/);
+    expect(cartao("Inativo").textContent).toMatch(/Inativo1$/);
   });
 
   it("'Para abordar' lista o interessado e o inativo", async () => {
@@ -56,7 +57,7 @@ describe("CrmWhatsAppAdmin", () => {
 
   it("filtra por etapa", async () => {
     await montar(apiFalsa());
-    await act(async () => { botao("VIP (1)").click(); });
+    await act(async () => { [...container.querySelectorAll('[role="tab"]')].find((b) => b.textContent.startsWith("VIP")).click(); });
     expect(container.querySelectorAll('ul[aria-label="Contatos"] li')).toHaveLength(1);
     expect(container.textContent).toContain("João Lima");
   });
@@ -84,5 +85,43 @@ describe("CrmWhatsAppAdmin", () => {
     await montar(apiFalsa({ crmContatos: vi.fn().mockRejectedValue(new Error("Falta a atualização 310 do banco neste ambiente.")) }));
     expect(container.textContent).toContain("Falta a atualização 310");
     expect(botao("Tentar de novo")).toBeTruthy();
+  });
+
+  it("sem a 311 não mostra o funil de captação", async () => {
+    await montar(apiFalsa());
+    expect(botao("Captação Pedido Prime")).toBeFalsy();
+  });
+
+  it("funil de captação: etapas, painel com link e ligar/desligar", async () => {
+    const leads = [
+      { telefone: "18988880001", nome: "Padaria do Zé", funil: "captacao", etapa_manual: "apresentacao", apresentado_em: dias(3), captado_em: dias(3), ultima_direcao: "saida", ultima_msg_em: dias(3) },
+      { telefone: "18988880002", nome: "Burger Top", funil: "captacao", etapa_manual: "interessado", apresentado_em: dias(1), captado_em: dias(1), ultima_direcao: "entrada", ultima_msg_em: dias(0.2), conversa_id: 9 },
+      { telefone: "18988880003", nome: "Pizza X", funil: "captacao", etapa_manual: "sem_interesse", nao_contatar: true, apresentado_em: dias(2), captado_em: dias(2), ultima_direcao: "saida", ultima_msg_em: dias(2) },
+      ...contatos,
+    ];
+    const api = apiFalsa({
+      crmContatos: vi.fn().mockResolvedValue(leads),
+      crmCaptacao: vi.fn().mockResolvedValue({ disponivel: true, ativa: false, apresentacao: "", numero: "5518977776666", conectado: true }),
+      captacaoSalvar: vi.fn().mockResolvedValue({ ok: true }),
+    });
+    await montar(api);
+    await act(async () => { botao("Captação Pedido Prime").click(); });
+    const t = container.textContent;
+    expect(t).toContain("Padaria do Zé");
+    expect(t).not.toContain("Maria Souza");
+    const cartao = (nome) => [...container.querySelectorAll('[role="tab"]')].find((b) => b.textContent.startsWith(nome));
+    expect(cartao("Aguardando retorno").textContent).toMatch(/1$/); // apresentação sem resposta há 3 dias
+    expect(cartao("Interessado").textContent).toMatch(/1$/);
+    expect(cartao("Sem interesse").textContent).toMatch(/1$/);
+    // fila: interessado primeiro, depois quem não respondeu; sem interesse nunca entra
+    await act(async () => { botao("Para abordar").click(); });
+    const itens = [...container.querySelectorAll('ul[aria-label="Contatos"] li')].map((li) => li.textContent);
+    expect(itens).toHaveLength(2);
+    expect(itens[0]).toContain("Burger Top");
+    expect(container.textContent).toContain("Captação automática");
+    await act(async () => { botao("Ligar captação").click(); });
+    expect(api.captacaoSalvar).toHaveBeenCalledWith(9, { ativa: true });
+    await act(async () => { botao("Link, QR e texto").click(); });
+    expect(container.querySelector('input[aria-label="Link da captação"]').value).toContain("https://wa.me/5518977776666?text=");
   });
 });
