@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { whatsappAutomaticoApi, formatarNumeroWhats } from "../../lib/whatsappAutomatico";
+import CrmPassivoAdmin from "./CrmPassivoAdmin";
 import {
   FUNIS, ETAPA_POR_ID, ORIGENS, TAGS_SUGERIDAS, etapasDoFunil, classificarTodos, filaAbordagem, resumoFunil, resumoCaptacao, filtrarContatos,
   mensagemSugerida, nomeDoContato, telefoneWhats, haQuanto,
 } from "../../lib/crmWhatsapp";
 
 // ════════════════════════════════════════════════════════════
-//  CRM do WhatsApp (menu lateral → WhatsApp → CRM)
-//  Dois funis na mesma tela:
+//  CRM do WhatsApp (menu lateral → WhatsApp → CRM) — duas abas:
+//    • ATIVO   (a loja procura o cliente): captação e reativação — este arquivo, CrmAtivo;
+//    • PASSIVO (o cliente procura a loja): controle do atendimento — CrmPassivoAdmin.jsx.
+//  Aba Ativo, dois funis:
 //    • Clientes da loja — lead → cliente → VIP/inativo;
 //    • Captação Pedido Prime — apresentação → interessado / aguardando retorno / sem interesse.
 //  Nada é enviado em massa: a mensagem é sugerida, revisada e enviada uma a uma.
@@ -276,7 +279,7 @@ function PainelContato({ c, loja, linkCardapio, api, lojaId, onSalvo, onFechar, 
   );
 }
 
-export default function CrmWhatsAppAdmin({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAutomaticoApi, numeroProprio = "", onAbrirAtendimento, agora }) {
+function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAutomaticoApi, numeroProprio = "", onAbrirAtendimento, agora }) {
   const [brutos, setBrutos] = useState(null);
   const [erro, setErro] = useState("");
   const [funil, setFunil] = useState("loja");
@@ -460,5 +463,30 @@ export default function CrmWhatsAppAdmin({ lojaId, nomeLoja = "", linkCardapio =
         </div>
       )}
     </main>
+  );
+}
+
+const ABAS_CRM = [
+  { id: "ativo", rotulo: "CRM Ativo", detalhe: "captar e reativar clientes" },
+  { id: "passivo", rotulo: "CRM Passivo", detalhe: "controle do atendimento" },
+];
+
+export default function CrmWhatsAppAdmin({ nomeUsuario = "", intervaloMs, abaInicial = "ativo", ...props }) {
+  const [aba, setAba] = useState(abaInicial);
+  return (
+    <div className="flex flex-col gap-3" data-testid="crm-whatsapp-abas">
+      <div className="inline-flex w-full max-w-xl rounded-2xl border border-[var(--pp-border)] bg-white p-1 shadow-[0_1px_2px_rgba(1,46,70,0.05)]" role="tablist" aria-label="Tipo de CRM">
+        {ABAS_CRM.map((a) => (
+          <button key={a.id} type="button" role="tab" aria-selected={aba === a.id} onClick={() => setAba(a.id)}
+            className={`flex min-h-[48px] flex-1 flex-col items-center justify-center rounded-xl px-2 py-1 transition ${aba === a.id ? "bg-[#012E46] text-white" : "text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.05)]"}`}>
+            <span className="text-[13px] font-semibold leading-tight">{a.rotulo}</span>
+            <span className={`hidden text-[10.5px] leading-tight sm:block ${aba === a.id ? "text-white/75" : "text-[var(--pp-text-muted)]"}`}>{a.detalhe}</span>
+          </button>
+        ))}
+      </div>
+      {aba === "ativo"
+        ? <CrmAtivo {...props} />
+        : <CrmPassivoAdmin lojaId={props.lojaId} api={props.api} nomeUsuario={nomeUsuario} onAbrirAtendimento={props.onAbrirAtendimento} agora={props.agora} {...(intervaloMs !== undefined ? { intervaloMs } : {})} />}
+    </div>
   );
 }

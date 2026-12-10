@@ -20,6 +20,21 @@ const contatos = [
   { telefone: "18988880004", nome: "Açaí da Praça", funil: "captacao", etapa_manual: "aguardando_retorno", apresentado_em: dias(4), captado_em: dias(4), proximo_contato_em: dias(-1), ultima_direcao: "entrada", ultima_msg_em: dias(4), conversa_id: 23, tags: [] },
   { telefone: "18988880005", nome: "Restaurante Sabor", funil: "captacao", etapa_manual: "apresentacao", apresentado_em: dias(0.05), captado_em: dias(0.05), ultima_direcao: "saida", ultima_msg_em: dias(0.05), conversa_id: 24, tags: [] },
 ];
+const minAtras = (n) => new Date(Date.now() - n * 60000).toISOString();
+const nomes = ["Maria Souza", "João Lima", "Ana Costa", "Carlos Mendes", "Fernanda Alves", "Rafael Dias", "Patrícia Rocha", "Bruno Teixeira", "Luiza Prado", "Marcos Vieira", "Aline Souza", "Diego Pires"];
+const previas = ["Cadê meu pedido?", "Vocês aceitam Pix?", "Quero 2 X-Burger", "Chegou frio, queria reclamar", "Obrigada, estava ótimo!", "Qual o horário hoje?", "Pode trocar a bebida?", "Ainda está no forno?", "Boa noite", "Faz entrega no centro?", "Esqueceram a batata", "Quero cancelar"];
+const passivo = nomes.map((nome, i) => {
+  const esperando = i < 4; const resolvida = i >= 8; const humano = i % 3 === 1 || resolvida;
+  const inicio = 400 - i * 35;
+  return {
+    conversa_id: 100 + i, telefone: `55189999${String(9000 + i)}`, nome, status_atendimento: resolvida ? "resolvida" : i === 5 ? "em_atendimento" : "aberta",
+    responsavel_nome: i === 5 ? "Carla" : resolvida ? (i % 2 ? "Carla" : "Rafael") : null, motivo: [null, "pagamento", "pedido", "reclamacao", "elogio", "duvida", "pedido", null, "status_pedido", "duvida", "reclamacao", "outro"][i],
+    precisa_equipe: i === 3 || i === 0, humano_ate: null, nao_lidas: esperando ? 1 : 0, ultima_msg_em: minAtras(esperando ? [47, 22, 9, 3][i] : 60 + i * 20), ultima_direcao: esperando ? "entrada" : "saida",
+    ultima_previa: previas[i], criado_em: minAtras(inicio + 30), entradas: 2 + (i % 4), saidas_robo: 2, saidas_atendente: humano ? 2 : 0,
+    primeira_entrada_em: minAtras(inicio), primeira_resposta_em: minAtras(inicio - [0.3, 12, 0.5, 25, 0.4, 3, 0.6, 18, 0.5, 1, 40, 0.3][i]),
+    primeira_resposta_humana_em: humano ? minAtras(inicio - [0, 14, 0, 30, 0, 5, 0, 22, 8, 0, 44, 6][i]) : null,
+  };
+});
 const ligada = new URLSearchParams(location.search).get("cap") === "ligada";
 window.__chamadas = [];
 const api = {
@@ -27,10 +42,13 @@ const api = {
   crmCaptacao: async () => ({ disponivel: true, ativa: ligada, apresentacao: "", numero: "5518977776666", conectado: true }),
   crmSalvar: async (_l, d) => { window.__chamadas.push(["crmSalvar", d]); return { ok: true }; },
   captacaoSalvar: async (_l, d) => { window.__chamadas.push(["captacaoSalvar", d]); return { ok: true }; },
+  crmPassivo: async () => passivo,
+  crmPassivoSla: async () => ({ sla: 10, numero: "5518977776666" }),
+  passivoSalvar: async (_l, d) => { window.__chamadas.push(["passivoSalvar", d]); return { ok: true }; },
   enviar: async (_l, d) => { window.__chamadas.push(["enviar", d]); return { ok: true }; },
 };
 createRoot(document.getElementById("root")).render(
   <div data-theme="light" style={{ padding: 16, background: "#fff", minHeight: "100vh" }}>
-    <CrmWhatsAppAdmin lojaId={9} api={api} nomeLoja="Burger Station" numeroProprio="5518977776666" onAbrirAtendimento={() => {}} />
+    <CrmWhatsAppAdmin lojaId={9} nomeUsuario="Carla" abaInicial={new URLSearchParams(location.search).get("aba") || "ativo"} intervaloMs={0} api={api} nomeLoja="Burger Station" numeroProprio="5518977776666" onAbrirAtendimento={() => {}} />
   </div>,
 );

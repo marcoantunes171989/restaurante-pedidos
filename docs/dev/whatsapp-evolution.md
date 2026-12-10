@@ -149,3 +149,18 @@ Segundo funil na mesma tela (**CRM → Captação Pedido Prime**), para a linha 
 - **Etapas:** Apresentação → **Interessado** (disse sim/quer ver/preço: equipe é chamada e o robô se cala 2 h) · **Aguardando retorno** ("depois", ou sem resposta há 1 dia) · **Sem interesse** (recusou ou PARAR: vira não contatar). Dúvida que o robô não entende vai para a equipe. Regras em `classificarRespostaLead` (`supabase/functions/whatsapp-evolution/captacao.js`).
 - **Fila "Para abordar":** interessado primeiro, depois quem não respondeu (uma mensagem por vez, pela equipe; intervalo de 3 dias).
 - Ativar: migration 311 (depois da 310) → publicar a função `whatsapp-evolution` → publicar o front → Conectar o número → CRM → Captação → Ligar. Prévia local com dados de exemplo: `e2e/crm-app/servir.mjs`.
+
+## CRM ativo × passivo — migration 312
+
+A tela **WhatsApp → CRM** tem duas abas:
+
+- **CRM Ativo** (a loja procura o cliente): funil de clientes da loja e funil de captação do Pedido Prime (migrations 310/311).
+- **CRM Passivo** (o cliente procura a loja): controle do atendimento interno (`src/pages/admin/CrmPassivoAdmin.jsx`, métricas em `src/lib/crmPassivo.js`).
+
+CRM passivo:
+- **Fila "Aguardando resposta"**: última mensagem é do cliente e a conversa não está resolvida, do que espera há mais tempo para o menos. Tempo em verde/laranja/vermelho conforme a **meta de resposta** (SLA da loja: 2, 5, 10, 15, 30 ou 60 min; `tab_whatsapp_config.sla_resposta_min`).
+- **Indicadores do período** (hoje, 7 ou 30 dias): conversas, aguardando (e quantas fora da meta), 1ª resposta (mediana) e % dentro da meta, resposta da equipe (mediana), % que o robô/IA resolveu sozinho e % que a equipe atendeu.
+- **Por conversa**: status (aberta → em atendimento → resolvida), responsável, motivo (dúvida, pedido, status do pedido, reclamação, elogio, pagamento, outro). "Assumir" no Atendimento e responder como atendente passam a conversa para "em atendimento"; cliente que volta a escrever numa conversa resolvida **reabre** sozinha.
+- **Análise**: por motivo, por atendente (conversas, resolvidas, tempo de resposta) e horário dos contatos (pico).
+- Leitura pela RPC `app_crm_passivo_conversas` (só gestor da loja, máx. 92 dias / 2000 conversas); escrita pela ação `passivo_salvar` da Edge Function. Sem backfill: conversas antigas ficam "aberta" e só contam como pendência se a última mensagem for do cliente.
+- Ativar: migration 312 (depois da 239/243) → publicar a função `whatsapp-evolution` → publicar o front.

@@ -86,6 +86,21 @@ export const whatsappAutomaticoApi = {
     return Array.isArray(data) ? data : [];
   },
   crmSalvar: (lojaId, anotacao) => chamar("crm_salvar", lojaId, anotacao),
+  // ── CRM passivo (migration 312): controle do atendimento ──
+  crmPassivo: async (lojaId, { desde, ate } = {}) => {
+    const { data, error } = await supabase.rpc("app_crm_passivo_conversas", { p_loja_id: lojaId, p_desde: desde || null, p_ate: ate || null });
+    if (error) {
+      if (/app_crm_passivo_conversas|PGRST202|42883/.test(`${error.code} ${error.message}`)) throw new Error("Falta a atualização 312 do banco neste ambiente.");
+      throw error;
+    }
+    return Array.isArray(data) ? data : [];
+  },
+  crmPassivoSla: async (lojaId) => {
+    const { data, error } = await supabase.from("tab_whatsapp_config").select("sla_resposta_min, numero_conectado").eq("loja_id", lojaId).maybeSingle();
+    if (error) return { sla: 10, numero: "" };
+    return { sla: Number(data?.sla_resposta_min) || 10, numero: data?.numero_conectado || "" };
+  },
+  passivoSalvar: (lojaId, dados) => chamar("passivo_salvar", lojaId, dados),
   // Captação (migration 311): linha de divulgação do Pedido Prime. Sem a 311 → indisponível.
   crmCaptacao: async (lojaId) => {
     const { data, error } = await supabase.from("tab_whatsapp_config").select("captacao_ativa, captacao_apresentacao, numero_conectado, status").eq("loja_id", lojaId).maybeSingle();

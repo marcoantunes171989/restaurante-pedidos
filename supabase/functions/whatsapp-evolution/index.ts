@@ -55,6 +55,7 @@ import {
 } from "./memoria.js";
 import { enderecoDaLocalizacao, enderecoEmLinha } from "./localizacao.js";
 import { validarAnotacaoCrm, chaveTelefone, detectarOptOut, textoOptOut, textoOptIn } from "./crm.js";
+import { validarPassivo } from "./passivo.js";
 import { textoApresentacao, classificarRespostaLead, efeitoDaResposta, textoInteresse, textoSemInteresse, textoDepois, textoDuvida } from "./captacao.js";
 
 const env = (k: string) => Deno.env.get(k) || "";
@@ -424,6 +425,11 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
   // Cliente voltou a falar: libera um novo lembrete de inatividade numa próxima pausa
   // (migration 252; separado do update acima para não quebrar sem a coluna).
   if (conversa.lembrete_enviado_em) await admin.from("tab_whatsapp_conversa").update({ lembrete_enviado_em: null }).eq("id", conversa.id);
+  // CRM passivo (migration 312): cliente voltou a falar numa conversa resolvida → reabre.
+  if (conversa.status_atendimento === "resolvida") {
+    await admin.from("tab_whatsapp_conversa").update({ status_atendimento: "aberta", resolvida_em: null }).eq("id", conversa.id);
+    conversa.status_atendimento = "aberta";
+  }
 
   if (cfg.status !== "conectado") await gravarConfig(lojaId, { status: "conectado" });
   if (opts.soRegistrar) return json({ ok: true, registrado: true });
@@ -1394,6 +1400,7 @@ async function painel(req: Request, body: Record<string, any>) {
       }
       await enviar(cfg, conversa, texto, "atendente");
       await admin.from("tab_whatsapp_conversa").update({ humano_ate: pausaAte(), nao_lidas: 0, precisa_equipe: false }).eq("id", conversa.id);
+      if (conversa.status_atendimento === "aberta") await admin.from("tab_whatsapp_conversa").update({ status_atendimento: "em_atendimento" }).eq("id", conversa.id);
       return json({ ok: true, conversa_id: conversa.id });
     }
     case "assumir":
@@ -1402,6 +1409,8 @@ async function painel(req: Request, body: Record<string, any>) {
       if (!conversa) return json({ error: "Conversa não encontrada." }, 404);
       const humano_ate = body.acao === "assumir" ? pausaAte(new Date(), 8 * 60) : null;
       await admin.from("tab_whatsapp_conversa").update({ humano_ate }).eq("id", conversa.id);
+      // CRM passivo (312): quem assume passa a atender; sem a coluna (312 não aplicada) nada muda.
+      if (body.acao === "assumir" && conversa.status_atendimento === "aberta") await admin.from("tab_whatsapp_conversa").update({ status_atendimento: "em_atendimento" }).eq("id", conversa.id);
       return json({ ok: true, humano_ate });
     }
     case "resolver_equipe": {
@@ -1435,6 +1444,29 @@ async function painel(req: Request, body: Record<string, any>) {
       if ("apresentacao" in body) campos.captacao_apresentacao = String(body.apresentacao ?? "").trim().slice(0, 1500) || null;
       const { error } = await admin.from("tab_whatsapp_config").update(campos).eq("loja_id", lojaId);
       if (error) return json({ error: error.message }, 400);
+      return json({ ok: true });
+    }
+    case "passivo_salvar": {
+      // CRM passivo (migration 312): status, responsável, motivo da conversa e meta de resposta (SLA).
+      const v = validarPassivo(body);
+      if (v.erro) return json({ error: v.erro }, 400);
+      const semColuna = (e: { code?: string; message?: string }) => /status_atendimento|motivo|responsavel|sla_resposta|42703/.test(`${e.code} ${e.message}`);
+      if (v.conversaId !== null && Object.keys(v.campos).length > 0) {
+        const conversa = await conversaDaLoja(v.conversaId);
+        if (!conversa) return json({ error: "Conversa não encontrada." }, 404);
+        const extra: Record<string, unknown> = {};
+        // Resolvida = assunto encerrado: tira o selo "Precisa da equipe".
+        if (v.campos.status_atendimento === "resolvida" && conversa.precisa_equipe) extra.precisa_equipe = false;
+        const { error } = await admin.from("tab_whatsapp_conversa").update({ ...v.campos, ...extra }).eq("id", conversa.id);
+        if (error) return json({ error: semColuna(error) ? "Falta a atualização 312 do banco neste ambiente." : error.message }, 400);
+        if (v.campos.status_atendimento === "resolvida") {
+          await registrarMensagem({ loja_id: lojaId, conversa_id: conversa.id, direcao: "saida", origem: "sistema", texto: "✓ Atendimento marcado como resolvido" });
+        }
+      }
+      if (v.sla !== null) {
+        const { error } = await admin.from("tab_whatsapp_config").update({ sla_resposta_min: v.sla, atualizado_em: new Date().toISOString() }).eq("loja_id", lojaId);
+        if (error) return json({ error: semColuna(error) ? "Falta a atualização 312 do banco neste ambiente." : error.message }, 400);
+      }
       return json({ ok: true });
     }
     case "crm_salvar": {
