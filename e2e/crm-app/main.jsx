@@ -43,7 +43,7 @@ const api = {
   crmSalvar: async (_l, d) => { window.__chamadas.push(["crmSalvar", d]); return { ok: true }; },
   captacaoSalvar: async (_l, d) => { window.__chamadas.push(["captacaoSalvar", d]); return { ok: true }; },
   crmPassivo: async () => passivo,
-  crmPassivoSla: async () => ({ sla: 10, numero: "5518977776666" }),
+  crmPassivoSla: async () => ({ sla: 10, numero: "5518977776666", horario: { ativo: true, semana: { 1: [["11:00", "23:00"]], 2: [["11:00", "23:00"]], 3: [["11:00", "23:00"]], 4: [["11:00", "23:00"]], 5: [["11:00", "23:59"]], 6: [["12:00", "23:59"]] }, mensagem: "" } }),
   passivoSalvar: async (_l, d) => { window.__chamadas.push(["passivoSalvar", d]); return { ok: true }; },
   enviar: async (_l, d) => { window.__chamadas.push(["enviar", d]); return { ok: true }; },
 };

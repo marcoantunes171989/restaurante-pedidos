@@ -96,9 +96,16 @@ export const whatsappAutomaticoApi = {
     return Array.isArray(data) ? data : [];
   },
   crmPassivoSla: async (lojaId) => {
-    const { data, error } = await supabase.from("tab_whatsapp_config").select("sla_resposta_min, numero_conectado").eq("loja_id", lojaId).maybeSingle();
-    if (error) return { sla: 10, numero: "" };
-    return { sla: Number(data?.sla_resposta_min) || 10, numero: data?.numero_conectado || "" };
+    const consultar = (campos) => supabase.from("tab_whatsapp_config").select(campos).eq("loja_id", lojaId).maybeSingle();
+    // horario_* vem da 313; sem ela segue só com a meta de resposta.
+    let { data, error } = await consultar("sla_resposta_min, numero_conectado, horario_ativo, horario_semana, mensagem_fora_horario");
+    let horarioDisponivel = !error;
+    if (error) ({ data, error } = await consultar("sla_resposta_min, numero_conectado"));
+    if (error) return { sla: 10, numero: "", horario: null };
+    return {
+      sla: Number(data?.sla_resposta_min) || 10, numero: data?.numero_conectado || "",
+      horario: horarioDisponivel ? { ativo: data?.horario_ativo === true, semana: data?.horario_semana || {}, mensagem: data?.mensagem_fora_horario || "" } : null,
+    };
   },
   passivoSalvar: (lojaId, dados) => chamar("passivo_salvar", lojaId, dados),
   // Captação (migration 311): linha de divulgação do Pedido Prime. Sem a 311 → indisponível.

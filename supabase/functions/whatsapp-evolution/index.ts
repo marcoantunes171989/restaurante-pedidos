@@ -56,6 +56,7 @@ import {
 import { enderecoDaLocalizacao, enderecoEmLinha } from "./localizacao.js";
 import { validarAnotacaoCrm, chaveTelefone, detectarOptOut, textoOptOut, textoOptIn } from "./crm.js";
 import { validarPassivo } from "./passivo.js";
+import { estaAberto, textoForaHorario, avisoRecente } from "./horario.js";
 import { textoApresentacao, classificarRespostaLead, efeitoDaResposta, textoInteresse, textoSemInteresse, textoDepois, textoDuvida } from "./captacao.js";
 
 const env = (k: string) => Deno.env.get(k) || "";
@@ -488,6 +489,16 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
       }
       return json({ ok: true, captacao: "sem_acao" });
     }
+  }
+
+  // HORÁRIO DE ATENDIMENTO (migration 313): fora do expediente manda UM aviso (no máximo a cada 6 h por
+  // conversa) e não aciona o robô. Desligado por padrão; sem horário configurado = sempre aberto.
+  if (cfg.horario_ativo === true && !opts.recuperacao && !estaAberto(cfg.horario_semana, agora)) {
+    if (!avisoRecente(conversa.fora_horario_avisado_em, agora)) {
+      await admin.from("tab_whatsapp_conversa").update({ fora_horario_avisado_em: agora.toISOString() }).eq("id", conversa.id);
+      await enviar(cfg, conversa, textoForaHorario(nomeDeTratamento({ conversa }), { semana: cfg.horario_semana, mensagem: cfg.mensagem_fora_horario }, agora), "robo");
+    }
+    return json({ ok: true, foraHorario: true });
   }
 
   // Cliente que manda várias mensagens seguidas ("Oi" + "Boa noite"): espera um
@@ -1462,6 +1473,10 @@ async function painel(req: Request, body: Record<string, any>) {
         if (v.campos.status_atendimento === "resolvida") {
           await registrarMensagem({ loja_id: lojaId, conversa_id: conversa.id, direcao: "saida", origem: "sistema", texto: "✓ Atendimento marcado como resolvido" });
         }
+      }
+      if (v.horario) {
+        const { error } = await admin.from("tab_whatsapp_config").update({ ...v.horario, atualizado_em: new Date().toISOString() }).eq("loja_id", lojaId);
+        if (error) return json({ error: semColuna(error) || /horario|mensagem_fora/.test(error.message) ? "Falta a atualização 313 do banco neste ambiente." : error.message }, 400);
       }
       if (v.sla !== null) {
         const { error } = await admin.from("tab_whatsapp_config").update({ sla_resposta_min: v.sla, atualizado_em: new Date().toISOString() }).eq("loja_id", lojaId);

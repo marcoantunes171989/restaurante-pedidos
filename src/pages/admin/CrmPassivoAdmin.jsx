@@ -4,6 +4,7 @@ import {
   STATUS, STATUS_POR_ID, MOTIVOS, MOTIVO_POR_ID, SLA_OPCOES, PERIODOS, intervaloDoPeriodo, enriquecer, filaAtendimento, resumoPassivo,
   filtrarPassivo, formatarDuracao, tomEspera,
 } from "../../lib/crmPassivo";
+import { textoForaHorario, estaAberto, MENSAGEM_PADRAO } from "../../lib/horarioAtendimento";
 
 // ════════════════════════════════════════════════════════════
 //  CRM passivo (CRM → aba "Passivo"): controle do atendimento interno.
@@ -49,6 +50,79 @@ function Barra({ rotulo, n, max }) {
       <span className="h-2 flex-1 overflow-hidden rounded-full bg-[rgba(1,46,70,0.08)]" aria-hidden="true"><span className="block h-full rounded-full bg-[#012E46]" style={{ width: `${max ? Math.max(n ? 5 : 0, (n / max) * 100) : 0}%` }} /></span>
       <span className="w-6 shrink-0 text-right font-semibold tabular-nums text-[var(--pp-text)]">{n}</span>
     </li>
+  );
+}
+
+const DIAS_PAINEL = [[1, "Segunda"], [2, "Terça"], [3, "Quarta"], [4, "Quinta"], [5, "Sexta"], [6, "Sábado"], [0, "Domingo"]];
+const FAIXA_PADRAO = ["11:00", "23:00"];
+
+// Horário de atendimento (migration 313): fora dele o cliente recebe UM aviso automático e o CRM marca a conversa.
+function PainelHorario({ horario, onSalvar, onFechar }) {
+  const [ativo, setAtivo] = useState(Boolean(horario.ativo));
+  const [semana, setSemana] = useState(() => ({ ...(horario.semana || {}) }));
+  const [mensagem, setMensagem] = useState(horario.mensagem || "");
+  const [ocupado, setOcupado] = useState(false);
+  const faixa = (d) => (Array.isArray(semana[String(d)]) && semana[String(d)][0]) || null;
+  const aberto = (d) => Boolean(faixa(d));
+  const definir = (d, f) => setSemana((w) => { const n = { ...w }; if (f) n[String(d)] = [f]; else delete n[String(d)]; return n; });
+  const copiarSegunda = () => { const f = faixa(1); if (!f) return; setSemana((w) => ({ ...w, ...Object.fromEntries([2, 3, 4, 5].map((d) => [String(d), [f]])) })); };
+  // A prévia mostra o aviso num momento em que a loja está FECHADA (o próximo, a partir de agora).
+  const previa = useMemo(() => {
+    let t = new Date();
+    for (let i = 0; i < 7 * 48 && estaAberto(semana, t); i += 1) t = new Date(t.getTime() + 30 * 60000);
+    return textoForaHorario("Maria", { semana, mensagem }, t);
+  }, [semana, mensagem]);
+  const semNenhumDia = DIAS_PAINEL.every(([d]) => !aberto(d));
+  async function salvar() { setOcupado(true); try { await onSalvar({ ativo, semana, mensagem }); } finally { setOcupado(false); } }
+  return (
+    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-4" aria-label="Horário de atendimento" data-testid="painel-horario">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-[var(--pp-text)]">Horário de atendimento</p>
+          <p className="mt-0.5 text-xs leading-5 text-[var(--pp-text-muted)]">Fora do horário o cliente recebe uma mensagem automática (no máximo 1 a cada 6 h) e o robô não responde. O CRM marca o que chegou fora do expediente.</p>
+        </div>
+        <label className="flex min-h-[44px] items-center gap-2 text-xs font-semibold text-[var(--pp-text-body)]">
+          <input type="checkbox" checked={ativo} onChange={(e) => setAtivo(e.target.checked)} className="h-5 w-5" /> Controlar horário
+        </label>
+      </div>
+      <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div>
+          <ul className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
+            {DIAS_PAINEL.map(([d, nome]) => (
+              <li key={d} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5">
+                <label className="flex min-h-[44px] w-28 items-center gap-2 text-xs font-semibold text-[var(--pp-text-body)] lg:min-h-[36px]">
+                  <input type="checkbox" checked={aberto(d)} onChange={(e) => definir(d, e.target.checked ? FAIXA_PADRAO : null)} className="h-5 w-5" aria-label={`${nome} aberto`} /> {nome}
+                </label>
+                {aberto(d) ? (
+                  <span className="flex items-center gap-1.5 text-xs text-[var(--pp-text-muted)]">
+                    <input type="time" value={faixa(d)[0]} onChange={(e) => e.target.value && definir(d, [e.target.value, faixa(d)[1]])} aria-label={`${nome}: abre`} className={`${campo} w-[7.5rem]`} />
+                    às
+                    <input type="time" value={faixa(d)[1]} onChange={(e) => e.target.value && definir(d, [faixa(d)[0], e.target.value])} aria-label={`${nome}: fecha`} className={`${campo} w-[7.5rem]`} />
+                  </span>
+                ) : <span className="text-xs text-[var(--pp-text-muted)]">Fechado</span>}
+              </li>
+            ))}
+          </ul>
+          <button type="button" className={`${btnClaro} mt-2`} disabled={!aberto(1)} onClick={copiarSegunda}>Copiar segunda para terça a sexta</button>
+          {ativo && semNenhumDia && <p className="mt-2 rounded-xl bg-[rgba(243,133,37,0.1)] px-3 py-2 text-xs font-semibold text-[#8A4A10]">Nenhum dia aberto: sem horário definido a loja é tratada como sempre aberta.</p>}
+        </div>
+        <div className="space-y-2">
+          <label className="block text-xs font-semibold text-[var(--pp-text-body)]">Mensagem fora do horário
+            <textarea value={mensagem} onChange={(e) => setMensagem(e.target.value.slice(0, 1500))} rows={5} aria-label="Mensagem fora do horário" placeholder={MENSAGEM_PADRAO}
+              className="mt-1 w-full rounded-2xl border border-[var(--pp-border)] px-3 py-2.5 text-sm leading-5 outline-none focus:border-[#012E46]" />
+          </label>
+          <p className="text-[10.5px] leading-4 text-[var(--pp-text-muted)]">Marcadores: {"{nome}"} · {"{abre}"} (quando abre) · {"{horarios}"} (resumo da semana). Vazio = texto padrão.</p>
+          <div className="rounded-xl bg-[rgba(1,46,70,0.05)] p-3">
+            <p className={rotuloSecao}>Como o cliente vê</p>
+            <p className="mt-1 whitespace-pre-line text-xs leading-5 text-[var(--pp-text-body)]" data-testid="previa-fora-horario">{previa}</p>
+          </div>
+        </div>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" className={btnPetroleo} disabled={ocupado} onClick={salvar}>{ocupado ? "Salvando…" : "Salvar horário"}</button>
+        <button type="button" className={btnClaro} onClick={onFechar}>Fechar</button>
+      </div>
+    </section>
   );
 }
 
@@ -119,6 +193,8 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
   const [erro, setErro] = useState("");
   const [sla, setSla] = useState(10);
   const [numeroProprio, setNumeroProprio] = useState("");
+  const [horario, setHorario] = useState(null); // { ativo, semana, mensagem } — null = sem a migration 313
+  const [horarioAberto, setHorarioAberto] = useState(false);
   const [aba, setAba] = useState("aguardando");
   const [busca, setBusca] = useState("");
   const [selId, setSelId] = useState(null);
@@ -138,7 +214,7 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
   useEffect(() => {
     vivo.current = true;
     carregar();
-    Promise.resolve(api.crmPassivoSla?.(lojaId)).then((r) => { if (vivo.current && r) { setSla(r.sla || 10); setNumeroProprio(r.numero || ""); } }).catch(() => {});
+    Promise.resolve(api.crmPassivoSla?.(lojaId)).then((r) => { if (vivo.current && r) { setSla(r.sla || 10); setNumeroProprio(r.numero || ""); setHorario(r.horario || null); } }).catch(() => {});
     // Atualiza sozinho (só com a aba visível): a fila muda toda hora.
     const t = intervaloMs > 0 ? setInterval(() => { if (document.visibilityState !== "hidden") carregar(); }, intervaloMs) : null;
     return () => { vivo.current = false; if (t) clearInterval(t); };
@@ -146,8 +222,8 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
 
   const linhas = useMemo(() => {
     const proprio = String(numeroProprio || "").replace(/\D/g, "");
-    return enriquecer((dados || []).filter((c) => !proprio || String(c.telefone || "").replace(/\D/g, "") !== proprio), relogio);
-  }, [dados, numeroProprio, relogio]);
+    return enriquecer((dados || []).filter((c) => !proprio || String(c.telefone || "").replace(/\D/g, "") !== proprio), relogio, horario);
+  }, [dados, numeroProprio, relogio, horario]);
   const resumo = useMemo(() => resumoPassivo(linhas, { slaMin: sla }), [linhas, sla]);
   const fila = useMemo(() => filaAtendimento(linhas), [linhas]);
   const contagem = useMemo(() => ({
@@ -168,6 +244,13 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
       setAviso({ tipo: "ok", texto: "Atendimento atualizado." });
     } catch (e) { setAviso({ tipo: "erro", texto: e.message || "Não foi possível salvar." }); }
     finally { setOcupado(false); }
+  }
+  async function salvarHorario(novo) {
+    setAviso(null);
+    try {
+      await api.passivoSalvar(lojaId, { horario: novo });
+      setHorario(novo); setAviso({ tipo: "ok", texto: novo.ativo ? "Horário de atendimento salvo e ligado." : "Horário salvo (controle desligado)." });
+    } catch (e) { setAviso({ tipo: "erro", texto: e.message || "Não foi possível salvar o horário." }); }
   }
   async function salvarSla(v) {
     const anterior = sla;
@@ -225,12 +308,13 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
                 {SLA_OPCOES.map((m) => <option key={m} value={m}>{m} min</option>)}
               </select>
             </label>
+            {horario && <button type="button" className={btnClaro} aria-expanded={horarioAberto} onClick={() => setHorarioAberto((v) => !v)}>🕒 Horário{horario.ativo ? " · ligado" : ""}</button>}
             <button type="button" className={btnClaro} onClick={() => { carregar(); }} aria-label="Atualizar">↻ Atualizar</button>
           </div>
         </div>
 
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-6" aria-label="Resumo do atendimento">
-          <Indicador rotulo="Conversas no período" valor={resumo.total} ativo={aba === "todas"} onClick={() => setAba("todas")} />
+          <Indicador rotulo="Conversas no período" valor={resumo.total} detalhe={resumo.foraHorario ? `${resumo.foraHorario} fora do horário` : ""} ativo={aba === "todas"} onClick={() => setAba("todas")} />
           <Indicador rotulo="Aguardando resposta" valor={resumo.aguardando} detalhe={resumo.foraDoSla ? `${resumo.foraDoSla} fora da meta` : ""} tom={resumo.foraDoSla ? "critico" : resumo.aguardando ? "alerta" : "verde"} ativo={aba === "aguardando"} onClick={() => setAba("aguardando")} />
           <Indicador rotulo="1ª resposta (mediana)" valor={formatarDuracao(resumo.medianaPrimeiraResposta)} detalhe={dentroPct == null ? "" : `${pct(dentroPct)} na meta`} tom={dentroPct == null ? "neutro" : dentroPct >= 0.8 ? "verde" : "alerta"} />
           <Indicador rotulo="Resposta da equipe (mediana)" valor={formatarDuracao(resumo.medianaRespostaHumana)} />
@@ -238,6 +322,8 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
           <Indicador rotulo="Equipe atendeu" valor={pct(resumo.equipePct)} detalhe={`${resumo.equipeAtendeu} conversa(s)`} />
         </div>
       </header>
+
+      {horarioAberto && horario && <PainelHorario key={JSON.stringify(horario)} horario={horario} onSalvar={salvarHorario} onFechar={() => setHorarioAberto(false)} />}
 
       {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`rounded-xl px-3 py-2 text-xs font-semibold ${aviso.tipo === "erro" ? "bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "bg-[rgba(94,140,49,0.12)] text-[#3F6420]"}`}>{aviso.tipo === "erro" ? "⚠ " : "✓ "}{aviso.texto}</p>}
 
@@ -271,6 +357,7 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
                     <span className="truncate text-sm font-semibold text-[var(--pp-text)]">{nomeDe(c)}</span>
                     <SeloStatus status={c.m.status} />
                     {c.motivo && <span className="rounded-full bg-[rgba(1,46,70,0.06)] px-2 py-0.5 text-[10.5px] font-medium text-[var(--pp-text-body)]">{MOTIVO_POR_ID[c.motivo]?.rotulo}</span>}
+                    {c.m.foraHorario && <span className="rounded-full bg-[rgba(59,91,122,0.12)] px-2 py-0.5 text-[10.5px] font-semibold text-[#3B5B7A]">🌙 Fora do horário</span>}
                     {c.precisa_equipe && c.m.status !== "resolvida" && <span className="rounded-full bg-[rgba(243,133,37,0.15)] px-2 py-0.5 text-[10.5px] font-semibold text-[#8A4A10]">⚠ Equipe</span>}
                   </span>
                   <span className="mt-0.5 block truncate text-xs text-[var(--pp-text-muted)]">{c.ultima_direcao === "saida" ? "Loja: " : ""}{c.ultima_previa || "—"}</span>

@@ -94,3 +94,19 @@ describe("fila e resumo", () => {
     expect(tomEspera(null, 10)).toBe("ok");
   });
 });
+
+describe("fora do horário", () => {
+  const horario = { ativo: true, semana: { 4: [["11:00", "23:00"]] } }; // só quinta, 11h–23h
+  // agora = quinta 12:00 local; a conversa abaixo começou às 10:00 (antes de abrir) e outra às 11:30.
+  const cedo = conv({ primeira_entrada_em: "2026-12-10T13:00:00Z" });
+  const tarde = conv({ primeira_entrada_em: "2026-12-10T14:30:00Z" });
+  it("marca quem chegou fora do expediente, só com o horário ligado", () => {
+    expect(metricasConversa(cedo, agora, horario).foraHorario).toBe(true);
+    expect(metricasConversa(tarde, agora, horario).foraHorario).toBe(false);
+    expect(metricasConversa(cedo, agora, { ...horario, ativo: false }).foraHorario).toBe(false);
+    expect(metricasConversa(cedo, agora).foraHorario).toBe(false);
+  });
+  it("resumo conta as conversas fora do horário", () => {
+    expect(resumoPassivo(enriquecer([cedo, tarde], agora, horario), {}).foraHorario).toBe(1);
+  });
+});

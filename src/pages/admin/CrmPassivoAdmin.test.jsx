@@ -26,7 +26,7 @@ const dados = [
 ];
 function apiFalsa(over = {}) {
   return {
-    crmPassivo: vi.fn().mockResolvedValue(dados), crmPassivoSla: vi.fn().mockResolvedValue({ sla: 10, numero: "5518977776666" }),
+    crmPassivo: vi.fn().mockResolvedValue(dados), crmPassivoSla: vi.fn().mockResolvedValue({ sla: 10, numero: "5518977776666", horario: { ativo: false, semana: {}, mensagem: "" } }),
     passivoSalvar: vi.fn().mockResolvedValue({ ok: true }), crmContatos: vi.fn().mockResolvedValue([]), ...over,
   };
 }
@@ -100,5 +100,35 @@ describe("CRM passivo", () => {
     await montar(apiFalsa({ crmPassivo: vi.fn().mockRejectedValue(new Error("Falta a atualização 312 do banco neste ambiente.")) }));
     expect(container.textContent).toContain("Falta a atualização 312");
     expect(botao("Tentar de novo")).toBeTruthy();
+  });
+
+  it("painel de horário: configura os dias, mostra a prévia e salva", async () => {
+    const api = apiFalsa();
+    await montar(api);
+    await act(async () => { botao("Horário").click(); });
+    const painel = container.querySelector('[data-testid="painel-horario"]');
+    expect(painel).toBeTruthy();
+    await act(async () => { painel.querySelector('input[aria-label="Segunda aberto"]').click(); });
+    await act(async () => { botao("Copiar segunda para terça a sexta", painel).click(); });
+    expect(painel.textContent).not.toContain("Nenhum dia aberto");
+    expect(painel.querySelector('[data-testid="previa-fora-horario"]').textContent).toContain("Seg a Sex, 11:00 às 23:00");
+    await act(async () => { painel.querySelector('input[type="checkbox"]').click(); }); // Controlar horário
+    await act(async () => { botao("Salvar horário", painel).click(); });
+    expect(api.passivoSalvar).toHaveBeenCalledWith(9, { horario: {
+      ativo: true, mensagem: "",
+      semana: { 1: [["11:00", "23:00"]], 2: [["11:00", "23:00"]], 3: [["11:00", "23:00"]], 4: [["11:00", "23:00"]], 5: [["11:00", "23:00"]] },
+    } });
+  });
+
+  it("sem a 313 o botão de horário não aparece", async () => {
+    await montar(apiFalsa({ crmPassivoSla: vi.fn().mockResolvedValue({ sla: 10, numero: "5518977776666", horario: null }) }));
+    expect(botao("Horário")).toBeFalsy();
+  });
+
+  it("marca conversa que chegou fora do horário", async () => {
+    const api = apiFalsa({ crmPassivoSla: vi.fn().mockResolvedValue({ sla: 10, numero: "5518977776666", horario: { ativo: true, semana: { 4: [["16:00", "23:00"]] }, mensagem: "" } }) });
+    await montar(api);
+    expect(container.textContent).toContain("Fora do horário");
+    expect(container.textContent).toMatch(/\d+ fora do horário/);
   });
 });

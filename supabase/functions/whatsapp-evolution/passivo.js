@@ -1,4 +1,6 @@
 // CRM passivo (controle do atendimento) — validação PURA do que o painel grava.
+import { validarHorario } from "./horario.js";
+
 // Usada pela ação "passivo_salvar" da Edge Function e testada em tests/whatsapp/passivo.test.js.
 
 export const STATUS_ATENDIMENTO = ["aberta", "em_atendimento", "resolvida"];
@@ -38,7 +40,13 @@ export function validarPassivo(body = {}, agora = new Date()) {
     sla = Number(body.sla_resposta_min);
     if (!SLA_OPCOES_MIN.includes(sla)) return { erro: "Meta de resposta inválida." };
   }
+  let horario = null;
+  if ("horario" in body) {
+    const r = validarHorario(body.horario || {});
+    if (r.erro) return { erro: r.erro };
+    horario = r.campos;
+  }
   if (Object.keys(campos).length > 0 && conversaId === null) return { erro: "Informe a conversa." };
-  if (Object.keys(campos).length === 0 && sla === null) return { erro: "Nada para salvar." };
-  return { conversaId, campos, sla };
+  if (Object.keys(campos).length === 0 && sla === null && horario === null) return { erro: "Nada para salvar." };
+  return { conversaId, campos, sla, horario };
 }

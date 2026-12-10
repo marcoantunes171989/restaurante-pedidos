@@ -2,6 +2,8 @@
 // Funções puras: recebem as linhas de app_crm_passivo_conversas (migration 312) e devolvem
 // fila, tempos de resposta, SLA, robô × equipe, motivos e desempenho por atendente.
 
+import { estaAberto } from "./horarioAtendimento";
+
 export const MIN_MS = 60000;
 
 export const STATUS = [
@@ -54,7 +56,7 @@ export function mediana(valores) {
 }
 
 /** Métricas de UMA conversa. `agora` só importa para quem está esperando resposta. */
-export function metricasConversa(c, agora = new Date()) {
+export function metricasConversa(c, agora = new Date(), horario = null) {
   const status = STATUS_POR_ID[c.status_atendimento] ? c.status_atendimento : "aberta";
   const entrada = ms(c.primeira_entrada_em);
   const primeira = minEntre(entrada, ms(c.primeira_resposta_em));
@@ -67,12 +69,14 @@ export function metricasConversa(c, agora = new Date()) {
     status, primeira, humana, esperando, espera, humanoNaConversa,
     robo: !humanoNaConversa && Number(c.saidas_robo) > 0, // o robô/IA atendeu sozinho, sem equipe
     semResposta: primeira === null,
+    // Chegou fora do expediente da loja (só se o horário de atendimento estiver ligado).
+    foraHorario: Boolean(horario?.ativo && entrada != null && !estaAberto(horario.semana, new Date(entrada))),
   };
 }
 
 /** Linhas enriquecidas com as métricas. */
-export function enriquecer(conversas, agora = new Date()) {
-  return (Array.isArray(conversas) ? conversas : []).map((c) => ({ ...c, m: metricasConversa(c, agora) }));
+export function enriquecer(conversas, agora = new Date(), horario = null) {
+  return (Array.isArray(conversas) ? conversas : []).map((c) => ({ ...c, m: metricasConversa(c, agora, horario) }));
 }
 
 /** Fila de ação: quem espera resposta (mais tempo primeiro) + conversas que precisam da equipe. */
@@ -113,6 +117,7 @@ export function resumoPassivo(linhas, { slaMin = 10 } = {}) {
 
   return {
     total,
+    foraHorario: contar((c) => c.m.foraHorario),
     abertas: contar((c) => c.m.status === "aberta"),
     emAtendimento: contar((c) => c.m.status === "em_atendimento"),
     resolvidas: contar((c) => c.m.status === "resolvida"),

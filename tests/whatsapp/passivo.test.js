@@ -26,7 +26,14 @@ describe("validarPassivo", () => {
     expect(validarPassivo({ conversa_id: 5, responsavel_nome: "  " }, agora).campos).toEqual({ responsavel_nome: null, responsavel_em: null });
   });
   it("meta de resposta (SLA) vale sem conversa e só nas opções oferecidas", () => {
-    expect(validarPassivo({ sla_resposta_min: 15 }, agora)).toEqual({ conversaId: null, campos: {}, sla: 15 });
+    expect(validarPassivo({ sla_resposta_min: 15 }, agora)).toEqual({ conversaId: null, campos: {}, sla: 15, horario: null });
     expect(validarPassivo({ sla_resposta_min: 7 }, agora).erro).toMatch(/Meta/);
+  });
+
+  it("horário de atendimento vai junto e é validado", () => {
+    const r = validarPassivo({ horario: { ativo: true, semana: { 1: [["11:00", "23:00"]] } } }, agora);
+    expect(r.horario).toEqual({ horario_ativo: true, horario_semana: { 1: [["11:00", "23:00"]] } });
+    expect(r.conversaId).toBeNull();
+    expect(validarPassivo({ horario: { semana: { 9: [] } } }, agora).erro).toMatch(/Dia/);
   });
 });

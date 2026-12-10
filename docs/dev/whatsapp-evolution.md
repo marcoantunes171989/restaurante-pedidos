@@ -164,3 +164,12 @@ CRM passivo:
 - **Análise**: por motivo, por atendente (conversas, resolvidas, tempo de resposta) e horário dos contatos (pico).
 - Leitura pela RPC `app_crm_passivo_conversas` (só gestor da loja, máx. 92 dias / 2000 conversas); escrita pela ação `passivo_salvar` da Edge Function. Sem backfill: conversas antigas ficam "aberta" e só contam como pendência se a última mensagem for do cliente.
 - Ativar: migration 312 (depois da 239/243) → publicar a função `whatsapp-evolution` → publicar o front.
+
+### Horário de atendimento — migration 313
+
+CRM → **Passivo** → botão **🕒 Horário**:
+- Por dia da semana (até 2 faixas; faixa que vira a madrugada, ex. 18:00–02:00, vale). Fuso America/Sao_Paulo. Dia sem faixa = fechado; semana sem nenhum dia = sempre aberto (nunca silencia a loja por engano).
+- **Desligado por padrão** (`horario_ativo`). Ligado: mensagem fora do expediente chega → o cliente recebe **um aviso** (texto da loja ou padrão, marcadores `{nome}` `{abre}` `{horarios}`) e o robô/IA **não responde**; no máximo 1 aviso a cada 6 h por conversa (`fora_horario_avisado_em`). Não vale para a linha de captação (a apresentação continua automática) nem para mensagens recuperadas.
+- O CRM passivo marca "🌙 Fora do horário" nas conversas cuja 1ª mensagem chegou fora do expediente e mostra a contagem no indicador de conversas.
+- Regras puras: `supabase/functions/whatsapp-evolution/horario.js` (servidor) e `src/lib/horarioAtendimento.js` (espelho; `tests/whatsapp/horario.test.js` garante que são iguais). Gravação pela ação `passivo_salvar` (campo `horario`).
+- Ativar: migration 313 (depois da 239) → publicar a função `whatsapp-evolution` → publicar o front.
