@@ -91,7 +91,7 @@ export default function LoginForm({ loginForm, setLoginForm, login, message, dbR
 
       {/* Empresa identificada na etapa 1 — com "Trocar" (volta e limpa). */}
       {empresa && (
-        <div className="mb-6 flex items-center gap-3.5 rounded-[16px] border border-[#E8EBF0] bg-[#F7F8FA] p-3.5">
+        <div className="mb-6 flex items-center gap-3.5 rounded-[16px] border border-[#E8EBF0] bg-white p-3.5">
           {empresa.logoUrl
             ? <img src={empresa.logoUrl} alt="" className="h-11 w-11 shrink-0 rounded-[12px] object-cover" />
             : <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] text-[17px] font-bold" style={{ backgroundColor: "#012E46", color: "#FFFFFF" }} aria-hidden="true">{(empresa.nome || "?").trim().charAt(0).toUpperCase()}</span>}
@@ -104,7 +104,7 @@ export default function LoginForm({ loginForm, setLoginForm, login, message, dbR
           </div>
           {onTrocarEmpresa && (
             <button type="button" onClick={onTrocarEmpresa}
-              className="shrink-0 rounded-lg px-2 py-1.5 text-[13px] font-semibold transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#012E46]"
+              className="shrink-0 rounded-lg px-2 py-1.5 text-[13px] font-semibold transition hover:bg-[#F7F8FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#012E46]"
               style={{ color: LARANJA_TEXTO }}>
               Trocar
             </button>
