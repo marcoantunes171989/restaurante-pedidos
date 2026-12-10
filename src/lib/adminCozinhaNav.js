@@ -36,6 +36,7 @@ export const ADMIN_VISAO_GERAL_ITENS = [
 // Grupo próprio do WhatsApp da loja no menu lateral.
 export const ADMIN_WHATSAPP_ITENS = [
   { id: "whatsapp", label: "Atendimento" },
+  { id: "whatsapp-crm", label: "CRM" },
   { id: "whatsapp-config", label: "Configurações" },
 ];
 

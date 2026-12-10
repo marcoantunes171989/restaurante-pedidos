@@ -54,6 +54,7 @@ import {
   diferencaItens, mudancaFeitaPeloWhatsapp, textoPedidoAlterado,
 } from "./memoria.js";
 import { enderecoDaLocalizacao, enderecoEmLinha } from "./localizacao.js";
+import { validarAnotacaoCrm, chaveTelefone } from "./crm.js";
 
 const env = (k: string) => Deno.env.get(k) || "";
 const SUPABASE_URL = env("SUPABASE_URL");
@@ -1325,6 +1326,13 @@ async function painel(req: Request, body: Record<string, any>) {
       if (!conversa) {
         const tel = normalizarTelefone(body.numero);
         if (tel.length < 12) return json({ error: "Conversa não encontrada. Informe um número com DDD." }, 400);
+        // CRM: contato marcado como "não contatar" não recebe mensagem nova iniciada pela loja.
+        const chaveCrm = chaveTelefone(tel);
+        if (chaveCrm) {
+          const { data: bloqueio } = await admin.from("tab_whatsapp_crm_contato").select("nao_contatar")
+            .eq("loja_id", lojaId).eq("telefone", chaveCrm).maybeSingle();
+          if (bloqueio?.nao_contatar === true) return json({ error: "Este contato está marcado como \"não contatar\" no CRM." }, 400);
+        }
         conversa = await conversaDe(lojaId, `${tel}@s.whatsapp.net`, tel, String(body.nome || "").slice(0, 80));
       }
       await enviar(cfg, conversa, texto, "atendente");
@@ -1359,6 +1367,17 @@ async function painel(req: Request, body: Record<string, any>) {
       // Bloqueou: apaga as localizações guardadas desta loja (LGPD — minimização).
       if (!liberado) await admin.from("tab_whatsapp_conversa").update({ localizacao: null }).eq("loja_id", lojaId).not("localizacao", "is", null);
       return json({ ok: true, liberado });
+    }
+    case "crm_salvar": {
+      // CRM do WhatsApp (migration 310): anotações da equipe por contato.
+      const v = validarAnotacaoCrm(body);
+      if (v.erro) return json({ error: v.erro }, 400);
+      const { error } = await admin.from("tab_whatsapp_crm_contato").upsert(
+        { loja_id: lojaId, telefone: v.telefone, ...v.campos, atualizado_em: new Date().toISOString() },
+        { onConflict: "loja_id,telefone" },
+      );
+      if (error) return json({ error: /tab_whatsapp_crm_contato|42P01/.test(`${error.code} ${error.message}`) ? "Falta a atualização 310 do banco neste ambiente." : error.message }, 400);
+      return json({ ok: true, telefone: v.telefone });
     }
     case "marcar_lida": {
       const conversa = await conversaDaLoja(body.conversa_id);

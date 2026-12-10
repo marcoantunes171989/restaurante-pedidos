@@ -76,6 +76,16 @@ export const whatsappAutomaticoApi = {
     if (error) throw error;
     return data || [];
   },
+  // ── CRM (migration 310): leitura consolidada + anotações da equipe ──
+  crmContatos: async (lojaId) => {
+    const { data, error } = await supabase.rpc("app_crm_whatsapp_contatos", { p_loja_id: lojaId });
+    if (error) {
+      if (/app_crm_whatsapp_contatos|PGRST202|42883/.test(`${error.code} ${error.message}`)) throw new Error("Falta a atualização 310 do banco neste ambiente.");
+      throw error;
+    }
+    return Array.isArray(data) ? data : [];
+  },
+  crmSalvar: (lojaId, anotacao) => chamar("crm_salvar", lojaId, anotacao),
   // "De onde o cliente fala" (migration 251): a loja só LÊ; quem libera é o super admin.
   exibirOrigem: async (lojaId) => {
     const { data, error } = await supabase.from("tab_whatsapp_config").select("exibir_origem_cliente").eq("loja_id", lojaId).maybeSingle();

@@ -126,3 +126,15 @@ acontecem no máximo 1 vez a cada 30 min.
 - Testes de vida, sem chave: Whisper local e `/stt` público devem responder 403; `/instance` público deve responder 401.
 - No HML: lembrete de inatividade pelo pg_cron (migration 252); áudio por `STT_URL`, `STT_API_KEY` e `STT_MODELO` (segredos da função).
 - Loja conectada antes de ligar o envio do áudio junto da mensagem nova (webhook base64): reinicie a conexão uma vez (`/instance/restart`) para a Evolution ler a configuração.
+
+## CRM do WhatsApp — migration 310
+
+Tela **WhatsApp → CRM** (`src/pages/admin/CrmWhatsAppAdmin.jsx`, regras em `src/lib/crmWhatsapp.js`):
+
+- Uma linha por telefone, juntando conversas do WhatsApp + clientes dos pedidos (24 meses) + anotações da equipe (`app_crm_whatsapp_contatos`, só leitura, só gestor da loja).
+- **Etapa automática**: Novo contato → Interessado (abriu o cardápio / respondeu ao link) → Esfriou (15 dias parado) → Primeira compra → Recorrente (2+) → VIP (5+ pedidos ou R$ 500) → Inativo (30 dias sem pedir). **Perdido** só manual. A equipe pode forçar a etapa.
+- **Para abordar**: retorno agendado vencido, interessado que não pediu, primeira compra parada há 7+ dias, inativo, lead frio — sem "não contatar", sem perdido e sem contato da loja nos últimos 3 dias.
+- Por contato: etiquetas, observação, origem (Instagram, indicação…), próximo contato, "não contatar". Gravação pela Edge Function (`crm_salvar`, `tab_whatsapp_crm_contato`).
+- Mensagem **sugerida por etapa, revisada e enviada uma a uma** (nada de disparo em massa — API não oficial). Contato "não contatar" não recebe conversa nova iniciada pela loja.
+- Indicadores: contatos, leads, clientes + receita, conversão lead → cliente, fila de abordagem.
+- Ativar: migration 310 (depois de 239/249) → deploy da função `whatsapp-evolution` → publicar o front. Testes: `src/lib/crmWhatsapp.test.js`, `tests/whatsapp/crm.test.js`, `src/pages/admin/CrmWhatsAppAdmin.test.jsx`.

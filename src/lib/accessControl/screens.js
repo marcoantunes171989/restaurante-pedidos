@@ -31,6 +31,7 @@ const LABELS_ADMIN = {
   cardapioext: "Cardápio Externo",
   entregadores: "Entregadores",
   whatsapp: "Atendimento WhatsApp",
+  "whatsapp-crm": "CRM do WhatsApp",
   "whatsapp-config": "Configurações do WhatsApp",
   "painel-fiscal": "Painel Fiscal",
   "notas-fiscais": "Notas Emitidas",
