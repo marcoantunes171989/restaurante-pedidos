@@ -208,7 +208,7 @@ export default function ImpressoesCozinhaAdmin({
                         </p>
                       </div>
                       <p className="mt-1 text-xs text-[var(--pp-text-muted)]">
-                        {rotuloMesa(j.mesa) || "—"} · {rotuloComanda(j.comanda) || "Comanda —"} · {j.atendimento || "—"}
+                        {[rotuloMesa(j.mesa) || "—", rotuloComanda(j.comanda)].filter(Boolean).join(" · ")} · {j.atendimento || "—"}
                         {j.impressoraNome ? ` · Imp.: ${j.impressoraNome}` : " · Sem impressora"}
                         {j.origem ? ` · Origem: ${j.origem}` : ""}
                       </p>

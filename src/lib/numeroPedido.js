@@ -57,10 +57,24 @@ export function rotuloNumeroPedidoDia(p) {
   return n && dia ? `${n} · ${dia}` : n;
 }
 
-/** "Comanda Nº HAM-000002"; vazio quando não há comanda. */
-export function rotuloComanda(comanda) {
+/**
+ * Pedido externo (cardápio/WhatsApp/PDV delivery) NÃO tem comanda de verdade: o sistema gera "EXT-" + 6 últimos
+ * dígitos do telefone só para agrupar os pedidos do mesmo cliente. Essa chave não é mostrada a ninguém.
+ */
+export function ehComandaExterna(comanda) {
+  return /^EXT-/i.test(String(comanda ?? "").trim());
+}
+
+/** Comanda para exibir: vazia quando não há ou quando é a chave técnica do pedido externo. */
+export function comandaVisivel(comanda) {
   const c = String(comanda ?? "").trim();
-  return c && c !== "—" ? `Comanda Nº ${c}` : "";
+  return !c || c === "—" || ehComandaExterna(c) ? "" : c;
+}
+
+/** "Comanda Nº HAM-000002"; vazio quando não há comanda (ou é pedido externo). */
+export function rotuloComanda(comanda) {
+  const c = comandaVisivel(comanda);
+  return c ? `Comanda Nº ${c}` : "";
 }
 
 /** "Mesa 03" / "Mesa 3" → "Mesa Nº 03"; "Externo · Retirada", "Balcão"… ficam iguais. */

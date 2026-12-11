@@ -15,7 +15,7 @@
  */
 
 import { cotaPorPessoa, formatCurrency, itemPorPeso, rotuloQuantidade } from "./pdvHelpers";
-import { numeroPedidoDigitos, rotuloMesa } from "../../lib/numeroPedido";
+import { numeroPedidoDigitos, rotuloMesa, comandaVisivel } from "../../lib/numeroPedido";
 import { imprimirViaAcbr } from "../../lib/fiscal/acbrEscPos";
 
 const MARCA = "PEDIDO PRIME";
@@ -459,7 +459,7 @@ export function htmlComprovanteCompletoPagamento(ctx = {}) {
       "DOCUMENTO NÃO FISCAL",
     ])}
     <div class="row"><span>Mesa</span><span class="b">${esc(mesa || "—")}</span></div>
-    <div class="row"><span>Comanda Nº</span><span>${esc(comanda || "—")}</span></div>
+    ${comandaVisivel(comanda) ? `<div class="row"><span>Comanda Nº</span><span>${esc(comandaVisivel(comanda))}</span></div>` : ""}
     <div class="row"><span>Abertura</span><span>${esc(dataHoraFmt(aberturaISO))}</span></div>
     <div class="row"><span>Fechamento</span><span>${esc(dataHoraFmt(fechamentoISO || new Date().toISOString()))}</span></div>
     <div class="row"><span>Cliente</span><span>${esc(cliente || "—")}</span></div>
@@ -533,7 +533,7 @@ export function htmlPedidoProducao(ctx = {}) {
       ${esc(rotuloLocal)}: <span class="xxl">${esc(mesa || "—")}</span>
     </div>
     <div class="row"><span>Pedido</span><span class="b xl">Nº ${esc(pedidoNumero || "—")}</span></div>
-    <div class="row"><span>Comanda Nº</span><span class="b">${esc(comanda || "—")}</span></div>
+    ${comandaVisivel(comanda) ? `<div class="row"><span>Comanda Nº</span><span class="b">${esc(comandaVisivel(comanda))}</span></div>` : ""}
     <div class="row"><span>Atendimento</span><span>${esc(atendimento)}</span></div>
     ${garcom ? `<div class="row"><span>Garçom / Entrega</span><span class="b">${esc(garcom)}</span></div>` : ""}
     <div class="row"><span>Entrada</span><span>${esc(dataHoraFmt(entradaISO))}</span></div>
@@ -571,7 +571,7 @@ export function htmlConferenciaMesa(ctx = {}) {
       "CONTA AINDA EM ABERTO",
     ])}
     <div class="row"><span>Mesa</span><span class="b">${esc(mesa || "—")}</span></div>
-    <div class="row"><span>Comanda Nº</span><span>${esc(comanda || "—")}</span></div>
+    ${comandaVisivel(comanda) ? `<div class="row"><span>Comanda Nº</span><span>${esc(comandaVisivel(comanda))}</span></div>` : ""}
     <div class="row"><span>Cliente</span><span>${esc(cliente || "—")}</span></div>
     <div class="row"><span>Impressão</span><span>${esc(agoraFmt())}</span></div>
     ${sep()}
@@ -637,9 +637,9 @@ export function htmlPreConta(ctx = {}) {
   const itensPorComandaHtml = grupos.map((g) => {
     const linhas = g.itens.map((it) => linhaItemPreConta(it, (numero += 1))).join("");
     return `
-      ${tituloInvertido(`COMANDA ${g.comanda}`, (g.cliente || "Sem identificação").toUpperCase())}
+      ${tituloInvertido(comandaVisivel(g.comanda) ? `COMANDA ${g.comanda}` : "PEDIDO", (g.cliente || "Sem identificação").toUpperCase())}
       ${linhas}
-      <div class="row b"><span>Subtotal comanda ${esc(g.comanda)}</span><span>${moeda(g.subtotal)}</span></div>
+      <div class="row b"><span>Subtotal ${comandaVisivel(g.comanda) ? `comanda ${esc(g.comanda)}` : "do pedido"}</span><span>${moeda(g.subtotal)}</span></div>
     `;
   }).join("");
   // Só existe "ITENS DA MESA" separado quando há comanda(s) de verdade pra
@@ -851,7 +851,7 @@ export function htmlComprovanteConvenio(ctx = {}) {
     ])}
     <div class="row"><span>Data/Hora</span><span>${esc(agoraFmt(dataHora))}</span></div>
     ${mesa ? `<div class="row"><span>Mesa</span><span class="b">${esc(mesa)}</span></div>` : ""}
-    ${comanda ? `<div class="row"><span>Comanda Nº</span><span>${esc(comanda)}</span></div>` : ""}
+    ${comandaVisivel(comanda) ? `<div class="row"><span>Comanda Nº</span><span>${esc(comandaVisivel(comanda))}</span></div>` : ""}
     <div class="row"><span>Cliente</span><span class="b">${esc(cliente || "—")}</span></div>
     ${documentoCliente ? `<div class="row"><span>CPF</span><span>${esc(documentoCliente)}</span></div>` : ""}
     ${sep()}

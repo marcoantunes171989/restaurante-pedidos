@@ -1513,7 +1513,7 @@ export default function CardapioPublico() {
           <CxCabecalhoInterno loja={loja.nome} titulo="Consulta da comanda" />
           <div className="cx-corpo">
             <div className="cx-card cx-row cx-cc-codigo">
-              <span className="cx-cc-comanda">{rotuloComanda(comanda)}</span>
+              <span className="cx-cc-comanda">{rotuloComanda(comanda) || "Seus pedidos"}</span>
               {pedidosC.length > 0 && <span className="cx-ck-ajuda">{pedidosC.length} pedido{pedidosC.length > 1 ? "s" : ""} · {itensC} {itensC === 1 ? "item" : "itens"}</span>}
             </div>
 
@@ -1522,7 +1522,7 @@ export default function CardapioPublico() {
                 {pedidosSync ? (
                   <div>
                     <p className="cx-mp-vazio-titulo">Nenhum pedido nesta comanda ainda</p>
-                    <p>Assim que um pedido for lançado na {rotuloComanda(comanda)}, ele aparece aqui automaticamente.</p>
+                    <p>Assim que um pedido for lançado {rotuloComanda(comanda) ? `na ${rotuloComanda(comanda)}` : "para você"}, ele aparece aqui automaticamente.</p>
                   </div>
                 ) : (
                   <p className="cx-mp-vazio-titulo"><CkIconSpinner /> Buscando os pedidos da comanda…</p>

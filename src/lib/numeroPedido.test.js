@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { numeroPedido, numeroPedidoDigitos, numeroPedidoDia, diaDoPedido, rotuloNumeroPedido, rotuloNumeroPedidoDia, rotuloComanda, rotuloMesa, identificacaoPedido, pedidoCombinaBusca, pedidoDoWhatsapp, seloOrigem } from "./numeroPedido";
+import { numeroPedido, numeroPedidoDigitos, numeroPedidoDia, diaDoPedido, rotuloNumeroPedido, rotuloNumeroPedidoDia, rotuloComanda, rotuloMesa, comandaVisivel, ehComandaExterna, identificacaoPedido, pedidoCombinaBusca, pedidoDoWhatsapp, seloOrigem } from "./numeroPedido";
 import { canalDoPedido, CANAIS, porCanal } from "./relatorios/analiseVendas";
 import { rotuloPedido } from "../../supabase/functions/whatsapp-evolution/robo.js";
 import { montarFilasImpressaoPedido } from "./impressaoCozinha";
@@ -67,8 +67,24 @@ describe("rótulos explícitos: Pedido Nº, Mesa Nº, Comanda Nº", () => {
   });
   it("linha de identificação completa", () => {
     expect(identificacaoPedido({ id: "PED-1", numero: 12, table: "Mesa 05", command: "HAM-000002" })).toBe("Pedido Nº 12 · Mesa Nº 05 · Comanda Nº HAM-000002");
-    expect(identificacaoPedido({ id: "PED-020792925", numero: 1, table: "Externo · Retirada", command: "EXT-992216", numeroDia: "2026-12-11" }, { dia: true }))
-      .toBe("Pedido Nº 1 · 11/12 · Externo · Retirada · Comanda Nº EXT-992216");
+    expect(identificacaoPedido({ id: "PED-020792925", numero: 1, table: "Mesa 7", command: "HAM-000009", numeroDia: "2026-12-11" }, { dia: true }))
+      .toBe("Pedido Nº 1 · 11/12 · Mesa Nº 7 · Comanda Nº HAM-000009");
     expect(identificacaoPedido({ id: "PED-1", numero: 3 })).toBe("Pedido Nº 3");
+  });
+});
+
+describe("pedido externo não mostra comanda (EXT- é só chave técnica)", () => {
+  it("esconde EXT-… e mantém comandas reais", () => {
+    expect(ehComandaExterna("EXT-992216")).toBe(true);
+    expect(ehComandaExterna("ext-1")).toBe(true);
+    expect(ehComandaExterna("HAM-000002")).toBe(false);
+    expect(comandaVisivel("EXT-992216")).toBe("");
+    expect(comandaVisivel("HAM-000002")).toBe("HAM-000002");
+    expect(comandaVisivel(null)).toBe("");
+    expect(rotuloComanda("EXT-992216")).toBe("");
+    expect(rotuloComanda("HAM-000002")).toBe("Comanda Nº HAM-000002");
+  });
+  it("linha de identificação do pedido externo fica só com Pedido e canal", () => {
+    expect(identificacaoPedido({ id: "PED-020792925", numero: 1, table: "Externo · Retirada", command: "EXT-992216" })).toBe("Pedido Nº 1 · Externo · Retirada");
   });
 });

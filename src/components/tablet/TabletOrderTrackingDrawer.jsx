@@ -135,7 +135,7 @@ export default function TabletOrderTrackingDrawer({
                 {currentTableCancelled.map((order) => (
                   <div key={order.id} className="px-4 py-3">
                     <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold uppercase tracking-widest text-[var(--client-text-muted)]">{rotuloNumeroPedido(order)} • {rotuloComanda(order.command)} • {order.createdAt}</span>
+                      <span className="text-xs font-semibold uppercase tracking-widest text-[var(--client-text-muted)]">{[rotuloNumeroPedido(order), rotuloComanda(order.command), order.createdAt].filter(Boolean).join(" • ")}</span>
                       <StatusBadge status="cancelled" />
                     </div>
                     {order.items.map((item, idx) => (

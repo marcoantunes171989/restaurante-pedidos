@@ -1,5 +1,6 @@
 import { ClipboardList, Clock, Receipt, UserRound, Phone, MapPin } from "lucide-react";
 import { formatCurrency, tempoAbertoISO } from "./pdvHelpers";
+import { comandaVisivel } from "../../lib/numeroPedido";
 
 /**
  * Grades de Comandas, Clientes e Pedidos — mesma densidade e leitura dos
@@ -88,7 +89,7 @@ export default function PdvCanalGrid({
                         <span className="truncate">{item.mesa}</span>
                       </span>
                     )}
-                    {item.comanda && canal !== "comanda" && (
+                    {comandaVisivel(item.comanda) && canal !== "comanda" && (
                       <span className="inline-flex min-w-0 items-center gap-1">
                         <ClipboardList size={9} className="shrink-0" aria-hidden="true" />
                         <span className="truncate">{item.comanda}</span>

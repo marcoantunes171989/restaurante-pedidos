@@ -102,7 +102,7 @@ import {
 } from "./lib/lojaContextoStorage";
 import { statusAssinatura, getCurrentCompanyPlan, modulosDoPlano, MODULOS_LABEL, canAccessModule, getBlockedModuleMessage, bloqueioAcessoEmpresa, avisoPagamentoPendente } from "./lib/plans";
 import { usePreferenciasMenu } from "./lib/menuLateralPreferencias";
-import { numeroPedido, numeroPedidoDia, numeroPedidoDigitos, pedidoDoWhatsapp, rotuloNumeroPedido, rotuloNumeroPedidoDia, rotuloComanda, rotuloMesa, identificacaoPedido } from "./lib/numeroPedido";
+import { numeroPedido, numeroPedidoDia, numeroPedidoDigitos, pedidoDoWhatsapp, rotuloNumeroPedido, rotuloNumeroPedidoDia, rotuloComanda, rotuloMesa, identificacaoPedido, comandaVisivel } from "./lib/numeroPedido";
 import SeloWhatsapp from "./components/orders/SeloWhatsapp";
 import { SidebarTrilho } from "./components/admin/MenuLateral";
 import {
@@ -6654,12 +6654,12 @@ function PanelView({ groupedOrders, products = [], lojaInfo }) {
                               style={{ fontSize: "clamp(9px,1vw,15px)" }}>👤 {order.customer}</p>
                           )}
                         </div>
-                        <div className="text-right shrink-0">
+                        {comandaVisivel(order.command) && (<div className="text-right shrink-0">
                           <p className="font-bold uppercase tracking-widest text-[#98A2B3]"
                             style={{ fontSize: "clamp(6px,0.55vw,9px)" }}>Comanda Nº</p>
                           <p className="font-mono font-bold text-[#475467]"
-                            style={{ fontSize: "clamp(8px,0.8vw,12px)" }}>{order.command}</p>
-                        </div>
+                            style={{ fontSize: "clamp(8px,0.8vw,12px)" }}>{comandaVisivel(order.command)}</p>
+                        </div>)}
                       </div>
 
                       {/* Itens */}
@@ -12145,7 +12145,7 @@ function ModalVisualizarCupom({ pedido, lojaInfo, custoPorNome, anomalias = [], 
       <dl className="grid grid-cols-2 gap-3 rounded-2xl border border-[var(--pp-border)] p-3 sm:grid-cols-3">
         <Dado rotulo="Cliente">{pedido.customer || "Não identificado"}</Dado>
         <Dado rotulo="Mesa">{pedido.table || "Balcão"}</Dado>
-        <Dado rotulo="Comanda">{pedido.command || "—"}</Dado>
+        <Dado rotulo="Comanda">{comandaVisivel(pedido.command) || "—"}</Dado>
         <Dado rotulo="Pagamento">{pedido.pagamentoForma || "Não informado"}</Dado>
         <Dado rotulo="Canal">{canalDoPedido(pedido)}</Dado>
       </dl>
@@ -12572,7 +12572,7 @@ function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, c
       <div class="hr2"></div>
       <p>Cupom: ${rotuloNumeroPedidoDia(o)}</p>
       <p>Data: ${dataStr}</p>
-      <p>${rotuloMesa(o.table)} &nbsp;•&nbsp; ${rotuloComanda(o.command)}</p>
+      <p>${[rotuloMesa(o.table), rotuloComanda(o.command)].filter(Boolean).join(" &nbsp;•&nbsp; ")}</p>
       ${o.customer ? `<p>Cliente: ${o.customer}</p>` : ""}
       <div class="hr"></div>
       ${linhas}
@@ -12627,7 +12627,7 @@ function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, c
   // "⋯" de um único cupom chama exportarCupomPDF([o]) diretamente.
   function exportarCupomPDF(lista = ordenados) {
     const empresa = lojaInfo?.nome || "Restaurante";
-    const linhas = lista.map((o) => `<tr><td>${rotuloNumeroPedidoDia(o)}</td><td>${o.table || "—"}</td><td>${o.command || "—"}</td><td>${o.customer || "—"}</td><td>${o.createdAtISO ? new Date(o.createdAtISO).toLocaleString("pt-BR") : o.createdAt}</td><td>${statusMap[o.status]?.label || o.status}</td><td class="r">${formatCurrency(totalComTaxa(o))}</td></tr>`).join("");
+    const linhas = lista.map((o) => `<tr><td>${rotuloNumeroPedidoDia(o)}</td><td>${o.table || "—"}</td><td>${comandaVisivel(o.command) || "—"}</td><td>${o.customer || "—"}</td><td>${o.createdAtISO ? new Date(o.createdAtISO).toLocaleString("pt-BR") : o.createdAt}</td><td>${statusMap[o.status]?.label || o.status}</td><td class="r">${formatCurrency(totalComTaxa(o))}</td></tr>`).join("");
     const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Cupons — ${empresa}</title>
     <style>
       @page { size: A4; margin: 14mm; }
@@ -12807,7 +12807,7 @@ function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, c
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="rounded-lg border border-[#012E46]/25 bg-[#012E46]/10 px-2.5 py-1 font-mono text-xs font-black text-[#012E46]">Cupom · {rotuloNumeroPedidoDia(o)}</span>
                     <span className="rounded-lg bg-[rgba(1,46,70,0.06)] px-2.5 py-1 text-xs font-bold text-[var(--pp-text)]">{rotuloMesa(o.table) || "Balcão"}</span>
-                    {o.command && <span className="rounded-lg bg-[rgba(1,46,70,0.06)] px-2.5 py-1 font-mono text-xs font-bold text-[var(--pp-text-muted)]">{rotuloComanda(o.command)}</span>}
+                    {comandaVisivel(o.command) && <span className="rounded-lg bg-[rgba(1,46,70,0.06)] px-2.5 py-1 font-mono text-xs font-bold text-[var(--pp-text-muted)]">{rotuloComanda(o.command)}</span>}
                     <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-black ${statusMap[o.status]?.chip}`}>{statusMap[o.status]?.label}</span>
                     {o.status === "cancelled" && <BadgeCupom tipo="cancelada">Cancelada</BadgeCupom>}
                     {acao?.reimpressoCount > 0 && <BadgeCupom tipo="reimpressa">Reimpressa{acao.reimpressoCount > 1 ? ` ×${acao.reimpressoCount}` : ""}</BadgeCupom>}
@@ -12964,7 +12964,7 @@ function CupomNaoFiscalModal({ pedido, lojaInfo, onFechar, onAcao = () => {} }) 
     t += "Documento sem valor fiscal\n";
     t += `Cupom: ${rotuloNumeroPedidoDia(pedido)}\n`;
     t += `Data: ${dataStr}\n`;
-    t += `${rotuloMesa(pedido.table)} • ${rotuloComanda(pedido.command)}\n`;
+    t += `${[rotuloMesa(pedido.table), rotuloComanda(pedido.command)].filter(Boolean).join(" • ")}\n`;
     if (pedido.customer) t += `Cliente: ${pedido.customer}\n`;
     t += "------------------------------\n";
     pedido.items.forEach((it) => {
@@ -13002,7 +13002,7 @@ function CupomNaoFiscalModal({ pedido, lojaInfo, onFechar, onAcao = () => {} }) 
       <div class="hr2"></div>
       <p>Cupom: ${rotuloNumeroPedidoDia(pedido)}</p>
       <p>Data: ${dataStr}</p>
-      <p>${rotuloMesa(pedido.table)} &nbsp;•&nbsp; ${rotuloComanda(pedido.command)}</p>
+      <p>${[rotuloMesa(pedido.table), rotuloComanda(pedido.command)].filter(Boolean).join(" &nbsp;•&nbsp; ")}</p>
       ${pedido.customer ? `<p>Cliente: ${pedido.customer}</p>` : ""}
       <div class="hr"></div>
       ${linhas}
@@ -13072,7 +13072,7 @@ function CupomNaoFiscalModal({ pedido, lojaInfo, onFechar, onAcao = () => {} }) 
     <div class="info">
       <div class="card"><div class="l">Cupom</div><div class="v">${rotuloNumeroPedidoDia(pedido)}</div></div>
       <div class="card"><div class="l">Data / Hora</div><div class="v">${dataStr}</div></div>
-      <div class="card"><div class="l">${rotuloMesa(pedido.table) || "Mesa"}</div><div class="v">${rotuloComanda(pedido.command)}</div></div>
+      <div class="card"><div class="l">${rotuloMesa(pedido.table) || "Mesa"}</div><div class="v">${rotuloComanda(pedido.command) || "—"}</div></div>
       <div class="card"><div class="l">Cliente</div><div class="v">${pedido.customer || "—"}</div></div>
     </div>
     <table>
@@ -13127,7 +13127,7 @@ function CupomNaoFiscalModal({ pedido, lojaInfo, onFechar, onAcao = () => {} }) 
           <div className="my-2 border-t border-dashed border-slate-400" />
           <p className="text-[11px]">Cupom: {rotuloNumeroPedidoDia(pedido)}</p>
           <p className="text-[11px]">Data: {dataStr}</p>
-          <p className="text-[11px]">{rotuloMesa(pedido.table)} • {rotuloComanda(pedido.command)}</p>
+          <p className="text-[11px]">{[rotuloMesa(pedido.table), rotuloComanda(pedido.command)].filter(Boolean).join(" • ")}</p>
           {pedido.customer && <p className="text-[11px]">Cliente: {pedido.customer}</p>}
           <div className="my-2 border-t border-dashed border-slate-400" />
           {pedido.items.map((it, i) => (
@@ -13166,7 +13166,7 @@ function CuponsProdutoModal({ nome, cupons, lojaInfo, onFechar }) {
       const v = its.reduce((x, it) => x + it.price * it.quantity, 0);
       const dt = o.createdAtISO ? new Date(o.createdAtISO).toLocaleString("pt-BR") : o.createdAt;
       return `<tr class="${i % 2 ? "alt" : ""}">
-        <td class="cp"><span class="np">${rotuloNumeroPedidoDia(o)}</span><span class="dt">${rotuloMesa(o.table)} · ${rotuloComanda(o.command)}</span></td>
+        <td class="cp"><span class="np">${rotuloNumeroPedidoDia(o)}</span><span class="dt">${[rotuloMesa(o.table), rotuloComanda(o.command)].filter(Boolean).join(" · ")}</span></td>
         <td>${o.customer || "—"}</td>
         <td class="dh">${dt}</td>
         <td class="qt">${q}</td>
@@ -13233,7 +13233,7 @@ function CuponsProdutoModal({ nome, cupons, lojaInfo, onFechar }) {
       const dt = o.createdAtISO ? new Date(o.createdAtISO).toLocaleString("pt-BR") : o.createdAt;
       return `<div style="margin-bottom:5px">
         <div class="b">${rotuloNumeroPedidoDia(o)}</div>
-        <div class="sm mut">${rotuloMesa(o.table)} • ${rotuloComanda(o.command)}</div>
+        <div class="sm mut">${[rotuloMesa(o.table), rotuloComanda(o.command)].filter(Boolean).join(" • ")}</div>
         <div class="sm mut">${o.customer || "-"} • ${dt}</div>
         <div class="row"><span>${q}x ${nome}</span><span>${formatCurrency(v)}</span></div>
         <div class="hr"></div>
@@ -15313,7 +15313,7 @@ function CrmAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompens
                           <div className="mb-1 flex flex-wrap items-center justify-between gap-1">
                             <span className="text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">
                               {rotuloNumeroPedido(o)} • {new Date(o.createdAtISO).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
-                              {o.table ? ` • ${rotuloMesa(o.table)}` : ""}{o.command ? ` • ${rotuloComanda(o.command)}` : ""}
+                              {o.table ? ` • ${rotuloMesa(o.table)}` : ""}{comandaVisivel(o.command) ? ` • ${rotuloComanda(o.command)}` : ""}
                             </span>
                             <span className="flex items-center gap-1.5">
                               <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${o.paymentStatus === "paid" ? "bg-[rgba(94,140,49,0.15)] text-[#3F6420]" : "bg-[rgba(243,133,37,0.15)] text-[var(--pp-laranja)]"}`}>
