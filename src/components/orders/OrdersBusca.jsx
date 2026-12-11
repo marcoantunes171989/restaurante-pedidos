@@ -4,9 +4,9 @@ import { Search, X } from "lucide-react";
  * Campo de busca das centrais de pedidos (Pedidos, Cozinha, Bar). A regra de busca é a mesma em todo o sistema:
  * lib/buscaPedido.js (número, tipo externo/interno/whatsapp, pagamento, cliente, telefone, itens, valor…).
  */
-export default function OrdersBusca({ valor, onChange, placeholder = "Buscar por Pedido Nº, externo, interno, whatsapp, pix, cliente, item…" }) {
+export default function OrdersBusca({ valor, onChange, className = "mb-4", placeholder = "Buscar por Pedido Nº, externo, interno, whatsapp, pix, cliente, item…" }) {
   return (
-    <label className="relative mb-4 block">
+    <label className={`relative block ${className}`}>
       <span className="sr-only">Buscar pedido</span>
       <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
       <input

@@ -138,4 +138,4 @@ cancelado), cliente, telefone, mesa, comanda real, itens e observações, garço
 Várias palavras = todas precisam casar, sem acento e sem diferença de maiúsculas. Número (`Pedido Nº 4`, `#4`, `4` até 4 dígitos, `R5`) casa só pelo número;
 trecho do `PED-` só digitando "ped" ou 5+ dígitos; a chave `EXT-…` não é pesquisável (escondida).
 Telas: Cupons/relatórios, gestão de Comandas, lista única e cabeçalho do PDV, central de Pedidos, Cozinha e Bar (campo novo `OrdersBusca`).
-Fora: quadro KDS do admin (`/admin/cozinha`), satisfação, permanência, clientes (têm outro tipo de dado).
+Quadro de cozinha do admin (`/admin/cozinha`) também tem o campo (busca junto com o filtro de setor). Fora: satisfação, permanência, clientes (outro tipo de dado).

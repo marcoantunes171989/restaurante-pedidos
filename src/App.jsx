@@ -103,6 +103,7 @@ import {
 import { statusAssinatura, getCurrentCompanyPlan, modulosDoPlano, MODULOS_LABEL, canAccessModule, getBlockedModuleMessage, bloqueioAcessoEmpresa, avisoPagamentoPendente } from "./lib/plans";
 import { usePreferenciasMenu } from "./lib/menuLateralPreferencias";
 import { pedidoCombinaBuscaCompleta } from "./lib/buscaPedido";
+import OrdersBusca from "./components/orders/OrdersBusca";
 import { pedidoCombinaBusca, numeroPedido, numeroPedidoDia, numeroPedidoDigitos, pedidoDoWhatsapp, rotuloNumeroPedido, rotuloNumeroPedidoDia, rotuloComanda, rotuloMesa, identificacaoPedido, comandaVisivel, rotuloComandaOuContato, numeroComCanal } from "./lib/numeroPedido";
 import SeloWhatsapp from "./components/orders/SeloWhatsapp";
 import { SidebarTrilho } from "./components/admin/MenuLateral";
@@ -6045,6 +6046,7 @@ function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entrega
   // null = todos. Sem setor vindo da tela de Setores, usa o último escolhido neste aparelho.
   const [setorFiltro, setSetorFiltroState] = useState(() => setorInicial ?? kdsLerSetorSalvo(lojaInfo?.id));
   const setSetorFiltro = (id) => { setSetorFiltroState(id); kdsSalvarSetor(lojaInfo?.id, id); };
+  const [buscaKds, setBuscaKds] = useState("");
   const [telaCheia, setTelaCheia] = useState(false);
   const [colunaMobile, setColunaMobile] = useState("received"); // celular: uma coluna por vez
   // "Filtrar cozinha" (vindo da tela de Setores) define o setor inicial
@@ -6068,9 +6070,9 @@ function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entrega
   const soPratosPesados = (o) => (o.items || []).length > 0 && itensDePreparo(o).length === 0;
   const pedidoNoSetor = (o) => setorAtual == null || itensDePreparo(o).some((it) => setorDoProduto[it.name] === setorAtual);
   const grouped = useMemo(() => {
-    const out = {}; for (const k of Object.keys(groupedOrders || {})) out[k] = (groupedOrders[k] || []).filter((o) => !soPratosPesados(o) && pedidoNoSetor(o)); return out;
+    const out = {}; for (const k of Object.keys(groupedOrders || {})) out[k] = (groupedOrders[k] || []).filter((o) => !soPratosPesados(o) && pedidoNoSetor(o) && pedidoCombinaBuscaCompleta(o, buscaKds)); return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groupedOrders, setorAtual, setorDoProduto]);
+  }, [groupedOrders, setorAtual, setorDoProduto, buscaKds]);
   groupedOrders = grouped;
   // Relógio: "agora" em estado (atualiza o relógio e os cronômetros dos cards)
   const [agoraMs, setAgoraMs] = useState(() => Date.now());
@@ -6258,6 +6260,7 @@ function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entrega
 
         {/* Barra: setores (se houver) + abas no celular */}
         <div className="shrink-0 space-y-2 px-3 pt-3 sm:px-5">
+          <OrdersBusca valor={buscaKds} onChange={setBuscaKds} className="" />
           {setoresAtivos.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2" role="group" aria-label="Filtrar por setor">
               {[{ id: null, nome: "Todos os setores" }, ...setoresAtivos].map((s) => {
