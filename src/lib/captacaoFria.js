@@ -61,7 +61,10 @@ export function normalizarTelefone(ddd, numero) {
   const local = d.slice(2);
   if (/^(\d)\1+$/.test(local)) return null; // 99999999, 00000000…
   if (d.length === 11) return local[0] === "9" ? { telefone: d, tipo: "celular" } : null;
-  return /^[2-5]/.test(local) ? { telefone: d, tipo: "fixo" } : null; // 10 dígitos começando em 6–9 = celular antigo, sem WhatsApp confiável
+  if (/^[2-5]/.test(local)) return { telefone: d, tipo: "fixo" };
+  // A Receita guarda a maioria dos celulares no formato antigo (8 dígitos começando em 6–9, sem o 9 da frente).
+  // Desde 2016 todos ganharam o 9: DDD + 9 + 8 dígitos.
+  return /^[6-9]/.test(local) ? { telefone: d.slice(0, 2) + "9" + local, tipo: "celular" } : null;
 }
 
 // ── CNPJ ────────────────────────────────────────────────────────
@@ -109,7 +112,7 @@ export function leadDeEstabelecimento(c, filtros = {}, extras = {}) {
   const fantasia = String(c[4] || "").trim();
   const razao = String(extras.razaoSocial || "").trim();
   const nome = titulo(fantasia || razao);
-  if (!nome) return { descartado: "sem_nome" };
+  if (!nome && filtros.permitirSemNome !== true) return { descartado: "sem_nome" };
   return {
     lead: {
       cnpj, nome_fantasia: nome, razao_social: razao ? titulo(razao) : null,

@@ -31,9 +31,10 @@ describe("telefone", () => {
   it("rejeita lixo", () => {
     expect(normalizarTelefone("00", "996992216")).toBeNull();
     expect(normalizarTelefone("18", "999999999")).toBeNull();
-    expect(normalizarTelefone("18", "8812345")).toBeNull();
+    expect(normalizarTelefone("18", "8812345")).toBeNull(); // 7 dígitos
     expect(normalizarTelefone("", "")).toBeNull();
-    expect(normalizarTelefone("18", "86992216")).toBeNull(); // celular antigo sem o 9
+    expect(normalizarTelefone("18", "86992216")).toEqual({ telefone: "18986992216", tipo: "celular" }); // formato antigo da Receita: ganha o 9
+    expect(normalizarTelefone("18", "11112222")).toBeNull(); // fora da faixa de celular e de fixo
   });
 });
 
@@ -58,6 +59,10 @@ describe("leadDeEstabelecimento", () => {
     expect(leadDeEstabelecimento(linha({ 21: "", 22: "" })).descartado).toBe("sem_telefone");
     expect(leadDeEstabelecimento(linha({ 3: "2" }), { somenteMatriz: true }).descartado).toBe("filial");
     expect(leadDeEstabelecimento(linha({ 2: "99" })).descartado).toBe("cnpj_invalido");
+  });
+  it("sem nome fantasia: descarta, ou segue vazio quando o importador vai buscar a razão social", () => {
+    expect(leadDeEstabelecimento(linha({ 4: "" })).descartado).toBe("sem_nome");
+    expect(leadDeEstabelecimento(linha({ 4: "" }), { permitirSemNome: true }).lead.nome_fantasia).toBe("");
   });
   it("não leva o e-mail da base", () => {
     expect(leadDeEstabelecimento(linha({ 27: "dono@exemplo.com" })).lead.email).toBeNull();

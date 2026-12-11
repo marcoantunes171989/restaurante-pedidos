@@ -12,7 +12,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
-import { leadDeEstabelecimento, CNAES_PADRAO, deduplicarLeads, telefonesCompartilhados } from "../../src/lib/captacaoFria.js";
+import { leadDeEstabelecimento, CNAES_PADRAO, deduplicarLeads, telefonesCompartilhados, segmentoDoLead } from "../../src/lib/captacaoFria.js";
 
 function args() {
   const a = process.argv.slice(2); const o = {};
@@ -71,7 +71,7 @@ for (const f of estab) {
   console.log("Lendo", path.basename(f));
   await lerLinhas(f, (c) => {
     if (brutos.length >= limite) return;
-    const r = leadDeEstabelecimento(c, { ...filtros, incluirEmpresarioIndividual: true });
+    const r = leadDeEstabelecimento(c, { ...filtros, incluirEmpresarioIndividual: true, permitirSemNome: true });
     if (r.descartado) { contagem[r.descartado] = (contagem[r.descartado] || 0) + 1; return; }
     r.lead.municipio = nomeMun.get(r.lead.municipio_codigo) || null;
     brutos.push(r.lead);
@@ -88,9 +88,12 @@ if (emp.length) {
   for (const l of brutos) {
     const e = bases.get(l.cnpj.slice(0, 8));
     if (e) { l.razao_social = l.razao_social || e.razao; l.natureza_juridica = e.natureza; }
+    if (!l.nome_fantasia && l.razao_social) { l.nome_fantasia = l.razao_social; l.segmento = segmentoDoLead(l.cnae_principal, l.razao_social) || l.segmento; }
+    if (!l.nome_fantasia) { contagem.sem_nome = (contagem.sem_nome || 0) + 1; continue; }
     if (l.natureza_juridica === "2135" && !filtros.incluirEmpresarioIndividual) { contagem.empresario_individual = (contagem.empresario_individual || 0) + 1; continue; }
     candidatos.push(l);
   }
+  candidatos = candidatos.filter((l) => l.nome_fantasia);
 } else if (!filtros.incluirEmpresarioIndividual) {
   console.warn("AVISO: sem --empresas não dá para excluir empresário individual (telefone costuma ser pessoal). Revise antes de usar.");
 }
