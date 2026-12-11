@@ -311,15 +311,15 @@ declare v jsonb;
 begin
   perform public.app_captacao_exigir_gestor(p_loja_id);
   select jsonb_build_object(
-    'por_status', coalesce((select jsonb_object_agg(status, n) from (select status, count(*) n from public.tab_captacao_lead where loja_id = p_loja_id group by status) s), '{}'::jsonb),
+    'por_status', coalesce((select jsonb_object_agg(st, n) from (select case when status = 'opt_out' and enviado_em is null and ultima_resposta_em is null then 'descartado' else status end st, count(*) n from public.tab_captacao_lead where loja_id = p_loja_id group by 1) s), '{}'::jsonb),
     'por_segmento', coalesce((select jsonb_agg(to_jsonb(x) order by x.total desc) from (
         select segmento, count(*) total,
                count(*) filter (where status = 'novo') novos,
-               count(*) filter (where status in ('enviado','respondeu','interessado','convertido','sem_interesse','opt_out')) enviados,
-               count(*) filter (where status in ('respondeu','interessado','convertido','sem_interesse','opt_out')) respostas,
+               count(*) filter (where status in ('enviado','respondeu','interessado','convertido','sem_interesse') or (status = 'opt_out' and (enviado_em is not null or ultima_resposta_em is not null))) enviados,
+               count(*) filter (where status in ('respondeu','interessado','convertido','sem_interesse') or (status = 'opt_out' and ultima_resposta_em is not null)) respostas,
                count(*) filter (where status in ('interessado','convertido')) interessados,
                count(*) filter (where status = 'convertido') convertidos,
-               count(*) filter (where status = 'opt_out') optouts
+               count(*) filter (where status = 'opt_out' and (enviado_em is not null or ultima_resposta_em is not null)) optouts
           from public.tab_captacao_lead where loja_id = p_loja_id group by segmento) x), '[]'::jsonb),
     'por_uf', coalesce((select jsonb_agg(to_jsonb(y) order by y.total desc) from (
         select uf, count(*) total from public.tab_captacao_lead where loja_id = p_loja_id group by uf limit 40) y), '[]'::jsonb),
@@ -370,6 +370,11 @@ begin
   perform public.app_captacao_exigir_gestor(p_loja_id);
   if p_status not in ('novo', 'respondeu', 'interessado', 'convertido', 'sem_interesse', 'opt_out', 'invalido', 'descartado') then
     raise exception 'Status inválido.' using errcode = 'P0001';
+  end if;
+  if p_status not in ('opt_out', 'invalido', 'descartado') and exists (
+       select 1 from public.tab_captacao_lead l join public.tab_captacao_bloqueio b on b.loja_id = l.loja_id and b.telefone = l.telefone
+        where l.id = p_lead_id and l.loja_id = p_loja_id) then
+    raise exception 'Este contato está na lista de bloqueio e não pode voltar ao funil.' using errcode = 'P0001';
   end if;
   update public.tab_captacao_lead set status = p_status, status_em = now(), observacao = coalesce(nullif(left(trim(coalesce(p_obs, '')), 500), ''), observacao)
    where id = p_lead_id and loja_id = p_loja_id returning telefone into v_tel;

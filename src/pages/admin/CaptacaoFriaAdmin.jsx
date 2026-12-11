@@ -257,8 +257,8 @@ export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora
             <li key={l.id} className="flex flex-wrap items-center gap-2 py-2" data-testid="lead">
               <div className="min-w-0 flex-1"><p className="truncate text-[13px] font-semibold">{l.nome_fantasia}</p><p className="text-xs text-[var(--pp-text-muted)]">{SEGMENTO_POR_ID[l.segmento]?.rotulo || l.segmento} · {l.municipio || "—"}/{l.uf} · {fmtTel(l.telefone)}</p></div>
               <span className="rounded-full bg-[rgba(1,46,70,0.08)] px-2 py-0.5 text-[11px] font-semibold text-[#012E46]">{rotuloStatus[l.status] || l.status}</span>
-              <button type="button" className={btnClaro} disabled={ocupado} onClick={() => executar(() => api.marcar(lojaId, l.id, "interessado"), "Marcado como interessado.")}>Interessado</button>
-              <button type="button" className={btnClaro} disabled={ocupado} onClick={() => executar(() => api.bloquear(lojaId, l.telefone, "Bloqueado pela equipe"), "Telefone bloqueado: não será contatado.")}>Bloquear</button>
+              <button type="button" className={btnClaro} disabled={ocupado || l.status === "opt_out"} onClick={() => executar(() => api.marcar(lojaId, l.id, "interessado"), "Marcado como interessado.")}>Interessado</button>
+              <button type="button" className={btnClaro} disabled={ocupado || l.status === "opt_out"} onClick={() => executar(() => api.bloquear(lojaId, l.telefone, "Bloqueado pela equipe"), "Telefone bloqueado: não será contatado.")}>Bloquear</button>
             </li>
           ))}
         </ul>
