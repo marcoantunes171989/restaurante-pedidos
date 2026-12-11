@@ -77,6 +77,20 @@ export function rotuloComanda(comanda) {
   return c ? `Comanda Nº ${c}` : "";
 }
 
+/** "Tel. ****-2216": telefone do cliente mascarado (só os 4 últimos dígitos) para a equipe. */
+export function telefoneMascarado(tel) {
+  const d = String(tel ?? "").replace(/\D/g, "");
+  return d.length >= 4 ? `Tel. ****-${d.slice(-4)}` : "";
+}
+
+/**
+ * Como a equipe identifica o pedido pela comanda: "Comanda Nº HAM-000002" quando existe; no pedido externo
+ * (sem comanda de verdade) usa o telefone mascarado do cliente; vazio se não houver nenhum dos dois.
+ */
+export function rotuloComandaOuContato(p) {
+  return rotuloComanda(p?.command ?? p?.comanda) || telefoneMascarado(p?.clienteTelefone ?? p?.cliente_telefone);
+}
+
 /** "Mesa 03" / "Mesa 3" → "Mesa Nº 03"; "Externo · Retirada", "Balcão"… ficam iguais. */
 export function rotuloMesa(mesa) {
   const t = String(mesa ?? "").trim();
@@ -86,7 +100,7 @@ export function rotuloMesa(mesa) {
 
 /** Linha de identificação completa: "Pedido Nº 12 · Mesa Nº 05 · Comanda Nº HAM-000002". */
 export function identificacaoPedido(p, { dia = false } = {}) {
-  return [dia ? rotuloNumeroPedidoDia(p) : rotuloNumeroPedido(p), rotuloMesa(p?.table ?? p?.mesa), rotuloComanda(p?.command ?? p?.comanda)]
+  return [dia ? rotuloNumeroPedidoDia(p) : rotuloNumeroPedido(p), rotuloMesa(p?.table ?? p?.mesa), rotuloComandaOuContato(p)]
     .filter(Boolean).join(" · ");
 }
 

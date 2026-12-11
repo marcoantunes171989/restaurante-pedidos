@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { numeroPedido, numeroPedidoDigitos, numeroPedidoDia, diaDoPedido, rotuloNumeroPedido, rotuloNumeroPedidoDia, rotuloComanda, rotuloMesa, comandaVisivel, ehComandaExterna, identificacaoPedido, pedidoCombinaBusca, pedidoDoWhatsapp, seloOrigem } from "./numeroPedido";
+import { numeroPedido, numeroPedidoDigitos, numeroPedidoDia, diaDoPedido, rotuloNumeroPedido, rotuloNumeroPedidoDia, rotuloComanda, rotuloMesa, comandaVisivel, ehComandaExterna, telefoneMascarado, rotuloComandaOuContato, identificacaoPedido, pedidoCombinaBusca, pedidoDoWhatsapp, seloOrigem } from "./numeroPedido";
 import { canalDoPedido, CANAIS, porCanal } from "./relatorios/analiseVendas";
 import { rotuloPedido } from "../../supabase/functions/whatsapp-evolution/robo.js";
 import { montarFilasImpressaoPedido } from "./impressaoCozinha";
@@ -86,5 +86,20 @@ describe("pedido externo não mostra comanda (EXT- é só chave técnica)", () =
   });
   it("linha de identificação do pedido externo fica só com Pedido e canal", () => {
     expect(identificacaoPedido({ id: "PED-020792925", numero: 1, table: "Externo · Retirada", command: "EXT-992216" })).toBe("Pedido Nº 1 · Externo · Retirada");
+  });
+});
+
+describe("pedido externo identificado pelo telefone mascarado (equipe)", () => {
+  it("mascara o telefone e usa no lugar da comanda externa", () => {
+    expect(telefoneMascarado("18996992216")).toBe("Tel. ****-2216");
+    expect(telefoneMascarado("(18) 99699-2216")).toBe("Tel. ****-2216");
+    expect(telefoneMascarado("12")).toBe("");
+    expect(telefoneMascarado(null)).toBe("");
+    expect(rotuloComandaOuContato({ command: "EXT-992216", clienteTelefone: "18996992216" })).toBe("Tel. ****-2216");
+    expect(rotuloComandaOuContato({ command: "HAM-000002", clienteTelefone: "18996992216" })).toBe("Comanda Nº HAM-000002");
+    expect(rotuloComandaOuContato({ command: "EXT-1" })).toBe("");
+  });
+  it("nunca expõe o telefone inteiro", () => {
+    expect(rotuloComandaOuContato({ command: "EXT-992216", clienteTelefone: "18996992216" })).not.toMatch(/99699/);
   });
 });

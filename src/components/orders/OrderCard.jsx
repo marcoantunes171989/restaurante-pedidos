@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { User, CreditCard, Check, Wine, ChevronDown } from "lucide-react";
-import { rotuloMesa, rotuloComanda } from "../../lib/numeroPedido";
+import { rotuloMesa, rotuloComandaOuContato } from "../../lib/numeroPedido";
 import OrderStatusBadge from "./OrderStatusBadge";
 import { STATUS_ACCENT } from "./orderStatusColors";
 import OrderOriginBadge from "./OrderOriginBadge";
@@ -101,7 +101,7 @@ export default function OrderCard({
         <h4 className="text-base font-bold leading-tight text-[var(--pp-text)]">
           Pedido Nº {numeroPedido[o.id] ?? "—"} <span className="font-semibold text-[var(--pp-text-body)]">· {rotuloMesa(tableBase || o.table)}</span>
         </h4>
-        {(tableSub || rotuloComanda(o.command)) && <p className="mt-0.5 text-[11px] tracking-wide text-[var(--pp-text-muted)]">{[tableSub, rotuloComanda(o.command)].filter(Boolean).join(" · ")}</p>}
+        {(tableSub || rotuloComandaOuContato(o)) && <p className="mt-0.5 text-[11px] tracking-wide text-[var(--pp-text-muted)]">{[tableSub, rotuloComandaOuContato(o)].filter(Boolean).join(" · ")}</p>}
       </div>
 
       <div className="mt-3 flex flex-col gap-1.5 pl-2">

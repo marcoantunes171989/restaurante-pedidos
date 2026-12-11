@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { rotuloMesa, rotuloComanda } from "../../lib/numeroPedido";
+import { rotuloMesa, rotuloComandaOuContato } from "../../lib/numeroPedido";
 import { X, MapPin, User, Clock, CreditCard, Ban, Loader2 } from "lucide-react";
 import OrderStatusBadge from "./OrderStatusBadge";
 import { useFocusTrap } from "../../lib/useFocusTrap";
@@ -154,7 +154,7 @@ export default function OrderDetailsDialog({
               <h2 id="detalhes-pedido-titulo" className="text-base font-bold text-[var(--pp-text)]">Pedido Nº {numero}</h2>
               {variante && <OrderStatusBadge variante={variante} />}
             </div>
-            <p className="mt-0.5 truncate text-xs text-[var(--pp-text-muted)]">{[rotuloMesa(tableBase || o.table), tableSub, rotuloComanda(o.command)].filter(Boolean).join(" · ")}</p>
+            <p className="mt-0.5 truncate text-xs text-[var(--pp-text-muted)]">{[rotuloMesa(tableBase || o.table), tableSub, rotuloComandaOuContato(o)].filter(Boolean).join(" · ")}</p>
           </div>
           <button onClick={onFechar} type="button" aria-label="Fechar detalhes do pedido" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[var(--pp-text-body)] transition hover:bg-[var(--pp-bg)]">
             <X aria-hidden="true" size={18} />

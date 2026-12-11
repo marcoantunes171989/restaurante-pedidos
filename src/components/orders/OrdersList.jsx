@@ -1,6 +1,6 @@
 import OrderStatusBadge from "./OrderStatusBadge";
 import OrderOriginBadge from "./OrderOriginBadge";
-import { rotuloMesa, rotuloComanda } from "../../lib/numeroPedido";
+import { rotuloMesa, rotuloComandaOuContato } from "../../lib/numeroPedido";
 import OrdersEmptyState from "./OrdersEmptyState";
 import OrderActionButton from "./OrderActionButton";
 import OrderActionsMenu from "./OrderActionsMenu";
@@ -53,7 +53,7 @@ export default function OrdersList({
                 <tr key={o.id} className="rounded-xl bg-[var(--pp-surface)] shadow-[0_1px_2px_rgba(43,35,32,0.04)]">
                   <td className="rounded-l-xl px-3 py-3 align-top">
                     <p className="font-bold text-[var(--pp-text)]">Pedido Nº {numeroPedido[o.id] ?? "—"}</p>
-                    <p className="text-xs text-[var(--pp-text-muted)]">{[rotuloMesa(tableBase || o.table), rotuloComanda(o.command)].filter(Boolean).join(" · ")}</p>
+                    <p className="text-xs text-[var(--pp-text-muted)]">{[rotuloMesa(tableBase || o.table), rotuloComandaOuContato(o)].filter(Boolean).join(" · ")}</p>
                   </td>
                   <td className="px-3 py-3 align-top font-semibold text-[var(--pp-text)]">{o.customer || "Cliente"}</td>
                   <td className="px-3 py-3 align-top"><OrderOriginBadge origem={org} /></td>
