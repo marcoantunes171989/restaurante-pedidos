@@ -87,3 +87,6 @@ Pedidos anteriores à 247 ficavam sem número (a tela usava os 4 últimos dígit
 na loja (1, 2, 3… na ordem de criação; em dias já numerados continua depois do maior). Gatilhos de atualizado_em e de
 notificação ficam desligados só durante o ajuste, em bloco único; ids ajustados em bkp_318_pedidos_renumerados
 para desfazer. Em HML: 392 pedidos renumerados, 0 repetidos, atualizado_em intacto. Em PROD só pelo Atualizar Produção.
+
+## Painel TV
+O número grande de cada cartão agora é o Pedido Nº (antes era a posição na fila). A ordem das colunas continua cronológica.

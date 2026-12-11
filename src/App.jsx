@@ -6519,8 +6519,6 @@ function PanelView({ groupedOrders, products = [], lojaInfo }) {
     ...(groupedOrders.preparing || []),
     ...(groupedOrders.ready     || []),
   ];
-  const ordemMap = {};
-  todosOrdenados.forEach((o, i) => { ordemMap[o.id] = i + 1; });
   const total = todosOrdenados.length;
 
   const colunas = [
@@ -6556,7 +6554,7 @@ function PanelView({ groupedOrders, products = [], lojaInfo }) {
         <div className="flex items-center gap-[2vw]">
           {/* Legenda inline no header (telas pequenas ficam visíveis) */}
           <p className="hidden sm:block text-[#98A2B3] font-semibold" style={{ fontSize: "clamp(8px,0.75vw,11px)" }}>
-            🔢 Nº = ordem de liberação — menor número, mais próximo da retirada
+            🔢 Nº = número do pedido — sua senha de retirada
           </p>
           {/* Relógio */}
           <div className="rounded-2xl bg-[#F8FAFC] text-right" style={{ padding: "clamp(4px,0.6vw,10px) clamp(8px,1vw,16px)" }}>
@@ -6614,7 +6612,7 @@ function PanelView({ groupedOrders, products = [], lojaInfo }) {
                   </div>
                 )}
                 {lista.map((order) => {
-                  const num = ordemMap[order.id];
+                  const num = numeroPedidoDigitos(order);
                   return (
                     <article key={order.id}
                       className={`relative flex-shrink-0 overflow-hidden rounded-[1.5vw] border border-[#E5E7EB] bg-white transition-all duration-300 shadow-[0_8px_24px_rgba(16,24,40,0.06)] ${isReady ? "ring-2 ring-[#16A34A]/50" : ""}`}
@@ -6623,14 +6621,14 @@ function PanelView({ groupedOrders, products = [], lojaInfo }) {
                       {/* Linha superior: número + id + badge RETIRAR */}
                       <div className="mb-[1vh] flex items-center gap-[1vw]">
                         <div className={`shrink-0 flex items-center justify-center rounded-[0.8vw] font-black text-white shadow-sm ${cfg.num}`}
-                          style={{ width: "clamp(32px,4vw,64px)", height: "clamp(32px,4vw,64px)", fontSize: "clamp(14px,2vw,32px)" }}>
+                          style={{ minWidth: "clamp(32px,4vw,64px)", height: "clamp(32px,4vw,64px)", padding: "0 0.6vw", fontSize: "clamp(14px,2vw,32px)" }}>
                           {num}
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="font-bold uppercase tracking-widest text-[#98A2B3] truncate"
-                            style={{ fontSize: "clamp(6px,0.6vw,9px)" }}>Ordem de liberação</p>
+                            style={{ fontSize: "clamp(6px,0.6vw,9px)" }}>Pedido Nº</p>
                           <p className="text-[#667085] truncate"
-                            style={{ fontSize: "clamp(7px,0.65vw,10px)" }}>{rotuloNumeroPedido(order)} • {order.createdAt}{pedidoDoWhatsapp(order) ? " • 💬 WhatsApp" : ""}</p>
+                            style={{ fontSize: "clamp(7px,0.65vw,10px)" }}>{order.createdAt}{pedidoDoWhatsapp(order) ? " • 💬 WhatsApp" : ""}</p>
                         </div>
                         {isReady && (
                           <span className="shrink-0 animate-pulse rounded-full bg-[#16A34A] font-black text-white"
