@@ -101,3 +101,17 @@ describe("PdvVendaResumo — cupom aplicado e CPF/CNPJ na nota", () => {
     expect(q("campo-cpf-nota")).toBeNull();
   });
 });
+
+describe("PdvVendaResumo — sem linhas repetidas", () => {
+  it("sem ajustes: não repete Subtotal/Desconto/Acréscimo; contagem de itens vai no Total", async () => {
+    await montar({ itensCount: 2, subtotal: 65.8, total: 65.8 });
+    expect(texto()).not.toContain("Subtotal");
+    expect(texto()).not.toContain("Acréscimo");
+    expect(texto()).toContain("2 itens");
+  });
+  it("com desconto: mostra Subtotal e Desconto", async () => {
+    await montar({ itensCount: 1, subtotal: 50, descontoManual: 5, total: 45 });
+    expect(texto()).toContain("Subtotal");
+    expect(texto()).toContain("− R$ 5,00");
+  });
+});

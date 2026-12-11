@@ -154,3 +154,18 @@ describe("PdvVendaCentro — despacho da entrega (migration 289)", () => {
     expect(botao("Despachar (2)")).toBeTruthy();
   });
 });
+
+describe("PdvVendaCentro — lista compacta sem repetições", () => {
+  const ped = (id, num, nome, qtd = 1) => ({ id, number: num, table: "Retirada", customer: "Ana", items: [{ name: nome, quantity: qtd, price: 10 }] });
+  it("dois pedidos do mesmo cliente: subtítulo diz '2 pedidos', cliente não repete no grupo e 'Mesa' não aparece por item", async () => {
+    await montar({ conta: { mesa: "Externo · Retirada", cliente: "Ana" }, pedidos: [ped("a", 5, "Smash"), ped("b", 3, "Smash")] });
+    expect(texto()).toContain("2 pedidos");
+    expect(texto().match(/Ana/g)?.length).toBe(1);
+    expect(texto()).not.toContain("Mesa");
+    expect(el.querySelectorAll('[role="listitem"]')).toHaveLength(2);
+  });
+  it("valor unitário só aparece quando a quantidade não é 1", async () => {
+    await montar({ pedidos: [ped("a", 5, "Smash", 1), ped("b", 6, "Suco", 3)] });
+    expect(texto().match(/un\./g)?.length).toBe(1);
+  });
+});

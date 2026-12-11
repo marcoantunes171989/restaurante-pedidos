@@ -1,9 +1,7 @@
-import { Fragment } from "react";
-import { ArrowLeftRight, Ban, Bike, Combine, HandCoins, Pencil, Receipt, Scale, Search, UserRound } from "lucide-react";
+import { ArrowLeftRight, Ban, Bike, Combine, HandCoins, Minus, Pencil, Plus, Receipt, Scale, Search, Trash2, UserRound } from "lucide-react";
 import { mascaraTelefone } from "../../lib/masks";
 import { rotuloNumeroPedido, rotuloComanda } from "../../lib/numeroPedido";
 import { formatCurrency, itemPorPeso, rotuloQuantidade, tempoAbertoISO } from "./pdvHelpers";
-import { ControlesItem } from "./PdvModais";
 
 /**
  * Coluna central "venda selecionada" (mockup enviado pelo usuário, 04/12/2026):
@@ -85,7 +83,7 @@ export default function PdvVendaCentro({
   const aberturaHora = conta.aberturaISO
     ? new Date(conta.aberturaISO).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
     : null;
-  const pedidoRef = conta.multiPagamento ? `${pedidos.length} pedidos` : (pedidos[0] ? rotuloNumeroPedido(pedidos[0]) : (rotuloComanda(conta.comandas?.[0]) || "—"));
+  const pedidoRef = (conta.multiPagamento || pedidos.length > 1) ? `${pedidos.length} pedidos` : (pedidos[0] ? rotuloNumeroPedido(pedidos[0]) : (rotuloComanda(conta.comandas?.[0]) || "—"));
   const edicaoAtiva = typeof onAlterarQtd === "function" && !produtosBloqueados;
 
   // Subtítulo único "Pedido #X · Garçom Y · aberta às HH:MM · N pessoas" (seção 3.4
@@ -191,7 +189,7 @@ export default function PdvVendaCentro({
               <Search size={14} aria-hidden="true" className="shrink-0" />
               <span className="truncate">Adicionar item: código, nome ou leitor de código de barras</span>
             </button>
-            <span className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--pp-border)] px-2.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">
+            <span className="hidden h-10 shrink-0 items-center gap-1.5 rounded-lg border sm:flex border-[var(--pp-border)] px-2.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">
               Qtd <span className="font-semibold text-[var(--pp-text)]">1</span>
             </span>
             {typeof onPesar === "function" && (
@@ -220,80 +218,78 @@ export default function PdvVendaCentro({
           </p>
         )}
 
-        <table className="w-full border-collapse text-left">
-          <thead>
-            <tr className="border-b border-[var(--pp-border)] text-[9px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
-              <th className="px-3 py-1.5 font-semibold">QTD</th>
-              <th className="px-1.5 py-1.5 font-semibold">Item</th>
-              <th className="hidden px-1.5 py-1.5 font-semibold lg:table-cell">Pessoa</th>
-              <th className="hidden px-1.5 py-1.5 text-right font-semibold lg:table-cell">Unit.</th>
-              <th className="px-3 py-1.5 text-right font-semibold">Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {grupos.map((g) => (
-              <Fragment key={g.orderId}>
+        {/* Lista compacta (uma linha por item): [− qtd +] nome · total · lixeira.
+            Sem coluna "Pessoa" (era sempre "Mesa") nem "Unit." separada: o valor
+            unitário só aparece quando difere do total (qtd > 1 ou item por peso). */}
+        <div role="list" aria-label="Itens da conta">
+          {grupos.map((g) => {
+            const clienteIgual = !g.cliente || g.cliente === "Cliente" || g.cliente === conta.cliente;
+            const cab = [rotuloComanda(g.comanda), g.numero].filter(Boolean).join(" · ");
+            return (
+              <div key={g.orderId} role="group" aria-label={cab || "Pedido"}>
                 {agrupar && (
-                  <tr key={`${g.orderId}-cab`} className="bg-[var(--pp-bg)]">
-                    <td colSpan={5} className="px-3 py-1 text-[10px] font-semibold text-[var(--pp-text)]">
-                      {[rotuloComanda(g.comanda), g.numero].filter(Boolean).join(" · ")}
-                      {g.cliente ? <span className="ml-1 font-semibold text-[var(--pp-text-muted)]">· {g.cliente}</span> : null}
-                      <span className="float-right tabular-nums">{formatCurrency(g.subtotal)}</span>
-                    </td>
-                  </tr>
+                  <div className="flex items-center justify-between gap-2 bg-[var(--pp-bg)] px-3 py-1 text-[10px] font-semibold text-[var(--pp-text)]">
+                    <span className="min-w-0 truncate">
+                      {cab}
+                      {!clienteIgual ? <span className="ml-1 text-[var(--pp-text-muted)]">· {g.cliente}</span> : null}
+                    </span>
+                    {g.itens.length > 1 && <span className="shrink-0 tabular-nums">{formatCurrency(g.subtotal)}</span>}
+                  </div>
                 )}
                 {g.itens.map((it) => {
                   const destacado = ultimoItemLancado && it.orderId === ultimoItemLancado.orderId && it.index === ultimoItemLancado.index;
                   const emFoco = it.key === itemFocoKey;
+                  const podeEditar = edicaoAtiva && !conta.multiPagamento;
+                  const mostraUnit = it.porPeso || it.quantity !== 1;
                   return (
-                    <tr
+                    <div
                       key={it.key}
+                      role="listitem"
                       data-testid={emFoco ? "linha-item-foco" : destacado ? "item-recem-lancado" : "linha-item"}
-                      className={`border-b border-[var(--pp-border)] align-top transition-colors ${emFoco ? "bg-[var(--pp-primary-soft)] ring-1 ring-inset ring-[var(--pp-primary-text)]" : destacado ? "bg-[var(--pp-primary-soft)]" : ""}`}
+                      className={`flex items-start gap-2 border-b border-[var(--pp-border)] px-3 py-1.5 transition-colors ${emFoco ? "bg-[var(--pp-primary-soft)] ring-1 ring-inset ring-[var(--pp-primary-text)]" : destacado ? "bg-[var(--pp-primary-soft)]" : ""}`}
                     >
-                      <td className="whitespace-nowrap px-3 py-2 text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{it.rotuloQtd}</td>
-                      <td className="px-1.5 py-2">
-                        <p className="text-[12px] font-semibold leading-snug text-[var(--pp-text)]">{it.name}</p>
-                        {/* Unit. some como coluna própria só a partir de lg (telas menores
-                            não têm largura pras 5 colunas sem cortar — ver bug de tablet
-                            768px, seção "compatibilidade-dispositivos"); abaixo disso o
-                            valor unitário continua visível aqui, junto do nome do item. */}
-                        <p className="text-[10px] text-[var(--pp-text-muted)] lg:hidden">{formatCurrency(it.unit)} {it.porPeso ? "/kg" : "un."}</p>
+                      {podeEditar && !it.porPeso ? (
+                        <div className="flex shrink-0 items-center gap-0.5">
+                          <button type="button" onClick={() => onAlterarQtd?.(it.orderId, it.index, it.quantity - 1)} aria-label="Diminuir quantidade"
+                            className="grid h-9 w-9 place-items-center rounded-md border border-[var(--pp-border)] bg-white text-[var(--pp-text)] lg:h-7 lg:w-7">
+                            <Minus size={13} aria-hidden="true" />
+                          </button>
+                          <span className="min-w-6 text-center text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{it.quantity}</span>
+                          <button type="button" onClick={() => onAlterarQtd?.(it.orderId, it.index, it.quantity + 1)} aria-label="Aumentar quantidade"
+                            className="grid h-9 w-9 place-items-center rounded-md border border-[var(--pp-border)] bg-white text-[var(--pp-text)] lg:h-7 lg:w-7">
+                            <Plus size={13} aria-hidden="true" />
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="min-w-8 shrink-0 pt-0.5 text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{it.rotuloQtd}</span>
+                      )}
+                      <div className="min-w-0 flex-1 pt-0.5">
+                        <p className="truncate text-[12px] font-semibold leading-snug text-[var(--pp-text)]" title={it.name}>{it.name}</p>
+                        {mostraUnit && <p className="text-[10px] tabular-nums text-[var(--pp-text-muted)]">{formatCurrency(it.unit)} {it.porPeso ? "/kg" : "un."}</p>}
                         {it.observation && <p className="text-[10px] text-[var(--pp-text-muted)]">{it.observation}</p>}
                         {it.removed?.length > 0 && <p className="text-[10px] text-[var(--pp-text-muted)]">Sem: {it.removed.join(", ")}</p>}
                         {it.extrasList?.length > 0 && <p className="text-[10px] text-[var(--pp-text-muted)]">Extra: {it.extrasList.join(", ")}</p>}
-                        {edicaoAtiva && !conta.multiPagamento && (
-                          <ControlesItem
-                            quantity={it.quantity}
-                            semQuantidade={it.porPeso}
-                            onMenos={() => onAlterarQtd?.(it.orderId, it.index, it.quantity - 1)}
-                            onMais={() => onAlterarQtd?.(it.orderId, it.index, it.quantity + 1)}
-                            onRemover={() => onRemoverItem?.(it.orderId, it.index)}
-                          />
-                        )}
-                      </td>
-                      <td className="hidden px-1.5 py-2 text-[11px] font-semibold text-[var(--pp-text-muted)] lg:table-cell">
-                        {conta.multiPagamento ? "—" : "Mesa"}
-                      </td>
-                      <td className="hidden px-1.5 py-2 text-right text-[11px] tabular-nums text-[var(--pp-text-muted)] lg:table-cell">{formatCurrency(it.unit)}{it.porPeso ? "/kg" : ""}</td>
-                      <td className="px-3 py-2 text-right text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(it.total)}</td>
-                    </tr>
+                      </div>
+                      <span className="shrink-0 pt-0.5 text-right text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(it.total)}</span>
+                      {podeEditar && (
+                        <button type="button" onClick={() => onRemoverItem?.(it.orderId, it.index)} aria-label="Remover item"
+                          className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] text-[var(--pp-danger)] lg:h-7 lg:w-7">
+                          <Trash2 size={13} aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
                   );
                 })}
                 {g.itens.length === 0 && (
-                  <tr key={`${g.orderId}-vazio`}>
-                    <td colSpan={5} className="px-3 py-3 text-center text-[11px] text-[var(--pp-text-muted)]">Nenhum produto neste pedido.</td>
-                  </tr>
+                  <p className="px-3 py-3 text-center text-[11px] text-[var(--pp-text-muted)]">Nenhum produto neste pedido.</p>
                 )}
-              </Fragment>
-            ))}
-            {grupos.length === 0 && (
-              <tr>
-                <td colSpan={5} className="px-3 py-5 text-center text-[11px] text-[var(--pp-text-muted)]">Nenhum produto nesta conta.</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+              </div>
+            );
+          })}
+          {grupos.length === 0 && (
+            <p className="px-3 py-5 text-center text-[11px] text-[var(--pp-text-muted)]">Nenhum produto nesta conta.</p>
+          )}
+        </div>
 
         {itensCancelados.length > 0 && (
           <ul className="space-y-1 px-3 py-2" data-testid="itens-cancelados">
@@ -311,7 +307,7 @@ export default function PdvVendaCentro({
         )}
       </div>
 
-      <div className="shrink-0 border-t border-[var(--pp-border)] px-3 py-1.5">
+      <div className="hidden shrink-0 border-t border-[var(--pp-border)] px-3 py-1.5 md:block">
         <p className="truncate text-[10px] text-[var(--pp-text-muted)]">
           ↑↓ seleciona o item · +/− altera quantidade · Del cancela o item (pede senha do supervisor)
         </p>

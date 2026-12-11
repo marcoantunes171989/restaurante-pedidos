@@ -38,16 +38,20 @@ export default function PdvVendaResumo({
   emiteNota = false,
   className = "",
 }) {
+  const descontoTotal = descontoManual + descontoCupom;
+  const rotuloItens = `${itensCount} ${itensCount === 1 ? "item" : "itens"}`;
+  const temAjuste = descontoTotal > 0 || acrescimo > 0 || taxaEntrega > 0 || (taxaPct > 0 && !taxaRemovida);
   return (
     <aside className={`flex w-full flex-col md:overflow-y-auto border-l border-[var(--pp-border)] bg-[var(--pp-surface)] px-3 py-2.5 ${className}`}>
       <div className="space-y-1">
-        <LinhaResumo label={`Subtotal · ${itensCount} ${itensCount === 1 ? "item" : "itens"}`} valor={formatCurrency(subtotal)} />
-        <LinhaResumo
-          label="Desconto"
-          tag={cupomCodigo ? `Cupom ${cupomCodigo}` : null}
-          valor={(descontoManual + descontoCupom) > 0 ? `− ${formatCurrency(descontoManual + descontoCupom)}` : formatCurrency(0)}
-        />
-        <LinhaResumo label="Acréscimo" valor={acrescimo > 0 ? `+ ${formatCurrency(acrescimo)}` : formatCurrency(0)} />
+        {/* Sem ajuste nenhum, Subtotal = Total: a linha repetida some e a contagem de itens
+            passa para o rótulo do TOTAL. Desconto/Acréscimo só aparecem quando existem
+            (os botões F5/F6/F7 abaixo continuam sendo a porta de entrada). */}
+        {temAjuste && <LinhaResumo label={`Subtotal · ${rotuloItens}`} valor={formatCurrency(subtotal)} />}
+        {descontoTotal > 0 && (
+          <LinhaResumo label="Desconto" tag={cupomCodigo ? `Cupom ${cupomCodigo}` : null} valor={`− ${formatCurrency(descontoTotal)}`} />
+        )}
+        {acrescimo > 0 && <LinhaResumo label="Acréscimo" valor={`+ ${formatCurrency(acrescimo)}`} />}
 
         {taxaPct > 0 ? (
           <div className="flex h-7 items-center justify-between gap-2">
@@ -70,9 +74,9 @@ export default function PdvVendaResumo({
         {/* Taxa de entrega guardada no pedido (migration 291) — fora do cupom e dos limites de desconto. */}
         {taxaEntrega > 0 ? <LinhaResumo label="Taxa de entrega" valor={`+ ${formatCurrency(taxaEntrega)}`} /> : null}
 
-        <div className="!mt-2 border-t border-[var(--pp-border)] pt-2">
+        <div className={`!mt-2 ${temAjuste || taxaPct > 0 ? "border-t border-[var(--pp-border)] pt-2" : ""}`}>
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Total</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Total{!temAjuste ? <span className="ml-1 normal-case tracking-normal"> · {rotuloItens}</span> : null}</span>
             <span className="text-2xl font-semibold leading-none tabular-nums text-[#012E46]">{formatCurrency(total)}</span>
           </div>
         </div>

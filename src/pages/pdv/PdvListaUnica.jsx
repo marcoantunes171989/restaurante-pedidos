@@ -156,8 +156,11 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
               // de pagamento. "Nº de pessoas" seguiria aqui (seção 3.2 do mockup), mas o
               // projeto não guarda quantas pessoas estão na mesa — pendência real, não
               // inventada (ver docs/dev/pdv-premium-v3-comparativo-e-plano.md).
+              // Card selecionado: cliente/telefone já estão no cabeçalho da venda — só a situação.
               const detalhe = c.externo
-                ? [c.cliente || "Cliente", c.telefone ? mascaraTelefone(c.telefone) : null, c.solicitada ? "a receber" : "em rota"].filter(Boolean).join(" · ")
+                ? (selecionada && !emMultiDelivery
+                  ? [c.solicitada ? "a receber" : "em rota"]
+                  : [c.cliente || "Cliente", c.telefone ? mascaraTelefone(c.telefone) : null, c.solicitada ? "a receber" : "em rota"]).filter(Boolean).join(" · ")
                 : [
                     c.pedidosIds?.length ? `#${String(c.pedidosIds[0]).slice(-4)}` : null,
                     c.garcom ? `Garçom ${c.garcom}` : null,
