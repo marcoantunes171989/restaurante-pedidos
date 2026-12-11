@@ -1,7 +1,40 @@
-# Número do pedido — regra única e auditoria por tela
+# Número do pedido — resumo final, regra única e auditoria por tela
 
-Branch `feat/numero-pedido-sequencial` (worktree `pp-numero-pedido`, base `origin/homologacao` 2ad515ae).
-Migration nova: **316** (só HML por enquanto; nada aplicado, nada em PROD).
+Branch `feat/numero-pedido-sequencial` (worktree `pp-numero-pedido`). Tudo abaixo está em **HML** (branch `homologacao`, último commit `47d99a15`) e validado em tela. **Nada em PROD.**
+
+## Resumo final (11/12/2026)
+
+**Problema:** o mesmo pedido aparecia com identificadores diferentes (`#1` no caixa, `PED-020792925` em cupons, `#2925` no cardápio, comanda `EXT-992216` na cozinha).
+O banco já numerava certo (por loja e por dia, sem buracos/repetição); faltava o cliente receber o número e as telas usarem uma regra só.
+
+**Entregue (em ordem):**
+1. Regra única `#N`/"Pedido Nº N", com dia nas listas históricas (`Pedido Nº 12 · 11/12`) — `src/lib/numeroPedido.js`.
+2. Rótulos explícitos **Pedido Nº · Mesa Nº · Comanda Nº** em cozinha, TV, pedidos, cardápio, tablet, PDV, cupons, comandas e impressões.
+3. Pedido externo **não mostra a chave técnica `EXT-…`** como comanda; a equipe vê `Tel. ****-2216` (mascarado).
+4. Painel TV: senha com letra do canal (`R3`, `D12`, `M5`, `L4`, `B7`) no quadrado grande.
+5. Busca por número: cupons, lista única do PDV e central de Pedidos (`Pedido Nº 4`, `#4`, `4`, `R5`; outro texto = cliente/mesa/comanda real/telefone).
+6. Histórico renumerado (392 pedidos no HML) e coluna `grupo_cliente` para a chave do pedido externo.
+7. Tickets impressos (cozinha automática e cupons térmicos) deixaram de imprimir o id longo como "Pedido".
+
+**Migrations (todas aplicadas só em HML — em PROD pelo "Atualizar Produção", nesta ordem):**
+| # | O que faz | Conferência esperada |
+|---|---|---|
+| 316 | `pub_acompanhar_pedidos` devolve `numero`/`numero_dia` (cliente vê o mesmo número do caixa) | `true \| true` |
+| 317 | coluna `grupo_cliente` + gatilho (comanda não muda) | `true \| true \| true` |
+| 318 | numera o histórico sem mexer em `atualizado_em` nem notificações (backup em `bkp_318_pedidos_renumerados`) | `0 \| 0 \| true` |
+
+**Validado no HML (navegador do Claude Code, 11/12):** cardápio externo (confirmação, consulta, "Consulta de pedidos"), cozinha, painel TV, PDV (cabeçalho e busca), relatório de cupons (lista, detalhe, busca), central de Pedidos (busca).
+**Achados corrigidos na validação:** PED- no cabeçalho do PDV; cartão da cozinha sobreposto; comanda quebrada no meio; índice de busca do PDV sem os pedidos; `#4` casando dígitos do id.
+**Não validado ao vivo (só testes):** tablet, impressões, cartões/lista/menu de Pedidos com comanda real, gestão de comandas.
+**Testes:** 6706 passando (vitest), build OK.
+
+**Pendências / próximas sugestões:**
+- Trocar o agrupamento do PDV/baixa/despacho de `comanda` para `grupo_cliente` (passo arriscado, fora desta entrega).
+- Busca por número também em satisfação, gestão de comandas e busca global (Ctrl K).
+- Estender a letra do canal (`R3`) às demais telas, se desejado.
+- Robô do WhatsApp (`supabase/functions/whatsapp-evolution/robo.js`): pedido antigo sem número ainda sai `PED-…` (arquivo da sessão do CRM).
+- Login: sessão velha no navegador (`JWT expired`) aparece como "Sistema offline" — o app deveria descartá-la e mostrar o login normal.
+- PROD: rodar 316 → 317 → 318 no "Atualizar Produção" e só então validar a tela.
 
 ## Regra (vale para todas as telas)
 
