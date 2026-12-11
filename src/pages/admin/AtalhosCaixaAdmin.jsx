@@ -37,7 +37,7 @@ function Tecla({ children, largura = "w-10", ativa, destaque, legenda, onClick, 
       onClick={clicavel ? onClick : undefined}
       title={titulo}
       disabled={disabled}
-      className={`relative flex ${largura} h-10 shrink-0 flex-col items-center justify-center rounded-lg border text-[11px] font-bold transition
+      className={`relative flex ${largura} h-10 shrink-0 flex-col items-center justify-center rounded-lg border text-[11px] font-semibold transition
         ${ativa ? "border-[var(--pp-primary-text,#012E46)]" : "border-[#D1D5DB]"}
         ${destaque ? "shadow-[0_2px_0_rgba(1,46,70,0.25)]" : ""}
         ${clicavel ? "cursor-pointer hover:-translate-y-0.5 hover:shadow-md" : "cursor-default"}
@@ -84,7 +84,7 @@ function TecladoVisual({ mapa, mapaCtrl, selecao, onEscolherTecla, onEscolherLet
   }
 
   return (
-    <div className="overflow-x-auto rounded-2xl border p-4" style={{ borderColor: BORDA, background: "#FFFFFF" }}>
+    <div className="overflow-x-auto rounded-xl border p-4" style={{ borderColor: BORDA, background: "#FFFFFF" }}>
       <div className="inline-flex min-w-max flex-col gap-1.5">
         <div className="flex gap-1.5">
           {LINHA_FUNCAO.map((tecla) => {
@@ -196,19 +196,18 @@ export default function AtalhosCaixaAdmin({ lojaInfo }) {
       : null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <PageHeader
         icone={<Keyboard />}
         titulo="Atalhos do Caixa"
-        descricao="Veja e, se precisar, altere as teclas de atalho fixas do caixa (F2 a F12) e as combinações Ctrl+letra de Estornar/Taxa de serviço. F1, Esc e as combinações com Alt continuam fixas."
+        descricao="Altere as teclas F2 a F12 e as combinações Ctrl+letra do caixa. F1, Esc e Alt+letra são fixas."
       />
 
-      <div className="rounded-xl border px-4 py-3 text-xs text-[#6B7280]" style={{ borderColor: BORDA, background: "#F9FAFB" }}>
-        <Info className="mr-1 inline h-3.5 w-3.5 align-text-bottom" />
-        Clique numa ação na lista, depois na tecla desejada no teclado. Se a tecla já pertencer a outra ação, as duas trocam de lugar — nunca fica
-        tecla repetida. O rodapé de atalhos do caixa (clicável por toque) continua mostrando sempre a mesma ação por tecla; só o toque físico do
-        teclado muda.
-      </div>
+      {!selecao && (
+        <p className="flex items-center gap-1.5 text-xs text-[#6B7280]">
+          <Info className="h-3.5 w-3.5 shrink-0" /> Clique numa ação da lista e depois na tecla desejada. Se a tecla já for de outra ação, as duas trocam de lugar. O rodapé do caixa continua mostrando as teclas padrão.
+        </p>
+      )}
 
       {erro && <div className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700" role="alert">{erro}</div>}
       {aviso && !erro && (
@@ -220,14 +219,14 @@ export default function AtalhosCaixaAdmin({ lojaInfo }) {
       <TecladoVisual mapa={mapa} mapaCtrl={personalizadosCtrl} selecao={selecao} onEscolherTecla={escolherTecla} onEscolherLetraCtrl={escolherLetraCtrl} />
 
       {selecao && (
-        <div className="rounded-xl border px-4 py-3 text-sm font-semibold" style={{ borderColor: LARANJA, background: "#FFF7ED", color: "#F38525" }}>
-          Escolha a nova tecla no teclado acima para "{acaoSelecionadaLabel}" (ou clique nela de novo para cancelar).
+        <div className="rounded-lg border px-3 py-2 text-sm font-semibold" style={{ borderColor: LARANJA, background: "#FFF7ED", color: PETROLEO }}>
+          Escolha no teclado a nova tecla para "{acaoSelecionadaLabel}" (clique de novo na ação para cancelar).
         </div>
       )}
 
-      <div className="rounded-2xl border bg-white" style={{ borderColor: BORDA }}>
+      <div className="rounded-xl border bg-white" style={{ borderColor: BORDA }}>
         <div className="flex items-center justify-between border-b px-4 py-3" style={{ borderColor: BORDA }}>
-          <h3 className="text-sm font-bold text-[#012E46]">Ações e teclas (F2–F12)</h3>
+          <h3 className="text-sm font-semibold text-[#012E46]">Ações e teclas (F2–F12)</h3>
           <button type="button" onClick={restaurarPadrao} disabled={!temPersonalizacao}
             className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold text-[#111111] hover:bg-[#F3F4F6] disabled:cursor-not-allowed disabled:opacity-40"
             style={{ borderColor: BORDA }}>
@@ -240,16 +239,16 @@ export default function AtalhosCaixaAdmin({ lojaInfo }) {
             const alterada = teclaAtual !== acao.teclaPadrao;
             const sel = selecao?.tipo === "fkey" && selecao.id === acao.id;
             return (
-              <li key={acao.id} className="flex items-center justify-between gap-3 px-4 py-3">
+              <li key={acao.id} className="flex items-center justify-between gap-3 px-4 py-2">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-[#111111]">{acao.label}</p>
-                  <p className="truncate text-xs text-[#6B7280]">{acao.descricao}</p>
+                  <p className="hidden truncate text-xs text-[#6B7280] sm:block">{acao.descricao}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   {alterada && <span className="text-[11px] text-[#9CA3AF] line-through">{acao.teclaPadrao}</span>}
                   <button type="button" onClick={() => selecionar("fkey", acao.id)}
-                    className="min-w-14 rounded-lg border px-3 py-1.5 text-center text-sm font-black tabular-nums transition"
-                    style={sel ? { background: LARANJA, borderColor: LARANJA, color: PETROLEO } : { borderColor: BORDA, color: PETROLEO, background: "#F9FAFB" }}>
+                    className="min-w-14 rounded-lg border px-3 py-1.5 text-center text-sm font-semibold tabular-nums transition"
+                    style={sel ? { background: PETROLEO, borderColor: PETROLEO, color: "#FFFFFF" } : { borderColor: BORDA, color: PETROLEO, background: "#F9FAFB" }}>
                     {teclaAtual}
                   </button>
                 </div>
@@ -259,9 +258,9 @@ export default function AtalhosCaixaAdmin({ lojaInfo }) {
         </ul>
       </div>
 
-      <div className="rounded-2xl border bg-white" style={{ borderColor: BORDA }}>
+      <div className="rounded-xl border bg-white" style={{ borderColor: BORDA }}>
         <div className="border-b px-4 py-3" style={{ borderColor: BORDA }}>
-          <h3 className="text-sm font-bold text-[#012E46]">Ações e teclas (Ctrl + letra)</h3>
+          <h3 className="text-sm font-semibold text-[#012E46]">Ações e teclas (Ctrl + letra)</h3>
         </div>
         <ul className="divide-y" style={{ borderColor: BORDA }}>
           {ACOES_ATALHO_CTRL.map((acao) => {
@@ -269,16 +268,16 @@ export default function AtalhosCaixaAdmin({ lojaInfo }) {
             const alterada = teclaAtual !== acao.teclaPadrao;
             const sel = selecao?.tipo === "ctrl" && selecao.id === acao.id;
             return (
-              <li key={acao.id} className="flex items-center justify-between gap-3 px-4 py-3">
+              <li key={acao.id} className="flex items-center justify-between gap-3 px-4 py-2">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-[#111111]">{acao.label}</p>
-                  <p className="truncate text-xs text-[#6B7280]">{acao.descricao}</p>
+                  <p className="hidden truncate text-xs text-[#6B7280] sm:block">{acao.descricao}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   {alterada && <span className="text-[11px] text-[#9CA3AF] line-through">{rotuloTeclaCtrl(acao.teclaPadrao)}</span>}
                   <button type="button" onClick={() => selecionar("ctrl", acao.id)}
-                    className="min-w-20 rounded-lg border px-3 py-1.5 text-center text-sm font-black tabular-nums transition"
-                    style={sel ? { background: LARANJA, borderColor: LARANJA, color: PETROLEO } : { borderColor: BORDA, color: PETROLEO, background: "#F9FAFB" }}>
+                    className="min-w-20 rounded-lg border px-3 py-1.5 text-center text-sm font-semibold tabular-nums transition"
+                    style={sel ? { background: PETROLEO, borderColor: PETROLEO, color: "#FFFFFF" } : { borderColor: BORDA, color: PETROLEO, background: "#F9FAFB" }}>
                     {rotuloTeclaCtrl(teclaAtual)}
                   </button>
                 </div>
@@ -288,8 +287,8 @@ export default function AtalhosCaixaAdmin({ lojaInfo }) {
         </ul>
       </div>
 
-      <div className="rounded-2xl border bg-white p-4" style={{ borderColor: BORDA }}>
-        <h3 className="mb-2 text-sm font-bold text-[#012E46]">Combinações fixas (referência)</h3>
+      <div className="rounded-xl border bg-white p-4" style={{ borderColor: BORDA }}>
+        <h3 className="mb-2 text-sm font-semibold text-[#012E46]">Combinações fixas (referência)</h3>
         <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm sm:grid-cols-3">
           {ATALHOS_FIXOS_REFERENCIA.map((a) => (
             <div key={a.tecla} className="flex items-center gap-2">
