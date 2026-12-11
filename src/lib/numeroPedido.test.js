@@ -137,3 +137,11 @@ describe("busca pelo número do pedido", () => {
     expect(pedidoCombinaBusca(p, "")).toBe(true);
   });
 });
+
+describe("busca por número não casa dígitos soltos do id", () => {
+  it("#4 e Pedido Nº 4 não acham pedido cujo id só contém o 4", () => {
+    const outro = { id: "PED-111141113", numero: 3, table: "Mesa 1" };
+    for (const q of ["#4", "4", "Pedido Nº 4", "Nº 4"]) expect(pedidoCombinaBusca(outro, q)).toBe(false);
+    expect(pedidoCombinaBusca(outro, "11114")).toBe(true);
+  });
+});

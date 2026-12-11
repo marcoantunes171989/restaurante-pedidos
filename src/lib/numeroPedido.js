@@ -138,6 +138,8 @@ export function pedidoCombinaBusca(p, termo) {
     const n = numeroPedidoDigitos(p);
     const bateNumero = n !== "" && String(Number(n)) === String(Number(digitos));
     if (bateNumero && (!letra || letraCanal(p).toLowerCase() === letra.toLowerCase() || !letraCanal(p))) return true;
+    // Termo no formato de número do pedido: decide só pelo número (não casa dígitos soltos do id). Trecho do PED- só com 4+ dígitos.
+    if (letra || digitos.length < 4) return false;
   }
   const semHash = bruto.replace(/^#/, "");
   return String(p?.numero ?? "") === semHash || String(p?.id ?? "").toLowerCase().includes(semHash);
