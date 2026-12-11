@@ -73,7 +73,7 @@ export default function PdvReceberPagamento({
       className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--pp-bg)]"
       onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onVoltar?.(); } }}
     >
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 bg-[var(--pp-primary-text)] px-4 py-2.5 text-white">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 bg-[var(--pp-primary-text)] px-3 py-2 text-white sm:px-4">
         <button
           type="button"
           onClick={onVoltar}
@@ -82,8 +82,8 @@ export default function PdvReceberPagamento({
         >
           ← Voltar <kbd className="hidden rounded bg-black/20 px-1.5 sm:inline py-0.5 text-[10px]">Esc</kbd>
         </button>
-        <h2 className="text-base font-semibold uppercase tracking-wide">
-          Receber pagamento{mesa ? ` · ${mesa.toUpperCase()}` : ""}
+        <h2 className="min-w-0 truncate text-sm font-semibold sm:text-base">
+          Receber pagamento{mesa ? ` · ${mesa}` : ""}
         </h2>
         <div className="flex items-center gap-3">
           {typeof onDividir === "function" && (
@@ -160,13 +160,13 @@ export default function PdvReceberPagamento({
             )}
 
             <div>
-              <h3 className="mb-2 text-sm font-semibold text-[var(--pp-text)]">1. Forma de pagamento</h3>
+              <h3 className="mb-1.5 text-[12px] font-semibold text-[var(--pp-text-muted)]">Forma de pagamento</h3>
               {formas.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-[var(--pp-border)] bg-white px-3 py-4 text-center text-sm font-semibold text-[var(--pp-text-muted)]">
                   Nenhuma forma cadastrada. Cadastre em Administrativo → Pagamento.
                 </p>
               ) : (
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
                   {formas.map((forma, i) => {
                     const on = !!formaSelecionada && (formaSelecionada.id === forma.id || formaSelecionada.nome === forma.nome);
                     return (
@@ -175,7 +175,7 @@ export default function PdvReceberPagamento({
                         type="button"
                         onClick={() => onSelecionarForma?.(forma)}
                         aria-pressed={on}
-                        className={`flex min-h-14 items-center gap-2.5 rounded-xl border px-3 text-left text-sm font-semibold transition ${on ? "border-[var(--pp-primary-text)] bg-[var(--pp-primary-text)] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text)] hover:border-[var(--pp-primary)]"}`}
+                        className={`flex min-h-11 items-center gap-2 rounded-lg border px-2.5 text-left text-[13px] font-semibold transition ${on ? "border-[var(--pp-primary-text)] bg-[var(--pp-primary-text)] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text)] hover:border-[var(--pp-primary)]"}`}
                       >
                         {/* Número vem de ::before (CSS), não de um nó de texto — senão o
                             nome do botão deixa de bater exatamente com forma.nome (ex.:
@@ -183,7 +183,7 @@ export default function PdvReceberPagamento({
                         <span
                           aria-hidden="true"
                           data-num={i + 1}
-                          className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-semibold before:content-[attr(data-num)] ${on ? "bg-[#F38525] text-[#012E46]" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}
+                          className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-semibold before:content-[attr(data-num)] ${on ? "bg-[#F38525] text-[#012E46]" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}
                         />
                         {rotuloFormaCurto(forma.nome)}
                       </button>
@@ -194,9 +194,9 @@ export default function PdvReceberPagamento({
             </div>
 
             <form onSubmit={lancar}>
-              <h3 className="mb-2 text-sm font-semibold text-[var(--pp-text)]">2. Valor a pagar</h3>
+              <h3 className="mb-1.5 text-[12px] font-semibold text-[var(--pp-text-muted)]">Valor a pagar</h3>
               <div className="flex flex-col gap-2 sm:flex-row">
-                <label className="min-w-0 flex-1 rounded-xl border-2 border-[var(--pp-primary-text)] bg-white px-3 py-2">
+                <label className="min-w-0 flex-1 rounded-lg border-2 border-[var(--pp-primary-text)] bg-white px-3 py-1.5">
                   <span className="block text-xs font-semibold text-[var(--pp-text-muted)]">
                     {formaLabel ? `Valor recebido em ${formaLabel}` : "Escolha a forma de pagamento acima"}
                   </span>
@@ -215,12 +215,12 @@ export default function PdvReceberPagamento({
                   disabled={confirmarDesabilitado}
                   data-testid="receber-pagamento-lancar"
                   style={{ backgroundColor: "#F38525" }}
-                  className="flex min-h-[52px] shrink-0 items-center justify-center gap-2 rounded-xl px-6 text-sm font-semibold text-[#012E46] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg px-6 text-sm font-semibold text-[#012E46] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Lançar <kbd className="hidden rounded bg-black/10 px-1.5 sm:inline py-0.5 text-[10px] font-semibold">Enter</kbd>
                 </button>
               </div>
-              <div className="mt-2 flex flex-wrap gap-2">
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {restante > 0.001 && (
                   <ChipValor onClick={onValorTotal}>Valor que falta</ChipValor>
                 )}
@@ -231,16 +231,16 @@ export default function PdvReceberPagamento({
             </form>
 
             {permiteTroco && troco > 0 && (
-              <div className="flex items-center justify-between rounded-xl border border-[#F5DFA3] bg-[#FFFBEB] px-4 py-3">
+              <div className="flex items-center justify-between rounded-lg border border-[#F5DFA3] bg-[#FFFBEB] px-3 py-2">
                 <span className="text-sm font-semibold text-[#8A5200]">Troco a devolver</span>
                 <span className="text-xl font-semibold tabular-nums text-[#8A5200]">{formatCurrency(troco)}</span>
               </div>
             )}
           </div>
 
-          <div className="w-full shrink-0 space-y-3 lg:w-[360px]">
-            <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
-              <h3 className="mb-2 text-sm font-semibold text-[var(--pp-text)]">
+          <div className="w-full shrink-0 space-y-2 lg:w-[340px]">
+            <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
+              <h3 className="mb-1.5 text-[12px] font-semibold text-[var(--pp-text-muted)]">
                 Pagamentos lançados {pagamentos.length > 0 && <span className="text-[var(--pp-text-body)]">({pagamentos.length})</span>}
               </h3>
               {pagamentos.length === 0 ? (
@@ -248,9 +248,9 @@ export default function PdvReceberPagamento({
                   Nenhum pagamento ainda.
                 </p>
               ) : (
-                <ul className="space-y-2">
+                <ul className="space-y-1.5">
                   {pagamentos.map((p) => (
-                    <li key={p.id} className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)] pb-2 last:border-0 last:pb-0">
+                    <li key={p.id} className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)] pb-1.5 last:border-0 last:pb-0">
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-1.5 text-sm font-semibold text-[var(--pp-text)]">
                           <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#F2FBF5] text-[#1F7A3D]">✓</span>
@@ -281,7 +281,7 @@ export default function PdvReceberPagamento({
                 value={cpfNota}
                 onChange={onCpfChange}
                 labelClassName="mb-1 block text-xs font-semibold text-[var(--pp-text-muted)]"
-                className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold tabular-nums text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)]"
+                className="min-h-10 w-full rounded-lg border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold tabular-nums text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)]"
               />
             )}
 
@@ -289,7 +289,7 @@ export default function PdvReceberPagamento({
               type="button"
               onClick={onFinalizar}
               disabled={finalizarDesabilitado}
-              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-muted)] transition enabled:bg-[var(--pp-primary-text)] enabled:text-white disabled:cursor-not-allowed"
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-muted)] transition enabled:bg-[var(--pp-primary-text)] enabled:text-white disabled:cursor-not-allowed"
             >
               Finalizar
             </button>
@@ -297,7 +297,7 @@ export default function PdvReceberPagamento({
               <button
                 type="button"
                 onClick={onImprimirPreConta}
-                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border-2 border-[var(--pp-primary-text)] text-sm font-semibold text-[var(--pp-primary-text)]"
+                className="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-[var(--pp-primary-text)] text-sm font-semibold text-[var(--pp-primary-text)]"
               >
                 Imprimir pré-conta <kbd className="hidden rounded bg-[var(--pp-bg)] px-1.5 sm:inline py-0.5 text-[10px] font-semibold">F10</kbd>
               </button>
