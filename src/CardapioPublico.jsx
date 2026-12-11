@@ -15,7 +15,7 @@ import { pontosPor, reaisDosPontos } from "./lib/fidelidade";
 import { nomeLembrado, lembrarNome } from "./lib/nomeNoAparelho";
 import { CATEGORIA_TODOS, agruparProdutosPorCategoria, montarListaCategorias, escolherCategoriaAtiva, calcularDestinoScroll } from "./lib/cardapioCategorias";
 import SatisfactionSurvey from "./components/SatisfactionSurvey";
-import { numeroPedido, numeroPedidoDigitos, rotuloNumeroPedido, rotuloComanda, rotuloMesa } from "./lib/numeroPedido";
+import { numeroPedido, numeroPedidoDigitos, rotuloNumeroPedido, rotuloComanda, rotuloMesa, comandaVisivel } from "./lib/numeroPedido";
 import {
   formatCurrency, fallbackImage, isValidCommand,
   promocaoVigente, promoResumoDesconto, qrMesaEnabled, externalOrderingEnabled,
@@ -1510,7 +1510,7 @@ export default function CardapioPublico() {
     return (
       <div data-theme="light" className="tema-claro-area w-full max-w-full overflow-x-clip" style={{ minHeight: "100dvh" }}>
         <div className="cx cx-tela">
-          <CxCabecalhoInterno loja={loja.nome} titulo="Consulta da comanda" />
+          <CxCabecalhoInterno loja={loja.nome} titulo={comandaVisivel(comanda) ? "Consulta da comanda" : "Consulta de pedidos"} />
           <div className="cx-corpo">
             <div className="cx-card cx-row cx-cc-codigo">
               <span className="cx-cc-comanda">{rotuloComanda(comanda) || "Seus pedidos"}</span>
