@@ -128,7 +128,7 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
               />
               <Stepper rotulo="Quantas cotas receber agora" valor={cotas} min={1} max={pessoas} onChange={setCotas} />
               <p className="rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-[11px] font-semibold text-[var(--pp-text-body)]">
-                {formatCurrency(porPessoa)} por pessoa · {cotas} de {pessoas} {cotas === 1 ? "cota" : "cotas"}
+                {formatCurrency(porPessoa)} por pessoa
               </p>
               {progresso?.cotasPagas > 0 && (
                 <p className="rounded-lg border border-[var(--pp-primary)]/30 bg-[var(--pp-primary-soft)] px-3 py-2 text-[11px] font-semibold text-[var(--pp-primary-text)]">

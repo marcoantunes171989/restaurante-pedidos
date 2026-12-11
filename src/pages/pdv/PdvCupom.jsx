@@ -137,14 +137,10 @@ export default function PdvCupom({
               style={{ backgroundColor: "var(--pp-primary-text)" }}
               className="flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-white sm:shrink-0"
             >
-              Validar <kbd className="rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold">Enter</kbd>
+              Validar <kbd className="hidden rounded bg-white/15 px-1.5 sm:inline py-0.5 text-[10px] font-semibold">Enter</kbd>
             </button>
           </div>
         </label>
-        <p className="mt-2 text-xs text-[var(--pp-text-muted)]">
-          O código é conferido no cadastro de cupons do estabelecimento. Também aceita leitura do QR Code do cupom.
-        </p>
-
         {ehValido && (
           <div className="mt-3 rounded-2xl border border-[#BFE3CB] bg-[#F2FBF5] p-3 sm:p-4" data-testid="cupom-valido">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -153,13 +149,9 @@ export default function PdvCupom({
               </p>
               {statusUi.descricao && <p className="text-xs font-semibold text-[var(--pp-text-muted)]">Campanha: {statusUi.descricao}</p>}
             </div>
-            <ul className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1 text-sm text-[var(--pp-text)] sm:grid-cols-2">
-              <li className="flex items-start gap-1.5"><CheckCircle2 size={14} className="mt-0.5 shrink-0 text-[#1F7A3D]" aria-hidden="true" /> {textoValidade(statusUi)}</li>
-              <li className="flex items-start gap-1.5"><CheckCircle2 size={14} className="mt-0.5 shrink-0 text-[#1F7A3D]" aria-hidden="true" /> {textoMinimo(statusUi, totalSemCupom)}</li>
-              <li className="flex items-start gap-1.5"><CheckCircle2 size={14} className="mt-0.5 shrink-0 text-[#1F7A3D]" aria-hidden="true" /> {textoUsos(statusUi)}</li>
-              <li className="flex items-start gap-1.5"><CheckCircle2 size={14} className="mt-0.5 shrink-0 text-[#1F7A3D]" aria-hidden="true" /> {textoCanal(statusUi)}</li>
-              <li className="flex items-start gap-1.5"><CheckCircle2 size={14} className="mt-0.5 shrink-0 text-[#1F7A3D]" aria-hidden="true" /> 1 cupom por pedido</li>
-            </ul>
+            <p className="mt-1.5 text-xs text-[var(--pp-text-body)]">
+              {[textoValidade(statusUi), textoMinimo(statusUi, totalSemCupom), textoUsos(statusUi), textoCanal(statusUi)].filter(Boolean).join(" · ")}
+            </p>
           </div>
         )}
         {!ehValido && estadoVisivel && (() => {
@@ -173,23 +165,15 @@ export default function PdvCupom({
         })()}
 
         <div className="mt-4 space-y-1 border-t border-dashed border-[var(--pp-border)] pt-3 text-sm">
-          <div className="flex items-center justify-between text-[var(--pp-text-body)]">
-            <span>Total sem cupom</span>
-            <span className="font-bold">{formatCurrency(totalSemCupom)}</span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-[var(--pp-text-body)]">Cupom {codigo || cupomAtual?.codigo || ""}</span>
-            <span className="font-semibold text-[var(--pp-primary-text)]">{ehValido ? `– ${formatCurrency(desconto)}` : "—"}</span>
-          </div>
           <div className="flex items-end justify-between pt-1">
-            <span className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Novo total <span className="font-semibold normal-case">(taxa de serviço recalculada)</span></span>
+            <span className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Novo total <span className="font-semibold normal-case">(antes {formatCurrency(totalSemCupom)} · taxa recalculada)</span></span>
             <span className="text-2xl font-semibold tabular-nums text-[var(--pp-primary-text)]">{formatCurrency(ehValido ? novoTotal : totalSemCupom)}</span>
           </div>
         </div>
 
         <div className="mt-3 grid grid-cols-2 gap-2">
           <button type="button" onClick={onFechar} className="flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]">
-            Cancelar <kbd className="rounded bg-[var(--pp-bg)] px-1.5 py-0.5 text-[10px] font-semibold">Esc</kbd>
+            Cancelar <kbd className="hidden rounded bg-[var(--pp-bg)] px-1.5 sm:inline py-0.5 text-[10px] font-semibold">Esc</kbd>
           </button>
           <button
             type="submit"
@@ -198,7 +182,7 @@ export default function PdvCupom({
             style={{ backgroundColor: "#F38525" }}
             className="flex min-h-11 items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-[#012E46] disabled:opacity-50"
           >
-            {processando ? "Aplicando…" : "Aplicar cupom"} <kbd className="rounded bg-black/10 px-1.5 py-0.5 text-[10px] font-semibold">Enter</kbd>
+            {processando ? "Aplicando…" : "Aplicar cupom"} <kbd className="hidden rounded bg-black/10 px-1.5 sm:inline py-0.5 text-[10px] font-semibold">Enter</kbd>
           </button>
         </div>
         {cupomAtual && onRemover && (

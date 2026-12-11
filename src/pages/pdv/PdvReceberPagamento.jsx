@@ -80,7 +80,7 @@ export default function PdvReceberPagamento({
           data-testid="receber-pagamento-voltar"
           className="flex min-h-9 items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-3 text-xs font-semibold"
         >
-          ← Voltar <kbd className="rounded bg-black/20 px-1.5 py-0.5 text-[10px]">Esc</kbd>
+          ← Voltar <kbd className="hidden rounded bg-black/20 px-1.5 sm:inline py-0.5 text-[10px]">Esc</kbd>
         </button>
         <h2 className="text-base font-semibold uppercase tracking-wide">
           Receber pagamento{mesa ? ` · ${mesa.toUpperCase()}` : ""}
@@ -93,7 +93,7 @@ export default function PdvReceberPagamento({
               disabled={dividirDesabilitado}
               className="flex min-h-9 items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <SplitSquareHorizontal size={14} aria-hidden="true" /> Dividir conta <kbd className="rounded bg-black/20 px-1.5 py-0.5 text-[10px]">F8</kbd>
+              <SplitSquareHorizontal size={14} aria-hidden="true" /> Dividir conta <kbd className="hidden rounded bg-black/20 px-1.5 sm:inline py-0.5 text-[10px]">F8</kbd>
             </button>
           )}
           {(operadorNome || caixaNumero) && (
@@ -107,24 +107,24 @@ export default function PdvReceberPagamento({
       <PdvSeloFiscal selo={seloFiscal} />
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="flex flex-col gap-4 p-4 lg:flex-row">
-          <div className="min-w-0 flex-1 space-y-4">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
-                <p className="text-xs font-semibold text-[var(--pp-text-muted)]">Total da conta</p>
-                <p className="mt-1 text-xl font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(totalCobrar)}</p>
+        <div className="flex flex-col gap-3 p-3 sm:p-4 lg:flex-row">
+          <div className="min-w-0 flex-1 space-y-3">
+            {/* Resumo em uma faixa só (antes eram 3 cartões altos + barra): total · já pago · falta. */}
+            <div className="grid grid-cols-3 gap-2">
+              <div className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
+                <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Total da conta</p>
+                <p className="text-base font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(totalCobrar)}</p>
               </div>
-              <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
-                <p className="text-xs font-semibold text-[var(--pp-text-muted)]">Já pago · {pagamentos.length} pagamento{pagamentos.length === 1 ? "" : "s"}</p>
-                <p className="mt-1 text-xl font-semibold tabular-nums text-[#1F7A3D]">{formatCurrency(recebido)}</p>
+              <div className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
+                <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Já pago</p>
+                <p className="text-base font-semibold tabular-nums text-[#1F7A3D]">{formatCurrency(recebido)}</p>
               </div>
-              <div className="rounded-2xl bg-[var(--pp-primary-text)] p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#F38525]">{quitado ? "Conta quitada" : "Falta pagar"}</p>
-                <p className="mt-1 text-xl font-semibold tabular-nums text-white">{formatCurrency(restante)}</p>
+              <div className="rounded-xl bg-[var(--pp-primary-text)] px-3 py-2">
+                <p className="text-[11px] font-semibold text-[#F38525]">{quitado ? "Conta quitada" : "Falta pagar"}</p>
+                <p className="text-base font-semibold tabular-nums text-white">{formatCurrency(restante)}</p>
               </div>
             </div>
-
-            <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--pp-border)]">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--pp-border)]">
               <div className="h-full rounded-full bg-[#1F7A3D] transition-all" style={{ width: `${pct}%` }} />
             </div>
 
@@ -217,12 +217,12 @@ export default function PdvReceberPagamento({
                   style={{ backgroundColor: "#F38525" }}
                   className="flex min-h-[52px] shrink-0 items-center justify-center gap-2 rounded-xl px-6 text-sm font-semibold text-[#012E46] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Lançar <kbd className="rounded bg-black/10 px-1.5 py-0.5 text-[10px] font-semibold">Enter</kbd>
+                  Lançar <kbd className="hidden rounded bg-black/10 px-1.5 sm:inline py-0.5 text-[10px] font-semibold">Enter</kbd>
                 </button>
               </div>
               <div className="mt-2 flex flex-wrap gap-2">
                 {restante > 0.001 && (
-                  <ChipValor onClick={onValorTotal}>{`Valor que falta (${formatCurrency(restante)})`}</ChipValor>
+                  <ChipValor onClick={onValorTotal}>Valor que falta</ChipValor>
                 )}
                 {[50, 100, 200].map((v) => (
                   <ChipValor key={v} onClick={() => onDefinirValor?.(String(Math.round(v * 100)))}>{`R$ ${v}`}</ChipValor>
@@ -244,8 +244,8 @@ export default function PdvReceberPagamento({
                 Pagamentos lançados {pagamentos.length > 0 && <span className="text-[var(--pp-text-body)]">({pagamentos.length})</span>}
               </h3>
               {pagamentos.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-[var(--pp-border)] px-3 py-6 text-center text-xs font-semibold text-[var(--pp-text-muted)]">
-                  Nenhum pagamento lançado ainda.
+                <p className="rounded-xl border border-dashed border-[var(--pp-border)] px-3 py-3 text-center text-xs font-semibold text-[var(--pp-text-muted)]">
+                  Nenhum pagamento ainda.
                 </p>
               ) : (
                 <ul className="space-y-2">
@@ -291,7 +291,7 @@ export default function PdvReceberPagamento({
               disabled={finalizarDesabilitado}
               className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-muted)] transition enabled:bg-[var(--pp-primary-text)] enabled:text-white disabled:cursor-not-allowed"
             >
-              {restante > 0.001 ? `Finalizar · falta ${formatCurrency(restante)}` : "Finalizar"}
+              Finalizar
             </button>
             {typeof onImprimirPreConta === "function" && (
               <button
@@ -299,7 +299,7 @@ export default function PdvReceberPagamento({
                 onClick={onImprimirPreConta}
                 className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border-2 border-[var(--pp-primary-text)] text-sm font-semibold text-[var(--pp-primary-text)]"
               >
-                Imprimir pré-conta <kbd className="rounded bg-[var(--pp-bg)] px-1.5 py-0.5 text-[10px] font-semibold">F10</kbd>
+                Imprimir pré-conta <kbd className="hidden rounded bg-[var(--pp-bg)] px-1.5 sm:inline py-0.5 text-[10px] font-semibold">F10</kbd>
               </button>
             )}
           </div>

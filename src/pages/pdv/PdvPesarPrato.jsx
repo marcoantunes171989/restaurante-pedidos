@@ -292,7 +292,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
         <div className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)] px-4 py-3 sm:px-4">
           <div className="flex min-w-0 items-center gap-2">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#012E46] text-white" aria-hidden="true" data-testid="icone-balanca"><Scale size={17} /></span>
-            <h2 className="truncate text-lg font-semibold text-[var(--pp-text)]">{tela === "config" ? "Configurar balança" : etapa === "produto" ? "Qual produto?" : "Pesar prato"}</h2>
+            <h2 className="truncate text-base font-semibold text-[var(--pp-text)]">{tela === "config" ? "Configurar balança" : etapa === "produto" ? "Qual produto?" : "Pesar prato"}</h2>
             <kbd className="rounded-md bg-[var(--pp-primary-text)] px-2 py-0.5 text-[11px] font-semibold text-white">Ctrl B</kbd>
           </div>
           <button

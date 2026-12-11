@@ -35,7 +35,6 @@ const PERCENTUAIS_RAPIDOS = [5, 10, 15, 20];
 export default function PdvDesconto({
   mesa = "",
   pedidoRef = "",
-  itens = [],
   subtotal = 0,
   taxaValor = 0,
   acrescimo = 0,
@@ -50,9 +49,7 @@ export default function PdvDesconto({
   onFechar,
   onPedirAutorizacaoSupervisor,
 }) {
-  const [aplicarSobre, setAplicarSobre] = useState("conta");
   const [tipo, setTipo] = useState("valor");
-  const [itemSelecionado, setItemSelecionado] = useState(itens[0]?.key || "");
   const [digitos, setDigitos] = useState(descontoAtual > 0 ? String(Math.round(descontoAtual * 100)) : "");
   const [motivo, setMotivo] = useState(MOTIVOS.includes(motivoAtual) ? motivoAtual : motivoAtual ? "Outro (digitar motivo)" : "");
   const [motivoCustom, setMotivoCustom] = useState(MOTIVOS.includes(motivoAtual) ? "" : motivoAtual);
@@ -60,7 +57,7 @@ export default function PdvDesconto({
 
   useEffect(() => { inputRef.current?.focus(); inputRef.current?.select?.(); }, [tipo]);
 
-  const ehConta = aplicarSobre === "conta";
+  const ehConta = true; // só há desconto/acréscimo da conta inteira (por item/parte nunca existiu de verdade)
   const digitado = Number(digitos || 0) / 100;
   const valor = tipo === "percentual" ? Math.floor((emCentavos(subtotal) * Math.round(digitado * 100)) / 10000) / 100 : digitado;
   const maximo = limiteEmReais(limite, subtotal);
@@ -82,8 +79,6 @@ export default function PdvDesconto({
     if (!pode || processando) return;
     onAplicar?.(valor, motivoFinal);
   }
-
-  const item = itens.find((it) => it.key === itemSelecionado) || itens[0] || null;
 
   return (
     <div
@@ -110,71 +105,24 @@ export default function PdvDesconto({
           )}
         </div>
 
-        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">Aplicar sobre</p>
-            <div className="grid grid-cols-3 gap-2">
-              {[["conta", "Conta"], ["item", "Item"], ["parte", "Parte"]].map(([v, rotulo]) => (
-                <button
-                  key={v}
-                  type="button"
-                  onClick={() => setAplicarSobre(v)}
-                  className={`min-h-11 rounded-xl border text-sm font-semibold transition ${aplicarSobre === v ? "border-[var(--pp-primary-text)] bg-[var(--pp-primary-text)] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}
-                >
-                  {rotulo}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div>
-            <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">Tipo</p>
-            <div className="grid grid-cols-2 gap-2">
-              {[["percentual", "Percentual %"], ["valor", "Valor R$"]].map(([v, rotulo]) => (
-                <button
-                  key={v}
-                  type="button"
-                  onClick={() => { setTipo(v); setDigitos(""); }}
-                  className={`min-h-11 rounded-xl border text-sm font-semibold transition ${tipo === v ? "border-[var(--pp-primary-text)] bg-[var(--pp-primary-text)] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}
-                >
-                  {rotulo}
-                </button>
-              ))}
-            </div>
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Tipo</span>
+          <div className="grid w-44 grid-cols-2 gap-1 rounded-xl bg-[var(--pp-bg)] p-1">
+            {[["percentual", "%"], ["valor", "R$"]].map(([v, rotulo]) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => { setTipo(v); setDigitos(""); }}
+                aria-pressed={tipo === v}
+                className={`min-h-9 rounded-lg text-sm font-semibold transition ${tipo === v ? "bg-[var(--pp-primary-text)] text-white" : "text-[var(--pp-text-body)]"}`}
+              >
+                {rotulo}
+              </button>
+            ))}
           </div>
         </div>
 
-        {aplicarSobre === "item" && (
-          <div className="mt-4">
-            {itens.length > 1 && (
-              <select
-                value={itemSelecionado}
-                onChange={(e) => setItemSelecionado(e.target.value)}
-                aria-label="Trocar item selecionado"
-                className="mb-2 min-h-10 w-full rounded-lg border border-[var(--pp-border)] bg-white px-2 text-xs font-semibold text-[var(--pp-text-body)] outline-none"
-              >
-                {itens.map((it) => <option key={it.key} value={it.key}>{it.name}</option>)}
-              </select>
-            )}
-            <div className="flex items-center justify-between rounded-xl bg-[var(--pp-bg)] px-3 py-3">
-              <span className="text-sm text-[var(--pp-text-body)]">
-                Item selecionado: <b className="text-[var(--pp-text)]">{item ? item.name : "Nenhum item na conta"}</b>
-              </span>
-              {item && <span className="text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency((Number(item.price) || 0) * (Number(item.quantity) || 1))}</span>}
-            </div>
-          </div>
-        )}
-        {aplicarSobre === "parte" && (
-          <p className="mt-4 rounded-xl bg-[var(--pp-bg)] px-3 py-3 text-sm font-semibold text-[var(--pp-text-body)]">
-            Parte selecionada: — (divida a conta em "Dividir conta" · F8 primeiro)
-          </p>
-        )}
-        {aplicarSobre !== "conta" && (
-          <p className="mt-2 text-xs font-semibold text-[var(--pp-text-muted)]">
-            Desconto por {aplicarSobre === "item" ? "item" : "parte"} ainda não está disponível — use "Conta" para aplicar de verdade.
-          </p>
-        )}
-
-        <label className="mt-4 block">
+        <label className="mt-2 block">
           <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">
             Valor do desconto
           </span>
@@ -208,7 +156,7 @@ export default function PdvDesconto({
 
         <label className="mt-4 block">
           <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">
-            Motivo (obrigatório, sai no relatório)
+            Motivo (obrigatório)
           </span>
           <select
             value={motivo}
@@ -230,12 +178,10 @@ export default function PdvDesconto({
           )}
         </label>
 
-        <div className="mt-4 flex items-start gap-2 rounded-xl border border-[#F5DFA3] bg-[#FFFBEB] px-3 py-2.5">
-          <Lock size={16} className="mt-0.5 shrink-0 text-[#8A5200]" aria-hidden="true" />
-          <p className="text-xs font-semibold text-[#8A5200]">
-            Seu limite como operador: <b>{textoLimiteComAte(limite)}</b>. Acima disso, o sistema pede a senha do supervisor.
-          </p>
-        </div>
+        <p className="mt-3 flex items-center gap-1.5 text-[11px] font-semibold text-[#8A5200]">
+          <Lock size={12} className="shrink-0" aria-hidden="true" />
+          <span>Seu limite: <b>{textoLimiteComAte(limite)}</b>. Acima disso, pede a senha do supervisor.</span>
+        </p>
 
         {passouLimite && typeof onPedirAutorizacaoSupervisor === "function" && (
           <button
@@ -249,17 +195,12 @@ export default function PdvDesconto({
         )}
 
         <div className="mt-4 space-y-1.5 border-t border-dashed border-[var(--pp-border)] pt-3 text-sm">
-          <p className="text-xs font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">Descontos já na conta</p>
           {cupom && (
             <div className="flex items-center justify-between">
               <span className="text-[var(--pp-text-body)]">Cupom {cupom.codigo}</span>
               <span className="font-bold text-[var(--pp-text-body)]">– {formatCurrency(Number(cupom.desconto) || 0)}</span>
             </div>
           )}
-          <div className="flex items-center justify-between">
-            <span className="text-[var(--pp-text-body)]">Este desconto</span>
-            <span className="font-semibold text-[var(--pp-laranja)]">{valor > 0 ? `– ${formatCurrency(valor)}` : "—"}</span>
-          </div>
           <div className="flex items-end justify-between pt-1">
             <span className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
               Novo total <span className="font-semibold normal-case">(antes {formatCurrency(totalAntes)} · cupom e taxa recalculados)</span>
@@ -270,7 +211,7 @@ export default function PdvDesconto({
 
         <div className="mt-3 grid grid-cols-2 gap-2">
           <button type="button" onClick={onFechar} className="flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]">
-            Cancelar <kbd className="rounded bg-[var(--pp-bg)] px-1.5 py-0.5 text-[10px] font-semibold">Esc</kbd>
+            Cancelar <kbd className="hidden rounded bg-[var(--pp-bg)] px-1.5 sm:inline py-0.5 text-[10px] font-semibold">Esc</kbd>
           </button>
           <button
             type="submit"
@@ -279,7 +220,7 @@ export default function PdvDesconto({
             style={{ backgroundColor: "#F38525" }}
             className="flex min-h-11 items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-[#012E46] disabled:opacity-50"
           >
-            {processando ? "Aplicando…" : "Aplicar desconto"} <kbd className="rounded bg-black/10 px-1.5 py-0.5 text-[10px] font-semibold">Enter</kbd>
+            {processando ? "Aplicando…" : "Aplicar desconto"} <kbd className="hidden rounded bg-black/10 px-1.5 sm:inline py-0.5 text-[10px] font-semibold">Enter</kbd>
           </button>
         </div>
         {descontoAtual > 0 && onRemover && (
