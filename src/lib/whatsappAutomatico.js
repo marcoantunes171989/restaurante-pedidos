@@ -98,6 +98,12 @@ export const whatsappAutomaticoApi = {
     }
     return Array.isArray(data) ? data : [];
   },
+  // Indicadores do atendente virtual (migration 320). Sem a migration, devolve null e a tela esconde o cartão.
+  iaIndicadores: async (lojaId, { desde, ate } = {}) => {
+    const { data, error } = await supabase.rpc("app_whatsapp_ia_indicadores", { p_loja_id: lojaId, p_desde: desde || null, p_ate: ate || null });
+    if (error) return null;
+    return data && typeof data === "object" ? data : null;
+  },
   // Configuração do atendimento: meta de resposta + horário (313) + pesquisa de satisfação (314).
   // Cada bloco extra é lido à parte: sem a migration correspondente o bloco vem null e a tela esconde o recurso.
   crmPassivoSla: async (lojaId) => {

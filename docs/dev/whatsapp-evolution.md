@@ -200,3 +200,10 @@ CRM → **Passivo** → botão **⭐ Pesquisa** (configurar) e seção **Satisfa
 - **Resumo na entrega ao humano**: ao chamar a equipe (`chamar_atendente` / `encaminhar_para_equipe`), o motivo passa a incluir a última fala do cliente (até 300 caracteres), em vez de só o assunto.
 - Testes: `tests/whatsapp/roteamento.test.js`.
 - **Publicar**: a função `whatsapp-evolution` precisa ser publicada manualmente em cada ambiente (HML primeiro). Não foi publicada.
+
+### Indicadores do atendente virtual (IA) e testes de conversa (12/2026)
+
+- **Migration 320** (`app_whatsapp_ia_indicadores`, só leitura, só gestor): conversas atendidas pela IA, quantas **resolveu sem a equipe**, quantas a equipe teve de assumir, **pedidos fechados pela IA** (não cancelados) e mediana da **1ª resposta da IA**. Aparece como cartão "🤖 Atendente virtual (IA)" em **CRM → Passivo** (`IndicadoresIa.jsx`), com alerta se a IA resolve menos da metade sozinha ou demora mais de 1 min (só com ≥ 20 conversas). Sem a migration, o cartão fica escondido.
+- Testado em HML (só leitura, 92 dias): 17 conversas, IA respondeu 15, 9 resolvidas sem a equipe, 9 pedidos pela IA, 1ª resposta mediana 10 s.
+- **Testes de conversa** (`tests/whatsapp/conversas-golden.test.js`): roteiros simulados da IA cobrindo pedido confirmado, pedido recusado pelo banco, falha da ferramenta, chamada ao atendente, encaminhamento à equipe, recusa do modelo, ferramenta desconhecida, laço infinito e as regras do prompt que não podem sumir (não inventar, ser honesto sobre ser IA, preço só do banco).
+- Ativar: migration 320 (depois da 239/222) → publicar o front.

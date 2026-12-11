@@ -21,6 +21,8 @@ const btnClaro = "inline-flex min-h-[44px] lg:min-h-[40px] items-center justify-
 const campo = "min-h-[44px] w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm outline-none focus:border-[#012E46] lg:min-h-[40px]";
 const rotuloSecao = "text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
 const pct = (n) => (n == null ? "—" : `${Math.round(n * 100)}%`);
+import IndicadoresIa from "./IndicadoresIa";
+import { resumoIa } from "../../lib/iaIndicadores";
 const nomeDe = (c) => c.nome_preferido || c.nome || formatarNumeroWhats(c.telefone) || "Cliente";
 const TOM_ESPERA = { ok: "text-[#3F6420]", atencao: "text-[#8A4A10]", critico: "text-[#C81E4A]" };
 const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "");
@@ -320,6 +322,7 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
   const [pesquisa, setPesquisa] = useState(null); // { ativa, atraso_min, mensagem, link } — null = sem a migration 314
   const [pesquisaAberta, setPesquisaAberta] = useState(false);
   const [avaliacoes, setAvaliacoes] = useState([]);
+  const [ia, setIa] = useState(null); // indicadores do atendente virtual (migration 320); null = sem a migration
   const [aba, setAba] = useState("aguardando");
   const [busca, setBusca] = useState("");
   const [selId, setSelId] = useState(null);
@@ -332,6 +335,7 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
   const carregar = useCallback(() => {
     const { desde, ate } = intervaloDoPeriodo(periodo, agora || new Date());
     Promise.resolve(api.pesquisas?.(lojaId, { desde })).then((l) => { if (vivo.current && Array.isArray(l)) setAvaliacoes(l); }).catch(() => {});
+    Promise.resolve(api.iaIndicadores?.(lojaId, { desde, ate })).then((d) => { if (vivo.current) setIa(resumoIa(d)); }).catch(() => {});
     return Promise.resolve(api.crmPassivo(lojaId, { desde, ate }))
       .then((lista) => { if (vivo.current) { setDados(lista); setErro(""); setRelogio(agora || new Date()); } })
       .catch((e) => { if (vivo.current) setErro(e?.message || "Não foi possível carregar o atendimento."); });
@@ -456,6 +460,7 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
           <Indicador rotulo="Robô/IA resolveu sozinho" valor={pct(resumo.roboPct)} detalhe={`${resumo.roboResolveu} conversa(s)`} />
           <Indicador rotulo="Equipe atendeu" valor={pct(resumo.equipePct)} detalhe={`${resumo.equipeAtendeu} conversa(s)`} />
         </div>
+        <IndicadoresIa r={ia} />
       </header>
 
       {horarioAberto && horario && <PainelHorario key={JSON.stringify(horario)} horario={horario} onSalvar={salvarHorario} onFechar={() => setHorarioAberto(false)} />}
