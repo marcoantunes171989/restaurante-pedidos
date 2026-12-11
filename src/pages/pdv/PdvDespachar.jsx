@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Bike, ChevronRight, X } from "lucide-react";
+import { ArrowLeft, Bike, X } from "lucide-react";
 import { listarEntregadores, despacharPedido, mensagemDeErroEntrega, resumoDespacho } from "../../lib/entregadoresApi";
 import { numeroPedido } from "../../lib/numeroPedido";
 import { rotuloStatusPedido } from "./pdvHelpers";
@@ -68,14 +68,15 @@ export default function PdvDespachar({ pedido, pedidos, onFechar, onDespachado, 
   const despachoDe = (p) => feitos[p.id] || resumoDespacho(p);
   const titulo = escolhido ? `Despachar pedido ${numeroPedido(escolhido)}` : "Qual pedido vai sair?";
   const ajuda = escolhido
-    ? "Escolha quem vai levar. O cliente vê o nome e o código no acompanhamento."
-    : `Esta conta tem ${listaPedidos.length} pedidos de entrega prontos. Cada um sai com o seu entregador e o seu código.`;
+    ? "Escolha quem vai levar; o cliente vê nome e código."
+    : `${listaPedidos.length} pedidos prontos; cada um sai com seu entregador e código.`;
 
   return (
-    <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-4" onClick={onFechar}>
+    <div className="fixed inset-0 z-[130] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" onClick={onFechar}>
       <div role="dialog" aria-modal="true" aria-label="Despachar pedido" onClick={(ev) => ev.stopPropagation()}
-        className="w-full max-w-sm rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-xl">
-        <div className="mb-3 flex items-start justify-between gap-2">
+        className="w-full max-w-sm rounded-t-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-xl sm:rounded-2xl"
+        style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
+        <div className="mb-2 flex items-start justify-between gap-2">
           <div className="flex min-w-0 items-start gap-1.5">
             {varios && escolhido && (
               <button type="button" onClick={() => { setEscolhidoId(null); setErro(""); }} disabled={!!enviando}
@@ -85,11 +86,11 @@ export default function PdvDespachar({ pedido, pedidos, onFechar, onDespachado, 
               </button>
             )}
             <div className="min-w-0">
-              <h2 className="text-sm font-semibold text-[var(--pp-text)]">{titulo}</h2>
+              <h2 className="text-base font-semibold text-[var(--pp-text)]">{titulo}</h2>
               <p className="text-[11px] text-[var(--pp-text-muted)]">{ajuda}</p>
             </div>
           </div>
-          <button type="button" onClick={onFechar} aria-label="Fechar" className="rounded-lg p-1 text-[var(--pp-text-muted)] hover:bg-[var(--pp-bg)]"><X size={16} /></button>
+          <button type="button" onClick={onFechar} aria-label="Fechar" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[var(--pp-border)] text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]"><X size={16} /></button>
         </div>
         {erro && <p role="alert" className="mb-2 text-[11px] font-semibold text-[#C81E4A]">{erro}</p>}
 
@@ -103,7 +104,7 @@ export default function PdvDespachar({ pedido, pedidos, onFechar, onDespachado, 
               return (
                 <li key={p.id}>
                   <button type="button" onClick={() => { setEscolhidoId(p.id); setErro(""); }} data-testid="despacho-pedido"
-                    className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-[var(--pp-border)] px-3 py-2 text-left transition hover:border-[#012E46]">
+                    className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-[var(--pp-border)] px-3 py-2 text-left transition hover:border-[#012E46]">
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5">
                         <span className="text-[13px] font-semibold tabular-nums text-[var(--pp-text)]">{numeroPedido(p)}</span>
@@ -117,7 +118,6 @@ export default function PdvDespachar({ pedido, pedidos, onFechar, onDespachado, 
                       )}
                     </span>
                     <span className="shrink-0 text-[11px] font-semibold text-[var(--pp-text-muted)]">{d ? "Trocar" : "Despachar"}</span>
-                    <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-[var(--pp-text-muted)]" />
                   </button>
                 </li>
               );
@@ -132,7 +132,7 @@ export default function PdvDespachar({ pedido, pedidos, onFechar, onDespachado, 
             {lista.map((e) => (
               <li key={e.id}>
                 <button type="button" onClick={() => escolher(e)} disabled={!!enviando}
-                  className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-[var(--pp-border)] px-3 text-left text-[13px] font-semibold text-[var(--pp-text)] transition hover:border-[#012E46] disabled:opacity-60">
+                  className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-[var(--pp-border)] px-3 text-left text-[13px] font-semibold text-[var(--pp-text)] transition hover:border-[#012E46] disabled:opacity-60">
                   <Bike size={15} aria-hidden="true" className="shrink-0 text-[#012E46]" />
                   <span className="flex-1 truncate">{e.nome}</span>
                   {enviando === e.id && <span className="text-[11px] text-[var(--pp-text-muted)]">Despachando…</span>}
