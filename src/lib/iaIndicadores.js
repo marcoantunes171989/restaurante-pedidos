@@ -17,7 +17,7 @@ export function resumoIa(d) {
     medianaRespostaSeg: Number.isFinite(seg) ? seg : null,
     taxaIaSozinha: pct(iaSozinha, comIa),            // das conversas em que a IA falou, quantas não precisaram da equipe
     taxaEncaminhamento: pct(encaminhadas, conversas), // das conversas, quantas a equipe teve de assumir
-    taxaPedido: pct(pedidos, comIa),                  // pedidos fechados pela IA por conversa atendida por ela
+    pedidosPorConversa: comIa > 0 ? pedidos / comIa : null, // uma conversa pode fechar mais de um pedido: não é porcentagem
   };
 }
 

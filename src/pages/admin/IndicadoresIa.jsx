@@ -20,7 +20,7 @@ export default function IndicadoresIa({ r }) {
       <div className="flex flex-wrap gap-2">
         <Item rotulo="Resolveu sem a equipe" valor={formatarPct(r.taxaIaSozinha)} detalhe={`${r.iaSozinha} de ${r.comIa} conversas`} />
         <Item rotulo="Equipe teve de entrar" valor={formatarPct(r.taxaEncaminhamento)} detalhe={`${r.encaminhadas} conversa(s)`} />
-        <Item rotulo="Pedidos fechados pela IA" valor={r.pedidos} detalhe={r.taxaPedido == null ? "" : `${formatarPct(r.taxaPedido)} das conversas dela`} />
+        <Item rotulo="Pedidos fechados pela IA" valor={r.pedidos} detalhe={r.pedidosPorConversa == null ? "" : `${r.pedidosPorConversa.toFixed(1).replace(".", ",")} por conversa da IA`} />
         <Item rotulo="1ª resposta da IA" valor={formatarSegundos(r.medianaRespostaSeg)} detalhe="mediana" />
       </div>
       {alerta ? <p role="status" className="mt-2 rounded-lg bg-[rgba(243,133,37,0.1)] px-3 py-1.5 text-[12px] text-[var(--pp-text-body)]">⚠ {alerta}</p> : null}

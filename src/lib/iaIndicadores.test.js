@@ -4,7 +4,7 @@ import { resumoIa, formatarSegundos, formatarPct, alertaIa } from "./iaIndicador
 describe("resumoIa", () => {
   it("calcula as taxas", () => {
     const r = resumoIa({ conversas: 100, com_ia: 80, ia_sozinha: 60, encaminhadas: 25, pedidos_pela_ia: 20, mensagens_ia: 300, mediana_resposta_ia_seg: 6.4 });
-    expect(r).toMatchObject({ taxaIaSozinha: 0.75, taxaEncaminhamento: 0.25, taxaPedido: 0.25, medianaRespostaSeg: 6.4 });
+    expect(r).toMatchObject({ taxaIaSozinha: 0.75, taxaEncaminhamento: 0.25, pedidosPorConversa: 0.25, medianaRespostaSeg: 6.4 });
   });
   it("sem dados ou zerado não quebra", () => {
     expect(resumoIa(null)).toBeNull();

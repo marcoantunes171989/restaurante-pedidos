@@ -29,3 +29,11 @@ describe("IndicadoresIa", () => {
     expect(container.querySelector("[role=status]").textContent).toMatch(/menos da metade/);
   });
 });
+
+describe("IndicadoresIa — pedidos por conversa", () => {
+  it("mais de um pedido por conversa não vira 200%", () => {
+    montar(resumoIa({ conversas: 3, com_ia: 3, ia_sozinha: 2, encaminhadas: 1, pedidos_pela_ia: 6, mediana_resposta_ia_seg: 24 }));
+    expect(container.textContent).toContain("2,0 por conversa da IA");
+    expect(container.textContent).not.toContain("200%");
+  });
+});
