@@ -122,7 +122,7 @@ export function ModalIncluirProduto({
             type="button"
             disabled={processando}
             onClick={() => confirmarComPontuar(true)}
-            className="btn-laranja min-h-11 rounded-2xl text-sm font-semibold text-[#012E46] disabled:opacity-60"
+            className="btn-laranja min-h-11 rounded-xl text-sm font-semibold text-[#012E46] disabled:opacity-60"
           >
             Sim, identificar
           </button>
@@ -261,7 +261,7 @@ export function ModalCliente({ cliente = "", telefone = "", onSalvar, onFechar, 
           type="button"
           disabled={salvando || (!nome.trim() && !tel)}
           onClick={() => onSalvar?.({ customer: nome.trim(), clienteTelefone: tel.replace(/\D/g, "") })}
-          className="btn-laranja min-h-11 rounded-2xl text-sm font-semibold text-[#012E46] disabled:opacity-60"
+          className="btn-laranja min-h-11 rounded-xl text-sm font-semibold text-[#012E46] disabled:opacity-60"
         >
           {salvando ? "Salvando…" : "Salvar"}
         </button>
@@ -289,21 +289,19 @@ export function ModalTransferirMesa({ mesaAtual, mesas = [], mesasOcupadas = [],
   if (confirmar && destino) {
     return (
       <ModalShell titulo="Confirmar transferência" subtitulo={`De ${mesaAtual || "—"} para ${destino}`} onFechar={onFechar}>
-        <p className="rounded-xl border border-[#F7D9BB] bg-[#FFF7EF] px-3 py-3 text-sm font-semibold text-[var(--pp-text-body)]">
-          Toda a conta de <strong className="text-[var(--pp-text)]">{mesaAtual}</strong> será movida para{" "}
-          <strong className="text-[var(--pp-text)]">{destino}</strong>
-          {destinoMeta?.ocupada ? " (mesa já ocupada — as contas serão unificadas)." : " (mesa disponível)."}
-          {" "}Deseja continuar?
+        {/* "De X para Y" já está no subtítulo: aqui só o efeito da transferência. */}
+        <p className="rounded-lg border border-[#F7D9BB] bg-[#FFF7EF] px-3 py-2 text-[13px] font-semibold text-[var(--pp-text-body)]">
+          {destinoMeta?.ocupada ? "A mesa já está ocupada: as contas serão unificadas." : "Toda a conta será movida para a mesa livre."}
         </p>
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <button type="button" onClick={() => setConfirmar(false)} className="min-h-11 rounded-2xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]">
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => setConfirmar(false)} className="min-h-11 rounded-xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]">
             Voltar
           </button>
           <button
             type="button"
             disabled={processando}
             onClick={() => onConfirmar?.(destino)}
-            className="btn-laranja min-h-11 rounded-2xl text-sm font-semibold text-[#012E46] disabled:opacity-60"
+            className="btn-laranja min-h-11 rounded-xl text-sm font-semibold text-[#012E46] disabled:opacity-60"
           >
             {processando ? "Transferindo…" : "Confirmar"}
           </button>
@@ -315,7 +313,7 @@ export function ModalTransferirMesa({ mesaAtual, mesas = [], mesasOcupadas = [],
   return (
     <ModalShell titulo="Transferir mesa" subtitulo={`De ${mesaAtual || "—"} para…`} onFechar={onFechar}>
       <LegendaMesas />
-      <div className="grid max-h-[50dvh] grid-cols-4 gap-2 overflow-y-auto sm:grid-cols-5">
+      <div className="grid max-h-[50dvh] grid-cols-4 gap-1.5 overflow-y-auto sm:grid-cols-6">
         {opcoes.map(({ n, ocupada, label }) => {
           const meta = ocupada ? MESA_STATUS_META.ocupada : MESA_STATUS_META.livre;
           const on = destino === label;
@@ -324,14 +322,15 @@ export function ModalTransferirMesa({ mesaAtual, mesas = [], mesasOcupadas = [],
               key={n}
               type="button"
               onClick={() => setDestino(label)}
-              className={`min-h-14 rounded-xl border px-1 text-xs font-semibold transition ${
+              title={ocupada ? "Ocupada" : "Disponível"}
+              aria-label={`Mesa ${String(n).padStart(2, "0")} — ${ocupada ? "ocupada" : "disponível"}`}
+              className={`min-h-11 rounded-lg border px-1 text-[13px] font-semibold transition ${
                 on
                   ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)] text-[var(--pp-primary-text)] ring-2 ring-[var(--pp-primary)]/30"
                   : `${meta.border} ${meta.card} ${meta.texto}`
               }`}
             >
               {String(n).padStart(2, "0")}
-              <span className="mt-0.5 block text-[9px] font-bold opacity-90">{ocupada ? "Ocupada" : "Disponível"}</span>
             </button>
           );
         })}
@@ -339,15 +338,15 @@ export function ModalTransferirMesa({ mesaAtual, mesas = [], mesasOcupadas = [],
           <p className="col-span-full py-6 text-center text-sm text-[var(--pp-text-muted)]">Nenhuma mesa cadastrada para transferir.</p>
         )}
       </div>
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <button type="button" onClick={onFechar} className="min-h-11 rounded-2xl border border-[var(--pp-border)] bg-white text-sm font-semibold text-[var(--pp-text-body)]">
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <button type="button" onClick={onFechar} className="min-h-11 rounded-xl border border-[var(--pp-border)] bg-white text-sm font-semibold text-[var(--pp-text-body)]">
           Cancelar
         </button>
         <button
           type="button"
           disabled={!destino || processando}
           onClick={() => setConfirmar(true)}
-          className="btn-laranja min-h-11 rounded-2xl text-sm font-semibold text-[#012E46] disabled:opacity-60"
+          className="btn-laranja min-h-11 rounded-xl text-sm font-semibold text-[#012E46] disabled:opacity-60"
         >
           Transferir
         </button>
@@ -358,7 +357,7 @@ export function ModalTransferirMesa({ mesaAtual, mesas = [], mesasOcupadas = [],
 
 function LegendaMesas() {
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-3 text-[10px] font-bold">
+    <div className="mb-2 flex flex-wrap items-center gap-3 text-[11px] font-semibold">
       <span className="inline-flex items-center gap-1.5 text-[#1F7A3D]">
         <span className="h-2.5 w-2.5 rounded-full bg-[#2F9E52]" /> Disponível
       </span>
@@ -452,7 +451,7 @@ export function ModalSepararItens({
             type="button"
             disabled={processando}
             onClick={() => onConfirmar?.({ destino, itens: escolhidos })}
-            className="btn-laranja min-h-11 rounded-2xl text-sm font-semibold text-[#012E46] disabled:opacity-60"
+            className="btn-laranja min-h-11 rounded-xl text-sm font-semibold text-[#012E46] disabled:opacity-60"
           >
             {processando ? "Separando…" : "Confirmar"}
           </button>
@@ -524,7 +523,7 @@ export function ModalSepararItens({
           type="button"
           disabled={processando}
           onClick={tentarAvancar}
-          className="btn-laranja min-h-11 rounded-2xl text-sm font-semibold text-[#012E46] disabled:opacity-60"
+          className="btn-laranja min-h-11 rounded-xl text-sm font-semibold text-[#012E46] disabled:opacity-60"
         >
           Separar ({escolhidos.length})
         </button>
@@ -597,7 +596,7 @@ export function ModalObservacoes({ mesa, obsItens = [], valorInicial = "", onSal
         <button type="button" onClick={onFechar} className="min-h-11 rounded-2xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]">
           Cancelar
         </button>
-        <button type="button" onClick={() => onSalvar?.(texto.trim())} className="btn-laranja min-h-11 rounded-2xl text-sm font-semibold text-[#012E46]">
+        <button type="button" onClick={() => onSalvar?.(texto.trim())} className="btn-laranja min-h-11 rounded-xl text-sm font-semibold text-[#012E46]">
           Salvar
         </button>
       </div>
