@@ -47,7 +47,7 @@ export default function CardapioAcompanharLink({ consultar = acompanharPorLink, 
       <div className="cx-corpo" style={{ maxWidth: 520, margin: "0 auto", padding: 16, display: "grid", gap: 12 }}>
         <header style={{ textAlign: "center", paddingTop: 8 }}>
           <p className="cx-cap">{d?.loja?.nome || "Acompanhar pedido"}</p>
-          {d && <h1 className="cx-display" style={{ fontSize: 22, margin: "4px 0 0" }}>Pedido #{d.numero || String(d.pedidoId).replace(/\D/g, "").slice(-4)}</h1>}
+          {d && <h1 className="cx-display" style={{ fontSize: 22, margin: "4px 0 0" }}>Pedido {numeroPedido({ numero: d.numero, id: d.pedidoId })}</h1>}
         </header>
 
         {erro && <section className="cx-card" role="alert"><p style={{ margin: 0, fontWeight: 600 }}>{erro}</p></section>}

@@ -100,7 +100,7 @@ export default function OrderCard({
         <h4 className="text-base font-bold leading-tight text-[var(--pp-text)]">
           Pedido #{numeroPedido[o.id] ?? "—"} <span className="font-semibold text-[var(--pp-text-body)]">· {tableBase || o.table}</span>
         </h4>
-        <p className="mt-0.5 text-[11px] tracking-wide text-[var(--pp-text-muted)]">{o.id}{tableSub ? ` · ${tableSub}` : ""}</p>
+        {tableSub && <p className="mt-0.5 text-[11px] tracking-wide text-[var(--pp-text-muted)]">{tableSub}</p>}
       </div>
 
       <div className="mt-3 flex flex-col gap-1.5 pl-2">

@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { ArrowLeftRight, Ban, Bike, Combine, HandCoins, Pencil, Receipt, Scale, Search, UserRound } from "lucide-react";
 import { mascaraTelefone } from "../../lib/masks";
+import { numeroPedido } from "../../lib/numeroPedido";
 import { formatCurrency, itemPorPeso, rotuloQuantidade, tempoAbertoISO } from "./pdvHelpers";
 import { ControlesItem } from "./PdvModais";
 
@@ -68,6 +69,7 @@ export default function PdvVendaCentro({
     }));
     return {
       orderId: o.id,
+      numero: numeroPedido(o),
       comanda: o.command || "—",
       mesa: o.table || conta.mesa || "Delivery",
       cliente: o.customer || conta.cliente || "Cliente",
@@ -234,7 +236,7 @@ export default function PdvVendaCentro({
                 {agrupar && (
                   <tr key={`${g.orderId}-cab`} className="bg-[var(--pp-bg)]">
                     <td colSpan={5} className="px-3 py-1 text-[10px] font-semibold text-[var(--pp-text)]">
-                      #{g.comanda} · Pedido {g.orderId}
+                      {g.comanda} · Pedido {g.numero}
                       {g.cliente ? <span className="ml-1 font-semibold text-[var(--pp-text-muted)]">· {g.cliente}</span> : null}
                       <span className="float-right tabular-nums">{formatCurrency(g.subtotal)}</span>
                     </td>

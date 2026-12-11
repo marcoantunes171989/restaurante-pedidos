@@ -3,6 +3,7 @@ import {
   ChevronDown, X, DoorClosed, DoorOpen, Wallet, CheckCircle2, TrendingUp, Ticket,
   ChefHat, Flame, PackageCheck, PieChart, Hourglass, Bike, UtensilsCrossed, Percent,
 } from "lucide-react";
+import { numeroPedido } from "../../lib/numeroPedido";
 import { ehPedidoExterno, formatCurrency } from "./pdvHelpers";
 import { resumoDosPedidos } from "../../lib/parametrosCaixa";
 
@@ -239,7 +240,7 @@ function ModalResumoTurno({
                           <p className="truncate text-sm font-black text-[var(--pp-text)]">{o.table || o.command}</p>
                         </div>
                         <p className="truncate text-xs font-semibold text-[var(--pp-text-muted)]">
-                          {o.customer || "Cliente"} · #{o.command || o.id}
+                          {o.customer || "Cliente"} · {numeroPedido(o)}
                           {o.pagamentoForma ? ` · ${o.pagamentoForma}` : ""}
                         </p>
                       </div>

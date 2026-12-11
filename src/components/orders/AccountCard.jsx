@@ -82,7 +82,6 @@ export default function AccountCard({
           </h4>
         </div>
         <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">{subtitulo}</p>
-        <p className="mt-0.5 text-[11px] tracking-wide text-[var(--pp-text-muted)]">{o.id}</p>
         {telMascarado(o.clienteTelefone) && (
           <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[var(--pp-text-body)]">
             <Phone aria-hidden="true" size={11} /> {telMascarado(o.clienteTelefone)}

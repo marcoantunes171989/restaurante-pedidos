@@ -1,14 +1,43 @@
 // ════════════════════════════════════════════════════════════
-//  Número do pedido para exibir (migration 247).
-//  Pedido novo: "#27" (número curto da loja, recomeça a cada dia).
-//  Pedido antigo (sem número curto): o id de sempre (PED-…).
-//  Aceita o pedido do app (numero) ou a linha do banco (numero).
+//  Número do pedido para exibir — REGRA ÚNICA de todas as telas.
+//  • Pedido novo: "#27" = número da LOJA, sequencial, recomeça a cada dia
+//    (migration 247; atribuído no banco com trava, sem repetir nem pular).
+//  • Pedido antigo (sem número): "#" + 4 últimos dígitos do id (curto e
+//    estável em qualquer tela/aparelho; nunca mostra o PED- inteiro).
+//  • Telas que misturam dias (financeiro, cupons, notas): numeroPedidoDia →
+//    "#27 · 11/12", porque o #27 de hoje não é o #27 de ontem.
+//  Aceita o pedido do app (numero, numeroDia) ou a linha do banco (numero_dia).
 // ════════════════════════════════════════════════════════════
 
-export function numeroPedido(p) {
+/** Só o número a exibir (sem "#"): "27" — ou os 4 últimos dígitos do id nos pedidos antigos. */
+export function numeroPedidoDigitos(p) {
   const n = Number(p?.numero);
-  if (Number.isInteger(n) && n > 0) return `#${n}`;
-  return String(p?.id ?? "");
+  if (Number.isInteger(n) && n > 0) return String(n);
+  return String(p?.id ?? "").replace(/\D/g, "").slice(-4);
+}
+
+export function numeroPedido(p) {
+  const d = numeroPedidoDigitos(p);
+  return d ? `#${d}` : "";
+}
+
+/** "11/12": dia a que o número pertence (numero_dia; senão a data de criação). */
+export function diaDoPedido(p) {
+  const bruto = p?.numeroDia ?? p?.numero_dia ?? p?.createdAtISO ?? p?.criado_em ?? null;
+  if (!bruto) return "";
+  const s = String(bruto);
+  const puro = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); // data pura (numero_dia): sem fuso
+  if (puro) return `${puro[3]}/${puro[2]}`;
+  const d = new Date(s);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+}
+
+/** "#27 · 11/12": para listas e relatórios que atravessam vários dias. */
+export function numeroPedidoDia(p) {
+  const n = numeroPedido(p);
+  const dia = diaDoPedido(p);
+  return n && dia ? `${n} · ${dia}` : n;
 }
 
 /** Texto de busca: acha o pedido por "#27", "27" ou pelo PED-. */

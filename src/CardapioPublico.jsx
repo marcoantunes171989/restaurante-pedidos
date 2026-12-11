@@ -15,6 +15,7 @@ import { pontosPor, reaisDosPontos } from "./lib/fidelidade";
 import { nomeLembrado, lembrarNome } from "./lib/nomeNoAparelho";
 import { CATEGORIA_TODOS, agruparProdutosPorCategoria, montarListaCategorias, escolherCategoriaAtiva, calcularDestinoScroll } from "./lib/cardapioCategorias";
 import SatisfactionSurvey from "./components/SatisfactionSurvey";
+import { numeroPedido, numeroPedidoDigitos } from "./lib/numeroPedido";
 import {
   formatCurrency, fallbackImage, isValidCommand,
   promocaoVigente, promoResumoDesconto, qrMesaEnabled, externalOrderingEnabled,
@@ -1538,7 +1539,7 @@ export default function CardapioPublico() {
                     {dia.pedidos.map((o) => (
                       <article key={o.id} className="cx-card cx-ck-bloco">
                         <div className="cx-row">
-                          <div><p className="cx-mp-num">#{String(o.id || "").replace(/\D/g, "").slice(-4)}</p>{o.createdAt && <p className="cx-ck-ajuda">Realizado às {o.createdAt}</p>}</div>
+                          <div><p className="cx-mp-num">{numeroPedido(o)}</p>{o.createdAt && <p className="cx-ck-ajuda">Realizado às {o.createdAt}</p>}</div>
                           <span className={`cx-mp-selo cx-mp-selo--${o.status}`}>{statusClienteLabel(o, modoEntregaPedido(o, true))}</span>
                         </div>
                         {o.items.map((it, idx) => (
@@ -1713,7 +1714,7 @@ export default function CardapioPublico() {
   const rotuloPedido = pedidoRecente ? statusClienteLabel(pedidoRecente, modoEntregaPedido(pedidoRecente, modoExterno)) : "";
   const textoPedido = !pedidoRecente ? ""
     : meusPedidos.length > 1 ? `${meusPedidos.length} pedidos · ${rotuloPedido}`
-    : `Pedido #${String(pedidoRecente.id || "").replace(/\D/g, "").slice(-4)} · ${rotuloPedido}`;
+    : `Pedido ${numeroPedido(pedidoRecente)} · ${rotuloPedido}`;
   const overlayAberto = !!(aba || detalhe || survey);
   const alturaAviso = aba ? "132px"
     : ehDesktop ? "24px"
@@ -2079,14 +2080,14 @@ export default function CardapioPublico() {
 
       {/* Pedido confirmado */}
       {aba === "confirmado" && pedidoConfirmado && (
-        <CardapioPedidoConfirmado pedido={{ ...pedidoConfirmado, hora: orders.find((o) => o.id === pedidoConfirmado.id)?.createdAt || "" }} onAcompanhar={() => setAba("conta")} onVoltar={() => setAba(null)} />
+        <CardapioPedidoConfirmado pedido={{ ...pedidoConfirmado, numero: (() => { const o = orders.find((x) => x.id === pedidoConfirmado.id); return o ? numeroPedidoDigitos(o) : pedidoConfirmado.numero; })(), hora: orders.find((o) => o.id === pedidoConfirmado.id)?.createdAt || "" }} onAcompanhar={() => setAba("conta")} onVoltar={() => setAba(null)} />
       )}
 
       {/* Confirmação do cancelamento pelo cliente */}
       {pedidoCancelar && (
         <CxDialogo titulo="Cancelar este pedido?" perigo rotuloCancelar="Manter pedido" rotuloConfirmar={cancelando ? "Cancelando…" : "Cancelar pedido"}
           onCancelar={() => { if (!cancelando) setPedidoCancelar(null); }} onConfirmar={confirmarCancelamento}>
-          O pedido <b>#{String(pedidoCancelar.id || "").replace(/\D/g, "").slice(-4)}</b> será cancelado. Isso não pode ser desfeito.
+          O pedido <b>{numeroPedido(pedidoCancelar)}</b> será cancelado. Isso não pode ser desfeito.
         </CxDialogo>
       )}
 

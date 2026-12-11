@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { numeroPedidoDigitos } from "../../lib/numeroPedido";
 import { formatCurrency } from "../../App";
 import { textoDoPercentual } from "../../lib/parametrosCaixa";
 import { useScrollLock } from "../../lib/scrollLock";
@@ -11,7 +12,7 @@ import {
 import "../../styles/cardapio-premium.css";
 import CardapioRastreioEntregador from "./CardapioRastreioEntregador.jsx";
 
-const numeroDoPedido = (o) => String(o.numero ?? o.id ?? "").replace(/\D/g, "").slice(-4);
+const numeroDoPedido = (o) => numeroPedidoDigitos(o);
 const hora = (iso) => { if (!iso) return ""; const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
 const totalDoPedido = (o) => (o.items || []).reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.quantity) || 0), 0);
 const ROTULO_MODO = { entrega: "Entrega", retirada: "Retirada", local: "No local", mesa: "Mesa" };

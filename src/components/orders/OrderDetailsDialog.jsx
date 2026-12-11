@@ -166,7 +166,7 @@ export default function OrderDetailsDialog({
             <Linha icone={User} label="Cliente" valor={o.customer} />
             <Linha icone={Clock} label="Horário" valor={[o.createdAt, haTxt?.(o)].filter(Boolean).join(" · ")} />
             {o.pagamentoForma && <Linha icone={CreditCard} label="Pagamento" valor={`${o.pagamentoForma}${o.pagamentoMomento ? ` · ${o.pagamentoMomento}` : ""}`} />}
-            <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Código: <span className="font-mono font-semibold text-[var(--pp-text-body)]">{o.id}</span></p>
+            <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Código interno: <span className="font-mono font-semibold text-[var(--pp-text-body)]">{o.id}</span></p>
           </div>
 
           <div ref={itensRef} className="mt-4 scroll-mt-4">

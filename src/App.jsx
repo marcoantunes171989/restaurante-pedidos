@@ -102,7 +102,7 @@ import {
 } from "./lib/lojaContextoStorage";
 import { statusAssinatura, getCurrentCompanyPlan, modulosDoPlano, MODULOS_LABEL, canAccessModule, getBlockedModuleMessage, bloqueioAcessoEmpresa, avisoPagamentoPendente } from "./lib/plans";
 import { usePreferenciasMenu } from "./lib/menuLateralPreferencias";
-import { numeroPedido, pedidoDoWhatsapp } from "./lib/numeroPedido";
+import { numeroPedido, numeroPedidoDia, numeroPedidoDigitos, pedidoDoWhatsapp } from "./lib/numeroPedido";
 import SeloWhatsapp from "./components/orders/SeloWhatsapp";
 import { SidebarTrilho } from "./components/admin/MenuLateral";
 import {
@@ -5585,7 +5585,7 @@ function TabletView({
         <ConfirmModal
           perigo={true}
           titulo="Cancelar este pedido?"
-          mensagem={`Deseja cancelar o pedido ${cancelandoPedido.id}? Isso só é possível enquanto o pedido está na fila ou em preparo.`}
+          mensagem={`Deseja cancelar o pedido ${numeroPedido(cancelandoPedido)}? Isso só é possível enquanto o pedido está na fila ou em preparo.`}
           confirmar="Sim, cancelar pedido"
           onConfirmar={() => { cancelarPedidoTablet(cancelandoPedido.id); setCancelandoPedido(null); }}
           onCancelar={() => setCancelandoPedido(null)}
@@ -8831,7 +8831,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
               <div className="space-y-3">
                 {vendaDetalhe.pedidos.map((p) => (
                   <div key={p.id} className="rounded-xl border border-[var(--pp-border)] p-3">
-                    <p className="mb-1.5 text-[12px] font-semibold text-[var(--pp-text-muted)]">{p.table || p.id}</p>
+                    <p className="mb-1.5 text-[12px] font-semibold text-[var(--pp-text-muted)]">{p.table || numeroPedidoDia(p)}</p>
                     <div className="space-y-1">
                       {(p.items || []).map((it, i) => (
                         <div key={i} className="flex items-center justify-between text-sm">
@@ -9048,7 +9048,7 @@ async function abrirPDFComanda(g, opts = {}) {
 
   const pedidos = g.pedidos.map((o, idx) => `
     <div class="ped">
-      <div class="ph"><b>${esc(o.id || `Pedido ${idx + 1}`)}</b><span>${fmtHoraComanda(o.createdAtISO)}</span></div>
+      <div class="ph"><b>${esc(numeroPedidoDia(o) || `Pedido ${idx + 1}`)}</b><span>${fmtHoraComanda(o.createdAtISO)}</span></div>
       ${o.items.map((it) => `<div class="it"><span><b>${it.quantity}×</b> ${esc(it.name)}${it.observation ? ` <i>— ${esc(it.observation)}</i>` : ""}</span><span>${formatCurrency((it.price || 0) * (it.quantity || 0))}</span></div>`).join("")}
     </div>`).join("");
   j.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Comanda ${esc(g.comanda || g.mesa || "")}</title>
@@ -9574,7 +9574,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                     {g.pedidos.map((o, idx) => (
                       <div key={o.id || idx} className="rounded-xl border border-[var(--pp-border)] p-3">
                         <div className="mb-2 flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-dash-navy">{o.id || `Pedido ${idx + 1}`}</span>
+                          <span className="text-xs font-bold text-dash-navy">{numeroPedidoDia(o) || `Pedido ${idx + 1}`}</span>
                           <span className="text-xs text-[var(--pp-text-muted)]">{fmtHoraComanda(o.createdAtISO)}</span>
                         </div>
                         <ul className="space-y-1">
@@ -12031,7 +12031,7 @@ function ClientePerfilPainel({ cliente, onFechar, onWhatsApp, onCopiarTelefone, 
                     return (
                       <div key={i} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-xs">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="min-w-0 truncate font-semibold text-[var(--pp-text)]" title={p.quando ? p.quando.toLocaleString("pt-BR") : ""}>{p.quando ? p.quando.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"} · Cupom {p.id}</span>
+                          <span className="min-w-0 truncate font-semibold text-[var(--pp-text)]" title={p.quando ? p.quando.toLocaleString("pt-BR") : ""}>{p.quando ? p.quando.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"} · Cupom {numeroPedidoDia(p)}</span>
                           <span className="shrink-0 font-bold text-[var(--pp-text)]">{formatCurrency(p.valor)}</span>
                         </div>
                         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--pp-text-muted)]">
@@ -12127,8 +12127,8 @@ function ModalVisualizarCupom({ pedido, lojaInfo, custoPorNome, anomalias = [], 
   ].filter(Boolean);
   const rotulo = "mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
   return (
-    <PainelDetalhe aberto={!!pedido} colunas={2} ariaLabel={`Cupom ${pedido.id}`} onFechar={onFechar}
-      titulo={`Cupom ${pedido.id}`}
+    <PainelDetalhe aberto={!!pedido} colunas={2} ariaLabel={`Cupom ${numeroPedidoDia(pedido)}`} onFechar={onFechar}
+      titulo={`Cupom ${numeroPedidoDia(pedido)}`}
       subtitulo={`${lojaInfo?.nome || "Restaurante"} · ${pedido.createdAtISO ? new Date(pedido.createdAtISO).toLocaleString("pt-BR") : pedido.createdAt}`}
       rodape={<div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
         <BotaoAcao icone={Printer} onClick={onReimprimir}>Imprimir</BotaoAcao>
@@ -12495,7 +12495,7 @@ function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, c
   const baseVisivel = mostrarArquivados ? pagos : pagos.filter((o) => !arquivados.has(o.id));
   const filtrados = baseVisivel.filter((o) => {
     if (buscaLower) {
-      const alvo = `${o.id} ${o.command || ""} ${o.customer || ""} ${(o.items || []).map((it) => it.name).join(" ")}`.toLowerCase();
+      const alvo = `${o.id} ${numeroPedido(o)} ${o.command || ""} ${o.customer || ""} ${(o.items || []).map((it) => it.name).join(" ")}`.toLowerCase();
       if (!alvo.includes(buscaLower)) return false;
     }
     if (fCliente.trim() && !(o.customer || "").toLowerCase().includes(fCliente.trim().toLowerCase())) return false;
@@ -12570,7 +12570,7 @@ function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, c
       <p class="c">CUPOM NÃO FISCAL</p>
       <p class="c sm mut">Documento sem valor fiscal</p>
       <div class="hr2"></div>
-      <p>Cupom: ${o.id}</p>
+      <p>Cupom: ${numeroPedidoDia(o)}</p>
       <p>Data: ${dataStr}</p>
       <p>${o.table || ""} &nbsp;•&nbsp; Comanda: ${o.command || ""}</p>
       ${o.customer ? `<p>Cliente: ${o.customer}</p>` : ""}
@@ -12583,7 +12583,7 @@ function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, c
       <div class="row b big"><span>TOTAL</span><span>${formatCurrency(totalComTaxa(o))}</span></div>
       <div class="hr2"></div>
       <p class="c">Obrigado pela preferência!</p>`;
-    abrirImpressaoTermica(`Cupom ${o.id}`, corpo);
+    abrirImpressaoTermica(`Cupom ${numeroPedidoDia(o)}`, corpo);
   }
   function reimprimirSelecionados() {
     if (selecionados.size === 0) return;
@@ -12596,7 +12596,7 @@ function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, c
     const ids = Array.from(selecionados);
     const itens = ids.map((id) => pagos.find((o) => o.id === id)).filter(Boolean);
     if (itens.length === 0) return;
-    const texto = `Resumo de ${itens.length} cupom(ns):\n` + itens.map((o) => `Cupom ${o.id} — ${formatCurrency(totalComTaxa(o))}`).join("\n");
+    const texto = `Resumo de ${itens.length} cupom(ns):\n` + itens.map((o) => `Cupom ${numeroPedidoDia(o)} — ${formatCurrency(totalComTaxa(o))}`).join("\n");
     const fone = prompt("Telefone do destinatário (com DDD, ex.: 11999998888):");
     if (!fone) return;
     const num = fone.replace(/\D/g, "");
@@ -12608,7 +12608,7 @@ function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, c
   function enviarCupomEmail(lista) {
     if (!lista || lista.length === 0) return;
     const assunto = `Resumo de ${lista.length} cupom(ns) — ${lojaInfo?.nome || "Restaurante"}`;
-    const corpo = lista.map((o) => `Cupom ${o.id} — ${o.table || "Balcão"} — ${formatCurrency(totalComTaxa(o))}`).join("\n");
+    const corpo = lista.map((o) => `Cupom ${numeroPedidoDia(o)} — ${o.table || "Balcão"} — ${formatCurrency(totalComTaxa(o))}`).join("\n");
     window.open(`mailto:?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo)}`, "_blank");
     lista.forEach((o) => registrarAcao(o.id, "enviado"));
   }
@@ -12627,7 +12627,7 @@ function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, c
   // "⋯" de um único cupom chama exportarCupomPDF([o]) diretamente.
   function exportarCupomPDF(lista = ordenados) {
     const empresa = lojaInfo?.nome || "Restaurante";
-    const linhas = lista.map((o) => `<tr><td>${o.id}</td><td>${o.table || "—"}</td><td>${o.command || "—"}</td><td>${o.customer || "—"}</td><td>${o.createdAtISO ? new Date(o.createdAtISO).toLocaleString("pt-BR") : o.createdAt}</td><td>${statusMap[o.status]?.label || o.status}</td><td class="r">${formatCurrency(totalComTaxa(o))}</td></tr>`).join("");
+    const linhas = lista.map((o) => `<tr><td>${numeroPedidoDia(o)}</td><td>${o.table || "—"}</td><td>${o.command || "—"}</td><td>${o.customer || "—"}</td><td>${o.createdAtISO ? new Date(o.createdAtISO).toLocaleString("pt-BR") : o.createdAt}</td><td>${statusMap[o.status]?.label || o.status}</td><td class="r">${formatCurrency(totalComTaxa(o))}</td></tr>`).join("");
     const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Cupons — ${empresa}</title>
     <style>
       @page { size: A4; margin: 14mm; }
@@ -12666,10 +12666,10 @@ function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, c
         <Indicador rotulo="Cupons pagos" valor={pagos.length.toLocaleString("pt-BR")} icone={Receipt}
           detalhe={itensPorCupom == null ? null : `${itensPorCupom.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} item(ns) por cupom`} />
         <Indicador rotulo="Cupom mediano" valor={pagos.length ? formatCurrency(mediana(valores)) : "—"} icone={Wallet} detalhe="Metade vendeu até este valor" />
-        <Indicador rotulo="Maior venda" valor={maiorCupom ? formatCurrency(totalComTaxa(maiorCupom)) : "—"} icone={TrendingUp} detalhe={maiorCupom ? `Cupom ${maiorCupom.id}` : null} />
-        <Indicador rotulo="Menor venda" valor={menorCupom ? formatCurrency(totalComTaxa(menorCupom)) : "—"} icone={Tag} detalhe={menorCupom ? `Cupom ${menorCupom.id}` : null} />
+        <Indicador rotulo="Maior venda" valor={maiorCupom ? formatCurrency(totalComTaxa(maiorCupom)) : "—"} icone={TrendingUp} detalhe={maiorCupom ? `Cupom ${numeroPedidoDia(maiorCupom)}` : null} />
+        <Indicador rotulo="Menor venda" valor={menorCupom ? formatCurrency(totalComTaxa(menorCupom)) : "—"} icone={Tag} detalhe={menorCupom ? `Cupom ${numeroPedidoDia(menorCupom)}` : null} />
         <Indicador rotulo="Maior lucro estimado" valor={maiorLucro ? formatCurrency(margemPedido(maiorLucro)) : "—"} icone={Star}
-          detalhe={maiorLucro ? `Cupom ${maiorLucro.id} · preço − custo` : "Cadastre o custo dos produtos"} />
+          detalhe={maiorLucro ? `Cupom ${numeroPedidoDia(maiorLucro)} · preço − custo` : "Cadastre o custo dos produtos"} />
         <Indicador rotulo="Cancelados" valor={cancelados.length.toLocaleString("pt-BR")} icone={XCircle} alerta={cancelados.length > 0}
           detalhe={cancelados.length ? `${formatCurrency(cancelados.reduce((s, o) => s + totalComTaxa(o), 0))} não vendidos` : "Nenhum no período"} />
       </GradeIndicadores>
@@ -12805,7 +12805,7 @@ function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, c
                 <input type="checkbox" className="mt-1.5" checked={selecionados.has(o.id)} onChange={() => alternar(setSelecionados, o.id)} />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-lg border border-[#012E46]/25 bg-[#012E46]/10 px-2.5 py-1 font-mono text-xs font-black text-[#012E46]">Cupom {o.id}</span>
+                    <span className="rounded-lg border border-[#012E46]/25 bg-[#012E46]/10 px-2.5 py-1 font-mono text-xs font-black text-[#012E46]">Cupom {numeroPedidoDia(o)}</span>
                     <span className="rounded-lg bg-[rgba(1,46,70,0.06)] px-2.5 py-1 text-xs font-bold text-[var(--pp-text)]">{o.table || "Balcão"}</span>
                     {o.command && <span className="rounded-lg bg-[rgba(1,46,70,0.06)] px-2.5 py-1 font-mono text-xs font-bold text-[var(--pp-text-muted)]">{o.command}</span>}
                     <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-black ${statusMap[o.status]?.chip}`}>{statusMap[o.status]?.label}</span>
@@ -12854,7 +12854,7 @@ function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, c
                         {
                           icone: <Archive className="h-4 w-4" />, label: arquivados.has(o.id) ? "Desarquivar" : "Arquivar", perigo: !arquivados.has(o.id),
                           onClick: () => {
-                            if (!arquivados.has(o.id) && !window.confirm(`Arquivar o cupom ${o.id}? Ele deixa de aparecer na listagem (nesta sessão), a menos que "Mostrar arquivados" esteja marcado.`)) return;
+                            if (!arquivados.has(o.id) && !window.confirm(`Arquivar o cupom ${numeroPedidoDia(o)}? Ele deixa de aparecer na listagem (nesta sessão), a menos que "Mostrar arquivados" esteja marcado.`)) return;
                             alternar(setArquivados, o.id);
                           },
                         },
@@ -12962,7 +12962,7 @@ function CupomNaoFiscalModal({ pedido, lojaInfo, onFechar, onAcao = () => {} }) 
   const texto = (() => {
     let t = `*${empresa.toUpperCase()} — CUPOM NÃO FISCAL*\n`;
     t += "Documento sem valor fiscal\n";
-    t += `Cupom: ${pedido.id}\n`;
+    t += `Cupom: ${numeroPedidoDia(pedido)}\n`;
     t += `Data: ${dataStr}\n`;
     t += `${pedido.table} • Comanda ${pedido.command}\n`;
     if (pedido.customer) t += `Cliente: ${pedido.customer}\n`;
@@ -13000,7 +13000,7 @@ function CupomNaoFiscalModal({ pedido, lojaInfo, onFechar, onAcao = () => {} }) 
       <p class="c">CUPOM NÃO FISCAL</p>
       <p class="c sm mut">Documento sem valor fiscal</p>
       <div class="hr2"></div>
-      <p>Cupom: ${pedido.id}</p>
+      <p>Cupom: ${numeroPedidoDia(pedido)}</p>
       <p>Data: ${dataStr}</p>
       <p>${pedido.table} &nbsp;•&nbsp; Comanda: ${pedido.command}</p>
       ${pedido.customer ? `<p>Cliente: ${pedido.customer}</p>` : ""}
@@ -13014,7 +13014,7 @@ function CupomNaoFiscalModal({ pedido, lojaInfo, onFechar, onAcao = () => {} }) 
       <div class="hr2"></div>
       <p class="c">Obrigado pela preferencia!</p>
       <p class="c sm">Emitido em ${new Date().toLocaleString("pt-BR")}</p>`;
-    abrirImpressaoTermica(`Cupom ${pedido.id}`, corpo);
+    abrirImpressaoTermica(`Cupom ${numeroPedidoDia(pedido)}`, corpo);
   }
 
   // ── Impressão A4 — layout comercial elegante ──────────────────
@@ -13029,7 +13029,7 @@ function CupomNaoFiscalModal({ pedido, lojaInfo, onFechar, onAcao = () => {} }) 
       </tr>`;
     }).join("");
     const inicial = (empresa || "R").charAt(0).toUpperCase();
-    const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Cupom ${pedido.id}</title>
+    const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Cupom ${numeroPedidoDia(pedido)}</title>
 <style>
   @page { size: A4; margin: 14mm; }
   *{margin:0;padding:0;box-sizing:border-box}
@@ -13070,7 +13070,7 @@ function CupomNaoFiscalModal({ pedido, lojaInfo, onFechar, onAcao = () => {} }) 
       <span class="pill">Não fiscal</span>
     </div>
     <div class="info">
-      <div class="card"><div class="l">Cupom</div><div class="v">${pedido.id}</div></div>
+      <div class="card"><div class="l">Cupom</div><div class="v">${numeroPedidoDia(pedido)}</div></div>
       <div class="card"><div class="l">Data / Hora</div><div class="v">${dataStr}</div></div>
       <div class="card"><div class="l">${pedido.table || "Mesa"}</div><div class="v">Comanda ${pedido.command}</div></div>
       <div class="card"><div class="l">Cliente</div><div class="v">${pedido.customer || "—"}</div></div>
@@ -13101,7 +13101,7 @@ function CupomNaoFiscalModal({ pedido, lojaInfo, onFechar, onAcao = () => {} }) 
   function imprimirCupom() { formato === "a4" ? imprimirA4() : imprimir(); onAcao("imprimir"); }
 
   return (
-    <PainelDetalhe tamanho="md" ariaLabel="Cupom não fiscal" titulo="Cupom não fiscal" subtitulo={`${pedido.id} · ${empresa}`} onFechar={onFechar}
+    <PainelDetalhe tamanho="md" ariaLabel="Cupom não fiscal" titulo="Cupom não fiscal" subtitulo={`${numeroPedidoDia(pedido)} · ${empresa}`} onFechar={onFechar}
       rodape={
         <div className="space-y-3">
           <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
@@ -13125,7 +13125,7 @@ function CupomNaoFiscalModal({ pedido, lojaInfo, onFechar, onAcao = () => {} }) 
           <p className="text-center text-[11px]">CUPOM NÃO FISCAL</p>
           <p className="text-center text-[9px] text-slate-500">Documento sem valor fiscal</p>
           <div className="my-2 border-t border-dashed border-slate-400" />
-          <p className="text-[11px]">Cupom: {pedido.id}</p>
+          <p className="text-[11px]">Cupom: {numeroPedidoDia(pedido)}</p>
           <p className="text-[11px]">Data: {dataStr}</p>
           <p className="text-[11px]">{pedido.table} • Comanda: {pedido.command}</p>
           {pedido.customer && <p className="text-[11px]">Cliente: {pedido.customer}</p>}
@@ -13166,7 +13166,7 @@ function CuponsProdutoModal({ nome, cupons, lojaInfo, onFechar }) {
       const v = its.reduce((x, it) => x + it.price * it.quantity, 0);
       const dt = o.createdAtISO ? new Date(o.createdAtISO).toLocaleString("pt-BR") : o.createdAt;
       return `<tr class="${i % 2 ? "alt" : ""}">
-        <td class="cp"><span class="np">${o.id}</span><span class="dt">${o.table} · ${o.command}</span></td>
+        <td class="cp"><span class="np">${numeroPedidoDia(o)}</span><span class="dt">${o.table} · ${o.command}</span></td>
         <td>${o.customer || "—"}</td>
         <td class="dh">${dt}</td>
         <td class="qt">${q}</td>
@@ -13232,7 +13232,7 @@ function CuponsProdutoModal({ nome, cupons, lojaInfo, onFechar }) {
       const v = its.reduce((x, it) => x + it.price * it.quantity, 0);
       const dt = o.createdAtISO ? new Date(o.createdAtISO).toLocaleString("pt-BR") : o.createdAt;
       return `<div style="margin-bottom:5px">
-        <div class="b">${o.id}</div>
+        <div class="b">${numeroPedidoDia(o)}</div>
         <div class="sm mut">${o.table} • ${o.command}</div>
         <div class="sm mut">${o.customer || "-"} • ${dt}</div>
         <div class="row"><span>${q}x ${nome}</span><span>${formatCurrency(v)}</span></div>

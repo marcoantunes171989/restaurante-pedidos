@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { X, Receipt, RefreshCcw, Ban, Check, Star } from "lucide-react";
 import { formatCurrency, statusMap, STATUS_TABLET_LABEL } from "../../App";
 import { useFocusTrap } from "../../lib/useFocusTrap";
+import { numeroPedido } from "../../lib/numeroPedido";
 import { textoDoPercentual } from "../../lib/parametrosCaixa";
 
 function StatusBadge({ status }) {
@@ -103,7 +104,7 @@ export default function TabletOrderTrackingDrawer({
                 {pedidos.map((order) => (
                   <div key={order.id} className="px-4 py-3">
                     <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold uppercase tracking-widest text-[var(--client-text-muted)]">{order.id} • {order.createdAt}</span>
+                      <span className="text-xs font-semibold uppercase tracking-widest text-[var(--client-text-muted)]">{numeroPedido(order)} • {order.createdAt}</span>
                       <StatusBadge status={order.status} />
                     </div>
                     {order.items.map((item, idx) => (
@@ -134,7 +135,7 @@ export default function TabletOrderTrackingDrawer({
                 {currentTableCancelled.map((order) => (
                   <div key={order.id} className="px-4 py-3">
                     <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold uppercase tracking-widest text-[var(--client-text-muted)]">{order.id} • {order.command} • {order.createdAt}</span>
+                      <span className="text-xs font-semibold uppercase tracking-widest text-[var(--client-text-muted)]">{numeroPedido(order)} • {order.command} • {order.createdAt}</span>
                       <StatusBadge status="cancelled" />
                     </div>
                     {order.items.map((item, idx) => (

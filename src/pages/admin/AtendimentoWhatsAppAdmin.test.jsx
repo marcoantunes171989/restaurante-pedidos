@@ -73,7 +73,7 @@ describe("AtendimentoWhatsAppAdmin", () => {
     await act(async () => { botao("Maria Souza").click(); });
     expect(api.marcarLida).toHaveBeenCalledWith(9, 1);
     expect(container.textContent).toContain("Seu pedido está em preparo.");
-    expect(container.textContent).toContain("Pedido 55");
+    expect(container.textContent).toContain("Pedido #55");
     expect(container.textContent).toContain("Em preparo");
     await act(async () => { botao("⚡ Pix").click(); });
     const area = container.querySelector("textarea[aria-label='Mensagem']");

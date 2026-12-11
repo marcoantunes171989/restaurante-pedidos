@@ -1,16 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { numeroPedido, pedidoCombinaBusca, pedidoDoWhatsapp, seloOrigem } from "./numeroPedido";
+import { numeroPedido, numeroPedidoDigitos, numeroPedidoDia, diaDoPedido, pedidoCombinaBusca, pedidoDoWhatsapp, seloOrigem } from "./numeroPedido";
 import { canalDoPedido, CANAIS, porCanal } from "./relatorios/analiseVendas";
 import { rotuloPedido } from "../../supabase/functions/whatsapp-evolution/robo.js";
 import { montarFilasImpressaoPedido } from "./impressaoCozinha";
 
 describe("número curto do pedido", () => {
-  it("mostra #N quando há número curto e o PED- antigo quando não há", () => {
+  it("mostra #N quando há número curto e #+4 últimos dígitos quando é pedido antigo", () => {
     expect(numeroPedido({ id: "PED-392856282", numero: 27 })).toBe("#27");
-    expect(numeroPedido({ id: "PED-392856282", numero: null })).toBe("PED-392856282");
-    expect(numeroPedido({ id: "PED-1", numero: 0 })).toBe("PED-1");
+    expect(numeroPedido({ id: "PED-392856282", numero: null })).toBe("#6282");
+    expect(numeroPedido({ id: "PED-1", numero: 0 })).toBe("#1");
+    expect(numeroPedido({})).toBe("");
+    expect(numeroPedidoDigitos({ id: "PED-020792925", numero: 1 })).toBe("1");
     expect(rotuloPedido({ id: "PED-9", numero: 3 })).toBe("#3");
     expect(rotuloPedido({ id: "PED-9" })).toBe("PED-9");
+  });
+  it("nunca devolve o PED- inteiro nem a comanda", () => {
+    for (const p of [{ id: "PED-020792925", comanda: "EXT-992216" }, { id: "PED-020792925", numero: 1, comanda: "EXT-992216" }]) {
+      expect(numeroPedido(p)).not.toMatch(/PED|EXT/);
+      expect(numeroPedido(p).length).toBeLessThanOrEqual(5);
+    }
+  });
+  it("lista que atravessa dias mostra #N · dd/mm (numero_dia vence, sem fuso)", () => {
+    expect(numeroPedidoDia({ id: "PED-1", numero: 5, numeroDia: "2026-12-08" })).toBe("#5 · 08/12");
+    expect(numeroPedidoDia({ id: "PED-1", numero: 5, numero_dia: "2026-12-01", createdAtISO: "2026-12-02T01:00:00Z" })).toBe("#5 · 01/12");
+    expect(diaDoPedido({ createdAtISO: "nao-e-data" })).toBe("");
+    expect(numeroPedidoDia({ id: "PED-3", numero: 2 })).toBe("#2");
   });
   it("busca por #27, 27 ou pelo PED-", () => {
     const p = { id: "PED-392856282", numero: 27 };
