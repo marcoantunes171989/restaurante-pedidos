@@ -55,6 +55,14 @@ export function palavrasDoTipo(o) {
   return partes.join(" ");
 }
 
+/** Palavras da situação da entrega (despachado, em rota, confirmada com código). */
+export function palavrasDaEntrega(o) {
+  if (o?.entregueClienteEmISO) return "entrega confirmada codigo entregue ao cliente";
+  if (o?.saiuEntregaEmISO) return "despachado em rota na rua saiu para entrega";
+  if (o?.entregadorNome) return "despachado";
+  return "";
+}
+
 /** Palavras da situação do pagamento. */
 export function palavrasDoPagamento(o) {
   const pago = o?.paymentStatus === "paid";
@@ -81,7 +89,7 @@ export function indicePedido(o) {
     o.customer,
     tel, tel.slice(-4), o.clienteTelefone,
     o.table, comandaVisivel(o.command),
-    o.garcom, o.entregadorNome,
+    o.garcom, o.entregadorNome, palavrasDaEntrega(o),
     ...itens,
     o.observation, o.observacao,
     moeda(subtotalPedido(o)), moeda(totalPedido(o)),

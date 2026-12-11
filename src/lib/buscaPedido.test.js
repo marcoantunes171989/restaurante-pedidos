@@ -69,3 +69,20 @@ describe("busca completa de pedidos", () => {
     expect(indicePedido(null)).toBe("");
   });
 });
+
+describe("busca de entregas", () => {
+  const ROTA = { ...EXT, entregadorNome: "Carlos Lima", saiuEntregaEmISO: "2026-12-11T06:10:00Z", codigoEntrega: "4821" };
+  const CONFIRMADA = { ...ROTA, entregueClienteEmISO: "2026-12-11T06:40:00Z" };
+  it("acha pelo entregador e pela situação da entrega", () => {
+    expect(q(ROTA, "carlos")).toBe(true);
+    expect(q(ROTA, "em rota")).toBe(true);
+    expect(q(ROTA, "despachado")).toBe(true);
+    expect(q(ROTA, "confirmada")).toBe(false);
+    expect(q(CONFIRMADA, "entrega confirmada")).toBe(true);
+    expect(q(CONFIRMADA, "em rota")).toBe(false);
+    expect(q(EXT, "carlos")).toBe(false);
+  });
+  it("não indexa o código de entrega do cliente", () => {
+    expect(q(ROTA, "4821")).toBe(false);
+  });
+});

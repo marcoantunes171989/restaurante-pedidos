@@ -143,3 +143,5 @@ Quadro de cozinha do admin (`/admin/cozinha`) também tem o campo (busca junto c
 Atalhos (chips) abaixo do campo de busca de Pedidos, Cozinha, Bar e quadro da cozinha: Externo, Interno, WhatsApp, Pix, Cartão, Dinheiro, Pago, Em aberto. Cada chip liga/desliga a palavra na busca; vários chips = todos precisam casar.
 
 A busca de Pedidos, Cozinha, Bar e quadro da cozinha é lembrada ao trocar de tela (sessionStorage da aba, chave pp_busca:<tela>); fechar a aba esquece. O botão X limpa e esquece.
+
+Tela Entregadores (admin): campo de busca no "Em rota agora" e no "Desempenho por entregador" (vale para números, lista, gráficos e CSV). Também acha por entregador e situação da entrega (em rota, despachado, confirmada). O código de entrega do cliente nunca entra na busca.

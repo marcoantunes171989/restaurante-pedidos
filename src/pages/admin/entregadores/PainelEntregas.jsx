@@ -17,6 +17,9 @@ import { useEnvioGps } from "../../operacional/useEnvioGps.js";
 import { hora } from "../../../lib/relatorios/analiseEntregas.js";
 import { BotaoExpandir, LinhaEntrega, ProdutosAgrupados } from "./LinhasEntrega.jsx";
 import GraficosEntregadores from "./GraficosEntregadores.jsx";
+import OrdersBusca from "../../../components/orders/OrdersBusca.jsx";
+import { pedidoCombinaBuscaCompleta } from "../../../lib/buscaPedido.js";
+import { useBuscaPersistida } from "../../../lib/useBuscaPersistida.js";
 
 const inteiro = (v) => Number(v || 0).toLocaleString("pt-BR");
 
@@ -65,12 +68,14 @@ function GrupoEmRota({ grupo, agora }) {
 
 export function EmRotaAgora({ orders = [] }) {
   const agora = useAgora();
-  const grupos = useMemo(() => entregasPorEntregador(entregasEmRota(orders, agora)), [orders, agora]);
+  const [busca, setBusca] = useBuscaPersistida("entregas-rota");
+  const grupos = useMemo(() => entregasPorEntregador(entregasEmRota(orders, agora).filter((o) => pedidoCombinaBuscaCompleta(o, busca))), [orders, agora, busca]);
   const total = grupos.reduce((s, g) => s + g.entregas.length, 0);
   return (
     <Cartao titulo="Em rota agora" descricao={total ? `${total} entrega(s) com ${grupos.length} entregador(es). Abra o (+) para ver os produtos.` : "Pedidos despachados que ainda não foram confirmados com o código."}>
+      <OrdersBusca valor={busca} onChange={setBusca} chips={false} placeholder="Buscar entrega por Pedido Nº, entregador, cliente, telefone, item…" />
       {grupos.length === 0
-        ? <Vazio titulo="Nenhuma entrega na rua agora." dica="Quando o caixa despachar um pedido, ele aparece aqui até o entregador confirmar." compactoAltura />
+        ? <Vazio titulo={busca.trim() ? "Nenhuma entrega na rua com essa busca." : "Nenhuma entrega na rua agora."} dica="Quando o caixa despachar um pedido, ele aparece aqui até o entregador confirmar." compactoAltura />
         : <ul className="grid gap-2 lg:grid-cols-2" aria-label="Entregadores com entregas na rua">{grupos.map((g) => <GrupoEmRota key={g.chave} grupo={g} agora={agora} />)}</ul>}
     </Cartao>
   );
@@ -133,11 +138,15 @@ export function DesempenhoEntregadores({ orders = [] }) {
   const [periodo, setPeriodo] = useState("7");
   const [ini, setIni] = useState("");
   const [fim, setFim] = useState("");
-  const atuais = useMemo(() => (periodo === "tudo" ? orders.filter((o) => o.saiuEntregaEmISO && o.status !== "cancelled") : entregasNoIntervalo(orders, intervaloPeriodo(periodo, ini, fim))), [orders, periodo, ini, fim]);
-  const anteriores = useMemo(() => {
+  const [busca, setBusca] = useBuscaPersistida("entregas-desempenho");
+  const atuaisBase = useMemo(() => (periodo === "tudo" ? orders.filter((o) => o.saiuEntregaEmISO && o.status !== "cancelled") : entregasNoIntervalo(orders, intervaloPeriodo(periodo, ini, fim))), [orders, periodo, ini, fim]);
+  const anterioresBase = useMemo(() => {
     const intervalo = intervaloAnterior(periodo, ini, fim);
     return intervalo ? entregasNoIntervalo(orders, intervalo) : null;
   }, [orders, periodo, ini, fim]);
+  // A busca vale para os números, a lista por entregador, os gráficos e o CSV (e para o período anterior, na comparação).
+  const atuais = useMemo(() => atuaisBase.filter((o) => pedidoCombinaBuscaCompleta(o, busca)), [atuaisBase, busca]);
+  const anteriores = useMemo(() => (anterioresBase ? anterioresBase.filter((o) => pedidoCombinaBuscaCompleta(o, busca)) : null), [anterioresBase, busca]);
   const temAnterior = !!anteriores && anteriores.length > 0;
   const r = useMemo(() => resumoEntregas(atuais), [atuais]);
   const ra = useMemo(() => (temAnterior ? resumoEntregas(anteriores) : null), [anteriores, temAnterior]);
@@ -159,6 +168,7 @@ export function DesempenhoEntregadores({ orders = [] }) {
     <Cartao titulo="Desempenho por entregador" descricao={`${rotuloPeriodoSelecionado(periodo, ini, fim)} · pela hora em que o pedido saiu. Rota e total contam só as entregas confirmadas com o código.`}
       acao={<div className="w-full sm:w-auto"><FiltroPeriodo valor={periodo} onMudar={setPeriodo} ini={ini} fim={fim} onIni={setIni} onFim={setFim} /></div>}>
       <div className="space-y-3">
+        <OrdersBusca valor={busca} onChange={setBusca} className="" chips={false} placeholder="Buscar entregas por Pedido Nº, entregador, cliente, pix, externo, item…" />
         <GradeIndicadores colunas={4}>
           <Indicador rotulo="Entregas" valor={inteiro(r.entregas)} icone={Bike} variacao={delta("entregas")} comparadoA={comparadoA}
             detalhe={`${inteiro(r.confirmadas)} confirmadas${pctConfirmadas != null ? ` (${pctConfirmadas}%)` : ""}${r.semConfirmar ? ` · ${inteiro(r.semConfirmar)} sem código` : ""}`} />
