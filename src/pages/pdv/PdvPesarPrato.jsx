@@ -248,17 +248,19 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
   const rotulo = "mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
   const botaoSim = "h-9 rounded-lg border border-[var(--pp-border)] bg-white px-2 text-[11px] font-semibold text-[var(--pp-text-body)]";
 
+  // Peso e valor lado a lado; o nome do produto já está em "Lançar em" (não repete aqui).
   const blocoPrato = (prato) => (
     <>
-      <p className="text-[12px] font-semibold text-[var(--pp-text-muted)]">{produto?.name}</p>
-      <p className="mt-1 text-4xl font-semibold tabular-nums text-[var(--pp-text)]" data-testid="peso-liquido">{formatarKg(prato.pesoLiquidoKg)}</p>
-      <p className="mt-1 text-[12px] tabular-nums text-[var(--pp-text-muted)]">
+      <div className="flex items-end justify-between gap-3 text-left">
+        <p className="text-3xl font-semibold tabular-nums text-[var(--pp-text)]" data-testid="peso-liquido">{formatarKg(prato.pesoLiquidoKg)}</p>
+        <p className="text-xl font-semibold tabular-nums text-[var(--pp-laranja)]" data-testid="valor-prato">{formatCurrency(prato.total)}</p>
+      </div>
+      <p className="mt-1 text-left text-[11px] tabular-nums text-[var(--pp-text-muted)]">
         Balança {formatarKg(prato.pesoBrutoKg)} − prato {formatarKg(prato.taraKg)} · {formatCurrency(prato.precoKg)}/kg
       </p>
-      <p className="mt-2 text-2xl font-semibold tabular-nums text-[var(--pp-laranja)]" data-testid="valor-prato">{formatCurrency(prato.total)}</p>
     </>
   );
-  const aviso = (texto, cor = "text-[var(--pp-text-muted)]") => <p className={`py-6 text-base font-semibold ${cor}`}>{texto}</p>;
+  const aviso = (texto, cor = "text-[var(--pp-text-muted)]") => <p className={`py-4 text-center text-base font-semibold ${cor}`}>{texto}</p>;
 
   function resultadoAutomatico() {
     if (erroConexao) return <p className="py-5 text-[14px] font-semibold text-[var(--pp-danger)]" role="alert">{erroConexao}</p>;
@@ -266,7 +268,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
       return <>{st.prato && blocoPrato(st.prato)}<p className="mt-2 text-[13px] font-semibold text-[var(--pp-danger)]" role="alert">Não foi possível lançar na comanda. Confira e aperte Enter para tentar de novo.</p></>;
     }
     switch (st.fase) {
-      case "aguardando": return <>{aviso("Coloque o prato na balança")}<p className="-mt-4 text-[12px] text-[var(--pp-text-muted)]">Quando o peso parar, o prato entra na comanda sozinho.</p></>;
+      case "aguardando": return <>{aviso("Coloque o prato na balança")}<p className="-mt-2 pb-1 text-center text-[12px] text-[var(--pp-text-muted)]">Quando o peso parar, o prato entra na comanda sozinho.</p></>;
       case "balancando": return aviso("Prato balançando — esperando o peso parar…");
       case "erro": return <p className="py-5 text-[14px] font-semibold text-[var(--pp-danger)]" role="alert">{MOTIVOS_PESO[st.motivo] || MOTIVOS_PESO.INVALIDA}</p>;
       case "ja_estava":
@@ -293,7 +295,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
           <div className="flex min-w-0 items-center gap-2">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#012E46] text-white" aria-hidden="true" data-testid="icone-balanca"><Scale size={17} /></span>
             <h2 className="truncate text-base font-semibold text-[var(--pp-text)]">{tela === "config" ? "Configurar balança" : etapa === "produto" ? "Qual produto?" : "Pesar prato"}</h2>
-            <kbd className="rounded-md bg-[var(--pp-primary-text)] px-2 py-0.5 text-[11px] font-semibold text-white">Ctrl B</kbd>
+            <kbd className="hidden rounded-md bg-[var(--pp-primary-text)] px-2 py-0.5 text-[11px] font-semibold text-white sm:inline">Ctrl B</kbd>
           </div>
           <button
             type="button"
@@ -306,7 +308,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-4">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">
           {!produtosPeso.length && !fixo && (
             <p className="mb-3 rounded-xl border border-[#F5DFA3] bg-[#FFFBEB] px-3 py-2 text-[12px] font-semibold text-[#012E46]">
               Nenhum produto está marcado como "Vendido por peso". No cadastro do produto (aba Preço), ligue "Vendido por peso".
@@ -361,7 +363,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
                   <button type="button" onClick={() => setEtapa("produto")} className="ml-2 text-[12px] font-semibold text-[var(--pp-primary-text)] underline">trocar</button>
                 )}
               </p>
-              <div className="mt-3 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-4 text-center" aria-live="polite" data-testid="resultado-pesagem">
+              <div className="mt-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3" aria-live="polite" data-testid="resultado-pesagem">
                 {auto ? resultadoAutomatico() : (<>
                   {leitura.estado === "lendo" && aviso(leitura.aviso || "Lendo a balança…")}
                   {leitura.estado === "parado" && aviso(leitura.aviso || "Coloque o prato na balança e aperte Enter.")}
@@ -448,24 +450,24 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
           )}
         </div>
 
-        <div className="flex gap-2 border-t border-[var(--pp-border)] px-4 py-3 sm:px-4">
+        <div className="flex gap-2 border-t border-[var(--pp-border)] px-4 py-2.5">
           {tela === "config" ? (
             <button type="button" onClick={soConfigurar ? onFechar : irParaPesagem} disabled={!config.ativa && !soConfigurar}
-              className="min-h-12 flex-1 rounded-xl bg-[#012E46] text-sm font-semibold text-white outline-none transition-opacity hover:opacity-95 focus-visible:ring-2 focus-visible:ring-[#012E46]/30 focus-visible:ring-offset-2 disabled:opacity-50" data-testid="ir-para-pesagem">
+              className="min-h-11 flex-1 rounded-xl bg-[#012E46] text-sm font-semibold text-white outline-none transition-opacity hover:opacity-95 focus-visible:ring-2 focus-visible:ring-[#012E46]/30 focus-visible:ring-offset-2 disabled:opacity-50" data-testid="ir-para-pesagem">
               {soConfigurar ? "Pronto" : config.ativa ? "Pronto, ir para a pesagem" : "Ligue a balança para continuar"}
             </button>
           ) : etapa === "produto" ? (
-            <button type="button" onClick={onFechar} className="min-h-12 flex-1 rounded-xl border-2 border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text)]">Cancelar (Esc)</button>
+            <button type="button" onClick={onFechar} className="min-h-11 flex-1 rounded-xl border-2 border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text)]">Cancelar (Esc)</button>
           ) : (
             <>
               <button type="button"
                 onClick={() => { if (auto) { setSt(estadoInicialPesagem()); setCiclo((c) => c + 1); } else pesar(); }}
                 disabled={(!auto && leitura.estado === "lendo") || !produto || envio === "lancando"}
-                className="min-h-12 flex-1 rounded-xl border-2 border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text)] disabled:opacity-40">
+                className="min-h-11 flex-1 rounded-xl border-2 border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text)] disabled:opacity-40">
                 {auto ? "Recomeçar" : "Pesar de novo"}
               </button>
               <button type="button" onClick={lancarAgora} disabled={!podeLancarAgora} data-testid="lancar-prato"
-                className="min-h-12 flex-[2] rounded-xl bg-[#012E46] text-sm font-semibold text-white outline-none transition-opacity hover:opacity-95 focus-visible:ring-2 focus-visible:ring-[#012E46]/30 focus-visible:ring-offset-2 disabled:opacity-50">
+                className="min-h-11 flex-[2] rounded-xl bg-[#012E46] text-sm font-semibold text-white outline-none transition-opacity hover:opacity-95 focus-visible:ring-2 focus-visible:ring-[#012E46]/30 focus-visible:ring-offset-2 disabled:opacity-50">
                 {envio === "lancando" || processando ? "Lançando…" : auto ? "Lançar agora (Enter)" : "Lançar na conta (Enter)"}
               </button>
             </>
