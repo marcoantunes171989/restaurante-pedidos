@@ -1,6 +1,6 @@
 # Número do pedido — resumo final, regra única e auditoria por tela
 
-Branch `feat/numero-pedido-sequencial` (worktree `pp-numero-pedido`). Tudo abaixo está em **HML** (branch `homologacao`, último commit `ac763b81`) e validado em tela. **Nada em PROD.**
+Branch `feat/numero-pedido-sequencial` (worktree `pp-numero-pedido`). Tudo abaixo está em **HML** (branch `homologacao`, último commit desta frente `281daa75`) e validado em tela. **Nada em PROD.**
 
 ## Resumo final (11/12/2026)
 
@@ -26,7 +26,7 @@ O banco já numerava certo (por loja e por dia, sem buracos/repetição); faltav
 **Validado no HML (navegador do Claude Code, 11/12):** busca completa (Pedidos, PDV, cupons, quadro da cozinha, Entregadores), chips e busca lembrada; cardápio externo (confirmação, consulta, "Consulta de pedidos"), cozinha, painel TV, PDV (cabeçalho e busca), relatório de cupons (lista, detalhe, busca), central de Pedidos (busca).
 **Achados corrigidos na validação:** PED- no cabeçalho do PDV; cartão da cozinha sobreposto; comanda quebrada no meio; índice de busca do PDV sem os pedidos; `#4` casando dígitos do id (e, na busca completa, `4` casando dígitos do id).
 **Não validado ao vivo (só testes):** tablet, impressões, cartões/lista/menu de Pedidos com comanda real, gestão de comandas.
-**Testes:** 6725 passando (vitest), build OK.
+**Testes:** 6732 passando (vitest), build OK.
 
 **Pendências / próximas sugestões:**
 - Trocar o agrupamento do PDV/baixa/despacho de `comanda` para `grupo_cliente` (passo arriscado, fora desta entrega).
