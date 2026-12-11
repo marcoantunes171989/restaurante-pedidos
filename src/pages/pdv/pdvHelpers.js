@@ -426,3 +426,11 @@ export function gerarCodigoBalcao(prefixoLoja) {
   const prefixo = String(prefixoLoja || "CMD").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5) || "CMD";
   return `${prefixo}-${String(Date.now()).slice(-6)}`;
 }
+
+/** Rótulo do(s) pedido(s) da conta para os cabeçalhos dos modais: "Pedido Nº 5" ou "2 pedidos" (nunca o código interno). */
+export function rotuloPedidosDaConta(pedidos = []) {
+  const lista = (pedidos || []).filter(Boolean);
+  if (!lista.length) return "";
+  if (lista.length > 1) return `${lista.length} pedidos`;
+  return rotuloNumeroPedido(lista[0]);
+}

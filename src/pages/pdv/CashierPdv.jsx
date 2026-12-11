@@ -78,6 +78,7 @@ import {
   situacaoMesaVisual,
   statusPedidosConta,
   textoBuscaConta,
+  rotuloPedidosDaConta,
 } from "./pdvHelpers";
 import { useChamadosMesaPdv } from "./useChamadosMesaPdv";
 import { detalhesCupomUi } from "./pdvCupomValidacao";
@@ -3312,7 +3313,7 @@ export default function CashierPdv({
       {ajusteModal === "desconto" && (
         <PdvDesconto
           mesa={contaSel?.mesa || "Balcão"}
-          pedidoRef={pedidosSel[0]?.id || ""}
+          pedidoRef={rotuloPedidosDaConta(pedidosSel)}
           itens={itensParaSeparar}
           subtotal={subtotalSel}
           taxaValor={taxaValorSel}
@@ -3331,7 +3332,7 @@ export default function CashierPdv({
       {ajusteModal === "acrescimo" && (
         <PdvAcrescimo
           mesa={contaSel?.mesa || "Balcão"}
-          pedidoRef={pedidosSel[0]?.id || ""}
+          pedidoRef={rotuloPedidosDaConta(pedidosSel)}
           itens={itensParaSeparar}
           pessoas={contaSel?.pessoas || 0}
           subtotal={subtotalSel}
@@ -3351,7 +3352,7 @@ export default function CashierPdv({
       {ajusteModal === "cupom" && (
         <PdvCupom
           mesa={contaSel?.mesa || "Balcão"}
-          pedidoRef={pedidosSel[0]?.id || ""}
+          pedidoRef={rotuloPedidosDaConta(pedidosSel)}
           statusUi={cupomStatusUi}
           totalSemCupom={totalSel}
           cupomAtual={cupomSel}

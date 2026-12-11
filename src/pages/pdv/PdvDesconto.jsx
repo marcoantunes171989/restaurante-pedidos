@@ -100,7 +100,7 @@ export default function PdvDesconto({
           </div>
           {(mesa || pedidoRef) && (
             <p className="pt-1 text-sm font-semibold text-[var(--pp-text-muted)]">
-              {[mesa, pedidoRef ? `Pedido #${pedidoRef}` : null].filter(Boolean).join(" · ")}
+              {[mesa, pedidoRef || null].filter(Boolean).join(" · ")}
             </p>
           )}
         </div>
