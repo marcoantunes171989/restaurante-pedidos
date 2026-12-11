@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Bike, ChevronRight, X } from "lucide-react";
 import { listarEntregadores, despacharPedido, mensagemDeErroEntrega, resumoDespacho } from "../../lib/entregadoresApi";
 import { numeroPedido } from "../../lib/numeroPedido";
-import { rotuloStatusPedido } from "./pdvHelpers";
+import { rotuloStatusPedido } from "./pdvHelpers";
+import OrdersBusca from "../../components/orders/OrdersBusca";
+import { pedidoCombinaBuscaCompleta } from "../../lib/buscaPedido";
 
 /** "2x Burger, 1x Coca" — resumo curto dos itens para reconhecer o pedido. */
 function resumoItens(pedido) {
@@ -28,6 +30,7 @@ export default function PdvDespachar({ pedido, pedidos, onFechar, onDespachado, 
   const [feitos, setFeitos] = useState({});
   const [lista, setLista] = useState(null);
   const [erro, setErro] = useState("");
+  const [busca, setBusca] = useState("");
   const [enviando, setEnviando] = useState(null);
 
   useEffect(() => {
@@ -90,9 +93,11 @@ export default function PdvDespachar({ pedido, pedidos, onFechar, onDespachado, 
         </div>
         {erro && <p role="alert" className="mb-2 text-[11px] font-semibold text-[#C81E4A]">{erro}</p>}
 
+        {!escolhido && listaPedidos.length >= 4 && <OrdersBusca valor={busca} onChange={setBusca} chips={false} className="mb-2" placeholder="Buscar pedido por Pedido Nº, cliente, item…" />}
+
         {!escolhido ? (
           <ul className="max-h-80 space-y-1.5 overflow-y-auto" data-testid="despacho-lista-pedidos">
-            {listaPedidos.map((p) => {
+            {listaPedidos.filter((p) => pedidoCombinaBuscaCompleta(p, busca)).map((p) => {
               const d = despachoDe(p);
               const st = rotuloStatusPedido(p.status);
               return (

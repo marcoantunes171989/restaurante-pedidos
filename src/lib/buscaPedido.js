@@ -127,3 +127,20 @@ export function pedidoCombinaBuscaCompleta(o, termo) {
   const pareceId = (p) => p.includes("ped") || /^\d{5,}$/.test(p);
   return palavras.every((p) => indice.includes(p) || (pareceId(p) && id.includes(p)));
 }
+
+/**
+ * Busca em telas de CLIENTE / PESQUISA / PERMANÊNCIA: o item tem textos próprios (nome, telefone, comentário…) e uma lista de pedidos.
+ * Número de pedido (Pedido Nº 4, #4, R5) → só pelo número em algum pedido do item.
+ * Outro texto → cada palavra precisa estar nos textos do item OU em algum pedido dele (nome da pessoa + pix, por exemplo).
+ */
+export function itemCombinaBusca(termo, textos = [], pedidos = []) {
+  const bruto = String(termo ?? "").trim();
+  if (!bruto) return true;
+  const lista = (pedidos || []).filter(Boolean);
+  if (ehBuscaPorNumero(bruto)) return lista.some((o) => pedidoCombinaBusca(o, bruto));
+  const proprio = normalizarBusca((textos || []).filter((t) => t !== null && t !== undefined && t !== "").join(" "));
+  const indices = lista.map((o) => ({ idx: indicePedido(o), id: String(o?.id ?? "").toLowerCase() }));
+  const palavras = normalizarBusca(bruto.replace(/r\$/gi, " ")).split(" ").filter(Boolean);
+  const pareceId = (p) => p.includes("ped") || /^\d{5,}$/.test(p);
+  return palavras.every((p) => proprio.includes(p) || indices.some((x) => x.idx.includes(p) || (pareceId(p) && x.id.includes(p))));
+}

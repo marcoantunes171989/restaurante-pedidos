@@ -102,8 +102,10 @@ import {
 } from "./lib/lojaContextoStorage";
 import { statusAssinatura, getCurrentCompanyPlan, modulosDoPlano, MODULOS_LABEL, canAccessModule, getBlockedModuleMessage, bloqueioAcessoEmpresa, avisoPagamentoPendente } from "./lib/plans";
 import { usePreferenciasMenu } from "./lib/menuLateralPreferencias";
-import { pedidoCombinaBuscaCompleta } from "./lib/buscaPedido";
+import { pedidoCombinaBuscaCompleta, itemCombinaBusca } from "./lib/buscaPedido";
 import OrdersBusca from "./components/orders/OrdersBusca";
+import PedidoRapido from "./components/admin/PedidoRapido";
+import { rotuloStatusPedido } from "./pages/pdv/pdvHelpers";
 import { useBuscaPersistida } from "./lib/useBuscaPersistida";
 import { pedidoCombinaBusca, numeroPedido, numeroPedidoDia, numeroPedidoDigitos, pedidoDoWhatsapp, rotuloNumeroPedido, rotuloNumeroPedidoDia, rotuloComanda, rotuloMesa, identificacaoPedido, comandaVisivel, rotuloComandaOuContato, numeroComCanal } from "./lib/numeroPedido";
 import SeloWhatsapp from "./components/orders/SeloWhatsapp";
@@ -8860,19 +8862,23 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
 
 // ── Command Palette (Ctrl/Cmd + K) — navegação rápida do admin ──
 // Aditivo: só navega pelas seções existentes (setAdminSection) e Sair.
-function CommandPalette({ open, onClose, sections = [], onNavigate, onSair }) {
+function CommandPalette({ open, onClose, sections = [], onNavigate, onSair, pedidos = [], onAbrirPedido }) {
   const [q, setQ] = useState("");
   const [idx, setIdx] = useState(0);
   const inputRef = useRef(null);
   const listRef = useRef(null);
   const base = [...sections, ...(onSair ? [{ id: "__sair", label: "Sair do sistema", grupo: "Ações", sair: true }] : [])];
   const query = q.trim();
-  const itens = filtrarBuscaTelas(base, query);
+  // Pedidos: acha por número, tipo, pagamento, cliente, telefone, item… (lib/buscaPedido) — até 6, os mais recentes primeiro.
+  const pedidoItens = query && pedidos.length ? pedidos.filter((o) => pedidoCombinaBuscaCompleta(o, query))
+    .sort((a, b) => new Date(b.createdAtISO || 0) - new Date(a.createdAtISO || 0)).slice(0, 6)
+    .map((o) => ({ id: `__pedido:${o.id}`, pedido: o, label: identificacaoPedido(o, { dia: true }), grupo: `Pedido · ${rotuloStatusPedido(o.status).label} · ${o.paymentStatus === "paid" ? "Pago" : "Em aberto"} · ${formatCurrency(totalPedido(o))}` })) : [];
+  const itens = [...filtrarBuscaTelas(base, query), ...pedidoItens];
   useEffect(() => { if (open) { setQ(""); setIdx(0); const t = setTimeout(() => inputRef.current?.focus(), 20); return () => clearTimeout(t); } }, [open]);
   useEffect(() => { setIdx(0); }, [q]);
   useEffect(() => { const el = listRef.current?.querySelector('[data-on="1"]'); el?.scrollIntoView({ block: "nearest" }); }, [idx, q]);
   if (!open) return null;
-  const escolher = (item) => { if (!item) return; if (item.sair) { onClose(); onSair?.(); return; } onNavigate?.(item.id); };
+  const escolher = (item) => { if (!item) return; if (item.pedido) { onAbrirPedido?.(item.pedido); return; } if (item.sair) { onClose(); onSair?.(); return; } onNavigate?.(item.id); };
   const onKey = (e) => {
     if (e.key === "ArrowDown") { e.preventDefault(); setIdx((i) => Math.min(itens.length - 1, i + 1)); }
     else if (e.key === "ArrowUp") { e.preventDefault(); setIdx((i) => Math.max(0, i - 1)); }
@@ -8885,8 +8891,8 @@ function CommandPalette({ open, onClose, sections = [], onNavigate, onSair }) {
         <div className="flex items-center gap-3 border-b border-[#012E46]/10 px-4 py-3 transition-colors focus-within:border-[#012E46]">
           <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-[var(--pp-text-muted)]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
           <input ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey}
-            placeholder="Digite uma tela ou ação…"
-            aria-label="Buscar telas e ações"
+            placeholder="Digite uma tela, ação ou Pedido Nº, cliente, telefone…"
+            aria-label="Buscar telas, ações e pedidos"
             className="w-full bg-transparent text-sm text-[#012E46] outline-none placeholder:text-slate-400" />
           <span className="shrink-0 rounded-md border border-[var(--pp-border)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--pp-text-muted)]">ESC</span>
         </div>
@@ -8915,7 +8921,7 @@ function CommandPalette({ open, onClose, sections = [], onNavigate, onSair }) {
           })}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-1 border-t border-[#012E46]/10 bg-[#F7F9FA] px-4 py-2 text-[10px] text-slate-500">
-          <span className="font-semibold text-[#012E46]">Navegação rápida</span>
+          <span className="font-semibold text-[#012E46]">Navegação rápida e pedidos</span>
           <span>↑↓ selecionar · Enter abrir · Esc fechar</span>
         </div>
       </div>
@@ -9974,6 +9980,7 @@ function AdminView({ onAbrirTelaExterna = () => {}, fiscalVendaPdv = null, curre
     [fiscalVendaPdv, lojaFiscalRegras, fiscalNcm, fiscalIcms, fiscalCfop, fiscalPis, fiscalCofins, fiscalIpi, fiscalCest]);
   // Command Palette (Ctrl/Cmd + K) — navegação rápida (aditivo)
   const [cmdOpen, setCmdOpen] = useState(false);
+  const [pedidoRapido, setPedidoRapido] = useState(null);
   const navegarAdmin = (id) => (ehAtalhoTelaExterna(id) ? onAbrirTelaExterna(id) : setAdminSection(id));
   const cmdSections = montarSecoesBuscaAdmin(menu, {
     user: currentUser,
@@ -10016,8 +10023,10 @@ function AdminView({ onAbrirTelaExterna = () => {}, fiscalVendaPdv = null, curre
   return (
     <div data-theme="light" className="pp-admin-module fixed inset-0 z-50 flex bg-white overflow-hidden">
 
-      <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} sections={cmdSections}
+      <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} sections={cmdSections} pedidos={dashboardOrders} onAbrirPedido={(o) => { setCmdOpen(false); setPedidoRapido(o); }}
         onNavigate={(id) => { if (id === ADMIN_COZINHA_NAV.id) irParaCozinha(); else navegarAdmin(id); setCmdOpen(false); }} onSair={onSair} />
+
+      {pedidoRapido && <PedidoRapido pedido={pedidoRapido} onFechar={() => setPedidoRapido(null)} />}
 
       {/* ── Menu lateral esquerdo (fixo) — hierarquia oficial: Logo → Usuário
           → Empresa → Menu (protagonista) → Rodapé → Sair ── */}
@@ -11383,7 +11392,7 @@ function RelatorioClientes({ orders, products, filtrados, periodo, ini, fim, loj
   const termo = busca.trim().toLowerCase();
   const numero = (v) => Number(String(v).replace(",", "."));
   const filtradosRanking = ranking.filter((c) => {
-    if (termo && !`${c.cliente} ${c.telefone || ""}`.toLowerCase().includes(termo)) return false;
+    if (termo && !itemCombinaBusca(busca, [c.cliente, c.telefone, String(c.telefone || "").replace(/\D/g, ""), c.canalPredominante, c.formaPagamentoFavorita, c.status, c.classificacao], c.pedidos)) return false;
     if (fStatus !== "todos" && c.status !== fStatus) return false;
     if (fClasse !== "todas" && c.classificacao !== fClasse) return false;
     if (fCanal !== "todos" && c.canalPredominante !== fCanal) return false;
@@ -11551,7 +11560,7 @@ function RelatorioClientes({ orders, products, filtrados, periodo, ini, fim, loj
 
       <Cartao titulo="Todos os clientes" descricao={`${ordenados.length} cliente(s) identificado(s) no período`}>
         <div className="mb-3 flex flex-col gap-2 sm:flex-row">
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome ou telefone" aria-label="Buscar por nome ou telefone" className={`${CAMPO_FILTRO} min-w-0 flex-1`} />
+          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome, telefone, Pedido Nº, pix, externo…" aria-label="Buscar cliente" className={`${CAMPO_FILTRO} min-w-0 flex-1`} />
           <BotaoAcao icone={SlidersHorizontal} ativo={mostrarFiltros || filtrosAtivos} aria-expanded={mostrarFiltros} onClick={() => setMostrarFiltros((v) => !v)}>Filtros{filtrosAtivos ? " •" : ""}</BotaoAcao>
         </div>
         {mostrarFiltros && (
@@ -13674,7 +13683,7 @@ function RelatorioPermanencia({ pedidos, orders = [], products = [], periodo, in
   const canaisPermDisponiveisE = Array.from(new Set(lista.map((c) => c.canal))).sort((a, b) => a.localeCompare(b, "pt-BR"));
   const buscaPermLowerE = buscaPermE.trim().toLowerCase();
   const listaFiltradaE = lista.filter((c) => {
-    if (buscaPermLowerE && !`${c.comanda} ${c.mesa || ""}`.toLowerCase().includes(buscaPermLowerE)) return false;
+    if (buscaPermLowerE && !itemCombinaBusca(buscaPermE, [comandaVisivel(c.comanda), c.mesa, c.canal, c.formaPagamento], c.pedidos)) return false;
     if (fMesaPermE.trim() && String(c.mesa || "").toLowerCase() !== fMesaPermE.trim().toLowerCase()) return false;
     if (fCanalPermE !== "todos" && c.canal !== fCanalPermE) return false;
     if (fStatusPermE !== "todos" && c.status !== fStatusPermE) return false;
@@ -13785,7 +13794,7 @@ function RelatorioPermanencia({ pedidos, orders = [], products = [], periodo, in
       {/* Busca + filtros */}
       <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5">
         <div className="flex flex-wrap items-center gap-2.5">
-          <input value={buscaPermE} onChange={(e) => setBuscaPermE(e.target.value)} placeholder="Buscar por comanda ou mesa…"
+          <input value={buscaPermE} onChange={(e) => setBuscaPermE(e.target.value)} placeholder="Buscar por Pedido Nº, comanda, mesa, externo, pix, cliente…"
             className="min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]" />
           <button onClick={() => setMostrarFiltrosPermE((v) => !v)}
             className={`rounded-xl border px-3.5 py-2.5 text-xs font-bold transition ${mostrarFiltrosPermE || filtrosPermAtivosE ? "border-[#012E46] bg-[rgba(1,46,70,0.06)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[#F1F5F9]"}`}>
@@ -13979,12 +13988,9 @@ function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedidos = []
   const [cupomSelSatE, setCupomSelSatE] = useState(null);
   const comentariosRef = useRef(null);
 
-  const termo = buscaSatE.replace(/\D/g, "");
-  const termoTexto = buscaSatE.trim().toLowerCase();
+  const pedidoDaPesquisa = new Map(orders.map((o) => [o.id, o]));
   const lista = pesquisas.filter((q) => {
-    if (termo && !(q.clienteTelefone || "").replace(/\D/g, "").includes(termo)) {
-      if (!(termoTexto && (q.pedidoId || "").toLowerCase().includes(termoTexto))) return false;
-    }
+    if (buscaSatE.trim() && !itemCombinaBusca(buscaSatE, [q.clienteTelefone, String(q.clienteTelefone || "").replace(/\D/g, ""), q.comentario, q.origem], [pedidoDaPesquisa.get(q.pedidoId)])) return false;
     if (fCanalSatE !== "todos" && q.origem !== fCanalSatE) return false;
     if (fComentarioSatE === "com" && !(q.comentario || "").trim()) return false;
     if (fComentarioSatE === "sem" && (q.comentario || "").trim()) return false;
@@ -14181,7 +14187,7 @@ function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedidos = []
       {/* 1. Filtros */}
       <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5">
         <div className="flex flex-wrap items-center gap-2.5">
-          <input value={buscaSatE} onChange={(e) => setBuscaSatE(e.target.value)} placeholder="Buscar por telefone ou nº do pedido…"
+          <input value={buscaSatE} onChange={(e) => setBuscaSatE(e.target.value)} placeholder="Buscar por telefone, Pedido Nº, comentário, externo, pix…"
             className="min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]" />
           <button onClick={() => setMostrarFiltrosSatE((v) => !v)}
             className={`rounded-xl border px-3.5 py-2.5 text-xs font-bold transition ${mostrarFiltrosSatE || chipsAtivosSatE.length > 0 ? "border-[#012E46] bg-[rgba(1,46,70,0.06)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[#F1F5F9]"}`}>
@@ -14989,7 +14995,7 @@ function CrmAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompens
         if (fatF === "150-300" && !(c.total > 150 && c.total <= 300)) return false;
         if (fatF === "300+" && !(c.total > 300)) return false;
       }
-      if (termo && !`${c.nome} ${c.telefone}`.toLowerCase().includes(termo)) return false;
+      if (termo && !itemCombinaBusca(busca, [c.nome, c.telefone, String(c.telefone || "").replace(/\D/g, "")], c.pedidos)) return false;
       return true;
     });
     if (ordem === "valor")        l.sort((a, b) => b.total - a.total);
@@ -15172,7 +15178,7 @@ function CrmAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompens
         <div className="mb-4 flex flex-col gap-2 sm:flex-row">
           <div className="relative flex-1">
             <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome ou telefone..."
+            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome, telefone, Pedido Nº, pix, externo…"
               className="w-full rounded-2xl border border-[var(--pp-border)] bg-white py-3 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]" />
           </div>
           <select value={ordem} onChange={(e) => setOrdem(e.target.value)}

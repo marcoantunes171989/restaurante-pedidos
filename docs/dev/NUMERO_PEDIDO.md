@@ -149,3 +149,8 @@ Tela Entregadores (admin): campo de busca no "Em rota agora" e no "Desempenho po
 
 **Exemplos de busca:** `Pedido Nº 4` · `#4` · `R5` (retirada nº 5) · `externo pix` · `interno preparo` · `whatsapp pago` · `cartao debito` · `marco` · `81465499` (telefone) · `R$ 34,90` · `carlos em rota` (tela Entregadores).
 **Limites conhecidos:** número solto só vale até 4 dígitos (mais que isso é telefone/id); valor precisa de `R$` ou vírgula (`R$ 50`, `34,90`); o código de entrega do cliente nunca é pesquisável.
+
+## Busca completa — etapas A, B e C
+- **A — Despacho no PDV:** faixa "Delivery em andamento" (campo com contador "N de M") e janela "Qual pedido vai sair?" (campo a partir de 4 pedidos).
+- **B — Busca global (Ctrl K) do admin:** além de telas e ações, acha pedidos (até 6, mais recentes) por número, tipo, pagamento, cliente, telefone, item… e abre um resumo somente leitura (`PedidoRapido`: situação, pago/em aberto, entrega, telefone mascarado, itens, total; nunca a chave `EXT-`).
+- **C — Satisfação, Permanência e Clientes (CRM e relatório):** `itemCombinaBusca` — palavras valem no texto do item (nome, telefone, comentário, mesa…) ou em algum pedido dele ("marco pix"); Pedido Nº/#N/R5 casam só pelo número.

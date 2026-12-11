@@ -1,6 +1,9 @@
 import { Bike, CheckSquare, Clock, Layers, MapPin, Package, Square } from "lucide-react";
 import { formatCurrency, tempoAbertoISO } from "./pdvHelpers";
 import { rotuloNumeroPedido } from "../../lib/numeroPedido";
+import OrdersBusca from "../../components/orders/OrdersBusca";
+import { pedidoCombinaBuscaCompleta } from "../../lib/buscaPedido";
+import { useBuscaPersistida } from "../../lib/useBuscaPersistida";
 
 const STATUS_META = {
   received: { label: "Recebido", chip: "bg-[#E0F0F4] text-[#012E46]" },
@@ -41,6 +44,9 @@ export default function PdvDeliveryStrip({
   onToggleMulti,
   agora,
 }) {
+  const [busca, setBusca] = useBuscaPersistida("pdv-delivery");
+  const todos = pedidos;
+  pedidos = pedidos.filter((p) => pedidoCombinaBuscaCompleta(p, busca));
   const idsMulti = new Set(selecionadosIds);
   const selecionados = multiAtivo
     ? pedidos.filter((p) => idsMulti.has(p.id))
@@ -53,7 +59,7 @@ export default function PdvDeliveryStrip({
       <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 pb-2">
         <h2 className="text-[13px] font-black text-[var(--pp-text)]">
           Delivery em andamento
-          <span className="ml-1.5 font-bold text-[var(--pp-text-muted)]">{pedidos.length}</span>
+          <span className="ml-1.5 font-bold text-[var(--pp-text-muted)]">{busca.trim() ? `${pedidos.length} de ${todos.length}` : pedidos.length}</span>
           {tempoMedio != null && (
             <span className="ml-2 inline-flex items-center gap-1 text-[10px] font-bold text-[var(--pp-text-muted)]">
               <Clock size={10} aria-hidden="true" /> tempo médio {tempoMedio}min
@@ -75,6 +81,8 @@ export default function PdvDeliveryStrip({
         </button>
       </div>
 
+      {todos.length > 0 && <OrdersBusca valor={busca} onChange={setBusca} chips={false} className="mb-2" placeholder="Buscar delivery por Pedido Nº, cliente, telefone, pix, item…" />}
+
       {multiAtivo && (
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--pp-primary)]/35 bg-[var(--pp-primary-soft)] px-2.5 py-1.5">
           <p className="text-[11px] font-bold text-[var(--pp-primary-text)]">
@@ -90,7 +98,7 @@ export default function PdvDeliveryStrip({
 
       {pedidos.length === 0 ? (
         <p className="rounded-xl border border-dashed border-[var(--pp-border)] bg-[var(--pp-surface)] px-4 py-6 text-center text-[12px] text-[var(--pp-text-muted)]">
-          Nenhum pedido delivery em andamento.
+          {todos.length > 0 ? "Nenhum pedido delivery com essa busca." : "Nenhum pedido delivery em andamento."}
         </p>
       ) : (
         <div className="grid min-h-0 flex-1 auto-cols-[minmax(200px,1fr)] grid-flow-col gap-2 overflow-x-auto overscroll-contain pb-1">

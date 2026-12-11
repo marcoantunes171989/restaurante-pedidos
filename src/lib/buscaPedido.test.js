@@ -86,3 +86,36 @@ describe("busca de entregas", () => {
     expect(q(ROTA, "4821")).toBe(false);
   });
 });
+
+import { itemCombinaBusca } from "./buscaPedido";
+
+describe("busca em clientes, pesquisas e permanência (itemCombinaBusca)", () => {
+  const P_PIX = { ...EXT, id: "PED-1", numero: 4 };
+  const P_CARTAO = { ...ZAP, id: "PED-2", numero: 7 };
+  const textos = ["Marco Antunes", "18981465499"];
+  const m = (t, pedidos = [P_PIX, P_CARTAO]) => itemCombinaBusca(t, textos, pedidos);
+  it("vazio mostra tudo; nome e telefone do próprio item", () => {
+    expect(m("")).toBe(true);
+    expect(m("marco")).toBe(true);
+    expect(m("81465499")).toBe(true);
+    expect(m("joana")).toBe(false);
+  });
+  it("palavras podem vir do item e dos pedidos dele", () => {
+    expect(m("marco pix")).toBe(true);
+    expect(m("marco whatsapp")).toBe(true);
+    expect(m("marco dinheiro")).toBe(false);
+    expect(m("externo cartao")).toBe(true);
+  });
+  it("número do pedido casa só pelo número em algum pedido do item", () => {
+    expect(m("Pedido Nº 4")).toBe(true);
+    expect(m("#7")).toBe(true);
+    expect(m("#5")).toBe(false);
+    expect(m("D7")).toBe(true);
+    expect(m("R7")).toBe(false);
+    expect(m("#4", [])).toBe(false);
+  });
+  it("item sem pedidos continua achando pelos textos", () => {
+    expect(itemCombinaBusca("comanda 12", ["HAM-000012 comanda 12"], [])).toBe(true);
+    expect(itemCombinaBusca("pix", ["x"], [undefined])).toBe(false);
+  });
+});
