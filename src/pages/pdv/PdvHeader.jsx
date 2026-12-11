@@ -75,7 +75,7 @@ export default function PdvHeader({
               id="pdv-busca-global"
               value={busca}
               onChange={(e) => onBuscaChange?.(e.target.value)}
-              placeholder="Buscar mesa, cliente, produto, valor…"
+              placeholder="Buscar Pedido Nº, mesa, cliente, externo, pix, produto, valor…"
               className="h-11 w-full rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] pl-8 pr-8 text-base font-semibold text-[var(--pp-text)] outline-none transition placeholder:font-normal placeholder:text-[var(--pp-text-muted)] focus:border-[var(--pp-primary)] focus:bg-[var(--pp-surface)] lg:h-9 lg:text-[12px]"
             />
             {busca && (

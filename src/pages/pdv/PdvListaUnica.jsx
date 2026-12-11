@@ -1,6 +1,7 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { Plus, Search, X, Scale } from "lucide-react";
 import { pedidoCombinaBusca } from "../../lib/numeroPedido";
+import { ehBuscaPorNumero, pedidoCombinaBuscaCompleta } from "../../lib/buscaPedido";
 import { mascaraTelefone } from "../../lib/masks";
 import { categoriaDaConta, combinaBusca, formatCurrency, tempoAbertoISO, textoBuscaConta } from "./pdvHelpers";
 
@@ -73,11 +74,13 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
   const porCategoria = filtro === "todos" ? categorizadas : categorizadas.filter((x) => x.categoria === filtro);
   const buscaNormalizada = busca.trim();
   // "Pedido Nº 5", "#5", "Nº 5" ou a senha "R5": só acha pelo número do pedido (sem casar dígitos de telefone/id).
-  const buscaPorNumero = /^(pedido|n[º°o]|#)|^[mdrlb]\s*\d+$/i.test(buscaNormalizada);
+  const buscaPorNumero = ehBuscaPorNumero(buscaNormalizada);
   const visiveis = buscaNormalizada
-    ? porCategoria.filter((x) => (buscaPorNumero
-        ? (x.conta?.pedidos || []).some((o) => pedidoCombinaBusca(o, buscaNormalizada))
-        : combinaBusca(textoBuscaConta(x.conta, x.conta?.pedidos || []), buscaNormalizada)))
+    ? porCategoria.filter((x) => {
+        const pedidos = x.conta?.pedidos || [];
+        if (buscaPorNumero) return pedidos.some((o) => pedidoCombinaBusca(o, buscaNormalizada));
+        return combinaBusca(textoBuscaConta(x.conta, pedidos), buscaNormalizada) || pedidos.some((o) => pedidoCombinaBuscaCompleta(o, buscaNormalizada));
+      })
     : porCategoria;
 
   return (
@@ -98,7 +101,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
             ref={buscaInputRef}
             value={busca}
             onChange={(e) => onBuscaChange?.(e.target.value)}
-            placeholder="Mesa, comanda, nº do pedido, cliente…"
+            placeholder="Pedido Nº, mesa, comanda, externo, whatsapp, pix, cliente…"
             title="Localizar pedido (F2)"
             className="h-10 w-full rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] pl-8 pr-8 text-[12px] font-semibold text-[var(--pp-text)] outline-none transition placeholder:font-normal placeholder:text-[var(--pp-text-muted)] focus:border-[var(--pp-primary)] focus:bg-[var(--pp-surface)]"
           />

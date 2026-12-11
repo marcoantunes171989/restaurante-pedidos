@@ -6,7 +6,8 @@ import OrdersViewToggle from "../components/orders/OrdersViewToggle";
 import OrdersKanban from "../components/orders/OrdersKanban";
 import OrdersList from "../components/orders/OrdersList";
 import OrderCard from "../components/orders/OrderCard";
-import { pedidoCombinaBusca, numeroPedidoDigitos, comandaVisivel } from "../lib/numeroPedido";
+import OrdersBusca from "../components/orders/OrdersBusca";
+import { pedidoCombinaBuscaCompleta } from "../lib/buscaPedido";
 
 /**
  * Pedidos (/operacional/pedidos) — tema CLARO, dedicado a esta tela.
@@ -57,17 +58,9 @@ export default function CentralDePedidos({
   }, [destacadoId]);
 
 
-  // Busca: "Pedido Nº 5", "#5", "R5" ou só "5" acham pelo número do pedido; outro texto acha por cliente, mesa, comanda ou telefone.
+  // Busca completa (lib/buscaPedido): número, tipo (externo/interno/whatsapp), pagamento, cliente, telefone, itens, valor…
   const termo = busca.trim();
-  const porNumeroComPrefixo = /^(pedido|n[º°o]|#)|^[mdrlb]\s*\d+$/i.test(termo);
-  const soDigitos = /^\d{1,4}$/.test(termo); // até 4 dígitos = número do pedido; mais que isso = telefone
-  const combina = (o) => {
-    if (!termo) return true;
-    if (porNumeroComPrefixo) return pedidoCombinaBusca(o, termo);
-    if (soDigitos) return String(Number(numeroPedidoDigitos(o))) === String(Number(termo));
-    const texto = [o.customer, o.table, comandaVisivel(o.command), String(o.clienteTelefone || "").replace(/\D/g, "")].join(" ").toLowerCase();
-    return texto.includes(termo.toLowerCase());
-  };
+  const combina = (o) => pedidoCombinaBuscaCompleta(o, termo);
   const colunasFiltradas = { novos: (colunas.novos || []).filter(combina), preparo: (colunas.preparo || []).filter(combina), prontos: (colunas.prontos || []).filter(combina) };
   const listaFiltrada = listaTodos.filter(combina);
 
@@ -103,11 +96,7 @@ export default function CentralDePedidos({
             </div>
             <OrdersViewToggle view={view} onChange={setView} />
           </div>
-          <label className="mb-4 block">
-            <span className="sr-only">Buscar pedido</span>
-            <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por Pedido Nº, R5, cliente ou mesa…" aria-label="Buscar pedido"
-              className="min-h-[44px] w-full rounded-xl border border-[var(--pp-border)] bg-white px-4 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
-          </label>
+          <OrdersBusca valor={busca} onChange={setBusca} />
 
           {view === "kanban" ? (
             <OrdersKanban dataColunas={colunasFiltradas} renderCard={renderCard} />

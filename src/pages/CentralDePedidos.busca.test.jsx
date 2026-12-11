@@ -10,8 +10,8 @@ let root, container;
 afterEach(() => { if (root) act(() => root.unmount()); container?.remove(); root = container = null; vi.restoreAllMocks(); });
 
 const base = { items: [{ name: "Smash", quantity: 1, price: 30 }], createdAt: "10:00", paymentStatus: "open", setorStatus: {} };
-const P3 = { ...base, id: "PED-111111113", numero: 3, table: "Externo · Retirada", command: "EXT-992216", customer: "Ana", clienteTelefone: "18996992216", status: "received" };
-const P4 = { ...base, id: "PED-111111114", numero: 4, table: "Externo · Consumo no local", command: "EXT-465499", customer: "Marco", clienteTelefone: "18981465499", status: "received" };
+const P3 = { ...base, pagamentoForma: "PIX", origem: "whatsapp", id: "PED-111111113", numero: 3, table: "Externo · Retirada", command: "EXT-992216", customer: "Ana", clienteTelefone: "18996992216", status: "received" };
+const P4 = { ...base, pagamentoForma: "Dinheiro", id: "PED-111111114", numero: 4, table: "Externo · Consumo no local", command: "EXT-465499", customer: "Marco", clienteTelefone: "18981465499", status: "received" };
 const P5 = { ...base, id: "PED-111111115", numero: 5, table: "Mesa 07", command: "HAM-000012", customer: "Bia", status: "preparing" };
 
 function montar() {
@@ -52,6 +52,16 @@ describe("Central de Pedidos: busca por número", () => {
     digitar("mesa 07"); expect(numeros()).toEqual(["Pedido Nº 5"]);
     digitar("99699"); expect(numeros()).toEqual(["Pedido Nº 3"]);
     digitar(""); expect(numeros()).toEqual(["Pedido Nº 3", "Pedido Nº 4", "Pedido Nº 5"]);
+  });
+  it("busca completa: tipo, pagamento, whatsapp, interno", () => {
+    montar();
+    digitar("whatsapp"); expect(numeros()).toEqual(["Pedido Nº 3"]);
+    digitar("pix"); expect(numeros()).toEqual(["Pedido Nº 3"]);
+    digitar("dinheiro"); expect(numeros()).toEqual(["Pedido Nº 4"]);
+    digitar("interno"); expect(numeros()).toEqual(["Pedido Nº 5"]);
+    digitar("externo"); expect(numeros()).toEqual(["Pedido Nº 3", "Pedido Nº 4"]);
+    digitar("externo dinheiro"); expect(numeros()).toEqual(["Pedido Nº 4"]);
+    digitar("preparo"); expect(numeros()).toEqual(["Pedido Nº 5"]);
   });
   it("não acha pela chave EXT- escondida", () => {
     montar();

@@ -102,6 +102,7 @@ import {
 } from "./lib/lojaContextoStorage";
 import { statusAssinatura, getCurrentCompanyPlan, modulosDoPlano, MODULOS_LABEL, canAccessModule, getBlockedModuleMessage, bloqueioAcessoEmpresa, avisoPagamentoPendente } from "./lib/plans";
 import { usePreferenciasMenu } from "./lib/menuLateralPreferencias";
+import { pedidoCombinaBuscaCompleta } from "./lib/buscaPedido";
 import { pedidoCombinaBusca, numeroPedido, numeroPedidoDia, numeroPedidoDigitos, pedidoDoWhatsapp, rotuloNumeroPedido, rotuloNumeroPedidoDia, rotuloComanda, rotuloMesa, identificacaoPedido, comandaVisivel, rotuloComandaOuContato, numeroComCanal } from "./lib/numeroPedido";
 import SeloWhatsapp from "./components/orders/SeloWhatsapp";
 import { SidebarTrilho } from "./components/admin/MenuLateral";
@@ -9209,7 +9210,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
   };
   const diaDir = ordenacao === "antigas" ? 1 : -1;
   const filtradas = grupos
-    .filter((g) => casaStatus(g) && casaOrigem(g) && dentroPeriodo(g) && (!q || `${g.comanda || ""} ${g.mesa || ""} ${g.cliente || ""} ${g.telefone || ""}`.toLowerCase().includes(q)))
+    .filter((g) => casaStatus(g) && casaOrigem(g) && dentroPeriodo(g) && (!q || pedidoCombinaBuscaCompleta(g.pedidos[0], busca)))
     .sort((a, b) => diaDir * a.diaKey.localeCompare(b.diaKey) || (ORDENADORES[ordenacao] || ORDENADORES.recentes)(a, b));
 
   // Totais por dia (sobre o conjunto filtrado, não só a página) — alimentam o
@@ -9334,7 +9335,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
       <div className="flex flex-col gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-3 xl:flex-row xl:items-center">
         <label className="flex flex-1 items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2">
           <span className="text-[var(--pp-text-muted)]"><IconBusca /></span>
-          <input value={busca} onChange={(e) => comReset(setBusca)(e.target.value)} placeholder="Buscar por comanda, mesa, cliente ou telefone"
+          <input value={busca} onChange={(e) => comReset(setBusca)(e.target.value)} placeholder="Buscar por Pedido Nº, comanda, mesa, externo, whatsapp, pix, cliente, telefone…"
             className="w-full bg-transparent text-sm text-dash-navy outline-none placeholder:text-[var(--pp-text-muted)]" />
         </label>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:flex xl:items-center">
@@ -12492,10 +12493,7 @@ function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, c
   const buscaLower = busca.trim().toLowerCase();
   const baseVisivel = mostrarArquivados ? pagos : pagos.filter((o) => !arquivados.has(o.id));
   const filtrados = baseVisivel.filter((o) => {
-    if (buscaLower) {
-      const alvo = `${o.id} ${numeroPedido(o)} ${rotuloNumeroPedido(o)} ${numeroComCanal(o)} ${comandaVisivel(o.command)} ${o.customer || ""} ${(o.items || []).map((it) => it.name).join(" ")}`.toLowerCase();
-      if (!alvo.toLowerCase().includes(buscaLower) && !pedidoCombinaBusca(o, buscaLower)) return false;
-    }
+    if (buscaLower && !pedidoCombinaBuscaCompleta(o, busca)) return false;
     if (fCliente.trim() && !(o.customer || "").toLowerCase().includes(fCliente.trim().toLowerCase())) return false;
     if (fMesa.trim() && !String(o.table || "").toLowerCase().includes(fMesa.trim().toLowerCase())) return false;
     if (fComanda.trim() && !String(o.command || "").toLowerCase().includes(fComanda.trim().toLowerCase())) return false;
@@ -12694,7 +12692,7 @@ function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, c
       {/* Busca + ordenação + filtros avançados */}
       <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5">
         <div className="flex flex-wrap items-center gap-2.5">
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por Pedido Nº, comanda, produto ou cliente…"
+          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por Pedido Nº, externo, interno, whatsapp, pix, cliente, produto, valor…"
             className="min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]" />
           <DropdownSelect ariaLabel="Ordenar por" valor={ordenacao} onSelecionar={setOrdenacao}
             className="flex items-center rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-xs font-bold text-[var(--pp-text-body)] outline-none transition hover:bg-[rgba(1,46,70,0.04)] focus:border-[#012E46]"

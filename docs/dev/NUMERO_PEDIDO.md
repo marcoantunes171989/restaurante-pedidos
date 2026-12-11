@@ -130,3 +130,12 @@ O painel TV mostra letra do canal + número no quadrado grande: R retirada, D en
 Cupons (financeiro/relatórios) e a lista única do PDV acham o pedido por 27, #27, Nº 27, Pedido Nº 27 e pela senha com letra (R27); o trecho do PED- continua valendo.
 
 A central de Pedidos ganhou campo de busca: Pedido Nº N, #N, N (até 4 dígitos) e senha com letra (R5) acham pelo número; outro texto acha por cliente, mesa, comanda real ou telefone (5+ dígitos).
+
+## Busca completa de pedidos (lib/buscaPedido.js)
+Uma regra só para toda tela que pesquisa pedidos. O índice de cada pedido junta: número (Pedido Nº, #N, senha R3), tipo (externo, interno,
+whatsapp, entrega, retirada, mesa, balcão, no local), pagamento (forma, momento, pago/em aberto), situação (novo, preparo, pronto, entregue,
+cancelado), cliente, telefone, mesa, comanda real, itens e observações, garçom/entregador, valor (subtotal e total) e data/hora.
+Várias palavras = todas precisam casar, sem acento e sem diferença de maiúsculas. Número (`Pedido Nº 4`, `#4`, `4` até 4 dígitos, `R5`) casa só pelo número;
+trecho do `PED-` só digitando "ped" ou 5+ dígitos; a chave `EXT-…` não é pesquisável (escondida).
+Telas: Cupons/relatórios, gestão de Comandas, lista única e cabeçalho do PDV, central de Pedidos, Cozinha e Bar (campo novo `OrdersBusca`).
+Fora: quadro KDS do admin (`/admin/cozinha`), satisfação, permanência, clientes (têm outro tipo de dado).

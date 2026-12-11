@@ -5,6 +5,8 @@ import OrdersSummary from "../components/orders/OrdersSummary";
 import OrdersViewToggle from "../components/orders/OrdersViewToggle";
 import OrdersKanban from "../components/orders/OrdersKanban";
 import OrdersList from "../components/orders/OrdersList";
+import OrdersBusca from "../components/orders/OrdersBusca";
+import { pedidoCombinaBuscaCompleta } from "../lib/buscaPedido";
 import OrderCard from "../components/orders/OrderCard";
 
 // Textos de coluna vazia — os mesmos já usados hoje (CentralDoSetor.jsx,
@@ -45,6 +47,7 @@ export default function CentralDoBar({
   onIniciarPreparo, onMarcarSetorPronto, onBaixarEntregue,
   context = "bar", podeCancelarPedido = false, cancelarPedido, imprimirTicketOperacional,
 }) {
+  const [busca, setBusca] = useState("");
   const [view, setView] = useState("kanban");
 
   const [destacadoId, setDestacadoId] = useState(() => new URLSearchParams(window.location.search).get("destacar"));
@@ -94,6 +97,11 @@ export default function CentralDoBar({
     return { acao: { l: "Baixa / entregue", fn: () => onBaixarEntregue(o.id) } };
   };
 
+  const termo = busca.trim();
+  const combina = (o) => pedidoCombinaBuscaCompleta(o, termo);
+  const colunasFiltradas = { novos: (colunas.novos || []).filter(combina), preparo: (colunas.preparo || []).filter(combina), prontos: (colunas.prontos || []).filter(combina) };
+  const listaFiltrada = listaTodos.filter(combina);
+
   const renderCard = (o, variante) => {
     const setoresNoPedido = setoresPresentesSetor(o);
     const { acao, mensagemRodape, setoresAguardando } = acaoPara(o, variante, setoresNoPedido);
@@ -125,16 +133,17 @@ export default function CentralDoBar({
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-black text-[var(--pp-text)] md:text-xl">Fluxo do bar</h2>
-              <p className="text-xs text-[var(--pp-text-muted)]">{listaTodos.length} {listaTodos.length === 1 ? "pedido ativo" : "pedidos ativos"}</p>
+              <p className="text-xs text-[var(--pp-text-muted)]">{termo ? `${listaFiltrada.length} de ${listaTodos.length}` : listaTodos.length} {(termo ? listaFiltrada.length : listaTodos.length) === 1 ? "pedido ativo" : "pedidos ativos"}</p>
             </div>
             <OrdersViewToggle view={view} onChange={setView} />
           </div>
+          <OrdersBusca valor={busca} onChange={setBusca} />
 
           {view === "kanban" ? (
-            <OrdersKanban dataColunas={colunas} renderCard={renderCard} colunasConfig={COLUNAS_CONFIG} />
+            <OrdersKanban dataColunas={colunasFiltradas} renderCard={renderCard} colunasConfig={COLUNAS_CONFIG} />
           ) : (
             <OrdersList
-              pedidos={listaTodos} deriveVariant={deriveVariant} renderCard={renderCard}
+              pedidos={listaFiltrada} deriveVariant={deriveVariant} renderCard={renderCard}
               acaoPrincipal={(o) => acaoPara(o, deriveVariant(o), setoresPresentesSetor(o)).acao}
               origemDe={origemDe} haTxt={haTxt} numeroPedido={numeroPedido} setoresPresentes={setoresPresentesSetor}
               metaSetor={metaSetor} itensDoSetor={itensDoSetor}
