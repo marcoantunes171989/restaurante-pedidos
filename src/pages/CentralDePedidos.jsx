@@ -7,6 +7,7 @@ import OrdersKanban from "../components/orders/OrdersKanban";
 import OrdersList from "../components/orders/OrdersList";
 import OrderCard from "../components/orders/OrderCard";
 import OrdersBusca from "../components/orders/OrdersBusca";
+import { useBuscaPersistida } from "../lib/useBuscaPersistida";
 import { pedidoCombinaBuscaCompleta } from "../lib/buscaPedido";
 
 /**
@@ -31,7 +32,7 @@ export default function CentralDePedidos({
   acaoPrincipal,
   podeCancelarPedido = false, cancelarPedido, imprimirTicketOperacional,
 }) {
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useBuscaPersistida("pedidos");
   const [view, setView] = useState("kanban"); // sem persistência: o projeto não tem hoje um padrão pra isso
 
   // Chegada via clique numa notificação (?destacar=<id>, migration 064 /

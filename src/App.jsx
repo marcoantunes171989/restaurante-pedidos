@@ -104,6 +104,7 @@ import { statusAssinatura, getCurrentCompanyPlan, modulosDoPlano, MODULOS_LABEL,
 import { usePreferenciasMenu } from "./lib/menuLateralPreferencias";
 import { pedidoCombinaBuscaCompleta } from "./lib/buscaPedido";
 import OrdersBusca from "./components/orders/OrdersBusca";
+import { useBuscaPersistida } from "./lib/useBuscaPersistida";
 import { pedidoCombinaBusca, numeroPedido, numeroPedidoDia, numeroPedidoDigitos, pedidoDoWhatsapp, rotuloNumeroPedido, rotuloNumeroPedidoDia, rotuloComanda, rotuloMesa, identificacaoPedido, comandaVisivel, rotuloComandaOuContato, numeroComCanal } from "./lib/numeroPedido";
 import SeloWhatsapp from "./components/orders/SeloWhatsapp";
 import { SidebarTrilho } from "./components/admin/MenuLateral";
@@ -6046,7 +6047,7 @@ function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entrega
   // null = todos. Sem setor vindo da tela de Setores, usa o último escolhido neste aparelho.
   const [setorFiltro, setSetorFiltroState] = useState(() => setorInicial ?? kdsLerSetorSalvo(lojaInfo?.id));
   const setSetorFiltro = (id) => { setSetorFiltroState(id); kdsSalvarSetor(lojaInfo?.id, id); };
-  const [buscaKds, setBuscaKds] = useState("");
+  const [buscaKds, setBuscaKds] = useBuscaPersistida("kds");
   const [telaCheia, setTelaCheia] = useState(false);
   const [colunaMobile, setColunaMobile] = useState("received"); // celular: uma coluna por vez
   // "Filtrar cozinha" (vindo da tela de Setores) define o setor inicial

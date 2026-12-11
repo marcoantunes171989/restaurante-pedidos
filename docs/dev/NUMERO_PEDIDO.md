@@ -141,3 +141,5 @@ Telas: Cupons/relatórios, gestão de Comandas, lista única e cabeçalho do PDV
 Quadro de cozinha do admin (`/admin/cozinha`) também tem o campo (busca junto com o filtro de setor). Fora: satisfação, permanência, clientes (outro tipo de dado).
 
 Atalhos (chips) abaixo do campo de busca de Pedidos, Cozinha, Bar e quadro da cozinha: Externo, Interno, WhatsApp, Pix, Cartão, Dinheiro, Pago, Em aberto. Cada chip liga/desliga a palavra na busca; vários chips = todos precisam casar.
+
+A busca de Pedidos, Cozinha, Bar e quadro da cozinha é lembrada ao trocar de tela (sessionStorage da aba, chave pp_busca:<tela>); fechar a aba esquece. O botão X limpa e esquece.

@@ -6,6 +6,7 @@ import OrdersViewToggle from "../components/orders/OrdersViewToggle";
 import OrdersKanban from "../components/orders/OrdersKanban";
 import OrdersList from "../components/orders/OrdersList";
 import OrdersBusca from "../components/orders/OrdersBusca";
+import { useBuscaPersistida } from "../lib/useBuscaPersistida";
 import { pedidoCombinaBuscaCompleta } from "../lib/buscaPedido";
 import OrderCard from "../components/orders/OrderCard";
 
@@ -47,7 +48,7 @@ export default function CentralDaCozinha({
   onIniciarPreparo, onMarcarSetorPronto, onBaixarEntregue,
   context = "kitchen", podeCancelarPedido = false, cancelarPedido, imprimirTicketOperacional,
 }) {
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useBuscaPersistida("cozinha");
   const [view, setView] = useState("kanban");
 
   const [destacadoId, setDestacadoId] = useState(() => new URLSearchParams(window.location.search).get("destacar"));

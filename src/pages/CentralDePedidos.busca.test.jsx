@@ -7,7 +7,7 @@ import CentralDePedidos from "./CentralDePedidos";
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 window.matchMedia = window.matchMedia || (() => ({ matches: true, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
 let root, container;
-afterEach(() => { if (root) act(() => root.unmount()); container?.remove(); root = container = null; vi.restoreAllMocks(); });
+afterEach(() => { if (root) act(() => root.unmount()); container?.remove(); root = container = null; sessionStorage.clear(); vi.restoreAllMocks(); });
 
 const base = { items: [{ name: "Smash", quantity: 1, price: 30 }], createdAt: "10:00", paymentStatus: "open", setorStatus: {} };
 const P3 = { ...base, pagamentoForma: "PIX", origem: "whatsapp", id: "PED-111111113", numero: 3, table: "Externo · Retirada", command: "EXT-992216", customer: "Ana", clienteTelefone: "18996992216", status: "received" };
@@ -62,6 +62,18 @@ describe("Central de Pedidos: busca por número", () => {
     digitar("externo"); expect(numeros()).toEqual(["Pedido Nº 3", "Pedido Nº 4"]);
     digitar("externo dinheiro"); expect(numeros()).toEqual(["Pedido Nº 4"]);
     digitar("preparo"); expect(numeros()).toEqual(["Pedido Nº 5"]);
+  });
+  it("lembra a busca ao sair e voltar para a tela (mesma aba)", () => {
+    montar();
+    digitar("pix");
+    act(() => root.unmount()); container.remove(); root = container = null;
+    montar();
+    expect(container.querySelector('input[aria-label="Buscar pedido"]').value).toBe("pix");
+    expect(numeros()).toEqual(["Pedido Nº 3"]);
+    act(() => container.querySelector('button[aria-label="Limpar busca"]').dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    act(() => root.unmount()); container.remove(); root = container = null;
+    montar();
+    expect(container.querySelector('input[aria-label="Buscar pedido"]').value).toBe("");
   });
   it("não acha pela chave EXT- escondida", () => {
     montar();
