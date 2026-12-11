@@ -56,6 +56,7 @@ import {
 import { enderecoDaLocalizacao, enderecoEmLinha } from "./localizacao.js";
 import { validarAnotacaoCrm, chaveTelefone, detectarOptOut, textoOptOut, textoOptIn } from "./crm.js";
 import { validarPassivo } from "./passivo.js";
+import { escolherModelo, motivoComResumo, ultimaFalaDoCliente } from "./roteamento.js";
 import { estaAberto, textoForaHorario, avisoRecente } from "./horario.js";
 import { validarNota, validarRemocaoNota, NOTAS_POR_CONVERSA_MAX } from "./nota.js";
 import { lerNota, textoPesquisa, textoAgradecimento, textoAgradecimentoComentario, efeitoDaNota, podeEnviarPesquisa, validarPesquisa, EXPIRA_HORAS } from "./pesquisa.js";
@@ -69,6 +70,8 @@ let WEBHOOK_SECRET = env("WHATSAPP_WEBHOOK_SECRET");
 const PREFIXO = env("WHATSAPP_PREFIXO") || "pp";
 const APP_ORIGEM = env("APP_ORIGEM") || "https://pedidoprime.com.br";
 const ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY");
+// Opcional: modelo menor para dúvidas simples (status, horário, taxa). Vazio = sempre o modelo principal.
+const MODELO_IA_CONSULTA = env("WHATSAPP_IA_MODELO_CONSULTA") || "";
 // Espera para juntar mensagens seguidas: vem do ritmo da loja (migration 250); a env só força um valor fixo.
 const AGRUPAR_MS_FIXO = Number(env("WHATSAPP_AGRUPAR_MS")) || 0;
 
@@ -928,7 +931,7 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
     },
     chamarAtendente: async (inp: { motivo?: string }) => {
       await admin.from("tab_whatsapp_conversa").update({ humano_ate: pausaAte(agora) }).eq("id", conversa.id);
-      await marcarEquipe(`Cliente pediu atendimento: ${String(inp?.motivo || "").slice(0, 200)}`);
+      await marcarEquipe(motivoComResumo({ motivo: `Cliente pediu atendimento: ${String(inp?.motivo || "").slice(0, 120)}`, ultimaFalaCliente: ultimaFalaDoCliente(historico) || textoTurno }));
       return { ok: true, instrucao: "Diga ao cliente, com carinho, que alguém da equipe vai continuar a conversa em instantes." };
     },
     definirNome: async (inp: { nome?: string }) => {
@@ -945,7 +948,7 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
         return { ok: true, ja_avisada: true, instrucao: "A equipe JÁ tinha sido avisada sobre isso. Não diga que avisou agora nem peça desculpas; só confirme que a equipe está vendo e siga o atendimento." };
       }
       const anterior = equipeJaAvisada ? String(conversa.precisa_equipe_motivo || "") : "";
-      await marcarEquipe(anterior ? `${motivo} (antes: ${anterior})`.slice(0, 300) : motivo);
+      await marcarEquipe(anterior ? `${motivo} (antes: ${anterior})`.slice(0, 300) : motivoComResumo({ motivo, ultimaFalaCliente: textoTurno }));
       conversa.precisa_equipe_motivo = motivo;
       return { ok: true, instrucao: "Diga ao cliente, com gentileza, que vai verificar com a equipe/setor responsável e retorna por aqui em breve. Não afirme que algo já foi feito (ex.: cancelado): a equipe é que confirma." };
     },
@@ -954,6 +957,7 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
   let resultado;
   try {
     resultado = await conversarComIA({
+      modelo: escolherModelo({ texto: textoTurno, historico, modeloPrincipal: MODELO_IA, modeloConsulta: MODELO_IA_CONSULTA }),
       client: new Anthropic({ apiKey: ANTHROPIC_API_KEY }),
       system,
       historico,

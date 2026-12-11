@@ -193,3 +193,10 @@ CRM → **Passivo** → botão **⭐ Pesquisa** (configurar) e seção **Satisfa
 - **Atendimento:** banner "N conversa(s) esperando além da meta de X min · a mais antiga há Y" com o botão **Ver quem espera**, filtro **Fora da meta** e o tempo (⏱ 47 min, em vermelho) no lugar da hora nas conversas atrasadas. O tempo avança sozinho a cada 30 s.
 - Conta só quem mandou a última mensagem e não está resolvido (status 312); ignora o número da própria loja. Regras puras em `src/lib/alertaEspera.js`.
 - Ativar: migration 315 (notas; depois da 239/222) → publicar a função `whatsapp-evolution` → publicar o front. O alerta funciona com a 312 já aplicada.
+
+## Atendimento com IA: roteamento de modelo e resumo para a equipe (12/2026)
+
+- **Roteamento de modelo** (`roteamento.js`): dúvidas simples (horário, taxa, status do pedido, estacionamento…) podem usar um modelo menor e mais barato; montar pedido, pagamento, endereço e reclamação ficam **sempre** no modelo principal (`MODELO_IA`). Na dúvida, o principal. **Desligado por padrão**: só vale com o segredo `WHATSAPP_IA_MODELO_CONSULTA` na Edge Function (ex.: `claude-haiku-5-5`). Para voltar ao comportamento anterior, apague o segredo.
+- **Resumo na entrega ao humano**: ao chamar a equipe (`chamar_atendente` / `encaminhar_para_equipe`), o motivo passa a incluir a última fala do cliente (até 300 caracteres), em vez de só o assunto.
+- Testes: `tests/whatsapp/roteamento.test.js`.
+- **Publicar**: a função `whatsapp-evolution` precisa ser publicada manualmente em cada ambiente (HML primeiro). Não foi publicada.
