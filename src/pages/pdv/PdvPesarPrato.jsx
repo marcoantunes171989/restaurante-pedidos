@@ -339,16 +339,16 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
           )}
 
           {tela === "pesar" && etapa === "produto" && (
-            <div className="space-y-2" data-testid="escolher-produto">
+            <div className="space-y-1.5" data-testid="escolher-produto">
               <p className="text-[12px] font-semibold text-[var(--pp-text-muted)]">
-                Lançar em: <span className="text-[var(--pp-text)]">{contaTitulo || "conta selecionada"}</span> · aperte o número do produto
+                Lançar em: <span className="text-[var(--pp-text)]">{contaTitulo || "conta selecionada"}</span> <span className="hidden sm:inline">· aperte o número do produto</span>
               </p>
               {produtosPeso.slice(0, 9).map((p, i) => (
                 <button key={p.id} type="button" onClick={() => escolherProduto(p)}
-                  className={`flex min-h-12 w-full items-center gap-3 rounded-xl border-2 px-3 text-left transition ${String(p.id) === String(produto?.id) ? "border-[#012E46] bg-[#EEF4F7]" : "border-[var(--pp-border)] bg-white hover:border-[#012E46]"} ${focoPetroleo}`}>
-                  <kbd className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--pp-primary-text)] text-sm font-semibold text-white">{i + 1}</kbd>
-                  <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--pp-text)]">{p.name}</span>
-                  <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(precoDe(p))}/kg</span>
+                  className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg border px-2.5 text-left transition ${String(p.id) === String(produto?.id) ? "border-[#012E46] bg-[#EEF4F7]" : "border-[var(--pp-border)] bg-white hover:border-[#012E46]"} ${focoPetroleo}`}>
+                  <kbd className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-[var(--pp-primary-text)] text-[12px] font-semibold text-white">{i + 1}</kbd>
+                  <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[var(--pp-text)]">{p.name}</span>
+                  <span className="shrink-0 text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(precoDe(p))}/kg</span>
                 </button>
               ))}
             </div>
@@ -461,7 +461,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
               {soConfigurar ? "Pronto" : config.ativa ? "Pronto, ir para a pesagem" : "Ligue a balança para continuar"}
             </button>
           ) : etapa === "produto" ? (
-            <button type="button" onClick={onFechar} className="min-h-11 flex-1 rounded-xl border-2 border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text)]">Cancelar (Esc)</button>
+            <button type="button" onClick={onFechar} className="min-h-11 flex-1 rounded-xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text)]">Cancelar<span className="hidden sm:inline"> (Esc)</span></button>
           ) : (
             <>
               <button type="button"
