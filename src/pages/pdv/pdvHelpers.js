@@ -1,6 +1,7 @@
 // Helpers do PDV — isolados do App.jsx para evitar acoplamento circular.
 export { formatCurrency } from "../../lib/formatCurrency.js";
 import { produtoIdDoItem } from "../../lib/pedidoItem";
+import { numeroPedido, rotuloNumeroPedido, numeroComCanal } from "../../lib/numeroPedido";
 
 /**
  * Categoria de uma conta aberta (seção 5 da V3, "Localizar pedido"): mesa (`!externo` com
@@ -279,7 +280,7 @@ export function textoBuscaConta(conta, pedidos = []) {
     String(Number(conta?.total || 0).toFixed(2)),
   ];
   pedidos.forEach((o) => {
-    partes.push(o.id, o.command, o.customer, o.table);
+    partes.push(o.id, o.command, o.customer, o.table, rotuloNumeroPedido(o), numeroPedido(o), numeroComCanal(o));
     (o.items || []).forEach((it) => {
       partes.push(it.name, numeroParaMoeda(it.price), String(Number(it.price || 0).toFixed(2)), it.observation);
     });

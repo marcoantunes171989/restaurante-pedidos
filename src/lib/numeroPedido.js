@@ -125,11 +125,22 @@ export function numeroComCanal(p) {
   return n ? `${letraCanal(p)}${n}` : "";
 }
 
-/** Texto de busca: acha o pedido por "#27", "27" ou pelo PED-. */
+/**
+ * Busca de pedido pelo número: aceita "27", "#27", "Nº 27", "pedido 27", "Pedido Nº 27" e a senha com letra
+ * ("R27"). Também acha pelo PED- (trecho do id), como antes.
+ */
 export function pedidoCombinaBusca(p, termo) {
-  const t = String(termo ?? "").trim().toLowerCase().replace(/^#/, "");
-  if (!t) return true;
-  return String(p?.numero ?? "") === t || String(p?.id ?? "").toLowerCase().includes(t);
+  const bruto = String(termo ?? "").trim().toLowerCase();
+  if (!bruto) return true;
+  const m = /^(?:pedido\s*)?(?:n[º°o]\.?\s*)?#?([a-z])?\s*(\d+)$/i.exec(bruto);
+  if (m) {
+    const [, letra, digitos] = m;
+    const n = numeroPedidoDigitos(p);
+    const bateNumero = n !== "" && String(Number(n)) === String(Number(digitos));
+    if (bateNumero && (!letra || letraCanal(p).toLowerCase() === letra.toLowerCase() || !letraCanal(p))) return true;
+  }
+  const semHash = bruto.replace(/^#/, "");
+  return String(p?.numero ?? "") === semHash || String(p?.id ?? "").toLowerCase().includes(semHash);
 }
 
 export const ORIGENS_PEDIDO = Object.freeze({

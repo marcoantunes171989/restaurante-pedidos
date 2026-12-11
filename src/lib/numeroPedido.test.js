@@ -121,3 +121,19 @@ describe("letra do canal no painel TV", () => {
     expect(numeroComCanal({})).toBe("");
   });
 });
+
+describe("busca pelo número do pedido", () => {
+  const p = { id: "PED-392856282", numero: 27, table: "Externo · Retirada" };
+  it("acha por 27, #27, Nº 27, pedido 27, Pedido Nº 27 e R27", () => {
+    for (const q of ["27", "#27", "Nº 27", "pedido 27", "Pedido Nº 27", "pedido nº27", "R27", "r 27"]) expect(pedidoCombinaBusca(p, q)).toBe(true);
+  });
+  it("não acha número errado nem letra de outro canal", () => {
+    expect(pedidoCombinaBusca(p, "99")).toBe(false);
+    expect(pedidoCombinaBusca(p, "D27")).toBe(false);
+    expect(pedidoCombinaBusca(p, "Pedido Nº 2")).toBe(false);
+  });
+  it("continua achando pelo trecho do PED- e vazio mostra tudo", () => {
+    expect(pedidoCombinaBusca(p, "3928")).toBe(true);
+    expect(pedidoCombinaBusca(p, "")).toBe(true);
+  });
+});
