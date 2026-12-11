@@ -42,7 +42,7 @@ function Stepper({ valor, min = 1, max = 30, onChange }) {
       >
         <Minus size={15} />
       </button>
-      <span className="text-xl font-black tabular-nums text-[var(--pp-text)]">{valor}</span>
+      <span className="text-xl font-semibold tabular-nums text-[var(--pp-text)]">{valor}</span>
       <button
         type="button"
         onClick={() => onChange(Math.min(max, valor + 1))}
@@ -166,11 +166,11 @@ export default function PdvReceberDividido({
         >
           ← Voltar <span className="text-white/60">· Esc</span>
         </button>
-        <h1 className="text-[18px] font-black uppercase tracking-wide text-white">
+        <h1 className="text-[18px] font-semibold uppercase tracking-wide text-white">
           Receber · {mesa}
         </h1>
         <p className="shrink-0 text-right text-[12px] font-semibold text-white/80">
-          Operador: <span className="font-black text-white">{operadorNome || "—"}</span> · Caixa {caixaNumero || "—"}
+          Operador: <span className="font-semibold text-white">{operadorNome || "—"}</span> · Caixa {caixaNumero || "—"}
         </p>
       </header>
 
@@ -179,9 +179,9 @@ export default function PdvReceberDividido({
           {/* Coluna esquerda */}
           <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 lg:p-5">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[15px] font-black text-[#012E46]">Como dividir a conta?</h2>
+              <h2 className="text-[15px] font-semibold text-[#012E46]">Como dividir a conta?</h2>
               <p className="shrink-0 text-[11px] font-semibold text-[var(--pp-text-muted)]">
-                Atalho: <span className="ml-1 rounded bg-[#012E46] px-1.5 py-0.5 text-[10px] font-black text-white">F8</span> alterna o modo
+                Atalho: <span className="ml-1 rounded bg-[#012E46] px-1.5 py-0.5 text-[10px] font-semibold text-white">F8</span> alterna o modo
               </p>
             </div>
 
@@ -198,7 +198,7 @@ export default function PdvReceberDividido({
                       on ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text)] hover:border-[#012E46]/40"
                     }`}
                   >
-                    <span className="block text-[12.5px] font-black leading-tight">{m.titulo}</span>
+                    <span className="block text-[12.5px] font-semibold leading-tight">{m.titulo}</span>
                     <span className={`block text-[10.5px] font-semibold leading-tight ${on ? "text-white/70" : "text-[var(--pp-text-muted)]"}`}>
                       {m.subtitulo}
                     </span>
@@ -237,7 +237,7 @@ export default function PdvReceberDividido({
                         <span className="block text-[11px] font-bold text-[var(--pp-text-muted)]">
                           Parte {p.numero}{sel && !p.quitada ? " · recebendo" : ""}
                         </span>
-                        <span className="block text-[18px] font-black tabular-nums text-[var(--pp-text)]">{formatCurrency(p.valor)}</span>
+                        <span className="block text-[18px] font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(p.valor)}</span>
                         {p.quitada ? (
                           <span className="mt-0.5 block text-[11px] font-bold text-[#1F7A3D]">✓ Pago · {p.forma}</span>
                         ) : sel ? (
@@ -261,7 +261,7 @@ export default function PdvReceberDividido({
                       type="button"
                       onClick={() => setPercentual(p)}
                       aria-pressed={percentual === p}
-                      className={`h-10 rounded-lg border text-[12px] font-black ${percentual === p ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] text-[var(--pp-text-body)]"}`}
+                      className={`h-10 rounded-lg border text-[12px] font-semibold ${percentual === p ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] text-[var(--pp-text-body)]"}`}
                     >
                       {p}%
                     </button>
@@ -282,7 +282,7 @@ export default function PdvReceberDividido({
                     onChange={(e) => setValorDigitadoTxt(e.target.value.replace(/\D/g, "").slice(0, 9))}
                     inputMode="numeric"
                     placeholder="0,00"
-                    className="h-11 w-48 rounded-lg border-2 border-[#012E46] px-3 text-right text-lg font-black tabular-nums outline-none"
+                    className="h-11 w-48 rounded-lg border-2 border-[#012E46] px-3 text-right text-lg font-semibold tabular-nums outline-none"
                   />
                 </label>
               </div>
@@ -309,7 +309,7 @@ export default function PdvReceberDividido({
                       className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left ${marcado ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)]" : "border-[var(--pp-border)] bg-white"}`}
                     >
                       <span className="truncate text-[12px] font-bold text-[var(--pp-text)]">{it.quantity}x {it.name}</span>
-                      <span className="shrink-0 text-[12px] font-black tabular-nums">{formatCurrency(it.total)}</span>
+                      <span className="shrink-0 text-[12px] font-semibold tabular-nums">{formatCurrency(it.total)}</span>
                     </button>
                   );
                 })}
@@ -330,7 +330,7 @@ export default function PdvReceberDividido({
                       className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left ${marcado ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)]" : "border-[var(--pp-border)] bg-white"}`}
                     >
                       <span className="truncate text-[12px] font-bold text-[var(--pp-text)]">{it.quantity}x {it.name}</span>
-                      <span className="shrink-0 text-[12px] font-black tabular-nums">{formatCurrency(it.total)}</span>
+                      <span className="shrink-0 text-[12px] font-semibold tabular-nums">{formatCurrency(it.total)}</span>
                     </button>
                   );
                 })}
@@ -358,20 +358,20 @@ export default function PdvReceberDividido({
             <div className="rounded-2xl bg-[#012E46] p-4">
               <div className="flex items-baseline justify-between text-white">
                 <span className="text-[12px] font-semibold text-white/70">Total da conta</span>
-                <span className="text-[15px] font-black tabular-nums">{formatCurrency(total)}</span>
+                <span className="text-[15px] font-semibold tabular-nums">{formatCurrency(total)}</span>
               </div>
               <div className="mt-1 flex items-baseline justify-between text-white">
                 <span className="text-[12px] font-semibold text-white/70">Já recebido</span>
-                <span className="text-[15px] font-black tabular-nums">{formatCurrency(recebido)}</span>
+                <span className="text-[15px] font-semibold tabular-nums">{formatCurrency(recebido)}</span>
               </div>
               <div className="mt-2 flex items-baseline justify-between border-t border-white/15 pt-2">
-                <span className="text-[13px] font-black uppercase tracking-wide text-[var(--pp-primary)]">Falta</span>
-                <span className="text-[26px] font-black tabular-nums text-[var(--pp-primary)]">{formatCurrency(falta)}</span>
+                <span className="text-[13px] font-semibold uppercase tracking-wide text-[var(--pp-primary)]">Falta</span>
+                <span className="text-[26px] font-semibold tabular-nums text-[var(--pp-primary)]">{formatCurrency(falta)}</span>
               </div>
             </div>
 
             <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
-              <h3 className="mb-2 text-[11px] font-black uppercase tracking-wide text-[var(--pp-text-muted)]">Forma de pagamento</h3>
+              <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Forma de pagamento</h3>
               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
                 {formasPagamento.slice(0, 6).map((f, i) => {
                   const on = formaSel?.id != null ? formaSel.id === f.id : formaSel?.nome === f.nome;
@@ -381,7 +381,7 @@ export default function PdvReceberDividido({
                       type="button"
                       onClick={() => setFormaSel(f)}
                       aria-pressed={on}
-                      className={`h-11 rounded-lg border px-1.5 text-[11.5px] font-black ${on ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] text-[var(--pp-text-body)]"}`}
+                      className={`h-11 rounded-lg border px-1.5 text-[11.5px] font-semibold ${on ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] text-[var(--pp-text-body)]"}`}
                     >
                       {i + 1} · {f.nome}
                     </button>
@@ -392,7 +392,7 @@ export default function PdvReceberDividido({
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <div>
                   <span className="mb-1 block text-[10.5px] font-bold uppercase text-[var(--pp-text-muted)]">Valor desta parte</span>
-                  <div className="flex h-11 items-center rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 text-[16px] font-black tabular-nums text-[var(--pp-text)]">
+                  <div className="flex h-11 items-center rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 text-[16px] font-semibold tabular-nums text-[var(--pp-text)]">
                     {valorDestaParteTxt}
                   </div>
                 </div>
@@ -403,7 +403,7 @@ export default function PdvReceberDividido({
                     onChange={(e) => setValorRecebidoTxt(e.target.value.replace(/\D/g, "").slice(0, 9))}
                     inputMode="numeric"
                     placeholder="0,00"
-                    className="h-11 w-full rounded-lg border-2 border-[#012E46] px-2.5 text-right text-[16px] font-black tabular-nums outline-none"
+                    className="h-11 w-full rounded-lg border-2 border-[#012E46] px-2.5 text-right text-[16px] font-semibold tabular-nums outline-none"
                   />
                 </div>
               </div>
@@ -422,7 +422,7 @@ export default function PdvReceberDividido({
               {troco > 0 && (
                 <div className="mt-2 flex items-baseline justify-between rounded-lg bg-[var(--pp-primary-soft)] px-3 py-2">
                   <span className="text-[12px] font-bold text-[var(--pp-primary-text)]">Troco</span>
-                  <span className="text-[15px] font-black tabular-nums text-[var(--pp-primary-text)]">{formatCurrency(troco)}</span>
+                  <span className="text-[15px] font-semibold tabular-nums text-[var(--pp-primary-text)]">{formatCurrency(troco)}</span>
                 </div>
               )}
 
@@ -430,13 +430,13 @@ export default function PdvReceberDividido({
                 type="button"
                 onClick={lancarPagamento}
                 disabled={!formaSel || !(valorAReceber > 0)}
-                className="btn-laranja mt-3 h-11 w-full rounded-xl text-[13px] font-black text-[#012E46] disabled:cursor-not-allowed disabled:opacity-50"
+                className="btn-laranja mt-3 h-11 w-full rounded-xl text-[13px] font-semibold text-[#012E46] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Lançar pagamento <span className="ml-1 opacity-70">Enter</span>
               </button>
 
               <div className="mt-3 border-t border-[var(--pp-border)] pt-3">
-                <h4 className="mb-1.5 text-[11px] font-black uppercase tracking-wide text-[var(--pp-text-muted)]">Pagamentos lançados</h4>
+                <h4 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Pagamentos lançados</h4>
                 {pagamentos.length === 0 ? (
                   <p className="text-[11.5px] font-semibold text-[var(--pp-text-muted)]">Nenhum pagamento lançado ainda.</p>
                 ) : (
@@ -447,7 +447,7 @@ export default function PdvReceberDividido({
                           {p.forma}{p.parte ? ` · Parte ${p.parte}` : ""}
                         </span>
                         <span className="flex items-center gap-2">
-                          <span className="font-black tabular-nums text-[var(--pp-text)]">{formatCurrency(p.valor)}</span>
+                          <span className="font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(p.valor)}</span>
                           <button type="button" onClick={() => onEstornarPagamento?.(p.id)} className="text-[11px] font-bold text-[var(--pp-danger)] underline">
                             estornar
                           </button>

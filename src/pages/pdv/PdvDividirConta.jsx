@@ -113,11 +113,12 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-2.5">
           {modo === "pessoas" && (
-            <div className="space-y-3">
+            <div className="space-y-2">
+              <div className="grid grid-cols-2 gap-2">
               <Stepper
-                rotulo="Quantas pessoas dividem a conta"
+                rotulo="Pessoas na conta"
                 valor={pessoas}
                 min={1}
                 max={30}
@@ -126,13 +127,14 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
                   setCotas((c) => Math.min(c, n));
                 }}
               />
-              <Stepper rotulo="Quantas cotas receber agora" valor={cotas} min={1} max={pessoas} onChange={setCotas} />
-              <p className="rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-[11px] font-semibold text-[var(--pp-text-body)]">
+              <Stepper rotulo="Cotas a receber agora" valor={cotas} min={1} max={pessoas} onChange={setCotas} />
+              </div>
+              <p className="text-[11px] font-semibold text-[var(--pp-text-body)]">
                 {formatCurrency(porPessoa)} por pessoa
               </p>
               {progresso?.cotasPagas > 0 && (
                 <p className="rounded-lg border border-[var(--pp-primary)]/30 bg-[var(--pp-primary-soft)] px-3 py-2 text-[11px] font-semibold text-[var(--pp-primary-text)]">
-                  Já recebidas {progresso.cotasPagas} de {pessoas} {progresso.cotasPagas === 1 ? "cota" : "cotas"} nesta conta — falta{progresso.cotasPagas === pessoas - 1 ? "" : "m"} {pessoas - progresso.cotasPagas}.
+                  Já recebidas {progresso.cotasPagas} de {pessoas} {pessoas === 1 ? "cota" : "cotas"} nesta conta — falta{progresso.cotasPagas === pessoas - 1 ? "" : "m"} {pessoas - progresso.cotasPagas}.
                 </p>
               )}
             </div>
@@ -164,7 +166,7 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
           {modo === "produtos" && (
             <div className="space-y-1.5">
               <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">
-                Escolha em quantas pessoas cada produto será dividido. Os produtos marcados somam no valor final.
+                Escolha por quantas pessoas dividir cada produto; os marcados somam no valor.
               </p>
               {itens.length === 0 && (
                 <p className="rounded-lg border border-dashed border-[var(--pp-border)] px-3 py-4 text-center text-[11px] text-[var(--pp-text-muted)]">
@@ -178,7 +180,7 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
                     d ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)]" : "border-[var(--pp-border)] bg-[var(--pp-bg)]"
                   }`}>
                     <div className="flex items-start justify-between gap-2">
-                      <p className="min-w-0 flex-1 truncate text-[12px] font-bold text-[var(--pp-text)]">
+                      <p className="min-w-0 flex-1 truncate text-[12px] font-semibold text-[var(--pp-text)]">
                         {it.quantity}x {it.name}
                       </p>
                       <span className="shrink-0 text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">
@@ -186,7 +188,7 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
                       </span>
                     </div>
                     <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                      <span className="mr-1 text-[10px] font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">Dividir por</span>
+                      <span className="mr-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Dividir por</span>
                       {[0, 2, 3, 4, 5, 1].map((n) => (
                         <button
                           key={n}
@@ -247,17 +249,17 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
           {modo === "valorInformado" && (
             <div className="space-y-3">
               <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">
-                Uma pessoa declara quanto vai pagar; o restante é dividido igualmente entre as demais.
+                A 1ª pessoa diz quanto paga; o resto é dividido entre as demais.
               </p>
               <Stepper
-                rotulo="Quantas pessoas no total"
+                rotulo="Pessoas no total"
                 valor={pessoasValorInformado}
                 min={2}
                 max={30}
                 onChange={setPessoasValorInformado}
               />
               <label className="block">
-                <span className="mb-1 block text-[11px] font-bold text-[var(--pp-text-body)]">Valor que a 1ª pessoa vai pagar</span>
+                <span className="mb-1 block text-[11px] font-semibold text-[var(--pp-text-body)]">Valor que a 1ª pessoa vai pagar</span>
                 <input
                   value={valorDeclaradoTxt === "" ? "" : numeroParaMoeda(valorDeclarado)}
                   onChange={(e) => setValorDeclaradoTxt(e.target.value.replace(/\D/g, "").slice(0, 9))}
@@ -267,7 +269,7 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
                   className="h-11 w-full rounded-lg border-2 border-[#012E46] px-3 text-right text-lg font-semibold tabular-nums text-[var(--pp-text)] outline-none"
                 />
               </label>
-              <p className="rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-[11px] font-semibold text-[var(--pp-text-body)]">
+              <p className="text-[11px] font-semibold text-[var(--pp-text-body)]">
                 {demais > 0
                   ? `As outras ${demais} pessoa${demais === 1 ? " paga" : "s pagam"} ${formatCurrency(cotaDosDemais)} cada.`
                   : "Informe ao menos 2 pessoas para ratear o restante."}
@@ -294,7 +296,7 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
           {modo === "comanda" && (
             <div className="space-y-1.5">
               <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">
-                Marque as comandas desta conta que entram nesta cobrança.
+                Marque as comandas desta cobrança.
               </p>
               {comandas.map((c) => {
                 const marcada = comandasSel.has(c.comanda);
@@ -312,7 +314,7 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
                       marcada ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)]" : "border-[var(--pp-border)] bg-[var(--pp-bg)]"
                     }`}
                   >
-                    <span className="truncate text-[12px] font-bold text-[var(--pp-text)]">{c.comanda}</span>
+                    <span className="truncate text-[12px] font-semibold text-[var(--pp-text)]">{c.comanda}</span>
                     <span className="shrink-0 text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(c.total)}</span>
                   </button>
                 );
@@ -321,9 +323,9 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
           )}
         </div>
 
-        <div className="shrink-0 space-y-2 border-t border-[var(--pp-border)] px-4 py-3">
+        <div className="shrink-0 space-y-1.5 border-t border-[var(--pp-border)] px-4 py-2.5">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">Valor a receber</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Valor a receber</span>
             <span className="text-lg font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(valor)}</span>
           </div>
           {excede && (
@@ -354,18 +356,18 @@ function Stepper({ rotulo, valor, min = 1, max = 99, passo = 1, sufixo = "", onC
   const ajustar = (delta) => onChange?.(Math.min(max, Math.max(min, valor + delta)));
   return (
     <div>
-      <p className="mb-1 text-[11px] font-bold text-[var(--pp-text-body)]">{rotulo}</p>
+      <p className="mb-1 text-[11px] font-semibold text-[var(--pp-text-body)]">{rotulo}</p>
       <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={() => ajustar(-passo)}
           disabled={valor <= min}
           aria-label="Diminuir"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-body)] disabled:opacity-40"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-body)] disabled:opacity-40"
         >
           <Minus size={15} />
         </button>
-        <span className="flex h-10 min-w-0 flex-1 items-center justify-center rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] text-[15px] font-semibold tabular-nums text-[var(--pp-text)]">
+        <span className="flex h-9 min-w-0 flex-1 items-center justify-center rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] text-[14px] font-semibold tabular-nums text-[var(--pp-text)]">
           {valor}{sufixo}
         </span>
         <button
@@ -373,7 +375,7 @@ function Stepper({ rotulo, valor, min = 1, max = 99, passo = 1, sufixo = "", onC
           onClick={() => ajustar(passo)}
           disabled={valor >= max}
           aria-label="Aumentar"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-body)] disabled:opacity-40"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-body)] disabled:opacity-40"
         >
           <Plus size={15} />
         </button>
