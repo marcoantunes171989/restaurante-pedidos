@@ -155,5 +155,13 @@ Se mesmo assim a decisão for o contato frio direto, tratar como **risco aceito 
 - **Canal:** API oficial do WhatsApp, **só com opt-in** (sem contato frio pela Evolution). O primeiro consentimento vem de outro canal; o worker de envio da Evolution não será construído. Falta definir: provedor/número oficial e templates.
 - **Limite:** 10 mensagens/dia (padrão do sistema ajustado para 10; mantém aquecimento e janela seg–sex 9–17 h).
 - **MEI:** continua excluído.
-- **1ª carga:** pizzaria + hamburgueria + lanchonete, 1 cidade (cidade ainda a informar).
-- **Em aberto:** chip/número oficial, textos finais, follow-up, retenção (12 meses?), validação jurídica.
+- **1ª carga:** pizzaria + hamburgueria + lanchonete, 1 cidade **Presidente Prudente/SP** (informada em 11/12/2026).
+- **Em aberto:** número/provedor oficial, textos finais, follow-up, retenção (12 meses?), validação jurídica.
+
+### Comando da 1ª carga (Presidente Prudente/SP; MEI excluído por padrão)
+```
+node scripts/captacao/importar-cnpj.mjs --estabelecimentos "D:\cnpj\Estabelecimentos*.csv" ^
+  --municipios "D:\cnpj\Municipios.csv" --municipio-nome "Presidente Prudente" --uf SP ^
+  --empresas "D:\cnpj\Empresas*.csv" --cnae 5611201,5611203 --saida D:\cnpj\saida
+```
+(`5611201` restaurantes e `5611203` lanchonetes cobrem pizzaria e hamburgueria, separadas pelo nome fantasia no painel.)
