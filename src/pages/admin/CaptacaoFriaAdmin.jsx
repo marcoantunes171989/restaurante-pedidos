@@ -40,6 +40,7 @@ export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora
   const [ocupado, setOcupado] = useState(false);
   const [filtro, setFiltro] = useState({ segmento: "", status: "", busca: "" });
   const [rascunho, setRascunho] = useState(null);
+  const [pipe, setPipe] = useState(null); // { configurado, enviados, pendentes } — null = função ainda não publicada
 
   const [tentativa, setTentativa] = useState(0);
   const carregar = useCallback(() => setTentativa((n) => n + 1), []);
@@ -47,6 +48,7 @@ export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora
     let vivo = true;
     Promise.all([api.resumo(lojaId), api.listar(lojaId, filtro), api.configLer(lojaId)])
       .then(([r, l, c]) => {
+        Promise.resolve(api.pipedriveStatus?.(lojaId)).then((p) => { if (vivo) setPipe(p || null); }).catch(() => { if (vivo) setPipe(null); });
         if (!vivo) return;
         setResumo(r); setLeads(l || []);
         setConfig(sanearConfig(c?.config || {}));
@@ -92,6 +94,7 @@ export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora
   }))), (r) => `Fila simulada salva (${r.simulados} itens). Nada foi enviado.`);
 
   const validacao = rascunho ? validarModelo(rascunho.texto) : null;
+  const enviarPipedrive = () => executar(() => api.pipedriveSincronizar(lojaId), (r) => `Pipedrive: ${r.enviados} lead(s) enviado(s)${r.jaExistiam ? `, ${r.jaExistiam} já existiam lá` : ""}${r.falhas?.length ? `, ${r.falhas.length} com erro` : ""}${r.interrompido ? ". Limite do Pipedrive atingido: tente de novo mais tarde." : "."}`);
   const salvarModelo = () => executar(async () => { await api.modeloSalvar(lojaId, rascunho); setRascunho(null); }, "Modelo salvo.");
   const set = (k, v) => setConfig((c) => ({ ...c, [k]: v }));
 
@@ -240,6 +243,21 @@ export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora
         )}
       </section>
 
+      {pipe && (
+        <section className={cartao} aria-label="Pipedrive" data-testid="pipedrive">
+          <h3 className="text-sm font-semibold text-[var(--pp-text)]">Pipedrive (CRM de vendas)</h3>
+          <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Só leads que já responderam (interessado/respondeu) vão para o Pipedrive, nunca a lista fria inteira. Negócio ganho ou perdido volta para cá.</p>
+          {pipe.configurado ? (
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <p className="text-[13px]">{pipe.enviados} enviado(s) · {pipe.pendentes} aguardando envio</p>
+              <button type="button" className={btnPetroleo} disabled={ocupado || pipe.pendentes === 0} onClick={enviarPipedrive}>Enviar interessados ao Pipedrive</button>
+            </div>
+          ) : (
+            <p className="mt-2 rounded-xl bg-[rgba(243,133,37,0.1)] px-3 py-2 text-[12.5px] text-[var(--pp-text-body)]">Pipedrive ainda não conectado: falta cadastrar o token da conta no servidor (segredo PIPEDRIVE_API_TOKEN).</p>
+          )}
+        </section>
+      )}
+
       <section className={cartao} aria-label="Lista de leads">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="mr-auto text-sm font-semibold text-[var(--pp-text)]">Leads</h3>
@@ -257,6 +275,7 @@ export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora
             <li key={l.id} className="flex flex-wrap items-center gap-2 py-2" data-testid="lead">
               <div className="min-w-0 flex-1"><p className="truncate text-[13px] font-semibold">{l.nome_fantasia}</p><p className="text-xs text-[var(--pp-text-muted)]">{SEGMENTO_POR_ID[l.segmento]?.rotulo || l.segmento} · {l.municipio || "—"}/{l.uf} · {fmtTel(l.telefone)}</p></div>
               <span className="rounded-full bg-[rgba(1,46,70,0.08)] px-2 py-0.5 text-[11px] font-semibold text-[#012E46]">{rotuloStatus[l.status] || l.status}</span>
+              {l.pipedrive_deal_id ? <span className="rounded-full bg-[rgba(94,140,49,0.15)] px-2 py-0.5 text-[11px] font-semibold text-[#3F6420]">no Pipedrive</span> : null}
               <button type="button" className={btnClaro} disabled={ocupado || l.status === "opt_out"} onClick={() => executar(() => api.marcar(lojaId, l.id, "interessado"), "Marcado como interessado.")}>Interessado</button>
               <button type="button" className={btnClaro} disabled={ocupado || l.status === "opt_out"} onClick={() => executar(() => api.bloquear(lojaId, l.telefone, "Bloqueado pela equipe"), "Telefone bloqueado: não será contatado.")}>Bloquear</button>
             </li>

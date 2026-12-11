@@ -109,3 +109,30 @@ describe("CaptacaoFriaAdmin", () => {
     expect(container.textContent).toMatch(/Não foi possível abrir/);
   });
 });
+
+describe("CaptacaoFriaAdmin — Pipedrive", () => {
+  it("sem a função publicada, a seção não aparece", async () => {
+    await montar(apiFalsa());
+    expect(container.querySelector("[data-testid=pipedrive]")).toBeNull();
+  });
+  it("sem token, avisa que falta conectar e não oferece o envio", async () => {
+    await montar(apiFalsa({ pipedriveStatus: vi.fn().mockResolvedValue({ configurado: false, enviados: 0, pendentes: 3 }) }));
+    const s = container.querySelector("[data-testid=pipedrive]");
+    expect(s.textContent).toMatch(/ainda não conectado/);
+    expect(botao("Enviar interessados")).toBeUndefined();
+  });
+  it("com token, envia os interessados e mostra o resultado", async () => {
+    const api = apiFalsa({
+      pipedriveStatus: vi.fn().mockResolvedValue({ configurado: true, enviados: 1, pendentes: 2 }),
+      pipedriveSincronizar: vi.fn().mockResolvedValue({ enviados: 2, jaExistiam: 1, falhas: [], interrompido: false }),
+    });
+    await montar(api);
+    await act(async () => { botao("Enviar interessados").click(); });
+    expect(api.pipedriveSincronizar).toHaveBeenCalledWith(9);
+    expect(container.textContent).toMatch(/2 lead\(s\) enviado\(s\), 1 já existiam/);
+  });
+  it("sem pendentes, o botão fica desabilitado", async () => {
+    await montar(apiFalsa({ pipedriveStatus: vi.fn().mockResolvedValue({ configurado: true, enviados: 5, pendentes: 0 }) }));
+    expect(botao("Enviar interessados").disabled).toBe(true);
+  });
+});
