@@ -101,7 +101,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
             ref={buscaInputRef}
             value={busca}
             onChange={(e) => onBuscaChange?.(e.target.value)}
-            placeholder="Pedido Nº, mesa, comanda, externo, whatsapp, pix, cliente…"
+            placeholder="Pedido Nº, mesa, comanda ou cliente…"
             title="Localizar pedido (F2)"
             className="h-10 w-full rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] pl-8 pr-8 text-[12px] font-semibold text-[var(--pp-text)] outline-none transition placeholder:font-normal placeholder:text-[var(--pp-text-muted)] focus:border-[var(--pp-primary)] focus:bg-[var(--pp-surface)]"
           />
@@ -113,7 +113,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
         </div>
       </form>
 
-      <div className="flex shrink-0 flex-wrap gap-1" role="tablist" aria-label="Filtrar pedidos por origem">
+      <div className="flex shrink-0 flex-nowrap gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Filtrar pedidos por origem">
         {FILTROS.map((f) => (
           <button
             key={f.id}
@@ -122,7 +122,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
             aria-selected={filtro === f.id}
             data-testid={`lista-filtro-${f.id}`}
             onClick={() => setFiltro(f.id)}
-            className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${filtro === f.id ? "btn-laranja text-[#012E46]" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}
+            className={`min-h-8 shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${filtro === f.id ? "btn-laranja text-[#012E46]" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}
           >
             {f.label} <span className="tabular-nums">{contagens[f.id]}</span>
           </button>
@@ -132,7 +132,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
             type="button"
             data-testid="btn-pagar-varios"
             onClick={() => onToggleDeliveryMulti(!deliveryMultiAtivo)}
-            className={`ml-auto rounded-full px-2.5 py-1 text-[11px] font-semibold ${deliveryMultiAtivo ? "btn-laranja text-[#012E46]" : "border border-[var(--pp-border)] text-[var(--pp-text-muted)]"}`}
+            className={`ml-auto min-h-8 shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${deliveryMultiAtivo ? "btn-laranja text-[#012E46]" : "border border-[var(--pp-border)] text-[var(--pp-text-muted)]"}`}
           >
             {deliveryMultiAtivo ? `Pagar vários (${deliveryIdsSel.length})` : "Pagar vários"}
           </button>
@@ -157,10 +157,11 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
               // projeto não guarda quantas pessoas estão na mesa — pendência real, não
               // inventada (ver docs/dev/pdv-premium-v3-comparativo-e-plano.md).
               // Card selecionado: cliente/telefone já estão no cabeçalho da venda — só a situação.
+              const situacaoEntrega = c.solicitada ? null : "em rota"; // "a receber" já aparece no selo "Pediu a conta"
               const detalhe = c.externo
                 ? (selecionada && !emMultiDelivery
-                  ? [c.solicitada ? "a receber" : "em rota"]
-                  : [c.cliente || "Cliente", c.telefone ? mascaraTelefone(c.telefone) : null, c.solicitada ? "a receber" : "em rota"]).filter(Boolean).join(" · ")
+                  ? [situacaoEntrega]
+                  : [c.cliente || "Cliente", c.telefone ? mascaraTelefone(c.telefone) : null, situacaoEntrega]).filter(Boolean).join(" · ")
                 : [
                     c.pedidosIds?.length ? `#${String(c.pedidosIds[0]).slice(-4)}` : null,
                     c.garcom ? `Garçom ${c.garcom}` : null,
@@ -171,9 +172,9 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
                   <button
                     type="button"
                     title={`${titulo} · ${c.solicitada ? "Pediu a conta" : "Em consumo"}`}
-                    onClick={() => aoClicarConta(c, categoria)}
+                                        onClick={() => aoClicarConta(c, categoria)}
                     data-testid="lista-unica-card"
-                    className={`flex w-full flex-col gap-0.5 rounded-xl border px-3 py-2 text-left transition ${
+                    className={`flex w-full flex-col gap-0.5 rounded-lg border px-3 py-2 text-left transition ${
                       selecionada ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)]" : "border-[var(--pp-border)] bg-[var(--pp-surface)] hover:border-[var(--pp-primary)]/40"
                     }`}
                   >
