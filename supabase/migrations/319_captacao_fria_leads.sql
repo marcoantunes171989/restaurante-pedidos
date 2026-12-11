@@ -95,7 +95,7 @@ create table if not exists public.tab_captacao_config (
   loja_id            bigint primary key,
   envio_ativo        boolean     not null default false,
   modo               text        not null default 'simulacao' check (modo in ('simulacao','teste')),  -- 'real' só por migration futura autorizada
-  limite_diario      integer     not null default 20 check (limite_diario between 1 and 50),
+  limite_diario      integer     not null default 10 check (limite_diario between 1 and 50),
   intervalo_min_seg  integer     not null default 90  check (intervalo_min_seg between 45 and 900),
   intervalo_max_seg  integer     not null default 240 check (intervalo_max_seg between 60 and 1800),
   hora_inicio        text        not null default '09:00' check (hora_inicio ~ '^([01]\d|2[0-3]):[0-5]\d$'),
