@@ -88,7 +88,8 @@ export function telefoneMascarado(tel) {
  * (sem comanda de verdade) usa o telefone mascarado do cliente; vazio se não houver nenhum dos dois.
  */
 export function rotuloComandaOuContato(p) {
-  return rotuloComanda(p?.command ?? p?.comanda) || telefoneMascarado(p?.clienteTelefone ?? p?.cliente_telefone);
+  const externo = !!(p?.grupoCliente ?? p?.grupo_cliente);
+  return (externo ? "" : rotuloComanda(p?.command ?? p?.comanda)) || telefoneMascarado(p?.clienteTelefone ?? p?.cliente_telefone);
 }
 
 /** "Mesa 03" / "Mesa 3" → "Mesa Nº 03"; "Externo · Retirada", "Balcão"… ficam iguais. */

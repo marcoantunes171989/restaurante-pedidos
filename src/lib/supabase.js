@@ -3857,6 +3857,7 @@ function dbParaPedido(r) {
     origem:        r.origem ?? null,       // ex.: 'whatsapp' (migration 247)
     table:         r.mesa,
     command:       r.comanda,
+    grupoCliente:  r.grupo_cliente ?? null, // chave técnica do pedido externo (migration 317); não é comanda
     customer:      r.cliente,
     status:        STATUS_DB_PARA_APP[r.status]    ?? r.status,
     paymentStatus: PAGT_DB_PARA_APP[r.status_pagamento] ?? r.status_pagamento,

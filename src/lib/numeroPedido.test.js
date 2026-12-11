@@ -98,6 +98,7 @@ describe("pedido externo identificado pelo telefone mascarado (equipe)", () => {
     expect(rotuloComandaOuContato({ command: "EXT-992216", clienteTelefone: "18996992216" })).toBe("Tel. ****-2216");
     expect(rotuloComandaOuContato({ command: "HAM-000002", clienteTelefone: "18996992216" })).toBe("Comanda Nº HAM-000002");
     expect(rotuloComandaOuContato({ command: "EXT-1" })).toBe("");
+    expect(rotuloComandaOuContato({ command: "ZZ-9", grupoCliente: "EXT-992216", clienteTelefone: "18996992216" })).toBe("Tel. ****-2216");
   });
   it("nunca expõe o telefone inteiro", () => {
     expect(rotuloComandaOuContato({ command: "EXT-992216", clienteTelefone: "18996992216" })).not.toMatch(/99699/);
