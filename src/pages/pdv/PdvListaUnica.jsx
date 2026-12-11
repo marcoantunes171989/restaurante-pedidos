@@ -72,7 +72,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
   const porCategoria = filtro === "todos" ? categorizadas : categorizadas.filter((x) => x.categoria === filtro);
   const buscaNormalizada = busca.trim();
   const visiveis = buscaNormalizada
-    ? porCategoria.filter((x) => combinaBusca(textoBuscaConta(x.conta), buscaNormalizada))
+    ? porCategoria.filter((x) => combinaBusca(textoBuscaConta(x.conta, x.conta?.pedidos || []), buscaNormalizada))
     : porCategoria;
 
   return (
