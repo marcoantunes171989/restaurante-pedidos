@@ -6120,11 +6120,11 @@ function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entrega
             <div className="flex items-start gap-1.5 text-[#012E46]">
               <span className="mt-0.5 shrink-0"><KdsIconeTipo tipo={tipo} /></span>
               <h3 className="min-w-0 break-words text-[15px] font-semibold leading-snug">
-                {titulo}{numeroCurto && <span className="ml-1.5 whitespace-nowrap tabular-nums text-[#012E46]/55">{numeroCurto}</span>}
+                {titulo}{numeroCurto && <span className="block whitespace-nowrap text-[13px] font-medium tabular-nums text-[#012E46]/70">{numeroCurto}</span>}
               </h3>
             </div>
-            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 break-all text-[12px] text-[#52606D]">
-              <span>{rotuloComanda(order.command)}</span>
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 break-words text-[12px] text-[#52606D]">
+              <span className="whitespace-nowrap">{rotuloComanda(order.command)}</span>
               {ehWhatsapp && <SeloWhatsapp />}
               {novo && <span className="rounded-full bg-[#FFF4E5] px-1.5 py-px text-[10px] font-semibold uppercase tracking-wider text-[#012E46] ring-1 ring-[#F38525]/50">Novo</span>}
             </p>
@@ -6644,7 +6644,7 @@ function PanelView({ groupedOrders, products = [], lojaInfo }) {
                       <div className="mb-[0.8vh] flex items-end justify-between gap-2">
                         <div className="min-w-0">
                           <p className="font-bold uppercase tracking-widest text-[#98A2B3]"
-                            style={{ fontSize: "clamp(6px,0.6vw,9px)" }}>Mesa</p>
+                            style={{ fontSize: "clamp(6px,0.6vw,9px)" }}>{/^Mesa/i.test(order.table || "") ? "Mesa Nº" : "Local"}</p>
                           <p className="font-black leading-none text-[#182230]"
                             style={{ fontSize: "clamp(24px,4vw,64px)" }}>
                             {order.table.replace("Mesa ", "")}
@@ -6656,7 +6656,7 @@ function PanelView({ groupedOrders, products = [], lojaInfo }) {
                         </div>
                         <div className="text-right shrink-0">
                           <p className="font-bold uppercase tracking-widest text-[#98A2B3]"
-                            style={{ fontSize: "clamp(6px,0.55vw,9px)" }}>Comanda</p>
+                            style={{ fontSize: "clamp(6px,0.55vw,9px)" }}>Comanda Nº</p>
                           <p className="font-mono font-bold text-[#475467]"
                             style={{ fontSize: "clamp(8px,0.8vw,12px)" }}>{order.command}</p>
                         </div>
