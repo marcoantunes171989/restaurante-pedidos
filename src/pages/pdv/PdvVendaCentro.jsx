@@ -85,14 +85,14 @@ export default function PdvVendaCentro({
   const aberturaHora = conta.aberturaISO
     ? new Date(conta.aberturaISO).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
     : null;
-  const pedidoRef = conta.multiPagamento ? `${pedidos.length} pedidos` : (pedidos[0]?.id || conta.comandas?.[0] || "—");
+  const pedidoRef = conta.multiPagamento ? `${pedidos.length} pedidos` : (pedidos[0] ? numeroPedido(pedidos[0]) : (conta.comandas?.[0] || "—"));
   const edicaoAtiva = typeof onAlterarQtd === "function" && !produtosBloqueados;
 
   // Subtítulo único "Pedido #X · Garçom Y · aberta às HH:MM · N pessoas" (seção 3.4
   // do mockup) — garçom e pessoas só aparecem quando o pedido/mesa realmente tem
   // esse dado (campo real: capacidade cadastrada da mesa — não um número inventado).
   const subtitulo = [
-    conta.multiPagamento ? pedidoRef : `Pedido #${pedidoRef}`,
+    conta.multiPagamento ? pedidoRef : `Pedido ${pedidoRef}`,
     conta.garcom ? `Garçom ${conta.garcom}` : null,
     aberturaHora ? `aberta às ${aberturaHora}` : (tempo ? `${tempo} aberta` : null),
     conta.pessoas ? `${conta.pessoas} pessoas` : null,
