@@ -78,11 +78,11 @@ export default function PdvReceberPagamento({
           type="button"
           onClick={onVoltar}
           data-testid="receber-pagamento-voltar"
-          className="flex min-h-9 items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-3 text-xs font-black"
+          className="flex min-h-9 items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-3 text-xs font-semibold"
         >
           ← Voltar <kbd className="rounded bg-black/20 px-1.5 py-0.5 text-[10px]">Esc</kbd>
         </button>
-        <h2 className="text-base font-black uppercase tracking-wide">
+        <h2 className="text-base font-semibold uppercase tracking-wide">
           Receber pagamento{mesa ? ` · ${mesa.toUpperCase()}` : ""}
         </h2>
         <div className="flex items-center gap-3">
@@ -91,7 +91,7 @@ export default function PdvReceberPagamento({
               type="button"
               onClick={onDividir}
               disabled={dividirDesabilitado}
-              className="flex min-h-9 items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-3 text-xs font-black disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex min-h-9 items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40"
             >
               <SplitSquareHorizontal size={14} aria-hidden="true" /> Dividir conta <kbd className="rounded bg-black/20 px-1.5 py-0.5 text-[10px]">F8</kbd>
             </button>
@@ -112,15 +112,15 @@ export default function PdvReceberPagamento({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
                 <p className="text-xs font-semibold text-[var(--pp-text-muted)]">Total da conta</p>
-                <p className="mt-1 text-2xl font-black tabular-nums text-[var(--pp-text)]">{formatCurrency(totalCobrar)}</p>
+                <p className="mt-1 text-xl font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(totalCobrar)}</p>
               </div>
               <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
                 <p className="text-xs font-semibold text-[var(--pp-text-muted)]">Já pago · {pagamentos.length} pagamento{pagamentos.length === 1 ? "" : "s"}</p>
-                <p className="mt-1 text-2xl font-black tabular-nums text-[#1F7A3D]">{formatCurrency(recebido)}</p>
+                <p className="mt-1 text-xl font-semibold tabular-nums text-[#1F7A3D]">{formatCurrency(recebido)}</p>
               </div>
               <div className="rounded-2xl bg-[var(--pp-primary-text)] p-4">
-                <p className="text-xs font-black uppercase tracking-wide text-[#F38525]">{quitado ? "Conta quitada" : "Falta pagar"}</p>
-                <p className="mt-1 text-2xl font-black tabular-nums text-white">{formatCurrency(restante)}</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#F38525]">{quitado ? "Conta quitada" : "Falta pagar"}</p>
+                <p className="mt-1 text-xl font-semibold tabular-nums text-white">{formatCurrency(restante)}</p>
               </div>
             </div>
 
@@ -134,7 +134,7 @@ export default function PdvReceberPagamento({
                   <button
                     type="button"
                     onClick={onIdentificarCliente}
-                    className={`flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-black ${identificado ? "border-[#BFE3CB] bg-[#F2FBF5] text-[#1F7A3D]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}
+                    className={`flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold ${identificado ? "border-[#BFE3CB] bg-[#F2FBF5] text-[#1F7A3D]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}
                   >
                     {identificado ? <BadgeCheck size={14} aria-hidden="true" /> : <UserPlus size={14} aria-hidden="true" />}
                     {identificado ? (cliente.nome || cliente.telefone) : "Identificar cliente"}
@@ -150,7 +150,7 @@ export default function PdvReceberPagamento({
                   <span className={`flex items-center gap-1.5 text-xs font-bold ${mensagemCliente.tom || "text-[var(--pp-text-muted)]"}`}>
                     {mensagemCliente.texto}
                     {mensagemCliente.acao === "convenio" && onResolverConvenio && (
-                      <button type="button" onClick={onResolverConvenio} className="rounded-md border border-current px-1.5 py-0.5 text-[10px] font-black">
+                      <button type="button" onClick={onResolverConvenio} className="rounded-md border border-current px-1.5 py-0.5 text-[10px] font-semibold">
                         Cadastrar/vincular
                       </button>
                     )}
@@ -160,7 +160,7 @@ export default function PdvReceberPagamento({
             )}
 
             <div>
-              <h3 className="mb-2 text-sm font-black text-[var(--pp-text)]">1. Forma de pagamento</h3>
+              <h3 className="mb-2 text-sm font-semibold text-[var(--pp-text)]">1. Forma de pagamento</h3>
               {formas.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-[var(--pp-border)] bg-white px-3 py-4 text-center text-sm font-semibold text-[var(--pp-text-muted)]">
                   Nenhuma forma cadastrada. Cadastre em Administrativo → Pagamento.
@@ -175,7 +175,7 @@ export default function PdvReceberPagamento({
                         type="button"
                         onClick={() => onSelecionarForma?.(forma)}
                         aria-pressed={on}
-                        className={`flex min-h-14 items-center gap-2.5 rounded-xl border px-3 text-left text-sm font-black transition ${on ? "border-[var(--pp-primary-text)] bg-[var(--pp-primary-text)] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text)] hover:border-[var(--pp-primary)]"}`}
+                        className={`flex min-h-14 items-center gap-2.5 rounded-xl border px-3 text-left text-sm font-semibold transition ${on ? "border-[var(--pp-primary-text)] bg-[var(--pp-primary-text)] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text)] hover:border-[var(--pp-primary)]"}`}
                       >
                         {/* Número vem de ::before (CSS), não de um nó de texto — senão o
                             nome do botão deixa de bater exatamente com forma.nome (ex.:
@@ -183,7 +183,7 @@ export default function PdvReceberPagamento({
                         <span
                           aria-hidden="true"
                           data-num={i + 1}
-                          className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-black before:content-[attr(data-num)] ${on ? "bg-[#F38525] text-[#012E46]" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}
+                          className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-semibold before:content-[attr(data-num)] ${on ? "bg-[#F38525] text-[#012E46]" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}
                         />
                         {rotuloFormaCurto(forma.nome)}
                       </button>
@@ -194,7 +194,7 @@ export default function PdvReceberPagamento({
             </div>
 
             <form onSubmit={lancar}>
-              <h3 className="mb-2 text-sm font-black text-[var(--pp-text)]">2. Valor a pagar</h3>
+              <h3 className="mb-2 text-sm font-semibold text-[var(--pp-text)]">2. Valor a pagar</h3>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <label className="min-w-0 flex-1 rounded-xl border-2 border-[var(--pp-primary-text)] bg-white px-3 py-2">
                   <span className="block text-xs font-semibold text-[var(--pp-text-muted)]">
@@ -207,7 +207,7 @@ export default function PdvReceberPagamento({
                     placeholder="0,00"
                     aria-label="Valor a pagar"
                     data-testid="receber-pagamento-valor"
-                    className="w-full bg-transparent text-2xl font-black tabular-nums text-[var(--pp-text)] outline-none"
+                    className="w-full bg-transparent text-xl font-semibold tabular-nums text-[var(--pp-text)] outline-none"
                   />
                 </label>
                 <button
@@ -215,9 +215,9 @@ export default function PdvReceberPagamento({
                   disabled={confirmarDesabilitado}
                   data-testid="receber-pagamento-lancar"
                   style={{ backgroundColor: "#F38525" }}
-                  className="flex min-h-[52px] shrink-0 items-center justify-center gap-2 rounded-xl px-6 text-sm font-black text-[#012E46] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex min-h-[52px] shrink-0 items-center justify-center gap-2 rounded-xl px-6 text-sm font-semibold text-[#012E46] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Lançar <kbd className="rounded bg-black/10 px-1.5 py-0.5 text-[10px] font-black">Enter</kbd>
+                  Lançar <kbd className="rounded bg-black/10 px-1.5 py-0.5 text-[10px] font-semibold">Enter</kbd>
                 </button>
               </div>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -232,15 +232,15 @@ export default function PdvReceberPagamento({
 
             {permiteTroco && troco > 0 && (
               <div className="flex items-center justify-between rounded-xl border border-[#F5DFA3] bg-[#FFFBEB] px-4 py-3">
-                <span className="text-sm font-black text-[#8A5200]">Troco a devolver</span>
-                <span className="text-xl font-black tabular-nums text-[#8A5200]">{formatCurrency(troco)}</span>
+                <span className="text-sm font-semibold text-[#8A5200]">Troco a devolver</span>
+                <span className="text-xl font-semibold tabular-nums text-[#8A5200]">{formatCurrency(troco)}</span>
               </div>
             )}
           </div>
 
           <div className="w-full shrink-0 space-y-3 lg:w-[360px]">
             <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
-              <h3 className="mb-2 text-sm font-black text-[var(--pp-text)]">
+              <h3 className="mb-2 text-sm font-semibold text-[var(--pp-text)]">
                 Pagamentos lançados {pagamentos.length > 0 && <span className="text-[var(--pp-text-body)]">({pagamentos.length})</span>}
               </h3>
               {pagamentos.length === 0 ? (
@@ -252,7 +252,7 @@ export default function PdvReceberPagamento({
                   {pagamentos.map((p) => (
                     <li key={p.id} className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)] pb-2 last:border-0 last:pb-0">
                       <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1.5 text-sm font-black text-[var(--pp-text)]">
+                        <span className="flex items-center gap-1.5 text-sm font-semibold text-[var(--pp-text)]">
                           <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#F2FBF5] text-[#1F7A3D]">✓</span>
                           {rotuloFormaCurto(p.forma)}
                         </span>
@@ -260,7 +260,7 @@ export default function PdvReceberPagamento({
                           <span className="block pl-6 text-xs font-semibold text-[var(--pp-text-muted)]">{p.pontosQtd} pts</span>
                         )}
                       </span>
-                      <span className="shrink-0 text-sm font-black tabular-nums text-[var(--pp-text)]">{formatCurrency(p.valor)}</span>
+                      <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(p.valor)}</span>
                       <button
                         type="button"
                         onClick={() => onRemoverPagamento?.(p.id)}
@@ -289,7 +289,7 @@ export default function PdvReceberPagamento({
               type="button"
               onClick={onFinalizar}
               disabled={finalizarDesabilitado}
-              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--pp-border)] text-sm font-black text-[var(--pp-text-muted)] transition enabled:bg-[var(--pp-primary-text)] enabled:text-white disabled:cursor-not-allowed"
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-muted)] transition enabled:bg-[var(--pp-primary-text)] enabled:text-white disabled:cursor-not-allowed"
             >
               {restante > 0.001 ? `Finalizar · falta ${formatCurrency(restante)}` : "Finalizar"}
             </button>
@@ -297,9 +297,9 @@ export default function PdvReceberPagamento({
               <button
                 type="button"
                 onClick={onImprimirPreConta}
-                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border-2 border-[var(--pp-primary-text)] text-sm font-black text-[var(--pp-primary-text)]"
+                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border-2 border-[var(--pp-primary-text)] text-sm font-semibold text-[var(--pp-primary-text)]"
               >
-                Imprimir pré-conta <kbd className="rounded bg-[var(--pp-bg)] px-1.5 py-0.5 text-[10px] font-black">F10</kbd>
+                Imprimir pré-conta <kbd className="rounded bg-[var(--pp-bg)] px-1.5 py-0.5 text-[10px] font-semibold">F10</kbd>
               </button>
             )}
           </div>

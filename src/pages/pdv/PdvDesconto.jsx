@@ -87,7 +87,7 @@ export default function PdvDesconto({
 
   return (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[120] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onFechar?.(); } }}
     >
       <form
@@ -95,13 +95,13 @@ export default function PdvDesconto({
         role="dialog"
         aria-modal="true"
         aria-labelledby="desconto-titulo"
-        className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[var(--pp-border)] bg-white p-5 shadow-2xl sm:p-6"
+        className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl sm:rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-2xl"
         data-testid="modal-desconto"
       >
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="flex items-center gap-2">
-            <h2 id="desconto-titulo" className="text-2xl font-black uppercase tracking-tight text-[var(--pp-text)]">Desconto</h2>
-            <kbd className="rounded-md bg-[var(--pp-primary-text)] px-2 py-0.5 text-[11px] font-black text-white">F5</kbd>
+            <h2 id="desconto-titulo" className="text-base font-semibold text-[var(--pp-text)]">Desconto</h2>
+            <kbd className="rounded-md bg-[var(--pp-primary-text)] px-2 py-0.5 text-[11px] font-semibold text-white">F5</kbd>
           </div>
           {(mesa || pedidoRef) && (
             <p className="pt-1 text-sm font-semibold text-[var(--pp-text-muted)]">
@@ -110,7 +110,7 @@ export default function PdvDesconto({
           )}
         </div>
 
-        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">Aplicar sobre</p>
             <div className="grid grid-cols-3 gap-2">
@@ -119,7 +119,7 @@ export default function PdvDesconto({
                   key={v}
                   type="button"
                   onClick={() => setAplicarSobre(v)}
-                  className={`min-h-11 rounded-xl border text-sm font-black transition ${aplicarSobre === v ? "border-[var(--pp-primary-text)] bg-[var(--pp-primary-text)] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}
+                  className={`min-h-11 rounded-xl border text-sm font-semibold transition ${aplicarSobre === v ? "border-[var(--pp-primary-text)] bg-[var(--pp-primary-text)] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}
                 >
                   {rotulo}
                 </button>
@@ -134,7 +134,7 @@ export default function PdvDesconto({
                   key={v}
                   type="button"
                   onClick={() => { setTipo(v); setDigitos(""); }}
-                  className={`min-h-11 rounded-xl border text-sm font-black transition ${tipo === v ? "border-[var(--pp-primary-text)] bg-[var(--pp-primary-text)] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}
+                  className={`min-h-11 rounded-xl border text-sm font-semibold transition ${tipo === v ? "border-[var(--pp-primary-text)] bg-[var(--pp-primary-text)] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}
                 >
                   {rotulo}
                 </button>
@@ -159,7 +159,7 @@ export default function PdvDesconto({
               <span className="text-sm text-[var(--pp-text-body)]">
                 Item selecionado: <b className="text-[var(--pp-text)]">{item ? item.name : "Nenhum item na conta"}</b>
               </span>
-              {item && <span className="text-sm font-black tabular-nums text-[var(--pp-text)]">{formatCurrency((Number(item.price) || 0) * (Number(item.quantity) || 1))}</span>}
+              {item && <span className="text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency((Number(item.price) || 0) * (Number(item.quantity) || 1))}</span>}
             </div>
           </div>
         )}
@@ -188,7 +188,7 @@ export default function PdvDesconto({
                 placeholder={tipo === "percentual" ? "0" : "0,00"}
                 aria-label={`Valor do desconto${tipo === "percentual" ? " em percentual" : ""}`}
                 data-testid="desconto-valor"
-                className="w-full bg-transparent text-2xl font-black tabular-nums text-[var(--pp-text)] outline-none"
+                className="w-full bg-transparent text-xl font-semibold tabular-nums text-[var(--pp-text)] outline-none"
               />
             </div>
           </div>
@@ -242,7 +242,7 @@ export default function PdvDesconto({
             type="button"
             data-testid="desconto-pedir-autorizacao"
             onClick={() => onPedirAutorizacaoSupervisor(valor, motivoFinal)}
-            className="mt-2 w-full rounded-xl border border-[var(--pp-primary-text)]/30 bg-[var(--pp-primary-text)]/5 px-3 py-2 text-xs font-black text-[var(--pp-primary-text)]"
+            className="mt-2 w-full rounded-xl border border-[var(--pp-primary-text)]/30 bg-[var(--pp-primary-text)]/5 px-3 py-2 text-xs font-semibold text-[var(--pp-primary-text)]"
           >
             Acima do limite — pedir autorização do supervisor (PIN)
           </button>
@@ -258,28 +258,28 @@ export default function PdvDesconto({
           )}
           <div className="flex items-center justify-between">
             <span className="text-[var(--pp-text-body)]">Este desconto</span>
-            <span className="font-black text-[var(--pp-laranja)]">{valor > 0 ? `– ${formatCurrency(valor)}` : "—"}</span>
+            <span className="font-semibold text-[var(--pp-laranja)]">{valor > 0 ? `– ${formatCurrency(valor)}` : "—"}</span>
           </div>
           <div className="flex items-end justify-between pt-1">
-            <span className="text-xs font-black uppercase tracking-wide text-[var(--pp-text-muted)]">
+            <span className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
               Novo total <span className="font-semibold normal-case">(antes {formatCurrency(totalAntes)} · cupom e taxa recalculados)</span>
             </span>
-            <span className="text-2xl font-black tabular-nums text-[var(--pp-primary-text)]">{formatCurrency(novoTotal)}</span>
+            <span className="text-2xl font-semibold tabular-nums text-[var(--pp-primary-text)]">{formatCurrency(novoTotal)}</span>
           </div>
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-2">
-          <button type="button" onClick={onFechar} className="flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-[var(--pp-border)] text-sm font-black text-[var(--pp-text-body)]">
-            Cancelar <kbd className="rounded bg-[var(--pp-bg)] px-1.5 py-0.5 text-[10px] font-black">Esc</kbd>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button type="button" onClick={onFechar} className="flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]">
+            Cancelar <kbd className="rounded bg-[var(--pp-bg)] px-1.5 py-0.5 text-[10px] font-semibold">Esc</kbd>
           </button>
           <button
             type="submit"
             disabled={!pode || processando}
             data-testid="desconto-confirmar"
             style={{ backgroundColor: "#F38525" }}
-            className="flex min-h-11 items-center justify-center gap-2 rounded-2xl text-sm font-black text-[#012E46] disabled:opacity-50"
+            className="flex min-h-11 items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-[#012E46] disabled:opacity-50"
           >
-            {processando ? "Aplicando…" : "Aplicar desconto"} <kbd className="rounded bg-black/10 px-1.5 py-0.5 text-[10px] font-black">Enter</kbd>
+            {processando ? "Aplicando…" : "Aplicar desconto"} <kbd className="rounded bg-black/10 px-1.5 py-0.5 text-[10px] font-semibold">Enter</kbd>
           </button>
         </div>
         {descontoAtual > 0 && onRemover && (

@@ -27,7 +27,7 @@ export default function PdvCancelarConta({ titulo = "", total = 0, qtdPedidos = 
   return (
     <div className="fixed inset-0 z-[125] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={onFechar}>
       <div role="dialog" aria-modal="true" aria-label="Cancelar conta" data-testid="modal-cancelar-conta" onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-t-3xl border border-[var(--pp-border)] bg-white p-5 shadow-2xl sm:rounded-3xl"
+        className="w-full max-w-md rounded-t-2xl border border-[var(--pp-border)] bg-white p-4 shadow-2xl sm:rounded-2xl"
         style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}>
         <div className="flex items-center gap-2">
           <Ban size={20} aria-hidden="true" className="text-[var(--pp-danger)]" />
@@ -54,7 +54,7 @@ export default function PdvCancelarConta({ titulo = "", total = 0, qtdPedidos = 
             className="mt-2 min-h-11 w-full rounded-xl border-2 border-[var(--pp-border)] px-3 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)]" />
         )}
 
-        <div className="mt-5 flex gap-2">
+        <div className="mt-3 flex gap-2">
           <button type="button" onClick={onFechar} className="min-h-12 flex-1 rounded-xl border-2 border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text)]">Voltar</button>
           <button type="button" disabled={!final} onClick={() => onContinuar?.(final)} data-testid="continuar-cancelar-conta"
             className="min-h-12 flex-[2] rounded-xl bg-[var(--pp-danger)] text-sm font-semibold text-white disabled:opacity-40">

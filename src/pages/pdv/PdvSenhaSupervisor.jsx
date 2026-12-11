@@ -19,9 +19,9 @@ export default function PdvSenhaSupervisor({ titulo = "Autorização do supervis
   };
 
   return (
-    <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onFechar?.(); } }}>
-      <form onSubmit={confirmar} role="dialog" aria-modal="true" aria-labelledby="senha-supervisor-titulo" className="w-full max-w-sm rounded-3xl border border-[var(--pp-border)] bg-white p-5 shadow-2xl" data-testid="modal-senha-supervisor">
-        <h2 id="senha-supervisor-titulo" className="text-lg font-black text-[var(--pp-text)]">{titulo}</h2>
+    <div className="fixed inset-0 z-[130] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onFechar?.(); } }}>
+      <form onSubmit={confirmar} role="dialog" aria-modal="true" aria-labelledby="senha-supervisor-titulo" className="w-full max-w-sm rounded-t-2xl sm:rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-2xl" data-testid="modal-senha-supervisor">
+        <h2 id="senha-supervisor-titulo" className="text-lg font-semibold text-[var(--pp-text)]">{titulo}</h2>
         {descricao && <p className="mt-1 text-sm text-[var(--pp-text-body)]">{descricao}</p>}
         <input
           ref={ref}
@@ -32,14 +32,14 @@ export default function PdvSenhaSupervisor({ titulo = "Autorização do supervis
           autoComplete="off"
           aria-label="PIN do supervisor"
           placeholder="PIN do supervisor"
-          className="mt-3 min-h-12 w-full rounded-xl border-2 border-[#012E46] px-3 text-center text-2xl font-black tracking-[0.4em] tabular-nums text-[var(--pp-text)] outline-none"
+          className="mt-3 min-h-12 w-full rounded-xl border-2 border-[#012E46] px-3 text-center text-xl font-semibold tracking-[0.4em] tabular-nums text-[var(--pp-text)] outline-none"
         />
         {erro && (
           <p role="alert" data-testid="senha-supervisor-erro" className="mt-2 text-xs font-bold text-[var(--pp-danger)]">{erro}</p>
         )}
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <button type="button" onClick={onFechar} className="min-h-11 rounded-2xl border border-[var(--pp-border)] text-sm font-black text-[var(--pp-text-body)]">Cancelar</button>
-          <button type="submit" disabled={!pode || processando} data-testid="senha-supervisor-confirmar" className="btn-laranja min-h-11 rounded-2xl text-sm font-black text-[#012E46] disabled:opacity-50">
+          <button type="button" onClick={onFechar} className="min-h-11 rounded-2xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]">Cancelar</button>
+          <button type="submit" disabled={!pode || processando} data-testid="senha-supervisor-confirmar" className="btn-laranja min-h-11 rounded-2xl text-sm font-semibold text-[#012E46] disabled:opacity-50">
             {processando ? "Verificando…" : "Autorizar"}
           </button>
         </div>

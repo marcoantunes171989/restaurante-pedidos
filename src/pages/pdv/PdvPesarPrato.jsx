@@ -255,7 +255,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
       <p className="mt-1 text-[12px] tabular-nums text-[var(--pp-text-muted)]">
         Balança {formatarKg(prato.pesoBrutoKg)} − prato {formatarKg(prato.taraKg)} · {formatCurrency(prato.precoKg)}/kg
       </p>
-      <p className="mt-2 text-3xl font-semibold tabular-nums text-[var(--pp-laranja)]" data-testid="valor-prato">{formatCurrency(prato.total)}</p>
+      <p className="mt-2 text-2xl font-semibold tabular-nums text-[var(--pp-laranja)]" data-testid="valor-prato">{formatCurrency(prato.total)}</p>
     </>
   );
   const aviso = (texto, cor = "text-[var(--pp-text-muted)]") => <p className={`py-6 text-base font-semibold ${cor}`}>{texto}</p>;
@@ -286,10 +286,10 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
         data-testid="modal-pesar-prato"
         data-fase={tela === "pesar" ? (etapa === "produto" ? "produto" : auto ? (envio || st.fase) : leitura.estado) : "config"}
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-3xl"
+        className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-2xl"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
-        <div className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)] px-4 py-3 sm:px-5">
+        <div className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)] px-4 py-3 sm:px-4">
           <div className="flex min-w-0 items-center gap-2">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#012E46] text-white" aria-hidden="true" data-testid="icone-balanca"><Scale size={17} /></span>
             <h2 className="truncate text-lg font-semibold text-[var(--pp-text)]">{tela === "config" ? "Configurar balança" : etapa === "produto" ? "Qual produto?" : "Pesar prato"}</h2>
@@ -306,7 +306,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-4">
           {!produtosPeso.length && !fixo && (
             <p className="mb-3 rounded-xl border border-[#F5DFA3] bg-[#FFFBEB] px-3 py-2 text-[12px] font-semibold text-[#012E46]">
               Nenhum produto está marcado como "Vendido por peso". No cadastro do produto (aba Preço), ligue "Vendido por peso".
@@ -448,7 +448,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
           )}
         </div>
 
-        <div className="flex gap-2 border-t border-[var(--pp-border)] px-4 py-3 sm:px-5">
+        <div className="flex gap-2 border-t border-[var(--pp-border)] px-4 py-3 sm:px-4">
           {tela === "config" ? (
             <button type="button" onClick={soConfigurar ? onFechar : irParaPesagem} disabled={!config.ativa && !soConfigurar}
               className="min-h-12 flex-1 rounded-xl bg-[#012E46] text-sm font-semibold text-white outline-none transition-opacity hover:opacity-95 focus-visible:ring-2 focus-visible:ring-[#012E46]/30 focus-visible:ring-offset-2 disabled:opacity-50" data-testid="ir-para-pesagem">

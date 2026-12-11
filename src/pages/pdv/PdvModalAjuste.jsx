@@ -41,15 +41,15 @@ export default function PdvModalAjuste({ tipo = "desconto", valorAtual = 0, comp
   const trocarModo = (percentual) => { setEmPercentual(percentual); setDigitos(""); };
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onFechar?.(); } }}>
-      <form onSubmit={confirmar} role="dialog" aria-modal="true" aria-labelledby="ajuste-titulo" className="w-full max-w-sm rounded-3xl border border-[var(--pp-border)] bg-white p-5 shadow-2xl" data-testid="modal-ajuste">
-        <h2 id="ajuste-titulo" className="text-lg font-black text-[var(--pp-text)]">{t.titulo}</h2>
+    <div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onFechar?.(); } }}>
+      <form onSubmit={confirmar} role="dialog" aria-modal="true" aria-labelledby="ajuste-titulo" className="w-full max-w-sm rounded-t-2xl sm:rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-2xl" data-testid="modal-ajuste">
+        <h2 id="ajuste-titulo" className="text-lg font-semibold text-[var(--pp-text)]">{t.titulo}</h2>
         <p className="mt-1 text-sm text-[var(--pp-text-body)]">{comLimite ? `Limite da empresa: ${textoDoLimite(limite)}.` : t.ajuda}</p>
         {comLimite && (
           <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="Como informar">
             {[[false, "Em reais (R$)"], [true, "Em percentual (%)"]].map(([pct, rotulo]) => (
               <button key={rotulo} type="button" aria-pressed={emPercentual === pct} onClick={() => trocarModo(pct)} data-testid={pct ? "ajuste-percentual" : "ajuste-reais"}
-                className={`min-h-11 rounded-xl border text-sm font-black ${emPercentual === pct ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}>{rotulo}</button>
+                className={`min-h-11 rounded-xl border text-sm font-semibold ${emPercentual === pct ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}>{rotulo}</button>
             ))}
           </div>
         )}
@@ -58,7 +58,7 @@ export default function PdvModalAjuste({ tipo = "desconto", valorAtual = 0, comp
             className="mt-3 min-h-12 w-full rounded-xl border-2 border-[#012E46] px-3 text-lg font-bold uppercase text-[var(--pp-text)] outline-none" />
         ) : (
           <input ref={ref} value={digitos === "" ? "" : numeroParaMoeda(digitado)} onChange={(e) => setDigitos(e.target.value.replace(/\D/g, "").slice(0, emPercentual ? 4 : 9))} inputMode="numeric" aria-label={`Valor do ${t.titulo.toLowerCase()}${emPercentual ? " em percentual" : ""}`} placeholder="0,00"
-            className="mt-3 min-h-12 w-full rounded-xl border-2 border-[#012E46] px-3 text-right text-2xl font-black tabular-nums text-[var(--pp-text)] outline-none" />
+            className="mt-3 min-h-12 w-full rounded-xl border-2 border-[#012E46] px-3 text-right text-xl font-semibold tabular-nums text-[var(--pp-text)] outline-none" />
         )}
         {comLimite && (
           <p className={`mt-2 text-xs font-bold ${passou ? "text-[var(--pp-danger)]" : "text-[var(--pp-text-body)]"}`} role={passou ? "alert" : undefined} data-testid="ajuste-limite">
@@ -76,14 +76,14 @@ export default function PdvModalAjuste({ tipo = "desconto", valorAtual = 0, comp
             type="button"
             data-testid="ajuste-pedir-autorizacao"
             onClick={() => onPedirAutorizacaoSupervisor(valor, motivo.trim())}
-            className="mt-2 w-full rounded-xl border border-[#012E46]/30 bg-[#012E46]/5 px-3 py-2 text-xs font-black text-[#012E46]"
+            className="mt-2 w-full rounded-xl border border-[#012E46]/30 bg-[#012E46]/5 px-3 py-2 text-xs font-semibold text-[#012E46]"
           >
             Acima do limite — pedir autorização do supervisor (PIN)
           </button>
         )}
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <button type="button" onClick={onFechar} className="min-h-11 rounded-2xl border border-[var(--pp-border)] text-sm font-black text-[var(--pp-text-body)]">Cancelar</button>
-          <button type="submit" disabled={!pode || processando} data-testid="ajuste-confirmar" className="btn-laranja min-h-11 rounded-2xl text-sm font-black text-[#012E46] disabled:opacity-50">{processando ? "Aplicando…" : t.botao}</button>
+          <button type="button" onClick={onFechar} className="min-h-11 rounded-2xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]">Cancelar</button>
+          <button type="submit" disabled={!pode || processando} data-testid="ajuste-confirmar" className="btn-laranja min-h-11 rounded-2xl text-sm font-semibold text-[#012E46] disabled:opacity-50">{processando ? "Aplicando…" : t.botao}</button>
         </div>
         {!ehCupom && valorAtual > 0 && onRemover && (
           <button type="button" onClick={onRemover} className="mt-3 w-full text-center text-xs font-bold text-[var(--pp-danger)] underline">Remover {t.titulo.toLowerCase()} atual</button>

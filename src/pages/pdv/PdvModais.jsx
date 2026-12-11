@@ -11,12 +11,12 @@ function ModalShell({ titulo, subtitulo, onFechar, children, largura = "max-w-lg
         role="dialog"
         aria-modal="true"
         aria-label={titulo}
-        className={`flex max-h-[92dvh] w-full ${largura} flex-col overflow-hidden rounded-t-3xl border border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-3xl`}
+        className={`flex max-h-[92dvh] w-full ${largura} flex-col overflow-hidden rounded-t-2xl border border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-2xl`}
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-[var(--pp-border)] px-4 py-3 sm:px-5">
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--pp-border)] px-4 py-3 sm:px-4">
           <div className="min-w-0">
-            <h2 className="text-base font-black text-[var(--pp-text)] sm:text-lg">{titulo}</h2>
+            <h2 className="text-base font-semibold text-[var(--pp-text)] sm:text-base">{titulo}</h2>
             {subtitulo && <p className="mt-0.5 text-sm text-[var(--pp-text-muted)]">{subtitulo}</p>}
           </div>
           <button
@@ -28,7 +28,7 @@ function ModalShell({ titulo, subtitulo, onFechar, children, largura = "max-w-lg
             <X size={18} aria-hidden="true" />
           </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 sm:px-5">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 sm:px-4">{children}</div>
       </div>
     </div>
   );
@@ -122,7 +122,7 @@ export function ModalIncluirProduto({
             type="button"
             disabled={processando}
             onClick={() => confirmarComPontuar(true)}
-            className="btn-laranja min-h-11 rounded-2xl text-sm font-black text-[#012E46] disabled:opacity-60"
+            className="btn-laranja min-h-11 rounded-2xl text-sm font-semibold text-[#012E46] disabled:opacity-60"
           >
             Sim, identificar
           </button>
@@ -130,7 +130,7 @@ export function ModalIncluirProduto({
             type="button"
             disabled={processando}
             onClick={() => confirmarComPontuar(false)}
-            className="min-h-11 rounded-2xl border border-[var(--pp-border)] text-sm font-black text-[var(--pp-text-body)] disabled:opacity-60"
+            className="min-h-11 rounded-2xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)] disabled:opacity-60"
           >
             Continuar sem pontos
           </button>
@@ -152,7 +152,7 @@ export function ModalIncluirProduto({
             {avisoComandaPersonalizado || "Comprovante já emitido. Informe a comanda do cliente para vincular esta nova venda."}
           </p>
           <label className="block">
-            <span className="mb-1 block text-xs font-black uppercase tracking-wide text-[var(--pp-text-muted)]">
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
               Comanda do cliente{prefixoLoja ? ` (${prefixoLoja}-…)` : ""}
             </span>
             <input
@@ -200,10 +200,10 @@ export function ModalIncluirProduto({
                 className="flex min-h-14 w-full items-center justify-between gap-3 bg-white px-3 py-2.5 text-left transition hover:bg-[#FFF7EF] active:bg-[var(--pp-primary-soft)] disabled:cursor-not-allowed"
               >
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-black text-[var(--pp-text)]">{p.name}</span>
+                  <span className="block truncate text-sm font-semibold text-[var(--pp-text)]">{p.name}</span>
                   {p.category && <span className="text-xs font-semibold text-[var(--pp-text-muted)]">{p.category}</span>}
                 </span>
-                <span className="shrink-0 text-sm font-black tabular-nums text-[var(--pp-primary-text)]">{formatCurrency(preco)}</span>
+                <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--pp-primary-text)]">{formatCurrency(preco)}</span>
               </button>
             </li>
           );
@@ -234,7 +234,7 @@ export function ModalCliente({ cliente = "", telefone = "", onSalvar, onFechar, 
   return (
     <ModalShell titulo="Cliente da compra" subtitulo="Inclua ou altere nome e telefone" onFechar={onFechar}>
       <label className="mb-3 block">
-        <span className="mb-1 block text-xs font-black uppercase tracking-wide text-[var(--pp-text-muted)]">Nome</span>
+        <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Nome</span>
         <input
           value={nome}
           onChange={(e) => setNome(e.target.value)}
@@ -244,7 +244,7 @@ export function ModalCliente({ cliente = "", telefone = "", onSalvar, onFechar, 
         />
       </label>
       <label className="mb-4 block">
-        <span className="mb-1 block text-xs font-black uppercase tracking-wide text-[var(--pp-text-muted)]">Telefone</span>
+        <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Telefone</span>
         <input
           value={formatarTel(tel)}
           onChange={(e) => setTel(e.target.value.replace(/\D/g, "").slice(0, 11))}
@@ -254,14 +254,14 @@ export function ModalCliente({ cliente = "", telefone = "", onSalvar, onFechar, 
         />
       </label>
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" onClick={onFechar} className="min-h-11 rounded-2xl border border-[var(--pp-border)] text-sm font-black text-[var(--pp-text-body)]">
+        <button type="button" onClick={onFechar} className="min-h-11 rounded-2xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]">
           Cancelar
         </button>
         <button
           type="button"
           disabled={salvando || (!nome.trim() && !tel)}
           onClick={() => onSalvar?.({ customer: nome.trim(), clienteTelefone: tel.replace(/\D/g, "") })}
-          className="btn-laranja min-h-11 rounded-2xl text-sm font-black text-[#012E46] disabled:opacity-60"
+          className="btn-laranja min-h-11 rounded-2xl text-sm font-semibold text-[#012E46] disabled:opacity-60"
         >
           {salvando ? "Salvando…" : "Salvar"}
         </button>
@@ -296,14 +296,14 @@ export function ModalTransferirMesa({ mesaAtual, mesas = [], mesasOcupadas = [],
           {" "}Deseja continuar?
         </p>
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <button type="button" onClick={() => setConfirmar(false)} className="min-h-11 rounded-2xl border border-[var(--pp-border)] text-sm font-black text-[var(--pp-text-body)]">
+          <button type="button" onClick={() => setConfirmar(false)} className="min-h-11 rounded-2xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]">
             Voltar
           </button>
           <button
             type="button"
             disabled={processando}
             onClick={() => onConfirmar?.(destino)}
-            className="btn-laranja min-h-11 rounded-2xl text-sm font-black text-[#012E46] disabled:opacity-60"
+            className="btn-laranja min-h-11 rounded-2xl text-sm font-semibold text-[#012E46] disabled:opacity-60"
           >
             {processando ? "Transferindo…" : "Confirmar"}
           </button>
@@ -324,7 +324,7 @@ export function ModalTransferirMesa({ mesaAtual, mesas = [], mesasOcupadas = [],
               key={n}
               type="button"
               onClick={() => setDestino(label)}
-              className={`min-h-14 rounded-xl border px-1 text-xs font-black transition ${
+              className={`min-h-14 rounded-xl border px-1 text-xs font-semibold transition ${
                 on
                   ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)] text-[var(--pp-primary-text)] ring-2 ring-[var(--pp-primary)]/30"
                   : `${meta.border} ${meta.card} ${meta.texto}`
@@ -340,14 +340,14 @@ export function ModalTransferirMesa({ mesaAtual, mesas = [], mesasOcupadas = [],
         )}
       </div>
       <div className="mt-4 grid grid-cols-2 gap-2">
-        <button type="button" onClick={onFechar} className="min-h-11 rounded-2xl border border-[var(--pp-border)] bg-white text-sm font-black text-[var(--pp-text-body)]">
+        <button type="button" onClick={onFechar} className="min-h-11 rounded-2xl border border-[var(--pp-border)] bg-white text-sm font-semibold text-[var(--pp-text-body)]">
           Cancelar
         </button>
         <button
           type="button"
           disabled={!destino || processando}
           onClick={() => setConfirmar(true)}
-          className="btn-laranja min-h-11 rounded-2xl text-sm font-black text-[#012E46] disabled:opacity-60"
+          className="btn-laranja min-h-11 rounded-2xl text-sm font-semibold text-[#012E46] disabled:opacity-60"
         >
           Transferir
         </button>
@@ -445,14 +445,14 @@ export function ModalSepararItens({
           ))}
         </ul>
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <button type="button" onClick={() => setConfirmar(false)} className="min-h-11 rounded-2xl border border-[var(--pp-border)] bg-white text-sm font-black text-[var(--pp-text-body)]">
+          <button type="button" onClick={() => setConfirmar(false)} className="min-h-11 rounded-2xl border border-[var(--pp-border)] bg-white text-sm font-semibold text-[var(--pp-text-body)]">
             Voltar
           </button>
           <button
             type="button"
             disabled={processando}
             onClick={() => onConfirmar?.({ destino, itens: escolhidos })}
-            className="btn-laranja min-h-11 rounded-2xl text-sm font-black text-[#012E46] disabled:opacity-60"
+            className="btn-laranja min-h-11 rounded-2xl text-sm font-semibold text-[#012E46] disabled:opacity-60"
           >
             {processando ? "Separando…" : "Confirmar"}
           </button>
@@ -476,11 +476,11 @@ export function ModalSepararItens({
                   on ? "bg-[var(--pp-primary-soft)]" : "bg-white hover:bg-[#FFF7EF]"
                 }`}
               >
-                <span className={`grid h-8 w-8 place-items-center rounded-lg text-xs font-black ${on ? "bg-[var(--pp-primary)] text-[#012E46]" : "border border-[var(--pp-border)] bg-white text-[var(--pp-text)]"}`}>
+                <span className={`grid h-8 w-8 place-items-center rounded-lg text-xs font-semibold ${on ? "bg-[var(--pp-primary)] text-[#012E46]" : "border border-[var(--pp-border)] bg-white text-[var(--pp-text)]"}`}>
                   {it.quantity}x
                 </span>
-                <span className="min-w-0 flex-1 truncate text-sm font-black text-[var(--pp-text)]">{it.name}</span>
-                <span className="text-sm font-black tabular-nums text-[var(--pp-text)]">{formatCurrency((Number(it.price) || 0) * (Number(it.quantity) || 0))}</span>
+                <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--pp-text)]">{it.name}</span>
+                <span className="text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency((Number(it.price) || 0) * (Number(it.quantity) || 0))}</span>
               </button>
             </li>
           );
@@ -488,7 +488,7 @@ export function ModalSepararItens({
         {itens.length === 0 && <li className="py-6 text-center text-sm text-[var(--pp-text-muted)]">Nenhum item para separar.</li>}
       </ul>
 
-      <p className="mb-1 text-xs font-black uppercase tracking-wide text-[var(--pp-text-muted)]">Mesa destino</p>
+      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Mesa destino</p>
       <LegendaMesas />
       <div className="mb-3 grid max-h-36 grid-cols-4 gap-2 overflow-y-auto sm:grid-cols-5">
         {destinos.map(({ n, ocupada, label }) => {
@@ -499,7 +499,7 @@ export function ModalSepararItens({
               key={label}
               type="button"
               onClick={() => { setDestino(label); setAviso(""); }}
-              className={`min-h-12 rounded-xl border px-1 text-xs font-black ${
+              className={`min-h-12 rounded-xl border px-1 text-xs font-semibold ${
                 on
                   ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)] text-[var(--pp-primary-text)] ring-2 ring-[var(--pp-primary)]/30"
                   : `${meta.border} ${meta.card} ${meta.texto}`
@@ -517,14 +517,14 @@ export function ModalSepararItens({
       )}
 
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" onClick={onFechar} className="min-h-11 rounded-2xl border border-[var(--pp-border)] bg-white text-sm font-black text-[var(--pp-text-body)]">
+        <button type="button" onClick={onFechar} className="min-h-11 rounded-2xl border border-[var(--pp-border)] bg-white text-sm font-semibold text-[var(--pp-text-body)]">
           Cancelar
         </button>
         <button
           type="button"
           disabled={processando}
           onClick={tentarAvancar}
-          className="btn-laranja min-h-11 rounded-2xl text-sm font-black text-[#012E46] disabled:opacity-60"
+          className="btn-laranja min-h-11 rounded-2xl text-sm font-semibold text-[#012E46] disabled:opacity-60"
         >
           Separar ({escolhidos.length})
         </button>
@@ -544,8 +544,8 @@ export function ModalHistoricoMesa({ mesa, pedidos = [], onFechar }) {
           return (
             <li key={o.id} className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-black text-[var(--op-nav-accent)]">{rotuloNumeroPedido(o)}</span>
-                <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-black uppercase ${
+                <span className="text-xs font-semibold text-[var(--op-nav-accent)]">{rotuloNumeroPedido(o)}</span>
+                <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
                   pago ? "bg-[var(--pp-success-soft)] text-[var(--pp-success-text)]" : "bg-[var(--pp-primary-soft)] text-[var(--pp-primary-text)]"
                 }`}>
                   {pago ? "Pago" : o.status || "Aberto"}
@@ -578,7 +578,7 @@ export function ModalObservacoes({ mesa, obsItens = [], valorInicial = "", onSal
     <ModalShell titulo="Observações internas" subtitulo={mesa || "—"} onFechar={onFechar}>
       {obsItens.length > 0 && (
         <div className="mb-3 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2">
-          <p className="mb-1 text-[11px] font-black uppercase tracking-wide text-[var(--pp-text-muted)]">Obs. dos itens</p>
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Obs. dos itens</p>
           <ul className="space-y-1 text-xs font-semibold text-[var(--pp-text-body)]">
             {obsItens.map((o, i) => (
               <li key={i}>• {o}</li>
@@ -594,10 +594,10 @@ export function ModalObservacoes({ mesa, obsItens = [], valorInicial = "", onSal
         className="mb-4 w-full resize-none rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2.5 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)]"
       />
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" onClick={onFechar} className="min-h-11 rounded-2xl border border-[var(--pp-border)] text-sm font-black text-[var(--pp-text-body)]">
+        <button type="button" onClick={onFechar} className="min-h-11 rounded-2xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]">
           Cancelar
         </button>
-        <button type="button" onClick={() => onSalvar?.(texto.trim())} className="btn-laranja min-h-11 rounded-2xl text-sm font-black text-[#012E46]">
+        <button type="button" onClick={() => onSalvar?.(texto.trim())} className="btn-laranja min-h-11 rounded-2xl text-sm font-semibold text-[#012E46]">
           Salvar
         </button>
       </div>
@@ -620,7 +620,7 @@ export function ControlesItem({ quantity, onMenos, onMais, onRemover, desabilita
       >
         <Minus size={13} aria-hidden="true" />
       </button>
-      <span className="min-w-5 text-center text-[11px] font-black tabular-nums text-[var(--pp-text)]">{quantity}</span>
+      <span className="min-w-5 text-center text-[11px] font-semibold tabular-nums text-[var(--pp-text)]">{quantity}</span>
       <button
         type="button"
         disabled={desabilitado}

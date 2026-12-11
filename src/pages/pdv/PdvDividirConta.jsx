@@ -81,7 +81,7 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
       >
         <div className="flex items-start justify-between gap-3 border-b border-[var(--pp-border)] px-4 py-3">
           <div className="min-w-0">
-            <h2 className="text-[15px] font-black text-[var(--pp-text)]">Dividir a conta</h2>
+            <h2 className="text-[15px] font-semibold text-[var(--pp-text)]">Dividir a conta</h2>
             <p className="mt-0.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">
               Total {formatCurrency(total)} · falta {formatCurrency(restante)}
             </p>
@@ -101,7 +101,7 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
                   type="button"
                   onClick={() => setModo(id)}
                   aria-pressed={on}
-                  className={`flex h-9 items-center justify-center gap-1 rounded-md px-1 text-[11px] font-black transition ${
+                  className={`flex h-9 items-center justify-center gap-1 rounded-md px-1 text-[11px] font-semibold transition ${
                     on ? "btn-laranja text-[#012E46]" : "text-[var(--pp-text-body)] hover:bg-[var(--pp-surface)]"
                   }`}
                 >
@@ -147,7 +147,7 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
                     type="button"
                     onClick={() => setPercentual(p)}
                     aria-pressed={percentual === p}
-                    className={`h-10 rounded-lg border text-[12px] font-black transition ${
+                    className={`h-10 rounded-lg border text-[12px] font-semibold transition ${
                       percentual === p
                         ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)] text-[var(--pp-primary-text)]"
                         : "border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-body)] hover:border-[var(--pp-primary)]"
@@ -181,7 +181,7 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
                       <p className="min-w-0 flex-1 truncate text-[12px] font-bold text-[var(--pp-text)]">
                         {it.quantity}x {it.name}
                       </p>
-                      <span className="shrink-0 text-[12px] font-black tabular-nums text-[var(--pp-text)]">
+                      <span className="shrink-0 text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">
                         {formatCurrency(it.total)}
                       </span>
                     </div>
@@ -193,7 +193,7 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
                           type="button"
                           onClick={() => { setDivisores((cur) => ({ ...cur, [it.key]: n })); setDivisorPersonalizado((p) => (p === it.key ? null : p)); }}
                           aria-pressed={d === n && divisorPersonalizado !== it.key}
-                          className={`h-7 min-w-8 rounded-md border px-1.5 text-[10px] font-black transition ${
+                          className={`h-7 min-w-8 rounded-md border px-1.5 text-[10px] font-semibold transition ${
                             d === n && divisorPersonalizado !== it.key
                               ? "border-[var(--pp-primary)] bg-[var(--pp-surface)] text-[var(--pp-primary-text)]"
                               : "border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text-muted)] hover:border-[var(--pp-primary)]"
@@ -207,7 +207,7 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
                         data-testid={`dividir-outro-${it.key}`}
                         onClick={() => setDivisorPersonalizado((p) => (p === it.key ? null : it.key))}
                         aria-pressed={divisorPersonalizado === it.key}
-                        className={`h-7 min-w-8 rounded-md border px-1.5 text-[10px] font-black transition ${
+                        className={`h-7 min-w-8 rounded-md border px-1.5 text-[10px] font-semibold transition ${
                           divisorPersonalizado === it.key
                             ? "border-[var(--pp-primary)] bg-[var(--pp-surface)] text-[var(--pp-primary-text)]"
                             : "border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text-muted)] hover:border-[var(--pp-primary)]"
@@ -229,11 +229,11 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
                             const n = Math.max(2, Math.min(99, Number(e.target.value) || 0));
                             setDivisores((cur) => ({ ...cur, [it.key]: n > 1 ? n : 0 }));
                           }}
-                          className="h-7 w-16 rounded-md border border-[var(--pp-primary)] bg-[var(--pp-surface)] px-1.5 text-[11px] font-black text-[var(--pp-text)] outline-none"
+                          className="h-7 w-16 rounded-md border border-[var(--pp-primary)] bg-[var(--pp-surface)] px-1.5 text-[11px] font-semibold text-[var(--pp-text)] outline-none"
                         />
                       )}
                       {d > 1 && (
-                        <span className="ml-auto text-[10px] font-black tabular-nums text-[var(--pp-primary-text)]">
+                        <span className="ml-auto text-[10px] font-semibold tabular-nums text-[var(--pp-primary-text)]">
                           {formatCurrency(it.total / d)}
                         </span>
                       )}
@@ -264,7 +264,7 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
                   inputMode="numeric"
                   placeholder="0,00"
                   aria-label="Valor que a 1ª pessoa vai pagar"
-                  className="h-11 w-full rounded-lg border-2 border-[#012E46] px-3 text-right text-lg font-black tabular-nums text-[var(--pp-text)] outline-none"
+                  className="h-11 w-full rounded-lg border-2 border-[#012E46] px-3 text-right text-lg font-semibold tabular-nums text-[var(--pp-text)] outline-none"
                 />
               </label>
               <p className="rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-[11px] font-semibold text-[var(--pp-text-body)]">
@@ -280,7 +280,7 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
                     onClick={() => setReceberDe(id)}
                     aria-pressed={receberDe === id}
                     disabled={id === "demais" && demais <= 0}
-                    className={`h-9 rounded-md px-1 text-[10px] font-black transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                    className={`h-9 rounded-md px-1 text-[10px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
                       receberDe === id ? "border border-[var(--pp-primary)] bg-[var(--pp-primary-soft)] text-[var(--pp-primary-text)]" : "text-[var(--pp-text-body)] hover:bg-[var(--pp-surface)]"
                     }`}
                   >
@@ -313,7 +313,7 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
                     }`}
                   >
                     <span className="truncate text-[12px] font-bold text-[var(--pp-text)]">{c.comanda}</span>
-                    <span className="shrink-0 text-[12px] font-black tabular-nums text-[var(--pp-text)]">{formatCurrency(c.total)}</span>
+                    <span className="shrink-0 text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(c.total)}</span>
                   </button>
                 );
               })}
@@ -324,7 +324,7 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
         <div className="shrink-0 space-y-2 border-t border-[var(--pp-border)] px-4 py-3">
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">Valor a receber</span>
-            <span className="text-lg font-black tabular-nums text-[var(--pp-text)]">{formatCurrency(valor)}</span>
+            <span className="text-lg font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(valor)}</span>
           </div>
           {excede && (
             <p className="rounded-lg border border-[#F5DFA3] bg-[#FFFBEB] px-2.5 py-1.5 text-[10px] font-semibold text-[#012E46]">
@@ -332,14 +332,14 @@ export default function ModalDividirConta({ total = 0, restante = 0, itens = [],
             </p>
           )}
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={onFechar} className="h-10 rounded-lg border border-[var(--pp-border)] text-[12px] font-black text-[var(--pp-text-body)]">
+            <button type="button" onClick={onFechar} className="h-10 rounded-lg border border-[var(--pp-border)] text-[12px] font-semibold text-[var(--pp-text-body)]">
               Cancelar
             </button>
             <button
               type="button"
               disabled={!(valor > 0)}
               onClick={() => onAplicar?.(Math.min(valor, restante), modo === "pessoas" ? { pessoas, cotas } : null)}
-              className="btn-laranja h-10 rounded-lg text-[12px] font-black text-[#012E46] disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn-laranja h-10 rounded-lg text-[12px] font-semibold text-[#012E46] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Usar este valor
             </button>
@@ -365,7 +365,7 @@ function Stepper({ rotulo, valor, min = 1, max = 99, passo = 1, sufixo = "", onC
         >
           <Minus size={15} />
         </button>
-        <span className="flex h-10 min-w-0 flex-1 items-center justify-center rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] text-[15px] font-black tabular-nums text-[var(--pp-text)]">
+        <span className="flex h-10 min-w-0 flex-1 items-center justify-center rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] text-[15px] font-semibold tabular-nums text-[var(--pp-text)]">
           {valor}{sufixo}
         </span>
         <button

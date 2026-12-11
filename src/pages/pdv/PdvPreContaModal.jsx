@@ -18,12 +18,12 @@ export default function PdvPreContaModal({ titulo, corpoHtml, onFechar, onImprim
         aria-modal="true"
         aria-label={titulo || "Pré-conta"}
         data-testid="modal-pre-conta"
-        className="flex max-h-[94dvh] w-full max-w-sm flex-col overflow-hidden rounded-t-3xl border border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-3xl"
+        className="flex max-h-[94dvh] w-full max-w-sm flex-col overflow-hidden rounded-t-2xl border border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-2xl"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="flex items-start justify-between gap-3 border-b border-[var(--pp-border)] px-4 py-3">
           <div className="min-w-0">
-            <h2 className="text-base font-black text-[var(--pp-text)]">Pré-conta</h2>
+            <h2 className="text-base font-semibold text-[var(--pp-text)]">Pré-conta</h2>
             <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Confira antes de imprimir no cupom térmico</p>
           </div>
           <button
@@ -48,7 +48,7 @@ export default function PdvPreContaModal({ titulo, corpoHtml, onFechar, onImprim
           <button
             type="button"
             onClick={onFechar}
-            className="min-h-12 flex-1 rounded-xl border border-[var(--pp-border)] text-sm font-black text-[var(--pp-text-body)]"
+            className="min-h-12 flex-1 rounded-xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]"
           >
             Fechar
           </button>
@@ -57,7 +57,7 @@ export default function PdvPreContaModal({ titulo, corpoHtml, onFechar, onImprim
             onClick={onImprimir}
             data-testid="pre-conta-imprimir"
             style={{ backgroundColor: "#F38525" }}
-            className="flex min-h-12 flex-[2] items-center justify-center gap-2 rounded-xl text-sm font-black text-[#012E46]"
+            className="flex min-h-12 flex-[2] items-center justify-center gap-2 rounded-xl text-sm font-semibold text-[#012E46]"
           >
             <Printer size={16} aria-hidden="true" /> Imprimir
           </button>
