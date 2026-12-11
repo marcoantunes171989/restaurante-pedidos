@@ -326,6 +326,9 @@ describe("triggers de tabela (escritores sem operação registrada)", () => {
 describe("descoberta ESTÁTICA do inventário: nenhum escritor de negócio sem classificação", () => {
   const CONTROL = /^(app_db_release_|app_backup_runs|app_schema_validation_results|app_maintenance_|app_release_|app_active_sessions|app_checkout_operation_)/;
   const TELEMETRY = new Set(["tab_user_sessions", "tab_access_events", "tab_access_page_stays"]);
+  // Prospecção da plataforma (migration 319): lista de leads/fila/bloqueio da captação ativa. Não é dado de
+  // negócio da loja (pedido, caixa, fiscal) e não precisa congelar na manutenção; escritas só por RPC de gestor.
+  for (const t of ["tab_captacao_lead", "tab_captacao_bloqueio", "tab_captacao_config", "tab_captacao_modelo", "tab_captacao_fila"]) TELEMETRY.add(t);
 
   const tables = new Set();
   for (const file of listMigrations()) {

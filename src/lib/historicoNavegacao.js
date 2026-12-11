@@ -16,7 +16,7 @@ export const EVENTO_NAVEGAR_INTERNA = "pp-navegar-interna";
  */
 export const SECOES_ADMIN_RECONHECIDAS = Object.freeze([
   "dashboard", "copiloto", "relatorios",
-  "mesas", "comandas-gestao", "comandas", "chamados", "whatsapp", "whatsapp-crm", "whatsapp-config", "setores",
+  "mesas", "comandas-gestao", "comandas", "chamados", "whatsapp", "whatsapp-crm", "whatsapp-captacao", "whatsapp-config", "setores",
   "setor-impressoras", "impressoes", "operacaomobile", "acessosop",
   "products", "categorias", "painel-fiscal", "notas-fiscais", "vendas-sem-nota", "cancelamento-nfce", "cancelamento-nfe", "xmls-fiscais", "dados-fiscais-empresa", "emissao-fiscal", "tributos-ibpt", "testes-fiscais", "como-funciona-fiscal", "fiscal", "config-fiscal", "promocoes",
   "cupons", "crm", "fidelidade", "cardapioqr", "cardapioext", "entregadores",
