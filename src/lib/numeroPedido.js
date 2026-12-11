@@ -105,6 +105,26 @@ export function identificacaoPedido(p, { dia = false } = {}) {
     .filter(Boolean).join(" · ");
 }
 
+// ── Letra do canal (usada no painel TV: "R3" = retirada, "D12" = entrega…) ──────────
+export const LETRAS_CANAL = Object.freeze({ M: "Mesa", D: "Entrega", R: "Retirada", L: "No local", B: "Balcão" });
+
+/** Letra do canal a partir do campo mesa do pedido; vazio quando não dá para saber. */
+export function letraCanal(p) {
+  const t = String(p?.table ?? p?.mesa ?? "");
+  if (/^Mesa/i.test(t)) return "M";
+  if (/entrega|delivery/i.test(t)) return "D";
+  if (/retirada/i.test(t)) return "R";
+  if (/consumo|no local/i.test(t)) return "L";
+  if (/balc/i.test(t)) return "B";
+  return "";
+}
+
+/** "R3", "D12", "M5": letra do canal + número do pedido (sem letra quando o canal é desconhecido). */
+export function numeroComCanal(p) {
+  const n = numeroPedidoDigitos(p);
+  return n ? `${letraCanal(p)}${n}` : "";
+}
+
 /** Texto de busca: acha o pedido por "#27", "27" ou pelo PED-. */
 export function pedidoCombinaBusca(p, termo) {
   const t = String(termo ?? "").trim().toLowerCase().replace(/^#/, "");

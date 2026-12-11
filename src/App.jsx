@@ -102,7 +102,7 @@ import {
 } from "./lib/lojaContextoStorage";
 import { statusAssinatura, getCurrentCompanyPlan, modulosDoPlano, MODULOS_LABEL, canAccessModule, getBlockedModuleMessage, bloqueioAcessoEmpresa, avisoPagamentoPendente } from "./lib/plans";
 import { usePreferenciasMenu } from "./lib/menuLateralPreferencias";
-import { numeroPedido, numeroPedidoDia, numeroPedidoDigitos, pedidoDoWhatsapp, rotuloNumeroPedido, rotuloNumeroPedidoDia, rotuloComanda, rotuloMesa, identificacaoPedido, comandaVisivel, rotuloComandaOuContato } from "./lib/numeroPedido";
+import { numeroPedido, numeroPedidoDia, numeroPedidoDigitos, pedidoDoWhatsapp, rotuloNumeroPedido, rotuloNumeroPedidoDia, rotuloComanda, rotuloMesa, identificacaoPedido, comandaVisivel, rotuloComandaOuContato, numeroComCanal } from "./lib/numeroPedido";
 import SeloWhatsapp from "./components/orders/SeloWhatsapp";
 import { SidebarTrilho } from "./components/admin/MenuLateral";
 import {
@@ -6554,7 +6554,7 @@ function PanelView({ groupedOrders, products = [], lojaInfo }) {
         <div className="flex items-center gap-[2vw]">
           {/* Legenda inline no header (telas pequenas ficam visíveis) */}
           <p className="hidden sm:block text-[#98A2B3] font-semibold" style={{ fontSize: "clamp(8px,0.75vw,11px)" }}>
-            🔢 Nº = número do pedido — sua senha de retirada
+            🔢 Senha = letra + número do pedido · R retirada · D entrega · M mesa · L no local · B balcão
           </p>
           {/* Relógio */}
           <div className="rounded-2xl bg-[#F8FAFC] text-right" style={{ padding: "clamp(4px,0.6vw,10px) clamp(8px,1vw,16px)" }}>
@@ -6612,7 +6612,7 @@ function PanelView({ groupedOrders, products = [], lojaInfo }) {
                   </div>
                 )}
                 {lista.map((order) => {
-                  const num = numeroPedidoDigitos(order);
+                  const num = numeroComCanal(order);
                   return (
                     <article key={order.id}
                       className={`relative flex-shrink-0 overflow-hidden rounded-[1.5vw] border border-[#E5E7EB] bg-white transition-all duration-300 shadow-[0_8px_24px_rgba(16,24,40,0.06)] ${isReady ? "ring-2 ring-[#16A34A]/50" : ""}`}

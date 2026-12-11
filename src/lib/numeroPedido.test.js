@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { numeroPedido, numeroPedidoDigitos, numeroPedidoDia, diaDoPedido, rotuloNumeroPedido, rotuloNumeroPedidoDia, rotuloComanda, rotuloMesa, comandaVisivel, ehComandaExterna, telefoneMascarado, rotuloComandaOuContato, identificacaoPedido, pedidoCombinaBusca, pedidoDoWhatsapp, seloOrigem } from "./numeroPedido";
+import { numeroPedido, numeroPedidoDigitos, numeroPedidoDia, diaDoPedido, rotuloNumeroPedido, rotuloNumeroPedidoDia, rotuloComanda, rotuloMesa, comandaVisivel, ehComandaExterna, telefoneMascarado, rotuloComandaOuContato, letraCanal, numeroComCanal, identificacaoPedido, pedidoCombinaBusca, pedidoDoWhatsapp, seloOrigem } from "./numeroPedido";
 import { canalDoPedido, CANAIS, porCanal } from "./relatorios/analiseVendas";
 import { rotuloPedido } from "../../supabase/functions/whatsapp-evolution/robo.js";
 import { montarFilasImpressaoPedido } from "./impressaoCozinha";
@@ -102,5 +102,22 @@ describe("pedido externo identificado pelo telefone mascarado (equipe)", () => {
   });
   it("nunca expõe o telefone inteiro", () => {
     expect(rotuloComandaOuContato({ command: "EXT-992216", clienteTelefone: "18996992216" })).not.toMatch(/99699/);
+  });
+});
+
+describe("letra do canal no painel TV", () => {
+  it("R retirada, D entrega, M mesa, L no local, B balcão", () => {
+    expect(letraCanal({ table: "Externo · Retirada" })).toBe("R");
+    expect(letraCanal({ table: "Externo · Entrega" })).toBe("D");
+    expect(letraCanal({ table: "Mesa 05" })).toBe("M");
+    expect(letraCanal({ table: "Externo · Consumo no local" })).toBe("L");
+    expect(letraCanal({ table: "Balcão" })).toBe("B");
+    expect(letraCanal({ table: "Outro" })).toBe("");
+  });
+  it("junta letra e número; sem canal conhecido fica só o número", () => {
+    expect(numeroComCanal({ id: "PED-1", numero: 3, table: "Externo · Retirada" })).toBe("R3");
+    expect(numeroComCanal({ id: "PED-1", numero: 12, table: "Externo · Entrega" })).toBe("D12");
+    expect(numeroComCanal({ id: "PED-1", numero: 7 })).toBe("7");
+    expect(numeroComCanal({})).toBe("");
   });
 });

@@ -90,3 +90,5 @@ para desfazer. Em HML: 392 pedidos renumerados, 0 repetidos, atualizado_em intac
 
 ## Painel TV
 O número grande de cada cartão agora é o Pedido Nº (antes era a posição na fila). A ordem das colunas continua cronológica.
+
+O painel TV mostra letra do canal + número no quadrado grande: R retirada, D entrega, M mesa, L no local, B balcão (ex.: R3, D12). Só no painel TV; as demais telas seguem com Pedido Nº N.
