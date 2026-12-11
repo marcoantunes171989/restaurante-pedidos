@@ -260,7 +260,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
       </p>
     </>
   );
-  const aviso = (texto, cor = "text-[var(--pp-text-muted)]") => <p className={`py-4 text-center text-base font-semibold ${cor}`}>{texto}</p>;
+  const aviso = (texto, cor = "text-[var(--pp-text-muted)]") => <p className={`py-3 text-center text-[15px] font-semibold ${cor}`}>{texto}</p>;
 
   function resultadoAutomatico() {
     if (erroConexao) return <p className="py-5 text-[14px] font-semibold text-[var(--pp-danger)]" role="alert">{erroConexao}</p>;
@@ -291,9 +291,9 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
         className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-2xl"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
-        <div className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)] px-4 py-3 sm:px-4">
+        <div className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)] px-4 py-2">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#012E46] text-white" aria-hidden="true" data-testid="icone-balanca"><Scale size={17} /></span>
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#012E46] text-white" aria-hidden="true" data-testid="icone-balanca"><Scale size={15} /></span>
             <h2 className="truncate text-base font-semibold text-[var(--pp-text)]">{tela === "config" ? "Configurar balança" : etapa === "produto" ? "Qual produto?" : "Pesar prato"}</h2>
             <kbd className="hidden rounded-md bg-[var(--pp-primary-text)] px-2 py-0.5 text-[11px] font-semibold text-white sm:inline">Ctrl B</kbd>
           </div>
@@ -302,13 +302,14 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
             onClick={() => { if (tela === "pesar") { setTela("config"); setLeitura({ estado: "parado" }); } else irParaPesagem(); }}
             disabled={(tela === "config" && !config.ativa) || soConfigurar}
             hidden={soConfigurar}
+            aria-label={tela === "pesar" ? "Configurar balança" : "Voltar a pesar"}
             className={`inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--pp-border)] px-2.5 text-[12px] font-semibold text-[var(--pp-text-body)] disabled:opacity-40 ${focoPetroleo}`}
           >
-            {tela === "pesar" ? <><Settings size={14} aria-hidden="true" /> Configurar</> : <><Scale size={14} aria-hidden="true" /> Voltar a pesar</>}
+            {tela === "pesar" ? <><Settings size={14} aria-hidden="true" /> <span className="hidden sm:inline">Configurar</span></> : <><Scale size={14} aria-hidden="true" /> <span className="hidden sm:inline">Voltar a pesar</span></>}
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-2.5">
           {!produtosPeso.length && !fixo && (
             <p className="mb-3 rounded-xl border border-[#F5DFA3] bg-[#FFFBEB] px-3 py-2 text-[12px] font-semibold text-[#012E46]">
               Nenhum produto está marcado como "Vendido por peso". No cadastro do produto (aba Preço), ligue "Vendido por peso".
@@ -316,8 +317,8 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
           )}
 
           {ehSimulada && !(tela === "pesar" && etapa === "produto") && (
-            <div className="mb-3 rounded-xl border border-dashed border-[var(--pp-border)] bg-[var(--pp-bg)] p-3" data-testid="painel-simulador">
-              <p className="mb-1.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">Balança simulada — só para teste (não existe no site de produção)</p>
+            <div className="mb-2 rounded-lg border border-dashed border-[var(--pp-border)] bg-[var(--pp-bg)] p-2" data-testid="painel-simulador" title="Balança simulada — só para teste (não existe no site de produção)">
+              <p className="mb-1 text-[11px] font-semibold text-[var(--pp-text-muted)]">Balança simulada · só teste</p>
               <div className="flex flex-wrap items-center gap-1.5">
                 <label className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--pp-text)]">
                   Peso do prato
@@ -332,7 +333,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
                   </button>
                 ))}
               </div>
-              <p className="mt-1.5 text-[10px] text-[var(--pp-text-muted)]" data-testid="contador-emulador">
+              <p className="mt-1 hidden text-[10px] text-[var(--pp-text-muted)] sm:block" data-testid="contador-emulador">
                 Emulador Toledo Prix (mesmo protocolo do cabo: ENQ → STX + peso + ETX) · {pedidosAoEmulador()} leitura(s)
               </p>
             </div>
@@ -363,7 +364,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
                   <button type="button" onClick={() => setEtapa("produto")} className="ml-2 text-[12px] font-semibold text-[var(--pp-primary-text)] underline">trocar</button>
                 )}
               </p>
-              <div className="mt-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3" aria-live="polite" data-testid="resultado-pesagem">
+              <div className="mt-1.5 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] p-2.5" aria-live="polite" data-testid="resultado-pesagem">
                 {auto ? resultadoAutomatico() : (<>
                   {leitura.estado === "lendo" && aviso(leitura.aviso || "Lendo a balança…")}
                   {leitura.estado === "parado" && aviso(leitura.aviso || "Coloque o prato na balança e aperte Enter.")}
@@ -375,7 +376,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
           )}
 
           {tela === "config" && (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               <div className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
                 <label className="flex items-center justify-between gap-3 px-3 py-2">
                   <span className="text-[13px] font-semibold text-[var(--pp-text)]">Usar balança neste computador</span>
@@ -409,7 +410,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
                 <div>
                   <label className={rotulo} htmlFor="balanca-porta">Porta da balança</label>
                   <input id="balanca-porta" value={config.porta} onChange={(e) => salvar({ porta: e.target.value.toUpperCase().trim() })} placeholder="COM3" className={caixaInput} />
-                  <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">Windows: Gerenciador de Dispositivos → Portas (COM).</p>
+                  <p className="mt-0.5 hidden text-[11px] text-[var(--pp-text-muted)] sm:block">Windows: Gerenciador de Dispositivos → Portas (COM).</p>
                 </div>
               )}
               {config.conexao === "webserial" && (
@@ -427,7 +428,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
                             className="rounded font-semibold text-[#012E46] underline underline-offset-2 disabled:opacity-50">Trocar porta</button>
                         </p>
                       ) : (
-                        <p className="text-[11px] text-[var(--pp-text-muted)]">Ligue o cabo, clique no botão e escolha a porta (só na primeira vez).</p>
+                        <p className="hidden text-[11px] text-[var(--pp-text-muted)] sm:block">Ligue o cabo, clique no botão e escolha a porta (só na primeira vez).</p>
                       )}
                     </>
                   ) : (
@@ -444,7 +445,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
                   <button type="button" onClick={pesarTara} className={`min-h-10 shrink-0 rounded-lg border border-[var(--pp-border)] bg-white px-3 text-[12px] font-semibold text-[var(--pp-text)] ${focoPetroleo}`}>Pesar prato vazio</button>
                   {config.taraKg > 0 && <button type="button" onClick={() => salvar({ taraKg: 0 })} className="min-h-10 shrink-0 rounded-lg border border-[var(--pp-border)] px-3 text-[12px] font-semibold text-[var(--pp-text-muted)]">Zerar</button>}
                 </div>
-                <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">Prato vazio na balança → "Pesar prato vazio". Esse peso é descontado de cada prato.</p>
+                <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">Prato vazio na balança → "Pesar prato vazio"; o peso é descontado de cada prato.</p>
               </div>
               {leitura.estado === "erro" && (leitura.codigo === "NENHUMA_PORTA"
                 ? <p className="rounded-xl border border-[#F5DFA3] bg-[#FFFBEB] px-3 py-2 text-[12px] font-semibold text-[#012E46]" role="alert" data-testid="aviso-balanca">{leitura.mensagem}</p>
