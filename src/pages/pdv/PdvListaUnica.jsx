@@ -1,5 +1,6 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { Plus, Search, X, Scale } from "lucide-react";
+import { pedidoCombinaBusca } from "../../lib/numeroPedido";
 import { mascaraTelefone } from "../../lib/masks";
 import { categoriaDaConta, combinaBusca, formatCurrency, tempoAbertoISO, textoBuscaConta } from "./pdvHelpers";
 
@@ -71,8 +72,12 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
   // categoria funcionavam (o campo era puramente visual, sem lógica ligada).
   const porCategoria = filtro === "todos" ? categorizadas : categorizadas.filter((x) => x.categoria === filtro);
   const buscaNormalizada = busca.trim();
+  // "Pedido Nº 5", "#5", "Nº 5" ou a senha "R5": só acha pelo número do pedido (sem casar dígitos de telefone/id).
+  const buscaPorNumero = /^(pedido|n[º°o]|#)|^[mdrlb]\s*\d+$/i.test(buscaNormalizada);
   const visiveis = buscaNormalizada
-    ? porCategoria.filter((x) => combinaBusca(textoBuscaConta(x.conta, x.conta?.pedidos || []), buscaNormalizada))
+    ? porCategoria.filter((x) => (buscaPorNumero
+        ? (x.conta?.pedidos || []).some((o) => pedidoCombinaBusca(o, buscaNormalizada))
+        : combinaBusca(textoBuscaConta(x.conta, x.conta?.pedidos || []), buscaNormalizada)))
     : porCategoria;
 
   return (
