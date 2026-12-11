@@ -6,6 +6,7 @@ import OrdersViewToggle from "../components/orders/OrdersViewToggle";
 import OrdersKanban from "../components/orders/OrdersKanban";
 import OrdersList from "../components/orders/OrdersList";
 import OrderCard from "../components/orders/OrderCard";
+import { pedidoCombinaBusca, numeroPedidoDigitos, comandaVisivel } from "../lib/numeroPedido";
 
 /**
  * Pedidos (/operacional/pedidos) — tema CLARO, dedicado a esta tela.
@@ -29,6 +30,7 @@ export default function CentralDePedidos({
   acaoPrincipal,
   podeCancelarPedido = false, cancelarPedido, imprimirTicketOperacional,
 }) {
+  const [busca, setBusca] = useState("");
   const [view, setView] = useState("kanban"); // sem persistência: o projeto não tem hoje um padrão pra isso
 
   // Chegada via clique numa notificação (?destacar=<id>, migration 064 /
@@ -54,6 +56,20 @@ export default function CentralDePedidos({
     return () => clearTimeout(t);
   }, [destacadoId]);
 
+
+  // Busca: "Pedido Nº 5", "#5", "R5" ou só "5" acham pelo número do pedido; outro texto acha por cliente, mesa, comanda ou telefone.
+  const termo = busca.trim();
+  const porNumeroComPrefixo = /^(pedido|n[º°o]|#)|^[mdrlb]\s*\d+$/i.test(termo);
+  const soDigitos = /^\d{1,4}$/.test(termo); // até 4 dígitos = número do pedido; mais que isso = telefone
+  const combina = (o) => {
+    if (!termo) return true;
+    if (porNumeroComPrefixo) return pedidoCombinaBusca(o, termo);
+    if (soDigitos) return String(Number(numeroPedidoDigitos(o))) === String(Number(termo));
+    const texto = [o.customer, o.table, comandaVisivel(o.command), String(o.clienteTelefone || "").replace(/\D/g, "")].join(" ").toLowerCase();
+    return texto.includes(termo.toLowerCase());
+  };
+  const colunasFiltradas = { novos: (colunas.novos || []).filter(combina), preparo: (colunas.preparo || []).filter(combina), prontos: (colunas.prontos || []).filter(combina) };
+  const listaFiltrada = listaTodos.filter(combina);
 
   const deriveVariant = (o) => (o.status === "received" ? "novo" : o.status === "preparing" ? "preparo" : "pronto");
 
@@ -83,16 +99,21 @@ export default function CentralDePedidos({
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-black text-[var(--pp-text)] md:text-xl">Fluxo de pedidos</h2>
-              <p className="text-xs text-[var(--pp-text-muted)]">{listaTodos.length} {listaTodos.length === 1 ? "pedido ativo" : "pedidos ativos"}</p>
+              <p className="text-xs text-[var(--pp-text-muted)]">{termo ? `${listaFiltrada.length} de ${listaTodos.length}` : listaTodos.length} {(termo ? listaFiltrada.length : listaTodos.length) === 1 ? "pedido ativo" : "pedidos ativos"}</p>
             </div>
             <OrdersViewToggle view={view} onChange={setView} />
           </div>
+          <label className="mb-4 block">
+            <span className="sr-only">Buscar pedido</span>
+            <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por Pedido Nº, R5, cliente ou mesa…" aria-label="Buscar pedido"
+              className="min-h-[44px] w-full rounded-xl border border-[var(--pp-border)] bg-white px-4 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
+          </label>
 
           {view === "kanban" ? (
-            <OrdersKanban dataColunas={colunas} renderCard={renderCard} />
+            <OrdersKanban dataColunas={colunasFiltradas} renderCard={renderCard} />
           ) : (
             <OrdersList
-              pedidos={listaTodos} deriveVariant={deriveVariant} renderCard={renderCard}
+              pedidos={listaFiltrada} deriveVariant={deriveVariant} renderCard={renderCard}
               acaoPrincipal={acaoPrincipal} origemDe={origemDe} haTxt={haTxt} numeroPedido={numeroPedido} setoresPresentes={setoresPresentes}
               metaSetor={metaSetor} itensDoSetor={itensDoSetor}
               context="orders" podeCancelar={podeCancelarPedido} onCancelar={cancelarPedido} onImprimir={imprimirTicketOperacional}

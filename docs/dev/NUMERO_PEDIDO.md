@@ -95,3 +95,5 @@ O painel TV mostra letra do canal + número no quadrado grande: R retirada, D en
 
 ## Busca pelo número
 Cupons (financeiro/relatórios) e a lista única do PDV acham o pedido por 27, #27, Nº 27, Pedido Nº 27 e pela senha com letra (R27); o trecho do PED- continua valendo.
+
+A central de Pedidos ganhou campo de busca: Pedido Nº N, #N, N (até 4 dígitos) e senha com letra (R5) acham pelo número; outro texto acha por cliente, mesa, comanda real ou telefone (5+ dígitos).
