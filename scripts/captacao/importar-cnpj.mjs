@@ -102,7 +102,9 @@ if (emp.length) {
 const contador = telefonesCompartilhados(candidatos, 2);
 if (contador.size) contagem.telefone_compartilhado = candidatos.filter((l) => contador.has(l.telefone)).length;
 const { leads, motivos } = deduplicarLeads(candidatos.filter((l) => !contador.has(l.telefone)));
-const fonte = o.fonte || new Date().toISOString().slice(0, 10);
+// --fonte aceita AAAA-MM-DD ou AAAA-MM (vira dia 01): o banco guarda a data da fonte como date.
+const fonteBruta = o.fonte === true ? "" : String(o.fonte || "");
+const fonte = /^\d{4}-\d{2}-\d{2}$/.test(fonteBruta) ? fonteBruta : /^\d{4}-\d{2}$/.test(fonteBruta) ? fonteBruta + "-01" : new Date().toISOString().slice(0, 10);
 const saida = path.resolve(String(o.saida || "saida-captacao"));
 fs.mkdirSync(saida, { recursive: true });
 const nome = `leads-cnpj-${fonte}`;
