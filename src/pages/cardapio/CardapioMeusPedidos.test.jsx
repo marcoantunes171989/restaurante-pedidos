@@ -48,7 +48,7 @@ describe("Meus pedidos e acompanhamento (visual Premium)", () => {
   it("um pedido em andamento: abre direto no acompanhamento, com linha do tempo e detalhes reais", () => {
     montar({ meusPedidos: [PEDIDO] });
     const texto = container.textContent;
-    expect(texto).toContain("Pedido #1042");
+    expect(texto).toContain("Pedido Nº 1042");
     expect(texto).toContain("Pedido feito às");
     expect(container.querySelector('[aria-current="step"]').textContent).toContain("Em preparação");
     expect(texto).toContain("X-Bacon");
@@ -65,7 +65,7 @@ describe("Meus pedidos e acompanhamento (visual Premium)", () => {
     expect(container.textContent).toContain("Anteriores");
     expect(container.textContent).toContain("2x Suco");
     clicar(botao("Acompanhar pedido 1043"));
-    expect(container.textContent).toContain("Pedido #1043");
+    expect(container.textContent).toContain("Pedido Nº 1043");
     expect(container.querySelector('[aria-current="step"]').textContent).toContain("Pedido recebido");
   });
 
@@ -146,7 +146,7 @@ describe("Meus pedidos e acompanhamento (visual Premium)", () => {
 
   it("mesa (QR): o título é a mesa e a conta mostra a comanda", () => {
     montar({ modoExterno: false, currentTable: "Mesa 05", comanda: "DEMO-0001", meusPedidos: [OUTRO, PEDIDO], modoEntregaPedido: () => "mesa" });
-    expect(container.querySelector(".cx-cab-titulo").textContent).toBe("Mesa 05");
-    expect(container.textContent).toContain("Comanda DEMO-0001");
+    expect(container.querySelector(".cx-cab-titulo").textContent).toBe("Mesa Nº 05");
+    expect(container.textContent).toContain("Comanda Nº DEMO-0001");
   });
 });

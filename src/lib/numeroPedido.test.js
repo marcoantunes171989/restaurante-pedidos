@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { numeroPedido, numeroPedidoDigitos, numeroPedidoDia, diaDoPedido, pedidoCombinaBusca, pedidoDoWhatsapp, seloOrigem } from "./numeroPedido";
+import { numeroPedido, numeroPedidoDigitos, numeroPedidoDia, diaDoPedido, rotuloNumeroPedido, rotuloNumeroPedidoDia, rotuloComanda, rotuloMesa, identificacaoPedido, pedidoCombinaBusca, pedidoDoWhatsapp, seloOrigem } from "./numeroPedido";
 import { canalDoPedido, CANAIS, porCanal } from "./relatorios/analiseVendas";
 import { rotuloPedido } from "../../supabase/functions/whatsapp-evolution/robo.js";
 import { montarFilasImpressaoPedido } from "./impressaoCozinha";
@@ -48,6 +48,27 @@ describe("origem WhatsApp", () => {
   it("cupom da cozinha sai marcado WhatsApp com o número curto", () => {
     const filas = montarFilasImpressaoPedido({ ...zap, items: [{ name: "X-Bacon", quantity: 1 }] }, { setores: [], produtos: [], categorias: [] });
     const todos = filas.length ? filas : [];
-    for (const f of todos) expect(f.atendimento).toBe("WhatsApp · Delivery · Pedido #4");
+    for (const f of todos) expect(f.atendimento).toBe("WhatsApp · Delivery · Pedido Nº 4");
+  });
+});
+
+describe("rótulos explícitos: Pedido Nº, Mesa Nº, Comanda Nº", () => {
+  it("monta cada informação com o nome por extenso", () => {
+    expect(rotuloNumeroPedido({ id: "PED-1", numero: 12 })).toBe("Pedido Nº 12");
+    expect(rotuloNumeroPedido({ id: "PED-392856282" })).toBe("Pedido Nº 6282");
+    expect(rotuloNumeroPedidoDia({ id: "PED-1", numero: 5, numeroDia: "2026-12-08" })).toBe("Pedido Nº 5 · 08/12");
+    expect(rotuloComanda("HAM-000002")).toBe("Comanda Nº HAM-000002");
+    expect(rotuloComanda("")).toBe("");
+    expect(rotuloComanda("—")).toBe("");
+    expect(rotuloMesa("Mesa 05")).toBe("Mesa Nº 05");
+    expect(rotuloMesa("Mesa Nº 5")).toBe("Mesa Nº 5");
+    expect(rotuloMesa("Externo · Retirada")).toBe("Externo · Retirada");
+    expect(rotuloMesa("Balcão")).toBe("Balcão");
+  });
+  it("linha de identificação completa", () => {
+    expect(identificacaoPedido({ id: "PED-1", numero: 12, table: "Mesa 05", command: "HAM-000002" })).toBe("Pedido Nº 12 · Mesa Nº 05 · Comanda Nº HAM-000002");
+    expect(identificacaoPedido({ id: "PED-020792925", numero: 1, table: "Externo · Retirada", command: "EXT-992216", numeroDia: "2026-12-11" }, { dia: true }))
+      .toBe("Pedido Nº 1 · 11/12 · Externo · Retirada · Comanda Nº EXT-992216");
+    expect(identificacaoPedido({ id: "PED-1", numero: 3 })).toBe("Pedido Nº 3");
   });
 });

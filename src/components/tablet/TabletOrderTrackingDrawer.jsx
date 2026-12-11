@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { X, Receipt, RefreshCcw, Ban, Check, Star } from "lucide-react";
 import { formatCurrency, statusMap, STATUS_TABLET_LABEL } from "../../App";
 import { useFocusTrap } from "../../lib/useFocusTrap";
-import { numeroPedido } from "../../lib/numeroPedido";
+import { rotuloNumeroPedido, rotuloComanda } from "../../lib/numeroPedido";
 import { textoDoPercentual } from "../../lib/parametrosCaixa";
 
 function StatusBadge({ status }) {
@@ -41,7 +41,7 @@ export default function TabletOrderTrackingDrawer({
 
         <div className="flex shrink-0 items-center justify-between border-b border-[var(--client-border)] px-5 py-4">
           <div>
-            <h2 id="acompanhar-titulo" className="text-base font-semibold text-[var(--client-text-primary)]">Conta — Mesa {String(tableNumber).padStart(2, "0")}</h2>
+            <h2 id="acompanhar-titulo" className="text-base font-semibold text-[var(--client-text-primary)]">Conta — Mesa Nº {String(tableNumber).padStart(2, "0")}</h2>
             <p className="mt-0.5 text-xs text-[var(--client-text-muted)]">Acompanhe seus pedidos e o status de cada comanda</p>
           </div>
           <button type="button" onClick={onFechar} aria-label="Fechar"
@@ -104,7 +104,7 @@ export default function TabletOrderTrackingDrawer({
                 {pedidos.map((order) => (
                   <div key={order.id} className="px-4 py-3">
                     <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold uppercase tracking-widest text-[var(--client-text-muted)]">{numeroPedido(order)} • {order.createdAt}</span>
+                      <span className="text-xs font-semibold uppercase tracking-widest text-[var(--client-text-muted)]">{rotuloNumeroPedido(order)} • {order.createdAt}</span>
                       <StatusBadge status={order.status} />
                     </div>
                     {order.items.map((item, idx) => (
@@ -135,7 +135,7 @@ export default function TabletOrderTrackingDrawer({
                 {currentTableCancelled.map((order) => (
                   <div key={order.id} className="px-4 py-3">
                     <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold uppercase tracking-widest text-[var(--client-text-muted)]">{numeroPedido(order)} • {order.command} • {order.createdAt}</span>
+                      <span className="text-xs font-semibold uppercase tracking-widest text-[var(--client-text-muted)]">{rotuloNumeroPedido(order)} • {rotuloComanda(order.command)} • {order.createdAt}</span>
                       <StatusBadge status="cancelled" />
                     </div>
                     {order.items.map((item, idx) => (

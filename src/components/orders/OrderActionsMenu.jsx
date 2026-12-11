@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { rotuloMesa, rotuloComanda } from "../../lib/numeroPedido";
 import { MoreVertical, FileText, MessageSquare, Copy, Check, Printer, History, Ban, Loader2, MapPin, Clock, User, ClipboardList } from "lucide-react";
 import OrderStatusBadge from "./OrderStatusBadge";
 import OrderDetailsDialog from "./OrderDetailsDialog";
@@ -132,10 +133,10 @@ export default function OrderActionsMenu({
     <>
       <div className="border-b border-[var(--pp-border)] p-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-bold text-[var(--pp-text)]">Pedido #{numero}</h2>
+          <h2 className="text-sm font-bold text-[var(--pp-text)]">Pedido Nº {numero}</h2>
           {variante && <OrderStatusBadge variante={variante} />}
         </div>
-        <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">{tableBase || o.table}{tableSub ? ` · ${tableSub}` : ""}</p>
+        <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">{[rotuloMesa(tableBase || o.table), tableSub, rotuloComanda(o.command)].filter(Boolean).join(" · ")}</p>
         <div className="mt-3 flex flex-col gap-1.5">
           <LinhaResumo icone={MapPin} texto={org?.l} />
           <LinhaResumo icone={Clock} texto={[o.createdAt, haTxt?.(o)].filter(Boolean).join(" · ")} />

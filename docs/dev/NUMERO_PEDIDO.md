@@ -62,3 +62,22 @@ mostrando o dia nas telas históricas. Alternativa, se preferir: número contín
 1. SQL Editor do **HML** (`zzixvyspwszewhxzusot`): rodar `supabase/migrations/316_pedido_numero_no_acompanhamento.sql`
    (bundle: `supabase/_migrations-bundle.sql`). Esperado na conferência: `true | true`.
 2. Sem a 316, o cardápio cai no fallback `#`+4 dígitos (não quebra).
+
+## Rótulos explícitos (Pedido Nº · Mesa Nº · Comanda Nº)
+
+Cada informação aparece com o nome por extenso, igual para cliente e estabelecimento.
+Código: `src/lib/numeroPedido.js` (`rotuloNumeroPedido`, `rotuloNumeroPedidoDia`, `rotuloMesa`, `rotuloComanda`, `identificacaoPedido`).
+
+| Informação | Formato | Observação |
+|---|---|---|
+| Pedido | `Pedido Nº 12` (históricos: `Pedido Nº 12 · 11/12`) | antigos sem número: 4 últimos dígitos do id |
+| Mesa | `Mesa Nº 05` | só quando é mesa; `Externo · Retirada`, `Balcão`, `Delivery` ficam como estão |
+| Comanda | `Comanda Nº HAM-000002` | some quando não há comanda |
+| Linha completa | `Pedido Nº 12 · Mesa Nº 05 · Comanda Nº HAM-000002` | |
+
+Telas ajustadas: cozinha/bar (KDS), painel TV, pedidos/contas (cards, lista, detalhe, menu), cardápio do cliente
+(confirmação, Meus pedidos, consulta da comanda, acompanhamento, cancelamento, mesa), tablet (acompanhar, carrinho,
+acesso à mesa), PDV (faixa de delivery, pedidos da conta, estatísticas, cabeçalho da conta), cupons/financeiro/relatórios,
+comandas (QR e gestão), ticket de cozinha (impressão automática e manual), cupons térmicos, WhatsApp (painel).
+O ticket automático da cozinha imprimia o id longo como "Pedido"; agora imprime `Pedido Nº N`.
+Dados gravados no banco não mudam (`table` continua `Mesa 05`); só a exibição.

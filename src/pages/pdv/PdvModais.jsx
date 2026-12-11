@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Minus, Plus, Search, Trash2, X } from "lucide-react";
-import { numeroPedido } from "../../lib/numeroPedido";
+import { rotuloNumeroPedido } from "../../lib/numeroPedido";
 import { formatCurrency, MESA_STATUS_META, numeroMesaDe, rotuloMesa } from "./pdvHelpers";
 
 /** Modal genérico do PDV. */
@@ -544,7 +544,7 @@ export function ModalHistoricoMesa({ mesa, pedidos = [], onFechar }) {
           return (
             <li key={o.id} className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-black text-[var(--op-nav-accent)]">{numeroPedido(o)}</span>
+                <span className="text-xs font-black text-[var(--op-nav-accent)]">{rotuloNumeroPedido(o)}</span>
                 <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-black uppercase ${
                   pago ? "bg-[var(--pp-success-soft)] text-[var(--pp-success-text)]" : "bg-[var(--pp-primary-soft)] text-[var(--pp-primary-text)]"
                 }`}>

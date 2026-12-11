@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, Printer, RefreshCw, XCircle } from "lucide-react";
 import { rotuloStatusImpressao } from "../../lib/impressaoCozinha";
 import { imprimirFilaProducao } from "../pdv/pdvCuponsTermicos";
+import { rotuloMesa, rotuloComanda } from "../../lib/numeroPedido";
 
 /**
  * Painel administrativo — monitora a fila de impressão por setor.
@@ -207,7 +208,7 @@ export default function ImpressoesCozinhaAdmin({
                         </p>
                       </div>
                       <p className="mt-1 text-xs text-[var(--pp-text-muted)]">
-                        {j.mesa || "—"} · Comanda {j.comanda || "—"} · {j.atendimento || "—"}
+                        {rotuloMesa(j.mesa) || "—"} · {rotuloComanda(j.comanda) || "Comanda —"} · {j.atendimento || "—"}
                         {j.impressoraNome ? ` · Imp.: ${j.impressoraNome}` : " · Sem impressora"}
                         {j.origem ? ` · Origem: ${j.origem}` : ""}
                       </p>

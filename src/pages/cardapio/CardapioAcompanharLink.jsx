@@ -2,6 +2,7 @@
 // o cliente acompanha o pedido sem login — situação, código de entrega e o entregador no mapa
 // (só entre a saída e a confirmação). Atualiza sozinha a cada 10 s e para quando termina.
 import { useEffect, useState } from "react";
+import { rotuloNumeroPedido } from "../../lib/numeroPedido";
 import { acompanharPorLink, funcaoAusente } from "../../lib/entregadoresApi";
 import { embedGoogleMaps, haQuantoTempo, linkGoogleMaps } from "../../lib/geo";
 import { hora, situacaoDoPedido } from "../../lib/acompanharLink.js";
@@ -47,7 +48,7 @@ export default function CardapioAcompanharLink({ consultar = acompanharPorLink, 
       <div className="cx-corpo" style={{ maxWidth: 520, margin: "0 auto", padding: 16, display: "grid", gap: 12 }}>
         <header style={{ textAlign: "center", paddingTop: 8 }}>
           <p className="cx-cap">{d?.loja?.nome || "Acompanhar pedido"}</p>
-          {d && <h1 className="cx-display" style={{ fontSize: 22, margin: "4px 0 0" }}>Pedido {numeroPedido({ numero: d.numero, id: d.pedidoId })}</h1>}
+          {d && <h1 className="cx-display" style={{ fontSize: 22, margin: "4px 0 0" }}>{rotuloNumeroPedido({ numero: d.numero, id: d.pedidoId })}</h1>}
         </header>
 
         {erro && <section className="cx-card" role="alert"><p style={{ margin: 0, fontWeight: 600 }}>{erro}</p></section>}

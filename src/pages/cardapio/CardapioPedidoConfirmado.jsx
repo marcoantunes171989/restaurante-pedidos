@@ -22,7 +22,7 @@ export default function CardapioPedidoConfirmado({ pedido, onAcompanhar, onVolta
         <div className="cx-bv-corpo cx-ok-corpo">
           <div className="cx-card cx-ok-card">
             <div className="cx-row cx-ok-linha">
-              {numero && <div><p className="cx-cap">PEDIDO</p><p className="cx-ok-num">#{numero}</p></div>}
+              {numero && <div><p className="cx-cap">PEDIDO</p><p className="cx-ok-num">Nº {numero}</p></div>}
               {hora && <div className="cx-ok-dir"><p className="cx-cap">RECEBIDO ÀS</p><p className="cx-ok-num">{hora}</p></div>}
             </div>
             <div className="cx-ck-fio" />

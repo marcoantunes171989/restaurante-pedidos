@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { numeroPedidoDigitos } from "../../lib/numeroPedido";
+import { numeroPedidoDigitos, rotuloComanda, rotuloMesa } from "../../lib/numeroPedido";
 import { formatCurrency } from "../../App";
 import { textoDoPercentual } from "../../lib/parametrosCaixa";
 import { useScrollLock } from "../../lib/scrollLock";
@@ -93,7 +93,7 @@ export default function CardapioMeusPedidos({
         <div className="cx-row cx-ok-total"><span>Total</span><span>{formatCurrency(total)}</span></div>
       </section>
     );
-    const cabecalho = <CxCabecalhoInterno loja={nomeLoja} titulo={`Pedido #${numeroDoPedido(aberto)}`} onVoltar={() => setAbertoId(null)} rotuloVoltar="Voltar para meus pedidos" />;
+    const cabecalho = <CxCabecalhoInterno loja={nomeLoja} titulo={`Pedido Nº ${numeroDoPedido(aberto)}`} onVoltar={() => setAbertoId(null)} rotuloVoltar="Voltar para meus pedidos" />;
 
     if (aberto.status === "cancelled") {
       return (
@@ -171,7 +171,7 @@ export default function CardapioMeusPedidos({
     return (
       <article key={o.id} className="cx-card cx-mp-card">
         <div className="cx-row">
-          <p className="cx-mp-num">#{numeroDoPedido(o)}</p>
+          <p className="cx-mp-num">Pedido Nº {numeroDoPedido(o)}</p>
           <span className={`cx-mp-selo cx-mp-selo--${pedidoEmRota(o, modo) ? "rota" : o.status}`} role={andamento ? "status" : undefined} aria-live={andamento ? "polite" : undefined}>{statusClienteLabel(o, modo)}</span>
         </div>
         <p className="cx-mp-itens">{(o.items || []).map((i) => `${i.quantity}x ${i.name}`).join(", ")}</p>
@@ -197,7 +197,7 @@ export default function CardapioMeusPedidos({
 
   return (
     <div className="cx cx-tela cx-tela--sobre">
-      <CxCabecalhoInterno loja={nomeLoja} titulo={!modoExterno && currentTable ? currentTable : "Meus pedidos"} onVoltar={onFechar} rotuloVoltar="Voltar ao cardápio" />
+      <CxCabecalhoInterno loja={nomeLoja} titulo={!modoExterno && currentTable ? rotuloMesa(currentTable) : "Meus pedidos"} onVoltar={onFechar} rotuloVoltar="Voltar ao cardápio" />
       <div className="cx-tela-rolo">
         <div className="cx-corpo">
           {pedidosOffline && !semNada && (
@@ -237,8 +237,8 @@ export default function CardapioMeusPedidos({
                 <section className="cx-card cx-ck-bloco" aria-label="Conta">
                   <div className="cx-row">
                     <div>
-                      <h2 className="cx-display cx-h2 cx-h2--menor">{!modoExterno && currentTable ? `Conta · ${currentTable}` : "Sua conta"}</h2>
-                      {!modoExterno && comanda && <p className="cx-ck-ajuda">Comanda {comanda}</p>}
+                      <h2 className="cx-display cx-h2 cx-h2--menor">{!modoExterno && currentTable ? `Conta · ${rotuloMesa(currentTable)}` : "Sua conta"}</h2>
+                      {!modoExterno && comanda && <p className="cx-ck-ajuda">{rotuloComanda(comanda)}</p>}
                     </div>
                     {statusGeralConta && <span className={`cx-mp-selo cx-mp-selo--tom-${tomStatusGeral}`}>{statusGeralConta}</span>}
                   </div>

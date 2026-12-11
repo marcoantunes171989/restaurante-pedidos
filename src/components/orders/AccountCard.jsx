@@ -78,7 +78,7 @@ export default function AccountCard({
         <div className="flex items-center gap-2 text-sm">
           <User aria-hidden="true" size={14} className="shrink-0 text-[var(--pp-text-muted)]" />
           <h4 className="min-w-0 flex-1 truncate text-base font-bold leading-tight text-[var(--pp-text)]">
-            Pedido #{numeroPedido[o.id] ?? "—"} <span className="font-semibold text-[var(--pp-text-body)]">· {o.customer || "Cliente"}</span>
+            Pedido Nº {numeroPedido[o.id] ?? "—"} <span className="font-semibold text-[var(--pp-text-body)]">· {o.customer || "Cliente"}</span>
           </h4>
         </div>
         <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">{subtitulo}</p>

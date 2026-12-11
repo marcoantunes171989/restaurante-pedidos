@@ -1,6 +1,6 @@
 import { Bike, CheckSquare, Clock, Layers, MapPin, Package, Square } from "lucide-react";
 import { formatCurrency, tempoAbertoISO } from "./pdvHelpers";
-import { numeroPedido } from "../../lib/numeroPedido";
+import { rotuloNumeroPedido } from "../../lib/numeroPedido";
 
 const STATUS_META = {
   received: { label: "Recebido", chip: "bg-[#E0F0F4] text-[#012E46]" },
@@ -149,7 +149,7 @@ function CardDelivery({ pedido: p, agora, multiAtivo, selecionado, onSelecionar 
               aria-hidden="true"
             />
           )}
-          <span className="truncate text-[10px] font-black text-[var(--op-nav-accent)]">{numeroPedido(p)}</span>
+          <span className="truncate text-[10px] font-black text-[var(--op-nav-accent)]">{rotuloNumeroPedido(p)}</span>
         </span>
         <span className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-black uppercase ${status.chip}`}>
           {status.label}

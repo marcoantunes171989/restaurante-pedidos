@@ -23,6 +23,7 @@ import { ehAdministrador, TELAS_EXTERNAS_FISCAIS } from "../lib/telasExternasFis
 import { vincularNotaAoTituloConvenio } from "../lib/supabase";
 import { useAtualizacaoCaixa } from "../lib/useAtualizacaoCaixa";
 import { AvisoVersaoNovaCaixa } from "../components/AvisoVersaoNova";
+import { rotuloMesa } from "../lib/numeroPedido";
 
 // Categoria só é usada para o badge/filtro visual — nunca decide o que a
 // conta PODE fazer (pagar antecipado é sempre permitido, como já era).
@@ -389,7 +390,7 @@ export default function CentralDoCaixa({
           <div role="dialog" aria-modal="true" aria-labelledby="cx-conf-titulo" className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-[var(--pp-border)] bg-white p-6 shadow-2xl">
             <h2 id="cx-conf-titulo" className="text-lg font-black text-[var(--pp-text)]">Confirmar pagamento</h2>
             <p className="mt-1 text-sm text-[var(--pp-text-body)]">
-              {String(confirmacao.o.table || "Conta")}{confirmacao.o.customer ? ` · ${confirmacao.o.customer}` : ""}
+              {rotuloMesa(String(confirmacao.o.table || "Conta"))}{confirmacao.o.customer ? ` · ${confirmacao.o.customer}` : ""}
             </p>
             <div className="mt-4 space-y-1.5 text-sm">
               {confirmacao.linhas.map((l) => (

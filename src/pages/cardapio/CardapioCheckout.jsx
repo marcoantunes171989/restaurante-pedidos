@@ -173,7 +173,7 @@ export default function CardapioCheckout({
                 {mesaConfirmada ? (
                   <div className="cx-ck-mesa">
                     <span className="cx-ck-ico"><CkIconMesa width={22} height={22} /></span>
-                    <p><span className="cx-cap">SUA MESA</span><b>Mesa {mesa}</b></p>
+                    <p><span className="cx-cap">SUA MESA</span><b>Mesa Nº {mesa}</b></p>
                     <span className="cx-selo"><CkIconCheck width={12} height={12} style={{ marginRight: 4 }} /> Confirmada</span>
                   </div>
                 ) : (

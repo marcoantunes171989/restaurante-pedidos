@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import { ArrowLeftRight, Ban, Bike, Combine, HandCoins, Pencil, Receipt, Scale, Search, UserRound } from "lucide-react";
 import { mascaraTelefone } from "../../lib/masks";
-import { numeroPedido } from "../../lib/numeroPedido";
+import { rotuloNumeroPedido, rotuloComanda } from "../../lib/numeroPedido";
 import { formatCurrency, itemPorPeso, rotuloQuantidade, tempoAbertoISO } from "./pdvHelpers";
 import { ControlesItem } from "./PdvModais";
 
@@ -69,7 +69,7 @@ export default function PdvVendaCentro({
     }));
     return {
       orderId: o.id,
-      numero: numeroPedido(o),
+      numero: rotuloNumeroPedido(o),
       comanda: o.command || "—",
       mesa: o.table || conta.mesa || "Delivery",
       cliente: o.customer || conta.cliente || "Cliente",
@@ -85,14 +85,14 @@ export default function PdvVendaCentro({
   const aberturaHora = conta.aberturaISO
     ? new Date(conta.aberturaISO).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
     : null;
-  const pedidoRef = conta.multiPagamento ? `${pedidos.length} pedidos` : (pedidos[0] ? numeroPedido(pedidos[0]) : (conta.comandas?.[0] || "—"));
+  const pedidoRef = conta.multiPagamento ? `${pedidos.length} pedidos` : (pedidos[0] ? rotuloNumeroPedido(pedidos[0]) : (rotuloComanda(conta.comandas?.[0]) || "—"));
   const edicaoAtiva = typeof onAlterarQtd === "function" && !produtosBloqueados;
 
   // Subtítulo único "Pedido #X · Garçom Y · aberta às HH:MM · N pessoas" (seção 3.4
   // do mockup) — garçom e pessoas só aparecem quando o pedido/mesa realmente tem
   // esse dado (campo real: capacidade cadastrada da mesa — não um número inventado).
   const subtitulo = [
-    conta.multiPagamento ? pedidoRef : `Pedido ${pedidoRef}`,
+    pedidoRef,
     conta.garcom ? `Garçom ${conta.garcom}` : null,
     aberturaHora ? `aberta às ${aberturaHora}` : (tempo ? `${tempo} aberta` : null),
     conta.pessoas ? `${conta.pessoas} pessoas` : null,
@@ -236,7 +236,7 @@ export default function PdvVendaCentro({
                 {agrupar && (
                   <tr key={`${g.orderId}-cab`} className="bg-[var(--pp-bg)]">
                     <td colSpan={5} className="px-3 py-1 text-[10px] font-semibold text-[var(--pp-text)]">
-                      {g.comanda} · Pedido {g.numero}
+                      {[rotuloComanda(g.comanda), g.numero].filter(Boolean).join(" · ")}
                       {g.cliente ? <span className="ml-1 font-semibold text-[var(--pp-text-muted)]">· {g.cliente}</span> : null}
                       <span className="float-right tabular-nums">{formatCurrency(g.subtotal)}</span>
                     </td>

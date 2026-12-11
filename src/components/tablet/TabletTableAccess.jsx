@@ -17,13 +17,13 @@ function ConfirmacaoMesaOcupada({ mesa, onVoltar, onContinuar }) {
     <div className="fixed inset-0 z-[220] flex items-center justify-center bg-[rgba(33,24,20,0.32)] p-4" style={{ backdropFilter: "blur(2px)" }} onClick={onVoltar}>
       <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-mesa-ocupada-titulo" aria-describedby="confirm-mesa-ocupada-desc" className="w-full max-w-sm rounded-3xl border border-[var(--client-border)] bg-[var(--client-surface)] p-5 text-center shadow-[var(--client-shadow-floating)]" onClick={(e) => e.stopPropagation()}>
         <p id="confirm-mesa-ocupada-titulo" className="text-base font-semibold text-[var(--client-text-primary)]">Esta mesa já está em atendimento</p>
-        <p id="confirm-mesa-ocupada-desc" className="mt-2 text-sm leading-relaxed text-[var(--client-text-secondary)]">A Mesa {numeroFmt} possui pedidos ou uma conta em andamento. Deseja utilizar este tablet nesta mesma mesa?</p>
+        <p id="confirm-mesa-ocupada-desc" className="mt-2 text-sm leading-relaxed text-[var(--client-text-secondary)]">A Mesa Nº {numeroFmt} possui pedidos ou uma conta em andamento. Deseja utilizar este tablet nesta mesma mesa?</p>
         <div className="mt-4 flex gap-2">
           <button type="button" onClick={onVoltar} className="flex min-h-[48px] flex-1 items-center justify-center rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] text-sm font-semibold text-[var(--client-text-secondary)] transition hover:bg-[var(--client-surface-secondary)]">
             Escolher outra mesa
           </button>
           <button type="button" onClick={onContinuar} className="flex min-h-[48px] flex-1 items-center justify-center rounded-2xl btn-laranja bg-[var(--client-primary-hover)] text-sm font-semibold text-[var(--client-info)] transition hover:bg-[var(--client-primary)]">
-            Continuar na Mesa {numeroFmt}
+            Continuar na Mesa Nº {numeroFmt}
           </button>
         </div>
       </div>
@@ -182,7 +182,7 @@ export default function TabletTableAccess({
 
   const textoBotao = sucesso ? "Tablet configurado com sucesso"
     : enviando ? "Configurando tablet…"
-    : selecionada ? `Usar este tablet na Mesa ${String(selecionada.numero).padStart(2, "0")}`
+    : selecionada ? `Usar este tablet na Mesa Nº ${String(selecionada.numero).padStart(2, "0")}`
     : "Selecione uma mesa para continuar";
 
   return (
@@ -291,7 +291,7 @@ export default function TabletTableAccess({
             <div className="shrink-0 border-t border-[var(--client-border)] px-5 py-4 sm:px-6" style={{ paddingBottom: "max(16px, env(safe-area-inset-bottom))" }}>
               {selecionada && !sucesso && (
                 <p className="mb-2 text-center text-xs font-semibold text-[var(--client-text-secondary)]">
-                  Mesa selecionada: {String(selecionada.numero).padStart(2, "0")}{selecionada.localizacao ? ` · ${selecionada.localizacao}` : ""}
+                  Mesa selecionada: Nº {String(selecionada.numero).padStart(2, "0")}{selecionada.localizacao ? ` · ${selecionada.localizacao}` : ""}
                 </p>
               )}
               {erro && <p role="alert" className="mb-2 flex items-center justify-center gap-1.5 rounded-xl bg-[var(--client-error-soft)] px-3 py-2 text-xs font-semibold text-[var(--client-error)]"><AlertTriangle aria-hidden="true" size={14} /> {erro}</p>}

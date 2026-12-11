@@ -131,7 +131,7 @@ describe("Fechamento do pedido em passos (cardápio externo Premium)", () => {
   it("mesa (QR): Sua mesa → Confirmação, sem pagamento no aplicativo", () => {
     const p = montar({ modoExterno: false, mesaConfirmada: true, mesa: "5", comandaFixa: true, pontosGanhar: 51 });
     expect([...container.querySelectorAll(".cx-etapa-nome")].map((e) => e.textContent)).toEqual(["Sua mesa", "Confirmação"]);
-    expect(container.textContent).toContain("Mesa 5");
+    expect(container.textContent).toContain("Mesa Nº 5");
     expect(container.textContent).toContain("51 pontos");
     expect(container.querySelector('input[name="comanda"]')).toBeNull();
     clicar(botao("Continuar"));
@@ -150,7 +150,7 @@ describe("Pedido confirmado (cardápio externo Premium)", () => {
     const texto = container.textContent;
     expect(texto).toContain("Pedido recebido");
     expect(texto).toContain("Obrigado, Ana! Já avisamos a cozinha.");
-    expect(texto).toContain("#1042");
+    expect(texto).toContain("Nº 1042");
     expect(texto).toContain("20:05");
     act(() => root.render(<CardapioPedidoConfirmado pedido={{ ...pedido, hora: "" }} onAcompanhar={onAcompanhar} onVoltar={onVoltar} />));
     expect(container.textContent).not.toContain("RECEBIDO ÀS"); // sem a hora do banco, não mostra hora nenhuma

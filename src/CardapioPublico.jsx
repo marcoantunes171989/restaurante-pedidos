@@ -15,7 +15,7 @@ import { pontosPor, reaisDosPontos } from "./lib/fidelidade";
 import { nomeLembrado, lembrarNome } from "./lib/nomeNoAparelho";
 import { CATEGORIA_TODOS, agruparProdutosPorCategoria, montarListaCategorias, escolherCategoriaAtiva, calcularDestinoScroll } from "./lib/cardapioCategorias";
 import SatisfactionSurvey from "./components/SatisfactionSurvey";
-import { numeroPedido, numeroPedidoDigitos } from "./lib/numeroPedido";
+import { numeroPedido, numeroPedidoDigitos, rotuloNumeroPedido, rotuloComanda, rotuloMesa } from "./lib/numeroPedido";
 import {
   formatCurrency, fallbackImage, isValidCommand,
   promocaoVigente, promoResumoDesconto, qrMesaEnabled, externalOrderingEnabled,
@@ -1513,7 +1513,7 @@ export default function CardapioPublico() {
           <CxCabecalhoInterno loja={loja.nome} titulo="Consulta da comanda" />
           <div className="cx-corpo">
             <div className="cx-card cx-row cx-cc-codigo">
-              <span className="cx-cc-comanda">{comanda}</span>
+              <span className="cx-cc-comanda">{rotuloComanda(comanda)}</span>
               {pedidosC.length > 0 && <span className="cx-ck-ajuda">{pedidosC.length} pedido{pedidosC.length > 1 ? "s" : ""} · {itensC} {itensC === 1 ? "item" : "itens"}</span>}
             </div>
 
@@ -1522,7 +1522,7 @@ export default function CardapioPublico() {
                 {pedidosSync ? (
                   <div>
                     <p className="cx-mp-vazio-titulo">Nenhum pedido nesta comanda ainda</p>
-                    <p>Assim que um pedido for lançado na comanda {comanda}, ele aparece aqui automaticamente.</p>
+                    <p>Assim que um pedido for lançado na {rotuloComanda(comanda)}, ele aparece aqui automaticamente.</p>
                   </div>
                 ) : (
                   <p className="cx-mp-vazio-titulo"><CkIconSpinner /> Buscando os pedidos da comanda…</p>
@@ -1539,7 +1539,7 @@ export default function CardapioPublico() {
                     {dia.pedidos.map((o) => (
                       <article key={o.id} className="cx-card cx-ck-bloco">
                         <div className="cx-row">
-                          <div><p className="cx-mp-num">{numeroPedido(o)}</p>{o.createdAt && <p className="cx-ck-ajuda">Realizado às {o.createdAt}</p>}</div>
+                          <div><p className="cx-mp-num">{rotuloNumeroPedido(o)}</p>{o.createdAt && <p className="cx-ck-ajuda">Realizado às {o.createdAt}</p>}</div>
                           <span className={`cx-mp-selo cx-mp-selo--${o.status}`}>{statusClienteLabel(o, modoEntregaPedido(o, true))}</span>
                         </div>
                         {o.items.map((it, idx) => (
@@ -1593,9 +1593,9 @@ export default function CardapioPublico() {
     return (
       <div data-theme="light" className="tema-claro-area" style={{ minHeight: "100dvh" }}>
         <CxDialogo titulo="Esta mesa já está ocupada." empilhado fecharNoFundo={false}
-          rotuloConfirmar={`Sim, estou na Mesa ${numeroFmt}`} rotuloCancelar="Não, cancelar"
+          rotuloConfirmar={`Sim, estou na Mesa Nº ${numeroFmt}`} rotuloCancelar="Não, cancelar"
           onConfirmar={() => setOcupacaoConfirmada(true)} onCancelar={() => setOcupacaoRecusada(true)}>
-          Você está realmente na <b>Mesa {numeroFmt}{statusMesa.nome ? ` — ${statusMesa.nome}` : ""}</b>? Ao continuar, seu pedido será adicionado aos pedidos já existentes desta mesa.
+          Você está realmente na <b>Mesa Nº {numeroFmt}{statusMesa.nome ? ` — ${statusMesa.nome}` : ""}</b>? Ao continuar, seu pedido será adicionado aos pedidos já existentes desta mesa.
         </CxDialogo>
       </div>
     );
@@ -1714,7 +1714,7 @@ export default function CardapioPublico() {
   const rotuloPedido = pedidoRecente ? statusClienteLabel(pedidoRecente, modoEntregaPedido(pedidoRecente, modoExterno)) : "";
   const textoPedido = !pedidoRecente ? ""
     : meusPedidos.length > 1 ? `${meusPedidos.length} pedidos · ${rotuloPedido}`
-    : `Pedido ${numeroPedido(pedidoRecente)} · ${rotuloPedido}`;
+    : `${rotuloNumeroPedido(pedidoRecente)} · ${rotuloPedido}`;
   const overlayAberto = !!(aba || detalhe || survey);
   const alturaAviso = aba ? "132px"
     : ehDesktop ? "24px"
@@ -2030,7 +2030,7 @@ export default function CardapioPublico() {
       {qrModal && (
         <div className="cx cx-dlg-fundo" onClick={() => setQrModal(null)}>
           <div className="cx-dlg cx-dlg--qr" role="dialog" aria-modal="true" aria-label="QR Code do cardápio" onClick={(e) => e.stopPropagation()}>
-            <h2 className="cx-display cx-h2">{currentTable || loja.nome}</h2>
+            <h2 className="cx-display cx-h2">{rotuloMesa(currentTable) || loja.nome}</h2>
             <img src={qrModal} alt="QR Code do cardápio" />
             <p className="cx-dlg-txt">Aponte a câmera para abrir este cardápio.</p>
             <button type="button" className="cx-sec" onClick={() => setQrModal(null)}>Fechar</button>
@@ -2087,7 +2087,7 @@ export default function CardapioPublico() {
       {pedidoCancelar && (
         <CxDialogo titulo="Cancelar este pedido?" perigo rotuloCancelar="Manter pedido" rotuloConfirmar={cancelando ? "Cancelando…" : "Cancelar pedido"}
           onCancelar={() => { if (!cancelando) setPedidoCancelar(null); }} onConfirmar={confirmarCancelamento}>
-          O pedido <b>{numeroPedido(pedidoCancelar)}</b> será cancelado. Isso não pode ser desfeito.
+          O pedido <b>{rotuloNumeroPedido(pedidoCancelar)}</b> será cancelado. Isso não pode ser desfeito.
         </CxDialogo>
       )}
 

@@ -56,7 +56,7 @@ export default function TabletCartPanel({
           <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-widest text-[var(--client-text-muted)]">Mesa deste tablet</span>
           <div className="flex items-center justify-between rounded-xl border border-[var(--client-primary-border)] bg-[var(--client-primary-soft)] px-3.5 py-2.5">
             <span className="text-sm font-semibold text-[var(--client-text-primary)]">
-              {mesaSelecionada ? `Mesa ${String(mesaSelecionada.numero).padStart(2, "0")}${mesaSelecionada.nome ? ` — ${mesaSelecionada.nome}` : ""}` : (dadosCompletos ? `Mesa ${String(tableNumber).padStart(2, "0")}` : "Mesa não definida")}
+              {mesaSelecionada ? `Mesa Nº ${String(mesaSelecionada.numero).padStart(2, "0")}${mesaSelecionada.nome ? ` — ${mesaSelecionada.nome}` : ""}` : (dadosCompletos ? `Mesa ${String(tableNumber).padStart(2, "0")}` : "Mesa não definida")}
             </span>
             <button type="button" onClick={onTrocarMesa}
               className="shrink-0 rounded-lg border border-[var(--client-border)] bg-[var(--client-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--client-text-primary)] transition hover:bg-[var(--client-background-soft)]">

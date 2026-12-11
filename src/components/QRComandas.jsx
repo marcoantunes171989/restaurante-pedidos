@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { ListPlus } from "lucide-react";
-import { numeroPedidoDia } from "../lib/numeroPedido";
+import { rotuloNumeroPedidoDia, rotuloMesa } from "../lib/numeroPedido";
 import CadastroComandasManual from "./CadastroComandasManual";
 import QRCode from "qrcode";
 import { uploadImagemProduto, validarImagemProduto } from "../lib/supabase";
@@ -705,8 +705,8 @@ function PainelVisualizar({ comandasRegistradas, orders, empresa, prefixoLoja, o
                 <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--pp-text-muted)]">Pedidos vinculados</p>
                 {pedidosDaComanda(bloqueioExcluir.codigo).slice(0, 10).map((o) => (
                   <div key={o.id} className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-mono text-dash-navy">{numeroPedidoDia(o)}</span>
-                    <span className="text-[var(--pp-text-muted)]">{o.table} · {o.createdAt}</span>
+                    <span className="font-mono text-dash-navy">{rotuloNumeroPedidoDia(o)}</span>
+                    <span className="text-[var(--pp-text-muted)]">{rotuloMesa(o.table)} · {o.createdAt}</span>
                     <span className={`rounded-full px-2 py-0.5 font-black ${o.paymentStatus === "paid" ? "bg-[#5E8C31]/15 text-[#3F6021]" : "bg-[#F38525]/15 text-[#F38525]"}`}>{o.paymentStatus === "paid" ? "Pago" : "Em aberto"}</span>
                   </div>
                 ))}

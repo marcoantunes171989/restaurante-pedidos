@@ -15,6 +15,7 @@
  */
 
 import { cotaPorPessoa, formatCurrency, itemPorPeso, rotuloQuantidade } from "./pdvHelpers";
+import { numeroPedidoDigitos, rotuloMesa } from "../../lib/numeroPedido";
 import { imprimirViaAcbr } from "../../lib/fiscal/acbrEscPos";
 
 const MARCA = "PEDIDO PRIME";
@@ -403,7 +404,7 @@ export function htmlCupomClienteSimplificado(ctx = {}) {
       "CUPOM DO CLIENTE",
       "COMPROVANTE NÃO FISCAL",
     ])}
-    <div class="row"><span>Pedido</span><span class="b">#${esc(pedidoNumero || "—")}</span></div>
+    <div class="row"><span>Pedido</span><span class="b">Nº ${esc(pedidoNumero || "—")}</span></div>
     <div class="row"><span>Data/Hora</span><span>${esc(agoraFmt(dataHora))}</span></div>
     ${mesa ? `<div class="row"><span>Mesa</span><span class="b">${esc(mesa)}</span></div>` : ""}
     <div class="row"><span>Atendimento</span><span>${esc(atendimento)}</span></div>
@@ -458,7 +459,7 @@ export function htmlComprovanteCompletoPagamento(ctx = {}) {
       "DOCUMENTO NÃO FISCAL",
     ])}
     <div class="row"><span>Mesa</span><span class="b">${esc(mesa || "—")}</span></div>
-    <div class="row"><span>Comanda</span><span>${esc(comanda || "—")}</span></div>
+    <div class="row"><span>Comanda Nº</span><span>${esc(comanda || "—")}</span></div>
     <div class="row"><span>Abertura</span><span>${esc(dataHoraFmt(aberturaISO))}</span></div>
     <div class="row"><span>Fechamento</span><span>${esc(dataHoraFmt(fechamentoISO || new Date().toISOString()))}</span></div>
     <div class="row"><span>Cliente</span><span>${esc(cliente || "—")}</span></div>
@@ -531,8 +532,8 @@ export function htmlPedidoProducao(ctx = {}) {
     <div class="box" style="font-size:14px">
       ${esc(rotuloLocal)}: <span class="xxl">${esc(mesa || "—")}</span>
     </div>
-    <div class="row"><span>Pedido</span><span class="b xl">#${esc(pedidoNumero || "—")}</span></div>
-    <div class="row"><span>Comanda</span><span class="b">${esc(comanda || "—")}</span></div>
+    <div class="row"><span>Pedido</span><span class="b xl">Nº ${esc(pedidoNumero || "—")}</span></div>
+    <div class="row"><span>Comanda Nº</span><span class="b">${esc(comanda || "—")}</span></div>
     <div class="row"><span>Atendimento</span><span>${esc(atendimento)}</span></div>
     ${garcom ? `<div class="row"><span>Garçom / Entrega</span><span class="b">${esc(garcom)}</span></div>` : ""}
     <div class="row"><span>Entrada</span><span>${esc(dataHoraFmt(entradaISO))}</span></div>
@@ -570,7 +571,7 @@ export function htmlConferenciaMesa(ctx = {}) {
       "CONTA AINDA EM ABERTO",
     ])}
     <div class="row"><span>Mesa</span><span class="b">${esc(mesa || "—")}</span></div>
-    <div class="row"><span>Comanda</span><span>${esc(comanda || "—")}</span></div>
+    <div class="row"><span>Comanda Nº</span><span>${esc(comanda || "—")}</span></div>
     <div class="row"><span>Cliente</span><span>${esc(cliente || "—")}</span></div>
     <div class="row"><span>Impressão</span><span>${esc(agoraFmt())}</span></div>
     ${sep()}
@@ -677,7 +678,7 @@ export function htmlPreConta(ctx = {}) {
       "NÃO É DOCUMENTO FISCAL",
       "Não vale como comprovante de pagamento",
     ])}
-    <div class="row"><span>Mesa: <b>${esc(mesa || "—")}</b></span><span>PEDIDO: #${esc(pedidoNumero || "—")}</span></div>
+    <div class="row"><span>Mesa: <b>${esc(rotuloMesa(mesa) || "—")}</b></span><span>PEDIDO Nº ${esc(pedidoNumero || "—")}</span></div>
     ${nPessoas > 0 || garcom ? `<div class="row"><span>${nPessoas > 0 ? `Pessoas: ${esc(nPessoas)}` : ""}</span><span>${garcom ? `Garçom: ${esc(garcom.toUpperCase())}` : ""}</span></div>` : ""}
     <div class="row"><span>Abertura: ${esc(dataHoraFmt(aberturaISO))}</span><span>Emissão: ${esc(new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }))}</span></div>
     <div class="row"><span>Operador: ${esc(operador || "—")}</span><span>Via: ${esc(via)}ª</span></div>
@@ -745,7 +746,7 @@ export function htmlPreContaPorParte(ctx = {}) {
   const itensDaParte = parte.itens || [];
   return `
     ${cabecalhoHtml(lojaInfo, ["PRÉ-CONTA · PARTE DA DIVISÃO", "NÃO É DOCUMENTO FISCAL"])}
-    <div class="row"><span>Mesa: <b>${esc(mesa || "—")}</b></span><span>PEDIDO: #${esc(pedidoNumero || "—")}</span></div>
+    <div class="row"><span>Mesa: <b>${esc(rotuloMesa(mesa) || "—")}</b></span><span>PEDIDO Nº ${esc(pedidoNumero || "—")}</span></div>
     <div class="row"><span>Operador: ${esc(operador || "—")}</span><span>Emissão: ${esc(new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }))}</span></div>
     ${sep()}
     <div class="c b">${esc(titulo)}</div>
@@ -786,7 +787,7 @@ export function htmlComprovanteEntregaRetirada(ctx = {}) {
   const titulo = tipo === "entrega" ? "COMPROVANTE DE ENTREGA" : "COMPROVANTE DE RETIRADA";
   return `
     ${cabecalhoHtml(lojaInfo, [titulo, "DOCUMENTO NÃO FISCAL"])}
-    <div class="row"><span>Pedido</span><span class="b xl">#${esc(pedidoNumero || "—")}</span></div>
+    <div class="row"><span>Pedido</span><span class="b xl">Nº ${esc(pedidoNumero || "—")}</span></div>
     <div class="row"><span>Código</span><span class="b">${esc(codigoRastreio || pedidoNumero || "—")}</span></div>
     <div class="row"><span>Cliente</span><span>${esc(cliente || "—")}</span></div>
     ${telefone ? `<div class="row"><span>Telefone</span><span>${esc(telefone)}</span></div>` : ""}
@@ -850,7 +851,7 @@ export function htmlComprovanteConvenio(ctx = {}) {
     ])}
     <div class="row"><span>Data/Hora</span><span>${esc(agoraFmt(dataHora))}</span></div>
     ${mesa ? `<div class="row"><span>Mesa</span><span class="b">${esc(mesa)}</span></div>` : ""}
-    ${comanda ? `<div class="row"><span>Comanda</span><span>${esc(comanda)}</span></div>` : ""}
+    ${comanda ? `<div class="row"><span>Comanda Nº</span><span>${esc(comanda)}</span></div>` : ""}
     <div class="row"><span>Cliente</span><span class="b">${esc(cliente || "—")}</span></div>
     ${documentoCliente ? `<div class="row"><span>CPF</span><span>${esc(documentoCliente)}</span></div>` : ""}
     ${sep()}
@@ -1122,7 +1123,7 @@ export function montarCtxConta({
   const itens = achatarItens(pedidos);
   const comanda = (conta?.comandas || []).filter(Boolean).join(", ") || pedidos[0]?.command || "";
   const pedidoNumero = pedidos[0]?.id
-    ? String(pedidos[0].id).slice(-6)
+    ? numeroPedidoDigitos(pedidos[0])
     : (comanda || "").replace(/\D/g, "").slice(-6);
   const atendimento = conta?.externo ? "Delivery / Retirada" : /balc/i.test(conta?.mesa || "") ? "Balcão" : "Salão";
   return {
@@ -1182,12 +1183,12 @@ export async function imprimirPedidosProducaoPorSetor(ctx = {}) {
 /** Imprime uma fila já montada (monitoramento / auto-impressão). */
 export function imprimirFilaProducao(fila, ctx = {}) {
   return abrirCupomTermico(
-    `${fila.setorNome || "Cozinha"} · Pedido #${fila.pedidoId || ""}`,
+    `${fila.setorNome || "Cozinha"} · Pedido Nº ${fila.pedidoNumero || fila.pedidoId || ""}`,
     htmlPedidoProducao({
       lojaInfo: ctx.lojaInfo,
       setor: fila.setorNome || "Cozinha",
       impressoraNome: fila.impressoraNome || "",
-      pedidoNumero: fila.pedidoId || "",
+      pedidoNumero: fila.pedidoNumero || fila.pedidoId || "",
       mesa: fila.mesa || "",
       comanda: fila.comanda || "",
       atendimento: fila.atendimento || "Salão",

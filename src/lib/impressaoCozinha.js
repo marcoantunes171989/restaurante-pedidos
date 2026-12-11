@@ -13,6 +13,7 @@
  * A fila `tab_impressoes_cozinha` registra cada comanda para
  * monitoramento e intervenção manual no administrativo.
  */
+import { rotuloNumeroPedido, numeroPedidoDigitos } from "./numeroPedido";
 
 function acharProduto(item, products = []) {
   return products.find((p) =>
@@ -161,11 +162,12 @@ export function montarFilasImpressaoPedido(pedido, ctx = {}, origem = "sistema")
   const comanda = pedido?.command || "";
   const canal = /externo|entreg|retir/i.test(mesa) ? "Delivery" : "Salão";
   // Pedido feito pelo WhatsApp (migration 247) sai marcado no cupom da cozinha, com o número curto.
-  const atendimento = [pedido?.origem === "whatsapp" ? "WhatsApp" : "", canal, Number(pedido?.numero) > 0 ? `Pedido #${pedido.numero}` : ""].filter(Boolean).join(" · ");
+  const atendimento = [pedido?.origem === "whatsapp" ? "WhatsApp" : "", canal, rotuloNumeroPedido(pedido)].filter(Boolean).join(" · ");
 
   const filas = grupos.map((g) => ({
     lojaId: pedido?.lojaId ?? ctx.lojaId ?? null,
     pedidoId: String(pedido?.id || ""),
+    pedidoNumero: numeroPedidoDigitos(pedido),
     setorId: g.setorId,
     setorNome: g.setorNome,
     impressoraId: g.impressoraId ?? null,

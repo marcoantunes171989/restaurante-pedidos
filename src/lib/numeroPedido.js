@@ -40,6 +40,42 @@ export function numeroPedidoDia(p) {
   return n && dia ? `${n} · ${dia}` : n;
 }
 
+// ── Rótulos explícitos (mesmo texto para cliente e estabelecimento) ──────────
+//   "Pedido Nº 12" · "Mesa Nº 05" · "Comanda Nº HAM-000002"
+//   Canais que não são mesa (Externo · Retirada, Balcão, Delivery) ficam como estão.
+
+/** "Pedido Nº 12" (antigos: "Pedido Nº 6282"). */
+export function rotuloNumeroPedido(p) {
+  const d = numeroPedidoDigitos(p);
+  return d ? `Pedido Nº ${d}` : "";
+}
+
+/** "Pedido Nº 12 · 11/12" — listas que atravessam dias. */
+export function rotuloNumeroPedidoDia(p) {
+  const n = rotuloNumeroPedido(p);
+  const dia = diaDoPedido(p);
+  return n && dia ? `${n} · ${dia}` : n;
+}
+
+/** "Comanda Nº HAM-000002"; vazio quando não há comanda. */
+export function rotuloComanda(comanda) {
+  const c = String(comanda ?? "").trim();
+  return c && c !== "—" ? `Comanda Nº ${c}` : "";
+}
+
+/** "Mesa 03" / "Mesa 3" → "Mesa Nº 03"; "Externo · Retirada", "Balcão"… ficam iguais. */
+export function rotuloMesa(mesa) {
+  const t = String(mesa ?? "").trim();
+  const m = /^Mesa\s*(?:Nº\s*)?(\d+)(?!\d)(.*)$/i.exec(t);
+  return m ? `Mesa Nº ${m[1]}${m[2] || ""}` : t;
+}
+
+/** Linha de identificação completa: "Pedido Nº 12 · Mesa Nº 05 · Comanda Nº HAM-000002". */
+export function identificacaoPedido(p, { dia = false } = {}) {
+  return [dia ? rotuloNumeroPedidoDia(p) : rotuloNumeroPedido(p), rotuloMesa(p?.table ?? p?.mesa), rotuloComanda(p?.command ?? p?.comanda)]
+    .filter(Boolean).join(" · ");
+}
+
 /** Texto de busca: acha o pedido por "#27", "27" ou pelo PED-. */
 export function pedidoCombinaBusca(p, termo) {
   const t = String(termo ?? "").trim().toLowerCase().replace(/^#/, "");
