@@ -11391,8 +11391,11 @@ function RelatorioClientes({ orders, products, filtrados, periodo, ini, fim, loj
   const formas = Array.from(new Set(ranking.map((c) => c.formaPagamentoFavorita).filter(Boolean))).sort((a, b) => a.localeCompare(b, "pt-BR"));
   const termo = busca.trim().toLowerCase();
   const numero = (v) => Number(String(v).replace(",", "."));
+  // Pedidos de cada cliente (pelo telefone) para a busca achar por Pedido Nº, pix, externo…
+  const pedidosPorTelefone = {};
+  for (const o of orders) { const d = String(o.clienteTelefone || "").replace(/\D/g, ""); if (d) (pedidosPorTelefone[d] = pedidosPorTelefone[d] || []).push(o); }
   const filtradosRanking = ranking.filter((c) => {
-    if (termo && !itemCombinaBusca(busca, [c.cliente, c.telefone, String(c.telefone || "").replace(/\D/g, ""), c.canalPredominante, c.formaPagamentoFavorita, c.status, c.classificacao], c.pedidos)) return false;
+    if (termo && !itemCombinaBusca(busca, [c.cliente, c.telefone, String(c.telefone || "").replace(/\D/g, ""), c.canalPredominante, c.formaPagamentoFavorita, c.status, c.classificacao], c.pedidos || pedidosPorTelefone[String(c.telefone || "").replace(/\D/g, "")] || [])) return false;
     if (fStatus !== "todos" && c.status !== fStatus) return false;
     if (fClasse !== "todas" && c.classificacao !== fClasse) return false;
     if (fCanal !== "todos" && c.canalPredominante !== fCanal) return false;
