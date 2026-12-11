@@ -1,6 +1,6 @@
 # Número do pedido — resumo final, regra única e auditoria por tela
 
-Branch `feat/numero-pedido-sequencial` (worktree `pp-numero-pedido`). Tudo abaixo está em **HML** (branch `homologacao`, último commit `47d99a15`) e validado em tela. **Nada em PROD.**
+Branch `feat/numero-pedido-sequencial` (worktree `pp-numero-pedido`). Tudo abaixo está em **HML** (branch `homologacao`, último commit `ac763b81`) e validado em tela. **Nada em PROD.**
 
 ## Resumo final (11/12/2026)
 
@@ -12,7 +12,7 @@ O banco já numerava certo (por loja e por dia, sem buracos/repetição); faltav
 2. Rótulos explícitos **Pedido Nº · Mesa Nº · Comanda Nº** em cozinha, TV, pedidos, cardápio, tablet, PDV, cupons, comandas e impressões.
 3. Pedido externo **não mostra a chave técnica `EXT-…`** como comanda; a equipe vê `Tel. ****-2216` (mascarado).
 4. Painel TV: senha com letra do canal (`R3`, `D12`, `M5`, `L4`, `B7`) no quadrado grande.
-5. Busca por número: cupons, lista única do PDV e central de Pedidos (`Pedido Nº 4`, `#4`, `4`, `R5`; outro texto = cliente/mesa/comanda real/telefone).
+5. **Busca completa de pedidos** (`src/lib/buscaPedido.js`, uma regra só): número (`Pedido Nº 4`, `#4`, `4`, `R5`), tipo (externo, interno, whatsapp, entrega, retirada, mesa, balcão, no local), pagamento (pix, cartão, dinheiro, convênio, pago/em aberto), situação, cliente, telefone, itens, valor, entregador e situação da entrega. Vale em cupons/relatórios, gestão de comandas, PDV, central de Pedidos, Cozinha e Bar (mobile), quadro da cozinha do admin e tela Entregadores. Botões de atalho (Externo, Interno, WhatsApp, Pix, Cartão, Dinheiro, Pago, Em aberto) e busca lembrada ao trocar de tela (mesma aba).
 6. Histórico renumerado (392 pedidos no HML) e coluna `grupo_cliente` para a chave do pedido externo.
 7. Tickets impressos (cozinha automática e cupons térmicos) deixaram de imprimir o id longo como "Pedido".
 
@@ -23,14 +23,15 @@ O banco já numerava certo (por loja e por dia, sem buracos/repetição); faltav
 | 317 | coluna `grupo_cliente` + gatilho (comanda não muda) | `true \| true \| true` |
 | 318 | numera o histórico sem mexer em `atualizado_em` nem notificações (backup em `bkp_318_pedidos_renumerados`) | `0 \| 0 \| true` |
 
-**Validado no HML (navegador do Claude Code, 11/12):** cardápio externo (confirmação, consulta, "Consulta de pedidos"), cozinha, painel TV, PDV (cabeçalho e busca), relatório de cupons (lista, detalhe, busca), central de Pedidos (busca).
-**Achados corrigidos na validação:** PED- no cabeçalho do PDV; cartão da cozinha sobreposto; comanda quebrada no meio; índice de busca do PDV sem os pedidos; `#4` casando dígitos do id.
+**Validado no HML (navegador do Claude Code, 11/12):** busca completa (Pedidos, PDV, cupons, quadro da cozinha, Entregadores), chips e busca lembrada; cardápio externo (confirmação, consulta, "Consulta de pedidos"), cozinha, painel TV, PDV (cabeçalho e busca), relatório de cupons (lista, detalhe, busca), central de Pedidos (busca).
+**Achados corrigidos na validação:** PED- no cabeçalho do PDV; cartão da cozinha sobreposto; comanda quebrada no meio; índice de busca do PDV sem os pedidos; `#4` casando dígitos do id (e, na busca completa, `4` casando dígitos do id).
 **Não validado ao vivo (só testes):** tablet, impressões, cartões/lista/menu de Pedidos com comanda real, gestão de comandas.
-**Testes:** 6706 passando (vitest), build OK.
+**Testes:** 6725 passando (vitest), build OK.
 
 **Pendências / próximas sugestões:**
 - Trocar o agrupamento do PDV/baixa/despacho de `comanda` para `grupo_cliente` (passo arriscado, fora desta entrega).
-- Busca por número também em satisfação, gestão de comandas e busca global (Ctrl K).
+- Busca completa também em satisfação, permanência, clientes, busca global (Ctrl K) e na lista de despacho do PDV.
+- Quadro da cozinha em tela estreita: título do cartão quebra ("Retirad/a"); ajustar largura mínima da coluna.
 - Estender a letra do canal (`R3`) às demais telas, se desejado.
 - Robô do WhatsApp (`supabase/functions/whatsapp-evolution/robo.js`): pedido antigo sem número ainda sai `PED-…` (arquivo da sessão do CRM).
 - Login: sessão velha no navegador (`JWT expired`) aparece como "Sistema offline" — o app deveria descartá-la e mostrar o login normal.
@@ -145,3 +146,6 @@ Atalhos (chips) abaixo do campo de busca de Pedidos, Cozinha, Bar e quadro da co
 A busca de Pedidos, Cozinha, Bar e quadro da cozinha é lembrada ao trocar de tela (sessionStorage da aba, chave pp_busca:<tela>); fechar a aba esquece. O botão X limpa e esquece.
 
 Tela Entregadores (admin): campo de busca no "Em rota agora" e no "Desempenho por entregador" (vale para números, lista, gráficos e CSV). Também acha por entregador e situação da entrega (em rota, despachado, confirmada). O código de entrega do cliente nunca entra na busca.
+
+**Exemplos de busca:** `Pedido Nº 4` · `#4` · `R5` (retirada nº 5) · `externo pix` · `interno preparo` · `whatsapp pago` · `cartao debito` · `marco` · `81465499` (telefone) · `R$ 34,90` · `carlos em rota` (tela Entregadores).
+**Limites conhecidos:** número solto só vale até 4 dígitos (mais que isso é telefone/id); valor precisa de `R$` ou vírgula (`R$ 50`, `34,90`); o código de entrega do cliente nunca é pesquisável.
