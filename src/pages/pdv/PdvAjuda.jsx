@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from "react";
-import { ChevronRight, FileDown, Lightbulb, Search, TriangleAlert, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { FileDown, Lightbulb, Search, TriangleAlert, X } from "lucide-react";
 import Ilustracao from "./PdvAjudaIlustracoes";
 import { PDV_DOC_ATUALIZADO_EM, PDV_DOC_VERSAO, secoesDocumentacao } from "./pdvDocumentacao";
 
@@ -23,6 +23,13 @@ export default function PdvAjuda({ contexto = {}, onFechar }) {
 
   const secaoAtual = secoesFiltradas.find((s) => s.id === ativa) || secoesFiltradas[0] || null;
 
+  // Esc fecha (o botão "Voltar ao PDV" do rodapé saiu: o X do cabeçalho já fecha).
+  useEffect(() => {
+    function aoTecla(e) { if (e.key === "Escape") { e.stopPropagation(); onFechar?.(); } }
+    window.addEventListener("keydown", aoTecla, true);
+    return () => window.removeEventListener("keydown", aoTecla, true);
+  }, [onFechar]);
+
   function irPara(id) {
     setAtiva(id);
     conteudoRef.current?.scrollTo({ top: 0, behavior: "smooth" });
@@ -40,9 +47,9 @@ export default function PdvAjuda({ contexto = {}, onFechar }) {
         {/* Cabeçalho */}
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[var(--pp-border)] px-3 py-2.5 sm:px-4">
           <div className="min-w-0 flex-1">
-            <h2 className="flex items-center gap-1.5 text-[15px] font-black text-[var(--pp-text)]">
+            <h2 className="flex items-center gap-1.5 text-base font-semibold text-[var(--pp-text)]">
               Central de ajuda do PDV
-              <span className="rounded-md bg-[var(--pp-bg)] px-1.5 py-0.5 text-[9px] font-black text-[var(--pp-text-muted)]">
+              <span className="rounded-md bg-[var(--pp-bg)] px-1.5 py-0.5 text-[9px] font-semibold text-[var(--pp-text-muted)]">
                 v{PDV_DOC_VERSAO}
               </span>
             </h2>
@@ -66,7 +73,7 @@ export default function PdvAjuda({ contexto = {}, onFechar }) {
             type="button"
             onClick={() => imprimirDocumentacao(secoes, contexto)}
             title="Gerar PDF da documentação"
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 text-[11px] font-black text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)] hover:text-[var(--pp-primary-text)]"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 text-[11px] font-semibold text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)] hover:text-[var(--pp-primary-text)]"
           >
             <FileDown size={14} aria-hidden="true" /> PDF
           </button>
@@ -86,7 +93,7 @@ export default function PdvAjuda({ contexto = {}, onFechar }) {
             aria-label="Índice da documentação"
             className="shrink-0 overflow-x-auto overflow-y-auto border-b border-[var(--pp-border)] bg-[var(--pp-bg)] p-2 lg:w-[236px] lg:border-b-0 lg:border-r"
           >
-            <p className="mb-1 hidden px-1 text-[9px] font-black uppercase tracking-[0.14em] text-[var(--pp-text-muted)] lg:block">
+            <p className="mb-1 hidden px-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-[var(--pp-text-muted)] lg:block">
               Índice
             </p>
             <ul className="flex gap-1 lg:block lg:space-y-0.5">
@@ -98,19 +105,18 @@ export default function PdvAjuda({ contexto = {}, onFechar }) {
                       type="button"
                       onClick={() => irPara(s.id)}
                       aria-current={on ? "true" : undefined}
-                      className={`flex w-full items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-left text-[11px] font-bold transition lg:whitespace-normal ${
+                      className={`flex w-full items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-left text-[11px] font-semibold transition lg:whitespace-normal ${
                         on
                           ? "bg-[var(--pp-primary-soft)] text-[var(--pp-primary-text)]"
                           : "text-[var(--pp-text-body)] hover:bg-[var(--pp-surface)]"
                       }`}
                     >
-                      <span className={`grid h-4 w-4 shrink-0 place-items-center rounded text-[9px] font-black ${
+                      <span className={`grid h-4 w-4 shrink-0 place-items-center rounded text-[9px] font-semibold ${
                         on ? "bg-[var(--pp-primary)] text-[#012E46]" : "bg-[var(--pp-border)] text-[var(--pp-text-body)]"
                       }`}>
                         {i + 1}
                       </span>
                       <span className="min-w-0 flex-1 truncate lg:whitespace-normal">{s.titulo}</span>
-                      <ChevronRight size={12} className="hidden shrink-0 opacity-50 lg:block" aria-hidden="true" />
                     </button>
                   </li>
                 );
@@ -125,7 +131,7 @@ export default function PdvAjuda({ contexto = {}, onFechar }) {
           <div ref={conteudoRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:px-5 sm:py-4">
             {secaoAtual ? (
               <article>
-                <h3 className="text-[17px] font-black tracking-tight text-[var(--pp-text)]">{secaoAtual.titulo}</h3>
+                <h3 className="text-base font-semibold text-[var(--pp-text)]">{secaoAtual.titulo}</h3>
                 {secaoAtual.resumo && (
                   <p className="mt-0.5 text-[12px] font-semibold text-[var(--pp-text-muted)]">{secaoAtual.resumo}</p>
                 )}
@@ -139,14 +145,6 @@ export default function PdvAjuda({ contexto = {}, onFechar }) {
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--pp-border)] px-3 py-2 sm:px-4">
-          <p className="truncate text-[10px] font-semibold text-[var(--pp-text-muted)]">
-            Pedido Prime · documentação viva: acompanha a versão da tela.
-          </p>
-          <button type="button" onClick={onFechar} className="btn-laranja h-9 shrink-0 rounded-lg px-4 text-[12px] font-black text-[#012E46]">
-            Voltar ao PDV
-          </button>
-        </div>
       </div>
     </div>
   );
@@ -160,7 +158,7 @@ function Bloco({ bloco }) {
   if (bloco.tipo === "lista") {
     return (
       <div>
-        {bloco.titulo && <p className="mb-1 text-[11px] font-black uppercase tracking-wide text-[var(--pp-text-muted)]">{bloco.titulo}</p>}
+        {bloco.titulo && <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{bloco.titulo}</p>}
         <ul className="space-y-1">
           {bloco.itens.map((i) => (
             <li key={i} className="flex gap-2 text-[12.5px] leading-relaxed text-[var(--pp-text-body)]">
@@ -176,11 +174,11 @@ function Bloco({ bloco }) {
   if (bloco.tipo === "passos") {
     return (
       <div>
-        {bloco.titulo && <p className="mb-1.5 text-[11px] font-black uppercase tracking-wide text-[var(--pp-text-muted)]">{bloco.titulo}</p>}
+        {bloco.titulo && <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{bloco.titulo}</p>}
         <ol className="space-y-1.5">
           {bloco.itens.map((i, idx) => (
             <li key={i} className="flex gap-2">
-              <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[var(--pp-primary-soft)] text-[10px] font-black text-[var(--pp-primary-text)]">
+              <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[var(--pp-primary-soft)] text-[10px] font-semibold text-[var(--pp-primary-text)]">
                 {idx + 1}
               </span>
               <span className="text-[12.5px] leading-relaxed text-[var(--pp-text-body)]">{i}</span>
@@ -198,7 +196,7 @@ function Bloco({ bloco }) {
           <thead>
             <tr className="bg-[var(--pp-bg)]">
               {bloco.cabecalho.map((c) => (
-                <th key={c} className="px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wide text-[var(--pp-text-muted)]">{c}</th>
+                <th key={c} className="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{c}</th>
               ))}
             </tr>
           </thead>
@@ -206,7 +204,7 @@ function Bloco({ bloco }) {
             {bloco.linhas.map((linha, i) => (
               <tr key={i} className="border-t border-[var(--pp-border)] align-top">
                 {linha.map((celula, j) => (
-                  <td key={j} className={`px-2.5 py-1.5 text-[12px] leading-snug ${j === 0 ? "font-bold text-[var(--pp-text)]" : "text-[var(--pp-text-body)]"}`}>
+                  <td key={j} className={`px-2.5 py-1.5 text-[12px] leading-snug ${j === 0 ? "font-semibold text-[var(--pp-text)]" : "text-[var(--pp-text-body)]"}`}>
                     {celula}
                   </td>
                 ))}
@@ -227,7 +225,7 @@ function Bloco({ bloco }) {
       }`}>
         <Icon size={15} className={`mt-0.5 shrink-0 ${aviso ? "text-[#012E46]" : "text-[#1F7A3D]"}`} aria-hidden="true" />
         <div className="min-w-0">
-          {bloco.titulo && <p className={`text-[11.5px] font-black ${aviso ? "text-[#012E46]" : "text-[#1F7A3D]"}`}>{bloco.titulo}</p>}
+          {bloco.titulo && <p className={`text-[11.5px] font-semibold ${aviso ? "text-[#012E46]" : "text-[#1F7A3D]"}`}>{bloco.titulo}</p>}
           <p className="text-[12px] leading-relaxed text-[var(--pp-text-body)]">{bloco.texto}</p>
         </div>
       </div>
