@@ -81,3 +81,9 @@ acesso à mesa), PDV (faixa de delivery, pedidos da conta, estatísticas, cabeç
 comandas (QR e gestão), ticket de cozinha (impressão automática e manual), cupons térmicos, WhatsApp (painel).
 O ticket automático da cozinha imprimia o id longo como "Pedido"; agora imprime `Pedido Nº N`.
 Dados gravados no banco não mudam (`table` continua `Mesa 05`); só a exibição.
+
+## Histórico renumerado (migration 318)
+Pedidos anteriores à 247 ficavam sem número (a tela usava os 4 últimos dígitos do id). A 318 dá a eles o número do dia
+na loja (1, 2, 3… na ordem de criação; em dias já numerados continua depois do maior). Gatilhos de atualizado_em e de
+notificação ficam desligados só durante o ajuste, em bloco único; ids ajustados em bkp_318_pedidos_renumerados
+para desfazer. Em HML: 392 pedidos renumerados, 0 repetidos, atualizado_em intacto. Em PROD só pelo Atualizar Produção.
