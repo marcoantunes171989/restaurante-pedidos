@@ -141,7 +141,7 @@ export function deduplicarLeads(leads, { bloqueados = new Set(), existentes = ne
 export const CONFIG_PADRAO = {
   envio_ativo: false,          // desligado SEMPRE por padrão
   modo: "simulacao",           // simulacao | teste | real
-  limite_diario: 20,
+  limite_diario: 10,
   intervalo_min_seg: 90,
   intervalo_max_seg: 240,
   hora_inicio: "09:00",

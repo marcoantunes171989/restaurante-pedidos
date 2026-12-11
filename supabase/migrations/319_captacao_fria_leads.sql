@@ -232,7 +232,7 @@ begin
   insert into public.tab_captacao_config as t (loja_id, envio_ativo, modo, limite_diario, intervalo_min_seg, intervalo_max_seg,
       hora_inicio, hora_fim, dias_semana, aquecimento_ativo, aquecimento_inicio, remetente, numero_teste, atualizado_em)
   values (p_loja_id, v_ativo, v_modo,
-      least(50, greatest(1, coalesce((c->>'limite_diario')::int, 20))),
+      least(50, greatest(1, coalesce((c->>'limite_diario')::int, 10))),
       least(900, greatest(45, coalesce((c->>'intervalo_min_seg')::int, 90))),
       least(1800, greatest(60, coalesce((c->>'intervalo_max_seg')::int, 240))),
       coalesce(nullif(c->>'hora_inicio', ''), '09:00'), coalesce(nullif(c->>'hora_fim', ''), '17:00'), v_dias,

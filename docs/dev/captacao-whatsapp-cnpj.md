@@ -75,8 +75,8 @@ node scripts/captacao/importar-cnpj.mjs --estabelecimentos "D:\cnpj\Estabelecime
 ### Parâmetros iniciais sugeridos
 | Item | Valor |
 |---|---|
-| Limite diário | 20 (teto duro do sistema: 50) |
-| Aquecimento | semana 1: 5/dia · semana 2: 10 · semana 3: 15 · semana 4+: 20 |
+| Limite diário | **10** (decidido; teto duro do sistema: 50) |
+| Aquecimento | semana 1: 5/dia · semana 2: 10 · semana 3: 15 · semana 4+: 10 (limite) |
 | Intervalo entre mensagens | aleatório de 90 a 240 s |
 | Horário | seg–sex, 09:00–17:00 (Brasília) |
 | Disjuntor | pausa se ≥ 15 enviadas e saídas > 8 %, ou falhas > 15 %, ou 3 falhas seguidas, ou denúncias > 2 % |
@@ -147,3 +147,13 @@ Se mesmo assim a decisão for o contato frio direto, tratar como **risco aceito 
 8. **Retenção**: 12 meses sem interação?
 9. **Jurídico**: validar LIA/legítimo interesse e política de privacidade com encarregado/advogado antes de ligar.
 10. **Quando** autorizar o worker em modo teste (HML, só 18 99699-2216)?
+
+---
+
+## 8. Decisões já tomadas (11/12/2026)
+
+- **Canal:** API oficial do WhatsApp, **só com opt-in** (sem contato frio pela Evolution). O primeiro consentimento vem de outro canal; o worker de envio da Evolution não será construído. Falta definir: provedor/número oficial e templates.
+- **Limite:** 10 mensagens/dia (padrão do sistema ajustado para 10; mantém aquecimento e janela seg–sex 9–17 h).
+- **MEI:** continua excluído.
+- **1ª carga:** pizzaria + hamburgueria + lanchonete, 1 cidade (cidade ainda a informar).
+- **Em aberto:** chip/número oficial, textos finais, follow-up, retenção (12 meses?), validação jurídica.
