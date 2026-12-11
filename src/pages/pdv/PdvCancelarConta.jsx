@@ -30,20 +30,20 @@ export default function PdvCancelarConta({ titulo = "", total = 0, qtdPedidos = 
         className="w-full max-w-md rounded-t-2xl border border-[var(--pp-border)] bg-white p-4 shadow-2xl sm:rounded-2xl"
         style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}>
         <div className="flex items-center gap-2">
-          <Ban size={20} aria-hidden="true" className="text-[var(--pp-danger)]" />
-          <h2 className="text-lg font-semibold text-[var(--pp-text)]">Cancelar conta</h2>
+          <Ban size={18} aria-hidden="true" className="text-[var(--pp-danger)]" />
+          <h2 className="text-base font-semibold text-[var(--pp-text)]">Cancelar conta</h2>
         </div>
-        <p className="mt-1 text-[13px] text-[var(--pp-text-body)]">
+        <p className="mt-0.5 text-[13px] text-[var(--pp-text-body)]">
           <b className="font-semibold text-[var(--pp-text)]">{titulo}</b> · {qtdPedidos > 1 ? `${qtdPedidos} pedidos · ` : ""}{formatCurrency(total)}
         </p>
-        <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Todos os itens desta conta saem da venda. Exige o PIN de um supervisor e fica registrado.</p>
+        <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">Todos os itens saem da venda e o cancelamento fica registrado.</p>
 
-        <p className="mt-4 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Motivo</p>
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
+        <p className="mt-3 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Motivo</p>
+        <div className="mt-1 flex flex-wrap gap-1.5">
           {[...MOTIVOS, "Outro"].map((m) => (
             <button key={m} type="button" onClick={() => { setMotivo(m); if (m === "Outro") setTimeout(() => ref.current?.focus(), 0); }}
               aria-pressed={motivo === m}
-              className={`min-h-10 rounded-full border px-3 text-[12px] font-semibold transition ${motivo === m ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}>
+              className={`min-h-9 rounded-full border px-3 text-[12px] font-semibold transition ${motivo === m ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}>
               {m}
             </button>
           ))}
@@ -51,13 +51,13 @@ export default function PdvCancelarConta({ titulo = "", total = 0, qtdPedidos = 
         {motivo === "Outro" && (
           <input ref={ref} value={outro} onChange={(e) => setOutro(e.target.value.slice(0, 120))} placeholder="Escreva o motivo"
             data-testid="motivo-outro"
-            className="mt-2 min-h-11 w-full rounded-xl border-2 border-[var(--pp-border)] px-3 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)]" />
+            className="mt-2 min-h-10 w-full rounded-lg border border-[var(--pp-border)] px-3 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)]" />
         )}
 
         <div className="mt-3 flex gap-2">
-          <button type="button" onClick={onFechar} className="min-h-12 flex-1 rounded-xl border-2 border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text)]">Voltar</button>
+          <button type="button" onClick={onFechar} className="min-h-11 flex-1 rounded-xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text)]">Voltar</button>
           <button type="button" disabled={!final} onClick={() => onContinuar?.(final)} data-testid="continuar-cancelar-conta"
-            className="min-h-12 flex-[2] rounded-xl bg-[var(--pp-danger)] text-sm font-semibold text-white disabled:opacity-40">
+            className="min-h-11 flex-[2] rounded-xl bg-[var(--pp-danger)] text-sm font-semibold text-white disabled:opacity-40">
             Continuar — PIN do supervisor
           </button>
         </div>
