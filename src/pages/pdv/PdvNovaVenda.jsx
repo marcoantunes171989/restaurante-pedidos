@@ -298,20 +298,21 @@ export default function PdvNovaVenda({
             </p>
           </div>
 
-          <div className="mt-3 flex flex-wrap gap-2">
+          {/* Categorias numa linha só, com rolagem lateral (com muitas categorias, quebrar em várias linhas empurrava os produtos para baixo). */}
+          <div className="mt-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {abas.map((aba) => (
               <button
                 key={aba}
                 type="button"
                 onClick={() => { setCategoriaAtiva(aba); setBusca(""); }}
-                className={`min-h-9 rounded-full border px-3 text-sm font-semibold transition ${abaAtiva === aba && !busca ? "border-[var(--pp-primary-text)] bg-[var(--pp-primary-text)] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}
+                className={`min-h-9 shrink-0 whitespace-nowrap rounded-full border px-3 text-sm font-semibold transition ${abaAtiva === aba && !busca ? "border-[var(--pp-primary-text)] bg-[var(--pp-primary-text)] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}
               >
                 {aba}
               </button>
             ))}
           </div>
 
-          <div className="mt-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+          <div className="mt-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
               {produtosExibidos.map((p) => {
                 const noCarrinho = carrinho.find((l) => l.produto.id === p.id);
@@ -345,7 +346,7 @@ export default function PdvNovaVenda({
             </div>
           </div>
 
-          <p className="mt-3 text-xs text-[var(--pp-text-muted)]">
+          <p className="mt-2 text-xs text-[var(--pp-text-muted)]">
             Produtos com adicionais ou ponto da carne abrem as opções antes de entrar na venda.
           </p>
         </div>
