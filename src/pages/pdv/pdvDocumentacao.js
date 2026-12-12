@@ -4,23 +4,26 @@
 //
 //  Regra de manutenção: SEMPRE que a tela do PDV mudar (novo campo,
 //  nova regra, novo botão), atualize a seção correspondente aqui e
-//  suba PDV_DOC_VERSAO. O rodapé da ajuda mostra essa versão, então
+//  suba PDV_DOC_VERSAO. O cabeçalho da ajuda mostra essa versão, então
 //  o operador sabe se está lendo a documentação da tela que está
 //  usando. Nada de texto solto espalhado pelos componentes.
+//
+//  12/12/2026: reescrita para o PDV compacto (lista única "Localizar
+//  pedido", abas Conta/Mesa/Pagar, rodapé F1–F12, Nova venda F4, Juntar
+//  mesas, Pesagem por comanda, regra da comanda por número). Não usa
+//  mais capturas de tela nem ilustrações do PDV antigo.
 // ════════════════════════════════════════════════════════════════
 
 import { formatCurrency } from "./pdvHelpers";
 
 /** Versão da documentação — acompanha a versão da tela do PDV. */
-export const PDV_DOC_VERSAO = "2026.11.20";
-export const PDV_DOC_ATUALIZADO_EM = "20/11/2026";
-
-const IMG = "/ajuda/pdv";
+export const PDV_DOC_VERSAO = "2026.12.12";
+export const PDV_DOC_ATUALIZADO_EM = "12/12/2026";
 
 /**
  * Monta as seções da documentação já contextualizadas com a loja:
  * o texto cita as formas de pagamento realmente cadastradas, se a
- * fidelidade está ligada e quantas mesas existem no salão.
+ * fidelidade está ligada, quantas mesas existem e a taxa de serviço.
  */
 export function secoesDocumentacao(ctx = {}) {
   const {
@@ -41,98 +44,135 @@ export function secoesDocumentacao(ctx = {}) {
     {
       id: "visao-geral",
       titulo: "Visão geral da tela",
-      resumo: "Como o PDV está organizado e para que serve cada área.",
+      resumo: "O que tem em cada área do PDV.",
       blocos: [
         {
           tipo: "p",
-          texto: "O PDV do Pedido Prime trabalha com três colunas fixas. Elas nunca mudam de lugar durante o atendimento, então a mão do operador aprende o caminho e o olho não precisa procurar. Esta Central de Ajuda (ícone ? no topo ou F1) descreve exatamente a tela que você está usando.",
+          texto: "O PDV tem três áreas: a lista de pedidos em aberto (Mesa), a conta do pedido escolhido (Conta) e o pagamento (Pagar). No computador elas ficam lado a lado; em tablet e celular viram as abas Conta, Mesa e Pagar, no alto da tela.",
         },
-        { tipo: "ilustracao", nome: "mapaTela" },
         {
           tipo: "tabela",
           cabecalho: ["Área", "O que faz"],
           linhas: [
-            ["Barra superior", "Canais (Mesa, Delivery, Comanda, Cliente, Pedido), busca global, ajuda (?), tema e operador."],
-            ["Resumo do turno", "Mesas, cozinha, faturamento e análise financeira do dia (formas, ocupação, aberto × pago)."],
-            ["Coluna esquerda", "A conta: produtos e totais (subtotal, taxa, acréscimo, desconto, cupom). Rola quando a lista cresce."],
-            ["Centro", "O canal ativo — mesas, delivery, comandas, clientes ou pedidos."],
-            ["Coluna direita", "Pagamento com topo fixo; recebimentos, ajustes e cupom rolam sem deslocar o teclado."],
-            ["Passos da conta", "Produtos → Pagamento → Fechar: o PDV mostra em que passo você está e o que fazer agora."],
-            ["Barra inferior", "Uma frase diz o próximo passo e há UMA ação principal (Receber, Continuar, Fechar conta e imprimir NFC-e). Mais funções (*) abre todas as demais."],
+            ["Barra superior", "Mostra se o caixa está aberto ou fechado, o operador, o botão de abrir o caixa (F12), a ajuda (?), as configurações do PDV, as notificações e o tema claro/escuro."],
+            ["Lista de pedidos (Mesa)", "Todos os pedidos em aberto, com busca e filtros Todos, Mesas, Comandas, Balcão e Delivery. Também tem os botões Nova venda balcão (F4) e Pesagem por comanda."],
+            ["Conta", "O pedido escolhido: cliente, itens, subtotal, taxa de serviço, total e as ações (Transferir, Pré-conta, Cancelar conta, Desconto, Acréscimo, Cupom, Dividir conta, Receber pagamento)."],
+            ["Pagar", "O total a receber e a tela de Receber pagamento."],
+            ["Rodapé de atalhos", "F1 a F12 e Esc, sempre no mesmo lugar. Cada botão também funciona com o dedo ou o mouse."],
           ],
         },
-        { tipo: "imagem", src: `${IMG}/visao-geral.png`, legenda: "Tela do PDV: conta à esquerda, canal ao centro e pagamento à direita." },
         {
           tipo: "dica",
           titulo: "Em tablet e celular",
-          texto: "Abaixo de 1024px as três colunas viram as abas Conta, Mesa e Pagar, logo abaixo do resumo do turno. O conteúdo é o mesmo, só muda a navegação.",
+          texto: "O conteúdo é o mesmo. Se a lista de pedidos não aparece, toque na aba Mesa. Para voltar à conta, toque em Conta.",
         },
       ],
     },
 
     {
-      id: "canais",
-      titulo: "Canais de atendimento",
-      resumo: "Quando usar Mesa, Delivery, Comanda, Cliente ou Pedido.",
+      id: "caixa",
+      titulo: "Abrir e fechar o caixa",
+      resumo: "O turno começa e termina no próprio PDV.",
       blocos: [
-        { tipo: "p", texto: "Os cinco botões do topo mudam o que aparece no centro da tela. A conta selecionada continua a mesma ao trocar de canal — você só muda a forma de encontrar o atendimento." },
+        { tipo: "p", texto: "Enquanto o caixa está fechado, a barra superior mostra “Caixa fechado” e o botão Abrir caixa (F12). Com o turno aberto, o F12 fecha o caixa: isso encerra o turno, não a venda." },
         {
-          tipo: "tabela",
-          cabecalho: ["Canal", "Use quando"],
-          linhas: [
-            ["Mesa", "Atendimento presencial. Mostra todas as mesas cadastradas com a cor do status."],
-            ["Delivery", "Pedidos externos de entrega e retirada, com o estágio de cada um. Dá para pagar vários de uma vez."],
-            ["Comanda", "Você tem o número da comanda em mãos e quer chegar direto na conta."],
-            ["Cliente", "Procurar pelo nome ou telefone de quem está consumindo."],
-            ["Pedido", "Localizar por número do pedido — útil para conferência e conflitos."],
-          ],
-        },
-        {
-          tipo: "dica",
-          titulo: "Atalho",
-          texto: "A tecla F3 volta para o canal Mesa de qualquer lugar da tela.",
-        },
-        {
-          tipo: "passos",
-          titulo: "Delivery: pagar vários pedidos no mesmo fechamento",
+          tipo: "lista",
           itens: [
-            "Abra o canal Delivery e toque em Pagar vários (fica ativo em destaque).",
-            "Toque em cada card que deve entrar no pagamento — a faixa mostra quantos e o total somado.",
-            "À esquerda, os produtos aparecem separados por comanda, pedido, tipo (entrega/retirada) e cliente.",
-            "Na coluna de pagamento, lance as formas normalmente sobre o total combinado e feche a conta — todas as comandas selecionadas são baixadas juntas.",
-            "Para voltar ao modo um a um, toque de novo em Pagar vários.",
+            "F12: abrir ou fechar o caixa.",
+            "F11: sangria / suprimento. Só funciona com o caixa aberto.",
+            "O fechamento do caixa usa a mesma tela do administrativo (sessão do caixa).",
           ],
         },
       ],
     },
 
     {
-      id: "salao",
-      titulo: "Mesas: as cores do status",
-      resumo: "Verde, laranja e amarelo — leitura do atendimento em um olhar.",
+      id: "localizar",
+      titulo: "Localizar pedidos",
+      resumo: "Busca por número, mesa, comanda ou cliente.",
       blocos: [
-        { tipo: "p", texto: "No canal Mesa a cor é informação, não enfeite. Cada card mostra o status, o cliente, há quanto tempo a mesa está ocupada, em que estágio está o pedido na cozinha e o valor acumulado." },
-        { tipo: "ilustracao", nome: "coresMesa" },
+        { tipo: "p", texto: "A lista mostra tudo o que está em aberto. Use os filtros Todos, Mesas, Comandas, Balcão e Delivery (os números ao lado mostram quantos há em cada um) e o campo “Pedido Nº, mesa, comanda ou cliente…” (F2)." },
         {
           tipo: "tabela",
-          cabecalho: ["Cor", "Status", "O que significa"],
+          cabecalho: ["Digite", "O que a busca faz"],
           linhas: [
-            ["Verde", "Disponível", "Mesa livre, pronta para receber um novo cliente."],
-            ["Laranja", "Ocupada", "Há consumo lançado e a conta segue aberta."],
-            ["Amarelo", "Conta pedida", "O cliente pediu a conta pelo tablet ou QR Code — prioridade de atendimento."],
+            ["2, 02 ou 0002", "Acha a comanda 2, a mesa 02 e o Pedido Nº 2. Zeros à esquerda não contam."],
+            ["mesa 5", "Só a mesa 05."],
+            ["comanda 2, cmd 2 ou ham-2", "Só a comanda 2 (HAM-000002, no caso de uma loja com prefixo HAM)."],
+            ["Nome ou telefone do cliente", "Acha o cliente. Números com mais de 4 dígitos (telefone) são tratados como texto."],
+            ["Nome de produto ou valor", "Acha a conta que tem o produto lançado ou o valor."],
           ],
         },
+        { tipo: "dica", titulo: "Enter", texto: "Com o termo digitado, Enter seleciona a primeira conta que combina. O X limpa a busca." },
         {
           tipo: "p",
           texto: totalMesas > 0
             ? `Hoje esta loja tem ${totalMesas} ${totalMesas === 1 ? "mesa cadastrada" : "mesas cadastradas"}. Para incluir ou remover mesas, vá em Administrativo → Mesas.`
-            : "Nenhuma mesa cadastrada ainda. Cadastre em Administrativo → Mesas para que os cards apareçam aqui.",
+            : "Nenhuma mesa cadastrada ainda. Cadastre em Administrativo → Mesas.",
         },
-        { tipo: "imagem", src: `${IMG}/salao.png`, legenda: "Mesas disponíveis (verde), ocupadas (laranja) e com conta pedida (amarelo)." },
+      ],
+    },
+
+    {
+      id: "nova-venda",
+      titulo: "Nova venda (F4)",
+      resumo: "Balcão, Retirada, Delivery ou Mesa, com os produtos ao lado.",
+      blocos: [
+        {
+          tipo: "passos",
+          titulo: "Passo a passo",
+          itens: [
+            "Toque em Nova venda balcão (F4) ou aperte F4.",
+            "Escolha o tipo: Balcão, Retirada, Delivery ou Mesa.",
+            "Balcão: a comanda do cliente é opcional (Ctrl+M). Mesa: digite o número da mesa. O cliente é sempre opcional (Ctrl+K).",
+            "Procure o produto pelo nome ou código e toque nele. Para várias unidades, digite QTD*código (ex.: 3*46) e Enter.",
+            "Se precisar, escreva a observação para a cozinha.",
+            "Toque em Enviar à cozinha (Ctrl+S) para abrir o pedido, ou em Receber (F9) para pagar na hora.",
+          ],
+        },
+        {
+          tipo: "lista",
+          titulo: "Detalhes",
+          itens: [
+            "As categorias ficam numa linha, com rolagem para o lado.",
+            "Produto esgotado aparece apagado, marcado como Esgotado.",
+            "Produtos com adicionais ou ponto da carne abrem as opções antes de entrar na venda.",
+            "Para voltar à lista sem vender, toque em Pedidos abertos.",
+          ],
+        },
+      ],
+    },
+
+    {
+      id: "comanda",
+      titulo: "Comanda: só o número vale",
+      resumo: "Digite o número do cartão. O sistema completa o resto.",
+      blocos: [
+        { tipo: "p", texto: "A comanda é identificada só pelo número, de 1 a 9999. Zeros à esquerda não contam: 2, 02, 0002 e HAM-2 são a mesma comanda, HAM-000002. O prefixo (HAM, no exemplo) é o da loja." },
+        {
+          tipo: "tabela",
+          cabecalho: ["Você digita", "O PDV mostra"],
+          linhas: [
+            ["2, 0002 ou ham-2", "HAM-000002 · Cadastrada."],
+            ["99 (não cadastrada)", "A comanda HAM-000099 não está cadastrada. Confira o cartão ou cadastre em Administrativo → Comandas."],
+            ["12345 (mais de 4 dígitos)", "Comanda inválida. Digite o número do cartão (até 4 dígitos)."],
+            ["Comanda inativa", "A comanda está inativa. Reative em Administrativo → Comandas."],
+          ],
+        },
+        {
+          tipo: "lista",
+          titulo: "Onde vale",
+          itens: [
+            "Nova venda (campo Comanda do cliente, Ctrl+M).",
+            "Nova comanda (Ctrl+K → 07): informe a comanda e escolha o primeiro produto para abrir a venda.",
+            "Pesagem por comanda: o campo Comanda do cliente.",
+            "Cadastro de comandas no administrativo: o mesmo número não cadastra duas vezes.",
+          ],
+        },
         {
           tipo: "aviso",
-          titulo: "Mesa paga volta a ficar verde",
-          texto: "Assim que o pagamento é confirmado, a mesa é liberada automaticamente e volta para Disponível. Não existe passo manual de liberação.",
+          titulo: "A mensagem de erro aparece depois",
+          texto: "O motivo do erro aparece quando você sai do campo ou aperta Enter, e não enquanto digita. Quando a comanda é válida, aparece “Cadastrada” na hora.",
         },
       ],
     },
@@ -140,243 +180,170 @@ export function secoesDocumentacao(ctx = {}) {
     {
       id: "conta",
       titulo: "A conta e os produtos",
-      resumo: "Selecionar mesa, conferir itens e incluir produtos no pagamento.",
+      resumo: "Conferir itens, incluir produtos e mexer no cliente.",
       blocos: [
         {
           tipo: "passos",
           titulo: "Abrir uma conta",
           itens: [
-            "Toque na mesa desejada no canal Mesa.",
-            "Se a mesa estiver ocupada, a conta aparece na coluna da esquerda com todos os produtos.",
-            "Se estiver livre, a coluna mostra a ficha da mesa com capacidade e localização — é a confirmação de que ela está pronta para o próximo cliente.",
+            "Toque no pedido na lista (ou busque por número, mesa ou comanda).",
+            "A conta aparece com o tipo (Balcão, Mesa, Externo…), o número do pedido, a hora e o cliente.",
+            "Pedidos do mesmo cliente ou da mesma mesa aparecem juntos, separados por “Pedido Nº”.",
           ],
         },
-        { tipo: "ilustracao", nome: "incluirProduto" },
         {
           tipo: "lista",
-          titulo: "O que dá para fazer na coluna da conta",
+          titulo: "Na conta",
           itens: [
-            "Incluir produto: botão largo laranja acima da lista de itens — sempre habilitado, fácil de tocar.",
-            "Alterar quantidade: os botões − e + em cada produto (enquanto o comprovante não tiver sido emitido).",
-            "Remover item: o ícone de lixeira do produto.",
-            "Trocar o cliente da conta: botão Trocar / Incluir, ao lado do nome.",
+            "Adicionar item: o campo no alto procura por código, nome ou leitor de código de barras. Qtd define a quantidade.",
+            "Alterar quantidade: os botões − e + de cada item.",
+            "Remover item: a lixeira do item. Del cancela o item selecionado e pede a senha do supervisor.",
+            "Trocar: muda o cliente da conta.",
+            "Pesar o prato (Ctrl+B): lança o peso da balança, para comida por quilo.",
           ],
-        },
-        { tipo: "imagem", src: `${IMG}/conta.png`, legenda: "Coluna da conta com o botão Incluir produto em destaque acima dos itens." },
-        {
-          tipo: "aviso",
-          titulo: "Depois do comprovante: nova venda com comanda",
-          texto: "Ao emitir o comprovante da mesa, a alteração dos itens já impressos fica bloqueada. Para incluir mais produtos, toque em Incluir produto: o sistema avisa que o comprovante foi emitido e pede a comanda do cliente para vincular essa nova venda. O produto entra na conta ligado à comanda informada.",
         },
         {
           tipo: "p",
           texto: taxaServico > 0
-            ? `A taxa de serviço configurada nesta loja é de ${taxaServico}% e entra na linha "Taxas e descontos". No pagamento você pode removê-la se o cliente pedir.`
-            : "Não há taxa de serviço configurada nesta loja, então o total geral é a soma dos produtos (mais acréscimos e menos descontos, se houver).",
+            ? `A taxa de serviço desta loja é de ${taxaServico}%. Use o interruptor “Taxa de serviço” (Ctrl+T) na conta para ligar ou desligar quando o cliente pedir.`
+            : "Esta loja não tem taxa de serviço configurada, então o total é a soma dos produtos (mais acréscimo e menos desconto, se houver).",
         },
         {
           tipo: "dica",
-          titulo: "Pontuar ao incluir produto",
-          texto: fidelidadeAtiva
-            ? "Com o programa de fidelidade ativo, ao incluir um produto o sistema pergunta se o cliente deseja pontuar. Se sim, abre a identificação pelo telefone antes de seguir."
-            : "Quando a fidelidade estiver ativa na loja, ao incluir produto o sistema pergunta se o cliente deseja se identificar para pontuar.",
-        },
-        { tipo: "imagem", src: `${IMG}/incluir-produto.png`, legenda: "Modal de incluir produto após comprovante: aviso e campo da comanda do cliente." },
-      ],
-    },
-
-    {
-      id: "busca",
-      titulo: "Busca global",
-      resumo: "Um campo que procura em tudo que está na tela.",
-      blocos: [
-        { tipo: "p", texto: "O campo do topo filtra a tela inteira enquanto você digita, sem precisar apertar Enter. Ele ignora acentos e maiúsculas." },
-        {
-          tipo: "lista",
-          titulo: "A busca encontra por",
-          itens: [
-            "Número ou nome da mesa (ex.: 5, mesa 05)",
-            "Nome do cliente e telefone",
-            "Número da comanda e do pedido",
-            "Nome do produto lançado na conta (ex.: onion)",
-            "Valor — tanto do produto quanto do total da conta",
-          ],
-        },
-        {
-          tipo: "dica",
-          titulo: "Atalho",
-          texto: "F2 leva o cursor direto para a busca. Com o termo digitado, Enter seleciona a primeira conta que combina.",
+          titulo: "Observação da conta",
+          texto: "Ctrl+O abre a observação da conta (mesa): uma anotação interna, só para a equipe.",
         },
       ],
     },
 
     {
-      id: "turno",
-      titulo: "Resumo do turno e análise financeira",
-      resumo: "Mesas, cozinha e leitura financeira do dia para o caixa.",
+      id: "transferir-juntar",
+      titulo: "Transferir, separar e juntar mesas",
+      resumo: "Mudar a conta de mesa ou somar duas mesas.",
       blocos: [
         {
           tipo: "tabela",
-          cabecalho: ["Indicador", "Leitura"],
+          cabecalho: ["Ação", "O que faz"],
           linhas: [
-            ["Disponíveis / Ocupadas", "Mesas livres e com conta aberta (grupo Mesa na faixa)."],
-            ["Status cozinha", "Recebido, em preparo, pronto e retirado — ritmo da produção."],
-            ["Aguardando pagamento", "Contas em que o cliente já pediu para fechar."],
-            ["Faturamento e ticket médio", "Total recebido no dia e média por pedido pago."],
-            ["Em aberto", "Soma das contas ainda não pagas — potencial a receber."],
-            ["Ocupação", "Percentual de mesas ocupadas sobre o total cadastrado."],
-            ["Mesas × Delivery", "Quanto do faturamento veio de cada canal."],
-            ["Por forma de pagamento", "Barras com PIX, cartão, dinheiro etc. no turno."],
+            ["Transferir (Ctrl+X)", "Passa a conta para outra mesa. Mostra as mesas livres e as ocupadas. Se a mesa de destino já estiver ocupada, as duas contas se juntam."],
+            ["Juntar mesas (Ctrl+J)", "Soma uma ou mais mesas na mesa escolhida. O resumo mostra o que entra e quanto fica a conta. A junção só vale depois que você confirma."],
+            ["Separar itens (Ctrl+K → 04)", "Leva itens escolhidos para uma conta nova. Não deixa separar todos os itens (para isso, use Transferir)."],
           ],
         },
-        { tipo: "p", texto: "Toque em Turno para abrir o painel branco e limpo com KPIs, análise financeira, contas em aberto e pagamentos do dia. Fundos claros, sem blocos cinza — leitura rápida no caixa." },
         {
-          tipo: "lista",
-          titulo: "Contas em aberto — separadas por tipo",
+          tipo: "passos",
+          titulo: "Juntar mesas",
           itens: [
-            "Mesas: número da mesa, cliente, comanda e status (em consumo / conta pedida / preparo).",
-            "Delivery: comanda, tipo (entrega ou retirada), cliente/telefone e valor.",
-            "Os indicadores mostram também quantas contas abertas são de mesa e quantas de delivery.",
+            "Abra a conta da mesa que vai ficar (a mesa de destino).",
+            "Toque em Juntar mesas (Ctrl+J, ou Ctrl+K → 08).",
+            "Marque as mesas que entram. O resumo diz, por exemplo: “1 mesa · + R$ 7,70 → conta fica R$ 16,50”.",
+            "Confira o aviso, se houver, e confirme.",
           ],
         },
         {
-          tipo: "dica",
-          titulo: "Layout estável no pagamento",
-          texto: "Acréscimo, desconto e cupom não deslocam o teclado: a coluna da direita rola a parte de baixo. Subtotal, taxa, acréscimo, desconto, cupom e recebido ficam na coluna da esquerda (conta); à direita você acompanha só Falta, Troco e pontos.",
+          tipo: "aviso",
+          titulo: "Mesas que não podem ser juntadas",
+          texto: "Só contas de mesa podem ser juntadas. Mesa com pagamento parcial já lançado não entra na junção: receba ou estorne o pagamento antes.",
+        },
+      ],
+    },
+
+    {
+      id: "ajustes",
+      titulo: "Desconto, acréscimo e cupom",
+      resumo: "Ajustes no valor da conta, sem sair da tela.",
+      blocos: [
+        {
+          tipo: "tabela",
+          cabecalho: ["Botão", "Tecla", "O que faz"],
+          linhas: [
+            ["Desconto", "F5", "Abate um valor em reais da conta."],
+            ["Acréscimo", "F6", "Soma um valor em reais (taxa extra combinada, por exemplo)."],
+            ["Cupom", "F7", "Valida e aplica o código do cupom."],
+          ],
+        },
+        {
+          tipo: "aviso",
+          titulo: "Ordem do cálculo",
+          texto: "Subtotal dos produtos → taxa de serviço (se mantida) → + acréscimo → − desconto manual → − cupom. O valor a receber é o resultado final.",
+        },
+        {
+          tipo: "tabela",
+          cabecalho: ["Mensagem do cupom", "Significado"],
+          linhas: [
+            ["Cupom válido", "Canal, data, horário, saldo e mínimo conferem."],
+            ["Código não encontrado", "Não há cupom com esse código nesta loja."],
+            ["Desativado", "O cupom existe, mas foi desligado no administrativo."],
+            ["Fora do prazo", "Ainda não vigora ou já expirou."],
+            ["Fora do horário", "Fora da janela de horário cadastrada."],
+            ["Válido apenas interno / externo", "O canal da conta (mesa × entrega) não combina com o cupom."],
+            ["Quantidade esgotada", "Todas as unidades já foram usadas."],
+            ["Consumo mínimo", "O total da conta ainda não atinge o mínimo do cupom."],
+          ],
+        },
+        {
+          tipo: "p",
+          texto: "Os cupons são cadastrados em Administrativo → Gestão → Cupons. A quantidade e as regras são conferidas de novo no fechamento: se algo falhar, o pagamento é bloqueado até você remover o cupom.",
         },
       ],
     },
 
     {
       id: "pagamento",
-      titulo: "Receber um pagamento",
-      resumo: "O caminho padrão: forma, valor e OK.",
+      titulo: "Receber pagamento (F9)",
+      resumo: "Forma, valor e lançar. Repita até cobrir o total.",
       blocos: [
-        { tipo: "ilustracao", nome: "anatomiaPagamento" },
         {
           tipo: "passos",
           titulo: "Passo a passo",
           itens: [
-            "Selecione a conta (mesa, comanda, cliente, pedido — ou vários deliveries com Pagar vários).",
-            "Escolha a forma de pagamento na coluna da direita.",
-            "Digite o valor recebido no teclado — ou toque em Valor total para lançar de uma vez tudo o que falta.",
-            "Toque em OK (verde). O valor entra na lista de Recebimentos e o painel passa a cobrar só o restante.",
-            "Com a conta quitada, o botão Continuar para fechar acende na barra inferior; no passo Fechar, confira e feche (a NFC-e sai e imprime sozinha).",
+            "Escolha a conta e toque em Receber pagamento (F9).",
+            "Toque na forma de pagamento.",
+            "Digite o Valor a pagar.",
+            "Toque em Lançar. O valor entra em “Já pago” e o painel passa a mostrar só o que falta.",
+            "Quando a conta estiver coberta, feche a conta. O comprovante e a nota saem conforme a configuração da loja.",
           ],
         },
-        {
-          tipo: "aviso",
-          titulo: "O valor sempre começa zerado",
-          texto: "Ao trocar de forma, aplicar cupom, alterar acréscimo/desconto ou registrar uma parcela, o campo volta para R$ 0,00. É uma trava contra o erro mais caro do caixa: confirmar um valor que sobrou da operação anterior.",
-        },
-        {
-          tipo: "p",
-          texto: "Os totais detalhados (subtotal, taxa, acréscimo, desconto, cupom e valor já recebido) ficam na coluna da conta, à esquerda. Na direita permanecem Falta/Restante, Troco e avisos de fidelidade — para o caixa focar no que ainda falta receber.",
-        },
-        { tipo: "p", texto: `Formas cadastradas nesta loja: ${listaFormas}.` },
-        { tipo: "imagem", src: `${IMG}/pagamento.png`, legenda: "Coluna de pagamento com teclado, recebimentos e ajustes financeiros." },
-      ],
-    },
-
-    {
-      id: "ajuste-financeiro",
-      titulo: "Acréscimo, desconto e taxa de serviço",
-      resumo: "Ajustes no momento do pagamento, sem sair da tela.",
-      blocos: [
-        { tipo: "p", texto: "Na coluna de pagamento, abaixo dos recebimentos, ficam os campos de Desconto e Acréscimo (entrada do valor). O reflexo desses ajustes no resumo financeiro aparece na coluna da esquerda, junto com subtotal, taxa e cupom — úteis para cortesia, taxa extra de delivery combinada ou acordo com o cliente." },
-        { tipo: "ilustracao", nome: "ajusteFinanceiro" },
         {
           tipo: "lista",
-          titulo: "Como usar",
+          titulo: "O que a tela mostra",
           itens: [
-            "Desconto: digite o valor em reais (como no teclado). O total e a linha Falta diminuem na hora.",
-            "Acréscimo: digite o valor a somar na conta.",
-            "Cupom: continua em campo separado — pode combinar com o desconto manual.",
+            "Total da conta, Já pago, Valor que falta e Troco a devolver.",
+            "Cada pagamento lançado aparece na lista, com a opção de remover antes de fechar.",
+            "O valor não passa do que falta, exceto no dinheiro: a diferença vira troco.",
           ],
         },
-        ...(taxaServico > 0
-          ? [{
-              tipo: "passos",
-              titulo: `Remover a taxa de serviço (${taxaServico}%)`,
-              itens: [
-                "O botão mostra a taxa aplicada e o valor em reais.",
-                "Se o cliente pedir para retirar a taxa, toque em Remover.",
-                "O total é recalculado sem a taxa. Toque em Restaurar se precisar voltar.",
-              ],
-            }]
-          : [{
-              tipo: "p",
-              texto: "Esta loja não tem taxa de serviço ativa. Quando estiver configurada em Administrativo, o botão Remover / Restaurar aparece no pagamento.",
-            }]),
-        { tipo: "imagem", src: `${IMG}/ajuste-financeiro.png`, legenda: "Desconto, acréscimo e opção de remover a taxa de serviço no painel financeiro." },
+        { tipo: "p", texto: `Formas de pagamento cadastradas nesta loja: ${listaFormas}.` },
         {
           tipo: "aviso",
-          titulo: "Ordem do cálculo",
-          texto: "Subtotal dos produtos → taxa de serviço (se mantida) → + acréscimo → − desconto manual → − cupom. O valor a receber é o resultado final.",
+          titulo: "Não consigo fechar a conta",
+          texto: "A conta só fecha quando o que foi recebido cobre o total. Confira a linha Valor que falta: se ainda tiver valor, lance o restante.",
         },
-      ],
-    },
-
-    {
-      id: "varias-formas",
-      titulo: "Pagar em várias formas",
-      resumo: "Dividir o valor entre formas diferentes ou repetir a mesma.",
-      blocos: [
-        { tipo: "p", texto: "Cada OK registra uma parcela independente. Você pode combinar formas diferentes ou usar a mesma forma quantas vezes precisar — dois cartões distintos, por exemplo." },
-        {
-          tipo: "passos",
-          titulo: "Exemplo: conta de R$ 143,00",
-          itens: [
-            "PIX, digita 50,00, OK → falta R$ 93,00.",
-            "Dinheiro, digita 50,00, OK → falta R$ 43,00.",
-            "Dinheiro de novo, Valor total, OK → conta quitada.",
-          ],
-        },
-        { tipo: "p", texto: "Cada parcela aparece na lista de Recebimentos com o botão × para remover, caso o cliente mude de ideia antes do fechamento. Todas vão separadas para o histórico de pagamento e para o movimento de caixa." },
       ],
     },
 
     {
       id: "dividir",
-      titulo: "Dividir a conta",
-      resumo: "Por pessoa, por percentual ou produto a produto.",
+      titulo: "Dividir a conta (F8)",
+      resumo: "Seis formas de dividir, em tela cheia.",
       blocos: [
-        { tipo: "p", texto: "O botão Dividir, ao lado das formas de pagamento, abre uma calculadora com três modos. O resultado cai no teclado e depois é recebido normalmente na forma que o cliente escolher." },
-        { tipo: "ilustracao", nome: "dividirConta" },
+        { tipo: "p", texto: "Dividir conta (F8) abre uma tela cheia: à esquerda você escolhe como dividir, à direita recebe cada parte na forma de pagamento que a pessoa quiser." },
         {
           tipo: "tabela",
-          cabecalho: ["Modo", "Como funciona", "Exemplo"],
+          cabecalho: ["Modo", "Como funciona"],
           linhas: [
-            ["Por pessoa", "Informe quantas pessoas dividem e quantas cotas receber agora.", "Conta de R$ 120,00 entre 4 → R$ 30,00 por pessoa."],
-            ["Percentual", "Atalhos de 10% a 100% ou ajuste fino.", "50% de R$ 159,50 → R$ 79,75."],
-            ["Por produto", "Cada item pode ser dividido por 2, 3, 4, 5 ou cobrado inteiro; os marcados somam.", "Coca-Cola 1L de R$ 16,50 ÷ 3 → R$ 5,50."],
+            ["Partes iguais", "Total ÷ número de pessoas. O centavo que sobra vai para a última parte."],
+            ["Por itens", "Cada um paga o que consumiu."],
+            ["Por pessoa lançada", "Usa as marcações P1, P2… feitas nos itens do pedido."],
+            ["Por valor", "Você digita quanto cada um paga."],
+            ["Por percentual", "Ex.: 60% e 40%."],
+            ["Item compartilhado", "Ex.: uma porção dividida entre 3 pessoas."],
           ],
         },
         {
           tipo: "dica",
-          titulo: "Somando produtos",
-          texto: "No modo Por produto dá para marcar vários itens ao mesmo tempo, cada um com o seu divisor. É assim que se cobra 'a bebida dividida entre três mais o prato inteiro de um deles'.",
-        },
-      ],
-    },
-
-    {
-      id: "troco",
-      titulo: "Troco e limites de valor",
-      resumo: "Por que o sistema não deixa digitar mais que o restante.",
-      blocos: [
-        {
-          tipo: "lista",
-          itens: [
-            "Formas eletrônicas (cartões, PIX, vales) travam no valor que falta receber — não existe troco nelas.",
-            "Dinheiro é a única forma que aceita valor acima do restante; a diferença aparece como Troco.",
-            "Pontos travam no saldo do cliente, mesmo que a conta seja maior.",
-          ],
-        },
-        {
-          tipo: "aviso",
-          titulo: "Digitou a mais?",
-          texto: "O campo simplesmente para no teto da forma. Se precisar recomeçar, use o botão de borracha (limpar) ou o de apagar dígito, ao lado do teclado.",
+          titulo: "Receber as partes",
+          texto: "Cada parte é lançada como um pagamento normal. A conta só fecha quando a soma cobre o total.",
         },
       ],
     },
@@ -384,222 +351,172 @@ export function secoesDocumentacao(ctx = {}) {
     {
       id: "cliente-pontos",
       titulo: "Cliente identificado e pontos",
-      resumo: "Cadastrar na hora, acumular e pagar com pontos.",
+      resumo: "Cadastrar na hora, pontuar e pagar com pontos.",
       blocos: [
         {
           tipo: "p",
           texto: fidelidadeAtiva
             ? `O programa de fidelidade está ativo nesta loja: ${pontosPorReal} pontos equivalem a R$ 1,00 no resgate${valorPorPonto > 0 ? `, e o cliente ganha 1 ponto a cada ${formatCurrency(valorPorPonto)} pagos` : ""}.`
-            : "O programa de fidelidade está desligado nesta loja. Ative em Administrativo → Fidelidade para que os clientes acumulem pontos nas compras.",
-        },
-        { tipo: "ilustracao", nome: "clientePontos" },
-        {
-          tipo: "passos",
-          titulo: "Identificar o cliente no pagamento",
-          itens: [
-            "A faixa no topo da coluna de pagamento mostra 'Cliente não identificado'. Toque em Identificar.",
-            "Digite o telefone. O sistema consulta a base na hora.",
-            "Se já existir cadastro, aparece 'Cliente já cadastrado' com o nome e o saldo de pontos — é só confirmar.",
-            "Se não existir, complete o nome e confirme: aparece 'Cliente cadastrado com sucesso' na mensagem abaixo do painel.",
-            "Se o cliente não quiser se identificar, use Cancelar — o pagamento segue normalmente, apenas sem pontos.",
-          ],
+            : "O programa de fidelidade está desligado nesta loja. Ative em Administrativo → Fidelidade para que os clientes acumulem pontos.",
         },
         {
           tipo: "passos",
-          titulo: "Pagar com pontos",
+          titulo: "Identificar o cliente",
           itens: [
-            "Com o cliente identificado e saldo disponível, a forma Pontos aparece junto das demais.",
-            "Ao selecionar Pontos, o valor já vem preenchido com o saldo em reais (limitado ao que falta receber).",
-            "Confirme com OK — a parcela mostra quantos pontos serão usados.",
-            "No fechamento da conta os pontos são baixados do saldo do cliente no financeiro.",
-            "Se sobrar valor, complete com outra forma normalmente.",
+            "Na conta, toque em Trocar, ou use Ctrl+K → 20 (Identificar cliente).",
+            "Digite o telefone. Se já houver cadastro, aparece o nome e o saldo de pontos.",
+            "Se não houver, complete o nome e confirme. A compra já pontua.",
+            "Se o cliente não quiser se identificar, siga sem pontos.",
           ],
         },
         {
           tipo: "dica",
-          titulo: "Pontuação com pagamento dividido",
-          texto: "Os pontos são calculados sobre o valor efetivamente pago em dinheiro, cartão, PIX ou vale — a parcela quitada com pontos não gera novos pontos. O total aparece na confirmação do fechamento.",
+          titulo: "Pagar com pontos",
+          texto: "Com o cliente identificado e saldo disponível, a forma Pontos aparece junto das demais, limitada ao saldo e ao que falta. A parcela paga com pontos não gera novos pontos.",
         },
       ],
     },
 
     {
-      id: "cupom",
-      titulo: "Cupom de desconto",
-      resumo: "Cadastro no admin, validação no banco e legendas no PDV.",
+      id: "entrega",
+      titulo: "Delivery e retirada",
+      resumo: "Despachar o pedido pronto com entregador e código.",
       blocos: [
         {
           tipo: "p",
-          texto: "Os cupons são cadastrados em Administrativo → Gestão → Cupons e gravados no banco (Supabase). No PDV, o campo fica abaixo dos ajustes de acréscimo/desconto: a digitação é sempre em maiúsculas e, enquanto você digita, aparece uma legenda sob o campo.",
-        },
-        { tipo: "ilustracao", nome: "cupom" },
-        {
-          tipo: "tabela",
-          cabecalho: ["Legenda no PDV", "Significado"],
-          linhas: [
-            ["Cupom válido · −R$ … · N restante(s)", "Canal, data, horário, saldo e mínimo ok."],
-            ["Cupom inválido — código não encontrado", "Não há cupom com esse código nesta loja."],
-            ["Cupom inválido — desativado", "O cupom existe, mas foi desligado no administrativo."],
-            ["Fora do prazo — ainda não vigora", "A data inicial ainda não chegou."],
-            ["Fora do prazo — cupom expirado", "Passou da data final."],
-            ["Cupom fora do horário…", "Fora da janela de horário (início/fim) cadastrada."],
-            ["Válido apenas interno / externo", "Canal da conta (mesa × delivery) não combina com o cupom."],
-            ["Quantidade esgotada", "Todas as unidades já foram usadas."],
-            ["Consumo mínimo…", "O total da conta ainda não atinge o mínimo do cupom."],
-          ],
+          texto: "Pedidos de entrega e retirada aparecem na lista com o filtro Delivery (Alt+D). O despacho é por pedido: você escolhe o entregador, o sistema grava a hora de saída e gera um código de 4 dígitos que o cliente vê no acompanhamento. Despachar não muda o status nem o pagamento do pedido.",
         },
         {
           tipo: "lista",
-          titulo: "O que é conferido na hora de aplicar",
           itens: [
-            "Se o código existe e pertence a esta loja",
-            "Se o canal permite (interno/mesa, externo/delivery ou ambos)",
-            "Se está ativo, na data e no horário de vigência",
-            "Se a conta atinge o consumo mínimo exigido",
-            "Se ainda há quantidade disponível do cupom",
+            "Se o mesmo cliente fez dois pedidos de entrega na mesma conta, primeiro você escolhe o pedido e depois o entregador. Cada pedido sai com o seu entregador e o seu código.",
+            "O entregador usa o aplicativo do celular.",
           ],
-        },
-        {
-          tipo: "passos",
-          titulo: "Como cadastrar (Administrativo)",
-          itens: [
-            "Abra Gestão → Cupons.",
-            "Preencha código, tipo, valor, mínimo, quantidade, utilização (interno/externo/ambos), datas e horários.",
-            "Toque em Criar cupom — a mensagem de sucesso ou erro aparece na própria tela e o registro vai para o banco.",
-            "No PDV, digite o código e Aplicar. Após finalizar o pagamento, os dados do cupom são limpos da tela.",
-          ],
-        },
-        {
-          tipo: "aviso",
-          titulo: "A quantidade é conferida duas vezes",
-          texto: "Além da validação ao aplicar (e da pré-validação ao digitar), o sistema reconfere canal, horário e saldo no fechamento. Se algo falhar, o pagamento é bloqueado — remova o cupom ou ajuste e conclua.",
         },
       ],
     },
 
     {
-      id: "fechamento",
-      titulo: "Fechar a conta",
-      resumo: "Confirmação, comprovante e liberação da mesa.",
+      id: "pesagem",
+      titulo: "Comida por quilo",
+      resumo: "Pesagem por comanda e Pesar prato, com balança ligada ao caixa.",
       blocos: [
+        { tipo: "p", texto: "Para quem vende por quilo, a Pesagem por comanda (Ctrl+K → 09) é uma tela própria: o prato vai na balança, a comanda do cliente é lida e o peso entra na comanda. Um cliente atrás do outro, sem sair da tela." },
         {
           tipo: "passos",
-          titulo: "Fechamento",
+          titulo: "Pesagem por comanda",
           itens: [
-            "Com o total coberto, toque em Fechar conta (ou F5).",
-            "A confirmação mostra subtotal, taxa (ou taxa removida), acréscimo, desconto, cupom, cada forma recebida, o troco e os pontos que o cliente vai ganhar.",
-            "Se a loja emite nota, escolha Venda Balcão (sem nota agora; emita depois em Fiscal › Venda Balcão), NFC-e ou NF-e.",
-            "Confirme. O pagamento é gravado, o estoque é baixado e a mesa é liberada.",
-            "Na tela de sucesso: comprovante completo de pagamento (ou retirada/entrega no delivery) e, no salão, também o cupom simplificado do cliente.",
+            "Abra Pesagem por comanda, pelo botão da lista de pedidos ou por Ctrl+K → 09.",
+            "Leia ou digite o número da comanda do cliente.",
+            "Ponha o prato na balança. Com Lançar sozinho ligado, quando o peso estabiliza ele é lançado na comanda sozinho: peso líquido (menos a tara) × preço por quilo.",
+            "Se precisar, lance outros produtos (bebida, sobremesa) na mesma comanda, no quadro Outros produtos.",
+            "Toque em Lançar na comanda (Enter), ou em Receber agora (F9) para pagar. Limpar começa de novo.",
+            "Esc sai da tela.",
           ],
         },
         {
+          tipo: "p",
+          texto: "Pesar o prato (Ctrl+B), na tela da conta, faz o mesmo para uma conta que já está aberta. Se a loja tiver mais de um produto por peso, a tecla 1, 2, 3… escolhe qual.",
+        },
+        {
           tipo: "aviso",
-          titulo: "Não consigo fechar a conta",
-          texto: "O botão só habilita quando os recebimentos cobrem o total. Confira a linha Falta na base da coluna: se houver valor, registre o restante com OK.",
+          titulo: "“Balança desligada neste computador”",
+          texto: "A balança precisa estar ligada ao computador do caixa e configurada. Toque em Configurar balança e siga os passos. O programa QZ Tray precisa estar aberto no computador.",
         },
       ],
     },
 
     {
-      id: "rodape",
-      titulo: "Ações do rodapé",
-      resumo: "Transferir, separar, pré-conta, comprovante, cozinha, observações e histórico.",
+      id: "consulta-preco",
+      titulo: "Consultar preço (F3)",
+      resumo: "Preço, estoque e disponibilidade, sem mexer em nenhuma venda.",
+      blocos: [
+        { tipo: "p", texto: "F3 abre a consulta de preço. Procure por nome ou código. A consulta só lê: nunca inclui item em conta, então pode ser aberta mesmo sem conta selecionada e no meio de um atendimento." },
+      ],
+    },
+
+    {
+      id: "impressao",
+      titulo: "Impressão",
+      resumo: "Pré-conta, comprovante, cozinha e impressoras por setor.",
       blocos: [
         {
           tipo: "tabela",
           cabecalho: ["Ação", "Para que serve"],
           linhas: [
-            ["Transferir", "Move toda a conta para outra mesa. Mostra mesas disponíveis (verde) e ocupadas (laranja) e pede confirmação."],
-            ["Separar", "Leva itens escolhidos para outra mesa. Não permite separar todos (use Transferir). Confirma antes de mover."],
-            ["Pré-conta", "Imprime o modelo de pré-conta 80mm (sem valor fiscal), com divisão sugerida quando a mesa tem capacidade cadastrada."],
-            ["Comprovante", "Mesa: conferência em aberto (bloqueia alteração dos itens). Delivery/retirada: comprovante logístico com assinatura."],
-            ["Cozinha", "Imprime o pedido de produção 80mm — um cupom por setor, conforme produto e categoria."],
-            ["Observações", "Anotação interna da mesa, visível apenas para a equipe (também pode sair no cupom de produção)."],
-            ["Histórico", "Todos os pedidos daquela mesa no dia, inclusive os já pagos."],
+            ["Pré-conta (F10)", "Conferência para o cliente, sem valor fiscal. Imprime em 80mm."],
+            ["Comprovante (Ctrl+K → 31)", "Comprovante da conta, completo ou simplificado."],
+            ["Cupom da cozinha (Ctrl+K → 32)", "Reenvia a produção por setor."],
+            ["Reimprimir última NFC-e (Ctrl+K → 33)", "Segunda via do último cupom fiscal desta sessão."],
           ],
         },
-        { tipo: "p", texto: "A exclusão de um produto na conta pede confirmação e fica registrada na auditoria do sistema." },
-        { tipo: "p", texto: "Em telas menores, Pré-conta, Comprovante e Cozinha ficam à vista; Transferir, Separar, Observações e Histórico ficam em Mais." },
         {
           tipo: "passos",
           titulo: "Impressão automática por setor",
           itens: [
-            "Cadastre a impressora (driver local, IP ou compartilhamento) em Operação → Setor Impressoras e faça o teste.",
-            "Vincule a impressora na categoria (obrigatório) e, se precisar, no produto (opcional — produto tem prioridade).",
-            "Organize o painel da cozinha em Operação → Setores de Produção (produto → categoria).",
-            "Pedido no tablet, QR ou externo gera a fila por setor/impressora automaticamente.",
-            "Com Cozinha/Operação aberta, as comandas saem sozinhas — mesa e produtos em destaque para o garçom.",
+            "Cadastre a impressora em Operação → Setor Impressoras e faça o teste.",
+            "Vincule a impressora na categoria (obrigatório) e, se precisar, no produto (o produto tem prioridade).",
+            "Organize o painel da cozinha em Operação → Setores de Produtos.",
+            "Pedidos do PDV, do tablet, do QR ou externos geram a fila por setor automaticamente.",
             "Falhas e reimpressão ficam em Operação → Impressões Setores.",
-          ],
-        },
-        { tipo: "dica", titulo: "Impressora de cupom", texto: "Os layouts são feitos para impressora térmica de automação comercial (80mm, fonte monoespaçada). Libere pop-ups no navegador — a cozinha pode abrir várias janelas (uma por setor)." },
-      ],
-    },
-
-    {
-      id: "cupons-termicos",
-      titulo: "Cupons térmicos (80mm)",
-      resumo: "Os seis modelos de impressão do Pedido Prime e quando usar cada um.",
-      blocos: [
-        {
-          tipo: "p",
-          texto: "Todo cupom do PDV é documento não fiscal, com a marca Pedido Prime no topo, o nome da sua loja e, quando cadastrados, documento (CNPJ/CPF), telefone e endereço. A impressão usa 80mm — o padrão das impressoras de automação comercial.",
-        },
-        { tipo: "ilustracao", nome: "cuponsTermicos" },
-        {
-          tipo: "tabela",
-          cabecalho: ["Modelo", "Quando sai", "O que destaca"],
-          linhas: [
-            ["1. Cupom simplificado do cliente", "Após fechar a conta → Cupom simplificado", "Itens, subtotal, desconto, total e forma de pagamento — versão curta para o cliente."],
-            ["2. Comprovante completo de pagamento", "Após fechar a conta → Comprovante completo", "Mesa, comanda, horários, operador, unitário, taxas, split de pagamentos, troco e bloco de controle interno (PDV, caixa, ID)."],
-            ["3. Pedido para produção (cozinha)", "Rodapé → Cozinha (e também na Central Operacional)", "Um cupom por setor. Nome do item em destaque, modificadores (+/−), observação e prioridade."],
-            ["4. Conferência de mesa / comanda", "Rodapé → Comprovante (mesa em aberto)", "Linha do tempo com hora de cada item, total estimado e aviso de conta em aberto."],
-            ["5. Pré-conta", "Rodapé → Pré-conta (ou F4)", "Totais, divisão sugerida por pessoa (capacidade da mesa) e formas aceitas."],
-            ["6. Entrega / retirada", "Comprovante em pedido externo; ou após pagamento delivery", "Código, horários, volumes, conferido/entregue por, status e campos de assinatura."],
-          ],
-        },
-        {
-          tipo: "aviso",
-          titulo: "Setores e impressoras",
-          texto: "Setor (cozinha): produto → categoria. Impressora (driver): produto → categoria. Cadastre impressoras em Setor Impressoras; lanche, bebida e sobremesa em setores/impressoras diferentes geram comandas separadas.",
-        },
-        {
-          tipo: "passos",
-          titulo: "Fluxo recomendado no salão",
-          itens: [
-            "Lance os produtos na conta.",
-            "Toque em Cozinha para disparar a produção (um cupom por setor).",
-            "Quando o cliente pedir a conta, imprima a Pré-conta (F4).",
-            "Se precisar travar a conta, use Comprovante (conferência).",
-            "Ao receber, feche a conta e imprima o comprovante completo ou o cupom simplificado.",
           ],
         },
         {
           tipo: "dica",
-          titulo: "Delivery e retirada",
-          texto: "No canal Delivery, o botão Comprovante já usa o modelo logístico (com assinatura). Depois do pagamento, o botão principal da tela de sucesso imprime esse mesmo modelo.",
+          titulo: "Impressora de cupom",
+          texto: "Os layouts são para impressora térmica de 80mm. Libere os pop-ups do navegador: a cozinha pode abrir mais de uma janela, uma por setor.",
+        },
+      ],
+    },
+
+    {
+      id: "cancelamentos",
+      titulo: "Cancelar conta, item e nota",
+      resumo: "O que pede o PIN do supervisor.",
+      blocos: [
+        {
+          tipo: "passos",
+          titulo: "Cancelar uma conta",
+          itens: [
+            "Na conta, toque em Cancelar conta.",
+            "Escolha o motivo: Desistência do cliente, Erro no lançamento, Comanda aberta por engano, Teste ou Outro.",
+            "Toque em Continuar — PIN do supervisor e peça para o supervisor digitar o PIN.",
+            "Todos os itens saem da venda e o cancelamento fica registrado.",
+          ],
+        },
+        {
+          tipo: "lista",
+          itens: [
+            "Cancelar item (Del): pede a senha do supervisor.",
+            "Cancelar NFC-e (Ctrl+K → 41): só notas dentro do prazo legal (até 30 minutos). Pede o PIN do supervisor.",
+            "Notas emitidas, XMLs fiscais e cancelamento de NF-e (40, 42 e 43) são só para o administrador.",
+          ],
+        },
+        {
+          tipo: "aviso",
+          titulo: "O PIN é do supervisor",
+          texto: "Quem opera o caixa não deve conhecer o PIN. O supervisor digita na hora.",
         },
       ],
     },
 
     {
       id: "funcoes",
-      titulo: "Funções e códigos (tecla *)",
-      resumo: "Todas as funções do PDV em uma lista, com código de 2 dígitos.",
+      titulo: "Funções e códigos (Ctrl+K)",
+      resumo: "Tudo o que o PDV faz, numa lista com código de 2 dígitos.",
       blocos: [
-        { tipo: "p", texto: "Aperte * (ou F12, ou Ctrl+K, ou o botão Mais funções) para abrir a lista. Digite o código completo e a função abre sozinha; ou digite parte do nome; ou use as setas e Enter. Funções que dependem de uma conta aparecem esmaecidas até você escolher uma conta." },
+        { tipo: "p", texto: "Aperte Ctrl+K (ou *) para abrir a lista de funções. Digite o código completo e a função abre sozinha; ou digite parte do nome; ou use as setas e Enter. Funções que dependem de uma conta aparecem esmaecidas até você escolher uma conta." },
         {
           tipo: "tabela",
           cabecalho: ["Código", "Função"],
           linhas: [
-            ["01–06", "Conta: incluir produto, buscar, transferir, separar, observações, histórico"],
-            ["10–16", "Pagamento: dividir (10), desconto (11), acréscimo (12), cupom (14), pontos (15), registrar valor parcial (16)"],
-            ["20–22", "Cliente e nota: identificar cliente, CPF/CNPJ na nota, NF-e para empresa"],
-            ["30–33", "Impressão: pré-conta, comprovante, cupom da cozinha, reimprimir última NFC-e"],
-            ["40–42", "Fiscal: notas emitidas, cancelar NFC-e (até 30 min), XMLs fiscais"],
-            ["50–52", "Caixa: fechar conta, resumo do turno, voltar às mesas"],
-            ["90–91", "Ajuda: central de ajuda e lista de atalhos"],
+            ["01–09", "Conta: incluir produto (01), buscar (02), transferir (03), separar (04), observações (05), histórico (06), nova comanda (07), juntar mesas (08), pesagem por comanda (09)"],
+            ["10–16", "Pagamento: dividir (10), desconto (11), acréscimo (12), taxa de serviço (13), cupom (14), pontos (15), valor parcial (16)"],
+            ["20–22", "Cliente e nota: identificar cliente (20), CPF/CNPJ na nota (21), NF-e para empresa (22)"],
+            ["30–33", "Impressão: pré-conta (30), comprovante (31), cupom da cozinha (32), reimprimir NFC-e (33)"],
+            ["40–43", "Fiscal: notas emitidas (40), cancelar NFC-e (41), XMLs fiscais (42), cancelar NF-e (43)"],
+            ["50–52", "Caixa: fechar conta (50), resumo do turno (51), voltar às mesas (52)"],
+            ["90–91", "Ajuda: central de ajuda (90) e lista de atalhos (91)"],
           ],
         },
       ],
@@ -614,15 +531,37 @@ export function secoesDocumentacao(ctx = {}) {
           tipo: "tabela",
           cabecalho: ["Tecla", "Ação"],
           linhas: [
-            ["* (asterisco), F12 ou Ctrl+K", "Abrir a lista de funções: digite o código (ex.: 11) ou o nome e aperte Enter"],
-            ["F1", "Abrir / fechar a Central de Ajuda"],
-            ["F2", "Ir para a busca"],
-            ["F3", "Voltar para o canal Mesa"],
-            ["F4", "Imprimir a pré-conta"],
-            ["F5", "Avançar para o próximo passo / fechar a conta"],
-            ["F6", "Registrar o valor digitado (mesmo que OK)"],
-            ["Esc", "Fechar o modal ou a ajuda aberta"],
+            ["F1", "Atalhos e ajuda"],
+            ["F2", "Localizar pedido (foca a busca)"],
+            ["F3", "Consultar preço"],
+            ["F4", "Nova venda"],
+            ["F5 / F6 / F7", "Desconto / Acréscimo / Cupom"],
+            ["F8", "Dividir conta"],
+            ["F9", "Pagar (receber pagamento)"],
+            ["F10", "Pré-conta"],
+            ["F11", "Sangria / suprimento (caixa aberto)"],
+            ["F12", "Abrir ou fechar o caixa"],
+            ["Esc", "Voltar, ou fechar a janela aberta"],
+            ["Del", "Cancelar item (com senha)"],
+            ["Ctrl+K ou *", "Lista de funções"],
+            ["Ctrl+B", "Pesar o prato"],
+            ["Ctrl+T", "Liga ou desliga a taxa de serviço"],
+            ["Ctrl+O", "Observação da conta"],
+            ["Ctrl+X", "Transferir itens entre mesas/comandas"],
+            ["Ctrl+J", "Juntar mesas"],
+            ["Ctrl+G / Ctrl+E", "Abrir gaveta / estornar pagamento (supervisor)"],
+            ["Alt+A / M / C / D", "Filtro: Todos / Mesas / Comandas / Delivery"],
+            ["Alt+L", "Localizar cliente (foca a busca)"],
           ],
+        },
+        {
+          tipo: "dica",
+          titulo: "Na Nova venda",
+          texto: "Ctrl+M foca a comanda do cliente, Ctrl+K foca o cliente e Ctrl+S envia à cozinha.",
+        },
+        {
+          tipo: "p",
+          texto: "Os atalhos do caixa podem ser personalizados em Administrativo → Configurações → Financeiro (Atalhos do Caixa).",
         },
       ],
     },
@@ -636,25 +575,23 @@ export function secoesDocumentacao(ctx = {}) {
           tipo: "tabela",
           cabecalho: ["Situação", "O que fazer"],
           linhas: [
-            ["Mesa de 4 amigos que vão rachar igual", "Dividir → Por pessoa → 4 pessoas, 1 cota por vez. Receba cada cota na forma que a pessoa escolher."],
-            ["Um paga a bebida, o outro paga o resto", "Dividir → Por produto → marque a bebida (Todo) e receba; depois marque os demais itens."],
-            ["Refrigerante de 1L compartilhado por 3", "Dividir → Por produto → divida o item por 3 e some os pratos individuais de cada um."],
-            ["Cliente paga metade agora e metade depois", "Dividir → Percentual → 50%, receba, e o painel segue cobrando o restante."],
-            ["Cliente pagou com dois cartões", "Selecione a forma, digite o primeiro valor, OK; selecione a mesma forma de novo e receba o segundo."],
-            ["Cliente quer usar pontos", "Identifique pelo telefone, selecione Pontos e toque em Valor total — o sistema limita ao saldo."],
-            ["Cliente novo quer começar a pontuar", "Identificar → telefone e nome → Cadastrar cliente. A compra já pontua."],
-            ["Cliente pediu para tirar a taxa de serviço", "No pagamento, toque em Remover na linha da taxa. O total recalcula na hora."],
-            ["Cortesia ou desconto combinado no caixa", "Use o campo Desconto no pagamento (valor em reais). Pode combinar com cupom."],
-            ["Cliente pediu mais um item depois do comprovante", "Incluir produto → informe a comanda do cliente → escolha o produto. A nova venda fica vinculada à comanda."],
-            ["Cliente quer pontuar ao incluir produto", "Ao escolher o produto, confirme Sim, identificar e complete o telefone."],
-            ["Cupom recusado", "Leia a legenda sob o campo (inválido, fora do prazo, esgotado, mínimo) e o toast de erro."],
-            ["Criei o cupom e nada aconteceu", "A mensagem agora aparece na própria tela de Cupons. Se o banco ainda não tiver a migration 075, o erro orienta a rodá-la."],
-            ["Conta paga mas a mesa continua ocupada", "Não acontece: a liberação é automática. Se a mesa continua laranja, existe outro pedido em aberto nela — confira pelo Histórico."],
-            ["Errou o valor de uma parcela", "Remova a parcela pelo × na lista de Recebimentos e registre de novo."],
-            ["Não lembra como usar uma função", "Toque no ? do topo ou pressione F1. Busque o tópico ou gere o PDF."],
-            ["Precisa mandar o pedido para a cozinha e o bar", "Rodapé → Cozinha: sai um cupom 80mm por setor (produto vinculado ao setor)."],
-            ["Cliente pediu a conta para conferir", "Pré-conta (F4). Depois, se for travar a conta, use Comprovante."],
-            ["Impressora não abriu a janela", "Libere pop-ups do navegador para pedidoprime.com.br — a cozinha pode abrir mais de uma janela."],
+            ["Achar a comanda 2 rápido", "Digite 2 na busca (F2). Aparece a comanda HAM-000002, e também a mesa 02 e o Pedido Nº 2, se existirem."],
+            ["O cliente trocou de mesa", "Na conta, Transferir (Ctrl+X) e escolha a mesa nova."],
+            ["Duas mesas pagam juntas", "Abra uma delas, Juntar mesas (Ctrl+J) e marque a outra."],
+            ["Mesa não aparece na junção", "Ela tem pagamento parcial lançado. Receba ou estorne antes de juntar."],
+            ["Quatro amigos vão dividir igual", "Dividir conta (F8) → Partes iguais → 4 pessoas. Receba cada parte na forma que a pessoa escolher."],
+            ["Cada um paga o que consumiu", "Dividir conta → Por itens."],
+            ["Porção dividida entre três", "Dividir conta → Item compartilhado."],
+            ["Cliente pagou com dois cartões", "Lance o primeiro valor, depois a mesma forma de novo com o segundo."],
+            ["Errou o valor de um pagamento", "Remova o pagamento na lista de lançados e lance de novo."],
+            ["Cliente pediu para tirar a taxa", "Desligue a Taxa de serviço (Ctrl+T) na conta. O total recalcula na hora."],
+            ["Cortesia ou desconto combinado", "Desconto (F5), valor em reais. Pode combinar com cupom."],
+            ["Cupom recusado", "Leia a mensagem do cupom (inválido, fora do prazo, esgotado, mínimo)."],
+            ["Comanda não cadastrada", "Confira o cartão. Se for nova, cadastre em Administrativo → Comandas."],
+            ["Quero só ver um preço", "F3 (Consultar preço). Não mexe em nenhuma conta."],
+            ["Preciso mandar de novo para a cozinha", "Ctrl+K → 32 (Cupom da cozinha)."],
+            ["Impressora não abriu a janela", "Libere os pop-ups do navegador para pedidoprime.com.br."],
+            ["Não lembro como se faz", "Aperte F1 e busque o tópico, ou gere o PDF no botão PDF."],
           ],
         },
       ],
@@ -669,28 +606,27 @@ export function secoesDocumentacao(ctx = {}) {
           tipo: "lista",
           titulo: "Abertura",
           itens: [
-            "Confira o resumo do turno: mesas disponíveis e contas que ficaram abertas do turno anterior.",
-            "Verifique se as formas de pagamento estão todas ativas.",
-            "Abra a ajuda (F1) se houver operador novo no turno — o PDF pode ser impresso para consulta.",
+            "Abra o caixa (F12).",
+            "Veja na lista se sobrou conta aberta do turno anterior.",
+            "Confira se a balança e a impressora estão ligadas, se a loja usa.",
           ],
         },
         {
           tipo: "lista",
           titulo: "Durante o serviço",
           itens: [
-            "Priorize as mesas amarelas — o cliente já pediu a conta.",
-            "Ofereça a identificação do cliente antes de receber: é o que garante os pontos dele.",
-            "Confira a linha Falta antes de confirmar o fechamento.",
-            "Se emitir comprovante e o cliente pedir mais itens, peça a comanda e use Incluir produto.",
+            "Identifique o cliente antes de receber: é o que garante os pontos dele.",
+            "Confira o Valor que falta antes de fechar a conta.",
+            "Sangria de dinheiro do caixa em F11.",
           ],
         },
         {
           tipo: "lista",
           titulo: "Encerramento",
           itens: [
-            "Nenhuma mesa deve ficar laranja sem consumo real.",
-            "Confira faturamento e ticket médio no resumo do turno.",
-            "Imprima os comprovantes de pagamento pendentes (completo ou simplificado) antes de fechar o caixa.",
+            "Nenhuma mesa deve ficar aberta sem consumo real.",
+            "Imprima os comprovantes pendentes.",
+            "Feche o caixa (F12) e confira o resumo do turno.",
           ],
         },
       ],
