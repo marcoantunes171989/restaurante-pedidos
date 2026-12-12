@@ -1,6 +1,6 @@
 // ════════════════════════════════════════════════════════════
 //  Atalhos de teclado FIXOS do caixa — remapeáveis pela tela "Atalhos do
-//  Caixa" (Configurações → Financeiro). Guardado por aparelho/loja (mesmo
+//  Caixa" (Configurações → Atalhos do caixa). Guardado por aparelho/loja (mesmo
 //  padrão de lerConfigPdv em pdvConfigEstabelecimento.js e lerAtalhoFuncoes
 //  em pdvFuncoes.js) — preferência de quem usa o caixa, não dado da venda,
 //  então localStorage, não uma tabela nova.

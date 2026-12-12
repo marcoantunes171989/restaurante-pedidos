@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Confere que a tecla PRESSIONADA respeita o remapeamento feito na tela "Atalhos do
-// Caixa" (Configurações → Financeiro) — ver src/lib/pdvAtalhosLayout.js. O caixa
+// Caixa" (Configurações → Atalhos do caixa) — ver src/lib/pdvAtalhosLayout.js. O caixa
 // continua decidindo tudo pela tecla PADRÃO de cada ação; só a tecla física que o
 // dispara muda.
 import { act } from "react";

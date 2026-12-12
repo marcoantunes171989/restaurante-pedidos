@@ -561,7 +561,7 @@ export function secoesDocumentacao(ctx = {}) {
         },
         {
           tipo: "p",
-          texto: "Os atalhos do caixa podem ser personalizados em Administrativo → Configurações → Financeiro (Atalhos do Caixa).",
+          texto: "Os atalhos do caixa podem ser personalizados em Administrativo → Configurações → Atalhos do caixa.",
         },
       ],
     },

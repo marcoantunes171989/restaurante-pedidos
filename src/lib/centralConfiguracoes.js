@@ -15,6 +15,15 @@ export const ABAS_CONFIGURACOES = Object.freeze([
   { id: "fiscal", rotulo: "Cadastros fiscais", ajuda: "NCM, CFOP, ICMS e outros (uso do contador)." },
 ]);
 
+// Os atalhos do caixa não são uma tela à parte (mesmo endereço e mesma permissão de "config"):
+// entram na barra como uma segunda aba de Configurações, logo depois de "Geral".
+export const ABA_ATALHOS = Object.freeze({ id: "config:atalhos", rotulo: "Atalhos do caixa", ajuda: "Teclas de atalho usadas no caixa." });
+
+/** Acrescenta a aba dos atalhos para quem tem a tela Configurações. */
+export function comAbaAtalhos(abas = []) {
+  return abas.flatMap((a) => (a.id === "config" ? [a, ABA_ATALHOS] : [a]));
+}
+
 const IDS = new Set(ABAS_CONFIGURACOES.map((a) => a.id));
 
 /** A tela faz parte da Central de Configurações? */

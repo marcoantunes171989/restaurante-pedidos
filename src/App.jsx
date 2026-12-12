@@ -11,7 +11,7 @@ import AbasConfiguracoes from "./components/admin/AbasConfiguracoes.jsx";
 import ListaProdutos from "./components/admin/produtos/ListaProdutos.jsx";
 import InputAoSair from "./components/admin/produtos/InputAoSair.jsx";
 import { useJanelaNoCelular } from "./lib/useJanelaNoCelular.js";
-import { abasDisponiveis, ehTelaDeConfiguracao, menuComConfiguracoesAgrupadas } from "./lib/centralConfiguracoes.js";
+import { ABA_ATALHOS, abasDisponiveis, comAbaAtalhos, ehTelaDeConfiguracao, menuComConfiguracoesAgrupadas } from "./lib/centralConfiguracoes.js";
 import { ehAdministrador } from "./lib/telasExternasFiscais.js";
 import {
   fetchProdutos,  inserirProduto,  atualizarProduto,  atualizarDisponibilidadeDiasProduto,  escutarProdutos,  atualizarProdutosFiscalLote,
@@ -9984,6 +9984,9 @@ function AdminView({ onAbrirTelaExterna = () => {}, fiscalVendaPdv = null, curre
   // Painel Fiscal → abre a Configuração Fiscal já na aba certa; some ao sair da tela (menu volta ao padrão).
   const [fiscalAba, setFiscalAba] = useState(null);
   useEffect(() => { if (adminSection !== "config-fiscal") setFiscalAba(null); }, [adminSection]);
+  // Configurações: a aba "Atalhos do caixa" fica na mesma tela de "Geral"; sair dela volta ao padrão.
+  const [abaAtalhos, setAbaAtalhos] = useState(false);
+  if (abaAtalhos && adminSection !== "config") setAbaAtalhos(false);
   // Atalho do assistente "Ativar nota fiscal": o que a tela de destino deve destacar ao abrir.
   const [fiscalFoco, setFiscalFoco] = useState(null);
   useEffect(() => { if (!["emissao-fiscal", "dados-fiscais-empresa"].includes(adminSection)) setFiscalFoco(null); }, [adminSection]);
@@ -10107,8 +10110,9 @@ function AdminView({ onAbrirTelaExterna = () => {}, fiscalVendaPdv = null, curre
             <ModuloBloqueado slug={ativo} />
           ) : (<SecaoErrorBoundary key={ativo}><React.Suspense fallback={<Carregando rotulo="Abrindo a tela…" />}>
           {ehTelaDeConfiguracao(ativo) && (
-            <AbasConfiguracoes abas={abasDisponiveis(itensValidos)} ativa={ativo} onAbrir={setAdminSection}
-              bloqueada={(id) => !canAccessModule(id, { assinatura: assinaturaAtual, plano: planoAtual, planoModulos, isSuperAdmin })} />
+            <AbasConfiguracoes abas={comAbaAtalhos(abasDisponiveis(itensValidos))} ativa={ativo === "config" && abaAtalhos ? ABA_ATALHOS.id : ativo}
+              onAbrir={(id) => { setAbaAtalhos(id === ABA_ATALHOS.id); setAdminSection(id === ABA_ATALHOS.id ? "config" : id); }}
+              bloqueada={(id) => !canAccessModule(id === ABA_ATALHOS.id ? "config" : id, { assinatura: assinaturaAtual, plano: planoAtual, planoModulos, isSuperAdmin })} />
           )}
           {ativo === "dashboard"  && (precisaEmpresa ? avisoEmpresa : (
             <DashboardGerencial
@@ -10276,7 +10280,7 @@ function AdminView({ onAbrirTelaExterna = () => {}, fiscalVendaPdv = null, curre
           {ativo === "comandas"   && (precisaEmpresa ? avisoEmpresa : <GeradorComandas prefixoLoja={lojaInfo?.prefixo || "CMD"} empresa={lojaInfo?.nome || "Restaurante"} onGerar={registrarComandas} comandasRegistradas={comandasRegistradas} orders={orders} onExcluirComanda={excluirComandaFn} onRenomearComanda={renomearComandaFn} onToggleComanda={toggleComandaFn} lojaId={lojaInfo?.id} logoSalvo={lojaInfo?.logoUrl || ""} onSalvarLogo={(url) => salvarLogoEmpresa(lojaInfo?.id, url)} onIrCardapioExterno={() => setAdminSection("cardapioext")} />)}
           {ativo === "pagamento"  && (precisaEmpresa ? avisoEmpresa : <PagamentoAdmin formasPagamento={formasPagamento} addFormaPagamento={addFormaPagamento} toggleFormaPagamento={toggleFormaPagamento} removerFormaPagamento={removerFormaPagamento} editarFormaPagamento={editarFormaPagamento} />)}
           {ativo === "fiscal-caixa" && (precisaEmpresa ? avisoEmpresa : <FiscalCaixaAdmin lojaInfo={lojaInfo} isSuperAdmin={isSuperAdmin} lojas={lojas} />)}
-          {ativo === "config"     && <ConfiguracoesAdmin lojaInfo={lojaInfo} currentUser={currentUser} supabase={supabase} />}
+          {ativo === "config"     && <ConfiguracoesAdmin atalhos={abaAtalhos} lojaInfo={lojaInfo} currentUser={currentUser} supabase={supabase} />}
           {ativo === "plano"      && <MeuPlanoAdmin planoAtual={planoAtual} assinaturaAtual={assinaturaAtual} planos={planos} planoModulos={planoModulos} lojaInfo={lojaInfo} isSuperAdmin={isSuperAdmin} lojaAtual={lojaInfo?.id} definirAssinatura={definirAssinatura} assinaturas={assinaturas} lojas={lojas} />}
           {ativo === "promocoes"  && (precisaEmpresa ? avisoEmpresa : <PromocoesAdmin promocoes={promocoes} produtos={products} categoriasDb={categoriasDb} addPromocao={addPromocao} editarPromocao={editarPromocao} togglePromocao={togglePromocao} removerPromocao={removerPromocao} />)}
           {ativo === "cupons"     && (precisaEmpresa ? avisoEmpresa : <CuponsAdmin cupons={cupons} cuponsErro={cuponsErro} addCupom={addCupom} editarCupom={editarCupom} toggleCupom={toggleCupom} removerCupom={removerCupom} />)}

@@ -277,40 +277,27 @@ function TaxaServicoLocal({ lojaId }) {
   );
 }
 
-const ABAS_CONFIG = [["geral", "Geral"], ["financeiro", "Financeiro"]];
-
-export default function ConfiguracoesAdmin({ lojaInfo, currentUser = null, supabase = null }) {
-  const [abaConfig, setAbaConfig] = useState("geral");
+// A aba "Atalhos do caixa" vem da barra da Central de Configurações (ver centralConfiguracoes.js).
+export default function ConfiguracoesAdmin({ lojaInfo, currentUser = null, supabase = null, atalhos = false }) {
+  if (atalhos) {
+    return (
+      <main>
+        <Suspense fallback={<p className="py-6 text-center text-sm text-[var(--pp-text-muted)]">Carregando…</p>}>
+          <AtalhosCaixaAdmin lojaInfo={lojaInfo} />
+        </Suspense>
+      </main>
+    );
+  }
   return (
     <main className="space-y-3">
       <PageHeader
         icone={<IconConfig />}
         titulo="Configurações"
-        descricao="Parâmetros do caixa da empresa: taxa de serviço, limites de desconto/acréscimo e atalhos do caixa."
+        descricao="Parâmetros do caixa da empresa: taxa de serviço e limites de desconto e acréscimo."
       />
-
-      <div role="tablist" aria-label="Seções das configurações" className="inline-flex rounded-xl border border-[var(--pp-border)] bg-[#F7F9FA] p-1">
-        {ABAS_CONFIG.map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={abaConfig === id} onClick={() => setAbaConfig(id)}
-            className={`rounded-lg px-5 py-2 text-[13px] font-semibold transition ${abaConfig === id ? "bg-[#012E46] text-white" : "text-[#667085] hover:text-[#012E46]"}`}>
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {abaConfig === "financeiro" && (
-        <Suspense fallback={<p className="py-6 text-center text-sm text-[var(--pp-text-muted)]">Carregando…</p>}>
-          <AtalhosCaixaAdmin lojaInfo={lojaInfo} />
-        </Suspense>
-      )}
-
-      {abaConfig === "geral" && (
-        <div className="space-y-3">
-          <ParametrosCaixa key={lojaInfo?.id ?? "sem-loja"} supabase={supabase} lojaId={lojaInfo?.id ?? null}
-            semBanco={<TaxaServicoLocal lojaId={lojaInfo?.id} />} />
-          {ehAdministrador(currentUser) && <ImpressaoQzTray />}
-        </div>
-      )}
+      <ParametrosCaixa key={lojaInfo?.id ?? "sem-loja"} supabase={supabase} lojaId={lojaInfo?.id ?? null}
+        semBanco={<TaxaServicoLocal lojaId={lojaInfo?.id} />} />
+      {ehAdministrador(currentUser) && <ImpressaoQzTray />}
     </main>
   );
 }

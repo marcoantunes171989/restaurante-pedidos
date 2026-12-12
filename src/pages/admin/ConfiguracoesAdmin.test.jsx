@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Página do administrativo "Configurações": abas Geral/Financeiro, parâmetros do caixa e passo a passo do QZ Tray.
+// Página do administrativo "Configurações": parâmetros do caixa e passo a passo do QZ Tray.
 // Os parâmetros do caixa (banco) e os atalhos têm testes próprios; aqui eles são trocados por marcadores.
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -26,24 +26,20 @@ const montar = async (props = {}) => {
 beforeEach(() => localStorage.clear());
 afterEach(() => { act(() => root?.unmount()); el?.remove(); root = el = null; document.body.innerHTML = ""; });
 
-const aba = (texto) => [...document.querySelectorAll('[role="tab"]')].find((b) => b.textContent.trim() === texto);
 const clicar = async (b) => act(async () => { b.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
 
 describe("ConfiguracoesAdmin — Configurações (admin)", () => {
-  it("abre na aba Geral com os parâmetros do caixa da empresa", async () => {
+  it("Geral mostra os parâmetros do caixa da empresa, sem os atalhos", async () => {
     await montar();
     expect(document.body.textContent).toContain("Configurações");
-    expect(aba("Geral").getAttribute("aria-selected")).toBe("true");
-    expect(aba("Financeiro").getAttribute("aria-selected")).toBe("false");
     expect(document.querySelector('[data-testid="parametros-caixa"]').dataset.loja).toBe("9");
     expect(document.querySelector('[data-testid="atalhos-caixa"]')).toBeNull();
+    expect(document.querySelector('[role="tablist"]')).toBeNull();
   });
 
-  it("a aba Financeiro mostra os atalhos do caixa e esconde o resto", async () => {
-    await montar();
-    await clicar(aba("Financeiro"));
+  it("com atalhos, mostra só os atalhos do caixa", async () => {
+    await montar({ atalhos: true });
     await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
-    expect(aba("Financeiro").getAttribute("aria-selected")).toBe("true");
     expect(document.querySelector('[data-testid="atalhos-caixa"]').textContent).toContain("Burger Station");
     expect(document.querySelector('[data-testid="parametros-caixa"]')).toBeNull();
     expect(document.querySelector('[data-testid="qz-tray"]')).toBeNull();
