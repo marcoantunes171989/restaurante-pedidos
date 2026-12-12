@@ -57,19 +57,19 @@ async function lerComanda(valor) {
 describe("Pesagem por comanda", () => {
   it("comanda PRIMEIRO: lê o cartão, o prato parado entra e vai sozinho para a comanda; tela pronta para o próximo", async () => {
     const { onLancarNaComanda } = await montar();
-    await lerComanda("990001");
-    expect(q("pesagem-aviso").textContent).toMatch(/HAM-990001: aguardando o prato/);
+    await lerComanda("101");
+    expect(q("pesagem-aviso").textContent).toMatch(/HAM-000101: aguardando o prato/);
     definirPesoSimulado(0.942);
     expect(await ate(() => qs("pesagem-linha-prato").length === 1)).toBe(true);
     expect(q("pesagem-contagem")).toBeTruthy();
     expect(await ate(() => onLancarNaComanda.mock.calls.length === 1, 7000)).toBe(true);
     const venda = onLancarNaComanda.mock.calls[0][0];
-    expect(venda.command).toBe("HAM-990001");
+    expect(venda.command).toBe("HAM-000101");
     expect(venda.items).toEqual([expect.objectContaining({ name: "Refeição por kg", unidade: "kg", quantity: 0.642 })]);
     await esperar(50);
     expect(q("pesagem-comanda").value).toBe("");
     expect(qs("pesagem-linha-prato")).toHaveLength(0);
-    expect(q("pesagem-historico").textContent).toContain("HAM-990001");
+    expect(q("pesagem-historico").textContent).toContain("HAM-000101");
   });
 
   it("prato PRIMEIRO: registra o prato, pede a comanda e lança quando o cartão é lido", async () => {
@@ -78,15 +78,15 @@ describe("Pesagem por comanda", () => {
     expect(await ate(() => qs("pesagem-linha-prato").length === 1)).toBe(true);
     expect(q("pesagem-aviso").textContent).toMatch(/leia a comanda/);
     expect(document.activeElement).toBe(q("pesagem-comanda"));
-    await lerComanda("HAM-123456");
+    await lerComanda("HAM-000303");
     expect(q("pesagem-contagem")).toBeTruthy();
     await act(async () => { q("pesagem-lancar").click(); }); // "Enter agora"
-    expect(onLancarNaComanda).toHaveBeenCalledWith({ command: "HAM-123456", items: [expect.objectContaining({ unidade: "kg" })] });
+    expect(onLancarNaComanda).toHaveBeenCalledWith({ command: "HAM-000303", items: [expect.objectContaining({ unidade: "kg" })] });
   });
 
   it("bebida no meio: tocar num produto pausa o lançamento; Enter lança prato + bebida na mesma comanda", async () => {
     const { onLancarNaComanda } = await montar();
-    await lerComanda("HAM-990001");
+    await lerComanda("HAM-000101");
     definirPesoSimulado(0.942);
     expect(await ate(() => !!q("pesagem-contagem"))).toBe(true);
     const bebida = [...el.querySelectorAll("button")].find((b) => b.textContent.includes("Refri lata"));
@@ -139,7 +139,7 @@ describe("Pesagem por comanda", () => {
     const { onFechar } = await montar();
     const caixaPorTras = vi.fn();
     window.addEventListener("keydown", caixaPorTras);
-    await digitar(q("pesagem-comanda"), "HAM-990001");
+    await digitar(q("pesagem-comanda"), "HAM-000101");
     await tecla("Escape");
     expect(q("pesagem-comanda").value).toBe("");
     expect(onFechar).not.toHaveBeenCalled();
@@ -150,8 +150,8 @@ describe("Pesagem por comanda", () => {
   });
 
   it("comanda com conta aberta mostra o total que já existe", async () => {
-    await montar({ contaDaComanda: (c) => (c === "HAM-990001" ? { titulo: "Balcão", total: 64.13, mesmaConta: true } : null) });
-    await digitar(q("pesagem-comanda"), "990001");
+    await montar({ contaDaComanda: (c) => (c === "HAM-000101" ? { titulo: "Balcão", total: 64.13, mesmaConta: true } : null) });
+    await digitar(q("pesagem-comanda"), "101");
     expect(q("pesagem-comanda-vinculo").textContent).toMatch(/Conta aberta: R\$\s*64,13/);
   });
 });

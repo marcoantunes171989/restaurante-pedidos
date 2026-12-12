@@ -63,14 +63,14 @@ try {
     ok(await p.evaluate(() => document.activeElement?.dataset?.testid === "pesagem-comanda"), "abre com o foco na comanda (leitor do cartão)");
 
     // 1) Comanda primeiro → prato → lança sozinho.
-    await p.fill("[data-testid=pesagem-comanda]", "990001");
+    await p.fill("[data-testid=pesagem-comanda]", "101");
     await p.press("[data-testid=pesagem-comanda]", "Enter");
     await colocar(p, "0,942");
     await p.waitForSelector("[data-testid=pesagem-contagem]", { timeout: 8000 });
     await print(p, `${t.nome}-1-contagem`);
     await p.waitForFunction(() => window.__lancamentos.length === 1, null, { timeout: 8000 });
     let l = await lanc(p);
-    ok(l[0].command === "HAM-990001" && l[0].items[0].unidade === "kg" && Math.abs(l[0].items[0].quantity - 0.642) < 1e-9, "comanda primeiro: lançou 0,642 kg na HAM-990001 sozinho");
+    ok(l[0].command === "HAM-000101" && l[0].items[0].unidade === "kg" && Math.abs(l[0].items[0].quantity - 0.642) < 1e-9, "comanda primeiro: lançou 0,642 kg na HAM-000101 sozinho");
     ok((await p.inputValue("[data-testid=pesagem-comanda]")) === "", "tela limpa para o próximo cliente");
     await tirar(p);
     await p.waitForTimeout(800);
@@ -80,7 +80,7 @@ try {
     await p.waitForSelector("[data-testid=pesagem-linha-prato]", { timeout: 8000 });
     ok(await p.evaluate(() => document.activeElement?.dataset?.testid === "pesagem-comanda"), "prato primeiro: foco vai para a comanda");
     await print(p, `${t.nome}-2-prato-sem-comanda`);
-    await p.fill("[data-testid=pesagem-comanda]", "HAM-123456");
+    await p.fill("[data-testid=pesagem-comanda]", "HAM-000303");
     await p.press("[data-testid=pesagem-comanda]", "Enter");
     await p.waitForSelector("[data-testid=pesagem-contagem]");
     await p.click("[data-testid=pesagem-produto-7]");
@@ -90,7 +90,7 @@ try {
     await p.click("[data-testid=pesagem-lancar]");
     await p.waitForFunction(() => window.__lancamentos.length === 2, null, { timeout: 5000 });
     l = await lanc(p);
-    ok(l[1].command === "HAM-123456" && l[1].items.length === 2 && l[1].items[1].name === "Refri lata", "prato + bebida na mesma comanda");
+    ok(l[1].command === "HAM-000303" && l[1].items.length === 2 && l[1].items[1].name === "Refri lata", "prato + bebida na mesma comanda");
     await tirar(p);
     await p.waitForTimeout(800);
 

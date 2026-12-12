@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { ListPlus } from "lucide-react";
 import { rotuloNumeroPedidoDia, rotuloMesa } from "../lib/numeroPedido";
 import CadastroComandasManual from "./CadastroComandasManual";
+import { MAX_NUMERO_COMANDA, chaveComanda, extrairCodigoComanda, numeroDaComanda } from "../lib/comandaCadastro";
 import QRCode from "qrcode";
 import { uploadImagemProduto, validarImagemProduto } from "../lib/supabase";
 import {
@@ -151,6 +152,8 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
   const [prefixo, setPrefixo]         = useState(prefixoLoja);
   const [inicio, setInicio]           = useState(1);
   const [quantidade, setQuantidade]   = useState(10);
+  // O número da comanda vai de 1 a 9999: o lote nunca passa disso.
+  const qtdEfetiva = Math.max(1, Math.min(quantidade, MAX_NUMERO_COMANDA - inicio + 1));
   const [colunas, setColunas]         = useState(m0.colunas ?? 3);
   // Configurações inteligentes (afetam a geração/impressão)
   const [tamanho, setTamanho]         = useState(m0.tamanho ?? "58x80");
@@ -187,7 +190,7 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
 
   // Total de páginas (estimativa real pelo layout escolhido)
   const cardsPorPagina = colunas * (tamanho === "a4" ? 5 : 3);
-  const totalPaginas = Math.max(1, Math.ceil((comandas.length || quantidade) / cardsPorPagina));
+  const totalPaginas = Math.max(1, Math.ceil((comandas.length || qtdEfetiva) / cardsPorPagina));
 
   // Prévia do QR (amostra do primeiro código do lote)
   const [qrAmostra, setQrAmostra] = useState("");
@@ -233,7 +236,7 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
   async function gerar() {
     setGerando(true);
     const lista = [];
-    for (let i = 0; i < quantidade; i++) {
+    for (let i = 0; i < qtdEfetiva; i++) {
       const codigo = gerarCodigo(prefixo, inicio + i);
       const qrUrl  = await gerarQR(codigo, densidade);
       lista.push({ codigo, qrUrl });
@@ -371,11 +374,11 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
               </div>
               <div>
                 <span className={lbl}>Número inicial</span>
-                <input type="number" min={1} max={999999} value={inicio} onChange={(e) => setInicio(Math.max(1, Number(e.target.value)))} className={inp} />
+                <input type="number" min={1} max={MAX_NUMERO_COMANDA} value={inicio} onChange={(e) => setInicio(Math.min(MAX_NUMERO_COMANDA, Math.max(1, Number(e.target.value))))} className={inp} />
               </div>
               <div>
                 <span className={lbl}>Quantidade</span>
-                <input type="number" min={1} max={120} value={quantidade} onChange={(e) => setQuantidade(Math.min(120, Math.max(1, Number(e.target.value))))} className={inp} />
+                <input type="number" min={1} max={Math.min(120, MAX_NUMERO_COMANDA - inicio + 1)} value={qtdEfetiva} onChange={(e) => setQuantidade(Math.min(120, MAX_NUMERO_COMANDA - inicio + 1, Math.max(1, Number(e.target.value))))} className={inp} />
               </div>
               <div>
                 <span className={lbl}>Colunas por linha</span>
@@ -390,7 +393,7 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F38525]/15 text-[#F38525] [&>svg]:h-4 [&>svg]:w-4"><IconRecibo /></span>
               <div className="min-w-0">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--pp-text-muted)]">Resumo automático deste lote</p>
-                <p className="truncate font-mono text-sm font-black text-dash-navy">{codigoExemplo} até {gerarCodigo(prefixo || "CMD", inicio + quantidade - 1)}</p>
+                <p className="truncate font-mono text-sm font-black text-dash-navy">{codigoExemplo} até {gerarCodigo(prefixo || "CMD", inicio + qtdEfetiva - 1)}</p>
               </div>
             </div>
           </section>
@@ -533,7 +536,13 @@ function PainelVisualizar({ comandasRegistradas, orders, empresa, prefixoLoja, o
 
   const filtradas = useMemo(() => {
     const t = busca.trim().toLowerCase();
-    return t ? comandasRegistradas.filter((c) => c.codigo.toLowerCase().includes(t)) : comandasRegistradas;
+    if (!t) return comandasRegistradas;
+    // Só dígitos ("2", "02", "0002"): procura o NÚMERO da comanda, sem contar zeros à esquerda.
+    if (/^\d+$/.test(t)) {
+      const n = numeroDaComanda(t);
+      return n == null ? [] : comandasRegistradas.filter((c) => numeroDaComanda(c.codigo) === n);
+    }
+    return comandasRegistradas.filter((c) => c.codigo.toLowerCase().includes(t));
   }, [comandasRegistradas, busca]);
 
   useEffect(() => {
@@ -738,8 +747,8 @@ function ModalEditarComanda({ comanda, prefixoLoja, onSalvar, onFechar }) {
   const [codigo, setCodigo] = useState(comanda.codigo);
   const [qr, setQr]         = useState("");
   const campo = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 font-mono text-lg font-black tracking-widest text-[var(--pp-text)] outline-none transition focus:border-[#012E46]";
-  const alterado = codigo.trim().toUpperCase() !== comanda.codigo;
-  const valido   = /^[A-Z]{2,5}-\d{1,6}$/.test(codigo.trim().toUpperCase());
+  const alterado = extrairCodigoComanda(codigo, prefixoLoja) !== comanda.codigo;
+  const valido   = chaveComanda(extrairCodigoComanda(codigo, prefixoLoja)) !== "";
 
   useEffect(() => { const c = codigo.trim().toUpperCase(); if (c) gerarQR(c).then(setQr); }, [codigo]);
 
@@ -757,7 +766,7 @@ function ModalEditarComanda({ comanda, prefixoLoja, onSalvar, onFechar }) {
           </div>
           <div>
             <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-[var(--pp-text-muted)]">Novo código *</p>
-            <input value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase())} placeholder={`Ex.: ${prefixoLoja}-000001`} className={campo} />
+            <input value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase())} placeholder={`Número (1 a ${MAX_NUMERO_COMANDA}) ou ${prefixoLoja}-000001`} className={campo} />
             {!valido && codigo.trim() && <p className="mt-1 text-xs text-[#F38525]">Formato: PREFIXO-NNNNNN (ex.: {prefixoLoja}-000001)</p>}
           </div>
           {qr && valido && (
@@ -772,7 +781,7 @@ function ModalEditarComanda({ comanda, prefixoLoja, onSalvar, onFechar }) {
         </div>
         <div className="flex gap-3 border-t border-[var(--pp-border)] px-6 py-4">
           <button onClick={onFechar} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-3 text-sm font-bold text-dash-navy transition hover:bg-[var(--pp-bg)]">Cancelar</button>
-          <button onClick={() => onSalvar(codigo.trim().toUpperCase())} disabled={!valido || !alterado} className="btn-laranja flex-[2] rounded-xl py-3 text-sm font-bold disabled:opacity-50">Salvar novo código</button>
+          <button onClick={() => onSalvar(extrairCodigoComanda(codigo, prefixoLoja))} disabled={!valido || !alterado} className="btn-laranja flex-[2] rounded-xl py-3 text-sm font-bold disabled:opacity-50">Salvar novo código</button>
         </div>
       </div>
     </div>

@@ -67,17 +67,17 @@ try {
     {
       const p = await ctx.newPage();
       await p.goto(base);
-      await p.fill("[data-testid=nova-venda-comanda]", "990001");
+      await p.fill("[data-testid=nova-venda-comanda]", "101");
       await p.press("[data-testid=nova-venda-comanda]", "Enter");
       ok(await p.evaluate(() => document.activeElement?.dataset?.testid === "nova-venda-busca"), "Enter na comanda volta para a busca de produto");
-      ok((await p.inputValue("[data-testid=nova-venda-comanda]")) === "HAM-990001", "só o número vira HAM-990001");
+      ok((await p.inputValue("[data-testid=nova-venda-comanda]")) === "HAM-000101", "só o número vira HAM-000101");
       await pesar(p);
-      ok((await p.textContent("[data-testid=prato-comanda]")) === "Comanda HAM-990001", "prato pesado aparece vinculado à comanda");
+      ok((await p.textContent("[data-testid=prato-comanda]")) === "Comanda HAM-000101", "prato pesado aparece vinculado à comanda");
       await p.locator("[data-testid=nova-venda-receber]").scrollIntoViewIfNeeded();
       await print(p, `${t.nome}-1-comanda-antes`);
       await p.click("[data-testid=nova-venda-receber]");
       const venda = await p.evaluate(() => window.__vendaCriada);
-      ok(venda?.command === "HAM-990001" && venda?.table === "Balcão", `venda criada na comanda HAM-990001 (${venda?.command})`);
+      ok(venda?.command === "HAM-000101" && venda?.table === "Balcão", `venda criada na comanda HAM-000101 (${venda?.command})`);
       ok(venda?.items?.[0]?.unidade === "kg" && Math.abs(venda.items[0].quantity - 0.642) < 1e-9, "item em kg com o peso líquido da balança (0,642)");
       await p.close();
     }
@@ -92,19 +92,19 @@ try {
       await print(p, `${t.nome}-2-prato-sem-comanda`);
       await p.click("[data-testid=nova-venda-aviso-sem-comanda] button");
       ok(await p.evaluate(() => document.activeElement?.dataset?.testid === "nova-venda-comanda"), "\"Informar comanda\" leva ao campo");
-      await p.keyboard.type("HAM-123456");
+      await p.keyboard.type("HAM-000303");
       ok(!(await p.isVisible("[data-testid=nova-venda-aviso-sem-comanda]")), "aviso some quando a comanda é lida");
-      ok((await p.textContent("[data-testid=prato-comanda]")) === "Comanda HAM-123456", "prato já pesado passa a mostrar a comanda");
+      ok((await p.textContent("[data-testid=prato-comanda]")) === "Comanda HAM-000303", "prato já pesado passa a mostrar a comanda");
       await p.click("[data-testid=nova-venda-receber]");
-      ok((await p.evaluate(() => window.__vendaCriada?.command)) === "HAM-123456", "venda criada vinculada à comanda informada depois");
+      ok((await p.evaluate(() => window.__vendaCriada?.command)) === "HAM-000303", "venda criada vinculada à comanda informada depois");
       await p.close();
     }
 
     // 3) Comanda com conta aberta + medidas da tela.
     {
       const p = await ctx.newPage();
-      await p.goto(`${base}?aberta=HAM-990001`);
-      await p.fill("[data-testid=nova-venda-comanda]", "HAM-990001");
+      await p.goto(`${base}?aberta=HAM-000101`);
+      await p.fill("[data-testid=nova-venda-comanda]", "HAM-000101");
       ok(/os itens entram nela/.test(await p.textContent("[data-testid=nova-venda-comanda-vinculo]")), "comanda com conta aberta: avisa que os itens entram nela");
       const m = await p.evaluate(() => {
         const campo = document.querySelector("[data-testid=nova-venda-comanda]");

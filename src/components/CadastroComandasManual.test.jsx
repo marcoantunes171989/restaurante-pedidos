@@ -40,6 +40,22 @@ describe("Cadastrar comandas manualmente", () => {
     expect(q("cadastro-resultado").textContent).toMatch(/1 comanda\(s\) cadastrada\(s\) · 1 já existia/);
   });
 
+  it("zeros à esquerda não criam outra comanda: 2, 02, 0002 e HAM-0002 já existem; 12345 passa de 4 dígitos", async () => {
+    const { onCadastrar } = await montar();
+    for (const t of ["2", "02", "0002", "HAM-0002", "12"]) {
+      await digitar(q("cadastro-uma-campo"), t);
+      await act(async () => { q("cadastro-uma-adicionar").click(); });
+    }
+    expect(q("cadastro-qtd-novas").textContent).toBe("1 nova(s)"); // só a 12
+    expect(q("cadastro-previa").textContent).toMatch(/1 já cadastrada/);
+    await digitar(q("cadastro-uma-campo"), "12345");
+    await act(async () => { q("cadastro-uma-adicionar").click(); });
+    expect(document.body.textContent).toMatch(/de 1 a 9999/);
+    expect(q("cadastro-qtd-novas").textContent).toBe("1 nova(s)");
+    await act(async () => { q("cadastro-salvar").click(); });
+    expect(onCadastrar).toHaveBeenCalledWith(["HAM-000012"]);
+  });
+
   it("código de outra loja é recusado com explicação", async () => {
     await montar();
     await digitar(q("cadastro-uma-campo"), "BUR-000001");

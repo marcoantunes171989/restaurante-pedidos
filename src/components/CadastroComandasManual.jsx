@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { BadgeCheck, Camera, ListPlus, Plus, Trash2 } from "lucide-react";
 import LeitorComandaCamera from "./LeitorComandaCamera";
-import { DIGITOS_PADRAO, codigosDaFaixa, extrairCodigoComanda, interpretarListaCodigos } from "../lib/comandaCadastro";
+import { DIGITOS_PADRAO, FORMATO_COMANDA, MAX_DIGITOS_COMANDA, MAX_NUMERO_COMANDA, chaveComanda, codigosDaFaixa, extrairCodigoComanda, interpretarListaCodigos } from "../lib/comandaCadastro";
 
 // ════════════════════════════════════════════════════════════════════════
 //  Cadastrar comandas manualmente (Administrativo → Comandas). Para a loja que
@@ -36,25 +36,26 @@ export default function CadastroComandasManual({ prefixoLoja = "CMD", comandasRe
   const [salvando, setSalvando] = useState(false);
   const [resultado, setResultado] = useState(null); // { ok, texto }
 
-  const existentes = useMemo(() => new Set((comandasRegistradas || []).map((c) => String(c.codigo).toUpperCase())), [comandasRegistradas]);
+  // Compara por prefixo + número (sem zeros à esquerda): "HAM-0002" e "HAM-000002" são a mesma comanda.
+  const existentes = useMemo(() => new Set((comandasRegistradas || []).map((c) => chaveComanda(c.codigo))), [comandasRegistradas]);
 
   const { candidatos, invalidos } = useMemo(() => {
     if (modo === "faixa") return { candidatos: codigosDaFaixa(prefixo, de, ate, digitos), invalidos: [] };
     if (modo === "lista") { const r = interpretarListaCodigos(lista, prefixo); return { candidatos: r.validos, invalidos: r.invalidos }; }
     return { candidatos: pendentes, invalidos: [] };
   }, [modo, prefixo, de, ate, digitos, lista, pendentes]);
-  const novos = candidatos.filter((c) => !existentes.has(c));
-  const repetidos = candidatos.filter((c) => existentes.has(c));
+  const novos = candidatos.filter((c) => !existentes.has(chaveComanda(c)));
+  const repetidos = candidatos.filter((c) => existentes.has(chaveComanda(c)));
   const faixaGrande = modo === "faixa" && Number(ate) - Number(de) + 1 > 1000;
 
   function adicionarUma(texto) {
     const cod = extrairCodigoComanda(texto, prefixo);
-    if (!/^[A-Z]{1,5}-\d{4,8}$/.test(cod) || !cod.startsWith(`${prefixo}-`)) {
-      setErroUma(`"${texto}" não é uma comanda desta loja (use ${prefixo}-000001 ou só o número).`);
+    if (!FORMATO_COMANDA.test(cod) || chaveComanda(cod) === "" || !cod.startsWith(`${prefixo}-`)) {
+      setErroUma(`"${texto}" não é uma comanda desta loja (use o número, de 1 a ${MAX_NUMERO_COMANDA}, ou ${prefixo}-000001).`);
       return;
     }
     setErroUma("");
-    setPendentes((p) => (p.includes(cod) ? p : [...p, cod]));
+    setPendentes((p) => (p.some((x) => chaveComanda(x) === chaveComanda(cod)) ? p : [...p, cod]));
     setDigitado("");
   }
 
@@ -106,7 +107,7 @@ export default function CadastroComandasManual({ prefixoLoja = "CMD", comandasRe
         <div className="mt-4">
           <label className={rotulo} htmlFor="cadastro-uma">Código da comanda</label>
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (digitado.trim()) adicionarUma(digitado); }}>
-            <input id="cadastro-uma" value={digitado} onChange={(e) => setDigitado(e.target.value.toUpperCase().slice(0, 20))} placeholder={`${prefixo}-000001 ou só o número`}
+            <input id="cadastro-uma" value={digitado} onChange={(e) => setDigitado(e.target.value.toUpperCase().slice(0, 20))} placeholder={`Número (1 a ${MAX_NUMERO_COMANDA}) ou ${prefixo}-000001`}
               autoComplete="off" autoCapitalize="characters" enterKeyHint="done" data-testid="cadastro-uma-campo" className={`${campo} min-w-0 flex-1 uppercase tabular-nums`} />
             <button type="submit" disabled={!digitado.trim()} className="flex min-h-11 shrink-0 items-center gap-1 rounded-xl bg-[#012E46] px-3 text-sm font-semibold text-white disabled:opacity-45" data-testid="cadastro-uma-adicionar">
               <Plus size={16} aria-hidden="true" /> <span className="hidden sm:inline">Adicionar</span>
@@ -123,13 +124,14 @@ export default function CadastroComandasManual({ prefixoLoja = "CMD", comandasRe
 
       {modo === "faixa" && (
         <div className="mt-4 grid grid-cols-3 gap-2">
-          <label><span className={rotulo}>Do número</span><input value={de} onChange={(e) => setDe(e.target.value.replace(/\D/g, "").slice(0, 8))} inputMode="numeric" className={`${campo} tabular-nums`} data-testid="cadastro-faixa-de" /></label>
-          <label><span className={rotulo}>Até o número</span><input value={ate} onChange={(e) => setAte(e.target.value.replace(/\D/g, "").slice(0, 8))} inputMode="numeric" className={`${campo} tabular-nums`} data-testid="cadastro-faixa-ate" /></label>
+          <label><span className={rotulo}>Do número</span><input value={de} onChange={(e) => setDe(e.target.value.replace(/\D/g, "").slice(0, MAX_DIGITOS_COMANDA))} inputMode="numeric" className={`${campo} tabular-nums`} data-testid="cadastro-faixa-de" /></label>
+          <label><span className={rotulo}>Até o número</span><input value={ate} onChange={(e) => setAte(e.target.value.replace(/\D/g, "").slice(0, MAX_DIGITOS_COMANDA))} inputMode="numeric" className={`${campo} tabular-nums`} data-testid="cadastro-faixa-ate" /></label>
           <label><span className={rotulo}>Dígitos</span>
             <select value={digitos} onChange={(e) => setDigitos(e.target.value)} className={campo} data-testid="cadastro-faixa-digitos">
               {[4, 5, 6, 7, 8].map((d) => <option key={d} value={d} title={`${prefixo}-${"0".repeat(d - 1)}1`}>{d} dígitos</option>)}
             </select>
           </label>
+          <p className="col-span-3 text-xs text-[var(--pp-text-muted)]">O número da comanda vai de 1 a {MAX_NUMERO_COMANDA} (até {MAX_DIGITOS_COMANDA} dígitos); os zeros à esquerda só enfeitam o código.</p>
           {faixaGrande && <p className="col-span-3 text-xs font-semibold text-[#012E46]">Até 1000 comandas por vez — a faixa foi limitada às 1000 primeiras.</p>}
         </div>
       )}
@@ -157,8 +159,8 @@ export default function CadastroComandasManual({ prefixoLoja = "CMD", comandasRe
         {modo !== "faixa" && candidatos.length > 0 && (
           <div className="mt-2 flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
             {candidatos.map((c) => (
-              <span key={c} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums ${existentes.has(c) ? "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]" : "border-[#012E46]/30 bg-white text-[#012E46]"}`}>
-                {c}{existentes.has(c) && " ✓"}
+              <span key={c} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums ${existentes.has(chaveComanda(c)) ? "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]" : "border-[#012E46]/30 bg-white text-[#012E46]"}`}>
+                {c}{existentes.has(chaveComanda(c)) && " ✓"}
                 {modo === "uma" && (
                   <button type="button" onClick={() => setPendentes((p) => p.filter((x) => x !== c))} aria-label={`Tirar ${c}`} className="text-[var(--pp-text-muted)] hover:text-[var(--pp-danger)]">
                     <Trash2 size={12} aria-hidden="true" />

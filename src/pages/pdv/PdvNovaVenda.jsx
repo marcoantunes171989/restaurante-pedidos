@@ -165,7 +165,7 @@ export default function PdvNovaVenda({
   const nomeCliente = cliente.replace(/[\d()\-.\s]/g, "").trim() || cliente.trim();
   const precisaCliente = canal === "retirada" || canal === "delivery";
   const usaComanda = canal === "balcao";
-  const comanda = usaComanda ? normalizarComanda(comandaDigitada, prefixoLoja) : "";
+  const comanda = usaComanda ? normalizarComanda(comandaDigitada, prefixoLoja, { comandas: comandasRegistradas, lojaId }) : "";
   const situacaoCmd = situacaoComanda(comanda, { comandas: comandasRegistradas, lojaId, prefixoLoja });
   const comandaOk = !comanda || situacaoCmd.ok;
   function usarComanda(texto) {

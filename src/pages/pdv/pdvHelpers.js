@@ -2,6 +2,7 @@
 export { formatCurrency } from "../../lib/formatCurrency.js";
 import { produtoIdDoItem } from "../../lib/pedidoItem";
 import { numeroPedido, rotuloNumeroPedido, numeroComCanal } from "../../lib/numeroPedido";
+import { chaveComanda, extrairCodigoComanda, situacaoComanda } from "../../lib/comandaCadastro";
 
 /**
  * Categoria de uma conta aberta (seção 5 da V3, "Localizar pedido"): mesa (`!externo` com
@@ -403,22 +404,22 @@ export function rotuloFormaCurto(nome) {
   return limpo.length > 16 ? `${limpo.slice(0, 15)}…` : limpo;
 }
 
-// Mesmo formato da comanda do "+Comanda" (PdvModais): PREFIXO-NÚMERO, ex.: HAM-990001.
-const FORMATO_COMANDA = /^[A-Z]{1,5}-\d{4,8}$/;
-
 /**
- * Comanda digitada ou lida no cartão: maiúsculas, sem espaços; só números (leitor que manda
- * só o número do cartão) ganha o prefixo da loja — "990001" → "HAM-990001".
+ * Comanda digitada ou lida no cartão → código no padrão da loja. Só o NÚMERO importa, sem contar
+ * zeros à esquerda e com até 4 dígitos: "2", "0002" e "000002" viram HAM-000002 (regra em
+ * src/lib/comandaCadastro.js). Passando o cadastro em `ctx` ({ comandas, lojaId, prefixoLoja }), devolve o
+ * código EXATO do cadastro quando a comanda existe — é esse que a venda e a conta usam.
  */
-export function normalizarComanda(valor, prefixoLoja = "") {
-  const v = String(valor || "").toUpperCase().replace(/\s+/g, "");
-  const prefixo = String(prefixoLoja || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5);
-  if (prefixo && /^\d{4,8}$/.test(v)) return `${prefixo}-${v}`;
-  return v;
+export function normalizarComanda(valor, prefixoLoja = "", ctx = null) {
+  const cod = extrairCodigoComanda(valor, prefixoLoja);
+  if (!cod || !ctx) return cod;
+  const sit = situacaoComanda(cod, { comandas: ctx.comandas || [], lojaId: ctx.lojaId ?? null, prefixoLoja });
+  return sit.cadastrada && sit.codigo ? sit.codigo : cod;
 }
 
+/** Código no formato PREFIXO-NÚMERO com número de 1 a 9999 (sem contar zeros à esquerda). */
 export function comandaValida(valor) {
-  return FORMATO_COMANDA.test(String(valor || ""));
+  return chaveComanda(String(valor || "").trim().toUpperCase()) !== "";
 }
 
 /** Código automático da venda balcão sem comanda: PREFIXO-6 dígitos do relógio. */

@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { Minus, Plus, Search, Trash2, X } from "lucide-react";
 import { rotuloNumeroPedido } from "../../lib/numeroPedido";
-import { formatCurrency, MESA_STATUS_META, numeroMesaDe, rotuloMesa } from "./pdvHelpers";
+import { formatCurrency, MESA_STATUS_META, normalizarComanda, numeroMesaDe, rotuloMesa } from "./pdvHelpers";
+import { situacaoComanda } from "../../lib/comandaCadastro";
 
 /** Modal genérico do PDV. */
 function ModalShell({ titulo, subtitulo, onFechar, children, largura = "max-w-lg" }) {
@@ -47,6 +48,9 @@ export function ModalIncluirProduto({
   fidelidadeAtiva = false,
   clienteIdentificado = false,
   prefixoLoja = "",
+  // Cadastro de comandas da loja: "2", "0002" e "000002" são a mesma comanda; ela precisa existir e estar ativa.
+  comandasRegistradas = [],
+  lojaId = null,
   processando = false,
   tituloPersonalizado = "",
   subtituloPersonalizado = "",
@@ -67,14 +71,16 @@ export function ModalIncluirProduto({
       .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "pt-BR"));
   }, [products, busca]);
 
-  const comandaOk = !exigeComanda || /^[A-Z]{1,5}-\d{4,8}$/i.test(comanda.trim());
+  const comandaNorm = normalizarComanda(comanda, prefixoLoja, { comandas: comandasRegistradas, lojaId });
+  const situacaoCmd = situacaoComanda(comandaNorm, { comandas: comandasRegistradas, lojaId, prefixoLoja });
+  const comandaOk = !exigeComanda || situacaoCmd.ok;
   const perguntaPontos = fidelidadeAtiva && !clienteIdentificado;
   const [quantidadePendente, setQuantidadePendente] = useState(1);
 
   function escolherProduto(p, quantidade = 1) {
     if (exigeComanda && !comandaOk) return;
     if (p?.operacao?.vendaPorPeso === true) {
-      if (typeof onPesarProduto === "function") onPesarProduto(p, { comanda: comanda.trim().toUpperCase() });
+      if (typeof onPesarProduto === "function") onPesarProduto(p, { comanda: comandaNorm });
       return;
     }
     if (perguntaPontos) {
@@ -82,7 +88,7 @@ export function ModalIncluirProduto({
       setQuantidadePendente(quantidade);
       return;
     }
-    onIncluir?.(p, { comanda: comanda.trim().toUpperCase(), pontuar: false, quantidade });
+    onIncluir?.(p, { comanda: comandaNorm, pontuar: false, quantidade });
   }
 
   /**
@@ -108,7 +114,7 @@ export function ModalIncluirProduto({
     if (!pendente) return;
     const p = pendente;
     setPendente(null);
-    onIncluir?.(p, { comanda: comanda.trim().toUpperCase(), pontuar: querPontuar, quantidade: quantidadePendente });
+    onIncluir?.(p, { comanda: comandaNorm, pontuar: querPontuar, quantidade: quantidadePendente });
   }
 
   if (pendente) {
@@ -158,7 +164,8 @@ export function ModalIncluirProduto({
             <input
               value={comanda}
               onChange={(e) => setComanda(e.target.value.toUpperCase().replace(/\s+/g, ""))}
-              placeholder={prefixoLoja ? `${prefixoLoja}-000001` : "CMD-000001"}
+              placeholder={prefixoLoja ? `Número ou ${prefixoLoja}-000001` : "Número ou CMD-000001"}
+              inputMode="text"
               autoFocus
               className="min-h-12 w-full rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 text-base font-bold uppercase tabular-nums text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)] sm:min-h-11 sm:text-sm"
             />

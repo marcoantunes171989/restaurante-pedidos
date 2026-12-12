@@ -67,7 +67,7 @@ export default function PdvPesagemComanda({
 
   // ── Cliente atual ────────────────────────────────────────────────────────
   const [comandaDigitada, setComandaDigitada] = useState("");
-  const comanda = normalizarComanda(comandaDigitada, prefixoLoja);
+  const comanda = normalizarComanda(comandaDigitada, prefixoLoja, { comandas: comandasRegistradas, lojaId });
   const situacao = situacaoComanda(comanda, { comandas: comandasRegistradas, lojaId, prefixoLoja });
   const comandaOk = situacao.ok;
   const [comandaConferida, setComandaConferida] = useState(false); // Enter/saída do campo/câmera: já pode mostrar o erro

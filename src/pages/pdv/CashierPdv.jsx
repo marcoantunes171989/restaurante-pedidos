@@ -3148,6 +3148,8 @@ export default function CashierPdv({
           fidelidadeAtiva={fidAtiva}
           clienteIdentificado={clienteIdentificado}
           prefixoLoja={lojaInfo?.prefixo || ""}
+          comandasRegistradas={comandasRegistradas}
+          lojaId={lojaInfo?.id}
           processando={acaoProcessando}
         />
       )}
@@ -3198,6 +3200,8 @@ export default function CashierPdv({
           fidelidadeAtiva={fidAtiva}
           clienteIdentificado={false}
           prefixoLoja={lojaInfo?.prefixo || ""}
+          comandasRegistradas={comandasRegistradas}
+          lojaId={lojaInfo?.id}
           processando={acaoProcessando}
         />
       )}

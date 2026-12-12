@@ -50,12 +50,32 @@ async function pesarPrato() {
 
 describe("normalizarComanda / comandaValida", () => {
   it("leitor que manda só o número ganha o prefixo da loja; formato PREFIXO-NÚMERO", () => {
-    expect(normalizarComanda("990001", "HAM")).toBe("HAM-990001");
-    expect(normalizarComanda(" ham-990001 ", "HAM")).toBe("HAM-990001");
-    expect(normalizarComanda("990001", "")).toBe("990001");
-    expect(comandaValida("HAM-990001")).toBe(true);
-    expect(comandaValida("HAM990001")).toBe(false);
+    expect(normalizarComanda("101", "HAM")).toBe("HAM-000101");
+    expect(normalizarComanda(" ham-000101 ", "HAM")).toBe("HAM-000101");
+    expect(normalizarComanda("101", "")).toBe("101");
+    expect(comandaValida("HAM-000101")).toBe(true);
+    expect(comandaValida("HAM000101")).toBe(false);
     expect(comandaValida("XX")).toBe(false);
+  });
+
+  it("zeros à esquerda não contam: 2, 02, 0002 e 000002 são a mesma comanda", () => {
+    for (const digitado of ["2", "02", "0002", "000002", "HAM-2", "ham-0002"]) {
+      expect(normalizarComanda(digitado, "HAM")).toBe("HAM-000002");
+    }
+  });
+
+  it("até 4 dígitos (sem contar zeros à esquerda): 12345 e 0 não viram comanda", () => {
+    expect(comandaValida(normalizarComanda("9999", "HAM"))).toBe(true);
+    expect(comandaValida(normalizarComanda("12345", "HAM"))).toBe(false);
+    expect(comandaValida(normalizarComanda("0", "HAM"))).toBe(false);
+    expect(comandaValida("HAM-990001")).toBe(false);
+  });
+
+  it("com o cadastro, devolve o código EXATO cadastrado (mesmo com outro padrão de zeros)", () => {
+    const comandas = [{ codigo: "HAM-0002", lojaId: 9, ativo: true }];
+    expect(normalizarComanda("2", "HAM", { comandas, lojaId: 9 })).toBe("HAM-0002");
+    expect(normalizarComanda("000002", "HAM", { comandas, lojaId: 9 })).toBe("HAM-0002");
+    expect(normalizarComanda("3", "HAM", { comandas, lojaId: 9 })).toBe("HAM-000003");
   });
 });
 
@@ -77,15 +97,15 @@ describe("Nova venda em Mesa sem comanda", () => {
 describe("Nova venda balcão com peso variável e comanda", () => {
   it("comanda ANTES da pesagem: a pesagem já mostra a comanda e a venda vai vinculada a ela", async () => {
     const { onCriar } = await montar();
-    await digitar(q("nova-venda-comanda"), "990001");
-    expect(q("nova-venda-comanda-vinculo").textContent).toContain("HAM-990001");
+    await digitar(q("nova-venda-comanda"), "101");
+    expect(q("nova-venda-comanda-vinculo").textContent).toContain("HAM-000101");
     await pesarPrato();
-    expect(titulosPesagem.at(-1)).toBe("Nova venda · comanda HAM-990001");
-    expect(q("prato-comanda").textContent).toBe("Comanda HAM-990001");
+    expect(titulosPesagem.at(-1)).toBe("Nova venda · comanda HAM-000101");
+    expect(q("prato-comanda").textContent).toBe("Comanda HAM-000101");
     expect(q("nova-venda-aviso-sem-comanda")).toBeNull();
     await act(async () => { q("nova-venda-receber").click(); });
     expect(onCriar).toHaveBeenCalledWith(expect.objectContaining({
-      table: "Balcão", command: "HAM-990001",
+      table: "Balcão", command: "HAM-000101",
       items: [expect.objectContaining({ name: "Refeição por kg", unidade: "kg", quantity: 0.642 })],
     }));
   });
@@ -96,11 +116,39 @@ describe("Nova venda balcão com peso variável e comanda", () => {
     expect(titulosPesagem.at(-1)).toMatch(/comanda pode ser informada depois/);
     expect(q("nova-venda-aviso-sem-comanda")).toBeTruthy();
     expect(el.querySelector('[data-testid="linha-prato-pesado"]').textContent).toContain("Sem comanda");
-    await digitar(q("nova-venda-comanda"), "HAM-123456");
+    await digitar(q("nova-venda-comanda"), "HAM-000303");
     expect(q("nova-venda-aviso-sem-comanda")).toBeNull();
-    expect(q("prato-comanda").textContent).toBe("Comanda HAM-123456");
+    expect(q("prato-comanda").textContent).toBe("Comanda HAM-000303");
     await act(async () => { q("nova-venda-receber").click(); });
-    expect(onCriar.mock.calls[0][0]).toMatchObject({ table: "Balcão", command: "HAM-123456" });
+    expect(onCriar.mock.calls[0][0]).toMatchObject({ table: "Balcão", command: "HAM-000303" });
+  });
+
+  it("digitar 2, 02 ou 000002 acha a mesma comanda cadastrada e a venda usa o código do cadastro", async () => {
+    const comandasRegistradas = [{ codigo: "HAM-000002", lojaId: 9, ativo: true }, { codigo: "HAM-000005", lojaId: 9, ativo: true }];
+    for (const digitado of ["2", "02", "000002"]) {
+      const { onCriar } = await montar({ comandasRegistradas });
+      await pesarPrato();
+      await digitar(q("nova-venda-comanda"), digitado);
+      expect(q("nova-venda-comanda-erro")).toBeNull();
+      expect(q("nova-venda-comanda-vinculo").textContent).toContain("HAM-000002");
+      await act(async () => { q("nova-venda-receber").click(); });
+      expect(onCriar.mock.calls[0][0]).toMatchObject({ table: "Balcão", command: "HAM-000002" });
+      act(() => root.unmount()); el.remove(); root = el = null;
+    }
+  });
+
+  it("comanda que não existe no cadastro ou com mais de 4 dígitos é recusada", async () => {
+    const comandasRegistradas = [{ codigo: "HAM-000002", lojaId: 9, ativo: true }];
+    const { onCriar } = await montar({ comandasRegistradas });
+    await pesarPrato();
+    await digitar(q("nova-venda-comanda"), "9");
+    await act(async () => { q("nova-venda-comanda").dispatchEvent(new FocusEvent("focusout", { bubbles: true })); });
+    expect(q("nova-venda-comanda-erro").textContent).toMatch(/não está cadastrada/);
+    await digitar(q("nova-venda-comanda"), "12345");
+    expect(q("nova-venda-receber").disabled).toBe(true);
+    await act(async () => { q("nova-venda-comanda").dispatchEvent(new FocusEvent("focusout", { bubbles: true })); });
+    expect(q("nova-venda-comanda-erro").textContent).toMatch(/até 4 dígitos/);
+    expect(onCriar).not.toHaveBeenCalled();
   });
 
   it("sem comanda continua possível (código automático da loja)", async () => {
@@ -116,16 +164,16 @@ describe("Nova venda balcão com peso variável e comanda", () => {
     await digitar(q("nova-venda-comanda"), "XX");
     expect(q("nova-venda-receber").disabled).toBe(true); // bloqueia já enquanto digita
     await act(async () => { q("nova-venda-comanda").dispatchEvent(new FocusEvent("focusout", { bubbles: true })); }); // saiu do campo
-    expect(q("nova-venda-comanda-erro").textContent).toMatch(/HAM-000001/);
+    expect(q("nova-venda-comanda-erro").textContent).toMatch(/até 4 dígitos.*HAM-000002/);
     expect(q("nova-venda-receber").disabled).toBe(true);
     expect(onCriar).not.toHaveBeenCalled();
   });
 
   it("comanda que já tem conta aberta: avisa que os itens entram nela", async () => {
-    const contaDaComanda = vi.fn((cmd) => (cmd === "HAM-990001" ? { titulo: "Balcão", total: 64.13, mesmaConta: true } : null));
+    const contaDaComanda = vi.fn((cmd) => (cmd === "HAM-000101" ? { titulo: "Balcão", total: 64.13, mesmaConta: true } : null));
     await montar({ contaDaComanda });
-    await digitar(q("nova-venda-comanda"), "HAM-990001");
-    expect(contaDaComanda).toHaveBeenCalledWith("HAM-990001");
+    await digitar(q("nova-venda-comanda"), "HAM-000101");
+    expect(contaDaComanda).toHaveBeenCalledWith("HAM-000101");
     expect(q("nova-venda-comanda-vinculo").textContent).toMatch(/Já tem conta aberta .*64,13.*os itens entram nela/);
   });
 

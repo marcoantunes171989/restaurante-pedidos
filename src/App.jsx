@@ -2,6 +2,7 @@ import React, { useMemo, useState, useEffect, useRef, useCallback } from "react"
 import { createPortal } from "react-dom";
 import { itemPersistidoDoCarrinho, copiarItemPedido, mensagemDeItemRecusado } from "./lib/pedidoItem.js";
 import { formatCurrency } from "./lib/formatCurrency.js";
+import { chaveComanda } from "./lib/comandaCadastro.js";
 import { buscarEmitenteFiscal, buscarConfigFiscalVenda, configVendaParaSelo } from "./lib/fiscal/fiscalApi.js";
 import { produtosSemFiscal } from "./lib/fiscal/ativacaoFiscal.js";
 import { descricaoProdutoFiscal } from "./lib/fiscal/nfeXml.js";
@@ -3077,8 +3078,9 @@ export default function RestaurantePedidoApp() {
     if (!lojaAtual || !Array.isArray(codigos) || codigos.length === 0) return;
     const novos = codigos.map((c) => ({ codigo: c, lojaId: lojaAtual }));
     setComandas((cur) => {
-      const existentes = new Set(cur.map((x) => x.codigo));
-      return [...cur, ...novos.filter((n) => !existentes.has(n.codigo))];
+      // Mesma comanda = mesmo prefixo + número ("HAM-0002" e "HAM-000002" não entram as duas).
+      const existentes = new Set(cur.map((x) => chaveComanda(x.codigo) || x.codigo));
+      return [...cur, ...novos.filter((n) => !existentes.has(chaveComanda(n.codigo) || n.codigo))];
     });
     setComandasCarregadas(true);
     if (dbReady) try { await inserirComandas(codigos, lojaAtual); } catch (e) { console.warn("Falha ao registrar comandas:", e.message); }
@@ -3100,8 +3102,9 @@ export default function RestaurantePedidoApp() {
   async function renomearComandaFn(codigoAntigo, codigoNovo) {
     if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
     if (!codigoNovo?.trim()) return notify("error", "Informe o novo código.");
-    if (comandas.some((c) => c.codigo === codigoNovo && c.codigo !== codigoAntigo))
-      return notify("error", "Já existe uma comanda com este código.");
+    if (chaveComanda(codigoNovo) === "") return notify("error", "Comanda inválida: use PREFIXO-NÚMERO, com o número de 1 a 9999.");
+    if (comandas.some((c) => c.codigo !== codigoAntigo && (c.codigo === codigoNovo || chaveComanda(c.codigo) === chaveComanda(codigoNovo))))
+      return notify("error", "Já existe uma comanda com este número.");
     setComandas((cur) => cur.map((c) => c.codigo === codigoAntigo ? { ...c, codigo: codigoNovo } : c));
     if (dbReady) try { await renomearComanda(codigoAntigo, codigoNovo, lojaAtual); } catch (e) { notify("error", "Erro ao renomear: " + e.message); return; }
     notify("success", "Comanda atualizada com sucesso.");
