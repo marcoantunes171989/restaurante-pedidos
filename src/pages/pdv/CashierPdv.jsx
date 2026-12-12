@@ -2866,7 +2866,7 @@ export default function CashierPdv({
                 itensCancelados={itensCanceladosPorConta[contaSel.key] || []}
                 ultimoItemLancado={ultimoItemLancado}
                 onTransferir={!contaSel?.multiPagamento ? () => setModal("transferir") : undefined}
-                onJuntarMesas={acoesPdv.juntarMesas}
+                // Juntar mesas ainda não existe: sem o botão (Ctrl+J continua avisando).
                 onCancelarConta={!contaSel?.multiPagamento && !produtosBloqueados ? acoesPdv.cancelarConta : undefined}
                 onPreConta={imprimirPreConta}
                 despacho={despachoConta.despachos}

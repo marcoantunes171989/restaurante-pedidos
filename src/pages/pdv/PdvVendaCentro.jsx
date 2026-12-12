@@ -152,7 +152,10 @@ export default function PdvVendaCentro({
           {typeof onTransferir === "function" && (
             <BotaoAcao Icon={ArrowLeftRight} rotulo="Transferir" onClick={onTransferir} />
           )}
-          <BotaoAcao Icon={Combine} rotulo="Juntar mesas" tecla="Ctrl J" onClick={onJuntarMesas} />
+          {/* Só aparece quando a ação existir (hoje não existe: o botão só mostrava um aviso de erro). */}
+          {typeof onJuntarMesas === "function" && (
+            <BotaoAcao Icon={Combine} rotulo="Juntar mesas" tecla="Ctrl J" onClick={onJuntarMesas} />
+          )}
           {typeof onPreConta === "function" && (
             <BotaoAcao Icon={Receipt} rotulo="Pré-conta" tecla="F10" onClick={onPreConta} />
           )}

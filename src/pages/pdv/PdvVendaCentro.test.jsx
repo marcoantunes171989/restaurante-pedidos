@@ -107,7 +107,12 @@ describe("PdvVendaCentro — botões de ação (Transferir/Juntar mesas/Pré-con
     expect([...el.querySelectorAll("button")].some((b) => b.textContent.includes("Pré-conta"))).toBe(false);
   });
 
-  it("Transferir chama onTransferir; Juntar mesas sempre aparece (avisa pendência)", async () => {
+  it("Juntar mesas fica escondido sem handler (função ainda não existe) e aparece quando houver", async () => {
+    await montar({ onTransferir: () => {} });
+    expect([...el.querySelectorAll("button")].some((b) => b.textContent.includes("Juntar mesas"))).toBe(false);
+  });
+
+  it("Transferir chama onTransferir; Juntar mesas aparece quando há handler", async () => {
     const onTransferir = () => { el.dataset.transferiu = "1"; };
     await montar({ onTransferir, onJuntarMesas: () => {}, onPreConta: () => {} });
     const btn = [...el.querySelectorAll("button")].find((b) => b.textContent.includes("Transferir"));
