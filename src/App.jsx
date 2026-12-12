@@ -81,7 +81,7 @@ import {
 import { usandoSupabaseAuth } from "./lib/authMode";
 import { fecharContaNoServidor, mensagemDeRecusaDoCaixa, taxaDaMesa, taxaEntregaDoPedido, taxaEntregaDosPedidos, totalDoPedido, valorDaTaxa } from "./lib/parametrosCaixa";
 import { rotulosDasEtiquetas } from "./lib/etiquetasAvaliacao";
-import { parcelasNoCaixa, resumoDoCaixa, saiDoCaixa } from "./lib/caixaResumo";
+import { parcelasNoCaixa } from "./lib/caixaResumo";
 import { registrarVencimentos, rotuloDoLancamento } from "./lib/relatorios/pontos";
 import { useParametrosCaixa } from "./hooks/useParametrosCaixa";
 import { useCobranca } from "./hooks/useCobranca";
@@ -158,10 +158,10 @@ import { deveBloquearPorManutencao } from "./lib/sistemaStatus";
 import { IconDashboard, IconRelatorios, IconCrm, IconProdutos, IconCategorias, IconMesas, IconCozinha, IconPagamento, IconQr, IconCardapio, IconEmpresas, IconUsuarios, IconCargos, IconPermissoes, IconLink, IconLicencas, IconVersoes, IconEmpresa, IconBusca, IconConfig, IconPromocao, IconComanda, IconCheck, IconAlerta, IconCarteira, IconRecibo, IconImpressora, IconSpinner, IconRelogio, IconMais, IconMenos } from "./components/PrimeIcons";
 import { PageHeader, PrimeButton, EmptyState, FilterChip, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, CampoMoeda, CampoPeriodo, PrimeModal } from "./components/Prime";
 import CentralDePedidos from "./pages/CentralDePedidos";
-import ResumoFiscalCaixa from "./components/fiscal/ResumoFiscalCaixa";
+import CaixaSessaoAdmin from "./pages/admin/CaixaSessaoAdmin";
 import AlertasFiscais from "./components/fiscal/AlertasFiscais";
 import { useAlertasFiscais } from "./hooks/useAlertasFiscais";
-import { EMISSAO_FISCAL_PDV_ATIVA, emitirNotaDaVenda } from "./lib/fiscal/emissaoPdv";
+import { emitirNotaDaVenda } from "./lib/fiscal/emissaoPdv";
 import { paraCentavos, deCentavos } from "./lib/fiscal/vendaFiscal";
 import { consultarCnpj } from "./lib/cnpjLookup";
 import { AvisoErro, BarraDeAcoes, BotaoAcao, Carregando, Cartao, Composicao, Dado, GradeIndicadores, GraficoColunas, GraficoTendencia, Indicador, Paginador, Ranking, SituacaoDados, Vazio } from "./components/graficos/Graficos.jsx";
@@ -5047,6 +5047,7 @@ export default function RestaurantePedidoApp() {
                 api={{ abrir: abrirCaixaFn, movimentar: movimentarCaixaFn, fechar: fecharCaixaFn, fetchMovimentos: fetchMovimentosCaixa }}
                 operadores={filtraLoja(operadoresCaixa)}
                 operadoresApi={{ criar: criarOperadorCaixaFn, editar: editarOperadorCaixaFn, remover: removerOperadorCaixaFn }}
+                supabase={supabase}
               />
             </div>
           </div>
@@ -10264,7 +10265,7 @@ function AdminView({ onAbrirTelaExterna = () => {}, fiscalVendaPdv = null, curre
           {ativo === "convenio" && (precisaEmpresa ? avisoEmpresa : <ConvenioAdmin lojaId={lojaInfo?.id} lojaInfo={lojaInfo}
             emitenteFiscal={fiscalVendaPdv?.emitente ?? null} configFiscalVenda={fiscalVendaPdv?.config} ctxFiscal={ctxFiscalAdmin}
             produtos={products} formasPagamento={formasPagamento} currentUser={currentUser} />)}
-          {ativo === "caixa"      && (precisaEmpresa ? avisoEmpresa : <CaixaSessaoAdmin caixaAberto={caixaAberto} caixas={caixasLoja} api={caixaApi} operadores={operadoresCaixa} operadoresApi={operadoresCaixaApi} />)}
+          {ativo === "caixa"      && (precisaEmpresa ? avisoEmpresa : <CaixaSessaoAdmin caixaAberto={caixaAberto} caixas={caixasLoja} api={caixaApi} operadores={operadoresCaixa} operadoresApi={operadoresCaixaApi} supabase={supabase} />)}
           {ativo === "users"      && <UserAdmin      users={filtraLoja(users)} userForm={userForm} setUserForm={setUserForm} addUser={addUser} toggleUserStatus={toggleUserStatus} editarUsuario={editarUsuario} removerUsuario={removerUsuario} lojaInfo={lojaInfo} lojas={lojas} isSuperAdmin={isSuperAdmin} cargos={cargos} currentUser={currentUser} />}
           {ativo === "cargos"     && <CargoAdmin     cargos={filtraLoja(cargos)} users={filtraLoja(users)} addCargo={addCargo} editarCargo={editarCargo} toggleCargo={toggleCargo} removerCargo={removerCargo} />}
           {ativo === "access"     && <AccessAdmin    accesses={accesses} accessForm={accessForm} setAccessForm={setAccessForm} addAccess={addAccess} toggleAccessStatus={toggleAccessStatus} />}
@@ -17904,299 +17905,6 @@ function VincularProdutosModal({ setor, produtos = [], setores = [], onFechar, o
             <button onClick={salvar} disabled={salvando} className="btn-laranja rounded-xl px-5 py-2.5 text-sm font-semibold text-[#012E46] disabled:opacity-50">{salvando ? "Salvando…" : "Salvar vínculos"}</button>
           </div>
         </div>
-      </div>
-    </div>
-  );
-}
-
-// ════════════════════════════════════════════════════════════
-//  Admin — Fechamento de Caixa (migration 042)
-// ════════════════════════════════════════════════════════════
-function CaixaSessaoAdmin({ caixaAberto, caixas = [], api, operadores = [], operadoresApi = null }) {
-  const [movs, setMovs] = useState([]);
-  const [abrindo, setAbrindo] = useState("");      // valor de abertura (string moeda)
-  const [opTipo, setOpTipo] = useState(null);      // 'suprimento' | 'sangria'
-  const [opValor, setOpValor] = useState("");
-  const [opDesc, setOpDesc] = useState("");
-  const [fechando, setFechando] = useState(false);
-  const [contado, setContado] = useState("");
-  const num = (s) => Number(String(s).replace(/\./g, "").replace(",", ".").replace(/[^\d.]/g, "")) || 0;
-
-  // Operador de caixa (migration 266) — pessoa física que opera o PDV, distinta do usuário do
-  // painel. Só fica obrigatório selecionar na abertura/fechamento quando a loja já cadastrou
-  // algum operador ativo — sem isso, o caixa continua abrindo normalmente (como sempre foi).
-  const operadoresAtivos = operadores.filter((o) => o.ativo !== false);
-  const [operadorAbertura, setOperadorAbertura] = useState("");
-  const [operadorFechamento, setOperadorFechamento] = useState("");
-  const [modalOperadores, setModalOperadores] = useState(false);
-  // Conferência da tesouraria (migration 278, Relatório de Fechamento F12).
-  const [conferindoCaixa, setConferindoCaixa] = useState(null);
-  const [proximoFundoInput, setProximoFundoInput] = useState("");
-  useEffect(() => {
-    if (fechando) setOperadorFechamento(caixaAberto?.operadorAberturaId ? String(caixaAberto.operadorAberturaId) : "");
-  }, [fechando, caixaAberto?.operadorAberturaId]);
-  async function abrir() {
-    const ok = await api.abrir(num(abrindo), operadorAbertura ? Number(operadorAbertura) : null);
-    if (ok) { setAbrindo(""); setOperadorAbertura(""); }
-  }
-
-  // Carrega as movimentações do caixa aberto
-  useEffect(() => {
-    let vivo = true;
-    if (caixaAberto && api?.fetchMovimentos) { api.fetchMovimentos(caixaAberto.id).then((m) => { if (vivo) setMovs(m || []); }).catch(() => {}); }
-    else setMovs([]);
-    return () => { vivo = false; };
-  }, [caixaAberto?.id]);
-
-  const { suprimentos, sangrias, porForma: vendasPorForma, totalVendido: vendas, quantidadeDeVendas, totalEstornado, esperadoEmDinheiro: esperadoDinheiro } = resumoDoCaixa(movs, caixaAberto?.valorAbertura || 0);
-  const fechados = caixas.filter((c) => c.status === "fechado");
-
-  async function recarregar() { if (caixaAberto && api?.fetchMovimentos) setMovs(await api.fetchMovimentos(caixaAberto.id).catch(() => [])); }
-  async function confirmarOp() {
-    const ok = await api.movimentar(opTipo, num(opValor), opDesc);
-    if (ok) { setOpTipo(null); setOpValor(""); setOpDesc(""); await recarregar(); }
-  }
-  async function confirmarFechamento() {
-    const c = num(contado);
-    const ok = await api.fechar(c, esperadoDinheiro, c - esperadoDinheiro, operadorFechamento ? Number(operadorFechamento) : null);
-    if (ok) { setFechando(false); setContado(""); }
-  }
-  const precisaOperador = operadoresAtivos.length > 0;
-  const nomeOperador = (id) => operadores.find((o) => o.id === id)?.nome || null;
-
-  return (
-    <main className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <PageHeader icone={<IconPagamento />} titulo="Fechamento de Caixa" descricao="Abra o caixa, registre suprimentos e sangrias, e feche com a conferência de valores." />
-        {operadoresApi && (
-          <button onClick={() => setModalOperadores(true)} className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-[12px] font-semibold text-slate-200 hover:bg-white/[0.08]">👤 Operadores de caixa</button>
-        )}
-      </div>
-
-      {!caixaAberto ? (
-        <div className="mx-auto max-w-md rounded-[2rem] border border-gold-400/30 bg-gold-400/[0.05] p-6 text-center">
-          <span className="text-4xl">🔓</span>
-          <h3 className="page-title mt-2 text-lg font-bold text-white">Caixa fechado</h3>
-          <p className="mt-1 text-sm text-slate-400">Informe o valor inicial (fundo de troco) para abrir o caixa.</p>
-          <input inputMode="decimal" value={abrindo} onChange={(e) => setAbrindo(e.target.value)} placeholder="R$ 0,00" className="mt-4 w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-center text-lg font-black text-white outline-none focus:border-gold-400/60" />
-          {precisaOperador && (
-            <select value={operadorAbertura} onChange={(e) => setOperadorAbertura(e.target.value)}
-              className="mt-3 w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white outline-none focus:border-gold-400/60">
-              <option value="">Quem está abrindo o caixa?</option>
-              {operadoresAtivos.map((o) => <option key={o.id} value={o.id}>{o.nome} ({o.codigo})</option>)}
-            </select>
-          )}
-          <button onClick={abrir} disabled={precisaOperador && !operadorAbertura} className="font-display mt-4 w-full rounded-xl border border-[#012E46] bg-[#012E46] py-3.5 text-sm font-bold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525]">Abrir caixa</button>
-        </div>
-      ) : (
-        <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <CardMetrica compact titulo="Aberto em" valor={caixaAberto.abertoEmISO ? new Date(caixaAberto.abertoEmISO).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"} sub={nomeOperador(caixaAberto.operadorAberturaId) || "sessão atual"} cor="text-white" escuro />
-            <CardMetrica compact titulo="Total vendido" valor={formatCurrency(vendas)} sub={`${quantidadeDeVendas} venda(s)${totalEstornado > 0 ? ` · estornado ${formatCurrency(totalEstornado)}` : ""}`} cor="text-emerald-400" escuro />
-            <CardMetrica compact titulo="Suprimentos − Sangrias" valor={formatCurrency(suprimentos - sangrias)} sub={`+${formatCurrency(suprimentos)} / −${formatCurrency(sangrias)}`} cor="text-white" escuro />
-            <CardMetrica compact titulo="Esperado em dinheiro" valor={formatCurrency(esperadoDinheiro)} sub="abertura + dinheiro − sangria" cor="text-gold-400" escuro />
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <button onClick={() => { setOpTipo("suprimento"); setOpValor(""); setOpDesc(""); }} className="rounded-xl border border-[#AFC2CC] bg-white px-4 py-2.5 text-sm font-black text-[#012E46] transition hover:border-[#012E46] hover:bg-[#F7F9FA]">+ Suprimento</button>
-            <button onClick={() => { setOpTipo("sangria"); setOpValor(""); setOpDesc(""); }} className="rounded-xl border border-[#AFC2CC] bg-white px-4 py-2.5 text-sm font-black text-[#012E46] transition hover:border-[#012E46] hover:bg-[#F7F9FA]">− Sangria</button>
-            <button onClick={() => setFechando(true)} className="ml-auto rounded-xl border border-[#012E46] bg-[#012E46] px-5 py-2.5 text-sm font-black text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] active:scale-95">🔒 Fechar caixa</button>
-          </div>
-
-          {/* Vendas por forma de pagamento */}
-          <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5">
-            <h3 className="page-title text-sm font-bold uppercase tracking-wider text-white">Vendas por forma de pagamento</h3>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              {Object.keys(vendasPorForma).length === 0 && <p className="text-sm text-slate-500">Nenhuma venda registrada nesta sessão.</p>}
-              {Object.entries(vendasPorForma).map(([f, v]) => (
-                <div key={f} className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5">
-                  <span className="text-sm font-bold text-slate-200">{f}</span><span className="font-black text-gold-400">{formatCurrency(v)}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Movimentações */}
-          {movs.length > 0 && (
-            <div className="overflow-hidden rounded-[2rem] border border-white/10 bg-white/[0.04]">
-              <div className="border-b border-gold-400/15 px-5 py-3"><h3 className="page-title text-sm font-bold uppercase tracking-wider text-white">Movimentações</h3></div>
-              <div className="max-h-64 overflow-y-auto">
-                {[...movs].reverse().map((m) => (
-                  <div key={m.id} className="flex items-center justify-between gap-2 border-t border-white/5 px-5 py-2.5 text-sm">
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${m.tipo === "venda" ? "bg-emerald-500/15 text-emerald-300" : m.tipo === "suprimento" ? "bg-blue-500/15 text-white" : saiDoCaixa(m) ? "bg-amber-500/15 text-amber-300" : "bg-white/[0.06] text-slate-400"}`}>{m.tipo}</span>
-                    <span className="min-w-0 flex-1 truncate text-slate-400">{m.descricao || "—"}</span>
-                    <span className={`font-black ${saiDoCaixa(m) ? "text-amber-300" : "text-white"}`}>{saiDoCaixa(m) ? "−" : "+"}{formatCurrency(m.valor)}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </>
-      )}
-
-      {/* Histórico de caixas fechados */}
-      {fechados.length > 0 && (
-        <div className="overflow-hidden rounded-[2rem] border border-white/10 bg-white/[0.04]">
-          <div className="border-b border-gold-400/15 px-5 py-3"><h3 className="page-title text-sm font-bold uppercase tracking-wider text-white">Caixas fechados</h3></div>
-          <div className="hidden grid-cols-[1.2fr_1fr_1fr_1fr_1fr] bg-white/[0.03] px-5 py-2 text-[11px] font-bold uppercase tracking-widest text-gold-400/70 sm:grid"><span>Período</span><span className="text-right">Esperado</span><span className="text-right">Contado</span><span className="text-right">Diferença</span><span className="text-right">Tesouraria</span></div>
-          {fechados.map((c) => (
-            <div key={c.id} className="grid grid-cols-2 gap-1 border-t border-white/5 px-5 py-3 text-sm sm:grid-cols-[1.2fr_1fr_1fr_1fr_1fr]">
-              <span className="text-slate-300">
-                {c.abertoEmISO ? new Date(c.abertoEmISO).toLocaleDateString("pt-BR") : "—"} {c.fechadoEmISO ? `· fechou ${new Date(c.fechadoEmISO).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : ""}
-                {(nomeOperador(c.operadorAberturaId) || nomeOperador(c.operadorFechamentoId)) && (
-                  <span className="block text-[11px] text-slate-500">{[nomeOperador(c.operadorAberturaId) && `abriu: ${nomeOperador(c.operadorAberturaId)}`, nomeOperador(c.operadorFechamentoId) && `fechou: ${nomeOperador(c.operadorFechamentoId)}`].filter(Boolean).join(" · ")}</span>
-                )}
-              </span>
-              <span className="text-right font-mono text-slate-300">{c.valorEsperado != null ? formatCurrency(c.valorEsperado) : "—"}</span>
-              <span className="text-right font-mono text-slate-300">{c.valorFechamento != null ? formatCurrency(c.valorFechamento) : "—"}</span>
-              <span className={`text-right font-mono font-black ${(c.diferenca ?? 0) < 0 ? "text-red-400" : (c.diferenca ?? 0) > 0 ? "text-amber-300" : "text-emerald-400"}`}>{c.diferenca != null ? formatCurrency(c.diferenca) : "—"}</span>
-              <span className="text-right">
-                {c.tesourariaStatus === "conferido" ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-300">Conferido</span>
-                ) : (
-                  <button onClick={() => setConferindoCaixa(c)} className="rounded-lg border border-gold-400/40 px-2 py-1 text-[11px] font-bold text-gold-400 hover:bg-gold-400/10">Conferir</button>
-                )}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Conferência da tesouraria (migration 278, Relatório de Fechamento F12) */}
-      {conferindoCaixa && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" onClick={() => setConferindoCaixa(null)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-[2rem] border border-white/10 bg-slate-900 p-6 shadow-2xl">
-            <h3 className="page-title text-lg font-bold text-white">Conferir tesouraria</h3>
-            <p className="mt-1 text-xs text-slate-500">
-              Código {conferindoCaixa.codigoConferencia || "—"} · dinheiro informado {formatCurrency(conferindoCaixa.valorFechamento)}
-            </p>
-            <label className="mt-4 block text-xs font-bold uppercase tracking-widest text-slate-500">Fundo de troco do próximo turno</label>
-            <input autoFocus inputMode="decimal" value={proximoFundoInput} onChange={(e) => setProximoFundoInput(e.target.value)} placeholder="R$ 0,00" className="mt-1 w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-center text-lg font-black text-white outline-none focus:border-gold-400/60" />
-            <div className="mt-4 flex gap-3">
-              <button onClick={() => setConferindoCaixa(null)} className="flex-1 rounded-xl border border-[#DDE4E8] bg-white py-3 text-sm font-black text-[#012E46] transition hover:bg-[#F7F9FA]">Cancelar</button>
-              <button
-                onClick={async () => { const ok = await api.conferir(conferindoCaixa.id, num(proximoFundoInput)); if (ok) { setConferindoCaixa(null); setProximoFundoInput(""); } }}
-                className="flex-1 rounded-xl border border-[#012E46] bg-[#012E46] py-3 text-sm font-black text-white transition hover:border-[#0B4561] hover:bg-[#0B4561]"
-              >
-                Confirmar conferência
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal suprimento/sangria */}
-      {opTipo && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" onClick={() => setOpTipo(null)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-[2rem] border border-white/10 bg-slate-900 p-6 shadow-2xl">
-            <h3 className="page-title text-lg font-bold text-white">{opTipo === "suprimento" ? "Registrar suprimento" : "Registrar sangria"}</h3>
-            <p className="mt-1 text-xs text-slate-500">{opTipo === "suprimento" ? "Adicione uma entrada de dinheiro ao caixa atual." : "Registre uma retirada de dinheiro do caixa atual."}</p>
-            <label className="mt-4 block text-[11px] font-bold uppercase tracking-widest text-slate-500">Valor *</label>
-            <input autoFocus inputMode="decimal" value={opValor} onChange={(e) => setOpValor(e.target.value)} placeholder="R$ 0,00" className="mt-1 w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-center text-lg font-black text-white outline-none focus:border-gold-400/60" />
-            <label className="mt-3 block text-[11px] font-bold uppercase tracking-widest text-slate-500">Motivo <span className="normal-case tracking-normal">(opcional)</span></label>
-            <input value={opDesc} onChange={(e) => setOpDesc(e.target.value)} placeholder={opTipo === "suprimento" ? "Ex.: reforço de troco" : "Ex.: pagamento de fornecedor"} className="mt-1 w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white outline-none focus:border-gold-400/60" />
-            <div className="mt-4 flex gap-3">
-              <button onClick={() => setOpTipo(null)} className="flex-1 rounded-xl border border-[#DDE4E8] bg-white py-3 text-sm font-black text-[#012E46] transition hover:bg-[#F7F9FA]">Cancelar</button>
-              <button onClick={confirmarOp} className="flex-1 rounded-xl border border-[#012E46] bg-[#012E46] py-3 text-sm font-black text-white transition hover:border-[#0B4561] hover:bg-[#0B4561]">Registrar</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal fechar caixa */}
-      {fechando && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" onClick={() => setFechando(false)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-[2rem] border border-gold-400/30 bg-slate-900 p-6 shadow-2xl">
-            <h3 className="page-title text-lg font-bold text-white">Fechar caixa</h3>
-            <div className="mt-3 space-y-1 text-sm">
-              <div className="flex justify-between text-slate-400"><span>Esperado em dinheiro</span><span className="font-black text-white">{formatCurrency(esperadoDinheiro)}</span></div>
-            </div>
-            {EMISSAO_FISCAL_PDV_ATIVA && <ResumoFiscalCaixa supabase={supabase} lojaId={caixaAberto?.lojaId ?? null} desdeIso={caixaAberto?.abertoEmISO ?? null} />}
-            <label className="mt-4 block text-xs font-bold uppercase tracking-widest text-slate-500">Valor contado (dinheiro na gaveta)</label>
-            <input autoFocus inputMode="decimal" value={contado} onChange={(e) => setContado(e.target.value)} placeholder="R$ 0,00" className="mt-1 w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-center text-lg font-black text-white outline-none focus:border-gold-400/60" />
-            {contado !== "" && (
-              <p className={`mt-2 text-center text-sm font-black ${(num(contado) - esperadoDinheiro) < 0 ? "text-red-400" : (num(contado) - esperadoDinheiro) > 0 ? "text-amber-300" : "text-emerald-400"}`}>Diferença: {formatCurrency(num(contado) - esperadoDinheiro)}</p>
-            )}
-            {precisaOperador && (
-              <>
-                <label className="mt-3 block text-xs font-bold uppercase tracking-widest text-slate-500">Quem está fechando</label>
-                <select value={operadorFechamento} onChange={(e) => setOperadorFechamento(e.target.value)}
-                  className="mt-1 w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white outline-none focus:border-gold-400/60">
-                  <option value="">Selecione…</option>
-                  {operadoresAtivos.map((o) => <option key={o.id} value={o.id}>{o.nome} ({o.codigo})</option>)}
-                </select>
-              </>
-            )}
-            <div className="mt-4 flex gap-3">
-              <button onClick={() => setFechando(false)} className="flex-1 rounded-xl border border-[#DDE4E8] bg-white py-3 text-sm font-black text-[#012E46] transition hover:bg-[#F7F9FA]">Cancelar</button>
-              <button onClick={confirmarFechamento} disabled={precisaOperador && !operadorFechamento} className="flex-1 rounded-xl border border-[#012E46] bg-[#012E46] py-3 text-sm font-black text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] disabled:cursor-not-allowed disabled:opacity-40">Confirmar fechamento</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {modalOperadores && <OperadoresCaixaModal operadores={operadores} api={operadoresApi} onFechar={() => setModalOperadores(false)} />}
-    </main>
-  );
-}
-
-// Cadastro simples de operadores de caixa (nome + código curto) — gerenciado a partir
-// da tela "Fechamento de Caixa" (botão "Operadores de caixa").
-function OperadoresCaixaModal({ operadores = [], api, onFechar }) {
-  const [editando, setEditando] = useState(null); // null (lista) | {} (novo) | operador (editar)
-  const [nome, setNome] = useState("");
-  const [codigo, setCodigo] = useState("");
-  const [salvando, setSalvando] = useState(false);
-  function abrirForm(o) { setEditando(o || {}); setNome(o?.nome || ""); setCodigo(o?.codigo || ""); }
-  async function salvar() {
-    if (!nome.trim() || !codigo.trim()) return;
-    setSalvando(true);
-    if (editando?.id) await api.editar(editando.id, { nome, codigo });
-    else await api.criar({ nome, codigo });
-    setSalvando(false);
-    setEditando(null);
-  }
-  return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4" onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-[2rem] border border-white/10 bg-slate-900 p-6 shadow-2xl">
-        {!editando ? (
-          <>
-            <div className="flex items-center justify-between">
-              <h3 className="page-title text-lg font-bold text-white">Operadores de caixa</h3>
-              <button onClick={onFechar} className="rounded-lg p-1.5 text-slate-500 hover:bg-white/5">✕</button>
-            </div>
-            <p className="mt-1 text-xs text-slate-500">Quem opera o PDV — aparece na abertura/fechamento de caixa e no cupom da NFC-e.</p>
-            <div className="mt-3 space-y-2">
-              {operadores.length === 0 && <p className="text-sm text-slate-500">Nenhum operador cadastrado ainda.</p>}
-              {operadores.map((o) => (
-                <div key={o.id} className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-white">{o.nome} {!o.ativo && <span className="text-[10px] font-semibold text-slate-500">(inativo)</span>}</p>
-                    <p className="text-[11px] text-slate-500">Código {o.codigo}</p>
-                  </div>
-                  <div className="flex shrink-0 gap-1.5">
-                    <button onClick={() => abrirForm(o)} className="rounded-lg border border-white/10 px-2 py-1 text-[11px] font-semibold text-slate-300 hover:bg-white/5">Editar</button>
-                    <button onClick={() => api.editar(o.id, { ativo: !o.ativo })} className="rounded-lg border border-white/10 px-2 py-1 text-[11px] font-semibold text-slate-300 hover:bg-white/5">{o.ativo ? "Desativar" : "Ativar"}</button>
-                    <button onClick={() => api.remover(o.id)} className="rounded-lg border border-red-500/30 px-2 py-1 text-[11px] font-semibold text-red-400 hover:bg-red-500/10">Remover</button>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <button onClick={() => abrirForm(null)} className="mt-4 w-full rounded-xl border border-[#012E46] bg-[#012E46] py-2.5 text-sm font-bold text-white hover:bg-[#0B4561]">+ Cadastrar operador</button>
-          </>
-        ) : (
-          <>
-            <h3 className="page-title text-lg font-bold text-white">{editando.id ? "Editar operador" : "Novo operador"}</h3>
-            <label className="mt-4 block text-[11px] font-bold uppercase tracking-widest text-slate-500">Nome *</label>
-            <input autoFocus value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Lucas Oliveira" className="mt-1 w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white outline-none focus:border-gold-400/60" />
-            <label className="mt-3 block text-[11px] font-bold uppercase tracking-widest text-slate-500">Código *</label>
-            <input value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="Ex.: 001" className="mt-1 w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white outline-none focus:border-gold-400/60" />
-            <div className="mt-4 flex gap-3">
-              <button onClick={() => setEditando(null)} className="flex-1 rounded-xl border border-white/10 bg-transparent py-3 text-sm font-black text-slate-300 hover:bg-white/5">Cancelar</button>
-              <button onClick={salvar} disabled={!nome.trim() || !codigo.trim() || salvando} className="flex-1 rounded-xl border border-[#012E46] bg-[#012E46] py-3 text-sm font-black text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] disabled:cursor-not-allowed disabled:opacity-40">{salvando ? "Salvando…" : "Salvar"}</button>
-            </div>
-          </>
-        )}
       </div>
     </div>
   );
