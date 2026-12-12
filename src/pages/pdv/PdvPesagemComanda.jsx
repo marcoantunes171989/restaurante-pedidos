@@ -390,13 +390,15 @@ export default function PdvPesagemComanda({
               </div>
               <p className="text-2xl font-semibold tabular-nums text-[var(--pp-laranja)]" data-testid="pesagem-valor">{formatCurrency(pratoNaBalanca?.total || 0)}</p>
             </div>
-            <p className={`mt-2 text-sm font-semibold ${corEstado}`} role={estadoBalanca.tom === "erro" ? "alert" : "status"} data-testid="pesagem-estado">{estadoBalanca.texto}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <p className={`text-sm font-semibold ${corEstado}`} role={estadoBalanca.tom === "erro" ? "alert" : "status"} data-testid="pesagem-estado">{estadoBalanca.texto}</p>
             {(estadoBalanca.tom === "erro" && config.ativa && produtoPeso) && (
-              <button type="button" onClick={() => setCiclo((c) => c + 1)} className="mt-2 min-h-10 rounded-xl border-2 border-[var(--pp-border)] px-3 text-xs font-semibold text-[#012E46]">Tentar de novo</button>
+              <button type="button" onClick={() => setCiclo((c) => c + 1)} className="min-h-9 rounded-lg border border-[var(--pp-border)] px-3 text-xs font-semibold text-[#012E46]">Tentar de novo</button>
             )}
             {!config.ativa && (
-              <button type="button" onClick={() => setConfigAberta(true)} className="mt-2 min-h-10 rounded-xl bg-[#012E46] px-3 text-xs font-semibold text-white">Configurar balança</button>
+              <button type="button" onClick={() => setConfigAberta(true)} className="min-h-9 rounded-lg bg-[#012E46] px-3 text-xs font-semibold text-white">Configurar balança</button>
             )}
+            </div>
             {ehSimulada && config.ativa && (
               <div className="mt-3 flex flex-wrap items-center gap-1.5 rounded-xl border border-dashed border-[var(--pp-border)] bg-[var(--pp-bg)] p-2" data-testid="painel-simulador">
                 <span className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Balança simulada (teste)</span>
@@ -490,7 +492,7 @@ export default function PdvPesagemComanda({
           {aviso && <p className={`mt-2 rounded-xl border px-3 py-2 text-xs font-semibold ${corAviso}`} role={aviso.tipo === "erro" ? "alert" : "status"} data-testid="pesagem-aviso">{aviso.texto}</p>}
 
           <ul className="mt-3 space-y-1.5 lg:min-h-[96px]" data-testid="pesagem-itens">
-            {carrinho.length === 0 && <li className="py-6 text-center text-sm text-[var(--pp-text-muted)]">Nenhum item. Ponha o prato na balança ou leia a comanda.</li>}
+            {carrinho.length === 0 && <li className="py-3 text-center text-sm text-[var(--pp-text-muted)]">Nenhum item. Ponha o prato na balança ou leia a comanda.</li>}
             {carrinho.map((l) => (
               <li key={l.key} className="flex items-center gap-2 rounded-xl border border-[var(--pp-border)] px-2 py-1.5" data-testid={l.prato ? "pesagem-linha-prato" : "pesagem-linha-unidade"}>
                 {l.prato ? (
