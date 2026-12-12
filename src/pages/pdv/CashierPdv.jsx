@@ -20,7 +20,6 @@ import { ehAdministrador, TELAS_EXTERNAS_FISCAIS } from "../../lib/telasExternas
 import PdvPassos from "./PdvPassos";
 import PdvPassoFechar from "./PdvPassoFechar";
 import PdvRodapeAtalhos from "./PdvRodapeAtalhos";
-import PdvLinhaMensagens from "./PdvLinhaMensagens";
 import { resolverAtalho, atalhoBloqueiaPadraoDoNavegador, foraDeCampoDeTexto } from "./pdvAtalhos";
 import {
   lerAtalhosPersonalizadosPdv, teclaPadraoEquivalente,
@@ -3019,15 +3018,6 @@ export default function CashierPdv({
         </div>
       )}
 
-      <PdvLinhaMensagens
-        alertas={[
-          chamadosAbertos.filter((c) => c.tipo === "garcom").length > 0
-            ? `${chamadosAbertos.filter((c) => c.tipo === "garcom").length} mesa(s) chamando garçom`
-            : null,
-          ...alertasFiscaisPdv.slice(0, 2).map((a) => a?.texto).filter(Boolean),
-          vendasSemNota.length > 0 ? `${vendasSemNota.length} venda(s) sem nota fiscal` : null,
-        ]}
-      />
       <PdvRodapeAtalhos
         onAtalho={onCliqueAtalhoFixo}
         desabilitadas={{ F5: !temConta, F6: !temConta, F7: !temConta, F8: !temConta || restanteSel <= 0.001, F9: !temConta, F10: !temConta, F12: !fecharCaixa && !onAbrirFecharCaixa }}
