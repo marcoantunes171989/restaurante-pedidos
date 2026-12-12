@@ -2835,11 +2835,13 @@ export default function RestaurantePedidoApp() {
   }
 
   // PDV — transferir todos os pedidos abertos para outra mesa.
-  async function transferirMesaPedidos(orderIds, novaMesa) {
-    if (!canAccess(currentUser, "cashier")) return notify("error", "Usuário sem permissão.");
+  // Devolve true/false (sucesso). "silencioso" some com o aviso de sucesso: o caixa, ao juntar várias
+  // mesas, mostra um aviso só no fim.
+  async function transferirMesaPedidos(orderIds, novaMesa, opcoes = {}) {
+    if (!canAccess(currentUser, "cashier")) { notify("error", "Usuário sem permissão."); return false; }
     const ids = Array.isArray(orderIds) ? orderIds.filter(Boolean) : [];
     const mesa = String(novaMesa || "").trim();
-    if (!ids.length || !mesa) return notify("error", "Informe a mesa de destino.");
+    if (!ids.length || !mesa) { notify("error", "Informe a mesa de destino."); return false; }
     const anteriores = Object.fromEntries(
       ordersAll.filter((o) => ids.includes(o.id)).map((o) => [o.id, o.table]),
     );
@@ -2849,11 +2851,13 @@ export default function RestaurantePedidoApp() {
         await Promise.all(ids.map((id) => transferirMesaPedido(id, mesa)));
       } catch {
         setOrders((cur) => cur.map((o) => (anteriores[o.id] != null ? { ...o, table: anteriores[o.id] } : o)));
-        return notify("error", "Não foi possível transferir a mesa.");
+        notify("error", "Não foi possível transferir a mesa.");
+        return false;
       }
     }
     auditar("transferir_mesa", "pedido", ids[0], { mesa, qtd: ids.length });
-    notify("success", `Conta transferida para ${mesa}.`);
+    if (!opcoes?.silencioso) notify("success", `Conta transferida para ${mesa}.`);
+    return true;
   }
 
   // PDV — separar itens selecionados para outra mesa (merge em pedido aberto ou novo pedido).

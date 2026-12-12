@@ -54,6 +54,7 @@ import {
   ModalObservacoes,
   ModalSepararItens,
   ModalTransferirMesa,
+  ModalJuntarMesas,
 } from "./PdvModais";
 import {
   chaveConta,
@@ -882,6 +883,21 @@ export default function CashierPdv({
   const mesasOcupadasNums = useMemo(
     () => contasAbertas.filter((c) => !c.externo).map((c) => numeroMesaDe(c.mesa)).filter(Boolean),
     [contasAbertas],
+  );
+
+  // Juntar mesas (plano em docs/dev/juntar-mesas.md): outras contas de MESA abertas. A mesa com
+  // pagamento parcial já lançado aparece apagada (o pago ficaria preso na conta antiga).
+  const mesasParaJuntar = useMemo(
+    () => contasAbertas
+      .filter((c) => categoriaDaConta(c) === "mesa" && c.key !== contaSel?.key)
+      .map((c) => ({
+        key: c.key,
+        mesa: c.mesa,
+        total: c.total,
+        comandas: c.comandas || [],
+        bloqueio: (pagamentosPorConta[c.key] || []).length > 0 ? "já tem pagamento; termine de receber ou estorne antes" : null,
+      })),
+    [contasAbertas, contaSel?.key, pagamentosPorConta],
   );
 
   function trocarCanal(novo) {
@@ -2333,6 +2349,42 @@ export default function CashierPdv({
     }
   }
 
+  async function confirmarJuntada(chaves) {
+    if (!contaSel || !Array.isArray(chaves) || chaves.length === 0) return;
+    const origens = contasAbertas.filter((c) => chaves.includes(c.key) && categoriaDaConta(c) === "mesa");
+    if (origens.length === 0) return;
+    setAcaoProcessando(true);
+    try {
+      const juntadas = [];
+      for (const origem of origens) {
+        const ok = await transferirMesaPedidos(origem.pedidos.map((o) => o.id), contaSel.mesa, { silencioso: true });
+        if (ok === false) break;
+        juntadas.push(origem);
+      }
+      if (juntadas.length > 0) {
+        // Conta impressa/comprovante emitido em qualquer uma das mesas continua bloqueada para novos produtos.
+        setBloqueioProdutos((cur) => {
+          const next = { ...cur };
+          let algumaBloqueada = false;
+          juntadas.forEach((o) => { if (next[o.key]) { algumaBloqueada = true; delete next[o.key]; } });
+          if (algumaBloqueada) next[contaSel.key] = true;
+          return next;
+        });
+        auditar("juntar_mesas", "pedido", juntadas[0].pedidos[0]?.id ?? null, {
+          destino: contaSel.mesa,
+          origens: juntadas.map((o) => o.mesa),
+          pedidos: juntadas.reduce((s, o) => s + o.pedidos.length, 0),
+        });
+        const nomes = juntadas.map((o) => o.mesa);
+        notify("success", `${nomes.length > 1 ? `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}` : nomes[0]} ${nomes.length > 1 ? "juntadas" : "juntada"} na ${contaSel.mesa}.`);
+      }
+      if (juntadas.length < origens.length) notify("error", "Não foi possível juntar todas as mesas. Confira a conta.");
+      setModal(null);
+    } finally {
+      setAcaoProcessando(false);
+    }
+  }
+
   async function confirmarSeparacao({ destino, itens }) {
     if (!contaSel) return;
     setAcaoProcessando(true);
@@ -2583,9 +2635,7 @@ export default function CashierPdv({
       case "ctrl+e":
         if (pagamentosSel.length > 0) pedirEstornoPagamento(pagamentosSel[pagamentosSel.length - 1].id);
         break;
-      // Ctrl+J (seção 6): juntar mesas — achado testando em homologação: o atalho não
-      // fazia NADA (nem o aviso do botão aparecia); liga pra mesma ação do botão, que
-      // ainda avisa "não disponível" (função em si segue pendente, decisão do usuário).
+      // Ctrl+J (seção 6): juntar mesas — abre o mesmo modal do botão (ou avisa por que não dá).
       case "ctrl+j":
         if (contaSel) acoesPdv.juntarMesas();
         break;
@@ -2662,7 +2712,12 @@ export default function CashierPdv({
     identificarCliente: () => setModal("identificar"),
     novaComanda: abrirNovaComanda,
     pesagemComanda: abrirPesagemComanda,
-    juntarMesas: () => notify("error", "Juntar mesas (Ctrl+J) ainda não está disponível neste PDV."),
+    juntarMesas: () => {
+      if (!contaSel || contaSel.multiPagamento || categoriaDaConta(contaSel) !== "mesa") { notify("error", "Juntar mesas só vale para conta de mesa: abra uma mesa."); return; }
+      if ((pagamentosPorConta[contaSel.key] || []).length > 0) { notify("error", "Esta mesa já tem pagamento. Termine de receber ou estorne antes de juntar."); return; }
+      if (mesasParaJuntar.length === 0) { notify("error", "Não há outras mesas ocupadas para juntar."); return; }
+      setModal("juntar");
+    },
     sangria: () => { if (caixaAberto) { recarregarMovimentosCaixa(); setSangriaModal(true); } else notify("error", "Nenhum caixa aberto."); },
     abrirGaveta: () => { if (caixaAberto) abrirGaveta(); else notify("error", "Nenhum caixa aberto."); },
     cpfNaNota: () => { if (podeFechar) setPasso(2); else notify("error", "Receba o valor total primeiro: o CPF na nota é informado no passo Fechar."); },
@@ -2865,7 +2920,7 @@ export default function CashierPdv({
                 itensCancelados={itensCanceladosPorConta[contaSel.key] || []}
                 ultimoItemLancado={ultimoItemLancado}
                 onTransferir={!contaSel?.multiPagamento ? () => setModal("transferir") : undefined}
-                // Juntar mesas ainda não existe: sem o botão (Ctrl+J continua avisando).
+                onJuntarMesas={!contaSel?.multiPagamento && categoriaDaConta(contaSel) === "mesa" && mesasParaJuntar.length > 0 ? acoesPdv.juntarMesas : undefined}
                 onCancelarConta={!contaSel?.multiPagamento && !produtosBloqueados ? acoesPdv.cancelarConta : undefined}
                 onPreConta={imprimirPreConta}
                 despacho={despachoConta.despachos}
@@ -3157,6 +3212,18 @@ export default function CashierPdv({
       )}
       {modal === "despachar" && despachoConta.despachaveis.length > 0 && (
         <PdvDespachar pedidos={despachoConta.despachaveis} notify={notify} onFechar={() => setModal(null)} />
+      )}
+
+      {modal === "juntar" && contaSel && (
+        <ModalJuntarMesas
+          mesaAtual={contaSel.mesa}
+          comandasAtuais={contaSel.comandas || []}
+          totalAtual={contaSel.total}
+          candidatas={mesasParaJuntar}
+          onConfirmar={confirmarJuntada}
+          onFechar={() => setModal(null)}
+          processando={acaoProcessando}
+        />
       )}
 
       {modal === "transferir" && contaSel && (

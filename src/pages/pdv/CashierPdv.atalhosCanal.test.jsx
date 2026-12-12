@@ -40,11 +40,11 @@ const ORDERS = [
   { id: "P2", lojaId: 9, table: "Externo", command: "D-1", status: "delivered", paymentStatus: "open", createdAtISO: AGORA, updatedAtISO: AGORA, customer: "Marco", items: [{ productId: 2, name: "Pizza", price: 40, quantity: 1 }] },
 ];
 
-async function montar({ notify, fetchMovimentosCaixa, editarItensPedido, impressoras, formasPagamento, fecharCaixa } = {}) {
+async function montar({ notify, fetchMovimentosCaixa, editarItensPedido, impressoras, formasPagamento, fecharCaixa, orders, transferirMesaPedidos, auditar } = {}) {
   const { default: CashierPdv } = await import("./CashierPdv.jsx");
   el = document.createElement("div"); document.body.appendChild(el);
   root = createRoot(el);
-  await act(async () => root.render(<CashierPdv orders={ORDERS} formasPagamento={formasPagamento || []} lojaInfo={{ id: 9, nome: "Burger Station" }}
+  await act(async () => root.render(<CashierPdv orders={orders || ORDERS} transferirMesaPedidos={transferirMesaPedidos} auditar={auditar} formasPagamento={formasPagamento || []} lojaInfo={{ id: 9, nome: "Burger Station" }}
     currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={{ id: 1, valorAbertura: 500 }}
     fetchMovimentosCaixa={fetchMovimentosCaixa || (async () => [])} editarItensPedido={editarItensPedido}
     impressoras={impressoras} notify={notify} fecharCaixa={fecharCaixa} />));
@@ -110,10 +110,9 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
     expect(abaSelecionada("mesa")).toBe(true);
   });
 
-  // Achado testando Ctrl+J em homologação: o atalho não fazia NADA (nem o
-  // aviso que o botão "Juntar mesas" já mostrava) — corrigido pra chamar a
-  // mesma ação (a função em si continua um aviso, decisão do usuário).
-  it("Ctrl+J com uma conta selecionada chama a mesma ação do botão \"Juntar mesas\"", async () => {
+  // Ctrl+J abre o mesmo modal do botão "Juntar mesas" — ou avisa por que não dá
+  // (aqui só existe a Mesa 01 ocupada, então não há outra para trazer).
+  it("Ctrl+J sem outra mesa ocupada avisa em vez de abrir o modal", async () => {
     const notify = vi.fn();
     await montar({ notify });
     const mesa = [...el.querySelectorAll("button")].find((b) => (b.getAttribute("title") || "").startsWith("Mesa 01"));
@@ -123,7 +122,40 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
     await tecla("j", { ctrlKey: true });
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
 
-    expect(notify).toHaveBeenCalledWith("error", expect.stringContaining("Juntar mesas"));
+    expect(notify).toHaveBeenCalledWith("error", expect.stringContaining("outras mesas ocupadas"));
+    expect(q("juntar-continuar")).toBeFalsy();
+  });
+
+  it("Juntar mesas: Ctrl+J abre o modal, soma o resumo e confirma trazendo a Mesa 02 para a Mesa 01", async () => {
+    const orders = [
+      ...ORDERS,
+      { id: "P3", lojaId: 9, table: "Mesa 02", command: "C-P3", status: "delivered", paymentStatus: "open", createdAtISO: AGORA, updatedAtISO: AGORA, items: [{ productId: 4, name: "Suco", price: 20, quantity: 1 }] },
+    ];
+    const notify = vi.fn();
+    const auditar = vi.fn();
+    const transferirMesaPedidos = vi.fn(async () => true);
+    await montar({ notify, orders, transferirMesaPedidos, auditar });
+    const mesa1 = [...el.querySelectorAll("button")].find((b) => (b.getAttribute("title") || "").startsWith("Mesa 01"));
+    await act(async () => { mesa1.click(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+
+    await tecla("j", { ctrlKey: true });
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(q("juntar-continuar")).toBeTruthy();
+    expect(q("juntar-continuar").disabled).toBe(true);
+
+    const opcao = [...document.querySelectorAll("[role=dialog] button")].find((b) => (b.getAttribute("aria-label") || "").startsWith("Mesa 02"));
+    await act(async () => { opcao.click(); });
+    expect(q("juntar-resumo").textContent).toContain("1 mesa");
+    expect(q("juntar-continuar").disabled).toBe(false);
+
+    await act(async () => { q("juntar-continuar").click(); });
+    await act(async () => { q("juntar-confirmar").click(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+
+    expect(transferirMesaPedidos).toHaveBeenCalledWith(["P3"], "Mesa 01", { silencioso: true });
+    expect(auditar).toHaveBeenCalledWith("juntar_mesas", "pedido", "P3", expect.objectContaining({ destino: "Mesa 01", origens: ["Mesa 02"] }));
+    expect(notify).toHaveBeenCalledWith("success", expect.stringContaining("juntada"));
   });
 
   // Achado testando Ctrl+O em homologação: o atalho não fazia NADA — o PDV nunca

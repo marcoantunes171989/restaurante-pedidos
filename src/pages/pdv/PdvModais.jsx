@@ -355,6 +355,120 @@ export function ModalTransferirMesa({ mesaAtual, mesas = [], mesasOcupadas = [],
   );
 }
 
+/** "Mesa 05", "Mesa 05 e Mesa 09", "Mesa 05, Mesa 07 e Mesa 09". */
+function listaDeMesas(nomes) {
+  if (nomes.length <= 1) return nomes[0] || "";
+  return `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}`;
+}
+
+/**
+ * Juntar mesas: a conta aberta na tela é a principal (fica) e o operador marca as outras
+ * mesas ocupadas que quer trazer para ela. Cada pedido mantém o próprio cliente e a própria
+ * comanda — só a mesa muda (mesma escrita da transferência). Mesa com pagamento parcial
+ * aparece apagada e não pode ser marcada. Plano: docs/dev/juntar-mesas.md.
+ *
+ * candidatas: [{ key, mesa, total, comandas, bloqueio }] — `bloqueio` é o motivo (texto) ou null.
+ */
+export function ModalJuntarMesas({ mesaAtual, comandasAtuais = [], totalAtual = 0, candidatas = [], onConfirmar, onFechar, processando }) {
+  const [marcadas, setMarcadas] = useState([]);
+  const [confirmar, setConfirmar] = useState(false);
+  const escolhidas = candidatas.filter((c) => marcadas.includes(c.key));
+  const nomes = escolhidas.map((c) => c.mesa);
+  const somaEscolhidas = escolhidas.reduce((s, c) => s + (Number(c.total) || 0), 0);
+  const comandaDiferente = escolhidas.find((c) => (c.comandas || []).some((x) => x && !comandasAtuais.includes(x)));
+  const primeiroBloqueio = candidatas.find((c) => c.bloqueio);
+
+  function alternar(c) {
+    if (c.bloqueio || processando) return;
+    setMarcadas((cur) => (cur.includes(c.key) ? cur.filter((k) => k !== c.key) : [...cur, c.key]));
+  }
+
+  if (confirmar && escolhidas.length > 0) {
+    return (
+      <ModalShell titulo="Confirmar" subtitulo={`${listaDeMesas(nomes)} ${nomes.length > 1 ? "passam" : "passa"} para ${mesaAtual || "a mesa"}`} onFechar={onFechar}>
+        <p className="rounded-lg border border-[#F7D9BB] bg-[#FFF7EF] px-3 py-2 text-[13px] font-semibold text-[var(--pp-text-body)]">
+          As contas viram uma só. Não dá para desfazer; para devolver itens, use Separar itens.
+        </p>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => setConfirmar(false)} disabled={processando} className="min-h-11 rounded-xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)] disabled:opacity-60">
+            Voltar
+          </button>
+          <button
+            type="button"
+            disabled={processando}
+            onClick={() => onConfirmar?.(marcadas)}
+            data-testid="juntar-confirmar"
+            className="btn-laranja min-h-11 rounded-xl text-sm font-semibold text-[#012E46] disabled:opacity-60"
+          >
+            {processando ? "Juntando…" : "Confirmar"}
+          </button>
+        </div>
+      </ModalShell>
+    );
+  }
+
+  return (
+    <ModalShell titulo="Juntar mesas" subtitulo={`À ${mesaAtual || "mesa"} · traga as ocupadas`} onFechar={onFechar}>
+      <LegendaMesas temLivre={false} temOcupada />
+      {candidatas.length === 0 ? (
+        <p className="py-6 text-center text-sm text-[var(--pp-text-muted)]">Não há outras mesas ocupadas.</p>
+      ) : (
+        <div className="grid max-h-[50dvh] grid-cols-3 gap-1.5 overflow-y-auto sm:grid-cols-4">
+          {candidatas.map((c) => {
+            const on = marcadas.includes(c.key);
+            const meta = MESA_STATUS_META.ocupada;
+            const n = numeroMesaDe(c.mesa);
+            return (
+              <button
+                key={c.key}
+                type="button"
+                onClick={() => alternar(c)}
+                disabled={!!c.bloqueio}
+                aria-pressed={on}
+                title={c.bloqueio || undefined}
+                aria-label={`${c.mesa} — ${formatCurrency(c.total)}${c.bloqueio ? ` — ${c.bloqueio}` : ""}`}
+                className={`min-h-12 rounded-lg border px-1 py-1 text-center transition disabled:cursor-not-allowed disabled:opacity-45 ${
+                  on
+                    ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)] text-[var(--pp-primary-text)] ring-2 ring-[var(--pp-primary)]/30"
+                    : `${meta.border} ${meta.card} ${meta.texto}`
+                }`}
+              >
+                <span className="block text-[13px] font-semibold">{n != null ? String(n).padStart(2, "0") : c.mesa}{on ? " ✓" : ""}</span>
+                <span className="block text-[11px] font-semibold tabular-nums opacity-80">{formatCurrency(c.total)}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {escolhidas.length > 0 && (
+        <p className="mt-2 text-[13px] font-semibold text-[var(--pp-text-body)]" data-testid="juntar-resumo">
+          {escolhidas.length} {escolhidas.length === 1 ? "mesa" : "mesas"} · + {formatCurrency(somaEscolhidas)} → conta fica {formatCurrency((Number(totalAtual) || 0) + somaEscolhidas)}
+        </p>
+      )}
+      {comandaDiferente && (
+        <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">{comandaDiferente.mesa} tem outra comanda: ela continua no pedido.</p>
+      )}
+      {primeiroBloqueio && (
+        <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">{primeiroBloqueio.mesa}: {primeiroBloqueio.bloqueio}</p>
+      )}
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <button type="button" onClick={onFechar} className="min-h-11 rounded-xl border border-[var(--pp-border)] bg-white text-sm font-semibold text-[var(--pp-text-body)]">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          disabled={escolhidas.length === 0 || processando}
+          onClick={() => setConfirmar(true)}
+          data-testid="juntar-continuar"
+          className="btn-laranja min-h-11 rounded-xl text-sm font-semibold text-[#012E46] disabled:opacity-60"
+        >
+          {escolhidas.length > 1 ? `Juntar ${escolhidas.length} mesas` : "Juntar"}
+        </button>
+      </div>
+    </ModalShell>
+  );
+}
+
 function LegendaMesas({ temLivre = true, temOcupada = true }) {
   // Só mostra o estado que existe na lista (sem "Ocupada" quando nenhuma mesa está ocupada).
   if (!temLivre && !temOcupada) return null;
