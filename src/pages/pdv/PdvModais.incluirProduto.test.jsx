@@ -64,3 +64,39 @@ describe("ModalIncluirProduto — QTD*código (seção 3.4 da V3)", () => {
     expect(onIncluir).toHaveBeenCalledWith(PRODUTOS[0], expect.objectContaining({ quantidade: 1 }));
   });
 });
+
+describe("ModalIncluirProduto — comanda (regra do número)", () => {
+  const COMANDAS = [{ id: 1, codigo: "HAM-000002", lojaId: 9, ativo: true }];
+  const base = { exigeComanda: true, prefixoLoja: "HAM", lojaId: 9, comandasRegistradas: COMANDAS };
+  const digitarComanda = async (valor) => act(async () => {
+    const input = el.querySelector('[data-testid="modal-comanda-campo"]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, valor);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const sair = async () => act(async () => { el.querySelector('[data-testid="modal-comanda-campo"]').dispatchEvent(new FocusEvent("focusout", { bubbles: true })); });
+
+  it("2 vira HAM-000002 e mostra 'Cadastrada' na hora, liberando a busca", async () => {
+    await montar(base);
+    await digitarComanda("2");
+    expect(el.querySelector('[data-testid="modal-comanda-ok"]').textContent).toContain("HAM-000002");
+    expect(el.querySelector('[data-testid="modal-comanda-ok"]').textContent).toContain("Cadastrada");
+    expect(el.querySelector('[data-testid="campo-produto-busca"]').disabled).toBe(false);
+  });
+
+  it("99 (não cadastrada) só mostra o motivo depois de sair do campo e mantém a busca travada", async () => {
+    await montar(base);
+    await digitarComanda("99");
+    expect(el.querySelector('[data-testid="modal-comanda-erro"]')).toBeNull();
+    await sair();
+    expect(el.querySelector('[data-testid="modal-comanda-erro"]').textContent).toContain("HAM-000099 não está cadastrada");
+    expect(el.querySelector('[data-testid="campo-produto-busca"]').disabled).toBe(true);
+  });
+
+  it("12345 (mais de 4 dígitos) mostra comanda inválida depois de sair do campo", async () => {
+    await montar(base);
+    await digitarComanda("12345");
+    await sair();
+    expect(el.querySelector('[data-testid="modal-comanda-erro"]').textContent).toContain("Comanda inválida");
+    expect(el.querySelector('[data-testid="modal-comanda-ok"]')).toBeNull();
+  });
+});

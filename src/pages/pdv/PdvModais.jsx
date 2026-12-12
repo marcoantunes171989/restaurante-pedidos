@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Minus, Plus, Search, Trash2, X } from "lucide-react";
+import { BadgeCheck, Minus, Plus, Search, Trash2, X } from "lucide-react";
 import { rotuloNumeroPedido } from "../../lib/numeroPedido";
 import { formatCurrency, MESA_STATUS_META, normalizarComanda, numeroMesaDe, rotuloMesa } from "./pdvHelpers";
 import { situacaoComanda } from "../../lib/comandaCadastro";
@@ -61,6 +61,7 @@ export function ModalIncluirProduto({
 }) {
   const [busca, setBusca] = useState("");
   const [comanda, setComanda] = useState(comandaInicial);
+  const [comandaConferida, setComandaConferida] = useState(false); // saiu do campo/Enter: já pode mostrar o erro
   const [pendente, setPendente] = useState(null); // produto aguardando decisão de pontuar
 
   const lista = useMemo(() => {
@@ -163,13 +164,25 @@ export function ModalIncluirProduto({
             </span>
             <input
               value={comanda}
-              onChange={(e) => setComanda(e.target.value.toUpperCase().replace(/\s+/g, ""))}
+              onChange={(e) => { setComanda(e.target.value.toUpperCase().replace(/\s+/g, "")); setComandaConferida(false); }}
+              onBlur={() => setComandaConferida(true)}
+              onKeyDown={(e) => { if (e.key === "Enter") setComandaConferida(true); }}
+              aria-invalid={comandaConferida && !!comanda && !situacaoCmd.ok}
+              data-testid="modal-comanda-campo"
               placeholder={prefixoLoja ? `Número ou ${prefixoLoja}-000001` : "Número ou CMD-000001"}
               inputMode="text"
               autoFocus
               className="min-h-12 w-full rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 text-base font-bold uppercase tabular-nums text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)] sm:min-h-11 sm:text-sm"
             />
           </label>
+          {comanda && !situacaoCmd.ok && comandaConferida && situacaoCmd.texto && (
+            <p className="text-xs font-semibold text-[var(--pp-danger)]" role="alert" data-testid="modal-comanda-erro">{situacaoCmd.texto}</p>
+          )}
+          {comanda && situacaoCmd.ok && (
+            <p className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F7A3D]" data-testid="modal-comanda-ok">
+              <BadgeCheck size={13} aria-hidden="true" /> {comandaNorm}{situacaoCmd.cadastrada ? " · Cadastrada" : ""}
+            </p>
+          )}
         </div>
       )}
 
