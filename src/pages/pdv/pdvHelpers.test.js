@@ -1,5 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { MESA_STATUS_META, mesaTemChamadoGarcom, resumoComandas, situacaoMesaVisual } from "./pdvHelpers";
+import { MESA_STATUS_META, contaCombinaNumero, mesaTemChamadoGarcom, numeroDaBuscaDigitada, resumoComandas, situacaoMesaVisual } from "./pdvHelpers";
+
+describe("busca por número no campo de pedidos", () => {
+  it("só dígitos, 'mesa N', 'comanda N' e 'HAM-N' viram número; telefone e texto não", () => {
+    expect(numeroDaBuscaDigitada("2")).toEqual({ n: 2, tipo: "qualquer" });
+    expect(numeroDaBuscaDigitada("0002")).toEqual({ n: 2, tipo: "qualquer" });
+    expect(numeroDaBuscaDigitada("mesa 05")).toEqual({ n: 5, tipo: "mesa" });
+    expect(numeroDaBuscaDigitada("comanda 2")).toEqual({ n: 2, tipo: "comanda" });
+    expect(numeroDaBuscaDigitada("ham-000002")).toEqual({ n: 2, tipo: "comanda" });
+    expect(numeroDaBuscaDigitada("12345")).toBeNull();
+    expect(numeroDaBuscaDigitada("0")).toBeNull();
+    expect(numeroDaBuscaDigitada("joao")).toBeNull();
+    expect(numeroDaBuscaDigitada("#5")).toBeNull(); // formato de pedido: segue a busca de pedido
+  });
+  it("contaCombinaNumero: null para texto; compara pedido, mesa e comanda pelo número", () => {
+    const conta = { mesa: "Mesa 05", comandas: ["HAM-000002"], pedidos: [{ id: "P", numero: 9, command: "HAM-000002", table: "Mesa 05" }] };
+    expect(contaCombinaNumero(conta, [], "joao")).toBeNull();
+    expect(contaCombinaNumero(conta, [], "2")).toBe(true);
+    expect(contaCombinaNumero(conta, [], "5")).toBe(true);
+    expect(contaCombinaNumero(conta, [], "9")).toBe(true);
+    expect(contaCombinaNumero(conta, [], "comanda 5")).toBe(false);
+    expect(contaCombinaNumero(conta, [], "mesa 2")).toBe(false);
+    expect(contaCombinaNumero(conta, [], "7")).toBe(false);
+  });
+});
 
 describe("situacaoMesaVisual", () => {
   it("sem conta é livre", () => {

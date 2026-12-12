@@ -62,6 +62,8 @@ import {
   categoriaDaConta,
   clienteEhVip,
   combinaBusca,
+  contaCombinaNumero,
+  numeroDaBuscaDigitada,
   ehPedidoExterno,
   formaPermiteTroco,
   formatCurrency,
@@ -840,7 +842,13 @@ export default function CashierPdv({
   }, [mesas, orders, contasAbertas, chamadosAbertos, pagamentosPorConta]);
 
   const mesasFiltradas = useMemo(
-    () => (busca.trim() ? mesasPainel.filter((m) => combinaBusca(m.indiceBusca, busca)) : mesasPainel),
+    () => {
+      if (!busca.trim()) return mesasPainel;
+      const b = numeroDaBuscaDigitada(busca);
+      // Número ("2", "mesa 5"): a mesa de mesmo número ou a conta que tem esse pedido/comanda.
+      if (b) return mesasPainel.filter((m) => (b.tipo !== "comanda" && m.numero === b.n) || (m.conta && contaCombinaNumero(m.conta, m.conta.pedidos, busca)));
+      return mesasPainel.filter((m) => combinaBusca(m.indiceBusca, busca));
+    },
     [mesasPainel, busca],
   );
 
@@ -1016,7 +1024,10 @@ export default function CashierPdv({
   function executarBusca() {
     const q = busca.trim();
     if (!q) return;
-    const alvo = contasAbertas.find((c) => combinaBusca(c.indiceBusca, q));
+    const alvo = contasAbertas.find((c) => {
+      const porNumero = contaCombinaNumero(c, c.pedidos, q); // "2", "02", "mesa 5", "comanda 2": pelo número
+      return porNumero !== null ? porNumero : combinaBusca(c.indiceBusca, q);
+    });
     if (alvo) {
       selecionarConta(alvo);
       return;

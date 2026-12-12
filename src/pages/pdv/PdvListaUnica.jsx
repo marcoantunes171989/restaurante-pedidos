@@ -3,7 +3,7 @@ import { Plus, Search, X, Scale } from "lucide-react";
 import { pedidoCombinaBusca } from "../../lib/numeroPedido";
 import { ehBuscaPorNumero, pedidoCombinaBuscaCompleta } from "../../lib/buscaPedido";
 import { mascaraTelefone } from "../../lib/masks";
-import { categoriaDaConta, combinaBusca, formatCurrency, tempoAbertoISO, textoBuscaConta } from "./pdvHelpers";
+import { categoriaDaConta, combinaBusca, contaCombinaNumero, formatCurrency, tempoAbertoISO, textoBuscaConta } from "./pdvHelpers";
 
 /**
  * Coluna esquerda reescrita (mockup enviado pelo usuário): uma LISTA ÚNICA de
@@ -78,6 +78,9 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
   const visiveis = buscaNormalizada
     ? porCategoria.filter((x) => {
         const pedidos = x.conta?.pedidos || [];
+        // Só dígitos ("2", "02", "mesa 5", "comanda 2", "HAM-2"): acha pelo NÚMERO do pedido, da mesa ou da comanda.
+        const porNumeroDaConta = contaCombinaNumero(x.conta, pedidos, buscaNormalizada);
+        if (porNumeroDaConta !== null) return porNumeroDaConta;
         if (buscaPorNumero) return pedidos.some((o) => pedidoCombinaBusca(o, buscaNormalizada));
         return combinaBusca(textoBuscaConta(x.conta, pedidos), buscaNormalizada) || pedidos.some((o) => pedidoCombinaBuscaCompleta(o, buscaNormalizada));
       })

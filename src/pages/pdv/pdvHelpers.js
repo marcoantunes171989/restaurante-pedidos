@@ -1,8 +1,8 @@
 // Helpers do PDV — isolados do App.jsx para evitar acoplamento circular.
 export { formatCurrency } from "../../lib/formatCurrency.js";
 import { produtoIdDoItem } from "../../lib/pedidoItem";
-import { numeroPedido, rotuloNumeroPedido, numeroComCanal } from "../../lib/numeroPedido";
-import { chaveComanda, extrairCodigoComanda, situacaoComanda } from "../../lib/comandaCadastro";
+import { numeroPedido, rotuloNumeroPedido, numeroComCanal, pedidoCombinaBusca } from "../../lib/numeroPedido";
+import { chaveComanda, extrairCodigoComanda, numeroDaComanda, numeroDosDigitos, situacaoComanda } from "../../lib/comandaCadastro";
 
 /**
  * Categoria de uma conta aberta (seção 5 da V3, "Localizar pedido"): mesa (`!externo` com
@@ -287,6 +287,43 @@ export function textoBuscaConta(conta, pedidos = []) {
     });
   });
   return normalizarBusca(partes.filter(Boolean).join(" "));
+}
+
+/**
+ * O que foi digitado no campo "Pedido Nº, mesa, comanda ou cliente" é só um NÚMERO?
+ *  • "2", "02", "0002" → número 2 em qualquer lugar (pedido Nº, mesa ou comanda);
+ *  • "mesa 5", "mesa 05" → só mesa; "comanda 2", "cmd 2", "ham-2", "HAM-000002" → só comanda.
+ * Zeros à esquerda não contam e o número vai de 1 a 9999 (mais que isso é telefone/código: busca por texto).
+ * Devolve { n, tipo: "qualquer" | "mesa" | "comanda" } ou null.
+ */
+export function numeroDaBuscaDigitada(termo) {
+  const t = String(termo ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+  let m = /^(\d{1,8})$/.exec(t);
+  if (m) { const n = numeroDosDigitos(m[1]); return n == null ? null : { n, tipo: "qualquer" }; }
+  m = /^mesa ?(\d{1,8})$/.exec(t);
+  if (m) { const n = numeroDosDigitos(m[1]); return n == null ? null : { n, tipo: "mesa" }; }
+  m = /^(?:comanda|cmd|cartao|cartão) ?(\d{1,8})$/.exec(t) || /^[a-z]{1,5}-(\d{1,8})$/.exec(t);
+  if (m) { const n = numeroDosDigitos(m[1]); return n == null ? null : { n, tipo: "comanda" }; }
+  return null;
+}
+
+/**
+ * Conta combina com a busca por número? null = o termo não é busca por número (use a busca por texto).
+ * Pedido Nº, mesa (só "Mesa NN") e comanda são comparados pelo NÚMERO, sem zeros à esquerda.
+ */
+export function contaCombinaNumero(conta, pedidos, termo) {
+  const b = numeroDaBuscaDigitada(termo);
+  if (!b) return null;
+  const { n, tipo } = b;
+  const lista = pedidos?.length ? pedidos : (conta?.pedidos || []);
+  const todos = tipo === "qualquer";
+  if (todos && lista.some((o) => pedidoCombinaBusca(o, String(n)))) return true;
+  if ((todos || tipo === "mesa") && /^mesa\b/i.test(conta?.mesa || "") && numeroMesaDe(conta.mesa) === n) return true;
+  if (todos || tipo === "comanda") {
+    const comandas = [...(conta?.comandas || []), ...lista.map((o) => o?.command)];
+    if (comandas.some((c) => numeroDaComanda(c) === n)) return true;
+  }
+  return false;
 }
 
 /** Casa todos os termos digitados (busca por palavras, em qualquer ordem). */
