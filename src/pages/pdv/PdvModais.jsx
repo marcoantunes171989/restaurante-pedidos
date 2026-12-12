@@ -311,8 +311,8 @@ export function ModalTransferirMesa({ mesaAtual, mesas = [], mesasOcupadas = [],
   }
 
   return (
-    <ModalShell titulo="Transferir mesa" subtitulo={`De ${mesaAtual || "—"} para…`} onFechar={onFechar}>
-      <LegendaMesas />
+    <ModalShell titulo="Transferir mesa" subtitulo={`De ${mesaAtual || "—"} para ${destino || "…"}`} onFechar={onFechar}>
+      <LegendaMesas temLivre={opcoes.some((o) => !o.ocupada)} temOcupada={opcoes.some((o) => o.ocupada)} />
       <div className="grid max-h-[50dvh] grid-cols-4 gap-1.5 overflow-y-auto sm:grid-cols-6">
         {opcoes.map(({ n, ocupada, label }) => {
           const meta = ocupada ? MESA_STATUS_META.ocupada : MESA_STATUS_META.livre;
@@ -355,15 +355,21 @@ export function ModalTransferirMesa({ mesaAtual, mesas = [], mesasOcupadas = [],
   );
 }
 
-function LegendaMesas() {
+function LegendaMesas({ temLivre = true, temOcupada = true }) {
+  // Só mostra o estado que existe na lista (sem "Ocupada" quando nenhuma mesa está ocupada).
+  if (!temLivre && !temOcupada) return null;
   return (
     <div className="mb-2 flex flex-wrap items-center gap-3 text-[11px] font-semibold">
-      <span className="inline-flex items-center gap-1.5 text-[#1F7A3D]">
-        <span className="h-2.5 w-2.5 rounded-full bg-[#2F9E52]" /> Disponível
-      </span>
-      <span className="inline-flex items-center gap-1.5 text-[#012E46]">
-        <span className="h-2.5 w-2.5 rounded-full bg-[#F38525]" /> Ocupada
-      </span>
+      {temLivre && (
+        <span className="inline-flex items-center gap-1.5 text-[#1F7A3D]">
+          <span className="h-2.5 w-2.5 rounded-full bg-[#2F9E52]" /> Disponível
+        </span>
+      )}
+      {temOcupada && (
+        <span className="inline-flex items-center gap-1.5 text-[#012E46]">
+          <span className="h-2.5 w-2.5 rounded-full bg-[#F38525]" /> Ocupada
+        </span>
+      )}
     </div>
   );
 }
