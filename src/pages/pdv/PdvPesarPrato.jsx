@@ -260,17 +260,17 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
       </p>
     </>
   );
-  const aviso = (texto, cor = "text-[var(--pp-text-muted)]") => <p className={`py-3 text-center text-[15px] font-semibold ${cor}`}>{texto}</p>;
+  const aviso = (texto, cor = "text-[var(--pp-text-muted)]") => <p className={`py-2 text-center text-sm font-semibold ${cor}`}>{texto}</p>;
 
   function resultadoAutomatico() {
-    if (erroConexao) return <p className="py-5 text-[14px] font-semibold text-[var(--pp-danger)]" role="alert">{erroConexao}</p>;
+    if (erroConexao) return <p className="py-1.5 text-[13px] font-semibold text-[var(--pp-danger)]" role="alert">{erroConexao}</p>;
     if (envio === "falhou") {
       return <>{st.prato && blocoPrato(st.prato)}<p className="mt-2 text-[13px] font-semibold text-[var(--pp-danger)]" role="alert">Não foi possível lançar na comanda. Confira e aperte Enter para tentar de novo.</p></>;
     }
     switch (st.fase) {
       case "aguardando": return <>{aviso("Coloque o prato na balança")}<p className="-mt-2 pb-1 text-center text-[12px] text-[var(--pp-text-muted)]">Quando o peso parar, o prato entra na comanda sozinho.</p></>;
       case "balancando": return aviso("Prato balançando — esperando o peso parar…");
-      case "erro": return <p className="py-5 text-[14px] font-semibold text-[var(--pp-danger)]" role="alert">{MOTIVOS_PESO[st.motivo] || MOTIVOS_PESO.INVALIDA}</p>;
+      case "erro": return <p className="py-1.5 text-[13px] font-semibold text-[var(--pp-danger)]" role="alert">{MOTIVOS_PESO[st.motivo] || MOTIVOS_PESO.INVALIDA}</p>;
       case "ja_estava":
         return <>{blocoPrato(st.prato)}<p className="mt-2 rounded-lg bg-[#FFFBEB] px-2 py-1.5 text-[12px] font-semibold text-[#012E46]" role="alert">A balança não esvaziou desde o último prato lançado — pode ser o mesmo prato. Tire o prato da balança e coloque o próximo, ou confira e aperte Enter para lançar este peso.</p></>;
       case "conferindo": return <>{blocoPrato(st.prato)}<p className="mt-2 text-[12px] font-semibold text-[var(--pp-text-muted)]">Peso parou — conferindo…</p></>;
@@ -368,7 +368,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
                 {auto ? resultadoAutomatico() : (<>
                   {leitura.estado === "lendo" && aviso(leitura.aviso || "Lendo a balança…")}
                   {leitura.estado === "parado" && aviso(leitura.aviso || "Coloque o prato na balança e aperte Enter.")}
-                  {leitura.estado === "erro" && <p className="py-5 text-[14px] font-semibold text-[var(--pp-danger)]" role="alert">{leitura.mensagem}</p>}
+                  {leitura.estado === "erro" && <p className="py-1.5 text-[13px] font-semibold text-[var(--pp-danger)]" role="alert">{leitura.mensagem}</p>}
                   {leitura.estado === "ok" && blocoPrato(leitura.prato)}
                 </>)}
               </div>
