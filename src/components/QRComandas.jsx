@@ -673,7 +673,7 @@ function PainelVisualizar({ comandasRegistradas, orders, empresa, prefixoLoja, o
 
       {/* Modal editar comanda */}
       {editando && (
-        <ModalEditarComanda comanda={editando} prefixoLoja={prefixoLoja}
+        <ModalEditarComanda comanda={editando} prefixoLoja={prefixoLoja} comandasRegistradas={comandasRegistradas}
           onSalvar={async (novoCode) => { if (onRenomear) await onRenomear(editando.codigo, novoCode); setEditando(null); }}
           onFechar={() => setEditando(null)} />
       )}
@@ -743,14 +743,18 @@ function PainelVisualizar({ comandasRegistradas, orders, empresa, prefixoLoja, o
 }
 
 // ── Modal: editar código de uma comanda ──────────────────────
-function ModalEditarComanda({ comanda, prefixoLoja, onSalvar, onFechar }) {
+export function ModalEditarComanda({ comanda, prefixoLoja, comandasRegistradas = [], onSalvar, onFechar }) {
   const [codigo, setCodigo] = useState(comanda.codigo);
   const [qr, setQr]         = useState("");
   const campo = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 font-mono text-lg font-black tracking-widest text-[var(--pp-text)] outline-none transition focus:border-[#012E46]";
-  const alterado = extrairCodigoComanda(codigo, prefixoLoja) !== comanda.codigo;
-  const valido   = chaveComanda(extrairCodigoComanda(codigo, prefixoLoja)) !== "";
+  // "HAM-2", "HAM-0002" e "HAM-000002" são o mesmo número: o que se grava é sempre o código padrão.
+  const codNovo  = extrairCodigoComanda(codigo, prefixoLoja);
+  const valido   = chaveComanda(codNovo) !== "";
+  const alterado = valido && codNovo !== comanda.codigo;
+  // Outra comanda já tem esse número: avisa antes de salvar (o App também recusa).
+  const duplicada = valido && comandasRegistradas.find((c) => c.codigo !== comanda.codigo && chaveComanda(c.codigo) === chaveComanda(codNovo));
 
-  useEffect(() => { const c = codigo.trim().toUpperCase(); if (c) gerarQR(c).then(setQr); }, [codigo]);
+  useEffect(() => { if (codNovo) gerarQR(codNovo).then(setQr); }, [codNovo]);
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[rgba(33,24,20,0.4)] p-4 backdrop-blur-sm" onClick={onFechar}>
@@ -767,21 +771,22 @@ function ModalEditarComanda({ comanda, prefixoLoja, onSalvar, onFechar }) {
           <div>
             <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-[var(--pp-text-muted)]">Novo código *</p>
             <input value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase())} placeholder={`Número (1 a ${MAX_NUMERO_COMANDA}) ou ${prefixoLoja}-000001`} className={campo} />
-            {!valido && codigo.trim() && <p className="mt-1 text-xs text-[#F38525]">Formato: PREFIXO-NNNNNN (ex.: {prefixoLoja}-000001)</p>}
+            {!valido && codigo.trim() && <p className="mt-1 text-xs text-[#F38525]">Use o número da comanda (de 1 a {MAX_NUMERO_COMANDA}) ou {prefixoLoja}-NÚMERO, ex.: {prefixoLoja}-000001. Zeros à esquerda não contam.</p>}
+            {duplicada && <p className="mt-1 text-xs font-bold text-[var(--pp-danger)]" role="alert">Já existe a comanda {duplicada.codigo} com este número. Escolha outro.</p>}
           </div>
           {qr && valido && (
             <div className="flex items-center gap-4 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3">
               <img src={qr} alt={codigo} className="h-20 w-20 shrink-0 rounded-lg border border-[var(--pp-border)] bg-white p-1" />
               <div>
                 <p className="text-xs text-[var(--pp-text-muted)]">Novo QR Code</p>
-                <p className="font-mono text-sm font-black text-dash-navy">{codigo.trim().toUpperCase()}</p>
+                <p className="font-mono text-sm font-black text-dash-navy">{codNovo}</p>
               </div>
             </div>
           )}
         </div>
         <div className="flex gap-3 border-t border-[var(--pp-border)] px-6 py-4">
           <button onClick={onFechar} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-3 text-sm font-bold text-dash-navy transition hover:bg-[var(--pp-bg)]">Cancelar</button>
-          <button onClick={() => onSalvar(extrairCodigoComanda(codigo, prefixoLoja))} disabled={!valido || !alterado} className="btn-laranja flex-[2] rounded-xl py-3 text-sm font-bold disabled:opacity-50">Salvar novo código</button>
+          <button onClick={() => onSalvar(codNovo)} disabled={!valido || !alterado || !!duplicada} className="btn-laranja flex-[2] rounded-xl py-3 text-sm font-bold disabled:opacity-50">Salvar novo código</button>
         </div>
       </div>
     </div>
