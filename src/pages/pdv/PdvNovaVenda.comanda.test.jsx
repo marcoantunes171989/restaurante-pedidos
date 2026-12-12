@@ -59,6 +59,21 @@ describe("normalizarComanda / comandaValida", () => {
   });
 });
 
+describe("Nova venda em Mesa sem comanda", () => {
+  it("manda a mesa escolhida com um código automático (antes ia comanda vazia e o pedido era recusado)", async () => {
+    const { onCriar } = await montar();
+    const abaMesa = [...el.querySelectorAll("button")].find((b) => b.textContent.trim() === "Mesa");
+    await act(async () => { abaMesa.click(); });
+    await digitar(el.querySelector('input[placeholder="Ex.: 04"]'), "4");
+    await act(async () => { q("novavenda-produto-7").click(); });
+    await act(async () => { q("nova-venda-cozinha").click(); });
+    expect(onCriar).toHaveBeenCalledTimes(1);
+    const dado = onCriar.mock.calls[0][0];
+    expect(dado.table).toBe("Mesa 04");
+    expect(dado.command).toMatch(/^HAM-\d{6}$/);
+  });
+});
+
 describe("Nova venda balcão com peso variável e comanda", () => {
   it("comanda ANTES da pesagem: a pesagem já mostra a comanda e a venda vai vinculada a ela", async () => {
     const { onCriar } = await montar();

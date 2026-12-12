@@ -182,7 +182,9 @@ export default function PdvNovaVenda({
     && (!precisaMesa || Number(mesaNumero) > 0);
 
   function montarDestino() {
-    if (canal === "mesa") return { table: `Mesa ${String(Number(mesaNumero) || 0).padStart(2, "0")}`, command: "" };
+    // Mesa sem cartão de comanda: código automático (como no Balcão). Com a comanda vazia o pedido
+    // era recusado ("Informe a comanda…") e nenhuma venda de mesa saía da Nova venda.
+    if (canal === "mesa") return { table: `Mesa ${String(Number(mesaNumero) || 0).padStart(2, "0")}`, command: gerarCodigoBalcao(prefixoLoja) };
     if (canal === "retirada") return { table: "Externo · Retirada", command: `EXT-${sufixoExterno(telefoneCliente)}` };
     if (canal === "delivery") return { table: "Externo · Entrega", command: `EXT-${sufixoExterno(telefoneCliente)}` };
     // Comanda informada (cartão do cliente): a venda fica vinculada a ela — e entra na mesma conta
