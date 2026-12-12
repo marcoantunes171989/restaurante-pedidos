@@ -122,29 +122,28 @@ export default function PdvConsultaPreco({ products = [], onFechar }) {
           {atual ? (
             <div className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3">
               <div className="flex gap-3">
-                <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-[var(--pp-border)] bg-white text-center text-[11px] font-semibold leading-tight text-[var(--pp-text-muted)]">
-                  {atual.imageUrl ? (
+                {/* Sem foto, não reserva o quadrado: o espaço fica para o texto. */}
+                {atual.imageUrl && (
+                  <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-[var(--pp-border)] bg-white">
                     <img src={atual.imageUrl} alt={atual.name} className="h-full w-full object-cover" />
-                  ) : (
-                    <span>Sem foto</span>
-                  )}
-                </div>
+                  </div>
+                )}
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-semibold text-[var(--pp-text-muted)]">
                     Cód. {String(atual.id).padStart(4, "0")}{atual.category ? ` · ${atual.category}` : ""}
                   </p>
                   <h3 className="truncate text-base font-semibold text-[var(--pp-text)]">{atual.name}</h3>
                   <p className="text-2xl font-semibold tabular-nums text-[var(--pp-primary-text)]">{formatCurrency(precoDe(atual))}</p>
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    {estoqueTexto(atual) && (
+                      <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--pp-text-body)]">{estoqueTexto(atual)}</span>
+                    )}
+                    {adicionaisTexto(atual) && (
+                      <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--pp-text-body)]">{adicionaisTexto(atual)}</span>
+                    )}
+                    <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--pp-text-body)]">{cardapioTexto(atual)}</span>
+                  </div>
                 </div>
-              </div>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {estoqueTexto(atual) && (
-                  <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--pp-text-body)]">{estoqueTexto(atual)}</span>
-                )}
-                {adicionaisTexto(atual) && (
-                  <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--pp-text-body)]">{adicionaisTexto(atual)}</span>
-                )}
-                <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--pp-text-body)]">{cardapioTexto(atual)}</span>
               </div>
             </div>
           ) : (
