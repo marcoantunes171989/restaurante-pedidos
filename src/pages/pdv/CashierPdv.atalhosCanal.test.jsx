@@ -344,8 +344,10 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
     await tecla("F12");
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
 
-    expect(el.textContent).toMatch(/0 mesa\(s\) aberta\(s\)/);
-    expect(el.textContent).toMatch(/1 comanda\(s\) aberta\(s\)/);
+    // O aviso de pendências lista só o que existe: 1 comanda aberta, nenhuma mesa.
+    const pendencias = el.querySelector('[data-testid="fechamento-pendencias"]').textContent;
+    expect(pendencias).toMatch(/1 comanda\(s\) aberta\(s\)/);
+    expect(pendencias).not.toMatch(/mesa\(s\) aberta\(s\)/);
   });
 
   // Fechamento completo (pedido do usuário, 05/12/2026): informar a única finalizadora,

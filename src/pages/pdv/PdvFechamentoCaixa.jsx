@@ -91,54 +91,59 @@ export default function PdvFechamentoCaixa({
   const podeEncerrar = faltam.length === 0 && pendenciasTotal === 0 && !processando;
   const deixarSoFundo = () => setDigitos(String(Math.round(Math.max(0, fundoCaixa) * 100)));
 
+  const hora = abertoEmISO ? new Date(abertoEmISO).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : null;
+  const identidade = [caixaNumero ? `Caixa ${caixaNumero}` : null, operadorNome || null, hora ? `aberto ${hora}` : null].filter(Boolean).join(" · ");
+  const pendenciasLista = [
+    [pendencias.mesasAbertas, "mesa(s) aberta(s)"],
+    [pendencias.comandasAbertas, "comanda(s) aberta(s)"],
+    [pendencias.balcaoAberto, "balcão em aberto"],
+    [pendencias.externoAberto, "pedido(s) externo(s) em aberto"],
+  ].filter(([n]) => Number(n) > 0);
+
   return (
     <div
       className="fixed inset-0 z-[120] flex flex-col bg-white"
       onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onFechar?.(); } }}
       data-testid="tela-fechamento-caixa"
     >
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 bg-[#012E46] px-4 py-3 text-white sm:px-6">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-base font-black uppercase tracking-tight sm:text-lg">Fechamento de caixa</h1>
-          <kbd className="rounded-md bg-white/15 px-2 py-0.5 text-[11px] font-black">F12</kbd>
-          <span className="flex items-center gap-1.5 rounded-full bg-[#F38525]/20 px-2.5 py-1 text-[11px] font-bold text-[var(--pp-laranja)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#F38525]" aria-hidden="true" /> Conferência cega · vendas bloqueadas
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 bg-[#012E46] px-3 py-2.5 text-white sm:px-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-[15px] font-semibold">Fechamento de caixa</h1>
+          <kbd className="rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold">F12</kbd>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/90" title="Vendas bloqueadas até encerrar ou fechar esta tela">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#F38525]" aria-hidden="true" /> Conferência cega
           </span>
         </div>
         <div className="flex items-center gap-3">
-          <p className="text-xs font-semibold text-white/70">
-            {[caixaNumero ? `Caixa ${caixaNumero}` : null, operadorNome ? `Operador ${operadorNome}` : null, abertoEmISO ? `aberto ${new Date(abertoEmISO).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : null].filter(Boolean).join(" · ")}
-          </p>
-          <button type="button" onClick={onFechar} className="rounded-lg border border-white/20 px-2.5 py-1 text-xs font-bold text-white hover:bg-white/10">
-            Fechar <kbd className="ml-1 rounded bg-black/20 px-1 text-[10px]">Esc</kbd>
+          {identidade && <p className="hidden text-[12px] text-white/70 sm:block">{identidade}</p>}
+          <button type="button" onClick={onFechar} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/20 px-2.5 text-[12px] font-semibold text-white transition hover:bg-white/10">
+            Fechar <kbd className="rounded bg-black/20 px-1 text-[10px]">Esc</kbd>
           </button>
         </div>
       </header>
 
-      <div className="grid flex-1 grid-cols-1 gap-4 overflow-y-auto bg-[var(--pp-bg)] p-4 lg:grid-cols-[260px_1fr_300px] sm:p-6">
-        {/* Coluna esquerda: passos + explicação do cego */}
-        <aside className="space-y-3">
-          <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5">
-            <PassoLinha ok={pendenciasTotal === 0} numero={1} titulo="Pendências"
-              descricao={`${pendencias.mesasAbertas || 0} mesa(s) aberta(s) · ${pendencias.comandasAbertas || 0} comanda(s) aberta(s) · ${pendencias.balcaoAberto || 0} balcão em aberto · ${pendencias.externoAberto || 0} pedido(s) externo(s) em aberto`} />
-            <PassoLinha ok={faltam.length === 0} atual={pendenciasTotal === 0 && faltam.length > 0} numero={2} titulo="Informar valores"
-              descricao="Por finalizadora, sem ver o esperado" />
-            <PassoLinha ok={false} atual={pendenciasTotal === 0 && faltam.length === 0} numero={3} titulo="Encerrar e imprimir fita"
-              descricao="Comparativo vai para a tesouraria" ultimo />
-          </div>
-          <div className="rounded-2xl border border-[#F5DFA3] bg-[#FFFBEB] p-3.5">
-            <p className="text-xs font-black uppercase tracking-wide text-[#8A5200]">Por que cego?</p>
-            <p className="mt-1 text-xs font-semibold leading-relaxed text-[#8A5200]">
-              O operador conta e informa antes de ver o valor do sistema. Assim a diferença aparece como ela é, sem ajuste na contagem.
-            </p>
-          </div>
-        </aside>
+      <div className="grid flex-1 grid-cols-1 content-start gap-3 overflow-y-auto bg-[var(--pp-bg)] p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+        <main className="min-w-0 space-y-3">
+          {/* Andamento: três passos numa linha só */}
+          <ol className="flex flex-wrap gap-x-4 gap-y-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5" aria-label="Andamento do fechamento">
+            <Passo ok={pendenciasTotal === 0} atual={pendenciasTotal > 0} numero={1} titulo="Pendências" detalhe={pendenciasTotal === 0 ? "nenhuma" : `${pendenciasTotal} em aberto`} />
+            <Passo ok={faltam.length === 0} atual={pendenciasTotal === 0 && faltam.length > 0} numero={2} titulo="Valores" detalhe={`${formas.length - faltam.length} de ${formas.length}`} />
+            <Passo ok={false} atual={pendenciasTotal === 0 && faltam.length === 0} numero={3} titulo="Encerrar e imprimir fita" />
+          </ol>
 
-        {/* Centro: 1. Finalizadora / 2. Contagem / 3. Valor contado */}
-        <main className="space-y-5">
-          <section>
-            <h2 className="mb-2 text-xs font-black uppercase tracking-wide text-[var(--pp-text-muted)]">1. Finalizadora</h2>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {pendenciasTotal > 0 && (
+            <div role="alert" className="flex items-start gap-2 rounded-xl border border-[#F5DFA3] bg-[#FFFBEB] px-3 py-2.5" data-testid="fechamento-pendencias">
+              <TriangleAlert size={15} className="mt-0.5 shrink-0 text-[#012E46]" aria-hidden="true" />
+              <p className="text-[13px] text-[#012E46]">
+                <span className="font-semibold">Resolva antes de encerrar: </span>
+                {pendenciasLista.map(([n, rotulo]) => `${n} ${rotulo}`).join(" · ")}.
+              </p>
+            </div>
+          )}
+
+          <section className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
+            <h2 className="mb-2 text-[12px] font-semibold text-[var(--pp-text-muted)]">Finalizadora</h2>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
               {formas.map((forma, i) => {
                 const ativa = finalizadoraSel === forma;
                 const jaInformada = forma in informados;
@@ -148,13 +153,13 @@ export default function PdvFechamentoCaixa({
                     type="button"
                     onClick={() => selecionar(forma)}
                     data-testid={`fechamento-finalizadora-${forma}`}
-                    className={`flex min-h-14 items-center gap-2 rounded-xl border px-3 text-left text-sm font-black transition ${
-                      ativa ? "border-[#012E46] bg-[#012E46] text-white" : jaInformada ? "border-[var(--pp-success)]/40 bg-[var(--pp-success)]/10 text-[var(--pp-text)]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text)]"
+                    className={`flex min-h-11 items-center gap-2 rounded-lg border px-2.5 text-left text-[13px] font-semibold transition ${
+                      ativa ? "border-[#012E46] bg-[#012E46] text-white" : jaInformada ? "border-[var(--pp-success)]/40 bg-[var(--pp-success)]/10 text-[var(--pp-text)]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text)] hover:border-[#012E46]/40"
                     }`}
                   >
-                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[11px] ${ativa ? "bg-white/20" : "bg-[var(--pp-bg)]"}`}>{i + 1}</span>
+                    <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] ${ativa ? "bg-white/20" : "bg-[var(--pp-bg)]"}`}>{i + 1}</span>
                     <span className="min-w-0 truncate">{forma}</span>
-                    {jaInformada && !ativa && <CheckCircle2 size={15} className="ml-auto shrink-0 text-[var(--pp-success)]" aria-hidden="true" />}
+                    {jaInformada && !ativa && <CheckCircle2 size={14} className="ml-auto shrink-0 text-[var(--pp-success)]" aria-hidden="true" />}
                   </button>
                 );
               })}
@@ -162,41 +167,42 @@ export default function PdvFechamentoCaixa({
           </section>
 
           {finalizadoraSel && ehDinheiro(finalizadoraSel) && (
-            <section>
-              <h2 className="mb-2 text-xs font-black uppercase tracking-wide text-[var(--pp-text-muted)]">2. Contagem do dinheiro (opcional, soma sozinha)</h2>
+            <section className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
+              <h2 className="mb-2 text-[12px] font-semibold text-[var(--pp-text-muted)]">Contagem do dinheiro <span className="font-normal">· opcional, soma sozinha</span></h2>
               <div className="grid grid-cols-4 gap-2">
                 {CEDULAS.map((c) => (
-                  <label key={c} className="rounded-xl border border-[var(--pp-border)] bg-white px-2.5 py-2">
-                    <span className="block text-xs font-bold text-[var(--pp-text-muted)]">R$ {c}</span>
+                  <label key={c} className="rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1.5 focus-within:border-[#012E46]">
+                    <span className="block text-[11px] font-semibold text-[var(--pp-text-muted)]">R$ {c}</span>
                     <input
                       type="number" min="0" inputMode="numeric"
                       value={cedulas[c] ?? ""}
                       onChange={(e) => atualizarCedula(c, e.target.value.replace(/\D/g, "").slice(0, 4))}
                       data-testid={`fechamento-cedula-${c}`}
-                      className="mt-0.5 w-full bg-transparent text-lg font-black tabular-nums text-[var(--pp-text)] outline-none"
+                      className="w-full bg-transparent text-base font-semibold tabular-nums text-[var(--pp-text)] outline-none"
                     />
                   </label>
                 ))}
-                <label className="col-span-2 rounded-xl border border-[var(--pp-border)] bg-white px-2.5 py-2">
-                  <span className="block text-xs font-bold text-[var(--pp-text-muted)]">Moedas R$</span>
+                <label className="col-span-2 rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1.5 focus-within:border-[#012E46]">
+                  <span className="block text-[11px] font-semibold text-[var(--pp-text-muted)]">Moedas R$</span>
                   <input
                     inputMode="decimal"
                     value={moedas}
                     onChange={(e) => atualizarMoedas(e.target.value.replace(/[^\d,]/g, ""))}
                     data-testid="fechamento-moedas"
-                    className="mt-0.5 w-full bg-transparent text-lg font-black tabular-nums text-[var(--pp-text)] outline-none"
+                    className="w-full bg-transparent text-base font-semibold tabular-nums text-[var(--pp-text)] outline-none"
                   />
                 </label>
               </div>
             </section>
           )}
 
-          <section>
-            <h2 className="mb-2 text-xs font-black uppercase tracking-wide text-[var(--pp-text-muted)]">3. Valor contado</h2>
+          <section className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
+            <h2 className="text-[12px] font-semibold text-[var(--pp-text-muted)]">Valor contado</h2>
+            <p className="mb-2 text-[12px] text-[var(--pp-text-muted)]">Conte e informe antes de ver o esperado do sistema: a diferença aparece na fita, sem ajuste na contagem.</p>
             {finalizadoraSel ? (
-              <form onSubmit={informar} className="flex items-stretch gap-2">
-                <div className="flex-1 rounded-xl border-2 border-[var(--pp-primary-text)] bg-white px-3 py-2">
-                  <span className="block text-xs font-bold text-[var(--pp-text-muted)]">Total em {finalizadoraSel}{ehDinheiro(finalizadoraSel) ? " na gaveta" : ""}</span>
+              <form onSubmit={informar} className="flex flex-wrap items-stretch gap-2">
+                <div className="min-w-[180px] flex-1 rounded-lg border-2 border-[#012E46] bg-white px-3 py-1.5">
+                  <span className="block text-[11px] font-semibold text-[var(--pp-text-muted)]">Total em {finalizadoraSel}{ehDinheiro(finalizadoraSel) ? " na gaveta" : ""}</span>
                   <input
                     value={digitos === "" ? "" : numeroParaMoeda(valor)}
                     onChange={(e) => setDigitos(e.target.value.replace(/\D/g, "").slice(0, 9))}
@@ -205,90 +211,75 @@ export default function PdvFechamentoCaixa({
                     autoFocus
                     aria-label={`Total contado em ${finalizadoraSel}`}
                     data-testid="fechamento-valor"
-                    className="w-full bg-transparent text-2xl font-black tabular-nums text-[var(--pp-text)] outline-none"
+                    className="w-full bg-transparent text-xl font-semibold tabular-nums text-[var(--pp-text)] outline-none"
                   />
                 </div>
-                <div className="flex flex-col gap-2">
-                  {ehDinheiro(finalizadoraSel) && (
-                    <button type="button" onClick={deixarSoFundo} className="min-h-9 rounded-xl border border-[var(--pp-border)] bg-white px-2 text-[11px] font-bold text-[var(--pp-text-body)]">Só o fundo</button>
-                  )}
-                  <button type="submit" data-testid="fechamento-informar" style={{ backgroundColor: "#F38525" }} className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-black text-[#012E46]">
-                    Informar <kbd className="rounded bg-black/10 px-1 text-[10px]">Enter</kbd>
-                  </button>
-                </div>
+                {ehDinheiro(finalizadoraSel) && (
+                  <button type="button" onClick={deixarSoFundo} className="min-h-11 rounded-lg border border-[var(--pp-border)] bg-white px-3 text-[12px] font-semibold text-[var(--pp-text-body)] transition hover:border-[#012E46]/40">Só o fundo</button>
+                )}
+                <button type="submit" data-testid="fechamento-informar" style={{ backgroundColor: "#F38525" }} className="flex min-h-11 min-w-[120px] items-center justify-center gap-1.5 rounded-lg px-4 text-[13px] font-semibold text-[#012E46]">
+                  Informar <kbd className="rounded bg-black/10 px-1 text-[10px]">Enter</kbd>
+                </button>
               </form>
             ) : (
-              <p className="text-sm font-semibold text-[var(--pp-text-muted)]">Todas as finalizadoras já foram informadas.</p>
+              <p className="text-[13px] font-semibold text-[var(--pp-text-muted)]">Todas as finalizadoras já foram informadas.</p>
             )}
           </section>
         </main>
 
-        {/* Direita: valores informados + encerrar */}
-        <aside className="space-y-4">
-          <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
-            <h3 className="text-xs font-black uppercase tracking-wide text-[var(--pp-text-muted)]">Valores informados</h3>
-            <div className="mt-2 space-y-2">
+        <aside className="space-y-3 lg:sticky lg:top-0">
+          <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
+            <h3 className="text-[12px] font-semibold text-[var(--pp-text-muted)]">Valores informados</h3>
+            <div className="mt-2 space-y-1.5">
               {formas.map((forma) => (
-                <div key={forma} className="flex items-center justify-between gap-2 text-sm">
-                  <span className="font-semibold text-[var(--pp-text-body)]">{forma}</span>
+                <div key={forma} className="flex items-center justify-between gap-2 text-[13px]">
+                  <span className="text-[var(--pp-text-body)]">{forma}</span>
                   {forma in informados ? (
                     <span className="flex items-center gap-2">
-                      <span className="font-black tabular-nums text-[var(--pp-text)]">{formatCurrency(informados[forma])}</span>
-                      <button type="button" onClick={() => corrigir(forma)} className="text-xs font-bold text-[var(--pp-primary-text)] underline">corrigir</button>
+                      <span className="font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(informados[forma])}</span>
+                      <button type="button" onClick={() => corrigir(forma)} className="text-[12px] font-semibold text-[var(--pp-primary-text)] underline">corrigir</button>
                     </span>
                   ) : (
-                    <span className="text-xs font-semibold text-[var(--pp-text-muted)]">não informado</span>
+                    <span className="text-[12px] text-[var(--pp-text-muted)]">não informado</span>
                   )}
                 </div>
               ))}
             </div>
             <div className="mt-3 flex items-end justify-between border-t border-dashed border-[var(--pp-border)] pt-3">
-              <span className="text-xs font-black uppercase tracking-wide text-[var(--pp-text)]">Total informado</span>
-              <span className="text-xl font-black tabular-nums text-[var(--pp-primary-text)]" data-testid="fechamento-total-informado">{formatCurrency(totalInformado)}</span>
+              <span className="text-[12px] font-semibold text-[var(--pp-text-muted)]">Total informado</span>
+              <span className="text-xl font-semibold tabular-nums text-[#012E46]" data-testid="fechamento-total-informado">{formatCurrency(totalInformado)}</span>
             </div>
           </div>
-
-          <div className="flex items-start gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5">
-            <Lock size={15} className="mt-0.5 shrink-0 text-[var(--pp-text-muted)]" aria-hidden="true" />
-            <p className="text-xs font-semibold text-[var(--pp-text-muted)]">
-              O valor esperado só aparece na fita, depois de encerrar. Depois disso os valores não podem ser alterados, só ajustados pela tesouraria.
-            </p>
-          </div>
-
-          {pendenciasTotal > 0 && (
-            <p role="alert" className="flex items-center gap-1.5 text-xs font-bold text-[var(--pp-danger)]">
-              <TriangleAlert size={14} aria-hidden="true" /> Resolva as pendências antes de encerrar.
-            </p>
-          )}
 
           <button
             type="button"
             onClick={() => onEncerrar?.(informados, cedulasDinheiro)}
             disabled={!podeEncerrar}
             data-testid="fechamento-encerrar"
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#012E46] text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#012E46] text-[13px] font-semibold text-white transition hover:bg-[#0B4561] disabled:cursor-not-allowed disabled:opacity-40"
           >
             Encerrar caixa e imprimir fita <kbd className="rounded bg-white/15 px-1.5 py-0.5 text-[10px]">F12</kbd>
           </button>
-          <p className="text-center text-[11px] font-semibold text-[var(--pp-text-muted)]">Pede a senha do supervisor para encerrar</p>
+          <p className="flex items-start gap-1.5 px-1 text-[12px] text-[var(--pp-text-muted)]">
+            <Lock size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>Pede a senha do supervisor. Depois de encerrar, os valores só mudam pela tesouraria.</span>
+          </p>
         </aside>
       </div>
     </div>
   );
 }
 
-function PassoLinha({ ok, atual, numero, titulo, descricao, ultimo = false }) {
+function Passo({ ok, atual, numero, titulo, detalhe }) {
   return (
-    <div className={`flex gap-2.5 ${ultimo ? "" : "pb-3"}`}>
-      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-black ${
+    <li className="flex items-center gap-2" aria-current={atual ? "step" : undefined}>
+      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${
         ok ? "bg-[var(--pp-success)]/15 text-[var(--pp-success)]" : atual ? "bg-[#012E46] text-white" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"
       }`}>
-        {ok ? <CheckCircle2 size={16} aria-hidden="true" /> : numero}
+        {ok ? <CheckCircle2 size={14} aria-hidden="true" /> : numero}
       </span>
-      <div className="min-w-0">
-        <p className="text-sm font-black text-[var(--pp-text)]">{titulo}</p>
-        <p className="text-xs font-semibold leading-snug text-[var(--pp-text-muted)]">{descricao}</p>
-      </div>
-    </div>
+      <span className="text-[13px] font-semibold text-[var(--pp-text)]">{titulo}</span>
+      {detalhe && <span className="text-[12px] text-[var(--pp-text-muted)]">{detalhe}</span>}
+    </li>
   );
 }

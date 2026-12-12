@@ -18,19 +18,19 @@ export default function PdvFitaFechamentoCaixa({ relatorio, meta, onFechar, onIm
         aria-modal="true"
         aria-label="Relatório de Fechamento de Caixa"
         data-testid="modal-fita-fechamento"
-        className="flex max-h-[94dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-3xl"
+        className="flex max-h-[94dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-2xl"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-[var(--pp-border)] px-4 py-3">
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--pp-border)] px-4 py-3">
           <div className="min-w-0">
-            <h2 className="text-base font-black text-[var(--pp-text)]">Fechamento de caixa</h2>
-            <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Caixa fechado — confira a fita antes de imprimir</p>
+            <h2 className="text-[15px] font-semibold text-[var(--pp-text)]">Fechamento de caixa</h2>
+            <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">Caixa fechado. Confira a fita antes de imprimir.</p>
           </div>
           <button
             type="button"
             onClick={onFechar}
             data-testid="fita-fechamento-fechar"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--pp-border)] text-[var(--pp-text-body)] active:bg-[var(--pp-bg)]"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--pp-border)] text-[var(--pp-text-body)] transition hover:bg-[var(--pp-bg)] active:bg-[var(--pp-bg)]"
             aria-label="Fechar"
           >
             <X size={18} aria-hidden="true" />
@@ -48,7 +48,7 @@ export default function PdvFitaFechamentoCaixa({ relatorio, meta, onFechar, onIm
           <button
             type="button"
             onClick={onFechar}
-            className="min-h-12 flex-1 rounded-xl border border-[var(--pp-border)] text-sm font-black text-[var(--pp-text-body)]"
+            className="min-h-11 flex-1 rounded-lg border border-[var(--pp-border)] text-[13px] font-semibold text-[var(--pp-text-body)] transition hover:bg-[var(--pp-bg)]"
           >
             Fechar
           </button>
@@ -57,7 +57,7 @@ export default function PdvFitaFechamentoCaixa({ relatorio, meta, onFechar, onIm
             onClick={onImprimir}
             data-testid="fita-fechamento-imprimir"
             style={{ backgroundColor: "#F38525" }}
-            className="flex min-h-12 flex-[2] items-center justify-center gap-2 rounded-xl text-sm font-black text-[#012E46]"
+            className="flex min-h-11 flex-[2] items-center justify-center gap-2 rounded-lg text-[13px] font-semibold text-[#012E46]"
           >
             <Printer size={16} aria-hidden="true" /> Imprimir
           </button>

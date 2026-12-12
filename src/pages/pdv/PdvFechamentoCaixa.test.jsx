@@ -146,3 +146,37 @@ describe("PdvFechamentoCaixa — conferência cega (F12)", () => {
     expect(onFechar).toHaveBeenCalled();
   });
 });
+
+describe("PdvFechamentoCaixa — andamento e pendências (redesenho)", () => {
+  it("sem pendências: não mostra o aviso e o passo 1 diz 'nenhuma'", () => {
+    montar();
+    expect(q("fechamento-pendencias")).toBeNull();
+    expect(container.querySelector('[aria-label="Andamento do fechamento"]').textContent).toContain("nenhuma");
+  });
+
+  it("com pendências: lista só o que existe, numa frase, e bloqueia o Encerrar", () => {
+    montar({ pendencias: { mesasAbertas: 2, comandasAbertas: 0, balcaoAberto: 0, externoAberto: 1 } });
+    const aviso = q("fechamento-pendencias");
+    expect(aviso.textContent).toContain("2 mesa(s) aberta(s)");
+    expect(aviso.textContent).toContain("1 pedido(s) externo(s) em aberto");
+    expect(aviso.textContent).not.toContain("comanda(s)");
+    expect(q("fechamento-encerrar").disabled).toBe(true);
+  });
+
+  it("o passo 2 conta as finalizadoras informadas (0 de 3 → 1 de 3)", async () => {
+    montar();
+    const passos = () => container.querySelector('[aria-label="Andamento do fechamento"]').textContent;
+    expect(passos()).toContain("0 de 3");
+    await digitar("fechamento-valor", "10000");
+    await act(async () => { q("fechamento-informar").click(); });
+    expect(passos()).toContain("1 de 3");
+  });
+
+  it("mostra o aviso de conferência cega uma vez só, sem os textos repetidos do desenho antigo", () => {
+    montar();
+    const t = container.textContent;
+    expect(t).toContain("Conferência cega");
+    expect(t).not.toContain("Por que cego?");
+    expect(t).toContain("Pede a senha do supervisor");
+  });
+});
