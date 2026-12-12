@@ -200,12 +200,12 @@ export default function AtalhosCaixaAdmin({ lojaInfo }) {
       <PageHeader
         icone={<Keyboard />}
         titulo="Atalhos do Caixa"
-        descricao="Altere as teclas F2 a F12 e as combinações Ctrl+letra do caixa. F1, Esc e Alt+letra são fixas."
+        descricao="Clique numa ação e depois na tecla desejada; se já for de outra ação, as duas trocam. F1, Esc e Alt+letra são fixas."
       />
 
       {!selecao && (
         <p className="flex items-center gap-1.5 text-xs text-[#6B7280]">
-          <Info className="h-3.5 w-3.5 shrink-0" /> Clique numa ação da lista e depois na tecla desejada. Se a tecla já for de outra ação, as duas trocam de lugar. O rodapé do caixa continua mostrando as teclas padrão.
+          <Info className="h-3.5 w-3.5 shrink-0" /> O rodapé do caixa continua mostrando as teclas padrão.
         </p>
       )}
 
