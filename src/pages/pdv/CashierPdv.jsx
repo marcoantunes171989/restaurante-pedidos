@@ -196,6 +196,7 @@ export default function CashierPdv({
   notify = () => {},
   validarCupom = async () => ({ ok: false, motivo: "Cupons indisponíveis." }),
   onSair,
+  onVoltarPainelAdmin,
   // Etapa 1c (fiscal): emitente da loja, contexto de regras e configuração de venda.
   emitenteFiscal = null,
   ctxFiscal = SEM_CTX_FISCAL,
@@ -2804,6 +2805,7 @@ export default function CashierPdv({
         onAbrirAjuda={() => setAjudaAberta(true)}
         onAbrirConfiguracoes={() => setConfigPdvAberta(true)}
         onAbrirFecharCaixa={abrirFechamentoCaixa}
+        onVoltarPainelAdmin={onVoltarPainelAdmin}
         onSair={onSair}
       />
       {configPdvAberta && (

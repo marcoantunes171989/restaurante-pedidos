@@ -1,4 +1,4 @@
-import { Sun, Moon, HelpCircle, LogOut, Settings } from "lucide-react";
+import { Sun, Moon, HelpCircle, LogOut, Settings, ChevronLeft } from "lucide-react";
 import NotificationBell from "../../components/NotificationBell";
 
 /**
@@ -20,6 +20,7 @@ export default function PdvTopoCaixa({
   onAbrirAjuda,
   onAbrirConfiguracoes,
   onAbrirFecharCaixa,
+  onVoltarPainelAdmin,
   onSair,
 }) {
   const aberto = !!caixaAberto;
@@ -58,6 +59,13 @@ export default function PdvTopoCaixa({
       </div>
 
       <div className="ml-auto flex shrink-0 items-center gap-1.5">
+        {/* Administrador: volta ao painel sem sair do sistema. Fica aqui (e não flutuando no canto)
+            para nunca cobrir F1/F2 do rodapé de atalhos. */}
+        {typeof onVoltarPainelAdmin === "function" && (
+          <button type="button" data-testid="voltar-painel-admin" onClick={onVoltarPainelAdmin} title="Voltar ao painel administrativo" className="inline-flex h-9 items-center gap-1 rounded-lg border border-white/20 px-2.5 text-[12px] font-semibold text-white/90 transition hover:bg-white/10">
+            <ChevronLeft size={15} aria-hidden="true" /> Painel admin
+          </button>
+        )}
         {typeof onAbrirAjuda === "function" && (
           <button type="button" onClick={onAbrirAjuda} aria-label="Abrir a central de ajuda do PDV" title="Ajuda do PDV (F1)" className="grid h-9 w-9 place-items-center rounded-lg text-white/80 transition hover:bg-white/10">
             <HelpCircle size={16} aria-hidden="true" />

@@ -4826,6 +4826,8 @@ export default function RestaurantePedidoApp() {
     );
   }
 
+  // Administrador numa tela externa (PDV, Painel, Tablet, Cozinha): volta ao painel sem sair do sistema.
+  const voltarAoPainelAdmin = () => { if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); setActiveTab("admin"); clearMessage(); };
   // Aviso (não bloqueia): pagamento pendente dentro da carência de 7 dias.
   const avisoOverdue = avisoPagamentoPendente(assinaturaAtual, isSuperAdmin);
   // /operacional (Operação Mobile / Central Operacional): tela dedicada, sem
@@ -4841,9 +4843,10 @@ export default function RestaurantePedidoApp() {
         </div>
       )}
       {/* Administrador numa tela externa (PDV, Painel, Tablet, Cozinha): volta ao painel sem sair do sistema. */}
-      {TELAS_EXTERNAS_ADMIN.includes(activeTab) && ehAdministrador(currentUser) && (
+      {/* No PDV (cashier) o botão fica na barra superior do próprio PDV (onVoltarPainelAdmin): flutuando aqui ele cobria F1/F2 do rodapé. */}
+      {TELAS_EXTERNAS_ADMIN.includes(activeTab) && activeTab !== "cashier" && ehAdministrador(currentUser) && (
         <button type="button" data-testid="voltar-painel-admin"
-          onClick={() => { if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); setActiveTab("admin"); clearMessage(); }}
+          onClick={voltarAoPainelAdmin}
           className="fixed bottom-3 left-3 z-[9998] inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#012E46] px-3.5 text-xs font-semibold text-white shadow-lg shadow-black/25 transition hover:bg-[#0B4561] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F38525]"
           style={{ marginBottom: "env(safe-area-inset-bottom)" }}>
           <ChevronRight className="h-4 w-4 rotate-180" aria-hidden="true" /> Painel admin
@@ -5031,7 +5034,7 @@ export default function RestaurantePedidoApp() {
           </div>
         )}
         {activeTab === "panel" && podeAbrirTela(currentUser, "panel") && <PanelView groupedOrders={groupedOrders} products={products} lojaInfo={lojaInfo} />}
-        {activeTab === "cashier" && podeAbrirTela(currentUser, "cashier") && <CashierPdv orders={orders} mesas={filtraLoja(mesas).filter((m) => m.active !== false)} clientes={filtraLoja(clientes)} baixarComandas={baixarComandas} formasPagamento={formasPagamentoLoja} lojaInfo={lojaInfo} currentUser={currentUser} caixaAberto={caixaAberto} operadorCaixaAtual={operadorCaixaAtual} fetchMovimentosCaixa={fetchMovimentosCaixa} registrarMovimentoCaixa={movimentarCaixaFn} empresasConvenio={filtraLoja(empresasConvenioGlobal)} auditar={auditar} conexaoOk={conexaoOk} editarItensPedido={editarItensPedido} criarPedidoCaixa={criarPedidoCaixa} cancelarContaCaixa={cancelarContaCaixa} comandasRegistradas={filtraLoja(comandas)} products={products} categories={categoriasDb} setores={filtraLoja(setoresCozinha)} fidCaixa={fidCaixa} atualizarClientePedidos={atualizarClientePedidos} transferirMesaPedidos={transferirMesaPedidos} separarItensPedidos={separarItensPedidos} notify={notify} validarCupom={validarCupomCaixa} onSair={logout} emitenteFiscal={emitenteFiscalLoja} ctxFiscal={ctxFiscalPdv} configFiscalVenda={configFiscalVendaLoja} supabase={supabase} impressoras={filtraLoja(impressoras)} onAbrirNotasFiscais={irParaNotasFiscais} onAbrirFecharCaixa={irParaFecharCaixa} fecharCaixa={fecharCaixaFn} auditoria={auditoria} />}
+        {activeTab === "cashier" && podeAbrirTela(currentUser, "cashier") && <CashierPdv orders={orders} mesas={filtraLoja(mesas).filter((m) => m.active !== false)} clientes={filtraLoja(clientes)} baixarComandas={baixarComandas} formasPagamento={formasPagamentoLoja} lojaInfo={lojaInfo} currentUser={currentUser} caixaAberto={caixaAberto} operadorCaixaAtual={operadorCaixaAtual} fetchMovimentosCaixa={fetchMovimentosCaixa} registrarMovimentoCaixa={movimentarCaixaFn} empresasConvenio={filtraLoja(empresasConvenioGlobal)} auditar={auditar} conexaoOk={conexaoOk} editarItensPedido={editarItensPedido} criarPedidoCaixa={criarPedidoCaixa} cancelarContaCaixa={cancelarContaCaixa} comandasRegistradas={filtraLoja(comandas)} products={products} categories={categoriasDb} setores={filtraLoja(setoresCozinha)} fidCaixa={fidCaixa} atualizarClientePedidos={atualizarClientePedidos} transferirMesaPedidos={transferirMesaPedidos} separarItensPedidos={separarItensPedidos} notify={notify} validarCupom={validarCupomCaixa} onSair={logout} onVoltarPainelAdmin={ehAdministrador(currentUser) ? voltarAoPainelAdmin : undefined} emitenteFiscal={emitenteFiscalLoja} ctxFiscal={ctxFiscalPdv} configFiscalVenda={configFiscalVendaLoja} supabase={supabase} impressoras={filtraLoja(impressoras)} onAbrirNotasFiscais={irParaNotasFiscais} onAbrirFecharCaixa={irParaFecharCaixa} fecharCaixa={fecharCaixaFn} auditoria={auditoria} />}
         {activeTab === "caixa-sessao" && (canAccess(currentUser, "admin") || canAccess(currentUser, "cashier")) && (
           <div data-theme="light" className="pp-admin-module fixed inset-0 z-50 overflow-y-auto bg-white p-4 sm:p-6">
             <div className="mx-auto max-w-3xl">
