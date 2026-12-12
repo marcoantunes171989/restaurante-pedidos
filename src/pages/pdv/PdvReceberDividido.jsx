@@ -363,8 +363,8 @@ export default function PdvReceberDividido({
                 <span className="text-[15px] font-semibold tabular-nums">{formatCurrency(recebido)}</span>
               </div>
               <div className="mt-2 flex items-baseline justify-between border-t border-white/15 pt-2">
-                <span className="text-[13px] font-semibold uppercase tracking-wide text-[var(--pp-primary)]">Falta</span>
-                <span className="text-xl font-semibold tabular-nums text-[var(--pp-primary)]">{formatCurrency(falta)}</span>
+                <span className="text-[13px] font-semibold uppercase tracking-wide text-[#F38525]">Falta</span>
+                <span className="text-xl font-semibold tabular-nums text-[#F38525]">{formatCurrency(falta)}</span>
               </div>
             </div>
 
