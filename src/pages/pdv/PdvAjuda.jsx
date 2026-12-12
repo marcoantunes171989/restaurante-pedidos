@@ -49,12 +49,12 @@ export default function PdvAjuda({ contexto = {}, onFechar }) {
           <div className="min-w-0 flex-1">
             <h2 className="flex items-center gap-1.5 text-base font-semibold text-[var(--pp-text)]">
               Central de ajuda do PDV
-              <span className="rounded-md bg-[var(--pp-bg)] px-1.5 py-0.5 text-[9px] font-semibold text-[var(--pp-text-muted)]">
+              <span title={`Atualizada em ${PDV_DOC_ATUALIZADO_EM}`} className="rounded-md bg-[var(--pp-bg)] px-1.5 py-0.5 text-[9px] font-semibold text-[var(--pp-text-muted)]">
                 v{PDV_DOC_VERSAO}
               </span>
             </h2>
             <p className="truncate text-[10px] font-semibold text-[var(--pp-text-muted)]">
-              Documentação da tela em uso · atualizada em {PDV_DOC_ATUALIZADO_EM}
+              Documentação da tela em uso
             </p>
           </div>
 
