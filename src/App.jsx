@@ -86,7 +86,6 @@ import { registrarVencimentos, rotuloDoLancamento } from "./lib/relatorios/ponto
 import { useParametrosCaixa } from "./hooks/useParametrosCaixa";
 import { useCobranca } from "./hooks/useCobranca";
 import { juntarTransacoes, mensagemDeRecusaDePontos, pontosDaVenda, pontosPor, transacaoDoBanco } from "./lib/fidelidade";
-import ParametrosCaixa from "./components/admin/ParametrosCaixa";
 import { percentualCadastroFiscal, rotuloAmbienteNfce, normalizarDocumentoFiscal } from "./lib/emitenteFiscalService";
 import { montarRascunhoNfce, preValidarNfce, montarChaveAcessoNfce, aammDe, emitirNfceSimulada, formatarChaveNfce } from "./lib/nfceService";
 import { rotuloFonteFiscal } from "./lib/fiscalService";
@@ -160,6 +159,7 @@ import { PageHeader, PrimeButton, EmptyState, FilterChip, CAMPO_LABEL_CLS, CAMPO
 import CentralDePedidos from "./pages/CentralDePedidos";
 import CaixaSessaoAdmin from "./pages/admin/CaixaSessaoAdmin";
 import PagamentoAdmin from "./pages/admin/PagamentoAdmin";
+import ConfiguracoesAdmin from "./pages/admin/ConfiguracoesAdmin";
 import AlertasFiscais from "./components/fiscal/AlertasFiscais";
 import { useAlertasFiscais } from "./hooks/useAlertasFiscais";
 import { emitirNotaDaVenda } from "./lib/fiscal/emissaoPdv";
@@ -223,7 +223,6 @@ const ControleAcessosAdmin = React.lazy(() => import("./pages/admin/ControleAces
 const FiscalCaixaAdmin = React.lazy(() => import("./pages/admin/FiscalCaixaAdmin"));
 const EntregadoresAdmin = React.lazy(() => import("./pages/admin/EntregadoresAdmin"));
 import OpEntregas from "./pages/operacional/OpEntregas";
-const AtalhosCaixaAdmin = React.lazy(() => import("./pages/admin/AtalhosCaixaAdmin"));
 const LandingAnalyticsAdmin = React.lazy(() => import("./pages/admin/LandingAnalyticsAdmin"));
 const AtendimentoWhatsAppAdmin = React.lazy(() => import("./pages/admin/AtendimentoWhatsAppAdmin"));
 const CrmWhatsAppAdmin = React.lazy(() => import("./pages/admin/CrmWhatsAppAdmin"));
@@ -10277,7 +10276,7 @@ function AdminView({ onAbrirTelaExterna = () => {}, fiscalVendaPdv = null, curre
           {ativo === "comandas"   && (precisaEmpresa ? avisoEmpresa : <GeradorComandas prefixoLoja={lojaInfo?.prefixo || "CMD"} empresa={lojaInfo?.nome || "Restaurante"} onGerar={registrarComandas} comandasRegistradas={comandasRegistradas} orders={orders} onExcluirComanda={excluirComandaFn} onRenomearComanda={renomearComandaFn} onToggleComanda={toggleComandaFn} lojaId={lojaInfo?.id} logoSalvo={lojaInfo?.logoUrl || ""} onSalvarLogo={(url) => salvarLogoEmpresa(lojaInfo?.id, url)} onIrCardapioExterno={() => setAdminSection("cardapioext")} />)}
           {ativo === "pagamento"  && (precisaEmpresa ? avisoEmpresa : <PagamentoAdmin formasPagamento={formasPagamento} addFormaPagamento={addFormaPagamento} toggleFormaPagamento={toggleFormaPagamento} removerFormaPagamento={removerFormaPagamento} editarFormaPagamento={editarFormaPagamento} />)}
           {ativo === "fiscal-caixa" && (precisaEmpresa ? avisoEmpresa : <FiscalCaixaAdmin lojaInfo={lojaInfo} isSuperAdmin={isSuperAdmin} lojas={lojas} />)}
-          {ativo === "config"     && <ConfiguracoesAdmin lojaInfo={lojaInfo} currentUser={currentUser} />}
+          {ativo === "config"     && <ConfiguracoesAdmin lojaInfo={lojaInfo} currentUser={currentUser} supabase={supabase} />}
           {ativo === "plano"      && <MeuPlanoAdmin planoAtual={planoAtual} assinaturaAtual={assinaturaAtual} planos={planos} planoModulos={planoModulos} lojaInfo={lojaInfo} isSuperAdmin={isSuperAdmin} lojaAtual={lojaInfo?.id} definirAssinatura={definirAssinatura} assinaturas={assinaturas} lojas={lojas} />}
           {ativo === "promocoes"  && (precisaEmpresa ? avisoEmpresa : <PromocoesAdmin promocoes={promocoes} produtos={products} categoriasDb={categoriasDb} addPromocao={addPromocao} editarPromocao={editarPromocao} togglePromocao={togglePromocao} removerPromocao={removerPromocao} />)}
           {ativo === "cupons"     && (precisaEmpresa ? avisoEmpresa : <CuponsAdmin cupons={cupons} cuponsErro={cuponsErro} addCupom={addCupom} editarCupom={editarCupom} toggleCupom={toggleCupom} removerCupom={removerCupom} />)}
@@ -19322,96 +19321,6 @@ function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = null, onMarcarAna
   );
 }
 
-// ── Taxa de serviço — parametrização por empresa ──
-// TODO: mover para coluna própria em `tab_lojas` (JSONB) quando existir
-// migration para isso; por ora, persistida localmente por empresa (mesmo
-// padrão dos favoritos), sem exigir alteração de banco.
-const TAXA_SERVICO_DEFAULT = { enabled: true, percent: 10, chargingRule: "opcional", partialStrategy: "proporcional_itens" };
-function lerConfigTaxaServico(lojaId) {
-  try { return { ...TAXA_SERVICO_DEFAULT, ...JSON.parse(localStorage.getItem(`pedidoPrime:taxaServico:${lojaId || "geral"}`) || "{}") }; }
-  catch { return TAXA_SERVICO_DEFAULT; }
-}
-function salvarConfigTaxaServico(lojaId, cfg) {
-  try { localStorage.setItem(`pedidoPrime:taxaServico:${lojaId || "geral"}`, JSON.stringify(cfg)); } catch {}
-}
-
-// QZ Tray (impressão automática sem diálogo, ver ConfiguracoesAdmin): comandos prontos pra copiar
-// e colar no PowerShell da máquina do caixa — nada disso roda aqui, é só documentação pro
-// administrador executar na própria máquina onde o QZ Tray foi instalado.
-const COMANDO_INSTALAR_TAREFA_QZ = `# Rode como Administrador, na máquina onde o QZ Tray foi instalado
-$qzPath = @(
-  "$Env:ProgramFiles\\QZ Tray\\qz-tray.exe",
-  "\${Env:ProgramFiles(x86)}\\QZ Tray\\qz-tray.exe"
-) | Where-Object { Test-Path $_ } | Select-Object -First 1
-
-if (-not $qzPath) {
-  Write-Host "QZ Tray não encontrado nos locais padrão — ajuste o caminho manualmente no script." -ForegroundColor Yellow
-} else {
-  $action   = New-ScheduledTaskAction -Execute $qzPath
-  $trigger  = New-ScheduledTaskTrigger -AtLogOn
-  $settings = New-ScheduledTaskSettingsSet -Hidden -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
-  Register-ScheduledTask -TaskName "QZ Tray (Pedido Prime)" -Action $action -Trigger $trigger -Settings $settings -RunLevel Highest -Force
-  Write-Host "Pronto: o QZ Tray liga sozinho, sem nenhuma janela, a partir do próximo login nesta conta." -ForegroundColor Green
-}`;
-const COMANDO_REMOVER_TAREFA_QZ = `# Desfaz o passo acima — o QZ Tray volta a precisar ser aberto manualmente
-Unregister-ScheduledTask -TaskName "QZ Tray (Pedido Prime)" -Confirm:$false`;
-
-// Confia no certificado via linha de comando (qz-tray-console.exe --whitelist), em vez de depender
-// da janela nativa "Action Required" — nela, marcar "Remember this decision" mostra o botão Allow
-// com uma sobreposição esquisita (bug visual do próprio QZ Tray, não deste sistema) e, em alguns
-// casos, não grava a confiança de verdade. O comando baixa o mesmo certificado servido por
-// /qz-digital-certificate.txt e grava a confiança direto no allowed.dat do QZ Tray.
-//
-// IMPORTANTE (motivo de o --whitelist sozinho não ter sido suficiente num teste real): o QZ Tray
-// guarda essa confiança em DOIS lugares possíveis — "%APPDATA%\qz\allowed.dat" (só da conta do
-// Windows em que o comando rodou) e "%ProgramData%\qz\allowed.dat" (de toda a máquina). Rodar o
-// comando como Administrador não garante usar a pasta certa: se o QZ Tray do dia a dia abre numa
-// conta diferente da que recebeu o clique "Executar como Administrador", ele lê o allowed.dat da
-// OUTRA pasta e a confiança gravada não vale pra ele — aí a janela "Action Required" volta a
-// aparecer em toda impressão, mesmo com o comando tendo rodado com sucesso. Por isso o comando
-// agora também copia a confiança gravada para a outra pasta automaticamente, cobrindo os dois
-// casos sem precisar descobrir qual conta o QZ Tray realmente usa. Ver docs oficiais:
-// https://qz.io/docs/headless e https://github.com/qzind/tray/wiki/headless (issue #749).
-function comandoConfiarCertificadoQz(origem) {
-  return `# Rode como Administrador, na máquina onde o QZ Tray foi instalado
-$qzExe = @(
-  "$Env:ProgramFiles\\QZ Tray\\qz-tray.exe",
-  "\${Env:ProgramFiles(x86)}\\QZ Tray\\qz-tray.exe"
-) | Where-Object { Test-Path $_ } | Select-Object -First 1
-$qzConsole = @(
-  "$Env:ProgramFiles\\QZ Tray\\qz-tray-console.exe",
-  "\${Env:ProgramFiles(x86)}\\QZ Tray\\qz-tray-console.exe"
-) | Where-Object { Test-Path $_ } | Select-Object -First 1
-
-if (-not $qzConsole) {
-  Write-Host "QZ Tray não encontrado nos locais padrão — ajuste o caminho manualmente no script." -ForegroundColor Yellow
-} else {
-  Get-Process "qz-tray" -ErrorAction SilentlyContinue | Stop-Process -Force
-  $certPath = Join-Path $Env:TEMP "qz-digital-certificate.txt"
-  Invoke-WebRequest -Uri "${origem}/qz-digital-certificate.txt" -OutFile $certPath -UseBasicParsing
-  & $qzConsole --whitelist $certPath
-
-  # Sincroniza a confiança entre a pasta da conta atual e a pasta de toda a máquina, nos dois
-  # sentidos, para funcionar não importa em qual conta o QZ Tray realmente é executado no dia a dia.
-  $userAllowed = Join-Path $Env:APPDATA "qz\\allowed.dat"
-  $sysDir = Join-Path $Env:ProgramData "qz"
-  $sysAllowed = Join-Path $sysDir "allowed.dat"
-  if (-not (Test-Path $sysDir)) { New-Item -ItemType Directory -Path $sysDir -Force | Out-Null }
-  foreach ($par in @(@($userAllowed, $sysAllowed), @($sysAllowed, $userAllowed))) {
-    $origemArq, $destinoArq = $par
-    if (Test-Path $origemArq) {
-      $existentes = if (Test-Path $destinoArq) { Get-Content $destinoArq } else { @() }
-      $novas = Get-Content $origemArq | Where-Object { $_ -and ($existentes -notcontains $_) }
-      if ($novas) { Add-Content -Path $destinoArq -Value $novas }
-    }
-  }
-
-  Remove-Item $certPath -ErrorAction SilentlyContinue
-  if ($qzExe) { Start-Process $qzExe }
-  Write-Host "Confira a linha acima: se apareceu 'Successfully added Pedido Prime to allowed list', terminou — a confiança foi gravada e sincronizada nas duas pastas (da conta atual e de toda a máquina), então o QZ Tray não deve perguntar mais nada, nem pra imprimir nem pra acessar impressoras, não importa em qual conta ele seja executado." -ForegroundColor Green
-}`;
-}
-
 // Reautenticação pontual: pede de novo a senha do admin quando ela não está
 // mais em memória (depois de um F5/navegação direta), só para autorizar a
 // RPC administrativa em curso — nunca persiste em storage (ver obterSenhaAdminAtual).
@@ -19441,173 +19350,6 @@ function ReautenticarAdminModal({ onConfirmar, onCancelar }) {
         </div>
       </form>
     </div>
-  );
-}
-
-function BlocoComandoPowerShell({ comando }) {
-  const [copiado, setCopiado] = useState(false);
-  const copiar = async () => {
-    try { await navigator.clipboard.writeText(comando); setCopiado(true); setTimeout(() => setCopiado(false), 1500); } catch { /* sem permissão de clipboard */ }
-  };
-  return (
-    <div className="relative mt-2 rounded-xl border border-[var(--pp-border)] bg-[#0B1E2A] p-3 pr-20">
-      <pre className="overflow-x-auto whitespace-pre-wrap break-words font-mono text-[11px] leading-5 text-[#D7E6EE]">{comando}</pre>
-      <button type="button" onClick={copiar} className="absolute right-2 top-2 rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-white/20">
-        {copiado ? "Copiado!" : "Copiar"}
-      </button>
-    </div>
-  );
-}
-
-function ConfiguracoesAdmin({ lojaInfo, currentUser = null }) {
-  const [taxaCfg, setTaxaCfg] = useState(() => lerConfigTaxaServico(lojaInfo?.id));
-  const [abaConfig, setAbaConfig] = useState("geral");
-  function atualizarTaxa(patch) {
-    setTaxaCfg((cur) => { const novo = { ...cur, ...patch }; salvarConfigTaxaServico(lojaInfo?.id, novo); return novo; });
-  }
-  const ABAS_CONFIG = [["geral", "Geral"], ["financeiro", "Financeiro"]];
-  return (
-    <main className="space-y-5">
-      <PageHeader
-        icone={<IconConfig />}
-        titulo="Configurações"
-        descricao="Parâmetros do caixa da empresa: taxa de serviço, limites de desconto/acréscimo e atalhos do caixa."
-      />
-
-      <div className="flex gap-2 border-b border-[var(--pp-border)]">
-        {ABAS_CONFIG.map(([id, label]) => (
-          <button key={id} type="button" onClick={() => setAbaConfig(id)}
-            className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold transition ${abaConfig === id ? "border-[#012E46] text-[#012E46]" : "border-transparent text-[#6B7280] hover:text-[#012E46]"}`}>
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {abaConfig === "financeiro" && <AtalhosCaixaAdmin lojaInfo={lojaInfo} />}
-
-      {abaConfig === "geral" && (
-        <>
-      <ParametrosCaixa key={lojaInfo?.id ?? "sem-loja"} supabase={supabase} lojaId={lojaInfo?.id ?? null} semBanco={(
-        <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
-          <h3 className="text-base font-semibold text-[var(--pp-text)]">Taxa de serviço</h3>
-          <p className="mt-1 text-sm text-[var(--pp-text-body)]">Configure como a taxa de serviço será sugerida/cobrada no caixa. A regra definida aqui será aplicada automaticamente no fechamento.</p>
-          <label className="mt-4 flex min-h-11 items-center justify-between gap-2 cursor-pointer">
-            <span className="text-sm font-semibold text-[var(--pp-text)]">Cobrar taxa de serviço</span>
-            <input type="checkbox" checked={taxaCfg.enabled} onChange={(e) => atualizarTaxa({ enabled: e.target.checked })} className="h-5 w-5 accent-[#012E46]" />
-          </label>
-          <label className="mt-3 block max-w-40">
-            <span className="mb-1 block text-xs font-semibold text-[var(--pp-text-body)]">Percentual da taxa</span>
-            <input type="number" min="0" max="100" step="1" value={taxaCfg.percent}
-              onChange={(e) => atualizarTaxa({ percent: Math.max(0, Number(e.target.value) || 0) })}
-              className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
-          </label>
-          <div className="mt-3">
-            <span className="mb-1.5 block text-xs font-semibold text-[var(--pp-text-body)]">Regra de cobrança</span>
-            <div className="flex flex-wrap gap-2">
-              {[["fixa", "Fixa"], ["opcional", "Opcional"], ["nao_cobrar", "Não cobrar"]].map(([id, label]) => (
-                <FilterChip key={id} size="sm" selected={taxaCfg.chargingRule === id} label={label} onClick={() => atualizarTaxa({ chargingRule: id })} />
-              ))}
-            </div>
-          </div>
-          <div className="mt-3">
-            <span className="mb-1.5 block text-xs font-semibold text-[var(--pp-text-body)]">Estratégia no pagamento parcial</span>
-            <div className="flex flex-wrap gap-2">
-              {[["proporcional_itens", "Proporcional aos itens"], ["proporcional_valor", "Proporcional ao valor"], ["manual", "Manual"], ["nao_ratear", "Não ratear"]].map(([id, label]) => (
-                <FilterChip key={id} size="sm" selected={taxaCfg.partialStrategy === id} label={label} onClick={() => atualizarTaxa({ partialStrategy: id })} />
-              ))}
-            </div>
-          </div>
-        </div>
-      )} />
-
-      {ehAdministrador(currentUser) && (
-        <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
-          <h3 className="text-base font-semibold text-[var(--pp-text)]">QZ Tray — impressão automática sem diálogo</h3>
-          <p className="mt-1 text-sm text-[var(--pp-text-body)]">
-            Nenhum navegador consegue mandar imprimir numa impressora específica sem abrir o diálogo do sistema — é um
-            bloqueio de segurança de qualquer site, não deste sistema. O QZ Tray é um programa gratuito que roda na
-            máquina do caixa e resolve isso: conecta com o Pedido Prime e imprime direto na impressora marcada em
-            <b> Setor Impressoras</b>, sem perguntar nada. Instale só na(s) máquina(s) que fazem caixa/emissão fiscal.
-          </p>
-
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <a href="https://qz.io/download/" target="_blank" rel="noopener noreferrer"
-              className="flex items-center justify-between rounded-xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.04)]">
-              Baixar QZ Tray para Windows<span aria-hidden="true">↗</span>
-            </a>
-            <a href="https://qz.io/download/" target="_blank" rel="noopener noreferrer"
-              className="flex items-center justify-between rounded-xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.04)]">
-              Baixar QZ Tray para macOS<span aria-hidden="true">↗</span>
-            </a>
-          </div>
-          <p className="mt-2 text-[11px] leading-4 text-[var(--pp-text-muted)]">
-            O link abre a página oficial de downloads do QZ Tray (qz.io) — ela detecta o sistema e mostra o instalador
-            certo. Não existe QZ Tray para iOS/Android: só Windows, macOS e Linux, porque ele precisa ficar ligado o
-            tempo todo na máquina do caixa, falando com a impressora.
-          </p>
-
-          <h4 className="mt-5 text-sm font-semibold text-[var(--pp-text)]">Depois de instalar: confie no certificado UMA vez (pelo PowerShell, recomendado)</h4>
-          <p className="mt-1 text-sm text-[var(--pp-text-body)]">
-            Em vez de clicar nas janelas "Action Required" do QZ Tray (que têm um bug visual conhecido: marcar
-            <b> "Remember this decision"</b> deixa o botão <b>Allow</b> com uma sobreposição esquisita e às vezes não
-            salva a confiança de verdade), rode o comando abaixo — ele baixa o mesmo certificado e confia nele direto
-            pela linha de comando do próprio QZ Tray, gravando a confiança nas duas pastas onde o QZ Tray pode
-            procurar essa informação (da conta do Windows que rodou o comando e da máquina toda), para funcionar
-            mesmo que o QZ Tray do dia a dia rode numa conta diferente da que recebeu o "Executar como
-            Administrador". Cobre os dois tipos de pedido que aparecem (imprimir e acessar impressoras conectadas)
-            de uma vez, porque a confiança é pelo certificado, não por tipo de pedido.
-          </p>
-          <BlocoComandoPowerShell comando={comandoConfiarCertificadoQz(window.location.origin)} />
-          <p className="mt-2 text-[11px] leading-4 text-[var(--pp-text-muted)]">
-            Se a janela "Action Required" continuar aparecendo mesmo depois de rodar o comando: feche o QZ Tray
-            pela bandeja do Windows (ícone perto do relógio → Exit/Sair) antes de rodar o comando de novo — ele
-            já tenta fechar sozinho, mas se o processo estiver preso o fechamento automático pode falhar
-            silenciosamente e o comando acaba confiando no certificado enquanto o QZ Tray antigo (sem a confiança
-            nova) continua rodando em segundo plano.
-          </p>
-          <p className="mt-2 text-[11px] leading-4 text-[var(--pp-text-muted)]">
-            Alternativa manual (se preferir clicar): na primeira impressão, o próprio QZ Tray mostra uma ou duas
-            janelas "Action Required" perguntando se confia no certificado (nosso certificado é próprio da Pedido
-            Prime, por isso aparece como "Untrusted website" nos detalhes — é esperado). Marque{" "}
-            <b>"Remember this decision"</b> em cada uma antes de clicar em <b>Allow</b> — mas se o botão sumir/ficar
-            estranho ao marcar a caixinha, prefira o comando acima.
-          </p>
-          <p className="mt-2 text-[11px] leading-4 text-[var(--pp-text-muted)]">
-            Se o diálogo do <b>sistema operacional</b> (Imprimir / escolher impressora) continuar abrindo mesmo depois
-            disso: confira se o nome em <b>Setor Impressoras → Destino do driver</b> é idêntico ao nome que aparece
-            nas impressoras do Windows/macOS — qualquer diferença de nome faz o QZ Tray não achar a impressora e o
-            sistema cai de volta no jeito manual, mostrando o aviso amigável de "QZ Tray não disponível".
-          </p>
-
-          <h4 className="mt-5 text-sm font-semibold text-[var(--pp-text)]">Deixar ligado sozinho (sobrevive a reiniciar/desligar)</h4>
-          <p className="mt-1 text-sm text-[var(--pp-text-body)]">
-            Depois de instalar, abra o PowerShell <b>como Administrador</b> nessa máquina e cole o comando abaixo uma
-            vez — ele cria uma tarefa do Windows que liga o QZ Tray sozinho, sem nenhuma janela aparecendo, toda vez
-            que alguém entrar nessa conta do Windows (inclusive depois de reiniciar ou desligar e ligar de novo).
-          </p>
-          <BlocoComandoPowerShell comando={COMANDO_INSTALAR_TAREFA_QZ} />
-
-          <p className="mt-3 text-sm text-[var(--pp-text-body)]">
-            Para funcionar sem ninguém precisar digitar a senha do Windows depois de ligar a máquina, essa conta
-            também precisa estar configurada para entrar sozinha (login automático). Isso é opcional e é uma
-            configuração de segurança do próprio Windows — avalie com cuidado antes de ativar numa máquina
-            compartilhada. A Microsoft disponibiliza uma ferramenta oficial pra isso, mais segura que editar o
-            registro manualmente:{" "}
-            <a className="underline" target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/sysinternals/downloads/autologon">Sysinternals Autologon</a>.
-          </p>
-          <p className="mt-3 text-[11px] leading-4 text-[var(--pp-text-muted)]">
-            Não é um "serviço do Windows" tradicional (rodando antes de alguém entrar, sem sessão nenhuma aberta)
-            porque o QZ Tray precisa de uma sessão de área de trabalho pra funcionar — a tarefa agendada acima é o
-            jeito correto e suportado de deixá-lo automático.
-          </p>
-
-          <h4 className="mt-5 text-sm font-semibold text-[var(--pp-text)]">Para desfazer</h4>
-          <BlocoComandoPowerShell comando={COMANDO_REMOVER_TAREFA_QZ} />
-        </div>
-      )}
-        </>
-      )}
-    </main>
   );
 }
 
