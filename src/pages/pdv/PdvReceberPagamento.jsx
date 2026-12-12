@@ -108,7 +108,7 @@ export default function PdvReceberPagamento({
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="flex flex-col gap-3 p-3 sm:p-4 lg:flex-row">
-          <div className="min-w-0 flex-1 space-y-3">
+          <div className="min-w-0 flex-1 space-y-2">
             {/* Resumo em uma faixa só (antes eram 3 cartões altos + barra): total · já pago · falta. */}
             <div className="grid grid-cols-3 gap-2">
               <div className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
@@ -124,7 +124,7 @@ export default function PdvReceberPagamento({
                 <p className="text-base font-semibold tabular-nums text-white">{formatCurrency(restante)}</p>
               </div>
             </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--pp-border)]">
+            <div className="h-1 w-full overflow-hidden rounded-full bg-[var(--pp-border)]">
               <div className="h-full rounded-full bg-[#1F7A3D] transition-all" style={{ width: `${pct}%` }} />
             </div>
 
@@ -160,13 +160,13 @@ export default function PdvReceberPagamento({
             )}
 
             <div>
-              <h3 className="mb-1.5 text-[12px] font-semibold text-[var(--pp-text-muted)]">Forma de pagamento</h3>
+              <h3 className="sr-only">Forma de pagamento</h3>
               {formas.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-[var(--pp-border)] bg-white px-3 py-4 text-center text-sm font-semibold text-[var(--pp-text-muted)]">
                   Nenhuma forma cadastrada. Cadastre em Administrativo → Pagamento.
                 </p>
               ) : (
-                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-[repeat(auto-fit,minmax(112px,1fr))]">
                   {formas.map((forma, i) => {
                     const on = !!formaSelecionada && (formaSelecionada.id === forma.id || formaSelecionada.nome === forma.nome);
                     return (
@@ -194,7 +194,7 @@ export default function PdvReceberPagamento({
             </div>
 
             <form onSubmit={lancar}>
-              <h3 className="mb-1.5 text-[12px] font-semibold text-[var(--pp-text-muted)]">Valor a pagar</h3>
+              <h3 className="sr-only">Valor a pagar</h3>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <label className="min-w-0 flex-1 rounded-lg border-2 border-[var(--pp-primary-text)] bg-white px-3 py-1.5">
                   <span className="block text-xs font-semibold text-[var(--pp-text-muted)]">
@@ -239,12 +239,12 @@ export default function PdvReceberPagamento({
           </div>
 
           <div className="w-full shrink-0 space-y-2 lg:w-[340px]">
-            <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
-              <h3 className="mb-1.5 text-[12px] font-semibold text-[var(--pp-text-muted)]">
+            <div className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
+              <h3 className="mb-1 text-[12px] font-semibold text-[var(--pp-text-muted)]">
                 Pagamentos lançados {pagamentos.length > 0 && <span className="text-[var(--pp-text-body)]">({pagamentos.length})</span>}
               </h3>
               {pagamentos.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-[var(--pp-border)] px-3 py-3 text-center text-xs font-semibold text-[var(--pp-text-muted)]">
+                <p className="text-xs font-semibold text-[var(--pp-text-muted)]">
                   Nenhum pagamento ainda.
                 </p>
               ) : (
