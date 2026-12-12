@@ -1,6 +1,7 @@
 # Juntar mesas (PDV) — plano e desenho
 
-Status: **proposta para aprovação** (12/12/2026). Nada disso está implementado.
+Status: **aprovado e implementado** (12/12/2026), com as regras da coluna "Proposta
+(recomendada)". Falta validar em HML com duas mesas ocupadas de teste.
 Hoje o botão "Juntar mesas" / Ctrl+J só avisava "ainda não está disponível" e foi
 **escondido** do PDV (commit `84b5faf8`, em homologação). O atalho Ctrl+J e a função
 08 da paleta continuam avisando.
