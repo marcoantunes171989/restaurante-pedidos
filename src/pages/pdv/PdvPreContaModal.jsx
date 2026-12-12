@@ -24,7 +24,7 @@ export default function PdvPreContaModal({ titulo, corpoHtml, onFechar, onImprim
         aria-modal="true"
         aria-label={titulo || "Pré-conta"}
         data-testid="modal-pre-conta"
-        className="flex max-h-[94dvh] w-full max-w-sm flex-col overflow-hidden rounded-t-2xl border border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-2xl"
+        className="flex max-h-[94dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-2xl"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="flex items-center justify-between gap-3 border-b border-[var(--pp-border)] px-4 py-2.5">
@@ -44,7 +44,7 @@ export default function PdvPreContaModal({ titulo, corpoHtml, onFechar, onImprim
             title="Pré-visualização da pré-conta"
             data-testid="pre-conta-iframe"
             srcDoc={htmlCompleto}
-            className="mx-auto block h-[64dvh] w-full max-w-[320px] rounded-lg border border-[var(--pp-border)] bg-white shadow-sm"
+            className="mx-auto block h-[64dvh] w-full max-w-[380px] rounded-lg border border-[var(--pp-border)] bg-white shadow-sm"
           />
         </div>
         {/* Sem segundo "Fechar": o X do cabeçalho (e Esc) já fecha. */}
