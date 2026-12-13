@@ -33,7 +33,7 @@ import {
   excluirProduto, excluirFormaPagamento, excluirUsuario,
   STATUS_APP_PARA_DB,
   uploadImagemProduto, validarImagemProduto,
-  registrarDispositivo, fetchDispositivos, escutarDispositivos, renomearDispositivo, removerDispositivo,
+  registrarDispositivo, fetchDispositivos, escutarDispositivos, renomearDispositivo,
   fetchPlanos, fetchAssinaturas, fetchPlanoModulos, escutarAssinaturas, salvarAssinatura,
   fetchPromocoes, inserirPromocao, atualizarPromocao, excluirPromocao, escutarPromocoes,
   fetchCupons, inserirCupom, atualizarCupom, excluirCupom, validarCupom, consumirCupom,
@@ -162,6 +162,8 @@ import PagamentoAdmin from "./pages/admin/PagamentoAdmin";
 import ConfiguracoesAdmin from "./pages/admin/ConfiguracoesAdmin";
 import MeuPlanoAdmin from "./pages/admin/MeuPlanoAdmin";
 import MinhaEmpresaAdmin from "./pages/admin/MinhaEmpresaAdmin";
+import VersoesAdmin from "./pages/admin/VersoesAdmin";
+import { tempoRelativo } from "./lib/tempoRelativo.js";
 import AlertasFiscais from "./components/fiscal/AlertasFiscais";
 import { useAlertasFiscais } from "./hooks/useAlertasFiscais";
 import { emitirNotaDaVenda } from "./lib/fiscal/emissaoPdv";
@@ -210,7 +212,7 @@ import { sessaoEntreAbas } from "./lib/sessaoEntreAbas.js";
 import preguicoso from "./components/preguicoso.jsx";
 import FallbackPainel from "./components/FallbackPainel.jsx";
 import SeletorDiasSemana from "./components/common/SeletorDiasSemana.jsx";
-import { Bike, CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, History, Unlock, Smartphone, Globe, Trash2, RefreshCw, Pencil, Scale, Compass, Monitor, Shuffle, PanelLeftClose } from "lucide-react";
+import { Bike, CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, History, Unlock, Smartphone, Globe, Trash2, Pencil, Scale, Compass, Monitor, Shuffle, PanelLeftClose } from "lucide-react";
 
 export const fallbackImage = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80";
 
@@ -14586,15 +14588,6 @@ function LicencaAdmin({ lojas = [], usuarios = [], setLicencaEmpresa, setValidad
 // ════════════════════════════════════════════════════════════
 //  Controle de versões / dispositivos (painel admin)
 // ════════════════════════════════════════════════════════════
-function tempoRelativo(iso) {
-  if (!iso) return "—";
-  const ms = Date.now() - new Date(iso).getTime();
-  const s = Math.floor(ms / 1000);
-  if (s < 60) return "agora";
-  const m = Math.floor(s / 60); if (m < 60) return `há ${m} min`;
-  const h = Math.floor(m / 60), rm = m % 60; if (h < 24) return `há ${h}h${rm ? ` ${String(rm).padStart(2, "0")}min` : ""}`;
-  const d = Math.floor(h / 24); return `há ${d} dia(s)`;
-}
 function dataHora(iso) {
   if (!iso) return "—";
   try { return new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }); }
@@ -14662,194 +14655,6 @@ function NomearDispositivoModal({ lojas = [], onSalvar }) {
   );
 }
 
-const SELO_VERSAO = {
-  ok: "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]",
-  alerta: "border-[#F38525]/40 bg-[#F38525]/10 text-[var(--pp-laranja)]",
-};
-function SeloVersao({ tipo = "ok", mono = false, children }) {
-  return <span className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold ${mono ? "font-mono" : ""} ${SELO_VERSAO[tipo]}`}>{children}</span>;
-}
-
-function VersoesAdmin({ lojas = [], lojaFiltro = null }) {
-  const [dispositivos, setDispositivos] = useState([]);
-  const [versaoLiberada, setVersaoLiberada] = useState(null);
-  const [carregando, setCarregando] = useState(true);
-  const [atualizandoLista, setAtualizandoLista] = useState(false);
-  const [busca, setBusca] = useState("");
-  const [editId, setEditId] = useState(null);
-  const [editNome, setEditNome] = useState("");
-  const [salvandoNome, setSalvandoNome] = useState(false);
-  const [erroNome, setErroNome] = useState("");
-  const [excluir, setExcluir] = useState(null);
-  const [excluindo, setExcluindo] = useState(false);
-  const [erroExcluir, setErroExcluir] = useState("");
-  const versaoAtual = (typeof __APP_VERSION__ !== "undefined") ? __APP_VERSION__ : "local";
-  const nomeLoja = (id) => lojas.find((l) => l.id === id)?.nome || "—";
-
-  // Carrega dispositivos + polling (tab_dispositivos é fechada a clientes; sem Realtime)
-  useEffect(() => {
-    let vivo = true;
-    fetchDispositivos().then((d) => { if (vivo) { setDispositivos(d); setCarregando(false); } }).catch(() => setCarregando(false));
-    const off = escutarDispositivos((d) => { if (vivo) setDispositivos(d); });
-    return () => { vivo = false; off && off(); };
-  }, []);
-
-  // Versão LIBERADA (a publicada) — lida do sw.js (igual ao banner de atualização)
-  useEffect(() => {
-    fetch("/sw.js", { cache: "no-store" }).then((r) => r.text()).then((t) => {
-      const m = t.match(/APP_VERSION\s*=\s*"([^"]+)"/);
-      if (m && m[1] && m[1] !== "__APP_VERSION__") setVersaoLiberada(m[1]);
-      else setVersaoLiberada(versaoAtual);
-    }).catch(() => setVersaoLiberada(versaoAtual));
-  }, []);
-
-  async function atualizarAgora() {
-    setAtualizandoLista(true);
-    try { setDispositivos(await fetchDispositivos()); } finally { setAtualizandoLista(false); }
-  }
-
-  const porLoja = lojaFiltro == null ? dispositivos : dispositivos.filter((d) => d.lojaId === lojaFiltro);
-  const termo = busca.trim().toLowerCase();
-  const lista = termo
-    ? porLoja.filter((d) => `${d.nome || ""} ${d.userEmail || ""} ${nomeLoja(d.lojaId)}`.toLowerCase().includes(termo))
-    : porLoja;
-  const ref = versaoLiberada || versaoAtual;
-  const atualizados = porLoja.filter((d) => d.versao === ref).length;
-  const desatualizados = porLoja.length - atualizados;
-
-  function abrirRenomear(d) { setEditId(d.deviceId); setEditNome(d.nome || ""); setErroNome(""); }
-  function cancelarRenomear() { setEditId(null); setEditNome(""); setErroNome(""); }
-  async function salvarNome(id) {
-    setSalvandoNome(true); setErroNome("");
-    try { await renomearDispositivo(id, editNome.trim()); setEditId(null); setEditNome(""); }
-    catch (err) { setErroNome(err?.message || "Não foi possível salvar o nome agora."); }
-    finally { setSalvandoNome(false); }
-  }
-  async function confirmarExcluir() {
-    if (!excluir) return;
-    setExcluindo(true); setErroExcluir("");
-    try { await removerDispositivo(excluir.deviceId); setExcluir(null); }
-    catch (err) { setErroExcluir(err?.message || "Não foi possível remover agora."); }
-    finally { setExcluindo(false); }
-  }
-
-  return (
-    <main className="space-y-5">
-      <PageHeader icone={<IconVersoes />} titulo="Controle de Versões"
-        descricao="Compare a versão publicada com a versão instalada em cada navegador ou dispositivo." />
-
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Versão liberada</p>
-          <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-[#012E46]">{ref}</p>
-        </div>
-        <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Aparelhos atualizados</p>
-          <p className="mt-1 text-xl font-semibold tabular-nums text-[#5E8C31]">{atualizados}<span className="text-sm font-medium text-[var(--pp-text-muted)]">/{porLoja.length}</span></p>
-        </div>
-        <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Desatualizados</p>
-          <p className="mt-1 text-xl font-semibold tabular-nums text-[#F38525]">{desatualizados}</p>
-        </div>
-      </div>
-
-      {/* Lista de dispositivos */}
-      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative flex-1">
-            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome, e-mail ou empresa..."
-              className="w-full min-h-11 rounded-xl border border-[var(--pp-border)] bg-white py-3 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40" />
-          </div>
-          <button type="button" onClick={atualizarAgora} disabled={atualizandoLista}
-            className="flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:opacity-50">
-            <RefreshCw className={`h-4 w-4 ${atualizandoLista ? "animate-spin" : ""}`} /> Atualizar
-          </button>
-        </div>
-
-        {carregando && <p className="py-8 text-center text-sm text-[var(--pp-text-muted)]">Carregando aparelhos…</p>}
-        {!carregando && lista.length === 0 && (
-          <EmptyState icone={<IconVersoes />}
-            titulo={termo ? "Nenhum aparelho encontrado." : "Nenhum aparelho registrado ainda."}
-            dica={termo ? "Tente buscar por outro nome, e-mail ou empresa." : "Ao abrir o app em um aparelho, ele aparece aqui."} />
-        )}
-
-        <div className="space-y-2">
-          {lista.map((d) => {
-            const ok = d.versao === ref;
-            const editando = editId === d.deviceId;
-            return (
-              <div key={d.deviceId} className="flex flex-col gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-3.5 sm:flex-row sm:items-center">
-                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${d.standalone ? "bg-[#012E46]/[0.08] text-[#012E46]" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}>
-                  {d.standalone ? <Smartphone className="h-[18px] w-[18px]" /> : <Globe className="h-[18px] w-[18px]" />}
-                </span>
-                <div className="min-w-0 flex-1">
-                  {editando ? (
-                    <div>
-                      <div className="flex flex-col gap-2 sm:flex-row">
-                        <input autoFocus value={editNome} onChange={(e) => setEditNome(e.target.value)} placeholder="Nome do aparelho (ex.: Tablet Mesa 1)"
-                          onKeyDown={(e) => { if (e.key === "Enter") salvarNome(d.deviceId); if (e.key === "Escape") cancelarRenomear(); }}
-                          className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40" />
-                        <div className="flex gap-2">
-                          <PrimeButton variante="blue" onClick={() => salvarNome(d.deviceId)} disabled={salvandoNome} className="min-h-11 flex-1 justify-center sm:flex-none">
-                            {salvandoNome ? "Salvando…" : "Salvar"}
-                          </PrimeButton>
-                          <PrimeButton variante="ghost" onClick={cancelarRenomear} disabled={salvandoNome} className="min-h-11 flex-1 justify-center sm:flex-none">Cancelar</PrimeButton>
-                        </div>
-                      </div>
-                      {erroNome && <p className="mt-1 text-xs text-[#C81E4A]">{erroNome}</p>}
-                    </div>
-                  ) : (
-                    <p className="truncate text-sm font-semibold text-[var(--pp-text)]">
-                      {d.nome || "Aparelho sem nome"}
-                      <button type="button" onClick={() => abrirRenomear(d)} className="ml-2 text-[11px] font-semibold text-[var(--pp-text-muted)] hover:text-[#012E46]">renomear</button>
-                    </p>
-                  )}
-                  <p className="truncate text-xs text-[var(--pp-text-muted)]">
-                    {d.userEmail || "Usuário não identificado"} · {d.standalone ? "App instalado" : "Navegador"} · {nomeLoja(d.lojaId)}
-                  </p>
-                  <p className="truncate text-[11px] text-[var(--pp-text-muted)]">
-                    {dataHora(d.ultimaAtividade)} · {tempoRelativo(d.ultimaAtividade)}
-                  </p>
-                </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
-                  <SeloVersao tipo={ok ? "ok" : "alerta"} mono>{d.versao || "—"}</SeloVersao>
-                  <SeloVersao tipo={ok ? "ok" : "alerta"}>{ok ? "Atualizado" : "Desatualizado"}</SeloVersao>
-                  <button type="button" onClick={() => { setExcluir(d); setErroExcluir(""); }} title="Remover registro deste aparelho"
-                    className="flex min-h-11 w-11 items-center justify-center rounded-xl border border-[rgba(200,30,74,0.24)] bg-white text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.08)]">
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        <p className="mt-4 text-xs text-[var(--pp-text-muted)]">
-          A atualização é aplicada no próximo carregamento. Use o nome do aparelho para identificar rapidamente tablets, caixas e computadores da operação.
-        </p>
-      </div>
-
-      {excluir && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#012E46]/60 p-4 backdrop-blur-sm" onClick={excluindo ? undefined : () => setExcluir(null)}>
-          <div role="alertdialog" aria-modal="true" aria-label="Remover aparelho?" onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm rounded-2xl border border-[var(--pp-border)] bg-white p-5 shadow-2xl">
-            <h2 className="text-base font-semibold text-[var(--pp-text)]">Remover aparelho?</h2>
-            <p className="mt-2 text-sm leading-6 text-[var(--pp-text-body)]">
-              Remover o registro de <b className="text-[var(--pp-text)]">{excluir.nome || "aparelho sem nome"}</b>? Ele reaparece automaticamente quando o app for aberto nele novamente.
-            </p>
-            {erroExcluir && <p className="mt-3 rounded-xl border border-[rgba(200,30,74,0.24)] bg-[rgba(200,30,74,0.06)] px-3 py-2 text-xs font-semibold text-[#C81E4A]">{erroExcluir}</p>}
-            <div className="mt-5 flex gap-3">
-              <PrimeButton variante="ghost" onClick={() => setExcluir(null)} disabled={excluindo} className="flex-1 justify-center">Cancelar</PrimeButton>
-              <PrimeButton variante="danger" onClick={confirmarExcluir} disabled={excluindo} className="flex-1 justify-center">
-                {excluindo ? "Removendo…" : "Remover"}
-              </PrimeButton>
-            </div>
-          </div>
-        </div>
-      )}
-    </main>
-  );
-}
 
 // ════════════════════════════════════════════════════════════
 //  CRM — clientes e seus pedidos
