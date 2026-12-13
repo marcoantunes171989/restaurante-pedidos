@@ -2,11 +2,11 @@ import { useState } from "react";
 import { AlertTriangle, ArrowUpCircle, Check, Lock, MessageCircle } from "lucide-react";
 import { PageHeader, CampoPeriodo, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS } from "../../components/Prime";
 import { IconLicencas } from "../../components/PrimeIcons";
+import { PLANO_WHATS } from "../../lib/contatoComercial.js";
 import { formatCurrency } from "../../lib/formatCurrency.js";
 import { statusAssinatura, modulosDoPlano, MODULOS_LABEL } from "../../lib/plans";
 import { dataLocal, diasAte, hojeISO } from "../../lib/periodos.js";
 
-const PLANO_WHATS = "5518981465499"; // contato comercial Pedido Prime
 const STATUS_PT = { active: "Ativa", trial: "Período de teste", overdue: "Em atraso", blocked: "Bloqueada", canceled: "Cancelada" };
 
 const BTN_PRIMARIO = "inline-flex items-center justify-center gap-2 rounded-xl border border-[#012E46] bg-[#012E46] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561]";
