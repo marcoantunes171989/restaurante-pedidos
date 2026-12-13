@@ -172,7 +172,7 @@ import { ContextoDadosVendas, useDadosVendas } from "./components/graficos/conte
 import { agruparVisitas, ajustePedido, taxaPedido, totalPedido, intervaloPeriodo, canalDoPedido, chaveDia, concentracao, distribuicaoPorValor, ehPago, intervaloAnterior, mapaDeProdutos, margemDosPedidos, media as mediaDe, mediana, pedidosNoIntervalo, percentil, resumoVendas, rotuloComparacao, situacaoEstoque, variacaoPct } from "./lib/relatorios/analiseVendas.js";
 import { baixarCsv, escHtml } from "./lib/relatorios/exportacao.js";
 import FiltroPeriodo from "./components/FiltroPeriodo.jsx";
-import { rotuloPeriodoSelecionado } from "./lib/periodos.js";
+import { dataLocal, hojeISO as hojeLocal, rotuloPeriodoSelecionado } from "./lib/periodos.js";
 import LojaCadastroModal from "./components/admin/loja/LojaCadastroModal";
 import { normalizarFuncionamento, gradeDoCanal, avaliarFuncionamentoLoja } from "./lib/horarioFuncionamentoService";
 import { useUserSessionHeartbeat } from "./hooks/useUserSessionHeartbeat";
@@ -16414,7 +16414,7 @@ export function promoResumoDesconto(p) {
 // Promoção está vigente agora? (data + horário + dia da semana)
 export function promocaoVigente(p, agora = new Date()) {
   if (!p || p.ativo === false) return false;
-  const hojeISO = agora.toISOString().slice(0, 10);
+  const hojeISO = hojeLocal(agora);
   if (p.dataInicio && hojeISO < p.dataInicio) return false;
   if (p.dataFim && hojeISO > p.dataFim) return false;
   if (Array.isArray(p.diasSemana) && p.diasSemana.length > 0 && !p.diasSemana.includes(agora.getDay())) return false;
@@ -16830,7 +16830,7 @@ function PromocoesAdmin({ promocoes = [], produtos = [], categoriasDb = [], addP
                 </div>
                 {p.descricao && <p className="mt-1.5 line-clamp-2 text-xs text-[var(--pp-text-muted)]">{p.descricao}</p>}
                 <ul className="mt-3 flex-1 space-y-1 text-[11px] leading-5 text-[var(--pp-text-muted)]">
-                  {(p.dataInicio || p.dataFim) && <li>📅 {p.dataInicio ? new Date(p.dataInicio).toLocaleDateString("pt-BR") : "—"} → {p.dataFim ? new Date(p.dataFim).toLocaleDateString("pt-BR") : "—"}</li>}
+                  {(p.dataInicio || p.dataFim) && <li>📅 {p.dataInicio ? dataLocal(p.dataInicio).toLocaleDateString("pt-BR") : "—"} → {p.dataFim ? dataLocal(p.dataFim).toLocaleDateString("pt-BR") : "—"}</li>}
                   {(p.horaInicio || p.horaFim) && <li>⏰ {p.horaInicio || "—"} às {p.horaFim || "—"}</li>}
                   {Array.isArray(p.diasSemana) && p.diasSemana.length > 0 && p.diasSemana.length < 7 && <li>🗓️ {p.diasSemana.map((d) => PROMO_DIAS[d]).join(", ")}</li>}
                   {nomesProdutos.length > 0 && <li className="truncate">🍽️ {nomesProdutos.join(", ")}</li>}
@@ -16889,7 +16889,7 @@ function PromocaoModal({ promocao, produtos = [], categoriasDb = [], onSalvar, o
   const [addProd, setAddProd] = useState(""); // select temporário p/ adicionar produto
   const inp = CAMPO_INPUT_CLS;
   const lbl = CAMPO_LABEL_CLS;
-  const hojeISO = new Date().toISOString().slice(0, 10);
+  const hojeISO = hojeLocal();
   const horaAgora = new Date().toTimeString().slice(0, 5);
   const dataInvalida = f.dataInicio && f.dataFim && f.dataFim < f.dataInicio;
   const horaInvalida = f.horaInicio && f.horaFim && f.horaFim < f.horaInicio;

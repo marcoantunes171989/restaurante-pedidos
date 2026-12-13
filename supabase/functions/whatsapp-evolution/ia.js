@@ -427,9 +427,9 @@ export function enderecoEmTexto(e = {}) {
 const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
 /** Promoções ativas (pub_promocoes_publico) em texto curto para o prompt. */
-export function montarPromocoesTexto(promos = [], produtos = []) {
+export function montarPromocoesTexto(promos = [], produtos = [], { agora = new Date(), fuso = "America/Sao_Paulo" } = {}) {
   const nomeProduto = new Map((produtos || []).map((p) => [Number(p.id), limpo(p.nome, 60)]));
-  const hoje = new Date().toISOString().slice(0, 10);
+  const hoje = agora.toLocaleDateString("en-CA", { timeZone: fuso }); // dia da loja (o servidor roda em UTC)
   const linhas = (Array.isArray(promos) ? promos : [])
     .filter((p) => p && p.ativo !== false && (!p.data_fim || String(p.data_fim) >= hoje))
     .slice(0, 15)

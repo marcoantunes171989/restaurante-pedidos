@@ -260,6 +260,13 @@ describe("atendimento mais seguro e vendedor", () => {
     expect(t).toContain("Terça do Smash: Smash com desconto (20% off) · itens: Smash Duplo · vale: ter, 18:00–23:00");
     expect(t).not.toContain("Vencida");
   });
+
+  it("o último dia da promoção segue o dia da loja, não o UTC do servidor", () => {
+    const promos = [{ id: 1, nome: "Fim de ano", data_fim: "2026-12-15", ativo: true }];
+    // 22h do dia 15 em Brasília = dia 16 em UTC
+    expect(montarPromocoesTexto(promos, [], { agora: new Date("2026-12-16T01:00:00Z") })).toContain("até 15/12/2026");
+    expect(montarPromocoesTexto(promos, [], { agora: new Date("2026-12-16T03:00:00Z") })).toBe("");
+  });
 });
 
 describe("link do cardápio com contexto", () => {
