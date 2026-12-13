@@ -138,13 +138,10 @@ import { LogoPP, OperationalBrandLogo } from "./components/BrandLogo";
 import CampoDocumentoFiscal from "./components/CampoDocumentoFiscal";
 import { gerarLoginQRTexto } from "./lib/loginQr";
 import { mensagemErroAcesso, mensagemPorCodigoAuth } from "./login/authMessages";
-import UsuarioFormModal from "./components/admin/usuarios/UsuarioFormModal";
-import { acessosIniciaisDoPerfil, emailVisivel } from "./lib/usuarioForm";
+import { acessosIniciaisDoPerfil, rotuloAcesso, textoBuscaUsuario } from "./lib/usuarioForm";
 
 // Login por usuário (migration 298): nas listas o acesso aparece como
 // "@usuario"; o e-mail só aparece quando é real (o interno nunca).
-const rotuloAcesso = (u) => (u?.usuario ? `@${u.usuario}` : emailVisivel(u?.email));
-const textoBuscaUsuario = (u) => `${u?.name || ""} ${u?.usuario || ""} ${emailVisivel(u?.email)}`;
 import { numeroWhatsAppValido } from "./lib/whatsappPedido";
 import WhatsAppConfigAdmin from "./pages/admin/WhatsAppConfigAdmin";
 import { whatsappAutomaticoApi } from "./lib/whatsappAutomatico";
@@ -163,6 +160,7 @@ import ConfiguracoesAdmin from "./pages/admin/ConfiguracoesAdmin";
 import MeuPlanoAdmin from "./pages/admin/MeuPlanoAdmin";
 import MinhaEmpresaAdmin from "./pages/admin/MinhaEmpresaAdmin";
 import VersoesAdmin from "./pages/admin/VersoesAdmin";
+import UsuariosAdmin from "./pages/admin/UsuariosAdmin";
 import { tempoRelativo } from "./lib/tempoRelativo.js";
 import AlertasFiscais from "./components/fiscal/AlertasFiscais";
 import { useAlertasFiscais } from "./hooks/useAlertasFiscais";
@@ -10274,7 +10272,7 @@ function AdminView({ onAbrirTelaExterna = () => {}, fiscalVendaPdv = null, curre
             emitenteFiscal={fiscalVendaPdv?.emitente ?? null} configFiscalVenda={fiscalVendaPdv?.config} ctxFiscal={ctxFiscalAdmin}
             produtos={products} formasPagamento={formasPagamento} currentUser={currentUser} />)}
           {ativo === "caixa"      && (precisaEmpresa ? avisoEmpresa : <CaixaSessaoAdmin caixaAberto={caixaAberto} caixas={caixasLoja} api={caixaApi} operadores={operadoresCaixa} operadoresApi={operadoresCaixaApi} supabase={supabase} />)}
-          {ativo === "users"      && <UserAdmin      users={filtraLoja(users)} userForm={userForm} setUserForm={setUserForm} addUser={addUser} toggleUserStatus={toggleUserStatus} editarUsuario={editarUsuario} removerUsuario={removerUsuario} lojaInfo={lojaInfo} lojas={lojas} isSuperAdmin={isSuperAdmin} cargos={cargos} currentUser={currentUser} />}
+          {ativo === "users"      && <UsuariosAdmin  users={filtraLoja(users)} userForm={userForm} setUserForm={setUserForm} addUser={addUser} toggleUserStatus={toggleUserStatus} editarUsuario={editarUsuario} removerUsuario={removerUsuario} lojaInfo={lojaInfo} lojas={lojas} isSuperAdmin={isSuperAdmin} cargos={cargos} currentUser={currentUser} />}
           {ativo === "cargos"     && <CargoAdmin     cargos={filtraLoja(cargos)} users={filtraLoja(users)} addCargo={addCargo} editarCargo={editarCargo} toggleCargo={toggleCargo} removerCargo={removerCargo} />}
           {ativo === "access"     && <AccessAdmin    accesses={accesses} accessForm={accessForm} setAccessForm={setAccessForm} addAccess={addAccess} toggleAccessStatus={toggleAccessStatus} />}
           {ativo === "link"       && <UserAccessAdmin users={filtraLoja(users)} accesses={accesses} toggleUserAccess={toggleUserAccess} definirAcessos={definirAcessos} definirAcoesUsuario={definirAcoesUsuario} lojaInfo={lojaInfo} lojas={lojas} isSuperAdmin={isSuperAdmin} />}
@@ -22521,105 +22519,6 @@ function CargoEditModal({ cargo, onSalvar, onFechar }) {
   );
 }
 
-function UserAdmin({ users, addUser, toggleUserStatus, editarUsuario, removerUsuario, lojaInfo, lojas = [], isSuperAdmin = false, cargos = [] }) {
-  const [editando, setEditando] = useState(null);
-  const [excluir, setExcluir]   = useState(null);
-  const [criando, setCriando]   = useState(false);
-  const [busca, setBusca]       = useState("");
-  const lojasAtivas = lojas.filter((l) => l.active !== false);
-  const cargosAtivos = cargos.filter((c) => c.active !== false);
-  const lojaDoUser = (u) => lojas.find((l) => l.id === u.lojaId);
-
-  // Lista sempre da EMPRESA EM FOCO (seletor da lateral esquerda). Para o super
-  // admin, restringe pela empresa em foco; sem foco definido, mostra todas.
-  const baseUsuarios = (isSuperAdmin && lojaInfo)
-    ? users.filter((u) => String(u.lojaId ?? "") === String(lojaInfo.id))
-    : users;
-  const termo = busca.trim().toLowerCase();
-  const usuariosFiltrados = baseUsuarios.filter((u) => {
-    if (!termo) return true;
-    return `${textoBuscaUsuario(u)} ${u.role} ${lojaDoUser(u)?.nome || ""}`.toLowerCase().includes(termo);
-  });
-
-  function abrirCadastro() {
-    setCriando(true);
-  }
-
-  return (
-    <main className="space-y-5">
-      {/* ── Cabeçalho padronizado (PageHeader) ─────────────── */}
-      <PageHeader
-        icone={<IconUsuarios />}
-        titulo="Usuários"
-        descricao={!isSuperAdmin && lojaInfo ? `Equipe com acesso ao sistema — novos usuários ficam vinculados a ${lojaInfo.nome}.` : "Equipe com acesso ao sistema, com cargo, empresa e telas liberadas por permissão."}
-        indicadores={[
-          { valor: baseUsuarios.length, rotulo: baseUsuarios.length === 1 ? "usuário" : "usuários" },
-          { valor: baseUsuarios.filter((u) => u.active).length, rotulo: "ativos", tom: "ok" },
-          { valor: baseUsuarios.filter((u) => !u.active).length, rotulo: "inativos" },
-        ]}
-        acao={<PrimeButton onClick={abrirCadastro}><span className="text-lg leading-none">+</span> Cadastrar usuário</PrimeButton>}
-      />
-
-      {/* Busca + filtro + lista */}
-      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-        <div className="mb-4">
-          <div className="relative">
-            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome, usuário, cargo ou empresa..."
-              className="w-full rounded-2xl border border-[var(--pp-border)] bg-white py-3 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
-          </div>
-        </div>
-        <p className="mb-3 text-xs text-[var(--pp-text-muted)]">{usuariosFiltrados.length} de {baseUsuarios.length} usuário(s)</p>
-        <div className="space-y-2">
-          {users.length === 0 && (
-            <div className="py-10 text-center">
-              <p className="text-sm text-[var(--pp-text-muted)]">Nenhum usuário cadastrado.</p>
-              <button onClick={abrirCadastro} className="mt-3 rounded-xl border border-[#012E46]/25 bg-[rgba(1,46,70,0.08)] px-4 py-2 text-xs font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.14)]">+ Cadastrar usuário</button>
-            </div>
-          )}
-          {users.length > 0 && usuariosFiltrados.length === 0 && <p className="py-6 text-center text-sm text-[var(--pp-text-muted)]">Nenhum usuário encontrado.</p>}
-          {usuariosFiltrados.map((u) => {
-            return (
-            <div key={u.id} className="flex items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[rgba(1,46,70,0.08)] text-lg">👤</div>
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold text-[var(--pp-text)] truncate">{u.name}{u.superAdmin && <span className="ml-2 rounded-full bg-[var(--pp-destaque-soft)] px-2 py-0.5 text-[10px] font-semibold text-[#F38525] align-middle">ADMIN GERAL</span>}</p>
-                <p className="text-xs text-[var(--pp-text-muted)] truncate">{rotuloAcesso(u)}</p>
-                {/* Fase 7.2: a senha nunca é exibida na lista. Para trocar,
-                    use "Editar" → Redefinir senha. */}
-                <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-full bg-[rgba(1,46,70,0.06)] px-2 py-0.5 text-[11px] font-semibold text-[var(--pp-text-body)]">🪪 {u.role || "—"}</span>
-                  {isSuperAdmin && <span className="rounded-full bg-[rgba(1,46,70,0.08)] px-2 py-0.5 text-[11px] font-semibold text-[#012E46]">🏪 {lojaDoUser(u)?.nome || (u.superAdmin ? "Todas" : "Sem empresa")}</span>}
-                  <span className="rounded-full bg-[rgba(1,46,70,0.04)] px-2 py-0.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">{u.accessIds.length} acesso(s)</span>
-                </div>
-              </div>
-              <button onClick={() => toggleUserStatus(u.id)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${u.active ? "bg-[#5E8C31] text-white hover:bg-[#4C7227]" : "bg-[#C81E4A] text-white hover:bg-[#A8173D]"}`}>{u.active ? "Ativo" : "Inativo"}</button>
-              <button onClick={() => setEditando(u)} className="shrink-0 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.04)]">✏️</button>
-              <button onClick={() => setExcluir(u)} disabled={u.superAdmin} className="shrink-0 rounded-xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.08)] px-3 py-1.5 text-xs font-semibold text-[#C81E4A] hover:bg-[rgba(200,30,74,0.16)] disabled:opacity-30 disabled:cursor-not-allowed">🗑️</button>
-            </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {criando && (
-        <UsuarioFormModal modo="novo" cargos={cargosAtivos} lojas={lojasAtivas} isSuperAdmin={isSuperAdmin} lojaInfo={lojaInfo} existentes={users}
-          onSalvar={(d) => addUser(d)} onFechar={() => setCriando(false)} />
-      )}
-      {editando && (
-        <UsuarioFormModal modo="editar" usuario={editando} cargos={cargosAtivos} lojas={lojasAtivas} isSuperAdmin={isSuperAdmin} lojaInfo={lojaInfo} existentes={users}
-          onSalvar={(d) => editarUsuario(editando.id, d)} onFechar={() => setEditando(null)} />
-      )}
-      {excluir && (
-        <ConfirmModal tema="claro" titulo="Excluir usuário?"
-          mensagem={`Deseja excluir o usuário "${excluir.name}" (${rotuloAcesso(excluir)})? Esta ação não pode ser desfeita.`}
-          confirmar="Sim, excluir"
-          onConfirmar={() => { removerUsuario(excluir.id); setExcluir(null); }}
-          onCancelar={() => setExcluir(null)} />
-      )}
-    </main>
-  );
-}
 
 
 function AccessAdmin({ accesses, accessForm, setAccessForm, addAccess, toggleAccessStatus }) {

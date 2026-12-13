@@ -221,3 +221,9 @@ export function mensagemErroUsuario(code, fallback) {
       return fallback || "Não foi possível concluir a operação. Tente novamente.";
   }
 }
+
+/** Como o usuário entra: "@usuario"; sem nome de usuário, o e-mail (o interno não aparece). */
+export const rotuloAcesso = (u) => (u?.usuario ? `@${u.usuario}` : emailVisivel(u?.email));
+
+/** Texto usado nas buscas de usuário. */
+export const textoBuscaUsuario = (u) => `${u?.name || ""} ${u?.usuario || ""} ${emailVisivel(u?.email)}`;
