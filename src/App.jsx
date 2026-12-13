@@ -18193,24 +18193,16 @@ function LojaFiscalMinhaLoja({ importadas = [], atualizacaoDe, api }) {
 // Modal só-leitura dos parâmetros de uma regra/cópia.
 function LojaRegraVerModal({ titulo, dados, onFechar }) {
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
-      <button aria-label="Fechar" onClick={onFechar} className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
-      <div className="relative flex max-h-[85dvh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[var(--pp-border)] bg-white shadow-2xl">
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--pp-border)] px-6 py-4">
-          <h2 className="text-lg font-semibold text-[var(--pp-text)]">{titulo}</h2>
-          <button onClick={onFechar} className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-lg text-[var(--pp-text-muted)]">✕</button>
-        </div>
-        <div className="grid flex-1 grid-cols-2 gap-x-4 gap-y-2 overflow-y-auto px-6 py-5 sm:grid-cols-3">
-          {CAMPOS_REGRA_CMP.map((c) => (
-            <div key={c.k} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
-              <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">{c.label}</p>
-              <p className="text-[13px] font-semibold text-[var(--pp-text)]">{fmtCampoRegra(c, dados)}</p>
-            </div>
-          ))}
-        </div>
-        <div className="shrink-0 border-t border-[var(--pp-border)] px-6 py-4"><button onClick={onFechar} className="w-full rounded-xl bg-[#012E46] px-5 py-2.5 text-sm font-semibold text-white">Fechar</button></div>
+    <PainelDetalhe ariaLabel={titulo} icone={<span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]" aria-hidden="true"><Scale className="h-[18px] w-[18px]" /></span>} titulo={titulo} onFechar={onFechar}>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
+        {CAMPOS_REGRA_CMP.map((c) => (
+          <div key={c.k} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{c.label}</p>
+            <p className="text-[13px] font-semibold text-[var(--pp-text)]">{fmtCampoRegra(c, dados)}</p>
+          </div>
+        ))}
       </div>
-    </div>
+    </PainelDetalhe>
   );
 }
 
@@ -18221,40 +18213,30 @@ function CompararVersaoModal({ imp, nova, api, onFechar }) {
   const mudancas = difs.filter((d) => d.mudou);
   const run = async (fn) => { setSalvando(true); try { const ok = await fn(); if (ok) onFechar(); } finally { setSalvando(false); } };
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
-      <button aria-label="Fechar" onClick={onFechar} className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
-      <div className="relative flex max-h-[86dvh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[var(--pp-border)] bg-white shadow-2xl">
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--pp-border)] px-6 py-4">
-          <div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[rgba(243, 133, 37,0.12)] text-lg text-[#F38525]">⚠</span>
-            <div><h2 className="text-lg font-semibold text-[var(--pp-text)]">Atualização fiscal — v{imp.versaoImportada} → v{nova.versao}</h2>
-              <p className="text-[13px] text-[var(--pp-text-muted)]">{mudancas.length} campo(s) alterado(s). Nada muda até você decidir.</p></div>
-          </div>
-          <button onClick={onFechar} className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-lg text-[var(--pp-text-muted)]">✕</button>
+    <PainelDetalhe ariaLabel="Atualização fiscal" icone={<span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]" aria-hidden="true"><AlertTriangle className="h-[18px] w-[18px]" /></span>}
+      titulo={`Atualização fiscal — v${imp.versaoImportada} → v${nova.versao}`} subtitulo={`${mudancas.length} campo(s) alterado(s). Nada muda até você decidir.`}
+      onFechar={onFechar}
+      rodape={(
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" disabled={salvando} onClick={() => run(() => api.manter(imp.id, nova.versao, true))} className="flex-1 h-11 rounded-xl border border-[#D0D5DD] bg-white px-5 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F7F9FA] disabled:opacity-40 sm:flex-none">Ignorar</button>
+          <button type="button" disabled={salvando} onClick={() => run(() => api.manter(imp.id, nova.versao, false))} className="flex-1 h-11 rounded-xl border border-[#D0D5DD] bg-white px-5 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F7F9FA] disabled:opacity-40 sm:flex-none">Manter atual</button>
+          <button type="button" disabled={salvando} onClick={() => run(() => api.aplicarVersao(imp.id, { versao: nova.versao, snapshot: nova }))} className="flex-1 h-11 rounded-xl border border-[#012E46] bg-[#012E46] px-5 text-[13px] font-semibold text-white transition hover:bg-[#0B4561] disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1] sm:flex-none">{salvando ? "Salvando…" : `Atualizar para v${nova.versao}`}</button>
         </div>
-        <div className="flex-1 overflow-y-auto px-6 py-5">
-          <div className="overflow-hidden rounded-2xl border border-[var(--pp-border)]">
-            <div className="grid grid-cols-[1.2fr_1fr_1fr] bg-[rgba(1, 46, 70,0.05)] text-[11px] font-black uppercase tracking-wide text-[var(--pp-text-muted)]">
-              <div className="px-3 py-2">Campo</div><div className="px-3 py-2">Config. atual</div><div className="px-3 py-2">Nova versão</div>
-            </div>
-            {(mudancas.length ? mudancas : difs).map(({ c, a, b, mudou }) => (
-              <div key={c.k} className={`grid grid-cols-[1.2fr_1fr_1fr] border-t border-[var(--pp-border)] text-[13px] ${mudou ? "bg-[rgba(243, 133, 37,0.06)]" : ""}`}>
-                <div className="px-3 py-2 font-semibold text-[var(--pp-text)]">{c.label}</div>
-                <div className={`px-3 py-2 ${mudou ? "text-[#C81E4A] line-through" : "text-[var(--pp-text-body)]"}`}>{a}</div>
-                <div className={`px-3 py-2 font-semibold ${mudou ? "text-[#2F9E52]" : "text-[var(--pp-text-body)]"}`}>{b}</div>
-              </div>
-            ))}
-          </div>
-          {imp.customizada && <p className="mt-3 rounded-xl border border-[rgba(243, 133, 37,0.3)] bg-[rgba(243, 133, 37,0.06)] px-3 py-2 text-[12px] font-semibold text-[#F38525]">Atenção: esta cópia foi customizada. Atualizar substitui os valores pela nova versão da Central.</p>}
+      )}>
+      <div className="overflow-hidden rounded-xl border border-[var(--pp-border)]">
+        <div className="grid grid-cols-[1.2fr_1fr_1fr] bg-[#F7F9FA] text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
+          <div className="px-3 py-2">Campo</div><div className="px-3 py-2">Config. atual</div><div className="px-3 py-2">Nova versão</div>
         </div>
-        <div className="shrink-0 space-y-2 border-t border-[var(--pp-border)] px-6 py-4">
-          <div className="flex flex-wrap gap-2">
-            <button disabled={salvando} onClick={() => run(() => api.manter(imp.id, nova.versao, true))} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1, 46, 70,0.04)] disabled:opacity-40">Ignorar</button>
-            <button disabled={salvando} onClick={() => run(() => api.manter(imp.id, nova.versao, false))} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1, 46, 70,0.04)] disabled:opacity-40">Manter atual</button>
-            <button disabled={salvando} onClick={() => run(() => api.aplicarVersao(imp.id, { versao: nova.versao, snapshot: nova }))} className="flex-1 rounded-xl bg-[#012E46] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0B4561] disabled:opacity-40">{salvando ? "⏳…" : `Atualizar para v${nova.versao}`}</button>
+        {(mudancas.length ? mudancas : difs).map(({ c, a, b, mudou }) => (
+          <div key={c.k} className={`grid grid-cols-[1.2fr_1fr_1fr] border-t border-[var(--pp-border)] text-[13px] ${mudou ? "bg-[#FEF3E2]" : ""}`}>
+            <div className="px-3 py-2 font-semibold text-[var(--pp-text)]">{c.label}</div>
+            <div className={`px-3 py-2 ${mudou ? "text-[#C81E4A] line-through" : "text-[var(--pp-text-body)]"}`}>{a}</div>
+            <div className={`px-3 py-2 font-semibold ${mudou ? "text-[#1F7A3D]" : "text-[var(--pp-text-body)]"}`}>{b}</div>
           </div>
-        </div>
+        ))}
       </div>
-    </div>
+      {imp.customizada && <p className="rounded-xl border border-[#F8D9A8] bg-[#FEF3E2] px-3 py-2 text-[12px] font-semibold text-[var(--pp-laranja)]">Atenção: esta cópia foi customizada. Atualizar substitui os valores pela nova versão da Central.</p>}
+    </PainelDetalhe>
   );
 }
 
@@ -18528,7 +18510,7 @@ function LojaFiscalProdutos({ produtos = [], importadas = [], ctxFiscal = {}, ap
 // KPI da pré-validação (módulo — evita criar componente durante o render).
 function NfceKpi({ rotulo, valor, tom }) {
   return (
-    <div className="rounded-xl border border-[#D1D5DB] bg-white px-3 py-2.5">
+    <div className="bg-white px-3 py-2.5">
       <p className="text-[11px] font-medium text-[#6B7280]">{rotulo}</p>
       <p className="text-[15px] font-bold" style={{ color: tom || "#111111" }}>{valor}</p>
     </div>
@@ -18628,7 +18610,7 @@ function LojaNfcePreValidacao({ lojaInfo, produtos = [], importadas = [], ctxFis
         </div>
 
         {/* KPIs */}
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-[var(--pp-border)] sm:grid-cols-4 sm:divide-x sm:divide-[var(--pp-border)]">
           <NfceKpi rotulo="Ambiente" valor={rotuloAmbienteNfce(pv.ambiente)} tom="#012E46" />
           <NfceKpi rotulo="Série NFC-e" valor={rascunho.serie} />
           <NfceKpi rotulo="Cadastro fiscal" valor={`${pct}%`} tom={barraPct} />
@@ -18752,13 +18734,9 @@ function DanfeNfceCupom({ nota, emitente = null, lojaInfo = null, onFechar }) {
   const dataFmt = (() => { try { return new Date(nota?.emitidaEm || doc?.ide?.dhEmi).toLocaleString("pt-BR"); } catch { return ""; } })();
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4" style={{ fontFamily: "Inter, sans-serif" }} onClick={onFechar}>
-      <div className="max-h-[90dvh] w-full max-w-[380px] overflow-y-auto rounded-2xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        {/* Faixa de simulação */}
-        <div className="rounded-t-2xl bg-[#F38525] px-4 py-2 text-center">
-          <p className="text-[12px] font-bold text-white">🧪 SIMULAÇÃO — SEM VALIDADE FISCAL</p>
-        </div>
-
+    <PainelDetalhe ariaLabel="Cupom simulado" tamanho="md" icone={<span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]" aria-hidden="true"><Receipt className="h-[18px] w-[18px]" /></span>}
+      titulo="Cupom simulado" subtitulo="SIMULAÇÃO — SEM VALIDADE FISCAL" onFechar={onFechar}>
+      <div className="mx-auto w-full max-w-[380px]">
         {/* Corpo do cupom (fonte mono, estilo bobina) */}
         <div className="px-5 py-4 text-[12px] text-[#111111]">
           <div className="mb-2 text-center">
@@ -18805,11 +18783,8 @@ function DanfeNfceCupom({ nota, emitente = null, lojaInfo = null, onFechar }) {
           )}
         </div>
 
-        <div className="flex gap-2 border-t border-[#E5E7EB] px-5 py-3">
-          <button type="button" onClick={onFechar} className="min-h-11 flex-1 rounded-xl px-4 py-2 text-[13px] font-semibold" style={{ background: "#012E46", color: "#FFFFFF" }}>Fechar</button>
-        </div>
       </div>
-    </div>
+    </PainelDetalhe>
   );
 }
 
@@ -19071,40 +19046,27 @@ function VinculosNcmModal({ acao, itens = [], feitos = 0, onFechar }) {
   const verbo = acao === "excluir" ? "excluir" : "inativar";
   const verboFeito = acao === "excluir" ? "excluído(s)" : "inativado(s)";
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
-      <button aria-label="Fechar" onClick={onFechar} className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
-      <div className="relative flex max-h-[85dvh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-[var(--pp-border)] bg-white shadow-2xl">
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--pp-border)] px-6 py-4">
-          <div className="flex items-center gap-3">
-            <span className={`flex h-10 w-10 items-center justify-center rounded-2xl text-lg ${feitos > 0 ? "bg-[rgba(47,158,82,0.12)] text-[#2F9E52]" : "bg-[rgba(200,30,74,0.1)] text-[#C81E4A]"}`}>{feitos > 0 ? "✅" : "🔗"}</span>
-            <div><h2 className="text-lg font-semibold text-[var(--pp-text)]">{feitos > 0 ? `${feitos} ${verboFeito} · ${itens.length} mantido(s)` : `Não é possível ${verbo}`}</h2>
-              <p className="text-[13px] text-[var(--pp-text-muted)]">{itens.length} NCM({itens.length === 1 ? "" : "s"}) em uso por {totalProd} produto(s) {feitos > 0 ? "permanecem" : "não pode(m) ser removidos"}.</p></div>
-          </div>
-          <button onClick={onFechar} className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-lg text-[var(--pp-text-muted)] transition hover:bg-[rgba(1, 46, 70,0.04)]">✕</button>
-        </div>
-        <div className="flex-1 space-y-3 overflow-y-auto px-6 py-5">
-          {feitos > 0 && <p className="rounded-xl border border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.06)] px-3 py-2 text-[12px] font-semibold text-[#2F9E52]">✅ {feitos} NCM(s) sem vínculo {verboFeito} com sucesso. Os {itens.length} abaixo continuam selecionados por terem produtos vinculados.</p>}
-          <p className="rounded-xl border border-[rgba(243, 133, 37,0.3)] bg-[rgba(243, 133, 37,0.06)] px-3 py-2 text-[12px] font-semibold text-[#F38525]">Para {verbo} estes, primeiro desvincule (ou troque o NCM) dos produtos abaixo — na aba Produtos ou pela Atualização em lote.</p>
-          {itens.map(({ ncm, produtos }) => (
-            <div key={ncm.id} className="rounded-2xl border border-[var(--pp-border)] bg-white p-3 shadow-[0_1px_2px_rgba(1, 46, 70,0.04)]">
-              <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-[var(--pp-text)]"><span className="rounded bg-[rgba(1, 46, 70,0.08)] px-1.5 py-0.5 text-xs font-black text-[#012E46]">NCM {ncm.codigo}</span><span className="text-[var(--pp-text-muted)]">{produtos.length} produto(s)</span></p>
-              <div className="space-y-1">
-                {produtos.map((p) => (
-                  <div key={p.id} className="flex items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5">
-                    <img src={p.imageUrl || fallbackImage} alt="" className="h-7 w-7 shrink-0 rounded-lg object-cover" />
-                    <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[var(--pp-text)]">{p.name}</span>
-                    <span className="shrink-0 rounded-full bg-[rgba(1, 46, 70,0.06)] px-2 py-0.5 text-[11px] text-[var(--pp-text-muted)]">{p.category || "—"}</span>
-                  </div>
-                ))}
+    <PainelDetalhe ariaLabel="NCM em uso" icone={<span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]" aria-hidden="true"><Link2 className="h-[18px] w-[18px]" /></span>}
+      titulo={feitos > 0 ? `${feitos} ${verboFeito} · ${itens.length} mantido(s)` : `Não é possível ${verbo}`}
+      subtitulo={`${itens.length} NCM(${itens.length === 1 ? "" : "s"}) em uso por ${totalProd} produto(s) ${feitos > 0 ? "permanecem" : "não pode(m) ser removidos"}.`}
+      onFechar={onFechar}>
+      {feitos > 0 && <p className="rounded-xl border border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.06)] px-3 py-2 text-[12px] font-semibold text-[#1F7A3D]">{feitos} NCM(s) sem vínculo {verboFeito} com sucesso. Os {itens.length} abaixo continuam selecionados por terem produtos vinculados.</p>}
+      <p className="rounded-xl border border-[#F8D9A8] bg-[#FEF3E2] px-3 py-2 text-[12px] font-semibold text-[var(--pp-laranja)]">Para {verbo} estes, primeiro desvincule (ou troque o NCM) dos produtos abaixo — na aba Produtos ou pela Atualização em lote.</p>
+      {itens.map(({ ncm, produtos }) => (
+        <div key={ncm.id} className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
+          <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-[var(--pp-text)]"><span className="rounded bg-[#012E46]/[0.08] px-1.5 py-0.5 text-xs font-semibold text-[#012E46]">NCM {ncm.codigo}</span><span className="text-[var(--pp-text-muted)]">{produtos.length} produto(s)</span></p>
+          <div className="space-y-1">
+            {produtos.map((p) => (
+              <div key={p.id} className="flex items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5">
+                <img src={p.imageUrl || fallbackImage} alt="" className="h-7 w-7 shrink-0 rounded-lg object-cover" />
+                <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[var(--pp-text)]">{p.name}</span>
+                <span className="shrink-0 rounded-full bg-[#012E46]/[0.06] px-2 py-0.5 text-[11px] text-[var(--pp-text-muted)]">{p.category || "—"}</span>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
-        <div className="shrink-0 border-t border-[var(--pp-border)] px-6 py-4">
-          <button onClick={onFechar} className="w-full rounded-xl border border-[var(--pp-border)] bg-white px-5 py-2.5 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1, 46, 70,0.04)]">Entendi</button>
-        </div>
-      </div>
-    </div>
+      ))}
+    </PainelDetalhe>
   );
 }
 
@@ -19759,28 +19721,27 @@ function ImportarNcmModal({ existentes = [], importar, onFechar }) {
   const pct = progresso.total ? Math.round((progresso.feito / progresso.total) * 100) : 0;
 
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
-      <button aria-label="Fechar" onClick={onFechar} className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
-      <div className="relative flex max-h-[88dvh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[var(--pp-border)] bg-white shadow-2xl">
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--pp-border)] px-6 py-4">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[rgba(1, 46, 70,0.1)] text-lg text-[#012E46]">⬆</span>
-            <div><h2 className="text-lg font-semibold text-[var(--pp-text)]">Importar Tabela TIPI</h2>
-              <p className="text-[13px] text-[var(--pp-text-muted)]">Arquivo .xlsx com colunas NCM · Descrição · Alíquota (tipo).</p></div>
-          </div>
-          <button onClick={onFechar} className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-lg text-[var(--pp-text-muted)] transition hover:bg-[rgba(1, 46, 70,0.04)]">✕</button>
+    <PainelDetalhe ariaLabel="Importar Tabela TIPI" icone={<span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]" aria-hidden="true"><Download className="h-[18px] w-[18px]" /></span>}
+      titulo="Importar Tabela TIPI" subtitulo="Arquivo .xlsx com colunas NCM · Descrição · Alíquota (tipo)." onFechar={onFechar}
+      rodape={(
+        <div className="flex gap-2 sm:justify-end">
+          <button type="button" onClick={onFechar} className="h-11 rounded-xl border border-[#D0D5DD] bg-white px-5 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F7F9FA] disabled:opacity-40">{concluido != null ? "Fechar" : "Cancelar"}</button>
+          {concluido == null && (
+            <button type="button" onClick={fazerImport} disabled={!resultado?.validos.length || importando || analisando} className="flex-1 h-11 rounded-xl border border-[#012E46] bg-[#012E46] px-5 text-[13px] font-semibold text-white transition hover:bg-[#0B4561] disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1] sm:flex-none sm:min-w-[12rem]">
+              {importando ? `Importando… ${pct}%` : `Importar ${resultado?.validos.length || 0} NCM(s)`}
+            </button>
+          )}
         </div>
-
-        <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
+      )}>
           {/* Seletor de arquivo */}
           <input ref={fileRef} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) analisar(f); }} />
           <button type="button" onClick={() => fileRef.current?.click()} disabled={importando}
             className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[rgba(1, 46, 70,0.25)] bg-[rgba(1, 46, 70,0.03)] py-6 text-sm font-semibold text-[#012E46] transition hover:bg-[rgba(1, 46, 70,0.06)] disabled:opacity-50">
-            📄 {nomeArq || "Escolher arquivo TIPI (.xlsx)"}
+            <FileText className="h-4 w-4" aria-hidden="true" /> {nomeArq || "Escolher arquivo TIPI (.xlsx)"}
           </button>
 
-          {analisando && <p className="text-sm font-semibold text-[#012E46]">⏳ Lendo e validando a planilha…</p>}
-          {erro && <p className="rounded-xl border border-[rgba(200,30,74,0.24)] bg-[rgba(200,30,74,0.06)] px-3 py-2 text-xs font-semibold text-[#C81E4A]">❌ {erro}</p>}
+          {analisando && <p className="text-sm font-semibold text-[#012E46]">Lendo e validando a planilha…</p>}
+          {erro && <p className="rounded-xl border border-[rgba(200,30,74,0.24)] bg-[rgba(200,30,74,0.06)] px-3 py-2 text-xs font-semibold text-[#C81E4A]">{erro}</p>}
 
           {/* Análise */}
           {resultado && !concluido && (<>
@@ -19822,25 +19783,12 @@ function ImportarNcmModal({ existentes = [], importar, onFechar }) {
 
           {concluido != null && (
             <div className="rounded-2xl border border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.06)] p-5 text-center">
-              <p className="text-3xl">✅</p>
+              <CheckCircle2 className="mx-auto h-8 w-8 text-[#1F7A3D]" aria-hidden="true" />
               <p className="mt-1 text-lg font-black text-[#2F9E52]">{concluido} NCM(s) importado(s)!</p>
               <p className="text-[13px] text-[var(--pp-text-muted)]">Já disponíveis no cadastro de NCM e para vincular aos produtos.</p>
             </div>
           )}
-        </div>
-
-        <div className="shrink-0 border-t border-[var(--pp-border)] px-6 py-4">
-          <div className="flex gap-2">
-            <button onClick={onFechar} className="rounded-xl border border-[var(--pp-border)] bg-white px-5 py-2.5 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1, 46, 70,0.04)]">{concluido != null ? "Fechar" : "Cancelar"}</button>
-            {concluido == null && (
-              <PrimeButton onClick={fazerImport} disabled={!resultado?.validos.length || importando || analisando} className="flex-1">
-                {importando ? `⏳ Importando… ${pct}%` : `⬆ Importar ${resultado?.validos.length || 0} NCM(s)`}
-              </PrimeButton>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
+    </PainelDetalhe>
   );
 }
 

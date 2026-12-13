@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { FilterChip } from "../../Prime";
 import { FileSignature, KeyRound, ListOrdered, CreditCard } from "lucide-react";
 import {
   buscarEmitenteFiscal, resumoCredenciaisFiscais, listarSeriesFiscais, salvarSerieFiscal,
@@ -38,6 +40,15 @@ const MODELOS = [[65, "NFC-e (65)"], [55, "NF-e (55)"]];
 const botao = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#012E46] px-4 py-2 text-[13px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45";
 const campo = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]";
 const rotulo = "mb-1 block text-[12px] font-semibold text-[var(--pp-text-body)]";
+// A tela é longa: cada assunto fica em uma aba. As seções continuam montadas (só escondidas), então o que
+// foi digitado não se perde ao trocar de aba e os atalhos do assistente acham o campo.
+const ABAS_EMISSAO = [
+  { id: "situacao", rotulo: "Situação" },
+  { id: "certificado", rotulo: "Certificado e CSC" },
+  { id: "series", rotulo: "Séries" },
+  { id: "pagamentos", rotulo: "Pagamentos e nota" },
+];
+const ABA_DO_ALVO = { "emissao-cert": "certificado", "emissao-csc": "certificado", "emissao-series": "series", "emissao-pag": "pagamentos" };
 const cartao = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 const TOM = { ok: "text-[#1F7A3D]", vencendo: "text-[var(--pp-laranja)]", vencido: "text-[#C81E4A]", ausente: "text-[var(--pp-text-muted)]" };
 
@@ -240,6 +251,8 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
     }
   }
 
+  const [aba, setAba] = useState("situacao");
+
   // "Fazer agora" leva ao lugar exato: outra tela (empresa, produtos) ou a seção do passo, que pisca
   // por 2 s com o cursor no primeiro campo que falta.
   function irPara(alvo, passo = null) {
@@ -250,6 +263,7 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
     }
     // O passo "series" do assistente é sempre sobre a série de HOMOLOGAÇÃO (ver ativacaoFiscal.js).
     if (passo?.id === "series" && passo.modeloSugerido) setSerieFormHom((f) => ({ ...f, modelo: passo.modeloSugerido }));
+    if (ABA_DO_ALVO[alvo]) flushSync(() => setAba(ABA_DO_ALVO[alvo]));
     const secao = document.getElementById(alvo)?.closest("section");
     secao?.scrollIntoView?.({ behavior: "smooth", block: "start" });
     if (secao) {
@@ -310,10 +324,18 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
 
   return (
     <div className="space-y-3" data-testid="emissao-fiscal-config">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Seções da Emissão">
+        {ABAS_EMISSAO.map((t) => <FilterChip key={t.id} size="sm" selected={aba === t.id} onClick={() => setAba(t.id)} label={t.rotulo} />)}
+      </div>
+
+      <div className="space-y-3" hidden={aba !== "situacao"} data-aba="situacao">
       <AmbienteEmissao nfceAmbiente={emitente?.nfceAmbiente} producao={producao} series={series} onTrocar={trocarAmbiente} />
       <AssistenteAtivacaoFiscal resultado={ativacao} onIr={irPara} onLigar={ligarHomologacao} producao={producao} onLigarProducao={ligarProducao} />
       <Aviso msg={msg.assist} />
       <ProntidaoProducao resultado={prontidao} />
+      </div>
+
+      <div className="space-y-3" hidden={aba !== "certificado"} data-aba="certificado">
 
       <section className={cartao} aria-labelledby="emissao-cert">
         <h3 id="emissao-cert" className="flex items-center gap-2 text-[15px] font-bold text-[var(--pp-text)]"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#012E46]/[0.06] text-[#012E46]" aria-hidden="true"><FileSignature size={16} /></span>Certificado digital A1</h3>
@@ -392,6 +414,9 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
         <Aviso msg={msg.csc} />
       </section>
 
+      </div>
+
+      <div hidden={aba !== "series"} data-aba="series">
       <section className={cartao} aria-labelledby="emissao-series">
         <h3 id="emissao-series" className="flex items-center gap-2 text-[15px] font-bold text-[var(--pp-text)]"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#012E46]/[0.06] text-[#012E46]" aria-hidden="true"><ListOrdered size={16} /></span>Séries e numeração</h3>
         <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Homologação e produção têm numeração separada. O sistema não deixa voltar para um número já usado.</p>
@@ -440,6 +465,9 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
         <Aviso msg={msg.serie} />
       </section>
 
+      </div>
+
+      <div className="space-y-3" hidden={aba !== "pagamentos"} data-aba="pagamentos">
       <section className={cartao} aria-labelledby="emissao-pag">
         <h3 id="emissao-pag" className="flex items-center gap-2 text-[15px] font-bold text-[var(--pp-text)]"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#012E46]/[0.06] text-[#012E46]" aria-hidden="true"><CreditCard size={16} /></span>Pagamentos e taxa de serviço na nota</h3>
         <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Código de 2 dígitos da tabela oficial de meios de pagamento (Informe Técnico ENCAT). Confirme com o contador.</p>
@@ -480,6 +508,7 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
 
       {String(emitente?.crt || "") === "1" && <IbsCbsSimplesConfig key={lojaId} supabase={supabase} lojaId={lojaId} config={config?.ibsCbsSn} onSalvo={carregar} />}
       {emitente?.nfceHabilitada && <EntregaNfceConfig key={`entrega-${lojaId}`} supabase={supabase} lojaId={lojaId} config={config?.entregaNfce} onSalvo={carregar} />}
+      </div>
     </div>
   );
 }

@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { Receipt } from "lucide-react";
+import ModalCentral from "../../ModalCentral.jsx";
 import { documentoCupomSemValorFiscal, AVISO_CUPOM_NAO_FISCAL } from "../../../lib/fiscal/danfeNfceHtml";
 
 // "Cupom fiscal" da tela Venda Balcão: consulta dos produtos e valores ANTES de efetivar a nota. Usa o mesmo layout do cupom da NFC-e
@@ -38,11 +40,6 @@ export function dadosDoLayout(venda, lojaInfo, emitente) {
 }
 
 export default function CupomVendaBalcao({ venda, lojaInfo, emitente = null, onFechar }) {
-  useEffect(() => {
-    const tecla = (e) => { if (e.key === "Escape") onFechar(); };
-    window.addEventListener("keydown", tecla);
-    return () => window.removeEventListener("keydown", tecla);
-  }, [onFechar]);
   const dados = useMemo(() => dadosDoLayout(venda, lojaInfo, emitente), [venda, lojaInfo, emitente]);
   const [altura, setAltura] = useState(420);
   const [erro, setErro] = useState("");
@@ -58,24 +55,20 @@ export default function CupomVendaBalcao({ venda, lojaInfo, emitente = null, onF
     j.document.close();
   };
   return (
-    <div className="fixed inset-0 z-[140] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" onClick={onFechar}>
-      <div role="dialog" aria-modal="true" aria-labelledby="cupom-titulo" data-testid="cupom-previa" onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[94dvh] w-full max-w-md flex-col rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
-        <div className="shrink-0 px-4 pt-4">
-          <h3 id="cupom-titulo" className="text-base font-black text-[var(--pp-text)]">Cupom fiscal</h3>
-          <p className="mt-0.5 text-[11px] font-black uppercase tracking-wide text-[var(--pp-laranja)]">Prévia — {AVISO_PREVIA.toLowerCase()}</p>
+    <ModalCentral ariaLabel="Cupom fiscal" tamanho="md" icone={<span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]" aria-hidden="true"><Receipt className="h-[18px] w-[18px]" /></span>}
+      titulo="Cupom fiscal" subtitulo={`Prévia — ${AVISO_PREVIA.toLowerCase()}`} onFechar={onFechar}
+      rodape={(
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
+          <button type="button" onClick={onFechar} className="h-11 rounded-xl border border-[#D0D5DD] bg-white px-5 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F7F9FA] disabled:opacity-40">Fechar</button>
+          <button type="button" onClick={imprimir} className="h-11 rounded-xl border border-[#012E46] bg-[#012E46] px-5 text-[13px] font-semibold text-white transition hover:bg-[#0B4561] disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]">Imprimir prévia</button>
         </div>
-        <div className="min-h-0 flex-1 overflow-auto bg-[var(--pp-bg)] p-3">
-          {/* Papel de 80 mm, isolado em um quadro: o estilo do cupom não mistura com o da tela. */}
-          <iframe title="Cupom da venda" data-testid="cupom-papel" srcDoc={documentoCupomSemValorFiscal(dados)} onLoad={ajustarAltura}
-            className="mx-auto block w-[calc(80mm+3px)] max-w-full border-0 bg-white shadow" style={{ height: altura }} />
-        </div>
-        {erro && <p role="alert" className="shrink-0 px-4 pt-2 text-[12px] font-semibold text-[#C81E4A]">{erro}</p>}
-        <div className="grid shrink-0 grid-cols-2 gap-2 p-4" style={{ paddingBottom: "max(16px, env(safe-area-inset-bottom))" }}>
-          <button type="button" onClick={onFechar} className="min-h-11 rounded-2xl border border-[var(--pp-border)] bg-white text-sm font-bold text-[var(--pp-text)]">Fechar</button>
-          <button type="button" onClick={imprimir} className="min-h-11 rounded-2xl bg-[#012E46] text-sm font-black text-white">Imprimir prévia</button>
-        </div>
+      )}>
+      <div data-testid="cupom-previa" className="rounded-xl bg-[var(--pp-bg)] p-3">
+        {/* Papel de 80 mm, isolado em um quadro: o estilo do cupom não mistura com o da tela. */}
+        <iframe title="Cupom da venda" data-testid="cupom-papel" srcDoc={documentoCupomSemValorFiscal(dados)} onLoad={ajustarAltura}
+          className="mx-auto block w-[calc(80mm+3px)] max-w-full border-0 bg-white shadow" style={{ height: altura }} />
       </div>
-    </div>
+      {erro && <p role="alert" className="text-[12px] font-semibold text-[#C81E4A]">{erro}</p>}
+    </ModalCentral>
   );
 }

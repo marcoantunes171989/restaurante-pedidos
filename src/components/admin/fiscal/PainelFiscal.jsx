@@ -30,7 +30,7 @@ function Indicador({ valor, rotulo, tom, Icone }) {
   const cor = tom === "erro" ? "text-[#C81E4A]" : tom === "alerta" ? "text-[var(--pp-laranja)]" : "text-[var(--pp-text)]";
   const fundoIcone = tom === "erro" ? "bg-[#FDECEF] text-[#C81E4A]" : tom === "alerta" ? "bg-[#FEF3E2] text-[var(--pp-laranja)]" : "bg-[#012E46]/[0.06] text-[#012E46]";
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3">
+    <div className="flex items-center gap-3 px-4 py-3">
       <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${fundoIcone}`} aria-hidden="true"><Icone size={17} /></span>
       <div className="min-w-0">
         <p className={`text-[20px] font-bold leading-tight ${cor}`}>{valor}</p>
@@ -113,7 +113,7 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 divide-x divide-y divide-[var(--pp-border)] overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white lg:grid-cols-4 lg:divide-y-0" data-testid="painel-indicadores">
         <Indicador valor={ind.hoje} rotulo="notas hoje" Icone={FileText} />
         <Indicador valor={brl(ind.valorHoje)} rotulo="autorizado hoje" Icone={Wallet} />
         <Indicador valor={ind.comProblema} rotulo="com problema (7 dias)" tom={ind.comProblema ? "erro" : undefined} Icone={AlertTriangle} />

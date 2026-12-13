@@ -45,6 +45,15 @@ describe("Emissão: atalhos do assistente", () => {
     await esperar(400);
     expect(document.activeElement?.id).toBe("emissao-tpag-2");
   });
+  it("abre na aba Situação e o atalho troca para a aba do passo, sem perder o que foi digitado", async () => {
+    await montar();
+    const escondida = (aba) => container.querySelector(`[data-aba="${aba}"]`).hidden;
+    expect([escondida("situacao"), escondida("pagamentos")]).toEqual([false, true]);
+    await act(async () => { botao("Mapear pagamentos").click(); });
+    expect([escondida("situacao"), escondida("pagamentos")]).toEqual([true, false]);
+    await act(async () => { botao("Séries").click(); });
+    expect([escondida("series"), escondida("pagamentos")]).toEqual([false, true]);
+  });
   it("passo de teste: o cursor vai para o botão Testar conexão (NFC-e)", async () => {
     await montar();
     await act(async () => { botao("Testar conexão").click(); });
