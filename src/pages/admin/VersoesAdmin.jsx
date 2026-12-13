@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Globe, Pencil, RefreshCw, Search, Smartphone, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Globe, Pencil, RefreshCw, Search, Smartphone, Trash2 } from "lucide-react";
 import { PageHeader, EmptyState, FilterChip, PrimeModal } from "../../components/Prime";
 import { IconVersoes } from "../../components/PrimeIcons";
 import { fetchDispositivos, escutarDispositivos, renomearDispositivo, removerDispositivo } from "../../lib/supabase";
@@ -12,6 +12,7 @@ const CARTAO = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow
 const ROTULO = "text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
 const CAMPO = "min-h-11 rounded-xl border border-[var(--pp-border)] bg-white text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40";
 
+const POR_PAGINA = 20;
 const versaoInstalada = (typeof __APP_VERSION__ !== "undefined") ? __APP_VERSION__ : "local";
 
 function dataHora(iso) {
@@ -131,6 +132,7 @@ export default function VersoesAdmin({ lojas = [], lojaFiltro = null }) {
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState("todos");
   const [remover, setRemover] = useState(null);
+  const [pagina, setPagina] = useState(1);
   const liberada = useVersaoLiberada();
   const nomeLoja = (id) => lojas.find((l) => l.id === id)?.nome || "—";
 
@@ -162,6 +164,9 @@ export default function VersoesAdmin({ lojas = [], lojaFiltro = null }) {
   const lista = daLoja
     .filter((d) => filtro === "todos" || (d.versao === liberada) === (filtro === "atualizados"))
     .filter((d) => !termo || `${d.nome || ""} ${d.userEmail || ""} ${nomeLoja(d.lojaId)}`.toLowerCase().includes(termo));
+  const paginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
+  const atual = Math.min(pagina, paginas);
+  const visiveis = lista.slice((atual - 1) * POR_PAGINA, atual * POR_PAGINA);
 
   return (
     <main className="space-y-3">
@@ -195,12 +200,12 @@ export default function VersoesAdmin({ lojas = [], lojaFiltro = null }) {
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar aparelhos">
             {filtros.map(([id, rotulo, total]) => (
-              <FilterChip key={id} size="sm" label={`${rotulo} (${total})`} selected={filtro === id} onClick={() => setFiltro(id)} />
+              <FilterChip key={id} size="sm" label={`${rotulo} (${total})`} selected={filtro === id} onClick={() => { setFiltro(id); setPagina(1); }} />
             ))}
           </div>
           <div className="relative flex-1">
             <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
-            <input value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar aparelho" placeholder="Buscar por nome, e-mail ou empresa"
+            <input value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(1); }} aria-label="Buscar aparelho" placeholder="Buscar por nome, e-mail ou empresa"
               className={`${CAMPO} w-full pl-10 pr-3`} />
           </div>
         </div>
@@ -214,8 +219,19 @@ export default function VersoesAdmin({ lojas = [], lojaFiltro = null }) {
           )}
           {lista.length > 0 && (
             <ul className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
-              {lista.map((d) => <Aparelho key={d.deviceId} d={d} liberada={liberada} empresa={nomeLoja(d.lojaId)} onRemover={setRemover} />)}
+              {visiveis.map((d) => <Aparelho key={d.deviceId} d={d} liberada={liberada} empresa={nomeLoja(d.lojaId)} onRemover={setRemover} />)}
             </ul>
+          )}
+          {paginas > 1 && (
+            <div className="mt-3 flex items-center justify-between gap-3">
+              <button type="button" className={BTN_SECUNDARIO} disabled={atual === 1} onClick={() => setPagina(atual - 1)}>
+                <ChevronLeft size={15} aria-hidden="true" />Anterior
+              </button>
+              <p className="text-center text-xs text-[var(--pp-text-muted)]" data-testid="versoes-pagina">Página {atual} de {paginas} · {lista.length} aparelhos</p>
+              <button type="button" className={BTN_SECUNDARIO} disabled={atual === paginas} onClick={() => setPagina(atual + 1)}>
+                Próxima<ChevronRight size={15} aria-hidden="true" />
+              </button>
+            </div>
           )}
         </div>
         <p className="mt-3 text-xs text-[var(--pp-text-muted)]">A versão nova entra no próximo carregamento do app. Dê nome aos aparelhos para achá-los rápido.</p>

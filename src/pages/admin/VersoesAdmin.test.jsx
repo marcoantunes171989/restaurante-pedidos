@@ -94,6 +94,20 @@ describe("VersoesAdmin — Controle de Versões (admin)", () => {
     expect($('[data-testid="aparelho-remover-confirmar"]')).toBeNull();
   });
 
+  it("mostra 20 por página e volta à primeira ao buscar", async () => {
+    api.fetchDispositivos.mockResolvedValue(Array.from({ length: 45 }, (_, i) => ({ ...APARELHOS[0], deviceId: `d${i}`, nome: `Aparelho ${i + 1}` })));
+    await montar();
+    expect(linhas()).toHaveLength(20);
+    expect(botao("Anterior").disabled).toBe(true);
+    await clicar(botao("Próxima"));
+    await clicar(botao("Próxima"));
+    expect(linhas()).toHaveLength(5);
+    expect($('[data-testid="versoes-pagina"]').textContent).toBe("Página 3 de 3 · 45 aparelhos");
+    await digitar($('input[aria-label="Buscar aparelho"]'), "aparelho 4");
+    expect(linhas()[0]).toContain("Aparelho 4");
+    expect($('[data-testid="versoes-pagina"]')).toBeNull();
+  });
+
   it("Atualizar lista busca de novo", async () => {
     await montar();
     api.fetchDispositivos.mockResolvedValueOnce([APARELHOS[0]]);
