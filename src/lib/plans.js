@@ -6,6 +6,8 @@
 //  atuais (sem assinatura) continuam com acesso TOTAL, como hoje.
 // ════════════════════════════════════════════════════════════
 
+import { diasAte } from "./periodos.js";
+
 // Feature flag global do bloqueio por plano. LIGADO (Fase 2), porém com
 // guardas permissivas: empresa SEM assinatura cadastrada = acesso total;
 // super admin = acesso total; módulos essenciais nunca bloqueiam.
@@ -90,9 +92,7 @@ export function getBlockedModuleMessage(slug) {
 // Dias restantes até o fim do trial (negativo = já venceu). null se não houver data.
 export function diasRestantesTrial(assinatura) {
   if (!assinatura || assinatura.status !== "trial" || !assinatura.dataTrialFim) return null;
-  const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
-  const fim = new Date(assinatura.dataTrialFim); fim.setHours(0, 0, 0, 0);
-  return Math.round((fim - hoje) / 86400000);
+  return diasAte(assinatura.dataTrialFim);
 }
 
 // Pagamento pendente (overdue): janela de carência de 7 dias a partir da data em que
@@ -150,11 +150,9 @@ export function avisoPagamentoPendente(assinatura, isSuperAdmin = false) {
 // Resumo do status da assinatura (para badge e tela "Meu Plano").
 export function statusAssinatura(assinatura) {
   if (!assinatura) return { rotulo: "Sem assinatura", tom: "neutro", diasTrial: null, status: "none" };
-  const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
-  const diasAte = (d) => { if (!d) return null; const dt = new Date(d); dt.setHours(0, 0, 0, 0); return Math.round((dt - hoje) / 86400000); };
   switch (assinatura.status) {
     case "trial": {
-      const dias = diasAte(assinatura.dataTrialFim);
+      const dias = diasRestantesTrial(assinatura);
       return { rotulo: dias != null ? `Trial: ${Math.max(0, dias)} dia(s)` : "Trial", tom: "trial", diasTrial: dias, status: "trial" };
     }
     case "overdue":  return { rotulo: "Pagamento pendente", tom: "alerta", diasTrial: null, status: "overdue" };

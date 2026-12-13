@@ -4,6 +4,7 @@ import { PageHeader, CampoPeriodo, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELEC
 import { IconLicencas } from "../../components/PrimeIcons";
 import { formatCurrency } from "../../lib/formatCurrency.js";
 import { statusAssinatura, modulosDoPlano, MODULOS_LABEL } from "../../lib/plans";
+import { dataLocal, diasAte, hojeISO } from "../../lib/periodos.js";
 
 const PLANO_WHATS = "5518981465499"; // contato comercial Pedido Prime
 const STATUS_PT = { active: "Ativa", trial: "Período de teste", overdue: "Em atraso", blocked: "Bloqueada", canceled: "Cancelada" };
@@ -23,17 +24,11 @@ const TOM_SELO = {
   neutro: "bg-[#F2F4F5] text-[var(--pp-text-muted)]",
 };
 
-// Data só com dia ("2027-03-10") é exibida como está: passar por new Date() a leria em UTC
-// e mostraria o dia anterior no Brasil.
-function dataBR(valor) {
-  if (!valor) return "—";
-  const soDia = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor);
-  return soDia ? `${soDia[3]}/${soDia[2]}/${soDia[1]}` : new Date(valor).toLocaleDateString("pt-BR");
-}
+const dataBR = (valor) => (valor ? dataLocal(valor).toLocaleDateString("pt-BR") : "—");
 
 function permanencia(inicio) {
   if (!inicio) return "—";
-  const d = new Date(inicio);
+  const d = dataLocal(inicio);
   const hoje = new Date();
   const dias = Math.floor((hoje - d) / 86400000);
   if (dias < 0) return "—";
@@ -137,15 +132,10 @@ function GerenciarAssinatura({ assinaturaAtual, planos, lojaInfo, lojaAtual, def
 
   const planoSel = planos.find((p) => p.id === form.planoId) || null;
   const valorPlano = planoSel?.precoBase ?? null; // o valor mensal vem do plano (somente leitura)
-  const emMeses = (n) => { const d = new Date(); d.setMonth(d.getMonth() + n); return d.toISOString().slice(0, 10); };
+  const emMeses = (n) => { const d = new Date(); d.setMonth(d.getMonth() + n); return hojeISO(d); };
   // Ao escolher "Período de teste", preenche o fim do trial com 3 meses (se vazio) — editável.
   const mudarStatus = (novo) => setForm((f) => ({ ...f, status: novo, dataTrialFim: (novo === "trial" && !f.dataTrialFim) ? emMeses(3) : f.dataTrialFim }));
-  const diasTrial = (() => {
-    if (form.status !== "trial" || !form.dataTrialFim) return null;
-    const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
-    const fim = new Date(form.dataTrialFim); fim.setHours(0, 0, 0, 0);
-    return Math.round((fim - hoje) / 86400000);
-  })();
+  const diasTrial = form.status === "trial" && form.dataTrialFim ? diasAte(form.dataTrialFim) : null;
   const bloqueadoDesde = (assinaturaAtual?.status === "blocked" && assinaturaAtual?.atualizadoEm) ? new Date(assinaturaAtual.atualizadoEm) : null;
   const diasBloqueado = bloqueadoDesde ? Math.max(0, Math.floor((agora - bloqueadoDesde.getTime()) / 86400000)) : null;
 
@@ -155,9 +145,7 @@ function GerenciarAssinatura({ assinaturaAtual, planos, lojaInfo, lojaAtual, def
     if (form.status === "trial" && !form.dataTrialFim) { setErro("Informe a data de fim do período de teste (Trial)."); return; }
     if (form.status === "active") {
       if (!form.dataFim) { setErro("Informe a data de vencimento."); return; }
-      const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
-      const venc = new Date(form.dataFim); venc.setHours(0, 0, 0, 0);
-      if (venc <= hoje) { setErro("A data de vencimento deve ser maior que a data atual."); return; }
+      if (diasAte(form.dataFim) <= 0) { setErro("A data de vencimento deve ser maior que a data atual."); return; }
     }
     setErro("");
     definirAssinatura(lojaAtual, {

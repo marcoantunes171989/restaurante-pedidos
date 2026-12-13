@@ -21,3 +21,19 @@ export function rotuloPeriodoSelecionado(id, ini = "", fim = "") {
 export function hojeISO(agora = new Date()) {
   return `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, "0")}-${String(agora.getDate()).padStart(2, "0")}`;
 }
+
+/**
+ * Lê uma data gravada no banco. Só com dia (AAAA-MM-DD) vale o calendário local: new Date()
+ * a leria em UTC e, no Brasil, cairia no dia anterior. Data com hora passa direto.
+ */
+export function dataLocal(valor) {
+  const soDia = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor);
+  return soDia ? new Date(Number(soDia[1]), Number(soDia[2]) - 1, Number(soDia[3])) : new Date(valor);
+}
+
+/** Dias de calendário de hoje até a data (0 = é hoje; negativo = já passou). */
+export function diasAte(valor, agora = new Date()) {
+  const hoje = new Date(agora); hoje.setHours(0, 0, 0, 0);
+  const alvo = dataLocal(valor); alvo.setHours(0, 0, 0, 0);
+  return Math.round((alvo - hoje) / 86400000);
+}
