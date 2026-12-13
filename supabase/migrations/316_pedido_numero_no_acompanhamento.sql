@@ -15,7 +15,7 @@
 -- create or replace function public.pub_acompanhar_pedidos(
 --   p_loja_id bigint, p_telefone text default null, p_comanda text default null
 -- ) returns jsonb
--- language plpgsql volatile security definer set search_path = public as $
+-- language plpgsql volatile security definer set search_path = public as $$
 -- declare
 --   v_tel text := regexp_replace(coalesce(p_telefone, ''), '\D', '', 'g');
 --   v_com text := nullif(btrim(coalesce(p_comanda, '')), '');
@@ -66,7 +66,7 @@
 --          limit 50
 --       ) t), '[]'::jsonb);
 -- end;
--- $;
+-- $$;
 -- notify pgrst, 'reload schema';
 
 

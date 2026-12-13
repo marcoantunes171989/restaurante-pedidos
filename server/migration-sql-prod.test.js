@@ -96,3 +96,16 @@ describe("todas as migrations de PROD passam no executor automático", () => {
     });
   }
 });
+
+// Incidente do 316: o rollback abria o corpo da função com um "$" só. A checagem de comandos não via,
+// e a publicação só parava no ensaio dentro do PROD.
+describe("corpo de função nos rollbacks", () => {
+  const dir = new URL("../supabase/migrations/", import.meta.url);
+  const comUmCifrao = readdirSync(dir).filter((f) => /^\d+.*\.sql$/.test(f)).filter((f) => {
+    const rollback = parseRollbackSql(readFileSync(new URL(f, dir), "utf8")) || "";
+    return /\bas\s+\$(?=\s|;|$)/im.test(rollback) || /^\s*\$\s*(;|language\b)/im.test(rollback);
+  });
+  it("nenhum usa um cifrão só para abrir ou fechar o corpo", () => {
+    expect(comUmCifrao).toEqual([]);
+  });
+});
