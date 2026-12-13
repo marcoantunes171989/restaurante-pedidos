@@ -1,9 +1,9 @@
 import { useState } from "react";
-import ModalCentral from "../../ModalCentral.jsx";
+import ModalCentral from "../ModalCentral.jsx";
 
 const BTN = "inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-[13px] font-semibold transition disabled:opacity-50";
 
-// Pergunta antes de uma ação de acesso. Com `campo`, pede também um texto (ex.: motivo do bloqueio).
+// Pergunta antes de uma ação que não se desfaz. Com `campo`, pede também um texto (ex.: motivo do bloqueio).
 // Usa a janela central: aberta por cima do detalhe, só ela responde ao Esc.
 export default function Confirmacao({ titulo, mensagem, confirmar, perigo = true, campo = null, onConfirmar, onFechar }) {
   const [texto, setTexto] = useState(campo?.inicial || "");

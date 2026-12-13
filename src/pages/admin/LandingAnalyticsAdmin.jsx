@@ -1,9 +1,17 @@
 import FiltroPeriodo from "../../components/FiltroPeriodo.jsx";
-import { PageHeader, PrimeButton } from "../../components/Prime.jsx";
+import { PageHeader, EmptyState } from "../../components/Prime.jsx";
+import Confirmacao from "../../components/admin/Confirmacao.jsx";
 import { intervaloPeriodo } from "../../lib/relatorios/analiseVendas.js";
 import { useCallback, useEffect, useState } from "react";
-import { Activity, BarChart3, CalendarDays, Clock3, Download, Eye, MapPin, MonitorSmartphone, RotateCcw, Search, Trash2, UserRoundCheck, Users } from "lucide-react";
+import { Activity, Download, Search, Trash2 } from "lucide-react";
 import { supabase } from "../../lib/supabase.js";
+import { celulaCsv } from "../../lib/celulaCsv.js";
+
+const BTN_SECUNDARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46] disabled:cursor-not-allowed disabled:opacity-40";
+const CARTAO = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5";
+const CAMPO = "min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46]";
+const TITULO = "text-base font-semibold tracking-tight text-[#012E46]";
+const ROTULO = "text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
 
 // Intervalo enviado à API de acessos (início e fim do período escolhido).
 function intervaloDaConsulta(periodo, ini, fim) {
@@ -17,22 +25,8 @@ const duration = (seconds = 0) => {
   const h = Math.floor(value / 3600); const m = Math.floor((value % 3600) / 60); const s = value % 60;
   return h ? `${h}h ${m}min` : m ? `${m}min ${s}s` : `${s}s`;
 };
-
-function Metric({ icon: Icon, label, value, help }) {
-  // "Permanência média" já chega pronta de duration() (ex.: "3min 2s") — formatar
-  // de novo como número aqui dava "NaN". As demais métricas seguem via fmt().
-  const exibido = typeof value === "string" ? value : fmt(value);
-  return (
-    <article className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-      <div className="flex items-center justify-between">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{label}</p>
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#012E46]/[0.08] text-[#012E46]"><Icon className="h-4 w-4" /></span>
-      </div>
-      <p className="mt-2 text-xl font-semibold tabular-nums text-[#012E46]">{exibido}</p>
-      <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">{help}</p>
-    </article>
-  );
-}
+const resolucao = (v) => (v.screen_width && v.screen_height ? `${v.screen_width}×${v.screen_height}` : "");
+const navegador = (v) => [v.browser, v.browser_version].filter(Boolean).join(" ");
 
 // Destaque de dados (skill destaque-laranja-claro): só o maior valor do
 // conjunto fica em laranja claro — os demais seguem em azul petróleo.
@@ -40,14 +34,15 @@ function Ranking({ title, rows = [] }) {
   const max = Math.max(...rows.map((r) => r.value), 1);
   const topIndex = rows.findIndex((r) => r.value === max);
   return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
-      <h3 className="text-sm font-semibold text-[#012E46]">{title}</h3>
-      <div className="mt-4 space-y-3">
+    <section className={CARTAO}>
+      <h3 className={TITULO}>{title}</h3>
+      {rows.length === 0 && <p className="mt-3 text-xs text-[var(--pp-text-muted)]">Sem dados no período.</p>}
+      <div className="mt-3 space-y-3">
         {rows.slice(0, 7).map((row, i) => (
           <div key={row.label}>
             <div className="mb-1 flex justify-between gap-3 text-xs">
               <span className="truncate font-medium text-[var(--pp-text-body)]">{row.label}</span>
-              <strong className="text-[#012E46]">{fmt(row.value)}</strong>
+              <strong className="font-semibold text-[#012E46]">{fmt(row.value)}</strong>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-[#EEF1F4]">
               <div className="h-full rounded-full" style={{ width: `${Math.max(4, row.value / max * 100)}%`, background: i === topIndex ? "var(--pp-destaque)" : "#012E46" }} />
@@ -59,89 +54,247 @@ function Ranking({ title, rows = [] }) {
   );
 }
 
+function PorDia({ dias }) {
+  const peak = Math.max(...dias.map((r) => r.value), 1);
+  const topo = dias.findIndex((r) => r.value === peak);
+  return (
+    <section className={CARTAO}>
+      <h3 className={TITULO}>Visualizações por dia</h3>
+      {dias.length === 0 && <p className="mt-3 text-sm text-[var(--pp-text-muted)]">Os acessos aparecem aqui conforme forem registrados.</p>}
+      {dias.length > 0 && (
+        <div className="mt-4 flex h-40 items-end gap-1.5">
+          {dias.map((r, i) => (
+            <div key={r.date} className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={`${r.date}: ${r.value}`}>
+              <span className="hidden text-[10px] font-semibold text-[#012E46] group-hover:block">{r.value}</span>
+              <div className="w-full rounded-t" style={{ height: `${Math.max(4, r.value / peak * 100)}%`, background: i === topo ? "var(--pp-destaque)" : "#012E46" }} />
+              <span className="hidden text-[10px] text-[var(--pp-text-muted)] md:block">{r.date.slice(8)}/{r.date.slice(5, 7)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Visita({ v, onExcluir }) {
+  return (
+    <li data-testid="visita-linha" className="flex items-start gap-3 px-3 py-3">
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-[var(--pp-text)]">
+          <span className="break-words">{[v.city, v.state, v.country].filter(Boolean).join(" / ") || "Local não informado"}</span>
+          {!v.ended_at && <span className="rounded-full bg-[rgba(94,140,49,0.12)] px-2.5 py-0.5 text-xs font-semibold text-[#3F6420]">Em andamento</span>}
+        </p>
+        <p className="text-xs text-[var(--pp-text-muted)]">
+          {dt(v.started_at || v.created_at)}{v.ended_at ? ` até ${dt(v.ended_at)}` : ""} · {duration(v.duration_seconds)}
+        </p>
+        <p className="break-words text-xs text-[var(--pp-text-muted)]">
+          {[v.device_name || v.device_type, navegador(v), resolucao(v), v.ip_address].filter(Boolean).join(" · ") || "—"}
+        </p>
+      </div>
+      <button type="button" aria-label="Excluir registro" title="Excluir registro" onClick={() => onExcluir(v)}
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-[#C81E4A] transition hover:border-[#C81E4A]">
+        <Trash2 size={16} aria-hidden="true" />
+      </button>
+    </li>
+  );
+}
+
+async function autorizacao() {
+  const { data: auth } = await supabase.auth.getSession();
+  const token = auth?.session?.access_token;
+  if (!token) throw new Error("Faça login novamente.");
+  return { authorization: `Bearer ${token}` };
+}
+
 export default function LandingAnalyticsAdmin() {
-  const [periodo, setPeriodo] = useState("30"); const [ini, setIni] = useState(""); const [fim, setFim] = useState(""); const [data, setData] = useState(null);
+  const [periodo, setPeriodo] = useState("30");
+  const [ini, setIni] = useState("");
+  const [fim, setFim] = useState("");
+  const [data, setData] = useState(null);
   const [page, setPage] = useState(1);
-  const [searchInput, setSearchInput] = useState(""); const [search, setSearch] = useState("");
-  const [device, setDevice] = useState(""); const [browser, setBrowser] = useState(""); const [status, setStatus] = useState("");
-  const [loading, setLoading] = useState(true); const [error, setError] = useState("");
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [device, setDevice] = useState("");
+  const [browser, setBrowser] = useState("");
+  const [status, setStatus] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [excluir, setExcluir] = useState(null);
+
+  // Parâmetros comuns à consulta e à exportação.
+  const parametros = useCallback((extra) => {
+    const p = new URLSearchParams({ ...intervaloDaConsulta(periodo, ini, fim), ...extra });
+    if (search) p.set("q", search);
+    if (device) p.set("device", device);
+    if (browser) p.set("browser", browser);
+    if (status) p.set("status", status);
+    return p;
+  }, [periodo, ini, fim, search, device, browser, status]);
+
   const load = useCallback(async ({ silent = false } = {}) => {
-    if (!silent) setLoading(true); setError("");
+    if (!silent) setLoading(true);
+    setError("");
     try {
-      const { data: auth } = await supabase.auth.getSession();
-      const token = auth?.session?.access_token;
-      if (!token) throw new Error("Faça login novamente.");
-      const params = new URLSearchParams({ ...intervaloDaConsulta(periodo, ini, fim), page: String(page) });
-      if (search) params.set("q", search); if (device) params.set("device", device); if (browser) params.set("browser", browser); if (status) params.set("status", status);
-      const response = await fetch(`/api/landing-analytics?${params}`, { headers: { authorization: `Bearer ${token}` }, cache: "no-store" });
-      const body = await response.json(); if (!response.ok) throw new Error(body.error || "Falha ao carregar métricas.");
+      const headers = await autorizacao();
+      const response = await fetch(`/api/landing-analytics?${parametros({ page: String(page) })}`, { headers, cache: "no-store" });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Falha ao carregar métricas.");
       setData(body);
     } catch (e) { setError(e.message); } finally { setLoading(false); }
-  }, [periodo, ini, fim, page, search, device, browser, status]);
+  }, [parametros, page]);
+
   useEffect(() => { const timer = window.setTimeout(() => { setSearch(searchInput.trim()); setPage(1); }, 350); return () => window.clearTimeout(timer); }, [searchInput]);
   useEffect(() => { const timer = window.setTimeout(load, 0); return () => window.clearTimeout(timer); }, [load]);
   useEffect(() => {
     const timer = window.setInterval(() => load({ silent: true }), 10000);
     return () => window.clearInterval(timer);
   }, [load]);
+
   async function removeVisit(visit) {
-    if (!window.confirm("Excluir permanentemente este registro de acesso?")) return;
     try {
-      const { data: auth } = await supabase.auth.getSession();
-      const response = await fetch(`/api/landing-analytics?id=${encodeURIComponent(visit.id)}`, { method: "DELETE", headers: { authorization: `Bearer ${auth?.session?.access_token || ""}` } });
-      const body = await response.json(); if (!response.ok) throw new Error(body.error || "Não foi possível excluir.");
+      const headers = await autorizacao();
+      const response = await fetch(`/api/landing-analytics?id=${encodeURIComponent(visit.id)}`, { method: "DELETE", headers });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Não foi possível excluir.");
       await load({ silent: true });
     } catch (e) { setError(e.message); }
   }
+
   function clearFilters() { setSearchInput(""); setSearch(""); setDevice(""); setBrowser(""); setStatus(""); setPage(1); }
+
   async function exportCsv() {
     try {
-      const { data: auth } = await supabase.auth.getSession();
-      const params = new URLSearchParams({ ...intervaloDaConsulta(periodo, ini, fim), export: "1" });
-      if (search) params.set("q", search); if (device) params.set("device", device); if (browser) params.set("browser", browser); if (status) params.set("status", status);
-      const response = await fetch(`/api/landing-analytics?${params}`, { headers: { authorization: `Bearer ${auth?.session?.access_token || ""}` } });
-      const body = await response.json(); if (!response.ok) throw new Error(body.error || "Falha ao exportar.");
+      const headers = await autorizacao();
+      const response = await fetch(`/api/landing-analytics?${parametros({ export: "1" })}`, { headers });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Falha ao exportar.");
       const columns = ["Início", "Fim", "Permanência (s)", "Cidade", "UF", "País", "IP", "Dispositivo", "Sistema", "Navegador", "Resolução", "Origem"];
-      const quote = (value) => `"${String(value ?? "").replaceAll('"', '""')}"`;
-      const rows = body.visits.map((v) => [v.started_at || v.created_at, v.ended_at, v.duration_seconds, v.city, v.state, v.country, v.ip_address, v.device_name || v.device_type, v.os, [v.browser, v.browser_version].filter(Boolean).join(" "), v.screen_width && v.screen_height ? `${v.screen_width}x${v.screen_height}` : "", v.referrer].map(quote).join(";"));
-      const blob = new Blob(["﻿", columns.map(quote).join(";"), "\n", rows.join("\n")], { type: "text/csv;charset=utf-8" });
-      const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = `audiencia-landing-${new Date().toISOString().slice(0, 10)}.csv`; link.click(); URL.revokeObjectURL(link.href);
+      const rows = body.visits.map((v) => [v.started_at || v.created_at, v.ended_at, v.duration_seconds, v.city, v.state, v.country, v.ip_address, v.device_name || v.device_type, v.os, navegador(v), resolucao(v).replace("×", "x"), v.referrer].map(celulaCsv).join(";"));
+      const blob = new Blob(["﻿", columns.map(celulaCsv).join(";"), "\n", rows.join("\n")], { type: "text/csv;charset=utf-8" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `audiencia-landing-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      URL.revokeObjectURL(link.href);
     } catch (e) { setError(e.message); }
   }
-  const peak = Math.max(...(data?.byDay || []).map((r) => r.value), 1);
-  const peakDiaIndex = (data?.byDay || []).findIndex((r) => r.value === peak);
+
   // Trocar o período (incl. data personalizada) sempre volta para a página 1 —
   // senão a lista pode ficar numa página que não existe mais no novo recorte.
-  return <div className="space-y-5 pb-8">
-    <PageHeader
-      icone={<Activity />}
-      titulo="Audiência da landing page"
-      descricao="Acessos a www.pedidoprime.com.br por dispositivo, navegador e localização aproximada. Indicadores globais — não mudam com a empresa selecionada."
-    />
-    <div className="flex justify-end">
-      <FiltroPeriodo valor={periodo} onMudar={(v) => { setPeriodo(v); setPage(1); }} ini={ini} fim={fim} onIni={(v) => { setIni(v); setPage(1); }} onFim={(v) => { setFim(v); setPage(1); }} />
-    </div>
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-      <div className="grid gap-3 lg:grid-cols-[minmax(240px,1fr)_180px_180px_180px_auto]">
-        <label className="relative"><span className="sr-only">Buscar em todos os dados</span><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--pp-text-muted)]" /><input value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder="Buscar IP, cidade, dispositivo, navegador, resolução…" className="h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white pl-10 pr-3 text-sm text-[#012E46] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[#012E46]/15" /></label>
-        <select value={device} onChange={(e) => { setDevice(e.target.value); setPage(1); }} className="h-11 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] font-semibold text-[var(--pp-text-body)]"><option value="">Todos os dispositivos</option>{(data?.filterOptions?.devices || []).map((v) => <option key={v}>{v}</option>)}</select>
-        <select value={browser} onChange={(e) => { setBrowser(e.target.value); setPage(1); }} className="h-11 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] font-semibold text-[var(--pp-text-body)]"><option value="">Todos os navegadores</option>{(data?.filterOptions?.browsers || []).map((v) => <option key={v}>{v}</option>)}</select>
-        <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="h-11 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] font-semibold text-[var(--pp-text-body)]"><option value="">Todos os status</option><option value="active">Em andamento</option><option value="finished">Finalizados</option></select>
-        <div className="flex gap-2">
-          <button type="button" onClick={clearFilters} title="Limpar filtros" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-[#012E46] transition hover:bg-[rgba(1,46,70,0.04)]"><RotateCcw className="h-4 w-4" /></button>
-          <PrimeButton variante="blue" onClick={exportCsv} className="!h-11"><Download className="h-4 w-4" />CSV</PrimeButton>
+  const voltarAoInicio = (definir) => (v) => { definir(v); setPage(1); };
+  const numeros = data ? [
+    ["Visualizações", fmt(data.total), "no filtro atual"],
+    ["Ativos agora", fmt(data.activeNow), "sinal nos últimos 45s"],
+    ["Permanência média", duration(data.averageDuration), "por sessão"],
+    ["Visitantes únicos", fmt(data.unique), "navegadores identificados"],
+    ["Visitantes recorrentes", fmt(data.returningVisitors), "mais de um acesso"],
+    ["Sessões", fmt(data.sessions), "no resultado"],
+    ["Acessos rápidos", fmt(data.shortSessions), "até 10 segundos"],
+    ["Dispositivos", fmt(data.devices?.length), "categorias"],
+  ] : [];
+
+  return (
+    <div className="space-y-3 pb-8">
+      <PageHeader
+        icone={<Activity />}
+        titulo="Audiência da landing page"
+        descricao="Acessos a www.pedidoprime.com.br. Os números são do site inteiro e não mudam com a empresa selecionada."
+        acao={(
+          <div className="flex flex-wrap items-center gap-2">
+            <FiltroPeriodo valor={periodo} onMudar={voltarAoInicio(setPeriodo)} ini={ini} fim={fim} onIni={voltarAoInicio(setIni)} onFim={voltarAoInicio(setFim)} />
+            <button type="button" className={BTN_SECUNDARIO} onClick={exportCsv}><Download size={15} aria-hidden="true" />Exportar CSV</button>
+          </div>
+        )}
+      />
+
+      {error && (
+        <div role="alert" className="rounded-2xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] p-4 text-sm font-semibold text-[#A0173B]">
+          <p>Não foi possível carregar a audiência.</p>
+          <p className="mt-1 font-normal">{error}</p>
+          <button type="button" className={`${BTN_SECUNDARIO} mt-3`} onClick={() => load()}>Tentar novamente</button>
         </div>
-      </div>
-      <p className="mt-2 text-[11px] text-[var(--pp-text-muted)]">A busca considera todos os registros do período e todos os campos técnicos, antes da paginação.</p>
-    </section>
-    {error ? <div className="rounded-2xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] p-4 text-sm font-semibold text-[#A0173B]"><p>Não foi possível carregar a audiência.</p><p className="mt-1 font-normal">{error}</p><PrimeButton variante="blue" onClick={load} className="mt-3 !px-4 !py-2 !text-xs">Tentar novamente</PrimeButton></div> : null}
-    {loading ? <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-8 text-center text-[var(--pp-text-muted)]">Carregando indicadores…</div> : data ? <>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Metric icon={Eye} label="Visualizações" value={data.total} help="Resultados no filtro atual" /><Metric icon={Activity} label="Ativos agora" value={data.activeNow} help="Sessões com sinal nos últimos 45s" /><Metric icon={Clock3} label="Permanência média" value={duration(data.averageDuration)} help="Tempo médio por sessão" /><Metric icon={UserRoundCheck} label="Visitantes recorrentes" value={data.returningVisitors} help="Mais de um acesso no período" /></div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Metric icon={Users} label="Visitantes únicos" value={data.unique} help="Navegadores identificados" /><Metric icon={CalendarDays} label="Sessões" value={data.sessions} help="Sessões no resultado" /><Metric icon={MonitorSmartphone} label="Dispositivos" value={data.devices?.length} help="Categorias identificadas" /><Metric icon={Eye} label="Acessos rápidos" value={data.shortSessions} help="Permanência de até 10 segundos" /></div>
-      <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4"><div className="flex items-center gap-2"><BarChart3 className="h-5 w-5 text-[#012E46]" /><h3 className="text-sm font-semibold text-[#012E46]">Visualizações por dia</h3></div>{data.byDay.length ? <div className="mt-5 flex h-44 items-end gap-1.5">{data.byDay.map((r, i) => <div key={r.date} className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={`${r.date}: ${r.value}`}><span className="hidden text-[9px] font-semibold text-[#012E46] group-hover:block">{r.value}</span><div className="w-full rounded-t" style={{ height: `${Math.max(4, r.value / peak * 100)}%`, background: i === peakDiaIndex ? "var(--pp-destaque)" : "#012E46" }} /><span className="hidden text-[8px] text-[var(--pp-text-muted)] md:block">{r.date.slice(5)}</span></div>)}</div> : <div className="mt-4 rounded-xl bg-[rgba(1,46,70,0.035)] p-8 text-center text-sm text-[var(--pp-text-muted)]">As visualizações aparecerão aqui conforme novos acessos forem registrados.</div>}</section>
-      <div className="grid gap-4 lg:grid-cols-4"><Ranking title="Dispositivos" rows={data.devices} /><Ranking title="Navegadores" rows={data.browsers} /><Ranking title="Localizações" rows={data.locations} /><Ranking title="Acessos por IP" rows={data.ips} /></div>
-      <section className="overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white"><div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pp-border)] p-4"><div className="flex items-center gap-2"><MapPin className="h-5 w-5 text-[#012E46]" /><h3 className="text-sm font-semibold text-[#012E46]">Acessos recentes</h3></div><span className="rounded-full border border-[#5E8C31]/25 bg-[#5E8C31]/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#3F6420]">Atualização automática · 10s</span></div><div className="overflow-x-auto"><table className="w-full min-w-[1120px] text-left text-xs"><thead className="bg-[rgba(1,46,70,0.035)] uppercase tracking-wide text-[var(--pp-text-muted)]"><tr><th className="p-3">Início</th><th>Fim</th><th>Permanência</th><th>Localização</th><th>IP</th><th>Dispositivo</th><th>Navegador</th><th>Resolução</th><th aria-label="Ações" /></tr></thead><tbody>{data.visits.map((v) => <tr key={v.id} className="border-t border-[var(--pp-border)] hover:bg-[rgba(1,46,70,0.04)]"><td className="p-3">{dt(v.started_at || v.created_at)}</td><td>{v.ended_at ? dt(v.ended_at) : <span className="inline-flex items-center gap-1 font-semibold text-[#3F6420]"><span className="h-1.5 w-1.5 rounded-full bg-[#5E8C31]" />Em andamento</span>}</td><td><span className="inline-flex items-center gap-1 font-semibold text-[#012E46]"><Clock3 className="h-3.5 w-3.5 text-[#012E46]" />{duration(v.duration_seconds)}</span></td><td>{[v.city, v.state, v.country].filter(Boolean).join(" / ") || "—"}</td><td className="font-mono">{v.ip_address || "—"}</td><td>{v.device_name || v.device_type || "—"}</td><td>{[v.browser, v.browser_version].filter(Boolean).join(" ") || "—"}</td><td>{v.screen_width && v.screen_height ? `${v.screen_width}×${v.screen_height}` : "—"}</td><td className="pr-3"><button type="button" onClick={() => removeVisit(v)} title="Excluir registro" className="flex h-8 w-8 items-center justify-center rounded-lg border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.12)]"><Trash2 className="h-4 w-4" /></button></td></tr>)}</tbody></table></div><footer className="flex flex-col items-center justify-between gap-3 border-t border-[var(--pp-border)] px-4 py-3 sm:flex-row"><p className="text-xs text-[var(--pp-text-muted)]">Página {data.page} de {data.totalPages} · 10 registros por página</p><div className="flex gap-2"><button type="button" disabled={data.page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="rounded-lg border border-[var(--pp-border)] bg-white px-3 py-2 text-xs font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.04)] disabled:opacity-40">Anterior</button><button type="button" disabled={data.page >= data.totalPages} onClick={() => setPage((p) => p + 1)} className="rounded-lg border-0 bg-[#012E46] px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">Próxima</button></div></footer></section>
-      <p className="text-xs text-[var(--pp-text-muted)]">A localização é aproximada e fornecida pela infraestrutura de rede; não utiliza GPS. IP e identificadores devem seguir a política de privacidade e retenção do Pedido Prime.</p>
-    </> : null}
-  </div>;
+      )}
+
+      {loading && <p className={`${CARTAO} text-center text-sm text-[var(--pp-text-muted)]`}>Carregando indicadores…</p>}
+
+      {!loading && data && (
+        <>
+          <section className={CARTAO} data-testid="audiencia-numeros">
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              {numeros.map(([rotulo, valor, apoio]) => (
+                <div key={rotulo} className="min-w-0">
+                  <p className={ROTULO}>{rotulo}</p>
+                  <p className="mt-1 text-xl font-semibold tabular-nums text-[#012E46]">{valor}</p>
+                  <p className="text-[11px] text-[var(--pp-text-muted)]">{apoio}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <PorDia dias={data.byDay || []} />
+
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Ranking title="Dispositivos" rows={data.devices} />
+            <Ranking title="Navegadores" rows={data.browsers} />
+            <Ranking title="Localizações" rows={data.locations} />
+            <Ranking title="Acessos por IP" rows={data.ips} />
+          </div>
+        </>
+      )}
+
+      {/* Os filtros ficam fora do "carregando": buscar não pode tirar o foco do campo. */}
+      <section className={CARTAO} aria-label="Acessos recentes">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className={TITULO}>Acessos recentes</h3>
+          <p className="text-xs text-[var(--pp-text-muted)]">Atualiza sozinho a cada 10s</p>
+        </div>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(220px,1fr)_180px_180px_160px_auto]">
+          <label className="relative sm:col-span-2 lg:col-span-1">
+            <span className="sr-only">Buscar em todos os dados</span>
+            <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
+            <input value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder="Buscar IP, cidade, aparelho, navegador" className={`${CAMPO} !pl-10`} />
+          </label>
+          <select aria-label="Dispositivo" value={device} onChange={(e) => voltarAoInicio(setDevice)(e.target.value)} className={CAMPO}>
+            <option value="">Todos os dispositivos</option>
+            {(data?.filterOptions?.devices || []).map((v) => <option key={v}>{v}</option>)}
+          </select>
+          <select aria-label="Navegador" value={browser} onChange={(e) => voltarAoInicio(setBrowser)(e.target.value)} className={CAMPO}>
+            <option value="">Todos os navegadores</option>
+            {(data?.filterOptions?.browsers || []).map((v) => <option key={v}>{v}</option>)}
+          </select>
+          <select aria-label="Situação" value={status} onChange={(e) => voltarAoInicio(setStatus)(e.target.value)} className={CAMPO}>
+            <option value="">Todas as situações</option>
+            <option value="active">Em andamento</option>
+            <option value="finished">Finalizados</option>
+          </select>
+          <button type="button" className={BTN_SECUNDARIO} onClick={clearFilters}>Limpar</button>
+        </div>
+
+        {data && (
+          <div className="mt-3">
+            {data.visits.length === 0 && <EmptyState titulo="Nenhum acesso encontrado." dica="Ajuste o período ou os filtros." />}
+            {data.visits.length > 0 && (
+              <ul className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
+                {data.visits.map((v) => <Visita key={v.id} v={v} onExcluir={setExcluir} />)}
+              </ul>
+            )}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-[var(--pp-text-muted)]">Página {data.page} de {data.totalPages}</p>
+              <div className="flex gap-2">
+                <button type="button" className={BTN_SECUNDARIO} disabled={data.page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Anterior</button>
+                <button type="button" className={BTN_SECUNDARIO} disabled={data.page >= data.totalPages} onClick={() => setPage((p) => p + 1)}>Próxima</button>
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <p className="px-1 text-xs text-[var(--pp-text-muted)]">A localização é aproximada, informada pela rede (sem GPS). IP e identificadores seguem a política de privacidade e retenção do Pedido Prime.</p>
+
+      {excluir && (
+        <Confirmacao titulo="Excluir registro?" confirmar="Excluir" mensagem="Excluir permanentemente este registro de acesso? Essa ação não pode ser desfeita."
+          onConfirmar={() => removeVisit(excluir)} onFechar={() => setExcluir(null)} />
+      )}
+    </div>
+  );
 }

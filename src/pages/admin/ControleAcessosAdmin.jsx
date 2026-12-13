@@ -3,7 +3,7 @@ import { intervaloPeriodo } from "../../lib/relatorios/analiseVendas.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FileSpreadsheet, FileText, ShieldCheck } from "lucide-react";
 import { PageHeader, EmptyState, FilterChip, FiltersPanel, FilterGroup } from "../../components/Prime";
-import Confirmacao from "../../components/admin/acessos/Confirmacao.jsx";
+import Confirmacao from "../../components/admin/Confirmacao.jsx";
 import DetalheSessao from "../../components/admin/acessos/DetalheSessao.jsx";
 import { ListaBloqueados, ListaEventos, ListaPermanencia, ListaSessoes } from "../../components/admin/acessos/ListasAcessos.jsx";
 import {
