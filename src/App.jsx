@@ -164,6 +164,8 @@ import CargosAdmin from "./pages/admin/CargosAdmin";
 import PermissoesAdmin from "./pages/admin/PermissoesAdmin";
 import UsuarioAcessoAdmin from "./pages/admin/UsuarioAcessoAdmin";
 import AuditoriaAdmin from "./pages/admin/AuditoriaAdmin";
+import EmpresasAdmin from "./pages/admin/EmpresasAdmin";
+import { formatarDoc } from "./lib/formatarDoc.js";
 import { tempoRelativo } from "./lib/tempoRelativo.js";
 import AlertasFiscais from "./components/fiscal/AlertasFiscais";
 import { useAlertasFiscais } from "./hooks/useAlertasFiscais";
@@ -213,7 +215,7 @@ import { sessaoEntreAbas } from "./lib/sessaoEntreAbas.js";
 import preguicoso from "./components/preguicoso.jsx";
 import FallbackPainel from "./components/FallbackPainel.jsx";
 import SeletorDiasSemana from "./components/common/SeletorDiasSemana.jsx";
-import { Bike, CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, History, Unlock, Smartphone, Globe, Trash2, Pencil, Scale, Compass, Monitor, Shuffle, PanelLeftClose } from "lucide-react";
+import { Bike, CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, History, Unlock, Smartphone, Globe, Trash2, Pencil, Scale, Compass, PanelLeftClose } from "lucide-react";
 
 export const fallbackImage = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80";
 
@@ -535,13 +537,6 @@ export function externalOrderingEnabled(modoUso) {
 // Documento (CNPJ/CPF) — utilitários
 function soDigitos(s) { return String(s || "").replace(/\D/g, ""); }
 function docValido(s) { const d = soDigitos(s); return d.length === 11 || d.length === 14; }
-function formatarDoc(s) {
-  const d = soDigitos(s).slice(0, 14);
-  if (d.length <= 11) {
-    return d.replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d{1,2})$/, "$1-$2");
-  }
-  return d.replace(/(\d{2})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1/$2").replace(/(\d{4})(\d{1,2})$/, "$1-$2");
-}
 // ID único do aparelho (persistido no localStorage) — versões + bloqueio de acesso
 function obterDeviceId() {
   return obterDeviceIdEstavel();
@@ -10286,7 +10281,7 @@ function AdminView({ onAbrirTelaExterna = () => {}, fiscalVendaPdv = null, curre
           {ativo === "promocoes"  && (precisaEmpresa ? avisoEmpresa : <PromocoesAdmin promocoes={promocoes} produtos={products} categoriasDb={categoriasDb} addPromocao={addPromocao} editarPromocao={editarPromocao} togglePromocao={togglePromocao} removerPromocao={removerPromocao} />)}
           {ativo === "cupons"     && (precisaEmpresa ? avisoEmpresa : <CuponsAdmin cupons={cupons} cuponsErro={cuponsErro} addCupom={addCupom} editarCupom={editarCupom} toggleCupom={toggleCupom} removerCupom={removerCupom} />)}
           {ativo === "central-fiscal" && <CentralFiscalAdmin dados={centralFiscal} api={centralFiscalApi} regras={fiscalRegras} versoes={fiscalRegraVersoes} regrasApi={regrasFiscalApi} templates={fiscalTemplates} templateRegras={fiscalTemplateRegras} templatesApi={templatesFiscalApi} ehSuper={isSuperAdmin} />}
-          {ativo === "lojas"      && <LojaAdmin lojas={lojas} toggleLoja={toggleLoja} editarLoja={editarLoja} lojaInfo={lojaInfo} criarEmpresa={criarEmpresa} emitenteFiscalApi={emitenteFiscalApi} />}
+          {ativo === "lojas"      && <EmpresasAdmin lojas={lojas} toggleLoja={toggleLoja} editarLoja={editarLoja} lojaInfo={lojaInfo} criarEmpresa={criarEmpresa} emitenteFiscalApi={emitenteFiscalApi} />}
           {ativo === "licencas"   && <LicencaAdmin lojas={lojas} usuarios={users} setLicencaEmpresa={setLicencaEmpresa} setValidadeLicenca={setValidadeLicenca} />}
           {ativo === "versoes"    && <VersoesAdmin lojas={lojas} lojaFiltro={isSuperAdmin ? null : (lojaInfo?.id ?? null)} />}
           {ativo === "atualizar-producao" && (
@@ -15734,121 +15729,6 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
 }
 
 
-// ════════════════════════════════════════════════════════════
-//  Admin — Lojas (multi-empresa) — somente super admin
-// ════════════════════════════════════════════════════════════
-function LojaAdmin({ lojas, toggleLoja, editarLoja, lojaInfo, criarEmpresa, emitenteFiscalApi = null }) {
-  const [editando, setEditando] = useState(null); // loja em edição
-  const [inativar, setInativar] = useState(null); // loja a inativar (confirmação)
-  const [criando, setCriando]   = useState(false); // modal de nova empresa
-  const [busca, setBusca]       = useState("");
-
-  const termo = busca.trim().toLowerCase();
-  const lojasFiltradas = termo
-    ? lojas.filter((l) => l.nome.toLowerCase().includes(termo) || l.prefixo.toLowerCase().includes(termo))
-    : lojas;
-
-  return (
-    <main className="space-y-5">
-      {/* ── Cabeçalho padronizado (PageHeader) ─────────────── */}
-      <PageHeader
-        icone={<IconEmpresas />}
-        titulo="Empresas"
-        descricao="Cadastre e acompanhe empresas, prefixos de comandas, modalidade de uso e situação operacional."
-        indicadores={[
-          { valor: lojas.length, rotulo: lojas.length === 1 ? "empresa" : "empresas" },
-          { valor: lojas.filter((l) => l.active !== false).length, rotulo: "ativas", tom: "ok" },
-          { valor: lojas.filter((l) => l.active === false).length, rotulo: "inativas" },
-          { valor: lojas.filter((l) => l.licencaBloqueada).length, rotulo: "com licença suspensa", tom: "erro" },
-        ]}
-        acao={<PrimeButton onClick={() => setCriando(true)}><span className="text-lg leading-none">+</span> Cadastrar empresa</PrimeButton>}
-      />
-      {lojaInfo && <p className="text-xs font-semibold text-[#3F6420]">Você está logado em <b>{lojaInfo.nome}</b> ({lojaInfo.prefixo})</p>}
-
-      {/* Busca + lista */}
-      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
-        <div className="relative mb-4">
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome ou prefixo..."
-            className="w-full min-h-11 rounded-xl border border-[var(--pp-border)] bg-white py-3 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40" />
-        </div>
-        <div className="space-y-2">
-          {lojas.length === 0 && (
-            <EmptyState icone={<IconEmpresas />} titulo="Nenhuma empresa cadastrada."
-              dica="Cadastre a primeira empresa para começar."
-              acao={<PrimeButton onClick={() => setCriando(true)}><span className="text-lg leading-none">+</span> Cadastrar empresa</PrimeButton>} />
-          )}
-          {lojas.length > 0 && lojasFiltradas.length === 0 && (
-            <EmptyState icone={<IconEmpresas />} titulo="Nenhuma empresa encontrada." dica={`Tente buscar por outro nome ou prefixo que não "${busca}".`} />
-          )}
-          {lojasFiltradas.map((l) => (
-            <div key={l.id} className="flex flex-col gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-3.5 transition hover:border-[#012E46]/30 sm:flex-row sm:items-center">
-              <div className="flex min-w-0 flex-1 items-center gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.08] text-[#012E46]"><IconEmpresas /></span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-[var(--pp-text)]">
-                    {l.nome}
-                    {lojaInfo?.id === l.id && <span className="ml-2 rounded-full bg-[#5E8C31]/10 px-2 py-0.5 text-[10px] font-semibold text-[#3F6420] align-middle">ATUAL</span>}
-                  </p>
-                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--pp-text-muted)]">
-                    <span>Comandas: <span className="font-mono font-semibold text-[#012E46]">{l.prefixo}-000001</span></span>
-                    <span>{l.documento ? `· ${soDigitos(l.documento).length === 11 ? "CPF" : "CNPJ"}: ${formatarDoc(l.documento)}` : "· sem CNPJ/CPF"}</span>
-                    {(() => { const m = l.modoUso || "interno";
-                      const map = { interno: [Monitor, "Interno", "neutro"], externo: [Smartphone, "Externo", "ok"], ambos: [Shuffle, "Ambos", "alerta"] };
-                      const [Icone, txt, tom] = map[m] || map.interno;
-                      return <SeloLicenca tipo={tom}><Icone className="mr-1 inline h-3 w-3 align-[-1px]" />{txt}</SeloLicenca>;
-                    })()}
-                  </p>
-                </div>
-              </div>
-              <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-                <button
-                  onClick={() => { if (l.active !== false) setInativar(l); else toggleLoja(l.id); }}
-                  disabled={l.active !== false && lojaInfo?.id === l.id}
-                  title={l.active !== false ? "Inativar empresa" : "Reativar empresa"}
-                  className={`min-h-11 shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed ${l.active !== false ? "border border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420] hover:bg-[#5E8C31]/20" : "border border-[#C81E4A]/25 bg-[#C81E4A]/10 text-[#A0173B] hover:bg-[#C81E4A]/20"}`}>
-                  {l.active !== false ? "Ativa" : "Inativa"}
-                </button>
-                <PrimeButton variante="ghost" onClick={() => setEditando(l)} className="min-h-11" title="Editar empresa (dados + fiscal)">
-                  <Pencil className="h-4 w-4" /> Editar
-                </PrimeButton>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {criando && (
-        <LojaCadastroModal
-          mode="create"
-          emitenteApi={emitenteFiscalApi}
-          onCriarEmpresa={criarEmpresa}
-          lojasExistentes={lojas}
-          onFechar={() => setCriando(false)}
-        />
-      )}
-      {editando && (
-        <LojaCadastroModal
-          mode="edit"
-          loja={editando}
-          emitenteApi={emitenteFiscalApi}
-          onSalvarOperacional={(id, d) => editarLoja(id, d)}
-          lojasExistentes={lojas}
-          onFechar={() => setEditando(null)}
-        />
-      )}
-      {inativar && (
-        <ConfirmModal tema="claro"
-          titulo="Inativar empresa?"
-          mensagem={`Deseja inativar a empresa "${inativar.nome}" (${inativar.prefixo})? O histórico (produtos, pedidos e usuários) é preservado e a empresa pode ser reativada a qualquer momento. Nenhum dado é apagado.`}
-          confirmar="Sim, inativar"
-          onConfirmar={() => { toggleLoja(inativar.id); setInativar(null); }}
-          onCancelar={() => setInativar(null)}
-        />
-      )}
-    </main>
-  );
-}
 
 
 // ════════════════════════════════════════════════════════════
