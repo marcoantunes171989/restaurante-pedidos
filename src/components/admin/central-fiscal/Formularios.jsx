@@ -31,7 +31,7 @@ export function CatalogoFiscalModal({ tipo, item = null, api, onFechar }) {
 
   return (
     <FiscalModalShell titulo={`${ehEdicao ? "Editar" : "Cadastrar"} ${cfg.singular}`} sub="Item da biblioteca fiscal global — disponível para todas as lojas."
-      icone="🏛️" erro={erro} salvando={salvando} onFechar={onFechar} onSalvar={salvar} podeSalvar={podeSalvar}
+      erro={erro} salvando={salvando} onFechar={onFechar} onSalvar={salvar} podeSalvar={podeSalvar}
       rotulo={ehEdicao ? "Salvar alterações" : `Cadastrar ${cfg.singular}`}>
       <div className="grid gap-3 sm:grid-cols-2">
         {cfg.campos.map((c, i) => (
@@ -121,7 +121,7 @@ export function FiscalRegraModal({ regra = null, versao = null, api, catalogos =
 
   return (
     <FiscalModalShell titulo={ehEdicao ? `Editar regra — v${versao?.versao} (rascunho)` : "Nova regra fiscal"}
-      sub="Regra global versionada — publicada fica disponível para as lojas importarem." icone="⚖️"
+      sub="Regra global versionada — publicada fica disponível para as lojas importarem."
       erro={erro} salvando={salvando} onFechar={onFechar} onSalvar={salvar} podeSalvar={podeSalvar}
       rotulo={ehEdicao ? "Salvar rascunho" : "Criar regra (rascunho)"}>
       {/* Identidade */}
@@ -208,7 +208,7 @@ export function FiscalTemplateModal({ template = null, api, onFechar }) {
     finally { setSalvando(false); }
   }
   return (
-    <FiscalModalShell titulo={ehEdicao ? "Editar template" : "Novo template"} sub="Agrupa regras por segmento/UF/regime para sugerir às lojas." icone="📋"
+    <FiscalModalShell titulo={ehEdicao ? "Editar template" : "Novo template"} sub="Agrupa regras por segmento/UF/regime para sugerir às lojas."
       erro={erro} salvando={salvando} onFechar={onFechar} onSalvar={salvar} podeSalvar={!!d.nome.trim()} rotulo={ehEdicao ? "Salvar alterações" : "Criar template"}>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2"><label className={PP_LBL}>Nome do template *</label><input autoFocus value={d.nome} onChange={(e) => set("nome", e.target.value)} placeholder="Ex.: Hamburgueria — Simples Nacional — SP" className={PP_INP} /></div>

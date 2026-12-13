@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  FileText, RefreshCw, Send, RotateCw, Ban, Printer, Wrench, Download, FileCode2, Search, XCircle, FileEdit, History,
+  RefreshCw, Send, RotateCw, Ban, Printer, Wrench, Download, FileCode2, Search, XCircle, FileEdit, History,
 } from "lucide-react";
 import DetalhesNotaFiscal from "./DetalhesNotaFiscal";
 import XmlDaNota from "./XmlDaNota";
@@ -332,15 +332,9 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
   if (estado.erro) return <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[13px] font-semibold text-[#C81E4A]">{estado.erro}</p></div>;
 
   return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="notas-titulo" data-testid="notas-fiscais-emitidas">
+    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]" aria-label="Notas emitidas" data-testid="notas-fiscais-emitidas">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#012E46]/[0.06] text-[#012E46]" aria-hidden="true"><FileText size={17} /></span>
-          <div>
-            <h3 id="notas-titulo" className="text-[15px] font-bold text-[var(--pp-text)]">Notas emitidas</h3>
-            <p className="text-[12px] text-[var(--pp-text-muted)]" data-testid="notas-empresa">Empresa: {lojaInfo?.nome || "—"} (código {lojaId})</p>
-          </div>
-        </div>
+        <p className="text-[12px] text-[var(--pp-text-muted)]" data-testid="notas-empresa">Empresa: {lojaInfo?.nome || "—"} (código {lojaId})</p>
         <button type="button" className={botaoLeve} onClick={recarregar}><RefreshCw size={13} aria-hidden="true" />Atualizar</button>
       </div>
       {resumo.pendentes > 0 && <AvisoContingencia resumo={resumo} supabase={supabase} onConcluido={recarregar} />}

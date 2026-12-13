@@ -97,7 +97,7 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
   const IconeStatus = ICONE_STATUS[status.tom] || Receipt;
 
   return (
-    <div className="space-y-4" data-testid="painel-fiscal">
+    <div className="space-y-3" data-testid="painel-fiscal">
       <div className={`rounded-2xl border px-4 py-3 ${TOM_STATUS[status.tom]}`} role="status">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-start gap-2.5">

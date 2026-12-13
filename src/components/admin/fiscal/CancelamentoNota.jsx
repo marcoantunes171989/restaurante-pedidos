@@ -135,9 +135,8 @@ export default function CancelamentoNota({ supabase, lojaInfo, regras, onCancela
   const concluidas = Object.entries(resultados).filter(([id, r]) => r.ok && !elegiveis.some((e) => e.nota.id === id));
 
   return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby={`${regras.id}-titulo`} data-testid={regras.id}>
-      <h3 id={`${regras.id}-titulo`} className="text-[15px] font-bold text-[var(--pp-text)]">Cancelar {regras.sigla}</h3>
-      <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]" data-testid="canc-regra">{regras.regra(estado.uf)}</p>
+    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]" aria-label={`Cancelar ${regras.sigla}`} data-testid={regras.id}>
+      <p className="text-[12px] text-[var(--pp-text-muted)]" data-testid="canc-regra">{regras.regra(estado.uf)}</p>
       {estado.carregando && <p className="mt-3 text-[13px] text-[var(--pp-text-muted)]">Carregando…</p>}
       {estado.erro && <p className="mt-3 text-[13px] font-semibold text-[#C81E4A]" data-testid="canc-erro">{estado.erro}</p>}
 

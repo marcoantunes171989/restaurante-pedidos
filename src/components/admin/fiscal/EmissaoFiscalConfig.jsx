@@ -309,7 +309,7 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
   const testarHabilitado = emitente?.nfceHabilitada || emitente?.nfeHabilitada;
 
   return (
-    <div className="space-y-4" data-testid="emissao-fiscal-config">
+    <div className="space-y-3" data-testid="emissao-fiscal-config">
       <AmbienteEmissao nfceAmbiente={emitente?.nfceAmbiente} producao={producao} series={series} onTrocar={trocarAmbiente} />
       <AssistenteAtivacaoFiscal resultado={ativacao} onIr={irPara} onLigar={ligarHomologacao} producao={producao} onLigarProducao={ligarProducao} />
       <Aviso msg={msg.assist} />

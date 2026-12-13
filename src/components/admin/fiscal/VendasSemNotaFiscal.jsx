@@ -153,9 +153,8 @@ export default function VendasSemNotaFiscal({ supabase, lojaInfo, orders = [], p
   };
 
   return (
-    <section className="pdv-toque rounded-2xl border border-[var(--pp-border)] bg-white p-3 sm:p-5" aria-labelledby="vsn-titulo" data-testid="vendas-sem-nota-tela">
-      <h2 id="vsn-titulo" className="text-[15px] font-black text-[var(--pp-text)]">Vendas pagas sem nota fiscal</h2>
-      <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">Consulte o cupom e transforme a venda em NFC-e ou NF-e. Para não emitir, não faça nada. Venda que já tem nota (mesmo rejeitada) não aparece: resolva em Notas emitidas.</p>
+    <section className="pdv-toque rounded-2xl border border-[var(--pp-border)] bg-white p-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-4" aria-label="Vendas pagas sem nota fiscal" data-testid="vendas-sem-nota-tela">
+      <p className="text-[12px] text-[var(--pp-text-muted)]">Consulte o cupom e transforme a venda em NFC-e ou NF-e. Para não emitir, não faça nada. Venda que já tem nota (mesmo rejeitada) não aparece: resolva em Notas emitidas.</p>
       <p className="mt-1 text-[12px] font-semibold text-[#8A5200]">Venda Balcão não é documento fiscal. A lei exige a nota na venda: confirme com o contador antes de deixar uma venda sem emitir.</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <FiltroPeriodo valor={periodo} onMudar={(v) => { setPeriodo(v); setAbertaId(null); }} ini={ini} fim={fim} onIni={setIni} onFim={setFim} />

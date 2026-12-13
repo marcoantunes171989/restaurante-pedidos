@@ -97,11 +97,8 @@ export default function XmlsFiscais({ supabase, lojaInfo }) {
 
   if (lojaId == null) return <p className="text-[13px] text-[var(--pp-text-muted)]">Selecione uma empresa.</p>;
   return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="xmls-titulo" data-testid="xmls-fiscais">
-      <h3 id="xmls-titulo" className="text-[15px] font-bold text-[var(--pp-text)]">XMLs fiscais</h3>
-      <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">Pesquise os XMLs das notas autorizadas e canceladas de {lojaInfo?.nome || "sua loja"}, selecione e exporte em ZIP.</p>
-
-      <form onSubmit={pesquisar} className="mt-3 space-y-2" data-testid="xmls-form">
+    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]" aria-label="XMLs fiscais" data-testid="xmls-fiscais">
+      <form onSubmit={pesquisar} className="space-y-2" data-testid="xmls-form">
         <div className="flex flex-wrap items-end gap-2">
           <label className="block"><span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">De</span>
             <input type="date" value={de} onChange={(e) => { setDe(e.target.value); setPeriodo("periodo"); }} className={`${campo} mt-0.5 block`} data-testid="xmls-de" /></label>

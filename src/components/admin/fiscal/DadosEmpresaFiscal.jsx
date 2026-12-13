@@ -69,7 +69,7 @@ export default function DadosEmpresaFiscal({ supabase, lojaInfo, emitenteApi = n
   const pronto = pend.length === 0;
 
   return (
-    <div className="space-y-4" data-testid="dados-empresa-fiscal">
+    <div className="space-y-3" data-testid="dados-empresa-fiscal">
       <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-label="Situação do cadastro fiscal">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">

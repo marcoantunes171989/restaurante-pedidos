@@ -100,10 +100,9 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
   const semTabelaDaLoja = !!ufLoja && !resumo.tabelas.some((t) => t.uf === ufLoja);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className={cartao}>
-        <h3 className="text-[15px] font-bold text-[var(--pp-text)]">Tributos aproximados (IBPT)</h3>
-        <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">
+        <p className="text-[12px] text-[var(--pp-text-muted)]">
           A Lei 12.741/2012 exige informar ao consumidor o valor aproximado dos tributos. O sistema calcula pela tabela do IBPT da UF da loja e
           imprime no cupom da NFC-e. A tabela vale para <b>todas as lojas da mesma UF</b> e tem vigência (normalmente semestral): sem tabela
           vigente, a nota sai <b>sem</b> o valor.

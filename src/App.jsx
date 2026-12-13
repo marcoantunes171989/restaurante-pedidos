@@ -221,7 +221,7 @@ import { sessaoEntreAbas } from "./lib/sessaoEntreAbas.js";
 import preguicoso from "./components/preguicoso.jsx";
 import FallbackPainel from "./components/FallbackPainel.jsx";
 import SeletorDiasSemana from "./components/common/SeletorDiasSemana.jsx";
-import { Bike, CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, Smartphone, Globe, PanelLeftClose } from "lucide-react";
+import { Bike, CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, Smartphone, Globe, PanelLeftClose, Scale, Pencil, Trash2, Link2, LayoutList } from "lucide-react";
 
 export const fallbackImage = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80";
 
@@ -10145,13 +10145,13 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
           {ativo === "products"   && (precisaEmpresa ? avisoEmpresa : <ProductAdmin   products={products} categories={categories} categoriasDb={categoriasDb} adminForm={adminForm} setAdminForm={setAdminForm} addProduct={addProduct} toggleProduct={toggleProduct} editarProduto={editarProduto} removerProduto={removerProduto} lojaId={lojaInfo?.id} opcoesApi={opcoesApi} setores={setores} impressoras={impressoras} fiscalNcm={fiscalNcm} fiscalIcms={fiscalIcms} fiscalCfop={fiscalCfop} fiscalPis={fiscalPis} fiscalCofins={fiscalCofins} fiscalIpi={fiscalIpi} fiscalCest={fiscalCest} lojaFiscalRegras={lojaFiscalRegras} />)}
           {ativo === "fiscal"     && (precisaEmpresa ? avisoEmpresa : <FiscalAdmin supabase={supabase} ncm={fiscalNcm} icms={fiscalIcms} cfop={fiscalCfop} pis={fiscalPis} cofins={fiscalCofins} ipi={fiscalIpi} cest={fiscalCest} loteLog={fiscalLoteLog} api={fiscalApi} produtos={products} categoriasDb={categoriasDb} lojaInfo={lojaInfo} onIr={(destino) => setAdminSection(destino === "notas" ? "notas-fiscais" : "emissao-fiscal")} />)}
           {ativo === "como-funciona-fiscal" && (
-            <main className="space-y-5">
+            <main className="space-y-3">
               <PageHeader icone={<CircleHelp className="h-4 w-4" />} titulo="Como funciona" descricao="O caminho da nota fiscal, do cadastro da empresa até a produção, com atalho para cada tela. Não precisa de empresa selecionada: é só um guia." />
               <ComoFuncionaFiscal onIr={(tela) => { setFiscalAba(null); setAdminSection(tela); }} />
             </main>
           )}
           {ativo === "painel-fiscal" && (precisaEmpresa ? avisoEmpresa : (
-            <main className="space-y-5">
+            <main className="space-y-3">
               <PageHeader icone={<CheckCircle2 className="h-4 w-4" />} titulo="Painel Fiscal" descricao={`Situação da nota fiscal da ${lojaInfo?.nome || "sua loja"} em um só lugar: o que falta para emitir, o que precisa de atenção e como estão as notas.`} />
               <PainelFiscal supabase={supabase} lojaInfo={lojaInfo} formasPagamento={formasPagamento} produtos={products} regrasLoja={lojaFiscalRegras} ctxFiscal={ctxFiscalAdmin}
                 emitenteLegado={emitenteFiscalApi?.fetch || null}
@@ -10159,44 +10159,44 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
             </main>
           ))}
           {ativo === "notas-fiscais" && (precisaEmpresa ? avisoEmpresa : (
-            <main className="space-y-5">
+            <main className="space-y-3">
               <PageHeader icone={<ClipboardList className="h-4 w-4" />} titulo="Notas Emitidas" descricao={`Acompanhe as notas da ${lojaInfo?.nome || "sua loja"}: situação na SEFAZ, reenvio, correção, cancelamento e contingência.`} />
               <NotasFiscaisEmitidas supabase={supabase} lojaInfo={lojaInfo} produtos={products} regrasLoja={lojaFiscalRegras} ctxFiscal={ctxFiscalAdmin} />
             </main>
           ))}
           {ativo === "vendas-sem-nota" && (precisaEmpresa ? avisoEmpresa : (
-            <main className="space-y-5">
+            <main className="space-y-3">
               <PageHeader icone={<Receipt className="h-4 w-4" />} titulo="Venda Balcão" descricao={`Vendas já pagas da ${lojaInfo?.nome || "sua loja"} sem nota fiscal: consulte o cupom e emita a NFC-e ou a NF-e.`} />
               <VendasSemNotaFiscal supabase={supabase} lojaInfo={lojaInfo} orders={orders} produtos={products} formasPagamento={filtraLoja(formasPagamento)} ctxFiscal={ctxFiscalAdmin} impressoras={impressoras} />
             </main>
           ))}
           {ativo === "cancelamento-nfce" && (precisaEmpresa ? avisoEmpresa : (
-            <main className="space-y-5">
+            <main className="space-y-3">
               <PageHeader icone={<SearchX className="h-4 w-4" />} titulo="Cancelar NFC-e" descricao={`Só aparecem as NFC-e da ${lojaInfo?.nome || "sua loja"} que ainda estão dentro do prazo legal de cancelamento.`} />
               <CancelamentoNfce supabase={supabase} lojaInfo={lojaInfo} />
             </main>
           ))}
           {ativo === "cancelamento-nfe" && (precisaEmpresa ? avisoEmpresa : (
-            <main className="space-y-5">
+            <main className="space-y-3">
               <PageHeader icone={<SearchX className="h-4 w-4" />} titulo="Cancelar NF-e" descricao={`Só aparecem as NF-e da ${lojaInfo?.nome || "sua loja"} que ainda podem ser canceladas.`} />
               <CancelamentoNfe supabase={supabase} lojaInfo={lojaInfo} />
             </main>
           ))}
           {ativo === "xmls-fiscais" && (precisaEmpresa ? avisoEmpresa : (
-            <main className="space-y-5">
-              <PageHeader icone={<Download className="h-4 w-4" />} titulo="XMLs fiscais" descricao={`Pesquise e baixe os XMLs das notas da ${lojaInfo?.nome || "sua loja"} por período, chave de acesso ou qualquer campo do XML.`} />
+            <main className="space-y-3">
+              <PageHeader icone={<Download className="h-4 w-4" />} titulo="XMLs fiscais" descricao={`Pesquise os XMLs das notas autorizadas e canceladas da ${lojaInfo?.nome || "sua loja"} por período, chave de acesso ou qualquer campo, e exporte em ZIP.`} />
               <XmlsFiscais supabase={supabase} lojaInfo={lojaInfo} />
             </main>
           ))}
           {ativo === "dados-fiscais-empresa" && (precisaEmpresa ? avisoEmpresa : (
-            <main className="space-y-5">
+            <main className="space-y-3">
               <PageHeader icone={<Store className="h-4 w-4" />} titulo="Dados da Empresa" descricao={`Quem emite a nota fiscal: dados do emitente da ${lojaInfo?.nome || "sua loja"}. Confira o que falta e edite quando precisar.`} />
               <DadosEmpresaFiscal supabase={supabase} lojaInfo={lojaInfo} emitenteApi={emitenteFiscalApi} abrirEdicao={fiscalFoco === "empresa"} onEdicaoAberta={() => setFiscalFoco(null)}
                 onSalvarIdentidade={(id, d) => emitenteFiscalApi.salvarIdentidade(id, { nome: d.nome, documento: d.documento })} />
             </main>
           ))}
           {ativo === "emissao-fiscal" && (precisaEmpresa ? avisoEmpresa : (
-            <main className="space-y-5">
+            <main className="space-y-3">
               <PageHeader icone={<LockKeyhole className="h-4 w-4" />} titulo="Emissão" descricao={`Certificado digital, CSC, séries e pagamentos na nota da ${lojaInfo?.nome || "sua loja"}, além de ligar a emissão em homologação.`} />
               {emitenteFiscalApi
                 ? <EmissaoFiscalConfig supabase={supabase} lojaInfo={lojaInfo} formasPagamento={formasPagamento} emitenteLegado={emitenteFiscalApi.fetch || null} produtos={products} regrasLoja={lojaFiscalRegras} ctxFiscal={ctxFiscalAdmin} salvarEmitente={emitenteFiscalApi.salvar || null}
@@ -10207,7 +10207,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
             </main>
           ))}
           {ativo === "tributos-ibpt" && (precisaEmpresa ? avisoEmpresa : (
-            <main className="space-y-5">
+            <main className="space-y-3">
               <PageHeader icone={<TrendingUp className="h-4 w-4" />} titulo="Tributos (IBPT)" descricao="Tabela da Lei 12.741 usada para mostrar os tributos aproximados no cupom e na nota." />
               {emitenteFiscalApi
                 ? <TabelaIbptConfig supabase={supabase} lojaInfo={lojaInfo} />
@@ -10215,7 +10215,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
             </main>
           ))}
           {ativo === "testes-fiscais" && (precisaEmpresa ? avisoEmpresa : (
-            <main className="space-y-5">
+            <main className="space-y-3">
               <PageHeader icone={<Hourglass className="h-4 w-4" />} titulo="Testes (homologação)" descricao="Simule uma nota antes de emitir de verdade: monta a NFC-e com um pedido real e mostra o que falta, sem enviar à SEFAZ." />
               {emitenteFiscalApi
                 ? <LojaNfcePreValidacao lojaInfo={lojaInfo} produtos={products} importadas={lojaFiscalRegras} ctxFiscalBase={ctxFiscalAdmin} emitenteApi={emitenteFiscalApi} />
@@ -18034,19 +18034,19 @@ function LojaFiscalConfig({ importadas = [], regras = [], versoes = [], api = nu
   const pendentes = importadas.filter((i) => atualizacaoDe(i)).length;
 
   const abas = [
-    { id: "minha", label: "🏪 Minha loja", badge: importadas.length || null },
-    { id: "produtos", label: "🍔 Produtos", badge: produtos.filter((p) => p.lojaFiscalRegraId).length || null },
-    { id: "sugestoes", label: "📋 Sugestões por segmento", badge: templates.filter((t) => t.ativo !== false).length || null },
-    { id: "biblioteca", label: "📚 Biblioteca Fiscal Prime", badge: publicadas.length || null },
+    { id: "minha", label: "Minha loja", badge: importadas.length || null },
+    { id: "produtos", label: "Produtos", badge: produtos.filter((p) => p.lojaFiscalRegraId).length || null },
+    { id: "sugestoes", label: "Sugestões por segmento", badge: templates.filter((t) => t.ativo !== false).length || null },
+    { id: "biblioteca", label: "Biblioteca Fiscal Prime", badge: publicadas.length || null },
   ];
 
   // E9 parte 2: alertas fiscais da loja no topo da Tributação.
   const alertasFiscaisLoja = useAlertasFiscais({ supabase, lojaId: lojaInfo?.id ?? null, ativo: !!emitenteFiscalApi });
 
   return (
-    <main className="space-y-5">
+    <main className="space-y-3">
       <PageHeader
-        icone={<span className="text-base leading-none">📥</span>}
+        icone={<Receipt />}
         titulo="Tributação"
         descricao={`Regras fiscais da ${lojaInfo?.nome || "sua loja"}: importe as regras publicadas pela Central Fiscal Prime e vincule aos produtos. O que você ajusta aqui é local — nunca altera a Central nem outra loja.`}
         indicadores={[
@@ -18062,18 +18062,15 @@ function LojaFiscalConfig({ importadas = [], regras = [], versoes = [], api = nu
       }} />
 
       {pendentes > 0 && aba !== "minha" && (
-        <button onClick={() => setAba("minha")} className="w-full rounded-2xl border border-[rgba(243, 133, 37,0.35)] bg-[rgba(243, 133, 37,0.08)] px-4 py-3 text-left text-[13px] font-bold text-[#F38525]">
-          ⚠ {pendentes} atualização(ões) fiscal(is) disponível(is) — revise em “Minha loja”.
+        <button onClick={() => setAba("minha")} className="w-full rounded-2xl border border-[rgba(243, 133, 37,0.35)] bg-[rgba(243, 133, 37,0.08)] px-4 py-3 text-left text-[13px] font-semibold text-[#F38525]">
+          {pendentes} atualização(ões) fiscal(is) disponível(is) — revise em “Minha loja”.
         </button>
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Seções da Tributação">
         {abas.map((t) => (
-          <button key={t.id} type="button" onClick={() => setAba(t.id)}
-            aria-selected={aba === t.id}
-            className={`filter-chip inline-flex shrink-0 items-center gap-2 rounded-full border min-h-11 sm:min-h-[36px] px-3.5 py-2 text-[13px] transition-all ${aba === t.id ? "pp-chip--on-petroleo border-[var(--filter-chip-selected)] bg-[var(--filter-chip-selected)] font-semibold text-white" : "border-[var(--filter-chip-border)] bg-[var(--filter-chip-bg)] font-medium text-[var(--filter-chip-text)] hover:border-[var(--filter-chip-selected)] hover:text-[var(--filter-chip-selected)]"}`}>
-            {t.label}{t.badge != null && <span className={`text-[11px] font-black ${aba === t.id ? "text-white opacity-90" : "opacity-70"}`}>{t.badge}</span>}
-          </button>
+          <FilterChip key={t.id} size="sm" selected={aba === t.id} onClick={() => setAba(t.id)}
+            label={t.badge ? `${t.label} (${t.badge})` : t.label} />
         ))}
       </div>
 
@@ -18094,9 +18091,8 @@ function LojaFiscalBiblioteca({ publicadas = [], publicadaDe, importadaDe, api }
     await api.importar({ regraGlobalId: regra.id, regraNome: regra.nome, versao: pub.versao, snapshot: pub });
   }
   return (
-    <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-      <div className="mb-3"><h3 className="page-title text-lg font-semibold text-[var(--pp-text)]">Biblioteca Fiscal Prime</h3>
-        <p className="text-xs text-[var(--pp-text-muted)]">Regras publicadas pela Central. Visualize e importe para a sua loja — cria uma cópia própria e editável.</p></div>
+    <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+      <div className="mb-3"><p className="text-xs text-[var(--pp-text-muted)]">Regras publicadas pela Central. Visualize e importe para a sua loja — cria uma cópia própria e editável.</p></div>
       <div className="relative mb-3"><span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
         <input value={f.busca} onChange={(e) => f.setBusca(e.target.value)} placeholder="Buscar regra publicada..." className="w-full rounded-2xl border border-[var(--pp-border)] bg-white py-3 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]" /></div>
       {f.filtrados.length === 0 ? (
@@ -18106,8 +18102,8 @@ function LojaFiscalBiblioteca({ publicadas = [], publicadaDe, importadaDe, api }
           {f.visiveis.map((r) => {
             const pub = publicadaDe(r.id); const imp = importadaDe(r.id);
             return (
-              <div key={r.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-4">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[rgba(1,46,70,0.12)] text-lg text-[#012E46]">⚖️</span>
+              <div key={r.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-2.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]"><Scale className="h-[18px] w-[18px]" aria-hidden="true" /></span>
                 <div className="min-w-[180px] flex-1">
                   <p className="flex flex-wrap items-center gap-2 text-base font-semibold text-[var(--pp-text)]">{r.nome}{imp && <span className="rounded-full border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] px-2 py-0.5 text-[11px] font-semibold text-[#3F6420]">Importada v{imp.versaoImportada}</span>}</p>
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--pp-text-muted)]">
@@ -18118,8 +18114,8 @@ function LojaFiscalBiblioteca({ publicadas = [], publicadaDe, importadaDe, api }
                   </div>
                 </div>
                 <div className="ml-auto flex shrink-0 items-center gap-2">
-                  <button onClick={() => setVer({ titulo: `${r.nome} — v${pub?.versao}`, dados: pub })} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]">👁 Visualizar</button>
-                  <button onClick={() => importar(r)} className="rounded-xl bg-[#012E46] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0B4561]">{imp ? "Importar novamente" : "＋ Importar"}</button>
+                  <button onClick={() => setVer({ titulo: `${r.nome} — v${pub?.versao}`, dados: pub })} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]">Visualizar</button>
+                  <button onClick={() => importar(r)} className="rounded-xl bg-[#012E46] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0B4561]">{imp ? "Importar novamente" : "Importar"}</button>
                 </div>
               </div>
             );
@@ -18144,18 +18140,17 @@ function LojaFiscalMinhaLoja({ importadas = [], atualizacaoDe, api }) {
     return <EmptyState titulo="Nenhuma regra na sua loja" dica="Vá à Biblioteca Fiscal Prime e importe uma regra publicada para começar." />;
   }
   return (
-    <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-      <div className="mb-3"><h3 className="page-title text-lg font-semibold text-[var(--pp-text)]">Configurações da minha loja</h3>
-        <p className="text-xs text-[var(--pp-text-muted)]">Suas cópias editáveis. Ajuste conforme a orientação contábil — nada aqui volta para a Central.</p></div>
+    <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+      <div className="mb-3"><p className="text-xs text-[var(--pp-text-muted)]">Suas cópias editáveis. Ajuste conforme a orientação contábil — nada aqui volta para a Central.</p></div>
       <div className="relative mb-3"><span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
         <input value={f.busca} onChange={(e) => f.setBusca(e.target.value)} placeholder="Buscar na minha loja..." className="w-full rounded-2xl border border-[var(--pp-border)] bg-white py-3 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]" /></div>
       <div className="space-y-2">
         {f.visiveis.map((imp) => {
           const nova = atualizacaoDe(imp);
           return (
-            <div key={imp.id} className={`rounded-2xl border p-4 ${nova ? "border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.06)]" : "border-[var(--pp-border)] bg-white"}`}>
+            <div key={imp.id} className={`rounded-xl border p-2.5 ${nova ? "border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.06)]" : "border-[var(--pp-border)] bg-white"}`}>
               <div className="flex flex-wrap items-center gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[rgba(1,46,70,0.12)] text-lg text-[#012E46]">⚖️</span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]"><Scale className="h-[18px] w-[18px]" aria-hidden="true" /></span>
                 <div className="min-w-[180px] flex-1">
                   <p className="flex flex-wrap items-center gap-2 text-base font-semibold text-[var(--pp-text)]">{imp.regraNome || "Regra importada"}
                     {imp.customizada && <span className="rounded-full border border-[rgba(1,46,70,0.25)] bg-[rgba(1,46,70,0.08)] px-2 py-0.5 text-[11px] font-semibold text-[#012E46]">Customizada</span>}
@@ -18167,14 +18162,14 @@ function LojaFiscalMinhaLoja({ importadas = [], atualizacaoDe, api }) {
                   </div>
                 </div>
                 <div className="ml-auto flex flex-wrap shrink-0 items-center gap-2">
-                  <button onClick={() => setVer({ titulo: imp.regraNome || "Regra da loja", dados: imp })} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]">👁</button>
-                  <button onClick={() => setEditar(imp)} className="rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.06)] px-3 py-1.5 text-xs font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.12)]">✏️ Editar</button>
-                  <button onClick={() => setExcluir(imp)} className="rounded-xl border border-[rgba(200,30,74,0.2)] bg-[rgba(200,30,74,0.08)] px-3 py-1.5 text-xs font-semibold text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.16)]">🗑️</button>
+                  <button onClick={() => setVer({ titulo: imp.regraNome || "Regra da loja", dados: imp })} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]" aria-label="Visualizar" title="Visualizar"><Eye className="h-4 w-4" aria-hidden="true" /></button>
+                  <button onClick={() => setEditar(imp)} className="rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.06)] px-3 py-1.5 text-xs font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.12)]" aria-label="Editar" title="Editar"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
+                  <button onClick={() => setExcluir(imp)} className="rounded-xl border border-[rgba(200,30,74,0.2)] bg-[rgba(200,30,74,0.08)] px-3 py-1.5 text-xs font-semibold text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.16)]" aria-label="Remover" title="Remover"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
                 </div>
               </div>
               {nova && (
                 <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.04)] px-3 py-2">
-                  <span className="text-[13px] font-semibold text-[var(--pp-laranja)]">⚠ Atualização fiscal disponível — Central publicou a v{nova.versao}.</span>
+                  <span className="text-[13px] font-semibold text-[var(--pp-laranja)]">Atualização fiscal disponível — Central publicou a v{nova.versao}.</span>
                   <button onClick={() => setComparar({ imp, nova })} className="ml-auto rounded-xl bg-[#012E46] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0B4561]">Comparar e decidir</button>
                 </div>
               )}
@@ -18276,7 +18271,7 @@ function EditarLojaRegraModal({ imp, api, onFechar }) {
     finally { setSalvando(false); }
   }
   return (
-    <FiscalModalShell titulo={`Editar — ${imp.regraNome || "regra da loja"}`} sub="Ajuste local da sua loja. Não afeta a Central nem outra loja." icone="✏️"
+    <FiscalModalShell titulo={`Editar — ${imp.regraNome || "regra da loja"}`} sub="Ajuste local da sua loja. Não afeta a Central nem outra loja."
       erro={erro} salvando={salvando} onFechar={onFechar} onSalvar={salvar} podeSalvar rotulo="Salvar configuração">
       <div className="grid gap-3 sm:grid-cols-2">
         <div><label className={PP_LBL}>Tipo de operação</label><select value={v.tipoOperacao} onChange={(e) => set("tipoOperacao", e.target.value)} className={PP_INP}><option value="">—</option>{TIPOS_OPERACAO_FISCAL.map((s) => <option key={s}>{s}</option>)}</select></div>
@@ -18354,12 +18349,11 @@ function LojaFiscalSugestoes({ templates = [], templateRegras = [], regras = [],
       await api.importar({ regraGlobalId: r.id, regraNome: r.nome, versao: pub.versao, snapshot: pub });
     }
   }
-  const selCls = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-3 py-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]";
+  const selCls = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]";
 
   return (
-    <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-      <div className="mb-3"><h3 className="page-title text-lg font-semibold text-[var(--pp-text)]">Sugestões por segmento</h3>
-        <p className="text-xs text-[var(--pp-text-muted)]">Informe o perfil da sua loja e veja templates fiscais compatíveis para importar de uma vez.</p></div>
+    <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+      <div className="mb-3"><p className="text-xs text-[var(--pp-text-muted)]">Informe o perfil da sua loja e veja templates fiscais compatíveis para importar de uma vez.</p></div>
 
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
         <div><label className="mb-1 block text-xs font-semibold text-[var(--pp-text-muted)]">Segmento</label>
@@ -18379,9 +18373,9 @@ function LojaFiscalSugestoes({ templates = [], templateRegras = [], regras = [],
           {compativeis.map((t) => {
             const rs = regrasDoTemplate(t.id);
             return (
-              <div key={t.id} className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
+              <div key={t.id} className="rounded-xl border border-[var(--pp-border)] bg-white p-2.5">
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[rgba(1,46,70,0.12)] text-lg text-[#012E46]">📋</span>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]"><LayoutList className="h-[18px] w-[18px]" aria-hidden="true" /></span>
                   <div className="min-w-[180px] flex-1">
                     <p className="text-base font-semibold text-[var(--pp-text)]">{t.nome}</p>
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--pp-text-muted)]">
@@ -18390,7 +18384,7 @@ function LojaFiscalSugestoes({ templates = [], templateRegras = [], regras = [],
                       <span className="text-[#3F6420]">{rs.length} regra(s)</span>
                     </div>
                   </div>
-                  {rs.length > 0 && <button onClick={() => importarTemplate(t)} className="ml-auto rounded-xl bg-[#012E46] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0B4561]">＋ Importar template</button>}
+                  {rs.length > 0 && <button onClick={() => importarTemplate(t)} className="ml-auto rounded-xl bg-[#012E46] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0B4561]">Importar template</button>}
                 </div>
                 {rs.length > 0 && (
                   <div className="mt-3 space-y-1.5">
@@ -18455,9 +18449,8 @@ function LojaFiscalProdutos({ produtos = [], importadas = [], ctxFiscal = {}, ap
     return <EmptyState titulo="Importe uma configuração primeiro" dica="Vá em “Minha loja” / “Biblioteca” e importe uma regra para poder vinculá-la aos produtos." />;
   }
   return (
-    <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-      <div className="mb-3"><h3 className="page-title text-lg font-semibold text-[var(--pp-text)]">Vincular produtos à configuração fiscal</h3>
-        <p className="text-xs text-[var(--pp-text-muted)]">Selecione os produtos e a configuração da loja a aplicar. O vínculo é em lote — não altera os campos fiscais legados.</p></div>
+    <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+      <div className="mb-3"><p className="text-xs text-[var(--pp-text-muted)]">Selecione os produtos e a configuração da loja a aplicar. O vínculo é em lote — não altera os campos fiscais legados.</p></div>
       <div className="relative mb-3"><span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
         <input value={busca} onChange={(e) => buscarSet(e.target.value)} placeholder="Buscar produto..." className="w-full rounded-2xl border border-[var(--pp-border)] bg-white py-3 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]" /></div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -18509,7 +18502,7 @@ function LojaFiscalProdutos({ produtos = [], importadas = [], ctxFiscal = {}, ap
           {visiveis.map((p) => {
             const nome = nomeConfig(p.lojaFiscalRegraId);
             return (
-              <div key={p.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-4">
+              <div key={p.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-2.5">
                 <input type="checkbox" checked={sel.has(p.id)} onChange={() => toggle(p.id)} className="h-4 w-4 shrink-0 accent-[#012E46]" />
                 <img src={p.imageUrl || fallbackImage} alt="" className="h-9 w-9 shrink-0 rounded-lg object-cover" />
                 <div className="min-w-[160px] flex-1">
@@ -18517,7 +18510,7 @@ function LojaFiscalProdutos({ produtos = [], importadas = [], ctxFiscal = {}, ap
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--pp-text-muted)]">
                     {p.category && <span className="rounded-full bg-[rgba(1,46,70,0.06)] px-2 py-0.5">{p.category}</span>}
                     {nome
-                      ? <span className="rounded-full bg-[rgba(1,46,70,0.1)] px-2 py-0.5 font-semibold text-[#012E46]">🔗 {nome}</span>
+                      ? <span className="rounded-full bg-[rgba(1,46,70,0.1)] px-2 py-0.5 font-semibold text-[#012E46]"><Link2 className="mr-1 inline h-3 w-3 align-[-1px]" aria-hidden="true" />{nome}</span>
                       : <span className="text-[var(--pp-text-muted)]">sem configuração fiscal</span>}
                     {pendenciasPorProduto.has(String(p.id)) && <span className="rounded-full bg-[rgba(243,133,37,0.12)] px-2 py-0.5 font-semibold text-[var(--pp-laranja)]">falta: {pendenciasPorProduto.get(String(p.id)).join(", ")}</span>}
                   </div>
@@ -18619,15 +18612,15 @@ function LojaNfcePreValidacao({ lojaInfo, produtos = [], importadas = [], ctxFis
   const barraPct = pct >= 100 ? "#2F9E52" : pct >= 60 ? "#F38525" : "#C81E4A";
 
   return (
-    <div className="space-y-4" style={{ fontFamily: "Inter, sans-serif" }}>
+    <div className="space-y-3">
       {/* Aviso de simulação — nunca deve parecer autorização fiscal */}
       <div className="rounded-2xl border border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.08)] px-4 py-2.5">
-        <p className="text-[13px] font-bold text-[var(--pp-laranja)]">🧪 SIMULAÇÃO — SEM VALIDADE FISCAL</p>
+        <p className="text-[13px] font-bold text-[var(--pp-laranja)]">SIMULAÇÃO — SEM VALIDADE FISCAL</p>
         <p className="text-[12px] text-[#6B7280]">Conferência estrutural interna. Não emite, não assina e não contata a SEFAZ.</p>
       </div>
 
       {/* Cabeçalho + situação */}
-      <div className="rounded-2xl border border-[#D1D5DB] bg-white p-5">
+      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div><h3 className="text-[16px] font-bold text-[#012E46]">Pré-validação NFC-e</h3>
             <p className="text-[12px] text-[#6B7280]">Venda simulada → resolução fiscal do produto → aptidão para emissão futura.</p></div>
@@ -18658,7 +18651,7 @@ function LojaNfcePreValidacao({ lojaInfo, produtos = [], importadas = [], ctxFis
       </div>
 
       {/* Itens da venda simulada */}
-      <div className="rounded-2xl border border-[#D1D5DB] bg-white p-5">
+      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
         <h4 className="mb-3 text-[13px] font-bold uppercase tracking-wide text-[#012E46]">Itens (amostra) — resolução fiscal</h4>
         {rascunho.itens.length === 0 ? (
           <EmptyState titulo="Sem produtos" dica="Cadastre produtos e vincule uma configuração fiscal (aba Produtos)." />
@@ -18679,7 +18672,7 @@ function LojaNfcePreValidacao({ lojaInfo, produtos = [], importadas = [], ctxFis
       </div>
 
       {/* Chave de acesso (exemplo, simulada) */}
-      <div className="rounded-2xl border border-[#D1D5DB] bg-white p-5">
+      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
         <h4 className="mb-2 text-[13px] font-bold uppercase tracking-wide text-[#012E46]">Chave de acesso (simulada)</h4>
         {chave.chave ? (
           <>
@@ -18693,7 +18686,7 @@ function LojaNfcePreValidacao({ lojaInfo, produtos = [], importadas = [], ctxFis
       </div>
 
       {/* Emissão simulada — numera, autoriza (fake) e gera o cupom */}
-      <div className="rounded-2xl border border-[#D1D5DB] bg-white p-5">
+      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h4 className="text-[13px] font-bold uppercase tracking-wide text-[#012E46]">Emitir NFC-e (simulação)</h4>
@@ -18704,7 +18697,7 @@ function LojaNfcePreValidacao({ lojaInfo, produtos = [], importadas = [], ctxFis
             className="inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-[13px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
             style={{ background: "#012E46", color: "#FFFFFF" }}
             title={pv.apto ? "Emitir NFC-e simulada" : "Resolva as pendências antes de emitir"}>
-            {emitindo ? "Emitindo…" : "🧾 Emitir simulação"}
+            {emitindo ? "Emitindo…" : "Emitir simulação"}
           </button>
         </div>
         {!pv.apto && <p className="rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.07)] px-3 py-2 text-[12px] font-semibold text-[var(--pp-laranja)]">Resolva as pendências acima para habilitar a emissão simulada.</p>}
@@ -18854,35 +18847,31 @@ function FiscalAdmin({ supabase = null, ncm = [], icms = [], cfop = [], pis = []
     { id: "cofins", label: "COFINS", badge: cofins.length },
     { id: "ipi", label: "IPI", badge: ipi.length },
     { id: "cest", label: "CEST", badge: cest.length },
-    { id: "lote", label: "⚡ Atualização em lote" },
-    { id: "historico", label: "🕘 Histórico", badge: loteLog.length || null },
+    { id: "lote", label: "Atualização em lote" },
+    { id: "historico", label: "Histórico", badge: loteLog.length || null },
   ];
 
   return (
-    <main className="space-y-5">
+    <main className="space-y-3">
       <PageHeader
-        icone={<span className="text-base leading-none">🧾</span>}
-        titulo="Fiscal"
+        icone={<Landmark />}
+        titulo="Cadastros Fiscais"
         descricao="Cadastros fiscais modulares e reutilizáveis. Configure a tributação uma vez e vincule aos produtos por NCM (Produto → NCM → Regra de ICMS)."
         indicadores={[
           { valor: ncm.length, rotulo: ncm.length === 1 ? "NCM" : "NCMs" },
           { valor: icms.length, rotulo: "regras de ICMS" },
           { valor: produtos.filter((p) => p.ncmId).length, rotulo: "produtos vinculados", tom: "ok" },
         ]}
-        acao={<button type="button" onClick={() => setAjuda(true)} title="Como usar esta tela" aria-label="Ajuda"
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-[#012E46]/30 bg-[rgba(1, 46, 70,0.08)] text-lg font-black text-[#012E46] transition hover:bg-[rgba(1, 46, 70,0.15)]">?</button>}
+        acao={<PrimeButton variante="ghost" onClick={() => setAjuda(true)}><CircleHelp className="h-4 w-4" aria-hidden="true" /> Como usar</PrimeButton>}
       />
 
       <AlertasFiscais alertas={alertasSefaz} onIr={(destino) => onIr?.(destino)} />
 
       {/* Sub-navegação dos cadastros fiscais */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Cadastros fiscais">
         {abas.map((t) => (
-          <button key={t.id} type="button" onClick={() => setAba(t.id)}
-            aria-selected={aba === t.id}
-            className={`filter-chip inline-flex shrink-0 items-center gap-2 rounded-full border min-h-11 sm:min-h-[36px] px-3.5 py-2 text-[13px] transition-all ${aba === t.id ? "pp-chip--on-petroleo border-[var(--filter-chip-selected)] bg-[var(--filter-chip-selected)] font-semibold text-white" : "border-[var(--filter-chip-border)] bg-[var(--filter-chip-bg)] font-medium text-[var(--filter-chip-text)] hover:border-[var(--filter-chip-selected)] hover:text-[var(--filter-chip-selected)]"}`}>
-            {t.label}{t.badge != null && <span className={`text-[11px] font-black ${aba === t.id ? "text-white opacity-90" : "opacity-70"}`}>{t.badge}</span>}
-          </button>
+          <FilterChip key={t.id} size="sm" selected={aba === t.id} onClick={() => setAba(t.id)}
+            label={t.badge ? `${t.label} (${t.badge})` : t.label} />
         ))}
       </div>
 
@@ -19010,7 +18999,7 @@ function FiscalNcmLista({ ncm, icms, api, produtos = [], produtosPorNcm }) {
         <div><h3 className="text-[15px] font-bold text-[var(--pp-text)]">Cadastro de NCM</h3>
           <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">Cadastre manualmente ou importe a Tabela TIPI (XLSX). Cada NCM guarda descrição, tipo, CEST e regra de ICMS.</p></div>
         <div className="flex flex-wrap gap-2">
-          <button onClick={() => setImportar(true)} className={FISCAL_BTN_LEVE}>⬆ Importar TIPI (XLSX)</button>
+          <button onClick={() => setImportar(true)} className={FISCAL_BTN_LEVE}>Importar TIPI (XLSX)</button>
           <button onClick={() => setCriando(true)} className={FISCAL_BTN}><span className="text-lg leading-none">+</span> Cadastrar NCM</button>
         </div>
       </div>
@@ -19037,7 +19026,7 @@ function FiscalNcmLista({ ncm, icms, api, produtos = [], produtosPorNcm }) {
           {f.visiveis.map((n) => {
             const uso = produtosPorNcm(n.id); const rIcms = nomeIcms(n.icmsId);
             return (
-              <div key={n.id} className={`flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--pp-border)] p-4 transition hover:bg-[rgba(1,46,70,0.03)] ${n.ativo === false ? "opacity-60" : ""}`}>
+              <div key={n.id} className={`flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] p-2.5 transition hover:bg-[rgba(1,46,70,0.03)] ${n.ativo === false ? "opacity-60" : ""}`}>
                 <input type="checkbox" checked={sel.has(n.id)} onChange={() => toggleSel(n.id)} className="h-4 w-4 shrink-0 accent-[#012E46]" />
                 <span className="flex h-11 w-9 shrink-0 items-center justify-center text-[10px] font-semibold uppercase tracking-wide text-[#012E46]">NCM</span>
                 <div className="min-w-[160px] flex-1">
@@ -19052,8 +19041,8 @@ function FiscalNcmLista({ ncm, icms, api, produtos = [], produtosPorNcm }) {
                 </div>
                 <div className="ml-auto flex shrink-0 items-center gap-2">
                   <button onClick={() => inativarUm(n)} title={n.ativo !== false ? "Inativar" : "Ativar"} className={`rounded-full px-3 py-1.5 text-[12px] font-bold transition ${n.ativo !== false ? "bg-[#1F7A3D] text-white hover:brightness-110" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.06)]"}`}>{n.ativo !== false ? "Ativo" : "Inativo"}</button>
-                  <button onClick={() => setEditando(n)} title="Editar" className="rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.06)] px-3 py-1.5 text-[12px] font-bold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.12)]">✏️</button>
-                  <button onClick={() => excluirUm(n)} title="Excluir" className="rounded-xl border border-[rgba(200,30,74,0.24)] bg-[rgba(200,30,74,0.06)] px-3 py-1.5 text-[12px] font-bold text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.12)]">🗑️</button>
+                  <button onClick={() => setEditando(n)} title="Editar" className="rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.06)] px-3 py-1.5 text-[12px] font-bold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.12)]" aria-label="Editar"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
+                  <button onClick={() => excluirUm(n)} title="Excluir" className="rounded-xl border border-[rgba(200,30,74,0.24)] bg-[rgba(200,30,74,0.06)] px-3 py-1.5 text-[12px] font-bold text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.12)]" aria-label="Excluir"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
                 </div>
               </div>
             );
@@ -19155,9 +19144,9 @@ function FiscalIcmsLista({ icms, api, ncmsPorIcms, produtosPorIcms }) {
           {f.visiveis.map((r) => {
             const nn = ncmsPorIcms(r.id); const pp = produtosPorIcms(r.id);
             return (
-              <div key={r.id} className={`flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--pp-border)] p-4 transition hover:bg-[rgba(1,46,70,0.03)] ${r.ativo === false ? "opacity-60" : ""}`}>
+              <div key={r.id} className={`flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] p-2.5 transition hover:bg-[rgba(1,46,70,0.03)] ${r.ativo === false ? "opacity-60" : ""}`}>
                 <input type="checkbox" checked={sel.has(r.id)} onChange={() => toggleSel(r.id)} className="h-4 w-4 shrink-0 accent-[#012E46]" />
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[rgba(243,133,37,0.12)] text-lg text-[#F38525]">⚖</span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]"><Scale className="h-[18px] w-[18px]" aria-hidden="true" /></span>
                 <div className="min-w-[160px] flex-1">
                   <p className="font-semibold text-[var(--pp-text)]">{r.nome}</p>
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[var(--pp-text-muted)]">
@@ -19170,8 +19159,8 @@ function FiscalIcmsLista({ icms, api, ncmsPorIcms, produtosPorIcms }) {
                 </div>
                 <div className="ml-auto flex shrink-0 items-center gap-2">
                   <button onClick={() => api.editarIcms(r.id, { ativo: !(r.ativo !== false) })} title={r.ativo !== false ? "Inativar" : "Ativar"} className={`rounded-full px-3 py-1.5 text-[12px] font-bold transition ${r.ativo !== false ? "bg-[#1F7A3D] text-white hover:brightness-110" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.06)]"}`}>{r.ativo !== false ? "Ativo" : "Inativo"}</button>
-                  <button onClick={() => setEditando(r)} title="Editar" className="rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.06)] px-3 py-1.5 text-[12px] font-bold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.12)]">✏️</button>
-                  <button onClick={() => setExcluir(r)} title="Excluir" className="rounded-xl border border-[rgba(200,30,74,0.24)] bg-[rgba(200,30,74,0.06)] px-3 py-1.5 text-[12px] font-bold text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.12)]">🗑️</button>
+                  <button onClick={() => setEditando(r)} title="Editar" className="rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.06)] px-3 py-1.5 text-[12px] font-bold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.12)]" aria-label="Editar"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
+                  <button onClick={() => setExcluir(r)} title="Excluir" className="rounded-xl border border-[rgba(200,30,74,0.24)] bg-[rgba(200,30,74,0.06)] px-3 py-1.5 text-[12px] font-bold text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.12)]" aria-label="Excluir"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
                 </div>
               </div>
             );
@@ -19206,7 +19195,7 @@ function NcmModal({ ncm = null, icms = [], api, onFechar }) {
     } finally { setSalvando(false); }
   }
   return (
-    <FiscalModalShell titulo={ehEdicao ? "Editar NCM" : "Cadastrar NCM"} sub="NCM centraliza classificação, CEST e regra de ICMS." icone="🧾" erro={erro} salvando={salvando} onFechar={onFechar} onSalvar={salvar} podeSalvar={soDigitos(d.codigo).length === 8} rotulo={ehEdicao ? "Salvar alterações" : "Cadastrar NCM"}>
+    <FiscalModalShell titulo={ehEdicao ? "Editar NCM" : "Cadastrar NCM"} sub="NCM centraliza classificação, CEST e regra de ICMS." erro={erro} salvando={salvando} onFechar={onFechar} onSalvar={salvar} podeSalvar={soDigitos(d.codigo).length === 8} rotulo={ehEdicao ? "Salvar alterações" : "Cadastrar NCM"}>
       <div className="grid gap-3 sm:grid-cols-2">
         <CampoFiscalValidado tipo="ncm" label="Código NCM" obrigatorio valor={d.codigo} onChange={(v) => set("codigo", v)} />
         <div><label className={PP_LBL}>EX TIPI</label><input value={d.exTipi} onChange={(e) => set("exTipi", e.target.value)} placeholder="Ex.: 01" className={PP_INP} /></div>
@@ -19255,7 +19244,7 @@ function IcmsModal({ icms = null, api, impacto = 0, onFechar }) {
       <input inputMode="decimal" value={d[k]} onChange={(e) => set(k, e.target.value.replace(/[^\d.,]/g, ""))} placeholder={ph} className={PP_INP} /></div>
   );
   return (
-    <FiscalModalShell titulo={ehEdicao ? "Editar regra de ICMS" : "Cadastrar regra de ICMS"} sub="Reutilizável: vincule esta regra a vários NCMs." icone="⚖" erro={erro} salvando={salvando} onFechar={onFechar} onSalvar={salvar} podeSalvar={!!d.nome.trim()} rotulo={ehEdicao ? "Salvar alterações" : "Cadastrar regra"}>
+    <FiscalModalShell titulo={ehEdicao ? "Editar regra de ICMS" : "Cadastrar regra de ICMS"} sub="Reutilizável: vincule esta regra a vários NCMs." erro={erro} salvando={salvando} onFechar={onFechar} onSalvar={salvar} podeSalvar={!!d.nome.trim()} rotulo={ehEdicao ? "Salvar alterações" : "Cadastrar regra"}>
       {ehEdicao && impacto > 0 && (
         <div className="mb-3 rounded-xl border border-[rgba(243, 133, 37,0.3)] bg-[rgba(243, 133, 37,0.06)] px-3 py-2 text-xs font-semibold text-[#F38525]">
           ⚠ Esta regra impacta <b>{impacto} produto(s)</b>. Alterá-la reflete em todos eles.
@@ -19324,9 +19313,9 @@ function FiscalListaSimples({ titulo, subtitulo, itens, api, usoDe, buscaPh, tex
           {f.visiveis.map((x) => {
             const uso = usoDe(x.id);
             return (
-              <div key={x.id} className={`flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--pp-border)] p-4 transition hover:bg-[rgba(1,46,70,0.03)] ${x.ativo === false ? "opacity-60" : ""}`}>
+              <div key={x.id} className={`flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] p-2.5 transition hover:bg-[rgba(1,46,70,0.03)] ${x.ativo === false ? "opacity-60" : ""}`}>
                 <input type="checkbox" checked={sel.has(x.id)} onChange={() => toggleSel(x.id)} className="h-4 w-4 shrink-0 accent-[#012E46]" />
-                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-sm font-black ${tile.cor === "laranja" ? "bg-[rgba(243,133,37,0.12)] text-[#8A5200]" : "bg-[rgba(1,46,70,0.12)] text-[#012E46]"}`}>{tile.txt}</span>
+                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[13px] font-semibold ${tile.cor === "laranja" ? "bg-[rgba(243,133,37,0.12)] text-[#8A5200]" : "bg-[rgba(1,46,70,0.12)] text-[#012E46]"}`}>{tile.txt}</span>
                 <div className="min-w-[160px] flex-1">
                   <p className="font-semibold text-[var(--pp-text)]">{nomeDe(x)}</p>
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[var(--pp-text-muted)]">
@@ -19336,8 +19325,8 @@ function FiscalListaSimples({ titulo, subtitulo, itens, api, usoDe, buscaPh, tex
                 </div>
                 <div className="ml-auto flex shrink-0 items-center gap-2">
                   <button onClick={() => api.editar(x.id, { ativo: !(x.ativo !== false) })} title={x.ativo !== false ? "Inativar" : "Ativar"} className={`rounded-full px-3 py-1.5 text-[12px] font-bold transition ${x.ativo !== false ? "bg-[#1F7A3D] text-white hover:brightness-110" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.06)]"}`}>{x.ativo !== false ? "Ativo" : "Inativo"}</button>
-                  <button onClick={() => setEditando(x)} title="Editar" className="rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.06)] px-3 py-1.5 text-[12px] font-bold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.12)]">✏️</button>
-                  <button onClick={() => setExcluir(x)} title="Excluir" className="rounded-xl border border-[rgba(200,30,74,0.24)] bg-[rgba(200,30,74,0.06)] px-3 py-1.5 text-[12px] font-bold text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.12)]">🗑️</button>
+                  <button onClick={() => setEditando(x)} title="Editar" className="rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.06)] px-3 py-1.5 text-[12px] font-bold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.12)]" aria-label="Editar"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
+                  <button onClick={() => setExcluir(x)} title="Excluir" className="rounded-xl border border-[rgba(200,30,74,0.24)] bg-[rgba(200,30,74,0.06)] px-3 py-1.5 text-[12px] font-bold text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.12)]" aria-label="Excluir"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
                 </div>
               </div>
             );
@@ -19421,7 +19410,7 @@ function CfopModal({ cfop = null, api, onFechar }) {
     finally { setSalvando(false); }
   }
   return (
-    <FiscalModalShell titulo={ehEdicao ? "Editar CFOP" : "Cadastrar CFOP"} sub="Reutilizável em vários produtos e operações." icone="🔁" erro={erro} salvando={salvando} onFechar={onFechar} onSalvar={salvar} podeSalvar={!!d.codigo.trim()} rotulo={ehEdicao ? "Salvar alterações" : "Cadastrar CFOP"}>
+    <FiscalModalShell titulo={ehEdicao ? "Editar CFOP" : "Cadastrar CFOP"} sub="Reutilizável em vários produtos e operações." erro={erro} salvando={salvando} onFechar={onFechar} onSalvar={salvar} podeSalvar={!!d.codigo.trim()} rotulo={ehEdicao ? "Salvar alterações" : "Cadastrar CFOP"}>
       <div className="grid gap-3 sm:grid-cols-2">
         <div><label className={PP_LBL}>Código CFOP *</label><input autoFocus value={d.codigo} onChange={(e) => set("codigo", e.target.value)} placeholder="Ex.: 5.102" className={PP_INP} /></div>
         <div><label className={PP_LBL}>Tipo</label><select value={d.tipo} onChange={(e) => set("tipo", e.target.value)} className={PP_INP}><option value="">Selecione...</option><option>Entrada</option><option>Saída</option></select></div>
@@ -19447,7 +19436,7 @@ function CestModal({ cest = null, api, onFechar }) {
     finally { setSalvando(false); }
   }
   return (
-    <FiscalModalShell titulo={ehEdicao ? "Editar CEST" : "Cadastrar CEST"} sub="Código Especificador da Substituição Tributária." icone="🏷️" erro={erro} salvando={salvando} onFechar={onFechar} onSalvar={salvar} podeSalvar={soDigitos(d.codigo).length === 7} rotulo={ehEdicao ? "Salvar alterações" : "Cadastrar CEST"}>
+    <FiscalModalShell titulo={ehEdicao ? "Editar CEST" : "Cadastrar CEST"} sub="Código Especificador da Substituição Tributária." erro={erro} salvando={salvando} onFechar={onFechar} onSalvar={salvar} podeSalvar={soDigitos(d.codigo).length === 7} rotulo={ehEdicao ? "Salvar alterações" : "Cadastrar CEST"}>
       <div className="grid gap-3 sm:grid-cols-2">
         <CampoFiscalValidado tipo="cest" label="Código CEST" obrigatorio valor={d.codigo} onChange={(v) => set("codigo", v)} />
         <div className="sm:col-span-2"><label className={PP_LBL}>Descrição</label><input value={d.descricao} onChange={(e) => set("descricao", e.target.value)} placeholder="Descrição do CEST" className={PP_INP} /></div>
@@ -19471,7 +19460,7 @@ function TribModal({ tipo, item = null, api, onFechar }) {
   }
   const cstOpts = tipo === "IPI" ? CST_IPI : CST_PIS_COFINS;
   return (
-    <FiscalModalShell titulo={ehEdicao ? `Editar ${tipo}` : `Cadastrar ${tipo}`} sub={`Regra de ${tipo} reutilizável nos produtos.`} icone="🧾" erro={erro} salvando={salvando} onFechar={onFechar} onSalvar={salvar} podeSalvar={!!d.descricao.trim()} rotulo={ehEdicao ? "Salvar alterações" : `Cadastrar ${tipo}`}>
+    <FiscalModalShell titulo={ehEdicao ? `Editar ${tipo}` : `Cadastrar ${tipo}`} sub={`Regra de ${tipo} reutilizável nos produtos.`} erro={erro} salvando={salvando} onFechar={onFechar} onSalvar={salvar} podeSalvar={!!d.descricao.trim()} rotulo={ehEdicao ? "Salvar alterações" : `Cadastrar ${tipo}`}>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2"><label className={PP_LBL}>Descrição *</label><input autoFocus value={d.descricao} onChange={(e) => set("descricao", e.target.value)} placeholder={`Ex.: ${tipo} tributável 1,65%`} className={PP_INP} /></div>
         <div><label className={PP_LBL}>Código</label><input value={d.codigo} onChange={(e) => set("codigo", e.target.value)} placeholder="Opcional" className={PP_INP} /></div>
@@ -19937,33 +19926,33 @@ function FiscalHistoricoView({ loteLog = [], listas = {}, reverter }) {
 // Índice à esquerda, conteúdo à direita, cores do sistema — inspirada na
 // Central de ajuda do PDV.
 const FISCAL_DOC = [
-  { id: "visao", icone: "🧭", titulo: "Visão geral", blocos: [
+  { id: "visao", titulo: "Visão geral", blocos: [
     { p: "O módulo Fiscal centraliza a tributação em cadastros reutilizáveis. Você configura uma vez e vincula aos produtos, sem repetir item a item." },
     { lista: ["Arquitetura: Produto → NCM → Regra de ICMS.", "CFOP, PIS, COFINS, IPI e CEST são vinculados direto no produto.", "Alterar uma regra reflete em todos os produtos que a usam."] },
   ] },
-  { id: "cadastros", icone: "🗂️", titulo: "Os cadastros", blocos: [
+  { id: "cadastros", titulo: "Os cadastros", blocos: [
     { p: "Use a sub-navegação no topo para alternar entre os cadastros:" },
     { lista: ["NCM: classificação, CEST, tipo (TIPI) e a regra de ICMS vinculada.", "Regras de ICMS: origem, CST/CSOSN, alíquota, redução, ST/MVA, FCP, UFs.", "CFOP: código, tipo (entrada/saída), operação e finalidade.", "PIS / COFINS / IPI: código, CST, tipo de cálculo e alíquota.", "CEST: código e descrição."] },
     { p: "Cada lista tem busca, filtro por situação (ativos/inativos), paginação, seleção e ações em lote, além da contagem de produtos vinculados." },
   ] },
-  { id: "ncm", icone: "🧾", titulo: "NCM e importação TIPI", blocos: [
+  { id: "ncm", titulo: "NCM e importação TIPI", blocos: [
     { p: "Cadastre NCMs manualmente ou importe a Tabela TIPI em XLSX (botão “Importar TIPI”)." },
     { lista: ["Só entram NCMs com 8 dígitos e com descrição e tipo preenchidos.", "Códigos incompletos (capítulos/posições) e duplicados são ignorados.", "A importação mostra um resumo e uma barra de progresso.", "No cadastro manual, o código do NCM é validado na base nacional (Siscomex)."] },
   ] },
-  { id: "vinculo", icone: "🔗", titulo: "Vincular ao produto", blocos: [
+  { id: "vinculo", titulo: "Vincular ao produto", blocos: [
     { p: "No cadastro do produto, aba Fiscal, selecione o NCM (que traz a regra de ICMS) e os demais vínculos (CFOP, PIS, COFINS, IPI, CEST)." },
     { p: "A tela mostra a regra de ICMS resolvida pelo NCM escolhido." },
   ] },
-  { id: "lote", icone: "⚡", titulo: "Atualização em lote", blocos: [
+  { id: "lote", titulo: "Atualização em lote", blocos: [
     { p: "Aplique vínculos fiscais a muitos produtos de uma vez, em 3 passos:" },
     { lista: ["1. Filtre por categoria, NCM, regra de ICMS, CFOP e situação; marque todos ou escolha produto a produto.", "2. Defina o que alterar (deixe “Não alterar” no que deve permanecer).", "3. Veja o impacto (“afetará X produtos”), simule campo a campo (antes → depois) e confirme."] },
     { p: "Inclui produtos que ainda não têm a informação. A confirmação registra tudo no Histórico e na auditoria." },
   ] },
-  { id: "historico", icone: "🕘", titulo: "Histórico e reversão", blocos: [
+  { id: "historico", titulo: "Histórico e reversão", blocos: [
     { p: "A aba Histórico lista cada lote aplicado, com data, usuário e o antes → depois de cada produto." },
     { lista: ["Reverter lote: desfaz todas as alterações daquele lote.", "Reverter item: desfaz apenas uma alteração específica.", "Itens já revertidos ficam marcados."] },
   ] },
-  { id: "regras", icone: "✅", titulo: "Regras e validações", blocos: [
+  { id: "regras", titulo: "Regras e validações", blocos: [
     { lista: [
       "Campos obrigatórios são marcados com * — o botão salvar só habilita quando estão preenchidos e válidos.",
       "NCM não permite duplicidade (mesmo código).",
@@ -19976,39 +19965,22 @@ function FiscalAjuda({ contexto = {}, onFechar }) {
   const [ativa, setAtiva] = useState(FISCAL_DOC[0].id);
   const secao = FISCAL_DOC.find((s) => s.id === ativa) || FISCAL_DOC[0];
   return (
-    <div className="fixed inset-0 z-[130] flex items-end justify-center bg-black/55 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-      <div role="dialog" aria-modal="true" aria-label="Ajuda do módulo Fiscal" className="flex h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-2xl border border-[var(--pp-border)] bg-white shadow-2xl sm:h-[86dvh] sm:rounded-2xl">
-        <div className="flex shrink-0 items-center gap-3 border-b border-[var(--pp-border)] px-5 py-3.5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[rgba(1, 46, 70,0.1)] text-lg text-[#012E46]">🧾</span>
-          <div className="min-w-0 flex-1"><h2 className="text-[15px] font-bold text-[var(--pp-text)]">Central de ajuda — Fiscal</h2>
-            <p className="truncate text-[11px] font-semibold text-[var(--pp-text-muted)]">{contexto.empresa || "Documentação da tela"} · {contexto.ncm ?? 0} NCM · {contexto.icms ?? 0} regra(s) de ICMS · {contexto.produtos ?? 0} produto(s)</p></div>
-          <button onClick={onFechar} aria-label="Fechar ajuda" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-[var(--pp-border)] bg-white text-lg text-[var(--pp-text-muted)] transition hover:bg-[rgba(1, 46, 70,0.04)]">✕</button>
-        </div>
-        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-          <nav aria-label="Índice" className="shrink-0 overflow-x-auto overflow-y-auto border-b border-[var(--pp-border)] bg-[rgba(1, 46, 70,0.03)] p-2 lg:w-[240px] lg:border-b-0 lg:border-r">
-            <div className="flex gap-1.5 lg:flex-col">
-              {FISCAL_DOC.map((s) => (
-                <button key={s.id} onClick={() => setAtiva(s.id)} className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-left text-[13px] font-semibold transition ${ativa === s.id ? "bg-[#012E46] text-white" : "text-[var(--pp-text-body)] hover:bg-[rgba(1, 46, 70,0.06)]"}`}>
-                  <span>{s.icone}</span><span className="whitespace-nowrap lg:whitespace-normal">{s.titulo}</span>
-                </button>
-              ))}
-            </div>
-          </nav>
-          <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-            <h3 className="flex items-center gap-2 text-lg font-bold text-[var(--pp-text)]"><span>{secao.icone}</span>{secao.titulo}</h3>
-            <div className="mt-3 space-y-3">
-              {secao.blocos.map((b, i) => b.p
-                ? <p key={i} className="text-[14px] leading-relaxed text-[var(--pp-text-body)]">{b.p}</p>
-                : <ul key={i} className="space-y-1.5">{b.lista.map((li, j) => <li key={j} className="flex gap-2 text-[14px] leading-relaxed text-[var(--pp-text-body)]"><span className="text-[#F38525]">•</span><span>{li}</span></li>)}</ul>
-              )}
-            </div>
-          </div>
-        </div>
-        <div className="shrink-0 border-t border-[var(--pp-border)] px-5 py-3">
-          <button onClick={onFechar} className="w-full rounded-xl bg-[#012E46] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#012E46]">Entendi</button>
-        </div>
+    <PainelDetalhe ariaLabel="Ajuda do módulo Fiscal" icone={<span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]" aria-hidden="true"><CircleHelp className="h-[18px] w-[18px]" /></span>} titulo="Como usar os Cadastros Fiscais"
+      subtitulo={`${contexto.empresa || "Documentação da tela"} · ${contexto.ncm ?? 0} NCM · ${contexto.icms ?? 0} regra(s) de ICMS · ${contexto.produtos ?? 0} produto(s)`}
+      onFechar={onFechar}>
+      <nav aria-label="Índice" className="flex flex-wrap gap-2">
+        {FISCAL_DOC.map((s) => (
+          <FilterChip key={s.id} size="sm" selected={ativa === s.id} onClick={() => setAtiva(s.id)} label={s.titulo} />
+        ))}
+      </nav>
+      <h3 className="mt-4 text-[15px] font-semibold text-[#012E46]">{secao.titulo}</h3>
+      <div className="mt-2 space-y-3">
+        {secao.blocos.map((b, i) => b.p
+          ? <p key={i} className="text-[14px] leading-relaxed text-[var(--pp-text-body)]">{b.p}</p>
+          : <ul key={i} className="space-y-1.5">{b.lista.map((li, j) => <li key={j} className="flex gap-2 text-[14px] leading-relaxed text-[var(--pp-text-body)]"><span className="text-[#F38525]">•</span><span>{li}</span></li>)}</ul>
+        )}
       </div>
-    </div>
+    </PainelDetalhe>
   );
 }
 

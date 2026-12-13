@@ -11,7 +11,7 @@ const botaoLeve = "inline-flex min-h-9 items-center justify-center rounded-xl bo
 /** @param {{ onIr?: (tela:string)=>void }} p  onIr navega para uma tela do menu. */
 export default function ComoFuncionaFiscal({ onIr = () => {} }) {
   return (
-    <div className="space-y-4" data-testid="como-funciona-fiscal">
+    <div className="space-y-3" data-testid="como-funciona-fiscal">
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--pp-border)] bg-[#F3F7F9] px-4 py-3">
         <p className="min-w-0 flex-1 text-[13px] text-[var(--pp-text-body)]">
           <b className="text-[var(--pp-text)]">Em dúvida do que fazer agora?</b> O <b>Painel Fiscal</b> mostra, em ordem, o que ainda falta para emitir nota.
