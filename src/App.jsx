@@ -161,6 +161,7 @@ import MeuPlanoAdmin from "./pages/admin/MeuPlanoAdmin";
 import MinhaEmpresaAdmin from "./pages/admin/MinhaEmpresaAdmin";
 import VersoesAdmin from "./pages/admin/VersoesAdmin";
 import UsuariosAdmin from "./pages/admin/UsuariosAdmin";
+import CargosAdmin from "./pages/admin/CargosAdmin";
 import { tempoRelativo } from "./lib/tempoRelativo.js";
 import AlertasFiscais from "./components/fiscal/AlertasFiscais";
 import { useAlertasFiscais } from "./hooks/useAlertasFiscais";
@@ -10273,7 +10274,7 @@ function AdminView({ onAbrirTelaExterna = () => {}, fiscalVendaPdv = null, curre
             produtos={products} formasPagamento={formasPagamento} currentUser={currentUser} />)}
           {ativo === "caixa"      && (precisaEmpresa ? avisoEmpresa : <CaixaSessaoAdmin caixaAberto={caixaAberto} caixas={caixasLoja} api={caixaApi} operadores={operadoresCaixa} operadoresApi={operadoresCaixaApi} supabase={supabase} />)}
           {ativo === "users"      && <UsuariosAdmin  users={filtraLoja(users)} userForm={userForm} setUserForm={setUserForm} addUser={addUser} toggleUserStatus={toggleUserStatus} editarUsuario={editarUsuario} removerUsuario={removerUsuario} lojaInfo={lojaInfo} lojas={lojas} isSuperAdmin={isSuperAdmin} cargos={cargos} currentUser={currentUser} />}
-          {ativo === "cargos"     && <CargoAdmin     cargos={filtraLoja(cargos)} users={filtraLoja(users)} addCargo={addCargo} editarCargo={editarCargo} toggleCargo={toggleCargo} removerCargo={removerCargo} />}
+          {ativo === "cargos"     && <CargosAdmin    cargos={filtraLoja(cargos)} users={filtraLoja(users)} addCargo={addCargo} editarCargo={editarCargo} toggleCargo={toggleCargo} removerCargo={removerCargo} />}
           {ativo === "access"     && <AccessAdmin    accesses={accesses} accessForm={accessForm} setAccessForm={setAccessForm} addAccess={addAccess} toggleAccessStatus={toggleAccessStatus} />}
           {ativo === "link"       && <UserAccessAdmin users={filtraLoja(users)} accesses={accesses} toggleUserAccess={toggleUserAccess} definirAcessos={definirAcessos} definirAcoesUsuario={definirAcoesUsuario} lojaInfo={lojaInfo} lojas={lojas} isSuperAdmin={isSuperAdmin} />}
           {ativo === "categorias" && (precisaEmpresa ? avisoEmpresa : <CategoriaAdmin categoriasDb={categoriasDb} produtos={products} setores={setores} impressoras={impressoras} addCategoria={addCategoria} toggleCategoria={toggleCategoria} removerCategoria={removerCategoria} renomearCategoria={renomearCategoria} editarCategoriaCampos={editarCategoriaCampos} />)}
@@ -22378,146 +22379,8 @@ function SeletorCategoria({ valorId, aoMudar, categorias }) {
 // ════════════════════════════════════════════════════════════
 //  Admin — Cargos / Perfis (cadastro reutilizável)
 // ════════════════════════════════════════════════════════════
-function CargoAdmin({ cargos = [], users = [], addCargo, editarCargo, toggleCargo, removerCargo }) {
-  const [editando, setEditando] = useState(null);
-  const [excluir, setExcluir]   = useState(null);
-  const [criando, setCriando]   = useState(false);
-  const [busca, setBusca]       = useState("");
-  const qtdUsuarios = (id) => users.filter((u) => u.cargoId === id).length;
 
-  const termo = busca.trim().toLowerCase();
-  const filtrados = termo ? cargos.filter((c) => `${c.nome} ${c.descricao}`.toLowerCase().includes(termo)) : cargos;
 
-  async function salvarNovo(form) {
-    const ok = await addCargo(form);
-    if (ok) setCriando(false);
-  }
-
-  return (
-    <main className="space-y-5">
-      {/* ── Cabeçalho padronizado (PageHeader) ─────────────── */}
-      <PageHeader
-        icone={<IconCargos />}
-        titulo="Cargos / Perfis"
-        descricao="Perfis de acesso que aparecem no cadastro de usuários e empresas."
-        indicadores={[
-          { valor: cargos.length, rotulo: cargos.length === 1 ? "cargo" : "cargos" },
-          { valor: cargos.filter((c) => c.active !== false).length, rotulo: "ativos", tom: "ok" },
-          { valor: cargos.filter((c) => c.active === false).length, rotulo: "inativos" },
-          { valor: users.length, rotulo: "usuários vinculados", tom: "gold" },
-        ]}
-        acao={<PrimeButton onClick={() => setCriando(true)}><span className="text-lg leading-none">+</span> Cadastrar cargo</PrimeButton>}
-      />
-
-      {/* Busca + lista */}
-      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-        <div className="relative mb-4">
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar cargo..."
-            className="w-full rounded-2xl border border-[var(--pp-border)] bg-white py-3 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
-        </div>
-        <div className="space-y-2">
-          {cargos.length === 0 && (
-            <div className="py-10 text-center">
-              <p className="text-sm text-[var(--pp-text-muted)]">Nenhum cargo cadastrado.</p>
-              <button onClick={() => setCriando(true)} className="mt-3 rounded-xl border border-[#012E46]/25 bg-[rgba(1,46,70,0.08)] px-4 py-2 text-xs font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.14)]">+ Cadastrar cargo</button>
-            </div>
-          )}
-          {cargos.length > 0 && filtrados.length === 0 && <p className="py-6 text-center text-sm text-[var(--pp-text-muted)]">Nenhum cargo encontrado.</p>}
-          {filtrados.map((c) => (
-            <div key={c.id} className="flex items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[rgba(1,46,70,0.08)] text-lg">🪪</span>
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold text-[var(--pp-text)] truncate">{c.nome}</p>
-                {c.descricao && <p className="text-xs text-[var(--pp-text-muted)] truncate">{c.descricao}</p>}
-                <p className="text-[11px] text-[var(--pp-text-muted)]">{qtdUsuarios(c.id)} usuário(s) com este cargo</p>
-              </div>
-              <button onClick={() => toggleCargo(c.id)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${c.active !== false ? "bg-[#5E8C31] text-white hover:bg-[#4C7227]" : "bg-[#C81E4A] text-white hover:bg-[#A8173D]"}`}>{c.active !== false ? "Ativo" : "Inativo"}</button>
-              <button onClick={() => setEditando(c)} className="shrink-0 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.04)]">✏️</button>
-              <button onClick={() => setExcluir(c)} disabled={qtdUsuarios(c.id) > 0} title={qtdUsuarios(c.id) > 0 ? "Há usuários vinculados — inative em vez de excluir" : "Excluir cargo"} className="shrink-0 rounded-xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.08)] px-3 py-1.5 text-xs font-semibold text-[#C81E4A] hover:bg-[rgba(200,30,74,0.16)] disabled:opacity-30 disabled:cursor-not-allowed">🗑️</button>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {criando && <CargoCadastroModal onSalvar={salvarNovo} onFechar={() => setCriando(false)} />}
-      {editando && <CargoEditModal cargo={editando} onSalvar={(d) => { editarCargo(editando.id, d); setEditando(null); }} onFechar={() => setEditando(null)} />}
-      {excluir && (
-        <ConfirmModal tema="claro" titulo="Excluir cargo?"
-          mensagem={`Deseja excluir o cargo "${excluir.nome}"? Esta ação não pode ser desfeita.`}
-          confirmar="Sim, excluir"
-          onConfirmar={() => { removerCargo(excluir.id); setExcluir(null); }}
-          onCancelar={() => setExcluir(null)} />
-      )}
-    </main>
-  );
-}
-
-// Modal de cadastro de cargo (mesmo padrão dos demais)
-function CargoCadastroModal({ onSalvar, onFechar }) {
-  const [form, setForm] = useState({ nome: "", descricao: "" });
-  const inp = CAMPO_INPUT_CLS;
-  const lbl = CAMPO_LABEL_CLS;
-  const valido = form.nome.trim().length > 0;
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4" onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col overflow-hidden rounded-[2rem] border border-[var(--pp-border)] bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-6 py-4">
-          <div className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[rgba(1,46,70,0.08)] text-lg">🪪</span>
-            <h2 className="text-lg font-semibold text-[var(--pp-text)]">Novo cargo / perfil</h2>
-          </div>
-          <button onClick={onFechar} className="rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.06)]">✕</button>
-        </div>
-        <div className="px-6 py-5 space-y-3">
-          <div>
-            <label className={lbl}>Nome do cargo *</label>
-            <input autoFocus value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })}
-              onKeyDown={(e) => { if (e.key === "Enter" && valido) onSalvar(form); }}
-              placeholder="Ex.: Garçom, Gerente, Caixa" className={inp} />
-          </div>
-          <div>
-            <label className={lbl}>Descrição</label>
-            <input value={form.descricao} onChange={(e) => setForm({ ...form, descricao: e.target.value })} placeholder="Breve descrição das funções" className={inp} />
-          </div>
-          <p className="text-xs text-[var(--pp-text-muted)]">Disponível imediatamente no cadastro de usuários e empresas.</p>
-        </div>
-        <div className="shrink-0 border-t border-[var(--pp-border)] px-6 py-4 flex gap-3">
-          <button onClick={onFechar} className="flex-1 rounded-2xl border border-[var(--pp-border)] bg-white py-3.5 text-sm font-semibold text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]">Cancelar</button>
-          <button onClick={() => onSalvar(form)} disabled={!valido}
-            className="flex-[2] rounded-2xl bg-[#012E46] py-3.5 text-sm font-semibold text-white hover:bg-[#0B4561] transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
-            + Cadastrar cargo
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function CargoEditModal({ cargo, onSalvar, onFechar }) {
-  const [nome, setNome] = useState(cargo.nome || "");
-  const [descricao, setDescricao] = useState(cargo.descricao || "");
-  const inp = CAMPO_INPUT_CLS;
-  const lbl = CAMPO_LABEL_CLS;
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4" onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-[2rem] border border-[var(--pp-border)] bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-6 py-4">
-          <div className="flex items-center gap-2.5"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E8F0F3] text-[#012E46]">✎</span><div><h2 className="text-lg font-semibold text-[var(--pp-text)]">Editar cargo</h2><p className="text-[11px] text-[var(--pp-text-muted)]">Atualize o nome e a finalidade deste perfil.</p></div></div>
-          <button onClick={onFechar} className="rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.06)]">✕</button>
-        </div>
-        <div className="px-6 py-4 space-y-3">
-          <div><label className={lbl}>Nome do cargo *</label><input value={nome} onChange={(e) => setNome(e.target.value)} className={inp} autoFocus /></div>
-          <div><label className={lbl}>Descrição das responsabilidades</label><input value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Ex.: acesso ao financeiro e fechamento de contas" className={inp} /></div>
-        </div>
-        <div className="flex gap-3 border-t border-[var(--pp-border)] px-6 py-4">
-          <button onClick={onFechar} className="flex-1 rounded-xl border border-[#DDE4E8] bg-white py-3 text-sm font-semibold text-[#012E46] transition hover:bg-[#F7F9FA]">Cancelar</button>
-          <button onClick={() => nome.trim() && onSalvar({ nome: nome.trim(), descricao: descricao.trim() })} disabled={!nome.trim()} className="flex-[2] rounded-xl border border-[#012E46] bg-[#012E46] py-3 text-sm font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]">Salvar alterações</button>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 
 

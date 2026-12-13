@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Pencil, Plus, Search, Trash2 } from "lucide-
 import { PageHeader, EmptyState, FilterChip, PrimeModal } from "../../components/Prime";
 import { IconUsuarios } from "../../components/PrimeIcons";
 import UsuarioFormModal from "../../components/admin/usuarios/UsuarioFormModal";
+import ChaveSituacao from "../../components/admin/ChaveSituacao";
 import { rotuloAcesso, textoBuscaUsuario } from "../../lib/usuarioForm";
 
 const POR_PAGINA = 20;
@@ -13,19 +14,6 @@ const CARTAO = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow
 
 const iniciais = (nome) => String(nome || "").trim().split(/\s+/).filter(Boolean)
   .filter((_, i, todas) => i === 0 || i === todas.length - 1).map((p) => p[0].toUpperCase()).join("") || "?";
-
-function Chave({ usuario, onAlternar }) {
-  const ligada = !!usuario.active;
-  return (
-    <button type="button" role="switch" aria-checked={ligada} aria-label={`Usuário ${usuario.name} ativo`} onClick={onAlternar}
-      className="flex min-h-11 items-center gap-2 text-xs font-semibold text-[var(--pp-text-muted)]">
-      <span className={`relative h-6 w-10 shrink-0 rounded-full transition ${ligada ? "bg-[#012E46]" : "bg-[#D0D5DD]"}`}>
-        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${ligada ? "left-[18px]" : "left-0.5"}`} />
-      </span>
-      <span className="w-12 text-left">{ligada ? "Ativo" : "Inativo"}</span>
-    </button>
-  );
-}
 
 function Linha({ u, empresa, onAlternar, onEditar, onExcluir }) {
   const acessos = u.accessIds?.length || 0;
@@ -44,7 +32,7 @@ function Linha({ u, empresa, onAlternar, onEditar, onExcluir }) {
         </div>
       </div>
       <div className="flex shrink-0 items-center justify-end gap-2">
-        <div className="mr-auto sm:mr-2"><Chave usuario={u} onAlternar={onAlternar} /></div>
+        <div className="mr-auto sm:mr-2"><ChaveSituacao ligada={!!u.active} rotulo={`Usuário ${u.name} ativo`} onAlternar={onAlternar} /></div>
         <button type="button" aria-label={`Editar ${u.name}`} title="Editar" onClick={onEditar} className={`${BTN_ICONE} text-[#012E46] hover:border-[#012E46]`}>
           <Pencil size={16} aria-hidden="true" />
         </button>
