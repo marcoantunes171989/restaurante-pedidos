@@ -18600,7 +18600,7 @@ function LojaNfcePreValidacao({ lojaInfo, produtos = [], importadas = [], ctxFis
       setCupom(nota);
     } catch (e) {
       setErroEmissao(e?.code === "SEM_EMITENTE"
-        ? "Cadastre o emitente fiscal (Minha Empresa) antes de emitir."
+        ? "Cadastre o emitente fiscal (Fiscal › Dados da Empresa) antes de emitir."
         : (e?.message || "Falha ao emitir a NFC-e simulada."));
     } finally {
       setEmitindo(false);
@@ -18641,7 +18641,7 @@ function LojaNfcePreValidacao({ lojaInfo, produtos = [], importadas = [], ctxFis
           <div className="h-2 w-full overflow-hidden rounded-full bg-[#E5E7EB]"><div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: barraPct }} /></div>
         </div>
 
-        {!emitente && <p className="mt-3 rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.07)] px-3 py-2 text-[12px] font-semibold text-[var(--pp-laranja)]">Cadastro fiscal do emitente pendente — abra <b>Minha Empresa → Cadastro fiscal (NFC-e)</b>.</p>}
+        {!emitente && <p className="mt-3 rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.07)] px-3 py-2 text-[12px] font-semibold text-[var(--pp-laranja)]">Cadastro fiscal do emitente pendente — abra <b>Fiscal → Dados da Empresa</b>.</p>}
         {pv.pendenciasEmitente.length > 0 && (
           <div className="mt-3">
             <p className="text-[12px] font-bold text-[#111111]">Pendências do emitente</p>
@@ -20571,9 +20571,9 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
 
           {/* ══ ABA FISCAL ══ */}
           {aba === "fiscal" && (<>
-            {secao("🧾", "Imposto deste produto", "Escolha um parâmetro pronto da loja. Os parâmetros ficam em Configurações › Tributação.", <>
+            {secao("🧾", "Imposto deste produto", "Escolha um parâmetro pronto da loja. Os parâmetros ficam em Fiscal › Tributação.", <>
               {lojaFiscalRegras.length === 0
-                ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#8A5200]">A loja ainda não tem parâmetro fiscal. Crie em <b>Configurações › Tributação</b> (aba Biblioteca Fiscal Prime) ou deixe para depois: o produto pode ser vendido, mas não sai na nota.</p>
+                ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#8A5200]">A loja ainda não tem parâmetro fiscal. Crie em <b>Fiscal › Tributação</b> (aba Biblioteca Fiscal Prime) ou deixe para depois: o produto pode ser vendido, mas não sai na nota.</p>
                 : (<>
                     <div className="min-w-[220px]"><label className={PP_LBL}>Parâmetro fiscal</label>
                       <select value={lojaFiscalRegraId ?? ""} onChange={(e) => setLojaFiscalRegraId(e.target.value ? Number(e.target.value) : null)} className={PP_INP} data-testid="produto-parametro-fiscal">
@@ -20595,7 +20595,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
             {mais("Dados avançados (para o contador)", "NCM, vínculos, código de barras, unidade, origem e textos da nota.", <>
             {secao("🗂️", "NCM do produto", "Vincule um NCM cadastrado no módulo Fiscal. A regra de ICMS vem do NCM (Produto → NCM → ICMS) — altere a regra uma vez e reflete em todos os produtos do mesmo NCM.", <>
               {fiscalNcm.length === 0
-                ? <p className="rounded-xl border border-[rgba(243, 133, 37,0.3)] bg-[rgba(243, 133, 37,0.06)] px-3 py-2 text-xs font-semibold text-[#F38525]">Nenhum NCM cadastrado. Cadastre NCMs e regras de ICMS em <b>Configurações › Cadastros fiscais</b>.</p>
+                ? <p className="rounded-xl border border-[rgba(243, 133, 37,0.3)] bg-[rgba(243, 133, 37,0.06)] px-3 py-2 text-xs font-semibold text-[#F38525]">Nenhum NCM cadastrado. Cadastre NCMs e regras de ICMS em <b>Fiscal › Cadastros Fiscais</b>.</p>
                 : (<>
                     <div className="flex flex-wrap items-end gap-2">
                       <div className="min-w-[220px] flex-1"><label className={PP_LBL}>NCM vinculado</label>

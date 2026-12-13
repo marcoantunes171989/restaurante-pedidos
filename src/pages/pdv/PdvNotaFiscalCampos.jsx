@@ -66,7 +66,7 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
     onChange({ ...valor, ...Object.fromEntries(Object.entries(r.ender).filter(([, v]) => v)) });
   }
 
-  // Cadastro completo pelo CNPJ (Receita Federal via BrasilAPI, mesma fonte de Configurações › Dados
+  // Cadastro completo pelo CNPJ (Receita Federal via BrasilAPI, mesma fonte de Fiscal › Dados
   // da Empresa): preenche razão social e endereço do DESTINATÁRIO, para o operador não digitar tudo à mão.
   async function buscarCnpjDados() {
     setCnpjEstado({ buscando: true, erro: "", aviso: "" });
