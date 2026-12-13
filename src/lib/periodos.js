@@ -37,3 +37,8 @@ export function diasAte(valor, agora = new Date()) {
   const alvo = dataLocal(valor); alvo.setHours(0, 0, 0, 0);
   return Math.round((alvo - hoje) / 86400000);
 }
+
+/** Horário gravado no banco ("19:00:00") sem os segundos ("19:00"). Vazio continua vazio. */
+export function horaCurta(valor) {
+  return String(valor || "").slice(0, 5);
+}
