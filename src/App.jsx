@@ -9870,8 +9870,12 @@ function AdminView({ onAbrirTelaExterna = () => {}, fiscalVendaPdv = null, curre
     // WhatsApp da loja: atendimento (com contador de não lidas) e configurações, num grupo próprio.
     { grupo: "WhatsApp", itens: [
       { id: "whatsapp", icon: <MessageCircle className="h-4 w-4" />, label: "Atendimento", badge: naoLidasWhatsapp },
-      { id: "whatsapp-crm", icon: <Users className="h-4 w-4" />, label: "CRM", badge: foraDaMetaWhatsapp, badgeTipo: "espera" },
-      ...(isSuperAdmin ? [{ id: "whatsapp-captacao", icon: <Users className="h-4 w-4" />, label: "Captação ativa" }] : []),
+      // CRM e Captação ativa só existem no banco de homologação (migrations "Escopo-release: hml"):
+      // no domínio de produção não aparecem. Tirar esta condição quando as tabelas forem para o PROD.
+      ...(ehDominioProducao() ? [] : [
+        { id: "whatsapp-crm", icon: <Users className="h-4 w-4" />, label: "CRM", badge: foraDaMetaWhatsapp, badgeTipo: "espera" },
+        ...(isSuperAdmin ? [{ id: "whatsapp-captacao", icon: <Users className="h-4 w-4" />, label: "Captação ativa" }] : []),
+      ]),
       { id: "whatsapp-config", icon: <SlidersHorizontal className="h-4 w-4" />, label: "Configurações" },
     ]},
     { grupo: "Operação", itens: [
