@@ -1,8 +1,11 @@
 import FiltroPeriodo from "../../components/FiltroPeriodo.jsx";
-import ModalCentral from "../../components/ModalCentral.jsx";
 import { intervaloPeriodo } from "../../lib/relatorios/analiseVendas.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PageHeader, PrimeButton, EmptyState, FilterChip, FiltersPanel, FilterGroup } from "../../components/Prime";
+import { FileSpreadsheet, FileText, ShieldCheck } from "lucide-react";
+import { PageHeader, EmptyState, FilterChip, FiltersPanel, FilterGroup } from "../../components/Prime";
+import Confirmacao from "../../components/admin/acessos/Confirmacao.jsx";
+import DetalheSessao from "../../components/admin/acessos/DetalheSessao.jsx";
+import { ListaBloqueados, ListaEventos, ListaPermanencia, ListaSessoes } from "../../components/admin/acessos/ListasAcessos.jsx";
 import {
   listarSessoesAcesso,
   listarEventosAcesso,
@@ -22,20 +25,8 @@ import {
   ACCESS_SECURITY_TYPES,
   rotuloEventoAcesso,
 } from "../../lib/accessControl/constants.js";
-import {
-  classificarPresenca,
-  duracaoSessaoMs,
-  formatarDuracao,
-  formatarDataHora,
-  formatarHora,
-  formatarTempoRelativo,
-} from "../../lib/accessControl/sessionDuration.js";
-import {
-  formatarLocalizacao,
-  formatarMarcaModelo,
-  mascararIp,
-  rotuloDispositivo,
-} from "../../lib/accessControl/deviceInfo.js";
+import { formatarDuracao, formatarDataHora } from "../../lib/accessControl/sessionDuration.js";
+import { rotuloDispositivo } from "../../lib/accessControl/deviceInfo.js";
 import {
   exportarEventosExcel,
   exportarEventosPdf,
@@ -43,173 +34,16 @@ import {
   exportarSessoesPdf,
 } from "../../lib/accessControl/export.js";
 
+const BTN_SECUNDARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46] disabled:cursor-not-allowed disabled:opacity-40";
+const CARTAO = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5";
+const CAMPO = "mt-1 min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46]";
+const ROTULO = "text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
+
 const PAGE_SIZES = [10, 20, 30, 40, 50];
 
 function rangePeriodo(id, ini, fim) {
   const [desde, ate] = intervaloPeriodo(id, ini, fim);
   return { desde: desde.toISOString(), ate: ate.toISOString() };
-}
-
-function PresenceDot({ presence }) {
-  const map = {
-    online: "bg-[#5E8C31]",
-    inativo: "bg-[#F38525]",
-    offline: "bg-[#9CA3AF]",
-  };
-  const label = presence === "online" ? "Online" : presence === "inativo" ? "Inativo" : "Offline";
-  return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--pp-text)]">
-      <span className={`h-2 w-2 shrink-0 rounded-full ${map[presence] || map.offline}`} aria-hidden="true" />
-      {label}
-    </span>
-  );
-}
-
-function MetricCard({ titulo, valor, sub }) {
-  return (
-    <article className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">{titulo}</p>
-      <p className="mt-1 text-xl font-semibold tabular-nums text-[#012E46]">{valor}</p>
-      {sub ? <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">{sub}</p> : null}
-    </article>
-  );
-}
-
-function InfoGroup({ titulo, children }) {
-  return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.035)] p-3.5">
-      <h4 className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#012E46]">{titulo}</h4>
-      <dl className="space-y-2">{children}</dl>
-    </section>
-  );
-}
-
-function InfoRow({ label, value }) {
-  return (
-    <div className="grid grid-cols-[7.5rem_1fr] items-start gap-2 border-b border-[var(--pp-border)] pb-2 last:border-0 last:pb-0">
-      <dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{label}</dt>
-      <dd className="break-all text-sm font-semibold text-[var(--pp-text)]">{value ?? "—"}</dd>
-    </div>
-  );
-}
-
-function SessionDetailsDrawer({
-  sessao,
-  aberto,
-  onFechar,
-  eventos,
-  pageStays,
-  encerrando,
-  excluindo,
-  bloqueando,
-  onEncerrar,
-  onBloquear,
-  onExcluir,
-}) {
-  if (!aberto || !sessao) return null;
-  const presence = classificarPresenca(sessao);
-  const podeEncerrar = sessao.status === "active";
-  const podeBloquear = !!sessao.deviceId;
-  const busy = encerrando || excluindo || bloqueando;
-  return (
-    <ModalCentral ariaLabel="Detalhes da sessão" titulo={sessao.usuarioNome || "Usuário"} badges={<PresenceDot presence={presence} />} colunas={2} tamanho="xl" onFechar={onFechar}
-      rodape={
-        <div className="space-y-2">
-          {(podeEncerrar || !podeBloquear) && (
-            <p className="text-[12px] text-[var(--pp-text-muted)]">
-              {podeEncerrar ? "Encerrar derruba a sessão no aparelho na hora. " : ""}
-              {!podeBloquear && "Sem ID de aparelho nesta sessão — bloqueio indisponível (usuário precisa relogar após a migration 101)."}
-            </p>
-          )}
-          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-            <PrimeButton variante="ghost" className="!border-[#C81E4A]/30 !text-[#C81E4A]" disabled={busy} onClick={onExcluir}>
-              {excluindo ? "Excluindo…" : "Excluir registro"}
-            </PrimeButton>
-            {podeBloquear && (
-              <PrimeButton variante="danger" disabled={busy} onClick={onBloquear}>
-                {bloqueando ? "Bloqueando…" : "Bloquear este dispositivo"}
-              </PrimeButton>
-            )}
-            {podeEncerrar && (
-              <PrimeButton variante="danger" disabled={busy} onClick={onEncerrar}>
-                {encerrando ? "Encerrando…" : "Encerrar sessão remotamente"}
-              </PrimeButton>
-            )}
-          </div>
-        </div>
-      }>
-          <InfoGroup titulo="Identificação">
-            <InfoRow label="Perfil" value={sessao.usuarioPerfil} />
-            <InfoRow label="Estabelecimento" value={sessao.lojaNome} />
-            <InfoRow label="E-mail" value={sessao.usuarioEmail} />
-          </InfoGroup>
-
-          <InfoGroup titulo="Atividade da sessão">
-            <InfoRow label="Login" value={formatarDataHora(sessao.loginAt)} />
-            <InfoRow label="Tempo conectado" value={formatarDuracao(duracaoSessaoMs(sessao))} />
-            <InfoRow label="Última atividade" value={formatarTempoRelativo(sessao.lastActivityAt)} />
-            <InfoRow label="Saída" value={sessao.logoutAt ? formatarDataHora(sessao.logoutAt) : "—"} />
-          </InfoGroup>
-
-          <InfoGroup titulo="Dispositivo">
-            <InfoRow label="Tipo" value={sessao.deviceType} />
-            <InfoRow label="Marca / modelo" value={formatarMarcaModelo(sessao)} />
-            <InfoRow label="Sistema" value={sessao.os} />
-            <InfoRow label="Navegador" value={[sessao.browser, sessao.browserVersion].filter(Boolean).join(" ") || "—"} />
-            <InfoRow label="Aplicação" value={sessao.isPwa ? "PWA" : "Navegador"} />
-            <InfoRow label="ID aparelho" value={sessao.deviceId ? `${String(sessao.deviceId).slice(0, 18)}…` : "—"} />
-          </InfoGroup>
-
-          <InfoGroup titulo="Rede e localização">
-            <InfoRow label="IP" value={sessao.ipAddress || "—"} />
-            <InfoRow label="Cidade" value={sessao.city || "—"} />
-            <InfoRow label="Estado / UF" value={sessao.state || "—"} />
-            <InfoRow label="País" value={sessao.country || "—"} />
-            <InfoRow label="Localização" value={formatarLocalizacao(sessao)} />
-          </InfoGroup>
-
-          <InfoGroup titulo="Permanência por tela">
-            {pageStays.length === 0 ? (
-              <p className="text-sm text-[var(--pp-text-muted)]">Nenhuma permanência registrada nesta sessão.</p>
-            ) : (
-              <ul className="space-y-2">
-                {pageStays.map((ps) => (
-                  <li key={ps.id} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm font-semibold text-[var(--pp-text)]">{ps.screenLabel || ps.screenKey}</p>
-                      <p className="shrink-0 text-xs font-semibold tabular-nums text-[#012E46]">
-                        {formatarDuracao(ps.durationMs)}
-                      </p>
-                    </div>
-                    <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">
-                      {formatarHora(ps.startedAt)}
-                      {ps.endedAt ? ` → ${formatarHora(ps.endedAt)}` : " · em andamento"}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </InfoGroup>
-
-          <InfoGroup titulo="Eventos da sessão">
-            {eventos.length === 0 ? (
-              <p className="text-sm text-[var(--pp-text-muted)]">Nenhum evento registrado.</p>
-            ) : (
-              <ul className="space-y-2">
-                {eventos.map((ev) => (
-                  <li key={ev.id} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
-                    <p className="text-xs font-semibold text-[#012E46]">{formatarHora(ev.createdAt)}</p>
-                    <p className="text-sm font-semibold text-[var(--pp-text)]">
-                      {rotuloEventoAcesso(ev.eventType)}
-                      {ev.description ? ` — ${ev.description}` : ""}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </InfoGroup>
-    </ModalCentral>
-  );
 }
 
 /**
@@ -252,6 +86,7 @@ export default function ControleAcessosAdmin({
   const [encerrando, setEncerrando] = useState(false);
   const [excluindo, setExcluindo] = useState(false);
   const [bloqueando, setBloqueando] = useState(false);
+  const [pergunta, setPergunta] = useState(null); // confirmação aberta
   const [agora, setAgora] = useState(Date.now());
   const [contextoIniciadoEm, setContextoIniciadoEm] = useState(Date.now());
   const reloadTimerRef = useRef(null);
@@ -426,11 +261,6 @@ export default function ControleAcessosAdmin({
 
   async function handleEncerrarRemoto() {
     if (!detalhe?.id) return;
-    const nome = detalhe.usuarioNome || "este usuário";
-    if (typeof window !== "undefined"
-      && !window.confirm(`Encerrar remotamente a sessão de ${nome}? O acesso será derrubado imediatamente.`)) {
-      return;
-    }
     setEncerrando(true);
     try {
       await encerrarSessaoRemota(detalhe.id);
@@ -451,19 +281,11 @@ export default function ControleAcessosAdmin({
     }
   }
 
-  async function handleBloquearDispositivo() {
+  async function handleBloquearDispositivo(motivo) {
     if (!detalhe?.deviceId) {
       setErro("Esta sessão ainda não tem ID de aparelho. Peça um novo login após aplicar a migration 101.");
       return;
     }
-    const nome = detalhe.usuarioNome || "usuário";
-    const motivo = typeof window !== "undefined"
-      ? window.prompt(
-        `Bloquear o dispositivo de ${nome}?\nEle não conseguirá fazer login neste aparelho até ser desbloqueado.\n\nMotivo (opcional):`,
-        "Bloqueado pelo administrador",
-      )
-      : null;
-    if (motivo === null) return;
     setBloqueando(true);
     try {
       await bloquearDispositivoAcesso({
@@ -497,10 +319,6 @@ export default function ControleAcessosAdmin({
 
   async function handleDesbloquear(row) {
     if (!row?.id) return;
-    if (typeof window !== "undefined"
-      && !window.confirm("Desbloquear este dispositivo? O login voltará a ser permitido.")) {
-      return;
-    }
     setBloqueando(true);
     try {
       await desbloquearDispositivoAcesso(row.id);
@@ -515,11 +333,6 @@ export default function ControleAcessosAdmin({
 
   async function handleExcluirSessao(sessao, { fecharDrawer = false } = {}) {
     if (!sessao?.id) return;
-    const nome = sessao.usuarioNome || "este registro";
-    if (typeof window !== "undefined"
-      && !window.confirm(`Excluir permanentemente o registro de acesso de ${nome}? Esta ação não pode ser desfeita.`)) {
-      return;
-    }
     setExcluindo(true);
     try {
       await excluirSessaoAcesso(sessao.id);
@@ -544,10 +357,6 @@ export default function ControleAcessosAdmin({
 
   async function handleExcluirEvento(ev) {
     if (!ev?.id) return;
-    if (typeof window !== "undefined"
-      && !window.confirm("Excluir este evento de segurança?")) {
-      return;
-    }
     setExcluindo(true);
     try {
       await excluirEventoAcesso(ev.id);
@@ -571,6 +380,7 @@ export default function ControleAcessosAdmin({
         tipos: ACCESS_SECURITY_TYPES,
         desde: range.desde,
         ate: range.ate,
+        lojaId: lojaIdEfetiva,
         limit,
         offset: 0,
       });
@@ -634,7 +444,7 @@ export default function ControleAcessosAdmin({
           <style>@page{size:A4 landscape;margin:12mm}body{font-family:Segoe UI,Arial,sans-serif;color:#012E46}
           table{width:100%;border-collapse:collapse;font-size:11px}th{text-align:left;font-size:9px;color:#6B7280;border-bottom:2px solid #D1D5DB;padding:6px 8px}
           td{padding:7px 8px;border-bottom:1px solid #F3F4F6}</style></head><body>
-          <h1>Permanência de acesso — ${empresa}</h1>
+          <h1>Permanência de acesso — ${empresa.replace(/</g, "&lt;")}</h1>
           <p>Agrupado por ${agruparPermanencia} · ${dados.length} item(ns)</p>
           <table><thead><tr>${thead}</tr></thead><tbody>${rowsHtml}</tbody></table>
           <script>window.onload=function(){window.print();}</${"script"}></body></html>`;
@@ -654,14 +464,38 @@ export default function ControleAcessosAdmin({
     }
   }
 
-  const totalPaginas = Math.max(1, Math.ceil(total / pageSize));
-  const podeExportar = true;
-
-  const rotuloAgrupar = {
-    tela: "Tela",
-    dispositivo: "Dispositivo",
-    usuario: "Usuário",
+  const perguntarEncerrar = () => setPergunta({
+    titulo: "Encerrar sessão?", confirmar: "Encerrar sessão",
+    mensagem: `Encerrar remotamente a sessão de ${detalhe.usuarioNome || "este usuário"}? O acesso é derrubado na hora.`,
+    onConfirmar: handleEncerrarRemoto,
+  });
+  const perguntarBloquear = () => setPergunta({
+    titulo: "Bloquear aparelho?", confirmar: "Bloquear",
+    mensagem: `${detalhe.usuarioNome || "O usuário"} não conseguirá entrar neste aparelho até ser desbloqueado.`,
+    campo: { rotulo: "Motivo (opcional)", inicial: "Bloqueado pelo administrador" },
+    onConfirmar: handleBloquearDispositivo,
+  });
+  const perguntarDesbloquear = (row) => setPergunta({
+    titulo: "Desbloquear aparelho?", confirmar: "Desbloquear", perigo: false,
+    mensagem: "O login volta a ser permitido neste aparelho.",
+    onConfirmar: () => handleDesbloquear(row),
+  });
+  const perguntarExcluirSessao = (sessao, opcoes) => setPergunta({
+    titulo: "Excluir registro?", confirmar: "Excluir",
+    mensagem: `Excluir permanentemente o registro de acesso de ${sessao.usuarioNome || "este usuário"}? Essa ação não pode ser desfeita.`,
+    onConfirmar: () => handleExcluirSessao(sessao, opcoes),
+  });
+  const perguntarExcluirEvento = (ev) => setPergunta({
+    titulo: "Excluir evento?", confirmar: "Excluir", mensagem: "Excluir este evento de segurança? Essa ação não pode ser desfeita.",
+    onConfirmar: () => handleExcluirEvento(ev),
+  });
+  const fecharDetalhe = () => {
+    setDetalhe(null);
+    setEventosDetalhe([]);
+    setPageStaysDetalhe([]);
   };
+
+  const totalPaginas = Math.max(1, Math.ceil(total / pageSize));
 
   const abasVisao = [
     { id: "online", label: "Online" },
@@ -686,491 +520,149 @@ export default function ControleAcessosAdmin({
     ? String(lojaContexto)
     : (lojaInfo?.id != null ? String(lojaInfo.id) : "");
 
+  const indicadores = [
+    ["Online agora", metricas.online],
+    ["Sessões hoje", metricas.sessoesHoje],
+    ["Tempo médio", formatarDuracao(metricas.tempoMedioSeg, { emSegundos: true })],
+    ["Aparelhos", metricas.dispositivos],
+    ["Acessos negados", metricas.acessosNegados],
+  ];
+
   return (
-    <div className="mx-auto max-w-7xl space-y-5 px-1 pb-8">
+    <div className="mx-auto max-w-7xl space-y-3 px-1 pb-8">
       <PageHeader
-        icone={(
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5" aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 3l7 3v5c0 4.5-2.8 8.4-7 10-4.2-1.6-7-5.5-7-10V6l7-3z" />
-          </svg>
-        )}
+        icone={<ShieldCheck />}
         titulo="Controle de Acessos"
-        descricao={`Sessões, dispositivos e usuários de ${nomeEmpresaFoco} — atualização em tempo real.`}
+        descricao={`Sessões e aparelhos de ${nomeEmpresaFoco}, atualizados em tempo real.`}
+        acao={(
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={BTN_SECUNDARIO} onClick={handleExportExcel}><FileSpreadsheet size={15} aria-hidden="true" />Exportar Excel</button>
+            <button type="button" className={BTN_SECUNDARIO} onClick={handleExportPdf}><FileText size={15} aria-hidden="true" />Exportar PDF</button>
+          </div>
+        )}
       />
 
-      {isSuperAdmin ? (
-        <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]" aria-label="Contexto de acompanhamento">
-          <p className="text-sm font-semibold text-[#012E46]">
-            {lojaInfo ? `Empresa em foco: ${lojaInfo.nome}` : "Visão geral do Super Admin"}
-          </p>
-          <p className="mt-0.5 text-xs leading-5 text-[var(--pp-text-muted)]">
-            {lojaInfo
-              ? `A presença nesta empresa é contabilizada desde ${new Date(contextoIniciadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}. Ao trocar a empresa, este período será encerrado e um novo será iniciado.`
-              : "Nenhuma empresa está selecionada. A sessão geral é exibida sem vínculo empresarial; selecione uma empresa para iniciar a contagem específica a partir daquele momento."}
-          </p>
-        </section>
-      ) : null}
-
-      {/* Grupo: indicadores */}
-      <section aria-label="Indicadores">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Resumo operacional</p>
-          {aoVivo ? (
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#5E8C31]">
-              ● Ao vivo
-            </p>
-          ) : null}
+      <section className={CARTAO} aria-label="Indicadores" data-testid="acessos-indicadores">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+          {indicadores.map(([rotulo, valor]) => (
+            <div key={rotulo} className="min-w-0">
+              <p className={ROTULO}>{rotulo}</p>
+              <p className="mt-1 text-xl font-semibold tabular-nums text-[#012E46]">{valor}</p>
+            </div>
+          ))}
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          <MetricCard titulo="Online agora" valor={metricas.online} />
-          <MetricCard titulo="Sessões hoje" valor={metricas.sessoesHoje} />
-          <MetricCard titulo="Tempo médio" valor={formatarDuracao(metricas.tempoMedioSeg, { emSegundos: true })} />
-          <MetricCard titulo="Dispositivos" valor={metricas.dispositivos} />
-          <MetricCard titulo="Acessos negados" valor={metricas.acessosNegados} sub="no período" />
-        </div>
+        {(isSuperAdmin || aoVivo) && (
+          <p className="mt-3 border-t border-[var(--pp-border)] pt-3 text-xs text-[var(--pp-text-muted)]">
+            {aoVivo && <span className="mr-2 font-semibold text-[#3F6420]">● Ao vivo</span>}
+            {isSuperAdmin && (lojaInfo
+              ? `Sua presença em ${lojaInfo.nome} conta desde ${new Date(contextoIniciadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}; ao trocar de empresa, começa um período novo.`
+              : "Sem empresa em foco: sua sessão não fica vinculada a nenhuma empresa.")}
+          </p>
+        )}
       </section>
 
-      {alertasRecentes.length > 0 ? (
+      {alertasRecentes.length > 0 && (
         <section className="rounded-2xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] px-4 py-3" aria-label="Alertas">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-semibold text-[#012E46]">
-              Alertas recentes (24h) — {alertasRecentes.length}
-            </p>
-            <button
-              type="button"
-              onClick={() => setAba("seguranca")}
-              className="text-xs font-semibold text-[#012E46] underline-offset-2 hover:underline"
-            >
-              Ver na aba Segurança
-            </button>
+            <p className="text-sm font-semibold text-[#012E46]">Alertas nas últimas 24h: {alertasRecentes.length}</p>
+            <button type="button" onClick={() => setAba("seguranca")} className="min-h-11 text-xs font-semibold text-[#012E46] underline underline-offset-2">Ver em Segurança</button>
           </div>
-          <ul className="mt-2 space-y-1.5">
-            {alertasRecentes.slice(0, 4).map((ev) => (
-              <li key={ev.id} className="text-sm text-[var(--pp-text)]">
-                <span className="font-semibold text-[#C81E4A]">{rotuloEventoAcesso(ev.eventType)}</span>
-                {" · "}
-                {ev.usuarioNome || "Usuário"}
-                {" · "}
-                <span className="text-[var(--pp-text-muted)]">{formatarDataHora(ev.createdAt)}</span>
+          <ul className="space-y-1">
+            {alertasRecentes.slice(0, 3).map((ev) => (
+              <li key={ev.id} className="text-[13px] text-[var(--pp-text)]">
+                <span className="font-semibold text-[#C81E4A]">{rotuloEventoAcesso(ev.eventType)}</span> · {ev.usuarioNome || "Usuário"} · <span className="text-[var(--pp-text-muted)]">{formatarDataHora(ev.createdAt)}</span>
               </li>
             ))}
           </ul>
         </section>
-      ) : null}
-
-      {/* Grupo: visão + exportação */}
-      <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]" aria-label="Visão e exportação">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0 flex-1">
-            <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--pp-text)]">Visão</p>
-            <div className="flex flex-wrap items-center gap-2">
-              {abasVisao.map((t) => (
-                <FilterChip key={t.id} selected={aba === t.id} label={t.label} onClick={() => setAba(t.id)} />
-              ))}
-            </div>
-          </div>
-          {podeExportar ? (
-            <div className="shrink-0">
-              <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--pp-text)]">Relatório</p>
-              <div className="flex flex-wrap gap-2">
-                <PrimeButton variante="ghost" onClick={handleExportExcel}>
-                  Exportar Excel
-                </PrimeButton>
-                <PrimeButton variante="ghost" onClick={handleExportPdf}>
-                  Exportar PDF
-                </PrimeButton>
-              </div>
-            </div>
-          ) : null}
-        </div>
-      </section>
-
-      {/* Grupo: filtros alinhados */}
-      <section aria-label="Filtros">
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Filtros da análise</p>
-        {(mostraPeriodo || mostraFiltrosSessao || aba === "permanencia") ? (
-          <FiltersPanel className={mostraFiltrosSessao ? "lg:grid-cols-3" : "sm:grid-cols-1 lg:grid-cols-2"}>
-            {mostraPeriodo ? (
-              <div className="min-w-0">
-                <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Período</p>
-                <FiltroPeriodo valor={periodo} onMudar={setPeriodo} ini={periodoIni} fim={periodoFim} onIni={setPeriodoIni} onFim={setPeriodoFim} />
-              </div>
-            ) : null}
-
-            {mostraFiltrosSessao ? (
-              <FilterGroup
-                titulo="Status"
-                descricao="Presença da sessão"
-                opcoes={[
-                  { id: "todos", label: "Todos" },
-                  { id: "online", label: "Online" },
-                  { id: "inativo", label: "Inativo" },
-                  { id: "offline", label: "Offline" },
-                  { id: "closed", label: "Encerrada" },
-                ]}
-                valor={statusFiltro || "todos"}
-                onChange={(id) => setStatusFiltro(id === "todos" ? "" : id)}
-              />
-            ) : null}
-
-            {mostraFiltrosSessao ? (
-              <FilterGroup
-                titulo="Dispositivo"
-                descricao="Tipo de aparelho"
-                opcoes={[
-                  { id: "todos", label: "Todos" },
-                  { id: "Desktop", label: "Desktop" },
-                  { id: "Notebook", label: "Notebook" },
-                  { id: "Tablet", label: "Tablet" },
-                  { id: "Smartphone", label: "Smartphone" },
-                ]}
-                valor={deviceFiltro || "todos"}
-                onChange={(id) => setDeviceFiltro(id === "todos" ? "" : id)}
-              />
-            ) : null}
-
-            {aba === "permanencia" ? (
-              <FilterGroup
-                titulo="Agrupar permanência"
-                descricao="Como consolidar o tempo na tela"
-                opcoes={[
-                  { id: "tela", label: "Por tela" },
-                  { id: "dispositivo", label: "Por dispositivo" },
-                  { id: "usuario", label: "Por usuário" },
-                ]}
-                valor={agruparPermanencia}
-                onChange={setAgruparPermanencia}
-              />
-            ) : null}
-          </FiltersPanel>
-        ) : null}
-
-        <div className="mt-3 rounded-[14px] border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-          <p className="mb-3 text-[12px] font-semibold uppercase tracking-wide text-[var(--pp-text)]">
-            Busca e exibição
-          </p>
-          <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {mostraBusca ? (
-              <label className="block text-xs font-semibold text-[var(--pp-text-muted)] sm:col-span-2 lg:col-span-1">
-                Buscar usuário
-                <input
-                  value={busca}
-                  onChange={(e) => setBusca(e.target.value)}
-                  placeholder="Nome ou e-mail"
-                  className="mt-1 h-10 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46]"
-                />
-              </label>
-            ) : (
-              <div className="hidden lg:block" />
-            )}
-
-            {isSuperAdmin ? (
-              <label className="block text-xs font-semibold text-[var(--pp-text-muted)]">
-                Estabelecimento (empresa em foco)
-                <select
-                  value={valorEstabelecimento}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    if (typeof onLojaContextoChange === "function") {
-                      onLojaContextoChange(v ? Number(v) : null);
-                    }
-                  }}
-                  className="mt-1 h-10 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold text-[var(--pp-text)]"
-                >
-                  <option value="">Todas as empresas</option>
-                  {lojas.map((l) => (
-                    <option key={l.id} value={l.id}>{l.nome}</option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
-
-            <label className="block text-xs font-semibold text-[var(--pp-text-muted)]">
-              Linhas por página
-              <select
-                value={pageSize}
-                onChange={(e) => setPageSize(Number(e.target.value))}
-                className="mt-1 h-10 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold text-[var(--pp-text)]"
-              >
-                {PAGE_SIZES.map((n) => (
-                  <option key={n} value={n}>{n}</option>
-                ))}
-              </select>
-            </label>
-
-            <div className="flex items-end">
-              <PrimeButton variante="ghost" onClick={limparFiltros} className="w-full sm:w-auto">
-                Limpar filtros
-              </PrimeButton>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {erro ? (
-        <div className="rounded-2xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] px-4 py-3 text-sm font-semibold text-[#012E46]">
-          {erro}
-        </div>
-      ) : null}
-      {aviso ? (
-        <div className="rounded-2xl border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.08)] px-4 py-3 text-sm font-semibold text-[#012E46]">
-          {aviso}
-        </div>
-      ) : null}
-
-      {loading ? (
-        <div className="rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-10 text-center text-sm font-semibold text-[var(--pp-text-muted)]">
-          Carregando sessões…
-        </div>
-      ) : rows.length === 0 ? (
-        <EmptyState
-          titulo={`Nenhum acesso encontrado para ${nomeEmpresaFoco}.`}
-          dica={
-            aba === "online"
-              ? "Ninguém online nesta empresa agora. Veja a aba Histórico ou aguarde novos logins — a lista atualiza em tempo real."
-              : "Ajuste o período ou a busca, ou aguarde novos logins nesta empresa."
-          }
-        />
-      ) : aba === "bloqueados" ? (
-        <div className="overflow-x-auto rounded-2xl border border-[var(--pp-border)] bg-white">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-[rgba(1,46,70,0.035)] text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
-              <tr>
-                <th className="px-3 py-3">Quando</th>
-                <th className="px-3 py-3">Dispositivo</th>
-                <th className="px-3 py-3">Usuário</th>
-                <th className="px-3 py-3">Motivo</th>
-                <th className="px-3 py-3">Bloqueado por</th>
-                <th className="px-3 py-3">Ação</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((b) => (
-                <tr key={b.id} className="border-t border-[var(--pp-border)] hover:bg-[rgba(1,46,70,0.04)]">
-                  <td className="px-3 py-2.5 whitespace-nowrap font-semibold text-[var(--pp-text)]">{formatarDataHora(b.blockedAt)}</td>
-                  <td className="px-3 py-2.5 text-[var(--pp-text)]">
-                    <p className="font-semibold">{b.deviceLabel || [b.os, b.browser].filter(Boolean).join(" • ") || "Aparelho"}</p>
-                    <p className="font-mono text-[11px] text-[var(--pp-text-muted)]">{b.deviceId ? `${String(b.deviceId).slice(0, 22)}…` : "—"}</p>
-                  </td>
-                  <td className="px-3 py-2.5 text-[var(--pp-text)]">{b.usuarioNome || "—"}</td>
-                  <td className="px-3 py-2.5 text-[var(--pp-text-muted)]">{b.motivo || "—"}</td>
-                  <td className="px-3 py-2.5 text-[var(--pp-text-muted)]">{b.bloqueadoPorNome || "—"}</td>
-                  <td className="px-3 py-2.5">
-                    <button
-                      type="button"
-                      disabled={bloqueando}
-                      onClick={() => handleDesbloquear(b)}
-                      className="rounded-lg border border-[#012E46]/25 px-2.5 py-1 text-xs font-semibold text-[#012E46] hover:bg-[#012E46]/5"
-                    >
-                      Desbloquear
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : aba === "seguranca" ? (
-        <div className="overflow-x-auto rounded-2xl border border-[var(--pp-border)] bg-white">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-[rgba(1,46,70,0.035)] text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
-              <tr>
-                <th className="px-3 py-3">Quando</th>
-                <th className="px-3 py-3">Evento</th>
-                <th className="px-3 py-3">Usuário</th>
-                <th className="px-3 py-3">Descrição</th>
-                <th className="px-3 py-3">Ação</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((ev) => (
-                <tr key={ev.id} className="border-t border-[var(--pp-border)] hover:bg-[rgba(1,46,70,0.04)]">
-                  <td className="px-3 py-2.5 whitespace-nowrap font-semibold text-[var(--pp-text)]">{formatarDataHora(ev.createdAt)}</td>
-                  <td className="px-3 py-2.5 font-semibold text-[#C81E4A]">{rotuloEventoAcesso(ev.eventType)}</td>
-                  <td className="px-3 py-2.5 text-[var(--pp-text)]">{ev.usuarioNome || ev.metadata?.email || "—"}</td>
-                  <td className="px-3 py-2.5 text-[var(--pp-text-muted)]">{ev.description || "—"}</td>
-                  <td className="px-3 py-2.5">
-                    <button
-                      type="button"
-                      disabled={excluindo}
-                      onClick={() => handleExcluirEvento(ev)}
-                      className="rounded-lg border border-[rgba(200,30,74,0.25)] px-2.5 py-1 text-xs font-semibold text-[#C81E4A] hover:bg-[rgba(200,30,74,0.06)]"
-                    >
-                      Excluir
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : aba === "permanencia" ? (
-        <div className="overflow-x-auto rounded-2xl border border-[var(--pp-border)] bg-white">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-[rgba(1,46,70,0.035)] text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
-              <tr>
-                <th className="px-3 py-3">{rotuloAgrupar[agruparPermanencia]}</th>
-                <th className="px-3 py-3">Tempo total</th>
-                <th className="px-3 py-3">Visitas</th>
-                {agruparPermanencia !== "usuario" ? <th className="px-3 py-3">Usuários</th> : null}
-                <th className="px-3 py-3">Detalhe</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.chave} className="border-t border-[var(--pp-border)] hover:bg-[rgba(1,46,70,0.04)]">
-                  <td className="px-3 py-2.5 font-semibold text-[var(--pp-text)]">{r.rotulo || "—"}</td>
-                  <td className="px-3 py-2.5 font-semibold tabular-nums text-[#012E46]">{formatarDuracao(r.tempoMs)}</td>
-                  <td className="px-3 py-2.5 text-[var(--pp-text)]">{r.visitas}</td>
-                  {agruparPermanencia !== "usuario" ? (
-                    <td className="px-3 py-2.5 text-[var(--pp-text-muted)]">{r.usuarios}</td>
-                  ) : null}
-                  <td className="px-3 py-2.5 text-[var(--pp-text-muted)]">{r.detalhe || "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <>
-          <div className="hidden overflow-x-auto rounded-2xl border border-[var(--pp-border)] bg-white md:block">
-            <table className="min-w-full text-left text-sm">
-              <thead className="bg-[rgba(1,46,70,0.035)] text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
-                <tr>
-                  <th className="px-3 py-3">Status</th>
-                  <th className="px-3 py-3">Usuário</th>
-                  <th className="px-3 py-3">Perfil</th>
-                  <th className="px-3 py-3">Loja</th>
-                  <th className="px-3 py-3">{aba === "online" ? "Login" : "Data"}</th>
-                  {aba === "historico" ? <th className="px-3 py-3">Saída</th> : null}
-                  <th className="px-3 py-3">Tempo</th>
-                  {aba === "online" ? <th className="px-3 py-3">Última atividade</th> : null}
-                  <th className="px-3 py-3">Marca / modelo</th>
-                  <th className="px-3 py-3">Dispositivo</th>
-                  <th className="px-3 py-3">IP</th>
-                  <th className="px-3 py-3">Localização</th>
-                  <th className="px-3 py-3">Ação</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((s) => {
-                  const presence = classificarPresenca(s, agora);
-                  const soft = [s.os, s.browser].filter(Boolean).join(" • ");
-                  return (
-                    <tr key={s.id} className="border-t border-[var(--pp-border)] hover:bg-[rgba(1,46,70,0.04)]">
-                      <td className="px-3 py-2.5"><PresenceDot presence={presence} /></td>
-                      <td className="px-3 py-2.5 font-semibold text-[var(--pp-text)]">{s.usuarioNome}</td>
-                      <td className="px-3 py-2.5 text-[var(--pp-text-muted)]">{s.usuarioPerfil || "—"}</td>
-                      <td className="px-3 py-2.5 text-[var(--pp-text-muted)]">{s.lojaNome || "—"}</td>
-                      <td className="px-3 py-2.5 whitespace-nowrap text-[var(--pp-text)]">
-                        {aba === "online" ? formatarHora(s.loginAt) : formatarDataHora(s.loginAt)}
-                      </td>
-                      {aba === "historico" ? (
-                        <td className="px-3 py-2.5 whitespace-nowrap text-[var(--pp-text-muted)]">
-                          {s.logoutAt ? formatarHora(s.logoutAt) : "—"}
-                        </td>
-                      ) : null}
-                      <td className="px-3 py-2.5 font-semibold tabular-nums text-[#012E46]">
-                        {formatarDuracao(duracaoSessaoMs(s, agora))}
-                      </td>
-                      {aba === "online" ? (
-                        <td className="px-3 py-2.5 text-[var(--pp-text-muted)]">{formatarTempoRelativo(s.lastActivityAt, agora)}</td>
-                      ) : null}
-                      <td className="px-3 py-2.5">
-                        <p className="font-semibold text-[var(--pp-text)]">{formatarMarcaModelo(s)}</p>
-                        <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">{s.deviceType || "—"}</p>
-                      </td>
-                      <td className="px-3 py-2.5 text-[var(--pp-text-muted)]">
-                        {soft || rotuloDispositivo(s)}
-                        {s.isPwa ? <span className="ml-1 font-semibold text-[#012E46]">· PWA</span> : null}
-                      </td>
-                      <td className="px-3 py-2.5 font-mono text-xs text-[var(--pp-text-muted)]">{mascararIp(s.ipAddress)}</td>
-                      <td className="px-3 py-2.5 font-semibold text-[var(--pp-text)]">{formatarLocalizacao(s)}</td>
-                      <td className="px-3 py-2.5">
-                        <div className="flex flex-wrap gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => abrirDetalhe(s)}
-                            className="rounded-lg border border-[#012E46]/20 px-2.5 py-1 text-xs font-semibold text-[#012E46] hover:bg-[#012E46]/5"
-                          >
-                            Detalhes
-                          </button>
-                          <button
-                            type="button"
-                            disabled={excluindo}
-                            onClick={() => handleExcluirSessao(s)}
-                            className="rounded-lg border border-[rgba(200,30,74,0.25)] px-2.5 py-1 text-xs font-semibold text-[#C81E4A] hover:bg-[rgba(200,30,74,0.06)]"
-                          >
-                            Excluir
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="grid gap-3 md:hidden">
-            {rows.map((s) => {
-              const presence = classificarPresenca(s, agora);
-              return (
-                <article key={s.id} className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="font-semibold text-[var(--pp-text)]">{s.usuarioNome}</p>
-                      <p className="text-xs text-[var(--pp-text-muted)]">{s.usuarioPerfil} · {s.lojaNome || "—"}</p>
-                    </div>
-                    <PresenceDot presence={presence} />
-                  </div>
-                  <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                    <div><dt className="text-[var(--pp-text-muted)]">Login</dt><dd className="font-semibold">{formatarHora(s.loginAt)}</dd></div>
-                    <div><dt className="text-[var(--pp-text-muted)]">Tempo</dt><dd className="font-semibold">{formatarDuracao(duracaoSessaoMs(s, agora))}</dd></div>
-                    <div className="col-span-2"><dt className="text-[var(--pp-text-muted)]">Marca / modelo</dt><dd className="font-semibold">{formatarMarcaModelo(s)}</dd></div>
-                    <div className="col-span-2"><dt className="text-[var(--pp-text-muted)]">Dispositivo</dt><dd className="font-semibold">{rotuloDispositivo(s)}</dd></div>
-                    <div className="col-span-2"><dt className="text-[var(--pp-text-muted)]">IP</dt><dd className="font-semibold font-mono">{mascararIp(s.ipAddress)}</dd></div>
-                    <div className="col-span-2"><dt className="text-[var(--pp-text-muted)]">Localização</dt><dd className="font-semibold">{formatarLocalizacao(s)}</dd></div>
-                  </dl>
-                  <div className="mt-3 grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => abrirDetalhe(s)}
-                      className="rounded-xl border border-[#012E46]/20 py-2 text-xs font-semibold text-[#012E46]"
-                    >
-                      Ver detalhes
-                    </button>
-                    <button
-                      type="button"
-                      disabled={excluindo}
-                      onClick={() => handleExcluirSessao(s)}
-                      className="rounded-xl border border-[rgba(200,30,74,0.25)] py-2 text-xs font-semibold text-[#C81E4A]"
-                    >
-                      Excluir
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-        <p className="text-[var(--pp-text-muted)]">
-          {total} registro(s) · página {pagina + 1} de {totalPaginas} · {pageSize}/página
-        </p>
-        <div className="flex gap-2">
-          <PrimeButton variante="ghost" disabled={pagina <= 0} onClick={() => setPagina((p) => Math.max(0, p - 1))}>
-            Anterior
-          </PrimeButton>
-          <PrimeButton variante="ghost" disabled={pagina + 1 >= totalPaginas} onClick={() => setPagina((p) => p + 1)}>
-            Próxima
-          </PrimeButton>
+      <section className={CARTAO} aria-label="Acessos">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Visão">
+          {abasVisao.map((t) => <FilterChip key={t.id} size="sm" selected={aba === t.id} label={t.label} onClick={() => setAba(t.id)} />)}
         </div>
-      </div>
 
-      <SessionDetailsDrawer
+        {(mostraPeriodo || mostraFiltrosSessao || aba === "permanencia") && (
+          <FiltersPanel className={`mt-3 ${mostraFiltrosSessao ? "lg:grid-cols-3" : "sm:grid-cols-1 lg:grid-cols-2"}`}>
+            {mostraPeriodo && (
+              <div className="min-w-0">
+                <p className={`mb-1.5 ${ROTULO}`}>Período</p>
+                <FiltroPeriodo valor={periodo} onMudar={setPeriodo} ini={periodoIni} fim={periodoFim} onIni={setPeriodoIni} onFim={setPeriodoFim} />
+              </div>
+            )}
+            {mostraFiltrosSessao && (
+              <FilterGroup titulo="Status" valor={statusFiltro || "todos"} onChange={(id) => setStatusFiltro(id === "todos" ? "" : id)}
+                opcoes={[{ id: "todos", label: "Todos" }, { id: "online", label: "Online" }, { id: "inativo", label: "Inativo" }, { id: "offline", label: "Offline" }, { id: "closed", label: "Encerrada" }]} />
+            )}
+            {mostraFiltrosSessao && (
+              <FilterGroup titulo="Aparelho" valor={deviceFiltro || "todos"} onChange={(id) => setDeviceFiltro(id === "todos" ? "" : id)}
+                opcoes={[{ id: "todos", label: "Todos" }, { id: "Desktop", label: "Desktop" }, { id: "Notebook", label: "Notebook" }, { id: "Tablet", label: "Tablet" }, { id: "Smartphone", label: "Smartphone" }]} />
+            )}
+            {aba === "permanencia" && (
+              <FilterGroup titulo="Agrupar permanência" valor={agruparPermanencia} onChange={setAgruparPermanencia}
+                opcoes={[{ id: "tela", label: "Por tela" }, { id: "dispositivo", label: "Por aparelho" }, { id: "usuario", label: "Por usuário" }]} />
+            )}
+          </FiltersPanel>
+        )}
+
+        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+          {mostraBusca && (
+            <label className="block flex-1 text-xs font-semibold text-[var(--pp-text-muted)] sm:min-w-[14rem]">
+              Buscar usuário
+              <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome ou e-mail" className={CAMPO} />
+            </label>
+          )}
+          {isSuperAdmin && (
+            <label className="block text-xs font-semibold text-[var(--pp-text-muted)]">
+              Empresa em foco
+              <select name="empresa" value={valorEstabelecimento} className={CAMPO}
+                onChange={(e) => { if (typeof onLojaContextoChange === "function") onLojaContextoChange(e.target.value ? Number(e.target.value) : null); }}>
+                <option value="">Todas as empresas</option>
+                {lojas.map((l) => <option key={l.id} value={l.id}>{l.nome}</option>)}
+              </select>
+            </label>
+          )}
+          <label className="block text-xs font-semibold text-[var(--pp-text-muted)]">
+            Por página
+            <select name="por-pagina" value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))} className={CAMPO}>
+              {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+          <button type="button" className={BTN_SECUNDARIO} onClick={limparFiltros}>Limpar filtros</button>
+        </div>
+
+        {erro && <p role="alert" className="mt-3 rounded-xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] px-4 py-3 text-sm font-semibold text-[#012E46]">{erro}</p>}
+        {aviso && <p role="status" className="mt-3 rounded-xl border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.08)] px-4 py-3 text-sm font-semibold text-[#012E46]">{aviso}</p>}
+
+        <div className="mt-3">
+          {loading ? (
+            <p className="py-10 text-center text-sm text-[var(--pp-text-muted)]">Carregando…</p>
+          ) : rows.length === 0 ? (
+            <EmptyState
+              titulo={`Nenhum acesso encontrado para ${nomeEmpresaFoco}.`}
+              dica={aba === "online" ? "Ninguém online agora. Veja o Histórico ou aguarde: a lista atualiza sozinha." : "Ajuste o período ou a busca."}
+            />
+          ) : aba === "bloqueados" ? (
+            <ListaBloqueados rows={rows} ocupado={bloqueando} onDesbloquear={perguntarDesbloquear} />
+          ) : aba === "seguranca" ? (
+            <ListaEventos rows={rows} excluindo={excluindo} onExcluir={perguntarExcluirEvento} />
+          ) : aba === "permanencia" ? (
+            <ListaPermanencia rows={rows} porUsuario={agruparPermanencia === "usuario"} />
+          ) : (
+            <ListaSessoes rows={rows} historico={aba === "historico"} agora={agora} excluindo={excluindo} onDetalhe={abrirDetalhe} onExcluir={perguntarExcluirSessao} />
+          )}
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-[var(--pp-text-muted)]">{total} registro(s) · página {pagina + 1} de {totalPaginas}</p>
+          <div className="flex gap-2">
+            <button type="button" className={BTN_SECUNDARIO} disabled={pagina <= 0} onClick={() => setPagina((p) => Math.max(0, p - 1))}>Anterior</button>
+            <button type="button" className={BTN_SECUNDARIO} disabled={pagina + 1 >= totalPaginas} onClick={() => setPagina((p) => p + 1)}>Próxima</button>
+          </div>
+        </div>
+      </section>
+
+      <DetalheSessao
         aberto={!!detalhe}
         sessao={detalhe}
         eventos={eventosDetalhe}
@@ -1178,15 +670,12 @@ export default function ControleAcessosAdmin({
         encerrando={encerrando}
         excluindo={excluindo}
         bloqueando={bloqueando}
-        onEncerrar={handleEncerrarRemoto}
-        onBloquear={handleBloquearDispositivo}
-        onExcluir={() => handleExcluirSessao(detalhe, { fecharDrawer: true })}
-        onFechar={() => {
-          setDetalhe(null);
-          setEventosDetalhe([]);
-          setPageStaysDetalhe([]);
-        }}
+        onEncerrar={perguntarEncerrar}
+        onBloquear={perguntarBloquear}
+        onExcluir={() => perguntarExcluirSessao(detalhe, { fecharDrawer: true })}
+        onFechar={fecharDetalhe}
       />
+      {pergunta && <Confirmacao {...pergunta} onFechar={() => setPergunta(null)} />}
     </div>
   );
 }
