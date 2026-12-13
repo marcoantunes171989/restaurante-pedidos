@@ -2,7 +2,7 @@
 // Página do administrativo "Meu Plano": resumo, módulos, gestão da assinatura (administrador geral) e clientes.
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import MeuPlanoAdmin from "./MeuPlanoAdmin";
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -129,5 +129,45 @@ describe("MeuPlanoAdmin — Meu Plano (admin)", () => {
     expect(linhas()).toHaveLength(1);
     await clicar(botao("Limpar"));
     expect(linhas()).toHaveLength(2);
+  });
+});
+
+// Datas só com dia ("AAAA-MM-DD") valem pelo calendário local: o bug só aparece a oeste de UTC.
+describe("MeuPlanoAdmin — datas no fuso do Brasil", () => {
+  beforeAll(() => { vi.stubEnv("TZ", "America/Sao_Paulo"); });
+  afterAll(() => { vi.unstubAllEnvs(); });
+  afterEach(() => vi.useRealTimers());
+  // Só o relógio é falso: o React continua com os timers normais.
+  const relogio = (data) => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(data); };
+
+  it("no último dia do trial ainda não mostra como vencido", async () => {
+    relogio(new Date(2026, 11, 15, 12));
+    await montar({ isSuperAdmin: true, assinaturaAtual: { ...ASSINATURA, status: "trial", dataTrialFim: "2026-12-15" } });
+    expect($('[data-testid="gerenciar-assinatura"]').textContent).toContain("Faltam 0 dia(s)");
+  });
+
+  it("aceita vencimento amanhã e recusa hoje", async () => {
+    relogio(new Date(2026, 11, 15, 12));
+    const definir = vi.fn();
+    await montar({ isSuperAdmin: true, definirAssinatura: definir });
+    await digitar($('input[name="vencimento"]'), "2026-12-15");
+    await clicar(botao("Salvar assinatura"));
+    expect(definir).not.toHaveBeenCalled();
+    await digitar($('input[name="vencimento"]'), "2026-12-16");
+    await clicar(botao("Salvar assinatura"));
+    expect(definir.mock.calls[0][1]).toMatchObject({ dataFim: "2026-12-16" });
+  });
+
+  it("à noite, o fim do trial sugerido parte do dia local", async () => {
+    relogio(new Date(2026, 11, 15, 22));
+    await montar({ isSuperAdmin: true });
+    await digitar($('select[name="status"]'), "trial");
+    expect($('input[name="trial"]').value).toBe("2027-03-15");
+  });
+
+  it("conta a permanência a partir do dia de início gravado", async () => {
+    relogio(new Date(2027, 2, 1, 12));
+    await montar({ isSuperAdmin: true, assinaturas: [{ ...ASSINATURA, dataInicio: "2027-01-01" }] });
+    expect($('[data-testid="assinatura-linha"]').textContent).toContain("2 mês(es)");
   });
 });
