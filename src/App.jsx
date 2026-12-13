@@ -162,6 +162,7 @@ import MinhaEmpresaAdmin from "./pages/admin/MinhaEmpresaAdmin";
 import VersoesAdmin from "./pages/admin/VersoesAdmin";
 import UsuariosAdmin from "./pages/admin/UsuariosAdmin";
 import CargosAdmin from "./pages/admin/CargosAdmin";
+import PermissoesAdmin from "./pages/admin/PermissoesAdmin";
 import { tempoRelativo } from "./lib/tempoRelativo.js";
 import AlertasFiscais from "./components/fiscal/AlertasFiscais";
 import { useAlertasFiscais } from "./hooks/useAlertasFiscais";
@@ -10275,7 +10276,7 @@ function AdminView({ onAbrirTelaExterna = () => {}, fiscalVendaPdv = null, curre
           {ativo === "caixa"      && (precisaEmpresa ? avisoEmpresa : <CaixaSessaoAdmin caixaAberto={caixaAberto} caixas={caixasLoja} api={caixaApi} operadores={operadoresCaixa} operadoresApi={operadoresCaixaApi} supabase={supabase} />)}
           {ativo === "users"      && <UsuariosAdmin  users={filtraLoja(users)} userForm={userForm} setUserForm={setUserForm} addUser={addUser} toggleUserStatus={toggleUserStatus} editarUsuario={editarUsuario} removerUsuario={removerUsuario} lojaInfo={lojaInfo} lojas={lojas} isSuperAdmin={isSuperAdmin} cargos={cargos} currentUser={currentUser} />}
           {ativo === "cargos"     && <CargosAdmin    cargos={filtraLoja(cargos)} users={filtraLoja(users)} addCargo={addCargo} editarCargo={editarCargo} toggleCargo={toggleCargo} removerCargo={removerCargo} />}
-          {ativo === "access"     && <AccessAdmin    accesses={accesses} accessForm={accessForm} setAccessForm={setAccessForm} addAccess={addAccess} toggleAccessStatus={toggleAccessStatus} />}
+          {ativo === "access"     && <PermissoesAdmin accesses={accesses} accessForm={accessForm} setAccessForm={setAccessForm} addAccess={addAccess} toggleAccessStatus={toggleAccessStatus} />}
           {ativo === "link"       && <UserAccessAdmin users={filtraLoja(users)} accesses={accesses} toggleUserAccess={toggleUserAccess} definirAcessos={definirAcessos} definirAcoesUsuario={definirAcoesUsuario} lojaInfo={lojaInfo} lojas={lojas} isSuperAdmin={isSuperAdmin} />}
           {ativo === "categorias" && (precisaEmpresa ? avisoEmpresa : <CategoriaAdmin categoriasDb={categoriasDb} produtos={products} setores={setores} impressoras={impressoras} addCategoria={addCategoria} toggleCategoria={toggleCategoria} removerCategoria={removerCategoria} renomearCategoria={renomearCategoria} editarCategoriaCampos={editarCategoriaCampos} />)}
           {ativo === "mesas"      && (precisaEmpresa ? avisoEmpresa : <MesaAdmin mesas={mesas} mesasErro={mesasErro} addMesa={addMesa} editarMesa={editarMesa} toggleMesa={toggleMesa} removerMesa={removerMesa} orders={orders} />)}
@@ -22384,120 +22385,7 @@ function SeletorCategoria({ valorId, aoMudar, categorias }) {
 
 
 
-function AccessAdmin({ accesses, accessForm, setAccessForm, addAccess, toggleAccessStatus }) {
-  const [criando, setCriando] = useState(false);
-  const [busca, setBusca]     = useState("");
 
-  function abrirCadastro() {
-    setAccessForm({ id: "", label: "", desc: "", type: "Operacional" });
-    setCriando(true);
-  }
-  async function salvarNovo() {
-    const ok = await addAccess();
-    if (ok) setCriando(false);
-  }
-
-  const termo = busca.trim().toLowerCase();
-  const filtrados = termo ? accesses.filter((a) => `${a.label} ${a.id} ${a.type} ${a.desc}`.toLowerCase().includes(termo)) : accesses;
-
-  return (
-    <main className="space-y-5">
-      {/* ── Cabeçalho padronizado (PageHeader) ─────────────── */}
-      <PageHeader
-        icone={<IconPermissoes />}
-        titulo="Permissões"
-        descricao="Códigos de telas e módulos que controlam o menu exibido para cada usuário."
-        indicadores={[
-          { valor: accesses.length, rotulo: accesses.length === 1 ? "permissão" : "permissões" },
-          { valor: accesses.filter((a) => a.active).length, rotulo: "ativas", tom: "ok" },
-          { valor: accesses.filter((a) => !a.active).length, rotulo: "inativas" },
-        ]}
-        acao={<PrimeButton onClick={abrirCadastro}><span className="text-lg leading-none">+</span> Cadastrar permissão</PrimeButton>}
-      />
-
-      {/* Busca + lista */}
-      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-        <div className="relative mb-4">
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar permissão..."
-            className="w-full rounded-2xl border border-[var(--pp-border)] bg-white py-3 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
-        </div>
-        <div className="space-y-2">
-          {accesses.length === 0 && (
-            <div className="py-10 text-center">
-              <p className="text-sm text-[var(--pp-text-muted)]">Nenhuma permissão cadastrada.</p>
-              <button onClick={abrirCadastro} className="mt-3 rounded-xl border border-[#012E46]/25 bg-[rgba(1,46,70,0.08)] px-4 py-2 text-xs font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.14)]">+ Cadastrar permissão</button>
-            </div>
-          )}
-          {accesses.length > 0 && filtrados.length === 0 && <p className="py-6 text-center text-sm text-[var(--pp-text-muted)]">Nenhuma permissão encontrada.</p>}
-          {filtrados.map((a) => (
-            <div key={a.id} className="flex items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[rgba(1,46,70,0.08)] text-lg">🔐</span>
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold text-[var(--pp-text)] truncate">{a.label}</p>
-                <p className="text-xs text-[var(--pp-text-muted)] truncate">
-                  <span className="font-mono text-[#012E46]">{a.id}</span>{a.type ? ` • ${a.type}` : ""}
-                </p>
-                {a.desc && <p className="text-[11px] text-[var(--pp-text-muted)] truncate">{a.desc}</p>}
-              </div>
-              <button onClick={() => toggleAccessStatus(a.id)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${a.active ? "bg-[#5E8C31] text-white hover:bg-[#4C7227]" : "bg-[#C81E4A] text-white hover:bg-[#A8173D]"}`}>{a.active ? "Ativa" : "Inativa"}</button>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {criando && <PermissaoCadastroModal accessForm={accessForm} setAccessForm={setAccessForm} onSalvar={salvarNovo} onFechar={() => setCriando(false)} />}
-    </main>
-  );
-}
-
-// Modal de cadastro de permissão de acesso (mesmo padrão dos demais)
-function PermissaoCadastroModal({ accessForm, setAccessForm, onSalvar, onFechar }) {
-  const inp = CAMPO_INPUT_CLS;
-  const lbl = CAMPO_LABEL_CLS;
-  const valido = (accessForm.id || "").trim() && (accessForm.label || "").trim();
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-6 py-4">
-          <div className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[rgba(1,46,70,0.08)] text-lg">🔐</span>
-            <h2 className="text-lg font-semibold text-[var(--pp-text)]">Nova permissão</h2>
-          </div>
-          <button onClick={onFechar} className="rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.04)]">✕</button>
-        </div>
-        <div className="px-6 py-5 space-y-3">
-          <div>
-            <label className={lbl}>Código do acesso *</label>
-            <input autoFocus value={accessForm.id} onChange={(e) => setAccessForm({ ...accessForm, id: e.target.value })} placeholder="Ex.: relatorios" className={`${inp} font-mono`} />
-            <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">Sem espaços/acentos — usado internamente para montar o menu.</p>
-          </div>
-          <div>
-            <label className={lbl}>Nome do acesso *</label>
-            <input value={accessForm.label} onChange={(e) => setAccessForm({ ...accessForm, label: e.target.value })} placeholder="Ex.: Relatórios" className={inp} />
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className={lbl}>Tipo / grupo</label>
-              <input value={accessForm.type} onChange={(e) => setAccessForm({ ...accessForm, type: e.target.value })} placeholder="Ex.: Operacional" className={inp} />
-            </div>
-            <div>
-              <label className={lbl}>Descrição</label>
-              <input value={accessForm.desc} onChange={(e) => setAccessForm({ ...accessForm, desc: e.target.value })} placeholder="Breve descrição" className={inp} />
-            </div>
-          </div>
-        </div>
-        <div className="shrink-0 border-t border-[var(--pp-border)] px-6 py-4 flex gap-3">
-          <button onClick={onFechar} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-3.5 text-sm font-semibold text-[var(--pp-text)] hover:bg-[rgba(1,46,70,0.04)]">Cancelar</button>
-          <button onClick={onSalvar} disabled={!valido}
-            className="flex-[2] rounded-xl bg-[#012E46] py-3.5 text-sm font-semibold text-white hover:bg-[#0B4561] transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
-            + Cadastrar permissão
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function UserAccessAdmin({ users, accesses, toggleUserAccess, definirAcessos, definirAcoesUsuario = async()=>{}, lojaInfo = null, lojas = [], isSuperAdmin = false }) {
   const [busca, setBusca]     = useState("");
