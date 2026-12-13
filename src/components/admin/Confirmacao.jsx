@@ -3,7 +3,8 @@ import ModalCentral from "../ModalCentral.jsx";
 
 const BTN = "inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-[13px] font-semibold transition disabled:opacity-50";
 
-// Pergunta antes de uma ação que não se desfaz. Com `campo`, pede também um texto (ex.: motivo do bloqueio).
+// Pergunta antes de uma ação que não se desfaz. Com `campo`, pede também um texto (ex.: motivo do bloqueio);
+// `campo.obrigatorio` só libera o botão depois de preenchido.
 // Usa a janela central: aberta por cima do detalhe, só ela responde ao Esc.
 export default function Confirmacao({ titulo, mensagem, confirmar, perigo = true, campo = null, onConfirmar, onFechar }) {
   const [texto, setTexto] = useState(campo?.inicial || "");
@@ -12,7 +13,7 @@ export default function Confirmacao({ titulo, mensagem, confirmar, perigo = true
       rodape={(
         <div className="flex justify-end gap-2">
           <button type="button" className={`${BTN} border border-[var(--pp-border)] bg-white text-[#012E46]`} onClick={onFechar}>Cancelar</button>
-          <button type="button" data-testid="acesso-confirmar" className={`${BTN} text-white ${perigo ? "bg-[#C81E4A] hover:bg-[#A8183E]" : "bg-[#012E46] hover:bg-[#0B4561]"}`}
+          <button type="button" data-testid="acesso-confirmar" disabled={!!campo?.obrigatorio && !texto.trim()} className={`${BTN} text-white ${perigo ? "bg-[#C81E4A] hover:bg-[#A8183E]" : "bg-[#012E46] hover:bg-[#0B4561]"}`}
             onClick={() => { onFechar(); onConfirmar(texto.trim()); }}>{confirmar}</button>
         </div>
       )}>

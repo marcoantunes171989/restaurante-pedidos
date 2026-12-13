@@ -24,7 +24,7 @@ import {
   atualizarClientePedido, transferirMesaPedido, solicitarContaMesa, marcarPagoPedido,
   fetchFormasPagamento, inserirFormaPagamento, atualizarFormaPagamento, escutarFormasPagamento,
   fetchCategorias, inserirCategoria, atualizarCategoria, excluirCategoria, escutarCategorias,
-  fetchLojas, atualizarLoja, salvarFuncionamentoLoja, escutarLojas, cadastrarEmpresa, registrarLicencaHistorico, fetchLicencaHistorico,
+  fetchLojas, atualizarLoja, salvarFuncionamentoLoja, escutarLojas, cadastrarEmpresa, registrarLicencaHistorico,
   fetchComandas, inserirComandas, escutarComandas, excluirComanda, renomearComanda, toggleComandaAtivo,
   fetchCargos, inserirCargo, atualizarCargo, excluirCargo, escutarCargos,
   fetchMesas, inserirMesa, atualizarMesa, excluirMesa,
@@ -165,6 +165,7 @@ import PermissoesAdmin from "./pages/admin/PermissoesAdmin";
 import UsuarioAcessoAdmin from "./pages/admin/UsuarioAcessoAdmin";
 import AuditoriaAdmin from "./pages/admin/AuditoriaAdmin";
 import EmpresasAdmin from "./pages/admin/EmpresasAdmin";
+import LicencasAdmin from "./pages/admin/LicencasAdmin";
 import CentralFiscalAdmin from "./pages/admin/CentralFiscalAdmin";
 import FiscalModalShell from "./components/admin/fiscal/FiscalModalShell";
 import { formatarDataBR } from "./lib/formatarDataBR.js";
@@ -220,7 +221,7 @@ import { sessaoEntreAbas } from "./lib/sessaoEntreAbas.js";
 import preguicoso from "./components/preguicoso.jsx";
 import FallbackPainel from "./components/FallbackPainel.jsx";
 import SeletorDiasSemana from "./components/common/SeletorDiasSemana.jsx";
-import { Bike, CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, History, Unlock, Smartphone, Globe, PanelLeftClose } from "lucide-react";
+import { Bike, CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, Smartphone, Globe, PanelLeftClose } from "lucide-react";
 
 export const fallbackImage = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80";
 
@@ -10287,7 +10288,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
           {ativo === "cupons"     && (precisaEmpresa ? avisoEmpresa : <CuponsAdmin cupons={cupons} cuponsErro={cuponsErro} addCupom={addCupom} editarCupom={editarCupom} toggleCupom={toggleCupom} removerCupom={removerCupom} />)}
           {ativo === "central-fiscal" && <CentralFiscalAdmin dados={centralFiscal} api={centralFiscalApi} regras={fiscalRegras} versoes={fiscalRegraVersoes} regrasApi={regrasFiscalApi} templates={fiscalTemplates} templateRegras={fiscalTemplateRegras} templatesApi={templatesFiscalApi} ehSuper={isSuperAdmin} />}
           {ativo === "lojas"      && <EmpresasAdmin lojas={lojas} toggleLoja={toggleLoja} editarLoja={editarLoja} lojaInfo={lojaInfo} criarEmpresa={criarEmpresa} emitenteFiscalApi={emitenteFiscalApi} />}
-          {ativo === "licencas"   && <LicencaAdmin lojas={lojas} usuarios={users} setLicencaEmpresa={setLicencaEmpresa} setValidadeLicenca={setValidadeLicenca} />}
+          {ativo === "licencas"   && <LicencasAdmin lojas={lojas} usuarios={users} setLicencaEmpresa={setLicencaEmpresa} setValidadeLicenca={setValidadeLicenca} />}
           {ativo === "versoes"    && <VersoesAdmin lojas={lojas} lojaFiltro={isSuperAdmin ? null : (lojaInfo?.id ?? null)} />}
           {ativo === "atualizar-producao" && (
             !isSuperAdmin || ehDominioProducao()
@@ -14393,203 +14394,8 @@ function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedidos = []
 //  Admin — Minha empresa (usuário comum: somente a própria empresa)
 // ════════════════════════════════════════════════════════════
 // ════════════════════════════════════════════════════════════
-//  Admin — Licenças de uso por empresa (somente administrador geral)
-// ════════════════════════════════════════════════════════════
-const SELO_LICENCA = {
-  ok: "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]",
-  alerta: "border-[#F38525]/40 bg-[#F38525]/10 text-[var(--pp-laranja)]",
-  erro: "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]",
-  neutro: "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]",
-};
-function SeloLicenca({ tipo = "neutro", children }) {
-  return <span className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold ${SELO_LICENCA[tipo]}`}>{children}</span>;
-}
-const ACAO_HISTORICO_LABEL = { suspensa: "Suspensa", liberada: "Liberada", renovada: "Validade alterada" };
-const ACAO_HISTORICO_TOM = { suspensa: "erro", liberada: "ok", renovada: "neutro" };
-
-function LicencaAdmin({ lojas = [], usuarios = [], setLicencaEmpresa, setValidadeLicenca = async()=>{} }) {
-  const [busca, setBusca]       = useState("");
-  const [confirmar, setConfirmar] = useState(null); // { loja, bloquear, motivo }
-  const [processando, setProcessando] = useState(false);
-  const [historicoAberto, setHistoricoAberto] = useState(null); // loja.id
-  const [historico, setHistorico] = useState({ status: "idle", itens: [] });
-
-  const empresas = lojas.filter((l) => !l.matriz); // todas as empresas (matriz tb pode aparecer; mantém simples)
-  const termo = busca.trim().toLowerCase();
-  const filtradas = termo
-    ? empresas.filter((l) => `${l.nome} ${l.prefixo}`.toLowerCase().includes(termo))
-    : empresas;
-
-  const qtdUsuarios = (id) => usuarios.filter((u) => u.lojaId === id && !u.superAdmin).length;
-  const suspensas = empresas.filter((l) => l.licencaBloqueada === true).length;
-  const liberadas = empresas.length - suspensas;
-
-  async function alternarHistorico(loja) {
-    if (historicoAberto === loja.id) { setHistoricoAberto(null); return; }
-    setHistoricoAberto(loja.id);
-    setHistorico({ status: "carregando", itens: [] });
-    try {
-      const itens = await fetchLicencaHistorico(loja.id);
-      setHistorico({ status: "ok", itens });
-    } catch {
-      setHistorico({ status: "erro", itens: [] });
-    }
-  }
-
-  async function confirmarAcao() {
-    setProcessando(true);
-    try {
-      await setLicencaEmpresa(confirmar.loja.id, confirmar.bloquear, confirmar.motivo || "");
-      setConfirmar(null);
-    } finally {
-      setProcessando(false);
-    }
-  }
-
-  const motivoValido = !confirmar?.bloquear || (confirmar?.motivo || "").trim().length > 0;
-
-  return (
-    <main className="space-y-5">
-      {/* ── Cabeçalho padronizado (PageHeader) ─────────────── */}
-      <PageHeader
-        icone={<IconLicencas />}
-        titulo="Licenças de Uso"
-        descricao="Gerencie validade, liberação e suspensão de acesso por empresa, preservando usuários e histórico."
-        indicadores={[
-          { valor: empresas.length, rotulo: empresas.length === 1 ? "empresa" : "empresas" },
-          { valor: liberadas, rotulo: "liberadas", tom: "ok" },
-          { valor: suspensas, rotulo: "suspensas", tom: "erro" },
-        ]}
-      />
-      <p className="rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] px-4 py-3 text-xs text-[var(--pp-text-body)]">
-        <b className="text-[var(--pp-text)]">Como funciona:</b> suspender bloqueia novos acessos da empresa sem apagar cadastros ou histórico. O administrador geral permanece com acesso para manutenção.
-      </p>
-
-      {/* Busca + lista */}
-      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
-        <div className="relative mb-4">
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar empresa..."
-            className="w-full min-h-11 rounded-xl border border-[var(--pp-border)] bg-white py-3 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40" />
-        </div>
-
-        {filtradas.length === 0 && (
-          <EmptyState icone={<IconLicencas />} titulo="Nenhuma empresa encontrada." dica="Tente buscar por outro nome ou prefixo." />
-        )}
-
-        <div className="space-y-2">
-          {filtradas.map((l) => {
-            const bloqueada = l.licencaBloqueada === true;
-            const dias = l.licencaValidade && !bloqueada
-              ? Math.ceil((new Date(`${l.licencaValidade}T23:59:59`).getTime() - Date.now()) / 86400000)
-              : null;
-            return (
-              <div key={l.id}
-                className={`rounded-2xl border p-3.5 transition ${bloqueada ? "border-[#C81E4A]/25 bg-[#C81E4A]/[0.04]" : "border-[var(--pp-border)] bg-white"}`}>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${bloqueada ? "bg-[#C81E4A]/10 text-[#C81E4A]" : "bg-[#012E46]/[0.08] text-[#012E46]"}`}>
-                      {bloqueada ? <LockKeyhole className="h-[18px] w-[18px]" /> : <Unlock className="h-[18px] w-[18px]" />}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{l.nome}</p>
-                      <p className="truncate text-xs text-[var(--pp-text-muted)]">
-                        <span className="font-mono">{l.prefixo}</span> · {qtdUsuarios(l.id)} usuário(s)
-                        {l.licencaValidade && <> · válida até {new Date(`${l.licencaValidade}T00:00:00`).toLocaleDateString("pt-BR")}</>}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
-                    {/* Validade da licença — grava no banco e registra no histórico (migration 031) */}
-                    <input type="date" value={l.licencaValidade || ""} onChange={(e) => setValidadeLicenca(l.id, e.target.value)}
-                      title="Validade da licença"
-                      className="min-h-11 shrink-0 rounded-xl border border-[var(--pp-border)] bg-white px-2.5 py-1.5 text-xs text-[var(--pp-text)] outline-none focus:border-[#012E46]/40" />
-                    {dias != null && dias < 0 && <SeloLicenca tipo="erro">Vencida</SeloLicenca>}
-                    {dias != null && dias >= 0 && dias <= 7 && <SeloLicenca tipo="alerta">Vence em {dias} dia{dias === 1 ? "" : "s"}</SeloLicenca>}
-                    <SeloLicenca tipo={bloqueada ? "erro" : "ok"}>{bloqueada ? "Suspensa" : "Liberada"}</SeloLicenca>
-                    <PrimeButton variante={bloqueada ? "blue" : "danger"} className="min-h-11"
-                      onClick={() => setConfirmar({ loja: l, bloquear: !bloqueada, motivo: "" })}>
-                      {bloqueada ? <Unlock className="h-4 w-4" /> : <LockKeyhole className="h-4 w-4" />}
-                      {bloqueada ? "Liberar" : "Suspender"}
-                    </PrimeButton>
-                    <button type="button" onClick={() => alternarHistorico(l)} title="Ver histórico"
-                      className={`flex min-h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition ${historicoAberto === l.id ? "border-[#012E46]/30 bg-[#012E46]/[0.06] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.04)]"}`}>
-                      <History className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-                {historicoAberto === l.id && (
-                  <div className="mt-3 border-t border-[var(--pp-border)] pt-3">
-                    {historico.status === "carregando" && <p className="text-xs text-[var(--pp-text-muted)]">Carregando histórico…</p>}
-                    {historico.status === "erro" && <p className="text-xs text-[#C81E4A]">Não foi possível carregar o histórico agora.</p>}
-                    {historico.status === "ok" && historico.itens.length === 0 && (
-                      <p className="text-xs text-[var(--pp-text-muted)]">Nenhum registro de licença ainda.</p>
-                    )}
-                    {historico.status === "ok" && historico.itens.length > 0 && (
-                      <ul className="space-y-2">
-                        {historico.itens.map((h) => (
-                          <li key={h.id} className="flex flex-wrap items-center gap-2 text-xs text-[var(--pp-text-body)]">
-                            <SeloLicenca tipo={ACAO_HISTORICO_TOM[h.acao] || "neutro"}>{ACAO_HISTORICO_LABEL[h.acao] || h.acao}</SeloLicenca>
-                            {h.motivo && <span>{h.motivo}</span>}
-                            <span className="text-[var(--pp-text-muted)]">· {h.usuarioEmail || "—"} · {dataHora(h.criadoEm)}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Confirmação */}
-      {confirmar && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#012E46]/60 p-4 backdrop-blur-sm" onClick={processando ? undefined : () => setConfirmar(null)}>
-          <div role="alertdialog" aria-modal="true" aria-label={confirmar.bloquear ? "Suspender licença?" : "Liberar licença?"}
-            onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-2xl border border-[var(--pp-border)] bg-white p-5 shadow-2xl">
-            <h2 className="text-base font-semibold text-[var(--pp-text)]">
-              {confirmar.bloquear ? "Suspender licença?" : "Liberar licença?"}
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-[var(--pp-text-body)]">
-              {confirmar.bloquear
-                ? <>A empresa <b className="text-[var(--pp-text)]">{confirmar.loja.nome}</b> terá o acesso <b className="text-[#C81E4A]">bloqueado</b>. {qtdUsuarios(confirmar.loja.id)} usuário(s) não conseguirão logar.</>
-                : <>A empresa <b className="text-[var(--pp-text)]">{confirmar.loja.nome}</b> terá o acesso <b className="text-[#5E8C31]">liberado</b>. Os usuários poderão logar normalmente.</>}
-            </p>
-            {/* Motivo da suspensão — vai para o histórico de licenças (migration 031) */}
-            {confirmar.bloquear && (
-              <div className="mt-3">
-                <textarea value={confirmar.motivo || ""} rows={2}
-                  onChange={(e) => setConfirmar((c) => ({ ...c, motivo: e.target.value }))}
-                  placeholder="Motivo da suspensão (ex.: inadimplência, solicitação do cliente)…"
-                  className="w-full resize-none rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text)] outline-none placeholder:text-[var(--pp-text-muted)] focus:border-[#C81E4A]/50" />
-                <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">Obrigatório — vai para o histórico da empresa.</p>
-              </div>
-            )}
-            <div className="mt-5 flex gap-3">
-              <PrimeButton variante="ghost" onClick={() => setConfirmar(null)} disabled={processando} className="flex-1 justify-center">Cancelar</PrimeButton>
-              <PrimeButton variante={confirmar.bloquear ? "danger" : "blue"} onClick={confirmarAcao} disabled={processando || !motivoValido} className="flex-1 justify-center">
-                {processando ? "Aguarde…" : confirmar.bloquear ? "Suspender" : "Liberar"}
-              </PrimeButton>
-            </div>
-          </div>
-        </div>
-      )}
-    </main>
-  );
-}
-
-
-// ════════════════════════════════════════════════════════════
 //  Controle de versões / dispositivos (painel admin)
 // ════════════════════════════════════════════════════════════
-function dataHora(iso) {
-  if (!iso) return "—";
-  try { return new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }); }
-  catch { return "—"; }
-}
-
 // Modal obrigatório de identificação do aparelho na instalação do APK:
 // informa o CNPJ/CPF → valida no cadastro de empresas → mostra a empresa → e
 // pede uma referência do tablet (ex.: Mesa 1).
