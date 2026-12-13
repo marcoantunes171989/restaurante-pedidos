@@ -161,6 +161,7 @@ import CaixaSessaoAdmin from "./pages/admin/CaixaSessaoAdmin";
 import PagamentoAdmin from "./pages/admin/PagamentoAdmin";
 import ConfiguracoesAdmin from "./pages/admin/ConfiguracoesAdmin";
 import MeuPlanoAdmin from "./pages/admin/MeuPlanoAdmin";
+import MinhaEmpresaAdmin from "./pages/admin/MinhaEmpresaAdmin";
 import AlertasFiscais from "./components/fiscal/AlertasFiscais";
 import { useAlertasFiscais } from "./hooks/useAlertasFiscais";
 import { emitirNotaDaVenda } from "./lib/fiscal/emissaoPdv";
@@ -717,10 +718,6 @@ if (typeof window !== "undefined") runSelfTests();
 // Conversor de status para salvar no banco
 // STATUS_APP_PARA_DB importado de ./lib/supabase
 
-
-function Card({ children, className = "" }) {
-  return <section className={`rounded-[2rem] border border-white/10 bg-white/[0.06] p-5 shadow-2xl backdrop-blur-xl ${className}`}>{children}</section>;
-}
 
 function Metric({ label, value }) {
   return (
@@ -10318,7 +10315,7 @@ function AdminView({ onAbrirTelaExterna = () => {}, fiscalVendaPdv = null, curre
           {ativo === "entregadores" && (precisaEmpresa ? avisoEmpresa : <EntregadoresAdmin lojaInfo={lojaInfo} orders={orders} usuarios={filtraLoja(users)} definirAcessos={definirAcessos} />)}
           {ativo === "cardapioext" && (precisaEmpresa ? avisoEmpresa : <CardapioExternoAdmin lojaInfo={lojaInfo} editarLoja={editarLoja} emitenteFiscalApi={emitenteFiscalApi} salvarConfigExterno={salvarConfigExterno} mesas={mesas} />)}
           {ativo === "minhaempresa" && (
-            <MinhaEmpresa
+            <MinhaEmpresaAdmin
               lojaInfo={lojaInfo}
               usuarios={usersLoja ?? users}
               produtos={products}
@@ -14585,24 +14582,6 @@ function LicencaAdmin({ lojas = [], usuarios = [], setLicencaEmpresa, setValidad
   );
 }
 
-// Componentes estáveis (top-level) — evitam remontagem da árvore ao paginar
-// (manter o scroll da tela ao trocar de página no card de produtos).
-function EmpresaSecao({ titulo, children }) {
-  return (
-    <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-      <h4 className="mb-4 text-base font-semibold text-[var(--pp-text)]">{titulo}</h4>
-      {children}
-    </div>
-  );
-}
-function EmpresaMetrica({ label, valor, cor = "text-[var(--pp-text)]" }) {
-  return (
-    <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-      <p className="text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{label}</p>
-      <p className={`mt-1 text-xl font-semibold ${cor}`}>{valor}</p>
-    </div>
-  );
-}
 
 // ════════════════════════════════════════════════════════════
 //  Controle de versões / dispositivos (painel admin)
@@ -15948,246 +15927,6 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
   );
 }
 
-function MinhaEmpresa({ lojaInfo, usuarios = [], produtos = [], formasPagamento = [], categoriasDb = [], comandas = [], orders = [], emitenteFiscalApi = null }) {
-  const [fiscalAberto, setFiscalAberto] = useState(false);
-  if (!lojaInfo) {
-    return (
-      <main className="mx-auto max-w-xl">
-        <Card>
-          <h3 className="text-xl font-black text-white">Minha empresa</h3>
-          <p className="mt-2 text-sm text-slate-400">Seu usuário ainda não está vinculado a nenhuma empresa. Solicite ao administrador geral.</p>
-        </Card>
-      </main>
-    );
-  }
-
-  // Métricas
-  const pedidosPagos    = orders.filter((o) => o.paymentStatus === "paid" && o.status !== "cancelled");
-  const faturamentoTotal = pedidosPagos.reduce((s, o) => s + totalComTaxa(o), 0);
-  const produtosAtivos  = produtos.filter((p) => p.active !== false);
-  const usuariosAtivos  = usuarios.filter((u) => u.active !== false);
-  const formasAtivas    = formasPagamento.filter((f) => f.active !== false);
-  const catAtivas       = categoriasDb.filter((c) => c.active !== false);
-  const comandasAtivas  = comandas.filter((c) => c.ativo !== false);
-
-  // Paginação dos produtos — 10 por página
-  const PROD_POR_PAGINA = 10;
-  const [paginaProd, setPaginaProd] = useState(1);
-  const totalPagProd = Math.max(1, Math.ceil(produtos.length / PROD_POR_PAGINA));
-  const pagProd = Math.min(paginaProd, totalPagProd);
-  const produtosVisiveis = produtos.slice((pagProd - 1) * PROD_POR_PAGINA, pagProd * PROD_POR_PAGINA);
-
-  const Secao = EmpresaSecao;
-  const Metrica = EmpresaMetrica;
-
-  return (
-    <main className="w-full space-y-6">
-      {/* ── Cabeçalho da empresa ──────────────────────────────── */}
-      <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-6 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-        <div className="flex items-center gap-4">
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-3xl bg-[rgba(1,46,70,0.07)] text-3xl">🏪</span>
-          <div className="min-w-0 flex-1">
-            <h3 className="text-2xl font-semibold text-[var(--pp-text)] truncate">{lojaInfo.nome}</h3>
-            <div className="mt-1 flex flex-wrap items-center gap-2">
-              <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${lojaInfo.active !== false ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>
-                {lojaInfo.active !== false ? "✅ Ativa" : "⏸ Inativa"}
-              </span>
-              <span className="rounded-full border border-[var(--pp-border)] bg-white px-2.5 py-0.5 font-mono text-xs font-semibold text-[#012E46]">
-                {lojaInfo.prefixo}
-              </span>
-              <span className="text-xs text-[var(--pp-text-muted)]">ID #{lojaInfo.id}</span>
-            </div>
-          </div>
-          {emitenteFiscalApi && (
-            <button onClick={() => setFiscalAberto(true)}
-              className="shrink-0 rounded-xl border border-[rgba(1,46,70,0.3)] bg-[rgba(1,46,70,0.08)] px-4 py-2.5 text-xs font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.14)]">🧾 Cadastro fiscal da empresa</button>
-          )}
-        </div>
-      </div>
-
-      {fiscalAberto && emitenteFiscalApi && (
-        <LojaCadastroModal
-          mode="edit"
-          loja={lojaInfo}
-          emitenteApi={emitenteFiscalApi}
-          operacaoEditavel={false}
-          onSalvarOperacional={(id, d) => emitenteFiscalApi.salvarIdentidade(id, { nome: d.nome, documento: d.documento })}
-          onFechar={() => setFiscalAberto(false)}
-        />
-      )}
-
-      {/* ── Visão geral (métricas) ────────────────────────────── */}
-      <Secao titulo="📊 Visão geral">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Metrica label="Faturamento total" valor={formatCurrency(faturamentoTotal)} cor="text-[#5E8C31]" />
-          <Metrica label="Pedidos pagos" valor={pedidosPagos.length} />
-          <Metrica label="Produtos ativos" valor={`${produtosAtivos.length} / ${produtos.length}`} />
-          <Metrica label="Usuários ativos" valor={`${usuariosAtivos.length} / ${usuarios.length}`} />
-        </div>
-      </Secao>
-
-      {/* ── Dados cadastrais ──────────────────────────────────── */}
-      <Secao titulo="🏢 Dados cadastrais da empresa">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Nome da empresa</p>
-            <p className="font-semibold text-[var(--pp-text)]">{lojaInfo.nome}</p>
-          </div>
-          <div>
-            <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Prefixo das comandas</p>
-            <p className="font-mono font-semibold text-[#012E46]">{lojaInfo.prefixo}</p>
-          </div>
-          <div>
-            <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Identificador do sistema</p>
-            <p className="font-mono text-sm font-semibold text-[var(--pp-text-body)]">#{lojaInfo.id}</p>
-          </div>
-          <div>
-            <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Status</p>
-            <p className={`font-semibold ${lojaInfo.active !== false ? "text-[#3F6420]" : "text-[var(--pp-text-muted)]"}`}>
-              {lojaInfo.active !== false ? "Ativa" : "Inativa"}
-            </p>
-          </div>
-          {lojaInfo.nomeResponsavel && (
-            <div>
-              <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Responsável</p>
-              <p className="font-semibold text-[var(--pp-text)]">{lojaInfo.nomeResponsavel}</p>
-            </div>
-          )}
-          {lojaInfo.email && (
-            <div>
-              <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">E-mail</p>
-              <p className="font-semibold text-[var(--pp-text)]">{lojaInfo.email}</p>
-            </div>
-          )}
-          {lojaInfo.segmento && (
-            <div>
-              <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Segmento</p>
-              <p className="font-semibold text-[var(--pp-text)]">{lojaInfo.segmento}</p>
-            </div>
-          )}
-        </div>
-      </Secao>
-
-      {/* ── Usuários ──────────────────────────────────────────── */}
-      <Secao titulo={`👥 Usuários (${usuarios.length})`}>
-        {usuarios.length === 0
-          ? <p className="text-sm text-[var(--pp-text-muted)]">Nenhum usuário cadastrado.</p>
-          : (
-          <div className="space-y-2">
-            {usuarios.map((u) => (
-              <div key={u.id} className="flex items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[rgba(1,46,70,0.07)] text-base">👤</span>
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-[var(--pp-text)] truncate">{u.name}</p>
-                  <p className="text-xs text-[var(--pp-text-muted)] truncate">{rotuloAcesso(u)}{u.role ? ` · ${u.role}` : ""}</p>
-                </div>
-                <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${u.active !== false ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>
-                  {u.active !== false ? "Ativo" : "Inativo"}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-      </Secao>
-
-      {/* ── Produtos (paginado, 10 por página) ────────────────── */}
-      <Secao titulo={`🛒 Produtos (${produtos.length})`}>
-        {produtos.length === 0
-          ? <p className="text-sm text-[var(--pp-text-muted)]">Nenhum produto cadastrado.</p>
-          : (
-          <>
-            <div className="space-y-2">
-              {produtosVisiveis.map((p) => (
-                <div key={p.id} className="flex items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-                  {p.imageUrl && (
-                    <img src={p.imageUrl} alt={p.name}
-                      className="h-10 w-10 shrink-0 rounded-xl object-cover"
-                      onError={(e) => { e.target.style.display = "none"; }} />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-[var(--pp-text)] truncate">{p.name}</p>
-                    <p className="text-xs text-[var(--pp-text-muted)]">{p.category} · {formatCurrency(p.price)}</p>
-                  </div>
-                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${p.active !== false ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>
-                    {p.active !== false ? "Ativo" : "Inativo"}
-                  </span>
-                </div>
-              ))}
-            </div>
-            <Paginacao
-              pagina={pagProd} totalPaginas={totalPagProd} total={produtos.length}
-              porPagina={PROD_POR_PAGINA} onMudar={setPaginaProd} rotulo="produto(s)"
-            />
-          </>
-        )}
-      </Secao>
-
-      {/* ── Categorias + Formas de Pagamento + Comandas (empilhados) ─── */}
-      <div className="space-y-6">
-        {/* Categorias */}
-        <Secao titulo={`🏷️ Categorias (${catAtivas.length} ativas)`}>
-          {categoriasDb.length === 0
-            ? <p className="text-sm text-[var(--pp-text-muted)]">Nenhuma categoria.</p>
-            : (
-            <div className="space-y-1.5">
-              {categoriasDb.map((c) => (
-                <div key={c.id} className="flex items-center justify-between rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
-                  <p className="text-sm font-semibold text-[var(--pp-text)] truncate">{c.nome}</p>
-                  <span className={`ml-2 shrink-0 text-[10px] font-semibold ${c.active !== false ? "text-[#5E8C31]" : "text-[var(--pp-text-muted)]"}`}>
-                    {c.active !== false ? "●" : "○"}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </Secao>
-
-        {/* Formas de pagamento */}
-        <Secao titulo={`💳 Pagamentos (${formasAtivas.length} ativos)`}>
-          {formasPagamento.length === 0
-            ? <p className="text-sm text-[var(--pp-text-muted)]">Nenhuma forma cadastrada.</p>
-            : (
-            <div className="space-y-1.5">
-              {formasPagamento.map((f) => (
-                <div key={f.id} className="flex items-center justify-between rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-[var(--pp-text)] truncate">{f.nome}</p>
-                    <p className="text-[11px] text-[var(--pp-text-muted)]">{f.tipo}{f.permiteTroco ? " · troco" : ""}</p>
-                  </div>
-                  <span className={`ml-2 shrink-0 text-[10px] font-semibold ${f.active !== false ? "text-[#5E8C31]" : "text-[var(--pp-text-muted)]"}`}>
-                    {f.active !== false ? "●" : "○"}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </Secao>
-
-        {/* Comandas */}
-        <Secao titulo={`🎫 Comandas (${comandasAtivas.length} ativas)`}>
-          {comandas.length === 0
-            ? <p className="text-sm text-[var(--pp-text-muted)]">Nenhuma comanda gerada.</p>
-            : (
-            <div className="space-y-1.5 max-h-64 overflow-y-auto">
-              {comandas.map((c) => (
-                <div key={c.codigo} className="flex items-center justify-between rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
-                  <p className={`font-mono text-xs font-semibold ${c.ativo === false ? "text-[var(--pp-text-muted)] line-through" : "text-[var(--pp-text)]"}`}>{c.codigo}</p>
-                  <span className={`ml-2 shrink-0 text-[10px] font-semibold ${c.ativo !== false ? "text-[#5E8C31]" : "text-[var(--pp-text-muted)]"}`}>
-                    {c.ativo !== false ? "●" : "○"}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </Secao>
-      </div>
-
-      <p className="rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-xs text-[var(--pp-text-muted)]">
-        ℹ️ Visualização completa do cadastro desta empresa. O cadastro e a manutenção de empresas são feitos pelo administrador geral.
-      </p>
-    </main>
-  );
-}
 
 // ════════════════════════════════════════════════════════════
 //  Admin — Lojas (multi-empresa) — somente super admin
