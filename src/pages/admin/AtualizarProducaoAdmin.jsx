@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  CalendarClock, CheckCircle2, ChevronDown, ChevronUp, Circle, Clock, Copy, Download,
-  ExternalLink, Loader2, LockKeyhole, LockKeyholeOpen, RefreshCw, Rocket, ServerCog,
+  ArrowRight, CalendarClock, CheckCircle2, ChevronDown, ChevronUp, Circle, Clock, Copy, Download,
+  ExternalLink, Info, Loader2, LockKeyhole, LockKeyholeOpen, RefreshCw, Rocket, ServerCog,
   Users, X, XCircle,
 } from "lucide-react";
-import { PageHeader, PrimeButton } from "../../components/Prime";
+import { PageHeader, FilterChip } from "../../components/Prime";
 import { supabase } from "../../lib/supabase.js";
 import {
   agendamentoMinimoValido,
@@ -22,6 +22,7 @@ import {
   podePublicar,
   promover,
   STATUS_FINAIS,
+  textoBloqueio,
   textoErro,
 } from "../../lib/atualizarProducao";
 import {
@@ -38,9 +39,8 @@ import { MANUTENCAO_MENSAGEM_PADRAO, textoPrevisaoRetorno } from "../../lib/sist
 
 // ════════════════════════════════════════════════════════════
 //  Atualizar Produção (/admin/atualizar-producao) — só super admin.
-//  Tela única: compara HML×PROD, acompanha deploy, lista scripts de banco
-//  pendentes, agenda ou publica agora, e bloqueia o acesso de operação se
-//  precisar. Só libera o botão de publicar quando a versão está pronta,
+//  Publicar fica no topo, junto das conferências; novidades, scripts de banco,
+//  ambientes, bloqueio de acesso e histórico ficam em abas. Só libera o botão de publicar quando a versão está pronta,
 //  ninguém está usando a produção e os scripts de banco têm rollback — o
 //  servidor repete as mesmas checagens antes de disparar.
 // ════════════════════════════════════════════════════════════
@@ -71,6 +71,11 @@ function CopiarSha({ sha }) {
     </button>
   );
 }
+
+const BTN = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 text-[13px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-40";
+const BTN_PRIMARIO = `${BTN} border-[#012E46] bg-[#012E46] text-white hover:border-[#0B4561] hover:bg-[#0B4561]`;
+const BTN_SECUNDARIO = `${BTN} border-[var(--pp-border)] bg-white text-[#012E46] hover:border-[#012E46]`;
+const BTN_PERIGO = `${BTN} border-[rgba(200,30,74,0.3)] bg-white text-[#C81E4A] hover:border-[#C81E4A]`;
 
 function Cartao({ titulo, icone = null, children, acao = null }) {
   return (
@@ -117,10 +122,10 @@ function ConfirmDialog({ aberto, titulo, children, confirmarLabel = "Confirmar",
         <h3 className="text-base font-semibold text-[var(--pp-text)]">{titulo}</h3>
         <div className="mt-2 space-y-2 text-sm leading-6 text-[var(--pp-text-body)]">{children}</div>
         <div className="mt-5 flex gap-3">
-          <PrimeButton variante="ghost" onClick={onCancelar} disabled={processando} className="flex-1 justify-center">{cancelarLabel}</PrimeButton>
-          <PrimeButton variante={perigo ? "danger" : "blue"} onClick={onConfirmar} disabled={processando} className="flex-1 justify-center">
+          <button type="button" onClick={onCancelar} disabled={processando} className={`${BTN_SECUNDARIO} flex-1`}>{cancelarLabel}</button>
+          <button type="button" data-testid="release-confirmar" onClick={onConfirmar} disabled={processando} className={`${perigo ? BTN_PERIGO : BTN_PRIMARIO} flex-1`}>
             {processando ? "Aguarde…" : confirmarLabel}
-          </PrimeButton>
+          </button>
         </div>
       </div>
     </div>
@@ -250,9 +255,9 @@ function ResumoAmbientesSecao() {
   return (
     <Cartao titulo="Ambientes" icone={<ServerCog className="h-4 w-4" />}
       acao={(
-        <PrimeButton variante="ghost" onClick={() => carregar()}>
+        <button type="button" className={BTN_SECUNDARIO} onClick={() => carregar()}>
           <RefreshCw className="h-4 w-4" /> Atualizar
-        </PrimeButton>
+        </button>
       )}>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <AmbienteCard ambiente="homologacao" envData={envHml} healthData={estado.health?.homologacao} />
@@ -294,7 +299,6 @@ function BloqueioAcessoSecao() {
   const [aviso, setAviso] = useState(null);
   const [mensagem, setMensagem] = useState("");
   const [minutos, setMinutos] = useState(15);
-  const [aberto, setAberto] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
 
   const carregar = useCallback(async () => {
@@ -309,11 +313,10 @@ function BloqueioAcessoSecao() {
   }, []);
 
   useEffect(() => {
-    if (!aberto) return;
     const primeira = setTimeout(carregar, 0);
     const iv = setInterval(carregar, CONTROLE_ATUALIZACAO_INTERVALO_MS);
     return () => { clearTimeout(primeira); clearInterval(iv); };
-  }, [aberto, carregar]);
+  }, [carregar]);
 
   const emManutencao = status?.emManutencao === true;
   const temOnline = online.length > 0;
@@ -347,16 +350,10 @@ function BloqueioAcessoSecao() {
   }
 
   return (
-    <Cartao titulo="Bloqueio de acesso (operação/HML)" icone={<LockKeyhole className="h-4 w-4" />}
-      acao={(
-        <button type="button" onClick={() => setAberto((v) => !v)} className="inline-flex items-center gap-1 text-sm font-semibold text-[#012E46]">
-          {aberto ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />} {aberto ? "Ocultar" : "Mostrar"}
-        </button>
-      )}>
+    <Cartao titulo="Bloqueio de acesso (operação/HML)" icone={<LockKeyhole className="h-4 w-4" />}>
       <p className="text-sm text-[var(--pp-text-muted)]">
         Bloqueio independente da publicação — trava o acesso dos usuários operacionais (não é a checagem de PROD abaixo).
       </p>
-      {aberto && (
         <div className="mt-3 space-y-3">
           {erro && <Caixa tipo="erro">{erro}</Caixa>}
           {aviso && <Caixa tipo={aviso.tipo}>{aviso.texto}</Caixa>}
@@ -370,9 +367,9 @@ function BloqueioAcessoSecao() {
               </span>
             )}
             {emManutencao && (
-              <PrimeButton variante="ghost" onClick={onDesbloquear} disabled={ocupado}>
+              <button type="button" className={BTN_SECUNDARIO} onClick={onDesbloquear} disabled={ocupado}>
                 <LockKeyholeOpen className="h-4 w-4" /> Desbloquear
-              </PrimeButton>
+              </button>
             )}
           </div>
           <p className="flex items-center gap-1 text-sm text-[var(--pp-text-body)]">
@@ -396,12 +393,11 @@ function BloqueioAcessoSecao() {
             </div>
           )}
           {!emManutencao && (
-            <PrimeButton onClick={() => setConfirmando(true)} disabled={!podeBloquear}>
+            <button type="button" className={BTN_PRIMARIO} onClick={() => setConfirmando(true)} disabled={!podeBloquear}>
               <LockKeyhole className="h-4 w-4" /> {ocupado ? "Bloqueando…" : "Bloquear acesso"}
-            </PrimeButton>
+            </button>
           )}
         </div>
-      )}
       <ConfirmDialog aberto={confirmando} titulo="Bloquear acesso dos usuários?" processando={ocupado}
         onConfirmar={confirmarBloqueio} onCancelar={() => setConfirmando(false)}>
         <p>Por até <b className="text-[var(--pp-text)]">{minutos} minutos</b>, só o administrador geral continua entrando. O cardápio do cliente não é bloqueado.</p>
@@ -456,7 +452,6 @@ const HISTORICO_POR_PAGINA = 10;
 
 function HistoricoReleasesSecao() {
   const [itens, setItens] = useState(null);
-  const [aberto, setAberto] = useState(false);
   const [pagina, setPagina] = useState(1);
 
   const carregar = useCallback(async () => {
@@ -465,10 +460,9 @@ function HistoricoReleasesSecao() {
   }, []);
 
   useEffect(() => {
-    if (!aberto || itens !== null) return;
     const t0 = setTimeout(carregar, 0);
     return () => clearTimeout(t0);
-  }, [aberto, itens, carregar]);
+  }, [carregar]);
 
   const total = itens?.length || 0;
   const totalPaginas = Math.max(1, Math.ceil(total / HISTORICO_POR_PAGINA));
@@ -476,13 +470,8 @@ function HistoricoReleasesSecao() {
   const visiveis = (itens || []).slice((paginaAtual - 1) * HISTORICO_POR_PAGINA, paginaAtual * HISTORICO_POR_PAGINA);
 
   return (
-    <Cartao titulo="Histórico de releases" icone={<RefreshCw className="h-4 w-4" />}
-      acao={(
-        <button type="button" onClick={() => setAberto((v) => !v)} className="inline-flex items-center gap-1 text-sm font-semibold text-[#012E46]">
-          {aberto ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />} {aberto ? "Ocultar" : "Mostrar"}
-        </button>
-      )}>
-      {aberto && (
+    <Cartao titulo="Histórico de releases" icone={<RefreshCw className="h-4 w-4" />}>
+      {
         itens === null ? <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p>
         : itens.length === 0 ? <p className="text-sm text-[var(--pp-text-muted)]">Nenhuma publicação registrada ainda.</p>
         : (
@@ -510,14 +499,33 @@ function HistoricoReleasesSecao() {
             )}
           </>
         )
-      )}
+      }
     </Cartao>
+  );
+}
+
+// Uma linha das conferências antes de publicar.
+const CONFERENCIA = {
+  ok: [CheckCircle2, "text-[#5E8C31]"],
+  erro: [XCircle, "text-[#C81E4A]"],
+  info: [Info, "text-[#012E46]"],
+  andando: [Loader2, "animate-spin text-[#F38525]"],
+};
+function Conferencia({ estado, children }) {
+  const [Icone, cor] = CONFERENCIA[estado];
+  return (
+    <li className="flex items-start gap-2 text-sm text-[var(--pp-text-body)]" data-estado={estado}>
+      <Icone className={`mt-0.5 h-4 w-4 shrink-0 ${cor}`} aria-hidden="true" />
+      <span className="min-w-0">{children}</span>
+    </li>
   );
 }
 
 export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
   const [preflight, setPreflight] = useState(null);
-  const [erro, setErro] = useState(null);
+  const [erroConferencia, setErroConferencia] = useState(null);
+  const [erro, setErro] = useState(null); // recusa ou falha de uma ação sua: fica até fechar ou tentar de novo
+  const [aba, setAba] = useState("novidades");
   const [carregando, setCarregando] = useState(true);
   const [baixando, setBaixando] = useState(null);
   const [enviando, setEnviando] = useState(false);
@@ -538,9 +546,9 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
     const { httpStatus, body } = await buscarPreflight();
     if (httpStatus === 200 && body?.ok) {
       setPreflight(body);
-      setErro(null);
+      setErroConferencia(null);
     } else {
-      setErro(textoErro(body, httpStatus));
+      setErroConferencia(textoErro(body, httpStatus));
     }
     setCarregando(false);
   }, []);
@@ -568,13 +576,14 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
 
   const agendada = release?.status === "SCHEDULED" ? release : null;
   const emAndamento = release && !STATUS_FINAIS.has(release.status);
-  const { pode, motivos } = podePublicar({ preflight });
+  const { pode } = podePublicar({ preflight });
   const migrations = preflight?.migrations || [];
   const prod = preflight?.prodCheck;
   const aheadCount = preflight?.compare?.ahead ?? null;
 
   async function baixar(file) {
     setBaixando(file);
+    setErro(null);
     const { httpStatus, body } = await buscarScriptMigration(file, preflight?.targetSha);
     setBaixando(null);
     if (httpStatus !== 200 || !body?.ok) { setErro(textoErro(body, httpStatus)); return; }
@@ -602,12 +611,8 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
         // Motivo real vindo do banco/checagem — sem ele ninguém sabe o que corrigir.
         if (body?.detail) msg += ` Motivo: ${String(body.detail).slice(0, 300)}`;
         if (body?.rollbackOk === false) msg += " ATENÇÃO: não foi possível reverter tudo no PROD — confira manualmente no SQL Editor.";
-        // Atualiza o preflight ANTES de mostrar o erro: carregarPreflight() limpa
-        // o erro quando a checagem volta ok (setErro(null)) — chamado sem esperar
-        // logo depois de setErro(msg), a resposta chegava antes do próximo
-        // render e apagava a mensagem quase na hora ("aparece e fecha").
-        await carregarPreflight();
         setErro(msg);
+        await carregarPreflight();
       }
     } catch {
       // Qualquer falha inesperada (ex.: sessão expirada ao renovar o token)
@@ -664,6 +669,7 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
     if (!agendada) return;
     setConfirmarCancelarAgendamento(false);
     setCancelandoAgendamento(true);
+    setErro(null);
     try {
       const { httpStatus, body } = await cancelarAgendamento({ releaseId: agendada.releaseId });
       if (httpStatus === 200 && body?.ok) {
@@ -681,28 +687,28 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
   }
 
   const etapas = release && !agendada ? etapasDaRelease(release.status) : [];
+  const bloqueios = preflight && !preflight.releaseReady ? (preflight.blockers || []).map((b) => b.code) : [];
+  const semNovidade = bloqueios.length === 1 && bloqueios[0] === "NO_CHANGES_TO_RELEASE";
+  const abas = [
+    ["novidades", aheadCount === null ? "Novidades" : `Novidades (${aheadCount})`],
+    ["scripts", `Scripts de banco (${migrations.length})`],
+    ["ambientes", "Ambientes"],
+    ["bloqueio", "Bloqueio de acesso"],
+    ["historico", "Histórico"],
+  ];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <PageHeader
         icone={<Rocket />}
         titulo="Atualizar Produção"
-        descricao="Acompanhe HML e PROD, scripts de banco pendentes e publique a versão validada na homologação."
-        indicadores={[
-          { valor: aheadCount ?? "—", rotulo: aheadCount === 1 ? "alteração pendente" : "alterações pendentes", tom: aheadCount > 0 ? "alerta" : "ok" },
-          { valor: migrations.length, rotulo: migrations.length === 1 ? "script de banco" : "scripts de banco" },
-          prod?.ok ? { valor: prod.online, rotulo: prod.online === 1 ? "usuário no PROD" : "usuários no PROD", tom: prod.online > 0 ? "alerta" : "ok" } : null,
-        ].filter(Boolean)}
+        descricao="Publique na produção a versão que você validou na homologação."
         acao={(
-          <PrimeButton variante="ghost" onClick={() => { carregarPreflight(); acompanhar(); }} disabled={enviando}>
+          <button type="button" className={BTN_SECUNDARIO} onClick={() => { setErro(null); carregarPreflight(); acompanhar(); }} disabled={enviando}>
             <RefreshCw className="h-4 w-4" /> Atualizar
-          </PrimeButton>
+          </button>
         )}
       />
-
-      {erro && <div role="alert"><Caixa tipo="erro">{erro}</Caixa></div>}
-
-      <ResumoAmbientesSecao />
 
       {release && (
         <Cartao
@@ -717,9 +723,9 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
               <p className="mt-1 text-xs text-[var(--pp-text-muted)]">
                 Versão <CopiarSha sha={agendada.targetSha} /> · o Supabase Cron do HML dispara sozinho na hora certa, sem precisar desta tela aberta.
               </p>
-              <PrimeButton variante="danger" className="mt-3" onClick={() => setConfirmarCancelarAgendamento(true)} disabled={cancelandoAgendamento}>
+              <button type="button" className={`${BTN_PERIGO} mt-3`} onClick={() => setConfirmarCancelarAgendamento(true)} disabled={cancelandoAgendamento}>
                 <X className="h-4 w-4" /> {cancelandoAgendamento ? "Cancelando…" : "Cancelar agendamento"}
-              </PrimeButton>
+              </button>
             </>
           ) : (
             <>
@@ -754,74 +760,42 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
         </Cartao>
       )}
 
-      <Cartao titulo="Versão" icone={<Rocket className="h-4 w-4" />}>
+      <Cartao titulo="Publicar" icone={<Rocket className="h-4 w-4" />}>
+        {erro && (
+          <div role="alert" className={`mb-3 flex items-start gap-2 rounded-xl border p-3 text-sm ${CAIXA.erro}`}>
+            <span className="min-w-0 flex-1 break-words">{erro}</span>
+            <button type="button" aria-label="Fechar aviso" onClick={() => setErro(null)} className="shrink-0"><X className="h-4 w-4" /></button>
+          </div>
+        )}
+        {erroConferencia && <div role="alert" className="mb-3"><Caixa tipo="erro">{erroConferencia}</Caixa></div>}
         {carregando ? <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p> : (
           <>
-            <div className="grid gap-3 text-sm sm:grid-cols-3">
-              <div><p className="text-[var(--pp-text-muted)]">Homologação</p><CopiarSha sha={preflight?.source?.sha} /></div>
-              <div><p className="text-[var(--pp-text-muted)]">Produção</p><CopiarSha sha={preflight?.destination?.sha} /></div>
-              <div><p className="text-[var(--pp-text-muted)]">Novidades</p><p className="text-xl font-semibold tabular-nums text-[var(--pp-text)]">{preflight?.compare?.ahead ?? "—"}</p></div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+              <div><p className="text-xs text-[var(--pp-text-muted)]">Homologação</p><CopiarSha sha={preflight?.source?.sha} /></div>
+              <ArrowRight className="h-4 w-4 text-[var(--pp-text-muted)]" aria-hidden="true" />
+              <div><p className="text-xs text-[var(--pp-text-muted)]">Produção</p><CopiarSha sha={preflight?.destination?.sha} /></div>
             </div>
-            <ListaCommitsPaginada commits={preflight?.commits || []} />
-          </>
-        )}
-      </Cartao>
-
-      <Cartao titulo="Usuários usando a produção" icone={<Users className="h-4 w-4" />}>
-        {!prod ? <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p>
-          : !prod.ok ? <Caixa tipo="erro">{textoErro({ error: prod.error || "PROD_CHECK_UNAVAILABLE" }, 503)}</Caixa>
-          : prod.online > 0 ? <Caixa tipo="alerta">{prod.online} usuário(s) online agora. A atualização só libera quando todos saírem.</Caixa>
-          : <Caixa tipo="ok">Ninguém usando a produção agora.</Caixa>}
-        {prod?.ok && (
-          <p className="mt-2 text-xs text-[var(--pp-text-muted)]">
-            Conferido às {hora(prod.checkedAt)} · confere de novo a cada 20 s e na hora de publicar. O administrador geral não entra na conta.
-          </p>
-        )}
-      </Cartao>
-
-      <Cartao titulo="Scripts de banco (migrations)">
-        {migrations.length === 0 ? (
-          <p className="text-sm text-[var(--pp-text-muted)]">Esta atualização não tem script de banco.</p>
-        ) : (
-          <>
-            <p className="text-sm text-[var(--pp-text-body)]">
-              Rodam automaticamente no PROD ao publicar, em ordem, um por um. Se algum falhar, o que já tinha
-              sido aplicado nesta tentativa é revertido sozinho. Baixe o script só se quiser conferir o SQL antes.
-            </p>
-            <ul className="mt-3 space-y-2">
-              {migrations.map((m) => (
-                <li key={m.file} className="flex flex-col gap-2 rounded-xl border border-[var(--pp-border)] p-3 sm:flex-row sm:items-center sm:justify-between">
-                  <span className="flex flex-wrap items-center gap-2 font-mono text-sm text-[var(--pp-text)]">
-                    {m.file}{m.status === "modified" ? " (alterada)" : ""}
-                    {m.escopo === "hml" && <Selo tipo="neutro">só HML, não roda no PROD</Selo>}
-                  </span>
-                  <PrimeButton variante="ghost" onClick={() => baixar(m.file)} disabled={baixando === m.file}>
-                    <Download className="h-4 w-4" /> {baixando === m.file ? "Baixando…" : "Ver SQL"}
-                  </PrimeButton>
-                </li>
-              ))}
+            <ul className="mt-3 space-y-2" aria-label="Conferências antes de publicar">
+              {preflight?.releaseReady
+                ? <Conferencia estado="ok">{aheadCount === 1 ? "1 alteração pronta para publicar." : `${aheadCount ?? "—"} alterações prontas para publicar.`}</Conferencia>
+                : <Conferencia estado={semNovidade ? "info" : "erro"}>{bloqueios.length ? bloqueios.map(textoBloqueio).join(" ") : "A versão não está pronta."}</Conferencia>}
+              {!prod ? <Conferencia estado="andando">Conferindo quem está usando a produção…</Conferencia>
+                : !prod.ok ? <Conferencia estado="erro">{textoErro({ error: prod.error || "PROD_CHECK_UNAVAILABLE" }, 503)}</Conferencia>
+                : prod.online > 0 ? <Conferencia estado="erro">{prod.online} usuário(s) usando a produção agora. A atualização só libera quando todos saírem.</Conferencia>
+                : <Conferencia estado="ok">Ninguém usando a produção agora (conferido às {hora(prod.checkedAt)}).</Conferencia>}
+              <Conferencia estado="info">
+                {migrations.length === 0 ? "Sem script de banco." : `${migrations.length} script(s) de banco serão aplicados na produção antes da publicação.`}
+              </Conferencia>
             </ul>
           </>
         )}
-      </Cartao>
-
-      <BloqueioAcessoSecao />
-
-      <HistoricoReleasesSecao />
-
-      <Cartao titulo="Publicar">
-        {!pode && !emAndamento && motivos.length > 0 && (
-          <ul className="mb-3 list-disc space-y-1 pl-5 text-sm text-[var(--pp-text-body)]">
-            {motivos.map((m) => <li key={m}>{m}</li>)}
-          </ul>
-        )}
-        <div className="flex flex-wrap gap-3">
-          <PrimeButton onClick={() => setConfirmarPublicar(true)} disabled={!pode || enviando || emAndamento}>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <button type="button" className={BTN_PRIMARIO} onClick={() => { setErro(null); setConfirmarPublicar(true); }} disabled={!pode || enviando || emAndamento}>
             <Rocket className="h-4 w-4" /> {enviando ? "Enviando…" : emAndamento ? "Atualização em andamento…" : "Atualizar produção agora"}
-          </PrimeButton>
-          <PrimeButton variante="ghost" onClick={abrirAgendar} disabled={!pode || enviando || emAndamento}>
+          </button>
+          <button type="button" className={BTN_SECUNDARIO} onClick={() => { setErro(null); abrirAgendar(); }} disabled={!pode || enviando || emAndamento}>
             <CalendarClock className="h-4 w-4" /> Agendar para depois
-          </PrimeButton>
+          </button>
         </div>
         {onIrVersoes && (
           <button type="button" onClick={onIrVersoes} className="mt-3 block text-sm font-semibold text-[#012E46] underline">
@@ -829,6 +803,50 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
           </button>
         )}
       </Cartao>
+
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Detalhes da publicação">
+        {abas.map(([id, rotulo]) => <FilterChip key={id} size="sm" label={rotulo} selected={aba === id} onClick={() => setAba(id)} />)}
+      </div>
+
+      {aba === "novidades" && (
+        <Cartao titulo="Novidades desta publicação">
+          {(preflight?.commits || []).length === 0
+            ? <p className="text-sm text-[var(--pp-text-muted)]">{carregando ? "Carregando…" : "Nada novo para publicar."}</p>
+            : <ListaCommitsPaginada commits={preflight.commits} />}
+        </Cartao>
+      )}
+
+      {aba === "scripts" && (
+        <Cartao titulo="Scripts de banco (migrations)">
+          {migrations.length === 0 ? (
+            <p className="text-sm text-[var(--pp-text-muted)]">Esta atualização não tem script de banco.</p>
+          ) : (
+            <>
+              <p className="text-sm text-[var(--pp-text-body)]">
+                Rodam automaticamente no PROD ao publicar, em ordem, um por um. Se algum falhar, o que já tinha
+                sido aplicado nesta tentativa é revertido sozinho. Baixe o script só se quiser conferir o SQL antes.
+              </p>
+              <ul className="mt-3 space-y-2">
+                {migrations.map((m) => (
+                  <li key={m.file} className="flex flex-col gap-2 rounded-xl border border-[var(--pp-border)] p-3 sm:flex-row sm:items-center sm:justify-between">
+                    <span className="flex flex-wrap items-center gap-2 break-all font-mono text-sm text-[var(--pp-text)]">
+                      {m.file}{m.status === "modified" ? " (alterada)" : ""}
+                      {m.escopo === "hml" && <Selo tipo="neutro">só HML, não roda no PROD</Selo>}
+                    </span>
+                    <button type="button" className={BTN_SECUNDARIO} onClick={() => baixar(m.file)} disabled={baixando === m.file}>
+                      <Download className="h-4 w-4" /> {baixando === m.file ? "Baixando…" : "Ver SQL"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </Cartao>
+      )}
+
+      {aba === "ambientes" && <ResumoAmbientesSecao />}
+      {aba === "bloqueio" && <BloqueioAcessoSecao />}
+      {aba === "historico" && <HistoricoReleasesSecao />}
 
       <ConfirmDialog aberto={confirmarPublicar} titulo="Atualizar a produção agora?" processando={enviando}
         onConfirmar={confirmarPublicarAgora} onCancelar={() => setConfirmarPublicar(false)}>
@@ -851,10 +869,10 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
               {agendarErro && <span role="alert" className="mt-1 block text-[11px] font-semibold text-[#C81E4A]">{agendarErro}</span>}
             </label>
             <div className="mt-5 flex gap-3">
-              <PrimeButton variante="ghost" onClick={() => setAgendarAberto(false)} disabled={agendando} className="flex-1 justify-center">Cancelar</PrimeButton>
-              <PrimeButton onClick={pedirConfirmacaoAgendar} disabled={!agendarQuando || agendando} className="flex-1 justify-center">
+              <button type="button" onClick={() => setAgendarAberto(false)} disabled={agendando} className={`${BTN_SECUNDARIO} flex-1`}>Cancelar</button>
+              <button type="button" onClick={pedirConfirmacaoAgendar} disabled={!agendarQuando || agendando} className={`${BTN_PRIMARIO} flex-1`}>
                 {agendando ? "Agendando…" : "Agendar"}
-              </PrimeButton>
+              </button>
             </div>
           </div>
         </div>
