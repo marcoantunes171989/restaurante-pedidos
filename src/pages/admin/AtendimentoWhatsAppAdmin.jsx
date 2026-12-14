@@ -506,7 +506,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
             </div>
           ) : (
             <>
-              <header className="flex items-center gap-2 border-b border-[var(--pp-border)] px-2 py-2 sm:px-3">
+              <header className="flex flex-wrap items-center gap-2 border-b border-[var(--pp-border)] px-2 py-2 sm:px-3">
                 <PrimeButton variante="ghost" className="md:hidden" onClick={() => { setSelId(null); setNova(null); }} aria-label="Voltar para conversas"><ArrowLeft className="h-4 w-4" aria-hidden="true" /></PrimeButton>
                 {nova ? (
                   <div className="flex min-w-0 flex-1 flex-wrap gap-2">
@@ -519,8 +519,8 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
                   <button type="button" className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 text-left xl:pointer-events-none" onClick={() => setPainelCliente(true)} aria-label="Ver dados do cliente">
                     <Avatar c={sel} tamanho="h-9 w-9 text-[11px]" />
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold text-[var(--pp-text)]">{nomeDe(sel)}</span>
-                      <span className="block truncate text-[11px] text-[var(--pp-text-muted)]">
+                      <span className="block break-words text-sm font-semibold text-[var(--pp-text)] sm:truncate">{nomeDe(sel)}</span>
+                      <span className="block text-[11px] sm:truncate text-[var(--pp-text-muted)]">
                         {assumiu ? <><User className="mr-1 inline h-3 w-3" aria-hidden="true" />Atendente até {hora(sel.humano_ate)}</> : <><Bot className="mr-1 inline h-3 w-3" aria-hidden="true" />Robô respondendo</>}
                         {origem && (origem.aparelho || origem.regiao) && (
                           <span data-testid="origem-resumo">{` · ${[origem.aparelho?.rotulo, origem.regiao?.uf].filter(Boolean).join(" · ")}`}</span>
@@ -530,10 +530,10 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
                   </button>
                 )}
                 {sel && (
-                  <div className="flex shrink-0 gap-1" role="group" aria-label="Quem responde esta conversa">
-                    <FilterChip size="sm" selected={!assumiu} tooltip="Devolver ao robô" aria-label="Devolver ao robô" icon={<Bot />} label={<span className="hidden sm:inline">Robô</span>}
+                  <div className="order-last flex w-full shrink-0 gap-2 sm:order-none sm:w-auto sm:gap-1" role="group" aria-label="Quem responde esta conversa">
+                    <FilterChip size="sm" selected={!assumiu} tooltip="Devolver ao robô" aria-label="Devolver ao robô" icon={<Bot />} label="Robô" className="flex-1 sm:flex-none"
                       onClick={() => { if (assumiu && !ocupado) executar("devolver", () => api.devolver(lojaId, sel.id), "O robô voltou a responder esta conversa."); }} />
-                    <FilterChip size="sm" selected={assumiu} tooltip="Assumir conversa" aria-label="Assumir conversa" icon={<User />} label={<span className="hidden sm:inline">Eu atendo</span>}
+                    <FilterChip size="sm" selected={assumiu} tooltip="Assumir conversa" aria-label="Assumir conversa" icon={<User />} label="Eu atendo" className="flex-1 sm:flex-none"
                       onClick={() => { if (!assumiu && !ocupado) executar("assumir", () => api.assumir(lojaId, sel.id), "Você assumiu a conversa: o robô fica em silêncio."); }} />
                   </div>
                 )}
