@@ -166,6 +166,7 @@ describe("PDV: pagamento parcial com a mesa aberta", () => {
     });
     for (let i = 0; i < 4; i++) await clicar(contendo("Lançar pagamento"));
     await clicar([...el.querySelectorAll("button")].filter((b) => b.textContent.includes("← Voltar")).pop());
+    expect(el.textContent).toContain("Marco · Parte 1 de 4"); // lista da tela "Receber pagamento"
     await clicar(q("btn-finalizar-f12"));
     if (!q("sucesso-pagamentos")) await clicar(q("btn-finalizar-f12"));
     await espera();

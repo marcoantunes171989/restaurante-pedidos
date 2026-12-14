@@ -257,6 +257,9 @@ export default function PdvReceberPagamento({
                           <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#F2FBF5] text-[#1F7A3D]">✓</span>
                           {rotuloFormaCurto(p.forma)}
                         </span>
+                        {p.pagador && (
+                          <span className="block break-words pl-6 text-xs font-semibold text-[var(--pp-text-muted)]">{p.pagador}</span>
+                        )}
                         {p.pontos && p.pontosQtd > 0 && (
                           <span className="block pl-6 text-xs font-semibold text-[var(--pp-text-muted)]">{p.pontosQtd} pts</span>
                         )}

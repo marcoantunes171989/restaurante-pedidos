@@ -33,3 +33,6 @@ A tela "Pagamento concluído" lista quem pagou (nome/parte, forma e valor) quand
 
 Histórico (Relatórios > Vendas > detalhe): quadro "Quem pagou". Exige a migration 328 (só consulta); o nome e os
 produtos das vendas fechadas direto só são gravados a partir desta versão. Parciais antigos já aparecem com a 328.
+
+Teste de ponta a ponta em HML (14/12, venda 97, R$ 98,70 em 4 partes): pagamentos, caixa e histórico conferidos.
+Achado e corrigido no teste: item pago em parte entrava inteiro e a sobra saía do mesmo produto de outro pedido.
