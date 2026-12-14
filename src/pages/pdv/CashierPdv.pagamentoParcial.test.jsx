@@ -175,6 +175,28 @@ describe("PDV: pagamento parcial com a mesa aberta", () => {
     expect(lista).toContain("Parte 4 de 4 · Dinheiro");
   });
 
+  // Achado no teste real em HML (14/12): o item pago em parte entrava inteiro e a sobra saía de OUTRO pedido.
+  it("item pago em parte leva só o que falta dele, sem abater o mesmo produto de outro pedido", async () => {
+    const pedido = (id, quantity) => ({ ...ORDERS[0], id, command: `C-${id}`, items: [{ productId: 3, name: "Smash", price: 30, quantity }] });
+    const db = banco();
+    db.gravados.push({ id: 1, pedidoIds: ["A", "B"], forma: "PIX", valor: 44, criadoEm: AGORA, itens: [
+      { pedidoId: "A", nome: "Smash", preco: 30, qtd: 1, valor: 33 },
+      { pedidoId: "B", nome: "Smash", preco: 30, qtd: 0.3333, valor: 11 },
+    ] });
+    await montar(db, { orders: [pedido("A", 2), pedido("B", 1)] });
+    await abrirMesa();
+    const contendo = (txt) => [...el.querySelectorAll("button")].find((b) => b.textContent.includes(txt));
+    await clicar(contendo("Dividir conta"));
+    await clicar(contendo("Por itens"));
+    await clicar(contendo("Já pago ⅓ · falta ⅔"));
+    await clicar(contendo("Lançar pagamento"));
+    await clicar(contendo("Deixar parte em aberto"));
+
+    const [, args] = db.chamadas.find(([n]) => n === "app_conta_receber_parcial");
+    expect(args.p_valor).toBe(22);
+    expect(args.p_itens.map((i) => [i.pedidoId, i.qtd, i.valor])).toEqual([["B", 0.6667, 22]]);
+  });
+
   it("botão da lista abre a pré-conta direto", async () => {
     await montar(banco());
     await clicar(q("lista-unica-preconta"));

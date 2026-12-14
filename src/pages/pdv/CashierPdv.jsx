@@ -3457,9 +3457,12 @@ export default function CashierPdv({
           formasPagamento={formasAtivas}
           pagamentos={pagamentosSel}
           onLancarPagamento={({ forma, formaId, valor, parte, escolhidos = [], rotulo }) => {
+            const abertas = abertoPorLinha(itensParaSeparar, demonstrativoSel.abertos);
             const itens = itensDaDivisao(demonstrativoSel.abertos, escolhidos.map(({ key, divisor }) => {
-              const it = itensParaSeparar.find((x) => x.key === key);
-              return { pedidoId: it?.orderId, nome: it?.name, preco: it?.price, qtd: (Number(it?.quantity) || 0) / divisor };
+              const i = itensParaSeparar.findIndex((x) => x.key === key);
+              const it = itensParaSeparar[i];
+              // Nunca mais que o que falta DESTA linha: senão a sobra sairia do mesmo produto de outro pedido.
+              return { pedidoId: it?.orderId, nome: it?.name, preco: it?.price, qtd: Math.min((Number(it?.quantity) || 0) / divisor, abertas[i] || 0) };
             }), valor);
             const parcela = {
               id: `pg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
