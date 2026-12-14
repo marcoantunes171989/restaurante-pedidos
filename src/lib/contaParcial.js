@@ -137,6 +137,23 @@ export function itensDaDivisao(abertos = [], escolhidos = [], valorCobrado = 0) 
   return itensDaSelecao(abertos, selecao, valorCobrado);
 }
 
+/**
+ * Quanto de cada linha da tela ({ orderId, name, price, quantity }) ainda está em aberto. O demonstrativo
+ * soma o mesmo produto do pedido; aqui o pago abate primeiro as linhas lançadas antes.
+ */
+export function abertoPorLinha(linhas = [], abertos = []) {
+  const resta = new Map(abertos.map((l) => [l.key, l.qtdAberta]));
+  const saida = linhas.map(() => 0);
+  for (let i = linhas.length - 1; i >= 0; i--) {
+    const it = linhas[i];
+    const chave = `${it.orderId}|${it.name}|${centavos(it.price)}`;
+    const usa = Math.min(Number(it.quantity) || 0, resta.get(chave) || 0);
+    saida[i] = qtd4(usa);
+    resta.set(chave, (resta.get(chave) || 0) - usa);
+  }
+  return saida;
+}
+
 const MENSAGENS = [
   ["parcial_acima_do_saldo", (d) => `Valor acima do que falta nesta conta${d ? ` (R$ ${d.replace(".", ",")})` : ""}.`],
   ["forma_nao_aceita_parcial", () => "Convênio e pontos só no fechamento da conta."],

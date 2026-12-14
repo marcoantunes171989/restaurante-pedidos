@@ -19,3 +19,6 @@ Já existia antes: a fita mostra "Atenção tesouraria:" sem nada embaixo quando
 "Dividir a conta" gravava só o valor. Agora os modos por item / item compartilhado gravam o produto
 (ou a fração), e partes iguais / percentual gravam a legenda da parte ("Parte 1 de 4", "30% da conta").
 Vale para pagamentos lançados a partir de agora; os já gravados continuam "por valor". Sem migration.
+
+Na tela "Dividir a conta", o produto já pago aparece riscado com "✓ Pago" e travado; o pago em parte
+mostra "Já pago ⅓ · falta ⅔" e cobra só o que falta. Pagamento sem produto (valor, partes iguais) não marca item.

@@ -15,7 +15,7 @@ import PdvVendaResumo from "./PdvVendaResumo";
 import PdvReceberPagamento from "./PdvReceberPagamento";
 import PdvPreContaModal from "./PdvPreContaModal";
 import PdvPagamentoParcial from "./PdvPagamentoParcial";
-import { demonstrativoDaConta, estornarParcial, itensDaDivisao, parciaisDaConta, receberParcial, useContaParciais } from "../../lib/contaParcial";
+import { abertoPorLinha, demonstrativoDaConta, estornarParcial, itensDaDivisao, parciaisDaConta, receberParcial, useContaParciais } from "../../lib/contaParcial";
 import PdvPaletaFuncoes from "./PdvPaletaFuncoes";
 import { catalogoFuncoes, teclaAbrePaleta, lerAtalhoFuncoes, salvarAtalhoFuncoes } from "./pdvFuncoes";
 import { ehAdministrador, TELAS_EXTERNAS_FISCAIS } from "../../lib/telasExternasFiscais";
@@ -3441,12 +3441,16 @@ export default function CashierPdv({
           caixaNumero={caixaAberto?.id != null ? String(caixaAberto.id).slice(-2).padStart(2, "0") : ""}
           total={totalCobrar}
           recebido={recebidoEfetivo}
-          itens={itensParaSeparar.map((it) => ({
-            key: it.key,
-            name: it.name,
-            quantity: it.quantity,
-            total: (Number(it.price) || 0) * (Number(it.quantity) || 0) * (1 + (taxaRemovida ? 0 : taxaPct) / 100),
-          }))}
+          itens={abertoPorLinha(itensParaSeparar, demonstrativoSel.abertos).map((qtdAberta, i) => {
+            const it = itensParaSeparar[i];
+            return {
+              key: it.key,
+              name: it.name,
+              quantity: it.quantity,
+              qtdAberta,
+              total: (Number(it.price) || 0) * (Number(it.quantity) || 0) * (1 + (taxaRemovida ? 0 : taxaPct) / 100),
+            };
+          })}
           formasPagamento={formasAtivas}
           pagamentos={pagamentosSel}
           onLancarPagamento={({ forma, formaId, valor, parte, escolhidos = [], rotulo }) => {

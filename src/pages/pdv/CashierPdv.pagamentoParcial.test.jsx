@@ -106,6 +106,31 @@ describe("PDV: pagamento parcial com a mesa aberta", () => {
     expect(cupom).not.toContain("Pagamento por valor");
   });
 
+  it("na tela de dividir, o que já foi pago fica marcado e não entra de novo na cobrança", async () => {
+    const db = banco();
+    db.gravados.push({ id: 1, pedidoIds: ["P1"], forma: "PIX", valor: 55, criadoEm: AGORA, itens: [
+      { pedidoId: "P1", nome: "Porção de fritas", preco: 30, qtd: 1, valor: 33 },
+      { pedidoId: "P1", nome: "Cerveja", preco: 10, qtd: 2, valor: 22 },
+    ] });
+    await montar(db);
+    await abrirMesa();
+    const contendo = (txt) => [...el.querySelectorAll("button")].find((b) => b.textContent.includes(txt));
+    await clicar(contendo("Dividir conta"));
+    await clicar(contendo("Por itens"));
+
+    const pago = q("dividir-item-pago");
+    expect(pago.textContent).toContain("Porção de fritas");
+    expect(pago.textContent).toContain("✓ Pago");
+    expect(pago.disabled).toBe(true);
+
+    const cerveja = q("dividir-item");
+    expect(cerveja.textContent).toContain("Já pago 2 · falta 2");
+    expect(cerveja.textContent).toContain("22,00");
+    await clicar(cerveja);
+    await clicar(contendo("Lançar pagamento"));
+    expect([...el.querySelectorAll('[data-testid="dividir-item-pago"]')]).toHaveLength(2);
+  });
+
   it("botão da lista abre a pré-conta direto", async () => {
     await montar(banco());
     await clicar(q("lista-unica-preconta"));

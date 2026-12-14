@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { formatCurrency, numeroParaMoeda } from "./pdvHelpers";
+import { rotuloFracao } from "../../lib/contaParcial";
 
 // Cota arredondada pra BAIXO (centavos): o centavo de diferença vai pra última
 // parte, que absorve o resto — nunca sobra nem falta centavo na soma total.
@@ -107,13 +108,21 @@ export default function PdvReceberDividido({
 
   const valorPercentual = Math.round(((total * percentual) / 100) * 100) / 100;
   const valorDigitado = Number(valorDigitadoTxt || 0) / 100;
-  const valorItensSelecionados = useMemo(
-    () => itens.filter((it) => itensSelecionados.has(it.key)).reduce((s, it) => s + (Number(it.total) || 0), 0),
-    [itens, itensSelecionados],
-  );
+  // Cada produto com o que já foi pago dele (`qtdAberta` vem da conta; sem ela, está tudo em aberto).
+  const produtos = useMemo(() => itens.map((it) => {
+    const qtd = Number(it.quantity) || 0;
+    const aberta = Math.min(Number(it.qtdAberta ?? qtd), qtd);
+    const paga = qtd - aberta;
+    const quitado = aberta < 0.005;
+    const totalAberto = quitado ? 0 : paga < 0.005 ? Number(it.total) || 0 : Math.round(((Number(it.total) || 0) * aberta / qtd) * 100) / 100;
+    return { ...it, aberta, paga: paga < 0.005 ? 0 : paga, quitado, totalAberto };
+  }), [itens]);
+  const selecionados = produtos.filter((it) => itensSelecionados.has(it.key) && !it.quitado);
+  const valorItensSelecionados = selecionados.reduce((s, it) => s + it.totalAberto, 0);
   // Item compartilhado: a soma dos itens marcados é dividida entre as pessoas do grupo;
   // Por itens/Por pessoa lançada: cada item marcado é pago inteiro por essa pessoa.
-  const valorItemCompartilhado = pessoas > 0 ? Math.round((valorItensSelecionados / pessoas) * 100) / 100 : 0;
+  // A cota do item compartilhado é sobre o produto inteiro, limitada ao que ainda falta dele.
+  const valorItemCompartilhado = pessoas > 0 ? Math.round(selecionados.reduce((s, it) => s + Math.min((Number(it.total) || 0) / pessoas, it.totalAberto), 0) * 100) / 100 : 0;
 
   // Valor a receber AGORA — depende do modo escolhido (usado pro campo "Valor desta
   // parte", pro troco e pro que é de fato lançado em lancarPagamento).
@@ -138,8 +147,8 @@ export default function PdvReceberDividido({
     const base = { modo, valor: valorAReceber };
     if (modo === "partesIguais") return { ...base, numeroParte: parteAtual.numero, totalPartes: pessoas, taxaPorPessoa };
     if (modo === "porPercentual") return { ...base, percentual };
-    if (modo === "itemCompartilhado") return { ...base, itens: itens.filter((it) => itensSelecionados.has(it.key)), pessoas };
-    if (modo === "porItens" || modo === "porPessoaLancada") return { ...base, itens: itens.filter((it) => itensSelecionados.has(it.key)) };
+    if (modo === "itemCompartilhado") return { ...base, itens: selecionados, pessoas };
+    if (modo === "porItens" || modo === "porPessoaLancada") return { ...base, itens: selecionados.map((it) => ({ ...it, total: it.totalAberto })) };
     return base; // porValor — só o valor digitado mesmo
   }
 
@@ -150,7 +159,7 @@ export default function PdvReceberDividido({
     // O que identifica esta parte no cupom: os produtos escolhidos ou, sem eles, a fração da conta.
     const porProduto = modo === "porItens" || modo === "porPessoaLancada" || modo === "itemCompartilhado";
     const escolhidos = porProduto
-      ? itens.filter((it) => itensSelecionados.has(it.key)).map((it) => ({ key: it.key, divisor: modo === "itemCompartilhado" ? pessoas : 1 }))
+      ? selecionados.map((it) => ({ key: it.key, divisor: modo === "itemCompartilhado" ? pessoas : 1 }))
       : [];
     const rotulo = modo === "partesIguais" ? `Parte ${parteAtual.numero} de ${pessoas}`
       : modo === "porPercentual" ? `${percentual}% da conta`
@@ -158,10 +167,37 @@ export default function PdvReceberDividido({
           : null;
     onLancarPagamento?.({ forma: formaSel.nome, formaId: formaSel.id ?? null, valor: Math.min(valor, falta || valor), parte: modo === "partesIguais" ? parteAtual.numero : null, escolhidos, rotulo });
     setValorRecebidoTxt("");
+    if (modo === "porItens" || modo === "porPessoaLancada") setItensSelecionados(new Set());
     if (modo === "partesIguais") {
       const proxima = partes.findIndex((p, i) => i > parteSelecionada && !p.quitada);
       if (proxima !== -1) setParteSelecionada(proxima);
     }
+  }
+
+  /** Produto na lista de escolha: o já pago fica marcado e travado; o pago em parte mostra quanto falta. */
+  function linhaProduto(it, soOQueFalta) {
+    const marcado = !it.quitado && itensSelecionados.has(it.key);
+    return (
+      <button
+        key={it.key}
+        type="button"
+        disabled={it.quitado}
+        onClick={() => setItensSelecionados((cur) => { const n = new Set(cur); if (n.has(it.key)) n.delete(it.key); else n.add(it.key); return n; })}
+        aria-pressed={marcado}
+        data-testid={it.quitado ? "dividir-item-pago" : "dividir-item"}
+        className={`flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left disabled:cursor-not-allowed ${marcado ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)]" : it.quitado ? "border-[var(--pp-border)] bg-[var(--pp-bg)]" : "border-[var(--pp-border)] bg-white"}`}
+      >
+        <span className="min-w-0">
+          <span className={`block truncate text-[12px] font-semibold ${it.quitado ? "text-[var(--pp-text-muted)] line-through" : "text-[var(--pp-text)]"}`}>{it.quantity}x {it.name}</span>
+          {!it.quitado && it.paga > 0 && (
+            <span className="block text-[11px] font-semibold text-[#1F7A3D]">Já pago {rotuloFracao(it.paga)} · falta {rotuloFracao(it.aberta)}</span>
+          )}
+        </span>
+        {it.quitado
+          ? <span className="shrink-0 text-[12px] font-semibold text-[#1F7A3D]">✓ Pago</span>
+          : <span className="shrink-0 text-[12px] font-semibold tabular-nums">{formatCurrency(soOQueFalta ? it.totalAberto : it.total)}</span>}
+      </button>
+    );
   }
 
   return (
@@ -305,42 +341,14 @@ export default function PdvReceberDividido({
                 {itens.length === 0 && (
                   <p className="rounded-lg border border-dashed border-[var(--pp-border)] px-3 py-4 text-center text-[11px] text-[var(--pp-text-muted)]">Nenhum item lançado.</p>
                 )}
-                {itens.map((it) => {
-                  const marcado = itensSelecionados.has(it.key);
-                  return (
-                    <button
-                      key={it.key}
-                      type="button"
-                      onClick={() => setItensSelecionados((cur) => { const n = new Set(cur); if (n.has(it.key)) n.delete(it.key); else n.add(it.key); return n; })}
-                      aria-pressed={marcado}
-                      className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left ${marcado ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)]" : "border-[var(--pp-border)] bg-white"}`}
-                    >
-                      <span className="truncate text-[12px] font-semibold text-[var(--pp-text)]">{it.quantity}x {it.name}</span>
-                      <span className="shrink-0 text-[12px] font-semibold tabular-nums">{formatCurrency(it.total)}</span>
-                    </button>
-                  );
-                })}
+                {produtos.map((it) => linhaProduto(it, true))}
               </div>
             )}
 
             {modo === "itemCompartilhado" && (
               <div className="mt-4 space-y-1.5">
                 <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Marque os itens que entram nesta divisão (ex.: porção ÷ pessoas).</p>
-                {itens.map((it) => {
-                  const marcado = itensSelecionados.has(it.key);
-                  return (
-                    <button
-                      key={it.key}
-                      type="button"
-                      onClick={() => setItensSelecionados((cur) => { const n = new Set(cur); if (n.has(it.key)) n.delete(it.key); else n.add(it.key); return n; })}
-                      aria-pressed={marcado}
-                      className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left ${marcado ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)]" : "border-[var(--pp-border)] bg-white"}`}
-                    >
-                      <span className="truncate text-[12px] font-semibold text-[var(--pp-text)]">{it.quantity}x {it.name}</span>
-                      <span className="shrink-0 text-[12px] font-semibold tabular-nums">{formatCurrency(it.total)}</span>
-                    </button>
-                  );
-                })}
+                {produtos.map((it) => linhaProduto(it, false))}
                 {itensSelecionados.size > 0 && (
                   <Stepper valor={pessoas} min={2} max={30} onChange={setPessoas} />
                 )}
