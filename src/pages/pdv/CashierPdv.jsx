@@ -1450,6 +1450,8 @@ export default function CashierPdv({
         total: totalCobrar,
         troco: trocoSel,
         detalhes,
+        // Só para o comprovante: quem pagou e quais produtos (o banco recebe apenas `detalhes`).
+        pagamentosCupom: pagamentosSel.map(({ forma, valor, pagador, itens, criadoEm }) => ({ forma, valor, pagador, itens, criadoEm })),
         comandas: [...contaSel.comandas],
         taxaServico: taxaValorSel,
         ...(taxaEntregaSel > 0 ? { taxaEntrega: taxaEntregaSel } : {}),
@@ -1991,7 +1993,7 @@ export default function CashierPdv({
       taxaServico: Number(dados.taxa) || 0,
       taxaEntrega: Number(dados.taxaEntrega) || 0,
       total: dados.total || 0,
-      pagamentos: dados.detalhes || [],
+      pagamentos: dados.pagamentosCupom || dados.detalhes || [],
       troco: dados.troco || 0,
       pagamentoId: dados.codigo || "",
       caixaId: caixaAberto?.id ? String(caixaAberto.id).slice(-6) : "",

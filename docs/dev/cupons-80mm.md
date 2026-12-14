@@ -22,3 +22,6 @@ Vale para pagamentos lançados a partir de agora; os já gravados continuam "por
 
 Na tela "Dividir a conta", o produto já pago aparece riscado com "✓ Pago" e travado; o pago em parte
 mostra "Já pago ⅓ · falta ⅔" e cobra só o que falta. Pagamento sem produto (valor, partes iguais) não marca item.
+
+Comprovante completo e de retirada/entrega também detalham os pagamentos (hora, forma, quem/que parte,
+produtos) quando há conta dividida ou pagamento parcial. Venda simples sai como antes.

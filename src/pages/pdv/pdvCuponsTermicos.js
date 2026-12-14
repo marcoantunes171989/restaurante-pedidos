@@ -376,6 +376,23 @@ function blocoFinanceiro({
   `;
 }
 
+/**
+ * Cada pagamento com hora, forma, quem/que parte pagou e os produtos pagos.
+ * `semItem`: o que dizer quando o pagamento não tem produto.
+ */
+function linhasPagamentosDetalhados(pagamentos = [], semItem = "") {
+  const quantidade = (q, porPeso) => (porPeso ? `${rotuloFracao(q)} kg` : `${rotuloFracao(q)}x`);
+  return pagamentos.map((p) => `
+      <div class="row b"><span>${esc([p.criadoEm ? horaFmt(p.criadoEm) : "", p.forma, p.pagador].filter(Boolean).join(" · "))}</span><span>${moeda(p.valor)}</span></div>
+      ${(p.itens || []).map((i) => `<div class="row sm ind" data-ind="2"><span>${esc(quantidade(i.qtd, i.porPeso))} ${esc(i.nome)}</span><span>${moeda(i.valor)}</span></div>`).join("") || (semItem ? `<div class="sm ind" data-ind="2">${esc(semItem)}</div>` : "")}
+    `).join("");
+}
+
+/** Só vale a pena detalhar quando algum pagamento diz o produto ou quem pagou. */
+function temDetalhePagamento(pagamentos = []) {
+  return pagamentos.some((p) => p.itens?.length || p.pagador);
+}
+
 // ─── 1. Cupom simplificado do cliente ─────────────────────────────
 export function htmlCupomClienteSimplificado(ctx = {}) {
   const {
@@ -438,9 +455,10 @@ export function htmlComprovanteCompletoPagamento(ctx = {}) {
     parcelas = 1,
   } = ctx;
   const recebido = (pagamentos || []).reduce((s, p) => s + (Number(p.valor) || 0), 0);
-  const linhasPag = (pagamentos || [])
-    .map((p) => `<div class="row"><span>${esc(p.forma)}</span><span>${moeda(p.valor)}</span></div>`)
-    .join("");
+  const lista = pagamentos || [];
+  const linhasPag = temDetalhePagamento(lista)
+    ? linhasPagamentosDetalhados(lista, lista.some((p) => p.itens?.length) ? "Pagamento por valor" : "")
+    : lista.map((p) => `<div class="row"><span>${esc(p.forma)}</span><span>${moeda(p.valor)}</span></div>`).join("");
   return cupom(`
     ${cabecalhoCupom(lojaInfo, "COMPROVANTE COMPLETO DE PAGAMENTO", "Documento não fiscal")}
     <div class="row mesa b big"><span>${esc(rotuloMesa(mesa) || "—")}</span><span>${comandaVisivel(comanda) ? `Comanda ${esc(comandaVisivel(comanda))}` : ""}</span></div>
@@ -701,10 +719,7 @@ function demonstrativoPagoHtml(parcial, totalConta) {
   return `
     <div class="row b big"><span>TOTAL DA CONTA</span><span>${moeda(totalConta)}</span></div>
     ${tituloSecao("JÁ PAGO", `-${moeda(totalPago)}`)}
-    ${pagamentos.map((p) => `
-      <div class="row b"><span>${esc([p.criadoEm ? horaFmt(p.criadoEm) : "", p.forma, p.pagador].filter(Boolean).join(" · "))}</span><span>${moeda(p.valor)}</span></div>
-      ${(p.itens || []).map((i) => `<div class="row sm ind" data-ind="2"><span>${esc(quantidade(i.qtd, i.porPeso))} ${esc(i.nome)}</span><span>${moeda(i.valor)}</span></div>`).join("") || '<div class="sm ind">Pagamento por valor</div>'}
-    `).join("")}
+    ${linhasPagamentosDetalhados(pagamentos, "Pagamento por valor")}
     ${tituloSecao("ITENS EM ABERTO")}
     ${abertos.map((l) => `<div class="row"><span>${esc(quantidade(l.qtdAberta, l.porPeso))} ${esc(l.nome)}</span><span>${moeda(l.valorAberto)}</span></div>`).join("") || '<div class="c sm">Todos os itens já pagos</div>'}
     ${pagoSemItem > 0 && abertos.length ? `<div class="row sm"><span>Já abatido por valor (sem item)</span><span>-${moeda(pagoSemItem)}</span></div>` : ""}
@@ -775,6 +790,7 @@ export function htmlComprovanteEntregaRetirada(ctx = {}) {
     formaPagamento = "",
     statusPagamento = "PAGO",
     total = 0,
+    pagamentos = [],
   } = ctx;
   const titulo = tipo === "entrega" ? "COMPROVANTE DE ENTREGA" : "COMPROVANTE DE RETIRADA";
   return cupom(`
@@ -801,6 +817,7 @@ export function htmlComprovanteEntregaRetirada(ctx = {}) {
     ${linhaValor("Pagamento", esc(formaPagamento || "—"))}
     ${linhaValor("Status", esc(statusPagamento), "b")}
     ${total > 0 ? destaqueValor("TOTAL", total) : ""}
+    ${temDetalhePagamento(pagamentos) ? `${tituloSecao("PAGAMENTOS")}${linhasPagamentosDetalhados(pagamentos, pagamentos.some((p) => p.itens?.length) ? "Pagamento por valor" : "")}` : ""}
     ${linhaAssinatura("Nome de quem recebeu")}
     ${linhaAssinatura("Assinatura")}
     ${linhaAssinatura("Data e hora")}

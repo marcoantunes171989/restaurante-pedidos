@@ -262,4 +262,22 @@ describe("pdvCuponsTermicos", () => {
       expect(html).not.toMatch(/class="(box|cols|qr|sec)\b/);
     });
   });
+
+  it("comprovante final diz quem pagou e o quê; venda simples continua só com a forma", () => {
+    const pagamentos = [
+      { forma: "PIX", valor: 36.19, itens: [{ nome: "Smash Duplo", qtd: 1, valor: 36.19 }] },
+      { forma: "Dinheiro", valor: 11, pagador: "1 de 3 pessoas", itens: [{ nome: "Porção de fritas", qtd: 1 / 3, valor: 11 }] },
+      { forma: "Cartão", valor: 20 },
+    ];
+    for (const gerar of [htmlComprovanteCompletoPagamento, htmlComprovanteEntregaRetirada]) {
+      const html = gerar({ lojaInfo: { nome: "Burger Station" }, itens: [], pagamentos });
+      expect(html).toContain("1x Smash Duplo");
+      expect(html).toContain("Dinheiro · 1 de 3 pessoas");
+      expect(html).toContain("⅓x Porção de fritas");
+      expect(html).toContain("Pagamento por valor");
+    }
+    const simples = [{ forma: "PIX", valor: 10 }];
+    expect(htmlComprovanteCompletoPagamento({ itens: [], pagamentos: simples })).toContain('<div class="row"><span>PIX</span>');
+    expect(htmlComprovanteEntregaRetirada({ itens: [], pagamentos: simples })).not.toContain("PAGAMENTOS");
+  });
 });
