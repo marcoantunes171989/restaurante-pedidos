@@ -66,7 +66,10 @@ const api = {
 };
 const telaAtendimento = new URLSearchParams(location.search).get("tela") === "atendimento";
 createRoot(document.getElementById("root")).render(
-  <div data-theme="light" style={{ padding: 16, background: "#fff", minHeight: "100vh" }}>
-    {telaAtendimento ? <AtendimentoWhatsAppAdmin lojaId={9} api={api} nomeUsuario="Carla" pedidos={[]} intervaloMs={600000} /> : <CrmWhatsAppAdmin lojaId={9} nomeUsuario="Carla" abaInicial={new URLSearchParams(location.search).get("aba") || "ativo"} intervaloMs={0} api={api} nomeLoja="Burger Station" numeroProprio="5518977776666" onAbrirAtendimento={() => {}} />}
+  // Mesmas classes do painel administrativo: sem elas a prévia não aplica as medidas e cores do admin.
+  <div data-theme="light" className="pp-admin-module" style={{ background: "#fff", minHeight: "100vh" }}>
+    <div className="tema-claro-area pp-admin-content bg-white p-4 sm:p-5 lg:p-6">
+      {telaAtendimento ? <AtendimentoWhatsAppAdmin lojaId={9} api={api} nomeUsuario="Carla" pedidos={[]} intervaloMs={600000} /> : <CrmWhatsAppAdmin lojaId={9} nomeUsuario="Carla" abaInicial={new URLSearchParams(location.search).get("aba") || "ativo"} intervaloMs={0} api={api} nomeLoja="Burger Station" numeroProprio="5518977776666" onAbrirAtendimento={() => {}} />}
+    </div>
   </div>,
 );

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import { NotebookPen } from "lucide-react";
+import { PrimeButton } from "../Prime";
+import { CRM_ROTULO as rotulo, CRM_TEXTAREA } from "./CrmUi";
 
 // Notas internas de uma conversa do WhatsApp (migration 315): recados da EQUIPE para o próximo
 // atendente. Nunca são enviadas ao cliente. Usado no Atendimento e no CRM passivo.
 // `api` precisa de notas / notaSalvar / notaRemover; sem a 315 (notas() devolve null) o bloco se esconde.
 
-const rotulo = "text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
 const quando = (iso) => (iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
 
 export default function NotasInternas({ lojaId, conversaId, api, nomeUsuario = "" }) {
@@ -50,13 +52,12 @@ export default function NotasInternas({ lojaId, conversaId, api, nomeUsuario = "
 
   return (
     <section className="space-y-2" aria-label="Notas internas" data-testid="notas-internas">
-      <p className={rotulo}>Notas internas <span className="ml-1 normal-case tracking-normal text-[10.5px] font-medium">· só a equipe vê</span></p>
+      <p className={rotulo}>Notas internas <span className="ml-1 normal-case tracking-normal text-[11px] font-medium">· só a equipe vê</span></p>
       <textarea value={texto} onChange={(e) => setTexto(e.target.value.slice(0, 1000))} rows={2} aria-label="Nova nota interna" placeholder="Ex.: cliente alérgico a amendoim; prometi 10% de desconto…"
-        className="w-full rounded-2xl border border-[var(--pp-border)] px-3 py-2 text-sm leading-5 outline-none focus:border-[#012E46]" />
-      <button type="button" disabled={!texto.trim() || ocupado} onClick={adicionar}
-        className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[12.5px] font-semibold text-[var(--pp-text-body)] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(1,46,70,0.04)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-[40px]">
-        📝 Adicionar nota
-      </button>
+        className={CRM_TEXTAREA} />
+      <PrimeButton variante="ghost" disabled={!texto.trim() || ocupado} onClick={adicionar}>
+        <NotebookPen className="h-4 w-4" aria-hidden="true" />Adicionar nota
+      </PrimeButton>
       {erro && <p role="alert" className="text-xs font-semibold text-[#C81E4A]">⚠ {erro}</p>}
       {notas === null
         ? <p className="text-xs text-[var(--pp-text-muted)]">Carregando notas…</p>
@@ -67,7 +68,7 @@ export default function NotasInternas({ lojaId, conversaId, api, nomeUsuario = "
               {notas.map((n) => (
                 <li key={n.id} className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.07)] px-3 py-2">
                   <p className="whitespace-pre-line break-words text-xs leading-5 text-[var(--pp-text)]">{n.texto}</p>
-                  <p className="mt-1 flex items-center justify-between gap-2 text-[10.5px] text-[var(--pp-text-muted)]">
+                  <p className="mt-1 flex items-center justify-between gap-2 text-[11px] text-[var(--pp-text-muted)]">
                     <span className="truncate">{n.autor ? `${n.autor} · ` : ""}{quando(n.criado_em)}</span>
                     {apagando === n.id
                       ? <span className="flex shrink-0 gap-2"><button type="button" disabled={ocupado} onClick={() => apagar(n.id)} className="min-h-[32px] font-semibold text-[#C81E4A] underline">Confirmar</button><button type="button" onClick={() => setApagando(null)} className="min-h-[32px] font-semibold underline">Cancelar</button></span>

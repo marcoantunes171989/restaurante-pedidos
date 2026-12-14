@@ -24,7 +24,7 @@ const FILTER_CHIP_TONES = {
 };
 export const FilterChip = memo(function FilterChip({
   selected = false, disabled = false, icon = null, label, badge = null, loading = false,
-  onClick, size = "md", color = "primary", tone = null, fullWidth = false, className = "", tooltip,
+  onClick, size = "md", color = "primary", tone = null, fullWidth = false, className = "", tooltip, ...rest
 }) {
   const bloqueado = disabled || loading;
   const cls = [
@@ -42,7 +42,7 @@ export const FilterChip = memo(function FilterChip({
     className,
   ].filter(Boolean).join(" ");
   return (
-    <button type="button" onClick={bloqueado ? undefined : onClick} disabled={disabled}
+    <button {...rest} type="button" onClick={bloqueado ? undefined : onClick} disabled={disabled}
       aria-pressed={selected} aria-selected={selected} title={tooltip} data-color={color}
       data-pp-fill={selected && !disabled ? "petroleo" : undefined} className={cls}>
       {loading ? <span className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent" aria-label="Carregando" />
@@ -174,7 +174,7 @@ export function PrimeButton({ children, onClick, variante = "blue", className = 
   const estilos = {
     blue: "bg-[#F38525] text-[#012E46] hover:bg-[#F38525]",
     gold: "bg-[#F38525] text-[#012E46] hover:bg-[#F38525]",
-    ghost: "border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1, 46, 70,0.04)]",
+    ghost: "border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]",
     danger: "border border-[rgba(200,30,74,0.24)] bg-white text-[#C81E4A] hover:bg-[rgba(200,30,74,0.08)]",
   };
   return (

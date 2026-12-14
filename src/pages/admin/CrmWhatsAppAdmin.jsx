@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, Copy, Download, MessageCircle, SatelliteDish, Search, Send, Sparkles, Target, Users, X } from "lucide-react";
+import { EmptyState, FilterChip, PageHeader, PrimeButton } from "../../components/Prime";
+import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO as rotuloSecao, CRM_TEXTAREA, Indicador } from "../../components/admin/CrmUi";
 import { whatsappAutomaticoApi, formatarNumeroWhats } from "../../lib/whatsappAutomatico";
 import CrmPassivoAdmin from "./CrmPassivoAdmin";
 import {
@@ -19,32 +22,13 @@ import {
 
 const brl = (n) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const pct = (n) => `${Math.round((n || 0) * 100)}%`;
-const btnPetroleo = "inline-flex min-h-[44px] lg:min-h-[40px] items-center justify-center gap-2 rounded-xl bg-[#012E46] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#023a58] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40";
-const btnClaro = "inline-flex min-h-[44px] lg:min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[12.5px] font-semibold text-[var(--pp-text-body)] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(1,46,70,0.04)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40";
-const campo = "min-h-[44px] w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm outline-none focus:border-[#012E46] lg:min-h-[40px]";
-const rotuloSecao = "text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
 const CORES_AVATAR = ["#012E46", "#5E8C31", "#8A4A10", "#3B5B7A", "#7A3B69", "#2F6F6A"];
 const iniciais = (c) => (nomeDoContato(c) || "?").replace(/[^A-Za-zÀ-ÿ0-9 ]/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "#";
 const corAvatar = (c) => CORES_AVATAR[Number(String(c.telefone).slice(-2)) % CORES_AVATAR.length];
 
-function Indicador({ rotulo, valor, detalhe, tom = "neutro", ativo = false, onClick }) {
-  const cores = { neutro: "border-[var(--pp-border)] bg-white", alerta: "border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.07)]", verde: "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.06)]" }[tom];
-  const Tag = onClick ? "button" : "div";
-  return (
-    <Tag {...(onClick ? { type: "button", onClick, "aria-pressed": ativo } : {})}
-      className={`min-h-[44px] min-w-[9.5rem] shrink-0 rounded-2xl border px-3.5 py-2.5 text-left shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition sm:min-w-0 ${cores} ${onClick ? "hover:shadow-[0_2px_10px_-4px_rgba(1,46,70,0.25)]" : ""} ${ativo ? "ring-2 ring-[#012E46]/70" : ""}`}>
-      <span className="block text-[11px] font-semibold leading-tight text-[var(--pp-text-muted)]">{rotulo}</span>
-      <span className="mt-0.5 flex items-baseline gap-1.5">
-        <span className="text-[20px] font-semibold leading-none tabular-nums text-[var(--pp-text)]">{valor}</span>
-        {detalhe && <span className="truncate text-[11px] font-medium text-[var(--pp-text-muted)]">{detalhe}</span>}
-      </span>
-    </Tag>
-  );
-}
-
 function SeloEtapa({ etapa }) {
   const e = ETAPA_POR_ID[etapa];
-  return <span className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${e?.cor || ""}`}>{e?.rotulo || etapa}</span>;
+  return <span className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${e?.cor || ""}`}>{e?.rotulo || etapa}</span>;
 }
 
 // Cartão de etapa do funil: clica para filtrar; a barra mostra a proporção do total.
@@ -54,7 +38,7 @@ function CartaoEtapa({ etapa, n, total, ativo, onClick }) {
     <button type="button" role="tab" aria-selected={ativo} title={etapa.dica} onClick={onClick}
       className={`min-h-[64px] rounded-2xl border bg-white p-3 text-left shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:shadow-[0_2px_10px_-4px_rgba(1,46,70,0.25)] active:scale-[0.98] ${ativo ? "border-[#012E46] ring-2 ring-[#012E46]/60" : "border-[var(--pp-border)]"}`}>
       <span className="flex items-baseline justify-between gap-2">
-        <span className="truncate text-[11.5px] font-semibold text-[var(--pp-text-body)]">{etapa.rotulo}</span>
+        <span className="truncate text-[11px] font-semibold text-[var(--pp-text-body)]">{etapa.rotulo}</span>
         <span className="text-[20px] font-semibold leading-none tabular-nums text-[var(--pp-text)]">{n}</span>
       </span>
       <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-[rgba(1,46,70,0.08)]" aria-hidden="true">
@@ -93,12 +77,12 @@ function PainelCaptacao({ lojaId, api, cap, onMudou }) {
     <section className="rounded-2xl border border-[var(--pp-border)] bg-white shadow-[0_1px_2px_rgba(1,46,70,0.05)]" aria-label="Captação automática" data-testid="captacao-painel">
       <div className="flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-[var(--pp-text)]">Captação automática <span className={`ml-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${cap.ativa ? "bg-[rgba(94,140,49,0.15)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.08)] text-[var(--pp-text-muted)]"}`}>{cap.ativa ? "Ligada" : "Desligada"}</span></p>
+          <p className="text-sm font-semibold text-[var(--pp-text)]">Captação automática <span className={`ml-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${cap.ativa ? "bg-[rgba(94,140,49,0.15)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.08)] text-[var(--pp-text-muted)]"}`}>{cap.ativa ? "Ligada" : "Desligada"}</span></p>
           <p className="mt-0.5 text-xs leading-5 text-[var(--pp-text-muted)]">Quem escrever para este número recebe a apresentação do Pedido Prime sozinho e entra no funil. O robô de cardápio fica pausado nesta linha.</p>
         </div>
         <div className="flex gap-2">
-          <button type="button" className={btnClaro} onClick={() => setAberto((v) => !v)} aria-expanded={aberto}>{aberto ? "Recolher" : "Link, QR e texto"}</button>
-          <button type="button" className={btnPetroleo} disabled={!!ocupado || !cap.conectado} onClick={() => salvar({ ativa: !cap.ativa }, cap.ativa ? "Captação desligada." : "Captação ligada.")}>{cap.ativa ? "Desligar" : "Ligar captação"}</button>
+          <PrimeButton variante="ghost" onClick={() => setAberto((v) => !v)} aria-expanded={aberto}>{aberto ? "Recolher" : "Link, QR e texto"}</PrimeButton>
+          <PrimeButton disabled={!!ocupado || !cap.conectado} onClick={() => salvar({ ativa: !cap.ativa }, cap.ativa ? "Captação desligada." : "Captação ligada.")}>{cap.ativa ? "Desligar" : "Ligar captação"}</PrimeButton>
         </div>
       </div>
       {!cap.conectado && <p className="mx-3 mb-3 rounded-xl bg-[rgba(243,133,37,0.1)] px-3 py-2 text-xs font-semibold text-[#8A4A10] sm:mx-4">Conecte o WhatsApp da loja (WhatsApp → Configurações) para ligar a captação.</p>}
@@ -109,29 +93,29 @@ function PainelCaptacao({ lojaId, api, cap, onMudou }) {
               <p className={rotuloSecao}>Link para divulgar</p>
               <p className="mt-1 text-xs leading-5 text-[var(--pp-text-muted)]">Coloque na bio do Instagram, em anúncios, no site e nos materiais. Quem clicar abre a conversa já com a mensagem pronta.</p>
               <div className="mt-2 flex flex-wrap gap-2">
-                <input readOnly value={link || "Conecte o número para gerar o link"} aria-label="Link da captação" className={`${campo} min-w-0 flex-1 text-xs`} onFocus={(e) => e.target.select()} />
-                <button type="button" className={btnClaro} disabled={!link} onClick={copiar}>{copiado ? "Copiado ✓" : "Copiar link"}</button>
+                <input readOnly value={link || "Conecte o número para gerar o link"} aria-label="Link da captação" className={`${campo} min-w-0 flex-1`} onFocus={(e) => e.target.select()} />
+                <PrimeButton variante="ghost" disabled={!link} onClick={copiar}><Copy className="h-4 w-4" aria-hidden="true" />{copiado ? "Copiado ✓" : "Copiar link"}</PrimeButton>
               </div>
             </div>
             <div>
               <p className={rotuloSecao}>Texto da apresentação</p>
               <textarea value={texto} onChange={(e) => setTexto(e.target.value.slice(0, 1500))} rows={7} aria-label="Texto da apresentação" placeholder="Vazio = texto padrão do Pedido Prime. Use {nome} para o nome do contato."
-                className="mt-2 w-full rounded-2xl border border-[var(--pp-border)] px-3 py-2.5 text-sm leading-5 outline-none focus:border-[#012E46]" />
+                className={`${CRM_TEXTAREA} mt-2`} />
               <div className="mt-2 flex flex-wrap gap-2">
-                <button type="button" className={btnPetroleo} disabled={!!ocupado} onClick={() => salvar({ apresentacao: texto }, "Texto salvo.")}>Salvar texto</button>
-                <button type="button" className={btnClaro} disabled={!!ocupado || !texto} onClick={() => { setTexto(""); salvar({ apresentacao: "" }, "Voltou ao texto padrão."); }}>Usar texto padrão</button>
+                <PrimeButton disabled={!!ocupado} onClick={() => salvar({ apresentacao: texto }, "Texto salvo.")}>Salvar texto</PrimeButton>
+                <PrimeButton variante="ghost" disabled={!!ocupado || !texto} onClick={() => { setTexto(""); salvar({ apresentacao: "" }, "Voltou ao texto padrão."); }}>Usar texto padrão</PrimeButton>
               </div>
             </div>
-            {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`rounded-xl px-3 py-2 text-xs font-semibold ${aviso.tipo === "erro" ? "bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "bg-[rgba(94,140,49,0.12)] text-[#3F6420]"}`}>{aviso.tipo === "erro" ? "⚠ " : "✓ "}{aviso.texto}</p>}
+            <AvisoCrm aviso={aviso} />
           </div>
           <div className="flex flex-col items-center gap-2">
             <p className={rotuloSecao}>QR Code</p>
             {qr ? <img src={qr} alt="QR Code da captação" className="h-40 w-40 rounded-xl border border-[var(--pp-border)] sm:h-48 sm:w-48" /> : <div className="flex h-40 w-40 items-center justify-center rounded-xl border border-dashed border-[var(--pp-border)] text-center text-[11px] text-[var(--pp-text-muted)] sm:h-48 sm:w-48">{link ? "Gerando…" : "Sem número conectado"}</div>}
-            {qr && <a href={qr} download="qr-captacao-pedido-prime.png" className={btnClaro}>Baixar QR Code</a>}
+            {qr && <a href={qr} download="qr-captacao-pedido-prime.png" className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]"><Download className="h-4 w-4" aria-hidden="true" />Baixar QR Code</a>}
           </div>
         </div>
       )}
-      <p className="border-t border-[var(--pp-border)] px-3 py-2 text-[10.5px] leading-4 text-[var(--pp-text-muted)] sm:px-4">Só entra no funil quem escreveu primeiro. “PARAR” ou “sem interesse” encerra na hora. Acompanhamento de quem não respondeu é uma mensagem por vez, feita pela equipe.</p>
+      <p className="border-t border-[var(--pp-border)] px-3 py-2 text-[11px] leading-4 text-[var(--pp-text-muted)] sm:px-4">Só entra no funil quem escreveu primeiro. “PARAR” ou “sem interesse” encerra na hora. Acompanhamento de quem não respondeu é uma mensagem por vez, feita pela equipe.</p>
     </section>
   );
 }
@@ -189,7 +173,7 @@ function PainelContato({ c, loja, linkCardapio, api, lojaId, onSalvo, onFechar, 
           <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{nomeDoContato(c) || formatarNumeroWhats(telefoneWhats(c.telefone))}</p>
           <p className="text-xs text-[var(--pp-text-muted)]">{formatarNumeroWhats(telefoneWhats(c.telefone))}</p>
         </div>
-        <button type="button" className={`${btnClaro} xl:hidden`} onClick={onFechar} aria-label="Fechar">✕</button>
+        <PrimeButton variante="ghost" className="xl:hidden" onClick={onFechar} aria-label="Fechar"><X className="h-4 w-4" aria-hidden="true" /></PrimeButton>
       </div>
 
       <div className="rounded-2xl border border-[var(--pp-border)] p-3">
@@ -214,18 +198,18 @@ function PainelContato({ c, loja, linkCardapio, api, lojaId, onSalvo, onFechar, 
         </dl>
       </div>
 
-      {c.nao_contatar && <p role="status" className="rounded-xl bg-[rgba(200,30,74,0.08)] px-3 py-2 text-xs font-semibold text-[#C81E4A]">🚫 Marcado como “não contatar”: não envie mensagem nova.</p>}
+      {c.nao_contatar && <p role="status" className="rounded-xl bg-[rgba(200,30,74,0.08)] px-3 py-2 text-xs font-semibold text-[#C81E4A]">Marcado como “não contatar”: não envie mensagem nova.</p>}
 
       <section className="space-y-2" aria-label="Mensagem">
         <p className={rotuloSecao}>Mensagem individual</p>
         <textarea value={msg} onChange={(e) => setMsg(e.target.value.slice(0, 1000))} rows={4} aria-label="Mensagem para o contato" placeholder="Escreva ou use a sugestão…"
-          className="w-full rounded-2xl border border-[var(--pp-border)] px-3 py-2.5 text-sm leading-5 outline-none focus:border-[#012E46]" />
+          className={CRM_TEXTAREA} />
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={btnClaro} onClick={() => setMsg(mensagemSugerida(c, { loja, link: linkCardapio }))}>✨ Sugerir mensagem</button>
-          <button type="button" className={btnPetroleo} disabled={!msg.trim() || !!ocupado || (c.nao_contatar && !c.conversa_id)} onClick={enviar}>{ocupado === "enviar" ? "Enviando…" : "Enviar pelo WhatsApp"}</button>
-          {c.conversa_id && onAbrirAtendimento && <button type="button" className={btnClaro} onClick={onAbrirAtendimento}>Abrir no atendimento</button>}
+          <PrimeButton variante="ghost" onClick={() => setMsg(mensagemSugerida(c, { loja, link: linkCardapio }))}><Sparkles className="h-4 w-4" aria-hidden="true" />Sugerir mensagem</PrimeButton>
+          <PrimeButton disabled={!msg.trim() || !!ocupado || (c.nao_contatar && !c.conversa_id)} onClick={enviar}><Send className="h-4 w-4" aria-hidden="true" />{ocupado === "enviar" ? "Enviando…" : "Enviar pelo WhatsApp"}</PrimeButton>
+          {c.conversa_id && onAbrirAtendimento && <PrimeButton variante="ghost" onClick={onAbrirAtendimento}>Abrir no atendimento</PrimeButton>}
         </div>
-        <p className="text-[10.5px] leading-4 text-[var(--pp-text-muted)]">Uma mensagem por vez, só para quem já falou ou comprou. Disparo em massa pode bloquear o número da loja.</p>
+        <p className="text-[11px] leading-4 text-[var(--pp-text-muted)]">Uma mensagem por vez, só para quem já falou ou comprou. Disparo em massa pode bloquear o número da loja.</p>
       </section>
 
       <section className="space-y-3" aria-label="Classificação">
@@ -244,21 +228,16 @@ function PainelContato({ c, loja, linkCardapio, api, lojaId, onSalvo, onFechar, 
         </label>
         <div>
           <p className="mb-1 text-xs font-semibold text-[var(--pp-text-body)]">Etiquetas</p>
-          <div className="flex flex-wrap gap-1.5">
-            {tags.map((t) => (
-              <button key={t} type="button" onClick={() => setTags(tags.filter((x) => x !== t))} aria-label={`Remover etiqueta ${t}`}
-                className="inline-flex min-h-[32px] items-center gap-1 rounded-full bg-[#012E46] px-2.5 text-[11.5px] font-semibold text-white">{t} <span aria-hidden="true">✕</span></button>
-            ))}
+          <div className="flex flex-wrap gap-2">
+            {tags.map((t) => <FilterChip key={t} size="sm" selected label={`${t} ✕`} aria-label={`Remover etiqueta ${t}`} onClick={() => setTags(tags.filter((x) => x !== t))} />)}
             {tags.length === 0 && <span className="text-xs text-[var(--pp-text-muted)]">Nenhuma etiqueta.</span>}
           </div>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {TAGS_SUGERIDAS.filter((t) => !tags.includes(t)).map((t) => (
-              <button key={t} type="button" onClick={() => addTag(t)} className="inline-flex min-h-[32px] items-center rounded-full border border-[var(--pp-border)] px-2.5 text-[11.5px] font-semibold text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]">+ {t}</button>
-            ))}
+          <div className="mt-2 flex flex-wrap gap-2">
+            {TAGS_SUGERIDAS.filter((t) => !tags.includes(t)).map((t) => <FilterChip key={t} size="sm" label={`+ ${t}`} onClick={() => addTag(t)} />)}
           </div>
           <div className="mt-2 flex gap-2">
             <input value={novaTag} onChange={(e) => setNovaTag(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTag(novaTag); } }} placeholder="Nova etiqueta" aria-label="Nova etiqueta" className={campo} />
-            <button type="button" className={btnClaro} onClick={() => addTag(novaTag)} disabled={!novaTag.trim()}>Adicionar</button>
+            <PrimeButton variante="ghost" onClick={() => addTag(novaTag)} disabled={!novaTag.trim()}>Adicionar</PrimeButton>
           </div>
         </div>
         <label className="block text-xs font-semibold text-[var(--pp-text-body)]">Próximo contato
@@ -266,15 +245,15 @@ function PainelContato({ c, loja, linkCardapio, api, lojaId, onSalvo, onFechar, 
         </label>
         <label className="block text-xs font-semibold text-[var(--pp-text-body)]">Observações
           <textarea value={obs} onChange={(e) => setObs(e.target.value.slice(0, 1000))} rows={3} placeholder="Ex.: dono de hamburgueria, quer ver o PDV…"
-            className="mt-1 w-full rounded-2xl border border-[var(--pp-border)] px-3 py-2.5 text-sm outline-none focus:border-[#012E46]" />
+            className={`${CRM_TEXTAREA} mt-1`} />
         </label>
         <label className="flex min-h-[44px] items-center gap-2 text-xs font-semibold text-[var(--pp-text-body)]">
           <input type="checkbox" checked={naoContatar} onChange={(e) => setNaoContatar(e.target.checked)} className="h-5 w-5" /> Não contatar (pediu para parar)
         </label>
-        <button type="button" className={`${btnPetroleo} w-full`} disabled={!!ocupado} onClick={salvar}>{ocupado === "salvar" ? "Salvando…" : "Salvar classificação"}</button>
+        <PrimeButton className="w-full" disabled={!!ocupado} onClick={salvar}>{ocupado === "salvar" ? "Salvando…" : "Salvar classificação"}</PrimeButton>
       </section>
 
-      {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`rounded-xl px-3 py-2 text-xs font-semibold ${aviso.tipo === "erro" ? "bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "bg-[rgba(94,140,49,0.12)] text-[#3F6420]"}`}>{aviso.tipo === "erro" ? "⚠ " : "✓ "}{aviso.texto}</p>}
+      <AvisoCrm aviso={aviso} />
     </div>
   );
 }
@@ -328,11 +307,9 @@ function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAuto
   if (!lojaId) return null;
   if (erro && !brutos) {
     return (
-      <main className="mx-auto max-w-xl rounded-[2rem] border border-[rgba(200,30,74,0.25)] bg-white p-6 text-center sm:p-8" data-testid="crm-whatsapp">
-        <p className="text-4xl" aria-hidden="true">📡</p>
-        <h2 className="mt-2 text-lg font-semibold text-[var(--pp-text)]">Não foi possível abrir o CRM</h2>
-        <p role="alert" className="mt-1 text-sm leading-6 text-[var(--pp-text-muted)]">{erro}</p>
-        <button type="button" className={`${btnPetroleo} mt-4`} onClick={() => { setErro(""); setTentativa((n) => n + 1); }}>Tentar de novo</button>
+      <main data-testid="crm-whatsapp">
+        <EmptyState icone={<SatelliteDish />} titulo="Não foi possível abrir o CRM" dica={<span role="alert">{erro}</span>}
+          acao={<PrimeButton onClick={() => { setErro(""); setTentativa((n) => n + 1); }}>Tentar de novo</PrimeButton>} />
       </main>
     );
   }
@@ -342,7 +319,7 @@ function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAuto
         <span className="sr-only">Carregando CRM…</span>
         <div className="h-6 w-48 animate-pulse rounded-lg bg-slate-100" />
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-16 animate-pulse rounded-2xl bg-slate-100" />)}</div>
-        <div className="h-[40vh] animate-pulse rounded-[1.5rem] bg-slate-100" />
+        <div className="h-[40vh] animate-pulse rounded-2xl bg-slate-100" />
       </main>
     );
   }
@@ -352,22 +329,13 @@ function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAuto
   return (
     <main className="flex flex-col gap-3" data-testid="crm-whatsapp">
       <header className="space-y-3">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-lg font-semibold text-[var(--pp-text)]">CRM do WhatsApp</h2>
-            <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">{captacaoAtual ? "Leads que chegaram pelo link de divulgação do Pedido Prime." : "Quem fala com a loja, em que ponto está e quem abordar para virar cliente."}</p>
+        {mostrarCaptacao && (
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Funil">
+            {FUNIS.map((f) => (
+              <FilterChip key={f.id} size="sm" selected={funil === f.id} label={f.rotulo} badge={f.id === "captacao" && qtdCaptacao > 0 ? qtdCaptacao : null} onClick={() => trocarFunil(f.id)} />
+            ))}
           </div>
-          {mostrarCaptacao && (
-            <div className="inline-flex rounded-xl border border-[var(--pp-border)] bg-white p-0.5" role="group" aria-label="Funil">
-              {FUNIS.map((f) => (
-                <button key={f.id} type="button" aria-pressed={funil === f.id} onClick={() => trocarFunil(f.id)}
-                  className={`inline-flex min-h-[44px] items-center rounded-lg px-3 text-[12px] font-semibold transition lg:min-h-[36px] ${funil === f.id ? "bg-[#012E46] text-white" : "text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.05)]"}`}>
-                  {f.rotulo}{f.id === "captacao" && qtdCaptacao > 0 ? ` (${qtdCaptacao})` : ""}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        )}
 
         {captacaoAtual && capComLink && cap.disponivel && <PainelCaptacao key={String(cap.ativa)} lojaId={lojaId} api={api} cap={capComLink} onMudou={(d) => setCap((c) => ({ ...c, ...("ativa" in d ? { ativa: d.ativa } : {}), ...("apresentacao" in d ? { apresentacao: d.apresentacao } : {}) }))} />}
 
@@ -410,15 +378,15 @@ function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAuto
         <p className="ml-auto text-xs text-[var(--pp-text-muted)]" aria-live="polite">{lista.length} contato(s){etapa !== "todas" ? ` · ${ETAPA_POR_ID[etapa]?.rotulo}` : ""}{soAbordar ? " · para abordar" : ""}</p>
       </div>
 
-      <div className="grid min-h-[320px] grid-cols-1 overflow-hidden rounded-[1.5rem] border border-[var(--pp-border)] bg-white xl:grid-cols-[1fr_380px]">
+      <div className="grid min-h-[320px] grid-cols-1 overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white xl:grid-cols-[1fr_380px]">
         <ul className="max-h-[65vh] divide-y divide-[var(--pp-border)] overflow-y-auto overscroll-contain xl:max-h-[70vh]" aria-label="Contatos">
           {lista.length === 0 && (
-            <li className="p-8 text-center">
-              <p className="text-3xl" aria-hidden="true">{doFunil.length === 0 ? (captacaoAtual ? "🎯" : "💬") : "🔎"}</p>
-              <p className="mt-2 text-sm font-semibold text-[var(--pp-text)]">{doFunil.length === 0 ? (captacaoAtual ? "Nenhum lead captado ainda" : "Nenhum contato ainda") : "Nada neste filtro"}</p>
-              <p className="mx-auto mt-1 max-w-xs text-xs leading-5 text-[var(--pp-text-muted)]">{doFunil.length === 0
-                ? (captacaoAtual ? "Ligue a captação, divulgue o link ou o QR Code e os leads aparecem aqui." : "Quando clientes falarem com o WhatsApp da loja ou fizerem pedidos, eles aparecem aqui.")
-                : "Troque a etapa, a busca ou a etiqueta."}</p>
+            <li className="p-3">
+              <EmptyState icone={doFunil.length !== 0 ? <Search /> : captacaoAtual ? <Target /> : <MessageCircle />}
+                titulo={doFunil.length === 0 ? (captacaoAtual ? "Nenhum lead captado ainda" : "Nenhum contato ainda") : "Nada neste filtro"}
+                dica={doFunil.length === 0
+                  ? (captacaoAtual ? "Ligue a captação, divulgue o link ou o QR Code e os leads aparecem aqui." : "Quando clientes falarem com o WhatsApp da loja ou fizerem pedidos, eles aparecem aqui.")
+                  : "Troque a etapa, a busca ou a etiqueta."} />
             </li>
           )}
           {lista.map((c) => (
@@ -430,16 +398,16 @@ function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAuto
                   <span className="flex flex-wrap items-center gap-1.5">
                     <span className="truncate text-sm font-semibold text-[var(--pp-text)]">{nomeDoContato(c) || formatarNumeroWhats(telefoneWhats(c.telefone))}</span>
                     <SeloEtapa etapa={c.etapa} />
-                    {c.nao_contatar && c.etapa !== "sem_interesse" && <span className="rounded-full bg-[rgba(200,30,74,0.1)] px-2 py-0.5 text-[10.5px] font-semibold text-[#C81E4A]">Não contatar</span>}
+                    {c.nao_contatar && c.etapa !== "sem_interesse" && <span className="rounded-full bg-[rgba(200,30,74,0.1)] px-2 py-0.5 text-[11px] font-semibold text-[#C81E4A]">Não contatar</span>}
                   </span>
                   <span className="mt-0.5 block truncate text-xs text-[var(--pp-text-muted)]">
                     {formatarNumeroWhats(telefoneWhats(c.telefone))}
                     {c.pedidos_qtd > 0 ? ` · ${c.pedidos_qtd} pedido(s) · ${brl(c.pedidos_total)}` : ""}
                     {c.ultima_msg_em ? ` · msg ${haQuanto(c.ultima_msg_em)}` : ""}
                   </span>
-                  {c.abordar && <span className="mt-1 block text-[11px] font-semibold text-[#8A4A10]">👉 {c.abordar.motivo}</span>}
+                  {c.abordar && <span className="mt-1 block text-[11px] font-semibold text-[#8A4A10]"><ArrowRight className="mr-1 inline h-3 w-3" aria-hidden="true" />{c.abordar.motivo}</span>}
                   {(c.tags || []).length > 0 && (
-                    <span className="mt-1 flex flex-wrap gap-1">{c.tags.map((t) => <span key={t} className="rounded-full bg-[rgba(1,46,70,0.06)] px-2 py-0.5 text-[10.5px] font-medium text-[var(--pp-text-body)]">{t}</span>)}</span>
+                    <span className="mt-1 flex flex-wrap gap-1">{c.tags.map((t) => <span key={t} className="rounded-full bg-[rgba(1,46,70,0.06)] px-2 py-0.5 text-[11px] font-medium text-[var(--pp-text-body)]">{t}</span>)}</span>
                   )}
                 </span>
               </button>
@@ -467,22 +435,18 @@ function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAuto
 }
 
 const ABAS_CRM = [
-  { id: "ativo", rotulo: "CRM Ativo", detalhe: "captar e reativar clientes" },
-  { id: "passivo", rotulo: "CRM Passivo", detalhe: "controle do atendimento" },
+  { id: "ativo", rotulo: "CRM Ativo", detalhe: "Captar e reativar clientes: quem fala com a loja, em que ponto está e quem abordar." },
+  { id: "passivo", rotulo: "CRM Passivo", detalhe: "Controle do atendimento: quem procurou a loja, quanto esperou e como está indo." },
 ];
 
 export default function CrmWhatsAppAdmin({ nomeUsuario = "", intervaloMs, abaInicial = "ativo", ...props }) {
   const [aba, setAba] = useState(abaInicial);
+  const atual = ABAS_CRM.find((a) => a.id === aba) || ABAS_CRM[0];
   return (
     <div className="flex flex-col gap-3" data-testid="crm-whatsapp-abas">
-      <div className="inline-flex w-full max-w-xl rounded-2xl border border-[var(--pp-border)] bg-white p-1 shadow-[0_1px_2px_rgba(1,46,70,0.05)]" role="tablist" aria-label="Tipo de CRM">
-        {ABAS_CRM.map((a) => (
-          <button key={a.id} type="button" role="tab" aria-selected={aba === a.id} onClick={() => setAba(a.id)}
-            className={`flex min-h-[48px] flex-1 flex-col items-center justify-center rounded-xl px-2 py-1 transition ${aba === a.id ? "bg-[#012E46] text-white" : "text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.05)]"}`}>
-            <span className="text-[13px] font-semibold leading-tight">{a.rotulo}</span>
-            <span className={`hidden text-[10.5px] leading-tight sm:block ${aba === a.id ? "text-white/75" : "text-[var(--pp-text-muted)]"}`}>{a.detalhe}</span>
-          </button>
-        ))}
+      <PageHeader icone={<Users />} titulo="CRM do WhatsApp" descricao={atual.detalhe} />
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Tipo de CRM">
+        {ABAS_CRM.map((a) => <FilterChip key={a.id} role="tab" selected={aba === a.id} label={a.rotulo} onClick={() => setAba(a.id)} />)}
       </div>
       {aba === "ativo"
         ? <CrmAtivo {...props} />
