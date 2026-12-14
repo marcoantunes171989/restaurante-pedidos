@@ -75,4 +75,36 @@ describe("CrmFunilAdmin", () => {
     await clicar(botao("+ Novo funil", host));
     expect(botao("Venda do Pedido Prime")).toBeUndefined();
   });
+
+  it("lista as tarefas do dia e marca como feita", async () => {
+    await montar();
+    expect(botao("Tarefas para hoje", host).textContent).toContain("2");
+    await clicar(botao("Tarefas para hoje", host));
+    expect(host.textContent).toContain("Enviar o cardápio de marmitas");
+    await clicar(host.querySelector('button[aria-label="Concluir Enviar o cardápio de marmitas"]'));
+    expect(chamadas).toContainEqual(["concluirAtividade", { id: 1, feita: true }]);
+    expect(botao("Tarefas para hoje", host).textContent).toContain("1");
+  });
+
+  it("entrar numa etapa com automação cria a tarefa no cartão", async () => {
+    await montar();
+    await act(async () => { botao("Aniversário de 40 pessoas", host).dispatchEvent(new Event("dragstart", { bubbles: true })); });
+    await act(async () => { coluna("Orçamento enviado").dispatchEvent(new Event("drop", { bubbles: true, cancelable: true })); });
+    expect(botao("Aniversário de 40 pessoas", host).textContent).toContain("Ligar para confirmar o orçamento");
+  });
+
+  it("mostra o histórico e as tarefas do cartão aberto", async () => {
+    await montar();
+    await clicar(botao("Marmitas da obra", host));
+    expect(document.body.textContent).toContain('Criada em "Pedido de orçamento"');
+    expect(document.querySelector('[aria-label="Tarefas"]').textContent).toContain("Atrasada");
+  });
+
+  it("sem a atualização 332 o quadro continua funcionando", async () => {
+    const api = criarFunilDeExemplo(agora);
+    api.rotina = async () => { throw new Error("Falta a atualização 332 do banco neste ambiente."); };
+    await act(async () => { root.render(<CrmFunilAdmin lojaId={9} api={api} agora={agora} />); });
+    expect(coluna("Pedido de orçamento").textContent).toContain("Marmitas da obra");
+    expect(host.textContent).toContain("Tarefas indisponíveis");
+  });
 });

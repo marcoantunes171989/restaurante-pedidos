@@ -28,7 +28,7 @@ async function montar(api) {
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
-  await act(async () => { root.render(<CrmWhatsAppAdmin lojaId={9} api={api} agora={agora} numeroProprio="5518999990009" nomeLoja="Burger" />); });
+  await act(async () => { root.render(<CrmWhatsAppAdmin funilApi={{}} lojaId={9} api={api} agora={agora} numeroProprio="5518999990009" nomeLoja="Burger" />); });
   await act(async () => {});
 }
 const botao = (txt) => [...container.querySelectorAll("button")].find((b) => b.textContent.includes(txt));

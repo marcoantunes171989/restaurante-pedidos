@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MODELOS_FUNIL, diasNaEtapa, estaParada, etapasDoModelo, filtrarOportunidades, lerValor, montarColunas, resumoQuadro } from "./crmFunil";
+import { MODELOS_FUNIL, diasNaEtapa, estaParada, etapasDoModelo, filtrarOportunidades, lerValor, montarColunas, resumoQuadro, dataBr, hojeLocal, situacaoTarefa, tarefasPendentes } from "./crmFunil";
 
 const agora = new Date("2026-03-10T12:00:00Z");
 const dias = (n) => new Date(agora.getTime() - n * 86400000).toISOString();
@@ -47,5 +47,20 @@ describe("crmFunil", () => {
       expect(e.length).toBeGreaterThan(0);
       expect(e.every((x) => /^#[0-9A-F]{6}$/i.test(x.cor) && x.probabilidade <= 100)).toBe(true);
     }
+  });
+
+  it("classifica a tarefa pela data de São Paulo", () => {
+    const noite = new Date("2026-03-11T01:00:00Z"); // ainda é dia 10 no Brasil
+    expect(hojeLocal(noite)).toBe("2026-03-10");
+    expect(situacaoTarefa({ para: "2026-03-09" }, noite)).toBe("atrasada");
+    expect(situacaoTarefa({ para: "2026-03-10" }, noite)).toBe("hoje");
+    expect(situacaoTarefa({ para: "2026-03-11" }, noite)).toBe("futura");
+    expect(situacaoTarefa({ para: "2026-03-01", feita_em: "x" }, noite)).toBe("feita");
+    expect(dataBr("2026-03-09")).toBe("09/03/2026");
+  });
+
+  it("pendentes: só de oportunidades em aberto, por data", () => {
+    const tarefas = [{ id: 1, oportunidade_id: 2, para: "2026-03-12" }, { id: 2, oportunidade_id: 3, para: "2026-03-01" }, { id: 3, oportunidade_id: 1, para: "2026-03-02" }, { id: 4, oportunidade_id: 1, para: "2026-03-01", feita_em: "x" }];
+    expect(tarefasPendentes(tarefas, ops).map((t) => t.id)).toEqual([3, 1]);
   });
 });

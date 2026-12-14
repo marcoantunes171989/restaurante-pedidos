@@ -70,16 +70,42 @@ export function resumoQuadro(etapas, ops, agora = new Date()) {
   };
 }
 
-function traduzir(error) {
+export const TIPOS_TAREFA = [
+  { id: "lembrete", rotulo: "Lembrete" }, { id: "ligacao", rotulo: "Ligação" }, { id: "whatsapp", rotulo: "Mensagem WhatsApp" },
+  { id: "reuniao", rotulo: "Reunião" }, { id: "interna", rotulo: "Tarefa interna" },
+];
+
+/** Data de hoje (AAAA-MM-DD) no fuso da operação, o mesmo usado pelo banco. */
+export const hojeLocal = (agora = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(agora);
+
+export function situacaoTarefa(a, agora = new Date()) {
+  if (a.feita_em) return "feita";
+  const hoje = hojeLocal(agora);
+  if (a.para < hoje) return "atrasada";
+  return a.para === hoje ? "hoje" : "futura";
+}
+
+/** "2026-03-10" → "10/03/2026" sem passar por fuso. */
+export const dataBr = (d) => String(d || "").slice(0, 10).split("-").reverse().join("/");
+
+/** Pendentes de oportunidades em aberto, da mais antiga para a mais nova. */
+export function tarefasPendentes(atividades, ops) {
+  const abertas = new Set((ops || []).filter((o) => o.status === "aberta").map((o) => o.id));
+  return (atividades || []).filter((a) => !a.feita_em && abertas.has(a.oportunidade_id))
+    .sort((a, b) => a.para.localeCompare(b.para) || a.id - b.id);
+}
+
+function traduzir(error, funcao = "") {
   const texto = `${error?.code || ""} ${error?.message || ""}`;
-  if (/PGRST202|42883/.test(texto)) return new Error("Falta a atualização 331 do banco neste ambiente.");
+  const rotina = /_(rotina|pendencias|historico|nota_salvar|atividade_|automacao_)/.test(funcao);
+  if (/PGRST202|42883/.test(texto)) return new Error(`Falta a atualização ${rotina ? 332 : 331} do banco neste ambiente.`);
   if (/42501|forbidden/.test(texto)) return new Error("Só o gestor da loja pode usar o funil.");
   return new Error(error?.message || "Não foi possível concluir.");
 }
 
 async function rpc(nome, args) {
   const { data, error } = await supabase.rpc(nome, args);
-  if (error) throw traduzir(error);
+  if (error) throw traduzir(error, nome);
   return data;
 }
 
@@ -93,4 +119,13 @@ export const crmFunilApi = {
   fechar: (lojaId, id, status, motivoId = null, detalhe = null) => rpc("app_crm_oportunidade_fechar", { p_loja_id: lojaId, p_id: id, p_status: status, p_motivo_id: motivoId, p_detalhe: detalhe }),
   excluir: (lojaId, id) => rpc("app_crm_oportunidade_excluir", { p_loja_id: lojaId, p_id: id }),
   salvarMotivo: (lojaId, { id = null, nome, ativo = true }) => rpc("app_crm_motivo_salvar", { p_loja_id: lojaId, p_id: id, p_nome: nome, p_ativo: ativo }),
+  // ── Rotina (migration 332) ──
+  rotina: (lojaId, funilId) => rpc("app_crm_rotina", { p_loja_id: lojaId, p_funil_id: funilId }),
+  pendencias: (lojaId) => rpc("app_crm_pendencias", { p_loja_id: lojaId }),
+  historico: (lojaId, { oportunidadeId = null, telefone = null } = {}) => rpc("app_crm_historico", { p_loja_id: lojaId, p_oportunidade_id: oportunidadeId, p_telefone: telefone }),
+  salvarNota: (lojaId, oportunidadeId, texto) => rpc("app_crm_nota_salvar", { p_loja_id: lojaId, p_oportunidade_id: oportunidadeId, p_texto: texto }),
+  salvarAtividade: (lojaId, dados) => rpc("app_crm_atividade_salvar", { p_loja_id: lojaId, p_dados: dados }),
+  concluirAtividade: (lojaId, id, feita = true) => rpc("app_crm_atividade_concluir", { p_loja_id: lojaId, p_id: id, p_feita: feita }),
+  excluirAtividade: (lojaId, id) => rpc("app_crm_atividade_excluir", { p_loja_id: lojaId, p_id: id }),
+  salvarAutomacao: (lojaId, etapaId, { tipo, titulo, dias }) => rpc("app_crm_automacao_salvar", { p_loja_id: lojaId, p_etapa_id: etapaId, p_tipo: tipo, p_titulo: titulo, p_dias: dias }),
 };

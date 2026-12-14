@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Copy, Download, KanbanSquare, MessageCircle, SatelliteDish, Search, Send, Sparkles, Target, Users } from "lucide-react";
 import { EmptyState, FilterChip, PageHeader, PrimeButton } from "../../components/Prime";
 import ModalCentral from "../../components/ModalCentral";
@@ -7,6 +7,8 @@ import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO as rotuloSecao, CRM_TEXTAREA, 
 import { whatsappAutomaticoApi, formatarNumeroWhats } from "../../lib/whatsappAutomatico";
 import CrmPassivoAdmin from "./CrmPassivoAdmin";
 import CrmFunilAdmin from "./CrmFunilAdmin";
+import { HistoricoCrm } from "../../components/admin/CrmRotina";
+import { crmFunilApi } from "../../lib/crmFunil";
 import {
   FUNIS, ETAPA_POR_ID, ORIGENS, TAGS_SUGERIDAS, etapasDoFunil, classificarTodos, filaAbordagem, resumoFunil, resumoCaptacao, filtrarContatos,
   mensagemSugerida, nomeDoContato, telefoneWhats, haQuanto,
@@ -124,7 +126,7 @@ function PainelCaptacao({ lojaId, api, cap, onMudou }) {
   );
 }
 
-function PainelContato({ c, loja, linkCardapio, api, lojaId, onSalvo, onAbrirAtendimento, onCriarOportunidade, naJanela = false }) {
+function PainelContato({ c, loja, linkCardapio, api, lojaId, onSalvo, onAbrirAtendimento, onCriarOportunidade, funilApi, naJanela = false }) {
   const [etapaManual, setEtapaManual] = useState(c.etapa_manual || "");
   const [tags, setTags] = useState(c.tags || []);
   const [novaTag, setNovaTag] = useState("");
@@ -207,6 +209,8 @@ function PainelContato({ c, loja, linkCardapio, api, lojaId, onSalvo, onAbrirAte
         })}><KanbanSquare className="h-4 w-4" aria-hidden="true" />Criar oportunidade no funil</PrimeButton>
       )}
 
+      {funilApi?.historico && <HistoricoCrm lojaId={lojaId} api={funilApi} telefone={c.telefone} sobDemanda />}
+
       {c.nao_contatar && <p role="status" className="rounded-xl bg-[rgba(200,30,74,0.08)] px-3 py-2 text-xs font-semibold text-[#C81E4A]">Marcado como “não contatar”: não envie mensagem nova.</p>}
 
       <section className="space-y-2" aria-label="Mensagem">
@@ -267,7 +271,7 @@ function PainelContato({ c, loja, linkCardapio, api, lojaId, onSalvo, onAbrirAte
   );
 }
 
-function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAutomaticoApi, numeroProprio = "", onAbrirAtendimento, onCriarOportunidade, agora }) {
+function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAutomaticoApi, numeroProprio = "", onAbrirAtendimento, onCriarOportunidade, funilApi, agora }) {
   const [brutos, setBrutos] = useState(null);
   const [erro, setErro] = useState("");
   const [funil, setFunil] = useState("loja");
@@ -427,7 +431,7 @@ function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAuto
 
         <aside className="hidden max-h-[70vh] overflow-y-auto border-l border-[var(--pp-border)] xl:block" aria-label="Contato selecionado">
           {sel && aoLado
-            ? <PainelContato key={sel.telefone} c={sel} loja={nomeLoja || "nossa loja"} linkCardapio={linkCardapio} api={api} lojaId={lojaId} onSalvo={aoSalvar} onAbrirAtendimento={onAbrirAtendimento} onCriarOportunidade={onCriarOportunidade} />
+            ? <PainelContato key={sel.telefone} c={sel} loja={nomeLoja || "nossa loja"} linkCardapio={linkCardapio} api={api} lojaId={lojaId} onSalvo={aoSalvar} onAbrirAtendimento={onAbrirAtendimento} onCriarOportunidade={onCriarOportunidade} funilApi={funilApi} />
             : <p className="p-6 text-center text-xs text-[var(--pp-text-muted)]">Escolha um contato para classificar, anotar e conversar.</p>}
         </aside>
       </div>
@@ -435,7 +439,7 @@ function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAuto
       {sel && !aoLado && (
         <ModalCentral ariaLabel="Contato" tamanho="md" rodape={null} onFechar={() => setSelTel(null)}
           titulo={nomeDoContato(sel) || formatarNumeroWhats(telefoneWhats(sel.telefone))} subtitulo={formatarNumeroWhats(telefoneWhats(sel.telefone))}>
-          <PainelContato key={sel.telefone} naJanela c={sel} loja={nomeLoja || "nossa loja"} linkCardapio={linkCardapio} api={api} lojaId={lojaId} onSalvo={aoSalvar} onAbrirAtendimento={onAbrirAtendimento} onCriarOportunidade={onCriarOportunidade} />
+          <PainelContato key={sel.telefone} naJanela c={sel} loja={nomeLoja || "nossa loja"} linkCardapio={linkCardapio} api={api} lojaId={lojaId} onSalvo={aoSalvar} onAbrirAtendimento={onAbrirAtendimento} onCriarOportunidade={onCriarOportunidade} funilApi={funilApi} />
         </ModalCentral>
       )}
     </main>
@@ -448,20 +452,27 @@ const ABAS_CRM = [
   { id: "funil", rotulo: "Funil de vendas", detalhe: "Negócios em andamento, por etapa: arraste o cartão conforme a conversa avança." },
 ];
 
-export default function CrmWhatsAppAdmin({ nomeUsuario = "", intervaloMs, abaInicial = "ativo", superAdmin = false, funilApi, ...props }) {
+export default function CrmWhatsAppAdmin({ nomeUsuario = "", intervaloMs, abaInicial = "ativo", superAdmin = false, funilApi = crmFunilApi, ...props }) {
   const [aba, setAba] = useState(abaInicial);
   const [rascunho, setRascunho] = useState(null);
   const criarOportunidade = (dados) => { setRascunho(dados); setAba("funil"); };
+  // Aviso na aba: tarefas do funil vencidas ou para hoje.
+  const [pendencias, setPendencias] = useState(0);
+  const contarPendencias = useCallback(() => {
+    if (!props.lojaId) return;
+    Promise.resolve(funilApi.pendencias?.(props.lojaId)).then((n) => setPendencias(Number(n) || 0)).catch(() => setPendencias(0));
+  }, [funilApi, props.lojaId]);
+  useEffect(() => { contarPendencias(); }, [contarPendencias]);
   const atual = ABAS_CRM.find((a) => a.id === aba) || ABAS_CRM[0];
   return (
     <div className="flex flex-col gap-3" data-testid="crm-whatsapp-abas">
       <PageHeader icone={<Users />} titulo="CRM do WhatsApp" descricao={atual.detalhe} />
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Tipo de CRM">
-        {ABAS_CRM.map((a) => <FilterChip key={a.id} role="tab" selected={aba === a.id} label={a.rotulo} onClick={() => setAba(a.id)} />)}
+        {ABAS_CRM.map((a) => <FilterChip key={a.id} role="tab" selected={aba === a.id} label={a.rotulo} badge={a.id === "funil" && pendencias > 0 ? pendencias : null} onClick={() => setAba(a.id)} />)}
       </div>
-      {aba === "ativo" && <CrmAtivo {...props} onCriarOportunidade={criarOportunidade} />}
+      {aba === "ativo" && <CrmAtivo {...props} funilApi={funilApi} onCriarOportunidade={criarOportunidade} />}
       {aba === "passivo" && <CrmPassivoAdmin lojaId={props.lojaId} api={props.api} nomeUsuario={nomeUsuario} nomeLoja={props.nomeLoja} onAbrirAtendimento={props.onAbrirAtendimento} agora={props.agora} {...(intervaloMs !== undefined ? { intervaloMs } : {})} />}
-      {aba === "funil" && props.lojaId && <CrmFunilAdmin lojaId={props.lojaId} api={funilApi} agora={props.agora} podeCaptacao={superAdmin} rascunho={rascunho} onRascunhoUsado={() => setRascunho(null)} />}
+      {aba === "funil" && props.lojaId && <CrmFunilAdmin lojaId={props.lojaId} api={funilApi} agora={props.agora} podeCaptacao={superAdmin} rascunho={rascunho} onRascunhoUsado={() => setRascunho(null)} onPendencias={contarPendencias} />}
     </div>
   );
 }

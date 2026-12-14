@@ -1,6 +1,6 @@
 // Funil de vendas de exemplo, em memória (sem banco): o quadro responde como o servidor responderia.
 // Serve à prévia (e2e/crm-app) e aos testes da tela.
-import { etapasDoModelo } from "../../src/lib/crmFunil.js";
+import { etapasDoModelo, hojeLocal } from "../../src/lib/crmFunil.js";
 
 export function criarFunilDeExemplo(agora = new Date(), registrar = () => {}) {
   const dias = (n) => new Date(agora.getTime() - n * 86400000).toISOString();
@@ -21,6 +21,22 @@ export function criarFunilDeExemplo(agora = new Date(), registrar = () => {}) {
     op(8, "Lanche do torneio", "Diego Pires", e2, 430, 0, { status: "perdida", motivo_perda_id: 1, fechado_em: dias(9) }),
   ];
   const mudar = (id, dado) => { ops = ops.map((o) => (o.id === id ? { ...o, ...dado } : o)); };
+  const hoje = hojeLocal(agora);
+  const dataEm = (n) => hojeLocal(new Date(agora.getTime() + n * 86400000));
+  let tarefas = [
+    { id: 1, oportunidade_id: 2, tipo: "whatsapp", titulo: "Enviar o cardápio de marmitas", para: dataEm(-1), automatica: false, feita_em: null },
+    { id: 2, oportunidade_id: 4, tipo: "ligacao", titulo: "Ligar para fechar a data", para: hoje, automatica: false, feita_em: null },
+    { id: 3, oportunidade_id: 5, tipo: "reuniao", titulo: "Degustação no sítio", para: dataEm(4), automatica: false, feita_em: null },
+  ];
+  const automacoes = [{ etapa_id: e2, tipo: "ligacao", titulo: "Ligar para confirmar o orçamento", dias: 2 }];
+  const eventos = [{ id: 1, op: 2, tipo: "criada", texto: 'Criada em "Pedido de orçamento"', autor: "carla@exemplo", criado_em: dias(3) }];
+  const registrarEvento = (opId, tipo, texto) => eventos.unshift({ id: (serie += 1), op: opId, tipo, texto, autor: "carla@exemplo", criado_em: agora.toISOString() });
+  const automatizar = (opId, etapaId) => {
+    const a = automacoes.find((x) => x.etapa_id === etapaId);
+    if (a && !tarefas.some((t) => t.oportunidade_id === opId && !t.feita_em && t.titulo === a.titulo)) {
+      tarefas.push({ id: (serie += 1), oportunidade_id: opId, tipo: a.tipo, titulo: a.titulo, para: dataEm(a.dias), automatica: true, feita_em: null });
+    }
+  };
   const funilDa = (etapaId) => funis.find((f) => f.etapas.some((e) => e.id === etapaId))?.id;
 
   return {
@@ -43,9 +59,28 @@ export function criarFunilDeExemplo(agora = new Date(), registrar = () => {}) {
       if (d.id) mudar(d.id, { ...d, funil_id: funilDa(d.etapa_id) });
       else ops = [...ops, { ...d, id: (serie += 1), funil_id: funilDa(d.etapa_id), status: "aberta", etapa_desde: agora.toISOString() }];
     },
-    mover: async (_l, id, etapa_id) => { registrar("mover", { id, etapa_id }); mudar(id, { etapa_id, etapa_desde: agora.toISOString() }); },
+    mover: async (_l, id, etapa_id) => { registrar("mover", { id, etapa_id }); mudar(id, { etapa_id, etapa_desde: agora.toISOString() }); registrarEvento(id, "etapa", "Mudou de etapa"); automatizar(id, etapa_id); },
     fechar: async (_l, id, status, motivo_perda_id) => { registrar("fechar", { id, status, motivo_perda_id }); mudar(id, { status, motivo_perda_id, fechado_em: agora.toISOString() }); },
     excluir: async (_l, id) => { registrar("excluir", id); ops = ops.filter((o) => o.id !== id); },
+    rotina: async (_l, funilId) => structuredClone({ atividades: tarefas.filter((t) => ops.some((o) => o.id === t.oportunidade_id && o.funil_id === funilId)), automacoes }),
+    pendencias: async () => tarefas.filter((t) => !t.feita_em && t.para <= hoje && ops.some((o) => o.id === t.oportunidade_id && o.status === "aberta")).length,
+    historico: async (_l, { oportunidadeId, telefone } = {}) => eventos
+      .map((e) => ({ ...e, oportunidade: ops.find((o) => o.id === e.op)?.titulo }))
+      .filter((e) => (oportunidadeId ? e.op === oportunidadeId : ops.some((o) => o.id === e.op && o.telefone === telefone))),
+    salvarNota: async (_l, opId, texto) => { registrar("salvarNota", { opId, texto }); registrarEvento(opId, "nota", texto); },
+    salvarAtividade: async (_l, d) => { registrar("salvarAtividade", d); tarefas.push({ ...d, id: (serie += 1), automatica: false, feita_em: null }); },
+    concluirAtividade: async (_l, id, feita) => {
+      registrar("concluirAtividade", { id, feita });
+      const t = tarefas.find((x) => x.id === id); t.feita_em = feita ? agora.toISOString() : null;
+      if (feita) registrarEvento(t.oportunidade_id, "tarefa", `Tarefa feita: ${t.titulo}`);
+    },
+    excluirAtividade: async (_l, id) => { registrar("excluirAtividade", id); tarefas = tarefas.filter((t) => t.id !== id); },
+    salvarAutomacao: async (_l, etapa_id, d) => {
+      registrar("salvarAutomacao", { etapa_id, ...d });
+      const i = automacoes.findIndex((a) => a.etapa_id === etapa_id);
+      if (i >= 0) automacoes.splice(i, 1);
+      if (d.titulo.trim()) automacoes.push({ etapa_id, ...d });
+    },
     salvarMotivo: async (_l, m) => {
       registrar("salvarMotivo", m);
       const atual = motivos.find((x) => x.id === m.id);

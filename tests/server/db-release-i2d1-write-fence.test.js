@@ -338,11 +338,12 @@ describe("descoberta ESTÁTICA do inventário: nenhum escritor de negócio sem c
   const dmlRe = new RegExp(`\\b(?:insert\\s+into|update|delete\\s+from|truncate(?:\\s+table)?)\\s+(?:only\\s+)?(?:public\\.)?"?(${business.join("|")})"?\\b`, "g");
   const guardedTables = new Set(WRITE_FENCE_ENTRIES.filter((entry) => entry.kind === "TABLE").map((entry) => entry.table));
   const excluded = new Set(WRITE_FENCE_MANIFEST.excludedWriters.map((item) => item.name));
-  // Funil de vendas do CRM (migration 331): tabelas novas com a trava de manutenção no próprio script. O probe do
+  // Funil de vendas do CRM (migrations 331 e 332): tabelas novas com a trava de manutenção no próprio script. O probe do
   // banco já as aceita (escritor só em tabela guardada), então não mudam o manifesto. Sem a trava, continuam reprovando.
-  for (const t of ["tab_crm_funil", "tab_crm_etapa", "tab_crm_motivo_perda", "tab_crm_oportunidade"]) {
+  const sqlCrm = readMigration("331_crm_funil_vendas.sql") + readMigration("332_crm_rotina.sql");
+  for (const t of ["tab_crm_funil", "tab_crm_etapa", "tab_crm_motivo_perda", "tab_crm_oportunidade", "tab_crm_atividade", "tab_crm_historico", "tab_crm_automacao"]) {
     const trava = new RegExp(`create trigger aaa_maintenance_guard_${t}\\s+before insert or update or delete on public\\.${t}\\s+for each statement\\s+execute function public\\.app_maintenance_business_write_trigger\\(\\);`);
-    if (trava.test(readMigration("331_crm_funil_vendas.sql"))) guardedTables.add(t);
+    if (trava.test(sqlCrm)) guardedTables.add(t);
   }
 
   const finals = new Map();

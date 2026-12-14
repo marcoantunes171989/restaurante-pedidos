@@ -4,8 +4,9 @@ import { EmptyState, FilterChip, PrimeButton } from "../../components/Prime";
 import ModalCentral from "../../components/ModalCentral";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO as rotuloSecao, CRM_TEXTAREA, Indicador } from "../../components/admin/CrmUi";
 import { ORIGENS } from "../../lib/crmWhatsapp";
+import { AutomacoesDasEtapas, HistoricoCrm, ListaTarefas, TarefasDaOportunidade } from "../../components/admin/CrmRotina";
 import {
-  CORES_ETAPA, MODELOS_FUNIL, crmFunilApi, diasNaEtapa, estaParada, etapasDoModelo, filtrarOportunidades, lerValor, montarColunas, resumoQuadro,
+  CORES_ETAPA, MODELOS_FUNIL, crmFunilApi, diasNaEtapa, estaParada, etapasDoModelo, filtrarOportunidades, lerValor, montarColunas, resumoQuadro, situacaoTarefa, tarefasPendentes,
 } from "../../lib/crmFunil";
 
 let serie = 0; // chave estável das etapas no editor (a etapa nova ainda não tem id)
@@ -20,7 +21,7 @@ const brl = (n) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", c
 const rotulo = "block text-xs font-semibold text-[var(--pp-text-body)]";
 
 /** Cria, edita e fecha uma oportunidade. */
-function JanelaOportunidade({ op, etapas, motivos, lojaId, api, onFechar, onMudou }) {
+function JanelaOportunidade({ op, etapas, motivos, rotina, agora, lojaId, api, onFechar, onMudou, onRotinaMudou }) {
   const nova = !op.id;
   const [f, setF] = useState({
     titulo: op.titulo || "", contato_nome: op.contato_nome || "", telefone: op.telefone || "",
@@ -105,12 +106,18 @@ function JanelaOportunidade({ op, etapas, motivos, lojaId, api, onFechar, onMudo
         <textarea value={f.observacao} onChange={muda("observacao")} rows={3} maxLength={2000} className={`${CRM_TEXTAREA} mt-1`} />
       </label>
       <AvisoCrm aviso={aviso} />
+      {!nova && rotina && (
+        <>
+          <TarefasDaOportunidade op={op} atividades={rotina.atividades} agora={agora} lojaId={lojaId} api={api} onMudou={onRotinaMudou} />
+          <HistoricoCrm lojaId={lojaId} api={api} oportunidadeId={op.id} recarga={rotina} permitirNota />
+        </>
+      )}
     </ModalCentral>
   );
 }
 
 /** Editor do funil (nome, etapas) e dos motivos de perda. */
-function JanelaFunil({ funil, motivos, lojaId, api, podeCaptacao, podeExcluir, onFechar, onMudou }) {
+function JanelaFunil({ funil, motivos, rotina, lojaId, api, podeCaptacao, podeExcluir, onFechar, onMudou, onRotinaMudou }) {
   const novo = !funil;
   const [modelo, setModelo] = useState("branco");
   const [nome, setNome] = useState(funil?.nome || "");
@@ -185,6 +192,7 @@ function JanelaFunil({ funil, motivos, lojaId, api, podeCaptacao, podeExcluir, o
           <Plus className="h-4 w-4" aria-hidden="true" />Adicionar etapa
         </PrimeButton>
       </section>
+      {!novo && rotina && <AutomacoesDasEtapas etapas={funil.etapas} automacoes={rotina.automacoes} lojaId={lojaId} api={api} onMudou={onRotinaMudou} />}
       {!novo && (
         <section className="space-y-2" aria-label="Motivos de perda">
           <p className={rotuloSecao}>Motivos de perda (toque para ligar ou desligar)</p>
@@ -202,7 +210,7 @@ function JanelaFunil({ funil, motivos, lojaId, api, podeCaptacao, podeExcluir, o
   );
 }
 
-export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCaptacao = false, rascunho = null, onRascunhoUsado }) {
+export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCaptacao = false, rascunho = null, onRascunhoUsado, onPendencias }) {
   const [quadro, setQuadro] = useState(null);
   const [erro, setErro] = useState("");
   const [busca, setBusca] = useState("");
@@ -212,6 +220,17 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
   const [arrastando, setArrastando] = useState(null);
   const [sobre, setSobre] = useState(null);
   const funilRef = useRef(null);
+  const [rotina, setRotina] = useState(null); // tarefas e automações (332); null = ainda não veio
+  const [rotinaErro, setRotinaErro] = useState("");
+  const avisarRef = useRef(onPendencias);
+  useEffect(() => { avisarRef.current = onPendencias; });
+
+  // A rotina é um complemento: se falhar, o quadro continua funcionando.
+  const carregarRotina = useCallback(async () => {
+    if (!api.rotina || !funilRef.current) return;
+    try { setRotina(await api.rotina(lojaId, funilRef.current)); setRotinaErro(""); avisarRef.current?.(); }
+    catch (e) { setRotina(null); setRotinaErro(e.message); }
+  }, [api, lojaId]);
 
   const carregar = useCallback(async (funilId) => {
     if (funilId !== undefined) funilRef.current = funilId;
@@ -220,8 +239,9 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
       if (!q?.funis?.length) { await api.iniciar(lojaId); q = await api.quadro(lojaId, null); }
       funilRef.current = q.funil_id;
       setQuadro(q); setErro("");
+      await carregarRotina();
     } catch (e) { setErro(e.message || "Não foi possível carregar o funil."); }
-  }, [api, lojaId]);
+  }, [api, lojaId, carregarRotina]);
 
   useEffect(() => { funilRef.current = null; carregar(); }, [carregar]);
 
@@ -244,13 +264,17 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
   const resumo = resumoQuadro(funil.etapas, quadro.oportunidades, hoje);
   const colunas = montarColunas(funil.etapas, ops);
   const fechadas = ops.filter((o) => o.status === ver);
+  const pendentes = tarefasPendentes(rotina?.atividades, ops);
+  const urgentes = pendentes.filter((a) => situacaoTarefa(a, hoje) !== "futura").length;
+  const porOportunidade = new Map();
+  for (const a of pendentes) if (!porOportunidade.has(a.oportunidade_id)) porOportunidade.set(a.oportunidade_id, a); // a mais próxima
 
   async function mover(id, etapaId) {
     const antes = quadro.oportunidades.find((o) => o.id === id);
     if (!antes || antes.etapa_id === etapaId) return;
     const troca = (dado) => setQuadro((q) => ({ ...q, oportunidades: q.oportunidades.map((o) => (o.id === id ? { ...o, ...dado } : o)) }));
     troca({ etapa_id: etapaId, etapa_desde: hoje.toISOString() }); // o cartão muda na hora; se o banco recusar, volta
-    try { await api.mover(lojaId, id, etapaId); setErro(""); }
+    try { await api.mover(lojaId, id, etapaId); setErro(""); await carregarRotina(); } // a etapa pode ter tarefa automática
     catch (e) { troca(antes); setErro(e.message); }
   }
 
@@ -267,18 +291,22 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
         </div>
       </div>
 
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0" aria-label="Resumo do funil">
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 xl:grid-cols-6" aria-label="Resumo do funil">
         <Indicador rotulo="Em aberto" valor={resumo.abertas} detalhe={brl(resumo.valorAberto)} ativo={ver === "abertas"} onClick={() => setVer("abertas")} />
         <Indicador rotulo="Previsão de venda" valor={brl(resumo.previsao)} />
         <Indicador rotulo="Ganhas (90 dias)" valor={resumo.ganhas} detalhe={brl(resumo.valorGanho)} tom="verde" ativo={ver === "ganha"} onClick={() => setVer("ganha")} />
         <Indicador rotulo="Perdidas (90 dias)" valor={resumo.perdidas} detalhe={`${Math.round(resumo.conversao * 100)}% de ganho`} ativo={ver === "perdida"} onClick={() => setVer("perdida")} />
         <Indicador rotulo="Paradas" valor={resumo.paradas} tom={resumo.paradas ? "alerta" : "neutro"} />
+        {rotina && <Indicador rotulo="Tarefas para hoje" valor={urgentes} detalhe={`${pendentes.length} pendente(s)`} tom={urgentes ? "alerta" : "neutro"} ativo={ver === "tarefas"} onClick={() => setVer("tarefas")} />}
       </div>
 
       <input value={busca} onChange={(e) => setBusca(e.target.value)} type="search" placeholder="Buscar título, contato ou telefone" aria-label="Buscar oportunidade" className={`${campo} sm:max-w-xs`} />
       {erro && <AvisoCrm aviso={{ tipo: "erro", texto: erro }} />}
+      {rotinaErro && <AvisoCrm aviso={{ tipo: "erro", texto: `Tarefas indisponíveis: ${rotinaErro}` }} />}
 
-      {ver === "abertas" ? (
+      {ver === "tarefas" && <ListaTarefas tarefas={pendentes} ops={quadro.oportunidades} agora={hoje} lojaId={lojaId} api={api} onAbrir={setAberta} onMudou={carregarRotina} />}
+
+      {ver === "tarefas" ? null : ver === "abertas" ? (
         <div className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-2" aria-label="Quadro do funil">
           {colunas.map(({ etapa, cartoes, total }) => (
             <section key={etapa.id} aria-label={etapa.nome} data-etapa={etapa.id}
@@ -296,6 +324,8 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
               <ul className="flex max-h-[60vh] flex-1 flex-col gap-2 overflow-y-auto p-2">
                 {cartoes.map((o) => {
                   const parada = estaParada(o, etapa, hoje);
+                  const tarefa = porOportunidade.get(o.id);
+                  const quando = tarefa ? situacaoTarefa(tarefa, hoje) : null;
                   return (
                     <li key={o.id}>
                       <button type="button" draggable onClick={() => setAberta(o)}
@@ -304,6 +334,7 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
                         className={`w-full cursor-grab rounded-xl border p-3 text-left shadow-[0_1px_2px_rgba(1,46,70,0.06)] transition hover:shadow-[0_2px_10px_-4px_rgba(1,46,70,0.3)] active:cursor-grabbing ${parada ? "border-[rgba(200,30,74,0.45)] bg-[rgba(200,30,74,0.04)]" : "border-[var(--pp-border)] bg-white"} ${arrastando === o.id ? "opacity-50" : ""}`}>
                         <span className="block text-[13px] font-semibold leading-snug text-[var(--pp-text)]">{o.titulo}</span>
                         {o.contato_nome && <span className="block truncate text-xs text-[var(--pp-text-muted)]">{o.contato_nome}</span>}
+                        {tarefa && <span className={`mt-1 block truncate text-[11px] font-semibold ${quando === "atrasada" ? "text-[#C81E4A]" : quando === "hoje" ? "text-[#8A4A10]" : "text-[var(--pp-text-muted)]"}`}>{quando === "atrasada" ? "Atrasada: " : quando === "hoje" ? "Hoje: " : "Próxima: "}{tarefa.titulo}</span>}
                         <span className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-[var(--pp-text-muted)]">
                           <span className="text-xs font-semibold text-[var(--pp-text)]">{brl(o.valor)}</span>
                           <span className={parada ? "font-semibold text-[#C81E4A]" : ""}>
@@ -336,9 +367,9 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
         </ul>
       )}
 
-      {aberta && <JanelaOportunidade key={aberta.id || "nova"} op={aberta} etapas={funil.etapas} motivos={quadro.motivos} lojaId={lojaId} api={api} onFechar={() => setAberta(null)} onMudou={() => carregar()} />}
+      {aberta && <JanelaOportunidade key={aberta.id || "nova"} op={aberta} etapas={funil.etapas} motivos={quadro.motivos} rotina={rotina} agora={hoje} lojaId={lojaId} api={api} onFechar={() => setAberta(null)} onMudou={() => carregar()} onRotinaMudou={carregarRotina} />}
       {editor && (
-        <JanelaFunil funil={editor === "novo" ? null : funil} motivos={quadro.motivos} lojaId={lojaId} api={api} podeCaptacao={podeCaptacao} podeExcluir={quadro.funis.length > 1}
+        <JanelaFunil funil={editor === "novo" ? null : funil} motivos={quadro.motivos} rotina={rotina} onRotinaMudou={carregarRotina} lojaId={lojaId} api={api} podeCaptacao={podeCaptacao} podeExcluir={quadro.funis.length > 1}
           onFechar={() => setEditor(null)} onMudou={(id) => carregar(typeof id === "number" && editor === "novo" ? id : id === null ? null : undefined)} />
       )}
     </main>

@@ -34,7 +34,7 @@ async function montar(api, props = {}) {
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
-  await act(async () => { root.render(<CrmWhatsAppAdmin lojaId={9} api={api} agora={agora} nomeUsuario="Carla" abaInicial="passivo" intervaloMs={0} {...props} />); });
+  await act(async () => { root.render(<CrmWhatsAppAdmin funilApi={{}} lojaId={9} api={api} agora={agora} nomeUsuario="Carla" abaInicial="passivo" intervaloMs={0} {...props} />); });
   await act(async () => {});
 }
 const botao = (txt, esc = container) => [...esc.querySelectorAll("button")].find((b) => b.textContent.includes(txt));
