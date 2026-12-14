@@ -1,4 +1,5 @@
-import { formatCurrency, fallbackImage } from "../../App";
+import { formatCurrency } from "../../App";
+import { fallbackImage } from "../../lib/fallbackImage.js";
 import { CkIconCoracao, CkIconMais } from "../../components/cardapio/CkIcons.jsx";
 
 // ════════════════════════════════════════════════════════════

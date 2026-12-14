@@ -17,9 +17,10 @@ import { CATEGORIA_TODOS, agruparProdutosPorCategoria, montarListaCategorias, es
 import SatisfactionSurvey from "./components/SatisfactionSurvey";
 import { numeroPedido, numeroPedidoDigitos, rotuloNumeroPedido, rotuloComanda, rotuloMesa, comandaVisivel } from "./lib/numeroPedido";
 import {
-  formatCurrency, fallbackImage, isValidCommand,
+  formatCurrency, isValidCommand,
   promocaoVigente, promoResumoDesconto, qrMesaEnabled, externalOrderingEnabled,
 } from "./App";
+import { fallbackImage } from "./lib/fallbackImage.js";
 import { LogoPP } from "./components/BrandLogo";
 import { normalizarFuncionamento, avaliarDisponibilidadeCanal, MOTIVO } from "./lib/horarioFuncionamentoService";
 import { criarUrlPedidoWhatsApp, numeroWhatsAppValido, normalizarNumeroWhatsApp } from "./lib/whatsappPedido";

@@ -15,5 +15,13 @@
 ## Pendências
 - Ver na homologação, com dados reais, inclusive no celular.
 - Janelas de ver/comparar regra, NCM em uso e cupons não foram abertas na prévia.
-- `LojaFiscalConfig`, `FiscalAdmin` e telas relacionadas continuam dentro de `src/App.jsx`.
 - A "sugestão" citada no pedido original não chegou em texto.
+
+## Telas separadas do App.jsx (13/12/2026)
+Branch `feat/fiscal-telas-em-arquivos` (local, sem push), criada a partir de `feat/fiscal-padrao-telas`.
+Só reorganização: o código foi movido linha por linha, sem mudar visual, textos ou regra fiscal.
+
+- Tributação: `src/pages/admin/TributacaoAdmin.jsx` e `src/components/admin/fiscal/tributacao/`.
+- Testes (homologação): `src/pages/admin/TestesNfceAdmin.jsx` e `src/components/admin/fiscal/DanfeNfceCupom.jsx`.
+- Cadastros Fiscais: `src/pages/admin/CadastrosFiscaisAdmin.jsx` e `src/components/admin/fiscal/cadastros/`.
+- Auxiliares que o App.jsx também usa: `Paginacao`, `fallbackImage`, `classesCampoAdmin`, `soDigitosTexto`.

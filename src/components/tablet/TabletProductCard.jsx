@@ -1,5 +1,6 @@
 import { Plus, Minus, Sparkles, Clock, Star } from "lucide-react";
-import { formatCurrency, fallbackImage } from "../../App";
+import { formatCurrency } from "../../App";
+import { fallbackImage } from "../../lib/fallbackImage.js";
 
 // Card de produto — horizontal em todas as resoluções: imagem à esquerda,
 // informações comerciais à direita (nunca imagem em cima/conteúdo embaixo,

@@ -1,5 +1,6 @@
 import { Minus, Plus, MoreVertical, PlusCircle } from "lucide-react";
-import { formatCurrency, itemDetails, fallbackImage } from "../../../App";
+import { formatCurrency, itemDetails } from "../../../App";
+import { fallbackImage } from "../../../lib/fallbackImage.js";
 
 // "Itens consumidos" do PDV — reproduz a tabela do mockup (produto com miniatura
 // + descrição, quantidade com stepper, observação, unitário e total). Nesta

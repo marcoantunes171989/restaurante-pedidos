@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { formatCurrency, fallbackImage } from "../../App";
+import { formatCurrency } from "../../App";
+import { fallbackImage } from "../../lib/fallbackImage.js";
 import CardapioProduto from "./CardapioProduto.jsx";
 import { CkIconRelogio, CkIconSino, CkIconAjuda, CkIconLimpeza, CkIconSpinner } from "../../components/cardapio/CkIcons.jsx";
 import "../../styles/cardapio-premium.css";

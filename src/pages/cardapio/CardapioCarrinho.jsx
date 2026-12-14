@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { formatCurrency, fallbackImage } from "../../App";
+import { formatCurrency } from "../../App";
+import { fallbackImage } from "../../lib/fallbackImage.js";
 import { resumoDoItem } from "../../lib/resumoDoItem";
 import { useScrollLock } from "../../lib/scrollLock";
 import { CxCabecalhoInterno } from "../../components/cardapio/CxBase.jsx";
