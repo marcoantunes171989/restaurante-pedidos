@@ -13,7 +13,7 @@ const cxSidebar = (...c) => c.filter(Boolean).join(" ");
 
 // Menu recolhido (computador): faixa estreita só com os ícones, separados por
 // grupo; o nome aparece ao passar o mouse. O primeiro botão expande de novo.
-export function SidebarTrilho({ menu, ativo, setAdminSection, canAccessModule, assinaturaAtual, planoAtual, planoModulos, isSuperAdmin, irParaCozinha, onExpandir, onBuscar }) {
+export function SidebarTrilho({ menu, ativo, setAdminSection, canAccessModule, assinaturaAtual, planoAtual, planoModulos, isSuperAdmin, liberacoes, irParaCozinha, onExpandir, onBuscar }) {
   const grupos = menuComConfiguracoesAgrupadas(menu);
   const botao = "relative flex h-10 w-10 items-center justify-center rounded-xl transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/80";
   return (
@@ -34,7 +34,7 @@ export function SidebarTrilho({ menu, ativo, setAdminSection, canAccessModule, a
             {gi > 0 && <span className="my-1.5 h-px w-8 bg-white/10" role="separator" aria-label={g.grupo} />}
             {g.itens.map((it) => {
               const sel = ativo === it.id || !!it.tambem?.includes(ativo);
-              const bloq = !canAccessModule(it.id, { assinatura: assinaturaAtual, plano: planoAtual, planoModulos, isSuperAdmin });
+              const bloq = !canAccessModule(it.id, { assinatura: assinaturaAtual, plano: planoAtual, planoModulos, isSuperAdmin, liberacoes });
               return (
                 <button key={it.id} type="button" title={`${g.grupo} · ${it.label}${bloq ? " (outro plano)" : ""}`} aria-label={it.label} aria-current={sel ? "page" : undefined}
                   onClick={() => { if (it.id === "operacaomobile") abrirOperacaoMobile(); else if (it.id === ADMIN_COZINHA_NAV.id) irParaCozinha?.(); else setAdminSection(it.id); }}

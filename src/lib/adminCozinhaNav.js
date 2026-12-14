@@ -80,12 +80,12 @@ export function temPermissaoFuncionalCozinha(user) {
   return podeAbrirTela(user, ADMIN_COZINHA_NAV.id);
 }
 
-export function montarContextoPlanoCozinha(user, { lojaContexto = null, assinaturas = [], planos = [], planoModulos = [] } = {}) {
+export function montarContextoPlanoCozinha(user, { lojaContexto = null, assinaturas = [], planos = [], planoModulos = [], liberacoes = [] } = {}) {
   const isSuperAdmin = !!user?.superAdmin;
   const lojaId = user?.lojaId ?? (isSuperAdmin ? lojaContexto : null);
   const assinatura = lojaId != null ? (assinaturas.find((a) => a.lojaId === lojaId) || null) : null;
   const plano = getCurrentCompanyPlan(assinatura, planos);
-  return { assinatura, plano, planoModulos, isSuperAdmin };
+  return { assinatura, plano, planoModulos, isSuperAdmin, liberacoes: liberacoes.filter((l) => l.lojaId === lojaId) };
 }
 
 /**
@@ -103,7 +103,7 @@ export function decidirAcessoCozinhaAdmin(user, planoCtx = {}) {
     };
   }
   if (!canAccessModule(ADMIN_COZINHA_NAV.id, planoCtx)) {
-    const msg = getBlockedModuleMessage(ADMIN_COZINHA_NAV.id);
+    const msg = getBlockedModuleMessage(ADMIN_COZINHA_NAV.id, planoCtx.liberacoes);
     return {
       estado: ACESSO_COZINHA.BLOQUEADO_PLANO,
       permitido: false,

@@ -7,6 +7,7 @@
 // ════════════════════════════════════════════════════════════
 
 import { diasAte } from "./periodos.js";
+import { ajusteDe, ajusteVigente, demoVencida, moduloDaTela, nomeDaTela, temAjuste } from "./modulos.js";
 
 // Feature flag global do bloqueio por plano. LIGADO (Fase 2), porém com
 // guardas permissivas: empresa SEM assinatura cadastrada = acesso total;
@@ -68,12 +69,33 @@ export function modulosDoPlano(plano, planoModulos = []) {
 export const MODULO_DA_TELA = { "whatsapp-config": "whatsapp", "whatsapp-crm": "whatsapp", "whatsapp-captacao": "whatsapp", entregadores: "cardapioext" };
 
 // Pode acessar um módulo? PERMISSIVO por padrão.
+// ctx.liberacoes = ajustes da empresa em foco (migration 326): tela > módulo > plano.
 export function canAccessModule(slugTela, ctx = {}) {
-  const slug = MODULO_DA_TELA[slugTela] || slugTela;
   if (!BLOQUEIO_PLANO_ATIVO) return true;                 // flag desligada: nunca bloqueia
-  if (MODULOS_SEMPRE_LIVRES.includes(slug)) return true;  // essenciais sempre livres
-  const { assinatura, plano, planoModulos, isSuperAdmin } = ctx;
-  if (isSuperAdmin) return true;                          // admin geral acessa tudo
+  if (ctx.isSuperAdmin) return true;                      // admin geral acessa tudo
+  return telaLiberadaNaEmpresa(slugTela, ctx);
+}
+
+// Mesma regra sem o passe do administrador geral (é o que a empresa enxerga).
+export function telaLiberadaNaEmpresa(slugTela, ctx = {}) {
+  if (MODULOS_SEMPRE_LIVRES.includes(slugTela)) return true; // essenciais sempre livres
+  const ajuste = ajusteVigente(slugTela, ctx.liberacoes);
+  if (ajuste) return ajuste.modo !== "removido";
+  return planoIncluiTela(slugTela, ctx);
+}
+
+// Tela que a empresa TINHA ajuste e hoje está fechada (removida ou demonstração vencida).
+// É o que também vale nas telas fora do painel (PDV, tablet, painel).
+export function bloqueadaPorAjuste(slugTela, ctx = {}) {
+  if (ctx.isSuperAdmin || !temAjuste(slugTela, ctx.liberacoes)) return false;
+  return !telaLiberadaNaEmpresa(slugTela, ctx);
+}
+
+// O que o plano contratado dá, sem os ajustes da empresa.
+export function planoIncluiTela(slugTela, ctx = {}) {
+  const slug = MODULO_DA_TELA[slugTela] || slugTela;
+  if (MODULOS_SEMPRE_LIVRES.includes(slug)) return true;
+  const { assinatura, plano, planoModulos } = ctx;
   if (!assinatura) return true;                          // empresa sem assinatura = acesso total
   if (!plano) return true;                               // assinatura sem plano = permissivo
   if (plano.slug === "personalizado") return true;
@@ -82,10 +104,21 @@ export function canAccessModule(slugTela, ctx = {}) {
   return permitidos.includes(slug);
 }
 
-export function getBlockedModuleMessage(slug) {
+export function getBlockedModuleMessage(slug, liberacoes = []) {
+  const nome = MODULOS_LABEL[slug] || nomeDaTela(slug);
+  const modulo = moduloDaTela(slug);
+  const ajuste = ajusteDe(liberacoes, "tela", slug) || (modulo ? ajusteDe(liberacoes, "modulo", modulo.id) : null);
+  if (demoVencida(ajuste)) return {
+    titulo: "Demonstração encerrada",
+    descricao: `A demonstração de "${nome}" terminou. Os seus registros estão guardados e voltam a aparecer quando o módulo for contratado.`,
+  };
+  if (ajuste?.modo === "removido") return {
+    titulo: "Módulo não liberado",
+    descricao: `"${nome}" não está liberado para a sua empresa. Os seus registros estão guardados. Fale com o consultor para ativar.`,
+  };
   return {
     titulo: "Funcionalidade disponível em outro plano",
-    descricao: `O módulo "${MODULOS_LABEL[slug] || slug}" não está incluso no seu plano atual. Faça um upgrade para liberar este recurso.`,
+    descricao: `O módulo "${nome}" não está incluso no seu plano atual. Faça um upgrade para liberar este recurso.`,
   };
 }
 

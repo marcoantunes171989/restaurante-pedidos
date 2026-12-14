@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { AlertTriangle, ArrowUpCircle, Check, Lock, MessageCircle } from "lucide-react";
+import { AlertTriangle, ArrowUpCircle, MessageCircle } from "lucide-react";
 import { PageHeader, CampoPeriodo, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS } from "../../components/Prime";
 import { IconLicencas } from "../../components/PrimeIcons";
 import { PLANO_WHATS } from "../../lib/contatoComercial.js";
 import { formatCurrency } from "../../lib/formatCurrency.js";
-import { statusAssinatura, modulosDoPlano, MODULOS_LABEL } from "../../lib/plans";
+import { statusAssinatura } from "../../lib/plans";
+import MeuPlanoModulos from "./MeuPlanoModulos";
 import { dataLocal, diasAte, hojeISO } from "../../lib/periodos.js";
 
 const STATUS_PT = { active: "Ativa", trial: "Período de teste", overdue: "Em atraso", blocked: "Bloqueada", canceled: "Cancelada" };
@@ -78,42 +79,6 @@ function ResumoPlano({ planoAtual, assinaturaAtual }) {
         <p className="mt-4 rounded-xl bg-[#F7F9FA] px-4 py-3 text-[13px] text-[var(--pp-text-body)]">
           Sua empresa ainda não tem um plano vinculado — o acesso está <b className="text-[#3F6420]">completo</b>. Fale com a gente para enquadrar no plano ideal.
         </p>
-      )}
-    </section>
-  );
-}
-
-function ModulosPlano({ planoAtual, planoModulos }) {
-  const permitidos = modulosDoPlano(planoAtual, planoModulos); // null = todos
-  const todos = Object.keys(MODULOS_LABEL);
-  const liberados = permitidos ? todos.filter((s) => permitidos.includes(s)) : todos;
-  const bloqueados = permitidos ? todos.filter((s) => !permitidos.includes(s)) : [];
-  return (
-    <section className={CARTAO}>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className={TITULO}>Módulos</h2>
-        <p className={APOIO} data-testid="plano-contagem">
-          {bloqueados.length === 0 ? "Todos os módulos estão liberados." : `${liberados.length} de ${todos.length} liberados`}
-        </p>
-      </div>
-      <ul className="mt-3 flex flex-wrap gap-2" data-testid="modulos-liberados">
-        {liberados.map((s) => (
-          <li key={s} className="inline-flex items-center gap-1.5 rounded-full border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--pp-text)]">
-            <Check size={13} className="shrink-0 text-[#3F6420]" aria-hidden="true" />{MODULOS_LABEL[s]}
-          </li>
-        ))}
-      </ul>
-      {bloqueados.length > 0 && (
-        <div className="mt-4 border-t border-[var(--pp-border)] pt-4">
-          <p className={ROTULO}>Disponíveis em outro plano</p>
-          <ul className="mt-2 flex flex-wrap gap-2" data-testid="modulos-bloqueados">
-            {bloqueados.map((s) => (
-              <li key={s} className="inline-flex items-center gap-1.5 rounded-full bg-[#F2F4F5] px-3 py-1.5 text-xs font-semibold text-[var(--pp-text-muted)]">
-                <Lock size={12} className="shrink-0" aria-hidden="true" />{MODULOS_LABEL[s]}
-              </li>
-            ))}
-          </ul>
-        </div>
       )}
     </section>
   );
@@ -290,7 +255,7 @@ function ClientesAssinaturas({ assinaturas, planos, lojas }) {
   );
 }
 
-export default function MeuPlanoAdmin({ planoAtual, assinaturaAtual, planos = [], planoModulos = [], lojaInfo, isSuperAdmin = false, lojaAtual, definirAssinatura = async () => {}, assinaturas = [], lojas = [] }) {
+export default function MeuPlanoAdmin({ planoAtual, assinaturaAtual, planos = [], planoModulos = [], lojaInfo, isSuperAdmin = false, lojaAtual, definirAssinatura = async () => {}, assinaturas = [], lojas = [], liberacoes = [], definirLiberacao, carregarHistorico, ocultarTelas }) {
   const falar = (msg) => window.open(`https://wa.me/${PLANO_WHATS}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
   return (
     <main className="space-y-3">
@@ -311,7 +276,8 @@ export default function MeuPlanoAdmin({ planoAtual, assinaturaAtual, planos = []
       />
 
       <ResumoPlano planoAtual={planoAtual} assinaturaAtual={assinaturaAtual} />
-      <ModulosPlano planoAtual={planoAtual} planoModulos={planoModulos} />
+      <MeuPlanoModulos ctx={{ assinatura: assinaturaAtual, plano: planoAtual, planoModulos, liberacoes }} lojaId={lojaAtual ?? null} lojaNome={lojaInfo?.nome || ""}
+        isSuperAdmin={isSuperAdmin} definirLiberacao={definirLiberacao} carregarHistorico={carregarHistorico} ocultarTelas={ocultarTelas} falar={falar} />
 
       {isSuperAdmin && (
         <>

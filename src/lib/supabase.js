@@ -2646,6 +2646,33 @@ export async function salvarAssinatura(lojaId, campos) {
 }
 
 // ════════════════════════════════════════════════════════════
+//  Módulos e telas por empresa (migration 326) — tolerante: sem a
+//  migration no banco, a lista vem vazia e nada muda no acesso.
+// ════════════════════════════════════════════════════════════
+export async function fetchLiberacoes() {
+  const { data, error } = await supabase.from('tab_loja_liberacoes').select('*')
+  if (error || !data) return []
+  return data.map((r) => ({ lojaId: r.loja_id, alvoTipo: r.alvo_tipo, alvo: r.alvo, modo: r.modo, demoFim: r.demo_fim, valorMensal: r.valor_mensal != null ? Number(r.valor_mensal) : null, observacoes: r.observacoes ?? '', atualizadoEm: r.atualizado_em }))
+}
+export function escutarLiberacoes(onMudanca) {
+  const reload = async () => { try { onMudanca(await fetchLiberacoes()) } catch { /* releitura opcional */ } }
+  const canal = supabase.channel('ch_liberacoes_' + Math.random().toString(36).slice(2))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_loja_liberacoes' }, emLote(reload))
+    .subscribe(aoAssinar(reload))
+  return () => supabase.removeChannel(canal)
+}
+// Só o administrador geral (o banco confere). acao: incluir | remover | demo | contratar | restaurar.
+export async function salvarLiberacao({ lojaId, alvoTipo, alvo, acao, valorMensal = null, observacoes = '' }) {
+  const { error } = await supabase.rpc('app_loja_liberacao_salvar', { p_loja_id: lojaId, p_alvo_tipo: alvoTipo, p_alvo: alvo, p_acao: acao, p_valor_mensal: valorMensal, p_observacoes: observacoes || null })
+  if (error) throw error
+}
+export async function fetchHistoricoLiberacoes(lojaId) {
+  const { data, error } = await supabase.from('tab_loja_liberacoes_historico').select('*').eq('loja_id', lojaId).order('em', { ascending: false }).limit(200)
+  if (error) throw error
+  return (data || []).map((r) => ({ id: r.id, alvoTipo: r.alvo_tipo, alvo: r.alvo, acao: r.acao, demoFim: r.demo_fim, valorMensal: r.valor_mensal != null ? Number(r.valor_mensal) : null, observacoes: r.observacoes ?? '', usuario: r.usuario ?? '', em: r.em }))
+}
+
+// ════════════════════════════════════════════════════════════
 //  tab_formas_pagamento — CRUD + Realtime
 // ════════════════════════════════════════════════════════════
 export async function fetchFormasPagamento() {

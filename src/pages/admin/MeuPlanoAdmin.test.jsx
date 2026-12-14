@@ -39,18 +39,74 @@ describe("MeuPlanoAdmin — Meu Plano (admin)", () => {
     expect($('[data-testid="plano-valor"]').textContent).toContain("99,00");
   });
 
-  it("separa os módulos liberados dos que são de outro plano", async () => {
+  it("separa os módulos ativos dos que podem ser adquiridos à parte", async () => {
     await montar();
-    expect($('[data-testid="modulos-liberados"]').textContent).toBe("DashboardCaixa / Pagamento");
-    expect($('[data-testid="modulos-bloqueados"]').textContent).toContain("Relatórios");
-    expect($('[data-testid="plano-contagem"]').textContent).toMatch(/^2 de \d+ liberados$/);
+    expect($('[data-testid="modulos-liberados"] [data-testid="modulo-visao"]').textContent).toContain("1 de 3 telas");
+    expect($('[data-testid="modulos-liberados"] [data-testid="modulo-vendas"]')).not.toBeNull();
+    expect($('[data-testid="modulos-avulsos"] [data-testid="modulo-fiscal"]').textContent).toContain("Não contratado");
+    expect($('[data-testid="plano-contagem"]').textContent).toMatch(/^2 de \d+ telas liberadas$/);
   });
 
   it("sem plano, o acesso é completo", async () => {
     await montar({ planoAtual: null, assinaturaAtual: null });
     expect(document.body.textContent).toContain("Sua empresa ainda não tem um plano vinculado");
     expect($('[data-testid="plano-contagem"]').textContent).toBe("Todos os módulos estão liberados.");
-    expect($('[data-testid="modulos-bloqueados"]')).toBeNull();
+    expect($('[data-testid="modulos-avulsos"]')).toBeNull();
+  });
+
+  it("o cliente pede o módulo avulso pelo WhatsApp e não vê a gestão dos módulos", async () => {
+    const abrir = vi.spyOn(window, "open").mockImplementation(() => null);
+    await montar({ definirLiberacao: vi.fn() });
+    expect(botao("Gerenciar")).toBeUndefined();
+    expect($('[data-testid="historico-modulos"]')).toBeNull();
+    await clicar([...$('[data-testid="modulo-fiscal"]').querySelectorAll("button")].find((x) => x.textContent === "Quero adquirir"));
+    expect(decodeURIComponent(abrir.mock.calls[0][0])).toContain("quero adquirir o módulo Fiscal");
+  });
+
+  it("mostra demonstração ativa com a data e a encerrada como avulsa, com os registros guardados", async () => {
+    await montar({ liberacoes: [
+      { lojaId: 9, alvoTipo: "modulo", alvo: "fiscal", modo: "demo", demoFim: "2099-01-10" },
+      { lojaId: 9, alvoTipo: "modulo", alvo: "financeiro", modo: "demo", demoFim: "2001-01-10" },
+    ] });
+    expect($('[data-testid="modulos-demo"] [data-testid="modulo-fiscal"]').textContent).toContain("10/01/2099");
+    const encerrado = $('[data-testid="modulos-avulsos"] [data-testid="modulo-financeiro"]').textContent;
+    expect(encerrado).toContain("Demonstração encerrada em 10/01/2001");
+    expect(encerrado).toContain("registros estão guardados");
+  });
+
+  it("o administrador geral ajusta o módulo e a tela; remover pede confirmação", async () => {
+    const definir = vi.fn().mockResolvedValue(true);
+    await montar({ isSuperAdmin: true, definirLiberacao: definir });
+    const gerenciar = (id) => [...$(`[data-testid="modulo-${id}"]`).querySelectorAll("button")].find((x) => x.textContent === "Gerenciar");
+    await clicar(gerenciar("fiscal"));
+    await clicar(botao("Demonstração de 30 dias"));
+    expect(definir).toHaveBeenLastCalledWith({ lojaId: 9, alvoTipo: "modulo", alvo: "fiscal", acao: "demo", observacoes: "", valorMensal: null });
+    await digitar($('input[name="valor-adicional"]'), "abc");
+    await clicar(botao("Ativar como adicional"));
+    expect($('[role="alert"]').textContent).toContain("só com números");
+    await digitar($('input[name="valor-adicional"]'), "49.90");
+    await clicar(botao("Ativar como adicional"));
+    expect(definir).toHaveBeenLastCalledWith(expect.objectContaining({ valorMensal: 49.9 }));
+    await digitar($('input[name="valor-adicional"]'), "1.049,90");
+    await clicar(botao("Ativar como adicional"));
+    expect(definir).toHaveBeenLastCalledWith(expect.objectContaining({ acao: "contratar", valorMensal: 1049.9 }));
+    await clicar($('button[aria-label="Fechar"]'));
+    await clicar(gerenciar("vendas"));
+    const antes = definir.mock.calls.length;
+    const remover = () => [...$('[data-testid="ajuste-cashier"]').querySelectorAll("button")].find((x) => /remo/i.test(x.textContent));
+    await clicar(remover());
+    expect(definir.mock.calls).toHaveLength(antes);
+    await clicar(remover());
+    expect(definir).toHaveBeenLastCalledWith(expect.objectContaining({ alvoTipo: "tela", alvo: "cashier", acao: "remover" }));
+  });
+
+  it("mostra o histórico da empresa ao administrador geral", async () => {
+    const carregar = vi.fn().mockResolvedValue([{ id: 1, alvoTipo: "modulo", alvo: "fiscal", acao: "demo", demoFim: "2099-01-10", observacoes: "pedido do dono", usuario: "admin@exemplo.com", em: "2026-12-14T12:00:00Z", valorMensal: null }]);
+    await montar({ isSuperAdmin: true, definirLiberacao: vi.fn(), carregarHistorico: carregar });
+    await act(async () => {});
+    expect(carregar).toHaveBeenCalledWith(9);
+    expect($('[data-testid="historico-linha"]').textContent).toContain("Demonstração liberada · módulo Fiscal até 10/01/2099");
+    expect($('[data-testid="historico-linha"]').textContent).toContain("pedido do dono");
   });
 
   it("upgrade e suporte abrem o WhatsApp com o nome da empresa", async () => {
