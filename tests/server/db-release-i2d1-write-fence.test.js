@@ -1147,7 +1147,7 @@ describe("migration 307 — mais 1 excludedWriter do write fence (GPS do entrega
     expect(norm(sql307)).toBe(norm(sql305));
   });
 
-  it("literal da 307 é o manifesto atual menos os da 323 e só acrescenta app_entregador_localizacao_registrar", () => {
+  it("literal da 307 é o manifesto atual menos os da 325 e só acrescenta app_entregador_localizacao_registrar", () => {
     const literal = manifestLiteralIn(sql307);
     const atual = JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST));
     expect(literal).toEqual({ ...atual, excludedWriters: atual.excludedWriters.filter((w) => !/^app_conta_/.test(w.name)) });
@@ -1181,23 +1181,23 @@ describe("migration 307 — mais 1 excludedWriter do write fence (GPS do entrega
   });
 });
 
-describe("migration 323 — 3 excludedWriters do write fence (pagamento parcial, da migration 322)", () => {
-  const sql323 = readMigration("323_write_fence_pagamento_parcial_excludedwriters.sql");
+describe("migration 325 — 3 excludedWriters do write fence (pagamento parcial, da migration 324)", () => {
+  const sql325 = readMigration("325_write_fence_pagamento_parcial_excludedwriters.sql");
   const sql307 = readMigration("307_write_fence_localizacao_entregador_excludedwriter.sql");
 
   it("é a última definição do probe, com o mesmo corpo fora do literal", () => {
-    expect(all.filter((def) => def.name === "app_db_release_write_coverage_probe").at(-1).file).toBe("323_write_fence_pagamento_parcial_excludedwriters.sql");
+    expect(all.filter((def) => def.name === "app_db_release_write_coverage_probe").at(-1).file).toBe("325_write_fence_pagamento_parcial_excludedwriters.sql");
     const re = /\$manifest\$[\s\S]*?\$manifest\$::jsonb/g;
     const norm = (sql) => functionBodyIn(sql, "app_db_release_write_coverage_probe").replace(re, "__MANIFEST_LITERAL__");
-    expect(norm(sql323)).toBe(norm(sql307));
+    expect(norm(sql325)).toBe(norm(sql307));
   });
 
   it("literal é IDÊNTICO ao manifesto atual e só acrescenta os 3 escritores do pagamento parcial", () => {
-    const literal = manifestLiteralIn(sql323);
+    const literal = manifestLiteralIn(sql325);
     expect(literal).toEqual(JSON.parse(JSON.stringify(WRITE_FENCE_MANIFEST)));
     expect({ ...literal, excludedWriters: null }).toEqual({ ...manifestLiteralIn(sql307), excludedWriters: null });
     expect(literal.excludedWriters.slice(-3).map((w) => w.name)).toEqual(["app_conta_receber_parcial", "app_conta_estornar_parcial", "app_conta_fechar_com_parciais"]);
-    expect(sql323).toMatch(/--\s*Escopo-release: hml/);
+    expect(sql325).toMatch(/--\s*Escopo-release: hml/);
   });
 });
 

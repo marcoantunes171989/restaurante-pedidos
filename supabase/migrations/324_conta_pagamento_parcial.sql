@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════
---  322 — Pagamento parcial da conta (mesa/comanda continua aberta).
+--  324 — Pagamento parcial da conta (mesa/comanda continua aberta).
 --
 --  Caso de uso: família grande, parte vai embora e paga o que consumiu
 --  (ex.: meia porção e 2 bebidas); o restante continua na mesa.
@@ -66,8 +66,9 @@ returns public.tab_usuarios language plpgsql stable security definer set search_
 declare v_u public.tab_usuarios%rowtype := public.app_pp_quem_chama();
 begin
   if p_loja_id is null then raise exception 'conta_de_empresas_diferentes'; end if;
+  -- A conferência de permissão é a que o caixa já usa (app_pode_receber_pagamento).
   if not coalesce(v_u.super_admin, false)
-     and (v_u.loja_id is distinct from p_loja_id or not ('cashier' = any(coalesce(v_u.ids_acesso, '{}'::text[])))) then
+     and (v_u.loja_id is distinct from p_loja_id or not coalesce(public.app_pode_receber_pagamento(p_loja_id), false)) then
     raise exception 'forbidden';
   end if;
   return v_u;

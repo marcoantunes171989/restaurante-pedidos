@@ -1,4 +1,4 @@
-// Pagamento parcial da conta (migration 322): a mesa/comanda continua aberta.
+// Pagamento parcial da conta (migration 324): a mesa/comanda continua aberta.
 // Aqui ficam o acesso ao banco e as contas do demonstrativo "pago × em aberto"
 // (usadas pela tela de pagamento parcial, pela pré-conta e pela lista de mesas).
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -129,7 +129,7 @@ function erroAmigavel(error) {
   return new Error(achada ? achada[1](String(error?.details || "").trim()) : mensagemDeRecusaDoCaixa(error) || texto || "Falha ao falar com o banco.");
 }
 
-/** null = banco sem a migration 322 (a tela esconde o pagamento parcial). */
+/** null = banco sem a migration 324 (a tela esconde o pagamento parcial). */
 export async function buscarParciais(supabase, lojaId) {
   if (!supabase?.rpc || lojaId == null) return null;
   const { data, error } = await supabase.rpc("app_conta_parciais", { p_loja_id: lojaId });

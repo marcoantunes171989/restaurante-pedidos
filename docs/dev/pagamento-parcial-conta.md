@@ -11,7 +11,7 @@ Branch `feat/pagamento-parcial-comandas`. Estado em 13/12/2026: código pronto n
 - Estorno de parcial: PIN do supervisor, conferido no servidor.
 - Fechamento: `app_conta_fechar_com_parciais` chama `app_fechar_conta` e compensa o caixa.
 - Trigger em `tab_pedidos` impede outra tela de quitar/cancelar por cima de um parcial aberto.
-- Sem a migration 322 o botão "Pagar parte" não aparece.
+- Sem a migration 324 o botão "Pagar parte" não aparece.
 
 ## Regras e limites
 - Convênio e pontos só no fechamento.
@@ -19,12 +19,13 @@ Branch `feat/pagamento-parcial-comandas`. Estado em 13/12/2026: código pronto n
 - Desconto, acréscimo, cupom e "sem taxa de serviço" valem na tela em que foram aplicados (como antes).
 
 ## Migrations
-- `322_conta_pagamento_parcial.sql` — HML e PROD (requer 218, 291, 304).
-- `323_write_fence_pagamento_parcial_excludedwriters.sql` — só HML.
+- `324_conta_pagamento_parcial.sql` — HML e PROD (requer 218, 291, 304).
+- `325_write_fence_pagamento_parcial_excludedwriters.sql` — só HML.
 
 ## Falta
-1. Aplicar 322 (e 323) em HML e testar o caso da família logado.
+1. Aplicar 324 em HML e testar o caso da família logado. A 325 NÃO aplica hoje em HML: o corpo do probe de lá
+   (md5 68f7ef0f…) não é nenhuma das pré-imagens aceitas (mesmo problema da 307); é só diagnóstico.
 2. Sincronizar com `homologacao` e depois PROD pela tela.
 
-Ensaio da 322 (13/12/2026): 18 cenários OK num Postgres descartável (PGlite), com tabelas
+Ensaio da 324 (13/12/2026): 18 cenários OK num Postgres descartável (PGlite), com tabelas
 simplificadas e `app_fechar_conta` substituída por um dublê. A função real só é exercitada em HML.

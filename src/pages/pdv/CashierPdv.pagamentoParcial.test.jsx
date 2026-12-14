@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Pagamento parcial (migration 322): parte da mesa paga e vai embora, o resto continua consumindo.
+// Pagamento parcial (migration 324): parte da mesa paga e vai embora, o resto continua consumindo.
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -92,7 +92,7 @@ describe("PDV: pagamento parcial com a mesa aberta", () => {
     expect(q("pre-conta-iframe").getAttribute("srcdoc")).toContain("Porção de fritas");
   });
 
-  it("banco sem a migration 322: não oferece pagamento parcial", async () => {
+  it("banco sem a migration 324: não oferece pagamento parcial", async () => {
     await montar({ rpc: async () => ({ data: null, error: { code: "PGRST202", message: "could not find the function" } }) });
     await abrirMesa();
     expect(q("btn-pagamento-parcial")).toBeNull();

@@ -687,7 +687,7 @@ export default function CashierPdv({
       : null);
 
   // Pagamento dividido: cada OK vira uma parcela; o painel cobra só o restante.
-  // Pagamentos parciais gravados no banco (migration 322): valem em qualquer aparelho e entram junto
+  // Pagamentos parciais gravados no banco (migration 324): valem em qualquer aparelho e entram junto
   // com as parcelas lançadas agora nesta tela.
   const { disponivel: parcialDisponivel, parciais, recarregar: recarregarParciais } = useContaParciais(supabase, lojaInfo?.id ?? null, orders);
   const parciaisSel = contaSel ? parciaisDaConta(parciais, contaSel.pedidosIds) : [];
@@ -3464,7 +3464,7 @@ export default function CashierPdv({
           onEstornarPagamento={(id) => pedirEstornoPagamento(id)}
           onImprimirPreContaPorParte={imprimirPreContaPorParte}
           onEmitirUmaNfcePorParte={() => notify("error", "Emitir uma NFC-e por parte ainda não está disponível — a conta fecha numa nota só, no F12/Fechar.")}
-          onDeixarParteEmAberto={parcialDisponivel ? guardarParcelasEmAberto : () => { setModal(null); notify("error", "O banco ainda não guarda pagamento parcial (migration 322)."); }}
+          onDeixarParteEmAberto={parcialDisponivel ? guardarParcelasEmAberto : () => { setModal(null); notify("error", "O banco ainda não guarda pagamento parcial (migration 324)."); }}
           onFechar={() => setModal(null)}
         />
       )}

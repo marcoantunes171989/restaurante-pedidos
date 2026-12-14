@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════
---  323 — Write fence (WFC-2): 3 escritores fora do escopo (pagamento parcial, 322).
+--  325 — Write fence (WFC-2): 3 escritores fora do escopo (pagamento parcial, 324).
 --
 --  Escopo-release: hml
 --
@@ -9,7 +9,7 @@
 --  autorização humana explícita e sem passar por
 --  docs/dev/RELEASE_CHECKLIST.md.
 --
---  Motivo: a migration 322 cria funções de caixa que gravam em tab_caixa_mov e
+--  Motivo: a migration 324 cria funções de caixa que gravam em tab_caixa_mov e
 --  tab_conta_parciais. São do domínio caixa/fechamento de conta, fora do escopo
 --  do PDB-I2D1 (mesmo motivo de app_fechar_conta). Só o literal do manifesto muda.
 --
@@ -18,7 +18,7 @@
 --    bbeee32491e6dfd4ee126eb37fd5afe5  probe da 307
 --    2d738426d076e5889c722a4ee433baad  esta migration (reaplicação idempotente)
 --
---  Ordem: requer a 322.
+--  Ordem: requer a 324.
 -- Rollback:
 -- select 1; -- reverter = reaplicar a migration 307 (ou 305) por inteiro
 -- ════════════════════════════════════════════════════════════
@@ -29,17 +29,17 @@ declare
   v_md5 text;
 begin
   if to_regprocedure('public.app_db_release_write_coverage_probe()') is null then
-    raise exception 'migration 323: precheck — app_db_release_write_coverage_probe() ausente (aplique 162/164/169/240/256/262/264/280/287/290/293/305 antes da 323)';
+    raise exception 'migration 325: precheck — app_db_release_write_coverage_probe() ausente (aplique 162/164/169/240/256/262/264/280/287/290/293/305 antes da 325)';
   end if;
 
   v_oid := to_regprocedure('public.app_db_release_write_coverage_probe()');
   select md5(p.prosrc) into v_md5 from pg_proc p where p.oid = v_oid;
   if v_md5 not in ('511d52a439abd84a8c971de07101f7c3', 'bbeee32491e6dfd4ee126eb37fd5afe5', '2d738426d076e5889c722a4ee433baad') then
-    raise exception 'migration 323: pré-imagem desconhecida do probe (md5 %) — fail-closed', v_md5;
+    raise exception 'migration 325: pré-imagem desconhecida do probe (md5 %) — fail-closed', v_md5;
   end if;
 
   if to_regprocedure('public.app_conta_receber_parcial(text, text[], text, numeric, jsonb, text, bigint)') is null then
-    raise exception 'migration 323: app_conta_receber_parcial ausente — aplique 322 antes';
+    raise exception 'migration 325: app_conta_receber_parcial ausente — aplique 324 antes';
   end if;
 end;
 $pre$;
