@@ -1,6 +1,6 @@
 # Integração com o Pipedrive (CRM de vendas do Pedido Prime)
 
-Estado: **código pronto e testado com a API simulada; nada publicado e nunca falou com um Pipedrive real** (ainda não há token). Branch `feat/captacao-whatsapp-cnpj`.
+Estado: a função está publicada em **HML** (com a regra de super admin, 14/12) e a migration 330 aplicada lá. **Nunca falou com um Pipedrive real** (não conferi se há token configurado). Branch com a correção: `fix/captacao-super-admin`, ainda sem push.
 
 ## O que faz
 - **Pedido Prime → Pipedrive:** leads que **já responderam** (`respondeu`/`interessado`) viram **organização + pessoa + negócio + nota de origem** (de onde veio o contato e quando). **Nunca** a lista fria inteira (minimização de dados e custo). Quem está na lista de bloqueio ou pediu para sair não vai.
