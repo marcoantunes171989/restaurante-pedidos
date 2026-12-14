@@ -171,10 +171,15 @@ export async function todasAsLinhas(buscar) {
 
 const numeroOuVazio = (v) => (v == null ? "" : Number(v));
 
-export const CABECALHO_VENDAS = ["Data", "Pedidos", "Cliente", "Telefone", "Canal", "Mesa", "Operador", "Formas", "Subtotal", "Taxa de serviço", "Acréscimo", "Desconto", "Desconto de cupom", "Cupom", "Total", "Itens", "Custo", "Nota fiscal", "Origem do registro", "Situação", "Motivo do estorno"];
+/** "Marco: PIX R$ 33,00 + Não informado: Dinheiro R$ 22,00". Vazio quando ninguém foi identificado (ou banco sem a 329). */
+export const textoDeQuemPagou = (pagamentos) => (pagamentos?.some((p) => p.pagador)
+  ? pagamentos.map((p) => `${p.pagador || "Não informado"}: ${p.forma} ${formatCurrency(Number(p.valor) || 0)}`).join(" + ")
+  : "");
+
+export const CABECALHO_VENDAS = ["Data", "Pedidos", "Cliente", "Telefone", "Canal", "Mesa", "Operador", "Formas", "Quem pagou", "Subtotal", "Taxa de serviço", "Acréscimo", "Desconto", "Desconto de cupom", "Cupom", "Total", "Itens", "Custo", "Nota fiscal", "Origem do registro", "Situação", "Motivo do estorno"];
 export const linhaCsvDaVenda = (v) => [
   dataHora(v.quando), (v.pedidos || []).join(", "), v.cliente || "", v.telefone || "", CANAIS[v.canal] || v.canal, v.mesa || "", v.operador || "",
-  textoDasFormas(v.formas), numeroOuVazio(v.subtotal), numeroOuVazio(v.taxa), numeroOuVazio(v.acrescimo), numeroOuVazio(v.descontoManual),
+  textoDasFormas(v.formas), textoDeQuemPagou(v.pagamentos), numeroOuVazio(v.subtotal), numeroOuVazio(v.taxa), numeroOuVazio(v.acrescimo), numeroOuVazio(v.descontoManual),
   numeroOuVazio(v.descontoCupom), v.cupom || "", numeroOuVazio(v.total), numeroOuVazio(v.itens), numeroOuVazio(v.custo),
   textoDaNota(v.notas?.[0]), v.origem === "reconstruida" ? "Reconstruída" : "Na venda",
   v.estorno ? `Estornada em ${dataHora(v.estorno.quando)} por ${v.estorno.por || "—"}` : "Válida", v.estorno?.motivo || "",

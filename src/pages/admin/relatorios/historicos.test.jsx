@@ -5,7 +5,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  buscarMovimentos, buscarVendas, intervaloIso, justificativaDoMovimento, mensagemDoHistorico, textoDaNota, textoDaVariacao, todasAsLinhas,
+  CABECALHO_VENDAS, linhaCsvDaVenda, buscarMovimentos, buscarVendas, intervaloIso, justificativaDoMovimento, mensagemDoHistorico, textoDaNota, textoDaVariacao, todasAsLinhas,
 } from "../../../lib/relatorios/historicos.js";
 import HistoricoVendas from "./HistoricoVendas.jsx";
 import DetalheDaVenda from "./DetalheDaVenda.jsx";
@@ -44,6 +44,14 @@ describe("textos e período", () => {
     expect(justificativaDoMovimento({ tipo: "ajuste", motivo: "perda" })).toBe("perda");
     expect(justificativaDoMovimento({ tipo: "venda" })).toBe("Venda sem registro detalhado");
     expect(mensagemDoHistorico({ message: "justificativa_obrigatoria" })).toContain("justificativa");
+  });
+  it("CSV de vendas traz quem pagou; sem nome (ou sem a 329) a coluna fica vazia", () => {
+    const coluna = (v) => linhaCsvDaVenda(v)[CABECALHO_VENDAS.indexOf("Quem pagou")].replace(/\u00a0/g, " ");
+    expect(coluna({ ...VENDA, pagamentos: [{ forma: "PIX", valor: 33, pagador: "Marco" }, { forma: "Dinheiro", valor: 22 }] }))
+      .toBe("Marco: PIX R$ 33,00 + Não informado: Dinheiro R$ 22,00");
+    expect(coluna({ ...VENDA, pagamentos: [{ forma: "PIX", valor: 30 }] })).toBe("");
+    expect(coluna(VENDA)).toBe("");
+    expect(linhaCsvDaVenda(VENDA)).toHaveLength(CABECALHO_VENDAS.length);
   });
   it("banco sem a migration avisa, outros erros sobem", async () => {
     expect(await buscarVendas({ rpc: vi.fn(async () => ({ data: null, error: { code: "PGRST202" } })) }, { lojaId: 1 })).toEqual({ ausente: true });

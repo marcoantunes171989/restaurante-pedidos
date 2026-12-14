@@ -36,3 +36,5 @@ produtos das vendas fechadas direto só são gravados a partir desta versão. Pa
 
 Teste de ponta a ponta em HML (14/12, venda 97, R$ 98,70 em 4 partes): pagamentos, caixa e histórico conferidos.
 Achado e corrigido no teste: item pago em parte entrava inteiro e a sobra saía do mesmo produto de outro pedido.
+
+CSV do histórico de vendas: coluna "Quem pagou" (depois de "Formas"). Exige a migration 329 (só consulta).
