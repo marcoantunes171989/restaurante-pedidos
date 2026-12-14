@@ -9,6 +9,9 @@ Estado: **código pronto e testado com a API simulada; nada publicado e nunca fa
 - **Painel:** CRM/Captação ativa → seção "Pipedrive": enviados, aguardando, botão "Enviar interessados ao Pipedrive". Lead enviado ganha a etiqueta "no Pipedrive".
 - Em caso de limite da API (429) o lote para e continua na próxima vez; falha em um lead não derruba os outros.
 
+## Quem pode usar
+Só o **super admin**: o token é o da conta da plataforma. A função confere `app_is_super`, e as RPCs da captação também (migration `330_captacao_somente_super_admin.sql`). Em HML: aplicar a 330 e publicar a função.
+
 ## Peças
 | Peça | Onde |
 |---|---|

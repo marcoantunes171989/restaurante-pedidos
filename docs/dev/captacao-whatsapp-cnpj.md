@@ -97,7 +97,7 @@ node scripts/captacao/importar-cnpj.mjs --estabelecimentos "D:\cnpj\Estabelecime
 - **Direitos do titular**: canal para acesso/eliminação (e-mail do encarregado); a ação "Bloquear" do painel atende a eliminação do envio.
 - **Limites de envio e horário**: ver tabela da seção 3; texto sem link, sem caixa alta, sem "grátis!!".
 - **Registro/auditoria**: cada item da fila guarda texto, horário e status; mudança de status tem data.
-- **Segurança no banco**: tabelas novas com RLS ligada e **sem** acesso direto de `authenticated`/`anon`; só RPCs de gestor; envio real **barrado por CHECK** no banco (`modo in ('simulacao','teste')`) e por trava no código.
+- **Segurança no banco**: tabelas novas com RLS ligada e **sem** acesso direto de `authenticated`/`anon`; só RPCs, que exigem **super admin** (migration 330; a 319 aceitava qualquer gestor da loja); envio real **barrado por CHECK** no banco (`modo in ('simulacao','teste')`) e por trava no código.
 
 ---
 

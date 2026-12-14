@@ -4,7 +4,7 @@
 //
 //  Chamadores:
 //    1) Painel admin (JWT do usuário) → { acao: status|sincronizar|registrar_webhook, loja_id }
-//       — só quem pode gerir a loja (app_pp_gestor_da_loja).
+//       — só o super admin (app_is_super): o token do Pipedrive é o da conta da plataforma.
 //    2) Pipedrive (webhook de negócio atualizado) → ?acao=webhook, com HTTP Basic
 //       (usuário "pedidoprime", senha = PIPEDRIVE_WEBHOOK_SECRET). Ganho → lead "convertido";
 //       perdido → "sem_interesse". Nunca reverte quem pediu para sair.
@@ -81,8 +81,9 @@ async function painel(req: Request, body: Record<string, any>) {
   const lojaId = Number(body.loja_id);
   if (!lojaId) return json({ error: "Loja não informada." }, 400);
   const comoUsuario = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false } });
-  const { data: pode } = await comoUsuario.rpc("app_pp_gestor_da_loja", { p_loja_id: lojaId });
-  if (pode !== true) return json({ error: "Sem permissão nesta loja." }, 403);
+  // A conta do Pipedrive é uma só, a da plataforma: gerente de loja não entra (mesma regra da migration 330).
+  const { data: superAdmin, error: erroPermissao } = await comoUsuario.rpc("app_is_super");
+  if (erroPermissao || superAdmin !== true) return json({ error: "Só o administrador geral pode usar a captação." }, 403);
 
   if (body.acao === "status") {
     const { count: enviados } = await admin.from("tab_captacao_lead").select("id", { count: "exact", head: true }).eq("loja_id", lojaId).not("pipedrive_deal_id", "is", null);
