@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Copy, Download, MessageCircle, SatelliteDish, Search, Send, Sparkles, Target, Users, X } from "lucide-react";
+import { ArrowRight, Copy, Download, MessageCircle, SatelliteDish, Search, Send, Sparkles, Target, Users } from "lucide-react";
 import { EmptyState, FilterChip, PageHeader, PrimeButton } from "../../components/Prime";
+import ModalCentral from "../../components/ModalCentral";
+import { useDetalheAoLado } from "../../lib/useDetalheAoLado";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO as rotuloSecao, CRM_TEXTAREA, Indicador } from "../../components/admin/CrmUi";
 import { whatsappAutomaticoApi, formatarNumeroWhats } from "../../lib/whatsappAutomatico";
 import CrmPassivoAdmin from "./CrmPassivoAdmin";
@@ -120,7 +122,7 @@ function PainelCaptacao({ lojaId, api, cap, onMudou }) {
   );
 }
 
-function PainelContato({ c, loja, linkCardapio, api, lojaId, onSalvo, onFechar, onAbrirAtendimento }) {
+function PainelContato({ c, loja, linkCardapio, api, lojaId, onSalvo, onAbrirAtendimento, naJanela = false }) {
   const [etapaManual, setEtapaManual] = useState(c.etapa_manual || "");
   const [tags, setTags] = useState(c.tags || []);
   const [novaTag, setNovaTag] = useState("");
@@ -166,15 +168,14 @@ function PainelContato({ c, loja, linkCardapio, api, lojaId, onSalvo, onFechar, 
 
   const captacao = c.funil === "captacao";
   return (
-    <div className="space-y-4 p-4" data-testid="crm-painel">
-      <div className="flex items-start gap-3">
+    <div className={naJanela ? "space-y-4" : "space-y-4 p-4"} data-testid="crm-painel">
+      {!naJanela && <div className="flex items-start gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-[#FFFFFF]" style={{ background: corAvatar(c) }} aria-hidden="true">{iniciais(c)}</span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{nomeDoContato(c) || formatarNumeroWhats(telefoneWhats(c.telefone))}</p>
           <p className="text-xs text-[var(--pp-text-muted)]">{formatarNumeroWhats(telefoneWhats(c.telefone))}</p>
         </div>
-        <PrimeButton variante="ghost" className="xl:hidden" onClick={onFechar} aria-label="Fechar"><X className="h-4 w-4" aria-hidden="true" /></PrimeButton>
-      </div>
+      </div>}
 
       <div className="rounded-2xl border border-[var(--pp-border)] p-3">
         <div className="flex items-center gap-2"><SeloEtapa etapa={c.etapa} /><span className="text-[11px] text-[var(--pp-text-muted)]">{c.etapaAuto ? "automática" : "definida pela equipe"}</span></div>
@@ -267,6 +268,7 @@ function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAuto
   const [busca, setBusca] = useState("");
   const [tag, setTag] = useState("");
   const [selTel, setSelTel] = useState(null);
+  const aoLado = useDetalheAoLado();
   const [tentativa, setTentativa] = useState(0);
   const [cap, setCap] = useState(null); // { disponivel, ativa, apresentacao, numero, conectado }
   const vivo = useRef(true);
@@ -416,19 +418,17 @@ function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAuto
         </ul>
 
         <aside className="hidden max-h-[70vh] overflow-y-auto border-l border-[var(--pp-border)] xl:block" aria-label="Contato selecionado">
-          {sel
-            ? <PainelContato key={sel.telefone} c={sel} loja={nomeLoja || "nossa loja"} linkCardapio={linkCardapio} api={api} lojaId={lojaId} onSalvo={aoSalvar} onFechar={() => setSelTel(null)} onAbrirAtendimento={onAbrirAtendimento} />
+          {sel && aoLado
+            ? <PainelContato key={sel.telefone} c={sel} loja={nomeLoja || "nossa loja"} linkCardapio={linkCardapio} api={api} lojaId={lojaId} onSalvo={aoSalvar} onAbrirAtendimento={onAbrirAtendimento} />
             : <p className="p-6 text-center text-xs text-[var(--pp-text-muted)]">Escolha um contato para classificar, anotar e conversar.</p>}
         </aside>
       </div>
 
-      {sel && (
-        <div className="fixed inset-0 z-[80] flex justify-end xl:hidden" role="dialog" aria-modal="true" aria-label="Contato">
-          <button type="button" className="absolute inset-0 bg-black/40" aria-label="Fechar" onClick={() => setSelTel(null)} />
-          <div className="relative h-full w-full max-w-md overflow-y-auto bg-white shadow-2xl" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
-            <PainelContato key={sel.telefone} c={sel} loja={nomeLoja || "nossa loja"} linkCardapio={linkCardapio} api={api} lojaId={lojaId} onSalvo={aoSalvar} onFechar={() => setSelTel(null)} onAbrirAtendimento={onAbrirAtendimento} />
-          </div>
-        </div>
+      {sel && !aoLado && (
+        <ModalCentral ariaLabel="Contato" tamanho="md" rodape={null} onFechar={() => setSelTel(null)}
+          titulo={nomeDoContato(sel) || formatarNumeroWhats(telefoneWhats(sel.telefone))} subtitulo={formatarNumeroWhats(telefoneWhats(sel.telefone))}>
+          <PainelContato key={sel.telefone} naJanela c={sel} loja={nomeLoja || "nossa loja"} linkCardapio={linkCardapio} api={api} lojaId={lojaId} onSalvo={aoSalvar} onAbrirAtendimento={onAbrirAtendimento} />
+        </ModalCentral>
       )}
     </main>
   );

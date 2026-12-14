@@ -135,18 +135,35 @@ export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora
         {segmentos.length === 0 ? (
           <p className="mt-3 text-sm text-[var(--pp-text-muted)]" data-testid="sem-leads">Nenhum lead ainda. Gere o arquivo com <code>scripts/captacao/importar-cnpj.mjs</code> e importe aqui.</p>
         ) : (
-          <table className="mt-3 w-full text-left text-[13px]" data-testid="tabela-segmentos">
-            <thead><tr className="text-[11px] text-[var(--pp-text-muted)]"><th className="py-1">Segmento</th><th>Total</th><th className="hidden sm:table-cell">Novos</th><th>Enviados</th><th>Respostas</th><th>Clientes</th><th>Saídas</th></tr></thead>
+          <>
+          <ul className="mt-3 space-y-2 sm:hidden" aria-label="Segmentos">
+            {segmentos.map((s) => (
+              <li key={s.segmento} className="rounded-xl border border-[var(--pp-border)] p-3">
+                <button type="button" aria-pressed={filtro.segmento === s.segmento} className="min-h-[44px] w-full text-left text-[13px] font-semibold text-[#012E46]" onClick={() => setFiltro((f) => ({ ...f, segmento: f.segmento === s.segmento ? "" : s.segmento }))}>
+                  {SEGMENTO_POR_ID[s.segmento]?.rotulo || s.segmento}
+                  <span className="mt-1.5 block h-1.5 rounded bg-[rgba(1,46,70,0.08)]" aria-hidden="true"><span className="block h-1.5 rounded bg-[#012E46]" style={{ width: `${(s.total / maxSeg) * 100}%` }} /></span>
+                </button>
+                <dl className="mt-2 grid grid-cols-3 gap-2 text-[11px] text-[var(--pp-text-muted)]">
+                  {[["Total", s.total], ["Novos", s.novos], ["Enviados", s.enviados], ["Respostas", s.respostas], ["Clientes", s.convertidos], ["Saídas", s.optouts]].map(([rotulo, n]) => (
+                    <div key={rotulo}><dt>{rotulo}</dt><dd className="text-[13px] font-semibold tabular-nums text-[var(--pp-text)]">{n}</dd></div>
+                  ))}
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <table className="mt-3 hidden w-full text-left text-[13px] sm:table" data-testid="tabela-segmentos">
+            <thead><tr className="text-[11px] text-[var(--pp-text-muted)]"><th className="py-1">Segmento</th><th>Total</th><th>Novos</th><th>Enviados</th><th>Respostas</th><th>Clientes</th><th>Saídas</th></tr></thead>
             <tbody>
               {segmentos.map((s) => (
                 <tr key={s.segmento} className="border-t border-[var(--pp-border)]">
                   <td className="py-1.5"><button type="button" className="text-left font-semibold text-[#012E46] underline-offset-2 hover:underline" onClick={() => setFiltro((f) => ({ ...f, segmento: f.segmento === s.segmento ? "" : s.segmento }))}>{SEGMENTO_POR_ID[s.segmento]?.rotulo || s.segmento}</button>
                     <div className="mt-0.5 h-1.5 rounded bg-[rgba(1,46,70,0.08)]"><div className="h-1.5 rounded bg-[#012E46]" style={{ width: `${(s.total / maxSeg) * 100}%` }} /></div></td>
-                  <td>{s.total}</td><td className="hidden sm:table-cell">{s.novos}</td><td>{s.enviados}</td><td>{s.respostas}</td><td>{s.convertidos}</td><td>{s.optouts}</td>
+                  <td>{s.total}</td><td>{s.novos}</td><td>{s.enviados}</td><td>{s.respostas}</td><td>{s.convertidos}</td><td>{s.optouts}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </>
         )}
       </section>
 

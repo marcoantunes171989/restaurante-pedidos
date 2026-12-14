@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Bot, Check, Clock, MessageCircle, Moon, PartyPopper, RefreshCw, SatelliteDish, Star, Timer, User, X } from "lucide-react";
+import { AlertTriangle, Bot, Check, Clock, MessageCircle, Moon, PartyPopper, RefreshCw, SatelliteDish, Star, Timer, User } from "lucide-react";
 import { EmptyState, FilterChip, PrimeButton } from "../../components/Prime";
+import ModalCentral from "../../components/ModalCentral";
+import { useDetalheAoLado } from "../../lib/useDetalheAoLado";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO as rotuloSecao, CRM_TEXTAREA, Indicador } from "../../components/admin/CrmUi";
 import { whatsappAutomaticoApi, formatarNumeroWhats } from "../../lib/whatsappAutomatico";
 import {
@@ -232,17 +234,16 @@ function SecaoSatisfacao({ linhas, onAbrirAtendimento }) {
   );
 }
 
-function PainelConversa({ c, slaMin, nomeUsuario, onAlterar, onFechar, onAbrirAtendimento, ocupado, lojaId, api }) {
+function PainelConversa({ c, slaMin, nomeUsuario, onAlterar, onAbrirAtendimento, ocupado, lojaId, api, naJanela = false }) {
   const [resp, setResp] = useState(c.responsavel_nome || "");
   return (
-    <div className="space-y-4 p-4" data-testid="passivo-painel">
-      <div className="flex items-start gap-3">
+    <div className={naJanela ? "space-y-4" : "space-y-4 p-4"} data-testid="passivo-painel">
+      {!naJanela && <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{nomeDe(c)}</p>
           <p className="text-xs text-[var(--pp-text-muted)]">{formatarNumeroWhats(c.telefone)}</p>
         </div>
-        <PrimeButton variante="ghost" className="xl:hidden" onClick={onFechar} aria-label="Fechar"><X className="h-4 w-4" aria-hidden="true" /></PrimeButton>
-      </div>
+      </div>}
 
       <div className="rounded-2xl border border-[var(--pp-border)] p-3 text-xs leading-5 text-[var(--pp-text-body)]">
         <p className="line-clamp-3 break-words">{c.ultima_direcao === "saida" ? "Loja: " : "Cliente: "}{c.ultima_previa || "—"}</p>
@@ -309,6 +310,7 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
   const [aba, setAba] = useState("aguardando");
   const [busca, setBusca] = useState("");
   const [selId, setSelId] = useState(null);
+  const aoLado = useDetalheAoLado();
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState(null);
   const [tentativa, setTentativa] = useState(0);
@@ -486,8 +488,8 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
           ))}
         </ul>
         <aside className="hidden max-h-[65vh] overflow-y-auto border-l border-[var(--pp-border)] xl:block" aria-label="Conversa selecionada">
-          {sel
-            ? <PainelConversa key={sel.conversa_id} c={sel} slaMin={sla} nomeUsuario={nomeUsuario} onAlterar={alterar} onFechar={() => setSelId(null)} onAbrirAtendimento={onAbrirAtendimento} ocupado={ocupado} lojaId={lojaId} api={api} />
+          {sel && aoLado
+            ? <PainelConversa key={sel.conversa_id} c={sel} slaMin={sla} nomeUsuario={nomeUsuario} onAlterar={alterar} onAbrirAtendimento={onAbrirAtendimento} ocupado={ocupado} lojaId={lojaId} api={api} />
             : <p className="p-6 text-center text-xs text-[var(--pp-text-muted)]">Escolha uma conversa para definir status, motivo e responsável.</p>}
         </aside>
       </div>
@@ -526,13 +528,11 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
       {pesquisa && <SecaoSatisfacao linhas={avaliacoes} onAbrirAtendimento={onAbrirAtendimento} />}
       {fila.length > 0 && <p className="text-[11px] text-[var(--pp-text-muted)]">Dica: responda primeiro quem espera há mais tempo — a lista “Aguardando resposta” já está nessa ordem.</p>}
 
-      {sel && (
-        <div className="fixed inset-0 z-[80] flex justify-end xl:hidden" role="dialog" aria-modal="true" aria-label="Conversa">
-          <button type="button" className="absolute inset-0 bg-black/40" aria-label="Fechar" onClick={() => setSelId(null)} />
-          <div className="relative h-full w-full max-w-md overflow-y-auto bg-white shadow-2xl" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
-            <PainelConversa key={sel.conversa_id} c={sel} slaMin={sla} nomeUsuario={nomeUsuario} onAlterar={alterar} onFechar={() => setSelId(null)} onAbrirAtendimento={onAbrirAtendimento} ocupado={ocupado} lojaId={lojaId} api={api} />
-          </div>
-        </div>
+      {sel && !aoLado && (
+        <ModalCentral ariaLabel="Conversa" tamanho="md" rodape={null} onFechar={() => setSelId(null)} titulo={nomeDe(sel)} subtitulo={formatarNumeroWhats(sel.telefone)}>
+          {aviso && <AvisoCrm aviso={aviso} />}
+          <PainelConversa key={sel.conversa_id} naJanela c={sel} slaMin={sla} nomeUsuario={nomeUsuario} onAlterar={alterar} onAbrirAtendimento={onAbrirAtendimento} ocupado={ocupado} lojaId={lojaId} api={api} />
+        </ModalCentral>
       )}
     </main>
   );

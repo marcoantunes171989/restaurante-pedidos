@@ -81,6 +81,19 @@ describe("CrmWhatsAppAdmin", () => {
     expect(api.enviar).toHaveBeenCalledWith(9, expect.objectContaining({ conversaId: 5, numero: "5518999990001" }));
   });
 
+  it("em tela estreita o contato abre na janela central e fecha pelo X", async () => {
+    window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+    try {
+      await montar(apiFalsa());
+      await act(async () => { container.querySelector('ul[aria-label="Contatos"] li button').click(); });
+      const janela = container.querySelector('[role="dialog"][aria-label="Contato"]');
+      expect(janela.textContent).toContain("Maria Souza");
+      expect(container.querySelectorAll('[data-testid="crm-painel"]')).toHaveLength(1);
+      await act(async () => { janela.querySelector('button[aria-label="Fechar"]').click(); });
+      expect(container.querySelector('[role="dialog"]')).toBeNull();
+    } finally { delete window.matchMedia; }
+  });
+
   it("erro de carga mostra aviso e botão de tentar de novo", async () => {
     await montar(apiFalsa({ crmContatos: vi.fn().mockRejectedValue(new Error("Falta a atualização 310 do banco neste ambiente.")) }));
     expect(container.textContent).toContain("Falta a atualização 310");
