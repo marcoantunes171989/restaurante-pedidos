@@ -1,7 +1,7 @@
 # Pagamento parcial da conta (mesa continua aberta)
 
 Branch `feat/pagamento-parcial-comandas`. Estado em 13/12/2026: código pronto no repositório local,
-**nada aplicado em banco, nada enviado para HML/PROD**.
+**migration 324 aplicada em HML e código em `homologacao` (354662fc); PROD sem nada**.
 
 ## Como funciona
 - PDV: botão **Pagar parte** (resumo da venda). Marca itens (inteiro, ½, ⅓, tudo) ou digita um valor.
@@ -23,9 +23,9 @@ Branch `feat/pagamento-parcial-comandas`. Estado em 13/12/2026: código pronto n
 - `325_write_fence_pagamento_parcial_excludedwriters.sql` — só HML.
 
 ## Falta
-1. Aplicar 324 em HML e testar o caso da família logado. A 325 NÃO aplica hoje em HML: o corpo do probe de lá
+1. Testar o caso da família logado em HML (ainda não foi testado com login). A 325 NÃO aplica hoje em HML: o corpo do probe de lá
    (md5 68f7ef0f…) não é nenhuma das pré-imagens aceitas (mesmo problema da 307); é só diagnóstico.
-2. Sincronizar com `homologacao` e depois PROD pela tela.
+2. PROD pela tela, só depois do teste.
 
 Ensaio da 324 (13/12/2026): 18 cenários OK num Postgres descartável (PGlite), com tabelas
 simplificadas e `app_fechar_conta` substituída por um dublê. A função real só é exercitada em HML.
