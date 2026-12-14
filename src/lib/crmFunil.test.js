@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MODELOS_FUNIL, diasNaEtapa, estaParada, etapasDoModelo, filtrarOportunidades, lerValor, montarColunas, resumoQuadro, dataBr, hojeLocal, situacaoTarefa, tarefasPendentes } from "./crmFunil";
+import { MODELOS_FUNIL, diasNaEtapa, estaParada, etapasDoModelo, filtrarOportunidades, lerValor, montarColunas, resumoQuadro, dataBr, hojeLocal, situacaoTarefa, tarefasPendentes, intervaloDoPeriodo } from "./crmFunil";
 
 const agora = new Date("2026-03-10T12:00:00Z");
 const dias = (n) => new Date(agora.getTime() - n * 86400000).toISOString();
@@ -62,5 +62,13 @@ describe("crmFunil", () => {
   it("pendentes: só de oportunidades em aberto, por data", () => {
     const tarefas = [{ id: 1, oportunidade_id: 2, para: "2026-03-12" }, { id: 2, oportunidade_id: 3, para: "2026-03-01" }, { id: 3, oportunidade_id: 1, para: "2026-03-02" }, { id: 4, oportunidade_id: 1, para: "2026-03-01", feita_em: "x" }];
     expect(tarefasPendentes(tarefas, ops).map((t) => t.id)).toEqual([3, 1]);
+  });
+
+  it("calcula os períodos do relatório", () => {
+    const d = new Date("2026-03-10T12:00:00Z");
+    expect(intervaloDoPeriodo("mes", d)).toEqual({ de: "2026-03-01", ate: "2026-03-10" });
+    expect(intervaloDoPeriodo("anterior", d)).toEqual({ de: "2026-02-01", ate: "2026-02-28" });
+    expect(intervaloDoPeriodo("90", d)).toEqual({ de: "2025-12-11", ate: "2026-03-10" });
+    expect(intervaloDoPeriodo("ano", d)).toEqual({ de: "2026-01-01", ate: "2026-03-10" });
   });
 });

@@ -39,7 +39,22 @@ export function criarFunilDeExemplo(agora = new Date(), registrar = () => {}) {
   };
   const funilDa = (etapaId) => funis.find((f) => f.etapas.some((e) => e.id === etapaId))?.id;
 
+  let meta = { valor: 12000, quantidade: 6 };
+  let formulario = null;
   return {
+    relatorio: async (_l, funilId, { de, ate }) => {
+      registrar("relatorio", { funilId, de, ate });
+      return {
+        criadas: 8, valor_criado: 16880, ganhas: 1, valor_ganho: 980, perdidas: 1, valor_perdido: 430, dias_para_ganhar: 6.5,
+        por_motivo: [{ nome: "Preço", qtd: 1, valor: 430 }],
+        por_origem: [{ origem: "instagram", criadas: 5, ganhas: 1, valor_ganho: 980 }, { origem: "formulario", criadas: 3, ganhas: 0, valor_ganho: 0 }],
+        por_responsavel: [{ responsavel: "Carla", ganhas: 1, perdidas: 1, valor_ganho: 980 }],
+        meta: { mes: `${ate.slice(0, 7)}-01`, ...meta, feito_valor: 980, feito_quantidade: 1 },
+      };
+    },
+    salvarMeta: async (_l, _f, d) => { registrar("salvarMeta", d); meta = { valor: d.valor, quantidade: d.quantidade }; },
+    formularioLer: async () => structuredClone(formulario),
+    formularioSalvar: async (_l, d) => { registrar("formularioSalvar", d); formulario = { ...d, codigo: "0123456789abcdef0123456789abcdef" }; return structuredClone(formulario); },
     quadro: async (_l, id) => {
       const funil = funis.find((f) => f.id === id) || funis[0];
       return structuredClone({ funil_id: funil.id, funis, motivos, oportunidades: ops.filter((o) => o.funil_id === funil.id) });

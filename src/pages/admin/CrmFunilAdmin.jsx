@@ -3,10 +3,10 @@ import { AlarmClock, ArrowDown, ArrowUp, KanbanSquare, Plus, SatelliteDish, Sett
 import { EmptyState, FilterChip, PrimeButton } from "../../components/Prime";
 import ModalCentral from "../../components/ModalCentral";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO as rotuloSecao, CRM_TEXTAREA, Indicador } from "../../components/admin/CrmUi";
-import { ORIGENS } from "../../lib/crmWhatsapp";
+import { FormularioCaptacao, RelatorioFunil } from "../../components/admin/CrmGestao";
 import { AutomacoesDasEtapas, HistoricoCrm, ListaTarefas, TarefasDaOportunidade } from "../../components/admin/CrmRotina";
 import {
-  CORES_ETAPA, MODELOS_FUNIL, crmFunilApi, diasNaEtapa, estaParada, etapasDoModelo, filtrarOportunidades, lerValor, montarColunas, resumoQuadro, situacaoTarefa, tarefasPendentes,
+  CORES_ETAPA, MODELOS_FUNIL, ORIGENS_FUNIL, crmFunilApi, diasNaEtapa, estaParada, etapasDoModelo, filtrarOportunidades, lerValor, montarColunas, resumoQuadro, situacaoTarefa, tarefasPendentes,
 } from "../../lib/crmFunil";
 
 let serie = 0; // chave estável das etapas no editor (a etapa nova ainda não tem id)
@@ -92,7 +92,7 @@ function JanelaOportunidade({ op, etapas, motivos, rotina, agora, lojaId, api, o
         <label className={rotulo}>Como chegou
           <select value={f.origem} onChange={muda("origem")} className={`${campo} mt-1`}>
             <option value="">Não informado</option>
-            {ORIGENS.map((o) => <option key={o.id} value={o.id}>{o.rotulo}</option>)}
+            {ORIGENS_FUNIL.map((o) => <option key={o.id} value={o.id}>{o.rotulo}</option>)}
           </select>
         </label>
         <label className={rotulo}>Previsão de fechar
@@ -214,7 +214,8 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
   const [quadro, setQuadro] = useState(null);
   const [erro, setErro] = useState("");
   const [busca, setBusca] = useState("");
-  const [ver, setVer] = useState("abertas"); // abertas | ganha | perdida
+  const [ver, setVer] = useState("abertas"); // abertas | ganha | perdida | tarefas
+  const [secao, setSecao] = useState("quadro"); // quadro | relatorio | formulario
   const [aberta, setAberta] = useState(null); // oportunidade em edição
   const [editor, setEditor] = useState(null); // "novo" | "editar"
   const [arrastando, setArrastando] = useState(null);
@@ -291,6 +292,14 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
         </div>
       </div>
 
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Visão do funil">
+        {[["quadro", "Quadro"], ["relatorio", "Relatório e metas"], ["formulario", "Formulário de captação"]].map(([id, nome]) => <FilterChip key={id} size="sm" selected={secao === id} label={nome} onClick={() => { setSecao(id); if (id === "quadro") carregar(); }} />)}
+      </div>
+
+      {secao === "relatorio" && api.relatorio && <RelatorioFunil key={funil.id} lojaId={lojaId} funilId={funil.id} api={api} agora={hoje} />}
+      {secao === "formulario" && api.formularioLer && <FormularioCaptacao lojaId={lojaId} funis={quadro.funis} api={api} />}
+
+      {secao === "quadro" && (<>
       <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 xl:grid-cols-6" aria-label="Resumo do funil">
         <Indicador rotulo="Em aberto" valor={resumo.abertas} detalhe={brl(resumo.valorAberto)} ativo={ver === "abertas"} onClick={() => setVer("abertas")} />
         <Indicador rotulo="Previsão de venda" valor={brl(resumo.previsao)} />
@@ -366,6 +375,8 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
           ))}
         </ul>
       )}
+
+      </>)}
 
       {aberta && <JanelaOportunidade key={aberta.id || "nova"} op={aberta} etapas={funil.etapas} motivos={quadro.motivos} rotina={rotina} agora={hoje} lojaId={lojaId} api={api} onFechar={() => setAberta(null)} onMudou={() => carregar()} onRotinaMudou={carregarRotina} />}
       {editor && (

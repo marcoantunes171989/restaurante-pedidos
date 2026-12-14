@@ -5,6 +5,7 @@ import "../../src/index.css";
 import CrmWhatsAppAdmin from "../../src/pages/admin/CrmWhatsAppAdmin.jsx";
 import AtendimentoWhatsAppAdmin from "../../src/pages/admin/AtendimentoWhatsAppAdmin.jsx";
 import { criarFunilDeExemplo } from "./funil-exemplo.js";
+import CrmFormularioPublico from "../../src/pages/CrmFormularioPublico.jsx";
 
 const dias = (n) => new Date(Date.now() - n * 86400000).toISOString();
 const contatos = [
@@ -67,7 +68,12 @@ const api = {
   enviar: async (_l, d) => { window.__chamadas.push(["enviar", d]); return { ok: true }; },
 };
 const telaAtendimento = new URLSearchParams(location.search).get("tela") === "atendimento";
-createRoot(document.getElementById("root")).render(
+if (new URLSearchParams(location.search).get("tela") === "formulario") {
+  createRoot(document.getElementById("root")).render(<CrmFormularioPublico codigo="x" api={{
+    ler: async () => ({ loja: "Burger Station", titulo: "Orce sua festa", texto: "Conte como é o seu evento e respondemos pelo WhatsApp." }),
+    enviar: async (_c, d) => { window.__chamadas.push(["formularioEnviar", d]); },
+  }} />);
+} else createRoot(document.getElementById("root")).render(
   // Mesmas classes do painel administrativo: sem elas a prévia não aplica as medidas e cores do admin.
   <div data-theme="light" className="pp-admin-module" style={{ background: "#fff", minHeight: "100vh" }}>
     <div className="tema-claro-area pp-admin-content bg-white p-4 sm:p-5 lg:p-6">

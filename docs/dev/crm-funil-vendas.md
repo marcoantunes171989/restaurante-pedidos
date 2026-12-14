@@ -17,6 +17,11 @@ Referência de produto: PipeRun (só as funções; código, textos e visual são
 - Tarefa automática ao entrar numa etapa (nada é enviado ao cliente).
 - Sem a 332 o quadro segue funcionando e mostra "Tarefas indisponíveis".
 
-## Ainda não feito
-- Parte 3 (gestão): relatório de conversão por período, metas, formulário de captação da loja.
-- Fora do escopo: assinatura eletrônica, comissões, telefonia, e-mail, propostas.
+## Parte 3 (gestão) — commit local, migration `333_crm_gestao.sql` ainda não aplicada
+- Relatório por período (criadas, ganhas, perdidas, conversão, tempo para ganhar; por motivo, origem e responsável).
+- Meta do mês por funil (valor e quantidade).
+- Formulário público `/contato/<código>` (`src/pages/CrmFormularioPublico.jsx`): desligado por padrão, com limite de
+  envios, campo-isca e aceite obrigatório. Na PROD o CRM está escondido, então ninguém consegue ligá-lo lá.
+
+## Fora do escopo
+Assinatura eletrônica, comissões, telefonia, e-mail e propostas.

@@ -1,6 +1,7 @@
 // CRM — funil de vendas (migration 331): contas do quadro (funções puras) e chamadas ao banco.
 // O navegador não toca nas tabelas; tudo passa pelas funções app_crm_*, que conferem a loja.
 import { supabase } from "./supabase";
+import { ORIGENS } from "./crmWhatsapp";
 
 const DIA_MS = 86400000;
 
@@ -95,10 +96,30 @@ export function tarefasPendentes(atividades, ops) {
     .sort((a, b) => a.para.localeCompare(b.para) || a.id - b.id);
 }
 
+export const ORIGENS_FUNIL = [...ORIGENS, { id: "formulario", rotulo: "Formulário de captação" }];
+export const rotuloOrigem = (id) => ORIGENS_FUNIL.find((o) => o.id === id)?.rotulo || "Não informado";
+
+export const PERIODOS = [
+  { id: "mes", rotulo: "Este mês" }, { id: "anterior", rotulo: "Mês passado" }, { id: "90", rotulo: "90 dias" },
+  { id: "ano", rotulo: "Este ano" }, { id: "livre", rotulo: "Escolher datas" },
+];
+
+/** { de, ate } em AAAA-MM-DD, pelo calendário de São Paulo. */
+export function intervaloDoPeriodo(id, agora = new Date()) {
+  const hoje = hojeLocal(agora);
+  const [a, m] = hoje.split("-").map(Number);
+  const iso = (d) => d.toISOString().slice(0, 10);
+  if (id === "anterior") return { de: iso(new Date(Date.UTC(a, m - 2, 1))), ate: iso(new Date(Date.UTC(a, m - 1, 0))) };
+  if (id === "90") return { de: iso(new Date(Date.parse(`${hoje}T00:00:00Z`) - 89 * DIA_MS)), ate: hoje };
+  if (id === "ano") return { de: `${a}-01-01`, ate: hoje };
+  return { de: `${hoje.slice(0, 7)}-01`, ate: hoje };
+}
+
 function traduzir(error, funcao = "") {
   const texto = `${error?.code || ""} ${error?.message || ""}`;
   const rotina = /_(rotina|pendencias|historico|nota_salvar|atividade_|automacao_)/.test(funcao);
-  if (/PGRST202|42883/.test(texto)) return new Error(`Falta a atualização ${rotina ? 332 : 331} do banco neste ambiente.`);
+  const gestao = /_(relatorio|meta_salvar|formulario_)/.test(funcao);
+  if (/PGRST202|42883/.test(texto)) return new Error(`Falta a atualização ${gestao ? 333 : rotina ? 332 : 331} do banco neste ambiente.`);
   if (/42501|forbidden/.test(texto)) return new Error("Só o gestor da loja pode usar o funil.");
   return new Error(error?.message || "Não foi possível concluir.");
 }
@@ -119,6 +140,11 @@ export const crmFunilApi = {
   fechar: (lojaId, id, status, motivoId = null, detalhe = null) => rpc("app_crm_oportunidade_fechar", { p_loja_id: lojaId, p_id: id, p_status: status, p_motivo_id: motivoId, p_detalhe: detalhe }),
   excluir: (lojaId, id) => rpc("app_crm_oportunidade_excluir", { p_loja_id: lojaId, p_id: id }),
   salvarMotivo: (lojaId, { id = null, nome, ativo = true }) => rpc("app_crm_motivo_salvar", { p_loja_id: lojaId, p_id: id, p_nome: nome, p_ativo: ativo }),
+  // ── Gestão (migration 333) ──
+  relatorio: (lojaId, funilId, { de, ate }) => rpc("app_crm_relatorio", { p_loja_id: lojaId, p_funil_id: funilId, p_de: de, p_ate: ate }),
+  salvarMeta: (lojaId, funilId, { mes, valor, quantidade }) => rpc("app_crm_meta_salvar", { p_loja_id: lojaId, p_funil_id: funilId, p_mes: mes, p_valor: valor, p_quantidade: quantidade }),
+  formularioLer: (lojaId) => rpc("app_crm_formulario_ler", { p_loja_id: lojaId }),
+  formularioSalvar: (lojaId, dados) => rpc("app_crm_formulario_salvar", { p_loja_id: lojaId, p_dados: dados }),
   // ── Rotina (migration 332) ──
   rotina: (lojaId, funilId) => rpc("app_crm_rotina", { p_loja_id: lojaId, p_funil_id: funilId }),
   pendencias: (lojaId) => rpc("app_crm_pendencias", { p_loja_id: lojaId }),

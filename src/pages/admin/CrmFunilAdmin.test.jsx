@@ -107,4 +107,23 @@ describe("CrmFunilAdmin", () => {
     expect(coluna("Pedido de orçamento").textContent).toContain("Marmitas da obra");
     expect(host.textContent).toContain("Tarefas indisponíveis");
   });
+
+  it("mostra o relatório do mês e salva a meta", async () => {
+    await montar();
+    await clicar(botao("Relatório e metas", host));
+    expect(host.textContent).toContain("Por que perdemos");
+    expect(host.textContent).toContain("Formulário de captação"); // origem
+    expect(chamadas[0][1]).toMatchObject({ de: "2026-03-01", ate: "2026-03-10" });
+    await clicar(botao("Definir meta", host));
+    await clicar(botao("Salvar meta", host));
+    expect(chamadas).toContainEqual(["salvarMeta", { mes: "2026-03-01", valor: 12000, quantidade: 6 }]);
+  });
+
+  it("liga o formulário de captação e mostra o link", async () => {
+    await montar();
+    await clicar(botao("Formulário de captação", host));
+    expect(host.querySelector('input[aria-label="Link do formulário"]')).toBeNull();
+    await clicar(botao("Ligar formulário", host));
+    expect(host.querySelector('input[aria-label="Link do formulário"]').value).toMatch(/\/contato\/0123456789abcdef/);
+  });
 });
