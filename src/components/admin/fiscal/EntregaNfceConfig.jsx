@@ -42,7 +42,7 @@ export default function EntregaNfceConfig({ supabase, lojaId, config, onSalvo })
 
   return (
     <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="emissao-entrega" data-testid="entrega-nfce">
-      <h3 id="emissao-entrega" className="text-[15px] font-bold text-[var(--pp-text)]">Entrega a domicílio na NFC-e</h3>
+      <h3 id="emissao-entrega" className="text-base font-semibold tracking-tight text-[#012E46]">Entrega a domicílio na NFC-e</h3>
       <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">
         Ligado, o caixa pode marcar a venda como entrega: a nota sai como venda não presencial, com CPF/CNPJ, nome e endereço do cliente
         (dentro do estado) e os dados de quem entrega. Faça uma nota de teste em homologação antes de usar em produção.
@@ -67,7 +67,7 @@ export default function EntregaNfceConfig({ supabase, lojaId, config, onSalvo })
           <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Defina com o contador. Vale para os pedidos de entrega que cobram taxa no cardápio.</p>
         </div>
         <fieldset className="grid gap-3 rounded-xl border border-[var(--pp-border)] p-3 sm:grid-cols-2">
-          <legend className="px-1 text-[12px] font-bold text-[var(--pp-text)]">Transportador terceiro (opcional)</legend>
+          <legend className="px-1 text-[12px] font-semibold text-[var(--pp-text)]">Transportador terceiro (opcional)</legend>
           {terceiro("documento", "CNPJ ou CPF")}
           {terceiro("nome", "Nome ou razão social", { maxLength: 60 })}
           {terceiro("ie", "Inscrição estadual (se tiver)")}
@@ -76,7 +76,7 @@ export default function EntregaNfceConfig({ supabase, lojaId, config, onSalvo })
           {terceiro("municipio", "Município", { maxLength: 60 })}
         </fieldset>
         <fieldset className="space-y-2 rounded-xl border border-[var(--pp-border)] p-3">
-          <legend className="px-1 text-[12px] font-bold text-[var(--pp-text)]">Vendas por marketplace (iFood e outros)</legend>
+          <legend className="px-1 text-[12px] font-semibold text-[var(--pp-text)]">Vendas por marketplace (iFood e outros)</legend>
           <p className="text-[12px] text-[var(--pp-text-muted)]">CNPJ da plataforma e o identificador da loja nela, informados pela própria plataforma. No caixa, escolha a origem da venda na entrega.</p>
           {x.marketplaces.map((m, i) => (
             <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]" data-testid="linha-marketplace">

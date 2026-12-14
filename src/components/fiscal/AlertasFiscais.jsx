@@ -16,7 +16,7 @@ export default function AlertasFiscais({ alertas = [], onIr = null }) {
           <span aria-hidden="true">{a.nivel === "erro" ? "⛔" : "⚠"}</span>
           <span className="min-w-0 flex-1">{a.texto}</span>
           {onIr && (
-            <button type="button" onClick={() => onIr(a.destino)} className="min-h-9 rounded-xl border border-current bg-white px-3 text-[12px] font-bold">
+            <button type="button" onClick={() => onIr(a.destino)} className="min-h-9 rounded-xl border border-current bg-white px-3 text-[12px] font-semibold">
               {a.destino === "emissao" ? "Abrir Emissão" : "Ver notas"}
             </button>
           )}
@@ -54,7 +54,7 @@ export function AvisoFiscalPdv({ alertas = [], onAbrirNotasFiscais = null }) {
             <button
               type="button"
               onClick={onAbrirNotasFiscais}
-              className="mt-1.5 min-h-9 rounded-xl border border-current bg-white px-3 text-[12px] font-bold"
+              className="mt-1.5 min-h-9 rounded-xl border border-current bg-white px-3 text-[12px] font-semibold"
             >
               Ver e corrigir em Notas Emitidas
             </button>

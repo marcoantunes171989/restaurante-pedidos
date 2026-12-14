@@ -39,7 +39,7 @@ export default function IbsCbsSimplesConfig({ supabase, lojaId, config, onSalvo 
 
   return (
     <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="emissao-ibscbs" data-testid="ibscbs-simples">
-      <h3 id="emissao-ibscbs" className="text-[15px] font-bold text-[var(--pp-text)]">IBS/CBS do Simples Nacional</h3>
+      <h3 id="emissao-ibscbs" className="text-base font-semibold tracking-tight text-[#012E46]">IBS/CBS do Simples Nacional</h3>
       <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">
         Para empresa do Simples (CRT 1) sem regime regular de IBS/CBS. Preencha com o contador: o sistema não escolhe códigos nem alíquotas.
         Ligado, as notas de homologação já levam os campos; as de produção, só a partir da data de início.

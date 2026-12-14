@@ -61,7 +61,7 @@ function PainelEvento({ nota, acao, onFechar, onConcluido, onCancelada, supabase
 
   return (
     <div className="mt-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3" role="region" aria-label={cancelar ? "Cancelar nota" : "Carta de correção"}>
-      <p className="text-[13px] font-bold text-[var(--pp-text)]">{cancelar ? `Cancelar ${numero}` : `Carta de correção da ${numero}`}</p>
+      <p className="text-[13px] font-semibold text-[var(--pp-text)]">{cancelar ? `Cancelar ${numero}` : `Carta de correção da ${numero}`}</p>
       {!cancelar && <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Não pode mudar valores, impostos, quantidade, quem vende ou quem compra, nem a data.</p>}
       <label htmlFor={`evento-texto-${nota.id}`} className="mt-2 block text-[12px] font-semibold text-[var(--pp-text-body)]">
         {cancelar ? "Motivo do cancelamento" : "O que deve ser corrigido"}
@@ -125,7 +125,7 @@ function AvisoContingencia({ resumo, supabase, onConcluido }) {
   const urgente = resumo.vencidas > 0;
   return (
     <div role="alert" className={`mt-3 rounded-xl border p-3 ${urgente ? "border-[#F5C2CD] bg-[#FDECEF]" : "border-[#F8D9A8] bg-[#FEF3E2]"}`}>
-      <p className={`text-[13px] font-bold ${urgente ? "text-[#C81E4A]" : "text-[var(--pp-laranja)]"}`}>
+      <p className={`text-[13px] font-semibold ${urgente ? "text-[#C81E4A]" : "text-[var(--pp-laranja)]"}`}>
         {resumo.pendentes} nota(s) em contingência aguardando envio à SEFAZ
       </p>
       <p className="mt-0.5 text-[12px] text-[var(--pp-text-body)]">
@@ -349,7 +349,7 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
                   return (
                     <button key={a.id} type="button" aria-pressed={on} onClick={() => trocarAmbiente(a.id)} data-testid={`amb-${a.id}`}
                       className={`inline-flex min-h-9 items-center gap-1.5 px-3 text-[12px] transition ${on ? "bg-[#012E46] font-semibold text-white" : "bg-white font-medium text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]"}`}>
-                      {a.rotulo}<span className="text-[11px] font-black opacity-80">{filtrarPorAmbiente(notas, a.id).length}</span>
+                      {a.rotulo}<span className="text-[11px] font-semibold opacity-80">{filtrarPorAmbiente(notas, a.id).length}</span>
                     </button>
                   );
                 })}
@@ -363,7 +363,7 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
                 return (
                   <button key={f.id} type="button" aria-pressed={on} onClick={() => trocarFiltro(f.id)}
                     className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-[12px] transition ${on ? "border-[#012E46] bg-[#012E46] font-semibold text-white" : "border-[var(--pp-border)] bg-white font-medium text-[var(--pp-text-body)] hover:border-[#012E46]"}`}>
-                    {f.rotulo}<span className="text-[11px] font-black opacity-80">{qtd}</span>
+                    {f.rotulo}<span className="text-[11px] font-semibold opacity-80">{qtd}</span>
                   </button>
                 );
               })}
@@ -390,9 +390,9 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
                 <li key={n.id} className="rounded-lg px-1 py-2 transition-colors hover:bg-[var(--pp-bg)]" data-testid="nota-linha" data-nota={n.id} data-ambiente={n.ambiente}>
                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                     <button type="button" onClick={() => alternarNota(n.id)} aria-expanded={aberta} aria-label={`${aberta ? "Recolher" : "Expandir"} ${rotulo}`} data-testid="btn-expandir"
-                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--pp-border)] bg-white text-[16px] font-bold leading-none text-[var(--pp-text-body)] transition hover:border-[#012E46]">{aberta ? "−" : "+"}</button>
-                    <span className="text-[13px] font-bold text-[var(--pp-text)]">{rotulo}<span className="font-medium text-[var(--pp-text-muted)]"> · série {n.serie}</span></span>
-                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${TOM[s.tom]}`}>{s.rotulo}</span>
+                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--pp-border)] bg-white text-[16px] font-semibold leading-none text-[var(--pp-text-body)] transition hover:border-[#012E46]">{aberta ? "−" : "+"}</button>
+                    <span className="text-[13px] font-semibold text-[var(--pp-text)]">{rotulo}<span className="font-medium text-[var(--pp-text-muted)]"> · série {n.serie}</span></span>
+                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${TOM[s.tom]}`}>{s.rotulo}</span>
                     {n.ambiente === "producao"
                       ? <span className="rounded-full border border-[#012E46] px-2 py-0.5 text-[11px] font-semibold text-[#012E46]" data-testid="badge-ambiente">Produção</span>
                       : <span className="rounded-full bg-[var(--pp-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--pp-text-muted)]" data-testid="badge-ambiente" title="Nota de teste, sem valor fiscal">Homologação</span>}

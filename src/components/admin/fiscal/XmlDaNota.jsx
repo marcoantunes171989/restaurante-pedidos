@@ -57,7 +57,7 @@ export default function XmlDaNota({ nota, buscar, onFechar }) {
   return (
     <div className="mt-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3" data-testid="xml-nota">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[13px] font-bold text-[var(--pp-text)]">XML da {sigla} nº {nota.numero}</p>
+        <p className="text-[13px] font-semibold text-[var(--pp-text)]">XML da {sigla} nº {nota.numero}</p>
         <div className="flex flex-wrap gap-2">
           <button type="button" className={botao} disabled={!estado.dados} onClick={baixar} data-testid="xml-baixar">Baixar XML</button>
           <button type="button" className={botaoLeve} disabled={!estado.dados} onClick={copiarXml}>Copiar XML</button>

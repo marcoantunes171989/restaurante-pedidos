@@ -62,8 +62,8 @@ function CartaoTentativa({ t, linhasPorId, maisRecente, mostrarPreparo }) {
   return (
     <li className={`rounded-xl border bg-white p-3 ${borda}`} data-testid="tentativa" data-numero={t.numero} data-resultado={t.resultado.tipo}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[13px] font-bold text-[var(--pp-text)]">{t.consulta ? "Consulta à SEFAZ" : `Tentativa ${t.numero}`}{maisRecente ? <span className="ml-1 text-[11px] font-semibold text-[var(--pp-text-muted)]">(mais recente)</span> : null}</p>
-        <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${cor}`}>{t.resultado.titulo}</span>
+        <p className="text-[13px] font-semibold text-[var(--pp-text)]">{t.consulta ? "Consulta à SEFAZ" : `Tentativa ${t.numero}`}{maisRecente ? <span className="ml-1 text-[11px] font-semibold text-[var(--pp-text-muted)]">(mais recente)</span> : null}</p>
+        <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${cor}`}>{t.resultado.titulo}</span>
       </div>
       <p className="text-[12px] text-[var(--pp-text-muted)]">{dataHora(t.inicio)}{dur ? ` · resposta em ${dur}` : ""}{t.resultado.protocolo ? ` · protocolo ${t.resultado.protocolo}` : ""}</p>
       {t.resultado.xMotivo && <p className="mt-1 break-words text-[12px] font-semibold text-[var(--pp-text)]">“{t.resultado.xMotivo}”</p>}
@@ -173,7 +173,7 @@ export default function DetalhesNotaFiscal({ nota, supabase, tentativas = [], on
   return (
     <div className="mt-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3" data-testid="detalhes-nota">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[13px] font-bold text-[var(--pp-text)]">Detalhes e histórico</p>
+        <p className="text-[13px] font-semibold text-[var(--pp-text)]">Detalhes e histórico</p>
         <div className="flex gap-2">
           <button type="button" className={botaoLeve} onClick={copiarDiagnostico}>Copiar diagnóstico</button>
           <button type="button" className={botaoLeve} onClick={onFechar}>Fechar</button>
@@ -190,7 +190,7 @@ export default function DetalhesNotaFiscal({ nota, supabase, tentativas = [], on
         <div data-testid="painel-detalhes">
           {explicacao && (
             <div className={`mt-2 rounded-lg border px-3 py-2 ${explicacao.tom === "erro" ? "border-[#F5C2CD] bg-[#FDECEF]" : "border-[#F8D9A8] bg-[#FEF3E2]"}`} data-testid="explicacao-nota">
-              <p className={`text-[13px] font-bold ${explicacao.tom === "erro" ? "text-[#C81E4A]" : "text-[#8A5200]"}`}>{explicacao.titulo}</p>
+              <p className={`text-[13px] font-semibold ${explicacao.tom === "erro" ? "text-[#C81E4A]" : "text-[#8A5200]"}`}>{explicacao.titulo}</p>
               <p className="mt-0.5 text-[12px] text-[var(--pp-text-body)]">{explicacao.causa}</p>
               {explicacao.passos.length > 0 && (
                 <ul className="mt-1 list-disc pl-4 text-[12px] font-semibold text-[var(--pp-text)]">

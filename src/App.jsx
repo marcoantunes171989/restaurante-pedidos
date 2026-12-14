@@ -167,6 +167,8 @@ import AuditoriaAdmin from "./pages/admin/AuditoriaAdmin";
 import EmpresasAdmin from "./pages/admin/EmpresasAdmin";
 import LicencasAdmin from "./pages/admin/LicencasAdmin";
 import CentralFiscalAdmin from "./pages/admin/CentralFiscalAdmin";
+import ChaveSituacao from "./components/admin/ChaveSituacao";
+import Confirmacao from "./components/admin/Confirmacao.jsx";
 import FiscalModalShell from "./components/admin/fiscal/FiscalModalShell";
 import { formatarDataBR } from "./lib/formatarDataBR.js";
 import { PLANO_WHATS } from "./lib/contatoComercial.js";
@@ -221,7 +223,7 @@ import { sessaoEntreAbas } from "./lib/sessaoEntreAbas.js";
 import preguicoso from "./components/preguicoso.jsx";
 import FallbackPainel from "./components/FallbackPainel.jsx";
 import SeletorDiasSemana from "./components/common/SeletorDiasSemana.jsx";
-import { Bike, CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, Smartphone, Globe, PanelLeftClose, Scale, Pencil, Trash2, Link2, LayoutList } from "lucide-react";
+import { Bike, CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, Smartphone, Globe, PanelLeftClose, Scale, Pencil, Trash2, Link2, LayoutList, Plus, Search } from "lucide-react";
 
 export const fallbackImage = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80";
 
@@ -18093,16 +18095,16 @@ function LojaFiscalBiblioteca({ publicadas = [], publicadaDe, importadaDe, api }
   return (
     <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
       <div className="mb-3"><p className="text-xs text-[var(--pp-text-muted)]">Regras publicadas pela Central. Visualize e importe para a sua loja — cria uma cópia própria e editável.</p></div>
-      <div className="relative mb-3"><span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-        <input value={f.busca} onChange={(e) => f.setBusca(e.target.value)} placeholder="Buscar regra publicada..." className="w-full rounded-2xl border border-[var(--pp-border)] bg-white py-3 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]" /></div>
+      <div className="relative mb-3"><Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
+        <input value={f.busca} onChange={(e) => f.setBusca(e.target.value)} placeholder="Buscar regra publicada..." className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white pl-10 pr-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40" /></div>
       {f.filtrados.length === 0 ? (
         <EmptyState titulo="Nenhuma regra publicada" dica="A Central Fiscal ainda não publicou regras para importar." />
       ) : (
-        <div className="space-y-2">
+        <div className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
           {f.visiveis.map((r) => {
             const pub = publicadaDe(r.id); const imp = importadaDe(r.id);
             return (
-              <div key={r.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-2.5">
+              <div key={r.id} className="flex flex-wrap items-center gap-3 px-3 py-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]"><Scale className="h-[18px] w-[18px]" aria-hidden="true" /></span>
                 <div className="min-w-[180px] flex-1">
                   <p className="flex flex-wrap items-center gap-2 text-base font-semibold text-[var(--pp-text)]">{r.nome}{imp && <span className="rounded-full border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] px-2 py-0.5 text-[11px] font-semibold text-[#3F6420]">Importada v{imp.versaoImportada}</span>}</p>
@@ -18142,13 +18144,13 @@ function LojaFiscalMinhaLoja({ importadas = [], atualizacaoDe, api }) {
   return (
     <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
       <div className="mb-3"><p className="text-xs text-[var(--pp-text-muted)]">Suas cópias editáveis. Ajuste conforme a orientação contábil — nada aqui volta para a Central.</p></div>
-      <div className="relative mb-3"><span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-        <input value={f.busca} onChange={(e) => f.setBusca(e.target.value)} placeholder="Buscar na minha loja..." className="w-full rounded-2xl border border-[var(--pp-border)] bg-white py-3 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]" /></div>
-      <div className="space-y-2">
+      <div className="relative mb-3"><Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
+        <input value={f.busca} onChange={(e) => f.setBusca(e.target.value)} placeholder="Buscar na minha loja..." className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white pl-10 pr-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40" /></div>
+      <div className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
         {f.visiveis.map((imp) => {
           const nova = atualizacaoDe(imp);
           return (
-            <div key={imp.id} className={`rounded-xl border p-2.5 ${nova ? "border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.06)]" : "border-[var(--pp-border)] bg-white"}`}>
+            <div key={imp.id} className={`px-3 py-3 ${nova ? "bg-[#FEF3E2]/60" : ""}`}>
               <div className="flex flex-wrap items-center gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]"><Scale className="h-[18px] w-[18px]" aria-hidden="true" /></span>
                 <div className="min-w-[180px] flex-1">
@@ -18162,9 +18164,9 @@ function LojaFiscalMinhaLoja({ importadas = [], atualizacaoDe, api }) {
                   </div>
                 </div>
                 <div className="ml-auto flex flex-wrap shrink-0 items-center gap-2">
-                  <button onClick={() => setVer({ titulo: imp.regraNome || "Regra da loja", dados: imp })} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]" aria-label="Visualizar" title="Visualizar"><Eye className="h-4 w-4" aria-hidden="true" /></button>
-                  <button onClick={() => setEditar(imp)} className="rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.06)] px-3 py-1.5 text-xs font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.12)]" aria-label="Editar" title="Editar"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
-                  <button onClick={() => setExcluir(imp)} className="rounded-xl border border-[rgba(200,30,74,0.2)] bg-[rgba(200,30,74,0.08)] px-3 py-1.5 text-xs font-semibold text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.16)]" aria-label="Remover" title="Remover"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
+                  <button onClick={() => setVer({ titulo: imp.regraNome || "Regra da loja", dados: imp })} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white transition text-[#012E46] hover:border-[#012E46]" aria-label="Visualizar" title="Visualizar"><Eye className="h-4 w-4" aria-hidden="true" /></button>
+                  <button onClick={() => setEditar(imp)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white transition text-[#012E46] hover:border-[#012E46]" aria-label="Editar" title="Editar"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
+                  <button onClick={() => setExcluir(imp)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white transition text-[#C81E4A] hover:border-[#C81E4A]" aria-label="Remover" title="Remover"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
                 </div>
               </div>
               {nova && (
@@ -18183,8 +18185,8 @@ function LojaFiscalMinhaLoja({ importadas = [], atualizacaoDe, api }) {
       {editar && <EditarLojaRegraModal imp={editar} api={api} onFechar={() => setEditar(null)} />}
       {comparar && <CompararVersaoModal imp={comparar.imp} nova={comparar.nova} api={api} onFechar={() => setComparar(null)} />}
       {excluir && (
-        <ConfirmModal tema="claro" titulo="Remover regra da loja?" mensagem={`Remover "${excluir.regraNome}" da configuração da sua loja? Isto não afeta a Central. Você pode importá-la novamente depois.`}
-          confirmar="Sim, remover" onConfirmar={() => { api.excluir(excluir.id); setExcluir(null); }} onCancelar={() => setExcluir(null)} />
+        <Confirmacao titulo="Remover regra da loja?" mensagem={`Remover "${excluir.regraNome}" da configuração da sua loja? Isto não afeta a Central. Você pode importá-la novamente depois.`}
+          confirmar="Sim, remover" onConfirmar={() => { api.excluir(excluir.id); setExcluir(null); }} onFechar={() => setExcluir(null)} />
       )}
     </div>
   );
@@ -18246,7 +18248,7 @@ function EditarLojaRegraModal({ imp, api, onFechar }) {
   const set = (k, val) => setV((c) => ({ ...c, [k]: val }));
   const [erro, setErro] = useState(""); const [salvando, setSalvando] = useState(false);
   const numInput = (label, k) => (<div><label className={PP_LBL}>{label}</label><input type="number" step="0.01" min="0" value={v[k]} onChange={(e) => set(k, e.target.value)} className={PP_INP} /></div>);
-  const secTitulo = "mb-2 mt-4 flex items-center gap-2 text-xs font-black uppercase tracking-wide text-[#012E46]";
+  const secTitulo = "mb-2 mt-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#012E46]";
   async function salvar() {
     setErro(""); setSalvando(true);
     try { const ok = await api.salvar(imp.id, v); if (ok) onFechar(); else setErro("Não foi possível salvar. Verifique a migration 087."); }
@@ -18433,8 +18435,8 @@ function LojaFiscalProdutos({ produtos = [], importadas = [], ctxFiscal = {}, ap
   return (
     <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
       <div className="mb-3"><p className="text-xs text-[var(--pp-text-muted)]">Selecione os produtos e a configuração da loja a aplicar. O vínculo é em lote — não altera os campos fiscais legados.</p></div>
-      <div className="relative mb-3"><span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-        <input value={busca} onChange={(e) => buscarSet(e.target.value)} placeholder="Buscar produto..." className="w-full rounded-2xl border border-[var(--pp-border)] bg-white py-3 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]" /></div>
+      <div className="relative mb-3"><Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
+        <input value={busca} onChange={(e) => buscarSet(e.target.value)} placeholder="Buscar produto..." className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white pl-10 pr-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40" /></div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <button type="button" aria-pressed={soPendentes} data-testid="filtro-so-pendentes" onClick={() => { setSoPendentes((v) => !v); setPag(1); }}
           className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${soPendentes ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}>
@@ -18457,7 +18459,7 @@ function LojaFiscalProdutos({ produtos = [], importadas = [], ctxFiscal = {}, ap
       {api?.aplicarCredito && (
         <div className="mb-3 flex flex-wrap items-end gap-2 rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5" data-testid="credito-lote">
           <div>
-            <label htmlFor="credito-simples-lote" className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">Crédito do Simples (%) — CSOSN 101</label>
+            <label htmlFor="credito-simples-lote" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Crédito do Simples (%) — CSOSN 101</label>
             <input id="credito-simples-lote" inputMode="decimal" value={creditoLote} onChange={(e) => setCreditoLote(e.target.value.replace(/[^0-9,.]/g, "").slice(0, 5))} placeholder="Ex.: 1,25"
               className="w-36 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
           </div>
@@ -18480,11 +18482,11 @@ function LojaFiscalProdutos({ produtos = [], importadas = [], ctxFiscal = {}, ap
             </button>
           )}
         </div>
-        <div className="space-y-2">
+        <div className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
           {visiveis.map((p) => {
             const nome = nomeConfig(p.lojaFiscalRegraId);
             return (
-              <div key={p.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-2.5">
+              <div key={p.id} className="flex flex-wrap items-center gap-3 px-3 py-3">
                 <input type="checkbox" checked={sel.has(p.id)} onChange={() => toggle(p.id)} className="h-4 w-4 shrink-0 accent-[#012E46]" />
                 <img src={p.imageUrl || fallbackImage} alt="" className="h-9 w-9 shrink-0 rounded-lg object-cover" />
                 <div className="min-w-[160px] flex-1">
@@ -18512,7 +18514,7 @@ function NfceKpi({ rotulo, valor, tom }) {
   return (
     <div className="bg-white px-3 py-2.5">
       <p className="text-[11px] font-medium text-[#6B7280]">{rotulo}</p>
-      <p className="text-[15px] font-bold" style={{ color: tom || "#111111" }}>{valor}</p>
+      <p className="text-[15px] font-semibold" style={{ color: tom || "#111111" }}>{valor}</p>
     </div>
   );
 }
@@ -18597,16 +18599,16 @@ function LojaNfcePreValidacao({ lojaInfo, produtos = [], importadas = [], ctxFis
     <div className="space-y-3">
       {/* Aviso de simulação — nunca deve parecer autorização fiscal */}
       <div className="rounded-2xl border border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.08)] px-4 py-2.5">
-        <p className="text-[13px] font-bold text-[var(--pp-laranja)]">SIMULAÇÃO — SEM VALIDADE FISCAL</p>
+        <p className="text-[13px] font-semibold text-[var(--pp-laranja)]">SIMULAÇÃO — SEM VALIDADE FISCAL</p>
         <p className="text-[12px] text-[#6B7280]">Conferência estrutural interna. Não emite, não assina e não contata a SEFAZ.</p>
       </div>
 
       {/* Cabeçalho + situação */}
       <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <div><h3 className="text-[16px] font-bold text-[#012E46]">Pré-validação NFC-e</h3>
+          <div><h3 className="text-base font-semibold tracking-tight text-[#012E46]">Pré-validação NFC-e</h3>
             <p className="text-[12px] text-[#6B7280]">Venda simulada → resolução fiscal do produto → aptidão para emissão futura.</p></div>
-          <span className={`rounded-full border px-3 py-1 text-[12px] font-bold ${pv.apto ? "border-[rgba(47,158,82,0.35)] bg-[rgba(47,158,82,0.1)] text-[#2F9E52]" : "border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.1)] text-[#F38525]"}`}>{pv.apto ? "✔ Apto (simulação)" : "⚠ Pendências"}</span>
+          <span className={`rounded-full border px-3 py-1 text-[12px] font-semibold ${pv.apto ? "border-[rgba(47,158,82,0.35)] bg-[rgba(47,158,82,0.1)] text-[#2F9E52]" : "border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.1)] text-[#F38525]"}`}>{pv.apto ? "✔ Apto (simulação)" : "⚠ Pendências"}</span>
         </div>
 
         {/* KPIs */}
@@ -18626,7 +18628,7 @@ function LojaNfcePreValidacao({ lojaInfo, produtos = [], importadas = [], ctxFis
         {!emitente && <p className="mt-3 rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.07)] px-3 py-2 text-[12px] font-semibold text-[var(--pp-laranja)]">Cadastro fiscal do emitente pendente — abra <b>Fiscal → Dados da Empresa</b>.</p>}
         {pv.pendenciasEmitente.length > 0 && (
           <div className="mt-3">
-            <p className="text-[12px] font-bold text-[#111111]">Pendências do emitente</p>
+            <p className="text-[12px] font-semibold text-[#111111]">Pendências do emitente</p>
             <div className="mt-1 flex flex-wrap gap-1.5">{pv.pendenciasEmitente.map((p) => <span key={p} className="rounded-full border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] px-2 py-0.5 text-[11px] font-semibold text-[#C81E4A]">{p}</span>)}</div>
           </div>
         )}
@@ -18634,7 +18636,7 @@ function LojaNfcePreValidacao({ lojaInfo, produtos = [], importadas = [], ctxFis
 
       {/* Itens da venda simulada */}
       <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-        <h4 className="mb-3 text-[13px] font-bold uppercase tracking-wide text-[#012E46]">Itens (amostra) — resolução fiscal</h4>
+        <h4 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-[#012E46]">Itens (amostra) — resolução fiscal</h4>
         {rascunho.itens.length === 0 ? (
           <EmptyState titulo="Sem produtos" dica="Cadastre produtos e vincule uma configuração fiscal (aba Produtos)." />
         ) : (
@@ -18645,7 +18647,7 @@ function LojaNfcePreValidacao({ lojaInfo, produtos = [], importadas = [], ctxFis
                 <span>{formatCurrency(it.valorTotal)}</span>
                 <span className="rounded-full border border-[#D1D5DB] bg-white px-2 py-0.5 text-[11px] text-[#012E46]">{rotuloFonteFiscal(it.fiscal.fonte)}</span>
                 {it.pendencias.length === 0
-                  ? <span className="rounded-full bg-[rgba(47,158,82,0.12)] px-2 py-0.5 text-[11px] font-bold text-[#2F9E52]">OK</span>
+                  ? <span className="rounded-full bg-[rgba(47,158,82,0.12)] px-2 py-0.5 text-[11px] font-semibold text-[#2F9E52]">OK</span>
                   : <span className="rounded-full bg-[rgba(200,30,74,0.08)] px-2 py-0.5 text-[11px] font-semibold text-[#C81E4A]">{it.pendencias.join(" · ")}</span>}
               </div>
             ))}
@@ -18655,7 +18657,7 @@ function LojaNfcePreValidacao({ lojaInfo, produtos = [], importadas = [], ctxFis
 
       {/* Chave de acesso (exemplo, simulada) */}
       <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-        <h4 className="mb-2 text-[13px] font-bold uppercase tracking-wide text-[#012E46]">Chave de acesso (simulada)</h4>
+        <h4 className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-[#012E46]">Chave de acesso (simulada)</h4>
         {chave.chave ? (
           <>
             <p className="break-all rounded-xl border border-[#D1D5DB] bg-[#F9FAFB] px-3 py-2 font-mono text-[13px] text-[#012E46]">{chave.chave}</p>
@@ -18671,7 +18673,7 @@ function LojaNfcePreValidacao({ lojaInfo, produtos = [], importadas = [], ctxFis
       <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h4 className="text-[13px] font-bold uppercase tracking-wide text-[#012E46]">Emitir NFC-e (simulação)</h4>
+            <h4 className="text-[13px] font-semibold uppercase tracking-wide text-[#012E46]">Emitir NFC-e (simulação)</h4>
             <p className="text-[12px] text-[#6B7280]">Numera a nota, gera a chave definitiva, simula a autorização e monta o cupom. Sem SEFAZ, sem valor fiscal.</p>
           </div>
           <button
@@ -18687,15 +18689,15 @@ function LojaNfcePreValidacao({ lojaInfo, produtos = [], importadas = [], ctxFis
 
         {historico.length > 0 && (
           <div className="mt-4">
-            <p className="mb-2 text-[12px] font-bold text-[#111111]">Notas emitidas (simulação) · {historico.length}</p>
+            <p className="mb-2 text-[12px] font-semibold text-[#111111]">Notas emitidas (simulação) · {historico.length}</p>
             <div className="space-y-2">
               {historico.map((n) => (
                 <button key={n.id ?? n.chave} type="button" onClick={() => setCupom(n)}
                   className="flex w-full flex-wrap items-center gap-2 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-left text-[13px] text-[#6B7280] transition hover:border-[#012E46]">
-                  <span className="rounded-full bg-[rgba(1,46,70,0.08)] px-2 py-0.5 text-[11px] font-bold text-[#012E46]">Nº {n.numero}/{n.serie}</span>
+                  <span className="rounded-full bg-[rgba(1,46,70,0.08)] px-2 py-0.5 text-[11px] font-semibold text-[#012E46]">Nº {n.numero}/{n.serie}</span>
                   <span className="min-w-[120px] flex-1 truncate font-mono text-[11px] text-[#111111]">{formatarChaveNfce(n.chave)}</span>
                   <span>{formatCurrency(n.valorTotal)}</span>
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${n.status === "autorizada" ? "bg-[rgba(47,158,82,0.12)] text-[#2F9E52]" : "bg-[rgba(200,30,74,0.08)] text-[#C81E4A]"}`}>{n.status === "autorizada" ? "✔ Autorizada" : "Rejeitada"}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${n.status === "autorizada" ? "bg-[rgba(47,158,82,0.12)] text-[#2F9E52]" : "bg-[rgba(200,30,74,0.08)] text-[#C81E4A]"}`}>{n.status === "autorizada" ? "✔ Autorizada" : "Rejeitada"}</span>
                   <span className="text-[11px] text-[#012E46]">Ver cupom →</span>
                 </button>
               ))}
@@ -18740,7 +18742,7 @@ function DanfeNfceCupom({ nota, emitente = null, lojaInfo = null, onFechar }) {
         {/* Corpo do cupom (fonte mono, estilo bobina) */}
         <div className="px-5 py-4 text-[12px] text-[#111111]">
           <div className="mb-2 text-center">
-            <p className="text-[13px] font-bold text-[#012E46]">{nomeEmit}</p>
+            <p className="text-[13px] font-semibold text-[#012E46]">{nomeEmit}</p>
             {emit.documento && <p className="text-[11px] text-[#6B7280]">CNPJ {emit.documento}</p>}
             {(emit.logradouro || emit.municipio) && <p className="text-[11px] text-[#6B7280]">{[emit.logradouro, emit.numero, emit.bairro].filter(Boolean).join(", ")} — {emit.municipio}/{emit.uf}</p>}
           </div>
@@ -18761,7 +18763,7 @@ function DanfeNfceCupom({ nota, emitente = null, lojaInfo = null, onFechar }) {
           </div>
 
           <div className="my-2 border-t border-dashed border-[#D1D5DB]" />
-          <div className="flex items-center justify-between text-[13px] font-bold text-[#012E46]"><span>TOTAL</span><span>{formatCurrency(nota.valorTotal)}</span></div>
+          <div className="flex items-center justify-between text-[13px] font-semibold text-[#012E46]"><span>TOTAL</span><span>{formatCurrency(nota.valorTotal)}</span></div>
           <div className="flex items-center justify-between text-[11px] text-[#6B7280]"><span>Forma de pagamento</span><span>{doc?.pag?.forma || "Dinheiro"}</span></div>
           <div className="my-2 border-t border-dashed border-[#D1D5DB]" />
 
@@ -18770,7 +18772,7 @@ function DanfeNfceCupom({ nota, emitente = null, lojaInfo = null, onFechar }) {
           <p className="break-all font-mono text-[11px] text-[#012E46]">{formatarChaveNfce(nota.chave)}</p>
           <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-[11px] text-[#6B7280]">
             <span>Protocolo {nota.protocolo || "—"}</span>
-            <span className={`rounded-full px-2 py-0.5 font-bold ${nota.status === "autorizada" ? "bg-[rgba(47,158,82,0.12)] text-[#2F9E52]" : "bg-[rgba(200,30,74,0.08)] text-[#C81E4A]"}`}>{nota.status === "autorizada" ? "✔ Autorizada (sim.)" : "Rejeitada"}</span>
+            <span className={`rounded-full px-2 py-0.5 font-semibold ${nota.status === "autorizada" ? "bg-[rgba(47,158,82,0.12)] text-[#2F9E52]" : "bg-[rgba(200,30,74,0.08)] text-[#C81E4A]"}`}>{nota.status === "autorizada" ? "✔ Autorizada (sim.)" : "Rejeitada"}</span>
           </div>
           {dataFmt && <p className="mt-0.5 text-[11px] text-[#6B7280]">Emitida em {dataFmt}</p>}
 
@@ -18794,8 +18796,8 @@ function DanfeNfceCupom({ nota, emitente = null, lojaInfo = null, onFechar }) {
 //  Fase 1: NCM + Regras de ICMS. Fases seguintes: CFOP, PIS, COFINS, IPI, CEST.
 // ════════════════════════════════════════════════════════════
 // Botões da tela Cadastros Fiscais — padrão branco/petróleo do admin (skill admin-acao-petroleo), não o laranja do PrimeButton.
-const FISCAL_BTN = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#012E46] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45";
-const FISCAL_BTN_LEVE = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[var(--pp-text-body)] transition hover:border-[#012E46] disabled:cursor-not-allowed disabled:opacity-45";
+const FISCAL_BTN = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#012E46] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45";
+const FISCAL_BTN_LEVE = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[var(--pp-text-body)] transition hover:border-[#012E46] disabled:cursor-not-allowed disabled:opacity-45";
 function FiscalAdmin({ supabase = null, ncm = [], icms = [], cfop = [], pis = [], cofins = [], ipi = [], cest = [], loteLog = [], api = null, produtos = [], categoriasDb = [], lojaInfo = null, onIr = null }) {
   const [aba, setAba] = useState("ncm");
   const [ajuda, setAjuda] = useState(false);
@@ -18870,12 +18872,12 @@ function BulkBar({ n, onAtivar, onInativar, onExcluir = null, onLimpar }) {
   if (n === 0) return null;
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.06)] px-4 py-2.5">
-      <span className="text-[12px] font-bold text-[#012E46]">{n} selecionado{n === 1 ? "" : "s"}</span>
+      <span className="text-[12px] font-semibold text-[#012E46]">{n} selecionado{n === 1 ? "" : "s"}</span>
       <div className="ml-auto flex gap-2">
-        <button onClick={onAtivar} className="rounded-xl border border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.08)] px-3 py-1.5 text-[12px] font-bold text-[#1F7A3D] transition hover:bg-[rgba(47,158,82,0.16)]">Ativar</button>
+        <button onClick={onAtivar} className="rounded-xl border border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.08)] px-3 py-1.5 text-[12px] font-semibold text-[#1F7A3D] transition hover:bg-[rgba(47,158,82,0.16)]">Ativar</button>
         <button onClick={onInativar} className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-1.5 text-[12px] font-semibold text-[var(--pp-laranja)] transition hover:bg-[rgba(243,133,37,0.16)]">Inativar</button>
-        {onExcluir && <button onClick={onExcluir} className="rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-3 py-1.5 text-[12px] font-bold text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.16)]">Excluir</button>}
-        <button onClick={onLimpar} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-[12px] font-bold text-[var(--pp-text-muted)] transition hover:bg-[rgba(1,46,70,0.04)]">Limpar</button>
+        {onExcluir && <button onClick={onExcluir} className="rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-3 py-1.5 text-[12px] font-semibold text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.16)]">Excluir</button>}
+        <button onClick={onLimpar} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-[12px] font-semibold text-[var(--pp-text-muted)] transition hover:bg-[rgba(1,46,70,0.04)]">Limpar</button>
       </div>
     </div>
   );
@@ -18903,16 +18905,16 @@ function useFiltroLista(itens, textoDe) {
 
 function FiltroSituacaoBusca({ f, placeholder }) {
   return (
-    <div className="mb-3 space-y-3">
-      <div className="relative">
-        <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-        <input value={f.busca} onChange={(e) => f.setBusca(e.target.value)} placeholder={placeholder}
-          className="w-full rounded-2xl border border-[var(--pp-border)] bg-white py-3 pl-11 pr-4 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
-      </div>
-      <div className="flex flex-wrap gap-2">
+    <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-center">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Situação">
         {[["todos", "Todos"], ["ativos", "Ativos"], ["inativos", "Inativos"]].map(([id, rot]) => (
           <FilterChip key={id} size="sm" selected={f.situacao === id} label={rot} onClick={() => f.setSituacao(id)} />
         ))}
+      </div>
+      <div className="relative flex-1">
+        <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
+        <input value={f.busca} onChange={(e) => f.setBusca(e.target.value)} placeholder={placeholder} aria-label="Buscar"
+          className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white pl-10 pr-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40" />
       </div>
     </div>
   );
@@ -18971,11 +18973,11 @@ function FiscalNcmLista({ ncm, icms, api, produtos = [], produtosPorNcm }) {
   return (
     <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div><h3 className="text-[15px] font-bold text-[var(--pp-text)]">Cadastro de NCM</h3>
+        <div><h3 className="text-base font-semibold tracking-tight text-[#012E46]">Cadastro de NCM</h3>
           <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">Cadastre manualmente ou importe a Tabela TIPI (XLSX). Cada NCM guarda descrição, tipo, CEST e regra de ICMS.</p></div>
         <div className="flex flex-wrap gap-2">
           <button onClick={() => setImportar(true)} className={FISCAL_BTN_LEVE}>Importar TIPI (XLSX)</button>
-          <button onClick={() => setCriando(true)} className={FISCAL_BTN}><span className="text-lg leading-none">+</span> Cadastrar NCM</button>
+          <button onClick={() => setCriando(true)} className={FISCAL_BTN}><Plus size={16} aria-hidden="true" /> Cadastrar NCM</button>
         </div>
       </div>
       <FiltroSituacaoBusca f={f} placeholder="Buscar NCM por código ou descrição..." />
@@ -18991,17 +18993,17 @@ function FiscalNcmLista({ ncm, icms, api, produtos = [], produtosPorNcm }) {
             <input type="checkbox" checked={todosMarcados} onChange={marcarTodos} className="h-4 w-4 accent-[#012E46]" /> Selecionar os desta página
           </label>
           {f.filtrados.length > f.visiveis.length && (
-            <button type="button" onClick={() => setSel(todosFiltradosMarcados ? new Set() : new Set(f.filtrados.map((n) => n.id)))} className="text-[12px] font-bold text-[#012E46] underline-offset-2 hover:underline">
+            <button type="button" onClick={() => setSel(todosFiltradosMarcados ? new Set() : new Set(f.filtrados.map((n) => n.id)))} className="text-[12px] font-semibold text-[#012E46] underline-offset-2 hover:underline">
               {todosFiltradosMarcados ? "Limpar seleção" : `Selecionar todos os ${f.filtrados.length} do filtro`}
             </button>
           )}
           {sel.size > 0 && <span className="text-[12px] font-semibold text-[#1F7A3D]">{sel.size} selecionado(s)</span>}
         </div>
-        <div className="space-y-2">
+        <div className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
           {f.visiveis.map((n) => {
             const uso = produtosPorNcm(n.id); const rIcms = nomeIcms(n.icmsId);
             return (
-              <div key={n.id} className={`flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] p-2.5 transition hover:bg-[rgba(1,46,70,0.03)] ${n.ativo === false ? "opacity-60" : ""}`}>
+              <div key={n.id} className={`flex flex-wrap items-center gap-3 px-3 py-3 ${n.ativo === false ? "opacity-60" : ""}`}>
                 <input type="checkbox" checked={sel.has(n.id)} onChange={() => toggleSel(n.id)} className="h-4 w-4 shrink-0 accent-[#012E46]" />
                 <span className="flex h-11 w-9 shrink-0 items-center justify-center text-[10px] font-semibold uppercase tracking-wide text-[#012E46]">NCM</span>
                 <div className="min-w-[160px] flex-1">
@@ -19015,9 +19017,9 @@ function FiscalNcmLista({ ncm, icms, api, produtos = [], produtosPorNcm }) {
                   </div>
                 </div>
                 <div className="ml-auto flex shrink-0 items-center gap-2">
-                  <button onClick={() => inativarUm(n)} title={n.ativo !== false ? "Inativar" : "Ativar"} className={`rounded-full px-3 py-1.5 text-[12px] font-bold transition ${n.ativo !== false ? "bg-[#1F7A3D] text-white hover:brightness-110" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.06)]"}`}>{n.ativo !== false ? "Ativo" : "Inativo"}</button>
-                  <button onClick={() => setEditando(n)} title="Editar" className="rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.06)] px-3 py-1.5 text-[12px] font-bold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.12)]" aria-label="Editar"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
-                  <button onClick={() => excluirUm(n)} title="Excluir" className="rounded-xl border border-[rgba(200,30,74,0.24)] bg-[rgba(200,30,74,0.06)] px-3 py-1.5 text-[12px] font-bold text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.12)]" aria-label="Excluir"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
+                  <ChaveSituacao ligada={n.ativo !== false} rotulo={`NCM ${n.codigo} ativo`} onAlternar={() => inativarUm(n)} />
+                  <button onClick={() => setEditando(n)} title="Editar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white transition text-[#012E46] hover:border-[#012E46]" aria-label="Editar"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
+                  <button onClick={() => excluirUm(n)} title="Excluir" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white transition text-[#C81E4A] hover:border-[#C81E4A]" aria-label="Excluir"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
                 </div>
               </div>
             );
@@ -19030,9 +19032,9 @@ function FiscalNcmLista({ ncm, icms, api, produtos = [], produtosPorNcm }) {
       {editando && <NcmModal ncm={editando} icms={icms} api={api} onFechar={() => setEditando(null)} />}
       {importar && <ImportarNcmModal existentes={ncm} importar={api.importarNcm} onFechar={() => setImportar(false)} />}
       {excluir && (
-        <ConfirmModal tema="claro" titulo="Excluir NCM?"
+        <Confirmacao titulo="Excluir NCM?"
           mensagem={`Excluir o NCM "${excluir.codigo}"? Nenhum produto usa este NCM — a exclusão é segura.`}
-          confirmar="Sim, excluir" onConfirmar={() => { api.removerNcm(excluir.id); setExcluir(null); }} onCancelar={() => setExcluir(null)} />
+          confirmar="Sim, excluir" onConfirmar={() => { api.removerNcm(excluir.id); setExcluir(null); }} onFechar={() => setExcluir(null)} />
       )}
       {vinculos && <VinculosNcmModal acao={vinculos.acao} itens={vinculos.itens} onFechar={() => setVinculos(null)} />}
     </div>
@@ -19087,9 +19089,9 @@ function FiscalIcmsLista({ icms, api, ncmsPorIcms, produtosPorIcms }) {
   return (
     <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div><h3 className="text-[15px] font-bold text-[var(--pp-text)]">Regras de ICMS</h3>
+        <div><h3 className="text-base font-semibold tracking-tight text-[#012E46]">Regras de ICMS</h3>
           <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">Defina a regra uma vez e vincule a vários NCMs — alterar aqui reflete em todos os produtos afetados.</p></div>
-        <button onClick={() => setCriando(true)} className={FISCAL_BTN}><span className="text-lg leading-none">+</span> Cadastrar regra</button>
+        <button onClick={() => setCriando(true)} className={FISCAL_BTN}><Plus size={16} aria-hidden="true" /> Cadastrar regra</button>
       </div>
       <FiltroSituacaoBusca f={f} placeholder="Buscar regra por nome ou CST/CSOSN..." />
       <BulkBar n={sel.size} onAtivar={() => emLote(true)} onInativar={() => emLote(false)} onLimpar={() => setSel(new Set())} />
@@ -19102,11 +19104,11 @@ function FiscalIcmsLista({ icms, api, ncmsPorIcms, produtosPorIcms }) {
         <label className="mb-2 flex items-center gap-2 text-[12px] font-semibold text-[var(--pp-text-muted)]">
           <input type="checkbox" checked={todosMarcados} onChange={marcarTodos} className="h-4 w-4 accent-[#012E46]" /> Selecionar os desta página
         </label>
-        <div className="space-y-2">
+        <div className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
           {f.visiveis.map((r) => {
             const nn = ncmsPorIcms(r.id); const pp = produtosPorIcms(r.id);
             return (
-              <div key={r.id} className={`flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] p-2.5 transition hover:bg-[rgba(1,46,70,0.03)] ${r.ativo === false ? "opacity-60" : ""}`}>
+              <div key={r.id} className={`flex flex-wrap items-center gap-3 px-3 py-3 ${r.ativo === false ? "opacity-60" : ""}`}>
                 <input type="checkbox" checked={sel.has(r.id)} onChange={() => toggleSel(r.id)} className="h-4 w-4 shrink-0 accent-[#012E46]" />
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]"><Scale className="h-[18px] w-[18px]" aria-hidden="true" /></span>
                 <div className="min-w-[160px] flex-1">
@@ -19120,9 +19122,9 @@ function FiscalIcmsLista({ icms, api, ncmsPorIcms, produtosPorIcms }) {
                   </div>
                 </div>
                 <div className="ml-auto flex shrink-0 items-center gap-2">
-                  <button onClick={() => api.editarIcms(r.id, { ativo: !(r.ativo !== false) })} title={r.ativo !== false ? "Inativar" : "Ativar"} className={`rounded-full px-3 py-1.5 text-[12px] font-bold transition ${r.ativo !== false ? "bg-[#1F7A3D] text-white hover:brightness-110" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.06)]"}`}>{r.ativo !== false ? "Ativo" : "Inativo"}</button>
-                  <button onClick={() => setEditando(r)} title="Editar" className="rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.06)] px-3 py-1.5 text-[12px] font-bold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.12)]" aria-label="Editar"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
-                  <button onClick={() => setExcluir(r)} title="Excluir" className="rounded-xl border border-[rgba(200,30,74,0.24)] bg-[rgba(200,30,74,0.06)] px-3 py-1.5 text-[12px] font-bold text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.12)]" aria-label="Excluir"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
+                  <ChaveSituacao ligada={r.ativo !== false} rotulo={`Regra ${r.nome} ativa`} textos={["Ativa", "Inativa"]} onAlternar={() => api.editarIcms(r.id, { ativo: !(r.ativo !== false) })} />
+                  <button onClick={() => setEditando(r)} title="Editar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white transition text-[#012E46] hover:border-[#012E46]" aria-label="Editar"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
+                  <button onClick={() => setExcluir(r)} title="Excluir" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white transition text-[#C81E4A] hover:border-[#C81E4A]" aria-label="Excluir"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
                 </div>
               </div>
             );
@@ -19134,9 +19136,9 @@ function FiscalIcmsLista({ icms, api, ncmsPorIcms, produtosPorIcms }) {
       {criando && <IcmsModal api={api} onFechar={() => setCriando(false)} />}
       {editando && <IcmsModal icms={editando} api={api} impacto={produtosPorIcms(editando.id)} onFechar={() => setEditando(null)} />}
       {excluir && (
-        <ConfirmModal tema="claro" titulo="Excluir regra de ICMS?"
+        <Confirmacao titulo="Excluir regra de ICMS?"
           mensagem={`Excluir a regra "${excluir.nome}"? ${ncmsPorIcms(excluir.id)} NCM(s) e ${produtosPorIcms(excluir.id)} produto(s) ficarão sem esta regra. Dica: você pode apenas inativá-la.`}
-          confirmar="Sim, excluir" onConfirmar={() => { api.removerIcms(excluir.id); setExcluir(null); }} onCancelar={() => setExcluir(null)} />
+          confirmar="Sim, excluir" onConfirmar={() => { api.removerIcms(excluir.id); setExcluir(null); }} onFechar={() => setExcluir(null)} />
       )}
     </div>
   );
@@ -19257,8 +19259,8 @@ function FiscalListaSimples({ titulo, subtitulo, itens, api, usoDe, buscaPh, tex
   return (
     <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div><h3 className="text-[15px] font-bold text-[var(--pp-text)]">{titulo}</h3><p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">{subtitulo}</p></div>
-        <button onClick={() => setCriando(true)} className={FISCAL_BTN}><span className="text-lg leading-none">+</span> {novoRotulo}</button>
+        <div><h3 className="text-base font-semibold tracking-tight text-[#012E46]">{titulo}</h3><p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">{subtitulo}</p></div>
+        <button onClick={() => setCriando(true)} className={FISCAL_BTN}><Plus size={16} aria-hidden="true" /> {novoRotulo}</button>
       </div>
       <FiltroSituacaoBusca f={f} placeholder={buscaPh} />
       <BulkBar n={sel.size} onAtivar={() => emLote(true)} onInativar={() => emLote(false)} onLimpar={() => setSel(new Set())} />
@@ -19271,11 +19273,11 @@ function FiscalListaSimples({ titulo, subtitulo, itens, api, usoDe, buscaPh, tex
         <label className="mb-2 flex items-center gap-2 text-[12px] font-semibold text-[var(--pp-text-muted)]">
           <input type="checkbox" checked={todosMarcados} onChange={marcarTodos} className="h-4 w-4 accent-[#012E46]" /> Selecionar os desta página
         </label>
-        <div className="space-y-2">
+        <div className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
           {f.visiveis.map((x) => {
             const uso = usoDe(x.id);
             return (
-              <div key={x.id} className={`flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] p-2.5 transition hover:bg-[rgba(1,46,70,0.03)] ${x.ativo === false ? "opacity-60" : ""}`}>
+              <div key={x.id} className={`flex flex-wrap items-center gap-3 px-3 py-3 ${x.ativo === false ? "opacity-60" : ""}`}>
                 <input type="checkbox" checked={sel.has(x.id)} onChange={() => toggleSel(x.id)} className="h-4 w-4 shrink-0 accent-[#012E46]" />
                 <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[13px] font-semibold ${tile.cor === "laranja" ? "bg-[rgba(243,133,37,0.12)] text-[#8A5200]" : "bg-[rgba(1,46,70,0.12)] text-[#012E46]"}`}>{tile.txt}</span>
                 <div className="min-w-[160px] flex-1">
@@ -19286,9 +19288,9 @@ function FiscalListaSimples({ titulo, subtitulo, itens, api, usoDe, buscaPh, tex
                   </div>
                 </div>
                 <div className="ml-auto flex shrink-0 items-center gap-2">
-                  <button onClick={() => api.editar(x.id, { ativo: !(x.ativo !== false) })} title={x.ativo !== false ? "Inativar" : "Ativar"} className={`rounded-full px-3 py-1.5 text-[12px] font-bold transition ${x.ativo !== false ? "bg-[#1F7A3D] text-white hover:brightness-110" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.06)]"}`}>{x.ativo !== false ? "Ativo" : "Inativo"}</button>
-                  <button onClick={() => setEditando(x)} title="Editar" className="rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.06)] px-3 py-1.5 text-[12px] font-bold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.12)]" aria-label="Editar"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
-                  <button onClick={() => setExcluir(x)} title="Excluir" className="rounded-xl border border-[rgba(200,30,74,0.24)] bg-[rgba(200,30,74,0.06)] px-3 py-1.5 text-[12px] font-bold text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.12)]" aria-label="Excluir"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
+                  <ChaveSituacao ligada={x.ativo !== false} rotulo={`${nomeDe(x)} ativo`} onAlternar={() => api.editar(x.id, { ativo: !(x.ativo !== false) })} />
+                  <button onClick={() => setEditando(x)} title="Editar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white transition text-[#012E46] hover:border-[#012E46]" aria-label="Editar"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
+                  <button onClick={() => setExcluir(x)} title="Excluir" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white transition text-[#C81E4A] hover:border-[#C81E4A]" aria-label="Excluir"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
                 </div>
               </div>
             );
@@ -19300,9 +19302,9 @@ function FiscalListaSimples({ titulo, subtitulo, itens, api, usoDe, buscaPh, tex
       {criando && renderModal(null, () => setCriando(false))}
       {editando && renderModal(editando, () => setEditando(null))}
       {excluir && (
-        <ConfirmModal tema="claro" titulo={`Excluir ${titulo}?`}
+        <Confirmacao titulo={`Excluir ${titulo}?`}
           mensagem={`Excluir "${nomeDe(excluir)}"? ${usoDe(excluir.id)} produto(s) vinculado(s) ficarão sem este vínculo. Dica: você pode apenas inativá-lo.`}
-          confirmar="Sim, excluir" onConfirmar={() => { api.remover(excluir.id); setExcluir(null); }} onCancelar={() => setExcluir(null)} />
+          confirmar="Sim, excluir" onConfirmar={() => { api.remover(excluir.id); setExcluir(null); }} onFechar={() => setExcluir(null)} />
       )}
     </div>
   );
@@ -19508,8 +19510,8 @@ function FiscalLoteView({ produtos = [], categoriasDb = [], ncm = [], icms = [],
       {/* 1 — Filtros */}
       <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
         <div className="mb-3 flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[rgba(1,46,70,0.12)] text-sm font-bold text-[#012E46]">1</span>
-          <div><h3 className="text-[14px] font-bold text-[var(--pp-text)]">Selecione os produtos</h3><p className="text-[12px] text-[var(--pp-text-muted)]">Combine os filtros para atingir só os produtos desejados.</p></div>
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[rgba(1,46,70,0.12)] text-sm font-semibold text-[#012E46]">1</span>
+          <div><h3 className="text-base font-semibold tracking-tight text-[#012E46]">Selecione os produtos</h3><p className="text-[12px] text-[var(--pp-text-muted)]">Combine os filtros para atingir só os produtos desejados.</p></div>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <div><label className={PP_LBL}>Categoria</label>
@@ -19532,7 +19534,7 @@ function FiscalLoteView({ produtos = [], categoriasDb = [], ncm = [], icms = [],
         {filtrados.length > 0 && (
           <div className="mt-3 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3">
             <div className="mb-2 flex flex-wrap items-center gap-2">
-              <label className="flex items-center gap-2 text-[12px] font-bold text-[var(--pp-text-body)]">
+              <label className="flex items-center gap-2 text-[12px] font-semibold text-[var(--pp-text-body)]">
                 <input type="checkbox" checked={todosMarcados} onChange={toggleTodos} className="h-4 w-4 accent-[#012E46]" /> Selecionar todos ({filtrados.length})
               </label>
               <div className="relative ml-auto min-w-[180px] flex-1 sm:max-w-xs">
@@ -19562,8 +19564,8 @@ function FiscalLoteView({ produtos = [], categoriasDb = [], ncm = [], icms = [],
       {/* 2 — Alterações */}
       <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
         <div className="mb-3 flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[rgba(243,133,37,0.15)] text-sm font-bold text-[#8A5200]">2</span>
-          <div><h3 className="text-[14px] font-bold text-[var(--pp-text)]">Defina o que alterar</h3><p className="text-[12px] text-[var(--pp-text-muted)]">Deixe em “Não alterar” os vínculos que devem permanecer como estão.</p></div>
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[rgba(243,133,37,0.15)] text-sm font-semibold text-[#8A5200]">2</span>
+          <div><h3 className="text-base font-semibold tracking-tight text-[#012E46]">Defina o que alterar</h3><p className="text-[12px] text-[var(--pp-text-muted)]">Deixe em “Não alterar” os vínculos que devem permanecer como estão.</p></div>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {LOTE_CAMPOS.map(({ campo, rot, lista, texto }) => (
@@ -19580,8 +19582,8 @@ function FiscalLoteView({ produtos = [], categoriasDb = [], ncm = [], icms = [],
       {/* 3 — Impacto e ação */}
       <div className="rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[rgba(243,133,37,0.15)] text-sm font-bold text-[#8A5200]">3</span>
-          <p className="text-[15px] font-bold text-[var(--pp-text)]">Esta alteração afetará <span className="text-[#8A5200]">{afetados.length}</span> produto(s).</p>
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[rgba(243,133,37,0.15)] text-sm font-semibold text-[#8A5200]">3</span>
+          <p className="text-base font-semibold tracking-tight text-[#012E46]">Esta alteração afetará <span className="text-[#8A5200]">{afetados.length}</span> produto(s).</p>
           <div className="ml-auto flex flex-wrap gap-2">
             <button onClick={() => setSimular((s) => !s)} disabled={chaves.length === 0} className={FISCAL_BTN_LEVE}>{simular ? "Ocultar simulação" : "Simular alteração"}</button>
             <button onClick={() => setConfirmar(true)} disabled={chaves.length === 0 || afetados.length === 0} className={FISCAL_BTN}>Confirmar atualização</button>
@@ -19620,10 +19622,10 @@ function FiscalLoteView({ produtos = [], categoriasDb = [], ncm = [], icms = [],
       </div>
 
       {confirmar && (
-        <ConfirmModal tema="claro" titulo="Aplicar atualização em lote?" perigo={false}
+        <Confirmacao titulo="Aplicar atualização em lote?" perigo={false}
           mensagem={`Você vai alterar ${chaves.length} vínculo(s) fiscal(is) em ${afetados.length} produto(s). Esta ação sobrescreve os vínculos atuais desses produtos.`}
           confirmar={salvando ? "Aplicando…" : `Sim, atualizar ${afetados.length}`}
-          onConfirmar={confirmarAplicar} onCancelar={() => setConfirmar(false)} />
+          onConfirmar={confirmarAplicar} onFechar={() => setConfirmar(false)} />
       )}
     </div>
   );
@@ -19747,7 +19749,7 @@ function ImportarNcmModal({ existentes = [], importar, onFechar }) {
           {resultado && !concluido && (<>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-2xl border border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.06)] p-4">
-                <p className="text-2xl font-black text-[#2F9E52]">{resultado.validos.length}</p>
+                <p className="text-2xl font-semibold text-[#2F9E52]">{resultado.validos.length}</p>
                 <p className="text-xs font-semibold text-[var(--pp-text-body)]">NCM(s) válidos para importar</p>
               </div>
               <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
@@ -19761,7 +19763,7 @@ function ImportarNcmModal({ existentes = [], importar, onFechar }) {
             </div>
             {resultado.validos.length > 0 && (
               <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3">
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">Prévia (primeiros 6)</p>
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Prévia (primeiros 6)</p>
                 <div className="space-y-1">
                   {resultado.validos.slice(0, 6).map((v) => (
                     <div key={v.codigo} className="flex items-center gap-2 text-[12px]">
@@ -19784,7 +19786,7 @@ function ImportarNcmModal({ existentes = [], importar, onFechar }) {
           {concluido != null && (
             <div className="rounded-2xl border border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.06)] p-5 text-center">
               <CheckCircle2 className="mx-auto h-8 w-8 text-[#1F7A3D]" aria-hidden="true" />
-              <p className="mt-1 text-lg font-black text-[#2F9E52]">{concluido} NCM(s) importado(s)!</p>
+              <p className="mt-1 text-lg font-semibold text-[#2F9E52]">{concluido} NCM(s) importado(s)!</p>
               <p className="text-[13px] text-[var(--pp-text-muted)]">Já disponíveis no cadastro de NCM e para vincular aos produtos.</p>
             </div>
           )}
@@ -19822,7 +19824,7 @@ function FiscalHistoricoView({ loteLog = [], listas = {}, reverter }) {
 
   return (
     <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
-      <div className="mb-4"><h3 className="text-[15px] font-bold text-[var(--pp-text)]">Histórico de atualizações em lote</h3>
+      <div className="mb-4"><h3 className="text-base font-semibold tracking-tight text-[#012E46]">Histórico de atualizações em lote</h3>
         <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">Cada lote registra valor anterior → posterior, com data e usuário. Reverta o lote inteiro ou item a item.</p></div>
       {grupos.length === 0 ? (
         <EmptyState titulo="Nenhuma atualização em lote registrada" dica="As alterações feitas na aba “Atualização em lote” aparecem aqui. Requer a migration 084 aplicada no Supabase." />
@@ -19841,7 +19843,7 @@ function FiscalHistoricoView({ loteLog = [], listas = {}, reverter }) {
                       <p className="text-[12px] text-[var(--pp-text-muted)]">{g.itens.length} alteração(ões) {pend.length === 0 && <span className="text-[var(--pp-laranja)]">· revertido</span>}</p>
                     </div>
                   </button>
-                  {pend.length > 0 && reverter && <button onClick={() => reverter(pend)} className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-1.5 text-[12px] font-bold text-[var(--pp-laranja)] transition hover:bg-[rgba(243,133,37,0.16)]">↩ Reverter lote</button>}
+                  {pend.length > 0 && reverter && <button onClick={() => reverter(pend)} className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-1.5 text-[12px] font-semibold text-[var(--pp-laranja)] transition hover:bg-[rgba(243,133,37,0.16)]">↩ Reverter lote</button>}
                 </div>
                 {exp && (
                   <div className="mt-3 space-y-1.5">
@@ -19854,8 +19856,8 @@ function FiscalHistoricoView({ loteLog = [], listas = {}, reverter }) {
                           <span className="text-[var(--pp-text-muted)]">→</span>
                           <span className="text-[#1F7A3D]">{rotulo(l.campo, l.valorPosterior)}</span>
                         </span>
-                        {l.revertido ? <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[var(--pp-text-muted)]">revertido</span>
-                          : (reverter && <button onClick={() => reverter([l])} className="rounded-lg border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-2 py-0.5 text-[10px] font-bold text-[var(--pp-laranja)] transition hover:bg-[rgba(243,133,37,0.16)]">↩ reverter</button>)}
+                        {l.revertido ? <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[var(--pp-text-muted)]">revertido</span>
+                          : (reverter && <button onClick={() => reverter([l])} className="rounded-lg border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-2 py-0.5 text-[10px] font-semibold text-[var(--pp-laranja)] transition hover:bg-[rgba(243,133,37,0.16)]">↩ reverter</button>)}
                       </div>
                     ))}
                   </div>

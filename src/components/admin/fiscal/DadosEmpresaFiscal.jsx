@@ -73,9 +73,9 @@ export default function DadosEmpresaFiscal({ supabase, lojaInfo, emitenteApi = n
       <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-label="Situação do cadastro fiscal">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-[15px] font-black" style={{ background: `${barra}1A`, color: barra }} aria-hidden="true">{pct}%</span>
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-[15px] font-semibold" style={{ background: `${barra}1A`, color: barra }} aria-hidden="true">{pct}%</span>
             <div>
-              <p className="flex items-center gap-1.5 text-[15px] font-bold text-[var(--pp-text)]">
+              <p className="flex items-center gap-1.5 text-[15px] font-semibold text-[var(--pp-text)]">
                 Cadastro fiscal
                 {pronto && <CheckCircle2 size={16} className="text-[#1F7A3D]" aria-hidden="true" />}
               </p>
@@ -97,10 +97,10 @@ export default function DadosEmpresaFiscal({ supabase, lojaInfo, emitenteApi = n
           return (
             <section key={s.id} className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-label={s.titulo}>
               <div className="flex items-center justify-between gap-2">
-                <h3 className="flex items-center gap-2 text-[15px] font-bold text-[var(--pp-text)]">
+                <h3 className="flex items-center gap-2 text-base font-semibold tracking-tight text-[#012E46]">
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#012E46]/[0.06] text-[#012E46]" aria-hidden="true"><Icone size={16} /></span>
                   {s.titulo}
-                  {faltaNaSecao > 0 && <span className="rounded-full bg-[#FEF3E2] px-2 py-0.5 text-[11px] font-bold text-[var(--pp-laranja)]">{faltaNaSecao} faltando</span>}
+                  {faltaNaSecao > 0 && <span className="rounded-full bg-[#FEF3E2] px-2 py-0.5 text-[11px] font-semibold text-[var(--pp-laranja)]">{faltaNaSecao} faltando</span>}
                 </h3>
                 {emitenteApi && <button type="button" className={botaoLeve} onClick={() => setEditando(s.aba)}><PencilLine size={13} aria-hidden="true" /> Editar</button>}
               </div>
@@ -108,7 +108,7 @@ export default function DadosEmpresaFiscal({ supabase, lojaInfo, emitenteApi = n
                 {s.campos.map((c) => (
                   <div key={c.rotulo} className={`flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-2 first:pt-0 last:pb-0 ${c.faltando ? "-mx-2 rounded-lg bg-[#FEF3E2]/60 px-2" : ""}`}>
                     <dt className="text-[12px] font-semibold text-[var(--pp-text-muted)]">{c.rotulo}
-                      {c.usos?.length > 0 && <span className="ml-1.5 inline-flex flex-wrap gap-1 align-middle">{c.usos.map((u) => <span key={u} className={`rounded px-1.5 py-px text-[9px] font-bold uppercase tracking-wide ${u === "Gerencial" ? "bg-[#E5E7EB] text-[#4B5563]" : "bg-[#012E46] text-white"}`}>{u}</span>)}</span>}
+                      {c.usos?.length > 0 && <span className="ml-1.5 inline-flex flex-wrap gap-1 align-middle">{c.usos.map((u) => <span key={u} className={`rounded px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide ${u === "Gerencial" ? "bg-[#E5E7EB] text-[#4B5563]" : "bg-[#012E46] text-white"}`}>{u}</span>)}</span>}
                     </dt>
                     <dd className={`text-[13px] ${c.faltando ? "font-semibold text-[var(--pp-laranja)]" : c.valor === "Não informado" ? "text-[var(--pp-text-muted)]" : "font-semibold text-[var(--pp-text)]"}`}>{c.faltando ? "Falta preencher" : c.valor}</dd>
                     {c.aviso && <p role="alert" className="w-full text-[12px] font-semibold text-[var(--pp-laranja)]">⚠ {c.aviso}</p>}
@@ -121,8 +121,8 @@ export default function DadosEmpresaFiscal({ supabase, lojaInfo, emitenteApi = n
       </div>
 
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-[11px] text-[var(--pp-text-muted)]">
-        <span className="inline-flex items-center gap-1"><span className="rounded bg-[#012E46] px-1.5 py-px text-[9px] font-bold uppercase text-white">NFC-e</span><span className="rounded bg-[#012E46] px-1.5 py-px text-[9px] font-bold uppercase text-white">NF-e</span> obrigatório para emitir</span>
-        <span className="inline-flex items-center gap-1"><span className="rounded bg-[#E5E7EB] px-1.5 py-px text-[9px] font-bold uppercase text-[#4B5563]">Gerencial</span> usado em relatórios e análises</span>
+        <span className="inline-flex items-center gap-1"><span className="rounded bg-[#012E46] px-1.5 py-px text-[9px] font-semibold uppercase text-white">NFC-e</span><span className="rounded bg-[#012E46] px-1.5 py-px text-[9px] font-semibold uppercase text-white">NF-e</span> obrigatório para emitir</span>
+        <span className="inline-flex items-center gap-1"><span className="rounded bg-[#E5E7EB] px-1.5 py-px text-[9px] font-semibold uppercase text-[#4B5563]">Gerencial</span> usado em relatórios e análises</span>
       </p>
       {faltando === 0 && pend.length === 0 && <p className="text-[12px] text-[var(--pp-text-muted)]">Para ligar a emissão, siga para o <b>Painel Fiscal</b>.</p>}
 

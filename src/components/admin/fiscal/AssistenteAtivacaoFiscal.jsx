@@ -42,7 +42,7 @@ export default function AssistenteAtivacaoFiscal({ resultado, onIr, onLigar, pro
   return (
     <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="ativar-nota-titulo" data-testid="assistente-ativacao-fiscal">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 id="ativar-nota-titulo" className="text-[15px] font-bold text-[var(--pp-text)]">{ligada ? "Nota fiscal ativada" : "Ativar nota fiscal"}</h3>
+        <h3 id="ativar-nota-titulo" className="text-base font-semibold tracking-tight text-[#012E46]">{ligada ? "Nota fiscal ativada" : "Ativar nota fiscal"}</h3>
         <span className="text-[12px] font-semibold text-[var(--pp-text-muted)]">{feitos} de {total} passos</span>
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--pp-bg)]" aria-hidden="true">
@@ -55,7 +55,7 @@ export default function AssistenteAtivacaoFiscal({ resultado, onIr, onLigar, pro
           return (
             <li key={p.id} className={`rounded-xl border px-3 py-2 ${atual ? "border-[#012E46] bg-[#F3F7F9]" : "border-[var(--pp-border)]"}`}>
               <div className="flex flex-wrap items-start gap-2">
-                <span aria-hidden="true" className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-black ${p.ok ? "bg-[#1F7A3D] text-white" : atual ? "bg-[#012E46] text-white" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}>{p.ok ? "✓" : i + 1}</span>
+                <span aria-hidden="true" className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold ${p.ok ? "bg-[#1F7A3D] text-white" : atual ? "bg-[#012E46] text-white" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}>{p.ok ? "✓" : i + 1}</span>
                 <div className="min-w-0 flex-1">
                   <p className={`text-[13px] ${p.ok ? "text-[var(--pp-text-body)]" : "font-semibold text-[var(--pp-text)]"}`}>{p.titulo}<span className="sr-only">{p.ok ? " — pronto" : " — pendente"}</span></p>
                   <p className="text-[12px] text-[var(--pp-text-muted)]">{p.detalhe}</p>

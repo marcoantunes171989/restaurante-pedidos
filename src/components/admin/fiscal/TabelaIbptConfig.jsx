@@ -26,7 +26,7 @@ function Selo({ meta }) {
   const s = situacaoTabelaIbpt(meta);
   const e = ESTADO[s.estado] || ESTADO.sem_data;
   const extra = s.estado === "vencendo" ? ` · ${s.dias} dia(s)` : s.estado === "vencida" ? ` · há ${Math.abs(s.dias)} dia(s)` : "";
-  return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold ${e.cls}`}>{e.texto}{extra}</span>;
+  return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${e.cls}`}>{e.texto}{extra}</span>;
 }
 
 export default function TabelaIbptConfig({ supabase, lojaInfo }) {
@@ -123,7 +123,7 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
               <tbody>
                 {mostradas.map((t) => (
                   <tr key={t.uf} className="border-b border-[var(--pp-border)] last:border-0">
-                    <td className="py-1.5 pr-3 font-bold">{t.uf}</td>
+                    <td className="py-1.5 pr-3 font-semibold">{t.uf}</td>
                     <td className="pr-3">{t.versao}{t.chave ? ` · ${t.chave}` : ""}</td>
                     <td className="pr-3">{t.vigenciaInicio || "—"} a {t.vigenciaFim || "—"}</td>
                     <td className="pr-3">{Number(t.qtdNcm).toLocaleString("pt-BR")}</td>
@@ -138,7 +138,7 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
       </div>
 
       <div className={cartao}>
-        <h3 className="text-[14px] font-bold text-[var(--pp-text)]">Importar tabela</h3>
+        <h3 className="text-base font-semibold tracking-tight text-[#012E46]">Importar tabela</h3>
         <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">
           Baixe o CSV da UF no portal do IBPT (“De Olho no Imposto”) e selecione abaixo. Você poderá conferir tudo antes de gravar.
           {!resumo.ehSuper && ufLoja ? ` Você pode importar a tabela de ${ufLoja} (UF da sua loja).` : ""}

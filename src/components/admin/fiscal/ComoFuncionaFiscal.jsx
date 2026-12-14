@@ -22,7 +22,7 @@ export default function ComoFuncionaFiscal({ onIr = () => {} }) {
       {BLOCOS.map((b) => (
         <section key={b.id} className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby={`cf-${b.id}`}>
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <h3 id={`cf-${b.id}`} className="text-[15px] font-bold text-[var(--pp-text)]">{b.numero}. {b.titulo}</h3>
+            <h3 id={`cf-${b.id}`} className="text-base font-semibold tracking-tight text-[#012E46]">{b.numero}. {b.titulo}</h3>
             <span className="rounded-full bg-[var(--pp-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">{b.quem}</span>
           </div>
           <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">{b.resumo}</p>
@@ -32,7 +32,7 @@ export default function ComoFuncionaFiscal({ onIr = () => {} }) {
               return (
                 <li key={p.id} className="rounded-xl border border-[var(--pp-border)] px-3 py-2">
                   <div className="flex flex-wrap items-start gap-2">
-                    <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#012E46] text-[12px] font-black text-white">{i + 1}</span>
+                    <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#012E46] text-[12px] font-semibold text-white">{i + 1}</span>
                     <div className="min-w-0 flex-1">
                       <p className="text-[13px] font-semibold text-[var(--pp-text)]">{p.titulo}</p>
                       <p className="text-[12px] text-[var(--pp-text-muted)]">{p.texto}</p>
@@ -47,11 +47,11 @@ export default function ComoFuncionaFiscal({ onIr = () => {} }) {
       ))}
 
       <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="cf-glossario">
-        <h3 id="cf-glossario" className="text-[15px] font-bold text-[var(--pp-text)]">Glossário</h3>
+        <h3 id="cf-glossario" className="text-base font-semibold tracking-tight text-[#012E46]">Glossário</h3>
         <dl className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">
           {GLOSSARIO.map((g) => (
             <div key={g.termo}>
-              <dt className="text-[12px] font-bold text-[var(--pp-text)]">{g.termo}</dt>
+              <dt className="text-[12px] font-semibold text-[var(--pp-text)]">{g.termo}</dt>
               <dd className="text-[12px] text-[var(--pp-text-muted)]">{g.texto}</dd>
             </div>
           ))}

@@ -42,9 +42,9 @@ export default function AmbienteEmissao({ nfceAmbiente, producao = null, series 
     <section className={`rounded-2xl border p-4 sm:p-5 ${emProd ? "border-[#012E46] bg-white" : "border-[var(--pp-border)] bg-white"}`} aria-labelledby="ambiente-emissao" data-testid="ambiente-emissao" data-ambiente={atual.id}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h3 id="ambiente-emissao" className="text-[15px] font-bold text-[var(--pp-text)]">Ambiente de emissão</h3>
+          <h3 id="ambiente-emissao" className="text-base font-semibold tracking-tight text-[#012E46]">Ambiente de emissão</h3>
           <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[13px] text-[var(--pp-text-body)]">
-            <span className={`rounded-full px-3 py-1 text-[12px] font-bold ${emProd ? "bg-[#012E46] text-white" : "bg-[var(--pp-bg)] text-[var(--pp-text)]"}`} data-testid="ambiente-atual">{atual.rotulo}</span>
+            <span className={`rounded-full px-3 py-1 text-[12px] font-semibold ${emProd ? "bg-[#012E46] text-white" : "bg-[var(--pp-bg)] text-[var(--pp-text)]"}`} data-testid="ambiente-atual">{atual.rotulo}</span>
             {atual.texto}
           </p>
         </div>
@@ -62,7 +62,7 @@ export default function AmbienteEmissao({ nfceAmbiente, producao = null, series 
       {resumo && (
         <div role="alertdialog" aria-label={`Confirmar troca para ${AMBIENTES[destino].rotulo}`} data-testid="troca-confirmacao"
           className={`mt-3 rounded-xl border p-3 ${destino === "producao" ? "border-[#F5C2CD] bg-[#FDECEF]" : "border-[var(--pp-border)] bg-[var(--pp-bg)]"}`}>
-          <p className={`text-[13px] font-bold ${destino === "producao" ? "text-[#C81E4A]" : "text-[var(--pp-text)]"}`}>{resumo.titulo}</p>
+          <p className={`text-[13px] font-semibold ${destino === "producao" ? "text-[#C81E4A]" : "text-[var(--pp-text)]"}`}>{resumo.titulo}</p>
           <p className="mt-0.5 text-[12px] text-[var(--pp-text-body)]">{resumo.aviso}</p>
           <p className="mt-1 text-[12px] font-semibold text-[var(--pp-text)]" data-testid="troca-proximo">{resumo.proximo}</p>
           {resumo.bloqueio && (

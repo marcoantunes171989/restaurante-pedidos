@@ -14,7 +14,7 @@ import { intervaloPeriodo } from "../../../lib/relatorios/analiseVendas.js";
 // Tela "Venda Balcão": vendas JÁ PAGAS que ainda não têm nota fiscal. A venda é consultada (cupom) e transformada em NFC-e ou NF-e
 // com os MESMOS itens, valores e formas de pagamento do caixa: nada disso é editável aqui. Emitir de novo nunca duplica (a chave de
 // idempotência vem dos pedidos) e venda que já tem nota (qualquer situação) nem aparece.
-const botao = "inline-flex min-h-11 items-center justify-center rounded-xl bg-[#012E46] px-4 py-2 text-[13px] font-black text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45";
+const botao = "inline-flex min-h-11 items-center justify-center rounded-xl bg-[#012E46] px-4 py-2 text-[13px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45";
 const botaoLeve = "inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[13px] font-semibold text-[var(--pp-text-body)] transition hover:border-[#012E46] disabled:opacity-45";
 const brl = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const dataHora = (iso) => (iso ? new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—");
@@ -60,7 +60,7 @@ function PainelNota({ venda, supabase, nfceDisponivel, nfeDisponivel, entregaCon
 
   return (
     <div className="mt-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3" data-testid="painel-emissao-venda">
-      <p className="text-[13px] font-bold text-[var(--pp-text)]" data-testid="total-nota">Total da nota: {brl(venda.total)}</p>
+      <p className="text-[13px] font-semibold text-[var(--pp-text)]" data-testid="total-nota">Total da nota: {brl(venda.total)}</p>
       <p className="text-[12px] text-[var(--pp-text-body)]" data-testid="pagamento-travado">
         Pago em: {resumo.pagamentos.map((p) => `${p.forma} ${brl(p.valor)}`).join(" + ")}{resumo.troco > 0 ? ` · troco ${brl(resumo.troco)}` : ""}
       </p>
@@ -182,12 +182,12 @@ export default function VendasSemNotaFiscal({ supabase, lojaInfo, orders = [], p
               <li key={v.id} className="rounded-xl border border-[var(--pp-border)] p-3" data-testid="venda-balcao">
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="min-w-0 flex-1 basis-52">
-                    <p className="text-[13px] font-bold text-[var(--pp-text)]">{v.mesa || "Pedido"}{v.comandas.length ? ` · ${v.comandas.join(", ")}` : ""}
-                      {v.tipo && <span className="ml-1 rounded-md bg-[var(--pp-bg)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--pp-text-body)]">{v.tipo === "balcao" ? ROTULO_TIPO.balcao : `${ROTULO_TIPO[v.tipo]} não emitida`}</span>}
-                      {v.tentativa > 0 && <span className="ml-1 rounded-md bg-[#FEF3E2] px-1.5 py-0.5 text-[10px] font-bold text-[#8A5200]">número anterior descartado</span>}</p>
+                    <p className="text-[13px] font-semibold text-[var(--pp-text)]">{v.mesa || "Pedido"}{v.comandas.length ? ` · ${v.comandas.join(", ")}` : ""}
+                      {v.tipo && <span className="ml-1 rounded-md bg-[var(--pp-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--pp-text-body)]">{v.tipo === "balcao" ? ROTULO_TIPO.balcao : `${ROTULO_TIPO[v.tipo]} não emitida`}</span>}
+                      {v.tentativa > 0 && <span className="ml-1 rounded-md bg-[#FEF3E2] px-1.5 py-0.5 text-[10px] font-semibold text-[#8A5200]">número anterior descartado</span>}</p>
                     <p className="break-words text-[12px] text-[var(--pp-text-muted)]">{dataHora(v.quando)} · {v.itens} item(ns) · {v.pedidosIds.join(", ")}</p>
                   </div>
-                  <span className="text-[14px] font-black tabular-nums text-[var(--pp-text)]">{brl(v.total)}</span>
+                  <span className="text-[14px] font-semibold tabular-nums text-[var(--pp-text)]">{brl(v.total)}</span>
                   <div className="flex w-full gap-2 sm:w-auto">
                     <button type="button" className={`${botaoLeve} flex-1 sm:flex-none`} onClick={() => setCupom(v)} data-testid="btn-cupom">Cupom fiscal</button>
                     {v.registrada && (

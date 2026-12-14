@@ -27,13 +27,13 @@ function LinhaCancelamento({ regras, nota, restanteMs, limite, prazoMin, extempo
     <li className="rounded-xl border border-[var(--pp-border)] bg-white p-3" data-testid="linha-cancelamento" data-nota={nota.id}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[13px] font-bold text-[var(--pp-text)]">{regras.sigla} nº {nota.numero} · série {nota.serie} · {brl(nota.valorTotal)}</p>
+          <p className="text-[13px] font-semibold text-[var(--pp-text)]">{regras.sigla} nº {nota.numero} · série {nota.serie} · {brl(nota.valorTotal)}</p>
           <p className="text-[12px] text-[var(--pp-text-muted)]">Autorizada {regras.quando(nota.dhAutorizacao)} · limite para cancelar: {regras.ateQuando(limite)} · protocolo {nota.protocolo}</p>
           {nota.ambiente === "homologacao" && <p className="text-[11px] text-[var(--pp-text-muted)]">Homologação (teste, sem valor fiscal)</p>}
           {extemporaneo && <p className="text-[11px] font-semibold text-[var(--pp-laranja)]" data-testid="canc-extemporaneo">{regras.avisoExtemporaneo}</p>}
         </div>
         <div className="text-right">
-          <p className={`text-[18px] font-bold tabular-nums ${cor}`} data-testid="contagem" aria-label="Tempo restante para cancelar">{regras.contagem(restanteMs)}</p>
+          <p className={`text-[18px] font-semibold tabular-nums ${cor}`} data-testid="contagem" aria-label="Tempo restante para cancelar">{regras.contagem(restanteMs)}</p>
           <p className="text-[11px] text-[var(--pp-text-muted)]">restantes</p>
         </div>
       </div>

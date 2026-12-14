@@ -33,7 +33,7 @@ function Indicador({ valor, rotulo, tom, Icone }) {
     <div className="flex items-center gap-3 px-4 py-3">
       <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${fundoIcone}`} aria-hidden="true"><Icone size={17} /></span>
       <div className="min-w-0">
-        <p className={`text-[20px] font-bold leading-tight ${cor}`}>{valor}</p>
+        <p className={`text-[20px] font-semibold leading-tight ${cor}`}>{valor}</p>
         <p className="text-[12px] text-[var(--pp-text-muted)]">{rotulo}</p>
       </div>
     </div>
@@ -103,11 +103,11 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
           <div className="flex items-start gap-2.5">
             <IconeStatus size={19} className="mt-0.5 shrink-0" aria-hidden="true" />
             <div>
-              <p className="text-[15px] font-bold">{status.titulo}</p>
+              <p className="text-[15px] font-semibold">{status.titulo}</p>
               <p className="text-[12px] opacity-90">{status.detalhe}</p>
             </div>
           </div>
-          <span className="rounded-full border border-current px-3 py-1 text-[12px] font-bold">
+          <span className="rounded-full border border-current px-3 py-1 text-[12px] font-semibold">
             {amb === "producao" ? "Produção (valor fiscal)" : amb === "homologacao" ? "Homologação (sem valor fiscal)" : "Simulação (emissão desligada)"}
           </span>
         </div>
@@ -139,7 +139,7 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
 
       <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="painel-passos">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 id="painel-passos" className="text-[15px] font-bold text-[var(--pp-text)]">{ativacao.ligada && ativacao.prontos ? "Nota fiscal ativada" : "Ativar nota fiscal"}</h3>
+          <h3 id="painel-passos" className="text-base font-semibold tracking-tight text-[#012E46]">{ativacao.ligada && ativacao.prontos ? "Nota fiscal ativada" : "Ativar nota fiscal"}</h3>
           <span className="text-[12px] font-semibold text-[var(--pp-text-muted)]">{ativacao.feitos} de {ativacao.total} passos</span>
         </div>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--pp-bg)]" aria-hidden="true">
@@ -151,7 +151,7 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
             return (
               <li key={p.id} className={`rounded-xl border px-3 py-2 ${atual ? "border-[#012E46] bg-[#F3F7F9]" : "border-[var(--pp-border)]"}`}>
                 <div className="flex flex-wrap items-start gap-2">
-                  <span aria-hidden="true" className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-black ${p.ok ? "bg-[#1F7A3D] text-white" : atual ? "bg-[#012E46] text-white" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}>{p.ok ? "✓" : i + 1}</span>
+                  <span aria-hidden="true" className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold ${p.ok ? "bg-[#1F7A3D] text-white" : atual ? "bg-[#012E46] text-white" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}>{p.ok ? "✓" : i + 1}</span>
                   <div className="min-w-0 flex-1">
                     <p className={`text-[13px] ${p.ok ? "text-[var(--pp-text-body)]" : "font-semibold text-[var(--pp-text)]"}`}>{p.titulo}<span className="sr-only">{p.ok ? " — pronto" : " — pendente"}</span></p>
                     <p className="text-[12px] text-[var(--pp-text-muted)]">{p.detalhe}</p>

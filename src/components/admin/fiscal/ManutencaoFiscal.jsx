@@ -136,7 +136,7 @@ export default function ManutencaoFiscal({ nota, buscar, supabase, mensagemEmiss
     <div className="mt-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3" data-testid="manutencao-fiscal">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-[13px] font-bold text-[var(--pp-text)]">Manutenção fiscal da {sigla} nº {nota.numero}</p>
+          <p className="text-[13px] font-semibold text-[var(--pp-text)]">Manutenção fiscal da {sigla} nº {nota.numero}</p>
           <p className="text-[11px] text-[var(--pp-text-muted)]">{concluida ? "Nota retransmitida. Feche para voltar à lista; o log fica em Detalhes e histórico." : "Altere os campos permitidos, grave e transmita de novo. Tudo fica registrado no log (usuário, data e motivo). Cinza = travado."}</p>
         </div>
         <button type="button" className={botaoLeve} onClick={onFechar}>Fechar</button>

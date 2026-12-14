@@ -65,7 +65,7 @@ function BlocoAmbiente({ ambiente, children, ...rest }) {
       {...rest}
       className={`rounded-xl border p-3 sm:p-4 ${prod ? "border-[#F5C2CD] bg-[#FDECEF]/40" : "border-[var(--pp-border)] bg-[var(--pp-bg)]"}`}
     >
-      <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${prod ? "bg-[#C81E4A]/10 text-[#C81E4A]" : "bg-[#012E46]/10 text-[#012E46]"}`}>
+      <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide ${prod ? "bg-[#C81E4A]/10 text-[#C81E4A]" : "bg-[#012E46]/10 text-[#012E46]"}`}>
         {prod ? "Produção" : "Homologação"}
       </span>
       <div className="mt-2">{children}</div>
@@ -338,7 +338,7 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
       <div className="space-y-3" hidden={aba !== "certificado"} data-aba="certificado">
 
       <section className={cartao} aria-labelledby="emissao-cert">
-        <h3 id="emissao-cert" className="flex items-center gap-2 text-[15px] font-bold text-[var(--pp-text)]"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#012E46]/[0.06] text-[#012E46]" aria-hidden="true"><FileSignature size={16} /></span>Certificado digital A1</h3>
+        <h3 id="emissao-cert" className="flex items-center gap-2 text-base font-semibold tracking-tight text-[#012E46]"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#012E46]/[0.06] text-[#012E46]" aria-hidden="true"><FileSignature size={16} /></span>Certificado digital A1</h3>
         <p className={`mt-1 text-[13px] font-semibold ${TOM[sc.estado]}`}>{sc.texto}</p>
         {cert && <p className="text-[12px] text-[var(--pp-text-muted)]">{cert.titular}</p>}
         <form onSubmit={enviarCertificado} className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
@@ -379,7 +379,7 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
       </section>
 
       <section className={cartao} aria-labelledby="emissao-csc">
-        <h3 id="emissao-csc" className="flex items-center gap-2 text-[15px] font-bold text-[var(--pp-text)]"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#012E46]/[0.06] text-[#012E46]" aria-hidden="true"><KeyRound size={16} /></span>CSC da NFC-e (código de segurança da SEFAZ)</h3>
+        <h3 id="emissao-csc" className="flex items-center gap-2 text-base font-semibold tracking-tight text-[#012E46]"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#012E46]/[0.06] text-[#012E46]" aria-hidden="true"><KeyRound size={16} /></span>CSC da NFC-e (código de segurança da SEFAZ)</h3>
         <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Gerado no portal da SEFAZ do seu estado. O QR Code versão 3 dispensa o CSC na emissão normal; ele continua útil para a versão 2.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <BlocoAmbiente ambiente="homologacao">
@@ -418,7 +418,7 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
 
       <div hidden={aba !== "series"} data-aba="series">
       <section className={cartao} aria-labelledby="emissao-series">
-        <h3 id="emissao-series" className="flex items-center gap-2 text-[15px] font-bold text-[var(--pp-text)]"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#012E46]/[0.06] text-[#012E46]" aria-hidden="true"><ListOrdered size={16} /></span>Séries e numeração</h3>
+        <h3 id="emissao-series" className="flex items-center gap-2 text-base font-semibold tracking-tight text-[#012E46]"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#012E46]/[0.06] text-[#012E46]" aria-hidden="true"><ListOrdered size={16} /></span>Séries e numeração</h3>
         <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Homologação e produção têm numeração separada. O sistema não deixa voltar para um número já usado.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <BlocoAmbiente ambiente="homologacao">
@@ -469,7 +469,7 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
 
       <div className="space-y-3" hidden={aba !== "pagamentos"} data-aba="pagamentos">
       <section className={cartao} aria-labelledby="emissao-pag">
-        <h3 id="emissao-pag" className="flex items-center gap-2 text-[15px] font-bold text-[var(--pp-text)]"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#012E46]/[0.06] text-[#012E46]" aria-hidden="true"><CreditCard size={16} /></span>Pagamentos e taxa de serviço na nota</h3>
+        <h3 id="emissao-pag" className="flex items-center gap-2 text-base font-semibold tracking-tight text-[#012E46]"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#012E46]/[0.06] text-[#012E46]" aria-hidden="true"><CreditCard size={16} /></span>Pagamentos e taxa de serviço na nota</h3>
         <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Código de 2 dígitos da tabela oficial de meios de pagamento (Informe Técnico ENCAT). Confirme com o contador.</p>
         <form onSubmit={salvarPagamentos} className="mt-3 space-y-3">
           {formas.length === 0 && <p className="text-[13px] text-[var(--pp-text-muted)]">Nenhuma forma de pagamento ativa.</p>}
