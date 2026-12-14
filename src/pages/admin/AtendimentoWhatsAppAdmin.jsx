@@ -138,7 +138,7 @@ function OrigemCliente({ origem }) {
             <p className="min-w-0 text-xs leading-5 text-[var(--pp-text-body)]">
               <b className="font-semibold text-[var(--pp-text)]">{localizacao.nome || "Localização compartilhada"}</b>
               {localizacao.endereco && <span className="block break-words text-[11px] text-[var(--pp-text-muted)]">{localizacao.endereco}</span>}
-              <a href={localizacao.mapa} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex min-h-[44px] items-center font-semibold text-[#012E46] underline lg:min-h-0">Abrir no mapa ↗</a>
+              <a href={localizacao.mapa} target="_blank" rel="noopener noreferrer" className="mt-1 flex min-h-[44px] w-fit items-center font-semibold text-[#012E46] underline lg:min-h-0">Abrir no mapa ↗</a>
             </p>
           ) : (
             <p className="min-w-0 text-xs leading-5 text-[var(--pp-text-muted)]">Localização exata só aparece se o cliente compartilhar no WhatsApp.</p>
