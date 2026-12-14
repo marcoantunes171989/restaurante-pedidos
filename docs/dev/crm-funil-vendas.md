@@ -17,7 +17,7 @@ Referência de produto: PipeRun (só as funções; código, textos e visual são
 - Tarefa automática ao entrar numa etapa (nada é enviado ao cliente).
 - Sem a 332 o quadro segue funcionando e mostra "Tarefas indisponíveis".
 
-## Parte 3 (gestão) — commit local, migration `333_crm_gestao.sql` ainda não aplicada
+## Parte 3 (gestão) — em HML desde 14/12, migration `333_crm_gestao.sql` aplicada
 - Relatório por período (criadas, ganhas, perdidas, conversão, tempo para ganhar; por motivo, origem e responsável).
 - Meta do mês por funil (valor e quantidade).
 - Formulário público `/contato/<código>` (`src/pages/CrmFormularioPublico.jsx`): desligado por padrão, com limite de
