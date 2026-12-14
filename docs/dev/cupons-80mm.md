@@ -11,5 +11,5 @@ Ela já contém a pré-conta: publicar esta branch leva as duas coisas.
 - `acbrEscPos.js`: tabela em colunas alinhadas, `.big` em linha simples, recuo (`data-ind`),
   espaço para assinatura (`.esp`) e quebra de texto comprido por palavra.
 
-Em homologação desde 14/12 (e1170acb, deploy conferido). Falta: conferir a tela logado, imprimir em impressora real e PROD pela tela.
+Em homologação desde 14/12 (77f7a1e1, com a correção de nome comprido); pré-conta conferida logado. Falta: imprimir em impressora real e PROD pela tela.
 Já existia antes: a fita mostra "Atenção tesouraria:" sem nada embaixo quando há quebra sem aviso.
