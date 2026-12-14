@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AlertTriangle, SatelliteDish, ShieldCheck, Upload, Users } from "lucide-react";
+import { EmptyState, FilterChip, PageHeader, PrimeButton } from "../../components/Prime";
+import { AvisoCrm, CRM_CAMPO as campo, CRM_TEXTAREA, Indicador } from "../../components/admin/CrmUi";
 import { captacaoFriaApi } from "../../lib/captacaoFriaApi";
 import {
   SEGMENTO_POR_ID, STATUS_LEAD, CONFIG_PADRAO, MODELO_PADRAO, MODELO_VARIACAO, sanearConfig, planejarFila, validarModelo,
@@ -9,9 +12,6 @@ import {
 // Nada nesta tela envia mensagem: ela importa, filtra, planeja e acompanha.
 // Plano de conformidade: docs/dev/captacao-whatsapp-cnpj.md
 
-const btnPetroleo = "inline-flex min-h-[44px] lg:min-h-[40px] items-center justify-center gap-2 rounded-xl bg-[#012E46] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#023a58] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40";
-const btnClaro = "inline-flex min-h-[44px] lg:min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[12.5px] font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40";
-const campo = "min-h-[44px] w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm outline-none focus:border-[#012E46] lg:min-h-[40px]";
 const cartao = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]";
 const rotuloStatus = Object.fromEntries(STATUS_LEAD.map((s) => [s.id, s.rotulo]));
 const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -19,16 +19,6 @@ const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const fmtTel = (t) => (t && t.length === 11 ? `(${t.slice(0, 2)}) ${t.slice(2, 7)}-${t.slice(7)}` : t || "");
 const fmtHora = (iso) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
 const fmtDia = (d) => `${d.slice(8)}/${d.slice(5, 7)}`;
-
-function Indicador({ rotulo, valor, sub, destaque }) {
-  return (
-    <div className={`rounded-2xl border px-3 py-2.5 ${destaque ? "border-[#012E46] bg-[rgba(1,46,70,0.04)]" : "border-[var(--pp-border)] bg-white"}`}>
-      <p className="text-[11px] text-[var(--pp-text-muted)]">{rotulo}</p>
-      <p className="text-[20px] font-semibold text-[var(--pp-text)]">{valor}</p>
-      {sub != null && <p className="text-[11px] text-[var(--pp-text-muted)]">{sub}</p>}
-    </div>
-  );
-}
 
 export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora }) {
   const [resumo, setResumo] = useState(null);
@@ -100,10 +90,9 @@ export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora
 
   if (erro && !resumo) {
     return (
-      <main className={`${cartao} mx-auto max-w-xl text-center`} data-testid="captacao-fria">
-        <h2 className="text-lg font-semibold text-[var(--pp-text)]">Não foi possível abrir a captação ativa</h2>
-        <p role="alert" className="mt-1 text-sm text-[var(--pp-text-muted)]">{erro}</p>
-        <button type="button" className={`${btnPetroleo} mt-4`} onClick={carregar}>Tentar de novo</button>
+      <main data-testid="captacao-fria">
+        <EmptyState icone={<SatelliteDish />} titulo="Não foi possível abrir a captação ativa" dica={<span role="alert">{erro}</span>}
+          acao={<PrimeButton onClick={carregar}>Tentar de novo</PrimeButton>} />
       </main>
     );
   }
@@ -114,35 +103,32 @@ export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora
 
   return (
     <main className="flex flex-col gap-3" data-testid="captacao-fria">
-      <header>
-        <h2 className="text-lg font-semibold text-[var(--pp-text)]">Captação ativa por segmento</h2>
-        <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Restaurantes e similares da base pública de CNPJ. Importe, filtre por segmento e veja a fila que seria enviada.</p>
-      </header>
+      <PageHeader icone={<Users />} titulo="Captação ativa por segmento" descricao="Restaurantes e similares da base pública de CNPJ. Importe, filtre por segmento e veja a fila que seria enviada." />
 
       <div role="status" data-testid="faixa-simulacao" className="rounded-2xl border border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.08)] px-4 py-3 text-[13px] text-[var(--pp-text)]">
-        <p className="font-semibold">🛡️ Envio DESLIGADO — modo simulação</p>
-        <p className="mt-0.5 text-[12.5px] text-[var(--pp-text-body)]">Esta tela não envia nenhuma mensagem. Ligar o envio a terceiros exige autorização explícita depois da revisão do plano de conformidade{ENVIO_REAL_LIBERADO ? "" : " (hoje bloqueado no sistema)"}.</p>
+        <p className="flex items-center gap-1.5 font-semibold"><ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />Envio DESLIGADO — modo simulação</p>
+        <p className="mt-0.5 text-[13px] text-[var(--pp-text-body)]">Esta tela não envia nenhuma mensagem. Ligar o envio a terceiros exige autorização explícita depois da revisão do plano de conformidade{ENVIO_REAL_LIBERADO ? "" : " (hoje bloqueado no sistema)"}.</p>
       </div>
 
-      {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`rounded-xl px-3 py-2 text-[13px] ${aviso.tipo === "erro" ? "bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "bg-[rgba(94,140,49,0.12)] text-[#3F6420]"}`}>{aviso.texto}</p>}
-      {disjuntor.pausar && <p role="alert" className="rounded-xl bg-[rgba(200,30,74,0.08)] px-3 py-2 text-[13px] text-[#C81E4A]">⚠ O disjuntor pausaria o envio: {disjuntor.motivo}</p>}
+      <AvisoCrm aviso={aviso} />
+      {disjuntor.pausar && <p role="alert" className="rounded-xl bg-[rgba(200,30,74,0.08)] px-3 py-2 text-[13px] text-[#C81E4A]"><AlertTriangle className="mr-1 inline h-4 w-4" aria-hidden="true" />O disjuntor pausaria o envio: {disjuntor.motivo}</p>}
 
       <section className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8" aria-label="Indicadores">
-        <Indicador rotulo="Leads na base" valor={ind.total} />
-        <Indicador rotulo="Na fila (simulada)" valor={resumo.fila_simulada} />
-        <Indicador rotulo="Enviadas" valor={ind.enviadas} />
-        <Indicador rotulo="Respostas" valor={ind.respostas} sub={`${ind.taxaResposta}%`} />
-        <Indicador rotulo="Interessados" valor={ind.interessados} sub={`${ind.taxaInteresse}%`} />
-        <Indicador rotulo="Viraram cliente" valor={ind.convertidos} sub={`${ind.taxaConversao}%`} />
-        <Indicador rotulo="Pediram para sair" valor={ind.optouts} sub={`${ind.taxaOptOut}%`} />
-        <Indicador rotulo="Lista de bloqueio" valor={resumo.bloqueados} />
+        <Indicador naGrade rotulo="Leads na base" valor={ind.total} />
+        <Indicador naGrade rotulo="Na fila (simulada)" valor={resumo.fila_simulada} />
+        <Indicador naGrade rotulo="Enviadas" valor={ind.enviadas} />
+        <Indicador naGrade rotulo="Respostas" valor={ind.respostas} detalhe={`${ind.taxaResposta}%`} />
+        <Indicador naGrade rotulo="Interessados" valor={ind.interessados} detalhe={`${ind.taxaInteresse}%`} />
+        <Indicador naGrade rotulo="Viraram cliente" valor={ind.convertidos} detalhe={`${ind.taxaConversao}%`} />
+        <Indicador naGrade rotulo="Pediram para sair" valor={ind.optouts} detalhe={`${ind.taxaOptOut}%`} />
+        <Indicador naGrade rotulo="Lista de bloqueio" valor={resumo.bloqueados} />
       </section>
 
       <section className={cartao} aria-label="Leads por segmento">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-[var(--pp-text)]">Leads por segmento</h3>
-          <label className={`${btnPetroleo} cursor-pointer`}>
-            Importar arquivo de leads
+          <label className="pp-fill-petroleo inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-semibold transition hover:opacity-90">
+            <Upload className="h-4 w-4" aria-hidden="true" />Importar arquivo de leads
             <input type="file" accept="application/json,.json" className="sr-only" onChange={onArquivo} disabled={ocupado} data-testid="importar-arquivo" />
           </label>
         </div>
@@ -181,7 +167,7 @@ export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora
           </div>
         )}
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" className={btnPetroleo} disabled={ocupado || plano.itens.length === 0} onClick={gerarFila}>Salvar fila simulada ({plano.itens.length})</button>
+          <PrimeButton disabled={ocupado || plano.itens.length === 0} onClick={gerarFila}>Salvar fila simulada ({plano.itens.length})</PrimeButton>
         </div>
       </section>
 
@@ -203,23 +189,23 @@ export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label="Dias da semana">
           {DIAS.map((n, d) => (
-            <button key={n} type="button" aria-pressed={config.dias_semana.includes(d)} className={`${btnClaro} ${config.dias_semana.includes(d) ? "!bg-[#012E46] !text-white" : ""}`}
-              onClick={() => set("dias_semana", config.dias_semana.includes(d) ? config.dias_semana.filter((x) => x !== d) : [...config.dias_semana, d])}>{n}</button>
+            <FilterChip key={n} size="sm" selected={config.dias_semana.includes(d)} label={n}
+              onClick={() => set("dias_semana", config.dias_semana.includes(d) ? config.dias_semana.filter((x) => x !== d) : [...config.dias_semana, d])} />
           ))}
         </div>
         <div className="mt-2 grid gap-2 sm:grid-cols-3">
           <label className="flex min-h-[44px] items-center gap-2 text-[13px]"><input type="checkbox" checked={config.aquecimento_ativo} onChange={(e) => set("aquecimento_ativo", e.target.checked)} /> Aquecimento gradual (5 → 10 → 15 → 20 por dia, por semana)</label>
           <label className="text-xs text-[var(--pp-text-muted)]">Primeiro dia de envio
             <input className={campo} type="date" value={config.aquecimento_inicio || ""} onChange={(e) => set("aquecimento_inicio", e.target.value)} /></label>
-          <p className="self-end text-[12.5px] text-[var(--pp-text-body)]">Teto de hoje: <strong>{limiteDoDia(config, new Date(hoje.getTime() - 3 * 3600_000).toISOString().slice(0, 10))}</strong> mensagens</p>
+          <p className="self-end text-[13px] text-[var(--pp-text-body)]">Teto de hoje: <strong>{limiteDoDia(config, new Date(hoje.getTime() - 3 * 3600_000).toISOString().slice(0, 10))}</strong> mensagens</p>
         </div>
-        <div className="mt-3"><button type="button" className={btnPetroleo} disabled={ocupado} onClick={salvarConfig}>Salvar limites</button></div>
+        <div className="mt-3"><PrimeButton disabled={ocupado} onClick={salvarConfig}>Salvar limites</PrimeButton></div>
       </section>
 
       <section className={cartao} aria-label="Modelos de mensagem">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-[var(--pp-text)]">Modelos de mensagem</h3>
-          <button type="button" className={btnClaro} onClick={() => setRascunho({ id: null, nome: "", texto: MODELO_PADRAO.texto, ativo: true })}>Novo modelo</button>
+          <PrimeButton variante="ghost" onClick={() => setRascunho({ id: null, nome: "", texto: MODELO_PADRAO.texto, ativo: true })}>Novo modelo</PrimeButton>
         </div>
         <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Todo modelo precisa dizer quem somos, usar {"{nome}"}, mostrar como sair (PARAR) e não ter link. Com mais de um modelo ativo, o texto varia entre os leads.</p>
         <ul className="mt-2 space-y-1.5">
@@ -227,18 +213,18 @@ export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora
           {modelos.map((m) => (
             <li key={m.id} className="flex items-start justify-between gap-2 rounded-xl bg-[rgba(1,46,70,0.04)] px-3 py-2">
               <div className="min-w-0"><p className="text-[13px] font-semibold">{m.nome} {m.ativo === false && <span className="text-[11px] font-normal text-[var(--pp-text-muted)]">(inativo)</span>}</p><p className="line-clamp-2 text-xs text-[var(--pp-text-muted)]">{m.texto}</p></div>
-              <button type="button" className={btnClaro} onClick={() => setRascunho({ ...m })}>Editar</button>
+              <PrimeButton variante="ghost" onClick={() => setRascunho({ ...m })}>Editar</PrimeButton>
             </li>
           ))}
         </ul>
         {rascunho && (
           <div className="mt-3 space-y-2 rounded-xl border border-[var(--pp-border)] p-3" data-testid="editor-modelo">
             <input className={campo} placeholder="Nome do modelo" value={rascunho.nome} onChange={(e) => setRascunho({ ...rascunho, nome: e.target.value })} />
-            <textarea className={`${campo} min-h-[140px] py-2`} value={rascunho.texto} onChange={(e) => setRascunho({ ...rascunho, texto: e.target.value })} aria-label="Texto do modelo" />
+            <textarea className={`${CRM_TEXTAREA} min-h-[140px]`} value={rascunho.texto} onChange={(e) => setRascunho({ ...rascunho, texto: e.target.value })} aria-label="Texto do modelo" />
             <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={rascunho.ativo !== false} onChange={(e) => setRascunho({ ...rascunho, ativo: e.target.checked })} /> Ativo</label>
-            {validacao && !validacao.ok && <ul role="alert" className="list-disc pl-5 text-[12.5px] text-[#C81E4A]">{validacao.erros.map((e) => <li key={e}>{e}</li>)}</ul>}
-            <p className="whitespace-pre-line rounded-lg bg-[rgba(1,46,70,0.04)] p-2 text-[12.5px]">{renderizarModelo(rascunho.texto, { nome_fantasia: "Pizzaria do Zé" }, { remetente: config.remetente || "da equipe" })}</p>
-            <div className="flex gap-2"><button type="button" className={btnPetroleo} disabled={ocupado || !validacao?.ok || !rascunho.nome.trim()} onClick={salvarModelo}>Salvar modelo</button><button type="button" className={btnClaro} onClick={() => setRascunho(null)}>Cancelar</button></div>
+            {validacao && !validacao.ok && <ul role="alert" className="list-disc pl-5 text-[13px] text-[#C81E4A]">{validacao.erros.map((e) => <li key={e}>{e}</li>)}</ul>}
+            <p className="whitespace-pre-line rounded-lg bg-[rgba(1,46,70,0.04)] p-2 text-[13px]">{renderizarModelo(rascunho.texto, { nome_fantasia: "Pizzaria do Zé" }, { remetente: config.remetente || "da equipe" })}</p>
+            <div className="flex gap-2"><PrimeButton disabled={ocupado || !validacao?.ok || !rascunho.nome.trim()} onClick={salvarModelo}>Salvar modelo</PrimeButton><PrimeButton variante="ghost" onClick={() => setRascunho(null)}>Cancelar</PrimeButton></div>
           </div>
         )}
       </section>
@@ -250,10 +236,10 @@ export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora
           {pipe.configurado ? (
             <div className="mt-2 flex flex-wrap items-center gap-3">
               <p className="text-[13px]">{pipe.enviados} enviado(s) · {pipe.pendentes} aguardando envio</p>
-              <button type="button" className={btnPetroleo} disabled={ocupado || pipe.pendentes === 0} onClick={enviarPipedrive}>Enviar interessados ao Pipedrive</button>
+              <PrimeButton disabled={ocupado || pipe.pendentes === 0} onClick={enviarPipedrive}>Enviar interessados ao Pipedrive</PrimeButton>
             </div>
           ) : (
-            <p className="mt-2 rounded-xl bg-[rgba(243,133,37,0.1)] px-3 py-2 text-[12.5px] text-[var(--pp-text-body)]">Pipedrive ainda não conectado: falta cadastrar o token da conta no servidor (segredo PIPEDRIVE_API_TOKEN).</p>
+            <p className="mt-2 rounded-xl bg-[rgba(243,133,37,0.1)] px-3 py-2 text-[13px] text-[var(--pp-text-body)]">Pipedrive ainda não conectado: falta cadastrar o token da conta no servidor (segredo PIPEDRIVE_API_TOKEN).</p>
           )}
         </section>
       )}
@@ -276,8 +262,8 @@ export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora
               <div className="min-w-0 flex-1"><p className="truncate text-[13px] font-semibold">{l.nome_fantasia}</p><p className="text-xs text-[var(--pp-text-muted)]">{SEGMENTO_POR_ID[l.segmento]?.rotulo || l.segmento} · {l.municipio || "—"}/{l.uf} · {fmtTel(l.telefone)}</p></div>
               <span className="rounded-full bg-[rgba(1,46,70,0.08)] px-2 py-0.5 text-[11px] font-semibold text-[#012E46]">{rotuloStatus[l.status] || l.status}</span>
               {l.pipedrive_deal_id ? <span className="rounded-full bg-[rgba(94,140,49,0.15)] px-2 py-0.5 text-[11px] font-semibold text-[#3F6420]">no Pipedrive</span> : null}
-              <button type="button" className={btnClaro} disabled={ocupado || l.status === "opt_out"} onClick={() => executar(() => api.marcar(lojaId, l.id, "interessado"), "Marcado como interessado.")}>Interessado</button>
-              <button type="button" className={btnClaro} disabled={ocupado || l.status === "opt_out"} onClick={() => executar(() => api.bloquear(lojaId, l.telefone, "Bloqueado pela equipe"), "Telefone bloqueado: não será contatado.")}>Bloquear</button>
+              <PrimeButton variante="ghost" disabled={ocupado || l.status === "opt_out"} onClick={() => executar(() => api.marcar(lojaId, l.id, "interessado"), "Marcado como interessado.")}>Interessado</PrimeButton>
+              <PrimeButton variante="ghost" disabled={ocupado || l.status === "opt_out"} onClick={() => executar(() => api.bloquear(lojaId, l.telefone, "Bloqueado pela equipe"), "Telefone bloqueado: não será contatado.")}>Bloquear</PrimeButton>
             </li>
           ))}
         </ul>

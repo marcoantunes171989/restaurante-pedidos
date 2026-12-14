@@ -1,4 +1,4 @@
-// Peças comuns das telas de CRM do WhatsApp (ativo e passivo), no padrão do painel:
+// Peças comuns das telas de CRM do WhatsApp (ativo, passivo e captação), no padrão do painel:
 // botões = PrimeButton, filtros/abas = FilterChip (components/Prime.jsx); aqui fica só o que é próprio do CRM.
 // Escala de fontes: 13px (botão e descrição), 12px (apoio), 11px (rótulo e selo); número de indicador 20px.
 
@@ -13,11 +13,11 @@ const TONS = {
   critico: "border-[rgba(200,30,74,0.35)] bg-[rgba(200,30,74,0.05)]",
 };
 
-export function Indicador({ rotulo, valor, detalhe, tom = "neutro", ativo = false, onClick }) {
+export function Indicador({ rotulo, valor, detalhe, tom = "neutro", ativo = false, onClick, naGrade = false }) {
   const Tag = onClick ? "button" : "div";
   return (
     <Tag {...(onClick ? { type: "button", onClick, "aria-pressed": ativo } : {})}
-      className={`min-h-[44px] min-w-[9.5rem] shrink-0 rounded-2xl border px-3.5 py-2.5 text-left shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition sm:min-w-0 ${TONS[tom]} ${onClick ? "hover:shadow-[0_2px_10px_-4px_rgba(1,46,70,0.25)]" : ""} ${ativo ? "ring-2 ring-[#012E46]/70" : ""}`}>
+      className={`min-h-[44px] ${naGrade ? "min-w-0" : "min-w-[9.5rem] shrink-0 sm:min-w-0"} rounded-2xl border px-3.5 py-2.5 text-left shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition ${TONS[tom]} ${onClick ? "hover:shadow-[0_2px_10px_-4px_rgba(1,46,70,0.25)]" : ""} ${ativo ? "ring-2 ring-[#012E46]/70" : ""}`}>
       <span className="block text-[11px] font-semibold leading-tight text-[var(--pp-text-muted)]">{rotulo}</span>
       <span className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
         <span className="text-[20px] font-semibold leading-none tabular-nums text-[var(--pp-text)]">{valor}</span>
