@@ -168,7 +168,7 @@ function PainelContato({ c, loja, linkCardapio, api, lojaId, onSalvo, onFechar, 
   return (
     <div className="space-y-4 p-4" data-testid="crm-painel">
       <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white" style={{ background: corAvatar(c) }} aria-hidden="true">{iniciais(c)}</span>
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-[#FFFFFF]" style={{ background: corAvatar(c) }} aria-hidden="true">{iniciais(c)}</span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{nomeDoContato(c) || formatarNumeroWhats(telefoneWhats(c.telefone))}</p>
           <p className="text-xs text-[var(--pp-text-muted)]">{formatarNumeroWhats(telefoneWhats(c.telefone))}</p>
@@ -393,7 +393,7 @@ function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAuto
             <li key={c.telefone}>
               <button type="button" onClick={() => setSelTel(c.telefone)} aria-current={c.telefone === selTel ? "true" : undefined}
                 className={`flex min-h-[44px] w-full items-start gap-3 px-3 py-3 text-left transition hover:bg-[rgba(1,46,70,0.03)] ${c.telefone === selTel ? "bg-[rgba(1,46,70,0.06)]" : ""}`}>
-                <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white" style={{ background: corAvatar(c) }} aria-hidden="true">{iniciais(c)}</span>
+                <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-[#FFFFFF]" style={{ background: corAvatar(c) }} aria-hidden="true">{iniciais(c)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-1.5">
                     <span className="truncate text-sm font-semibold text-[var(--pp-text)]">{nomeDoContato(c) || formatarNumeroWhats(telefoneWhats(c.telefone))}</span>
