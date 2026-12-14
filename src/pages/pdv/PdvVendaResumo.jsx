@@ -119,7 +119,7 @@ export default function PdvVendaResumo({
         <div className="mt-2.5 flex gap-1.5">
           {typeof onPreConta === "function" && (
             <button type="button" onClick={onPreConta} data-testid="btn-pre-conta-resumo" className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#012E46] text-[12px] font-semibold text-[#012E46]">
-              <Printer size={14} aria-hidden="true" /> Pré-conta
+              <Printer size={14} aria-hidden="true" /> Pré-conta <kbd className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1 text-[9px]">F10</kbd>
             </button>
           )}
           {typeof onPagamentoParcial === "function" && (

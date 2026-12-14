@@ -1,11 +1,11 @@
-import { ArrowLeftRight, Ban, Bike, Combine, HandCoins, Minus, Pencil, Plus, Receipt, Scale, Search, Trash2, UserRound } from "lucide-react";
+import { ArrowLeftRight, Ban, Bike, Combine, HandCoins, Minus, Pencil, Plus, Scale, Search, Trash2, UserRound } from "lucide-react";
 import { mascaraTelefone } from "../../lib/masks";
 import { rotuloNumeroPedido, rotuloComanda } from "../../lib/numeroPedido";
 import { formatCurrency, itemPorPeso, rotuloQuantidade, tempoAbertoISO } from "./pdvHelpers";
 
 /**
  * Coluna central "venda selecionada" (mockup enviado pelo usuário, 04/12/2026):
- * título grande da conta, linha de ações (Transferir/Juntar mesas/Pré-conta),
+ * título grande da conta, linha de ações (Transferir/Juntar mesas),
  * campo de adicionar item e a grade de itens como TABELA (QTD/ITEM/PESSOA/
  * UNIT/TOTAL) — separada da coluna de resumo/pagamento (ver PdvVendaResumo).
  *
@@ -39,7 +39,6 @@ export default function PdvVendaCentro({
   itemFocoKey = null,
   onTransferir,
   onJuntarMesas,
-  onPreConta,
   // Cancelar a conta inteira (motivo + PIN de supervisor).
   onCancelarConta,
   // Despacho da entrega (migration 289): { entregadorNome, saiuEm, codigo } e a ação de (re)despachar.
@@ -141,7 +140,7 @@ export default function PdvVendaCentro({
           </p>
         ))}
 
-        {/* Linha de ações (seção 3.4 do mockup): Transferir / Juntar mesas / Pré-conta.
+        {/* Linha de ações (seção 3.4 do mockup): Transferir / Juntar mesas. A pré-conta fica na coluna do resumo.
             "Cliente" só aparece aqui quando ainda NÃO identificado — depois de
             identificado, o nome já aparece em destaque acima (não duplica o botão). */}
         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -155,9 +154,6 @@ export default function PdvVendaCentro({
           {/* Só aparece quando a ação existir (hoje não existe: o botão só mostrava um aviso de erro). */}
           {typeof onJuntarMesas === "function" && (
             <BotaoAcao Icon={Combine} rotulo="Juntar mesas" tecla="Ctrl J" onClick={onJuntarMesas} />
-          )}
-          {typeof onPreConta === "function" && (
-            <BotaoAcao Icon={Receipt} rotulo="Pré-conta" tecla="F10" onClick={onPreConta} />
           )}
           {typeof onDespachar === "function" && (
             <BotaoAcao Icon={Bike} rotulo={rotuloDespachar || (despachos.length ? "Trocar entregador" : "Despachar")} onClick={onDespachar} />

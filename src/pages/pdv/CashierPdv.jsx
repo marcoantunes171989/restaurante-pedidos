@@ -3035,7 +3035,6 @@ export default function CashierPdv({
                 onTransferir={!contaSel?.multiPagamento ? () => setModal("transferir") : undefined}
                 onJuntarMesas={!contaSel?.multiPagamento && categoriaDaConta(contaSel) === "mesa" && mesasParaJuntar.length > 0 ? acoesPdv.juntarMesas : undefined}
                 onCancelarConta={!contaSel?.multiPagamento && !produtosBloqueados ? acoesPdv.cancelarConta : undefined}
-                onPreConta={imprimirPreConta}
                 despacho={despachoConta.despachos}
                 onDespachar={despachoConta.despachaveis.length ? () => setModal("despachar") : undefined}
                 rotuloDespachar={despachoConta.rotulo}

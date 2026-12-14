@@ -100,8 +100,8 @@ describe("PdvVendaCentro — item em foco pelo teclado (seção 3.4/6, achado te
   });
 });
 
-describe("PdvVendaCentro — botões de ação (Transferir/Juntar mesas/Pré-conta)", () => {
-  it("Transferir e Pré-conta só aparecem quando há handler", async () => {
+describe("PdvVendaCentro — botões de ação (Transferir/Juntar mesas)", () => {
+  it("Transferir só aparece com handler; a pré-conta não se repete aqui", async () => {
     await montar({});
     expect([...el.querySelectorAll("button")].some((b) => b.textContent.includes("Transferir"))).toBe(false);
     expect([...el.querySelectorAll("button")].some((b) => b.textContent.includes("Pré-conta"))).toBe(false);
@@ -114,7 +114,7 @@ describe("PdvVendaCentro — botões de ação (Transferir/Juntar mesas/Pré-con
 
   it("Transferir chama onTransferir; Juntar mesas aparece quando há handler", async () => {
     const onTransferir = () => { el.dataset.transferiu = "1"; };
-    await montar({ onTransferir, onJuntarMesas: () => {}, onPreConta: () => {} });
+    await montar({ onTransferir, onJuntarMesas: () => {} });
     const btn = [...el.querySelectorAll("button")].find((b) => b.textContent.includes("Transferir"));
     await act(async () => btn.click());
     expect(el.dataset.transferiu).toBe("1");
