@@ -1,7 +1,7 @@
 -- ════════════════════════════════════════════════════════════
 --  315 — WhatsApp: NOTAS INTERNAS por conversa
 --
---  Escopo-release: hml
+--  Escopo-release: prod
 --
 --  PROPOSTA, NÃO EXECUTADA. Não aplicar em DEV/HML/PROD sem autorização
 --  humana explícita e sem passar por docs/dev/RELEASE_CHECKLIST.md.
@@ -16,7 +16,7 @@
 --  (service_role). Apagar a conversa apaga as notas (on delete cascade).
 --
 --  Rollback:  drop table if exists public.tab_whatsapp_nota;
---
+-- ════════════════════════════════════════════════════════════
 --  Depende da 239 e da 222. Idempotente.
 -- ════════════════════════════════════════════════════════════
 

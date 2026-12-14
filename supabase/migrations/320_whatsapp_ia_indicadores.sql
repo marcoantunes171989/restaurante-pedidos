@@ -1,7 +1,7 @@
 -- ════════════════════════════════════════════════════════════
 --  320 — WhatsApp: indicadores do ATENDENTE VIRTUAL (IA)
 --
---  Escopo-release: hml
+--  Escopo-release: prod
 --
 --  PROPOSTA, NÃO EXECUTADA. Não aplicar em DEV/HML/PROD sem autorização
 --  humana explícita e sem passar por docs/dev/RELEASE_CHECKLIST.md.

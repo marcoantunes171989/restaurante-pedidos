@@ -9756,8 +9756,6 @@ function AdminUserActions({ currentUser, isSuperAdmin, lojaInfo, onSair }) {
 
 // Menu de navegação — monta as seções a partir de SidebarSection + SidebarItem
 // (nenhum outro componente deve renderizar itens de menu fora deste par).
-// Telas que só existem no banco de homologação (ver o menu "WhatsApp").
-const TELAS_SO_HML = ["whatsapp-crm"];
 function SidebarNavItems({ menu, ativo, setAdminSection, canAccessModule, assinaturaAtual, planoAtual, planoModulos, isSuperAdmin, liberacoes, onNavigate, irParaCozinha, relatorioSub = "geral", onRelatorioSubChange = () => {} }) {
   const grupos = menuComConfiguracoesAgrupadas(menu);
   return (
@@ -9857,12 +9855,10 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
     // WhatsApp da loja: atendimento (com contador de não lidas) e configurações, num grupo próprio.
     { grupo: "WhatsApp", itens: [
       { id: "whatsapp", icon: <MessageCircle className="h-4 w-4" />, label: "Atendimento", badge: naoLidasWhatsapp },
-      // CRM e Captação ativa só existem no banco de homologação (migrations "Escopo-release: hml"):
-      // no domínio de produção não aparecem. Tirar esta condição quando as tabelas forem para o PROD.
-      ...(ehDominioProducao() ? [] : [
-        { id: "whatsapp-crm", icon: <Users className="h-4 w-4" />, label: "CRM", badge: foraDaMetaWhatsapp, badgeTipo: "espera" },
-        ...(isSuperAdmin ? [{ id: "whatsapp-captacao", icon: <Users className="h-4 w-4" />, label: "Captação ativa" }] : []),
-      ]),
+      { id: "whatsapp-crm", icon: <Users className="h-4 w-4" />, label: "CRM", badge: foraDaMetaWhatsapp, badgeTipo: "espera" },
+      // Captação ativa só existe no banco de homologação (migrations 319/321/330, "Escopo-release: hml"):
+      // no domínio de produção não aparece. Tirar esta condição quando as tabelas forem para o PROD.
+      ...(!ehDominioProducao() && isSuperAdmin ? [{ id: "whatsapp-captacao", icon: <Users className="h-4 w-4" />, label: "Captação ativa" }] : []),
       { id: "whatsapp-config", icon: <SlidersHorizontal className="h-4 w-4" />, label: "Configurações" },
     ]},
     { grupo: "Operação", itens: [
@@ -10272,7 +10268,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
           {ativo === "pagamento"  && (precisaEmpresa ? avisoEmpresa : <PagamentoAdmin formasPagamento={formasPagamento} addFormaPagamento={addFormaPagamento} toggleFormaPagamento={toggleFormaPagamento} removerFormaPagamento={removerFormaPagamento} editarFormaPagamento={editarFormaPagamento} />)}
           {ativo === "fiscal-caixa" && (precisaEmpresa ? avisoEmpresa : <FiscalCaixaAdmin lojaInfo={lojaInfo} isSuperAdmin={isSuperAdmin} lojas={lojas} />)}
           {ativo === "config"     && <ConfiguracoesAdmin atalhos={abaAtalhos} lojaInfo={lojaInfo} currentUser={currentUser} supabase={supabase} />}
-          {ativo === "plano"      && <MeuPlanoAdmin liberacoes={liberacoes} definirLiberacao={definirLiberacao} carregarHistorico={fetchHistoricoLiberacoes} ocultarTelas={ehDominioProducao() ? TELAS_SO_HML : undefined} planoAtual={planoAtual} assinaturaAtual={assinaturaAtual} planos={planos} planoModulos={planoModulos} lojaInfo={lojaInfo} isSuperAdmin={isSuperAdmin} lojaAtual={lojaInfo?.id} definirAssinatura={definirAssinatura} assinaturas={assinaturas} lojas={lojas} />}
+          {ativo === "plano"      && <MeuPlanoAdmin liberacoes={liberacoes} definirLiberacao={definirLiberacao} carregarHistorico={fetchHistoricoLiberacoes} planoAtual={planoAtual} assinaturaAtual={assinaturaAtual} planos={planos} planoModulos={planoModulos} lojaInfo={lojaInfo} isSuperAdmin={isSuperAdmin} lojaAtual={lojaInfo?.id} definirAssinatura={definirAssinatura} assinaturas={assinaturas} lojas={lojas} />}
           {ativo === "promocoes"  && (precisaEmpresa ? avisoEmpresa : <PromocoesAdmin promocoes={promocoes} produtos={products} categoriasDb={categoriasDb} addPromocao={addPromocao} editarPromocao={editarPromocao} togglePromocao={togglePromocao} removerPromocao={removerPromocao} />)}
           {ativo === "cupons"     && (precisaEmpresa ? avisoEmpresa : <CuponsAdmin cupons={cupons} cuponsErro={cuponsErro} addCupom={addCupom} editarCupom={editarCupom} toggleCupom={toggleCupom} removerCupom={removerCupom} />)}
           {ativo === "central-fiscal" && <CentralFiscalAdmin dados={centralFiscal} api={centralFiscalApi} regras={fiscalRegras} versoes={fiscalRegraVersoes} regrasApi={regrasFiscalApi} templates={fiscalTemplates} templateRegras={fiscalTemplateRegras} templatesApi={templatesFiscalApi} ehSuper={isSuperAdmin} />}

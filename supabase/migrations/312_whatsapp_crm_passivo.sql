@@ -1,7 +1,7 @@
 -- ════════════════════════════════════════════════════════════
 --  312 — CRM PASSIVO do WhatsApp (controle do atendimento interno)
 --
---  Escopo-release: hml
+--  Escopo-release: prod
 --
 --  PROPOSTA, NÃO EXECUTADA. Não aplicar em DEV/HML/PROD sem autorização
 --  humana explícita e sem passar por docs/dev/RELEASE_CHECKLIST.md.
@@ -32,7 +32,7 @@
 --    alter table public.tab_whatsapp_conversa drop column if exists status_atendimento, drop column if exists responsavel_nome,
 --      drop column if exists responsavel_em, drop column if exists motivo, drop column if exists resolvida_em;
 --    alter table public.tab_whatsapp_config drop column if exists sla_resposta_min;
---
+-- ════════════════════════════════════════════════════════════
 --  Depende da 239/243 e da 222. Idempotente.
 -- ════════════════════════════════════════════════════════════
 

@@ -1,7 +1,7 @@
 -- ════════════════════════════════════════════════════════════
 --  311 — WhatsApp: funil de CAPTAÇÃO (divulgação do Pedido Prime)
 --
---  Escopo-release: hml
+--  Escopo-release: prod
 --
 --  PROPOSTA, NÃO EXECUTADA. Não aplicar em DEV/HML/PROD sem autorização
 --  humana explícita e sem passar por docs/dev/RELEASE_CHECKLIST.md.
@@ -24,8 +24,7 @@
 --  Rollback:
 --    alter table public.tab_whatsapp_config drop column if exists captacao_ativa, drop column if exists captacao_apresentacao;
 --    alter table public.tab_whatsapp_crm_contato drop column if exists funil, drop column if exists captado_em, drop column if exists apresentado_em;
---    (e reaplicar a função e o check da 310)
---
+-- ════════════════════════════════════════════════════════════
 --  Depende da 310. Idempotente.
 -- ════════════════════════════════════════════════════════════
 

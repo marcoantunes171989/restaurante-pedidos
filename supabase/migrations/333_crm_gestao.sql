@@ -1,7 +1,7 @@
 -- ════════════════════════════════════════════════════════════
 --  333 — CRM: gestão do funil (relatório, metas e formulário de captação)
 --
---  Escopo-release: hml
+--  Escopo-release: prod
 --
 --  PROPOSTA, NÃO EXECUTADA. Não aplicar em DEV/HML/PROD sem autorização
 --  humana explícita e sem passar por docs/dev/RELEASE_CHECKLIST.md.
@@ -76,17 +76,23 @@ begin
 end $$;
 
 -- Escritas uma a uma: o teste do write fence lê o texto do script.
-drop trigger if exists aaa_maintenance_guard_tab_crm_meta on public.tab_crm_meta;
-create trigger aaa_maintenance_guard_tab_crm_meta
-  before insert or update or delete on public.tab_crm_meta
-  for each statement
-  execute function public.app_maintenance_business_write_trigger();
+do $trava$
+begin
+  -- A produção não tem a trava de manutenção (cadeia 139-171, só HML).
+  if to_regprocedure('public.app_maintenance_business_write_trigger()') is not null then
+    drop trigger if exists aaa_maintenance_guard_tab_crm_meta on public.tab_crm_meta;
+    create trigger aaa_maintenance_guard_tab_crm_meta
+      before insert or update or delete on public.tab_crm_meta
+      for each statement
+      execute function public.app_maintenance_business_write_trigger();
 
-drop trigger if exists aaa_maintenance_guard_tab_crm_formulario on public.tab_crm_formulario;
-create trigger aaa_maintenance_guard_tab_crm_formulario
-  before insert or update or delete on public.tab_crm_formulario
-  for each statement
-  execute function public.app_maintenance_business_write_trigger();
+    drop trigger if exists aaa_maintenance_guard_tab_crm_formulario on public.tab_crm_formulario;
+    create trigger aaa_maintenance_guard_tab_crm_formulario
+      before insert or update or delete on public.tab_crm_formulario
+      for each statement
+      execute function public.app_maintenance_business_write_trigger();
+  end if;
+end $trava$;
 
 -- ── 2) relatório e metas (gestor da loja) ────────────────────
 create or replace function public.app_crm_relatorio(p_loja_id bigint, p_funil_id bigint, p_de date, p_ate date)

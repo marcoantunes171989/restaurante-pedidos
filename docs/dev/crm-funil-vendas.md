@@ -25,3 +25,17 @@ Referência de produto: PipeRun (só as funções; código, textos e visual são
 
 ## Fora do escopo
 Assinatura eletrônica, comissões, telefonia, e-mail e propostas.
+
+## Liberação para PROD (preparada em 14/12, não publicada)
+Feito no commit desta seção: scripts 310–315, 320 e 331–333 marcados para PROD, blocos de desfazer conferidos,
+trava de manutenção opcional (a PROD não tem a 144) e CRM visível também em `pedidoprime.com.br`.
+Captação ativa (319, 321, 330) continua só em HML.
+
+Roteiro, sempre com ação do usuário:
+1. Enviar este commit para `homologacao`. A partir daí ele entra no próximo **Atualizar Produção**.
+2. Em HML, tela **Atualizar Produção**: conferir a lista e o ensaio do banco (migration 294) e executar.
+   Vai junto tudo o que está em HML e ainda não em `main`, não só o CRM.
+3. Publicar a função `whatsapp-evolution` na PROD (à parte). Sem ela, salvar e enviar no CRM Ativo/Passivo não funcionam.
+4. Conferir logado na PROD: CRM Ativo, CRM Passivo e Funil de vendas.
+
+Limite conhecido: a PROD não tem `pg_cron`, então a pesquisa de satisfação (314) não dispara sozinha lá.

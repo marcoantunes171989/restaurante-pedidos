@@ -1,7 +1,7 @@
 -- ════════════════════════════════════════════════════════════
 --  331 — CRM: funil de vendas (quadro de oportunidades)
 --
---  Escopo-release: hml
+--  Escopo-release: prod
 --
 --  PROPOSTA, NÃO EXECUTADA. Não aplicar em DEV/HML/PROD sem autorização
 --  humana explícita e sem passar por docs/dev/RELEASE_CHECKLIST.md.
@@ -21,7 +21,8 @@
 --    • Trava de manutenção (aaa_maintenance_guard_*) nas quatro tabelas, o que
 --      também as cobre no write fence sem alterar o manifesto.
 --
---  Depende da 222 (app_pp_gestor_da_loja) e da 144 (trigger de manutenção).
+--  Depende da 222 (app_pp_gestor_da_loja). A trava de manutenção (144) é usada
+--  onde existir.
 --  Idempotente.
 --
 --  Rollback:
@@ -47,9 +48,6 @@ do $$
 begin
   if to_regprocedure('public.app_pp_gestor_da_loja(bigint)') is null then
     raise exception 'precheck 331: rode a migration 222 antes (app_pp_gestor_da_loja).';
-  end if;
-  if to_regprocedure('public.app_maintenance_business_write_trigger()') is null then
-    raise exception 'precheck 331: falta app_maintenance_business_write_trigger (migration 144).';
   end if;
 end $$;
 
@@ -117,29 +115,35 @@ begin
 end $$;
 
 -- Escritas uma a uma: o teste do write fence lê o texto do script.
-drop trigger if exists aaa_maintenance_guard_tab_crm_funil on public.tab_crm_funil;
-create trigger aaa_maintenance_guard_tab_crm_funil
-  before insert or update or delete on public.tab_crm_funil
-  for each statement
-  execute function public.app_maintenance_business_write_trigger();
+do $trava$
+begin
+  -- A produção não tem a trava de manutenção (cadeia 139-171, só HML).
+  if to_regprocedure('public.app_maintenance_business_write_trigger()') is not null then
+    drop trigger if exists aaa_maintenance_guard_tab_crm_funil on public.tab_crm_funil;
+    create trigger aaa_maintenance_guard_tab_crm_funil
+      before insert or update or delete on public.tab_crm_funil
+      for each statement
+      execute function public.app_maintenance_business_write_trigger();
 
-drop trigger if exists aaa_maintenance_guard_tab_crm_etapa on public.tab_crm_etapa;
-create trigger aaa_maintenance_guard_tab_crm_etapa
-  before insert or update or delete on public.tab_crm_etapa
-  for each statement
-  execute function public.app_maintenance_business_write_trigger();
+    drop trigger if exists aaa_maintenance_guard_tab_crm_etapa on public.tab_crm_etapa;
+    create trigger aaa_maintenance_guard_tab_crm_etapa
+      before insert or update or delete on public.tab_crm_etapa
+      for each statement
+      execute function public.app_maintenance_business_write_trigger();
 
-drop trigger if exists aaa_maintenance_guard_tab_crm_motivo_perda on public.tab_crm_motivo_perda;
-create trigger aaa_maintenance_guard_tab_crm_motivo_perda
-  before insert or update or delete on public.tab_crm_motivo_perda
-  for each statement
-  execute function public.app_maintenance_business_write_trigger();
+    drop trigger if exists aaa_maintenance_guard_tab_crm_motivo_perda on public.tab_crm_motivo_perda;
+    create trigger aaa_maintenance_guard_tab_crm_motivo_perda
+      before insert or update or delete on public.tab_crm_motivo_perda
+      for each statement
+      execute function public.app_maintenance_business_write_trigger();
 
-drop trigger if exists aaa_maintenance_guard_tab_crm_oportunidade on public.tab_crm_oportunidade;
-create trigger aaa_maintenance_guard_tab_crm_oportunidade
-  before insert or update or delete on public.tab_crm_oportunidade
-  for each statement
-  execute function public.app_maintenance_business_write_trigger();
+    drop trigger if exists aaa_maintenance_guard_tab_crm_oportunidade on public.tab_crm_oportunidade;
+    create trigger aaa_maintenance_guard_tab_crm_oportunidade
+      before insert or update or delete on public.tab_crm_oportunidade
+      for each statement
+      execute function public.app_maintenance_business_write_trigger();
+  end if;
+end $trava$;
 
 -- ── 2) funções ───────────────────────────────────────────────
 create or replace function public.app_crm_exigir_gestor(p_loja_id bigint)

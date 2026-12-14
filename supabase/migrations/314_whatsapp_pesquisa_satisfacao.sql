@@ -1,7 +1,7 @@
 -- ════════════════════════════════════════════════════════════
 --  314 — WhatsApp: PESQUISA DE SATISFAÇÃO depois do pedido entregue
 --
---  Escopo-release: hml
+--  Escopo-release: prod
 --
 --  PROPOSTA, NÃO EXECUTADA. Não aplicar em DEV/HML/PROD sem autorização
 --  humana explícita e sem passar por docs/dev/RELEASE_CHECKLIST.md.
@@ -30,12 +30,17 @@
 --  DEFINER, sem acesso a anon/authenticated, e nunca derruba nada.
 --
 --  Rollback:
---    select cron.unschedule(jobid) from cron.job where jobname = 'pp-whatsapp-pesquisas';
+--    do $r$
+--    begin
+--      if to_regclass('cron.job') is not null then
+--        execute $q$select cron.unschedule(jobid) from cron.job where jobname = 'pp-whatsapp-pesquisas'$q$;
+--      end if;
+--    end $r$;
 --    drop function if exists public.whatsapp_disparar_pesquisas();
 --    drop table if exists public.tab_whatsapp_pesquisa;
 --    alter table public.tab_whatsapp_config drop column if exists pesquisa_ativa, drop column if exists pesquisa_atraso_min,
 --      drop column if exists pesquisa_mensagem, drop column if exists pesquisa_link_avaliacao;
---
+-- ════════════════════════════════════════════════════════════
 --  Depende da 239 e da 222. Idempotente.
 -- ════════════════════════════════════════════════════════════
 

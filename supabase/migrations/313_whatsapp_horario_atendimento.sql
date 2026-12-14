@@ -1,7 +1,7 @@
 -- ════════════════════════════════════════════════════════════
 --  313 — WhatsApp: HORÁRIO DE ATENDIMENTO (mensagem automática fora do expediente)
 --
---  Escopo-release: hml
+--  Escopo-release: prod
 --
 --  PROPOSTA, NÃO EXECUTADA. Não aplicar em DEV/HML/PROD sem autorização
 --  humana explícita e sem passar por docs/dev/RELEASE_CHECKLIST.md.
@@ -30,7 +30,7 @@
 --    alter table public.tab_whatsapp_config drop column if exists horario_ativo,
 --      drop column if exists horario_semana, drop column if exists mensagem_fora_horario;
 --    alter table public.tab_whatsapp_conversa drop column if exists fora_horario_avisado_em;
---
+-- ════════════════════════════════════════════════════════════
 --  Depende da 239. Idempotente.
 -- ════════════════════════════════════════════════════════════
 

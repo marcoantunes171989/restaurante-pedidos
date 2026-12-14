@@ -1,7 +1,7 @@
 -- ════════════════════════════════════════════════════════════
 --  310 — CRM do WhatsApp (classificação de contatos + funil de novos clientes)
 --
---  Escopo-release: hml
+--  Escopo-release: prod
 --
 --  PROPOSTA, NÃO EXECUTADA. Não aplicar em DEV/HML/PROD sem autorização
 --  humana explícita e sem passar por docs/dev/RELEASE_CHECKLIST.md.
@@ -31,7 +31,7 @@
 --    drop function if exists public.app_crm_whatsapp_contatos(bigint);
 --    drop function if exists public.app_crm_chave_telefone(text);
 --    drop table if exists public.tab_whatsapp_crm_contato;
---
+-- ════════════════════════════════════════════════════════════
 --  Depende da 239 (tab_whatsapp_*), da 222 (app_pp_gestor_da_loja) e dos
 --  campos da 249 (link_aberto_em). Idempotente.
 -- ════════════════════════════════════════════════════════════
