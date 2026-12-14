@@ -9,7 +9,7 @@ Referência de produto: PipeRun (só as funções; código, textos e visual são
   previsão de venda; até 10 funis por loja; modelos prontos (o de venda do Pedido Prime só para o super admin);
   atalho "Criar oportunidade" na ficha do contato.
 - Prévia sem banco: `e2e/crm-app/index.html?aba=funil` (dados em `e2e/crm-app/funil-exemplo.js`).
-- Estado: commit local. Falta autorização para push, 331 em HML e conferência logada. Na PROD o CRM segue escondido.
+- Estado: em HML desde 14/12 (migration 331 aplicada em HML). Falta conferência logada completa; na PROD o CRM segue escondido.
 
 ## Ainda não feito
 - Parte 2 (rotina): tarefas de retorno com aviso, histórico do contato, ações automáticas por etapa.
