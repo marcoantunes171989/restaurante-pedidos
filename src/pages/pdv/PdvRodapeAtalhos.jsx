@@ -6,6 +6,8 @@ import { ATALHOS_FIXOS } from "./pdvAtalhos";
  * `desabilitada` marca teclas que a tela não pode executar agora (sem
  * conta aberta, por exemplo) — aparecem acinzentadas, mas continuam no
  * lugar: a V3 pede teclas fixas, não que apareçam/desapareçam.
+ * A partir de 768px as 13 dividem a largura por igual (nenhuma fica cortada;
+ * nome longo quebra em duas linhas). No celular, continua rolando de lado.
  */
 export default function PdvRodapeAtalhos({ onAtalho, desabilitadas = {} }) {
   return (
@@ -13,7 +15,7 @@ export default function PdvRodapeAtalhos({ onAtalho, desabilitadas = {} }) {
       role="toolbar"
       aria-label="Atalhos do PDV"
       data-testid="rodape-atalhos"
-      className="flex h-12 shrink-0 items-stretch gap-1 overflow-x-auto border-t border-[var(--pp-border)] bg-[var(--pp-surface)] px-1.5"
+      className="flex h-12 shrink-0 items-stretch gap-1 overflow-x-auto border-t border-[var(--pp-border)] bg-[var(--pp-surface)] px-1.5 md:gap-0.5 md:overflow-x-hidden"
       style={{ paddingLeft: "max(0.375rem, env(safe-area-inset-left))", paddingRight: "max(0.375rem, env(safe-area-inset-right))" }}
     >
       {ATALHOS_FIXOS.map(({ tecla, rotulo }) => {
@@ -25,10 +27,10 @@ export default function PdvRodapeAtalhos({ onAtalho, desabilitadas = {} }) {
             data-testid={`atalho-${tecla.toLowerCase()}`}
             disabled={desabilitada}
             onClick={() => onAtalho?.(tecla)}
-            className="flex min-h-11 min-w-[64px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1.5 text-center leading-none text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)] disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex min-h-11 min-w-[64px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1.5 md:min-w-0 md:shrink md:flex-1 md:basis-0 md:px-0.5 text-center leading-none text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <kbd className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1 text-[10px] font-black tabular-nums">{tecla}</kbd>
-            <span className="truncate text-[10px] font-semibold">{rotulo}</span>
+            <span className="max-w-full truncate text-[10px] font-semibold md:line-clamp-2 md:whitespace-normal md:leading-[1.2]">{rotulo}</span>
           </button>
         );
       })}
