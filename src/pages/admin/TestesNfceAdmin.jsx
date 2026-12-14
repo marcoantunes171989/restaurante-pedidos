@@ -82,7 +82,7 @@ export default function LojaNfcePreValidacao({ lojaInfo, produtos = [], importad
       setCupom(nota);
     } catch (e) {
       setErroEmissao(e?.code === "SEM_EMITENTE"
-        ? "Cadastre o emitente fiscal (Fiscal › Dados da Empresa) antes de emitir."
+        ? "Cadastre o emitente fiscal (Configurações › Dados da Empresa) antes de emitir."
         : (e?.message || "Falha ao emitir a NFC-e simulada."));
     } finally {
       setEmitindo(false);
@@ -123,7 +123,7 @@ export default function LojaNfcePreValidacao({ lojaInfo, produtos = [], importad
           <div className="h-2 w-full overflow-hidden rounded-full bg-[#E5E7EB]"><div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: barraPct }} /></div>
         </div>
 
-        {!emitente && <p className="mt-3 rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.07)] px-3 py-2 text-[12px] font-semibold text-[var(--pp-laranja)]">Cadastro fiscal do emitente pendente — abra <b>Fiscal → Dados da Empresa</b>.</p>}
+        {!emitente && <p className="mt-3 rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.07)] px-3 py-2 text-[12px] font-semibold text-[var(--pp-laranja)]">Cadastro fiscal do emitente pendente — abra <b>Configurações › Dados da Empresa</b>.</p>}
         {pv.pendenciasEmitente.length > 0 && (
           <div className="mt-3">
             <p className="text-[12px] font-semibold text-[#111111]">Pendências do emitente</p>

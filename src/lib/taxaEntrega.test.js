@@ -67,7 +67,7 @@ describe("taxa de entrega na composição e na nota fiscal", () => {
       ajustes, pagamento: { total: 35, troco: 0, detalhes: [{ forma: "PIX", valor: 35 }] },
     });
     expect(v.apto).toBe(false);
-    expect(v.pendencias).toEqual(["Taxa de entrega sem regra fiscal definida (entra na nota como outras despesas ou fica fora da nota? Defina em Fiscal › Emissão › Entrega)."]);
+    expect(v.pendencias).toEqual(["Taxa de entrega sem regra fiscal definida (entra na nota como outras despesas ou fica fora da nota? Defina em Configurações › Emissão › Entrega)."]);
     expect(v.totais.vNF).toBe(30);
   });
 

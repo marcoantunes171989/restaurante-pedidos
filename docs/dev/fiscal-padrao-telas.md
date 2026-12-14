@@ -9,7 +9,7 @@
   (`ModalCentral`), filtros (`FilterChip`), peso de fonte máximo 600.
 - Emissão em abas (Situação, Certificado e CSC, Séries, Pagamentos e nota). As seções ficam montadas,
   só escondidas; o atalho do assistente troca de aba sozinho.
-- Avisos apontam o menu **Fiscal** (antes "Configurações ›" ou "Minha Empresa").
+- Os avisos apontam **Configurações ›** (é lá que ficam essas telas no menu lateral).
 - Nenhuma regra fiscal foi alterada.
 
 ## Pendências

@@ -224,7 +224,7 @@ export function montarVendaFiscal({
   const entregaC = paraCentavos(ajustes.taxaEntrega);
   const tratEntrega = regras?.taxaEntrega;
   if (entregaC > 0 && !TRATAMENTOS_TAXA.has(tratEntrega)) {
-    pendencias.push("Taxa de entrega sem regra fiscal definida (entra na nota como outras despesas ou fica fora da nota? Defina em Fiscal › Emissão › Entrega).");
+    pendencias.push("Taxa de entrega sem regra fiscal definida (entra na nota como outras despesas ou fica fora da nota? Defina em Configurações › Emissão › Entrega).");
   }
   const entregaNaNotaC = entregaC > 0 && tratEntrega === "outras_despesas" ? entregaC : 0;
   const entregaForaC = entregaC > 0 && tratEntrega === "fora_da_nota" ? entregaC : 0;

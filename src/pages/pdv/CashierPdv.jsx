@@ -716,7 +716,7 @@ export default function CashierPdv({
   const setNotaCaixa = (valor) => setNotaState({ key: chaveDaNota, valor });
   const nfceNaLoja = EMISSAO_FISCAL_PDV_ATIVA && !!supabase && !!ambienteNfceDaLoja(emitenteFiscal);
   const nfeNaLoja = EMISSAO_FISCAL_PDV_ATIVA && !!supabase && !!ambienteNfeDaLoja(emitenteFiscal);
-  // NFC-e de entrega a domicílio: só quando a loja ligou em Fiscal › Emissão (migration 206).
+  // NFC-e de entrega a domicílio: só quando a loja ligou em Configurações › Emissão (migration 206).
   const entregaNaLoja = nfceNaLoja && normalizarEntregaNfce(configFiscalVenda?.entregaNfce).ativo;
   // Venda Balcão: impressora(s) marcada(s) em Setor Impressoras (migration 241, agora aceitando
   // mais de uma) — não fala com a SEFAZ, imprime sozinha (uma cópia por impressora marcada) assim
