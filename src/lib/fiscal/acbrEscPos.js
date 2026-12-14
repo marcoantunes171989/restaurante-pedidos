@@ -60,7 +60,8 @@ export function htmlParaAcbrTexto(html, { largura = LARGURA_PADRAO } = {}) {
   const textoComTags = (el) => {
     let out = "";
     el.childNodes.forEach((n) => {
-      if (n.nodeType === 3) { out += n.textContent; return; }
+      // Espaços/quebras do template (e o espaço fixo do "R$") viram um espaço comum.
+      if (n.nodeType === 3) { out += n.textContent.replace(/\s+/g, " "); return; }
       if (n.nodeType !== 1) return;
       const dentro = textoComTags(n);
       const negrito = n.classList?.contains("b");
@@ -68,9 +69,26 @@ export function htmlParaAcbrTexto(html, { largura = LARGURA_PADRAO } = {}) {
     });
     return out;
   };
+  // Largura que sai no papel: as tags de formatação não ocupam coluna.
+  const colunas = (t) => t.replace(/<\/?[a-z_]+>/g, "").length;
   const padEntre = (esquerda, direita) => {
-    const falta = largura - esquerda.length - direita.length;
+    const falta = largura - colunas(esquerda) - colunas(direita);
     return falta > 0 ? esquerda + " ".repeat(falta) + direita : `${esquerda} ${direita}`;
+  };
+  /** Duas colunas; nome comprido quebra por palavra e o valor fica na última linha. */
+  const linhasDuasColunas = (esquerda, direita, recuo) => {
+    const margem = " ".repeat(recuo);
+    if (recuo + colunas(esquerda) + 1 + colunas(direita) <= largura || esquerda.includes("<")) return [padEntre(margem + esquerda, direita)];
+    const partes = [""];
+    esquerda.split(" ").forEach((palavra) => {
+      const atual = partes[partes.length - 1];
+      if (atual && recuo + atual.length + 1 + palavra.length > largura) partes.push(palavra);
+      else partes[partes.length - 1] = atual ? `${atual} ${palavra}` : palavra;
+    });
+    const ultima = partes.pop();
+    const linhasNome = partes.map((p) => margem + p);
+    if (recuo + ultima.length + 1 + colunas(direita) <= largura) return [...linhasNome, padEntre(margem + ultima, direita)];
+    return [...linhasNome, margem + ultima, padEntre("", direita)];
   };
 
   function visitar(el) {
@@ -97,7 +115,23 @@ export function htmlParaAcbrTexto(html, { largura = LARGURA_PADRAO } = {}) {
     }
     if (cls.contains("row")) {
       const spans = el.querySelectorAll(":scope > span");
-      if (spans.length === 2) { linhas.push(padEntre(textoComTags(spans[0]), textoComTags(spans[1]))); return; }
+      if (spans.length === 2) {
+        const recuo = Number(el.getAttribute("data-ind")) || 0;
+        linhasDuasColunas(textoComTags(spans[0]).trim(), textoComTags(spans[1]).trim(), recuo).forEach((l) => {
+          let linha = l;
+          if (cls.contains("big")) linha = `<a>${linha}</a>`; // altura dupla: mesma largura de colunas
+          if (cls.contains("b")) linha = `<n>${linha}</n>`;
+          linhas.push(linha);
+        });
+        if (cls.contains("grupo")) linhas.push("</linha_simples>");
+        return;
+      }
+    }
+    if (cls.contains("destaque")) {
+      linhas.push("</linha_dupla>");
+      el.childNodes.forEach(visitar);
+      linhas.push("</linha_dupla>");
+      return;
     }
     // Bloco genérico (div/p/h*): uma linha, com negrito/centralização preservados. O negrito do
     // PRÓPRIO elemento (não só dos filhos, já tratado em textoComTags) entra aqui, pra ".c .b"
@@ -113,8 +147,8 @@ export function htmlParaAcbrTexto(html, { largura = LARGURA_PADRAO } = {}) {
     // reconhecido aqui (fallback de baixo).
     const temFilhoBloco = [...el.children].some((f) => ["DIV", "P", "H1", "H2", "H3"].includes(f.tagName));
     if (!temFilhoBloco && ["DIV", "P", "H1", "H2", "H3"].includes(el.tagName)) {
-      let linha = textoComTags(el);
-      if (!linha.trim()) return;
+      let linha = textoComTags(el).trim();
+      if (!linha) return;
       if (cls.contains("b")) linha = `<n>${linha}</n>`;
       if (cls.contains("c")) linha = `<ce>${linha}</ce>`;
       linhas.push(linha);

@@ -44,7 +44,7 @@ describe("pré-conta impressa", () => {
   it("com sobra: mostra a cota e a nota de quanto a última parte paga", () => {
     const html = preConta(100, 3);
     expect(html).toContain("3 x R$ 33,34");
-    expect(html).toMatch(/a última parte paga R\$ 33,36/);
+    expect(html).toMatch(/a última parte paga R\$ 33,32/);
   });
 });
 

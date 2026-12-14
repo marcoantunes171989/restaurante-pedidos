@@ -247,7 +247,6 @@ body{font-family:'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-seri
 .row span:last-child{white-space:nowrap}
 .cols{display:flex;gap:4px;font-size:10px;font-weight:700;margin:2px 0}
 .cols .q{width:28px}.cols .d{flex:1}.cols .u{width:52px;text-align:right}.cols .t{width:56px;text-align:right}
-.row.inv{background:#000;color:#fff;padding:3px 5px;margin:5px 0 3px}
 .item{margin:3px 0}
 .item .nome{font-weight:700}
 .mod{padding-left:14px;font-size:10px}
@@ -255,6 +254,17 @@ body{font-family:'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-seri
 .box{border:1px solid #000;padding:4px 5px;margin:6px 0;text-align:center;font-size:10px;font-weight:700}
 .assin{margin-top:10px}.assin .ln{border-bottom:1px solid #000;height:18px;margin:8px 0 2px}
 .qr{width:72px;height:72px;margin:6px auto;border:1px solid #000;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700}
+/* Pré-conta (.pc): sem faixa preta — títulos com linha fina e o total numa moldura. */
+.pc .sm{font-size:11px}
+.pc .row>span:first-child{min-width:0;overflow-wrap:anywhere}
+.pc .loja{font-size:17px;font-weight:700;line-height:1.15;margin-bottom:2px}
+.pc .titulo{font-size:15px;font-weight:700;letter-spacing:.16em;margin-top:2px}
+.pc .mesa{font-size:15px;align-items:baseline}
+.pc .row.grupo{border-bottom:1.5px solid #000;padding-bottom:2px;margin:9px 0 4px}
+.pc .item{margin:5px 0}
+.pc .ind{padding-left:12px}
+.pc .destaque{border:2px solid #000;border-radius:6px;padding:6px 8px;margin:7px 0 4px}
+.pc .destaque .row{font-size:17px;font-weight:700;margin:0;align-items:center}
 @media print{body{padding:2.5mm 2mm}}
 `;
 
@@ -317,32 +327,55 @@ function linhaItemCompleta(it) {
   </div>`;
 }
 
-/**
- * Linha numerada da pré-conta (mockup de 04/12/2026): "001  0112  DESCRIÇÃO".
- * O projeto não tem um código de catálogo próprio (SKU) — reaproveita o
- * productId real como 2º código, em vez de inventar um campo novo; sem
- * productId, mostra só o número sequencial do item no documento.
- */
-function linhaItemPreConta(it, numero) {
+/** Linha de item da pré-conta: "2x Burger ........ R$ 77,80"; o preço unitário só quando ajuda. */
+function linhaItemPreConta(it) {
   const qtd = Number(it.quantity) || 0;
   const unit = Number(it.price) || 0;
-  const codigoProduto = it.productId != null ? String(it.productId).slice(-4).padStart(4, "0") : "";
+  const unitario = itemPorPeso(it) ? `${moeda(unit)}/KG` : (qtd > 1 ? `${moeda(unit)} cada` : "");
   return `<div class="item">
-    <div class="cols">
-      <span class="q" style="width:22px">${String(numero).padStart(3, "0")}</span>
-      ${codigoProduto ? `<span class="q" style="width:32px">${esc(codigoProduto)}</span>` : ""}
-      <span class="d">${esc(it.name)}</span>
-    </div>
-    <div class="row sm" style="padding-left:${codigoProduto ? "54px" : "22px"}">
-      <span>${itemPorPeso(it) ? `${esc(rotuloQuantidade(it).toUpperCase())} x ${moeda(unit)}/KG` : `${esc(qtd)} UN x ${moeda(unit)}`}</span><span class="b">${moeda(unit * qtd)}</span>
-    </div>
+    <div class="row"><span>${esc(rotuloQuantidade(it))} ${esc(it.name)}</span><span class="b">${moeda(unit * qtd)}</span></div>
+    ${unitario ? `<div class="sm ind">${esc(unitario)}</div>` : ""}
     ${modsHtml(it)}
   </div>`;
 }
 
-/** Cabeçalho de seção invertido (fundo preto, texto branco) — "COMANDA 101 · MARIA FERNANDES". */
-function tituloInvertido(esquerda, direita) {
-  return `<div class="row inv"><span class="b">${esc(esquerda)}</span><span class="b">${esc(direita || "")}</span></div>`;
+/** Título de seção da pré-conta (negrito com linha fina) — "COMANDA 101 · MARIA FERNANDES". */
+function tituloSecao(esquerda, direita) {
+  return `<div class="row grupo b"><span>${esc(esquerda)}</span><span>${esc(direita || "")}</span></div>`;
+}
+
+/** Valor principal da pré-conta, dentro de uma moldura. */
+function destaqueValor(rotulo, valor) {
+  return `<div class="destaque"><div class="row b big"><span>${esc(rotulo)}</span><span>${moeda(valor)}</span></div></div>`;
+}
+
+/** Cabeçalho da pré-conta: a loja em primeiro plano (a marca do sistema fica no rodapé). */
+function cabecalhoPreConta(lojaInfo, subtitulo) {
+  const L = dadosLojaCupom(lojaInfo);
+  return `
+    <div class="c b big loja">${esc(L.nome)}</div>
+    ${[L.endereco, L.telefone, L.doc].filter(Boolean).map((t) => `<div class="c sm">${esc(t)}</div>`).join("")}
+    ${sep()}
+    <div class="c b titulo">PRÉ-CONTA</div>
+    ${[].concat(subtitulo).map((t) => `<div class="c sm">${esc(t)}</div>`).join("")}
+    ${sep()}
+  `;
+}
+
+function rodapePreConta() {
+  return `
+    ${sep()}
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema ${esc(MARCA)} · ${esc(SITE)}</div>
+  `;
+}
+
+/** "04/12 19:42" — data curta para caber numa linha do cupom. */
+function dataCurtaFmt(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "");
 }
 
 function linhaItemComHora(it) {
@@ -624,6 +657,7 @@ export function htmlPreConta(ctx = {}) {
     acrescimo = 0,
     taxaServicoPct = 0,
     taxaServico = 0,
+    taxaEntrega = 0,
     total = 0,
     formasAceitas = "PIX · Dinheiro · Débito · Crédito",
     parcial = null,
@@ -636,21 +670,19 @@ export function htmlPreConta(ctx = {}) {
 
   const { grupos, compartilhados, subtotalCompartilhados } = agruparItensPorComanda(itens);
   const semComandas = grupos.length === 0;
-  let numero = 0;
-  const itensPorComandaHtml = grupos.map((g) => {
-    const linhas = g.itens.map((it) => linhaItemPreConta(it, (numero += 1))).join("");
-    return `
-      ${tituloInvertido(comandaVisivel(g.comanda) ? `COMANDA ${g.comanda}` : "PEDIDO", (g.cliente || "Sem identificação").toUpperCase())}
-      ${linhas}
-      <div class="row b"><span>Subtotal ${comandaVisivel(g.comanda) ? `comanda ${esc(g.comanda)}` : "do pedido"}</span><span>${moeda(g.subtotal)}</span></div>
-    `;
-  }).join("");
+  // Com um grupo só, o subtotal dele repetiria o subtotal da conta.
+  const variosGrupos = grupos.length + (compartilhados.length ? 1 : 0) > 1;
+  const itensPorComandaHtml = grupos.map((g) => `
+      ${tituloSecao(comandaVisivel(g.comanda) ? `COMANDA ${g.comanda}` : "PEDIDO", (g.cliente || "Sem identificação").toUpperCase())}
+      ${g.itens.map(linhaItemPreConta).join("")}
+      ${variosGrupos ? `<div class="row b"><span>Subtotal ${comandaVisivel(g.comanda) ? `comanda ${esc(g.comanda)}` : "do pedido"}</span><span>${moeda(g.subtotal)}</span></div>` : ""}
+    `).join("");
   // Só existe "ITENS DA MESA" separado quando há comanda(s) de verdade pra
   // dividir contra — sem nenhuma comanda (balcão/mesa direta), é só a conta
   // inteira, listada direto (ver `semComandas` logo abaixo).
   const itensCompartilhadosHtml = !semComandas && compartilhados.length ? `
-    ${tituloInvertido("ITENS DA MESA", "COMPARTILHADOS")}
-    ${compartilhados.map((it) => linhaItemPreConta(it, (numero += 1))).join("")}
+    ${tituloSecao("ITENS DA MESA", "COMPARTILHADOS")}
+    ${compartilhados.map(linhaItemPreConta).join("")}
     <div class="row b"><span>Subtotal itens da mesa</span><span>${moeda(subtotalCompartilhados)}</span></div>
   ` : "";
 
@@ -675,40 +707,39 @@ export function htmlPreConta(ctx = {}) {
     ? (Math.round(arredondadoPessoa * 100) * Math.floor(nPessoas) - Math.round(totalNum * 100)) / 100
     : 0;
 
-  return `
-    ${cabecalhoHtml(lojaInfo, [
-      "PRÉ-CONTA",
-      "NÃO É DOCUMENTO FISCAL",
-      "Não vale como comprovante de pagamento",
-    ])}
-    <div class="row"><span>Mesa: <b>${esc(rotuloMesa(mesa) || "—")}</b></span><span>PEDIDO Nº ${esc(pedidoNumero || "—")}</span></div>
-    ${nPessoas > 0 || garcom ? `<div class="row"><span>${nPessoas > 0 ? `Pessoas: ${esc(nPessoas)}` : ""}</span><span>${garcom ? `Garçom: ${esc(garcom.toUpperCase())}` : ""}</span></div>` : ""}
-    <div class="row"><span>Abertura: ${esc(dataHoraFmt(aberturaISO))}</span><span>Emissão: ${esc(new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }))}</span></div>
-    <div class="row"><span>Operador: ${esc(operador || "—")}</span><span>Via: ${esc(via)}ª</span></div>
+  const qtdItens = itens.reduce((s, it) => s + (itemPorPeso(it) ? 1 : (Number(it.quantity) || 0)), 0);
+  const linhaValor = (rotulo, valor) => `<div class="row"><span>${esc(rotulo)}</span><span>${valor}</span></div>`;
+
+  return `<div class="pc">
+    ${cabecalhoPreConta(lojaInfo, ["Não é documento fiscal", "Não vale como comprovante de pagamento"])}
+    <div class="row mesa b big"><span>${esc(rotuloMesa(mesa) || "—")}</span><span>Pedido Nº ${esc(pedidoNumero || "—")}</span></div>
+    <div class="row sm"><span>Abertura: ${esc(dataCurtaFmt(aberturaISO))}</span><span>Emissão: ${esc(dataCurtaFmt(new Date().toISOString()))}</span></div>
+    ${nPessoas > 0 || garcom ? `<div class="row sm"><span>${garcom ? `Garçom: ${esc(garcom)}` : ""}</span><span>${nPessoas > 0 ? `Pessoas: ${esc(nPessoas)}` : ""}</span></div>` : ""}
+    <div class="row sm"><span>Operador: ${esc(operador || "—")}</span><span>${esc(via)}ª via</span></div>
     ${sep()}
-    <div class="cols"><span class="q" style="width:22px">#</span><span class="d">DESCRIÇÃO</span></div>
-    ${sep()}
+    <div class="row sm b"><span>ITEM</span><span>VALOR</span></div>
     ${itensPorComandaHtml}
     ${itensCompartilhadosHtml}
-    ${semComandas ? (itens.map((it, i) => linhaItemPreConta(it, i + 1)).join("") || '<div class="c sm mut">Sem itens</div>') : ""}
-    ${sepDuplo()}
-    <div class="row"><span>QTD. TOTAL DE ITENS</span><span>${esc(itens.reduce((s, it) => s + (itemPorPeso(it) ? 1 : (Number(it.quantity) || 0)), 0))}</span></div>
-    <div class="row"><span>VALOR TOTAL R$</span><span>${moeda(subtotalNum)}</span></div>
-    ${desconto > 0 ? `<div class="row"><span>Desconto${cupomCodigo ? ` (cupom ${String(cupomCodigo).toUpperCase()})` : ""} R$</span><span>-${moeda(desconto)}</span></div>` : ""}
-    <div class="row"><span>Acréscimo R$</span><span>${moeda(acrescimo)}</span></div>
-    <div class="row"><span>Taxa de serviço${taxaServicoPct > 0 ? ` ${esc(taxaServicoPct)}%` : ""} (opcional) R$</span><span>${moeda(taxaServico)}</span></div>
-    ${sepDuplo()}
-    <div class="row b big"><span>VALOR A PAGAR R$</span><span>${moeda(totalNum)}</span></div>
-    <div class="row sm mut"><span>Sem taxa de serviço R$</span><span>${moeda(totalSemTaxa)}</span></div>
-    ${temPagamento ? demonstrativoPagoHtml(parcial, totalNum) : `
+    ${semComandas ? `${sep()}${itens.map(linhaItemPreConta).join("") || '<div class="c sm">Sem itens</div>'}` : ""}
     ${sep()}
-    <div class="c b">SUGESTÃO DE DIVISÃO</div>
+    ${linhaValor(`Subtotal (${qtdItens} ${qtdItens === 1 ? "item" : "itens"})`, moeda(subtotalNum))}
+    ${desconto > 0 ? linhaValor(`Desconto${cupomCodigo ? ` (cupom ${String(cupomCodigo).toUpperCase()})` : ""}`, `-${moeda(desconto)}`) : ""}
+    ${acrescimo > 0 ? linhaValor("Acréscimo", moeda(acrescimo)) : ""}
+    ${taxaServico > 0 ? linhaValor(`Taxa de serviço${taxaServicoPct > 0 ? ` ${taxaServicoPct}%` : ""} (opcional)`, moeda(taxaServico)) : ""}
+    ${taxaEntrega > 0 ? linhaValor("Taxa de entrega", moeda(taxaEntrega)) : ""}
+    ${temPagamento ? demonstrativoPagoHtml(parcial, totalNum) : `
+    ${destaqueValor("VALOR A PAGAR", totalNum)}
+    ${taxaServico > 0 ? `<div class="row sm"><span>Sem a taxa de serviço</span><span>${moeda(totalSemTaxa)}</span></div>` : ""}
+    ${(nPessoas > 1 || partesComanda.length) && totalNum > 0 ? `
+    ${tituloSecao("SUGESTÃO DE DIVISÃO")}
     ${nPessoas > 1 ? `<div class="row"><span>Igual por ${esc(nPessoas)} pessoas</span><span class="b">${nPessoas} x ${moeda(arredondadoPessoa)}${ajustePessoa > 0.009 ? " *" : ""}</span></div>` : ""}
     ${partesComanda.map((p) => `<div class="row"><span>${esc(p.rotulo)}</span><span class="b">${moeda(p.valor)}</span></div>`).join("")}
-    ${ajustePessoa > 0.009 || partesComanda.length ? `<div class="c xs mut">${ajustePessoa > 0.009 ? `* a última parte paga ${moeda(arredondadoPessoa + ajustePessoa)}. ` : ""}${partesComanda.length ? "Por comanda: com cupom e taxa de serviço." : ""}</div>` : ""}
+    ${ajustePessoa > 0.009 ? `<div class="c sm">* a última parte paga ${moeda(arredondadoPessoa - ajustePessoa)}.</div>` : ""}
+    ${partesComanda.length ? '<div class="c sm">Por comanda: com cupom e taxa de serviço.</div>' : ""}
+    ` : ""}
     `}
     ${sep()}
-    <div class="c sm">FORMAS DE PAGAMENTO ACEITAS</div>
+    <div class="c sm">Formas de pagamento aceitas</div>
     <div class="c sm b">${esc(formasAceitas)}</div>
     ${cliente || cpfCliente ? `
       ${sep()}
@@ -716,15 +747,15 @@ export function htmlPreConta(ctx = {}) {
       ${mascararCpfPreConta(cpfCliente) ? `<div class="c sm">CPF: ${esc(mascararCpfPreConta(cpfCliente))}</div>` : ""}
     ` : ""}
     ${sep()}
-    <div class="c sm">Confira os itens e chame o garçom para realizar o pagamento.</div>
-    <div class="c sm b">Documento fiscal (NFC-e) emitido após o pagamento.</div>
-    ${rodapeMarca()}
-  `;
+    <div class="c sm">Confira os itens e chame o garçom para pagar.</div>
+    <div class="c sm">NFC-e emitida após o pagamento.</div>
+    ${rodapePreConta()}
+  </div>`;
 }
 
 /**
- * Demonstrativo do pagamento parcial na pré-conta: o que já foi pago (e por quais
- * produtos), o que continua em aberto e o valor em aberto. `parcial` vem de
+ * Pagamento parcial na pré-conta, no fim da conta: total, o que já foi pago (e por quais
+ * produtos), os itens em aberto e o valor em aberto em destaque. `parcial` vem de
  * demonstrativoDaConta + a lista de pagamentos (ver lib/contaParcial.js).
  */
 function demonstrativoPagoHtml(parcial, totalConta) {
@@ -732,17 +763,17 @@ function demonstrativoPagoHtml(parcial, totalConta) {
   const restante = Math.max(0, Math.round((totalConta - totalPago) * 100) / 100);
   const quantidade = (q, porPeso) => (porPeso ? `${rotuloFracao(q)} kg` : `${rotuloFracao(q)}x`);
   return `
-    ${tituloInvertido("JÁ PAGO", moeda(totalPago))}
+    <div class="row b big"><span>TOTAL DA CONTA</span><span>${moeda(totalConta)}</span></div>
+    ${tituloSecao("JÁ PAGO", `-${moeda(totalPago)}`)}
     ${pagamentos.map((p) => `
       <div class="row b"><span>${esc([p.criadoEm ? horaFmt(p.criadoEm) : "", p.forma, p.pagador].filter(Boolean).join(" · "))}</span><span>${moeda(p.valor)}</span></div>
-      ${(p.itens || []).map((i) => `<div class="row sm" style="padding-left:10px"><span>${esc(quantidade(i.qtd, i.porPeso))} ${esc(i.nome)}</span><span>${moeda(i.valor)}</span></div>`).join("") || '<div class="sm" style="padding-left:10px">Pagamento por valor</div>'}
+      ${(p.itens || []).map((i) => `<div class="row sm ind" data-ind="2"><span>${esc(quantidade(i.qtd, i.porPeso))} ${esc(i.nome)}</span><span>${moeda(i.valor)}</span></div>`).join("") || '<div class="sm ind">Pagamento por valor</div>'}
     `).join("")}
-    ${tituloInvertido("EM ABERTO", moeda(restante))}
+    ${tituloSecao("ITENS EM ABERTO")}
     ${abertos.map((l) => `<div class="row"><span>${esc(quantidade(l.qtdAberta, l.porPeso))} ${esc(l.nome)}</span><span>${moeda(l.valorAberto)}</span></div>`).join("") || '<div class="c sm">Todos os itens já pagos</div>'}
     ${pagoSemItem > 0 && abertos.length ? `<div class="row sm"><span>Já abatido por valor (sem item)</span><span>-${moeda(pagoSemItem)}</span></div>` : ""}
-    ${abertos.length ? '<div class="c xs mut">Produtos pelo preço do cardápio; o valor em aberto inclui taxa e descontos.</div>' : ""}
-    ${sepDuplo()}
-    <div class="row b big"><span>VALOR EM ABERTO R$</span><span>${moeda(restante)}</span></div>
+    ${abertos.length ? '<div class="c sm">Itens pelo preço do cardápio.</div><div class="c sm">O valor em aberto inclui taxa e descontos.</div>' : ""}
+    ${destaqueValor("VALOR EM ABERTO", restante)}
   `;
 }
 
@@ -773,23 +804,19 @@ export function htmlPreContaPorParte(ctx = {}) {
   const { lojaInfo, mesa = "", pedidoNumero = "", operador = "", parte = {} } = ctx;
   const { titulo, linha } = descricaoParteDividida(parte);
   const itensDaParte = parte.itens || [];
-  return `
-    ${cabecalhoHtml(lojaInfo, ["PRÉ-CONTA · PARTE DA DIVISÃO", "NÃO É DOCUMENTO FISCAL"])}
-    <div class="row"><span>Mesa: <b>${esc(rotuloMesa(mesa) || "—")}</b></span><span>PEDIDO Nº ${esc(pedidoNumero || "—")}</span></div>
-    <div class="row"><span>Operador: ${esc(operador || "—")}</span><span>Emissão: ${esc(new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }))}</span></div>
+  return `<div class="pc">
+    ${cabecalhoPreConta(lojaInfo, "Parte da divisão · não é documento fiscal")}
+    <div class="row mesa b big"><span>${esc(rotuloMesa(mesa) || "—")}</span><span>Pedido Nº ${esc(pedidoNumero || "—")}</span></div>
+    <div class="row sm"><span>Operador: ${esc(operador || "—")}</span><span>Emissão: ${esc(dataCurtaFmt(new Date().toISOString()))}</span></div>
     ${sep()}
     <div class="c b">${esc(titulo)}</div>
     <div class="c sm">${esc(linha)}</div>
     ${sep()}
-    ${itensDaParte.length ? `
-      <div class="cols"><span class="d">DESCRIÇÃO</span><span class="t">TOTAL</span></div>
-      ${itensDaParte.map((it) => `<div class="row"><span>${esc(rotuloQuantidade(it))} ${esc(it.name)}</span><span>${moeda(it.total)}</span></div>`).join("")}
-      ${sep()}
-    ` : ""}
-    <div class="row b big"><span>VALOR DESTA PARTE</span><span>${moeda(parte.valor)}</span></div>
-    <div class="box">Esta é só a pré-conta DESTA parte — não é a conta inteira.</div>
-    ${rodapeMarca()}
-  `;
+    ${itensDaParte.map((it) => `<div class="row"><span>${esc(rotuloQuantidade(it))} ${esc(it.name)}</span><span>${moeda(it.total)}</span></div>`).join("")}
+    ${destaqueValor("VALOR DESTA PARTE", parte.valor)}
+    <div class="c sm b">Esta é só a pré-conta DESTA parte,</div><div class="c sm b">não a conta inteira.</div>
+    ${rodapePreConta()}
+  </div>`;
 }
 
 // ─── 6. Comprovante de entrega / retirada ─────────────────────────

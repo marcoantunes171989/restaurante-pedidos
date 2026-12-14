@@ -162,10 +162,10 @@ describe("pdvCuponsTermicos", () => {
 
     it("mostra o bloco financeiro com os rótulos do mockup", () => {
       const html = htmlPreConta(ctxBase());
-      expect(html).toMatch(/VALOR A PAGAR R\$/);
-      expect(html).toMatch(/Sem taxa de serviço R\$/);
+      expect(html).toMatch(/VALOR A PAGAR/);
+      expect(html).toMatch(/Sem a taxa de serviço/);
       expect(html).toContain("PRIME10");
-      expect(html).toMatch(/Acréscimo R\$/);
+      expect(html).not.toMatch(/Acréscimo/); // zerado não ocupa papel
       expect(html).toMatch(/Taxa de serviço 10% \(opcional\)/);
     });
 

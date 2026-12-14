@@ -110,4 +110,19 @@ describe("imprimirViaAcbr / abrirGavetaViaAcbr", () => {
     expect(r).toEqual({ ok: true });
     expect(estado.printMock.mock.calls[1][1][0].data).toBe('ESCPOS.Imprimir("</abre_gaveta>")\r\n.\r\n');
   });
+
+  it("linha em negrito/grande mantém o alinhamento e nome comprido quebra sem perder o valor", async () => {
+    const { htmlParaAcbrTexto } = await import("./acbrEscPos.js");
+    expect(htmlParaAcbrTexto(`<div class="row b big"><span>TOTAL</span><span>R$ 9,00</span></div>`, { largura: 20 }))
+      .toBe("<n><a>TOTAL        R$ 9,00</a></n>");
+    expect(htmlParaAcbrTexto(`<div class="row"><span>2x Hambúrguer artesanal duplo</span><span>R$ 9,00</span></div>`, { largura: 20 }).split("\n"))
+      .toEqual(["2x Hambúrguer", "artesanal duplo", "             R$ 9,00"]);
+  });
+  it("moldura vira linhas duplas e título de seção ganha linha", async () => {
+    const { htmlParaAcbrTexto } = await import("./acbrEscPos.js");
+    expect(htmlParaAcbrTexto(`<div class="destaque"><div class="row"><span>A</span><span>B</span></div></div>`, { largura: 5 }).split("\n"))
+      .toEqual(["</linha_dupla>", "A   B", "</linha_dupla>"]);
+    expect(htmlParaAcbrTexto(`<div class="row grupo b"><span>A</span><span>B</span></div>`, { largura: 5 }))
+      .toBe("<n>A   B</n>\n</linha_simples>");
+  });
 });
