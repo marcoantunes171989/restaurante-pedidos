@@ -43,9 +43,11 @@ export default function LoginBrandPanel({ eyebrowCelular, tituloCelular, sistema
       {/* Celular */}
       <header className="pp-login-header-celular shrink-0 bg-white px-6 pb-2 md:hidden"
         style={{ paddingTop: "calc(env(safe-area-inset-top) + 1.5rem)" }}>
-        <Marca tamanho={38} />
-        {eyebrowCelular && <p className="mt-6 text-[13px] font-medium text-[#6B7A8B]">{eyebrowCelular}</p>}
-        {tituloCelular && <h1 className="mt-1 text-[1.6rem] font-bold leading-[1.15] tracking-[-0.025em] text-[#012E46]">{tituloCelular}</h1>}
+        <div className="mx-auto max-w-[448px]">
+          <Marca tamanho={38} />
+          {eyebrowCelular && <p className="mt-6 text-[13px] font-medium text-[#6B7A8B]">{eyebrowCelular}</p>}
+          {tituloCelular && <h1 className="mt-1 text-[1.6rem] font-bold leading-[1.15] tracking-[-0.025em] text-[#012E46]">{tituloCelular}</h1>}
+        </div>
       </header>
 
       {/* Tablet */}
