@@ -15,7 +15,7 @@ import PdvVendaResumo from "./PdvVendaResumo";
 import PdvReceberPagamento from "./PdvReceberPagamento";
 import PdvPreContaModal from "./PdvPreContaModal";
 import PdvPagamentoParcial from "./PdvPagamentoParcial";
-import { demonstrativoDaConta, estornarParcial, parciaisDaConta, receberParcial, useContaParciais } from "../../lib/contaParcial";
+import { demonstrativoDaConta, estornarParcial, itensDaDivisao, parciaisDaConta, receberParcial, useContaParciais } from "../../lib/contaParcial";
 import PdvPaletaFuncoes from "./PdvPaletaFuncoes";
 import { catalogoFuncoes, teclaAbrePaleta, lerAtalhoFuncoes, salvarAtalhoFuncoes } from "./pdvFuncoes";
 import { ehAdministrador, TELAS_EXTERNAS_FISCAIS } from "../../lib/telasExternasFiscais";
@@ -1820,7 +1820,7 @@ export default function CashierPdv({
     for (const p of parcelasLocaisSel) {
       const valor = Math.min(Number(p.valor) || 0, falta);
       try {
-        if (valor > 0) await receberParcial(supabase, { chave: p.id, pedidoIds: contaSel.pedidosIds, forma: p.forma, valor, caixaId: caixaAberto?.id ?? null });
+        if (valor > 0) await receberParcial(supabase, { chave: p.id, pedidoIds: contaSel.pedidosIds, forma: p.forma, valor, itens: p.itens, pagador: p.pagador, caixaId: caixaAberto?.id ?? null });
       } catch (e) {
         notify("error", e.message);
         break;
@@ -3449,10 +3449,15 @@ export default function CashierPdv({
           }))}
           formasPagamento={formasAtivas}
           pagamentos={pagamentosSel}
-          onLancarPagamento={({ forma, formaId, valor, parte }) => {
+          onLancarPagamento={({ forma, formaId, valor, parte, escolhidos = [], rotulo }) => {
+            const itens = itensDaDivisao(demonstrativoSel.abertos, escolhidos.map(({ key, divisor }) => {
+              const it = itensParaSeparar.find((x) => x.key === key);
+              return { pedidoId: it?.orderId, nome: it?.name, preco: it?.price, qtd: (Number(it?.quantity) || 0) / divisor };
+            }), valor);
             const parcela = {
               id: `pg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
               forma, formaId: formaId ?? null, valor, ...(parte ? { parte } : {}),
+              ...(itens.length ? { itens } : {}), ...(rotulo ? { pagador: rotulo } : {}),
             };
             setPagamentosPorConta((cur) => ({ ...cur, [contaSel.key]: [...(cur[contaSel.key] || []), parcela] }));
             notify("success", `${forma} · ${formatCurrency(valor)} recebido.`);

@@ -147,7 +147,16 @@ export default function PdvReceberDividido({
     if (!formaSel) return;
     const valor = valorAReceber;
     if (!(valor > 0)) return;
-    onLancarPagamento?.({ forma: formaSel.nome, formaId: formaSel.id ?? null, valor: Math.min(valor, falta || valor), parte: modo === "partesIguais" ? parteAtual.numero : null });
+    // O que identifica esta parte no cupom: os produtos escolhidos ou, sem eles, a fração da conta.
+    const porProduto = modo === "porItens" || modo === "porPessoaLancada" || modo === "itemCompartilhado";
+    const escolhidos = porProduto
+      ? itens.filter((it) => itensSelecionados.has(it.key)).map((it) => ({ key: it.key, divisor: modo === "itemCompartilhado" ? pessoas : 1 }))
+      : [];
+    const rotulo = modo === "partesIguais" ? `Parte ${parteAtual.numero} de ${pessoas}`
+      : modo === "porPercentual" ? `${percentual}% da conta`
+        : modo === "itemCompartilhado" ? `1 de ${pessoas} pessoas`
+          : null;
+    onLancarPagamento?.({ forma: formaSel.nome, formaId: formaSel.id ?? null, valor: Math.min(valor, falta || valor), parte: modo === "partesIguais" ? parteAtual.numero : null, escolhidos, rotulo });
     setValorRecebidoTxt("");
     if (modo === "partesIguais") {
       const proxima = partes.findIndex((p, i) => i > parteSelecionada && !p.quitada);

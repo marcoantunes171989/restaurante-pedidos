@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { demonstrativoDaConta, itensDaSelecao, parciaisDaConta, rotuloFracao, valorDaSelecao } from "./contaParcial";
+import { demonstrativoDaConta, itensDaDivisao, itensDaSelecao, parciaisDaConta, rotuloFracao, valorDaSelecao } from "./contaParcial";
 
 const pedidos = [
   { id: "p1", items: [{ name: "Porção de fritas", price: 30, quantity: 1 }, { name: "Cerveja", price: 10, quantity: 4 }] },
@@ -46,5 +46,17 @@ describe("pagamento parcial da conta", () => {
   it("acha o parcial pelos pedidos da conta e escreve as frações", () => {
     expect(parciaisDaConta([{ id: 1, pedidoIds: ["p2"] }, { id: 2, pedidoIds: ["x"] }], ["p1", "p2"]).map((p) => p.id)).toEqual([1]);
     expect([0.5, 1.5, 0.3333, 2, 0.45].map(rotuloFracao)).toEqual(["½", "1½", "⅓", "2", "0,45"]);
+  });
+
+  it("divisão da conta: item inteiro e fração viram produtos pagos; três terços quitam o item", () => {
+    const porcao = { pedidoId: "p1", nome: "Porção de fritas", preco: 30, qtd: 1 / 3 };
+    const pagos = [];
+    for (let i = 0; i < 3; i++) {
+      const itens = itensDaDivisao(demonstrativoDaConta(pedidos, pagos).abertos, [porcao], 11);
+      expect(itens.map((x) => [x.nome, rotuloFracao(x.qtd), x.valor])).toEqual([["Porção de fritas", "⅓", 11]]);
+      pagos.push({ valor: 11, itens });
+    }
+    expect(demonstrativoDaConta(pedidos, pagos).abertos.map((l) => l.nome)).toEqual(["Cerveja", "Cerveja"]);
+    expect(itensDaDivisao(demonstrativoDaConta(pedidos, pagos).abertos, [porcao], 11)).toEqual([]);
   });
 });

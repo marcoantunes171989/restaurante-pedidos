@@ -115,6 +115,28 @@ export function itensDaSelecao(abertos = [], selecao = {}, valorCobrado = 0) {
   });
 }
 
+/**
+ * Produtos pagos numa parte de "Dividir a conta": leva cada item escolhido (inteiro ou a fração)
+ * para o que ainda está em aberto, no mesmo formato gravado por itensDaSelecao.
+ * `escolhidos` = [{ pedidoId, nome, preco, qtd }].
+ */
+export function itensDaDivisao(abertos = [], escolhidos = [], valorCobrado = 0) {
+  const selecao = {};
+  escolhidos.forEach((e) => {
+    let falta = Number(e.qtd) || 0;
+    abertos
+      .filter((l) => l.nome === e.nome && centavos(l.preco) === centavos(e.preco))
+      .sort((a, b) => (b.pedidoId === e.pedidoId) - (a.pedidoId === e.pedidoId))
+      .forEach((l) => {
+        const usa = Math.min(falta, l.qtdAberta - (selecao[l.key] || 0));
+        if (usa <= 0) return;
+        selecao[l.key] = (selecao[l.key] || 0) + usa;
+        falta -= usa;
+      });
+  });
+  return itensDaSelecao(abertos, selecao, valorCobrado);
+}
+
 const MENSAGENS = [
   ["parcial_acima_do_saldo", (d) => `Valor acima do que falta nesta conta${d ? ` (R$ ${d.replace(".", ",")})` : ""}.`],
   ["forma_nao_aceita_parcial", () => "Convênio e pontos só no fechamento da conta."],

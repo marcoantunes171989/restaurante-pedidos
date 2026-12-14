@@ -13,3 +13,9 @@ Ela já contém a pré-conta: publicar esta branch leva as duas coisas.
 
 Em homologação desde 14/12 (77f7a1e1, com a correção de nome comprido); pré-conta conferida logado. Falta: imprimir em impressora real e PROD pela tela.
 Já existia antes: a fita mostra "Atenção tesouraria:" sem nada embaixo quando há quebra sem aviso.
+
+## Pagamento dividido com produto na pré-conta (14/12)
+
+"Dividir a conta" gravava só o valor. Agora os modos por item / item compartilhado gravam o produto
+(ou a fração), e partes iguais / percentual gravam a legenda da parte ("Parte 1 de 4", "30% da conta").
+Vale para pagamentos lançados a partir de agora; os já gravados continuam "por valor". Sem migration.

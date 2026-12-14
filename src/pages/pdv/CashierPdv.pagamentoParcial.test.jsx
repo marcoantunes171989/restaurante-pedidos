@@ -86,6 +86,26 @@ describe("PDV: pagamento parcial com a mesa aberta", () => {
     expect(q("lista-unica-parcial").textContent).toContain("38,50");
   });
 
+  it("dividindo por itens, a pré-conta diz qual produto foi pago, inclusive depois de deixar em aberto", async () => {
+    const db = banco();
+    await montar(db);
+    await abrirMesa();
+    await clicar([...el.querySelectorAll("button")].find((b) => b.textContent.includes("Dividir conta")));
+    const contendo = (txt) => [...el.querySelectorAll("button")].find((b) => b.textContent.includes(txt));
+    await clicar(contendo("Por itens"));
+    await clicar(contendo("1x Porção de fritas"));
+    await clicar(contendo("Lançar pagamento"));
+    await clicar(contendo("Deixar parte em aberto"));
+
+    const [, args] = db.chamadas.find(([n]) => n === "app_conta_receber_parcial");
+    expect(args.p_itens.map((i) => [i.nome, i.qtd, i.valor])).toEqual([["Porção de fritas", 1, 33]]);
+
+    await clicar(q("lista-unica-preconta"));
+    const cupom = q("pre-conta-iframe").getAttribute("srcdoc");
+    expect(cupom).toContain("1x Porção de fritas");
+    expect(cupom).not.toContain("Pagamento por valor");
+  });
+
   it("botão da lista abre a pré-conta direto", async () => {
     await montar(banco());
     await clicar(q("lista-unica-preconta"));
