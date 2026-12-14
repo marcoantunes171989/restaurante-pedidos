@@ -62,8 +62,8 @@ describe("AtendimentoWhatsAppAdmin", () => {
     expect(container.textContent).toContain("João");
     expect(container.textContent).not.toContain("arte");
     expect(container.textContent).toContain("em 1 conversa(s)");
-    expect(container.textContent).toContain("👤 Atendente");
-    expect(container.textContent).toContain("🤖 Robô");
+    expect(container.textContent).toContain("Atendente");
+    expect(container.textContent).toContain("Robô");
   });
 
   it("abre a conversa, marca como lida, usa resposta rápida e envia pelo painel", async () => {
@@ -75,7 +75,7 @@ describe("AtendimentoWhatsAppAdmin", () => {
     expect(container.textContent).toContain("Seu pedido está em preparo.");
     expect(container.textContent).toContain("Pedido Nº 55");
     expect(container.textContent).toContain("Em preparo");
-    await act(async () => { botao("⚡ Pix").click(); });
+    await act(async () => { botao("Pix").click(); });
     const area = container.querySelector("textarea[aria-label='Mensagem']");
     expect(area.value).toBe("Chave Pix: 123");
     await act(async () => { botao("Enviar").click(); });
@@ -155,8 +155,8 @@ describe("helpers do atendimento", () => {
       const banner = container.querySelector('[data-testid="alerta-espera"]');
       expect(banner.textContent).toContain("1 conversa(s) esperando além da meta de 10 min");
       expect(banner.textContent).toContain("35 min");
-      expect(container.textContent).toContain("⏱ 35 min");
-      expect(container.textContent).not.toContain("⏱ 3 min");
+      expect(container.querySelector("ul").textContent).toContain("35 min");
+      expect(container.querySelector("ul").textContent).not.toMatch(/(?<!\d)3 min/);
     });
 
     it("'Ver quem espera' filtra a lista", async () => {
@@ -171,6 +171,20 @@ describe("helpers do atendimento", () => {
       await montar({ api: comSla({ crmPassivoSla: vi.fn(async () => ({})) }) });
       expect(container.querySelector('[data-testid="alerta-espera"]')).toBeNull();
     });
+  });
+
+  it("em tela estreita os dados do cliente abrem na janela central", async () => {
+    window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+    try {
+      await montar({ api: apiFalsa() });
+      await act(async () => { botao("Maria Souza").click(); });
+      expect(container.querySelector('[data-testid="situacao-cardapio"]')).toBeNull();
+      await act(async () => { container.querySelector('button[aria-label="Dados do cliente"]').click(); });
+      const janela = container.querySelector('[role="dialog"][aria-label="Dados do cliente"]');
+      expect(janela.querySelector('[data-testid="situacao-cardapio"]')).toBeTruthy();
+      await act(async () => { janela.querySelector('button[aria-label="Fechar"]').click(); });
+      expect(container.querySelector('[role="dialog"]')).toBeNull();
+    } finally { delete window.matchMedia; }
   });
 
   it("mostra as notas internas no painel do cliente e esconde sem a 315", async () => {
