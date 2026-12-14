@@ -56,7 +56,7 @@ const TIPO_PADRAO = { Icone: Bell, tom: "bg-[var(--pp-bg)] text-[var(--pp-text-m
  * detecção de colisão nas bordas). Mobile (<640px): bottom sheet fixo,
  * com overlay e trava de scroll do body (useBodyScrollLock).
  */
-export default function NotificationBell() {
+export default function NotificationBell({ escuro = false }) {
   const [aberto, setAberto] = useState(false);
   const [itens, setItens] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -229,10 +229,12 @@ export default function NotificationBell() {
         aria-haspopup="dialog"
         aria-expanded={aberto}
         title="Notificações"
-        className="relative grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text-body)] transition-colors duration-150 hover:bg-[var(--pp-bg)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary)]"
+        className={`relative grid shrink-0 place-items-center transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary)] ${escuro
+          ? "h-10 w-10 rounded-lg text-white/80 hover:bg-white/10 hover:text-white"
+          : "h-11 w-11 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]"}`}
       >
         <Bell aria-hidden="true" size={18} />
-        {naoLidas > 0 && <span className={`${prefs.alertasVisuais ? "animate-pulse " : ""}absolute -right-1 -top-1 min-w-[18px] rounded-full border-2 border-[var(--pp-surface)] bg-[var(--pp-danger)] px-1 text-[10px] font-bold leading-[16px] text-white`}>{naoLidas > 9 ? "9+" : naoLidas}</span>}
+        {naoLidas > 0 && <span className={`${prefs.alertasVisuais ? "animate-pulse " : ""}absolute min-w-[18px] rounded-full border-2 ${escuro ? "right-0 top-0 border-[#011E2F]" : "-right-1 -top-1 border-[var(--pp-surface)]"} bg-[var(--pp-danger)] px-1 text-[10px] font-bold leading-[16px] text-white`}>{naoLidas > 9 ? "9+" : naoLidas}</span>}
       </button>
 
       {painel && createPortal(painel, document.body)}

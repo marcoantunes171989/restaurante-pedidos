@@ -237,7 +237,6 @@ export default function CashierPdv({
   // existente (seção 10), que hoje não tem mais efeito visível na tela.
   const [, setCanal] = useState(() => configPdv.abaInicial);
   const [busca, setBusca] = useState("");
-  const [temaClaro, setTemaClaro] = useState(true);
   const [selecionadaKey, setSelecionadaKey] = useState(null);
   // Mesa livre em foco (sem conta aberta) — a coluna esquerda vira a ficha da mesa.
   const [mesaLivreSel, setMesaLivreSel] = useState(null);
@@ -2901,8 +2900,6 @@ export default function CashierPdv({
         currentUser={currentUser}
         lojaInfo={lojaInfo}
         agora={agora}
-        temaClaro={temaClaro}
-        onToggleTema={() => setTemaClaro((t) => !t)}
         onAbrirAjuda={() => setAjudaAberta(true)}
         onAbrirConfiguracoes={() => setConfigPdvAberta(true)}
         onAbrirFecharCaixa={abrirFechamentoCaixa}

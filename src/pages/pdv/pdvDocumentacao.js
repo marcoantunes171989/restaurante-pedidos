@@ -54,7 +54,7 @@ export function secoesDocumentacao(ctx = {}) {
           tipo: "tabela",
           cabecalho: ["Área", "O que faz"],
           linhas: [
-            ["Barra superior", "Mostra se o caixa está aberto ou fechado, o operador, o botão de abrir o caixa (F12), a ajuda (?), as configurações do PDV, as notificações e o tema claro/escuro."],
+            ["Barra superior", "Mostra se o caixa está aberto ou fechado, o botão de abrir/fechar o caixa (F12), as notificações e a ajuda (?). No menu do operador (seu nome) ficam o fundo de troco, as configurações do PDV e Sair."],
             ["Lista de pedidos (Mesa)", "Todos os pedidos em aberto, com busca e filtros Todos, Mesas, Comandas, Balcão e Delivery. Também tem os botões Nova venda balcão (F4) e Pesagem por comanda."],
             ["Conta", "O pedido escolhido: cliente, itens, subtotal, taxa de serviço, total e as ações (Transferir, Pré-conta, Cancelar conta, Desconto, Acréscimo, Cupom, Dividir conta, Receber pagamento)."],
             ["Pagar", "O total a receber e a tela de Receber pagamento."],

@@ -1,13 +1,13 @@
-import { Sun, Moon, HelpCircle, LogOut, Settings, ChevronLeft } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronDown, HelpCircle, LayoutDashboard, LogOut, Settings } from "lucide-react";
 import NotificationBell from "../../components/NotificationBell";
+import { useOutsideClick } from "../../lib/useOutsideClick";
 
 /**
- * Barra superior do PDV (reescrita visual pedida pelo usuário, com o mockup em anexo):
- * identidade do caixa (nº, ambiente, aberto/fechado desde quando, fundo de troco) à
- * esquerda; operador, data/hora e "Fechar caixa (F12)" à direita. Substitui, no visual,
- * o antigo PdvHeader (canais em aba + busca) — a busca e as ações de nova venda
- * passaram para PdvListaUnica, e "Fechar caixa" abre o fluxo real já existente no
- * painel administrativo (CaixaSessaoAdmin), via onAbrirFecharCaixa.
+ * Barra superior do PDV em UMA linha só (13/12/2026): à esquerda, qual caixa e se
+ * está aberto; à direita, só o que se usa durante a venda (notificações, ajuda,
+ * painel do administrador, operador e F12). O restante (fundo de troco,
+ * configurações e sair) fica no menu do operador, para não sair sem querer.
  */
 export default function PdvTopoCaixa({
   caixaAberto = null,
@@ -15,8 +15,6 @@ export default function PdvTopoCaixa({
   currentUser,
   lojaInfo,
   agora,
-  temaClaro = true,
-  onToggleTema,
   onAbrirAjuda,
   onAbrirConfiguracoes,
   onAbrirFecharCaixa,
@@ -34,79 +32,113 @@ export default function PdvTopoCaixa({
     ? `${agora.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "")}, ${agora.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} · ${agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`
     : "";
   const nomeOperador = operadorCaixaAtual?.nome || currentUser?.name || "Operador";
+  const nomeCaixa = caixaAberto?.id != null ? `Caixa ${String(caixaAberto.id).slice(-2).padStart(2, "0")}` : "Caixa";
+  const situacao = aberto ? `Aberto desde ${horaAbertura || "—"}` : "Caixa fechado";
+
+  const [menuAberto, setMenuAberto] = useState(false);
+  const menuRef = useRef(null);
+  const botaoMenuRef = useRef(null);
+  const [refsMenu] = useState(() => [menuRef, botaoMenuRef]);
+  const fecharMenu = useCallback(() => setMenuAberto(false), []);
+  useOutsideClick(refsMenu, menuAberto, fecharMenu);
+  useEffect(() => {
+    if (!menuAberto) return undefined;
+    // Na captura: Esc fecha só o menu, sem acionar os atalhos da venda.
+    function aoTecla(e) { if (e.key === "Escape") { e.stopPropagation(); setMenuAberto(false); } }
+    window.addEventListener("keydown", aoTecla, true);
+    return () => window.removeEventListener("keydown", aoTecla, true);
+  }, [menuAberto]);
+
+  const escolher = (acao) => () => { setMenuAberto(false); acao(); };
 
   return (
     <header
       data-testid="topo-caixa"
-      className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-[var(--pp-border)] bg-[var(--pp-topbar,#011E2F)] px-3 py-2 text-white sm:px-4"
+      className="flex h-14 shrink-0 items-center gap-2 border-b border-[var(--pp-border)] bg-[var(--pp-topbar,#011E2F)] px-3 text-white sm:gap-3 sm:px-4"
       style={{ paddingLeft: "max(0.75rem, env(safe-area-inset-left))", paddingRight: "max(0.75rem, env(safe-area-inset-right))" }}
     >
-      <div className="flex min-w-0 items-center gap-2">
-        <span className="shrink-0 text-[15px] font-semibold tracking-tight">PDV</span>
-        <span className="truncate text-[12px] font-semibold text-white/70">
-          {caixaAberto?.id != null ? `Caixa ${String(caixaAberto.id).slice(-2).padStart(2, "0")}` : "Caixa"} · {lojaInfo?.ambiente || "Salão"}
-        </span>
+      <div className="min-w-0 flex-1 leading-tight">
+        <p className="truncate text-[13px] font-semibold text-white">
+          PDV · {nomeCaixa}<span className="hidden text-white/60 sm:inline"> · {lojaInfo?.ambiente || "Salão"}</span>
+        </p>
+        <p data-testid="status-caixa" title={aberto && fundoTroco ? `Fundo de troco ${fundoTroco}` : undefined} className="flex items-center gap-1.5 text-[11px] font-semibold text-white/70">
+          <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${aberto ? "bg-[#1FB15C]" : "bg-white/40"}`} />
+          <span className="truncate">{situacao}</span>
+        </p>
       </div>
 
-      <div
-        data-testid="status-caixa"
-        className="flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white"
-      >
-        <span aria-hidden="true" className={`h-2 w-2 rounded-full ${aberto ? "bg-[#1FB15C]" : "bg-white/40"}`} />
-        {aberto
-          ? `Caixa aberto desde ${horaAbertura || "—"}${fundoTroco ? ` · fundo de troco ${fundoTroco}` : ""}`
-          : "Caixa fechado"}
-      </div>
+      <span className="hidden shrink-0 text-[12px] font-semibold tabular-nums text-white/60 lg:inline">{dataHora}</span>
 
-      <div className="ml-auto flex shrink-0 items-center gap-1.5">
-        {/* Administrador: volta ao painel sem sair do sistema. Fica aqui (e não flutuando no canto)
-            para nunca cobrir F1/F2 do rodapé de atalhos. */}
+      <div className="flex shrink-0 items-center gap-0.5">
+        {/* Administrador: volta ao painel sem sair do sistema (no celular, pelo menu). */}
         {typeof onVoltarPainelAdmin === "function" && (
-          <button type="button" data-testid="voltar-painel-admin" onClick={onVoltarPainelAdmin} title="Voltar ao painel administrativo" className="inline-flex h-9 items-center gap-1 rounded-lg border border-white/20 px-2.5 text-[12px] font-semibold text-white/90 transition hover:bg-white/10">
-            <ChevronLeft size={15} aria-hidden="true" /> Painel admin
+          <button type="button" data-testid="voltar-painel-admin" onClick={onVoltarPainelAdmin} title="Voltar ao painel administrativo" className="mr-1 hidden h-10 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-semibold text-white/80 transition hover:bg-white/10 hover:text-white sm:inline-flex">
+            <LayoutDashboard size={16} aria-hidden="true" /> <span className="hidden md:inline">Painel admin</span>
           </button>
         )}
+        <NotificationBell escuro />
         {typeof onAbrirAjuda === "function" && (
-          <button type="button" onClick={onAbrirAjuda} aria-label="Abrir a central de ajuda do PDV" title="Ajuda do PDV (F1)" className="grid h-9 w-9 place-items-center rounded-lg text-white/80 transition hover:bg-white/10">
-            <HelpCircle size={16} aria-hidden="true" />
+          <button type="button" onClick={onAbrirAjuda} aria-label="Abrir a central de ajuda do PDV" title="Ajuda do PDV (F1)" className="hidden h-10 w-10 shrink-0 place-items-center rounded-lg text-white/80 transition hover:bg-white/10 hover:text-white sm:grid">
+            <HelpCircle size={18} aria-hidden="true" />
           </button>
         )}
-        {typeof onAbrirConfiguracoes === "function" && (
-          <button type="button" onClick={onAbrirConfiguracoes} aria-label="Configurações do PDV" title="Configurações do PDV" className="grid h-9 w-9 place-items-center rounded-lg text-white/80 transition hover:bg-white/10">
-            <Settings size={15} aria-hidden="true" />
-          </button>
-        )}
-        <NotificationBell />
-        <button type="button" onClick={onToggleTema} aria-label={temaClaro ? "Alternar para tema escuro" : "Alternar para tema claro"} className="grid h-9 w-9 place-items-center rounded-lg text-white/80 transition hover:bg-white/10">
-          {temaClaro ? <Sun size={15} /> : <Moon size={15} />}
-        </button>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 border-l border-white/15 pl-3">
-        <span className="grid h-8 w-8 place-items-center rounded-full bg-[#F38525] text-[11px] font-semibold text-[#012E46]">
-          {nomeOperador.slice(0, 2).toUpperCase()}
-        </span>
-        <div className="hidden leading-tight sm:block">
-          <p className="text-[9px] font-semibold uppercase text-white/60">Operador</p>
-          <p className="truncate text-[12px] font-semibold text-white">{nomeOperador}</p>
-        </div>
-        <span className="hidden shrink-0 text-[11px] font-semibold text-white/70 lg:inline">{dataHora}</span>
-        {typeof onAbrirFecharCaixa === "function" && (
-          <button
-            type="button"
-            onClick={onAbrirFecharCaixa}
-            title={aberto ? "Fechar caixa (F12)" : "Abrir caixa (F12)"}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-white px-3 text-[12px] font-semibold text-[#012E46] transition hover:bg-white/90"
-          >
-            {aberto ? "Fechar caixa" : "Abrir caixa"} <kbd className="rounded bg-[#012E46]/10 px-1 text-[10px] font-semibold">F12</kbd>
-          </button>
-        )}
-        {typeof onSair === "function" && (
-          <button type="button" onClick={onSair} aria-label="Sair e voltar ao login" title="Sair" className="grid h-9 w-9 place-items-center rounded-lg text-white/70 transition hover:bg-white/10">
-            <LogOut size={15} aria-hidden="true" />
-          </button>
+      <div className="relative shrink-0 border-l border-white/15 pl-2">
+        <button
+          ref={botaoMenuRef}
+          type="button"
+          data-testid="menu-operador"
+          onClick={() => setMenuAberto((v) => !v)}
+          aria-haspopup="menu"
+          aria-expanded={menuAberto}
+          aria-label={`Menu do operador ${nomeOperador}`}
+          className="flex h-10 items-center gap-2 rounded-lg px-1 transition hover:bg-white/10"
+        >
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#F38525] text-[11px] font-semibold text-[#012E46]">
+            {nomeOperador.slice(0, 2).toUpperCase()}
+          </span>
+          <span className="hidden max-w-[150px] truncate text-[12px] font-semibold text-white md:inline">{nomeOperador}</span>
+          <ChevronDown size={14} aria-hidden="true" className={`hidden text-white/60 transition sm:block ${menuAberto ? "rotate-180" : ""}`} />
+        </button>
+
+        {menuAberto && (
+          <div ref={menuRef} role="menu" className="absolute right-0 top-[calc(100%+8px)] z-[105] w-64 overflow-hidden rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text)] shadow-xl">
+            <div className="border-b border-[var(--pp-border)] px-3.5 py-3">
+              <p className="truncate text-[13px] font-semibold">{nomeOperador}</p>
+              <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">{nomeCaixa} · {situacao}</p>
+              {aberto && fundoTroco && <p data-testid="fundo-troco" className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Fundo de troco {fundoTroco}</p>}
+              {dataHora && <p className="text-[11px] font-semibold text-[var(--pp-text-muted)] lg:hidden">{dataHora}</p>}
+            </div>
+            <div className="p-1.5">
+              {typeof onVoltarPainelAdmin === "function" && <ItemMenu Icone={LayoutDashboard} onClick={escolher(onVoltarPainelAdmin)} className="sm:hidden">Painel admin</ItemMenu>}
+              {typeof onAbrirAjuda === "function" && <ItemMenu Icone={HelpCircle} onClick={escolher(onAbrirAjuda)} className="sm:hidden">Ajuda do PDV</ItemMenu>}
+              {typeof onAbrirConfiguracoes === "function" && <ItemMenu Icone={Settings} onClick={escolher(onAbrirConfiguracoes)} rotuloAria="Configurações do PDV">Configurações do PDV</ItemMenu>}
+              {typeof onSair === "function" && <ItemMenu Icone={LogOut} onClick={escolher(onSair)} rotuloAria="Sair e voltar ao login">Sair do sistema</ItemMenu>}
+            </div>
+          </div>
         )}
       </div>
+
+      {typeof onAbrirFecharCaixa === "function" && (
+        <button
+          type="button"
+          onClick={onAbrirFecharCaixa}
+          title={aberto ? "Fechar caixa (F12)" : "Abrir caixa (F12)"}
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-white px-3 text-[12px] font-semibold text-[#012E46] transition hover:bg-white/90"
+        >
+          <span>{aberto ? "Fechar" : "Abrir"}<span className="hidden sm:inline"> caixa</span></span>
+          <kbd className="hidden rounded bg-[#012E46]/10 px-1 text-[10px] font-semibold sm:inline">F12</kbd>
+        </button>
+      )}
     </header>
+  );
+}
+
+function ItemMenu({ Icone, onClick, rotuloAria, className = "", children }) {
+  return (
+    <button type="button" role="menuitem" onClick={onClick} aria-label={rotuloAria} className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] font-semibold text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)] ${className}`}>
+      <Icone size={16} aria-hidden="true" /> {children}
+    </button>
   );
 }
