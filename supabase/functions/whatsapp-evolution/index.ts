@@ -61,6 +61,8 @@ import { estaAberto, textoForaHorario, avisoRecente } from "./horario.js";
 import { validarNota, validarRemocaoNota, NOTAS_POR_CONVERSA_MAX } from "./nota.js";
 import { lerNota, textoPesquisa, textoAgradecimento, textoAgradecimentoComentario, efeitoDaNota, podeEnviarPesquisa, validarPesquisa, EXPIRA_HORAS } from "./pesquisa.js";
 import { textoApresentacao, classificarRespostaLead, efeitoDaResposta, textoInteresse, textoSemInteresse, textoDepois, textoDuvida } from "./captacao.js";
+import { criarAgente } from "./agente.js";
+import { promptDuvida, limparDuvida } from "./agenteVendas.js";
 
 const env = (k: string) => Deno.env.get(k) || "";
 const SUPABASE_URL = env("SUPABASE_URL");
@@ -386,6 +388,20 @@ async function webhookEvolution(req: Request, url: URL) {
   return await processarEvento(lojaId, instancia, cfg, ev);
 }
 
+// ── agente de vendas (migration 334) ─────────────────────────
+// Dúvida do possível cliente: a IA só usa o texto "sobre o produto" escrito no painel.
+async function responderDuvida(texto: string, sobreProduto: string) {
+  if (!ANTHROPIC_API_KEY) return null;
+  const r = await new Anthropic({ apiKey: ANTHROPIC_API_KEY }).beta.messages.create({
+    model: MODELO_IA, max_tokens: 4000, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+    output_config: { effort: "low" }, system: promptDuvida(sobreProduto),
+    messages: [{ role: "user", content: String(texto).slice(0, 600) }],
+  });
+  if (r.stop_reason !== "end_turn") return null;
+  return limparDuvida((r.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("\n"));
+}
+const agente = criarAgente({ db: admin, enviar, conversaDe, registrarMensagem, responderDuvida, pausaAte, roboPausado });
+
 // Opções da recuperação (migration 253): mensagem que chegou atrasada (servidor,
 // internet ou WhatsApp fora do ar), só registrar (não é a última do cliente) ou
 // mensagem já registrada que ficou sem resposta.
@@ -497,6 +513,7 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
       const { error: eCrm } = await admin.from("tab_whatsapp_crm_contato").upsert(
         { loja_id: lojaId, telefone: chaveCrm, nao_contatar: pedidoOptOut === "parar", atualizado_em: agora.toISOString() }, { onConflict: "loja_id,telefone" });
       if (!eCrm) {
+        if (pedidoOptOut === "parar") await agente.aoSair({ lojaId, telefone: chaveCrm, agora });
         await registrarMensagem({ loja_id: lojaId, conversa_id: conversa.id, direcao: "saida", origem: "sistema",
           texto: pedidoOptOut === "parar" ? "🚫 Cliente pediu para não receber mais contato (CRM: não contatar)" : "✓ Cliente voltou a aceitar contato (CRM)" });
         if (cfg.robo_ativo && !roboPausado(conversa, agora)) {
@@ -540,6 +557,31 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
   }
 
   if (!cfg.robo_ativo || roboPausado(conversa, agora)) return json({ ok: true, silencioso: true });
+
+  // AGENTE DE VENDAS (migration 334): conduz o possível cliente até marcar a apresentação.
+  // Ligado, ele assume a linha (no lugar da captação simples e do robô de cardápio), a qualquer hora.
+  const configAgente = telefoneDoPedido(ev.telefone) ? await agente.configDe(lojaId) : null;
+  if (configAgente) {
+    const chave = chaveTelefone(ev.telefone);
+    if (!chave) return json({ ok: true, silencioso: true });
+    let junto = texto;
+    if (!opts.recuperacao) {
+      // Mensagens seguidas ("Oi" + "quero conhecer"): espera um instante e responde uma vez.
+      await new Promise((r) => setTimeout(r, AGRUPAR_MS_FIXO || ritmoDe(cfg.ritmo).agruparMs));
+      const { data: maisNova } = await admin.from("tab_whatsapp_mensagem").select("id")
+        .eq("conversa_id", conversa.id).eq("direcao", "entrada").gt("id", nova.id).limit(1).maybeSingle();
+      if (maisNova) return json({ ok: true, agrupado: true });
+      const { data: ultimaSaida } = await admin.from("tab_whatsapp_mensagem").select("id")
+        .eq("conversa_id", conversa.id).eq("direcao", "saida").lt("id", nova.id).order("id", { ascending: false }).limit(1).maybeSingle();
+      const { data: antes } = await admin.from("tab_whatsapp_mensagem").select("texto")
+        .eq("conversa_id", conversa.id).eq("direcao", "entrada").lt("id", nova.id).gt("id", ultimaSaida?.id || 0)
+        .gte("criado_em", new Date(agora.getTime() - 5 * 60_000).toISOString()).order("id");
+      const partes = (antes || []).map((m: { texto: string }) => String(m.texto || "").replace(/^🎤 /, "")).filter((t: string) => t && !/^\[.*\]$/.test(t));
+      junto = [...partes, texto].join("\n");
+    }
+    const r = await agente.aoReceber({ cfg, config: configAgente, conversa, telefone: chave, nome: nomeDeTratamento({ conversa }), texto: junto, agora });
+    return json({ ok: true, agente: r.acao });
+  }
 
   // CAPTAÇÃO (migration 311): linha de divulgação do Pedido Prime. Quem escreve primeiro recebe a
   // apresentação e entra no funil do CRM; as respostas movem a etapa. Não usa o robô de cardápio.
@@ -1658,6 +1700,7 @@ Deno.serve(async (req) => {
       if (body?.evento === "lembretes_inatividade") return await lembretesInatividade();
       if (body?.evento === "pesquisas_satisfacao") return await pesquisasSatisfacao();
       if (body?.evento === "recuperar_mensagens") return await recuperarMensagens();
+      if (body?.evento === "agente_vendas") return json({ ok: true, ...(await agente.rotina()) });
       if (body?.evento === "itens_pedido") return await eventoItensPedido(body);
       return await eventoPedido(body);
     }

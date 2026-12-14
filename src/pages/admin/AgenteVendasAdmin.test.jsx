@@ -1,0 +1,62 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../../lib/supabase", () => ({ supabase: {} }));
+import AgenteVendasAdmin from "./AgenteVendasAdmin";
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+let root; let container;
+afterEach(() => { act(() => root?.unmount()); container?.remove(); root = null; });
+
+const apiFalsa = () => ({
+  painel: vi.fn().mockResolvedValue({ config: {}, whatsapp: null, leads: [], agenda: [] }),
+  configSalvar: vi.fn().mockResolvedValue(null),
+  leadAdicionar: vi.fn().mockResolvedValue(1),
+});
+async function montar(api) {
+  container = document.createElement("div"); document.body.appendChild(container); root = createRoot(container);
+  await act(async () => { root.render(<AgenteVendasAdmin lojaId={1} api={api} />); });
+}
+const botao = (txt) => [...container.querySelectorAll("button")].find((b) => b.textContent.trim().startsWith(txt));
+const clicar = (el) => act(async () => { el.click(); });
+const digitar = (rotulo, valor) => act(async () => {
+  const el = container.querySelector(`[aria-label="${rotulo}"]`);
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, valor);
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+});
+
+describe("tela do agente de vendas", () => {
+  it("avisa que o WhatsApp não está conectado e liga o agente", async () => {
+    const api = apiFalsa();
+    await montar(api);
+    expect(container.textContent).toContain("não está conectado");
+    await clicar(botao("Ligar agente"));
+    expect(api.configSalvar).toHaveBeenCalledWith(1, expect.objectContaining({ ativo: true }));
+  });
+
+  it("só adiciona possível cliente com o consentimento marcado", async () => {
+    const api = apiFalsa();
+    await montar(api);
+    await clicar(botao("Possíveis clientes"));
+    await digitar("WhatsApp com DDD", "18 99999-0000");
+    await digitar("Como autorizou o contato", "pediu na feira");
+    expect(botao("Adicionar").disabled).toBe(true);
+    await clicar(container.querySelector("input[type=checkbox]"));
+    await clicar(botao("Adicionar"));
+    expect(api.leadAdicionar).toHaveBeenCalledWith(1, expect.objectContaining({ telefone: "18 99999-0000" }));
+  });
+
+  it("o simulador conduz a conversa sem gravar nada", async () => {
+    const api = apiFalsa();
+    await montar(api);
+    await clicar(botao("Testar conversa"));
+    for (const t of ["oi", "sim"]) {
+      await digitar("Mensagem do cliente", t);
+      await clicar(botao("Enviar"));
+    }
+    expect(container.textContent).toContain("nome do seu restaurante");
+    expect(api.configSalvar).not.toHaveBeenCalled();
+  });
+});

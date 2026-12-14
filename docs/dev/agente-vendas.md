@@ -1,0 +1,46 @@
+# Agente de vendas pelo WhatsApp
+
+Branch `feat/crm-agente-captacao` (a partir de `origin/homologacao` 1853bd97). Estado em 14/12/2026: **só local**.
+Migration 334 não aplicada, função não publicada, nada enviado a ninguém.
+
+## O que faz
+apresentação → nome do restaurante → cidade → como controla hoje → 3 horários → marcado → lembrete na véspera e 1 h antes.
+Entende remarcar, cancelar, outro horário, pedir pessoa e PARAR. Retoma quem parou de responder (até 2 vezes, seg–sáb 9h–19h).
+Sem resposta para uma pergunta, ou sem horário que sirva, passa para a equipe e fica calado naquela conversa.
+
+## Decisão de desenho
+Fluxo por regras (não um agente de IA solto): o agente nunca inventa preço, função ou horário e funciona sem chave de IA.
+A IA (`ANTHROPIC_API_KEY`) só responde dúvidas, e só com o texto "Sobre o produto" escrito no painel.
+
+## Peças
+| Peça | Arquivo |
+|---|---|
+| Regras puras (as mesmas do simulador da tela) | `supabase/functions/whatsapp-evolution/agenteVendas.js` |
+| Banco + envio | `supabase/functions/whatsapp-evolution/agente.js` |
+| Entrada (webhook) e rotina (`evento: agente_vendas`) | `supabase/functions/whatsapp-evolution/index.ts` |
+| Tabelas, funil automático, RPCs de super admin, cron | `supabase/migrations/334_agente_vendas.sql` (**hml**) |
+| Tela WhatsApp → Agente de vendas | `src/pages/admin/AgenteVendasAdmin.jsx` |
+| Prévia sem banco | `e2e/agente-app/index.html` |
+
+Entram no agente: quem escreve primeiro, quem envia o formulário público com aceite (333) e quem a equipe cadastra
+declarando a autorização. **Sem lista fria** (decisão de 11/12 em `captacao-whatsapp-cnpj.md`). O formulário da landing
+(`tab_leads`) não tem aceite e por isso não entra sozinho.
+
+## Para ligar em HML (cada passo precisa de autorização)
+1. Juntar a branch em `homologacao` (outra sessão pode ter mexido na função: conferir antes).
+2. Rodar `334` no SQL Editor de HML (`zzixvyspwszewhxzusot`). Precisa de 310, 311, 331–333.
+3. Publicar a função `whatsapp-evolution` a partir da `homologacao`.
+4. Usar uma empresa e um chip **só de vendas**: com o agente ligado, o número não faz mais pedidos pelo robô.
+5. Conectar o WhatsApp dessa empresa, ligar o robô, preencher a Configuração e ligar o agente.
+6. Testar com o telefone autorizado, do 1º "oi" até o lembrete.
+
+## Limites conhecidos
+- Lembretes e retomadas dependem de `pg_cron`; a PROD não tem, e lá o WhatsApp também não está configurado.
+- O link da sala não é gerado: cole um fixo em "Onde será a apresentação" ou a equipe envia.
+- A agenda é própria; não sincroniza com Google Agenda.
+- A Evolution API não é oficial: volume alto de 1º contato pode banir o número (teto padrão: 20 por dia).
+
+## Verificação feita
+Suíte completa (7.193 testes), build, lint dos arquivos novos; migration 334 aplicada duas vezes e com cenário
+completo num PostgreSQL 18 descartável (com tabelas de apoio mínimas, não o esquema real); tela e simulador no navegador
+com dados de exemplo. **Não** testado: Supabase HML, envio real pelo WhatsApp, resposta da IA.

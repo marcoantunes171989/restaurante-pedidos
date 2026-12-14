@@ -346,6 +346,13 @@ describe("descoberta ESTÁTICA do inventário: nenhum escritor de negócio sem c
     if (trava.test(sqlCrm)) guardedTables.add(t);
   }
 
+  // Agente de vendas (migration 334): mesma regra, a trava de manutenção vem no próprio script.
+  const sqlAgente = readMigration("334_agente_vendas.sql");
+  for (const t of ["tab_agente_config", "tab_agente_lead", "tab_agente_agendamento"]) {
+    const trava = new RegExp(`create trigger aaa_maintenance_guard_${t}\\s+before insert or update or delete on public\\.${t}\\s+for each statement\\s+execute function public\\.app_maintenance_business_write_trigger\\(\\);`);
+    if (trava.test(sqlAgente)) guardedTables.add(t);
+  }
+
   const finals = new Map();
   for (const def of all) finals.set(`${def.name}/${def.nargs}`, def);
   // função dropada/substituída por nargs diferente continua listada se existir definição sem DROP
