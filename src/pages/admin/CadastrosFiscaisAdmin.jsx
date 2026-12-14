@@ -10,7 +10,7 @@ import FiscalLoteView from "../../components/admin/fiscal/cadastros/LoteView.jsx
 import FiscalHistoricoView from "../../components/admin/fiscal/cadastros/HistoricoView.jsx";
 import FiscalAjuda from "../../components/admin/fiscal/cadastros/AjudaFiscal.jsx";
 
-export default function FiscalAdmin({ supabase = null, ncm = [], icms = [], cfop = [], pis = [], cofins = [], ipi = [], cest = [], loteLog = [], api = null, produtos = [], categoriasDb = [], lojaInfo = null, onIr = null }) {
+export default function FiscalAdmin({ supabase = null, ncm = [], carregandoNcm = false, icms = [], cfop = [], pis = [], cofins = [], ipi = [], cest = [], loteLog = [], api = null, produtos = [], categoriasDb = [], lojaInfo = null, onIr = null }) {
   const [aba, setAba] = useState("ncm");
   const [ajuda, setAjuda] = useState(false);
   // Status real da SEFAZ (certificado, notas com problema) — nada de "consultar NCM/CFOP na SEFAZ": essa
@@ -29,7 +29,7 @@ export default function FiscalAdmin({ supabase = null, ncm = [], icms = [], cfop
   const produtosPorCampo = (campo, id) => produtos.filter((p) => String(p[campo] ?? "") === String(id)).length;
 
   const abas = [
-    { id: "ncm", label: "NCM", badge: ncm.length },
+    { id: "ncm", label: "NCM", badge: carregandoNcm ? null : ncm.length },
     { id: "icms", label: "Regras de ICMS", badge: icms.length },
     { id: "cfop", label: "CFOP", badge: cfop.length },
     { id: "pis", label: "PIS", badge: pis.length },
@@ -47,7 +47,7 @@ export default function FiscalAdmin({ supabase = null, ncm = [], icms = [], cfop
         titulo="Cadastros Fiscais"
         descricao="Cadastros fiscais modulares e reutilizáveis. Configure a tributação uma vez e vincule aos produtos por NCM (Produto → NCM → Regra de ICMS)."
         indicadores={[
-          { valor: ncm.length, rotulo: ncm.length === 1 ? "NCM" : "NCMs" },
+          { valor: carregandoNcm ? "—" : ncm.length, rotulo: ncm.length === 1 ? "NCM" : "NCMs" },
           { valor: icms.length, rotulo: "regras de ICMS" },
           { valor: produtos.filter((p) => p.ncmId).length, rotulo: "produtos vinculados", tom: "ok" },
         ]}
@@ -64,7 +64,7 @@ export default function FiscalAdmin({ supabase = null, ncm = [], icms = [], cfop
         ))}
       </div>
 
-      {aba === "ncm"    && <FiscalNcmLista ncm={ncm} icms={icms} api={api} produtos={produtos} produtosPorNcm={produtosPorNcm} />}
+      {aba === "ncm"    && <FiscalNcmLista ncm={ncm} carregando={carregandoNcm} icms={icms} api={api} produtos={produtos} produtosPorNcm={produtosPorNcm} />}
       {aba === "icms"   && <FiscalIcmsLista icms={icms} api={api} ncmsPorIcms={ncmsPorIcms} produtosPorIcms={produtosPorIcms} />}
       {aba === "cfop"   && <FiscalCfopLista cfop={cfop} api={api} usoDe={(id) => produtosPorCampo("cfopId", id)} />}
       {aba === "pis"    && <FiscalTribLista tipo="PIS" itens={pis} api={{ add: api.addPis, editar: api.editarPis, remover: api.removerPis }} usoDe={(id) => produtosPorCampo("pisId", id)} />}

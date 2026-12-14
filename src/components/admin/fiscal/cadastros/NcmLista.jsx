@@ -11,7 +11,7 @@ import { VinculosNcmModal, NcmModal } from "./NcmModais.jsx";
 import ImportarNcmModal from "./ImportarNcmModal.jsx";
 
 // ── Lista de NCM ─────────────────────────────────────────────
-export default function FiscalNcmLista({ ncm, icms, api, produtos = [], produtosPorNcm }) {
+export default function FiscalNcmLista({ ncm, carregando = false, icms, api, produtos = [], produtosPorNcm }) {
   const [editando, setEditando] = useState(null);
   const [criando, setCriando]   = useState(false);
   const [excluir, setExcluir]   = useState(null);
@@ -66,17 +66,19 @@ export default function FiscalNcmLista({ ncm, icms, api, produtos = [], produtos
         <div><h3 className="text-base font-semibold tracking-tight text-[#012E46]">Cadastro de NCM</h3>
           <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">Cadastre manualmente ou importe a Tabela TIPI (XLSX). Cada NCM guarda descrição, tipo, CEST e regra de ICMS.</p></div>
         <div className="flex flex-wrap gap-2">
-          <button onClick={() => setImportar(true)} className={FISCAL_BTN_LEVE}>Importar TIPI (XLSX)</button>
-          <button onClick={() => setCriando(true)} className={FISCAL_BTN}><Plus size={16} aria-hidden="true" /> Cadastrar NCM</button>
+          <button onClick={() => setImportar(true)} disabled={carregando} className={FISCAL_BTN_LEVE}>Importar TIPI (XLSX)</button>
+          <button onClick={() => setCriando(true)} disabled={carregando} className={FISCAL_BTN}><Plus size={16} aria-hidden="true" /> Cadastrar NCM</button>
         </div>
       </div>
       <FiltroSituacaoBusca f={f} placeholder="Buscar NCM por código ou descrição..." />
       <BulkBar n={sel.size} onAtivar={() => emLote("ativar")} onInativar={() => emLote("inativar")} onExcluir={() => emLote("excluir")} onLimpar={() => setSel(new Set())} />
 
-      {f.filtrados.length === 0 ? (
+      {carregando ? (
+        <p className="py-8 text-center text-[13px] text-[var(--pp-text-muted)]" role="status">Carregando NCMs…</p>
+      ) : f.filtrados.length === 0 ? (
         <EmptyState titulo={ncm.length === 0 ? "Nenhum NCM cadastrado" : "Nenhum NCM encontrado"}
           dica={ncm.length === 0 ? "Cadastre o primeiro NCM e vincule uma regra de ICMS. Requer a migration 081 aplicada no Supabase." : "Ajuste a busca ou o filtro de situação."}
-          acao={ncm.length === 0 ? <button onClick={() => setCriando(true)} className={FISCAL_BTN}>+ Cadastrar NCM</button> : null} />
+          acao={ncm.length === 0 ? <button onClick={() => setCriando(true)} disabled={carregando} className={FISCAL_BTN}>+ Cadastrar NCM</button> : null} />
       ) : (<>
         <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
           <label className="flex items-center gap-2 text-[12px] font-semibold text-[var(--pp-text-muted)]">

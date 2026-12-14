@@ -750,7 +750,8 @@ function ncmParaDb(p) {
 // TIPI nunca via NCM de comida preparada, capítulo 21, no seletor).
 export async function fetchFiscalNcm(lojaId = null, limite = 20000) {
   const { data, error } = await lerAte(() => {
-    const q = supabase.from('tab_fiscal_ncm').select('*').order('codigo', { ascending: true })
+    // `id` desempata: há muitos códigos repetidos (EX TIPI) e, ordenando só por código, a paginação perdia linhas.
+    const q = supabase.from('tab_fiscal_ncm').select('*').order('codigo', { ascending: true }).order('id', { ascending: true })
     return lojaId != null ? q.eq('loja_id', lojaId) : q
   }, limite)
   if (error || !data) return []
@@ -794,8 +795,8 @@ export async function excluirFiscalNcm(id) {
   const { error } = await supabase.from('tab_fiscal_ncm').delete().eq('id', id)
   if (error) throw error
 }
-export function escutarFiscalNcm(onMudanca) {
-  const reload = async () => { try { onMudanca(await fetchFiscalNcm()) } catch { /* migration 081 pendente */ } }
+export function escutarFiscalNcm(onMudanca, lojaId = null) {
+  const reload = async () => { try { onMudanca(await fetchFiscalNcm(lojaId)) } catch { /* migration 081 pendente */ } }
   const canal = supabase.channel('ch_fiscal_ncm_' + Math.random().toString(36).slice(2))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_fiscal_ncm' }, emLote(reload))
     .subscribe(aoAssinar(reload))
