@@ -83,7 +83,7 @@ export default function LoginEmpresaStep({ onIdentificada, onQrClick }) {
       <ProgressoEtapas etapa={1} />
       <CabecalhoEtapa
         eyebrow="Área administrativa"
-        titulo={<>Qual é a sua <span className="text-[#F38525]">empresa</span>?</>}
+        titulo="Qual é a sua empresa?"
         apoio="Informe o documento cadastrado no Pedido Prime para localizarmos o seu ambiente."
       />
 

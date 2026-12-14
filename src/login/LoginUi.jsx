@@ -1,15 +1,10 @@
 import { ArrowRight, AlertCircle, Check, Loader2, QrCode } from "lucide-react";
 
 // ════════════════════════════════════════════════════════════
-//  Peças visuais da tela de login (Layout A · Premium Clara), com a
-//  identidade do projeto: petróleo #012E46 (ação/títulos), laranja #F38525
-//  (destaque) e Inter. Só aparência — nenhuma regra de login mora aqui.
+//  Peças visuais da tela de login, visual limpo: petróleo #012E46
+//  (ação/títulos/links), cinzas neutros e Inter. O laranja #F38525 fica só
+//  na marca (ver LoginBrandPanel). Só aparência — nenhuma regra de login aqui.
 // ════════════════════════════════════════════════════════════
-
-// Laranja dos textos pequenos (eyebrow, "Trocar", "Esqueci…"): o MESMO
-// laranja oficial #F38525 — padrão único de laranja no sistema (decisão de
-// 07/12/2026; não usar tons escurecidos/cobre).
-export const LARANJA_TEXTO = "#F38525";
 
 /** Barra de 2 etapas: "Etapa 1 de 2 · Empresa" ↔ "Empresa ✓ … Etapa 2 de 2 · Acesso". */
 export function ProgressoEtapas({ etapa = 1 }) {
@@ -29,8 +24,8 @@ export function ProgressoEtapas({ etapa = 1 }) {
         )}
       </div>
       <div className="grid grid-cols-2 gap-2" aria-hidden="true">
-        <span className={`h-1 rounded-full ${etapa === 1 ? "bg-[#F38525]" : "bg-[#012E46]"}`} />
-        <span className={`h-1 rounded-full ${etapa === 1 ? "bg-[#E8EBF0]" : "bg-[#F38525]"}`} />
+        <span className="h-1 rounded-full bg-[#012E46]" />
+        <span className={`h-1 rounded-full ${etapa === 1 ? "bg-[#E8EBF0]" : "bg-[#012E46]"}`} />
       </div>
     </div>
   );
@@ -40,8 +35,8 @@ export function ProgressoEtapas({ etapa = 1 }) {
 export function CabecalhoEtapa({ eyebrow, titulo, apoio }) {
   return (
     <div className="mb-6 hidden md:block">
-      <p className="text-[11.5px] font-bold uppercase tracking-[0.22em]" style={{ color: LARANJA_TEXTO }}>{eyebrow}</p>
-      <h1 className="mt-2.5 text-[clamp(1.7rem,1.2rem+1vw,2rem)] font-extrabold leading-[1.12] tracking-[-0.03em] text-[#012E46]">{titulo}</h1>
+      <p className="text-[13px] font-medium text-[#6B7A8B]">{eyebrow}</p>
+      <h1 className="mt-1.5 text-[clamp(1.6rem,1.2rem+0.8vw,1.85rem)] font-bold leading-[1.12] tracking-[-0.03em] text-[#012E46]">{titulo}</h1>
       {apoio && <p className="mt-3 text-[14.5px] leading-6 text-[#5B6B7C]">{apoio}</p>}
     </div>
   );
@@ -94,7 +89,7 @@ export function BotaoPrincipal({ carregando = false, textoCarregando = "Aguarde�
       type="submit"
       disabled={disabled || carregando}
       aria-busy={carregando ? "true" : "false"}
-      className={`group flex h-[52px] w-full items-center justify-center gap-2 rounded-[14px] px-5 text-[15px] font-semibold transition duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46] disabled:cursor-not-allowed ${apagado ? "" : "shadow-[0_10px_24px_-10px_rgba(1,46,70,0.6)] hover:brightness-125 hover:shadow-[0_14px_28px_-10px_rgba(1,46,70,0.65)] active:scale-[0.99]"}`}
+      className={`group flex h-[52px] w-full items-center justify-center gap-2 rounded-[14px] px-5 text-[15px] font-semibold transition duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46] disabled:cursor-not-allowed ${apagado ? "" : "hover:brightness-125 active:scale-[0.99]"}`}
       // Cor inline: dentro de .tema-claro-area o projeto força text-white para
       // grafite (ver src/index.css), então a cor do texto vai aqui.
       style={{ backgroundColor: apagado ? "#E3E7EC" : "#012E46", color: apagado ? "#6B7A8B" : "#FFFFFF" }}

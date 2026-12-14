@@ -83,9 +83,7 @@ export default function LoginPage({ loginForm, setLoginForm, login, message, dbR
   const etapa = (empresa || pularEtapaDeEmpresa) ? 2 : 1;
   const sistemaOk = !!dbReady && !!statusSistema && !statusSistema.emManutencao;
   const eyebrowCelular = etapa === 1 ? "Área administrativa" : saudacaoDoHorario();
-  const tituloCelular = etapa === 1
-    ? <>Qual é a sua <span className="text-[#F38525]">empresa</span>?</>
-    : <>Bem-vindo de volta ao <span className="text-[#F38525]">Prime</span></>;
+  const tituloCelular = etapa === 1 ? "Qual é a sua empresa?" : "Bem-vindo de volta";
 
   async function voltarAoSite() {
     // Limpa sessão local + JWT para "/" não auto-restaurar a tela anterior.
@@ -108,15 +106,14 @@ export default function LoginPage({ loginForm, setLoginForm, login, message, dbR
     <div data-theme="light">
       <div
         className="pp-login-shell tema-claro-area relative flex h-dvh w-full flex-col overflow-hidden text-[#012E46] lg:flex-row"
-        style={{ fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif", backgroundColor: "#F4F6F8", boxSizing: "border-box", margin: 0 }}
+        style={{ fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif", backgroundColor: "#FFFFFF", boxSizing: "border-box", margin: 0 }}
       >
         <LoginBrandPanel eyebrowCelular={eyebrowCelular} tituloCelular={tituloCelular} sistemaOk={sistemaOk} />
 
-        {/* Formulário. No celular é um painel branco com cantos de 28px que sobe
-            por cima do cabeçalho; do tablet em diante, fundo claro com o card
-            centralizado. Só esta coluna rola (a página fica travada). */}
+        {/* Formulário: branco, sem cartão flutuante, centralizado.
+            Só esta coluna rola (a página fica travada). */}
         <main
-          className="pp-login-main relative z-10 -mt-7 flex min-h-0 w-full flex-1 flex-col overflow-y-auto overscroll-contain rounded-t-[28px] bg-white md:mt-0 md:rounded-none md:bg-[#F4F6F8]"
+          className="pp-login-main relative flex min-h-0 w-full flex-1 flex-col overflow-y-auto overscroll-contain bg-white"
           style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 1rem)" }}
         >
           <p className="absolute right-8 top-6 z-10 hidden gap-1.5 text-[13.5px] text-[#5B6B7C] lg:flex">
@@ -127,7 +124,7 @@ export default function LoginPage({ loginForm, setLoginForm, login, message, dbR
           <div className="flex w-full flex-1 flex-col items-center px-6 pt-6 md:px-8 md:pt-8 lg:pt-10">
             <div aria-hidden="true" className="hidden flex-1 md:block" />
             <AvisoManutencaoLogin status={statusSistema} />
-            <div className="pp-login-card flex w-full max-w-[448px] flex-1 flex-col md:flex-none md:rounded-[24px] md:border md:border-[#E8EBF0] md:bg-white md:p-10 md:shadow-[0_1px_2px_rgba(1,46,70,0.04),0_24px_48px_-16px_rgba(1,46,70,0.14)]">
+            <div className="pp-login-card flex w-full max-w-[448px] flex-1 flex-col md:flex-none md:p-10">
               {/* key = etapa → transição suave (pp-anim-up) ao trocar de etapa. */}
               <div key={etapa} className="pp-anim-up flex flex-1 flex-col">
                 {etapa === 2

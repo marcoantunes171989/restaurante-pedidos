@@ -5,7 +5,6 @@ import LoginAlert from "./LoginAlert";
 import { FORM, VALIDACAO, saudacaoDoHorario, documentoMascaradoCurto } from "./content";
 import {
   ProgressoEtapas, CabecalhoEtapa, CampoLogin, BotaoPrincipal, BotaoQr,
-  LARANJA_TEXTO,
 } from "./LoginUi";
 import { lerLoginLembrado, salvarLoginLembrado, limparLoginLembrado } from "../lib/lembrarLogin";
 import { biometriaDisponivel, lerCredencialBiometrica, confirmarBiometria } from "../lib/biometriaLogin";
@@ -98,14 +97,13 @@ export default function LoginForm({ loginForm, setLoginForm, login, message, dbR
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-1.5 text-[14.5px] font-semibold text-[#012E46]">
               <span className="truncate" title={empresa.nome}>{empresa.nome}</span>
-              <BadgeCheck className="h-4 w-4 shrink-0 text-[#2F9E52]" aria-label="Empresa verificada" />
+              <BadgeCheck className="h-4 w-4 shrink-0 text-[#8A97A6]" aria-label="Empresa verificada" />
             </p>
             {docCurto && <p className="mt-0.5 truncate text-[12.5px] tabular-nums text-[#6B7A8B]">{docCurto}</p>}
           </div>
           {onTrocarEmpresa && (
             <button type="button" onClick={onTrocarEmpresa}
-              className="shrink-0 rounded-lg px-2 py-1.5 text-[13px] font-semibold transition hover:bg-[#F7F8FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#012E46]"
-              style={{ color: LARANJA_TEXTO }}>
+              className="shrink-0 rounded-lg px-2 py-1.5 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F7F8FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#012E46]">
               Trocar
             </button>
           )}
@@ -114,7 +112,7 @@ export default function LoginForm({ loginForm, setLoginForm, login, message, dbR
 
       <CabecalhoEtapa
         eyebrow={saudacaoDoHorario()}
-        titulo={<>Bem-vindo de volta ao <span className="text-[#F38525]">Prime</span></>}
+        titulo="Bem-vindo de volta"
         apoio="Entre com seu usuário e senha para acessar o ambiente de gestão."
       />
 
@@ -160,8 +158,7 @@ export default function LoginForm({ loginForm, setLoginForm, login, message, dbR
             error={erroSenha}
             topRight={
               <button type="button" onClick={() => setAvisoSenha((v) => !v)} aria-expanded={avisoSenha} aria-controls="login-aviso-senha"
-                className="rounded text-[12.5px] font-semibold transition hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]"
-                style={{ color: LARANJA_TEXTO }}>
+                className="rounded text-[12.5px] font-medium text-[#012E46] transition hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]">
                 {FORM.esqueciSenha}
               </button>
             }

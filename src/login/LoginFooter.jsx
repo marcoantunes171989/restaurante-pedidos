@@ -11,7 +11,7 @@ export default function LoginFooter({ onVoltar }) {
   return (
     <div className="flex flex-col items-center gap-2.5 text-center">
       <p className="flex items-center justify-center gap-1.5 text-[12.5px] text-[#6B7A8B]">
-        <ShieldCheck className="h-4 w-4 shrink-0 text-[#2F9E52]" aria-hidden="true" />
+        <ShieldCheck className="h-4 w-4 shrink-0 text-[#8A97A6]" aria-hidden="true" />
         <span className="hidden sm:inline">{FORM.seguranca}</span>
         <span className="sm:hidden">{FORM.segurancaCurta}</span>
       </p>

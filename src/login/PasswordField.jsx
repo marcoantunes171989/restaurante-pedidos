@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowBigUp, Eye, EyeOff, Lock } from "lucide-react";
-import { CampoLogin, LARANJA_TEXTO } from "./LoginUi";
+import { CampoLogin } from "./LoginUi";
 
 // ════════════════════════════════════════════════════════════
 //  Campo de senha (Layout A · Premium Clara): cadeado à esquerda e botão
@@ -46,7 +46,7 @@ export default function PasswordField({ id, label, value, onChange, onBlur, erro
       )}
     />
     {capsLigado && (
-      <p role="status" className="mt-2 flex items-center gap-1.5 text-[12.5px] font-medium" style={{ color: LARANJA_TEXTO }}>
+      <p role="status" className="mt-2 flex items-center gap-1.5 text-[12.5px] font-medium text-[#5B6B7C]">
         <ArrowBigUp className="h-4 w-4 shrink-0" aria-hidden="true" /> Caps Lock está ativado
       </p>
     )}
