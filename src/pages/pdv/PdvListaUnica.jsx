@@ -1,8 +1,9 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from "react";
-import { Plus, Search, X, Scale } from "lucide-react";
+import { Plus, Printer, Search, X, Scale } from "lucide-react";
 import { pedidoCombinaBusca } from "../../lib/numeroPedido";
 import { ehBuscaPorNumero, pedidoCombinaBuscaCompleta } from "../../lib/buscaPedido";
 import { mascaraTelefone } from "../../lib/masks";
+import { parciaisDaConta } from "../../lib/contaParcial";
 import { categoriaDaConta, combinaBusca, contaCombinaNumero, formatCurrency, tempoAbertoISO, textoBuscaConta } from "./pdvHelpers";
 
 /**
@@ -49,6 +50,8 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
   deliveryIdsSel = [],
   onToggleDeliveryMulti,
   onSelecionarDelivery,
+  parciais = [],
+  onPreConta,
 }, ref) {
   const [filtro, setFiltro] = useState("todos");
   const buscaInputRef = useRef(null);
@@ -170,14 +173,15 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
                     c.garcom ? `Garçom ${c.garcom}` : null,
                     tempoAbertoISO(c.aberturaISO, agora),
                   ].filter(Boolean).join(" · ");
+              const pago = parciaisDaConta(parciais, c.pedidosIds).reduce((s, p) => s + (Number(p.valor) || 0), 0);
               return (
-                <li key={c.key}>
+                <li key={c.key} className="flex items-stretch gap-1.5">
                   <button
                     type="button"
                     title={`${titulo} · ${c.solicitada ? "Pediu a conta" : "Em consumo"}`}
                                         onClick={() => aoClicarConta(c, categoria)}
                     data-testid="lista-unica-card"
-                    className={`flex w-full flex-col gap-0.5 rounded-lg border px-3 py-2 text-left transition ${
+                    className={`flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg border px-3 py-2 text-left transition ${
                       selecionada ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)]" : "border-[var(--pp-border)] bg-[var(--pp-surface)] hover:border-[var(--pp-primary)]/40"
                     }`}
                   >
@@ -191,7 +195,22 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
                         <span className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[#012E46]" style={{ background: "#FBEFC4" }}>Pediu a conta</span>
                       )}
                     </div>
+                    {pago > 0 && (
+                      <span data-testid="lista-unica-parcial" className="block text-[10px] font-semibold text-[#1F7A3D]">Pago {formatCurrency(pago)} · parte em aberto</span>
+                    )}
                   </button>
+                  {typeof onPreConta === "function" && !emMultiDelivery && (
+                    <button
+                      type="button"
+                      onClick={() => onPreConta(c)}
+                      aria-label={`Imprimir pré-conta · ${titulo}`}
+                      title="Imprimir pré-conta"
+                      data-testid="lista-unica-preconta"
+                      className="grid w-11 shrink-0 place-items-center rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] text-[#012E46] hover:border-[#012E46]"
+                    >
+                      <Printer size={17} aria-hidden="true" />
+                    </button>
+                  )}
                 </li>
               );
             })}

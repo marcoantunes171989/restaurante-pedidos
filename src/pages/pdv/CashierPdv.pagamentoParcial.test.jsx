@@ -1,0 +1,101 @@
+// @vitest-environment jsdom
+// Pagamento parcial (migration 322): parte da mesa paga e vai embora, o resto continua consumindo.
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+window.matchMedia = window.matchMedia || ((q) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+globalThis.ResizeObserver = globalThis.ResizeObserver || class { observe() {} unobserve() {} disconnect() {} };
+globalThis.IntersectionObserver = globalThis.IntersectionObserver || class { observe() {} unobserve() {} disconnect() {} };
+vi.setConfig({ testTimeout: 60000 });
+
+let root, el;
+afterEach(() => { if (root) act(() => root.unmount()); el?.remove(); root = el = null; });
+
+const AGORA = new Date().toISOString();
+const ORDERS = [{ id: "P1", lojaId: 9, table: "Mesa 01", command: "C-P1", status: "delivered", paymentStatus: "open", createdAtISO: AGORA, updatedAtISO: AGORA, items: [
+  { productId: 1, name: "Porção de fritas", price: 30, quantity: 1 },
+  { productId: 2, name: "Cerveja", price: 10, quantity: 4 },
+] }];
+const FORMAS = [{ id: 1, nome: "Dinheiro", tipo: "dinheiro", active: true }, { id: 2, nome: "PIX", tipo: "pix", active: true }];
+
+/** Banco de mentira: só as funções do pagamento parcial. */
+function banco() {
+  const gravados = [];
+  const chamadas = [];
+  return {
+    gravados,
+    chamadas,
+    rpc: async (nome, a) => {
+      chamadas.push([nome, a]);
+      if (nome === "app_conta_parciais") return { data: [...gravados], error: null };
+      if (nome === "app_conta_receber_parcial") {
+        const p = { id: gravados.length + 1, pedidoIds: a.p_pedido_ids, forma: a.p_forma, valor: a.p_valor, itens: a.p_itens, pagador: a.p_pagador, criadoEm: AGORA };
+        gravados.push(p);
+        return { data: p, error: null };
+      }
+      return { data: null, error: { code: "PGRST202", message: "could not find the function" } };
+    },
+  };
+}
+
+const espera = () => act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+const q = (id) => el.querySelector(`[data-testid="${id}"]`);
+const clicar = async (alvo) => { await act(async () => { alvo.click(); }); await espera(); };
+const botao = (rotulo) => el.querySelector(`[aria-label="${rotulo}"]`);
+const porTexto = (raiz, txt) => [...raiz.querySelectorAll("button")].find((b) => b.textContent.trim() === txt);
+
+async function montar(supabase, extra = {}) {
+  const { default: CashierPdv } = await import("./CashierPdv.jsx");
+  el = document.createElement("div"); document.body.appendChild(el);
+  root = createRoot(el);
+  await act(async () => root.render(<CashierPdv orders={ORDERS} formasPagamento={FORMAS} lojaInfo={{ id: 9, nome: "Burger Station" }}
+    currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={{ id: 1 }} supabase={supabase} {...extra} />));
+  await espera();
+}
+const abrirMesa = () => clicar([...el.querySelectorAll('[data-testid="lista-unica-card"]')][0]);
+
+describe("PDV: pagamento parcial com a mesa aberta", () => {
+  it("paga meia porção e 2 cervejas, mostra o que ficou em aberto e mantém a mesa", async () => {
+    const db = banco();
+    await montar(db);
+    await abrirMesa();
+    await clicar(q("btn-pagamento-parcial"));
+    await clicar(botao("Meia Porção de fritas"));
+    await clicar(botao("Somar Cerveja"));
+    await clicar(botao("Somar Cerveja"));
+    // 15 + 20 = 35, mais 10% de serviço
+    expect(q("parcial-valor").value).toBe("38,50");
+    await clicar(porTexto(q("modal-pagamento-parcial"), "PIX"));
+    await clicar(q("parcial-confirmar"));
+
+    const [, args] = db.chamadas.find(([n]) => n === "app_conta_receber_parcial");
+    expect(args).toMatchObject({ p_pedido_ids: ["P1"], p_forma: "PIX", p_valor: 38.5, p_caixa_id: 1 });
+    expect(args.p_itens.map((i) => [i.nome, i.qtd])).toEqual([["Porção de fritas", 0.5], ["Cerveja", 2]]);
+
+    const cupom = q("pre-conta-iframe").getAttribute("srcdoc");
+    expect(cupom).toContain("JÁ PAGO");
+    expect(cupom).toContain("½x Porção de fritas");
+    expect(cupom).toContain("2x Cerveja");
+    expect(cupom).toContain("VALOR EM ABERTO");
+    expect(cupom).toContain("38,50");
+    await clicar(q("pre-conta-fechar"));
+
+    expect(q("resumo-pago-aberto").textContent).toContain("38,50");
+    expect(q("lista-unica-parcial").textContent).toContain("38,50");
+  });
+
+  it("botão da lista abre a pré-conta direto", async () => {
+    await montar(banco());
+    await clicar(q("lista-unica-preconta"));
+    expect(q("pre-conta-iframe").getAttribute("srcdoc")).toContain("Porção de fritas");
+  });
+
+  it("banco sem a migration 322: não oferece pagamento parcial", async () => {
+    await montar({ rpc: async () => ({ data: null, error: { code: "PGRST202", message: "could not find the function" } }) });
+    await abrirMesa();
+    expect(q("btn-pagamento-parcial")).toBeNull();
+    expect(q("btn-pre-conta-resumo")).not.toBeNull();
+  });
+});

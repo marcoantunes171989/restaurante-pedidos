@@ -1,3 +1,4 @@
+import { Printer } from "lucide-react";
 import { formatCurrency } from "./pdvHelpers";
 import CampoDocumentoFiscal from "../../components/CampoDocumentoFiscal";
 
@@ -36,6 +37,9 @@ export default function PdvVendaResumo({
   cpfNota = "",
   onCpfChange,
   emiteNota = false,
+  pago = 0,
+  onPreConta,
+  onPagamentoParcial,
   className = "",
 }) {
   const descontoTotal = descontoManual + descontoCupom;
@@ -80,6 +84,15 @@ export default function PdvVendaResumo({
             <span className="text-2xl font-semibold leading-none tabular-nums text-[#012E46]">{formatCurrency(total)}</span>
           </div>
         </div>
+        {pago > 0 && (
+          <div data-testid="resumo-pago-aberto">
+            <LinhaResumo label="Já pago" valor={formatCurrency(pago)} />
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-[#012E46]">Em aberto</span>
+              <span className="text-lg font-semibold tabular-nums text-[#012E46]">{formatCurrency(Math.max(0, restante || 0))}</span>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="mt-2.5 grid grid-cols-3 gap-1.5">
@@ -99,6 +112,21 @@ export default function PdvVendaResumo({
             labelClassName="mb-0.5 block text-[10px] font-semibold text-[var(--pp-text-muted)]"
             className="h-9 w-full rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 text-[12px] font-semibold tabular-nums text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)] focus:bg-[var(--pp-surface)]"
           />
+        </div>
+      )}
+
+      {(typeof onPreConta === "function" || typeof onPagamentoParcial === "function") && (
+        <div className="mt-2.5 flex gap-1.5">
+          {typeof onPreConta === "function" && (
+            <button type="button" onClick={onPreConta} data-testid="btn-pre-conta-resumo" className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#012E46] text-[12px] font-semibold text-[#012E46]">
+              <Printer size={14} aria-hidden="true" /> Pré-conta
+            </button>
+          )}
+          {typeof onPagamentoParcial === "function" && (
+            <button type="button" onClick={onPagamentoParcial} data-testid="btn-pagamento-parcial" className="flex h-10 flex-1 items-center justify-center rounded-xl border border-[#012E46] px-1 text-center text-[12px] font-semibold leading-tight text-[#012E46]">
+              Pagar parte
+            </button>
+          )}
         </div>
       )}
 

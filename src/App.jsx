@@ -2937,7 +2937,7 @@ export default function RestaurantePedidoApp() {
       let tituloConvenioId = null; // título de Convênio criado (260) — p/ vincular a nota individual, se a venda emitir uma
       if (fechamento) {
         try {
-          const r = await fecharContaNoServidor(supabase, { ...fechamento, parcelas: info.detalhes, manterStatus, caixaId: caixaAberto?.id ?? null });
+          const r = await fecharContaNoServidor(supabase, { ...fechamento, parcelas: fechamento.parcelasNovas ?? info.detalhes, manterStatus, caixaId: caixaAberto?.id ?? null });
           noServidor = !r.ausente;
           totalDoServidor = r.data?.total ?? null;
           pontosNoServidor = r.data?.pontos?.noServidor === true;

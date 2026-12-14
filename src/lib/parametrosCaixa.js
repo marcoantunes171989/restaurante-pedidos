@@ -173,6 +173,9 @@ const RECUSAS = [
   ["parcela_invalida", () => "Há um recebimento sem forma ou com valor zero."],
   ["pagamento_sem_parcelas", () => "Registre o recebimento antes de fechar a conta."],
   ["parametro_invalido", (d) => `Valor não aceito${d ? ` em ${d}` : ""}.`],
+  // Pagamento parcial (migration 322).
+  ["conta_com_pagamento_parcial", () => "Esta conta tem pagamento parcial: finalize ou estorne pelo PDV do caixa."],
+  ["parciais_desatualizadas", () => "Os pagamentos parciais desta conta mudaram em outro caixa. Confira os valores e tente de novo."],
   ["forbidden", () => "Seu usuário não tem permissão para esta ação."],
 ];
 
@@ -220,6 +223,13 @@ export async function fecharContaNoServidor(supabase, f) {
     p_manter_status: !!f.manterStatus,
     p_caixa_id: f.caixaId ?? null,
   };
+  // Conta com pagamento parcial (migration 322): vão só as parcelas novas — o banco junta os parciais que ele
+  // próprio guardou e compensa o que eles já lançaram no caixa.
+  if (f.parciais?.length) {
+    const r = await supabase.rpc("app_conta_fechar_com_parciais", { ...argumentos, p_parciais: f.parciais });
+    if (r.error) throw r.error;
+    return { ausente: false, data: r.data };
+  }
   let { data, error } = await supabase.rpc("app_fechar_conta", { ...argumentos, p_pontos_no_servidor: true });
   if (funcaoAusente(error)) ({ data, error } = await supabase.rpc("app_fechar_conta", argumentos));
   if (error) { if (funcaoAusente(error)) return { ausente: true }; throw error; }

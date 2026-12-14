@@ -14,6 +14,8 @@ import PdvPesagemComanda from "./PdvPesagemComanda";
 import PdvVendaResumo from "./PdvVendaResumo";
 import PdvReceberPagamento from "./PdvReceberPagamento";
 import PdvPreContaModal from "./PdvPreContaModal";
+import PdvPagamentoParcial from "./PdvPagamentoParcial";
+import { demonstrativoDaConta, estornarParcial, parciaisDaConta, receberParcial, useContaParciais } from "../../lib/contaParcial";
 import PdvPaletaFuncoes from "./PdvPaletaFuncoes";
 import { catalogoFuncoes, teclaAbrePaleta, lerAtalhoFuncoes, salvarAtalhoFuncoes } from "./pdvFuncoes";
 import { ehAdministrador, TELAS_EXTERNAS_FISCAIS } from "../../lib/telasExternasFiscais";
@@ -638,7 +640,8 @@ export default function CashierPdv({
       } else if (autorizacaoPendente.tipo === "excluirItem") {
         await confirmarExclusaoItem(r.usuario);
       } else if (autorizacaoPendente.tipo === "estornoPagamento") {
-        removerPagamentoParcial(autorizacaoPendente.pagamentoId, r.usuario);
+        const re = await removerPagamentoParcial(autorizacaoPendente.pagamentoId, r.usuario, pin);
+        if (!re.ok) { setAutorizacaoErro(re.erro); return; }
       } else if (autorizacaoPendente.tipo === "sangria") {
         await confirmarSangria(autorizacaoPendente.valor, autorizacaoPendente.motivo, autorizacaoPendente.observacao, r.usuario);
       } else if (autorizacaoPendente.tipo === "fecharCaixa") {
@@ -684,7 +687,16 @@ export default function CashierPdv({
       : null);
 
   // Pagamento dividido: cada OK vira uma parcela; o painel cobra só o restante.
-  const pagamentosSel = (contaSel && pagamentosPorConta[contaSel.key]) || [];
+  // Pagamentos parciais gravados no banco (migration 322): valem em qualquer aparelho e entram junto
+  // com as parcelas lançadas agora nesta tela.
+  const { disponivel: parcialDisponivel, parciais, recarregar: recarregarParciais } = useContaParciais(supabase, lojaInfo?.id ?? null, orders);
+  const parciaisSel = contaSel ? parciaisDaConta(parciais, contaSel.pedidosIds) : [];
+  const parcelasLocaisSel = (contaSel && pagamentosPorConta[contaSel.key]) || [];
+  const pagamentosSel = [
+    ...parciaisSel.map((p) => ({ ...p, id: `srv-${p.id}`, parcialId: p.id, gravado: true })),
+    ...parcelasLocaisSel,
+  ];
+  const demonstrativoSel = demonstrativoDaConta(pedidosSel, pagamentosSel);
   const recebidoEfetivo = pagamentosSel.reduce((s, p) => s + (Number(p.valor) || 0), 0);
   const pontosJaUsados = pagamentosSel.filter((p) => p.pontos).reduce((s, p) => s + (Number(p.valor) || 0), 0);
   const restanteSel = Math.max(0, totalCobrar - recebidoEfetivo);
@@ -702,11 +714,11 @@ export default function CashierPdv({
       subtotal: subtotalSel, taxaServico: taxaValorSel, acrescimo: acrescimoSel,
       descontoManual: descontoManualSel, descontoCupom, taxaEntrega: taxaEntregaSel,
     }),
-    pagamentos: (contaSel && pagamentosPorConta[contaSel.key]) || [],
+    pagamentos: [...(contaSel ? parciaisDaConta(parciais, contaSel.pedidosIds) : []), ...((contaSel && pagamentosPorConta[contaSel.key]) || [])],
     formas: formasPagamento,
     config: configFiscalVenda,
     ctxFiscal,
-  }), [emitenteFiscal, pedidosSel, products, subtotalSel, taxaValorSel, acrescimoSel, descontoManualSel, descontoCupom, taxaEntregaSel, contaSel, pagamentosPorConta, formasPagamento, configFiscalVenda, ctxFiscal]);
+  }), [emitenteFiscal, pedidosSel, products, subtotalSel, taxaValorSel, acrescimoSel, descontoManualSel, descontoCupom, taxaEntregaSel, contaSel, pagamentosPorConta, parciais, formasPagamento, configFiscalVenda, ctxFiscal]);
 
   // E8: nota fiscal da venda (CPF/CNPJ na nota e NF-e para empresa).
   // Os dados digitados valem só para a conta em que foram digitados: CPF e endereço de um cliente não passam para outra conta.
@@ -1251,9 +1263,18 @@ export default function CashierPdv({
    * Ctrl+E, sempre com PIN de supervisor — ver pedirEstornoPagamento). Grava
    * auditoria com quem autorizou, a forma e o valor estornado.
    */
-  function removerPagamentoParcial(id, autorizadoPor = null) {
-    if (!contaSel) return;
+  async function removerPagamentoParcial(id, autorizadoPor = null, pin = "") {
+    if (!contaSel) return { ok: true };
     const pagamento = pagamentosSel.find((p) => p.id === id);
+    if (pagamento?.gravado) {
+      try {
+        await estornarParcial(supabase, { id: pagamento.parcialId, pin, caixaId: caixaAberto?.id ?? null });
+      } catch (e) {
+        return { ok: false, erro: e?.message || "Não foi possível estornar." };
+      }
+      await recarregarParciais();
+      recarregarMovimentosCaixa();
+    }
     setPagamentosPorConta((cur) => ({
       ...cur,
       [contaSel.key]: (cur[contaSel.key] || []).filter((p) => p.id !== id),
@@ -1267,6 +1288,7 @@ export default function CashierPdv({
         ...(autorizadoPor ? { autorizadoPor: autorizadoPor.nome, autorizadoPorId: autorizadoPor.id } : {}),
       });
     }
+    return { ok: true };
   }
 
   /** Abre a autorização de supervisor para estornar um pagamento (botão "x" ou Ctrl+E). */
@@ -1438,6 +1460,10 @@ export default function CashierPdv({
         // O servidor refaz a conta com estes dados e só então grava (migration 218).
         fechamento: {
           pedidoIds: pedidosSel.map((o) => o.id),
+          ...(parciaisSel.length ? {
+            parciais: parciaisSel.map((p) => p.id),
+            parcelasNovas: parcelasLocaisSel.map((p) => ({ forma: p.forma, valor: p.valor })),
+          } : {}),
           // taxaRemovida tem de bater com o que foi mostrado/cobrado do cliente (linha 378: manual OU mesa
           // isenta por si só, como Externo · Retirada/Entrega) — nunca só o toggle manual, senão o servidor
           // cobra a taxa de novo numa conta que não cobrou dela e a baixa é recusada (valor_recebido_insuficiente).
@@ -1459,6 +1485,7 @@ export default function CashierPdv({
         }),
       };
       const baixa = await baixarComandas(contaSel.comandas, info);
+      recarregarParciais();
       if (baixa?.recusado) { fecharJanelasDeImpressao(janelasNotaFiscalAuto); return; } // nada foi gravado: a conta e os recebimentos continuam na tela
       auditar("finalizar_pagamento", "comanda", null, {
         mesa: info.mesa,
@@ -1697,6 +1724,7 @@ export default function CashierPdv({
       currentUser,
       caixaAberto,
       pessoas: mesaCad?.capacidade || extras.pessoas || 0,
+      parcial: { ...demonstrativoSel, pagamentos: pagamentosSel },
       observacaoGeral: contaSel ? lerObsInterna(lojaInfo?.id, refObsConta(contaSel)) : "",
       // Garçom da conta (dado real, vindo do pedido — ver mesasPainel acima) e CPF
       // já digitado pelo cliente pra NFC-e (notaCaixa.documento), se houver.
@@ -1757,6 +1785,69 @@ export default function CashierPdv({
       acaoAuditoria: "imprimir_pre_conta_por_parte",
     });
   }
+  // ── Pagamento parcial (a mesa continua aberta) ──────────────────────────
+  function abrirPagamentoParcial() {
+    if (!contaSel || pedidosSel.length === 0) { notify("error", "Selecione uma conta com produtos."); return; }
+    if (contaSel.multiPagamento) { notify("error", "Pagamento parcial é por conta: desmarque \"Pagar vários\"."); return; }
+    if (!caixaAberto) { notify("error", "Abra o caixa para receber um pagamento parcial."); return; }
+    if (restanteSel <= 0.001) { notify("error", "Conta já quitada. Feche a conta para concluir."); return; }
+    setModal("parcial");
+  }
+  async function confirmarPagamentoParcial({ troco, ...dados }) {
+    const conta = contaSel;
+    const gravado = await receberParcial(supabase, { ...dados, pedidoIds: conta.pedidosIds, caixaId: caixaAberto?.id ?? null });
+    auditar("receber_pagamento_parcial", "comanda", null, { mesa: conta.mesa, valor: dados.valor, forma: dados.forma, itens: dados.itens.length });
+    setModal(null);
+    await recarregarParciais();
+    recarregarMovimentosCaixa();
+    notify("success", troco > 0
+      ? `${formatCurrency(dados.valor)} recebido · troco ${formatCurrency(troco)}. A mesa continua aberta.`
+      : `${formatCurrency(dados.valor)} recebido. A mesa continua aberta.`);
+    // Demonstrativo atualizado na tela, pronto para entregar a quem pagou.
+    const ctx = ctxCupomConta();
+    const pagamentos = [...pagamentosSel, gravado];
+    setPreContaPreview({
+      titulo: `Pré-conta · ${ctx.mesa || ctx.comanda}`,
+      corpoHtml: htmlPreConta({ ...ctx, parcial: { ...demonstrativoDaConta(pedidosSel, pagamentos), pagamentos } }),
+      mesa: conta.mesa, total: ctx.total, acaoAuditoria: "imprimir_pre_conta",
+    });
+  }
+  /** Grava como parciais as parcelas já lançadas na tela, para não se perderem com a mesa aberta. */
+  async function guardarParcelasEmAberto() {
+    if (!contaSel || parcelasLocaisSel.length === 0) { setModal(null); setPasso(0); return; }
+    if (parcelasLocaisSel.some((p) => p.pontos)) { notify("error", "Pontos só no fechamento: estorne a parcela em pontos para guardar o restante."); return; }
+    const key = contaSel.key;
+    let falta = Math.max(0, totalCobrar - parciaisSel.reduce((s, p) => s + (Number(p.valor) || 0), 0));
+    for (const p of parcelasLocaisSel) {
+      const valor = Math.min(Number(p.valor) || 0, falta);
+      try {
+        if (valor > 0) await receberParcial(supabase, { chave: p.id, pedidoIds: contaSel.pedidosIds, forma: p.forma, valor, caixaId: caixaAberto?.id ?? null });
+      } catch (e) {
+        notify("error", e.message);
+        break;
+      }
+      falta = Math.max(0, Math.round((falta - valor) * 100) / 100);
+      setPagamentosPorConta((cur) => ({ ...cur, [key]: (cur[key] || []).filter((x) => x.id !== p.id) }));
+    }
+    await recarregarParciais();
+    recarregarMovimentosCaixa();
+    setModal(null);
+    setPasso(0);
+    notify("success", "Pagamento guardado. A mesa continua aberta com o restante.");
+  }
+  // Botão de pré-conta na lista de contas: seleciona a conta e abre a pré-conta dela já com os valores certos.
+  const [preContaPedida, setPreContaPedida] = useState(null);
+  const preContaAtendida = useRef(null);
+  function preContaDaLista(conta) {
+    selecionarConta(conta, { manterCanal: true });
+    setPreContaPedida({ key: conta.key });
+  }
+  useEffect(() => {
+    if (!preContaPedida || preContaAtendida.current === preContaPedida || contaSel?.key !== preContaPedida.key) return;
+    preContaAtendida.current = preContaPedida;
+    imprimirPreConta();
+  });
+
   async function confirmarImpressaoPreConta() {
     if (!preContaPreview) return;
     const ok = await abrirCupomTermico(preContaPreview.titulo, preContaPreview.corpoHtml);
@@ -2067,6 +2158,16 @@ export default function CashierPdv({
     const pedido = orders.find((o) => o.id === orderId);
     if (!pedido) return false;
     const itens = [...(pedido.items || [])];
+    const alvo = itens[index];
+    if (alvo && novaQtd < (Number(alvo.quantity) || 0)) {
+      const mesmo = (it) => it.name === alvo.name && Number(it.price) === Number(alvo.price);
+      const pago = demonstrativoSel.pagos.find(mesmo ? (p) => p.nome === alvo.name && Number(p.preco) === Number(alvo.price) : () => false);
+      const naConta = pedidosSel.reduce((s, o) => s + (o.items || []).filter(mesmo).reduce((t, it) => t + (Number(it.quantity) || 0), 0), 0);
+      if (pago && naConta - ((Number(alvo.quantity) || 0) - novaQtd) < pago.qtd - 0.005) {
+        notify("error", `${alvo.name} já tem parte paga. Estorne o pagamento parcial antes de retirar.`);
+        return false;
+      }
+    }
     // Peso vem só da balança: item pesado não muda de quantidade à mão (remove e pesa de novo).
     // (o "−" também não remove: a remoção é pelo botão de lixeira/Del, com as regras de cancelamento.)
     // Remover (qtd 0 — cancelamento de item com PIN do supervisor) vale também para o prato pesado.
@@ -2874,7 +2975,7 @@ export default function CashierPdv({
           ativo={painelMobile}
           onChange={setPainelMobile}
           temConta={temConta}
-          totalLabel={temConta ? formatCurrency(totalSel) : ""}
+          totalLabel={temConta ? formatCurrency(recebidoEfetivo > 0 ? restanteSel : totalSel) : ""}
         />
       )}
 
@@ -2901,6 +3002,8 @@ export default function CashierPdv({
             deliveryIdsSel={deliveryIdsEfetivos}
             onToggleDeliveryMulti={toggleDeliveryMulti}
             onSelecionarDelivery={selecionarDelivery}
+            parciais={parciais}
+            onPreConta={preContaDaLista}
           />
         </main>
 
@@ -2970,6 +3073,9 @@ export default function CashierPdv({
                 cpfNota={notaCaixa.documento || ""}
                 onCpfChange={(v) => setNotaCaixa({ ...notaCaixa, documento: v })}
                 emiteNota={emiteNotaTela}
+                pago={recebidoEfetivo}
+                onPreConta={imprimirPreConta}
+                onPagamentoParcial={parcialDisponivel && !contaSel?.multiPagamento && restanteSel > 0.001 ? abrirPagamentoParcial : undefined}
                 className="md:w-[240px] md:flex-none lg:w-[340px]"
               />
             </>
@@ -3039,6 +3145,7 @@ export default function CashierPdv({
               onCpfChange={(v) => setNotaCaixa({ ...notaCaixa, documento: v })}
               onFinalizar={acionarFechar}
               onImprimirPreConta={imprimirPreConta}
+              onDeixarEmAberto={parcialDisponivel && parcelasLocaisSel.length > 0 && restanteSel > 0.001 ? guardarParcelasEmAberto : undefined}
               onVoltar={() => setPasso(0)}
             />
           )}
@@ -3357,7 +3464,7 @@ export default function CashierPdv({
           onEstornarPagamento={(id) => pedirEstornoPagamento(id)}
           onImprimirPreContaPorParte={imprimirPreContaPorParte}
           onEmitirUmaNfcePorParte={() => notify("error", "Emitir uma NFC-e por parte ainda não está disponível — a conta fecha numa nota só, no F12/Fechar.")}
-          onDeixarParteEmAberto={() => { setModal(null); notify("success", "Parte paga; o restante continua na mesa. Feche normalmente quando quitar tudo."); }}
+          onDeixarParteEmAberto={parcialDisponivel ? guardarParcelasEmAberto : () => { setModal(null); notify("error", "O banco ainda não guarda pagamento parcial (migration 322)."); }}
           onFechar={() => setModal(null)}
         />
       )}
@@ -3536,6 +3643,20 @@ export default function CashierPdv({
             </div>
           </div>
         </div>
+      )}
+
+      {modal === "parcial" && contaSel && (
+        <PdvPagamentoParcial
+          titulo={contaSel.mesa || contaSel.comandas?.[0] || ""}
+          demonstrativo={demonstrativoSel}
+          subtotal={subtotalSel}
+          totalSemEntrega={Math.max(0, totalCobrar - taxaEntregaSel)}
+          total={totalCobrar}
+          restante={Math.round(restanteSel * 100) / 100}
+          formasPagamento={formasAtivas}
+          onConfirmar={confirmarPagamentoParcial}
+          onFechar={() => setModal(null)}
+        />
       )}
 
       {preContaPreview && (

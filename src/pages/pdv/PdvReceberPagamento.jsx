@@ -47,6 +47,7 @@ export default function PdvReceberPagamento({
   onCpfChange,
   onFinalizar,
   onImprimirPreConta,
+  onDeixarEmAberto,
   onVoltar,
 }) {
   const formas = formasPagamento.filter((f) => f.active !== false && (f.nome || "").trim());
@@ -293,6 +294,16 @@ export default function PdvReceberPagamento({
             >
               Finalizar
             </button>
+            {typeof onDeixarEmAberto === "function" && (
+              <button
+                type="button"
+                onClick={onDeixarEmAberto}
+                data-testid="guardar-parcial"
+                className="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-[var(--pp-primary-text)] text-sm font-semibold text-[var(--pp-primary-text)]"
+              >
+                Guardar pagamento e manter a mesa aberta
+              </button>
+            )}
             {typeof onImprimirPreConta === "function" && (
               <button
                 type="button"

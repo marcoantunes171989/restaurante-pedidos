@@ -17,6 +17,7 @@
 import { cotaPorPessoa, formatCurrency, itemPorPeso, rotuloQuantidade } from "./pdvHelpers";
 import { numeroPedidoDigitos, rotuloMesa, comandaVisivel } from "../../lib/numeroPedido";
 import { imprimirViaAcbr } from "../../lib/fiscal/acbrEscPos";
+import { rotuloFracao } from "../../lib/contaParcial";
 
 const MARCA = "PEDIDO PRIME";
 const SITE = "pedidoprime.com.br";
@@ -625,7 +626,9 @@ export function htmlPreConta(ctx = {}) {
     taxaServico = 0,
     total = 0,
     formasAceitas = "PIX · Dinheiro · Débito · Crédito",
+    parcial = null,
   } = ctx;
+  const temPagamento = (parcial?.totalPago || 0) > 0;
   const nPessoas = Math.max(0, Number(pessoas) || 0);
   const totalNum = Number(total) || 0;
   const subtotalNum = Number(subtotal) || 0;
@@ -697,11 +700,13 @@ export function htmlPreConta(ctx = {}) {
     ${sepDuplo()}
     <div class="row b big"><span>VALOR A PAGAR R$</span><span>${moeda(totalNum)}</span></div>
     <div class="row sm mut"><span>Sem taxa de serviço R$</span><span>${moeda(totalSemTaxa)}</span></div>
+    ${temPagamento ? demonstrativoPagoHtml(parcial, totalNum) : `
     ${sep()}
     <div class="c b">SUGESTÃO DE DIVISÃO</div>
     ${nPessoas > 1 ? `<div class="row"><span>Igual por ${esc(nPessoas)} pessoas</span><span class="b">${nPessoas} x ${moeda(arredondadoPessoa)}${ajustePessoa > 0.009 ? " *" : ""}</span></div>` : ""}
     ${partesComanda.map((p) => `<div class="row"><span>${esc(p.rotulo)}</span><span class="b">${moeda(p.valor)}</span></div>`).join("")}
     ${ajustePessoa > 0.009 || partesComanda.length ? `<div class="c xs mut">${ajustePessoa > 0.009 ? `* a última parte paga ${moeda(arredondadoPessoa + ajustePessoa)}. ` : ""}${partesComanda.length ? "Por comanda: com cupom e taxa de serviço." : ""}</div>` : ""}
+    `}
     ${sep()}
     <div class="c sm">FORMAS DE PAGAMENTO ACEITAS</div>
     <div class="c sm b">${esc(formasAceitas)}</div>
@@ -714,6 +719,30 @@ export function htmlPreConta(ctx = {}) {
     <div class="c sm">Confira os itens e chame o garçom para realizar o pagamento.</div>
     <div class="c sm b">Documento fiscal (NFC-e) emitido após o pagamento.</div>
     ${rodapeMarca()}
+  `;
+}
+
+/**
+ * Demonstrativo do pagamento parcial na pré-conta: o que já foi pago (e por quais
+ * produtos), o que continua em aberto e o valor em aberto. `parcial` vem de
+ * demonstrativoDaConta + a lista de pagamentos (ver lib/contaParcial.js).
+ */
+function demonstrativoPagoHtml(parcial, totalConta) {
+  const { pagamentos = [], abertos = [], pagoSemItem = 0, totalPago = 0 } = parcial;
+  const restante = Math.max(0, Math.round((totalConta - totalPago) * 100) / 100);
+  const quantidade = (q, porPeso) => (porPeso ? `${rotuloFracao(q)} kg` : `${rotuloFracao(q)}x`);
+  return `
+    ${tituloInvertido("JÁ PAGO", moeda(totalPago))}
+    ${pagamentos.map((p) => `
+      <div class="row b"><span>${esc([p.criadoEm ? horaFmt(p.criadoEm) : "", p.forma, p.pagador].filter(Boolean).join(" · "))}</span><span>${moeda(p.valor)}</span></div>
+      ${(p.itens || []).map((i) => `<div class="row sm" style="padding-left:10px"><span>${esc(quantidade(i.qtd, i.porPeso))} ${esc(i.nome)}</span><span>${moeda(i.valor)}</span></div>`).join("") || '<div class="sm" style="padding-left:10px">Pagamento por valor</div>'}
+    `).join("")}
+    ${tituloInvertido("EM ABERTO", moeda(restante))}
+    ${abertos.map((l) => `<div class="row"><span>${esc(quantidade(l.qtdAberta, l.porPeso))} ${esc(l.nome)}</span><span>${moeda(l.valorAberto)}</span></div>`).join("") || '<div class="c sm">Todos os itens já pagos</div>'}
+    ${pagoSemItem > 0 && abertos.length ? `<div class="row sm"><span>Já abatido por valor (sem item)</span><span>-${moeda(pagoSemItem)}</span></div>` : ""}
+    ${abertos.length ? '<div class="c xs mut">Produtos pelo preço do cardápio; o valor em aberto inclui taxa e descontos.</div>' : ""}
+    ${sepDuplo()}
+    <div class="row b big"><span>VALOR EM ABERTO R$</span><span>${moeda(restante)}</span></div>
   `;
 }
 
