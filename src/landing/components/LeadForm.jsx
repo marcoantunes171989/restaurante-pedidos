@@ -55,7 +55,7 @@ const INPUT_ERR_CLS = "border-[var(--pp-danger)] focus-visible:border-[var(--pp-
 // (mesmo padrão de PwaExperienceDialog.jsx). Grava via RPC pub_criar_lead
 // (ver src/lib/leads.js e supabase/migrations/072_leads.sql).
 export function LeadForm({ aberto, onFechar }) {
-  const [campos, setCampos] = useState({ nome: "", estabelecimento: "", whatsapp: "", email: "", mesas: "" });
+  const [campos, setCampos] = useState({ nome: "", estabelecimento: "", whatsapp: "", email: "", mesas: "", aceite: false });
   const [tocados, setTocados] = useState({});
   const [estado, setEstado] = useState("idle"); // idle | enviando | sucesso | erro
   const [erroEnvio, setErroEnvio] = useState("");
@@ -68,7 +68,7 @@ export function LeadForm({ aberto, onFechar }) {
   useEffect(() => {
     if (!aberto) return;
     queueMicrotask(() => {
-      setCampos({ nome: "", estabelecimento: "", whatsapp: "", email: "", mesas: "" });
+      setCampos({ nome: "", estabelecimento: "", whatsapp: "", email: "", mesas: "", aceite: false });
       setTocados({});
       setEstado("idle");
       setErroEnvio("");
@@ -176,6 +176,14 @@ export function LeadForm({ aberto, onFechar }) {
                     placeholder={LEAD_FORM.campos.mesas.placeholder}
                     className={INPUT_CLS} />
                 </Campo>
+
+                {/* Opcional e desmarcada: só com ela o número entra no agente de vendas (migration 335). */}
+                <label htmlFor="lead-aceite" className="flex min-h-[44px] cursor-pointer items-start gap-2.5 text-xs leading-5 text-[#012E46]/80">
+                  <input id="lead-aceite" type="checkbox" checked={campos.aceite}
+                    onChange={(e) => set("aceite", e.target.checked)}
+                    className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)]" />
+                  <span>{LEAD_FORM.aceite}</span>
+                </label>
 
                 {estado === "erro" && (
                   <p role="alert" className="flex items-center gap-2 rounded-xl border border-[var(--pp-danger)]/25 bg-[var(--pp-danger-soft)] p-3 text-xs font-semibold text-[var(--pp-danger)]">

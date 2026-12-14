@@ -344,6 +344,7 @@ export const LEAD_FORM = {
     whatsapp: "Informe um WhatsApp válido, com DDD.",
     email: "Informe um e-mail válido ou deixe em branco.",
   },
+  aceite: "Quero receber mensagens do Pedido Prime no meu WhatsApp sobre o sistema, inclusive automáticas. Posso parar quando quiser respondendo PARAR.",
   cta: "Enviar meus dados",
   enviando: "Enviando...",
   sucessoTitulo: "Dados enviados com sucesso!",

@@ -60,7 +60,7 @@ function Leads({ leads, ocupado, onAdicionar, onAcao }) {
     <div className="flex flex-col gap-3">
       <form onSubmit={enviar} className={cartao} aria-label="Adicionar possível cliente">
         <p className="text-sm font-semibold text-[var(--pp-text)]">Adicionar quem autorizou o contato</p>
-        <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">O agente manda a apresentação no próximo horário de envio (segunda a sábado, 9h às 19h). Quem escreve para o número ou envia o formulário público entra sozinho.</p>
+        <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">O agente manda a apresentação no próximo horário de envio (segunda a sábado, 9h às 19h). Entra sozinho quem escreve para o número, envia o formulário público ou marca o aceite no formulário do site.</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <input className={campo} aria-label="Nome" placeholder="Nome" value={f.nome} onChange={muda("nome")} maxLength={60} />
           <input className={campo} aria-label="Restaurante" placeholder="Restaurante" value={f.estabelecimento} onChange={muda("estabelecimento")} maxLength={120} />

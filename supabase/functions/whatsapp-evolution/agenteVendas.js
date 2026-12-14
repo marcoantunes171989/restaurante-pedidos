@@ -266,7 +266,7 @@ export function decidir({ lead, texto, config, ocupados = [], agora = new Date()
       if (classe === "interesse" || REMARCAR.test(t)) {
         if (lead.estabelecimento && lead.cidade) { oferecer("Que bom! Estes são os próximos horários:"); return r; }
         const falta = lead.estabelecimento ? "cidade" : "nome";
-        ir(falta); falar(`Que bom${comNome(n)}! 🎉 Três perguntinhas rápidas para eu preparar a apresentação.\n\n${PERGUNTAS[falta]}`);
+        ir(falta); falar(`Que bom${comNome(n)}! 🎉 ${falta === "nome" ? "Três" : "Duas"} perguntinhas rápidas para eu preparar a apresentação.\n\n${PERGUNTAS[falta]}`);
         return r;
       }
       chamar("Possível cliente respondeu algo que o agente não entendeu");

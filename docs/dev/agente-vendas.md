@@ -19,16 +19,25 @@ A IA (`ANTHROPIC_API_KEY`) só responde dúvidas, e só com o texto "Sobre o pro
 | Banco + envio | `supabase/functions/whatsapp-evolution/agente.js` |
 | Entrada (webhook) e rotina (`evento: agente_vendas`) | `supabase/functions/whatsapp-evolution/index.ts` |
 | Tabelas, funil automático, RPCs de super admin, cron | `supabase/migrations/334_agente_vendas.sql` (**hml**) |
+| Aceite no formulário do site | `supabase/migrations/335_agente_lead_site.sql` (**hml**), `src/landing/components/LeadForm.jsx`, `src/lib/leads.js` |
 | Tela WhatsApp → Agente de vendas | `src/pages/admin/AgenteVendasAdmin.jsx` |
 | Prévia sem banco | `e2e/agente-app/index.html` |
 
 Entram no agente: quem escreve primeiro, quem envia o formulário público com aceite (333) e quem a equipe cadastra
-declarando a autorização. **Sem lista fria** (decisão de 11/12 em `captacao-whatsapp-cnpj.md`). O formulário da landing
-(`tab_leads`) não tem aceite e por isso não entra sozinho.
+declarando a autorização. **Sem lista fria** (decisão de 11/12 em `captacao-whatsapp-cnpj.md`).
+
+## Formulário da landing (335)
+A caixa "Quero receber mensagens…" vem desmarcada e é opcional. Só com ela marcada o site chama
+`pub_criar_lead_com_aceite`, que grava o lead como antes, guarda `tab_leads.aceite_contato_em` e cria o contato no
+agente (origem `site`, já com o nome do restaurante, então o agente não o pergunta). Fica de fora quem está em
+`nao_contatar` ou no bloqueio da captação, e quem já está com o agente. Com o agente ligado em mais de uma empresa,
+vale a de menor id. Sem a 335 (PROD), o formulário envia como antes e **o aceite marcado não é guardado**.
+Quem aceitou com o agente desligado fica só em `tab_leads`: não entra depois sozinho.
+O formulário não confirma que o número é de quem preencheu; valem os limites da 216 e o teto diário do agente.
 
 ## Para ligar em HML (cada passo precisa de autorização)
 1. Juntar a branch em `homologacao` (outra sessão pode ter mexido na função: conferir antes).
-2. Rodar `334` no SQL Editor de HML (`zzixvyspwszewhxzusot`). Precisa de 310, 311, 331–333.
+2. Rodar `334` e depois `335` no SQL Editor de HML (`zzixvyspwszewhxzusot`). Precisa de 310, 311, 331–333.
 3. Publicar a função `whatsapp-evolution` a partir da `homologacao`.
 4. Usar uma empresa e um chip **só de vendas**: com o agente ligado, o número não faz mais pedidos pelo robô.
 5. Conectar o WhatsApp dessa empresa, ligar o robô, preencher a Configuração e ligar o agente.
