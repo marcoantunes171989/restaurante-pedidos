@@ -30,3 +30,6 @@ A tela de dividir ganhou o campo "Nome de quem paga (opcional)". Corrigido junto
 `parcial`, então a pré-conta aberta por botão/F10 não mostrava o "JÁ PAGO" (só a prévia logo após "Pagar parte").
 
 A tela "Pagamento concluído" lista quem pagou (nome/parte, forma e valor) quando há conta dividida ou parcial.
+
+Histórico (Relatórios > Vendas > detalhe): quadro "Quem pagou". Exige a migration 328 (só consulta); o nome e os
+produtos das vendas fechadas direto só são gravados a partir desta versão. Parciais antigos já aparecem com a 328.

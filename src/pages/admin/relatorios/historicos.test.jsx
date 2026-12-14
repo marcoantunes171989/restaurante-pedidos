@@ -8,6 +8,7 @@ import {
   buscarMovimentos, buscarVendas, intervaloIso, justificativaDoMovimento, mensagemDoHistorico, textoDaNota, textoDaVariacao, todasAsLinhas,
 } from "../../../lib/relatorios/historicos.js";
 import HistoricoVendas from "./HistoricoVendas.jsx";
+import DetalheDaVenda from "./DetalheDaVenda.jsx";
 import MovimentacoesEstoque from "./MovimentacoesEstoque.jsx";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -76,6 +77,18 @@ describe("histórico de vendas", () => {
     expect(texto()).toContain("Movimentação de estoque");
     expect(document.querySelector('[data-testid="estornar-venda"]')).toBeNull(); // banco sem a 226
     expect(texto()).toContain("−1 (5 → 4)");
+  });
+  it("detalhe da venda mostra quem pagou e os produtos (migration 328)", async () => {
+    const pagamentos = [{ forma: "PIX", valor: 11, pagador: "Marco · Parte 1 de 3", itens: [{ nome: "Porção", qtd: 1 / 3, valor: 11 }] }, { forma: "Dinheiro", valor: 19 }];
+    await montar(<DetalheDaVenda supabase={banco({ app_venda_detalhe: { ...detalhe, pagamentos } })} vendaId={3} onFechar={() => {}} />);
+    expect(texto()).toContain("Quem pagou");
+    expect(texto()).toContain("Marco · Parte 1 de 3 · PIX");
+    expect(texto()).toContain("⅓× Porção");
+    expect(texto()).toContain("Não informado · Dinheiro");
+    act(() => root.unmount());
+    el.remove();
+    await montar(<DetalheDaVenda supabase={banco({ app_venda_detalhe: { ...detalhe, pagamentos: [{ forma: "PIX", valor: 30 }] } })} vendaId={3} onFechar={() => {}} />);
+    expect(texto()).not.toContain("Quem pagou");
   });
   it("sem empresa em foco não consulta", async () => {
     const supabase = banco({});

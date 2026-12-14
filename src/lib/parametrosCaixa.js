@@ -213,7 +213,11 @@ export async function salvarParametrosCaixa(supabase, lojaId, config) {
 export async function fecharContaNoServidor(supabase, f) {
   const argumentos = {
     p_pedido_ids: f.pedidoIds,
-    p_parcelas: (f.parcelas || []).map((p) => ({ forma: p.forma, valor: emCentavos(p.valor) / 100 })),
+    // Quem pagou e o quê (conta dividida) vai junto: o banco guarda a parcela inteira no pagamento da venda.
+    p_parcelas: (f.parcelas || []).map((p) => ({
+      forma: p.forma, valor: emCentavos(p.valor) / 100,
+      ...(p.pagador ? { pagador: p.pagador } : {}), ...(p.itens?.length ? { itens: p.itens } : {}),
+    })),
     p_desconto: emCentavos(f.desconto) / 100,
     p_acrescimo: emCentavos(f.acrescimo) / 100,
     p_taxa_removida: !!f.taxaRemovida,

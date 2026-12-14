@@ -1461,9 +1461,10 @@ export default function CashierPdv({
         // O servidor refaz a conta com estes dados e só então grava (migration 218).
         fechamento: {
           pedidoIds: pedidosSel.map((o) => o.id),
-          ...(parciaisSel.length ? {
-            parciais: parciaisSel.map((p) => p.id),
-            parcelasNovas: parcelasLocaisSel.map((p) => ({ forma: p.forma, valor: p.valor })),
+          ...(parciaisSel.length ? { parciais: parciaisSel.map((p) => p.id) } : {}),
+          // Sem parcial gravado nem nome/produto, o banco recebe os próprios `detalhes`, como antes.
+          ...(parciaisSel.length || parcelasLocaisSel.some((p) => p.pagador || p.itens) ? {
+            parcelasNovas: parcelasLocaisSel.map(({ forma, valor, pagador, itens }) => ({ forma, valor, pagador, itens })),
           } : {}),
           // taxaRemovida tem de bater com o que foi mostrado/cobrado do cliente (linha 378: manual OU mesa
           // isenta por si só, como Externo · Retirada/Entrega) — nunca só o toggle manual, senão o servidor
