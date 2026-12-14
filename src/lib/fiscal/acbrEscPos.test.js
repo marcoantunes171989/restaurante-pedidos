@@ -67,6 +67,24 @@ describe("htmlParaAcbrTexto", () => {
     const html = `<div class="box">Mesa: <span class="xxl">07</span></div>`;
     expect(htmlParaAcbrTexto(html)).toBe("Mesa: 07");
   });
+  it("bloco simples respeita .big, data-ind, espaço em branco e quebra por palavra", async () => {
+    const { htmlParaAcbrTexto } = await import("./acbrEscPos.js");
+    expect(htmlParaAcbrTexto(`<div class="c b big">LOJA</div>`)).toBe("<ce><n><a>LOJA</a></n></ce>");
+    expect(htmlParaAcbrTexto(`<div data-ind="3">+ Bacon bem passado</div>`, { largura: 14 }).split("\n"))
+      .toEqual(["   + Bacon bem", "   passado"]);
+    expect(htmlParaAcbrTexto(`<div>a</div><div class="esp">&nbsp;</div><div>b</div>`).split("\n")).toEqual(["a", "", "b"]);
+  });
+  it("tabela de várias colunas sai alinhada, com linha sob o cabeçalho e antes do total", async () => {
+    const { htmlParaAcbrTexto } = await import("./acbrEscPos.js");
+    const html = `<table><thead><tr><th>Forma</th><th>Sis.</th><th>Dif.</th></tr></thead><tbody><tr><td>PIX</td><td>1.200,00</td><td>0</td></tr></tbody><tfoot><tr><td>TOTAL</td><td>9,00</td><td>-5</td></tr></tfoot></table>`;
+    expect(htmlParaAcbrTexto(html, { largura: 20 }).split("\n")).toEqual([
+      "<n>Forma      Sis. Dif.</n>",
+      "</linha_simples>",
+      "PIX    1.200,00    0",
+      "</linha_simples>",
+      "<n>TOTAL      9,00   -5</n>",
+    ]);
+  });
 });
 
 describe("imprimirViaAcbr / abrirGavetaViaAcbr", () => {

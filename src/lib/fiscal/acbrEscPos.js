@@ -91,6 +91,37 @@ export function htmlParaAcbrTexto(html, { largura = LARGURA_PADRAO } = {}) {
     return [...linhasNome, margem + ultima, padEntre("", direita)];
   };
 
+  /** Quebra por palavra um texto simples (sem tags) que não cabe na linha. */
+  const quebrar = (texto, limite) => {
+    if (texto.length <= limite || texto.includes("<")) return [texto];
+    const partes = [""];
+    texto.split(" ").forEach((palavra) => {
+      const atual = partes[partes.length - 1];
+      if (atual && atual.length + 1 + palavra.length > limite) partes.push(palavra);
+      else partes[partes.length - 1] = atual ? `${atual} ${palavra}` : palavra;
+    });
+    return partes;
+  };
+  /** Tabela em colunas fixas: a 1ª à esquerda, as demais à direita, cada uma na largura do maior valor. */
+  const visitarTabela = (tabela) => {
+    const trs = [...tabela.querySelectorAll("tr")].map((tr) => ({
+      celulas: [...tr.children].map((td) => td.textContent.replace(/\s+/g, " ").trim()),
+      grupo: tr.parentElement.tagName,
+    }));
+    const larguras = [];
+    trs.forEach(({ celulas }) => celulas.forEach((c, i) => { larguras[i] = Math.max(larguras[i] || 0, c.length); }));
+    trs.forEach(({ celulas, grupo }) => {
+      const resto = celulas.slice(1).map((c, i) => c.padStart(larguras[i + 1])).join(" ");
+      const primeira = celulas[0] || "";
+      const disponivel = largura - resto.length - 1;
+      let texto = celulas.length < 2 ? [primeira] : [`${primeira.padEnd(disponivel)} ${resto}`];
+      if (celulas.length > 1 && primeira.length > disponivel) texto = [primeira, resto.padStart(largura)];
+      if (grupo === "TFOOT") linhas.push("</linha_simples>");
+      texto.forEach((l) => linhas.push(grupo === "TBODY" ? l : `<n>${l}</n>`));
+      if (grupo === "THEAD") linhas.push("</linha_simples>");
+    });
+  };
+
   function visitar(el) {
     if (el.nodeType === 3) {
       const t = el.textContent.trim();
@@ -101,18 +132,9 @@ export function htmlParaAcbrTexto(html, { largura = LARGURA_PADRAO } = {}) {
     const cls = el.classList;
     if (cls.contains("sep2")) { linhas.push("</linha_dupla>"); return; }
     if (cls.contains("sep")) { linhas.push("</linha_simples>"); return; }
-    if (el.tagName === "TABLE") {
-      el.querySelectorAll("tr").forEach((tr) => {
-        const celulas = [...tr.children].map((td) => td.textContent.trim());
-        if (celulas.length === 2) linhas.push(padEntre(celulas[0], celulas[1]));
-        else if (celulas.length >= 3) {
-          const ultima = celulas[celulas.length - 1];
-          const resto = celulas.slice(0, -1).join("  ");
-          linhas.push(padEntre(resto, ultima));
-        } else if (celulas.length === 1) linhas.push(celulas[0]);
-      });
-      return;
-    }
+    if (el.tagName === "TABLE") { visitarTabela(el); return; }
+    // Espaço em branco de propósito (ex.: pra assinar).
+    if (cls.contains("esp")) { linhas.push(""); return; }
     if (cls.contains("row")) {
       const spans = el.querySelectorAll(":scope > span");
       if (spans.length === 2) {
@@ -147,11 +169,16 @@ export function htmlParaAcbrTexto(html, { largura = LARGURA_PADRAO } = {}) {
     // reconhecido aqui (fallback de baixo).
     const temFilhoBloco = [...el.children].some((f) => ["DIV", "P", "H1", "H2", "H3"].includes(f.tagName));
     if (!temFilhoBloco && ["DIV", "P", "H1", "H2", "H3"].includes(el.tagName)) {
-      let linha = textoComTags(el).trim();
-      if (!linha) return;
-      if (cls.contains("b")) linha = `<n>${linha}</n>`;
-      if (cls.contains("c")) linha = `<ce>${linha}</ce>`;
-      linhas.push(linha);
+      const texto = textoComTags(el).trim();
+      if (!texto) return;
+      const recuo = Number(el.getAttribute("data-ind")) || 0;
+      quebrar(texto, largura - recuo).forEach((parte) => {
+        let linha = " ".repeat(recuo) + parte;
+        if (cls.contains("big")) linha = `<a>${linha}</a>`;
+        if (cls.contains("b")) linha = `<n>${linha}</n>`;
+        if (cls.contains("c")) linha = `<ce>${linha}</ce>`;
+        linhas.push(linha);
+      });
       return;
     }
     el.childNodes.forEach(visitar);

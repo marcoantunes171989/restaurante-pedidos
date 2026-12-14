@@ -60,10 +60,6 @@ function sep() {
   return `<div class="sep"></div>`;
 }
 
-function sepDuplo() {
-  return `<div class="sep2"></div>`;
-}
-
 /** Dados de cabeçalho da loja + marca Pedido Prime. */
 export function dadosLojaCupom(lojaInfo = {}) {
   const nome = (lojaInfo.nome || "Estabelecimento").toUpperCase();
@@ -77,32 +73,55 @@ export function dadosLojaCupom(lojaInfo = {}) {
   return { marca: MARCA, nome, doc, endereco, telefone, site: SITE, logoUrl: lojaInfo.logoUrl || "" };
 }
 
-function cabecalhoHtml(loja, tagLinhas = []) {
-  const L = dadosLojaCupom(loja);
-  const tags = (Array.isArray(tagLinhas) ? tagLinhas : [tagLinhas])
-    .filter(Boolean)
-    .map((t) => `<div class="c sm b">${esc(t)}</div>`)
-    .join("");
+/** Cabeçalho padrão dos cupons: a loja em primeiro plano (a marca do sistema fica no rodapé). */
+function cabecalhoCupom(lojaInfo, titulo, subtitulos = []) {
+  const L = dadosLojaCupom(lojaInfo);
   return `
-    <div class="c brand">${esc(L.marca)}</div>
-    <div class="c b big">${esc(L.nome)}</div>
-    ${L.endereco ? `<div class="c sm mut">${esc(L.endereco)}</div>` : ""}
-    ${L.telefone ? `<div class="c sm mut">${esc(L.telefone)}</div>` : ""}
-    ${L.doc ? `<div class="c sm mut">${esc(L.doc)}</div>` : ""}
+    <div class="c b big loja">${esc(L.nome)}</div>
+    ${[L.endereco, L.telefone, L.doc].filter(Boolean).map((t) => `<div class="c sm">${esc(t)}</div>`).join("")}
     ${sep()}
-    ${tags}
-    ${tags ? sep() : ""}
+    <div class="c b titulo">${esc(titulo)}</div>
+    ${[].concat(subtitulos).filter(Boolean).map((t) => `<div class="c sm">${esc(t)}</div>`).join("")}
+    ${sep()}
   `;
 }
 
-function rodapeMarca(extra = "") {
+/** `agradece: false` nos documentos internos (sangria, fechamento). */
+function rodapeCupom({ agradece = true } = {}) {
   return `
     ${sep()}
-    <div class="c sm mut">${esc(SITE)}</div>
-    <div class="c sm b">Obrigado pela preferência!</div>
-    <div class="c sm mut">Sistema ${esc(MARCA)}</div>
-    ${extra}
+    ${agradece ? '<div class="c b">Obrigado pela preferência!</div>' : ""}
+    <div class="c sm">Sistema ${esc(MARCA)} · ${esc(SITE)}</div>
   `;
+}
+
+/** Todo cupom de 80mm sai dentro deste escopo. */
+function cupom(corpo) {
+  return `<div class="pc">${corpo}</div>`;
+}
+
+/** Linha "rótulo ........ valor" (valor já formatado e seguro). */
+function linhaValor(rotulo, valor, classe = "") {
+  return `<div class="row${classe ? ` ${classe}` : ""}"><span>${esc(rotulo)}</span><span>${valor}</span></div>`;
+}
+
+/** Título de seção (negrito com linha fina) — "COMANDA 101 · MARIA FERNANDES". */
+function tituloSecao(esquerda, direita) {
+  return `<div class="row grupo b"><span>${esc(esquerda)}</span><span>${esc(direita || "")}</span></div>`;
+}
+
+/** Valor principal do cupom, dentro de uma moldura. */
+function destaqueValor(rotulo, valor) {
+  return destaqueTexto(rotulo, moeda(valor));
+}
+
+function destaqueTexto(rotulo, texto) {
+  return `<div class="destaque"><div class="row b big"><span>${esc(rotulo)}</span><span>${esc(texto)}</span></div></div>`;
+}
+
+/** Espaço pra assinar, com a linha e a legenda embaixo (sai igual no papel e na tela). */
+function linhaAssinatura(rotulo) {
+  return `<div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">${esc(rotulo)}</div></div>`;
 }
 
 /** Modificadores legíveis para cupom (+ extra / − remoção / obs). */
@@ -122,8 +141,8 @@ export function linhasModificadores(item = {}) {
 function modsHtml(item, { grande = false } = {}) {
   const linhas = linhasModificadores(item);
   if (!linhas.length) return "";
-  const cls = grande ? "mod big-mod" : "mod";
-  return linhas.map((l) => `<div class="${cls}">${esc(l)}</div>`).join("");
+  const cls = grande ? "mod big-mod b" : "mod";
+  return linhas.map((l) => `<div class="${cls}" data-ind="3">${esc(l)}</div>`).join("");
 }
 
 /**
@@ -238,33 +257,32 @@ const CSS_TERMICO = `
 *{margin:0;padding:0;box-sizing:border-box}
 @page{size:80mm auto;margin:0}
 body{font-family:'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;font-size:12px;width:80mm;padding:3.5mm 3mm;color:#000;line-height:1.25;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.c{text-align:center}.b{font-weight:700}.big{font-size:14px}.xl{font-size:16px}.xxl{font-size:18px}
-.sm{font-size:10px}.xs{font-size:9px}.mut{color:#222}
-.brand{font-size:11px;font-weight:700;letter-spacing:.12em}
+.c{text-align:center}.b{font-weight:700}.big{font-size:14px}
+.sm{font-size:10px}
 .sep{border-top:1px dashed #000;margin:5px 0}
-.sep2{border-top:2px solid #000;margin:6px 0}
 .row{display:flex;justify-content:space-between;gap:6px;margin:2px 0;align-items:flex-start}
-.row span:last-child{white-space:nowrap}
-.cols{display:flex;gap:4px;font-size:10px;font-weight:700;margin:2px 0}
-.cols .q{width:28px}.cols .d{flex:1}.cols .u{width:52px;text-align:right}.cols .t{width:56px;text-align:right}
-.item{margin:3px 0}
-.item .nome{font-weight:700}
-.mod{padding-left:14px;font-size:10px}
-.big-mod{padding-left:10px;font-size:12px;font-weight:700}
-.box{border:1px solid #000;padding:4px 5px;margin:6px 0;text-align:center;font-size:10px;font-weight:700}
-.assin{margin-top:10px}.assin .ln{border-bottom:1px solid #000;height:18px;margin:8px 0 2px}
-.qr{width:72px;height:72px;margin:6px auto;border:1px solid #000;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700}
-/* Pré-conta (.pc): sem faixa preta — títulos com linha fina e o total numa moldura. */
+.row>span:first-child{min-width:0;overflow-wrap:anywhere}
+.row>span:last-child{white-space:nowrap;text-align:right}
+.item{margin:5px 0}
+.mod{padding-left:12px;font-size:11px}
+.big-mod{padding-left:12px;font-size:13px;font-weight:700}
+/* Padrão dos cupons (.pc): sem faixa preta — títulos com linha fina e o total numa moldura. */
+.pc{overflow-wrap:anywhere}
 .pc .sm{font-size:11px}
-.pc .row>span:first-child{min-width:0;overflow-wrap:anywhere}
+.pc .big{font-size:15px}
 .pc .loja{font-size:17px;font-weight:700;line-height:1.15;margin-bottom:2px}
 .pc .titulo{font-size:15px;font-weight:700;letter-spacing:.16em;margin-top:2px}
 .pc .mesa{font-size:15px;align-items:baseline}
 .pc .row.grupo{border-bottom:1.5px solid #000;padding-bottom:2px;margin:9px 0 4px}
-.pc .item{margin:5px 0}
 .pc .ind{padding-left:12px}
 .pc .destaque{border:2px solid #000;border-radius:6px;padding:6px 8px;margin:7px 0 4px}
 .pc .destaque .row{font-size:17px;font-weight:700;margin:0;align-items:center}
+.pc .assin .esp{height:16px}
+.pc table{width:100%;border-collapse:collapse;font-size:10px;margin:3px 0}
+.pc th,.pc td{text-align:right;padding:1px 2px}
+.pc th:first-child,.pc td:first-child{text-align:left}
+.pc thead tr{border-bottom:1.5px solid #000}
+.pc tfoot tr{border-top:1px solid #000;font-weight:700}
 @media print{body{padding:2.5mm 2mm}}
 `;
 
@@ -305,68 +323,23 @@ export async function abrirCupomTermico(tituloDoc, corpoHtml, { destino = "" } =
   return escreverCupomTermico(j, tituloDoc, corpoHtml);
 }
 
-function linhaItemSimples(it) {
-  const tot = (Number(it.price) || 0) * (Number(it.quantity) || 0);
-  return `<div class="item">
-    <div class="row"><span class="nome">${esc(rotuloQuantidade(it))} ${esc(it.name)}</span><span>${moeda(tot)}</span></div>
-    ${modsHtml(it)}
-  </div>`;
-}
-
-function linhaItemCompleta(it) {
-  const qtd = Number(it.quantity) || 0;
-  const unit = Number(it.price) || 0;
-  return `<div class="item">
-    <div class="cols">
-      <span class="q">${esc(itemPorPeso(it) ? rotuloQuantidade(it) : qtd)}</span>
-      <span class="d">${esc(it.name)}</span>
-      <span class="u">${moeda(unit)}</span>
-      <span class="t">${moeda(unit * qtd)}</span>
-    </div>
-    ${modsHtml(it)}
-  </div>`;
-}
-
-/** Linha de item da pré-conta: "2x Burger ........ R$ 77,80"; o preço unitário só quando ajuda. */
-function linhaItemPreConta(it) {
+/** Linha de item: "2x Burger ........ R$ 77,80"; o preço unitário só quando ajuda. */
+function linhaItem(it, { hora = null } = {}) {
   const qtd = Number(it.quantity) || 0;
   const unit = Number(it.price) || 0;
   const unitario = itemPorPeso(it) ? `${moeda(unit)}/KG` : (qtd > 1 ? `${moeda(unit)} cada` : "");
+  const detalhe = [hora, unitario].filter(Boolean).join(" · ");
   return `<div class="item">
     <div class="row"><span>${esc(rotuloQuantidade(it))} ${esc(it.name)}</span><span class="b">${moeda(unit * qtd)}</span></div>
-    ${unitario ? `<div class="sm ind">${esc(unitario)}</div>` : ""}
+    ${detalhe ? `<div class="sm ind" data-ind="3">${esc(detalhe)}</div>` : ""}
     ${modsHtml(it)}
   </div>`;
 }
 
-/** Título de seção da pré-conta (negrito com linha fina) — "COMANDA 101 · MARIA FERNANDES". */
-function tituloSecao(esquerda, direita) {
-  return `<div class="row grupo b"><span>${esc(esquerda)}</span><span>${esc(direita || "")}</span></div>`;
-}
-
-/** Valor principal da pré-conta, dentro de uma moldura. */
-function destaqueValor(rotulo, valor) {
-  return `<div class="destaque"><div class="row b big"><span>${esc(rotulo)}</span><span>${moeda(valor)}</span></div></div>`;
-}
-
-/** Cabeçalho da pré-conta: a loja em primeiro plano (a marca do sistema fica no rodapé). */
-function cabecalhoPreConta(lojaInfo, subtitulo) {
-  const L = dadosLojaCupom(lojaInfo);
+function listaItens(itens, { comHora = false, vazio = "Sem itens" } = {}) {
   return `
-    <div class="c b big loja">${esc(L.nome)}</div>
-    ${[L.endereco, L.telefone, L.doc].filter(Boolean).map((t) => `<div class="c sm">${esc(t)}</div>`).join("")}
-    ${sep()}
-    <div class="c b titulo">PRÉ-CONTA</div>
-    ${[].concat(subtitulo).map((t) => `<div class="c sm">${esc(t)}</div>`).join("")}
-    ${sep()}
-  `;
-}
-
-function rodapePreConta() {
-  return `
-    ${sep()}
-    <div class="c b">Obrigado pela preferência!</div>
-    <div class="c sm">Sistema ${esc(MARCA)} · ${esc(SITE)}</div>
+    <div class="row sm b"><span>ITEM</span><span>VALOR</span></div>
+    ${itens.map((it) => linhaItem(it, comHora ? { hora: horaFmt(it._hora) } : {})).join("") || `<div class="c sm">${esc(vazio)}</div>`}
   `;
 }
 
@@ -376,19 +349,6 @@ function dataCurtaFmt(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
   return d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "");
-}
-
-function linhaItemComHora(it) {
-  const tot = (Number(it.price) || 0) * (Number(it.quantity) || 0);
-  return `<div class="item">
-    <div class="cols">
-      <span class="q" style="width:36px">${esc(horaFmt(it._hora))}</span>
-      <span class="q">${esc(itemPorPeso(it) ? rotuloQuantidade(it) : it.quantity)}</span>
-      <span class="d">${esc(it.name)}</span>
-      <span class="t">${moeda(tot)}</span>
-    </div>
-    ${modsHtml(it)}
-  </div>`;
 }
 
 function blocoFinanceiro({
@@ -406,13 +366,12 @@ function blocoFinanceiro({
     : "Desconto";
   return `
     ${sep()}
-    <div class="row"><span>Subtotal</span><span>${moeda(subtotal)}</span></div>
-    ${desconto > 0 ? `<div class="row"><span>${esc(rotuloDesc)}</span><span>-${moeda(desconto)}</span></div>` : ""}
-    ${acrescimo > 0 ? `<div class="row"><span>Acréscimo</span><span>${moeda(acrescimo)}</span></div>` : ""}
-    ${taxaServico > 0 ? `<div class="row"><span>Taxa de serviço</span><span>${moeda(taxaServico)}</span></div>` : ""}
-    ${taxaEntrega > 0 ? `<div class="row"><span>Taxa de entrega</span><span>${moeda(taxaEntrega)}</span></div>` : ""}
-    ${sepDuplo()}
-    <div class="row b big"><span>${esc(labelTotal)}</span><span>${moeda(total)}</span></div>
+    ${linhaValor("Subtotal", moeda(subtotal))}
+    ${desconto > 0 ? linhaValor(rotuloDesc, `-${moeda(desconto)}`) : ""}
+    ${acrescimo > 0 ? linhaValor("Acréscimo", moeda(acrescimo)) : ""}
+    ${taxaServico > 0 ? linhaValor("Taxa de serviço", moeda(taxaServico)) : ""}
+    ${taxaEntrega > 0 ? linhaValor("Taxa de entrega", moeda(taxaEntrega)) : ""}
+    ${destaqueValor(labelTotal, total)}
   `;
 }
 
@@ -432,25 +391,19 @@ export function htmlCupomClienteSimplificado(ctx = {}) {
     formaPagamento = "",
     dataHora = new Date(),
   } = ctx;
-  const linhas = itens.map(linhaItemSimples).join("");
-  return `
-    ${cabecalhoHtml(lojaInfo, [
-      "CUPOM DO CLIENTE",
-      "COMPROVANTE NÃO FISCAL",
-    ])}
-    <div class="row"><span>Pedido</span><span class="b">Nº ${esc(pedidoNumero || "—")}</span></div>
-    <div class="row"><span>Data/Hora</span><span>${esc(agoraFmt(dataHora))}</span></div>
+  return cupom(`
+    ${cabecalhoCupom(lojaInfo, "CUPOM DO CLIENTE", "Comprovante não fiscal")}
+    <div class="row mesa b big"><span>Pedido</span><span>Nº ${esc(pedidoNumero || "—")}</span></div>
     ${mesa ? `<div class="row"><span>Mesa</span><span class="b">${esc(mesa)}</span></div>` : ""}
-    <div class="row"><span>Atendimento</span><span>${esc(atendimento)}</span></div>
-    <div class="row"><span>Cliente</span><span>${esc(cliente || "—")}</span></div>
+    ${linhaValor("Atendimento", esc(atendimento))}
+    ${linhaValor("Data/Hora", esc(agoraFmt(dataHora)))}
+    ${linhaValor("Cliente", esc(cliente || "—"))}
     ${sep()}
-    <div class="cols"><span class="q">QTD</span><span class="d">DESCRIÇÃO</span><span class="t">TOTAL</span></div>
-    ${sep()}
-    ${linhas || '<div class="c sm mut">Sem itens</div>'}
+    ${listaItens(itens)}
     ${blocoFinanceiro({ subtotal, desconto, cupomCodigo, total, labelTotal: "TOTAL" })}
     ${formaPagamento ? `<div class="row"><span>Pagamento</span><span class="b">${esc(formaPagamento)}</span></div>` : ""}
-    ${rodapeMarca(`<div class="qr">QR<br>${esc(SITE)}</div>`)}
-  `;
+    ${rodapeCupom()}
+  `);
 }
 
 // ─── 2. Comprovante completo de pagamento ─────────────────────────
@@ -487,23 +440,17 @@ export function htmlComprovanteCompletoPagamento(ctx = {}) {
   const linhasPag = (pagamentos || [])
     .map((p) => `<div class="row"><span>${esc(p.forma)}</span><span>${moeda(p.valor)}</span></div>`)
     .join("");
-  return `
-    ${cabecalhoHtml(lojaInfo, [
-      "COMPROVANTE COMPLETO DE PAGAMENTO",
-      "DOCUMENTO NÃO FISCAL",
-    ])}
-    <div class="row"><span>Mesa</span><span class="b">${esc(mesa || "—")}</span></div>
-    ${comandaVisivel(comanda) ? `<div class="row"><span>Comanda Nº</span><span>${esc(comandaVisivel(comanda))}</span></div>` : ""}
-    <div class="row"><span>Abertura</span><span>${esc(dataHoraFmt(aberturaISO))}</span></div>
-    <div class="row"><span>Fechamento</span><span>${esc(dataHoraFmt(fechamentoISO || new Date().toISOString()))}</span></div>
-    <div class="row"><span>Cliente</span><span>${esc(cliente || "—")}</span></div>
-    ${telefone ? `<div class="row"><span>Telefone</span><span>${esc(telefone)}</span></div>` : ""}
-    ${garcom ? `<div class="row"><span>Garçom</span><span>${esc(garcom)}</span></div>` : ""}
-    <div class="row"><span>Operador</span><span>${esc(operador || "—")}</span></div>
+  return cupom(`
+    ${cabecalhoCupom(lojaInfo, "COMPROVANTE COMPLETO DE PAGAMENTO", "Documento não fiscal")}
+    <div class="row mesa b big"><span>${esc(rotuloMesa(mesa) || "—")}</span><span>${comandaVisivel(comanda) ? `Comanda ${esc(comandaVisivel(comanda))}` : ""}</span></div>
+    ${linhaValor("Abertura", esc(dataHoraFmt(aberturaISO)))}
+    ${linhaValor("Fechamento", esc(dataHoraFmt(fechamentoISO || new Date().toISOString())))}
+    ${linhaValor("Cliente", esc(cliente || "—"))}
+    ${telefone ? linhaValor("Telefone", esc(telefone)) : ""}
+    ${garcom ? linhaValor("Garçom", esc(garcom)) : ""}
+    ${linhaValor("Operador", esc(operador || "—"))}
     ${sep()}
-    <div class="cols"><span class="q">QTD</span><span class="d">DESCRIÇÃO</span><span class="u">UNIT.</span><span class="t">TOTAL</span></div>
-    ${sep()}
-    ${itens.map(linhaItemCompleta).join("") || '<div class="c sm mut">Sem itens</div>'}
+    ${listaItens(itens)}
     ${blocoFinanceiro({
       subtotal,
       desconto,
@@ -514,22 +461,20 @@ export function htmlComprovanteCompletoPagamento(ctx = {}) {
       total,
       labelTotal: "TOTAL DA CONTA",
     })}
-    ${sep()}
-    <div class="c b">PAGAMENTOS</div>
-    ${linhasPag || '<div class="c sm mut">—</div>'}
-    <div class="row b"><span>Total recebido</span><span>${moeda(recebido)}</span></div>
-    ${troco > 0 ? `<div class="row b"><span>Troco</span><span>${moeda(troco)}</span></div>` : ""}
-    ${pendente > 0.009 ? `<div class="row"><span>Saldo pendente</span><span>${moeda(pendente)}</span></div>` : ""}
-    ${sep()}
-    <div class="c b sm">CONTROLE INTERNO</div>
-    <div class="row sm"><span>Pagamento</span><span>${esc(pagamentoId || "—")}</span></div>
-    <div class="row sm"><span>PDV</span><span>${esc(pdvId)}</span></div>
-    <div class="row sm"><span>Caixa</span><span>${esc(caixaId || "—")}</span></div>
-    ${autorizacao ? `<div class="row sm"><span>Autorização</span><span>${esc(autorizacao)}</span></div>` : ""}
-    ${nsu ? `<div class="row sm"><span>NSU</span><span>${esc(nsu)}</span></div>` : ""}
-    <div class="row sm"><span>Parcelas</span><span>${esc(parcelas)}</span></div>
-    ${rodapeMarca()}
-  `;
+    ${tituloSecao("PAGAMENTOS")}
+    ${linhasPag || '<div class="c sm">—</div>'}
+    ${linhaValor("Total recebido", moeda(recebido), "b")}
+    ${troco > 0 ? linhaValor("Troco", moeda(troco), "b") : ""}
+    ${pendente > 0.009 ? linhaValor("Saldo pendente", moeda(pendente), "b") : ""}
+    ${tituloSecao("CONTROLE INTERNO")}
+    ${linhaValor("Pagamento", esc(pagamentoId || "—"), "sm")}
+    ${linhaValor("PDV", esc(pdvId), "sm")}
+    ${linhaValor("Caixa", esc(caixaId || "—"), "sm")}
+    ${autorizacao ? linhaValor("Autorização", esc(autorizacao), "sm") : ""}
+    ${nsu ? linhaValor("NSU", esc(nsu), "sm") : ""}
+    ${linhaValor("Parcelas", esc(parcelas), "sm")}
+    ${rodapeCupom()}
+  `);
 }
 
 // ─── 3. Pedido para produção (cozinha / setor) ────────────────────
@@ -553,36 +498,33 @@ export function htmlPedidoProducao(ctx = {}) {
   const rotuloLocal = ehDelivery ? "Entrega / Retirada" : "Mesa";
   const linhas = itens.map((it) => `
     <div class="item">
-      <div class="xxl b">${esc(rotuloQuantidade(it))} ${esc(it.name)}</div>
+      <div class="big b">${esc(rotuloQuantidade(it))} ${esc(it.name)}</div>
       ${modsHtml(it, { grande: true })}
     </div>
   `).join("");
-  return `
-    ${cabecalhoHtml(lojaInfo, [])}
-    <div class="c xxl b">*** ${esc(String(setor).toUpperCase())} ***</div>
-    <div class="c sm">PEDIDO PARA PRODUÇÃO</div>
-    ${impressoraNome ? `<div class="c xs mut">Impressora: ${esc(impressoraNome)}</div>` : ""}
-    ${sepDuplo()}
-    <div class="box" style="font-size:14px">
-      ${esc(rotuloLocal)}: <span class="xxl">${esc(mesa || "—")}</span>
-    </div>
-    <div class="row"><span>Pedido</span><span class="b xl">Nº ${esc(pedidoNumero || "—")}</span></div>
+  return cupom(`
+    <div class="c sm">${esc(dadosLojaCupom(lojaInfo).nome)}</div>
+    <div class="c b big loja">${esc(String(setor).toUpperCase())}</div>
+    <div class="c sm">Pedido para produção</div>
+    ${impressoraNome ? `<div class="c sm">Impressora: ${esc(impressoraNome)}</div>` : ""}
+    ${destaqueTexto(rotuloLocal.toUpperCase(), mesa || "—")}
+    <div class="row mesa b big"><span>Pedido</span><span>Nº ${esc(pedidoNumero || "—")}</span></div>
     ${comandaVisivel(comanda) ? `<div class="row"><span>Comanda Nº</span><span class="b">${esc(comandaVisivel(comanda))}</span></div>` : ""}
-    <div class="row"><span>Atendimento</span><span>${esc(atendimento)}</span></div>
+    ${linhaValor("Atendimento", esc(atendimento))}
     ${garcom ? `<div class="row"><span>Garçom / Entrega</span><span class="b">${esc(garcom)}</span></div>` : ""}
-    <div class="row"><span>Entrada</span><span>${esc(dataHoraFmt(entradaISO))}</span></div>
-    <div class="row"><span>Impressão</span><span>${esc(agoraFmt())}</span></div>
-    ${sepDuplo()}
-    <div class="c sm b">PRODUTOS DO SETOR</div>
+    ${linhaValor("Entrada", esc(dataHoraFmt(entradaISO)))}
+    ${linhaValor("Impressão", esc(agoraFmt()))}
+    ${tituloSecao("PRODUTOS DO SETOR")}
+    ${linhas || '<div class="c sm">Sem itens neste setor</div>'}
+    ${observacaoGeral ? `${tituloSecao("OBSERVAÇÃO")}<div class="b">${esc(observacaoGeral)}</div>` : ""}
     ${sep()}
-    ${linhas || '<div class="c sm mut">Sem itens neste setor</div>'}
-    ${observacaoGeral ? `${sep()}<div class="box">OBSERVAÇÃO: ${esc(observacaoGeral)}</div>` : ""}
-    ${sepDuplo()}
-    <div class="row b"><span>Itens do setor</span><span>${esc(qtdTotal)}</span></div>
-    <div class="row b"><span>Prioritário</span><span>${prioridade ? "SIM" : "NÃO"}</span></div>
-    <div class="box">Quando pronto: conferir ${esc(rotuloLocal.toLowerCase())} e chamar o garçom</div>
-    <div class="c sm mut" style="margin-top:8px">${esc(MARCA)} · Produção</div>
-  `;
+    ${linhaValor("Itens do setor", esc(qtdTotal), "b")}
+    ${linhaValor("Prioritário", prioridade ? "SIM" : "NÃO", "b")}
+    ${sep()}
+    <div class="c sm b">Quando pronto:</div>
+    <div class="c sm b">conferir ${esc(rotuloLocal.toLowerCase())} e chamar o garçom</div>
+    <div class="c sm">${esc(MARCA)} · Produção</div>
+  `);
 }
 
 // ─── 4. Conferência de mesa / comanda ─────────────────────────────
@@ -599,29 +541,23 @@ export function htmlConferenciaMesa(ctx = {}) {
     totalEstimado = 0,
   } = ctx;
   const qtd = itens.reduce((s, it) => s + (itemPorPeso(it) ? 1 : (Number(it.quantity) || 0)), 0);
-  return `
-    ${cabecalhoHtml(lojaInfo, [
-      "CONFERÊNCIA DE MESA / COMANDA",
-      "CONTA AINDA EM ABERTO",
-    ])}
-    <div class="row"><span>Mesa</span><span class="b">${esc(mesa || "—")}</span></div>
-    ${comandaVisivel(comanda) ? `<div class="row"><span>Comanda Nº</span><span>${esc(comandaVisivel(comanda))}</span></div>` : ""}
-    <div class="row"><span>Cliente</span><span>${esc(cliente || "—")}</span></div>
-    <div class="row"><span>Impressão</span><span>${esc(agoraFmt())}</span></div>
+  return cupom(`
+    ${cabecalhoCupom(lojaInfo, "CONFERÊNCIA DE MESA / COMANDA", "Conta ainda em aberto")}
+    <div class="row mesa b big"><span>${esc(rotuloMesa(mesa) || "—")}</span><span>${comandaVisivel(comanda) ? `Comanda ${esc(comandaVisivel(comanda))}` : ""}</span></div>
+    ${linhaValor("Cliente", esc(cliente || "—"))}
+    ${linhaValor("Impressão", esc(agoraFmt()))}
     ${sep()}
-    <div class="cols"><span class="q" style="width:36px">HORA</span><span class="q">QTD</span><span class="d">DESCRIÇÃO</span><span class="t">TOTAL</span></div>
+    ${listaItens(itens, { comHora: true })}
     ${sep()}
-    ${itens.map(linhaItemComHora).join("") || '<div class="c sm mut">Sem itens</div>'}
-    ${sep()}
-    <div class="row"><span>Qtd. itens</span><span>${esc(qtd)}</span></div>
-    <div class="row"><span>Subtotal</span><span>${moeda(subtotal)}</span></div>
-    ${descontoProvisorio > 0 ? `<div class="row"><span>Desconto (provisório)</span><span>-${moeda(descontoProvisorio)}</span></div>` : ""}
-    ${taxaEstimada > 0 ? `<div class="row"><span>Taxa serviço (estimada)</span><span>${moeda(taxaEstimada)}</span></div>` : ""}
-    ${sepDuplo()}
-    <div class="row b big"><span>TOTAL ESTIMADO</span><span>${moeda(totalEstimado || subtotal + taxaEstimada - descontoProvisorio)}</span></div>
-    <div class="box">CONTA EM ABERTO — valores podem alterar até o fechamento</div>
-    ${rodapeMarca()}
-  `;
+    ${linhaValor("Qtd. itens", esc(qtd))}
+    ${linhaValor("Subtotal", moeda(subtotal))}
+    ${descontoProvisorio > 0 ? linhaValor("Desconto (provisório)", `-${moeda(descontoProvisorio)}`) : ""}
+    ${taxaEstimada > 0 ? linhaValor("Taxa serviço (estimada)", moeda(taxaEstimada)) : ""}
+    ${destaqueValor("TOTAL ESTIMADO", totalEstimado || subtotal + taxaEstimada - descontoProvisorio)}
+    <div class="c sm b">CONTA EM ABERTO</div>
+    <div class="c sm">Os valores podem mudar até o fechamento.</div>
+    ${rodapeCupom()}
+  `);
 }
 
 /** Mascara o CPF do cliente pra não expor o documento inteiro no papel da pré-conta (lido por qualquer um à mesa). */
@@ -674,7 +610,7 @@ export function htmlPreConta(ctx = {}) {
   const variosGrupos = grupos.length + (compartilhados.length ? 1 : 0) > 1;
   const itensPorComandaHtml = grupos.map((g) => `
       ${tituloSecao(comandaVisivel(g.comanda) ? `COMANDA ${g.comanda}` : "PEDIDO", (g.cliente || "Sem identificação").toUpperCase())}
-      ${g.itens.map(linhaItemPreConta).join("")}
+      ${g.itens.map((it) => linhaItem(it)).join("")}
       ${variosGrupos ? `<div class="row b"><span>Subtotal ${comandaVisivel(g.comanda) ? `comanda ${esc(g.comanda)}` : "do pedido"}</span><span>${moeda(g.subtotal)}</span></div>` : ""}
     `).join("");
   // Só existe "ITENS DA MESA" separado quando há comanda(s) de verdade pra
@@ -682,7 +618,7 @@ export function htmlPreConta(ctx = {}) {
   // inteira, listada direto (ver `semComandas` logo abaixo).
   const itensCompartilhadosHtml = !semComandas && compartilhados.length ? `
     ${tituloSecao("ITENS DA MESA", "COMPARTILHADOS")}
-    ${compartilhados.map(linhaItemPreConta).join("")}
+    ${compartilhados.map((it) => linhaItem(it)).join("")}
     <div class="row b"><span>Subtotal itens da mesa</span><span>${moeda(subtotalCompartilhados)}</span></div>
   ` : "";
 
@@ -708,10 +644,9 @@ export function htmlPreConta(ctx = {}) {
     : 0;
 
   const qtdItens = itens.reduce((s, it) => s + (itemPorPeso(it) ? 1 : (Number(it.quantity) || 0)), 0);
-  const linhaValor = (rotulo, valor) => `<div class="row"><span>${esc(rotulo)}</span><span>${valor}</span></div>`;
 
-  return `<div class="pc">
-    ${cabecalhoPreConta(lojaInfo, ["Não é documento fiscal", "Não vale como comprovante de pagamento"])}
+  return cupom(`
+    ${cabecalhoCupom(lojaInfo, "PRÉ-CONTA", ["Não é documento fiscal", "Não vale como comprovante de pagamento"])}
     <div class="row mesa b big"><span>${esc(rotuloMesa(mesa) || "—")}</span><span>Pedido Nº ${esc(pedidoNumero || "—")}</span></div>
     <div class="row sm"><span>Abertura: ${esc(dataCurtaFmt(aberturaISO))}</span><span>Emissão: ${esc(dataCurtaFmt(new Date().toISOString()))}</span></div>
     ${nPessoas > 0 || garcom ? `<div class="row sm"><span>${garcom ? `Garçom: ${esc(garcom)}` : ""}</span><span>${nPessoas > 0 ? `Pessoas: ${esc(nPessoas)}` : ""}</span></div>` : ""}
@@ -720,7 +655,7 @@ export function htmlPreConta(ctx = {}) {
     <div class="row sm b"><span>ITEM</span><span>VALOR</span></div>
     ${itensPorComandaHtml}
     ${itensCompartilhadosHtml}
-    ${semComandas ? `${sep()}${itens.map(linhaItemPreConta).join("") || '<div class="c sm">Sem itens</div>'}` : ""}
+    ${semComandas ? `${sep()}${itens.map((it) => linhaItem(it)).join("") || '<div class="c sm">Sem itens</div>'}` : ""}
     ${sep()}
     ${linhaValor(`Subtotal (${qtdItens} ${qtdItens === 1 ? "item" : "itens"})`, moeda(subtotalNum))}
     ${desconto > 0 ? linhaValor(`Desconto${cupomCodigo ? ` (cupom ${String(cupomCodigo).toUpperCase()})` : ""}`, `-${moeda(desconto)}`) : ""}
@@ -749,8 +684,8 @@ export function htmlPreConta(ctx = {}) {
     ${sep()}
     <div class="c sm">Confira os itens e chame o garçom para pagar.</div>
     <div class="c sm">NFC-e emitida após o pagamento.</div>
-    ${rodapePreConta()}
-  </div>`;
+    ${rodapeCupom()}
+  `);
 }
 
 /**
@@ -804,8 +739,8 @@ export function htmlPreContaPorParte(ctx = {}) {
   const { lojaInfo, mesa = "", pedidoNumero = "", operador = "", parte = {} } = ctx;
   const { titulo, linha } = descricaoParteDividida(parte);
   const itensDaParte = parte.itens || [];
-  return `<div class="pc">
-    ${cabecalhoPreConta(lojaInfo, "Parte da divisão · não é documento fiscal")}
+  return cupom(`
+    ${cabecalhoCupom(lojaInfo, "PRÉ-CONTA", "Parte da divisão · não é documento fiscal")}
     <div class="row mesa b big"><span>${esc(rotuloMesa(mesa) || "—")}</span><span>Pedido Nº ${esc(pedidoNumero || "—")}</span></div>
     <div class="row sm"><span>Operador: ${esc(operador || "—")}</span><span>Emissão: ${esc(dataCurtaFmt(new Date().toISOString()))}</span></div>
     ${sep()}
@@ -815,8 +750,8 @@ export function htmlPreContaPorParte(ctx = {}) {
     ${itensDaParte.map((it) => `<div class="row"><span>${esc(rotuloQuantidade(it))} ${esc(it.name)}</span><span>${moeda(it.total)}</span></div>`).join("")}
     ${destaqueValor("VALOR DESTA PARTE", parte.valor)}
     <div class="c sm b">Esta é só a pré-conta DESTA parte,</div><div class="c sm b">não a conta inteira.</div>
-    ${rodapePreConta()}
-  </div>`;
+    ${rodapeCupom()}
+  `);
 }
 
 // ─── 6. Comprovante de entrega / retirada ─────────────────────────
@@ -841,40 +776,35 @@ export function htmlComprovanteEntregaRetirada(ctx = {}) {
     total = 0,
   } = ctx;
   const titulo = tipo === "entrega" ? "COMPROVANTE DE ENTREGA" : "COMPROVANTE DE RETIRADA";
-  return `
-    ${cabecalhoHtml(lojaInfo, [titulo, "DOCUMENTO NÃO FISCAL"])}
-    <div class="row"><span>Pedido</span><span class="b xl">Nº ${esc(pedidoNumero || "—")}</span></div>
+  return cupom(`
+    ${cabecalhoCupom(lojaInfo, titulo, "Documento não fiscal")}
+    <div class="row mesa b big"><span>Pedido</span><span>Nº ${esc(pedidoNumero || "—")}</span></div>
     <div class="row"><span>Código</span><span class="b">${esc(codigoRastreio || pedidoNumero || "—")}</span></div>
-    <div class="row"><span>Cliente</span><span>${esc(cliente || "—")}</span></div>
-    ${telefone ? `<div class="row"><span>Telefone</span><span>${esc(telefone)}</span></div>` : ""}
-    ${endereco && tipo === "entrega" ? `<div class="sm" style="margin:4px 0"><span class="b">Endereço</span><br>${esc(endereco)}</div>` : ""}
-    <div class="row"><span>Realizado</span><span>${esc(dataHoraFmt(realizadoISO))}</span></div>
-    <div class="row"><span>Previsto</span><span>${esc(dataHoraFmt(previstoISO))}</span></div>
-    ${retiradoISO ? `<div class="row"><span>${tipo === "entrega" ? "Entregue" : "Retirado"}</span><span>${esc(dataHoraFmt(retiradoISO))}</span></div>` : ""}
-    ${sep()}
-    <div class="cols"><span class="q">QTD</span><span class="d">DESCRIÇÃO</span></div>
-    ${sep()}
+    ${linhaValor("Cliente", esc(cliente || "—"))}
+    ${telefone ? linhaValor("Telefone", esc(telefone)) : ""}
+    ${endereco && tipo === "entrega" ? `<div class="b">Endereço</div><div>${esc(endereco)}</div>` : ""}
+    ${linhaValor("Realizado", esc(dataHoraFmt(realizadoISO)))}
+    ${linhaValor("Previsto", esc(dataHoraFmt(previstoISO)))}
+    ${retiradoISO ? linhaValor(tipo === "entrega" ? "Entregue" : "Retirado", esc(dataHoraFmt(retiradoISO))) : ""}
+    ${tituloSecao("ITENS")}
     ${itens.map((it) => `
       <div class="item">
-        <div class="row"><span class="nome">${esc(rotuloQuantidade(it))} ${esc(it.name)}</span></div>
+        <div class="b">${esc(rotuloQuantidade(it))} ${esc(it.name)}</div>
         ${modsHtml(it)}
       </div>
-    `).join("") || '<div class="c sm mut">Sem itens</div>'}
+    `).join("") || '<div class="c sm">Sem itens</div>'}
     ${sep()}
-    <div class="row"><span>Volumes</span><span>${esc(volumes)}</span></div>
-    <div class="row"><span>Conferido por</span><span>${esc(conferidoPor || "—")}</span></div>
-    <div class="row"><span>Entregue por</span><span>${esc(entreguePor || "—")}</span></div>
-    <div class="row"><span>Pagamento</span><span>${esc(formaPagamento || "—")}</span></div>
-    <div class="row b"><span>Status</span><span>${esc(statusPagamento)}</span></div>
-    ${total > 0 ? `<div class="row b"><span>Total</span><span>${moeda(total)}</span></div>` : ""}
-    ${sep()}
-    <div class="assin">
-      <div class="sm">Nome: ________________________________</div>
-      <div class="sm" style="margin-top:10px">Assinatura: ___________________________</div>
-      <div class="sm" style="margin-top:10px">Data e hora: __________________________</div>
-    </div>
-    ${rodapeMarca()}
-  `;
+    ${linhaValor("Volumes", esc(volumes))}
+    ${linhaValor("Conferido por", esc(conferidoPor || "—"))}
+    ${linhaValor("Entregue por", esc(entreguePor || "—"))}
+    ${linhaValor("Pagamento", esc(formaPagamento || "—"))}
+    ${linhaValor("Status", esc(statusPagamento), "b")}
+    ${total > 0 ? destaqueValor("TOTAL", total) : ""}
+    ${linhaAssinatura("Nome de quem recebeu")}
+    ${linhaAssinatura("Assinatura")}
+    ${linhaAssinatura("Data e hora")}
+    ${rodapeCupom()}
+  `);
 }
 
 // ─── 7. Comprovante de convênio (venda a prazo p/ empresa conveniada) ────
@@ -899,35 +829,27 @@ export function htmlComprovanteConvenio(ctx = {}) {
     numeroCupomFiscal = "",
     dataHora = new Date(),
   } = ctx;
-  const linhas = itens.map(linhaItemSimples).join("");
-  return `
-    ${cabecalhoHtml(lojaInfo, [
-      "COMPROVANTE DE CONVÊNIO",
-      via === 2 ? `${esc(via)}ª VIA — FICA NO ESTABELECIMENTO` : `${esc(via)}ª VIA — CLIENTE`,
-    ])}
-    <div class="row"><span>Data/Hora</span><span>${esc(agoraFmt(dataHora))}</span></div>
+  return cupom(`
+    ${cabecalhoCupom(lojaInfo, "COMPROVANTE DE CONVÊNIO", via === 2 ? `${via}ª VIA — FICA NO ESTABELECIMENTO` : `${via}ª VIA — CLIENTE`)}
+    ${linhaValor("Data/Hora", esc(agoraFmt(dataHora)))}
     ${mesa ? `<div class="row"><span>Mesa</span><span class="b">${esc(mesa)}</span></div>` : ""}
-    ${comandaVisivel(comanda) ? `<div class="row"><span>Comanda Nº</span><span>${esc(comandaVisivel(comanda))}</span></div>` : ""}
+    ${comandaVisivel(comanda) ? linhaValor("Comanda Nº", esc(comandaVisivel(comanda))) : ""}
     <div class="row"><span>Cliente</span><span class="b">${esc(cliente || "—")}</span></div>
-    ${documentoCliente ? `<div class="row"><span>CPF</span><span>${esc(documentoCliente)}</span></div>` : ""}
+    ${documentoCliente ? linhaValor("CPF", esc(documentoCliente)) : ""}
+    ${tituloSecao("EMPRESA CONVENIADA")}
+    <div class="b">${esc(empresaRazaoSocial || "—")}</div>
+    ${empresaCnpj ? linhaValor("CNPJ", esc(empresaCnpj)) : ""}
     ${sep()}
-    <div class="row"><span>Empresa conveniada</span><span class="b">${esc(empresaRazaoSocial || "—")}</span></div>
-    ${empresaCnpj ? `<div class="row"><span>CNPJ</span><span>${esc(empresaCnpj)}</span></div>` : ""}
-    ${sep()}
-    <div class="cols"><span class="q">QTD</span><span class="d">DESCRIÇÃO</span><span class="t">TOTAL</span></div>
-    ${sep()}
-    ${linhas || '<div class="c sm mut">Sem itens</div>'}
+    ${listaItens(itens)}
     ${blocoFinanceiro({ subtotal, taxaServico, total, labelTotal: "TOTAL EM CONVÊNIO" })}
-    ${sep()}
     <div class="row"><span>Nº cupom fiscal</span><span class="b">${numeroCupomFiscal ? esc(numeroCupomFiscal) : "em emissão"}</span></div>
-    <div class="box">Este valor vira título a receber da empresa — não é pago agora.</div>
-    <div class="assin">
-      <div class="sm">Confirmo o consumo acima, a débito da empresa indicada.</div>
-      <div class="ln"></div>
-      <div class="sm">Assinatura do cliente</div>
-    </div>
-    ${rodapeMarca()}
-  `;
+    <div class="c sm b">Este valor vira título a receber da empresa.</div>
+    <div class="c sm b">Não é pago agora.</div>
+    ${sep()}
+    <div class="c sm">Confirmo o consumo acima, a débito da empresa indicada.</div>
+    ${linhaAssinatura("Assinatura do cliente")}
+    ${rodapeCupom()}
+  `);
 }
 
 /** Imprime as 2 vias do comprovante de convênio (1ª cliente, 2ª estabelecimento). */
@@ -954,28 +876,23 @@ export function htmlComprovanteSangria(ctx = {}) {
     dinheiroDepois = 0,
     dataHora = new Date(),
   } = ctx;
-  return `
-    ${cabecalhoHtml(lojaInfo, [
-      "COMPROVANTE DE SANGRIA",
-      via === 2 ? `${esc(via)}ª VIA — FICA NO CAIXA` : `${esc(via)}ª VIA`,
-    ])}
-    <div class="row"><span>Data/Hora</span><span>${esc(agoraFmt(dataHora))}</span></div>
+  return cupom(`
+    ${cabecalhoCupom(lojaInfo, "COMPROVANTE DE SANGRIA", via === 2 ? `${via}ª VIA — FICA NO CAIXA` : `${via}ª VIA`)}
+    ${linhaValor("Data/Hora", esc(agoraFmt(dataHora)))}
     ${caixaNumero ? `<div class="row"><span>Caixa</span><span class="b">${esc(caixaNumero)}</span></div>` : ""}
-    <div class="row"><span>Operador</span><span>${esc(operadorNome || "—")}</span></div>
-    ${autorizadoPorNome ? `<div class="row"><span>Autorizado por</span><span>${esc(autorizadoPorNome)}</span></div>` : ""}
+    ${linhaValor("Operador", esc(operadorNome || "—"))}
+    ${autorizadoPorNome ? linhaValor("Autorizado por", esc(autorizadoPorNome)) : ""}
     ${sep()}
-    <div class="row"><span>Dinheiro antes</span><span>${moeda(dinheiroAntes)}</span></div>
-    <div class="row b"><span>Sangria</span><span>– ${moeda(valor)}</span></div>
-    <div class="row b"><span>Fica na gaveta</span><span>${moeda(dinheiroDepois)}</span></div>
-    ${sep()}
-    <div class="row"><span>Motivo</span><span class="b">${esc(motivo || "—")}</span></div>
-    ${observacao ? `<div class="row"><span>Observação</span><span>${esc(observacao)}</span></div>` : ""}
-    <div class="assin">
-      <div class="sm">Assinatura (operador): ___________________</div>
-      <div class="sm" style="margin-top:10px">Assinatura (supervisor): _________________</div>
-    </div>
-    ${rodapeMarca()}
-  `;
+    ${linhaValor("Dinheiro antes", moeda(dinheiroAntes))}
+    ${destaqueTexto("SANGRIA", `– ${moeda(valor)}`)}
+    ${linhaValor("Fica na gaveta", moeda(dinheiroDepois), "b")}
+    ${tituloSecao("MOTIVO")}
+    <div class="b">${esc(motivo || "—")}</div>
+    ${observacao ? `<div class="sm">Observação: ${esc(observacao)}</div>` : ""}
+    ${linhaAssinatura("Assinatura (operador)")}
+    ${linhaAssinatura("Assinatura (supervisor)")}
+    ${rodapeCupom({ agradece: false })}
+  `);
 }
 
 /** Imprime as 2 vias do comprovante de sangria (1ª quem retirou, 2ª fica no caixa). */
@@ -987,41 +904,16 @@ export async function imprimirComprovanteSangria(ctx = {}) {
 
 // ════════════════════════════════════════════════════════════════════════
 //  Relatório de Fechamento de Caixa (F12) — mockup do usuário, 05/12/2026.
-//  Documento gerencial (NÃO é cupom fiscal) com 8 seções, bem maior e mais
-//  largo que os cupons de 80mm acima — usa seu próprio CSS (monoespaçado,
-//  barras pretas de seção) em vez de CSS_TERMICO, pra não arriscar quebrar
-//  os outros cupons. `relatorio` vem de montarRelatorioFechamento
+//  Documento gerencial (NÃO é cupom fiscal) com 8 seções, no mesmo padrão
+//  visual dos demais cupons. `relatorio` vem de montarRelatorioFechamento
 //  (src/lib/relatorioFechamentoCaixa.js) — este arquivo só formata em HTML,
 //  nenhuma conta é refeita aqui.
 // ════════════════════════════════════════════════════════════════════════
-const CSS_RELATORIO_FECHAMENTO = `
-*{margin:0;padding:0;box-sizing:border-box}
-@page{size:80mm auto;margin:0}
-body{font-family:'Courier New',ui-monospace,monospace;font-size:11px;width:80mm;padding:3mm;color:#000;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.c{text-align:center}.b{font-weight:700}.mut{color:#333}
-.sep{border-top:1px dashed #000;margin:4px 0}
-.row{display:flex;justify-content:space-between;gap:6px;margin:1px 0}
-.row span:last-child{white-space:nowrap;text-align:right}
-.sec{background:#000;color:#fff;font-weight:700;padding:3px 4px;margin:7px 0 4px;font-size:11px}
-table{width:100%;border-collapse:collapse;font-size:10px;margin:3px 0}
-th,td{text-align:right;padding:1px 2px}
-th:first-child,td:first-child{text-align:left}
-thead tr{border-bottom:1px solid #000}
-tfoot tr{border-top:1px solid #000;font-weight:700}
-.box{border:2px solid #000;padding:6px;margin:6px 0;text-align:center}
-.box .tit{font-size:11px;font-weight:700}
-.box .val{font-size:15px;font-weight:700;margin-top:2px}
-.aviso{font-size:10px;margin:3px 0}
-.assin{margin-top:14px;font-size:10px}
-.assin .ln{border-bottom:1px solid #000;margin:14px 0 2px}
-@media print{body{padding:2.5mm 2mm}}
-`;
-
 function linhaSec(numero, titulo) {
-  return `<div class="sec">${esc(numero)}. ${esc(titulo).toUpperCase()}</div>`;
+  return tituloSecao(`${numero}. ${titulo.toUpperCase()}`);
 }
 function linhaQtdValor(label, qtd, valor, sinal = "") {
-  return `<div class="row"><span>${esc(label)}${qtd != null ? ` (${qtd})` : ""}</span><span>${sinal}${moeda(valor)}</span></div>`;
+  return linhaValor(`${label}${qtd != null ? ` (${qtd})` : ""}`, `${sinal}${moeda(valor)}`);
 }
 
 /**
@@ -1040,8 +932,10 @@ export function htmlRelatorioFechamentoCaixa(relatorio, meta = {}) {
   const totalPorTipo = arredHtml(porTipo.salao + porTipo.balcao + porTipo.retirada + porTipo.delivery + porTipo.naoClassificado);
   const tempoDeCaixa = abertoEmISO && fechadoEmISO ? tempoEntre(abertoEmISO, fechadoEmISO) : "—";
 
-  return `
-    ${cabecalhoHtml(lojaInfo, ["FECHAMENTO DE CAIXA", "CONFERÊNCIA CEGA", "Relatório gerencial · não é documento fiscal"])}
+  const quebraTexto = `${quebraCaixa < 0 ? "-" : quebraCaixa > 0 ? "+" : ""}${moeda(Math.abs(quebraCaixa))}`;
+
+  return cupom(`
+    ${cabecalhoCupom(lojaInfo, "FECHAMENTO DE CAIXA", ["Conferência cega", "Relatório gerencial · não é documento fiscal"])}
     ${codigoConferencia ? `<div class="row"><span>Fechamento nº</span><span class="b">${esc(codigoConferencia)}</span></div>` : ""}
     ${caixaNumero ? `<div class="row"><span>Caixa / Terminal</span><span>${esc(caixaNumero)}</span></div>` : ""}
     <div class="row"><span>Operador</span><span>${esc(operadorNome || "—")}</span></div>
@@ -1081,7 +975,7 @@ export function htmlRelatorioFechamentoCaixa(relatorio, meta = {}) {
     ${linhaQtdValor("(+) Suprimentos", md.suprimentos.qtd, md.suprimentos.valor)}
     ${linhaQtdValor("(-) Sangrias", md.sangrias.qtd, md.sangrias.valor)}
     <div class="row b"><span>(=) ESPERADO NA GAVETA</span><span>${moeda(md.esperadoNaGaveta)}</span></div>
-    ${md.detalhe.length ? `<div class="sm mut" style="margin-top:3px">Detalhe:</div>${md.detalhe.map((m) => `<div class="row" style="font-size:9px"><span>${horaFmt(m.horaISO)} ${esc(m.tipo === "suprimento" ? "SUPRIM." : "SANGRIA")} ${esc(m.descricao)}</span><span>${moeda(m.valor)}</span></div>`).join("")}` : ""}
+    ${md.detalhe.length ? `<div class="sm" style="margin-top:3px">Detalhe:</div>${md.detalhe.map((m) => `<div class="row" style="font-size:9px"><span>${horaFmt(m.horaISO)} ${esc(m.tipo === "suprimento" ? "SUPRIM." : "SANGRIA")} ${esc(m.descricao)}</span><span>${moeda(m.valor)}</span></div>`).join("")}` : ""}
 
     ${linhaSec(4, "Conferência por finalizadora")}
     <table>
@@ -1091,15 +985,13 @@ export function htmlRelatorioFechamentoCaixa(relatorio, meta = {}) {
       </tbody>
       <tfoot><tr><td>TOTAL</td><td>${moeda(totalEsperado)}</td><td>${moeda(totalInformado)}</td><td>${quebraCaixa < 0 ? "-" : quebraCaixa > 0 ? "+" : ""}${moeda(Math.abs(quebraCaixa))}</td></tr></tfoot>
     </table>
-    <div class="sm mut">Sistema = esperado pelo PDV (dinheiro já com fundo, suprimentos e sangrias). Informado = contado pelo operador às cegas.</div>
+    <div class="sm ">Sistema = esperado pelo PDV (dinheiro já com fundo, suprimentos e sangrias). Informado = contado pelo operador às cegas.</div>
 
     ${linhaSec(5, "Resultado do caixa")}
     <div class="row"><span>Total esperado</span><span>${moeda(totalEsperado)}</span></div>
     <div class="row"><span>Total informado</span><span>${moeda(totalInformado)}</span></div>
-    <div class="box">
-      <div class="tit">QUEBRA DE CAIXA: ${quebraCaixa < 0 ? "-" : quebraCaixa > 0 ? "+" : ""}${moeda(Math.abs(quebraCaixa)).replace("R$", "").trim()}</div>
-      <div class="val">${quebraCaixa < 0 ? "(FALTA)" : quebraCaixa > 0 ? "(SOBRA)" : "(CONFERE)"}</div>
-    </div>
+    ${destaqueTexto("QUEBRA DE CAIXA", quebraTexto)}
+    <div class="c b">${quebraCaixa < 0 ? "(FALTA)" : quebraCaixa > 0 ? "(SOBRA)" : "(CONFERE)"}</div>
     ${avisosCompensacao.length || Math.abs(quebraCaixa) > 0.004 ? `
       <div class="sm b">Atenção tesouraria:</div>
       ${avisosCompensacao.map((a) => `<div class="aviso">* ${esc(a)}</div>`).join("")}
@@ -1116,7 +1008,7 @@ export function htmlRelatorioFechamentoCaixa(relatorio, meta = {}) {
         </tbody>
         <tfoot><tr><td>TOTAL</td><td></td><td>${moeda([200, 100, 50, 20, 10, 5, 2].reduce((s, c) => s + contagemDinheiro[c] * c, 0) + contagemDinheiro.moedas)}</td></tr></tfoot>
       </table>
-    ` : `${linhaSec(6, "Contagem do dinheiro")}<div class="sm mut">Contagem detalhada não informada — total digitado direto.</div>`}
+    ` : `${linhaSec(6, "Contagem do dinheiro")}<div class="sm ">Contagem detalhada não informada — total digitado direto.</div>`}
 
     ${linhaSec(7, "Repasses e controles")}
     <div class="row"><span>Taxa de serviço a repassar</span><span>${moeda(repasses.taxaServico)}</span></div>
@@ -1130,15 +1022,14 @@ export function htmlRelatorioFechamentoCaixa(relatorio, meta = {}) {
     <div class="row"><span>Próximo fundo de troco</span><span>[definir]</span></div>
     ${codigoConferencia ? `<div class="row"><span>Código p/ conferência</span><span class="b">${esc(codigoConferencia)}</span></div>` : ""}
 
-    <div class="assin">
-      <div class="ln"></div>Operador: ${esc(operadorNome || "")}
-      <div class="ln"></div>Supervisor: ${esc(supervisorNome || "")}
-      <div class="ln"></div>Tesouraria (nome e data)
-    </div>
-    <div class="sep"></div>
-    <div class="c sm mut">Impresso em ${esc(dataHoraFmt(new Date()))} · 1ª via</div>
-    <div class="c sm mut">Valores não podem ser alterados no PDV</div>
-  `;
+    ${linhaAssinatura(`Operador: ${operadorNome || ""}`)}
+    ${linhaAssinatura(`Supervisor: ${supervisorNome || ""}`)}
+    ${linhaAssinatura("Tesouraria (nome e data)")}
+    ${sep()}
+    <div class="c sm">Impresso em ${esc(dataHoraFmt(new Date()))} · 1ª via</div>
+    <div class="c sm">Valores não podem ser alterados no PDV</div>
+    ${rodapeCupom({ agradece: false })}
+  `);
 }
 
 function arredHtml(v) { return Math.round((Number(v) || 0) * 100) / 100; }
@@ -1152,7 +1043,7 @@ function tempoEntre(isoInicio, isoFim) {
 
 /** Monta o documento completo (HTML + CSS próprio) pra preview no modal ou impressão direta. */
 export function montarHtmlRelatorioFechamento(relatorio, meta = {}) {
-  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Fechamento de Caixa</title><style>${CSS_RELATORIO_FECHAMENTO}</style></head><body>${htmlRelatorioFechamentoCaixa(relatorio, meta)}</body></html>`;
+  return montarHtmlCupomTermico("Fechamento de Caixa", htmlRelatorioFechamentoCaixa(relatorio, meta));
 }
 
 /** Imprime o relatório de fechamento (1 via, 3 assinaturas) — chamado pelo modal de prévia. */

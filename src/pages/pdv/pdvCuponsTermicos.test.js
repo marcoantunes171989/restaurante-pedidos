@@ -3,6 +3,10 @@ import {
   agruparItensPorSetor,
   htmlComprovanteCompletoPagamento,
   htmlComprovanteEntregaRetirada,
+  htmlComprovanteConvenio,
+  htmlComprovanteSangria,
+  htmlConferenciaMesa,
+  htmlPedidoProducao,
   htmlCupomClienteSimplificado,
   htmlPreConta,
   htmlPreContaPorParte,
@@ -243,6 +247,19 @@ describe("pdvCuponsTermicos", () => {
     it("deixa claro que é só a pré-conta DESTA parte, não da conta inteira", () => {
       const html = htmlPreContaPorParte({ ...ctxBase, parte: { modo: "porValor", valor: 40 } });
       expect(html).toMatch(/só a pré-conta DESTA parte/);
+    });
+  });
+
+  // Todos os cupons de 80mm seguem o padrão da pré-conta: escopo .pc, sem faixa preta.
+  it("todos os cupons usam o mesmo layout (título, rodapé e sem classes antigas)", () => {
+    const ctx = { lojaInfo: { nome: "Burger Station" }, itens: [{ name: "Burger", quantity: 2, price: 10 }], pagamentos: [] };
+    [htmlCupomClienteSimplificado, htmlComprovanteCompletoPagamento, htmlConferenciaMesa, htmlComprovanteEntregaRetirada,
+      htmlComprovanteConvenio, htmlComprovanteSangria, htmlPedidoProducao].forEach((gerar) => {
+      const html = gerar(ctx);
+      expect(html).toMatch(/^<div class="pc">/);
+      expect(html).toContain("BURGER STATION");
+      expect(html).toContain("PEDIDO PRIME");
+      expect(html).not.toMatch(/class="(box|cols|qr|sec)\b/);
     });
   });
 });
