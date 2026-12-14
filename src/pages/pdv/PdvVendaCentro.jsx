@@ -245,7 +245,7 @@ export default function PdvVendaCentro({
                       key={it.key}
                       role="listitem"
                       data-testid={emFoco ? "linha-item-foco" : destacado ? "item-recem-lancado" : "linha-item"}
-                      className={`flex items-start gap-2 border-b border-[var(--pp-border)] px-3 py-1.5 transition-colors ${emFoco ? "bg-[var(--pp-primary-soft)] ring-1 ring-inset ring-[var(--pp-primary-text)]" : destacado ? "bg-[var(--pp-primary-soft)]" : ""}`}
+                      className={`flex items-start gap-2 border-b md:max-lg:flex-wrap md:max-lg:gap-y-0.5border-[var(--pp-border)] px-3 py-1.5 transition-colors ${emFoco ? "bg-[var(--pp-primary-soft)] ring-1 ring-inset ring-[var(--pp-primary-text)]" : destacado ? "bg-[var(--pp-primary-soft)]" : ""}`}
                     >
                       {podeEditar && !it.porPeso ? (
                         <div className="flex shrink-0 items-center gap-0.5">
@@ -262,14 +262,15 @@ export default function PdvVendaCentro({
                       ) : (
                         <span className="min-w-8 shrink-0 pt-0.5 text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{it.rotuloQtd}</span>
                       )}
-                      <div className="min-w-0 flex-1 pt-0.5">
-                        <p className="truncate text-[12px] font-semibold leading-snug text-[var(--pp-text)]" title={it.name}>{it.name}</p>
+                      {/* No tablet a coluna é estreita: o nome ocupa a linha toda, acima dos controles. */}
+                      <div className="min-w-0 flex-1 pt-0.5 md:max-lg:order-first md:max-lg:basis-full">
+                        <p className="line-clamp-2 break-words text-[12px] font-semibold leading-snug text-[var(--pp-text)]" title={it.name}>{it.name}</p>
                         {mostraUnit && <p className="text-[10px] tabular-nums text-[var(--pp-text-muted)]">{formatCurrency(it.unit)} {it.porPeso ? "/kg" : "un."}</p>}
                         {it.observation && <p className="text-[10px] text-[var(--pp-text-muted)]">{it.observation}</p>}
                         {it.removed?.length > 0 && <p className="text-[10px] text-[var(--pp-text-muted)]">Sem: {it.removed.join(", ")}</p>}
                         {it.extrasList?.length > 0 && <p className="text-[10px] text-[var(--pp-text-muted)]">Extra: {it.extrasList.join(", ")}</p>}
                       </div>
-                      <span className="shrink-0 pt-0.5 text-right text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(it.total)}</span>
+                      <span className="shrink-0 pt-0.5 text-right text-[12px] font-semibold tabular-nums text-[var(--pp-text)] md:max-lg:ml-auto md:max-lg:self-center">{formatCurrency(it.total)}</span>
                       {podeEditar && (
                         <button type="button" onClick={() => onRemoverItem?.(it.orderId, it.index)} aria-label="Remover item"
                           className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] text-[var(--pp-danger)] lg:h-7 lg:w-7">
@@ -296,7 +297,7 @@ export default function PdvVendaCentro({
               <li key={`${it.name}-${i}`} data-testid="item-cancelado" className="flex items-start gap-1.5 rounded-lg border border-dashed border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-1.5 opacity-70">
                 <span className="grid h-6 min-w-6 shrink-0 place-items-center rounded-md bg-[var(--pp-border)] text-[10px] font-semibold text-[var(--pp-text-muted)] line-through">{it.quantity}x</span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[12px] font-semibold leading-snug text-[var(--pp-text-muted)] line-through">{it.name}</p>
+                  <p className="line-clamp-2 break-words text-[12px] font-semibold leading-snug text-[var(--pp-text-muted)] line-through">{it.name}</p>
                   <p className="text-[9px] font-semibold text-[var(--pp-text-muted)]">Cancelado{it.autorizadoPor ? ` — autorizado por ${it.autorizadoPor}` : ""}</p>
                 </div>
                 <span className="shrink-0 text-right text-[11px] font-semibold tabular-nums text-[var(--pp-text-muted)] line-through">{formatCurrency((Number(it.price) || 0) * (Number(it.quantity) || 0))}</span>
