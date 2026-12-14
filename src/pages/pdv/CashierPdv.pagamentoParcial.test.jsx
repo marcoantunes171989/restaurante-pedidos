@@ -154,6 +154,27 @@ describe("PDV: pagamento parcial com a mesa aberta", () => {
     expect(q("pre-conta-iframe").getAttribute("srcdoc")).toContain("Marco · Parte 1 de 4");
   });
 
+  it("a tela de venda concluída mostra o nome de quem pagou", async () => {
+    await montar(banco(), { baixarComandas: async () => ({ alertas: [] }) });
+    await abrirMesa();
+    const contendo = (txt) => [...el.querySelectorAll("button")].find((b) => b.textContent.includes(txt));
+    await clicar(contendo("Dividir conta"));
+    const campo = q("dividir-nome-pagador");
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(campo, "Marco");
+      campo.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    for (let i = 0; i < 4; i++) await clicar(contendo("Lançar pagamento"));
+    await clicar([...el.querySelectorAll("button")].filter((b) => b.textContent.includes("← Voltar")).pop());
+    await clicar(q("btn-finalizar-f12"));
+    if (!q("sucesso-pagamentos")) await clicar(q("btn-finalizar-f12"));
+    await espera();
+
+    const lista = q("sucesso-pagamentos").textContent;
+    expect(lista).toContain("Marco · Parte 1 de 4 · Dinheiro");
+    expect(lista).toContain("Parte 4 de 4 · Dinheiro");
+  });
+
   it("botão da lista abre a pré-conta direto", async () => {
     await montar(banco());
     await clicar(q("lista-unica-preconta"));

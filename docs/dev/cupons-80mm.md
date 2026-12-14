@@ -28,3 +28,5 @@ produtos) quando há conta dividida ou pagamento parcial. Venda simples sai como
 
 A tela de dividir ganhou o campo "Nome de quem paga (opcional)". Corrigido junto: montarCtxConta descartava
 `parcial`, então a pré-conta aberta por botão/F10 não mostrava o "JÁ PAGO" (só a prévia logo após "Pagar parte").
+
+A tela "Pagamento concluído" lista quem pagou (nome/parte, forma e valor) quando há conta dividida ou parcial.

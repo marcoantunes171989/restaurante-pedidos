@@ -3621,6 +3621,17 @@ export default function CashierPdv({
             {sucesso.pontosGanhos > 0 && (
               <p className="text-xs font-bold text-[#1F7A3D]">Cliente ganhou {sucesso.pontosGanhos} pontos</p>
             )}
+            {/* Quem pagou: só quando algum pagamento tem nome ou parte; venda simples fica como antes. */}
+            {sucesso.pagamentosCupom?.some((p) => p.pagador) && (
+              <ul data-testid="sucesso-pagamentos" className="mt-3 max-h-40 space-y-1 overflow-y-auto rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-left">
+                {sucesso.pagamentosCupom.map((p, i) => (
+                  <li key={i} className="flex items-start justify-between gap-3 text-[12px]">
+                    <span className="min-w-0 break-words font-semibold text-[var(--pp-text-body)]">{[p.pagador, p.forma].filter(Boolean).join(" · ")}</span>
+                    <span className="shrink-0 font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(p.valor)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
             {sucesso.notaFiscal && sucesso.notaFiscal.estado !== "fora" && !notaJaMostradaNoModal && (
               <AvisoNotaFiscal nota={sucesso.notaFiscal} onImprimir={imprimirNotaFiscal} />
             )}
