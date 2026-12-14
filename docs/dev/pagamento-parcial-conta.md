@@ -23,6 +23,8 @@ Branch `feat/pagamento-parcial-comandas`. Estado em 13/12/2026: código pronto n
 - `323_write_fence_pagamento_parcial_excludedwriters.sql` — só HML.
 
 ## Falta
-1. Ensaiar o SQL da 322: os testes de tela usam um banco simulado, que não executa SQL.
-2. Aplicar 322 (e 323) em HML e testar o caso da família logado.
-3. Sincronizar com `homologacao` e depois PROD pela tela.
+1. Aplicar 322 (e 323) em HML e testar o caso da família logado.
+2. Sincronizar com `homologacao` e depois PROD pela tela.
+
+Ensaio da 322 (13/12/2026): 18 cenários OK num Postgres descartável (PGlite), com tabelas
+simplificadas e `app_fechar_conta` substituída por um dublê. A função real só é exercitada em HML.
