@@ -1084,6 +1084,7 @@ export function montarCtxConta({
   observacaoGeral = "",
   garcom = "",
   cpfCliente = "",
+  parcial = null,
 } = {}) {
   const itens = achatarItens(pedidos);
   const comanda = (conta?.comandas || []).filter(Boolean).join(", ") || pedidos[0]?.command || "";
@@ -1109,6 +1110,7 @@ export function montarCtxConta({
     setores,
     pessoas,
     observacaoGeral,
+    parcial, // o que já foi pago: sem isto a pré-conta aberta pelos botões não mostra o "JÁ PAGO"
     caixaId: caixaAberto?.id ? String(caixaAberto.id).slice(-6) : "",
     pdvId: "PDV-CAIXA",
     ...financeiros,

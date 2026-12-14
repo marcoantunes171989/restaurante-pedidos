@@ -25,3 +25,6 @@ mostra "Já pago ⅓ · falta ⅔" e cobra só o que falta. Pagamento sem produt
 
 Comprovante completo e de retirada/entrega também detalham os pagamentos (hora, forma, quem/que parte,
 produtos) quando há conta dividida ou pagamento parcial. Venda simples sai como antes.
+
+A tela de dividir ganhou o campo "Nome de quem paga (opcional)". Corrigido junto: montarCtxConta descartava
+`parcial`, então a pré-conta aberta por botão/F10 não mostrava o "JÁ PAGO" (só a prévia logo após "Pagar parte").

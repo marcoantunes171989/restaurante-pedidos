@@ -79,6 +79,7 @@ export default function PdvReceberDividido({
   const [parteSelecionada, setParteSelecionada] = useState(0);
   const [formaSel, setFormaSel] = useState(formasPagamento[0] || null);
   const [valorRecebidoTxt, setValorRecebidoTxt] = useState("");
+  const [nomePagador, setNomePagador] = useState("");
 
   // Por valor / por percentual / item compartilhado / por itens — estado simples,
   // compatível em espírito com o modal antigo (PdvDividirConta.jsx).
@@ -165,7 +166,8 @@ export default function PdvReceberDividido({
       : modo === "porPercentual" ? `${percentual}% da conta`
         : modo === "itemCompartilhado" ? `1 de ${pessoas} pessoas`
           : null;
-    onLancarPagamento?.({ forma: formaSel.nome, formaId: formaSel.id ?? null, valor: Math.min(valor, falta || valor), parte: modo === "partesIguais" ? parteAtual.numero : null, escolhidos, rotulo });
+    onLancarPagamento?.({ forma: formaSel.nome, formaId: formaSel.id ?? null, valor: Math.min(valor, falta || valor), parte: modo === "partesIguais" ? parteAtual.numero : null, escolhidos, rotulo: [nomePagador.trim(), rotulo].filter(Boolean).join(" · ") || null });
+    setNomePagador("");
     setValorRecebidoTxt("");
     if (modo === "porItens" || modo === "porPessoaLancada") setItensSelecionados(new Set());
     if (modo === "partesIguais") {
@@ -386,6 +388,17 @@ export default function PdvReceberDividido({
             </div>
 
             <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
+              <label className="mb-2.5 block">
+                <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Nome de quem paga (opcional)</span>
+                <input
+                  value={nomePagador}
+                  onChange={(e) => setNomePagador(e.target.value.slice(0, 30))}
+                  placeholder="Ex.: Marco"
+                  autoComplete="off"
+                  data-testid="dividir-nome-pagador"
+                  className="h-10 w-full rounded-lg border border-[var(--pp-border)] bg-white px-2.5 text-[13px] font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46]"
+                />
+              </label>
               <h3 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Forma de pagamento</h3>
               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
                 {formasPagamento.slice(0, 6).map((f, i) => {
@@ -459,7 +472,7 @@ export default function PdvReceberDividido({
                     {pagamentos.map((p) => (
                       <li key={p.id} className="flex items-center justify-between text-[12px]">
                         <span className="font-semibold text-[var(--pp-text-body)]">
-                          {p.forma}{p.parte ? ` · Parte ${p.parte}` : ""}
+                          {p.forma}{p.pagador ? ` · ${p.pagador}` : p.parte ? ` · Parte ${p.parte}` : ""}
                         </span>
                         <span className="flex items-center gap-2">
                           <span className="font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(p.valor)}</span>

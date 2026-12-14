@@ -102,7 +102,8 @@ describe("PDV: pagamento parcial com a mesa aberta", () => {
 
     await clicar(q("lista-unica-preconta"));
     const cupom = q("pre-conta-iframe").getAttribute("srcdoc");
-    expect(cupom).toContain("1x Porção de fritas");
+    expect(cupom).toContain("JÁ PAGO");
+    expect(cupom).toContain("ITENS EM ABERTO");
     expect(cupom).not.toContain("Pagamento por valor");
   });
 
@@ -129,6 +130,28 @@ describe("PDV: pagamento parcial com a mesa aberta", () => {
     await clicar(cerveja);
     await clicar(contendo("Lançar pagamento"));
     expect([...el.querySelectorAll('[data-testid="dividir-item-pago"]')]).toHaveLength(2);
+  });
+
+  it("na conta dividida, o nome de quem pagou fica no pagamento e sai na pré-conta", async () => {
+    const db = banco();
+    await montar(db);
+    await abrirMesa();
+    const contendo = (txt) => [...el.querySelectorAll("button")].find((b) => b.textContent.includes(txt));
+    await clicar(contendo("Dividir conta"));
+    const campo = q("dividir-nome-pagador");
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(campo, "Marco");
+      campo.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await clicar(contendo("Lançar pagamento"));
+    expect(q("dividir-nome-pagador").value).toBe("");
+    expect(el.textContent).toContain("Marco · Parte 1 de 4");
+    await clicar(contendo("Deixar parte em aberto"));
+
+    const [, args] = db.chamadas.find(([n]) => n === "app_conta_receber_parcial");
+    expect(args.p_pagador).toBe("Marco · Parte 1 de 4");
+    await clicar(q("lista-unica-preconta"));
+    expect(q("pre-conta-iframe").getAttribute("srcdoc")).toContain("Marco · Parte 1 de 4");
   });
 
   it("botão da lista abre a pré-conta direto", async () => {
