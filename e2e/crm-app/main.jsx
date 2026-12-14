@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import "../../src/index.css";
 import CrmWhatsAppAdmin from "../../src/pages/admin/CrmWhatsAppAdmin.jsx";
 import AtendimentoWhatsAppAdmin from "../../src/pages/admin/AtendimentoWhatsAppAdmin.jsx";
+import { criarFunilDeExemplo } from "./funil-exemplo.js";
 
 const dias = (n) => new Date(Date.now() - n * 86400000).toISOString();
 const contatos = [
@@ -45,6 +46,7 @@ const notasEx = { 100: [{ id: 2, autor: "Carla", texto: "Prometi 10% de desconto
 const conversasAt = passivo.map((c) => ({ id: c.conversa_id, telefone: c.telefone, nome: c.nome, nao_lidas: c.nao_lidas, ultima_previa: c.ultima_previa, ultima_direcao: c.ultima_direcao, ultima_msg_em: c.ultima_msg_em, humano_ate: null, status_atendimento: c.status_atendimento, precisa_equipe: c.precisa_equipe }));
 const ligada = new URLSearchParams(location.search).get("cap") === "ligada";
 window.__chamadas = [];
+const funilApi = criarFunilDeExemplo(new Date(), (nome, dados) => window.__chamadas.push([nome, dados]));
 const api = {
   crmContatos: async () => contatos,
   crmCaptacao: async () => ({ disponivel: true, ativa: ligada, apresentacao: "", numero: "5518977776666", conectado: true }),
@@ -69,7 +71,7 @@ createRoot(document.getElementById("root")).render(
   // Mesmas classes do painel administrativo: sem elas a prévia não aplica as medidas e cores do admin.
   <div data-theme="light" className="pp-admin-module" style={{ background: "#fff", minHeight: "100vh" }}>
     <div className="tema-claro-area pp-admin-content bg-white p-4 sm:p-5 lg:p-6">
-      {telaAtendimento ? <AtendimentoWhatsAppAdmin lojaId={9} api={api} nomeUsuario="Carla" pedidos={[]} intervaloMs={600000} /> : <CrmWhatsAppAdmin lojaId={9} nomeUsuario="Carla" abaInicial={new URLSearchParams(location.search).get("aba") || "ativo"} intervaloMs={0} api={api} nomeLoja="Burger Station" numeroProprio="5518977776666" onAbrirAtendimento={() => {}} />}
+      {telaAtendimento ? <AtendimentoWhatsAppAdmin lojaId={9} api={api} nomeUsuario="Carla" pedidos={[]} intervaloMs={600000} /> : <CrmWhatsAppAdmin funilApi={funilApi} superAdmin lojaId={9} nomeUsuario="Carla" abaInicial={new URLSearchParams(location.search).get("aba") || "ativo"} intervaloMs={0} api={api} nomeLoja="Burger Station" numeroProprio="5518977776666" onAbrirAtendimento={() => {}} />}
     </div>
   </div>,
 );

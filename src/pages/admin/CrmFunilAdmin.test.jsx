@@ -1,0 +1,78 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import CrmFunilAdmin from "./CrmFunilAdmin";
+import { criarFunilDeExemplo } from "../../../e2e/crm-app/funil-exemplo";
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+const agora = new Date("2026-03-10T12:00:00Z");
+let host; let root; let chamadas;
+
+beforeEach(() => { host = document.createElement("div"); document.body.appendChild(host); root = createRoot(host); chamadas = []; });
+afterEach(() => { act(() => root.unmount()); host.remove(); document.body.innerHTML = ""; });
+
+async function montar(props = {}) {
+  const api = criarFunilDeExemplo(agora, (nome, dados) => chamadas.push([nome, dados]));
+  await act(async () => { root.render(<CrmFunilAdmin lojaId={9} api={api} agora={agora} {...props} />); });
+  return api;
+}
+const botao = (texto, onde = document.body) => [...onde.querySelectorAll("button")].find((b) => b.textContent.trim().startsWith(texto));
+const clicar = async (el) => { await act(async () => { el.dispatchEvent(new MouseEvent("click", { bubbles: true })); }); };
+const coluna = (nome) => host.querySelector(`section[aria-label="${nome}"]`);
+
+describe("CrmFunilAdmin", () => {
+  it("mostra as etapas com os cartões abertos", async () => {
+    await montar();
+    expect(coluna("Pedido de orçamento").textContent).toContain("Marmitas da obra");
+    expect(coluna("Orçamento enviado").textContent).toContain("Coffee break mensal");
+    expect(host.textContent).not.toContain("Jantar da diretoria"); // ganha não fica no quadro
+  });
+
+  it("arrastar o cartão move de etapa", async () => {
+    await montar();
+    const cartao = botao("Marmitas da obra", host);
+    const destino = coluna("Negociação");
+    const soltar = (tipo, alvo) => alvo.dispatchEvent(new Event(tipo, { bubbles: true, cancelable: true }));
+    await act(async () => { soltar("dragstart", cartao); });
+    await act(async () => { soltar("drop", destino); });
+    expect(chamadas[0]).toEqual(["mover", { id: 2, etapa_id: expect.any(Number) }]);
+    expect(coluna("Negociação").textContent).toContain("Marmitas da obra");
+  });
+
+  it("volta o cartão quando o banco recusa", async () => {
+    const api = await montar();
+    api.mover = vi.fn(async () => { throw new Error("Sem permissão"); });
+    await act(async () => { botao("Marmitas da obra", host).dispatchEvent(new Event("dragstart", { bubbles: true })); });
+    await act(async () => { coluna("Negociação").dispatchEvent(new Event("drop", { bubbles: true, cancelable: true })); });
+    expect(coluna("Pedido de orçamento").textContent).toContain("Marmitas da obra");
+    expect(host.textContent).toContain("Sem permissão");
+  });
+
+  it("só confirma a perda com um motivo", async () => {
+    await montar();
+    await clicar(botao("Marmitas da obra", host));
+    await clicar([...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Perdi"));
+    expect(botao("Confirmar perda").disabled).toBe(true);
+    const select = [...document.querySelectorAll("select")].find((s) => s.textContent.includes("Escolha o motivo"));
+    await act(async () => { select.value = "1"; select.dispatchEvent(new Event("change", { bubbles: true })); });
+    await clicar(botao("Confirmar perda"));
+    expect(chamadas).toContainEqual(["fechar", { id: 2, status: "perdida", motivo_perda_id: 1 }]);
+    expect(host.textContent).not.toContain("Marmitas da obra");
+  });
+
+  it("abre a oportunidade preenchida quando vem de um contato", async () => {
+    const usado = vi.fn();
+    await montar({ rascunho: { titulo: "Padaria do Zé", telefone: "18988880001" }, onRascunhoUsado: usado });
+    expect(usado).toHaveBeenCalled();
+    await clicar(botao("Salvar"));
+    expect(chamadas[0][0]).toBe("salvar");
+    expect(chamadas[0][1]).toMatchObject({ titulo: "Padaria do Zé", telefone: "18988880001", id: null });
+  });
+
+  it("o modelo do Pedido Prime só aparece para quem pode captar", async () => {
+    await montar();
+    await clicar(botao("+ Novo funil", host));
+    expect(botao("Venda do Pedido Prime")).toBeUndefined();
+  });
+});

@@ -1,20 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Copy, Download, MessageCircle, SatelliteDish, Search, Send, Sparkles, Target, Users } from "lucide-react";
+import { ArrowRight, Copy, Download, KanbanSquare, MessageCircle, SatelliteDish, Search, Send, Sparkles, Target, Users } from "lucide-react";
 import { EmptyState, FilterChip, PageHeader, PrimeButton } from "../../components/Prime";
 import ModalCentral from "../../components/ModalCentral";
 import { useDetalheAoLado } from "../../lib/useDetalheAoLado";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO as rotuloSecao, CRM_TEXTAREA, Indicador } from "../../components/admin/CrmUi";
 import { whatsappAutomaticoApi, formatarNumeroWhats } from "../../lib/whatsappAutomatico";
 import CrmPassivoAdmin from "./CrmPassivoAdmin";
+import CrmFunilAdmin from "./CrmFunilAdmin";
 import {
   FUNIS, ETAPA_POR_ID, ORIGENS, TAGS_SUGERIDAS, etapasDoFunil, classificarTodos, filaAbordagem, resumoFunil, resumoCaptacao, filtrarContatos,
   mensagemSugerida, nomeDoContato, telefoneWhats, haQuanto,
 } from "../../lib/crmWhatsapp";
 
 // ════════════════════════════════════════════════════════════
-//  CRM do WhatsApp (menu lateral → WhatsApp → CRM) — duas abas:
+//  CRM do WhatsApp (menu lateral → WhatsApp → CRM) — três abas:
 //    • ATIVO   (a loja procura o cliente): captação e reativação — este arquivo, CrmAtivo;
-//    • PASSIVO (o cliente procura a loja): controle do atendimento — CrmPassivoAdmin.jsx.
+//    • PASSIVO (o cliente procura a loja): controle do atendimento — CrmPassivoAdmin.jsx;
+//    • FUNIL (quadro de oportunidades): CrmFunilAdmin.jsx.
 //  Aba Ativo, dois funis:
 //    • Clientes da loja — lead → cliente → VIP/inativo;
 //    • Captação Pedido Prime — apresentação → interessado / aguardando retorno / sem interesse.
@@ -122,7 +124,7 @@ function PainelCaptacao({ lojaId, api, cap, onMudou }) {
   );
 }
 
-function PainelContato({ c, loja, linkCardapio, api, lojaId, onSalvo, onAbrirAtendimento, naJanela = false }) {
+function PainelContato({ c, loja, linkCardapio, api, lojaId, onSalvo, onAbrirAtendimento, onCriarOportunidade, naJanela = false }) {
   const [etapaManual, setEtapaManual] = useState(c.etapa_manual || "");
   const [tags, setTags] = useState(c.tags || []);
   const [novaTag, setNovaTag] = useState("");
@@ -199,6 +201,12 @@ function PainelContato({ c, loja, linkCardapio, api, lojaId, onSalvo, onAbrirAte
         </dl>
       </div>
 
+      {onCriarOportunidade && (
+        <PrimeButton variante="ghost" className="w-full" onClick={() => onCriarOportunidade({
+          titulo: nomeDoContato(c) || formatarNumeroWhats(telefoneWhats(c.telefone)), contato_nome: nomeDoContato(c), telefone: c.telefone, origem: c.origem_aquisicao || "",
+        })}><KanbanSquare className="h-4 w-4" aria-hidden="true" />Criar oportunidade no funil</PrimeButton>
+      )}
+
       {c.nao_contatar && <p role="status" className="rounded-xl bg-[rgba(200,30,74,0.08)] px-3 py-2 text-xs font-semibold text-[#C81E4A]">Marcado como “não contatar”: não envie mensagem nova.</p>}
 
       <section className="space-y-2" aria-label="Mensagem">
@@ -259,7 +267,7 @@ function PainelContato({ c, loja, linkCardapio, api, lojaId, onSalvo, onAbrirAte
   );
 }
 
-function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAutomaticoApi, numeroProprio = "", onAbrirAtendimento, agora }) {
+function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAutomaticoApi, numeroProprio = "", onAbrirAtendimento, onCriarOportunidade, agora }) {
   const [brutos, setBrutos] = useState(null);
   const [erro, setErro] = useState("");
   const [funil, setFunil] = useState("loja");
@@ -419,7 +427,7 @@ function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAuto
 
         <aside className="hidden max-h-[70vh] overflow-y-auto border-l border-[var(--pp-border)] xl:block" aria-label="Contato selecionado">
           {sel && aoLado
-            ? <PainelContato key={sel.telefone} c={sel} loja={nomeLoja || "nossa loja"} linkCardapio={linkCardapio} api={api} lojaId={lojaId} onSalvo={aoSalvar} onAbrirAtendimento={onAbrirAtendimento} />
+            ? <PainelContato key={sel.telefone} c={sel} loja={nomeLoja || "nossa loja"} linkCardapio={linkCardapio} api={api} lojaId={lojaId} onSalvo={aoSalvar} onAbrirAtendimento={onAbrirAtendimento} onCriarOportunidade={onCriarOportunidade} />
             : <p className="p-6 text-center text-xs text-[var(--pp-text-muted)]">Escolha um contato para classificar, anotar e conversar.</p>}
         </aside>
       </div>
@@ -427,7 +435,7 @@ function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAuto
       {sel && !aoLado && (
         <ModalCentral ariaLabel="Contato" tamanho="md" rodape={null} onFechar={() => setSelTel(null)}
           titulo={nomeDoContato(sel) || formatarNumeroWhats(telefoneWhats(sel.telefone))} subtitulo={formatarNumeroWhats(telefoneWhats(sel.telefone))}>
-          <PainelContato key={sel.telefone} naJanela c={sel} loja={nomeLoja || "nossa loja"} linkCardapio={linkCardapio} api={api} lojaId={lojaId} onSalvo={aoSalvar} onAbrirAtendimento={onAbrirAtendimento} />
+          <PainelContato key={sel.telefone} naJanela c={sel} loja={nomeLoja || "nossa loja"} linkCardapio={linkCardapio} api={api} lojaId={lojaId} onSalvo={aoSalvar} onAbrirAtendimento={onAbrirAtendimento} onCriarOportunidade={onCriarOportunidade} />
         </ModalCentral>
       )}
     </main>
@@ -437,10 +445,13 @@ function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAuto
 const ABAS_CRM = [
   { id: "ativo", rotulo: "CRM Ativo", detalhe: "Captar e reativar clientes: quem fala com a loja, em que ponto está e quem abordar." },
   { id: "passivo", rotulo: "CRM Passivo", detalhe: "Controle do atendimento: quem procurou a loja, quanto esperou e como está indo." },
+  { id: "funil", rotulo: "Funil de vendas", detalhe: "Negócios em andamento, por etapa: arraste o cartão conforme a conversa avança." },
 ];
 
-export default function CrmWhatsAppAdmin({ nomeUsuario = "", intervaloMs, abaInicial = "ativo", ...props }) {
+export default function CrmWhatsAppAdmin({ nomeUsuario = "", intervaloMs, abaInicial = "ativo", superAdmin = false, funilApi, ...props }) {
   const [aba, setAba] = useState(abaInicial);
+  const [rascunho, setRascunho] = useState(null);
+  const criarOportunidade = (dados) => { setRascunho(dados); setAba("funil"); };
   const atual = ABAS_CRM.find((a) => a.id === aba) || ABAS_CRM[0];
   return (
     <div className="flex flex-col gap-3" data-testid="crm-whatsapp-abas">
@@ -448,9 +459,9 @@ export default function CrmWhatsAppAdmin({ nomeUsuario = "", intervaloMs, abaIni
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Tipo de CRM">
         {ABAS_CRM.map((a) => <FilterChip key={a.id} role="tab" selected={aba === a.id} label={a.rotulo} onClick={() => setAba(a.id)} />)}
       </div>
-      {aba === "ativo"
-        ? <CrmAtivo {...props} />
-        : <CrmPassivoAdmin lojaId={props.lojaId} api={props.api} nomeUsuario={nomeUsuario} nomeLoja={props.nomeLoja} onAbrirAtendimento={props.onAbrirAtendimento} agora={props.agora} {...(intervaloMs !== undefined ? { intervaloMs } : {})} />}
+      {aba === "ativo" && <CrmAtivo {...props} onCriarOportunidade={criarOportunidade} />}
+      {aba === "passivo" && <CrmPassivoAdmin lojaId={props.lojaId} api={props.api} nomeUsuario={nomeUsuario} nomeLoja={props.nomeLoja} onAbrirAtendimento={props.onAbrirAtendimento} agora={props.agora} {...(intervaloMs !== undefined ? { intervaloMs } : {})} />}
+      {aba === "funil" && props.lojaId && <CrmFunilAdmin lojaId={props.lojaId} api={funilApi} agora={props.agora} podeCaptacao={superAdmin} rascunho={rascunho} onRascunhoUsado={() => setRascunho(null)} />}
     </div>
   );
 }
