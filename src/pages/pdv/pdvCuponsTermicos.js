@@ -261,8 +261,9 @@ body{font-family:'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-seri
 .sm{font-size:10px}
 .sep{border-top:1px dashed #000;margin:5px 0}
 .row{display:flex;justify-content:space-between;gap:6px;margin:2px 0;align-items:flex-start}
-.row>span:first-child{min-width:0;overflow-wrap:anywhere}
-.row>span:last-child{white-space:nowrap;text-align:right}
+.row>span:first-child{flex-shrink:0;max-width:74%;overflow-wrap:anywhere}
+.row>span:first-child:has(+span:empty){max-width:100%}
+.row>span:last-child{min-width:0;margin-left:auto;text-align:right;overflow-wrap:break-word}
 .item{margin:5px 0}
 .mod{padding-left:12px;font-size:11px}
 .big-mod{padding-left:12px;font-size:13px;font-weight:700}
