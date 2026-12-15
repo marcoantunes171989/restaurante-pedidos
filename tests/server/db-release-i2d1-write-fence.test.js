@@ -353,6 +353,11 @@ describe("descoberta ESTÁTICA do inventário: nenhum escritor de negócio sem c
     if (trava.test(sqlAgente)) guardedTables.add(t);
   }
 
+  // Limite de tentativas do login (migration 343): mesma regra.
+  if (/create trigger aaa_maintenance_guard_tab_login_tentativas\s+before insert or update or delete on public\.tab_login_tentativas\s+for each statement\s+execute function public\.app_maintenance_business_write_trigger\(\);/.test(readMigration("343_login_limite_tentativas.sql"))) {
+    guardedTables.add("tab_login_tentativas");
+  }
+
   const finals = new Map();
   for (const def of all) finals.set(`${def.name}/${def.nargs}`, def);
   // função dropada/substituída por nargs diferente continua listada se existir definição sem DROP

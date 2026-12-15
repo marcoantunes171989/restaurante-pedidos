@@ -8,6 +8,15 @@ function json(res, status, body) {
 const baseUrl = () => process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "";
 const serviceKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const clean = (v, max = 200) => v == null ? null : String(v).trim().slice(0, max) || null;
+const DURACAO_MAXIMA = 86400;
+const pixels = (v) => Math.min(Math.max(Math.round(Number(v) || 0), 0), 100000) || null;
+const dataValida = (v, reserva) => (Number.isNaN(Date.parse(v)) ? reserva : new Date(v).toISOString());
+
+// A rota de gravação é aberta: o detalhe do banco fica só no log do servidor.
+async function falha(fase, response) {
+  console.error(`[landing-analytics] ${fase} ${response.status}:`, clean(await response.text().catch(() => ""), 240));
+  return { ok: false, code: `${fase}_${response.status}` };
+}
 
 function clientIp(req) {
   const forwarded = req.headers["x-forwarded-for"];
@@ -46,8 +55,8 @@ async function saveVisit(req, body) {
   if (!sessionId) return false;
   if (action === "heartbeat" || action === "end") {
     const now = new Date();
-    const started = new Date(body.startedAt || now);
-    const duration = Math.max(0, Math.round((now - started) / 1000));
+    const started = new Date(dataValida(body.startedAt, now.toISOString()));
+    const duration = Math.min(DURACAO_MAXIMA, Math.max(0, Math.round((now - started) / 1000)));
     const changes = {
       session_id: sessionId,
       last_seen_at: now.toISOString(), duration_seconds: duration,
@@ -59,10 +68,9 @@ async function saveVisit(req, body) {
       body: JSON.stringify(changes),
     });
     if (response.ok) return { ok: true };
-    const detail = clean(await response.text().catch(() => ""), 240);
-    return { ok: false, code: `heartbeat_${response.status}`, detail };
+    return falha("heartbeat", response);
   }
-  const startedAt = clean(body.startedAt, 40) || new Date().toISOString();
+  const startedAt = dataValida(body.startedAt, new Date().toISOString());
   const row = {
     visitor_id: clean(body.visitorId, 80), session_id: sessionId,
     path: clean(body.path, 300) || "/", referrer: clean(body.referrer, 500),
@@ -72,7 +80,7 @@ async function saveVisit(req, body) {
     country: clean(req.headers["x-vercel-ip-country"], 8),
     device_type: clean(body.deviceType, 40), device_name: clean(body.deviceName, 120),
     os: clean(body.os, 80), browser: clean(body.browser, 80), browser_version: clean(body.browserVersion, 40),
-    screen_width: Number(body.screenWidth) || null, screen_height: Number(body.screenHeight) || null,
+    screen_width: pixels(body.screenWidth), screen_height: pixels(body.screenHeight),
     language: clean(body.language, 30), user_agent: clean(req.headers["user-agent"], 500),
     started_at: startedAt, last_seen_at: startedAt, duration_seconds: 0,
   };
@@ -82,8 +90,7 @@ async function saveVisit(req, body) {
     body: JSON.stringify(row),
   });
   if (response.ok) return { ok: true };
-  const detail = clean(await response.text().catch(() => ""), 240);
-  return { ok: false, code: `start_${response.status}`, detail };
+  return falha("start", response);
 }
 
 function countBy(rows, key, fallback = "Não identificado") {
@@ -95,7 +102,11 @@ function countBy(rows, key, fallback = "Não identificado") {
 export default async function handler(req, res) {
   if (req.method === "POST") {
     if (!serviceKey() || !baseUrl()) return json(res, 202, { ok: false, skipped: true });
-    let body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
+    let body = req.body;
+    if (typeof body === "string") {
+      try { body = JSON.parse(body); } catch { body = {}; }
+    }
+    body = body || {};
     const result = await saveVisit(req, body).catch(() => ({ ok: false, code: "unexpected_error" }));
     return json(res, 202, result);
   }

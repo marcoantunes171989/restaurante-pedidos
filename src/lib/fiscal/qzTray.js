@@ -17,6 +17,7 @@
 //  avisar o operador com uma mensagem amigável, nunca travar a venda).
 // ════════════════════════════════════════════════════════════════════════
 import qz from "qz-tray";
+import { supabase } from "../supabase.js";
 
 let conexaoEmAndamento = null;
 let segurancaConfigurada = false;
@@ -35,6 +36,22 @@ const nomesReaisResolvidos = new Map();
  * Com o certificado confiado (uma vez, no primeiro uso desta máquina — ver
  * Configurações → QZ Tray), a assinatura elimina esse diálogo para sempre.
  */
+async function assinarNoServidor(toSign) {
+  const { data } = (await supabase?.auth?.getSession?.()) || {};
+  const token = data?.session?.access_token;
+  // Sem login, o pedido segue sem assinatura: o QZ Tray pergunta "Allow" e a impressão não trava.
+  if (!token) return "";
+  const r = await fetch("/api/access-event?scope=qz-sign", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+    body: JSON.stringify({ toSign }),
+  });
+  if (r.status === 401) return "";
+  const d = await r.json();
+  if (!d?.signature) throw new Error(d?.error || "QZ_SEM_ASSINATURA");
+  return d.signature;
+}
+
 function configurarSeguranca() {
   if (segurancaConfigurada) return;
   segurancaConfigurada = true;
@@ -45,14 +62,7 @@ function configurarSeguranca() {
   });
   qz.security.setSignatureAlgorithm("SHA512");
   qz.security.setSignaturePromise((toSign) => (resolve, reject) => {
-    fetch("/api/access-event?scope=qz-sign", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ toSign }),
-    })
-      .then((r) => r.json())
-      .then((d) => (d?.signature ? resolve(d.signature) : reject(d?.error || "QZ_SEM_ASSINATURA")))
-      .catch(reject);
+    assinarNoServidor(toSign).then(resolve, reject);
   });
 }
 

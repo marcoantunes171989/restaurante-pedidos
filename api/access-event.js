@@ -5,9 +5,10 @@
 //  POST /api/access-event — registra eventos de acesso que
 //       ocorrem ANTES da autenticação (ex.: LOGIN_DENIED), usando
 //       service role no servidor.
-//  POST /api/access-event?scope=qz-sign { toSign } — assina a string
-//       que o QZ Tray pede, com a chave privada do certificado deste
-//       site (env QZ_PRIVATE_KEY_PEM). É o que permite o QZ Tray
+//  POST /api/access-event?scope=qz-sign { toSign } — assina o resumo
+//       SHA-256 que o QZ Tray pede, com a chave privada do certificado
+//       deste site (env QZ_PRIVATE_KEY_PEM). Só para usuário logado e
+//       ativo (Authorization: Bearer <token>). É o que permite o QZ Tray
 //       imprimir sem o diálogo manual "Action Required" em toda
 //       impressão (site assinado/confiável, sem segredo nenhum no
 //       navegador — só a chave pública, que é pública mesmo).
@@ -146,6 +147,8 @@ async function handleSessionMeta(req, res) {
   });
 }
 
+const texto = (v, max) => (v == null ? null : String(v).slice(0, max) || null);
+
 async function restInsert(table, row) {
   const url = supabaseUrl();
   const key = serviceKey();
@@ -162,7 +165,9 @@ async function restInsert(table, row) {
   });
   if (!r.ok) {
     const text = await r.text().catch(() => "");
-    return { ok: false, error: text || `http_${r.status}` };
+    // O detalhe do banco fica só no log do servidor: a rota é aberta a quem não fez login.
+    console.error(`[access-event] insert ${r.status}:`, text.slice(0, 300));
+    return { ok: false, error: "insert_failed" };
   }
   return { ok: true };
 }
@@ -188,13 +193,16 @@ async function handleAccessEvent(req, res) {
     // Rota sem login: quem chama não escolhe a empresa em cuja auditoria o registro aparece.
     loja_id: null,
     event_type: eventType,
-    route: body.route || "/login",
-    description: body.description || "Tentativa de login negada",
+    // Rota sem login: tudo o que vem de fora tem tamanho máximo e só as chaves conhecidas entram.
+    route: texto(body.route, 200) || "/login",
+    description: texto(body.description, 300) || "Tentativa de login negada",
     metadata: {
-      ...(body.metadata || {}),
-      email: body.email ? String(body.email).toLowerCase().slice(0, 120) : null,
-      ip: ip || null,
-      user_agent: body.userAgent ? String(body.userAgent).slice(0, 500) : null,
+      os: texto(body.metadata?.os, 80),
+      browser: texto(body.metadata?.browser, 80),
+      deviceType: texto(body.metadata?.deviceType, 40),
+      email: texto(body.email, 120)?.toLowerCase() || null,
+      ip: texto(ip, 64),
+      user_agent: texto(body.userAgent, 500),
     },
   };
 
@@ -213,7 +221,31 @@ function qzPrivateKeyPem() {
   return raw.includes("-----BEGIN") ? raw.replace(/\\n/g, "\n") : "";
 }
 
+/** true somente para o token de um usuário que existe no cadastro e não está inativo. */
+async function usuarioAtivo(req) {
+  const auth = req.headers.authorization || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  const url = supabaseUrl();
+  const key = serviceKey();
+  if (!token || !url || !key) return false;
+  const userResponse = await fetch(`${url}/auth/v1/user`, {
+    headers: { apikey: key, authorization: `Bearer ${token}` },
+  });
+  if (!userResponse.ok) return false;
+  const email = String((await userResponse.json())?.email || "").trim().toLowerCase();
+  if (!email) return false;
+  // No ilike, "_" e "%" são curingas: sem o escape, um e-mail parecido casaria com o de outra pessoa.
+  const response = await fetch(`${url}/rest/v1/tab_usuarios?email=ilike.${encodeURIComponent(email.replace(/[\\%_*]/g, "\\$&"))}&select=ativo&limit=1`, {
+    headers: { apikey: key, authorization: `Bearer ${key}` },
+  });
+  if (!response.ok) return false;
+  const operador = (await response.json())?.[0];
+  return !!operador && operador.ativo !== false;
+}
+
 async function handleQzSign(req, res) {
+  if (!(await usuarioAtivo(req).catch(() => false))) return json(res, 401, { error: "login_required" });
+
   let body = req.body;
   if (typeof body === "string") {
     try { body = JSON.parse(body); } catch { body = {}; }
@@ -221,6 +253,8 @@ async function handleQzSign(req, res) {
   body = body || {};
   const toSign = typeof body.toSign === "string" ? body.toSign : "";
   if (!toSign) return json(res, 400, { error: "to_sign_required" });
+  // O QZ Tray sempre manda o SHA-256 do pedido em hexadecimal; nada além disso é assinado.
+  if (!/^[0-9a-f]{64}$/i.test(toSign)) return json(res, 400, { error: "to_sign_invalid" });
 
   const pem = qzPrivateKeyPem();
   if (!pem) return json(res, 503, { error: "qz_private_key_not_configured" });
@@ -232,7 +266,8 @@ async function handleQzSign(req, res) {
     const signature = forge.util.encode64(privateKey.sign(md));
     return json(res, 200, { signature });
   } catch (e) {
-    return json(res, 500, { error: e?.message || "sign_failed" });
+    console.error("[access-event] qz-sign:", e?.message || e);
+    return json(res, 500, { error: "sign_failed" });
   }
 }
 

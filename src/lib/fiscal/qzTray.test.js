@@ -30,6 +30,11 @@ vi.mock("qz-tray", () => ({
   },
 }));
 
+const sessao = vi.hoisted(() => ({ token: null }));
+vi.mock("../supabase.js", () => ({
+  supabase: { auth: { getSession: async () => ({ data: { session: sessao.token ? { access_token: sessao.token } : null } }) } },
+}));
+
 beforeEach(() => {
   estado.ativo = false;
   estado.connectMock.mockReset();
@@ -214,5 +219,38 @@ describe("QZ Tray: abrir gaveta (Ctrl+G)", () => {
     const r = await abrirGavetaViaQz("Impressora compartilhada");
     expect(r).toEqual({ ok: true });
     expect(estado.findMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("QZ Tray: assinatura só com login", () => {
+  async function promessaDeAssinatura() {
+    vi.resetModules();
+    estado.ativo = false;
+    estado.connectMock.mockImplementation(async () => { estado.ativo = true; });
+    const { qzDisponivel } = await import("./qzTray.js");
+    await qzDisponivel();
+    const fabrica = estado.setSignaturePromiseMock.mock.calls.at(-1)[0];
+    return () => new Promise(fabrica("a".repeat(64)));
+  }
+
+  it("sem login segue sem assinatura (o QZ Tray pergunta) e não chama o servidor", async () => {
+    sessao.token = null;
+    const fn = vi.fn();
+    vi.stubGlobal("fetch", fn);
+    expect(await (await promessaDeAssinatura())()).toBe("");
+    expect(fn).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("logado manda o token; servidor que recusa não trava a impressão", async () => {
+    sessao.token = "tk";
+    const fn = vi.fn(async () => ({ status: 200, json: async () => ({ signature: "ass" }) }));
+    vi.stubGlobal("fetch", fn);
+    const assinar = await promessaDeAssinatura();
+    expect(await assinar()).toBe("ass");
+    expect(fn.mock.calls[0][1].headers.authorization).toBe("Bearer tk");
+    fn.mockResolvedValue({ status: 401, json: async () => ({ error: "login_required" }) });
+    expect(await assinar()).toBe("");
+    vi.unstubAllGlobals();
   });
 });

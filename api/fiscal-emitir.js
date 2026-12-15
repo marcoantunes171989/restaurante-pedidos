@@ -303,11 +303,24 @@ async function rpcServiceRole(nome, args) {
   if (!r.ok) throw new Error(data?.message || data?.error || `rpc ${nome} HTTP ${r.status}`);
   return data;
 }
+// Mesma regra de app_convenio_registrar_boleto (migration 344).
+async function podeBoletarFechamento(fechamentoId, token) {
+  const r = await fetch(`${supabaseUrl()}/rest/v1/tab_fechamento_convenio?id=eq.${encodeURIComponent(fechamentoId)}&select=loja_id&limit=1`, {
+    headers: { apikey: anonKey(), authorization: `Bearer ${token}` },
+  });
+  const fechamento = r.ok ? (await r.json().catch(() => []))?.[0] : null;
+  if (!fechamento) return false;
+  const args = { p_loja_id: fechamento.loja_id };
+  return (await rpcComToken("app_pode_receber_pagamento", args, token)) === true
+    || (await rpcComToken("app_pp_gestor_da_loja", args, token)) === true;
+}
 async function emitirBoletoConvenio(body, token, res) {
   if (!coraConfigurado()) return json(res, 503, { ok: false, code: "CORA_NAO_CONFIGURADO", erro: "Configure CORA_CLIENT_ID, CORA_MTLS_CERT_PEM, CORA_MTLS_KEY_PEM e CORA_API_BASE_URL." });
   const { fechamentoId, empresaDocumento, empresaNome, empresaEmail, empresaEndereco, valor, vencimento } = body || {};
   if (!fechamentoId || !empresaDocumento || !valor || !vencimento) return json(res, 400, { ok: false, erro: "Faltam dados para emitir o boleto." });
   try {
+    // Antes de criar o boleto de verdade: o fechamento existe e quem chama pode receber por essa loja.
+    if (!(await podeBoletarFechamento(fechamentoId, token))) return json(res, 403, { ok: false, erro: "Você não tem permissão para emitir este boleto." });
     const boleto = await emitirBoletoCora({
       codigo: `convenio-fechamento-${fechamentoId}`,
       destinatario: { documento: empresaDocumento, nome: empresaNome, email: empresaEmail, endereco: empresaEndereco },
