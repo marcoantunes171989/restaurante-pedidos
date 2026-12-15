@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, AlertTriangle, XCircle, HelpCircle, RefreshCw, Siren, Wrench, History, BellRing } from "lucide-react";
 import { buscarEmitenteFiscal } from "../../../lib/fiscal/fiscalApi";
-import { DOCUMENTOS } from "../../../lib/fiscal/sefazMapa";
+import { DOCUMENTOS, UFS_SEFAZ } from "../../../lib/fiscal/sefazMapa";
 import {
   STATUS, ROTULO_FONTE, chamarMonitor, linhasPorUf, linhasPorAutorizador, resumo, orientacao, nomeAutorizador,
 } from "../../../lib/fiscal/monitorSefaz";
 import GraficoHorasSefaz from "./GraficoHorasSefaz";
+import AoVivoSefaz from "./AoVivoSefaz";
 
 // ════════════════════════════════════════════════════════════
 //  Monitor SEFAZ: status de NFC-e, NF-e e CT-e nas 27 UFs, com contingência.
@@ -49,6 +50,7 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
   const [ufAberta, setUfAberta] = useState(null);
   const [emitenteUf, setEmitenteUf] = useState({ lojaId: null, uf: "" });
   const [agora, setAgora] = useState(() => Date.now());
+  const [recebidoEm, setRecebidoEm] = useState(null);
   const emAndamento = useRef(false);
 
   const chamar = useMemo(() => buscar || ((corpo) => chamarMonitor(supabase, corpo)), [buscar, supabase]);
@@ -60,7 +62,7 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
     await Promise.resolve();
     setOcupado(true);
     const r = await pedido;
-    if (r?.ok) { setDados(r); setErro(r.aviso || ""); } else setErro(r?.erro || "Não foi possível ler o monitor.");
+    if (r?.ok) { setDados(r); setErro(r.aviso || ""); setRecebidoEm(Date.now()); } else setErro(r?.erro || "Não foi possível ler o monitor.");
     setAgora(Date.now());
     setOcupado(false);
     emAndamento.current = false;
@@ -88,6 +90,9 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
 
   // Só vale a UF lida para a empresa que está em foco agora.
   const ufLoja = lojaInfo?.id != null && emitenteUf.lojaId === lojaInfo.id ? emitenteUf.uf : "";
+
+  // O gráfico já abre no estado da loja; tocar em outro estado troca.
+  const ufGrafico = ufAberta || (UFS_SEFAZ.includes(ufLoja) ? ufLoja : "SP");
 
   const porDocumento = useMemo(
     () => Object.fromEntries(DOCUMENTOS.map((d) => [d.id, linhasPorUf(dados, d.id, agora)])),
@@ -163,7 +168,7 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
           })}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[12px] text-[var(--pp-text-muted)]" data-testid="monitor-atualizado">Atualizado às {hora(coleta.publicaEm)} · automático a cada 1 min</span>
+          <AoVivoSefaz ultimaLeitura={coleta.publicaEm} recebidoEm={recebidoEm} intervaloMs={ATUALIZA_MS} />
           <button type="button" disabled={ocupado} onClick={() => carregar({ acao: "sefaz_monitor", forcar: true })}
             className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#012E46] px-3 text-[13px] font-semibold text-white disabled:opacity-60">
             <RefreshCw size={14} className={ocupado ? "animate-spin" : ""} aria-hidden="true" />Atualizar
@@ -225,15 +230,28 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
             </p>
           </div>
         )}
-        {ufAberta
-          ? <GraficoHorasSefaz key={ufAberta} uf={ufAberta} chamar={chamar} atualizadoEm={dados.agora} />
-          : <p className="mt-3 text-[12px] text-[var(--pp-text-muted)]">Toque em um estado para ver o gráfico das últimas 27 horas.</p>}
         {documento === "nfce" && semCertificado && (
           <p className="mt-3 text-[12px] text-[var(--pp-text-muted)]" data-testid="monitor-sem-certificado">
             SP, MG, PR, MS, MT, AM e GO não têm página pública de NFC-e: aparecem como “Sem dados” até o administrador geral escolher um certificado A1 para a consulta direta.
           </p>
         )}
       </section>
+
+      {ufGrafico && (
+        <section className={`${CARTAO} p-4`} aria-label="Gráfico das últimas 24 horas">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[15px] font-semibold text-[#012E46]">Últimas 24 horas</p>
+            <label className="flex items-center gap-2 text-[12px] font-semibold text-[#012E46]">
+              Estado
+              <select value={ufGrafico} onChange={(e) => setUfAberta(e.target.value)} data-testid="grafico-uf"
+                className="min-h-9 rounded-xl border border-[var(--pp-border)] bg-white px-2 text-[13px] text-[var(--pp-text)]">
+                {UFS_SEFAZ.map((u) => <option key={u} value={u}>{u}{u === ufLoja ? " (sua loja)" : ""}</option>)}
+              </select>
+            </label>
+          </div>
+          <GraficoHorasSefaz key={ufGrafico} uf={ufGrafico} chamar={chamar} atualizadoEm={dados.agora} />
+        </section>
+      )}
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <section className={`${CARTAO} p-4`} aria-label="Autorizadores" data-testid="monitor-autorizadores">

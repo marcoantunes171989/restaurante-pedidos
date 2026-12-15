@@ -2,7 +2,7 @@
 //  Monitor SEFAZ — entrada pela /api/fiscal-emitir (não cria função nova:
 //  o projeto está no limite de funções da Vercel).
 //   { acao: "sefaz_monitor", forcar? }        → qualquer usuário logado
-//   { acao: "sefaz_monitor_horas", uf }       → leituras por hora da UF (27 h)
+//   { acao: "sefaz_monitor_horas", uf }       → leituras minuto a minuto da UF (24 h)
 //   { acao: "sefaz_monitor_config", lojaId }  → só administrador geral
 //  Agendamento (pg_cron): mesmo "sefaz_monitor" com o header
 //  x-sefaz-monitor-secret = SEFAZ_MONITOR_SECRET, sem usuário.
@@ -65,7 +65,7 @@ export function criarBanco(fetchFn = fetch) {
     limparHistorico: (antesDe) => chamar(`/tab_sefaz_historico?em=lt.${antesDe.toISOString()}`, { method: "DELETE", prefer: "return=minimal" }),
     lerHora: (hora) => chamar(`/tab_sefaz_hora?select=*&hora=eq.${hora}`),
     gravarHoras: (linhas) => chamar("/tab_sefaz_hora?on_conflict=modelo,autorizador,hora", { method: "POST", body: linhas, prefer: "resolution=merge-duplicates,return=minimal" }),
-    // Só as três linhas por hora da UF escolhida (pouco tráfego no banco).
+    // Só as linhas da UF escolhida: 75 para 24 h (pouco tráfego no banco).
     lerHoras: (chaves, desde) => chamar(`/tab_sefaz_hora?select=*&hora=gte.${desde.toISOString()}&or=(${chaves.map((c) => `and(modelo.eq.${c.modelo},autorizador.eq.${c.autorizador})`).join(",")})&order=hora`),
     limparHoras: (antesDe) => chamar(`/tab_sefaz_hora?hora=lt.${antesDe.toISOString()}`, { method: "DELETE", prefer: "return=minimal" }),
   };

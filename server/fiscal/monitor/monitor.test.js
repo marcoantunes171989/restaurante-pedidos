@@ -118,9 +118,9 @@ describe("coleta", () => {
     const { db } = bancoFalso();
     const baixar = vi.fn(baixarFixture);
     await monitorSefaz({ db, baixar, agora: em(0) });
-    await monitorSefaz({ db, baixar, agora: em(1) });
+    await monitorSefaz({ db, baixar, agora: () => new Date(Date.UTC(2026, 11, 15, 12, 0, 30)) });
     expect(baixar).toHaveBeenCalledTimes(5);
-    await monitorSefaz({ db, baixar, agora: em(3) });
+    await monitorSefaz({ db, baixar, agora: em(1) });
     expect(baixar).toHaveBeenCalledTimes(10);
   });
 
@@ -215,7 +215,7 @@ describe("migration 339", () => {
   });
 });
 
-describe("leituras por hora (gráfico)", () => {
+describe("leituras minuto a minuto (gráfico)", () => {
   const comHoras = () => {
     const b = bancoFalso();
     const horas = new Map();
@@ -228,11 +228,13 @@ describe("leituras por hora (gráfico)", () => {
     return { ...b, horas };
   };
 
-  it("soma as leituras da mesma hora e devolve só as da UF pedida", async () => {
+  it("marca cada minuto na linha da hora e devolve só as da UF pedida", async () => {
     const { db, horas } = comHoras();
     await monitorSefaz({ db, baixar: baixarFixture, agora: em(0) });
     await monitorSefaz({ db, baixar: baixarFixture, agora: em(5) });
-    expect(horas.get("nfe:BA:2026-12-15T12:00:00.000Z")).toMatchObject({ instavel: 2, operando: 0 });
+    const { minutos } = horas.get("nfe:BA:2026-12-15T12:00:00.000Z");
+    expect(minutos).toBe("i....i".padEnd(60, "."));
+    expect(horas.get("nfe:SP:2026-12-15T12:00:00.000Z").minutos.slice(0, 6)).toBe("o....o");
     const r = await processarMonitor({ acao: "sefaz_monitor_horas", uf: "BA" }, { db, agora: em(6), logado: async () => true });
     expect(r.status).toBe(200);
     expect(r.corpo.horas.map((h) => `${h.modelo}:${h.autorizador}`).sort()).toEqual(["cte:SVRS", "nfce:SVRS", "nfe:BA"]);
@@ -251,5 +253,15 @@ describe("leituras por hora (gráfico)", () => {
     const d = { ...bancoFalso(), logado: async () => true };
     expect((await processarMonitor({ acao: "sefaz_monitor_horas", uf: "XX" }, d)).status).toBe(400);
     expect((await processarMonitor({ acao: "sefaz_monitor_horas", uf: "SP" }, { ...d, logado: async () => false })).status).toBe(401);
+  });
+});
+
+describe("migration 340", () => {
+  const sql = readFileSync("supabase/migrations/340_monitor_sefaz_horas.sql", "utf8");
+  it("tabela fechada para o app e coleta agendada de 1 em 1 minuto", () => {
+    expect(sql).toContain("enable row level security");
+    expect(sql).not.toMatch(/to authenticated|to anon/);
+    expect(sql).toContain("'* * * * *'");
+    expect(sql).not.toMatch(/^\s*(begin|commit)\s*;/m);
   });
 });

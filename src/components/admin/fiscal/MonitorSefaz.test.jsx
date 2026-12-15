@@ -66,7 +66,7 @@ describe("Monitor SEFAZ", () => {
     expect(q("monitor-certificado")).toBeNull();
     desmontar();
     const buscar = await montar(retrato(), { isSuperAdmin: true });
-    const select = container.querySelector("select");
+    const select = container.querySelector("#monitor-loja-cert");
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(select, "");
       select.dispatchEvent(new Event("change", { bubbles: true }));
@@ -85,18 +85,39 @@ describe("Monitor SEFAZ", () => {
     expect(q("balao-nfce").textContent).toBe("1");
   });
 
-  it("ao escolher o estado mostra 27 barras de cada documento, com as horas sem leitura vazias", async () => {
-    const hora = new Date(Math.floor(Date.now() / 3600000) * 3600000).toISOString();
-    const respostas = { sefaz_monitor: retrato(), sefaz_monitor_horas: { ok: true, agora: agora(), horas: [{ modelo: "nfe", autorizador: "SP", hora, operando: 3, instavel: 1, indisponivel: 0, sem_dados: 0 }] } };
-    const buscar = vi.fn(async (c) => respostas[c.acao]);
+  const comLeituras = () => {
+    const hora = Math.floor(Date.now() / 3600000) * 3600000 - 3600000; // hora anterior, completa
+    const linha = { modelo: "nfe", autorizador: "SP", hora: new Date(hora).toISOString(), minutos: "o".repeat(45) + "i".repeat(15) };
+    const respostas = { sefaz_monitor: retrato(), sefaz_monitor_horas: { ok: true, agora: agora(), horas: [linha] } };
+    return vi.fn(async (c) => respostas[c.acao]);
+  };
+
+  it("abre o gráfico no estado da loja, em linha, com o último minuto lido", async () => {
+    const buscar = comLeituras();
     await montar(null, { buscar });
-    await act(async () => { q("uf-SP").click(); });
     await esperar();
     expect(buscar).toHaveBeenCalledWith({ acao: "sefaz_monitor_horas", uf: "SP" });
-    for (const d of ["nfce", "nfe", "cte"]) expect(container.querySelectorAll(`[data-testid="barra-${d}"]`)).toHaveLength(27);
-    const ultima = [...container.querySelectorAll('[data-testid="barra-nfe"]')].at(-1);
-    expect(ultima.dataset.total).toBe("4");
-    expect([...ultima.children].map((c) => c.style.height)).toEqual(["75%", "25%"]);
-    expect(q("grafico-nfce").textContent).toContain("Nenhuma leitura no período");
+    expect([...q("grafico-nfe").querySelectorAll('[data-testid="trecho"]')].map((t) => t.dataset.situacao).slice(0, 2)).toEqual(["operando", "instavel"]);
+    expect(q("ultimo-nfe").textContent).toContain("Instável");
+    expect(q("grafico-nfce").textContent).toContain("Nenhuma leitura nas últimas 24 h");
+    expect(q("monitor-atualizado").textContent).toContain("Último minuto lido");
+  });
+
+  it("troca para barras: 24 colunas por documento, com a divisão da hora", async () => {
+    await montar(null, { buscar: comLeituras() });
+    await esperar();
+    await act(async () => { [...container.querySelectorAll("button")].find((b) => b.textContent === "Barras").click(); });
+    for (const d of ["nfce", "nfe", "cte"]) expect(container.querySelectorAll(`[data-testid="barra-${d}"]`)).toHaveLength(24);
+    const cheia = [...container.querySelectorAll('[data-testid="barra-nfe"]')].find((b) => b.dataset.total === "60");
+    expect([...cheia.children].map((c) => c.style.height)).toEqual(["75%", "25%"]);
+  });
+
+  it("tocar em outro estado muda o gráfico", async () => {
+    const buscar = comLeituras();
+    await montar(null, { buscar });
+    await act(async () => { q("uf-BA").click(); });
+    await esperar();
+    expect(buscar).toHaveBeenCalledWith({ acao: "sefaz_monitor_horas", uf: "BA" });
+    expect(q("grafico-uf").value).toBe("BA");
   });
 });

@@ -23,9 +23,11 @@ Consulta direta no máximo a cada 5 min (3 min no botão). Dado com mais de 15 m
 - `src/lib/fiscal/sefazMapa.js`, `src/lib/fiscal/monitorSefaz.js`, `src/components/admin/fiscal/MonitorSefaz.jsx`
 - `supabase/migrations/339_monitor_sefaz.sql`
 
-## Gráfico de 27 horas (15/12, só local)
-Ao escolher o estado: NFC-e, NF-e e CT-e, uma barra por hora. Precisa da migration 340 (`tab_sefaz_hora`),
-ainda não aplicada; sem ela o monitor funciona e o gráfico avisa. Só há leitura nas horas em que houve coleta.
+## Gráfico de 24 horas (15/12, só local)
+Abre no estado da loja; linha minuto a minuto (ou barras por hora) para NFC-e, NF-e e CT-e, indicador "Ao vivo"
+com o último minuto lido. Precisa da migration 340 (`tab_sefaz_hora`, 60 caracteres por hora), ainda não aplicada;
+ela também passa a coleta agendada para 1 min (só chama se os segredos existirem). Leitura vale até 6 min;
+buraco maior fica em branco. Os segundos na tela são do relógio: as SEFAZ não são consultadas por segundo.
 
 ## Pendências
 1. Tela conferida logada em HML (15/12, 02:11): CT-e e SVRS lidos pela Vercel; só as 2 páginas do portal da NF-e falham (certificado).

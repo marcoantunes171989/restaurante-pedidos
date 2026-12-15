@@ -101,35 +101,70 @@ export function orientacao(documento, linha) {
   return "Emissão normal.";
 }
 
-export const HORAS_GRAFICO = 27;
+export const HORAS_GRAFICO = 24;
 export const SITUACOES_GRAFICO = Object.freeze(["operando", "instavel", "indisponivel", "sem_dados"]);
-const HORA_MS = 60 * 60 * 1000;
+/** Uma leitura vale por até este tempo (a consulta direta é de 5 em 5 min). */
+export const MINUTOS_DE_VALIDADE = 6;
+const MIN_MS = 60 * 1000;
+const HORA_MS = 60 * MIN_MS;
+const DA_LETRA = { o: "operando", i: "instavel", x: "indisponivel", s: "sem_dados" };
 
-/**
- * 27 colunas (uma por hora, a última é a hora atual) de um documento na UF.
- * total 0 = nenhuma leitura naquela hora (não é o mesmo que "operando").
- */
-export function barrasDaUf(horas, uf, documento, agoraMs = Date.now()) {
+/** Leituras de um documento na UF nas últimas 24 h: [{ t, status }] em ordem, só minutos lidos. */
+export function leiturasDaUf(horas, uf, documento, agoraMs = Date.now()) {
   const autorizador = autorizadorDe(documento, uf);
-  const fim = Math.floor(agoraMs / HORA_MS) * HORA_MS;
-  const porHora = new Map((horas || []).filter((h) => h.modelo === documento && h.autorizador === autorizador).map((h) => [new Date(h.hora).getTime(), h]));
-  return Array.from({ length: HORAS_GRAFICO }, (_, i) => {
-    const hora = fim - (HORAS_GRAFICO - 1 - i) * HORA_MS;
-    const h = porHora.get(hora) || {};
-    const partes = Object.fromEntries(SITUACOES_GRAFICO.map((s) => [s, Number(h[s] || 0)]));
-    return { hora, partes, total: SITUACOES_GRAFICO.reduce((t, s) => t + partes[s], 0) };
-  });
+  const fim = Math.floor(agoraMs / MIN_MS) * MIN_MS;
+  const inicio = fim - (HORAS_GRAFICO * 60 - 1) * MIN_MS;
+  const lista = [];
+  for (const h of horas || []) {
+    if (h.modelo !== documento || h.autorizador !== autorizador) continue;
+    const base = new Date(h.hora).getTime();
+    [...String(h.minutos || "")].forEach((letra, i) => {
+      const t = base + i * MIN_MS;
+      if (DA_LETRA[letra] && t >= inicio && t <= fim) lista.push({ t, status: DA_LETRA[letra] });
+    });
+  }
+  return lista.sort((a, b) => a.t - b.t);
 }
 
-/** Percentual de cada situação no período (sobre as leituras feitas). */
-export function resumoDasBarras(barras) {
-  const soma = Object.fromEntries(SITUACOES_GRAFICO.map((s) => [s, barras.reduce((t, b) => t + b.partes[s], 0)]));
-  const total = barras.reduce((t, b) => t + b.total, 0);
-  return {
-    total,
-    horasComLeitura: barras.filter((b) => b.total).length,
-    percentuais: Object.fromEntries(SITUACOES_GRAFICO.map((s) => [s, total ? Math.round((soma[s] / total) * 100) : 0])),
-  };
+/**
+ * Trechos da linha: períodos contínuos na mesma situação. Uma leitura vale até
+ * a seguinte, por no máximo 6 min; depois disso há um buraco (sem linha).
+ * "sem_dados" também é buraco: não sabemos a situação.
+ */
+export function trechosDaLinha(leituras, agoraMs = Date.now()) {
+  const trechos = [];
+  leituras.forEach((l, i) => {
+    if (l.status === "sem_dados") return;
+    const proxima = leituras[i + 1]?.t ?? agoraMs + MIN_MS;
+    const ate = Math.min(proxima, l.t + MINUTOS_DE_VALIDADE * MIN_MS, agoraMs + MIN_MS);
+    const ultimo = trechos.at(-1);
+    if (ultimo && ultimo.status === l.status && ultimo.ate >= l.t) ultimo.ate = ate;
+    else trechos.push({ de: l.t, ate, status: l.status, emenda: !!ultimo && ultimo.ate >= l.t ? ultimo.status : null });
+  });
+  return trechos;
+}
+
+/** Totais do período, em minutos, sobre o que foi de fato acompanhado. */
+export function resumoDaLinha(trechos) {
+  const min = { operando: 0, instavel: 0, indisponivel: 0 };
+  for (const t of trechos) min[t.status] += Math.round((t.ate - t.de) / MIN_MS);
+  const total = min.operando + min.instavel + min.indisponivel;
+  return { ...min, total, disponibilidade: total ? Math.floor((min.operando / total) * 1000) / 10 : null };
+}
+
+/** 24 colunas (uma por hora, a última é a hora atual) com a contagem de minutos lidos. */
+export function barrasDaUf(leituras, agoraMs = Date.now()) {
+  const fim = Math.floor(agoraMs / HORA_MS) * HORA_MS;
+  const barras = Array.from({ length: HORAS_GRAFICO }, (_, i) => ({
+    hora: fim - (HORAS_GRAFICO - 1 - i) * HORA_MS,
+    partes: Object.fromEntries(SITUACOES_GRAFICO.map((s) => [s, 0])),
+    total: 0,
+  }));
+  for (const l of leituras) {
+    const b = barras[HORAS_GRAFICO - 1 - (fim - Math.floor(l.t / HORA_MS) * HORA_MS) / HORA_MS];
+    if (b) { b.partes[l.status] += 1; b.total += 1; }
+  }
+  return barras;
 }
 
 /** POST na /api/fiscal-emitir com o token do usuário. */

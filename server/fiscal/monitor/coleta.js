@@ -28,7 +28,7 @@ export const URLS = Object.freeze({
 });
 
 const MIN = 60 * 1000;
-export const INTERVALO = Object.freeze({ publica: 2 * MIN, publicaManual: 1 * MIN, direta: 5 * MIN, diretaManual: 3 * MIN });
+export const INTERVALO = Object.freeze({ publica: 50 * 1000, publicaManual: 50 * 1000, direta: 5 * MIN, diretaManual: 3 * MIN });
 const DIAS_HISTORICO = 30;
 const LENTO_MS = 6000;
 const SEM_RESPOSTA = /^(TEMPO_ESGOTADO|CONEXAO|RESPOSTA_INVALIDA|HTTP_5\d\d)$/;
@@ -158,36 +158,36 @@ async function gravar(deps, observacoes, anteriores, agora) {
   });
   await deps.db.gravarStatus(linhas);
   if (historico.length) await deps.db.gravarHistorico(historico);
-  await somarHora(deps, observacoes, agora);
+  await marcarMinuto(deps, observacoes, agora);
 }
 
-export const HORAS_GRAFICO = 27;
+export const HORAS_GRAFICO = 24;
 const DIAS_HORAS = 3;
+const LETRA = { operando: "o", instavel: "i", indisponivel: "x", sem_dados: "s" };
 
 /** Início (UTC) da hora cheia. */
 export const horaCheia = (d) => new Date(Math.floor(d.getTime() / (60 * MIN)) * 60 * MIN);
 
-// Soma as leituras na hora atual (gráfico). Falha aqui (ex.: migration 340
+// Marca a situação no minuto atual (gráfico). Falha aqui (ex.: migration 340
 // ainda não aplicada) não pode derrubar o monitor.
-async function somarHora(deps, observacoes, agora) {
+async function marcarMinuto(deps, observacoes, agora) {
   try {
     const hora = horaCheia(agora).toISOString();
-    const atuais = new Map((await deps.db.lerHora(hora)).map((r) => [`${r.modelo}:${r.autorizador}`, r]));
+    const minuto = agora.getUTCMinutes();
+    const atuais = new Map((await deps.db.lerHora(hora)).map((r) => [`${r.modelo}:${r.autorizador}`, r.minutos]));
     await deps.db.gravarHoras(observacoes.map((o) => {
-      const r = atuais.get(`${o.modelo}:${o.autorizador}`) || {};
-      const linha = { modelo: o.modelo, autorizador: o.autorizador, hora, operando: r.operando || 0, instavel: r.instavel || 0, indisponivel: r.indisponivel || 0, sem_dados: r.sem_dados || 0 };
-      linha[o.status] += 1;
-      return linha;
+      const antes = String(atuais.get(`${o.modelo}:${o.autorizador}`) || "").padEnd(60, ".");
+      return { modelo: o.modelo, autorizador: o.autorizador, hora, minutos: antes.slice(0, minuto) + LETRA[o.status] + antes.slice(minuto + 1, 60) };
     }));
   } catch (e) {
-    console.error("[sefaz-monitor] leitura por hora não gravada", String(e?.code || e?.message || "").slice(0, 120));
+    console.error("[sefaz-monitor] leitura por minuto não gravada", String(e?.code || e?.message || "").slice(0, 120));
   }
 }
 
-/** Leituras por hora dos autorizadores que atendem a UF, nas últimas 27 horas. */
+/** Leituras (minuto a minuto) dos autorizadores que atendem a UF, nas últimas 24 horas. */
 export async function horasDaUf(deps, uf, agora = deps.agora ? deps.agora() : new Date()) {
   const chaves = DOCUMENTOS.map((d) => ({ modelo: d.id, autorizador: autorizadorDe(d.id, uf) }));
-  const desde = new Date(horaCheia(agora).getTime() - (HORAS_GRAFICO - 1) * 60 * MIN);
+  const desde = new Date(horaCheia(agora).getTime() - HORAS_GRAFICO * 60 * MIN);
   return { ok: true, uf, agora: agora.toISOString(), horas: await deps.db.lerHoras(chaves, desde) };
 }
 
