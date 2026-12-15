@@ -22,7 +22,9 @@
 --  Não altera nenhuma tabela, função ou dado existente.
 --  Sem begin/commit explícitos (executor de PROD roda via EXECUTE — ver 237).
 --  As tabelas gravadas por função recebem a trava de manutenção (só onde ela existe).
---  Depende da 097 (app_is_super), 242 (iFood) e 336 (campanha). Idempotente.
+--  Depende da 097 (app_is_super) e 336 (campanha). Idempotente.
+--  Fontes opcionais (iFood 242, push, e-mail do formulário 338): o relatório só as
+--  inclui quando a tabela/coluna existe, então roda em banco que ainda não as tem (PROD).
 -- ════════════════════════════════════════════════════════════
 
 -- Rollback:
@@ -41,9 +43,6 @@ begin
   end if;
   if to_regclass('public.tab_whatsapp_campanha_envio') is null then
     raise exception 'precheck 342: rode a migration 336 antes.';
-  end if;
-  if to_regclass('public.tab_pedido_canal_externo') is null then
-    raise exception 'precheck 342: rode a migration 242 antes.';
   end if;
 end $$;
 
@@ -148,76 +147,95 @@ revoke all on table public.tab_integracao_consumo, public.tab_integracao_control
 grant select, insert on table public.tab_integracao_consumo to service_role;
 
 -- ── Uso por empresa/integração/dia, a partir do que já é gravado ──
+-- Montada em texto: iFood, push (notificações) e e-mail do formulário só entram
+-- quando a tabela/coluna existe no banco (a produção ainda pode não ter).
 create or replace function public.app_integracao_usos(p_ini timestamptz, p_fim timestamptz, p_loja_id bigint default null)
 returns table (loja_id bigint, servico text, dia date, usos bigint, falhas bigint)
-language sql stable security definer
+language plpgsql stable security definer
 set search_path = public
-as $$
-  with linhas as (
+as $fn$
+declare
+  v_sql text;
+begin
+  v_sql := $q$
     select m.loja_id::bigint as loja_id, 'whatsapp'::text as servico, m.criado_em as em,
            1 as uso, (m.envio_falhou_em is not null)::int as falha
       from public.tab_whatsapp_mensagem m
-     where m.direcao = 'saida' and m.criado_em >= p_ini and m.criado_em < p_fim
-       and (p_loja_id is null or m.loja_id = p_loja_id)
+     where m.direcao = 'saida' and m.criado_em >= $1 and m.criado_em < $2
+       and ($3 is null or m.loja_id = $3)
     union all
     select m.loja_id::bigint, 'whatsapp_recebidas', m.criado_em, 1, 0
       from public.tab_whatsapp_mensagem m
-     where m.direcao = 'entrada' and m.criado_em >= p_ini and m.criado_em < p_fim
-       and (p_loja_id is null or m.loja_id = p_loja_id)
+     where m.direcao = 'entrada' and m.criado_em >= $1 and m.criado_em < $2
+       and ($3 is null or m.loja_id = $3)
     union all
     select m.loja_id::bigint, 'ia_whatsapp', m.criado_em, 1, 0
       from public.tab_whatsapp_mensagem m
-     where m.origem = 'ia' and m.criado_em >= p_ini and m.criado_em < p_fim
-       and (p_loja_id is null or m.loja_id = p_loja_id)
+     where m.origem = 'ia' and m.criado_em >= $1 and m.criado_em < $2
+       and ($3 is null or m.loja_id = $3)
     union all
-    -- IA: falhas só existem no registro novo (as respostas vêm das mensagens).
     select c.loja_id, c.servico, c.criado_em, 0, 1
       from public.tab_integracao_consumo c
-     where c.servico = 'ia_whatsapp' and not c.sucesso and c.criado_em >= p_ini and c.criado_em < p_fim
-       and (p_loja_id is null or c.loja_id = p_loja_id)
+     where c.servico = 'ia_whatsapp' and not c.sucesso and c.criado_em >= $1 and c.criado_em < $2
+       and ($3 is null or c.loja_id = $3)
     union all
     select c.loja_id, c.servico, c.criado_em, c.sucesso::int, (not c.sucesso)::int
       from public.tab_integracao_consumo c
-     where c.servico in ('transcricao', 'copiloto', 'email') and c.criado_em >= p_ini and c.criado_em < p_fim
-       and (p_loja_id is null or c.loja_id = p_loja_id)
-    union all
-    -- E-mail de confirmação do formulário do site (plataforma, sem empresa).
-    select null::bigint, 'email', l.email_confirmacao_em, 1, 0
-      from public.tab_leads l
-     where p_loja_id is null and l.email_confirmacao_em >= p_ini and l.email_confirmacao_em < p_fim
+     where c.servico in ('transcricao', 'copiloto', 'email') and c.criado_em >= $1 and c.criado_em < $2
+       and ($3 is null or c.loja_id = $3)
     union all
     select e.loja_id::bigint, 'campanha', e.tentado_em, (e.status = 'enviado')::int, (e.status = 'falhou')::int
       from public.tab_whatsapp_campanha_envio e
-     where e.status in ('enviado', 'falhou') and e.tentado_em >= p_ini and e.tentado_em < p_fim
-       and (p_loja_id is null or e.loja_id = p_loja_id)
+     where e.status in ('enviado', 'falhou') and e.tentado_em >= $1 and e.tentado_em < $2
+       and ($3 is null or e.loja_id = $3)
     union all
     select d.loja_id::bigint, 'fiscal', coalesce(d.dh_emissao, d.criado_em),
            (d.status in ('autorizado', 'cancelado'))::int, (d.status in ('rejeitado', 'erro'))::int
       from public.loja_fiscal_documento d
      where d.status in ('autorizado', 'cancelado', 'rejeitado', 'erro')
-       and coalesce(d.dh_emissao, d.criado_em) >= p_ini and coalesce(d.dh_emissao, d.criado_em) < p_fim
-       and (p_loja_id is null or d.loja_id = p_loja_id)
+       and coalesce(d.dh_emissao, d.criado_em) >= $1 and coalesce(d.dh_emissao, d.criado_em) < $2
+       and ($3 is null or d.loja_id = $3)
     union all
     select q.loja_id::bigint, 'pix', q.criado_em, 1, (q.status = 'divergente')::int
       from public.tab_whatsapp_cobranca q
-     where q.criado_em >= p_ini and q.criado_em < p_fim
-       and (p_loja_id is null or q.loja_id = p_loja_id)
+     where q.criado_em >= $1 and q.criado_em < $2
+       and ($3 is null or q.loja_id = $3)
+  $q$;
+
+  -- E-mail de confirmação do formulário do site (plataforma, sem empresa).
+  if exists (select 1 from information_schema.columns
+              where table_schema = 'public' and table_name = 'tab_leads' and column_name = 'email_confirmacao_em') then
+    v_sql := v_sql || $q$
+    union all
+    select null::bigint, 'email', l.email_confirmacao_em, 1, 0
+      from public.tab_leads l
+     where $3 is null and l.email_confirmacao_em >= $1 and l.email_confirmacao_em < $2
+    $q$;
+  end if;
+  if to_regclass('public.tab_notificacoes') is not null then
+    v_sql := v_sql || $q$
     union all
     select n.loja_id::bigint, 'push', n.criado_em, 1, 0
       from public.tab_notificacoes n
-     where n.criado_em >= p_ini and n.criado_em < p_fim
-       and (p_loja_id is null or n.loja_id = p_loja_id)
+     where n.criado_em >= $1 and n.criado_em < $2
+       and ($3 is null or n.loja_id = $3)
+    $q$;
+  end if;
+  if to_regclass('public.tab_pedido_canal_externo') is not null then
+    v_sql := v_sql || $q$
     union all
     select x.loja_id::bigint, 'ifood', x.criado_em, 1, 0
       from public.tab_pedido_canal_externo x
-     where x.canal = 'ifood' and x.criado_em >= p_ini and x.criado_em < p_fim
-       and (p_loja_id is null or x.loja_id = p_loja_id)
-  )
-  select l.loja_id, l.servico, (l.em at time zone 'America/Sao_Paulo')::date,
-         sum(l.uso)::bigint, sum(l.falha)::bigint
-    from linhas l
-   group by 1, 2, 3
-$$;
+     where x.canal = 'ifood' and x.criado_em >= $1 and x.criado_em < $2
+       and ($3 is null or x.loja_id = $3)
+    $q$;
+  end if;
+
+  return query execute
+    'select l.loja_id, l.servico, (l.em at time zone ''America/Sao_Paulo'')::date, sum(l.uso)::bigint, sum(l.falha)::bigint from ('
+    || v_sql || ') l group by 1, 2, 3'
+    using p_ini, p_fim, p_loja_id;
+end $fn$;
 
 -- ── A empresa pode usar a integração agora? (servidor) ──────
 create or replace function public.app_integracao_liberada(p_loja_id bigint, p_servico text)
@@ -250,6 +268,9 @@ declare
   v_ini timestamptz;
   v_fim timestamptz;
   v_mes timestamptz := date_trunc('month', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo';
+  v_lojas jsonb;
+  v_ifood text := 'null::jsonb';
+  v_push  text := '0';
 begin
   if public.app_is_super() is not true then
     raise exception 'forbidden' using errcode = '42501';
@@ -260,11 +281,16 @@ begin
   v_ini := p_de::timestamp at time zone 'America/Sao_Paulo';
   v_fim := (p_ate + 1)::timestamp at time zone 'America/Sao_Paulo';
 
-  return jsonb_build_object(
-    'gerado_em', now(),
-    'medindo_desde', (select min(criado_em) from public.tab_integracao_consumo),
-    'lojas', coalesce((
-      select jsonb_agg(jsonb_build_object(
+  -- iFood e push só entram quando as tabelas existem neste banco.
+  if to_regclass('public.loja_integracao_ifood') is not null then
+    v_ifood := $q$(select jsonb_build_object('ativo', i.ativo, 'homologado', i.homologado)
+                    from public.loja_integracao_ifood i where i.loja_id = l.id limit 1)$q$;
+  end if;
+  if to_regclass('public.tab_push_subscriptions') is not null then
+    v_push := $q$(select count(*) from public.tab_push_subscriptions s where s.loja_id = l.id and s.ativo)$q$;
+  end if;
+  execute $q$
+    select coalesce(jsonb_agg(jsonb_build_object(
         'id', l.id, 'nome', l.nome, 'ativo', l.ativo, 'plano', l.plano,
         'whatsapp', (select jsonb_build_object('status', w.status, 'numero', w.numero_conectado,
                        'robo_ativo', w.robo_ativo, 'ia_ativa', w.ia_ativa, 'pix_provedor', w.pix_provedor,
@@ -274,11 +300,15 @@ begin
                      from public.loja_fiscal_emitente e where e.loja_id = l.id limit 1),
         'certificado_validade', (select max(c.validade_fim) from public.loja_fiscal_credencial c
                                   where c.loja_id = l.id and c.status = 'ativo' and c.validade_fim is not null),
-        'ifood', (select jsonb_build_object('ativo', i.ativo, 'homologado', i.homologado)
-                    from public.loja_integracao_ifood i where i.loja_id = l.id limit 1),
-        'push_dispositivos', (select count(*) from public.tab_push_subscriptions s where s.loja_id = l.id and s.ativo)
-      ) order by l.nome)
-      from public.tab_lojas l), '[]'::jsonb),
+        'ifood', $q$ || v_ifood || $q$,
+        'push_dispositivos', $q$ || v_push || $q$
+      ) order by l.nome), '[]'::jsonb)
+      from public.tab_lojas l$q$ into v_lojas;
+
+  return jsonb_build_object(
+    'gerado_em', now(),
+    'medindo_desde', (select min(criado_em) from public.tab_integracao_consumo),
+    'lojas', v_lojas,
     'usos', coalesce((select jsonb_agg(to_jsonb(u)) from public.app_integracao_usos(v_ini, v_fim) u), '[]'::jsonb),
     'usos_mes', coalesce((
       select jsonb_agg(to_jsonb(m)) from (
