@@ -36,6 +36,16 @@ describe("caminho completo até marcar", () => {
     expect(conversar(["oi", "sim", "boa tarde\nPizzaria Bella"]).lead.estabelecimento).toBe("Pizzaria Bella");
     expect(conversar(["oi", "sim", "oi"]).lead.estado).toBe("nome");
   });
+  it("nome e cidade juntos (duas linhas ou vírgula) pulam a pergunta da cidade", () => {
+    for (const junto of ["Catarina Teste \nMirandópolis", "Catarina Teste, Mirandópolis"]) {
+      expect(conversar(["oi", "sim", junto]).lead).toMatchObject({ estado: "sistema", estabelecimento: "Catarina Teste", cidade: "Mirandópolis" });
+    }
+  });
+  it("vírgula que faz parte do nome ou de endereço não vira cidade", () => {
+    for (const nome of ["Pizza, Burger e Cia", "Cantina Bella, 123", "Bella, ok"]) {
+      expect(conversar(["oi", "sim", nome]).lead).toMatchObject({ estado: "cidade", estabelecimento: nome });
+    }
+  });
   it("'já tenho sistema' é resposta válida quando a pergunta é como controla hoje", () => {
     expect(conversar(["oi", "sim", "Bella", "Prudente", "já tenho sistema, mas é ruim"]).lead.estado).toBe("horario");
   });

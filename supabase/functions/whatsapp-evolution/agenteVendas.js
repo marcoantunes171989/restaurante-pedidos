@@ -158,6 +158,20 @@ export function escolherHorario(texto, opcoes = []) {
   return restantes.length === 1 ? restantes[0] : null;
 }
 
+/**
+ * "Cantina da Ana, Mirandópolis" (ou em duas linhas) → { nome, cidade }; senão null.
+ * Parte com número (endereço) ou com "e"/"cia" ("Pizza, Burger e Cia") não é cidade.
+ */
+export function separarNomeCidade(linhas) {
+  const partes = linhas.join("\n").split(/[\n,]/).map((p) => p.replace(/\s+/g, " ").trim()).filter(Boolean);
+  if (partes.length !== 2) return null;
+  const [nome, cidade] = partes;
+  const c = limpo(cidade);
+  if (nome.length < 2 || c.length < 2 || cidade.length > 40 || c.split(" ").length > 6) return null;
+  if (/\d|(^| )(e|cia)( |$)/.test(c) || [limpo(nome), c].some((p) => CONFIRMA.test(p) || /^(nao|quero|pode)$/.test(p))) return null;
+  return { nome: nome.slice(0, 120), cidade };
+}
+
 // ── textos ───────────────────────────────────────────────────
 const comNome = (n) => (n ? `, ${n}` : "");
 const PERGUNTAS = {
@@ -278,7 +292,9 @@ export function decidir({ lead, texto, config, ocupados = [], agora = new Date()
       if (classe === "depois" && t.length < 30) { ir("parado", emHoras(agora, 72)); falar(textoDepois(n)); return r; }
       const valor = resposta.replace(/\s+/g, " ").slice(0, 120);
       if (valor.length < 2 || SAUDACAO.test(t) || /^(sim|nao|ok|okay|quero|pode)$/.test(t)) { falar(PERGUNTAS[estado]); return r; }
-      if (estado === "nome") { r.campos.estabelecimento = valor; ir("cidade"); falar(PERGUNTAS.cidade); }
+      const dois = estado === "nome" ? separarNomeCidade(uteis) : null;
+      if (dois) { r.campos.estabelecimento = dois.nome; r.campos.cidade = dois.cidade; ir("sistema"); falar(PERGUNTAS.sistema); }
+      else if (estado === "nome") { r.campos.estabelecimento = valor; ir("cidade"); falar(PERGUNTAS.cidade); }
       else if (estado === "cidade") { r.campos.cidade = valor; ir("sistema"); falar(PERGUNTAS.sistema); }
       else { r.campos.sistema_atual = valor; oferecer("Perfeito, anotei! Vamos marcar uma apresentação rápida?"); }
       return r;
