@@ -13,7 +13,12 @@
 -- ════════════════════════════════════════════════════════════
 
 -- Rollback:
--- select cron.unschedule(jobid) from cron.job where jobname = 'pp-sefaz-avisos';
+--   do $r$
+--   begin
+--     if to_regclass('cron.job') is not null then
+--       execute $q$select cron.unschedule(jobid) from cron.job where jobname = 'pp-sefaz-avisos'$q$;
+--     end if;
+--   end $r$;
 -- drop function if exists public.sefaz_disparar_avisos();
 -- drop table if exists public.tab_sefaz_aviso;
 -- drop table if exists public.tab_sefaz_aviso_config;
