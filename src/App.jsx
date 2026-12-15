@@ -2027,6 +2027,10 @@ export default function RestaurantePedidoApp() {
         registrarLoginNegado({ email, motivo: "Credenciais inválidas" });
         return notify("error", "Usuário ou senha incorretos.");
       }
+      if (code === "TOO_MANY_ATTEMPTS") {
+        registrarLoginNegado({ email, motivo: "Muitas tentativas" });
+        return notify("error", e.message);
+      }
       // Qualquer outra falha (rede/banco) é genérica — nunca cai para uma
       // comparação local de senha.
       registrarLoginNegado({ email, motivo: "Falha ao validar acesso" });

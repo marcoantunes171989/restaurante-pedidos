@@ -11,6 +11,8 @@
 //  Requer SUPABASE_SERVICE_ROLE_KEY na Vercel (Production + Preview).
 // ════════════════════════════════════════════════════════════
 
+import { createHash } from "node:crypto";
+
 const SENHA_MIN = 6;
 
 function json(res, status, body) {
@@ -70,6 +72,36 @@ async function rpcValidarLogin(email, senha) {
   return data && typeof data === "object" ? data : { ok: false, code: "INVALID_CREDENTIALS" };
 }
 
+// Limite de tentativas por IP e e-mail (migration 343). O banco conta; aqui só vão os
+// resumos SHA-256, para a tabela não guardar IP nem e-mail de quem errou a senha.
+const resumo = (v) => createHash("sha256").update(String(v)).digest("hex");
+
+function ipDaRequisicao(req) {
+  const xf = req.headers["x-forwarded-for"];
+  const primeiro = Array.isArray(xf) ? xf[0] : xf;
+  return String(primeiro || req.headers["x-real-ip"] || req.socket?.remoteAddress || "").split(",")[0].trim();
+}
+
+async function rpcLimite(nome, chaves) {
+  const r = await fetch(`${supabaseUrl()}/rest/v1/rpc/${nome}`, {
+    method: "POST",
+    headers: { apikey: serviceKey(), authorization: `Bearer ${serviceKey()}`, "content-type": "application/json" },
+    body: JSON.stringify(chaves),
+  });
+  if (!r.ok) throw new Error(`${nome} HTTP ${r.status}`);
+  return r.json().catch(() => null);
+}
+
+// Falha aberta: sem a migration 343 (ou com o banco instável) o login não pode parar.
+async function tentativaPermitida(chaves) {
+  try {
+    return (await rpcLimite("app_login_tentativa", chaves)) !== false;
+  } catch (e) {
+    console.warn("[login-banco] limite de tentativas indisponível:", e?.message);
+    return true;
+  }
+}
+
 async function encontrarAuthPorEmail(email) {
   const alvo = String(email || "").trim().toLowerCase();
   if (!alvo) return null;
@@ -125,8 +157,16 @@ export default async function handler(req, res) {
   }
 
   try {
+    const chaves = { p_ip: resumo(ipDaRequisicao(req)), p_email: resumo(email) };
+    if (!(await tentativaPermitida(chaves))) {
+      res.setHeader("Retry-After", "900");
+      return json(res, 429, { error: "Muitas tentativas. Aguarde 15 minutos e tente de novo.", code: "TOO_MANY_ATTEMPTS" });
+    }
+
     // Validação por hash, server-side (nunca lê a senha armazenada).
     const val = await rpcValidarLogin(email, senha);
+    // Senha certa (mesmo de usuário inativo) zera a contagem deste IP + e-mail.
+    if (val.ok || val.code === "INACTIVE") await rpcLimite("app_login_acertou", chaves).catch(() => {});
     if (!val.ok) {
       if (val.code === "INACTIVE") {
         return json(res, 403, {

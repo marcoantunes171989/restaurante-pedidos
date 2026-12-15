@@ -2153,6 +2153,9 @@ export async function validarLoginNoBanco(email, senha) {
           raw: data,
         }
       }
+      if (data?.code === 'TOO_MANY_ATTEMPTS') {
+        rejeitar('TOO_MANY_ATTEMPTS', data?.error || 'Muitas tentativas. Aguarde alguns minutos.', 429)
+      }
       if (data?.code === 'INVALID_CREDENTIALS' || r.status === 401) {
         rejeitar('INVALID_CREDENTIALS', data?.error || 'E-mail ou senha incorretos.', 401)
       }
@@ -2161,7 +2164,7 @@ export async function validarLoginNoBanco(email, senha) {
       }
     }
   } catch (e) {
-    if (e?.code === 'INVALID_CREDENTIALS' || e?.code === 'INACTIVE') throw e
+    if (e?.code === 'INVALID_CREDENTIALS' || e?.code === 'INACTIVE' || e?.code === 'TOO_MANY_ATTEMPTS') throw e
   }
 
   // 3) Sem caminho seguro: a validação de senha é SEMPRE server-side
