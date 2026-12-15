@@ -15,7 +15,12 @@
 -- ════════════════════════════════════════════════════════════
 
 -- Rollback:
--- select cron.unschedule(jobid) from cron.job where jobname = 'pp-sefaz-monitor';
+--   do $r$
+--   begin
+--     if to_regclass('cron.job') is not null then
+--       execute $q$select cron.unschedule(jobid) from cron.job where jobname = 'pp-sefaz-monitor'$q$;
+--     end if;
+--   end $r$;
 
 -- Sem begin/commit explícitos (executor de PROD roda via EXECUTE — ver 237).
 
