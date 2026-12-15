@@ -4,7 +4,8 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const rpc = vi.fn();
-vi.mock("../../lib/supabase", () => ({ supabase: { rpc: (...a) => rpc(...a) } }));
+const invoke = vi.fn();
+vi.mock("../../lib/supabase", () => ({ supabase: { rpc: (...a) => rpc(...a), functions: { invoke: (...a) => invoke(...a) } } }));
 const { LeadForm } = await import("./LeadForm.jsx");
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -15,6 +16,7 @@ let container;
 beforeEach(async () => {
   window.scrollTo = vi.fn();
   rpc.mockReset().mockResolvedValue({ error: null });
+  invoke.mockReset().mockResolvedValue({});
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -63,6 +65,16 @@ describe("LeadForm: aceite de contato no WhatsApp", () => {
     await enviar();
     expect(chamadas()).toEqual(["pub_criar_lead_com_aceite", "pub_criar_lead"]);
     expect(document.querySelector('[role="status"]')).not.toBeNull();
+  });
+
+  it("com e-mail pede a confirmação; sem e-mail não", async () => {
+    await enviar();
+    expect(invoke).not.toHaveBeenCalled();
+    await act(async () => root.render(<LeadForm aberto={false} onFechar={() => {}} />));
+    await act(async () => root.render(<LeadForm aberto onFechar={() => {}} />));
+    digitar("lead-email", "ana@exemplo.com");
+    await enviar();
+    expect(invoke).toHaveBeenCalledWith("email-lead", { body: { whatsapp: "18999990001" } });
   });
 
   it("outra falha com aceite mostra erro e não regrava sem ele", async () => {

@@ -53,3 +53,9 @@ O formulário não confirma que o número é de quem preencheu; valem os limites
 Suíte completa (7.193 testes), build, lint dos arquivos novos; migration 334 aplicada duas vezes e com cenário
 completo num PostgreSQL 18 descartável (com tabelas de apoio mínimas, não o esquema real); tela e simulador no navegador
 com dados de exemplo. **Não** testado: Supabase HML, envio real pelo WhatsApp, resposta da IA.
+
+## E-mail de confirmação do formulário (migration 338)
+
+- Função `email-lead` (Resend). Segredos: `RESEND_API_KEY` e `EMAIL_REMETENTE` (domínio verificado no Resend).
+- Publicar: rodar a 338, `supabase functions deploy email-lead --no-verify-jwt`, enviar o front.
+- Sem os segredos nada é enviado e o formulário continua igual.

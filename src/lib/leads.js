@@ -19,4 +19,6 @@ export async function criarLead({ nome, estabelecimento, whatsapp, email, mesas,
   let resposta = aceite === true ? await supabase.rpc("pub_criar_lead_com_aceite", dados) : null;
   if (!resposta || resposta.error?.code === "PGRST202") resposta = await supabase.rpc("pub_criar_lead", dados);
   if (resposta.error) throw new Error("Não foi possível enviar seus dados agora. Tente novamente em instantes.");
+  // Confirmação por e-mail (função email-lead): não segura nem derruba o envio do formulário.
+  if (dados.p_email) supabase.functions?.invoke("email-lead", { body: { whatsapp: dados.p_whatsapp } })?.catch(() => {});
 }
