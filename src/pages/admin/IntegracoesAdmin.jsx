@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════
 //  Integrações (/admin/integracoes) — só o administrador geral.
 //  Consumo por empresa, custo estimado da IA, alertas e controle de acesso
-//  (liga/desliga e limite mensal). Dados: app_integracoes_painel (339).
+//  (liga/desliga e limite mensal). Dados: app_integracoes_painel (342).
 // ════════════════════════════════════════════════════════════
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ChevronRight, Download, Plug, RefreshCw, SlidersHorizontal } from "lucide-react";
@@ -39,7 +39,7 @@ function intervalo(periodo, ini, fim) {
 }
 
 function mensagemErro(error) {
-  if (error?.code === "PGRST202" || error?.code === "42883") return "O banco deste ambiente ainda não tem o painel de integrações (migration 339).";
+  if (error?.code === "PGRST202" || error?.code === "42883") return "O banco deste ambiente ainda não tem o painel de integrações (migration 342).";
   if (error?.code === "42501") return "Somente o administrador geral pode ver as integrações.";
   return error?.message || "Não foi possível carregar as integrações.";
 }

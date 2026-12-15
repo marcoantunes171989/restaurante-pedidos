@@ -511,7 +511,7 @@ export async function conversarComIA({ client, system, historico, texto, context
       messages,
     });
 
-    // Cada chamada é cobrada: avisa quem mede o consumo (migration 339).
+    // Cada chamada é cobrada: avisa quem mede o consumo (migration 342).
     if (onUso) await onUso(resp.usage, resp.model || modelo);
 
     if (resp.stop_reason === "refusal") {

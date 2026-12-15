@@ -125,7 +125,7 @@ async function enviarEmailXml(body, token, res) {
   return json(res, 200, { ok: true, enviados: xmls.length });
 }
 
-// Consumo de e-mail por empresa (painel de Integrações, migration 339). Falha é ignorada.
+// Consumo de e-mail por empresa (painel de Integrações, migration 342). Falha é ignorada.
 async function registrarEmail(xmls, sucesso) {
   try {
     if (!serviceKey()) return;

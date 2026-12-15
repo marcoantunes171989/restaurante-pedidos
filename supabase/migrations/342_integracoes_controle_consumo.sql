@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════
---  339 — Painel de Integrações: consumo e controle de acesso por empresa
+--  342 — Painel de Integrações: consumo e controle de acesso por empresa
 --
 --  Escopo-release: hml
 --
@@ -37,13 +37,13 @@
 do $$
 begin
   if to_regprocedure('public.app_is_super()') is null then
-    raise exception 'precheck 339: falta app_is_super (migration 097).';
+    raise exception 'precheck 342: falta app_is_super (migration 097).';
   end if;
   if to_regclass('public.tab_whatsapp_campanha_envio') is null then
-    raise exception 'precheck 339: rode a migration 336 antes.';
+    raise exception 'precheck 342: rode a migration 336 antes.';
   end if;
   if to_regclass('public.tab_pedido_canal_externo') is null then
-    raise exception 'precheck 339: rode a migration 242 antes.';
+    raise exception 'precheck 342: rode a migration 242 antes.';
   end if;
 end $$;
 

@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════
-//  Consumo e controle das integrações (migration 339).
+//  Consumo e controle das integrações (migration 342).
 //  Nada aqui pode derrubar o atendimento: falha ao registrar é ignorada e,
 //  sem resposta do banco (ou sem a migration), a integração segue liberada.
 //  Sem Deno/IO direto (tests/whatsapp/consumo.test.js).

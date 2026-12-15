@@ -382,7 +382,7 @@ class ErroAnthropic extends Error {
   }
 }
 
-// Consumo e controle das integrações (migration 339). Nunca derruba a pergunta:
+// Consumo e controle das integrações (migration 342). Nunca derruba a pergunta:
 // sem o banco (ou sem a migration) o Copiloto segue liberado e sem medição.
 async function chamarServico(caminho, corpo) {
   try {

@@ -1,6 +1,6 @@
 // ════════════════════════════════════════════════════════════
 //  Painel de Integrações (administrador geral): transforma o relatório
-//  app_integracoes_painel (migration 339) em linhas por empresa, custo
+//  app_integracoes_painel (migration 342) em linhas por empresa, custo
 //  estimado e alertas. Sem acesso a banco aqui — só contas.
 // ════════════════════════════════════════════════════════════
 import { celulaCsv } from "./celulaCsv.js";
