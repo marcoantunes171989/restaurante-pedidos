@@ -21,7 +21,12 @@ const dados = {
     { id: 2, lead_id: 5, inicio: h2, status: "marcado", nome: "Elisa", estabelecimento: "Açaí da Praça", cidade: "Álvares Machado", telefone: "18999990005" },
   ],
 };
+// Captação de exemplo para o botão "Sincronizar captação".
+const captacao = { segmentos: [{ segmento: "lanchonete", total: 61 }, { segmento: "restaurante", total: 57 }, { segmento: "pizzaria", total: 12 }, { segmento: "hamburgueria", total: 12 }], na_fila: 0 };
 const api = {
+  captacaoDisponiveis: async () => structuredClone(captacao),
+  captacaoSincronizar: async (_l, _s, n) => { captacao.na_fila += n; return n; },
+  captacaoRetirar: async () => { const n = captacao.na_fila; captacao.na_fila = 0; return n; },
   painel: async () => structuredClone(dados),
   configSalvar: async (_l, c) => { dados.config = c; },
   leadAdicionar: async () => 9, leadAcao: async () => {}, agendamentoStatus: async () => {},

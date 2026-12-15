@@ -3,8 +3,9 @@ import { Bot, CalendarCheck, Send } from "lucide-react";
 import { EmptyState, FilterChip, PageHeader, PrimeButton } from "../../components/Prime";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO, CRM_TEXTAREA, Indicador } from "../../components/admin/CrmUi";
 import { agenteVendasApi } from "../../lib/agenteVendasApi";
+import SincronizarCaptacao from "../../components/admin/SincronizarCaptacao";
 import {
-  ESTADOS, ESTADO_POR_ID, sanearConfig, decidir, proximaAcao, rotuloHorario, textoPrimeiroContato,
+  ESTADOS, ESTADO_POR_ID, sanearConfig, decidir, proximaAcao, rotuloHorario, textoPrimeiroContato, textoPrimeiroContatoFrio,
 } from "../../../supabase/functions/whatsapp-evolution/agenteVendas.js";
 
 // Agente de vendas do Pedido Prime (menu WhatsApp → Agente de vendas, só super admin):
@@ -43,7 +44,7 @@ function Agenda({ itens, ocupado, onStatus }) {
   );
 }
 
-function Leads({ leads, ocupado, onAdicionar, onAcao }) {
+function Leads({ leads, ocupado, onAdicionar, onAcao, onSincronizar }) {
   const vazio = { nome: "", estabelecimento: "", telefone: "", consentimento_como: "", aceite: false };
   const [f, setF] = useState(vazio);
   const [filtro, setFiltro] = useState("");
@@ -58,6 +59,7 @@ function Leads({ leads, ocupado, onAdicionar, onAcao }) {
   const lista = filtro ? leads.filter((l) => l.estado === filtro) : leads;
   return (
     <div className="flex flex-col gap-3">
+      <div className="flex justify-end"><PrimeButton variante="ghost" onClick={onSincronizar}>Sincronizar captação</PrimeButton></div>
       <form onSubmit={enviar} className={cartao} aria-label="Adicionar possível cliente">
         <p className="text-sm font-semibold text-[var(--pp-text)]">Adicionar quem autorizou o contato</p>
         <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">O agente manda a apresentação no próximo horário de envio (segunda a sábado, 9h às 19h). Entra sozinho quem escreve para o número, envia o formulário público ou marca o aceite no formulário do site.</p>
@@ -84,7 +86,7 @@ function Leads({ leads, ocupado, onAdicionar, onAcao }) {
             <li key={l.id} className={`${cartao} flex flex-wrap items-center justify-between gap-3`}>
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-[var(--pp-text)]">{nomeDe(l)} <span className="ml-1 rounded-full bg-[rgba(1,46,70,0.08)] px-2 py-0.5 text-[11px] font-semibold">{ESTADO_POR_ID[l.estado]?.rotulo || l.estado}</span></p>
-                <p className="text-xs text-[var(--pp-text-muted)]">{[l.nome, l.cidade, l.sistema_atual && `hoje: ${l.sistema_atual}`, fmtTel(l.telefone)].filter(Boolean).join(" · ")}</p>
+                <p className="text-xs text-[var(--pp-text-muted)]">{[l.nome, l.cidade, l.segmento, l.mesas != null && `${l.mesas} mesas`, l.canais && `link: ${l.canais}`, l.sistema_atual && `hoje: ${l.sistema_atual}`, fmtTel(l.telefone), l.origem === "captacao" && "captação"].filter(Boolean).join(" · ")}</p>
                 {l.motivo_equipe && <p className="mt-0.5 text-xs font-semibold text-[#8A4B12]">⚠ {l.motivo_equipe}</p>}
               </div>
               <div className="flex flex-wrap gap-2">
@@ -107,6 +109,10 @@ function Simulador({ config }) {
   const [lead, setLead] = useState(inicial);
   const [chat, setChat] = useState([]);
   const [texto, setTexto] = useState("");
+  const captacao = () => {
+    setLead({ ...inicial, estado: "apresentado", origem: "captacao", estabelecimento: "Pizzaria do Zé", cidade: "Presidente Prudente", segmento: "pizzaria" });
+    setChat([{ de: "agente", texto: textoPrimeiroContatoFrio("Pizzaria do Zé", config.apresentacao_frio) }]);
+  };
   const enviar = (e) => {
     e.preventDefault();
     const msg = texto.trim();
@@ -114,6 +120,7 @@ function Simulador({ config }) {
     const r = decidir({ lead, texto: msg, config });
     const extra = r.equipe ? [{ de: "sistema", texto: `⚠ Chama a equipe: ${r.equipe}` }] : r.agendar ? [{ de: "sistema", texto: `📅 Entra na agenda: ${rotuloHorario(r.agendar)}` }] : [];
     setLead({ ...lead, ...r.campos });
+    if (r.ignorar) extra.push({ de: "sistema", texto: "Resposta automática: o agente espera uma pessoa." });
     setChat((c) => [...c, { de: "cliente", texto: msg }, ...r.respostas.map((x) => ({ de: "agente", texto: x })), ...extra]);
     setTexto("");
   };
@@ -142,6 +149,7 @@ function Simulador({ config }) {
         <PrimeButton type="submit"><Send className="h-4 w-4" aria-hidden="true" />Enviar</PrimeButton>
       </form>
       <div className="mt-2 flex flex-wrap gap-2">
+        {chat.length === 0 && <button type="button" className={botaoLinha} onClick={captacao}>Simular contato da captação</button>}
         {lead.proxima_acao_em && <button type="button" className={botaoLinha} onClick={retomar}>Simular que o cliente sumiu</button>}
         {chat.length > 0 && <button type="button" className={botaoLinha} onClick={() => { setLead(inicial); setChat([]); }}>Recomeçar</button>}
       </div>
@@ -180,6 +188,18 @@ function Configuracao({ inicial, ocupado, onSalvar }) {
         <p data-testid="previa-apresentacao" className="mt-1 whitespace-pre-wrap rounded-2xl bg-[rgba(1,46,70,0.06)] px-3 py-2 text-[13px] leading-5 text-[var(--pp-text-body)]">{textoPrimeiroContato("Ana", c.apresentacao)}</p>
       </div>
       <label className="flex flex-col gap-1"><span className={CRM_ROTULO}>Sobre o produto — o cliente não recebe; a IA só responde dúvidas com o que estiver aqui</span><textarea className={CRM_TEXTAREA} rows={8} value={c.sobre_produto} onChange={set("sobre_produto")} maxLength={6000} placeholder="Planos e preços, funções, como funciona a implantação… Vazio: toda dúvida vai para a equipe." /></label>
+      <fieldset className="flex flex-col gap-3 rounded-2xl border border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.05)] p-3">
+        <legend className={CRM_ROTULO}>1º contato para a captação (lista fria)</legend>
+        <p className="text-[13px] text-[var(--pp-text-body)]">São pessoas que <strong>não pediram contato</strong>. Como o WhatsApp usado não é a API oficial, denúncias podem <strong>bloquear o número</strong>. Sai de segunda a sexta, 9h às 17h, uma por vez, sem insistir em quem não responde, e pausa sozinho se houver muita recusa ou falha.</p>
+        {c.frio_pausa_motivo && !c.frio_ativo && <p role="status" className="text-[13px] font-semibold text-[#C81E4A]">⚠ Pausado: {c.frio_pausa_motivo}</p>}
+        <label className="flex min-h-[44px] items-center gap-2 text-[13px] font-semibold"><input type="checkbox" className="h-5 w-5" checked={c.frio_ativo} onChange={(e) => setC((v) => ({ ...v, frio_ativo: e.target.checked }))} />Enviar o 1º contato para quem veio da captação (entendo o risco)</label>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {numero("frio_limite_dia", "Por dia (máximo 20)", 0, 20)}
+          {numero("frio_intervalo_min", "Intervalo entre envios (minutos)", 2, 60)}
+        </div>
+        <label className="flex flex-col gap-1"><span className={CRM_ROTULO}>Texto do 1º contato (vazio = texto padrão; use {"{estabelecimento}"})</span><textarea className={CRM_TEXTAREA} rows={5} value={c.apresentacao_frio} onChange={set("apresentacao_frio")} maxLength={900} /></label>
+        <p data-testid="previa-frio" className="whitespace-pre-wrap rounded-2xl bg-white px-3 py-2 text-[13px] leading-5 text-[var(--pp-text-body)]">{textoPrimeiroContatoFrio("Pizzaria do Zé", c.apresentacao_frio)}</p>
+      </fieldset>
       <div className="flex justify-end"><PrimeButton type="submit" disabled={ocupado}>Salvar configuração</PrimeButton></div>
     </form>
   );
@@ -192,6 +212,7 @@ export default function AgenteVendasAdmin({ lojaId, api = agenteVendasApi }) {
   const [aba, setAba] = useState("agenda");
   const [ocupado, setOcupado] = useState(false);
   const [versao, setVersao] = useState(0);
+  const [sincronizando, setSincronizando] = useState(false);
   const recarregar = useCallback(() => setVersao((n) => n + 1), []);
 
   useEffect(() => {
@@ -245,7 +266,7 @@ export default function AgenteVendasAdmin({ lojaId, api = agenteVendasApi }) {
 
       <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" aria-label="Indicadores">
         <Indicador naGrade rotulo="Possíveis clientes" valor={leads.length} />
-        <Indicador naGrade rotulo="Em conversa" valor={conta("apresentado", "nome", "cidade", "sistema", "horario")} />
+        <Indicador naGrade rotulo="Em conversa" valor={conta("apresentado", "nome", "cidade", "segmento", "mesas", "canais", "sistema", "horario")} />
         <Indicador naGrade rotulo="Apresentações marcadas" valor={conta("agendado")} />
         <Indicador naGrade rotulo="Feitas" valor={conta("realizado")} />
         <Indicador naGrade rotulo="Com a equipe" valor={conta("humano")} tom={conta("humano") ? "alerta" : "neutro"} />
@@ -257,9 +278,10 @@ export default function AgenteVendasAdmin({ lojaId, api = agenteVendasApi }) {
       </div>
 
       {aba === "agenda" && <Agenda itens={agenda} ocupado={ocupado} onStatus={(id, s) => executar(() => api.agendamentoStatus(lojaId, id, s), "Agenda atualizada.")} />}
-      {aba === "leads" && <Leads leads={leads} ocupado={ocupado} onAdicionar={(d) => executar(() => api.leadAdicionar(lojaId, d), "Adicionado. O agente fará o primeiro contato.")} onAcao={(id, a) => executar(() => api.leadAcao(lojaId, id, a), "Atualizado.")} />}
+      {aba === "leads" && <Leads leads={leads} ocupado={ocupado} onAdicionar={(d) => executar(() => api.leadAdicionar(lojaId, d), "Adicionado. O agente fará o primeiro contato.")} onAcao={(id, a) => executar(() => api.leadAcao(lojaId, id, a), "Atualizado.")} onSincronizar={() => setSincronizando(true)} />}
       {aba === "testar" && <Simulador config={config} />}
       {aba === "config" && <Configuracao key={versao} inicial={config} ocupado={ocupado} onSalvar={(c) => salvar(c, "Configuração salva.")} />}
+      {sincronizando && <SincronizarCaptacao lojaId={lojaId} api={api} onFechar={() => setSincronizando(false)} onFeito={recarregar} />}
     </main>
   );
 }

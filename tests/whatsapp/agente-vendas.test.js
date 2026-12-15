@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   decidir, proximaAcao, lembreteDevido, horariosLivres, sugerirHorarios, escolherHorario, sanearConfig,
   horarioDeEnvio, variantesTelefone, rotuloHorario, limparDuvida, NAO_SEI,
+  detectarMesas, detectarCanais, textoPrimeiroContatoFrio,
 } from "../../supabase/functions/whatsapp-evolution/agenteVendas.js";
 
 // segunda-feira, 14/12/2026, 11h de Brasília
@@ -20,7 +21,7 @@ function conversar(falas, extra = {}) {
   }
   return { lead, passos, ultimo: passos.at(-1) };
 }
-const ATE_HORARIO = ["oi", "sim", "Cantina da Nona", "Prudente", "no papel"];
+const ATE_HORARIO = ["oi", "sim", "Cantina da Nona", "Prudente", "lanchonete", "15 mesas", "os dois", "no papel"];
 
 describe("texto de apresentação próprio", () => {
   it("ganha o aviso de como parar, sem repetir quando já tem", () => {
@@ -31,12 +32,12 @@ describe("texto de apresentação próprio", () => {
 });
 
 describe("caminho completo até marcar", () => {
-  it("apresenta, pergunta três coisas, oferece horários e marca o escolhido", () => {
+  it("apresenta, pergunta o perfil, oferece horários e marca o escolhido", () => {
     const { lead, passos, ultimo } = conversar([...ATE_HORARIO, "2"]);
     expect(passos[0].respostas[0]).toContain("Pedido Prime");
-    expect(lead).toMatchObject({ estado: "agendado", estabelecimento: "Cantina da Nona", cidade: "Prudente", sistema_atual: "no papel" });
-    expect(passos[4].campos.opcoes).toHaveLength(3);
-    expect(ultimo.agendar).toBe(passos[4].campos.opcoes[1]);
+    expect(lead).toMatchObject({ estado: "agendado", estabelecimento: "Cantina da Nona", cidade: "Prudente", sistema_atual: "no papel", segmento: "lanchonete", mesas: 15, canais: "externo e interno" });
+    expect(passos[7].campos.opcoes).toHaveLength(3);
+    expect(ultimo.agendar).toBe(passos[7].campos.opcoes[1]);
     expect(ultimo.respostas[0]).toContain(rotuloHorario(ultimo.agendar));
     expect(ultimo.campos.proxima_acao_em).toBeNull();
   });
@@ -46,7 +47,7 @@ describe("caminho completo até marcar", () => {
   });
   it("nome e cidade juntos (duas linhas ou vírgula) pulam a pergunta da cidade", () => {
     for (const junto of ["Catarina Teste \nMirandópolis", "Catarina Teste, Mirandópolis"]) {
-      expect(conversar(["oi", "sim", junto]).lead).toMatchObject({ estado: "sistema", estabelecimento: "Catarina Teste", cidade: "Mirandópolis" });
+      expect(conversar(["oi", "sim", junto]).lead).toMatchObject({ estado: "segmento", estabelecimento: "Catarina Teste", cidade: "Mirandópolis" });
     }
   });
   it("vírgula que faz parte do nome ou de endereço não vira cidade", () => {
@@ -55,7 +56,7 @@ describe("caminho completo até marcar", () => {
     }
   });
   it("'já tenho sistema' é resposta válida quando a pergunta é como controla hoje", () => {
-    expect(conversar(["oi", "sim", "Bella", "Prudente", "já tenho sistema, mas é ruim"]).lead.estado).toBe("horario");
+    expect(conversar(["oi", "sim", "Bella", "Prudente", "pizzaria", "10", "os dois", "já tenho sistema, mas é ruim"]).lead.estado).toBe("horario");
   });
   it("horário que alguém pegou no meio do caminho gera novas opções, sem marcar", () => {
     const { lead } = conversar(ATE_HORARIO);
@@ -89,7 +90,7 @@ describe("saídas do fluxo", () => {
     expect(conversar(["oi", "quanto custa?"]).lead.estado).toBe("humano");
     const { lead, ultimo } = conversar(["oi", "sim", "quanto custa?"], { duvida: "A partir de R$ X." });
     expect(lead.estado).toBe("nome");
-    expect(ultimo.respostas).toEqual(["A partir de R$ X.", expect.stringContaining("nome do seu restaurante")]);
+    expect(ultimo.respostas).toEqual(["A partir de R$ X.", expect.stringContaining("nome do seu estabelecimento")]);
   });
   it("com a equipe o agente fica calado", () => {
     expect(conversar(["oi", "quero falar com atendente", "alô?"]).ultimo.respostas).toEqual([]);
@@ -141,7 +142,7 @@ describe("iniciativa do agente", () => {
     expect(a.campos.estado).toBe("apresentado");
   });
   it("retoma no máximo duas vezes e depois se cala, sem perder o ponto da conversa", () => {
-    expect(proximaAcao({ lead: vencido(), config, agora: AGORA }).texto).toContain("nome do seu restaurante");
+    expect(proximaAcao({ lead: vencido(), config, agora: AGORA }).texto).toContain("nome do seu estabelecimento");
     expect(proximaAcao({ lead: vencido({ followups: 2 }), config, agora: AGORA })).toEqual({ texto: null, campos: { proxima_acao_em: null } });
   });
   it("não envia à noite nem no domingo", () => {
@@ -163,5 +164,70 @@ describe("apoio", () => {
     expect(variantesTelefone("18996992216")).toEqual(["18996992216", "1896992216"]);
     expect(variantesTelefone("1896992216")).toEqual(["1896992216", "18996992216"]);
     expect(limparDuvida(NAO_SEI)).toBeNull();
+  });
+});
+
+describe("perfil colhido na conversa", () => {
+  it("pula o que o cliente já contou e anota o segmento pelo nome", () => {
+    const { lead } = conversar(["oi", "sim", "Pizzaria Bella", "Prudente, temos 12 mesas e delivery"]);
+    expect(lead).toMatchObject({ estado: "canais", segmento: "pizzaria", mesas: 12, perfil: { delivery: true } });
+  });
+  it("sem mesas: a pergunta dos links fala só de delivery", () => {
+    const { lead, ultimo } = conversar(["oi", "sim", "Bella Lanches", "Prudente", "só delivery"]);
+    expect(lead).toMatchObject({ estado: "canais", mesas: 0 });
+    expect(ultimo.respostas[0]).not.toContain("QR Code");
+    expect(conversar(["oi", "sim", "Bella Lanches", "Prudente", "só delivery", "quero"]).lead.canais).toBe("externo (delivery/retirada)");
+  });
+  it("entende as respostas sobre mesas e links", () => {
+    expect([detectarMesas("umas quinze", true), detectarMesas("não temos mesas"), detectarMesas("abrimos às 18", false)]).toEqual([15, 0, null]);
+    expect([detectarCanais("os dois"), detectarCanais("só delivery"), detectarCanais("só na mesa"), detectarCanais("ainda não")])
+      .toEqual(["externo e interno", "só externo (delivery/retirada)", "só interno (mesas/QR Code)", "sem interesse por agora"]);
+  });
+  it("resposta que não dá para contar não trava a conversa", () => {
+    const { lead } = conversar(["oi", "sim", "Bella Lanches", "Prudente", "depende do dia da feira"]);
+    expect(lead).toMatchObject({ estado: "canais", perfil: { mesas_texto: "depende do dia da feira" } });
+  });
+});
+
+describe("1º contato da captação (lista fria)", () => {
+  const frio = (extra) => ({ estado: "a_contatar", origem: "captacao", estabelecimento: "PIZZARIA DO ZE LTDA - ME", cidade: "Presidente Prudente", segmento: "pizzaria", followups: 0, liberado_em: "2026-12-14T08:00:00Z", proxima_acao_em: "2026-12-14T09:00:00-03:00", ...extra });
+  const ligado = { ativo: true, frio_ativo: true };
+
+  it("nasce desligado e só sai em dia útil, horário comercial", () => {
+    expect(sanearConfig({}).frio_ativo).toBe(false);
+    expect(proximaAcao({ lead: frio(), config, agora: AGORA })).toBeNull();
+    expect(proximaAcao({ lead: frio(), config: ligado, agora: new Date("2026-12-19T11:00:00-03:00") })).toBeNull(); // sábado
+    expect(proximaAcao({ lead: frio({ liberado_em: null }), config: ligado, agora: AGORA })).toBeNull();
+  });
+  it("diz quem é, de onde veio o número e como sair, sem retomada", () => {
+    const a = proximaAcao({ lead: frio(), config: ligado, agora: AGORA });
+    expect(a.texto).toContain("*Pizzaria do Ze*");
+    expect(a.texto).toContain("CNPJ");
+    expect(a.texto).toContain("PARAR");
+    expect(a.campos.proxima_acao_em).toBeNull();
+    expect(textoPrimeiroContatoFrio("Bella", "Olá {estabelecimento}!")).toContain("PARAR");
+    const semResposta = frio({ estado: "apresentado", proxima_acao_em: "2026-12-14T09:00:00-03:00" });
+    expect(proximaAcao({ lead: semResposta, config: ligado, agora: AGORA }).texto).toBeNull();
+  });
+  it("quem responde que sim vai direto ao que falta: mesas, links e sistema", () => {
+    let lead = frio({ estado: "apresentado" });
+    const falar = (texto) => { const r = decidir({ lead, texto, config: ligado, agora: AGORA }); lead = { ...lead, ...r.campos }; return r; };
+    expect(falar("Boa tarde").respostas[0]).toContain("apresentação rápida");
+    expect(falar("Sim, pode mandar").respostas[0]).toContain("*mesas*");
+    expect(falar("20").respostas[0]).toContain("20 mesas");
+    falar("os dois");
+    expect(falar("papel").respostas[0]).toContain("1.");
+    expect(lead).toMatchObject({ estado: "horario", mesas: 20, canais: "externo e interno" });
+  });
+  it("ignora resposta automática do estabelecimento", () => {
+    const r = decidir({ lead: frio({ estado: "apresentado" }), texto: "Olá! A Pizzaria do Zé agradece seu contato. Faça seu pedido pelo link.", config: ligado, agora: AGORA });
+    expect(r).toMatchObject({ ignorar: true, respostas: [], campos: {} });
+  });
+  it("explica de onde veio o número e para quando reclamam", () => {
+    const lead = frio({ estado: "apresentado" });
+    expect(decidir({ lead, texto: "como conseguiu meu número?", config: ligado, agora: AGORA }).respostas[0]).toContain("CNPJ");
+    for (const texto of ["isso é spam", "não me mande mensagem", "para de mandar, vou denunciar"]) {
+      expect(decidir({ lead, texto, config: ligado, agora: AGORA })).toMatchObject({ naoContatar: true, campos: expect.objectContaining({ estado: "encerrado" }) });
+    }
   });
 });

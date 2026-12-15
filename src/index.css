@@ -618,6 +618,23 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
 */
 
 /* ══════════════════════════════════════════════════════════════════
+   Botão IMPRIMIR oficial (15/12/2026) — vale em TODO o projeto, inclusive
+   PDV: azul-petróleo #012E46, ícone e texto brancos. Só cuida da cor; o
+   tamanho e o raio continuam em cada tela. Botão de imprimir secundário
+   (contorno / barra de ações) não usa esta classe.
+   ══════════════════════════════════════════════════════════════════ */
+.btn-imprimir {
+  background-color: #012E46;
+  color: #FFFFFF;
+  transition: background-color .15s;
+}
+.btn-imprimir svg { color: #FFFFFF; }
+.btn-imprimir:hover:not(:disabled) { background-color: #0B4561; }
+.btn-imprimir:active:not(:disabled) { filter: brightness(0.9); }
+.btn-imprimir:focus-visible { outline: 2px solid #F38525; outline-offset: 2px; }
+.btn-imprimir:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ══════════════════════════════════════════════════════════════════
    Botão laranja oficial — sólido #F38525, texto/ícone #012E46.
    Hover/foco via opacidade (sem matiz nova). Sem degradê colorido.
    ══════════════════════════════════════════════════════════════════ */

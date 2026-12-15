@@ -1,12 +1,15 @@
 // Agente de vendas do Pedido Prime — regras PURAS (sem rede, sem banco).
 //
 // Conduz o possível cliente do primeiro contato até a apresentação marcada:
-//   apresentação → nome do restaurante → cidade → como controla hoje → horário → marcado
+//   apresentação → estabelecimento → cidade → segmento → mesas → pedidos por link
+//   → como controla hoje → horário → marcado (pula o que já se sabe)
 // A Edge Function (agente.js) lê o lead, chama decidir()/proximaAcao() e grava o resultado.
 // A tela usa as mesmas funções no simulador, então o que se testa é o que roda.
 //
-// Quem pode entrar: só quem ESCREVEU para o número, preencheu um formulário com aceite ou
-// foi cadastrado com o consentimento registrado. Não há lista fria.
+// Quem pode entrar: quem ESCREVEU para o número, preencheu um formulário com aceite, foi
+// cadastrado com o consentimento registrado, ou veio da captação (base pública de CNPJ,
+// migration 340). A captação é contato SEM autorização prévia: só sai com "frio_ativo"
+// ligado, com teto próprio, sem retomada e dizendo de onde veio o número.
 
 import { detectarOptOut } from "./crm.js";
 import { classificarRespostaLead, textoApresentacao } from "./captacao.js";
@@ -21,6 +24,9 @@ export const ESTADOS = [
   { id: "apresentado", rotulo: "Apresentado" },
   { id: "nome", rotulo: "Perguntando o restaurante" },
   { id: "cidade", rotulo: "Perguntando a cidade" },
+  { id: "segmento", rotulo: "Perguntando o segmento" },
+  { id: "mesas", rotulo: "Perguntando as mesas" },
+  { id: "canais", rotulo: "Perguntando os pedidos por link" },
   { id: "sistema", rotulo: "Perguntando como controla hoje" },
   { id: "horario", rotulo: "Escolhendo o horário" },
   { id: "agendado", rotulo: "Apresentação marcada" },
@@ -45,6 +51,12 @@ export const CONFIG_PADRAO = {
   followup_horas: 24,
   max_followups: 2,
   limite_contato_dia: 20,
+  // 1º contato da captação (sem autorização prévia): nasce desligado.
+  frio_ativo: false,
+  frio_limite_dia: 10,
+  frio_intervalo_min: 5,
+  apresentacao_frio: "",
+  frio_pausa_motivo: "",
 };
 
 const inteiro = (v, min, max, padrao) => {
@@ -70,6 +82,11 @@ export function sanearConfig(c = {}) {
     followup_horas: inteiro(c.followup_horas, 2, 168, P.followup_horas),
     max_followups: inteiro(c.max_followups, 0, 3, P.max_followups),
     limite_contato_dia: inteiro(c.limite_contato_dia, 0, 50, P.limite_contato_dia),
+    frio_ativo: c.frio_ativo === true,
+    frio_limite_dia: inteiro(c.frio_limite_dia, 0, 20, P.frio_limite_dia),
+    frio_intervalo_min: inteiro(c.frio_intervalo_min, 2, 60, P.frio_intervalo_min),
+    apresentacao_frio: String(c.apresentacao_frio ?? "").trim().slice(0, 900),
+    frio_pausa_motivo: c.frio_ativo === true ? "" : String(c.frio_pausa_motivo ?? "").slice(0, 200),
   };
 }
 
@@ -178,14 +195,120 @@ export function textoPrimeiroContato(nome, custom) {
   return /\bparar\b/i.test(texto) ? texto : `${texto}\n\n_Se não quiser receber mensagens, responda PARAR._`;
 }
 
+// ── 1º contato da captação (lista fria) ──────────────────────
+export const APRESENTACAO_FRIA = `Olá, pessoal da *{estabelecimento}*! Tudo bem? 👋
+
+Aqui é do *Pedido Prime*, um sistema para quem trabalha com alimentação: cardápio digital, pedidos pelo WhatsApp e por link, mesas e comandas, cozinha, caixa e entregas num lugar só.
+
+Posso te mostrar numa apresentação rápida e prática, de poucos minutos?`;
+export const RODAPE_FRIO = "_Encontrei este número nos dados públicos do CNPJ. Se não quiser receber mensagens, responda PARAR._";
+
+/** "PIZZARIA DO ZE LTDA - ME" → "Pizzaria do Ze". */
+export function nomeAmigavel(nome) {
+  let n = String(nome || "").replace(/\b\d[\d./-]{7,}\b/g, " ").replace(/\b(ltda|eireli|epp|me|mei|s\/a)\b\.?/gi, " ")
+    .replace(/[\s\-–.,]+$/g, "").replace(/\s+/g, " ").trim();
+  if (n && n === n.toUpperCase()) n = n.toLowerCase().replace(/(^|\s)(\S)/g, (_m, e, l) => e + l.toUpperCase()).replace(/ (Da|De|Do|Das|Dos|E)(?= )/g, (m) => m.toLowerCase());
+  return n.slice(0, 80);
+}
+
+/** Texto do 1º contato frio. A origem do número e o "PARAR" sempre vão junto. */
+export function textoPrimeiroContatoFrio(estabelecimento, custom) {
+  const nome = nomeAmigavel(estabelecimento) || "sua empresa";
+  const base = (String(custom || "").trim() || APRESENTACAO_FRIA).replace(/{estabelecimento}/gi, nome);
+  return /\bparar\b/i.test(base) && /cnpj/i.test(base) ? base : `${base}\n\n${RODAPE_FRIO}`;
+}
+
+const HOSTIL = /\b(pare|parem|parar|spam|denunci\w*)\b|\bme (remov|exclu|retir|tir)\w*|\bnao (me )?(mand|envi|cham|perturb|incomod)\w*/;
+const ORIGEM_NUMERO = /\b(quem (te |lhe )?(passou|deu)|(como|onde) (voce |voces |vc |vcs )?(conseguiu|conseguiram|achou|acharam|pegou|pegaram|arrumou))\b/;
+const DO_QUE_SE_TRATA = /\b(do que se trata|como funciona|o que (e|seria) (isso|o pedido prime|pedido prime)|quem (e|eh) (voce|vc)|quem sao (voces|vcs))\b/;
+const ACEITOU = /^((oi|ola|opa|bom dia|boa tarde|boa noite)\s+)?(sim|claro|pode|quero|tenho|bora|vamos|manda|com certeza)\b/;
+// Resposta automática do WhatsApp Business do estabelecimento: o agente não conversa com robô.
+const AUTOMATICA = /(agradece(mos)? (o |pelo )?(seu )?contato|obrigad[oa] por (entrar em contato|sua mensagem|nos chamar)|mensagem automatica|no momento nao (estamos|podemos|consigo)|em breve (retornaremos|responderemos|vamos (te )?responder|te atendemos)|faca (o )?seu pedido|(acesse|confira|veja) (o )?nosso (cardapio|site)|horario de (funcionamento|atendimento)|seja (muito )?bem vind)/;
+export const ehRespostaAutomatica = (texto) => AUTOMATICA.test(limpo(texto));
+
+export const textoOrigem = () => "Pegamos o número nos dados públicos de CNPJ, que listam estabelecimentos de alimentação. 🙂 Se preferir não receber nada, é só responder *PARAR*.\n\nSe quiser conhecer, posso te mostrar numa apresentação rápida?";
+export const textoSobre = () => "O *Pedido Prime* é um sistema para estabelecimentos de alimentação: cardápio digital, pedidos pelo WhatsApp e por link, mesas e comandas, cozinha, caixa e entregas num lugar só.\n\nPosso te mostrar numa apresentação rápida e prática?";
+
+// ── o que dá para anotar da resposta ─────────────────────────
+const SEGMENTOS = [
+  ["pizzaria", /pizz/], ["hamburgueria", /hamburg|burger|burguer/], ["pastelaria", /pastel/], ["churrascaria", /churrasc|espetinho/],
+  ["japonesa", /japones|sushi|temaki/], ["açaí/sorveteria", /\bacai|sorvet/], ["bar", /\b(bar|boteco|choperia|petiscaria)\b/],
+  ["padaria/cafeteria", /padaria|panifica|confeitaria|cafeteria/], ["lanchonete", /lanchon|\blanches?\b/], ["marmitaria", /marmit/],
+  ["restaurante", /restaurante|self ?service|a la carte/],
+];
+export const detectarSegmento = (texto) => { const t = sem(texto); return SEGMENTOS.find(([, re]) => re.test(t))?.[0] || null; };
+
+const NUMEROS = { nenhuma: 0, zero: 0, uma: 1, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, doze: 12, quinze: 15, vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50 };
+/** Quantidade de mesas. `perguntando`: a resposta é sobre mesas, então um número solto vale. */
+export function detectarMesas(texto, perguntando = false) {
+  const t = limpo(texto);
+  if (/\b(sem mesas?|nao (tenho|temos|tem|trabalho com|trabalhamos com) mesas?|nenhuma mesa)\b/.test(t)) return 0;
+  const direto = /\b(\d{1,3}) ?mesas?\b/.exec(t);
+  if (direto) return Number(direto[1]);
+  if (!perguntando) return null;
+  if (/\bso (delivery|retirada|entrega|balcao)\b|^nao( tem| temos| tenho)?$/.test(t)) return 0;
+  const n = /\b(\d{1,3})\b/.exec(t);
+  if (n) return Number(n[1]);
+  const palavra = t.split(" ").find((p) => Object.hasOwn(NUMEROS, p));
+  return palavra ? NUMEROS[palavra] : null;
+}
+
+/** Resposta à pergunta dos pedidos por link (externo = delivery/retirada; interno = QR na mesa). */
+export function detectarCanais(texto, semMesas = false) {
+  const t = limpo(texto);
+  const externo = /\b(delivery|entregas?|externo|retirada|online)\b/.test(t);
+  const interno = /\b(mesas?|interno|qr|salao|comandas?)\b/.test(t);
+  if (/\b(os dois|ambos|as duas|os 2|tudo)\b/.test(t) || (externo && interno)) return "externo e interno";
+  if (externo) return "só externo (delivery/retirada)";
+  if (interno) return "só interno (mesas/QR Code)";
+  if (/^(nao|ainda nao|nenhum|por enquanto nao|agora nao)\b/.test(t)) return "sem interesse por agora";
+  if (/^(sim|s|quero|tenho|claro|com certeza|pode|temos)\b/.test(t)) return semMesas ? "externo (delivery/retirada)" : "externo e interno";
+  return null;
+}
+
+/** Campos que dá para tirar de qualquer mensagem, mesmo sem ter perguntado. */
+function anotar(texto, lead) {
+  const t = limpo(texto);
+  const campos = {};
+  const perfil = {};
+  if (lead.mesas == null) { const m = detectarMesas(texto); if (m != null) campos.mesas = m; }
+  if (!lead.segmento && /\b(tenho|temos|somos|trabalho com|trabalhamos com|e) (um |uma )?/.test(t)) {
+    const seg = detectarSegmento(/\b(?:tenho|temos|somos|trabalho com|trabalhamos com|e) (?:um |uma )?([a-z ]{3,30})/.exec(t)?.[1] || "");
+    if (seg) campos.segmento = seg;
+  }
+  if (/\bdelivery|entregamos|faz(emos)? entrega/.test(t)) perfil.delivery = true;
+  if (/\bifood\b/.test(t)) perfil.ifood = true;
+  return { campos, perfil };
+}
+
 // ── textos ───────────────────────────────────────────────────
 const comNome = (n) => (n ? `, ${n}` : "");
 const PERGUNTAS = {
-  nome: "Qual é o *nome do seu restaurante*?",
+  nome: "Qual é o *nome do seu estabelecimento*?",
   cidade: "Em qual *cidade* ele fica?",
-  sistema: "E hoje, como vocês controlam os pedidos? (papel, outro sistema, só WhatsApp…)",
+  segmento: "Qual é o *segmento* de vocês? (restaurante, pizzaria, hamburgueria, lanchonete, bar…)",
+  mesas: "Quantas *mesas* vocês têm aí? (se for só delivery ou balcão, é só dizer)",
+  canais: "Vocês têm interesse em receber pedidos por *link*? Tem o *externo* (delivery e retirada, pelo WhatsApp e redes sociais) e o *interno* (o cliente pede na mesa pelo QR Code). Pode responder: _os dois_, _só delivery_, _só mesas_ ou _ainda não_.",
+  sistema: "E hoje, como vocês controlam os pedidos? Tem alguma coisa que mais atrapalha no dia a dia?",
 };
-export const perguntaDoEstado = (estado) => PERGUNTAS[estado] || "";
+const PERGUNTA_SEM_MESAS = "Vocês têm interesse em receber os pedidos de delivery e retirada por um *link próprio*?";
+export const perguntaDoEstado = (estado, lead) => (estado === "canais" && lead?.mesas === 0 ? PERGUNTA_SEM_MESAS : PERGUNTAS[estado] || "");
+
+/** Primeira coisa que ainda não se sabe, ou null (hora de marcar). */
+export function proximaPergunta(d) {
+  if (!d.estabelecimento) return "nome";
+  if (!d.cidade) return "cidade";
+  if (!d.segmento) return "segmento";
+  if (d.mesas == null && !d.perfil?.mesas_texto) return "mesas";
+  if (!d.canais) return "canais";
+  if (!d.sistema_atual) return "sistema";
+  return null;
+}
+const RECEBI = {
+  nome: () => "Prazer! 😊", cidade: () => "Anotado!", segmento: () => "Show!",
+  mesas: (d) => (d.mesas > 1 ? `Legal, ${d.mesas} mesas! 👍` : d.mesas === 0 ? "Entendi, foco no delivery e no balcão. 👍" : "Anotado!"),
+  canais: () => "Perfeito!",
+};
 
 export function textoHorarios(opcoes, abertura = "Vamos marcar uma apresentação rápida, de uns 30 minutos?") {
   if (!opcoes.length) return "Vou pedir para alguém da equipe combinar o melhor horário com você por aqui. 🙂";
@@ -201,7 +324,7 @@ export const textoLembrete = (tipo, nome, iso, local) =>
 export function textoRetomada(lead, opcoes = []) {
   const n = comNome(lead.nome);
   if (lead.estado === "horario") return textoHorarios(opcoes, `Oi${n}! Separei estes horários para te mostrar o Pedido Prime:`);
-  if (PERGUNTAS[lead.estado]) return `Oi${n}! Ficou faltando só uma coisinha para eu montar sua apresentação 🙂\n\n${PERGUNTAS[lead.estado]}`;
+  if (PERGUNTAS[lead.estado]) return `Oi${n}! Ficou faltando só uma coisinha para eu montar sua apresentação 🙂\n\n${perguntaDoEstado(lead.estado, lead)}`;
   return `Oi${n}! Conseguiu ver minha mensagem? Posso te mostrar o Pedido Prime em poucos minutos — responda *SIM* para combinarmos, ou *PARAR* se não quiser receber.`;
 }
 const textoEquipe = (nome) => `Certo${comNome(nome)}! Já chamei uma pessoa da equipe para continuar com você. 🙂`;
@@ -250,7 +373,15 @@ export function decidir({ lead, texto, config, ocupados = [], agora = new Date()
     return r;
   }
   if (estado === "humano") return r; // a equipe está conversando
-  if (!t) { if (perguntaDoEstado(estado)) falar(perguntaDoEstado(estado)); return r; }
+  const frio = lead?.origem === "captacao";
+  if (frio && ehRespostaAutomatica(texto) && !RECUSA.test(t)) return { ...r, campos: {}, ignorar: true };
+  if (frio && HOSTIL.test(t)) {
+    ir("encerrado", null); r.naoContatar = true; r.cancelar = estado === "agendado"; r.perdido = "Pediu para não receber contato";
+    falar("Desculpe o incômodo! Não vou mais te enviar mensagens. 🙂 Se mudar de ideia, é só escrever *VOLTAR*.");
+    return r;
+  }
+  if (frio && ORIGEM_NUMERO.test(t)) { falar(textoOrigem()); return r; }
+  if (!t) { if (perguntaDoEstado(estado, lead)) falar(perguntaDoEstado(estado, lead)); return r; }
   if (PEDE_PESSOA.test(t)) { chamar("Possível cliente pediu para falar com uma pessoa"); return r; }
 
   if (estado === "agendado" || estado === "realizado") {
@@ -268,14 +399,36 @@ export function decidir({ lead, texto, config, ocupados = [], agora = new Date()
     return r;
   }
 
+  // O que já se sabe, somando o que veio nesta mensagem.
+  const achado = anotar(texto, lead);
+  Object.assign(r.campos, achado.campos);
+  const perfil = { ...(lead.perfil || {}), ...achado.perfil };
+  if (Object.keys(achado.perfil).length) r.campos.perfil = perfil;
+  const sabido = () => ({ ...lead, ...r.campos, perfil: r.campos.perfil || perfil });
+  // Vai para a próxima pergunta que falta; sem nenhuma, oferece horários.
+  const seguir = (abertura, abrindoHorarios = "Perfeito, anotei! Vamos marcar uma apresentação rápida?") => {
+    const d = sabido();
+    const falta = proximaPergunta(d);
+    if (!falta) return oferecer(abrindoHorarios);
+    ir(falta);
+    const pergunta = perguntaDoEstado(falta, d);
+    falar(!abertura || abertura.endsWith("\n") ? `${abertura}${pergunta}` : `${abertura} ${pergunta}`);
+  };
+  const comecar = () => seguir(`Que bom${comNome(n)}! 🎉 Umas perguntas rápidas para eu preparar a apresentação.\n\n`, "Que bom! Estes são os próximos horários:");
+
+  if (estado === "apresentado") {
+    if (SAUDACAO.test(t)) { falar("Oi! Tudo bem? 😊 Posso te mostrar o Pedido Prime numa apresentação rápida e prática?"); return r; }
+    if (!duvida && DO_QUE_SE_TRATA.test(t)) { falar(textoSobre()); return r; }
+  }
+
   // Dúvida no meio do caminho: responde (se souber) e repete a pergunta pendente.
   const classe = classificarRespostaLead(texto);
   if (ehPergunta(texto) && !(estado === "horario" && escolherHorario(texto, lead.opcoes || []))) {
     if (!duvida) { chamar("Possível cliente fez uma pergunta que o agente não sabe responder"); return r; }
     falar(duvida);
-    if (estado === "apresentado") { ir("nome"); falar(`Para eu montar sua apresentação: ${PERGUNTAS.nome}`); }
+    if (estado === "apresentado") seguir("Para eu montar sua apresentação:");
     else if (estado === "horario") falar(textoHorarios(lead.opcoes || [], "Voltando à apresentação, qual destes horários fica bom?"));
-    else if (PERGUNTAS[estado]) falar(PERGUNTAS[estado]);
+    else if (PERGUNTAS[estado]) falar(perguntaDoEstado(estado, sabido()));
     return r;
   }
 
@@ -283,26 +436,38 @@ export function decidir({ lead, texto, config, ocupados = [], agora = new Date()
     case "apresentado":
     case "parado": {
       if (classe === "depois") { ir("parado", emHoras(agora, 72)); falar(textoDepois(n)); return r; }
-      if (classe === "interesse" || REMARCAR.test(t)) {
-        if (lead.estabelecimento && lead.cidade) { oferecer("Que bom! Estes são os próximos horários:"); return r; }
-        const falta = lead.estabelecimento ? "cidade" : "nome";
-        ir(falta); falar(`Que bom${comNome(n)}! 🎉 ${falta === "nome" ? "Três" : "Duas"} perguntinhas rápidas para eu preparar a apresentação.\n\n${PERGUNTAS[falta]}`);
-        return r;
-      }
+      if (classe === "interesse" || REMARCAR.test(t) || ACEITOU.test(t)) { comecar(); return r; }
       chamar("Possível cliente respondeu algo que o agente não entendeu");
       return r;
     }
     case "nome":
     case "cidade":
+    case "segmento":
+    case "mesas":
+    case "canais":
     case "sistema": {
       if (classe === "depois" && t.length < 30) { ir("parado", emHoras(agora, 72)); falar(textoDepois(n)); return r; }
       const valor = resposta.replace(/\s+/g, " ").slice(0, 120);
-      if (valor.length < 2 || SAUDACAO.test(t) || /^(sim|nao|ok|okay|quero|pode)$/.test(t)) { falar(PERGUNTAS[estado]); return r; }
-      const dois = estado === "nome" ? separarNomeCidade(uteis) : null;
-      if (dois) { r.campos.estabelecimento = dois.nome; r.campos.cidade = dois.cidade; ir("sistema"); falar(PERGUNTAS.sistema); }
-      else if (estado === "nome") { r.campos.estabelecimento = valor; ir("cidade"); falar(PERGUNTAS.cidade); }
-      else if (estado === "cidade") { r.campos.cidade = valor; ir("sistema"); falar(PERGUNTAS.sistema); }
-      else { r.campos.sistema_atual = valor; oferecer("Perfeito, anotei! Vamos marcar uma apresentação rápida?"); }
+      const repetir = () => { ir(estado); falar(perguntaDoEstado(estado, sabido())); return r; };
+      if (SAUDACAO.test(t)) return repetir();
+      if (estado === "mesas") {
+        const m = detectarMesas(resposta, true);
+        if (m != null) r.campos.mesas = m;
+        else r.campos.perfil = { ...perfil, mesas_texto: valor };
+      } else if (estado === "canais") {
+        r.campos.canais = detectarCanais(resposta, sabido().mesas === 0) || valor;
+      } else {
+        if (valor.length < 2 || /^(sim|nao|ok|okay|quero|pode)$/.test(t)) return repetir();
+        const dois = estado === "nome" ? separarNomeCidade(uteis) : null;
+        if (dois) { r.campos.estabelecimento = dois.nome; r.campos.cidade = dois.cidade; }
+        else if (estado === "nome") r.campos.estabelecimento = valor;
+        else if (estado === "cidade") r.campos.cidade = valor;
+        else if (estado === "segmento") r.campos.segmento = detectarSegmento(valor) || valor;
+        else r.campos.sistema_atual = valor;
+        // O nome do lugar costuma dizer o segmento ("Pizzaria Bella").
+        if (estado === "nome" && !lead.segmento) { const seg = detectarSegmento(r.campos.estabelecimento); if (seg) r.campos.segmento = seg; }
+      }
+      seguir(RECEBI[estado]?.(sabido()) || "");
       return r;
     }
     case "horario": {
@@ -326,7 +491,7 @@ export function decidir({ lead, texto, config, ocupados = [], agora = new Date()
       return r;
     }
     case "encerrado": {
-      if (classe === "interesse") { ir("nome"); falar(`Que bom te ver de volta! ${PERGUNTAS.nome}`); }
+      if (classe === "interesse") seguir("Que bom te ver de volta!", "Que bom te ver de volta! Estes são os próximos horários:");
       return r;
     }
     default:
@@ -342,6 +507,13 @@ export function horarioDeEnvio(agora = new Date()) {
   return semana !== 0 && h >= 9 && h < 19;
 }
 
+/** 1º contato frio: só dia útil, das 9h às 17h (Brasília). */
+export function horarioDeContatoFrio(agora = new Date()) {
+  const semana = new Date(`${diaLocal(agora)}T12:00:00${DESLOCAMENTO}`).getUTCDay();
+  const h = Number(horaLocal(agora).slice(0, 2));
+  return semana >= 1 && semana <= 5 && h >= 9 && h < 17;
+}
+
 /**
  * Lead com ação vencida: primeiro contato ou retomada de quem parou de responder.
  * Devolve { texto, campos } ou null (não é hora). Nunca passa de max_followups.
@@ -349,7 +521,17 @@ export function horarioDeEnvio(agora = new Date()) {
 export function proximaAcao({ lead, config, ocupados = [], agora = new Date() }) {
   const c = sanearConfig(config);
   if (!lead?.proxima_acao_em || new Date(lead.proxima_acao_em) > agora || !horarioDeEnvio(agora)) return null;
+  const frio = lead.origem === "captacao";
   if (lead.estado === "a_contatar") {
+    if (frio) {
+      if (!c.frio_ativo || !lead.liberado_em || !horarioDeContatoFrio(agora)) return null;
+      return {
+        primeiroContato: true, frio: true,
+        texto: textoPrimeiroContatoFrio(lead.estabelecimento, c.apresentacao_frio),
+        // Sem retomada: se não responder, o agente não insiste.
+        campos: { estado: "apresentado", apresentado_em: agora.toISOString(), proxima_acao_em: null },
+      };
+    }
     if (!lead.consentimento_em) return null;
     return {
       primeiroContato: true,
@@ -357,7 +539,8 @@ export function proximaAcao({ lead, config, ocupados = [], agora = new Date() })
       campos: { estado: "apresentado", apresentado_em: agora.toISOString(), proxima_acao_em: emHoras(agora, c.followup_horas) },
     };
   }
-  const retomavel = ["apresentado", "nome", "cidade", "sistema", "horario", "parado"].includes(lead.estado);
+  const retomavel = ["apresentado", "nome", "cidade", "segmento", "mesas", "canais", "sistema", "horario", "parado"].includes(lead.estado)
+    && !(frio && !lead.ultima_resposta_em);
   if (!retomavel) return { texto: null, campos: { proxima_acao_em: null } };
   const feitos = lead.followups || 0;
   // Esgotou as retomadas: fica quieto e guarda o ponto da conversa, para continuar se o cliente voltar.

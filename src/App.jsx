@@ -221,9 +221,10 @@ import PainelDetalhe from "./components/ModalCentral.jsx";
 import { marcarCargaInicial } from "./lib/tempoReal.js";
 import { sessaoEntreAbas } from "./lib/sessaoEntreAbas.js";
 import preguicoso from "./components/preguicoso.jsx";
+import { sefazAvisoApi } from "./lib/sefazAvisoWhatsapp";
 import FallbackPainel from "./components/FallbackPainel.jsx";
 import SeletorDiasSemana from "./components/common/SeletorDiasSemana.jsx";
-import { Bike, CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, Smartphone, Globe, PanelLeftClose } from "lucide-react";
+import { Activity, Bike, CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, Smartphone, Globe, PanelLeftClose, Plug } from "lucide-react";
 
 // Metadata VISUAL do submenu lateral de Relatórios (Microgate 04) — rótulos
 // exibidos no menu e no título contextual da tela. Ids/paths/slugs continuam
@@ -253,6 +254,7 @@ const MovimentacoesEstoque = React.lazy(() => import("./pages/admin/relatorios/M
 const CopilotoIA = React.lazy(() => import("./pages/admin/CopilotoIA.jsx"));
 const AtualizarProducaoAdmin = React.lazy(() => import("./pages/admin/AtualizarProducaoAdmin"));
 const MonitoramentoBancoAdmin = React.lazy(() => import("./pages/admin/MonitoramentoBancoAdmin"));
+const IntegracoesAdmin = React.lazy(() => import("./pages/admin/IntegracoesAdmin"));
 
 // Operação (caixa, cozinha, bar), telas fiscais e comandas: baixadas no primeiro uso.
 const CashierPdv = preguicoso(() => import("./pages/pdv/CashierPdv"), "Abrindo o caixa…", { tela: true });
@@ -263,6 +265,9 @@ const OperationalCentral = preguicoso(() => import("./pages/OperationalCentral")
 const EmissaoFiscalConfig = preguicoso(() => import("./components/admin/fiscal/EmissaoFiscalConfig.jsx"));
 const TabelaIbptConfig = preguicoso(() => import("./components/admin/fiscal/TabelaIbptConfig.jsx"));
 const PainelFiscal = preguicoso(() => import("./components/admin/fiscal/PainelFiscal.jsx"));
+const MonitorSefaz = preguicoso(() => import("./components/admin/fiscal/MonitorSefaz.jsx"));
+const IfoodAdmin = preguicoso(() => import("./pages/admin/IfoodAdmin.jsx"));
+const IfoodAlerta = preguicoso(() => import("./components/admin/IfoodAlerta.jsx"));
 const ComoFuncionaFiscal = preguicoso(() => import("./components/admin/fiscal/ComoFuncionaFiscal.jsx"));
 const DadosEmpresaFiscal = preguicoso(() => import("./components/admin/fiscal/DadosEmpresaFiscal.jsx"));
 const NotasFiscaisEmitidas = preguicoso(() => import("./components/admin/fiscal/NotasFiscaisEmitidas.jsx"));
@@ -571,6 +576,9 @@ export function itemDetails(item) {
   ].filter(Boolean).join(" • ");
 }
 
+// Pedido do iFood ainda aberto é fechado pela tela iFood (valores do iFood), não pelo caixa.
+const semIfoodAberto = (lista) => lista.filter((o) => !(o.origem === "ifood" && o.paymentStatus !== "paid"));
+
 function canAccess(user, accessId) {
   return Boolean(user && user.active && user.accessIds.includes(accessId));
 }
@@ -587,7 +595,7 @@ function ehDominioProducao() {
 
 // Seções do admin exclusivas do administrador geral (superAdmin) — acesso
 // direto por URL também cai no dashboard para quem não é superAdmin.
-const SECOES_SUPERADMIN = ["controle-acessos", "audiencia-landing", "atualizar-producao", "monitoramento-banco", "licencas", "central-fiscal", "lojas", "auditoria", "ambientes", "manutencao"];
+const SECOES_SUPERADMIN = ["integracoes", "controle-acessos", "audiencia-landing", "atualizar-producao", "monitoramento-banco", "licencas", "central-fiscal", "lojas", "auditoria", "ambientes", "manutencao"];
 
 // IDs reservados de acesso operacional (Central Operacional / Operação Mobile)
 const OP_MODULOS = [
@@ -1340,7 +1348,7 @@ export default function RestaurantePedidoApp() {
       const seg = classe.tipo === "admin_raiz" ? "dashboard" : classe.secao;
       // Controle de Acessos / Ambientes & Releases: só administrador geral (superAdmin) — demais vão ao dashboard.
       // Atualizar Produção também nunca é navegável a partir do próprio domínio de produção.
-      if ((SECOES_SUPERADMIN.includes(seg) && !user?.superAdmin) || (seg === "atualizar-producao" && ehDominioProducao())) {
+      if ((SECOES_SUPERADMIN.includes(seg) && !user?.superAdmin) || ((seg === "atualizar-producao" || seg === "ifood") && ehDominioProducao())) {
         setAdminSection("dashboard");
         setActiveTab("admin");
         return { aceita: false, path: rotaDoEstado("admin", "dashboard") };
@@ -2029,6 +2037,10 @@ export default function RestaurantePedidoApp() {
       if (code === "INVALID_CREDENTIALS" || e?.status === 401) {
         registrarLoginNegado({ email, motivo: "Credenciais inválidas" });
         return notify("error", "Usuário ou senha incorretos.");
+      }
+      if (code === "TOO_MANY_ATTEMPTS") {
+        registrarLoginNegado({ email, motivo: "Muitas tentativas" });
+        return notify("error", e.message);
       }
       // Qualquer outra falha (rede/banco) é genérica — nunca cai para uma
       // comparação local de senha.
@@ -5021,7 +5033,7 @@ export default function RestaurantePedidoApp() {
               lojaInfo={lojaInfo}
               mesas={filtraLoja(mesas).filter((m) => m.active)}
               dispositivos={filtraLoja(dispositivos)}
-              orders={filtraLoja(orders)}
+              orders={semIfoodAberto(filtraLoja(orders))}
               fidCaixa={fidCaixa}
             />
             {scannerAberto && (
@@ -5075,7 +5087,7 @@ export default function RestaurantePedidoApp() {
           </div>
         )}
         {activeTab === "panel" && !bloqueadaPorAjuste("panel", planoCtxCozinha) && podeAbrirTela(currentUser, "panel") && <PanelView groupedOrders={groupedOrders} products={products} lojaInfo={lojaInfo} />}
-        {activeTab === "cashier" && !bloqueadaPorAjuste("cashier", planoCtxCozinha) && podeAbrirTela(currentUser, "cashier") && <CashierPdv orders={orders} mesas={filtraLoja(mesas).filter((m) => m.active !== false)} clientes={filtraLoja(clientes)} baixarComandas={baixarComandas} formasPagamento={formasPagamentoLoja} lojaInfo={lojaInfo} currentUser={currentUser} caixaAberto={caixaAberto} operadorCaixaAtual={operadorCaixaAtual} fetchMovimentosCaixa={fetchMovimentosCaixa} registrarMovimentoCaixa={movimentarCaixaFn} empresasConvenio={filtraLoja(empresasConvenioGlobal)} auditar={auditar} conexaoOk={conexaoOk} editarItensPedido={editarItensPedido} criarPedidoCaixa={criarPedidoCaixa} cancelarContaCaixa={cancelarContaCaixa} comandasRegistradas={filtraLoja(comandas)} products={products} categories={categoriasDb} setores={filtraLoja(setoresCozinha)} fidCaixa={fidCaixa} atualizarClientePedidos={atualizarClientePedidos} transferirMesaPedidos={transferirMesaPedidos} separarItensPedidos={separarItensPedidos} notify={notify} validarCupom={validarCupomCaixa} onSair={logout} onVoltarPainelAdmin={ehAdministrador(currentUser) ? voltarAoPainelAdmin : undefined} emitenteFiscal={emitenteFiscalLoja} ctxFiscal={ctxFiscalPdv} configFiscalVenda={configFiscalVendaLoja} supabase={supabase} impressoras={filtraLoja(impressoras)} onAbrirNotasFiscais={irParaNotasFiscais} onAbrirFecharCaixa={irParaFecharCaixa} fecharCaixa={fecharCaixaFn} auditoria={auditoria} />}
+        {activeTab === "cashier" && !bloqueadaPorAjuste("cashier", planoCtxCozinha) && podeAbrirTela(currentUser, "cashier") && <CashierPdv orders={semIfoodAberto(orders)} mesas={filtraLoja(mesas).filter((m) => m.active !== false)} clientes={filtraLoja(clientes)} baixarComandas={baixarComandas} formasPagamento={formasPagamentoLoja} lojaInfo={lojaInfo} currentUser={currentUser} caixaAberto={caixaAberto} operadorCaixaAtual={operadorCaixaAtual} fetchMovimentosCaixa={fetchMovimentosCaixa} registrarMovimentoCaixa={movimentarCaixaFn} empresasConvenio={filtraLoja(empresasConvenioGlobal)} auditar={auditar} conexaoOk={conexaoOk} editarItensPedido={editarItensPedido} criarPedidoCaixa={criarPedidoCaixa} cancelarContaCaixa={cancelarContaCaixa} comandasRegistradas={filtraLoja(comandas)} products={products} categories={categoriasDb} setores={filtraLoja(setoresCozinha)} fidCaixa={fidCaixa} atualizarClientePedidos={atualizarClientePedidos} transferirMesaPedidos={transferirMesaPedidos} separarItensPedidos={separarItensPedidos} notify={notify} validarCupom={validarCupomCaixa} onSair={logout} onVoltarPainelAdmin={ehAdministrador(currentUser) ? voltarAoPainelAdmin : undefined} emitenteFiscal={emitenteFiscalLoja} ctxFiscal={ctxFiscalPdv} configFiscalVenda={configFiscalVendaLoja} supabase={supabase} impressoras={filtraLoja(impressoras)} onAbrirNotasFiscais={irParaNotasFiscais} onAbrirFecharCaixa={irParaFecharCaixa} fecharCaixa={fecharCaixaFn} auditoria={auditoria} />}
         {activeTab === "caixa-sessao" && (canAccess(currentUser, "admin") || canAccess(currentUser, "cashier")) && (
           <div data-theme="light" className="pp-admin-module fixed inset-0 z-50 overflow-y-auto bg-white p-4 sm:p-6">
             <div className="mx-auto max-w-3xl">
@@ -9951,11 +9963,14 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
       { id: "cardapioqr", icon: <IconQr />, label: "Cardápio QR" },
       { id: "cardapioext", icon: <IconCardapio />, label: "Cardápio Externo" },
       { id: "entregadores", icon: <Bike className="h-4 w-4" />, label: "Entregadores" },
+      // iFood ainda não foi liberado em produção (migration 345 é só de HML).
+      ...(!ehDominioProducao() ? [{ id: "ifood", icon: <ShoppingBag className="h-4 w-4" />, label: "iFood" }] : []),
     ]},
     // Grupo Fiscal (etapa 1): reúne as telas fiscais da loja que antes ficavam soltas em Gestão.
     // Mesmos ids e permissões de antes — só mudou o agrupamento e o rótulo de "fiscal".
     { grupo: "Fiscal", itens: [
       { id: "painel-fiscal", icon: <CheckCircle2 className="h-4 w-4" />, label: "Painel Fiscal" },
+      { id: "monitor-sefaz", icon: <Activity className="h-4 w-4" />, label: "Monitor SEFAZ" },
       { id: "notas-fiscais", icon: <ClipboardList className="h-4 w-4" />, label: "Notas Emitidas" },
       { id: "vendas-sem-nota", icon: <Receipt className="h-4 w-4" />, label: "Venda Balcão" },
       { id: "cancelamento-nfce", icon: <SearchX className="h-4 w-4" />, label: "Cancelar NFC-e" },
@@ -10008,6 +10023,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
         // de produção o item nem aparece (ver ehDominioProducao).
         ...(ehDominioProducao() ? [] : [{ id: "atualizar-producao", icon: <Rocket className="h-4 w-4" />, label: "Atualizar Produção" }]),
         { id: "monitoramento-banco", icon: <Database className="h-4 w-4" />, label: "Monitoramento do Banco" },
+        { id: "integracoes", icon: <Plug className="h-4 w-4" />, label: "Integrações" },
       ]},
       // O antigo grupo "Versões & Atualizações" (Controle de Atualização) foi
       // removido: tudo fica em Plataforma → Atualizar Produção.
@@ -10150,6 +10166,9 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
         {/* Conteúdo rolável — remonta ao trocar a "Empresa em foco" para refletir a empresa selecionada em todas as telas.
             Padding responsivo: no celular usa p-4 (mais largura útil, sem estourar em telas de 320px);
             cresce para p-5/p-6 em telas maiores. */}
+        {lojaInfo?.id != null && !ehDominioProducao() && ativo !== "ifood" && canAccessModule("ifood", planoCtx) && (
+          <React.Suspense fallback={null}><IfoodAlerta key={lojaInfo.id} supabase={supabase} lojaId={lojaInfo.id} onAbrir={() => setAdminSection("ifood")} /></React.Suspense>
+        )}
         <div ref={conteudoAdminRef} key={`ctx-${lojaContexto ?? "geral"}`} className="tema-claro-area pp-admin-content flex-1 overflow-y-auto overflow-x-hidden bg-white p-4 sm:p-5 lg:p-6">
           {forcarBloqueioCozinha ? (
             <ModuloBloqueado slug={ADMIN_COZINHA_NAV.id} liberacoes={liberacoes} />
@@ -10193,6 +10212,12 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
             <main className="space-y-3">
               <PageHeader icone={<CircleHelp className="h-4 w-4" />} titulo="Como funciona" descricao="O caminho da nota fiscal, do cadastro da empresa até a produção, com atalho para cada tela. Não precisa de empresa selecionada: é só um guia." />
               <ComoFuncionaFiscal onIr={(tela) => { setFiscalAba(null); setAdminSection(tela); }} />
+            </main>
+          )}
+          {ativo === "monitor-sefaz" && (
+            <main className="space-y-3">
+              <PageHeader icone={<Activity className="h-4 w-4" />} titulo="Monitor SEFAZ" descricao="Situação da NFC-e, da NF-e e do CT-e em todos os estados, com aviso de instabilidade e contingência." />
+              <MonitorSefaz supabase={supabase} lojaInfo={lojaInfo} lojas={lojas} isSuperAdmin={isSuperAdmin} avisoApi={sefazAvisoApi} />
             </main>
           )}
           {ativo === "painel-fiscal" && (precisaEmpresa ? avisoEmpresa : (
@@ -10350,6 +10375,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
               )
               : <AtualizarProducaoAdmin onIrVersoes={() => setAdminSection("versoes")} />
           )}
+          {ativo === "integracoes" && isSuperAdmin && <IntegracoesAdmin />}
           {ativo === "monitoramento-banco" && (
             isSuperAdmin
               ? <MonitoramentoBancoAdmin />
@@ -10362,6 +10388,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
                 </main>
               )
           )}
+          {ativo === "ifood" && !ehDominioProducao() && (precisaEmpresa ? avisoEmpresa : <IfoodAdmin key={lojaInfo?.id} supabase={supabase} lojaInfo={lojaInfo} orders={orders} produtos={filtraLoja(products)} formasPagamento={filtraLoja(formasPagamento)} ctxFiscal={ctxFiscalAdmin} impressoras={impressoras} onMarcarPronto={(id) => updateOrderStatus(id, "ready")} />)}
           {ativo === "entregadores" && (precisaEmpresa ? avisoEmpresa : <EntregadoresAdmin lojaInfo={lojaInfo} orders={orders} usuarios={filtraLoja(users)} definirAcessos={definirAcessos} />)}
           {ativo === "cardapioext" && (precisaEmpresa ? avisoEmpresa : <CardapioExternoAdmin lojaInfo={lojaInfo} editarLoja={editarLoja} emitenteFiscalApi={emitenteFiscalApi} salvarConfigExterno={salvarConfigExterno} mesas={mesas} />)}
           {ativo === "minhaempresa" && (
@@ -10614,8 +10641,8 @@ function OperacaoMobileView({ fiscalVendaPdv = null, orders = [], updateOrderSta
   // Sincroniza com a rota (voltar/avançar do navegador → /operacional/:sub)
   useEffect(() => { if (tabValida(tabInicial) && tabInicial !== tab) setTabState(tabInicial); /* eslint-disable-next-line */ }, [tabInicial]);
   const [filtroCentral, setFiltroCentral] = useState("todos"); // todos | cozinha | bar
-  // Origem: WhatsApp (pedido feito na conversa, migration 247), Delivery (externo) ou Mesa / QR.
-  const origemDe = (o) => (o.origem === "whatsapp" ? { l: "WhatsApp", ic: "💬" } : (o.table === "Externo" || /^EXT-/.test(o.command || "")) ? { l: "Delivery", ic: "🛵" } : { l: "Mesa / QR", ic: "🍽️" });
+  // Origem: iFood (migration 345), WhatsApp (pedido feito na conversa, migration 247), Delivery (externo) ou Mesa / QR.
+  const origemDe = (o) => (o.origem === "ifood" ? { l: "iFood", ic: "🛍️" } : o.origem === "whatsapp" ? { l: "WhatsApp", ic: "💬" } : (o.table === "Externo" || /^EXT-/.test(o.command || "")) ? { l: "Delivery", ic: "🛵" } : { l: "Mesa / QR", ic: "🍽️" });
   const setorPorNome = useMemo(() => { const m = {}; products.forEach((p) => { if (p.setorId != null) m[p.name] = p.setorId; }); return m; }, [products]);
   const catPorNome = useMemo(() => { const m = {}; products.forEach((p) => { m[p.name] = p.category; }); return m; }, [products]);
   const setorNomePorId = useMemo(() => { const m = {}; setores.forEach((s) => { if (s.id != null) m[s.id] = s.nome; }); return m; }, [setores]);
@@ -10658,7 +10685,7 @@ function OperacaoMobileView({ fiscalVendaPdv = null, orders = [], updateOrderSta
   const ativos = orders.filter((o) => o.status !== "cancelled" && o.status !== "delivered");
   // Contas do Caixa: todo pedido ativo aparece imediatamente (pode pagar a qualquer momento);
   // sai da lista só quando estiver pago E retirado.
-  const contas = orders.filter((o) => o.status !== "cancelled" && !(o.paymentStatus === "paid" && o.status === "delivered"));
+  const contas = orders.filter((o) => o.status !== "cancelled" && !(o.paymentStatus === "paid" && o.status === "delivered") && !(o.origem === "ifood" && o.paymentStatus !== "paid"));
   const contasAbertas = contas.filter((o) => o.paymentStatus !== "paid"); // contas ainda não pagas (badge da Central)
   const minutos = (o) => o.createdAtISO ? Math.max(0, Math.floor((Date.now() - new Date(o.createdAtISO).getTime()) / 60000)) : null;
   const haTxt = (o) => { const m = minutos(o); return m == null ? "" : (m < 1 ? "agora" : m < 60 ? `há ${m} min` : `há ${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}`); };
@@ -10688,7 +10715,7 @@ function OperacaoMobileView({ fiscalVendaPdv = null, orders = [], updateOrderSta
     o.status === "received" ? { l: "Aceitar", fn: () => updateOrderStatus(o.id, "preparing"), c: "bg-[#F38525] text-[#182230]" }
     : o.status === "preparing" ? { l: "Marcar pronto", fn: () => updateOrderStatus(o.id, "ready"), c: "bg-[#16A34A] text-white" }
     : o.status === "ready" ? (bloqueadoPorPagamento(o)
-        ? { l: "🔒 Aguardando pagamento", fn: null, c: "bg-[#F3F4F6] text-[#98A2B3]", disabled: true }
+        ? { l: o.origem === "ifood" ? "Despache pela tela iFood" : "🔒 Aguardando pagamento", fn: null, c: "bg-[#F3F4F6] text-[#98A2B3]", disabled: true }
         : { l: "Entregue", fn: () => marcarEntregue(o.id), c: "bg-[#012E46] text-white" })
     : null;
   // Comanda operacional (Pedidos/Cozinha/Bar): cupom térmico de produção
@@ -13187,7 +13214,7 @@ function CupomNaoFiscalModal({ pedido, lojaInfo, onFechar, onAcao = () => {} }) 
             </div>
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
-            <button type="button" onClick={imprimirCupom} className="h-11 rounded-xl bg-[#012E46] text-sm font-semibold text-white transition hover:bg-[#0B4561]">Imprimir {formato === "a4" ? "em A4" : "cupom 80mm"}</button>
+            <button type="button" onClick={imprimirCupom} className="btn-imprimir h-11 rounded-xl text-sm font-semibold">Imprimir {formato === "a4" ? "em A4" : "cupom 80mm"}</button>
             <button type="button" onClick={enviarWhatsApp} className="btn-verde h-11 rounded-xl text-sm font-semibold">Enviar pelo WhatsApp</button>
           </div>
         </div>
@@ -13340,7 +13367,7 @@ function CuponsProdutoModal({ nome, cupons, lojaInfo, onFechar }) {
             <button onClick={() => setFormato("a4")}
               className={`rounded-lg px-2.5 py-1.5 text-xs font-black transition ${formato === "a4" ? "bg-[#012E46] text-white" : "text-[var(--pp-text-muted)] hover:bg-white"}`}>A4</button>
           </div>
-          <button onClick={imprimirRelatorio} className="rounded-xl bg-[#012E46] px-4 py-2 text-xs font-black text-white transition hover:bg-[#012E46]">Imprimir</button>
+          <button onClick={imprimirRelatorio} className="btn-imprimir rounded-xl px-4 py-2 text-xs font-semibold">Imprimir</button>
         </>}
         rodape={null}>
         {cupons.length === 0 && <p className="py-8 text-center text-sm text-[var(--pp-text-muted)]">Nenhum cupom pago com este produto no período.</p>}
@@ -14786,7 +14813,7 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
               </label>
               <div className="flex gap-2">
                 <button onClick={adicionarTodas} disabled={disponiveis.length === 0} className="rounded-2xl border border-[rgba(1,46,70,0.3)] bg-[rgba(1,46,70,0.08)] px-4 py-2.5 text-xs font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.14)] disabled:opacity-40">+ Adicionar todas</button>
-                <button onClick={imprimirTodas} disabled={selMesas.length === 0} className="rounded-2xl bg-[#012E46] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#0B4561] disabled:opacity-40">🖨️ Imprimir todas ({selMesas.length})</button>
+                <button onClick={imprimirTodas} disabled={selMesas.length === 0} className="btn-imprimir rounded-2xl px-4 py-2.5 text-xs font-semibold">🖨️ Imprimir todas ({selMesas.length})</button>
               </div>
             </div>
 

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Printer, X } from "lucide-react";
 import { montarHtmlCupomTermico } from "./pdvCuponsTermicos";
 
@@ -8,8 +8,14 @@ import { montarHtmlCupomTermico } from "./pdvCuponsTermicos";
  * térmico renderizado de verdade (mesmo HTML/CSS que vai pra impressora, só
  * dentro de um <iframe>) — só dispara a janela de impressão quando o
  * operador confirma, em vez de imprimir direto sem conferência.
+ *
+ * A prévia é a folha de 80mm em tamanho real (15/12/2026): o quadro tem a
+ * largura do papel e cresce até a altura do cupom, sem rolagem própria, então
+ * as linhas quebram nos mesmos pontos da impressão.
  */
 export default function PdvPreContaModal({ titulo, corpoHtml, onFechar, onImprimir }) {
+  const [alturaFolha, setAlturaFolha] = useState(0);
+  const medirFolha = (e) => setAlturaFolha(e.currentTarget.contentDocument?.body?.scrollHeight || 0);
   useEffect(() => {
     function aoTecla(e) { if (e.key === "Escape") { e.stopPropagation(); onFechar?.(); } }
     window.addEventListener("keydown", aoTecla, true);
@@ -44,7 +50,10 @@ export default function PdvPreContaModal({ titulo, corpoHtml, onFechar, onImprim
             title="Pré-visualização da pré-conta"
             data-testid="pre-conta-iframe"
             srcDoc={htmlCompleto}
-            className="mx-auto block h-[64dvh] w-full max-w-[380px] rounded-lg border border-[var(--pp-border)] bg-white shadow-sm"
+            onLoad={medirFolha}
+            scrolling={alturaFolha ? "no" : "auto"}
+            style={{ width: "80mm", height: alturaFolha || "64dvh" }}
+            className="mx-auto block max-w-full border-0 bg-white shadow-md"
           />
         </div>
         {/* Sem segundo "Fechar": o X do cabeçalho (e Esc) já fecha. */}
@@ -53,8 +62,7 @@ export default function PdvPreContaModal({ titulo, corpoHtml, onFechar, onImprim
             type="button"
             onClick={onImprimir}
             data-testid="pre-conta-imprimir"
-            style={{ backgroundColor: "#F38525" }}
-            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-[#012E46]"
+            className="btn-imprimir flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold"
           >
             <Printer size={16} aria-hidden="true" /> Imprimir
           </button>

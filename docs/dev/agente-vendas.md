@@ -13,7 +13,8 @@ Branch `feat/crm-agente-captacao`. Estado em 15/12/2026: **em HML** (334, 335, 3
 | Publicar em PROD (tela Atualizar Produção; lá não há WhatsApp nem pg_cron configurados) | usuário |
 
 ## O que faz
-apresentação → nome do restaurante → cidade → como controla hoje → 3 horários → marcado → lembrete na véspera e 1 h antes.
+apresentação → estabelecimento → cidade → segmento → mesas → pedidos por link (externo/interno) → como controla hoje → 3 horários → marcado →
+lembrete na véspera e 1 h antes. Pula o que já se sabe (inclusive o que o cliente conta sem ser perguntado).
 Entende remarcar, cancelar, outro horário, pedir pessoa e PARAR. Retoma quem parou de responder (até 2 vezes, seg–sáb 9h–19h).
 Sem resposta para uma pergunta, ou sem horário que sirva, passa para a equipe e fica calado naquela conversa.
 
@@ -24,6 +25,8 @@ A IA (`ANTHROPIC_API_KEY`) só responde dúvidas, e só com o texto "Sobre o pro
 ## Peças
 | Peça | Arquivo |
 |---|---|
+| Janela "Sincronizar captação" | `src/components/admin/SincronizarCaptacao.jsx` |
+| Captação → agente (RPCs, colunas, cron) | `supabase/migrations/340_agente_captacao.sql` (**hml**) |
 | Regras puras (as mesmas do simulador da tela) | `supabase/functions/whatsapp-evolution/agenteVendas.js` |
 | Banco + envio | `supabase/functions/whatsapp-evolution/agente.js` |
 | Entrada (webhook) e rotina (`evento: agente_vendas`) | `supabase/functions/whatsapp-evolution/index.ts` |
@@ -33,7 +36,29 @@ A IA (`ANTHROPIC_API_KEY`) só responde dúvidas, e só com o texto "Sobre o pro
 | Prévia sem banco | `e2e/agente-app/index.html` |
 
 Entram no agente: quem escreve primeiro, quem envia o formulário público com aceite (333) e quem a equipe cadastra
-declarando a autorização. **Sem lista fria** (decisão de 11/12 em `captacao-whatsapp-cnpj.md`).
+declarando a autorização, e (migration 340) os contatos sincronizados da captação.
+
+## Captação (lista fria) — migration 340, branch `feat/captacao-agente-envio`
+
+Em 15/12/2026 o dono do projeto pediu o 1º contato para os contatos da captação pelo número oficial
+(18 99607-5887), o que muda a decisão de 11/12 ("sem contato frio pela Evolution").
+
+**Riscos que continuam valendo:** a Evolution não é a API oficial (denúncias podem bloquear o número, o mesmo usado
+em outras rotinas) e o contato é sem autorização prévia (LGPD: legítimo interesse; validar com advogado).
+
+- **Sincronizar** (Funil de vendas ou Agente de vendas → Possíveis clientes): coloca na fila e cria o cartão. Não envia.
+  "Tirar da fila" desfaz quem ainda não recebeu nada.
+- **Envio**: só com "Enviar o 1º contato" ligado na Configuração (nasce desligado). Seg–sex 9h–17h, um por vez,
+  10/dia (máx. 20), intervalo de 5 min, sem retomada de quem não responde.
+- **Mensagem**: diz quem é, que o número veio dos dados públicos de CNPJ e como sair (PARAR).
+- **Pausa sozinho**: 3 falhas de envio no dia, ou mais de 15% de recusa depois de 15 envios.
+- Resposta automática do WhatsApp do estabelecimento é ignorada; reclamação ("spam", "não mande") encerra.
+
+**Para ligar em HML, nesta ordem, com autorização:** juntar a branch em `homologacao` → rodar a 340 → publicar
+`whatsapp-evolution` → publicar o front → sincronizar poucos contatos → conferir o texto → ligar o 1º contato.
+Com o agente ligado, o número da empresa deixa de atender pedidos pelo robô.
+
+Ensaiada num PostgreSQL 18 descartável (15/12). Envio real não foi feito.
 
 ## Formulário da landing (335)
 A caixa "Quero receber mensagens…" vem desmarcada e é opcional. Só com ela marcada o site chama

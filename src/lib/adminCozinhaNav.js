@@ -50,11 +50,13 @@ export const ADMIN_GESTAO_ITENS = [
   { id: "cardapioqr", label: "Cardápio QR" },
   { id: "cardapioext", label: "Cardápio Externo" },
   { id: "entregadores", label: "Entregadores" },
+  { id: "ifood", label: "iFood" },
 ];
 
 // Grupo Fiscal do menu (etapa 1 da reorganização): telas fiscais da loja, mesmos ids de antes.
 export const ADMIN_FISCAL_ITENS = [
   { id: "painel-fiscal", label: "Painel Fiscal" },
+  { id: "monitor-sefaz", label: "Monitor SEFAZ" },
   { id: "notas-fiscais", label: "Notas Emitidas" },
   { id: "vendas-sem-nota", label: "Venda Balcão" },
   { id: "cancelamento-nfce", label: "Cancelar NFC-e" },

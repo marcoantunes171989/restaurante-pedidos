@@ -47,6 +47,7 @@ export const BLOCOS = [
       { id: "cancelar-nfce", titulo: "Cancelar uma NFC-e", texto: "A NFC-e só pode ser cancelada em até 30 minutos da autorização (Ajuste SINIEF 19/16), com a mercadoria ainda não entregue. A tela mostra só as notas que ainda estão no prazo, com a contagem regressiva.", tela: "cancelamento-nfce" },
       { id: "cancelar-nfe", titulo: "Cancelar uma NF-e", texto: "A NF-e pode ser cancelada em até 24 horas da autorização, se a mercadoria não circulou (Ajuste SINIEF 07/05). Em SP o pedido ainda é aceito até 480 horas, como cancelamento fora do prazo: confirme com o contador. A tela mostra a contagem regressiva.", tela: "cancelamento-nfe" },
       { id: "xmls", titulo: "Baixar os XMLs", texto: "Pesquise os XMLs por período, chave de acesso ou qualquer campo do XML, selecione várias notas e exporte em um ZIP (um arquivo por nota) para o contador.", tela: "xmls-fiscais" },
+      { id: "monitor", titulo: "Monitor SEFAZ", texto: "Mostra NFC-e, NF-e e CT-e de todos os estados (operando, instável ou indisponível), a contingência ativa e o que fazer na UF da sua loja.", tela: "monitor-sefaz" },
       { id: "contingencia", titulo: "Se a SEFAZ cair", texto: "A NFC-e entra em contingência e o caixa reenvia sozinho; confira o prazo em Notas Emitidas.", tela: "notas-fiscais" },
     ],
   },

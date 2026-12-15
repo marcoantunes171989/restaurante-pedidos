@@ -1024,7 +1024,11 @@ export const WRITE_FENCE_MANIFEST = deepFreeze({
     { "name": "app_conta_receber_parcial", "reason": "CAIXA_ESTOQUE_FORA_DO_ESCOPO_PDB_I2D1" },
     { "name": "app_conta_estornar_parcial", "reason": "CAIXA_ESTOQUE_FORA_DO_ESCOPO_PDB_I2D1" },
     { "name": "app_conta_fechar_com_parciais", "reason": "CAIXA_ESTOQUE_FORA_DO_ESCOPO_PDB_I2D1" },
-    { "name": "app_loja_liberacao_salvar", "reason": "PLATAFORMA_PLANOS_FORA_DO_ESCOPO_PDB_I2D1" }
+    { "name": "app_loja_liberacao_salvar", "reason": "PLATAFORMA_PLANOS_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_ifood_criar_pedido", "reason": "IFOOD_GUARD_NO_CORPO_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_ifood_cancelar", "reason": "IFOOD_GUARD_NO_CORPO_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_ifood_vincular", "reason": "IFOOD_GUARD_NO_CORPO_FORA_DO_ESCOPO_PDB_I2D1" },
+    { "name": "app_ifood_baixar", "reason": "IFOOD_GUARD_NO_CORPO_FORA_DO_ESCOPO_PDB_I2D1" }
   ]
 });
 

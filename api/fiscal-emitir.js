@@ -1,6 +1,7 @@
 // ════════════════════════════════════════════════════════════
 //  Vercel Serverless Function: /api/fiscal-emitir
 //   { acao: "status", lojaId, modelo, ambiente }  → teste de conexão com a SEFAZ
+//   { acao: "sefaz_monitor" | "sefaz_monitor_config" } → Monitor SEFAZ de todas as UFs (server/fiscal/monitor/servico.js)
 //   { acao: "emitir", documentoId }               → envia a nota reservada
 //   { acao: "cancelar", documentoId, xJust }      → cancelamento (110111)
 //   { acao: "substituir", documentoId, chNFeRef, xJust } → canc. substituição NFC-e
@@ -52,6 +53,7 @@ import { criarLeitorTabelaIbpt } from "../server/fiscal/ibptTabela.js";
 import { dbParaEmitente } from "../src/lib/emitenteFiscalService.js";
 import { nomeArquivoXml } from "../src/lib/fiscal/xmlNota.js";
 import { emitirBoletoCora, coraConfigurado } from "../server/boleto/coraClient.js";
+import { processarMonitor, criarDepsMonitor, segredoDoAgendador } from "../server/fiscal/monitor/servico.js";
 
 function json(res, status, body) {
   res.statusCode = status;
@@ -116,9 +118,27 @@ async function enviarEmailXml(body, token, res) {
   if (!resp.ok) {
     const txt = await resp.text().catch(() => "");
     console.error("[fiscal-emitir] enviar_email_xml: Resend HTTP", resp.status, String(txt).slice(0, 300));
+    await registrarEmail(xmls, false);
     return json(res, 502, { ok: false, code: "ENVIO_FALHOU", erro: "Não foi possível enviar o e-mail agora. Tente novamente." });
   }
+  await registrarEmail(xmls, true);
   return json(res, 200, { ok: true, enviados: xmls.length });
+}
+
+// Consumo de e-mail por empresa (painel de Integrações, migration 342). Falha é ignorada.
+async function registrarEmail(xmls, sucesso) {
+  try {
+    if (!serviceKey()) return;
+    const doc = await fetch(`${supabaseUrl()}/rest/v1/loja_fiscal_documento?select=loja_id&chave=eq.${encodeURIComponent(xmls[0]?.chave || "")}&limit=1`, {
+      headers: { apikey: serviceKey(), authorization: `Bearer ${serviceKey()}` },
+    });
+    const loja_id = doc.ok ? (await doc.json())?.[0]?.loja_id ?? null : null;
+    await fetch(`${supabaseUrl()}/rest/v1/tab_integracao_consumo`, {
+      method: "POST",
+      headers: { apikey: serviceKey(), authorization: `Bearer ${serviceKey()}`, "content-type": "application/json" },
+      body: JSON.stringify({ loja_id, servico: "email", operacao: "xml_fiscal", sucesso }),
+    });
+  } catch { /* medir é secundário */ }
 }
 
 async function rpc(nome, params, bearer) {
@@ -301,11 +321,24 @@ async function rpcServiceRole(nome, args) {
   if (!r.ok) throw new Error(data?.message || data?.error || `rpc ${nome} HTTP ${r.status}`);
   return data;
 }
+// Mesma regra de app_convenio_registrar_boleto (migration 352).
+async function podeBoletarFechamento(fechamentoId, token) {
+  const r = await fetch(`${supabaseUrl()}/rest/v1/tab_fechamento_convenio?id=eq.${encodeURIComponent(fechamentoId)}&select=loja_id&limit=1`, {
+    headers: { apikey: anonKey(), authorization: `Bearer ${token}` },
+  });
+  const fechamento = r.ok ? (await r.json().catch(() => []))?.[0] : null;
+  if (!fechamento) return false;
+  const args = { p_loja_id: fechamento.loja_id };
+  return (await rpcComToken("app_pode_receber_pagamento", args, token)) === true
+    || (await rpcComToken("app_pp_gestor_da_loja", args, token)) === true;
+}
 async function emitirBoletoConvenio(body, token, res) {
   if (!coraConfigurado()) return json(res, 503, { ok: false, code: "CORA_NAO_CONFIGURADO", erro: "Configure CORA_CLIENT_ID, CORA_MTLS_CERT_PEM, CORA_MTLS_KEY_PEM e CORA_API_BASE_URL." });
   const { fechamentoId, empresaDocumento, empresaNome, empresaEmail, empresaEndereco, valor, vencimento } = body || {};
   if (!fechamentoId || !empresaDocumento || !valor || !vencimento) return json(res, 400, { ok: false, erro: "Faltam dados para emitir o boleto." });
   try {
+    // Antes de criar o boleto de verdade: o fechamento existe e quem chama pode receber por essa loja.
+    if (!(await podeBoletarFechamento(fechamentoId, token))) return json(res, 403, { ok: false, erro: "Você não tem permissão para emitir este boleto." });
     const boleto = await emitirBoletoCora({
       codigo: `convenio-fechamento-${fechamentoId}`,
       destinatario: { documento: empresaDocumento, nome: empresaNome, email: empresaEmail, endereco: empresaEndereco },
@@ -346,9 +379,18 @@ export default async function handler(req, res) {
   if (req.query?.boletoWebhook === "1") return confirmarBoletoWebhookCora(req, res);
   const auth = req.headers.authorization || req.headers.Authorization || "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-  if (!token) return json(res, 401, { ok: false, erro: "Faça login para continuar." });
+  // Monitor SEFAZ: aceita também o agendador do banco (segredo próprio, sem usuário).
+  const agendado = segredoDoAgendador(req);
+  if (!token && !agendado) return json(res, 401, { ok: false, erro: "Faça login para continuar." });
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
+  if (["sefaz_monitor", "sefaz_monitor_horas"].includes(body?.acao) || (body?.acao === "sefaz_monitor_config" && token)) {
+    const deps = criarDepsMonitor({ token, segredoCertificado: criarDeps(token).segredoCertificado });
+    const r = await processarMonitor(body, deps, { agendado });
+    return json(res, r.status, r.corpo);
+  }
+  // O segredo do agendador só vale para o monitor.
+  if (!token) return json(res, 401, { ok: false, erro: "Faça login para continuar." });
   if (body?.acao === "boleto_status") return json(res, 200, { ok: true, configurado: coraConfigurado() });
   if (body?.acao === "boleto_convenio") return emitirBoletoConvenio(body, token, res);
   if (body?.acao === "enviar_email_xml") {

@@ -60,7 +60,7 @@ export default function CupomVendaBalcao({ venda, lojaInfo, emitente = null, onF
       rodape={(
         <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
           <button type="button" onClick={onFechar} className="h-11 rounded-xl border border-[#D0D5DD] bg-white px-5 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F7F9FA] disabled:opacity-40">Fechar</button>
-          <button type="button" onClick={imprimir} className="h-11 rounded-xl border border-[#012E46] bg-[#012E46] px-5 text-[13px] font-semibold text-white transition hover:bg-[#0B4561] disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]">Imprimir prévia</button>
+          <button type="button" onClick={imprimir} className="btn-imprimir h-11 rounded-xl px-5 text-[13px] font-semibold">Imprimir prévia</button>
         </div>
       )}>
       <div data-testid="cupom-previa" className="rounded-xl bg-[var(--pp-bg)] p-3">

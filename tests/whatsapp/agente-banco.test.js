@@ -69,7 +69,7 @@ const falar = async (agente, texto, telefone = "18996992216") => agente.aoRecebe
 describe("agente no banco", () => {
   it("do 1º contato à apresentação marcada, confirmada e lembrada", async () => {
     const { db, enviados, agente } = montar();
-    for (const t of ["oi", "sim", "Cantina", "Prudente", "papel", "1", "sim"]) await falar(agente, t);
+    for (const t of ["oi", "sim", "Cantina", "Prudente", "bar", "8", "os dois", "papel", "1", "sim"]) await falar(agente, t);
     const [lead] = db.tabelas.tab_agente_lead;
     expect(lead).toMatchObject({ estado: "agendado", estabelecimento: "Cantina", origem: "whatsapp", proxima_acao_em: null });
     expect(db.tabelas.tab_agente_agendamento).toEqual([expect.objectContaining({ status: "confirmado", lead_id: lead.id })]);
@@ -84,13 +84,13 @@ describe("agente no banco", () => {
 
   it("remarcar desmarca o horário antigo", async () => {
     const { db, agente } = montar();
-    for (const t of ["oi", "sim", "Cantina", "Prudente", "papel", "1", "remarcar", "1"]) await falar(agente, t);
+    for (const t of ["oi", "sim", "Cantina", "Prudente", "bar", "8", "os dois", "papel", "1", "remarcar", "1"]) await falar(agente, t);
     expect(db.tabelas.tab_agente_agendamento.map((a) => a.status)).toEqual(["cancelado", "marcado"]);
   });
 
   it("cancelar tira o aviso de apresentação marcada do Atendimento", async () => {
     const { db, agente } = montar({ tab_whatsapp_conversa: [{ id: 7 }] });
-    for (const t of ["oi", "sim", "Cantina", "Prudente", "papel", "1", "cancelar"]) await falar(agente, t);
+    for (const t of ["oi", "sim", "Cantina", "Prudente", "bar", "8", "os dois", "papel", "1", "cancelar"]) await falar(agente, t);
     expect(db.tabelas.tab_whatsapp_conversa[0].precisa_equipe_motivo).toBe("Apresentação desmarcada pelo cliente");
   });
 
@@ -113,7 +113,7 @@ describe("agente no banco", () => {
 
   it("PARAR encerra e desmarca", async () => {
     const { db, agente } = montar();
-    for (const t of ["oi", "sim", "Cantina", "Prudente", "papel", "1"]) await falar(agente, t);
+    for (const t of ["oi", "sim", "Cantina", "Prudente", "bar", "8", "os dois", "papel", "1"]) await falar(agente, t);
     await agente.aoSair({ lojaId: 1, telefone: "18996992216", agora: AGORA });
     expect(db.tabelas.tab_agente_lead[0].estado).toBe("encerrado");
     expect(db.tabelas.tab_agente_agendamento[0].status).toBe("cancelado");
@@ -122,5 +122,52 @@ describe("agente no banco", () => {
   it("desligado não assume a conversa", async () => {
     const { agente } = montar({ tab_agente_config: [{ loja_id: 1, ativo: false, config: {} }] });
     expect(await agente.configDe(1)).toBeNull();
+  });
+});
+
+describe("1º contato da captação no banco", () => {
+  const fila = (n) => Array.from({ length: n }, (_, i) => ({ id: 200 + i, loja_id: 1, telefone: `1899888${String(i).padStart(4, "0")}`, origem: "captacao", estabelecimento: `Lanches ${i}`, estado: "a_contatar", followups: 0, liberado_em: "2026-12-14T09:00:00Z", proxima_acao_em: "2026-12-14T12:00:00Z", captacao_lead_id: 500 + i }));
+  const capt = (n) => Array.from({ length: n }, (_, i) => ({ id: 500 + i, loja_id: 1, status: "na_fila" }));
+  const ligado = (extra = {}) => [{ loja_id: 1, ativo: true, config: { frio_ativo: true, frio_limite_dia: 2, frio_intervalo_min: 5, ...extra } }];
+  const em = (min) => new Date(AGORA.getTime() + min * 60_000);
+
+  it("não envia com o 1º contato frio desligado", async () => {
+    const { enviados, agente } = montar({ tab_agente_lead: fila(3) });
+    await agente.rotina(AGORA);
+    expect(enviados).toHaveLength(0);
+  });
+  it("um por vez, respeitando intervalo e teto do dia", async () => {
+    const { db, enviados, agente } = montar({ tab_agente_lead: fila(4), tab_captacao_lead: capt(4), tab_agente_config: ligado() });
+    await agente.rotina(em(0));
+    await agente.rotina(em(1));
+    expect(enviados).toHaveLength(1);
+    await agente.rotina(em(6));
+    await agente.rotina(em(20));
+    expect(enviados).toHaveLength(2);
+    expect(db.tabelas.tab_captacao_lead[0].status).toBe("enviado");
+    expect(db.tabelas.tab_agente_lead[0]).toMatchObject({ estado: "apresentado", proxima_acao_em: null });
+  });
+  it("falha no envio não repete e três falhas pausam", async () => {
+    const db0 = { tab_agente_lead: fila(4), tab_captacao_lead: capt(4), tab_agente_config: ligado({ frio_limite_dia: 10, frio_intervalo_min: 2 }) };
+    const db = bancoFalso({ tab_whatsapp_config: [cfg], ...db0 });
+    const agente = criarAgente({ db, enviar: async () => { throw new Error("sem WhatsApp"); }, conversaDe: async (_l, jid) => ({ id: 9, jid }), registrarMensagem: async () => ({ id: 1 }), pausaAte: () => "", roboPausado: () => false });
+    for (const m of [0, 3, 6, 9]) await agente.rotina(em(m));
+    expect(db.tabelas.tab_agente_lead.filter((l) => l.motivo_equipe)).toHaveLength(3);
+    expect(db.tabelas.tab_captacao_lead[0].status).toBe("invalido");
+    expect(db.tabelas.tab_agente_config[0].config).toMatchObject({ frio_ativo: false, frio_pausa_motivo: expect.stringContaining("3 envios") });
+  });
+  it("muita recusa pausa sozinho", async () => {
+    const recusas = fila(16).map((l, i) => ({ ...l, estado: i < 5 ? "encerrado" : "apresentado", apresentado_em: "2026-12-10T12:00:00Z", proxima_acao_em: null }));
+    const { db, enviados, agente } = montar({ tab_agente_lead: recusas, tab_agente_config: ligado() });
+    await agente.rotina(AGORA);
+    expect(enviados).toHaveLength(0);
+    expect(db.tabelas.tab_agente_config[0].config.frio_ativo).toBe(false);
+  });
+  it("resposta automática não move o cadastro", async () => {
+    const lead = { ...fila(1)[0], estado: "apresentado", apresentado_em: "2026-12-14T12:00:00Z", proxima_acao_em: null };
+    const { db, enviados, agente } = montar({ tab_agente_lead: [lead], tab_agente_config: ligado() });
+    expect(await falar(agente, "Agradecemos o seu contato!", lead.telefone)).toEqual({ acao: "resposta_automatica" });
+    expect(enviados).toHaveLength(0);
+    expect(db.tabelas.tab_agente_lead[0].estado).toBe("apresentado");
   });
 });

@@ -63,6 +63,8 @@ import { lerNota, textoPesquisa, textoAgradecimento, textoAgradecimentoComentari
 import { textoApresentacao, classificarRespostaLead, efeitoDaResposta, textoInteresse, textoSemInteresse, textoDepois, textoDuvida } from "./captacao.js";
 import { criarAgente } from "./agente.js";
 import { criarCampanhas } from "./campanha.js";
+import { criarSefazAvisos } from "./sefazAviso.js";
+import { integracaoLiberada, registrarConsumo } from "./consumo.js";
 import { promptDuvida, limparDuvida, variantesTelefone } from "./agenteVendas.js";
 
 const env = (k: string) => Deno.env.get(k) || "";
@@ -190,13 +192,16 @@ async function enviar(cfg: { loja_id: number; instancia: string; ritmo?: string 
 // Áudio do cliente → texto. Serviço compatível com a API de transcrição da OpenAI:
 // Whisper no servidor da loja (STT_URL + STT_API_KEY + STT_MODELO) ou a própria
 // OpenAI (OPENAI_API_KEY). Sem chave, o robô pede para o cliente escrever.
-async function transcreverMensagem(instancia: string, ev: { id: string; midiaBase64?: string; mimetype?: string; bruta?: unknown }) {
+async function transcreverMensagem(lojaId: number, instancia: string, ev: { id: string; midiaBase64?: string; mimetype?: string; bruta?: unknown }) {
   const chave = env("STT_API_KEY") || env("OPENAI_API_KEY");
   if (!chave || !ev?.id) return null;
+  if (!(await integracaoLiberada(admin, lojaId, "transcricao"))) return null;
   const midia = ev.midiaBase64
     ? { base64: ev.midiaBase64, mimetype: ev.mimetype }
     : await evolution().baixarMidia(instancia, ev.id, ev.bruta || null).catch(() => null);
-  return await transcreverAudio({ base64: midia?.base64, mimetype: midia?.mimetype || ev.mimetype, apiKey: chave, url: env("STT_URL") || undefined, modelo: env("STT_MODELO") || undefined });
+  const texto = await transcreverAudio({ base64: midia?.base64, mimetype: midia?.mimetype || ev.mimetype, apiKey: chave, url: env("STT_URL") || undefined, modelo: env("STT_MODELO") || undefined });
+  await registrarConsumo(admin, { lojaId, servico: "transcricao", sucesso: Boolean(texto) });
+  return texto;
 }
 
 // ── Pix (chave da loja ou Asaas) ─────────────────────────────
@@ -404,12 +409,19 @@ async function responderDuvida(texto: string, sobreProduto: string) {
     output_config: { effort: "low" }, system: promptDuvida(sobreProduto),
     messages: [{ role: "user", content: String(texto).slice(0, 600) }],
   });
+  await registrarConsumo(admin, { servico: "ia_whatsapp", operacao: "agente_vendas", modelo: r.model || MODELO_IA, usage: r.usage });
   if (r.stop_reason !== "end_turn") return null;
   return limparDuvida((r.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("\n"));
 }
 const agente = criarAgente({ db: admin, enviar, conversaDe, registrarMensagem, responderDuvida, pausaAte, roboPausado });
 // Campanha do CRM (migration 336): fila com limites, um envio por vez.
-const campanhas = criarCampanhas({ db: admin, enviar, conversaDe, roboPausado });
+const campanhas = criarCampanhas({ db: admin, enviar, conversaDe, roboPausado, liberada: (lojaId: number) => integracaoLiberada(admin, lojaId, "campanha") });
+
+// Aviso de SEFAZ fora do ar para os números da loja (migration 349): lê o Monitor SEFAZ (339).
+const sefazAvisos = criarSefazAvisos({
+  db: admin, enviar, conversaDe,
+  ufDaLoja: async (lojaId: number) => String(((await admin.rpc("app_fiscal_loja_servidor", { p_loja_id: lojaId })).data as any)?.emitente?.uf || "").toUpperCase(),
+});
 
 // Opções da recuperação (migration 253): mensagem que chegou atrasada (servidor,
 // internet ou WhatsApp fora do ar), só registrar (não é a última do cliente) ou
@@ -466,7 +478,7 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
   let texto = opts.existente ? textoExistente.replace(/^🎤 /, "").replace(/^\[.*\]$|^📍 Localização compartilhada$/, "") : ev.texto;
   let audio = Boolean(opts.existente && /^🎤 /.test(textoExistente));
   if (!opts.existente && ev.semTexto && /audio|ptt/i.test(ev.midia || "")) {
-    const transcrito = await transcreverMensagem(instancia, ev);
+    const transcrito = await transcreverMensagem(lojaId, instancia, ev);
     if (transcrito) { texto = transcrito; audio = true; }
   }
   // Localização: vira endereço aproximado (OpenStreetMap) para conferir a entrega —
@@ -663,7 +675,7 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
   }
   const link = linkCardapio(APP_ORIGEM, loja?.prefixo, conversa.link_codigo || "");
   const estadoLink = situacaoLink(conversa, agora);
-  const usarIA = Boolean(cfg.ia_ativa && ANTHROPIC_API_KEY);
+  const usarIA = Boolean(cfg.ia_ativa && ANTHROPIC_API_KEY) && await integracaoLiberada(admin, lojaId, "ia_whatsapp");
   const telPedido = telefoneDoPedido(ev.telefone);
   const { data: cliente } = await admin.rpc("whatsapp_cliente_contexto", { p_loja_id: lojaId, p_telefone: ev.telefone || "" });
   let nome = nomeDeTratamento({ conversa, cliente });
@@ -1011,6 +1023,7 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
     resultado = await conversarComIA({
       modelo: escolherModelo({ texto: textoTurno, historico, modeloPrincipal: MODELO_IA, modeloConsulta: MODELO_IA_CONSULTA }),
       client: new Anthropic({ apiKey: ANTHROPIC_API_KEY }),
+      onUso: (usage: unknown, modelo: string) => registrarConsumo(admin, { lojaId, servico: "ia_whatsapp", operacao: "atendimento", modelo, usage }),
       system,
       historico,
       texto: textoTurno,
@@ -1034,6 +1047,7 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
     });
   } catch (e) {
     console.error("IA falhou:", (e as Error)?.message);
+    await registrarConsumo(admin, { lojaId, servico: "ia_whatsapp", operacao: "atendimento", sucesso: false });
     // Sem IA no momento: no começo da conversa, boas-vindas do robô; no meio dela,
     // avisa a equipe em vez de repetir as boas-vindas.
     if (primeiraConversa || historico.length === 0) {
@@ -1276,6 +1290,8 @@ async function lembretesInatividade() {
   for (const cfg of cfgs || []) {
     const minutos = minutosLembrete(cfg);
     if (!minutos) continue;
+    // Número dedicado às vendas: quem retoma conversa é o agente (com limite e sem insistir em contato frio).
+    if (await agente.configDe(cfg.loja_id)) continue;
     const { data: conversas } = await admin.from("tab_whatsapp_conversa").select("*")
       .eq("loja_id", cfg.loja_id).eq("ultima_direcao", "saida").is("lembrete_enviado_em", null)
       .lte("ultima_msg_em", new Date(agora.getTime() - minutos * 60_000).toISOString())
@@ -1297,7 +1313,8 @@ async function lembretesInatividade() {
         let texto = "";
         let origem = "robo";
         const historico = historicoAtual(conversa, agora);
-        if (cfg.ia_ativa && ANTHROPIC_API_KEY && historico.length && historico[historico.length - 1].role === "assistant") {
+        if (cfg.ia_ativa && ANTHROPIC_API_KEY && historico.length && historico[historico.length - 1].role === "assistant"
+          && await integracaoLiberada(admin, cfg.loja_id, "ia_whatsapp")) {
           try {
             const loja = await lerLoja(cfg.loja_id);
             const r = await new Anthropic({ apiKey: ANTHROPIC_API_KEY }).messages.create({
@@ -1305,6 +1322,7 @@ async function lembretesInatividade() {
               system: `Você é o atendente da loja ${loja?.nome || ""} no WhatsApp. Escreva em português do Brasil, curto e simpático.`,
               messages: [...historico, { role: "user", content: `[instrução interna, não é o cliente] ${promptLembreteIA({ nome, minutos })}` }],
             });
+            await registrarConsumo(admin, { lojaId: cfg.loja_id, servico: "ia_whatsapp", operacao: "lembrete", modelo: r.model || MODELO_IA, usage: r.usage });
             texto = limparRespostaIA((r.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("\n"));
             if (texto) {
               origem = "ia";
@@ -1679,6 +1697,19 @@ async function painel(req: Request, body: Record<string, any>) {
       await enviar(cfg, conversa, texto, "aviso", pedido.id);
       return json({ ok: true, conversa_id: conversa.id });
     }
+    // ── Aviso de SEFAZ fora do ar (migration 349) ───────────────
+    case "sefaz_aviso_situacao": {
+      const r = await sefazAvisos.situacao(lojaId);
+      return r.erro ? json({ error: r.erro }, 400) : json(r);
+    }
+    case "sefaz_aviso_salvar": {
+      const r = await sefazAvisos.salvar(lojaId, body, u.user.email);
+      return r.erro ? json({ error: r.erro }, 400) : json(r);
+    }
+    case "sefaz_aviso_teste": {
+      const r = await sefazAvisos.teste(lojaId);
+      return r.erro ? json({ error: r.erro }, 400) : json(r);
+    }
     // ── Campanha do CRM (migration 336) ─────────────────────────
     case "campanha_situacao": return json(await campanhas.situacao(lojaId));
     case "campanha_previa": return json(await campanhas.previa(lojaId, body.telefones));
@@ -1723,6 +1754,7 @@ Deno.serve(async (req) => {
       if (body?.evento === "recuperar_mensagens") return await recuperarMensagens();
       if (body?.evento === "agente_vendas") return json({ ok: true, ...(await agente.rotina()) });
       if (body?.evento === "campanhas") return json({ ok: true, ...(await campanhas.rotina()) });
+      if (body?.evento === "avisos_sefaz") return json({ ok: true, ...(await sefazAvisos.rotina()) });
       if (body?.evento === "itens_pedido") return await eventoItensPedido(body);
       return await eventoPedido(body);
     }

@@ -18,14 +18,14 @@ export const SECOES_ADMIN_RECONHECIDAS = Object.freeze([
   "dashboard", "copiloto", "relatorios",
   "mesas", "comandas-gestao", "comandas", "chamados", "whatsapp", "whatsapp-crm", "whatsapp-captacao", "whatsapp-agente", "whatsapp-config", "setores",
   "setor-impressoras", "impressoes", "operacaomobile", "acessosop",
-  "products", "categorias", "painel-fiscal", "notas-fiscais", "vendas-sem-nota", "cancelamento-nfce", "cancelamento-nfe", "xmls-fiscais", "dados-fiscais-empresa", "emissao-fiscal", "tributos-ibpt", "testes-fiscais", "como-funciona-fiscal", "fiscal", "config-fiscal", "promocoes",
-  "cupons", "crm", "fidelidade", "cardapioqr", "cardapioext", "entregadores",
+  "products", "categorias", "painel-fiscal", "monitor-sefaz", "notas-fiscais", "vendas-sem-nota", "cancelamento-nfce", "cancelamento-nfe", "xmls-fiscais", "dados-fiscais-empresa", "emissao-fiscal", "tributos-ibpt", "testes-fiscais", "como-funciona-fiscal", "fiscal", "config-fiscal", "promocoes",
+  "cupons", "crm", "fidelidade", "cardapioqr", "cardapioext", "entregadores", "ifood",
   "financeiro", "lancamentos", "contas-receber", "contas-pagar", "convenio",
   "caixa", "pagamento", "fiscal-caixa",
   "config", "plano", "minhaempresa", "versoes",
   "users", "cargos", "access", "link", "controle-acessos",
   "audiencia-landing", "auditoria",
-  "lojas", "central-fiscal", "licencas", "ambientes", "manutencao", "atualizar-producao", "monitoramento-banco",
+  "lojas", "central-fiscal", "licencas", "ambientes", "manutencao", "atualizar-producao", "monitoramento-banco", "integracoes",
 ]);
 
 const SECOES_ADMIN = new Set(SECOES_ADMIN_RECONHECIDAS);

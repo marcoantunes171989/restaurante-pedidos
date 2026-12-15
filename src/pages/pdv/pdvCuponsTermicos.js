@@ -69,7 +69,7 @@ export function dadosLojaCupom(lojaInfo = {}) {
       : `CNPJ: ${lojaInfo.documento}`)
     : "";
   const endereco = lojaInfo.endereco || lojaInfo.configExterno?.endereco || "";
-  const telefone = lojaInfo.telefone || lojaInfo.configExterno?.telefone || lojaInfo.emailResponsavel || "";
+  const telefone = lojaInfo.telefone || lojaInfo.configExterno?.telefone || "";
   return { marca: MARCA, nome, doc, endereco, telefone, site: SITE, logoUrl: lojaInfo.logoUrl || "" };
 }
 
@@ -256,7 +256,7 @@ function dividirProporcional(partes, { subtotalGeral, totalLiquido }) {
 const CSS_TERMICO = `
 *{margin:0;padding:0;box-sizing:border-box}
 @page{size:80mm auto;margin:0}
-body{font-family:'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;font-size:12px;width:80mm;padding:3.5mm 3mm;color:#000;line-height:1.25;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;font-size:12px;width:80mm;padding:3.5mm 4mm;color:#000;line-height:1.25;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .c{text-align:center}.b{font-weight:700}.big{font-size:14px}
 .sm{font-size:10px}
 .sep{border-top:1px dashed #000;margin:5px 0}
@@ -274,6 +274,9 @@ body{font-family:'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-seri
 .pc .loja{font-size:17px;font-weight:700;line-height:1.15;margin-bottom:2px}
 .pc .titulo{font-size:15px;font-weight:700;letter-spacing:.16em;margin-top:2px}
 .pc .mesa{font-size:15px;align-items:baseline}
+/* "Pedido Nº 4" nunca se parte em duas linhas; quem quebra é o nome do local, se for comprido. */
+.pc .mesa>span:first-child{flex-shrink:1;min-width:0}
+.pc .mesa>span:last-child{flex-shrink:0;white-space:nowrap}
 .pc .row.grupo{border-bottom:1.5px solid #000;padding-bottom:2px;margin:9px 0 4px}
 .pc .ind{padding-left:12px}
 .pc .destaque{border:2px solid #000;border-radius:6px;padding:6px 8px;margin:7px 0 4px}
@@ -284,7 +287,6 @@ body{font-family:'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-seri
 .pc th:first-child,.pc td:first-child{text-align:left}
 .pc thead tr{border-bottom:1.5px solid #000}
 .pc tfoot tr{border-top:1px solid #000;font-weight:700}
-@media print{body{padding:2.5mm 2mm}}
 `;
 
 /**
@@ -301,10 +303,9 @@ export function escreverCupomTermico(janela, tituloDoc, corpoHtml) {
   if (!janela) return false;
   try {
     janela.document.open();
-    janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${esc(tituloDoc)}</title>
-<style>${CSS_TERMICO}</style></head><body>${corpoHtml}
-<script>window.onload=function(){window.print();setTimeout(function(){window.close()},400);}</scr` + `ipt>
-</body></html>`);
+    // Mesmo documento da prévia, só com o disparo da impressão no fim.
+    const script = "<script>window.onload=function(){window.print();setTimeout(function(){window.close()},400);}</scr" + "ipt>";
+    janela.document.write(montarHtmlCupomTermico(tituloDoc, corpoHtml).replace("</body></html>", () => `${script}</body></html>`));
     janela.document.close();
     return true;
   } catch { return false; } // janela fechada pelo usuário antes de a venda terminar
@@ -627,8 +628,10 @@ export function htmlPreConta(ctx = {}) {
   const semComandas = grupos.length === 0;
   // Com um grupo só, o subtotal dele repetiria o subtotal da conta.
   const variosGrupos = grupos.length + (compartilhados.length ? 1 : 0) > 1;
+  // Um pedido só, sem comanda e do próprio cliente da conta: o título repetiria o "CLIENTE:" do fim.
+  const tituloRedundante = (g) => !variosGrupos && !comandaVisivel(g.comanda) && (!g.cliente || g.cliente === cliente);
   const itensPorComandaHtml = grupos.map((g) => `
-      ${tituloSecao(comandaVisivel(g.comanda) ? `COMANDA ${g.comanda}` : "PEDIDO", (g.cliente || "Sem identificação").toUpperCase())}
+      ${tituloRedundante(g) ? sep() : tituloSecao(comandaVisivel(g.comanda) ? `COMANDA ${g.comanda}` : "PEDIDO", (g.cliente || "Sem identificação").toUpperCase())}
       ${g.itens.map((it) => linhaItem(it)).join("")}
       ${variosGrupos ? `<div class="row b"><span>Subtotal ${comandaVisivel(g.comanda) ? `comanda ${esc(g.comanda)}` : "do pedido"}</span><span>${moeda(g.subtotal)}</span></div>` : ""}
     `).join("");

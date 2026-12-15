@@ -54,6 +54,20 @@ describe("tela do agente de vendas", () => {
     expect(container.querySelector('[data-testid="previa-apresentacao"]').textContent).toContain("Pedido Prime");
   });
 
+  it("sincroniza a captação sem ligar o envio", async () => {
+    const api = apiFalsa();
+    api.captacaoDisponiveis = vi.fn(async () => ({ segmentos: [{ segmento: "pizzaria", total: 12 }], na_fila: 0 }));
+    api.captacaoSincronizar = vi.fn(async () => 12);
+    await montar(api);
+    await clicar(botao("Possíveis clientes"));
+    await clicar(botao("Sincronizar captação"));
+    const enviar = [...document.body.querySelectorAll("button")].find((b) => b.textContent.trim() === "Sincronizar 12");
+    await clicar(enviar);
+    expect(api.captacaoSincronizar).toHaveBeenCalledWith(1, [], 12);
+    expect(api.configSalvar).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain("12 contato(s) no funil");
+  });
+
   it("o simulador conduz a conversa sem gravar nada", async () => {
     const api = apiFalsa();
     await montar(api);
@@ -62,7 +76,7 @@ describe("tela do agente de vendas", () => {
       await digitar("Mensagem do cliente", t);
       await clicar(botao("Enviar"));
     }
-    expect(container.textContent).toContain("nome do seu restaurante");
+    expect(container.textContent).toContain("nome do seu estabelecimento");
     expect(api.configSalvar).not.toHaveBeenCalled();
   });
 });
