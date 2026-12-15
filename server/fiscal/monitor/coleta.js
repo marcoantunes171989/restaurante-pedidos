@@ -168,7 +168,7 @@ const LETRA = { operando: "o", instavel: "i", indisponivel: "x", sem_dados: "s" 
 /** Início (UTC) da hora cheia. */
 export const horaCheia = (d) => new Date(Math.floor(d.getTime() / (60 * MIN)) * 60 * MIN);
 
-// Marca a situação no minuto atual (gráfico). Falha aqui (ex.: migration 340
+// Marca a situação no minuto atual (gráfico). Falha aqui (ex.: migration 347
 // ainda não aplicada) não pode derrubar o monitor.
 async function marcarMinuto(deps, observacoes, agora) {
   try {

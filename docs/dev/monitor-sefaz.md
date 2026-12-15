@@ -25,7 +25,7 @@ Consulta direta no máximo a cada 5 min (3 min no botão). Dado com mais de 15 m
 
 ## Gráfico de 24 horas (15/12, só local)
 Abre no estado da loja; linha minuto a minuto (ou barras por hora) para NFC-e, NF-e e CT-e, indicador "Ao vivo"
-com o último minuto lido. Precisa da migration 340 (`tab_sefaz_hora`, 60 caracteres por hora), ainda não aplicada;
+com o último minuto lido. Precisa da migration 347 (era 340; renumerada em 15/12 porque 340–346 já estavam em uso por outras sessões) (`tab_sefaz_hora`, 60 caracteres por hora), ainda não aplicada;
 ela também passa a coleta agendada para 1 min (só chama se os segredos existirem). Leitura vale até 6 min;
 buraco maior fica em branco. Os segundos na tela são do relógio: as SEFAZ não são consultadas por segundo.
 

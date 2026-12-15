@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════
---  340 — Monitor SEFAZ: leituras minuto a minuto (gráfico de 24 h)
+--  347 — Monitor SEFAZ: leituras minuto a minuto (gráfico de 24 h)
 --
 --  PROPOSTA, NÃO EXECUTADA. Não aplicar em DEV/HML/PROD sem
 --  autorização humana explícita (docs/dev/RELEASE_CHECKLIST.md).

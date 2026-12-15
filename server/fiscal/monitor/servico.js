@@ -44,7 +44,7 @@ export function criarBanco(fetchFn = fetch) {
       // Tabela inexistente = migration 339 ainda não aplicada.
       const e = new Error(`REST HTTP ${r.status}`);
       if (r.status === 404 || /PGRST205|42P01/.test(txt)) e.code = "MIGRACAO_PENDENTE";
-      if (/tab_sefaz_hora/.test(path) && e.code) e.migracao = 340;
+      if (/tab_sefaz_hora/.test(path) && e.code) e.migracao = 347;
       throw e;
     }
     return txt ? JSON.parse(txt) : null;

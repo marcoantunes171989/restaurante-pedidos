@@ -240,13 +240,13 @@ describe("leituras minuto a minuto (gráfico)", () => {
     expect(r.corpo.horas.map((h) => `${h.modelo}:${h.autorizador}`).sort()).toEqual(["cte:SVRS", "nfce:SVRS", "nfe:BA"]);
   });
 
-  it("sem a migration 340 o monitor continua e o gráfico avisa", async () => {
+  it("sem a migration 347 o monitor continua e o gráfico avisa", async () => {
     const { db } = bancoFalso();
-    const falta = async () => { throw Object.assign(new Error("x"), { code: "MIGRACAO_PENDENTE", migracao: 340 }); };
+    const falta = async () => { throw Object.assign(new Error("x"), { code: "MIGRACAO_PENDENTE", migracao: 347 }); };
     Object.assign(db, { lerHora: falta, lerHoras: falta, limparHoras: falta });
     expect((await monitorSefaz({ db, baixar: baixarFixture, agora: em(0) })).ok).toBe(true);
     const r = await processarMonitor({ acao: "sefaz_monitor_horas", uf: "SP" }, { db, logado: async () => true });
-    expect(r.corpo.erro).toContain("340");
+    expect(r.corpo.erro).toContain("347");
   });
 
   it("recusa estado inválido e exige login", async () => {
@@ -256,8 +256,8 @@ describe("leituras minuto a minuto (gráfico)", () => {
   });
 });
 
-describe("migration 340", () => {
-  const sql = readFileSync("supabase/migrations/340_monitor_sefaz_horas.sql", "utf8");
+describe("migration 347", () => {
+  const sql = readFileSync("supabase/migrations/347_monitor_sefaz_horas.sql", "utf8");
   it("tabela fechada para o app e coleta agendada de 1 em 1 minuto", () => {
     expect(sql).toContain("enable row level security");
     expect(sql).not.toMatch(/to authenticated|to anon/);
