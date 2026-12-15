@@ -50,7 +50,7 @@ alter table public.tab_agente_lead add column if not exists liberado_em timestam
 
 alter table public.tab_agente_lead drop constraint if exists tab_agente_lead_origem_check;
 alter table public.tab_agente_lead add constraint tab_agente_lead_origem_check
-  check (origem in ('whatsapp', 'formulario', 'manual', 'captacao'));
+  check (origem in ('whatsapp', 'formulario', 'manual', 'site', 'captacao'));
 alter table public.tab_agente_lead drop constraint if exists tab_agente_lead_estado_check;
 alter table public.tab_agente_lead add constraint tab_agente_lead_estado_check check (estado in
   ('a_contatar', 'apresentado', 'nome', 'cidade', 'segmento', 'mesas', 'canais', 'sistema', 'horario',
