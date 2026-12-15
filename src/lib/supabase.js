@@ -7,6 +7,7 @@ import { pedidosRealtimeGuard } from './pedidosRealtimeGuard'
 import { aoAssinar, emLote } from './tempoReal'
 import { completarPaginas, lerAte } from './leituraPaginada'
 import { estadoSessaoAuth } from './sessaoAuth'
+import { repetirLeitura } from './releituras'
 
 // Configuração fail-closed: vem SOMENTE de variáveis de ambiente. Sem fallback
 // embutido — se a URL ou a chave estiverem ausentes/inválidas, falha explicitamente
@@ -748,11 +749,14 @@ function ncmParaDb(p) {
 // cortada no meio do catálogo — nenhum NCM do capítulo 12 em diante aparecia
 // pra vincular num produto (ex.: 2026-11-30, loja com várias importações da
 // TIPI nunca via NCM de comida preparada, capítulo 21, no seletor).
-export async function fetchFiscalNcm(lojaId = null, limite = 20000) {
+// `ids`: só esses NCMs (os dos produtos), para não baixar a tabela inteira.
+export async function fetchFiscalNcm(lojaId = null, { ids = null, limite = 20000 } = {}) {
+  if (ids && !ids.length) return []
   const { data, error } = await lerAte(() => {
     // `id` desempata: há muitos códigos repetidos (EX TIPI) e, ordenando só por código, a paginação perdia linhas.
     const q = supabase.from('tab_fiscal_ncm').select('*').order('codigo', { ascending: true }).order('id', { ascending: true })
-    return lojaId != null ? q.eq('loja_id', lojaId) : q
+    const daLoja = lojaId != null ? q.eq('loja_id', lojaId) : q
+    return ids ? daLoja.in('id', ids) : daLoja
   }, limite)
   if (error || !data) return []
   return data.map(dbParaNcm)
@@ -795,8 +799,8 @@ export async function excluirFiscalNcm(id) {
   const { error } = await supabase.from('tab_fiscal_ncm').delete().eq('id', id)
   if (error) throw error
 }
-export function escutarFiscalNcm(onMudanca, lojaId = null) {
-  const reload = async () => { try { onMudanca(await fetchFiscalNcm(lojaId)) } catch { /* migration 081 pendente */ } }
+export function escutarFiscalNcm(onMudanca, lojaId = null, { ids = null } = {}) {
+  const reload = async () => { try { onMudanca(await fetchFiscalNcm(lojaId, { ids })) } catch { /* migration 081 pendente */ } }
   const canal = supabase.channel('ch_fiscal_ncm_' + Math.random().toString(36).slice(2))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_fiscal_ncm' }, emLote(reload))
     .subscribe(aoAssinar(reload))
@@ -3130,10 +3134,9 @@ export async function removerDispositivo(deviceId) {
 // tabela fechada. Substituído por carga RPC + polling controlado.
 export function escutarDispositivos(onMudanca) {
   let vivo = true
-  const reload = async () => { try { const d = await fetchDispositivos(); if (vivo) onMudanca(d) } catch {} }
-  reload()
-  const iv = setInterval(reload, 30000)
-  return () => { vivo = false; clearInterval(iv) }
+  const reload = async () => { const d = await fetchDispositivos(); if (vivo) onMudanca(d) }
+  const parar = repetirLeitura(reload, () => 60000, { imediato: true, pausaOculto: true })
+  return () => { vivo = false; parar() }
 }
 
 // ════════════════════════════════════════════════════════════

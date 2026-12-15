@@ -157,7 +157,7 @@ describe("dispositivos — RPC segura (migration 125)", () => {
       const parar = escutarDispositivos(onMudanca);
       await vi.advanceTimersByTimeAsync(0);
       expect(onMudanca).toHaveBeenCalledTimes(1);
-      await vi.advanceTimersByTimeAsync(30000);
+      await vi.advanceTimersByTimeAsync(60000);
       expect(onMudanca).toHaveBeenCalledTimes(2);
       parar();
       await vi.advanceTimersByTimeAsync(60000);

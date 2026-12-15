@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { itemPersistidoDoCarrinho, copiarItemPedido, mensagemDeItemRecusado } from "./lib/pedidoItem.js";
 import { formatCurrency } from "./lib/formatCurrency.js";
 import { chaveComanda } from "./lib/comandaCadastro.js";
+import { chaveNcmDosProdutos, intervaloPedidos, repetirLeitura } from "./lib/releituras.js";
 import { buscarEmitenteFiscal, buscarConfigFiscalVenda, configVendaParaSelo } from "./lib/fiscal/fiscalApi.js";
 import { descricaoProdutoFiscal } from "./lib/fiscal/nfeXml.js";
 import { patchVinculosFiscais, percentualCreditoSimples, fiscalComCredito } from "./lib/fiscal/produtoFiscalPatch.js";
@@ -1194,43 +1195,36 @@ export default function RestaurantePedidoApp() {
   }, [dbReady, currentUser?.id]);
 
   // ── Atualização quase imediata: cozinha, painel e PDV ────────
-  // Realtime (WebSocket) cobre o instantâneo; este polling de 1.5s
-  // garante atualização mesmo se o Realtime falhar/atrasar.
+  // Realtime (WebSocket) cobre o instantâneo; a releitura é a reserva — mais rápida
+  // só quando o Realtime cai, para não gastar tráfego relendo pedidos parados.
   useEffect(() => {
     if (!dbReady || !currentUser?.id) return;
     const abasComPoll = new Set(["kitchen", "panel", "cashier", "opmobile"]);
     if (!abasComPoll.has(activeTab)) return;
     let ativo = true;
     async function atualizar() {
-      try {
-        const ords = await fetchPedidos();
-        // Não zera a tela operacional se a leitura voltar vazia por RLS transitório.
-        if (ativo && Array.isArray(ords) && ords.length > 0) setOrders(ords);
-      } catch { /* silencioso — Realtime cobre */ }
+      const ords = await fetchPedidos();
+      // Não zera a tela operacional se a leitura voltar vazia por RLS transitório.
+      if (ativo && Array.isArray(ords) && ords.length > 0) setOrders(ords);
     }
-    atualizar();
-    const intervalo = setInterval(atualizar, 1500);
-    return () => { ativo = false; clearInterval(intervalo); };
-  }, [dbReady, activeTab, currentUser?.id]);
+    const parar = repetirLeitura(atualizar, (oculto) => intervaloPedidos({ oculto, conectado: conexaoOk }), { imediato: true });
+    return () => { ativo = false; parar(); };
+  }, [dbReady, activeTab, currentUser?.id, conexaoOk]);
 
   // Produtos (estoque/disponibilidade) só chegavam por Realtime. Se a publicação Realtime de tab_produtos não
-  // estiver ativa no ambiente, o PDV e o cardápio ficavam com o estoque antigo depois da venda. Releitura leve
-  // a cada 6 s nas telas operacionais e ao voltar para a aba do navegador.
+  // estiver ativa no ambiente, o PDV e o cardápio ficavam com o estoque antigo depois da venda. Releitura de
+  // reserva a cada 30 s nas telas operacionais e ao voltar para a aba do navegador.
   useEffect(() => {
     if (!dbReady || !currentUser?.id) return;
     const abasComPoll = new Set(["kitchen", "panel", "cashier", "opmobile", "tablet"]);
     if (!abasComPoll.has(activeTab)) return;
     let ativo = true;
     async function atualizarProdutos() {
-      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
-      try {
-        const prods = await fetchProdutos();
-        if (ativo && Array.isArray(prods) && prods.length > 0) setProducts(prods);
-      } catch { /* silencioso — Realtime cobre */ }
+      const prods = await fetchProdutos();
+      if (ativo && Array.isArray(prods) && prods.length > 0) setProducts(prods);
     }
-    const intervalo = setInterval(atualizarProdutos, 6000);
-    document.addEventListener("visibilitychange", atualizarProdutos);
-    return () => { ativo = false; clearInterval(intervalo); document.removeEventListener("visibilitychange", atualizarProdutos); };
+    const parar = repetirLeitura(atualizarProdutos, () => 30000, { pausaOculto: true });
+    return () => { ativo = false; parar(); };
   }, [dbReady, activeTab, currentUser?.id]);
 
   const [cart, setCart] = useState([]);
@@ -1586,18 +1580,25 @@ export default function RestaurantePedidoApp() {
   // O super admin não tem empresa fixa: escolhe uma "empresa em foco" para gerenciar os cadastros
   const lojaAtual = resolverLojaAtual({ isSuperAdmin, lojaContexto, lojaIdUsuario: currentUser?.lojaId });
   const lojaInfo = lojas.find((l) => Number(l.id) === Number(lojaAtual)) || null;
-  // NCMs só da empresa em foco: a tabela TIPI tem milhares de linhas por empresa e trazer a de todas de uma vez
-  // deixava Cadastros Fiscais vazia por vários segundos. A marca diz de qual empresa é a lista já carregada.
+  // NCMs só da empresa em foco. A tabela TIPI tem milhares de linhas (vários MB): inteira, só nas telas que a
+  // listam (Produtos e Cadastros Fiscais); no resto, só os NCMs dos produtos, que é o que a venda usa na nota.
+  // A marca diz de qual empresa é a lista completa já carregada; depois de aberta uma vez, continua completa.
   const [ncmDaLoja, setNcmDaLoja] = useState(null);
+  const telaListaNcm = activeTab === "admin" && (adminSection === "products" || adminSection === "fiscal");
+  const [lojaComNcmCompleto, setLojaComNcmCompleto] = useState(null);
+  if (telaListaNcm && lojaAtual != null && lojaComNcmCompleto !== lojaAtual) setLojaComNcmCompleto(lojaAtual);
+  const ncmCompleto = lojaAtual != null && lojaComNcmCompleto === lojaAtual;
+  const chaveNcm = useMemo(() => (ncmCompleto ? "" : chaveNcmDosProdutos(productsAll, lojaAtual)), [ncmCompleto, productsAll, lojaAtual]);
   useEffect(() => {
     if (!dbReady || !currentUser?.id || lojaAtual == null) return undefined;
     let vivo = true;
-    const aplicar = (lista) => { if (vivo) { setFiscalNcm(lista); setNcmDaLoja(lojaAtual); } };
-    fetchFiscalNcm(lojaAtual).then(aplicar).catch(() => {});
+    const ids = ncmCompleto ? null : chaveNcm.split(",").filter(Boolean).map(Number);
+    const aplicar = (lista) => { if (vivo) { setFiscalNcm(lista); setNcmDaLoja(ncmCompleto ? lojaAtual : null); } };
+    fetchFiscalNcm(lojaAtual, { ids }).then(aplicar).catch(() => {});
     let parar = null;
-    try { parar = escutarFiscalNcm(aplicar, lojaAtual); } catch { /* migration 081 pendente */ }
+    try { parar = escutarFiscalNcm(aplicar, lojaAtual, { ids }); } catch { /* migration 081 pendente */ }
     return () => { vivo = false; parar?.(); };
-  }, [dbReady, currentUser?.id, lojaAtual]);
+  }, [dbReady, currentUser?.id, lojaAtual, ncmCompleto, chaveNcm]);
   const carregandoNcm = dbReady && lojaAtual != null && ncmDaLoja !== lojaAtual;
   // Pontos vencidos viram lançamento ao entrar (o saldo do banco já os desconta mesmo antes disso).
   useEffect(() => { if (currentUser?.id && lojaAtual != null) registrarVencimentos(supabase, lojaAtual); }, [currentUser?.id, lojaAtual]);
