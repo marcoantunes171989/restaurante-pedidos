@@ -153,7 +153,7 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
               <button key={d.id} type="button" role="tab" aria-selected={ativo} onClick={() => { setDocumento(d.id); setUfAberta(null); }}
                 className={`inline-flex min-h-10 items-center gap-2 rounded-xl border px-4 text-[13px] font-semibold ${ativo ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[#012E46]"}`}>
                 {d.nome}
-                {problemas > 0 && <span className={`rounded-full px-1.5 text-[11px] font-semibold ${ativo ? "bg-white text-[#C81E4A]" : "bg-[#FDECEF] text-[#C81E4A]"}`}>{problemas}</span>}
+                {problemas > 0 && <span className="rounded-full bg-[#C81E4A] px-1.5 text-[11px] font-semibold text-white">{problemas}</span>}
               </button>
             );
           })}
