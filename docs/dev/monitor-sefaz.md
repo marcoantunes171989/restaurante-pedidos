@@ -24,7 +24,7 @@ Consulta direta no máximo a cada 5 min (3 min no botão). Dado com mais de 15 m
 - `supabase/migrations/339_monitor_sefaz.sql`
 
 ## Pendências
-1. Conferir a tela logado em HML.
+1. Tela conferida logada em HML (15/12, 02:11): CT-e e SVRS lidos pela Vercel; só as 2 páginas do portal da NF-e falham (certificado).
 2. Portal da NF-e: falta a cadeia "Root YR" do Let's Encrypt em `server/fiscal/sefaz/` (baixar só com autorização).
    Sem ela, a NF-e e a contingência SVC-AN ficam sem a fonte principal. Nunca desligar a verificação TLS.
 3. Escolher o certificado A1 da consulta direta (com autorização do dono).
