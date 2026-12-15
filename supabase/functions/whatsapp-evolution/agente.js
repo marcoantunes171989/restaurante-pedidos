@@ -186,21 +186,25 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
       const conversa = await conversaDoLead(lojaId, lead);
       if (roboPausado(conversa, agora)) continue;
       if (!(await travar(lead, acao.campos, agora))) continue;
+      // O registro vem ANTES do envio: o envio demora (simula digitação) e, se a chamada for cortada no meio,
+      // o contato não pode ficar sem registro nem ser enviado de novo.
+      await marcarCrm(lojaId, lead.telefone, "apresentado", agora, { captado_em: agora.toISOString(), apresentado_em: agora.toISOString() });
+      // Depois do CRM: o gatilho da 319 trataria a apresentação como "respondeu".
+      await statusCaptacao(lojaId, lead, { status: "enviado", enviado_em: agora.toISOString(), status_em: agora.toISOString() });
       try {
         // Sem reenvio automático: contato frio que falhou não é tentado de novo.
         await enviar(cfg, conversa, acao.texto, "robo", null, { semReenvio: true });
       } catch (e) {
         console.error("1º contato da captação falhou:", lead.id, e?.message);
         await gravarLead(lead.id, { estado: "a_contatar", apresentado_em: null, proxima_acao_em: null, motivo_equipe: FALHA_ENVIO }, agora);
+        await db.from("tab_whatsapp_crm_contato").update({ etapa_manual: null, apresentado_em: null, captado_em: null, atualizado_em: agora.toISOString() })
+          .eq("loja_id", lojaId).eq("telefone", lead.telefone);
         await statusCaptacao(lojaId, lead, { status: "invalido", status_em: agora.toISOString() });
         const { data: falhas } = await db.from("tab_agente_lead").select("id").eq("loja_id", lojaId)
           .eq("motivo_equipe", FALHA_ENVIO).gte("atualizado_em", new Date(inicioDoDia).toISOString());
         if ((falhas?.length || 0) >= 3) await pausarFrio(lojaId, "3 envios falharam hoje. Confira a conexão do WhatsApp.");
         return 0;
       }
-      await marcarCrm(lojaId, lead.telefone, "apresentado", agora, { captado_em: agora.toISOString(), apresentado_em: agora.toISOString() });
-      // Depois do CRM: o gatilho da 319 trataria a apresentação como "respondeu".
-      await statusCaptacao(lojaId, lead, { status: "enviado", enviado_em: agora.toISOString(), status_em: agora.toISOString() });
       return 1;
     }
     return 0;

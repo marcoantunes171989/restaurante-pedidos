@@ -1283,6 +1283,8 @@ async function lembretesInatividade() {
   for (const cfg of cfgs || []) {
     const minutos = minutosLembrete(cfg);
     if (!minutos) continue;
+    // Número dedicado às vendas: quem retoma conversa é o agente (com limite e sem insistir em contato frio).
+    if (await agente.configDe(cfg.loja_id)) continue;
     const { data: conversas } = await admin.from("tab_whatsapp_conversa").select("*")
       .eq("loja_id", cfg.loja_id).eq("ultima_direcao", "saida").is("lembrete_enviado_em", null)
       .lte("ultima_msg_em", new Date(agora.getTime() - minutos * 60_000).toISOString())
