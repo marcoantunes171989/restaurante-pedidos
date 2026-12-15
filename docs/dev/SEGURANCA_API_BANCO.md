@@ -7,16 +7,16 @@ Branch `fix/seguranca-api-banco`, a partir de `homologacao`. Nada foi publicado 
 | Item | Correção |
 |---|---|
 | Assinatura do QZ Tray | Só usuário logado e ativo; só assina o resumo de 64 caracteres do QZ. Sem login, a impressão segue e o QZ pergunta "Allow". |
-| Login pelo servidor | 8 erros por IP + e-mail, 30 por IP, 50 por e-mail, em 15 minutos (migration 343). |
-| Usuário desativado | `app_is_super`, `app_loja_id` e `app_usuario_id` olham `ativo` (349). |
-| Hash do PIN do convênio | `app_listar_clientes` devolve a coluna vazia (345). |
-| Boleto e nota do convênio | Só quem recebe pagamento ou é gestor daquela loja (344 e `/api/fiscal-emitir`). |
+| Login pelo servidor | 8 erros por IP + e-mail, 30 por IP, 50 por e-mail, em 15 minutos (migration 351). |
+| Usuário desativado | `app_is_super`, `app_loja_id` e `app_usuario_id` olham `ativo` (350). |
+| Hash do PIN do convênio | `app_listar_clientes` devolve a coluna vazia (353). |
+| Boleto e nota do convênio | Só quem recebe pagamento ou é gestor daquela loja (352 e `/api/fiscal-emitir`). |
 | Rotas abertas | Sem detalhe do banco na resposta e com limite de tamanho. |
 
 ## Para publicar
 
-1. Rodar 343, 344, 345 e 349 em HML (nessa ordem; a 348 do convênio é à parte), com autorização. Os números 339 e 340 estão em uso em outras branches e a 341 é da auditoria de código.
-2. Publicar o código. Sem a 343, ou com a manutenção ligada, o login funciona sem limite.
+1. Rodar 350, 351, 352, 353 e 354 em HML (nessa ordem), com autorização. Os números 339 e 340 estão em uso em outras branches e a 341 é da auditoria de código.
+2. Publicar o código. Sem a 351, ou com a manutenção ligada, o login funciona sem limite.
 3. Testar: imprimir pelo QZ Tray logado, errar a senha de propósito, desativar um usuário de teste.
 
 As migrations foram testadas num Postgres descartável com tabelas mínimas, não numa cópia do banco.

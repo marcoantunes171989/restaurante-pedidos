@@ -321,7 +321,7 @@ async function rpcServiceRole(nome, args) {
   if (!r.ok) throw new Error(data?.message || data?.error || `rpc ${nome} HTTP ${r.status}`);
   return data;
 }
-// Mesma regra de app_convenio_registrar_boleto (migration 344).
+// Mesma regra de app_convenio_registrar_boleto (migration 352).
 async function podeBoletarFechamento(fechamentoId, token) {
   const r = await fetch(`${supabaseUrl()}/rest/v1/tab_fechamento_convenio?id=eq.${encodeURIComponent(fechamentoId)}&select=loja_id&limit=1`, {
     headers: { apikey: anonKey(), authorization: `Bearer ${token}` },

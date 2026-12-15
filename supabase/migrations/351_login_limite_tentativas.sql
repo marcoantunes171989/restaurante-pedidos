@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════
---  343 — Limite de tentativas no login pelo servidor (/api/login-banco)
+--  351 — Limite de tentativas no login pelo servidor (/api/login-banco)
 --
 --  PROPOSTA, NÃO EXECUTADA. Não aplicar em DEV/HML/PROD sem autorização
 --  humana explícita (docs/dev/RELEASE_CHECKLIST.md).
@@ -27,7 +27,7 @@
 
 do $$ begin
   if to_regprocedure('public.app_validar_login(text,text)') is null then
-    raise exception 'precheck 343: falta app_validar_login (111/112); nada foi alterado.';
+    raise exception 'precheck 351: falta app_validar_login (111/112); nada foi alterado.';
   end if;
 end $$;
 

@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════
---  344 — Boleto e nota do convênio só na própria loja
+--  352 — Boleto e nota do convênio só na própria loja
 --
 --  PROPOSTA, NÃO EXECUTADA. Não aplicar em DEV/HML/PROD sem autorização
 --  humana explícita (docs/dev/RELEASE_CHECKLIST.md).
@@ -21,7 +21,7 @@ do $$ begin
      or to_regclass('public.loja_fiscal_documento') is null
      or to_regprocedure('public.app_pode_receber_pagamento(bigint)') is null
      or to_regprocedure('public.app_pp_gestor_da_loja(bigint)') is null then
-    raise exception 'precheck 344: falta migration anterior (118/175/222/259/261); nada foi alterado.';
+    raise exception 'precheck 352: falta migration anterior (118/175/222/259/261); nada foi alterado.';
   end if;
 end $$;
 

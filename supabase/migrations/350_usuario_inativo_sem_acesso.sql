@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════
---  349 — Usuário desativado deixa de ler dados
+--  350 — Usuário desativado deixa de ler dados
 --
 --  PROPOSTA, NÃO EXECUTADA. Não aplicar em DEV/HML/PROD sem autorização
 --  humana explícita (docs/dev/RELEASE_CHECKLIST.md).
@@ -25,7 +25,7 @@ do $$ begin
      or to_regprocedure('public.app_loja_id()') is null
      or to_regprocedure('public.app_usuario_id()') is null
      or to_regprocedure('public.app_caller_email()') is null then
-    raise exception 'precheck 349: falta migration anterior (096/097); nada foi alterado.';
+    raise exception 'precheck 350: falta migration anterior (096/097); nada foi alterado.';
   end if;
 end $$;
 

@@ -360,8 +360,8 @@ describe("descoberta ESTÁTICA do inventário: nenhum escritor de negócio sem c
     if (trava.test(sqlIntegracoes)) guardedTables.add(t);
   }
 
-  // Limite de tentativas do login (migration 343): mesma regra.
-  if (/create trigger aaa_maintenance_guard_tab_login_tentativas\s+before insert or update or delete on public\.tab_login_tentativas\s+for each statement\s+execute function public\.app_maintenance_business_write_trigger\(\);/.test(readMigration("343_login_limite_tentativas.sql"))) {
+  // Limite de tentativas do login (migration 351): mesma regra.
+  if (/create trigger aaa_maintenance_guard_tab_login_tentativas\s+before insert or update or delete on public\.tab_login_tentativas\s+for each statement\s+execute function public\.app_maintenance_business_write_trigger\(\);/.test(readMigration("351_login_limite_tentativas.sql"))) {
     guardedTables.add("tab_login_tentativas");
   }
 

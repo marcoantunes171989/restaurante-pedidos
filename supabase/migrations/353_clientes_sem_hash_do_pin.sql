@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════
---  345 — app_listar_clientes deixa de mandar o hash do PIN ao navegador
+--  353 — app_listar_clientes deixa de mandar o hash do PIN ao navegador
 --
 --  PROPOSTA, NÃO EXECUTADA. Não aplicar em DEV/HML/PROD sem autorização
 --  humana explícita (docs/dev/RELEASE_CHECKLIST.md).
@@ -20,7 +20,7 @@
 
 do $$ begin
   if to_regprocedure('public.app_listar_clientes()') is null then
-    raise exception 'precheck 345: falta app_listar_clientes (097); nada foi alterado.';
+    raise exception 'precheck 353: falta app_listar_clientes (097); nada foi alterado.';
   end if;
 end $$;
 

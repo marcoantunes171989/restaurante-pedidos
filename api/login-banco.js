@@ -72,7 +72,7 @@ async function rpcValidarLogin(email, senha) {
   return data && typeof data === "object" ? data : { ok: false, code: "INVALID_CREDENTIALS" };
 }
 
-// Limite de tentativas por IP e e-mail (migration 343). O banco conta; aqui só vão os
+// Limite de tentativas por IP e e-mail (migration 351). O banco conta; aqui só vão os
 // resumos SHA-256, para a tabela não guardar IP nem e-mail de quem errou a senha.
 const resumo = (v) => createHash("sha256").update(String(v)).digest("hex");
 
@@ -92,7 +92,7 @@ async function rpcLimite(nome, chaves) {
   return r.json().catch(() => null);
 }
 
-// Falha aberta: sem a migration 343 (ou com o banco instável) o login não pode parar.
+// Falha aberta: sem a migration 351 (ou com o banco instável) o login não pode parar.
 async function tentativaPermitida(chaves) {
   try {
     return (await rpcLimite("app_login_tentativa", chaves)) !== false;

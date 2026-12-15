@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════
---  348 — Convênio: empresas e fechamentos só da própria loja, só com login
+--  354 — Convênio: empresas e fechamentos só da própria loja, só com login
 --
 --  PROPOSTA, NÃO EXECUTADA. Não aplicar em DEV/HML/PROD sem autorização
 --  humana explícita (docs/dev/RELEASE_CHECKLIST.md).
@@ -12,11 +12,11 @@
 --    2. app_convenio_gerar_fechamento (259) e app_convenio_fechamentos_mesclar
 --       (263) não conferiam quem chamava: qualquer usuário logado fechava ou
 --       mesclava o convênio de outra loja. Passam a exigir quem pode receber
---       pagamento ou o gestor daquela loja (mesma regra da 344). Os títulos
+--       pagamento ou o gestor daquela loja (mesma regra da 352). Os títulos
 --       e fechamentos informados precisam ser da loja da empresa.
 --
 --  JÁ COBERTO FORA DAQUI: tab_clientes_vinculos e app_convenio_dar_baixa (341);
---  boleto e nota (344). app_convenio_boleto_confirmar_pagamento (259) já é só
+--  boleto e nota (352). app_convenio_boleto_confirmar_pagamento (259) já é só
 --  do servidor. Funções 258/259/282/283 restantes já estão fechadas para anon.
 --
 --  Quem lia sem login: nada. O servidor (api/fiscal-emitir.js) lê o
@@ -33,7 +33,7 @@ do $$ begin
      or to_regprocedure('public.app_convenio_fechamentos_mesclar(bigint,bigint[])') is null
      or to_regprocedure('public.app_pode_receber_pagamento(bigint)') is null
      or to_regprocedure('public.app_pp_gestor_da_loja(bigint)') is null then
-    raise exception 'precheck 348: falta migration anterior (118/222/258/259/263); nada foi alterado.';
+    raise exception 'precheck 354: falta migration anterior (118/222/258/259/263); nada foi alterado.';
   end if;
 end $$;
 

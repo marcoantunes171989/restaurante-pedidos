@@ -164,7 +164,7 @@ describe("login-banco: limite por IP e e-mail", () => {
     expect((await chamar(loginBanco, { body: corpo, headers })).status).toBe(403);
     expect(chamadas.some((c) => c.url.includes("app_login_acertou"))).toBe(true);
   });
-  it("sem a migration 343 o login continua funcionando", async () => {
+  it("sem a migration 351 o login continua funcionando", async () => {
     banco({ app_login_tentativa: () => resposta({ code: "PGRST202" }, 404), app_validar_login: errada });
     expect((await chamar(loginBanco, { body: corpo, headers })).status).toBe(401);
   });
