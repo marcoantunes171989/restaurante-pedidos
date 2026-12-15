@@ -382,6 +382,29 @@ class ErroAnthropic extends Error {
   }
 }
 
+// Consumo e controle das integrações (migration 339). Nunca derruba a pergunta:
+// sem o banco (ou sem a migration) o Copiloto segue liberado e sem medição.
+async function chamarServico(caminho, corpo) {
+  try {
+    if (!supabaseUrl() || !serviceKey()) return null;
+    const r = await fetch(`${supabaseUrl()}/rest/v1/${caminho}`, {
+      method: "POST",
+      headers: { apikey: serviceKey(), authorization: `Bearer ${serviceKey()}`, "content-type": "application/json" },
+      body: JSON.stringify(corpo),
+    });
+    if (!r.ok) return null;
+    const texto = await r.text();
+    return texto ? JSON.parse(texto) : null;
+  } catch { return null; }
+}
+function registrarUso(lojaId, modelo, usage, sucesso = true) {
+  return chamarServico("tab_integracao_consumo", {
+    loja_id: lojaId, servico: "copiloto", modelo, sucesso,
+    tokens_entrada: usage?.input_tokens || 0, tokens_saida: usage?.output_tokens || 0,
+    tokens_cache_leitura: usage?.cache_read_input_tokens || 0, tokens_cache_escrita: usage?.cache_creation_input_tokens || 0,
+  });
+}
+
 async function chamarAnthropic(payload, key, signal) {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
@@ -474,6 +497,13 @@ export default async function handler(req, res) {
       });
     }
 
+    if ((await chamarServico("rpc/app_integracao_liberada", { p_loja_id: perfilInfo.lojaId, p_servico: "copiloto" })) === false) {
+      return res.status(200).json({
+        resultado: respostaLocalIndisponivel("O Copiloto IA não está liberado para esta empresa (desligado pelo administrador ou limite do mês atingido)."),
+        dataPeriod, modelo: null, restrito: true,
+      });
+    }
+
     const toolsGathering = nomesPermitidos.map((n) => DEFINICOES_FERRAMENTAS[n]);
     const ctxFerramentas = {
       lojaId: perfilInfo.lojaId,
@@ -508,6 +538,7 @@ export default async function handler(req, res) {
         model: MODEL_FAST, max_tokens: 1024, system, messages,
         tools: marcarCache(toolsGathering), tool_choice: { type: "auto" },
       }, key, ctrl.signal);
+      await registrarUso(perfilInfo.lojaId, resp.model || MODEL_FAST, resp.usage);
       const toolUses = (resp.content || []).filter((b) => b.type === "tool_use");
       messages.push({ role: "assistant", content: resp.content });
       if (!toolUses.length) break;
@@ -532,6 +563,8 @@ export default async function handler(req, res) {
       tools: marcarCache([...toolsGathering, RESPOSTA_TOOL]),
       tool_choice: { type: "tool", name: "responder_gestor" },
     }, key, ctrl.signal);
+
+    await registrarUso(perfilInfo.lojaId, respFinal.model || modeloFinal, respFinal.usage);
 
     if (respFinal.stop_reason === "refusal") {
       logSeguro("copiloto_recusa", { ms: Date.now() - inicioMs });

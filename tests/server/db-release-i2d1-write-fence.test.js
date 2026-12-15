@@ -353,6 +353,13 @@ describe("descoberta ESTÁTICA do inventário: nenhum escritor de negócio sem c
     if (trava.test(sqlAgente)) guardedTables.add(t);
   }
 
+  // Painel de Integrações (migration 339): mesma regra, a trava de manutenção vem no próprio script.
+  const sqlIntegracoes = readMigration("339_integracoes_controle_consumo.sql");
+  for (const t of ["tab_integracao_controle", "tab_integracao_controle_historico", "tab_integracao_preco"]) {
+    const trava = new RegExp(`create trigger aaa_maintenance_guard_${t}\\s+before insert or update or delete on public\\.${t}\\s+for each statement\\s+execute function public\\.app_maintenance_business_write_trigger\\(\\);`);
+    if (trava.test(sqlIntegracoes)) guardedTables.add(t);
+  }
+
   const finals = new Map();
   for (const def of all) finals.set(`${def.name}/${def.nargs}`, def);
   // função dropada/substituída por nargs diferente continua listada se existir definição sem DROP

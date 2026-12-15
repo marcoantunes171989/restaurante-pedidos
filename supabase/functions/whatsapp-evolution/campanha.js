@@ -86,7 +86,7 @@ export function diasParaTerminar(total, restaHoje, limite) {
 const semWhatsApp = (e) => e?.status === 400 && /"?exists"?\s*:\s*false|not.*(exist|registered)/i.test(`${e?.message} ${JSON.stringify(e?.corpo || "")}`);
 const FALTA_BANCO = "Falta a atualização 336 do banco neste ambiente.";
 
-export function criarCampanhas({ db, enviar, conversaDe, roboPausado, rng = Math.random }) {
+export function criarCampanhas({ db, enviar, conversaDe, roboPausado, rng = Math.random, liberada = async () => true }) {
   const ok = (r) => {
     if (!r.error) return r;
     if (/tab_whatsapp_campanha|app_campanha|42P01|42883|PGRST20/.test(`${r.error.code} ${r.error.message}`)) throw new Error(FALTA_BANCO);
@@ -133,6 +133,7 @@ export function criarCampanhas({ db, enviar, conversaDe, roboPausado, rng = Math
   async function criar(lojaId, { mensagem, telefones, segmento, autor }, agora = new Date()) {
     const erro = validarMensagem(mensagem);
     if (erro) return { erro };
+    if (!(await liberada(lojaId))) return { erro: "Campanhas pelo WhatsApp não estão liberadas para esta empresa. Fale com o administrador." };
     if (await abertaDe(lojaId)) return { erro: "Já existe uma campanha em andamento. Termine ou cancele antes de criar outra." };
     const { elegiveis } = await separar(lojaId, telefones);
     if (!elegiveis.length) return { erro: "Nenhum cliente desta lista pode receber agora." };
@@ -225,6 +226,8 @@ export function criarCampanhas({ db, enviar, conversaDe, roboPausado, rng = Math
 
   /** No máximo UMA mensagem desta campanha. Retorna 1 se enviou. */
   async function passo(campanha, agora) {
+    // Bloqueada pelo administrador ou limite do mês atingido: a fila fica parada, sem perder ninguém.
+    if (!(await liberada(campanha.loja_id))) return 0;
     const { data: cfg } = ok(await db.from("tab_whatsapp_config").select("*").eq("loja_id", campanha.loja_id).maybeSingle());
     if (!cfg || cfg.status !== "conectado") { await pausar(campanha.id, "desconectado", agora); return 0; }
     if ((await cota(campanha.loja_id, agora)).resta <= 0) return 0;

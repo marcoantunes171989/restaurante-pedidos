@@ -118,9 +118,27 @@ async function enviarEmailXml(body, token, res) {
   if (!resp.ok) {
     const txt = await resp.text().catch(() => "");
     console.error("[fiscal-emitir] enviar_email_xml: Resend HTTP", resp.status, String(txt).slice(0, 300));
+    await registrarEmail(xmls, false);
     return json(res, 502, { ok: false, code: "ENVIO_FALHOU", erro: "Não foi possível enviar o e-mail agora. Tente novamente." });
   }
+  await registrarEmail(xmls, true);
   return json(res, 200, { ok: true, enviados: xmls.length });
+}
+
+// Consumo de e-mail por empresa (painel de Integrações, migration 339). Falha é ignorada.
+async function registrarEmail(xmls, sucesso) {
+  try {
+    if (!serviceKey()) return;
+    const doc = await fetch(`${supabaseUrl()}/rest/v1/loja_fiscal_documento?select=loja_id&chave=eq.${encodeURIComponent(xmls[0]?.chave || "")}&limit=1`, {
+      headers: { apikey: serviceKey(), authorization: `Bearer ${serviceKey()}` },
+    });
+    const loja_id = doc.ok ? (await doc.json())?.[0]?.loja_id ?? null : null;
+    await fetch(`${supabaseUrl()}/rest/v1/tab_integracao_consumo`, {
+      method: "POST",
+      headers: { apikey: serviceKey(), authorization: `Bearer ${serviceKey()}`, "content-type": "application/json" },
+      body: JSON.stringify({ loja_id, servico: "email", operacao: "xml_fiscal", sucesso }),
+    });
+  } catch { /* medir é secundário */ }
 }
 
 async function rpc(nome, params, bearer) {

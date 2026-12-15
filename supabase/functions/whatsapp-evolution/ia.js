@@ -485,7 +485,7 @@ const TEXTO_EQUIPE_AVISADA = "Já passei o seu recado para a nossa equipe 🙏\n
  * @param {object} p.acoes       { registrarPedido(input), consultarPedidos(), chamarAtendente(input) } → string|objeto
  * @returns {{resposta:string, pedidoId:string|null, chamouAtendente:boolean, recusou:boolean}}
  */
-export async function conversarComIA({ client, system, historico, texto, contexto, acoes, modelo = MODELO_IA, maxVoltas = MAX_VOLTAS_FERRAMENTA }) {
+export async function conversarComIA({ client, system, historico, texto, contexto, acoes, modelo = MODELO_IA, maxVoltas = MAX_VOLTAS_FERRAMENTA, onUso }) {
   const messages = [
     ...historico.map((m) => ({ role: m.role, content: m.content })),
     { role: "user", content: texto },
@@ -510,6 +510,9 @@ export async function conversarComIA({ client, system, historico, texto, context
       tools: FERRAMENTAS_IA,
       messages,
     });
+
+    // Cada chamada é cobrada: avisa quem mede o consumo (migration 339).
+    if (onUso) await onUso(resp.usage, resp.model || modelo);
 
     if (resp.stop_reason === "refusal") {
       // Se a equipe já foi avisada neste turno, não manda o cliente "digitar atendente".

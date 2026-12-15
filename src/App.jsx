@@ -222,7 +222,7 @@ import { sessaoEntreAbas } from "./lib/sessaoEntreAbas.js";
 import preguicoso from "./components/preguicoso.jsx";
 import FallbackPainel from "./components/FallbackPainel.jsx";
 import SeletorDiasSemana from "./components/common/SeletorDiasSemana.jsx";
-import { Activity, Bike, CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, Smartphone, Globe, PanelLeftClose } from "lucide-react";
+import { Activity, Bike, CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, Smartphone, Globe, PanelLeftClose, Plug } from "lucide-react";
 
 // Metadata VISUAL do submenu lateral de Relatórios (Microgate 04) — rótulos
 // exibidos no menu e no título contextual da tela. Ids/paths/slugs continuam
@@ -252,6 +252,7 @@ const MovimentacoesEstoque = React.lazy(() => import("./pages/admin/relatorios/M
 const CopilotoIA = React.lazy(() => import("./pages/admin/CopilotoIA.jsx"));
 const AtualizarProducaoAdmin = React.lazy(() => import("./pages/admin/AtualizarProducaoAdmin"));
 const MonitoramentoBancoAdmin = React.lazy(() => import("./pages/admin/MonitoramentoBancoAdmin"));
+const IntegracoesAdmin = React.lazy(() => import("./pages/admin/IntegracoesAdmin"));
 
 // Operação (caixa, cozinha, bar), telas fiscais e comandas: baixadas no primeiro uso.
 const CashierPdv = preguicoso(() => import("./pages/pdv/CashierPdv"), "Abrindo o caixa…", { tela: true });
@@ -587,7 +588,7 @@ function ehDominioProducao() {
 
 // Seções do admin exclusivas do administrador geral (superAdmin) — acesso
 // direto por URL também cai no dashboard para quem não é superAdmin.
-const SECOES_SUPERADMIN = ["controle-acessos", "audiencia-landing", "atualizar-producao", "monitoramento-banco", "licencas", "central-fiscal", "lojas", "auditoria", "ambientes", "manutencao"];
+const SECOES_SUPERADMIN = ["integracoes", "controle-acessos", "audiencia-landing", "atualizar-producao", "monitoramento-banco", "licencas", "central-fiscal", "lojas", "auditoria", "ambientes", "manutencao"];
 
 // IDs reservados de acesso operacional (Central Operacional / Operação Mobile)
 const OP_MODULOS = [
@@ -9955,6 +9956,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
         // de produção o item nem aparece (ver ehDominioProducao).
         ...(ehDominioProducao() ? [] : [{ id: "atualizar-producao", icon: <Rocket className="h-4 w-4" />, label: "Atualizar Produção" }]),
         { id: "monitoramento-banco", icon: <Database className="h-4 w-4" />, label: "Monitoramento do Banco" },
+        { id: "integracoes", icon: <Plug className="h-4 w-4" />, label: "Integrações" },
       ]},
       // O antigo grupo "Versões & Atualizações" (Controle de Atualização) foi
       // removido: tudo fica em Plataforma → Atualizar Produção.
@@ -10303,6 +10305,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
               )
               : <AtualizarProducaoAdmin onIrVersoes={() => setAdminSection("versoes")} />
           )}
+          {ativo === "integracoes" && isSuperAdmin && <IntegracoesAdmin />}
           {ativo === "monitoramento-banco" && (
             isSuperAdmin
               ? <MonitoramentoBancoAdmin />
