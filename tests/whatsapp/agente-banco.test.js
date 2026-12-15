@@ -88,6 +88,12 @@ describe("agente no banco", () => {
     expect(db.tabelas.tab_agente_agendamento.map((a) => a.status)).toEqual(["cancelado", "marcado"]);
   });
 
+  it("cancelar tira o aviso de apresentação marcada do Atendimento", async () => {
+    const { db, agente } = montar({ tab_whatsapp_conversa: [{ id: 7 }] });
+    for (const t of ["oi", "sim", "Cantina", "Prudente", "papel", "1", "cancelar"]) await falar(agente, t);
+    expect(db.tabelas.tab_whatsapp_conversa[0].precisa_equipe_motivo).toBe("Apresentação desmarcada pelo cliente");
+  });
+
   it("faz o 1º contato de quem autorizou, um por execução e dentro do teto do dia", async () => {
     const leads = [1, 2, 3].map((i) => ({ id: 100 + i, loja_id: 1, telefone: `1899999000${i}`, origem: "manual", estado: "a_contatar", followups: 0, consentimento_em: "2026-12-14T09:00:00Z", proxima_acao_em: "2026-12-14T12:00:00Z" }));
     const { enviados, agente } = montar({ tab_agente_lead: leads, tab_agente_config: [{ loja_id: 1, ativo: true, config: { limite_contato_dia: 2 } }] });

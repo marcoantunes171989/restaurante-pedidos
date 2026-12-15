@@ -172,6 +172,12 @@ export function separarNomeCidade(linhas) {
   return { nome: nome.slice(0, 120), cidade };
 }
 
+/** Apresentação do agente: texto escrito pela equipe também diz como parar de receber. */
+export function textoPrimeiroContato(nome, custom) {
+  const texto = textoApresentacao(nome, custom);
+  return /\bparar\b/i.test(texto) ? texto : `${texto}\n\n_Se não quiser receber mensagens, responda PARAR._`;
+}
+
 // ── textos ───────────────────────────────────────────────────
 const comNome = (n) => (n ? `, ${n}` : "");
 const PERGUNTAS = {
@@ -240,7 +246,7 @@ export function decidir({ lead, texto, config, ocupados = [], agora = new Date()
   // Primeiro contato (cliente escreveu primeiro, ou voltou depois de parar de responder).
   if (estado === "a_contatar") {
     ir("apresentado"); r.campos.apresentado_em = agora.toISOString();
-    falar(textoApresentacao(n, c.apresentacao));
+    falar(textoPrimeiroContato(n, c.apresentacao));
     return r;
   }
   if (estado === "humano") return r; // a equipe está conversando
@@ -347,7 +353,7 @@ export function proximaAcao({ lead, config, ocupados = [], agora = new Date() })
     if (!lead.consentimento_em) return null;
     return {
       primeiroContato: true,
-      texto: textoApresentacao(lead.nome, c.apresentacao),
+      texto: textoPrimeiroContato(lead.nome, c.apresentacao),
       campos: { estado: "apresentado", apresentado_em: agora.toISOString(), proxima_acao_em: emHoras(agora, c.followup_horas) },
     };
   }

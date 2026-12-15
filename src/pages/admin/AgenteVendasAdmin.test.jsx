@@ -48,6 +48,12 @@ describe("tela do agente de vendas", () => {
     expect(api.leadAdicionar).toHaveBeenCalledWith(1, expect.objectContaining({ telefone: "18 99999-0000" }));
   });
 
+  it("mostra como o cliente vai receber a apresentação", async () => {
+    await montar(apiFalsa());
+    await clicar(botao("Configuração"));
+    expect(container.querySelector('[data-testid="previa-apresentacao"]').textContent).toContain("Pedido Prime");
+  });
+
   it("o simulador conduz a conversa sem gravar nada", async () => {
     const api = apiFalsa();
     await montar(api);

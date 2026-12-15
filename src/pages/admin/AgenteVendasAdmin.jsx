@@ -4,7 +4,7 @@ import { EmptyState, FilterChip, PageHeader, PrimeButton } from "../../component
 import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO, CRM_TEXTAREA, Indicador } from "../../components/admin/CrmUi";
 import { agenteVendasApi } from "../../lib/agenteVendasApi";
 import {
-  ESTADOS, ESTADO_POR_ID, sanearConfig, decidir, proximaAcao, rotuloHorario,
+  ESTADOS, ESTADO_POR_ID, sanearConfig, decidir, proximaAcao, rotuloHorario, textoPrimeiroContato,
 } from "../../../supabase/functions/whatsapp-evolution/agenteVendas.js";
 
 // Agente de vendas do Pedido Prime (menu WhatsApp → Agente de vendas, só super admin):
@@ -174,8 +174,12 @@ function Configuracao({ inicial, ocupado, onSalvar }) {
         {numero("limite_contato_dia", "1º contato por dia (máximo)", 0, 50)}
       </div>
       <label className="flex flex-col gap-1"><span className={CRM_ROTULO}>Onde será a apresentação (cole aqui o link da sala, se for fixo)</span><input className={campo} value={c.local} onChange={set("local")} maxLength={300} /></label>
-      <label className="flex flex-col gap-1"><span className={CRM_ROTULO}>Mensagem de apresentação (vazio = texto padrão; use {"{nome}"})</span><textarea className={CRM_TEXTAREA} rows={5} value={c.apresentacao} onChange={set("apresentacao")} maxLength={1500} /></label>
-      <label className="flex flex-col gap-1"><span className={CRM_ROTULO}>Sobre o produto — a IA só responde dúvidas com o que estiver aqui</span><textarea className={CRM_TEXTAREA} rows={8} value={c.sobre_produto} onChange={set("sobre_produto")} maxLength={6000} placeholder="Planos e preços, funções, como funciona a implantação… Vazio: toda dúvida vai para a equipe." /></label>
+      <label className="flex flex-col gap-1"><span className={CRM_ROTULO}>Mensagem de apresentação — o cliente recebe este texto (vazio = texto padrão; use {"{nome}"})</span><textarea className={CRM_TEXTAREA} rows={5} value={c.apresentacao} onChange={set("apresentacao")} maxLength={1500} /></label>
+      <div>
+        <span className={CRM_ROTULO}>Como o cliente vai receber</span>
+        <p data-testid="previa-apresentacao" className="mt-1 whitespace-pre-wrap rounded-2xl bg-[rgba(1,46,70,0.06)] px-3 py-2 text-[13px] leading-5 text-[var(--pp-text-body)]">{textoPrimeiroContato("Ana", c.apresentacao)}</p>
+      </div>
+      <label className="flex flex-col gap-1"><span className={CRM_ROTULO}>Sobre o produto — o cliente não recebe; a IA só responde dúvidas com o que estiver aqui</span><textarea className={CRM_TEXTAREA} rows={8} value={c.sobre_produto} onChange={set("sobre_produto")} maxLength={6000} placeholder="Planos e preços, funções, como funciona a implantação… Vazio: toda dúvida vai para a equipe." /></label>
       <div className="flex justify-end"><PrimeButton type="submit" disabled={ocupado}>Salvar configuração</PrimeButton></div>
     </form>
   );

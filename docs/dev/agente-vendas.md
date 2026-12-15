@@ -1,7 +1,16 @@
 # Agente de vendas pelo WhatsApp
 
-Branch `feat/crm-agente-captacao` (a partir de `origin/homologacao` 1853bd97). Estado em 14/12/2026: **só local**.
-Migration 334 não aplicada, função não publicada, nada enviado a ninguém.
+Branch `feat/crm-agente-captacao`. Estado em 15/12/2026: **em HML** (334, 335, 337 e 338 rodadas; funções
+`whatsapp-evolution` e `email-lead` publicadas; testado pelo WhatsApp até marcar e cancelar). PROD não recebeu.
+
+## Pendências
+| O quê | Quem |
+|---|---|
+| Conta no Resend, domínio verificado e segredos `RESEND_API_KEY` / `EMAIL_REMETENTE` | usuário |
+| Preencher "Sobre o produto" (planos, preços, implantação) | usuário |
+| Chip próprio de vendas para a empresa Pedido Prime Vendas (PPV) | usuário |
+| Testar o 1º contato de quem veio pelo site, o lembrete e a resposta da IA | em HML |
+| Publicar em PROD (tela Atualizar Produção; lá não há WhatsApp nem pg_cron configurados) | usuário |
 
 ## O que faz
 apresentação → nome do restaurante → cidade → como controla hoje → 3 horários → marcado → lembrete na véspera e 1 h antes.
@@ -50,9 +59,8 @@ O formulário não confirma que o número é de quem preencheu; valem os limites
 - A Evolution API não é oficial: volume alto de 1º contato pode banir o número (teto padrão: 20 por dia).
 
 ## Verificação feita
-Suíte completa (7.193 testes), build, lint dos arquivos novos; migration 334 aplicada duas vezes e com cenário
-completo num PostgreSQL 18 descartável (com tabelas de apoio mínimas, não o esquema real); tela e simulador no navegador
-com dados de exemplo. **Não** testado: Supabase HML, envio real pelo WhatsApp, resposta da IA.
+Suíte completa, build e lint; 334, 337 e 338 ensaiadas num PostgreSQL 18 descartável; em HML, conversa real pelo
+WhatsApp (apresentação, perguntas, horário, confirmação, cancelamento, funil e tarefa) e entrada pelo formulário do site.
 
 ## E-mail de confirmação do formulário (migration 338)
 

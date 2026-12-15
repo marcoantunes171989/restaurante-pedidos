@@ -83,6 +83,12 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
       ...(campos.apresentado_em ? { apresentado_em: campos.apresentado_em, captado_em: campos.apresentado_em } : {}),
       ...(r.naoContatar ? { nao_contatar: true } : {}),
     });
+    // Desmarcou pela conversa: o aviso "Apresentação marcada" não pode continuar no Atendimento.
+    if (r.cancelar && !r.agendar) {
+      await db.from("tab_whatsapp_conversa").update({
+        precisa_equipe: true, precisa_equipe_motivo: "Apresentação desmarcada pelo cliente", precisa_equipe_em: agora.toISOString(),
+      }).eq("id", conversa.id);
+    }
     if (r.equipe) {
       await db.from("tab_whatsapp_conversa").update({
         humano_ate: pausaAte(agora), precisa_equipe: true, precisa_equipe_motivo: r.equipe, precisa_equipe_em: agora.toISOString(),

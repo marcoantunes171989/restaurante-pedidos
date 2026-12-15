@@ -22,6 +22,14 @@ function conversar(falas, extra = {}) {
 }
 const ATE_HORARIO = ["oi", "sim", "Cantina da Nona", "Prudente", "no papel"];
 
+describe("texto de apresentação próprio", () => {
+  it("ganha o aviso de como parar, sem repetir quando já tem", () => {
+    const um = (apresentacao) => decidir({ lead: { estado: "a_contatar" }, texto: "oi", config: { apresentacao } }).respostas[0];
+    expect(um("Olá{nome}! Conheça o sistema.")).toContain("responda PARAR");
+    expect(um("Olá! Para sair, escreva parar.").match(/parar/gi)).toHaveLength(1);
+  });
+});
+
 describe("caminho completo até marcar", () => {
   it("apresenta, pergunta três coisas, oferece horários e marca o escolhido", () => {
     const { lead, passos, ultimo } = conversar([...ATE_HORARIO, "2"]);
