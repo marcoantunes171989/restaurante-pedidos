@@ -12,6 +12,7 @@ import { Paginador } from "../../components/graficos/Graficos.jsx";
 import { IconBusca, IconCrm } from "../../components/PrimeIcons";
 import FiltroPeriodo from "../../components/FiltroPeriodo.jsx";
 import ModalCentral from "../../components/ModalCentral.jsx";
+import CampanhaAutomatica from "../../components/admin/CampanhaAutomatica.jsx";
 import { formatCurrency } from "../../lib/formatCurrency.js";
 import { tempoRelativo } from "../../lib/tempoRelativo.js";
 import { rotuloPeriodoSelecionado } from "../../lib/periodos.js";
@@ -77,7 +78,7 @@ function Numero({ rotulo, valor, apoio }) {
   );
 }
 
-export default function CrmClientesAdmin({ clientes = [], orders = [], fidTransacoes = [], fidRecompensas = [], lancarPontos = null, configCrm = {}, salvarConfigCrm = async () => {}, statusMap = {}, statusLabels = {} }) {
+export default function CrmClientesAdmin({ lojaId = null, campanhaApi = undefined, clientes = [], orders = [], fidTransacoes = [], fidRecompensas = [], lancarPontos = null, configCrm = {}, salvarConfigCrm = async () => {}, statusMap = {}, statusLabels = {} }) {
   const [aba, setAba] = useState("clientes");
   const [busca, setBusca] = useState("");
   const [ordem, setOrdem] = useState("pedidos");
@@ -442,7 +443,7 @@ export default function CrmClientesAdmin({ clientes = [], orders = [], fidTransa
           recompensas={fidRecompensas} lancarPontos={lancarPontos} statusMap={statusMap} statusLabels={statusLabels}
           onFechar={() => setSelecionado(null)} />
       )}
-      {campanhaAberta && <CampanhaModal clientes={filtrados} rotuloSegmento={rotuloSegmento} onFechar={() => setCampanhaAberta(false)} />}
+      {campanhaAberta && <CampanhaModal lojaId={lojaId} api={campanhaApi} clientes={filtrados} rotuloSegmento={rotuloSegmento} onFechar={() => setCampanhaAberta(false)} />}
       {configAberta && <ConfigCrmModal cfg={cfgCrm} onSalvar={async (c) => { const ok = await salvarConfigCrm(c); if (ok !== false) setConfigAberta(false); }} onFechar={() => setConfigAberta(false)} />}
     </main>
   );
@@ -589,7 +590,7 @@ const MODELOS = [
   { t: "Promoção", m: "{nome}, promoção especial só hoje! Aproveite e faça seu pedido com desconto. Corre que é por tempo limitado!" },
 ];
 
-function CampanhaModal({ clientes = [], rotuloSegmento = "Todos", onFechar }) {
+function CampanhaModal({ lojaId, api, clientes = [], rotuloSegmento = "Todos", onFechar }) {
   const [msg, setMsg] = useState(MODELOS[0].m);
   const [enviados, setEnviados] = useState(() => new Set());
   const [copiado, setCopiado] = useState(false);
@@ -622,9 +623,11 @@ function CampanhaModal({ clientes = [], rotuloSegmento = "Todos", onFechar }) {
           <PrimeButton variante="ghost" onClick={copiarMsg} className="mt-2">{copiado ? "Copiado ✓" : "Copiar mensagem"}</PrimeButton>
         </section>
 
+        <div className="min-w-0 space-y-4">
+        <CampanhaAutomatica lojaId={lojaId} api={api} mensagem={msg} segmento={rotuloSegmento} nomeExemplo={comTel[0]?.nome} telefones={comTel.map((c) => c.telefone)} />
         <section>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-[#012E46]">2. Enviar ({enviados.size} de {comTel.length})</h3>
+            <h3 className="text-sm font-semibold text-[#012E46]">Ou um por um ({enviados.size} de {comTel.length})</h3>
             <PrimeButton variante="ghost" onClick={exportarContatos} disabled={comTel.length === 0}>Exportar lista</PrimeButton>
           </div>
           <p className="mt-1 text-xs text-[#667085]">O WhatsApp abre uma conversa por vez. Toque em “Enviar” em cada cliente.</p>
@@ -647,6 +650,7 @@ function CampanhaModal({ clientes = [], rotuloSegmento = "Todos", onFechar }) {
             })}
           </div>
         </section>
+        </div>
       </div>
     </ModalCentral>
   );

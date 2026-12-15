@@ -207,3 +207,5 @@ CRM → **Passivo** → botão **⭐ Pesquisa** (configurar) e seção **Satisfa
 - Testado em HML (só leitura, 92 dias): 17 conversas, IA respondeu 15, 9 resolvidas sem a equipe, 9 pedidos pela IA, 1ª resposta mediana 10 s.
 - **Testes de conversa** (`tests/whatsapp/conversas-golden.test.js`): roteiros simulados da IA cobrindo pedido confirmado, pedido recusado pelo banco, falha da ferramenta, chamada ao atendente, encaminhamento à equipe, recusa do modelo, ferramenta desconhecida, laço infinito e as regras do prompt que não podem sumir (não inventar, ser honesto sobre ser IA, preço só do banco).
 - Ativar: migration 320 (depois da 239/222) → publicar o front.
+
+**Exceção ao "nada em massa" (15/12/2026):** a campanha do CRM Clientes envia aos poucos, com limites — ver `docs/dev/crm-clientes.md`.

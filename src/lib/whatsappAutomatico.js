@@ -89,6 +89,11 @@ export const whatsappAutomaticoApi = {
     return Array.isArray(data) ? data : [];
   },
   crmSalvar: (lojaId, anotacao) => chamar("crm_salvar", lojaId, anotacao),
+  // ── Campanha do CRM Clientes (migration 336): fila no servidor ──
+  campanhaSituacao: async (lojaId) => (await chamar("campanha_situacao", lojaId))?.campanha || null,
+  campanhaPrevia: (lojaId, telefones) => chamar("campanha_previa", lojaId, { telefones }),
+  campanhaCriar: (lojaId, { mensagem, telefones, segmento }) => chamar("campanha_criar", lojaId, { mensagem, telefones, segmento }),
+  campanhaAcao: (lojaId, campanhaId, operacao) => chamar("campanha_acao", lojaId, { campanha_id: campanhaId, operacao }),
   // ── CRM passivo (migration 312): controle do atendimento ──
   crmPassivo: async (lojaId, { desde, ate } = {}) => {
     const { data, error } = await supabase.rpc("app_crm_passivo_conversas", { p_loja_id: lojaId, p_desde: desde || null, p_ate: ate || null });

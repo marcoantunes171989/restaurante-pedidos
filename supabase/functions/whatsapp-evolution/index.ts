@@ -62,7 +62,8 @@ import { validarNota, validarRemocaoNota, NOTAS_POR_CONVERSA_MAX } from "./nota.
 import { lerNota, textoPesquisa, textoAgradecimento, textoAgradecimentoComentario, efeitoDaNota, podeEnviarPesquisa, validarPesquisa, EXPIRA_HORAS } from "./pesquisa.js";
 import { textoApresentacao, classificarRespostaLead, efeitoDaResposta, textoInteresse, textoSemInteresse, textoDepois, textoDuvida } from "./captacao.js";
 import { criarAgente } from "./agente.js";
-import { promptDuvida, limparDuvida } from "./agenteVendas.js";
+import { criarCampanhas } from "./campanha.js";
+import { promptDuvida, limparDuvida, variantesTelefone } from "./agenteVendas.js";
 
 const env = (k: string) => Deno.env.get(k) || "";
 const SUPABASE_URL = env("SUPABASE_URL");
@@ -163,7 +164,7 @@ async function registrarMensagem(m: Record<string, unknown>) {
   return data;
 }
 
-async function enviar(cfg: { loja_id: number; instancia: string; ritmo?: string | null }, conversa: { id: number; jid: string; telefone?: string | null }, textoBruto: string, origem: string, pedidoId: string | null = null, { cru = false } = {}) {
+async function enviar(cfg: { loja_id: number; instancia: string; ritmo?: string | null }, conversa: { id: number; jid: string; telefone?: string | null }, textoBruto: string, origem: string, pedidoId: string | null = null, { cru = false, semReenvio = false } = {}) {
   // Padrão WhatsApp (negrito com 1 asterisco, parágrafos curtos). O texto do atendente
   // humano (e códigos como o Pix copia e cola) sai exatamente como veio.
   const texto = origem === "atendente" || cru ? String(textoBruto || "").trim() : formatarWhatsapp(textoBruto);
@@ -176,7 +177,7 @@ async function enviar(cfg: { loja_id: number; instancia: string; ritmo?: string 
     r = await evolution().enviarTexto(cfg.instancia, destino, texto, { delay });
   } catch (e) {
     // WhatsApp/servidor fora do ar: marca para a recuperação reenviar (migration 253).
-    if (linha?.id) await admin.from("tab_whatsapp_mensagem").update({ envio_falhou_em: new Date().toISOString() }).eq("id", linha.id).then(() => null, () => null);
+    if (linha?.id && !semReenvio) await admin.from("tab_whatsapp_mensagem").update({ envio_falhou_em: new Date().toISOString() }).eq("id", linha.id).then(() => null, () => null);
     throw e;
   }
   const idEvo = r?.key?.id;
@@ -294,6 +295,13 @@ async function webhookAsaas(req: Request, url: URL) {
   return json({ ok: true, pago: confere });
 }
 
+// "Não contatar" do CRM, com e sem o 9: o WhatsApp de vários DDDs chega sem ele.
+async function naoContatar(lojaId: number, telefone: string) {
+  const { data } = await admin.from("tab_whatsapp_crm_contato").select("telefone").eq("loja_id", lojaId)
+    .in("telefone", variantesTelefone(telefone)).eq("nao_contatar", true).limit(1);
+  return Boolean(data?.length);
+}
+
 // ── avisos de status (trigger) ───────────────────────────────
 async function eventoPedido(body: { pedido_id?: string; loja_id?: number; status?: string }) {
   const lojaId = Number(body.loja_id);
@@ -349,8 +357,7 @@ async function pesquisasSatisfacao() {
     try {
       const cfg = await lerConfig(p.loja_id);
       if (!cfg || cfg.status !== "conectado" || cfg.pesquisa_ativa !== true) continue; // espera ligar/conectar
-      const { data: crm } = await admin.from("tab_whatsapp_crm_contato").select("nao_contatar").eq("loja_id", p.loja_id).eq("telefone", p.telefone).maybeSingle();
-      const dec = podeEnviarPesquisa({ naoContatar: crm?.nao_contatar === true, aberto: cfg.horario_ativo !== true || estaAberto(cfg.horario_semana, agora) });
+      const dec = podeEnviarPesquisa({ naoContatar: await naoContatar(p.loja_id, p.telefone), aberto: cfg.horario_ativo !== true || estaAberto(cfg.horario_semana, agora) });
       if (!dec.enviar) {
         if (dec.acao === "cancelar") await admin.from("tab_whatsapp_pesquisa").update({ status: "cancelada" }).eq("id", p.id).eq("status", "agendada");
         continue;
@@ -401,6 +408,8 @@ async function responderDuvida(texto: string, sobreProduto: string) {
   return limparDuvida((r.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("\n"));
 }
 const agente = criarAgente({ db: admin, enviar, conversaDe, registrarMensagem, responderDuvida, pausaAte, roboPausado });
+// Campanha do CRM (migration 336): fila com limites, um envio por vez.
+const campanhas = criarCampanhas({ db: admin, enviar, conversaDe, roboPausado });
 
 // Opções da recuperação (migration 253): mensagem que chegou atrasada (servidor,
 // internet ou WhatsApp fora do ar), só registrar (não é a última do cliente) ou
@@ -506,13 +515,14 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
   const pedidoOptOut = !opts.recuperacao && texto ? detectarOptOut(texto) : null;
   const chaveCrm = pedidoOptOut ? chaveTelefone(ev.telefone) : null;
   if (pedidoOptOut && chaveCrm) {
-    const { data: crmAtual } = await admin.from("tab_whatsapp_crm_contato").select("nao_contatar").eq("loja_id", lojaId).eq("telefone", chaveCrm).maybeSingle();
-    const bloqueado = crmAtual?.nao_contatar === true;
+    const bloqueado = await naoContatar(lojaId, chaveCrm);
     // "voltar" de quem não estava bloqueado é conversa normal; "parar" de quem já está bloqueado não repete a confirmação.
     if ((pedidoOptOut === "parar" && !bloqueado) || (pedidoOptOut === "voltar" && bloqueado)) {
       const { error: eCrm } = await admin.from("tab_whatsapp_crm_contato").upsert(
         { loja_id: lojaId, telefone: chaveCrm, nao_contatar: pedidoOptOut === "parar", atualizado_em: agora.toISOString() }, { onConflict: "loja_id,telefone" });
       if (!eCrm) {
+        // Voltou: libera também o registro salvo com/sem o 9 (só atualiza, não cria contato).
+        if (pedidoOptOut === "voltar") await admin.from("tab_whatsapp_crm_contato").update({ nao_contatar: false }).eq("loja_id", lojaId).in("telefone", variantesTelefone(chaveCrm));
         if (pedidoOptOut === "parar") await agente.aoSair({ lojaId, telefone: chaveCrm, agora });
         await registrarMensagem({ loja_id: lojaId, conversa_id: conversa.id, direcao: "saida", origem: "sistema",
           texto: pedidoOptOut === "parar" ? "🚫 Cliente pediu para não receber mais contato (CRM: não contatar)" : "✓ Cliente voltou a aceitar contato (CRM)" });
@@ -1528,9 +1538,7 @@ async function painel(req: Request, body: Record<string, any>) {
         // CRM: contato marcado como "não contatar" não recebe mensagem nova iniciada pela loja.
         const chaveCrm = chaveTelefone(tel);
         if (chaveCrm) {
-          const { data: bloqueio } = await admin.from("tab_whatsapp_crm_contato").select("nao_contatar")
-            .eq("loja_id", lojaId).eq("telefone", chaveCrm).maybeSingle();
-          if (bloqueio?.nao_contatar === true) return json({ error: "Este contato está marcado como \"não contatar\" no CRM." }, 400);
+          if (await naoContatar(lojaId, chaveCrm)) return json({ error: "Este contato está marcado como \"não contatar\" no CRM." }, 400);
         }
         conversa = await conversaDe(lojaId, `${tel}@s.whatsapp.net`, tel, String(body.nome || "").slice(0, 80));
       }
@@ -1671,6 +1679,19 @@ async function painel(req: Request, body: Record<string, any>) {
       await enviar(cfg, conversa, texto, "aviso", pedido.id);
       return json({ ok: true, conversa_id: conversa.id });
     }
+    // ── Campanha do CRM (migration 336) ─────────────────────────
+    case "campanha_situacao": return json(await campanhas.situacao(lojaId));
+    case "campanha_previa": return json(await campanhas.previa(lojaId, body.telefones));
+    case "campanha_criar": {
+      const cfg = await lerConfig(lojaId);
+      if (!cfg || cfg.status !== "conectado") return json({ error: "O WhatsApp da loja não está conectado." }, 400);
+      const r = await campanhas.criar(lojaId, { mensagem: body.mensagem, telefones: body.telefones, segmento: body.segmento, autor: u.user.email });
+      return r.erro ? json({ error: r.erro }, 400) : json({ ok: true, ...r });
+    }
+    case "campanha_acao": {
+      const r = await campanhas.acao(lojaId, body.campanha_id, String(body.operacao || ""));
+      return r.erro ? json({ error: r.erro }, 400) : json({ ok: true });
+    }
     case "teste": {
       const cfg = await lerConfig(lojaId);
       if (!cfg || cfg.status !== "conectado") return json({ error: "Conecte o WhatsApp antes de testar." }, 400);
@@ -1701,6 +1722,7 @@ Deno.serve(async (req) => {
       if (body?.evento === "pesquisas_satisfacao") return await pesquisasSatisfacao();
       if (body?.evento === "recuperar_mensagens") return await recuperarMensagens();
       if (body?.evento === "agente_vendas") return json({ ok: true, ...(await agente.rotina()) });
+      if (body?.evento === "campanhas") return json({ ok: true, ...(await campanhas.rotina()) });
       if (body?.evento === "itens_pedido") return await eventoItensPedido(body);
       return await eventoPedido(body);
     }
