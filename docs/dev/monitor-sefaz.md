@@ -29,6 +29,14 @@ com o último minuto lido. Precisa da migration 347 (era 340; renumerada em 15/1
 ela também passa a coleta agendada para 1 min (só chama se os segredos existirem). Leitura vale até 6 min;
 buraco maior fica em branco. Os segundos na tela são do relógio: as SEFAZ não são consultadas por segundo.
 
+## Aviso por WhatsApp quando a SEFAZ cair (15/12, só local)
+Cartão no Monitor SEFAZ (gestor da loja): até 5 celulares, NFC-e/NF-e/CT-e, avisar volta, avisar instabilidade. A cada minuto a função
+`whatsapp-evolution` (evento `avisos_sefaz`, `sefazAviso.js`) compara `tab_sefaz_status` da UF da loja com o último aviso (por estado, não por evento):
+cai há 2 min → avisa; volta estável há 3 min → avisa a volta; pausa de 15 min após a volta; no máximo 12 avisos/dia; dado com mais de 10 min não vale.
+Sai pelo WhatsApp DA LOJA (precisa estar conectado). Desligado por padrão. Migration 349 (tabelas fechadas + cron de 1 min só se houver loja ligada).
+**Para valer:** aplicar a 349 e o usuário publicar a função (checkout atualizado da homologacao). Teste real só para o número autorizado
+(ver feedback-telefone-de-teste-hml). A cópia `sefazMapa.js` da função deve ser idêntica à de `src/lib/fiscal` (o teste confere).
+
 ## Pendências
 1. Tela conferida logada em HML (15/12, 02:11): CT-e e SVRS lidos pela Vercel; só as 2 páginas do portal da NF-e falham (certificado).
 2. Portal da NF-e: resolvido em 15/12 com a intermediária "Root YR" assinada pela ISRG X1
