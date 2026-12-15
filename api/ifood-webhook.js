@@ -1,32 +1,23 @@
 // ════════════════════════════════════════════════════════════
-//  POST /api/ifood-webhook
+//  /api/ifood-webhook — porta única da integração iFood (POST).
 //
-//  Recebe eventos de pedido do iFood e os registra usando as
-//  MESMAS RPCs já auditadas do caixa (pub_criar_pedido_v2 +
-//  app_checkout_begin/commit) — autenticando como a "conta robô"
-//  da loja (ver scripts/ifood/provisionar-robo.mjs), nunca com a
-//  service role key direto nessas RPCs (elas só aceitam
-//  `authenticated`, nunca `anon`/`service_role` — ver migrations
-//  132/152). A service role key aqui só lê/escreve nas 3 tabelas
-//  de controle da migration 242 (loja_integracao_ifood,
-//  produto_canal_externo, tab_pedido_canal_externo).
+//  Três chamadores, um só arquivo (a lista de funções da Vercel é fechada):
+//   1. iFood (webhook): cabeçalho X-IFood-Signature (HMAC do corpo com o client secret);
+//   2. agendador do banco: cabeçalho x-ifood-sync-secret = IFOOD_SYNC_SECRET;
+//   3. tela iFood do painel: Authorization: Bearer <token do usuário> + { acao, lojaId }.
 //
-//  PENDÊNCIAS CONHECIDAS (não inventar sem a doc oficial/sandbox):
-//   1. Validação de assinatura do evento (header/HMAC do iFood) —
-//      NÃO implementada. Formato real dos campos do payload
-//      (orderId/merchantId/items/...) também é estimado — ajustar
-//      com o payload real assim que houver acesso ao portal de
-//      parceiro / sandbox de homologação.
-//   2. Pedido iFood não tem comanda física real (tab_comandas) —
-//      a conta robô não é super_admin, então app_checkout_commit
-//      pula o INSERT em tab_pagamentos (ver bloco v_pag_ok), mas o
-//      pedido ainda é marcado pago e o estoque é baixado normalmente.
-//   3. Só gera lançamento em tab_caixa_mov se a loja tiver um caixa
-//      aberto no momento — operador precisa manter o caixa aberto
-//      no horário em que aceita pedidos do iFood.
-//   4. Opções/combos do iFood (modificadores) não são mapeados nesta
-//      versão — só item simples (productId + quantidade).
+//  Variáveis: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY,
+//  IFOOD_CLIENT_ID, IFOOD_CLIENT_SECRET, IFOOD_SYNC_SECRET e, só em homologação,
+//  IFOOD_PERMITE_TESTE=1 (libera o "pedido de teste").
 // ════════════════════════════════════════════════════════════
+import { timingSafeEqual } from "node:crypto";
+import { configBanco, criarBanco } from "../server/ifood/banco.js";
+import { credenciaisIfood, criarClienteIfood, ErroIfood } from "../server/ifood/cliente.js";
+import { assinaturaValida } from "../server/ifood/mapa.js";
+import { aceitarPedido, concluirEntrega, simularPedido, sincronizar, tratarEventos, ErroDeUso } from "../server/ifood/servico.js";
+
+const LIMITE_CORPO = 1024 * 1024;
+const INTERVALO_TELA_MS = 25000;
 
 function json(res, status, body) {
   res.statusCode = status;
@@ -35,230 +26,182 @@ function json(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-function supabaseUrl() {
-  return process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "";
-}
-function anonKey() {
-  return process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
-}
-function serviceKey() {
-  return process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-}
-
-async function rest(path, { method = "GET", body, headers = {} } = {}) {
-  const r = await fetch(`${supabaseUrl()}/rest/v1/${path}`, {
-    method,
-    headers: {
-      apikey: serviceKey(),
-      authorization: `Bearer ${serviceKey()}`,
-      "content-type": "application/json",
-      ...headers,
-    },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
-  let data = null;
-  try { data = await r.json(); } catch { /* vazio */ }
-  if (!r.ok) {
-    const msg = data?.message || data?.error || `rest HTTP ${r.status}`;
-    throw new Error(msg);
-  }
-  return data;
-}
-
-async function signInRobo(email, senha) {
-  const r = await fetch(`${supabaseUrl()}/auth/v1/token?grant_type=password`, {
-    method: "POST",
-    headers: { apikey: anonKey(), "content-type": "application/json" },
-    body: JSON.stringify({ email, password: senha }),
-  });
-  const data = await r.json().catch(() => null);
-  if (!r.ok || !data?.access_token) {
-    throw new Error(data?.error_description || data?.msg || `login do robô falhou (HTTP ${r.status})`);
-  }
-  return data.access_token;
-}
-
-async function rpcComoRobo(fn, jwt, args) {
-  const r = await fetch(`${supabaseUrl()}/rest/v1/rpc/${fn}`, {
-    method: "POST",
-    headers: {
-      apikey: anonKey(),
-      authorization: `Bearer ${jwt}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify(args),
-  });
-  const data = await r.json().catch(() => null);
-  if (!r.ok) {
-    const msg = data?.message || data?.hint || `rpc ${fn} HTTP ${r.status}`;
-    throw new Error(msg);
-  }
-  return data;
-}
-
-function emailRobo(lojaId) {
-  return `ifood-robo+${lojaId}@pedidoprime.local`;
-}
-
-function senhaRobo(lojaId) {
-  return process.env[`IFOOD_ROBO_SENHA_LOJA_${lojaId}`] || "";
-}
-
-function comandaSintetica(prefixoLoja) {
-  const prefixo = String(prefixoLoja || "EXT").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5) || "EXT";
-  const digitos = String(Math.floor(Math.random() * 1e8)).padStart(8, "0");
-  return `${prefixo}-${digitos}`;
-}
-
-// Normaliza o corpo do evento do iFood. CAMPOS ESTIMADOS — confirmar
-// com o payload real do sandbox antes de ir para produção.
-function extrairEventos(body) {
-  const lista = Array.isArray(body) ? body : [body];
-  return lista
-    .map((e) => ({
-      merchantId: e?.merchantId || e?.merchant?.id || null,
-      orderId: e?.orderId || e?.order?.id || e?.id || null,
-      tipo: e?.code || e?.fullCode || e?.eventType || null,
-      cliente: e?.order?.customer?.name || e?.customer?.name || "Cliente iFood",
-      telefone: (e?.order?.customer?.phone?.number || e?.customer?.phone || "").replace(/\D/g, ""),
-      itens: Array.isArray(e?.order?.items) ? e.order.items : Array.isArray(e?.items) ? e.items : [],
-      bruto: e,
-    }))
-    .filter((e) => e.merchantId && e.orderId);
-}
-
-async function jaProcessado(orderId) {
-  const rows = await rest(
-    `tab_pedido_canal_externo?canal=eq.ifood&pedido_externo_id=eq.${encodeURIComponent(orderId)}&select=id`
-  );
-  return Array.isArray(rows) && rows.length > 0;
-}
-
-async function carregarIntegracao(merchantId) {
-  const rows = await rest(
-    `loja_integracao_ifood?merchant_id=eq.${encodeURIComponent(merchantId)}&ativo=eq.true&select=loja_id,robo_usuario_id`
-  );
-  return Array.isArray(rows) && rows[0] ? rows[0] : null;
-}
-
-async function carregarLoja(lojaId) {
-  const rows = await rest(`tab_lojas?id=eq.${lojaId}&select=id,prefixo`);
-  return Array.isArray(rows) && rows[0] ? rows[0] : null;
-}
-
-async function mapearItens(lojaId, itensIfood) {
-  const codigos = itensIfood.map((i) => String(i.id ?? i.uniqueId ?? i.productId ?? "")).filter(Boolean);
-  if (!codigos.length) return [];
-  const filtro = codigos.map((c) => `"${c}"`).join(",");
-  const mapeados = await rest(
-    `produto_canal_externo?loja_id=eq.${lojaId}&canal=eq.ifood&ativo=eq.true&codigo_externo=in.(${filtro})&select=produto_id,codigo_externo`
-  );
-  const porCodigo = new Map((mapeados || []).map((m) => [m.codigo_externo, m.produto_id]));
-  const semMapa = [];
-  const itens = [];
-  for (const i of itensIfood) {
-    const codigo = String(i.id ?? i.uniqueId ?? i.productId ?? "");
-    const produtoId = porCodigo.get(codigo);
-    if (!produtoId) { semMapa.push(codigo); continue; }
-    itens.push({ productId: produtoId, quantity: Number(i.quantity ?? i.qty ?? 1) });
-  }
-  if (semMapa.length) {
-    throw new Error(`Item(ns) do iFood sem mapeamento em produto_canal_externo: ${semMapa.join(", ")}`);
-  }
-  return itens;
-}
-
-async function processarEvento(evento) {
-  if (await jaProcessado(evento.orderId)) {
-    return { orderId: evento.orderId, status: "ja_processado" };
-  }
-
-  const integracao = await carregarIntegracao(evento.merchantId);
-  if (!integracao) {
-    throw new Error(`merchantId ${evento.merchantId} sem loja_integracao_ifood ativa`);
-  }
-  const loja = await carregarLoja(integracao.loja_id);
-  if (!loja) throw new Error(`loja ${integracao.loja_id} não encontrada`);
-
-  const senha = senhaRobo(loja.id);
-  if (!senha) throw new Error(`IFOOD_ROBO_SENHA_LOJA_${loja.id} não configurada no ambiente`);
-
-  const jwt = await signInRobo(emailRobo(loja.id), senha);
-
-  const itens = await mapearItens(loja.id, evento.itens);
-  if (!itens.length) throw new Error("pedido iFood sem itens mapeáveis");
-
-  const comanda = comandaSintetica(loja.prefixo);
-
-  const pedidoId = await rpcComoRobo("pub_criar_pedido_v2", jwt, {
-    p_loja_id: loja.id,
-    p_canal: "externo",
-    p_itens: itens,
-    p_mesa_numero: null,
-    p_mesa_id: null,
-    p_comanda: comanda,
-    p_cliente: evento.cliente,
-    p_telefone: evento.telefone || null,
-    p_tipo_entrega: "entrega",
-    p_forma_pagamento_id: null,
-    p_troco_para: null,
-    p_observacao_pedido: `iFood #${evento.orderId}`,
-  });
-
-  const pedido = (await rest(`tab_pedidos?id=eq.${encodeURIComponent(pedidoId)}&select=itens`))?.[0];
-  const subtotal = (pedido?.itens || []).reduce(
-    (acc, it) => acc + Number(it.price ?? 0) * Number(it.quantity ?? 0),
-    0
-  );
-
-  const begin = await rpcComoRobo("app_checkout_begin", jwt, { p_loja_id: loja.id, p_pedido_ids: [pedidoId] });
-  await rpcComoRobo("app_checkout_commit", jwt, {
-    p_operation_id: begin.operation_id,
-    p_payload: {
-      pagamento_forma: "iFood (pago no app)",
-      detalhes: [{ forma: "iFood (pago no app)", valor: subtotal }],
-    },
-  });
-
-  await rest("tab_pedido_canal_externo", {
-    method: "POST",
-    headers: { prefer: "return=minimal" },
-    body: {
-      pedido_id: pedidoId,
-      loja_id: loja.id,
-      canal: "ifood",
-      pedido_externo_id: evento.orderId,
-      comanda_sintetica: comanda,
-      payload: evento.bruto,
-    },
-  });
-
-  return { orderId: evento.orderId, status: "criado", pedidoId };
-}
-
-export default async function handler(req, res) {
-  if (req.method !== "POST") return json(res, 405, { error: "method_not_allowed" });
-
-  // TODO(pendência 1 do cabeçalho): validar assinatura/HMAC do iFood
-  // aqui antes de processar, assim que o formato oficial for confirmado.
-
-  let body = req.body;
-  if (typeof body === "string") {
-    try { body = JSON.parse(body); } catch { body = {}; }
-  }
-
-  const eventos = extrairEventos(body);
-  const resultados = [];
-  for (const evento of eventos) {
-    try {
-      resultados.push(await processarEvento(evento));
-    } catch (e) {
-      console.error(`ifood-webhook: falha no pedido ${evento.orderId}:`, e.message);
-      resultados.push({ orderId: evento.orderId, status: "erro", erro: e.message });
+/** Corpo cru (a assinatura do iFood é sobre os bytes recebidos). */
+async function corpoCru(req) {
+  if (typeof req[Symbol.asyncIterator] === "function" && !req.readableEnded) {
+    const partes = [];
+    let tamanho = 0;
+    for await (const parte of req) {
+      tamanho += parte.length;
+      if (tamanho > LIMITE_CORPO) throw new ErroDeUso("Corpo grande demais.", 413);
+      partes.push(Buffer.from(parte));
     }
+    if (partes.length) return Buffer.concat(partes).toString("utf8");
   }
-
-  // Sempre 200: o iFood reenvia o evento se não receber ack — erros
-  // por pedido já ficam registrados em resultados/log, não travam o ack.
-  return json(res, 200, { ok: true, resultados });
+  if (req.body == null) return "";
+  return typeof req.body === "string" ? req.body : Buffer.isBuffer(req.body) ? req.body.toString("utf8") : JSON.stringify(req.body);
 }
+
+const iguais = (a, b) => {
+  const x = Buffer.from(String(a || ""));
+  const y = Buffer.from(String(b || ""));
+  return x.length > 0 && x.length === y.length && timingSafeEqual(x, y);
+};
+
+const configParaTela = (i) => ({
+  merchantId: i?.merchant_id || "", ativo: i?.ativo === true, aceitarAutomatico: i?.aceitar_automatico === true,
+  nfceAutomatica: i?.nfce_automatica === true, formaOnlineId: i?.forma_online_id ?? null, formaDinheiroId: i?.forma_dinheiro_id ?? null,
+  formaCartaoId: i?.forma_cartao_id ?? null, ultimaSincronizacao: i?.ultima_sincronizacao || null, ultimoErro: i?.ultimo_erro || null,
+});
+
+const inteiro = (v) => (Number.isSafeInteger(Number(v)) && Number(v) > 0 ? Number(v) : null);
+
+async function acaoDaTela(corpo, { banco, ifood, env, contexto }) {
+  const lojaId = contexto.lojaId;
+  const deps = { banco, ifood };
+  const integracao = await banco.integracaoDaLoja(lojaId);
+  const carregar = async () => {
+    const p = await banco.pedido(inteiro(corpo.id), lojaId);
+    if (!p) throw new ErroDeUso("Pedido do iFood não encontrado nesta loja.", 404);
+    return p;
+  };
+  const exigirConfiguracao = () => { if (!contexto.podeConfigurar) throw new ErroDeUso("Só o administrador da loja altera a integração.", 403); };
+  const exigirCredenciais = () => { if (!ifood) throw new ErroDeUso("As chaves do iFood ainda não foram configuradas no servidor.", 503); };
+  const permiteTeste = String(env.IFOOD_PERMITE_TESTE || "") === "1";
+
+  switch (corpo.acao) {
+    case "painel": {
+      let atual = integracao;
+      const ultima = atual?.ultima_sincronizacao ? Date.parse(atual.ultima_sincronizacao) : 0;
+      if (atual?.ativo && (corpo.forcar === true || Date.now() - ultima >= INTERVALO_TELA_MS)) {
+        await sincronizar(deps, [atual]);
+        atual = await banco.integracaoDaLoja(lojaId);
+      }
+      return {
+        config: configParaTela(atual), pedidos: await banco.painel(lojaId), credenciaisNoServidor: !!ifood, permiteTeste,
+        podeConfigurar: contexto.podeConfigurar === true, podeReceber: contexto.podeReceber === true,
+      };
+    }
+    case "config_salvar": {
+      exigirConfiguracao();
+      const c = corpo.config || {};
+      const merchantId = String(c.merchantId || "").trim();
+      if (!/^[A-Za-z0-9-]{8,64}$/.test(merchantId)) throw new ErroDeUso("Informe o ID da loja no iFood (merchantId).");
+      try {
+        await banco.salvarIntegracao({
+          loja_id: lojaId, merchant_id: merchantId, ativo: c.ativo === true, aceitar_automatico: c.aceitarAutomatico === true,
+          nfce_automatica: c.nfceAutomatica === true, forma_online_id: inteiro(c.formaOnlineId), forma_dinheiro_id: inteiro(c.formaDinheiroId),
+          forma_cartao_id: inteiro(c.formaCartaoId), atualizado_em: new Date().toISOString(),
+        });
+      } catch (e) {
+        if (e.codigo === "23505") throw new ErroDeUso("Este ID do iFood já está ligado a outra loja.", 409);
+        throw e;
+      }
+      return { config: configParaTela(await banco.integracaoDaLoja(lojaId)) };
+    }
+    case "testar_conexao":
+      exigirConfiguracao();
+      exigirCredenciais();
+      await ifood.token(true);
+      return { conectado: true };
+    case "simular":
+      exigirConfiguracao();
+      if (!permiteTeste) throw new ErroDeUso("Pedido de teste não está liberado neste ambiente.", 403);
+      await simularPedido(deps, integracao, lojaId, { entrega: corpo.entrega !== false });
+      return {};
+    case "aceitar":
+      await aceitarPedido(deps, await carregar());
+      return {};
+    case "motivos": {
+      const p = await carregar();
+      if (p.teste) return { motivos: [{ codigo: "TESTE", descricao: "Cancelar pedido de teste" }] };
+      exigirCredenciais();
+      return { motivos: await ifood.motivosCancelamento(p.ifood_id) };
+    }
+    case "cancelar": {
+      const p = await carregar();
+      const motivo = String(corpo.descricao || "Cancelado pela loja").slice(0, 300);
+      if (!String(corpo.codigo || "").trim()) throw new ErroDeUso("Escolha o motivo do cancelamento.");
+      if (p.teste) { await banco.cancelar(p.id, motivo); return {}; }
+      exigirCredenciais();
+      // O cancelamento só vale quando o iFood devolver o evento CANCELLED.
+      await ifood.cancelar(p.ifood_id, corpo.codigo, motivo);
+      await banco.atualizarPedido(p.id, { aviso: "Cancelamento enviado. Aguardando o iFood confirmar." });
+      return {};
+    }
+    case "despachar": {
+      const p = await carregar();
+      if (!p.pedido_id) throw new ErroDeUso("Aceite o pedido antes de despachar.", 409);
+      await concluirEntrega(deps, p);
+      return {};
+    }
+    case "vincular": {
+      const p = await carregar();
+      const produtoId = inteiro(corpo.produtoId);
+      const indice = Number(corpo.indice);
+      if (!produtoId || !Number.isInteger(indice) || indice < 0) throw new ErroDeUso("Escolha o produto.");
+      await banco.vincular(p.id, indice, produtoId);
+      return {};
+    }
+    case "estorno_resolvido": {
+      if (!contexto.podeReceber) throw new ErroDeUso("Sem permissão de caixa.", 403);
+      const p = await carregar();
+      await banco.atualizarPedido(p.id, { estorno_pendente: false });
+      return {};
+    }
+    default:
+      throw new ErroDeUso("Ação desconhecida.");
+  }
+}
+
+export function criarHandler({ env = process.env, fetchFn = (...a) => globalThis.fetch(...a) } = {}) {
+  return async function handler(req, res) {
+    if (req.method !== "POST") return json(res, 405, { error: "method_not_allowed" });
+    try {
+      const cfg = configBanco(env);
+      if (!cfg) return json(res, 503, { ok: false, erro: "Servidor sem acesso ao banco (SUPABASE_SERVICE_ROLE_KEY)." });
+      const banco = criarBanco(cfg, fetchFn);
+      const credenciais = credenciaisIfood(env);
+      const ifood = criarClienteIfood({ credenciais, tokenStore: banco.tokenStore, fetchFn });
+      const cru = await corpoCru(req);
+      let corpo;
+      try { corpo = cru ? JSON.parse(cru) : {}; } catch { return json(res, 400, { ok: false, erro: "JSON inválido." }); }
+      const cab = req.headers || {};
+
+      // 1) Webhook do iFood.
+      if (cab["x-ifood-signature"] !== undefined) {
+        if (!assinaturaValida(cru, cab["x-ifood-signature"], credenciais?.clientSecret)) return json(res, 401, { ok: false, erro: "Assinatura inválida." });
+        const r = await tratarEventos({ banco, ifood }, Array.isArray(corpo) ? corpo : [corpo]);
+        // Falhou algum: devolve erro para o iFood reenviar (eventos já tratados não se repetem).
+        return json(res, r.erros.length ? 500 : 202, { ok: !r.erros.length, tratados: r.confirmar.length });
+      }
+
+      // 2) Agendador.
+      if (cab["x-ifood-sync-secret"] !== undefined) {
+        if (!iguais(cab["x-ifood-sync-secret"], env.IFOOD_SYNC_SECRET)) return json(res, 401, { ok: false, erro: "Não autorizado." });
+        const r = await sincronizar({ banco, ifood }, await banco.integracoesAtivas());
+        return json(res, 200, { ok: true, eventos: r.eventos, erros: r.erros.length });
+      }
+
+      // 3) Tela do painel.
+      const token = String(cab.authorization || "").replace(/^Bearer\s+/i, "");
+      const lojaId = inteiro(corpo?.lojaId);
+      if (!token || !lojaId) return json(res, 401, { ok: false, erro: "Faça login novamente." });
+      let contexto;
+      try { contexto = await banco.contexto(token, lojaId); }
+      catch (e) {
+        if (e.status === 404) return json(res, 503, { ok: false, erro: "A integração iFood ainda não foi instalada neste banco (migration 345)." });
+        return json(res, 401, { ok: false, erro: "Faça login novamente." });
+      }
+      if (!contexto?.ok) return json(res, 403, { ok: false, erro: "Sem permissão para o iFood desta loja." });
+      return json(res, 200, { ok: true, ...(await acaoDaTela(corpo, { banco, ifood, env, contexto })) });
+    } catch (e) {
+      if (e instanceof ErroDeUso) return json(res, e.status, { ok: false, erro: e.message });
+      console.error("ifood:", e?.message);
+      if (e instanceof ErroIfood) return json(res, 502, { ok: false, erro: `iFood: ${e.message}` });
+      return json(res, 500, { ok: false, erro: "Não foi possível concluir. Tente de novo." });
+    }
+  };
+}
+
+export default criarHandler();
