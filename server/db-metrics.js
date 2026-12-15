@@ -9,7 +9,6 @@
 //  implantação, nunca informado pelo cliente.
 // ════════════════════════════════════════════════════════════
 
-/* global process */
 
 const TIMEOUT_MS = 7000;
 const HML_PROJECT_REF = "zzixvyspwszewhxzusot";

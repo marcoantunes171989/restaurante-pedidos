@@ -174,7 +174,7 @@ async function resolverUsuarioLoja(email, signal) {
   const svc = serviceKey();
   if (!email || !url || !svc) return null;
   try {
-    const r = await fetch(`${url}/rest/v1/tab_usuarios?select=id,loja_id,perfil,nome,super_admin,ativo&email=ilike.${encodeURIComponent(email)}&limit=1`, {
+    const r = await fetch(`${url}/rest/v1/tab_usuarios?select=id,loja_id,perfil,nome,super_admin,ativo&email=ilike.${encodeURIComponent(email.replace(/[\\%_*]/g, "\\$&"))}&limit=1`, {
       headers: { apikey: svc, authorization: `Bearer ${svc}` },
       signal,
     });
@@ -515,7 +515,7 @@ export default async function handler(req, res) {
       for (const tu of toolUses) {
         let saida;
         try {
-          const executar = FERRAMENTAS[tu.name];
+          const executar = nomesPermitidos.includes(tu.name) ? FERRAMENTAS[tu.name] : null;
           saida = executar ? await executar(tu.input || {}, ctxFerramentas) : { erro: "Ferramenta não disponível para o seu perfil." };
         } catch (e) {
           saida = { erro: String((e && e.message) || e) };

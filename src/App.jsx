@@ -105,6 +105,7 @@ import OrdersBusca from "./components/orders/OrdersBusca";
 import PedidoRapido from "./components/admin/PedidoRapido";
 import { rotuloStatusPedido } from "./pages/pdv/pdvHelpers";
 import { useBuscaPersistida } from "./lib/useBuscaPersistida";
+import { pedidosRealtimeGuard } from "./lib/pedidosRealtimeGuard";
 import { pedidoCombinaBusca, numeroPedido, numeroPedidoDia, numeroPedidoDigitos, pedidoDoWhatsapp, rotuloNumeroPedido, rotuloNumeroPedidoDia, rotuloComanda, rotuloMesa, identificacaoPedido, comandaVisivel, rotuloComandaOuContato, numeroComCanal } from "./lib/numeroPedido";
 import SeloWhatsapp from "./components/orders/SeloWhatsapp";
 import { SidebarTrilho } from "./components/admin/MenuLateral";
@@ -558,7 +559,7 @@ function abrirImpressaoTermica(tituloDoc, corpoHTML) {
     .hr{border-top:1px dashed #000;margin:6px 0}
     .hr2{border-top:2px solid #000;margin:6px 0}
   </style></head><body>${corpoHTML}
-  <script>window.onload=function(){window.print();}<\/script></body></html>`);
+  <script>window.onload=function(){window.print();}</script></body></html>`);
   j.document.close();
 }
 
@@ -993,23 +994,23 @@ export default function RestaurantePedidoApp() {
           acessosCancelado ? null : escutarAcessos(handleAcessosRemoto),
           escutarPedidos(setOrders, (status) => setConexaoOk(status !== "TIMED_OUT" && status !== "CHANNEL_ERROR" && status !== "CLOSED")),
         ];
-        try { unsubs.push(escutarFormasPagamento(setFormasPagamento)); } catch {}
-        try { unsubs.push(escutarCategorias(setCategoriasDb)); } catch {}
-        try { unsubs.push(escutarLojas(setLojas)); } catch {}
-        try { unsubs.push(escutarCargos(setCargos)); } catch {}
+        try { unsubs.push(escutarFormasPagamento(setFormasPagamento)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
+        try { unsubs.push(escutarCategorias(setCategoriasDb)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
+        try { unsubs.push(escutarLojas(setLojas)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
+        try { unsubs.push(escutarCargos(setCargos)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
         // Mesas: sem Realtime direto (tab_mesas fechada a clientes na
         // migration 122) — ver useEffect dedicado perto de addMesa/editarMesa.
-        try { unsubs.push(escutarClientes(setClientes)); } catch {}
-        try { unsubs.push(escutarEmpresasConvenio(setEmpresasConvenioGlobal)); } catch {}
+        try { unsubs.push(escutarClientes(setClientes)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
+        try { unsubs.push(escutarEmpresasConvenio(setEmpresasConvenioGlobal)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
         // Aparelhos: releitura periódica no useEffect abaixo (só com usuário logado).
-        try { unsubs.push(escutarComandas(setComandas)); } catch {}
-        try { unsubs.push(escutarAssinaturas(setAssinaturas)); } catch {}
+        try { unsubs.push(escutarComandas(setComandas)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
+        try { unsubs.push(escutarAssinaturas(setAssinaturas)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
         try { unsubs.push(escutarLiberacoes(setLiberacoes)); } catch { /* sem realtime: fica a carga inicial */ }
-        try { unsubs.push(escutarPromocoes(setPromocoes)); } catch {}
+        try { unsubs.push(escutarPromocoes(setPromocoes)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
         // Cupons: sem Realtime direto (tab_cupons fechada a clientes na
         // migration 121) — ver useEffect dedicado perto de cuponsLoja.
-        try { unsubs.push(escutarGruposOpcoes(setGruposOpcoes)); } catch {}
-        try { unsubs.push(escutarOpcoes(setOpcoes)); } catch {}
+        try { unsubs.push(escutarGruposOpcoes(setGruposOpcoes)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
+        try { unsubs.push(escutarOpcoes(setOpcoes)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
         try { unsubs.push(escutarFiscalIcms(setFiscalIcms)); } catch { /* migration 081 pendente */ }
         try { unsubs.push(escutarFiscalCfop(setFiscalCfop)); } catch { /* migration 082 pendente */ }
         try { unsubs.push(escutarFiscalPis(setFiscalPis)); } catch { /* migration 082 pendente */ }
@@ -1029,16 +1030,16 @@ export default function RestaurantePedidoApp() {
         try { unsubs.push(escutarLojaFiscalRegras(setLojaFiscalRegras)); } catch { /* migration 087 pendente */ }
         try { unsubs.push(escutarFiscalTemplates(setFiscalTemplates)); } catch { /* migration 104 pendente */ }
         try { unsubs.push(escutarFiscalTemplateRegras(setFiscalTemplateRegras)); } catch { /* migration 104 pendente */ }
-        try { unsubs.push(escutarSetoresCozinha(setSetoresCozinha)); } catch {}
-        try { unsubs.push(escutarImpressoras(setImpressoras, lojaAtual)); } catch {}
-        try { unsubs.push(escutarImpressoesCozinha(setImpressoesCozinha, lojaAtual)); } catch {}
-        try { unsubs.push(escutarCaixas(setCaixas)); } catch {}
-        try { unsubs.push(escutarOperadoresCaixa(setOperadoresCaixa)); } catch {}
-        try { unsubs.push(escutarFidelidadeTransacoes(setFidTransacoes)); } catch {}
+        try { unsubs.push(escutarSetoresCozinha(setSetoresCozinha)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
+        try { unsubs.push(escutarImpressoras(setImpressoras, lojaAtual)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
+        try { unsubs.push(escutarImpressoesCozinha(setImpressoesCozinha, lojaAtual)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
+        try { unsubs.push(escutarCaixas(setCaixas)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
+        try { unsubs.push(escutarOperadoresCaixa(setOperadoresCaixa)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
+        try { unsubs.push(escutarFidelidadeTransacoes(setFidTransacoes)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
         try { unsubs.push(escutarFidelidadeRegras(setFidRegras)); } catch { /* migration 043 pendente */ }
-        try { unsubs.push(escutarPesquisas(setPesquisas)); } catch {}
-        try { unsubs.push(escutarChamados(setChamados)); } catch {}
-        try { unsubs.push(escutarAuditoria(setAuditoria)); } catch {}
+        try { unsubs.push(escutarPesquisas(setPesquisas)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
+        try { unsubs.push(escutarChamados(setChamados)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
+        try { unsubs.push(escutarAuditoria(setAuditoria)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
       } catch (err) {
         console.warn("Supabase indisponível — usando fallback local:", err.message);
         setProducts(initialProducts);
@@ -1203,7 +1204,11 @@ export default function RestaurantePedidoApp() {
     if (!abasComPoll.has(activeTab)) return;
     let ativo = true;
     async function atualizar() {
+      // Leitura iniciada antes de uma mudança de status não pode devolver o card ao anterior.
+      if (pedidosRealtimeGuard.emMutacao()) return;
+      const leitura = pedidosRealtimeGuard.snapshotLeitura();
       const ords = await fetchPedidos();
+      if (!pedidosRealtimeGuard.podeAplicarLeitura(leitura)) return;
       // Não zera a tela operacional se a leitura voltar vazia por RLS transitório.
       if (ativo && Array.isArray(ords) && ords.length > 0) setOrders(ords);
     }
@@ -2525,10 +2530,15 @@ export default function RestaurantePedidoApp() {
   // Conclui o pedido já pago; o caixa OU a cozinha podem confirmar.
   async function confirmarRetirada(oid) {
     if (!(canAccess(currentUser, "cashier") || canAccess(currentUser, "kitchen"))) return notify("error", "Usuário sem permissão.");
+    const statusAnterior = ordersAll.find((o) => o.id === oid)?.status;
     setOrders((cur) => cur.map((o) => o.id === oid ? { ...o, status: "delivered" } : o));
     if (dbReady) {
       try { await atualizarStatusPedido(oid, "entregue"); }
-      catch (err) { console.error("Erro ao confirmar retirada:", err); }
+      catch (err) {
+        console.error("Erro ao confirmar retirada:", err);
+        setOrders((cur) => cur.map((o) => o.id === oid ? { ...o, status: statusAnterior ?? o.status } : o));
+        notify("error", "Não foi possível confirmar a retirada. Tente novamente.");
+      }
     }
   }
 
@@ -2548,7 +2558,12 @@ export default function RestaurantePedidoApp() {
     if (dbReady) {
       // Servidor recalcula o merge/todosProntos/status a partir de setor +
       // presentes (nunca recebe o setor_status inteiro do browser).
-      try { await marcarSetorProntoPedido(oid, setor, presentes); } catch (err) { console.error("Erro ao marcar setor pronto:", err); }
+      try { await marcarSetorProntoPedido(oid, setor, presentes); }
+      catch (err) {
+        console.error("Erro ao marcar setor pronto:", err);
+        setOrders((cur) => cur.map((o) => o.id === oid ? { ...o, setorStatus: alvo.setorStatus, status: alvo.status, prontoEmISO: alvo.prontoEmISO } : o));
+        notify("error", "Não foi possível marcar o setor como pronto. Tente novamente.");
+      }
     }
   }
 
@@ -2655,13 +2670,16 @@ export default function RestaurantePedidoApp() {
     if (!currentTableOrders.every((o) => o.status === "delivered")) {
       return notify("error", "Aguarde a cozinha entregar todos os pedidos antes de solicitar o fechamento.");
     }
-    setOrders((cur) => cur.map((o) => o.table === currentTable ? { ...o, paymentStatus: "requested" } : o));
+    // Atômico por mesa: o servidor trava e revalida TODOS os pedidos da mesa antes de marcar
+    // qualquer um como 'solicitado' (mesma invariável do every(...) acima, agora no banco).
     if (dbReady) try {
-      // Atômico por mesa: servidor trava e revalida TODOS os pedidos da
-      // mesa antes de marcar qualquer um como 'solicitado' (mesma
-      // invariável do every(...) acima, agora também fail-closed no banco).
       await solicitarContaMesa(currentTable, lojaAtual);
-    } catch {}
+    } catch (err) {
+      console.error("Erro ao solicitar a conta:", err);
+      return notify("error", "Não foi possível solicitar a conta. Tente novamente.");
+    }
+    const idsDaConta = new Set(currentTableOrders.map((o) => o.id));
+    setOrders((cur) => cur.map((o) => idsDaConta.has(o.id) ? { ...o, paymentStatus: "requested" } : o));
     if (canAccess(currentUser, "cashier")) setActiveTab("cashier");
     registrarChamadoFn("conta");
     notify("success", "Conta solicitada ao caixa. Aguarde a conferência dos itens da mesa.");
@@ -2693,15 +2711,25 @@ export default function RestaurantePedidoApp() {
     catch {}
   }
   async function atenderChamadoFn(id) {
+    const anterior = chamados.find((c) => c.id === id);
     setChamados((cur) => cur.map((c) => c.id === id ? { ...c, status: "atendido", atendidoPor: c.atendidoPor ?? currentUser?.id ?? null } : c));
-    if (dbReady) try { await atualizarChamado(id, { status: "atendido", atendidoPor: currentUser?.id ?? null }); } catch {}
+    if (dbReady) try { await atualizarChamado(id, { status: "atendido", atendidoPor: currentUser?.id ?? null }); }
+    catch (e) {
+      if (anterior) setChamados((cur) => cur.map((c) => c.id === id ? anterior : c));
+      notify("error", "Não foi possível atender o chamado: " + (e.message || e));
+    }
   }
   // "Assumir" — atribui o chamado ao usuário atual SEM fechá-lo (fica "em
   // atendimento"): mantém status pendente e grava atendido_por. Reaproveita
   // atualizarChamado (que só grava atendido_em quando status = "atendido").
   async function assumirChamadoFn(id) {
+    const anterior = chamados.find((c) => c.id === id);
     setChamados((cur) => cur.map((c) => c.id === id ? { ...c, atendidoPor: currentUser?.id ?? null } : c));
-    if (dbReady) try { await atualizarChamado(id, { status: "pendente", atendidoPor: currentUser?.id ?? null }); } catch {}
+    if (dbReady) try { await atualizarChamado(id, { status: "pendente", atendidoPor: currentUser?.id ?? null }); }
+    catch (e) {
+      if (anterior) setChamados((cur) => cur.map((c) => c.id === id ? anterior : c));
+      notify("error", "Não foi possível assumir o chamado: " + (e.message || e));
+    }
   }
 
   // PDV — cria pedido na mesa com a comanda informada (nova venda no pagamento
@@ -2772,9 +2800,9 @@ export default function RestaurantePedidoApp() {
 
   // PDV — incluir/trocar cliente e telefone nos pedidos da conta (momento da compra).
   async function atualizarClientePedidos(orderIds, { customer, clienteTelefone }) {
-    if (!canAccess(currentUser, "cashier")) return notify("error", "Usuário sem permissão.");
+    if (!canAccess(currentUser, "cashier")) { notify("error", "Usuário sem permissão."); return false; }
     const ids = Array.isArray(orderIds) ? orderIds.filter(Boolean) : [];
-    if (!ids.length) return notify("error", "Nenhum pedido para atualizar.");
+    if (!ids.length) { notify("error", "Nenhum pedido para atualizar."); return false; }
     const nome = String(customer || "").trim();
     const tel = String(clienteTelefone || "").replace(/\D/g, "");
     const anteriores = Object.fromEntries(
@@ -2797,11 +2825,13 @@ export default function RestaurantePedidoApp() {
         }
       } catch {
         setOrders((cur) => cur.map((o) => (anteriores[o.id] ? { ...o, ...anteriores[o.id] } : o)));
-        return notify("error", "Não foi possível atualizar o cliente.");
+        notify("error", "Não foi possível atualizar o cliente.");
+        return false;
       }
     }
     auditar("atualizar_cliente_conta", "pedido", ids[0], { nome, telefone: tel, qtd: ids.length });
     notify("success", "Cliente da compra atualizado.");
+    return true;
   }
 
   // PDV — transferir todos os pedidos abertos para outra mesa.
@@ -2839,7 +2869,8 @@ export default function RestaurantePedidoApp() {
 
     const mesaOrigem = String(origemMesa || "").trim();
     if (destino === mesaOrigem) return notify("error", "Escolha uma mesa de destino diferente da origem.");
-    const abertosOrigem = ordersAll.filter((o) =>
+    // `orders` = só a loja em foco: `ordersAll` traz todas, e "Mesa 05" existe em várias.
+    const abertosOrigem = orders.filter((o) =>
       o.table === mesaOrigem && o.paymentStatus !== "paid" && o.status !== "cancelled",
     );
     const totalLinhasOrigem = abertosOrigem.reduce((s, o) => s + (o.items || []).length, 0);
@@ -2856,7 +2887,7 @@ export default function RestaurantePedidoApp() {
     // Preserva productId do item original (vínculo fiscal) — src/lib/pedidoItem.js.
     const movidos = lista.map(copiarItemPedido);
 
-    const pedidoDestino = ordersAll.find((o) =>
+    const pedidoDestino = orders.find((o) =>
       o.table === destino && o.paymentStatus !== "paid" && o.status !== "cancelled",
     );
 
@@ -2892,7 +2923,7 @@ export default function RestaurantePedidoApp() {
     }
 
     for (const [orderId, grupo] of Object.entries(porOrigem)) {
-      const pedido = ordersAll.find((o) => o.id === orderId);
+      const pedido = orders.find((o) => o.id === orderId);
       if (!pedido) continue;
       const indices = new Set(grupo.map((g) => g.index));
       const novosItens = (pedido.items || []).filter((_, idx) => !indices.has(idx));
@@ -3103,12 +3134,17 @@ export default function RestaurantePedidoApp() {
     const c = categoriasDb.find((x) => x.id === id);
     const active = !c?.active;
     setCategoriasDb((cur) => cur.map((x) => x.id === id ? { ...x, active } : x));
-    if (dbReady) try { await atualizarCategoria(id, { ativo: active }); } catch {}
+    if (dbReady) try { await atualizarCategoria(id, { ativo: active }); }
+    catch (e) {
+      setCategoriasDb((cur) => cur.map((x) => x.id === id ? { ...x, active: !active } : x));
+      notify("error", "Não foi possível salvar a categoria: " + (e.message || e));
+    }
   }
   async function removerCategoria(id) {
     if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    const excluida = categoriasDb.find((x) => x.id === id);
     setCategoriasDb((cur) => cur.filter((x) => x.id !== id));
-    if (dbReady) try { await excluirCategoria(id); } catch (e) { notify("error", "Erro ao excluir: " + e.message); return; }
+    if (dbReady) try { await excluirCategoria(id); } catch (e) { if (excluida) setCategoriasDb((cur) => [...cur, excluida]); notify("error", "Erro ao excluir: " + e.message); return; }
     notify("success", "Categoria excluída.");
   }
   async function renomearCategoria(id, novoNome) {
@@ -3597,6 +3633,9 @@ export default function RestaurantePedidoApp() {
     if (dbReady) try { await excluirImpressora(id); } catch (e) { notify("error", "Erro ao excluir impressora: " + (e.message || e)); }
   }
 
+  // Pedidos já enfileirados (ou em envio) neste aparelho — evita comanda em dobro.
+  const syncImpressaoRef = useRef(new Set());
+
   /** Enfileira comandas de produção por setor (produto > categoria). */
   async function enfileirarImpressaoPedido(pedido, origem = "sistema") {
     if (!pedido?.id || !Array.isArray(pedido.items) || !pedido.items.length) return [];
@@ -3615,6 +3654,8 @@ export default function RestaurantePedidoApp() {
       if (!filas.length) return [];
       // Evita duplicar fila se o pedido já tiver jobs.
       if (impressoesCozinha.some((j) => String(j.pedidoId) === String(pedido.id))) return [];
+      // Marca antes do insert: a sincronização abaixo roda enquanto ele ainda está em voo.
+      syncImpressaoRef.current.add(pedido.id);
       if (dbReady) {
         const salvos = await inserirImpressoesCozinha(filas);
         setImpressoesCozinha((cur) => [...salvos, ...cur.filter((x) => !salvos.some((s) => s.id === x.id))]);
@@ -3624,6 +3665,8 @@ export default function RestaurantePedidoApp() {
       setImpressoesCozinha((cur) => [...locais, ...cur]);
       return locais;
     } catch (e) {
+      // Falhou no envio direto: libera para a sincronização tentar de novo.
+      if (origem !== "sincronizacao") syncImpressaoRef.current.delete(pedido.id);
       console.warn("Fila de impressão da cozinha:", e?.message || e);
       return [];
     }
@@ -3638,7 +3681,6 @@ export default function RestaurantePedidoApp() {
   }
 
   // Rede de segurança: pedidos recentes sem fila (ex.: veio do cardápio antes da estação abrir).
-  const syncImpressaoRef = useRef(new Set());
   useEffect(() => {
     if (!dbReady) return;
     const limite = Date.now() - 3 * 60 * 60 * 1000;
@@ -4094,7 +4136,11 @@ export default function RestaurantePedidoApp() {
     const f = formasPagamento.find((x) => x.id === id);
     const active = !f?.active;
     setFormasPagamento((cur) => cur.map((x) => x.id === id ? { ...x, active } : x));
-    if (dbReady) try { await atualizarFormaPagamento(id, { ativo: active }); } catch {}
+    if (dbReady) try { await atualizarFormaPagamento(id, { ativo: active }); }
+    catch (e) {
+      setFormasPagamento((cur) => cur.map((x) => x.id === id ? { ...x, active: !active } : x));
+      notify("error", "Não foi possível salvar a forma de pagamento: " + (e.message || e));
+    }
   }
   async function editarFormaPagamento(id, dados) {
     if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
@@ -4163,7 +4209,11 @@ export default function RestaurantePedidoApp() {
     const product = products.find((p) => p.id === pid);
     const active = !product?.active;
     setProducts((cur) => cur.map((p) => p.id === pid ? { ...p, active } : p));
-    if (dbReady) try { await atualizarProduto(pid, { ativo: active }); } catch {}
+    if (dbReady) try { await atualizarProduto(pid, { ativo: active }); }
+    catch (e) {
+      setProducts((cur) => cur.map((p) => p.id === pid ? { ...p, active: !active } : p));
+      notify("error", "Não foi possível salvar o produto: " + (e.message || e));
+    }
   }
 
   // Edição completa de produto
@@ -4261,7 +4311,7 @@ export default function RestaurantePedidoApp() {
     if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
     const alvo = products.find((p) => p.id === pid);
     setProducts((cur) => cur.filter((p) => p.id !== pid));
-    if (dbReady) try { await excluirProduto(pid); } catch (e) { notify("error", "Erro ao excluir: " + e.message); return; }
+    if (dbReady) try { await excluirProduto(pid); } catch (e) { if (alvo) setProducts((cur) => [...cur, alvo]); notify("error", "Erro ao excluir: " + e.message); return; }
     auditar("excluir", "produto", pid, { nome: alvo?.name });
     notify("success", "Produto excluído.");
   }
@@ -4370,8 +4420,9 @@ export default function RestaurantePedidoApp() {
   // Formas de pagamento — exclusão
   async function removerFormaPagamento(id) {
     if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    const excluida = formasPagamento.find((f) => f.id === id);
     setFormasPagamento((cur) => cur.filter((f) => f.id !== id));
-    if (dbReady) try { await excluirFormaPagamento(id); } catch (e) { notify("error", "Erro ao excluir: " + e.message); return; }
+    if (dbReady) try { await excluirFormaPagamento(id); } catch (e) { if (excluida) setFormasPagamento((cur) => [...cur, excluida]); notify("error", "Erro ao excluir: " + e.message); return; }
     notify("success", "Forma de pagamento excluída.");
   }
 
@@ -4478,14 +4529,18 @@ export default function RestaurantePedidoApp() {
     const c = cargos.find((x) => x.id === id);
     const active = !c?.active;
     setCargos((cur) => cur.map((x) => x.id === id ? { ...x, active } : x));
-    if (dbReady) try { await atualizarCargo(id, { ativo: active }); } catch {}
+    if (dbReady) try { await atualizarCargo(id, { ativo: active }); }
+    catch (e) {
+      setCargos((cur) => cur.map((x) => x.id === id ? { ...x, active: !active } : x));
+      notify("error", "Não foi possível salvar o cargo: " + (e.message || e));
+    }
   }
   async function removerCargo(id) {
     if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
     if (users.some((u) => u.cargoId === id)) return notify("error", "Não é possível excluir: há usuários vinculados a este cargo. Inative-o.");
     const c = cargos.find((x) => x.id === id);
     setCargos((cur) => cur.filter((x) => x.id !== id));
-    if (dbReady) try { await excluirCargo(id); } catch (e) { notify("error", "Erro ao excluir: " + e.message); return; }
+    if (dbReady) try { await excluirCargo(id); } catch (e) { if (c) setCargos((cur) => [...cur, c]); notify("error", "Erro ao excluir: " + e.message); return; }
     notify("success", `Cargo "${c?.nome || ""}" excluído.`);
   }
 
@@ -4627,7 +4682,7 @@ export default function RestaurantePedidoApp() {
     try {
       const saved = dbReady ? await inserirAcesso(na) : na;
       setAccesses((cur) => [...cur, saved]);
-    } catch { setAccesses((cur) => [...cur, na]); }
+    } catch (e) { return notify("error", "Não foi possível cadastrar a permissão: " + (e.message || e)); }
     setAccessForm({ id: "", label: "", desc: "", type: "Operacional" });
     notify("success", "Permissão de acesso cadastrada com sucesso.");
     return true;
@@ -7072,7 +7127,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
     catch { flash("error", "Não foi possível excluir."); }
   }
 
-  const hoje = new Date().toISOString().slice(0, 10);
+  const hoje = hojeLocal();
   // Lançamento de nota fiscal (documentoFiscalId) aparece na lista, mas não soma de novo: a mesma venda já entra em "Vendas (pedidos)".
   const ativos = lista.filter((l) => l.status !== "cancelado" && !l.documentoFiscalId);
   const receitasPagas = ativos.filter((l) => l.tipo === "receita" && l.status === "pago").reduce((s, l) => s + l.valor, 0);
@@ -7650,7 +7705,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
 
   // Mesma conta de app_convenio_empresa_bloqueada (282), só que client-side — serve para
   // o selo da LISTA de empresas; o bloqueio de verdade continua no servidor (app_fechar_conta).
-  const hoje = new Date().toISOString().slice(0, 10);
+  const hoje = hojeLocal();
   const empresaBloqueadaClient = useCallback((empresa) => todosFechamentos.some((f) =>
     f.empresaConvenioId === empresa.id && f.status === "faturado" && ["emitido", "vencido"].includes(f.boletoStatus)
     && f.vencimento && addDiasIso(f.vencimento, empresa.bloquearAposDiasVencido || 0) < hoje
@@ -8170,7 +8225,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
     setEmitindoBoleto(null);
   }
   function darBaixa(fechamento) {
-    setModalBaixa({ fechamento, data: new Date().toISOString().slice(0, 10) });
+    setModalBaixa({ fechamento, data: hojeLocal() });
   }
   async function confirmarBaixa() {
     if (!modalBaixa) return;
@@ -8808,7 +8863,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
             <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Confirma que a empresa pagou {formatCurrency(modalBaixa.fechamento.valorTotal)} (período {dataBr(modalBaixa.fechamento.periodoInicio)} a {dataBr(modalBaixa.fechamento.periodoFim)}). Todos os títulos vinculados sobem como pagos na conta do cliente, na data abaixo.</p>
             <label className="mt-4 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Data da baixa *</label>
             <input type="date" value={modalBaixa.data} onChange={(e) => setModalBaixa((c) => ({ ...c, data: e.target.value }))}
-              max={new Date().toISOString().slice(0, 10)}
+              max={hojeLocal()}
               className="mt-1 w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60" />
             <div className="mt-4 flex justify-end gap-2">
               <button onClick={() => setModalBaixa(null)} className="rounded-xl border border-[#DDE4E8] bg-white px-5 py-2.5 text-sm font-semibold text-[#012E46]">Cancelar</button>
@@ -9114,7 +9169,7 @@ async function abrirPDFComanda(g, opts = {}) {
     <div class="fin"><div><div class="fl">Financeiro</div><div class="fs">${fin}${taxaPDF > 0 ? ` · Subtotal ${formatCurrency(g.total)} + Taxa ${formatCurrency(taxaPDF)}` : ""}</div></div><div class="ft">${formatCurrency(totalComTaxaPDF)}</div></div>
     <h3>Pedidos e itens</h3>${pedidos}
     <div class="foot">Gerado por Pedido Prime em ${new Date().toLocaleString("pt-BR")}</div>
-    <script>window.onload=function(){window.print();}<\/script>
+    <script>window.onload=function(){window.print();}</script>
   </body></html>`);
   j.document.close();
 }
@@ -11080,7 +11135,7 @@ function RelatorioEstoque({ orders, products, filtrados, periodo, ini, fim, loja
       <p class="sub">${ordenadas.length} produto(s) · Valor em estoque ${formatCurrency(valorTotal)}</p>
       <table><thead><tr><th>Produto</th><th>Categoria</th><th class="r">Anterior</th><th class="r">Vendido</th><th class="r">Atual</th><th class="r">Mínimo</th><th class="r">Valor</th><th>Situação</th></tr></thead>
       <tbody>${linhasHtml}</tbody></table>
-      <script>window.onload=function(){window.print();}<\/script>
+      <script>window.onload=function(){window.print();}</script>
     </body></html>`;
     const j = window.open("", "_blank", "width=1000,height=1000");
     if (!j) return;
@@ -12662,7 +12717,7 @@ function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, c
       <p class="sub">${lista.length} cupom(ns) · Faturamento ${formatCurrency(lista.reduce((s, o) => s + totalComTaxa(o), 0))}</p>
       <table><thead><tr><th>Cupom</th><th>Mesa</th><th>Comanda</th><th>Cliente</th><th>Data/Hora</th><th>Status</th><th class="r">Valor</th></tr></thead>
       <tbody>${linhas}</tbody></table>
-      <script>window.onload=function(){window.print();}<\/script>
+      <script>window.onload=function(){window.print();}</script>
     </body></html>`;
     const j = window.open("", "_blank", "width=900,height=1000");
     if (!j) return;
@@ -13108,7 +13163,7 @@ function CupomNaoFiscalModal({ pedido, lojaInfo, onFechar, onAcao = () => {} }) 
       <p class="nf">Documento sem valor fiscal · emitido em ${new Date().toLocaleString("pt-BR")}</p>
     </div>
   </div>
-  <script>window.onload=function(){window.print();}<\/script>
+  <script>window.onload=function(){window.print();}</script>
 </body></html>`;
     const j = window.open("", "_blank", "width=820,height=900");
     if (!j) return;
@@ -13233,7 +13288,7 @@ function CuponsProdutoModal({ nome, cupons, lojaInfo, onFechar }) {
     </table>
     <div class="ft">Documento sem valor fiscal · emitido em ${new Date().toLocaleString("pt-BR")}</div>
   </div>
-  <script>window.onload=function(){window.print();}<\/script>
+  <script>window.onload=function(){window.print();}</script>
 </body></html>`;
     const j = window.open("", "_blank", "width=860,height=900");
     if (!j) return;
@@ -13753,7 +13808,7 @@ function RelatorioPermanencia({ pedidos, orders = [], products = [], periodo, in
       <p class="sub">${listaOrdenada.length} comanda(s) · Permanência média ${formatarDuracaoMin(Math.round(mediaGeralMinutos))}</p>
       <table><thead><tr><th>Comanda</th><th>Mesa</th><th>Canal</th><th>Permanência</th><th class="r">Valor</th><th>Status</th></tr></thead>
       <tbody>${linhasHtml}</tbody></table>
-      <script>window.onload=function(){window.print();}<\/script>
+      <script>window.onload=function(){window.print();}</script>
     </body></html>`;
     const j = window.open("", "_blank", "width=900,height=1000");
     if (!j) return;
@@ -14173,7 +14228,7 @@ function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedidos = []
       <h1>Relatório de Satisfação — ${empresa}</h1>
       <p class="sub">${lista.length} resposta(s) · Média geral ${mediaGeral.toFixed(1)} · NPS ${nps ?? "—"}</p>
       <table><thead><tr><th>Data</th><th>Nota</th><th>Canal</th><th>Comentário</th></tr></thead><tbody>${linhasHtml}</tbody></table>
-      <script>window.onload=function(){window.print();}<\/script>
+      <script>window.onload=function(){window.print();}</script>
     </body></html>`;
     const j = window.open("", "_blank", "width=900,height=1000");
     if (!j) return;

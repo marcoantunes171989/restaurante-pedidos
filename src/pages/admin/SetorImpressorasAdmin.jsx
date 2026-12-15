@@ -115,14 +115,14 @@ function ImpressoraFormModal({ modo, form, onChange, onSalvar, onTestar, onFecha
           </div>
           <div className={toggleRow}>
             <span className="text-sm font-semibold text-[var(--pp-text-body)]">Impressão automática</span>
-            <button type="button" onClick={() => set("impressaoAuto", !form.impressaoAuto)} className={`relative h-6 w-11 shrink-0 rounded-full transition ${form.impressaoAuto ? "bg-[#2F9E52]" : "bg-[var(--pp-border)]"}`}>
+            <button type="button" role="switch" aria-checked={!!form.impressaoAuto} aria-label="Impressão automática" onClick={() => set("impressaoAuto", !form.impressaoAuto)} className={`relative h-6 w-11 shrink-0 rounded-full transition ${form.impressaoAuto ? "bg-[#2F9E52]" : "bg-[var(--pp-border)]"}`}>
               <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${form.impressaoAuto ? "left-[22px]" : "left-0.5"}`} />
             </button>
             <span className={`w-14 shrink-0 text-right text-xs font-semibold ${form.impressaoAuto ? "text-[#2F9E52]" : "text-[var(--pp-text-muted)]"}`}>{form.impressaoAuto ? "Ativa" : "Manual"}</span>
           </div>
           <div className={toggleRow}>
             <span className="text-sm font-semibold text-[var(--pp-text-body)]">Status</span>
-            <button type="button" onClick={() => set("ativo", !form.ativo)} className={`relative h-6 w-11 shrink-0 rounded-full transition ${form.ativo ? "bg-[#2F9E52]" : "bg-[var(--pp-border)]"}`}>
+            <button type="button" role="switch" aria-checked={!!form.ativo} aria-label="Status da impressora" onClick={() => set("ativo", !form.ativo)} className={`relative h-6 w-11 shrink-0 rounded-full transition ${form.ativo ? "bg-[#2F9E52]" : "bg-[var(--pp-border)]"}`}>
               <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${form.ativo ? "left-[22px]" : "left-0.5"}`} />
             </button>
             <span className={`w-14 shrink-0 text-right text-xs font-semibold ${form.ativo ? "text-[#2F9E52]" : "text-[var(--pp-text-muted)]"}`}>{form.ativo ? "Ativo" : "Inativo"}</span>
@@ -215,6 +215,7 @@ export default function SetorImpressorasAdmin({
   const fecharModal = () => setForm(null);
 
   async function salvar() {
+    if (salvando) return;
     const n = form.nome.trim();
     const d = form.destino.trim();
     if (!n) { aviso("erro", "Informe o nome da impressora."); return; }

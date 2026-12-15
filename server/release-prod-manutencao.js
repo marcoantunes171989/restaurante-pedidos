@@ -14,7 +14,6 @@
 //  fazer; nunca trava a publicação por causa disso.
 // ════════════════════════════════════════════════════════════
 
-/* global process */
 
 export const PROD_SUPABASE_URL_PADRAO = "https://rwnzggjxhxnfrhstbxkm.supabase.co";
 const TIMEOUT_MS = 7000;

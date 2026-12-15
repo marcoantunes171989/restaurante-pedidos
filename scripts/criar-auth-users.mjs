@@ -62,7 +62,9 @@ async function main() {
     const email = (u.email || "").trim();
     if (!email) { pulados++; continue; }
     if (jaTem.has(email.toLowerCase())) { pulados++; continue; }
-    const senha = (u.senha || "").length >= 6 ? u.senha : `${u.senha || "mudar"}__pp`; // Auth exige >= 6
+    // Desde a migration 112 `senha` é nula: sem senha válida não cria conta (nada de senha padrão).
+    if ((u.senha || "").length < 6) { console.warn(`- ${email}: sem senha no banco; crie pela tela de Usuários.`); pulados++; continue; }
+    const senha = u.senha;
     const { error: e } = await admin.auth.admin.createUser({
       email,
       password: senha,
@@ -70,7 +72,7 @@ async function main() {
       user_metadata: { nome: u.nome, loja_id: u.loja_id, super_admin: !!u.super_admin },
     });
     if (e) { console.warn(`✗ ${email}: ${e.message}`); falhas++; }
-    else { console.log(`✓ ${email}${senha !== u.senha ? " (senha ajustada p/ mínimo 6)" : ""}`); criados++; }
+    else { console.log(`✓ ${email}`); criados++; }
   }
   console.log(`\nResumo: ${criados} criado(s), ${pulados} já existente(s)/sem e-mail, ${falhas} falha(s).`);
   if (falhas) process.exitCode = 1;

@@ -831,7 +831,7 @@ function imprimirComandas(comandas, opts = {}) {
     .instr{margin-top:6px;font-size:8px;color:#8A7D73;line-height:1.3}
   </style></head><body>
   <div class="grade">${cards}</div>
-  <script>window.onload=function(){setTimeout(function(){window.print();},250)}<\/script>
+  <script>window.onload=function(){setTimeout(function(){window.print();},250)}</script>
   </body></html>`;
   const j = window.open("", "_blank");
   if (!j) return;

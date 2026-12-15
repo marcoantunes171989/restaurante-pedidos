@@ -119,3 +119,26 @@ describe("Cancelar conta com PIN do supervisor (usuário só caixa)", () => {
     expect(document.querySelector('[data-testid="senha-supervisor-erro"]').textContent).toBe("PIN incorreto.");
   });
 });
+
+describe('Tecla "−" não remove item sem autorização', () => {
+  const tecla = async (key) => {
+    const e = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+    await act(async () => { window.dispatchEvent(e); });
+    await espera(10);
+    return e;
+  };
+
+  it("com 1 unidade abre a confirmação de exclusão e não grava nada", async () => {
+    const editarItensPedido = vi.fn(async () => true);
+    await montar(editarItensPedido);
+    for (let i = 0; i < 4; i += 1) {
+      if (el.querySelector('[data-testid="linha-item-foco"]')?.textContent.includes("Burger")) break;
+      await tecla("ArrowDown");
+    }
+    await tecla("-");
+    expect(document.querySelector('[aria-label="Confirmar exclusão"]')).not.toBeNull();
+    expect(editarItensPedido).not.toHaveBeenCalled();
+    // com a janela aberta, F5 não pode recarregar a página (perderia parcelas e desconto)
+    expect((await tecla("F5")).defaultPrevented).toBe(true);
+  });
+});

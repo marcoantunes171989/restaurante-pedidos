@@ -130,7 +130,12 @@ export default function ControleAcessosAdmin({
     setAlertasRecentes([]);
   }, [lojaInfo?.id]);
 
+  const cargaRef = useRef(0);
+  const detalheRef = useRef(null);
+
   const carregar = useCallback(async ({ silencioso = false } = {}) => {
+    const carga = ++cargaRef.current;
+    const atual = () => carga === cargaRef.current;
     if (!silencioso) {
       setLoading(true);
       setErro("");
@@ -143,6 +148,7 @@ export default function ControleAcessosAdmin({
           limit: pageSize,
           offset: pagina * pageSize,
         });
+        if (!atual()) return;
         setRows(blks);
         setTotal(tot);
       } else if (aba === "seguranca") {
@@ -154,6 +160,7 @@ export default function ControleAcessosAdmin({
           limit: pageSize,
           offset: pagina * pageSize,
         });
+        if (!atual()) return;
         setRows(evs);
         setTotal(tot);
       } else if (aba === "permanencia") {
@@ -165,6 +172,7 @@ export default function ControleAcessosAdmin({
           limit: pageSize,
           offset: pagina * pageSize,
         });
+        if (!atual()) return;
         setRows(perm);
         setTotal(tot);
       } else {
@@ -179,6 +187,7 @@ export default function ControleAcessosAdmin({
           limit: pageSize,
           offset: pagina * pageSize,
         });
+        if (!atual()) return;
         setRows(sessoes);
         setTotal(tot);
       }
@@ -187,6 +196,7 @@ export default function ControleAcessosAdmin({
         ate: range.ate,
         lojaId: lojaIdEfetiva,
       });
+      if (!atual()) return;
       setMetricas(m);
 
       const desde24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
@@ -198,8 +208,10 @@ export default function ControleAcessosAdmin({
         limit: 8,
         offset: 0,
       });
+      if (!atual()) return;
       setAlertasRecentes(alertas);
     } catch (e) {
+      if (!atual()) return;
       const msg = e?.message || String(e);
       if (/function .* does not exist|relation .* does not exist|forbidden/i.test(msg)) {
         setErro("Módulo ainda não disponível. Aplique as migrations 098–103 no Supabase.");
@@ -212,7 +224,7 @@ export default function ControleAcessosAdmin({
         setAlertasRecentes([]);
       }
     } finally {
-      if (!silencioso) setLoading(false);
+      if (atual()) setLoading(false);
     }
   }, [
     aba, agruparPermanencia, buscaDebounced, statusFiltro, deviceFiltro,
@@ -245,15 +257,18 @@ export default function ControleAcessosAdmin({
   }, [lojaIdEfetiva]);
 
   async function abrirDetalhe(sessao) {
+    detalheRef.current = sessao.id;
     setDetalhe(sessao);
     try {
       const [{ rows: evs }, stays] = await Promise.all([
         listarEventosAcesso({ sessionId: sessao.id, limit: 30 }),
         listarPageStaysSessao(sessao.id, 40).catch(() => []),
       ]);
+      if (detalheRef.current !== sessao.id) return;
       setEventosDetalhe(evs);
       setPageStaysDetalhe(stays);
     } catch {
+      if (detalheRef.current !== sessao.id) return;
       setEventosDetalhe([]);
       setPageStaysDetalhe([]);
     }

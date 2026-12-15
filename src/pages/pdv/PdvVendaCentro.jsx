@@ -245,7 +245,7 @@ export default function PdvVendaCentro({
                       key={it.key}
                       role="listitem"
                       data-testid={emFoco ? "linha-item-foco" : destacado ? "item-recem-lancado" : "linha-item"}
-                      className={`flex items-start gap-2 border-b md:max-lg:flex-wrap md:max-lg:gap-y-0.5border-[var(--pp-border)] px-3 py-1.5 transition-colors ${emFoco ? "bg-[var(--pp-primary-soft)] ring-1 ring-inset ring-[var(--pp-primary-text)]" : destacado ? "bg-[var(--pp-primary-soft)]" : ""}`}
+                      className={`flex items-start gap-2 border-b md:max-lg:flex-wrap md:max-lg:gap-y-0.5 border-[var(--pp-border)] px-3 py-1.5 transition-colors ${emFoco ? "bg-[var(--pp-primary-soft)] ring-1 ring-inset ring-[var(--pp-primary-text)]" : destacado ? "bg-[var(--pp-primary-soft)]" : ""}`}
                     >
                       {podeEditar && !it.porPeso ? (
                         <div className="flex shrink-0 items-center gap-0.5">

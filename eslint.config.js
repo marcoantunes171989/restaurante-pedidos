@@ -20,6 +20,8 @@ export default defineConfig([
       globals: { ...globals.browser, __APP_VERSION__: "readonly" },
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
+    // `const { campo, ...resto } = obj` é a forma usual de tirar um campo do objeto.
+    rules: { 'no-unused-vars': ['error', { ignoreRestSiblings: true }] },
   },
   {
     files: [

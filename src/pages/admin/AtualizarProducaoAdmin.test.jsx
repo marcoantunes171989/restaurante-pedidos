@@ -58,6 +58,13 @@ describe("AtualizarProducaoAdmin — Atualizar Produção (admin)", () => {
     expect(document.body.textContent).toContain("2 alterações prontas para publicar.");
     expect(document.body.textContent).toContain("1 script(s) de banco serão aplicados");
     expect(publicar().disabled).toBe(false);
+    // o agendamento não aplica scripts de banco
+    expect(botao("Agendar para depois").disabled).toBe(true);
+  });
+
+  it("permite agendar quando nenhum script vai para a produção", async () => {
+    preflight({ migrations: [{ file: "310_crm.sql", escopo: "hml" }] });
+    await montar();
     expect(botao("Agendar para depois").disabled).toBe(false);
   });
 

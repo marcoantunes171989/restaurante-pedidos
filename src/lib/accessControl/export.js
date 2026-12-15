@@ -99,7 +99,7 @@ function abrirPdfHtml(titulo, subtitulo, thead, tbodyRows) {
     <h1>${titulo}</h1>
     <p class="sub">${subtitulo}</p>
     <table><thead><tr>${thead}</tr></thead><tbody>${tbodyRows}</tbody></table>
-    <script>window.onload=function(){window.print();}<\/script>
+    <script>window.onload=function(){window.print();}</script>
   </body></html>`;
   const w = window.open("", "_blank", "width=1100,height=800");
   if (!w) return false;

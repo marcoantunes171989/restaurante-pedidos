@@ -436,7 +436,7 @@ export default async function handler(req, res) {
       : undefined;
     const usuarioId = body.usuarioId != null && body.usuarioId !== "" ? body.usuarioId : null;
     // persistirPerfil=false → só Auth (compat); padrão true grava tab_usuarios.
-    const persistirPerfil = body.persistirPerfil !== false;
+    const persistirPerfil = !(body.persistirPerfil === false && operador.superAdmin);
 
     if (!["criar", "atualizar", "excluir", "perfil"].includes(acao)) {
       return json(res, 400, { error: "Ação inválida." });

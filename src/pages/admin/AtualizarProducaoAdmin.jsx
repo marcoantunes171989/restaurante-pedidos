@@ -578,6 +578,7 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
   const emAndamento = release && !STATUS_FINAIS.has(release.status);
   const { pode } = podePublicar({ preflight });
   const migrations = preflight?.migrations || [];
+  const temScriptDeProducao = migrations.some((m) => m.escopo !== "hml");
   const prod = preflight?.prodCheck;
   const aheadCount = preflight?.compare?.ahead ?? null;
 
@@ -785,6 +786,7 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
                 : <Conferencia estado="ok">Ninguém usando a produção agora (conferido às {hora(prod.checkedAt)}).</Conferencia>}
               <Conferencia estado="info">
                 {migrations.length === 0 ? "Sem script de banco." : `${migrations.length} script(s) de banco serão aplicados na produção antes da publicação.`}
+                {temScriptDeProducao ? " Com script de banco não dá para agendar." : ""}
               </Conferencia>
             </ul>
           </>
@@ -793,7 +795,8 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
           <button type="button" className={BTN_PRIMARIO} onClick={() => { setErro(null); setConfirmarPublicar(true); }} disabled={!pode || enviando || emAndamento}>
             <Rocket className="h-4 w-4" /> {enviando ? "Enviando…" : emAndamento ? "Atualização em andamento…" : "Atualizar produção agora"}
           </button>
-          <button type="button" className={BTN_SECUNDARIO} onClick={() => { setErro(null); abrirAgendar(); }} disabled={!pode || enviando || emAndamento}>
+          <button type="button" className={BTN_SECUNDARIO} onClick={() => { setErro(null); abrirAgendar(); }} disabled={!pode || enviando || emAndamento || temScriptDeProducao}
+            title={temScriptDeProducao ? "Com script de banco, use \"Atualizar produção agora\": o agendamento não aplica scripts." : undefined}>
             <CalendarClock className="h-4 w-4" /> Agendar para depois
           </button>
         </div>

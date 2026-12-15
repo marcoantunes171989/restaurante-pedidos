@@ -551,6 +551,28 @@ export default function CashierPdv({
   const taxaEntregaSel = taxaEntregaDosPedidos(pedidosSel);
   const totalCobrar = Math.max(0, emCentavos(totalSel) - emCentavos(descontoCupom) + emCentavos(taxaEntregaSel)) / 100;
 
+  // O cupom foi calculado sobre um total: se a conta mudar (item, taxa, desconto), recalcula no banco
+  // para a tela não mostrar um valor diferente do que o servidor vai cobrar.
+  const chaveCupom = contaSel?.key ?? null;
+  useEffect(() => {
+    if (!cupomSel || !chaveCupom || cupomSel.base === totalSel) return undefined;
+    let vivo = true;
+    const tirar = (cur) => { const next = { ...cur }; delete next[chaveCupom]; return next; };
+    validarCupom({ codigo: cupomSel.codigo, valorConta: totalSel, canal: canalDaConta() })
+      .then((r) => {
+        if (!vivo) return;
+        if (r?.ok) {
+          setCupomPorConta((cur) => cur[chaveCupom] ? { ...cur, [chaveCupom]: { ...cur[chaveCupom], desconto: Number(r.desconto) || 0, base: totalSel } } : cur);
+          return;
+        }
+        setCupomPorConta(tirar);
+        setCupomStatusUi({ status: r?.status || "nao_encontrado", motivo: r?.motivo, minimoCompra: r?.minimoCompra });
+        notify("error", r?.motivo || "O cupom não vale mais para esta conta e foi retirado.");
+      })
+      .catch(() => {}); // sem rede: mantém; o servidor confere no fechamento
+    return () => { vivo = false; };
+  }, [chaveCupom, cupomSel?.codigo, cupomSel?.base, totalSel]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // ───────────────────────────────────────────────────────────────────────
   // SEÇÃO 4.3 — Desconto e acréscimo (venda inteira ou item, com motivo e
   // limite por perfil) · SEÇÃO 7 — Autorização do supervisor por PIN.
@@ -629,6 +651,7 @@ export default function CashierPdv({
           autorizadoPor: r.usuario?.nome || null, autorizadoPorId: r.usuario?.id ?? null,
         });
         notify("success", `Conta ${titulo} cancelada.`);
+        if (contaSel) limparEstadoDaConta(contaSel.key);
         setAutorizacaoPendente(null);
         setSelecionadaKey(null);
         return;
@@ -934,8 +957,22 @@ export default function CashierPdv({
     setConfigPdv(novo);
   }
 
+  function limparEstadoDaConta(chave) {
+    const semChave = (cur) => { if (!(chave in cur)) return cur; const next = { ...cur }; delete next[chave]; return next; };
+    setAjustePorConta(semChave);
+    setCupomPorConta(semChave);
+    setBloqueioProdutos(semChave);
+    setPagamentosPorConta(semChave);
+    setItensCanceladosPorConta(semChave);
+  }
+
   function selecionarConta(conta, { manterCanal = false } = {}) {
     if (!conta) return;
+    if (conta.key !== selecionadaKey) {
+      setFormaSelecionada(null);
+      setAvisoCliente(null);
+      setCupomStatusUi({ status: "vazio" });
+    }
     setSelecionadaKey(conta.key);
     setMesaLivreSel(null);
     setBufferEntrada("");
@@ -1145,7 +1182,7 @@ export default function CashierPdv({
     try {
       const r = await validarCupom({
         codigo: cod,
-        valorConta: totalCobrar > 0 ? totalCobrar : totalSel,
+        valorConta: totalSel,
         canal: canalDaConta(),
       });
       if (!r?.ok) {
@@ -1164,6 +1201,7 @@ export default function CashierPdv({
           codigo: String(r.codigo || cod).toUpperCase(),
           desconto: Number(r.desconto) || 0,
           restantes: r.restantes ?? null,
+          base: totalSel,
         },
       }));
       setCupomStatusUi({ status: "valido", ...detalhesCupomUi(r) });
@@ -1190,7 +1228,7 @@ export default function CashierPdv({
     setCupomStatusUi({ status: "validando" });
     const r = await validarCupom({
       codigo: cod,
-      valorConta: totalCobrar > 0 ? totalCobrar : totalSel,
+      valorConta: totalSel,
       canal: canalDaConta(),
     });
     if (!r?.ok) {
@@ -1223,7 +1261,7 @@ export default function CashierPdv({
     if (!contaSel) return;
     setAcaoProcessando(true);
     try {
-      await atualizarClientePedidos(pedidosSel.map((o) => o.id), { customer: nome, clienteTelefone: telefone });
+      if (await atualizarClientePedidos(pedidosSel.map((o) => o.id), { customer: nome, clienteTelefone: telefone }) === false) return;
       setModal(null);
       setAvisoCliente({
         texto: jaCadastrado ? `Cliente identificado · ${nome}` : `Cliente cadastrado com sucesso · ${nome}`,
@@ -1642,7 +1680,7 @@ export default function CashierPdv({
               imprimirDanfe({
                 documentoId: n.documentoId, buscar: (corpo) => postarApiFiscal(supabase, corpo), janelas: janelasNotaFiscalAuto,
                 impressorasQz: impressorasAlvoNota.map((i) => i.destino),
-                extras: extrasDoCupomFiscal(), segundaViaNaoFiscal: { cliente: { nome: dadosSucesso.cliente || "", telefone: dadosSucesso.telefone || "" } },
+                extras: extrasDoCupomFiscal(codigoPagamento), segundaViaNaoFiscal: { cliente: { nome: dadosSucesso.cliente || "", telefone: dadosSucesso.telefone || "" } },
               }).then((r) => { if (!r.ok) notify("error", r.erro); else auditar("imprimir_nota_fiscal_auto", "comanda", null, { numero: n.numero ?? null }); });
             } else {
               fecharJanelasDeImpressao(janelasNotaFiscalAuto); // recusada/pendente: não deixa a janela em branco
@@ -1667,6 +1705,11 @@ export default function CashierPdv({
         return next;
       });
       setCupomPorConta((cur) => {
+        const next = { ...cur };
+        delete next[contaKey];
+        return next;
+      });
+      setItensCanceladosPorConta((cur) => {
         const next = { ...cur };
         delete next[contaKey];
         return next;
@@ -1937,11 +1980,11 @@ export default function CashierPdv({
   // código da venda/pagamento — mesma referência de "Ver venda" no financeiro/convênio).
   // Operador de caixa (migration 266) tem prioridade sobre o usuário do painel: é quem está de
   // fato na frente da gaveta nesta sessão — currentUser só entra se o caixa não tiver operador.
-  const extrasDoCupomFiscal = () => ({
+  const extrasDoCupomFiscal = (codigoVenda = sucesso?.codigo) => ({
     pdv: "PDV-CAIXA",
     operadorNome: operadorCaixaAtual?.nome || currentUser?.name || "",
     operadorCodigo: operadorCaixaAtual?.codigo || (currentUser?.id != null ? String(currentUser.id) : ""),
-    numeroCupom: sucesso?.codigo ? (String(sucesso.codigo).replace(/\D/g, "").slice(-6) || String(sucesso.codigo)) : "",
+    numeroCupom: codigoVenda ? (String(codigoVenda).replace(/\D/g, "").slice(-6) || String(codigoVenda)) : "",
   });
 
   /** E8: DANFE NFC-e da venda (a janela abre no clique; os dados vêm do XML no servidor). */
@@ -2152,7 +2195,11 @@ export default function CashierPdv({
   // SEÇÃO 3.4 — Grade de itens: alterar quantidade, cancelar item (exige
   // PIN de supervisor, fica riscado na grade) e incluir produto na conta.
   // ───────────────────────────────────────────────────────────────────────
-  async function alterarQtdItem(orderId, index, novaQtd) {
+  async function alterarQtdItem(orderId, index, novaQtd, { autorizado = false } = {}) {
+    if (novaQtd <= 0 && !autorizado) {
+      pedirExclusaoItem(orderId, index);
+      return false;
+    }
     if (produtosBloqueados) {
       notify("error", "Comprovante emitido — alteração dos itens atuais bloqueada. Inclua novos produtos pela comanda do cliente.");
       return false;
@@ -2216,7 +2263,7 @@ export default function CashierPdv({
     const { orderId, index, name, quantity, price } = excluirPendente;
     setAcaoProcessando(true);
     try {
-      if (await alterarQtdItem(orderId, index, 0) === false) return;
+      if (await alterarQtdItem(orderId, index, 0, { autorizado: true }) === false) return;
       auditar("excluir_produto_conta", "pedido", orderId, {
         mesa: contaSel.mesa,
         produto: name,
@@ -2437,7 +2484,7 @@ export default function CashierPdv({
     if (!contaSel) return;
     setAcaoProcessando(true);
     try {
-      await atualizarClientePedidos(pedidosSel.map((o) => o.id), { customer, clienteTelefone });
+      if (await atualizarClientePedidos(pedidosSel.map((o) => o.id), { customer, clienteTelefone }) === false) return;
       setModal(null);
     } finally {
       setAcaoProcessando(false);
@@ -2446,9 +2493,21 @@ export default function CashierPdv({
 
   async function confirmarTransferencia(destino) {
     if (!contaSel) return;
+    if ((pagamentosPorConta[contaSel.key] || []).length) {
+      notify("error", "Esta conta já tem pagamento lançado. Estorne o pagamento antes de transferir.");
+      return;
+    }
     setAcaoProcessando(true);
     try {
-      await transferirMesaPedidos(pedidosSel.map((o) => o.id), destino);
+      if (await transferirMesaPedidos(pedidosSel.map((o) => o.id), destino) === false) return;
+      // Desconto, cupom e itens riscados ficavam presos à mesa antiga (o próximo cliente herdava).
+      const origem = contaSel.key;
+      const semOrigem = (cur) => { if (!(origem in cur)) return cur; const next = { ...cur }; delete next[origem]; return next; };
+      if (origem !== destino) {
+        setAjustePorConta(semOrigem);
+        setCupomPorConta(semOrigem);
+        setItensCanceladosPorConta(semOrigem);
+      }
       setBloqueioProdutos((cur) => {
         const next = { ...cur };
         if (cur[contaSel.key]) {
@@ -2576,7 +2635,11 @@ export default function CashierPdv({
         if (!paletaAberta && !ajudaAberta && !modal && !ajusteModal && !sucesso && !excluirPendente && !configPdvAberta) setPaletaAberta(true);
         return;
       }
-      const modalAberto = paletaAberta || ajusteModal || ajudaAberta || !!excluirPendente || !!modal || !!sucesso || !!autorizacaoPendente || configPdvAberta;
+      // Com uma janela aberta a tecla não faz nada no PDV, mas F5 não pode recarregar a página
+      // (perderia parcelas e desconto). F1 continua valendo para fechar a ajuda.
+      if (!e.ctrlKey && !e.altKey && !e.metaKey && atalhoBloqueiaPadraoDoNavegador(e.key)) e.preventDefault();
+      const modalAberto = paletaAberta || ajusteModal || ajudaAberta || !!excluirPendente || !!modal || !!sucesso || !!autorizacaoPendente || configPdvAberta
+        || sangriaModal || fechamentoModal || !!fitaFechamentoModal || !!preContaPreview;
       // Traduz a tecla pressionada para a tecla PADRÃO equivalente, segundo os
       // overrides de "Atalhos do Caixa" — sem override, é sempre um no-op (ver
       // teclaPadraoEquivalente). O resto desta função nunca precisa saber que a
@@ -2584,7 +2647,7 @@ export default function CashierPdv({
       // As duas traduções são independentes (F2–F12 vs. Ctrl+<letra>): encadear é
       // seguro porque cada uma só mexe nas combinações do seu próprio catálogo.
       const combinacao = teclaPadraoEquivalenteCtrl(
-        teclaPadraoEquivalente(resolverAtalho(e, { modalAberto }), atalhosPdvPersonalizados),
+        teclaPadraoEquivalente(resolverAtalho(e, { modalAberto: modalAberto && !(ajudaAberta && e.key === "F1") }), atalhosPdvPersonalizados),
         atalhosCtrlPersonalizados,
       );
       // F1–F12 nunca abrem menu/ajuda do navegador enquanto o PDV está em foco (seção 6),
@@ -3316,7 +3379,7 @@ export default function CashierPdv({
           tituloPersonalizado="Nova comanda"
           subtituloPersonalizado="Escolha o primeiro produto para abrir a venda"
           avisoComandaPersonalizado="Informe a comanda do cliente."
-          fidelidadeAtiva={fidAtiva}
+          fidelidadeAtiva={false}
           clienteIdentificado={false}
           prefixoLoja={lojaInfo?.prefixo || ""}
           comandasRegistradas={comandasRegistradas}

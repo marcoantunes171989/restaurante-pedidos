@@ -3,7 +3,6 @@ import react from '@vitejs/plugin-react'
 import { readFileSync, writeFileSync } from 'fs'
 import { isAbsolute, join, resolve } from 'path'
 import { execSync } from 'child_process'
-import ppPreviewGuard from './vite-plugin-pp-preview-guard.mjs'
 
 // Versão do sistema = mesmo commit que aparece na Vercel (7 caracteres).
 // Em produção (Vercel) usa VERCEL_GIT_COMMIT_SHA; localmente usa o git local.

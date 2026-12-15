@@ -339,7 +339,7 @@ function dbParaAssinatura(r) {
   return { id: r.id, lojaId: r.loja_id, planoId: r.plano_id, status: r.status ?? 'active', dataInicio: r.data_inicio, dataFim: r.data_fim, dataTrialFim: r.data_trial_fim, precoMensal: r.preco_mensal != null ? Number(r.preco_mensal) : null, observacoes: r.observacoes ?? '', atualizadoEm: r.atualizado_em }
 }
 export function escutarAssinaturas(onMudanca) {
-  const reload = async () => { try { onMudanca(await fetchAssinaturas()) } catch {} }
+  const reload = async () => { try { onMudanca(await fetchAssinaturas()) } catch { /* mantém a lista atual; o próximo evento recarrega */ } }
   const canal = supabase.channel('ch_assinaturas_' + Math.random().toString(36).slice(2))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_assinaturas' }, emLote(reload))
     .subscribe(aoAssinar(reload))
@@ -1487,7 +1487,7 @@ export async function excluirOperadorCaixa(id) {
   if (error) throw error;
 }
 export function escutarOperadoresCaixa(onMudanca, lojaId = null) {
-  const reload = async () => { try { onMudanca(await fetchOperadoresCaixa(lojaId)); } catch {} };
+  const reload = async () => { try { onMudanca(await fetchOperadoresCaixa(lojaId)); } catch { /* mantém a lista atual; o próximo evento recarrega */ } };
   const canal = supabase.channel('ch_operadores_caixa_' + Math.random().toString(36).slice(2))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_operadores_caixa' }, emLote(reload))
     .subscribe(aoAssinar(reload));
@@ -1540,7 +1540,7 @@ export async function conferirTesouraria(caixaId, { conferidoPor, proximoFundoTr
   return dbParaCaixa(data)
 }
 export function escutarCaixas(onMudanca) {
-  const reload = async () => { try { onMudanca(await fetchCaixas(null)) } catch {} }
+  const reload = async () => { try { onMudanca(await fetchCaixas(null)) } catch { /* mantém a lista atual; o próximo evento recarrega */ } }
   const canal = supabase.channel('ch_caixas_' + Math.random().toString(36).slice(2))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_caixas' }, emLote(reload))
     .subscribe(aoAssinar(reload))
@@ -1620,7 +1620,7 @@ export async function lancarFidelidadeTransacao(t) {
   return transacaoDoBanco(data)
 }
 export function escutarFidelidadeTransacoes(onMudanca) {
-  const reload = async () => { try { onMudanca(await fetchFidelidadeTransacoes(null)) } catch {} }
+  const reload = async () => { try { onMudanca(await fetchFidelidadeTransacoes(null)) } catch { /* mantém a lista atual; o próximo evento recarrega */ } }
   const canal = supabase.channel('ch_fid_trans_' + Math.random().toString(36).slice(2))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_fidelidade_transacoes' }, emLote(reload))
     .subscribe(aoAssinar(reload))
@@ -1686,7 +1686,7 @@ export async function atualizarChamado(id, { status, atendidoPor }) {
   if (error) throw error
 }
 export function escutarChamados(onMudanca) {
-  const reload = async () => { try { onMudanca(await fetchChamados(null)) } catch {} }
+  const reload = async () => { try { onMudanca(await fetchChamados(null)) } catch { /* mantém a lista atual; o próximo evento recarrega */ } }
   const canal = supabase.channel('ch_chamados_' + Math.random().toString(36).slice(2))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_chamados' }, emLote(reload, 150))
     .subscribe((s) => { if (s === 'SUBSCRIBED') reload() })
@@ -2634,7 +2634,7 @@ export async function registrarAuditoria(a) {
   } catch (err) { console.error('Falha ao gravar auditoria:', err); return null }
 }
 export function escutarAuditoria(onMudanca) {
-  const reload = async () => { try { onMudanca(await fetchAuditoria(null)) } catch {} }
+  const reload = async () => { try { onMudanca(await fetchAuditoria(null)) } catch { /* mantém a lista atual; o próximo evento recarrega */ } }
   const canal = supabase.channel('ch_auditoria_' + Math.random().toString(36).slice(2))
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'tab_auditoria' }, emLote(reload))
     .subscribe(aoAssinar(reload))
@@ -4240,7 +4240,7 @@ export async function excluirEmpresaConvenio(id) {
   if (error) throw error;
 }
 export function escutarEmpresasConvenio(onMudanca) {
-  const reload = async () => { try { onMudanca(await fetchEmpresasConvenio()); } catch {} };
+  const reload = async () => { try { onMudanca(await fetchEmpresasConvenio()); } catch { /* mantém a lista atual; o próximo evento recarrega */ } };
   const canal = supabase.channel('ch_empresas_convenio_' + Math.random().toString(36).slice(2))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_empresas_convenio' }, emLote(reload))
     .subscribe(aoAssinar(reload));
@@ -4431,7 +4431,7 @@ export async function fetchNotificacoes(limite = 30) {
   return (data || []).map(mapNotificacao);
 }
 export function escutarNotificacoes(onMudanca) {
-  const reload = async () => { try { onMudanca(await fetchNotificacoes()); } catch {} };
+  const reload = async () => { try { onMudanca(await fetchNotificacoes()); } catch { /* mantém a lista atual; o próximo evento recarrega */ } };
   const canal = supabase.channel('ch_notificacoes_' + Math.random().toString(36).slice(2))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_notificacoes' }, emLote(reload))
     .subscribe(aoAssinar(reload));

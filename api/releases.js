@@ -16,7 +16,6 @@
 //  api/ambientes.js.
 // ════════════════════════════════════════════════════════════
 
-/* global process */
 import crypto from "node:crypto";
 import {
   DATABASE_STATUS,
@@ -288,7 +287,7 @@ async function handlePromote(reqBody, res, operator) {
     requestedByEmail: operator?.email || null,
   });
   if (created.conflict) {
-    await desligarManutencaoProd();
+    // Outra publicação está em andamento: o aviso de manutenção é dela, não desligar.
     return json(res, 409, {
       ok: false,
       error: "RELEASE_ALREADY_IN_PROGRESS",
@@ -418,6 +417,11 @@ async function handleSchedule(reqBody, res, operator) {
   const preflight = await runPreflight(requestedTargetSha);
   if (!isReleaseReady(preflight, requestedTargetSha)) {
     return json(res, 409, notReadyPayload(preflight, "schedule"));
+  }
+
+  // O executor agendado só publica o código, não roda migrations no PROD.
+  if ((preflight.migrations || []).some((m) => m.escopo !== "hml")) {
+    return json(res, 409, { ok: false, error: "SCHEDULE_WITH_MIGRATIONS", action: "schedule" });
   }
 
   const baseSha = preflight.destination.sha;

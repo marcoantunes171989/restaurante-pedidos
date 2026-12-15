@@ -14,7 +14,6 @@
 //  { ok:false }, e quem chama decide o que fazer (nunca assume sucesso).
 // ════════════════════════════════════════════════════════════
 
-/* global process */
 
 import { sqlSemComandosDeTransacao } from "./migration-sql-prod.js";
 

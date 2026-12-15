@@ -518,12 +518,10 @@ describe("GET /api/maintenance?scope=admin — autenticação/autorização", ()
     expect(res.json().state.targetSha).toBe(TARGET_SHA);
   });
 
-  it("bypass de conta-raiz (admin@restaurante.com) funciona sem consultar tab_usuarios", async () => {
+  it("e-mail admin@restaurante.com não tem atalho: o perfil é sempre conferido em tab_usuarios", async () => {
     const fn = mockAuthedFetch({ email: "admin@restaurante.com" });
-    const res = makeRes();
-    await handler(makeReq({ query: { scope: "admin" }, headers: authHeader() }), res);
-    expect(res.statusCode).toBe(200);
-    expect(fn.mock.calls.some(([u]) => String(u).includes("/rest/v1/tab_usuarios"))).toBe(false);
+    await handler(makeReq({ query: { scope: "admin" }, headers: authHeader() }), makeRes());
+    expect(fn.mock.calls.some(([u]) => String(u).includes("/rest/v1/tab_usuarios"))).toBe(true);
   });
 });
 

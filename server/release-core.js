@@ -4,7 +4,6 @@
 //  segredo sai daqui para o frontend.
 // ════════════════════════════════════════════════════════════
 
-/* global process, Buffer */
 import crypto from "node:crypto";
 import { findActiveRelease, transitionRelease, updateRelease } from "./release-store.js";
 import {
@@ -227,6 +226,8 @@ export async function reverterMigrationsAplicadas(aplicadas) {
   let tudoOk = true;
   for (let i = aplicadas.length - 1; i >= 0; i -= 1) {
     const m = aplicadas[i];
+    // "jaAplicada" não rodou nesta tentativa: desfazer derrubaria estrutura em uso.
+    if (m.jaAplicada) { resultado.unshift(m); continue; }
     const r = await reverterMigrationProd({ file: m.file, rollbackSql: m.rollbackSql });
     if (!r.ok) tudoOk = false;
     resultado.unshift({
