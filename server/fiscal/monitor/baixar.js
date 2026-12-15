@@ -3,14 +3,14 @@
 // do certificado do servidor nunca é desligada.
 
 import { request } from "node:https";
-import { cadeiaConfiavelSefaz } from "../sefaz/cadeiaIcp.js";
+import { cadeiaDosPortais } from "./cadeiaPortais.js";
 
 const LIMITE = 2 * 1024 * 1024;
 
 export async function baixarPagina(url, { timeoutMs = 12000, maxSaltos = 6 } = {}) {
   const cookies = new Map();
   const host = new URL(url).hostname;
-  const ca = cadeiaConfiavelSefaz();
+  const ca = cadeiaDosPortais();
   let atual = url;
   for (let salto = 0; salto <= maxSaltos; salto += 1) {
     const r = await umaVez(atual, { cookies, timeoutMs, ca });

@@ -25,8 +25,8 @@ Consulta direta no máximo a cada 5 min (3 min no botão). Dado com mais de 15 m
 
 ## Pendências
 1. Tela conferida logada em HML (15/12, 02:11): CT-e e SVRS lidos pela Vercel; só as 2 páginas do portal da NF-e falham (certificado).
-2. Portal da NF-e: falta a cadeia "Root YR" do Let's Encrypt em `server/fiscal/sefaz/` (baixar só com autorização).
-   Sem ela, a NF-e e a contingência SVC-AN ficam sem a fonte principal. Nunca desligar a verificação TLS.
+2. Portal da NF-e: resolvido em 15/12 com a intermediária "Root YR" assinada pela ISRG X1
+   (`server/fiscal/sefaz/letsencrypt/`, só para as páginas do monitor). Se o portal trocar de cadeia, atualizar ali.
 3. Escolher o certificado A1 da consulta direta (com autorização do dono).
 4. Histórico com a tela fechada: `SEFAZ_MONITOR_SECRET` na Vercel e, no Vault, `sefaz_monitor_url` e
    `sefaz_monitor_secret`. O agendamento já existe no HML e hoje não chama nada.
