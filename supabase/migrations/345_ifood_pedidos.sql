@@ -23,7 +23,12 @@
 --  acontece com a tela iFood aberta.
 --
 --  Rollback:
--- select cron.unschedule(jobid) from cron.job where jobname = 'pp-ifood-sync';
+--   do $r$
+--   begin
+--     if to_regclass('cron.job') is not null then
+--       execute $q$select cron.unschedule(jobid) from cron.job where jobname = 'pp-ifood-sync'$q$;
+--     end if;
+--   end $r$;
 -- drop function if exists public.ifood_disparar_sync();
 -- drop function if exists public.app_ifood_contexto(bigint);
 -- drop function if exists public.app_ifood_novos(bigint);
