@@ -222,7 +222,7 @@ import { sessaoEntreAbas } from "./lib/sessaoEntreAbas.js";
 import preguicoso from "./components/preguicoso.jsx";
 import FallbackPainel from "./components/FallbackPainel.jsx";
 import SeletorDiasSemana from "./components/common/SeletorDiasSemana.jsx";
-import { Bike, CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, Smartphone, Globe, PanelLeftClose } from "lucide-react";
+import { Activity, Bike, CircleHelp, ClipboardList, ChefHat, Wine, CreditCard, Utensils, Clock, TrendingUp, Bell, CheckCircle2, Hourglass, Receipt, Wallet, CalendarCheck, SearchX, Gift, Star, Tag, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, Smartphone, Globe, PanelLeftClose } from "lucide-react";
 
 // Metadata VISUAL do submenu lateral de Relatórios (Microgate 04) — rótulos
 // exibidos no menu e no título contextual da tela. Ids/paths/slugs continuam
@@ -262,6 +262,7 @@ const OperationalCentral = preguicoso(() => import("./pages/OperationalCentral")
 const EmissaoFiscalConfig = preguicoso(() => import("./components/admin/fiscal/EmissaoFiscalConfig.jsx"));
 const TabelaIbptConfig = preguicoso(() => import("./components/admin/fiscal/TabelaIbptConfig.jsx"));
 const PainelFiscal = preguicoso(() => import("./components/admin/fiscal/PainelFiscal.jsx"));
+const MonitorSefaz = preguicoso(() => import("./components/admin/fiscal/MonitorSefaz.jsx"));
 const ComoFuncionaFiscal = preguicoso(() => import("./components/admin/fiscal/ComoFuncionaFiscal.jsx"));
 const DadosEmpresaFiscal = preguicoso(() => import("./components/admin/fiscal/DadosEmpresaFiscal.jsx"));
 const NotasFiscaisEmitidas = preguicoso(() => import("./components/admin/fiscal/NotasFiscaisEmitidas.jsx"));
@@ -9901,6 +9902,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
     // Mesmos ids e permissões de antes — só mudou o agrupamento e o rótulo de "fiscal".
     { grupo: "Fiscal", itens: [
       { id: "painel-fiscal", icon: <CheckCircle2 className="h-4 w-4" />, label: "Painel Fiscal" },
+      { id: "monitor-sefaz", icon: <Activity className="h-4 w-4" />, label: "Monitor SEFAZ" },
       { id: "notas-fiscais", icon: <ClipboardList className="h-4 w-4" />, label: "Notas Emitidas" },
       { id: "vendas-sem-nota", icon: <Receipt className="h-4 w-4" />, label: "Venda Balcão" },
       { id: "cancelamento-nfce", icon: <SearchX className="h-4 w-4" />, label: "Cancelar NFC-e" },
@@ -10138,6 +10140,12 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
             <main className="space-y-3">
               <PageHeader icone={<CircleHelp className="h-4 w-4" />} titulo="Como funciona" descricao="O caminho da nota fiscal, do cadastro da empresa até a produção, com atalho para cada tela. Não precisa de empresa selecionada: é só um guia." />
               <ComoFuncionaFiscal onIr={(tela) => { setFiscalAba(null); setAdminSection(tela); }} />
+            </main>
+          )}
+          {ativo === "monitor-sefaz" && (
+            <main className="space-y-3">
+              <PageHeader icone={<Activity className="h-4 w-4" />} titulo="Monitor SEFAZ" descricao="Situação da NFC-e, da NF-e e do CT-e em todos os estados, com aviso de instabilidade e contingência." />
+              <MonitorSefaz supabase={supabase} lojaInfo={lojaInfo} lojas={lojas} isSuperAdmin={isSuperAdmin} />
             </main>
           )}
           {ativo === "painel-fiscal" && (precisaEmpresa ? avisoEmpresa : (

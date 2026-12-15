@@ -63,7 +63,9 @@ describe("migration 326 — o banco repete a regra", () => {
   const trecho = (nome) => sql.slice(sql.indexOf(`function public.${nome}(`), sql.indexOf("$$;", sql.indexOf(`function public.${nome}(`)));
 
   it("o catálogo do banco é o mesmo do app", () => {
-    const pares = [...trecho("app_catalogo_telas").matchAll(/\('([a-z-]+)', '([a-z]+)'\)/g)].map((m) => `${m[1]}:${m[2]}`);
+    const atual = readFileSync("supabase/migrations/339_monitor_sefaz.sql", "utf8");
+    const catalogo = atual.slice(atual.indexOf("function public.app_catalogo_telas("), atual.indexOf("$$;", atual.indexOf("function public.app_catalogo_telas(")));
+    const pares = [...catalogo.matchAll(/\('([a-z-]+)', '([a-z]+)'\)/g)].map((m) => `${m[1]}:${m[2]}`);
     expect(pares.sort()).toEqual(MODULOS_CATALOGO.flatMap((m) => m.telas.map((t) => `${t.id}:${m.id}`)).sort());
     const essenciais = sql.match(/if p_tela in \(([^)]+)\) then return true/)[1].match(/[a-z]+/g);
     expect(essenciais.sort()).toEqual([...MODULOS_SEMPRE_LIVRES].sort());

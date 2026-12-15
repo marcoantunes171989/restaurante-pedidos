@@ -1,6 +1,7 @@
 // ════════════════════════════════════════════════════════════
 //  Vercel Serverless Function: /api/fiscal-emitir
 //   { acao: "status", lojaId, modelo, ambiente }  → teste de conexão com a SEFAZ
+//   { acao: "sefaz_monitor" | "sefaz_monitor_config" } → Monitor SEFAZ de todas as UFs (server/fiscal/monitor/servico.js)
 //   { acao: "emitir", documentoId }               → envia a nota reservada
 //   { acao: "cancelar", documentoId, xJust }      → cancelamento (110111)
 //   { acao: "substituir", documentoId, chNFeRef, xJust } → canc. substituição NFC-e
@@ -52,6 +53,7 @@ import { criarLeitorTabelaIbpt } from "../server/fiscal/ibptTabela.js";
 import { dbParaEmitente } from "../src/lib/emitenteFiscalService.js";
 import { nomeArquivoXml } from "../src/lib/fiscal/xmlNota.js";
 import { emitirBoletoCora, coraConfigurado } from "../server/boleto/coraClient.js";
+import { processarMonitor, criarDepsMonitor, segredoDoAgendador } from "../server/fiscal/monitor/servico.js";
 
 function json(res, status, body) {
   res.statusCode = status;
@@ -346,9 +348,18 @@ export default async function handler(req, res) {
   if (req.query?.boletoWebhook === "1") return confirmarBoletoWebhookCora(req, res);
   const auth = req.headers.authorization || req.headers.Authorization || "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-  if (!token) return json(res, 401, { ok: false, erro: "Faça login para continuar." });
+  // Monitor SEFAZ: aceita também o agendador do banco (segredo próprio, sem usuário).
+  const agendado = segredoDoAgendador(req);
+  if (!token && !agendado) return json(res, 401, { ok: false, erro: "Faça login para continuar." });
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
+  if (body?.acao === "sefaz_monitor" || (body?.acao === "sefaz_monitor_config" && token)) {
+    const deps = criarDepsMonitor({ token, segredoCertificado: criarDeps(token).segredoCertificado });
+    const r = await processarMonitor(body, deps, { agendado });
+    return json(res, r.status, r.corpo);
+  }
+  // O segredo do agendador só vale para o monitor.
+  if (!token) return json(res, 401, { ok: false, erro: "Faça login para continuar." });
   if (body?.acao === "boleto_status") return json(res, 200, { ok: true, configurado: coraConfigurado() });
   if (body?.acao === "boleto_convenio") return emitirBoletoConvenio(body, token, res);
   if (body?.acao === "enviar_email_xml") {

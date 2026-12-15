@@ -34,6 +34,7 @@ const LABELS_ADMIN = {
   "whatsapp-crm": "CRM do WhatsApp",
   "whatsapp-config": "Configurações do WhatsApp",
   "painel-fiscal": "Painel Fiscal",
+  "monitor-sefaz": "Monitor SEFAZ",
   "notas-fiscais": "Notas Emitidas",
   "vendas-sem-nota": "Venda Balcão",
   "cancelamento-nfce": "Cancelar NFC-e",

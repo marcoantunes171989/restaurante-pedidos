@@ -34,7 +34,7 @@ export const MODULOS_CATALOGO = [
     telas: [tela("financeiro", "Visão Financeira"), tela("lancamentos", "Lançamentos"), tela("contas-receber", "Contas a Receber"), tela("contas-pagar", "Contas a Pagar"), tela("convenio", "Convênio")] },
   { id: "fiscal", nome: "Fiscal", descricao: "NF-e, NFC-e e tributação.",
     telas: [
-      tela("painel-fiscal", "Painel Fiscal"), tela("notas-fiscais", "Notas Emitidas"), tela("vendas-sem-nota", "Venda Balcão"),
+      tela("painel-fiscal", "Painel Fiscal"), tela("monitor-sefaz", "Monitor SEFAZ"), tela("notas-fiscais", "Notas Emitidas"), tela("vendas-sem-nota", "Venda Balcão"),
       tela("cancelamento-nfce", "Cancelar NFC-e"), tela("cancelamento-nfe", "Cancelar NF-e"), tela("xmls-fiscais", "XMLs fiscais"),
       tela("dados-fiscais-empresa", "Dados da Empresa"), tela("emissao-fiscal", "Emissão"), tela("config-fiscal", "Tributação"),
       tela("tributos-ibpt", "Tributos (IBPT)"), tela("testes-fiscais", "Testes (homologação)"), tela("fiscal", "Cadastros Fiscais"),
