@@ -1,7 +1,7 @@
 # Monitor SEFAZ (menu Fiscal › Monitor SEFAZ)
 
-Branch `feat/monitor-sefaz` (worktree `pp-monitor-sefaz`), criada de `origin/homologacao` (b69d5808) em 15/12/2026.
-Nada commitado, enviado ou aplicado em banco.
+Branch `feat/monitor-sefaz` (worktree `pp-monitor-sefaz`).
+15/12/2026: código `300b83fa` na `homologacao` (deploy Ready) e migration 339 aplicada no banco de HML. PROD não mexida.
 
 ## O que faz
 NFC-e, NF-e e CT-e nas 27 UFs: operando / instável / indisponível / sem dados, contingência, orientação por UF,
@@ -24,18 +24,14 @@ Consulta direta no máximo a cada 5 min (3 min no botão). Dado com mais de 15 m
 - `supabase/migrations/339_monitor_sefaz.sql`
 
 ## Pendências
-1. `tests/server/migrations-rollback.test.js`: o bloco Rollback da 339 precisa terminar em `;`
-   (a linha entre parênteses sobre `app_catalogo_telas` quebra a regra).
-2. `src/lib/fiscal/comoFunciona.test.js`: falta o passo do Monitor SEFAZ em `comoFunciona.js`.
-3. Lint: `react-hooks/set-state-in-effect` na primeira carga de `MonitorSefaz.jsx`.
-4. Depois de 1–3: rodar testes e build, commitar, mostrar a tela no navegador.
-5. Portal da NF-e: o Node não completa a cadeia do certificado (Let's Encrypt "Root YR" não vem do servidor).
-   Sem a raiz/intermediária em `server/fiscal/sefaz/`, essa fonte e a contingência SVC-AN ficam sem leitura.
-   A página de NF-e da SVRS e a consulta direta servem de reserva parcial. Nunca desligar a verificação TLS.
-6. Migration 339 (HML primeiro, com autorização). Opcional para histórico com a tela fechada:
-   `SEFAZ_MONITOR_SECRET` na Vercel e, no Vault, `sefaz_monitor_url` e `sefaz_monitor_secret`.
-7. Conferir no site de HML se os portais respondem a partir da Vercel (só foram testados desta máquina).
-8. Autorização do dono do certificado A1 antes de usá-lo na consulta direta.
+1. Conferir a tela logado em HML.
+2. Portal da NF-e: falta a cadeia "Root YR" do Let's Encrypt em `server/fiscal/sefaz/` (baixar só com autorização).
+   Sem ela, a NF-e e a contingência SVC-AN ficam sem a fonte principal. Nunca desligar a verificação TLS.
+3. Escolher o certificado A1 da consulta direta (com autorização do dono).
+4. Histórico com a tela fechada: `SEFAZ_MONITOR_SECRET` na Vercel e, no Vault, `sefaz_monitor_url` e
+   `sefaz_monitor_secret`. O agendamento já existe no HML e hoje não chama nada.
+5. PROD: pela tela "Atualizar Produção", depois de validar em HML.
+6. `server/fiscal/contratoBanco.test.js` estoura os 5 s nesta máquina (passa com `--testTimeout=60000`).
 
 ## Sugestões
 - Aviso por WhatsApp/push quando a UF da loja cair ou voltar.
