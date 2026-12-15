@@ -63,6 +63,7 @@ import { lerNota, textoPesquisa, textoAgradecimento, textoAgradecimentoComentari
 import { textoApresentacao, classificarRespostaLead, efeitoDaResposta, textoInteresse, textoSemInteresse, textoDepois, textoDuvida } from "./captacao.js";
 import { criarAgente } from "./agente.js";
 import { criarCampanhas } from "./campanha.js";
+import { criarSefazAvisos } from "./sefazAviso.js";
 import { integracaoLiberada, registrarConsumo } from "./consumo.js";
 import { promptDuvida, limparDuvida, variantesTelefone } from "./agenteVendas.js";
 
@@ -415,6 +416,12 @@ async function responderDuvida(texto: string, sobreProduto: string) {
 const agente = criarAgente({ db: admin, enviar, conversaDe, registrarMensagem, responderDuvida, pausaAte, roboPausado });
 // Campanha do CRM (migration 336): fila com limites, um envio por vez.
 const campanhas = criarCampanhas({ db: admin, enviar, conversaDe, roboPausado, liberada: (lojaId: number) => integracaoLiberada(admin, lojaId, "campanha") });
+
+// Aviso de SEFAZ fora do ar para os números da loja (migration 349): lê o Monitor SEFAZ (339).
+const sefazAvisos = criarSefazAvisos({
+  db: admin, enviar, conversaDe,
+  ufDaLoja: async (lojaId: number) => String(((await admin.rpc("app_fiscal_loja_servidor", { p_loja_id: lojaId })).data as any)?.emitente?.uf || "").toUpperCase(),
+});
 
 // Opções da recuperação (migration 253): mensagem que chegou atrasada (servidor,
 // internet ou WhatsApp fora do ar), só registrar (não é a última do cliente) ou
@@ -1283,6 +1290,8 @@ async function lembretesInatividade() {
   for (const cfg of cfgs || []) {
     const minutos = minutosLembrete(cfg);
     if (!minutos) continue;
+    // Número dedicado às vendas: quem retoma conversa é o agente (com limite e sem insistir em contato frio).
+    if (await agente.configDe(cfg.loja_id)) continue;
     const { data: conversas } = await admin.from("tab_whatsapp_conversa").select("*")
       .eq("loja_id", cfg.loja_id).eq("ultima_direcao", "saida").is("lembrete_enviado_em", null)
       .lte("ultima_msg_em", new Date(agora.getTime() - minutos * 60_000).toISOString())
@@ -1688,6 +1697,19 @@ async function painel(req: Request, body: Record<string, any>) {
       await enviar(cfg, conversa, texto, "aviso", pedido.id);
       return json({ ok: true, conversa_id: conversa.id });
     }
+    // ── Aviso de SEFAZ fora do ar (migration 349) ───────────────
+    case "sefaz_aviso_situacao": {
+      const r = await sefazAvisos.situacao(lojaId);
+      return r.erro ? json({ error: r.erro }, 400) : json(r);
+    }
+    case "sefaz_aviso_salvar": {
+      const r = await sefazAvisos.salvar(lojaId, body, u.user.email);
+      return r.erro ? json({ error: r.erro }, 400) : json(r);
+    }
+    case "sefaz_aviso_teste": {
+      const r = await sefazAvisos.teste(lojaId);
+      return r.erro ? json({ error: r.erro }, 400) : json(r);
+    }
     // ── Campanha do CRM (migration 336) ─────────────────────────
     case "campanha_situacao": return json(await campanhas.situacao(lojaId));
     case "campanha_previa": return json(await campanhas.previa(lojaId, body.telefones));
@@ -1732,6 +1754,7 @@ Deno.serve(async (req) => {
       if (body?.evento === "recuperar_mensagens") return await recuperarMensagens();
       if (body?.evento === "agente_vendas") return json({ ok: true, ...(await agente.rotina()) });
       if (body?.evento === "campanhas") return json({ ok: true, ...(await campanhas.rotina()) });
+      if (body?.evento === "avisos_sefaz") return json({ ok: true, ...(await sefazAvisos.rotina()) });
       if (body?.evento === "itens_pedido") return await eventoItensPedido(body);
       return await eventoPedido(body);
     }

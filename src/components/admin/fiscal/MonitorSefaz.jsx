@@ -7,6 +7,7 @@ import {
 } from "../../../lib/fiscal/monitorSefaz";
 import GraficoHorasSefaz from "./GraficoHorasSefaz";
 import AoVivoSefaz from "./AoVivoSefaz";
+import AvisoSefazWhatsapp from "./AvisoSefazWhatsapp";
 
 // ════════════════════════════════════════════════════════════
 //  Monitor SEFAZ: status de NFC-e, NF-e e CT-e nas 27 UFs, com contingência.
@@ -41,7 +42,7 @@ function Selo({ status }) {
  * @param {{ supabase:object, lojaInfo?:object, lojas?:Array, isSuperAdmin?:boolean,
  *           buscar?:(corpo:object)=>Promise<object> }} p
  */
-export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAdmin = false, buscar = null }) {
+export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAdmin = false, buscar = null, avisoApi = null }) {
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(true);
@@ -138,6 +139,8 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
           </div>
         </section>
       )}
+
+      {avisoApi && lojaInfo?.id != null && <AvisoSefazWhatsapp key={lojaInfo.id} lojaId={lojaInfo.id} api={avisoApi} />}
 
       {contingencia.ativa.length > 0 && (
         <div className="flex items-start gap-2.5 rounded-2xl border border-[#C81E4A]/40 bg-[#FDECEF] px-4 py-3 text-[#C81E4A]" role="alert" data-testid="monitor-contingencia-ativa">

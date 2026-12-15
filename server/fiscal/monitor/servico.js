@@ -23,10 +23,17 @@ const supabaseUrl = () => process.env.SUPABASE_URL || process.env.VITE_SUPABASE_
 const serviceKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const anonKey = () => process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
 
-export function segredoDoAgendador(req, esperado = process.env.SEFAZ_MONITOR_SECRET || "") {
-  const recebido = String(req.headers?.["x-sefaz-monitor-secret"] || "");
-  if (esperado.length < 16 || recebido.length !== esperado.length) return false;
-  return timingSafeEqual(Buffer.from(recebido), Buffer.from(esperado));
+// O agendador do banco usa o segredo próprio do monitor ou, na falta dele, o do agendador de
+// releases (RELEASE_EXECUTOR_SECRET, o mesmo do Vault: migration 348). Ele só vale para o monitor.
+export function segredoDoAgendador(req, esperados = [process.env.SEFAZ_MONITOR_SECRET, process.env.RELEASE_EXECUTOR_SECRET]) {
+  const recebido = Buffer.from(String(req.headers?.["x-sefaz-monitor-secret"] || ""));
+  let valido = false;
+  for (const e of [].concat(esperados)) {
+    const esperado = Buffer.from(String(e || ""));
+    if (esperado.length < 16) continue;
+    if (esperado.length === recebido.length && timingSafeEqual(recebido, esperado)) valido = true;
+  }
+  return valido;
 }
 
 export function criarBanco(fetchFn = fetch) {
