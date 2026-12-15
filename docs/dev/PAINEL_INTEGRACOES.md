@@ -23,7 +23,12 @@ Menu **Plataforma › Integrações** (`/admin/integracoes`). Branch `feat/paine
 - Função `whatsapp-evolution` publicada em HML em 15/12/2026 (`npx supabase functions
   deploy ... --project-ref zzixvyspwszewhxzusot`, após manutenção do Supabase). Conferido:
   mensagem de teste gerou custo de IA (US$ 0,0118) na Burger Station.
-- **Falta:** testar áudio, informar a cotação do dólar em Preços, e PROD pela tela
+- **Cotação automática** (commit local, falta HML): ao abrir a tela, se o dólar falta ou tem mais
+  de 12 h, o painel busca o PTAX do Banco Central (reserva: AwesomeAPI) e grava em `usd_brl`
+  pela própria RPC de preços. Código em `src/lib/cotacao.js`. Preços dos modelos conferidos com
+  a tabela oficial (Opus 5.5, Opus 4.8, Sonnet 5.5, Haiku 5.5); modelo sem preço já aparece no aviso.
+- Áudio sem medição em HML: falta `STT_API_KEY`/`OPENAI_API_KEY` (decisão: deixar assim).
+- **Falta:** PROD pela tela
   (migration 342 + função). Nada publicado em PROD.
 
 ## Ordem para colocar em HML

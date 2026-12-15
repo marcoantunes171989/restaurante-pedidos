@@ -3,13 +3,14 @@
 //  Consumo por empresa, custo estimado da IA, alertas e controle de acesso
 //  (liga/desliga e limite mensal). Dados: app_integracoes_painel (342).
 // ════════════════════════════════════════════════════════════
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ChevronRight, Download, Plug, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { supabase } from "../../lib/supabase.js";
 import FiltroPeriodo from "../../components/FiltroPeriodo.jsx";
 import { PageHeader, EmptyState, PrimeModal } from "../../components/Prime.jsx";
 import ChaveSituacao from "../../components/admin/ChaveSituacao.jsx";
 import { intervaloPeriodo } from "../../lib/relatorios/analiseVendas.js";
+import { buscarCotacaoDolar, cotacaoPrecisaAtualizar } from "../../lib/cotacao.js";
 import {
   SERVICOS, csvDoPainel, dataIso, fmtBrl, fmtNumero, fmtUsd, montarPainel, serieDiaria,
 } from "../../lib/integracoes.js";
@@ -198,6 +199,8 @@ function Precos({ precos, onSalvar, onFechar }) {
   const [linhas, setLinhas] = useState(() => precos.filter((p) => p.chave !== "usd_brl").map((p) => ({ ...p })));
   const [cambio, setCambio] = useState(precos.find((p) => p.chave === "usd_brl")?.entrada ?? "");
   const [salvando, setSalvando] = useState(false);
+  const atualizadoEm = precos.find((p) => p.chave === "usd_brl")?.atualizado_em;
+  const quando = atualizadoEm ? new Date(atualizadoEm) : null;
   const valor = (v) => (v === "" || v == null ? null : Number(String(v).replace(",", ".")));
 
   async function salvar() {
@@ -219,6 +222,11 @@ function Precos({ precos, onSalvar, onFechar }) {
         <span className={ROTULO}>Cotação do dólar (R$)</span>
         <input inputMode="decimal" value={cambio} onChange={(e) => setCambio(e.target.value)} placeholder="Ex.: 5,40" className={`${CAMPO} mt-1`} />
       </label>
+      <p className="-mt-2 mb-4 text-[12px] text-[var(--pp-text-muted)]">
+        {quando
+          ? `Atualizada sozinha pelo Banco Central em ${quando.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}. Se você digitar outro valor, ele vale até a próxima atualização automática (12 h).`
+          : "Será preenchida sozinha pelo Banco Central ao abrir esta tela."}
+      </p>
       {linhas.map((l, i) => (
         <fieldset key={l.chave} className="mb-3 rounded-2xl border border-[var(--pp-border)] p-3">
           <legend className="px-1 text-xs font-semibold text-[#012E46]">{l.chave}</legend>
@@ -267,6 +275,21 @@ export default function IntegracoesAdmin({ cliente = supabase }) {
     setCarregando(true);
     aplicar(await buscarDados());
   }
+
+  // Cotação do dólar sozinha: busca no Banco Central quando falta ou passou de 12 h,
+  // grava (só o administrador geral chega aqui) e recarrega. Uma tentativa por abertura.
+  const tentouCotacao = useRef(false);
+  useEffect(() => {
+    if (!dados || tentouCotacao.current || !cotacaoPrecisaAtualizar(dados.precos || [])) return;
+    tentouCotacao.current = true;
+    (async () => {
+      const c = await buscarCotacaoDolar();
+      if (!c) return;
+      const { error } = await cliente.rpc("app_integracao_preco_salvar", { p_chave: "usd_brl", p_entrada: c.valor });
+      if (!error) carregar();
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dados, cliente]);
 
   const painel = useMemo(() => montarPainel(dados || {}), [dados]);
   const lojas = painel.lojas.filter((l) => String(l.nome).toLowerCase().includes(busca.trim().toLowerCase()));
