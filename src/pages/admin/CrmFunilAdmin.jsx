@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AlarmClock, ArrowDown, ArrowUp, KanbanSquare, Plus, SatelliteDish, Settings2, Trash2 } from "lucide-react";
 import { EmptyState, FilterChip, PrimeButton } from "../../components/Prime";
 import ModalCentral from "../../components/ModalCentral";
+import SincronizarCaptacao from "../../components/admin/SincronizarCaptacao";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO as rotuloSecao, CRM_TEXTAREA, Indicador } from "../../components/admin/CrmUi";
 import { FormularioCaptacao, RelatorioFunil } from "../../components/admin/CrmGestao";
 import { AutomacoesDasEtapas, HistoricoCrm, ListaTarefas, TarefasDaOportunidade } from "../../components/admin/CrmRotina";
@@ -210,7 +211,8 @@ function JanelaFunil({ funil, motivos, rotina, lojaId, api, podeCaptacao, podeEx
   );
 }
 
-export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCaptacao = false, rascunho = null, onRascunhoUsado, onPendencias }) {
+export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCaptacao = false, agenteApi, rascunho = null, onRascunhoUsado, onPendencias }) {
+  const [sincronizando, setSincronizando] = useState(false);
   const [quadro, setQuadro] = useState(null);
   const [erro, setErro] = useState("");
   const [busca, setBusca] = useState("");
@@ -287,6 +289,7 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
           <FilterChip size="sm" label="+ Novo funil" onClick={() => setEditor("novo")} />
         </div>
         <div className="flex flex-wrap gap-2">
+          {podeCaptacao && <PrimeButton variante="ghost" onClick={() => setSincronizando(true)}><SatelliteDish className="h-4 w-4" aria-hidden="true" />Sincronizar captação</PrimeButton>}
           <PrimeButton variante="ghost" onClick={() => setEditor("editar")}><Settings2 className="h-4 w-4" aria-hidden="true" />Editar funil</PrimeButton>
           <PrimeButton onClick={() => setAberta({})}><Plus className="h-4 w-4" aria-hidden="true" />Nova oportunidade</PrimeButton>
         </div>
@@ -379,6 +382,14 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
       </>)}
 
       {aberta && <JanelaOportunidade key={aberta.id || "nova"} op={aberta} etapas={funil.etapas} motivos={quadro.motivos} rotina={rotina} agora={hoje} lojaId={lojaId} api={api} onFechar={() => setAberta(null)} onMudou={() => carregar()} onRotinaMudou={carregarRotina} />}
+      {sincronizando && (
+        <SincronizarCaptacao lojaId={lojaId} api={agenteApi} onFechar={() => setSincronizando(false)}
+          onFeito={async () => {
+            // Mostra o funil onde os contatos entraram (criado pelo banco no 1º uso).
+            const q = await api.quadro(lojaId, funilRef.current).catch(() => null);
+            await carregar(q?.funis?.find((f) => f.nome === "Agente de vendas")?.id);
+          }} />
+      )}
       {editor && (
         <JanelaFunil funil={editor === "novo" ? null : funil} motivos={quadro.motivos} rotina={rotina} onRotinaMudou={carregarRotina} lojaId={lojaId} api={api} podeCaptacao={podeCaptacao} podeExcluir={quadro.funis.length > 1}
           onFechar={() => setEditor(null)} onMudou={(id) => carregar(typeof id === "number" && editor === "novo" ? id : id === null ? null : undefined)} />

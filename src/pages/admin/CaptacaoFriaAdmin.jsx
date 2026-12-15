@@ -5,7 +5,7 @@ import { AvisoCrm, CRM_CAMPO as campo, CRM_TEXTAREA, Indicador } from "../../com
 import { captacaoFriaApi } from "../../lib/captacaoFriaApi";
 import {
   SEGMENTO_POR_ID, STATUS_LEAD, CONFIG_PADRAO, MODELO_PADRAO, MODELO_VARIACAO, sanearConfig, planejarFila, validarModelo,
-  renderizarModelo, modeloDoLead, avaliarDisjuntor, indicadores, limiteDoDia, criarRng, ENVIO_REAL_LIBERADO,
+  renderizarModelo, modeloDoLead, avaliarDisjuntor, indicadores, limiteDoDia, criarRng,
 } from "../../lib/captacaoFria";
 
 // Captação ativa por WhatsApp (base pública de CNPJ) — SOMENTE SIMULAÇÃO.
@@ -106,8 +106,8 @@ export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora
       <PageHeader icone={<Users />} titulo="Captação ativa por segmento" descricao="Restaurantes e similares da base pública de CNPJ. Importe, filtre por segmento e veja a fila que seria enviada." />
 
       <div role="status" data-testid="faixa-simulacao" className="rounded-2xl border border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.08)] px-4 py-3 text-[13px] text-[var(--pp-text)]">
-        <p className="flex items-center gap-1.5 font-semibold"><ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />Envio DESLIGADO — modo simulação</p>
-        <p className="mt-0.5 text-[13px] text-[var(--pp-text-body)]">Esta tela não envia nenhuma mensagem. Ligar o envio a terceiros exige autorização explícita depois da revisão do plano de conformidade{ENVIO_REAL_LIBERADO ? "" : " (hoje bloqueado no sistema)"}.</p>
+        <p className="flex items-center gap-1.5 font-semibold"><ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />Envio DESLIGADO nesta tela — a fila abaixo é simulação</p>
+        <p className="mt-0.5 text-[13px] text-[var(--pp-text-body)]">Para falar com estes contatos, use <strong>Sincronizar captação</strong> no Funil de vendas ou no Agente de vendas. O envio é feito pelo agente, só com o 1º contato ligado na configuração dele.</p>
       </div>
 
       <AvisoCrm aviso={aviso} />
