@@ -124,7 +124,7 @@ export default function QRLoginCardModal({ usuario, nomeEmpresa, onFechar }) {
         <div className="shrink-0 border-t border-[var(--pp-border)] px-6 py-4 flex gap-3">
           <button onClick={onFechar} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-3.5 text-sm font-semibold text-[var(--pp-text)] hover:bg-[rgba(1,46,70,0.04)]">Fechar</button>
           <button onClick={imprimir} disabled={!qrUrl}
-            className="flex-[1.5] rounded-xl bg-[#012E46] py-3.5 text-sm font-semibold text-white hover:bg-[#0B4561] transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+            className="btn-imprimir flex-[1.5] rounded-xl py-3.5 text-sm font-semibold">
             🖨️ Imprimir QR de login
           </button>
         </div>

@@ -3643,11 +3643,11 @@ export default function CashierPdv({
               <button
                 type="button"
                 onClick={() => imprimirComprovanteAuto(sucesso, sucesso.externo ? "entrega" : "completo")}
-                className="btn-laranja flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl text-sm font-black text-[#012E46]"
+                className="btn-imprimir flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold"
               >
                 <IconImpressora width={16} height={16} />
                 {sucesso.externo ? "Imprimir retirada / entrega" : "Imprimir comprovante completo"}
-                <kbd className="ml-1 rounded border border-[#012E46]/30 bg-white/50 px-1.5 text-[10px]">P</kbd>
+                <kbd className="ml-1 rounded border border-white/40 bg-white/15 px-1.5 text-[10px]">P</kbd>
               </button>
               {!sucesso.externo && (
                 <button

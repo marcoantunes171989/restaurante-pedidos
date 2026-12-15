@@ -56,8 +56,7 @@ export default function PdvFitaFechamentoCaixa({ relatorio, meta, onFechar, onIm
             type="button"
             onClick={onImprimir}
             data-testid="fita-fechamento-imprimir"
-            style={{ backgroundColor: "#F38525" }}
-            className="flex min-h-11 flex-[2] items-center justify-center gap-2 rounded-lg text-[13px] font-semibold text-[#012E46]"
+            className="btn-imprimir flex min-h-11 flex-[2] items-center justify-center gap-2 rounded-lg text-[13px] font-semibold"
           >
             <Printer size={16} aria-hidden="true" /> Imprimir
           </button>

@@ -13158,7 +13158,7 @@ function CupomNaoFiscalModal({ pedido, lojaInfo, onFechar, onAcao = () => {} }) 
             </div>
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
-            <button type="button" onClick={imprimirCupom} className="h-11 rounded-xl bg-[#012E46] text-sm font-semibold text-white transition hover:bg-[#0B4561]">Imprimir {formato === "a4" ? "em A4" : "cupom 80mm"}</button>
+            <button type="button" onClick={imprimirCupom} className="btn-imprimir h-11 rounded-xl text-sm font-semibold">Imprimir {formato === "a4" ? "em A4" : "cupom 80mm"}</button>
             <button type="button" onClick={enviarWhatsApp} className="btn-verde h-11 rounded-xl text-sm font-semibold">Enviar pelo WhatsApp</button>
           </div>
         </div>
@@ -13311,7 +13311,7 @@ function CuponsProdutoModal({ nome, cupons, lojaInfo, onFechar }) {
             <button onClick={() => setFormato("a4")}
               className={`rounded-lg px-2.5 py-1.5 text-xs font-black transition ${formato === "a4" ? "bg-[#012E46] text-white" : "text-[var(--pp-text-muted)] hover:bg-white"}`}>A4</button>
           </div>
-          <button onClick={imprimirRelatorio} className="rounded-xl bg-[#012E46] px-4 py-2 text-xs font-black text-white transition hover:bg-[#012E46]">Imprimir</button>
+          <button onClick={imprimirRelatorio} className="btn-imprimir rounded-xl px-4 py-2 text-xs font-semibold">Imprimir</button>
         </>}
         rodape={null}>
         {cupons.length === 0 && <p className="py-8 text-center text-sm text-[var(--pp-text-muted)]">Nenhum cupom pago com este produto no período.</p>}
@@ -14757,7 +14757,7 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
               </label>
               <div className="flex gap-2">
                 <button onClick={adicionarTodas} disabled={disponiveis.length === 0} className="rounded-2xl border border-[rgba(1,46,70,0.3)] bg-[rgba(1,46,70,0.08)] px-4 py-2.5 text-xs font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.14)] disabled:opacity-40">+ Adicionar todas</button>
-                <button onClick={imprimirTodas} disabled={selMesas.length === 0} className="rounded-2xl bg-[#012E46] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#0B4561] disabled:opacity-40">🖨️ Imprimir todas ({selMesas.length})</button>
+                <button onClick={imprimirTodas} disabled={selMesas.length === 0} className="btn-imprimir rounded-2xl px-4 py-2.5 text-xs font-semibold">🖨️ Imprimir todas ({selMesas.length})</button>
               </div>
             </div>
 
