@@ -5,6 +5,7 @@ import { DOCUMENTOS } from "../../../lib/fiscal/sefazMapa";
 import {
   STATUS, ROTULO_FONTE, chamarMonitor, linhasPorUf, linhasPorAutorizador, resumo, orientacao, nomeAutorizador,
 } from "../../../lib/fiscal/monitorSefaz";
+import GraficoHorasSefaz from "./GraficoHorasSefaz";
 
 // ════════════════════════════════════════════════════════════
 //  Monitor SEFAZ: status de NFC-e, NF-e e CT-e nas 27 UFs, com contingência.
@@ -150,10 +151,13 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
             const problemas = t.indisponivel + t.instavel;
             const ativo = documento === d.id;
             return (
-              <button key={d.id} type="button" role="tab" aria-selected={ativo} onClick={() => { setDocumento(d.id); setUfAberta(null); }}
+              <button key={d.id} type="button" role="tab" aria-selected={ativo} onClick={() => setDocumento(d.id)}
                 className={`inline-flex min-h-10 items-center gap-2 rounded-xl border px-4 text-[13px] font-semibold ${ativo ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[#012E46]"}`}>
                 {d.nome}
-                {problemas > 0 && <span className="rounded-full bg-[#C81E4A] px-1.5 text-[11px] font-semibold text-white">{problemas}</span>}
+                {problemas > 0 && (
+                  <span className="min-w-5 rounded-full bg-[#C81E4A] px-1.5 text-center text-[11px] font-semibold text-white"
+                    title={`${problemas} estado(s) instável ou indisponível`} data-testid={`balao-${d.id}`}>{problemas}</span>
+                )}
               </button>
             );
           })}
@@ -221,6 +225,9 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
             </p>
           </div>
         )}
+        {ufAberta
+          ? <GraficoHorasSefaz key={ufAberta} uf={ufAberta} chamar={chamar} atualizadoEm={dados.agora} />
+          : <p className="mt-3 text-[12px] text-[var(--pp-text-muted)]">Toque em um estado para ver o gráfico das últimas 27 horas.</p>}
         {documento === "nfce" && semCertificado && (
           <p className="mt-3 text-[12px] text-[var(--pp-text-muted)]" data-testid="monitor-sem-certificado">
             SP, MG, PR, MS, MT, AM e GO não têm página pública de NFC-e: aparecem como “Sem dados” até o administrador geral escolher um certificado A1 para a consulta direta.

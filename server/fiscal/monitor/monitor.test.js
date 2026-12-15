@@ -92,6 +92,7 @@ function bancoFalso(coletaInicial = {}) {
     gravarHistorico: async (ls) => { estado.historico.push(...ls); },
     lerHistorico: async () => estado.historico,
     limparHistorico: async () => {},
+    limparHoras: async () => {},
   };
   return { db, estado };
 }
@@ -211,5 +212,44 @@ describe("migration 339", () => {
     expect(sql.match(/create table(?! if not exists)/g)).toBeNull();
     expect(sql.match(/enable row level security/g)).toHaveLength(3);
     expect(sql).not.toMatch(/to authenticated|to anon/);
+  });
+});
+
+describe("leituras por hora (gráfico)", () => {
+  const comHoras = () => {
+    const b = bancoFalso();
+    const horas = new Map();
+    Object.assign(b.db, {
+      lerHora: async (h) => [...horas.values()].filter((r) => r.hora === h),
+      gravarHoras: async (ls) => { for (const l of ls) horas.set(`${l.modelo}:${l.autorizador}:${l.hora}`, l); },
+      lerHoras: async (chaves, desde) => [...horas.values()].filter((r) => new Date(r.hora) >= desde && chaves.some((c) => c.modelo === r.modelo && c.autorizador === r.autorizador)),
+      limparHoras: async () => {},
+    });
+    return { ...b, horas };
+  };
+
+  it("soma as leituras da mesma hora e devolve só as da UF pedida", async () => {
+    const { db, horas } = comHoras();
+    await monitorSefaz({ db, baixar: baixarFixture, agora: em(0) });
+    await monitorSefaz({ db, baixar: baixarFixture, agora: em(5) });
+    expect(horas.get("nfe:BA:2026-12-15T12:00:00.000Z")).toMatchObject({ instavel: 2, operando: 0 });
+    const r = await processarMonitor({ acao: "sefaz_monitor_horas", uf: "BA" }, { db, agora: em(6), logado: async () => true });
+    expect(r.status).toBe(200);
+    expect(r.corpo.horas.map((h) => `${h.modelo}:${h.autorizador}`).sort()).toEqual(["cte:SVRS", "nfce:SVRS", "nfe:BA"]);
+  });
+
+  it("sem a migration 340 o monitor continua e o gráfico avisa", async () => {
+    const { db } = bancoFalso();
+    const falta = async () => { throw Object.assign(new Error("x"), { code: "MIGRACAO_PENDENTE", migracao: 340 }); };
+    Object.assign(db, { lerHora: falta, lerHoras: falta, limparHoras: falta });
+    expect((await monitorSefaz({ db, baixar: baixarFixture, agora: em(0) })).ok).toBe(true);
+    const r = await processarMonitor({ acao: "sefaz_monitor_horas", uf: "SP" }, { db, logado: async () => true });
+    expect(r.corpo.erro).toContain("340");
+  });
+
+  it("recusa estado inválido e exige login", async () => {
+    const d = { ...bancoFalso(), logado: async () => true };
+    expect((await processarMonitor({ acao: "sefaz_monitor_horas", uf: "XX" }, d)).status).toBe(400);
+    expect((await processarMonitor({ acao: "sefaz_monitor_horas", uf: "SP" }, { ...d, logado: async () => false })).status).toBe(401);
   });
 });

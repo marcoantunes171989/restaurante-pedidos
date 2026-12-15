@@ -371,7 +371,7 @@ export default async function handler(req, res) {
   if (!token && !agendado) return json(res, 401, { ok: false, erro: "Faça login para continuar." });
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
-  if (body?.acao === "sefaz_monitor" || (body?.acao === "sefaz_monitor_config" && token)) {
+  if (["sefaz_monitor", "sefaz_monitor_horas"].includes(body?.acao) || (body?.acao === "sefaz_monitor_config" && token)) {
     const deps = criarDepsMonitor({ token, segredoCertificado: criarDeps(token).segredoCertificado });
     const r = await processarMonitor(body, deps, { agendado });
     return json(res, r.status, r.corpo);

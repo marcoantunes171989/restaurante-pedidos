@@ -2,6 +2,7 @@
 //  Monitor SEFAZ — entrada pela /api/fiscal-emitir (não cria função nova:
 //  o projeto está no limite de funções da Vercel).
 //   { acao: "sefaz_monitor", forcar? }        → qualquer usuário logado
+//   { acao: "sefaz_monitor_horas", uf }       → leituras por hora da UF (27 h)
 //   { acao: "sefaz_monitor_config", lojaId }  → só administrador geral
 //  Agendamento (pg_cron): mesmo "sefaz_monitor" com o header
 //  x-sefaz-monitor-secret = SEFAZ_MONITOR_SECRET, sem usuário.
@@ -11,7 +12,8 @@
 import process from "node:process";
 import { Buffer } from "node:buffer";
 import { timingSafeEqual } from "node:crypto";
-import { monitorSefaz, retrato } from "./coleta.js";
+import { monitorSefaz, retrato, horasDaUf } from "./coleta.js";
+import { UFS_SEFAZ } from "../../../src/lib/fiscal/sefazMapa.js";
 import { baixarPagina } from "./baixar.js";
 import { statusServico } from "../sefaz/emissor.js";
 import { cadeiaConfiavelSefaz } from "../sefaz/cadeiaIcp.js";
@@ -42,6 +44,7 @@ export function criarBanco(fetchFn = fetch) {
       // Tabela inexistente = migration 339 ainda não aplicada.
       const e = new Error(`REST HTTP ${r.status}`);
       if (r.status === 404 || /PGRST205|42P01/.test(txt)) e.code = "MIGRACAO_PENDENTE";
+      if (/tab_sefaz_hora/.test(path) && e.code) e.migracao = 340;
       throw e;
     }
     return txt ? JSON.parse(txt) : null;
@@ -60,6 +63,11 @@ export function criarBanco(fetchFn = fetch) {
     gravarHistorico: (linhas) => chamar("/tab_sefaz_historico", { method: "POST", body: linhas, prefer: "return=minimal" }),
     lerHistorico: (desde) => chamar(`/tab_sefaz_historico?select=modelo,autorizador,status,status_anterior,motivo,em&em=gte.${desde.toISOString()}&order=em.desc&limit=100`),
     limparHistorico: (antesDe) => chamar(`/tab_sefaz_historico?em=lt.${antesDe.toISOString()}`, { method: "DELETE", prefer: "return=minimal" }),
+    lerHora: (hora) => chamar(`/tab_sefaz_hora?select=*&hora=eq.${hora}`),
+    gravarHoras: (linhas) => chamar("/tab_sefaz_hora?on_conflict=modelo,autorizador,hora", { method: "POST", body: linhas, prefer: "resolution=merge-duplicates,return=minimal" }),
+    // Só as três linhas por hora da UF escolhida (pouco tráfego no banco).
+    lerHoras: (chaves, desde) => chamar(`/tab_sefaz_hora?select=*&hora=gte.${desde.toISOString()}&or=(${chaves.map((c) => `and(modelo.eq.${c.modelo},autorizador.eq.${c.autorizador})`).join(",")})&order=hora`),
+    limparHoras: (antesDe) => chamar(`/tab_sefaz_hora?hora=lt.${antesDe.toISOString()}`, { method: "DELETE", prefer: "return=minimal" }),
   };
 }
 
@@ -103,6 +111,11 @@ export async function processarMonitor(body, deps, { agendado = false } = {}) {
       return resposta(200, await monitorSefaz(deps, { manual: true }));
     }
     if (!agendado && !(await deps.logado())) return resposta(401, { ok: false, erro: "Faça login para continuar." });
+    if (body.acao === "sefaz_monitor_horas") {
+      const uf = String(body.uf || "");
+      if (!UFS_SEFAZ.includes(uf)) return resposta(400, { ok: false, code: "ENTRADA_INVALIDA", erro: "Estado inválido." });
+      return resposta(200, await horasDaUf(deps, uf));
+    }
     try {
       return resposta(200, await monitorSefaz(deps, { manual: body.forcar === true }));
     } catch (e) {
@@ -112,7 +125,10 @@ export async function processarMonitor(body, deps, { agendado = false } = {}) {
       return resposta(200, { ...(await retrato(deps)), aviso: "Não foi possível atualizar agora. Mostrando o último dado guardado." });
     }
   } catch (e) {
-    if (e?.code === "MIGRACAO_PENDENTE") return resposta(503, { ok: false, code: "MIGRACAO_PENDENTE", erro: "O banco ainda não tem a migration 339 (Monitor SEFAZ)." });
+    if (e?.code === "MIGRACAO_PENDENTE") {
+      const n = e.migracao || 339;
+      return resposta(503, { ok: false, code: "MIGRACAO_PENDENTE", erro: `O banco ainda não tem a migration ${n} (Monitor SEFAZ).` });
+    }
     console.error("[sefaz-monitor] falha", String(e?.message || "").slice(0, 200));
     return resposta(500, { ok: false, erro: "Não foi possível ler o monitor agora." });
   }

@@ -79,4 +79,24 @@ describe("Monitor SEFAZ", () => {
     expect(container.textContent).toContain("migration 339");
     expect(container.textContent).toContain("Tentar de novo");
   });
+
+  it("o balão mostra quantos estados estão com problema", async () => {
+    await montar(retrato());
+    expect(q("balao-nfce").textContent).toBe("1");
+  });
+
+  it("ao escolher o estado mostra 27 barras de cada documento, com as horas sem leitura vazias", async () => {
+    const hora = new Date(Math.floor(Date.now() / 3600000) * 3600000).toISOString();
+    const respostas = { sefaz_monitor: retrato(), sefaz_monitor_horas: { ok: true, agora: agora(), horas: [{ modelo: "nfe", autorizador: "SP", hora, operando: 3, instavel: 1, indisponivel: 0, sem_dados: 0 }] } };
+    const buscar = vi.fn(async (c) => respostas[c.acao]);
+    await montar(null, { buscar });
+    await act(async () => { q("uf-SP").click(); });
+    await esperar();
+    expect(buscar).toHaveBeenCalledWith({ acao: "sefaz_monitor_horas", uf: "SP" });
+    for (const d of ["nfce", "nfe", "cte"]) expect(container.querySelectorAll(`[data-testid="barra-${d}"]`)).toHaveLength(27);
+    const ultima = [...container.querySelectorAll('[data-testid="barra-nfe"]')].at(-1);
+    expect(ultima.dataset.total).toBe("4");
+    expect([...ultima.children].map((c) => c.style.height)).toEqual(["75%", "25%"]);
+    expect(q("grafico-nfce").textContent).toContain("Nenhuma leitura no período");
+  });
 });

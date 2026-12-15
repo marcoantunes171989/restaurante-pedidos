@@ -17,7 +17,7 @@
 // ════════════════════════════════════════════════════════════
 
 import { lerPortal, lerSvrs, lerContingencia } from "./paginas.js";
-import { autorizadoresDe, ufsDoAutorizador } from "../../../src/lib/fiscal/sefazMapa.js";
+import { autorizadoresDe, ufsDoAutorizador, autorizadorDe, DOCUMENTOS } from "../../../src/lib/fiscal/sefazMapa.js";
 
 export const URLS = Object.freeze({
   nfe: "https://www.nfe.fazenda.gov.br/portal/disponibilidade.aspx",
@@ -158,6 +158,37 @@ async function gravar(deps, observacoes, anteriores, agora) {
   });
   await deps.db.gravarStatus(linhas);
   if (historico.length) await deps.db.gravarHistorico(historico);
+  await somarHora(deps, observacoes, agora);
+}
+
+export const HORAS_GRAFICO = 27;
+const DIAS_HORAS = 3;
+
+/** Início (UTC) da hora cheia. */
+export const horaCheia = (d) => new Date(Math.floor(d.getTime() / (60 * MIN)) * 60 * MIN);
+
+// Soma as leituras na hora atual (gráfico). Falha aqui (ex.: migration 340
+// ainda não aplicada) não pode derrubar o monitor.
+async function somarHora(deps, observacoes, agora) {
+  try {
+    const hora = horaCheia(agora).toISOString();
+    const atuais = new Map((await deps.db.lerHora(hora)).map((r) => [`${r.modelo}:${r.autorizador}`, r]));
+    await deps.db.gravarHoras(observacoes.map((o) => {
+      const r = atuais.get(`${o.modelo}:${o.autorizador}`) || {};
+      const linha = { modelo: o.modelo, autorizador: o.autorizador, hora, operando: r.operando || 0, instavel: r.instavel || 0, indisponivel: r.indisponivel || 0, sem_dados: r.sem_dados || 0 };
+      linha[o.status] += 1;
+      return linha;
+    }));
+  } catch (e) {
+    console.error("[sefaz-monitor] leitura por hora não gravada", String(e?.code || e?.message || "").slice(0, 120));
+  }
+}
+
+/** Leituras por hora dos autorizadores que atendem a UF, nas últimas 27 horas. */
+export async function horasDaUf(deps, uf, agora = deps.agora ? deps.agora() : new Date()) {
+  const chaves = DOCUMENTOS.map((d) => ({ modelo: d.id, autorizador: autorizadorDe(d.id, uf) }));
+  const desde = new Date(horaCheia(agora).getTime() - (HORAS_GRAFICO - 1) * 60 * MIN);
+  return { ok: true, uf, agora: agora.toISOString(), horas: await deps.db.lerHoras(chaves, desde) };
 }
 
 const chave = (rows) => new Map(rows.map((r) => [`${r.modelo}:${r.autorizador}`, r]));
@@ -184,6 +215,7 @@ export async function monitorSefaz(deps, { manual = false } = {}) {
       ...(p.contingencia ? { contingencia_an: p.contingencia, contingencia_an_em: agora.toISOString() } : {}),
     });
     await deps.db.limparHistorico(new Date(agora.getTime() - DIAS_HISTORICO * 24 * 60 * MIN));
+    await deps.db.limparHoras(new Date(agora.getTime() - DIAS_HORAS * 24 * 60 * MIN)).catch(() => {});
   }
 
   if (coleta.loja_certificado_id && await deps.db.reservar("direta_em", limite(manual ? INTERVALO.diretaManual : INTERVALO.direta), agora)) {

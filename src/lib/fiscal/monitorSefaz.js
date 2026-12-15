@@ -101,6 +101,37 @@ export function orientacao(documento, linha) {
   return "Emissão normal.";
 }
 
+export const HORAS_GRAFICO = 27;
+export const SITUACOES_GRAFICO = Object.freeze(["operando", "instavel", "indisponivel", "sem_dados"]);
+const HORA_MS = 60 * 60 * 1000;
+
+/**
+ * 27 colunas (uma por hora, a última é a hora atual) de um documento na UF.
+ * total 0 = nenhuma leitura naquela hora (não é o mesmo que "operando").
+ */
+export function barrasDaUf(horas, uf, documento, agoraMs = Date.now()) {
+  const autorizador = autorizadorDe(documento, uf);
+  const fim = Math.floor(agoraMs / HORA_MS) * HORA_MS;
+  const porHora = new Map((horas || []).filter((h) => h.modelo === documento && h.autorizador === autorizador).map((h) => [new Date(h.hora).getTime(), h]));
+  return Array.from({ length: HORAS_GRAFICO }, (_, i) => {
+    const hora = fim - (HORAS_GRAFICO - 1 - i) * HORA_MS;
+    const h = porHora.get(hora) || {};
+    const partes = Object.fromEntries(SITUACOES_GRAFICO.map((s) => [s, Number(h[s] || 0)]));
+    return { hora, partes, total: SITUACOES_GRAFICO.reduce((t, s) => t + partes[s], 0) };
+  });
+}
+
+/** Percentual de cada situação no período (sobre as leituras feitas). */
+export function resumoDasBarras(barras) {
+  const soma = Object.fromEntries(SITUACOES_GRAFICO.map((s) => [s, barras.reduce((t, b) => t + b.partes[s], 0)]));
+  const total = barras.reduce((t, b) => t + b.total, 0);
+  return {
+    total,
+    horasComLeitura: barras.filter((b) => b.total).length,
+    percentuais: Object.fromEntries(SITUACOES_GRAFICO.map((s) => [s, total ? Math.round((soma[s] / total) * 100) : 0])),
+  };
+}
+
 /** POST na /api/fiscal-emitir com o token do usuário. */
 export async function chamarMonitor(supabase, corpo, fetchFn = (...a) => globalThis.fetch(...a)) {
   const { data } = (await supabase?.auth?.getSession?.()) || {};
