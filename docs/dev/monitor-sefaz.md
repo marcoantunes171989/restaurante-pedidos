@@ -34,8 +34,9 @@ buraco maior fica em branco. Os segundos na tela são do relógio: as SEFAZ não
 2. Portal da NF-e: resolvido em 15/12 com a intermediária "Root YR" assinada pela ISRG X1
    (`server/fiscal/sefaz/letsencrypt/`, só para as páginas do monitor). Se o portal trocar de cadeia, atualizar ali.
 3. Escolher o certificado A1 da consulta direta (com autorização do dono).
-4. Histórico com a tela fechada: `SEFAZ_MONITOR_SECRET` na Vercel e, no Vault, `sefaz_monitor_url` e
-   `sefaz_monitor_secret`. O agendamento já existe no HML e hoje não chama nada.
+4. Histórico com a tela fechada: migration 348 faz a coleta agendada usar `release_executor_secret` (Vault) =
+   `RELEASE_EXECUTOR_SECRET` (Vercel), que já existem em HML; basta `sefaz_monitor_url`. Segredo próprio é opcional
+   (`sefaz_monitor_secret` + `SEFAZ_MONITOR_SECRET`). Em PROD: conferir se o Vault/Vercel têm um dos dois.
 5. PROD: pela tela "Atualizar Produção", depois de validar em HML.
 6. `server/fiscal/contratoBanco.test.js` estoura os 5 s nesta máquina (passa com `--testTimeout=60000`).
 

@@ -203,6 +203,15 @@ describe("acesso pela API", () => {
     expect(segredoDoAgendador(req("a".repeat(32)), "a".repeat(32))).toBe(true);
     expect(segredoDoAgendador(req("b".repeat(32)), "a".repeat(32))).toBe(false);
   });
+
+  it("aceita o segredo próprio do monitor ou o do agendador de releases, nunca um terceiro", () => {
+    const req = (v) => ({ headers: { "x-sefaz-monitor-secret": v } });
+    const dois = ["m".repeat(32), "r".repeat(40)];
+    expect(segredoDoAgendador(req("m".repeat(32)), dois)).toBe(true);
+    expect(segredoDoAgendador(req("r".repeat(40)), dois)).toBe(true);
+    expect(segredoDoAgendador(req("x".repeat(40)), dois)).toBe(false);
+    expect(segredoDoAgendador(req("r".repeat(40)), [undefined, ""])).toBe(false);
+  });
 });
 
 describe("migration 339", () => {
