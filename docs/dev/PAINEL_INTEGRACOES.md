@@ -17,7 +17,14 @@ Menu **Plataforma › Integrações** (`/admin/integracoes`). Branch `feat/paine
   de manutenção conferidas no banco). **PROD: não aplicada.**
   As consultas sobre tabelas já existentes foram conferidas em HML (somente leitura);
   as tabelas e funções novas ainda não rodaram em banco nenhum.
-- Nada enviado para `homologacao`, nada publicado.
+- Enviado para `homologacao` em 15/12/2026 (`42e0c479`) e conferido logado no site de
+  HML: números reais (Burger Station: 479 envios de WhatsApp, 165 respostas de IA, 51
+  notas), alertas, detalhe da empresa e gravação de limite (testado e desfeito).
+- Função `whatsapp-evolution` publicada em HML em 15/12/2026 (`npx supabase functions
+  deploy ... --project-ref zzixvyspwszewhxzusot`, após manutenção do Supabase). Conferido:
+  mensagem de teste gerou custo de IA (US$ 0,0118) na Burger Station.
+- **Falta:** testar áudio, informar a cotação do dólar em Preços, e PROD pela tela
+  (migration 342 + função). Nada publicado em PROD.
 
 ## Ordem para colocar em HML
 
