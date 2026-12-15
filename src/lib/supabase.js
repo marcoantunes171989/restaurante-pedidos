@@ -801,9 +801,16 @@ export async function excluirFiscalNcm(id) {
 }
 export function escutarFiscalNcm(onMudanca, lojaId = null, { ids = null } = {}) {
   const reload = async () => { try { onMudanca(await fetchFiscalNcm(lojaId, { ids })) } catch { /* migration 081 pendente */ } }
+  // Quem chama acabou de ler a lista: a primeira conexão não relê (eram vários MB em dobro). Reconexão relê.
+  let primeira = true
+  const aoConectar = (situacao) => {
+    if (situacao !== 'SUBSCRIBED') return
+    if (!primeira) reload()
+    primeira = false
+  }
   const canal = supabase.channel('ch_fiscal_ncm_' + Math.random().toString(36).slice(2))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_fiscal_ncm' }, emLote(reload))
-    .subscribe(aoAssinar(reload))
+    .subscribe(aoConectar)
   return () => supabase.removeChannel(canal)
 }
 
