@@ -162,7 +162,7 @@ export function montarFilasImpressaoPedido(pedido, ctx = {}, origem = "sistema")
   const comanda = pedido?.command || "";
   const canal = /externo|entreg|retir/i.test(mesa) ? "Delivery" : "Salão";
   // Pedido feito pelo WhatsApp (migration 247) sai marcado no cupom da cozinha, com o número curto.
-  const atendimento = [pedido?.origem === "whatsapp" ? "WhatsApp" : "", canal, rotuloNumeroPedido(pedido)].filter(Boolean).join(" · ");
+  const atendimento = [pedido?.origem === "whatsapp" ? "WhatsApp" : pedido?.origem === "ifood" ? "iFood" : "", canal, rotuloNumeroPedido(pedido)].filter(Boolean).join(" · ");
 
   const filas = grupos.map((g) => ({
     lojaId: pedido?.lojaId ?? ctx.lojaId ?? null,

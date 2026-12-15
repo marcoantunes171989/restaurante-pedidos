@@ -1,0 +1,94 @@
+// Integração iFood no navegador: chamada da API e regras puras da tela.
+
+export const COLUNAS = [
+  { id: "novos", titulo: "Novos", status: ["novo"], vazio: "Nenhum pedido aguardando aceite." },
+  { id: "preparo", titulo: "Na cozinha", status: ["aceito", "preparando"], vazio: "Nada em preparo." },
+  { id: "prontos", titulo: "Prontos", status: ["pronto"], vazio: "Nenhum pedido pronto." },
+  { id: "finalizados", titulo: "Finalizados", status: ["despachado", "concluido", "cancelado"], vazio: "Nada finalizado nas últimas 24 h." },
+];
+
+export const brl = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+export const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "");
+
+export async function chamarIfood(supabase, acao, lojaId, extra = {}, fetchFn = (...a) => globalThis.fetch(...a)) {
+  const { data } = (await supabase?.auth?.getSession?.()) || {};
+  const token = data?.session?.access_token;
+  if (!token) return { ok: false, erro: "Faça login novamente." };
+  try {
+    const r = await fetchFn("/api/ifood-webhook", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+      body: JSON.stringify({ ...extra, acao, lojaId }),
+    });
+    return (await r.json()) || { ok: false, erro: "Resposta inválida do servidor." };
+  } catch {
+    return { ok: false, erro: "Sem conexão com o servidor." };
+  }
+}
+
+const MENSAGENS_BAIXA = {
+  ifood_forma_nao_configurada: "Escolha as formas de pagamento do iFood em Configurar antes de despachar.",
+  forbidden: "Seu usuário não tem permissão de caixa para finalizar a venda.",
+  ifood_pedido_cancelado: "Este pedido foi cancelado.",
+  pedido_cancelado_nao_pode_ser_pago: "Este pedido foi cancelado na loja.",
+  venda_nao_pode_zerar: "O valor da venda ficou zerado: confira o pedido.",
+};
+
+export function mensagemDaBaixa(erro) {
+  const texto = String(erro?.message || erro || "");
+  const chave = Object.keys(MENSAGENS_BAIXA).find((k) => texto.includes(k));
+  return chave ? MENSAGENS_BAIXA[chave] : "Não foi possível finalizar a venda. Tente de novo.";
+}
+
+export function agruparPorColuna(pedidos = []) {
+  return COLUNAS.map((c) => {
+    const lista = pedidos.filter((p) => c.status.includes(p.status));
+    // Em aberto: o mais antigo primeiro (é o mais urgente). Finalizados: o mais recente primeiro.
+    lista.sort((a, b) => (c.id === "finalizados" ? -1 : 1) * String(a.criado_em).localeCompare(String(b.criado_em)));
+    return { ...c, pedidos: lista };
+  });
+}
+
+/** Tempo que resta para aceitar, como "7:05". `urgente` nos últimos 2 minutos. */
+export function prazoDeAceite(confirmarAte, agora = Date.now()) {
+  if (!confirmarAte) return null;
+  const s = Math.floor((new Date(confirmarAte).getTime() - agora) / 1000);
+  if (s <= 0) return { texto: "prazo vencido", urgente: true };
+  return { texto: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`, urgente: s <= 120 };
+}
+
+export function rotuloEntrega(p) {
+  if (p.tipo === "TAKEOUT") return "Retirada";
+  if (p.tipo === "DINE_IN") return "Consumo no local";
+  return p.entregue_por === "MERCHANT" ? "Entrega própria" : "Entregador iFood";
+}
+
+export function rotuloPagamento(p) {
+  const total = brl(p.total_cliente || p.total);
+  if (p.pagamento_tipo === "dinheiro") return `Cobrar ${total} em dinheiro${p.troco_para ? ` · troco para ${brl(p.troco_para)}` : ""}`;
+  if (p.pagamento_tipo === "cartao") return `Cobrar ${total} no cartão`;
+  return "Pago no iFood";
+}
+
+/** O pedido no formato que o app usa (para a venda e a nota). */
+export function pedidoDoApp(p, lojaId) {
+  return {
+    id: p.pedido_id, lojaId, status: "delivered", paymentStatus: "paid", items: p.itens || [],
+    table: p.tipo === "TAKEOUT" ? "Externo · Retirada" : p.tipo === "DINE_IN" ? "Externo · Consumo no local" : "Externo · Entrega",
+    command: `IFOOD-${p.numero_ifood || p.id}`, customer: p.cliente, taxaEntrega: Number(p.taxa_entrega) || 0, origem: "ifood",
+  };
+}
+
+/** Dados já conhecidos do cliente, para o formulário da nota não começar em branco. */
+export function dadosDaNotaDoIfood(p, { entregaAtiva = false, marketplaces = [] } = {}) {
+  const documento = String(p.documento || "");
+  const e = p.endereco || {};
+  const ifood = marketplaces.find((m) => /ifood/i.test(m?.nome || ""));
+  return {
+    documento, nome: p.cliente === "Cliente iFood" ? "" : p.cliente || "", fone: p.telefone || "",
+    CEP: e.CEP || "", xLgr: e.xLgr || "", nro: e.nro || "", xCpl: e.xCpl || "", xBairro: e.xBairro || "", xMun: e.xMun || "", UF: e.UF || "", cMun: e.cMun || "",
+    nfe: documento.length === 14,
+    entrega: entregaAtiva && p.tipo === "DELIVERY",
+    intermediador: ifood?.cnpj || "",
+  };
+}

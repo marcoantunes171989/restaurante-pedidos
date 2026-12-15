@@ -30,6 +30,7 @@ const LABELS_ADMIN = {
   cardapioqr: "Cardápio QR",
   cardapioext: "Cardápio Externo",
   entregadores: "Entregadores",
+  ifood: "iFood",
   whatsapp: "Atendimento WhatsApp",
   "whatsapp-crm": "CRM do WhatsApp",
   "whatsapp-config": "Configurações do WhatsApp",

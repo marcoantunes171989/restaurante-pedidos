@@ -28,6 +28,7 @@ export const MODULOS_LABEL = {
   pagamento: "Formas de Pagamento", config: "Configurações", minhaempresa: "Minha Empresa",
   users: "Usuários", cargos: "Cargos / Perfis", access: "Permissões", link: "Usuário x Acesso",
   lojas: "Empresas", licencas: "Licenças de Uso", versoes: "Controle de Versões",
+  ifood: "iFood",
   promocoes: "Promoções", caixa: "Fechamento de Caixa", fidelidade: "Fidelidade",
   destaque: "Produtos em Destaque", auditoria: "Auditoria",
   "controle-acessos": "Controle de Acessos",
@@ -66,7 +67,7 @@ export function modulosDoPlano(plano, planoModulos = []) {
 }
 
 // Telas que pertencem a um módulo com outro slug (mesma liberação de plano).
-export const MODULO_DA_TELA = { "monitor-sefaz": "painel-fiscal", "whatsapp-config": "whatsapp", "whatsapp-crm": "whatsapp", "whatsapp-captacao": "whatsapp", "whatsapp-agente": "whatsapp", entregadores: "cardapioext" };
+export const MODULO_DA_TELA = { "monitor-sefaz": "painel-fiscal", "whatsapp-config": "whatsapp", "whatsapp-crm": "whatsapp", "whatsapp-captacao": "whatsapp", "whatsapp-agente": "whatsapp", entregadores: "cardapioext", ifood: "cardapioext" };
 
 // Pode acessar um módulo? PERMISSIVO por padrão.
 // ctx.liberacoes = ajustes da empresa em foco (migration 326): tela > módulo > plano.
