@@ -1343,7 +1343,7 @@ export default function RestaurantePedidoApp() {
       const seg = classe.tipo === "admin_raiz" ? "dashboard" : classe.secao;
       // Controle de Acessos / Ambientes & Releases: só administrador geral (superAdmin) — demais vão ao dashboard.
       // Atualizar Produção também nunca é navegável a partir do próprio domínio de produção.
-      if ((SECOES_SUPERADMIN.includes(seg) && !user?.superAdmin) || (seg === "atualizar-producao" && ehDominioProducao())) {
+      if ((SECOES_SUPERADMIN.includes(seg) && !user?.superAdmin) || ((seg === "atualizar-producao" || seg === "ifood") && ehDominioProducao())) {
         setAdminSection("dashboard");
         setActiveTab("admin");
         return { aceita: false, path: rotaDoEstado("admin", "dashboard") };
@@ -9908,7 +9908,8 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
       { id: "cardapioqr", icon: <IconQr />, label: "Cardápio QR" },
       { id: "cardapioext", icon: <IconCardapio />, label: "Cardápio Externo" },
       { id: "entregadores", icon: <Bike className="h-4 w-4" />, label: "Entregadores" },
-      { id: "ifood", icon: <ShoppingBag className="h-4 w-4" />, label: "iFood" },
+      // iFood ainda não foi liberado em produção (migration 345 é só de HML).
+      ...(!ehDominioProducao() ? [{ id: "ifood", icon: <ShoppingBag className="h-4 w-4" />, label: "iFood" }] : []),
     ]},
     // Grupo Fiscal (etapa 1): reúne as telas fiscais da loja que antes ficavam soltas em Gestão.
     // Mesmos ids e permissões de antes — só mudou o agrupamento e o rótulo de "fiscal".
@@ -10110,7 +10111,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
         {/* Conteúdo rolável — remonta ao trocar a "Empresa em foco" para refletir a empresa selecionada em todas as telas.
             Padding responsivo: no celular usa p-4 (mais largura útil, sem estourar em telas de 320px);
             cresce para p-5/p-6 em telas maiores. */}
-        {lojaInfo?.id != null && ativo !== "ifood" && canAccessModule("ifood", planoCtx) && (
+        {lojaInfo?.id != null && !ehDominioProducao() && ativo !== "ifood" && canAccessModule("ifood", planoCtx) && (
           <React.Suspense fallback={null}><IfoodAlerta key={lojaInfo.id} supabase={supabase} lojaId={lojaInfo.id} onAbrir={() => setAdminSection("ifood")} /></React.Suspense>
         )}
         <div ref={conteudoAdminRef} key={`ctx-${lojaContexto ?? "geral"}`} className="tema-claro-area pp-admin-content flex-1 overflow-y-auto overflow-x-hidden bg-white p-4 sm:p-5 lg:p-6">
@@ -10332,7 +10333,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
                 </main>
               )
           )}
-          {ativo === "ifood" && (precisaEmpresa ? avisoEmpresa : <IfoodAdmin key={lojaInfo?.id} supabase={supabase} lojaInfo={lojaInfo} orders={orders} produtos={filtraLoja(products)} formasPagamento={filtraLoja(formasPagamento)} ctxFiscal={ctxFiscalAdmin} impressoras={impressoras} onMarcarPronto={(id) => updateOrderStatus(id, "ready")} />)}
+          {ativo === "ifood" && !ehDominioProducao() && (precisaEmpresa ? avisoEmpresa : <IfoodAdmin key={lojaInfo?.id} supabase={supabase} lojaInfo={lojaInfo} orders={orders} produtos={filtraLoja(products)} formasPagamento={filtraLoja(formasPagamento)} ctxFiscal={ctxFiscalAdmin} impressoras={impressoras} onMarcarPronto={(id) => updateOrderStatus(id, "ready")} />)}
           {ativo === "entregadores" && (precisaEmpresa ? avisoEmpresa : <EntregadoresAdmin lojaInfo={lojaInfo} orders={orders} usuarios={filtraLoja(users)} definirAcessos={definirAcessos} />)}
           {ativo === "cardapioext" && (precisaEmpresa ? avisoEmpresa : <CardapioExternoAdmin lojaInfo={lojaInfo} editarLoja={editarLoja} emitenteFiscalApi={emitenteFiscalApi} salvarConfigExterno={salvarConfigExterno} mesas={mesas} />)}
           {ativo === "minhaempresa" && (
