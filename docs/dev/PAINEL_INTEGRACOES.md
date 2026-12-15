@@ -28,6 +28,10 @@ Menu **Plataforma › Integrações** (`/admin/integracoes`). Branch `feat/paine
   pela própria RPC de preços. Código em `src/lib/cotacao.js`. Preços dos modelos conferidos com
   a tabela oficial (Opus 5.5, Opus 4.8, Sonnet 5.5, Haiku 5.5); modelo sem preço já aparece no aviso.
 - Áudio sem medição em HML: falta `STT_API_KEY`/`OPENAI_API_KEY` (decisão: deixar assim).
+- **PROD (15/12/2026):** a 342 original não rodava lá (faltam iFood 242, notificações, push e a
+  coluna do e-mail do formulário; o histórico do banco de PROD vai só até a 281). A 342 foi
+  adaptada (relatório só usa fontes existentes) e aplicada em PROD pelo conector, com autorização.
+  Conferido: 4 tabelas com RLS, 5 funções com os grants certos. Não testada em HML.
 - **Falta:** PROD pela tela
   (migration 342 + função). Nada publicado em PROD.
 
