@@ -55,7 +55,8 @@ function Janela({ pai, ariaLabel, icone, titulo, badges, subtitulo, statsLinha, 
   useEffect(() => {
     const focoAnterior = document.activeElement;
     const painel = painelRef.current;
-    (painel?.querySelector("[data-fechar]") || painel)?.focus({ preventScroll: true });
+    // Campo com autoFocus dentro da janela mantém o cursor (o caixa digita direto na comanda ou na busca).
+    if (!painel?.contains(document.activeElement)) (painel?.querySelector("[data-fechar]") || painel)?.focus({ preventScroll: true });
     function aoTeclado(e) {
       if (pilha[pilha.length - 1] !== itemRef.current) return;
       if (e.key === "Escape") { e.preventDefault(); fecharRef.current?.(); return; }
