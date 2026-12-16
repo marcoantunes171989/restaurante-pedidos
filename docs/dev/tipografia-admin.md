@@ -32,8 +32,7 @@ PDV, Central do Caixa, cozinha, tablet, cardápio do cliente e página de
 divulgação. O valor grande (28 px) nas janelas de caixa ficou de fora porque o
 caixa não faz parte do painel administrativo.
 
-A skill `numeros-admin` (em `.claude/skills`) ainda diz 20 px e precisa ser
-atualizada para 24 px.
+A regra dos números está na skill `numeros-admin` (24 px).
 
 ## Referência
 
