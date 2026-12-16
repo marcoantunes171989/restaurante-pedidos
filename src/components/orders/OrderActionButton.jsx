@@ -1,37 +1,40 @@
 import { useState } from "react";
-import { Lock, Check, PackageCheck, Send, Loader2 } from "lucide-react";
+import { Check, Loader2, Lock, PackageCheck, Send } from "lucide-react";
 
-// Botão de ação principal do pedido — terracota em todas as fases (o
-// terracota é a cor de AÇÃO do sistema; azul/laranja/verde ficam
-// reservados aos selos/colunas de STATUS, só leitura). Compartilhado
-// pelo OrderCard (Kanban/lista mobile) e pela tabela de Lista desktop —
-// mesma guarda local (`enviando`) contra clique duplicado nos dois
-// lugares: desabilita assim que clicado, libera quando a promise de
-// updateOrderStatus/marcarEntregue (App.jsx) resolve. `a` é o objeto cru
-// de acaoPrincipal(o) — { l, fn, disabled } —, não alterado.
-const ICONE_ACAO = { novo: Check, preparo: PackageCheck, pronto: Send };
+const ICONE_DA_FASE = { novo: Check, preparo: PackageCheck, pronto: Send };
+const TAMANHO = {
+  compacto: { classes: "min-h-[36px] px-3 text-xs", icone: 14 },
+  cheio: { classes: "min-h-[44px] flex-1 px-4 text-sm", icone: 16 },
+};
 
+/**
+ * Botão de ação principal do pedido, no card e na lista. `a` é o objeto { l, fn, disabled } de
+ * acaoPrincipal. Fica travado enquanto a ação não termina, para um toque duplo não repetir.
+ */
 export default function OrderActionButton({ a, variante, compact = false }) {
   const [enviando, setEnviando] = useState(false);
   if (!a) return null;
-  const Icone = a.disabled ? Lock : (ICONE_ACAO[variante] || Check);
+  const { classes, icone } = TAMANHO[compact ? "compacto" : "cheio"];
+  const Icone = a.disabled ? Lock : (ICONE_DA_FASE[variante] || Check);
 
-  async function clicar() {
+  async function executar() {
     if (enviando || a.disabled || !a.fn) return;
     setEnviando(true);
-    try { await a.fn(); } finally { setEnviando(false); }
+    try {
+      await a.fn();
+    } finally {
+      setEnviando(false);
+    }
   }
 
   return (
     <button
       type="button"
-      onClick={clicar}
+      onClick={executar}
       disabled={a.disabled || enviando}
-      className={`btn-laranja flex items-center justify-center gap-2 rounded-xl font-semibold text-[#012E46] transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-[var(--pp-bg)] disabled:text-[var(--pp-text-muted)] disabled:active:scale-100 ${
-        compact ? "min-h-[36px] px-3 text-xs" : "min-h-[44px] flex-1 px-4 text-sm"
-      }`}
+      className={`btn-laranja flex items-center justify-center gap-2 rounded-xl font-semibold text-[#012E46] transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-[var(--pp-bg)] disabled:text-[var(--pp-text-muted)] disabled:active:scale-100 ${classes}`}
     >
-      {enviando ? <Loader2 aria-hidden="true" size={compact ? 14 : 16} className="animate-spin" /> : <Icone aria-hidden="true" size={compact ? 14 : 16} />}
+      {enviando ? <Loader2 aria-hidden="true" size={icone} className="animate-spin" /> : <Icone aria-hidden="true" size={icone} />}
       {a.l}
     </button>
   );
