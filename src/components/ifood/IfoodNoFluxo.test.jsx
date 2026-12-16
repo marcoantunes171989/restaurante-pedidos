@@ -15,8 +15,8 @@ const pedido = (status, extra = {}) => ({
   total: 30, pedido_id: status === "novo" ? null : "PED-1", itens: [{ name: "X-Salada", quantity: 2 }], criado_em: "2026-12-15T12:00:00Z", ...extra,
 });
 
-async function montar(pedidos, props = {}) {
-  const fetchFn = vi.fn(async () => ({ json: async () => ({ ok: true, pedidos, config: { ativo: false }, podeReceber: true }) }));
+async function montar(pedidos, props = {}, resposta = {}) {
+  const fetchFn = vi.fn(async () => ({ json: async () => ({ ok: true, pedidos, config: { ativo: false }, podeReceber: true, ...resposta }) }));
   vi.stubGlobal("fetch", fetchFn);
   const supabase = { auth: { getSession: async () => ({ data: { session: { access_token: "t" } } }) } };
   el = document.body.appendChild(document.createElement("div"));
@@ -41,6 +41,12 @@ describe("pedidos do iFood nas telas do dia a dia", () => {
     const fetchFn = await montar([pedido("novo")], { modo: "pedidos" });
     await act(async () => { botao("Aceitar").click(); });
     expect(fetchFn.mock.calls.map((c) => JSON.parse(c[1].body).acao)).toContain("aceitar");
+  });
+
+  it("conta o prazo de aceite pelo relógio do servidor, mesmo com o aparelho atrasado", async () => {
+    const servidor = Date.now() + 5 * 60000;
+    await montar([pedido("novo", { confirmar_ate: new Date(servidor + 8 * 60000).toISOString() })], {}, { agora: new Date(servidor).toISOString() });
+    expect(el.textContent).toMatch(/aceitar em (8:00|7:5\d)/);
   });
 
   it("sem permissão de cozinha não oferece 'Marcar pronto'", async () => {

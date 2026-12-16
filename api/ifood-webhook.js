@@ -80,6 +80,7 @@ async function acaoDaTela(corpo, { banco, ifood, env, contexto }) {
       return {
         config: configParaTela(atual), pedidos: await banco.painel(lojaId), credenciaisNoServidor: !!ifood, permiteTeste,
         podeConfigurar: contexto.podeConfigurar === true, podeReceber: contexto.podeReceber === true,
+        agora: new Date().toISOString(), // o prazo de aceite não pode depender do relógio do aparelho
       };
     }
     case "config_salvar": {

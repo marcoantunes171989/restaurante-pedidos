@@ -46,7 +46,10 @@ export default function useIfoodPedidos({
     const novos = r.pedidos.filter((p) => p.status === "novo").length;
     if (novos > novosAntes.current) tocarSomAlerta();
     novosAntes.current = novos;
-    setDados({ carregando: false, erro: "", ...r });
+    // Diferença entre o relógio do servidor e o do aparelho, para contar o prazo de aceite certo.
+    const desvio = r.agora ? Date.parse(r.agora) - Date.now() : 0;
+    setAgora(Date.now());
+    setDados({ carregando: false, erro: "", ...r, desvio });
   }, [supabase, lojaId]);
 
   const intervalo = economico && !ligado ? DESLIGADO_MS : ATUALIZAR_MS;
@@ -160,7 +163,7 @@ export default function useIfoodPedidos({
   };
 
   const propsDoCartao = (p) => ({
-    pedido: p, agora, produtos, ocupado: ocupado || emissao.ocupado,
+    pedido: p, agora: agora + (dados.desvio || 0), produtos, ocupado: ocupado || emissao.ocupado,
     temNota: comNota.has(String(p.pedido_id)), podeReceber: dados.podeReceber, emissaoLigada: emissao.emissaoLigada,
     onAceitar: (x) => executar("aceitar", { id: x.id }), onRecusar: abrirRecusa, onPronto: onMarcarPronto ? pronto : undefined, onDespachar: despachar,
     onVincular: (x, indice, produtoId) => executar("vincular", { id: x.id, indice, produtoId }),
