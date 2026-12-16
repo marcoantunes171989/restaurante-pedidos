@@ -1504,16 +1504,16 @@ h1, h2, h3, .brand-title, .page-title, .font-display,
 /* Escala tipográfica padrão do módulo administrativo — tokens/classes
    utilitárias para título de página/seção/card, texto, labels, botões,
    tabelas, KPIs e legendas. Pesos permitidos: 400, 500, 600 e 700. */
-.pp-admin-module .pp-title-page     { font-size: 20px; font-weight: 600; line-height: 1.2; }
-.pp-admin-module .pp-title-section  { font-size: 16px; font-weight: 600; line-height: 1.3; }
-.pp-admin-module .pp-title-card     { font-size: 15px; font-weight: 600; line-height: 1.3; }
-.pp-admin-module .pp-text           { font-size: 13px; font-weight: 400; line-height: 1.5; }
-.pp-admin-module .pp-text-secondary { font-size: 13px; font-weight: 400; line-height: 1.5; }
+.pp-admin-module .pp-title-page     { font-size: 24px; font-weight: 600; line-height: 1.2; }
+.pp-admin-module .pp-title-section  { font-size: 18px; font-weight: 600; line-height: 1.3; }
+.pp-admin-module .pp-title-card     { font-size: 16px; font-weight: 600; line-height: 1.3; }
+.pp-admin-module .pp-text           { font-size: 14px; font-weight: 400; line-height: 1.5; }
+.pp-admin-module .pp-text-secondary { font-size: 14px; font-weight: 400; line-height: 1.5; }
 .pp-admin-module .pp-label          { font-size: 14px; font-weight: 500; line-height: 1.4; }
-.pp-admin-module .pp-btn-text       { font-size: 13px; font-weight: 600; line-height: 1.2; }
-.pp-admin-module .pp-table-text     { font-size: 13px; font-weight: 400; line-height: 1.4; }
-.pp-admin-module .pp-table-header   { font-size: 11px; font-weight: 600; line-height: 1.3; }
-.pp-admin-module .pp-kpi            { font-size: 20px; font-weight: 600; line-height: 1.2; }
+.pp-admin-module .pp-btn-text       { font-size: 14px; font-weight: 600; line-height: 1.2; }
+.pp-admin-module .pp-table-text     { font-size: 14px; font-weight: 400; line-height: 1.4; }
+.pp-admin-module .pp-table-header   { font-size: 12px; font-weight: 600; line-height: 1.3; }
+.pp-admin-module .pp-kpi            { font-size: 24px; font-weight: 600; line-height: 1.2; }
 .pp-admin-module .pp-caption        { font-size: 12px; font-weight: 400; line-height: 1.4; }
 
 /* Base única dos módulos administrativos. Esta camada elimina diferenças
@@ -1577,48 +1577,45 @@ h1, h2, h3, .brand-title, .page-title, .font-display,
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   NÚMEROS do painel administrativo — TAMANHO PADRÃO ÚNICO E PEQUENO
+   NÚMEROS do painel administrativo — TAMANHO PADRÃO ÚNICO
    (skill numeros-admin). Todo número grande (KPI, total, contagem, %)
-   das telas do admin fica em 20px — pequeno, elegante e consistente em
-   TODAS as telas. text-xl já é 20px; aqui unificamos os tamanhos maiores
-   (2xl=24px, 3xl=30px e o arbitrário 22px) para o mesmo 20px. Escopo:
+   das telas do admin fica em 24px, igual em TODAS as telas (xl, 20px,
+   22px, 2xl e 3xl são unificados). Escopo:
    conteúdo do admin (.pp-admin-module .tema-claro-area); não afeta o
    cardápio do cliente, tablet, PDV, cozinha, login nem o splash. */
-.pp-admin-module .tema-claro-area .text-3xl,
-.pp-admin-module .tema-claro-area .text-2xl,
-.pp-admin-module .tema-claro-area .text-\[22px\] {
-  font-size: 20px !important;
+.pp-admin-module .tema-claro-area :is(.text-xl, .text-\[20px\], .text-\[22px\], .text-2xl, .text-3xl) {
+  font-size: 24px !important;
   line-height: 1.2 !important;
 }
 
 /* ══════════════════════════════════════════════════════════════════
    PADRÃO DE FONTES do painel administrativo (docs/dev/tipografia-admin.md)
-   Título de tela 20 · seção/janela 16 · cartão 15 · texto e tabela 13 ·
-   cabeçalho de tabela 11 maiúsculas · nada abaixo de 11.
+   Título de tela e números 24 · seção/janela 18 · cartão 16 · texto e
+   tabela 14 · cabeçalho de tabela e legendas 12 · nada abaixo de 12.
    Só na tela (impressão não muda). Prévia de cupom (.pp-cupom) fica de fora.
-   Números de destaque: regra acima (20px).
+   Números de destaque: regra logo acima (24px).
    ══════════════════════════════════════════════════════════════════ */
 @media screen {
-  .pp-admin-module .pp-admin-content :is(.text-\[8px\], .text-\[9px\], .text-\[10px\], .text-\[10\.5px\]):not(.pp-cupom *) {
-    font-size: 11px;
+  .pp-admin-module .pp-admin-content :is(.text-\[8px\], .text-\[9px\], .text-\[10px\], .text-\[10\.5px\], .text-\[11px\], .text-\[11\.5px\]):not(table, th, td, .pp-cupom *) {
+    font-size: 12px;
   }
-  .pp-admin-module .pp-admin-content :is(.text-sm, .text-\[14px\]):not(input, select, textarea, h1, h2, h3, .pp-cupom, .pp-cupom *) {
-    font-size: 13px;
+  .pp-admin-module .pp-admin-content :is(.text-\[12\.5px\], .text-\[13px\]):not(input, select, textarea, h1, h2, h3, .pp-cupom, .pp-cupom *) {
+    font-size: 14px;
   }
   .pp-admin-module .pp-admin-content h1:not(.pp-cupom *) {
-    font-size: 20px;
+    font-size: 24px;
   }
   .pp-admin-module .pp-admin-content h2:not(.uppercase, .text-xl, .text-2xl, .pp-cupom *) {
-    font-size: 16px;
+    font-size: 18px;
   }
   .pp-admin-module .pp-admin-content h3:not(.uppercase, .pp-cupom *) {
-    font-size: 15px;
+    font-size: 16px;
   }
   .pp-admin-module .pp-admin-content :is(table, td):not(.pp-cupom *) {
-    font-size: 13px;
+    font-size: 14px;
   }
   .pp-admin-module .pp-admin-content th:not(.pp-cupom *) {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     text-transform: uppercase;
   }
@@ -2259,7 +2256,7 @@ a[class~="bg-[#012E46]"] > *,
 .pp-admin-module .pp-admin-content button[class*="px-"]:where([class*="rounded-xl"], [class*="rounded-2xl"], [class*="rounded-lg"]):not(.filter-chip):not(.pp-controle-livre):not([role="option"]):not([role="switch"]):not([class~="h-7"], [class~="h-8"], [class~="h-9"], [class~="h-10"], [class~="min-h-7"], [class~="min-h-8"], [class~="min-h-9"]) {
   min-height: var(--pp-ctrl-altura);
   border-radius: var(--pp-ctrl-raio);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.25rem;
 }
 .pp-admin-module .pp-admin-content button[class*="px-"]:where([class*="rounded-xl"], [class*="rounded-2xl"], [class*="rounded-lg"]):where([class~="py-0.5"], [class~="py-1"], [class~="py-1.5"]):not(.filter-chip):not(.pp-controle-livre):not([role="option"]):not([role="switch"]):not([class~="h-7"], [class~="h-8"], [class~="h-9"], [class~="h-10"], [class~="min-h-7"], [class~="min-h-8"], [class~="min-h-9"]) {

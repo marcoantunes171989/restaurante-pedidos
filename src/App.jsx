@@ -9580,7 +9580,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
               { ic: <IconCarteira />, label: "Exportar CSV", on: () => exportarUma(grupoMenu) },
               { ic: <IconImpressora />, label: "Exportar PDF", on: () => { abrirPDFComanda(grupoMenu, pdfOpts); setMenu(null); } },
             ].map((a) => (
-              <button key={a.label} role="menuitem" onClick={a.on} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[13px] font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)] [&>svg]:h-4 [&>svg]:w-4 [&>span>svg]:h-4 [&>span>svg]:w-4">
+              <button key={a.label} role="menuitem" onClick={a.on} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[14px] font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)] [&>svg]:h-4 [&>svg]:w-4 [&>span>svg]:h-4 [&>span>svg]:w-4">
                 <span className="text-[var(--pp-text-muted)]">{a.ic}</span>{a.label}
               </button>
             ))}
@@ -9607,7 +9607,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-sm font-bold text-dash-navy">{g.comanda ? rotuloComanda(g.comanda) : rotuloMesa(`Mesa ${g.mesa || "—"}`)}</span>
-                    <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${sit.cls}`}>{sit.label}</span>
+                    <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[12px] font-bold ${sit.cls}`}>{sit.label}</span>
                   </div>
                   <p className="mt-1 text-sm text-[var(--pp-text-muted)]">{g.mesa || "Externo"}{g.cliente ? ` · ${g.cliente}` : ""} · {g.externo ? "Externo" : "Atendimento local"}</p>
                 </div>
@@ -9617,14 +9617,14 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {metricas.map(([l, v]) => (
                     <div key={l} className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--pp-text-muted)]">{l}</p>
+                      <p className="text-[12px] font-bold uppercase tracking-wider text-[var(--pp-text-muted)]">{l}</p>
                       <p className="page-title mt-0.5 text-base font-black text-dash-navy">{v}</p>
                     </div>
                   ))}
                 </div>
                 {etapas.length > 0 && (
                   <div>
-                    <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--pp-text-muted)]">Tempo de preparo por etapa</p>
+                    <p className="mb-2 text-[12px] font-bold uppercase tracking-wider text-[var(--pp-text-muted)]">Tempo de preparo por etapa</p>
                     <div className="flex flex-wrap gap-2">
                       {etapas.map(([l, v]) => (
                         <div key={l} className="flex items-center gap-2 rounded-lg border border-[var(--pp-border)] border-l-[3px] border-l-[#012E46] bg-white px-3 py-1.5">
@@ -9636,7 +9636,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                   </div>
                 )}
                 <div>
-                  <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--pp-text-muted)]">Linha do tempo</p>
+                  <p className="mb-2 text-[12px] font-bold uppercase tracking-wider text-[var(--pp-text-muted)]">Linha do tempo</p>
                   <div className="flex flex-wrap gap-2">
                     {passos.map(([l, v]) => (
                       <div key={l} className="flex items-center gap-2 rounded-lg border border-[var(--pp-border)] bg-white px-3 py-1.5">
@@ -9649,7 +9649,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3">
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--pp-text-muted)]">Financeiro</p>
+                    <p className="text-[12px] font-bold uppercase tracking-wider text-[var(--pp-text-muted)]">Financeiro</p>
                     <p className={`text-sm font-semibold ${g.sit === "finalizada" ? "text-[#3F6420]" : g.sit === "aguardando_pagamento" ? "text-[#012E46]" : "text-[var(--pp-text-muted)]"}`}>
                       {g.sit === "finalizada" ? `Pago${g.forma ? ` · ${g.forma}` : ""}` : g.sit === "aguardando_pagamento" ? "Pagamento pendente" : g.sit === "cancelada" ? "Cancelada" : "Em aberto"}
                     </p>
@@ -9657,7 +9657,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                   <span className="page-title text-xl font-black text-dash-navy">{formatCurrency(g.totalComTaxa ?? g.total)}</span>
                 </div>
                 <div>
-                  <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--pp-text-muted)]">Pedidos e itens</p>
+                  <p className="mb-2 text-[12px] font-bold uppercase tracking-wider text-[var(--pp-text-muted)]">Pedidos e itens</p>
                   <div className="space-y-3">
                     {g.pedidos.map((o, idx) => (
                       <div key={o.id || idx} className="rounded-xl border border-[var(--pp-border)] p-3">
@@ -9712,8 +9712,8 @@ function SidebarHeader({ subtitulo, onClose, onRecolher }) {
     <div className="flex items-center gap-2.5 border-b border-white/10 px-4 py-3">
       <LogoPP size={34} />
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-black leading-tight truncate"><span className="text-white">PEDIDO</span> <span className="text-[var(--pp-primary)]">PRIME</span></p>
-        <p className="text-[10.5px] text-white/70 truncate">{subtitulo}</p>
+        <p className="text-[14px] font-black leading-tight truncate"><span className="text-white">PEDIDO</span> <span className="text-[var(--pp-primary)]">PRIME</span></p>
+        <p className="text-[12px] text-white/70 truncate">{subtitulo}</p>
       </div>
       {onRecolher && (
         <button type="button" onClick={onRecolher} aria-label="Recolher menu lateral" title="Recolher menu (mostra só os ícones)" data-testid="menu-recolher"
@@ -9741,16 +9741,16 @@ const SidebarItem = React.memo(function SidebarItem({ icon, label, selected, blo
     <button onClick={onClick} title={title} aria-current={selected ? "page" : undefined}
       {...(ariaExpanded !== undefined ? { "aria-expanded": ariaExpanded } : {})}
       className={cxSidebar(
-        "group relative flex min-h-[38px] w-full items-center gap-2.5 rounded-xl border-l-[3px] px-3 py-2 text-[12.5px] tracking-[0.01em] transition-all duration-200 ease-out",
+        "group relative flex min-h-[38px] w-full items-center gap-2.5 rounded-xl border-l-[3px] px-3 py-2 text-[14px] tracking-[0.01em] transition-all duration-200 ease-out",
         "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80",
         selected
           ? "border-l-white/80 bg-white/[0.11] font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
           : "border-l-transparent font-medium text-white/75 hover:bg-white/[0.06] hover:text-white"
       )}>
       <span className={cxSidebar("shrink-0 text-base text-white transition-opacity duration-200", blocked ? "opacity-35" : "opacity-90 group-hover:opacity-100")} aria-hidden="true">{icon}</span>
-      <span className={cxSidebar("truncate", blocked && "opacity-50")}>{label}</span>
+      <span className={cxSidebar("min-w-0 text-left leading-5", blocked && "opacity-50")}>{label}</span>
       {!blocked && badge > 0 && (
-        <span className={`ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none text-white ${badgeTipo === "espera" ? "bg-[#C81E4A]" : "bg-[#5E8C31]"}`} aria-label={badgeTipo === "espera" ? `${badge} conversa(s) esperando além da meta` : `${badge} mensagem(ns) não lida(s)`}>
+        <span className={`ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-[12px] font-bold leading-none text-white ${badgeTipo === "espera" ? "bg-[#C81E4A]" : "bg-[#5E8C31]"}`} aria-label={badgeTipo === "espera" ? `${badge} conversa(s) esperando além da meta` : `${badge} mensagem(ns) não lida(s)`}>
           {badge > 99 ? "99+" : badge}
         </span>
       )}
@@ -9765,13 +9765,13 @@ const SidebarSubItem = React.memo(function SidebarSubItem({ label, selected, onC
   return (
     <button onClick={onClick} aria-current={selected ? "page" : undefined}
       className={cxSidebar(
-        "flex min-h-[32px] w-full items-center rounded-lg px-2.5 py-1.5 text-left text-[13px] tracking-[0.01em] transition-all duration-150 ease-out",
+        "flex min-h-[32px] w-full items-center rounded-lg px-2.5 py-1.5 text-left text-[14px] tracking-[0.01em] transition-all duration-150 ease-out",
         "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80",
         selected
           ? "bg-white/[0.14] font-bold text-white"
           : "font-medium text-white/60 hover:bg-white/[0.06] hover:text-white/90"
       )}>
-      <span className="truncate">{label}</span>
+      <span className="min-w-0 leading-5">{label}</span>
     </button>
   );
 });
@@ -9784,7 +9784,7 @@ function SidebarSection({ titulo, children }) {
   const id = React.useId();
   return (
     <section aria-labelledby={id} className="pt-5 first:pt-1">
-      <h3 id={id} className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-[0.12em] text-white">{titulo}</h3>
+      <h3 id={id} className="mb-1.5 px-3 text-[12px] font-bold uppercase tracking-[0.12em] text-white">{titulo}</h3>
       <div className="space-y-1">{children}</div>
     </section>
   );
@@ -9811,8 +9811,8 @@ function AdminUserActions({ currentUser, isSuperAdmin, lojaInfo, onSair }) {
       <button ref={botaoRef} type="button" onClick={() => setAberto((v) => !v)} aria-haspopup="menu" aria-expanded={aberto} aria-label={`Conta de ${nome}`} data-testid="menu-usuario"
         className="flex min-h-11 max-w-full items-center gap-2 rounded-full border border-[#E1E7EB] bg-white py-1 pl-3 pr-2.5 text-left transition-colors duration-150 hover:bg-[#F7F9FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525]">
         <span className="min-w-0">
-          <span className="block max-w-[10rem] truncate text-[13px] font-semibold leading-4 text-[#012E46] sm:max-w-56">{nome}</span>
-          <span className="hidden max-w-56 truncate text-[11px] leading-4 text-[#667085] sm:block">{lojaInfo?.nome || papel}</span>
+          <span className="block max-w-[10rem] truncate text-[14px] font-semibold leading-4 text-[#012E46] sm:max-w-56">{nome}</span>
+          <span className="hidden max-w-56 truncate text-[12px] leading-4 text-[#667085] sm:block">{lojaInfo?.nome || papel}</span>
         </span>
         <ChevronDown className={cxSidebar("h-4 w-4 shrink-0 text-[#667085] transition-transform duration-200", aberto && "rotate-180")} aria-hidden="true" />
       </button>
@@ -9831,7 +9831,7 @@ function AdminUserActions({ currentUser, isSuperAdmin, lojaInfo, onSair }) {
               <LogOut className="h-4 w-4" aria-hidden="true" /> Sair do sistema
             </button>
           </div>
-          <p className="border-t border-[#EEF2F4] px-3 py-2 text-[11px] text-[#667085]" data-testid="versao-sistema">Versão {versao}</p>
+          <p className="border-t border-[#EEF2F4] px-3 py-2 text-[12px] text-[#667085]" data-testid="versao-sistema">Versão {versao}</p>
         </div>
       )}
     </div>
@@ -10110,8 +10110,8 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
       <button onClick={aoAbrir} aria-label="Abrir busca rápida (Ctrl K)"
         className={`group ${CAMPO_MENU} border-white/[0.08] bg-white/[0.05] hover:bg-white/[0.08]`}>
         <span className={CAMPO_MENU_ICONE}><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg></span>
-        <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-white/80">Buscar telas</span>
-        <span className="hidden shrink-0 rounded-md border border-white/10 px-1.5 py-0.5 text-[10px] font-medium text-white/55 lg:inline">Ctrl K</span>
+        <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-white/80">Buscar telas</span>
+        <span className="hidden shrink-0 rounded-md border border-white/10 px-1.5 py-0.5 text-[12px] font-medium text-white/55 lg:inline">Ctrl K</span>
       </button>
     </div>
   );
@@ -10136,7 +10136,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
             <SidebarHeader subtitulo={isSuperAdmin ? "Administrador geral" : (lojaInfo ? lojaInfo.nome : "Painel gerencial")} onRecolher={prefMenu.alternarRecolhido} />
             {isSuperAdmin && (
               <div className="border-b border-white/10 px-3 py-2">
-                <label className="mb-1 block text-[9.5px] font-bold uppercase tracking-widest text-white/55">Empresa em foco</label>
+                <label className="mb-1 block text-[12px] font-bold uppercase tracking-widest text-white/55">Empresa em foco</label>
                 <CompanySelector lojas={lojas} valor={lojaContexto} onChange={setLojaContexto} />
               </div>
             )}
@@ -10154,7 +10154,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
         <SidebarHeader subtitulo={isSuperAdmin ? "Administrador geral" : (lojaInfo ? lojaInfo.nome : "Painel gerencial")} onClose={() => setMenuMobileAberto(false)} />
         {isSuperAdmin && (
           <div className="border-b border-white/10 px-3 py-2">
-            <label className="mb-1 block text-[9.5px] font-bold uppercase tracking-widest text-white/55">Empresa em foco</label>
+            <label className="mb-1 block text-[12px] font-bold uppercase tracking-widest text-white/55">Empresa em foco</label>
             <CompanySelector lojas={lojas} valor={lojaContexto} onChange={setLojaContexto} />
           </div>
         )}

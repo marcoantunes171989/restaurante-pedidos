@@ -1,21 +1,21 @@
 # Padrão de fontes do painel administrativo
 
-Aprovado em 16/12/2026. Fonte: **Inter** em todas as telas.
+Escala maior, pedida em 16/12/2026 (substitui a primeira, de 13 px, do mesmo dia).
+Fonte: **Inter** em todas as telas.
 
 | Onde | Tamanho | Peso |
 |---|---|---|
-| Título da tela (h1) | 20 px | 600 |
-| Título de seção ou janela (h2) | 16 px | 600 |
-| Título de cartão (h3) | 15 px | 600 |
-| Menu lateral | 13 px | 500 (ativo mais forte) |
-| Texto comum, descrição e tabela | 13 px | 400 |
-| Cabeçalho de tabela | 11 px, maiúsculas | 600 |
+| Título da tela (h1) | 24 px | 600 |
+| Números de destaque | 24 px | 600 |
+| Título de seção ou janela (h2) | 18 px | 600 |
+| Título de cartão (h3) | 16 px | 600 |
+| Menu lateral | 14 px (nome comprido quebra em duas linhas) | 500 (ativo mais forte) |
+| Texto comum, descrição e tabela | 14 px | 400 |
+| Cabeçalho de tabela | 12 px, maiúsculas | 600 |
 | Campos | 14 px (16 px no celular) | 400 |
 | Busca de pedidos | 18 px (16 px no celular) | 400 |
-| Botões | 13 px | 600 |
-| Números de destaque | 20 px | 600 |
-| Legendas | 12 px | 400 |
-| Mínimo | 11 px | |
+| Botões | 14 px (botão compacto 12 px) | 600 |
+| Legendas e mínimo | 12 px | 400 |
 
 ## Onde está
 
@@ -30,6 +30,9 @@ Aprovado em 16/12/2026. Fonte: **Inter** em todas as telas.
 PDV, Central do Caixa, cozinha, tablet, cardápio do cliente e página de
 divulgação. O valor grande (28 px) nas janelas de caixa ficou de fora porque o
 caixa não faz parte do painel administrativo.
+
+A skill `numeros-admin` (em `.claude/skills`) ainda diz 20 px e precisa ser
+atualizada para 24 px.
 
 ## Referência
 
