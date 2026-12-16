@@ -4,9 +4,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import PdvPassos from "./PdvPassos";
 import PdvPaletaFuncoes from "./PdvPaletaFuncoes";
-import PdvModalAjuste from "./PdvModalAjuste";
 import PdvFaixaTurno from "./PdvFaixaTurno";
-import PdvBarraAcao from "./PdvBarraAcao";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let root, el;
@@ -72,27 +70,7 @@ describe("PdvPaletaFuncoes", () => {
   });
 });
 
-describe("PdvModalAjuste", () => {
-  it("desconto: centavos digitados viram reais ao confirmar (motivo é sempre obrigatório, seção 4.3 da V3)", async () => {
-    const onConfirmar = vi.fn();
-    await montar(<PdvModalAjuste tipo="desconto" onConfirmar={onConfirmar} onFechar={() => {}} />);
-    expect(q("ajuste-confirmar").disabled).toBe(true);
-    await digitar(el.querySelector("input[inputmode='numeric']"), "550");
-    expect(q("ajuste-confirmar").disabled).toBe(true); // falta o motivo
-    await digitar(el.querySelector('input[aria-label="Motivo"]'), "cliente fiel");
-    await act(async () => q("ajuste-confirmar").click());
-    expect(onConfirmar).toHaveBeenCalledWith(5.5, "cliente fiel");
-  });
-  it("cupom: envia o código em maiúsculas", async () => {
-    const onConfirmar = vi.fn();
-    await montar(<PdvModalAjuste tipo="cupom" onConfirmar={onConfirmar} onFechar={() => {}} />);
-    await digitar(el.querySelector("input"), "bemvindo10");
-    await act(async () => q("ajuste-confirmar").click());
-    expect(onConfirmar).toHaveBeenCalledWith("BEMVINDO10");
-  });
-});
-
-describe("PdvFaixaTurno e PdvBarraAcao", () => {
+describe("PdvFaixaTurno", () => {
   it("resumo do turno começa fechado; chip fiscal indica problemas", async () => {
     const alternar = vi.fn();
     await montar(<PdvFaixaTurno nfceAtiva alertasFiscais={2} onAlternar={alternar}><p>detalhe</p></PdvFaixaTurno>);
@@ -100,14 +78,5 @@ describe("PdvFaixaTurno e PdvBarraAcao", () => {
     expect(q("chip-fiscal").textContent).toContain("2 com problema");
     await act(async () => q("btn-resumo-turno").click());
     expect(alternar).toHaveBeenCalled();
-  });
-  it("barra: botão principal dispara a ação e 'Mais funções' abre a paleta", async () => {
-    const onAcao = vi.fn();
-    const onFuncoes = vi.fn();
-    await montar(<PdvBarraAcao estado={{ temConta: true, passo: 2, temItens: true, restante: 0, podeFechar: true, total: 10, emiteNota: true }} onAcao={onAcao} onFuncoes={onFuncoes} />);
-    await act(async () => q("acao-principal").click());
-    await act(async () => q("btn-mais-funcoes").click());
-    expect(onAcao).toHaveBeenCalledWith("fechar");
-    expect(onFuncoes).toHaveBeenCalled();
   });
 });

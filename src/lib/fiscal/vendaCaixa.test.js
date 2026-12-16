@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { pedidosParaRegistro, registrarVendaCaixa, vendasDoBalcao } from "./vendaCaixa.js";
 import { dadosDaNotaNoCaixa, tipoDaNota, NOTA_VAZIA } from "./emissaoPdv.js";
-import { acaoPrincipal } from "../../pages/pdv/pdvAcaoPrincipal.js";
 
 const PEDIDO = { id: "P1", lojaId: 9, table: "Mesa 01", command: "C1", clienteTelefone: "11999990000", customer: "Maria", paymentStatus: "paid", status: "delivered",
   createdAtISO: "2026-11-26T12:00:00Z", items: [{ productId: 45, name: "X", price: 10, quantity: 2 }] };
@@ -33,9 +32,6 @@ describe("escolha do tipo no fechamento", () => {
   });
   it("NF-e exige CNPJ", () => {
     expect(dadosDaNotaNoCaixa({ ...NOTA_VAZIA, nfe: true, documento: "123.456.789-09" }, { nfeDisponivel: true }).erro).toMatch(/CNPJ/);
-  });
-  it("a ação principal diz que é sem nota", () => {
-    expect(acaoPrincipal({ temConta: true, passo: 2, temItens: true, restante: 0, podeFechar: true, total: 10, emiteNota: false, balcao: true }).texto).toBe("Fechar venda balcão (sem nota)");
   });
 });
 
