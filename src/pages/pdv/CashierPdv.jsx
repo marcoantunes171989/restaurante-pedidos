@@ -64,28 +64,24 @@ import {
   chaveConta,
   ehMesaBalcao,
   categoriaDaConta,
-  clienteEhVip,
   combinaBusca,
   contaCombinaNumero,
-  numeroDaBuscaDigitada,
   ehPedidoExterno,
   formaPermiteTroco,
   formatCurrency,
   itemDeProduto,
   itemPorPeso,
   produtoPorPeso,
-  nomeClienteDe,
-  normalizarBusca,
   numeroMesaDe,
-  orderTotal,
-  mesaTemChamadoGarcom,
   resumoCozinha,
   rotuloMesa,
-  situacaoMesaVisual,
-  statusPedidosConta,
-  textoBuscaConta,
   rotuloPedidosDaConta,
 } from "./pdvHelpers";
+import {
+  escolherConta, filtrarMesas, formaEmUso, formaPadraoDe, formasAtivasDe, mesasQuePodemJuntar, montarContaDeVarios,
+  montarContasAbertas, montarMesas, pedidosDaContaEscolhida, pedidosPagosNoDia, pendenciasDoFechamento, resumoDoDia,
+  somaDosPagamentos, valoresDaConta,
+} from "./pdvContas";
 import { useChamadosMesaPdv } from "./useChamadosMesaPdv";
 import { detalhesCupomUi } from "./pdvCupomValidacao";
 import { composicaoDaConta } from "../../lib/fiscal/vendaFiscal";
@@ -105,8 +101,7 @@ import { imprimirNotaFiscal as imprimirDanfe, abrirJanelaDeImpressao, fecharJane
 import { imprimirViaAcbr, abrirGavetaViaAcbr } from "../../lib/fiscal/acbrEscPos";
 import AvisoNotaFiscal from "../../components/fiscal/AvisoNotaFiscal";
 import PdvEmissaoFiscalModal from "./PdvEmissaoFiscalModal";
-import { cobraTaxaServico } from "../../lib/taxaServico";
-import { emCentavos, limiteEmReais, resumoDosPedidos, taxaEntregaDoPedido, taxaEntregaDosPedidos, totalDoPedido, valorDaTaxa } from "../../lib/parametrosCaixa";
+import { emCentavos, limiteEmReais, taxaEntregaDoPedido, totalDoPedido } from "../../lib/parametrosCaixa";
 import { pontosDaVenda, pontosDoCliente, reaisDosPontos } from "../../lib/fidelidade";
 import { useParametrosCaixa } from "../../hooks/useParametrosCaixa";
 import PdvDespachar from "./PdvDespachar.jsx";
@@ -367,194 +362,55 @@ export default function CashierPdv({
     [deliveryIdsSel, orders],
   );
 
-  const formasAtivas = useMemo(
-    () => formasPagamento.filter((f) => f.active !== false && (f.nome || "").trim()),
-    [formasPagamento],
-  );
+  const formasAtivas = useMemo(() => formasAtivasDe(formasPagamento), [formasPagamento]);
   // A finalizadora "iFood" é só da integração: não é opção de recebimento (mas entra no fechamento).
   const formasDoCaixa = useMemo(() => semFormaIfood(formasAtivas), [formasAtivas]);
-  const formaPadrao = useMemo(
-    () => formasDoCaixa.find((f) => /dinheiro|espécie|especie/i.test(f.nome || "")) || formasDoCaixa[0] || null,
-    [formasDoCaixa],
+  const formaPadrao = useMemo(() => formaPadraoDe(formasDoCaixa), [formasDoCaixa]);
+  const formaAtual = formaEmUso(formaSelecionada, formasDoCaixa, formaPadrao);
+
+  // Contas em aberto e a conta da vez (regras em pdvContas.js).
+  const contasAbertas = useMemo(
+    () => montarContasAbertas({ orders, taxaPct, clientes, configCrm: lojaInfo?.configCrm, mesas }),
+    [orders, taxaPct, clientes, lojaInfo?.configCrm, mesas],
   );
-  const formaAtual = formaSelecionada
-    && (formaSelecionada.pontos || formasDoCaixa.some((f) => f.id === formaSelecionada.id || f.nome === formaSelecionada.nome))
-    ? formaSelecionada
-    : formaPadrao;
 
-  // ───────────────────────────────────────────────────────────────────────
-  // SEÇÃO 3.3 — Central de atendimento: dados derivados por aba (Mesas,
-  // Delivery, Comandas, Em aberto, Clientes), a partir dos pedidos reais.
-  // ───────────────────────────────────────────────────────────────────────
-  const contasAbertas = useMemo(() => {
-    const configCrm = lojaInfo?.configCrm || {};
-    // Capacidade cadastrada por nº de mesa (coluna central do mockup, 04/12/2026:
-    // "N pessoas" no subtítulo) — mesmo cadastro já usado pela grade de mesas
-    // (mesasPainel), não um número inventado.
-    const capacidadePorNumero = {};
-    mesas.filter((m) => m.active !== false).forEach((m) => {
-      const n = Number(m.numero);
-      if (Number.isFinite(n) && n > 0 && capacidadePorNumero[n] == null && m.capacidade) {
-        capacidadePorNumero[n] = m.capacidade;
-      }
-    });
-    const mapa = {};
-    orders.forEach((o) => {
-      if (o.status === "cancelled" || o.paymentStatus === "paid") return;
-      const key = chaveConta(o) || "-";
-      if (!mapa[key]) {
-        const tel = o.clienteTelefone || "";
-        mapa[key] = {
-          key,
-          mesa: o.table,
-          comandas: new Set(),
-          pedidosIds: [],
-          pedidos: [],
-          subtotal: 0,
-          aberturaISO: o.createdAtISO || null,
-          cliente: nomeClienteDe(o, clientes),
-          telefone: tel,
-          vip: clienteEhVip({ telefone: tel, orders, configCrm }),
-          pendentePreparo: false,
-          solicitada: false,
-          externo: ehPedidoExterno(o),
-          // Garçom (coluna central do mockup, 04/12/2026): campo real do pedido
-          // (r.garcom em src/lib/supabase.js) — não um dado inventado.
-          garcom: o.garcom || "",
-          // Pessoas (idem, subtítulo "· N pessoas"): capacidade cadastrada da mesa,
-          // quando a conta é de mesa — null para balcão/comanda/delivery.
-          pessoas: capacidadePorNumero[numeroMesaDe(o.table)] || null,
-        };
-      }
-      const m = mapa[key];
-      m.comandas.add(o.command);
-      m.pedidosIds.push(o.id);
-      m.pedidos.push(o);
-      m.subtotal += orderTotal(o);
-      if (o.createdAtISO && (!m.aberturaISO || o.createdAtISO < m.aberturaISO)) m.aberturaISO = o.createdAtISO;
-      if (!m.cliente) m.cliente = nomeClienteDe(o, clientes);
-      if (!m.garcom && o.garcom) m.garcom = o.garcom;
-      if (!m.telefone && o.clienteTelefone) {
-        m.telefone = o.clienteTelefone;
-        m.vip = clienteEhVip({ telefone: o.clienteTelefone, orders, configCrm });
-      }
-      if (o.status === "received" || o.status === "preparing") m.pendentePreparo = true;
-      if (o.paymentStatus === "requested") m.solicitada = true;
-    });
-    return Object.values(mapa)
-      .map((m) => {
-        const conta = {
-          ...m,
-          comandas: [...m.comandas],
-          total: resumoDosPedidos(m.pedidos, taxaPct).total,
-          situacao: m.solicitada ? "solicitado" : m.pendentePreparo ? "entrega" : "pagamento",
-          statusPedido: statusPedidosConta(m.pedidos),
-        };
-        return { ...conta, indiceBusca: textoBuscaConta(conta, m.pedidos) };
-      })
-      .filter((c) => c.total > 0.001)
-      .sort((a, b) => new Date(a.aberturaISO || 0) - new Date(b.aberturaISO || 0));
-  }, [orders, taxaPct, clientes, lojaInfo?.configCrm, mesas]);
-
-  const selecionadaEfetiva = useMemo(() => {
-    if (selecionadaKey && contasAbertas.some((c) => c.key === selecionadaKey)) return selecionadaKey;
-    // Mesa livre em foco: respeita a escolha do operador, sem puxar outra conta.
-    if (mesaLivreSel) return null;
-    // Em "Pagar vários" o operador escolhe explicitamente — sem auto-seleção.
-    if (deliveryMultiAtivo) return null;
-    const solicitadas = contasAbertas.filter((c) => c.solicitada);
-    const urgente = [...solicitadas].sort((a, b) => new Date(a.aberturaISO || 0) - new Date(b.aberturaISO || 0))[0];
-    return (urgente || contasAbertas[0])?.key || null;
-  }, [selecionadaKey, contasAbertas, mesaLivreSel, deliveryMultiAtivo]);
+  const selecionadaEfetiva = useMemo(
+    () => escolherConta({ escolhida: selecionadaKey, contas: contasAbertas, mesaLivreEmFoco: !!mesaLivreSel, pagandoVarios: deliveryMultiAtivo }),
+    [selecionadaKey, contasAbertas, mesaLivreSel, deliveryMultiAtivo],
+  );
 
   const contaSelSimples = contasAbertas.find((c) => c.key === selecionadaEfetiva) || null;
 
-  const contaMultiDelivery = useMemo(() => {
-    if (!deliveryMultiAtivo || deliveryIdsEfetivos.length === 0) return null;
-    const pedidos = orders.filter((o) =>
-      deliveryIdsEfetivos.includes(o.id)
-      && ehPedidoExterno(o)
-      && o.paymentStatus !== "paid"
-      && o.status !== "cancelled",
-    );
-    if (pedidos.length === 0) return null;
-    const configCrm = lojaInfo?.configCrm || {};
-    const comandas = [...new Set(pedidos.map((o) => o.command).filter(Boolean))];
-    const key = `multi:${[...comandas].sort().join("+")}`;
-    let subtotal = 0;
-    let aberturaISO = null;
-    let telefone = "";
-    let cliente = "";
-    let pendentePreparo = false;
-    let solicitada = false;
-    const pedidosIds = [];
-    pedidos.forEach((o) => {
-      subtotal += orderTotal(o);
-      pedidosIds.push(o.id);
-      if (o.createdAtISO && (!aberturaISO || o.createdAtISO < aberturaISO)) aberturaISO = o.createdAtISO;
-      if (!telefone && o.clienteTelefone) telefone = o.clienteTelefone;
-      if (!cliente) cliente = nomeClienteDe(o, clientes) || o.customer || "";
-      if (o.status === "received" || o.status === "preparing") pendentePreparo = true;
-      if (o.paymentStatus === "requested") solicitada = true;
-    });
-    const n = pedidos.length;
-    return {
-      key,
-      mesa: n > 1 ? `Delivery · ${n} pedidos` : (pedidos[0]?.table || "Externo"),
-      comandas,
-      pedidosIds,
-      pedidos,
-      subtotal,
-      total: resumoDosPedidos(pedidos, taxaPct).total,
-      aberturaISO,
-      cliente,
-      telefone,
-      vip: clienteEhVip({ telefone, orders, configCrm }),
-      pendentePreparo,
-      solicitada,
-      externo: true,
-      multiPagamento: true,
-      situacao: solicitada ? "solicitado" : pendentePreparo ? "entrega" : "pagamento",
-      statusPedido: statusPedidosConta(pedidos),
-    };
-  }, [deliveryMultiAtivo, deliveryIdsEfetivos, orders, taxaPct, clientes, lojaInfo?.configCrm]);
+  const contaMultiDelivery = useMemo(
+    () => (deliveryMultiAtivo
+      ? montarContaDeVarios({ ids: deliveryIdsEfetivos, orders, taxaPct, clientes, configCrm: lojaInfo?.configCrm })
+      : null),
+    [deliveryMultiAtivo, deliveryIdsEfetivos, orders, taxaPct, clientes, lojaInfo?.configCrm],
+  );
 
   const contaSel = contaMultiDelivery || (deliveryMultiAtivo ? null : contaSelSimples);
-  const pedidosSel = useMemo(() => {
-    if (!contaSel) return [];
-    if (contaSel.multiPagamento) {
-      return orders.filter((o) =>
-        contaSel.pedidosIds.includes(o.id) && o.paymentStatus !== "paid" && o.status !== "cancelled",
-      );
-    }
-    return orders.filter((o) =>
-      contaSel.comandas.includes(o.command) && o.paymentStatus !== "paid" && o.status !== "cancelled",
-    );
-  }, [orders, contaSel]);
+  const pedidosSel = useMemo(() => pedidosDaContaEscolhida(contaSel, orders), [orders, contaSel]);
   // Despacho da entrega (não em "Pagar vários"): é por PEDIDO. Mesmo cliente com 2 pedidos
   // de entrega cai na mesma conta (comanda EXT-…) — cada pedido pronto sai com o seu
   // entregador e o seu código; com mais de um, o botão abre a escolha do pedido.
   const despachoConta = despachoDaConta({ multiPagamento: !!contaSel?.multiPagamento, pedidos: pedidosSel, numero: numeroPedido });
-  const subtotalSel = contaSel?.subtotal || 0;
   const ajusteSel = (contaSel && ajustePorConta[contaSel.key]) || {};
-  // Retirada/entrega externa não tem taxa de serviço (o cliente viu o valor sem ela).
-  const taxaRemovida = !!ajusteSel.taxaRemovida || !cobraTaxaServico(contaSel?.mesa);
-  const acrescimoSel = Math.max(0, Number(ajusteSel.acrescimo) || 0);
-  const descontoManualSel = Math.max(0, Number(ajusteSel.desconto) || 0);
-  const taxaValorSel = taxaRemovida ? 0 : valorDaTaxa(subtotalSel, taxaPct);
-  // Total da conta com taxa (se mantida), acréscimo e desconto manual. Em centavos, como no servidor.
-  const totalSel = Math.max(0, emCentavos(subtotalSel) + emCentavos(taxaValorSel) + emCentavos(acrescimoSel) - emCentavos(descontoManualSel)) / 100;
+  // Cupom validado para esta conta — o desconto reduz o que será cobrado.
+  const cupomSel = (contaSel && cupomPorConta[contaSel.key]) || null;
+  const valoresSel = valoresDaConta({ conta: contaSel, ajuste: ajusteSel, cupom: cupomSel, pedidos: pedidosSel, taxaPct });
+  // Number()/Boolean() dizem ao analisador do React que são valores simples (sem isso ele acha que podem mudar depois).
+  const taxaRemovida = Boolean(valoresSel.taxaRemovida);
+  const subtotalSel = Number(valoresSel.subtotal);
+  const acrescimoSel = Number(valoresSel.acrescimo);
+  const descontoManualSel = Number(valoresSel.descontoManual);
+  const taxaValorSel = Number(valoresSel.taxaValor);
+  const totalSel = Number(valoresSel.total);
+  const descontoCupom = Number(valoresSel.descontoCupom);
+  const taxaEntregaSel = Number(valoresSel.taxaEntrega);
+  const totalCobrar = Number(valoresSel.totalCobrar);
   const limiteDescontoSel = limiteEmReais(parametrosCaixa.desconto, subtotalSel);
   const limiteAcrescimoSel = limiteEmReais(parametrosCaixa.acrescimo, subtotalSel);
   const motivoAjusteSel = String(ajusteSel.motivo || "");
-
-  // Cupom validado para esta conta — o desconto reduz o que será cobrado.
-  const cupomSel = (contaSel && cupomPorConta[contaSel.key]) || null;
-  const descontoCupom = Math.min(Number(cupomSel?.desconto) || 0, totalSel);
-  // Taxa de entrega guardada nos pedidos (migration 291): entra depois do cupom, como no servidor
-  // (o cupom não abate a entrega e os limites de desconto/acréscimo continuam sobre os itens).
-  const taxaEntregaSel = taxaEntregaDosPedidos(pedidosSel);
-  const totalCobrar = Math.max(0, emCentavos(totalSel) - emCentavos(descontoCupom) + emCentavos(taxaEntregaSel)) / 100;
 
   // O cupom foi calculado sobre um total: se a conta mudar (item, taxa, desconto), recalcula no banco
   // para a tela não mostrar um valor diferente do que o servidor vai cobrar.
@@ -724,10 +580,9 @@ export default function CashierPdv({
     ...parcelasLocaisSel,
   ];
   const demonstrativoSel = demonstrativoDaConta(pedidosSel, pagamentosSel);
-  const recebidoEfetivo = pagamentosSel.reduce((s, p) => s + (Number(p.valor) || 0), 0);
-  const pontosJaUsados = pagamentosSel.filter((p) => p.pontos).reduce((s, p) => s + (Number(p.valor) || 0), 0);
-  const restanteSel = Math.max(0, totalCobrar - recebidoEfetivo);
-  const trocoSel = Math.max(0, recebidoEfetivo - totalCobrar);
+  const {
+    recebido: recebidoEfetivo, pontosUsados: pontosJaUsados, restante: restanteSel, troco: trocoSel,
+  } = somaDosPagamentos(pagamentosSel, totalCobrar);
   const trocoLiberado = formaPermiteTroco(formaAtual);
   const pontosDisponiveisReais = Math.max(0, emCentavos(pontosEmReais) - emCentavos(pontosJaUsados)) / 100;
 
@@ -835,77 +690,14 @@ export default function CashierPdv({
   // recebido oferece `channel()`; poll curto como rede de segurança.
   const chamadosAbertos = useChamadosMesaPdv({ supabase, lojaId: lojaInfo?.id ?? null, ativo: true });
 
-  const mesasPainel = useMemo(() => {
-    const cadastro = mesas.filter((m) => m.active !== false);
-    const porNumero = {};
-    cadastro.forEach((m) => {
-      const n = Number(m.numero);
-      if (Number.isFinite(n) && n > 0 && !porNumero[n]) porNumero[n] = m;
-    });
-
-    let numeros = Object.keys(porNumero).map(Number).sort((a, b) => a - b);
-    if (!numeros.length) {
-      const derivadas = new Set();
-      orders.forEach((o) => {
-        if (ehPedidoExterno(o) || o.status === "cancelled") return;
-        const n = numeroMesaDe(o.table);
-        if (n) derivadas.add(n);
-      });
-      numeros = [...derivadas].sort((a, b) => a - b);
-    }
-
-    // Conta finalizada NÃO ocupa a mesa — libera para novo consumo (Disponível).
-    return numeros.map((numero) => {
-      const label = rotuloMesa(numero);
-      const cad = porNumero[numero] || null;
-      const aberta = contasAbertas.find((c) => !c.externo && (c.mesa === label || numeroMesaDe(c.mesa) === numero));
-      const pagamentosLancados = aberta ? (pagamentosPorConta[aberta.key] || []) : [];
-      const pagamentoParcial = pagamentosLancados.length > 0
-        && pagamentosLancados.reduce((s, p) => s + (Number(p.valor) || 0), 0) < (aberta?.total || 0) - 0.001;
-      const status = situacaoMesaVisual(aberta || null, {
-        chamandoGarcom: mesaTemChamadoGarcom(chamadosAbertos, label),
-        pagamentoParcial,
-      });
-      return {
-        key: label,
-        label,
-        numero,
-        status,
-        conta: aberta || null,
-        nome: cad?.nome || "",
-        capacidade: cad?.capacidade || null,
-        localizacao: cad?.localizacao || "",
-        indiceBusca: aberta?.indiceBusca
-          || normalizarBusca([label, numero, cad?.nome, cad?.localizacao, "disponivel livre"].filter(Boolean).join(" ")),
-      };
-    });
-  }, [mesas, orders, contasAbertas, chamadosAbertos, pagamentosPorConta]);
-
-  const mesasFiltradas = useMemo(
-    () => {
-      if (!busca.trim()) return mesasPainel;
-      const b = numeroDaBuscaDigitada(busca);
-      // Número ("2", "mesa 5"): a mesa de mesmo número ou a conta que tem esse pedido/comanda.
-      if (b) return mesasPainel.filter((m) => (b.tipo !== "comanda" && m.numero === b.n) || (m.conta && contaCombinaNumero(m.conta, m.conta.pedidos, busca)));
-      return mesasPainel.filter((m) => combinaBusca(m.indiceBusca, busca));
-    },
-    [mesasPainel, busca],
+  const mesasPainel = useMemo(
+    () => montarMesas({ mesas, orders, contas: contasAbertas, chamados: chamadosAbertos, pagamentosPorConta }),
+    [mesas, orders, contasAbertas, chamadosAbertos, pagamentosPorConta],
   );
+  const mesasFiltradas = useMemo(() => filtrarMesas(mesasPainel, busca), [mesasPainel, busca]);
 
-
-  const pagosHoje = useMemo(() => {
-    const hoje = new Date();
-    return orders.filter((o) => {
-      if (o.paymentStatus !== "paid" || o.status === "cancelled") return false;
-      const ref = o.updatedAtISO || o.createdAtISO;
-      if (!ref) return true;
-      return new Date(ref).toDateString() === hoje.toDateString();
-    });
-  }, [orders]);
-
-  // Como no fechamento: retirada e entrega externas não somam taxa de serviço.
-  const faturamentoDia = pagosHoje.reduce((s, o) => s + resumoDosPedidos([o], taxaPct).total, 0);
-  const ticketMedio = pagosHoje.length ? faturamentoDia / pagosHoje.length : 0;
+  const pagosHoje = useMemo(() => pedidosPagosNoDia(orders), [orders]);
+  const { faturamento: faturamentoDia, ticketMedio } = resumoDoDia(pagosHoje, taxaPct);
   const statusCozinha = useMemo(() => resumoCozinha(orders), [orders]);
   const mesasDisponiveis = mesasPainel.filter((m) => m.status === "livre").length;
   const mesasOcupadas = new Set(contasAbertas.filter((c) => !c.externo).map((c) => c.mesa)).size;
@@ -916,15 +708,7 @@ export default function CashierPdv({
   // categoriaDaConta (mesma classificação da tela Localizar/Mesa) — achado testando em
   // homologação: um `c.mesa` truthy sozinho não basta (comandas também têm texto em `mesa`),
   // contar assim marcava comanda aberta como "mesa aberta".
-  const pendenciasFechamento = useMemo(() => {
-    const categorias = contasAbertas.map(categoriaDaConta);
-    return {
-      mesasAbertas: categorias.filter((c) => c === "mesa").length,
-      comandasAbertas: categorias.filter((c) => c === "comanda").length,
-      balcaoAberto: categorias.filter((c) => c === "balcao").length,
-      externoAberto: categorias.filter((c) => c === "delivery").length,
-    };
-  }, [contasAbertas]);
+  const pendenciasFechamento = useMemo(() => pendenciasDoFechamento(contasAbertas), [contasAbertas]);
   const pagamentoPendente = contasAbertas.filter((c) => c.solicitada || c.situacao === "pagamento").length;
   const pagamentoFinalizado = new Set(pagosHoje.filter((o) => !ehPedidoExterno(o)).map((o) => o.table)).size;
 
@@ -936,15 +720,7 @@ export default function CashierPdv({
   // Juntar mesas (plano em docs/dev/juntar-mesas.md): outras contas de MESA abertas. A mesa com
   // pagamento parcial já lançado aparece apagada (o pago ficaria preso na conta antiga).
   const mesasParaJuntar = useMemo(
-    () => contasAbertas
-      .filter((c) => categoriaDaConta(c) === "mesa" && c.key !== contaSel?.key)
-      .map((c) => ({
-        key: c.key,
-        mesa: c.mesa,
-        total: c.total,
-        comandas: c.comandas || [],
-        bloqueio: (pagamentosPorConta[c.key] || []).length > 0 ? "já tem pagamento; termine de receber ou estorne antes" : null,
-      })),
+    () => mesasQuePodemJuntar(contasAbertas, contaSel?.key, pagamentosPorConta),
     [contasAbertas, contaSel?.key, pagamentosPorConta],
   );
 

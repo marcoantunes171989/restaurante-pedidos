@@ -838,8 +838,8 @@ describe("R0H-C5C6 Ponto 2 — marcar pago documenta a exceção da state machin
     expect(linhaAlvo.match(/\.status\b[^&|)]*/g)).toEqual(['.status !== "cancelled"']);
   });
 
-  it("CashierPdv.jsx:contasAbertas inclui pedidos 'received'/'preparing' como elegíveis para pagamento (pendentePreparo) — evidência da exceção", () => {
-    const cashierPdvJs = readFileSync("src/pages/pdv/CashierPdv.jsx", "utf8");
-    expect(cashierPdvJs).toMatch(/if \(o\.status === "received" \|\| o\.status === "preparing"\) m\.pendentePreparo = true;/);
+  it("pdvContas.js (contas do CashierPdv) inclui pedidos 'received'/'preparing' como elegíveis para pagamento (pendentePreparo) — evidência da exceção", () => {
+    const cashierPdvJs = readFileSync("src/pages/pdv/pdvContas.js", "utf8");
+    expect(cashierPdvJs).toMatch(/if \(o\.status === "received" \|\| o\.status === "preparing"\) conta\.pendentePreparo = true;/);
   });
 });
