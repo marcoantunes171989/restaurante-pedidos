@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { semFormaIfood } from "../lib/ifood";
 import { formatCurrency } from "../App";
 import OperationalBottomNav from "../components/OperationalBottomNav";
 import OrdersHeader from "../components/orders/OrdersHeader";
@@ -128,7 +129,7 @@ export default function CentralDoCaixa({
 
   const opcoes = useMemo(() => {
     const vistos = new Set(); const out = [];
-    formasPagamento.filter((f) => f.active !== false).forEach((f) => {
+    semFormaIfood(formasPagamento).filter((f) => f.active !== false).forEach((f) => {
       const nome = (f.nome || "").trim(); const k = nome.toLowerCase();
       if (nome && !vistos.has(k)) { vistos.add(k); out.push(nome); }
     });

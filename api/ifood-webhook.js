@@ -14,7 +14,7 @@ import { timingSafeEqual } from "node:crypto";
 import { configBanco, criarBanco } from "../server/ifood/banco.js";
 import { credenciaisIfood, criarClienteIfood, ErroIfood } from "../server/ifood/cliente.js";
 import { assinaturaValida } from "../server/ifood/mapa.js";
-import { aceitarPedido, concluirEntrega, simularPedido, sincronizar, tratarEventos, ErroDeUso } from "../server/ifood/servico.js";
+import { aceitarPedido, concluirEntrega, simularPedido, sincronizar, tratarEventos, validarConexao, ErroDeUso } from "../server/ifood/servico.js";
 
 const LIMITE_CORPO = 1024 * 1024;
 const INTERVALO_TELA_MS = 25000;
@@ -105,6 +105,12 @@ async function acaoDaTela(corpo, { banco, ifood, env, contexto }) {
       exigirCredenciais();
       await ifood.token(true);
       return { conectado: true };
+    case "validar": {
+      exigirConfiguracao();
+      const merchantId = String(corpo.merchantId || "").trim();
+      if (!/^[A-Za-z0-9-]{8,64}$/.test(merchantId)) throw new ErroDeUso("Informe o ID da loja no iFood (merchantId).");
+      return { itens: await validarConexao(deps, lojaId, merchantId) };
+    }
     case "simular":
       exigirConfiguracao();
       if (!permiteTeste) throw new ErroDeUso("Pedido de teste não está liberado neste ambiente.", 403);

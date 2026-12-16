@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { semFormaIfood } from "../../lib/ifood";
 import { X } from "lucide-react";
 import { IconCheck, IconImpressora } from "../../components/PrimeIcons";
 import PdvTopoCaixa from "./PdvTopoCaixa";
@@ -369,12 +370,14 @@ export default function CashierPdv({
     () => formasPagamento.filter((f) => f.active !== false && (f.nome || "").trim()),
     [formasPagamento],
   );
+  // A finalizadora "iFood" é só da integração: não é opção de recebimento (mas entra no fechamento).
+  const formasDoCaixa = useMemo(() => semFormaIfood(formasAtivas), [formasAtivas]);
   const formaPadrao = useMemo(
-    () => formasAtivas.find((f) => /dinheiro|espécie|especie/i.test(f.nome || "")) || formasAtivas[0] || null,
-    [formasAtivas],
+    () => formasDoCaixa.find((f) => /dinheiro|espécie|especie/i.test(f.nome || "")) || formasDoCaixa[0] || null,
+    [formasDoCaixa],
   );
   const formaAtual = formaSelecionada
-    && (formaSelecionada.pontos || formasAtivas.some((f) => f.id === formaSelecionada.id || f.nome === formaSelecionada.nome))
+    && (formaSelecionada.pontos || formasDoCaixa.some((f) => f.id === formaSelecionada.id || f.nome === formaSelecionada.nome))
     ? formaSelecionada
     : formaPadrao;
 
@@ -786,15 +789,15 @@ export default function CashierPdv({
 
   // Forma virtual "Pontos" — aparece só com cliente identificado e saldo.
   const formasComPontos = useMemo(() => {
-    if (!fidAtiva || !telefoneConta || pontosDisponiveisReais <= 0) return formasAtivas;
-    return [...formasAtivas, {
+    if (!fidAtiva || !telefoneConta || pontosDisponiveisReais <= 0) return formasDoCaixa;
+    return [...formasDoCaixa, {
       id: "__pontos",
       nome: "Pontos",
       tipo: "pontos",
       pontos: true,
       maxValor: pontosDisponiveisReais,
     }];
-  }, [formasAtivas, fidAtiva, telefoneConta, pontosDisponiveisReais]);
+  }, [formasDoCaixa, fidAtiva, telefoneConta, pontosDisponiveisReais]);
 
   // Base de consulta da identificação: cliente da loja + saldo de pontos.
   const clientesComPontos = useMemo(
@@ -3519,7 +3522,7 @@ export default function CashierPdv({
               total: (Number(it.price) || 0) * (Number(it.quantity) || 0) * (1 + (taxaRemovida ? 0 : taxaPct) / 100),
             };
           })}
-          formasPagamento={formasAtivas}
+          formasPagamento={formasDoCaixa}
           pagamentos={pagamentosSel}
           onLancarPagamento={({ forma, formaId, valor, parte, escolhidos = [], rotulo }) => {
             const abertas = abertoPorLinha(itensParaSeparar, demonstrativoSel.abertos);
@@ -3740,7 +3743,7 @@ export default function CashierPdv({
           totalSemEntrega={Math.max(0, totalCobrar - taxaEntregaSel)}
           total={totalCobrar}
           restante={Math.round(restanteSel * 100) / 100}
-          formasPagamento={formasAtivas}
+          formasPagamento={formasDoCaixa}
           onConfirmar={confirmarPagamentoParcial}
           onFechar={() => setModal(null)}
         />

@@ -208,5 +208,5 @@ export default function useIfoodPedidos({
     </>
   );
 
-  return { dados, colunas, formas, carregar, ocupado, msg, setMsg, avisoNota, modais, propsDoCartao };
+  return { dados, colunas, formas, marketplaces: entrega.marketplaces, carregar, ocupado, msg, setMsg, avisoNota, modais, propsDoCartao };
 }

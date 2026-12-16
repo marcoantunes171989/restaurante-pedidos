@@ -1,63 +1,13 @@
 import { useState } from "react";
 import { RefreshCw, Settings, ShoppingBag } from "lucide-react";
-import { PageHeader, PrimeModal } from "../../components/Prime.jsx";
+import { PageHeader } from "../../components/Prime.jsx";
 import CartaoIfood from "../../components/ifood/CartaoIfood.jsx";
 import useIfoodPedidos from "../../components/ifood/useIfoodPedidos.jsx";
-import { botao, botaoLeve, campo } from "../../components/ifood/estilosIfood";
-import { chamarIfood, hora } from "../../lib/ifood";
-
-function ModalConfig({ config, formas, credenciais, permiteTeste, ocupado, erro, onFechar, onSalvar, onTestar, onSimular }) {
-  const [c, setC] = useState(() => {
-    const porTipo = (re) => formas.find((f) => re.test(`${f.tipo} ${f.nome}`))?.id ?? "";
-    return {
-      ...config,
-      formaOnlineId: config.formaOnlineId ?? porTipo(/ifood/i),
-      formaDinheiroId: config.formaDinheiroId ?? porTipo(/dinheiro/i),
-      formaCartaoId: config.formaCartaoId ?? porTipo(/cartao|cartão/i),
-    };
-  });
-  const muda = (k, v) => setC((x) => ({ ...x, [k]: v }));
-  const chave = (k, rotulo) => (
-    <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-[13px] text-[var(--pp-text)]">
-      <input type="checkbox" className="h-5 w-5 accent-[#012E46]" checked={!!c[k]} onChange={(e) => muda(k, e.target.checked)} />{rotulo}
-    </label>
-  );
-  const forma = (k, rotulo) => (
-    <label className="block text-[12px] font-semibold text-[var(--pp-text-body)]">{rotulo}
-      <select className={campo} value={c[k] ?? ""} onChange={(e) => muda(k, e.target.value)}>
-        <option value="">Escolha…</option>
-        {formas.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
-      </select>
-    </label>
-  );
-  return (
-    <PrimeModal titulo="Configurar iFood" onFechar={onFechar} footer={<>
-      <button type="button" className={botaoLeve} onClick={onFechar}>Fechar</button>
-      <button type="button" className={botao} disabled={ocupado} onClick={() => onSalvar(c)}>Salvar</button>
-    </>}>
-      <label className="block text-[12px] font-semibold text-[var(--pp-text-body)]">ID da loja no iFood (merchantId)
-        <input className={campo} value={c.merchantId} onChange={(e) => muda("merchantId", e.target.value)} placeholder="Está no Portal do Parceiro do iFood" />
-      </label>
-      <div className="mt-3">
-        {chave("ativo", "Receber pedidos do iFood")}
-        {chave("aceitarAutomatico", "Aceitar pedidos automaticamente")}
-        {chave("nfceAutomatica", "Emitir a NFC-e ao despachar")}
-      </div>
-      <p className="mt-3 text-[12px] text-[var(--pp-text-muted)]">Como cada venda do iFood entra no caixa (cadastre em Formas de Pagamento):</p>
-      <div className="mt-1.5 space-y-2">
-        {forma("formaOnlineId", "Pago no iFood")}
-        {forma("formaDinheiroId", "Dinheiro na entrega")}
-        {forma("formaCartaoId", "Cartão na entrega")}
-      </div>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" className={botaoLeve} disabled={ocupado || !credenciais} onClick={onTestar}>Testar conexão</button>
-        {permiteTeste && <button type="button" className={botaoLeve} disabled={ocupado} onClick={onSimular}>Criar pedido de teste</button>}
-      </div>
-      {!credenciais && <p className="mt-2 text-[12px] font-semibold text-[#8A5200]">As chaves do aplicativo iFood ainda não estão no servidor. O suporte precisa cadastrar IFOOD_CLIENT_ID e IFOOD_CLIENT_SECRET.</p>}
-      {erro && <p role="alert" className="mt-2 text-[12px] font-semibold text-[#C81E4A]">{erro}</p>}
-    </PrimeModal>
-  );
-}
+import ConexaoIfood, { PORTAL_PARCEIRO } from "../../components/ifood/ConexaoIfood.jsx";
+import { botao, botaoLeve } from "../../components/ifood/estilosIfood";
+import { chamarIfood, ehFormaIfood, hora } from "../../lib/ifood";
+import { inserirFormaPagamento } from "../../lib/supabase";
+import { buscarConfigFiscalVenda, salvarConfigFiscalVenda } from "../../lib/fiscal/fiscalApi";
 
 export default function IfoodAdmin({
   supabase, lojaInfo, orders = [], produtos = [], formasPagamento = [], ctxFiscal = {}, impressoras = [], onMarcarPronto,
@@ -66,17 +16,37 @@ export default function IfoodAdmin({
   const [salvando, setSalvando] = useState(false);
   const [configAberta, setConfigAberta] = useState(false);
   const [erroConfig, setErroConfig] = useState("");
-  const { dados, colunas, formas, carregar, ocupado, msg, setMsg, avisoNota, modais, propsDoCartao } = useIfoodPedidos({
+  const { dados, colunas, formas, marketplaces, carregar, ocupado, msg, setMsg, avisoNota, modais, propsDoCartao } = useIfoodPedidos({
     supabase, lojaId, orders, produtos, formasPagamento, ctxFiscal, impressoras, onMarcarPronto,
   });
 
   const salvarConfig = async (config) => {
     setSalvando(true); setErroConfig("");
-    const r = await chamarIfood(supabase, "config_salvar", lojaId, { config });
+    // Finalizadora "iFood": criada na primeira vez, para separar no caixa o que veio pelo iFood.
+    let forma = formas.find(ehFormaIfood);
+    try {
+      forma = forma || await inserirFormaPagamento({ nome: "iFood", tipo: "ifood", permiteTroco: false, active: true, lojaId });
+    } catch {
+      setSalvando(false);
+      setErroConfig('Não foi possível criar a finalizadora "iFood". Peça a um administrador para criá-la em Formas de Pagamento.');
+      return;
+    }
+    const r = await chamarIfood(supabase, "config_salvar", lojaId, { config: { ...config, formaOnlineId: forma.id } });
     setSalvando(false);
     if (!r.ok) { setErroConfig(r.erro); return; }
     setConfigAberta(false);
     carregar(true);
+    // Código da finalizadora na nota: 99 (Outros, descrição "iFood"), até o contador indicar outro.
+    try {
+      const fiscal = await buscarConfigFiscalVenda(supabase, lojaId);
+      const chaveDaForma = `id:${forma.id}`;
+      if (!fiscal.mapaMeios[chaveDaForma] && Object.keys(fiscal.mapaMeios).length) {
+        await salvarConfigFiscalVenda(supabase, lojaId, { mapaMeios: { ...fiscal.mapaMeios, [chaveDaForma]: "99" }, taxaServicoTratamento: fiscal.taxaServicoTratamento });
+        setMsg('Finalizadora "iFood" pronta. Na nota ela sai como 99 (Outros) — confirme o código com o contador em Configurações fiscais.');
+      }
+    } catch {
+      setMsg('Salvo. Informe o código fiscal da finalizadora "iFood" nas Configurações fiscais antes de emitir a nota.');
+    }
   };
 
   const acaoConfig = async (acao, ok) => {
@@ -115,7 +85,7 @@ export default function IfoodAdmin({
       {!dados.carregando && config && !config.merchantId && (
         <div className="rounded-2xl border border-dashed border-[var(--pp-border)] p-5 text-center">
           <p className="text-[14px] font-semibold text-[#012E46]">Ligue sua loja ao iFood</p>
-          <p className="mt-1 text-[13px] text-[var(--pp-text-muted)]">Autorize o Pedido Prime no Portal do Parceiro do iFood, copie o ID da loja e toque em Configurar.</p>
+          <p className="mt-1 text-[13px] text-[var(--pp-text-muted)]">Toque em Configurar e siga os 4 passos. O ID da loja está no <a className="font-semibold underline" href={PORTAL_PARCEIRO} target="_blank" rel="noreferrer">Portal do Parceiro</a>.</p>
         </div>
       )}
 
@@ -135,10 +105,10 @@ export default function IfoodAdmin({
       </div>
 
       {configAberta && config && (
-        <ModalConfig
-          config={config} formas={formas} credenciais={dados.credenciaisNoServidor} permiteTeste={dados.permiteTeste} ocupado={ocupado || salvando} erro={erroConfig}
+        <ConexaoIfood
+          supabase={supabase} lojaId={lojaId} config={config} formas={formas} marketplaces={marketplaces}
+          credenciais={dados.credenciaisNoServidor} permiteTeste={dados.permiteTeste} ocupado={ocupado || salvando} erro={erroConfig}
           onFechar={() => setConfigAberta(false)} onSalvar={salvarConfig}
-          onTestar={() => acaoConfig("testar_conexao", "Conexão com o iFood funcionando.")}
           onSimular={() => acaoConfig("simular", "Pedido de teste criado.")}
         />
       )}

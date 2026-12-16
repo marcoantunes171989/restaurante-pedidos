@@ -17,6 +17,8 @@ const TIPOS_PAGAMENTO = [
   // automaticamente ao fechar a conta — ver app_fechar_conta e tela "Convênio".
   { id: "convenio",       label: "Convênio" },
   { id: "outro",          label: "Outro" },
+  // Criada pela integração iFood: recebe só o que foi pago no iFood.
+  { id: "ifood",          label: "iFood (integração)" },
 ];
 
 const ICONE_TIPO = {
@@ -26,6 +28,7 @@ const ICONE_TIPO = {
   pix: QrCode,
   convenio: Handshake,
   outro: Wallet,
+  ifood: Wallet,
 };
 
 const BTN_PRIMARIO = "rounded-xl border border-[#012E46] bg-[#012E46] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] active:scale-95 disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]";

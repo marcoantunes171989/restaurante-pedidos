@@ -195,3 +195,27 @@ export async function simularPedido({ banco }, integracao, lojaId, { entrega = t
   if (p && integracao?.aceitar_automatico) await aceitarPedido({ banco, ifood: null }, p, agora);
   return p;
 }
+
+/** Teste da ligação de uma loja, item por item. Não altera nada nem confirma eventos. */
+export async function validarConexao({ banco, ifood }, lojaId, merchantId) {
+  const itens = [];
+  const item = (id, ok, titulo, ajuda) => { itens.push({ id, ok, titulo, ajuda }); return ok; };
+  if (!item("chaves", !!ifood, "Chaves do iFood no servidor", "O suporte do Pedido Prime precisa cadastrá-las.")) return itens;
+  try { await ifood.token(true); item("acesso", true, "iFood aceitou as chaves"); }
+  catch (e) { item("acesso", false, "iFood aceitou as chaves", e.message); return itens; }
+
+  const outra = await banco.lojaDoMerchant(merchantId);
+  if (outra != null && Number(outra) !== Number(lojaId)) {
+    item("loja", false, "Loja autorizada no iFood", "Este ID já está ligado a outra loja. Confira se copiou o ID certo.");
+    return itens;
+  }
+  try {
+    const achada = (await ifood.lojas()).find((l) => String(l?.id || "").toLowerCase() === merchantId.toLowerCase());
+    if (!item("loja", !!achada, achada ? `Loja autorizada: ${achada.name || achada.corporateName || merchantId}` : "Loja autorizada no iFood",
+      "Aprove a solicitação do Pedido Prime no Portal do Parceiro (passo 2) e confira o ID.")) return itens;
+  } catch (e) { item("loja", false, "Loja autorizada no iFood", e.message); return itens; }
+
+  try { await ifood.eventos([merchantId]); item("pedidos", true, "Busca de pedidos funcionando"); }
+  catch (e) { item("pedidos", false, "Busca de pedidos funcionando", e.message); }
+  return itens;
+}

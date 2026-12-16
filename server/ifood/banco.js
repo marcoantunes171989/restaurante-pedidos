@@ -40,6 +40,7 @@ export function criarBanco(config, fetchFn = (...a) => globalThis.fetch(...a)) {
 
     integracoesAtivas: async () => lista(await pedir("loja_integracao_ifood?ativo=eq.true&select=*")),
     integracaoDaLoja: (lojaId) => um(`loja_integracao_ifood?loja_id=eq.${q(lojaId)}&select=*`),
+    lojaDoMerchant: async (merchantId) => (await um(`loja_integracao_ifood?merchant_id=eq.${q(merchantId)}&select=loja_id`))?.loja_id ?? null,
     integracaoDoMerchant: (merchantId) => um(`loja_integracao_ifood?merchant_id=eq.${q(merchantId)}&ativo=eq.true&select=*`),
     salvarIntegracao: (linha) => pedir("loja_integracao_ifood?on_conflict=loja_id", { method: "POST", body: linha, prefer: "resolution=merge-duplicates,return=minimal" }),
     marcarIntegracao: (lojaId, patch) => pedir(`loja_integracao_ifood?loja_id=eq.${q(lojaId)}`, { method: "PATCH", body: patch, prefer: "return=minimal" }),

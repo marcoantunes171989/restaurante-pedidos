@@ -68,6 +68,17 @@ export function criarClienteIfood({ credenciais, tokenStore, fetchFn = (...a) =>
 
   return {
     token,
+    /** Lojas que autorizaram o aplicativo (todas as contas: nunca devolver esta lista à tela). */
+    async lojas() {
+      const todas = [];
+      for (let page = 1; page <= 20; page += 1) {
+        const lista = await chamar(`/merchant/v1.0/merchants?page=${page}&size=100`);
+        if (!Array.isArray(lista)) break;
+        todas.push(...lista);
+        if (lista.length < 100) break;
+      }
+      return todas;
+    },
     async eventos(merchantIds = []) {
       const lista = await chamar("/events/v1.0/events:polling", { headers: { "x-polling-merchants": merchantIds.join(",") } });
       return Array.isArray(lista) ? lista : [];

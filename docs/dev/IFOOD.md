@@ -19,6 +19,14 @@ Branch `feat/ifood-integracao` (a partir de `homologacao` em 15/12/2026). Nada f
 - Os pedidos do iFood continuam **fora das contas** do caixa (não se cobra de novo nem entra taxa de serviço).
 - Regra única em `src/components/ifood/useIfoodPedidos.jsx` (tela iFood, Caixa e Central de Pedidos). Loja sem a integração ligada é consultada a cada 5 min.
 
+## Conexão da loja e finalizadora iFood
+
+- Configurar (tela iFood) em 4 passos: ID da loja, autorização no Portal do Parceiro, **Testar conexão** (ação `validar`: chaves, token, loja autorizada em `/merchant/v1.0/merchants`, busca de eventos) e opções.
+- As chaves são uma só, do Pedido Prime, no servidor. A lista de lojas autorizadas nunca vai para a tela.
+- **A confirmar com o acesso de desenvolvedor:** modelo centralizado, caminho `/merchant/v1.0/merchants`, onde o ID aparece no portal e o passo de autorização (o portal bloqueia leitura automática).
+- Finalizadora `iFood` (tipo `ifood`) criada pela tela ao salvar; recebe o que foi pago no iFood, não aparece como opção de recebimento e entra no fechamento. Código na nota: 99 até o contador indicar outro.
+- Risco conhecido: quem souber o ID de uma loja já autorizada e ainda não ligada consegue vinculá-la.
+
 ## Dinheiro e nota
 
 - Valor da venda = itens − desconto patrocinado pela loja + taxa de entrega **só se a entrega é da loja** (taxa do entregador iFood e taxa de serviço do iFood não entram). Desconto patrocinado pelo iFood não reduz a venda.

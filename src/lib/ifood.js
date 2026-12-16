@@ -109,3 +109,7 @@ export function pedidosDoFluxo(pedidos = [], modo = "caixa", busca = "") {
     // Novo primeiro (tem prazo para aceitar); depois, o mais antigo.
     .sort((a, b) => (b.status === "novo") - (a.status === "novo") || String(a.criado_em).localeCompare(String(b.criado_em)));
 }
+
+/** Finalizadora própria do iFood: só a integração lança nela (o operador não a escolhe numa venda comum). */
+export const ehFormaIfood = (f) => f?.tipo === "ifood" || String(f?.nome || "").trim().toLowerCase() === "ifood";
+export const semFormaIfood = (formas = []) => formas.filter((f) => !ehFormaIfood(f));
