@@ -31,6 +31,6 @@ Em PROD não existe o gatilho de manutenção em `tab_login_tentativas`: o scrip
 
 ## Pendente
 
-- **Urgente, PROD:** `tab_clientes_vinculos` continua com a política `using (true)`; quem não tem login lê, grava e apaga. A correção é a migration 341 (`341_acesso_vinculos_e_baixa_convenio.sql`), aplicada em HML e ainda fora da `main`.
+- Migration 341 (`341_acesso_vinculos_e_baixa_convenio.sql`): aplicada em PROD em 16/12/2026, com autorização, e conferida por leitura (visitante sem acesso aos vínculos; baixa só por quem recebe pagamento ou gestor da loja). O arquivo ainda não está na `main`. A baixa de um fechamento não foi testada com usuário real.
 - Hash do PIN: a leitura direta de `tab_clientes` ainda entrega a coluna onde ela existe. Proposta: tabela própria sem acesso pelo navegador e, com aprovação, apagar a coluna.
 - `app_loja_id` roda nos bancos com o claim do token na frente do cadastro (ordem da 096), diferente do texto da 097.
