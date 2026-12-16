@@ -3,8 +3,9 @@
 //  cliente (A1). Só Node (https nativo aceita o .pfx + senha) — sem
 //  biblioteca extra. Nunca desliga a verificação do servidor.
 //
-//  Regra de ouro: TEMPO ESGOTADO é situação INCERTA — a nota pode ter
-//  chegado. Quem chama deve CONSULTAR pela chave antes de reenviar.
+//  Regra de ouro: depois de CONECTADO, tempo esgotado ou queda é situação
+//  INCERTA — a nota pode ter chegado. Quem chama deve CONSULTAR pela chave
+//  antes de reenviar. Se a conexão segura nem se formou, nada foi enviado.
 // ════════════════════════════════════════════════════════════
 
 import { request } from "node:https";
@@ -41,20 +42,26 @@ export function extrairResultado(soap) {
  * @param {string} o.dados      XML da mensagem (consStatServ, enviNFe...)
  * @param {Buffer} o.pfx / o.senha  certificado A1 do emitente
  * @param {Buffer|string} [o.ca]  autoridades confiáveis extras (testes / cadeia ICP)
- * @param {number} [o.timeoutMs]
+ * @param {number} [o.timeoutMs]        espera pela resposta, já conectado
+ * @param {number} [o.connectTimeoutMs] espera para formar a conexão segura
  * @returns {Promise<{ok:true, xml:string, status:number} | {ok:false, code:string, erro:string, incerto?:boolean}>}
  */
-export function enviarSoap({ url, servico, dados, pfx, senha, ca, timeoutMs = 30000 }) {
+export function enviarSoap({ url, servico, dados, pfx, senha, ca, timeoutMs = 30000, connectTimeoutMs = 10000 }) {
   let destino;
   try { destino = new URL(url); } catch { destino = null; }
   if (!destino || destino.protocol !== "https:") return Promise.resolve({ ok: false, code: "URL_INVALIDA", erro: "Endereço da SEFAZ inválido." });
   const corpo = envelopeSoap(servico, dados);
   return new Promise((resolve) => {
     let fim = false;
-    const terminar = (r) => { if (!fim) { fim = true; resolve(r); } };
+    let conectado = false;
+    let prazoConexao = null;
+    const terminar = (r) => { if (!fim) { fim = true; clearTimeout(prazoConexao); resolve(r); } };
+    const semConexao = () => ({ ok: false, code: "CONEXAO", erro: "Não foi possível conectar com a SEFAZ." });
     const req = request({
       method: "POST", hostname: destino.hostname, port: destino.port || 443, path: destino.pathname + destino.search,
       pfx, passphrase: senha, ...(ca ? { ca } : {}),
+      // Conexão própria por envio: o agente padrão do Node corta a conexão em 5 s, ignorando os prazos daqui.
+      agent: false,
       rejectUnauthorized: true, minVersion: "TLSv1.2",
       headers: { "content-type": "application/soap+xml; charset=utf-8", "content-length": Buffer.byteLength(corpo) },
     }, (res) => {
@@ -72,7 +79,9 @@ export function enviarSoap({ url, servico, dados, pfx, senha, ca, timeoutMs = 30
       terminar({ ok: false, code: "TEMPO_ESGOTADO", erro: "A SEFAZ não respondeu a tempo. Consulte a nota antes de reenviar.", incerto: true });
       req.destroy();
     });
-    req.on("error", () => terminar({ ok: false, code: "CONEXAO", erro: "Não foi possível conectar com a SEFAZ." }));
+    req.on("error", () => terminar(conectado ? { ...semConexao(), erro: "A conexão com a SEFAZ caiu. Consulte a nota antes de reenviar.", incerto: true } : semConexao()));
+    req.once("socket", (socket) => socket.once("secureConnect", () => { conectado = true; clearTimeout(prazoConexao); }));
+    prazoConexao = setTimeout(() => { terminar(semConexao()); req.destroy(); }, Math.min(connectTimeoutMs, timeoutMs));
     req.end(corpo);
   });
 }

@@ -19,6 +19,9 @@ export function pendentesEnviaveis(fila = []) {
   return fila.filter((p) => ENVIAVEL.has(p.status) && p.assinada !== false && (Number(p.tp_emis) !== 4 || p.epec === true));
 }
 
+// Uma nota presa não pode segurar as outras: a rodada só para depois de tantas falhas SEGUIDAS.
+export const FALHAS_SEGUIDAS_PARA = 2;
+
 /**
  * Uma rodada de envio.
  * @param {object} p
@@ -29,14 +32,17 @@ export function pendentesEnviaveis(fila = []) {
 export async function enviarPendentesDaLoja({ lojaId, buscar, listarNotas = null, agora = new Date() }) {
   const f = await buscar({ acao: "pendentes_contingencia", lojaId });
   if (!f?.ok) return { ok: false, enviadas: 0, autorizadas: 0, rejeitadas: 0, erro: f?.erro || "Não foi possível ler a fila." };
-  const lista = pendentesEnviaveis(f.pendentes || []);
-  let autorizadas = 0, rejeitadas = 0;
+  // Quem foi menos tentada vai primeiro (empate: a ordem do servidor, por prazo).
+  const lista = pendentesEnviaveis(f.pendentes || []).sort((a, b) => (Number(a.tentativas) || 0) - (Number(b.tentativas) || 0));
+  let autorizadas = 0, rejeitadas = 0, falhasSeguidas = 0;
   for (const p of lista) {
     const r = await buscar({ acao: "transmitir_contingencia", documentoId: p.documento_id });
     if (r?.situacao === "autorizada") autorizadas += 1;
     else if (r?.situacao === "rejeitada") rejeitadas += 1;
-    // SEFAZ ainda fora (indisponível/incerta): para aqui; tenta na próxima rodada.
-    else if (["indisponivel", "incerta"].includes(r?.situacao)) break;
+    // Sem resposta (indisponível/incerta): tenta a próxima; duas seguidas = SEFAZ fora, fica para a próxima rodada.
+    const semSefaz = ["indisponivel", "incerta"].includes(r?.situacao);
+    falhasSeguidas = semSefaz ? falhasSeguidas + 1 : 0;
+    if (falhasSeguidas >= FALHAS_SEGUIDAS_PARA) break;
   }
   // U1: notas reservadas e nunca enviadas (2 min a 48 h): nova tentativa, como no caixa.
   let reenviadas = 0;

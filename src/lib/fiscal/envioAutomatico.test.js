@@ -21,11 +21,19 @@ describe("enviarPendentesDaLoja", () => {
     expect(buscar.mock.calls.slice(1).map((x) => x[0])).toEqual([
       { acao: "transmitir_contingencia", documentoId: "a" }, { acao: "transmitir_contingencia", documentoId: "b" }, { acao: "transmitir_contingencia", documentoId: "c" }]);
   });
-  it("SEFAZ ainda fora → para a rodada (tenta de novo depois)", async () => {
-    const buscar = vi.fn(async (c) => (c.acao === "pendentes_contingencia" ? { ok: true, pendentes: [P("a"), P("b")] } : { situacao: "indisponivel" }));
+  it("SEFAZ ainda fora → para a rodada depois de duas falhas seguidas", async () => {
+    const buscar = vi.fn(async (c) => (c.acao === "pendentes_contingencia" ? { ok: true, pendentes: [P("a"), P("b"), P("c")] } : { situacao: "indisponivel" }));
     const r = await enviarPendentesDaLoja({ lojaId: 7, buscar });
     expect(r.autorizadas).toBe(0);
-    expect(buscar).toHaveBeenCalledTimes(2);
+    expect(buscar).toHaveBeenCalledTimes(3);
+  });
+  it("uma nota presa não segura as outras, e as menos tentadas vão primeiro", async () => {
+    const buscar = vi.fn(async (c) => {
+      if (c.acao === "pendentes_contingencia") return { ok: true, pendentes: [P("presa", { tentativas: 660 }), P("b", { tentativas: 0 }), P("c", { tentativas: 1 })] };
+      return { situacao: c.documentoId === "presa" ? "incerta" : "autorizada" };
+    });
+    expect((await enviarPendentesDaLoja({ lojaId: 7, buscar })).autorizadas).toBe(2);
+    expect(buscar.mock.calls.slice(1).map((x) => x[0].documentoId)).toEqual(["b", "c", "presa"]);
   });
   it("sem permissão / sem fila → não envia nada", async () => {
     const buscar = vi.fn(async () => ({ ok: false, erro: "Você não tem permissão para esta ação fiscal." }));

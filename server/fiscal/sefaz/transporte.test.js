@@ -3,6 +3,7 @@
 // SEFAZ SIMULADA local (HTTPS que exige certificado). Nada sai da máquina.
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createServer } from "node:https";
+import { createServer as createTcpServer } from "node:net";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
@@ -31,6 +32,7 @@ beforeAll(async () => {
     req.on("end", () => {
       ultimo = { headers: req.headers, corpo, certCliente: req.socket.getPeerCertificate()?.subject?.CN };
       if (modo === "lento") return; // nunca responde → tempo esgotado
+      if (modo === "cai") return req.socket.destroy(); // recebeu e derrubou a conexão
       if (modo === "erro500") { res.writeHead(500); return res.end("<html>erro</html>"); }
       res.writeHead(200, { "content-type": "application/soap+xml; charset=utf-8" });
       res.end('<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body>' +
@@ -68,6 +70,23 @@ describe("transporte SOAP com certificado", () => {
     const r = await enviarSoap(opts({ timeoutMs: 300 }));
     expect(r).toMatchObject({ ok: false, code: "TEMPO_ESGOTADO", incerto: true });
   });
+  it("conexão que cai DEPOIS de enviada é incerta", async () => {
+    modo = "cai";
+    const r = await enviarSoap(opts());
+    expect(r).toMatchObject({ ok: false, code: "CONEXAO", incerto: true });
+  });
+  it("conexão que nem se forma: nada foi enviado, não é incerta, e respeita o prazo de conexão", async () => {
+    const soquetes = [];
+    const mudo = createTcpServer((s) => soquetes.push(s)); // aceita TCP e nunca faz o TLS
+    await new Promise((r) => mudo.listen(0, "127.0.0.1", r));
+    const inicio = Date.now();
+    const r = await enviarSoap(opts({ url: `https://localhost:${mudo.address().port}/ws`, connectTimeoutMs: 300 }));
+    soquetes.forEach((s) => s.destroy());
+    mudo.close();
+    expect(r).toMatchObject({ ok: false, code: "CONEXAO" });
+    expect(r.incerto).toBeUndefined();
+    expect(Date.now() - inicio).toBeLessThan(1500);
+  });
   it("erro HTTP do servidor", async () => {
     modo = "erro500";
     const r = await enviarSoap(opts());
@@ -77,6 +96,7 @@ describe("transporte SOAP com certificado", () => {
     modo = "ok";
     const r = await enviarSoap(opts({ ca: undefined }));
     expect(r).toMatchObject({ ok: false, code: "CONEXAO" });
+    expect(r.incerto).toBeUndefined();
   });
   it("só https", async () => {
     const r = await enviarSoap(opts({ url: "http://localhost/x" }));
