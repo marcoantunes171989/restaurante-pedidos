@@ -169,6 +169,7 @@ const SEM_CONFIG_FISCAL = Object.freeze({});
  */
 export default function CashierPdv({
   orders = [],
+  blocoIfood,
   // Cadastro de comandas da loja (tab_comandas): Nova venda e Pesagem por comanda conferem a comanda lida.
   comandasRegistradas = [],
   mesas = [],
@@ -3067,6 +3068,7 @@ export default function CashierPdv({
             onSelecionarDelivery={selecionarDelivery}
             parciais={parciais}
             onPreConta={preContaDaLista}
+            blocoIfood={blocoIfood}
           />
         </main>
 

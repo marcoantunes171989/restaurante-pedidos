@@ -1,4 +1,5 @@
 import { Bike, UtensilsCrossed, Clock, MessageCircle } from "lucide-react";
+import SeloIfood from "./SeloIfood";
 
 // ════════════════════════════════════════════════════════════
 //  Origem + tempo decorrido do pedido (tema claro). `origemDe(o)` (prop
@@ -12,11 +13,11 @@ export default function OrderOriginBadge({ origem, tempoTexto }) {
   const Icon = whatsapp ? MessageCircle : origem.l === "Delivery" ? Bike : UtensilsCrossed;
   return (
     <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--pp-text-muted)]">
-      <span className={whatsapp ? "inline-flex items-center gap-1 rounded-full bg-[rgba(37,211,102,0.12)] px-1.5 py-0.5 text-[#137A3A]" : "inline-flex items-center gap-1.5"}
+      {origem.l === "iFood" ? <SeloIfood className="!text-[11px]" /> : <span className={whatsapp ? "inline-flex items-center gap-1 rounded-full bg-[rgba(37,211,102,0.12)] px-1.5 py-0.5 text-[#137A3A]" : "inline-flex items-center gap-1.5"}
         data-origem={whatsapp ? "whatsapp" : undefined}>
         <Icon aria-hidden="true" size={13} />
         {origem.l}
-      </span>
+      </span>}
       {tempoTexto && (
         <>
           <span aria-hidden="true" className="text-[var(--pp-border)]">·</span>

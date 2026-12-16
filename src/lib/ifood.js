@@ -92,3 +92,20 @@ export function dadosDaNotaDoIfood(p, { entregaAtiva = false, marketplaces = [] 
     intermediador: ifood?.cnpj || "",
   };
 }
+
+export const SITUACAO_NO_FLUXO = {
+  novo: { coluna: "novos", rotulo: "Novo" },
+  aceito: { coluna: "preparo", rotulo: "Na cozinha" },
+  preparando: { coluna: "preparo", rotulo: "Em preparo" },
+  pronto: { coluna: "prontos", rotulo: "Pronto" },
+};
+
+/** O que cada tela mostra: o Caixa acompanha até despachar; a Central de Pedidos, só o que falta aceitar. */
+export function pedidosDoFluxo(pedidos = [], modo = "caixa", busca = "") {
+  const termo = String(busca || "").trim().toLowerCase().replace(/^#/, "");
+  return pedidos
+    .filter((p) => (modo === "pedidos" ? p.status === "novo" : SITUACAO_NO_FLUXO[p.status] || p.estorno_pendente))
+    .filter((p) => !termo || `ifood ${p.numero_ifood || ""} ${p.cliente || ""}`.toLowerCase().includes(termo))
+    // Novo primeiro (tem prazo para aceitar); depois, o mais antigo.
+    .sort((a, b) => (b.status === "novo") - (a.status === "novo") || String(a.criado_em).localeCompare(String(b.criado_em)));
+}

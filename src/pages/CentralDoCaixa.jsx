@@ -86,6 +86,7 @@ export default function CentralDoCaixa({
   currentUser = null, // mesma regra do PDV principal: telas fiscais externas só p/ administrador
   operadorCaixaAtual = null, // migration 266: operador de caixa que abriu a sessão atual
   empresasConvenio = [], // migration 258/267: razão social/CNPJ p/ o comprovante de convênio assinado
+  blocoIfood,
   impressoras = [], // Setor Impressoras: mesma trava do PDV principal p/ decidir se a NFC-e/NF-e sai sozinha
 }) {
   // Situação da nota da última conta fechada aqui (aviso fixo até fechar).
@@ -348,6 +349,7 @@ export default function CentralDoCaixa({
           <div className="mb-4">
             <CashierStatusFilters filtro={filtro} onFiltro={setFiltro} counts={counts} />
           </div>
+          {blocoIfood && <div className="mb-4 empty:hidden">{blocoIfood}</div>}
 
           {visiveis.length === 0 ? (
             <OrdersEmptyState variante="lista" titulo={vazio.titulo} descricao={vazio.descricao} />

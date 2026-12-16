@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { cloneElement, useEffect, useRef, useState } from "react";
 import OperationalBottomNav from "../components/OperationalBottomNav";
 import OrdersHeader from "../components/orders/OrdersHeader";
 import OrdersSummary from "../components/orders/OrdersSummary";
@@ -31,6 +31,7 @@ export default function CentralDePedidos({
   origemDe, haTxt, numeroPedido, setoresPresentes, itensDoSetor, metaSetor,
   acaoPrincipal,
   podeCancelarPedido = false, cancelarPedido, imprimirTicketOperacional,
+  blocoIfood,
 }) {
   const [busca, setBusca] = useBuscaPersistida("pedidos");
   const [view, setView] = useState("kanban"); // sem persistência: o projeto não tem hoje um padrão pra isso
@@ -98,6 +99,7 @@ export default function CentralDePedidos({
             <OrdersViewToggle view={view} onChange={setView} />
           </div>
           <OrdersBusca valor={busca} onChange={setBusca} />
+          {blocoIfood && cloneElement(blocoIfood, { busca })}
 
           {view === "kanban" ? (
             <OrdersKanban dataColunas={colunasFiltradas} renderCard={renderCard} />

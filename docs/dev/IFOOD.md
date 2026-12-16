@@ -11,6 +11,14 @@ Branch `feat/ifood-integracao` (a partir de `homologacao` em 15/12/2026). Nada f
 5. Botão da tela (Despachar / Entregue ao motoboy / Entregue ao cliente): `app_ifood_baixar` fecha a venda **no servidor** com os valores do iFood (estoque, histórico, caixa), registra em Venda Balcão, emite a NFC-e se "emitir ao despachar" estiver ligado e avisa o iFood (`dispatch` quando a entrega é da loja).
 6. Cancelamento: do iFood (evento `CAN`) cancela o pedido; venda já fechada fica marcada **estorno pendente**. Cancelamento pela loja usa os motivos do iFood e só vale quando o iFood devolve o evento.
 
+## iFood nas telas do dia a dia
+
+- **Caixa** (PDV e `/operacional` Caixa): bloco "iFood · Em andamento" com Novo, Na cozinha, Em preparo e Pronto; aceitar, recusar, marcar pronto (só com acesso à cozinha) e despachar. No PDV aparece nos filtros Todos e Delivery.
+- **Central de Pedidos**: bloco "iFood · Aguardando aceite". Aceito, o pedido segue nas colunas normais.
+- Selo iFood no cartão da Cozinha e na Central de Pedidos.
+- Os pedidos do iFood continuam **fora das contas** do caixa (não se cobra de novo nem entra taxa de serviço).
+- Regra única em `src/components/ifood/useIfoodPedidos.jsx` (tela iFood, Caixa e Central de Pedidos). Loja sem a integração ligada é consultada a cada 5 min.
+
 ## Dinheiro e nota
 
 - Valor da venda = itens − desconto patrocinado pela loja + taxa de entrega **só se a entrega é da loja** (taxa do entregador iFood e taxa de serviço do iFood não entram). Desconto patrocinado pelo iFood não reduz a venda.
@@ -18,7 +26,7 @@ Branch `feat/ifood-integracao` (a partir de `homologacao` em 15/12/2026). Nada f
 - Formas de pagamento: Configurar → "Pago no iFood", "Dinheiro", "Cartão na entrega" (formas cadastradas em Formas de Pagamento; a forma precisa ter código fiscal mapeado para a NFC-e).
 - NFC-e/NF-e: formulário de Venda Balcão (`PainelNota`) pré-preenchido com CPF/CNPJ e endereço do iFood. CNPJ de 14 dígitos abre em NF-e. Intermediador (iFood) vem do cadastro de marketplaces da NFC-e de entrega.
 - Item sem produto na loja (`semVinculo`) **entra na cozinha mesmo assim**; a tela oferece "Vincular a um produto" (grava o vínculo para os próximos pedidos). Sem vínculo não há estoque nem nota.
-- Pedido do iFood aberto **não aparece no Caixa** (evita cobrar duas vezes); fecha pela tela iFood.
+- Pedido do iFood aberto **não entra nas contas do Caixa** (evita cobrar duas vezes); fecha pelo botão do bloco iFood ou pela tela iFood.
 
 ## Para ligar em HML (nada disso foi feito)
 

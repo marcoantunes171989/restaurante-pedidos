@@ -108,6 +108,8 @@ import { useBuscaPersistida } from "./lib/useBuscaPersistida";
 import { pedidosRealtimeGuard } from "./lib/pedidosRealtimeGuard";
 import { pedidoCombinaBusca, numeroPedido, numeroPedidoDia, numeroPedidoDigitos, pedidoDoWhatsapp, rotuloNumeroPedido, rotuloNumeroPedidoDia, rotuloComanda, rotuloMesa, identificacaoPedido, comandaVisivel, rotuloComandaOuContato, numeroComCanal } from "./lib/numeroPedido";
 import SeloWhatsapp from "./components/orders/SeloWhatsapp";
+import SeloIfood from "./components/orders/SeloIfood";
+import IfoodNoFluxo from "./components/ifood/IfoodNoFluxoSobDemanda.jsx";
 import { SidebarTrilho } from "./components/admin/MenuLateral";
 import {
   ACESSO_COZINHA, ADMIN_COZINHA_NAV, aoAcionarCozinhaAdmin, decidirAcessoCozinhaAdmin,
@@ -591,6 +593,14 @@ function ehDominioProducao() {
   if (typeof window === "undefined") return false;
   const host = window.location.hostname;
   return /(^|\.)pedidoprime\.com\.br$/i.test(host) && !host.startsWith("homologacao.");
+}
+
+// Bloco dos pedidos do iFood no Caixa ("caixa") e na Central de Pedidos ("pedidos"). Fora de produção
+// enquanto a migration 345 for só de HML. A tela acrescenta a busca e o filtro dela.
+function BlocoDoIfood({ lojaId, produtos = [], ...props }) {
+  if (ehDominioProducao() || lojaId == null) return null;
+  const daLoja = produtos.filter((p) => p.lojaId == null || p.lojaId === lojaId);
+  return <IfoodNoFluxo key={lojaId} lojaId={lojaId} supabase={supabase} produtos={daLoja} {...props} />;
 }
 
 // Seções do admin exclusivas do administrador geral (superAdmin) — acesso
@@ -5087,7 +5097,7 @@ export default function RestaurantePedidoApp() {
           </div>
         )}
         {activeTab === "panel" && !bloqueadaPorAjuste("panel", planoCtxCozinha) && podeAbrirTela(currentUser, "panel") && <PanelView groupedOrders={groupedOrders} products={products} lojaInfo={lojaInfo} />}
-        {activeTab === "cashier" && !bloqueadaPorAjuste("cashier", planoCtxCozinha) && podeAbrirTela(currentUser, "cashier") && <CashierPdv orders={semIfoodAberto(orders)} mesas={filtraLoja(mesas).filter((m) => m.active !== false)} clientes={filtraLoja(clientes)} baixarComandas={baixarComandas} formasPagamento={formasPagamentoLoja} lojaInfo={lojaInfo} currentUser={currentUser} caixaAberto={caixaAberto} operadorCaixaAtual={operadorCaixaAtual} fetchMovimentosCaixa={fetchMovimentosCaixa} registrarMovimentoCaixa={movimentarCaixaFn} empresasConvenio={filtraLoja(empresasConvenioGlobal)} auditar={auditar} conexaoOk={conexaoOk} editarItensPedido={editarItensPedido} criarPedidoCaixa={criarPedidoCaixa} cancelarContaCaixa={cancelarContaCaixa} comandasRegistradas={filtraLoja(comandas)} products={products} categories={categoriasDb} setores={filtraLoja(setoresCozinha)} fidCaixa={fidCaixa} atualizarClientePedidos={atualizarClientePedidos} transferirMesaPedidos={transferirMesaPedidos} separarItensPedidos={separarItensPedidos} notify={notify} validarCupom={validarCupomCaixa} onSair={logout} onVoltarPainelAdmin={ehAdministrador(currentUser) ? voltarAoPainelAdmin : undefined} emitenteFiscal={emitenteFiscalLoja} ctxFiscal={ctxFiscalPdv} configFiscalVenda={configFiscalVendaLoja} supabase={supabase} impressoras={filtraLoja(impressoras)} onAbrirNotasFiscais={irParaNotasFiscais} onAbrirFecharCaixa={irParaFecharCaixa} fecharCaixa={fecharCaixaFn} auditoria={auditoria} />}
+        {activeTab === "cashier" && !bloqueadaPorAjuste("cashier", planoCtxCozinha) && podeAbrirTela(currentUser, "cashier") && <CashierPdv orders={semIfoodAberto(orders)} blocoIfood={<BlocoDoIfood modo="caixa" lojaId={lojaInfo?.id} orders={orders} produtos={products} formasPagamento={formasPagamentoLoja} ctxFiscal={ctxFiscalPdv} impressoras={filtraLoja(impressoras)} onMarcarPronto={canAccess(currentUser, "kitchen") ? (id) => updateOrderStatus(id, "ready") : undefined} />} mesas={filtraLoja(mesas).filter((m) => m.active !== false)} clientes={filtraLoja(clientes)} baixarComandas={baixarComandas} formasPagamento={formasPagamentoLoja} lojaInfo={lojaInfo} currentUser={currentUser} caixaAberto={caixaAberto} operadorCaixaAtual={operadorCaixaAtual} fetchMovimentosCaixa={fetchMovimentosCaixa} registrarMovimentoCaixa={movimentarCaixaFn} empresasConvenio={filtraLoja(empresasConvenioGlobal)} auditar={auditar} conexaoOk={conexaoOk} editarItensPedido={editarItensPedido} criarPedidoCaixa={criarPedidoCaixa} cancelarContaCaixa={cancelarContaCaixa} comandasRegistradas={filtraLoja(comandas)} products={products} categories={categoriasDb} setores={filtraLoja(setoresCozinha)} fidCaixa={fidCaixa} atualizarClientePedidos={atualizarClientePedidos} transferirMesaPedidos={transferirMesaPedidos} separarItensPedidos={separarItensPedidos} notify={notify} validarCupom={validarCupomCaixa} onSair={logout} onVoltarPainelAdmin={ehAdministrador(currentUser) ? voltarAoPainelAdmin : undefined} emitenteFiscal={emitenteFiscalLoja} ctxFiscal={ctxFiscalPdv} configFiscalVenda={configFiscalVendaLoja} supabase={supabase} impressoras={filtraLoja(impressoras)} onAbrirNotasFiscais={irParaNotasFiscais} onAbrirFecharCaixa={irParaFecharCaixa} fecharCaixa={fecharCaixaFn} auditoria={auditoria} />}
         {activeTab === "caixa-sessao" && (canAccess(currentUser, "admin") || canAccess(currentUser, "cashier")) && (
           <div data-theme="light" className="pp-admin-module fixed inset-0 z-50 overflow-y-auto bg-white p-4 sm:p-6">
             <div className="mx-auto max-w-3xl">
@@ -6197,6 +6207,7 @@ function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entrega
             <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 break-words text-[12px] text-[#52606D]">
               <span className="whitespace-nowrap">{rotuloComandaOuContato(order)}</span>
               {ehWhatsapp && <SeloWhatsapp />}
+              {order.origem === "ifood" && <SeloIfood />}
               {novo && <span className="rounded-full bg-[#FFF4E5] px-1.5 py-px text-[10px] font-semibold uppercase tracking-wider text-[#012E46] ring-1 ring-[#F38525]/50">Novo</span>}
             </p>
           </div>
@@ -10715,7 +10726,7 @@ function OperacaoMobileView({ fiscalVendaPdv = null, orders = [], updateOrderSta
     o.status === "received" ? { l: "Aceitar", fn: () => updateOrderStatus(o.id, "preparing"), c: "bg-[#F38525] text-[#182230]" }
     : o.status === "preparing" ? { l: "Marcar pronto", fn: () => updateOrderStatus(o.id, "ready"), c: "bg-[#16A34A] text-white" }
     : o.status === "ready" ? (bloqueadoPorPagamento(o)
-        ? { l: o.origem === "ifood" ? "Despache pela tela iFood" : "🔒 Aguardando pagamento", fn: null, c: "bg-[#F3F4F6] text-[#98A2B3]", disabled: true }
+        ? { l: o.origem === "ifood" ? "Despache pelo Caixa" : "🔒 Aguardando pagamento", fn: null, c: "bg-[#F3F4F6] text-[#98A2B3]", disabled: true }
         : { l: "Entregue", fn: () => marcarEntregue(o.id), c: "bg-[#012E46] text-white" })
     : null;
   // Comanda operacional (Pedidos/Cozinha/Bar): cupom térmico de produção
@@ -10844,6 +10855,7 @@ function OperacaoMobileView({ fiscalVendaPdv = null, orders = [], updateOrderSta
     const nivelAcesso = perms.total ? "Acesso total" : (liberados.map((m) => m.label).join(" · ") || "Sem acesso");
     return (
       <CentralDePedidos
+        blocoIfood={<BlocoDoIfood modo="pedidos" lojaId={lojaInfo?.id} orders={orders} produtos={products} />}
         usuarioNome={usuarioNome}
         lojaInfo={lojaInfo}
         onFechar={onFechar}
@@ -10889,6 +10901,7 @@ function OperacaoMobileView({ fiscalVendaPdv = null, orders = [], updateOrderSta
     const nivelAcesso = perms.total ? "Acesso total" : (liberados.map((m) => m.label).join(" · ") || "Sem acesso");
     return (
       <CentralDoCaixa
+        blocoIfood={<BlocoDoIfood modo="caixa" lojaId={lojaInfo?.id} orders={orders} produtos={products} formasPagamento={formasPagamento} ctxFiscal={fiscalVendaPdv?.ctx} impressoras={impressoras} onMarcarPronto={perms.cozinha ? (id) => updateOrderStatus(id, "ready") : undefined} />}
         usuarioNome={usuarioNome}
         lojaInfo={lojaInfo}
         onFechar={onFechar}

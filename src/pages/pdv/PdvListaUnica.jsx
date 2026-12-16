@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useRef, useState } from "react";
+import { cloneElement, forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { Plus, Printer, Search, X, Scale } from "lucide-react";
 import { pedidoCombinaBusca } from "../../lib/numeroPedido";
 import { ehBuscaPorNumero, pedidoCombinaBuscaCompleta } from "../../lib/buscaPedido";
@@ -52,6 +52,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
   onSelecionarDelivery,
   parciais = [],
   onPreConta,
+  blocoIfood,
 }, ref) {
   const [filtro, setFiltro] = useState("todos");
   const buscaInputRef = useRef(null);
@@ -145,9 +146,11 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
         )}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5">
+      <div className="group min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5">
+        {/* Pedidos do iFood: ficam fora das contas (não se cobra de novo). Montado sempre, para avisar pedido novo. */}
+        {blocoIfood && cloneElement(blocoIfood, { busca, oculto: filtro !== "todos" && filtro !== "delivery" })}
         {visiveis.length === 0 ? (
-          <div className="grid h-full min-h-[120px] place-items-center rounded-xl border border-dashed border-[var(--pp-border)] bg-[var(--pp-surface)] px-4 py-6 text-center">
+          <div className="group-has-[[data-testid=ifood-fluxo]]:hidden grid h-full min-h-[120px] place-items-center rounded-xl border border-dashed border-[var(--pp-border)] bg-[var(--pp-surface)] px-4 py-6 text-center">
             <p className="text-[12px] font-semibold text-[var(--pp-text-muted)]">Nenhum pedido em aberto nesse filtro.</p>
           </div>
         ) : (
