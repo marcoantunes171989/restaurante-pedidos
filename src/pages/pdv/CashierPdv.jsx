@@ -81,12 +81,13 @@ import {
   somaDosPagamentos, valoresDaConta,
 } from "./pdvContas";
 import { acoesDaMesa, historicoDaMesa, itensDosPedidos, observacoesDosItens, semConta } from "./pdvAcoesMesa";
-import { acoesDeSelecao } from "./pdvSelecao";
+import { acoesDeSelecao, fichaDaMesa } from "./pdvSelecao";
+import { auditoriaDaVenda, dadosDaVendaConcluida, impedimentoDoFechamento, montarBaixa } from "./pdvFechamento";
 import { exclusaoDeItem } from "./pdvExclusaoItem";
 import PdvExcluirItem from "./PdvExcluirItem";
 import { acoesDeLancamento } from "./pdvLancamento";
 import { useChamadosMesaPdv } from "./useChamadosMesaPdv";
-import { canalDaConta, useCupomDoCaixa } from "./useCupomDoCaixa";
+import { useCupomDoCaixa } from "./useCupomDoCaixa";
 import { composicaoDaConta } from "../../lib/fiscal/vendaFiscal";
 import { seloFiscalDaConta, PREVIA_FISCAL_PDV_ATIVA } from "../../lib/fiscal/seloFiscal";
 import { emitirNotaDaVenda, EMISSAO_FISCAL_PDV_ATIVA, ambienteNfceDaLoja, ambienteNfeDaLoja, postarApiFiscal, dadosDaNotaNoCaixa, motivoSemNota, NOTA_VAZIA, upsertPasso } from "../../lib/fiscal/emissaoPdv";
@@ -868,19 +869,19 @@ export default function CashierPdv({
   // SEÇÃO 4.2 — Fechamento da venda: habilita Finalizar/F12, decide entre
   // abrir o pagamento, avançar para Fechar, ou concluir e emitir a nota.
   // ───────────────────────────────────────────────────────────────────────
+  /** Botão de fechar: sem o total coberto, leva ao pagamento; antes do último passo, avança. */
   function acionarFechar() {
     if (processandoRef.current) return;
     if (!contaSel) {
       notify("error", "Selecione uma conta para fechar.");
-      return;
-    }
-    if (!podeFechar) {
+    } else if (!podeFechar) {
       notify("error", `Ainda faltam ${formatCurrency(restanteSel)}. Escolha a forma de pagamento e registre o valor.`);
       setPasso(1);
-      return;
+    } else if (passo !== 2) {
+      setPasso(2);
+    } else {
+      confirmarEFinalizar();
     }
-    if (passo !== 2) { setPasso(2); return; }
-    confirmarEFinalizar();
   }
   // Vínculo fiscal dos produtos lido AGORA do banco (não o que está em memória desde o login): pode
   // ter sido cadastrado DEPOIS da carga inicial — sem reler agora, a emissão recusa a venda por
@@ -944,27 +945,13 @@ export default function CashierPdv({
 
   async function confirmarEFinalizar() {
     if (processandoRef.current || !contaSel) return;
-    const valorPago = recebidoEfetivo;
-    if (!(valorPago > 0) || valorPago + 0.001 < totalCobrar) {
-      notify("error", "Valor inválido para fechamento. Registre recebimentos que cubram o total.");
-      return;
-    }
-    // Limites da empresa: a conta pode ter mudado depois que o desconto ou o acréscimo foi lançado.
-    if (emCentavos(descontoManualSel) > emCentavos(limiteDescontoSel)) {
-      notify("error", `Desconto acima do limite da empresa. Máximo nesta conta: ${formatCurrency(limiteDescontoSel)}.`);
-      return;
-    }
-    if (emCentavos(acrescimoSel) > emCentavos(limiteAcrescimoSel)) {
-      notify("error", `Acréscimo acima do limite da empresa. Máximo nesta conta: ${formatCurrency(limiteAcrescimoSel)}.`);
-      return;
-    }
-    if ((descontoManualSel > 0 || acrescimoSel > 0) && motivoAjusteSel.trim().length < 3) {
-      notify("error", "Informe o motivo do desconto ou do acréscimo.");
-      setAjusteModal(descontoManualSel > 0 ? "desconto" : "acrescimo");
-      return;
-    }
-    if (emCentavos(totalCobrar) < 1) {
-      notify("error", "A venda não pode ficar zerada. Reduza o desconto ou remova o cupom.");
+    const impedimento = impedimentoDoFechamento({
+      recebido: recebidoEfetivo, totalCobrar, desconto: descontoManualSel, limiteDesconto: limiteDescontoSel,
+      acrescimo: acrescimoSel, limiteAcrescimo: limiteAcrescimoSel, motivo: motivoAjusteSel,
+    });
+    if (impedimento) {
+      notify("error", impedimento.erro);
+      if (impedimento.abrirAjuste) setAjusteModal(impedimento.abrirAjuste);
       return;
     }
     // E8: confere o CPF/CNPJ (e a NF-e) antes de fechar; corrigir ou apagar o campo libera.
@@ -996,74 +983,21 @@ export default function CashierPdv({
     const contaKey = contaSel.key;
     const mesaFechada = contaSel.mesa;
     try {
-      // Cada parcela vai como uma linha de detalhe — é assim que tab_pagamentos,
-      // o movimento de caixa e o relatório por forma conseguem separar o split.
-      const detalhes = pagamentosSel.map((p) => ({ forma: p.forma, valor: p.valor }));
-      const info = {
-        mesa: mesaFechada,
-        total: totalCobrar,
-        troco: trocoSel,
-        detalhes,
-        // Só para o comprovante: quem pagou e quais produtos (o banco recebe apenas `detalhes`).
-        pagamentosCupom: pagamentosSel.map(({ forma, valor, pagador, itens, criadoEm }) => ({ forma, valor, pagador, itens, criadoEm })),
-        comandas: [...contaSel.comandas],
-        taxaServico: taxaValorSel,
-        ...(taxaEntregaSel > 0 ? { taxaEntrega: taxaEntregaSel } : {}),
-        acrescimo: acrescimoSel,
-        descontoManual: descontoManualSel,
-        ...(descontoCupom > 0 ? { desconto: descontoCupom, cupom: cupomSel?.codigo } : {}),
-        // O servidor refaz a conta com estes dados e só então grava (migration 218).
-        fechamento: {
-          pedidoIds: pedidosSel.map((o) => o.id),
-          ...(parciaisSel.length ? { parciais: parciaisSel.map((p) => p.id) } : {}),
-          // Sem parcial gravado nem nome/produto, o banco recebe os próprios `detalhes`, como antes.
-          ...(parciaisSel.length || parcelasLocaisSel.some((p) => p.pagador || p.itens) ? {
-            parcelasNovas: parcelasLocaisSel.map(({ forma, valor, pagador, itens }) => ({ forma, valor, pagador, itens })),
-          } : {}),
-          // taxaRemovida tem de bater com o que foi mostrado/cobrado do cliente (linha 378: manual OU mesa
-          // isenta por si só, como Externo · Retirada/Entrega) — nunca só o toggle manual, senão o servidor
-          // cobra a taxa de novo numa conta que não cobrou dela e a baixa é recusada (valor_recebido_insuficiente).
-          desconto: descontoManualSel, acrescimo: acrescimoSel, taxaRemovida,
-          motivo: motivoAjusteSel.trim() || null, cupomCodigo: cupomSel?.codigo || null, canal: canalDaConta(contaSel),
-        },
-        // Banco sem a 218: o cupom é consumido pelo caminho anterior, no fechamento.
-        ...(cupomSel?.id ? {
-          cupomPendente: {
-            cupomId: cupomSel.id, valorConta: totalSel, valorDesconto: descontoCupom, mesa: mesaFechada,
-            comandas: [...contaSel.comandas], clienteTelefone: contaSel.telefone || null, canal: canalDaConta(contaSel),
-          },
-        } : {}),
-        // Composição completa da conta (aditivo) — base do rascunho da nota
-        // fiscal (src/lib/fiscal/vendaFiscal.js). Não muda o que é cobrado.
-        composicao: composicaoDaConta({
-          subtotal: subtotalSel, taxaServico: taxaValorSel, acrescimo: acrescimoSel,
-          descontoManual: descontoManualSel, descontoCupom, taxaEntrega: taxaEntregaSel,
-        }),
+      const valores = {
+        subtotal: subtotalSel, taxaValor: taxaValorSel, taxaRemovida, acrescimo: acrescimoSel, descontoManual: descontoManualSel,
+        total: totalSel, descontoCupom, taxaEntrega: taxaEntregaSel, totalCobrar,
       };
+      const info = montarBaixa({
+        conta: contaSel, pedidos: pedidosSel, pagamentos: pagamentosSel, parciais: parciaisSel, parcelasLocais: parcelasLocaisSel,
+        valores, troco: trocoSel, motivo: motivoAjusteSel, cupom: cupomSel,
+      });
+      const { detalhes } = info;
       const baixa = await baixarComandas(contaSel.comandas, info);
       recarregarParciais();
       if (baixa?.recusado) { fecharJanelasDeImpressao(janelasNotaFiscalAuto); return; } // nada foi gravado: a conta e os recebimentos continuam na tela
-      auditar("finalizar_pagamento", "comanda", null, {
-        mesa: info.mesa,
-        comandas: contaSel.comandas,
-        total: totalCobrar,
-        formas: detalhes.map((d) => d.forma),
-        // subtotal/taxa (aditivo): base para o Relatório de Fechamento de Caixa (F12, seção 1
-        // "Resumo de vendas" do mockup) reconstruir o total bruto em produtos sem adivinhar —
-        // antes só dava pra saber o valor líquido cobrado, nunca o subtotal antes dos ajustes.
-        subtotal: subtotalSel,
-        canal: canalDaConta(contaSel),
-        // Mesa/comanda/balcão vêm de categoriaDaConta (mesma da tela Localizar/Mesa); externo
-        // sem endereço registrado é retirada por link, com endereço é delivery — não existe
-        // campo próprio "tipo de entrega" no pedido (ver pdvHelpers.js), então usa o mesmo
-        // sinal real que já decide se a tela mostra "Entregar em:" ou não.
-        tipoVenda: categoriaDaConta(contaSel) === "delivery" ? (enderecoDoPedido ? "delivery" : "retirada") : categoriaDaConta(contaSel),
-        ...(descontoCupom > 0 ? { cupom: cupomSel?.codigo, descontoCupom } : {}),
-        ...(descontoManualSel > 0 ? { descontoManual: descontoManualSel } : {}),
-        ...(acrescimoSel > 0 ? { acrescimo: acrescimoSel } : {}),
-        ...(motivoAjusteSel.trim() ? { motivo: motivoAjusteSel.trim() } : {}),
-        ...(taxaRemovida ? { taxaRemovida: true } : { taxaValor: taxaValorSel }),
-      });
+      auditar("finalizar_pagamento", "comanda", null, auditoriaDaVenda({
+        conta: contaSel, info, valores, motivo: motivoAjusteSel, cupom: cupomSel, temEndereco: !!enderecoDoPedido,
+      }));
       const codigoPagamento = novoCodigoDePagamento();
       // E8: NFC-e da venda em segundo plano — nunca trava nem desfaz a venda.
       // Venda que não foi gravada no banco (baixa com erro) não gera nota fiscal: a nota só sai de venda registrada.
@@ -1126,28 +1060,14 @@ export default function CashierPdv({
           notaCaixa,
         }).then((r) => { if (!r.ok && balcao) notify("error", `A venda foi paga, mas não ficou guardada para emitir a nota depois: ${r.erro}`); });
       }
-      const dadosSucesso = {
-        ...info,
+      const dadosSucesso = dadosDaVendaConcluida({
+        conta: contaSel, pedidos: pedidosSel, info, valores, pontosGanhos: pontosGanhar, codigo: codigoPagamento, baixa,
         notaFiscal: emiteNota ? { estado: "emitindo", titulo: "Emitindo nota fiscal…" }
           : balcao && vendaGravada ? { estado: "balcao", titulo: "Venda Balcão: sem nota fiscal", detalhe: "Para emitir depois, abra Fiscal › Venda Balcão." }
           : motivoSem ? { estado: "desligada", titulo: "Nota fiscal não emitida", detalhe: motivoSem } : null,
-        subtotal: subtotalSel,
-        taxa: taxaValorSel,
-        taxaEntrega: taxaEntregaSel,
-        acrescimo: acrescimoSel,
-        descontoManual: descontoManualSel,
-        pontosGanhos: pontosGanhar,
-        codigo: codigoPagamento,
-        alertasEstoque: baixa?.alertas || [],
-        cliente: contaSel.cliente || "",
-        telefone: contaSel.telefone || "",
-        aberturaISO: contaSel.aberturaISO || null,
-        externo: !!contaSel.externo,
-        itens: pedidosSel.flatMap((o) => o.items || []),
-        tipoEntrega: /entreg/i.test(contaSel.mesa || "") ? "entrega" : "retirada",
-        // Comprovante de entrega: vale o endereço conferido pelo operador na nota; sem ele, o informado no pedido.
+        // No comprovante de entrega vale o endereço conferido na nota; sem ele, o do pedido.
         endereco: enderecoEmLinha(notaCx.entrega ? notaCx.destinatario?.ender : enderecoDoPedido),
-      };
+      });
       setSucesso(dadosSucesso);
       // Venda Balcão com impressora marcada (Setor Impressoras): imprime o cupom do
       // cliente sozinho, sem esperar o clique em "Imprimir comprovante". Usa a janela
@@ -1211,51 +1131,22 @@ export default function CashierPdv({
           fecharJanelasDeImpressao(janelasNotaFiscalAuto);
         });
       }
+      // Venda gravada: a tela esquece tudo o que era desta conta e mostra a mesa livre.
       setNotaCaixa(NOTA_VAZIA);
       setBufferEntrada("");
       setFormaSelecionada(null);
       setAvisoCliente(null);
-      setPagamentosPorConta((cur) => {
-        const next = { ...cur };
-        delete next[contaKey];
-        return next;
-      });
-      setCupomPorConta((cur) => {
-        const next = { ...cur };
-        delete next[contaKey];
-        return next;
-      });
-      setItensCanceladosPorConta((cur) => {
-        const next = { ...cur };
-        delete next[contaKey];
-        return next;
-      });
-      // Limpa legenda/campo do cupom na tela após o pagamento (não deixa “fantasma”).
       setCupomStatusUi({ status: "vazio" });
-      setAjustePorConta((cur) => {
-        const next = { ...cur };
-        delete next[contaKey];
-        return next;
-      });
-      setBloqueioProdutos((cur) => {
-        const next = { ...cur };
-        delete next[contaKey];
-        return next;
-      });
+      limparEstadoDaConta(contaKey);
       setSelecionadaKey(null);
       setDeliveryIdsSel([]);
-      // Mesa liberada na hora: a coluna esquerda já mostra a ficha "Disponível".
       const numero = numeroMesaDe(mesaFechada);
       if (numero) {
-        const cad = mesasPainel.find((m) => m.numero === numero);
-        setMesaLivreSel({
-          key: rotuloMesa(numero),
-          label: rotuloMesa(numero),
-          numero,
-          nome: cad?.nome || "",
-          capacidade: cad?.capacidade || null,
-          localizacao: cad?.localizacao || "",
-        });
+        const cadastro = mesasPainel.find((m) => m.numero === numero);
+        setMesaLivreSel(fichaDaMesa({
+          key: rotuloMesa(numero), label: rotuloMesa(numero), numero, nome: cadastro?.nome || "",
+          capacidade: cadastro?.capacidade || null, localizacao: cadastro?.localizacao || "",
+        }));
       }
     } catch (err) {
       // baixarComandas agora propaga falha terminal do checkout (Operation Registry
