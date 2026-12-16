@@ -9425,7 +9425,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
         <label className="flex flex-1 items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2">
           <span className="text-[var(--pp-text-muted)]"><IconBusca /></span>
           <input value={busca} onChange={(e) => comReset(setBusca)(e.target.value)} placeholder="Buscar por Pedido Nº, comanda, mesa, externo, whatsapp, pix, cliente, telefone…"
-            className="w-full bg-transparent text-sm text-dash-navy outline-none placeholder:text-[var(--pp-text-muted)]" />
+            className="pp-busca-pedidos w-full bg-transparent text-sm text-dash-navy outline-none placeholder:text-[var(--pp-text-muted)]" />
         </label>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:flex xl:items-center">
           {[
@@ -9765,7 +9765,7 @@ const SidebarSubItem = React.memo(function SidebarSubItem({ label, selected, onC
   return (
     <button onClick={onClick} aria-current={selected ? "page" : undefined}
       className={cxSidebar(
-        "flex min-h-[32px] w-full items-center rounded-lg px-2.5 py-1.5 text-left text-[11.5px] tracking-[0.01em] transition-all duration-150 ease-out",
+        "flex min-h-[32px] w-full items-center rounded-lg px-2.5 py-1.5 text-left text-[13px] tracking-[0.01em] transition-all duration-150 ease-out",
         "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80",
         selected
           ? "bg-white/[0.14] font-bold text-white"
@@ -12819,7 +12819,7 @@ function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, c
       <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5">
         <div className="flex flex-wrap items-center gap-2.5">
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por Pedido Nº, externo, interno, whatsapp, pix, cliente, produto, valor…"
-            className="min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]" />
+            className="pp-busca-pedidos min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]" />
           <DropdownSelect ariaLabel="Ordenar por" valor={ordenacao} onSelecionar={setOrdenacao}
             className="flex items-center rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-xs font-bold text-[var(--pp-text-body)] outline-none transition hover:bg-[rgba(1,46,70,0.04)] focus:border-[#012E46]"
             opcoes={[
@@ -13242,7 +13242,7 @@ function CupomNaoFiscalModal({ pedido, lojaInfo, onFechar, onAcao = () => {} }) 
         </div>
       }>
         {/* Prévia 80mm */}
-        <div className="mx-auto w-full max-w-[22rem] rounded-xl border border-[var(--pp-border)] bg-white px-6 py-5 text-slate-900 shadow-[0_1px_3px_rgba(1,46,70,0.08)]" style={{ fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif", fontVariantNumeric: "tabular-nums", fontSize: 12 }}>
+        <div className="pp-cupom mx-auto w-full max-w-[22rem] rounded-xl border border-[var(--pp-border)] bg-white px-6 py-5 text-slate-900 shadow-[0_1px_3px_rgba(1,46,70,0.08)]" style={{ fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif", fontVariantNumeric: "tabular-nums", fontSize: 12 }}>
           <p className="text-center text-base font-black">{empresa}</p>
           <p className="text-center text-[11px]">CUPOM NÃO FISCAL</p>
           <p className="text-center text-[9px] text-slate-500">Documento sem valor fiscal</p>
@@ -13908,7 +13908,7 @@ function RelatorioPermanencia({ pedidos, orders = [], products = [], periodo, in
       <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5">
         <div className="flex flex-wrap items-center gap-2.5">
           <input value={buscaPermE} onChange={(e) => setBuscaPermE(e.target.value)} placeholder="Buscar por Pedido Nº, comanda, mesa, externo, pix, cliente…"
-            className="min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]" />
+            className="pp-busca-pedidos min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]" />
           <button onClick={() => setMostrarFiltrosPermE((v) => !v)}
             className={`rounded-xl border px-3.5 py-2.5 text-xs font-bold transition ${mostrarFiltrosPermE || filtrosPermAtivosE ? "border-[#012E46] bg-[rgba(1,46,70,0.06)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[#F1F5F9]"}`}>
             <SlidersHorizontal className="mr-1.5 inline h-3.5 w-3.5" aria-hidden="true" />Filtros{filtrosPermAtivosE ? " •" : ""}
@@ -14301,7 +14301,7 @@ function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedidos = []
       <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5">
         <div className="flex flex-wrap items-center gap-2.5">
           <input value={buscaSatE} onChange={(e) => setBuscaSatE(e.target.value)} placeholder="Buscar por telefone, Pedido Nº, comentário, externo, pix…"
-            className="min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]" />
+            className="pp-busca-pedidos min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]" />
           <button onClick={() => setMostrarFiltrosSatE((v) => !v)}
             className={`rounded-xl border px-3.5 py-2.5 text-xs font-bold transition ${mostrarFiltrosSatE || chipsAtivosSatE.length > 0 ? "border-[#012E46] bg-[rgba(1,46,70,0.06)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[#F1F5F9]"}`}>
             <SlidersHorizontal className="mr-1.5 inline h-3.5 w-3.5" aria-hidden="true" />Filtros{chipsAtivosSatE.length > 0 ? ` • ${chipsAtivosSatE.length}` : ""}

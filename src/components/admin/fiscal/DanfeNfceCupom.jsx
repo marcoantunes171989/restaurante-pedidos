@@ -31,7 +31,7 @@ export default function DanfeNfceCupom({ nota, emitente = null, lojaInfo = null,
   return (
     <PainelDetalhe ariaLabel="Cupom simulado" tamanho="md" icone={<span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]" aria-hidden="true"><Receipt className="h-[18px] w-[18px]" /></span>}
       titulo="Cupom simulado" subtitulo="SIMULAÇÃO — SEM VALIDADE FISCAL" onFechar={onFechar}>
-      <div className="mx-auto w-full max-w-[380px]">
+      <div className="pp-cupom mx-auto w-full max-w-[380px]">
         {/* Corpo do cupom (fonte mono, estilo bobina) */}
         <div className="px-5 py-4 text-[12px] text-[#111111]">
           <div className="mb-2 text-center">

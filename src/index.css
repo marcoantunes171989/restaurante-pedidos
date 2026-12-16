@@ -1504,16 +1504,16 @@ h1, h2, h3, .brand-title, .page-title, .font-display,
 /* Escala tipográfica padrão do módulo administrativo — tokens/classes
    utilitárias para título de página/seção/card, texto, labels, botões,
    tabelas, KPIs e legendas. Pesos permitidos: 400, 500, 600 e 700. */
-.pp-admin-module .pp-title-page     { font-size: 28px; font-weight: 700; line-height: 1.2; }
-.pp-admin-module .pp-title-section  { font-size: 20px; font-weight: 600; line-height: 1.3; }
-.pp-admin-module .pp-title-card     { font-size: 16px; font-weight: 600; line-height: 1.3; }
-.pp-admin-module .pp-text           { font-size: 14px; font-weight: 400; line-height: 1.5; }
+.pp-admin-module .pp-title-page     { font-size: 20px; font-weight: 600; line-height: 1.2; }
+.pp-admin-module .pp-title-section  { font-size: 16px; font-weight: 600; line-height: 1.3; }
+.pp-admin-module .pp-title-card     { font-size: 15px; font-weight: 600; line-height: 1.3; }
+.pp-admin-module .pp-text           { font-size: 13px; font-weight: 400; line-height: 1.5; }
 .pp-admin-module .pp-text-secondary { font-size: 13px; font-weight: 400; line-height: 1.5; }
 .pp-admin-module .pp-label          { font-size: 14px; font-weight: 500; line-height: 1.4; }
-.pp-admin-module .pp-btn-text       { font-size: 14px; font-weight: 600; line-height: 1.2; }
+.pp-admin-module .pp-btn-text       { font-size: 13px; font-weight: 600; line-height: 1.2; }
 .pp-admin-module .pp-table-text     { font-size: 13px; font-weight: 400; line-height: 1.4; }
-.pp-admin-module .pp-table-header   { font-size: 12px; font-weight: 600; line-height: 1.3; }
-.pp-admin-module .pp-kpi            { font-size: 20px; font-weight: 700; line-height: 1.2; }
+.pp-admin-module .pp-table-header   { font-size: 11px; font-weight: 600; line-height: 1.3; }
+.pp-admin-module .pp-kpi            { font-size: 20px; font-weight: 600; line-height: 1.2; }
 .pp-admin-module .pp-caption        { font-size: 12px; font-weight: 400; line-height: 1.4; }
 
 /* Base única dos módulos administrativos. Esta camada elimina diferenças
@@ -1574,9 +1574,6 @@ h1, h2, h3, .brand-title, .page-title, .font-display,
   .pp-admin-module .pp-admin-content .pp-page-header-action > a {
     width: 100%;
   }
-  .pp-admin-module .pp-admin-content :where(table) {
-    font-size: 12px;
-  }
 }
 
 /* ══════════════════════════════════════════════════════════════════
@@ -1592,6 +1589,50 @@ h1, h2, h3, .brand-title, .page-title, .font-display,
 .pp-admin-module .tema-claro-area .text-\[22px\] {
   font-size: 20px !important;
   line-height: 1.2 !important;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   PADRÃO DE FONTES do painel administrativo (docs/dev/tipografia-admin.md)
+   Título de tela 20 · seção/janela 16 · cartão 15 · texto e tabela 13 ·
+   cabeçalho de tabela 11 maiúsculas · nada abaixo de 11.
+   Só na tela (impressão não muda). Prévia de cupom (.pp-cupom) fica de fora.
+   Números de destaque: regra acima (20px).
+   ══════════════════════════════════════════════════════════════════ */
+@media screen {
+  .pp-admin-module .pp-admin-content :is(.text-\[8px\], .text-\[9px\], .text-\[10px\], .text-\[10\.5px\]):not(.pp-cupom *) {
+    font-size: 11px;
+  }
+  .pp-admin-module .pp-admin-content :is(.text-sm, .text-\[14px\]):not(input, select, textarea, h1, h2, h3, .pp-cupom, .pp-cupom *) {
+    font-size: 13px;
+  }
+  .pp-admin-module .pp-admin-content h1:not(.pp-cupom *) {
+    font-size: 20px;
+  }
+  .pp-admin-module .pp-admin-content h2:not(.uppercase, .text-xl, .text-2xl, .pp-cupom *) {
+    font-size: 16px;
+  }
+  .pp-admin-module .pp-admin-content h3:not(.uppercase, .pp-cupom *) {
+    font-size: 15px;
+  }
+  .pp-admin-module .pp-admin-content :is(table, td):not(.pp-cupom *) {
+    font-size: 13px;
+  }
+  .pp-admin-module .pp-admin-content th:not(.pp-cupom *) {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  .pp-admin-module .pp-admin-content th :is(button, span, div):not(.pp-cupom *) {
+    font-size: inherit;
+    text-transform: inherit;
+  }
+}
+
+/* Busca da tela de pedidos: maior para achar rápido. No celular segue 16px. */
+@media screen and (min-width: 769px) {
+  .pp-admin-module .pp-admin-content input.pp-busca-pedidos {
+    font-size: 18px !important;
+  }
 }
 
 /* ── Responsividade global: ajusta a todas as resoluções ────── */
