@@ -17,8 +17,8 @@
 import { formatCurrency } from "./pdvHelpers";
 
 /** Versão da documentação — acompanha a versão da tela do PDV. */
-export const PDV_DOC_VERSAO = "2026.12.12";
-export const PDV_DOC_ATUALIZADO_EM = "12/12/2026";
+export const PDV_DOC_VERSAO = "2026.12.16";
+export const PDV_DOC_ATUALIZADO_EM = "16/12/2026";
 
 /**
  * Monta as seções da documentação já contextualizadas com a loja:
@@ -48,7 +48,7 @@ export function secoesDocumentacao(ctx = {}) {
       blocos: [
         {
           tipo: "p",
-          texto: "O PDV tem três áreas: a lista de pedidos em aberto (Mesa), a conta do pedido escolhido (Conta) e o pagamento (Pagar). No computador elas ficam lado a lado; em tablet e celular viram as abas Conta, Mesa e Pagar, no alto da tela.",
+          texto: "O PDV tem três áreas: a lista de pedidos em aberto (Mesa), a conta do pedido escolhido (Conta) e o pagamento (Pagar). No computador e no tablet elas ficam lado a lado; no celular viram as abas Conta, Mesa e Pagar, no alto da tela.",
         },
         {
           tipo: "tabela",
@@ -63,7 +63,7 @@ export function secoesDocumentacao(ctx = {}) {
         },
         {
           tipo: "dica",
-          titulo: "Em tablet e celular",
+          titulo: "No celular",
           texto: "O conteúdo é o mesmo. Se a lista de pedidos não aparece, toque na aba Mesa. Para voltar à conta, toque em Conta.",
         },
       ],
@@ -225,7 +225,7 @@ export function secoesDocumentacao(ctx = {}) {
           tipo: "tabela",
           cabecalho: ["Ação", "O que faz"],
           linhas: [
-            ["Transferir (Ctrl+X)", "Passa a conta para outra mesa. Mostra as mesas livres e as ocupadas. Se a mesa de destino já estiver ocupada, as duas contas se juntam."],
+            ["Transferir", "Passa a conta para outra mesa. Mostra as mesas livres e as ocupadas. Se a mesa de destino já estiver ocupada, as duas contas se juntam."],
             ["Juntar mesas (Ctrl+J)", "Soma uma ou mais mesas na mesa escolhida. O resumo mostra o que entra e quanto fica a conta. A junção só vale depois que você confirma."],
             ["Separar itens (Ctrl+K → 04)", "Leva itens escolhidos para uma conta nova. Não deixa separar todos os itens (para isso, use Transferir)."],
           ],
@@ -547,7 +547,6 @@ export function secoesDocumentacao(ctx = {}) {
             ["Ctrl+B", "Pesar o prato"],
             ["Ctrl+T", "Liga ou desliga a taxa de serviço"],
             ["Ctrl+O", "Observação da conta"],
-            ["Ctrl+X", "Transferir itens entre mesas/comandas"],
             ["Ctrl+J", "Juntar mesas"],
             ["Ctrl+G / Ctrl+E", "Abrir gaveta / estornar pagamento (supervisor)"],
             ["Alt+A / M / C / D", "Filtro: Todos / Mesas / Comandas / Delivery"],
@@ -576,7 +575,7 @@ export function secoesDocumentacao(ctx = {}) {
           cabecalho: ["Situação", "O que fazer"],
           linhas: [
             ["Achar a comanda 2 rápido", "Digite 2 na busca (F2). Aparece a comanda HAM-000002, e também a mesa 02 e o Pedido Nº 2, se existirem."],
-            ["O cliente trocou de mesa", "Na conta, Transferir (Ctrl+X) e escolha a mesa nova."],
+            ["O cliente trocou de mesa", "Na conta, toque em Transferir e escolha a mesa nova."],
             ["Duas mesas pagam juntas", "Abra uma delas, Juntar mesas (Ctrl+J) e marque a outra."],
             ["Mesa não aparece na junção", "Ela tem pagamento parcial lançado. Receba ou estorne antes de juntar."],
             ["Quatro amigos vão dividir igual", "Dividir conta (F8) → Partes iguais → 4 pessoas. Receba cada parte na forma que a pessoa escolher."],

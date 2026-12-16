@@ -13,7 +13,7 @@ describe("PdvAjuda — Central de Ajuda do PDV", () => {
   it("abre na visão geral do PDV compacto, com o índice completo e a versão", async () => {
     await montar();
     expect(el.textContent).toContain("Central de ajuda do PDV");
-    expect(el.textContent).toContain("v2026.12.12");
+    expect(el.textContent).toContain("v2026.12.16");
     expect(el.querySelector("nav").textContent).toContain("Localizar pedidos");
     expect(el.querySelector("article").textContent).toContain("Visão geral da tela");
     expect(el.querySelector("article").textContent).toContain("Rodapé de atalhos");
@@ -37,7 +37,7 @@ describe("PdvAjuda — Central de Ajuda do PDV", () => {
   it("Esc fecha a ajuda", async () => {
     const onFechar = vi.fn();
     await montar({ onFechar });
-    await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+    await act(async () => { document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
     expect(onFechar).toHaveBeenCalled();
   });
 });

@@ -47,6 +47,11 @@ describe("Central de Ajuda do PDV (documentação)", () => {
     ["Pagar vários", "Resumo do turno e análise financeira", "Cupons térmicos", "F4 Imprimir", "Fechar conta (ou F5)", "ilustracao"].forEach((x) => expect(t).not.toContain(x));
   });
 
+  it("não promete tecla que o caixa ainda não tem", () => {
+    // Ctrl+X (transferir itens) está listado em pdvAtalhos, mas não foi ligado no CashierPdv.
+    expect(textoDe(secoes)).not.toContain("Ctrl+X");
+  });
+
   it("a regra da comanda (só número, até 4 dígitos) está explicada", () => {
     const t = textoDe(secoes);
     expect(t).toContain("1 a 9999");
