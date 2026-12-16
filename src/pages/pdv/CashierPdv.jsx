@@ -64,8 +64,6 @@ import {
   chaveConta,
   ehMesaBalcao,
   categoriaDaConta,
-  combinaBusca,
-  contaCombinaNumero,
   ehPedidoExterno,
   formaPermiteTroco,
   formatCurrency,
@@ -83,6 +81,7 @@ import {
   somaDosPagamentos, valoresDaConta,
 } from "./pdvContas";
 import { acoesDaMesa, historicoDaMesa, itensDosPedidos, observacoesDosItens, semConta } from "./pdvAcoesMesa";
+import { acoesDeSelecao } from "./pdvSelecao";
 import { useChamadosMesaPdv } from "./useChamadosMesaPdv";
 import { detalhesCupomUi } from "./pdvCupomValidacao";
 import { composicaoDaConta } from "../../lib/fiscal/vendaFiscal";
@@ -230,11 +229,6 @@ export default function CashierPdv({
   // balcão — guardadas por aparelho/loja (ver pdvConfigEstabelecimento.js).
   const [configPdv, setConfigPdv] = useState(() => lerConfigPdv(lojaInfo?.id));
   const [configPdvAberta, setConfigPdvAberta] = useState(false);
-  // Canal/aba da central de atendimento: vestigial após a lista única (PdvListaUnica)
-  // substituir as abas Mesas/Delivery/Comandas/Em aberto/Clientes — mantido só para não
-  // quebrar trocarCanal() (usado por vários handlers) e a configuração "aba inicial"
-  // existente (seção 10), que hoje não tem mais efeito visível na tela.
-  const [, setCanal] = useState(() => configPdv.abaInicial);
   const [busca, setBusca] = useState("");
   const [selecionadaKey, setSelecionadaKey] = useState(null);
   // Mesa livre em foco (sem conta aberta) — a coluna esquerda vira a ficha da mesa.
@@ -725,14 +719,6 @@ export default function CashierPdv({
     [contasAbertas, contaSel?.key, pagamentosPorConta],
   );
 
-  function trocarCanal(novo) {
-    setCanal(novo);
-    if (novo !== "delivery") {
-      setDeliveryMultiAtivo(false);
-      setDeliveryIdsSel([]);
-    }
-  }
-
   /** Configurações do PDV (seção 10 da V3) — salva e aplica na hora. */
   function salvarConfigPdvNoAparelho(patch) {
     const novo = salvarConfigPdv(lojaInfo?.id, patch);
@@ -778,83 +764,12 @@ export default function CashierPdv({
     abertos.forEach((ids, chave) => vistos.set(chave, ids));
   }, [orders, processando, acaoProcessando]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  function selecionarConta(conta, { manterCanal = false } = {}) {
-    if (!conta) return;
-    if (conta.key !== selecionadaKey) {
-      setFormaSelecionada(null);
-      setAvisoCliente(null);
-      setCupomStatusUi({ status: "vazio" });
-    }
-    setSelecionadaKey(conta.key);
-    setMesaLivreSel(null);
-    setBufferEntrada("");
-    if (!manterCanal) trocarCanal(conta.externo ? "delivery" : "mesa");
-    setModal(null);
-    setPainelMobile("conta");
-  }
-
-  function selecionarMesaPainel(m) {
-    if (m.conta && m.status !== "livre") {
-      selecionarConta(m.conta);
-      return;
-    }
-    // Mesa disponível — a coluna esquerda mostra a ficha da mesa livre.
-    setSelecionadaKey(null);
-    setBufferEntrada("");
-    setMesaLivreSel({
-      key: m.key,
-      label: m.label || m.key,
-      numero: m.numero,
-      nome: m.nome,
-      capacidade: m.capacidade,
-      localizacao: m.localizacao,
-    });
-    setPainelMobile("conta");
-  }
-
-  function selecionarDelivery(p) {
-    if (deliveryMultiAtivo) {
-      setDeliveryIdsSel((cur) => {
-        const tem = cur.includes(p.id);
-        return tem ? cur.filter((id) => id !== p.id) : [...cur, p.id];
-      });
-      setSelecionadaKey(null);
-      setMesaLivreSel(null);
-      setBufferEntrada("");
-      setPainelMobile("conta");
-      return;
-    }
-    const conta = contasAbertas.find((c) => c.comandas.includes(p.command) || c.pedidosIds?.includes(p.id));
-    if (conta) selecionarConta(conta);
-  }
-
-  function toggleDeliveryMulti(ativo) {
-    if (ativo) {
-      const atual = contaSelSimples?.externo
-        ? orders.find((o) =>
-          contaSelSimples.pedidosIds?.includes(o.id)
-          || contaSelSimples.comandas?.includes(o.command),
-        )
-        : null;
-      const seedId = atual && ehPedidoExterno(atual) ? atual.id : null;
-      setDeliveryMultiAtivo(true);
-      setDeliveryIdsSel(seedId ? [seedId] : []);
-      setSelecionadaKey(null);
-      setMesaLivreSel(null);
-      setBufferEntrada("");
-      return;
-    }
-    const primeiroId = deliveryIdsEfetivos[0];
-    setDeliveryMultiAtivo(false);
-    setDeliveryIdsSel([]);
-    if (primeiroId) {
-      const p = orders.find((o) => o.id === primeiroId);
-      if (p) {
-        const conta = contasAbertas.find((c) => c.comandas.includes(p.command) || c.pedidosIds?.includes(p.id));
-        if (conta) selecionarConta(conta, { manterCanal: true });
-      }
-    }
-  }
+  // Escolha da conta, "Pagar vários" e busca (pdvSelecao.js).
+  const { sairDeVarios, selecionarConta, selecionarDelivery, toggleDeliveryMulti, executarBusca } = acoesDeSelecao({
+    contasAbertas, contaSelSimples, orders, mesas: mesasFiltradas, busca, selecionadaKey, deliveryMultiAtivo, deliveryIdsEfetivos,
+    setFormaSelecionada, setAvisoCliente, setCupomStatusUi, setSelecionadaKey, setMesaLivreSel, setBufferEntrada,
+    setModal, setPainelMobile, setDeliveryMultiAtivo, setDeliveryIdsSel,
+  });
 
   /**
    * Trocar a forma zera o valor — exceto Pontos, que já lança o saldo
@@ -879,22 +794,6 @@ export default function CashierPdv({
   function tetoDaForma() {
     if (formaEhPontos) return Math.min(restanteSel, pontosDisponiveisReais);
     return restanteSel;
-  }
-
-  /** Busca por Enter — leva direto para a primeira conta que casa com o termo. */
-  function executarBusca() {
-    const q = busca.trim();
-    if (!q) return;
-    const alvo = contasAbertas.find((c) => {
-      const porNumero = contaCombinaNumero(c, c.pedidos, q); // "2", "02", "mesa 5", "comanda 2": pelo número
-      return porNumero !== null ? porNumero : combinaBusca(c.indiceBusca, q);
-    });
-    if (alvo) {
-      selecionarConta(alvo);
-      return;
-    }
-    const mesaLivre = mesasFiltradas.find((m) => m.status === "livre");
-    if (mesaLivre) selecionarMesaPainel(mesaLivre);
   }
 
   /**
@@ -2280,7 +2179,7 @@ export default function CashierPdv({
       setModal(null);
       setMesaLivreSel(null);
       setSelecionadaKey(chaveConta(criado));
-      trocarCanal("pedido");
+      sairDeVarios();
       setPainelMobile("conta");
       return true;
     } finally {
