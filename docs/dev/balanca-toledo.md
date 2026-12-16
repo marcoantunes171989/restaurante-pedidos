@@ -148,3 +148,15 @@ da Nova venda) ou Ctrl+K → 09. Um cliente por vez:
 4. Decidir se usuário só "caixa" pode cancelar conta (mexe no inventário WFC-2/PDB).
 5. Um iPhone com versão antiga em cache lançou 1 un sem pesar antes da 302 — avaliar aviso de
    "nova versão" mais insistente no PWA.
+
+## Relatório "Vendas por quilo" (16/12/2026)
+
+Admin → Relatórios → Vendas por quilo (`/admin/relatorios/vendas-por-quilo`). Só aparece para loja
+com produto "Vendido por peso" (menu, atalho da Visão geral e endereço direto).
+
+Mostra no período: kg, pratos (cada item `unidade: "kg"` = 1), peso médio, faturamento dos pratos
+(sem taxa e bebidas), preço médio por kg, kg por dia e por horário (pico em laranja) e por produto.
+Só pedidos pagos, sem cancelados. Dia pela data do pedido; horário pela hora da pesagem.
+
+Cálculo puro em `src/lib/relatorios/vendasPorQuilo.js`; tela em
+`src/pages/admin/relatorios/RelatorioVendasPorQuilo.jsx`. Sem migration.
