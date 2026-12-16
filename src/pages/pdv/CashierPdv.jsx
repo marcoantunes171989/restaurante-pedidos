@@ -82,6 +82,7 @@ import {
   montarContasAbertas, montarMesas, pedidosDaContaEscolhida, pedidosPagosNoDia, pendenciasDoFechamento, resumoDoDia,
   somaDosPagamentos, valoresDaConta,
 } from "./pdvContas";
+import { acoesDaMesa, historicoDaMesa, itensDosPedidos, observacoesDosItens, semConta } from "./pdvAcoesMesa";
 import { useChamadosMesaPdv } from "./useChamadosMesaPdv";
 import { detalhesCupomUi } from "./pdvCupomValidacao";
 import { composicaoDaConta } from "../../lib/fiscal/vendaFiscal";
@@ -739,7 +740,7 @@ export default function CashierPdv({
   }
 
   function limparEstadoDaConta(chave) {
-    const semChave = (cur) => { if (!(chave in cur)) return cur; const next = { ...cur }; delete next[chave]; return next; };
+    const semChave = semConta(chave);
     setAjustePorConta(semChave);
     setCupomPorConta(semChave);
     setBloqueioProdutos(semChave);
@@ -2287,150 +2288,17 @@ export default function CashierPdv({
     }
   }
 
-  // ───────────────────────────────────────────────────────────────────────
-  // SEÇÃO 3.3/3.4 — Editar cliente da conta, transferir e separar itens
-  // entre mesas/comandas (Ctrl+X / Ctrl+J).
-  // ───────────────────────────────────────────────────────────────────────
-  async function salvarCliente({ customer, clienteTelefone }) {
-    if (!contaSel) return;
-    setAcaoProcessando(true);
-    try {
-      if (await atualizarClientePedidos(pedidosSel.map((o) => o.id), { customer, clienteTelefone }) === false) return;
-      setModal(null);
-    } finally {
-      setAcaoProcessando(false);
-    }
-  }
+  // Cliente, transferir, juntar e separar (pdvAcoesMesa.js). Ctrl+J abre o juntar mesas.
+  const { salvarCliente, confirmarTransferencia, confirmarJuntada, confirmarSeparacao } = acoesDaMesa({
+    contaSel, pedidosSel, contasAbertas, pagamentosPorConta,
+    atualizarClientePedidos, transferirMesaPedidos, separarItensPedidos, notify, auditar,
+    setProcessando: setAcaoProcessando, setModal, setSelecionadaKey,
+    setAjustePorConta, setCupomPorConta, setItensCanceladosPorConta, setBloqueioProdutos,
+  });
 
-  async function confirmarTransferencia(destino) {
-    if (!contaSel) return;
-    if ((pagamentosPorConta[contaSel.key] || []).length) {
-      notify("error", "Esta conta já tem pagamento lançado. Estorne o pagamento antes de transferir.");
-      return;
-    }
-    setAcaoProcessando(true);
-    try {
-      if (await transferirMesaPedidos(pedidosSel.map((o) => o.id), destino) === false) return;
-      // Desconto, cupom e itens riscados ficavam presos à mesa antiga (o próximo cliente herdava).
-      const origem = contaSel.key;
-      const semOrigem = (cur) => { if (!(origem in cur)) return cur; const next = { ...cur }; delete next[origem]; return next; };
-      if (origem !== destino) {
-        setAjustePorConta(semOrigem);
-        setCupomPorConta(semOrigem);
-        setItensCanceladosPorConta(semOrigem);
-      }
-      setBloqueioProdutos((cur) => {
-        const next = { ...cur };
-        if (cur[contaSel.key]) {
-          delete next[contaSel.key];
-          next[destino] = true;
-        }
-        return next;
-      });
-      setSelecionadaKey(destino);
-      setModal(null);
-    } finally {
-      setAcaoProcessando(false);
-    }
-  }
-
-  async function confirmarJuntada(chaves) {
-    if (!contaSel || !Array.isArray(chaves) || chaves.length === 0) return;
-    const origens = contasAbertas.filter((c) => chaves.includes(c.key) && categoriaDaConta(c) === "mesa");
-    if (origens.length === 0) return;
-    setAcaoProcessando(true);
-    try {
-      const juntadas = [];
-      for (const origem of origens) {
-        const ok = await transferirMesaPedidos(origem.pedidos.map((o) => o.id), contaSel.mesa, { silencioso: true });
-        if (ok === false) break;
-        juntadas.push(origem);
-      }
-      if (juntadas.length > 0) {
-        // Conta impressa/comprovante emitido em qualquer uma das mesas continua bloqueada para novos produtos.
-        setBloqueioProdutos((cur) => {
-          const next = { ...cur };
-          let algumaBloqueada = false;
-          juntadas.forEach((o) => { if (next[o.key]) { algumaBloqueada = true; delete next[o.key]; } });
-          if (algumaBloqueada) next[contaSel.key] = true;
-          return next;
-        });
-        auditar("juntar_mesas", "pedido", juntadas[0].pedidos[0]?.id ?? null, {
-          destino: contaSel.mesa,
-          origens: juntadas.map((o) => o.mesa),
-          pedidos: juntadas.reduce((s, o) => s + o.pedidos.length, 0),
-        });
-        const nomes = juntadas.map((o) => o.mesa);
-        notify("success", `${nomes.length > 1 ? `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}` : nomes[0]} ${nomes.length > 1 ? "juntadas" : "juntada"} na ${contaSel.mesa}.`);
-      }
-      if (juntadas.length < origens.length) notify("error", "Não foi possível juntar todas as mesas. Confira a conta.");
-      setModal(null);
-    } finally {
-      setAcaoProcessando(false);
-    }
-  }
-
-  async function confirmarSeparacao({ destino, itens }) {
-    if (!contaSel) return;
-    setAcaoProcessando(true);
-    try {
-      await separarItensPedidos({
-        origemMesa: contaSel.mesa,
-        destinoMesa: destino,
-        itens,
-        customer: contaSel.cliente,
-        clienteTelefone: contaSel.telefone,
-      });
-      setModal(null);
-    } finally {
-      setAcaoProcessando(false);
-    }
-  }
-
-  const historicoMesaPedidos = useMemo(() => {
-    if (!contaSel || contaSel.externo) return [];
-    const n = numeroMesaDe(contaSel.mesa);
-    const hoje = new Date();
-    return orders
-      .filter((o) => {
-        if (ehPedidoExterno(o) || o.status === "cancelled") return false;
-        // Conta de comanda de balcão: o histórico é só daquela comanda (não de todo o balcão).
-        if (ehMesaBalcao(contaSel.mesa)) {
-          if (!contaSel.comandas.includes(o.command)) return false;
-        } else if (numeroMesaDe(o.table) !== n && o.table !== contaSel.mesa) return false;
-        const ref = o.updatedAtISO || o.createdAtISO;
-        if (ref && new Date(ref).toDateString() !== hoje.toDateString() && o.paymentStatus === "paid") return false;
-        return true;
-      })
-      .sort((a, b) => new Date(b.createdAtISO || 0) - new Date(a.createdAtISO || 0));
-  }, [orders, contaSel]);
-
-  const itensParaSeparar = useMemo(() => {
-    return pedidosSel.flatMap((o) =>
-      (o.items || []).map((it, idx) => ({
-        key: `${o.id}-${idx}`,
-        orderId: o.id,
-        index: idx,
-        productId: it.productId,
-        name: it.name,
-        quantity: it.quantity,
-        price: it.price,
-        selectedIngredients: it.selectedIngredients,
-        removedIngredients: it.removedIngredients,
-        extraIngredients: it.extraIngredients,
-        observation: it.observation,
-        selectedOptions: it.selectedOptions,
-      })),
-    );
-  }, [pedidosSel]);
-
-  const obsItens = useMemo(() => {
-    return pedidosSel.flatMap((o) =>
-      (o.items || [])
-        .filter((it) => it.observation)
-        .map((it) => `${it.quantity}x ${it.name}: ${it.observation}`),
-    );
-  }, [pedidosSel]);
+  const historicoMesaPedidos = useMemo(() => historicoDaMesa(contaSel, orders), [orders, contaSel]);
+  const itensParaSeparar = useMemo(() => itensDosPedidos(pedidosSel), [pedidosSel]);
+  const obsItens = useMemo(() => observacoesDosItens(pedidosSel), [pedidosSel]);
 
   // ───────────────────────────────────────────────────────────────────────
   // SEÇÃO 6 — Mapa de atalhos: captura o teclado, bloqueia o comportamento
