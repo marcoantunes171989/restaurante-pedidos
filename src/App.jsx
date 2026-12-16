@@ -1236,7 +1236,7 @@ export default function RestaurantePedidoApp() {
 
   // Produtos (estoque/disponibilidade) só chegavam por Realtime. Se a publicação Realtime de tab_produtos não
   // estiver ativa no ambiente, o PDV e o cardápio ficavam com o estoque antigo depois da venda. Releitura de
-  // reserva a cada 30 s nas telas operacionais e ao voltar para a aba do navegador.
+  // reserva a cada 60 s nas telas operacionais e ao voltar para a aba do navegador.
   useEffect(() => {
     if (!dbReady || !currentUser?.id) return;
     const abasComPoll = new Set(["kitchen", "panel", "cashier", "opmobile", "tablet"]);
@@ -1246,7 +1246,7 @@ export default function RestaurantePedidoApp() {
       const prods = await fetchProdutos();
       if (ativo && Array.isArray(prods) && prods.length > 0) setProducts(prods);
     }
-    const parar = repetirLeitura(atualizarProdutos, () => 30000, { pausaOculto: true });
+    const parar = repetirLeitura(atualizarProdutos, () => 60000, { pausaOculto: true });
     return () => { ativo = false; parar(); };
   }, [dbReady, activeTab, currentUser?.id]);
 

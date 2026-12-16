@@ -8,6 +8,7 @@ import { aoAssinar, emLote } from './tempoReal'
 import { completarPaginas, lerAte } from './leituraPaginada'
 import { estadoSessaoAuth } from './sessaoAuth'
 import { repetirLeitura } from './releituras'
+import { criarLeitorPedidos } from './pedidosIncremental'
 
 // Configuração fail-closed: vem SOMENTE de variáveis de ambiente. Sem fallback
 // embutido — se a URL ou a chave estiverem ausentes/inválidas, falha explicitamente
@@ -3565,14 +3566,24 @@ export function escutarAcessos(onMudanca) {
 // ════════════════════════════════════════════════════════════
 //  tab_pedidos — CRUD + Realtime
 // ════════════════════════════════════════════════════════════
-export async function fetchPedidos() {
-  const rows = await lerRpcOuSelect('app_listar_pedidos', async () => {
+const leitorPedidos = criarLeitorPedidos({
+  lerTudo: () => lerRpcOuSelect('app_listar_pedidos', async () => {
     const { data, error } = await supabase
       .from('tab_pedidos').select('*').order('criado_em', { ascending: false })
     if (error) throw error
     return data || []
-  })
-  return rows.map(dbParaPedido)
+  }),
+  lerAlterados: async (desde) => {
+    const consulta = () => supabase.rpc('app_listar_pedidos').gte('atualizado_em', desde)
+    const { data, error } = await consulta()
+    if (error || !Array.isArray(data)) throw error || new Error('LEITURA_PARCIAL_INVALIDA')
+    return completarPaginas(data, (de, ate) => consulta().range(de, ate))
+  },
+  identidade: async () => (await supabase.auth?.getSession?.())?.data?.session?.user?.id ?? null,
+})
+
+export async function fetchPedidos() {
+  return (await leitorPedidos.ler()).map(dbParaPedido)
 }
 
 // Migration 132: tab_pedidos fechada (sem GRANT de INSERT para anon/
@@ -3785,7 +3796,7 @@ export function escutarPedidos(onMudanca, onStatus) {
   const canal = supabase.channel('ch_pedidos_'+Math.random().toString(36).slice(2))
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'tab_pedidos' }, emLote(reload, 150))
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'tab_pedidos' }, emLote(reload, 150))
-    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'tab_pedidos' }, emLote(reload, 150))
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'tab_pedidos' }, emLote(() => { leitorPedidos.invalidar(); return reload() }, 150))
     .subscribe((s) => {
       onStatus && onStatus(s)
       if (s === 'SUBSCRIBED') reload()

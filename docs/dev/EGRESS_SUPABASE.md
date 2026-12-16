@@ -24,3 +24,8 @@ Regras em `src/lib/releituras.js`.
 - Medir o Egress diário no painel depois de alguns dias.
 - PROD só pela tela de atualização.
 - Ideia: limpeza diária automática do histórico do agendador (precisa de migration).
+
+## 16/12/2026: pedidos só com o que mudou
+- As releituras baixavam o histórico inteiro (HML: 508 pedidos, ~570 KB, a cada 10 s por tela).
+- `src/lib/pedidosIncremental.js`: lista completa na primeira leitura, a cada 10 min e após apagar pedido; no intervalo, só `atualizado_em` recente. Sem migration.
+- Releitura de reserva dos produtos: 30 s para 60 s.
