@@ -225,3 +225,23 @@ describe("aviso de cobrança (migration 355)", () => {
     expect(semRegra).toBe(corpo(ler("200_notificacoes_url_por_ambiente.sql")));
   });
 });
+
+describe("confirmação do ID da loja (migration 356)", () => {
+  const sql = async () => (await import("node:fs")).readFileSync("supabase/migrations/356_ifood_loja_confirmada.sql", "utf8");
+
+  it("ID novo ou trocado volta a não confirmado, por gatilho", async () => {
+    const t = await sql();
+    expect(t).toContain("tg_op = 'INSERT' or new.merchant_id is distinct from old.merchant_id");
+    expect(t).toContain("new.merchant_confirmado := false;");
+  });
+
+  it("o servidor só busca e recebe pedido de loja confirmada", async () => {
+    const { criarBanco } = await import("../../server/ifood/banco.js");
+    const linhas = [{ loja_id: 1, merchant_id: "a", merchant_confirmado: true }, { loja_id: 2, merchant_id: "b", merchant_confirmado: false }, { loja_id: 3, merchant_id: "c" }];
+    const responder = (dados) => criarBanco({ url: "http://x", service: "s", anon: "a" }, async () => ({ ok: true, text: async () => JSON.stringify(dados) }));
+    expect((await responder(linhas).integracoesAtivas()).map((i) => i.loja_id)).toEqual([1]);
+    expect(await responder([linhas[1]]).integracaoDoMerchant("b")).toBeNull();
+    expect(await responder([linhas[0]]).integracaoDoMerchant("a")).toMatchObject({ loja_id: 1 });
+    expect(await responder([]).confirmarMerchant(1, "outro")).toBe(false);
+  });
+});

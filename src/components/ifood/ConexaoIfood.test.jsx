@@ -17,9 +17,15 @@ const ifood = (lojas = [{ id: ID, name: "Burger Station" }]) => ({ token: async 
 
 describe("teste da ligação com o iFood", () => {
   it("passa por chaves, acesso, loja autorizada e busca de pedidos", async () => {
-    const itens = await validarConexao({ banco: banco(), ifood: ifood() }, 9, ID);
-    expect(itens.map((i) => [i.id, i.ok])).toEqual([["chaves", true], ["acesso", true], ["loja", true], ["pedidos", true]]);
+    const itens = await validarConexao({ banco: banco(), ifood: ifood() }, 9, ID, { confirmado: true });
+    expect(itens.map((i) => [i.id, i.ok])).toEqual([["chaves", true], ["acesso", true], ["loja", true], ["confirmacao", true], ["pedidos", true]]);
     expect(itens[2].titulo).toContain("Burger Station");
+  });
+
+  it("sem a confirmação do suporte não mostra o nome da loja nem busca pedidos", async () => {
+    const itens = await validarConexao({ banco: banco(), ifood: ifood() }, 9, ID);
+    expect(itens.at(-1)).toMatchObject({ id: "confirmacao", ok: false });
+    expect(JSON.stringify(itens)).not.toContain("Burger Station");
   });
 
   it("para no que falta: sem chaves, loja não autorizada ou ID de outra loja (sem revelar o nome)", async () => {

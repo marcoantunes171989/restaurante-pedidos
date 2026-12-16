@@ -197,7 +197,7 @@ export async function simularPedido({ banco }, integracao, lojaId, { entrega = t
 }
 
 /** Teste da ligação de uma loja, item por item. Não altera nada nem confirma eventos. */
-export async function validarConexao({ banco, ifood }, lojaId, merchantId) {
+export async function validarConexao({ banco, ifood }, lojaId, merchantId, { confirmado = false } = {}) {
   const itens = [];
   const item = (id, ok, titulo, ajuda) => { itens.push({ id, ok, titulo, ajuda }); return ok; };
   if (!item("chaves", !!ifood, "Chaves do iFood no servidor", "O suporte do Pedido Prime precisa cadastrá-las.")) return itens;
@@ -211,9 +211,12 @@ export async function validarConexao({ banco, ifood }, lojaId, merchantId) {
   }
   try {
     const achada = (await ifood.lojas()).find((l) => String(l?.id || "").toLowerCase() === merchantId.toLowerCase());
-    if (!item("loja", !!achada, achada ? `Loja autorizada: ${achada.name || achada.corporateName || merchantId}` : "Loja autorizada no iFood",
+    // O nome da loja só aparece depois da confirmação: antes, o ID pode não ser de quem está testando.
+    if (!item("loja", !!achada, achada && confirmado ? `Loja autorizada: ${achada.name || achada.corporateName || merchantId}` : "Loja autorizada no iFood",
       "Aprove a solicitação do Pedido Prime no Portal do Parceiro (passo 2) e confira o ID.")) return itens;
   } catch (e) { item("loja", false, "Loja autorizada no iFood", e.message); return itens; }
+
+  if (!item("confirmacao", confirmado, "Ligação confirmada pelo suporte do Pedido Prime", "Salve o ID e peça a confirmação ao suporte. Até lá os pedidos não chegam.")) return itens;
 
   try { await ifood.eventos([merchantId]); item("pedidos", true, "Busca de pedidos funcionando"); }
   catch (e) { item("pedidos", false, "Busca de pedidos funcionando", e.message); }

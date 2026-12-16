@@ -25,7 +25,8 @@ Branch `feat/ifood-integracao` (a partir de `homologacao` em 15/12/2026). Nada f
 - As chaves são uma só, do Pedido Prime, no servidor. A lista de lojas autorizadas nunca vai para a tela.
 - **A confirmar com o acesso de desenvolvedor:** modelo centralizado, caminho `/merchant/v1.0/merchants`, onde o ID aparece no portal e o passo de autorização (o portal bloqueia leitura automática).
 - Finalizadora `iFood` (tipo `ifood`) criada pela tela ao salvar; recebe o que foi pago no iFood, não aparece como opção de recebimento e entra no fechamento. Código na nota: 99 até o contador indicar outro.
-- Risco conhecido: quem souber o ID de uma loja já autorizada e ainda não ligada consegue vinculá-la.
+- ID novo ou trocado só vale depois que o administrador geral confirma na tela iFood (migration **356**, coluna `merchant_confirmado`; sem a coluna o servidor não busca nada).
+- Limite: um ID ainda não confirmado ocupa o registro; se outra loja tentar o mesmo ID, o suporte precisa soltar no banco.
 
 ## Dinheiro e nota
 

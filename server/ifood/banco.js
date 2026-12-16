@@ -38,10 +38,16 @@ export function criarBanco(config, fetchFn = (...a) => globalThis.fetch(...a)) {
     /** Confere, com o token do próprio usuário, se ele pode usar a tela desta loja. */
     contexto: (tokenUsuario, lojaId) => rpc("app_ifood_contexto", { p_loja_id: lojaId }, { chave: config.anon, token: tokenUsuario }),
 
-    integracoesAtivas: async () => lista(await pedir("loja_integracao_ifood?ativo=eq.true&select=*")),
+    // Só lojas com o ID confirmado pelo suporte (migration 356). Sem a coluna, nenhuma vale.
+    integracoesAtivas: async () => lista(await pedir("loja_integracao_ifood?ativo=eq.true&select=*")).filter((i) => i.merchant_confirmado === true),
     integracaoDaLoja: (lojaId) => um(`loja_integracao_ifood?loja_id=eq.${q(lojaId)}&select=*`),
     lojaDoMerchant: async (merchantId) => (await um(`loja_integracao_ifood?merchant_id=eq.${q(merchantId)}&select=loja_id`))?.loja_id ?? null,
-    integracaoDoMerchant: (merchantId) => um(`loja_integracao_ifood?merchant_id=eq.${q(merchantId)}&ativo=eq.true&select=*`),
+    integracaoDoMerchant: async (merchantId) => {
+      const i = await um(`loja_integracao_ifood?merchant_id=eq.${q(merchantId)}&ativo=eq.true&select=*`);
+      return i?.merchant_confirmado === true ? i : null;
+    },
+    /** Confirma a ligação só se o ID ainda for o que o suporte viu. */
+    confirmarMerchant: async (lojaId, merchantId) => lista(await pedir(`loja_integracao_ifood?loja_id=eq.${q(lojaId)}&merchant_id=eq.${q(merchantId)}`, { method: "PATCH", body: { merchant_confirmado: true, atualizado_em: new Date().toISOString() }, prefer: "return=representation" })).length > 0,
     salvarIntegracao: (linha) => pedir("loja_integracao_ifood?on_conflict=loja_id", { method: "POST", body: linha, prefer: "resolution=merge-duplicates,return=minimal" }),
     marcarIntegracao: (lojaId, patch) => pedir(`loja_integracao_ifood?loja_id=eq.${q(lojaId)}`, { method: "PATCH", body: patch, prefer: "return=minimal" }),
 

@@ -58,9 +58,19 @@ export default function IfoodAdmin({
     carregar();
   };
 
+  const confirmarLoja = async (merchantId) => {
+    setSalvando(true); setMsg("");
+    const r = await chamarIfood(supabase, "confirmar_loja", lojaId, { merchantId });
+    setSalvando(false);
+    if (!r.ok) setMsg(r.erro);
+    carregar(true);
+  };
+
   const config = dados.config;
   const situacao = !config?.merchantId || !config?.ativo
     ? { valor: "Desligado", tom: "alerta" }
+    : !config.confirmado
+      ? { valor: "Aguardando confirmação", tom: "alerta" }
     : config.ultimoErro || !dados.credenciaisNoServidor
       ? { valor: "Com problema", tom: "erro" }
       : { valor: "Conectado", tom: "ok" };
@@ -82,6 +92,17 @@ export default function IfoodAdmin({
       {config?.ultimoErro && <p className="text-[12px] font-semibold text-[#C81E4A]">Última busca no iFood: {config.ultimoErro}</p>}
       {msg && <p role="status" className="text-[13px] font-semibold text-[#8A5200]">{msg}</p>}
       {avisoNota}
+      {config?.merchantId && !config.confirmado && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F38525] bg-[#FFF4E5] p-3 text-[13px] text-[#012E46]">
+          <p className="min-w-0 flex-1">
+            <span className="font-semibold">A ligação do ID {config.merchantId} aguarda confirmação.</span>{" "}
+            {dados.superAdmin ? "Confirme só depois de conferir que o ID é mesmo desta empresa." : "O suporte do Pedido Prime precisa confirmar; até lá os pedidos do iFood não chegam."}
+          </p>
+          {dados.superAdmin && (
+            <button type="button" className={botao} disabled={ocupado || salvando} onClick={() => confirmarLoja(config.merchantId)}>Confirmar esta loja</button>
+          )}
+        </div>
+      )}
       {!dados.carregando && config && !config.merchantId && (
         <div className="rounded-2xl border border-dashed border-[var(--pp-border)] p-5 text-center">
           <p className="text-[14px] font-semibold text-[#012E46]">Ligue sua loja ao iFood</p>

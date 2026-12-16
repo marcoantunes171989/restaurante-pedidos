@@ -93,6 +93,7 @@ export default function ConexaoIfood({
 
         <Passo numero={2} titulo="Autorize o Pedido Prime no iFood">
           <p>Envie o ID ao suporte do Pedido Prime, que pede o acesso ao iFood. Quando a solicitação aparecer no Portal do Parceiro, aprove-a.</p>
+          <p>Depois de salvar, o suporte confirma que o ID é da sua empresa. Os pedidos só chegam após essa confirmação.</p>
           <p className="text-[12px]">Você não precisa informar usuário, senha nem chave do iFood aqui.</p>
         </Passo>
 

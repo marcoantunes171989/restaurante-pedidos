@@ -51,7 +51,7 @@ const iguais = (a, b) => {
 const configParaTela = (i) => ({
   merchantId: i?.merchant_id || "", ativo: i?.ativo === true, aceitarAutomatico: i?.aceitar_automatico === true,
   nfceAutomatica: i?.nfce_automatica === true, formaOnlineId: i?.forma_online_id ?? null, formaDinheiroId: i?.forma_dinheiro_id ?? null,
-  formaCartaoId: i?.forma_cartao_id ?? null, ultimaSincronizacao: i?.ultima_sincronizacao || null, ultimoErro: i?.ultimo_erro || null,
+  formaCartaoId: i?.forma_cartao_id ?? null, confirmado: i?.merchant_confirmado === true, ultimaSincronizacao: i?.ultima_sincronizacao || null, ultimoErro: i?.ultimo_erro || null,
 });
 
 const inteiro = (v) => (Number.isSafeInteger(Number(v)) && Number(v) > 0 ? Number(v) : null);
@@ -73,13 +73,14 @@ async function acaoDaTela(corpo, { banco, ifood, env, contexto }) {
     case "painel": {
       let atual = integracao;
       const ultima = atual?.ultima_sincronizacao ? Date.parse(atual.ultima_sincronizacao) : 0;
-      if (atual?.ativo && (corpo.forcar === true || Date.now() - ultima >= INTERVALO_TELA_MS)) {
+      if (atual?.ativo && atual.merchant_confirmado === true && (corpo.forcar === true || Date.now() - ultima >= INTERVALO_TELA_MS)) {
         await sincronizar(deps, [atual]);
         atual = await banco.integracaoDaLoja(lojaId);
       }
       return {
         config: configParaTela(atual), pedidos: await banco.painel(lojaId), credenciaisNoServidor: !!ifood, permiteTeste,
         podeConfigurar: contexto.podeConfigurar === true, podeReceber: contexto.podeReceber === true,
+        superAdmin: contexto.superAdmin === true,
         agora: new Date().toISOString(), // o prazo de aceite não pode depender do relógio do aparelho
       };
     }
@@ -109,7 +110,14 @@ async function acaoDaTela(corpo, { banco, ifood, env, contexto }) {
       exigirConfiguracao();
       const merchantId = String(corpo.merchantId || "").trim();
       if (!/^[A-Za-z0-9-]{8,64}$/.test(merchantId)) throw new ErroDeUso("Informe o ID da loja no iFood (merchantId).");
-      return { itens: await validarConexao(deps, lojaId, merchantId) };
+      const confirmado = integracao?.merchant_id === merchantId && integracao?.merchant_confirmado === true;
+      return { itens: await validarConexao(deps, lojaId, merchantId, { confirmado }) };
+    }
+    case "confirmar_loja": {
+      if (contexto.superAdmin !== true) throw new ErroDeUso("Só o suporte do Pedido Prime confirma a ligação.", 403);
+      const merchantId = String(corpo.merchantId || "").trim();
+      if (!merchantId || !(await banco.confirmarMerchant(lojaId, merchantId))) throw new ErroDeUso("O ID desta loja mudou. Atualize a tela e confira de novo.", 409);
+      return {};
     }
     case "simular":
       exigirConfiguracao();
