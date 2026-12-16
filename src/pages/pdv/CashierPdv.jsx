@@ -971,6 +971,36 @@ export default function CashierPdv({
     setItensCanceladosPorConta(semChave);
   }
 
+  // A conta é identificada pela mesa/comanda. Se os pedidos dela forem pagos, cancelados ou mudarem de mesa
+  // por outro caminho (outro aparelho, tela Pedidos, juntar mesas), o que foi lançado nesta tela não pode
+  // passar para o próximo cliente da mesma mesa. Uma releitura vazia dos pedidos não apaga nada.
+  const pedidosDaContaRef = useRef(new Map());
+  useEffect(() => {
+    if (processandoRef.current || processando || acaoProcessando) return;
+    const abertos = new Map();
+    const conhecidos = new Set();
+    orders.forEach((o) => {
+      conhecidos.add(o.id);
+      if (o.status === "cancelled" || o.paymentStatus === "paid") return;
+      const chave = chaveConta(o) || "-";
+      abertos.set(chave, [...(abertos.get(chave) || []), o.id]);
+    });
+    const vistos = pedidosDaContaRef.current;
+    vistos.forEach((ids, chave) => {
+      const atuais = abertos.get(chave);
+      const mesmaConta = atuais ? atuais.some((id) => ids.includes(id)) : !ids.every((id) => conhecidos.has(id));
+      if (mesmaConta) return;
+      if ((pagamentosPorConta[chave] || []).length) {
+        notify("error", `A conta ${chave} foi encerrada e o pagamento lançado nesta tela não foi gravado. Confira o valor recebido.`);
+      }
+      limparEstadoDaConta(chave);
+      setNotaState((cur) => (cur.key === chave ? { key: null, valor: NOTA_VAZIA } : cur));
+      setPassoState((cur) => (cur.key === chave ? { key: null, passo: 0 } : cur));
+      vistos.delete(chave);
+    });
+    abertos.forEach((ids, chave) => vistos.set(chave, ids));
+  }, [orders, processando, acaoProcessando]); // eslint-disable-line react-hooks/exhaustive-deps
+
   function selecionarConta(conta, { manterCanal = false } = {}) {
     if (!conta) return;
     if (conta.key !== selecionadaKey) {
