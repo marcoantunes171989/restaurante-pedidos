@@ -1588,6 +1588,15 @@ h1, h2, h3, .brand-title, .page-title, .font-display,
   line-height: 1.2 !important;
 }
 
+/* Valor de cartão de indicador: 24px quando cabe; em cartão estreito
+   (celular ou seis por linha) encolhe até 18px sem encostar na borda.
+   O cartão precisa da classe pp-cartao-valor. */
+.pp-cartao-valor { container-type: inline-size; }
+.pp-admin-module .tema-claro-area .pp-valor-cartao {
+  font-size: clamp(18px, 14cqi, 24px) !important;
+  line-height: 1.2 !important;
+}
+
 /* ══════════════════════════════════════════════════════════════════
    PADRÃO DE FONTES do painel administrativo (docs/dev/tipografia-admin.md)
    Título de tela e números 24 · seção/janela 18 · cartão 16 · texto e

@@ -6855,8 +6855,8 @@ function CompanySelector({ lojas = [], valor, onChange }) {
           {atual ? <IconEmpresa /> : <Globo />}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-medium leading-tight text-white">{atual ? atual.nome : "Visão geral"}</p>
-          <p className="truncate text-[10px] font-normal leading-tight text-white/55">{atual ? `Comandas: ${atual.prefixo}` : "Todas as empresas"}</p>
+          <p className="truncate text-[14px] font-medium leading-tight text-white">{atual ? atual.nome : "Visão geral"}</p>
+          <p className="truncate text-[12px] font-normal leading-tight text-white/55">{atual ? `Comandas: ${atual.prefixo}` : "Todas as empresas"}</p>
         </div>
         <svg className={`h-3 w-3 shrink-0 text-white/75 transition-transform duration-200 ${aberto ? "rotate-180" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
       </button>
@@ -7216,9 +7216,9 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         {CARDS.map((c) => (
-          <div key={c.l} className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+          <div key={c.l} className="pp-cartao-valor rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
             <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{c.l}</p>
-            <p className={`page-title mt-1.5 text-xl font-semibold ${c.c}`}>{c.v}</p>
+            <p className={`page-title pp-valor-cartao mt-1.5 font-semibold ${c.c}`}>{c.v}</p>
           </div>
         ))}
       </div>
@@ -7233,9 +7233,9 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
             <FilterChip key={id} size="sm" selected={filtroStatus === id} label={l} onClick={() => setFiltroStatus(id)} />
           ))}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <FilterChip selected={mostrarVendas} label={mostrarVendas ? "Vendas: on" : "Vendas: off"} onClick={() => setMostrarVendas((v) => !v)} tooltip="Listar as vendas dos pedidos pagos (sempre somadas ao saldo)" />
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar descrição ou categoria…" className="w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60 placeholder:text-[var(--pp-text-muted)] lg:w-48" />
+          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar descrição ou categoria…" className="min-w-[12rem] flex-1 rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60 placeholder:text-[var(--pp-text-muted)] lg:w-56 lg:flex-none" />
           <button onClick={exportarCSV} disabled={filtrada.length === 0} className="shrink-0 rounded-2xl border border-[var(--pp-border)] bg-white px-3.5 py-2 text-xs font-semibold text-[var(--pp-text)] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:opacity-40">Exportar CSV</button>
         </div>
       </div>

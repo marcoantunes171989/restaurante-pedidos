@@ -7,6 +7,7 @@ Fonte: **Inter** em todas as telas.
 |---|---|---|
 | Título da tela (h1) | 24 px | 600 |
 | Números de destaque | 24 px | 600 |
+| Valor em cartão estreito (celular ou seis por linha) | 18 a 24 px, conforme a largura (`pp-valor-cartao`) | 600 |
 | Título de seção ou janela (h2) | 18 px | 600 |
 | Título de cartão (h3) | 16 px | 600 |
 | Menu lateral | 14 px (nome comprido quebra em duas linhas) | 500 (ativo mais forte) |
