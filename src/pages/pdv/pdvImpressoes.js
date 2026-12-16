@@ -1,0 +1,194 @@
+// Impressões do caixa: dados do cupom da conta, comprovante depois do pagamento, envio para as
+// impressoras, conferência/retirada e cupons da cozinha. O desenho fica em pdvCuponsTermicos.js.
+import {
+  abrirCupomTermico, escreverCupomTermico, htmlComprovanteCompletoPagamento, htmlComprovanteEntregaRetirada,
+  htmlConferenciaMesa, htmlCupomClienteSimplificado, imprimirPedidosProducaoPorSetor, montarCtxConta,
+} from "./pdvCuponsTermicos";
+import { numeroMesaDe } from "./pdvHelpers";
+import { fecharJanelaDeImpressao } from "../../lib/fiscal/imprimirNota";
+import { imprimirViaAcbr } from "../../lib/fiscal/acbrEscPos";
+import { enderecoEmLinha } from "../../lib/enderecoEntrega";
+
+const FORMAS_PADRAO = "PIX · Dinheiro · Débito · Crédito";
+const volumesDe = (itens) => Math.max(1, itens.reduce((total, item) => total + (Number(item.quantity) || 0), 0));
+const tipoDaEntrega = (entrega) => (entrega ? "entrega" : "retirada");
+
+/** Tudo o que os cupons de 80mm mostram sobre a conta aberta. `extras` troca qualquer campo. */
+export function contextoDoCupom({
+  lojaInfo, conta, pedidos, products, categories, setores, currentUser, caixaAberto, mesas, formasAtivas,
+  demonstrativo, pagamentos, observacao, documentoNaNota, valores, cupom, taxaPct, extras = {},
+}) {
+  const { subtotal, taxaValor, taxaRemovida, acrescimo, descontoManual, descontoCupom, taxaEntrega, total, totalCobrar } = valores;
+  const cadastro = mesas.find((m) => numeroMesaDe(conta?.mesa) === m.numero);
+  const desconto = descontoCupom + descontoManual;
+  const aPagar = totalCobrar > 0 ? totalCobrar : total;
+
+  return montarCtxConta({
+    lojaInfo,
+    conta,
+    pedidos,
+    products,
+    categories,
+    setores,
+    currentUser,
+    caixaAberto,
+    pessoas: cadastro?.capacidade || extras.pessoas || 0,
+    parcial: { ...demonstrativo, pagamentos },
+    observacaoGeral: observacao,
+    garcom: pedidos.find((o) => o.garcom)?.garcom || "",
+    cpfCliente: documentoNaNota || "",
+    financeiros: {
+      subtotal,
+      desconto,
+      descontoProvisorio: desconto,
+      cupomCodigo: cupom?.codigo || "",
+      acrescimo,
+      taxaServico: taxaValor,
+      taxaServicoPct: taxaRemovida ? 0 : taxaPct,
+      taxaEstimada: taxaValor,
+      taxaEntrega,
+      total: aPagar,
+      totalEstimado: aPagar,
+      formasAceitas: formasAtivas.map((f) => f.nome).filter(Boolean).join(" · ") || FORMAS_PADRAO,
+      ...extras.financeiros,
+    },
+    ...extras,
+  });
+}
+
+/**
+ * Comprovante da venda concluída: retirada/entrega para pedido externo, o simplificado ou o
+ * completo. Devolve o título da janela e o HTML.
+ */
+export function comprovanteDaVenda({ dados, variante = "completo", lojaInfo, operador, caixaId, agora = new Date() }) {
+  const itens = dados.itens || [];
+  const detalhes = dados.detalhes || [];
+  const formas = detalhes.map((d) => d.forma).join(" + ");
+  const base = {
+    lojaInfo,
+    mesa: dados.mesa,
+    comanda: (dados.comandas || []).join(", "),
+    pedidoNumero: dados.codigo?.replace(/\D/g, "").slice(-6) || String(dados.codigo || "").slice(-6),
+    cliente: dados.cliente || "",
+    telefone: dados.telefone || "",
+    aberturaISO: dados.aberturaISO || null,
+    fechamentoISO: agora.toISOString(),
+    operador,
+    itens,
+    subtotal: dados.subtotal || 0,
+    desconto: (Number(dados.desconto) || 0) + (Number(dados.descontoManual) || 0),
+    cupomCodigo: dados.cupom || "",
+    acrescimo: Number(dados.acrescimo) || 0,
+    taxaServico: Number(dados.taxa) || 0,
+    taxaEntrega: Number(dados.taxaEntrega) || 0,
+    total: dados.total || 0,
+    pagamentos: dados.pagamentosCupom || detalhes,
+    troco: dados.troco || 0,
+    pagamentoId: dados.codigo || "",
+    caixaId: caixaId ? String(caixaId).slice(-6) : "",
+    pdvId: "PDV-CAIXA",
+    atendimento: dados.externo ? "Delivery / Retirada" : "Salão",
+  };
+
+  if (dados.externo || variante === "entrega") {
+    return {
+      titulo: `Retirada/Entrega · ${base.pedidoNumero}`,
+      html: htmlComprovanteEntregaRetirada({
+        ...base,
+        tipo: tipoDaEntrega(dados.tipoEntrega === "entrega"),
+        endereco: dados.endereco || "",
+        codigoRastreio: base.comanda || base.pedidoNumero,
+        realizadoISO: base.aberturaISO,
+        formaPagamento: formas || "—",
+        statusPagamento: "PAGO",
+        conferidoPor: operador,
+        volumes: volumesDe(itens),
+      }),
+    };
+  }
+  if (variante === "simplificado") {
+    return { titulo: `Cupom · ${base.pedidoNumero}`, html: htmlCupomClienteSimplificado({ ...base, formaPagamento: formas, dataHora: agora }) };
+  }
+  return { titulo: `Pagamento · ${base.pedidoNumero}`, html: htmlComprovanteCompletoPagamento(base) };
+}
+
+/**
+ * Manda o cupom para as impressoras. `janela` é a janela aberta no clique (ou uma por impressora);
+ * `destinos`, na mesma ordem, são as impressoras do ACBrMonitor. Quem sai pelo ACBr tem a janela
+ * fechada; o resto é escrito na janela. Sem janela nem destino, abre uma. Devolve se imprimiu.
+ */
+export async function enviarCupom({ titulo, html, janela = null, destinos = null }) {
+  const janelas = Array.isArray(janela) ? [...janela] : [janela || null];
+  const portas = Array.isArray(destinos) && destinos.length ? [...destinos] : janelas.map(() => null);
+  while (portas.length < janelas.length) portas.push(null);
+  while (janelas.length < portas.length) janelas.push(null);
+
+  // Só espera quando há impressora no ACBr: sem isso, a janela abre ainda no clique (senão o navegador bloqueia).
+  const peloAcbr = portas.some(Boolean)
+    ? await Promise.all(portas.map(async (destino) => !!destino && !!(await imprimirViaAcbr(html, { destino })).ok))
+    : portas.map(() => false);
+
+  let imprimiu = peloAcbr.some(Boolean);
+  janelas.forEach((j, i) => {
+    if (peloAcbr[i]) fecharJanelaDeImpressao(j);
+    else if (j && escreverCupomTermico(j, titulo, html)) imprimiu = true;
+  });
+  if (!janelas.some(Boolean) && !portas.some(Boolean) && (await abrirCupomTermico(titulo, html))) imprimiu = true;
+  return imprimiu;
+}
+
+/** Conferência da mesa (ou retirada/entrega) e cupons da cozinha da conta aberta. */
+export function impressoesDaConta({ conta, pedidos, montarContexto, operador, enderecoDoPedido, setBloqueioProdutos, notify, auditar }) {
+  async function emitirComprovanteMesa() {
+    if (!conta || !pedidos.length) {
+      notify("error", "Selecione uma conta com produtos para emitir o comprovante.");
+      return;
+    }
+    const ctx = montarContexto();
+    const ok = await (conta.externo
+      ? abrirCupomTermico(`Retirada/Entrega · #${ctx.pedidoNumero}`, htmlComprovanteEntregaRetirada({
+        ...ctx,
+        tipo: tipoDaEntrega(/entreg/i.test(conta.mesa || "")),
+        endereco: enderecoEmLinha(enderecoDoPedido),
+        codigoRastreio: ctx.comanda || ctx.pedidoNumero,
+        realizadoISO: ctx.aberturaISO,
+        formaPagamento: "Aguardando pagamento",
+        statusPagamento: "EM ABERTO",
+        total: ctx.total,
+        conferidoPor: operador,
+        volumes: volumesDe(ctx.itens),
+      }))
+      : abrirCupomTermico(`Conferência · ${ctx.mesa || ctx.comanda}`, htmlConferenciaMesa(ctx)));
+    if (!ok) {
+      notify("error", "Permita pop-ups para imprimir o comprovante na impressora de cupom.");
+      return;
+    }
+    // Depois do comprovante os itens impressos não mudam mais.
+    setBloqueioProdutos((atual) => ({ ...atual, [conta.key]: true }));
+    auditar("emitir_comprovante_mesa", "comanda", null, {
+      mesa: conta.mesa,
+      total: ctx.total,
+      modelo: conta.externo ? "entrega_retirada" : "conferencia",
+    });
+    notify("success", "Comprovante emitido. Para incluir produtos, informe a comanda do cliente.");
+  }
+
+  /** Um cupom de produção por setor da cozinha. */
+  async function imprimirCuponsCozinha() {
+    if (!conta || !pedidos.length) {
+      notify("error", "Selecione uma conta com produtos para imprimir a cozinha.");
+      return;
+    }
+    const setores = await imprimirPedidosProducaoPorSetor(montarContexto());
+    if (!setores) {
+      notify("error", "Permita pop-ups para imprimir os cupons de produção.");
+      return;
+    }
+    auditar("imprimir_cozinha_setores", "comanda", null, { mesa: conta.mesa, setores });
+    notify("success", setores === 1
+      ? "Cupom de produção enviado à impressora."
+      : `${setores} cupons de produção enviados (um por setor).`);
+  }
+
+  return { emitirComprovanteMesa, imprimirCuponsCozinha };
+}

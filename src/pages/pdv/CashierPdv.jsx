@@ -86,6 +86,7 @@ import { auditoriaDaVenda, dadosDaVendaConcluida, impedimentoDoFechamento, monta
 import { exclusaoDeItem } from "./pdvExclusaoItem";
 import PdvExcluirItem from "./PdvExcluirItem";
 import { acoesDeLancamento } from "./pdvLancamento";
+import { comprovanteDaVenda, contextoDoCupom, enviarCupom, impressoesDaConta } from "./pdvImpressoes";
 import { useChamadosMesaPdv } from "./useChamadosMesaPdv";
 import { useCupomDoCaixa } from "./useCupomDoCaixa";
 import { composicaoDaConta } from "../../lib/fiscal/vendaFiscal";
@@ -101,8 +102,8 @@ import { useAlertasFiscais } from "../../hooks/useAlertasFiscais";
 import { listarDocumentosFiscais } from "../../lib/fiscal/notasFiscais";
 import { comPrazo, guardarVendaPendente, listarVendasPendentes, marcarVendaPendente, removerVendaPendente, vendasParaAvisar } from "../../lib/fiscal/vendaPendenteNota";
 import { AvisoFiscalPdv } from "../../components/fiscal/AlertasFiscais";
-import { imprimirNotaFiscal as imprimirDanfe, abrirJanelaDeImpressao, fecharJanelaDeImpressao, fecharJanelasDeImpressao } from "../../lib/fiscal/imprimirNota";
-import { imprimirViaAcbr, abrirGavetaViaAcbr } from "../../lib/fiscal/acbrEscPos";
+import { imprimirNotaFiscal as imprimirDanfe, abrirJanelaDeImpressao, fecharJanelasDeImpressao } from "../../lib/fiscal/imprimirNota";
+import { abrirGavetaViaAcbr } from "../../lib/fiscal/acbrEscPos";
 import AvisoNotaFiscal from "../../components/fiscal/AvisoNotaFiscal";
 import PdvEmissaoFiscalModal from "./PdvEmissaoFiscalModal";
 import { emCentavos, limiteEmReais, taxaEntregaDoPedido, totalDoPedido } from "../../lib/parametrosCaixa";
@@ -113,18 +114,11 @@ import { despachoDaConta } from "../../lib/entregadoresApi";
 import { numeroPedido } from "../../lib/numeroPedido";
 import {
   abrirCupomTermico,
-  escreverCupomTermico,
-  htmlComprovanteCompletoPagamento,
-  htmlComprovanteEntregaRetirada,
-  htmlConferenciaMesa,
-  htmlCupomClienteSimplificado,
   htmlPreConta,
   htmlPreContaPorParte,
   imprimirComprovanteConvenio,
   imprimirComprovanteSangria,
   imprimirRelatorioFechamento,
-  imprimirPedidosProducaoPorSetor,
-  montarCtxConta,
 } from "./pdvCuponsTermicos";
 
 function chaveObsInterna(lojaId, mesa) {
@@ -1161,43 +1155,18 @@ export default function CashierPdv({
     }
   }
 
-  /** Contexto compartilhado dos cupons térmicos 80mm da conta selecionada. */
+  /** Dados dos cupons de 80mm da conta aberta (pdvImpressoes.js). */
   function ctxCupomConta(extras = {}) {
-    const mesaCad = mesas.find((m) => numeroMesaDe(contaSel?.mesa) === m.numero);
-    const formasNomes = formasAtivas.map((f) => f.nome).filter(Boolean).join(" · ")
-      || "PIX · Dinheiro · Débito · Crédito";
-    return montarCtxConta({
-      lojaInfo,
-      conta: contaSel,
-      pedidos: pedidosSel,
-      products,
-      categories,
-      setores,
-      currentUser,
-      caixaAberto,
-      pessoas: mesaCad?.capacidade || extras.pessoas || 0,
-      parcial: { ...demonstrativoSel, pagamentos: pagamentosSel },
-      observacaoGeral: contaSel ? lerObsInterna(lojaInfo?.id, refObsConta(contaSel)) : "",
-      // Garçom da conta (dado real, vindo do pedido — ver mesasPainel acima) e CPF
-      // já digitado pelo cliente pra NFC-e (notaCaixa.documento), se houver.
-      garcom: pedidosSel.find((o) => o.garcom)?.garcom || "",
-      cpfCliente: notaCaixa.documento || "",
-      financeiros: {
-        subtotal: subtotalSel,
-        desconto: descontoCupom + descontoManualSel,
-        descontoProvisorio: descontoCupom + descontoManualSel,
-        cupomCodigo: cupomSel?.codigo || "",
-        acrescimo: acrescimoSel,
-        taxaServico: taxaValorSel,
-        taxaServicoPct: taxaRemovida ? 0 : taxaPct,
-        taxaEstimada: taxaValorSel,
-        taxaEntrega: taxaEntregaSel,
-        total: totalCobrar > 0 ? totalCobrar : totalSel,
-        totalEstimado: totalCobrar > 0 ? totalCobrar : totalSel,
-        formasAceitas: formasNomes,
-        ...extras.financeiros,
+    return contextoDoCupom({
+      lojaInfo, conta: contaSel, pedidos: pedidosSel, products, categories, setores, currentUser, caixaAberto, mesas, formasAtivas,
+      demonstrativo: demonstrativoSel, pagamentos: pagamentosSel,
+      observacao: contaSel ? lerObsInterna(lojaInfo?.id, refObsConta(contaSel)) : "",
+      documentoNaNota: notaCaixa.documento,
+      valores: {
+        subtotal: subtotalSel, taxaValor: taxaValorSel, taxaRemovida, acrescimo: acrescimoSel, descontoManual: descontoManualSel,
+        descontoCupom, taxaEntrega: taxaEntregaSel, total: totalSel, totalCobrar,
       },
-      ...extras,
+      cupom: cupomSel, taxaPct, extras,
     });
   }
 
@@ -1318,69 +1287,11 @@ export default function CashierPdv({
     setFitaFechamentoModal(null);
   }
 
-  /**
-   * Conferência de mesa (modelo 4) ou comprovante de retirada/entrega (modelo 6)
-   * quando a conta é externa. Bloqueia alteração dos itens já impressos.
-   */
-  async function emitirComprovanteMesa() {
-    if (!contaSel || pedidosSel.length === 0) {
-      notify("error", "Selecione uma conta com produtos para emitir o comprovante.");
-      return;
-    }
-    const ctx = ctxCupomConta();
-    const ok = await (contaSel.externo
-      ? abrirCupomTermico(
-        `Retirada/Entrega · #${ctx.pedidoNumero}`,
-        htmlComprovanteEntregaRetirada({
-          ...ctx,
-          tipo: /entreg/i.test(contaSel.mesa || "") ? "entrega" : "retirada",
-          endereco: enderecoEmLinha(enderecoDoPedido),
-          codigoRastreio: ctx.comanda || ctx.pedidoNumero,
-          realizadoISO: ctx.aberturaISO,
-          formaPagamento: "Aguardando pagamento",
-          statusPagamento: "EM ABERTO",
-          total: ctx.total,
-          conferidoPor: currentUser?.name || "",
-          volumes: Math.max(1, ctx.itens.reduce((s, it) => s + (Number(it.quantity) || 0), 0)),
-        }),
-      )
-      : abrirCupomTermico(
-        `Conferência · ${ctx.mesa || ctx.comanda}`,
-        htmlConferenciaMesa(ctx),
-      ));
-    if (!ok) {
-      notify("error", "Permita pop-ups para imprimir o comprovante na impressora de cupom.");
-      return;
-    }
-    setBloqueioProdutos((cur) => ({ ...cur, [contaSel.key]: true }));
-    auditar("emitir_comprovante_mesa", "comanda", null, {
-      mesa: contaSel.mesa,
-      total: ctx.total,
-      modelo: contaSel.externo ? "entrega_retirada" : "conferencia",
-    });
-    notify("success", "Comprovante emitido. Para incluir produtos, informe a comanda do cliente.");
-  }
-
-  /** Produção: um cupom por setor de cozinha (modelo 3). */
-  async function imprimirCuponsCozinha() {
-    if (!contaSel || pedidosSel.length === 0) {
-      notify("error", "Selecione uma conta com produtos para imprimir a cozinha.");
-      return;
-    }
-    const ctx = ctxCupomConta();
-    const n = await imprimirPedidosProducaoPorSetor(ctx);
-    if (!n) {
-      notify("error", "Permita pop-ups para imprimir os cupons de produção.");
-      return;
-    }
-    auditar("imprimir_cozinha_setores", "comanda", null, {
-      mesa: contaSel.mesa,
-      setores: n,
-    });
-    notify("success", n === 1
-      ? "Cupom de produção enviado à impressora."
-      : `${n} cupons de produção enviados (um por setor).`);
-  }
+  // Conferência/retirada e cupons da cozinha (pdvImpressoes.js).
+  const { emitirComprovanteMesa, imprimirCuponsCozinha } = impressoesDaConta({
+    conta: contaSel, pedidos: pedidosSel, montarContexto: ctxCupomConta, operador: currentUser?.name || "",
+    enderecoDoPedido, setBloqueioProdutos, notify, auditar,
+  });
 
   // Informações de controle do estabelecimento impressas junto do cupom da NFC-e (nunca fazem
   // parte do XML/protocolo da SEFAZ): PDV fixo do caixa, operador, e nº de cupom interno (usa o
@@ -1419,92 +1330,15 @@ export default function CashierPdv({
   }
 
   /**
-   * Após pagamento: comprovante completo (2), simplificado (1) ou retirada/entrega (6).
-   * `janela`: quando já foi aberta no clique (impressão automática da Venda Balcão,
-   * migration 241) — abrir uma nova aqui seria bloqueada, pois já não é mais o clique.
+   * Comprovante da venda concluída. `janela`: a(s) já aberta(s) no clique, porque abrir depois de
+   * esperar a gravação é bloqueado pelo navegador. `destinos`: impressoras, na mesma ordem.
    */
-  async function imprimirComprovante(dados, variante = "completo", janela = null, impressorasQz = null) {
+  async function imprimirComprovante(dados, variante = "completo", janela = null, destinos = null) {
     if (!dados) return;
-    const itens = dados.itens || [];
-    const base = {
-      lojaInfo,
-      mesa: dados.mesa,
-      comanda: (dados.comandas || []).join(", "),
-      pedidoNumero: dados.codigo?.replace(/\D/g, "").slice(-6) || String(dados.codigo || "").slice(-6),
-      cliente: dados.cliente || "",
-      telefone: dados.telefone || "",
-      aberturaISO: dados.aberturaISO || null,
-      fechamentoISO: new Date().toISOString(),
-      operador: currentUser?.name || "",
-      itens,
-      subtotal: dados.subtotal || 0,
-      desconto: (Number(dados.desconto) || 0) + (Number(dados.descontoManual) || 0),
-      cupomCodigo: dados.cupom || "",
-      acrescimo: Number(dados.acrescimo) || 0,
-      taxaServico: Number(dados.taxa) || 0,
-      taxaEntrega: Number(dados.taxaEntrega) || 0,
-      total: dados.total || 0,
-      pagamentos: dados.pagamentosCupom || dados.detalhes || [],
-      troco: dados.troco || 0,
-      pagamentoId: dados.codigo || "",
-      caixaId: caixaAberto?.id ? String(caixaAberto.id).slice(-6) : "",
-      pdvId: "PDV-CAIXA",
-      atendimento: dados.externo ? "Delivery / Retirada" : "Salão",
-    };
-
-    let html;
-    let titulo;
-    if (dados.externo || variante === "entrega") {
-      titulo = `Retirada/Entrega · ${base.pedidoNumero}`;
-      html = htmlComprovanteEntregaRetirada({
-        ...base,
-        tipo: dados.tipoEntrega === "entrega" ? "entrega" : "retirada",
-        endereco: dados.endereco || "",
-        codigoRastreio: base.comanda || base.pedidoNumero,
-        realizadoISO: base.aberturaISO,
-        formaPagamento: (dados.detalhes || []).map((d) => d.forma).join(" + ") || "—",
-        statusPagamento: "PAGO",
-        conferidoPor: currentUser?.name || "",
-        volumes: Math.max(1, itens.reduce((s, it) => s + (Number(it.quantity) || 0), 0)),
-      });
-    } else if (variante === "simplificado") {
-      titulo = `Cupom · ${base.pedidoNumero}`;
-      html = htmlCupomClienteSimplificado({
-        ...base,
-        formaPagamento: (dados.detalhes || []).map((d) => d.forma).join(" + "),
-        dataHora: new Date(),
-      });
-    } else {
-      titulo = `Pagamento · ${base.pedidoNumero}`;
-      html = htmlComprovanteCompletoPagamento(base);
-    }
-    // `janela` pode ser uma única janela (aberta no clique) ou uma lista — uma cópia por
-    // impressora marcada "imprime sozinho" em Setor Impressoras. `impressorasQz` (mesma ordem):
-    // nome exato da impressora pro QZ Tray — quando instalado/aberto nesta máquina, sai direto
-    // nela e a janela correspondente nem chega a ser escrita.
-    let listaJanelas = Array.isArray(janela) ? janela.slice() : janela ? [janela] : [null];
-    let listaQz = Array.isArray(impressorasQz) && impressorasQz.length ? impressorasQz.slice() : listaJanelas.map(() => null);
-    while (listaQz.length < listaJanelas.length) listaQz.push(null);
-    while (listaJanelas.length < listaQz.length) listaJanelas.push(null);
-
-    // Pedido do usuário, 06/12/2026: a impressão de 80mm não vai mais pra impressora do
-    // Windows pelo nome via QZ Tray — vai pro ACBrMonitor (emulador de impressora não fiscal),
-    // que é quem fala com a impressora de verdade. `destino` (cadastro de Setor Impressoras)
-    // agora é o valor repassado pra ESCPOS.SetPorta, não mais um nome de impressora do Windows.
-    const resolvidoPorAcbr = new Array(listaJanelas.length).fill(false);
-    const indicesAcbr = listaQz.map((destino, i) => (destino ? i : -1)).filter((i) => i >= 0);
-    if (indicesAcbr.length) {
-      const resultados = await Promise.all(indicesAcbr.map((i) => imprimirViaAcbr(html, { destino: listaQz[i] })));
-      resultados.forEach((res, k) => { if (res.ok) resolvidoPorAcbr[indicesAcbr[k]] = true; });
-    }
-
-    let ok = resolvidoPorAcbr.some(Boolean);
-    listaJanelas.forEach((j, i) => {
-      if (resolvidoPorAcbr[i]) { fecharJanelaDeImpressao(j); return; }
-      if (j && escreverCupomTermico(j, titulo, html)) ok = true;
+    const { titulo, html } = comprovanteDaVenda({
+      dados, variante, lojaInfo, operador: currentUser?.name || "", caixaId: caixaAberto?.id,
     });
-    if (!listaJanelas.some(Boolean) && !indicesAcbr.length && (await abrirCupomTermico(titulo, html))) ok = true;
-    if (!ok) notify("error", "Permita pop-ups para imprimir na impressora de cupom.");
+    if (!(await enviarCupom({ titulo, html, janela, destinos }))) notify("error", "Permita pop-ups para imprimir na impressora de cupom.");
   }
 
   /**
