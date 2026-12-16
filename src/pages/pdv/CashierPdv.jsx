@@ -67,7 +67,6 @@ import {
   ehPedidoExterno,
   formaPermiteTroco,
   formatCurrency,
-  itemDeProduto,
   itemPorPeso,
   produtoPorPeso,
   numeroMesaDe,
@@ -87,6 +86,7 @@ import { exclusaoDeItem } from "./pdvExclusaoItem";
 import PdvExcluirItem from "./PdvExcluirItem";
 import { acoesDeLancamento } from "./pdvLancamento";
 import { comprovanteDaVenda, contextoDoCupom, enviarCupom, impressoesDaConta } from "./pdvImpressoes";
+import { acoesDeProduto } from "./pdvProdutos";
 import { useChamadosMesaPdv } from "./useChamadosMesaPdv";
 import { useCupomDoCaixa } from "./useCupomDoCaixa";
 import { composicaoDaConta } from "../../lib/fiscal/vendaFiscal";
@@ -768,22 +768,6 @@ export default function CashierPdv({
   // ───────────────────────────────────────────────────────────────────────
   // SEÇÃO 3.3 (aba Clientes) — Identificar cliente na conta.
   // ───────────────────────────────────────────────────────────────────────
-  async function identificarCliente({ nome, telefone, jaCadastrado }) {
-    if (!contaSel) return;
-    setAcaoProcessando(true);
-    try {
-      if (await atualizarClientePedidos(pedidosSel.map((o) => o.id), { customer: nome, clienteTelefone: telefone }) === false) return;
-      setModal(null);
-      setAvisoCliente({
-        texto: jaCadastrado ? `Cliente identificado · ${nome}` : `Cliente cadastrado com sucesso · ${nome}`,
-        tom: "text-[#1F7A3D]",
-      });
-      notify("success", jaCadastrado ? "Cliente identificado." : "Cliente cadastrado com sucesso.");
-    } finally {
-      setAcaoProcessando(false);
-    }
-  }
-
   /**
    * Convênio exige cliente cadastrado E vinculado a uma empresa conveniada
    * (pedido do usuário, 04/12/2026): cadastra/vincula na hora, pelo telefone,
@@ -1483,86 +1467,12 @@ export default function CashierPdv({
     return editarItensPedido(orderId, itens);
   }
 
-  /**
-   * Inclui produto no pagamento. Sempre habilitado.
-   * Com comprovante emitido: exige comanda e cria/vincula nova venda.
-   * Se o cliente quiser pontuar e ainda não estiver identificado, abre a identificação.
-   */
-  async function incluirProduto(produto, opts = {}) {
-    if (!contaSel) {
-      notify("error", "Selecione uma conta para incluir o produto.");
-      return false;
-    }
-    const comandaInformada = String(opts.comanda || "").trim().toUpperCase();
-    const querPontuar = !!opts.pontuar;
-    const novo = itemDeProduto(produto, opts.quantidade, opts.pesagem);
-    // Prato pesado nunca se soma a outro: cada pesagem é uma linha (conferência e nota).
-    const acharIgual = (itens) => itemPorPeso(novo) ? -1
-      : itens.findIndex((it) => !itemPorPeso(it) && it.name === novo.name && Number(it.price) === Number(novo.price) && !it.observation);
-
-    setAcaoProcessando(true);
-    try {
-      if (produtosBloqueados) {
-        if (!comandaInformada) {
-          notify("error", "Informe a comanda do cliente para vincular a nova venda.");
-          return false;
-        }
-        // Mescla em pedido aberto da mesma comanda nesta mesa; senão cria nova venda.
-        const pedidoComanda = pedidosSel.find((o) => String(o.command || "").toUpperCase() === comandaInformada);
-        if (pedidoComanda) {
-          const itens = [...(pedidoComanda.items || [])];
-          const mesmo = acharIgual(itens);
-          if (mesmo >= 0) {
-            itens[mesmo] = { ...itens[mesmo], quantity: (Number(itens[mesmo].quantity) || 0) + (Number(novo.quantity) || 1) };
-          } else {
-            itens.push(novo);
-          }
-          if (await editarItensPedido(pedidoComanda.id, itens) === false) return false;
-          setUltimoItemLancado({ orderId: pedidoComanda.id, index: mesmo >= 0 ? mesmo : itens.length - 1 });
-        } else {
-          const criado = await criarPedidoCaixa({
-            table: contaSel.mesa,
-            command: comandaInformada,
-            customer: contaSel.cliente,
-            clienteTelefone: contaSel.telefone || null,
-            items: [novo],
-          });
-          if (!criado) return false;
-          setUltimoItemLancado({ orderId: criado.id, index: 0 });
-        }
-        notify("success", `${produto.name} vinculado à comanda ${comandaInformada}.`);
-      } else {
-        if (!pedidosSel.length) {
-          notify("error", "Nenhum pedido aberto nesta conta.");
-          return false;
-        }
-        const alvo = [...pedidosSel].sort((a, b) => new Date(b.createdAtISO || 0) - new Date(a.createdAtISO || 0))[0];
-        const itens = [...(alvo.items || [])];
-        const mesmo = acharIgual(itens);
-        if (mesmo >= 0) {
-          itens[mesmo] = { ...itens[mesmo], quantity: (Number(itens[mesmo].quantity) || 0) + (Number(novo.quantity) || 1) };
-        } else {
-          itens.push(novo);
-        }
-        if (await editarItensPedido(alvo.id, itens) === false) return false;
-        setUltimoItemLancado({ orderId: alvo.id, index: mesmo >= 0 ? mesmo : itens.length - 1 });
-        notify("success", `${produto.name} incluído na conta.`);
-      }
-
-      setModal(null);
-      if (querPontuar && fidAtiva && !clienteIdentificado) {
-        setModal("identificar");
-        setAvisoCliente({
-          texto: "Identifique o cliente para pontuar nesta compra",
-          tom: "text-[#1F7A3D]",
-        });
-      }
-      // true/false: a pesagem automática (PdvPesarPrato) precisa saber se o prato entrou na comanda.
-      return true;
-    } finally {
-      setAcaoProcessando(false);
-    }
-  }
+  // Lançar produto na conta ou em venda nova (pdvProdutos.js).
+  const { incluirProduto, criarVendaAvulsa } = acoesDeProduto({
+    conta: contaSel, pedidos: pedidosSel, produtosBloqueados, fidelidadeAtiva: fidAtiva, clienteIdentificado,
+    editarItensPedido, criarPedidoCaixa, notify, setProcessando: setAcaoProcessando, setUltimoItemLancado, setModal, setAvisoCliente,
+    setMesaLivreSel, setSelecionadaKey, sairDeVarios, setPainelMobile,
+  });
 
   // ───────────────────────────────────────────────────────────────────────
   // SEÇÃO 3.2 — "+ Venda balcão" e "+ Comanda" do cabeçalho.
@@ -1633,44 +1543,10 @@ export default function CashierPdv({
     setModal("novaVenda");
   }
 
-  /**
-   * "+Venda balcão" e "+Comanda" do cabeçalho (seção 3.2 da V3): abrem uma venda nova,
-   * sem precisar de uma conta já selecionada — ao contrário de incluirProduto (ajuste de
-   * conta aberta). Reaproveita criarPedidoCaixa, o mesmo caminho que já existia para
-   * vincular uma venda nova a uma comanda depois do comprovante emitido.
-   */
-  async function criarVendaAvulsa(produto, opts = {}) {
-    const comandaInformada = String(opts.comanda || "").trim().toUpperCase();
-    if (!comandaInformada) {
-      notify("error", "Informe a comanda para abrir a nova venda.");
-      return false;
-    }
-    setAcaoProcessando(true);
-    try {
-      const criado = await criarPedidoCaixa({
-        table: "Balcão",
-        command: comandaInformada,
-        customer: "Cliente",
-        items: [itemDeProduto(produto, opts.quantidade, opts.pesagem)],
-      });
-      if (!criado) return false;
-      setUltimoItemLancado({ orderId: criado.id, index: 0 });
-      notify("success", `Venda aberta — comanda ${comandaInformada}.`);
-      setModal(null);
-      setMesaLivreSel(null);
-      setSelecionadaKey(chaveConta(criado));
-      sairDeVarios();
-      setPainelMobile("conta");
-      return true;
-    } finally {
-      setAcaoProcessando(false);
-    }
-  }
-
   // Cliente, transferir, juntar e separar (pdvAcoesMesa.js). Ctrl+J abre o juntar mesas.
-  const { salvarCliente, confirmarTransferencia, confirmarJuntada, confirmarSeparacao } = acoesDaMesa({
+  const { salvarCliente, identificarCliente, confirmarTransferencia, confirmarJuntada, confirmarSeparacao } = acoesDaMesa({
     contaSel, pedidosSel, contasAbertas, pagamentosPorConta,
-    atualizarClientePedidos, transferirMesaPedidos, separarItensPedidos, notify, auditar,
+    atualizarClientePedidos, transferirMesaPedidos, separarItensPedidos, notify, auditar, setAvisoCliente,
     setProcessando: setAcaoProcessando, setModal, setSelecionadaKey,
     setAjustePorConta, setCupomPorConta, setItensCanceladosPorConta, setBloqueioProdutos,
   });

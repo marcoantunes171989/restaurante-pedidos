@@ -62,7 +62,7 @@ describe("app — itens do pedido e recusas do banco", () => {
     // "−" não remove: quantidade zero sem autorização abre o cancelamento com PIN.
     expect(caixa).toContain("if (novaQtd <= 0 && !autorizado) {");
     // "return false": além de não anunciar sucesso, avisa quem chamou (a pesagem automática) que o prato não entrou.
-    expect(caixa).toContain("if (await editarItensPedido(pedidoComanda.id, itens) === false) return false;");
-    expect(caixa).toContain("if (await editarItensPedido(alvo.id, itens) === false) return false;");
+    expect(ler("src/pages/pdv/pdvProdutos.js")).toContain("if (await editarItensPedido(pedidoComanda.id, itens) === false) return false;");
+    expect(ler("src/pages/pdv/pdvProdutos.js")).toContain("if (await editarItensPedido(alvo.id, itens) === false) return false;");
   });
 });

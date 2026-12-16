@@ -89,12 +89,12 @@ export function fraseDaJuntada(mesas, destino) {
 // ── Ações ───────────────────────────────────────────────────────────
 
 /**
- * As quatro ações com a conta da tela. Enquanto uma grava, `setProcessando(true)`; quando o
+ * As ações com a conta da tela. Enquanto uma grava, `setProcessando(true)`; quando o
  * sistema recusa (devolve `false`), a janela fica aberta para o operador tentar de novo.
  */
 export function acoesDaMesa({
   contaSel, pedidosSel, contasAbertas, pagamentosPorConta,
-  atualizarClientePedidos, transferirMesaPedidos, separarItensPedidos, notify, auditar,
+  atualizarClientePedidos, transferirMesaPedidos, separarItensPedidos, notify, auditar, setAvisoCliente,
   setProcessando, setModal, setSelecionadaKey,
   setAjustePorConta, setCupomPorConta, setItensCanceladosPorConta, setBloqueioProdutos,
 }) {
@@ -114,6 +114,20 @@ export function acoesDaMesa({
     await gravando(async () => {
       if (await atualizarClientePedidos(idsDaConta(), { customer, clienteTelefone }) === false) return;
       setModal(null);
+    });
+  }
+
+  /** Identificar o cliente no pagamento: habilita acumular e resgatar pontos. */
+  async function identificarCliente({ nome, telefone, jaCadastrado }) {
+    if (!contaSel) return;
+    await gravando(async () => {
+      if (await atualizarClientePedidos(idsDaConta(), { customer: nome, clienteTelefone: telefone }) === false) return;
+      setModal(null);
+      setAvisoCliente({
+        texto: jaCadastrado ? `Cliente identificado · ${nome}` : `Cliente cadastrado com sucesso · ${nome}`,
+        tom: "text-[#1F7A3D]",
+      });
+      notify("success", jaCadastrado ? "Cliente identificado." : "Cliente cadastrado com sucesso.");
     });
   }
 
@@ -177,5 +191,5 @@ export function acoesDaMesa({
     });
   }
 
-  return { salvarCliente, confirmarTransferencia, confirmarJuntada, confirmarSeparacao };
+  return { salvarCliente, identificarCliente, confirmarTransferencia, confirmarJuntada, confirmarSeparacao };
 }
