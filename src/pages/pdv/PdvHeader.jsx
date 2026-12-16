@@ -33,7 +33,7 @@ export default function PdvHeader({
         <div className="flex min-w-0 basis-full items-center gap-2 lg:flex-1 lg:basis-0">
           <LogoPP size={28} className="shrink-0" />
           {/* Em telas estreitas o nome aparece na faixa do turno, para não espremer os canais. */}
-          <h1 className="sr-only shrink-0 whitespace-nowrap text-[13px] font-black text-[var(--pp-text)] lg:not-sr-only">Venda PDV</h1>
+          <h1 className="sr-only shrink-0 whitespace-nowrap text-[13px] font-semibold text-[var(--pp-text)] lg:not-sr-only">Venda PDV</h1>
 
           <div
             role="tablist"
@@ -50,7 +50,7 @@ export default function PdvHeader({
                   aria-selected={on}
                   title={dica}
                   onClick={() => onCanalChange?.(id)}
-                  className={`h-10 flex-1 shrink-0 rounded-md px-1.5 text-[11px] font-black transition sm:px-2.5 lg:h-8 lg:flex-none ${
+                  className={`h-10 flex-1 shrink-0 rounded-md px-1.5 text-[11px] font-semibold transition sm:px-2.5 lg:h-8 lg:flex-none ${
                     on ? "btn-laranja text-[#012E46] shadow-sm" : "text-[var(--op-nav-accent)] hover:bg-[var(--pp-surface)]"
                   }`}
                 >
@@ -99,7 +99,7 @@ export default function PdvHeader({
               type="button"
               onClick={onNovaVendaBalcao}
               title="Nova venda balcão (F4)"
-              className="inline-flex h-11 shrink-0 items-center gap-1 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 text-[12px] font-black text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)] lg:h-9 lg:px-2 lg:text-[11px]"
+              className="inline-flex h-11 shrink-0 items-center gap-1 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 text-[12px] font-semibold text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)] lg:h-9 lg:px-2 lg:text-[11px]"
             >
               <Plus size={14} aria-hidden="true" /> Balcão
             </button>
@@ -109,7 +109,7 @@ export default function PdvHeader({
               type="button"
               onClick={onNovaComanda}
               title="Nova comanda"
-              className="inline-flex h-11 shrink-0 items-center gap-1 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 text-[12px] font-black text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)] lg:h-9 lg:px-2 lg:text-[11px]"
+              className="inline-flex h-11 shrink-0 items-center gap-1 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 text-[12px] font-semibold text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)] lg:h-9 lg:px-2 lg:text-[11px]"
             >
               <ClipboardList size={14} aria-hidden="true" /> Comanda
             </button>
@@ -149,11 +149,11 @@ export default function PdvHeader({
             {temaClaro ? <Sun size={15} /> : <Moon size={15} />}
           </button>
           <div className="flex h-11 items-center gap-1.5 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 lg:h-9">
-            <span className="grid h-6 w-6 place-items-center rounded-full bg-[var(--pp-primary-soft)] text-[10px] font-black text-[var(--pp-primary-text)]">
+            <span className="grid h-6 w-6 place-items-center rounded-full bg-[var(--pp-primary-soft)] text-[10px] font-semibold text-[var(--pp-primary-text)]">
               {(currentUser?.name || "C").slice(0, 1).toUpperCase()}
             </span>
             <div className="hidden max-w-[8rem] leading-tight lg:block">
-              <p className="truncate text-[11px] font-black text-[var(--pp-text)]">{currentUser?.name || "Caixa Operador"}</p>
+              <p className="truncate text-[11px] font-semibold text-[var(--pp-text)]">{currentUser?.name || "Caixa Operador"}</p>
               <p className="text-[9px] font-semibold text-[var(--pp-text-muted)]">Operador</p>
             </div>
           </div>

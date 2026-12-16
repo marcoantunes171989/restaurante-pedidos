@@ -14,8 +14,8 @@ export default function OrdersKanbanColumn({ variante, titulo, vazio, pedidos = 
     <div className="flex min-h-[220px] flex-col rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3.5">
       <div className="sticky top-0 z-[1] mb-3 flex items-center gap-2.5 rounded-xl bg-[var(--pp-bg)] px-1 py-1">
         <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: STATUS_ACCENT[variante] }} />
-        <h3 className="flex-1 text-sm font-bold text-[var(--pp-text)]">{titulo}</h3>
-        <span className="rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 py-0.5 text-xs font-bold tabular-nums text-[var(--pp-text-body)]">{pedidos.length}</span>
+        <h3 className="flex-1 text-sm font-semibold text-[var(--pp-text)]">{titulo}</h3>
+        <span className="rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[var(--pp-text-body)]">{pedidos.length}</span>
       </div>
 
       {pedidos.length === 0 ? (

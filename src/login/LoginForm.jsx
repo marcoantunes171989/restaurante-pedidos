@@ -93,7 +93,7 @@ export default function LoginForm({ loginForm, setLoginForm, login, message, dbR
         <div className="mb-6 flex items-center gap-3.5 rounded-[16px] border border-[#E8EBF0] bg-white p-3.5">
           {empresa.logoUrl
             ? <img src={empresa.logoUrl} alt="" className="h-11 w-11 shrink-0 rounded-[12px] object-cover" />
-            : <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] text-[17px] font-bold" style={{ backgroundColor: "#012E46", color: "#FFFFFF" }} aria-hidden="true">{(empresa.nome || "?").trim().charAt(0).toUpperCase()}</span>}
+            : <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] text-[17px] font-semibold" style={{ backgroundColor: "#012E46", color: "#FFFFFF" }} aria-hidden="true">{(empresa.nome || "?").trim().charAt(0).toUpperCase()}</span>}
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-1.5 text-[14.5px] font-semibold text-[#012E46]">
               <span className="truncate" title={empresa.nome}>{empresa.nome}</span>

@@ -65,13 +65,13 @@ export default function PdvPaletaFuncoes({ aberta, funcoes = [], atalho = null, 
       <div role="dialog" aria-modal="true" aria-labelledby="paleta-titulo" className="flex max-h-[84dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white shadow-2xl">
         <header className="space-y-2 border-b border-[var(--pp-border)] px-4 py-3">
           <div className="flex items-center justify-between gap-2">
-            <h2 id="paleta-titulo" className="text-base font-black text-[var(--pp-text)]">Funções do PDV</h2>
-            <button type="button" onClick={fechar} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-bold text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]">
+            <h2 id="paleta-titulo" className="text-base font-semibold text-[var(--pp-text)]">Funções do PDV</h2>
+            <button type="button" onClick={fechar} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]">
               Fechar <kbd className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 text-[10px]">Esc</kbd><X size={13} aria-hidden="true" />
             </button>
           </div>
           <div className={`flex items-center gap-2 rounded-xl border-2 px-3 ${capturando ? "border-[#F38525]" : "border-[#012E46]"}`}>
-            <span aria-hidden="true" className="font-black text-[var(--pp-text-muted)]">#</span>
+            <span aria-hidden="true" className="font-semibold text-[var(--pp-text-muted)]">#</span>
             <input
               ref={entradaRef}
               value={capturando ? "" : termo}
@@ -81,7 +81,7 @@ export default function PdvPaletaFuncoes({ aberta, funcoes = [], atalho = null, 
               aria-label="Código ou nome da função"
               placeholder={capturando ? "Pressione a tecla desejada… (Esc cancela)" : "Digite o código (ex.: 11) ou o nome da função"}
               data-testid="paleta-entrada"
-              className="w-full bg-transparent py-3 text-lg font-bold text-[var(--pp-text)] outline-none placeholder:font-medium placeholder:text-[var(--pp-text-muted)]"
+              className="w-full bg-transparent py-3 text-lg font-semibold text-[var(--pp-text)] outline-none placeholder:font-medium placeholder:text-[var(--pp-text-muted)]"
             />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -89,7 +89,7 @@ export default function PdvPaletaFuncoes({ aberta, funcoes = [], atalho = null, 
             {typeof onAtalhoChange === "function" && (
               <p className="text-xs text-[var(--pp-text-muted)]">
                 Atalho rápido: <kbd className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 text-[10px] uppercase">{atalho || "—"}</kbd>{" "}
-                <button type="button" data-testid="paleta-trocar-atalho" onClick={() => { setCapturando(true); entradaRef.current?.focus(); }} className="font-bold text-[#012E46] underline decoration-dotted underline-offset-2 hover:no-underline">
+                <button type="button" data-testid="paleta-trocar-atalho" onClick={() => { setCapturando(true); entradaRef.current?.focus(); }} className="font-semibold text-[#012E46] underline decoration-dotted underline-offset-2 hover:no-underline">
                   Trocar
                 </button>
               </p>
@@ -100,7 +100,7 @@ export default function PdvPaletaFuncoes({ aberta, funcoes = [], atalho = null, 
         <div className="overflow-auto px-2 pb-3" role="listbox" aria-label="Funções" data-testid="paleta-lista">
           {grupos.map((g) => (
             <section key={g.grupo}>
-              <p className="px-2 pb-1 pt-3 text-[11px] font-black uppercase tracking-[0.08em] text-[var(--pp-text-muted)]">{g.grupo}</p>
+              <p className="px-2 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--pp-text-muted)]">{g.grupo}</p>
               <div className="grid gap-x-2 sm:grid-cols-2">
                 {g.itens.map((f) => {
                   const pos = visiveis.indexOf(f);
@@ -117,12 +117,12 @@ export default function PdvPaletaFuncoes({ aberta, funcoes = [], atalho = null, 
                       onMouseEnter={() => setIndice(pos)}
                       className={`grid min-w-0 grid-cols-[auto_1fr_auto] items-center gap-3 rounded-xl p-2 text-left transition ${ativo ? "bg-[var(--pp-bg)]" : ""} ${f.disponivel ? "" : "opacity-50"}`}
                     >
-                      <span className="grid h-7 w-9 place-items-center rounded-lg bg-[#012E46] text-[13px] font-black tabular-nums text-white">{f.codigo}</span>
+                      <span className="grid h-7 w-9 place-items-center rounded-lg bg-[#012E46] text-[13px] font-semibold tabular-nums text-white">{f.codigo}</span>
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-bold text-[var(--pp-text)]">{f.nome}</span>
+                        <span className="block truncate text-sm font-semibold text-[var(--pp-text)]">{f.nome}</span>
                         <span className="block truncate text-xs text-[var(--pp-text-muted)]">{f.disponivel ? f.descricao : f.bloqueio}{f.atalho && f.disponivel ? ` · tecla ${f.atalho}` : ""}</span>
                       </span>
-                      {f.novo ? <span className="rounded-md bg-[#FEF1E3] px-1.5 py-0.5 text-[10px] font-black uppercase text-[#8A5200]">novo</span> : <span />}
+                      {f.novo ? <span className="rounded-md bg-[#FEF1E3] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#8A5200]">novo</span> : <span />}
                     </button>
                   );
                 })}

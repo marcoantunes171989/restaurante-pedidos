@@ -55,8 +55,8 @@ function Switch({ ligado, onChange, label }) {
 function SecaoTitulo({ n, children }) {
   return (
     <div className="flex items-center gap-2.5">
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#012E46] text-xs font-black text-white">{n}</span>
-      <h4 className="text-base font-black text-dash-navy">{children}</h4>
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#012E46] text-xs font-semibold text-white">{n}</span>
+      <h4 className="text-base font-semibold text-dash-navy">{children}</h4>
     </div>
   );
 }
@@ -85,7 +85,7 @@ export function GeradorComandas({
       {/* Cabeçalho */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h2 className="page-title flex items-center gap-2.5 text-2xl font-bold tracking-tight text-dash-navy">
+          <h2 className="page-title flex items-center gap-2.5 text-2xl font-semibold tracking-tight text-dash-navy">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#F38525]/30 bg-[#F38525]/10 text-[#F38525] [&>svg]:h-5 [&>svg]:w-5"><IconQr /></span>
             Comandas QR — uso local nas mesas
           </h2>
@@ -93,15 +93,15 @@ export function GeradorComandas({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button onClick={() => setAba("gerar")}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${aba === "gerar" ? "bg-[#012E46] text-white shadow-sm" : "border border-[var(--pp-border)] bg-white text-dash-navy hover:bg-[var(--pp-bg)]"}`}>
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${aba === "gerar" ? "bg-[#012E46] text-white shadow-sm" : "border border-[var(--pp-border)] bg-white text-dash-navy hover:bg-[var(--pp-bg)]"}`}>
             <IconQr /> Gerar comandas
           </button>
           <button onClick={() => setAba("manual")} data-testid="aba-cadastrar-manual"
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${aba === "manual" ? "bg-[#012E46] text-white shadow-sm" : "border border-[var(--pp-border)] bg-white text-dash-navy hover:bg-[var(--pp-bg)]"}`}>
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${aba === "manual" ? "bg-[#012E46] text-white shadow-sm" : "border border-[var(--pp-border)] bg-white text-dash-navy hover:bg-[var(--pp-bg)]"}`}>
             <ListPlus className="h-4 w-4" aria-hidden="true" /> Cadastrar manualmente
           </button>
           <button onClick={() => setAba("visualizar")}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${aba === "visualizar" ? "bg-[#012E46] text-white shadow-sm" : "border border-[var(--pp-border)] bg-white text-dash-navy hover:bg-[var(--pp-bg)]"}`}>
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${aba === "visualizar" ? "bg-[#012E46] text-white shadow-sm" : "border border-[var(--pp-border)] bg-white text-dash-navy hover:bg-[var(--pp-bg)]"}`}>
             <IconRecibo /> Visualizar comandas ({comandasRegistradas.length})
           </button>
         </div>
@@ -279,7 +279,7 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
           <div key={p.n} className="relative flex items-start gap-3 rounded-xl px-3 py-2.5">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--pp-bg)] text-[#012E46] [&>svg]:h-5 [&>svg]:w-5"><p.Icone /></span>
             <div className="min-w-0">
-              <p className="text-sm font-black text-dash-navy">{p.n}. {p.t}</p>
+              <p className="text-sm font-semibold text-dash-navy">{p.n}. {p.t}</p>
               <p className="mt-0.5 text-[12px] leading-snug text-[var(--pp-text-muted)]">{p.d}</p>
             </div>
             {i < PASSOS.length - 1 && <span className="absolute -right-1 top-1/2 hidden -translate-y-1/2 text-[var(--pp-border)] sm:block [&>svg]:-rotate-90"><IconChevronDown /></span>}
@@ -294,7 +294,7 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
           <p className="text-sm text-dash-navy">Procurando o link do <b>cardápio digital do cliente</b> (externo)? Ele fica na tela <b>Cardápio externo</b>.</p>
         </div>
         {onIrCardapioExterno && (
-          <button onClick={onIrCardapioExterno} className="inline-flex shrink-0 items-center gap-1.5 text-sm font-bold text-[#012E46] hover:underline">
+          <button onClick={onIrCardapioExterno} className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-[#012E46] hover:underline">
             Abrir Cardápio externo ↗
           </button>
         )}
@@ -307,7 +307,7 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl [&>svg]:h-5 [&>svg]:w-5" style={{ background: `${k.cor}1A`, color: k.cor }}><k.Icone /></span>
             <div className="min-w-0">
               <p className="truncate text-xs font-semibold text-[var(--pp-text-muted)]">{k.rot}</p>
-              <p className={`text-dash-navy ${k.mono ? "font-mono text-sm font-black" : "page-title text-xl font-black"}`}>{k.val}</p>
+              <p className={`text-dash-navy ${k.mono ? "font-mono text-sm font-semibold" : "page-title text-xl font-semibold"}`}>{k.val}</p>
               {k.sub && <p className="mt-0.5 truncate text-[11px] font-semibold text-[var(--pp-text-muted)]">{k.sub}</p>}
             </div>
           </div>
@@ -341,11 +341,11 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
                     <input ref={fileLogoRef} type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" className="hidden" onChange={importarLogo} />
                     <div className="flex flex-wrap gap-2">
                       <button type="button" onClick={() => fileLogoRef.current?.click()} disabled={uploadandoLogo}
-                        className="inline-flex items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2 text-sm font-bold text-dash-navy transition hover:bg-[var(--pp-bg)] disabled:opacity-50">
+                        className="inline-flex items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)] disabled:opacity-50">
                         Trocar logo
                       </button>
                       {logoUrl && (
-                        <button type="button" onClick={removerLogo} className="inline-flex items-center gap-1.5 rounded-xl border border-[#DC2626]/25 bg-[#DC2626]/[0.06] px-3 py-2 text-sm font-bold text-[#B91C1C] transition hover:bg-[#DC2626]/12 [&>svg]:h-4 [&>svg]:w-4">
+                        <button type="button" onClick={removerLogo} className="inline-flex items-center gap-1.5 rounded-xl border border-[#DC2626]/25 bg-[#DC2626]/[0.06] px-3 py-2 text-sm font-semibold text-[#B91C1C] transition hover:bg-[#DC2626]/12 [&>svg]:h-4 [&>svg]:w-4">
                           <IconLixeira />
                         </button>
                       )}
@@ -358,7 +358,7 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
               </div>
             </div>
             <div className="flex justify-end">
-              <button onClick={salvarIdentidade} className="inline-flex items-center gap-2 rounded-xl border border-[#5E8C31]/30 bg-[#5E8C31]/10 px-4 py-2 text-sm font-bold text-[#3F6021] transition hover:bg-[#5E8C31]/20 [&>svg]:h-4 [&>svg]:w-4">
+              <button onClick={salvarIdentidade} className="inline-flex items-center gap-2 rounded-xl border border-[#5E8C31]/30 bg-[#5E8C31]/10 px-4 py-2 text-sm font-semibold text-[#3F6021] transition hover:bg-[#5E8C31]/20 [&>svg]:h-4 [&>svg]:w-4">
                 <IconCheck /> Salvar identidade
               </button>
             </div>
@@ -370,7 +370,7 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <span className={lbl}>Prefixo</span>
-                <input value={prefixo} onChange={(e) => setPrefixo(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5))} maxLength={5} className={`${inp} font-mono font-black tracking-widest`} />
+                <input value={prefixo} onChange={(e) => setPrefixo(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5))} maxLength={5} className={`${inp} font-mono font-semibold tracking-widest`} />
               </div>
               <div>
                 <span className={lbl}>Número inicial</span>
@@ -392,8 +392,8 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
             <div className="flex items-center gap-2.5 rounded-xl border border-[#F38525]/25 bg-[#F38525]/[0.06] px-4 py-2.5">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F38525]/15 text-[#F38525] [&>svg]:h-4 [&>svg]:w-4"><IconRecibo /></span>
               <div className="min-w-0">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--pp-text-muted)]">Resumo automático deste lote</p>
-                <p className="truncate font-mono text-sm font-black text-dash-navy">{codigoExemplo} até {gerarCodigo(prefixo || "CMD", inicio + qtdEfetiva - 1)}</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Resumo automático deste lote</p>
+                <p className="truncate font-mono text-sm font-semibold text-dash-navy">{codigoExemplo} até {gerarCodigo(prefixo || "CMD", inicio + qtdEfetiva - 1)}</p>
               </div>
             </div>
           </section>
@@ -432,10 +432,10 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
           <section className="space-y-3 rounded-2xl border border-[var(--pp-border)] bg-white p-5">
             <SecaoTitulo n="4">Ações</SecaoTitulo>
             <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-              <button onClick={salvarModelo} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-bold text-dash-navy transition hover:bg-[var(--pp-bg)] [&>svg]:h-4 [&>svg]:w-4"><IconCheck /> Salvar modelo</button>
-              <button onClick={gerarPDF} disabled={!comandas.length} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-bold text-dash-navy transition hover:bg-[var(--pp-bg)] disabled:opacity-50 [&>svg]:h-4 [&>svg]:w-4"><IconRecibo /> Gerar PDF</button>
-              <button onClick={imprimirTeste} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-bold text-dash-navy transition hover:bg-[var(--pp-bg)] [&>svg]:h-4 [&>svg]:w-4"><IconImpressora /> Imprimir teste</button>
-              <button onClick={gerar} disabled={gerando || prefixo.length < 1} className="btn-laranja inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold disabled:opacity-60 [&>svg]:h-4 [&>svg]:w-4">
+              <button onClick={salvarModelo} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)] [&>svg]:h-4 [&>svg]:w-4"><IconCheck /> Salvar modelo</button>
+              <button onClick={gerarPDF} disabled={!comandas.length} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)] disabled:opacity-50 [&>svg]:h-4 [&>svg]:w-4"><IconRecibo /> Gerar PDF</button>
+              <button onClick={imprimirTeste} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)] [&>svg]:h-4 [&>svg]:w-4"><IconImpressora /> Imprimir teste</button>
+              <button onClick={gerar} disabled={gerando || prefixo.length < 1} className="btn-laranja inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-60 [&>svg]:h-4 [&>svg]:w-4">
                 {gerando ? "Gerando…" : <><IconQr /> Gerar lote de comandas</>}
               </button>
             </div>
@@ -447,8 +447,8 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
         <div className="space-y-4">
           <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <p className="flex items-center gap-2 text-sm font-black text-dash-navy"><span className="text-[#012E46] [&>svg]:h-4 [&>svg]:w-4"><IconBusca /></span> Pré-visualização em tempo real</p>
-              <select value={verPreview} onChange={(e) => setVerPreview(e.target.value)} className="rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1.5 text-xs font-bold text-dash-navy outline-none">
+              <p className="flex items-center gap-2 text-sm font-semibold text-dash-navy"><span className="text-[#012E46] [&>svg]:h-4 [&>svg]:w-4"><IconBusca /></span> Pré-visualização em tempo real</p>
+              <select value={verPreview} onChange={(e) => setVerPreview(e.target.value)} className="rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1.5 text-xs font-semibold text-dash-navy outline-none">
                 <option value="frente">Ver frente</option>
                 <option value="verso">Ver verso</option>
               </select>
@@ -460,23 +460,23 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
               {verPreview === "frente" ? (
                 <div className="flex flex-col items-center px-4 pb-4 pt-3 text-center">
                   {mostrarLogo && logoUrl ? <img src={logoUrl} alt="logo" className="mb-1 h-11 w-11 rounded-lg object-contain" /> : null}
-                  <p className="text-[15px] font-black leading-tight text-dash-navy">{nomeEmpresa || "Restaurante"}</p>
-                  <p className="text-[8px] font-bold uppercase tracking-[2px] text-[var(--pp-text-muted)]">Comanda do cliente</p>
+                  <p className="text-[15px] font-semibold leading-tight text-dash-navy">{nomeEmpresa || "Restaurante"}</p>
+                  <p className="text-[8px] font-semibold uppercase tracking-[2px] text-[var(--pp-text-muted)]">Comanda do cliente</p>
                   <div className="my-2 h-[150px] w-[150px] overflow-hidden rounded-lg bg-[var(--pp-bg)]">
                     {qrAmostra ? <img src={qrAmostra} alt="qr" className="h-full w-full" /> : <div className="flex h-full w-full items-center justify-center text-xs text-[var(--pp-text-muted)]">QR</div>}
                   </div>
-                  <p className="font-mono text-lg font-black tracking-widest text-dash-navy">{codigoExemplo}</p>
+                  <p className="font-mono text-lg font-semibold tracking-widest text-dash-navy">{codigoExemplo}</p>
                   {chamada && <p className="mt-1 text-[10px] text-[var(--pp-text-muted)]">{chamada}</p>}
                 </div>
               ) : (
                 <div className="flex flex-col items-center gap-2 px-4 pb-5 pt-4 text-center">
-                  <p className="text-[13px] font-black text-dash-navy">Como pedir</p>
+                  <p className="text-[13px] font-semibold text-dash-navy">Como pedir</p>
                   <ol className="space-y-1.5 text-left text-[11px] text-[var(--pp-text-muted)]">
                     <li><b className="text-dash-navy">1.</b> Abra a câmera e aponte para o QR.</li>
                     <li><b className="text-dash-navy">2.</b> Escolha os itens no cardápio.</li>
                     <li><b className="text-dash-navy">3.</b> Envie — o pedido vai para a comanda da mesa.</li>
                   </ol>
-                  <p className="mt-1 font-mono text-sm font-black tracking-widest text-dash-navy">{codigoExemplo}</p>
+                  <p className="mt-1 font-mono text-sm font-semibold tracking-widest text-dash-navy">{codigoExemplo}</p>
                 </div>
               )}
             </div>
@@ -489,8 +489,8 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
                 { r: "Status", v: comandas.length ? "Pronto para imprimir" : "Aguardando geração", ok: comandas.length > 0 },
               ].map((s) => (
                 <div key={s.r} className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 py-2 text-center">
-                  <p className="text-[9px] font-bold uppercase tracking-wider text-[var(--pp-text-muted)]">{s.r}</p>
-                  <p className={`mt-0.5 text-[11px] font-black ${s.ok ? "text-[#3F6021]" : "text-dash-navy"}`}>{s.v}</p>
+                  <p className="text-[9px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">{s.r}</p>
+                  <p className={`mt-0.5 text-[11px] font-semibold ${s.ok ? "text-[#3F6021]" : "text-dash-navy"}`}>{s.v}</p>
                 </div>
               ))}
             </div>
@@ -499,12 +499,12 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
 
           {comandas.length > 0 && (
             <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
-              <p className="mb-3 text-sm font-black text-dash-navy">Lote gerado ({comandas.length})</p>
+              <p className="mb-3 text-sm font-semibold text-dash-navy">Lote gerado ({comandas.length})</p>
               <div className="grid grid-cols-3 gap-2">
                 {comandas.slice(0, 12).map(({ codigo, qrUrl }) => (
                   <div key={codigo} className="flex flex-col items-center rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-1.5 text-center">
                     <img src={qrUrl} alt={codigo} className="h-14 w-14 rounded-md bg-white p-0.5" />
-                    <p className="mt-1 font-mono text-[9px] font-black text-dash-navy">{codigo}</p>
+                    <p className="mt-1 font-mono text-[9px] font-semibold text-dash-navy">{codigo}</p>
                   </div>
                 ))}
               </div>
@@ -591,17 +591,17 @@ function PainelVisualizar({ comandasRegistradas, orders, empresa, prefixoLoja, o
       {/* Cabeçalho da aba */}
       <div className="flex flex-col gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h3 className="text-lg font-black text-dash-navy">Comandas registradas</h3>
+          <h3 className="text-lg font-semibold text-dash-navy">Comandas registradas</h3>
           <p className="mt-0.5 text-sm text-[var(--pp-text-muted)]">
             {comandasRegistradas.length} comanda(s) gerada(s) nesta empresa.
-            {totalSel > 0 && <span className="ml-2 font-bold text-[#F38525]">{totalSel} selecionada(s)</span>}
+            {totalSel > 0 && <span className="ml-2 font-semibold text-[#F38525]">{totalSel} selecionada(s)</span>}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {totalSel > 0 && (
-            <button onClick={() => setSelecionadas(new Set())} className="rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-bold text-dash-navy transition hover:bg-[var(--pp-bg)]">✕ Limpar seleção</button>
+            <button onClick={() => setSelecionadas(new Set())} className="rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]">✕ Limpar seleção</button>
           )}
-          <button onClick={reimprimir} disabled={gerando || filtradas.length === 0} className="btn-laranja inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold disabled:opacity-50 [&>svg]:h-4 [&>svg]:w-4">
+          <button onClick={reimprimir} disabled={gerando || filtradas.length === 0} className="btn-laranja inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-50 [&>svg]:h-4 [&>svg]:w-4">
             <IconImpressora /> {gerando ? "Gerando…" : `${totalSel > 0 ? `Reimprimir ${totalSel}` : "Reimprimir todas"}`}
           </button>
         </div>
@@ -627,7 +627,7 @@ function PainelVisualizar({ comandasRegistradas, orders, empresa, prefixoLoja, o
           <>
             <div className="mb-3 flex items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-4 py-2.5">
               <input type="checkbox" checked={selecionadas.size === filtradas.length && filtradas.length > 0} onChange={toggleTodos} className="h-4 w-4 accent-[#F38525]" />
-              <span className="text-xs font-bold text-[var(--pp-text-muted)]">{selecionadas.size === filtradas.length ? "Desmarcar todas" : `Selecionar todas (${filtradas.length})`}</span>
+              <span className="text-xs font-semibold text-[var(--pp-text-muted)]">{selecionadas.size === filtradas.length ? "Desmarcar todas" : `Selecionar todas (${filtradas.length})`}</span>
             </div>
 
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -643,17 +643,17 @@ function PainelVisualizar({ comandasRegistradas, orders, empresa, prefixoLoja, o
                         <div className="relative mb-1 inline-block">
                           {qr ? <img src={qr} alt={c.codigo} className={`h-16 w-16 rounded-lg border border-[var(--pp-border)] bg-white p-0.5 ${c.ativo === false ? "opacity-40 grayscale" : ""}`} />
                               : <div className="flex h-16 w-16 items-center justify-center rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] text-[10px] text-[var(--pp-text-muted)]">QR</div>}
-                          {c.ativo === false && <span className="absolute -bottom-1 left-0 right-0 rounded-full bg-[var(--pp-text-muted)] px-1 py-0.5 text-center text-[9px] font-black text-white">INATIVA</span>}
-                          {temHistorico(c.codigo) && <span title={`${pedidosDaComanda(c.codigo).length} pedido(s)`} className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#F38525] text-[9px] font-black text-[#012E46]">{pedidosDaComanda(c.codigo).length}</span>}
+                          {c.ativo === false && <span className="absolute -bottom-1 left-0 right-0 rounded-full bg-[var(--pp-text-muted)] px-1 py-0.5 text-center text-[9px] font-semibold text-white">INATIVA</span>}
+                          {temHistorico(c.codigo) && <span title={`${pedidosDaComanda(c.codigo).length} pedido(s)`} className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#F38525] text-[9px] font-semibold text-[#012E46]">{pedidosDaComanda(c.codigo).length}</span>}
                         </div>
-                        <p className={`font-mono text-xs font-black ${c.ativo === false ? "text-[var(--pp-text-muted)] line-through" : "text-dash-navy"}`}>{c.codigo}</p>
+                        <p className={`font-mono text-xs font-semibold ${c.ativo === false ? "text-[var(--pp-text-muted)] line-through" : "text-dash-navy"}`}>{c.codigo}</p>
                       </div>
                       <div className="flex shrink-0 flex-col gap-1.5" onClick={(e) => e.stopPropagation()}>
                         <button onClick={() => reimprimirUma(c.codigo)} title="Reimprimir esta comanda" className="rounded-lg border border-[var(--pp-border)] bg-white p-2 text-[#012E46] transition hover:bg-[var(--pp-bg)] [&>svg]:h-4 [&>svg]:w-4"><IconImpressora /></button>
-                        <button onClick={() => setEditando(c)} title="Editar código" className="rounded-lg border border-[var(--pp-border)] bg-white p-2 text-dash-navy transition hover:bg-[var(--pp-bg)] text-xs font-black">✎</button>
+                        <button onClick={() => setEditando(c)} title="Editar código" className="rounded-lg border border-[var(--pp-border)] bg-white p-2 text-dash-navy transition hover:bg-[var(--pp-bg)] text-xs font-semibold">✎</button>
                         {onToggle && (
                           <button onClick={() => onToggle(c.codigo, c.ativo === false ? true : false)} title={c.ativo === false ? "Reativar comanda" : "Inativar comanda"}
-                            className={`rounded-lg border p-2 text-xs font-black transition ${c.ativo === false ? "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6021] hover:bg-[#5E8C31]/20" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)] hover:bg-[var(--pp-bg)]"}`}>
+                            className={`rounded-lg border p-2 text-xs font-semibold transition ${c.ativo === false ? "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6021] hover:bg-[#5E8C31]/20" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)] hover:bg-[var(--pp-bg)]"}`}>
                             {c.ativo === false ? "▶" : "⏸"}
                           </button>
                         )}
@@ -683,12 +683,12 @@ function PainelVisualizar({ comandasRegistradas, orders, empresa, prefixoLoja, o
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[rgba(33,24,20,0.4)] p-4 backdrop-blur-sm" onClick={() => setConfirmExcluir(null)}>
           <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm space-y-4 rounded-2xl border border-[var(--pp-border)] bg-white p-6 shadow-xl">
             <div>
-              <h2 className="text-lg font-black text-dash-navy">Excluir comanda?</h2>
-              <p className="mt-1 text-sm text-[var(--pp-text-muted)]">A comanda <span className="font-mono font-black text-dash-navy">{confirmExcluir.codigo}</span> será removida do sistema permanentemente.</p>
+              <h2 className="text-lg font-semibold text-dash-navy">Excluir comanda?</h2>
+              <p className="mt-1 text-sm text-[var(--pp-text-muted)]">A comanda <span className="font-mono font-semibold text-dash-navy">{confirmExcluir.codigo}</span> será removida do sistema permanentemente.</p>
             </div>
             <div className="flex gap-3">
-              <button onClick={() => setConfirmExcluir(null)} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-3 text-sm font-bold text-dash-navy transition hover:bg-[var(--pp-bg)]">Cancelar</button>
-              <button onClick={async () => { await onExcluir?.(confirmExcluir.codigo); setConfirmExcluir(null); }} className="flex-[1.5] rounded-xl bg-[#DC2626] py-3 text-sm font-black text-white transition hover:opacity-90">Excluir</button>
+              <button onClick={() => setConfirmExcluir(null)} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-3 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]">Cancelar</button>
+              <button onClick={async () => { await onExcluir?.(confirmExcluir.codigo); setConfirmExcluir(null); }} className="flex-[1.5] rounded-xl bg-[#DC2626] py-3 text-sm font-semibold text-white transition hover:opacity-90">Excluir</button>
             </div>
           </div>
         </div>
@@ -701,38 +701,38 @@ function PainelVisualizar({ comandasRegistradas, orders, empresa, prefixoLoja, o
             <div className="flex items-center gap-3 border-b border-[#F38525]/20 bg-[#F38525]/[0.06] px-6 py-4">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F38525]/15 text-[#F38525] [&>svg]:h-5 [&>svg]:w-5"><IconComanda /></span>
               <div>
-                <h2 className="text-base font-black text-dash-navy">Comanda com histórico de pedidos</h2>
+                <h2 className="text-base font-semibold text-dash-navy">Comanda com histórico de pedidos</h2>
                 <p className="text-xs text-[#012E46]">Exclusão bloqueada para preservar as referências</p>
               </div>
             </div>
             <div className="space-y-4 px-6 py-5">
               <p className="text-sm text-dash-navy">
-                A comanda <span className="font-mono font-black text-[#F38525]">{bloqueioExcluir.codigo}</span> possui{" "}
-                <span className="font-black">{pedidosDaComanda(bloqueioExcluir.codigo).length} pedido(s)</span> registrado(s). Excluí-la quebraria o histórico financeiro e de pedidos.
+                A comanda <span className="font-mono font-semibold text-[#F38525]">{bloqueioExcluir.codigo}</span> possui{" "}
+                <span className="font-semibold">{pedidosDaComanda(bloqueioExcluir.codigo).length} pedido(s)</span> registrado(s). Excluí-la quebraria o histórico financeiro e de pedidos.
               </p>
               <div className="max-h-40 space-y-1.5 overflow-y-auto rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3">
-                <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--pp-text-muted)]">Pedidos vinculados</p>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Pedidos vinculados</p>
                 {pedidosDaComanda(bloqueioExcluir.codigo).slice(0, 10).map((o) => (
                   <div key={o.id} className="flex items-center justify-between gap-2 text-xs">
                     <span className="font-mono text-dash-navy">{rotuloNumeroPedidoDia(o)}</span>
                     <span className="text-[var(--pp-text-muted)]">{rotuloMesa(o.table)} · {o.createdAt}</span>
-                    <span className={`rounded-full px-2 py-0.5 font-black ${o.paymentStatus === "paid" ? "bg-[#5E8C31]/15 text-[#3F6021]" : "bg-[#F38525]/15 text-[#F38525]"}`}>{o.paymentStatus === "paid" ? "Pago" : "Em aberto"}</span>
+                    <span className={`rounded-full px-2 py-0.5 font-semibold ${o.paymentStatus === "paid" ? "bg-[#5E8C31]/15 text-[#3F6021]" : "bg-[#F38525]/15 text-[#F38525]"}`}>{o.paymentStatus === "paid" ? "Pago" : "Em aberto"}</span>
                   </div>
                 ))}
                 {pedidosDaComanda(bloqueioExcluir.codigo).length > 10 && <p className="text-center text-xs text-[var(--pp-text-muted)]">+ {pedidosDaComanda(bloqueioExcluir.codigo).length - 10} pedido(s)</p>}
               </div>
               <div className="rounded-xl border border-[#012E46]/20 bg-[#012E46]/[0.05] px-4 py-3">
-                <p className="text-xs font-bold text-[#012E46]">Recomendação</p>
+                <p className="text-xs font-semibold text-[#012E46]">Recomendação</p>
                 <p className="mt-0.5 text-xs text-dash-navy">Inative a comanda para que ela não aceite novos pedidos, mantendo o histórico intacto. Você pode reativá-la a qualquer momento.</p>
               </div>
             </div>
             <div className="flex gap-2 border-t border-[var(--pp-border)] px-6 py-4">
-              <button onClick={() => setBloqueioExcluir(null)} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-3 text-sm font-bold text-dash-navy transition hover:bg-[var(--pp-bg)]">Cancelar</button>
+              <button onClick={() => setBloqueioExcluir(null)} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-3 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]">Cancelar</button>
               {onToggle && bloqueioExcluir.ativo !== false && (
-                <button onClick={async () => { await onToggle?.(bloqueioExcluir.codigo, false); setBloqueioExcluir(null); }} className="flex-[1.5] rounded-xl bg-[#F38525] py-3 text-sm font-black text-[#012E46] transition hover:opacity-90">⏸ Inativar comanda</button>
+                <button onClick={async () => { await onToggle?.(bloqueioExcluir.codigo, false); setBloqueioExcluir(null); }} className="flex-[1.5] rounded-xl bg-[#F38525] py-3 text-sm font-semibold text-[#012E46] transition hover:opacity-90">⏸ Inativar comanda</button>
               )}
               {onToggle && bloqueioExcluir.ativo === false && (
-                <button onClick={async () => { await onToggle?.(bloqueioExcluir.codigo, true); setBloqueioExcluir(null); }} className="flex-[1.5] rounded-xl bg-[#5E8C31] py-3 text-sm font-black text-white transition hover:opacity-90">▶ Reativar comanda</button>
+                <button onClick={async () => { await onToggle?.(bloqueioExcluir.codigo, true); setBloqueioExcluir(null); }} className="flex-[1.5] rounded-xl bg-[#5E8C31] py-3 text-sm font-semibold text-white transition hover:opacity-90">▶ Reativar comanda</button>
               )}
             </div>
           </div>
@@ -746,7 +746,7 @@ function PainelVisualizar({ comandasRegistradas, orders, empresa, prefixoLoja, o
 export function ModalEditarComanda({ comanda, prefixoLoja, comandasRegistradas = [], onSalvar, onFechar }) {
   const [codigo, setCodigo] = useState(comanda.codigo);
   const [qr, setQr]         = useState("");
-  const campo = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 font-mono text-lg font-black tracking-widest text-[var(--pp-text)] outline-none transition focus:border-[#012E46]";
+  const campo = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 font-mono text-lg font-semibold tracking-widest text-[var(--pp-text)] outline-none transition focus:border-[#012E46]";
   // "HAM-2", "HAM-0002" e "HAM-000002" são o mesmo número: o que se grava é sempre o código padrão.
   const codNovo  = extrairCodigoComanda(codigo, prefixoLoja);
   const valido   = chaveComanda(codNovo) !== "";
@@ -760,33 +760,33 @@ export function ModalEditarComanda({ comanda, prefixoLoja, comandasRegistradas =
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[rgba(33,24,20,0.4)] p-4 backdrop-blur-sm" onClick={onFechar}>
       <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-sm flex-col overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-6 py-4">
-          <h2 className="text-lg font-black text-dash-navy">Editar comanda</h2>
-          <button onClick={onFechar} className="rounded-lg border border-[var(--pp-border)] bg-white px-3 py-1.5 text-sm font-bold text-dash-navy hover:bg-[var(--pp-bg)]">✕</button>
+          <h2 className="text-lg font-semibold text-dash-navy">Editar comanda</h2>
+          <button onClick={onFechar} className="rounded-lg border border-[var(--pp-border)] bg-white px-3 py-1.5 text-sm font-semibold text-dash-navy hover:bg-[var(--pp-bg)]">✕</button>
         </div>
         <div className="space-y-4 px-6 py-5">
           <div>
-            <p className="mb-1 text-xs font-bold uppercase tracking-wider text-[var(--pp-text-muted)]">Código atual</p>
-            <p className="font-mono text-base font-black text-[var(--pp-text-muted)]">{comanda.codigo}</p>
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Código atual</p>
+            <p className="font-mono text-base font-semibold text-[var(--pp-text-muted)]">{comanda.codigo}</p>
           </div>
           <div>
-            <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-[var(--pp-text-muted)]">Novo código *</p>
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Novo código *</p>
             <input value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase())} placeholder={`Número (1 a ${MAX_NUMERO_COMANDA}) ou ${prefixoLoja}-000001`} className={campo} />
             {!valido && codigo.trim() && <p className="mt-1 text-xs text-[#F38525]">Use o número da comanda (de 1 a {MAX_NUMERO_COMANDA}) ou {prefixoLoja}-NÚMERO, ex.: {prefixoLoja}-000001. Zeros à esquerda não contam.</p>}
-            {duplicada && <p className="mt-1 text-xs font-bold text-[var(--pp-danger)]" role="alert">Já existe a comanda {duplicada.codigo} com este número. Escolha outro.</p>}
+            {duplicada && <p className="mt-1 text-xs font-semibold text-[var(--pp-danger)]" role="alert">Já existe a comanda {duplicada.codigo} com este número. Escolha outro.</p>}
           </div>
           {qr && valido && (
             <div className="flex items-center gap-4 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3">
               <img src={qr} alt={codigo} className="h-20 w-20 shrink-0 rounded-lg border border-[var(--pp-border)] bg-white p-1" />
               <div>
                 <p className="text-xs text-[var(--pp-text-muted)]">Novo QR Code</p>
-                <p className="font-mono text-sm font-black text-dash-navy">{codNovo}</p>
+                <p className="font-mono text-sm font-semibold text-dash-navy">{codNovo}</p>
               </div>
             </div>
           )}
         </div>
         <div className="flex gap-3 border-t border-[var(--pp-border)] px-6 py-4">
-          <button onClick={onFechar} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-3 text-sm font-bold text-dash-navy transition hover:bg-[var(--pp-bg)]">Cancelar</button>
-          <button onClick={() => onSalvar(codNovo)} disabled={!valido || !alterado || !!duplicada} className="btn-laranja flex-[2] rounded-xl py-3 text-sm font-bold disabled:opacity-50">Salvar novo código</button>
+          <button onClick={onFechar} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-3 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]">Cancelar</button>
+          <button onClick={() => onSalvar(codNovo)} disabled={!valido || !alterado || !!duplicada} className="btn-laranja flex-[2] rounded-xl py-3 text-sm font-semibold disabled:opacity-50">Salvar novo código</button>
         </div>
       </div>
     </div>

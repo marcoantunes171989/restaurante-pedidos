@@ -391,7 +391,7 @@ export default function CentralDoCaixa({
       {confirmacao && (
         <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" style={{ paddingTop: "max(16px, env(safe-area-inset-top))", paddingBottom: "max(16px, env(safe-area-inset-bottom))" }}>
           <div role="dialog" aria-modal="true" aria-labelledby="cx-conf-titulo" className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-[var(--pp-border)] bg-white p-6 shadow-2xl">
-            <h2 id="cx-conf-titulo" className="text-lg font-black text-[var(--pp-text)]">Confirmar pagamento</h2>
+            <h2 id="cx-conf-titulo" className="text-lg font-semibold text-[var(--pp-text)]">Confirmar pagamento</h2>
             <p className="mt-1 text-sm text-[var(--pp-text-body)]">
               {rotuloMesa(String(confirmacao.o.table || "Conta"))}{confirmacao.o.customer ? ` · ${confirmacao.o.customer}` : ""}
             </p>
@@ -399,14 +399,14 @@ export default function CentralDoCaixa({
               {confirmacao.linhas.map((l) => (
                 <div key={l.forma} className="flex justify-between text-[var(--pp-text-body)]"><span>{l.forma}</span><strong>{formatCurrency(Number(l.valor) || 0)}</strong></div>
               ))}
-              <div className="flex justify-between border-t border-[var(--pp-border)] pt-1.5 text-base"><span className="font-bold">Total</span><strong>{formatCurrency(confirmacao.total)}</strong></div>
+              <div className="flex justify-between border-t border-[var(--pp-border)] pt-1.5 text-base"><span className="font-semibold">Total</span><strong>{formatCurrency(confirmacao.total)}</strong></div>
             </div>
             {(nfceNaLoja || nfeNaLoja) && <PdvNotaFiscalCampos valor={notaCaixa} onChange={(v) => { setNotaCaixa(v); setErroConfirmacao(""); }} nfceDisponivel={nfceNaLoja} nfeDisponivel={nfeNaLoja} entregaDisponivel={entregaNaLoja} entregaConfig={configFiscalVenda?.entregaNfce}pedidoDeEntrega={/entreg/i.test(confirmacao.o.table || "")} pedidoComEndereco={enderecoDoPedido ? { endereco: enderecoDoPedido, cliente: confirmacao.o.customer } : null} />}
             {enderecoDoPedido && !(entregaNaLoja) && <p className="mt-3 text-xs text-[var(--pp-text-body)]">Entregar em: <b>{enderecoEmLinha(enderecoDoPedido)}</b></p>}
             {erroConfirmacao && <p role="alert" className="mt-3 rounded-xl border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] px-3 py-2 text-xs font-semibold text-[var(--pp-danger)]">{erroConfirmacao}</p>}
             <div className="mt-5 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setConfirmacao(null)} disabled={pagando === confirmacao.o.id} className="min-h-11 rounded-2xl border border-[var(--pp-border)] bg-white text-sm font-bold text-[var(--pp-text)] hover:bg-[var(--pp-bg)] disabled:opacity-50">Voltar</button>
-              <button type="button" onClick={confirmarPagamento} disabled={pagando === confirmacao.o.id} className="min-h-11 rounded-2xl bg-[var(--pp-info)] text-sm font-black text-white hover:opacity-90 disabled:opacity-60">{pagando === confirmacao.o.id ? "Registrando…" : "Confirmar pagamento"}</button>
+              <button type="button" onClick={() => setConfirmacao(null)} disabled={pagando === confirmacao.o.id} className="min-h-11 rounded-2xl border border-[var(--pp-border)] bg-white text-sm font-semibold text-[var(--pp-text)] hover:bg-[var(--pp-bg)] disabled:opacity-50">Voltar</button>
+              <button type="button" onClick={confirmarPagamento} disabled={pagando === confirmacao.o.id} className="min-h-11 rounded-2xl bg-[var(--pp-info)] text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60">{pagando === confirmacao.o.id ? "Registrando…" : "Confirmar pagamento"}</button>
             </div>
           </div>
         </div>
@@ -415,7 +415,7 @@ export default function CentralDoCaixa({
       {notaAviso && (
         <div className="fixed inset-x-0 bottom-24 z-[115] mx-auto w-[min(92vw,420px)] rounded-2xl bg-white p-2 shadow-[0_8px_30px_rgba(1,46,70,0.25)]">
           <div className="flex items-center justify-between px-1">
-            <span className="text-[11px] font-black uppercase tracking-[0.12em] text-[var(--pp-text-muted)]">Nota fiscal · {notaAviso.rotulo}</span>
+            <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--pp-text-muted)]">Nota fiscal · {notaAviso.rotulo}</span>
             {notaAviso.nota.estado !== "emitindo" && (
               <button type="button" onClick={() => setNotaAviso(null)} aria-label="Fechar aviso da nota fiscal" className="grid h-8 w-8 place-items-center rounded-full text-[var(--pp-text-muted)] hover:bg-[var(--pp-bg)]">✕</button>
             )}

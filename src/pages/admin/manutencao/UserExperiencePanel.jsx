@@ -11,7 +11,7 @@ export function UserMessageCard({ userExperience }) {
   return (
     <section className="rounded-2xl border border-[#D1D5DB] bg-white p-4 sm:p-5" aria-label="Mensagem para o usuário" data-testid="user-message-card">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h2 className="text-[15px] font-bold text-[#012E46]">O que o usuário vê</h2>
+        <h2 className="text-[15px] font-semibold text-[#012E46]">O que o usuário vê</h2>
         <ToneBadge tone="brand">Mensagem exibida durante manutenção</ToneBadge>
       </div>
 
@@ -39,13 +39,13 @@ export function UserMessageCard({ userExperience }) {
 export function SafetyFlowCard({ userExperience }) {
   return (
     <section className="rounded-2xl border border-[#D1D5DB] bg-white p-4 sm:p-5" aria-label="Como a atualização protege o sistema" data-testid="safety-flow">
-      <h2 className="text-[15px] font-bold text-[#012E46]">Durante uma atualização</h2>
+      <h2 className="text-[15px] font-semibold text-[#012E46]">Durante uma atualização</h2>
       <ol className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
         {userExperience.safetyFlow.map((texto, i) => {
           const Icone = FLOW_ICONS[i] || Lock;
           return (
             <li key={texto} className="flex items-center gap-2.5 rounded-xl border border-[#E5E7EB] bg-white px-3 py-2.5 text-[13px] leading-5 text-[#111111]">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#D1D5DB] bg-[#F9FAFB] text-[12px] font-bold text-[#012E46]" aria-hidden="true">{i + 1}</span>
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#D1D5DB] bg-[#F9FAFB] text-[12px] font-semibold text-[#012E46]" aria-hidden="true">{i + 1}</span>
               <Icone className="h-4 w-4 shrink-0 text-[#012E46]" aria-hidden="true" />
               <span className="min-w-0">{texto}</span>
             </li>

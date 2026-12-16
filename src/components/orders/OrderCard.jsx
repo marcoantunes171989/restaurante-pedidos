@@ -23,7 +23,7 @@ function ItensLista({ items = [] }) {
         return (
           <div key={i} className="flex flex-col gap-0.5">
             <div className="flex items-baseline gap-2.5 text-[13.5px]">
-              <span className="min-w-[30px] shrink-0 rounded-md bg-[var(--pp-bg)] px-1.5 py-0.5 text-center text-xs font-bold tabular-nums text-[var(--pp-text-body)]">{it.quantity}×</span>
+              <span className="min-w-[30px] shrink-0 rounded-md bg-[var(--pp-bg)] px-1.5 py-0.5 text-center text-xs font-semibold tabular-nums text-[var(--pp-text-body)]">{it.quantity}×</span>
               <span className="text-[var(--pp-text)]">{it.name}</span>
             </div>
             {mods && <p className="ml-[38px] text-xs leading-snug text-[var(--pp-warning-text)]">{mods}</p>}
@@ -49,15 +49,15 @@ function SetorBloco({ o, sk, its, metaSetor, setorPronto, onMarcarPronto }) {
   return (
     <div className="mt-1">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--op-nav-accent-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--op-nav-accent)]">
+        <span className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--op-nav-accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--op-nav-accent)]">
           {ehBar && <Wine aria-hidden="true" size={12} />}
           {sm.label}
         </span>
         {acionavel && o.status === "preparing" && (
           pronto
-            ? <span className="inline-flex items-center gap-1 rounded-lg bg-[var(--pp-success-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--pp-success-text)]"><Check aria-hidden="true" size={12} /> Pronto</span>
+            ? <span className="inline-flex items-center gap-1 rounded-lg bg-[var(--pp-success-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--pp-success-text)]"><Check aria-hidden="true" size={12} /> Pronto</span>
             : (
-              <button type="button" onClick={onMarcarPronto} className="min-h-[32px] rounded-lg btn-verde bg-[var(--pp-success)] px-2.5 text-[11px] font-bold text-white transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)]">
+              <button type="button" onClick={onMarcarPronto} className="min-h-[32px] rounded-lg btn-verde bg-[var(--pp-success)] px-2.5 text-[11px] font-semibold text-white transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)]">
                 Marcar pronto
               </button>
             )
@@ -98,7 +98,7 @@ export default function OrderCard({
       </div>
 
       <div className="pl-2">
-        <h4 className="text-base font-bold leading-tight text-[var(--pp-text)]">
+        <h4 className="text-base font-semibold leading-tight text-[var(--pp-text)]">
           Pedido Nº {numeroPedido[o.id] ?? "—"} <span className="font-semibold text-[var(--pp-text-body)]">· {rotuloMesa(tableBase || o.table)}</span>
         </h4>
         {(tableSub || rotuloComandaOuContato(o)) && <p className="mt-0.5 text-[11px] tracking-wide text-[var(--pp-text-muted)]">{[tableSub, rotuloComandaOuContato(o)].filter(Boolean).join(" · ")}</p>}
@@ -138,7 +138,7 @@ export default function OrderCard({
               onClick={() => setVerSetor((v) => !v)}
               aria-expanded={verSetor}
               title="Toque para ver qual setor falta"
-              className="btn-verde btn-verde--calmo flex flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-center text-sm font-bold text-white transition-transform duration-150 active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)]"
+              className="btn-verde btn-verde--calmo flex flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-center text-sm font-semibold text-white transition-transform duration-150 active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)]"
             >
               <Check aria-hidden="true" size={15} />
               {verSetor
@@ -147,7 +147,7 @@ export default function OrderCard({
               <ChevronDown aria-hidden="true" size={14} className={`shrink-0 transition-transform duration-200 ${verSetor ? "rotate-180" : ""}`} />
             </button>
           ) : (
-            <p aria-disabled="true" className="btn-verde flex flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-center text-sm font-bold text-white">
+            <p aria-disabled="true" className="btn-verde flex flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-center text-sm font-semibold text-white">
               <Check aria-hidden="true" size={15} /> {mensagemRodape}
             </p>
           )

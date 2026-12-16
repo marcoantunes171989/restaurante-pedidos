@@ -10,12 +10,12 @@ export default function MaintenanceMigrations({ migrations }) {
     <section className="rounded-2xl border border-[#D1D5DB] bg-white" aria-label="Migrations da execução">
       <div className="flex flex-wrap items-start justify-between gap-3 p-4 sm:p-5">
         <div className="min-w-0">
-          <h2 className="text-[15px] font-bold text-[#012E46]">Migrations da execução</h2>
+          <h2 className="text-[15px] font-semibold text-[#012E46]">Migrations da execução</h2>
           <p className="mt-0.5 text-[13px] leading-5 text-[#6B7280]">
             Alterações de estrutura do banco previstas para esta atualização. Nada aqui é aplicado por esta tela.
           </p>
         </div>
-        <p className="text-[15px] font-bold text-[#111111]" data-testid="maintenance-migration-headline">{migrations.headline}</p>
+        <p className="text-[15px] font-semibold text-[#111111]" data-testid="maintenance-migration-headline">{migrations.headline}</p>
       </div>
 
       {migrations.isEmpty ? (
@@ -36,7 +36,7 @@ export default function MaintenanceMigrations({ migrations }) {
             >
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#D1D5DB] bg-white text-[12px] font-bold text-[#012E46]" aria-hidden="true">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#D1D5DB] bg-white text-[12px] font-semibold text-[#012E46]" aria-hidden="true">
                     {m.order}
                   </span>
                   <p className="min-w-0 break-all font-mono text-[13px] font-semibold leading-5 text-[#111111]">

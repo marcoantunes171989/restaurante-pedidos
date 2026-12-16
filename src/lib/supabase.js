@@ -2559,7 +2559,7 @@ export function mapUsuarioDb(r) {
 // global e desconectaria a conta em todos os aparelhos (caixa, cozinha, tablet);
 // isso fica restrito a quem pedir, como no usuário inativado.
 export async function logoutSupabaseAuth({ todosOsAparelhos = false } = {}) {
-  try { await supabase.auth.signOut({ scope: todosOsAparelhos ? 'global' : 'local' }) } catch {}
+  try { await supabase.auth.signOut({ scope: todosOsAparelhos ? 'global' : 'local' }) } catch { /* falha aqui não impede o restante */ }
 }
 // Garante que a sessão (JWT) já esteja anexada antes de carregar os dados.
 // Faz polling curto: no cold start o getSession() às vezes ainda está vazio.
@@ -2852,7 +2852,7 @@ export async function cadastrarEmpresa({ nomeLoja, prefixo, nomeResponsavel = ''
     for (let i = 0; i < categoriasPadraoSeed.length; i++) {
       await supabase.rpc('app_criar_categoria', { p_loja_id: lojaId, p_nome: categoriasPadraoSeed[i], p_ordem: i + 1 })
     }
-  } catch {}
+  } catch { /* falha aqui não impede o restante */ }
   try {
     await supabase.from('tab_formas_pagamento').insert([
       { nome: 'Dinheiro', tipo: 'dinheiro', permite_troco: true, loja_id: lojaId },
@@ -2860,7 +2860,7 @@ export async function cadastrarEmpresa({ nomeLoja, prefixo, nomeResponsavel = ''
       { nome: 'Cartão de Débito', tipo: 'cartao_debito', permite_troco: false, loja_id: lojaId },
       { nome: 'PIX', tipo: 'pix', permite_troco: false, loja_id: lojaId },
     ])
-  } catch {}
+  } catch { /* falha aqui não impede o restante */ }
   return { loja: { id: loja.id, nome: loja.nome, prefixo: loja.prefixo, active: loja.ativo, plano: loja.plano }, email }
 }
 // Migration 124: tab_lojas fechada a authenticated/anon. UPDATE passa por

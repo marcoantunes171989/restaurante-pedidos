@@ -102,7 +102,7 @@ export default function AdminHelpDrawer({ doc, initialSectionId = null, onFechar
       >
         <div className="flex items-start justify-between gap-3 border-b border-[#E5E7EB] px-4 py-4 sm:px-6">
           <div className="min-w-0">
-            <h2 id={tituloId} className="text-base font-bold text-[#012E46]">{doc.title}</h2>
+            <h2 id={tituloId} className="text-base font-semibold text-[#012E46]">{doc.title}</h2>
             <p className="mt-0.5 text-[13px] leading-5 text-[#6B7280]">{doc.description}</p>
           </div>
           <button
@@ -132,7 +132,7 @@ export default function AdminHelpDrawer({ doc, initialSectionId = null, onFechar
               <span>Tópicos ({resultados.length})</span>
               <ChevronDown className={`h-4 w-4 transition ${topicosAbertos ? "rotate-180" : ""}`} aria-hidden="true" />
             </button>
-            <p className="hidden pb-2 text-[11px] font-bold uppercase tracking-wider text-[#6B7280] lg:block">Tópicos</p>
+            <p className="hidden pb-2 text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] lg:block">Tópicos</p>
             <ul id={listaId} className={`${topicosAbertos ? "block" : "hidden"} max-h-56 space-y-0.5 overflow-y-auto pb-1 lg:block lg:max-h-none lg:overflow-visible`}>
               {resultados.map(({ section }) => (
                 <li key={section.id}>
@@ -170,7 +170,7 @@ export default function AdminHelpDrawer({ doc, initialSectionId = null, onFechar
                       titleMatch ? "border-[#F38525] ring-2 ring-[#F38525]/25" : ativaId === section.id ? "border-[#012E46]" : "border-[#E5E7EB]"
                     }`}
                   >
-                    <h3 id={`${baseId}-sec-${section.id}`} className="text-[15px] font-bold text-[#012E46]">{section.title}</h3>
+                    <h3 id={`${baseId}-sec-${section.id}`} className="text-[15px] font-semibold text-[#012E46]">{section.title}</h3>
                     <p className="mt-1 text-[13px] leading-5 text-[#6B7280]">{section.summary}</p>
                     <div className="mt-3"><HelpBlocks blocks={section.content} expandirFaq={buscando} /></div>
                   </section>

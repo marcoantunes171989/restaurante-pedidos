@@ -133,7 +133,7 @@ export default function UsuarioFormModal({
   const inputBase = "min-h-[44px] w-full rounded-lg border bg-white px-3 py-2.5 text-sm text-[#111111] outline-none transition placeholder:text-[#9CA3AF] focus:ring-2 focus:ring-[#012E46]/30 focus:border-[#012E46]";
   const inputCls = (campo) => `${inputBase} ${mostrar(campo) ? "border-red-500" : ""}`;
   const inputStyle = (campo) => (mostrar(campo) ? {} : { borderColor: BORDA });
-  const tituloSecao = "mb-1 flex items-center gap-2 text-sm font-bold text-[#012E46]";
+  const tituloSecao = "mb-1 flex items-center gap-2 text-sm font-semibold text-[#012E46]";
 
   const erroDe = (campo) =>
     mostrar(campo) ? <p className="mt-1 text-xs text-red-600" role="alert">{erros[campo]}</p> : null;
@@ -155,7 +155,7 @@ export default function UsuarioFormModal({
               <User className="h-5 w-5" />
             </span>
             <div>
-              <h2 className="text-base font-bold text-[#111111]">{edicao ? "Editar usuário" : "Novo usuário"}</h2>
+              <h2 className="text-base font-semibold text-[#111111]">{edicao ? "Editar usuário" : "Novo usuário"}</h2>
               <p className="text-xs text-[#6B7280]">
                 {edicao ? "Atualize os dados de acesso, perfil e permissões." : "Cadastre o acesso e defina as permissões do usuário."}
               </p>
@@ -304,7 +304,7 @@ export default function UsuarioFormModal({
             <div className="space-y-3">
               {gruposCargo.map(({ grupo, cargos: doGrupo }) => (
                 <div key={grupo}>
-                  <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">{grupo}</p>
+                  <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">{grupo}</p>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {doGrupo.map((c) => {
                       const sel = String(form.cargoId) === String(c.id);
@@ -375,7 +375,7 @@ export default function UsuarioFormModal({
             Cancelar
           </button>
           <button type="button" onClick={submeter} disabled={salvando}
-            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold transition hover:brightness-125 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-0"
+            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition hover:brightness-125 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-0"
             style={{ background: PETROLEO, color: "#FFFFFF" }}>
             {salvando && <Loader2 className="h-4 w-4 animate-spin" style={{ color: "#FFFFFF" }} />}
             {salvando ? "Salvando..." : edicao ? "Salvar alterações" : "Cadastrar usuário"}

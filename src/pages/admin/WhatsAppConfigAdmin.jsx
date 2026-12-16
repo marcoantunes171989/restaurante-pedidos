@@ -1,3 +1,4 @@
+import { confirmar } from "../../lib/confirmar.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CAMPO_INPUT_CLS, CAMPO_LABEL_CLS, CAMPO_SELECT_CLS } from "../../components/Prime";
 import { whatsappAutomaticoApi, formatarNumeroWhats } from "../../lib/whatsappAutomatico";
@@ -330,7 +331,7 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
                       <p className="text-sm font-semibold text-[#3F6420]">✓ WhatsApp conectado</p>
                       <p className="text-xs text-[var(--pp-text-body)]">{formatarNumeroWhats(cfg.numero_conectado) || "Número da loja"}{cfg.conectado_em ? ` · desde ${new Date(cfg.conectado_em).toLocaleDateString("pt-BR")}` : ""}</p>
                     </div>
-                    <button type="button" className={btnPerigo} disabled={!!ocupado} onClick={() => { if (window.confirm("Desconectar o WhatsApp da loja? O robô e os avisos param até conectar de novo.")) executar("desconectar", () => api.desconectar(lojaId), "WhatsApp desconectado."); }}>Desconectar</button>
+                    <button type="button" className={btnPerigo} disabled={!!ocupado} onClick={async () => { if ((await confirmar({ titulo: "Desconectar WhatsApp", mensagem: "Desconectar o WhatsApp da loja? O robô e os avisos param até conectar de novo.", confirmar: "Desconectar" })) !== null) executar("desconectar", () => api.desconectar(lojaId), "WhatsApp desconectado."); }}>Desconectar</button>
                   </div>
                   <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
                     <div>

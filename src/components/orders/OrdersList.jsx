@@ -33,7 +33,7 @@ export default function OrdersList({
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full min-w-[680px] border-separate border-spacing-y-2 text-sm">
           <thead>
-            <tr className="text-left text-[11px] font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">
+            <tr className="text-left text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
               <th className="px-3 pb-2">Pedido</th>
               <th className="px-3 pb-2">Cliente</th>
               <th className="px-3 pb-2">Origem</th>
@@ -52,7 +52,7 @@ export default function OrdersList({
               return (
                 <tr key={o.id} className="rounded-xl bg-[var(--pp-surface)] shadow-[0_1px_2px_rgba(43,35,32,0.04)]">
                   <td className="rounded-l-xl px-3 py-3 align-top">
-                    <p className="font-bold text-[var(--pp-text)]">Pedido Nº {numeroPedido[o.id] ?? "—"}</p>
+                    <p className="font-semibold text-[var(--pp-text)]">Pedido Nº {numeroPedido[o.id] ?? "—"}</p>
                     <p className="text-xs text-[var(--pp-text-muted)]">{[rotuloMesa(tableBase || o.table), rotuloComandaOuContato(o)].filter(Boolean).join(" · ")}</p>
                   </td>
                   <td className="px-3 py-3 align-top font-semibold text-[var(--pp-text)]">{o.customer || "Cliente"}</td>

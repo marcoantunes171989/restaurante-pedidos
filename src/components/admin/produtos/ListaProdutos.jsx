@@ -6,7 +6,7 @@ import { canaisOcultos, filtrarProdutos, filtrosDeSituacao, margemDoProduto, pag
 const brl = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const chip = (ligado) => `min-h-11 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-semibold transition ${ligado ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:border-[#012E46]"}`;
 const acao = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-2 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46] sm:px-3 [&>svg]:shrink-0";
-const selo = "rounded-md px-1.5 py-0.5 text-[11px] font-bold";
+const selo = "rounded-md px-1.5 py-0.5 text-[11px] font-semibold";
 const fileira = "flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:pb-0 [&::-webkit-scrollbar]:hidden";
 
 function CartaoProduto({ p, imagemPadrao, usaParametroFiscal, onEditar, onOpcoes, onExcluir, onAlternar }) {
@@ -19,7 +19,7 @@ function CartaoProduto({ p, imagemPadrao, usaParametroFiscal, onEditar, onOpcoes
       <div className="flex items-start gap-3">
         <img src={p.imageUrl || imagemPadrao || undefined} alt="" loading="lazy" decoding="async" className={`h-16 w-16 shrink-0 rounded-xl object-cover ${p.active ? "" : "opacity-50 grayscale"}`} />
         <div className="min-w-0 flex-1">
-          <h3 className="line-clamp-2 text-[14px] font-bold leading-snug text-[var(--pp-text)]">{p.name}</h3>
+          <h3 className="line-clamp-2 text-[14px] font-semibold leading-snug text-[var(--pp-text)]">{p.name}</h3>
           <p className="truncate text-[12px] text-[var(--pp-text-muted)]">{p.category}</p>
           <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
             {promo && <s className="text-[12px] text-[var(--pp-text-muted)]">{brl(p.price)}</s>}
@@ -30,7 +30,7 @@ function CartaoProduto({ p, imagemPadrao, usaParametroFiscal, onEditar, onOpcoes
         <button type="button" role="switch" aria-checked={!!p.active} aria-label={`${p.name}: ${p.active ? "ativo, tocar para inativar" : "inativo, tocar para ativar"}`} onClick={() => onAlternar(p)}
           className="flex min-h-11 shrink-0 flex-col items-center justify-center gap-0.5 px-1" data-testid="alternar-produto">
           <span className={`relative h-6 w-11 rounded-full transition ${p.active ? "bg-[#2F9E52]" : "bg-[#CBD2D9]"}`}><span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${p.active ? "left-[22px]" : "left-0.5"}`} /></span>
-          <span className={`text-[10px] font-bold ${p.active ? "text-[#1F7A3D]" : "text-[var(--pp-text-muted)]"}`}>{p.active ? "Ativo" : "Inativo"}</span>
+          <span className={`text-[10px] font-semibold ${p.active ? "text-[#1F7A3D]" : "text-[var(--pp-text-muted)]"}`}>{p.active ? "Ativo" : "Inativo"}</span>
         </button>
       </div>
       <div className="flex flex-wrap gap-1.5 empty:hidden">
@@ -62,9 +62,9 @@ export default function ListaProdutos({ produtos = [], categorias = [], imagemPa
   if (produtos.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-[var(--pp-border)] bg-white px-4 py-12 text-center" data-testid="produtos-vazio">
-        <p className="text-[15px] font-bold text-[var(--pp-text)]">Nenhum produto cadastrado ainda</p>
+        <p className="text-[15px] font-semibold text-[var(--pp-text)]">Nenhum produto cadastrado ainda</p>
         <p className="mt-1 text-[13px] text-[var(--pp-text-muted)]">Para começar basta nome, categoria e preço.</p>
-        <button type="button" onClick={onNovo} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#012E46] px-5 text-sm font-bold text-white"><Plus size={16} aria-hidden="true" /> Cadastrar o primeiro produto</button>
+        <button type="button" onClick={onNovo} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#012E46] px-5 text-sm font-semibold text-white"><Plus size={16} aria-hidden="true" /> Cadastrar o primeiro produto</button>
       </div>
     );
   }
@@ -79,7 +79,7 @@ export default function ListaProdutos({ produtos = [], categorias = [], imagemPa
             className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white pl-10 pr-10 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
           {filtro.busca && <button type="button" onClick={() => mudar({ busca: "" })} aria-label="Limpar busca" className="absolute right-1 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-[var(--pp-text-muted)]"><X size={15} /></button>}
         </div>
-        <button type="button" onClick={onNovo} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#012E46] px-3.5 text-sm font-bold text-white" data-testid="novo-produto-barra"><Plus size={16} aria-hidden="true" /> Novo</button>
+        <button type="button" onClick={onNovo} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#012E46] px-3.5 text-sm font-semibold text-white" data-testid="novo-produto-barra"><Plus size={16} aria-hidden="true" /> Novo</button>
       </div>
 
       <div className={fileira} role="group" aria-label="Situação">
@@ -98,7 +98,7 @@ export default function ListaProdutos({ produtos = [], categorias = [], imagemPa
       )}
 
       <p className="text-[12px] text-[var(--pp-text-muted)]" role="status" data-testid="contagem-produtos">
-        {filtrados.length} de {produtos.length} produto(s){filtrando && <> · <button type="button" onClick={limpar} className="font-bold text-[#012E46] underline">limpar filtros</button></>}
+        {filtrados.length} de {produtos.length} produto(s){filtrando && <> · <button type="button" onClick={limpar} className="font-semibold text-[#012E46] underline">limpar filtros</button></>}
       </p>
 
       {filtrados.length === 0 ? (

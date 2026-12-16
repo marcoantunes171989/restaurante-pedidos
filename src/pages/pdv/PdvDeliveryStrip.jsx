@@ -57,11 +57,11 @@ export default function PdvDeliveryStrip({
   return (
     <section className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 pb-2">
-        <h2 className="text-[13px] font-black text-[var(--pp-text)]">
+        <h2 className="text-[13px] font-semibold text-[var(--pp-text)]">
           Delivery em andamento
-          <span className="ml-1.5 font-bold text-[var(--pp-text-muted)]">{busca.trim() ? `${pedidos.length} de ${todos.length}` : pedidos.length}</span>
+          <span className="ml-1.5 font-semibold text-[var(--pp-text-muted)]">{busca.trim() ? `${pedidos.length} de ${todos.length}` : pedidos.length}</span>
           {tempoMedio != null && (
-            <span className="ml-2 inline-flex items-center gap-1 text-[10px] font-bold text-[var(--pp-text-muted)]">
+            <span className="ml-2 inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--pp-text-muted)]">
               <Clock size={10} aria-hidden="true" /> tempo médio {tempoMedio}min
             </span>
           )}
@@ -70,7 +70,7 @@ export default function PdvDeliveryStrip({
           type="button"
           onClick={() => onToggleMulti?.(!multiAtivo)}
           aria-pressed={multiAtivo}
-          className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-black transition ${
+          className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold transition ${
             multiAtivo
               ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)] text-[var(--pp-primary-text)]"
               : "border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text-body)] hover:border-[var(--pp-primary)]"
@@ -85,12 +85,12 @@ export default function PdvDeliveryStrip({
 
       {multiAtivo && (
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--pp-primary)]/35 bg-[var(--pp-primary-soft)] px-2.5 py-1.5">
-          <p className="text-[11px] font-bold text-[var(--pp-primary-text)]">
+          <p className="text-[11px] font-semibold text-[var(--pp-primary-text)]">
             {selecionados.length === 0
               ? "Toque nos pedidos para somar no mesmo pagamento"
               : `${selecionados.length} ${selecionados.length === 1 ? "pedido" : "pedidos"} selecionados`}
           </p>
-          <p className="text-[12px] font-black tabular-nums text-[var(--pp-text)]">
+          <p className="text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">
             {formatCurrency(somaSel)}
           </p>
         </div>
@@ -107,8 +107,8 @@ export default function PdvDeliveryStrip({
             return (
               <div key={col.status} className="flex min-h-0 min-w-[200px] flex-col overflow-hidden rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)]">
                 <div className="flex shrink-0 items-center justify-between gap-1 border-b border-[var(--pp-border)] px-2 py-1.5">
-                  <span className="truncate text-[10px] font-black uppercase tracking-wide text-[var(--pp-text-body)]">{col.titulo}</span>
-                  <span className="shrink-0 rounded-full bg-[var(--pp-surface)] px-1.5 py-0.5 text-[9px] font-black tabular-nums text-[var(--pp-text-muted)]">{itensColuna.length}</span>
+                  <span className="truncate text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-body)]">{col.titulo}</span>
+                  <span className="shrink-0 rounded-full bg-[var(--pp-surface)] px-1.5 py-0.5 text-[9px] font-semibold tabular-nums text-[var(--pp-text-muted)]">{itensColuna.length}</span>
                 </div>
                 <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain p-1.5">
                   {itensColuna.length === 0 ? (
@@ -157,21 +157,21 @@ function CardDelivery({ pedido: p, agora, multiAtivo, selecionado, onSelecionar 
               aria-hidden="true"
             />
           )}
-          <span className="truncate text-[10px] font-black text-[var(--op-nav-accent)]">{rotuloNumeroPedido(p)}</span>
+          <span className="truncate text-[10px] font-semibold text-[var(--op-nav-accent)]">{rotuloNumeroPedido(p)}</span>
         </span>
-        <span className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-black uppercase ${status.chip}`}>
+        <span className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase ${status.chip}`}>
           {status.label}
         </span>
       </div>
 
-      <p className="truncate text-[12px] font-black text-[var(--pp-text)]">{p.customer || "Cliente"}</p>
+      <p className="truncate text-[12px] font-semibold text-[var(--pp-text)]">{p.customer || "Cliente"}</p>
 
       <p className="line-clamp-2 text-[10px] font-semibold leading-snug text-[var(--pp-text-muted)]">
         {itens || "Sem itens lançados"}
       </p>
 
       <div className="mt-auto flex items-center justify-between gap-2 pt-0.5">
-        <span className="inline-flex min-w-0 items-center gap-1 text-[9px] font-bold text-[var(--pp-text-muted)]">
+        <span className="inline-flex min-w-0 items-center gap-1 text-[9px] font-semibold text-[var(--pp-text-muted)]">
           <Icon size={10} className="shrink-0" aria-hidden="true" />
           <span className="truncate">{p.table || "Delivery"}</span>
           {tempo && (
@@ -181,7 +181,7 @@ function CardDelivery({ pedido: p, agora, multiAtivo, selecionado, onSelecionar 
             </>
           )}
         </span>
-        <span className="shrink-0 text-[12px] font-black tabular-nums text-[var(--pp-text)]">{formatCurrency(p.total)}</span>
+        <span className="shrink-0 text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(p.total)}</span>
       </div>
     </button>
   );

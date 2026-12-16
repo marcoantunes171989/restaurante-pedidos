@@ -99,7 +99,7 @@ function ProtectionRow({ item }) {
 export default function ProtectionsPanel({ protections }) {
   return (
     <section className="rounded-2xl border border-[#D1D5DB] bg-white p-4 sm:p-5" aria-label="Proteções da atualização">
-      <h2 className="text-[15px] font-bold text-[#012E46]">Proteções da atualização</h2>
+      <h2 className="text-[15px] font-semibold text-[#012E46]">Proteções da atualização</h2>
       <p className="mt-0.5 text-[13px] leading-5 text-[#6B7280]">
         O que garante que a atualização não cause perda de dados. Selecione uma proteção para ver os detalhes.
       </p>

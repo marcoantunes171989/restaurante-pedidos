@@ -143,12 +143,12 @@ export default function PdvReceberPagamento({
                   </button>
                 )}
                 {fidelidadeAtiva && pontosGanhar > 0 && (
-                  <span className="flex items-center gap-1 text-xs font-bold text-[#1F7A3D]">
+                  <span className="flex items-center gap-1 text-xs font-semibold text-[#1F7A3D]">
                     <Gift size={13} aria-hidden="true" /> Ganha {pontosGanhar} {pontosGanhar === 1 ? "ponto" : "pontos"}
                   </span>
                 )}
                 {mensagemCliente && (
-                  <span className={`flex items-center gap-1.5 text-xs font-bold ${mensagemCliente.tom || "text-[var(--pp-text-muted)]"}`}>
+                  <span className={`flex items-center gap-1.5 text-xs font-semibold ${mensagemCliente.tom || "text-[var(--pp-text-muted)]"}`}>
                     {mensagemCliente.texto}
                     {mensagemCliente.acao === "convenio" && onResolverConvenio && (
                       <button type="button" onClick={onResolverConvenio} className="rounded-md border border-current px-1.5 py-0.5 text-[10px] font-semibold">
@@ -268,7 +268,7 @@ export default function PdvReceberPagamento({
                       <button
                         type="button"
                         onClick={() => onRemoverPagamento?.(p.id)}
-                        className="shrink-0 text-xs font-bold text-[var(--pp-text-muted)] underline"
+                        className="shrink-0 text-xs font-semibold text-[var(--pp-text-muted)] underline"
                       >
                         estornar
                       </button>
@@ -325,7 +325,7 @@ export default function PdvReceberPagamento({
 
 function ChipValor({ children, onClick }) {
   return (
-    <button type="button" onClick={onClick} className="min-h-9 rounded-full border border-[var(--pp-border)] bg-white px-3 text-sm font-bold text-[var(--pp-text-body)]">
+    <button type="button" onClick={onClick} className="min-h-9 rounded-full border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold text-[var(--pp-text-body)]">
       {children}
     </button>
   );

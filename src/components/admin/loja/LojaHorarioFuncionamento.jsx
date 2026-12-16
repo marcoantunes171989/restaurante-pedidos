@@ -22,9 +22,9 @@ function DiaLinha({ dia, intervalos, erros, readOnly, onToggle, onSetIv, onAddIv
     <div className="rounded-xl border border-[#D1D5DB] bg-white p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="min-w-[72px] text-[13px] font-bold text-[#012E46]">{DIAS_ROTULO[dia]}</span>
+          <span className="min-w-[72px] text-[13px] font-semibold text-[#012E46]">{DIAS_ROTULO[dia]}</span>
           <button type="button" disabled={readOnly} onClick={() => onToggle(dia, !aberto)} aria-pressed={aberto}
-            className={`rounded-full border px-3 py-1 text-[11px] font-bold transition ${aberto ? "border-[#012E46] bg-[rgba(1,46,70,0.06)] text-[#012E46]" : "border-[#D1D5DB] bg-white text-[#6B7280]"} ${readOnly ? "opacity-60" : ""}`}>
+            className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition ${aberto ? "border-[#012E46] bg-[rgba(1,46,70,0.06)] text-[#012E46]" : "border-[#D1D5DB] bg-white text-[#6B7280]"} ${readOnly ? "opacity-60" : ""}`}>
             {aberto ? "Aberto" : "Fechado"}
           </button>
         </div>
@@ -111,14 +111,14 @@ function LojaHorarioFuncionamento({ value, onChange, modoUso = "ambos", readOnly
 
   return (
     <section className="rounded-2xl border border-[#D1D5DB] bg-white p-4">
-      <h4 className="text-[13px] font-bold uppercase tracking-wide text-[#012E46]">Horário de funcionamento</h4>
+      <h4 className="text-[13px] font-semibold uppercase tracking-wide text-[#012E46]">Horário de funcionamento</h4>
       <p className="mt-0.5 text-[12px] text-[#6B7280]">Fonte única do horário da empresa. O cardápio externo e o atendimento interno consultam esta configuração.</p>
 
       {soUmCanal ? (
         <div className="mt-3">
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <p className="text-[12px] font-bold text-[#111111]">{canalUnico === "externo" ? "Atendimento Externo" : "Atendimento Interno"}</p>
-            <span className="rounded-full bg-[rgba(47,158,82,0.12)] px-2 py-0.5 text-[11px] font-bold text-[#2F9E52]">Ativo</span>
+            <p className="text-[12px] font-semibold text-[#111111]">{canalUnico === "externo" ? "Atendimento Externo" : "Atendimento Interno"}</p>
+            <span className="rounded-full bg-[rgba(47,158,82,0.12)] px-2 py-0.5 text-[11px] font-semibold text-[#2F9E52]">Ativo</span>
             <span className="rounded-full bg-[#F3F4F6] px-2 py-0.5 text-[11px] font-semibold text-[#6B7280]">{canalUnico === "externo" ? "Interno desativado" : "Externo desativado"}</span>
           </div>
           <p className="mb-2 text-[11px] text-[#6B7280]">No modo <b>{modoUso === "externo" ? "Externo" : "Interno"}</b>, apenas o atendimento {canalUnico} está ativo. Para configurar os dois canais, mude o Modo de uso para <b>Ambos</b>.</p>
@@ -144,11 +144,11 @@ function LojaHorarioFuncionamento({ value, onChange, modoUso = "ambos", readOnly
           {/* Confirmação ao unificar grades divergentes (FASE 38) */}
           {confirmarUnificar && (
             <div className="mt-3 rounded-xl border border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.08)] p-3">
-              <p className="text-[12px] font-bold text-[var(--pp-laranja)]">Qual horário deseja usar como padrão?</p>
+              <p className="text-[12px] font-semibold text-[var(--pp-laranja)]">Qual horário deseja usar como padrão?</p>
               <p className="text-[11px] text-[#6B7280]">As grades Interno e Externo estão diferentes. Escolha qual será aplicada aos dois.</p>
               <div className="mt-2 flex flex-wrap gap-2">
-                <button type="button" onClick={() => aplicarUnificado("interno")} className="rounded-lg bg-[#012E46] px-3 py-1.5 text-[12px] font-bold text-white">Usar Interno</button>
-                <button type="button" onClick={() => aplicarUnificado("externo")} className="rounded-lg bg-[#012E46] px-3 py-1.5 text-[12px] font-bold text-white">Usar Externo</button>
+                <button type="button" onClick={() => aplicarUnificado("interno")} className="rounded-lg bg-[#012E46] px-3 py-1.5 text-[12px] font-semibold text-white">Usar Interno</button>
+                <button type="button" onClick={() => aplicarUnificado("externo")} className="rounded-lg bg-[#012E46] px-3 py-1.5 text-[12px] font-semibold text-white">Usar Externo</button>
                 <button type="button" onClick={() => setConfirmarUnificar(false)} className="rounded-lg border border-[#D1D5DB] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#111111]">Cancelar</button>
               </div>
             </div>
@@ -157,7 +157,7 @@ function LojaHorarioFuncionamento({ value, onChange, modoUso = "ambos", readOnly
           {/* Grades */}
           {f.unificado ? (
             <div className="mt-3">
-              <p className="mb-2 text-[12px] font-bold text-[#111111]">Funcionamento geral</p>
+              <p className="mb-2 text-[12px] font-semibold text-[#111111]">Funcionamento geral</p>
               <GradeSemanal grade={f.interno || {}} erros={errInterno} readOnly={readOnly} canal="geral" onChange={(g) => setF({ interno: g, externo: g })} />
             </div>
           ) : (

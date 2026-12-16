@@ -29,7 +29,7 @@ function Bar({ label, value }) {
 export default function ExecutionProgress({ progress }) {
   return (
     <section className="rounded-2xl border border-[#D1D5DB] bg-white p-4 sm:p-5" aria-label="Progresso da atualização" data-testid="execution-progress" data-idle={progress.isIdle ? "true" : "false"}>
-      <h2 className="text-[15px] font-bold text-[#012E46]">Progresso</h2>
+      <h2 className="text-[15px] font-semibold text-[#012E46]">Progresso</h2>
 
       {progress.isIdle ? (
         <div className="mt-3 flex flex-col items-center gap-1.5 rounded-xl border border-dashed border-[#D1D5DB] px-4 py-7 text-center" data-testid="progress-idle">

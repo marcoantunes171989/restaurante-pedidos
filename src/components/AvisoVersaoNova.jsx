@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { confirmar } from "../lib/confirmar.js";
 import { useVersaoApp } from "../lib/useVersaoApp.js";
 import { useHaAvisoProprio } from "../lib/atualizacaoAutomatica.js";
 import { forcarAtualizacaoApp, atualizacaoConcluida, esquecerAtualizacao } from "../lib/versaoApp.js";
@@ -9,8 +10,8 @@ import { forcarAtualizacaoApp, atualizacaoConcluida, esquecerAtualizacao } from 
  */
 export function AvisoVersaoNovaCaixa({ rodando, publicada, auto, emAndamento }) {
   const contando = auto.estado === "contagem";
-  const atualizar = () => {
-    if (emAndamento && !window.confirm("Há uma venda em andamento nesta tela. Atualizar agora pode perder o que ainda não foi finalizado. Atualizar mesmo assim?")) return;
+  const atualizar = async () => {
+    if (emAndamento && (await confirmar({ titulo: "Venda em andamento", mensagem: "Há uma venda em andamento nesta tela. Atualizar agora pode perder o que ainda não foi finalizado. Atualizar mesmo assim?", confirmar: "Atualizar mesmo assim" })) === null) return;
     auto.atualizarAgora();
   };
   let texto;

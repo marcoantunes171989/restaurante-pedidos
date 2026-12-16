@@ -21,7 +21,7 @@ export default function PhaseStepper({ stepper }) {
     <section className="rounded-2xl border border-[#D1D5DB] bg-white p-4 sm:p-5" aria-label="Fluxo da atualização">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
         <div className="min-w-0">
-          <h2 className="text-[15px] font-bold text-[#012E46]">Fluxo da atualização</h2>
+          <h2 className="text-[15px] font-semibold text-[#012E46]">Fluxo da atualização</h2>
           <p className="mt-0.5 text-[13px] leading-5 text-[#6B7280]">
             Selecione uma etapa para entender o que ela faz. Conteúdo educativo — nada é executado.
           </p>
@@ -115,7 +115,7 @@ export default function PhaseStepper({ stepper }) {
         data-step={selecionada.id}
       >
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-sm font-bold text-[#111111]">{selecionada.index}. {selecionada.label}</h3>
+          <h3 className="text-sm font-semibold text-[#111111]">{selecionada.index}. {selecionada.label}</h3>
           <ToneBadge tone={selecionada.state.tone} Icon={Icone}>{selecionada.state.label}</ToneBadge>
           <code className="rounded-md border border-[#D1D5DB] bg-white px-1.5 py-0.5 font-mono text-[12px] font-semibold text-[#4B5563]" title="Nome técnico">
             {selecionada.technicalName}

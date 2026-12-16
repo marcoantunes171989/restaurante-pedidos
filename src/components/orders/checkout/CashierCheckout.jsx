@@ -115,28 +115,28 @@ export default function CashierCheckout({
             {/* Identificação */}
             <section className="rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-[0_1px_2px_rgba(43,35,32,0.04)] md:p-5">
               <div className="mb-2 flex items-center justify-between">
-                <h2 className="text-[11px] font-black uppercase tracking-[0.14em] text-[var(--pp-text-muted)]">Identificação</h2>
+                <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pp-text-muted)]">Identificação</h2>
                 <button type="button" onClick={onFechar} aria-label="Limpar seleção" className="grid h-8 w-8 place-items-center rounded-full text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-bg)] hover:text-[var(--pp-text)]">
                   <X aria-hidden="true" size={18} />
                 </button>
               </div>
-              <p className="text-3xl font-black tracking-tight text-[var(--op-nav-accent)] md:text-4xl">{titulo}</p>
+              <p className="text-3xl font-semibold tracking-tight text-[var(--op-nav-accent)] md:text-4xl">{titulo}</p>
               <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--pp-text-muted)]">
                 <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--pp-text-body)]"><Utensils aria-hidden="true" size={13} /> {titulo}</span>
                 {o.customer && <><span aria-hidden="true">·</span><span>{o.customer}</span></>}
                 {abertaTxt && <><span aria-hidden="true">·</span><span>Aberta em {abertaTxt}</span></>}
-                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--pp-warning-soft)] px-2 py-0.5 font-bold text-[var(--pp-warning-text)]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--pp-warning-soft)] px-2 py-0.5 font-semibold text-[var(--pp-warning-text)]">
                   <CalendarClock aria-hidden="true" size={12} /> Tempo aberta: {haTxt(o)}
                 </span>
               </div>
               {saldoPontos > 0 && (
                 <div className={`mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${pediuPontos ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)]" : "border-[var(--pp-border)] bg-[var(--pp-bg)]"}`}>
-                  <span className="font-bold text-[var(--pp-text-body)]">⭐ Saldo de pontos: {saldoPontos.toLocaleString("pt-BR")} pts <span className="text-[var(--pp-text-muted)]">(≈ {formatCurrency(reaisEmPontos)} · até {formatCurrency(maxPontosReais)} nesta conta)</span></span>
-                  {pediuPontos && <span className="shrink-0 font-black text-[var(--pp-primary-text)]">Cliente pediu pagar com pontos</span>}
+                  <span className="font-semibold text-[var(--pp-text-body)]">⭐ Saldo de pontos: {saldoPontos.toLocaleString("pt-BR")} pts <span className="text-[var(--pp-text-muted)]">(≈ {formatCurrency(reaisEmPontos)} · até {formatCurrency(maxPontosReais)} nesta conta)</span></span>
+                  {pediuPontos && <span className="shrink-0 font-semibold text-[var(--pp-primary-text)]">Cliente pediu pagar com pontos</span>}
                 </div>
               )}
               {pontosGanhar > 0 && (
-                <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-success-soft)] px-3 py-2 text-xs font-bold text-[var(--pp-success-text)]">
+                <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-success-soft)] px-3 py-2 text-xs font-semibold text-[var(--pp-success-text)]">
                   <Star aria-hidden="true" size={13} /> Cliente ganhará até {pontosGanhar.toLocaleString("pt-BR")} pontos com esta compra.
                 </div>
               )}
@@ -145,7 +145,7 @@ export default function CashierCheckout({
             <CheckoutItemsTable itens={o.items || []} />
             <CheckoutSummary subtotal={sub} taxa={taxa} entrega={entrega} percentual={pctTaxa} total={total} pago={soma} restante={restante} />
             {avisoConvenio && (
-              <div className="rounded-xl border border-[var(--pp-warning)] bg-[var(--pp-warning-soft)] px-3 py-2 text-xs font-bold text-[var(--pp-warning-text)]">
+              <div className="rounded-xl border border-[var(--pp-warning)] bg-[var(--pp-warning-soft)] px-3 py-2 text-xs font-semibold text-[var(--pp-warning-text)]">
                 ⚠️ {avisoConvenio}
               </div>
             )}

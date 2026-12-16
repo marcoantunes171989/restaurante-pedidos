@@ -103,7 +103,7 @@ export default function PdvAcrescimo({
         </div>
 
         <div className="mt-4">
-          <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">Motivo (obrigatório)</p>
+          <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Motivo (obrigatório)</p>
           <div className="flex flex-wrap gap-2">
             {MOTIVOS.map((m) => (
               <button
@@ -111,7 +111,7 @@ export default function PdvAcrescimo({
                 type="button"
                 onClick={() => setMotivo(m)}
                 data-testid={`acrescimo-motivo-${m}`}
-                className={`min-h-9 rounded-full border px-3 text-sm font-bold ${motivo === m ? "border-[#F38525] bg-white text-[var(--pp-text)]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}
+                className={`min-h-9 rounded-full border px-3 text-sm font-semibold ${motivo === m ? "border-[#F38525] bg-white text-[var(--pp-text)]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}
               >
                 {m}
               </button>
@@ -146,7 +146,7 @@ export default function PdvAcrescimo({
         </div>
 
         <label className="mt-2 block">
-          <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">
+          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
             Valor do acréscimo{temPessoas ? " (por pessoa)" : ""}
           </span>
           <div className="flex items-stretch gap-2">
@@ -169,7 +169,7 @@ export default function PdvAcrescimo({
                 key={v}
                 type="button"
                 onClick={() => aplicarValorRapido(v)}
-                className="min-h-9 rounded-full border border-[var(--pp-border)] bg-white text-sm font-bold text-[var(--pp-text-body)]"
+                className="min-h-9 rounded-full border border-[var(--pp-border)] bg-white text-sm font-semibold text-[var(--pp-text-body)]"
               >
                 {tipo === "percentual" ? `${v}%` : `R$ ${v}`}
               </button>
@@ -222,7 +222,7 @@ export default function PdvAcrescimo({
           </button>
         </div>
         {acrescimoAtual > 0 && onRemover && (
-          <button type="button" onClick={onRemover} className="mt-3 w-full text-center text-xs font-bold text-[var(--pp-danger)] underline">
+          <button type="button" onClick={onRemover} className="mt-3 w-full text-center text-xs font-semibold text-[var(--pp-danger)] underline">
             Remover acréscimo atual
           </button>
         )}

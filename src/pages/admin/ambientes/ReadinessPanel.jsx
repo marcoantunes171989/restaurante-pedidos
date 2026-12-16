@@ -67,14 +67,14 @@ export function ReadinessItem({ gate, defaultOpen = false }) {
 export default function ReadinessPanel({ readiness }) {
   return (
     <section className="rounded-2xl border border-[#D1D5DB] bg-white p-4 sm:p-5" aria-label="Readiness da atualização">
-      <h2 className="text-[15px] font-bold text-[#012E46]">Readiness da atualização</h2>
+      <h2 className="text-[15px] font-semibold text-[#012E46]">Readiness da atualização</h2>
       <p className="mt-0.5 text-[13px] leading-5 text-[#6B7280]" data-testid="readiness-headline">{readiness.headline}</p>
 
       <ul className="mt-3 flex flex-wrap gap-2" aria-label="Resumo das validações" data-testid="readiness-summary">
         {readiness.summaryItems.map((item) => (
           <li key={item.status} data-summary={item.status}>
             <ToneBadge tone={item.tone}>
-              <b className="font-bold">{item.count}</b> {item.label}
+              <b className="font-semibold">{item.count}</b> {item.label}
             </ToneBadge>
           </li>
         ))}

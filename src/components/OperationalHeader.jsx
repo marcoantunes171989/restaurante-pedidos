@@ -44,7 +44,7 @@ export default function OperationalHeader({
         <div className="flex min-w-0 items-center gap-3">
           {comLogo && <OperationalBrandLogo />}
           <div className="min-w-0">
-            <div role="status" className={`mb-1.5 inline-flex items-center gap-2 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+            <div role="status" className={`mb-1.5 inline-flex items-center gap-2 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
               online ? "border-[var(--pp-success)]/25 bg-[var(--pp-success-soft)] text-[var(--pp-success-text)]" : "border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"
             }`}>
               {online && (
@@ -55,7 +55,7 @@ export default function OperationalHeader({
               )}
               {online ? statusLabelOnline : "Sem conexão"}
             </div>
-            <h1 className="text-2xl font-black leading-tight tracking-tight text-[var(--pp-text)] md:text-[28px]">{titulo}</h1>
+            <h1 className="text-2xl font-semibold leading-tight tracking-tight text-[var(--pp-text)] md:text-[28px]">{titulo}</h1>
             {meta ?? (
               <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-[var(--pp-text-body)]">
                 <span className="max-w-full truncate">{lojaInfo?.nome || "Operação da loja"}</span>

@@ -133,7 +133,7 @@ export default function OrderActionsMenu({
     <>
       <div className="border-b border-[var(--pp-border)] p-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-bold text-[var(--pp-text)]">Pedido Nº {numero}</h2>
+          <h2 className="text-sm font-semibold text-[var(--pp-text)]">Pedido Nº {numero}</h2>
           {variante && <OrderStatusBadge variante={variante} />}
         </div>
         <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">{[rotuloMesa(tableBase || o.table), tableSub, rotuloComandaOuContato(o)].filter(Boolean).join(" · ")}</p>
@@ -164,16 +164,16 @@ export default function OrderActionsMenu({
 
   const conteudoCancelar = (
     <div className="p-4">
-      <p className="text-sm font-bold text-[var(--pp-text)]">Cancelar pedido?</p>
+      <p className="text-sm font-semibold text-[var(--pp-text)]">Cancelar pedido?</p>
       <p className="mt-1 text-xs leading-relaxed text-[var(--pp-text-body)]">Esta ação alterará o status do pedido e poderá afetar a operação dos setores.</p>
       {erro && <p role="alert" className="mt-2 rounded-lg bg-[var(--pp-danger-soft)] px-3 py-2 text-xs font-semibold text-[var(--pp-danger)]">{erro}</p>}
       <div className="mt-3 flex gap-2">
         <button type="button" onClick={() => { setEtapa("menu"); setErro(""); }} disabled={cancelando}
-          className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-sm font-bold text-[var(--pp-text-body)] transition hover:bg-[var(--pp-bg)] disabled:opacity-50">
+          className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[var(--pp-bg)] disabled:opacity-50">
           Voltar
         </button>
         <button type="button" onClick={confirmarCancelamento} disabled={cancelando} aria-busy={cancelando}
-          className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--pp-danger)] text-sm font-bold text-white transition hover:opacity-90 disabled:opacity-60">
+          className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--pp-danger)] text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60">
           {cancelando && <Loader2 aria-hidden="true" size={15} className="animate-spin" />}
           {cancelando ? "Cancelando…" : "Cancelar pedido"}
         </button>

@@ -56,7 +56,7 @@ export default function PdvActionBar({
           type="button"
           onClick={onFecharConta}
           disabled={!podeFechar || fechando}
-          className={`flex h-10 w-full items-center justify-center gap-1.5 overflow-hidden rounded-lg px-3 text-[12px] font-black text-white transition ${
+          className={`flex h-10 w-full items-center justify-center gap-1.5 overflow-hidden rounded-lg px-3 text-[12px] font-semibold text-white transition ${
             podeFechar && !fechando ? "btn-laranja" : "cursor-not-allowed bg-[#F38525]/45"
           }`}
         >
@@ -71,7 +71,7 @@ export default function PdvActionBar({
           <button
             type="button"
             onClick={() => setMaisAberto(true)}
-            className="flex h-9 min-w-0 items-center justify-center gap-1 overflow-hidden rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1 text-[9px] font-bold text-[var(--pp-text-body)]"
+            className="flex h-9 min-w-0 items-center justify-center gap-1 overflow-hidden rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1 text-[9px] font-semibold text-[var(--pp-text-body)]"
           >
             <MoreHorizontal size={13} aria-hidden="true" />
             <span className="truncate">Mais</span>
@@ -92,7 +92,7 @@ export default function PdvActionBar({
           onClick={onFecharConta}
           disabled={!podeFechar || fechando}
           title="Fechar conta (F5)"
-          className={`flex h-9 w-[158px] shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-lg px-2 text-[11px] font-black text-white transition ${
+          className={`flex h-9 w-[158px] shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-lg px-2 text-[11px] font-semibold text-white transition ${
             podeFechar && !fechando ? "btn-laranja" : "cursor-not-allowed bg-[#F38525]/45"
           }`}
         >
@@ -111,7 +111,7 @@ export default function PdvActionBar({
             style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
           >
             <div className="mb-2 flex items-center justify-between gap-2">
-              <h2 className="text-sm font-black text-[var(--pp-text)]">Mais ações</h2>
+              <h2 className="text-sm font-semibold text-[var(--pp-text)]">Mais ações</h2>
               <button type="button" onClick={() => setMaisAberto(false)} className="grid h-9 w-9 place-items-center rounded-lg border border-[var(--pp-border)]" aria-label="Fechar">
                 <X size={16} />
               </button>
@@ -127,7 +127,7 @@ export default function PdvActionBar({
                     handlers[id]?.();
                     setMaisAberto(false);
                   }}
-                  className="flex h-11 min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 text-center text-[11px] font-bold text-[var(--pp-text-body)] disabled:opacity-45"
+                  className="flex h-11 min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 text-center text-[11px] font-semibold text-[var(--pp-text-body)] disabled:opacity-45"
                 >
                   <Icon size={14} aria-hidden="true" />
                   <span className="truncate">{label}</span>
@@ -149,7 +149,7 @@ function BotaoSec({ label, Icon, onClick, title }) {
       disabled={!ativo}
       onClick={onClick}
       title={title || (ativo ? label : "Selecione uma mesa")}
-      className={`box-border flex h-9 min-w-0 items-center justify-center gap-1 overflow-hidden rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 text-[9px] font-bold leading-tight text-[var(--pp-text-body)] transition ${
+      className={`box-border flex h-9 min-w-0 items-center justify-center gap-1 overflow-hidden rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 text-[9px] font-semibold leading-tight text-[var(--pp-text-body)] transition ${
         ativo ? "hover:border-[var(--pp-primary)] hover:bg-[var(--pp-surface)]" : "opacity-50"
       }`}
     >

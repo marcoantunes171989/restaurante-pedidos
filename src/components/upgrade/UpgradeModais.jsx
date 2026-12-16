@@ -28,8 +28,8 @@ const ICONE_PLANO = { phone: IcoPhone, bars: IcoBars, handshake: IcoHandshake };
 const overlay = "fixed inset-0 z-[120] flex items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4";
 const cardModal = "flex w-full flex-col overflow-hidden rounded-[2rem] border border-gold-400/20 bg-[#03101C] shadow-2xl max-h-[94dvh]";
 const inp = "w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white outline-none focus:border-gold-400/60 placeholder:text-slate-600 transition";
-const lbl = "mb-1.5 block text-xs font-bold uppercase tracking-widest text-slate-500";
-const btnFechar = "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-sm font-bold text-slate-300 hover:bg-white/15 transition";
+const lbl = "mb-1.5 block text-xs font-semibold uppercase tracking-widest text-slate-500";
+const btnFechar = "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-sm font-semibold text-slate-300 hover:bg-white/15 transition";
 
 // ── Modal: Falar com consultor ───────────────────────────────
 export function ConsultorModal({ modulo = "Fidelidade", assuntoInicial = "", onFechar }) {
@@ -59,7 +59,7 @@ export function ConsultorModal({ modulo = "Fidelidade", assuntoInicial = "", onF
         <div className="relative shrink-0 px-6 pt-6 text-center">
           <button onClick={onFechar} className={`${btnFechar} absolute right-5 top-5`}>✕</button>
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border-2 border-gold-400/50 text-gold-400"><IcoHeadset className="h-7 w-7" /></span>
-          <h2 className="page-title mt-3 text-2xl font-bold tracking-tight text-white">Falar com consultor</h2>
+          <h2 className="page-title mt-3 text-2xl font-semibold tracking-tight text-white">Falar com consultor</h2>
           <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-slate-400">Nossa equipe está pronta para ajudar com dúvidas, implantação e contratação do módulo {modulo}.</p>
           <div className="mx-auto mt-3 flex max-w-xs items-center gap-3"><div className="h-px flex-1 bg-gold-400/25" /><span className="text-gold-400">◆</span><div className="h-px flex-1 bg-gold-400/25" /></div>
         </div>
@@ -71,12 +71,12 @@ export function ConsultorModal({ modulo = "Fidelidade", assuntoInicial = "", onF
             {infos.map((it) => (
               <div key={it.t} className="flex gap-3 border-b border-white/5 pb-4">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold-400/40 text-gold-400">{it.icon}</span>
-                <div><p className="font-display font-bold text-white">{it.t}</p><p className="mt-0.5 text-xs leading-5 text-slate-400">{it.d}</p></div>
+                <div><p className="font-display font-semibold text-white">{it.t}</p><p className="mt-0.5 text-xs leading-5 text-slate-400">{it.d}</p></div>
               </div>
             ))}
             <div className="flex gap-3 rounded-2xl border border-gold-400/20 bg-gold-400/[0.05] p-4">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold-400/40 text-gold-400"><IcoRelogio /></span>
-              <div><p className="font-display font-bold text-gold-300">Horário de atendimento</p>{HORARIO_ATENDIMENTO.map((l) => <p key={l} className="text-xs text-slate-400">{l}</p>)}</div>
+              <div><p className="font-display font-semibold text-gold-300">Horário de atendimento</p>{HORARIO_ATENDIMENTO.map((l) => <p key={l} className="text-xs text-slate-400">{l}</p>)}</div>
             </div>
           </div>
 
@@ -93,12 +93,12 @@ export function ConsultorModal({ modulo = "Fidelidade", assuntoInicial = "", onF
               </select>
             </div>
             <div><span className={lbl}>Mensagem</span><textarea rows={3} value={f.mensagem} onChange={(e) => setF({ ...f, mensagem: e.target.value })} placeholder="Descreva sua dúvida ou necessidade..." className={`${inp} resize-none`} /></div>
-            {erro && <p className="text-xs font-bold text-red-400">{erro}</p>}
+            {erro && <p className="text-xs font-semibold text-red-400">{erro}</p>}
             <button onClick={enviar} disabled={!valido}
-              className="font-display flex w-full items-center justify-center gap-2 rounded-2xl bg-gold-400 py-3.5 text-sm font-bold text-blue-950 hover:bg-gold-300 transition active:scale-95 shadow-lg shadow-gold-900/30 disabled:opacity-50 disabled:cursor-not-allowed">
+              className="font-display flex w-full items-center justify-center gap-2 rounded-2xl bg-gold-400 py-3.5 text-sm font-semibold text-blue-950 hover:bg-gold-300 transition active:scale-95 shadow-lg shadow-gold-900/30 disabled:opacity-50 disabled:cursor-not-allowed">
               ✈ Enviar mensagem
             </button>
-            <button onClick={abrirWhats} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-gold-400/40 bg-gold-400/10 py-3 text-sm font-black text-gold-200 hover:bg-gold-400/20 transition">
+            <button onClick={abrirWhats} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-gold-400/40 bg-gold-400/10 py-3 text-sm font-semibold text-gold-200 hover:bg-gold-400/20 transition">
               <IcoWhats className="h-4 w-4" /> Abrir WhatsApp
             </button>
           </div>
@@ -108,9 +108,9 @@ export function ConsultorModal({ modulo = "Fidelidade", assuntoInicial = "", onF
         <div className="shrink-0 flex flex-col items-center justify-between gap-3 border-t border-white/10 px-6 py-4 sm:flex-row">
           <div className="flex items-center gap-2.5 text-center sm:text-left">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400"><IcoWhats className="h-4 w-4" /></span>
-            <div><p className="text-sm font-black text-white">Prefere falar agora?</p><p className="text-xs text-slate-500">Converse com um consultor pelo WhatsApp.</p></div>
+            <div><p className="text-sm font-semibold text-white">Prefere falar agora?</p><p className="text-xs text-slate-500">Converse com um consultor pelo WhatsApp.</p></div>
           </div>
-          <button onClick={abrirWhats} className="flex items-center gap-2 rounded-2xl border border-gold-400/40 bg-gold-400/10 px-5 py-2.5 text-sm font-black text-gold-200 hover:bg-gold-400/20 transition">
+          <button onClick={abrirWhats} className="flex items-center gap-2 rounded-2xl border border-gold-400/40 bg-gold-400/10 px-5 py-2.5 text-sm font-semibold text-gold-200 hover:bg-gold-400/20 transition">
             <IcoWhats className="h-4 w-4" /> Abrir WhatsApp
           </button>
         </div>
@@ -126,7 +126,7 @@ export function PlanosModal({ onFechar, onEscolherPlano, onFalarConsultor }) {
       <div onClick={(e) => e.stopPropagation()} className={`${cardModal} max-w-6xl`} style={{ fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif" }}>
         <div className="relative shrink-0 px-6 pt-6 text-center">
           <button onClick={onFechar} className={`${btnFechar} absolute right-5 top-5`}>✕</button>
-          <h2 className="page-title text-3xl font-black uppercase leading-tight tracking-tight text-white">Planos para o <span className="text-gold-400">seu restaurante</span></h2>
+          <h2 className="page-title text-3xl font-semibold uppercase leading-tight tracking-tight text-white">Planos para o <span className="text-gold-400">seu restaurante</span></h2>
           <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-400">Escolha o plano ideal e transforme a experiência dos seus clientes com o Pedido Prime.</p>
         </div>
 
@@ -137,18 +137,18 @@ export function PlanosModal({ onFechar, onEscolherPlano, onFalarConsultor }) {
               const filled = p.id !== "start";
               return (
                 <div key={p.id} className={`relative flex flex-col rounded-[1.6rem] border bg-[#012E46] p-5 transition ${p.destaque ? "border-gold-400/70 shadow-[0_0_0_1px_rgba(201,154,46,.4),0_16px_44px_-12px_rgba(201,154,46,.3)]" : "border-gold-400/15"}`}>
-                  {p.destaque && <span className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 rounded-full bg-gold-400 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-blue-950 shadow-lg">★ Mais escolhido</span>}
+                  {p.destaque && <span className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 rounded-full bg-gold-400 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-blue-950 shadow-lg">★ Mais escolhido</span>}
                   <div className="text-center">
                     <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border-2 border-gold-400/50 text-gold-400"><Icone className="h-6 w-6" /></span>
-                    <h3 className="font-display mt-3 text-xl font-black uppercase tracking-tight text-gold-400">{p.nome}</h3>
+                    <h3 className="font-display mt-3 text-xl font-semibold uppercase tracking-tight text-gold-400">{p.nome}</h3>
                     <p className="mx-auto mt-1.5 min-h-[48px] max-w-[14rem] text-xs leading-5 text-slate-400">{p.desc}</p>
                   </div>
                   <div className="mt-1 border-t border-gold-400/15 pt-4 text-center">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">A partir de</p>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">A partir de</p>
                     {p.preco ? (
-                      <p className="font-display mt-1 leading-none"><span className="align-top text-base font-bold text-gold-400">R$ </span><span className="text-4xl font-black text-gold-400">{p.preco}</span><span className="ml-1 text-sm font-medium text-slate-400">{p.periodo}</span></p>
+                      <p className="font-display mt-1 leading-none"><span className="align-top text-base font-semibold text-gold-400">R$ </span><span className="text-4xl font-semibold text-gold-400">{p.preco}</span><span className="ml-1 text-sm font-medium text-slate-400">{p.periodo}</span></p>
                     ) : (
-                      <p className="font-display mt-1 text-2xl font-black uppercase text-gold-400">{p.precoTexto}</p>
+                      <p className="font-display mt-1 text-2xl font-semibold uppercase text-gold-400">{p.precoTexto}</p>
                     )}
                   </div>
                   <ul className="mt-4 flex-1 space-y-2">
@@ -159,13 +159,13 @@ export function PlanosModal({ onFechar, onEscolherPlano, onFalarConsultor }) {
                   {p.obs && (
                     <div className="mt-3 flex items-start gap-2 rounded-xl border border-gold-400/25 bg-gold-400/[0.05] px-3 py-2">
                       <span className="mt-0.5 shrink-0 text-gold-400">ⓘ</span>
-                      <div><p className="text-[9px] font-black uppercase tracking-wider text-gold-300">Observação importante</p><p className="mt-0.5 text-[10px] leading-snug text-slate-300">{p.obs}</p></div>
+                      <div><p className="text-[9px] font-semibold uppercase tracking-wider text-gold-300">Observação importante</p><p className="mt-0.5 text-[10px] leading-snug text-slate-300">{p.obs}</p></div>
                     </div>
                   )}
                   {p.indicado && (
-                    <div className="mt-3"><p className="text-[10px] font-black uppercase tracking-widest text-gold-400">Indicado para</p><p className="mt-0.5 text-[11px] leading-snug text-slate-400">{p.indicado}</p></div>
+                    <div className="mt-3"><p className="text-[10px] font-semibold uppercase tracking-widest text-gold-400">Indicado para</p><p className="mt-0.5 text-[11px] leading-snug text-slate-400">{p.indicado}</p></div>
                   )}
-                  <button onClick={() => onEscolherPlano && onEscolherPlano(p)} className={`font-display mt-4 w-full rounded-xl px-4 py-3 text-sm font-bold uppercase tracking-wide transition active:scale-95 ${filled ? "bg-gold-400 text-blue-950 hover:bg-gold-300 shadow-lg shadow-gold-900/30" : "border-2 border-gold-400/60 text-gold-300 hover:bg-gold-400/10"}`}>{p.cta}</button>
+                  <button onClick={() => onEscolherPlano && onEscolherPlano(p)} className={`font-display mt-4 w-full rounded-xl px-4 py-3 text-sm font-semibold uppercase tracking-wide transition active:scale-95 ${filled ? "bg-gold-400 text-blue-950 hover:bg-gold-300 shadow-lg shadow-gold-900/30" : "border-2 border-gold-400/60 text-gold-300 hover:bg-gold-400/10"}`}>{p.cta}</button>
                 </div>
               );
             })}
@@ -175,9 +175,9 @@ export function PlanosModal({ onFechar, onEscolherPlano, onFalarConsultor }) {
           <div className="mt-5 flex flex-col items-center justify-between gap-3 rounded-2xl border border-gold-400/30 bg-gold-400/[0.05] px-5 py-4 sm:flex-row">
             <div className="flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center rounded-full border border-gold-400/40 text-gold-400">🏷️</span>
-              <div><p className="font-display font-bold text-gold-300">Todos os planos são a partir deste valor</p><p className="text-xs text-slate-400">O valor pode variar conforme mesas, tablets, unidades e personalizações.</p></div>
+              <div><p className="font-display font-semibold text-gold-300">Todos os planos são a partir deste valor</p><p className="text-xs text-slate-400">O valor pode variar conforme mesas, tablets, unidades e personalizações.</p></div>
             </div>
-            <button onClick={onFalarConsultor} className="flex items-center gap-2 rounded-2xl border border-gold-400/40 bg-gold-400/10 px-4 py-2.5 text-sm font-black text-gold-200 hover:bg-gold-400/20 transition"><IcoHeadset className="h-4 w-4" /> Falar com consultor</button>
+            <button onClick={onFalarConsultor} className="flex items-center gap-2 rounded-2xl border border-gold-400/40 bg-gold-400/10 px-4 py-2.5 text-sm font-semibold text-gold-200 hover:bg-gold-400/20 transition"><IcoHeadset className="h-4 w-4" /> Falar com consultor</button>
           </div>
         </div>
       </div>

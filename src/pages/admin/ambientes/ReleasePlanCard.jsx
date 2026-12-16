@@ -38,7 +38,7 @@ export default function ReleasePlanCard({ plan }) {
   return (
     <section className="rounded-2xl border border-[#D1D5DB] bg-white p-4 sm:p-5" aria-label="Plano de atualização">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h2 className="text-[15px] font-bold text-[#012E46]">Plano de atualização</h2>
+        <h2 className="text-[15px] font-semibold text-[#012E46]">Plano de atualização</h2>
         {plan.isPreview && <ToneBadge tone="brand">Prévia</ToneBadge>}
       </div>
       <div className="mt-4"><PlanFields plan={plan} /></div>

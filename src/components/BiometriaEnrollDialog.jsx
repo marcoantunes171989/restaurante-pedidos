@@ -109,12 +109,12 @@ export default function BiometriaEnrollDialog() {
             {concluido ? (
               <div role="status" aria-live="polite" className="flex flex-col items-center gap-2 py-2 text-center">
                 <CheckCircle2 aria-hidden="true" size={40} className="text-[var(--pp-success-text)]" />
-                <p id="biometria-dialog-titulo" className="text-base font-bold text-[var(--pp-text)]">Biometria cadastrada com sucesso.</p>
+                <p id="biometria-dialog-titulo" className="text-base font-semibold text-[var(--pp-text)]">Biometria cadastrada com sucesso.</p>
                 <p className="text-sm text-[var(--pp-text-body)]">Da próxima vez, use a digital ou o rosto para entrar mais rápido.</p>
               </div>
             ) : (
               <>
-                <h3 id="biometria-dialog-titulo" className="text-lg font-black leading-snug text-[var(--pp-text)]">Entrar com biometria</h3>
+                <h3 id="biometria-dialog-titulo" className="text-lg font-semibold leading-snug text-[var(--pp-text)]">Entrar com biometria</h3>
                 <p className="mt-2 text-sm leading-relaxed text-[var(--pp-text-body)]">
                   Use a digital ou o reconhecimento facial deste aparelho para entrar mais rápido da próxima vez, sem digitar e-mail e senha.
                 </p>
@@ -126,17 +126,17 @@ export default function BiometriaEnrollDialog() {
           <div className="flex flex-col gap-2 border-t border-[var(--pp-border)] p-4 sm:flex-row">
             {concluido ? (
               <button type="button" onClick={() => setVisivel(false)}
-                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl btn-laranja bg-[var(--pp-primary)] px-5 text-sm font-bold text-[#012E46]">
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl btn-laranja bg-[var(--pp-primary)] px-5 text-sm font-semibold text-[#012E46]">
                 Entendi
               </button>
             ) : (
               <>
                 <button type="button" onClick={recusar}
-                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] px-5 text-sm font-bold text-[var(--pp-text-body)] transition-colors duration-150 hover:bg-[var(--pp-bg)] sm:flex-1">
+                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] px-5 text-sm font-semibold text-[var(--pp-text-body)] transition-colors duration-150 hover:bg-[var(--pp-bg)] sm:flex-1">
                   Não, agora não
                 </button>
                 <button type="button" onClick={confirmar} disabled={cadastrando}
-                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl btn-laranja bg-[var(--pp-primary)] px-5 text-sm font-bold text-[#012E46] transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-70 sm:flex-[1.4]">
+                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl btn-laranja bg-[var(--pp-primary)] px-5 text-sm font-semibold text-[#012E46] transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-70 sm:flex-[1.4]">
                   {cadastrando ? "Cadastrando…" : "Sim, cadastrar biometria"}
                 </button>
               </>

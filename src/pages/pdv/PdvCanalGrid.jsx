@@ -21,9 +21,9 @@ export default function PdvCanalGrid({
   return (
     <section className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex items-center justify-between gap-2 px-0.5 pb-2">
-        <h2 className="text-[13px] font-black text-[var(--pp-text)]">
+        <h2 className="text-[13px] font-semibold text-[var(--pp-text)]">
           {meta.titulo}
-          <span className="ml-1.5 font-bold text-[var(--pp-text-muted)]">{itens.length}</span>
+          <span className="ml-1.5 font-semibold text-[var(--pp-text-muted)]">{itens.length}</span>
         </h2>
       </div>
 
@@ -32,7 +32,7 @@ export default function PdvCanalGrid({
           <div className="grid h-full min-h-[140px] place-items-center rounded-xl border border-dashed border-[var(--pp-border)] bg-[var(--pp-surface)] px-4 py-6 text-center">
             <div>
               <meta.Icon size={22} className="mx-auto mb-1.5 text-[var(--pp-text-muted)]" aria-hidden="true" />
-              <p className="text-[13px] font-black text-[var(--pp-text)]">
+              <p className="text-[13px] font-semibold text-[var(--pp-text)]">
                 {filtrando ? "Nada encontrado para esta busca" : meta.vazioTitulo}
               </p>
               <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">
@@ -57,8 +57,8 @@ export default function PdvCanalGrid({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1.5">
-                    <span className="truncate text-[12px] font-black text-[var(--pp-text)]">{item.titulo}</span>
-                    <span className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-black uppercase ${
+                    <span className="truncate text-[12px] font-semibold text-[var(--pp-text)]">{item.titulo}</span>
+                    <span className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase ${
                       item.statusChip || (pendente ? "bg-[#FBEFC4] text-[#012E46]" : "bg-[#FCE8D4] text-[#012E46]")
                     }`}>
                       {item.statusLabel || "Em aberto"}
@@ -66,13 +66,13 @@ export default function PdvCanalGrid({
                   </div>
 
                   {item.subtitulo && (
-                    <p className="truncate text-[11px] font-bold text-[var(--pp-text-body)]">
+                    <p className="truncate text-[11px] font-semibold text-[var(--pp-text-body)]">
                       {item.subtitulo}
                       {item.vip && (
-                        <span className="ml-1 rounded bg-[var(--op-nav-accent-soft)] px-1 py-px text-[8px] font-black uppercase text-[var(--op-nav-accent)]">VIP</span>
+                        <span className="ml-1 rounded bg-[var(--op-nav-accent-soft)] px-1 py-px text-[8px] font-semibold uppercase text-[var(--op-nav-accent)]">VIP</span>
                       )}
                       {item.pontos != null && (
-                        <span className="ml-1 rounded bg-[#F2FBF5] px-1 py-px text-[8px] font-black text-[#1F7A3D]">{item.pontos} pts</span>
+                        <span className="ml-1 rounded bg-[#F2FBF5] px-1 py-px text-[8px] font-semibold text-[#1F7A3D]">{item.pontos} pts</span>
                       )}
                     </p>
                   )}
@@ -104,11 +104,11 @@ export default function PdvCanalGrid({
                   )}
 
                   <div className="mt-auto flex items-end justify-between gap-2 pt-0.5">
-                    <span className="inline-flex items-center gap-1 text-[9px] font-bold text-[var(--pp-text-muted)]">
+                    <span className="inline-flex items-center gap-1 text-[9px] font-semibold text-[var(--pp-text-muted)]">
                       <Clock size={9} aria-hidden="true" />
                       {item.aberturaISO ? tempoAbertoISO(item.aberturaISO, agora) : item.meta || "—"}
                     </span>
-                    <span className="text-[12px] font-black tabular-nums text-[var(--pp-text)]">
+                    <span className="text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">
                       {formatCurrency(item.total || 0)}
                     </span>
                   </div>

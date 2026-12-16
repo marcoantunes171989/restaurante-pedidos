@@ -96,13 +96,13 @@ export default function OperationalMetricCard({
       {loading ? (
         <div className="h-7 w-16 animate-pulse rounded-md bg-[var(--pp-bg)]" aria-hidden="true" />
       ) : (
-        <p className="font-display truncate text-[clamp(1.25rem,4vw,1.75rem)] font-black leading-none tabular-nums text-[var(--pp-text)]">
+        <p className="font-display truncate text-[clamp(1.25rem,4vw,1.75rem)] font-semibold leading-none tabular-nums text-[var(--pp-text)]">
           {value}
         </p>
       )}
 
       <div>
-        <p className="text-[11px] font-bold uppercase leading-tight tracking-wide text-[var(--pp-text-muted)]">{title}</p>
+        <p className="text-[11px] font-semibold uppercase leading-tight tracking-wide text-[var(--pp-text-muted)]">{title}</p>
         {description && !loading && (
           <p className="mt-0.5 text-xs leading-tight text-[var(--pp-text-body)]">{description}</p>
         )}

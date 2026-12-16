@@ -23,7 +23,7 @@ export default function Paginacao({ pagina, totalPaginas, total, porPagina = 10,
   const btnCls = claro ? "border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]" : "border border-white/10 bg-white/[0.06] text-slate-300 hover:bg-white/10";
   const selectCls = claro ? "border border-[var(--pp-border)] bg-white text-[var(--pp-text)] focus:border-[#012E46]" : "border border-white/10 bg-slate-950/70 text-white focus:border-gold-400/60";
   const ativoCls = claro ? "bg-[#012E46] text-white" : "bg-blue-500 text-white";
-  const btn = "min-w-9 rounded-xl px-3 py-2 text-xs font-black transition disabled:opacity-30 disabled:cursor-not-allowed";
+  const btn = "min-w-9 rounded-xl px-3 py-2 text-xs font-semibold transition disabled:opacity-30 disabled:cursor-not-allowed";
 
   return (
     <div className={`mt-4 flex flex-col items-center justify-between gap-3 border-t ${borda} pt-4 sm:flex-row`}>

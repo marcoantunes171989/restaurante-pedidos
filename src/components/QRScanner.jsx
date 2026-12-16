@@ -205,12 +205,12 @@ export function QRScannerModal({ onSucesso, onCancelar, prefixoLoja = "CMD", loj
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-gold-400/30 bg-gold-400/10 text-gold-300">{ehLogin ? "🔐" : "📷"}</span>
             <div>
-              <h2 className="font-display text-base font-bold tracking-tight text-white">{ehLogin ? "Entrar com QR Code" : "Escanear Comanda"}</h2>
+              <h2 className="font-display text-base font-semibold tracking-tight text-white">{ehLogin ? "Entrar com QR Code" : "Escanear Comanda"}</h2>
               <p className="text-xs text-slate-400">{ehLogin ? "Aponte para o seu QR Code de login" : "Aponte para o QR Code impresso na comanda"}</p>
             </div>
           </div>
           <button onClick={fechar}
-            className="shrink-0 rounded-2xl bg-red-500/15 border border-red-400/30 px-4 py-2.5 text-sm font-bold text-red-300 hover:bg-red-500/30 transition active:scale-95">
+            className="shrink-0 rounded-2xl bg-red-500/15 border border-red-400/30 px-4 py-2.5 text-sm font-semibold text-red-300 hover:bg-red-500/30 transition active:scale-95">
             ✕ Cancelar
           </button>
         </div>
@@ -260,8 +260,8 @@ export function QRScannerModal({ onSucesso, onCancelar, prefixoLoja = "CMD", loj
               {status === "sucesso" && (
                 <>
                   <span className="text-6xl">✅</span>
-                  <p className="text-lg font-black text-emerald-400">{ehLogin ? "QR de login lido!" : "Comanda lida!"}</p>
-                  {!ehLogin && <p className="font-mono text-2xl font-black text-white tracking-widest">{codigo}</p>}
+                  <p className="text-lg font-semibold text-emerald-400">{ehLogin ? "QR de login lido!" : "Comanda lida!"}</p>
+                  {!ehLogin && <p className="font-mono text-2xl font-semibold text-white tracking-widest">{codigo}</p>}
                   <p className="text-xs text-slate-400">{ehLogin ? "Entrando no sistema..." : "Enviando pedido para a cozinha..."}</p>
                 </>
               )}
@@ -271,11 +271,11 @@ export function QRScannerModal({ onSucesso, onCancelar, prefixoLoja = "CMD", loj
                   <p className="text-sm text-red-300 leading-6 whitespace-pre-line">{mensagem}</p>
                   <div className="flex gap-2 mt-1">
                     <button onClick={() => setTentativa((n) => n + 1)}
-                      className="rounded-2xl bg-gold-400/15 border border-gold-400/40 px-4 py-2 text-xs font-bold text-gold-200 hover:bg-gold-400/25 transition">
+                      className="rounded-2xl bg-gold-400/15 border border-gold-400/40 px-4 py-2 text-xs font-semibold text-gold-200 hover:bg-gold-400/25 transition">
                       🔄 Tentar novamente
                     </button>
                     <button onClick={fechar}
-                      className="rounded-2xl bg-red-500/20 border border-red-400/30 px-4 py-2 text-xs font-black text-red-200 hover:bg-red-500/30 transition">
+                      className="rounded-2xl bg-red-500/20 border border-red-400/30 px-4 py-2 text-xs font-semibold text-red-200 hover:bg-red-500/30 transition">
                       ✕ Fechar
                     </button>
                   </div>
@@ -297,21 +297,21 @@ export function QRScannerModal({ onSucesso, onCancelar, prefixoLoja = "CMD", loj
         {/* Entrada manual — só no modo comanda (login usa um payload codificado) */}
         {!ehLogin && (
           <div className="border-t border-gold-400/15 px-5 py-4">
-            <p className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-500">Ou digite a comanda</p>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-slate-500">Ou digite a comanda</p>
             <div className="flex gap-2">
               <input
                 value={manual}
                 onChange={(e) => setManual(e.target.value.toUpperCase())}
                 onKeyDown={(e) => { if (e.key === "Enter") confirmarManual(); }}
                 placeholder={`Ex.: ${prefixoLoja}-000001`}
-                className="w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 font-mono text-sm font-black tracking-widest text-white outline-none focus:border-gold-400/60 placeholder:text-slate-600"
+                className="w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 font-mono text-sm font-semibold tracking-widest text-white outline-none focus:border-gold-400/60 placeholder:text-slate-600"
               />
               <button onClick={confirmarManual}
-                className="font-display shrink-0 rounded-2xl bg-gold-400 px-5 py-3 text-sm font-bold text-blue-950 hover:bg-gold-300 transition active:scale-95">
+                className="font-display shrink-0 rounded-2xl bg-gold-400 px-5 py-3 text-sm font-semibold text-blue-950 hover:bg-gold-300 transition active:scale-95">
                 Confirmar
               </button>
             </div>
-            {erroManual && <p className="mt-2 text-xs font-bold text-red-300">{erroManual}</p>}
+            {erroManual && <p className="mt-2 text-xs font-semibold text-red-300">{erroManual}</p>}
           </div>
         )}
 
@@ -319,8 +319,8 @@ export function QRScannerModal({ onSucesso, onCancelar, prefixoLoja = "CMD", loj
         <div className="border-t border-gold-400/15 px-5 py-3 flex items-center justify-between">
           <p className="text-xs text-slate-500">
             {ehLogin
-              ? <>Leia o <span className="font-black text-slate-300">QR de login</span> (gerado em Usuário × Acesso)</>
-              : <>Padrão aceito: <span className="font-mono font-black text-slate-300">{prefixoLoja}-000001</span></>}
+              ? <>Leia o <span className="font-semibold text-slate-300">QR de login</span> (gerado em Usuário × Acesso)</>
+              : <>Padrão aceito: <span className="font-mono font-semibold text-slate-300">{prefixoLoja}-000001</span></>}
           </p>
           {status === "lendo" && (
             <span className="flex items-center gap-1.5 text-xs text-emerald-400">

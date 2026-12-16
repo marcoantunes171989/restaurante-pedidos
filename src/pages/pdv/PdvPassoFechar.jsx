@@ -27,7 +27,7 @@ export default function PdvPassoFechar({
         {acrescimo > 0 && <div className="flex justify-between text-[#1F7A3D]"><span>Acréscimo</span><strong>+{formatCurrency(acrescimo)}</strong></div>}
         {descontoManual > 0 && <div className="flex justify-between text-[var(--pp-danger)]"><span>Desconto</span><strong>−{formatCurrency(descontoManual)}</strong></div>}
         {descontoCupom > 0 && <div className="flex justify-between text-[#1F7A3D]"><span>Cupom {cupomCodigo}</span><strong>−{formatCurrency(descontoCupom)}</strong></div>}
-        <div className="flex justify-between border-t border-[var(--pp-border)] pt-1.5 text-base"><span className="font-bold">Total a pagar</span><strong>{formatCurrency(total)}</strong></div>
+        <div className="flex justify-between border-t border-[var(--pp-border)] pt-1.5 text-base"><span className="font-semibold">Total a pagar</span><strong>{formatCurrency(total)}</strong></div>
         {pagamentos.map((p) => (
           <div key={p.id} className="flex justify-between text-[var(--pp-text-body)]"><span>{p.forma}</span><strong>{formatCurrency(p.valor)}</strong></div>
         ))}

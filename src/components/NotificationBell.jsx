@@ -162,10 +162,10 @@ export default function NotificationBell({ escuro = false }) {
           : { paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)] p-4">
-          <h2 className="text-sm font-bold text-[var(--pp-text)]">Notificações{naoLidas > 0 ? ` (${naoLidas})` : ""}</h2>
+          <h2 className="text-sm font-semibold text-[var(--pp-text)]">Notificações{naoLidas > 0 ? ` (${naoLidas})` : ""}</h2>
           <div className="flex items-center gap-2">
             {naoLidas > 0 && (
-              <button onClick={marcarTodas} type="button" className="flex min-h-[32px] items-center gap-1 rounded-lg px-2 text-xs font-bold text-[var(--pp-primary-text)] hover:bg-[var(--pp-bg)]">
+              <button onClick={marcarTodas} type="button" className="flex min-h-[32px] items-center gap-1 rounded-lg px-2 text-xs font-semibold text-[var(--pp-primary-text)] hover:bg-[var(--pp-bg)]">
                 <Check aria-hidden="true" size={13} /> Marcar todas como lidas
               </button>
             )}
@@ -202,7 +202,7 @@ export default function NotificationBell({ escuro = false }) {
                     <span aria-hidden="true" className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${tom}`}><Icone size={15} /></span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-2">
-                        <span className="min-w-0 flex-1 break-words text-sm font-bold text-[var(--pp-text)]">{n.titulo}</span>
+                        <span className="min-w-0 flex-1 break-words text-sm font-semibold text-[var(--pp-text)]">{n.titulo}</span>
                         {!n.lida && <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--pp-info)]" aria-label="Não lida" />}
                       </span>
                       <span className="mt-0.5 block break-words text-xs text-[var(--pp-text-body)]">{n.corpo}</span>
@@ -234,7 +234,7 @@ export default function NotificationBell({ escuro = false }) {
           : "h-11 w-11 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]"}`}
       >
         <Bell aria-hidden="true" size={18} />
-        {naoLidas > 0 && <span className={`${prefs.alertasVisuais ? "animate-pulse " : ""}absolute min-w-[18px] rounded-full border-2 ${escuro ? "right-0 top-0 border-[#011E2F]" : "-right-1 -top-1 border-[var(--pp-surface)]"} bg-[var(--pp-danger)] px-1 text-[10px] font-bold leading-[16px] text-white`}>{naoLidas > 9 ? "9+" : naoLidas}</span>}
+        {naoLidas > 0 && <span className={`${prefs.alertasVisuais ? "animate-pulse " : ""}absolute min-w-[18px] rounded-full border-2 ${escuro ? "right-0 top-0 border-[#011E2F]" : "-right-1 -top-1 border-[var(--pp-surface)]"} bg-[var(--pp-danger)] px-1 text-[10px] font-semibold leading-[16px] text-white`}>{naoLidas > 9 ? "9+" : naoLidas}</span>}
       </button>
 
       {painel && createPortal(painel, document.body)}
@@ -247,10 +247,10 @@ export default function NotificationBell({ escuro = false }) {
             {(() => { const { Icone } = TIPO_CONFIG[aviso.tipo] || TIPO_PADRAO; return <Icone size={17} />; })()}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block break-words text-sm font-bold text-[var(--pp-text)]">{aviso.titulo}</span>
+            <span className="block break-words text-sm font-semibold text-[var(--pp-text)]">{aviso.titulo}</span>
             <span className="mt-0.5 block break-words text-xs text-[var(--pp-text-body)]">{aviso.corpo}</span>
             <button type="button" onClick={() => { const n = aviso; setAviso(null); abrirNotificacao(n); }}
-              className="mt-2 min-h-[32px] rounded-lg bg-[var(--pp-primary-hover)] px-3 text-xs font-bold text-[#012E46] hover:bg-[var(--pp-primary)]">Ver pedido</button>
+              className="mt-2 min-h-[32px] rounded-lg bg-[var(--pp-primary-hover)] px-3 text-xs font-semibold text-[#012E46] hover:bg-[var(--pp-primary)]">Ver pedido</button>
           </span>
           <button type="button" onClick={() => setAviso(null)} aria-label="Dispensar aviso" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]"><X aria-hidden="true" size={16} /></button>
         </div>,

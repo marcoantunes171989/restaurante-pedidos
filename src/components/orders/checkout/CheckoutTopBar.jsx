@@ -37,7 +37,7 @@ export default function CheckoutTopBar({ usuarioNome = "", nivelAcesso = "", cai
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setMenuAberto(false)} />
                 <div role="menu" aria-label="Telas externas (fiscal)" className="absolute left-0 top-full z-20 mt-1 w-64 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-1.5 shadow-xl">
-                  <p className="px-3 py-1.5 text-[10px] font-black uppercase tracking-wide text-[var(--pp-text-muted)]">Telas externas (fiscal)</p>
+                  <p className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Telas externas (fiscal)</p>
                   {telasExternas.map((t) => (
                     <button key={t.id} type="button" role="menuitem" onClick={() => { t.onAbrir(); setMenuAberto(false); }}
                       className="block w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-[var(--pp-text-body)] transition-colors hover:bg-[var(--pp-bg)]">
@@ -50,14 +50,14 @@ export default function CheckoutTopBar({ usuarioNome = "", nivelAcesso = "", cai
           </div>
         )}
         <LogoPP size={34} />
-        <p className="truncate text-lg font-black tracking-tight">
+        <p className="truncate text-lg font-semibold tracking-tight">
           <span className="text-[var(--op-nav-accent)]">Pedido Prime</span> <span className="text-[var(--pp-primary)]">PDV</span>
         </p>
       </div>
 
       {/* Estado da operação + data/hora (centro, some no mobile estreito) */}
       <div className="ml-auto hidden items-center gap-3 md:flex lg:mx-auto lg:ml-0">
-        <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-bold ${
+        <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${
           online ? "border-[var(--pp-success)]/25 bg-[var(--pp-success-soft)] text-[var(--pp-success-text)]" : "border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"
         }`}>
           <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
@@ -81,9 +81,9 @@ export default function CheckoutTopBar({ usuarioNome = "", nivelAcesso = "", cai
         </span>
         <span aria-hidden="true" className="hidden h-6 w-px bg-[var(--pp-border)] sm:block" />
         <div className="flex items-center gap-2">
-          <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--op-nav-accent)] text-sm font-black text-white">{inicial}</span>
+          <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--op-nav-accent)] text-sm font-semibold text-white">{inicial}</span>
           <div className="hidden min-w-0 leading-tight sm:block">
-            <p className="truncate text-sm font-bold text-[var(--pp-text)]">{usuarioNome || "Operador"}</p>
+            <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{usuarioNome || "Operador"}</p>
             <p className="truncate text-[11px] text-[var(--pp-text-muted)]">{nivelAcesso || "Atendente"}</p>
           </div>
         </div>

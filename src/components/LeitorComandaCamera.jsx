@@ -143,11 +143,11 @@ export default function LeitorComandaCamera({ prefixoLoja = "", titulo = "Ler co
 
           {temCamera && (
             <div className="mt-2 flex gap-2">
-              <button type="button" onClick={() => setTraseira((t) => !t)} className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border-2 border-[var(--pp-border)] text-xs font-bold text-[#012E46]" data-testid="leitor-trocar">
+              <button type="button" onClick={() => setTraseira((t) => !t)} className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border-2 border-[var(--pp-border)] text-xs font-semibold text-[#012E46]" data-testid="leitor-trocar">
                 <RefreshCw size={14} aria-hidden="true" /> Trocar câmera
               </button>
               {estado === "erro" && (
-                <button type="button" onClick={() => setTentativa((n) => n + 1)} className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#012E46] text-xs font-bold text-white">
+                <button type="button" onClick={() => setTentativa((n) => n + 1)} className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#012E46] text-xs font-semibold text-white">
                   <ScanLine size={14} aria-hidden="true" /> Tentar de novo
                 </button>
               )}
@@ -159,7 +159,7 @@ export default function LeitorComandaCamera({ prefixoLoja = "", titulo = "Ler co
               <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{lidos.length ? `${lidos.length} lida(s) — continue apontando os próximos cartões` : "Aponte um cartão por vez"}</p>
               {lidos.length > 0 && (
                 <div className="mt-1 flex max-h-20 flex-wrap gap-1 overflow-y-auto">
-                  {lidos.map((c) => <span key={c} className="rounded-full bg-[#012E46] px-2 py-0.5 text-[11px] font-bold text-white">{c}</span>)}
+                  {lidos.map((c) => <span key={c} className="rounded-full bg-[#012E46] px-2 py-0.5 text-[11px] font-semibold text-white">{c}</span>)}
                 </div>
               )}
             </div>
@@ -171,13 +171,13 @@ export default function LeitorComandaCamera({ prefixoLoja = "", titulo = "Ler co
               <span className="flex gap-2">
                 <input value={digitado} onChange={(e) => setDigitado(e.target.value.toUpperCase().slice(0, 20))} data-testid="leitor-digitar"
                   placeholder={`${String(prefixoLoja || "CMD").toUpperCase()}-000001 ou só o número`} autoComplete="off" autoCapitalize="characters" enterKeyHint="done"
-                  className="min-h-12 min-w-0 flex-1 rounded-xl border-2 border-[var(--pp-border)] px-3 text-base font-bold uppercase tabular-nums outline-none focus:border-[#012E46]" />
-                <button type="submit" disabled={!digitado.trim()} className="min-h-12 shrink-0 rounded-xl bg-[#012E46] px-4 text-sm font-bold text-white disabled:opacity-45" data-testid="leitor-usar">Usar</button>
+                  className="min-h-12 min-w-0 flex-1 rounded-xl border-2 border-[var(--pp-border)] px-3 text-base font-semibold uppercase tabular-nums outline-none focus:border-[#012E46]" />
+                <button type="submit" disabled={!digitado.trim()} className="min-h-12 shrink-0 rounded-xl bg-[#012E46] px-4 text-sm font-semibold text-white disabled:opacity-45" data-testid="leitor-usar">Usar</button>
               </span>
             </label>
           </form>
           {continuo && (
-            <button type="button" onClick={onFechar} className="mt-3 min-h-11 w-full rounded-xl bg-[#012E46] text-sm font-bold text-white" data-testid="leitor-concluir">Concluir</button>
+            <button type="button" onClick={onFechar} className="mt-3 min-h-11 w-full rounded-xl bg-[#012E46] text-sm font-semibold text-white" data-testid="leitor-concluir">Concluir</button>
           )}
         </div>
       </div>

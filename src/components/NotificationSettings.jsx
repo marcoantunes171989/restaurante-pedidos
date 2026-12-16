@@ -28,7 +28,7 @@ function Linha({ titulo, desc, children }) {
   return (
     <div className="flex items-center justify-between gap-3 py-3">
       <div className="min-w-0">
-        <p className="text-sm font-bold text-[var(--pp-text)]">{titulo}</p>
+        <p className="text-sm font-semibold text-[var(--pp-text)]">{titulo}</p>
         {desc && <p className="mt-0.5 text-xs text-[var(--pp-text-body)]">{desc}</p>}
       </div>
       <div className="shrink-0">{children}</div>
@@ -217,7 +217,7 @@ export default function NotificationSettings({ lojaId = null }) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)] p-4">
-              <h2 className="text-base font-bold text-[var(--pp-text)]">Configurações de notificação</h2>
+              <h2 className="text-base font-semibold text-[var(--pp-text)]">Configurações de notificação</h2>
               <button onClick={() => setAberto(false)} type="button" aria-label="Fechar" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]"><X aria-hidden="true" size={18} /></button>
             </div>
 
@@ -244,7 +244,7 @@ export default function NotificationSettings({ lojaId = null }) {
                       <p className="text-xs leading-relaxed text-[var(--pp-text-body)]">{instrucoesInstalacao(cap?.so, cap?.navegador)}</p>
                       {temPrompt && (
                         <button type="button" onClick={instalarApp} disabled={processando}
-                          className="mt-2 flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl btn-laranja bg-[var(--pp-primary-hover)] text-sm font-bold text-[#012E46] transition hover:bg-[var(--pp-primary)] disabled:opacity-40">
+                          className="mt-2 flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl btn-laranja bg-[var(--pp-primary-hover)] text-sm font-semibold text-[#012E46] transition hover:bg-[var(--pp-primary)] disabled:opacity-40">
                           <Download aria-hidden="true" size={15} /> Instalar o Pedido Prime
                         </button>
                       )}
@@ -254,7 +254,7 @@ export default function NotificationSettings({ lojaId = null }) {
                   <ol aria-label="Passo a passo" className="mb-3 grid gap-1.5">
                     {guia.passos.map((p, i) => (
                       <li key={p.id} className="flex items-center gap-2.5 text-xs">
-                        <span aria-hidden="true" className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10px] font-bold ${p.estado === "ok" ? "bg-[var(--pp-success-soft)] text-[var(--pp-success-text)]" : p.estado === "bloqueado" ? "bg-[var(--pp-danger-soft)] text-[var(--pp-danger)]" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}>
+                        <span aria-hidden="true" className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10px] font-semibold ${p.estado === "ok" ? "bg-[var(--pp-success-soft)] text-[var(--pp-success-text)]" : p.estado === "bloqueado" ? "bg-[var(--pp-danger-soft)] text-[var(--pp-danger)]" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}>
                           {p.estado === "ok" ? <Check size={12} /> : i + 1}
                         </span>
                         <span className="font-semibold text-[var(--pp-text)]">{p.titulo}</span>
@@ -267,19 +267,19 @@ export default function NotificationSettings({ lojaId = null }) {
                   <div className="rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3.5">
                     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
                       <span className="text-[var(--pp-text-muted)]">Status do app</span>
-                      <span className={`font-bold ${cap?.instalado ? "text-[var(--pp-success-text)]" : "text-[var(--pp-text-body)]"}`}>{cap?.instalado ? "Instalado" : "Não instalado"}</span>
+                      <span className={`font-semibold ${cap?.instalado ? "text-[var(--pp-success-text)]" : "text-[var(--pp-text-body)]"}`}>{cap?.instalado ? "Instalado" : "Não instalado"}</span>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
                       <span className="text-[var(--pp-text-muted)]">Compatibilidade do dispositivo</span>
-                      <span className={`font-bold ${cap?.suportado ? "text-[var(--pp-success-text)]" : "text-[var(--pp-danger)]"}`}>{cap?.suportado ? "Compatível" : "Não compatível"}</span>
+                      <span className={`font-semibold ${cap?.suportado ? "text-[var(--pp-success-text)]" : "text-[var(--pp-danger)]"}`}>{cap?.suportado ? "Compatível" : "Não compatível"}</span>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
                       <span className="text-[var(--pp-text-muted)]">Permissão atual</span>
-                      <span className="font-bold" style={{ color: permInfo.cor }}>{permInfo.txt}</span>
+                      <span className="font-semibold" style={{ color: permInfo.cor }}>{permInfo.txt}</span>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
                       <span className="text-[var(--pp-text-muted)]">Service Worker</span>
-                      <span className={`font-bold ${swAtivo ? "text-[var(--pp-success-text)]" : "text-[var(--pp-warning-text)]"}`}>{swAtivo ? "Ativo" : "Inativo"}</span>
+                      <span className={`font-semibold ${swAtivo ? "text-[var(--pp-success-text)]" : "text-[var(--pp-warning-text)]"}`}>{swAtivo ? "Ativo" : "Inativo"}</span>
                     </div>
                   </div>
 
@@ -311,13 +311,13 @@ export default function NotificationSettings({ lojaId = null }) {
                     <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
                       <button
                         onClick={() => setConfirmarRemocao(false)} type="button" disabled={processando}
-                        className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-sm font-bold text-[var(--pp-text-body)] transition hover:bg-[var(--pp-bg)] disabled:opacity-40"
+                        className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[var(--pp-bg)] disabled:opacity-40"
                       >
                         Cancelar
                       </button>
                       <button
                         onClick={remover} type="button" disabled={processando} aria-busy={acaoEmAndamento === "remover"}
-                        className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--pp-danger)] text-sm font-bold text-white transition hover:opacity-90 disabled:opacity-60"
+                        className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--pp-danger)] text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
                       >
                         {acaoEmAndamento === "remover" && <Loader2 aria-hidden="true" size={15} className="animate-spin" />}
                         {acaoEmAndamento === "remover" ? "Removendo…" : "Confirmar remoção"}
@@ -327,14 +327,14 @@ export default function NotificationSettings({ lojaId = null }) {
                     <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
                       <button
                         onClick={testar} type="button" disabled={processando || !inscrito} aria-busy={acaoEmAndamento === "teste"}
-                        className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl btn-laranja bg-[var(--pp-primary-hover)] text-sm font-bold text-[#012E46] transition hover:bg-[var(--pp-primary)] disabled:opacity-40"
+                        className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl btn-laranja bg-[var(--pp-primary-hover)] text-sm font-semibold text-[#012E46] transition hover:bg-[var(--pp-primary)] disabled:opacity-40"
                       >
                         {acaoEmAndamento === "teste" && <Loader2 aria-hidden="true" size={15} className="animate-spin" />}
                         {acaoEmAndamento === "teste" ? "Enviando teste…" : "Enviar notificação de teste"}
                       </button>
                       <button
                         onClick={() => setConfirmarRemocao(true)} type="button" disabled={processando || !inscrito}
-                        className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-[#C81E4A]/30 bg-[var(--pp-surface)] text-sm font-bold text-[var(--pp-danger)] transition hover:bg-[var(--pp-danger-soft)] disabled:opacity-40"
+                        className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-[#C81E4A]/30 bg-[var(--pp-surface)] text-sm font-semibold text-[var(--pp-danger)] transition hover:bg-[var(--pp-danger-soft)] disabled:opacity-40"
                       >
                         Remover este dispositivo
                       </button>
@@ -344,7 +344,7 @@ export default function NotificationSettings({ lojaId = null }) {
                     <p className="mt-2 text-center text-[11px] text-[var(--pp-text-muted)]">Ative as notificações do dispositivo para testar ou remover.</p>
                   )}
                   {permissao === "denied" && !processando && (
-                    <button type="button" onClick={() => recarregarStatus()} className="mx-auto mt-2 block text-xs font-bold text-[var(--pp-primary-text)] underline">Verificar novamente</button>
+                    <button type="button" onClick={() => recarregarStatus()} className="mx-auto mt-2 block text-xs font-semibold text-[var(--pp-primary-text)] underline">Verificar novamente</button>
                   )}
                 </>
               )}

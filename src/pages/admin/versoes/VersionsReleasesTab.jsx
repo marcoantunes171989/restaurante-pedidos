@@ -23,7 +23,7 @@ function ReleaseRow({ release, podeAvaliar, onDetalhes, onAvaliar }) {
   return (
     <li className="rounded-xl border border-[#E5E7EB] bg-white p-3.5 sm:p-4" data-release={release.releaseId} data-status={release.status.key}>
       <div className="flex flex-wrap items-center gap-2">
-        <h4 className="text-sm font-bold text-[#111111]">{release.title}</h4>
+        <h4 className="text-sm font-semibold text-[#111111]">{release.title}</h4>
         <StatusBadge status={release.status} />
         {release.isExample && <ToneBadge tone="brand" data-testid="example-badge">Exemplo</ToneBadge>}
       </div>
@@ -53,7 +53,7 @@ function VersionGroup({ group, versions, onDetalhes, onAvaliar }) {
   return (
     <section className="space-y-2.5" aria-label={`Versão ${group.version.label}`} data-version={group.version.raw ?? ""}>
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-mono text-base font-bold text-[#012E46]">{group.version.label}</h3>
+        <h3 className="font-mono text-base font-semibold text-[#012E46]">{group.version.label}</h3>
         <StatusBadge status={group.status} />
         <span className="text-[13px] text-[#6B7280]">{group.releaseCountLabel}</span>
       </div>
@@ -98,7 +98,7 @@ export default function VersionsReleasesTab({ versions, onRetry = null }) {
       </div>
 
       <section className="rounded-2xl border border-[#D1D5DB] bg-white p-4 sm:p-5" aria-label="Estados de uma release" data-testid="status-legend">
-        <h2 className="text-[15px] font-bold text-[#012E46]">Estados de uma release</h2>
+        <h2 className="text-[15px] font-semibold text-[#012E46]">Estados de uma release</h2>
         <ul className="mt-3 flex flex-wrap gap-2">
           {versions.productVersion.policy.statuses.map((s) => (
             <li key={s.key} data-status-legend={s.key}><StatusBadge status={s} /></li>
@@ -108,7 +108,7 @@ export default function VersionsReleasesTab({ versions, onRetry = null }) {
 
       <section className="rounded-2xl border border-[#D1D5DB] bg-white p-4 sm:p-5" aria-label="Releases" data-testid="releases-section">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-[15px] font-bold text-[#012E46]">Releases</h2>
+          <h2 className="text-[15px] font-semibold text-[#012E46]">Releases</h2>
           {releases.isExample && <ToneBadge tone="brand" data-testid="example-section-badge">{releases.exampleLabel}</ToneBadge>}
         </div>
         {releases.isExample && <p className="mt-1 text-[13px] leading-5 text-[#6B7280]" data-testid="example-notice">{releases.exampleNotice}</p>}

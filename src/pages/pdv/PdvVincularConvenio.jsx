@@ -67,7 +67,7 @@ export default function PdvVincularConvenio({
       >
         <div className="flex items-start justify-between gap-3 border-b border-[var(--pp-border)] px-4 py-3">
           <div className="min-w-0">
-            <h2 className="text-[15px] font-black text-[var(--pp-text)]">Cliente do convênio</h2>
+            <h2 className="text-[15px] font-semibold text-[var(--pp-text)]">Cliente do convênio</h2>
             <p className="mt-0.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">
               Convênio exige cliente cadastrado e vinculado a uma empresa.
             </p>
@@ -79,7 +79,7 @@ export default function PdvVincularConvenio({
 
         <div className="max-h-[70dvh] space-y-3 overflow-y-auto px-4 py-3">
           <div>
-            <label htmlFor="pdv-conv-telefone" className="mb-1 block text-[11px] font-bold text-[var(--pp-text-body)]">
+            <label htmlFor="pdv-conv-telefone" className="mb-1 block text-[11px] font-semibold text-[var(--pp-text-body)]">
               Telefone (WhatsApp)
             </label>
             <div className="relative">
@@ -97,7 +97,7 @@ export default function PdvVincularConvenio({
           </div>
 
           <div>
-            <label htmlFor="pdv-conv-nome" className="mb-1 block text-[11px] font-bold text-[var(--pp-text-body)]">Nome</label>
+            <label htmlFor="pdv-conv-nome" className="mb-1 block text-[11px] font-semibold text-[var(--pp-text-body)]">Nome</label>
             <input
               id="pdv-conv-nome"
               value={nomeEfetivo}
@@ -108,7 +108,7 @@ export default function PdvVincularConvenio({
           </div>
 
           <div>
-            <label htmlFor="pdv-conv-documento" className="mb-1 block text-[11px] font-bold text-[var(--pp-text-body)]">CPF (opcional)</label>
+            <label htmlFor="pdv-conv-documento" className="mb-1 block text-[11px] font-semibold text-[var(--pp-text-body)]">CPF (opcional)</label>
             <input
               id="pdv-conv-documento"
               inputMode="numeric"
@@ -121,7 +121,7 @@ export default function PdvVincularConvenio({
 
           {digitos.length >= 10 && (
             encontrado ? (
-              <p className="flex items-center gap-1.5 rounded-lg border border-[#BFE3CB] bg-[#F2FBF5] px-2.5 py-2 text-[11px] font-bold text-[#1F7A3D]">
+              <p className="flex items-center gap-1.5 rounded-lg border border-[#BFE3CB] bg-[#F2FBF5] px-2.5 py-2 text-[11px] font-semibold text-[#1F7A3D]">
                 <BadgeCheck size={14} className="shrink-0" aria-hidden="true" />
                 Cliente já cadastrado{encontrado.nome ? ` · ${encontrado.nome}` : ""}
                 {jaVinculada && <span className="ml-auto shrink-0">já é {jaVinculada.nomeFantasia || jaVinculada.razaoSocial}</span>}
@@ -135,7 +135,7 @@ export default function PdvVincularConvenio({
           )}
 
           <div>
-            <label htmlFor="pdv-conv-empresa" className="mb-1 block text-[11px] font-bold text-[var(--pp-text-body)]">
+            <label htmlFor="pdv-conv-empresa" className="mb-1 block text-[11px] font-semibold text-[var(--pp-text-body)]">
               Empresa conveniada
             </label>
             <div className="relative">
@@ -160,21 +160,21 @@ export default function PdvVincularConvenio({
           </div>
 
           {erro && (
-            <p className="rounded-lg border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] px-2.5 py-2 text-[11px] font-bold text-[var(--pp-danger)]">
+            <p className="rounded-lg border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] px-2.5 py-2 text-[11px] font-semibold text-[var(--pp-danger)]">
               {erro}
             </p>
           )}
         </div>
 
         <div className="grid grid-cols-2 gap-2 border-t border-[var(--pp-border)] px-4 py-3">
-          <button type="button" onClick={onFechar} className="h-11 rounded-lg border border-[var(--pp-border)] text-[12px] font-black text-[var(--pp-text-body)]">
+          <button type="button" onClick={onFechar} className="h-11 rounded-lg border border-[var(--pp-border)] text-[12px] font-semibold text-[var(--pp-text-body)]">
             Cancelar
           </button>
           <button
             type="button"
             disabled={!podeConfirmar}
             onClick={confirmar}
-            className="btn-verde h-11 rounded-lg text-[12px] font-black text-white disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn-verde h-11 rounded-lg text-[12px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
             {salvando ? "Salvando…" : encontrado ? "Vincular cliente" : "Cadastrar e vincular"}
           </button>

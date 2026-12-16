@@ -36,7 +36,7 @@ export default function OrdersKanban({ dataColunas, renderCard, colunasConfig = 
             <button
               key={c.key} type="button" role="tab" aria-selected={ativo}
               onClick={() => setTabMobile(c.key)}
-              className={`flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-bold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary)] ${
+              className={`flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-semibold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary)] ${
                 ativo ? "bg-[var(--pp-surface)] text-[var(--pp-text)] shadow-[0_1px_3px_rgba(43,35,32,0.08)]" : "text-[var(--pp-text-muted)]"
               }`}
             >

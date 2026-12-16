@@ -28,13 +28,13 @@ export default function PdvFaixaTurno({
             type="button"
             onClick={onAlternar}
             data-testid="chip-fiscal"
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-black ${alertasFiscais > 0 ? "bg-[#FEF3E2] text-[var(--pp-laranja)]" : "bg-[#E6F4EA] text-[#1F7A3D]"}`}
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${alertasFiscais > 0 ? "bg-[#FEF3E2] text-[var(--pp-laranja)]" : "bg-[#E6F4EA] text-[#1F7A3D]"}`}
           >
             <span aria-hidden="true" className="h-2 w-2 rounded-full bg-current" />
             {alertasFiscais > 0 ? `NFC-e: ${alertasFiscais} com problema` : "NFC-e pronta"}
           </button>
         )}
-        <button type="button" onClick={onAlternar} aria-expanded={aberta} data-testid="btn-resumo-turno" className="ml-auto text-[12px] font-bold text-[var(--pp-text-muted)] underline">
+        <button type="button" onClick={onAlternar} aria-expanded={aberta} data-testid="btn-resumo-turno" className="ml-auto text-[12px] font-semibold text-[var(--pp-text-muted)] underline">
           {aberta ? "ocultar resumo do turno" : "ver resumo do turno"}
         </button>
         {/* Discreto: qual versão esta aba está rodando — confere contra o que foi publicado sem precisar abrir o menu.

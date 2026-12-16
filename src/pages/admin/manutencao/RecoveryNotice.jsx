@@ -19,7 +19,7 @@ export default function RecoveryNotice({ failure }) {
     >
       <span className="mt-0.5 shrink-0" aria-hidden="true"><Icon className="h-6 w-6" /></span>
       <div className="min-w-0">
-        <h2 className="text-[15px] font-bold">{failure.title}</h2>
+        <h2 className="text-[15px] font-semibold">{failure.title}</h2>
         <p className="mt-1 text-[13px] leading-5">{failure.message}</p>
         {failure.derivedNote && (
           <p className="mt-1.5 text-[13px] leading-5" data-testid="recovery-derived-note">{failure.derivedNote}</p>

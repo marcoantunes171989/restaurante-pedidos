@@ -64,7 +64,7 @@ export default function PdvEmissaoFiscalModal({ nfe, numero, passos = [], result
       <div role="dialog" aria-modal="true" aria-label={titulo} className="flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-3xl">
         <div className="flex items-start justify-between gap-3 border-b border-[var(--pp-border)] px-4 py-3 sm:px-5">
           <div className="min-w-0">
-            <h2 className="text-base font-bold text-[var(--pp-text)] sm:text-lg">{titulo}</h2>
+            <h2 className="text-base font-semibold text-[var(--pp-text)] sm:text-lg">{titulo}</h2>
             <p className="mt-0.5 text-sm text-[var(--pp-text-muted)]">{concluido ? "Processo concluído" : "Comunicando com a SEFAZ…"}</p>
           </div>
           <button type="button" onClick={onFechar} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--pp-border)] text-[var(--pp-text-body)] active:bg-[var(--pp-bg)]" aria-label="Fechar">
@@ -77,13 +77,13 @@ export default function PdvEmissaoFiscalModal({ nfe, numero, passos = [], result
           </ol>
           {concluido && (
             <div role="status" aria-live="polite" className={`mt-4 rounded-2xl border px-3 py-3 text-left text-sm ${TOM_RESULTADO[resultado.estado] || TOM_RESULTADO.erro}`}>
-              <p className="font-bold">{resultado.titulo}</p>
+              <p className="font-semibold">{resultado.titulo}</p>
               {resultado.detalhe && <p className="mt-0.5 text-[13px]">{resultado.detalhe}</p>}
             </div>
           )}
           {podeVisualizar && !resposta && (
             <div className="mt-3 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-3 text-left">
-              <p className="text-sm font-bold text-[var(--pp-text)]">Deseja visualizar o {nomeDocumento}?</p>
+              <p className="text-sm font-semibold text-[var(--pp-text)]">Deseja visualizar o {nomeDocumento}?</p>
               <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">Se não quiser agora, a nota já está salva — é só abrir depois em Fiscal › Notas Emitidas.</p>
             </div>
           )}
@@ -100,7 +100,7 @@ export default function PdvEmissaoFiscalModal({ nfe, numero, passos = [], result
               <button
                 type="button"
                 onClick={visualizar}
-                className="btn-laranja flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl text-sm font-bold text-[#012E46]"
+                className="btn-laranja flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-[#012E46]"
               >
                 <IconImpressora width={16} height={16} /> Sim, visualizar
               </button>

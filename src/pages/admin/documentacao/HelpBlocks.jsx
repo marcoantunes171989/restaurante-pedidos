@@ -19,7 +19,7 @@ function Nota({ bloco }) {
 function Bloco({ bloco, expandirFaq }) {
   switch (bloco.type) {
     case "h":
-      return <h4 className="pt-1 text-[13px] font-bold text-[#012E46]">{bloco.text}</h4>;
+      return <h4 className="pt-1 text-[13px] font-semibold text-[#012E46]">{bloco.text}</h4>;
     case "list":
       return (
         <ul className="list-disc space-y-1 pl-5 text-[13px] leading-5 text-[#111111] marker:text-[#F38525]">

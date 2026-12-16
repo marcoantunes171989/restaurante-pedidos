@@ -33,7 +33,7 @@ function Posicionada(props) {
   return pai === undefined ? null : <Janela {...props} pai={pai} />;
 }
 
-function Janela({ pai, ariaLabel, icone, titulo, badges, subtitulo, statsLinha, acoes, rodape, tamanho = "lg", colunas = 1, onFechar, children }) {
+function Janela({ pai, ariaLabel, icone, titulo, badges, subtitulo, statsLinha, acoes, rodape, tamanho = "lg", colunas = 1, camada = "z-[110]", onFechar, children }) {
   const painelRef = useRef(null);
   const itemRef = useRef(null);
   // Quem abre costuma passar uma função nova a cada atualização: guardada aqui, não reinicia o foco (o que travava a rolagem no celular).
@@ -82,7 +82,7 @@ function Janela({ pai, ariaLabel, icone, titulo, badges, subtitulo, statsLinha, 
     <div role="presentation" onClick={aoClicarFundo}
       className={`pp-modal-fundo flex items-center justify-center ${pai
         ? "absolute inset-0 z-20 rounded-[inherit] bg-[#012E46]/35 sm:p-4 sm:pt-12"
-        : "fixed inset-0 z-[110] bg-[#012E46]/60 backdrop-blur-sm sm:p-4 lg:p-6"}`}>
+        : `fixed inset-0 ${camada} bg-[#012E46]/60 backdrop-blur-sm sm:p-4 lg:p-6`}`}>
       <div ref={painelRef} role="dialog" aria-modal="true" aria-label={ariaLabel} tabIndex={-1}
         className={`pp-modal-painel relative flex h-full w-full flex-col overflow-hidden bg-white text-left shadow-2xl outline-none sm:rounded-2xl sm:border sm:border-[#E5E7EB] ${pai
           ? "sm:max-h-full"

@@ -14,7 +14,7 @@ const VARIANTE = {
 export default function OrderStatusBadge({ variante }) {
   const v = VARIANTE[variante] || VARIANTE.novo;
   return (
-    <span className={`inline-flex items-center rounded-lg px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${v.bg} ${v.text}`}>
+    <span className={`inline-flex items-center rounded-lg px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide ${v.bg} ${v.text}`}>
       {v.label}
     </span>
   );

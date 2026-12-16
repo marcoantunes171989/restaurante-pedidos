@@ -48,7 +48,7 @@ function TimelineItem({ event, last }) {
 export default function MaintenanceTimeline({ timeline }) {
   return (
     <section className="rounded-2xl border border-[#D1D5DB] bg-white p-4 sm:p-5" aria-label="Linha do tempo" data-testid="maintenance-timeline">
-      <h2 className="text-[15px] font-bold text-[#012E46]">Linha do tempo</h2>
+      <h2 className="text-[15px] font-semibold text-[#012E46]">Linha do tempo</h2>
 
       {timeline.isEmpty ? (
         <div className="mt-3 flex flex-col items-center gap-1.5 rounded-xl border border-dashed border-[#D1D5DB] px-4 py-9 text-center" data-testid="timeline-empty">

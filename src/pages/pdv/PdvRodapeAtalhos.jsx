@@ -29,7 +29,7 @@ export default function PdvRodapeAtalhos({ onAtalho, desabilitadas = {} }) {
             onClick={() => onAtalho?.(tecla)}
             className="flex min-h-11 min-w-[64px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1.5 md:min-w-0 md:shrink md:flex-1 md:basis-0 md:px-0.5 text-center leading-none text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <kbd className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1 text-[10px] font-black tabular-nums">{tecla}</kbd>
+            <kbd className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1 text-[10px] font-semibold tabular-nums">{tecla}</kbd>
             <span className="max-w-full truncate text-[10px] font-semibold md:line-clamp-2 md:whitespace-normal md:leading-[1.2]">{rotulo}</span>
           </button>
         );

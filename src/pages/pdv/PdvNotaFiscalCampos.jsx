@@ -9,7 +9,7 @@ import { validarDocumentoFiscal, normalizarDocumentoFiscal } from "../../lib/emi
 import CampoDocumentoFiscal from "../../components/CampoDocumentoFiscal";
 
 const campo = "min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm text-[var(--pp-text)] focus:border-[#012E46] focus:outline-none";
-const rotulo = "text-[11px] font-bold uppercase tracking-wide text-[var(--pp-text-muted)]";
+const rotulo = "text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
 
 const TIPOS = [
   { id: "balcao", rotulo: "Venda Balcão", ajuda: "A venda fecha sem nota fiscal. Ela fica em Fiscal › Venda Balcão para emitir a NFC-e ou a NF-e depois. A lei exige documento fiscal na venda: confirme com o contador antes de deixar sem emitir." },
@@ -29,7 +29,7 @@ export function SeletorTipoNota({ selecionado, onSelecionar, tipos = ["balcao", 
           const ativo = t.id === selecionado;
           return (
             <button key={t.id} type="button" role="radio" aria-checked={ativo} disabled={!!bloqueados[t.id]} onClick={() => onSelecionar(t.id)} data-testid={`tipo-${t.id}`}
-              className={`min-h-12 rounded-xl border px-2 py-1.5 text-sm font-black leading-tight transition disabled:cursor-not-allowed disabled:opacity-45 ${ativo ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text)] hover:border-[#012E46]"}`}>
+              className={`min-h-12 rounded-xl border px-2 py-1.5 text-sm font-semibold leading-tight transition disabled:cursor-not-allowed disabled:opacity-45 ${ativo ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text)] hover:border-[#012E46]"}`}>
               {t.rotulo}
             </button>
           );
@@ -89,7 +89,7 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
 
   return (
     <fieldset className="mt-4 rounded-2xl border border-[var(--pp-border)] p-3">
-      <legend className="px-1 text-xs font-black text-[var(--pp-text)]">Nota fiscal</legend>
+      <legend className="px-1 text-xs font-semibold text-[var(--pp-text)]">Nota fiscal</legend>
       <SeletorTipoNota selecionado={tipo} onSelecionar={escolher} ajudas={ajudas} tipos={permiteBalcao ? ["balcao", "nfce", "nfe"] : ["nfce", "nfe"]}
         bloqueados={{ ...(nfceDisponivel ? {} : { nfce: "NFC-e desligada para esta empresa." }), ...(nfeDisponivel ? {} : { nfe: "NF-e desligada para esta empresa." }) }} />
       {tipo !== "balcao" && (
@@ -107,7 +107,7 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
                 />
               </div>
               {nfe && (
-                <button type="button" onClick={buscarCnpjDados} disabled={cnpjEstado.buscando || !(docValidacao?.valido && docValidacao.tipo === "cnpj")} className="min-h-11 shrink-0 whitespace-nowrap rounded-xl bg-[#012E46] px-3 text-sm font-black text-white disabled:opacity-60">
+                <button type="button" onClick={buscarCnpjDados} disabled={cnpjEstado.buscando || !(docValidacao?.valido && docValidacao.tipo === "cnpj")} className="min-h-11 shrink-0 whitespace-nowrap rounded-xl bg-[#012E46] px-3 text-sm font-semibold text-white disabled:opacity-60">
                   {cnpjEstado.buscando ? "Buscando…" : "Buscar CNPJ"}
                 </button>
               )}
@@ -157,7 +157,7 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
           {nfe &&<label className="col-span-2 block"><span className={rotulo}>Inscrição estadual (se tiver)</span><input className={campo} inputMode="numeric" value={valor.ie} onChange={muda("ie")} /></label>}
           <label className="block"><span className={rotulo}>CEP</span><input className={campo} inputMode="numeric" value={valor.CEP} onChange={muda("CEP")} /></label>
           <div className="flex items-end">
-            <button type="button" onClick={buscarCep} disabled={cepEstado.buscando} className="min-h-11 w-full rounded-xl bg-[#012E46] text-sm font-black text-white disabled:opacity-60">
+            <button type="button" onClick={buscarCep} disabled={cepEstado.buscando} className="min-h-11 w-full rounded-xl bg-[#012E46] text-sm font-semibold text-white disabled:opacity-60">
               {cepEstado.buscando ? "Buscando…" : "Buscar CEP"}
             </button>
           </div>

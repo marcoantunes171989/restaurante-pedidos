@@ -13,7 +13,7 @@ export default function ExecutorCard({ executor }) {
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#D1D5DB] bg-white text-[#012E46]" aria-hidden="true">
             <Cpu className="h-4 w-4" />
           </span>
-          <h2 className="text-[15px] font-bold text-[#012E46]">{executor.title}</h2>
+          <h2 className="text-[15px] font-semibold text-[#012E46]">{executor.title}</h2>
         </div>
         <StatusBadge status={executor.status} />
       </div>

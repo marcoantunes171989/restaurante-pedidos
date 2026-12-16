@@ -93,7 +93,7 @@ export default function CentralDePedidos({
         <section aria-label="Fluxo de pedidos" className="mt-6 rounded-[22px] border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-[0_1px_2px_rgba(43,35,32,0.04),0_4px_16px_rgba(43,35,32,0.04)] md:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-black text-[var(--pp-text)] md:text-xl">Fluxo de pedidos</h2>
+              <h2 className="text-lg font-semibold text-[var(--pp-text)] md:text-xl">Fluxo de pedidos</h2>
               <p className="text-xs text-[var(--pp-text-muted)]">{termo ? `${listaFiltrada.length} de ${listaTodos.length}` : listaTodos.length} {(termo ? listaFiltrada.length : listaTodos.length) === 1 ? "pedido ativo" : "pedidos ativos"}</p>
             </div>
             <OrdersViewToggle view={view} onChange={setView} />

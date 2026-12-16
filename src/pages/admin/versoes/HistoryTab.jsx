@@ -23,7 +23,7 @@ function HistoryEntry({ entry, podeAvaliar, onDetalhes, onAvaliar }) {
       <span className="absolute left-0 top-3.5 h-px w-4 bg-[#D1D5DB]" aria-hidden="true" />
       <div className="rounded-xl border border-[#E5E7EB] bg-white p-3.5">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#111111]">
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#111111]">
             <Icon className="h-4 w-4 shrink-0 text-[#012E46]" aria-hidden="true" />
             {entry.releaseNumberLabel || entry.type.label}
           </span>
@@ -89,7 +89,7 @@ export default function HistoryTab({ versions, onRetry = null }) {
 
       <section className="rounded-2xl border border-[#D1D5DB] bg-white p-4 sm:p-5" aria-label="Histórico de versões e releases" data-testid="history-section">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-[15px] font-bold text-[#012E46]">Histórico</h2>
+          <h2 className="text-[15px] font-semibold text-[#012E46]">Histórico</h2>
           {history.isExample && <ToneBadge tone="brand" data-testid="example-section-badge">{history.exampleLabel}</ToneBadge>}
         </div>
         <p className="mt-1 text-[13px] leading-5 text-[#6B7280]" data-testid="history-order-note">{history.orderNote}</p>
@@ -105,7 +105,7 @@ export default function HistoryTab({ versions, onRetry = null }) {
             {history.groups.map((g) => (
               <section key={g.key} aria-label={`Histórico da versão ${g.version.label}`} data-history-version={g.version.raw ?? ""}>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-mono text-base font-bold text-[#012E46]">{g.version.label}</h3>
+                  <h3 className="font-mono text-base font-semibold text-[#012E46]">{g.version.label}</h3>
                   <span className="text-[13px] text-[#6B7280]">{g.countLabel}</span>
                 </div>
                 <ol className="mt-2.5 space-y-2.5 border-l border-[#D1D5DB]" aria-label={`Eventos da versão ${g.version.label}`}>

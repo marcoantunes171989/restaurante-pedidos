@@ -36,7 +36,7 @@ export function CabecalhoEtapa({ eyebrow, titulo, apoio }) {
   return (
     <div className="mb-6 hidden md:block">
       <p className="text-[13px] font-medium text-[#6B7A8B]">{eyebrow}</p>
-      <h1 className="mt-1.5 text-[clamp(1.6rem,1.2rem+0.8vw,1.85rem)] font-bold leading-[1.12] tracking-[-0.03em] text-[#012E46]">{titulo}</h1>
+      <h1 className="mt-1.5 text-[clamp(1.6rem,1.2rem+0.8vw,1.85rem)] font-semibold leading-[1.12] tracking-[-0.03em] text-[#012E46]">{titulo}</h1>
       {apoio && <p className="mt-3 text-[14.5px] leading-6 text-[#5B6B7C]">{apoio}</p>}
     </div>
   );

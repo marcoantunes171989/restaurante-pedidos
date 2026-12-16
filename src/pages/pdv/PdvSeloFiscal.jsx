@@ -24,7 +24,7 @@ export default function PdvSeloFiscal({ selo = null }) {
         className="flex w-full items-center gap-1.5 px-2.5 py-1.5 text-left disabled:cursor-default"
       >
         <Icone size={13} className={`shrink-0 ${pronta ? "text-[#1F7A3D]" : "text-[#012E46]"}`} aria-hidden="true" />
-        <span className={`min-w-0 flex-1 truncate text-[10px] font-black ${pronta ? "text-[#1F7A3D]" : "text-[#012E46]"}`}>
+        <span className={`min-w-0 flex-1 truncate text-[10px] font-semibold ${pronta ? "text-[#1F7A3D]" : "text-[#012E46]"}`}>
           {selo.titulo}
         </span>
         {!pronta && <ChevronDown size={12} className={`shrink-0 text-[var(--pp-text-muted)] transition ${aberto ? "rotate-180" : ""}`} aria-hidden="true" />}

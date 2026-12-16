@@ -25,13 +25,13 @@ function PendingDrawer({ readiness, onFechar }) {
       )}
       {bloqueadores.length > 0 && (
         <section aria-label="Bloqueadores">
-          <h3 className="text-sm font-bold text-[#111111]">Bloqueadores</h3>
+          <h3 className="text-sm font-semibold text-[#111111]">Bloqueadores</h3>
           <ul className="mt-1">{bloqueadores.map((g) => <ReadinessItem key={g.id} gate={g} defaultOpen />)}</ul>
         </section>
       )}
       {outras.length > 0 && (
         <section aria-label="Outras pendências">
-          <h3 className="text-sm font-bold text-[#111111]">Outras pendências</h3>
+          <h3 className="text-sm font-semibold text-[#111111]">Outras pendências</h3>
           <ul className="mt-1">{outras.map((g) => <ReadinessItem key={g.id} gate={g} defaultOpen />)}</ul>
         </section>
       )}
@@ -54,7 +54,7 @@ function PlanDrawer({ plan, migrations, flow, safety, onFechar }) {
       <section aria-label="Dados do plano"><PlanFields plan={plan} /></section>
 
       <section aria-label="Migrations do plano">
-        <h3 className="text-sm font-bold text-[#111111]">Migrations do plano ({migrations.count})</h3>
+        <h3 className="text-sm font-semibold text-[#111111]">Migrations do plano ({migrations.count})</h3>
         {migrations.isEmpty ? (
           <p className="mt-2 text-[13px] text-[#6B7280]">Nenhuma migration em preparação.</p>
         ) : (
@@ -78,7 +78,7 @@ function PlanDrawer({ plan, migrations, flow, safety, onFechar }) {
       </section>
 
       <section aria-label="Fluxo esperado">
-        <h3 className="text-sm font-bold text-[#111111]">Fluxo esperado</h3>
+        <h3 className="text-sm font-semibold text-[#111111]">Fluxo esperado</h3>
         <ol className="mt-2 space-y-1.5">
           {flow.steps.map((s) => (
             <li key={s.id} className="flex items-center justify-between gap-2 text-sm">
@@ -126,7 +126,7 @@ export default function ReleaseActions({
     <section className="rounded-2xl border border-[#D1D5DB] bg-white p-4 sm:p-5" aria-label="Ações da atualização">
       <div className="flex flex-col gap-4">
         <div className="min-w-0">
-          <h2 className="text-[15px] font-bold text-[#012E46]">Ações</h2>
+          <h2 className="text-[15px] font-semibold text-[#012E46]">Ações</h2>
           <p className="mt-0.5 text-[13px] leading-5 text-[#6B7280]">
             {readiness.pending.length > 0
               ? `${readiness.pending.length} de ${readiness.total} validações ainda precisam de atenção.`

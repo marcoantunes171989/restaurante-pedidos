@@ -35,7 +35,7 @@ export default function PdvSenhaSupervisor({ titulo = "Autorização do supervis
           className="mt-3 min-h-12 w-full rounded-xl border-2 border-[#012E46] px-3 text-center text-xl font-semibold tracking-[0.4em] tabular-nums text-[var(--pp-text)] outline-none"
         />
         {erro && (
-          <p role="alert" data-testid="senha-supervisor-erro" className="mt-2 text-xs font-bold text-[var(--pp-danger)]">{erro}</p>
+          <p role="alert" data-testid="senha-supervisor-erro" className="mt-2 text-xs font-semibold text-[var(--pp-danger)]">{erro}</p>
         )}
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button type="button" onClick={onFechar} className="min-h-11 rounded-2xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]">Cancelar</button>

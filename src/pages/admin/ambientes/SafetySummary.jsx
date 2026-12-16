@@ -4,7 +4,7 @@ import { Ban, Check } from "lucide-react";
 export default function SafetySummary({ safety }) {
   return (
     <section className="rounded-2xl border border-[#D1D5DB] bg-white p-4 sm:p-5" aria-label="Escopo da atualização">
-      <h2 className="text-[15px] font-bold text-[#012E46]">O que será atualizado?</h2>
+      <h2 className="text-[15px] font-semibold text-[#012E46]">O que será atualizado?</h2>
       <ul className="mt-3 space-y-1.5">
         {safety.updated.map((item) => (
           <li key={item} className="flex items-center gap-2 text-sm text-[#111111]">

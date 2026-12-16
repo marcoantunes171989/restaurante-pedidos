@@ -42,7 +42,7 @@ export default function OperationalBottomNav({ items, active, onNavigate }) {
               aria-label={item.label}
               aria-current={isActive ? "page" : undefined}
               className={`relative flex min-h-[60px] flex-1 flex-col items-center justify-center gap-1 rounded-[14px] py-2 text-[11px] transition-colors duration-[180ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--op-nav-accent)] focus-visible:ring-offset-2 sm:text-xs ${
-                isActive ? "font-bold text-[var(--op-nav-accent)]" : "font-medium text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"
+                isActive ? "font-semibold text-[var(--op-nav-accent)]" : "font-medium text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"
               }`}
               style={isActive ? { background: "var(--op-nav-accent-soft)" } : undefined}
             >

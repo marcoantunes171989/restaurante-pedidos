@@ -33,7 +33,7 @@ export default function ReleaseDetailsDrawer({ release, exampleLabel, onFechar }
       <section aria-label="Dados da release"><FieldGrid fields={fields} /></section>
 
       <section aria-label="Migrations da release">
-        <h3 className="text-sm font-bold text-[#111111]">Migrations ({release.migrations.count})</h3>
+        <h3 className="text-sm font-semibold text-[#111111]">Migrations ({release.migrations.count})</h3>
         {release.migrations.count === 0 ? (
           <p className="mt-2 text-[13px] text-[#6B7280]">Nenhuma migration nesta release.</p>
         ) : (
@@ -46,7 +46,7 @@ export default function ReleaseDetailsDrawer({ release, exampleLabel, onFechar }
       </section>
 
       <section aria-label="Release notes">
-        <h3 className="text-sm font-bold text-[#111111]">Release notes</h3>
+        <h3 className="text-sm font-semibold text-[#111111]">Release notes</h3>
         <p className="mt-2 whitespace-pre-line text-[13px] leading-5 text-[#111111]" data-testid="release-notes">{release.releaseNotes}</p>
       </section>
     </ReleaseDrawer>

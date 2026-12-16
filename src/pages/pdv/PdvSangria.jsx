@@ -75,8 +75,8 @@ export default function PdvSangria({
       >
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="flex items-center gap-2">
-            <h2 id="sangria-titulo" className="text-2xl font-black uppercase tracking-tight text-[var(--pp-text)]">Sangria de caixa</h2>
-            <kbd className="rounded-md bg-[var(--pp-primary-text)] px-2 py-0.5 text-[11px] font-black text-white">F11</kbd>
+            <h2 id="sangria-titulo" className="text-2xl font-semibold uppercase tracking-tight text-[var(--pp-text)]">Sangria de caixa</h2>
+            <kbd className="rounded-md bg-[var(--pp-primary-text)] px-2 py-0.5 text-[11px] font-semibold text-white">F11</kbd>
           </div>
           <p className="pt-1 text-sm font-semibold text-[var(--pp-text-muted)]">
             {[caixaNumero ? `Caixa ${caixaNumero}` : null, operadorNome ? `Operador ${operadorNome}` : null].filter(Boolean).join(" · ")}
@@ -85,24 +85,24 @@ export default function PdvSangria({
 
         <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-3">
           <div className="rounded-xl bg-[var(--pp-bg)] px-3 py-2.5">
-            <p className="text-xs font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">Forma</p>
-            <p className="mt-1 flex items-center gap-1.5 text-sm font-black text-[var(--pp-text)]"><Lock size={14} aria-hidden="true" /> Dinheiro</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Forma</p>
+            <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-[var(--pp-text)]"><Lock size={14} aria-hidden="true" /> Dinheiro</p>
             <p className="text-xs text-[var(--pp-text-muted)]">fixo, não pode alterar</p>
           </div>
           <div className="rounded-xl bg-[var(--pp-bg)] px-3 py-2.5">
-            <p className="text-xs font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">Dinheiro na gaveta agora</p>
-            <p className="mt-1 text-base font-black tabular-nums text-[var(--pp-text)]">{formatCurrency(dinheiroNaGaveta)}</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Dinheiro na gaveta agora</p>
+            <p className="mt-1 text-base font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(dinheiroNaGaveta)}</p>
             <p className="text-xs text-[var(--pp-text-muted)]">fundo + vendas – sangrias</p>
           </div>
           <div className="rounded-xl bg-[var(--pp-bg)] px-3 py-2.5">
-            <p className="text-xs font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">Sangrias de hoje</p>
-            <p className="mt-1 text-base font-black tabular-nums text-[var(--pp-text)]">{sangriasHojeQtd} · {formatCurrency(sangriasHojeTotal)}</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Sangrias de hoje</p>
+            <p className="mt-1 text-base font-semibold tabular-nums text-[var(--pp-text)]">{sangriasHojeQtd} · {formatCurrency(sangriasHojeTotal)}</p>
             <p className="text-xs text-[var(--pp-text-muted)]">{sangriasHojeUltimaHora ? `última às ${sangriasHojeUltimaHora}` : "nenhuma ainda"}</p>
           </div>
         </div>
 
         <label className="mt-4 block">
-          <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">
+          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
             Valor a retirar em dinheiro
           </span>
           <div className="flex items-start gap-2">
@@ -115,16 +115,16 @@ export default function PdvSangria({
                 placeholder="0,00"
                 aria-label="Valor a retirar em dinheiro"
                 data-testid="sangria-valor"
-                className="w-full bg-transparent text-2xl font-black tabular-nums text-[var(--pp-text)] outline-none"
+                className="w-full bg-transparent text-2xl font-semibold tabular-nums text-[var(--pp-text)] outline-none"
               />
             </div>
             <div className="grid w-40 shrink-0 grid-cols-2 gap-2">
               {VALORES_RAPIDOS.map((v) => (
-                <button key={v} type="button" onClick={() => aplicarValorRapido(v)} className="min-h-11 rounded-xl border border-[var(--pp-border)] bg-white text-sm font-bold text-[var(--pp-text-body)]">
+                <button key={v} type="button" onClick={() => aplicarValorRapido(v)} className="min-h-11 rounded-xl border border-[var(--pp-border)] bg-white text-sm font-semibold text-[var(--pp-text-body)]">
                   R$ {v}
                 </button>
               ))}
-              <button type="button" onClick={deixarSoFundo} data-testid="sangria-so-fundo" className="min-h-11 rounded-xl border border-[var(--pp-border)] bg-white px-1 text-xs font-bold leading-tight text-[var(--pp-text-body)]">
+              <button type="button" onClick={deixarSoFundo} data-testid="sangria-so-fundo" className="min-h-11 rounded-xl border border-[var(--pp-border)] bg-white px-1 text-xs font-semibold leading-tight text-[var(--pp-text-body)]">
                 Deixar só o fundo
               </button>
             </div>
@@ -132,7 +132,7 @@ export default function PdvSangria({
         </label>
 
         <label className="mt-4 block">
-          <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">
+          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
             Motivo (obrigatório, sai no relatório do caixa)
           </span>
           <div className="flex flex-wrap gap-2">
@@ -141,7 +141,7 @@ export default function PdvSangria({
                 key={m}
                 type="button"
                 onClick={() => setMotivo(m)}
-                className={`min-h-10 rounded-full border px-3 text-sm font-black transition ${motivo === m ? "border-[var(--pp-primary-text)] text-[var(--pp-primary-text)]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}
+                className={`min-h-10 rounded-full border px-3 text-sm font-semibold transition ${motivo === m ? "border-[var(--pp-primary-text)] text-[var(--pp-primary-text)]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}
               >
                 {m}
               </button>
@@ -160,7 +160,7 @@ export default function PdvSangria({
         </label>
 
         <label className="mt-4 block">
-          <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">
+          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
             Observação (opcional)
           </span>
           <input
@@ -181,7 +181,7 @@ export default function PdvSangria({
         </div>
 
         {passouGaveta && (
-          <p role="alert" className="mt-2 text-xs font-bold text-[var(--pp-danger)]">
+          <p role="alert" className="mt-2 text-xs font-semibold text-[var(--pp-danger)]">
             Valor maior do que o dinheiro na gaveta ({formatCurrency(dinheiroNaGaveta)}).
           </p>
         )}
@@ -189,30 +189,30 @@ export default function PdvSangria({
         <div className="mt-4 space-y-1.5 border-t border-dashed border-[var(--pp-border)] pt-3 text-sm">
           <div className="flex items-center justify-between">
             <span className="text-[var(--pp-text-body)]">Dinheiro na gaveta</span>
-            <span className="font-bold text-[var(--pp-text-body)]">{formatCurrency(dinheiroNaGaveta)}</span>
+            <span className="font-semibold text-[var(--pp-text-body)]">{formatCurrency(dinheiroNaGaveta)}</span>
           </div>
           <div className="flex items-center justify-between">
             <span className="text-[var(--pp-text-body)]">Esta sangria</span>
-            <span className="font-black text-[var(--pp-laranja)]">{valor > 0 ? `– ${formatCurrency(valor)}` : "—"}</span>
+            <span className="font-semibold text-[var(--pp-laranja)]">{valor > 0 ? `– ${formatCurrency(valor)}` : "—"}</span>
           </div>
           <div className="flex items-end justify-between border-t border-dashed border-[var(--pp-border)] pt-2">
-            <span className="text-xs font-black uppercase tracking-wide text-[var(--pp-text)]">Fica na gaveta</span>
-            <span className="text-2xl font-black tabular-nums text-[var(--pp-primary-text)]">{formatCurrency(ficaNaGaveta)}</span>
+            <span className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text)]">Fica na gaveta</span>
+            <span className="text-2xl font-semibold tabular-nums text-[var(--pp-primary-text)]">{formatCurrency(ficaNaGaveta)}</span>
           </div>
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-2">
-          <button type="button" onClick={onFechar} className="flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-[var(--pp-border)] text-sm font-black text-[var(--pp-text-body)]">
-            Cancelar <kbd className="rounded bg-[var(--pp-bg)] px-1.5 py-0.5 text-[10px] font-black">Esc</kbd>
+          <button type="button" onClick={onFechar} className="flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]">
+            Cancelar <kbd className="rounded bg-[var(--pp-bg)] px-1.5 py-0.5 text-[10px] font-semibold">Esc</kbd>
           </button>
           <button
             type="submit"
             disabled={!pode || processando}
             data-testid="sangria-confirmar"
             style={{ backgroundColor: "#F38525" }}
-            className="flex min-h-11 items-center justify-center gap-2 rounded-2xl text-sm font-black text-[#012E46] disabled:opacity-50"
+            className="flex min-h-11 items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-[#012E46] disabled:opacity-50"
           >
-            {processando ? "Confirmando…" : "Confirmar sangria"} <kbd className="rounded bg-black/10 px-1.5 py-0.5 text-[10px] font-black">Enter</kbd>
+            {processando ? "Confirmando…" : "Confirmar sangria"} <kbd className="rounded bg-black/10 px-1.5 py-0.5 text-[10px] font-semibold">Enter</kbd>
           </button>
         </div>
       </form>

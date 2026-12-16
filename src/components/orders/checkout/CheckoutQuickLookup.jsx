@@ -18,7 +18,7 @@ function Indicador({ icon: Icon, label, valor, destaque }) {
         <Icon aria-hidden="true" size={17} />
       </span>
       <span className="min-w-0 flex-1 truncate text-sm text-[var(--pp-text-body)]">{label}</span>
-      <span className={`shrink-0 text-right text-sm font-black tabular-nums ${destaque ? "text-[var(--pp-success-text)]" : "text-[var(--pp-text)]"}`}>{valor}</span>
+      <span className={`shrink-0 text-right text-sm font-semibold tabular-nums ${destaque ? "text-[var(--pp-success-text)]" : "text-[var(--pp-text)]"}`}>{valor}</span>
     </div>
   );
 }
@@ -28,13 +28,13 @@ export default function CheckoutQuickLookup({ tipoAtivo = "mesa", indicadores })
   return (
     <div className="flex flex-col gap-4">
       <section className="rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-[0_1px_2px_rgba(43,35,32,0.04)]">
-        <h2 className="mb-3 text-[11px] font-black uppercase tracking-[0.14em] text-[var(--pp-text-muted)]">Consulta rápida</h2>
+        <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pp-text-muted)]">Consulta rápida</h2>
         <div className="flex flex-col gap-2">
           {CONSULTA.map(({ id, label, icon: Icon }) => {
             const ativo = id === tipoAtivo;
             return (
               <button key={id} type="button" aria-pressed={ativo}
-                className={`flex min-h-[48px] items-center gap-3 rounded-xl px-3 text-sm font-bold transition-colors ${
+                className={`flex min-h-[48px] items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors ${
                   ativo ? "btn-laranja text-[#012E46]" : "border border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]"
                 }`}>
                 <Icon aria-hidden="true" size={18} className="shrink-0" />
@@ -46,7 +46,7 @@ export default function CheckoutQuickLookup({ tipoAtivo = "mesa", indicadores })
       </section>
 
       <section className="rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-[0_1px_2px_rgba(43,35,32,0.04)]">
-        <h2 className="mb-1 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.14em] text-[var(--pp-text-muted)]">
+        <h2 className="mb-1 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pp-text-muted)]">
           <BarChart3 aria-hidden="true" size={14} /> Indicadores do turno
         </h2>
         <div className="divide-y divide-[var(--pp-border)]">

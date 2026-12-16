@@ -55,7 +55,7 @@ export default function OperationalCentral({ user = "Administrador", role = "Ace
 
         {/* RESUMO OPERACIONAL */}
         <section aria-label="Resumo operacional" className="mt-6">
-          <h2 className="mb-3 text-xs font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">Operação agora</h2>
+          <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Operação agora</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {kpis.map((k) => (
               <OperationalMetricCard key={k.label} title={k.label} value={k.value} icon={k.icon} variant={k.variant} loading={k.loading} description={k.description} />
@@ -65,7 +65,7 @@ export default function OperationalCentral({ user = "Administrador", role = "Ace
 
         {/* RESUMO FINANCEIRO */}
         <section aria-label="Resumo financeiro" className="mt-6">
-          <h2 className="mb-3 text-xs font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">Financeiro</h2>
+          <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Financeiro</h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {kpisFinanceiro.map((k) => (
               <OperationalMetricCard key={k.label} title={k.label} value={k.value} icon={k.icon} variant="financial" loading={k.loading} description={k.description} />
@@ -79,7 +79,7 @@ export default function OperationalCentral({ user = "Administrador", role = "Ace
             (mesma regra de navItems em OperacaoMobileView/App.jsx). */}
         {modules.length > 0 && (
           <section aria-label="Acesso rápido aos módulos" className="mt-6">
-            <h2 className="mb-3 text-xs font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">Acesso rápido</h2>
+            <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Acesso rápido</h2>
             <div className="grid grid-cols-1 gap-3 min-[560px]:grid-cols-2 lg:grid-cols-4">
               {modules.map((m) => (
                 <button
@@ -93,9 +93,9 @@ export default function OperationalCentral({ user = "Administrador", role = "Ace
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5">
-                      <span className="font-bold text-[var(--pp-text)]">{m.label}</span>
+                      <span className="font-semibold text-[var(--pp-text)]">{m.label}</span>
                       {typeof m.count === "number" && m.count > 0 && (
-                        <span className="rounded-full bg-[var(--op-nav-accent)] px-1.5 py-0.5 text-[10px] font-black text-white">{m.count}</span>
+                        <span className="rounded-full bg-[var(--op-nav-accent)] px-1.5 py-0.5 text-[10px] font-semibold text-white">{m.count}</span>
                       )}
                     </span>
                     {m.desc && <span className="mt-0.5 block truncate text-xs text-[var(--pp-text-muted)]">{m.desc}</span>}

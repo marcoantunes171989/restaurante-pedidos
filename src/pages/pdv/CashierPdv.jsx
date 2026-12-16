@@ -1,3 +1,4 @@
+import { confirmar } from "../../lib/confirmar.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { semFormaIfood } from "../../lib/ifood";
 import { X } from "lucide-react";
@@ -1424,8 +1425,8 @@ export default function CashierPdv({
       setVendasSemNotaVersao((x) => x + 1);
     }
   }
-  function dispensarVendaSemNota(v) {
-    if (typeof window !== "undefined" && !window.confirm("Dispensar este aviso? A venda continua paga, mas ficará SEM nota fiscal.")) return;
+  async function dispensarVendaSemNota(v) {
+    if ((await confirmar({ titulo: "Dispensar aviso", mensagem: "Dispensar este aviso? A venda continua paga, mas ficará SEM nota fiscal.", confirmar: "Dispensar" })) === null) return;
     removerVendaPendente(lojaInfo?.id, v.codigo);
     setVendasSemNotaVersao((x) => x + 1);
   }
@@ -2986,13 +2987,13 @@ export default function CashierPdv({
 
       {vendasSemNota.length > 0 && (
         <section role="alert" className="shrink-0 border-b border-[#B26A00]/30 bg-[#FFF5E5] px-3 py-2" data-testid="vendas-sem-nota">
-          <p className="text-[12px] font-black text-[#8A5200]">Venda sem nota fiscal</p>
+          <p className="text-[12px] font-semibold text-[#8A5200]">Venda sem nota fiscal</p>
           <ul className="mt-1 space-y-1">
             {vendasSemNota.slice(0, 3).map((v) => (
               <li key={v.codigo} className="flex flex-wrap items-center gap-2 text-[12px] text-[#8A5200]">
                 <span className="min-w-0 flex-1"><b>{formatCurrency(v.total)}</b>{v.mesa ? ` · ${v.mesa}` : ""} — {v.estado === "emitindo" ? "a emissão foi interrompida" : v.detalhe || "a nota não foi gerada"}</span>
-                <button type="button" onClick={() => emitirVendaSemNota(v)} disabled={!!reemitindoSemNota} data-testid="emitir-venda-sem-nota" className="btn-laranja min-h-9 rounded-xl px-3 text-[12px] font-black text-[#012E46] disabled:opacity-60">{reemitindoSemNota === v.codigo ? "Emitindo…" : "Emitir agora"}</button>
-                <button type="button" onClick={() => dispensarVendaSemNota(v)} disabled={!!reemitindoSemNota} className="min-h-9 rounded-xl border border-[#B26A00]/40 bg-white px-3 text-[12px] font-bold text-[#8A5200]">Dispensar</button>
+                <button type="button" onClick={() => emitirVendaSemNota(v)} disabled={!!reemitindoSemNota} data-testid="emitir-venda-sem-nota" className="btn-laranja min-h-9 rounded-xl px-3 text-[12px] font-semibold text-[#012E46] disabled:opacity-60">{reemitindoSemNota === v.codigo ? "Emitindo…" : "Emitir agora"}</button>
+                <button type="button" onClick={() => dispensarVendaSemNota(v)} disabled={!!reemitindoSemNota} className="min-h-9 rounded-xl border border-[#B26A00]/40 bg-white px-3 text-[12px] font-semibold text-[#8A5200]">Dispensar</button>
               </li>
             ))}
           </ul>
@@ -3441,20 +3442,20 @@ export default function CashierPdv({
       {excluirPendente && (
         <div className="fixed inset-0 z-[125] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
           <div role="dialog" aria-modal="true" aria-label="Confirmar exclusão" className="w-full max-w-sm rounded-3xl border border-[var(--pp-border)] bg-white p-5 shadow-2xl">
-            <h2 className="text-base font-black text-[var(--pp-text)]">Excluir produto?</h2>
+            <h2 className="text-base font-semibold text-[var(--pp-text)]">Excluir produto?</h2>
             <p className="mt-2 text-sm font-semibold text-[var(--pp-text-body)]">
               Remover <strong className="text-[var(--pp-text)]">{excluirPendente.quantity}x {excluirPendente.name}</strong> desta conta?
               Exige o PIN de um supervisor (seção 7 da V3) e fica registrado na auditoria.
             </p>
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setExcluirPendente(null)} className="min-h-11 rounded-2xl border border-[var(--pp-border)] text-sm font-black text-[var(--pp-text-body)]">
+              <button type="button" onClick={() => setExcluirPendente(null)} className="min-h-11 rounded-2xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]">
                 Cancelar
               </button>
               <button
                 type="button"
                 disabled={acaoProcessando}
                 onClick={() => { setAutorizacaoErro(""); setAutorizacaoPendente({ tipo: "excluirItem" }); }}
-                className="min-h-11 rounded-2xl border border-[var(--pp-danger)]/40 bg-[var(--pp-danger-soft)] text-sm font-black text-[var(--pp-danger)] disabled:opacity-60"
+                className="min-h-11 rounded-2xl border border-[var(--pp-danger)]/40 bg-[var(--pp-danger-soft)] text-sm font-semibold text-[var(--pp-danger)] disabled:opacity-60"
               >
                 {acaoProcessando ? "Removendo…" : "Excluir"}
               </button>
@@ -3684,14 +3685,14 @@ export default function CashierPdv({
             <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--pp-success)] text-white">
               <IconCheck width={26} height={26} />
             </span>
-            <h2 className="mt-3 text-xl font-black text-[var(--pp-text)]">Pagamento concluído</h2>
+            <h2 className="mt-3 text-xl font-semibold text-[var(--pp-text)]">Pagamento concluído</h2>
             <p className="text-sm text-[var(--pp-text-body)]">{sucesso.mesa}</p>
-            <p className="mt-2 text-2xl font-black text-[var(--pp-text)]">{formatCurrency(sucesso.total)}</p>
+            <p className="mt-2 text-2xl font-semibold text-[var(--pp-text)]">{formatCurrency(sucesso.total)}</p>
             {sucesso.desconto > 0 && (
-              <p className="text-xs font-bold text-[#1F7A3D]">Cupom {sucesso.cupom} · −{formatCurrency(sucesso.desconto)}</p>
+              <p className="text-xs font-semibold text-[#1F7A3D]">Cupom {sucesso.cupom} · −{formatCurrency(sucesso.desconto)}</p>
             )}
             {sucesso.pontosGanhos > 0 && (
-              <p className="text-xs font-bold text-[#1F7A3D]">Cliente ganhou {sucesso.pontosGanhos} pontos</p>
+              <p className="text-xs font-semibold text-[#1F7A3D]">Cliente ganhou {sucesso.pontosGanhos} pontos</p>
             )}
             {/* Quem pagou: só quando algum pagamento tem nome ou parte; venda simples fica como antes. */}
             {sucesso.pagamentosCupom?.some((p) => p.pagador) && (
@@ -3721,13 +3722,13 @@ export default function CashierPdv({
                 <button
                   type="button"
                   onClick={() => imprimirComprovanteAuto(sucesso, "simplificado")}
-                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--pp-border)] text-sm font-black text-[var(--pp-text-body)]"
+                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]"
                 >
                   <IconImpressora width={16} height={16} /> Cupom simplificado do cliente
                   <kbd className="ml-1 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 text-[10px]">C</kbd>
                 </button>
               )}
-              <button type="button" onClick={() => setSucesso(null)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--pp-border)] text-sm font-black text-[var(--pp-text-body)]">
+              <button type="button" onClick={() => setSucesso(null)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]">
                 Voltar ao PDV <kbd className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 text-[10px]">Esc</kbd>
               </button>
             </div>

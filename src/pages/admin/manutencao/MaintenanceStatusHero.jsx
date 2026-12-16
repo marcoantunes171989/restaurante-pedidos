@@ -33,7 +33,7 @@ export default function MaintenanceStatusHero({ hero, connection, lastUpdatedLab
           </span>
           <div className="min-w-0">
             <p className="text-[12px] font-semibold text-[#6B7280]">Estado da manutenção</p>
-            <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xl font-bold leading-7 text-[#111111]" data-testid="hero-state">
+            <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xl font-semibold leading-7 text-[#111111]" data-testid="hero-state">
               {hero.state.label}
               <span
                 className="rounded-md border border-[#D1D5DB] bg-[#F9FAFB] px-1.5 py-0.5 font-mono text-[12px] font-semibold text-[#4B5563]"

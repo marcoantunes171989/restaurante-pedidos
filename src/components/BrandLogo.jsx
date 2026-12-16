@@ -33,7 +33,7 @@ export function MarcaPedidoPrime({ size = 40, className = "" }) {
   return (
     <div className={`flex shrink-0 items-center gap-2.5 ${className}`}>
       <LogoPP size={size} />
-      <span className="whitespace-nowrap text-lg font-black leading-none tracking-tight">
+      <span className="whitespace-nowrap text-lg font-semibold leading-none tracking-tight">
         <span className="text-[var(--op-nav-accent)]">PEDIDO</span> <span className="text-[var(--pp-primary)]">PRIME</span>
       </span>
     </div>

@@ -6,7 +6,7 @@ export default function ReleaseFlow({ flow }) {
   return (
     <section className="rounded-2xl border border-[#D1D5DB] bg-white p-4 sm:p-5" aria-label="Fluxo de atualização">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[15px] font-bold text-[#012E46]">Fluxo de atualização</h2>
+        <h2 className="text-[15px] font-semibold text-[#012E46]">Fluxo de atualização</h2>
         <p className="text-[13px] text-[#6B7280]" data-testid="flow-progress">
           {flow.completedCount} de {flow.total} etapas concluídas
         </p>

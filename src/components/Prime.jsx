@@ -52,7 +52,7 @@ export const FilterChip = memo(function FilterChip({
       )}
       <span className={selected && !disabled ? "text-white" : undefined}>{label}</span>
       {badge != null && (
-        <span className={`ml-0.5 inline-flex min-w-[18px] shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${selected ? "bg-white/20 text-white" : "bg-[#F1F5F9] text-[#475569]"}`}>
+        <span className={`ml-0.5 inline-flex min-w-[18px] shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none ${selected ? "bg-white/20 text-white" : "bg-[#F1F5F9] text-[#475569]"}`}>
           {badge}
         </span>
       )}
@@ -128,7 +128,7 @@ export function ActiveFiltersSummary({ grupos, onClearAll, className = "" }) {
         {ativos.length} {ativos.length === 1 ? "filtro ativo" : "filtros ativos"}
       </span>
       <button type="button" onClick={onClearAll}
-        className="text-xs font-bold text-[#012E46] transition hover:text-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]">
+        className="text-xs font-semibold text-[#012E46] transition hover:text-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]">
         Limpar filtros
       </button>
     </div>
@@ -155,7 +155,7 @@ export function PageHeader({ icone = null, titulo, descricao, indicadores = [], 
             <span key={i} className="flex items-center gap-2">
               {i > 0 && <span className="text-[var(--pp-border)]">|</span>}
               <span className={`text-xs font-semibold ${ind.tom === "ok" ? "text-[#2F9E52]" : ind.tom === "alerta" ? "text-[#F38525]" : ind.tom === "erro" ? "text-[#C81E4A]" : ind.tom === "gold" ? "text-[#F38525]" : "text-[var(--pp-text-muted)]"}`}>
-                <b className="font-bold text-[var(--pp-text)]">{ind.valor}</b> {ind.rotulo}
+                <b className="font-semibold text-[var(--pp-text)]">{ind.valor}</b> {ind.rotulo}
               </span>
             </span>
           ))}
@@ -191,10 +191,10 @@ export function StatCard({ rotulo, valor, sub = null, variacao = null, tom = "ne
   return (
     <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] px-4 py-3.5">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">{rotulo}</p>
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-500">{rotulo}</p>
         {icone && <span className="text-slate-500 [&>svg]:h-4 [&>svg]:w-4">{icone}</span>}
       </div>
-      <p className={`page-title mt-1 text-xl font-bold ${corValor}`}>{valor}</p>
+      <p className={`page-title mt-1 text-xl font-semibold ${corValor}`}>{valor}</p>
       {variacao != null && (
         <p className={`mt-0.5 text-[11px] font-semibold ${variacao >= 0 ? "text-emerald-400" : "text-red-400"}`}>
           {variacao >= 0 ? "▲" : "▼"} {Math.abs(variacao).toFixed(0)}% em relação ao período anterior
@@ -226,7 +226,7 @@ export function StatusBadge({ tipo = "neutro", children }) {
     gold: "border-gold-400/40 bg-gold-400/10 text-gold-300",
     neutro: "border-white/10 bg-white/[0.06] text-slate-300",
   };
-  return <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${estilos[tipo]}`}>{children}</span>;
+  return <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${estilos[tipo]}`}>{children}</span>;
 }
 
 // ════════════════════════════════════════════════════════════

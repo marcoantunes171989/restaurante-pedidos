@@ -18,7 +18,7 @@ function estiloForma(nome) {
 export default function CheckoutPaymentMethods({ opcoes = [], formaAtiva, onToggle }) {
   return (
     <section className="rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-[0_1px_2px_rgba(43,35,32,0.04)]">
-      <h2 className="mb-3 text-[11px] font-black uppercase tracking-[0.14em] text-[var(--pp-text-muted)]">Forma de pagamento</h2>
+      <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pp-text-muted)]">Forma de pagamento</h2>
       <div className="grid grid-cols-3 gap-2.5">
         {opcoes.map((f) => {
           const { Icon, cor } = estiloForma(f);
@@ -30,7 +30,7 @@ export default function CheckoutPaymentMethods({ opcoes = [], formaAtiva, onTogg
               }`}>
               {on && <span aria-hidden="true" className="absolute right-1.5 top-1.5 grid h-4 w-4 place-items-center rounded-full bg-[var(--pp-primary-hover)] text-[#012E46]"><Check size={11} /></span>}
               <Icon aria-hidden="true" size={22} className={on ? "text-[var(--pp-primary-text)]" : cor} />
-              <span className={`min-w-0 truncate text-xs font-bold ${on ? "text-[var(--pp-primary-text)]" : "text-[var(--pp-text-body)]"}`}>{f}</span>
+              <span className={`min-w-0 truncate text-xs font-semibold ${on ? "text-[var(--pp-primary-text)]" : "text-[var(--pp-text-body)]"}`}>{f}</span>
             </button>
           );
         })}

@@ -172,7 +172,7 @@ export function ModalIncluirProduto({
               placeholder={prefixoLoja ? `Número ou ${prefixoLoja}-000001` : "Número ou CMD-000001"}
               inputMode="text"
               autoFocus
-              className="min-h-12 w-full rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 text-base font-bold uppercase tabular-nums text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)] sm:min-h-11 sm:text-sm"
+              className="min-h-12 w-full rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 text-base font-semibold uppercase tabular-nums text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)] sm:min-h-11 sm:text-sm"
             />
           </label>
           {comanda && !situacaoCmd.ok && comandaConferida && situacaoCmd.texto && (
@@ -206,7 +206,7 @@ export function ModalIncluirProduto({
         </label>
       </form>
       <p className="mb-3 px-1 text-[10px] text-[var(--pp-text-muted)]">
-        Dica: digite <span className="font-mono font-bold">QTD*código</span> (ex.: 2*{products[0]?.id ?? "0401"}) e Enter para lançar direto.
+        Dica: digite <span className="font-mono font-semibold">QTD*código</span> (ex.: 2*{products[0]?.id ?? "0401"}) e Enter para lançar direto.
       </p>
       <ul className={`divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)] bg-white ${exigeComanda && !comandaOk ? "pointer-events-none opacity-45" : ""}`}>
         {lista.map((p) => {
@@ -577,7 +577,7 @@ export function ModalSepararItens({
         </p>
         <ul className="mt-3 max-h-40 space-y-1 overflow-y-auto rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
           {escolhidos.map((it) => (
-            <li key={it.key} className="flex justify-between gap-2 text-xs font-bold text-[var(--pp-text)]">
+            <li key={it.key} className="flex justify-between gap-2 text-xs font-semibold text-[var(--pp-text)]">
               <span className="truncate">{it.quantity}x {it.name}</span>
               <span className="shrink-0 tabular-nums">{formatCurrency((Number(it.price) || 0) * (Number(it.quantity) || 0))}</span>
             </li>
@@ -645,7 +645,7 @@ export function ModalSepararItens({
               }`}
             >
               {String(n).padStart(2, "0")}
-              <span className="mt-0.5 block text-[9px] font-bold opacity-90">{ocupada ? "Ocupada" : "Disponível"}</span>
+              <span className="mt-0.5 block text-[9px] font-semibold opacity-90">{ocupada ? "Ocupada" : "Disponível"}</span>
             </button>
           );
         })}
@@ -690,7 +690,7 @@ export function ModalHistoricoMesa({ mesa, pedidos = [], onFechar }) {
                   {pago ? "Pago" : o.status || "Aberto"}
                 </span>
               </div>
-              <p className="mt-1 text-sm font-bold text-[var(--pp-text)]">{o.customer || "Cliente"} · {formatCurrency(tot)}</p>
+              <p className="mt-1 text-sm font-semibold text-[var(--pp-text)]">{o.customer || "Cliente"} · {formatCurrency(tot)}</p>
               <p className="text-xs text-[var(--pp-text-muted)]">
                 {(o.items || []).map((it) => `${it.quantity}x ${it.name}`).join(" · ") || "Sem itens"}
               </p>

@@ -77,7 +77,7 @@ export default function AccountCard({
       <div className="pl-2">
         <div className="flex items-center gap-2 text-sm">
           <User aria-hidden="true" size={14} className="shrink-0 text-[var(--pp-text-muted)]" />
-          <h4 className="min-w-0 flex-1 truncate text-base font-bold leading-tight text-[var(--pp-text)]">
+          <h4 className="min-w-0 flex-1 truncate text-base font-semibold leading-tight text-[var(--pp-text)]">
             Pedido Nº {numeroPedido[o.id] ?? "—"} <span className="font-semibold text-[var(--pp-text-body)]">· {o.customer || "Cliente"}</span>
           </h4>
         </div>
@@ -92,7 +92,7 @@ export default function AccountCard({
       <div className="mt-3 space-y-1.5 border-y border-dashed border-[var(--pp-border)] py-2.5 pl-2">
         {itensVisiveis.map((it, i) => (
           <div key={i} className="flex items-start gap-2 text-sm">
-            <span className="shrink-0 font-bold tabular-nums text-[var(--op-nav-accent)]">{it.quantity}×</span>
+            <span className="shrink-0 font-semibold tabular-nums text-[var(--op-nav-accent)]">{it.quantity}×</span>
             <span className="min-w-0 flex-1 break-words text-[var(--pp-text-body)]">{it.name}</span>
           </div>
         ))}
@@ -101,7 +101,7 @@ export default function AccountCard({
 
       <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 pl-2">
         <span className="shrink-0 text-xs text-[var(--pp-text-muted)]">Total</span>
-        <span className="min-w-0 break-words text-right text-[22px] font-black tabular-nums text-[var(--pp-text)]">{formatCurrency(total)}</span>
+        <span className="min-w-0 break-words text-right text-[22px] font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(total)}</span>
       </div>
 
       <div className="mt-3 grid min-w-0 grid-cols-1 gap-2 pl-2 min-[380px]:grid-cols-2">
@@ -109,7 +109,7 @@ export default function AccountCard({
           type="button"
           onClick={() => setAberto((v) => !v)}
           aria-expanded={aberto}
-          className="flex min-h-[44px] min-w-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-sm font-bold text-[var(--pp-text-body)] transition-colors duration-150 hover:bg-[var(--pp-bg)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary)]"
+          className="flex min-h-[44px] min-w-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-sm font-semibold text-[var(--pp-text-body)] transition-colors duration-150 hover:bg-[var(--pp-bg)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary)]"
         >
           Detalhes
         </button>
@@ -118,7 +118,7 @@ export default function AccountCard({
             type="button"
             onClick={() => onRetirar(o)}
             disabled={retirando}
-            className="flex min-h-[44px] min-w-0 items-center justify-center gap-2 rounded-xl btn-verde bg-[var(--pp-success)] text-sm font-bold text-white transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)] disabled:cursor-not-allowed disabled:opacity-70"
+            className="flex min-h-[44px] min-w-0 items-center justify-center gap-2 rounded-xl btn-verde bg-[var(--pp-success)] text-sm font-semibold text-white transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)] disabled:cursor-not-allowed disabled:opacity-70"
           >
             {retirando ? <><Loader2 aria-hidden="true" size={15} className="animate-spin" /> Confirmando…</> : <><Check aria-hidden="true" size={15} /> Retirada</>}
           </button>
@@ -126,7 +126,7 @@ export default function AccountCard({
           <button
             type="button"
             onClick={() => (onAbrirCheckout ? onAbrirCheckout(o) : setAberto(true))}
-            className="btn-laranja flex min-h-[44px] min-w-0 items-center justify-center gap-2 rounded-xl text-sm font-bold text-[#012E46] transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)]"
+            className="btn-laranja flex min-h-[44px] min-w-0 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-[#012E46] transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)]"
           >
             <CreditCard aria-hidden="true" size={15} /> Receber
           </button>
@@ -139,7 +139,7 @@ export default function AccountCard({
             {(o.items || []).map((it, i) => (
               <div key={i} className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs">
                 <span className="min-w-0 flex-1 break-words text-[var(--pp-text-body)]">{it.quantity}× {it.name}</span>
-                <span className="shrink-0 font-bold tabular-nums text-[var(--pp-text)]">{formatCurrency(it.price * it.quantity)}</span>
+                <span className="shrink-0 font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(it.price * it.quantity)}</span>
               </div>
             ))}
           </div>
@@ -147,23 +147,23 @@ export default function AccountCard({
             <div className="flex flex-wrap justify-between gap-x-2 text-[var(--pp-text-muted)]"><span>Subtotal</span><span className="tabular-nums text-[var(--pp-text)]">{formatCurrency(sub)}</span></div>
             {entrega > 0 && <div className="flex flex-wrap justify-between gap-x-2 text-[var(--pp-text-muted)]"><span>Taxa de entrega</span><span className="tabular-nums text-[var(--pp-text)]">{formatCurrency(entrega)}</span></div>}
             {pctTaxa > 0 && <div className="flex flex-wrap justify-between gap-x-2 text-[var(--pp-text-muted)]"><span>Taxa de serviço ({textoDoPercentual(pctTaxa)}%)</span><span className="tabular-nums text-[var(--pp-text)]">{formatCurrency(taxa)}</span></div>}
-            <div className="flex flex-wrap justify-between gap-x-2 text-sm font-black"><span className="text-[var(--pp-text)]">Total</span><span className="tabular-nums text-[var(--pp-success-text)]">{formatCurrency(total)}</span></div>
+            <div className="flex flex-wrap justify-between gap-x-2 text-sm font-semibold"><span className="text-[var(--pp-text)]">Total</span><span className="tabular-nums text-[var(--pp-success-text)]">{formatCurrency(total)}</span></div>
           </div>
 
           {!pago && saldoPontos > 0 && (
             <div className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${pediuPontos ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)]" : "border-[var(--pp-info-border,var(--pp-border))] bg-[var(--pp-bg)]"}`}>
-              <span className="font-bold text-[var(--pp-text-body)]">⭐ Saldo: {saldoPontos.toLocaleString("pt-BR")} pts <span className="text-[var(--pp-text-muted)]">(≈ {formatCurrency(reaisEmPontos)})</span></span>
-              {pediuPontos && <span className="shrink-0 font-black text-[var(--pp-primary-text)]">Pediu pagar com pontos</span>}
+              <span className="font-semibold text-[var(--pp-text-body)]">⭐ Saldo: {saldoPontos.toLocaleString("pt-BR")} pts <span className="text-[var(--pp-text-muted)]">(≈ {formatCurrency(reaisEmPontos)})</span></span>
+              {pediuPontos && <span className="shrink-0 font-semibold text-[var(--pp-primary-text)]">Pediu pagar com pontos</span>}
             </div>
           )}
           {!pago && pontosGanhar > 0 && (
-            <div className="flex items-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-success-soft)] px-3 py-2 text-xs font-bold text-[var(--pp-success-text)]">
+            <div className="flex items-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-success-soft)] px-3 py-2 text-xs font-semibold text-[var(--pp-success-text)]">
               ⭐ Cliente ganhará até {pontosGanhar.toLocaleString("pt-BR")} pontos com esta compra.
             </div>
           )}
           {!pago && (
             <>
-              <p className="pt-1 text-[10px] font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">Forma(s) de pagamento</p>
+              <p className="pt-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Forma(s) de pagamento</p>
               <div className="grid grid-cols-2 gap-1.5">
                 {opcoesPag.map((f) => {
                   const on = linhas.some((l) => l.forma === f);
@@ -173,7 +173,7 @@ export default function AccountCard({
                       type="button"
                       onClick={() => toggleForma(f)}
                       aria-pressed={on}
-                      className={`flex min-h-[40px] items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-center text-xs font-bold transition-colors duration-150 ${
+                      className={`flex min-h-[40px] items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-center text-xs font-semibold transition-colors duration-150 ${
                         on ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)] text-[var(--pp-primary-text)]" : "border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]"
                       }`}
                     >
@@ -186,19 +186,19 @@ export default function AccountCard({
                 <div className="space-y-1.5">
                   {linhas.map((l) => (
                     <div key={l.forma} className="flex flex-wrap items-center gap-2">
-                      <span className="min-w-0 flex-1 break-words text-xs font-bold text-[var(--op-nav-accent)]">{l.forma}</span>
+                      <span className="min-w-0 flex-1 break-words text-xs font-semibold text-[var(--op-nav-accent)]">{l.forma}</span>
                       <span className="shrink-0 text-xs text-[var(--pp-text-muted)]">R$</span>
                       <input
                         inputMode="numeric"
                         value={fmtMoeda(l.valor)}
                         onChange={(e) => editarValor(l.forma, e.target.value)}
                         aria-label={`Valor pago em ${l.forma}`}
-                        className="w-28 shrink-0 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 text-right text-sm font-bold tabular-nums text-[var(--pp-text)] outline-none transition-colors duration-150 focus:border-[var(--pp-primary)] focus:ring-[3px] focus:ring-[var(--pp-primary-soft)]"
+                        className="w-28 shrink-0 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 text-right text-sm font-semibold tabular-nums text-[var(--pp-text)] outline-none transition-colors duration-150 focus:border-[var(--pp-primary)] focus:ring-[3px] focus:ring-[var(--pp-primary-soft)]"
                       />
                     </div>
                   ))}
                   <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 text-[11px]">
-                    <span className={`min-w-0 break-words font-bold ${Math.abs(restante) < 0.01 ? "text-[var(--pp-success-text)]" : restante > 0 ? "text-[var(--pp-warning-text)]" : "text-[var(--pp-danger)]"}`}>
+                    <span className={`min-w-0 break-words font-semibold ${Math.abs(restante) < 0.01 ? "text-[var(--pp-success-text)]" : restante > 0 ? "text-[var(--pp-warning-text)]" : "text-[var(--pp-danger)]"}`}>
                       {Math.abs(restante) < 0.01 ? "Valor confere ✓" : restante > 0 ? `Falta ${formatCurrency(restante)}` : `Excede ${formatCurrency(-restante)}`}
                     </span>
                     <span className="min-w-0 break-words tabular-nums text-[var(--pp-text-muted)]">Pago {formatCurrency(soma)} / {formatCurrency(total)}</span>
@@ -206,7 +206,7 @@ export default function AccountCard({
                 </div>
               )}
               {avisoConvenioAc && (
-                <p className="rounded-xl border border-[var(--pp-warning)] bg-[var(--pp-warning-soft)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--pp-warning-text)]">
+                <p className="rounded-xl border border-[var(--pp-warning)] bg-[var(--pp-warning-soft)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--pp-warning-text)]">
                   ⚠️ {avisoConvenioAc}
                 </p>
               )}
@@ -214,7 +214,7 @@ export default function AccountCard({
                 type="button"
                 onClick={() => onFinalizar(o, linhas, total)}
                 disabled={!valido || pagando || !!avisoConvenioAc}
-                className="mt-1 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl btn-verde bg-[var(--pp-success)] text-sm font-bold text-white transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)] disabled:cursor-not-allowed disabled:bg-[var(--pp-bg)] disabled:text-[var(--pp-text-muted)]"
+                className="mt-1 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl btn-verde bg-[var(--pp-success)] text-sm font-semibold text-white transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)] disabled:cursor-not-allowed disabled:bg-[var(--pp-bg)] disabled:text-[var(--pp-text-muted)]"
               >
                 {pagando && <Loader2 aria-hidden="true" size={15} className="animate-spin" />}
                 {pagando ? "Registrando…" : linhas.length === 0 ? "Selecione a forma de pagamento" : !valido ? "Confirme o valor" : "Finalizar pagamento"}

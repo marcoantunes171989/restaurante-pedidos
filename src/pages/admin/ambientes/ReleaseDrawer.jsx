@@ -64,7 +64,7 @@ export default function ReleaseDrawer({ titulo, descricao = null, onFechar, chil
       >
         <div className="flex items-start justify-between gap-3 border-b border-[#E5E7EB] px-4 py-4 sm:px-5">
           <div className="min-w-0">
-            <h2 id={tituloId} className="text-base font-bold text-[#012E46]">{titulo}</h2>
+            <h2 id={tituloId} className="text-base font-semibold text-[#012E46]">{titulo}</h2>
             {descricao && <p className="mt-0.5 text-[13px] leading-5 text-[#6B7280]">{descricao}</p>}
           </div>
           <button

@@ -123,7 +123,7 @@ export default function PdvDesconto({
         </div>
 
         <label className="mt-2 block">
-          <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">
+          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
             Valor do desconto
           </span>
           <div className="flex items-stretch gap-2">
@@ -146,7 +146,7 @@ export default function PdvDesconto({
                 key={v}
                 type="button"
                 onClick={() => aplicarValorRapido(v)}
-                className="min-h-9 rounded-full border border-[var(--pp-border)] bg-white text-sm font-bold text-[var(--pp-text-body)]"
+                className="min-h-9 rounded-full border border-[var(--pp-border)] bg-white text-sm font-semibold text-[var(--pp-text-body)]"
               >
                 {tipo === "percentual" ? `${v}%` : `R$ ${v}`}
               </button>
@@ -155,7 +155,7 @@ export default function PdvDesconto({
         </label>
 
         <label className="mt-4 block">
-          <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">
+          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
             Motivo (obrigatório)
           </span>
           <select
@@ -198,7 +198,7 @@ export default function PdvDesconto({
           {cupom && (
             <div className="flex items-center justify-between">
               <span className="text-[var(--pp-text-body)]">Cupom {cupom.codigo}</span>
-              <span className="font-bold text-[var(--pp-text-body)]">– {formatCurrency(Number(cupom.desconto) || 0)}</span>
+              <span className="font-semibold text-[var(--pp-text-body)]">– {formatCurrency(Number(cupom.desconto) || 0)}</span>
             </div>
           )}
           <div className="flex items-end justify-between pt-1">
@@ -224,7 +224,7 @@ export default function PdvDesconto({
           </button>
         </div>
         {descontoAtual > 0 && onRemover && (
-          <button type="button" onClick={onRemover} className="mt-3 w-full text-center text-xs font-bold text-[var(--pp-danger)] underline">
+          <button type="button" onClick={onRemover} className="mt-3 w-full text-center text-xs font-semibold text-[var(--pp-danger)] underline">
             Remover desconto atual
           </button>
         )}

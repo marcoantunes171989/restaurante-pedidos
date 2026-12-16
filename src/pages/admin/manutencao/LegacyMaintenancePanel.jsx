@@ -118,7 +118,7 @@ function StatusPill({ tom = "neutro", children }) {
     neutro: "border-[#D1D5DB] bg-[#F9FAFB] text-[#6B7280]",
   };
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold ${estilos[tom] || estilos.neutro}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${estilos[tom] || estilos.neutro}`}>
       {children}
     </span>
   );
@@ -142,7 +142,7 @@ function Secao({ icone, titulo, descricao, acao = null, children }) {
             </span>
           )}
           <div className="min-w-0">
-            <h2 className="text-[15px] font-bold text-[#111111]">{titulo}</h2>
+            <h2 className="text-[15px] font-semibold text-[#111111]">{titulo}</h2>
             {descricao && <p className="mt-0.5 text-[12px] leading-5 text-[#6B7280]">{descricao}</p>}
           </div>
         </div>
@@ -213,8 +213,8 @@ function CountdownAviso({ scheduledFor }) {
     <div className="flex items-center gap-2 rounded-xl border border-[#AFC2CC] bg-[#F0F6F8] px-3 py-2.5">
       <Timer className="h-4 w-4 shrink-0 text-[#012E46]" aria-hidden="true" />
       <div>
-        <p className="text-[11px] font-bold uppercase tracking-wide text-[#6B7280]">Agendado para {formatarData(scheduledFor)}</p>
-        <p className="text-sm font-bold text-[#012E46]">{formatarContagem(diffMs)}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">Agendado para {formatarData(scheduledFor)}</p>
+        <p className="text-sm font-semibold text-[#012E46]">{formatarContagem(diffMs)}</p>
       </div>
     </div>
   );
@@ -224,7 +224,7 @@ function PhaseChip({ phase, atual }) {
   const tom = atual ? PHASE_TOM[phase] : "neutro";
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold ${atual ? "" : "opacity-60"} ${
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${atual ? "" : "opacity-60"} ${
         {
           ok: "border-[#B8DFC4] bg-[#F0FDF4] text-[#166534]",
           alerta: "border-[#F9D8AE] bg-[#FFF7ED] text-[var(--pp-laranja)]",
@@ -460,7 +460,7 @@ export default function LegacyMaintenancePanel({ capabilities = LEGACY_MAINTENAN
       <div className="mx-auto max-w-5xl space-y-5 pb-8">
         <div className="rounded-2xl border border-[#F3C1CE] bg-[#FDF0F3] p-6 text-center">
           <AlertTriangle className="mx-auto h-8 w-8 text-[#9F1239]" aria-hidden="true" />
-          <p className="mt-2 text-sm font-bold text-[#9F1239]">Sessão indisponível.</p>
+          <p className="mt-2 text-sm font-semibold text-[#9F1239]">Sessão indisponível.</p>
           <p className="mt-1 text-[12px] text-[#6B7280]">Faça login novamente para acessar a Manutenção.</p>
         </div>
       </div>
@@ -490,7 +490,7 @@ export default function LegacyMaintenancePanel({ capabilities = LEGACY_MAINTENAN
             Orquestração do Maintenance Write Fence — início de ciclo e aviso público.{" "}
             {podeMutar ? "Esta aba consulta e pode alterar o estado real da manutenção." : "Nesta prévia a aba apenas consulta o estado real da manutenção."}
           </p>
-          <p className="mt-1 text-xs font-semibold text-[#6B7280]"><b className="font-bold text-[#111111]">●</b> {textoAtualizacao}</p>
+          <p className="mt-1 text-xs font-semibold text-[#6B7280]"><b className="font-semibold text-[#111111]">●</b> {textoAtualizacao}</p>
         </div>
         <PrimeButton className="min-h-11" variante="ghost" onClick={carregar} disabled={refreshing} aria-busy={refreshing}>
           <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} aria-hidden="true" />

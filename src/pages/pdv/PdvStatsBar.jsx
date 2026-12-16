@@ -45,14 +45,14 @@ export default function PdvStatsBar({
             (só "Venda PDV"): repete aqui. De sm pra cima ela já mostra turno,
             faturamento, ticket médio, mesas livres e pendentes — não repetir. */}
         <span className="min-w-0 flex-1 sm:hidden">
-          <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm font-black text-[var(--pp-text)]">
+          <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm font-semibold text-[var(--pp-text)]">
             <span className="tabular-nums">{formatCurrency(faturamentoDia)}</span>
             <span className="text-[#1F7A3D]">{mesasDisponiveis} livres</span>
             {pagamentoPendente > 0 && <span className="text-[#012E46]">{pagamentoPendente} aguardando pagto.</span>}
           </span>
         </span>
-        <span className="hidden shrink-0 text-[11px] font-bold text-[var(--pp-text-muted)] sm:inline">Análise completa do turno</span>
-        <span className="shrink-0 text-[11px] font-bold text-[var(--pp-text-muted)] sm:hidden">ver resumo</span>
+        <span className="hidden shrink-0 text-[11px] font-semibold text-[var(--pp-text-muted)] sm:inline">Análise completa do turno</span>
+        <span className="shrink-0 text-[11px] font-semibold text-[var(--pp-text-muted)] sm:hidden">ver resumo</span>
         <ChevronDown size={14} className="shrink-0 text-[var(--pp-text-muted)]" aria-hidden="true" />
       </button>
 
@@ -115,8 +115,8 @@ function ModalResumoTurno({
       >
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--pp-border)] bg-white px-4 py-3 sm:px-5">
           <div className="min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[var(--pp-primary-text)]">Pedido Prime</p>
-            <h2 className="text-base font-black text-[var(--pp-text)] sm:text-lg">Resumo do turno</h2>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--pp-primary-text)]">Pedido Prime</p>
+            <h2 className="text-base font-semibold text-[var(--pp-text)] sm:text-lg">Resumo do turno</h2>
             <p className="mt-0.5 text-sm capitalize text-[var(--pp-text-muted)]">{dataCompleta} · {horaTurno}</p>
           </div>
           <button type="button" onClick={onFechar} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--pp-border)] bg-white" aria-label="Fechar">
@@ -146,7 +146,7 @@ function ModalResumoTurno({
             </div>
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               <div className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5">
-                <p className="text-[10px] font-black uppercase tracking-wide text-[var(--pp-text-muted)]">Por forma de pagamento</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Por forma de pagamento</p>
                 {analise.porForma.length === 0 ? (
                   <p className="mt-2 text-xs font-semibold text-[var(--pp-text-muted)]">Nenhum pagamento registrado hoje.</p>
                 ) : (
@@ -154,8 +154,8 @@ function ModalResumoTurno({
                     {analise.porForma.map((f) => (
                       <li key={f.nome}>
                         <div className="mb-0.5 flex items-center justify-between gap-2 text-[11px]">
-                          <span className="truncate font-bold text-[var(--pp-text)]">{f.nome}</span>
-                          <span className="shrink-0 font-black tabular-nums text-[var(--pp-text)]">{formatCurrency(f.valor)}</span>
+                          <span className="truncate font-semibold text-[var(--pp-text)]">{f.nome}</span>
+                          <span className="shrink-0 font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(f.valor)}</span>
                         </div>
                         <div className="h-1.5 overflow-hidden rounded-full bg-[#FFFFFF]">
                           <div
@@ -170,7 +170,7 @@ function ModalResumoTurno({
                 )}
               </div>
               <div className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5">
-                <p className="text-[10px] font-black uppercase tracking-wide text-[var(--pp-text-muted)]">Indicadores do dia</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Indicadores do dia</p>
                 <ul className="mt-2 space-y-2 text-[11px]">
                   <IndicadorLinha label="Pedidos pagos" valor={String(analise.qtdPagos)} />
                   <IndicadorLinha label="Contas em aberto" valor={String(analise.qtdAberto)} />
@@ -232,19 +232,19 @@ function ModalResumoTurno({
                     <li key={o.id} className="flex items-center justify-between gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className={`rounded px-1.5 py-0.5 text-[9px] font-black uppercase ${
+                          <span className={`rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase ${
                             externo ? "bg-[#E0F0F4] text-[#012E46]" : "bg-[#FCE8D4] text-[#012E46]"
                           }`}>
                             {externo ? "Delivery" : "Mesa"}
                           </span>
-                          <p className="truncate text-sm font-black text-[var(--pp-text)]">{rotuloMesa(o.table) || rotuloComanda(o.command)}</p>
+                          <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{rotuloMesa(o.table) || rotuloComanda(o.command)}</p>
                         </div>
                         <p className="truncate text-xs font-semibold text-[var(--pp-text-muted)]">
                           {o.customer || "Cliente"} · {rotuloNumeroPedido(o)}
                           {o.pagamentoForma ? ` · ${o.pagamentoForma}` : ""}
                         </p>
                       </div>
-                      <span className="shrink-0 text-sm font-black tabular-nums text-[#1F7A3D]">{formatCurrency(tot)}</span>
+                      <span className="shrink-0 text-sm font-semibold tabular-nums text-[#1F7A3D]">{formatCurrency(tot)}</span>
                     </li>
                   );
                 })}
@@ -254,7 +254,7 @@ function ModalResumoTurno({
         </div>
 
         <div className="shrink-0 border-t border-[var(--pp-border)] bg-white px-4 py-3 sm:px-5">
-          <button type="button" onClick={onFechar} className="btn-laranja min-h-12 w-full rounded-2xl text-sm font-black text-[#012E46]">
+          <button type="button" onClick={onFechar} className="btn-laranja min-h-12 w-full rounded-2xl text-sm font-semibold text-[#012E46]">
             Fechar resumo
           </button>
         </div>
@@ -341,7 +341,7 @@ function montarAnaliseFinanceira({
 
 function SecaoTitulo({ Icon, titulo }) {
   return (
-    <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wide text-[var(--pp-text-muted)]">
+    <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
       {Icon && <Icon size={13} aria-hidden="true" />}
       {titulo}
     </h3>
@@ -352,7 +352,7 @@ function IndicadorLinha({ label, valor, destaque }) {
   return (
     <li className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)]/70 pb-1.5 last:border-0 last:pb-0">
       <span className="font-semibold text-[var(--pp-text-muted)]">{label}</span>
-      <span className={`font-black tabular-nums ${destaque ? "text-[var(--pp-primary-text)]" : "text-[var(--pp-text)]"}`}>{valor}</span>
+      <span className={`font-semibold tabular-nums ${destaque ? "text-[var(--pp-primary-text)]" : "text-[var(--pp-text)]"}`}>{valor}</span>
     </li>
   );
 }
@@ -362,9 +362,9 @@ function CardMetrica({ Icon, label, valor, tom, className = "" }) {
     <div className={`rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 ${className}`}>
       <div className="mb-1 flex items-center gap-1.5 text-[var(--pp-text-muted)]">
         <Icon size={14} aria-hidden="true" />
-        <p className="text-[10px] font-bold uppercase tracking-wide">{label}</p>
+        <p className="text-[10px] font-semibold uppercase tracking-wide">{label}</p>
       </div>
-      <p className={`truncate text-lg font-black tabular-nums ${tom}`}>{valor}</p>
+      <p className={`truncate text-lg font-semibold tabular-nums ${tom}`}>{valor}</p>
     </div>
   );
 }
@@ -373,11 +373,11 @@ function GrupoContasAbertas({ titulo, Icon, contas = [], vazio }) {
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between gap-2">
-        <p className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wide text-[var(--pp-text)]">
+        <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text)]">
           {Icon && <Icon size={13} className="text-[var(--pp-primary-text)]" aria-hidden="true" />}
           {titulo}
         </p>
-        <span className="rounded-full border border-[var(--pp-border)] px-2 py-0.5 text-[10px] font-black text-[var(--pp-text-body)]">
+        <span className="rounded-full border border-[var(--pp-border)] px-2 py-0.5 text-[10px] font-semibold text-[var(--pp-text-body)]">
           {contas.length}
         </span>
       </div>
@@ -408,17 +408,17 @@ function GrupoContasAbertas({ titulo, Icon, contas = [], vazio }) {
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className={`rounded px-1.5 py-0.5 text-[9px] font-black uppercase ${
+                    <span className={`rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase ${
                       c.externo ? "bg-[#E0F0F4] text-[#012E46]" : "bg-[#FCE8D4] text-[#012E46]"
                     }`}>
                       {tipoEntrega}
                     </span>
                     {c.solicitada && (
-                      <span className="rounded px-1.5 py-0.5 text-[9px] font-black uppercase bg-[#FBEFC4] text-[#012E46]">
+                      <span className="rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase bg-[#FBEFC4] text-[#012E46]">
                         Conta pedida
                       </span>
                     )}
-                    <p className="truncate text-sm font-black text-[var(--pp-text)]">
+                    <p className="truncate text-sm font-semibold text-[var(--pp-text)]">
                       {c.externo ? (comandas ? `#${comandas}` : c.mesa) : c.mesa}
                     </p>
                   </div>
@@ -429,7 +429,7 @@ function GrupoContasAbertas({ titulo, Icon, contas = [], vazio }) {
                     {` · ${statusLabel}`}
                   </p>
                 </div>
-                <span className="shrink-0 text-sm font-black tabular-nums text-[var(--pp-text)]">
+                <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--pp-text)]">
                   {formatCurrency(c.total)}
                 </span>
               </li>

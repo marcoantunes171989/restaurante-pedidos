@@ -8,10 +8,10 @@ export function ProductVersionCard({ productVersion }) {
     <section className="rounded-2xl border border-[#D1D5DB] bg-white p-4 sm:p-5" aria-label="Versão do produto" data-testid="product-version">
       <div className="flex items-center gap-2">
         <Tag className="h-4 w-4 text-[#012E46]" aria-hidden="true" />
-        <h2 className="text-[15px] font-bold text-[#012E46]">Versão do produto</h2>
+        <h2 className="text-[15px] font-semibold text-[#012E46]">Versão do produto</h2>
       </div>
       <p
-        className={`mt-3 text-lg font-bold ${productVersion.configured ? "font-mono text-[#111111]" : "text-[#4B5563]"}`}
+        className={`mt-3 text-lg font-semibold ${productVersion.configured ? "font-mono text-[#111111]" : "text-[#4B5563]"}`}
         data-testid="product-version-label"
         data-configured={productVersion.configured ? "true" : "false"}
       >
@@ -30,7 +30,7 @@ export function VersionPolicyCard({ policy }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Layers className="h-4 w-4 text-[#012E46]" aria-hidden="true" />
-          <h2 className="text-[15px] font-bold text-[#012E46]">{policy.title}</h2>
+          <h2 className="text-[15px] font-semibold text-[#012E46]">{policy.title}</h2>
         </div>
         <ToneBadge tone="brand">Modelo</ToneBadge>
       </div>

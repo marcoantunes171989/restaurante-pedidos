@@ -26,7 +26,7 @@ export default function PdvBarraAcao({ estado, fechando = false, onFuncoes, onAc
         type="button"
         onClick={onFuncoes}
         data-testid="btn-mais-funcoes"
-        className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-2.5 text-[12px] font-black text-[var(--pp-text-body)] hover:border-[#012E46] sm:min-h-11 sm:gap-2 sm:px-4 sm:text-[13px]"
+        className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-2.5 text-[12px] font-semibold text-[var(--pp-text-body)] hover:border-[#012E46] sm:min-h-11 sm:gap-2 sm:px-4 sm:text-[13px]"
       >
         <MoreHorizontal size={16} aria-hidden="true" /> Mais funções <kbd className="hidden rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 text-[10px] sm:inline">*</kbd>
       </button>
@@ -35,7 +35,7 @@ export default function PdvBarraAcao({ estado, fechando = false, onFuncoes, onAc
         onClick={() => principal.acao && onAcao?.(principal.acao)}
         disabled={principal.desabilitado || fechando}
         data-testid="acao-principal"
-        className={`inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-center text-[15px] font-black leading-tight transition disabled:cursor-not-allowed sm:min-w-[240px] sm:flex-none sm:px-6 sm:text-base ${TOM[principal.tom]}`}
+        className={`inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-center text-[15px] font-semibold leading-tight transition disabled:cursor-not-allowed sm:min-w-[240px] sm:flex-none sm:px-6 sm:text-base ${TOM[principal.tom]}`}
       >
         {fechando ? <><Loader2 size={16} className="animate-spin" aria-hidden="true" /> Fechando…</> : principal.texto}
       </button>

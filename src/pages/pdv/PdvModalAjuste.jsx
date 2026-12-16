@@ -55,13 +55,13 @@ export default function PdvModalAjuste({ tipo = "desconto", valorAtual = 0, comp
         )}
         {ehCupom ? (
           <input ref={ref} value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase())} aria-label="Código do cupom" autoComplete="off" placeholder="Ex.: BEMVINDO10"
-            className="mt-3 min-h-12 w-full rounded-xl border-2 border-[#012E46] px-3 text-lg font-bold uppercase text-[var(--pp-text)] outline-none" />
+            className="mt-3 min-h-12 w-full rounded-xl border-2 border-[#012E46] px-3 text-lg font-semibold uppercase text-[var(--pp-text)] outline-none" />
         ) : (
           <input ref={ref} value={digitos === "" ? "" : numeroParaMoeda(digitado)} onChange={(e) => setDigitos(e.target.value.replace(/\D/g, "").slice(0, emPercentual ? 4 : 9))} inputMode="numeric" aria-label={`Valor do ${t.titulo.toLowerCase()}${emPercentual ? " em percentual" : ""}`} placeholder="0,00"
             className="mt-3 min-h-12 w-full rounded-xl border-2 border-[#012E46] px-3 text-right text-xl font-semibold tabular-nums text-[var(--pp-text)] outline-none" />
         )}
         {comLimite && (
-          <p className={`mt-2 text-xs font-bold ${passou ? "text-[var(--pp-danger)]" : "text-[var(--pp-text-body)]"}`} role={passou ? "alert" : undefined} data-testid="ajuste-limite">
+          <p className={`mt-2 text-xs font-semibold ${passou ? "text-[var(--pp-danger)]" : "text-[var(--pp-text-body)]"}`} role={passou ? "alert" : undefined} data-testid="ajuste-limite">
             {passou ? "Acima do limite. " : ""}{emPercentual && valor > 0 ? `Corresponde a R$ ${numeroParaMoeda(valor)}. ` : ""}Máximo nesta conta: R$ {numeroParaMoeda(maximo)}.
           </p>
         )}
@@ -86,7 +86,7 @@ export default function PdvModalAjuste({ tipo = "desconto", valorAtual = 0, comp
           <button type="submit" disabled={!pode || processando} data-testid="ajuste-confirmar" className="btn-laranja min-h-11 rounded-2xl text-sm font-semibold text-[#012E46] disabled:opacity-50">{processando ? "Aplicando…" : t.botao}</button>
         </div>
         {!ehCupom && valorAtual > 0 && onRemover && (
-          <button type="button" onClick={onRemover} className="mt-3 w-full text-center text-xs font-bold text-[var(--pp-danger)] underline">Remover {t.titulo.toLowerCase()} atual</button>
+          <button type="button" onClick={onRemover} className="mt-3 w-full text-center text-xs font-semibold text-[var(--pp-danger)] underline">Remover {t.titulo.toLowerCase()} atual</button>
         )}
       </form>
     </div>

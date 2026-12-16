@@ -26,7 +26,7 @@ function Linha({ rotulo, children, testId }) {
 function Conceito({ Icon, titulo, texto }) {
   return (
     <section className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3" aria-label={titulo}>
-      <h3 className="flex items-center gap-2 text-sm font-bold text-[#012E46]">
+      <h3 className="flex items-center gap-2 text-sm font-semibold text-[#012E46]">
         <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
         {titulo}
       </h3>
@@ -147,7 +147,7 @@ export default function ReversalModal({ versions, sourceReleaseId, onFechar, onE
       )}
 
       <section aria-label="Resumo da avaliação">
-        <h3 className="text-sm font-bold text-[#111111]">Resumo da avaliação</h3>
+        <h3 className="text-sm font-semibold text-[#111111]">Resumo da avaliação</h3>
         <dl className="mt-2 divide-y divide-[#E5E7EB] rounded-xl border border-[#E5E7EB]" data-testid="reversal-summary">
           <Linha rotulo="Origem" testId="origem">
             <span className="inline-flex flex-wrap items-center gap-2">{origem.title}<StatusBadge status={origem.status} /></span>

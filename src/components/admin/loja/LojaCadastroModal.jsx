@@ -11,6 +11,7 @@
 //  (lib/masks). NÃO implementa XML/certificado/CSC/SEFAZ. Paleta light oficial.
 // ════════════════════════════════════════════════════════════
 
+import { confirmar } from "../../../lib/confirmar.js";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   CRT_OPCOES, rotuloCrt, AMBIENTES_NFCE, rotuloAmbienteNfce, UFS, codigoUf,
@@ -194,9 +195,9 @@ function LojaCadastroModal({
     return (
       <span className="ml-1.5 inline-flex flex-wrap items-center gap-1 align-middle">
         {usos.map((u) => (
-          <span key={u} title={m.motivo} className={`rounded px-1.5 py-px text-[9px] font-bold uppercase tracking-wide ${u === "Gerencial" ? "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]" : "bg-[#012E46] text-white"}`}>{u}</span>
+          <span key={u} title={m.motivo} className={`rounded px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide ${u === "Gerencial" ? "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]" : "bg-[#012E46] text-white"}`}>{u}</span>
         ))}
-        {faltaObrig(chave) && <span className="text-[10px] font-bold normal-case text-[var(--pp-laranja)]">• falta preencher</span>}
+        {faltaObrig(chave) && <span className="text-[10px] font-semibold normal-case text-[var(--pp-laranja)]">• falta preencher</span>}
       </span>
     );
   };
@@ -286,8 +287,8 @@ function LojaCadastroModal({
     } finally { setSalvando(false); }
   }
 
-  function fecharComGuarda() {
-    if (sujo && !window.confirm("Existem alterações não salvas. Deseja sair?")) return;
+  async function fecharComGuarda() {
+    if (sujo && (await confirmar({ titulo: "Sair sem salvar", mensagem: "Existem alterações não salvas. Deseja sair?", confirmar: "Sair sem salvar" })) === null) return;
     onFechar();
   }
 
@@ -306,7 +307,7 @@ function LojaCadastroModal({
             <div className="flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[rgba(1,46,70,0.08)] text-lg text-[#012E46]">🏪</span>
               <div>
-                <h2 className="text-[15px] font-bold text-[var(--pp-text)]">{ehEdicao ? "Editar empresa" : "Nova empresa"}</h2>
+                <h2 className="text-[15px] font-semibold text-[var(--pp-text)]">{ehEdicao ? "Editar empresa" : "Nova empresa"}</h2>
                 <p className="text-[12px] text-[var(--pp-text-muted)]">Centralize dados operacionais, fiscais e gerenciais do estabelecimento.</p>
               </div>
             </div>
@@ -320,8 +321,8 @@ function LojaCadastroModal({
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-[rgba(1,46,70,0.06)]"><div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: barra }} /></div>
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--pp-text-muted)]" data-testid="legenda-obrigatorios">
-                <span className="inline-flex items-center gap-1"><span className="rounded bg-[#012E46] px-1.5 py-px text-[9px] font-bold uppercase text-white">NFC-e</span><span className="rounded bg-[#012E46] px-1.5 py-px text-[9px] font-bold uppercase text-white">NF-e</span> obrigatório para emitir</span>
-                <span className="inline-flex items-center gap-1"><span className="rounded bg-[rgba(1,46,70,0.06)] px-1.5 py-px text-[9px] font-bold uppercase text-[var(--pp-text-muted)]">Gerencial</span> usado em relatórios e análises</span>
+                <span className="inline-flex items-center gap-1"><span className="rounded bg-[#012E46] px-1.5 py-px text-[9px] font-semibold uppercase text-white">NFC-e</span><span className="rounded bg-[#012E46] px-1.5 py-px text-[9px] font-semibold uppercase text-white">NF-e</span> obrigatório para emitir</span>
+                <span className="inline-flex items-center gap-1"><span className="rounded bg-[rgba(1,46,70,0.06)] px-1.5 py-px text-[9px] font-semibold uppercase text-[var(--pp-text-muted)]">Gerencial</span> usado em relatórios e análises</span>
                 <span className="font-semibold text-[var(--pp-laranja)]">
                   {faltando.obrigatorios.length === 0 ? "✓ Nada obrigatório falta" : `Faltam ${faltando.nfce.length} para a NFC-e e ${faltando.nfe.length} para a NF-e`}
                   {faltando.gerencial.length > 0 && ` · ${faltando.gerencial.length} recomendado(s) para a análise gerencial`}
@@ -340,8 +341,8 @@ function LojaCadastroModal({
               <button key={t.id} role="tab" aria-selected={ativo} id={`tab-${t.id}`} aria-controls={`panel-${t.id}`} onClick={() => setAba(t.id)}
                 className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3.5 py-3 text-[13px] font-semibold transition ${ativo ? "border-[#012E46] text-[#012E46]" : "border-transparent text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"}`}>
                 <span aria-hidden>{t.icone}</span>{t.rotulo}
-                {nErro > 0 && <span className="grid h-4 min-w-4 place-items-center rounded-full bg-[#C81E4A] px-1 text-[10px] font-bold text-white">{nErro}</span>}
-                {nErro === 0 && (faltaPorAba[t.id] || 0) > 0 && <span title="Campos obrigatórios para emitir nota que ainda faltam nesta aba" className="grid h-4 min-w-4 place-items-center rounded-full bg-[#F38525] px-1 text-[10px] font-bold text-white">{faltaPorAba[t.id]}</span>}
+                {nErro > 0 && <span className="grid h-4 min-w-4 place-items-center rounded-full bg-[#C81E4A] px-1 text-[10px] font-semibold text-white">{nErro}</span>}
+                {nErro === 0 && (faltaPorAba[t.id] || 0) > 0 && <span title="Campos obrigatórios para emitir nota que ainda faltam nesta aba" className="grid h-4 min-w-4 place-items-center rounded-full bg-[#F38525] px-1 text-[10px] font-semibold text-white">{faltaPorAba[t.id]}</span>}
               </button>
             );
           })}
@@ -374,7 +375,7 @@ function LojaCadastroModal({
                   <div className="sm:col-span-2" data-testid="painel-cnpj">
                     <div className="flex flex-wrap items-center gap-2">
                       <button type="button" disabled={consultando || !(docValidacao?.valido && docValidacao.tipo === "cnpj")} onClick={() => buscarCnpj(docNorm, { sobrescrever: true })}
-                        className="rounded-xl border border-[#012E46] bg-white px-3 py-2 text-[12px] font-bold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.04)] disabled:cursor-not-allowed disabled:opacity-50">
+                        className="rounded-xl border border-[#012E46] bg-white px-3 py-2 text-[12px] font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.04)] disabled:cursor-not-allowed disabled:opacity-50">
                         {consultando ? "Buscando na Receita…" : "🔎 Buscar dados pelo CNPJ"}
                       </button>
                       <span className="text-[11px] text-[var(--pp-text-muted)]">Digitar o CNPJ preenche os campos em branco; o botão atualiza TODOS os campos com os dados públicos da Receita Federal (menos Inscrição Estadual, Inscrição Municipal e o nome no sistema). Só o CNPJ é enviado ao serviço de consulta (BrasilAPI).</span>
@@ -382,7 +383,7 @@ function LojaCadastroModal({
                     {resultadoCnpj && !resultadoCnpj.ok && <p role="alert" className="mt-2 rounded-xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] px-3 py-2 text-[12px] font-semibold text-[#C81E4A]">{resultadoCnpj.motivo}</p>}
                     {resultadoCnpj?.ok && (
                       <div role="status" className="mt-2 space-y-1.5 rounded-xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.035)] px-3 py-2.5 text-[12px] text-[var(--pp-text)]">
-                        <p className="font-bold text-[#012E46]">{resultadoCnpj.preenchidos.length ? `${resultadoCnpj.sobrescreveu ? "Atualizei" : "Preenchi"} ${resultadoCnpj.preenchidos.length} campo(s) com os dados da Receita.` : "Nenhum campo precisou ser preenchido: o cadastro já está igual à Receita."}</p>
+                        <p className="font-semibold text-[#012E46]">{resultadoCnpj.preenchidos.length ? `${resultadoCnpj.sobrescreveu ? "Atualizei" : "Preenchi"} ${resultadoCnpj.preenchidos.length} campo(s) com os dados da Receita.` : "Nenhum campo precisou ser preenchido: o cadastro já está igual à Receita."}</p>
                         {resultadoCnpj.semDado.length > 0 && (
                           <p className="text-[var(--pp-text-muted)]">Em branco (a Receita não informa ou não foi possível identificar): <b>{resultadoCnpj.semDado.map((k) => CAMPOS_CADASTRO.find((c) => c.chave === k)?.rotulo || NAO_VEM_DA_RECEITA.find((f) => f.chave === k)?.rotulo || k).join(", ")}</b>.
                             {" "}{NAO_VEM_DA_RECEITA.filter((f) => resultadoCnpj.semDado.includes(f.chave)).map((f) => `${f.rotulo} ${f.onde}.`).join(" ")}</p>
@@ -390,7 +391,7 @@ function LojaCadastroModal({
                         {resultadoCnpj.diferentes.length > 0 && (
                           <div className="rounded-lg border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.06)] px-2.5 py-2">
                             <p className="font-semibold text-[var(--pp-laranja)]">A Receita informa valor diferente do que está no cadastro (mantive o seu): {resultadoCnpj.diferentes.map((d) => CAMPOS_CADASTRO.find((c) => c.chave === d.chave)?.rotulo || d.chave).join(", ")}.</p>
-                            <button type="button" onClick={usarDadosDaReceita} className="mt-1.5 rounded-lg border border-[var(--pp-laranja)] bg-white px-2.5 py-1 text-[11px] font-bold text-[var(--pp-laranja)] hover:bg-[rgba(243,133,37,0.12)]">Usar os dados da Receita nestes campos</button>
+                            <button type="button" onClick={usarDadosDaReceita} className="mt-1.5 rounded-lg border border-[var(--pp-laranja)] bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--pp-laranja)] hover:bg-[rgba(243,133,37,0.12)]">Usar os dados da Receita nestes campos</button>
                           </div>
                         )}
                         {resultadoCnpj.avisos.map((a) => <p key={a} className={`font-semibold ${/Situação cadastral/.test(a) ? "text-[#C81E4A]" : "text-[var(--pp-text-muted)]"}`}>{/Situação cadastral/.test(a) ? "⚠ " : "ⓘ "}{a}</p>)}
@@ -419,7 +420,7 @@ function LojaCadastroModal({
                     {form.crt && <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">Selecionado: {rotuloCrt(form.crt)}</p>}
                   </div>
                   <div className="sm:col-span-2 rounded-2xl border border-[var(--pp-border)] bg-white p-4">
-                    <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-[#012E46]">Configuração fiscal — {pct}%</p>
+                    <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[#012E46]">Configuração fiscal — {pct}%</p>
                     <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-[12px] text-[var(--pp-text)] sm:grid-cols-3">
                       {[["CNPJ/CPF", "CNPJ/CPF"], ["Razão Social", "Razão Social"], ["Inscrição Estadual", "Inscrição Estadual"], ["Regime Tributário (CRT)", "Regime Tributário (CRT)"], ["Endereço", "Logradouro"], ["Código IBGE do Município", "Código IBGE do Município"], ["UF", "UF"], ["Série NFC-e", "Série NFC-e"]].map(([lbl, chave]) => {
                         const pend = pendencias.includes(chave);
@@ -430,7 +431,7 @@ function LojaCadastroModal({
                   </div>
                   {form.segmento && form.crt && form.uf && (
                     <div className="sm:col-span-2 rounded-2xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.06)] p-4">
-                      <p className="text-[12px] font-bold text-[#012E46]">Configuração fiscal recomendada</p>
+                      <p className="text-[12px] font-semibold text-[#012E46]">Configuração fiscal recomendada</p>
                       <p className="mt-0.5 text-[13px] font-semibold text-[var(--pp-text)]">{form.segmento} • {form.uf} • {rotuloCrt(form.crt).split(" — ")[1] || rotuloCrt(form.crt)}</p>
                       <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">Sugestão parametrizável. Confirme o enquadramento com a contabilidade do estabelecimento. Importe a regra em <b>Configurações › Tributação → Biblioteca</b>.</p>
                     </div>
@@ -464,7 +465,7 @@ function LojaCadastroModal({
                 <div role="tabpanel" id="panel-documentos" aria-labelledby="tab-documentos" className="space-y-4">
                   <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h4 className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-wide text-[#012E46]"><span>🧾</span>NFC-e — Modelo 65</h4>
+                      <h4 className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-wide text-[#012E46]"><span>🧾</span>NFC-e — Modelo 65</h4>
                       <label className="flex cursor-pointer items-center gap-2 text-[12px] font-semibold text-[var(--pp-text)]"><input type="checkbox" checked={form.nfceHabilitada === true} onChange={(e) => setField("nfceHabilitada", e.target.checked)} className="h-4 w-4 accent-[#012E46]" />Habilitar NFC-e nesta loja</label>
                     </div>
                     {form.nfceHabilitada && (
@@ -478,7 +479,7 @@ function LojaCadastroModal({
                               const tom = a.valor === "producao" ? "text-[var(--pp-text-muted)]" : a.valor === "homologacao" ? "text-[#F38525]" : "text-[#012E46]";
                               return (
                                 <button key={a.valor} type="button" disabled={bloq} onClick={() => escolherAmbiente(a.valor)}
-                                  className={`rounded-xl border px-2 py-2 text-center text-[12px] font-bold transition ${sel ? "border-[#012E46] bg-[rgba(1,46,70,0.06)] text-[#012E46]" : `border-[var(--pp-border)] bg-white ${tom} hover:bg-[rgba(1,46,70,0.035)]`} ${bloq ? "cursor-not-allowed opacity-50" : ""}`}>
+                                  className={`rounded-xl border px-2 py-2 text-center text-[12px] font-semibold transition ${sel ? "border-[#012E46] bg-[rgba(1,46,70,0.06)] text-[#012E46]" : `border-[var(--pp-border)] bg-white ${tom} hover:bg-[rgba(1,46,70,0.035)]`} ${bloq ? "cursor-not-allowed opacity-50" : ""}`}>
                                   {a.rotulo}{a.valor === "producao" && " 🔒"}
                                 </button>
                               );
@@ -494,7 +495,7 @@ function LojaCadastroModal({
                   </section>
                   <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h4 className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-wide text-[#012E46]"><span>📄</span>NF-e — Modelo 55</h4>
+                      <h4 className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-wide text-[#012E46]"><span>📄</span>NF-e — Modelo 55</h4>
                       <label className="flex cursor-pointer items-center gap-2 text-[12px] font-semibold text-[var(--pp-text)]"><input type="checkbox" checked={form.nfeHabilitada === true} onChange={(e) => setField("nfeHabilitada", e.target.checked)} className="h-4 w-4 accent-[#012E46]" />Habilitar NF-e nesta loja</label>
                     </div>
                     <p className="mt-2 text-[12px] text-[var(--pp-text-muted)]">Nota para cliente empresa (CNPJ), emitida no caixa quando o cliente pede. Usa o mesmo ambiente da NFC-e e uma série própria, cadastrada em Emissão fiscal.</p>
@@ -518,7 +519,7 @@ function LojaCadastroModal({
                       {[["interno", "🖥️ Interno", "Tablets"], ["externo", "📱 Externo", "Cardápio do cliente"], ["ambos", "🔀 Ambos", "Os dois"]].map(([v, t, d]) => (
                         <button key={v} type="button" disabled={!operacaoEditavel} onClick={() => setField("modoUso", v)}
                           className={`rounded-xl border px-2 py-2.5 text-center transition ${form.modoUso === v ? "border-[#012E46] bg-[rgba(1,46,70,0.06)]" : "border-[var(--pp-border)] bg-white hover:bg-[rgba(1,46,70,0.035)]"} ${!operacaoEditavel ? "cursor-not-allowed opacity-60" : ""}`}>
-                          <p className={`text-[12px] font-bold ${form.modoUso === v ? "text-[#012E46]" : "text-[var(--pp-text)]"}`}>{t}</p>
+                          <p className={`text-[12px] font-semibold ${form.modoUso === v ? "text-[#012E46]" : "text-[var(--pp-text)]"}`}>{t}</p>
                           <p className="mt-0.5 text-[10px] text-[var(--pp-text-muted)]">{d}</p>
                         </button>
                       ))}
@@ -554,7 +555,7 @@ function LojaCadastroModal({
           {erroGeral && <p className="text-[12px] font-semibold text-[#C81E4A]">⚠ {erroGeral}</p>}
           <div className="flex gap-2">
             <button onClick={fecharComGuarda} className="rounded-xl border border-[var(--pp-border)] bg-white px-5 py-2.5 text-sm font-semibold text-[var(--pp-text)] hover:bg-[rgba(1,46,70,0.04)]">Cancelar</button>
-            <button onClick={salvar} disabled={salvando || carregando || uploadando} className="flex-1 rounded-xl bg-[#012E46] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#0B4561] disabled:opacity-40">{salvando ? "Salvando…" : ehEdicao ? "Salvar alterações" : "Cadastrar empresa"}</button>
+            <button onClick={salvar} disabled={salvando || carregando || uploadando} className="flex-1 rounded-xl bg-[#012E46] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0B4561] disabled:opacity-40">{salvando ? "Salvando…" : ehEdicao ? "Salvar alterações" : "Cadastrar empresa"}</button>
           </div>
         </div>
       </div>

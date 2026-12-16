@@ -31,7 +31,7 @@ export default function EnvironmentCard({ env }) {
             <ServerCog className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <h3 className="text-base font-bold text-[#012E46]">{env.label}</h3>
+            <h3 className="text-base font-semibold text-[#012E46]">{env.label}</h3>
             <p className="truncate text-[13px] text-[#6B7280]">{env.displayName}</p>
           </div>
         </div>

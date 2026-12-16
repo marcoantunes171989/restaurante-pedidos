@@ -22,7 +22,7 @@ function Marca({ tamanho = 44 }) {
 
 function Headline({ className = "" }) {
   return (
-    <h2 className={`font-bold tracking-[-0.03em] text-[#012E46] ${className}`}>
+    <h2 className={`font-semibold tracking-[-0.03em] text-[#012E46] ${className}`}>
       Gestão que acompanha o <span className="text-[#F38525]">ritmo</span> da sua operação.
     </h2>
   );
@@ -46,7 +46,7 @@ export default function LoginBrandPanel({ eyebrowCelular, tituloCelular, sistema
         <div className="mx-auto max-w-[448px]">
           <Marca tamanho={38} />
           {eyebrowCelular && <p className="mt-6 text-[13px] font-medium text-[#6B7A8B]">{eyebrowCelular}</p>}
-          {tituloCelular && <h1 className="mt-1 text-[1.6rem] font-bold leading-[1.15] tracking-[-0.025em] text-[#012E46]">{tituloCelular}</h1>}
+          {tituloCelular && <h1 className="mt-1 text-[1.6rem] font-semibold leading-[1.15] tracking-[-0.025em] text-[#012E46]">{tituloCelular}</h1>}
         </div>
       </header>
 

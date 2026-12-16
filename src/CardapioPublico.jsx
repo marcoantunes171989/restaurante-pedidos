@@ -15,7 +15,7 @@ import { pontosPor, reaisDosPontos } from "./lib/fidelidade";
 import { nomeLembrado, lembrarNome } from "./lib/nomeNoAparelho";
 import { CATEGORIA_TODOS, agruparProdutosPorCategoria, montarListaCategorias, escolherCategoriaAtiva, calcularDestinoScroll } from "./lib/cardapioCategorias";
 import SatisfactionSurvey from "./components/SatisfactionSurvey";
-import { numeroPedido, numeroPedidoDigitos, rotuloNumeroPedido, rotuloComanda, rotuloMesa, comandaVisivel } from "./lib/numeroPedido";
+import { numeroPedidoDigitos, rotuloNumeroPedido, rotuloComanda, rotuloMesa, comandaVisivel } from "./lib/numeroPedido";
 import {
   formatCurrency, isValidCommand,
   promocaoVigente, promoResumoDesconto, qrMesaEnabled, externalOrderingEnabled,
@@ -337,7 +337,7 @@ export default function CardapioPublico() {
   useEffect(() => {
     if (!prefixo) return;
     let off;
-    try { off = escutarLojaPublica(prefixo, (l) => { if (l) setLoja(l); }); } catch {}
+    try { off = escutarLojaPublica(prefixo, (l) => { if (l) setLoja(l); }); } catch { /* falha aqui não impede o restante */ }
     return () => { try { off && off(); } catch { /* Unsubscribe pode já ter sido executado */ } };
   }, [prefixo]);
 
@@ -1001,7 +1001,7 @@ export default function CardapioPublico() {
     const t = setTimeout(async () => {
       lembrarNome(loja.id, telDig, cliente);
       try { await (cardapioViaRpc() ? rpcUpsertClientePublico({ lojaId: loja.id, nome: cliente.trim(), telefone: telDig }) : upsertCliente({ nome: cliente.trim(), telefone: telDig, lojaId: loja.id })); }
-      catch {}
+      catch { /* falha aqui não impede o restante */ }
     }, 900);
     return () => clearTimeout(t);
   }, [telDig, cliente, modoExterno, loja?.id]);
@@ -1290,7 +1290,7 @@ export default function CardapioPublico() {
       if (usarPedidoWhatsapp) janelaWhatsapp = window.open("about:blank", "_blank");
       setEnviando(true);
       lembrarNome(loja.id, telDig, cliente);
-      try { await (cardapioViaRpc() ? rpcUpsertClientePublico({ lojaId: loja.id, nome: cliente.trim(), telefone: telDig }) : upsertCliente({ nome: cliente.trim(), telefone: telDig, lojaId: loja.id })); } catch {}
+      try { await (cardapioViaRpc() ? rpcUpsertClientePublico({ lojaId: loja.id, nome: cliente.trim(), telefone: telDig }) : upsertCliente({ nome: cliente.trim(), telefone: telDig, lojaId: loja.id })); } catch { /* falha aqui não impede o restante */ }
       const rotuloTipo = { local: "Consumo no local", retirada: "Retirada", entrega: "Entrega" }[opc.id] || "Externo";
       novo = {
         id: `PED-${Date.now().toString().slice(-7)}${Math.floor(Math.random() * 90 + 10)}`,

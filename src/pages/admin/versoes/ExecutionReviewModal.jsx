@@ -72,7 +72,7 @@ export default function ExecutionReviewModal({ review, onFechar, onExecute = nul
       </div>
 
       <section aria-label="Origem e destino">
-        <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-[#111111]" data-testid="review-flow">
+        <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[#111111]" data-testid="review-flow">
           <span>{review.source}</span>
           <ArrowRight className="h-4 w-4 text-[#6B7280]" aria-hidden="true" />
           <span>{review.target}</span>
@@ -81,7 +81,7 @@ export default function ExecutionReviewModal({ review, onFechar, onExecute = nul
       </section>
 
       <section aria-label="Validações (readiness)" data-testid="review-readiness">
-        <h3 className="text-sm font-bold text-[#111111]">Validações</h3>
+        <h3 className="text-sm font-semibold text-[#111111]">Validações</h3>
         <p className="mt-1 text-[13px] leading-5 text-[#4B5563]">{review.readiness.headline}</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {review.readiness.summaryItems.map((i) => (
@@ -104,7 +104,7 @@ export default function ExecutionReviewModal({ review, onFechar, onExecute = nul
       </section>
 
       <section aria-label="Proteções e manutenção">
-        <h3 className="text-sm font-bold text-[#111111]">Proteções e manutenção</h3>
+        <h3 className="text-sm font-semibold text-[#111111]">Proteções e manutenção</h3>
         <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Celula rotulo="Backup" testId="backup"><StatusBadge status={review.backup.status} /></Celula>
           <Celula rotulo="Sessões ativas" testId="sessoes">
@@ -123,7 +123,7 @@ export default function ExecutionReviewModal({ review, onFechar, onExecute = nul
       </section>
 
       <section aria-label="Migrations da atualização" data-testid="review-migrations">
-        <h3 className="text-sm font-bold text-[#111111]">Migrations ({review.migrations.count})</h3>
+        <h3 className="text-sm font-semibold text-[#111111]">Migrations ({review.migrations.count})</h3>
         {review.migrations.isEmpty ? (
           <p className="mt-2 text-[13px] text-[#6B7280]">Nenhuma migration em preparação.</p>
         ) : (

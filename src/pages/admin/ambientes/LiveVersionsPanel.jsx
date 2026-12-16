@@ -161,7 +161,7 @@ function StatusPill({ tom = "neutro", children }) {
     neutro: "border-[#D1D5DB] bg-[#F9FAFB] text-[#6B7280]",
   };
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold ${estilos[tom] || estilos.neutro}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${estilos[tom] || estilos.neutro}`}>
       {children}
     </span>
   );
@@ -185,7 +185,7 @@ function Secao({ icone, titulo, descricao, acao = null, children }) {
             </span>
           )}
           <div className="min-w-0">
-            <h2 className="text-[15px] font-bold text-[#111111]">{titulo}</h2>
+            <h2 className="text-[15px] font-semibold text-[#111111]">{titulo}</h2>
             {descricao && <p className="mt-0.5 text-[12px] leading-5 text-[#6B7280]">{descricao}</p>}
           </div>
         </div>
@@ -235,7 +235,7 @@ function EnvCard({ ambiente, envData, envState, deployState, healthState }) {
   if (envState.status !== "success" || !envData) {
     return (
       <article className="flex flex-col gap-3 rounded-2xl border border-[#D1D5DB] bg-white p-4 sm:p-5" aria-label={`Ambiente ${nomeAmbiente}`}>
-        <p className="text-[10px] font-bold uppercase tracking-wider text-[#6B7280]">{nomeAmbiente}</p>
+        <p className="text-[10px] font-semibold uppercase tracking-wider text-[#6B7280]">{nomeAmbiente}</p>
         <EstadoResourceInline resourceState={envState} rotulo="ambiente" />
       </article>
     );
@@ -262,8 +262,8 @@ function EnvCard({ ambiente, envData, envState, deployState, healthState }) {
             <ServerCog className="h-[18px] w-[18px]" />
           </span>
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[#6B7280]">{nomeAmbiente}</p>
-            <p className="flex items-center gap-1 text-sm font-bold text-[#111111]">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#6B7280]">{nomeAmbiente}</p>
+            <p className="flex items-center gap-1 text-sm font-semibold text-[#111111]">
               {envData.url || "—"}
               {envData.url && <ExternalLink className="h-3 w-3 text-[#6B7280]" aria-hidden="true" />}
             </p>
@@ -299,7 +299,7 @@ function PipelineEtapa({ etapa, ultima }) {
         <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F9FAFB] text-[#6B7280]" aria-hidden="true">
           <Circle className="h-3.5 w-3.5" aria-hidden="true" />
         </span>
-        <p className="text-[12px] font-bold uppercase tracking-wide text-[#111111]">{etapa.label}</p>
+        <p className="text-[12px] font-semibold uppercase tracking-wide text-[#111111]">{etapa.label}</p>
       </div>
       {!ultima && (
         <>
@@ -315,7 +315,7 @@ function HealthCard({ nomeAmbiente, ambienteHealth, healthState }) {
   return (
     <div className="rounded-2xl border border-[#D1D5DB] bg-white p-4" aria-label={`Health ${nomeAmbiente}`}>
       <div className="mb-3 flex items-center justify-between">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">{nomeAmbiente}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">{nomeAmbiente}</p>
       </div>
       {healthState.status !== "success" || !ambienteHealth ? (
         <EstadoResourceInline resourceState={healthState} rotulo="health" />
@@ -363,7 +363,7 @@ function ReleaseHistoryCard({ item }) {
             href={item.githubRunUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-[#012E46] hover:underline"
+            className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#012E46] hover:underline"
           >
             Ver execução <ExternalLink className="h-3 w-3" aria-hidden="true" />
           </a>
@@ -408,7 +408,7 @@ function ChecklistLinha({ item }) {
     <li className="flex items-center gap-2.5 border-b border-[#F3F4F6] py-2 text-sm last:border-0">
       <Icone className={`h-4 w-4 shrink-0 ${item.estado === "ok" ? "text-[#166534]" : "text-[#6B7280]"}`} aria-hidden="true" />
       <span className={item.estado === "ok" ? "text-[#111111]" : "text-[#6B7280]"}>{item.label}</span>
-      <span className="ml-auto shrink-0 text-[11px] font-bold uppercase tracking-wide text-[#6B7280]">{rotuloEstado}</span>
+      <span className="ml-auto shrink-0 text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">{rotuloEstado}</span>
     </li>
   );
 }
@@ -422,7 +422,7 @@ function BarraStatusAoVivo({ indicadores, acao }) {
           <span key={i} className="flex items-center gap-2">
             {i > 0 && <span className="text-[#D1D5DB]">|</span>}
             <span className={`text-xs font-semibold ${ind.tom === "ok" ? "text-[#2F9E52]" : ind.tom === "alerta" ? "text-[#F38525]" : ind.tom === "erro" ? "text-[#C81E4A]" : "text-[#6B7280]"}`}>
-              <b className="font-bold text-[#111111]">{ind.valor}</b> {ind.rotulo}
+              <b className="font-semibold text-[#111111]">{ind.valor}</b> {ind.rotulo}
             </span>
           </span>
         ))}
@@ -589,7 +589,7 @@ export default function LiveVersionsPanel() {
       <div className="space-y-5">
         <div className="rounded-2xl border border-[#F3C1CE] bg-[#FDF0F3] p-6 text-center">
           <AlertTriangle className="mx-auto h-8 w-8 text-[#9F1239]" aria-hidden="true" />
-          <p className="mt-2 text-sm font-bold text-[#9F1239]">Sessão indisponível.</p>
+          <p className="mt-2 text-sm font-semibold text-[#9F1239]">Sessão indisponível.</p>
           <p className="mt-1 text-[12px] text-[#6B7280]">Faça login novamente para acessar os dados de ambientes.</p>
         </div>
       </div>
@@ -688,15 +688,15 @@ export default function LiveVersionsPanel() {
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-xl border border-[#D1D5DB] bg-[#F9FAFB] p-3">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-[#6B7280]">Homologação</p>
-              <p className="mt-1 font-mono text-sm font-bold text-[#111111]">{envHomologacao?.commit?.shortSha || "—"}</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">Homologação</p>
+              <p className="mt-1 font-mono text-sm font-semibold text-[#111111]">{envHomologacao?.commit?.shortSha || "—"}</p>
             </div>
             <div className="rounded-xl border border-[#D1D5DB] bg-[#F9FAFB] p-3">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-[#6B7280]">Produção</p>
-              <p className="mt-1 font-mono text-sm font-bold text-[#111111]">{envProducao?.commit?.shortSha || "—"}</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">Produção</p>
+              <p className="mt-1 font-mono text-sm font-semibold text-[#111111]">{envProducao?.commit?.shortSha || "—"}</p>
             </div>
             <div className="rounded-xl border border-[#D1D5DB] bg-[#F9FAFB] p-3">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-[#6B7280]">Estado</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">Estado</p>
               <div className="mt-1">
                 <StatusPill tom={comparacao.tom}><PillIcone tom={comparacao.tom} />{comparacao.label}</StatusPill>
               </div>
@@ -754,7 +754,7 @@ export default function LiveVersionsPanel() {
             {compareState.data.commits.map((c) => (
               <li key={c.sha} className="py-2 text-sm">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[13px] font-bold text-[#111111]">{c.shortSha}</span>
+                  <span className="font-mono text-[13px] font-semibold text-[#111111]">{c.shortSha}</span>
                   <span className="text-[11px] text-[#6B7280]">{formatarData(c.committedAt)}</span>
                 </div>
                 <p className="mt-0.5 truncate text-[#111111]">{c.message || "—"}</p>
@@ -770,13 +770,13 @@ export default function LiveVersionsPanel() {
       <Secao icone={<Database className="h-4 w-4" aria-hidden="true" />} titulo="Banco de Dados">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-[#D1D5DB] bg-[#F9FAFB] p-3">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-[#6B7280]">Migrations detectadas</p>
-            <p className="mt-1 text-lg font-black text-[#111111]">—</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">Migrations detectadas</p>
+            <p className="mt-1 text-lg font-semibold text-[#111111]">—</p>
             <p className="mt-1 text-[12px] text-[#6B7280]">Não verificado nesta integração.</p>
           </div>
           <div className="rounded-xl border border-[#F9D8AE] bg-[#FFF7ED] p-3">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--pp-laranja)]">Estado real de aplicação</p>
-            <p className="mt-1 text-sm font-bold text-[var(--pp-laranja)]">Não consultado nesta fase.</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-laranja)]">Estado real de aplicação</p>
+            <p className="mt-1 text-sm font-semibold text-[var(--pp-laranja)]">Não consultado nesta fase.</p>
           </div>
         </div>
       </Secao>
@@ -801,7 +801,7 @@ export default function LiveVersionsPanel() {
           <>
             <div className="hidden overflow-x-auto rounded-xl border border-[#D1D5DB] md:block">
               <table className="min-w-full text-left text-sm">
-                <thead className="bg-[#F9FAFB] text-[11px] font-bold uppercase tracking-wide text-[#6B7280]">
+                <thead className="bg-[#F9FAFB] text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">
                   <tr>
                     <th className="px-3 py-2.5">Ambiente</th>
                     <th className="px-3 py-2.5">Commit</th>
@@ -813,7 +813,7 @@ export default function LiveVersionsPanel() {
                 <tbody>
                   {deploymentsState.data.items.map((d) => (
                     <tr key={d.id} className="border-t border-[#F3F4F6]">
-                      <td className="px-3 py-2.5 font-bold text-[#111111]">{d.environment === "producao" ? "PROD" : "HML"}</td>
+                      <td className="px-3 py-2.5 font-semibold text-[#111111]">{d.environment === "producao" ? "PROD" : "HML"}</td>
                       <td className="px-3 py-2.5 font-mono text-[13px] text-[#111111]">{d.commitSha ? d.commitSha.slice(0, 7) : "—"}</td>
                       <td className="px-3 py-2.5">
                         <StatusPill tom={DEPLOY_TOM[d.status] || "neutro"}><PillIcone tom={DEPLOY_TOM[d.status] || "neutro"} />{d.status || "UNKNOWN"}</StatusPill>
@@ -829,7 +829,7 @@ export default function LiveVersionsPanel() {
               {deploymentsState.data.items.map((d) => (
                 <div key={d.id} className="rounded-xl border border-[#D1D5DB] bg-[#F9FAFB] p-3">
                   <div className="flex items-center justify-between">
-                    <p className="font-bold text-[#111111]">{d.environment === "producao" ? "PROD" : "HML"}</p>
+                    <p className="font-semibold text-[#111111]">{d.environment === "producao" ? "PROD" : "HML"}</p>
                     <StatusPill tom={DEPLOY_TOM[d.status] || "neutro"}><PillIcone tom={DEPLOY_TOM[d.status] || "neutro"} />{d.status || "UNKNOWN"}</StatusPill>
                   </div>
                   <p className="mt-1 font-mono text-[13px] text-[#111111]">{d.commitSha ? d.commitSha.slice(0, 7) : "—"}</p>

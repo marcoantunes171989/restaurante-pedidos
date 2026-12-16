@@ -25,14 +25,14 @@ function MigrationRow({ migration }) {
     <li className="border-t border-[#E5E7EB] first:border-t-0" data-migration={migration.filename}>
       <div className={`grid grid-cols-2 gap-x-3 gap-y-3 px-3 py-3.5 sm:grid-cols-3 sm:px-4 xl:items-center xl:gap-x-3 xl:gap-y-0 ${COLUNAS}`}>
         <span
-          className="hidden h-7 w-7 items-center justify-center rounded-full border border-[#D1D5DB] bg-white text-[12px] font-bold text-[#012E46] xl:flex"
+          className="hidden h-7 w-7 items-center justify-center rounded-full border border-[#D1D5DB] bg-white text-[12px] font-semibold text-[#012E46] xl:flex"
           data-testid="migration-order"
         >
           {migration.order}
         </span>
 
         <div className="col-span-2 flex min-w-0 items-center gap-2.5 sm:col-span-3 xl:col-span-1">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#D1D5DB] bg-white text-[12px] font-bold text-[#012E46] xl:hidden" aria-hidden="true">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#D1D5DB] bg-white text-[12px] font-semibold text-[#012E46] xl:hidden" aria-hidden="true">
             {migration.order}
           </span>
           <p className="min-w-0 break-all font-mono text-[13px] font-semibold leading-5 text-[#111111] xl:break-normal xl:truncate" title={migration.filename}>
@@ -94,13 +94,13 @@ export default function MigrationTable({ migrations }) {
     <section className="rounded-2xl border border-[#D1D5DB] bg-white" aria-label="Atualizações estruturais em preparação">
       <div className="flex flex-wrap items-start justify-between gap-3 p-4 sm:p-5">
         <div className="min-w-0">
-          <h2 className="text-[15px] font-bold text-[#012E46]">Atualizações estruturais em preparação</h2>
+          <h2 className="text-[15px] font-semibold text-[#012E46]">Atualizações estruturais em preparação</h2>
           <p className="mt-0.5 text-[13px] leading-5 text-[#6B7280]">
             Diferença de banco entre Homologação e Produção. Nada aqui é aplicado automaticamente.
           </p>
         </div>
         <div className="text-right">
-          <p className="text-[15px] font-bold text-[#111111]" data-testid="migration-headline">{migrations.headline}</p>
+          <p className="text-[15px] font-semibold text-[#111111]" data-testid="migration-headline">{migrations.headline}</p>
           {migrations.kindsLabel && <p className="text-[12px] text-[#6B7280]">{migrations.kindsLabel}</p>}
         </div>
       </div>

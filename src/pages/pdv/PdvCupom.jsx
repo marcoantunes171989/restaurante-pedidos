@@ -119,7 +119,7 @@ export default function PdvCupom({
         </div>
 
         <label className="mt-3 block">
-          <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--pp-text-muted)]">Código do cupom</span>
+          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Código do cupom</span>
           <div className="flex flex-col gap-2 sm:flex-row">
             <input
               ref={inputRef}
@@ -159,7 +159,7 @@ export default function PdvCupom({
           return (
             <div className={`mt-3 flex items-start gap-2 rounded-2xl border p-3 ${tom.bg} ${tom.border}`} data-testid="cupom-invalido">
               <XCircle size={18} className={`mt-0.5 shrink-0 ${tom.icone}`} aria-hidden="true" />
-              <p className={`text-sm font-bold ${tom.texto}`}>{statusUi.motivo || "Cupom inválido."}</p>
+              <p className={`text-sm font-semibold ${tom.texto}`}>{statusUi.motivo || "Cupom inválido."}</p>
             </div>
           );
         })()}
@@ -186,7 +186,7 @@ export default function PdvCupom({
           </button>
         </div>
         {cupomAtual && onRemover && (
-          <button type="button" onClick={onRemover} className="mt-3 w-full text-center text-xs font-bold text-[var(--pp-danger)] underline">
+          <button type="button" onClick={onRemover} className="mt-3 w-full text-center text-xs font-semibold text-[var(--pp-danger)] underline">
             Remover cupom atual
           </button>
         )}

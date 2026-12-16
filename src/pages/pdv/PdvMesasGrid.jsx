@@ -21,13 +21,13 @@ export default function PdvMesasGrid({
   return (
     <section className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-0.5 pb-1">
-        <h2 className="text-[13px] font-black text-[var(--pp-text)]">
+        <h2 className="text-[13px] font-semibold text-[var(--pp-text)]">
           Mesas
-          <span className="ml-1.5 font-bold text-[var(--pp-text-muted)]">
+          <span className="ml-1.5 font-semibold text-[var(--pp-text-muted)]">
             {filtrando ? `${mesasPainel.length} de ${totalMesas}` : totalMesas}
           </span>
         </h2>
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] font-bold text-[var(--pp-text-muted)]">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] font-semibold text-[var(--pp-text-muted)]">
           {Object.entries(MESA_STATUS_META).map(([id, meta]) => (
             <span key={id} className="inline-flex items-center gap-1">
               <span className={`h-2 w-2 rounded-full ${meta.dot}`} />
@@ -42,7 +42,7 @@ export default function PdvMesasGrid({
           (ver docs/dev/pdv-premium-v3-comparativo-e-plano.md — pendência registrada,
           não um dado fingido). */}
       {!filtrando && totalMesas > 0 && (
-        <p className="px-0.5 pb-1.5 text-[10px] font-bold text-[var(--pp-text-muted)]" data-testid="resumo-mesas">
+        <p className="px-0.5 pb-1.5 text-[10px] font-semibold text-[var(--pp-text-muted)]" data-testid="resumo-mesas">
           {mesasOcupadas} ocupadas · {mesasLivres} livres · 0 reservas
         </p>
       )}
@@ -51,7 +51,7 @@ export default function PdvMesasGrid({
         {mesasPainel.length === 0 ? (
           <div className="grid h-full min-h-[140px] place-items-center rounded-xl border border-dashed border-[var(--pp-border)] bg-[var(--pp-surface)] px-4 py-6 text-center">
             <div>
-              <p className="text-[13px] font-black text-[var(--pp-text)]">
+              <p className="text-[13px] font-semibold text-[var(--pp-text)]">
                 {filtrando ? "Nenhuma mesa encontrada" : "Nenhuma mesa cadastrada"}
               </p>
               <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">
@@ -104,11 +104,11 @@ function CardMesa({ mesa, selecionada, agora, onSelecionar }) {
       }`}
     >
       <div className="flex items-center justify-between gap-1">
-        <span className={`truncate text-[13px] font-black ${texto}`}>{rotuloMesa(mesa.numero)}</span>
+        <span className={`truncate text-[13px] font-semibold ${texto}`}>{rotuloMesa(mesa.numero)}</span>
         <span className={`h-2 w-2 shrink-0 rounded-full ${meta.dot}`} />
       </div>
 
-      <span className={`inline-flex w-fit max-w-full items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] font-black uppercase leading-tight ${meta.chip}`}>
+      <span className={`inline-flex w-fit max-w-full items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] font-semibold uppercase leading-tight ${meta.chip}`}>
         {(mesa.status === "pendente" || mesa.status === "chamando") && <HandCoins size={10} className="shrink-0" aria-hidden="true" />}
         <span className="truncate">{meta.curto || meta.label}</span>
       </span>
@@ -118,16 +118,16 @@ function CardMesa({ mesa, selecionada, agora, onSelecionar }) {
           {conta.cliente && (
             <p className={`truncate text-[10px] font-semibold ${mesa.status === "chamando" ? "text-white" : "text-[var(--pp-text-body)]"}`}>{conta.cliente}</p>
           )}
-          <div className={`flex items-center gap-1 text-[9px] font-bold ${textoSecundario}`}>
+          <div className={`flex items-center gap-1 text-[9px] font-semibold ${textoSecundario}`}>
             <Clock size={9} className="shrink-0" aria-hidden="true" />
             <span className="truncate">{tempo || "—"}</span>
           </div>
           {statusPedido && (
-            <span className={`inline-flex max-w-full truncate rounded px-1 py-px text-[9px] font-black ${statusPedido.chip}`}>
+            <span className={`inline-flex max-w-full truncate rounded px-1 py-px text-[9px] font-semibold ${statusPedido.chip}`}>
               {statusPedido.label}
             </span>
           )}
-          <p className={`text-[12px] font-black tabular-nums ${texto}`}>
+          <p className={`text-[12px] font-semibold tabular-nums ${texto}`}>
             {formatCurrency(conta.total || 0)}
           </p>
         </div>

@@ -36,7 +36,7 @@ function ItensDoSetor({ nome, itens, metaSetor }) {
   const sm = metaSetor?.(nome) || { label: nome };
   return (
     <div className="mb-3 last:mb-0">
-      <p className="mb-1.5 text-[11px] font-black uppercase tracking-wide text-[var(--pp-text-muted)]">{sm.label}</p>
+      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{sm.label}</p>
       <div className="flex flex-col gap-2">
         {itens.map((it, i) => {
           const mods = [
@@ -47,7 +47,7 @@ function ItensDoSetor({ nome, itens, metaSetor }) {
           return (
             <div key={i} className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2">
               <div className="flex items-baseline gap-2 text-sm">
-                <span className="shrink-0 font-bold text-[var(--pp-text)]">{it.quantity}×</span>
+                <span className="shrink-0 font-semibold text-[var(--pp-text)]">{it.quantity}×</span>
                 <span className="text-[var(--pp-text)]">{it.name}</span>
               </div>
               {mods && <p className="mt-0.5 pl-[26px] text-xs leading-snug text-[var(--pp-warning-text)]">{mods}</p>}
@@ -151,7 +151,7 @@ export default function OrderDetailsDialog({
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--pp-border)] p-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 id="detalhes-pedido-titulo" className="text-base font-bold text-[var(--pp-text)]">Pedido Nº {numero}</h2>
+              <h2 id="detalhes-pedido-titulo" className="text-base font-semibold text-[var(--pp-text)]">Pedido Nº {numero}</h2>
               {variante && <OrderStatusBadge variante={variante} />}
             </div>
             <p className="mt-0.5 truncate text-xs text-[var(--pp-text-muted)]">{[rotuloMesa(tableBase || o.table), tableSub, rotuloComandaOuContato(o)].filter(Boolean).join(" · ")}</p>
@@ -171,7 +171,7 @@ export default function OrderDetailsDialog({
           </div>
 
           <div ref={itensRef} className="mt-4 scroll-mt-4">
-            <h3 className="mb-2 text-[11px] font-black uppercase tracking-wide text-[var(--pp-text-muted)]">Produtos</h3>
+            <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Produtos</h3>
             {setoresNoPedido.map((sk) => {
               const itens = itensDoSetor?.(o, sk) || [];
               if (itens.length === 0) return null;
@@ -180,7 +180,7 @@ export default function OrderDetailsDialog({
           </div>
 
           <div ref={historicoRef} className="mt-4 scroll-mt-4 border-t border-[var(--pp-border)] pt-3.5">
-            <h3 className="mb-2.5 text-[11px] font-black uppercase tracking-wide text-[var(--pp-text-muted)]">Histórico</h3>
+            <h3 className="mb-2.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Histórico</h3>
             <HistoricoPedido order={o} />
           </div>
         </div>
@@ -189,16 +189,16 @@ export default function OrderDetailsDialog({
           <div className="shrink-0 border-t border-[var(--pp-border)] p-4" style={{ paddingBottom: "max(16px, env(safe-area-inset-bottom))" }}>
             {confirmando ? (
               <div>
-                <p className="text-sm font-bold text-[var(--pp-text)]">Cancelar pedido?</p>
+                <p className="text-sm font-semibold text-[var(--pp-text)]">Cancelar pedido?</p>
                 <p className="mt-1 text-xs leading-relaxed text-[var(--pp-text-body)]">Esta ação alterará o status do pedido e poderá afetar a operação dos setores.</p>
                 {erro && <p role="alert" className="mt-2 rounded-lg bg-[var(--pp-danger-soft)] px-3 py-2 text-xs font-semibold text-[var(--pp-danger)]">{erro}</p>}
                 <div className="mt-3 flex gap-2">
                   <button type="button" onClick={() => { setConfirmando(false); setErro(""); }} disabled={cancelando}
-                    className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-sm font-bold text-[var(--pp-text-body)] transition hover:bg-[var(--pp-bg)] disabled:opacity-50">
+                    className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[var(--pp-bg)] disabled:opacity-50">
                     Voltar
                   </button>
                   <button type="button" onClick={confirmarCancelamento} disabled={cancelando} aria-busy={cancelando}
-                    className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--pp-danger)] text-sm font-bold text-white transition hover:opacity-90 disabled:opacity-60">
+                    className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--pp-danger)] text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60">
                     {cancelando && <Loader2 aria-hidden="true" size={15} className="animate-spin" />}
                     {cancelando ? "Cancelando…" : "Cancelar pedido"}
                   </button>
@@ -206,7 +206,7 @@ export default function OrderDetailsDialog({
               </div>
             ) : (
               <button type="button" onClick={() => setConfirmando(true)}
-                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--pp-danger)]/30 bg-[var(--pp-surface)] text-sm font-bold text-[var(--pp-danger)] transition hover:bg-[var(--pp-danger-soft)]">
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--pp-danger)]/30 bg-[var(--pp-surface)] text-sm font-semibold text-[var(--pp-danger)] transition hover:bg-[var(--pp-danger-soft)]">
                 <Ban aria-hidden="true" size={16} /> Cancelar pedido
               </button>
             )}

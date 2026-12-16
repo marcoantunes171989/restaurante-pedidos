@@ -14,13 +14,13 @@ function DetailsDrawer({ details, onFechar }) {
     >
       {details.sections.map((s) => (
         <section key={s.id} aria-label={s.title}>
-          <h3 className="text-sm font-bold text-[#111111]">{s.title}</h3>
+          <h3 className="text-sm font-semibold text-[#111111]">{s.title}</h3>
           <div className="mt-2"><FieldGrid fields={s.fields} /></div>
         </section>
       ))}
 
       <section aria-label="Nomes técnicos das etapas">
-        <h3 className="text-sm font-bold text-[#111111]">Nomes técnicos das etapas</h3>
+        <h3 className="text-sm font-semibold text-[#111111]">Nomes técnicos das etapas</h3>
         <ol className="mt-2 space-y-1.5">
           {details.phases.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-2 text-sm">
@@ -79,7 +79,7 @@ export default function MaintenanceActions({
 
   return (
     <section className="rounded-2xl border border-[#D1D5DB] bg-white p-4 sm:p-5" aria-label="Ações da manutenção">
-      <h2 className="text-[15px] font-bold text-[#012E46]">Ações</h2>
+      <h2 className="text-[15px] font-semibold text-[#012E46]">Ações</h2>
       <p className="mt-0.5 text-[13px] leading-5 text-[#6B7280]">
         Nesta prévia nenhuma ação crítica está disponível. Cada uma será liberada por permissão do sistema.
       </p>

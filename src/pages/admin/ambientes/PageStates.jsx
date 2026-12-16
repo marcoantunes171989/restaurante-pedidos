@@ -27,7 +27,7 @@ export function EnvironmentsError({ message, onRetry = null }) {
       data-state="error"
     >
       <CircleAlert className="h-8 w-8 text-[#9F1239]" aria-hidden="true" />
-      <p className="text-sm font-bold text-[#9F1239]">{message}</p>
+      <p className="text-sm font-semibold text-[#9F1239]">{message}</p>
       <p className="max-w-md text-[13px] leading-5 text-[#4B5563]">Nenhuma alteração foi feita. Tente novamente em instantes.</p>
       {onRetry && (
         <PrimeButton variante="ghost" onClick={onRetry} className="mt-2 min-h-11">Tentar novamente</PrimeButton>
