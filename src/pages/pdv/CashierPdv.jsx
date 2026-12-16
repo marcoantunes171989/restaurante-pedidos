@@ -84,6 +84,7 @@ import { acoesDaMesa, historicoDaMesa, itensDosPedidos, observacoesDosItens, sem
 import { acoesDeSelecao } from "./pdvSelecao";
 import { exclusaoDeItem } from "./pdvExclusaoItem";
 import PdvExcluirItem from "./PdvExcluirItem";
+import { acoesDeLancamento } from "./pdvLancamento";
 import { useChamadosMesaPdv } from "./useChamadosMesaPdv";
 import { canalDaConta, useCupomDoCaixa } from "./useCupomDoCaixa";
 import { composicaoDaConta } from "../../lib/fiscal/vendaFiscal";
@@ -155,7 +156,6 @@ const SEM_CTX_FISCAL = Object.freeze({});
 const SEM_CONFIG_FISCAL = Object.freeze({});
 
 // Fora da tela: usam relógio e sorteio, e só rodam quando o operador age.
-const idDaParcela = () => `pg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 const novoCodigoDePagamento = () => `PAG-${Date.now().toString().slice(-8)}`;
 
 // ════════════════════════════════════════════════════════════════════════
@@ -761,106 +761,12 @@ export default function CashierPdv({
     setModal, setPainelMobile, setDeliveryMultiAtivo, setDeliveryIdsSel,
   });
 
-  /**
-   * Trocar a forma zera o valor — exceto Pontos, que já lança o saldo
-   * disponível em reais (teto do resgate) para o caixa só confirmar com OK.
-   */
-  // ───────────────────────────────────────────────────────────────────────
-  // SEÇÃO 4.2 — Fechamento: escolha da forma, teclado numérico e registro
-  // de cada pagamento parcial até o restante chegar a zero.
-  // ───────────────────────────────────────────────────────────────────────
-  function selecionarForma(forma) {
-    setFormaSelecionada(forma);
-    setPainelMobile("pagamento");
-    if (forma?.pontos) {
-      const teto = Math.min(restanteSel, Math.max(0, pontosDisponiveisReais));
-      setBufferEntrada(teto > 0 ? String(Math.round(teto * 100)) : "");
-      return;
-    }
-    setBufferEntrada("");
-  }
-
-  /** Teto do valor digitável na forma atual (pontos limitam ao saldo). */
-  function tetoDaForma() {
-    if (formaEhPontos) return Math.min(restanteSel, pontosDisponiveisReais);
-    return restanteSel;
-  }
-
-  /**
-   * Define o valor do campo "Valor a pagar" (tela Receber Pagamento, mockup
-   * 04/12/2026), respeitando o mesmo teto do que falta receber — só o
-   * dinheiro escapa da trava, pois é dele que sai o troco.
-   */
-  function tecladoDefinir(valorDigitado) {
-    const digits = String(valorDigitado || "").replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 9);
-    const teto = tetoDaForma();
-    const valor = Number(digits || 0) / 100;
-    if ((!trocoLiberado || formaEhPontos) && teto > 0 && valor > teto + 0.001) {
-      setBufferEntrada(String(Math.round(teto * 100)));
-      return;
-    }
-    setBufferEntrada(digits);
-  }
-  /** Atalho para quando o cliente paga tudo de uma vez só. */
-  function lancarValorTotal() {
-    const teto = tetoDaForma();
-    if (!(teto > 0)) return;
-    setBufferEntrada(String(Math.round(teto * 100)));
-  }
-
-  /** OK do teclado — registra a forma atual como uma parcela recebida. */
-  function registrarPagamentoParcial() {
-    if (!contaSel) {
-      notify("error", "Selecione uma conta para registrar o pagamento.");
-      return;
-    }
-    if (!formaAtual) {
-      notify("error", "Escolha a forma de pagamento.");
-      return;
-    }
-    if (restanteSel <= 0.001) {
-      notify("error", "Conta já quitada. Feche a conta para concluir.");
-      return;
-    }
-    const valor = Number(bufferEntrada || 0) / 100;
-    if (!(valor > 0)) {
-      notify("error", "Digite o valor a receber ou use o botão Valor total.");
-      return;
-    }
-    if (formaEhPontos && valor > pontosDisponiveisReais + 0.001) {
-      notify("error", `Saldo em pontos cobre até ${formatCurrency(pontosDisponiveisReais)}.`);
-      return;
-    }
-    const aplicado = (trocoLiberado && !formaEhPontos) ? valor : Math.min(valor, tetoDaForma());
-    const ptsUsados = formaEhPontos ? Math.round(aplicado * pontosPorReal) : 0;
-    const parcela = {
-      id: idDaParcela(),
-      forma: formaAtual.nome,
-      formaId: formaAtual.pontos ? null : (formaAtual.id ?? null),
-      pontos: !!formaAtual.pontos,
-      valor: aplicado,
-      pontosQtd: ptsUsados || undefined,
-    };
-    setPagamentosPorConta((cur) => ({ ...cur, [contaSel.key]: [...(cur[contaSel.key] || []), parcela] }));
-    // Valor sempre volta a zero: a próxima parcela é digitada do começo.
-    setBufferEntrada("");
-    const novoRestante = Math.max(0, restanteSel - aplicado);
-    if (formaEhPontos) {
-      auditar("pagamento_pontos", "comanda", null, {
-        mesa: contaSel.mesa,
-        valor: aplicado,
-        pontos: ptsUsados,
-        telefone: telefoneConta,
-      });
-      notify("success", novoRestante > 0
-        ? `Pontos · ${formatCurrency(aplicado)} (${ptsUsados} pts). Falta ${formatCurrency(novoRestante)}.`
-        : `Pontos · ${formatCurrency(aplicado)} (${ptsUsados} pts). Conta quitada — pontos serão baixados no fechamento.`);
-      return;
-    }
-    notify("success", novoRestante > 0
-      ? `${formaAtual.nome} · ${formatCurrency(aplicado)} recebido. Falta ${formatCurrency(novoRestante)}.`
-      : `${formaAtual.nome} · ${formatCurrency(aplicado)} recebido. Conta quitada.`);
-  }
+  // Escolher a forma, digitar e lançar cada pagamento (pdvLancamento.js).
+  const { selecionarForma, tecladoDefinir, lancarValorTotal, registrarPagamentoParcial } = acoesDeLancamento({
+    conta: contaSel, formaAtual, restante: restanteSel, digitado: bufferEntrada, pontosDisponiveis: pontosDisponiveisReais,
+    aceitaTroco: trocoLiberado, pontosPorReal, telefone: telefoneConta,
+    setFormaSelecionada, setPainelMobile, setBufferEntrada, setPagamentosPorConta, notify, auditar,
+  });
 
   /** Canal da conta selecionada — usado na validação do cupom (interno × externo). */
   /** Identificação do cliente no pagamento — habilita acúmulo e resgate. */
