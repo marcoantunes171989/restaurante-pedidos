@@ -213,3 +213,15 @@ describe("/api/ifood-webhook", () => {
     expect(fetchFn.mock.calls[0][1].headers.authorization).toBe("Bearer jwt");
   });
 });
+
+describe("aviso de cobrança (migration 355)", () => {
+  it("não cobra pedido pago no iFood e mantém o resto do trigger da 200", async () => {
+    const { readFileSync } = await import("node:fs");
+    const ler = (n) => readFileSync(`supabase/migrations/${n}`, "utf8").replace(/\r\n/g, "\n");
+    const corpo = (s) => s.slice(s.indexOf("create or replace function public.fn_notificar_pedido_evento()")).trim();
+    const nova = corpo(ler("355_aviso_pagamento_ifood.sql"));
+    expect(nova).toContain("i.pedido_id = new.id and i.pagamento_tipo = 'online'");
+    const semRegra = nova.replace(/\n {7}-- Pago no iFood[\s\S]*?'online'\)/, "");
+    expect(semRegra).toBe(corpo(ler("200_notificacoes_url_por_ambiente.sql")));
+  });
+});
