@@ -1142,7 +1142,7 @@ export default function CashierPdv({
   /** Dados dos cupons de 80mm da conta aberta (pdvImpressoes.js). */
   function ctxCupomConta(extras = {}) {
     return contextoDoCupom({
-      lojaInfo, conta: contaSel, pedidos: pedidosSel, products, categories, setores, currentUser, caixaAberto, mesas, formasAtivas,
+      lojaInfo, conta: contaSel, pedidos: pedidosSel, products, categories, setores, currentUser, caixaAberto, mesas, formasAtivas: formasDoCaixa,
       demonstrativo: demonstrativoSel, pagamentos: pagamentosSel,
       observacao: contaSel ? lerObsInterna(lojaInfo?.id, refObsConta(contaSel)) : "",
       documentoNaNota: notaCaixa.documento,
