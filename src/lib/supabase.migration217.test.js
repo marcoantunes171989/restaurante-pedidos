@@ -58,7 +58,7 @@ describe("app — itens do pedido e recusas do banco", () => {
   });
 
   it("o caixa não anuncia sucesso quando a alteração é recusada", () => {
-    expect(caixa).toContain("if (await alterarQtdItem(orderId, index, 0, { autorizado: true }) === false) return;");
+    expect(ler("src/pages/pdv/pdvExclusaoItem.js")).toContain("if (await alterarQtdItem(orderId, index, 0, { autorizado: true }) === false) return;");
     // "−" não remove: quantidade zero sem autorização abre o cancelamento com PIN.
     expect(caixa).toContain("if (novaQtd <= 0 && !autorizado) {");
     // "return false": além de não anunciar sucesso, avisa quem chamou (a pesagem automática) que o prato não entrou.

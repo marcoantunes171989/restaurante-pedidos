@@ -82,6 +82,8 @@ import {
 } from "./pdvContas";
 import { acoesDaMesa, historicoDaMesa, itensDosPedidos, observacoesDosItens, semConta } from "./pdvAcoesMesa";
 import { acoesDeSelecao } from "./pdvSelecao";
+import { exclusaoDeItem } from "./pdvExclusaoItem";
+import PdvExcluirItem from "./PdvExcluirItem";
 import { useChamadosMesaPdv } from "./useChamadosMesaPdv";
 import { canalDaConta, useCupomDoCaixa } from "./useCupomDoCaixa";
 import { composicaoDaConta } from "../../lib/fiscal/vendaFiscal";
@@ -1799,6 +1801,12 @@ export default function CashierPdv({
     setFechamentoModal(false);
   }
 
+  // Cancelar item, com PIN do supervisor (pdvExclusaoItem.js).
+  const { pedirExclusaoItem, confirmarExclusaoItem } = exclusaoDeItem({
+    orders, produtosBloqueados, conta: contaSel, pendente: excluirPendente, alterarQtdItem, notify, auditar,
+    setPendente: setExcluirPendente, setProcessando: setAcaoProcessando, setItensCancelados: setItensCanceladosPorConta,
+  });
+
   // ───────────────────────────────────────────────────────────────────────
   // SEÇÃO 3.4 — Grade de itens: alterar quantidade, cancelar item (exige
   // PIN de supervisor, fica riscado na grade) e incluir produto na conta.
@@ -1842,62 +1850,6 @@ export default function CashierPdv({
       return false;
     }
     return editarItensPedido(orderId, itens);
-  }
-
-  /** Abre confirmação antes de excluir o produto da conta. */
-  function pedirExclusaoItem(orderId, index) {
-    if (produtosBloqueados) {
-      notify("error", "Comprovante emitido — exclusão dos itens atuais bloqueada.");
-      return;
-    }
-    const pedido = orders.find((o) => o.id === orderId);
-    const item = pedido?.items?.[index];
-    if (!item) return;
-    if ((pedido.items || []).length <= 1) {
-      notify("error", "A conta precisa de ao menos um produto. Para desfazer a venda, use \"Cancelar conta\".");
-      return;
-    }
-    setExcluirPendente({
-      orderId,
-      index,
-      name: item.name,
-      quantity: Number(item.quantity) || 1,
-      price: Number(item.price) || 0,
-    });
-  }
-
-  async function confirmarExclusaoItem(autorizadoPor = null) {
-    if (!excluirPendente || !contaSel) return;
-    const { orderId, index, name, quantity, price } = excluirPendente;
-    setAcaoProcessando(true);
-    try {
-      if (await alterarQtdItem(orderId, index, 0, { autorizado: true }) === false) return;
-      auditar("excluir_produto_conta", "pedido", orderId, {
-        mesa: contaSel.mesa,
-        produto: name,
-        quantidade: quantity,
-        valor: (Number(price) || 0) * (Number(quantity) || 0),
-        comandas: contaSel.comandas,
-        // Seção 7 da V3: cancelar item é ação de supervisor — guarda quem autorizou.
-        ...(autorizadoPor ? { autorizadoPor: autorizadoPor.nome, autorizadoPorId: autorizadoPor.id } : {}),
-      });
-      // Seção 3.4 da V3: "item cancelado permanece na grade riscado, com o supervisor que
-      // autorizou". Guardado só nesta tela (não entra em items/totais/nota fiscal — o item
-      // já saiu de verdade da conta pelo alterarQtdItem acima; isto é só o registro visual).
-      const chave = contaSel.key;
-      setItensCanceladosPorConta((cur) => ({
-        ...cur,
-        [chave]: [...(cur[chave] || []), { name, quantity, price, autorizadoPor: autorizadoPor?.nome || null, canceladoEmISO: new Date().toISOString() }],
-      }));
-      notify("success", `${name} removido da conta.`);
-      setExcluirPendente(null);
-    } finally {
-      setAcaoProcessando(false);
-    }
-  }
-
-  async function removerItem(orderId, index) {
-    pedirExclusaoItem(orderId, index);
   }
 
   /**
@@ -2573,7 +2525,7 @@ export default function CashierPdv({
                 onIncluirProduto={!contaSel?.multiPagamento ? () => setModal("incluir") : undefined}
                 onPesar={temProdutoPorPeso && !contaSel?.multiPagamento ? acoesPdv.pesarPrato : undefined}
                 onAlterarQtd={contaSel?.multiPagamento ? undefined : alterarQtdItem}
-                onRemoverItem={contaSel?.multiPagamento ? undefined : removerItem}
+                onRemoverItem={contaSel?.multiPagamento ? undefined : pedirExclusaoItem}
                 itemFocoKey={itemFocoKey}
                 produtosBloqueados={produtosBloqueados}
                 itensCancelados={itensCanceladosPorConta[contaSel.key] || []}
@@ -2914,28 +2866,12 @@ export default function CashierPdv({
         />
       )}
       {excluirPendente && (
-        <div className="fixed inset-0 z-[125] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div role="dialog" aria-modal="true" aria-label="Confirmar exclusão" className="w-full max-w-sm rounded-3xl border border-[var(--pp-border)] bg-white p-5 shadow-2xl">
-            <h2 className="text-base font-semibold text-[var(--pp-text)]">Excluir produto?</h2>
-            <p className="mt-2 text-sm font-semibold text-[var(--pp-text-body)]">
-              Remover <strong className="text-[var(--pp-text)]">{excluirPendente.quantity}x {excluirPendente.name}</strong> desta conta?
-              Exige o PIN de um supervisor (seção 7 da V3) e fica registrado na auditoria.
-            </p>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setExcluirPendente(null)} className="min-h-11 rounded-2xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]">
-                Cancelar
-              </button>
-              <button
-                type="button"
-                disabled={acaoProcessando}
-                onClick={() => { setAutorizacaoErro(""); setAutorizacaoPendente({ tipo: "excluirItem" }); }}
-                className="min-h-11 rounded-2xl border border-[var(--pp-danger)]/40 bg-[var(--pp-danger-soft)] text-sm font-semibold text-[var(--pp-danger)] disabled:opacity-60"
-              >
-                {acaoProcessando ? "Removendo…" : "Excluir"}
-              </button>
-            </div>
-          </div>
-        </div>
+        <PdvExcluirItem
+          item={excluirPendente}
+          removendo={acaoProcessando}
+          onExcluir={() => { setAutorizacaoErro(""); setAutorizacaoPendente({ tipo: "excluirItem" }); }}
+          onFechar={() => setExcluirPendente(null)}
+        />
       )}
       {modal === "historico" && contaSel && (
         <ModalHistoricoMesa
