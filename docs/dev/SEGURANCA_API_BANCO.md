@@ -1,29 +1,36 @@
 # Segurança: API e banco (auditoria de 15/12/2026)
 
-Branch `fix/seguranca-api-banco`, a partir de `homologacao`. Nada foi publicado e nenhum SQL foi aplicado.
+Estado conferido em 16/12/2026. O código está na `homologacao` e na `main`, e as migrations 350 a 354 estão aplicadas em HML e em PROD.
 
-## O que muda
+## O que mudou
 
 | Item | Correção |
 |---|---|
 | Assinatura do QZ Tray | Só usuário logado e ativo; só assina o resumo de 64 caracteres do QZ. Sem login, a impressão segue e o QZ pergunta "Allow". |
 | Login pelo servidor | 8 erros por IP + e-mail, 30 por IP, 50 por e-mail, em 15 minutos (migration 351). |
 | Usuário desativado | `app_is_super`, `app_loja_id` e `app_usuario_id` olham `ativo` (350). |
-| Hash do PIN do convênio | `app_listar_clientes` devolve a coluna vazia (353). |
 | Boleto e nota do convênio | Só quem recebe pagamento ou é gestor daquela loja (352 e `/api/fiscal-emitir`). |
+| Hash do PIN do convênio | `app_listar_clientes` devolve a coluna vazia (353). |
+| Empresas e fechamentos do convênio | Só com login e só da própria loja, inclusive ao gerar e mesclar (354). |
 | Rotas abertas | Sem detalhe do banco na resposta e com limite de tamanho. |
 
-## Para publicar
+## Conferido
 
-1. Rodar 350, 351, 352, 353 e 354 em HML (nessa ordem), com autorização. Os números 339 e 340 estão em uso em outras branches e a 341 é da auditoria de código.
-2. Publicar o código. Sem a 351, ou com a manutenção ligada, o login funciona sem limite.
-3. Testar: imprimir pelo QZ Tray logado, errar a senha de propósito, desativar um usuário de teste.
+| Onde | O que foi conferido |
+|---|---|
+| HML, pelo site | Limite de senha (a 9ª tentativa é bloqueada); usuário desativado perde o acesso; outra loja recebe `forbidden`; assinatura do QZ sem login dá 401. |
+| PROD, só leitura | Funções e regras de 350 a 354 presentes; limite de login só pelo servidor; assinatura do QZ sem login dá 401. |
 
-As migrations foram testadas num Postgres descartável com tabelas mínimas, não numa cópia do banco.
+Não testado:
 
-## Ficou de fora
+- Impressão real com QZ Tray e usuário logado (HML e PROD).
+- Limite de senha e usuário desativado em PROD (conferido só o texto das funções).
+- Vincular nota com sucesso (não há documento fiscal real em HML) e boleto com chamada real ao banco emissor.
 
-- **Urgente:** `tab_empresas_convenio` e `tab_fechamento_convenio` têm política `using (true)`; em PROD o visitante lê e altera.
-- `app_convenio_gerar_fechamento` não confere a loja.
-- Hash do PIN: a leitura direta de `tab_clientes` ainda entrega a coluna. Proposta: tabela própria sem acesso pelo navegador e, com aprovação, apagar a coluna.
+Em PROD não existe o gatilho de manutenção em `tab_login_tentativas`: o script só o cria onde a função de manutenção existe.
+
+## Pendente
+
+- **Urgente, PROD:** `tab_clientes_vinculos` continua com a política `using (true)`; quem não tem login lê, grava e apaga. A correção é a migration 341 (`341_acesso_vinculos_e_baixa_convenio.sql`), aplicada em HML e ainda fora da `main`.
+- Hash do PIN: a leitura direta de `tab_clientes` ainda entrega a coluna onde ela existe. Proposta: tabela própria sem acesso pelo navegador e, com aprovação, apagar a coluna.
 - `app_loja_id` roda nos bancos com o claim do token na frente do cadastro (ordem da 096), diferente do texto da 097.
