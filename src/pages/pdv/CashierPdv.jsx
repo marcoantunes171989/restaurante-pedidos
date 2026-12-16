@@ -83,7 +83,7 @@ import {
 import { acoesDaMesa, historicoDaMesa, itensDosPedidos, observacoesDosItens, semConta } from "./pdvAcoesMesa";
 import { acoesDeSelecao } from "./pdvSelecao";
 import { useChamadosMesaPdv } from "./useChamadosMesaPdv";
-import { detalhesCupomUi } from "./pdvCupomValidacao";
+import { canalDaConta, useCupomDoCaixa } from "./useCupomDoCaixa";
 import { composicaoDaConta } from "../../lib/fiscal/vendaFiscal";
 import { seloFiscalDaConta, PREVIA_FISCAL_PDV_ATIVA } from "../../lib/fiscal/seloFiscal";
 import { emitirNotaDaVenda, EMISSAO_FISCAL_PDV_ATIVA, ambienteNfceDaLoja, ambienteNfeDaLoja, postarApiFiscal, dadosDaNotaNoCaixa, motivoSemNota, NOTA_VAZIA, upsertPasso } from "../../lib/fiscal/emissaoPdv";
@@ -151,6 +151,10 @@ function salvarObsInterna(lojaId, mesa, texto) {
 // Defaults estáveis (evitam recalcular o selo fiscal a cada render).
 const SEM_CTX_FISCAL = Object.freeze({});
 const SEM_CONFIG_FISCAL = Object.freeze({});
+
+// Fora da tela: usam relógio e sorteio, e só rodam quando o operador age.
+const idDaParcela = () => `pg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+const novoCodigoDePagamento = () => `PAG-${Date.now().toString().slice(-8)}`;
 
 // ════════════════════════════════════════════════════════════════════════
 // Orquestrador do PDV — organizado para espelhar a especificação V3 Premium
@@ -407,27 +411,11 @@ export default function CashierPdv({
   const limiteAcrescimoSel = limiteEmReais(parametrosCaixa.acrescimo, subtotalSel);
   const motivoAjusteSel = String(ajusteSel.motivo || "");
 
-  // O cupom foi calculado sobre um total: se a conta mudar (item, taxa, desconto), recalcula no banco
-  // para a tela não mostrar um valor diferente do que o servidor vai cobrar.
-  const chaveCupom = contaSel?.key ?? null;
-  useEffect(() => {
-    if (!cupomSel || !chaveCupom || cupomSel.base === totalSel) return undefined;
-    let vivo = true;
-    const tirar = (cur) => { const next = { ...cur }; delete next[chaveCupom]; return next; };
-    validarCupom({ codigo: cupomSel.codigo, valorConta: totalSel, canal: canalDaConta() })
-      .then((r) => {
-        if (!vivo) return;
-        if (r?.ok) {
-          setCupomPorConta((cur) => cur[chaveCupom] ? { ...cur, [chaveCupom]: { ...cur[chaveCupom], desconto: Number(r.desconto) || 0, base: totalSel } } : cur);
-          return;
-        }
-        setCupomPorConta(tirar);
-        setCupomStatusUi({ status: r?.status || "nao_encontrado", motivo: r?.motivo, minimoCompra: r?.minimoCompra });
-        notify("error", r?.motivo || "O cupom não vale mais para esta conta e foi retirado.");
-      })
-      .catch(() => {}); // sem rede: mantém; o servidor confere no fechamento
-    return () => { vivo = false; };
-  }, [chaveCupom, cupomSel?.codigo, cupomSel?.base, totalSel]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Cupom: aplicar, remover e conferir de novo quando a conta muda (useCupomDoCaixa.js).
+  const { aplicarCupom, prevalidarCupomDigitado, removerCupom } = useCupomDoCaixa({
+    conta: contaSel, cupom: cupomSel, total: totalSel, validarCupom, notify,
+    setCupomPorConta, setStatus: setCupomStatusUi, setProcessando: setCupomProcessando, setBufferEntrada,
+  });
 
   // ───────────────────────────────────────────────────────────────────────
   // SEÇÃO 4.3 — Desconto e acréscimo (venda inteira ou item, com motivo e
@@ -844,7 +832,7 @@ export default function CashierPdv({
     const aplicado = (trocoLiberado && !formaEhPontos) ? valor : Math.min(valor, tetoDaForma());
     const ptsUsados = formaEhPontos ? Math.round(aplicado * pontosPorReal) : 0;
     const parcela = {
-      id: `pg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      id: idDaParcela(),
       forma: formaAtual.nome,
       formaId: formaAtual.pontos ? null : (formaAtual.id ?? null),
       pontos: !!formaAtual.pontos,
@@ -873,97 +861,6 @@ export default function CashierPdv({
   }
 
   /** Canal da conta selecionada — usado na validação do cupom (interno × externo). */
-  // ───────────────────────────────────────────────────────────────────────
-  // SEÇÃO 4.4 — Cupom de desconto (validação, aplicação e remoção).
-  // ───────────────────────────────────────────────────────────────────────
-  function canalDaConta(conta = contaSel) {
-    return conta?.externo ? "externo" : "interno";
-  }
-
-  /** Cupom: valida no banco (canal, vigência, horário, mínimo e quantidade). */
-  async function aplicarCupom(codigo, aoAplicar) {
-    if (!contaSel) return;
-    const cod = String(codigo || "").trim().toUpperCase();
-    if (!cod) {
-      setCupomStatusUi({ status: "vazio" });
-      return;
-    }
-    setCupomProcessando(true);
-    setCupomStatusUi({ status: "validando" });
-    try {
-      const r = await validarCupom({
-        codigo: cod,
-        valorConta: totalSel,
-        canal: canalDaConta(),
-      });
-      if (!r?.ok) {
-        setCupomStatusUi({
-          status: r?.status || "nao_encontrado",
-          motivo: r?.motivo,
-          minimoCompra: r?.minimoCompra,
-        });
-        notify("error", r?.motivo || "Cupom inválido.");
-        return;
-      }
-      setCupomPorConta((cur) => ({
-        ...cur,
-        [contaSel.key]: {
-          id: r.id,
-          codigo: String(r.codigo || cod).toUpperCase(),
-          desconto: Number(r.desconto) || 0,
-          restantes: r.restantes ?? null,
-          base: totalSel,
-        },
-      }));
-      setCupomStatusUi({ status: "valido", ...detalhesCupomUi(r) });
-      setBufferEntrada("");
-      aoAplicar?.();
-      const restTxt = r.restantes != null ? ` · ${r.restantes} restante(s)` : "";
-      notify("success", `Cupom válido · −${formatCurrency(r.desconto)}${restTxt}`);
-    } finally {
-      setCupomProcessando(false);
-    }
-  }
-
-  /** Pré-valida enquanto digita (canal/prazo/horário/quantidade) sem aplicar o desconto. */
-  async function prevalidarCupomDigitado(codigo) {
-    const cod = String(codigo || "").trim().toUpperCase();
-    if (!cod) {
-      setCupomStatusUi({ status: "vazio" });
-      return;
-    }
-    if (cod.length < 3) {
-      setCupomStatusUi({ status: "digitando" });
-      return;
-    }
-    setCupomStatusUi({ status: "validando" });
-    const r = await validarCupom({
-      codigo: cod,
-      valorConta: totalSel,
-      canal: canalDaConta(),
-    });
-    if (!r?.ok) {
-      setCupomStatusUi({
-        status: r?.status || "nao_encontrado",
-        motivo: r?.motivo,
-        minimoCompra: r?.minimoCompra,
-      });
-      return;
-    }
-    setCupomStatusUi({ status: "valido", ...detalhesCupomUi(r) });
-  }
-
-  function removerCupom() {
-    if (!contaSel) return;
-    setCupomPorConta((cur) => {
-      const next = { ...cur };
-      delete next[contaSel.key];
-      return next;
-    });
-    setCupomStatusUi({ status: "vazio" });
-    setBufferEntrada("");
-  }
-
   /** Identificação do cliente no pagamento — habilita acúmulo e resgate. */
   // ───────────────────────────────────────────────────────────────────────
   // SEÇÃO 3.3 (aba Clientes) — Identificar cliente na conta.
@@ -1259,7 +1156,7 @@ export default function CashierPdv({
         ...(motivoAjusteSel.trim() ? { motivo: motivoAjusteSel.trim() } : {}),
         ...(taxaRemovida ? { taxaRemovida: true } : { taxaValor: taxaValorSel }),
       });
-      const codigoPagamento = `PAG-${Date.now().toString().slice(-8)}`;
+      const codigoPagamento = novoCodigoDePagamento();
       // E8: NFC-e da venda em segundo plano — nunca trava nem desfaz a venda.
       // Venda que não foi gravada no banco (baixa com erro) não gera nota fiscal: a nota só sai de venda registrada.
       // O cadastro fiscal em memória pode estar velho (a emissão foi ligada depois de abrir o caixa): se ele diz que a loja
@@ -2304,6 +2201,8 @@ export default function CashierPdv({
           return;
         }
       }
+      // A função é declarada logo abaixo e só é chamada quando uma tecla é apertada.
+      // eslint-disable-next-line react-hooks/immutability
       acionarAtalhoFixo(combinacao);
     }
     window.addEventListener("keydown", onKey);
@@ -2495,6 +2394,8 @@ export default function CashierPdv({
     ajuda: () => setAjudaAberta(true),
     atalhos: () => setAjudaAberta(true),
   };
+  // O catálogo só guarda as ações; os refs que elas usam são lidos quando o operador escolhe uma função.
+  // eslint-disable-next-line react-hooks/refs
   const funcoesPdv = catalogoFuncoes({
     e: {
       temConta, externo: !!contaSel?.externo, contaMulti: !!contaSel?.multiPagamento, temItensParaSeparar: itensParaSeparar.length > 0,
