@@ -61,7 +61,8 @@ describe("telas sem percentual fixo", () => {
   it("tablet e Operação Mobile recebem a taxa da empresa", () => {
     const app = ler("src/App.jsx");
     expect(app).toContain("valorDaTaxa(subtotal, taxaPercentualMesa)");
-    expect(app).toContain("taxaDe={(o) => taxaDaMesa(parametrosCaixa.taxaServico, o.table)}");
+    // A Operação Mobile saiu do App.jsx para o próprio arquivo.
+    expect(ler("src/pages/OperacaoMobileView.jsx")).toContain("taxaDe={(o) => taxaDaMesa(parametrosCaixa.taxaServico, o.table)}");
     expect(ler("src/pages/CentralDoCaixa.jsx").match(/taxaPercentual=\{taxaDe \?/g)).toHaveLength(2);
   });
 });
