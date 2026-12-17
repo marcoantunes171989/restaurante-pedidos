@@ -4,6 +4,10 @@ import {
   montarFilasImpressaoPedido,
   resolverImpressoraDoItem,
   resolverSetorDoItem,
+  htmlTesteImpressora,
+  rotuloStatusImpressao,
+  rotuloTipoImpressora,
+  TIPOS_IMPRESSORA,
 } from "./impressaoCozinha";
 
 describe("impressaoCozinha", () => {
@@ -106,5 +110,61 @@ describe("impressaoCozinha", () => {
     );
     expect(r.origemImpressora).toBe("setor-legado");
     expect(r.impressora.nome).toBe("Legado Cozinha");
+  });
+});
+
+describe("impressaoCozinha — rótulos, teste de impressora e detalhes do roteamento", () => {
+  const setores = [{ id: 1, nome: "Cozinha" }, { id: 2, nome: "Bar" }, { id: 3, nome: "Extra", ativo: false }];
+  const impressoras = [{ id: 7, nome: "Zeta" }, { id: 8, nome: "Alfa" }];
+  const products = [
+    { id: 1, name: "A", setorId: 3, impressoraId: 7 },
+    { id: 2, name: "B", setorId: 1, impressoraId: 7 },
+    { id: 3, name: "C", setorId: 1, impressoraId: 8 },
+    { id: 4, name: "D", setorId: 2 },
+  ];
+  const ctx = { products, categories: [], setores, impressoras };
+
+  it("ordena pela ordem dos setores ativos e depois pelo nome da impressora; inativo vai para o fim", () => {
+    const { grupos, semSetor } = agruparItensPorSetorCadastro(
+      [{ name: "A" }, { name: "D" }, { name: "B" }, { name: "C" }, { name: "X" }, { name: "B", unidade: "kg" }],
+      ctx,
+    );
+    expect(grupos.map((g) => `${g.setorNome}/${g.impressoraNome}`)).toEqual(["Cozinha/Alfa", "Cozinha/Zeta", "Bar/", "Extra/Zeta"]);
+    expect(grupos[2]).toMatchObject({ impressoraId: null, impressaoAuto: true, origemImpressora: null });
+    expect(semSetor).toEqual([{ name: "X", _idx: 4 }]);
+  });
+
+  it("monta atendimento, número e intervenção quando não há impressora", () => {
+    const { filas } = montarFilasImpressaoPedido(
+      { id: "PED-123456", numero: 12, table: "Externo · Retirada", origem: "ifood", items: [{ name: "D", quantity: 1 }] },
+      { ...ctx, lojaId: 5, garcom: "Ana" },
+    );
+    expect(filas[0]).toMatchObject({
+      lojaId: 5, pedidoId: "PED-123456", pedidoNumero: "12", atendimento: "iFood · Delivery · Pedido Nº 12",
+      garcom: "Ana", comanda: "", precisaIntervencao: true, origem: "sistema", status: "pendente", tentativas: 0,
+    });
+    expect(filas[0].itens).toEqual([{
+      name: "D", quantity: 1, observation: "", removedIngredients: [], extraIngredients: [], selectedOptions: [],
+      origemVinculo: "produto", origemImpressora: null,
+    }]);
+  });
+
+  it("rótulos de status e de tipo têm um padrão para valores desconhecidos", () => {
+    expect(rotuloStatusImpressao("erro")).toEqual({ label: "Erro", chip: "bg-[#FDE8E8] text-[#B42318]" });
+    expect(rotuloStatusImpressao("outro")).toEqual({ label: "outro", chip: "bg-[#EDF0F4] text-[#52606D]" });
+    expect(rotuloStatusImpressao()).toEqual({ label: "—", chip: "bg-[#EDF0F4] text-[#52606D]" });
+    expect(TIPOS_IMPRESSORA.map((t) => t.id)).toEqual(["local", "rede", "compartilhada"]);
+    expect(rotuloTipoImpressora("rede")).toBe("Rede (IP / porta)");
+    expect(rotuloTipoImpressora("usb")).toBe("usb");
+    expect(rotuloTipoImpressora()).toBe("Local");
+  });
+
+  it("cupom de teste escapa o que veio do cadastro", () => {
+    const html = htmlTesteImpressora({ nome: '<b>"A&B"</b>', tipo: "rede", impressaoAuto: false }, { nome: "Loja <1>" });
+    expect(html).toContain("&lt;b&gt;&quot;A&amp;B&quot;&lt;/b&gt;");
+    expect(html).toContain("Loja &lt;1&gt;");
+    expect(html).toContain("Destino: —");
+    expect(html).toContain("Auto: manual");
+    expect(htmlTesteImpressora(null)).toContain("Pedido Prime");
   });
 });

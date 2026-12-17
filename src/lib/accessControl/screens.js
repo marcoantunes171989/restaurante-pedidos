@@ -73,44 +73,39 @@ const LABELS_OP = {
   caixa: "Operacional · Caixa",
 };
 
+/** Telas de aba única: chave = aba, rota fixa. */
+const ROTAS_TAB = {
+  kitchen: "/admin/cozinha",
+  panel: "/app/painel",
+  cashier: "/app/caixa",
+  tablet: "/app/tablet",
+};
+
 /**
  * Resolve chave/rota/rótulo da tela atual para tracking de permanência.
  * @param {{ activeTab?: string, adminSection?: string, opmobileTab?: string }} estado
  */
 export function resolverTelaAcesso(estado = {}) {
   const tab = estado.activeTab || "login";
-  const section = estado.adminSection || "dashboard";
-  const op = estado.opmobileTab || "central";
 
   if (tab === "admin") {
+    const secao = estado.adminSection || "dashboard";
     return {
-      screenKey: `admin.${section}`,
-      screenLabel: LABELS_ADMIN[section] || `Admin · ${section}`,
-      route: `/admin/${section}`,
+      screenKey: `admin.${secao}`,
+      screenLabel: LABELS_ADMIN[secao] || `Admin · ${secao}`,
+      route: `/admin/${secao}`,
     };
   }
-  if (tab === "kitchen") {
-    return { screenKey: "kitchen", screenLabel: LABELS_TAB.kitchen, route: "/admin/cozinha" };
-  }
-  if (tab === "panel") {
-    return { screenKey: "panel", screenLabel: LABELS_TAB.panel, route: "/app/painel" };
-  }
-  if (tab === "cashier") {
-    return { screenKey: "cashier", screenLabel: LABELS_TAB.cashier, route: "/app/caixa" };
-  }
-  if (tab === "tablet") {
-    return { screenKey: "tablet", screenLabel: LABELS_TAB.tablet, route: "/app/tablet" };
+  if (Object.hasOwn(ROTAS_TAB, tab)) {
+    return { screenKey: tab, screenLabel: LABELS_TAB[tab], route: ROTAS_TAB[tab] };
   }
   if (tab === "opmobile") {
+    const op = estado.opmobileTab || "central";
     return {
       screenKey: `opmobile.${op}`,
       screenLabel: LABELS_OP[op] || `Operacional · ${op}`,
-      route: `/operacional${op && op !== "central" ? `/${op}` : ""}`,
+      route: op === "central" ? "/operacional" : `/operacional/${op}`,
     };
   }
-  return {
-    screenKey: tab || "desconhecido",
-    screenLabel: LABELS_TAB[tab] || tab || "Tela",
-    route: "/",
-  };
+  return { screenKey: tab, screenLabel: LABELS_TAB[tab] || tab, route: "/" };
 }

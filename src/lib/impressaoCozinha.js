@@ -1,56 +1,57 @@
 /**
- * Roteamento de impressão da cozinha.
+ * Para onde vai cada item de um pedido na produção.
  *
- * Setor (painel da cozinha / comanda por área):
- *   1) produto.setorId
- *   2) categoria.setorId
+ * Setor (painel da cozinha / comanda por área): o do produto; sem ele, o da categoria.
+ * Impressora: a do produto; sem ela, a da categoria; se nenhuma for achada no
+ * cadastro, a que ainda estiver escrita no próprio setor (legado, migration 077).
  *
- * Impressora (driver / rede / compartilhamento):
- *   1) produto.impressoraId
- *   2) categoria.impressoraId
- *   3) legado: campos de impressora no setor (migration 077)
- *
- * A fila `tab_impressoes_cozinha` registra cada comanda para
- * monitoramento e intervenção manual no administrativo.
+ * Cada comanda vira uma linha em `tab_impressoes_cozinha`, acompanhada no administrativo.
  */
 import { rotuloNumeroPedido, numeroPedidoDigitos } from "./numeroPedido";
 
-function acharProduto(item, products = []) {
-  return products.find((p) =>
-    (item?.productId != null && String(p.id) === String(item.productId))
-    || (item?.name && p.name === item.name),
-  ) || null;
+const mesmoId = (a, b) => String(a) === String(b);
+const porId = (lista, id) => lista.find((x) => mesmoId(x.id, id)) || null;
+
+// Casa pelo id do item ou, na falta, pelo nome.
+function localizarProduto(item, products = []) {
+  const id = item?.productId;
+  const nome = item?.name;
+  return products.find((p) => (id != null && mesmoId(p.id, id)) || (nome && p.name === nome)) || null;
 }
 
-function acharCategoria(produto, item, categories = []) {
-  const catId = produto?.categoriaId ?? item?.categoriaId ?? null;
-  const catNome = produto?.category || produto?.categoria || item?.category || "";
-  return categories.find((c) =>
-    (catId != null && String(c.id) === String(catId))
-    || (catNome && c.nome === catNome),
-  ) || null;
+function localizarCategoria(produto, item, categories = []) {
+  const id = produto?.categoriaId ?? item?.categoriaId ?? null;
+  const nome = produto?.category || produto?.categoria || item?.category || "";
+  return categories.find((c) => (id != null && mesmoId(c.id, id)) || (nome && c.nome === nome)) || null;
+}
+
+// Vínculo (setor ou impressora) com a origem dele. A categoria só é procurada quando o produto não decide.
+function escolherVinculo(campo, produto, item, obterCategoria) {
+  const direto = produto?.[campo] ?? item?.[campo] ?? null;
+  if (direto != null) return { id: direto, origem: "produto" };
+  const daCategoria = obterCategoria()?.[campo];
+  if (daCategoria != null) return { id: daCategoria, origem: "categoria" };
+  return { id: null, origem: null };
 }
 
 /** Resolve o setor do item: produto > categoria. */
 export function resolverSetorDoItem(item, { products = [], categories = [], setores = [] } = {}) {
-  const produto = acharProduto(item, products);
-  let setorId = produto?.setorId ?? item?.setorId ?? null;
-  let origem = setorId != null ? "produto" : null;
+  const produto = localizarProduto(item, products);
+  const vinculo = escolherVinculo("setorId", produto, item, () => localizarCategoria(produto, item, categories));
+  const setor = vinculo.id == null ? null : porId(setores, vinculo.id);
+  return { setorId: vinculo.id, setor, origem: vinculo.origem, produto };
+}
 
-  if (setorId == null) {
-    const cat = acharCategoria(produto, item, categories);
-    if (cat?.setorId != null) {
-      setorId = cat.setorId;
-      origem = "categoria";
-    }
-  }
-
-  if (setorId == null) {
-    return { setorId: null, setor: null, origem: null, produto };
-  }
-
-  const setor = setores.find((s) => String(s.id) === String(setorId)) || null;
-  return { setorId, setor, origem, produto };
+// Impressora ainda apontada no setor (antes do cadastro dedicado).
+function impressoraLegada(setor) {
+  if (!(setor?.impressoraNome || "").trim()) return null;
+  return {
+    id: null,
+    nome: setor.impressoraNome,
+    destino: setor.impressoraDestino || "",
+    impressaoAuto: setor.impressaoAuto !== false,
+    ativo: true,
+  };
 }
 
 /**
@@ -58,43 +59,57 @@ export function resolverSetorDoItem(item, { products = [], categories = [], seto
  * Retorna também o setor resolvido para montar a comanda.
  */
 export function resolverImpressoraDoItem(item, ctx = {}) {
-  const { products = [], categories = [], impressoras = [] } = ctx;
-  const setorRes = resolverSetorDoItem(item, ctx);
-  const produto = setorRes.produto;
-  const cat = acharCategoria(produto, item, categories);
+  const { categories = [], impressoras = [] } = ctx;
+  const doSetor = resolverSetorDoItem(item, ctx);
+  const categoria = localizarCategoria(doSetor.produto, item, categories);
+  const vinculo = escolherVinculo("impressoraId", doSetor.produto, item, () => categoria);
 
-  let impressoraId = produto?.impressoraId ?? item?.impressoraId ?? null;
-  let origemImp = impressoraId != null ? "produto" : null;
-
-  if (impressoraId == null && cat?.impressoraId != null) {
-    impressoraId = cat.impressoraId;
-    origemImp = "categoria";
-  }
-
-  let impressora = impressoraId != null
-    ? (impressoras.find((i) => String(i.id) === String(impressoraId)) || null)
-    : null;
-
-  // Legado: impressora ainda apontada no setor (antes do cadastro dedicado).
-  if (!impressora && setorRes.setor && (setorRes.setor.impressoraNome || "").trim()) {
-    impressora = {
-      id: null,
-      nome: setorRes.setor.impressoraNome,
-      destino: setorRes.setor.impressoraDestino || "",
-      impressaoAuto: setorRes.setor.impressaoAuto !== false,
-      ativo: true,
-    };
-    impressoraId = null;
-    origemImp = "setor-legado";
-  }
+  const cadastrada = vinculo.id == null ? null : porId(impressoras, vinculo.id);
+  const legada = cadastrada ? null : impressoraLegada(doSetor.setor);
+  const impressora = cadastrada || legada;
 
   return {
-    ...setorRes,
-    impressoraId: impressora?.id ?? impressoraId,
+    ...doSetor,
+    // A legada não tem cadastro: o vínculo por id deixa de valer.
+    impressoraId: legada ? null : (impressora?.id ?? vinculo.id),
     impressora,
-    origemImpressora: origemImp,
-    categoria: cat,
+    origemImpressora: legada ? "setor-legado" : vinculo.origem,
+    categoria,
   };
+}
+
+// Cada par setor + impressora é uma comanda separada.
+function chaveDoGrupo({ setorId, impressoraId, impressora }) {
+  const alvo = impressoraId != null
+    ? `id:${impressoraId}`
+    : `nome:${(impressora?.nome || "").trim().toLowerCase() || "sem"}`;
+  return `${setorId}::${alvo}`;
+}
+
+function novoGrupo({ setor, impressora, impressoraId, origem, origemImpressora }) {
+  return {
+    setorId: setor.id,
+    setorNome: setor.nome,
+    impressoraId: impressora?.id ?? impressoraId ?? null,
+    impressoraNome: impressora?.nome || "",
+    impressoraDestino: impressora?.destino || "",
+    impressaoAuto: impressora ? impressora.impressaoAuto !== false : true,
+    origemVinculo: origem,
+    origemImpressora,
+    itens: [],
+  };
+}
+
+// Setores na ordem do cadastro (inativos ou desconhecidos no fim); empate pelo nome da impressora.
+function ordenarGrupos(grupos, setores) {
+  const ordem = setores.filter((s) => s.ativo !== false).map((s) => String(s.id));
+  const posicao = (grupo) => {
+    const i = ordem.indexOf(String(grupo.setorId));
+    return i === -1 ? 999 : i;
+  };
+  return grupos.sort((a, b) =>
+    posicao(a) - posicao(b)
+    || String(a.impressoraNome || "").localeCompare(String(b.impressoraNome || ""), "pt-BR"));
 }
 
 /**
@@ -102,56 +117,51 @@ export function resolverImpressoraDoItem(item, ctx = {}) {
  * Assim cada driver recebe só os itens corretos daquele setor.
  */
 export function agruparItensPorSetorCadastro(itens = [], ctx = {}) {
-  const mapa = new Map();
+  const porChave = new Map();
   const semSetor = [];
 
-  itens.forEach((it, idx) => {
+  itens.forEach((item, indice) => {
     // Prato pesado na balança (comida por quilo) já saiu do buffet: não vai para a produção.
-    if (it?.unidade === "kg") return;
-    const r = resolverImpressoraDoItem(it, ctx);
-    if (!r.setorId || !r.setor) {
-      semSetor.push({ ...it, _idx: idx });
+    if (item?.unidade === "kg") return;
+    const destino = resolverImpressoraDoItem(item, ctx);
+    if (!destino.setorId || !destino.setor) {
+      semSetor.push({ ...item, _idx: indice });
       return;
     }
-    const impKey = r.impressoraId != null
-      ? `id:${r.impressoraId}`
-      : `nome:${(r.impressora?.nome || "").trim().toLowerCase() || "sem"}`;
-    const key = `${r.setorId}::${impKey}`;
-    if (!mapa.has(key)) {
-      mapa.set(key, {
-        setorId: r.setor.id,
-        setorNome: r.setor.nome,
-        impressoraId: r.impressora?.id ?? r.impressoraId ?? null,
-        impressoraNome: r.impressora?.nome || "",
-        impressoraDestino: r.impressora?.destino || "",
-        impressaoAuto: r.impressora ? r.impressora.impressaoAuto !== false : true,
-        origemVinculo: r.origem,
-        origemImpressora: r.origemImpressora,
-        itens: [],
-      });
-    }
-    mapa.get(key).itens.push({
-      ...it,
-      _idx: idx,
-      _origemVinculo: r.origem,
-      _origemImpressora: r.origemImpressora,
+    const chave = chaveDoGrupo(destino);
+    const grupo = porChave.get(chave) || novoGrupo(destino);
+    porChave.set(chave, grupo);
+    grupo.itens.push({
+      ...item,
+      _idx: indice,
+      _origemVinculo: destino.origem,
+      _origemImpressora: destino.origemImpressora,
     });
   });
 
-  const ordemSetores = (ctx.setores || [])
-    .filter((s) => s.ativo !== false)
-    .map((s) => String(s.id));
+  return { grupos: ordenarGrupos([...porChave.values()], ctx.setores || []), semSetor };
+}
 
-  const grupos = [...mapa.values()].sort((a, b) => {
-    const ia = ordemSetores.indexOf(String(a.setorId));
-    const ib = ordemSetores.indexOf(String(b.setorId));
-    const oa = ia === -1 ? 999 : ia;
-    const ob = ib === -1 ? 999 : ib;
-    if (oa !== ob) return oa - ob;
-    return String(a.impressoraNome || "").localeCompare(String(b.impressoraNome || ""), "pt-BR");
-  });
+// Pedido do WhatsApp (migration 247) ou do iFood sai marcado no cupom da cozinha.
+const ORIGENS_MARCADAS = new Map([["whatsapp", "WhatsApp"], ["ifood", "iFood"]]);
 
-  return { grupos, semSetor };
+// Ex.: "WhatsApp · Delivery · Pedido Nº 12".
+function descreverAtendimento(pedido, mesa) {
+  const canal = /externo|entreg|retir/i.test(mesa) ? "Delivery" : "Salão";
+  return [ORIGENS_MARCADAS.get(pedido?.origem), canal, rotuloNumeroPedido(pedido)].filter(Boolean).join(" · ");
+}
+
+function itemDaFila(item, grupo) {
+  return {
+    name: item.name,
+    quantity: item.quantity,
+    observation: item.observation || "",
+    removedIngredients: item.removedIngredients || [],
+    extraIngredients: item.extraIngredients || [],
+    selectedOptions: item.selectedOptions || [],
+    origemVinculo: item._origemVinculo || grupo.origemVinculo,
+    origemImpressora: item._origemImpressora || grupo.origemImpressora,
+  };
 }
 
 /** Monta o payload das filas de impressão a partir de um pedido. */
@@ -159,53 +169,47 @@ export function montarFilasImpressaoPedido(pedido, ctx = {}, origem = "sistema")
   const itens = Array.isArray(pedido?.items) ? pedido.items : [];
   const { grupos, semSetor } = agruparItensPorSetorCadastro(itens, ctx);
   const mesa = pedido?.table || "";
-  const comanda = pedido?.command || "";
-  const canal = /externo|entreg|retir/i.test(mesa) ? "Delivery" : "Salão";
-  // Pedido feito pelo WhatsApp (migration 247) sai marcado no cupom da cozinha, com o número curto.
-  const atendimento = [pedido?.origem === "whatsapp" ? "WhatsApp" : pedido?.origem === "ifood" ? "iFood" : "", canal, rotuloNumeroPedido(pedido)].filter(Boolean).join(" · ");
+  // O que é igual em todas as comandas do pedido.
+  const identificacao = {
+    mesa,
+    comanda: pedido?.command || "",
+    atendimento: descreverAtendimento(pedido, mesa),
+    garcom: pedido?.garcom || ctx.garcom || "",
+  };
 
-  const filas = grupos.map((g) => ({
+  const filas = grupos.map((grupo) => ({
     lojaId: pedido?.lojaId ?? ctx.lojaId ?? null,
     pedidoId: String(pedido?.id || ""),
     pedidoNumero: numeroPedidoDigitos(pedido),
-    setorId: g.setorId,
-    setorNome: g.setorNome,
-    impressoraId: g.impressoraId ?? null,
-    impressoraNome: g.impressoraNome,
-    impressoraDestino: g.impressoraDestino,
-    impressaoAuto: g.impressaoAuto !== false,
-    mesa,
-    comanda,
-    atendimento,
-    garcom: pedido?.garcom || ctx.garcom || "",
-    itens: g.itens.map((it) => ({
-      name: it.name,
-      quantity: it.quantity,
-      observation: it.observation || "",
-      removedIngredients: it.removedIngredients || [],
-      extraIngredients: it.extraIngredients || [],
-      selectedOptions: it.selectedOptions || [],
-      origemVinculo: it._origemVinculo || g.origemVinculo,
-      origemImpressora: it._origemImpressora || g.origemImpressora,
-    })),
+    setorId: grupo.setorId,
+    setorNome: grupo.setorNome,
+    impressoraId: grupo.impressoraId ?? null,
+    impressoraNome: grupo.impressoraNome,
+    impressoraDestino: grupo.impressoraDestino,
+    impressaoAuto: grupo.impressaoAuto !== false,
+    ...identificacao,
+    itens: grupo.itens.map((item) => itemDaFila(item, grupo)),
     status: "pendente",
     origem,
-    precisaIntervencao: !(g.impressoraNome || "").trim(),
+    precisaIntervencao: !(grupo.impressoraNome || "").trim(),
     tentativas: 0,
   }));
 
   return { filas, semSetor, grupos };
 }
 
+const CHIP_NEUTRO = "bg-[#EDF0F4] text-[#52606D]";
+const STATUS_IMPRESSAO = new Map([
+  ["pendente", { label: "Pendente", chip: "bg-[#FBEFC4] text-[#012E46]" }],
+  ["impresso", { label: "Impresso", chip: "bg-[#DFF3E6] text-[#1F7A3D]" }],
+  ["erro", { label: "Erro", chip: "bg-[#FDE8E8] text-[#B42318]" }],
+  ["cancelado", { label: "Cancelado", chip: CHIP_NEUTRO }],
+  ["reimpresso", { label: "Reimpresso", chip: "bg-[#E0F0F4] text-[#012E46]" }],
+]);
+
 export function rotuloStatusImpressao(status) {
-  const mapa = {
-    pendente: { label: "Pendente", chip: "bg-[#FBEFC4] text-[#012E46]" },
-    impresso: { label: "Impresso", chip: "bg-[#DFF3E6] text-[#1F7A3D]" },
-    erro: { label: "Erro", chip: "bg-[#FDE8E8] text-[#B42318]" },
-    cancelado: { label: "Cancelado", chip: "bg-[#EDF0F4] text-[#52606D]" },
-    reimpresso: { label: "Reimpresso", chip: "bg-[#E0F0F4] text-[#012E46]" },
-  };
-  return mapa[status] || { label: status || "—", chip: "bg-[#EDF0F4] text-[#52606D]" };
+  const conhecido = STATUS_IMPRESSAO.get(status);
+  return conhecido ? { ...conhecido } : { label: status || "—", chip: CHIP_NEUTRO };
 }
 
 export const TIPOS_IMPRESSORA = [
@@ -218,24 +222,32 @@ export function rotuloTipoImpressora(tipo) {
   return TIPOS_IMPRESSORA.find((t) => t.id === tipo)?.label || tipo || "Local";
 }
 
+const ENTIDADES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+const escapar = (valor) => String(valor ?? "").replace(/[&<>"]/g, (c) => ENTIDADES[c]);
+const divisoria = (margem) => `<div style="border-top:1px dashed #000;margin:${margem}px 0"></div>`;
+const bloco = (estilo, conteudo) => `<div style="${estilo}">${conteudo}</div>`;
+
 /** HTML simples de teste de impressão térmica. */
 export function htmlTesteImpressora(impressora, lojaInfo = null) {
-  const nomeLoja = lojaInfo?.nome || "Pedido Prime";
-  const agora = new Date().toLocaleString("pt-BR");
-  const esc = (s) => String(s ?? "")
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+  const dados = [
+    ["Tipo", rotuloTipoImpressora(impressora?.tipo), 4],
+    ["Destino", impressora?.destino || "—", 2],
+    ["Auto", impressora?.impressaoAuto === false ? "manual" : "ativa", 2],
+  ].map(([rotulo, valor, topo]) => bloco(`font-size:11px;margin-top:${topo}px`, `${rotulo}: ${escapar(valor)}`));
+
+  const corpo = [
+    bloco("text-align:center;font-weight:800;font-size:14px", escapar(lojaInfo?.nome || "Pedido Prime")),
+    bloco("text-align:center;font-size:11px;margin:4px 0 8px", "TESTE DE IMPRESSORA"),
+    divisoria(6),
+    bloco("font-size:12px;font-weight:700", escapar(impressora?.nome || "Impressora")),
+    ...dados,
+    divisoria(8),
+    bloco("font-size:10px;text-align:center", escapar(new Date().toLocaleString("pt-BR"))),
+    bloco("font-size:10px;text-align:center;margin-top:6px", "Se este cupom saiu na impressora correta,<br/>o apontamento está OK."),
+  ].map((trecho) => `  ${trecho}`).join("\n");
+
   return `
 <div class="c" style="font-family:'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;width:72mm;padding:4mm;color:#000">
-  <div style="text-align:center;font-weight:800;font-size:14px">${esc(nomeLoja)}</div>
-  <div style="text-align:center;font-size:11px;margin:4px 0 8px">TESTE DE IMPRESSORA</div>
-  <div style="border-top:1px dashed #000;margin:6px 0"></div>
-  <div style="font-size:12px;font-weight:700">${esc(impressora?.nome || "Impressora")}</div>
-  <div style="font-size:11px;margin-top:4px">Tipo: ${esc(rotuloTipoImpressora(impressora?.tipo))}</div>
-  <div style="font-size:11px;margin-top:2px">Destino: ${esc(impressora?.destino || "—")}</div>
-  <div style="font-size:11px;margin-top:2px">Auto: ${impressora?.impressaoAuto === false ? "manual" : "ativa"}</div>
-  <div style="border-top:1px dashed #000;margin:8px 0"></div>
-  <div style="font-size:10px;text-align:center">${esc(agora)}</div>
-  <div style="font-size:10px;text-align:center;margin-top:6px">Se este cupom saiu na impressora correta,<br/>o apontamento está OK.</div>
+${corpo}
 </div>`;
 }

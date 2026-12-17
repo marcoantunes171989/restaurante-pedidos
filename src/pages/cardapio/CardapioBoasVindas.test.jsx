@@ -128,3 +128,37 @@ describe("Tela de boas-vindas do cardápio externo (Premium)", () => {
     expect(container.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 });
+
+describe("Carrossel de destaques: ordem e arraste", () => {
+  const prod = (id, extra = {}) => ({ id, name: id, price: 1, imageUrl: "", ...extra });
+  const nomes = () => [...container.querySelectorAll('[role="tab"]')].map((t) => t.getAttribute("aria-label").split(": ")[1]);
+  const ativo = () => container.querySelector(".cx-bv-dest-nome").textContent;
+  async function arrastar(dx, dy = 0) {
+    for (const [tipo, x, y] of [["touchstart", 200, 200], ["touchend", 200 + dx, 200 + dy]]) {
+      const e = new Event(tipo, { bubbles: true });
+      Object.defineProperty(e, "changedTouches", { value: [{ clientX: x, clientY: y }] });
+      await act(async () => { container.querySelector(".cx-bv-dest").dispatchEvent(e); });
+    }
+  }
+
+  it("ordena destaque, depois selo, depois o resto; só disponíveis, no máximo 6", () => {
+    montar({ produtos: [
+      prod("a"), prod("b", { badge: "novo" }), prod("c", { isFeatured: true, featuredOrder: 2 }),
+      prod("d", { isFeatured: true, featuredOrder: "1", badge: "x" }), prod("e", { isFeatured: true, disponivel: false }),
+      prod("f"), prod("g"), prod("h"),
+    ] });
+    expect(nomes()).toEqual(["d", "c", "b", "a", "f", "g"]);
+  });
+
+  it("arraste horizontal troca nos dois sentidos, em volta; curto ou vertical não troca", async () => {
+    montar({ produtos: [prod("a"), prod("b"), prod("c")] });
+    await arrastar(-60);
+    expect(ativo()).toBe("b");
+    await arrastar(60);
+    await arrastar(40);
+    expect(ativo()).toBe("c");
+    await arrastar(-39);
+    await arrastar(-60, 61);
+    expect(ativo()).toBe("c");
+  });
+});

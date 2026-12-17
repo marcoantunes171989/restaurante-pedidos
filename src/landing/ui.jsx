@@ -1,50 +1,54 @@
-import { useRef, useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { ArrowRight } from "lucide-react";
 
 // ════════════════════════════════════════════════════════════
-//  Primitivas compartilhadas da landing (botão, reveal, wordmark,
-//  cabeçalho de seção). Paleta oficial: petróleo #012E46 + laranja #F38525.
-//  Sem logotipo/monograma — wordmark tipográfico apenas.
+//  Peças visuais que as seções da landing reaproveitam.
+//  Cores da marca: petróleo #012E46 e laranja #F38525; a marca é só
+//  texto (sem logotipo).
 //
-//  Escala tipográfica da landing (fonte única — usar sempre estes
-//  componentes em vez de recriar tamanho/peso soltos por seção):
-//    display-xl → Hero h1 (HeroSection, inline, Anton)
-//    display-lg → SectionHeading h2 (Anton)
-//    heading-md → CardTitle (Inter 18px/700)
-//    body-lg    → Hero subtítulo (Inter 16-20px/400)
-//    body-md    → SectionHeading desc / descrição de card (Inter 16px/400)
-//    body-sm    → texto de apoio (Inter 14px/400)
-//    label      → SectionEyebrow (Inter 11px/700 uppercase)
-//    button     → Botao (Inter 16px/700)
+//  Tipografia: tamanho e peso saem daqui, não de cada seção.
+//    título do topo (h1)      Anton, definido na HeroSection
+//    título de seção (h2)     SectionHeading, Anton
+//    título de card (h3)      CardTitle, Inter 18px/700
+//    subtítulo do topo        Inter 16-20px/400
+//    texto de seção e card    Inter 16px/400
+//    texto de apoio           Inter 14px/400
+//    selo acima do título     SectionEyebrow, Inter 11px/700 maiúsculo
+//    botão                    Botao, Inter 16px/700
 // ════════════════════════════════════════════════════════════
+
+const OPCOES_REVELAR = { threshold: 0.12, rootMargin: "0px 0px -8% 0px" };
+
+// Marca o elemento com pp-in na primeira vez que ele aparece na tela.
+function useRevelarAoAparecer(ref) {
+  useEffect(() => {
+    const alvo = ref.current;
+    if (!alvo) return undefined;
+    const observador = new IntersectionObserver((entradas) => {
+      for (const { isIntersecting } of entradas) {
+        if (!isIntersecting) continue;
+        alvo.classList.add("pp-in");
+        observador.unobserve(alvo);
+      }
+    }, OPCOES_REVELAR);
+    observador.observe(alvo);
+    return () => observador.disconnect();
+  }, [ref]);
+}
 
 export function Reveal({ children, className = "", delay = 0, as: Tag = "div" }) {
   const ref = useRef(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      (entries) => entries.forEach((e) => {
-        if (e.isIntersecting) {
-          el.classList.add("pp-in");
-          io.unobserve(el);
-        }
-      }),
-      { threshold: 0.12, rootMargin: "0px 0px -8% 0px" },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+  useRevelarAoAparecer(ref);
+  const atraso = delay ? { transitionDelay: `${delay}ms` } : undefined;
   return (
-    <Tag
-      ref={ref}
-      style={delay ? { transitionDelay: `${delay}ms` } : undefined}
-      className={`pp-reveal ${className}`}
-    >
+    <Tag ref={ref} style={atraso} className={`pp-reveal ${className}`}>
       {children}
     </Tag>
   );
 }
+
+const BOTAO_BASE =
+  "inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-base font-bold tracking-wide transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F38525] focus-visible:ring-offset-2";
 
 const BOTAO_ESTILOS = {
   primary:
@@ -67,47 +71,45 @@ export function Botao({
   showArrow = false,
   ...rest
 }) {
-  const cls = `inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-base font-bold tracking-wide transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F38525] focus-visible:ring-offset-2 ${BOTAO_ESTILOS[variant] || BOTAO_ESTILOS.primary} ${className}`;
-  const body = (
-    <>
-      {children}
-      {showArrow ? <ArrowRight className="h-4 w-4" aria-hidden="true" /> : null}
-    </>
-  );
-  if (href) {
-    return (
-      <a href={href} target="_blank" rel="noopener noreferrer" className={cls} onClick={onClick} {...rest}>
-        {body}
-      </a>
-    );
-  }
+  const estilo = BOTAO_ESTILOS[variant] || BOTAO_ESTILOS.primary;
+  const classes = `${BOTAO_BASE} ${estilo} ${className}`;
+  // Com endereço vira link em nova aba; sem endereço, botão comum.
+  const Elemento = href ? "a" : "button";
+  const atributos = href
+    ? { href, target: "_blank", rel: "noopener noreferrer", className: classes, onClick }
+    : { type, onClick, className: classes };
   return (
-    <button type={type} onClick={onClick} className={cls} {...rest}>
-      {body}
-    </button>
+    <Elemento {...atributos} {...rest}>
+      {children}
+      {showArrow && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+    </Elemento>
   );
 }
 
 /** Wordmark tipográfico — PEDIDO (branco/petróleo) + PRIME (laranja). */
 export function Wordmark({ escuro = false, className = "" }) {
+  const corDoPedido = escuro ? "text-white" : "text-[#012E46]";
+  const classes = `pp-landing-display inline-flex items-baseline gap-2 text-[1.35rem] leading-none tracking-[0.04em] ${className}`;
   return (
-    <span
-      className={`pp-landing-display inline-flex items-baseline gap-2 text-[1.35rem] leading-none tracking-[0.04em] ${className}`}
-    >
-      <span className={escuro ? "text-white" : "text-[#012E46]"}>PEDIDO</span>
+    <span className={classes}>
+      <span className={corDoPedido}>PEDIDO</span>
       <span className="text-[#F38525]">PRIME</span>
     </span>
   );
 }
 
+const TONS_DO_SELO = { laranja: "text-[#F38525]", branco: "text-white/80" };
+
 export function SectionEyebrow({ children, tom = "laranja" }) {
-  const cor = tom === "branco" ? "text-white/80" : "text-[#F38525]";
-  return (
-    <p className={`text-[11px] font-bold uppercase tracking-[0.22em] ${cor}`}>
-      {children}
-    </p>
-  );
+  const cor = TONS_DO_SELO[tom] || TONS_DO_SELO.laranja;
+  return <p className={`text-[11px] font-bold uppercase tracking-[0.22em] ${cor}`}>{children}</p>;
 }
+
+// Cores do cabeçalho de seção: fundo claro (padrão) ou fundo escuro.
+const CORES_DO_CABECALHO = {
+  fundoClaro: { titulo: "text-[#012E46]", desc: "text-[#012E46]/70" },
+  fundoEscuro: { titulo: "text-white", desc: "text-white/80" },
+};
 
 export function SectionHeading({
   badge,
@@ -118,22 +120,18 @@ export function SectionHeading({
   claro = false,
   className = "",
 }) {
-  const alignCls = align === "left" ? "text-left" : "mx-auto text-center";
-  const titleCls = claro ? "text-white" : "text-[#012E46]";
-  const descCls = claro ? "text-white/80" : "text-[#012E46]/70";
+  const cores = CORES_DO_CABECALHO[claro ? "fundoEscuro" : "fundoClaro"];
+  const alinhamento = align === "left" ? "text-left" : "mx-auto text-center";
+  const centroDaDesc = align === "center" ? "mx-auto" : "";
   return (
-    <Reveal className={`max-w-3xl ${alignCls} ${className}`}>
-      {badge ? <SectionEyebrow tom="laranja">{badge}</SectionEyebrow> : null}
-      <h2 className={`pp-landing-display mt-3 text-[clamp(1.85rem,1.2rem+2.2vw,2.75rem)] leading-[1.05] tracking-[0.02em] ${titleCls}`}>
+    <Reveal className={`max-w-3xl ${alinhamento} ${className}`}>
+      {badge && <SectionEyebrow tom="laranja">{badge}</SectionEyebrow>}
+      <h2 className={`pp-landing-display mt-3 text-[clamp(1.85rem,1.2rem+2.2vw,2.75rem)] leading-[1.05] tracking-[0.02em] ${cores.titulo}`}>
         {titulo}
-        {tituloAccent ? (
-          <>
-            {" "}
-            <span className="text-[#F38525]">{tituloAccent}</span>
-          </>
-        ) : null}
+        {tituloAccent && " "}
+        {tituloAccent && <span className="text-[#F38525]">{tituloAccent}</span>}
       </h2>
-      {desc ? <p className={`mt-4 max-w-2xl text-base leading-7 ${align === "center" ? "mx-auto" : ""} ${descCls}`}>{desc}</p> : null}
+      {desc && <p className={`mt-4 max-w-2xl text-base leading-7 ${centroDaDesc} ${cores.desc}`}>{desc}</p>}
     </Reveal>
   );
 }
@@ -206,17 +204,13 @@ export function Picture({
   loading = "lazy",
   fetchPriority,
 }) {
+  // A fonte WebP vale para quem a suporta; a <img> cobre os demais.
+  const reserva = fallback || src;
+  const imagem = { src: reserva, alt, loading, decoding: "async", fetchPriority, className: imgClassName };
   return (
     <picture className={className}>
       <source srcSet={src} type="image/webp" />
-      <img
-        src={fallback || src}
-        alt={alt}
-        loading={loading}
-        decoding="async"
-        fetchPriority={fetchPriority}
-        className={imgClassName}
-      />
+      <img {...imagem} />
     </picture>
   );
 }

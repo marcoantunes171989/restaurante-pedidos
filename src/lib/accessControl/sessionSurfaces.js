@@ -16,19 +16,22 @@ const SURFACE_BY_TAB = Object.freeze({
   tablet: "TABLET",
 });
 
+/** Regras por caminho: vale a primeira que casar; nenhuma casando, é ADMIN. */
+const REGRAS_CAMINHO = [
+  [/^\/app\/caixa/, "PDV"],
+  [/^(\/operacional|\/app\/painel|\/admin\/cozinha)/, "OPERACIONAL"],
+  [/^\/app\/tablet/, "TABLET"],
+  [/cardapio/i, "CARDAPIO_AUTH"],
+];
+
 export function surfaceFromAppTab(tab) {
   return SURFACE_BY_TAB[tab] || "ADMIN";
 }
 
 export function surfaceFromPathname(pathname = "") {
-  const path = String(pathname || "");
-  if (path.startsWith("/app/caixa")) return "PDV";
-  if (path.startsWith("/operacional")) return "OPERACIONAL";
-  if (path.startsWith("/app/painel") || path.startsWith("/admin/cozinha")) return "OPERACIONAL";
-  if (path.startsWith("/app/tablet")) return "TABLET";
-  if (/cardapio/i.test(path)) return "CARDAPIO_AUTH";
-  if (path.startsWith("/admin")) return "ADMIN";
-  return "ADMIN";
+  const caminho = String(pathname || "");
+  const regra = REGRAS_CAMINHO.find(([padrao]) => padrao.test(caminho));
+  return regra ? regra[1] : "ADMIN";
 }
 
 export function isSessionSurface(value) {

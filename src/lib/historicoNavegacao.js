@@ -1,9 +1,12 @@
 import { ADMIN_COZINHA_NAV } from "./adminCozinhaNav.js";
 import { idRelatorioPorSlug, RELATORIOS_NAV, rotaRelatorioPorId } from "./relatoriosNav.js";
 
+// Regras do histórico do app (botão Voltar, F5, deep-link e navegação interna).
+// Tudo aqui é decisão pura; só aplicarEscritaHistorico mexe na History API.
+
 const STATE_APP = { ppApp: true };
 
-/** Origem inerte para `new URL` — nunca é a origem real do app. */
+/** Base inerte para `new URL` — nunca é a origem real do app. */
 const ORIGEM_INERTE = "https://pp.invalid";
 
 /** Clique no NotificationBell — navegação interna já validada pelo App, sem popstate sintético. */
@@ -29,21 +32,27 @@ export const SECOES_ADMIN_RECONHECIDAS = Object.freeze([
 ]);
 
 const SECOES_ADMIN = new Set(SECOES_ADMIN_RECONHECIDAS);
-const SEGS_APP = new Set(["painel", "caixa", "tablet", "operacao"]);
-const SUBS_OPERACIONAL = new Set(["pedidos", "cozinha", "bar", "caixa", "entregas"]);
-const ROTAS_PUBLICAS = new Set(["/", "/login", "/cardapio"]);
-const PROTOCOLO_EXPLICITO = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
-const DESTACAR_OK = /^[A-Za-z0-9._-]{1,80}$/;
-const SETOR_OK = /^\d{1,10}$/;
 
-/** Query permitida por pathname canônico. Qualquer outra chave é removida. */
-const QUERY_PERMITIDA = {
-  "/admin/cozinha": ["setorId"],
-  "/operacional/pedidos": ["destacar"],
-  "/operacional/caixa": ["destacar"],
-  "/operacional/cozinha": ["destacar"],
-  "/operacional/bar": ["destacar"],
-};
+/** Query permitida por pathname canônico: [chave, formato aceito]. O resto é removido. */
+const DESTAQUE = ["destacar", /^[A-Za-z0-9._-]{1,80}$/];
+const QUERY_PERMITIDA = new Map([
+  ["/admin/cozinha", ["setorId", /^\d{1,10}$/]],
+  ["/operacional/pedidos", DESTAQUE],
+  ["/operacional/caixa", DESTAQUE],
+  ["/operacional/cozinha", DESTAQUE],
+  ["/operacional/bar", DESTAQUE],
+]);
+
+/** Pathnames fixos (correspondência exata) e a classe de cada um. */
+const ROTAS_FIXAS = new Map([
+  ["/admin", { tipo: "admin_raiz" }],
+  ["/admin/", { tipo: "admin_raiz" }],
+  [ADMIN_COZINHA_NAV.rota, { tipo: "admin_cozinha" }],
+  ["/operacional", { tipo: "operacional", sub: "central" }],
+  ["/operacional/", { tipo: "operacional", sub: "central" }],
+  ["/app", { tipo: "app_raiz" }],
+  ["/app/", { tipo: "app_raiz" }],
+]);
 
 export function ehRotaLogin(pathname) {
   return pathname === "/login";
@@ -58,37 +67,47 @@ export function ehRotaProtegida(pathname) {
 }
 
 export function parseRota(rota) {
-  const raw = String(rota || "");
-  const q = raw.indexOf("?");
-  if (q === -1) return { pathname: raw || "/", search: "" };
-  return { pathname: raw.slice(0, q) || "/", search: raw.slice(q) };
+  const texto = String(rota || "");
+  const corte = texto.indexOf("?");
+  const fim = corte === -1 ? texto.length : corte;
+  return { pathname: texto.slice(0, fim) || "/", search: texto.slice(fim) };
 }
 
 export function juntarPath(pathname, search = "") {
-  const p = pathname || "";
-  if (!search || search === "?") return p;
-  return `${p}${search.startsWith("?") ? search : `?${search}`}`;
+  const base = pathname || "";
+  if (!search || search === "?") return base;
+  const separador = search.startsWith("?") ? "" : "?";
+  return `${base}${separador}${search}`;
+}
+
+function rotaDoRelatorio(id) {
+  return rotaRelatorioPorId(id) || RELATORIOS_NAV.geral.path;
 }
 
 /**
  * Espelha a tela interna na URL. `opmobileTab` só altera o subpath de
- * /operacional. `relatorioSub` (5º argumento, opcional e retrocompatível)
- * só se aplica quando section === "relatorios"; id desconhecido nunca gera
- * path arbitrário — cai para a Visão geral (/admin/relatorios).
+ * /operacional. `relatorioSub` (5º argumento, opcional) só vale quando
+ * section === "relatorios"; id desconhecido nunca gera path arbitrário —
+ * cai para a Visão geral (/admin/relatorios).
  */
 export function rotaDoEstado(tab, section, setorId, opmobileTab, relatorioSub) {
-  if (tab === "admin") {
-    if (section === "relatorios" && relatorioSub) {
-      return rotaRelatorioPorId(relatorioSub) || RELATORIOS_NAV.geral.path;
-    }
-    return `/admin/${section || "dashboard"}`;
+  switch (tab) {
+    case "admin":
+      if (section === "relatorios" && relatorioSub) return rotaDoRelatorio(relatorioSub);
+      return `/admin/${section || "dashboard"}`;
+    case "kitchen":
+      return `${ADMIN_COZINHA_NAV.rota}${setorId != null ? `?setorId=${setorId}` : ""}`;
+    case "panel":
+      return "/app/painel";
+    case "cashier":
+      return "/app/caixa";
+    case "tablet":
+      return "/app/tablet";
+    case "opmobile":
+      return opmobileTab && opmobileTab !== "central" ? `/operacional/${opmobileTab}` : "/operacional";
+    default:
+      return "/login";
   }
-  if (tab === "kitchen") return `${ADMIN_COZINHA_NAV.rota}${setorId != null ? `?setorId=${setorId}` : ""}`;
-  if (tab === "panel") return "/app/painel";
-  if (tab === "cashier") return "/app/caixa";
-  if (tab === "opmobile") return `/operacional${opmobileTab && opmobileTab !== "central" ? `/${opmobileTab}` : ""}`;
-  if (tab === "tablet") return "/app/tablet";
-  return "/login";
 }
 
 /**
@@ -111,59 +130,56 @@ export function pathRotaSegura(tabInicial, { section = "dashboard", setorId = nu
  * deixaria URL /app com Cozinha, ou home com tela anterior).
  */
 export function classificarPathname(pathname) {
-  if (typeof pathname !== "string" || !pathname) return { tipo: "desconhecida" };
-  if (pathname.includes("//") || pathname.includes("..")) return { tipo: "desconhecida" };
-  if (pathname === "/admin" || pathname === "/admin/") return { tipo: "admin_raiz" };
-  if (pathname === ADMIN_COZINHA_NAV.rota) return { tipo: "admin_cozinha" };
-  const relatoriosSub = pathname.match(/^\/admin\/relatorios\/([a-z0-9-]+)$/);
-  if (relatoriosSub) {
-    const id = idRelatorioPorSlug(relatoriosSub[1]);
-    return id ? { tipo: "admin", secao: "relatorios", sub: id } : { tipo: "desconhecida" };
+  const desconhecida = { tipo: "desconhecida" };
+  if (typeof pathname !== "string" || !pathname) return desconhecida;
+  if (pathname.includes("//") || pathname.includes("..")) return desconhecida;
+
+  const fixa = ROTAS_FIXAS.get(pathname);
+  if (fixa) return { ...fixa };
+
+  const relatorio = pathname.match(/^\/admin\/relatorios\/([a-z0-9-]+)$/);
+  if (relatorio) {
+    const id = idRelatorioPorSlug(relatorio[1]);
+    return id ? { tipo: "admin", secao: "relatorios", sub: id } : desconhecida;
   }
-  const admin = pathname.match(/^\/admin\/([a-z0-9-]+)$/);
-  if (admin && SECOES_ADMIN.has(admin[1])) return { tipo: "admin", secao: admin[1] };
-  if (pathname === "/operacional" || pathname === "/operacional/") {
-    return { tipo: "operacional", sub: "central" };
-  }
-  const op = pathname.match(/^\/operacional\/(pedidos|cozinha|bar|caixa|entregas)$/);
-  if (op && SUBS_OPERACIONAL.has(op[1])) return { tipo: "operacional", sub: op[1] };
-  if (pathname === "/app" || pathname === "/app/") return { tipo: "app_raiz" };
-  const app = pathname.match(/^\/app\/(painel|caixa|tablet|operacao)$/);
-  if (app && SEGS_APP.has(app[1])) return { tipo: "app", seg: app[1] };
-  return { tipo: "desconhecida" };
+
+  const secao = pathname.match(/^\/admin\/([a-z0-9-]+)$/)?.[1];
+  if (secao && SECOES_ADMIN.has(secao)) return { tipo: "admin", secao };
+
+  const sub = pathname.match(/^\/operacional\/(pedidos|cozinha|bar|caixa|entregas)$/)?.[1];
+  if (sub) return { tipo: "operacional", sub };
+
+  const seg = pathname.match(/^\/app\/(painel|caixa|tablet|operacao)$/)?.[1];
+  if (seg) return { tipo: "app", seg };
+
+  return desconhecida;
 }
 
-function pathnameCanonicoDaClasse(classe) {
-  if (classe.tipo === "admin_raiz") return "/admin/dashboard";
-  if (classe.tipo === "admin_cozinha") return ADMIN_COZINHA_NAV.rota;
-  if (classe.tipo === "admin") {
-    if (classe.secao === "relatorios" && classe.sub) {
-      return rotaRelatorioPorId(classe.sub) || RELATORIOS_NAV.geral.path;
-    }
-    return `/admin/${classe.secao}`;
+/** Path oficial de cada classe; null quando a classe não é uma tela concreta. */
+function pathCanonico({ tipo, secao, sub, seg }) {
+  switch (tipo) {
+    case "admin_raiz":
+      return "/admin/dashboard";
+    case "admin_cozinha":
+      return ADMIN_COZINHA_NAV.rota;
+    case "admin":
+      return secao === "relatorios" && sub ? rotaDoRelatorio(sub) : `/admin/${secao}`;
+    case "operacional":
+      return sub === "central" ? "/operacional" : `/operacional/${sub}`;
+    case "app":
+      return seg === "operacao" ? "/operacional" : `/app/${seg}`;
+    default:
+      return null;
   }
-  if (classe.tipo === "operacional") {
-    return classe.sub && classe.sub !== "central" ? `/operacional/${classe.sub}` : "/operacional";
-  }
-  if (classe.tipo === "app") {
-    if (classe.seg === "operacao") return "/operacional";
-    return `/app/${classe.seg}`;
-  }
-  return null;
 }
 
-function queryPermitida(pathnameCanonico, searchParams) {
-  const chaves = QUERY_PERMITIDA[pathnameCanonico];
-  if (!chaves || !searchParams) return "";
-  const out = new URLSearchParams();
-  for (const chave of chaves) {
-    const bruto = searchParams.get(chave);
-    if (bruto == null || bruto === "") continue;
-    if (chave === "destacar" && DESTACAR_OK.test(bruto)) out.set("destacar", bruto);
-    if (chave === "setorId" && SETOR_OK.test(bruto)) out.set("setorId", bruto);
-  }
-  const s = out.toString();
-  return s ? `?${s}` : "";
+function queryPermitida(canonico, params) {
+  const regra = QUERY_PERMITIDA.get(canonico);
+  if (!regra) return "";
+  const [chave, formato] = regra;
+  const valor = params.get(chave);
+  if (valor == null || !formato.test(valor)) return "";
+  return `?${new URLSearchParams({ [chave]: valor })}`;
 }
 
 /**
@@ -177,41 +193,40 @@ function queryPermitida(pathnameCanonico, searchParams) {
  */
 export function validarRotaNavegacaoInterna(rota) {
   if (typeof rota !== "string") return null;
-  const trimmed = rota.trim();
-  if (!trimmed) return null;
-  if (PROTOCOLO_EXPLICITO.test(trimmed)) return null;
-  if (trimmed.startsWith("//")) return null;
-  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) return null;
-  if (/[\s\\]/.test(trimmed)) return null;
-  if (trimmed.includes("#")) return null;
+  const limpa = rota.trim();
+  // A barra inicial única já exclui qualquer protocolo explícito e "//host".
+  if (!limpa.startsWith("/") || limpa.startsWith("//")) return null;
+  if (/[\s\\#]/.test(limpa)) return null;
 
   let url;
   try {
-    url = new URL(trimmed, ORIGEM_INERTE);
+    url = new URL(limpa, ORIGEM_INERTE);
   } catch {
     return null;
   }
-  if (url.origin !== ORIGEM_INERTE) return null;
-  if (url.username || url.password) return null;
-  if (url.hash) return null;
-  if (url.protocol !== "https:") return null;
+  const { pathname } = parseRota(limpa);
+  // Se o parser de URL mudou o caminho (".", "..", caracteres codificados), recusa.
+  if (url.origin !== ORIGEM_INERTE || url.pathname !== pathname) return null;
 
-  const rawPath = parseRota(trimmed).pathname;
-  if (rawPath !== url.pathname) return null;
-  if (rawPath.includes("..") || rawPath.includes("/./")) return null;
-  if (rawPath.includes("//") || rawPath.includes("%") || rawPath.includes("\\")) return null;
-  if (ROTAS_PUBLICAS.has(rawPath) || rawPath.startsWith("/cardapio")) return null;
-
-  const classe = classificarPathname(rawPath);
-  const canonico = pathnameCanonicoDaClasse(classe);
+  // A allowlist abaixo barra o resto: públicas, "//", "..", "%" e desconhecidas.
+  const canonico = pathCanonico(classificarPathname(pathname));
   if (!canonico) return null;
-
   return juntarPath(canonico, queryPermitida(canonico, url.searchParams));
 }
 
-function pathAtualConfiavel(pathAtualEfetivo) {
-  if (typeof pathAtualEfetivo !== "string" || !pathAtualEfetivo) return null;
-  return validarRotaNavegacaoInterna(pathAtualEfetivo);
+/** Resultado "fica na tela atual", usando o path que está de fato renderizado. */
+function manterTelaAtual(atual, pathSolicitado) {
+  return {
+    aceita: false,
+    path: atual,
+    manterTela: true,
+    aplicarRotaSegura: false,
+    repararUrl: atual !== pathSolicitado,
+  };
+}
+
+function cairNaRotaSegura(path) {
+  return { aceita: false, path, manterTela: false, aplicarRotaSegura: true, repararUrl: true };
 }
 
 /**
@@ -227,27 +242,7 @@ export function resolverResultadoAplicarRota({
   rotaSegura,
 } = {}) {
   const r = resultado || {};
-  if (r.manterTela) {
-    const atual = pathAtualConfiavel(pathAtualEfetivo);
-    if (atual) {
-      return {
-        aceita: false,
-        path: atual,
-        manterTela: true,
-        aplicarRotaSegura: false,
-        repararUrl: atual !== pathSolicitado,
-      };
-    }
-    const segura = typeof rotaSegura === "string" && rotaSegura ? rotaSegura : null;
-    return {
-      aceita: false,
-      path: segura,
-      manterTela: false,
-      aplicarRotaSegura: true,
-      repararUrl: true,
-    };
-  }
-  if (typeof r.path === "string" && r.path) {
+  if (!r.manterTela && typeof r.path === "string" && r.path) {
     return {
       aceita: !!r.aceita,
       path: r.path,
@@ -257,23 +252,13 @@ export function resolverResultadoAplicarRota({
       bloqueadaPlano: !!r.bloqueadaPlano,
     };
   }
-  const atual = pathAtualConfiavel(pathAtualEfetivo);
-  if (atual) {
-    return {
-      aceita: false,
-      path: atual,
-      manterTela: true,
-      aplicarRotaSegura: false,
-      repararUrl: atual !== pathSolicitado,
-    };
-  }
-  return {
-    aceita: false,
-    path: rotaSegura || null,
-    manterTela: false,
-    aplicarRotaSegura: true,
-    repararUrl: true,
-  };
+  const atual = validarRotaNavegacaoInterna(pathAtualEfetivo);
+  if (atual) return manterTelaAtual(atual, pathSolicitado);
+  // Com manterTela só serve rota segura em texto; sem ele, qualquer valor preenchido.
+  const segura = r.manterTela
+    ? (typeof rotaSegura === "string" && rotaSegura ? rotaSegura : null)
+    : (rotaSegura || null);
+  return cairNaRotaSegura(segura);
 }
 
 /**
@@ -284,13 +269,8 @@ export function resolverResultadoAplicarRota({
  * - demais mudanças de path: push (navegação normal Dashboard → Cozinha).
  */
 export function decidirEscritaHistorico({ pathAtual, pathNovo, primeiraSync = false, veioDePopstate = false } = {}) {
-  if (veioDePopstate) return { metodo: "noop" };
-  if (primeiraSync) {
-    if (!pathNovo || pathNovo === pathAtual) return { metodo: "noop" };
-    return { metodo: "replace", path: pathNovo };
-  }
-  if (!pathNovo || pathNovo === pathAtual) return { metodo: "noop" };
-  return { metodo: "push", path: pathNovo };
+  if (veioDePopstate || !pathNovo || pathNovo === pathAtual) return { metodo: "noop" };
+  return { metodo: primeiraSync ? "replace" : "push", path: pathNovo };
 }
 
 /**
@@ -298,9 +278,13 @@ export function decidirEscritaHistorico({ pathAtual, pathNovo, primeiraSync = fa
  * Sempre replace — nunca push — para não empilhar a rota negada nem loopar.
  */
 export function decidirCorrecaoUrlAposRota({ pathSolicitado, pathEfetivo } = {}) {
-  if (!pathEfetivo) return { metodo: "noop" };
-  if (pathSolicitado === pathEfetivo) return { metodo: "noop" };
+  if (!pathEfetivo || pathSolicitado === pathEfetivo) return { metodo: "noop" };
   return { metodo: "replace", path: pathEfetivo };
+}
+
+/** Voltar/Avançar nunca encerra nem descarta a sessão. */
+function popstate(acao, aplicarRota, metodo, extra) {
+  return { acao, encerrarSessao: false, preservarSessao: true, aplicarRota, metodo, ...extra };
 }
 
 /**
@@ -310,73 +294,37 @@ export function decidirCorrecaoUrlAposRota({ pathSolicitado, pathEfetivo } = {})
  * Outra rota pública → ignorar (não captura o Voltar globalmente).
  */
 export function decidirPopstate({ pathname, search = "", autenticado, rotaSegura } = {}) {
-  if (!autenticado) {
-    return {
-      acao: "forcar_login",
-      encerrarSessao: false,
-      preservarSessao: true,
-      aplicarRota: false,
-      metodo: "replace",
-      path: "/login",
-    };
-  }
+  if (!autenticado) return popstate("forcar_login", false, "replace", { path: "/login" });
   if (ehRotaLogin(pathname) || ehRotaRaiz(pathname)) {
-    return {
-      acao: "restaurar_rota_segura",
-      encerrarSessao: false,
-      preservarSessao: true,
-      aplicarRota: true,
-      metodo: "replace",
-      path: rotaSegura || "/admin/dashboard",
-    };
+    return popstate("restaurar_rota_segura", true, "replace", { path: rotaSegura || "/admin/dashboard" });
   }
-  if (ehRotaProtegida(pathname)) {
-    return {
-      acao: "aplicar_rota",
-      encerrarSessao: false,
-      preservarSessao: true,
-      aplicarRota: true,
-      metodo: "noop",
-      pathname,
-      search,
-    };
-  }
-  return {
-    acao: "ignorar",
-    encerrarSessao: false,
-    preservarSessao: true,
-    aplicarRota: false,
-    metodo: "noop",
-    pathname,
-    search,
-  };
+  if (ehRotaProtegida(pathname)) return popstate("aplicar_rota", true, "noop", { pathname, search });
+  return popstate("ignorar", false, "noop", { pathname, search });
 }
 
-function aplicarResultadoRota(historyApi, {
-  resultado,
-  pathSolicitado,
-  pathAtualEfetivo,
-  rotaSegura,
-  aplicarRotaSegura,
-}) {
-  const resolvido = resolverResultadoAplicarRota({
-    resultado,
-    pathSolicitado,
-    pathAtualEfetivo,
-    rotaSegura,
-  });
-  if (resolvido.aplicarRotaSegura) {
-    const path = (typeof aplicarRotaSegura === "function" ? aplicarRotaSegura() : null) || resolvido.path;
-    const correcao = decidirCorrecaoUrlAposRota({ pathSolicitado, pathEfetivo: path });
-    aplicarEscritaHistorico(historyApi, correcao);
-    return { resolvido, correcao, path };
-  }
-  const correcao = decidirCorrecaoUrlAposRota({
-    pathSolicitado,
-    pathEfetivo: resolvido.path,
-  });
+export function aplicarEscritaHistorico(historyApi, decisao, state = STATE_APP) {
+  if (!historyApi || !decisao || !decisao.path) return;
+  if (decisao.metodo === "replace") historyApi.replaceState(state, "", decisao.path);
+  else if (decisao.metodo === "push") historyApi.pushState(state, "", decisao.path);
+}
+
+/** Corrige a URL (sempre replace) para a tela que ficou de fato. */
+function corrigirUrl(historyApi, pathSolicitado, pathEfetivo) {
+  const correcao = decidirCorrecaoUrlAposRota({ pathSolicitado, pathEfetivo });
   aplicarEscritaHistorico(historyApi, correcao);
-  return { resolvido, correcao, path: resolvido.path };
+  return correcao;
+}
+
+/** Chama o aplicarRota do App; sem função ou sem resposta, a tela atual fica. */
+function pedirTela(aplicarRota, pathname, search) {
+  const resposta = typeof aplicarRota === "function" ? aplicarRota(pathname, search) : null;
+  return resposta || { aceita: false, path: null, manterTela: true };
+}
+
+/** Aplica a tela segura do perfil (se o App souber) e devolve o path que valeu. */
+function pousarNaSegura(aplicarRotaSegura, pathReserva) {
+  const aplicado = typeof aplicarRotaSegura === "function" ? aplicarRotaSegura() : null;
+  return aplicado || pathReserva;
 }
 
 /**
@@ -398,46 +346,32 @@ export function executarPopstate({
   aplicarRotaSegura,
 } = {}) {
   const decisao = decidirPopstate({ pathname, search, autenticado, rotaSegura });
-  if (decisao.metodo === "push") {
-    return { ...decisao, aplicado: false };
-  }
-  if (decisao.acao === "ignorar") {
-    return { ...decisao, aplicado: false };
-  }
+  if (decisao.acao === "ignorar") return { ...decisao, aplicado: false };
   if (decisao.acao === "forcar_login") {
     aplicarEscritaHistorico(historyApi, decisao);
     return { ...decisao, aplicado: true };
   }
+
+  let alvo = { pathname, search };
+  let resultado;
   if (decisao.acao === "restaurar_rota_segura") {
     aplicarEscritaHistorico(historyApi, decisao);
-    const parsed = parseRota(decisao.path || rotaSegura);
-    const resultado = typeof aplicarRota === "function"
-      ? (aplicarRota(parsed.pathname, parsed.search) || { aceita: false, path: null, manterTela: true })
+    alvo = parseRota(decisao.path);
+    // Sem aplicarRota, a própria rota segura conta como aceita.
+    resultado = typeof aplicarRota === "function"
+      ? pedirTela(aplicarRota, alvo.pathname, alvo.search)
       : { aceita: true, path: decisao.path };
-    const aplicado = aplicarResultadoRota(historyApi, {
-      resultado,
-      pathSolicitado: juntarPath(parsed.pathname, parsed.search),
-      pathAtualEfetivo,
-      rotaSegura,
-      aplicarRotaSegura,
-    });
-    return { ...decisao, resultado, ...aplicado, aplicado: true };
+  } else {
+    resultado = pedirTela(aplicarRota, pathname, search);
   }
-  if (decisao.acao === "aplicar_rota") {
-    const resultado = typeof aplicarRota === "function"
-      ? (aplicarRota(pathname, search) || { aceita: false, path: null, manterTela: true })
-      : { aceita: false, path: null, manterTela: true };
-    const pathSolicitado = juntarPath(pathname, search);
-    const aplicado = aplicarResultadoRota(historyApi, {
-      resultado,
-      pathSolicitado,
-      pathAtualEfetivo,
-      rotaSegura,
-      aplicarRotaSegura,
-    });
-    return { ...decisao, resultado, ...aplicado, aplicado: true };
-  }
-  return { ...decisao, aplicado: false };
+
+  const pathSolicitado = juntarPath(alvo.pathname, alvo.search);
+  const resolvido = resolverResultadoAplicarRota({ resultado, pathSolicitado, pathAtualEfetivo, rotaSegura });
+  const path = resolvido.aplicarRotaSegura
+    ? pousarNaSegura(aplicarRotaSegura, resolvido.path)
+    : resolvido.path;
+  const correcao = corrigirUrl(historyApi, pathSolicitado, path);
+  return { ...decisao, resultado, resolvido, correcao, path, aplicado: true };
 }
 
 /**
@@ -445,10 +379,7 @@ export function executarPopstate({
  * grava a URL protegida — espelha só a rota segura (push se a tela mudou).
  */
 export function decidirNavegacaoNotificacao({ rotaAtual, rotaDestino, destinoAceito, rotaSegura } = {}) {
-  if (destinoAceito) {
-    return decidirEscritaHistorico({ pathAtual: rotaAtual, pathNovo: rotaDestino });
-  }
-  return decidirEscritaHistorico({ pathAtual: rotaAtual, pathNovo: rotaSegura });
+  return decidirEscritaHistorico({ pathAtual: rotaAtual, pathNovo: destinoAceito ? rotaDestino : rotaSegura });
 }
 
 /**
@@ -478,82 +409,36 @@ export function processarNavegacaoInterna({
       encerrarSessao: false,
     };
   }
+
   const { pathname, search } = parseRota(rota);
-  const resultado = typeof aplicarRota === "function"
-    ? (aplicarRota(pathname, search) || { aceita: false, path: null, manterTela: true })
-    : { aceita: false, path: null, manterTela: true };
-  const resolvido = resolverResultadoAplicarRota({
-    resultado,
-    pathSolicitado: rota,
-    pathAtualEfetivo,
-    rotaSegura,
-  });
+  const resultado = pedirTela(aplicarRota, pathname, search);
+  const resolvido = resolverResultadoAplicarRota({ resultado, pathSolicitado: rota, pathAtualEfetivo, rotaSegura });
+  const base = { aceito: true, aplicarRotaChamada: true, manterTela: resolvido.manterTela, encerrarSessao: false };
+
   if (resolvido.manterTela) {
-    const correcao = decidirCorrecaoUrlAposRota({
-      pathSolicitado: pathAtual,
-      pathEfetivo: resolvido.path,
-    });
-    aplicarEscritaHistorico(historyApi, correcao);
-    return {
-      aceito: true,
-      aplicarRotaChamada: true,
-      manterTela: true,
-      path: resolvido.path,
-      metodo: correcao.metodo,
-      encerrarSessao: false,
-      correcao,
-      resolvido,
-    };
+    const correcao = corrigirUrl(historyApi, pathAtual, resolvido.path);
+    return { ...base, path: resolvido.path, metodo: correcao.metodo, correcao, resolvido };
   }
   if (resolvido.aplicarRotaSegura) {
-    const path = (typeof aplicarRotaSegura === "function" ? aplicarRotaSegura() : null) || resolvido.path;
-    const correcao = decidirCorrecaoUrlAposRota({ pathSolicitado: pathAtual, pathEfetivo: path });
-    aplicarEscritaHistorico(historyApi, correcao);
-    return {
-      aceito: true,
-      aplicarRotaChamada: true,
-      manterTela: false,
-      aplicarRotaSegura: true,
-      path,
-      metodo: correcao.metodo,
-      encerrarSessao: false,
-      correcao,
-    };
+    const path = pousarNaSegura(aplicarRotaSegura, resolvido.path);
+    const correcao = corrigirUrl(historyApi, pathAtual, path);
+    return { ...base, aplicarRotaSegura: true, path, metodo: correcao.metodo, correcao };
   }
-  const decisao = decidirNavegacaoNotificacao({
-    rotaAtual: pathAtual,
-    rotaDestino: resolvido.path,
-    destinoAceito: !!resolvido.aceita,
-    rotaSegura: resolvido.path,
-  });
+  // Aceito ou não, a URL passa a espelhar o path que o App devolveu.
+  const decisao = decidirEscritaHistorico({ pathAtual, pathNovo: resolvido.path });
   aplicarEscritaHistorico(historyApi, decisao);
-  return {
-    aceito: true,
-    aplicarRotaChamada: true,
-    manterTela: false,
-    path: resolvido.path,
-    metodo: decisao.metodo,
-    encerrarSessao: false,
-    decisao,
-    resolvido,
-  };
+  return { ...base, path: resolvido.path, metodo: decisao.metodo, decisao, resolvido };
 }
 
 export function solicitarNavegacaoInterna(rota) {
   const canonica = validarRotaNavegacaoInterna(rota);
-  if (!canonica) return null;
-  if (typeof window === "undefined") return canonica;
-  window.dispatchEvent(new CustomEvent(EVENTO_NAVEGAR_INTERNA, { detail: { rota: canonica } }));
+  if (canonica && typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(EVENTO_NAVEGAR_INTERNA, { detail: { rota: canonica } }));
+  }
   return canonica;
 }
 
 export function decidirHistoricoLogout(pathAtual) {
   if (pathAtual === "/login") return { metodo: "noop" };
   return { metodo: "replace", path: "/login" };
-}
-
-export function aplicarEscritaHistorico(historyApi, decisao, state = STATE_APP) {
-  if (!historyApi || !decisao || decisao.metodo === "noop" || !decisao.path) return;
-  if (decisao.metodo === "replace") historyApi.replaceState(state, "", decisao.path);
-  else if (decisao.metodo === "push") historyApi.pushState(state, "", decisao.path);
 }

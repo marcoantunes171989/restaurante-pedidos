@@ -4,81 +4,78 @@ import {
   iniciarPageStay,
 } from "../lib/accessControl/api.js";
 
+/** Espera antes de repetir o registro quando a sessão ainda estava abrindo. */
+const ESPERA_SESSAO_MS = 900;
+
 /**
  * Registra permanência do usuário logado em cada tela (screen_key).
  * Ao trocar de tela, encerra a permanência anterior e abre uma nova.
  *
  * @param {object|null} currentUser
- * @param {{ screenKey?: string, screenLabel?: string, route?: string }} tela
+ * @param {{ screenKey?: string, screenLabel?: string, route?: string, contextKey?: string|number }} tela
  */
 export function useAccessPageTracking(currentUser, tela = {}) {
-  const stayIdRef = useRef(null);
-  const keyRef = useRef("");
+  const permanencia = useRef({ id: null, chave: "" });
   const info = tela || {};
 
   useEffect(() => {
-    if (!currentUser?.id || !info.screenKey) {
-      return undefined;
-    }
+    if (!currentUser?.id || !info.screenKey) return undefined;
 
-    let cancelled = false;
-    const key = `${info.screenKey}::${info.contextKey ?? "geral"}`;
+    let cancelado = false;
+    const estado = permanencia.current;
+    const chave = `${info.screenKey}::${info.contextKey ?? "geral"}`;
+
+    const registrar = () => iniciarPageStay({
+      route: info.route,
+      screenKey: info.screenKey,
+      screenLabel: info.screenLabel,
+    });
+
+    // Fecha a permanência aberta sem esperar a resposta (aba oculta ou saída da tela).
+    function fecharEmSegundoPlano() {
+      const { id } = estado;
+      if (!id) return;
+      estado.id = null;
+      encerrarPageStay(id).catch(() => {});
+    }
 
     async function abrir() {
-      // Evita reabrir a mesma tela (ex.: re-render)
-      if (keyRef.current === key && stayIdRef.current) return;
-      if (stayIdRef.current) {
-        try { await encerrarPageStay(stayIdRef.current); } catch { /* ignore */ }
-        stayIdRef.current = null;
+      // Mesma tela já aberta (ex.: re-render): nada a fazer.
+      if (estado.chave === chave && estado.id) return;
+      if (estado.id) {
+        try { await encerrarPageStay(estado.id); } catch { /* ignore */ }
+        estado.id = null;
       }
-      keyRef.current = key;
-      let id = await iniciarPageStay({
-        route: info.route,
-        screenKey: info.screenKey,
-        screenLabel: info.screenLabel,
-      });
-      // Sessão pode ainda estar iniciando (race com heartbeat) — tenta de novo
-      if (!id && !cancelled) {
-        await new Promise((r) => setTimeout(r, 900));
-        if (!cancelled) {
-          id = await iniciarPageStay({
-            route: info.route,
-            screenKey: info.screenKey,
-            screenLabel: info.screenLabel,
-          });
-        }
+      estado.chave = chave;
+      let id = await registrar();
+      // A sessão pode ainda estar iniciando (corrida com o heartbeat): tenta de novo.
+      if (!id && !cancelado) {
+        await new Promise((resolver) => setTimeout(resolver, ESPERA_SESSAO_MS));
+        if (!cancelado) id = await registrar();
       }
-      if (!cancelled && id) stayIdRef.current = id;
+      if (!cancelado && id) estado.id = id;
     }
 
-    abrir();
+    const aoMudarVisibilidade = () => {
+      if (document.visibilityState === "hidden" && estado.id) fecharEmSegundoPlano();
+      else if (document.visibilityState === "visible" && !estado.id && !cancelado) abrir();
+    };
+    // Troca de empresa: o banco já fechou a permanência anterior, então só recomeça.
+    const aoTrocarEmpresa = () => {
+      estado.id = null;
+      estado.chave = "";
+      if (!cancelado) abrir();
+    };
 
-    const onVis = () => {
-      if (document.visibilityState === "hidden" && stayIdRef.current) {
-        const id = stayIdRef.current;
-        stayIdRef.current = null;
-        encerrarPageStay(id).catch(() => {});
-      } else if (document.visibilityState === "visible" && !stayIdRef.current && !cancelled) {
-        abrir();
-      }
-    };
-    const onContextChanged = () => {
-      stayIdRef.current = null;
-      keyRef.current = "";
-      if (!cancelled) abrir();
-    };
-    document.addEventListener("visibilitychange", onVis);
-    window.addEventListener("pp:access-context-changed", onContextChanged);
+    abrir();
+    document.addEventListener("visibilitychange", aoMudarVisibilidade);
+    window.addEventListener("pp:access-context-changed", aoTrocarEmpresa);
 
     return () => {
-      cancelled = true;
-      document.removeEventListener("visibilitychange", onVis);
-      window.removeEventListener("pp:access-context-changed", onContextChanged);
-      if (stayIdRef.current) {
-        const id = stayIdRef.current;
-        stayIdRef.current = null;
-        encerrarPageStay(id).catch(() => {});
-      }
+      cancelado = true;
+      document.removeEventListener("visibilitychange", aoMudarVisibilidade);
+      window.removeEventListener("pp:access-context-changed", aoTrocarEmpresa);
+      fecharEmSegundoPlano();
     };
   }, [currentUser?.id, info.screenKey, info.screenLabel, info.route, info.contextKey]);
 }

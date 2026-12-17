@@ -49,6 +49,16 @@ function Campo({ id, label, erro, tocado, children }) {
 const INPUT_CLS = "min-h-[44px] w-full rounded-xl border border-[#012E46]/15 bg-white px-3.5 text-sm text-[#012E46] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)] focus-visible:border-[var(--pp-primary-hover)]";
 const INPUT_ERR_CLS = "border-[var(--pp-danger)] focus-visible:border-[var(--pp-danger)] focus-visible:outline-[var(--pp-danger)]";
 
+function BotaoEnviar({ enviando }) {
+  return (
+    <button type="submit" disabled={enviando}
+      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--pp-primary-hover)] px-5 text-sm font-bold text-[#012E46] transition hover:bg-[var(--pp-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70">
+      {enviando && <Loader2 aria-hidden="true" size={16} className="animate-spin" />}
+      {enviando ? LEAD_FORM.enviando : LEAD_FORM.cta}
+    </button>
+  );
+}
+
 // Modal de captura de lead — nome, restaurante, WhatsApp (com máscara),
 // e-mail e nº de mesas (os 2 últimos opcionais). Portal em document.body,
 // focus-trap + ESC + clique no overlay fecha + foco restaurado ao fechar
@@ -191,11 +201,7 @@ export function LeadForm({ aberto, onFechar }) {
                   </p>
                 )}
 
-                <button type="submit" disabled={estado === "enviando"}
-                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--pp-primary-hover)] px-5 text-sm font-bold text-[#012E46] transition hover:bg-[var(--pp-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70">
-                  {estado === "enviando" && <Loader2 aria-hidden="true" size={16} className="animate-spin" />}
-                  {estado === "enviando" ? LEAD_FORM.enviando : LEAD_FORM.cta}
-                </button>
+                <BotaoEnviar enviando={estado === "enviando"} />
               </form>
             )}
           </div>

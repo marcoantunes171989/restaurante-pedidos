@@ -8,6 +8,9 @@ import {
   trocarContextoSessaoAcesso,
 } from "../lib/accessControl/api.js";
 
+/** Contexto de empresa ainda desconhecido (a sessão do aparelho não foi aberta). */
+const SEM_CONTEXTO = "__unset__";
+
 /**
  * Mantém a sessão de acesso viva enquanto o usuário está logado.
  * - inicia/reativa a sessão ao montar
@@ -19,123 +22,110 @@ import {
  *   onSessionRevoked?: (motivo: string) => void,
  *   onSessionStarted?: () => void,
  *   shouldSuppressRevocation?: () => boolean,
+ *   trackCompanyContext?: boolean,
+ *   lojaId?: number|null,
  * }} [options]
  */
 export function useUserSessionHeartbeat(currentUser, options = {}) {
-  const startedRef = useRef(false);
-  const revokedRef = useRef(false);
-  const contextRef = useRef("__unset__");
-  const onRevokedRef = useRef(options.onSessionRevoked);
-  const onStartedRef = useRef(options.onSessionStarted);
-  const shouldSuppressRevocationRef = useRef(options.shouldSuppressRevocation);
-  // Sincroniza fora do render (não durante) — react-hooks/refs não permite
-  // escrever em ref.current no corpo da função de render.
+  // Estado do ciclo. Um boot que termina depois do logout ainda escreve aqui
+  // (por isso o objeto é mutado, nunca trocado por outro).
+  const ciclo = useRef({ iniciada: false, revogada: false, contexto: SEM_CONTEXTO });
+  // Callbacks do caller: sempre os do último render (atualizados fora do render,
+  // porque react-hooks/refs não permite escrever em ref durante o render).
+  const callbacks = useRef({
+    aoRevogar: options.onSessionRevoked,
+    aoIniciar: options.onSessionStarted,
+    suprimirRevogacao: options.shouldSuppressRevocation,
+  });
   useEffect(() => {
-    onRevokedRef.current = options.onSessionRevoked;
-    onStartedRef.current = options.onSessionStarted;
-    shouldSuppressRevocationRef.current = options.shouldSuppressRevocation;
+    callbacks.current = {
+      aoRevogar: options.onSessionRevoked,
+      aoIniciar: options.onSessionStarted,
+      suprimirRevogacao: options.shouldSuppressRevocation,
+    };
   });
 
   useEffect(() => {
     if (!currentUser?.id) {
-      startedRef.current = false;
-      revokedRef.current = false;
-      contextRef.current = "__unset__";
+      Object.assign(ciclo.current, { iniciada: false, revogada: false, contexto: SEM_CONTEXTO });
       return undefined;
     }
 
-    let cancelled = false;
+    let cancelado = false;
     let timer = null;
-    let stopRealtime = null;
+    let pararRealtime = null;
+    const encerrado = () => cancelado || ciclo.current.revogada;
 
     function revogar(motivo) {
-      if (cancelled || revokedRef.current) return;
-      // Suprime a revogação quando o caller sinaliza que não deve prosseguir:
-      // um logout LOCAL já em andamento (não adiantar a limpeza do
-      // ACCESS_SESSION_KEY nem disparar um segundo logout por cima do
-      // primeiro — encerrarSessaoAcesso() do logout local precisa do token
-      // ainda presente), OU quando ainda não existe sessão local válida/
-      // pronta para este lifecycle (ex.: login que ainda não concluiu
-      // app_sessao_iniciar). Consultado em tempo real (função, não boolean
-      // capturado) para refletir o estado corrente do caller (App.jsx).
-      if (shouldSuppressRevocationRef.current?.()) return;
-      revokedRef.current = true;
+      if (encerrado()) return;
+      // O caller pode adiar a revogação: um logout LOCAL em andamento (o
+      // encerrarSessaoAcesso() dele ainda precisa do ACCESS_SESSION_KEY e não
+      // pode ganhar um segundo logout por cima), ou ainda não existir sessão
+      // local pronta (login que não concluiu app_sessao_iniciar). Consultado na
+      // hora, como função, para refletir o estado atual do App.jsx.
+      const { suprimirRevogacao, aoRevogar } = callbacks.current;
+      if (suprimirRevogacao?.()) return;
+      ciclo.current.revogada = true;
       limparSessionToken();
-      try { onRevokedRef.current?.(motivo); } catch { /* ignore */ }
+      try { aoRevogar?.(motivo); } catch { /* ignore */ }
     }
 
-    async function boot() {
-      if (cancelled || revokedRef.current) return;
+    async function abrirSessao() {
+      if (encerrado()) return;
       try {
-        const contextoAtual = options.trackCompanyContext ? (options.lojaId ?? null) : null;
-        const deveTrocarContexto = options.trackCompanyContext
-          && startedRef.current
-          && contextRef.current !== "__unset__"
-          && contextRef.current !== contextoAtual;
-        const sessionId = deveTrocarContexto
-          ? await trocarContextoSessaoAcesso(contextoAtual)
+        const contexto = options.trackCompanyContext ? (options.lojaId ?? null) : null;
+        // Só super admin acompanha a empresa em foco: trocar de empresa reaproveita
+        // a sessão do aparelho em vez de abrir outra.
+        const trocarEmpresa = options.trackCompanyContext
+          && ciclo.current.iniciada
+          && ciclo.current.contexto !== SEM_CONTEXTO
+          && ciclo.current.contexto !== contexto;
+        const sessionId = trocarEmpresa
+          ? await trocarContextoSessaoAcesso(contexto)
           : await iniciarSessaoAcesso({ loginMethod: "password" });
-        if (sessionId) contextRef.current = contextoAtual;
-        startedRef.current = true;
-        if (cancelled || revokedRef.current) return;
-        // Sinaliza ao caller que a sessão do dispositivo está pronta SOMENTE
-        // quando app_sessao_iniciar (não troca de contexto de empresa)
-        // concluiu com sucesso — é o ponto exato em que existe uma sessão de
-        // acesso nova e válida.
-        if (sessionId && !deveTrocarContexto) {
-          try { onStartedRef.current?.(); } catch { /* ignore */ }
+        if (sessionId) ciclo.current.contexto = contexto;
+        ciclo.current.iniciada = true;
+        if (encerrado()) return;
+        // Avisa o caller que a sessão do aparelho está pronta, mas só quando
+        // app_sessao_iniciar concluiu — troca de empresa não conta.
+        if (sessionId && !trocarEmpresa) {
+          try { callbacks.current.aoIniciar?.(); } catch { /* ignore */ }
         }
-        if (sessionId) {
-          stopRealtime = escutarSessaoPropria(sessionId, () => {
-            revogar("remote");
-          });
-        }
-      } catch (e) {
-        if (e?.code === "DEVICE_BLOCKED") {
-          revogar("blocked");
-          return;
-        }
-        if (e?.code === "MAINTENANCE_LOGIN_LOCKED") {
-          revogar("maintenance");
-          return;
-        }
+        if (sessionId) pararRealtime = escutarSessaoPropria(sessionId, () => revogar("remote"));
+      } catch (erro) {
+        if (erro?.code === "DEVICE_BLOCKED") revogar("blocked");
+        else if (erro?.code === "MAINTENANCE_LOGIN_LOCKED") revogar("maintenance");
       }
     }
 
-    async function tick() {
-      // Antes pulava o pulso com a aba em segundo plano ("hidden") — isso deixava
-      // a sessão canônica (TTL curto, ver app_canonical_session_ttl_seconds)
-      // vencer sozinha numa aba aberta mas sem foco (ex.: aba do admin ao lado
-      // enquanto o operador trabalha no caixa), derrubando a sessão por
-      // inatividade mesmo com a aba ainda aberta. O pedido é explícito: só pedir
-      // login de novo se a aba for FECHADA (sessionStorage se perde sozinho
-      // nesse caso) — nunca por tempo parado com a aba aberta.
-      if (cancelled || revokedRef.current) return;
-      const result = await heartbeatSessaoAcesso();
-      if (cancelled || revokedRef.current) return;
-      if (result?.status === "closed" || result?.status === "expired") {
-        revogar("heartbeat");
-      } else if (result?.status === "maintenance") {
-        revogar("maintenance");
-      }
+    // O pulso segue mesmo com a aba em segundo plano: a sessão canônica tem TTL
+    // curto (app_canonical_session_ttl_seconds) e uma aba aberta mas sem foco
+    // (ex.: o admin ao lado do caixa) caía por inatividade. O pedido é pedir
+    // login de novo só se a aba for FECHADA — nunca por tempo parado.
+    async function pulso() {
+      if (encerrado()) return;
+      const resultado = await heartbeatSessaoAcesso();
+      if (encerrado()) return;
+      if (resultado?.status === "closed" || resultado?.status === "expired") revogar("heartbeat");
+      else if (resultado?.status === "maintenance") revogar("maintenance");
     }
 
-    boot();
-    timer = setInterval(tick, ACCESS_HEARTBEAT_MS);
-
-    const onFocus = () => { tick(); };
-    const onVis = () => {
-      if (document.visibilityState === "visible") tick();
+    const aoFocar = () => { pulso(); };
+    const aoMudarVisibilidade = () => {
+      if (document.visibilityState === "visible") pulso();
     };
-    window.addEventListener("focus", onFocus);
-    document.addEventListener("visibilitychange", onVis);
+
+    abrirSessao();
+    timer = setInterval(pulso, ACCESS_HEARTBEAT_MS);
+    window.addEventListener("focus", aoFocar);
+    document.addEventListener("visibilitychange", aoMudarVisibilidade);
 
     return () => {
-      cancelled = true;
+      cancelado = true;
       if (timer) clearInterval(timer);
-      if (stopRealtime) stopRealtime();
-      window.removeEventListener("focus", onFocus);
-      document.removeEventListener("visibilitychange", onVis);
+      if (pararRealtime) pararRealtime();
+      window.removeEventListener("focus", aoFocar);
+      document.removeEventListener("visibilitychange", aoMudarVisibilidade);
     };
   }, [currentUser?.id, options.trackCompanyContext, options.lojaId]);
 }

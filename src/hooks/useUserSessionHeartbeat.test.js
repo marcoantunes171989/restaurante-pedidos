@@ -219,3 +219,46 @@ describe("useUserSessionHeartbeat — pulso continua com a aba em segundo plano 
     vi.useRealTimers();
   });
 });
+
+describe("useUserSessionHeartbeat — ciclo de vida", () => {
+  it("inicia com loginMethod password e para realtime, intervalo e eventos ao desmontar", async () => {
+    vi.useFakeTimers();
+    const parar = vi.fn();
+    mocks.escutarSessaoPropria.mockImplementation(() => parar);
+    montar({ id: 1 }, {});
+    await flush();
+    expect(mocks.iniciarSessaoAcesso).toHaveBeenCalledWith({ loginMethod: "password" });
+    act(() => { window.dispatchEvent(new Event("focus")); });
+    await flush();
+    expect(mocks.heartbeatSessaoAcesso).toHaveBeenCalledTimes(1);
+    desmontar();
+    root = null;
+    expect(parar).toHaveBeenCalledTimes(1);
+    mocks.heartbeatSessaoAcesso.mockClear();
+    window.dispatchEvent(new Event("focus"));
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(90_000);
+    expect(mocks.heartbeatSessaoAcesso).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
+  it.each([["closed", "heartbeat"], ["expired", "heartbeat"]])("heartbeat %s revoga uma única vez", async (status, motivo) => {
+    mocks.heartbeatSessaoAcesso.mockResolvedValue({ status, alive: false });
+    const onSessionRevoked = vi.fn();
+    montar({ id: 1 }, { onSessionRevoked });
+    await flush();
+    act(() => { window.dispatchEvent(new Event("focus")); });
+    await flush();
+    act(() => { window.dispatchEvent(new Event("focus")); });
+    await flush();
+    expect(onSessionRevoked.mock.calls).toEqual([[motivo]]);
+  });
+
+  it("aparelho bloqueado no login revoga com motivo blocked", async () => {
+    mocks.iniciarSessaoAcesso.mockRejectedValue(Object.assign(new Error("x"), { code: "DEVICE_BLOCKED" }));
+    const onSessionRevoked = vi.fn();
+    montar({ id: 1 }, { onSessionRevoked });
+    await flush();
+    expect(onSessionRevoked).toHaveBeenCalledWith("blocked");
+  });
+});

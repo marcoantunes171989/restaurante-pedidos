@@ -5,6 +5,98 @@ import CardapioProduto from "./CardapioProduto.jsx";
 import { CkIconRelogio, CkIconSino, CkIconAjuda, CkIconLimpeza, CkIconSpinner } from "../../components/cardapio/CkIcons.jsx";
 import "../../styles/cardapio-premium.css";
 
+const MAXIMO_DE_DESTAQUES = 6;
+const ARRASTE_MINIMO = 40;
+const TROCA_AUTOMATICA_MS = 4000;
+
+// Ações de quem está na mesa (QR). "tipo" e "rotulo" vão para chamar().
+const ACOES_DA_MESA = [
+  { tipo: "garcom", rotulo: "Garçom", aria: "Chamar garçom", Icone: CkIconSino },
+  { tipo: "ajuda", rotulo: "Ajuda", aria: "Pedir ajuda", Icone: CkIconAjuda },
+  { tipo: "limpeza", rotulo: "Limpeza", aria: "Solicitar limpeza", Icone: CkIconLimpeza },
+];
+
+// Primeiro os marcados como destaque (na ordem definida), depois os com selo
+// e por fim o resto do cardápio; só disponíveis.
+function montarDestaques(produtos) {
+  const disponiveis = produtos.filter((p) => p.disponivel !== false);
+  const marcados = disponiveis
+    .filter((p) => p.isFeatured)
+    .sort((a, b) => (Number(a.featuredOrder) || 0) - (Number(b.featuredOrder) || 0));
+  const usados = new Set(marcados.map((p) => p.id));
+  const comSelo = disponiveis.filter((p) => p.badge && !usados.has(p.id));
+  comSelo.forEach((p) => usados.add(p.id));
+  const demais = disponiveis.filter((p) => !usados.has(p.id));
+  return [...marcados, ...comSelo, ...demais].slice(0, MAXIMO_DE_DESTAQUES);
+}
+
+// Posição dentro de 0..total-1, dando a volta nos dois sentidos.
+const darAVolta = (posicao, total) => ((posicao % total) + total) % total;
+
+// Carrossel em círculo: avança sozinho e aceita arraste horizontal.
+function useCarrossel(total) {
+  const [posicao, setPosicao] = useState(0);
+  const inicioDoToque = useRef({ x: 0, y: 0 });
+
+  useEffect(() => {
+    if (total <= 1) return undefined;
+    // A contagem só cresce; a volta ao começo acontece na leitura.
+    const relogio = setInterval(() => setPosicao((n) => n + 1), TROCA_AUTOMATICA_MS);
+    return () => clearInterval(relogio);
+  }, [total]);
+
+  const onTouchStart = (e) => {
+    const dedo = e.changedTouches?.[0];
+    if (dedo) inicioDoToque.current = { x: dedo.clientX, y: dedo.clientY };
+  };
+
+  const onTouchEnd = (e) => {
+    const dedo = e.changedTouches?.[0];
+    if (!dedo || total <= 1) return;
+    const dx = dedo.clientX - inicioDoToque.current.x;
+    const dy = dedo.clientY - inicioDoToque.current.y;
+    // Toque curto ou rolagem vertical não troca o destaque.
+    if (Math.abs(dx) < ARRASTE_MINIMO || Math.abs(dx) < Math.abs(dy)) return;
+    const sentido = dx < 0 ? 1 : -1;
+    setPosicao((n) => darAVolta(darAVolta(n, total) + sentido, total));
+  };
+
+  return {
+    atual: total ? darAVolta(posicao, total) : 0,
+    irPara: setPosicao,
+    toque: { onTouchStart, onTouchEnd },
+  };
+}
+
+function Pontinhos({ destaques, atual, onEscolher }) {
+  return (
+    <div className="cx-bv-dots" role="tablist" aria-label="Destaques">
+      {destaques.map((p, i) => {
+        const ligado = i === atual;
+        return (
+          <button key={p.id} type="button" role="tab" aria-selected={ligado} aria-label={`Destaque ${i + 1}: ${p.name}`}
+            onClick={() => onEscolher(i)} className={`cx-bv-dot ${ligado ? "cx-on" : ""}`}><span /></button>
+        );
+      })}
+    </div>
+  );
+}
+
+function AcoesDaMesa({ chamando, chamar }) {
+  return (
+    <div className="cx-bv-mesa-acoes">
+      {ACOES_DA_MESA.map(({ tipo, rotulo, aria, Icone }) => {
+        const emAndamento = chamando === tipo;
+        return (
+          <button key={tipo} type="button" onClick={() => chamar(tipo, rotulo)} disabled={!!chamando} aria-busy={emAndamento} aria-label={aria} title={aria} className="cx-bv-mesa-btn">
+            {emAndamento ? <CkIconSpinner /> : <Icone width={20} height={20} />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 // ════════════════════════════════════════════════════════════
 //  Tela de boas-vindas do cardápio externo "Premium" (QR da mesa /
 //  link público): topo azul com logo, nome e status; cartão sobreposto
@@ -19,47 +111,11 @@ export default function CardapioBoasVindas({
   onAbrirCardapio, onAbrirProduto, onAcompanharPedido,
   condicoes = [], rodape = "",
 }) {
-  const [welcomeSlide, setWelcomeSlide] = useState(0);
-  const welcomeTouchRef = useRef({ x: 0, y: 0 });
-
-  const dispon = produtos.filter((p) => p.disponivel !== false);
-  const ordenarDestaque = (a, b) => (Number(a.featuredOrder) || 0) - (Number(b.featuredOrder) || 0);
-  const featured = dispon.filter((p) => p.isFeatured).sort(ordenarDestaque);
-  const comBadge = dispon.filter((p) => p.badge && !featured.some((f) => f.id === p.id));
-  const resto = dispon.filter((p) => !featured.some((f) => f.id === p.id) && !comBadge.some((f) => f.id === p.id));
-  const destaques = [...featured, ...comBadge, ...resto].slice(0, 6);
+  const destaques = montarDestaques(produtos);
   const nSlides = destaques.length;
-  const slideAtual = nSlides ? ((welcomeSlide % nSlides) + nSlides) % nSlides : 0;
-  const produtoAtivo = nSlides ? destaques[slideAtual] : null;
-  const irSlide = (dir) => {
-    if (nSlides <= 1) return;
-    setWelcomeSlide((cur) => {
-      const base = ((cur % nSlides) + nSlides) % nSlides;
-      return (base + dir + nSlides) % nSlides;
-    });
-  };
+  const { atual, irPara, toque } = useCarrossel(nSlides);
+  const produtoAtivo = nSlides ? destaques[atual] : null;
   const descricao = (p) => String(p?.description || p?.category || catNomePorId[p?.categoriaId] || "").trim();
-  const onTouchStart = (e) => {
-    const t = e.changedTouches?.[0];
-    if (!t) return;
-    welcomeTouchRef.current = { x: t.clientX, y: t.clientY };
-  };
-  const onTouchEnd = (e) => {
-    const t = e.changedTouches?.[0];
-    if (!t || nSlides <= 1) return;
-    const dx = t.clientX - welcomeTouchRef.current.x;
-    const dy = t.clientY - welcomeTouchRef.current.y;
-    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
-    irSlide(dx < 0 ? 1 : -1);
-  };
-
-  // Carrossel automático — avança sozinho em loop a cada 4s; o módulo por
-  // nSlides na renderização faz ele sempre voltar ao início.
-  useEffect(() => {
-    if (nSlides <= 1) return undefined;
-    const iv = setInterval(() => setWelcomeSlide((cur) => cur + 1), 4000);
-    return () => clearInterval(iv);
-  }, [nSlides]);
 
   const textoHorario = lojaStatus === "aberto" ? `Aberto agora${fechaHoje ? ` · fecha às ${fechaHoje}` : ""}`
     : lojaStatus === "fechado" ? "Fechado no momento"
@@ -85,7 +141,7 @@ export default function CardapioBoasVindas({
         <div className="cx-bv-corpo">
           {/* Destaque da casa — um por vez, avança sozinho; arraste por toque troca. */}
           {produtoAtivo && (
-            <section className="cx-card cx-bv-dest" aria-label="Destaques da casa" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+            <section className="cx-card cx-bv-dest" aria-label="Destaques da casa" {...toque}>
               <button type="button" className="cx-bv-dest-abrir" onClick={() => onAbrirProduto(produtoAtivo)} aria-label={`Ver ${produtoAtivo.name}`}>
                 <img key={produtoAtivo.id} className="cx-bv-foto" src={produtoAtivo.imageUrl || fallbackImage} alt="" loading="eager" decoding="async"
                   onError={(e) => { if (e.currentTarget.src !== fallbackImage) e.currentTarget.src = fallbackImage; }} />
@@ -98,14 +154,9 @@ export default function CardapioBoasVindas({
                   {descricao(produtoAtivo) && <span className="cx-bv-dest-desc">{descricao(produtoAtivo)}</span>}
                 </span>
               </button>
-              {nSlides > 1 ? (
-                <div className="cx-bv-dots" role="tablist" aria-label="Destaques">
-                  {destaques.map((p, i) => (
-                    <button key={p.id} type="button" role="tab" aria-selected={i === slideAtual} aria-label={`Destaque ${i + 1}: ${p.name}`}
-                      onClick={() => setWelcomeSlide(i)} className={`cx-bv-dot ${i === slideAtual ? "cx-on" : ""}`}><span /></button>
-                  ))}
-                </div>
-              ) : <div className="cx-bv-sem-dots" />}
+              {nSlides > 1
+                ? <Pontinhos destaques={destaques} atual={atual} onEscolher={irPara} />
+                : <div className="cx-bv-sem-dots" />}
             </section>
           )}
 
@@ -129,16 +180,7 @@ export default function CardapioBoasVindas({
           {!modoExterno && mesa && (
             <div className="cx-card cx-bv-mesa">
               <p>Precisa de algo?</p>
-              <div className="cx-bv-mesa-acoes">
-                {[["garcom", CkIconSino, "Chamar garçom", "Garçom"], ["ajuda", CkIconAjuda, "Pedir ajuda", "Ajuda"], ["limpeza", CkIconLimpeza, "Solicitar limpeza", "Limpeza"]].map(([t, Icone, aria, rotulo]) => {
-                  const emAndamento = chamando === t;
-                  return (
-                    <button key={t} type="button" onClick={() => chamar(t, rotulo)} disabled={!!chamando} aria-busy={emAndamento} aria-label={aria} title={aria} className="cx-bv-mesa-btn">
-                      {emAndamento ? <CkIconSpinner /> : <Icone width={20} height={20} />}
-                    </button>
-                  );
-                })}
-              </div>
+              <AcoesDaMesa chamando={chamando} chamar={chamar} />
             </div>
           )}
 

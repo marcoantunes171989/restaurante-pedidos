@@ -40,10 +40,190 @@ const CAMPO = "mt-1 min-h-11 w-full rounded-xl border border-[var(--pp-border)] 
 const ROTULO = "text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
 
 const PAGE_SIZES = [10, 20, 30, 40, 50];
+const LIMITE_EXPORTACAO = 500;
+const MOTIVO_PADRAO = "Bloqueado pelo administrador";
+const SEM_CONTEUDO = { eventos: [], pageStays: [] };
 
-function rangePeriodo(id, ini, fim) {
+const ABAS = [
+  { id: "online", label: "Online" },
+  { id: "historico", label: "Histórico" },
+  { id: "permanencia", label: "Permanência" },
+  { id: "bloqueados", label: "Bloqueados" },
+  { id: "seguranca", label: "Segurança" },
+];
+const OPCOES_STATUS = [
+  { id: "todos", label: "Todos" },
+  { id: "online", label: "Online" },
+  { id: "inativo", label: "Inativo" },
+  { id: "offline", label: "Offline" },
+  { id: "closed", label: "Encerrada" },
+];
+const OPCOES_APARELHO = [
+  { id: "todos", label: "Todos" },
+  { id: "Desktop", label: "Desktop" },
+  { id: "Notebook", label: "Notebook" },
+  { id: "Tablet", label: "Tablet" },
+  { id: "Smartphone", label: "Smartphone" },
+];
+const OPCOES_AGRUPAMENTO = [
+  { id: "tela", label: "Por tela" },
+  { id: "dispositivo", label: "Por aparelho" },
+  { id: "usuario", label: "Por usuário" },
+];
+
+const rangePeriodo = (id, ini, fim) => {
   const [desde, ate] = intervaloPeriodo(id, ini, fim);
   return { desde: desde.toISOString(), ate: ate.toISOString() };
+};
+
+// "O banco ainda não tem a função/tabela": vira o texto que manda aplicar a migration certa.
+const FALTA_NO_BANCO = /function .* does not exist/i;
+
+// Texto de erro para a tela. Com `semFuncao`, a falta de função no banco diz qual migration aplicar.
+function textoDoErro(e, { semFuncao, padrao }) {
+  if (!semFuncao) return e?.message || padrao;
+  const msg = e?.message || String(e);
+  return FALTA_NO_BANCO.test(msg) ? semFuncao : msg || padrao;
+}
+
+// Busca uma página da visão escolhida. `janela` = { limit, offset }.
+function consultarVisao(aba, f, janela) {
+  if (aba === "seguranca") {
+    return listarEventosAcesso({ tipos: ACCESS_SECURITY_TYPES, desde: f.desde, ate: f.ate, lojaId: f.lojaId, ...janela });
+  }
+  if (aba === "permanencia") {
+    return listarPermanenciaAcesso({ agrupar: f.agrupar, desde: f.desde, ate: f.ate, lojaId: f.lojaId, ...janela });
+  }
+  const historico = aba === "historico";
+  return listarSessoesAcesso({
+    modo: aba === "online" ? "online" : "historico",
+    busca: f.busca || null,
+    status: f.status || null,
+    lojaId: f.lojaId,
+    desde: historico ? f.desde : null,
+    ate: historico ? f.ate : null,
+    deviceType: f.aparelho || null,
+    ...janela,
+  });
+}
+
+const escaparHtml = (texto) => texto.replace(/</g, "&lt;");
+
+// Página de impressão da permanência (a exportação de Excel desta visão ainda não existe).
+function htmlPermanencia(dados, { empresa, agrupar }) {
+  const cabecalho = ["Item", "Tempo", "Visitas", "Usuários", "Detalhe"].map((h) => `<th>${h}</th>`).join("");
+  const linhas = dados.map((r) => `<tr>
+    <td>${escaparHtml(r.rotulo || "—")}</td>
+    <td>${formatarDuracao(r.tempoMs)}</td>
+    <td>${r.visitas}</td>
+    <td>${r.usuarios}</td>
+    <td>${escaparHtml(r.detalhe || "—")}</td>
+  </tr>`).join("");
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Permanência</title>
+    <style>@page{size:A4 landscape;margin:12mm}body{font-family:Segoe UI,Arial,sans-serif;color:#012E46}
+    table{width:100%;border-collapse:collapse;font-size:11px}th{text-align:left;font-size:9px;color:#6B7280;border-bottom:2px solid #D1D5DB;padding:6px 8px}
+    td{padding:7px 8px;border-bottom:1px solid #F3F4F6}</style></head><body>
+    <h1>Permanência de acesso — ${escaparHtml(empresa)}</h1>
+    <p>Agrupado por ${agrupar} · ${dados.length} item(ns)</p>
+    <table><thead><tr>${cabecalho}</tr></thead><tbody>${linhas}</tbody></table>
+    <script>window.onload=function(){window.print();}</${"script"}></body></html>`;
+}
+
+// Aguarda `ms` sem mudar o valor devolvido; zera o relógio a cada novo valor.
+function useValorAtrasado(valor, ms) {
+  const [atrasado, setAtrasado] = useState(valor);
+  useEffect(() => {
+    const t = setTimeout(() => setAtrasado(valor), ms);
+    return () => clearTimeout(t);
+  }, [valor, ms]);
+  return atrasado;
+}
+
+// "Agora" que anda sozinho, para os tempos relativos das listas.
+function useRelogio(ms) {
+  const [agora, setAgora] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setAgora(Date.now()), ms);
+    return () => clearInterval(t);
+  }, [ms]);
+  return agora;
+}
+
+function Indicadores({ metricas, aoVivo, isSuperAdmin, lojaInfo, contextoIniciadoEm }) {
+  const valores = [
+    ["Online agora", metricas.online],
+    ["Sessões hoje", metricas.sessoesHoje],
+    ["Tempo médio", formatarDuracao(metricas.tempoMedioSeg, { emSegundos: true })],
+    ["Aparelhos", metricas.dispositivos],
+    ["Acessos negados", metricas.acessosNegados],
+  ];
+  const desde = new Date(contextoIniciadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+  return (
+    <section className={CARTAO} aria-label="Indicadores" data-testid="acessos-indicadores">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        {valores.map(([rotulo, valor]) => (
+          <div key={rotulo} className="min-w-0">
+            <p className={ROTULO}>{rotulo}</p>
+            <p className="mt-1 text-xl font-semibold tabular-nums text-[#012E46]">{valor}</p>
+          </div>
+        ))}
+      </div>
+      {(isSuperAdmin || aoVivo) && (
+        <p className="mt-3 border-t border-[var(--pp-border)] pt-3 text-xs text-[var(--pp-text-muted)]">
+          {aoVivo && <span className="mr-2 font-semibold text-[#3F6420]">● Ao vivo</span>}
+          {isSuperAdmin && (lojaInfo
+            ? `Sua presença em ${lojaInfo.nome} conta desde ${desde}; ao trocar de empresa, começa um período novo.`
+            : "Sem empresa em foco: sua sessão não fica vinculada a nenhuma empresa.")}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function AlertasRecentes({ alertas, onVerSeguranca }) {
+  if (alertas.length === 0) return null;
+  return (
+    <section className="rounded-2xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] px-4 py-3" aria-label="Alertas">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-semibold text-[#012E46]">Alertas nas últimas 24h: {alertas.length}</p>
+        <button type="button" onClick={onVerSeguranca} className="min-h-11 text-xs font-semibold text-[#012E46] underline underline-offset-2">Ver em Segurança</button>
+      </div>
+      <ul className="space-y-1">
+        {alertas.slice(0, 3).map((ev) => (
+          <li key={ev.id} className="text-[13px] text-[var(--pp-text)]">
+            <span className="font-semibold text-[#C81E4A]">{rotuloEventoAcesso(ev.eventType)}</span> · {ev.usuarioNome || "Usuário"} · <span className="text-[var(--pp-text-muted)]">{formatarDataHora(ev.createdAt)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+// Lista da visão escolhida; Online e Histórico usam a das sessões.
+function ListaDaVisao({ aba, rows, agruparPermanencia, agora, bloqueando, excluindo, onDesbloquear, onExcluirEvento, onDetalhe, onExcluirSessao }) {
+  switch (aba) {
+    case "bloqueados":
+      return <ListaBloqueados rows={rows} ocupado={bloqueando} onDesbloquear={onDesbloquear} />;
+    case "seguranca":
+      return <ListaEventos rows={rows} excluindo={excluindo} onExcluir={onExcluirEvento} />;
+    case "permanencia":
+      return <ListaPermanencia rows={rows} porUsuario={agruparPermanencia === "usuario"} />;
+    default:
+      return <ListaSessoes rows={rows} historico={aba === "historico"} agora={agora} excluindo={excluindo} onDetalhe={onDetalhe} onExcluir={onExcluirSessao} />;
+  }
+}
+
+function Paginacao({ total, pagina, totalPaginas, onAnterior, onProxima }) {
+  return (
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+      <p className="text-xs text-[var(--pp-text-muted)]">{total} registro(s) · página {pagina + 1} de {totalPaginas}</p>
+      <div className="flex gap-2">
+        <button type="button" className={BTN_SECUNDARIO} disabled={pagina <= 0} onClick={onAnterior}>Anterior</button>
+        <button type="button" className={BTN_SECUNDARIO} disabled={pagina + 1 >= totalPaginas} onClick={onProxima}>Próxima</button>
+      </div>
+    </div>
+  );
 }
 
 /**
@@ -64,7 +244,6 @@ export default function ControleAcessosAdmin({
   const [periodoIni, setPeriodoIni] = useState("");
   const [periodoFim, setPeriodoFim] = useState("");
   const [busca, setBusca] = useState("");
-  const [buscaDebounced, setBuscaDebounced] = useState("");
   const [statusFiltro, setStatusFiltro] = useState("");
   const [deviceFiltro, setDeviceFiltro] = useState("");
   const [pagina, setPagina] = useState(0);
@@ -81,27 +260,20 @@ export default function ControleAcessosAdmin({
   });
   const [alertasRecentes, setAlertasRecentes] = useState([]);
   const [detalhe, setDetalhe] = useState(null);
-  const [eventosDetalhe, setEventosDetalhe] = useState([]);
-  const [pageStaysDetalhe, setPageStaysDetalhe] = useState([]);
+  const [conteudoDetalhe, setConteudoDetalhe] = useState(SEM_CONTEUDO); // eventos e permanência da sessão aberta
   const [encerrando, setEncerrando] = useState(false);
   const [excluindo, setExcluindo] = useState(false);
   const [bloqueando, setBloqueando] = useState(false);
   const [pergunta, setPergunta] = useState(null); // confirmação aberta
-  const [agora, setAgora] = useState(Date.now());
-  const [contextoIniciadoEm, setContextoIniciadoEm] = useState(Date.now());
+  const [contextoIniciadoEm, setContextoIniciadoEm] = useState(() => Date.now());
   const reloadTimerRef = useRef(null);
   const carregarRef = useRef(async () => {});
   const lojaIdAnteriorRef = useRef(lojaInfo?.id ?? null);
+  const cargaRef = useRef(0);
+  const detalheRef = useRef(null);
 
-  useEffect(() => {
-    const t = setTimeout(() => setBuscaDebounced(busca.trim()), 350);
-    return () => clearTimeout(t);
-  }, [busca]);
-
-  useEffect(() => {
-    const t = setInterval(() => setAgora(Date.now()), 30_000);
-    return () => clearInterval(t);
-  }, []);
+  const buscaDebounced = useValorAtrasado(busca, 350).trim();
+  const agora = useRelogio(30_000);
 
   useEffect(() => {
     if (!aviso) return undefined;
@@ -114,6 +286,22 @@ export default function ControleAcessosAdmin({
   const lojaIdEfetiva = lojaInfo?.id != null ? Number(lojaInfo.id) : null;
   const nomeEmpresaFoco = lojaInfo?.nome || (isSuperAdmin ? "Todas as empresas" : "Empresa");
 
+  // O que as consultas precisam saber dos filtros da tela.
+  const filtros = useMemo(() => ({
+    agrupar: agruparPermanencia,
+    busca: buscaDebounced,
+    status: statusFiltro,
+    aparelho: deviceFiltro,
+    lojaId: lojaIdEfetiva,
+    desde: range.desde,
+    ate: range.ate,
+  }), [agruparPermanencia, buscaDebounced, statusFiltro, deviceFiltro, lojaIdEfetiva, range.desde, range.ate]);
+
+  const limparDetalhe = useCallback(() => {
+    setDetalhe(null);
+    setConteudoDetalhe(SEM_CONTEUDO);
+  }, []);
+
   // Troca de empresa em foco: limpa detalhe/página e força reload visível.
   useEffect(() => {
     const atual = lojaInfo?.id ?? null;
@@ -121,97 +309,45 @@ export default function ControleAcessosAdmin({
     lojaIdAnteriorRef.current = atual;
     setContextoIniciadoEm(Date.now());
     setPagina(0);
-    setDetalhe(null);
-    setEventosDetalhe([]);
-    setPageStaysDetalhe([]);
+    limparDetalhe();
     setAoVivo(false);
     setRows([]);
     setTotal(0);
     setAlertasRecentes([]);
-  }, [lojaInfo?.id]);
-
-  const cargaRef = useRef(0);
-  const detalheRef = useRef(null);
+  }, [lojaInfo?.id, limparDetalhe]);
 
   const carregar = useCallback(async ({ silencioso = false } = {}) => {
     const carga = ++cargaRef.current;
-    const atual = () => carga === cargaRef.current;
+    const vigente = () => carga === cargaRef.current; // uma consulta mais nova já tomou o lugar desta?
     if (!silencioso) {
       setLoading(true);
       setErro("");
     }
     try {
-      if (aba === "bloqueados") {
-        const { rows: blks, total: tot } = await listarDispositivosBloqueados({
-          lojaId: lojaIdEfetiva,
-          somenteAtivos: true,
-          limit: pageSize,
-          offset: pagina * pageSize,
-        });
-        if (!atual()) return;
-        setRows(blks);
-        setTotal(tot);
-      } else if (aba === "seguranca") {
-        const { rows: evs, total: tot } = await listarEventosAcesso({
-          tipos: ACCESS_SECURITY_TYPES,
-          desde: range.desde,
-          ate: range.ate,
-          lojaId: lojaIdEfetiva,
-          limit: pageSize,
-          offset: pagina * pageSize,
-        });
-        if (!atual()) return;
-        setRows(evs);
-        setTotal(tot);
-      } else if (aba === "permanencia") {
-        const { rows: perm, total: tot } = await listarPermanenciaAcesso({
-          agrupar: agruparPermanencia,
-          desde: range.desde,
-          ate: range.ate,
-          lojaId: lojaIdEfetiva,
-          limit: pageSize,
-          offset: pagina * pageSize,
-        });
-        if (!atual()) return;
-        setRows(perm);
-        setTotal(tot);
-      } else {
-        const { rows: sessoes, total: tot } = await listarSessoesAcesso({
-          modo: aba === "online" ? "online" : "historico",
-          busca: buscaDebounced || null,
-          status: statusFiltro || null,
-          lojaId: lojaIdEfetiva,
-          desde: aba === "historico" ? range.desde : null,
-          ate: aba === "historico" ? range.ate : null,
-          deviceType: deviceFiltro || null,
-          limit: pageSize,
-          offset: pagina * pageSize,
-        });
-        if (!atual()) return;
-        setRows(sessoes);
-        setTotal(tot);
-      }
-      const m = await metricasSessoesAcesso({
-        desde: range.desde,
-        ate: range.ate,
-        lojaId: lojaIdEfetiva,
-      });
-      if (!atual()) return;
-      setMetricas(m);
+      const janela = { limit: pageSize, offset: pagina * pageSize };
+      const principal = aba === "bloqueados"
+        ? await listarDispositivosBloqueados({ lojaId: filtros.lojaId, somenteAtivos: true, ...janela })
+        : await consultarVisao(aba, filtros, janela);
+      if (!vigente()) return;
+      setRows(principal.rows);
+      setTotal(principal.total);
 
-      const desde24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const indicadores = await metricasSessoesAcesso({ desde: filtros.desde, ate: filtros.ate, lojaId: filtros.lojaId });
+      if (!vigente()) return;
+      setMetricas(indicadores);
+
       const { rows: alertas } = await listarEventosAcesso({
         tipos: ACCESS_ALERT_TYPES,
-        desde: desde24h,
+        desde: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
         ate: new Date().toISOString(),
-        lojaId: lojaIdEfetiva,
+        lojaId: filtros.lojaId,
         limit: 8,
         offset: 0,
       });
-      if (!atual()) return;
+      if (!vigente()) return;
       setAlertasRecentes(alertas);
     } catch (e) {
-      if (!atual()) return;
+      if (!vigente()) return;
       const msg = e?.message || String(e);
       if (/function .* does not exist|relation .* does not exist|forbidden/i.test(msg)) {
         setErro("Módulo ainda não disponível. Aplique as migrations 098–103 no Supabase.");
@@ -224,16 +360,17 @@ export default function ControleAcessosAdmin({
         setAlertasRecentes([]);
       }
     } finally {
-      if (atual()) setLoading(false);
+      if (vigente()) setLoading(false);
     }
-  }, [
-    aba, agruparPermanencia, buscaDebounced, statusFiltro, deviceFiltro,
-    lojaIdEfetiva, range.desde, range.ate, pagina, pageSize,
-  ]);
+  }, [aba, filtros, pagina, pageSize]);
 
-  carregarRef.current = carregar;
+  // O tempo real recarrega pela versão mais nova de carregar, sem reinscrever a escuta.
+  useEffect(() => { carregarRef.current = carregar; }, [carregar]);
 
+  // Carregar é buscar dados fora do React: mudou o filtro, a visão ou a página, busca de novo.
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- carregar liga e desliga o "Carregando…" desta busca
   useEffect(() => { carregar(); }, [carregar]);
+  // Mudou o filtro, a visão ou a empresa: volta para a primeira página.
   useEffect(() => {
     const t = window.setTimeout(() => setPagina(0), 0);
     return () => clearTimeout(t);
@@ -243,7 +380,7 @@ export default function ControleAcessosAdmin({
 
   // Tempo real por empresa: login/logout/heartbeat/bloqueio da loja em foco
   useEffect(() => {
-    const stop = escutarControleAcessos(() => {
+    const parar = escutarControleAcessos(() => {
       setAoVivo(true);
       if (reloadTimerRef.current) clearTimeout(reloadTimerRef.current);
       reloadTimerRef.current = setTimeout(() => {
@@ -251,7 +388,7 @@ export default function ControleAcessosAdmin({
       }, 450);
     }, { lojaId: lojaIdEfetiva });
     return () => {
-      stop();
+      parar();
       if (reloadTimerRef.current) clearTimeout(reloadTimerRef.current);
     };
   }, [lojaIdEfetiva]);
@@ -259,41 +396,39 @@ export default function ControleAcessosAdmin({
   async function abrirDetalhe(sessao) {
     detalheRef.current = sessao.id;
     setDetalhe(sessao);
+    // Se a pessoa já abriu outra sessão enquanto isto carregava, a resposta velha é descartada.
+    const aindaAberta = () => detalheRef.current === sessao.id;
     try {
-      const [{ rows: evs }, stays] = await Promise.all([
+      const [{ rows: eventos }, pageStays] = await Promise.all([
         listarEventosAcesso({ sessionId: sessao.id, limit: 30 }),
         listarPageStaysSessao(sessao.id, 40).catch(() => []),
       ]);
-      if (detalheRef.current !== sessao.id) return;
-      setEventosDetalhe(evs);
-      setPageStaysDetalhe(stays);
+      if (aindaAberta()) setConteudoDetalhe({ eventos, pageStays });
     } catch {
-      if (detalheRef.current !== sessao.id) return;
-      setEventosDetalhe([]);
-      setPageStaysDetalhe([]);
+      if (aindaAberta()) setConteudoDetalhe(SEM_CONTEUDO);
+    }
+  }
+
+  // Roda uma ação que mexe no banco: marca `ocupar` enquanto dura e mostra o erro, se houver.
+  async function executar(ocupar, acao, erros) {
+    ocupar(true);
+    try {
+      await acao();
+    } catch (e) {
+      setErro(textoDoErro(e, erros));
+    } finally {
+      ocupar(false);
     }
   }
 
   async function handleEncerrarRemoto() {
     if (!detalhe?.id) return;
-    setEncerrando(true);
-    try {
+    await executar(setEncerrando, async () => {
       await encerrarSessaoRemota(detalhe.id);
       setAviso("Sessão encerrada. O dispositivo foi desconectado imediatamente.");
-      setDetalhe(null);
-      setEventosDetalhe([]);
-      setPageStaysDetalhe([]);
+      limparDetalhe();
       await carregar({ silencioso: true });
-    } catch (e) {
-      const msg = e?.message || String(e);
-      if (/function .* does not exist/i.test(msg)) {
-        setErro("Para encerrar remotamente, aplique a migration 099 no Supabase.");
-      } else {
-        setErro(msg || "Não foi possível encerrar a sessão.");
-      }
-    } finally {
-      setEncerrando(false);
-    }
+    }, { semFuncao: "Para encerrar remotamente, aplique a migration 099 no Supabase.", padrao: "Não foi possível encerrar a sessão." });
   }
 
   async function handleBloquearDispositivo(motivo) {
@@ -301,129 +436,57 @@ export default function ControleAcessosAdmin({
       setErro("Esta sessão ainda não tem ID de aparelho. Peça um novo login após aplicar a migration 101.");
       return;
     }
-    setBloqueando(true);
-    try {
+    await executar(setBloqueando, async () => {
       await bloquearDispositivoAcesso({
         deviceId: detalhe.deviceId,
         sessionId: detalhe.id,
         userId: detalhe.userId,
         lojaId: detalhe.lojaId,
-        motivo: motivo || "Bloqueado pelo administrador",
+        motivo: motivo || MOTIVO_PADRAO,
         deviceLabel: rotuloDispositivo(detalhe),
         os: detalhe.os,
         browser: detalhe.browser,
         ip: detalhe.ipAddress,
       });
       setAviso("Dispositivo bloqueado. Sessões ativas foram encerradas imediatamente.");
-      setDetalhe(null);
-      setEventosDetalhe([]);
-      setPageStaysDetalhe([]);
+      limparDetalhe();
       setAba("bloqueados");
       await carregar({ silencioso: true });
-    } catch (e) {
-      const msg = e?.message || String(e);
-      if (/function .* does not exist/i.test(msg)) {
-        setErro("Para bloquear dispositivos, aplique a migration 101 no Supabase.");
-      } else {
-        setErro(msg || "Não foi possível bloquear o dispositivo.");
-      }
-    } finally {
-      setBloqueando(false);
-    }
+    }, { semFuncao: "Para bloquear dispositivos, aplique a migration 101 no Supabase.", padrao: "Não foi possível bloquear o dispositivo." });
   }
 
-  async function handleDesbloquear(row) {
-    if (!row?.id) return;
-    setBloqueando(true);
-    try {
-      await desbloquearDispositivoAcesso(row.id);
+  async function handleDesbloquear(dispositivo) {
+    if (!dispositivo?.id) return;
+    await executar(setBloqueando, async () => {
+      await desbloquearDispositivoAcesso(dispositivo.id);
       setAviso("Dispositivo desbloqueado.");
       await carregar({ silencioso: true });
-    } catch (e) {
-      setErro(e?.message || "Falha ao desbloquear.");
-    } finally {
-      setBloqueando(false);
-    }
+    }, { padrao: "Falha ao desbloquear." });
   }
 
   async function handleExcluirSessao(sessao, { fecharDrawer = false } = {}) {
     if (!sessao?.id) return;
-    setExcluindo(true);
-    try {
+    await executar(setExcluindo, async () => {
       await excluirSessaoAcesso(sessao.id);
       setAviso("Registro de sessão excluído.");
-      if (fecharDrawer || detalhe?.id === sessao.id) {
-        setDetalhe(null);
-        setEventosDetalhe([]);
-        setPageStaysDetalhe([]);
-      }
+      if (fecharDrawer || detalhe?.id === sessao.id) limparDetalhe();
       await carregar({ silencioso: true });
-    } catch (e) {
-      const msg = e?.message || String(e);
-      if (/function .* does not exist/i.test(msg)) {
-        setErro("Para excluir, aplique a migration 100 no Supabase.");
-      } else {
-        setErro(msg || "Não foi possível excluir.");
-      }
-    } finally {
-      setExcluindo(false);
-    }
+    }, { semFuncao: "Para excluir, aplique a migration 100 no Supabase.", padrao: "Não foi possível excluir." });
   }
 
-  async function handleExcluirEvento(ev) {
-    if (!ev?.id) return;
-    setExcluindo(true);
-    try {
-      await excluirEventoAcesso(ev.id);
+  async function handleExcluirEvento(evento) {
+    if (!evento?.id) return;
+    await executar(setExcluindo, async () => {
+      await excluirEventoAcesso(evento.id);
       setAviso("Evento excluído.");
       await carregar({ silencioso: true });
-    } catch (e) {
-      const msg = e?.message || String(e);
-      if (/function .* does not exist/i.test(msg)) {
-        setErro("Para excluir eventos, aplique a migration 100 no Supabase.");
-      } else {
-        setErro(msg || "Não foi possível excluir o evento.");
-      }
-    } finally {
-      setExcluindo(false);
-    }
+    }, { semFuncao: "Para excluir eventos, aplique a migration 100 no Supabase.", padrao: "Não foi possível excluir o evento." });
   }
 
-  async function buscarParaExport(limit = 500) {
-    if (aba === "seguranca") {
-      const { rows: evs } = await listarEventosAcesso({
-        tipos: ACCESS_SECURITY_TYPES,
-        desde: range.desde,
-        ate: range.ate,
-        lojaId: lojaIdEfetiva,
-        limit,
-        offset: 0,
-      });
-      return evs;
-    }
-    if (aba === "permanencia") {
-      const { rows: perm } = await listarPermanenciaAcesso({
-        agrupar: agruparPermanencia,
-        desde: range.desde,
-        ate: range.ate,
-        lojaId: lojaIdEfetiva,
-        limit,
-        offset: 0,
-      });
-      return perm;
-    }
-    const { rows: sessoes } = await listarSessoesAcesso({
-      modo: aba === "online" ? "online" : "historico",
-      busca: buscaDebounced || null,
-      status: statusFiltro || null,
-      lojaId: lojaIdEfetiva,
-      desde: aba === "historico" ? range.desde : null,
-      ate: aba === "historico" ? range.ate : null,
-      deviceType: deviceFiltro || null,
-      limit,
-      offset: 0,
-    });
-    return sessoes;
+  // Mesma consulta da visão atual, sem paginar (até o limite da exportação).
+  async function buscarParaExport() {
+    const { rows: dados } = await consultarVisao(aba, filtros, { limit: LIMITE_EXPORTACAO, offset: 0 });
+    return dados;
   }
 
   async function handleExportExcel() {
@@ -432,50 +495,35 @@ export default function ControleAcessosAdmin({
         setAviso("Exportação de permanência: use PDF nesta aba por enquanto.");
         return;
       }
-      const dados = await buscarParaExport(500);
+      const dados = await buscarParaExport();
       if (aba === "seguranca") exportarEventosExcel(dados);
       else exportarSessoesExcel(dados, { aba });
       setAviso("Exportação Excel (CSV) gerada.");
     } catch (e) {
-      setErro(e?.message || "Falha ao exportar.");
+      setErro(textoDoErro(e, { padrao: "Falha ao exportar." }));
     }
   }
 
   async function handleExportPdf() {
     try {
-      const dados = await buscarParaExport(500);
+      const dados = await buscarParaExport();
       const empresa = lojaInfo?.nome || "Pedido Prime";
+      let abriu;
       if (aba === "permanencia") {
-        const thead = ["Item", "Tempo", "Visitas", "Usuários", "Detalhe"]
-          .map((h) => `<th>${h}</th>`).join("");
-        const rowsHtml = dados.map((r) => `<tr>
-          <td>${(r.rotulo || "—").replace(/</g, "&lt;")}</td>
-          <td>${formatarDuracao(r.tempoMs)}</td>
-          <td>${r.visitas}</td>
-          <td>${r.usuarios}</td>
-          <td>${(r.detalhe || "—").replace(/</g, "&lt;")}</td>
-        </tr>`).join("");
-        const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Permanência</title>
-          <style>@page{size:A4 landscape;margin:12mm}body{font-family:Segoe UI,Arial,sans-serif;color:#012E46}
-          table{width:100%;border-collapse:collapse;font-size:11px}th{text-align:left;font-size:9px;color:#6B7280;border-bottom:2px solid #D1D5DB;padding:6px 8px}
-          td{padding:7px 8px;border-bottom:1px solid #F3F4F6}</style></head><body>
-          <h1>Permanência de acesso — ${empresa.replace(/</g, "&lt;")}</h1>
-          <p>Agrupado por ${agruparPermanencia} · ${dados.length} item(ns)</p>
-          <table><thead><tr>${thead}</tr></thead><tbody>${rowsHtml}</tbody></table>
-          <script>window.onload=function(){window.print();}</${"script"}></body></html>`;
-        const w = window.open("", "_blank", "width=1100,height=800");
-        if (!w) { setErro("Permita pop-ups para gerar o PDF."); return; }
-        w.document.write(html); w.document.close();
-        setAviso("Janela de PDF/impressão aberta.");
-        return;
+        const html = htmlPermanencia(dados, { empresa, agrupar: agruparPermanencia });
+        const janela = window.open("", "_blank", "width=1100,height=800");
+        abriu = Boolean(janela);
+        if (janela) { janela.document.write(html); janela.document.close(); }
+        else setErro("Permita pop-ups para gerar o PDF.");
+      } else {
+        abriu = aba === "seguranca"
+          ? exportarEventosPdf(dados, { empresa })
+          : exportarSessoesPdf(dados, { aba, empresa });
+        if (!abriu) setErro("Permita pop-ups para gerar o PDF / impressão.");
       }
-      const ok = aba === "seguranca"
-        ? exportarEventosPdf(dados, { empresa })
-        : exportarSessoesPdf(dados, { aba, empresa });
-      if (!ok) setErro("Permita pop-ups para gerar o PDF / impressão.");
-      else setAviso("Janela de PDF/impressão aberta.");
+      if (abriu) setAviso("Janela de PDF/impressão aberta.");
     } catch (e) {
-      setErro(e?.message || "Falha ao gerar PDF.");
+      setErro(textoDoErro(e, { padrao: "Falha ao gerar PDF." }));
     }
   }
 
@@ -487,38 +535,26 @@ export default function ControleAcessosAdmin({
   const perguntarBloquear = () => setPergunta({
     titulo: "Bloquear aparelho?", confirmar: "Bloquear",
     mensagem: `${detalhe.usuarioNome || "O usuário"} não conseguirá entrar neste aparelho até ser desbloqueado.`,
-    campo: { rotulo: "Motivo (opcional)", inicial: "Bloqueado pelo administrador" },
+    campo: { rotulo: "Motivo (opcional)", inicial: MOTIVO_PADRAO },
     onConfirmar: handleBloquearDispositivo,
   });
-  const perguntarDesbloquear = (row) => setPergunta({
+  const perguntarDesbloquear = (dispositivo) => setPergunta({
     titulo: "Desbloquear aparelho?", confirmar: "Desbloquear", perigo: false,
     mensagem: "O login volta a ser permitido neste aparelho.",
-    onConfirmar: () => handleDesbloquear(row),
+    onConfirmar: () => handleDesbloquear(dispositivo),
   });
   const perguntarExcluirSessao = (sessao, opcoes) => setPergunta({
     titulo: "Excluir registro?", confirmar: "Excluir",
     mensagem: `Excluir permanentemente o registro de acesso de ${sessao.usuarioNome || "este usuário"}? Essa ação não pode ser desfeita.`,
     onConfirmar: () => handleExcluirSessao(sessao, opcoes),
   });
-  const perguntarExcluirEvento = (ev) => setPergunta({
+  const perguntarExcluirEvento = (evento) => setPergunta({
     titulo: "Excluir evento?", confirmar: "Excluir", mensagem: "Excluir este evento de segurança? Essa ação não pode ser desfeita.",
-    onConfirmar: () => handleExcluirEvento(ev),
+    onConfirmar: () => handleExcluirEvento(evento),
   });
-  const fecharDetalhe = () => {
-    setDetalhe(null);
-    setEventosDetalhe([]);
-    setPageStaysDetalhe([]);
-  };
 
   const totalPaginas = Math.max(1, Math.ceil(total / pageSize));
 
-  const abasVisao = [
-    { id: "online", label: "Online" },
-    { id: "historico", label: "Histórico" },
-    { id: "permanencia", label: "Permanência" },
-    { id: "bloqueados", label: "Bloqueados" },
-    { id: "seguranca", label: "Segurança" },
-  ];
   const mostraFiltrosSessao = aba === "online" || aba === "historico";
   const mostraPeriodo = aba !== "bloqueados";
   const mostraBusca = mostraFiltrosSessao;
@@ -535,14 +571,6 @@ export default function ControleAcessosAdmin({
     ? String(lojaContexto)
     : (lojaInfo?.id != null ? String(lojaInfo.id) : "");
 
-  const indicadores = [
-    ["Online agora", metricas.online],
-    ["Sessões hoje", metricas.sessoesHoje],
-    ["Tempo médio", formatarDuracao(metricas.tempoMedioSeg, { emSegundos: true })],
-    ["Aparelhos", metricas.dispositivos],
-    ["Acessos negados", metricas.acessosNegados],
-  ];
-
   return (
     <div className="mx-auto max-w-7xl space-y-3 px-1 pb-8">
       <PageHeader
@@ -557,44 +585,13 @@ export default function ControleAcessosAdmin({
         )}
       />
 
-      <section className={CARTAO} aria-label="Indicadores" data-testid="acessos-indicadores">
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-          {indicadores.map(([rotulo, valor]) => (
-            <div key={rotulo} className="min-w-0">
-              <p className={ROTULO}>{rotulo}</p>
-              <p className="mt-1 text-xl font-semibold tabular-nums text-[#012E46]">{valor}</p>
-            </div>
-          ))}
-        </div>
-        {(isSuperAdmin || aoVivo) && (
-          <p className="mt-3 border-t border-[var(--pp-border)] pt-3 text-xs text-[var(--pp-text-muted)]">
-            {aoVivo && <span className="mr-2 font-semibold text-[#3F6420]">● Ao vivo</span>}
-            {isSuperAdmin && (lojaInfo
-              ? `Sua presença em ${lojaInfo.nome} conta desde ${new Date(contextoIniciadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}; ao trocar de empresa, começa um período novo.`
-              : "Sem empresa em foco: sua sessão não fica vinculada a nenhuma empresa.")}
-          </p>
-        )}
-      </section>
+      <Indicadores metricas={metricas} aoVivo={aoVivo} isSuperAdmin={isSuperAdmin} lojaInfo={lojaInfo} contextoIniciadoEm={contextoIniciadoEm} />
 
-      {alertasRecentes.length > 0 && (
-        <section className="rounded-2xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] px-4 py-3" aria-label="Alertas">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-semibold text-[#012E46]">Alertas nas últimas 24h: {alertasRecentes.length}</p>
-            <button type="button" onClick={() => setAba("seguranca")} className="min-h-11 text-xs font-semibold text-[#012E46] underline underline-offset-2">Ver em Segurança</button>
-          </div>
-          <ul className="space-y-1">
-            {alertasRecentes.slice(0, 3).map((ev) => (
-              <li key={ev.id} className="text-[13px] text-[var(--pp-text)]">
-                <span className="font-semibold text-[#C81E4A]">{rotuloEventoAcesso(ev.eventType)}</span> · {ev.usuarioNome || "Usuário"} · <span className="text-[var(--pp-text-muted)]">{formatarDataHora(ev.createdAt)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <AlertasRecentes alertas={alertasRecentes} onVerSeguranca={() => setAba("seguranca")} />
 
       <section className={CARTAO} aria-label="Acessos">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Visão">
-          {abasVisao.map((t) => <FilterChip key={t.id} size="sm" selected={aba === t.id} label={t.label} onClick={() => setAba(t.id)} />)}
+          {ABAS.map((t) => <FilterChip key={t.id} size="sm" selected={aba === t.id} label={t.label} onClick={() => setAba(t.id)} />)}
         </div>
 
         {(mostraPeriodo || mostraFiltrosSessao || aba === "permanencia") && (
@@ -606,16 +603,13 @@ export default function ControleAcessosAdmin({
               </div>
             )}
             {mostraFiltrosSessao && (
-              <FilterGroup titulo="Status" valor={statusFiltro || "todos"} onChange={(id) => setStatusFiltro(id === "todos" ? "" : id)}
-                opcoes={[{ id: "todos", label: "Todos" }, { id: "online", label: "Online" }, { id: "inativo", label: "Inativo" }, { id: "offline", label: "Offline" }, { id: "closed", label: "Encerrada" }]} />
+              <FilterGroup titulo="Status" valor={statusFiltro || "todos"} onChange={(id) => setStatusFiltro(id === "todos" ? "" : id)} opcoes={OPCOES_STATUS} />
             )}
             {mostraFiltrosSessao && (
-              <FilterGroup titulo="Aparelho" valor={deviceFiltro || "todos"} onChange={(id) => setDeviceFiltro(id === "todos" ? "" : id)}
-                opcoes={[{ id: "todos", label: "Todos" }, { id: "Desktop", label: "Desktop" }, { id: "Notebook", label: "Notebook" }, { id: "Tablet", label: "Tablet" }, { id: "Smartphone", label: "Smartphone" }]} />
+              <FilterGroup titulo="Aparelho" valor={deviceFiltro || "todos"} onChange={(id) => setDeviceFiltro(id === "todos" ? "" : id)} opcoes={OPCOES_APARELHO} />
             )}
             {aba === "permanencia" && (
-              <FilterGroup titulo="Agrupar permanência" valor={agruparPermanencia} onChange={setAgruparPermanencia}
-                opcoes={[{ id: "tela", label: "Por tela" }, { id: "dispositivo", label: "Por aparelho" }, { id: "usuario", label: "Por usuário" }]} />
+              <FilterGroup titulo="Agrupar permanência" valor={agruparPermanencia} onChange={setAgruparPermanencia} opcoes={OPCOES_AGRUPAMENTO} />
             )}
           </FiltersPanel>
         )}
@@ -657,38 +651,43 @@ export default function ControleAcessosAdmin({
               titulo={`Nenhum acesso encontrado para ${nomeEmpresaFoco}.`}
               dica={aba === "online" ? "Ninguém online agora. Veja o Histórico ou aguarde: a lista atualiza sozinha." : "Ajuste o período ou a busca."}
             />
-          ) : aba === "bloqueados" ? (
-            <ListaBloqueados rows={rows} ocupado={bloqueando} onDesbloquear={perguntarDesbloquear} />
-          ) : aba === "seguranca" ? (
-            <ListaEventos rows={rows} excluindo={excluindo} onExcluir={perguntarExcluirEvento} />
-          ) : aba === "permanencia" ? (
-            <ListaPermanencia rows={rows} porUsuario={agruparPermanencia === "usuario"} />
           ) : (
-            <ListaSessoes rows={rows} historico={aba === "historico"} agora={agora} excluindo={excluindo} onDetalhe={abrirDetalhe} onExcluir={perguntarExcluirSessao} />
+            <ListaDaVisao
+              aba={aba}
+              rows={rows}
+              agruparPermanencia={agruparPermanencia}
+              agora={agora}
+              bloqueando={bloqueando}
+              excluindo={excluindo}
+              onDesbloquear={perguntarDesbloquear}
+              onExcluirEvento={perguntarExcluirEvento}
+              onDetalhe={abrirDetalhe}
+              onExcluirSessao={perguntarExcluirSessao}
+            />
           )}
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-[var(--pp-text-muted)]">{total} registro(s) · página {pagina + 1} de {totalPaginas}</p>
-          <div className="flex gap-2">
-            <button type="button" className={BTN_SECUNDARIO} disabled={pagina <= 0} onClick={() => setPagina((p) => Math.max(0, p - 1))}>Anterior</button>
-            <button type="button" className={BTN_SECUNDARIO} disabled={pagina + 1 >= totalPaginas} onClick={() => setPagina((p) => p + 1)}>Próxima</button>
-          </div>
-        </div>
+        <Paginacao
+          total={total}
+          pagina={pagina}
+          totalPaginas={totalPaginas}
+          onAnterior={() => setPagina((p) => Math.max(0, p - 1))}
+          onProxima={() => setPagina((p) => p + 1)}
+        />
       </section>
 
       <DetalheSessao
         aberto={!!detalhe}
         sessao={detalhe}
-        eventos={eventosDetalhe}
-        pageStays={pageStaysDetalhe}
+        eventos={conteudoDetalhe.eventos}
+        pageStays={conteudoDetalhe.pageStays}
         encerrando={encerrando}
         excluindo={excluindo}
         bloqueando={bloqueando}
         onEncerrar={perguntarEncerrar}
         onBloquear={perguntarBloquear}
         onExcluir={() => perguntarExcluirSessao(detalhe, { fecharDrawer: true })}
-        onFechar={fecharDetalhe}
+        onFechar={limparDetalhe}
       />
       {pergunta && <Confirmacao {...pergunta} onFechar={() => setPergunta(null)} />}
     </div>

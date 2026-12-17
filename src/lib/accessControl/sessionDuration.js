@@ -1,80 +1,73 @@
 import { ACCESS_PRESENCE } from "./constants.js";
 
+/** Milissegundos de uma data; NaN quando vazia ou inválida. */
+function instante(valor) {
+  return valor ? new Date(valor).getTime() : NaN;
+}
+
 /** Classifica presença a partir de last_activity_at + status. */
 export function classificarPresenca(sessao, agora = Date.now()) {
   if (!sessao) return "offline";
-  if (sessao.status === "closed" || sessao.presence === "offline") {
-    if (sessao.presence) return sessao.presence;
-  }
-  if (sessao.presence === "online" || sessao.presence === "inativo") return sessao.presence;
+  const { presence, status } = sessao;
+  // A presença calculada pelo banco manda; em sessão fechada vale qualquer valor informado.
+  if (presence && (status === "closed" || ["online", "inativo", "offline"].includes(presence))) return presence;
+  if (status === "closed") return "offline";
 
-  const last = sessao.last_activity_at || sessao.lastActivityAt;
-  if (!last) return "offline";
-  const t = new Date(last).getTime();
-  if (Number.isNaN(t)) return "offline";
-  const delta = agora - t;
-  if (sessao.status === "closed") return "offline";
-  if (delta <= ACCESS_PRESENCE.ONLINE_MS) return "online";
-  if (delta <= ACCESS_PRESENCE.INATIVO_MS) return "inativo";
+  const parado = agora - instante(sessao.last_activity_at || sessao.lastActivityAt);
+  if (parado <= ACCESS_PRESENCE.ONLINE_MS) return "online";
+  if (parado <= ACCESS_PRESENCE.INATIVO_MS) return "inativo";
   return "offline";
 }
 
 /** Duração humanizada: 48min | 1h 12min | 2h 18min */
 export function formatarDuracao(msOuSeg, { emSegundos = false } = {}) {
-  let seg = emSegundos ? Number(msOuSeg) : Math.floor(Number(msOuSeg) / 1000);
-  if (!Number.isFinite(seg) || seg < 0) return "—";
-  seg = Math.floor(seg);
-  const h = Math.floor(seg / 3600);
-  const m = Math.floor((seg % 3600) / 60);
-  if (h <= 0) return `${Math.max(1, m)}min`;
-  if (m <= 0) return `${h}h`;
-  return `${h}h ${String(m).padStart(2, "0")}min`;
+  const segundos = emSegundos ? Number(msOuSeg) : Math.floor(Number(msOuSeg) / 1000);
+  if (!Number.isFinite(segundos) || segundos < 0) return "—";
+  const totalMin = Math.floor(Math.floor(segundos) / 60);
+  const horas = Math.floor(totalMin / 60);
+  const minutos = totalMin % 60;
+  if (horas <= 0) return `${Math.max(1, minutos)}min`;
+  return minutos ? `${horas}h ${String(minutos).padStart(2, "0")}min` : `${horas}h`;
 }
 
 export function duracaoSessaoMs(sessao, agora = Date.now()) {
-  const ini = new Date(sessao?.login_at || sessao?.loginAt || 0).getTime();
-  if (!ini) return 0;
-  const fim = sessao?.logout_at || sessao?.logoutAt
-    ? new Date(sessao.logout_at || sessao.logoutAt).getTime()
-    : agora;
-  return Math.max(0, fim - ini);
+  const inicio = new Date(sessao?.login_at || sessao?.loginAt || 0).getTime();
+  if (!inicio) return 0;
+  const saida = sessao.logout_at || sessao.logoutAt;
+  const fim = saida ? new Date(saida).getTime() : agora;
+  return Math.max(0, fim - inicio);
 }
 
 export function formatarTempoRelativo(iso, agora = Date.now()) {
-  if (!iso) return "—";
-  const t = new Date(iso).getTime();
-  if (Number.isNaN(t)) return "—";
-  const seg = Math.max(0, Math.floor((agora - t) / 1000));
+  const quando = instante(iso);
+  if (Number.isNaN(quando)) return "—";
+  const seg = Math.max(0, Math.floor((agora - quando) / 1000));
   if (seg < 10) return "agora";
   if (seg < 60) return `há ${seg} segundos`;
   const min = Math.floor(seg / 60);
   if (min < 60) return `há ${min} min`;
-  const h = Math.floor(min / 60);
-  if (h < 48) return `há ${h}h`;
-  const d = Math.floor(h / 24);
-  return `há ${d} dia${d > 1 ? "s" : ""}`;
+  const horas = Math.floor(min / 60);
+  if (horas < 48) return `há ${horas}h`;
+  const dias = Math.floor(horas / 24);
+  return `há ${dias} dia${dias > 1 ? "s" : ""}`;
+}
+
+const HORA = { hour: "2-digit", minute: "2-digit" };
+const DATA_HORA = { day: "2-digit", month: "2-digit", year: "numeric", ...HORA };
+
+function formatarIso(iso, metodo, opcoes) {
+  if (!iso) return "—";
+  try {
+    return new Date(iso)[metodo]("pt-BR", opcoes);
+  } catch {
+    return "—";
+  }
 }
 
 export function formatarDataHora(iso) {
-  if (!iso) return "—";
-  try {
-    return new Date(iso).toLocaleString("pt-BR", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  } catch {
-    return "—";
-  }
+  return formatarIso(iso, "toLocaleString", DATA_HORA);
 }
 
 export function formatarHora(iso) {
-  if (!iso) return "—";
-  try {
-    return new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  } catch {
-    return "—";
-  }
+  return formatarIso(iso, "toLocaleTimeString", HORA);
 }

@@ -1,79 +1,6 @@
 /** Persistência da "empresa em foco" do super admin (sobrevive a F5 / deep-link). */
 export const CHAVE_LOJA_CONTEXTO = "pedidoPrime:lojaContexto";
 
-function numeroOuNulo(valor) {
-  if (valor == null || valor === "") return null;
-  const n = Number(valor);
-  return Number.isFinite(n) ? n : null;
-}
-
-function lojaAutorizadaDaLista(lojas, lojaId) {
-  if (!Array.isArray(lojas) || lojas.length === 0) return null;
-  const alvo = numeroOuNulo(lojaId);
-  if (alvo == null) return null;
-  const loja = lojas.find((l) => Number(l.id) === alvo);
-  if (!loja) return null;
-  if (loja.active === false) return null;
-  return loja;
-}
-
-export function lerLojaContextoPersistido() {
-  try {
-    const raw = localStorage.getItem(CHAVE_LOJA_CONTEXTO);
-    if (!raw) return null;
-    let parsed;
-    try {
-      parsed = JSON.parse(raw);
-    } catch {
-      localStorage.removeItem(CHAVE_LOJA_CONTEXTO);
-      return null;
-    }
-    const userId = numeroOuNulo(parsed?.userId);
-    const lojaId = numeroOuNulo(parsed?.lojaId);
-    if (userId == null || lojaId == null) {
-      localStorage.removeItem(CHAVE_LOJA_CONTEXTO);
-      return null;
-    }
-    return { userId, lojaId };
-  } catch {
-    return null;
-  }
-}
-
-export function salvarLojaContextoPersistido(userId, lojaId) {
-  try {
-    const uid = numeroOuNulo(userId);
-    const lid = numeroOuNulo(lojaId);
-    if (lid == null || uid == null) {
-      localStorage.removeItem(CHAVE_LOJA_CONTEXTO);
-      return;
-    }
-    localStorage.setItem(CHAVE_LOJA_CONTEXTO, JSON.stringify({
-      userId: uid,
-      lojaId: lid,
-    }));
-  } catch { /* localStorage indisponível */ }
-}
-
-export function limparLojaContextoPersistido() {
-  try { localStorage.removeItem(CHAVE_LOJA_CONTEXTO); } catch { /* localStorage indisponível */ }
-}
-
-/**
- * Super admin: devolve o lojaId persistido se ainda for válido para este usuário.
- * Outros perfis ignoram o storage (loja vem do próprio usuário).
- * Nunca autoriza pelo localStorage: userId e lista atual de lojas são obrigatórios.
- */
-export function resolverLojaContextoPersistido(user, persistido, lojas = []) {
-  if (!user || user.active === false) return null;
-  if (!user.superAdmin) return null;
-  if (!persistido || persistido.lojaId == null) return null;
-  if (persistido.userId == null || Number(persistido.userId) !== Number(user.id)) return null;
-  const loja = lojaAutorizadaDaLista(lojas, persistido.lojaId);
-  if (!loja) return null;
-  return numeroOuNulo(persistido.lojaId);
-}
-
 /**
  * Empresa principal do super admin: aberta automaticamente no login quando não
  * há empresa válida já escolhida na sessão (F5 mantém a escolha feita depois).
@@ -82,10 +9,80 @@ export function resolverLojaContextoPersistido(user, persistido, lojas = []) {
  */
 export const LOJA_PRINCIPAL_SUPER_ADMIN_ID = 9;
 
+function numeroOuNulo(valor) {
+  const n = valor == null || valor === "" ? NaN : Number(valor);
+  return Number.isFinite(n) ? n : null;
+}
+
+function superAdminAtivo(user) {
+  return !!user && user.active !== false && !!user.superAdmin;
+}
+
+/** A loja só vale se estiver na lista atual e não estiver marcada como inativa. */
+function lojaAutorizada(lojas, lojaId) {
+  const alvo = numeroOuNulo(lojaId);
+  if (alvo == null || !Array.isArray(lojas)) return null;
+  const loja = lojas.find((l) => Number(l.id) === alvo);
+  return loja && loja.active !== false ? loja : null;
+}
+
+/** Texto do storage → { userId, lojaId }, ou null se estiver corrompido/incompleto. */
+function interpretar(texto) {
+  let dados;
+  try {
+    dados = JSON.parse(texto);
+  } catch {
+    return null;
+  }
+  const userId = numeroOuNulo(dados?.userId);
+  const lojaId = numeroOuNulo(dados?.lojaId);
+  return userId == null || lojaId == null ? null : { userId, lojaId };
+}
+
+export function limparLojaContextoPersistido() {
+  try { localStorage.removeItem(CHAVE_LOJA_CONTEXTO); } catch { /* localStorage indisponível */ }
+}
+
+export function lerLojaContextoPersistido() {
+  try {
+    const texto = localStorage.getItem(CHAVE_LOJA_CONTEXTO);
+    if (!texto) return null;
+    const dados = interpretar(texto);
+    if (!dados) limparLojaContextoPersistido();
+    return dados;
+  } catch {
+    return null;
+  }
+}
+
+export function salvarLojaContextoPersistido(userId, lojaId) {
+  const uid = numeroOuNulo(userId);
+  const lid = numeroOuNulo(lojaId);
+  if (uid == null || lid == null) {
+    limparLojaContextoPersistido();
+    return;
+  }
+  try {
+    localStorage.setItem(CHAVE_LOJA_CONTEXTO, JSON.stringify({ userId: uid, lojaId: lid }));
+  } catch { /* localStorage indisponível */ }
+}
+
+/**
+ * Super admin: devolve o lojaId persistido se ainda for válido para este usuário.
+ * Outros perfis ignoram o storage (loja vem do próprio usuário).
+ * Nunca autoriza pelo localStorage: userId e lista atual de lojas são obrigatórios.
+ */
+export function resolverLojaContextoPersistido(user, persistido, lojas = []) {
+  if (!superAdminAtivo(user) || !persistido) return null;
+  const { userId, lojaId } = persistido;
+  if (userId == null || Number(userId) !== Number(user.id)) return null;
+  return lojaAutorizada(lojas, lojaId) ? numeroOuNulo(lojaId) : null;
+}
+
 /** Devolve a empresa principal se ela estiver na lista atual e ativa. */
 export function resolverLojaPrincipalSuperAdmin(user, lojas = [], lojaPrincipalId = null) {
-  if (!user || user.active === false || !user.superAdmin) return null;
-  const loja = lojaAutorizadaDaLista(lojas, lojaPrincipalId);
+  if (!superAdminAtivo(user)) return null;
+  const loja = lojaAutorizada(lojas, lojaPrincipalId);
   return loja ? numeroOuNulo(loja.id) : null;
 }
 
@@ -97,9 +94,8 @@ export function resolverLojaPrincipalSuperAdmin(user, lojas = [], lojaPrincipalI
  */
 export function hidratarLojaContextoPersistido(user, lojas = [], { lojaPrincipalId = null } = {}) {
   if (!user) return null;
-  const persistido = lerLojaContextoPersistido();
-  const lojaId = resolverLojaContextoPersistido(user, persistido, lojas);
-  if (lojaId != null) return lojaId;
+  const salva = resolverLojaContextoPersistido(user, lerLojaContextoPersistido(), lojas);
+  if (salva != null) return salva;
   limparLojaContextoPersistido();
   return resolverLojaPrincipalSuperAdmin(user, lojas, lojaPrincipalId);
 }
@@ -107,20 +103,20 @@ export function hidratarLojaContextoPersistido(user, lojas = [], { lojaPrincipal
 /**
  * O efeito de gravação só pode tocar no storage depois da hidratação inicial.
  * Evita o cenário: lojaContexto começa null → efeito apaga a chave → restore perde o valor.
+ * Devolve true quando o storage mudou.
  */
 export function persistirLojaContextoSePronto({ hydrated, user, lojaId }) {
   if (!hydrated || !user?.superAdmin) return false;
   const uid = numeroOuNulo(user.id);
   const lid = numeroOuNulo(lojaId);
   const atual = lerLojaContextoPersistido();
-  if (lid == null) {
-    if (atual == null) return false;
-    limparLojaContextoPersistido();
-    return true;
-  }
-  if (atual && Number(atual.userId) === Number(uid) && Number(atual.lojaId) === Number(lid)) {
-    return false;
-  }
+
+  const semMudanca = lid == null
+    ? atual == null
+    : !!atual && Number(atual.userId) === Number(uid) && Number(atual.lojaId) === Number(lid);
+  if (semMudanca) return false;
+
+  // Sem loja, salvar remove a chave (visão geral).
   salvarLojaContextoPersistido(uid, lid);
   return true;
 }
@@ -135,7 +131,5 @@ export function podeMontarPainelCozinha({
 } = {}) {
   if (!permitido) return false;
   if (!superAdmin) return true;
-  if (!hydrated) return false;
-  if (lojaId == null) return true;
-  return lojaAutorizadaDaLista(lojas, lojaId) != null;
+  return !!hydrated && (lojaId == null || lojaAutorizada(lojas, lojaId) != null);
 }

@@ -111,3 +111,79 @@ describe("Setor Impressoras: cadastro e edição na mesma tela (ImpressoraFormMo
     expect(notify).toHaveBeenCalledWith("success", expect.stringContaining('Saiu sozinho pelo ACBrMonitor, destino "EPSON L3250 Series"'));
   });
 });
+
+describe("Setor Impressoras: lista, status e impressão automática de documentos", () => {
+  const impressoras = [
+    { id: 2, nome: "Bar", destino: "10.0.0.2:9100", tipo: "rede", ordem: 1, ativo: false },
+    { id: 1, nome: "Caixa", destino: "EPSON", tipo: "local", ordem: 0, imprimeNfce: true, impressaoAuto: false, observacao: "balcão" },
+  ];
+  const categorias = [{ id: 1, nome: "Lanches", impressoraId: 1 }, { id: 2, nome: "Bebidas" }];
+  const produtos = [{ id: 1, impressoraId: "1" }];
+
+  it("ordena, conta vínculos, avisa categorias sem impressora e filtra pela busca", () => {
+    montar({ impressoras, categorias, produtos });
+    const texto = el.textContent;
+    expect(texto.indexOf("EPSON")).toBeLessThan(texto.indexOf("10.0.0.2:9100"));
+    expect(texto).toContain("2 de 2");
+    expect(texto).toContain("Auto: NFC-e");
+    expect(texto).toContain("1 categoria(s)");
+    expect(texto).toContain("1 produto(s) com override");
+    expect(texto).toContain("Há categorias ativas sem impressora");
+    expect(texto).toContain("“Bebidas”");
+    digitar(el.querySelector('input[placeholder^="Buscar impressora"]'), "zzz");
+    expect(el.textContent).toContain('Nenhuma impressora encontrada para "zzz".');
+  });
+
+  it("lista vazia mostra o convite para cadastrar", () => {
+    montar();
+    expect(el.textContent).toContain("Nenhuma impressora cadastrada.");
+    expect(el.textContent).toContain("Cadastre uma impressora acima");
+  });
+
+  it("inativa só depois de confirmar; reativa direto; falha avisa", async () => {
+    const editar = vi.fn(async () => {});
+    montar({ impressoras, api: { editar } });
+    act(() => { botao("Inativar").click(); });
+    expect(el.textContent).toContain("Inativar impressora?");
+    expect(editar).not.toHaveBeenCalled();
+    await act(async () => { botao("Confirmar inativação").click(); });
+    expect(editar).toHaveBeenCalledWith(1, { ativo: false });
+    expect(notify).toHaveBeenLastCalledWith("success", "Impressora inativada.");
+    expect(el.textContent).not.toContain("Inativar impressora?");
+    await act(async () => { botao("Ativar").click(); });
+    expect(editar).toHaveBeenLastCalledWith(2, { ativo: true });
+    expect(notify).toHaveBeenLastCalledWith("success", "Impressora reativada.");
+    editar.mockRejectedValue(new Error("x"));
+    await act(async () => { botao("Ativar").click(); });
+    expect(notify).toHaveBeenLastCalledWith("error", "Não foi possível alterar o status.");
+  });
+
+  it("marca e desmarca a impressão automática de um documento", async () => {
+    const editar = vi.fn(async () => {});
+    montar({ impressoras, api: { editar } });
+    const caixas = [...el.querySelectorAll('input[type="checkbox"]')];
+    expect(caixas.map((c) => c.checked)).toEqual([true, false, false, false]);
+    await act(async () => { caixas[0].click(); });
+    expect(editar).toHaveBeenLastCalledWith(1, { imprimeNfce: false });
+    expect(notify).toHaveBeenLastCalledWith("success", "Impressora removida desta impressão automática.");
+    await act(async () => { caixas[1].click(); });
+    expect(editar).toHaveBeenLastCalledWith(1, { imprimeNfe: true });
+    expect(notify).toHaveBeenLastCalledWith("success", "Impressão automática configurada.");
+  });
+
+  it("valida o cadastro e, se o salvar falhar, mantém a janela aberta", async () => {
+    const add = vi.fn(async () => { throw new Error("sem rede"); });
+    montar({ api: { add } });
+    abrirNovo();
+    await act(async () => { botaoModal("Cadastrar impressora").click(); });
+    expect(notify).toHaveBeenLastCalledWith("error", "Informe o nome da impressora.");
+    digitar(el.querySelector('input[placeholder="Ex.: Cozinha 80mm, Bar, Caixa"]'), "  Nova  ");
+    await act(async () => { botaoModal("Cadastrar impressora").click(); });
+    expect(notify).toHaveBeenLastCalledWith("error", "Informe o destino do driver (obrigatório para o teste e a impressão).");
+    digitar(el.querySelector('input[placeholder="Nome da impressora no Windows / CUPS"]'), " dest ");
+    await act(async () => { botaoModal("Cadastrar impressora").click(); });
+    expect(add).toHaveBeenCalledWith({ nome: "Nova", destino: "dest", tipo: "local", observacao: "", impressaoAuto: true, ativo: true, ordem: 0 });
+    expect(notify).toHaveBeenLastCalledWith("error", "sem rede");
+    expect(el.querySelector('[role="dialog"]')).not.toBeNull();
+  });
+});

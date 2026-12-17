@@ -21,6 +21,7 @@ import {
   menuAdminRelevanteParaTeste,
   montarContextoPlanoCozinha,
   montarSecoesBuscaAdmin,
+  parseSetorIdCozinha,
   resolverRotaAdminCozinha,
   rotaAdminCozinha,
   temPermissaoFuncionalCozinha,
@@ -384,5 +385,28 @@ describe("REL-02D — invariáveis estruturais (texto de App.jsx; wiring do SPA 
     const ids = [...bloco.matchAll(/id:\s*(?:ADMIN_COZINHA_NAV\.id|"([^"]+)")/g)]
       .map((m) => m[1] || ADMIN_COZINHA_NAV.id);
     expect(ids).toEqual(ADMIN_OPERACAO_ITENS.map((i) => i.id));
+  });
+});
+
+describe("Cozinha — detalhes dos auxiliares de navegação", () => {
+  it("lê o setor da URL (número, texto ou nada)", () => {
+    expect(parseSetorIdCozinha("?setorId=7")).toBe(7);
+    expect(parseSetorIdCozinha("?setorId=abc")).toBe("abc");
+    expect(parseSetorIdCozinha("?setorId=")).toBeNull();
+    expect(parseSetorIdCozinha()).toBeNull();
+  });
+
+  it("busca vazia devolve a própria lista; o que não é lista vira vazio", () => {
+    const lista = [{ label: "A" }];
+    expect(filtrarBuscaTelas(lista, "  ")).toBe(lista);
+    expect(filtrarBuscaTelas(null, "a")).toEqual([]);
+  });
+
+  it("contexto do plano filtra as liberações da loja e sem usuário a busca não bloqueia", () => {
+    const ctx = montarContextoPlanoCozinha(superAdminKitchen, { liberacoes: [{ lojaId: 1 }, { lojaId: null }] });
+    expect(ctx).toMatchObject({ assinatura: null, isSuperAdmin: true, liberacoes: [{ lojaId: null }] });
+    expect(montarSecoesBuscaAdmin(menuAdminRelevanteParaTeste(), { planoCtx: planoStartSemKitchen }).some((s) => s.blocked)).toBe(false);
+    expect(montarSecoesBuscaAdmin()).toEqual([]);
+    expect(executarNavegacaoCozinha(null)).toEqual({ navegou: false, setorAtualizado: false, estado: ACESSO_COZINHA.NEGADO_PERMISSAO });
   });
 });

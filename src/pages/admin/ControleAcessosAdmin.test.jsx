@@ -104,4 +104,110 @@ describe("ControleAcessosAdmin — Controle de Acessos (admin)", () => {
     expect(api.listarEventosAcesso.mock.calls[0][0]).toMatchObject({ lojaId: 9, limit: 500 });
     expect(exp.exportarEventosExcel).toHaveBeenCalled();
   });
+
+  it("cada visão consulta a sua fonte com a empresa em foco e a página", async () => {
+    api.listarPermanenciaAcesso.mockResolvedValue({ rows: [], total: 0 });
+    await montar();
+    expect(api.listarSessoesAcesso.mock.calls[0][0]).toEqual({ modo: "online", busca: null, status: null, lojaId: 9, desde: null, ate: null, deviceType: null, limit: 10, offset: 0 });
+    expect(api.metricasSessoesAcesso.mock.calls[0][0]).toEqual({ desde: expect.any(String), ate: expect.any(String), lojaId: 9 });
+    expect(api.listarEventosAcesso.mock.calls[0][0]).toMatchObject({ lojaId: 9, limit: 8, offset: 0 });
+    await clicar(botao("Permanência"));
+    expect(api.listarPermanenciaAcesso).toHaveBeenLastCalledWith({ agrupar: "tela", desde: expect.any(String), ate: expect.any(String), lojaId: 9, limit: 10, offset: 0 });
+    await clicar(botao("Bloqueados"));
+    expect(api.listarDispositivosBloqueados).toHaveBeenLastCalledWith({ lojaId: 9, somenteAtivos: true, limit: 10, offset: 0 });
+    expect(api.escutarControleAcessos).toHaveBeenLastCalledWith(expect.any(Function), { lojaId: 9 });
+    await clicar(botao("Exportar Excel"));
+    expect(api.listarSessoesAcesso).toHaveBeenLastCalledWith({ modo: "historico", busca: null, status: null, lojaId: 9, desde: null, ate: null, deviceType: null, limit: 500, offset: 0 });
+  });
+
+  it("pagina para frente e para trás", async () => {
+    api.listarSessoesAcesso.mockResolvedValue({ rows: [SESSAO], total: 25 });
+    await montar();
+    expect(document.body.textContent).toContain("25 registro(s) · página 1 de 3");
+    await clicar(botao("Próxima"));
+    expect(api.listarSessoesAcesso).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 10 }));
+    expect(document.body.textContent).toContain("página 2 de 3");
+    await clicar(botao("Anterior"));
+    expect(api.listarSessoesAcesso).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 0 }));
+  });
+
+  it("explica a migration que falta, no carregamento e nas ações", async () => {
+    api.listarSessoesAcesso.mockRejectedValueOnce(new Error("relation x does not exist"));
+    await montar();
+    const alerta = () => document.querySelector('[role="alert"]').textContent;
+    expect(alerta()).toBe("Módulo ainda não disponível. Aplique as migrations 098–103 no Supabase.");
+    await clicar(botao("Histórico"));
+    const falha = new Error("function y does not exist");
+    api.excluirSessaoAcesso.mockRejectedValueOnce(falha);
+    await clicar(botao("Excluir registro de Carla"));
+    await clicar(confirmar());
+    expect(alerta()).toBe("Para excluir, aplique a migration 100 no Supabase.");
+    api.encerrarSessaoRemota.mockRejectedValueOnce(falha);
+    await clicar(botao("Ver detalhes de Carla"));
+    await clicar(botao("Encerrar sessão remotamente"));
+    await clicar(confirmar());
+    expect(alerta()).toBe("Para encerrar remotamente, aplique a migration 099 no Supabase.");
+    api.bloquearDispositivoAcesso.mockRejectedValueOnce(new Error("sem permissão"));
+    await clicar(botao("Bloquear este dispositivo"));
+    await clicar(confirmar());
+    expect(alerta()).toBe("sem permissão");
+    api.bloquearDispositivoAcesso.mockRejectedValueOnce(falha);
+    await clicar(botao("Bloquear este dispositivo"));
+    await clicar(confirmar());
+    expect(alerta()).toBe("Para bloquear dispositivos, aplique a migration 101 no Supabase.");
+  });
+
+  it("envia os dados da sessão ao bloquear e muda para Bloqueados", async () => {
+    await montar();
+    await clicar(botao("Ver detalhes de Carla"));
+    expect(api.listarEventosAcesso).toHaveBeenCalledWith({ sessionId: "s1", limit: 30 });
+    expect(api.listarPageStaysSessao).toHaveBeenCalledWith("s1", 40);
+    await clicar(botao("Bloquear este dispositivo"));
+    await clicar(confirmar());
+    expect(api.bloquearDispositivoAcesso).toHaveBeenCalledWith({ deviceId: "dev-1", sessionId: "s1", userId: undefined, lojaId: undefined, motivo: "Bloqueado pelo administrador", deviceLabel: expect.any(String), os: "Windows", browser: "Chrome", ip: undefined });
+    expect(linhas()[0]).toContain("Tablet Mesa 1");
+    expect(document.querySelector('[role="status"]').textContent).toBe("Dispositivo bloqueado. Sessões ativas foram encerradas imediatamente.");
+    expect(botao("Encerrar sessão remotamente")).toBeUndefined();
+  });
+
+  it("exclui um evento de segurança", async () => {
+    api.listarEventosAcesso.mockResolvedValue({ rows: [{ id: "e1", eventType: "LOGIN_DENIED", usuarioNome: "Zé", createdAt: new Date().toISOString() }], total: 1 });
+    await montar();
+    expect(document.querySelector('[aria-label="Alertas"]').textContent).toContain("Alertas nas últimas 24h: 1");
+    await clicar(botao("Ver em Segurança"));
+    await clicar(document.querySelector('[data-testid="acesso-linha"] button'));
+    await clicar(confirmar());
+    expect(api.excluirEventoAcesso).toHaveBeenCalledWith("e1");
+    expect(document.querySelector('[role="status"]').textContent).toBe("Evento excluído.");
+  });
+
+  it("PDF da permanência abre a janela de impressão; Excel só avisa", async () => {
+    api.listarPermanenciaAcesso.mockResolvedValue({ rows: [{ id: "p", rotulo: "<x>", tempoMs: 60000, visitas: 2, usuarios: 1 }], total: 1 });
+    const escrito = [];
+    const abrir = vi.spyOn(window, "open").mockReturnValue({ document: { write: (h) => escrito.push(h), close() {} } });
+    await montar();
+    await clicar(botao("Permanência"));
+    await clicar(botao("Exportar Excel"));
+    expect(exp.exportarSessoesExcel).not.toHaveBeenCalled();
+    expect(document.querySelector('[role="status"]').textContent).toBe("Exportação de permanência: use PDF nesta aba por enquanto.");
+    await clicar(botao("Exportar PDF"));
+    expect(abrir).toHaveBeenCalledWith("", "_blank", "width=1100,height=800");
+    expect(escrito[0]).toContain("Permanência de acesso — Burger Station");
+    expect(escrito[0]).toContain("Agrupado por tela · 1 item(ns)");
+    expect(escrito[0]).toContain("&lt;x>");
+    abrir.mockReturnValue(null);
+    await clicar(botao("Exportar PDF"));
+    expect(document.querySelector('[role="alert"]').textContent).toBe("Permita pop-ups para gerar o PDF.");
+    abrir.mockRestore();
+  });
+
+  it("PDF e Excel das sessões usam a visão atual", async () => {
+    exp.exportarSessoesPdf.mockReturnValue(false);
+    await montar();
+    await clicar(botao("Exportar Excel"));
+    expect(exp.exportarSessoesExcel).toHaveBeenCalledWith([SESSAO], { aba: "online" });
+    await clicar(botao("Exportar PDF"));
+    expect(exp.exportarSessoesPdf).toHaveBeenCalledWith([SESSAO], { aba: "online", empresa: "Burger Station" });
+    expect(document.querySelector('[role="alert"]').textContent).toBe("Permita pop-ups para gerar o PDF / impressão.");
+  });
 });
