@@ -123,6 +123,8 @@ import {
 } from "./lib/historicoNavegacao";
 import { aplicarRotaDoApp, irParaFallbackSeguroDoApp } from "./lib/appRota";
 import { useRotasDoApp } from "./hooks/useRotasDoApp";
+import { carregarCuponsDaLoja, criarAcoesCupom, filtrarCuponsDaLoja } from "./lib/appCupons";
+import { criarAcoesCadastroCozinha } from "./lib/appCadastroCozinha";
 import { ehIdRelatorioValido, RELATORIOS_IDS, relatorioVisivelNaLoja } from "./lib/relatoriosNav";
 import { ATALHOS_TELAS_EXTERNAS, TELAS_EXTERNAS_ADMIN, atalhoTelaExterna, ehAtalhoTelaExterna, podeAbrirTela } from "./lib/telasExternasAdmin.js";
 import { Tv as IconeTv, Tablet as IconeTablet } from "lucide-react";
@@ -3095,202 +3097,18 @@ export default function RestaurantePedidoApp() {
   }
 
   // ── Cupons de desconto (migration 075/121) ──────────────────
-  // A regra fica por loja; a disponibilidade (quantidade) é sempre conferida
-  // no banco — na validação e de novo, de forma atômica, no fechamento.
-  // Feedback de sucesso/erro também volta no retorno { ok, erro } porque o
-  // toast global fica atrás do Admin (fixed inset-0) e o operador não via.
-  //
-  // Listagem: a RPC app_listar_cupons já devolve só a loja autorizada — este
-  // filtro é só uma segunda camada de exibição (não é a fronteira de
-  // segurança; essa é server-side, na RPC).
-  const cuponsLoja = cupons.filter((c) => c.lojaId == null || lojaAtual == null || c.lojaId === lojaAtual);
-  // Mapeia mensagens de erro das RPCs de cupons (migration 121) para texto
-  // amigável. RPC ausente (migration 121 pendente) cai no branch genérico.
-  function mensagemErroCupom(e, acaoGenerica) {
-    const msg = String(e?.message || e || "");
-    if (/duplicate|unique|idx_cupons/i.test(msg)) return "Já existe um cupom com esse código nesta loja.";
-    if (/does not exist|schema cache|PGRST20[24]/i.test(msg)) return "RPC de cupons ainda não existe no Supabase. Rode a migration 121 no SQL Editor.";
-    if (/not_authenticated/i.test(msg)) return "Sessão expirada — faça login novamente.";
-    if (/forbidden/i.test(msg)) return "Você não tem permissão para administrar cupons desta loja.";
-    if (/loja_obrigatoria|loja_invalida/i.test(msg)) return "Selecione uma empresa válida antes de continuar.";
-    if (/codigo_invalido/i.test(msg)) return "Informe um código de cupom com pelo menos 3 caracteres.";
-    if (/percentual_invalido/i.test(msg)) return "O desconto percentual não pode ultrapassar 100%.";
-    if (/valor_invalido/i.test(msg)) return "Informe um valor de desconto maior que zero.";
-    if (/periodo_invalido/i.test(msg)) return "A data final não pode ser anterior à data inicial.";
-    if (/quantidade_total_invalida/i.test(msg)) return "A quantidade disponível não pode ser negativa nem menor que a quantidade já utilizada.";
-    if (/cupom_possui_usos/i.test(msg)) return "Este cupom já possui utilizações registradas e não pode ser excluído. Desative o cupom para impedir novos usos.";
-    if (/cupom_nao_encontrado/i.test(msg)) return "Cupom não encontrado (pode já ter sido removido).";
-    return acaoGenerica + msg;
-  }
-  // Cupons são carregados via RPC escopada por loja (não dá pra "buscar tudo
-  // uma vez" como os demais módulos) — refaz a busca sempre que a loja em
-  // foco muda (super admin trocando "empresa em foco") ou quando o bootstrap
-  // termina. Super sem loja em foco: zero linhas sem nem chamar a RPC (a tela
-  // de cupons já fica atrás do aviso "selecione a empresa" nesse caso).
-  useEffect(() => {
-    let cancelado = false;
-    if (!dbReady) return undefined;
-    (async () => {
-      if (lojaAtual == null) {
-        if (!cancelado) { setCupons([]); setCuponsErro(""); }
-        return;
-      }
-      try {
-        const lista = await fetchCupons(lojaAtual);
-        if (!cancelado) { setCupons(lista); setCuponsErro(""); }
-      } catch (e) {
-        if (!cancelado) { setCupons([]); setCuponsErro(mensagemErroCupom(e, "Erro ao carregar cupons: ")); }
-      }
-    })();
-    return () => { cancelado = true; };
-  }, [dbReady, lojaAtual]);
-  async function addCupom(dados) {
-    if (!canAccess(currentUser, "admin")) {
-      const erro = "Usuário sem permissão administrativa.";
-      notify("error", erro);
-      return { ok: false, erro };
-    }
-    const codigo = String(dados.codigo || "").trim().toUpperCase();
-    if (codigo.length < 3) {
-      const erro = "Informe um código com pelo menos 3 caracteres.";
-      notify("error", erro);
-      return { ok: false, erro };
-    }
-    if (lojaAtual == null && !isSuperAdmin) {
-      const erro = "Selecione a empresa antes de criar o cupom.";
-      notify("error", erro);
-      return { ok: false, erro };
-    }
-    const novo = {
-      ...dados,
-      codigo,
-      valor: dados.valor,
-      minimoCompra: dados.minimoCompra,
-      quantidadeTotal: dados.quantidadeTotal === "" || dados.quantidadeTotal == null ? null : dados.quantidadeTotal,
-      lojaId: lojaAtual,
-      quantidadeUsada: 0,
-      ativo: dados.ativo !== false,
-    };
-    if (dbReady) {
-      try {
-        const r = await inserirCupom(novo, lojaAtual);
-        setCupons((cur) => [r, ...cur.filter((c) => c.id !== r.id)]);
-        notify("success", `Cupom ${r.codigo} criado e salvo no banco.`);
-        return { ok: true, cupom: r };
-      } catch (e) {
-        const erro = mensagemErroCupom(e, "Erro ao criar cupom no banco: ");
-        notify("error", erro);
-        return { ok: false, erro };
-      }
-    }
-    const local = { ...novo, id: Date.now() };
-    setCupons((cur) => [local, ...cur]);
-    notify("success", `Cupom ${codigo} criado (modo local — conecte o Supabase para persistir).`);
-    return { ok: true, cupom: local, local: true };
-  }
-  async function editarCupomLoja(id, dados) {
-    if (!canAccess(currentUser, "admin")) {
-      const erro = "Usuário sem permissão administrativa.";
-      notify("error", erro);
-      return { ok: false, erro };
-    }
-    const patch = {
-      ...dados,
-      codigo: String(dados.codigo || "").trim().toUpperCase(),
-      quantidadeTotal: dados.quantidadeTotal === "" || dados.quantidadeTotal == null ? null : dados.quantidadeTotal,
-    };
-    const prev = cupons.find((c) => c.id === id);
-    setCupons((cur) => cur.map((c) => (c.id === id ? { ...c, ...patch } : c)));
-    if (dbReady) {
-      try {
-        await atualizarCupom(id, patch);
-      } catch (e) {
-        if (prev) setCupons((cur) => cur.map((c) => (c.id === id ? prev : c)));
-        const erro = mensagemErroCupom(e, "Erro ao salvar cupom: ");
-        notify("error", erro);
-        return { ok: false, erro };
-      }
-    }
-    notify("success", "Cupom atualizado.");
-    return { ok: true };
-  }
-  async function toggleCupom(id) {
-    if (!canAccess(currentUser, "admin")) {
-      const erro = "Usuário sem permissão administrativa.";
-      notify("error", erro);
-      return { ok: false, erro };
-    }
-    const c = cupons.find((x) => x.id === id);
-    if (!c) return { ok: false, erro: "Cupom não encontrado." };
-    const ativo = !c.ativo;
-    setCupons((cur) => cur.map((x) => (x.id === id ? { ...x, ativo } : x)));
-    if (dbReady) {
-      try {
-        await atualizarCupom(id, { ...c, ativo });
-      } catch (e) {
-        setCupons((cur) => cur.map((x) => (x.id === id ? c : x)));
-        const erro = mensagemErroCupom(e, "Erro ao alterar status: ");
-        notify("error", erro);
-        return { ok: false, erro };
-      }
-    }
-    return { ok: true };
-  }
-  async function removerCupom(id) {
-    if (!canAccess(currentUser, "admin")) {
-      const erro = "Usuário sem permissão administrativa.";
-      notify("error", erro);
-      return { ok: false, erro };
-    }
-    const prev = cupons.find((c) => c.id === id);
-    setCupons((cur) => cur.filter((c) => c.id !== id));
-    if (dbReady) {
-      try {
-        await excluirCupom(id);
-      } catch (e) {
-        if (prev) setCupons((cur) => [prev, ...cur]);
-        const erro = mensagemErroCupom(e, "Erro ao excluir cupom: ");
-        notify("error", erro);
-        return { ok: false, erro };
-      }
-    }
-    notify("success", "Cupom excluído.");
-    return { ok: true };
-  }
-  /** Validação no caixa — sem consumir. Banco primeiro; fallback local com vigência, canal e horário. */
-  async function validarCupomCaixa({ codigo, valorConta, canal = "interno" }) {
-    const cod = String(codigo || "").trim().toUpperCase();
-    const canalConta = canal === "externo" ? "externo" : "interno";
-    if (!cod) return { ok: false, status: "vazio", motivo: "Informe o código do cupom." };
-    if (dbReady) {
-      try {
-        const r = await validarCupom({ lojaId: lojaAtual, codigo: cod, valorConta, canal: canalConta });
-        return normalizarRespostaCupom(r);
-      } catch (e) {
-        // Se o RPC ainda não existe / migration 076 pendente, cai na regra local.
-        const local = validarCupomLocal({ cupons: cuponsLoja, codigo: cod, valorConta, canalConta });
-        if (local.ok || local.status !== "nao_encontrado") return local;
-        return {
-          ok: false,
-          status: "erro",
-          motivo: "Não foi possível validar o cupom: " + (e.message || e),
-        };
-      }
-    }
-    return validarCupomLocal({ cupons: cuponsLoja, codigo: cod, valorConta, canalConta });
-  }
-  /** Consumo no fechamento — reconfere a quantidade e grava o uso. */
-  async function consumirCupomCaixa(dados) {
-    if (!dbReady) {
-      setCupons((cur) => cur.map((c) => c.id === dados.cupomId ? { ...c, quantidadeUsada: (c.quantidadeUsada || 0) + 1 } : c));
-      return { ok: true };
-    }
-    try {
-      const r = await consumirCupom({ ...dados, lojaId: lojaAtual });
-      if (r?.ok) setCupons((cur) => cur.map((c) => c.id === dados.cupomId ? { ...c, quantidadeUsada: (c.quantidadeUsada || 0) + 1 } : c));
-      return r;
-    } catch (e) { return { ok: false, motivo: "Erro ao registrar o cupom: " + (e.message || e) }; }
-  }
+  // Regras, mensagens e ações em lib/appCupons.js (ctx remontado a cada render).
+  // Cupons são carregados via RPC escopada por loja: refaz a busca quando a loja
+  // em foco muda ou o bootstrap termina (super sem loja em foco: zero linhas).
+  const cuponsLoja = filtrarCuponsDaLoja(cupons, lojaAtual);
+  useEffect(
+    () => carregarCuponsDaLoja({ dbReady, lojaAtual, fetchCupons, setCupons, setCuponsErro }),
+    [dbReady, lojaAtual],
+  );
+  const { addCupom, editarCupomLoja, toggleCupom, removerCupom, validarCupomCaixa, consumirCupomCaixa } = criarAcoesCupom({
+    currentUser, canAccess, notify, dbReady, lojaAtual, isSuperAdmin, cupons, cuponsLoja, setCupons,
+    servicos: { inserirCupom, atualizarCupom, excluirCupom, validarCupom, consumirCupom, normalizarRespostaCupom, validarCupomLocal },
+  });
 
   // ── Fidelidade (migration 043) ─────────────────────────────
   const fidRegraAtual = fidRegras.find((r) => (lojaAtual == null || r.lojaId === lojaAtual) && fidelidadeHabilitada(r)) || null;
@@ -3372,51 +3190,11 @@ export default function RestaurantePedidoApp() {
   }
 
   // ── Setores de cozinha (migration 041) ─────────────────────
-  async function addSetorCozinha(dados) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Sem permissão.");
-    if (!dados.nome?.trim()) return notify("error", "Informe o nome do setor.");
-    if (dbReady) { try { const s = await inserirSetorCozinha({ ...dados, lojaId: lojaAtual }); setSetoresCozinha((cur) => [...cur, s]); } catch (e) { return notify("error", "Erro ao criar setor: " + (e.message || e)); } }
-    else setSetoresCozinha((cur) => [...cur, { ...dados, lojaId: lojaAtual, id: Date.now() }]);
-    notify("success", "Setor criado.");
-  }
-  async function editarSetorCozinha(id, dados) {
-    setSetoresCozinha((cur) => cur.map((s) => s.id === id ? { ...s, ...dados } : s));
-    if (dbReady) try { await atualizarSetorCozinha(id, dados); } catch (e) { notify("error", "Erro ao salvar setor: " + (e.message || e)); }
-  }
-  async function removerSetorCozinha(id) {
-    setSetoresCozinha((cur) => cur.filter((s) => s.id !== id));
-    if (dbReady) try { await excluirSetorCozinha(id); } catch (e) { notify("error", "Erro ao excluir setor: " + (e.message || e)); }
-  }
-
-  async function addImpressoraCadastro(dados) {
-    if (!canAccess(currentUser, "admin")) { notify("error", "Usuário sem permissão administrativa."); throw new Error("sem permissão"); }
-    if (dbReady) {
-      try {
-        const s = await inserirImpressora({ ...dados, lojaId: lojaAtual });
-        setImpressoras((cur) => [...cur, s]);
-        return s;
-      } catch (e) {
-        notify("error", "Erro ao criar impressora: " + (e.message || e));
-        throw e;
-      }
-    }
-    const local = { id: Date.now(), lojaId: lojaAtual, ...dados, ativo: dados.ativo !== false, impressaoAuto: dados.impressaoAuto !== false };
-    setImpressoras((cur) => [...cur, local]);
-    return local;
-  }
-  async function editarImpressoraCadastro(id, dados) {
-    const anterior = impressoras.find((i) => i.id === id);
-    setImpressoras((cur) => cur.map((i) => i.id === id ? { ...i, ...dados } : i));
-    if (dbReady) try { await atualizarImpressora(id, dados); } catch (e) {
-      if (anterior) setImpressoras((cur) => cur.map((i) => i.id === id ? anterior : i)); // o banco recusou: desfaz o otimista (ex.: checkbox marcado sem ter salvo)
-      notify("error", "Erro ao salvar impressora: " + (e.message || e));
-      throw e;
-    }
-  }
-  async function removerImpressoraCadastro(id) {
-    setImpressoras((cur) => cur.filter((i) => i.id !== id));
-    if (dbReady) try { await excluirImpressora(id); } catch (e) { notify("error", "Erro ao excluir impressora: " + (e.message || e)); }
-  }
+  // Ações em lib/appCadastroCozinha.js (ctx remontado a cada render).
+  const { addSetorCozinha, editarSetorCozinha, removerSetorCozinha, addImpressoraCadastro, editarImpressoraCadastro, removerImpressoraCadastro } = criarAcoesCadastroCozinha({
+    currentUser, canAccess, notify, dbReady, lojaAtual, impressoras, setSetoresCozinha, setImpressoras,
+    servicos: { inserirSetorCozinha, atualizarSetorCozinha, excluirSetorCozinha, inserirImpressora, atualizarImpressora, excluirImpressora },
+  });
 
   // Pedidos já enfileirados (ou em envio) neste aparelho — evita comanda em dobro.
   const syncImpressaoRef = useRef(new Set());
