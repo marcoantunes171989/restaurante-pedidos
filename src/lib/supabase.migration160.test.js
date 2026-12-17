@@ -1,4 +1,3 @@
-import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   BACKUP_STATUSES,
@@ -19,225 +18,141 @@ import {
   SCHEMA_CLASSIFICATIONS,
   SCHEMA_VALIDATION_RESULTS,
 } from "../../server/db-release-contract.js";
+import {
+  SEGREDOS_PROIBIDOS,
+  arquivosDaMigracao,
+  exigir,
+  lerMigracao,
+  proibir,
+  valoresDoIn,
+} from "./testeMigracaoSql.js";
+import {
+  conferirColunas,
+  conferirTransacaoUnica,
+  corpoDaTabela,
+  extrairFuncao,
+  nomesCriados,
+  nomesSubstituidos,
+  posicao,
+  semDollarQuote,
+  todosOsGrants,
+} from "./testeManutencaoSql.js";
 
-const sqlPath = "supabase/migrations/160_db_release_orchestrator_foundation.sql";
-const sql = readFileSync(sqlPath, "utf8");
-const sqlSemComentarios = sql
-  .split("\n")
-  .map((linha) => linha.replace(/\r$/, "").replace(/--.*$/, ""))
-  .join("\n");
+// Sentinela estrutural da migration 160 (fundação do orquestrador de release
+// de banco): só DDL, 6 tabelas de control plane sem acesso do browser, fases e
+// event types ampliados, e os dois helpers que passam a conhecê-los.
+const { bruto: sql, limpo: sqlLimpo } = lerMigracao("160_db_release_orchestrator_foundation.sql");
+const migration153 = lerMigracao("153_maintenance_release_orchestration_core.sql").bruto;
+const migration159 = lerMigracao("159_maintenance_abort_reopen_orchestration.sql").bruto;
 
-const migration153 = readFileSync(
-  "supabase/migrations/153_maintenance_release_orchestration_core.sql",
-  "utf8",
-);
-const migration159 = readFileSync(
-  "supabase/migrations/159_maintenance_abort_reopen_orchestration.sql",
-  "utf8",
-);
-
-const DML_VERBS = Object.freeze([
-  "insert",
-  "update",
-  "delete",
-  "merge",
-  "truncate",
-  "copy",
-]);
-
-function stripDollarQuoted(texto) {
-  return texto.replace(/\$[a-zA-Z0-9_]*\$[\s\S]*?\$[a-zA-Z0-9_]*\$/g, "$$ $$");
-}
-
-function applyTimeSql(texto) {
-  return stripDollarQuoted(texto);
-}
-
-function extractInList(texto, constraintName) {
-  const re = new RegExp(`${constraintName}[\\s\\S]*?\\bin\\s*\\(([^)]*)\\)`, "i");
-  const match = texto.match(re);
-  expect(match, `lista IN de ${constraintName} não encontrada`).toBeTruthy();
-  return [...match[1].matchAll(/'([^']+)'/g)].map((item) => item[1]);
-}
-
-function extractCreateTable(texto, tableName) {
-  const re = new RegExp(
-    `create table public\\.${tableName}\\s*\\(([\\s\\S]*?)\\)\\s*;`,
-    "i",
-  );
-  const match = texto.match(re);
-  expect(match, `CREATE TABLE ${tableName} não encontrado`).toBeTruthy();
-  return match[1];
-}
-
-function splitTopLevel(body) {
-  const parts = [];
-  let current = "";
-  let depth = 0;
-  for (const char of body) {
-    if (char === "(") depth += 1;
-    if (char === ")") depth -= 1;
-    if (char === "," && depth === 0) {
-      parts.push(current.trim());
-      current = "";
-      continue;
-    }
-    current += char;
-  }
-  if (current.trim()) parts.push(current.trim());
-  return parts.filter(Boolean);
-}
-
-function extractColumnNames(tableBody) {
-  return splitTopLevel(tableBody)
-    .filter((part) => !/^constraint\b/i.test(part))
-    .map((part) => part.split(/\s+/)[0].replace(/"/g, ""));
-}
-
-function grantsDe(texto) {
-  return texto.match(/\bgrant\b[^;]*;/gi) || [];
-}
-
-function corpoDaFuncao(texto, nomeFuncao) {
-  const re = new RegExp(
-    `create(?:\\s+or\\s+replace)?\\s+function\\s+public\\.${nomeFuncao}\\s*\\([\\s\\S]*?as \\$\\$([\\s\\S]*?)\\$\\$;`,
-    "i",
-  );
-  const match = texto.match(re);
-  expect(match, `corpo da função ${nomeFuncao} não encontrado`).toBeTruthy();
-  return match[1];
-}
-
-function nomesCreateFunction(texto) {
-  return [...texto.matchAll(/create\s+function\s+public\.(\w+)\s*\(/gi)].map((m) => m[1]);
-}
-
-function nomesCreateOrReplace(texto) {
-  return [...texto.matchAll(/create\s+or\s+replace\s+function\s+public\.(\w+)\s*\(/gi)].map(
-    (m) => m[1],
-  );
-}
-
-const applySql = applyTimeSql(sqlSemComentarios);
-const corpoGuard = corpoDaFuncao(sqlSemComentarios, "app_maintenance_orchestration_binding_guard");
-const corpoAssert = corpoDaFuncao(sqlSemComentarios, "app_assert_business_write_allowed");
+const sqlDeApply = semDollarQuote(sqlLimpo);
+const guard = extrairFuncao(sqlLimpo, "app_maintenance_orchestration_binding_guard").corpo;
+const writeAssert = extrairFuncao(sqlLimpo, "app_assert_business_write_allowed").corpo;
+const tabela = (nome) => corpoDaTabela(sqlLimpo, nome);
+const aPartirDe = (texto, marcador) => texto.slice(posicao(texto, marcador, `marcador ${marcador}`));
 
 describe("migration 160 — existência e transação", () => {
   it("existe exatamente uma migration 160", () => {
     expect(sql.length).toBeGreaterThan(0);
-    const arquivos = readdirSync("supabase/migrations").filter((f) => /^160[_.]/.test(f));
-    expect(arquivos).toEqual(["160_db_release_orchestrator_foundation.sql"]);
+    expect(arquivosDaMigracao(160)).toEqual(["160_db_release_orchestrator_foundation.sql"]);
   });
 
-  it("é transacional (BEGIN/COMMIT), sem ROLLBACK executável", () => {
-    expect(sqlSemComentarios).toMatch(/^\s*begin\s*;/im);
-    expect(sqlSemComentarios).toMatch(/^\s*commit\s*;/im);
-    expect(sqlSemComentarios).not.toMatch(/^\s*rollback\s*;/im);
-    const begins = sqlSemComentarios.match(/^\s*begin\s*;/gim) || [];
-    const commits = sqlSemComentarios.match(/^\s*commit\s*;/gim) || [];
-    expect(begins).toHaveLength(1);
-    expect(commits).toHaveLength(1);
-    const semFinal = sqlSemComentarios.replace(/\s+$/, "");
-    expect(semFinal.toLowerCase().endsWith("commit;")).toBe(true);
+  it("é transacional: um BEGIN, um COMMIT final e nenhum ROLLBACK", () => {
+    exigir(sqlLimpo, [/^\s*begin\s*;/im, /^\s*commit\s*;/im]);
+    conferirTransacaoUnica(sqlLimpo);
   });
 });
 
-describe("migration 160 — DDL-only / DML proibido", () => {
-  it("não contém DML de negócio no SQL de apply", () => {
-    expect(applySql).not.toMatch(/\binsert\s+into\b/i);
-    expect(applySql).not.toMatch(/\bupdate\s+(?:only\s+)?public\./i);
-    expect(applySql).not.toMatch(/\bdelete\s+from\b/i);
-    expect(applySql).not.toMatch(/\bmerge\s+into\b/i);
-    expect(applySql).not.toMatch(/\btruncate\s+(?:table\b)?/i);
-    expect(applySql).not.toMatch(/(?:^|;)\s*copy\s+/im);
-    expect(DML_VERBS).toEqual(["insert", "update", "delete", "merge", "truncate", "copy"]);
+describe("migration 160 — só DDL, nenhum DML", () => {
+  it.each([
+    ["INSERT INTO", /\binsert\s+into\b/i],
+    ["UPDATE de tabela pública", /\bupdate\s+(?:only\s+)?public\./i],
+    ["DELETE FROM", /\bdelete\s+from\b/i],
+    ["MERGE INTO", /\bmerge\s+into\b/i],
+    ["TRUNCATE", /\btruncate\s+(?:table\b)?/i],
+    ["COPY", /(?:^|;)\s*copy\s+/im],
+    ["CREATE TABLE ... AS SELECT", /create\s+table\s+[\s\S]*\bas\s+select\b/i],
+    ["SELECT INTO", /\bselect\s+into\b/i],
+  ])("o SQL de apply não contém %s", (_rotulo, padrao) => {
+    proibir(sqlDeApply, [padrao]);
   });
 
-  it("não contém CTAS, SELECT INTO, COPY nem backfill", () => {
-    expect(applySql).not.toMatch(/create\s+table\s+[\s\S]*\bas\s+select\b/i);
-    expect(applySql).not.toMatch(/\bselect\s+into\b/i);
-    expect(sqlSemComentarios).not.toMatch(/\bcopy\s+/i);
-    expect(sql).not.toMatch(/\bbackfill\b/i);
+  it("não usa COPY nem backfill em nenhum lugar", () => {
+    proibir(sqlLimpo, [/\bcopy\s+/i]);
+    proibir(sql, [/\bbackfill\b/i]);
   });
 
-  it("não insere plano, execution, backup nem evento", () => {
-    expect(applySql).not.toMatch(/insert\s+into\s+public\.app_db_release_/i);
-    expect(applySql).not.toMatch(/insert\s+into\s+public\.app_backup_runs/i);
-    expect(applySql).not.toMatch(/insert\s+into\s+public\.app_schema_validation_results/i);
-    expect(applySql).not.toMatch(/insert\s+into\s+public\.app_maintenance_/i);
-    expect(applySql).not.toMatch(/update\s+public\.app_maintenance_state/i);
+  it.each([
+    /insert\s+into\s+public\.app_db_release_/i,
+    /insert\s+into\s+public\.app_backup_runs/i,
+    /insert\s+into\s+public\.app_schema_validation_results/i,
+    /insert\s+into\s+public\.app_maintenance_/i,
+    /update\s+public\.app_maintenance_state/i,
+  ])("não semeia plano, execução, backup nem evento (%s)", (padrao) => {
+    proibir(sqlDeApply, [padrao]);
   });
 });
 
-describe("migration 160 — phases BACKING_UP / MIGRATING / RELEASING", () => {
-  it("estende phase para 13 valores sem remover as 11 legadas", () => {
-    const addIdx = sqlSemComentarios.search(/add constraint app_maintenance_state_phase_check/i);
-    expect(addIdx).toBeGreaterThan(-1);
-    const addFases = extractInList(
-      sqlSemComentarios.slice(addIdx),
+describe("migration 160 — fases BACKING_UP / MIGRATING / RELEASING", () => {
+  it("amplia phase para 13 valores sem perder as 11 legadas", () => {
+    const novas = valoresDoIn(
+      aPartirDe(sqlLimpo, /add constraint app_maintenance_state_phase_check/i),
       "app_maintenance_state_phase_check",
     );
-    expect(addFases).toEqual([...MAINTENANCE_PHASES]);
-    for (const phase of LEGACY_MAINTENANCE_PHASES) {
-      expect(addFases).toContain(phase);
+    expect(novas).toEqual([...MAINTENANCE_PHASES]);
+    expect(novas).toHaveLength(13);
+    for (const fase of [...LEGACY_MAINTENANCE_PHASES, "BACKING_UP", "MIGRATING", "RELEASING"]) {
+      expect(novas, `fase ${fase}`).toContain(fase);
     }
-    expect(addFases).toContain("BACKING_UP");
-    expect(addFases).toContain("MIGRATING");
-    expect(addFases).toContain("RELEASING");
-    expect(addFases).toHaveLength(13);
   });
 
-  it("não reutiliza RELEASING como MIGRATING", () => {
-    expect(sql).toMatch(/RELEASING continua significando APP RELEASE/i);
-    expect(sqlSemComentarios).not.toMatch(
+  it("RELEASING continua sendo release de app, sem edge nova para o banco", () => {
+    exigir(sql, [/RELEASING continua significando APP RELEASE/i]);
+    proibir(sqlLimpo, [
       /create\s+or\s+replace\s+function\s+public\.app_maintenance_orchestration_transition_internal/i,
-    );
-    expect(sqlSemComentarios).not.toMatch(/\('QUIESCENT'\s*,\s*'BACKING_UP'\)/);
-    expect(sqlSemComentarios).not.toMatch(/\('BACKING_UP'\s*,\s*'MIGRATING'\)/);
-    expect(sqlSemComentarios).not.toMatch(/\('MIGRATING'\s*,\s*'SMOKE'\)/);
+      /\('QUIESCENT'\s*,\s*'BACKING_UP'\)/,
+      /\('BACKING_UP'\s*,\s*'MIGRATING'\)/,
+      /\('MIGRATING'\s*,\s*'SMOKE'\)/,
+    ]);
   });
 });
 
-describe("migration 160 — login gate e plan kind", () => {
+describe("migration 160 — login gate e tipo de plano", () => {
   it("modela login_gate OPEN/CLOSED com DEFAULT OPEN", () => {
-    expect(sqlSemComentarios).toMatch(
-      /add column login_gate text not null default 'OPEN'/i,
-    );
-    const estados = extractInList(sqlSemComentarios, "app_maintenance_state_login_gate_check");
-    expect(estados).toEqual([...LOGIN_GATE_STATES]);
+    exigir(sqlLimpo, [/add column login_gate text not null default 'OPEN'/i]);
+    expect(valoresDoIn(sqlLimpo, "app_maintenance_state_login_gate_check")).toEqual([...LOGIN_GATE_STATES]);
   });
 
-  it("modela plan_kind APP_RELEASE/DB_MIGRATION nullable", () => {
-    expect(sqlSemComentarios).toMatch(/add column plan_kind text null/i);
-    const kinds = extractInList(sqlSemComentarios, "app_maintenance_state_plan_kind_check");
-    expect(kinds).toEqual([...PLAN_KINDS]);
+  it("modela plan_kind APP_RELEASE/DB_MIGRATION como nullable", () => {
+    exigir(sqlLimpo, [/add column plan_kind text null/i]);
+    expect(valoresDoIn(sqlLimpo, "app_maintenance_state_plan_kind_check")).toEqual([...PLAN_KINDS]);
   });
 
-  it("adiciona db_plan_id com ON DELETE SET NULL", () => {
-    expect(sqlSemComentarios).toMatch(
+  it("db_plan_id referencia o plano com ON DELETE SET NULL", () => {
+    exigir(sqlLimpo, [
       /add column db_plan_id uuid null\s+references public\.app_db_release_plans\s*\(\s*id\s*\)\s*on delete set null/i,
-    );
+    ]);
   });
 
-  it("preserva unbound legado e impede coexistência APP+DB", () => {
-    const binding = sqlSemComentarios.match(
+  it("o CHECK de binding preserva o unbound legado e impede APP+DB juntos", () => {
+    const achou = sqlLimpo.match(
       /app_maintenance_state_binding_kind_check[\s\S]*?check\s*\(([\s\S]*?)\)\s*;/i,
     );
-    expect(binding, "binding_kind_check não encontrado").toBeTruthy();
-    const def = binding[1];
-    expect(def).toMatch(/plan_kind is null/i);
-    expect(def).toMatch(/release_id is null/i);
-    expect(def).toMatch(/db_plan_id is null/i);
-    expect(def).toMatch(/plan_kind = 'APP_RELEASE'/i);
-    expect(def).toMatch(/plan_kind = 'DB_MIGRATION'/i);
-    expect(def).toMatch(/release_id is not null/i);
-    expect(def).toMatch(/db_plan_id is not null/i);
-    expect(def).toMatch(/release_id is null/i);
+    expect(achou, "binding_kind_check não encontrado").toBeTruthy();
+    exigir(achou[1], [
+      /plan_kind is null/i,
+      /release_id is null/i,
+      /db_plan_id is null/i,
+      /plan_kind = 'APP_RELEASE'/i,
+      /plan_kind = 'DB_MIGRATION'/i,
+      /release_id is not null/i,
+      /db_plan_id is not null/i,
+    ]);
   });
 });
 
-describe("migration 160 — data model", () => {
-  it("cria as 6 tabelas de control plane sem IF NOT EXISTS", () => {
+describe("migration 160 — modelo de dados", () => {
+  it("o contrato lista as 6 tabelas do control plane", () => {
     expect(CONTROL_PLANE_TABLES).toEqual([
       "app_db_release_plans",
       "app_db_release_plan_migrations",
@@ -246,18 +161,16 @@ describe("migration 160 — data model", () => {
       "app_backup_runs",
       "app_schema_validation_results",
     ]);
-    for (const table of CONTROL_PLANE_TABLES) {
-      expect(sqlSemComentarios).toMatch(new RegExp(`create table public\\.${table}\\s*\\(`, "i"));
-      expect(sqlSemComentarios).not.toMatch(
-        new RegExp(`create table if not exists public\\.${table}`, "i"),
-      );
-    }
   });
 
-  it("app_db_release_plans tem colunas e statuses do contrato", () => {
-    const body = extractCreateTable(sqlSemComentarios, "app_db_release_plans");
-    const cols = extractColumnNames(body);
-    for (const col of [
+  it.each(CONTROL_PLANE_TABLES)("%s é criada sem IF NOT EXISTS", (nome) => {
+    exigir(sqlLimpo, [new RegExp(`create table public\\.${nome}\\s*\\(`, "i")]);
+    proibir(sqlLimpo, [new RegExp(`create table if not exists public\\.${nome}`, "i")]);
+  });
+
+  it("app_db_release_plans: colunas, status, ambiente e formato dos hashes", () => {
+    const corpo = tabela("app_db_release_plans");
+    conferirColunas(corpo, [
       "id",
       "environment",
       "target_release_sha",
@@ -272,21 +185,15 @@ describe("migration 160 — data model", () => {
       "approved_by",
       "readiness_generation",
       "migration_count",
-    ]) {
-      expect(cols).toContain(col);
-    }
-    expect(extractInList(body, "app_db_release_plans_status_check")).toEqual([...DB_PLAN_STATUSES]);
-    expect(extractInList(body, "app_db_release_plans_environment_check")).toEqual([
-      ...DB_ENVIRONMENTS,
     ]);
-    expect(body).toMatch(/target_release_sha ~ '\^\[0-9a-f\]\{40\}\$'/);
-    expect(body).toMatch(/plan_hash ~ '\^\[0-9a-f\]\{64\}\$'/);
+    expect(valoresDoIn(corpo, "app_db_release_plans_status_check")).toEqual([...DB_PLAN_STATUSES]);
+    expect(valoresDoIn(corpo, "app_db_release_plans_environment_check")).toEqual([...DB_ENVIRONMENTS]);
+    exigir(corpo, [/target_release_sha ~ '\^\[0-9a-f\]\{40\}\$'/, /plan_hash ~ '\^\[0-9a-f\]\{64\}\$'/]);
   });
 
-  it("app_db_release_plan_migrations modela identidade além do filename", () => {
-    const body = extractCreateTable(sqlSemComentarios, "app_db_release_plan_migrations");
-    const cols = extractColumnNames(body);
-    for (const col of [
+  it("app_db_release_plan_migrations: identidade além do filename", () => {
+    const corpo = tabela("app_db_release_plan_migrations");
+    conferirColunas(corpo, [
       "id",
       "plan_id",
       "migration_order",
@@ -296,24 +203,23 @@ describe("migration 160 — data model", () => {
       "bytes",
       "classification",
       "created_at",
-    ]) {
-      expect(cols).toContain(col);
-    }
-    expect(body).toMatch(/migration_order > 0/);
-    expect(body).toMatch(/bytes >= 0/);
-    expect(body).toMatch(/sha256 ~ '\^\[0-9a-f\]\{64\}\$'/);
-    expect(body).toMatch(/git_blob is null or git_blob ~ '\^\[0-9a-f\]\{40\}\$'/);
-    expect(body).toMatch(/unique\s*\(\s*plan_id,\s*migration_order\s*\)/i);
-    expect(body).toMatch(/unique\s*\(\s*plan_id,\s*filename\s*\)/i);
-    expect(extractInList(body, "app_db_release_plan_migrations_classification_check")).toEqual([
+    ]);
+    exigir(corpo, [
+      /migration_order > 0/,
+      /bytes >= 0/,
+      /sha256 ~ '\^\[0-9a-f\]\{64\}\$'/,
+      /git_blob is null or git_blob ~ '\^\[0-9a-f\]\{40\}\$'/,
+      /unique\s*\(\s*plan_id,\s*migration_order\s*\)/i,
+      /unique\s*\(\s*plan_id,\s*filename\s*\)/i,
+    ]);
+    expect(valoresDoIn(corpo, "app_db_release_plan_migrations_classification_check")).toEqual([
       ...SCHEMA_CLASSIFICATIONS,
     ]);
   });
 
-  it("app_db_release_executions e steps cobrem o execution model", () => {
-    const execBody = extractCreateTable(sqlSemComentarios, "app_db_release_executions");
-    const execCols = extractColumnNames(execBody);
-    for (const col of [
+  it("app_db_release_executions: colunas e status", () => {
+    const corpo = tabela("app_db_release_executions");
+    conferirColunas(corpo, [
       "id",
       "plan_id",
       "environment",
@@ -326,16 +232,13 @@ describe("migration 160 — data model", () => {
       "failure_code",
       "failure_message",
       "created_at",
-    ]) {
-      expect(execCols).toContain(col);
-    }
-    expect(extractInList(execBody, "app_db_release_executions_status_check")).toEqual([
-      ...EXECUTION_STATUSES,
     ]);
+    expect(valoresDoIn(corpo, "app_db_release_executions_status_check")).toEqual([...EXECUTION_STATUSES]);
+  });
 
-    const stepBody = extractCreateTable(sqlSemComentarios, "app_db_release_execution_steps");
-    const stepCols = extractColumnNames(stepBody);
-    for (const col of [
+  it("app_db_release_execution_steps: colunas, tipos, status e evidência sem authorization", () => {
+    const corpo = tabela("app_db_release_execution_steps");
+    conferirColunas(corpo, [
       "id",
       "execution_id",
       "step_order",
@@ -347,23 +250,19 @@ describe("migration 160 — data model", () => {
       "error_code",
       "error_message",
       "created_at",
-    ]) {
-      expect(stepCols).toContain(col);
-    }
-    expect(extractInList(stepBody, "app_db_release_execution_steps_type_check")).toEqual([
+    ]);
+    expect(valoresDoIn(corpo, "app_db_release_execution_steps_type_check")).toEqual([
       ...EXECUTION_STEP_TYPES,
     ]);
-    expect(extractInList(stepBody, "app_db_release_execution_steps_status_check")).toEqual([
+    expect(valoresDoIn(corpo, "app_db_release_execution_steps_status_check")).toEqual([
       ...EXECUTION_STEP_STATUSES,
     ]);
-    expect(stepBody).toMatch(/evidence jsonb/i);
-    expect(stepBody).toMatch(/not \(evidence \? 'authorization'\)/i);
+    exigir(corpo, [/evidence jsonb/i, /not \(evidence \? 'authorization'\)/i]);
   });
 
-  it("app_backup_runs modela estados sem provider real", () => {
-    const body = extractCreateTable(sqlSemComentarios, "app_backup_runs");
-    const cols = extractColumnNames(body);
-    for (const col of [
+  it("app_backup_runs: estados do backup, sem provider real", () => {
+    const corpo = tabela("app_backup_runs");
+    conferirColunas(corpo, [
       "id",
       "plan_id",
       "execution_id",
@@ -380,19 +279,18 @@ describe("migration 160 — data model", () => {
       "correlation_id",
       "created_at",
       "updated_at",
-    ]) {
-      expect(cols).toContain(col);
-    }
-    expect(extractInList(body, "app_backup_runs_status_check")).toEqual([...BACKUP_STATUSES]);
-    expect(sqlSemComentarios).not.toMatch(/create(?:\s+or\s+replace)?\s+function[\s\S]*createBackup/i);
-    expect(sqlSemComentarios).not.toMatch(/\bpg_dump\s*\(/i);
-    expect(sqlSemComentarios).not.toMatch(/createBackup\s*\(/i);
+    ]);
+    expect(valoresDoIn(corpo, "app_backup_runs_status_check")).toEqual([...BACKUP_STATUSES]);
+    proibir(sqlLimpo, [
+      /create(?:\s+or\s+replace)?\s+function[\s\S]*createBackup/i,
+      /\bpg_dump\s*\(/i,
+      /createBackup\s*\(/i,
+    ]);
   });
 
-  it("app_schema_validation_results cobre classification e result", () => {
-    const body = extractCreateTable(sqlSemComentarios, "app_schema_validation_results");
-    const cols = extractColumnNames(body);
-    for (const col of [
+  it("app_schema_validation_results: classificação e resultado", () => {
+    const corpo = tabela("app_schema_validation_results");
+    conferirColunas(corpo, [
       "id",
       "plan_id",
       "plan_migration_id",
@@ -404,126 +302,117 @@ describe("migration 160 — data model", () => {
       "findings",
       "validated_at",
       "created_at",
-    ]) {
-      expect(cols).toContain(col);
-    }
-    expect(extractInList(body, "app_schema_validation_results_classification_check")).toEqual([
+    ]);
+    expect(valoresDoIn(corpo, "app_schema_validation_results_classification_check")).toEqual([
       ...SCHEMA_CLASSIFICATIONS,
     ]);
-    expect(extractInList(body, "app_schema_validation_results_result_check")).toEqual([
+    expect(valoresDoIn(corpo, "app_schema_validation_results_result_check")).toEqual([
       ...SCHEMA_VALIDATION_RESULTS,
     ]);
   });
 
-  it("não cria session registry canônico nem altera tab_user_sessions", () => {
-    expect(sqlSemComentarios).not.toMatch(/create table public\.app_user_sessions/i);
-    expect(sqlSemComentarios).not.toMatch(/create table public\.app_canonical_sessions/i);
-    expect(sqlSemComentarios).not.toMatch(/\btab_user_sessions\b/i);
-    expect(sqlSemComentarios).not.toMatch(/\bheartbeat\b/i);
+  it.each([
+    /create table public\.app_user_sessions/i,
+    /create table public\.app_canonical_sessions/i,
+    /\btab_user_sessions\b/i,
+    /\bheartbeat\b/i,
+  ])("não cria session registry nem toca tab_user_sessions (%s)", (padrao) => {
+    proibir(sqlLimpo, [padrao]);
   });
 });
 
 describe("migration 160 — event types", () => {
-  it("amplia event_type 18 -> 42 sem remover valores antigos", () => {
-    const addBlock = sqlSemComentarios.match(
+  it("amplia event_type de 18 para 42 sem remover valores antigos", () => {
+    const achou = sqlLimpo.match(
       /add constraint app_maintenance_events_event_type_check\s+check \(event_type in \(([\s\S]*?)\)\)/i,
     );
-    expect(addBlock, "novo CHECK de event_type não encontrado").toBeTruthy();
-    const valores = [...addBlock[1].matchAll(/'([A-Z_]+)'/g)].map((m) => m[1]);
+    expect(achou, "novo CHECK de event_type não encontrado").toBeTruthy();
+    const valores = [...achou[1].matchAll(/'([A-Z_]+)'/g)].map((par) => par[1]);
     expect(valores).toEqual([...MAINTENANCE_EVENT_TYPES]);
     expect(valores).toHaveLength(42);
-    for (const tipo of LEGACY_MAINTENANCE_EVENT_TYPES) {
-      expect(valores).toContain(tipo);
-    }
-    for (const tipo of DB_MAINTENANCE_EVENT_TYPES) {
-      expect(valores).toContain(tipo);
+    for (const tipo of [...LEGACY_MAINTENANCE_EVENT_TYPES, ...DB_MAINTENANCE_EVENT_TYPES]) {
+      expect(valores, `evento ${tipo}`).toContain(tipo);
     }
   });
 
-  it("não cria eventos neste gate", () => {
-    expect(applySql).not.toMatch(/insert\s+into\s+public\.app_maintenance_events/i);
-    expect(applySql).not.toMatch(/insert\s+into\s+public\.app_release_events/i);
+  it.each([
+    /insert\s+into\s+public\.app_maintenance_events/i,
+    /insert\s+into\s+public\.app_release_events/i,
+  ])("não cria eventos neste gate (%s)", (padrao) => {
+    proibir(sqlDeApply, [padrao]);
   });
 });
 
-describe("migration 160 — RLS / browser mutation", () => {
-  it("habilita RLS e zero policies em todas as tabelas novas", () => {
-    for (const table of CONTROL_PLANE_TABLES) {
-      expect(sqlSemComentarios).toMatch(
-        new RegExp(`alter table public\\.${table} enable row level security`, "i"),
-      );
-    }
-    expect(sqlSemComentarios).not.toMatch(/create policy/i);
+describe("migration 160 — RLS e mutação pelo browser", () => {
+  it.each(CONTROL_PLANE_TABLES)("%s habilita RLS", (nome) => {
+    exigir(sqlLimpo, [new RegExp(`alter table public\\.${nome} enable row level security`, "i")]);
   });
 
-  it("revoga PUBLIC/anon/authenticated e não concede escrita ao browser", () => {
-    for (const table of CONTROL_PLANE_TABLES) {
-      expect(sqlSemComentarios).toMatch(
-        new RegExp(`revoke all on table public\\.${table} from public`, "i"),
+  it("não cria nenhuma policy", () => {
+    proibir(sqlLimpo, [/create policy/i]);
+  });
+
+  it.each(CONTROL_PLANE_TABLES)("%s revoga PUBLIC, anon e authenticated", (nome) => {
+    exigir(
+      sqlLimpo,
+      ["public", "anon", "authenticated"].map(
+        (papel) => new RegExp(`revoke all on table public\\.${nome} from ${papel}`, "i"),
+      ),
+    );
+  });
+
+  it("nenhum GRANT vai para anon, authenticated ou public", () => {
+    for (const grant of todosOsGrants(sqlLimpo)) {
+      proibir(
+        grant,
+        ["anon", "authenticated", "public"].map((papel) => new RegExp(`\\bto\\b[^;]*\\b${papel}\\b`, "i")),
       );
-      expect(sqlSemComentarios).toMatch(
-        new RegExp(`revoke all on table public\\.${table} from anon`, "i"),
-      );
-      expect(sqlSemComentarios).toMatch(
-        new RegExp(`revoke all on table public\\.${table} from authenticated`, "i"),
-      );
-    }
-    const grants = grantsDe(sqlSemComentarios);
-    for (const grant of grants) {
-      expect(grant).not.toMatch(/\bto\b[^;]*\banon\b/i);
-      expect(grant).not.toMatch(/\bto\b[^;]*\bauthenticated\b/i);
-      expect(grant).not.toMatch(/\bto\b[^;]*\bpublic\b/i);
     }
   });
 
   it("não expõe service role key nem token", () => {
-    expect(sql).not.toContain("SUPABASE_SERVICE_ROLE_KEY");
-    expect(sql).not.toMatch(/Bearer\s+\S+/i);
-    expect(sql).not.toMatch(/eyJ[A-Za-z0-9_-]{20,}/);
-    expect(sql).not.toContain("GITHUB_RELEASE_TOKEN");
+    proibir(sql, SEGREDOS_PROIBIDOS);
   });
 });
 
 describe("migration 160 — helpers que precisam conhecer os novos valores", () => {
-  it("substitui somente binding_guard e write_assert; não cria RPC nova", () => {
-    expect(nomesCreateOrReplace(sqlSemComentarios).sort()).toEqual([
+  it("substitui só binding_guard e write_assert, sem criar RPC nova", () => {
+    expect([...nomesSubstituidos(sqlLimpo)].sort()).toEqual([
       "app_assert_business_write_allowed",
       "app_maintenance_orchestration_binding_guard",
     ]);
-    expect(nomesCreateFunction(sqlSemComentarios)).toEqual([]);
-    expect(sqlSemComentarios).not.toMatch(
+    expect(nomesCriados(sqlLimpo)).toEqual([]);
+    proibir(sqlLimpo, [
       /create(?:\s+or\s+replace)?\s+function\s+public\.app_maintenance_orchestration_(backup|migrate|db_start)/i,
-    );
+    ]);
   });
 
-  it("binding_guard preserva APP bind, reopen clear e adiciona DB bind", () => {
-    expect(sql).toMatch(/FUTURE B17 REOPEN CLEAR/);
-    expect(corpoGuard).toMatch(/APP_RELEASE/);
-    expect(corpoGuard).toMatch(/DB_MIGRATION/);
-    expect(corpoGuard).toMatch(/Binding APP e DB não podem coexistir/);
-    expect(corpoGuard).toMatch(/SMOKE/);
-    expect(corpoGuard).toMatch(/NORMAL/);
+  it("binding_guard preserva o bind APP e o reopen clear, e acrescenta o bind DB", () => {
+    exigir(sql, [/FUTURE B17 REOPEN CLEAR/]);
+    exigir(guard, [
+      /APP_RELEASE/,
+      /DB_MIGRATION/,
+      /Binding APP e DB não podem coexistir/,
+      /SMOKE/,
+      /NORMAL/,
+    ]);
   });
 
-  it("write_assert reconhece BACKING_UP/MIGRATING como fence e preserva RELEASING", () => {
-    expect(corpoAssert).toMatch(/'BACKING_UP'/);
-    expect(corpoAssert).toMatch(/'MIGRATING'/);
-    expect(corpoAssert).toMatch(/'RELEASING'/);
-    expect(corpoAssert).toMatch(/'NORMAL'/);
-    expect(corpoAssert).toMatch(/MAINTENANCE_FENCE_ACTIVE/);
+  it("write_assert trata BACKING_UP/MIGRATING como fence e preserva RELEASING", () => {
+    exigir(writeAssert, [/'BACKING_UP'/, /'MIGRATING'/, /'RELEASING'/, /'NORMAL'/, /MAINTENANCE_FENCE_ACTIVE/]);
   });
 
-  it("não altera transition_internal nem as 16 edges APP", () => {
-    expect(sqlSemComentarios).not.toMatch(
+  it("não altera o transition_internal nem as edges APP", () => {
+    proibir(sqlLimpo, [
       /create\s+or\s+replace\s+function\s+public\.app_maintenance_orchestration_transition_internal/i,
-    );
-    expect(migration153).toMatch(/'QUIESCENT'\s*,\s*'RELEASING'/);
-    expect(migration159).toMatch(/MAINTENANCE_REOPENED/);
+    ]);
+    exigir(migration153, [/'QUIESCENT'\s*,\s*'RELEASING'/]);
+    exigir(migration159, [/MAINTENANCE_REOPENED/]);
   });
 });
 
-describe("migration 160 — contrato server-side casa com a migration", () => {
-  it("constants do módulo batem com constraints SQL", () => {
+describe("migration 160 — o contrato server-side casa com a migration", () => {
+  it("as constantes do módulo batem com as constraints", () => {
     expect(REQUIRED_READINESS_GATES).toHaveLength(17);
     expect(PLAN_KINDS).toEqual(["APP_RELEASE", "DB_MIGRATION"]);
     expect(LOGIN_GATE_STATES).toEqual(["OPEN", "CLOSED"]);
@@ -531,22 +420,27 @@ describe("migration 160 — contrato server-side casa com a migration", () => {
     expect(MAINTENANCE_EVENT_TYPES).toHaveLength(42);
   });
 
-  it("não toca UI, readiness API, apply_migration nem PROD URLs novas", () => {
-    expect(sqlSemComentarios).not.toMatch(/\/readiness/i);
-    expect(sqlSemComentarios).not.toMatch(/apply_migration/i);
-    expect(sqlSemComentarios).not.toMatch(/AmbientesAdmin/i);
-    expect(sqlSemComentarios).not.toMatch(/MaintenanceAdmin/i);
-    expect(sqlSemComentarios).not.toMatch(/LoginPage/i);
-    expect(sql).not.toMatch(/rwnzggjxhxnfrhstbxkm/);
-    expect(sql).not.toMatch(/zzixvyspwszewhxzusot/);
+  it.each([
+    /\/readiness/i,
+    /apply_migration/i,
+    /AmbientesAdmin/i,
+    /MaintenanceAdmin/i,
+    /LoginPage/i,
+  ])("não toca UI, API de readiness nem apply_migration (%s)", (padrao) => {
+    proibir(sqlLimpo, [padrao]);
   });
 
-  it("precheck e postcheck 160 existem antes do COMMIT", () => {
-    expect(sql).toMatch(/precheck 160/i);
-    expect(sql).toMatch(/postcheck 160/i);
-    const idxPostcheck = sql.search(/postcheck 160/i);
-    const idxCommit = sql.search(/^\s*commit\s*;/im);
-    expect(idxPostcheck).toBeGreaterThan(-1);
-    expect(idxCommit).toBeGreaterThan(idxPostcheck);
+  it.each(["rwnzggjxhxnfrhstbxkm", "zzixvyspwszewhxzusot"])(
+    "não cita o projeto Supabase %s",
+    (projeto) => {
+      proibir(sql, [projeto]);
+    },
+  );
+
+  it("o precheck e o postcheck 160 existem, o postcheck antes do COMMIT", () => {
+    exigir(sql, [/precheck 160/i, /postcheck 160/i]);
+    const postcheck = posicao(sql, /postcheck 160/i, "postcheck 160");
+    const commit = posicao(sql, /^\s*commit\s*;/im, "commit");
+    expect(commit).toBeGreaterThan(postcheck);
   });
 });

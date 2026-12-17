@@ -1,4 +1,3 @@
-import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   CANONICAL_SESSION_TABLE,
@@ -12,57 +11,33 @@ import {
   START_RPC,
   ZERO_PROOF_RPC,
 } from "../../server/session-admission-contract.js";
+import {
+  SEGREDOS_PROIBIDOS,
+  arquivosDaMigracao,
+  exigir,
+  lerMigracao,
+  proibir,
+  valoresDoIn,
+} from "./testeMigracaoSql.js";
+import {
+  conferirTransacaoUnica,
+  corpoDaTabela,
+  extrairFuncao,
+  posicao,
+  semDollarQuote,
+  todosOsGrants,
+} from "./testeManutencaoSql.js";
 
-const sqlPath = "supabase/migrations/161_canonical_session_admission.sql";
-const sql = readFileSync(sqlPath, "utf8");
-const sqlSemComentarios = sql
-  .split("\n")
-  .map((linha) => linha.replace(/\r$/, "").replace(/--.*$/, ""))
-  .join("\n");
+// Sentinela estrutural da migration 161 (admissão canônica de sessão): tabela
+// app_active_sessions sem acesso direto do browser, RPCs start/heartbeat/close
+// com identidade server-side e a prova de zero sessões para o orquestrador.
+const { bruto: sql, limpo: sqlLimpo } = lerMigracao("161_canonical_session_admission.sql");
+const migration160 = lerMigracao("160_db_release_orchestrator_foundation.sql").bruto;
 
-const migration160 = readFileSync(
-  "supabase/migrations/160_db_release_orchestrator_foundation.sql",
-  "utf8",
-);
+const sqlDeApply = semDollarQuote(sqlLimpo);
+const corpoDe = (nome) => extrairFuncao(sqlLimpo, nome).corpo;
 
-function stripDollarQuoted(texto) {
-  return texto.replace(/\$[a-zA-Z0-9_]*\$[\s\S]*?\$[a-zA-Z0-9_]*\$/g, "$$ $$");
-}
-
-const applySql = stripDollarQuoted(sqlSemComentarios);
-
-function extractCreateTable(texto, tableName) {
-  const re = new RegExp(
-    `create table public\\.${tableName}\\s*\\(([\\s\\S]*?)\\)\\s*;`,
-    "i",
-  );
-  const match = texto.match(re);
-  expect(match, `CREATE TABLE ${tableName} não encontrado`).toBeTruthy();
-  return match[1];
-}
-
-function extractInList(texto, constraintName) {
-  const re = new RegExp(`${constraintName}[\\s\\S]*?\\bin\\s*\\(([^)]*)\\)`, "i");
-  const match = texto.match(re);
-  expect(match, `lista IN de ${constraintName} não encontrada`).toBeTruthy();
-  return [...match[1].matchAll(/'([^']+)'/g)].map((item) => item[1]);
-}
-
-function corpoDaFuncao(texto, nomeFuncao) {
-  const re = new RegExp(
-    `create(?:\\s+or\\s+replace)?\\s+function\\s+public\\.${nomeFuncao}\\s*\\([\\s\\S]*?as \\$\\$([\\s\\S]*?)\\$\\$;`,
-    "i",
-  );
-  const match = texto.match(re);
-  expect(match, `corpo da função ${nomeFuncao} não encontrado`).toBeTruthy();
-  return match[1];
-}
-
-function grantsDe(texto) {
-  return texto.match(/\bgrant\b[^;]*;/gi) || [];
-}
-
-const BUSINESS_TABLES = [
+const TABELAS_DE_NEGOCIO = [
   "tab_pedidos",
   "tab_clientes",
   "tab_produtos",
@@ -74,219 +49,220 @@ const BUSINESS_TABLES = [
   "tab_estoque",
   "tab_pagamentos",
 ];
+const SESSOES = `public\\.${CANONICAL_SESSION_TABLE}`;
 
 describe("migration 161 — existência e transação", () => {
-  it("existe exatamente uma migration 161", () => {
+  it("existe exatamente uma migration 161, seguida da 162 e da 163 do inventário atual", () => {
     expect(sql.length).toBeGreaterThan(0);
-    const arquivos = readdirSync("supabase/migrations").filter((f) => /^161[_.]/.test(f));
-    expect(arquivos).toEqual(["161_canonical_session_admission.sql"]);
-    // PDB-I2D1: 162 (runtime hardening) e 163 (app_alternar_loja_usuarios) são
-    // as migrations subsequentes no inventário atual do repositório.
-    const arquivos162 = readdirSync("supabase/migrations").filter((f) => /^162[_.]/.test(f));
-    expect(arquivos162).toEqual(["162_db_release_runtime_hardening.sql"]);
-    const arquivos163 = readdirSync("supabase/migrations").filter((f) => /^163[_.]/.test(f));
-    expect(arquivos163).toEqual(["163_app_alternar_loja_usuarios.sql"]);
+    expect(arquivosDaMigracao(161)).toEqual(["161_canonical_session_admission.sql"]);
+    // PDB-I2D1: 162 (runtime hardening) e 163 (app_alternar_loja_usuarios).
+    expect(arquivosDaMigracao(162)).toEqual(["162_db_release_runtime_hardening.sql"]);
+    expect(arquivosDaMigracao(163)).toEqual(["163_app_alternar_loja_usuarios.sql"]);
   });
 
-  it("é transacional (BEGIN/COMMIT), sem ROLLBACK executável", () => {
-    expect(sqlSemComentarios).toMatch(/^\s*begin\s*;/im);
-    expect(sqlSemComentarios).toMatch(/^\s*commit\s*;/im);
-    expect(sqlSemComentarios).not.toMatch(/^\s*rollback\s*;/im);
-    const begins = sqlSemComentarios.match(/^\s*begin\s*;/gim) || [];
-    const commits = sqlSemComentarios.match(/^\s*commit\s*;/gim) || [];
-    expect(begins).toHaveLength(1);
-    expect(commits).toHaveLength(1);
+  it("é transacional: um BEGIN, um COMMIT e nenhum ROLLBACK", () => {
+    exigir(sqlLimpo, [/^\s*begin\s*;/im, /^\s*commit\s*;/im]);
+    expect(sqlLimpo.match(/^\s*begin\s*;/gim) || []).toHaveLength(1);
+    expect(sqlLimpo.match(/^\s*commit\s*;/gim) || []).toHaveLength(1);
+    proibir(sqlLimpo, [/^\s*rollback\s*;/im]);
+  });
+
+  it("o COMMIT é o último statement", () => {
+    conferirTransacaoUnica(sqlLimpo);
   });
 });
 
 describe("migration 161 — tabela canônica", () => {
-  it("cria app_active_sessions com identidade, tempo, status e geração", () => {
-    const body = extractCreateTable(sqlSemComentarios, CANONICAL_SESSION_TABLE);
-    for (const col of [
-      "id",
-      "auth_user_id",
-      "company_id",
-      "device_id",
-      "client_instance_id",
-      "surface",
-      "started_at",
-      "last_heartbeat_at",
-      "expires_at",
-      "closed_at",
-      "status",
-      "maintenance_epoch",
-      "maintenance_version",
-      "created_at",
-      "updated_at",
-    ]) {
-      expect(body).toMatch(new RegExp(`\\b${col}\\b`, "i"));
-    }
-    expect(extractInList(body, "app_active_sessions_surface_check")).toEqual([...SESSION_SURFACES]);
-    expect(extractInList(body, "app_active_sessions_status_check")).toEqual([...SESSION_STATUSES]);
-  });
-
-  it("não armazena segredos", () => {
-    const body = extractCreateTable(sqlSemComentarios, CANONICAL_SESSION_TABLE);
-    expect(body).not.toMatch(/\bjwt\b/i);
-    expect(body).not.toMatch(/\baccess_token\b/i);
-    expect(body).not.toMatch(/\brefresh_token\b/i);
-    expect(body).not.toMatch(/\bpassword\b/i);
-    expect(body).not.toMatch(/\bauthorization\b/i);
-    expect(sql).not.toContain("SUPABASE_SERVICE_ROLE_KEY");
-  });
-
-  it("habilita RLS, zero policies, sem escrita direta do browser", () => {
-    expect(sqlSemComentarios).toMatch(
-      /alter table public\.app_active_sessions enable row level security/i,
+  it("cria a tabela com identidade, tempo, status e geração, e os CHECKs do contrato", () => {
+    const corpo = corpoDaTabela(sqlLimpo, CANONICAL_SESSION_TABLE);
+    exigir(
+      corpo,
+      [
+        "id",
+        "auth_user_id",
+        "company_id",
+        "device_id",
+        "client_instance_id",
+        "surface",
+        "started_at",
+        "last_heartbeat_at",
+        "expires_at",
+        "closed_at",
+        "status",
+        "maintenance_epoch",
+        "maintenance_version",
+        "created_at",
+        "updated_at",
+      ].map((coluna) => new RegExp(`\\b${coluna}\\b`, "i")),
     );
-    expect(sqlSemComentarios).not.toMatch(/create policy/i);
-    expect(sqlSemComentarios).toMatch(/revoke all on table public\.app_active_sessions from public/i);
-    expect(sqlSemComentarios).toMatch(/revoke all on table public\.app_active_sessions from anon/i);
-    expect(sqlSemComentarios).toMatch(/revoke all on table public\.app_active_sessions from authenticated/i);
-    const grants = grantsDe(sqlSemComentarios);
-    for (const grant of grants) {
-      if (/on table public\.app_active_sessions/i.test(grant)) {
-        expect(grant).not.toMatch(/\bto\b[^;]*\banon\b/i);
-        expect(grant).not.toMatch(/\bto\b[^;]*\bauthenticated\b/i);
-        expect(grant).not.toMatch(/\binsert\b|\bupdate\b|\bdelete\b/i);
-      }
+    expect(valoresDoIn(corpo, "app_active_sessions_surface_check")).toEqual([...SESSION_SURFACES]);
+    expect(valoresDoIn(corpo, "app_active_sessions_status_check")).toEqual([...SESSION_STATUSES]);
+  });
+
+  it.each([/\bjwt\b/i, /\baccess_token\b/i, /\brefresh_token\b/i, /\bpassword\b/i, /\bauthorization\b/i])(
+    "a tabela não guarda segredo (%s)",
+    (padrao) => {
+      proibir(corpoDaTabela(sqlLimpo, CANONICAL_SESSION_TABLE), [padrao]);
+    },
+  );
+
+  it("o arquivo não carrega segredo", () => {
+    proibir(sql, SEGREDOS_PROIBIDOS);
+  });
+
+  it("habilita RLS, não cria policy e revoga PUBLIC, anon e authenticated", () => {
+    exigir(sqlLimpo, [
+      new RegExp(`alter table ${SESSOES} enable row level security`, "i"),
+      ...["public", "anon", "authenticated"].map(
+        (papel) => new RegExp(`revoke all on table ${SESSOES} from ${papel}`, "i"),
+      ),
+    ]);
+    proibir(sqlLimpo, [/create policy/i]);
+  });
+
+  it("nenhum GRANT da tabela vai para anon/authenticated nem concede escrita", () => {
+    const grantsDaTabela = todosOsGrants(sqlLimpo).filter((grant) =>
+      new RegExp(`on table ${SESSOES}`, "i").test(grant),
+    );
+    for (const grant of grantsDaTabela) {
+      proibir(grant, [/\bto\b[^;]*\banon\b/i, /\bto\b[^;]*\bauthenticated\b/i, /\binsert\b|\bupdate\b|\bdelete\b/i]);
     }
   });
 });
 
 describe("migration 161 — DML", () => {
-  it("não contém DML de negócio no SQL de apply (fora de corpos de função)", () => {
-    expect(applySql).not.toMatch(/\binsert\s+into\b/i);
-    expect(applySql).not.toMatch(/\bupdate\s+(?:only\s+)?public\./i);
-    expect(applySql).not.toMatch(/\bdelete\s+from\b/i);
-    expect(applySql).not.toMatch(/\bmerge\s+into\b/i);
-    expect(applySql).not.toMatch(/\btruncate\s+/i);
-    expect(sqlSemComentarios).not.toMatch(/\bcopy\s+/i);
-    expect(sql).not.toMatch(/\bbackfill\b/i);
+  it.each([
+    /\binsert\s+into\b/i,
+    /\bupdate\s+(?:only\s+)?public\./i,
+    /\bdelete\s+from\b/i,
+    /\bmerge\s+into\b/i,
+    /\btruncate\s+/i,
+  ])("o SQL de apply não tem DML de negócio (%s)", (padrao) => {
+    proibir(sqlDeApply, [padrao]);
   });
 
-  it("DML de lifecycle só atinge app_active_sessions", () => {
-    const dmlAlvos = [
-      ...sqlSemComentarios.matchAll(/\b(?:insert\s+into|update|delete\s+from)\s+public\.(\w+)/gi),
-    ].map((m) => m[1]);
-    expect(dmlAlvos.length).toBeGreaterThan(0);
-    for (const tabela of dmlAlvos) {
-      expect(tabela).toBe("app_active_sessions");
+  it("não usa COPY nem backfill", () => {
+    proibir(sqlLimpo, [/\bcopy\s+/i]);
+    proibir(sql, [/\bbackfill\b/i]);
+  });
+
+  it("o DML de lifecycle só atinge app_active_sessions", () => {
+    const alvos = [
+      ...sqlLimpo.matchAll(/\b(?:insert\s+into|update|delete\s+from)\s+public\.(\w+)/gi),
+    ].map((par) => par[1]);
+    expect(alvos.length).toBeGreaterThan(0);
+    expect(new Set(alvos)).toEqual(new Set(["app_active_sessions"]));
+    for (const negocio of [...TABELAS_DE_NEGOCIO, "tab_user_sessions"]) {
+      expect(alvos).not.toContain(negocio);
     }
-    for (const tabela of BUSINESS_TABLES) {
-      expect(dmlAlvos).not.toContain(tabela);
-    }
-    expect(dmlAlvos).not.toContain("tab_user_sessions");
   });
 });
 
 describe("migration 161 — RPCs start/heartbeat/close e zero-proof", () => {
-  it("define start, heartbeat, close e zero-proof", () => {
-    expect(sqlSemComentarios).toMatch(new RegExp(`create function public\\.${START_RPC}`, "i"));
-    expect(sqlSemComentarios).toMatch(new RegExp(`create function public\\.${HEARTBEAT_RPC}`, "i"));
-    expect(sqlSemComentarios).toMatch(new RegExp(`create function public\\.${CLOSE_RPC}`, "i"));
-    expect(sqlSemComentarios).toMatch(new RegExp(`create function public\\.${ZERO_PROOF_RPC}`, "i"));
-    expect(sqlSemComentarios).toMatch(/security definer/i);
-    expect(sqlSemComentarios).toMatch(/set search_path = public/i);
+  it.each([START_RPC, HEARTBEAT_RPC, CLOSE_RPC, ZERO_PROOF_RPC])("define a RPC %s", (nome) => {
+    exigir(sqlLimpo, [new RegExp(`create function public\\.${nome}`, "i")]);
   });
 
-  it("start falha fechado quando login_gate != OPEN e usa identidade server-side", () => {
-    const corpo = corpoDaFuncao(sqlSemComentarios, START_RPC);
-    expect(corpo).toMatch(/auth\.uid\s*\(/);
-    expect(corpo).toMatch(/app_usuario_id\s*\(/);
-    expect(corpo).toMatch(/app_canonical_session_admission_allowed/);
-    expect(corpo).toMatch(/MAINTENANCE_LOGIN_LOCKED/);
-    expect(corpo).toMatch(/SESSION_ADMISSION_ALLOWED/);
-    expect(corpo).toMatch(/tab_usuarios/);
-    expect(corpo).toMatch(/loja_id/);
-    expect(corpo).not.toMatch(/\bp_user_id\b/);
-    expect(corpo).not.toMatch(/\bp_email\b/);
-    expect(corpo).not.toMatch(/\bp_company_id\b/);
-    expect(corpo).toMatch(/now\s*\(\)/);
-    expect(corpo).toMatch(/app_canonical_session_ttl_seconds/);
+  it("as RPCs são SECURITY DEFINER com search_path = public", () => {
+    exigir(sqlLimpo, [/security definer/i, /set search_path = public/i]);
   });
 
-  it("heartbeat não revive sessão com gate CLOSED e não reabre CLOSED/EXPIRED", () => {
-    const corpo = corpoDaFuncao(sqlSemComentarios, HEARTBEAT_RPC);
-    expect(corpo).toMatch(/MAINTENANCE_LOGIN_LOCKED/);
-    expect(corpo).toMatch(/SESSION_EXPIRED/);
-    expect(corpo).toMatch(/SESSION_CLOSED/);
-    expect(corpo).toMatch(/post_gate_close_heartbeat_count = post_gate_close_heartbeat_count \+ 1/);
-    expect(sql).toMatch(/NÃO estende expires_at nem last_heartbeat_at/);
-    const idxGate = corpo.search(/v_gate_closed/);
-    const idxExtend = corpo.search(/expires_at = v_expires/);
-    expect(idxGate).toBeGreaterThan(-1);
-    expect(idxExtend).toBeGreaterThan(idxGate);
+  it("start falha fechado com login_gate != OPEN e usa identidade server-side", () => {
+    const start = corpoDe(START_RPC);
+    exigir(start, [
+      /auth\.uid\s*\(/,
+      /app_usuario_id\s*\(/,
+      /app_canonical_session_admission_allowed/,
+      /MAINTENANCE_LOGIN_LOCKED/,
+      /SESSION_ADMISSION_ALLOWED/,
+      /tab_usuarios/,
+      /loja_id/,
+      /now\s*\(\)/,
+      /app_canonical_session_ttl_seconds/,
+    ]);
+    proibir(start, [/\bp_user_id\b/, /\bp_email\b/, /\bp_company_id\b/]);
+  });
+
+  it("heartbeat não revive sessão com gate CLOSED nem reabre CLOSED/EXPIRED", () => {
+    const heartbeat = corpoDe(HEARTBEAT_RPC);
+    exigir(heartbeat, [
+      /MAINTENANCE_LOGIN_LOCKED/,
+      /SESSION_EXPIRED/,
+      /SESSION_CLOSED/,
+      /post_gate_close_heartbeat_count = post_gate_close_heartbeat_count \+ 1/,
+    ]);
+    exigir(sql, [/NÃO estende expires_at nem last_heartbeat_at/]);
+    const gate = posicao(heartbeat, /v_gate_closed/, "v_gate_closed");
+    const extensao = posicao(heartbeat, /expires_at = v_expires/, "extensão do expires_at");
+    expect(extensao).toBeGreaterThan(gate);
   });
 
   it("close é idempotente", () => {
-    const corpo = corpoDaFuncao(sqlSemComentarios, CLOSE_RPC);
-    expect(corpo).toMatch(/SESSION_CLOSED/);
-    expect(corpo).toMatch(/idempotent/);
-    expect(corpo).toMatch(/status = 'CLOSED'/);
+    exigir(corpoDe(CLOSE_RPC), [/SESSION_CLOSED/, /idempotent/, /status = 'CLOSED'/]);
   });
 
-  it("zero-proof expõe alive/stale/post-close/evaluated_at/generation e não é do browser", () => {
-    const corpo = corpoDaFuncao(sqlSemComentarios, ZERO_PROOF_RPC);
-    expect(corpo).toMatch(/alive_session_count/);
-    expect(corpo).toMatch(/stale_session_count/);
-    expect(corpo).toMatch(/heartbeat_after_gate_close_count/);
-    expect(corpo).toMatch(/oldest_alive_heartbeat/);
-    expect(corpo).toMatch(/evaluated_at/);
-    expect(corpo).toMatch(/maintenance_generation/);
-    expect(corpo).toMatch(/active_session_count_zero/);
-    expect(corpo).toMatch(/expires_at > v_now/);
-    expect(sqlSemComentarios).toMatch(
+  it("zero-proof expõe os contadores e a geração, e só o service_role executa", () => {
+    exigir(corpoDe(ZERO_PROOF_RPC), [
+      /alive_session_count/,
+      /stale_session_count/,
+      /heartbeat_after_gate_close_count/,
+      /oldest_alive_heartbeat/,
+      /evaluated_at/,
+      /maintenance_generation/,
+      /active_session_count_zero/,
+      /expires_at > v_now/,
+    ]);
+    exigir(sqlLimpo, [
       /revoke all on function public\.app_canonical_session_zero_proof\(\) from authenticated/i,
-    );
-    expect(sqlSemComentarios).toMatch(
       /grant execute on function public\.app_canonical_session_zero_proof\(\) to service_role/i,
-    );
-    for (const code of SESSION_ADMISSION_CODES) {
-      expect(sql).toContain(code);
-    }
+    ]);
+    exigir(sql, [...SESSION_ADMISSION_CODES]);
   });
 
-  it("TTL server-side é 120 segundos", () => {
-    const corpoTtl = corpoDaFuncao(sqlSemComentarios, "app_canonical_session_ttl_seconds");
-    expect(corpoTtl).toMatch(/\b120\b/);
+  it("o TTL server-side é de 120 segundos", () => {
+    exigir(corpoDe("app_canonical_session_ttl_seconds"), [/\b120\b/]);
     expect(SELECTED_ALIVE_TTL_SECONDS).toBe(120);
-    expect(sql).toMatch(/TTL vivo canônico em segundos\. 120/);
+    exigir(sql, [/TTL vivo canônico em segundos\. 120/]);
   });
 });
 
 describe("migration 161 — login_gate e legado", () => {
-  it("usa login_gate da 160 e phases incompatíveis PDB-A2", () => {
-    expect(migration160).toMatch(/login_gate text not null default 'OPEN'/i);
-    const corpoAllowed = corpoDaFuncao(sqlSemComentarios, "app_canonical_session_admission_allowed");
-    expect(corpoAllowed).toMatch(/v_gate is distinct from 'OPEN'/);
-    for (const phase of LOGIN_INCOMPATIBLE_PHASES) {
-      expect(corpoAllowed).toContain(`'${phase}'`);
-    }
-  });
-
-  it("preserva tab_user_sessions e não copia histórico", () => {
-    expect(sql).toMatch(/tab_user_sessions permanece legado/i);
-    expect(applySql).not.toMatch(/insert\s+into\s+public\.tab_user_sessions/i);
-    expect(applySql).not.toMatch(/update\s+public\.tab_user_sessions/i);
-    expect(applySql).not.toMatch(/delete\s+from\s+public\.tab_user_sessions/i);
-    expect(sqlSemComentarios).not.toMatch(/drop table(?:\s+if\s+exists)?\s+public\.tab_user_sessions/i);
-    expect(sqlSemComentarios).not.toMatch(
-      /create\s+or\s+replace\s+function\s+public\.app_sessao_iniciar/i,
+  it("usa o login_gate da 160 e as fases incompatíveis do PDB-A2", () => {
+    exigir(migration160, [/login_gate text not null default 'OPEN'/i]);
+    const permitido = corpoDe("app_canonical_session_admission_allowed");
+    exigir(permitido, [/v_gate is distinct from 'OPEN'/]);
+    exigir(
+      permitido,
+      LOGIN_INCOMPATIBLE_PHASES.map((fase) => `'${fase}'`),
     );
   });
 
-  it("não publica Realtime nem cria executor de drain", () => {
-    expect(sqlSemComentarios).not.toMatch(/alter publication/i);
-    expect(sqlSemComentarios).not.toMatch(/add table public\.app_active_sessions/i);
-    expect(sqlSemComentarios).not.toMatch(/session_drain/i);
-    expect(sqlSemComentarios).not.toMatch(/wait for zero/i);
+  it("tab_user_sessions continua legado: sem cópia de histórico, sem drop, sem trocar app_sessao_iniciar", () => {
+    exigir(sql, [/tab_user_sessions permanece legado/i]);
+    proibir(sqlDeApply, [
+      /insert\s+into\s+public\.tab_user_sessions/i,
+      /update\s+public\.tab_user_sessions/i,
+      /delete\s+from\s+public\.tab_user_sessions/i,
+    ]);
+    proibir(sqlLimpo, [
+      /drop table(?:\s+if\s+exists)?\s+public\.tab_user_sessions/i,
+      /create\s+or\s+replace\s+function\s+public\.app_sessao_iniciar/i,
+    ]);
   });
 
-  it("não toca UI admin nem PROD/HML", () => {
-    expect(sql).not.toMatch(/AmbientesAdmin/);
-    expect(sql).not.toMatch(/MaintenanceAdmin/);
-    expect(sql).not.toMatch(/rwnzggjxhxnfrhstbxkm/);
-    expect(sql).not.toMatch(/zzixvyspwszewhxzusot/);
+  it.each([
+    /alter publication/i,
+    /add table public\.app_active_sessions/i,
+    /session_drain/i,
+    /wait for zero/i,
+  ])("não publica Realtime nem cria executor de drain (%s)", (padrao) => {
+    proibir(sqlLimpo, [padrao]);
   });
+
+  it.each([/AmbientesAdmin/, /MaintenanceAdmin/, /rwnzggjxhxnfrhstbxkm/, /zzixvyspwszewhxzusot/])(
+    "não toca UI admin nem PROD/HML (%s)",
+    (padrao) => {
+      proibir(sql, [padrao]);
+    },
+  );
 });
