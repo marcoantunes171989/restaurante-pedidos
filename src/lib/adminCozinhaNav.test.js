@@ -371,7 +371,7 @@ describe("REL-02D — invariáveis estruturais (texto de App.jsx; wiring do SPA 
 
   it("menu, busca e rota convergem em aoAcionarCozinhaAdmin / resolverRotaAdminCozinha", () => {
     expect(src).toContain("aoAcionarCozinhaAdmin(");
-    expect(src).toContain("resolverRotaAdminCozinha(");
+    expect(`${src}\n${readFileSync("src/lib/appLogin.js", "utf8")}`).toContain("resolverRotaAdminCozinha(");
     expect(src).toContain("filtrarBuscaTelas(");
     expect(src).toContain("montarSecoesBuscaAdmin(");
     expect(src).toContain("acessoCozinha.podeRenderizarPainel");

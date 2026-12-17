@@ -93,9 +93,6 @@ import { abrirOperacaoMobile } from "./lib/operacaoMobileNav";
 import { fidelidadeHabilitada, numeroFidelidade } from "./lib/fidelidade";
 import { filtrarPorLojaEstrita, resolverLojaAtual } from "./lib/lojaScope";
 import {
-  hidratarLojaContextoPersistido,
-  LOJA_PRINCIPAL_SUPER_ADMIN_ID,
-  limparLojaContextoPersistido,
   persistirLojaContextoSePronto,
   podeMontarPainelCozinha,
 } from "./lib/lojaContextoStorage";
@@ -124,12 +121,8 @@ import OperacaoMobileView from "./pages/OperacaoMobileView.jsx";
 import { SidebarTrilho } from "./components/admin/MenuLateral";
 import {
   ACESSO_COZINHA, ADMIN_COZINHA_NAV, aoAcionarCozinhaAdmin, decidirAcessoCozinhaAdmin,
-  filtrarBuscaTelas, montarContextoPlanoCozinha, montarSecoesBuscaAdmin, resolverRotaAdminCozinha,
+  filtrarBuscaTelas, montarSecoesBuscaAdmin,
 } from "./lib/adminCozinhaNav";
-import {
-  aplicarEscritaHistorico,
-  decidirHistoricoLogout,
-} from "./lib/historicoNavegacao";
 import { aplicarRotaDoApp, irParaFallbackSeguroDoApp } from "./lib/appRota";
 import { useRotasDoApp } from "./hooks/useRotasDoApp";
 import { carregarCuponsDaLoja, criarAcoesCupom, filtrarCuponsDaLoja } from "./lib/appCupons";
@@ -137,6 +130,12 @@ import { criarAcoesCadastroCozinha } from "./lib/appCadastroCozinha";
 import { criarAcoesPedidosPdv } from "./lib/appPedidosPdv";
 import { criarAcoesFilaImpressao } from "./lib/appFilaImpressao";
 import { criarAcoesCategorias } from "./lib/appCategorias";
+import { criarAcoesUsuarios } from "./lib/appUsuarios";
+import { criarAcoesLogin, restaurarSessaoDaAba } from "./lib/appLogin";
+import {
+  CHAVE_RESTORE_ONCE, CHAVE_SESSAO_ATIVA, MSG_SEM_MODULO_LIBERADO, abaInicialDoUsuario, acessosOperacionais, forcarUrlLogin,
+  limparRedirectPosLogin, marcarSessaoAtiva, motivoBloqueioDaEmpresa, temAcessoOperacional, usuarioSemModuloLiberado,
+} from "./lib/appSessaoLogin";
 import { ehIdRelatorioValido, RELATORIOS_IDS, relatorioVisivelNaLoja } from "./lib/relatoriosNav";
 import { ATALHOS_TELAS_EXTERNAS, TELAS_EXTERNAS_ADMIN, atalhoTelaExterna, ehAtalhoTelaExterna, podeAbrirTela } from "./lib/telasExternasAdmin.js";
 import { Tv as IconeTv, Tablet as IconeTablet } from "lucide-react";
@@ -580,63 +579,6 @@ function canAccess(user, accessId) {
 // direto por URL também cai no dashboard para quem não é superAdmin.
 const SECOES_SUPERADMIN = ["integracoes", "controle-acessos", "audiencia-landing", "atualizar-producao", "monitoramento-banco", "licencas", "central-fiscal", "lojas", "auditoria", "ambientes", "manutencao"];
 
-// Resolve as permissões operacionais do usuário (compatível com o legado:
-// admin/superAdmin = acesso total; sem op_* específico → deriva de kitchen/cashier).
-function acessosOperacionais(user) {
-  const base = acessosOperacionaisBase(user);
-  return { ...base, entregas: !!user?.active && (base.total || (user.accessIds || []).includes("op_entregas")) };
-}
-function acessosOperacionaisBase(user) {
-  const vazio = { pedidos: false, cozinha: false, bar: false, caixa: false, total: false };
-  if (!user || !user.active) return vazio;
-  const has = (id) => (user.accessIds || []).includes(id);
-  const total = !!user.superAdmin || has("admin") || OP_MODULOS.every((m) => has(m.acesso));
-  if (total) return { pedidos: true, cozinha: true, bar: true, caixa: true, total: true };
-  // "op_managed" = o admin já configurou os acessos operacionais deste usuário
-  // explicitamente (mesmo que todos off) → não usa o fallback legado.
-  const temOpEspecifico = has("op_managed") || OP_MODULOS.some((m) => has(m.acesso));
-  if (temOpEspecifico) return { pedidos: has("op_pedidos"), cozinha: has("op_cozinha"), bar: has("op_bar"), caixa: has("op_caixa"), total: false };
-  // Legado: quem tinha "kitchen" via Pedidos/Cozinha/Bar; "cashier" via Caixa.
-  return { pedidos: has("kitchen"), cozinha: has("kitchen"), bar: has("kitchen"), caixa: has("cashier"), total: false };
-}
-const temAcessoOperacional = (user) => { const p = acessosOperacionais(user); return p.pedidos || p.cozinha || p.bar || p.caixa || p.entregas; };
-
-// Abas do menu principal (fora da Central Operacional /operacional).
-const MENU_PRINCIPAL_IDS = ["admin", "tablet", "kitchen", "panel", "cashier"];
-function temAcessoMenuPrincipal(user) {
-  if (!user || !user.active) return false;
-  if (user.superAdmin) return true;
-  const ids = user.accessIds || [];
-  return MENU_PRINCIPAL_IDS.some((id) => ids.includes(id));
-}
-/**
- * Pouso natural pós-login.
- * Operação Mobile (/operacional) SÓ quando o perfil é exclusivamente
- * operacional — sem admin/tablet/cozinha/painel/caixa do menu principal.
- * (admin e kitchen também “herdam” flags op_* via legado; isso NÃO pode
- * forçar /operacional no login.)
- */
-function abaInicialDoUsuario(user) {
-  if (!user || !user.active) return "blocked";
-  const ids = user.accessIds || [];
-  const has = (id) => ids.includes(id);
-  if (user.superAdmin || has("admin")) return "admin";
-  for (const id of ["tablet", "kitchen", "panel", "cashier"]) {
-    if (has(id)) return id;
-  }
-  if (temAcessoOperacional(user)) return "opmobile";
-  return "blocked";
-}
-// Usuário ativo, mas sem nenhuma tela liberada no cargo: não pode entrar.
-// (Inativo tem a própria mensagem — fica fora daqui.)
-const MSG_SEM_MODULO_LIBERADO = "Seu acesso ainda não foi liberado. Peça ao administrador da empresa para liberar suas telas em Usuários → Controle de acessos.";
-function usuarioSemModuloLiberado(user) {
-  return !!user && user.active !== false && abaInicialDoUsuario(user) === "blocked";
-}
-function perfilExclusivoOperacional(user) {
-  return !!user && temAcessoOperacional(user) && !temAcessoMenuPrincipal(user);
-}
-
 // Ações configuráveis por módulo (briefing item 23 — migration 032)
 function runSelfTests() {
   const sample = createCartItem(initialProducts[0]);
@@ -664,38 +606,6 @@ function Metric({ label, value }) {
       <p className="mt-1 text-base font-semibold text-slate-900">{value}</p>
     </div>
   );
-}
-
-// ── Redirect pós-login (legado) ──────────────────────────────────────────
-// Antes: rota protegida sem sessão era salva em sessionStorage e reaberta
-// após o login. Regra atual: no login com credenciais NÃO se reabre a
-// página anterior — o usuário preenche e-mail/senha e pousa na tela
-// inicial do perfil (abaInicialDoUsuario). F5 com sessão ativa continua
-// na URL atual. Mantemos só a limpeza da chave antiga (sessões legadas).
-const CHAVE_REDIRECT_POS_LOGIN = "pp_pos_login_redirect";
-const CHAVE_SESSAO_ATIVA = "pp_sessao_ativa";
-const CHAVE_SESSAO_EMAIL = "pp_sessao_email";
-const CHAVE_RESTORE_ONCE = "pp_restore_once";
-// Login recém-digitado (não F5/restauração) nesta aba — só sinaliza a
-// oportunidade do convite de biometria (ver BiometriaEnrollDialog); consumido
-// (removido) assim que o diálogo decide mostrar ou não, nunca persiste.
-const CHAVE_LOGIN_RECENTE = "pp_login_recente";
-function limparRedirectPosLogin() {
-  try { sessionStorage.removeItem(CHAVE_REDIRECT_POS_LOGIN); } catch { /* sessionStorage indisponível */ }
-}
-function limparMarcadoresSessaoLocal() {
-  try {
-    sessionStorage.removeItem(CHAVE_SESSAO_ATIVA);
-    sessionStorage.removeItem(CHAVE_SESSAO_EMAIL);
-    sessionStorage.removeItem(CHAVE_RESTORE_ONCE);
-  } catch { /* sessionStorage indisponível */ }
-  limparRedirectPosLogin();
-  limparLojaContextoPersistido();
-}
-function forcarUrlLogin() {
-  try {
-    aplicarEscritaHistorico(window.history, decidirHistoricoLogout(window.location.pathname));
-  } catch { /* ignore */ }
 }
 
 // Rótulos de acompanhamento exibidos no TABLET (mesmos nomes dos estágios da
@@ -1053,105 +963,12 @@ export default function RestaurantePedidoApp() {
     if (loading || currentUser || restaurouSessaoRef.current) return;
     restaurouSessaoRef.current = true;
     (async () => {
-      try {
-        let sessaoAtiva = false;
-        let emailSalvo = "";
-        let pousoHomePosLogin = false;
-        try {
-          sessaoAtiva = sessionStorage.getItem(CHAVE_SESSAO_ATIVA) === "1";
-          emailSalvo = String(sessionStorage.getItem(CHAVE_SESSAO_EMAIL) || "").trim().toLowerCase();
-          if (sessionStorage.getItem(CHAVE_RESTORE_ONCE) === "1") {
-            sessionStorage.removeItem(CHAVE_RESTORE_ONCE);
-            sessaoAtiva = true;
-            // Reload imediatamente após preencher credenciais → home do perfil,
-            // nunca a URL/histórico da tela anterior.
-            pousoHomePosLogin = true;
-          }
-        } catch { /* sessionStorage indisponível */ }
-
-        // Não depende de `dbReady`: o bootstrap protegido agora só roda com
-        // o marcador da aba presente (ver efeito de carregamento inicial),
-        // então uma sessão órfã (JWT sem `pp_sessao_ativa`) nunca deixa
-        // `dbReady` virar true — mas ainda precisa ser detectada aqui para
-        // ser encerrada corretamente logo abaixo.
-        let emailJwt = null;
-        if (usandoSupabaseAuth()) {
-          try { emailJwt = await getSessionEmail(); } catch { emailJwt = null; }
-        }
-
-        // Sem marcador de sessão da aba: fica no login. Se sobrou JWT de um
-        // logout incompleto, encerra para não auto-entrar na tela anterior.
-        if (!sessaoAtiva) {
-          if (emailJwt && usandoSupabaseAuth()) {
-            try { await logoutSupabaseAuth(); } catch { /* ignore */ }
-          }
-          limparMarcadoresSessaoLocal();
-          forcarUrlLogin();
-          setAuthResolved(true);
-          return;
-        }
-
-        // Falha de rede não desloga: marcadores e JWT ficam para o próximo
-        // recarregamento; a tela de login só explica o que houve.
-        const manterSessaoParaRecarregar = () => {
-          forcarUrlLogin();
-          setMessage({ type: "error", text: MSG_SESSAO_SEM_CONEXAO });
-        };
-        const estadoAuth = usandoSupabaseAuth() ? await verificarSessaoAuth() : null;
-        if (estadoAuth === "ausente") {
-          limparMarcadoresSessaoLocal();
-          limparSessionToken();
-          forcarUrlLogin();
-          setMessage({ type: "error", text: MSG_SESSAO_ENCERRADA });
-          return;
-        }
-        // Sessão sem confirmação, ou confirmada mas sem os dados carregados.
-        if (estadoAuth === "indefinida" || (estadoAuth === "presente" && !dbReady)) {
-          manterSessaoParaRecarregar();
-          return;
-        }
-
-        const email = emailJwt || emailSalvo || null;
-        if (!email || !dbReady) {
-          limparMarcadoresSessaoLocal();
-          if (usandoSupabaseAuth()) try { await logoutSupabaseAuth(); } catch { /* ignore */ }
-          forcarUrlLogin();
-          setAuthResolved(true);
-          return;
-        }
-
-        let u = users.find((x) => (x.email || "").toLowerCase() === email.toLowerCase());
-        if (!u) {
-          let falhaNaLeitura = false;
-          try { u = await fetchUsuarioPorEmail(email); } catch { u = null; falhaNaLeitura = true; }
-          if (falhaNaLeitura && usandoSupabaseAuth()) {
-            manterSessaoParaRecarregar();
-            return;
-          }
-          if (u) setUsers((cur) => (cur.some((x) => x.id === u.id) ? cur : [...cur, u]));
-        }
-        if (usuarioSemModuloLiberado(u)) {
-          // Sessão restaurada de quem não tem mais nenhuma tela liberada.
-          limparMarcadoresSessaoLocal();
-          if (usandoSupabaseAuth()) try { await logoutSupabaseAuth(); } catch { /* ignore */ }
-          forcarUrlLogin();
-          setMessage({ type: "error", text: MSG_SEM_MODULO_LIBERADO });
-        } else if (u && u.active !== false) {
-          limparRedirectPosLogin();
-          if (pousoHomePosLogin) {
-            forcarUrlLogin();
-            try { sessionStorage.setItem(CHAVE_LOGIN_RECENTE, "1"); } catch { /* ignore */ }
-          }
-          aplicarLogin(u, { silencioso: true, forcarHome: pousoHomePosLogin });
-        } else {
-          limparMarcadoresSessaoLocal();
-          // Usuário inativado perde o acesso em todos os aparelhos.
-          if (usandoSupabaseAuth()) try { await logoutSupabaseAuth({ todosOsAparelhos: u?.active === false }); } catch { /* ignore */ }
-          forcarUrlLogin();
-        }
-      } finally {
-        setAuthResolved(true);
-      }
+      await restaurarSessaoDaAba({
+        // setMessage e aplicarLogin são declarados abaixo; o efeito só os usa depois da renderização.
+        // eslint-disable-next-line react-hooks/immutability
+        dbReady, users, setUsers, setMessage, setAuthResolved, aplicarLogin,
+        servicos: { usandoSupabaseAuth, getSessionEmail, logoutSupabaseAuth, verificarSessaoAuth, limparSessionToken, fetchUsuarioPorEmail, MSG_SESSAO_ENCERRADA, MSG_SESSAO_SEM_CONEXAO },
+      });
     })();
   }, [loading, dbReady, users, currentUser]);
 
@@ -1236,21 +1053,9 @@ export default function RestaurantePedidoApp() {
     return () => clearTimeout(mensagemTimerRef.current);
   }, [message, currentUser]);
 
-  // Reautenticação pontual para RPCs administrativas sensíveis (app_admin_*).
-  // A senha do login só existe em memória enquanto a aba não recarrega (ver
-  // comentário em `credSessao`, acima); após um F5/navegação direta a uma
-  // tela como Acessos Operacionais ela já não está mais disponível. Em vez
-  // de persistir a senha em sessionStorage (o que a tornaria lida por
-  // qualquer script/extensão na aba), pedimos de volta ao admin uma única
-  // vez por sessão e guardamos só em memória (mesmo lugar/mesma garantia).
+  // Reautenticação pontual para RPCs administrativas sensíveis (app_admin_*):
+  // a senha do admin só vive em memória; o pedido de volta está em lib/appUsuarios.js.
   const [reautenticarAdmin, setReautenticarAdmin] = useState(null); // { resolve }
-  async function obterSenhaAdminAtual() {
-    if (!currentUser?.email) return "";
-    if (currentUser.password) return currentUser.password;
-    const senha = await new Promise((resolve) => setReautenticarAdmin({ resolve }));
-    if (senha) setCurrentUser((cu) => (cu ? { ...cu, password: senha } : cu));
-    return senha || "";
-  }
   const [adminSection, setAdminSection] = useState("dashboard");
   // Subseção do relatório atual (Microgate 03) — só tem sentido quando
   // adminSection === "relatorios"; único id permitido, nunca slug/pathname
@@ -1309,10 +1114,7 @@ export default function RestaurantePedidoApp() {
   // Sinaliza sessão ativa para o Root (main.jsx) e para o F5 restaurar o login
   useEffect(() => {
     if (!currentUser) return;
-    try {
-      sessionStorage.setItem(CHAVE_SESSAO_ATIVA, "1");
-      if (currentUser.email) sessionStorage.setItem(CHAVE_SESSAO_EMAIL, String(currentUser.email).toLowerCase());
-    } catch { /* ignore */ }
+    marcarSessaoAtiva(currentUser.email);
   }, [currentUser]);
 
   const vendasMudaramEm = useMemo(() => (ordersAll ? new Date() : null), [ordersAll]);
@@ -1626,337 +1428,25 @@ export default function RestaurantePedidoApp() {
   function notify(type, text) { setMessage({ type, text }); }
   function clearMessage() { setMessage({ type: "", text: "" }); }
 
-  // Aplica o usuário autenticado: checa licença/atividade, define currentUser e
-  // a aba inicial. Usado pelo login legacy e pela restauração de sessão (supabase).
-  function aplicarLogin(credOk, { silencioso = false, forcarHome = false } = {}) {
-    // Pré-carrega o chunk do PDV JÁ AQUI, antes do primeiro render com
-    // activeTab "cashier": o useEffect([currentUser]) que fazia isso só
-    // dispara depois do commit — tarde demais para quem já pousa direto no
-    // caixa (login/restauração), que via o fallback do Suspense piscar antes
-    // do PDV de verdade. import() do mesmo módulo é cacheado, então chamar
-    // aqui e de novo naquele efeito não baixa o chunk duas vezes.
-    if (canAccess(credOk, "cashier")) import("./pages/pdv/CashierPdv");
-    const lojaDoUser = lojas.find((l) => l.id === credOk.lojaId);
-    if (!credOk.superAdmin && lojaDoUser && lojaDoUser.licencaBloqueada === true) {
-      notify("error", "Licença suspensa, entre em contato com o administrador do sistema."); return false;
-    }
-    if (!credOk.active || (lojaDoUser && lojaDoUser.active === false)) {
-      notify("error", "Usuário inativo, entre em contato com o administrador do sistema."); return false;
-    }
-    // Primeiro ponto em que coexistem usuário autenticado e lojas do bootstrap.
-    // Restaura a empresa em foco só depois dessa validação — nunca do initializer.
-    // Sem empresa válida já escolhida, o super admin entra na empresa principal
-    // (Burger Station); pode trocar depois pelo seletor de empresa.
-    const lojaContextoSessao = hidratarLojaContextoPersistido(credOk, lojas, { lojaPrincipalId: LOJA_PRINCIPAL_SUPER_ADMIN_ID });
-    setLojaContexto(lojaContextoSessao);
-    setLojaContextoHydrated(true);
-    setCurrentUser(credOk);
-    auditar("login", "usuario", credOk.id, { email: credOk.email }, credOk);
-    // Credenciais / pós-reload de login: SEMPRE home do perfil.
-    // F5 silencioso (sem forcarHome): respeita a URL atual (mesma tela).
-    const usarUrlAtual = silencioso && !forcarHome;
-    if (usarUrlAtual) {
-      const pathnameAlvo = window.location.pathname;
-      const deepAdmin = pathnameAlvo.match(/^\/admin\/([^/?]+)/);
-      const redirectOperacional = /^\/operacional(\/|$)/.test(pathnameAlvo);
-      if (deepAdmin && deepAdmin[1] === "cozinha") {
-        const rotaCozinha = resolverRotaAdminCozinha({
-          user: credOk,
-          search: window.location.search,
-          planoCtx: montarContextoPlanoCozinha(credOk, { lojaContexto: lojaContextoSessao, assinaturas, planos, planoModulos, liberacoes }),
-          temAcessoAdmin: canAccess(credOk, "admin"),
-        });
-        if (rotaCozinha.acao === "abrir") {
-          setCozinhaBloqueadaPlano(false);
-          setActiveTab("kitchen");
-        } else if (rotaCozinha.acao === "admin_bloqueado") {
-          setCozinhaBloqueadaPlano(true);
-          setActiveTab("admin");
-        } else if (rotaCozinha.acao === "painel_bloqueado") {
-          setCozinhaBloqueadaPlano(true);
-          setActiveTab("kitchen");
-        } else {
-          const home = abaInicialDoUsuario(credOk);
-          if (home === "admin") setAdminSection("dashboard");
-          setActiveTab(home);
-        }
-      } else if (deepAdmin && deepAdmin[1] !== "cozinha" && canAccess(credOk, "admin")) {
-        setActiveTab("admin");
-        setAdminSection(deepAdmin[1]);
-      } else if (redirectOperacional && temAcessoOperacional(credOk)) {
-        setActiveTab("opmobile");
-      } else if (/^\/app\/([^/?]+)/.test(pathnameAlvo)) {
-        // Deep-link / F5 em /app/<seg> (ex.: /app/caixa): resolve a aba de
-        // destino JÁ no commit do restore — sem isso, o primeiro render usava
-        // o pouso padrão do perfil (ex.: admin) e só depois do efeito de
-        // rota (useEffect de deep-link abaixo) corrigia para a aba pedida,
-        // o que piscava a tela errada por um frame antes do PDV/tela certa.
-        const seg = pathnameAlvo.match(/^\/app\/([^/?]+)/)[1];
-        const alvo = seg === "painel" ? "panel" : seg === "caixa" ? "cashier" : seg === "operacao" ? "opmobile" : "tablet";
-        const liberado = alvo === "opmobile" ? temAcessoOperacional(credOk)
-          : alvo === "tablet" ? (canAccess(credOk, "tablet") && !canAccess(credOk, "admin"))
-          : canAccess(credOk, alvo);
-        if (liberado) {
-          setActiveTab(alvo);
-        } else {
-          const home = abaInicialDoUsuario(credOk);
-          if (home === "admin") setAdminSection("dashboard");
-          setActiveTab(home);
-        }
-      } else {
-        const home = abaInicialDoUsuario(credOk);
-        if (home === "admin") setAdminSection("dashboard");
-        setActiveTab(home);
-      }
-    } else {
-      limparRedirectPosLogin();
-      setAdminSection("dashboard");
-      setOpmobileTab("central");
-      setCozinhaSetorInicial(null);
-      const home = abaInicialDoUsuario(credOk);
-      setActiveTab(home);
-    }
-    if (!silencioso) notify("success", `Acesso liberado para ${credOk.name}.`);
-    return true;
-  }
-
-  async function login(credsOverride) {
-    const creds = (credsOverride && credsOverride.usuario) ? credsOverride : loginForm;
-    const usuario = String(creds.usuario || "").trim();
-    const senha = creds.password != null ? String(creds.password) : "";
-    if (!usuario || !senha) return notify("error", "Informe usuário e senha.");
-
-    // Bloqueio de dispositivo (site/PWA) — antes de validar credenciais
-    try {
-      const blk = await verificarDispositivoBloqueado(obterDeviceId());
-      if (blk?.blocked) {
-        registrarLoginNegado({ email: usuario, motivo: "Dispositivo bloqueado" });
-        return notify("error", blk.mensagem || MSG_DISPOSITIVO_BLOQUEADO);
-      }
-    } catch { /* best-effort — segue para validação normal */ }
-
-    // Login por USUÁRIO (migration 298): o banco confere empresa + usuário +
-    // senha e só então devolve o e-mail interno; o login no Supabase Auth
-    // continua sendo feito por este navegador com esse e-mail. A tentativa
-    // errada já fica registrada pelo próprio banco (LOGIN_DENIED).
-    const resolvido = await resolverEmailDoUsuario({ lojaId: loginForm.empresaId ?? null, usuario, senha });
-    if (!resolvido.ok) {
-      return notify("error", resolvido.code === "NETWORK"
-        ? mensagemErroAcesso("network")
-        : mensagemPorCodigoAuth(resolvido.code));
-    }
-    const email = resolvido.email;
-    // O banco diz qual forma da senha conferiu (como digitada, ou em caixa
-    // alta/minúscula para quem cadastrou na fase da migration 300).
-    const senhaAuth = resolvido.senhaForma === "MAIUSCULA" ? senha.toUpperCase()
-      : resolvido.senhaForma === "MINUSCULA" ? senha.toLowerCase() : senha;
-
-    // Modo Supabase Auth endurecido: autentica no Auth PRIMEIRO — nenhuma
-    // leitura protegida por RLS é tentada antes de existir um JWT, e o
-    // perfil só é resolvido (autenticado) depois do signIn confirmar.
-    // validarLoginNoBanco() é EXCLUSIVA do modo legacy: no HML endurecido,
-    // app_validar_login não é exposta para `anon` e /api/login-banco não
-    // roda localmente, então chamá-la antes do Auth sempre resulta DB_ERROR.
-    if (usandoSupabaseAuth()) {
-      return loginComSupabaseAuth(email, senhaAuth);
-    }
-
-    // ── Modo legacy: fonte da verdade é tab_usuarios (e-mail + senha),
-    // validada SEMPRE no servidor (RPC app_validar_login ou API
-    // /api/login-banco). Fase 7.2: sem comparação de senha no cliente e
-    // sem fallback em memória.
-    let credOk;
-    try {
-      const v = await validarLoginNoBanco(email, senha);
-      credOk = v?.usuario || null;
-    } catch (e) {
-      const code = e?.code || "";
-      if (code === "INACTIVE") {
-        registrarLoginNegado({ email, motivo: "Usuário inativo" });
-        return notify("error", e.message || "Usuário inativo, entre em contato com o administrador do sistema.");
-      }
-      if (code === "INVALID_CREDENTIALS" || e?.status === 401) {
-        registrarLoginNegado({ email, motivo: "Credenciais inválidas" });
-        return notify("error", "Usuário ou senha incorretos.");
-      }
-      if (code === "TOO_MANY_ATTEMPTS") {
-        registrarLoginNegado({ email, motivo: "Muitas tentativas" });
-        return notify("error", e.message);
-      }
-      // Qualquer outra falha (rede/banco) é genérica — nunca cai para uma
-      // comparação local de senha.
-      registrarLoginNegado({ email, motivo: "Falha ao validar acesso" });
-      return notify("error", mensagemErroAcesso(e?.message));
-    }
-
-    if (!credOk) {
-      registrarLoginNegado({ email, motivo: "Credenciais inválidas" });
-      return notify("error", "Usuário ou senha incorretos.");
-    }
-    if (credOk.active === false) {
-      registrarLoginNegado({ email, motivo: "Usuário inativo" });
-      return notify("error", "Usuário inativo, entre em contato com o administrador do sistema.");
-    }
-    // Etapa de identificação por CNPJ/CPF (ver LoginEmpresaStep/LoginPage):
-    // credenciais válidas, mas de outra empresa, não entram — super admin
-    // não tem loja fixa, então fica de fora desta conferência.
-    if (!credOk.superAdmin && loginForm.empresaId && credOk.lojaId !== loginForm.empresaId) {
-      registrarLoginNegado({ email, motivo: "Credenciais de outra empresa" });
-      return notify("error", "Essas credenciais não pertencem à empresa informada. Confira o CNPJ/CPF ou troque a empresa.");
-    }
-
-    if (usuarioSemModuloLiberado(credOk)) {
-      registrarLoginNegado({ email, motivo: "Sem telas liberadas" });
-      return notify("error", MSG_SEM_MODULO_LIBERADO);
-    }
-
-    // A lista global de usuários NUNCA guarda senha.
-    const credLista = credOk;
-    setUsers((cur) => (cur.some((u) => u.id === credLista.id) ? cur : [credLista, ...cur]));
-
-    // A senha digitada permanece SOMENTE em memória, no usuário da sessão,
-    // para autorizar as RPCs administrativas (app_admin_*). Nunca é lida de
-    // uma resposta, nem persistida, nem exibida, nem registrada em log.
-    const credSessao = { ...credOk, password: senha };
-
-    // Persiste sessão da aba. Prende URL em /login para o histórico da tela
-    // anterior NÃO virar destino do restore silencioso.
-    try {
-      sessionStorage.setItem(CHAVE_SESSAO_ATIVA, "1");
-      sessionStorage.setItem(CHAVE_SESSAO_EMAIL, email);
-      sessionStorage.setItem(CHAVE_LOGIN_RECENTE, "1");
-    } catch { /* ignore */ }
-    forcarUrlLogin();
-
-    if (!aplicarLogin(credSessao, { forcarHome: true })) return;
-  }
-
-  // ── Login Supabase Auth (modo endurecido) ───────────────────────
-  // Ordem obrigatória: signInWithPassword no Auth → só com JWT confirmado
-  // é que o perfil é resolvido (fetchUsuarioPorEmail, autenticado — mesmo
-  // caminho já usado pelo restore de sessão no F5, ver linha ~865). Sem
-  // sessão, NENHUMA leitura de tab_usuarios é tentada como `anon`. Falha de
-  // credencial NUNCA cai para validarLoginNoBanco nem para /api/login-banco
-  // (o self-healing dessa rota permanece só dentro de validarLoginNoBanco,
-  // fora deste caminho, e não é chamado no modo Supabase Auth).
-  async function loginComSupabaseAuth(email, senha) {
-    const r = await loginSupabaseAuth(email, senha);
-    if (!r.ok) {
-      const raw = String(r.error || "").toLowerCase();
-      const infra = /fetch|network|timeout|conex|offline|service_role|não configurada/.test(raw);
-      registrarLoginNegado({ email, motivo: infra ? "Falha ao autenticar (infra)" : "Credenciais inválidas" });
-      return notify("error", mensagemErroAcesso(r.error));
-    }
-
-    // JWT confirmado: prende a sessão da aba ANTES de resolver o perfil,
-    // para um F5 no meio do caminho não reabrir a tela de login "deslogada".
-    try {
-      sessionStorage.setItem(CHAVE_SESSAO_ATIVA, "1");
-      sessionStorage.setItem(CHAVE_SESSAO_EMAIL, email);
-    } catch { /* ignore */ }
-    forcarUrlLogin();
-
-    // Perfil resolvido SOMENTE com a sessão Auth ativa (RPC/SELECT sob RLS
-    // autenticado) — nunca com a chave anon e nunca com dado mockado.
-    let credOk = null;
-    try { credOk = await fetchUsuarioPorEmail(email); } catch { credOk = null; }
-
-    // Fail-closed: sem perfil, perfil inativo ou leitura autenticada que
-    // falhou → desfaz a sessão Auth recém-criada e não libera acesso.
-    if (!credOk || credOk.active === false) {
-      registrarLoginNegado({ email, motivo: credOk ? "Usuário inativo" : "Perfil não encontrado/validável" });
-      limparMarcadoresSessaoLocal();
-      try { await logoutSupabaseAuth({ todosOsAparelhos: credOk?.active === false }); } catch { /* ignore */ }
-      return notify("error", credOk
-        ? "Usuário inativo, entre em contato com o administrador do sistema."
-        : "Usuário ou senha incorretos.");
-    }
-    // Etapa de identificação por CNPJ/CPF (ver LoginEmpresaStep/LoginPage):
-    // credenciais válidas, mas de outra empresa, não entram — mesmo
-    // fail-closed do bloco acima, desfaz a sessão Auth já criada. Super
-    // admin não tem loja fixa, então fica de fora desta conferência.
-    if (!credOk.superAdmin && loginForm.empresaId && credOk.lojaId !== loginForm.empresaId) {
-      registrarLoginNegado({ email, motivo: "Credenciais de outra empresa" });
-      limparMarcadoresSessaoLocal();
-      try { await logoutSupabaseAuth(); } catch { /* ignore */ }
-      return notify("error", "Essas credenciais não pertencem à empresa informada. Confira o CNPJ/CPF ou troque a empresa.");
-    }
-    // Senha certa, mas o cargo não tem nenhuma tela liberada: não entra.
-    if (usuarioSemModuloLiberado(credOk)) {
-      registrarLoginNegado({ email, motivo: "Sem telas liberadas" });
-      limparMarcadoresSessaoLocal();
-      try { await logoutSupabaseAuth(); } catch { /* ignore */ }
-      return notify("error", MSG_SEM_MODULO_LIBERADO);
-    }
-
-    // A lista global de usuários NUNCA guarda senha (fetchUsuarioPorEmail já
-    // não a retorna).
-    setUsers((cur) => (cur.some((u) => u.id === credOk.id) ? cur : [credOk, ...cur]));
-
-    // Reload existente restaura a sessão: o bootstrap autenticado assume
-    // dbReady=true e aplicarLogin roda no restore silencioso pós-credenciais
-    // (mesmo fluxo de sempre, ver useEffect de restauração ~linha 817).
-    try { sessionStorage.setItem(CHAVE_RESTORE_ONCE, "1"); } catch { /* falha aqui não impede o restante */ }
-    forcarUrlLogin();
-    window.location.replace(`${window.location.origin}/login`);
-  }
-
-  async function logout() {
-    // Idempotência: uma segunda chamada concorrente (ex.: popstate +
-    // revogação remota quase simultâneas) não deve reexecutar o lifecycle.
-    if (logoutEmAndamentoRef.current) return;
-    // Trava o heartbeat de dispositivo ANTES de tudo — impede que ele
-    // reenvie mesa:"<atual>" concorrentemente enquanto o cleanup explícito
-    // abaixo tenta liberar a mesa (ver reportar() no efeito de heartbeat).
-    logoutEmAndamentoRef.current = true;
-    // Bloqueia a sessão do dispositivo IMEDIATAMENTE, antes de qualquer
-    // await — só volta a true depois de um novo app_sessao_iniciar
-    // bem-sucedido (onSessionStarted do useUserSessionHeartbeat, acima).
-    setSessaoDispositivoPronta(false);
-    try {
-      // Libera a mesa deste aparelho ANTES de encerrar a sessão de acesso e o
-      // JWT — app_dispositivo_registrar (migration 125) exige session_token
-      // (sessionStorage) + JWT válidos para provar ownership; depois de
-      // encerrarSessaoAcesso()/logoutSupabaseAuth() essa prova não existe mais
-      // e o cleanup falharia sempre com device_session_mismatch.
-      await liberarMesaDispositivoNoLogout({ tableNumber, lojaId: lojaAtual ?? null });
-
-      // Ao sair, libera a mesa fixa deste aparelho para que o próximo login
-      // peça a seleção da mesa novamente (e libere a mesa para outros).
-      // Encerra a sessão de acesso ANTES do signOut (precisa do JWT ainda válido).
-      try { await encerrarSessaoAcesso({ eventType: ACCESS_EVENT.LOGOUT }); } catch { /* best-effort */ }
-      try { localStorage.removeItem("pp_tablet_mesa"); } catch { /* falha aqui não impede o restante */ }
-      limparMarcadoresSessaoLocal();
-      forcarUrlLogin();
-      primeiraSyncRef.current = true; // próxima sessão recomeça normalizando a URL
-      rotaInicialRef.current = false; // permite reaplicar rota no próximo login/F5
-      // Aguarda signOut: JWT residual auto-restaurava a tela anterior no 2º login.
-      if (usandoSupabaseAuth()) {
-        try { await logoutSupabaseAuth(); } catch { /* ignore */ }
-      }
-      // Sair numa aba desloga todas as abas do sistema neste navegador.
-      sessaoEntreAbas().avisarSaida();
-      setTableNumber("");
-      setLoginForm({ usuario: "", password: "" });
-      setAdminSection("dashboard");
-      setLojaContexto(null);
-      setLojaContextoHydrated(false);
-      setOpmobileTab("central");
-      setCozinhaSetorInicial(null);
-      currentUserRef.current = null; // já vale antes do próximo render
-      setCurrentUser(null);
-      setActiveTab("tablet");
-      setMessage({ type: "", text: "" });
-    } finally {
-      // Guard de reentrância APENAS: reseta assim que esta execução termina
-      // (sucesso ou falha inesperada), para não bloquear uma chamada de
-      // logout() futura legítima. Quem continua impedindo heartbeat/
-      // revogação fora de uma execução de logout é sessaoDispositivoPronta
-      // (permanece false até o próximo app_sessao_iniciar bem-sucedido) —
-      // não este ref.
-      logoutEmAndamentoRef.current = false;
-    }
-  }
+  // Login, restauração de sessão e logout: ver lib/appLogin.js (a senha digitada
+  // só circula em memória; nada dela vai para storage nem para log).
+  // As funções de ref abaixo só rodam em logout(), nunca na renderização.
+  // eslint-disable-next-line react-hooks/refs
+  const { aplicarLogin, login, logout } = criarAcoesLogin({
+    canAccess, notify, auditar, lojas, assinaturas, planos, planoModulos, liberacoes, loginForm, tableNumber, lojaAtual,
+    setUsers, setCurrentUser, setMessage, setActiveTab, setAdminSection, setOpmobileTab, setCozinhaSetorInicial, setCozinhaBloqueadaPlano,
+    setLojaContexto, setLojaContextoHydrated, setSessaoDispositivoPronta, setTableNumber, setLoginForm,
+    logoutEmAndamento: () => logoutEmAndamentoRef.current,
+    setLogoutEmAndamento: (v) => { logoutEmAndamentoRef.current = v; },
+    prepararProximaSessao: () => { primeiraSyncRef.current = true; rotaInicialRef.current = false; },
+    zerarUsuarioAtualRef: () => { currentUserRef.current = null; },
+    precarregarCaixa: () => import("./pages/pdv/CashierPdv"),
+    servicos: {
+      usandoSupabaseAuth, loginSupabaseAuth, logoutSupabaseAuth, resolverEmailDoUsuario, validarLoginNoBanco, fetchUsuarioPorEmail,
+      registrarLoginNegado, verificarDispositivoBloqueado, obterDeviceId, liberarMesaDispositivoNoLogout, encerrarSessaoAcesso, sessaoEntreAbas,
+      ACCESS_EVENT, MSG_DISPOSITIVO_BLOQUEADO, MSG_SESSAO_ENCERRADA, mensagemErroAcesso, mensagemPorCodigoAuth,
+    },
+  });
   logoutRef.current = logout;
 
   // ── Validação contínua da licença (em TODOS os dispositivos) ──────────
@@ -1964,14 +1454,7 @@ export default function RestaurantePedidoApp() {
   // da empresa do usuário logado for suspensa (ou a empresa inativada) em
   // qualquer dispositivo, a sessão é encerrada IMEDIATAMENTE aqui.
   useEffect(() => {
-    if (!currentUser || currentUser.superAdmin) return;
-    const lojaDoUser = lojas.find((l) => Number(l.id) === Number(currentUser.lojaId));
-    if (!lojaDoUser) return;
-    const motivo = lojaDoUser.licencaBloqueada === true
-      ? "Licença suspensa, entre em contato com o administrador do sistema."
-      : lojaDoUser.active === false
-        ? "Empresa inativa, entre em contato com o administrador do sistema."
-        : "";
+    const motivo = motivoBloqueioDaEmpresa(currentUser, lojas);
     if (!motivo) return;
     (async () => {
       try { await logoutRef.current(); } catch { /* ignore */ }
@@ -3557,106 +3040,11 @@ export default function RestaurantePedidoApp() {
     notify("success", "Produto excluído.");
   }
 
-  // Usuários — edição (FASE 7.2.4): fluxo CANÔNICO e FAIL-CLOSED. Uma única
-  // operação coordena Supabase Auth (e-mail + senha) + tab_usuarios + hash e
-  // valida a credencial. Lança em falha (o modal exibe a mensagem inline).
-  async function editarUsuario(uid, dados) {
-    if (!canAccess(currentUser, "admin")) { notify("error", "Usuário sem permissão administrativa."); return false; }
-    const atual = users.find((u) => u.id === uid);
-    if (!atual) { notify("error", "Usuário não encontrado."); return false; }
-    // Senha NÃO sofre trim (§47): espaço pode fazer parte da credencial.
-    const senhaNova = dados.password != null ? String(dados.password) : "";
-    if (senhaNova && senhaNova.length < SENHA_MIN_AUTH) {
-      throw Object.assign(new Error("Senha muito curta."), { code: "INVALID_INPUT" });
-    }
-    const cargoId = dados.cargoId != null && dados.cargoId !== "" ? Number(dados.cargoId) : (atual.cargoId ?? null);
-    // E-mail é opcional (login por usuário): em branco mantém o atual (que
-    // pode ser o e-mail interno, nunca mostrado na tela).
-    const emailNovo = String(dados.email || atual.email || "").trim().toLowerCase();
-    const usuarioNovo = String(dados.usuario ?? atual.usuario ?? "").trim();
-    const nome = String(dados.name ?? atual.name ?? "").trim();
-    const role = dados.role || atual.role;
-    const cargoMudou = String(cargoId ?? "") !== String(atual.cargoId ?? "") || role !== atual.role;
-    const accessIds = cargoMudou ? acessosIniciaisDoPerfil(role) : (atual.accessIds || []);
-    const lojaId = atual.lojaId ?? lojaAtual; // gestor não move usuário de empresa
-    const ativo = typeof dados.active === "boolean" ? dados.active : (atual.active !== false);
-
-    if (!dbReady) {
-      setUsers((cur) => cur.map((u) => u.id === uid ? { ...u, name: nome, email: emailNovo, role, cargoId, active: ativo, accessIds } : u));
-      notify("success", "Usuário atualizado (modo local).");
-      return true;
-    }
-
-    // E-mail/usuário duplicado (outro usuário) — defesa; a API é a fonte da verdade.
-    if (emailNovo && users.some((u) => u.id !== uid && (u.email || "").toLowerCase() === emailNovo)) {
-      throw Object.assign(new Error("Este e-mail já está vinculado a outro usuário."), { code: "DUPLICATE" });
-    }
-    if (usuarioNovo && users.some((u) => u.id !== uid && String(u.lojaId ?? "") === String(lojaId ?? "") && String(u.usuario || "").toLowerCase() === usuarioNovo.toLowerCase())) {
-      throw Object.assign(new Error("Este usuário já existe nesta empresa."), { code: "USUARIO_EM_USO" });
-    }
-    if (nome && users.some((u) => u.id !== uid && String(u.lojaId ?? "") === String(lojaId ?? "") && String(u.name || "").trim().toLowerCase() === nome.toLowerCase())) {
-      throw Object.assign(new Error("Já existe um usuário com este nome nesta loja."), { code: "NOME_EM_USO" });
-    }
-
-    let saved;
-    if (usandoSupabaseAuth()) {
-      const res = await gerenciarUsuarioAuth({
-        acao: "atualizar",
-        email: emailNovo,
-        usuario: usuarioNovo || undefined,
-        emailAnterior: atual.email,
-        senha: senhaNova || undefined, // undefined = mantém a senha atual
-        nome,
-        lojaId,
-        perfil: role,
-        cargoId,
-        ativo,
-        idsAcesso: accessIds,
-        permissoesAcoes: atual.permissoesAcoes || {},
-        persistirPerfil: true,
-      });
-      saved = res?.usuario ? mapUsuarioDb(res.usuario) : { ...atual, name: nome, email: emailNovo, usuario: usuarioNovo || atual.usuario, role, cargoId, active: ativo, accessIds };
-    } else {
-      const senhaAdmin = await obterSenhaAdminAtual();
-      const adminCreds = currentUser?.email ? { email: currentUser.email, password: senhaAdmin } : null;
-      saved = await persistirUsuarioCampos(uid, {
-        name: nome, email: emailNovo, emailAnterior: atual.email,
-        password: senhaNova || undefined, role, cargoId, lojaId, active: ativo,
-        accessIds, permissoesAcoes: atual.permissoesAcoes || {},
-      }, adminCreds);
-    }
-
-    const savedSemSenha = { ...saved };
-    delete savedSemSenha.password;
-    setUsers((cur) => cur.map((u) => (u.id === uid || u.id === savedSemSenha.id) ? { ...u, ...savedSemSenha } : u));
-    if (currentUser?.id === (savedSemSenha.id ?? uid)) {
-      setCurrentUser((cu) => (cu ? { ...cu, ...savedSemSenha } : cu));
-    }
-    notify("success", "Usuário atualizado com sucesso.");
-    return true;
-  }
-  async function removerUsuario(uid) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
-    const alvo = users.find((u) => u.id === uid);
-    if (dbReady && usandoSupabaseAuth() && alvo?.email) {
-      try {
-        await gerenciarUsuarioAuth({
-          acao: "excluir",
-          email: alvo.email,
-          lojaId: alvo.lojaId ?? lojaAtual,
-          persistirPerfil: true,
-        });
-        setUsers((cur) => cur.filter((u) => u.id !== uid));
-        notify("success", "Usuário excluído do login e do banco.");
-        return;
-      } catch (e) {
-        return notify("error", "Não foi possível remover o usuário: " + (e.message || e));
-      }
-    }
-    if (dbReady) try { await excluirUsuario(uid); } catch (e) { notify("error", "Erro ao excluir: " + e.message); return; }
-    setUsers((cur) => cur.filter((u) => u.id !== uid));
-    notify("success", "Usuário excluído.");
-  }
+  // Usuários e acessos: ver lib/appUsuarios.js (fluxo canônico e fail-closed).
+  const { editarUsuario, removerUsuario, addUser, toggleUserAccess, definirAcessos, definirAcoesUsuario, toggleUserStatus } = criarAcoesUsuarios({
+    currentUser, canAccess, notify, auditar, dbReady, lojaAtual, isSuperAdmin, users, cargos, userForm, setUsers, setCurrentUser, setReautenticarAdmin,
+    servicos: { usandoSupabaseAuth, gerenciarUsuarioAuth, mapUsuarioDb, persistirUsuarioCampos, criarUsuarioNoBanco, excluirUsuario, acessosIniciaisDoPerfil, SENHA_MIN_AUTH },
+  });
 
   // Formas de pagamento — exclusão
   async function removerFormaPagamento(id) {
@@ -3665,79 +3053,6 @@ export default function RestaurantePedidoApp() {
     setFormasPagamento((cur) => cur.filter((f) => f.id !== id));
     if (dbReady) try { await excluirFormaPagamento(id); } catch (e) { if (excluida) setFormasPagamento((cur) => [...cur, excluida]); notify("error", "Erro ao excluir: " + e.message); return; }
     notify("success", "Forma de pagamento excluída.");
-  }
-
-  // FASE 7.2.4: recebe `dados` do modal único (fallback para userForm por compat).
-  // Fluxo CANÔNICO e FAIL-CLOSED — lança em falha (o modal mostra a mensagem).
-  async function addUser(dados = null) {
-    if (!canAccess(currentUser, "admin")) { notify("error", "Usuário sem permissão administrativa."); return false; }
-    const src = dados || {
-      name: userForm.name, email: userForm.email, password: userForm.password,
-      role: (cargos.find((c) => c.id === Number(userForm.cargoId))?.nome) || userForm.role || "Operador",
-      cargoId: userForm.cargoId || null, lojaId: userForm.lojaId || lojaAtual, active: true,
-    };
-    const emailNorm = String(src.email || "").trim().toLowerCase();
-    const usuarioNorm = String(src.usuario || "").trim();
-    const nu = {
-      name: String(src.name || "").trim(),
-      email: emailNorm,
-      usuario: usuarioNorm,
-      password: src.password, // sem trim (§47)
-      role: src.role || "Operador",
-      cargoId: src.cargoId ?? null,
-      active: src.active !== false,
-      accessIds: acessosIniciaisDoPerfil(src.role || "Operador"),
-      lojaId: src.lojaId || lojaAtual,
-    };
-    // Guardas de defesa (o modal já valida inline).
-    if (isSuperAdmin && !nu.lojaId) throw Object.assign(new Error("Selecione a empresa do usuário."), { code: "INVALID_INPUT" });
-    if (!nu.name || !nu.usuario) throw Object.assign(new Error("Informe nome e usuário."), { code: "INVALID_INPUT" });
-    if (!nu.password || String(nu.password).length < SENHA_MIN_AUTH) throw Object.assign(new Error("Senha muito curta."), { code: "INVALID_INPUT" });
-    if (!nu.cargoId) throw Object.assign(new Error("Selecione o cargo/perfil."), { code: "INVALID_INPUT" });
-    if (emailNorm && users.some((u) => (u.email || "").toLowerCase() === emailNorm)) {
-      throw Object.assign(new Error("Este e-mail já está vinculado a outro usuário."), { code: "DUPLICATE" });
-    }
-    if (users.some((u) => String(u.lojaId ?? "") === String(nu.lojaId ?? "") && String(u.usuario || "").toLowerCase() === usuarioNorm.toLowerCase())) {
-      throw Object.assign(new Error("Este usuário já existe nesta empresa."), { code: "USUARIO_EM_USO" });
-    }
-    if (users.some((u) => String(u.lojaId ?? "") === String(nu.lojaId ?? "") && String(u.name || "").trim().toLowerCase() === nu.name.toLowerCase())) {
-      throw Object.assign(new Error("Já existe um usuário com este nome nesta loja."), { code: "NOME_EM_USO" });
-    }
-
-    if (!dbReady) {
-      const nuSemSenha = { ...nu };
-      delete nuSemSenha.password;
-      const saved = { ...nuSemSenha, id: Date.now() };
-      setUsers((cur) => [saved, ...cur]);
-      notify("success", "Usuário cadastrado (modo local).");
-      return true;
-    }
-
-    let saved;
-    if (usandoSupabaseAuth()) {
-      // UMA operação server-side: Auth + tab_usuarios + senha_hash + validação
-      // (a API faz rollback compensatório e lança se algo falhar).
-      const res = await gerenciarUsuarioAuth({
-        acao: "criar",
-        email: nu.email, usuario: nu.usuario, senha: nu.password, nome: nu.name,
-        lojaId: nu.lojaId, perfil: nu.role, cargoId: nu.cargoId,
-        ativo: true, idsAcesso: nu.accessIds, persistirPerfil: true,
-      });
-      saved = res?.usuario
-        ? mapUsuarioDb(res.usuario)
-        : { id: res?.id ?? Date.now(), name: nu.name, email: nu.email, usuario: nu.usuario, role: nu.role, cargoId: nu.cargoId, active: true, accessIds: nu.accessIds, lojaId: nu.lojaId };
-    } else {
-      const senhaAdmin = await obterSenhaAdminAtual();
-      const adminCreds = currentUser?.email ? { email: currentUser.email, password: senhaAdmin } : null;
-      saved = await criarUsuarioNoBanco(nu, adminCreds);
-    }
-
-    const savedSemSenha = { ...saved };
-    delete savedSemSenha.password;
-    setUsers((cur) => [savedSemSenha, ...cur.filter((u) => u.id !== savedSemSenha.id && (u.email || "").toLowerCase() !== (savedSemSenha.email || "").toLowerCase())]);
-    auditar("criar", "usuario", savedSemSenha.id, { nome: nu.name, usuario: nu.usuario, cargo: nu.role });
-    notify("success", "Usuário cadastrado com sucesso.");
-    return true;
   }
 
   // ── Cargos / Perfis ─────────────────────────────────────────
@@ -3927,100 +3242,6 @@ export default function RestaurantePedidoApp() {
     setAccessForm({ id: "", label: "", desc: "", type: "Operacional" });
     notify("success", "Permissão de acesso cadastrada com sucesso.");
     return true;
-  }
-
-  async function toggleUserAccess(uid, aid) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
-    const user = users.find((u) => u.id === uid);
-    if (!user) return notify("error", "Usuário não encontrado.");
-    const ex = (user.accessIds || []).includes(aid);
-    const accessIds = ex ? user.accessIds.filter((id) => id !== aid) : [...(user.accessIds || []), aid];
-    const prev = user.accessIds || [];
-    setUsers((cur) => cur.map((u) => u.id === uid ? { ...u, accessIds } : u));
-    if (!dbReady) return;
-    try {
-      const senhaAdmin = await obterSenhaAdminAtual();
-      const adminCreds = currentUser?.email ? { email: currentUser.email, password: senhaAdmin } : null;
-      const saved = await persistirUsuarioCampos(uid, {
-        email: user.email,
-        accessIds,
-        lojaId: user.lojaId ?? lojaAtual,
-      }, adminCreds);
-      setUsers((cur) => cur.map((u) => u.id === uid ? { ...u, ...saved } : u));
-    } catch (e) {
-      setUsers((cur) => cur.map((u) => u.id === uid ? { ...u, accessIds: prev } : u));
-      notify("error", "Erro ao salvar acessos no banco: " + (e.message || e));
-    }
-  }
-  // Define o conjunto completo de acessos de uma vez (ações em massa: liberar/bloquear todas)
-  async function definirAcessos(uid, accessIds) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
-    const user = users.find((u) => u.id === uid);
-    if (!user) return notify("error", "Usuário não encontrado.");
-    const prev = user.accessIds || [];
-    const next = Array.isArray(accessIds) ? accessIds : [];
-    setUsers((cur) => cur.map((u) => u.id === uid ? { ...u, accessIds: next } : u));
-    if (!dbReady) return;
-    try {
-      const senhaAdmin = await obterSenhaAdminAtual();
-      const adminCreds = currentUser?.email ? { email: currentUser.email, password: senhaAdmin } : null;
-      const saved = await persistirUsuarioCampos(uid, {
-        email: user.email,
-        accessIds: next,
-        lojaId: user.lojaId ?? lojaAtual,
-      }, adminCreds);
-      setUsers((cur) => cur.map((u) => u.id === uid ? { ...u, ...saved } : u));
-      notify("success", "Acessos atualizados no banco.");
-    } catch (e) {
-      setUsers((cur) => cur.map((u) => u.id === uid ? { ...u, accessIds: prev } : u));
-      notify("error", "Erro ao salvar acessos no banco: " + (e.message || e));
-    }
-  }
-  // Salva o mapa de ações por módulo do usuário (migration 032).
-  async function definirAcoesUsuario(uid, permissoesAcoes) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
-    const user = users.find((u) => u.id === uid);
-    if (!user) return notify("error", "Usuário não encontrado.");
-    const prev = user.permissoesAcoes || {};
-    const next = permissoesAcoes || {};
-    setUsers((cur) => cur.map((u) => u.id === uid ? { ...u, permissoesAcoes: next } : u));
-    if (!dbReady) return;
-    try {
-      const senhaAdmin = await obterSenhaAdminAtual();
-      const adminCreds = currentUser?.email ? { email: currentUser.email, password: senhaAdmin } : null;
-      const saved = await persistirUsuarioCampos(uid, {
-        email: user.email,
-        permissoesAcoes: next,
-        lojaId: user.lojaId ?? lojaAtual,
-      }, adminCreds);
-      setUsers((cur) => cur.map((u) => u.id === uid ? { ...u, ...saved } : u));
-    } catch (e) {
-      setUsers((cur) => cur.map((u) => u.id === uid ? { ...u, permissoesAcoes: prev } : u));
-      notify("error", "Erro ao salvar permissões no banco: " + (e.message || e));
-    }
-  }
-
-  async function toggleUserStatus(uid) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
-    const user = users.find((u) => u.id === uid);
-    if (!user) return notify("error", "Usuário não encontrado.");
-    const active = !user.active;
-    setUsers((cur) => cur.map((u) => u.id === uid ? { ...u, active } : u));
-    if (!dbReady) return;
-    try {
-      const senhaAdmin = await obterSenhaAdminAtual();
-      const adminCreds = currentUser?.email ? { email: currentUser.email, password: senhaAdmin } : null;
-      const saved = await persistirUsuarioCampos(uid, {
-        email: user.email,
-        active,
-        lojaId: user.lojaId ?? lojaAtual,
-      }, adminCreds);
-      setUsers((cur) => cur.map((u) => u.id === uid ? { ...u, ...saved } : u));
-      notify("success", active ? "Usuário ativado no banco." : "Usuário inativado no banco.");
-    } catch (e) {
-      setUsers((cur) => cur.map((u) => u.id === uid ? { ...u, active: user.active } : u));
-      notify("error", "Erro ao atualizar status no banco: " + (e.message || e));
-    }
   }
 
   async function toggleAccessStatus(aid) {

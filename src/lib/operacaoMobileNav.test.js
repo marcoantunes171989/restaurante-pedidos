@@ -40,7 +40,8 @@ describe("regressão: item 'Operação Mobile' do menu Admin (src/App.jsx)", () 
   it("preserva a regra de NÃO restaurar rota protegida após login por credenciais", () => {
     // aplicarLogin: pós-credenciais sempre pousa na home do perfil, nunca na
     // URL anterior — não pode voltar a existir um redirect genérico aqui.
-    expect(src).toContain("Credenciais / pós-reload de login: SEMPRE home do perfil.");
+    // (a regra mora em lib/appLogin.js, extraída do App)
+    expect(readFileSync("src/lib/appLogin.js", "utf8")).toContain("Credenciais / pós-reload de login: SEMPRE home do perfil.");
   });
 
   it("mantém o guard de acesso operacional na rota /operacional (aplicarRota)", () => {
@@ -57,6 +58,6 @@ describe("regressão: item 'Operação Mobile' do menu Admin (src/App.jsx)", () 
   });
 
   it("mantém logoutSupabaseAuth como proteção contra JWT órfão sem marcador de sessão", () => {
-    expect(src).toContain("await logoutSupabaseAuth();");
+    expect(readFileSync("src/lib/appLogin.js", "utf8")).toContain("await s.logoutSupabaseAuth();");
   });
 });

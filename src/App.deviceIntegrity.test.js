@@ -69,6 +69,8 @@ vi.mock("@supabase/supabase-js", () => ({
 
 const { erroExigeNovaSelecaoMesa } = await import("./App.jsx");
 const appSource = readFileSync("src/App.jsx", "utf8");
+// logout() mora em lib/appLogin.js (o App só o recebe da fábrica criarAcoesLogin).
+const loginSource = readFileSync("src/lib/appLogin.js", "utf8");
 
 describe("erroExigeNovaSelecaoMesa — heartbeat após takeover (migration 125)", () => {
   it("exige nova seleção quando o servidor recusa por mesa já tomada por outro dispositivo", () => {
@@ -88,9 +90,9 @@ describe("erroExigeNovaSelecaoMesa — heartbeat após takeover (migration 125)"
 });
 
 describe("logout() — ordem segura e trava do heartbeat (estrutural, Gate 8.29)", () => {
-  const inicioLogout = appSource.indexOf("async function logout() {");
-  const fimLogout = appSource.indexOf("logoutRef.current = logout;");
-  const corpoLogout = appSource.slice(inicioLogout, fimLogout);
+  const inicioLogout = loginSource.indexOf("async function logout() {");
+  const fimLogout = loginSource.indexOf("return { aplicarLogin, login, loginComSupabaseAuth, logout };");
+  const corpoLogout = loginSource.slice(inicioLogout, fimLogout);
 
   it("função logout() existe e foi localizada para inspeção", () => {
     expect(inicioLogout).toBeGreaterThan(-1);
@@ -98,7 +100,7 @@ describe("logout() — ordem segura e trava do heartbeat (estrutural, Gate 8.29)
   });
 
   it("trava o heartbeat (logoutEmAndamentoRef) ANTES de liberar a mesa", () => {
-    const idxTrava = corpoLogout.indexOf("logoutEmAndamentoRef.current = true");
+    const idxTrava = corpoLogout.indexOf("ctx.setLogoutEmAndamento(true)");
     const idxLiberarMesa = corpoLogout.indexOf("liberarMesaDispositivoNoLogout(");
     expect(idxTrava).toBeGreaterThan(-1);
     expect(idxLiberarMesa).toBeGreaterThan(idxTrava);
@@ -110,21 +112,21 @@ describe("logout() — ordem segura e trava do heartbeat (estrutural, Gate 8.29)
     // logo acima menciona "encerrarSessaoAcesso()" (sem argumento) só como
     // referência textual, e apareceria antes por engano se buscado sem a chave.
     const idxEncerrarSessao = corpoLogout.indexOf("encerrarSessaoAcesso({");
-    const idxLogoutAuth = corpoLogout.indexOf("await logoutSupabaseAuth()");
+    const idxLogoutAuth = corpoLogout.indexOf("await s.logoutSupabaseAuth()");
     expect(idxLiberarMesa).toBeGreaterThan(-1);
     expect(idxEncerrarSessao).toBeGreaterThan(idxLiberarMesa);
     expect(idxLogoutAuth).toBeGreaterThan(idxLiberarMesa);
   });
 
   it("é idempotente: guard de reentrância (return antecipado) ANTES de travar o heartbeat", () => {
-    const idxGuard = corpoLogout.indexOf("if (logoutEmAndamentoRef.current) return;");
-    const idxTrava = corpoLogout.indexOf("logoutEmAndamentoRef.current = true");
+    const idxGuard = corpoLogout.indexOf("if (ctx.logoutEmAndamento()) return;");
+    const idxTrava = corpoLogout.indexOf("ctx.setLogoutEmAndamento(true)");
     expect(idxGuard).toBeGreaterThan(-1);
     expect(idxTrava).toBeGreaterThan(idxGuard);
   });
 
   it("bloqueia sessaoDispositivoPronta logo após travar o guard de reentrância, ANTES de liberar a mesa (Gate 8.36.1)", () => {
-    const idxTrava = corpoLogout.indexOf("logoutEmAndamentoRef.current = true");
+    const idxTrava = corpoLogout.indexOf("ctx.setLogoutEmAndamento(true)");
     const idxBloqueiaSessao = corpoLogout.indexOf("setSessaoDispositivoPronta(false)");
     const idxLiberarMesa = corpoLogout.indexOf("liberarMesaDispositivoNoLogout(");
     expect(idxBloqueiaSessao).toBeGreaterThan(idxTrava);
@@ -135,7 +137,7 @@ describe("logout() — ordem segura e trava do heartbeat (estrutural, Gate 8.29)
     const idxFinally = corpoLogout.lastIndexOf("} finally {");
     expect(idxFinally).toBeGreaterThan(-1);
     const trechoFinally = corpoLogout.slice(idxFinally);
-    expect(trechoFinally).toMatch(/logoutEmAndamentoRef\.current\s*=\s*false/);
+    expect(trechoFinally).toContain("ctx.setLogoutEmAndamento(false)");
     // O reset mora FORA do try (dentro do finally), então roda mesmo se
     // alguma etapa do lifecycle lançar uma falha inesperada.
     const idxTry = corpoLogout.indexOf("try {");

@@ -22,6 +22,9 @@ import {
 } from "./historicoNavegacao.js";
 
 const appSource = readFileSync("src/App.jsx", "utf8");
+// Login/logout e a trava de URL de login moram nos módulos extraídos do App.
+const loginSource = readFileSync("src/lib/appLogin.js", "utf8");
+const sessaoLoginSource = readFileSync("src/lib/appSessaoLogin.js", "utf8");
 // Efeitos de histórico (hook) e decisão de rota (appRota) foram extraídos do App.
 const hookRotas = readFileSync("src/hooks/useRotasDoApp.js", "utf8");
 const appRotaSource = readFileSync("src/lib/appRota.js", "utf8");
@@ -245,7 +248,8 @@ describe("REL-02D-AUTH-HISTORY-A — regressão do histórico (APIs de history +
 
 describe("REL-02D-AUTH-HISTORY-A — wiring estrutural do App (não é prova isolada)", () => {
   it("App importa e chama a decisão pura de histórico", () => {
-    expect(appSource).toContain('from "./lib/historicoNavegacao"');
+    expect(sessaoLoginSource).toContain('from "./historicoNavegacao"');
+    expect(sessaoLoginSource).toContain("decidirHistoricoLogout");
     expect(appSource).toContain("useRotasDoApp");
     expect(appSource).toContain("aplicarRotaDoApp");
     expect(hookRotas).toContain("decidirEscritaHistorico");
@@ -278,8 +282,8 @@ describe("REL-02D-AUTH-HISTORY-A — wiring estrutural do App (não é prova iso
   });
 
   it("logout continua substituindo a rota protegida e limpando lojaContexto", () => {
-    const inicio = appSource.indexOf("async function logout() {");
-    const corpo = appSource.slice(inicio, appSource.indexOf("logoutRef.current = logout;"));
+    const inicio = loginSource.indexOf("async function logout() {");
+    const corpo = loginSource.slice(inicio, loginSource.indexOf("return { aplicarLogin, login, loginComSupabaseAuth, logout };"));
     expect(corpo).toContain("limparMarcadoresSessaoLocal()");
     expect(corpo).toContain("forcarUrlLogin()");
     expect(corpo).toContain("setLojaContexto(null)");
@@ -609,7 +613,7 @@ describe("REL-02D-AUTH-HISTORY-C — URL, tela e sessão coerentes", () => {
 
   it("22. empresa Burger Station permanece no contrato de remount (título Cozinha)", () => {
     expect(appSource).toContain("· {lojaInfo.nome}");
-    expect(appSource).toContain("hidratarLojaContextoPersistido(credOk, lojas, { lojaPrincipalId: LOJA_PRINCIPAL_SUPER_ADMIN_ID })");
+    expect(loginSource).toContain("hidratarLojaContextoPersistido(credOk, lojas, { lojaPrincipalId: LOJA_PRINCIPAL_SUPER_ADMIN_ID })");
     expect(hookRotas).toContain("if (!currentUser || !lojaContextoHydrated || rotaInicialRef.current) return");
   });
 
