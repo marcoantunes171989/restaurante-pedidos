@@ -56,16 +56,19 @@ function financeirosDoCupom(valores, { cupom, taxaPct, formasAceitas }) {
   };
 }
 
-/** Totais da venda concluída; o desconto junta o do cupom com o manual. */
+const emNumero = (valor) => Number(valor) || 0;
+
+/** Totais impressos do comprovante; o "desconto" soma o do cupom e o manual. */
 function valoresDoComprovante(dados) {
+  const { subtotal, total, cupom } = dados;
   return {
-    subtotal: dados.subtotal || 0,
-    desconto: (Number(dados.desconto) || 0) + (Number(dados.descontoManual) || 0),
-    cupomCodigo: dados.cupom || "",
-    acrescimo: Number(dados.acrescimo) || 0,
-    taxaServico: Number(dados.taxa) || 0,
-    taxaEntrega: Number(dados.taxaEntrega) || 0,
-    total: dados.total || 0,
+    subtotal: subtotal || 0,
+    total: total || 0,
+    desconto: emNumero(dados.desconto) + emNumero(dados.descontoManual),
+    cupomCodigo: cupom || "",
+    acrescimo: emNumero(dados.acrescimo),
+    taxaServico: emNumero(dados.taxa),
+    taxaEntrega: emNumero(dados.taxaEntrega),
   };
 }
 
@@ -74,32 +77,31 @@ function valoresDoComprovante(dados) {
  * completo. Devolve o título da janela e o HTML.
  */
 export function comprovanteDaVenda({ dados, variante = "completo", lojaInfo, operador, caixaId, agora = new Date() }) {
+  const { codigo, externo } = dados;
   const itens = dados.itens || [];
   const detalhes = dados.detalhes || [];
-  const formas = detalhes.map((d) => d.forma).join(" + ");
-  const codigo = dados.codigo;
-  const numeroDoPedido = codigo?.replace(/\D/g, "").slice(-6) || String(codigo || "").slice(-6);
+  const formas = detalhes.map((detalhe) => detalhe.forma).join(" + ");
   const base = {
     lojaInfo,
+    operador,
+    itens,
     mesa: dados.mesa,
     comanda: (dados.comandas || []).join(", "),
-    pedidoNumero: numeroDoPedido,
+    pedidoNumero: codigo?.replace(/\D/g, "").slice(-6) || String(codigo || "").slice(-6),
     cliente: dados.cliente || "",
     telefone: dados.telefone || "",
     aberturaISO: dados.aberturaISO || null,
     fechamentoISO: agora.toISOString(),
-    operador,
-    itens,
     ...valoresDoComprovante(dados),
     pagamentos: dados.pagamentosCupom || detalhes,
     troco: dados.troco || 0,
     pagamentoId: codigo || "",
     caixaId: caixaId ? String(caixaId).slice(-6) : "",
     pdvId: "PDV-CAIXA",
-    atendimento: dados.externo ? "Delivery / Retirada" : "Salão",
+    atendimento: externo ? "Delivery / Retirada" : "Salão",
   };
 
-  if (dados.externo || variante === "entrega") {
+  if (externo || variante === "entrega") {
     return {
       titulo: `Retirada/Entrega · ${base.pedidoNumero}`,
       html: htmlComprovanteEntregaRetirada({
@@ -129,8 +131,12 @@ export function comprovanteDaVenda({ dados, variante = "completo", lojaInfo, ope
 export async function enviarCupom({ titulo, html, janela = null, destinos = null }) {
   const janelas = Array.isArray(janela) ? [...janela] : [janela || null];
   const portas = Array.isArray(destinos) && destinos.length ? [...destinos] : janelas.map(() => null);
-  while (portas.length < janelas.length) portas.push(null);
-  while (janelas.length < portas.length) janelas.push(null);
+  const pares = Math.max(janelas.length, portas.length);
+  // Janela e impressora andam aos pares: a lista menor é completada com vazios.
+  for (let i = 0; i < pares; i += 1) {
+    janelas[i] ??= null;
+    portas[i] ??= null;
+  }
 
   // Só espera quando há impressora no ACBr: sem isso, a janela abre ainda no clique (senão o navegador bloqueia).
   const peloAcbr = portas.some(Boolean)
@@ -138,9 +144,9 @@ export async function enviarCupom({ titulo, html, janela = null, destinos = null
     : portas.map(() => false);
 
   let imprimiu = peloAcbr.some(Boolean);
-  janelas.forEach((j, i) => {
-    if (peloAcbr[i]) fecharJanelaDeImpressao(j);
-    else if (j && escreverCupomTermico(j, titulo, html)) imprimiu = true;
+  janelas.forEach((alvo, i) => {
+    if (peloAcbr[i]) fecharJanelaDeImpressao(alvo);
+    else if (alvo && escreverCupomTermico(alvo, titulo, html)) imprimiu = true;
   });
   if (!janelas.some(Boolean) && !portas.some(Boolean) && (await abrirCupomTermico(titulo, html))) imprimiu = true;
   return imprimiu;
@@ -158,20 +164,24 @@ export function impressoesDaConta({ conta, pedidos, montarContexto, operador, en
   async function emitirComprovanteMesa() {
     if (!haProdutos("Selecione uma conta com produtos para emitir o comprovante.")) return;
     const ctx = montarContexto();
-    const ok = await (conta.externo
-      ? abrirCupomTermico(`Retirada/Entrega · #${ctx.pedidoNumero}`, htmlComprovanteEntregaRetirada({
-        ...ctx,
-        tipo: tipoDaEntrega(/entreg/i.test(conta.mesa || "")),
-        endereco: enderecoEmLinha(enderecoDoPedido),
-        codigoRastreio: ctx.comanda || ctx.pedidoNumero,
-        realizadoISO: ctx.aberturaISO,
-        formaPagamento: "Aguardando pagamento",
-        statusPagamento: "EM ABERTO",
-        total: ctx.total,
-        conferidoPor: operador,
-        volumes: volumesDe(ctx.itens),
-      }))
-      : abrirCupomTermico(`Conferência · ${ctx.mesa || ctx.comanda}`, htmlConferenciaMesa(ctx)));
+    const cupom = conta.externo
+      ? {
+        titulo: `Retirada/Entrega · #${ctx.pedidoNumero}`,
+        html: htmlComprovanteEntregaRetirada({
+          ...ctx,
+          tipo: tipoDaEntrega(/entreg/i.test(conta.mesa || "")),
+          endereco: enderecoEmLinha(enderecoDoPedido),
+          codigoRastreio: ctx.comanda || ctx.pedidoNumero,
+          realizadoISO: ctx.aberturaISO,
+          formaPagamento: "Aguardando pagamento",
+          statusPagamento: "EM ABERTO",
+          total: ctx.total,
+          conferidoPor: operador,
+          volumes: volumesDe(ctx.itens),
+        }),
+      }
+      : { titulo: `Conferência · ${ctx.mesa || ctx.comanda}`, html: htmlConferenciaMesa(ctx) };
+    const ok = await abrirCupomTermico(cupom.titulo, cupom.html);
     if (!ok) {
       notify("error", "Permita pop-ups para imprimir o comprovante na impressora de cupom.");
       return;
@@ -189,15 +199,15 @@ export function impressoesDaConta({ conta, pedidos, montarContexto, operador, en
   /** Um cupom de produção por setor da cozinha. */
   async function imprimirCuponsCozinha() {
     if (!haProdutos("Selecione uma conta com produtos para imprimir a cozinha.")) return;
-    const setores = await imprimirPedidosProducaoPorSetor(montarContexto());
-    if (!setores) {
+    const enviados = await imprimirPedidosProducaoPorSetor(montarContexto());
+    if (!enviados) {
       notify("error", "Permita pop-ups para imprimir os cupons de produção.");
       return;
     }
-    auditar("imprimir_cozinha_setores", "comanda", null, { mesa: conta.mesa, setores });
-    notify("success", setores === 1
+    auditar("imprimir_cozinha_setores", "comanda", null, { mesa: conta.mesa, setores: enviados });
+    notify("success", enviados === 1
       ? "Cupom de produção enviado à impressora."
-      : `${setores} cupons de produção enviados (um por setor).`);
+      : `${enviados} cupons de produção enviados (um por setor).`);
   }
 
   return { emitirComprovanteMesa, imprimirCuponsCozinha };

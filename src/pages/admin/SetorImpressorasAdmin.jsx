@@ -359,9 +359,8 @@ export default function SetorImpressorasAdmin({
 
   const lista = [...impressoras].sort(porOrdemENome);
   const termo = busca.trim().toLowerCase();
-  const filtrados = termo
-    ? lista.filter((i) => `${i.nome} ${i.destino} ${i.tipo} ${i.observacao || ""}`.toLowerCase().includes(termo))
-    : lista;
+  const bateComBusca = (i) => `${i.nome} ${i.destino} ${i.tipo} ${i.observacao || ""}`.toLowerCase().includes(termo);
+  const filtrados = termo ? lista.filter(bateComBusca) : lista;
   const ativas = lista.filter(estaAtiva).length;
   const comAuto = lista.filter((i) => estaAtiva(i) && i.impressaoAuto !== false).length;
 
@@ -414,12 +413,14 @@ export default function SetorImpressorasAdmin({
   }
 
   async function alternarAtivo(imp, ativo) {
+    let falhou = false;
     try {
       await api?.editar(imp.id, { ativo });
-      avisarOk(ativo ? "Impressora reativada." : "Impressora inativada.");
     } catch {
-      avisarErro("Não foi possível alterar o status.");
+      falhou = true;
     }
+    if (falhou) avisarErro("Não foi possível alterar o status.");
+    else avisarOk(ativo ? "Impressora reativada." : "Impressora inativada.");
     setConfirmar(null);
   }
 

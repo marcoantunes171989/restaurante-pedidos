@@ -1,5 +1,6 @@
 // Cancelar um item da conta: pede a confirmação e, com o PIN do supervisor já conferido, retira,
 // registra na auditoria e deixa o item riscado na tela.
+import { alterarDaConta, dadosDoAutorizador } from "./pdvPainelCaixa";
 
 /**
  * `pedir` abre a confirmação; `confirmar` roda depois do PIN. Quem tira o item de verdade é
@@ -10,18 +11,14 @@ export function exclusaoDeItem({
   setPendente, setProcessando, setItensCancelados,
 }) {
   function pedirExclusaoItem(orderId, index) {
-    if (produtosBloqueados) {
-      notify("error", "Comprovante emitido — exclusão dos itens atuais bloqueada.");
-      return;
-    }
-    const itens = orders.find((o) => o.id === orderId)?.items || [];
+    if (produtosBloqueados) return notify("error", "Comprovante emitido — exclusão dos itens atuais bloqueada.");
+    const itens = orders.find((pedido) => pedido.id === orderId)?.items || [];
     const item = itens[index];
-    if (!item) return;
-    if (itens.length <= 1) {
-      notify("error", "A conta precisa de ao menos um produto. Para desfazer a venda, use \"Cancelar conta\".");
-      return;
+    if (!item) return undefined;
+    if (itens.length < 2) {
+      return notify("error", "A conta precisa de ao menos um produto. Para desfazer a venda, use \"Cancelar conta\".");
     }
-    setPendente({ orderId, index, name: item.name, quantity: Number(item.quantity) || 1, price: Number(item.price) || 0 });
+    return setPendente({ orderId, index, name: item.name, quantity: Number(item.quantity) || 1, price: Number(item.price) || 0 });
   }
 
   async function confirmarExclusaoItem(autorizadoPor = null) {
@@ -36,11 +33,11 @@ export function exclusaoDeItem({
         quantidade: quantity,
         valor: (Number(price) || 0) * (Number(quantity) || 0),
         comandas: conta.comandas,
-        ...(autorizadoPor ? { autorizadoPor: autorizadoPor.nome, autorizadoPorId: autorizadoPor.id } : {}),
+        ...dadosDoAutorizador(autorizadoPor),
       });
       // Só o registro visual: o item já saiu da conta e não entra em total nem em nota.
       const riscado = { name, quantity, price, autorizadoPor: autorizadoPor?.nome || null, canceladoEmISO: new Date().toISOString() };
-      setItensCancelados((atual) => ({ ...atual, [conta.key]: [...(atual[conta.key] || []), riscado] }));
+      setItensCancelados(alterarDaConta(conta.key, (lista) => [...(lista || []), riscado]));
       notify("success", `${name} removido da conta.`);
       setPendente(null);
     } finally {

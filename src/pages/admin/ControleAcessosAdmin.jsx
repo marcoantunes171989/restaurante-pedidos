@@ -226,190 +226,322 @@ function Paginacao({ total, pagina, totalPaginas, onAnterior, onProxima }) {
   );
 }
 
-/**
- * Administração → Controle de Acessos
- * Fonte da verdade da loja: "Empresa em foco" (sidebar). Trocar a empresa
- * recarrega sessões/usuários/dispositivos e reinscreve o realtime da loja.
- */
-export default function ControleAcessosAdmin({
-  lojaInfo = null,
-  lojas = [],
-  isSuperAdmin = false,
-  lojaContexto = null,
-  onLojaContextoChange = null,
-}) {
-  const [aba, setAba] = useState("online");
-  const [agruparPermanencia, setAgruparPermanencia] = useState("tela");
-  const [periodo, setPeriodo] = useState("hoje");
-  const [periodoIni, setPeriodoIni] = useState("");
-  const [periodoFim, setPeriodoFim] = useState("");
-  const [busca, setBusca] = useState("");
-  const [statusFiltro, setStatusFiltro] = useState("");
-  const [deviceFiltro, setDeviceFiltro] = useState("");
-  const [pagina, setPagina] = useState(0);
-  const [pageSize, setPageSize] = useState(10);
+const METRICAS_ZERADAS = { online: 0, sessoesHoje: 0, tempoMedioSeg: 0, dispositivos: 0, acessosNegados: 0 };
+const LISTA_VAZIA = { rows: [], total: 0 };
+const UM_DIA_MS = 24 * 60 * 60 * 1000;
+const AVISO_MS = 2000;
+const ESPERA_TEMPO_REAL_MS = 450;
+// Erros que significam "falta rodar a migration": a tela diz isso em vez da mensagem crua do banco.
+const MODULO_INDISPONIVEL = /function .* does not exist|relation .* does not exist|forbidden/i;
+const TEXTO_MODULO_INDISPONIVEL = "Módulo ainda não disponível. Aplique as migrations 098–103 no Supabase.";
 
-  const [loading, setLoading] = useState(true);
-  const [erro, setErro] = useState("");
+const CLASSE_ERRO = "mt-3 rounded-xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] px-4 py-3 text-sm font-semibold text-[#012E46]";
+const CLASSE_AVISO = "mt-3 rounded-xl border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.08)] px-4 py-3 text-sm font-semibold text-[#012E46]";
+
+// Alertas do painel: as últimas 24 horas até agora.
+function janelaAlertas() {
+  return {
+    desde: new Date(Date.now() - UM_DIA_MS).toISOString(),
+    ate: new Date().toISOString(),
+  };
+}
+
+// A visão "Bloqueados" vem de outra consulta; as demais passam por `consultarVisao`.
+function consultarPrincipal(aba, f, janela) {
+  if (aba === "bloqueados") return listarDispositivosBloqueados({ lojaId: f.lojaId, somenteAtivos: true, ...janela });
+  return consultarVisao(aba, f, janela);
+}
+
+// Abre a janela de impressão com o HTML pronto; devolve false se o navegador bloqueou o pop-up.
+function abrirJanelaDeImpressao(html) {
+  const janela = window.open("", "_blank", "width=1100,height=800");
+  if (!janela) return false;
+  janela.document.write(html);
+  janela.document.close();
+  return true;
+}
+
+// Empresa mostrada no seletor: a do contexto, senão a do foco, senão "todas".
+function valorSeletorEmpresa(lojaContexto, lojaInfo) {
+  if (lojaContexto != null && lojaContexto !== "") return String(lojaContexto);
+  return lojaInfo?.id != null ? String(lojaInfo.id) : "";
+}
+
+// Nos filtros de opções, "Todos" fica guardado como "".
+const semTodos = (id) => (id === "todos" ? "" : id);
+
+// Mensagem que some sozinha depois de `ms`.
+function useAviso(ms) {
   const [aviso, setAviso] = useState("");
-  const [aoVivo, setAoVivo] = useState(false);
-  const [rows, setRows] = useState([]);
-  const [total, setTotal] = useState(0);
-  const [metricas, setMetricas] = useState({
-    online: 0, sessoesHoje: 0, tempoMedioSeg: 0, dispositivos: 0, acessosNegados: 0,
-  });
-  const [alertasRecentes, setAlertasRecentes] = useState([]);
-  const [detalhe, setDetalhe] = useState(null);
-  const [conteudoDetalhe, setConteudoDetalhe] = useState(SEM_CONTEUDO); // eventos e permanência da sessão aberta
-  const [encerrando, setEncerrando] = useState(false);
-  const [excluindo, setExcluindo] = useState(false);
-  const [bloqueando, setBloqueando] = useState(false);
-  const [pergunta, setPergunta] = useState(null); // confirmação aberta
-  const [contextoIniciadoEm, setContextoIniciadoEm] = useState(() => Date.now());
-  const reloadTimerRef = useRef(null);
-  const carregarRef = useRef(async () => {});
-  const lojaIdAnteriorRef = useRef(lojaInfo?.id ?? null);
-  const cargaRef = useRef(0);
-  const detalheRef = useRef(null);
-
-  const buscaDebounced = useValorAtrasado(busca, 350).trim();
-  const agora = useRelogio(30_000);
-
   useEffect(() => {
     if (!aviso) return undefined;
-    const t = setTimeout(() => setAviso(""), 2000);
+    const t = setTimeout(() => setAviso(""), ms);
     return () => clearTimeout(t);
-  }, [aviso]);
+  }, [aviso, ms]);
+  return [aviso, setAviso];
+}
 
-  const range = useMemo(() => rangePeriodo(periodo, periodoIni, periodoFim), [periodo, periodoIni, periodoFim]);
-  // Sempre a empresa em foco (sidebar). Sem foco = todas as empresas.
-  const lojaIdEfetiva = lojaInfo?.id != null ? Number(lojaInfo.id) : null;
-  const nomeEmpresaFoco = lojaInfo?.nome || (isSuperAdmin ? "Todas as empresas" : "Empresa");
+// Sessão aberta no painel lateral, com os eventos e a permanência dela.
+function useSessaoAberta() {
+  const [sessao, setSessao] = useState(null);
+  const [conteudo, setConteudo] = useState(SEM_CONTEUDO);
+  const ultimaAbertaRef = useRef(null);
 
-  // O que as consultas precisam saber dos filtros da tela.
-  const filtros = useMemo(() => ({
-    agrupar: agruparPermanencia,
-    busca: buscaDebounced,
-    status: statusFiltro,
-    aparelho: deviceFiltro,
-    lojaId: lojaIdEfetiva,
-    desde: range.desde,
-    ate: range.ate,
-  }), [agruparPermanencia, buscaDebounced, statusFiltro, deviceFiltro, lojaIdEfetiva, range.desde, range.ate]);
-
-  const limparDetalhe = useCallback(() => {
-    setDetalhe(null);
-    setConteudoDetalhe(SEM_CONTEUDO);
+  const fechar = useCallback(() => {
+    setSessao(null);
+    setConteudo(SEM_CONTEUDO);
   }, []);
 
-  // Troca de empresa em foco: limpa detalhe/página e força reload visível.
+  const abrir = useCallback(async (nova) => {
+    ultimaAbertaRef.current = nova.id;
+    setSessao(nova);
+    // Se a pessoa já abriu outra sessão enquanto isto carregava, a resposta velha é descartada.
+    const continuaAberta = () => ultimaAbertaRef.current === nova.id;
+    try {
+      const [{ rows: eventos }, pageStays] = await Promise.all([
+        listarEventosAcesso({ sessionId: nova.id, limit: 30 }),
+        listarPageStaysSessao(nova.id, 40).catch(() => []),
+      ]);
+      if (continuaAberta()) setConteudo({ eventos, pageStays });
+    } catch {
+      if (continuaAberta()) setConteudo(SEM_CONTEUDO);
+    }
+  }, []);
+
+  return { sessao, conteudo, abrir, fechar };
+}
+
+// Volta para a primeira página sempre que a `chave` (filtros, visão, empresa) muda.
+function usePrimeiraPaginaAoMudar(chave, irParaPrimeira) {
   useEffect(() => {
-    const atual = lojaInfo?.id ?? null;
-    if (lojaIdAnteriorRef.current === atual) return;
-    lojaIdAnteriorRef.current = atual;
-    setContextoIniciadoEm(Date.now());
-    setPagina(0);
-    limparDetalhe();
-    setAoVivo(false);
-    setRows([]);
-    setTotal(0);
-    setAlertasRecentes([]);
-  }, [lojaInfo?.id, limparDetalhe]);
+    const t = window.setTimeout(irParaPrimeira, 0);
+    return () => clearTimeout(t);
+  }, [chave, irParaPrimeira]);
+}
+
+// Tempo real da empresa em foco (login, logout, batimento, bloqueio): agrupa os avisos
+// e recarrega pela versão mais nova de `recarregar`, sem reinscrever a escuta.
+function useTempoReal(lojaId, recarregar, aoReceber) {
+  const recarregarRef = useRef(recarregar);
+  const timerRef = useRef(null);
+
+  useEffect(() => { recarregarRef.current = recarregar; }, [recarregar]);
+
+  useEffect(() => {
+    const parar = escutarControleAcessos(() => {
+      aoReceber();
+      clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => recarregarRef.current({ silencioso: true }), ESPERA_TEMPO_REAL_MS);
+    }, { lojaId });
+    return () => {
+      parar();
+      clearTimeout(timerRef.current);
+    };
+  }, [lojaId, aoReceber]);
+}
+
+// Textos das janelas de confirmação de cada ação.
+const pergunta = {
+  encerrar: (sessao, onConfirmar) => ({
+    titulo: "Encerrar sessão?", confirmar: "Encerrar sessão",
+    mensagem: `Encerrar remotamente a sessão de ${sessao.usuarioNome || "este usuário"}? O acesso é derrubado na hora.`,
+    onConfirmar,
+  }),
+  bloquear: (sessao, onConfirmar) => ({
+    titulo: "Bloquear aparelho?", confirmar: "Bloquear",
+    mensagem: `${sessao.usuarioNome || "O usuário"} não conseguirá entrar neste aparelho até ser desbloqueado.`,
+    campo: { rotulo: "Motivo (opcional)", inicial: MOTIVO_PADRAO },
+    onConfirmar,
+  }),
+  desbloquear: (onConfirmar) => ({
+    titulo: "Desbloquear aparelho?", confirmar: "Desbloquear", perigo: false,
+    mensagem: "O login volta a ser permitido neste aparelho.",
+    onConfirmar,
+  }),
+  excluirSessao: (sessao, onConfirmar) => ({
+    titulo: "Excluir registro?", confirmar: "Excluir",
+    mensagem: `Excluir permanentemente o registro de acesso de ${sessao.usuarioNome || "este usuário"}? Essa ação não pode ser desfeita.`,
+    onConfirmar,
+  }),
+  excluirEvento: (onConfirmar) => ({
+    titulo: "Excluir evento?", confirmar: "Excluir",
+    mensagem: "Excluir este evento de segurança? Essa ação não pode ser desfeita.",
+    onConfirmar,
+  }),
+};
+
+function BotoesExportar({ onExcel, onPdf }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <button type="button" className={BTN_SECUNDARIO} onClick={onExcel}><FileSpreadsheet size={15} aria-hidden="true" />Exportar Excel</button>
+      <button type="button" className={BTN_SECUNDARIO} onClick={onPdf}><FileText size={15} aria-hidden="true" />Exportar PDF</button>
+    </div>
+  );
+}
+
+// Período e filtros da visão; Bloqueados não tem nenhum.
+function PainelFiltros({ aba, periodo, agruparPermanencia, statusFiltro, deviceFiltro, onStatus, onAparelho, onAgrupar }) {
+  const comSessoes = aba === "online" || aba === "historico";
+  const comPeriodo = aba !== "bloqueados";
+  const permanencia = aba === "permanencia";
+  if (!comPeriodo && !comSessoes && !permanencia) return null;
+
+  return (
+    <FiltersPanel className={`mt-3 ${comSessoes ? "lg:grid-cols-3" : "sm:grid-cols-1 lg:grid-cols-2"}`}>
+      {comPeriodo && (
+        <div className="min-w-0">
+          <p className={`mb-1.5 ${ROTULO}`}>Período</p>
+          <FiltroPeriodo {...periodo} />
+        </div>
+      )}
+      {comSessoes && <FilterGroup titulo="Status" valor={statusFiltro || "todos"} onChange={onStatus} opcoes={OPCOES_STATUS} />}
+      {comSessoes && <FilterGroup titulo="Aparelho" valor={deviceFiltro || "todos"} onChange={onAparelho} opcoes={OPCOES_APARELHO} />}
+      {permanencia && <FilterGroup titulo="Agrupar permanência" valor={agruparPermanencia} onChange={onAgrupar} opcoes={OPCOES_AGRUPAMENTO} />}
+    </FiltersPanel>
+  );
+}
+
+function ControlesDaLista({ comBusca, busca, onBusca, isSuperAdmin, empresa, lojas, onEmpresa, pageSize, onPageSize, onLimpar }) {
+  return (
+    <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+      {comBusca && (
+        <label className="block flex-1 text-xs font-semibold text-[var(--pp-text-muted)] sm:min-w-[14rem]">
+          Buscar usuário
+          <input value={busca} onChange={(e) => onBusca(e.target.value)} placeholder="Nome ou e-mail" className={CAMPO} />
+        </label>
+      )}
+      {isSuperAdmin && (
+        <label className="block text-xs font-semibold text-[var(--pp-text-muted)]">
+          Empresa em foco
+          <select name="empresa" value={empresa} className={CAMPO} onChange={(e) => onEmpresa(e.target.value)}>
+            <option value="">Todas as empresas</option>
+            {lojas.map((l) => <option key={l.id} value={l.id}>{l.nome}</option>)}
+          </select>
+        </label>
+      )}
+      <label className="block text-xs font-semibold text-[var(--pp-text-muted)]">
+        Por página
+        <select name="por-pagina" value={pageSize} onChange={(e) => onPageSize(Number(e.target.value))} className={CAMPO}>
+          {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
+        </select>
+      </label>
+      <button type="button" className={BTN_SECUNDARIO} onClick={onLimpar}>Limpar filtros</button>
+    </div>
+  );
+}
+
+// Carregando, vazio ou a lista da visão.
+function CorpoDaLista({ carregando, vazio, nomeEmpresa, aba, ...lista }) {
+  if (carregando) return <p className="py-10 text-center text-sm text-[var(--pp-text-muted)]">Carregando…</p>;
+  if (vazio) {
+    return (
+      <EmptyState
+        titulo={`Nenhum acesso encontrado para ${nomeEmpresa}.`}
+        dica={aba === "online" ? "Ninguém online agora. Veja o Histórico ou aguarde: a lista atualiza sozinha." : "Ajuste o período ou a busca."}
+      />
+    );
+  }
+  return <ListaDaVisao aba={aba} {...lista} />;
+}
+
+const SELECAO_INICIAL = {
+  aba: "online",
+  agrupar: "tela",
+  periodo: "hoje",
+  ini: "",
+  fim: "",
+  busca: "",
+  status: "",
+  aparelho: "",
+  pageSize: 10,
+};
+
+// Visão e filtros escolhidos na tela. `mudar` aceita só os campos que mudaram.
+function useSelecaoAcessos() {
+  const [selecao, setSelecao] = useState(SELECAO_INICIAL);
+  const mudar = useCallback((parte) => setSelecao((atual) => ({ ...atual, ...parte })), []);
+  const limpar = useCallback(
+    () => mudar({ busca: "", status: "", aparelho: "", periodo: "hoje", pageSize: SELECAO_INICIAL.pageSize }),
+    [mudar],
+  );
+  return [selecao, mudar, limpar];
+}
+
+// Carrega a lista da visão, os indicadores e os alertas. Só a carga mais recente grava na tela;
+// `silencioso` (tempo real, depois de ações) não mostra "Carregando…" nem apaga a lista em falha.
+// Ao trocar a empresa em foco, descarta os dados da anterior e avisa `aoTrocarEmpresa`.
+function useCargaAcessos({ aba, filtros, pagina, pageSize, lojaInfoId, aoTrocarEmpresa }) {
+  const [loading, setLoading] = useState(true);
+  const [erro, setErro] = useState("");
+  const [lista, setLista] = useState(LISTA_VAZIA);
+  const [metricas, setMetricas] = useState(METRICAS_ZERADAS);
+  const [alertas, setAlertas] = useState([]);
+  const cargaRef = useRef(0);
+  const lojaAnteriorRef = useRef(lojaInfoId ?? null);
+
+  useEffect(() => {
+    const atual = lojaInfoId ?? null;
+    if (lojaAnteriorRef.current === atual) return;
+    lojaAnteriorRef.current = atual;
+    setLista(LISTA_VAZIA);
+    setAlertas([]);
+    aoTrocarEmpresa();
+  }, [lojaInfoId, aoTrocarEmpresa]);
 
   const carregar = useCallback(async ({ silencioso = false } = {}) => {
     const carga = ++cargaRef.current;
-    const vigente = () => carga === cargaRef.current; // uma consulta mais nova já tomou o lugar desta?
+    const vigente = () => carga === cargaRef.current;
     if (!silencioso) {
       setLoading(true);
       setErro("");
     }
     try {
-      const janela = { limit: pageSize, offset: pagina * pageSize };
-      const principal = aba === "bloqueados"
-        ? await listarDispositivosBloqueados({ lojaId: filtros.lojaId, somenteAtivos: true, ...janela })
-        : await consultarVisao(aba, filtros, janela);
+      const principal = await consultarPrincipal(aba, filtros, { limit: pageSize, offset: pagina * pageSize });
       if (!vigente()) return;
-      setRows(principal.rows);
-      setTotal(principal.total);
+      setLista({ rows: principal.rows, total: principal.total });
 
       const indicadores = await metricasSessoesAcesso({ desde: filtros.desde, ate: filtros.ate, lojaId: filtros.lojaId });
       if (!vigente()) return;
       setMetricas(indicadores);
 
-      const { rows: alertas } = await listarEventosAcesso({
+      const { rows: recentes } = await listarEventosAcesso({
         tipos: ACCESS_ALERT_TYPES,
-        desde: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-        ate: new Date().toISOString(),
+        ...janelaAlertas(),
         lojaId: filtros.lojaId,
         limit: 8,
         offset: 0,
       });
       if (!vigente()) return;
-      setAlertasRecentes(alertas);
+      setAlertas(recentes);
     } catch (e) {
       if (!vigente()) return;
       const msg = e?.message || String(e);
-      if (/function .* does not exist|relation .* does not exist|forbidden/i.test(msg)) {
-        setErro("Módulo ainda não disponível. Aplique as migrations 098–103 no Supabase.");
-      } else if (!silencioso) {
-        setErro(msg || "Falha ao carregar sessões.");
-      }
+      if (MODULO_INDISPONIVEL.test(msg)) setErro(TEXTO_MODULO_INDISPONIVEL);
+      else if (!silencioso) setErro(msg || "Falha ao carregar sessões.");
       if (!silencioso) {
-        setRows([]);
-        setTotal(0);
-        setAlertasRecentes([]);
+        setLista(LISTA_VAZIA);
+        setAlertas([]);
       }
     } finally {
       if (vigente()) setLoading(false);
     }
   }, [aba, filtros, pagina, pageSize]);
 
-  // O tempo real recarrega pela versão mais nova de carregar, sem reinscrever a escuta.
-  useEffect(() => { carregarRef.current = carregar; }, [carregar]);
-
   // Carregar é buscar dados fora do React: mudou o filtro, a visão ou a página, busca de novo.
   // eslint-disable-next-line react-hooks/set-state-in-effect -- carregar liga e desliga o "Carregando…" desta busca
   useEffect(() => { carregar(); }, [carregar]);
-  // Mudou o filtro, a visão ou a empresa: volta para a primeira página.
-  useEffect(() => {
-    const t = window.setTimeout(() => setPagina(0), 0);
-    return () => clearTimeout(t);
-  }, [
-    aba, agruparPermanencia, buscaDebounced, statusFiltro, deviceFiltro, periodo, lojaIdEfetiva, pageSize,
-  ]);
 
-  // Tempo real por empresa: login/logout/heartbeat/bloqueio da loja em foco
-  useEffect(() => {
-    const parar = escutarControleAcessos(() => {
-      setAoVivo(true);
-      if (reloadTimerRef.current) clearTimeout(reloadTimerRef.current);
-      reloadTimerRef.current = setTimeout(() => {
-        carregarRef.current({ silencioso: true });
-      }, 450);
-    }, { lojaId: lojaIdEfetiva });
-    return () => {
-      parar();
-      if (reloadTimerRef.current) clearTimeout(reloadTimerRef.current);
-    };
-  }, [lojaIdEfetiva]);
+  return { loading, erro, setErro, lista, metricas, alertas, carregar };
+}
 
-  async function abrirDetalhe(sessao) {
-    detalheRef.current = sessao.id;
-    setDetalhe(sessao);
-    // Se a pessoa já abriu outra sessão enquanto isto carregava, a resposta velha é descartada.
-    const aindaAberta = () => detalheRef.current === sessao.id;
-    try {
-      const [{ rows: eventos }, pageStays] = await Promise.all([
-        listarEventosAcesso({ sessionId: sessao.id, limit: 30 }),
-        listarPageStaysSessao(sessao.id, 40).catch(() => []),
-      ]);
-      if (aindaAberta()) setConteudoDetalhe({ eventos, pageStays });
-    } catch {
-      if (aindaAberta()) setConteudoDetalhe(SEM_CONTEUDO);
-    }
-  }
+// Ações que mexem no banco (encerrar, bloquear, excluir). Cada uma recarrega a tela em silêncio
+// no fim e mostra no `erro` o que deu errado, dizendo qual migration falta quando for o caso.
+function useAcoesAcesso({ detalhe, limparDetalhe, recarregar, setErro, setAviso, irParaBloqueados }) {
+  const [encerrando, setEncerrando] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
+  const [bloqueando, setBloqueando] = useState(false);
 
-  // Roda uma ação que mexe no banco: marca `ocupar` enquanto dura e mostra o erro, se houver.
+  // Marca `ocupar` enquanto a ação dura e mostra o erro, se houver.
   async function executar(ocupar, acao, erros) {
     ocupar(true);
     try {
@@ -421,17 +553,17 @@ export default function ControleAcessosAdmin({
     }
   }
 
-  async function handleEncerrarRemoto() {
+  async function encerrar() {
     if (!detalhe?.id) return;
     await executar(setEncerrando, async () => {
       await encerrarSessaoRemota(detalhe.id);
       setAviso("Sessão encerrada. O dispositivo foi desconectado imediatamente.");
       limparDetalhe();
-      await carregar({ silencioso: true });
+      await recarregar();
     }, { semFuncao: "Para encerrar remotamente, aplique a migration 099 no Supabase.", padrao: "Não foi possível encerrar a sessão." });
   }
 
-  async function handleBloquearDispositivo(motivo) {
+  async function bloquear(motivo) {
     if (!detalhe?.deviceId) {
       setErro("Esta sessão ainda não tem ID de aparelho. Peça um novo login após aplicar a migration 101.");
       return;
@@ -450,52 +582,56 @@ export default function ControleAcessosAdmin({
       });
       setAviso("Dispositivo bloqueado. Sessões ativas foram encerradas imediatamente.");
       limparDetalhe();
-      setAba("bloqueados");
-      await carregar({ silencioso: true });
+      irParaBloqueados();
+      await recarregar();
     }, { semFuncao: "Para bloquear dispositivos, aplique a migration 101 no Supabase.", padrao: "Não foi possível bloquear o dispositivo." });
   }
 
-  async function handleDesbloquear(dispositivo) {
+  async function desbloquear(dispositivo) {
     if (!dispositivo?.id) return;
     await executar(setBloqueando, async () => {
       await desbloquearDispositivoAcesso(dispositivo.id);
       setAviso("Dispositivo desbloqueado.");
-      await carregar({ silencioso: true });
+      await recarregar();
     }, { padrao: "Falha ao desbloquear." });
   }
 
-  async function handleExcluirSessao(sessao, { fecharDrawer = false } = {}) {
+  async function excluirSessao(sessao, { fecharDrawer = false } = {}) {
     if (!sessao?.id) return;
     await executar(setExcluindo, async () => {
       await excluirSessaoAcesso(sessao.id);
       setAviso("Registro de sessão excluído.");
       if (fecharDrawer || detalhe?.id === sessao.id) limparDetalhe();
-      await carregar({ silencioso: true });
+      await recarregar();
     }, { semFuncao: "Para excluir, aplique a migration 100 no Supabase.", padrao: "Não foi possível excluir." });
   }
 
-  async function handleExcluirEvento(evento) {
+  async function excluirEvento(evento) {
     if (!evento?.id) return;
     await executar(setExcluindo, async () => {
       await excluirEventoAcesso(evento.id);
       setAviso("Evento excluído.");
-      await carregar({ silencioso: true });
+      await recarregar();
     }, { semFuncao: "Para excluir eventos, aplique a migration 100 no Supabase.", padrao: "Não foi possível excluir o evento." });
   }
 
-  // Mesma consulta da visão atual, sem paginar (até o limite da exportação).
-  async function buscarParaExport() {
-    const { rows: dados } = await consultarVisao(aba, filtros, { limit: LIMITE_EXPORTACAO, offset: 0 });
-    return dados;
+  return { encerrando, excluindo, bloqueando, encerrar, bloquear, desbloquear, excluirSessao, excluirEvento };
+}
+
+// Exportação da visão atual (Excel/CSV e PDF/impressão), com a mesma consulta da lista, sem paginar.
+function useExportacao({ aba, filtros, nomeEmpresa, agrupar, setAviso, setErro }) {
+  async function buscarDados() {
+    const { rows } = await consultarVisao(aba, filtros, { limit: LIMITE_EXPORTACAO, offset: 0 });
+    return rows;
   }
 
-  async function handleExportExcel() {
+  async function exportarExcel() {
     try {
       if (aba === "permanencia") {
         setAviso("Exportação de permanência: use PDF nesta aba por enquanto.");
         return;
       }
-      const dados = await buscarParaExport();
+      const dados = await buscarDados();
       if (aba === "seguranca") exportarEventosExcel(dados);
       else exportarSessoesExcel(dados, { aba });
       setAviso("Exportação Excel (CSV) gerada.");
@@ -504,17 +640,14 @@ export default function ControleAcessosAdmin({
     }
   }
 
-  async function handleExportPdf() {
+  async function exportarPdf() {
     try {
-      const dados = await buscarParaExport();
-      const empresa = lojaInfo?.nome || "Pedido Prime";
+      const dados = await buscarDados();
+      const empresa = nomeEmpresa || "Pedido Prime";
       let abriu;
       if (aba === "permanencia") {
-        const html = htmlPermanencia(dados, { empresa, agrupar: agruparPermanencia });
-        const janela = window.open("", "_blank", "width=1100,height=800");
-        abriu = Boolean(janela);
-        if (janela) { janela.document.write(html); janela.document.close(); }
-        else setErro("Permita pop-ups para gerar o PDF.");
+        abriu = abrirJanelaDeImpressao(htmlPermanencia(dados, { empresa, agrupar }));
+        if (!abriu) setErro("Permita pop-ups para gerar o PDF.");
       } else {
         abriu = aba === "seguranca"
           ? exportarEventosPdf(dados, { empresa })
@@ -527,49 +660,87 @@ export default function ControleAcessosAdmin({
     }
   }
 
-  const perguntarEncerrar = () => setPergunta({
-    titulo: "Encerrar sessão?", confirmar: "Encerrar sessão",
-    mensagem: `Encerrar remotamente a sessão de ${detalhe.usuarioNome || "este usuário"}? O acesso é derrubado na hora.`,
-    onConfirmar: handleEncerrarRemoto,
-  });
-  const perguntarBloquear = () => setPergunta({
-    titulo: "Bloquear aparelho?", confirmar: "Bloquear",
-    mensagem: `${detalhe.usuarioNome || "O usuário"} não conseguirá entrar neste aparelho até ser desbloqueado.`,
-    campo: { rotulo: "Motivo (opcional)", inicial: MOTIVO_PADRAO },
-    onConfirmar: handleBloquearDispositivo,
-  });
-  const perguntarDesbloquear = (dispositivo) => setPergunta({
-    titulo: "Desbloquear aparelho?", confirmar: "Desbloquear", perigo: false,
-    mensagem: "O login volta a ser permitido neste aparelho.",
-    onConfirmar: () => handleDesbloquear(dispositivo),
-  });
-  const perguntarExcluirSessao = (sessao, opcoes) => setPergunta({
-    titulo: "Excluir registro?", confirmar: "Excluir",
-    mensagem: `Excluir permanentemente o registro de acesso de ${sessao.usuarioNome || "este usuário"}? Essa ação não pode ser desfeita.`,
-    onConfirmar: () => handleExcluirSessao(sessao, opcoes),
-  });
-  const perguntarExcluirEvento = (evento) => setPergunta({
-    titulo: "Excluir evento?", confirmar: "Excluir", mensagem: "Excluir este evento de segurança? Essa ação não pode ser desfeita.",
-    onConfirmar: () => handleExcluirEvento(evento),
+  return { exportarExcel, exportarPdf };
+}
+
+/**
+ * Administração → Controle de Acessos
+ * Fonte da verdade da loja: "Empresa em foco" (sidebar). Trocar a empresa
+ * recarrega sessões/usuários/dispositivos e reinscreve o realtime da loja.
+ */
+export default function ControleAcessosAdmin({
+  lojaInfo = null,
+  lojas = [],
+  isSuperAdmin = false,
+  lojaContexto = null,
+  onLojaContextoChange = null,
+}) {
+  const [selecao, mudar, limparFiltros] = useSelecaoAcessos();
+  const { aba, agrupar, periodo, ini, fim, busca, status, aparelho, pageSize } = selecao;
+  const [pagina, setPagina] = useState(0);
+  const [aoVivo, setAoVivo] = useState(false);
+  const [perguntaAberta, setPerguntaAberta] = useState(null); // confirmação aberta
+  const [contextoIniciadoEm, setContextoIniciadoEm] = useState(() => Date.now());
+
+  const buscaDebounced = useValorAtrasado(busca, 350).trim();
+  const agora = useRelogio(30_000);
+  const [aviso, setAviso] = useAviso(AVISO_MS);
+  const { sessao: detalhe, conteudo: conteudoDetalhe, abrir: abrirDetalhe, fechar: limparDetalhe } = useSessaoAberta();
+
+  const range = useMemo(() => rangePeriodo(periodo, ini, fim), [periodo, ini, fim]);
+  // Sempre a empresa em foco (sidebar). Sem foco = todas as empresas.
+  const lojaIdEfetiva = lojaInfo?.id != null ? Number(lojaInfo.id) : null;
+  const nomeEmpresaFoco = lojaInfo?.nome || (isSuperAdmin ? "Todas as empresas" : "Empresa");
+
+  // O que as consultas precisam saber dos filtros da tela.
+  const filtros = useMemo(() => ({
+    agrupar,
+    busca: buscaDebounced,
+    status,
+    aparelho,
+    lojaId: lojaIdEfetiva,
+    desde: range.desde,
+    ate: range.ate,
+  }), [agrupar, buscaDebounced, status, aparelho, lojaIdEfetiva, range.desde, range.ate]);
+
+  // Contexto novo ao trocar a empresa: página, detalhe e "ao vivo" voltam ao começo.
+  const aoTrocarEmpresa = useCallback(() => {
+    setContextoIniciadoEm(Date.now());
+    setPagina(0);
+    limparDetalhe();
+    setAoVivo(false);
+  }, [limparDetalhe]);
+
+  const { loading, erro, setErro, lista, metricas, alertas, carregar } = useCargaAcessos({
+    aba, filtros, pagina, pageSize, lojaInfoId: lojaInfo?.id, aoTrocarEmpresa,
   });
 
-  const totalPaginas = Math.max(1, Math.ceil(total / pageSize));
+  const irParaPrimeiraPagina = useCallback(() => setPagina(0), []);
+  usePrimeiraPaginaAoMudar(
+    JSON.stringify([aba, agrupar, buscaDebounced, status, aparelho, periodo, lojaIdEfetiva, pageSize]),
+    irParaPrimeiraPagina,
+  );
 
-  const mostraFiltrosSessao = aba === "online" || aba === "historico";
-  const mostraPeriodo = aba !== "bloqueados";
-  const mostraBusca = mostraFiltrosSessao;
+  const marcarAoVivo = useCallback(() => setAoVivo(true), []);
+  useTempoReal(lojaIdEfetiva, carregar, marcarAoVivo);
 
-  const limparFiltros = () => {
-    setBusca("");
-    setStatusFiltro("");
-    setDeviceFiltro("");
-    setPeriodo("hoje");
-    setPageSize(10);
+  const acoes = useAcoesAcesso({
+    detalhe,
+    limparDetalhe,
+    recarregar: () => carregar({ silencioso: true }),
+    setErro,
+    setAviso,
+    irParaBloqueados: () => mudar({ aba: "bloqueados" }),
+  });
+  const { exportarExcel, exportarPdf } = useExportacao({
+    aba, filtros, nomeEmpresa: lojaInfo?.nome, agrupar, setAviso, setErro,
+  });
+
+  const perguntar = setPerguntaAberta;
+  const trocarEmpresa = (valor) => {
+    if (typeof onLojaContextoChange === "function") onLojaContextoChange(valor ? Number(valor) : null);
   };
-
-  const valorEstabelecimento = lojaContexto != null && lojaContexto !== ""
-    ? String(lojaContexto)
-    : (lojaInfo?.id != null ? String(lojaInfo.id) : "");
+  const totalPaginas = Math.max(1, Math.ceil(lista.total / pageSize));
 
   return (
     <div className="mx-auto max-w-7xl space-y-3 px-1 pb-8">
@@ -577,98 +748,65 @@ export default function ControleAcessosAdmin({
         icone={<ShieldCheck />}
         titulo="Controle de Acessos"
         descricao={`Sessões e aparelhos de ${nomeEmpresaFoco}, atualizados em tempo real.`}
-        acao={(
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={BTN_SECUNDARIO} onClick={handleExportExcel}><FileSpreadsheet size={15} aria-hidden="true" />Exportar Excel</button>
-            <button type="button" className={BTN_SECUNDARIO} onClick={handleExportPdf}><FileText size={15} aria-hidden="true" />Exportar PDF</button>
-          </div>
-        )}
+        acao={<BotoesExportar onExcel={exportarExcel} onPdf={exportarPdf} />}
       />
 
       <Indicadores metricas={metricas} aoVivo={aoVivo} isSuperAdmin={isSuperAdmin} lojaInfo={lojaInfo} contextoIniciadoEm={contextoIniciadoEm} />
 
-      <AlertasRecentes alertas={alertasRecentes} onVerSeguranca={() => setAba("seguranca")} />
+      <AlertasRecentes alertas={alertas} onVerSeguranca={() => mudar({ aba: "seguranca" })} />
 
       <section className={CARTAO} aria-label="Acessos">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Visão">
-          {ABAS.map((t) => <FilterChip key={t.id} size="sm" selected={aba === t.id} label={t.label} onClick={() => setAba(t.id)} />)}
+          {ABAS.map((t) => <FilterChip key={t.id} size="sm" selected={aba === t.id} label={t.label} onClick={() => mudar({ aba: t.id })} />)}
         </div>
 
-        {(mostraPeriodo || mostraFiltrosSessao || aba === "permanencia") && (
-          <FiltersPanel className={`mt-3 ${mostraFiltrosSessao ? "lg:grid-cols-3" : "sm:grid-cols-1 lg:grid-cols-2"}`}>
-            {mostraPeriodo && (
-              <div className="min-w-0">
-                <p className={`mb-1.5 ${ROTULO}`}>Período</p>
-                <FiltroPeriodo valor={periodo} onMudar={setPeriodo} ini={periodoIni} fim={periodoFim} onIni={setPeriodoIni} onFim={setPeriodoFim} />
-              </div>
-            )}
-            {mostraFiltrosSessao && (
-              <FilterGroup titulo="Status" valor={statusFiltro || "todos"} onChange={(id) => setStatusFiltro(id === "todos" ? "" : id)} opcoes={OPCOES_STATUS} />
-            )}
-            {mostraFiltrosSessao && (
-              <FilterGroup titulo="Aparelho" valor={deviceFiltro || "todos"} onChange={(id) => setDeviceFiltro(id === "todos" ? "" : id)} opcoes={OPCOES_APARELHO} />
-            )}
-            {aba === "permanencia" && (
-              <FilterGroup titulo="Agrupar permanência" valor={agruparPermanencia} onChange={setAgruparPermanencia} opcoes={OPCOES_AGRUPAMENTO} />
-            )}
-          </FiltersPanel>
-        )}
+        <PainelFiltros
+          aba={aba}
+          periodo={{ valor: periodo, onMudar: (valor) => mudar({ periodo: valor }), ini, fim, onIni: (valor) => mudar({ ini: valor }), onFim: (valor) => mudar({ fim: valor }) }}
+          agruparPermanencia={agrupar}
+          statusFiltro={status}
+          deviceFiltro={aparelho}
+          onStatus={(id) => mudar({ status: semTodos(id) })}
+          onAparelho={(id) => mudar({ aparelho: semTodos(id) })}
+          onAgrupar={(valor) => mudar({ agrupar: valor })}
+        />
 
-        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-          {mostraBusca && (
-            <label className="block flex-1 text-xs font-semibold text-[var(--pp-text-muted)] sm:min-w-[14rem]">
-              Buscar usuário
-              <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome ou e-mail" className={CAMPO} />
-            </label>
-          )}
-          {isSuperAdmin && (
-            <label className="block text-xs font-semibold text-[var(--pp-text-muted)]">
-              Empresa em foco
-              <select name="empresa" value={valorEstabelecimento} className={CAMPO}
-                onChange={(e) => { if (typeof onLojaContextoChange === "function") onLojaContextoChange(e.target.value ? Number(e.target.value) : null); }}>
-                <option value="">Todas as empresas</option>
-                {lojas.map((l) => <option key={l.id} value={l.id}>{l.nome}</option>)}
-              </select>
-            </label>
-          )}
-          <label className="block text-xs font-semibold text-[var(--pp-text-muted)]">
-            Por página
-            <select name="por-pagina" value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))} className={CAMPO}>
-              {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
-          </label>
-          <button type="button" className={BTN_SECUNDARIO} onClick={limparFiltros}>Limpar filtros</button>
-        </div>
+        <ControlesDaLista
+          comBusca={aba === "online" || aba === "historico"}
+          busca={busca}
+          onBusca={(valor) => mudar({ busca: valor })}
+          isSuperAdmin={isSuperAdmin}
+          empresa={valorSeletorEmpresa(lojaContexto, lojaInfo)}
+          lojas={lojas}
+          onEmpresa={trocarEmpresa}
+          pageSize={pageSize}
+          onPageSize={(n) => mudar({ pageSize: n })}
+          onLimpar={limparFiltros}
+        />
 
-        {erro && <p role="alert" className="mt-3 rounded-xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] px-4 py-3 text-sm font-semibold text-[#012E46]">{erro}</p>}
-        {aviso && <p role="status" className="mt-3 rounded-xl border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.08)] px-4 py-3 text-sm font-semibold text-[#012E46]">{aviso}</p>}
+        {erro && <p role="alert" className={CLASSE_ERRO}>{erro}</p>}
+        {aviso && <p role="status" className={CLASSE_AVISO}>{aviso}</p>}
 
         <div className="mt-3">
-          {loading ? (
-            <p className="py-10 text-center text-sm text-[var(--pp-text-muted)]">Carregando…</p>
-          ) : rows.length === 0 ? (
-            <EmptyState
-              titulo={`Nenhum acesso encontrado para ${nomeEmpresaFoco}.`}
-              dica={aba === "online" ? "Ninguém online agora. Veja o Histórico ou aguarde: a lista atualiza sozinha." : "Ajuste o período ou a busca."}
-            />
-          ) : (
-            <ListaDaVisao
-              aba={aba}
-              rows={rows}
-              agruparPermanencia={agruparPermanencia}
-              agora={agora}
-              bloqueando={bloqueando}
-              excluindo={excluindo}
-              onDesbloquear={perguntarDesbloquear}
-              onExcluirEvento={perguntarExcluirEvento}
-              onDetalhe={abrirDetalhe}
-              onExcluirSessao={perguntarExcluirSessao}
-            />
-          )}
+          <CorpoDaLista
+            carregando={loading}
+            vazio={lista.rows.length === 0}
+            nomeEmpresa={nomeEmpresaFoco}
+            aba={aba}
+            rows={lista.rows}
+            agruparPermanencia={agrupar}
+            agora={agora}
+            bloqueando={acoes.bloqueando}
+            excluindo={acoes.excluindo}
+            onDesbloquear={(dispositivo) => perguntar(pergunta.desbloquear(() => acoes.desbloquear(dispositivo)))}
+            onExcluirEvento={(evento) => perguntar(pergunta.excluirEvento(() => acoes.excluirEvento(evento)))}
+            onDetalhe={abrirDetalhe}
+            onExcluirSessao={(sessao, opcoes) => perguntar(pergunta.excluirSessao(sessao, () => acoes.excluirSessao(sessao, opcoes)))}
+          />
         </div>
 
         <Paginacao
-          total={total}
+          total={lista.total}
           pagina={pagina}
           totalPaginas={totalPaginas}
           onAnterior={() => setPagina((p) => Math.max(0, p - 1))}
@@ -681,15 +819,15 @@ export default function ControleAcessosAdmin({
         sessao={detalhe}
         eventos={conteudoDetalhe.eventos}
         pageStays={conteudoDetalhe.pageStays}
-        encerrando={encerrando}
-        excluindo={excluindo}
-        bloqueando={bloqueando}
-        onEncerrar={perguntarEncerrar}
-        onBloquear={perguntarBloquear}
-        onExcluir={() => perguntarExcluirSessao(detalhe, { fecharDrawer: true })}
+        encerrando={acoes.encerrando}
+        excluindo={acoes.excluindo}
+        bloqueando={acoes.bloqueando}
+        onEncerrar={() => perguntar(pergunta.encerrar(detalhe, acoes.encerrar))}
+        onBloquear={() => perguntar(pergunta.bloquear(detalhe, acoes.bloquear))}
+        onExcluir={() => perguntar(pergunta.excluirSessao(detalhe, () => acoes.excluirSessao(detalhe, { fecharDrawer: true })))}
         onFechar={limparDetalhe}
       />
-      {pergunta && <Confirmacao {...pergunta} onFechar={() => setPergunta(null)} />}
+      {perguntaAberta && <Confirmacao {...perguntaAberta} onFechar={() => setPerguntaAberta(null)} />}
     </div>
   );
 }

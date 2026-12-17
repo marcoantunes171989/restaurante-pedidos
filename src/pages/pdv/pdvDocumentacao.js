@@ -10,14 +10,15 @@
 
 import { formatCurrency } from "./pdvHelpers";
 
-// Construtores dos blocos da Central de Ajuda: { tipo, ...campos } com o mesmo formato que o modal e o PDF leem.
-const p = (texto) => ({ tipo: "p", texto });
-const tabela = (cabecalho, linhas) => ({ tipo: "tabela", cabecalho, linhas });
-const dica = (titulo, texto) => ({ tipo: "dica", titulo, texto });
-const aviso = (titulo, texto) => ({ tipo: "aviso", titulo, texto });
-const passos = (titulo, itens) => ({ tipo: "passos", titulo, itens });
-const lista = (titulo, itens) => ({ tipo: "lista", titulo, itens });
-const listaSemTitulo = (itens) => ({ tipo: "lista", itens });
+// Blocos da Central de Ajuda, no formato { tipo, ...campos } que o modal e o PDF leem.
+const construtor = (tipo, ...campos) => (...valores) => ({ tipo, ...Object.fromEntries(campos.map((campo, i) => [campo, valores[i]])) });
+const p = construtor("p", "texto");
+const tabela = construtor("tabela", "cabecalho", "linhas");
+const dica = construtor("dica", "titulo", "texto");
+const aviso = construtor("aviso", "titulo", "texto");
+const passos = construtor("passos", "titulo", "itens");
+const lista = construtor("lista", "titulo", "itens");
+const listaSemTitulo = construtor("lista", "itens");
 
 /** Versão da documentação — acompanha a versão da tela do PDV. */
 export const PDV_DOC_VERSAO = "2026.12.16";
@@ -29,17 +30,10 @@ export const PDV_DOC_ATUALIZADO_EM = "16/12/2026";
  * fidelidade está ligada, quantas mesas existem e a taxa de serviço.
  */
 export function secoesDocumentacao(ctx = {}) {
-  const {
-    formasPagamento = [],
-    fidelidadeAtiva = false,
-    pontosPorReal = 100,
-    valorPorPonto = 0,
-    totalMesas = 0,
-    taxaServico = 0,
-  } = ctx;
+  const { formasPagamento = [], fidelidadeAtiva = false, pontosPorReal = 100, valorPorPonto = 0, totalMesas = 0, taxaServico = 0 } = ctx;
 
-  const nomesFormas = formasPagamento.map((f) => f.nome).filter(Boolean);
-  const listaFormas = nomesFormas.length
+  const nomesFormas = formasPagamento.map((forma) => forma.nome).filter(Boolean);
+  const listaFormas = nomesFormas.length > 0
     ? nomesFormas.join(", ")
     : "nenhuma forma cadastrada ainda (cadastre em Administrativo → Formas de Pagamento)";
 

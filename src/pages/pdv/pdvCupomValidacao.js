@@ -1,13 +1,13 @@
 /**
- * Cupom de desconto no PDV: legendas da tela e a conferência sem banco.
- * O banco (cupom_validar, migrations 075/076) é quem decide; aqui ficam as mesmas regras para o modo
- * local e a tradução do motivo que o banco devolve em um status estável para a tela.
+ * Cupom de desconto no PDV. Reúne as legendas mostradas sob o campo, a conferência feita sem banco
+ * (o modo local) e a conversão do motivo devolvido pelo banco (cupom_validar, migrations 075/076),
+ * que é quem decide de verdade, em um status fixo que a tela entende.
  */
 import { formatCurrency } from "./pdvHelpers";
 
 const legenda = (tom, texto) => ({ tom, texto });
 
-/** Status → legenda curta exibida sob o campo. */
+/** Legenda curta (tom + texto) de cada status do cupom. */
 export const CUPOM_LEGENDA = {
   vazio: legenda("neutro", "Digite o código em maiúsculas e toque em Aplicar."),
   digitando: legenda("neutro", "Informe o código completo para validar."),
@@ -37,48 +37,55 @@ const MOTIVOS = [
   ["nao_encontrado", (m) => /inválid|invalid/.test(m)],
 ];
 
+/** Traduz o texto de recusa do banco no status do cupom ("erro" quando nada reconhece). */
 export function classificarMotivoCupom(motivo = "") {
-  const m = String(motivo || "").toLowerCase();
-  if (!m) return "erro";
-  return MOTIVOS.find(([, casa]) => casa(m))?.[0] ?? "erro";
+  const texto = String(motivo || "").toLowerCase();
+  if (!texto) return "erro";
+  const [status] = MOTIVOS.find(([, reconhece]) => reconhece(texto)) ?? ["erro"];
+  return status;
 }
 
 // Status em que o texto que veio junto explica mais que a legenda fixa.
 const MOSTRA_MOTIVO = new Set(["horario", "canal", "erro"]);
 
+// Texto específico da legenda quando há dados para ele; senão null (vale a legenda fixa do status).
 function textoDaLegenda(status, { desconto, restantes, minimoCompra, motivo }) {
-  if (status === "valido" && desconto != null) {
-    const sobra = restantes != null ? ` · ${restantes} restante(s)` : "";
-    return `Cupom válido · −${formatCurrency(desconto)}${sobra}`;
+  switch (status) {
+    case "valido":
+      if (desconto == null) return null;
+      return `Cupom válido · −${formatCurrency(desconto)}${restantes != null ? ` · ${restantes} restante(s)` : ""}`;
+    case "minimo":
+      return minimoCompra == null ? null : `Consumo mínimo de ${formatCurrency(minimoCompra)}`;
+    default:
+      return MOSTRA_MOTIVO.has(status) && motivo ? motivo : null;
   }
-  if (status === "minimo" && minimoCompra != null) return `Consumo mínimo de ${formatCurrency(minimoCompra)}`;
-  if (MOSTRA_MOTIVO.has(status) && motivo) return motivo;
-  return null;
 }
 
+/** Legenda do status, com o texto detalhado (valor do desconto, mínimo, motivo) quando houver. */
 export function legendaCupom(status, extras = {}) {
-  const base = CUPOM_LEGENDA[status] || CUPOM_LEGENDA.erro;
+  const base = CUPOM_LEGENDA[status] ?? CUPOM_LEGENDA.erro;
   const texto = textoDaLegenda(status, extras);
   return texto === null ? base : { ...base, texto };
 }
 
-/** "HH:MM" ou "HH:MM:SS" → minutos desde 00:00; null quando não é um horário. */
+/** "HH:MM" ou "HH:MM:SS" → minutos desde 00:00; null quando não é um horário válido. */
 export function minutosDoHorario(h) {
-  const partes = /^(\d{1,2}):(\d{2})(?::\d{2})?/.exec(String(h ?? "").trim());
-  if (!partes) return null;
-  const [hora, minuto] = [Number(partes[1]), Number(partes[2])];
-  return hora <= 23 && minuto <= 59 ? hora * 60 + minuto : null;
+  const achado = /^(\d{1,2}):(\d{2})(?::\d{2})?/.exec(String(h ?? "").trim());
+  if (!achado) return null;
+  const hora = Number(achado[1]);
+  const minuto = Number(achado[2]);
+  return hora > 23 || minuto > 59 ? null : hora * 60 + minuto;
 }
 
-/** `agora` está na janela diária [horaInicio, horaFim]? A janela pode atravessar a meia-noite. */
+/** O instante cai na janela diária [horaInicio, horaFim]? A janela pode passar da meia-noite; ponta vazia não limita. */
 export function dentroDoHorarioCupom({ horaInicio, horaFim, agora = new Date() } = {}) {
   const inicio = minutosDoHorario(horaInicio);
   const fim = minutosDoHorario(horaFim);
-  const atual = agora.getHours() * 60 + agora.getMinutes();
-  const depoisDoInicio = inicio == null || atual >= inicio;
-  const antesDoFim = fim == null || atual <= fim;
-  const viraODia = inicio != null && fim != null && inicio > fim;
-  return viraODia ? depoisDoInicio || antesDoFim : depoisDoInicio && antesDoFim;
+  const minutoAtual = agora.getHours() * 60 + agora.getMinutes();
+  const jaComecou = inicio == null || minutoAtual >= inicio;
+  const naoTerminou = fim == null || minutoAtual <= fim;
+  const atravessaMeiaNoite = inicio != null && fim != null && inicio > fim;
+  return atravessaMeiaNoite ? jaComecou || naoTerminou : jaComecou && naoTerminou;
 }
 
 function rotuloHora(h) {
@@ -97,11 +104,10 @@ function motivoForaDoHorario(horaInicio, horaFim) {
 
 const recusa = (status, motivo, extra = {}) => ({ ok: false, status, motivo, ...extra });
 
-// Data ausente ou ilegível não limita o cupom.
+// Data ausente ou ilegível não limita o cupom (vira null).
 function data(valor) {
-  if (!valor) return null;
-  const d = new Date(valor);
-  return Number.isNaN(d.getTime()) ? null : d;
+  const instante = valor ? new Date(valor) : null;
+  return instante && !Number.isNaN(instante.getTime()) ? instante : null;
 }
 
 const CANAL_EXCLUSIVO = {
@@ -109,9 +115,11 @@ const CANAL_EXCLUSIVO = {
   externo: "Este cupom é válido apenas para pedidos externos (delivery).",
 };
 
-const restantesDo = (c) => (c.quantidadeTotal == null
-  ? null
-  : Math.max(0, Number(c.quantidadeTotal) - (Number(c.quantidadeUsada) || 0)));
+// Quantas vezes o cupom ainda pode ser usado; null quando não há limite de quantidade.
+const restantesDo = (cupom) => {
+  if (cupom.quantidadeTotal == null) return null;
+  return Math.max(0, Number(cupom.quantidadeTotal) - (Number(cupom.quantidadeUsada) || 0));
+};
 
 // Cada regra devolve a recusa ou nada. A ordem é a do banco: a primeira que recusar é a resposta.
 const REGRAS = [
@@ -133,12 +141,12 @@ const REGRAS = [
     && recusa("minimo", `Consumo mínimo de ${formatCurrency(minimo)} para usar este cupom.`, { minimoCompra: minimo }),
 ];
 
-// Valor fixo ou percentual, nunca negativo nem maior que a conta.
+// Desconto em reais (valor fixo ou percentual da conta), limitado entre zero e o total da conta.
 function descontoDo(cupom, valorConta) {
-  const conta = Number(valorConta) || 0;
+  const teto = Number(valorConta) || 0;
   const valor = Number(cupom.valor) || 0;
   const bruto = cupom.tipo === "valor" ? valor : (Number(valorConta) * valor) / 100;
-  return Math.min(Math.max(bruto, 0), conta);
+  return Math.min(Math.max(bruto, 0), teto);
 }
 
 /**
@@ -147,9 +155,9 @@ function descontoDo(cupom, valorConta) {
  * @param {'interno'|'externo'} [opts.canalConta='interno'] canal da conta no PDV
  */
 export function validarCupomLocal({ cupons = [], codigo, valorConta = 0, agora = new Date(), canalConta = "interno" } = {}) {
-  const procurado = String(codigo || "").trim().toUpperCase();
-  if (!procurado) return recusa("vazio", "Informe o código do cupom.");
-  const cupom = cupons.find((x) => String(x.codigo || "").toUpperCase() === procurado);
+  const digitado = String(codigo || "").trim().toUpperCase();
+  if (!digitado) return recusa("vazio", "Informe o código do cupom.");
+  const cupom = cupons.find((candidato) => String(candidato.codigo || "").toUpperCase() === digitado);
   if (!cupom) return recusa("nao_encontrado", "Cupom inválido — código não encontrado.");
 
   const contexto = {
@@ -161,10 +169,9 @@ export function validarCupomLocal({ cupons = [], codigo, valorConta = 0, agora =
     restantes: restantesDo(cupom),
     minimo: Number(cupom.minimoCompra) || 0,
   };
-  for (const regra of REGRAS) {
-    const resposta = regra(contexto);
-    if (resposta) return resposta;
-  }
+  let recusado = null;
+  for (let i = 0; !recusado && i < REGRAS.length; i += 1) recusado = REGRAS[i](contexto);
+  if (recusado) return recusado;
 
   const { id, codigo: codigoCadastrado, descricao, tipo, valor } = cupom;
   return {
@@ -184,9 +191,9 @@ export function validarCupomLocal({ cupons = [], codigo, valorConta = 0, agora =
 }
 
 // Campo ausente vira null, para a tela não precisar distinguir de undefined.
-const opcionais = (origem, campos) => Object.fromEntries(campos.map((c) => [c, origem[c] ?? null]));
+const opcionais = (origem, campos) => Object.fromEntries(campos.map((campo) => [campo, origem[campo] ?? null]));
 
-const numeroOuNulo = (v) => (v != null ? Number(v) : null);
+const numeroOuNulo = (valor) => (valor == null ? null : Number(valor));
 
 /** Campos que a tela de Cupom (F7) mostra, vindos do banco ou da conferência local. */
 export function detalhesCupomUi(r = {}) {

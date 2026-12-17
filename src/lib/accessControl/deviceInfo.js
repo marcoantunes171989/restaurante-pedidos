@@ -1,17 +1,24 @@
-import { detectarPlataforma, ehStandalone } from "../pwaDetection.js";
+import {
+  detectarPlataforma,
+  ehStandalone,
+} from "../pwaDetection.js";
 
 const CHAVE_DEVICE_ID = "pp_device_id";
+
+function gerarIdAparelho() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
 
 /** ID estável do aparelho (localStorage) — usado em bloqueio e sessões. */
 export function obterDeviceIdEstavel() {
   try {
-    const salvo = localStorage.getItem(CHAVE_DEVICE_ID);
-    if (salvo) return salvo;
-    const novo = typeof crypto !== "undefined" && crypto.randomUUID
-      ? crypto.randomUUID()
-      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    localStorage.setItem(CHAVE_DEVICE_ID, novo);
-    return novo;
+    let id = localStorage.getItem(CHAVE_DEVICE_ID);
+    if (!id) {
+      id = gerarIdAparelho();
+      localStorage.setItem(CHAVE_DEVICE_ID, id);
+    }
+    return id;
   } catch {
     return null;
   }
@@ -39,6 +46,18 @@ const APPLE = [
   [/macintosh|mac os x/, "Mac"],
 ];
 
+/** Windows com hardware próprio da Microsoft (testado no UA original, sem baixar a caixa). */
+const WINDOWS_MICROSOFT = [
+  [/xbox/i, "Xbox"],
+  [/surface/i, "Surface"],
+];
+
+/** Sistemas de computador sem fabricante conhecido, depois do Windows. */
+const DESKTOP_GENERICO = [
+  [/cros/, { brand: "Google", model: "Chromebook" }],
+  [/linux/, { brand: "PC", model: "Linux" }],
+];
+
 /** Modelo no UA do Android: "... Android 14; SM-S911B Build/..." ou "... Android 13; Pixel 7 ..." */
 function modeloAndroid(ua) {
   const achado = ua.match(/Android\s+[^;]*;\s*([^;)]+?)(?:\s+Build|[;/)]|$)/i);
@@ -61,6 +80,11 @@ function marcaModeloAndroid(modelo, deviceType) {
   return { brand: fabricante ? fabricante[1] : "Android", model: modelo };
 }
 
+function marcaModeloWindows(texto) {
+  const microsoft = WINDOWS_MICROSOFT.find(([padrao]) => padrao.test(texto));
+  return microsoft ? { brand: "Microsoft", model: microsoft[1] } : { brand: "PC", model: "Windows" };
+}
+
 /**
  * Infere marca e modelo a partir do User-Agent (best-effort).
  * Retorna { brand, model } — model pode repetir o tipo genérico quando UA é opaco.
@@ -75,30 +99,31 @@ export function extrairMarcaModelo(ua = "", deviceType = "Desktop") {
   const modelo = modeloAndroid(texto);
   if (modelo !== null) return marcaModeloAndroid(modelo, deviceType);
 
-  if (/windows/.test(minusculo)) {
-    if (/xbox/i.test(texto)) return { brand: "Microsoft", model: "Xbox" };
-    if (/surface/i.test(texto)) return { brand: "Microsoft", model: "Surface" };
-    return { brand: "PC", model: "Windows" };
-  }
-  if (/cros/.test(minusculo)) return { brand: "Google", model: "Chromebook" };
-  if (/linux/.test(minusculo)) return { brand: "PC", model: "Linux" };
+  if (minusculo.includes("windows")) return marcaModeloWindows(texto);
+  const desktop = DESKTOP_GENERICO.find(([padrao]) => padrao.test(minusculo));
+  if (desktop) return { ...desktop[1] };
 
   return { brand: null, model: deviceType || "—" };
 }
 
 const NOME_GENERICO = /^(desktop|notebook|tablet|smartphone)$/i;
 
+/** "Marca Modelo" sem as partes vazias. */
+function juntarMarcaModelo(brand, model) {
+  return [brand, model].filter(Boolean).join(" ").trim();
+}
+
 export function formatarMarcaModelo(sessao) {
   const nome = (sessao?.deviceName || "").trim();
   const tipo = (sessao?.deviceType || "").trim();
   if (nome && nome !== tipo && !NOME_GENERICO.test(nome)) return nome;
 
+  let inferido = "";
   if (sessao?.userAgent) {
     const { brand, model } = extrairMarcaModelo(sessao.userAgent, tipo || "Desktop");
-    const rotulo = [brand, model].filter(Boolean).join(" ").trim();
-    if (rotulo) return rotulo;
+    inferido = juntarMarcaModelo(brand, model);
   }
-  return tipo || "—";
+  return inferido || tipo || "—";
 }
 
 const SISTEMAS = { windows: "Windows", mac: "macOS", ios: "iOS", android: "Android" };
@@ -128,6 +153,11 @@ function versaoDoNavegador(ua) {
   return achado ? achado[1] : "";
 }
 
+function nomeDoSistema(plataforma, minusculo) {
+  if (SISTEMAS[plataforma.so]) return SISTEMAS[plataforma.so];
+  return plataforma.so === "outro" && /linux/.test(minusculo) ? "Linux" : "Outro";
+}
+
 /**
  * Extrai informações técnicas do ambiente para auditoria de sessão.
  * Função pura + leitura opcional de navigator (quando disponível).
@@ -142,10 +172,10 @@ export function coletarInfoDispositivo(ua = typeof navigator !== "undefined" ? n
   return {
     deviceId: obterDeviceIdEstavel(),
     deviceType,
-    deviceName: [brand, model].filter(Boolean).join(" ").trim() || deviceType,
+    deviceName: juntarMarcaModelo(brand, model) || deviceType,
     deviceBrand: brand || null,
     deviceModel: model || null,
-    os: SISTEMAS[plataforma.so] || (plataforma.so === "outro" && /linux/.test(minusculo) ? "Linux" : "Outro"),
+    os: nomeDoSistema(plataforma, minusculo),
     browser: NAVEGADORES[plataforma.navegador] || "Outro",
     browserVersion: versaoDoNavegador(texto),
     isPwa: typeof window !== "undefined" ? ehStandalone() : false,
@@ -156,27 +186,31 @@ export function coletarInfoDispositivo(ua = typeof navigator !== "undefined" ? n
 /** Rótulo curto para tabela: marca/modelo em destaque + SO • navegador. */
 export function rotuloDispositivo(sessao) {
   const marcaModelo = formatarMarcaModelo(sessao);
-  const software = [sessao?.os, sessao?.browser].filter(Boolean);
-  if (sessao?.isPwa) software.push("PWA");
-  const textoSoftware = software.join(" • ");
+  const software = [sessao?.os, sessao?.browser, sessao?.isPwa && "PWA"].filter(Boolean).join(" • ");
 
-  if (marcaModelo && marcaModelo !== "—") {
-    return textoSoftware ? `${marcaModelo} · ${textoSoftware}` : marcaModelo;
-  }
-  return textoSoftware || (sessao?.deviceType || "—");
+  if (!marcaModelo || marcaModelo === "—") return software || sessao?.deviceType || "—";
+  return software ? `${marcaModelo} · ${software}` : marcaModelo;
 }
 
+const SEM_IP = new Set(["—", "unknown"]);
+
 export function mascararIp(ip) {
-  if (!ip || ip === "—" || ip === "unknown") return "—";
+  if (!ip || SEM_IP.has(ip)) return "—";
   const texto = String(ip);
-  const v4 = texto.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+
+  const v4 = /^(\d+)\.(\d+)\.\d+\.\d+$/.exec(texto);
   if (v4) return `${v4[1]}.${v4[2]}.xxx.xxx`;
-  if (texto.includes(":")) return `${texto.split(":").slice(0, 3).join(":")}:xxxx`;
+  if (texto.includes(":")) return `${texto.split(":", 3).join(":")}:xxxx`;
   return ip;
 }
 
+function parteUtil(parte) {
+  if (!parte) return false;
+  const texto = String(parte).trim();
+  return texto !== "" && texto !== "—";
+}
+
 export function formatarLocalizacao(sessao) {
-  const partes = [sessao?.city, sessao?.state, sessao?.country]
-    .filter((parte) => parte && String(parte).trim() && String(parte).trim() !== "—");
+  const partes = [sessao?.city, sessao?.state, sessao?.country].filter(parteUtil);
   return partes.length ? partes.join(" / ") : "—";
 }

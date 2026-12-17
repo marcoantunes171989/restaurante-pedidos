@@ -1,0 +1,874 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`comprovante 1`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE COMPLETO DE PAGAMENTO</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Mesa Nº 01</span><span>Comanda HAM-1, HAM-2</span></div><div class="row"><span>Abertura</span><span>—</span></div><div class="row"><span>Fechamento</span><span>16/12/2026, 12:00:00</span></div><div class="row"><span>Cliente</span><span>Ana</span></div><div class="row"><span>Telefone</span><span>119</span></div><div class="row"><span>Operador</span><span>Op</span></div><div class="sep"></div>
+    <div class="row sm b"><span>ITEM</span><span>VALOR</span></div>
+    <div class="item">
+    <div class="row"><span>2x X</span><span class="b">R$ 20,00</span></div>
+    <div class="sm ind" data-ind="3">R$ 10,00 cada</div>
+    
+  </div>
+  <div class="sep"></div><div class="row"><span>Subtotal</span><span>R$ 20,00</span></div><div class="row"><span>Desconto (cupom C1)</span><span>-R$ 3,00</span></div><div class="row"><span>Acréscimo</span><span>R$ 3,00</span></div><div class="row"><span>Taxa de serviço</span><span>R$ 2,00</span></div><div class="row"><span>Taxa de entrega</span><span>R$ 4,00</span></div><div class="destaque"><div class="row b big"><span>TOTAL DA CONTA</span><span>R$ 25,00</span></div></div><div class="row grupo b"><span>PAGAMENTOS</span><span></span></div><div class="row"><span>Pix</span><span>R$ 20,00</span></div><div class="row"><span>Dinheiro</span><span>R$ 5,00</span></div><div class="row b"><span>Total recebido</span><span>R$ 25,00</span></div><div class="row b"><span>Troco</span><span>R$ 1,00</span></div><div class="row grupo b"><span>CONTROLE INTERNO</span><span></span></div><div class="row sm"><span>Pagamento</span><span>PAG-12345678</span></div><div class="row sm"><span>PDV</span><span>PDV-CAIXA</span></div><div class="row sm"><span>Caixa</span><span>—</span></div><div class="row sm"><span>Parcelas</span><span>1</span></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Pagamento · 345678",
+}
+`;
+
+exports[`comprovante 2`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE COMPLETO DE PAGAMENTO</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Mesa Nº 01</span><span>Comanda HAM-1, HAM-2</span></div><div class="row"><span>Abertura</span><span>—</span></div><div class="row"><span>Fechamento</span><span>16/12/2026, 12:00:00</span></div><div class="row"><span>Cliente</span><span>Ana</span></div><div class="row"><span>Telefone</span><span>119</span></div><div class="row"><span>Operador</span><span>Op</span></div><div class="sep"></div>
+    <div class="row sm b"><span>ITEM</span><span>VALOR</span></div>
+    <div class="item">
+    <div class="row"><span>2x X</span><span class="b">R$ 20,00</span></div>
+    <div class="sm ind" data-ind="3">R$ 10,00 cada</div>
+    
+  </div>
+  <div class="sep"></div><div class="row"><span>Subtotal</span><span>R$ 20,00</span></div><div class="row"><span>Desconto (cupom C1)</span><span>-R$ 3,00</span></div><div class="row"><span>Acréscimo</span><span>R$ 3,00</span></div><div class="row"><span>Taxa de serviço</span><span>R$ 2,00</span></div><div class="row"><span>Taxa de entrega</span><span>R$ 4,00</span></div><div class="destaque"><div class="row b big"><span>TOTAL DA CONTA</span><span>R$ 25,00</span></div></div><div class="row grupo b"><span>PAGAMENTOS</span><span></span></div><div class="row"><span>Pix</span><span>R$ 20,00</span></div><div class="row"><span>Dinheiro</span><span>R$ 5,00</span></div><div class="row b"><span>Total recebido</span><span>R$ 25,00</span></div><div class="row b"><span>Troco</span><span>R$ 1,00</span></div><div class="row grupo b"><span>CONTROLE INTERNO</span><span></span></div><div class="row sm"><span>Pagamento</span><span>PAG-12345678</span></div><div class="row sm"><span>PDV</span><span>PDV-CAIXA</span></div><div class="row sm"><span>Caixa</span><span>654321</span></div><div class="row sm"><span>Parcelas</span><span>1</span></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Pagamento · 345678",
+}
+`;
+
+exports[`comprovante 3`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">CUPOM DO CLIENTE</div>
+    <div class="c sm">Comprovante não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº 345678</span></div><div class="row"><span>Mesa</span><span class="b">Mesa 01</span></div><div class="row"><span>Atendimento</span><span>Salão</span></div><div class="row"><span>Data/Hora</span><span>16/12/2026, 12:00:00</span></div><div class="row"><span>Cliente</span><span>Ana</span></div><div class="sep"></div>
+    <div class="row sm b"><span>ITEM</span><span>VALOR</span></div>
+    <div class="item">
+    <div class="row"><span>2x X</span><span class="b">R$ 20,00</span></div>
+    <div class="sm ind" data-ind="3">R$ 10,00 cada</div>
+    
+  </div>
+  <div class="sep"></div><div class="row"><span>Subtotal</span><span>R$ 20,00</span></div><div class="row"><span>Desconto (cupom C1)</span><span>-R$ 3,00</span></div><div class="destaque"><div class="row b big"><span>TOTAL</span><span>R$ 25,00</span></div></div><div class="row"><span>Pagamento</span><span class="b">Pix + Dinheiro</span></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Cupom · 345678",
+}
+`;
+
+exports[`comprovante 4`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">CUPOM DO CLIENTE</div>
+    <div class="c sm">Comprovante não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº 345678</span></div><div class="row"><span>Mesa</span><span class="b">Mesa 01</span></div><div class="row"><span>Atendimento</span><span>Salão</span></div><div class="row"><span>Data/Hora</span><span>16/12/2026, 12:00:00</span></div><div class="row"><span>Cliente</span><span>Ana</span></div><div class="sep"></div>
+    <div class="row sm b"><span>ITEM</span><span>VALOR</span></div>
+    <div class="item">
+    <div class="row"><span>2x X</span><span class="b">R$ 20,00</span></div>
+    <div class="sm ind" data-ind="3">R$ 10,00 cada</div>
+    
+  </div>
+  <div class="sep"></div><div class="row"><span>Subtotal</span><span>R$ 20,00</span></div><div class="row"><span>Desconto (cupom C1)</span><span>-R$ 3,00</span></div><div class="destaque"><div class="row b big"><span>TOTAL</span><span>R$ 25,00</span></div></div><div class="row"><span>Pagamento</span><span class="b">Pix + Dinheiro</span></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Cupom · 345678",
+}
+`;
+
+exports[`comprovante 5`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE DE RETIRADA</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº 345678</span></div><div class="row"><span>Código</span><span class="b">HAM-1, HAM-2</span></div><div class="row"><span>Cliente</span><span>Ana</span></div><div class="row"><span>Telefone</span><span>119</span></div><div class="row"><span>Realizado</span><span>—</span></div><div class="row"><span>Previsto</span><span>—</span></div><div class="row grupo b"><span>ITENS</span><span></span></div><div class="item"><div class="b">2x X</div></div><div class="sep"></div><div class="row"><span>Volumes</span><span>2</span></div><div class="row"><span>Conferido por</span><span>Op</span></div><div class="row"><span>Entregue por</span><span>—</span></div><div class="row"><span>Pagamento</span><span>Pix + Dinheiro</span></div><div class="row b"><span>Status</span><span>PAGO</span></div><div class="destaque"><div class="row b big"><span>TOTAL</span><span>R$ 25,00</span></div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Nome de quem recebeu</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Assinatura</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Data e hora</div></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Retirada/Entrega · 345678",
+}
+`;
+
+exports[`comprovante 6`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE DE RETIRADA</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº 345678</span></div><div class="row"><span>Código</span><span class="b">HAM-1, HAM-2</span></div><div class="row"><span>Cliente</span><span>Ana</span></div><div class="row"><span>Telefone</span><span>119</span></div><div class="row"><span>Realizado</span><span>—</span></div><div class="row"><span>Previsto</span><span>—</span></div><div class="row grupo b"><span>ITENS</span><span></span></div><div class="item"><div class="b">2x X</div></div><div class="sep"></div><div class="row"><span>Volumes</span><span>2</span></div><div class="row"><span>Conferido por</span><span>Op</span></div><div class="row"><span>Entregue por</span><span>—</span></div><div class="row"><span>Pagamento</span><span>Pix + Dinheiro</span></div><div class="row b"><span>Status</span><span>PAGO</span></div><div class="destaque"><div class="row b big"><span>TOTAL</span><span>R$ 25,00</span></div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Nome de quem recebeu</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Assinatura</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Data e hora</div></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Retirada/Entrega · 345678",
+}
+`;
+
+exports[`comprovante 7`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE COMPLETO DE PAGAMENTO</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Mesa Nº 01</span><span>Comanda HAM-1, HAM-2</span></div><div class="row"><span>Abertura</span><span>—</span></div><div class="row"><span>Fechamento</span><span>16/12/2026, 12:00:00</span></div><div class="row"><span>Cliente</span><span>Ana</span></div><div class="row"><span>Telefone</span><span>119</span></div><div class="row"><span>Operador</span><span>Op</span></div><div class="sep"></div>
+    <div class="row sm b"><span>ITEM</span><span>VALOR</span></div>
+    <div class="item">
+    <div class="row"><span>2x X</span><span class="b">R$ 20,00</span></div>
+    <div class="sm ind" data-ind="3">R$ 10,00 cada</div>
+    
+  </div>
+  <div class="sep"></div><div class="row"><span>Subtotal</span><span>R$ 20,00</span></div><div class="row"><span>Desconto (cupom C1)</span><span>-R$ 3,00</span></div><div class="row"><span>Acréscimo</span><span>R$ 3,00</span></div><div class="row"><span>Taxa de serviço</span><span>R$ 2,00</span></div><div class="row"><span>Taxa de entrega</span><span>R$ 4,00</span></div><div class="destaque"><div class="row b big"><span>TOTAL DA CONTA</span><span>R$ 25,00</span></div></div><div class="row grupo b"><span>PAGAMENTOS</span><span></span></div><div class="row"><span>Pix</span><span>R$ 20,00</span></div><div class="row"><span>Dinheiro</span><span>R$ 5,00</span></div><div class="row b"><span>Total recebido</span><span>R$ 25,00</span></div><div class="row b"><span>Troco</span><span>R$ 1,00</span></div><div class="row grupo b"><span>CONTROLE INTERNO</span><span></span></div><div class="row sm"><span>Pagamento</span><span>PAG-12345678</span></div><div class="row sm"><span>PDV</span><span>PDV-CAIXA</span></div><div class="row sm"><span>Caixa</span><span>—</span></div><div class="row sm"><span>Parcelas</span><span>1</span></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Pagamento · 345678",
+}
+`;
+
+exports[`comprovante 8`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE COMPLETO DE PAGAMENTO</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Mesa Nº 01</span><span>Comanda HAM-1, HAM-2</span></div><div class="row"><span>Abertura</span><span>—</span></div><div class="row"><span>Fechamento</span><span>16/12/2026, 12:00:00</span></div><div class="row"><span>Cliente</span><span>Ana</span></div><div class="row"><span>Telefone</span><span>119</span></div><div class="row"><span>Operador</span><span>Op</span></div><div class="sep"></div>
+    <div class="row sm b"><span>ITEM</span><span>VALOR</span></div>
+    <div class="item">
+    <div class="row"><span>2x X</span><span class="b">R$ 20,00</span></div>
+    <div class="sm ind" data-ind="3">R$ 10,00 cada</div>
+    
+  </div>
+  <div class="sep"></div><div class="row"><span>Subtotal</span><span>R$ 20,00</span></div><div class="row"><span>Desconto (cupom C1)</span><span>-R$ 3,00</span></div><div class="row"><span>Acréscimo</span><span>R$ 3,00</span></div><div class="row"><span>Taxa de serviço</span><span>R$ 2,00</span></div><div class="row"><span>Taxa de entrega</span><span>R$ 4,00</span></div><div class="destaque"><div class="row b big"><span>TOTAL DA CONTA</span><span>R$ 25,00</span></div></div><div class="row grupo b"><span>PAGAMENTOS</span><span></span></div><div class="row"><span>Pix</span><span>R$ 20,00</span></div><div class="row"><span>Dinheiro</span><span>R$ 5,00</span></div><div class="row b"><span>Total recebido</span><span>R$ 25,00</span></div><div class="row b"><span>Troco</span><span>R$ 1,00</span></div><div class="row grupo b"><span>CONTROLE INTERNO</span><span></span></div><div class="row sm"><span>Pagamento</span><span>PAG-12345678</span></div><div class="row sm"><span>PDV</span><span>PDV-CAIXA</span></div><div class="row sm"><span>Caixa</span><span>654321</span></div><div class="row sm"><span>Parcelas</span><span>1</span></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Pagamento · 345678",
+}
+`;
+
+exports[`comprovante 9`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE DE ENTREGA</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº abc</span></div><div class="row"><span>Código</span><span class="b">abc</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="b">Endereço</div><div>Rua</div><div class="row"><span>Realizado</span><span>—</span></div><div class="row"><span>Previsto</span><span>—</span></div><div class="row grupo b"><span>ITENS</span><span></span></div><div class="c sm">Sem itens</div><div class="sep"></div><div class="row"><span>Volumes</span><span>1</span></div><div class="row"><span>Conferido por</span><span>Op</span></div><div class="row"><span>Entregue por</span><span>—</span></div><div class="row"><span>Pagamento</span><span>—</span></div><div class="row b"><span>Status</span><span>PAGO</span></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Nome de quem recebeu</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Assinatura</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Data e hora</div></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Retirada/Entrega · abc",
+}
+`;
+
+exports[`comprovante 10`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE DE ENTREGA</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº abc</span></div><div class="row"><span>Código</span><span class="b">abc</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="b">Endereço</div><div>Rua</div><div class="row"><span>Realizado</span><span>—</span></div><div class="row"><span>Previsto</span><span>—</span></div><div class="row grupo b"><span>ITENS</span><span></span></div><div class="c sm">Sem itens</div><div class="sep"></div><div class="row"><span>Volumes</span><span>1</span></div><div class="row"><span>Conferido por</span><span>Op</span></div><div class="row"><span>Entregue por</span><span>—</span></div><div class="row"><span>Pagamento</span><span>—</span></div><div class="row b"><span>Status</span><span>PAGO</span></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Nome de quem recebeu</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Assinatura</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Data e hora</div></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Retirada/Entrega · abc",
+}
+`;
+
+exports[`comprovante 11`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE DE ENTREGA</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº abc</span></div><div class="row"><span>Código</span><span class="b">abc</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="b">Endereço</div><div>Rua</div><div class="row"><span>Realizado</span><span>—</span></div><div class="row"><span>Previsto</span><span>—</span></div><div class="row grupo b"><span>ITENS</span><span></span></div><div class="c sm">Sem itens</div><div class="sep"></div><div class="row"><span>Volumes</span><span>1</span></div><div class="row"><span>Conferido por</span><span>Op</span></div><div class="row"><span>Entregue por</span><span>—</span></div><div class="row"><span>Pagamento</span><span>—</span></div><div class="row b"><span>Status</span><span>PAGO</span></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Nome de quem recebeu</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Assinatura</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Data e hora</div></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Retirada/Entrega · abc",
+}
+`;
+
+exports[`comprovante 12`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE DE ENTREGA</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº abc</span></div><div class="row"><span>Código</span><span class="b">abc</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="b">Endereço</div><div>Rua</div><div class="row"><span>Realizado</span><span>—</span></div><div class="row"><span>Previsto</span><span>—</span></div><div class="row grupo b"><span>ITENS</span><span></span></div><div class="c sm">Sem itens</div><div class="sep"></div><div class="row"><span>Volumes</span><span>1</span></div><div class="row"><span>Conferido por</span><span>Op</span></div><div class="row"><span>Entregue por</span><span>—</span></div><div class="row"><span>Pagamento</span><span>—</span></div><div class="row b"><span>Status</span><span>PAGO</span></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Nome de quem recebeu</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Assinatura</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Data e hora</div></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Retirada/Entrega · abc",
+}
+`;
+
+exports[`comprovante 13`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE DE ENTREGA</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº abc</span></div><div class="row"><span>Código</span><span class="b">abc</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="b">Endereço</div><div>Rua</div><div class="row"><span>Realizado</span><span>—</span></div><div class="row"><span>Previsto</span><span>—</span></div><div class="row grupo b"><span>ITENS</span><span></span></div><div class="c sm">Sem itens</div><div class="sep"></div><div class="row"><span>Volumes</span><span>1</span></div><div class="row"><span>Conferido por</span><span>Op</span></div><div class="row"><span>Entregue por</span><span>—</span></div><div class="row"><span>Pagamento</span><span>—</span></div><div class="row b"><span>Status</span><span>PAGO</span></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Nome de quem recebeu</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Assinatura</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Data e hora</div></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Retirada/Entrega · abc",
+}
+`;
+
+exports[`comprovante 14`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE DE ENTREGA</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº abc</span></div><div class="row"><span>Código</span><span class="b">abc</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="b">Endereço</div><div>Rua</div><div class="row"><span>Realizado</span><span>—</span></div><div class="row"><span>Previsto</span><span>—</span></div><div class="row grupo b"><span>ITENS</span><span></span></div><div class="c sm">Sem itens</div><div class="sep"></div><div class="row"><span>Volumes</span><span>1</span></div><div class="row"><span>Conferido por</span><span>Op</span></div><div class="row"><span>Entregue por</span><span>—</span></div><div class="row"><span>Pagamento</span><span>—</span></div><div class="row b"><span>Status</span><span>PAGO</span></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Nome de quem recebeu</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Assinatura</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Data e hora</div></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Retirada/Entrega · abc",
+}
+`;
+
+exports[`comprovante 15`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE DE ENTREGA</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº abc</span></div><div class="row"><span>Código</span><span class="b">abc</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="b">Endereço</div><div>Rua</div><div class="row"><span>Realizado</span><span>—</span></div><div class="row"><span>Previsto</span><span>—</span></div><div class="row grupo b"><span>ITENS</span><span></span></div><div class="c sm">Sem itens</div><div class="sep"></div><div class="row"><span>Volumes</span><span>1</span></div><div class="row"><span>Conferido por</span><span>Op</span></div><div class="row"><span>Entregue por</span><span>—</span></div><div class="row"><span>Pagamento</span><span>—</span></div><div class="row b"><span>Status</span><span>PAGO</span></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Nome de quem recebeu</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Assinatura</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Data e hora</div></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Retirada/Entrega · abc",
+}
+`;
+
+exports[`comprovante 16`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE DE ENTREGA</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº abc</span></div><div class="row"><span>Código</span><span class="b">abc</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="b">Endereço</div><div>Rua</div><div class="row"><span>Realizado</span><span>—</span></div><div class="row"><span>Previsto</span><span>—</span></div><div class="row grupo b"><span>ITENS</span><span></span></div><div class="c sm">Sem itens</div><div class="sep"></div><div class="row"><span>Volumes</span><span>1</span></div><div class="row"><span>Conferido por</span><span>Op</span></div><div class="row"><span>Entregue por</span><span>—</span></div><div class="row"><span>Pagamento</span><span>—</span></div><div class="row b"><span>Status</span><span>PAGO</span></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Nome de quem recebeu</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Assinatura</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Data e hora</div></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Retirada/Entrega · abc",
+}
+`;
+
+exports[`comprovante 17`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE COMPLETO DE PAGAMENTO</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Balcão</span><span></span></div><div class="row"><span>Abertura</span><span>—</span></div><div class="row"><span>Fechamento</span><span>16/12/2026, 12:00:00</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="row"><span>Operador</span><span>Op</span></div><div class="sep"></div>
+    <div class="row sm b"><span>ITEM</span><span>VALOR</span></div>
+    <div class="c sm">Sem itens</div>
+  <div class="sep"></div><div class="row"><span>Subtotal</span><span>R$ 0,00</span></div><div class="destaque"><div class="row b big"><span>TOTAL DA CONTA</span><span>R$ 0,00</span></div></div><div class="row grupo b"><span>PAGAMENTOS</span><span></span></div><div class="row"><span>Pix</span><span>R$ 0,00</span></div><div class="row b"><span>Total recebido</span><span>R$ 0,00</span></div><div class="row grupo b"><span>CONTROLE INTERNO</span><span></span></div><div class="row sm"><span>Pagamento</span><span>—</span></div><div class="row sm"><span>PDV</span><span>PDV-CAIXA</span></div><div class="row sm"><span>Caixa</span><span>—</span></div><div class="row sm"><span>Parcelas</span><span>1</span></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Pagamento · ",
+}
+`;
+
+exports[`comprovante 18`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE COMPLETO DE PAGAMENTO</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Balcão</span><span></span></div><div class="row"><span>Abertura</span><span>—</span></div><div class="row"><span>Fechamento</span><span>16/12/2026, 12:00:00</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="row"><span>Operador</span><span>Op</span></div><div class="sep"></div>
+    <div class="row sm b"><span>ITEM</span><span>VALOR</span></div>
+    <div class="c sm">Sem itens</div>
+  <div class="sep"></div><div class="row"><span>Subtotal</span><span>R$ 0,00</span></div><div class="destaque"><div class="row b big"><span>TOTAL DA CONTA</span><span>R$ 0,00</span></div></div><div class="row grupo b"><span>PAGAMENTOS</span><span></span></div><div class="row"><span>Pix</span><span>R$ 0,00</span></div><div class="row b"><span>Total recebido</span><span>R$ 0,00</span></div><div class="row grupo b"><span>CONTROLE INTERNO</span><span></span></div><div class="row sm"><span>Pagamento</span><span>—</span></div><div class="row sm"><span>PDV</span><span>PDV-CAIXA</span></div><div class="row sm"><span>Caixa</span><span>654321</span></div><div class="row sm"><span>Parcelas</span><span>1</span></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Pagamento · ",
+}
+`;
+
+exports[`comprovante 19`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">CUPOM DO CLIENTE</div>
+    <div class="c sm">Comprovante não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº —</span></div><div class="row"><span>Mesa</span><span class="b">Balcão</span></div><div class="row"><span>Atendimento</span><span>Salão</span></div><div class="row"><span>Data/Hora</span><span>16/12/2026, 12:00:00</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="sep"></div>
+    <div class="row sm b"><span>ITEM</span><span>VALOR</span></div>
+    <div class="c sm">Sem itens</div>
+  <div class="sep"></div><div class="row"><span>Subtotal</span><span>R$ 0,00</span></div><div class="destaque"><div class="row b big"><span>TOTAL</span><span>R$ 0,00</span></div></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Cupom · ",
+}
+`;
+
+exports[`comprovante 20`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">CUPOM DO CLIENTE</div>
+    <div class="c sm">Comprovante não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº —</span></div><div class="row"><span>Mesa</span><span class="b">Balcão</span></div><div class="row"><span>Atendimento</span><span>Salão</span></div><div class="row"><span>Data/Hora</span><span>16/12/2026, 12:00:00</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="sep"></div>
+    <div class="row sm b"><span>ITEM</span><span>VALOR</span></div>
+    <div class="c sm">Sem itens</div>
+  <div class="sep"></div><div class="row"><span>Subtotal</span><span>R$ 0,00</span></div><div class="destaque"><div class="row b big"><span>TOTAL</span><span>R$ 0,00</span></div></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Cupom · ",
+}
+`;
+
+exports[`comprovante 21`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE DE RETIRADA</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº —</span></div><div class="row"><span>Código</span><span class="b">—</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="row"><span>Realizado</span><span>—</span></div><div class="row"><span>Previsto</span><span>—</span></div><div class="row grupo b"><span>ITENS</span><span></span></div><div class="c sm">Sem itens</div><div class="sep"></div><div class="row"><span>Volumes</span><span>1</span></div><div class="row"><span>Conferido por</span><span>Op</span></div><div class="row"><span>Entregue por</span><span>—</span></div><div class="row"><span>Pagamento</span><span>—</span></div><div class="row b"><span>Status</span><span>PAGO</span></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Nome de quem recebeu</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Assinatura</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Data e hora</div></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Retirada/Entrega · ",
+}
+`;
+
+exports[`comprovante 22`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE DE RETIRADA</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº —</span></div><div class="row"><span>Código</span><span class="b">—</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="row"><span>Realizado</span><span>—</span></div><div class="row"><span>Previsto</span><span>—</span></div><div class="row grupo b"><span>ITENS</span><span></span></div><div class="c sm">Sem itens</div><div class="sep"></div><div class="row"><span>Volumes</span><span>1</span></div><div class="row"><span>Conferido por</span><span>Op</span></div><div class="row"><span>Entregue por</span><span>—</span></div><div class="row"><span>Pagamento</span><span>—</span></div><div class="row b"><span>Status</span><span>PAGO</span></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Nome de quem recebeu</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Assinatura</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Data e hora</div></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Retirada/Entrega · ",
+}
+`;
+
+exports[`comprovante 23`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE COMPLETO DE PAGAMENTO</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Balcão</span><span></span></div><div class="row"><span>Abertura</span><span>—</span></div><div class="row"><span>Fechamento</span><span>16/12/2026, 12:00:00</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="row"><span>Operador</span><span>Op</span></div><div class="sep"></div>
+    <div class="row sm b"><span>ITEM</span><span>VALOR</span></div>
+    <div class="c sm">Sem itens</div>
+  <div class="sep"></div><div class="row"><span>Subtotal</span><span>R$ 0,00</span></div><div class="destaque"><div class="row b big"><span>TOTAL DA CONTA</span><span>R$ 0,00</span></div></div><div class="row grupo b"><span>PAGAMENTOS</span><span></span></div><div class="row"><span>Pix</span><span>R$ 0,00</span></div><div class="row b"><span>Total recebido</span><span>R$ 0,00</span></div><div class="row grupo b"><span>CONTROLE INTERNO</span><span></span></div><div class="row sm"><span>Pagamento</span><span>—</span></div><div class="row sm"><span>PDV</span><span>PDV-CAIXA</span></div><div class="row sm"><span>Caixa</span><span>—</span></div><div class="row sm"><span>Parcelas</span><span>1</span></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Pagamento · ",
+}
+`;
+
+exports[`comprovante 24`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE COMPLETO DE PAGAMENTO</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Balcão</span><span></span></div><div class="row"><span>Abertura</span><span>—</span></div><div class="row"><span>Fechamento</span><span>16/12/2026, 12:00:00</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="row"><span>Operador</span><span>Op</span></div><div class="sep"></div>
+    <div class="row sm b"><span>ITEM</span><span>VALOR</span></div>
+    <div class="c sm">Sem itens</div>
+  <div class="sep"></div><div class="row"><span>Subtotal</span><span>R$ 0,00</span></div><div class="destaque"><div class="row b big"><span>TOTAL DA CONTA</span><span>R$ 0,00</span></div></div><div class="row grupo b"><span>PAGAMENTOS</span><span></span></div><div class="row"><span>Pix</span><span>R$ 0,00</span></div><div class="row b"><span>Total recebido</span><span>R$ 0,00</span></div><div class="row grupo b"><span>CONTROLE INTERNO</span><span></span></div><div class="row sm"><span>Pagamento</span><span>—</span></div><div class="row sm"><span>PDV</span><span>PDV-CAIXA</span></div><div class="row sm"><span>Caixa</span><span>654321</span></div><div class="row sm"><span>Parcelas</span><span>1</span></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Pagamento · ",
+}
+`;
+
+exports[`comprovante 25`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE COMPLETO DE PAGAMENTO</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>—</span><span></span></div><div class="row"><span>Abertura</span><span>—</span></div><div class="row"><span>Fechamento</span><span>16/12/2026, 12:00:00</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="row"><span>Operador</span><span>Op</span></div><div class="sep"></div>
+    <div class="row sm b"><span>ITEM</span><span>VALOR</span></div>
+    <div class="c sm">Sem itens</div>
+  <div class="sep"></div><div class="row"><span>Subtotal</span><span>R$ 0,00</span></div><div class="destaque"><div class="row b big"><span>TOTAL DA CONTA</span><span>R$ 0,00</span></div></div><div class="row grupo b"><span>PAGAMENTOS</span><span></span></div><div class="c sm">—</div><div class="row b"><span>Total recebido</span><span>R$ 0,00</span></div><div class="row grupo b"><span>CONTROLE INTERNO</span><span></span></div><div class="row sm"><span>Pagamento</span><span>—</span></div><div class="row sm"><span>PDV</span><span>PDV-CAIXA</span></div><div class="row sm"><span>Caixa</span><span>—</span></div><div class="row sm"><span>Parcelas</span><span>1</span></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Pagamento · ",
+}
+`;
+
+exports[`comprovante 26`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE COMPLETO DE PAGAMENTO</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>—</span><span></span></div><div class="row"><span>Abertura</span><span>—</span></div><div class="row"><span>Fechamento</span><span>16/12/2026, 12:00:00</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="row"><span>Operador</span><span>Op</span></div><div class="sep"></div>
+    <div class="row sm b"><span>ITEM</span><span>VALOR</span></div>
+    <div class="c sm">Sem itens</div>
+  <div class="sep"></div><div class="row"><span>Subtotal</span><span>R$ 0,00</span></div><div class="destaque"><div class="row b big"><span>TOTAL DA CONTA</span><span>R$ 0,00</span></div></div><div class="row grupo b"><span>PAGAMENTOS</span><span></span></div><div class="c sm">—</div><div class="row b"><span>Total recebido</span><span>R$ 0,00</span></div><div class="row grupo b"><span>CONTROLE INTERNO</span><span></span></div><div class="row sm"><span>Pagamento</span><span>—</span></div><div class="row sm"><span>PDV</span><span>PDV-CAIXA</span></div><div class="row sm"><span>Caixa</span><span>654321</span></div><div class="row sm"><span>Parcelas</span><span>1</span></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Pagamento · ",
+}
+`;
+
+exports[`comprovante 27`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">CUPOM DO CLIENTE</div>
+    <div class="c sm">Comprovante não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº —</span></div><div class="row"><span>Atendimento</span><span>Salão</span></div><div class="row"><span>Data/Hora</span><span>16/12/2026, 12:00:00</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="sep"></div>
+    <div class="row sm b"><span>ITEM</span><span>VALOR</span></div>
+    <div class="c sm">Sem itens</div>
+  <div class="sep"></div><div class="row"><span>Subtotal</span><span>R$ 0,00</span></div><div class="destaque"><div class="row b big"><span>TOTAL</span><span>R$ 0,00</span></div></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Cupom · ",
+}
+`;
+
+exports[`comprovante 28`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">CUPOM DO CLIENTE</div>
+    <div class="c sm">Comprovante não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº —</span></div><div class="row"><span>Atendimento</span><span>Salão</span></div><div class="row"><span>Data/Hora</span><span>16/12/2026, 12:00:00</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="sep"></div>
+    <div class="row sm b"><span>ITEM</span><span>VALOR</span></div>
+    <div class="c sm">Sem itens</div>
+  <div class="sep"></div><div class="row"><span>Subtotal</span><span>R$ 0,00</span></div><div class="destaque"><div class="row b big"><span>TOTAL</span><span>R$ 0,00</span></div></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Cupom · ",
+}
+`;
+
+exports[`comprovante 29`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE DE RETIRADA</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº —</span></div><div class="row"><span>Código</span><span class="b">—</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="row"><span>Realizado</span><span>—</span></div><div class="row"><span>Previsto</span><span>—</span></div><div class="row grupo b"><span>ITENS</span><span></span></div><div class="c sm">Sem itens</div><div class="sep"></div><div class="row"><span>Volumes</span><span>1</span></div><div class="row"><span>Conferido por</span><span>Op</span></div><div class="row"><span>Entregue por</span><span>—</span></div><div class="row"><span>Pagamento</span><span>—</span></div><div class="row b"><span>Status</span><span>PAGO</span></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Nome de quem recebeu</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Assinatura</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Data e hora</div></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Retirada/Entrega · ",
+}
+`;
+
+exports[`comprovante 30`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE DE RETIRADA</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº —</span></div><div class="row"><span>Código</span><span class="b">—</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="row"><span>Realizado</span><span>—</span></div><div class="row"><span>Previsto</span><span>—</span></div><div class="row grupo b"><span>ITENS</span><span></span></div><div class="c sm">Sem itens</div><div class="sep"></div><div class="row"><span>Volumes</span><span>1</span></div><div class="row"><span>Conferido por</span><span>Op</span></div><div class="row"><span>Entregue por</span><span>—</span></div><div class="row"><span>Pagamento</span><span>—</span></div><div class="row b"><span>Status</span><span>PAGO</span></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Nome de quem recebeu</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Assinatura</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Data e hora</div></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Retirada/Entrega · ",
+}
+`;
+
+exports[`comprovante 31`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE COMPLETO DE PAGAMENTO</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>—</span><span></span></div><div class="row"><span>Abertura</span><span>—</span></div><div class="row"><span>Fechamento</span><span>16/12/2026, 12:00:00</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="row"><span>Operador</span><span>Op</span></div><div class="sep"></div>
+    <div class="row sm b"><span>ITEM</span><span>VALOR</span></div>
+    <div class="c sm">Sem itens</div>
+  <div class="sep"></div><div class="row"><span>Subtotal</span><span>R$ 0,00</span></div><div class="destaque"><div class="row b big"><span>TOTAL DA CONTA</span><span>R$ 0,00</span></div></div><div class="row grupo b"><span>PAGAMENTOS</span><span></span></div><div class="c sm">—</div><div class="row b"><span>Total recebido</span><span>R$ 0,00</span></div><div class="row grupo b"><span>CONTROLE INTERNO</span><span></span></div><div class="row sm"><span>Pagamento</span><span>—</span></div><div class="row sm"><span>PDV</span><span>PDV-CAIXA</span></div><div class="row sm"><span>Caixa</span><span>—</span></div><div class="row sm"><span>Parcelas</span><span>1</span></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Pagamento · ",
+}
+`;
+
+exports[`comprovante 32`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE COMPLETO DE PAGAMENTO</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>—</span><span></span></div><div class="row"><span>Abertura</span><span>—</span></div><div class="row"><span>Fechamento</span><span>16/12/2026, 12:00:00</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="row"><span>Operador</span><span>Op</span></div><div class="sep"></div>
+    <div class="row sm b"><span>ITEM</span><span>VALOR</span></div>
+    <div class="c sm">Sem itens</div>
+  <div class="sep"></div><div class="row"><span>Subtotal</span><span>R$ 0,00</span></div><div class="destaque"><div class="row b big"><span>TOTAL DA CONTA</span><span>R$ 0,00</span></div></div><div class="row grupo b"><span>PAGAMENTOS</span><span></span></div><div class="c sm">—</div><div class="row b"><span>Total recebido</span><span>R$ 0,00</span></div><div class="row grupo b"><span>CONTROLE INTERNO</span><span></span></div><div class="row sm"><span>Pagamento</span><span>—</span></div><div class="row sm"><span>PDV</span><span>PDV-CAIXA</span></div><div class="row sm"><span>Caixa</span><span>654321</span></div><div class="row sm"><span>Parcelas</span><span>1</span></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Pagamento · ",
+}
+`;
+
+exports[`comprovante 33`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE DE RETIRADA</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº x</span></div><div class="row"><span>Código</span><span class="b">x</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="row"><span>Realizado</span><span>—</span></div><div class="row"><span>Previsto</span><span>—</span></div><div class="row grupo b"><span>ITENS</span><span></span></div><div class="c sm">Sem itens</div><div class="sep"></div><div class="row"><span>Volumes</span><span>1</span></div><div class="row"><span>Conferido por</span><span>Op</span></div><div class="row"><span>Entregue por</span><span>—</span></div><div class="row"><span>Pagamento</span><span>—</span></div><div class="row b"><span>Status</span><span>PAGO</span></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Nome de quem recebeu</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Assinatura</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Data e hora</div></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Retirada/Entrega · x",
+}
+`;
+
+exports[`comprovante 34`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE DE RETIRADA</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº x</span></div><div class="row"><span>Código</span><span class="b">x</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="row"><span>Realizado</span><span>—</span></div><div class="row"><span>Previsto</span><span>—</span></div><div class="row grupo b"><span>ITENS</span><span></span></div><div class="c sm">Sem itens</div><div class="sep"></div><div class="row"><span>Volumes</span><span>1</span></div><div class="row"><span>Conferido por</span><span>Op</span></div><div class="row"><span>Entregue por</span><span>—</span></div><div class="row"><span>Pagamento</span><span>—</span></div><div class="row b"><span>Status</span><span>PAGO</span></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Nome de quem recebeu</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Assinatura</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Data e hora</div></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Retirada/Entrega · x",
+}
+`;
+
+exports[`comprovante 35`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE DE RETIRADA</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº x</span></div><div class="row"><span>Código</span><span class="b">x</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="row"><span>Realizado</span><span>—</span></div><div class="row"><span>Previsto</span><span>—</span></div><div class="row grupo b"><span>ITENS</span><span></span></div><div class="c sm">Sem itens</div><div class="sep"></div><div class="row"><span>Volumes</span><span>1</span></div><div class="row"><span>Conferido por</span><span>Op</span></div><div class="row"><span>Entregue por</span><span>—</span></div><div class="row"><span>Pagamento</span><span>—</span></div><div class="row b"><span>Status</span><span>PAGO</span></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Nome de quem recebeu</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Assinatura</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Data e hora</div></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Retirada/Entrega · x",
+}
+`;
+
+exports[`comprovante 36`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE DE RETIRADA</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº x</span></div><div class="row"><span>Código</span><span class="b">x</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="row"><span>Realizado</span><span>—</span></div><div class="row"><span>Previsto</span><span>—</span></div><div class="row grupo b"><span>ITENS</span><span></span></div><div class="c sm">Sem itens</div><div class="sep"></div><div class="row"><span>Volumes</span><span>1</span></div><div class="row"><span>Conferido por</span><span>Op</span></div><div class="row"><span>Entregue por</span><span>—</span></div><div class="row"><span>Pagamento</span><span>—</span></div><div class="row b"><span>Status</span><span>PAGO</span></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Nome de quem recebeu</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Assinatura</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Data e hora</div></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Retirada/Entrega · x",
+}
+`;
+
+exports[`comprovante 37`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE DE RETIRADA</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº x</span></div><div class="row"><span>Código</span><span class="b">x</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="row"><span>Realizado</span><span>—</span></div><div class="row"><span>Previsto</span><span>—</span></div><div class="row grupo b"><span>ITENS</span><span></span></div><div class="c sm">Sem itens</div><div class="sep"></div><div class="row"><span>Volumes</span><span>1</span></div><div class="row"><span>Conferido por</span><span>Op</span></div><div class="row"><span>Entregue por</span><span>—</span></div><div class="row"><span>Pagamento</span><span>—</span></div><div class="row b"><span>Status</span><span>PAGO</span></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Nome de quem recebeu</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Assinatura</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Data e hora</div></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Retirada/Entrega · x",
+}
+`;
+
+exports[`comprovante 38`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE DE RETIRADA</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº x</span></div><div class="row"><span>Código</span><span class="b">x</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="row"><span>Realizado</span><span>—</span></div><div class="row"><span>Previsto</span><span>—</span></div><div class="row grupo b"><span>ITENS</span><span></span></div><div class="c sm">Sem itens</div><div class="sep"></div><div class="row"><span>Volumes</span><span>1</span></div><div class="row"><span>Conferido por</span><span>Op</span></div><div class="row"><span>Entregue por</span><span>—</span></div><div class="row"><span>Pagamento</span><span>—</span></div><div class="row b"><span>Status</span><span>PAGO</span></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Nome de quem recebeu</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Assinatura</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Data e hora</div></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Retirada/Entrega · x",
+}
+`;
+
+exports[`comprovante 39`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE DE RETIRADA</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº x</span></div><div class="row"><span>Código</span><span class="b">x</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="row"><span>Realizado</span><span>—</span></div><div class="row"><span>Previsto</span><span>—</span></div><div class="row grupo b"><span>ITENS</span><span></span></div><div class="c sm">Sem itens</div><div class="sep"></div><div class="row"><span>Volumes</span><span>1</span></div><div class="row"><span>Conferido por</span><span>Op</span></div><div class="row"><span>Entregue por</span><span>—</span></div><div class="row"><span>Pagamento</span><span>—</span></div><div class="row b"><span>Status</span><span>PAGO</span></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Nome de quem recebeu</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Assinatura</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Data e hora</div></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Retirada/Entrega · x",
+}
+`;
+
+exports[`comprovante 40`] = `
+{
+  "html": "<div class="pc">
+    <div class="c b big loja">LOJA</div>
+    
+    <div class="sep"></div>
+    <div class="c b titulo">COMPROVANTE DE RETIRADA</div>
+    <div class="c sm">Documento não fiscal</div>
+    <div class="sep"></div>
+  <div class="row mesa b big"><span>Pedido</span><span>Nº x</span></div><div class="row"><span>Código</span><span class="b">x</span></div><div class="row"><span>Cliente</span><span>—</span></div><div class="row"><span>Realizado</span><span>—</span></div><div class="row"><span>Previsto</span><span>—</span></div><div class="row grupo b"><span>ITENS</span><span></span></div><div class="c sm">Sem itens</div><div class="sep"></div><div class="row"><span>Volumes</span><span>1</span></div><div class="row"><span>Conferido por</span><span>Op</span></div><div class="row"><span>Entregue por</span><span>—</span></div><div class="row"><span>Pagamento</span><span>—</span></div><div class="row b"><span>Status</span><span>PAGO</span></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Nome de quem recebeu</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Assinatura</div></div><div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">Data e hora</div></div>
+    <div class="sep"></div>
+    <div class="c b">Obrigado pela preferência!</div>
+    <div class="c sm">Sistema PEDIDO PRIME · pedidoprime.com.br</div>
+  </div>",
+  "titulo": "Retirada/Entrega · x",
+}
+`;
+
+exports[`comprovante 41`] = `
+{
+  "aberturaISO": null,
+  "acrescimo": 0,
+  "atendimento": "Salão",
+  "caixaId": "3",
+  "categories": [],
+  "cliente": "",
+  "comanda": "",
+  "cpfCliente": "123",
+  "cupomCodigo": "C",
+  "desconto": 3,
+  "descontoProvisorio": 3,
+  "formasAceitas": "Pix",
+  "garcom": "G",
+  "itens": [],
+  "lojaInfo": {
+    "cnpj": "1",
+    "nome": "Loja",
+  },
+  "mesa": "Mesa 2",
+  "observacaoGeral": "o",
+  "operador": "U",
+  "parcial": {
+    "pagamentos": [],
+    "pagos": [],
+  },
+  "pdvId": "PDV-CAIXA",
+  "pedidoNumero": "",
+  "pessoas": 4,
+  "products": [],
+  "setores": [],
+  "subtotal": 10,
+  "taxaEntrega": 0,
+  "taxaEstimada": 1,
+  "taxaServico": 1,
+  "taxaServicoPct": 10,
+  "telefone": "",
+  "total": 9,
+  "totalEstimado": 9,
+}
+`;
+
+exports[`comprovante 42`] = `
+{
+  "aberturaISO": null,
+  "atendimento": "Salão",
+  "caixaId": "3",
+  "categories": [],
+  "cliente": "",
+  "comanda": "",
+  "cpfCliente": "123",
+  "garcom": "G",
+  "itens": [],
+  "lojaInfo": {
+    "cnpj": "1",
+    "nome": "Loja",
+  },
+  "mesa": "Mesa 2",
+  "observacaoGeral": "o",
+  "operador": "U",
+  "parcial": {
+    "pagamentos": [],
+    "pagos": [],
+  },
+  "pdvId": "PDV-CAIXA",
+  "pedidoNumero": "",
+  "pessoas": 3,
+  "products": [],
+  "setores": [],
+  "telefone": "",
+  "total": 1,
+}
+`;

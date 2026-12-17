@@ -1,0 +1,7073 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`caracterização cupom > detalhes e resposta 1`] = `
+{
+  "canal": null,
+  "codigo": null,
+  "desconto": 0,
+  "descricao": null,
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "inicioEm": null,
+  "minimoCompra": null,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "tipo": null,
+  "valor": null,
+}
+`;
+
+exports[`caracterização cupom > detalhes e resposta 2`] = `
+{
+  "canal": null,
+  "codigo": null,
+  "desconto": 0,
+  "descricao": null,
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "inicioEm": null,
+  "minimoCompra": null,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "tipo": null,
+  "valor": null,
+}
+`;
+
+exports[`caracterização cupom > detalhes e resposta 3`] = `
+{
+  "canal": null,
+  "codigo": "A",
+  "desconto": 7,
+  "descricao": null,
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "inicioEm": null,
+  "minimoCompra": null,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "tipo": null,
+  "valor": 3,
+}
+`;
+
+exports[`caracterização cupom > detalhes e resposta 4`] = `
+{
+  "canal": null,
+  "codigo": null,
+  "desconto": 0,
+  "descricao": null,
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "inicioEm": "x",
+  "minimoCompra": null,
+  "quantidadeTotal": null,
+  "restantes": 0,
+  "tipo": "valor",
+  "valor": null,
+}
+`;
+
+exports[`caracterização cupom > detalhes e resposta 5`] = `
+{
+  "motivo": "Não foi possível validar o cupom.",
+  "ok": false,
+  "status": "erro",
+}
+`;
+
+exports[`caracterização cupom > detalhes e resposta 6`] = `
+{
+  "motivo": "Não foi possível validar o cupom.",
+  "ok": false,
+  "status": "erro",
+}
+`;
+
+exports[`caracterização cupom > detalhes e resposta 7`] = `
+{
+  "desconto": 4,
+  "ok": true,
+  "status": "valido",
+}
+`;
+
+exports[`caracterização cupom > detalhes e resposta 8`] = `
+{
+  "motivo": "expirado",
+  "ok": false,
+  "status": "expirado",
+}
+`;
+
+exports[`caracterização cupom > detalhes e resposta 9`] = `
+{
+  "ok": false,
+  "status": "x",
+}
+`;
+
+exports[`caracterização cupom > detalhes e resposta 10`] = `
+{
+  "motivo": "esgotado",
+  "ok": false,
+  "status": "esgotado",
+}
+`;
+
+exports[`caracterização cupom > horário 1`] = `600`;
+
+exports[`caracterização cupom > horário 2`] = `null`;
+
+exports[`caracterização cupom > horário 3`] = `null`;
+
+exports[`caracterização cupom > horário 4`] = `1439`;
+
+exports[`caracterização cupom > horário 5`] = `null`;
+
+exports[`caracterização cupom > horário 6`] = `null`;
+
+exports[`caracterização cupom > horário 7`] = `null`;
+
+exports[`caracterização cupom > horário 8`] = `null`;
+
+exports[`caracterização cupom > horário 9`] = `570`;
+
+exports[`caracterização cupom > horário 10`] = `null`;
+
+exports[`caracterização cupom > horário 11`] = `null`;
+
+exports[`caracterização cupom > horário 12`] = `true`;
+
+exports[`caracterização cupom > horário 13`] = `true`;
+
+exports[`caracterização cupom > horário 14`] = `true`;
+
+exports[`caracterização cupom > horário 15`] = `true`;
+
+exports[`caracterização cupom > horário 16`] = `true`;
+
+exports[`caracterização cupom > horário 17`] = `true`;
+
+exports[`caracterização cupom > horário 18`] = `true`;
+
+exports[`caracterização cupom > horário 19`] = `true`;
+
+exports[`caracterização cupom > horário 20`] = `true`;
+
+exports[`caracterização cupom > horário 21`] = `true`;
+
+exports[`caracterização cupom > horário 22`] = `true`;
+
+exports[`caracterização cupom > horário 23`] = `false`;
+
+exports[`caracterização cupom > horário 24`] = `false`;
+
+exports[`caracterização cupom > horário 25`] = `false`;
+
+exports[`caracterização cupom > horário 26`] = `true`;
+
+exports[`caracterização cupom > horário 27`] = `true`;
+
+exports[`caracterização cupom > horário 28`] = `false`;
+
+exports[`caracterização cupom > horário 29`] = `false`;
+
+exports[`caracterização cupom > horário 30`] = `false`;
+
+exports[`caracterização cupom > horário 31`] = `false`;
+
+exports[`caracterização cupom > horário 32`] = `false`;
+
+exports[`caracterização cupom > horário 33`] = `true`;
+
+exports[`caracterização cupom > horário 34`] = `true`;
+
+exports[`caracterização cupom > horário 35`] = `true`;
+
+exports[`caracterização cupom > horário 36`] = `true`;
+
+exports[`caracterização cupom > horário 37`] = `true`;
+
+exports[`caracterização cupom > horário 38`] = `true`;
+
+exports[`caracterização cupom > horário 39`] = `true`;
+
+exports[`caracterização cupom > horário 40`] = `false`;
+
+exports[`caracterização cupom > horário 41`] = `false`;
+
+exports[`caracterização cupom > horário 42`] = `false`;
+
+exports[`caracterização cupom > horário 43`] = `true`;
+
+exports[`caracterização cupom > horário 44`] = `true`;
+
+exports[`caracterização cupom > horário 45`] = `true`;
+
+exports[`caracterização cupom > horário 46`] = `true`;
+
+exports[`caracterização cupom > horário 47`] = `false`;
+
+exports[`caracterização cupom > horário 48`] = `false`;
+
+exports[`caracterização cupom > horário 49`] = `false`;
+
+exports[`caracterização cupom > horário 50`] = `true`;
+
+exports[`caracterização cupom > horário 51`] = `false`;
+
+exports[`caracterização cupom > horário 52`] = `false`;
+
+exports[`caracterização cupom > horário 53`] = `false`;
+
+exports[`caracterização cupom > horário 54`] = `true`;
+
+exports[`caracterização cupom > horário 55`] = `true`;
+
+exports[`caracterização cupom > horário 56`] = `false`;
+
+exports[`caracterização cupom > horário 57`] = `true`;
+
+exports[`caracterização cupom > horário 58`] = `true`;
+
+exports[`caracterização cupom > horário 59`] = `true`;
+
+exports[`caracterização cupom > horário 60`] = `true`;
+
+exports[`caracterização cupom > horário 61`] = `false`;
+
+exports[`caracterização cupom > horário 62`] = `false`;
+
+exports[`caracterização cupom > horário 63`] = `false`;
+
+exports[`caracterização cupom > horário 64`] = `true`;
+
+exports[`caracterização cupom > horário 65`] = `true`;
+
+exports[`caracterização cupom > horário 66`] = `true`;
+
+exports[`caracterização cupom > horário 67`] = `true`;
+
+exports[`caracterização cupom > horário 68`] = `false`;
+
+exports[`caracterização cupom > horário 69`] = `false`;
+
+exports[`caracterização cupom > horário 70`] = `false`;
+
+exports[`caracterização cupom > horário 71`] = `false`;
+
+exports[`caracterização cupom > horário 72`] = `false`;
+
+exports[`caracterização cupom > horário 73`] = `false`;
+
+exports[`caracterização cupom > horário 74`] = `true`;
+
+exports[`caracterização cupom > horário 75`] = `true`;
+
+exports[`caracterização cupom > horário 76`] = `true`;
+
+exports[`caracterização cupom > horário 77`] = `true`;
+
+exports[`caracterização cupom > horário 78`] = `true`;
+
+exports[`caracterização cupom > horário 79`] = `false`;
+
+exports[`caracterização cupom > horário 80`] = `false`;
+
+exports[`caracterização cupom > horário 81`] = `true`;
+
+exports[`caracterização cupom > horário 82`] = `true`;
+
+exports[`caracterização cupom > horário 83`] = `true`;
+
+exports[`caracterização cupom > horário 84`] = `false`;
+
+exports[`caracterização cupom > horário 85`] = `false`;
+
+exports[`caracterização cupom > horário 86`] = `false`;
+
+exports[`caracterização cupom > horário 87`] = `false`;
+
+exports[`caracterização cupom > horário 88`] = `true`;
+
+exports[`caracterização cupom > horário 89`] = `false`;
+
+exports[`caracterização cupom > horário 90`] = `false`;
+
+exports[`caracterização cupom > horário 91`] = `false`;
+
+exports[`caracterização cupom > horário 92`] = `false`;
+
+exports[`caracterização cupom > horário 93`] = `false`;
+
+exports[`caracterização cupom > horário 94`] = `false`;
+
+exports[`caracterização cupom > horário 95`] = `true`;
+
+exports[`caracterização cupom > horário 96`] = `true`;
+
+exports[`caracterização cupom > horário 97`] = `true`;
+
+exports[`caracterização cupom > horário 98`] = `true`;
+
+exports[`caracterização cupom > horário 99`] = `true`;
+
+exports[`caracterização cupom > horário 100`] = `true`;
+
+exports[`caracterização cupom > horário 101`] = `true`;
+
+exports[`caracterização cupom > horário 102`] = `true`;
+
+exports[`caracterização cupom > horário 103`] = `true`;
+
+exports[`caracterização cupom > horário 104`] = `true`;
+
+exports[`caracterização cupom > horário 105`] = `true`;
+
+exports[`caracterização cupom > horário 106`] = `true`;
+
+exports[`caracterização cupom > horário 107`] = `false`;
+
+exports[`caracterização cupom > horário 108`] = `false`;
+
+exports[`caracterização cupom > horário 109`] = `false`;
+
+exports[`caracterização cupom > horário 110`] = `true`;
+
+exports[`caracterização cupom > horário 111`] = `true`;
+
+exports[`caracterização cupom > horário 112`] = `false`;
+
+exports[`caracterização cupom > horário 113`] = `false`;
+
+exports[`caracterização cupom > horário 114`] = `false`;
+
+exports[`caracterização cupom > horário 115`] = `false`;
+
+exports[`caracterização cupom > horário 116`] = `false`;
+
+exports[`caracterização cupom > horário 117`] = `true`;
+
+exports[`caracterização cupom > horário 118`] = `true`;
+
+exports[`caracterização cupom > horário 119`] = `true`;
+
+exports[`caracterização cupom > horário 120`] = `true`;
+
+exports[`caracterização cupom > horário 121`] = `true`;
+
+exports[`caracterização cupom > horário 122`] = `true`;
+
+exports[`caracterização cupom > horário 123`] = `true`;
+
+exports[`caracterização cupom > horário 124`] = `true`;
+
+exports[`caracterização cupom > motivos e legendas 1`] = `"erro"`;
+
+exports[`caracterização cupom > motivos e legendas 2`] = `"erro"`;
+
+exports[`caracterização cupom > motivos e legendas 3`] = `"nao_encontrado"`;
+
+exports[`caracterização cupom > motivos e legendas 4`] = `"inativo"`;
+
+exports[`caracterização cupom > motivos e legendas 5`] = `"ainda_nao"`;
+
+exports[`caracterização cupom > motivos e legendas 6`] = `"horario"`;
+
+exports[`caracterização cupom > motivos e legendas 7`] = `"canal"`;
+
+exports[`caracterização cupom > motivos e legendas 8`] = `"expirado"`;
+
+exports[`caracterização cupom > motivos e legendas 9`] = `"esgotado"`;
+
+exports[`caracterização cupom > motivos e legendas 10`] = `"minimo"`;
+
+exports[`caracterização cupom > motivos e legendas 11`] = `"nao_encontrado"`;
+
+exports[`caracterização cupom > motivos e legendas 12`] = `"erro"`;
+
+exports[`caracterização cupom > motivos e legendas 13`] = `"nao_encontrado"`;
+
+exports[`caracterização cupom > motivos e legendas 14`] = `"erro"`;
+
+exports[`caracterização cupom > motivos e legendas 15`] = `
+{
+  "texto": "Digite o código em maiúsculas e toque em Aplicar.",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 16`] = `
+{
+  "texto": "Digite o código em maiúsculas e toque em Aplicar.",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 17`] = `
+{
+  "texto": "Digite o código em maiúsculas e toque em Aplicar.",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 18`] = `
+{
+  "texto": "Digite o código em maiúsculas e toque em Aplicar.",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 19`] = `
+{
+  "texto": "Digite o código em maiúsculas e toque em Aplicar.",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 20`] = `
+{
+  "texto": "Digite o código em maiúsculas e toque em Aplicar.",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 21`] = `
+{
+  "texto": "Digite o código em maiúsculas e toque em Aplicar.",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 22`] = `
+{
+  "texto": "Digite o código em maiúsculas e toque em Aplicar.",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 23`] = `
+{
+  "texto": "Digite o código em maiúsculas e toque em Aplicar.",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 24`] = `
+{
+  "texto": "Digite o código em maiúsculas e toque em Aplicar.",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 25`] = `
+{
+  "texto": "Informe o código completo para validar.",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 26`] = `
+{
+  "texto": "Informe o código completo para validar.",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 27`] = `
+{
+  "texto": "Informe o código completo para validar.",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 28`] = `
+{
+  "texto": "Informe o código completo para validar.",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 29`] = `
+{
+  "texto": "Informe o código completo para validar.",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 30`] = `
+{
+  "texto": "Informe o código completo para validar.",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 31`] = `
+{
+  "texto": "Informe o código completo para validar.",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 32`] = `
+{
+  "texto": "Informe o código completo para validar.",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 33`] = `
+{
+  "texto": "Informe o código completo para validar.",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 34`] = `
+{
+  "texto": "Informe o código completo para validar.",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 35`] = `
+{
+  "texto": "Validando cupom…",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 36`] = `
+{
+  "texto": "Validando cupom…",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 37`] = `
+{
+  "texto": "Validando cupom…",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 38`] = `
+{
+  "texto": "Validando cupom…",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 39`] = `
+{
+  "texto": "Validando cupom…",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 40`] = `
+{
+  "texto": "Validando cupom…",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 41`] = `
+{
+  "texto": "Validando cupom…",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 42`] = `
+{
+  "texto": "Validando cupom…",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 43`] = `
+{
+  "texto": "Validando cupom…",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 44`] = `
+{
+  "texto": "Validando cupom…",
+  "tom": "neutro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 45`] = `
+{
+  "texto": "Cupom válido",
+  "tom": "ok",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 46`] = `
+{
+  "texto": "Cupom válido",
+  "tom": "ok",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 47`] = `
+{
+  "texto": "Cupom válido · −R$ 5,00 · 3 restante(s)",
+  "tom": "ok",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 48`] = `
+{
+  "texto": "Cupom válido · −R$ 0,00",
+  "tom": "ok",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 49`] = `
+{
+  "texto": "Cupom válido · −R$ 5,00",
+  "tom": "ok",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 50`] = `
+{
+  "texto": "Cupom válido",
+  "tom": "ok",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 51`] = `
+{
+  "texto": "Cupom válido",
+  "tom": "ok",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 52`] = `
+{
+  "texto": "Cupom válido",
+  "tom": "ok",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 53`] = `
+{
+  "texto": "Cupom válido",
+  "tom": "ok",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 54`] = `
+{
+  "texto": "Cupom válido",
+  "tom": "ok",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 55`] = `
+{
+  "texto": "Cupom inválido — código não encontrado",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 56`] = `
+{
+  "texto": "Cupom inválido — código não encontrado",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 57`] = `
+{
+  "texto": "Cupom inválido — código não encontrado",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 58`] = `
+{
+  "texto": "Cupom inválido — código não encontrado",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 59`] = `
+{
+  "texto": "Cupom inválido — código não encontrado",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 60`] = `
+{
+  "texto": "Cupom inválido — código não encontrado",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 61`] = `
+{
+  "texto": "Cupom inválido — código não encontrado",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 62`] = `
+{
+  "texto": "Cupom inválido — código não encontrado",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 63`] = `
+{
+  "texto": "Cupom inválido — código não encontrado",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 64`] = `
+{
+  "texto": "Cupom inválido — código não encontrado",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 65`] = `
+{
+  "texto": "Cupom inválido — desativado",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 66`] = `
+{
+  "texto": "Cupom inválido — desativado",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 67`] = `
+{
+  "texto": "Cupom inválido — desativado",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 68`] = `
+{
+  "texto": "Cupom inválido — desativado",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 69`] = `
+{
+  "texto": "Cupom inválido — desativado",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 70`] = `
+{
+  "texto": "Cupom inválido — desativado",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 71`] = `
+{
+  "texto": "Cupom inválido — desativado",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 72`] = `
+{
+  "texto": "Cupom inválido — desativado",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 73`] = `
+{
+  "texto": "Cupom inválido — desativado",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 74`] = `
+{
+  "texto": "Cupom inválido — desativado",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 75`] = `
+{
+  "texto": "Fora do prazo — ainda não vigora",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 76`] = `
+{
+  "texto": "Fora do prazo — ainda não vigora",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 77`] = `
+{
+  "texto": "Fora do prazo — ainda não vigora",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 78`] = `
+{
+  "texto": "Fora do prazo — ainda não vigora",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 79`] = `
+{
+  "texto": "Fora do prazo — ainda não vigora",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 80`] = `
+{
+  "texto": "Fora do prazo — ainda não vigora",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 81`] = `
+{
+  "texto": "Fora do prazo — ainda não vigora",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 82`] = `
+{
+  "texto": "Fora do prazo — ainda não vigora",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 83`] = `
+{
+  "texto": "Fora do prazo — ainda não vigora",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 84`] = `
+{
+  "texto": "Fora do prazo — ainda não vigora",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 85`] = `
+{
+  "texto": "Fora do prazo — cupom expirado",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 86`] = `
+{
+  "texto": "Fora do prazo — cupom expirado",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 87`] = `
+{
+  "texto": "Fora do prazo — cupom expirado",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 88`] = `
+{
+  "texto": "Fora do prazo — cupom expirado",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 89`] = `
+{
+  "texto": "Fora do prazo — cupom expirado",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 90`] = `
+{
+  "texto": "Fora do prazo — cupom expirado",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 91`] = `
+{
+  "texto": "Fora do prazo — cupom expirado",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 92`] = `
+{
+  "texto": "Fora do prazo — cupom expirado",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 93`] = `
+{
+  "texto": "Fora do prazo — cupom expirado",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 94`] = `
+{
+  "texto": "Fora do prazo — cupom expirado",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 95`] = `
+{
+  "texto": "Cupom fora do horário permitido",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 96`] = `
+{
+  "texto": "Cupom fora do horário permitido",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 97`] = `
+{
+  "texto": "Cupom fora do horário permitido",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 98`] = `
+{
+  "texto": "Cupom fora do horário permitido",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 99`] = `
+{
+  "texto": "Cupom fora do horário permitido",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 100`] = `
+{
+  "texto": "Cupom fora do horário permitido",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 101`] = `
+{
+  "texto": "Cupom fora do horário permitido",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 102`] = `
+{
+  "texto": "m",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 103`] = `
+{
+  "texto": "Cupom fora do horário permitido",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 104`] = `
+{
+  "texto": "Cupom fora do horário permitido",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 105`] = `
+{
+  "texto": "Cupom não válido para este canal",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 106`] = `
+{
+  "texto": "Cupom não válido para este canal",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 107`] = `
+{
+  "texto": "Cupom não válido para este canal",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 108`] = `
+{
+  "texto": "Cupom não válido para este canal",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 109`] = `
+{
+  "texto": "Cupom não válido para este canal",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 110`] = `
+{
+  "texto": "Cupom não válido para este canal",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 111`] = `
+{
+  "texto": "Cupom não válido para este canal",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 112`] = `
+{
+  "texto": "m",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 113`] = `
+{
+  "texto": "Cupom não válido para este canal",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 114`] = `
+{
+  "texto": "Cupom não válido para este canal",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 115`] = `
+{
+  "texto": "Quantidade esgotada",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 116`] = `
+{
+  "texto": "Quantidade esgotada",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 117`] = `
+{
+  "texto": "Quantidade esgotada",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 118`] = `
+{
+  "texto": "Quantidade esgotada",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 119`] = `
+{
+  "texto": "Quantidade esgotada",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 120`] = `
+{
+  "texto": "Quantidade esgotada",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 121`] = `
+{
+  "texto": "Quantidade esgotada",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 122`] = `
+{
+  "texto": "Quantidade esgotada",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 123`] = `
+{
+  "texto": "Quantidade esgotada",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 124`] = `
+{
+  "texto": "Quantidade esgotada",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 125`] = `
+{
+  "texto": "Consumo mínimo não atingido",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 126`] = `
+{
+  "texto": "Consumo mínimo não atingido",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 127`] = `
+{
+  "texto": "Consumo mínimo não atingido",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 128`] = `
+{
+  "texto": "Consumo mínimo não atingido",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 129`] = `
+{
+  "texto": "Consumo mínimo não atingido",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 130`] = `
+{
+  "texto": "Consumo mínimo de R$ 20,00",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 131`] = `
+{
+  "texto": "Consumo mínimo de R$ 0,00",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 132`] = `
+{
+  "texto": "Consumo mínimo não atingido",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 133`] = `
+{
+  "texto": "Consumo mínimo não atingido",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 134`] = `
+{
+  "texto": "Consumo mínimo não atingido",
+  "tom": "aviso",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 135`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 136`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 137`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 138`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 139`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 140`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 141`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 142`] = `
+{
+  "texto": "m",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 143`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 144`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 145`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 146`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 147`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 148`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 149`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 150`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 151`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 152`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 153`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 154`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 155`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 156`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 157`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 158`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 159`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 160`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 161`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 162`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 163`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 164`] = `
+{
+  "texto": "Não foi possível validar o cupom",
+  "tom": "erro",
+}
+`;
+
+exports[`caracterização cupom > motivos e legendas 165`] = `
+{
+  "ainda_nao": {
+    "texto": "Fora do prazo — ainda não vigora",
+    "tom": "aviso",
+  },
+  "canal": {
+    "texto": "Cupom não válido para este canal",
+    "tom": "aviso",
+  },
+  "digitando": {
+    "texto": "Informe o código completo para validar.",
+    "tom": "neutro",
+  },
+  "erro": {
+    "texto": "Não foi possível validar o cupom",
+    "tom": "erro",
+  },
+  "esgotado": {
+    "texto": "Quantidade esgotada",
+    "tom": "erro",
+  },
+  "expirado": {
+    "texto": "Fora do prazo — cupom expirado",
+    "tom": "aviso",
+  },
+  "horario": {
+    "texto": "Cupom fora do horário permitido",
+    "tom": "aviso",
+  },
+  "inativo": {
+    "texto": "Cupom inválido — desativado",
+    "tom": "erro",
+  },
+  "minimo": {
+    "texto": "Consumo mínimo não atingido",
+    "tom": "aviso",
+  },
+  "nao_encontrado": {
+    "texto": "Cupom inválido — código não encontrado",
+    "tom": "erro",
+  },
+  "validando": {
+    "texto": "Validando cupom…",
+    "tom": "neutro",
+  },
+  "valido": {
+    "texto": "Cupom válido",
+    "tom": "ok",
+  },
+  "vazio": {
+    "texto": "Digite o código em maiúsculas e toque em Aplicar.",
+    "tom": "neutro",
+  },
+}
+`;
+
+exports[`caracterização cupom > validar local 1`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 2`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 3`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 4`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 5`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 6`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 7`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 8`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 9`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 10`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 11`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 12`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 13`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 14`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 15`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 16`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 17`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 18`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 19`] = `
+{
+  "motivo": "Cupom inválido — desativado.",
+  "ok": false,
+  "status": "inativo",
+}
+`;
+
+exports[`caracterização cupom > validar local 20`] = `
+{
+  "motivo": "Cupom inválido — desativado.",
+  "ok": false,
+  "status": "inativo",
+}
+`;
+
+exports[`caracterização cupom > validar local 21`] = `
+{
+  "motivo": "Cupom inválido — desativado.",
+  "ok": false,
+  "status": "inativo",
+}
+`;
+
+exports[`caracterização cupom > validar local 22`] = `
+{
+  "motivo": "Cupom inválido — desativado.",
+  "ok": false,
+  "status": "inativo",
+}
+`;
+
+exports[`caracterização cupom > validar local 23`] = `
+{
+  "motivo": "Cupom inválido — desativado.",
+  "ok": false,
+  "status": "inativo",
+}
+`;
+
+exports[`caracterização cupom > validar local 24`] = `
+{
+  "motivo": "Cupom inválido — desativado.",
+  "ok": false,
+  "status": "inativo",
+}
+`;
+
+exports[`caracterização cupom > validar local 25`] = `
+{
+  "motivo": "Cupom inválido — desativado.",
+  "ok": false,
+  "status": "inativo",
+}
+`;
+
+exports[`caracterização cupom > validar local 26`] = `
+{
+  "motivo": "Cupom inválido — desativado.",
+  "ok": false,
+  "status": "inativo",
+}
+`;
+
+exports[`caracterização cupom > validar local 27`] = `
+{
+  "motivo": "Cupom inválido — desativado.",
+  "ok": false,
+  "status": "inativo",
+}
+`;
+
+exports[`caracterização cupom > validar local 28`] = `
+{
+  "motivo": "Cupom inválido — desativado.",
+  "ok": false,
+  "status": "inativo",
+}
+`;
+
+exports[`caracterização cupom > validar local 29`] = `
+{
+  "motivo": "Cupom inválido — desativado.",
+  "ok": false,
+  "status": "inativo",
+}
+`;
+
+exports[`caracterização cupom > validar local 30`] = `
+{
+  "motivo": "Cupom inválido — desativado.",
+  "ok": false,
+  "status": "inativo",
+}
+`;
+
+exports[`caracterização cupom > validar local 31`] = `
+{
+  "motivo": "Cupom inválido — desativado.",
+  "ok": false,
+  "status": "inativo",
+}
+`;
+
+exports[`caracterização cupom > validar local 32`] = `
+{
+  "motivo": "Cupom inválido — desativado.",
+  "ok": false,
+  "status": "inativo",
+}
+`;
+
+exports[`caracterização cupom > validar local 33`] = `
+{
+  "motivo": "Cupom inválido — desativado.",
+  "ok": false,
+  "status": "inativo",
+}
+`;
+
+exports[`caracterização cupom > validar local 34`] = `
+{
+  "motivo": "Cupom inválido — desativado.",
+  "ok": false,
+  "status": "inativo",
+}
+`;
+
+exports[`caracterização cupom > validar local 35`] = `
+{
+  "motivo": "Cupom inválido — desativado.",
+  "ok": false,
+  "status": "inativo",
+}
+`;
+
+exports[`caracterização cupom > validar local 36`] = `
+{
+  "motivo": "Cupom inválido — desativado.",
+  "ok": false,
+  "status": "inativo",
+}
+`;
+
+exports[`caracterização cupom > validar local 37`] = `
+{
+  "canal": "interno",
+  "codigo": "INT",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 38`] = `
+{
+  "motivo": "Este cupom é válido apenas para consumo interno (mesa).",
+  "ok": false,
+  "status": "canal",
+}
+`;
+
+exports[`caracterização cupom > validar local 39`] = `
+{
+  "canal": "interno",
+  "codigo": "INT",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 40`] = `
+{
+  "canal": "interno",
+  "codigo": "INT",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 41`] = `
+{
+  "motivo": "Este cupom é válido apenas para consumo interno (mesa).",
+  "ok": false,
+  "status": "canal",
+}
+`;
+
+exports[`caracterização cupom > validar local 42`] = `
+{
+  "canal": "interno",
+  "codigo": "INT",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 43`] = `
+{
+  "canal": "interno",
+  "codigo": "INT",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 44`] = `
+{
+  "motivo": "Este cupom é válido apenas para consumo interno (mesa).",
+  "ok": false,
+  "status": "canal",
+}
+`;
+
+exports[`caracterização cupom > validar local 45`] = `
+{
+  "canal": "interno",
+  "codigo": "INT",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 46`] = `
+{
+  "canal": "interno",
+  "codigo": "INT",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 47`] = `
+{
+  "motivo": "Este cupom é válido apenas para consumo interno (mesa).",
+  "ok": false,
+  "status": "canal",
+}
+`;
+
+exports[`caracterização cupom > validar local 48`] = `
+{
+  "canal": "interno",
+  "codigo": "INT",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 49`] = `
+{
+  "canal": "interno",
+  "codigo": "INT",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 50`] = `
+{
+  "motivo": "Este cupom é válido apenas para consumo interno (mesa).",
+  "ok": false,
+  "status": "canal",
+}
+`;
+
+exports[`caracterização cupom > validar local 51`] = `
+{
+  "canal": "interno",
+  "codigo": "INT",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 52`] = `
+{
+  "canal": "interno",
+  "codigo": "INT",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 53`] = `
+{
+  "motivo": "Este cupom é válido apenas para consumo interno (mesa).",
+  "ok": false,
+  "status": "canal",
+}
+`;
+
+exports[`caracterização cupom > validar local 54`] = `
+{
+  "canal": "interno",
+  "codigo": "INT",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 55`] = `
+{
+  "motivo": "Este cupom é válido apenas para pedidos externos (delivery).",
+  "ok": false,
+  "status": "canal",
+}
+`;
+
+exports[`caracterização cupom > validar local 56`] = `
+{
+  "canal": "externo",
+  "codigo": "EXT",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 57`] = `
+{
+  "motivo": "Este cupom é válido apenas para pedidos externos (delivery).",
+  "ok": false,
+  "status": "canal",
+}
+`;
+
+exports[`caracterização cupom > validar local 58`] = `
+{
+  "motivo": "Este cupom é válido apenas para pedidos externos (delivery).",
+  "ok": false,
+  "status": "canal",
+}
+`;
+
+exports[`caracterização cupom > validar local 59`] = `
+{
+  "canal": "externo",
+  "codigo": "EXT",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 60`] = `
+{
+  "motivo": "Este cupom é válido apenas para pedidos externos (delivery).",
+  "ok": false,
+  "status": "canal",
+}
+`;
+
+exports[`caracterização cupom > validar local 61`] = `
+{
+  "motivo": "Este cupom é válido apenas para pedidos externos (delivery).",
+  "ok": false,
+  "status": "canal",
+}
+`;
+
+exports[`caracterização cupom > validar local 62`] = `
+{
+  "canal": "externo",
+  "codigo": "EXT",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 63`] = `
+{
+  "motivo": "Este cupom é válido apenas para pedidos externos (delivery).",
+  "ok": false,
+  "status": "canal",
+}
+`;
+
+exports[`caracterização cupom > validar local 64`] = `
+{
+  "motivo": "Este cupom é válido apenas para pedidos externos (delivery).",
+  "ok": false,
+  "status": "canal",
+}
+`;
+
+exports[`caracterização cupom > validar local 65`] = `
+{
+  "canal": "externo",
+  "codigo": "EXT",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 66`] = `
+{
+  "motivo": "Este cupom é válido apenas para pedidos externos (delivery).",
+  "ok": false,
+  "status": "canal",
+}
+`;
+
+exports[`caracterização cupom > validar local 67`] = `
+{
+  "motivo": "Este cupom é válido apenas para pedidos externos (delivery).",
+  "ok": false,
+  "status": "canal",
+}
+`;
+
+exports[`caracterização cupom > validar local 68`] = `
+{
+  "canal": "externo",
+  "codigo": "EXT",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 69`] = `
+{
+  "motivo": "Este cupom é válido apenas para pedidos externos (delivery).",
+  "ok": false,
+  "status": "canal",
+}
+`;
+
+exports[`caracterização cupom > validar local 70`] = `
+{
+  "motivo": "Este cupom é válido apenas para pedidos externos (delivery).",
+  "ok": false,
+  "status": "canal",
+}
+`;
+
+exports[`caracterização cupom > validar local 71`] = `
+{
+  "canal": "externo",
+  "codigo": "EXT",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 72`] = `
+{
+  "motivo": "Este cupom é válido apenas para pedidos externos (delivery).",
+  "ok": false,
+  "status": "canal",
+}
+`;
+
+exports[`caracterização cupom > validar local 73`] = `
+{
+  "motivo": "Fora do prazo — ainda não vigora.",
+  "ok": false,
+  "status": "ainda_nao",
+}
+`;
+
+exports[`caracterização cupom > validar local 74`] = `
+{
+  "motivo": "Fora do prazo — ainda não vigora.",
+  "ok": false,
+  "status": "ainda_nao",
+}
+`;
+
+exports[`caracterização cupom > validar local 75`] = `
+{
+  "motivo": "Fora do prazo — ainda não vigora.",
+  "ok": false,
+  "status": "ainda_nao",
+}
+`;
+
+exports[`caracterização cupom > validar local 76`] = `
+{
+  "motivo": "Fora do prazo — ainda não vigora.",
+  "ok": false,
+  "status": "ainda_nao",
+}
+`;
+
+exports[`caracterização cupom > validar local 77`] = `
+{
+  "motivo": "Fora do prazo — ainda não vigora.",
+  "ok": false,
+  "status": "ainda_nao",
+}
+`;
+
+exports[`caracterização cupom > validar local 78`] = `
+{
+  "motivo": "Fora do prazo — ainda não vigora.",
+  "ok": false,
+  "status": "ainda_nao",
+}
+`;
+
+exports[`caracterização cupom > validar local 79`] = `
+{
+  "motivo": "Fora do prazo — ainda não vigora.",
+  "ok": false,
+  "status": "ainda_nao",
+}
+`;
+
+exports[`caracterização cupom > validar local 80`] = `
+{
+  "motivo": "Fora do prazo — ainda não vigora.",
+  "ok": false,
+  "status": "ainda_nao",
+}
+`;
+
+exports[`caracterização cupom > validar local 81`] = `
+{
+  "motivo": "Fora do prazo — ainda não vigora.",
+  "ok": false,
+  "status": "ainda_nao",
+}
+`;
+
+exports[`caracterização cupom > validar local 82`] = `
+{
+  "motivo": "Fora do prazo — ainda não vigora.",
+  "ok": false,
+  "status": "ainda_nao",
+}
+`;
+
+exports[`caracterização cupom > validar local 83`] = `
+{
+  "motivo": "Fora do prazo — ainda não vigora.",
+  "ok": false,
+  "status": "ainda_nao",
+}
+`;
+
+exports[`caracterização cupom > validar local 84`] = `
+{
+  "motivo": "Fora do prazo — ainda não vigora.",
+  "ok": false,
+  "status": "ainda_nao",
+}
+`;
+
+exports[`caracterização cupom > validar local 85`] = `
+{
+  "motivo": "Fora do prazo — ainda não vigora.",
+  "ok": false,
+  "status": "ainda_nao",
+}
+`;
+
+exports[`caracterização cupom > validar local 86`] = `
+{
+  "motivo": "Fora do prazo — ainda não vigora.",
+  "ok": false,
+  "status": "ainda_nao",
+}
+`;
+
+exports[`caracterização cupom > validar local 87`] = `
+{
+  "motivo": "Fora do prazo — ainda não vigora.",
+  "ok": false,
+  "status": "ainda_nao",
+}
+`;
+
+exports[`caracterização cupom > validar local 88`] = `
+{
+  "motivo": "Fora do prazo — ainda não vigora.",
+  "ok": false,
+  "status": "ainda_nao",
+}
+`;
+
+exports[`caracterização cupom > validar local 89`] = `
+{
+  "motivo": "Fora do prazo — ainda não vigora.",
+  "ok": false,
+  "status": "ainda_nao",
+}
+`;
+
+exports[`caracterização cupom > validar local 90`] = `
+{
+  "motivo": "Fora do prazo — ainda não vigora.",
+  "ok": false,
+  "status": "ainda_nao",
+}
+`;
+
+exports[`caracterização cupom > validar local 91`] = `
+{
+  "motivo": "Fora do prazo — cupom expirado.",
+  "ok": false,
+  "status": "expirado",
+}
+`;
+
+exports[`caracterização cupom > validar local 92`] = `
+{
+  "motivo": "Fora do prazo — cupom expirado.",
+  "ok": false,
+  "status": "expirado",
+}
+`;
+
+exports[`caracterização cupom > validar local 93`] = `
+{
+  "motivo": "Fora do prazo — cupom expirado.",
+  "ok": false,
+  "status": "expirado",
+}
+`;
+
+exports[`caracterização cupom > validar local 94`] = `
+{
+  "motivo": "Fora do prazo — cupom expirado.",
+  "ok": false,
+  "status": "expirado",
+}
+`;
+
+exports[`caracterização cupom > validar local 95`] = `
+{
+  "motivo": "Fora do prazo — cupom expirado.",
+  "ok": false,
+  "status": "expirado",
+}
+`;
+
+exports[`caracterização cupom > validar local 96`] = `
+{
+  "motivo": "Fora do prazo — cupom expirado.",
+  "ok": false,
+  "status": "expirado",
+}
+`;
+
+exports[`caracterização cupom > validar local 97`] = `
+{
+  "motivo": "Fora do prazo — cupom expirado.",
+  "ok": false,
+  "status": "expirado",
+}
+`;
+
+exports[`caracterização cupom > validar local 98`] = `
+{
+  "motivo": "Fora do prazo — cupom expirado.",
+  "ok": false,
+  "status": "expirado",
+}
+`;
+
+exports[`caracterização cupom > validar local 99`] = `
+{
+  "motivo": "Fora do prazo — cupom expirado.",
+  "ok": false,
+  "status": "expirado",
+}
+`;
+
+exports[`caracterização cupom > validar local 100`] = `
+{
+  "motivo": "Fora do prazo — cupom expirado.",
+  "ok": false,
+  "status": "expirado",
+}
+`;
+
+exports[`caracterização cupom > validar local 101`] = `
+{
+  "motivo": "Fora do prazo — cupom expirado.",
+  "ok": false,
+  "status": "expirado",
+}
+`;
+
+exports[`caracterização cupom > validar local 102`] = `
+{
+  "motivo": "Fora do prazo — cupom expirado.",
+  "ok": false,
+  "status": "expirado",
+}
+`;
+
+exports[`caracterização cupom > validar local 103`] = `
+{
+  "motivo": "Fora do prazo — cupom expirado.",
+  "ok": false,
+  "status": "expirado",
+}
+`;
+
+exports[`caracterização cupom > validar local 104`] = `
+{
+  "motivo": "Fora do prazo — cupom expirado.",
+  "ok": false,
+  "status": "expirado",
+}
+`;
+
+exports[`caracterização cupom > validar local 105`] = `
+{
+  "motivo": "Fora do prazo — cupom expirado.",
+  "ok": false,
+  "status": "expirado",
+}
+`;
+
+exports[`caracterização cupom > validar local 106`] = `
+{
+  "motivo": "Fora do prazo — cupom expirado.",
+  "ok": false,
+  "status": "expirado",
+}
+`;
+
+exports[`caracterização cupom > validar local 107`] = `
+{
+  "motivo": "Fora do prazo — cupom expirado.",
+  "ok": false,
+  "status": "expirado",
+}
+`;
+
+exports[`caracterização cupom > validar local 108`] = `
+{
+  "motivo": "Fora do prazo — cupom expirado.",
+  "ok": false,
+  "status": "expirado",
+}
+`;
+
+exports[`caracterização cupom > validar local 109`] = `
+{
+  "canal": "ambos",
+  "codigo": "RUIM",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": "lixo",
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 110`] = `
+{
+  "canal": "ambos",
+  "codigo": "RUIM",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": "lixo",
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 111`] = `
+{
+  "canal": "ambos",
+  "codigo": "RUIM",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": "lixo",
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 112`] = `
+{
+  "canal": "ambos",
+  "codigo": "RUIM",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": "lixo",
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 113`] = `
+{
+  "canal": "ambos",
+  "codigo": "RUIM",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": "lixo",
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 114`] = `
+{
+  "canal": "ambos",
+  "codigo": "RUIM",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": "lixo",
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 115`] = `
+{
+  "canal": "ambos",
+  "codigo": "RUIM",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": "lixo",
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 116`] = `
+{
+  "canal": "ambos",
+  "codigo": "RUIM",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": "lixo",
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 117`] = `
+{
+  "canal": "ambos",
+  "codigo": "RUIM",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": "lixo",
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 118`] = `
+{
+  "canal": "ambos",
+  "codigo": "RUIM",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": "lixo",
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 119`] = `
+{
+  "canal": "ambos",
+  "codigo": "RUIM",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": "lixo",
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 120`] = `
+{
+  "canal": "ambos",
+  "codigo": "RUIM",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": "lixo",
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 121`] = `
+{
+  "canal": "ambos",
+  "codigo": "RUIM",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": "lixo",
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 122`] = `
+{
+  "canal": "ambos",
+  "codigo": "RUIM",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": "lixo",
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 123`] = `
+{
+  "canal": "ambos",
+  "codigo": "RUIM",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": "lixo",
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 124`] = `
+{
+  "canal": "ambos",
+  "codigo": "RUIM",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": "lixo",
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 125`] = `
+{
+  "canal": "ambos",
+  "codigo": "RUIM",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": "lixo",
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 126`] = `
+{
+  "canal": "ambos",
+  "codigo": "RUIM",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": "lixo",
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 127`] = `
+{
+  "motivo": "Cupom fora do horário permitido (18:00 às 23:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 128`] = `
+{
+  "motivo": "Cupom fora do horário permitido (18:00 às 23:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 129`] = `
+{
+  "motivo": "Cupom fora do horário permitido (18:00 às 23:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 130`] = `
+{
+  "motivo": "Cupom fora do horário permitido (18:00 às 23:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 131`] = `
+{
+  "motivo": "Cupom fora do horário permitido (18:00 às 23:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 132`] = `
+{
+  "motivo": "Cupom fora do horário permitido (18:00 às 23:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 133`] = `
+{
+  "motivo": "Cupom fora do horário permitido (18:00 às 23:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 134`] = `
+{
+  "motivo": "Cupom fora do horário permitido (18:00 às 23:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 135`] = `
+{
+  "motivo": "Cupom fora do horário permitido (18:00 às 23:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 136`] = `
+{
+  "motivo": "Cupom fora do horário permitido (18:00 às 23:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 137`] = `
+{
+  "motivo": "Cupom fora do horário permitido (18:00 às 23:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 138`] = `
+{
+  "motivo": "Cupom fora do horário permitido (18:00 às 23:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 139`] = `
+{
+  "motivo": "Cupom fora do horário permitido (18:00 às 23:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 140`] = `
+{
+  "motivo": "Cupom fora do horário permitido (18:00 às 23:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 141`] = `
+{
+  "motivo": "Cupom fora do horário permitido (18:00 às 23:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 142`] = `
+{
+  "motivo": "Cupom fora do horário permitido (18:00 às 23:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 143`] = `
+{
+  "motivo": "Cupom fora do horário permitido (18:00 às 23:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 144`] = `
+{
+  "motivo": "Cupom fora do horário permitido (18:00 às 23:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 145`] = `
+{
+  "motivo": "Cupom fora do horário permitido (22:00 às 02:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 146`] = `
+{
+  "motivo": "Cupom fora do horário permitido (22:00 às 02:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 147`] = `
+{
+  "motivo": "Cupom fora do horário permitido (22:00 às 02:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 148`] = `
+{
+  "motivo": "Cupom fora do horário permitido (22:00 às 02:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 149`] = `
+{
+  "motivo": "Cupom fora do horário permitido (22:00 às 02:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 150`] = `
+{
+  "motivo": "Cupom fora do horário permitido (22:00 às 02:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 151`] = `
+{
+  "motivo": "Cupom fora do horário permitido (22:00 às 02:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 152`] = `
+{
+  "motivo": "Cupom fora do horário permitido (22:00 às 02:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 153`] = `
+{
+  "motivo": "Cupom fora do horário permitido (22:00 às 02:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 154`] = `
+{
+  "motivo": "Cupom fora do horário permitido (22:00 às 02:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 155`] = `
+{
+  "motivo": "Cupom fora do horário permitido (22:00 às 02:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 156`] = `
+{
+  "motivo": "Cupom fora do horário permitido (22:00 às 02:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 157`] = `
+{
+  "motivo": "Cupom fora do horário permitido (22:00 às 02:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 158`] = `
+{
+  "motivo": "Cupom fora do horário permitido (22:00 às 02:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 159`] = `
+{
+  "motivo": "Cupom fora do horário permitido (22:00 às 02:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 160`] = `
+{
+  "motivo": "Cupom fora do horário permitido (22:00 às 02:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 161`] = `
+{
+  "motivo": "Cupom fora do horário permitido (22:00 às 02:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 162`] = `
+{
+  "motivo": "Cupom fora do horário permitido (22:00 às 02:00).",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 163`] = `
+{
+  "canal": "ambos",
+  "codigo": "SO",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": "10:00",
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 164`] = `
+{
+  "canal": "ambos",
+  "codigo": "SO",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": "10:00",
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 165`] = `
+{
+  "canal": "ambos",
+  "codigo": "SO",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": "10:00",
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 166`] = `
+{
+  "canal": "ambos",
+  "codigo": "SO",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": "10:00",
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 167`] = `
+{
+  "canal": "ambos",
+  "codigo": "SO",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": "10:00",
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 168`] = `
+{
+  "canal": "ambos",
+  "codigo": "SO",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": "10:00",
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 169`] = `
+{
+  "canal": "ambos",
+  "codigo": "SO",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": "10:00",
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 170`] = `
+{
+  "canal": "ambos",
+  "codigo": "SO",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": "10:00",
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 171`] = `
+{
+  "canal": "ambos",
+  "codigo": "SO",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": "10:00",
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 172`] = `
+{
+  "canal": "ambos",
+  "codigo": "SO",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": "10:00",
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 173`] = `
+{
+  "canal": "ambos",
+  "codigo": "SO",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": "10:00",
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 174`] = `
+{
+  "canal": "ambos",
+  "codigo": "SO",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": "10:00",
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 175`] = `
+{
+  "canal": "ambos",
+  "codigo": "SO",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": "10:00",
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 176`] = `
+{
+  "canal": "ambos",
+  "codigo": "SO",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": "10:00",
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 177`] = `
+{
+  "canal": "ambos",
+  "codigo": "SO",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": "10:00",
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 178`] = `
+{
+  "canal": "ambos",
+  "codigo": "SO",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": "10:00",
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 179`] = `
+{
+  "canal": "ambos",
+  "codigo": "SO",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": "10:00",
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 180`] = `
+{
+  "canal": "ambos",
+  "codigo": "SO",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": "10:00",
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 181`] = `
+{
+  "motivo": "Cupom disponível até as 11:00.",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 182`] = `
+{
+  "motivo": "Cupom disponível até as 11:00.",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 183`] = `
+{
+  "motivo": "Cupom disponível até as 11:00.",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 184`] = `
+{
+  "motivo": "Cupom disponível até as 11:00.",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 185`] = `
+{
+  "motivo": "Cupom disponível até as 11:00.",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 186`] = `
+{
+  "motivo": "Cupom disponível até as 11:00.",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 187`] = `
+{
+  "motivo": "Cupom disponível até as 11:00.",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 188`] = `
+{
+  "motivo": "Cupom disponível até as 11:00.",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 189`] = `
+{
+  "motivo": "Cupom disponível até as 11:00.",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 190`] = `
+{
+  "motivo": "Cupom disponível até as 11:00.",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 191`] = `
+{
+  "motivo": "Cupom disponível até as 11:00.",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 192`] = `
+{
+  "motivo": "Cupom disponível até as 11:00.",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 193`] = `
+{
+  "motivo": "Cupom disponível até as 11:00.",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 194`] = `
+{
+  "motivo": "Cupom disponível até as 11:00.",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 195`] = `
+{
+  "motivo": "Cupom disponível até as 11:00.",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 196`] = `
+{
+  "motivo": "Cupom disponível até as 11:00.",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 197`] = `
+{
+  "motivo": "Cupom disponível até as 11:00.",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 198`] = `
+{
+  "motivo": "Cupom disponível até as 11:00.",
+  "ok": false,
+  "status": "horario",
+}
+`;
+
+exports[`caracterização cupom > validar local 199`] = `
+{
+  "motivo": "Quantidade esgotada.",
+  "ok": false,
+  "status": "esgotado",
+}
+`;
+
+exports[`caracterização cupom > validar local 200`] = `
+{
+  "motivo": "Quantidade esgotada.",
+  "ok": false,
+  "status": "esgotado",
+}
+`;
+
+exports[`caracterização cupom > validar local 201`] = `
+{
+  "motivo": "Quantidade esgotada.",
+  "ok": false,
+  "status": "esgotado",
+}
+`;
+
+exports[`caracterização cupom > validar local 202`] = `
+{
+  "motivo": "Quantidade esgotada.",
+  "ok": false,
+  "status": "esgotado",
+}
+`;
+
+exports[`caracterização cupom > validar local 203`] = `
+{
+  "motivo": "Quantidade esgotada.",
+  "ok": false,
+  "status": "esgotado",
+}
+`;
+
+exports[`caracterização cupom > validar local 204`] = `
+{
+  "motivo": "Quantidade esgotada.",
+  "ok": false,
+  "status": "esgotado",
+}
+`;
+
+exports[`caracterização cupom > validar local 205`] = `
+{
+  "motivo": "Quantidade esgotada.",
+  "ok": false,
+  "status": "esgotado",
+}
+`;
+
+exports[`caracterização cupom > validar local 206`] = `
+{
+  "motivo": "Quantidade esgotada.",
+  "ok": false,
+  "status": "esgotado",
+}
+`;
+
+exports[`caracterização cupom > validar local 207`] = `
+{
+  "motivo": "Quantidade esgotada.",
+  "ok": false,
+  "status": "esgotado",
+}
+`;
+
+exports[`caracterização cupom > validar local 208`] = `
+{
+  "motivo": "Quantidade esgotada.",
+  "ok": false,
+  "status": "esgotado",
+}
+`;
+
+exports[`caracterização cupom > validar local 209`] = `
+{
+  "motivo": "Quantidade esgotada.",
+  "ok": false,
+  "status": "esgotado",
+}
+`;
+
+exports[`caracterização cupom > validar local 210`] = `
+{
+  "motivo": "Quantidade esgotada.",
+  "ok": false,
+  "status": "esgotado",
+}
+`;
+
+exports[`caracterização cupom > validar local 211`] = `
+{
+  "motivo": "Quantidade esgotada.",
+  "ok": false,
+  "status": "esgotado",
+}
+`;
+
+exports[`caracterização cupom > validar local 212`] = `
+{
+  "motivo": "Quantidade esgotada.",
+  "ok": false,
+  "status": "esgotado",
+}
+`;
+
+exports[`caracterização cupom > validar local 213`] = `
+{
+  "motivo": "Quantidade esgotada.",
+  "ok": false,
+  "status": "esgotado",
+}
+`;
+
+exports[`caracterização cupom > validar local 214`] = `
+{
+  "motivo": "Quantidade esgotada.",
+  "ok": false,
+  "status": "esgotado",
+}
+`;
+
+exports[`caracterização cupom > validar local 215`] = `
+{
+  "motivo": "Quantidade esgotada.",
+  "ok": false,
+  "status": "esgotado",
+}
+`;
+
+exports[`caracterização cupom > validar local 216`] = `
+{
+  "motivo": "Quantidade esgotada.",
+  "ok": false,
+  "status": "esgotado",
+}
+`;
+
+exports[`caracterização cupom > validar local 217`] = `
+{
+  "canal": "ambos",
+  "codigo": "QT2",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": 5,
+  "restantes": 3,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 218`] = `
+{
+  "canal": "ambos",
+  "codigo": "QT2",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": 5,
+  "restantes": 3,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 219`] = `
+{
+  "canal": "ambos",
+  "codigo": "QT2",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": 5,
+  "restantes": 3,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 220`] = `
+{
+  "canal": "ambos",
+  "codigo": "QT2",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": 5,
+  "restantes": 3,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 221`] = `
+{
+  "canal": "ambos",
+  "codigo": "QT2",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": 5,
+  "restantes": 3,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 222`] = `
+{
+  "canal": "ambos",
+  "codigo": "QT2",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": 5,
+  "restantes": 3,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 223`] = `
+{
+  "canal": "ambos",
+  "codigo": "QT2",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": 5,
+  "restantes": 3,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 224`] = `
+{
+  "canal": "ambos",
+  "codigo": "QT2",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": 5,
+  "restantes": 3,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 225`] = `
+{
+  "canal": "ambos",
+  "codigo": "QT2",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": 5,
+  "restantes": 3,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 226`] = `
+{
+  "canal": "ambos",
+  "codigo": "QT2",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": 5,
+  "restantes": 3,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 227`] = `
+{
+  "canal": "ambos",
+  "codigo": "QT2",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": 5,
+  "restantes": 3,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 228`] = `
+{
+  "canal": "ambos",
+  "codigo": "QT2",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": 5,
+  "restantes": 3,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 229`] = `
+{
+  "canal": "ambos",
+  "codigo": "QT2",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": 5,
+  "restantes": 3,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 230`] = `
+{
+  "canal": "ambos",
+  "codigo": "QT2",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": 5,
+  "restantes": 3,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 231`] = `
+{
+  "canal": "ambos",
+  "codigo": "QT2",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": 5,
+  "restantes": 3,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 232`] = `
+{
+  "canal": "ambos",
+  "codigo": "QT2",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": 5,
+  "restantes": 3,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 233`] = `
+{
+  "canal": "ambos",
+  "codigo": "QT2",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": 5,
+  "restantes": 3,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 234`] = `
+{
+  "canal": "ambos",
+  "codigo": "QT2",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": 5,
+  "restantes": 3,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 235`] = `
+{
+  "minimoCompra": 100,
+  "motivo": "Consumo mínimo de R$ 100,00 para usar este cupom.",
+  "ok": false,
+  "status": "minimo",
+}
+`;
+
+exports[`caracterização cupom > validar local 236`] = `
+{
+  "minimoCompra": 100,
+  "motivo": "Consumo mínimo de R$ 100,00 para usar este cupom.",
+  "ok": false,
+  "status": "minimo",
+}
+`;
+
+exports[`caracterização cupom > validar local 237`] = `
+{
+  "minimoCompra": 100,
+  "motivo": "Consumo mínimo de R$ 100,00 para usar este cupom.",
+  "ok": false,
+  "status": "minimo",
+}
+`;
+
+exports[`caracterização cupom > validar local 238`] = `
+{
+  "minimoCompra": 100,
+  "motivo": "Consumo mínimo de R$ 100,00 para usar este cupom.",
+  "ok": false,
+  "status": "minimo",
+}
+`;
+
+exports[`caracterização cupom > validar local 239`] = `
+{
+  "minimoCompra": 100,
+  "motivo": "Consumo mínimo de R$ 100,00 para usar este cupom.",
+  "ok": false,
+  "status": "minimo",
+}
+`;
+
+exports[`caracterização cupom > validar local 240`] = `
+{
+  "minimoCompra": 100,
+  "motivo": "Consumo mínimo de R$ 100,00 para usar este cupom.",
+  "ok": false,
+  "status": "minimo",
+}
+`;
+
+exports[`caracterização cupom > validar local 241`] = `
+{
+  "minimoCompra": 100,
+  "motivo": "Consumo mínimo de R$ 100,00 para usar este cupom.",
+  "ok": false,
+  "status": "minimo",
+}
+`;
+
+exports[`caracterização cupom > validar local 242`] = `
+{
+  "minimoCompra": 100,
+  "motivo": "Consumo mínimo de R$ 100,00 para usar este cupom.",
+  "ok": false,
+  "status": "minimo",
+}
+`;
+
+exports[`caracterização cupom > validar local 243`] = `
+{
+  "minimoCompra": 100,
+  "motivo": "Consumo mínimo de R$ 100,00 para usar este cupom.",
+  "ok": false,
+  "status": "minimo",
+}
+`;
+
+exports[`caracterização cupom > validar local 244`] = `
+{
+  "canal": "ambos",
+  "codigo": "MIN",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 100,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 245`] = `
+{
+  "canal": "ambos",
+  "codigo": "MIN",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 100,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 246`] = `
+{
+  "canal": "ambos",
+  "codigo": "MIN",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 100,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 247`] = `
+{
+  "minimoCompra": 100,
+  "motivo": "Consumo mínimo de R$ 100,00 para usar este cupom.",
+  "ok": false,
+  "status": "minimo",
+}
+`;
+
+exports[`caracterização cupom > validar local 248`] = `
+{
+  "minimoCompra": 100,
+  "motivo": "Consumo mínimo de R$ 100,00 para usar este cupom.",
+  "ok": false,
+  "status": "minimo",
+}
+`;
+
+exports[`caracterização cupom > validar local 249`] = `
+{
+  "minimoCompra": 100,
+  "motivo": "Consumo mínimo de R$ 100,00 para usar este cupom.",
+  "ok": false,
+  "status": "minimo",
+}
+`;
+
+exports[`caracterização cupom > validar local 250`] = `
+{
+  "minimoCompra": 100,
+  "motivo": "Consumo mínimo de R$ 100,00 para usar este cupom.",
+  "ok": false,
+  "status": "minimo",
+}
+`;
+
+exports[`caracterização cupom > validar local 251`] = `
+{
+  "minimoCompra": 100,
+  "motivo": "Consumo mínimo de R$ 100,00 para usar este cupom.",
+  "ok": false,
+  "status": "minimo",
+}
+`;
+
+exports[`caracterização cupom > validar local 252`] = `
+{
+  "minimoCompra": 100,
+  "motivo": "Consumo mínimo de R$ 100,00 para usar este cupom.",
+  "ok": false,
+  "status": "minimo",
+}
+`;
+
+exports[`caracterização cupom > validar local 253`] = `
+{
+  "canal": "ambos",
+  "codigo": "PCT",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "percentual",
+  "valor": 15,
+}
+`;
+
+exports[`caracterização cupom > validar local 254`] = `
+{
+  "canal": "ambos",
+  "codigo": "PCT",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "percentual",
+  "valor": 15,
+}
+`;
+
+exports[`caracterização cupom > validar local 255`] = `
+{
+  "canal": "ambos",
+  "codigo": "PCT",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "percentual",
+  "valor": 15,
+}
+`;
+
+exports[`caracterização cupom > validar local 256`] = `
+{
+  "canal": "ambos",
+  "codigo": "PCT",
+  "desconto": 7.5,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "percentual",
+  "valor": 15,
+}
+`;
+
+exports[`caracterização cupom > validar local 257`] = `
+{
+  "canal": "ambos",
+  "codigo": "PCT",
+  "desconto": 7.5,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "percentual",
+  "valor": 15,
+}
+`;
+
+exports[`caracterização cupom > validar local 258`] = `
+{
+  "canal": "ambos",
+  "codigo": "PCT",
+  "desconto": 7.5,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "percentual",
+  "valor": 15,
+}
+`;
+
+exports[`caracterização cupom > validar local 259`] = `
+{
+  "canal": "ambos",
+  "codigo": "PCT",
+  "desconto": 14.985,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "percentual",
+  "valor": 15,
+}
+`;
+
+exports[`caracterização cupom > validar local 260`] = `
+{
+  "canal": "ambos",
+  "codigo": "PCT",
+  "desconto": 14.985,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "percentual",
+  "valor": 15,
+}
+`;
+
+exports[`caracterização cupom > validar local 261`] = `
+{
+  "canal": "ambos",
+  "codigo": "PCT",
+  "desconto": 14.985,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "percentual",
+  "valor": 15,
+}
+`;
+
+exports[`caracterização cupom > validar local 262`] = `
+{
+  "canal": "ambos",
+  "codigo": "PCT",
+  "desconto": 30,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "percentual",
+  "valor": 15,
+}
+`;
+
+exports[`caracterização cupom > validar local 263`] = `
+{
+  "canal": "ambos",
+  "codigo": "PCT",
+  "desconto": 30,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "percentual",
+  "valor": 15,
+}
+`;
+
+exports[`caracterização cupom > validar local 264`] = `
+{
+  "canal": "ambos",
+  "codigo": "PCT",
+  "desconto": 30,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "percentual",
+  "valor": 15,
+}
+`;
+
+exports[`caracterização cupom > validar local 265`] = `
+{
+  "canal": "ambos",
+  "codigo": "PCT",
+  "desconto": 12,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "percentual",
+  "valor": 15,
+}
+`;
+
+exports[`caracterização cupom > validar local 266`] = `
+{
+  "canal": "ambos",
+  "codigo": "PCT",
+  "desconto": 12,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "percentual",
+  "valor": 15,
+}
+`;
+
+exports[`caracterização cupom > validar local 267`] = `
+{
+  "canal": "ambos",
+  "codigo": "PCT",
+  "desconto": 12,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "percentual",
+  "valor": 15,
+}
+`;
+
+exports[`caracterização cupom > validar local 268`] = `
+{
+  "canal": "ambos",
+  "codigo": "PCT",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "percentual",
+  "valor": 15,
+}
+`;
+
+exports[`caracterização cupom > validar local 269`] = `
+{
+  "canal": "ambos",
+  "codigo": "PCT",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "percentual",
+  "valor": 15,
+}
+`;
+
+exports[`caracterização cupom > validar local 270`] = `
+{
+  "canal": "ambos",
+  "codigo": "PCT",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "percentual",
+  "valor": 15,
+}
+`;
+
+exports[`caracterização cupom > validar local 271`] = `
+{
+  "canal": "ambos",
+  "codigo": "NEG",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": -5,
+}
+`;
+
+exports[`caracterização cupom > validar local 272`] = `
+{
+  "canal": "ambos",
+  "codigo": "NEG",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": -5,
+}
+`;
+
+exports[`caracterização cupom > validar local 273`] = `
+{
+  "canal": "ambos",
+  "codigo": "NEG",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": -5,
+}
+`;
+
+exports[`caracterização cupom > validar local 274`] = `
+{
+  "canal": "ambos",
+  "codigo": "NEG",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": -5,
+}
+`;
+
+exports[`caracterização cupom > validar local 275`] = `
+{
+  "canal": "ambos",
+  "codigo": "NEG",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": -5,
+}
+`;
+
+exports[`caracterização cupom > validar local 276`] = `
+{
+  "canal": "ambos",
+  "codigo": "NEG",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": -5,
+}
+`;
+
+exports[`caracterização cupom > validar local 277`] = `
+{
+  "canal": "ambos",
+  "codigo": "NEG",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": -5,
+}
+`;
+
+exports[`caracterização cupom > validar local 278`] = `
+{
+  "canal": "ambos",
+  "codigo": "NEG",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": -5,
+}
+`;
+
+exports[`caracterização cupom > validar local 279`] = `
+{
+  "canal": "ambos",
+  "codigo": "NEG",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": -5,
+}
+`;
+
+exports[`caracterização cupom > validar local 280`] = `
+{
+  "canal": "ambos",
+  "codigo": "NEG",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": -5,
+}
+`;
+
+exports[`caracterização cupom > validar local 281`] = `
+{
+  "canal": "ambos",
+  "codigo": "NEG",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": -5,
+}
+`;
+
+exports[`caracterização cupom > validar local 282`] = `
+{
+  "canal": "ambos",
+  "codigo": "NEG",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": -5,
+}
+`;
+
+exports[`caracterização cupom > validar local 283`] = `
+{
+  "canal": "ambos",
+  "codigo": "NEG",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": -5,
+}
+`;
+
+exports[`caracterização cupom > validar local 284`] = `
+{
+  "canal": "ambos",
+  "codigo": "NEG",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": -5,
+}
+`;
+
+exports[`caracterização cupom > validar local 285`] = `
+{
+  "canal": "ambos",
+  "codigo": "NEG",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": -5,
+}
+`;
+
+exports[`caracterização cupom > validar local 286`] = `
+{
+  "canal": "ambos",
+  "codigo": "NEG",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": -5,
+}
+`;
+
+exports[`caracterização cupom > validar local 287`] = `
+{
+  "canal": "ambos",
+  "codigo": "NEG",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": -5,
+}
+`;
+
+exports[`caracterização cupom > validar local 288`] = `
+{
+  "canal": "ambos",
+  "codigo": "NEG",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": -5,
+}
+`;
+
+exports[`caracterização cupom > validar local 289`] = `
+{
+  "canal": "ambos",
+  "codigo": "GDE",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 5000,
+}
+`;
+
+exports[`caracterização cupom > validar local 290`] = `
+{
+  "canal": "ambos",
+  "codigo": "GDE",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 5000,
+}
+`;
+
+exports[`caracterização cupom > validar local 291`] = `
+{
+  "canal": "ambos",
+  "codigo": "GDE",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 5000,
+}
+`;
+
+exports[`caracterização cupom > validar local 292`] = `
+{
+  "canal": "ambos",
+  "codigo": "GDE",
+  "desconto": 50,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 5000,
+}
+`;
+
+exports[`caracterização cupom > validar local 293`] = `
+{
+  "canal": "ambos",
+  "codigo": "GDE",
+  "desconto": 50,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 5000,
+}
+`;
+
+exports[`caracterização cupom > validar local 294`] = `
+{
+  "canal": "ambos",
+  "codigo": "GDE",
+  "desconto": 50,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 5000,
+}
+`;
+
+exports[`caracterização cupom > validar local 295`] = `
+{
+  "canal": "ambos",
+  "codigo": "GDE",
+  "desconto": 99.9,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 5000,
+}
+`;
+
+exports[`caracterização cupom > validar local 296`] = `
+{
+  "canal": "ambos",
+  "codigo": "GDE",
+  "desconto": 99.9,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 5000,
+}
+`;
+
+exports[`caracterização cupom > validar local 297`] = `
+{
+  "canal": "ambos",
+  "codigo": "GDE",
+  "desconto": 99.9,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 5000,
+}
+`;
+
+exports[`caracterização cupom > validar local 298`] = `
+{
+  "canal": "ambos",
+  "codigo": "GDE",
+  "desconto": 200,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 5000,
+}
+`;
+
+exports[`caracterização cupom > validar local 299`] = `
+{
+  "canal": "ambos",
+  "codigo": "GDE",
+  "desconto": 200,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 5000,
+}
+`;
+
+exports[`caracterização cupom > validar local 300`] = `
+{
+  "canal": "ambos",
+  "codigo": "GDE",
+  "desconto": 200,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 5000,
+}
+`;
+
+exports[`caracterização cupom > validar local 301`] = `
+{
+  "canal": "ambos",
+  "codigo": "GDE",
+  "desconto": 80,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 5000,
+}
+`;
+
+exports[`caracterização cupom > validar local 302`] = `
+{
+  "canal": "ambos",
+  "codigo": "GDE",
+  "desconto": 80,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 5000,
+}
+`;
+
+exports[`caracterização cupom > validar local 303`] = `
+{
+  "canal": "ambos",
+  "codigo": "GDE",
+  "desconto": 80,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 5000,
+}
+`;
+
+exports[`caracterização cupom > validar local 304`] = `
+{
+  "canal": "ambos",
+  "codigo": "GDE",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 5000,
+}
+`;
+
+exports[`caracterização cupom > validar local 305`] = `
+{
+  "canal": "ambos",
+  "codigo": "GDE",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 5000,
+}
+`;
+
+exports[`caracterização cupom > validar local 306`] = `
+{
+  "canal": "ambos",
+  "codigo": "GDE",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 5000,
+}
+`;
+
+exports[`caracterização cupom > validar local 307`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 308`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 309`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 310`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 311`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 312`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 313`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 314`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 315`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 316`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 317`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 318`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 319`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 320`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 321`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 322`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 323`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 324`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 325`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 326`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 327`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 328`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 329`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 330`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 331`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 332`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 333`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 334`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 335`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 336`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 337`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 338`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 339`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 10,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 340`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 341`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 342`] = `
+{
+  "canal": "ambos",
+  "codigo": "ABC",
+  "desconto": 0,
+  "descricao": "d",
+  "fimEm": null,
+  "horaFim": null,
+  "horaInicio": null,
+  "id": 1,
+  "inicioEm": null,
+  "minimoCompra": 0,
+  "ok": true,
+  "quantidadeTotal": null,
+  "restantes": null,
+  "status": "valido",
+  "tipo": "valor",
+  "valor": 10,
+}
+`;
+
+exports[`caracterização cupom > validar local 343`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 344`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 345`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 346`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 347`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 348`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 349`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 350`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 351`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 352`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 353`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 354`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 355`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 356`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 357`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 358`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 359`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 360`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 361`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 362`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 363`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 364`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 365`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 366`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 367`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 368`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 369`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 370`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 371`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 372`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 373`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 374`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 375`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 376`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 377`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 378`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;
+
+exports[`caracterização cupom > validar local 379`] = `
+{
+  "motivo": "Cupom inválido — código não encontrado.",
+  "ok": false,
+  "status": "nao_encontrado",
+}
+`;
+
+exports[`caracterização cupom > validar local 380`] = `
+{
+  "motivo": "Cupom inválido — código não encontrado.",
+  "ok": false,
+  "status": "nao_encontrado",
+}
+`;
+
+exports[`caracterização cupom > validar local 381`] = `
+{
+  "motivo": "Cupom inválido — código não encontrado.",
+  "ok": false,
+  "status": "nao_encontrado",
+}
+`;
+
+exports[`caracterização cupom > validar local 382`] = `
+{
+  "motivo": "Cupom inválido — código não encontrado.",
+  "ok": false,
+  "status": "nao_encontrado",
+}
+`;
+
+exports[`caracterização cupom > validar local 383`] = `
+{
+  "motivo": "Cupom inválido — código não encontrado.",
+  "ok": false,
+  "status": "nao_encontrado",
+}
+`;
+
+exports[`caracterização cupom > validar local 384`] = `
+{
+  "motivo": "Cupom inválido — código não encontrado.",
+  "ok": false,
+  "status": "nao_encontrado",
+}
+`;
+
+exports[`caracterização cupom > validar local 385`] = `
+{
+  "motivo": "Cupom inválido — código não encontrado.",
+  "ok": false,
+  "status": "nao_encontrado",
+}
+`;
+
+exports[`caracterização cupom > validar local 386`] = `
+{
+  "motivo": "Cupom inválido — código não encontrado.",
+  "ok": false,
+  "status": "nao_encontrado",
+}
+`;
+
+exports[`caracterização cupom > validar local 387`] = `
+{
+  "motivo": "Cupom inválido — código não encontrado.",
+  "ok": false,
+  "status": "nao_encontrado",
+}
+`;
+
+exports[`caracterização cupom > validar local 388`] = `
+{
+  "motivo": "Cupom inválido — código não encontrado.",
+  "ok": false,
+  "status": "nao_encontrado",
+}
+`;
+
+exports[`caracterização cupom > validar local 389`] = `
+{
+  "motivo": "Cupom inválido — código não encontrado.",
+  "ok": false,
+  "status": "nao_encontrado",
+}
+`;
+
+exports[`caracterização cupom > validar local 390`] = `
+{
+  "motivo": "Cupom inválido — código não encontrado.",
+  "ok": false,
+  "status": "nao_encontrado",
+}
+`;
+
+exports[`caracterização cupom > validar local 391`] = `
+{
+  "motivo": "Cupom inválido — código não encontrado.",
+  "ok": false,
+  "status": "nao_encontrado",
+}
+`;
+
+exports[`caracterização cupom > validar local 392`] = `
+{
+  "motivo": "Cupom inválido — código não encontrado.",
+  "ok": false,
+  "status": "nao_encontrado",
+}
+`;
+
+exports[`caracterização cupom > validar local 393`] = `
+{
+  "motivo": "Cupom inválido — código não encontrado.",
+  "ok": false,
+  "status": "nao_encontrado",
+}
+`;
+
+exports[`caracterização cupom > validar local 394`] = `
+{
+  "motivo": "Cupom inválido — código não encontrado.",
+  "ok": false,
+  "status": "nao_encontrado",
+}
+`;
+
+exports[`caracterização cupom > validar local 395`] = `
+{
+  "motivo": "Cupom inválido — código não encontrado.",
+  "ok": false,
+  "status": "nao_encontrado",
+}
+`;
+
+exports[`caracterização cupom > validar local 396`] = `
+{
+  "motivo": "Cupom inválido — código não encontrado.",
+  "ok": false,
+  "status": "nao_encontrado",
+}
+`;
+
+exports[`caracterização cupom > validar local 397`] = `
+{
+  "motivo": "Informe o código do cupom.",
+  "ok": false,
+  "status": "vazio",
+}
+`;

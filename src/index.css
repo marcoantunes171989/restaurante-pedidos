@@ -10,16 +10,16 @@
 .section { padding-top: 4rem; padding-bottom: 4rem; }
 @media (min-width: 640px) { .section { padding-top: 6rem; padding-bottom: 6rem; } }
 
-/* Landing pública — display Anton (scoped; resto do app segue Inter) */
+/* Landing pública — título em Anton (só neste escopo; o resto do app usa Inter) */
 .pp-landing {
-  --pp-landing-petroleo: #012E46;
-  --pp-landing-laranja: #F38525;
+  --pp-landing-petroleo: var(--pp-petroleo);
+  --pp-landing-laranja: var(--pp-laranja);
   --pp-landing-preto: #0F0C0A;
   --pp-landing-suave: #EEEEEE;
   --pp-landing-branco: #FFFFFF;
   overflow-x: clip;
 }
-/* Landing: sem beges/cremes fora da paleta (ex.: #F7F5F2). */
+/* Landing: nada de bege/creme fora da paleta (ex.: #F7F5F2). */
 .pp-landing .bg-\[\#F7F5F2\],
 .pp-landing .bg-\[\#F5F4F0\],
 .pp-landing .bg-\[\#F3EDE4\] {
@@ -180,14 +180,13 @@
    overscroll-behavior evita o scroll-chaining/bounce ao chegar no
    fim de uma área rolável. .pp-scroll-locked congela o fundo
    enquanto há um overlay (gaveta/modal) na frente. */
-/* #root é o container de rolagem vertical DE VERDADE da SPA inteira (ver
-   bloco "html, body, #root" mais abaixo) — overscroll-behavior:none em
-   html/body sozinho não bloqueia o bounce elástico do PRÓPRIO #root em
-   iOS/Safari: cada elemento rolável precisa da sua própria regra, ela não
-   "desce" para descendentes. Sem isso, arrastar além do fim do conteúdo
-   esticava #root e revelava, por baixo, o fundo escuro (#012E46) do
-   html/body — uma "tela preta" visível fora da interface do cardápio (e de
-   qualquer outra tela pública) ao rolar rápido/arrastar até o fim. */
+/* #root é o contêiner que de fato rola na vertical em toda a SPA (veja o bloco
+   "html, body, #root" mais abaixo). overscroll-behavior:none em html/body não
+   segura o efeito elástico do PRÓPRIO #root no iOS/Safari: a propriedade não
+   passa para os descendentes, cada elemento rolável precisa da sua regra. Sem
+   ela, arrastar além do fim esticava #root e deixava ver o fundo escuro
+   (#012E46) de html/body — uma "tela preta" fora da interface do cardápio e de
+   qualquer outra tela pública. */
 html, body, #root { overscroll-behavior: none; }
 /* Rolagem suave (cliques de categoria) + inércia/momentum em iOS e Android */
 html { scroll-behavior: smooth; }
@@ -211,37 +210,37 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
 
 /* ── Design tokens Pedido Prime (paleta premium) ────────────── */
 :root {
-  --prime-bg-dark: #012E46;
-  --prime-sidebar: #012E46;
-  --prime-card-dark: #012E46;
-  --prime-card-soft: #012E46;
-  --prime-border: #012E46;
+  --prime-bg-dark: var(--pp-petroleo);
+  --prime-sidebar: var(--pp-petroleo);
+  --prime-card-dark: var(--pp-petroleo);
+  --prime-card-soft: var(--pp-petroleo);
+  --prime-border: var(--pp-petroleo);
 
-  --prime-blue: #012E46;
-  --prime-blue-hover: #012E46;
+  --prime-blue: var(--pp-petroleo);
+  --prime-blue-hover: var(--pp-petroleo);
 
-  --prime-gold: #F38525;
-  --prime-gold-light: #F38525;
-  --prime-gold-dark: #F38525;
+  --prime-gold: var(--pp-laranja);
+  --prime-gold-light: var(--pp-laranja);
+  --prime-gold-dark: var(--pp-laranja);
 
   --prime-green: #10B981;
   --prime-red: #EF4444;
-  --prime-yellow: #F38525;
+  --prime-yellow: var(--pp-laranja);
 
   --prime-text: #F9FAFB;
   --prime-text-muted: #94A3B8;
   --prime-text-soft: #CBD5E1;
 
-  /* ── FilterChip (componente oficial de filtros/chips/segment-buttons) ──
-     Único ponto de verdade — ver src/components/Prime.jsx.
-     ATIVO = sempre petróleo + texto branco (skill texto-claro-botao-escuro).
-     Par fixo evita dessincronizar fill/texto quando --pp-primary muda. */
+  /* ── FilterChip (filtros, chips e segment-buttons oficiais) ──
+     Fonte única: src/components/Prime.jsx.
+     Selecionado = petróleo + texto branco (skill texto-claro-botao-escuro).
+     O par fixo impede fill e texto de se descasarem quando --pp-primary muda. */
   --filter-chip-bg: #FFFFFF;
   --filter-chip-selected: #012E46;
-  --filter-chip-selected-hover: #012E46;
+  --filter-chip-selected-hover: var(--pp-petroleo);
   --filter-chip-hover-bg: rgba(1, 46, 70, 0.06);
   --filter-chip-border: #E5E7EB;
-  --filter-chip-text: #012E46;
+  --filter-chip-text: var(--pp-petroleo);
   --filter-chip-text-selected: #FFFFFF;
   --filter-chip-selected-shadow: 0 2px 6px rgba(1, 46, 70, 0.22);
   --filter-chip-disabled-bg: #F1F5F9;
@@ -259,30 +258,30 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
   --ord-text-muted: #667085;  /* texto sutil */
   --ord-border: rgba(255,255,255,0.10);
 
-  /* ══════════════════════════════════════════════════════════════
-     PALETA OFICIAL PEDIDO PRIME — fonte única de verdade.
+  /* ══════════════════════════════════════════════════════════
+     PALETA OFICIAL PEDIDO PRIME — fonte única de cor.
      Petróleo #012E46 · Laranja #F38525 · Fundo #FFFFFF
-     (skill padronizar-cores-pedido-prime / identidade-visual)
-     ══════════════════════════════════════════════════════════════ */
+     (skills padronizar-cores-pedido-prime e identidade-visual)
+     ══════════════════════════════════════════════════════════ */
   --pp-petroleo: #012E46;
   --pp-laranja: #F38525;
   --pp-fundo: #FFFFFF;
   --pp-on-petroleo: #FFFFFF;
-  --pp-on-laranja: #012E46;
+  --pp-on-laranja: var(--pp-petroleo);
 
-  --color-primary: #012E46;        /* azul petróleo oficial (institucional, links, blocos) */
-  --color-primary-light: #012E46;  /* petróleo médio (hover/gráficos) */
-  --color-primary-dark: #012E46;   /* petróleo pressionado */
-  --color-accent: #F38525;         /* laranja padrão da marca (ações/detalhes) */
-  --color-accent-hover: #F38525;   /* laranja pressionado (hover) */
-  --color-gold: #F38525;           /* laranja padrão (detalhes/badges) */
+  --color-primary: var(--pp-petroleo);        /* azul petróleo oficial (institucional, links, blocos) */
+  --color-primary-light: var(--pp-petroleo);  /* petróleo médio (hover/gráficos) */
+  --color-primary-dark: var(--pp-petroleo);   /* petróleo pressionado */
+  --color-accent: var(--pp-laranja);         /* laranja padrão da marca (ações/detalhes) */
+  --color-accent-hover: var(--pp-laranja);   /* laranja pressionado (hover) */
+  --color-gold: var(--pp-laranja);           /* laranja padrão (detalhes/badges) */
   --color-cream: #FFFFFF;          /* superfície suave */
 
-  --color-bg: #FFFFFF;             /* fundo geral — branco oficial */
+  --color-bg: var(--pp-fundo);             /* fundo geral — branco oficial */
   --color-bg-secondary: #F3F4F6;   /* fundo secundário */
   --color-surface: #FFFFFF;        /* cards/blocos/áreas internas */
-  --color-bg-dark: #012E46;        /* petróleo profundo (telas operacionais dark-by-design) */
-  --color-bg-dark-secondary: #012E46;
+  --color-bg-dark: var(--pp-petroleo);        /* petróleo profundo (telas operacionais dark-by-design) */
+  --color-bg-dark-secondary: var(--pp-petroleo);
 
   --color-text: #182230;           /* texto principal */
   --color-text-secondary: #475467; /* texto secundário */
@@ -297,9 +296,9 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
   --color-border-accent: rgba(243, 133, 37,0.35);
 
   --color-success: #22A06B;  --color-success-bg: #EAFBF2;
-  --color-warning: #F38525;  --color-warning-bg: #FFF4E5;
+  --color-warning: var(--pp-laranja);  --color-warning-bg: #FFF4E5;
   --color-danger:  #E5484D;  --color-danger-bg:  #FFF1F2;
-  --color-info:    #012E46;  --color-info-bg:    #E8EDF0;
+  --color-info:    var(--pp-petroleo);  --color-info-bg:    #E8EDF0;
 
   --shadow-card: 0 8px 24px rgba(16, 24, 40, 0.06);
   --shadow-card-hover: 0 12px 32px rgba(16, 24, 40, 0.08);
@@ -329,8 +328,8 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
      etc.) — var() SEM modificador de opacidade funciona normalmente.
      ══════════════════════════════════════════════════════════════ */
   /* Marca / Premium (dourado antigo — só identidade, nunca status) */
-  --pp-brand: #F38525;
-  --pp-brand-hover: #012E46;
+  --pp-brand: var(--pp-laranja);
+  --pp-brand-hover: var(--pp-petroleo);
 
   /* Apetite / Ação — CTA principal (terracota).
      NOTA DE CONTRASTE: branco sobre --pp-primary-hover dá 5.08:1
@@ -339,27 +338,26 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
      escuro só para o estado base. --pp-primary (mais claro) fica para
      hover/ícones/bordas, onde 4.0:1 já é suficiente (texto grande,
      bold ≥18px, ou uso não-textual). */
-  /* Laranja de AÇÃO = laranja oficial da paleta (#F38525), igual ao Login.
-     Substitui a terracota antiga (#F38525), alinhando toda a cor de ação do
-     app à identidade. Textos/ícones usam --pp-primary-text (escuro, AA). */
-  --pp-primary: #F38525;
-  --pp-primary-hover: #F38525;
+  /* Laranja de AÇÃO = laranja oficial da paleta (#F38525), o mesmo do Login.
+     Troca a terracota antiga e alinha a cor de ação do app à identidade.
+     Texto e ícone usam --pp-primary-text (escuro, passa AA). */
+  --pp-primary: var(--pp-laranja);
+  --pp-primary-hover: var(--pp-laranja);
   --pp-primary-soft: rgba(243, 133, 37, 0.08);
 
-  /* DESTAQUE DE DADOS — "laranja claro". Cor ÚNICA para realçar o melhor/maior
-     ponto de um conjunto (o 1º de um ranking, a barra/linha de maior valor, a
-     melhor média/nota) em gráficos, listas e comparativos. É mais claro que o
-     --pp-primary (ação/CTA) DE PROPÓSITO: separa "dado em destaque" de "botão de
-     ação", e facilita a leitura para tomada de decisão. Os demais itens do
-     conjunto ficam em azul petróleo (--pp-info / #012E46). Ver skill
-     `destaque-laranja-claro`. */
-  --pp-destaque: #F38525;
+  /* DESTAQUE DE DADOS — "laranja claro": cor única para o melhor/maior ponto de
+     um conjunto (1º do ranking, barra ou linha de maior valor, melhor média/nota)
+     em gráficos, listas e comparativos. Fica mais claro que --pp-primary
+     (ação/CTA) de propósito, para o dado em destaque não ser confundido com
+     botão. Os outros itens ficam em azul petróleo (--pp-info / #012E46).
+     Ver a skill `destaque-laranja-claro`. */
+  --pp-destaque: var(--pp-laranja);
   --pp-destaque-soft: rgba(243, 133, 37, 0.14);
 
   /* Chrome do /operacional (navegação + header) — azul petróleo (paleta
      oficial: cor de navegação/menus/barras). Não altera a cor de ação
      (laranja --pp-primary) do restante das telas. */
-  --op-nav-accent: #012E46;
+  --op-nav-accent: var(--pp-petroleo);
   --op-nav-accent-soft: rgba(1, 46, 70, 0.09);
 
   /* Chrome do painel administrativo (menu lateral desktop + drawer/topo
@@ -367,8 +365,8 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
      menus/barras). Menu propositalmente escuro e tom-sobre-tom: a superfície
      é um petróleo PROFUNDO e o estado ativo/seleção "acende" num petróleo
      CLARO (--pp-nav-accent), da mesma família, com contraste AA (~5:1). */
-  --pp-nav: #012E46;        /* superfície do menu — petróleo profundo */
-  --pp-nav-accent: #F38525; /* seleção/ativo — petróleo claro (tom sobre tom) */
+  --pp-nav: var(--pp-petroleo);        /* superfície do menu — petróleo profundo */
+  --pp-nav-accent: var(--pp-laranja); /* seleção/ativo — petróleo claro (tom sobre tom) */
 
   /* Estrutura — neutros com base quente (não cinza-azulado), para a
      fotografia/ilustração de comida render mais convidativa. */
@@ -388,8 +386,8 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
      a mesma semântica. Não usar como cor decorativa genérica. Afastadas
      de propósito do terracota da marca (info puxa pro azul, danger pro
      rosa/crimson) para nenhuma delas ser lida como uma ação da marca. */
-  --pp-info: #012E46; /* azul petróleo oficial (era #012E46 royal, fora da paleta) — status "recebido/novo/info", igual ao cliente */
-  --pp-warning: #F38525;
+  --pp-info: var(--pp-petroleo); /* azul petróleo oficial (era #012E46 royal, fora da paleta) — status "recebido/novo/info", igual ao cliente */
+  --pp-warning: var(--pp-laranja);
   --pp-success: #2F9E52;
   --pp-danger: #C81E4A;
 
@@ -407,9 +405,9 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
      rótulo) em vez de preenchimento sólido. --pp-primary-hover e
      --pp-danger já passam AA nativamente como preenchimento e não
      precisam de variante própria. */
-  --pp-primary-text: #012E46;  /* laranja escuro p/ texto/ícone — 5.4:1 (AA) */
+  --pp-primary-text: var(--pp-petroleo);  /* laranja escuro p/ texto/ícone — 5.4:1 (AA) */
   --pp-brand-text: #6B5015;    /* 6.1:1 */
-  --pp-warning-text: #012E46;  /* 5.02:1 */
+  --pp-warning-text: var(--pp-petroleo);  /* 5.02:1 */
   --pp-success-text: #1F7A3D;  /* 5.4:1 */
 
   /* ══════════════════════════════════════════════════════════════
@@ -431,13 +429,13 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
   --login-text-secondary: #5F6B6E;
   --login-border: #E6E6E6;       /* cinza claro — bordas/divisórias */
 
-  --login-primary: #012E46;      /* azul petróleo — ação/CTA/foco (padrão admin) */
-  --login-primary-hover: #012E46;
-  --login-primary-active: #012E46;
+  --login-primary: var(--pp-petroleo);      /* azul petróleo — ação/CTA/foco (padrão admin) */
+  --login-primary-hover: var(--pp-petroleo);
+  --login-primary-active: var(--pp-petroleo);
   --login-primary-soft: rgba(1, 46, 70, 0.08);
 
   /* Secundária institucional — azul petróleo (confiança/tecnologia). */
-  --login-secondary: #012E46;
+  --login-secondary: var(--pp-petroleo);
   --login-secondary-soft: #E8EDF0;
 
   --login-error: #B4234D;
@@ -459,8 +457,8 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
        crimson = erro/cancelamento. Nunca intercambiáveis. Obs.: são dois verdes
        de papéis distintos — oferta/economia (paleta oficial #5E8C31) x status
        concluído/pago (#17824B); aparecem em telas diferentes. */
-  --client-background: #FFFFFF;
-  --client-background-soft: #FFFFFF;
+  --client-background: var(--pp-fundo);
+  --client-background-soft: var(--pp-fundo);
   --client-surface: #FFFDFC;
   --client-surface-secondary: #F3ECE6;
 
@@ -472,14 +470,13 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
   --client-border: #E5DBD3;
   --client-border-strong: #D5C6BB;
 
-  /* Ação do cliente = laranja oficial da paleta (#F38525 = apetite), igual ao
-     Login e ao operacional. Sólidos com texto branco e textos de acento usam o
-     tom -hover (#F38525, ~4,66:1 = passa WCAG AA sobre branco / com branco em
-     cima); o -primary claro (#F38525) fica para hover, acentos, badges e bordas.
-     -hover foi aprofundado de #F38525 (só 3,5:1, falhava AA) para #F38525. */
-  --client-primary: #F38525;
-  --client-primary-hover: #F38525;
-  --client-primary-active: #F38525;
+  /* Ação do cliente = laranja oficial da paleta (#F38525), igual ao Login e ao
+     operacional. Fundos sólidos com texto branco e textos de acento usam o tom
+     -hover; o -primary fica para hover, acentos, badges e bordas. (Hoje os três
+     tons coincidem no laranja da paleta.) */
+  --client-primary: var(--pp-laranja);
+  --client-primary-hover: var(--pp-laranja);
+  --client-primary-active: var(--pp-laranja);
   --client-primary-soft: #FCEFE1;
   --client-primary-border: #F5C48A;
 
@@ -493,12 +490,12 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
   --client-offer-soft: #EDF3E1;
   --client-offer-border: #C3D9A2;
 
-  /* Info/recebido/andamento = AZUL PETRÓLEO oficial (#012E46 = confiança/gestão),
-     substituindo o azul royal legado #012E46 (var(--pp-info)), estranho à paleta.
-     Harmoniza com o sistema quente-neutro; fills com texto branco ficam ~9:1.
-     Continua distinto do verde de sucesso (petróleo é azul-dominante). */
-  --client-info: #012E46;
-  --client-info-hover: #012E46;
+  /* Info/recebido/andamento = AZUL PETRÓLEO oficial (#012E46, confiança/gestão),
+     no lugar do azul royal legado, que não pertencia à paleta. Combina com o
+     sistema quente-neutro; fundo com texto branco chega a ~9:1. Segue distinto
+     do verde de sucesso (petróleo é dominantemente azul). */
+  --client-info: var(--pp-petroleo);
+  --client-info-hover: var(--pp-petroleo);
   --client-info-soft: #E8EDF0;
   --client-info-border: #9BB4C0;
 
@@ -509,7 +506,7 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
 
   /* Em preparo/andamento — distinto do dourado (promoção) e do azul
      (recebido/informativo): status "algo está acontecendo agora". */
-  --client-warning: #F38525;
+  --client-warning: var(--pp-laranja);
   --client-warning-hover: #935500;
   --client-warning-soft: #FFF1D9;
   --client-warning-border: #F1C77D;
@@ -610,10 +607,10 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
   --pp-text: #F4EBE2;
   --pp-text-body: #CBB9AC;
   --pp-text-muted: #9C8A7C;
-  --pp-primary: #F38525;
-  --pp-primary-hover: #F38525;
-  --pp-brand: #F38525;
-  --pp-brand-hover: #F38525;
+  --pp-primary: var(--pp-laranja);
+  --pp-primary-hover: var(--pp-laranja);
+  --pp-brand: var(--pp-laranja);
+  --pp-brand-hover: var(--pp-laranja);
 }
 */
 
@@ -634,24 +631,24 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
 .btn-imprimir:focus-visible { outline: 2px solid #F38525; outline-offset: 2px; }
 .btn-imprimir:disabled { opacity: 0.45; cursor: not-allowed; }
 
-/* ══════════════════════════════════════════════════════════════════
-   Botão laranja oficial — sólido #F38525, texto/ícone #012E46.
-   Hover/foco via opacidade (sem matiz nova). Sem degradê colorido.
-   ══════════════════════════════════════════════════════════════════ */
+/* ══════════════════════════════════════════════════════════
+   Botão laranja oficial — fundo sólido #F38525, texto e ícone #012E46.
+   Hover e foco mudam só a opacidade (sem tom novo); sem degradê colorido.
+   ══════════════════════════════════════════════════════════ */
 .btn-laranja {
   background-image: none;
-  background-color: #F38525;
-  color: #012E46;
+  background-color: var(--pp-laranja);
+  color: var(--pp-petroleo);
   text-shadow: none;
 }
 .btn-laranja:hover:not(:disabled):not([aria-disabled="true"]) {
   background-image: none;
-  background-color: #F38525;
+  background-color: var(--pp-laranja);
   opacity: 0.92;
 }
 .btn-laranja:active:not(:disabled):not([aria-disabled="true"]) {
   background-image: none;
-  background-color: #F38525;
+  background-color: var(--pp-laranja);
   opacity: 1;
   filter: brightness(0.95);
 }
@@ -663,18 +660,18 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
 }
 .btn-laranja-claro {
   background-image: none;
-  background-color: #F38525;
-  color: #012E46;
+  background-color: var(--pp-laranja);
+  color: var(--pp-petroleo);
   text-shadow: none;
 }
 .btn-laranja-claro:hover:not(:disabled):not([aria-disabled="true"]) {
   background-image: none;
-  background-color: #F38525;
+  background-color: var(--pp-laranja);
   opacity: 0.92;
 }
 .btn-laranja-claro:active:not(:disabled):not([aria-disabled="true"]) {
   background-image: none;
-  background-color: #F38525;
+  background-color: var(--pp-laranja);
   filter: brightness(0.95);
 }
 .btn-laranja-claro:disabled,
@@ -712,52 +709,52 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
   background-image: linear-gradient(180deg, #3FB463 0%, #2A8548 100%);
 }
 
-/* ══════════════════════════════════════════════════════════════════
-   Botão AZUL PETRÓLEO — chrome operacional (--op-nav-accent) como
-   preenchimento sólido. Petróleo é escuro: o texto é SEMPRE branco
-   (contraste ~10:1). Mesma receita de degradê dos botões laranja/verde
-   para manter o acabamento entre as ações da tela.
-   ══════════════════════════════════════════════════════════════════ */
+/* ══════════════════════════════════════════════════════════
+   Botão AZUL PETRÓLEO — chrome operacional (--op-nav-accent) em fill
+   sólido. Como o petróleo é escuro, o texto é SEMPRE branco (~10:1). Segue a
+   mesma receita de estados dos botões laranja e verde, para o acabamento
+   das ações da tela ficar uniforme.
+   ══════════════════════════════════════════════════════════ */
 .btn-petroleo {
   background-image: none;
-  background-color: #012E46;
-  color: #FFFFFF;
+  background-color: var(--pp-petroleo);
+  color: var(--pp-on-petroleo);
 }
 .btn-petroleo:hover:not(:disabled):not([aria-disabled="true"]) {
   background-image: none;
-  background-color: #012E46;
+  background-color: var(--pp-petroleo);
   opacity: 0.92;
 }
 .btn-petroleo:active:not(:disabled):not([aria-disabled="true"]) {
   background-image: none;
-  background-color: #012E46;
+  background-color: var(--pp-petroleo);
   filter: brightness(0.95);
 }
 .btn-petroleo:disabled,
 .btn-petroleo[disabled] {
   background-image: none;
-  background-color: #012E46;
+  background-color: var(--pp-petroleo);
   opacity: 0.55;
 }
 
-/* ══════════════════════════════════════════════════════════════════
-   TEMA DO PDV (.pdv-tema) — escopo EXCLUSIVO da tela de caixa. Decisões
-   de design que vivem aqui e não vazam para o resto do app:
-   1) fundo CLEAN: sai o bege quente, entra branco com neutros frios de
-      apoio — o produto (comida/valores) fica sendo a única cor forte;
-   2) cor de AÇÃO = AZUL PETRÓLEO (#012E46) com texto/ícone BRANCO — o
-      mesmo padrão do painel admin (skill admin-acao-petroleo), aplicado
-      aqui ao caixa a pedido do usuário (2026-12-01): combina melhor com
-      o branco do fundo. O laranja da marca continua em DETALHES (bordas,
-      fundos suaves tipo o botão "Funções", badges "Auto: X") — só o
-      preenchimento SÓLIDO (.btn-laranja, botões de ação) vira petróleo.
-   Texto sobre fundo claro segue usando --pp-primary-text (AA).
-   ══════════════════════════════════════════════════════════════════ */
+/* ══════════════════════════════════════════════════════════
+   TEMA DO PDV (.pdv-tema) — escopo EXCLUSIVO da tela de caixa; nada daqui
+   vaza para o resto do app. Decisões:
+   1) fundo CLEAN: sai o bege quente, entra branco com neutros frios — a
+      comida e os valores são a única cor forte da tela;
+   2) cor de AÇÃO = AZUL PETRÓLEO (#012E46) com texto/ícone BRANCO, o mesmo
+      padrão do painel admin (skill admin-acao-petroleo), aplicado ao caixa
+      a pedido do usuário (2026-12-01) por combinar melhor com o fundo
+      branco. O laranja da marca segue só nos DETALHES (bordas, fundos suaves
+      como o botão "Funções", badges "Auto: X"); apenas o preenchimento
+      SÓLIDO (.btn-laranja, botões de ação) vira petróleo.
+   Texto sobre fundo claro continua em --pp-primary-text (AA).
+   ══════════════════════════════════════════════════════════ */
 .pdv-tema {
   --pp-primary: #012E46;
   --pp-primary-hover: #012E46;
   --pp-primary-soft: rgba(1, 46, 70, 0.08);
-  --pp-primary-text: #012E46;
+  --pp-primary-text: var(--pp-petroleo);
   --pp-bg: #FFFFFF;
   --pp-surface: #FFFFFF;
   --pp-border: #E3E8EF;
@@ -832,62 +829,61 @@ body.pp-scroll-locked { position: fixed; left: 0; right: 0; width: 100%; overflo
 }
 
 /* ── Painel de filtro oficial (FilterGroup, src/components/Prime.jsx) ──
-   Filtro ATIVO = sempre petróleo + texto branco (skill
-   texto-claro-botao-escuro-pedido-prime). Nunca amarrar o fill a
-   var(--pp-primary) com texto hardcoded #012E46 — quando o primary vira
-   petróleo (admin), fill e texto ficam iguais e o rótulo some. */
+   Filtro ATIVO = petróleo + texto branco (skill texto-claro-botao-escuro-pedido-prime).
+   Não ligar o fill a var(--pp-primary) com texto fixo #012E46: no admin o
+   primary vira petróleo, fill e texto ficam iguais e o rótulo desaparece. */
 .pp-filter-panel {
   --filter-chip-bg: var(--pp-surface);
-  --filter-chip-selected: #012E46;
-  --filter-chip-selected-hover: #012E46;
+  --filter-chip-selected: var(--pp-petroleo);
+  --filter-chip-selected-hover: var(--pp-petroleo);
   --filter-chip-hover-bg: rgba(1, 46, 70, 0.06);
   --filter-chip-border: var(--pp-border);
   --filter-chip-text: var(--pp-text-body);
-  --filter-chip-text-selected: #FFFFFF;
+  --filter-chip-text-selected: var(--pp-on-petroleo);
   --filter-chip-selected-shadow: 0 2px 6px rgba(1, 46, 70, 0.22);
 }
 .pp-filter-panel .filter-chip:focus-visible {
   box-shadow: 0 0 0 4px rgba(1, 46, 70, 0.25);
 }
 
-/* Contrato semântico do FilterChip: o estado selecionado governa a cor do
-   rótulo, ícone e contador pelo token resolvido no próprio contexto. Esta
-   regra deliberadamente vence remapeamentos genéricos de `.text-white` /
-   `text-[#012E46]` do tema claro. O estado disabled fica fora. */
+/* Contrato do FilterChip: o estado selecionado define a cor de rótulo, ícone e
+   contador pelo token resolvido no próprio contexto. Vence de propósito os
+   remapeamentos genéricos de `.text-white` e `text-[#012E46]` do tema claro.
+   O estado disabled fica de fora. */
 .filter-chip[aria-selected="true"]:not(:disabled) {
   color: var(--filter-chip-text-selected) !important;
 }
 .filter-chip[aria-selected="true"]:not(:disabled) > * {
   color: inherit !important;
 }
-/* Painel de filtro: cinto de segurança — ativo SEMPRE branco sobre petróleo. */
+/* Painel de filtro, reforço: chip ativo SEMPRE em branco sobre petróleo. */
 .pp-filter-panel .filter-chip[aria-selected="true"]:not(:disabled),
 .pp-filter-panel .filter-chip[aria-selected="true"]:not(:disabled) > * {
-  color: #FFFFFF !important;
+  color: var(--pp-on-petroleo) !important;
 }
 
-/* ── Utilitários globais de fill + contraste (novas telas devem usar) ── */
+/* ── Utilitários globais de fill + contraste (use nas telas novas) ── */
 .pp-fill-petroleo {
-  background-color: #012E46 !important;
+  background-color: var(--pp-petroleo) !important;
   background-image: none !important;
-  color: #FFFFFF !important;
+  color: var(--pp-on-petroleo) !important;
 }
 .pp-fill-petroleo > * { color: inherit !important; }
 .pp-fill-laranja {
-  background-color: #F38525 !important;
+  background-color: var(--pp-laranja) !important;
   background-image: none !important;
-  color: #012E46 !important;
+  color: var(--pp-petroleo) !important;
 }
 .pp-fill-laranja > * { color: inherit !important; }
 
-/* Controles com fill sólido petróleo via utilitário Tailwind → texto branco.
-   Escopo: button/a/tab/role=button — não pinta cards decorativos inteiros. */
+/* Fill petróleo sólido vindo de utilitário Tailwind → texto branco.
+   Vale para button, a, tab e role=button, sem pintar cards decorativos inteiros. */
 button[class~="bg-[#012E46]"]:not(:disabled),
 a[class~="bg-[#012E46]"],
 [role="tab"][class~="bg-[#012E46]"],
 [role="button"][class~="bg-[#012E46]"],
 .btn-petroleo:not(:disabled) {
-  color: #FFFFFF !important;
+  color: var(--pp-on-petroleo) !important;
 }
 button[class~="bg-[#012E46]"]:not(:disabled) > *,
 a[class~="bg-[#012E46]"] > *,
@@ -1003,67 +999,63 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 [data-theme="light"].pp-admin-module .tema-claro-area .hover\:bg-\[var\(--pp-bg\)\]:hover {
   background-color: rgba(1, 46, 70, 0.06) !important;
 }
-/* ══════════════════════════════════════════════════════════════════
+/* ══════════════════════════════════════════════════════
    PAINEL ADMINISTRATIVO — cor de AÇÃO = AZUL PETRÓLEO (não laranja)
    (skill admin-acao-petroleo). Escopo ESTRITO a .pp-admin-module: só o
-   painel administrativo troca o laranja de ação pelo azul petróleo
-   (#012E46) com texto/ícone BRANCO. Cardápio do cliente, tablet, PDV e
-   cozinha continuam com o laranja "gourmet" da marca (ficam fora deste
-   seletor). UM único lugar governa TODOS os botões/chips/ícones de ação
-   do admin. Verde (sucesso), vermelho (erro), âmbar (aviso) e o laranja
-   de DESTAQUE de dados (--pp-destaque #F38525) NÃO são tocados — mantêm
-   a semântica. */
+   painel admin troca o laranja de ação por petróleo (#012E46) com texto e
+   ícone BRANCOS. Cardápio do cliente, tablet, PDV e cozinha mantêm o laranja
+   "gourmet" da marca (ficam fora deste seletor). Este bloco é o único lugar
+   que governa os botões, chips e ícones de ação do admin. Verde (sucesso),
+   vermelho (erro), âmbar (aviso) e o laranja de DESTAQUE de dados
+   (--pp-destaque #F38525) não são tocados e mantêm a semântica. */
 [data-theme="light"].pp-admin-module .tema-claro-area {
   /* tokens de ação/CTA → petróleo. FilterChip, .btn-laranja (via var) e todo
      uso de var(--pp-primary*) herdam o petróleo dentro do admin. */
-  --pp-primary: #012E46;
-  --pp-primary-hover: #012E46;
+  --pp-primary: var(--pp-petroleo);
+  --pp-primary-hover: var(--pp-petroleo);
   --pp-primary-soft: rgba(1, 46, 70, 0.08);
-  --pp-primary-text: #012E46;
-  --filter-chip-selected: #012E46;
-  --filter-chip-selected-hover: #012E46;
+  --pp-primary-text: var(--pp-petroleo);
+  --filter-chip-selected: var(--pp-petroleo);
+  --filter-chip-selected-hover: var(--pp-petroleo);
   --filter-chip-hover-bg: rgba(1, 46, 70, 0.06);
   --filter-chip-selected-shadow: 0 2px 6px rgba(1, 46, 70, 0.22);
-  --filter-chip-text-selected: #FFFFFF;
+  --filter-chip-text-selected: var(--pp-on-petroleo);
 }
-/* Preenchimento SÓLIDO laranja (botões de ação) → petróleo sólido. O `~=`
-   casa a classe INTEIRA (token separado por espaço), então NÃO pega as
-   variantes com opacidade (bg-[#F38525]/10) — fundos suaves, tratados
-   abaixo.
-   CRÍTICO: muitos chips usam `bg-[#F38525] text-[#012E46]` (correto fora
-   do admin). Aqui o fill vira petróleo — o texto TAMBÉM precisa virar
-   branco, senão rótulo some e sobra só o ponto claro. */
+/* Preenchimento SÓLIDO laranja (botões de ação) → petróleo sólido. O `~=` casa
+   a classe INTEIRA (token separado por espaço), então não alcança as
+   variantes com opacidade (bg-[#F38525]/10), tratadas mais abaixo.
+   CRÍTICO: muitos chips usam `bg-[#F38525] text-[#012E46]` (certo fora do
+   admin). Aqui o fill vira petróleo, então o texto também precisa virar
+   branco, senão o rótulo some e sobra só o ponto claro. */
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"] {
-  background-color: #012E46 !important;
+  background-color: var(--pp-petroleo) !important;
   background-image: none !important;
-  color: #FFFFFF !important;
+  color: var(--pp-on-petroleo) !important;
   -webkit-text-fill-color: #FFFFFF !important;
 }
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"] > * {
-  color: #FFFFFF !important;
+  color: var(--pp-on-petroleo) !important;
   -webkit-text-fill-color: #FFFFFF !important;
 }
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="hover:bg-[#F38525]"]:hover,
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="hover:bg-[#F38525]"]:hover {
-  background-color: #012E46 !important;
+  background-color: var(--pp-petroleo) !important;
   background-image: none !important;
 }
 /* Preenchimento SUAVE laranja (tiles de ícone, chips, cards de atenção) →
-   petróleo suave. Casa as formas com opacidade (…]/NN) e rgba(243, 133, 37,·). */
+   petróleo suave. Cobre as formas com opacidade (…]/NN) e rgba(243, 133, 37, ·). */
 [data-theme="light"].pp-admin-module .tema-claro-area [class*="bg-[#F38525]/"],
 [data-theme="light"].pp-admin-module .tema-claro-area [class*="bg-[rgba(243, 133, 37"] {
   background-color: rgba(1, 46, 70, 0.10) !important;
 }
-/* Texto/ícone laranja → petróleo (família de laranjas de texto da marca).
-   text-[#012E46] NÃO aplica em fills sólidos que viram/são petróleo
-   (bg laranja sólido remapeado, bg petróleo, primary). */
+/* Texto/ícone laranja → petróleo (a família de laranjas de texto da marca).
+   O remap de text-[#012E46] não vale para fills sólidos que viram ou já
+   são petróleo (bg laranja remapeado, bg petróleo, primary). */
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="text-[#F38525]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class*="text-[#F38525]/"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="text-[#F38525]"] {
-  color: #012E46 !important;
+[data-theme="light"].pp-admin-module .tema-claro-area [class*="text-[#F38525]/"] {
+  color: var(--pp-petroleo) !important;
 }
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="text-[#012E46]"]:not([class~="bg-[#F38525]"]):not([class~="bg-[#012E46]"]):not([class~="bg-[var(--pp-primary)]"]):not([class~="bg-[var(--pp-primary-hover)]"]):not([class~="bg-[var(--pp-petroleo)]"]) {
-  color: #012E46 !important;
+  color: var(--pp-petroleo) !important;
 }
 /* Bordas laranja → petróleo (contorno de botões/tiles/chips). */
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="border-[#F38525]"],
@@ -1074,30 +1066,30 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 /* .btn-laranja usado DENTRO do admin (degradê hardcoded) → degradê petróleo. */
 [data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja {
   background-image: none !important;
-  background-color: #012E46 !important;
-  color: #FFFFFF !important; /* fill petróleo → texto branco */
+  background-color: var(--pp-petroleo) !important;
+  color: var(--pp-on-petroleo) !important; /* fill petróleo → texto branco */
 }
 [data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja:hover:not(:disabled):not([aria-disabled="true"]) {
   background-image: none !important;
-  background-color: #012E46 !important;
+  background-color: var(--pp-petroleo) !important;
   opacity: 0.92;
 }
 [data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja:active:not(:disabled):not([aria-disabled="true"]) {
   background-image: none !important;
-  background-color: #012E46 !important;
+  background-color: var(--pp-petroleo) !important;
   filter: brightness(0.95);
 }
-/* Família de laranjas de TEXTO adicionais (burnt orange de rótulos/chips/status)
-   → petróleo, no repouso. Assim "Aguard. pagamento", "Aberta" etc. deixam de
-   sair em laranja. (Os pontos/selos semânticos verde/vermelho/âmbar seguem.)
-   Exclui fills sólidos remapeados para petróleo (ver :not em bg-[#F38525]). */
+/* Laranjas de TEXTO adicionais (burnt orange de rótulos, chips e status) →
+   petróleo em repouso, para "Aguard. pagamento", "Aberta" etc. não saírem
+   mais em laranja (pontos/selos semânticos verde, vermelho e âmbar seguem).
+   Exclui os fills sólidos remapeados para petróleo (ver :not em bg-[#F38525]). */
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="text-[#F38525]"],
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="text-[#012E46]"]:not([class~="bg-[#F38525]"]):not([class~="bg-[#012E46]"]):not([class~="bg-[var(--pp-primary)]"]):not([class~="bg-[var(--pp-primary-hover)]"]):not([class~="bg-[var(--pp-petroleo)]"]) {
-  color: #012E46 !important;
+  color: var(--pp-petroleo) !important;
 }
-/* CRÍTICO: o remap acima de text-[#012E46] NÃO pode vencer fills escuros
-   (.btn-laranja admin, .btn-petroleo, .pp-fill-petroleo, bg sólido petróleo,
-   bg-[#F38525] remapeado, FilterChip selecionado). Reafirma texto branco. */
+/* CRÍTICO: o remap acima de text-[#012E46] não pode vencer fills escuros
+   (.btn-laranja do admin, .btn-petroleo, .pp-fill-petroleo, bg sólido
+   petróleo, bg-[#F38525] remapeado, FilterChip selecionado): reafirma branco. */
 [data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja,
 [data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro,
 [data-theme="light"].pp-admin-module .tema-claro-area .btn-petroleo,
@@ -1106,7 +1098,7 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 [data-theme="light"].pp-admin-module .tema-claro-area [role="tab"][class~="bg-[#012E46]"],
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"],
 [data-theme="light"].pp-admin-module .tema-claro-area .filter-chip[aria-selected="true"]:not(:disabled) {
-  color: #FFFFFF !important;
+  color: var(--pp-on-petroleo) !important;
   -webkit-text-fill-color: #FFFFFF !important;
 }
 [data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja > *,
@@ -1117,7 +1109,7 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 [data-theme="light"].pp-admin-module .tema-claro-area [role="tab"][class~="bg-[#012E46]"] > *,
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"] > *,
 [data-theme="light"].pp-admin-module .tema-claro-area .filter-chip[aria-selected="true"]:not(:disabled) > * {
-  color: #FFFFFF !important;
+  color: var(--pp-on-petroleo) !important;
   -webkit-text-fill-color: #FFFFFF !important;
 }
 /* Estados de HOVER laranja dentro do admin → petróleo — o hover NUNCA acende
@@ -1134,32 +1126,32 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
   border-color: rgba(1, 46, 70, 0.35) !important;
 }
 [data-theme="light"].pp-admin-module .tema-claro-area [class*="hover:text-[#F38525]"]:hover {
-  color: #012E46 !important;
+  color: var(--pp-petroleo) !important;
 }
-/* Hover text petróleo NÃO pode escurecer rótulo de fill sólido remapeado. */
+/* Hover com texto petróleo não pode escurecer o rótulo de fill sólido remapeado. */
 [data-theme="light"].pp-admin-module .tema-claro-area [class*="hover:text-[#012E46]"]:hover:not([class~="bg-[#F38525]"]):not([class~="bg-[#012E46]"]):not([class~="bg-[var(--pp-primary)]"]) {
-  color: #012E46 !important;
+  color: var(--pp-petroleo) !important;
 }
 /* Painel de filtro (.pp-filter-panel) dentro do admin: a classe reescreve as
    vars do chip com um creme laranja no hover (#FCEFE1) e laranja no selecionado
    — aqui devolvemos TUDO para petróleo. Vence por ser mais específico e casar
    o próprio elemento do painel (onde a var é resolvida). */
 [data-theme="light"].pp-admin-module .tema-claro-area .pp-filter-panel {
-  --filter-chip-selected: #012E46;
-  --filter-chip-selected-hover: #012E46;
+  --filter-chip-selected: var(--pp-petroleo);
+  --filter-chip-selected-hover: var(--pp-petroleo);
   --filter-chip-hover-bg: rgba(1, 46, 70, 0.06);
   --filter-chip-selected-shadow: 0 2px 6px rgba(1, 46, 70, 0.22);
-  --filter-chip-text-selected: #FFFFFF;
+  --filter-chip-text-selected: var(--pp-on-petroleo);
 }
-/* Mesa OCUPADA: destaque em LARANJA oficial — texto/ícone petróleo. */
+/* Mesa OCUPADA: destaque em laranja oficial, com texto/ícone em petróleo. */
 [data-theme="light"].pp-admin-module .tema-claro-area .pp-mesa-ocupada {
-  background-color: #F38525 !important;
-  border-color: #F38525 !important;
-  color: #012E46 !important;
+  background-color: var(--pp-laranja) !important;
+  border-color: var(--pp-laranja) !important;
+  color: var(--pp-petroleo) !important;
   box-shadow: none !important;
 }
 [data-theme="light"].pp-admin-module .tema-claro-area .pp-mesa-ocupada .text-white {
-  color: #012E46 !important;
+  color: var(--pp-petroleo) !important;
 }
 /* Superfícies sólidas escuras → branco (cards/painéis) */
 [data-theme="light"] .tema-claro-area.bg-black,
@@ -1233,7 +1225,7 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 [data-theme="light"] .tema-claro-area .border-white\/10,
 [data-theme="light"] .tema-claro-area .border-white\/20,
 [data-theme="light"] .tema-claro-area .border-white\/\[0\.08\] { border-color: var(--pp-border) !important; }
-/* Sombra leve e elegante nos cards/painéis principais (superfícies brancas) */
+/* Sombra leve nos cards e painéis principais (superfícies brancas). */
 [data-theme="light"] .tema-claro-area .rounded-\[2rem\],
 [data-theme="light"] .tema-claro-area .rounded-3xl {
   box-shadow: 0 8px 24px rgba(16, 24, 40, 0.06);
@@ -1328,13 +1320,12 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 [data-theme="light"] .tema-claro-area .bg-emerald-500.text-white,
 [data-theme="light"] .tema-claro-area .bg-green-500.text-white,
 [data-theme="light"] .tema-claro-area .bg-red-500.text-white { color: #FFFFFF !important; }
-/* PADRONIZAÇÃO de contraste: qualquer preenchimento SÓLIDO de cor via classe hex
-   (ex.: bg-[#012E46] petróleo, bg-[#F38525] laranja, bg-[#C81E4A] etc.) com
-   text-white DEVE manter o branco. Sem isto, o remap genérico .text-white→grafite
-   escurecia o texto e criava "texto escuro sobre fundo escuro" (toggles ativos,
-   selos, chips selecionados). Espelha a regra já usada para os fills --client-*.
-   Os fills translúcidos (/10, /12…) usam texto COLORIDO, não branco, então não
-   entram nesse caso. */
+/* PADRONIZAÇÃO de contraste: preenchimento SÓLIDO por classe hex (ex.:
+   bg-[#012E46] petróleo, bg-[#F38525] laranja, bg-[#C81E4A]) com text-white
+   DEVE manter o branco. Sem isto o remap genérico .text-white→grafite
+   escurecia o texto ("escuro sobre escuro" em toggles ativos, selos e chips
+   selecionados). Espelha a regra dos fills --client-*. Fills translúcidos
+   (/10, /12…) levam texto COLORIDO, não branco, e ficam de fora. */
 [data-theme="light"] .tema-claro-area [class*="bg-[#"].text-white { color: #FFFFFF !important; }
 /* TIPOGRAFIA CLEAN (skills tipografia-clean + escala-de-fontes): pesos extremos
    (900 black e 700 bold) deixam o painel "gritando" e cansam a leitura. Em TODAS
@@ -1350,18 +1341,18 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
    de "Entrando…" — DEVE ser branco (contraste sobre o degradê; petróleo é escuro,
    grafite sobre ele some). Mesma especificidade do remap (0,3,0), depois → vence. */
 [data-theme="light"] .tema-claro-area .btn-laranja,
-[data-theme="light"] .tema-claro-area .btn-laranja-claro { color: #012E46 !important; }
-/* Descendentes com text-white dentro de .btn-laranja (badge/spinner/ícone)
-   herdavam o remap .text-white→grafite OU ficavam brancos sobre laranja.
-   Força petróleo no fill laranja; no admin o fill vira petróleo → branco. */
+[data-theme="light"] .tema-claro-area .btn-laranja-claro { color: var(--pp-petroleo) !important; }
+/* text-white dentro de .btn-laranja (badge, spinner, ícone) herdava o remap
+   .text-white→grafite ou ficava branco sobre laranja. Força petróleo no fill
+   laranja; no admin o fill vira petróleo e o texto, branco. */
 [data-theme="light"] .tema-claro-area .btn-laranja .text-white,
 [data-theme="light"] .tema-claro-area .btn-laranja-claro .text-white {
-  color: #012E46 !important;
+  color: var(--pp-petroleo) !important;
 }
-/* Fill laranja sólido (#F38525) → texto petróleo (paleta oficial). */
+/* Fundo laranja sólido (#F38525) leva texto petróleo (paleta oficial). */
 [data-theme="light"] .tema-claro-area [class~="bg-[#F38525]"].text-white,
 [data-theme="light"] .tema-claro-area [class~="bg-[#F38525]"] .text-white {
-  color: #012E46 !important;
+  color: var(--pp-petroleo) !important;
 }
 /* Exceção pontual: selo/badge redondo pequeno (ex.: número do passo ativo do
    PDV) sobre fundo petróleo escuro — aqui o laranja é só o "miolo" do badge,
@@ -1375,32 +1366,32 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 [data-theme="light"] .tema-claro-area .btn-petroleo { color: #FFFFFF !important; }
 [data-theme="light"] .tema-claro-area .btn-petroleo .text-white,
 [data-theme="light"] .tema-claro-area .btn-verde .text-white {
-  color: #FFFFFF !important;
+  color: var(--pp-on-petroleo) !important;
 }
 [data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja,
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro { color: #FFFFFF !important; }
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro { color: var(--pp-on-petroleo) !important; }
 [data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja .text-white,
 [data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro .text-white {
-  color: #FFFFFF !important;
+  color: var(--pp-on-petroleo) !important;
 }
 /* Linha de mesa OCUPADA: fundo laranja sólido + texto branco. A classe
    .pp-mesa-ocupada eleva a especificidade (0,4,0) para o texto branco vencer
    o remap, inclusive em filhos que não têm bg-[#…]. */
-[data-theme="light"] .tema-claro-area .pp-mesa-ocupada .text-white { color: #012E46 !important; }
+[data-theme="light"] .tema-claro-area .pp-mesa-ocupada .text-white { color: var(--pp-petroleo) !important; }
 /* Cardápio do cliente:
-   - fill laranja (--client-primary*) → texto petróleo (nunca branco)
-   - fills escuros de status (info/success/error/offer) → texto branco */
+   - fundo laranja (--client-primary*) → texto petróleo, nunca branco
+   - fundos escuros de status (info/success/error/offer) → texto branco */
 [data-theme="light"] .tema-claro-area [class*="bg-[var(--client-primary"].text-white,
 [data-theme="light"] .tema-claro-area [class*="bg-[var(--client-primary"].text-\[\#012E46\],
 [data-theme="light"] .tema-claro-area .btn-laranja.bg-\[var\(--client-primary-hover\)\],
 [data-theme="light"] .tema-claro-area .btn-laranja.bg-\[var\(--client-primary\)\] {
-  color: #012E46 !important;
+  color: var(--pp-petroleo) !important;
 }
 [data-theme="light"] .tema-claro-area [class*="bg-[var(--client-info"].text-white,
 [data-theme="light"] .tema-claro-area [class*="bg-[var(--client-success"].text-white,
 [data-theme="light"] .tema-claro-area [class*="bg-[var(--client-error"].text-white,
 [data-theme="light"] .tema-claro-area [class*="bg-[var(--client-offer"].text-white {
-  color: #FFFFFF !important;
+  color: var(--pp-on-petroleo) !important;
 }
 /* Autofill claro dentro da área clara — cobre :hover/:focus/:active também
    (o WebKit trata cada estado como seletor composto separado; sem os 4,
@@ -1447,10 +1438,10 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 }
 .card-premium:hover { transform: translateY(-1px); box-shadow: var(--shadow-card-hover); }
 .button-primary {
-  background-color: #F38525; color: #FFFFFF; border-radius: 12px; font-weight: 700;
+  background-color: var(--pp-laranja); color: var(--pp-on-petroleo); border-radius: 12px; font-weight: 700;
   transition: background-color .15s ease;
 }
-.button-primary:hover { background-color: #F38525; }
+.button-primary:hover { background-color: var(--pp-laranja); }
 .button-secondary {
   background-color: #FFFFFF; color: #344054; border: 1px solid #D0D5DD; border-radius: 12px; font-weight: 700;
   transition: background-color .15s ease;
@@ -1461,7 +1452,7 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
   width: 100%; background-color: #FFFFFF; border: 1px solid #D0D5DD; border-radius: 16px;
   padding: 12px 16px; color: #182230; outline: none; transition: border-color .15s ease, box-shadow .15s ease;
 }
-.input-premium:focus { border-color: #012E46; box-shadow: 0 0 0 3px rgba(1, 46, 70,0.18); }
+.input-premium:focus { border-color: var(--pp-petroleo); box-shadow: 0 0 0 3px rgba(1, 46, 70,0.18); }
 .table-premium thead { background-color: #F9FAFB; color: #475467; }
 .table-premium tbody tr { border-bottom: 1px solid #E5E7EB; }
 .table-premium tbody tr:hover { background-color: #F9FAFB; }
@@ -1647,27 +1638,27 @@ html {
   text-size-adjust: 100%;
   /* Fundo escuro no <html> também: cobre a área da status bar (topo) no
      PWA Android/iOS, eliminando a borda/faixa branca acima do app. */
-  background-color: #012E46;
+  background-color: var(--pp-petroleo);
 }
 html, body, #root {
   height: 100%;
   min-height: 100vh;
   min-height: 100dvh;               /* altura real do viewport (mobile) */
-  background-color: #012E46;        /* garante fundo escuro de ponta a ponta */
+  background-color: var(--pp-petroleo);        /* garante fundo escuro de ponta a ponta */
   width: 100%;
   max-width: 100%;
   margin: 0;
   padding: 0;
-  /* clip (não hidden): no iOS, overflow-x:hidden + overflow-y:auto às vezes
-     ainda permite gestos/barra lateral. clip corta de verdade o eixo X. */
+  /* clip e não hidden: no iOS, overflow-x:hidden com overflow-y:auto ainda
+     deixava passar gestos/barra lateral; clip corta o eixo X de verdade. */
   overflow-x: clip;
   overflow-y: auto;
   overscroll-behavior-x: none;
   box-sizing: border-box;
 }
-/* Mídia/QR e imagens nunca estouram a largura do container.
-   Fotos "fill" (hero/destaque) usam .pp-img-fill — sem min-width:100%
-   (isso estourava o scroll lateral no iPhone XS). */
+/* Mídia, QR e imagens nunca estouram a largura do contêiner. Fotos "fill"
+   (hero/destaque) usam .pp-img-fill, sem min-width:100% (que gerava
+   scroll lateral no iPhone XS). */
 img, svg, video, canvas { max-width: 100%; }
 img.pp-img-fill,
 .pp-img-fill > img {
@@ -1759,7 +1750,7 @@ select::-ms-expand { display: none; } /* IE/Edge antigo */
 .pp-notif-toggle { position: relative; display: inline-flex; height: 26px; width: 46px; flex-shrink: 0; border-radius: 999px; border: 1px solid var(--pp-border); background: var(--pp-bg); transition: .2s; cursor: pointer; }
 .pp-notif-toggle.is-on { background: var(--pp-primary-hover); border-color: transparent; }
 .pp-notif-toggle:disabled { opacity: .45; cursor: not-allowed; }
-.pp-notif-toggle .pp-notif-knob { position: absolute; top: 2px; left: 2px; height: 20px; width: 20px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(57, 40, 31, 0.25); transition: .2s; }
+.pp-notif-toggle .pp-notif-knob { position: absolute; top: 2px; left: 2px; height: 20px; width: 20px; border-radius: 999px; background: var(--pp-fundo); box-shadow: 0 1px 3px rgba(57, 40, 31, 0.25); transition: .2s; }
 .pp-notif-toggle.is-on .pp-notif-knob { transform: translateX(20px); }
 .pp-notif-toggle:focus-visible { outline: 2px solid var(--pp-primary); outline-offset: 2px; }
 
@@ -1798,9 +1789,9 @@ select::-ms-expand { display: none; } /* IE/Edge antigo */
    O essencial (marca, headline, benefícios, estabelecimentos) fica sempre. */
 @media (max-height: 900px) { .pp-login-optional { display: none !important; } }
 
-/* Tela de boas-vindas (QR mesa / link externo) — fundo branco em
-   toda a composição; mantém padrão do sistema (tipografia, borda
-   #E6E6E6, .btn-laranja no CTA). Sem sombra no botão. */
+/* Tela de boas-vindas (QR da mesa / link externo): fundo branco em toda a
+   composição, no padrão do sistema (tipografia, borda #E6E6E6, .btn-laranja
+   no CTA) e sem sombra no botão. */
 @media (max-height: 700px) { .pp-mesa-welcome .pp-mesa-opt1 { display: none !important; } }
 @media (max-height: 640px) { .pp-mesa-welcome .pp-mesa-opt-sub { display: none !important; } }
 @media (max-height: 560px) {
@@ -1819,9 +1810,9 @@ select::-ms-expand { display: none; } /* IE/Edge antigo */
   overscroll-behavior: none;
   overscroll-behavior-x: none;
   touch-action: none;
-  background: #ffffff;
+  background: var(--pp-fundo);
   box-sizing: border-box;
-  /* Safe areas laterais (notch / iPhone XS landscape / home indicator). */
+  /* Áreas seguras laterais (notch, iPhone XS deitado, indicador home). */
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
 }
@@ -1831,7 +1822,7 @@ select::-ms-expand { display: none; } /* IE/Edge antigo */
   box-sizing: border-box;
   max-width: 100%;
 }
-/* Exceções: ícones SVG e a foto fill precisam ignorar o max-width:100% dos *. */
+/* Exceção: ícones SVG e a foto "fill" ignoram o max-width:100% do seletor *. */
 .pp-mesa-welcome svg,
 .pp-mesa-welcome .pp-welcome-foto,
 .pp-mesa-welcome .pp-welcome-foto img {
@@ -1848,8 +1839,8 @@ select::-ms-expand { display: none; } /* IE/Edge antigo */
   padding-right: clamp(0.75rem, 3.5vw, 0.875rem);
   overflow-x: clip;
 }
-/* Foto do destaque: aspect-ratio + flex-shrink:0 — NÃO pode colapsar no XS.
-   background-image é fallback se o <img> falhar (Safari/iOS). */
+/* Foto do destaque: usa aspect-ratio e flex-shrink:0 para não colapsar no XS;
+   o background-image é reserva caso o <img> falhe (Safari/iOS). */
 .pp-mesa-welcome .pp-welcome-foto {
   position: relative;
   flex: 1 1 auto;
@@ -1876,7 +1867,7 @@ select::-ms-expand { display: none; } /* IE/Edge antigo */
   max-width: none !important;
   width: 100% !important;
   height: 100% !important;
-  /* sem min-width/min-height: no iOS isso empurrava o scrollWidth */
+  /* sem min-width/min-height: no iOS isso aumentava o scrollWidth */
   object-fit: cover !important;
   object-position: center !important;
   border: 0;
@@ -1945,7 +1936,7 @@ select::-ms-expand { display: none; } /* IE/Edge antigo */
   object-fit: cover;
   object-position: center;
 }
-/* Status/mesa: ping e conteúdo não podem vazar a largura. */
+/* Status/mesa: o ping e o conteúdo não podem passar da largura. */
 .pp-mesa-welcome .pp-welcome-status,
 .pp-mesa-welcome .pp-welcome-status > * {
   min-width: 0;
@@ -1957,7 +1948,7 @@ select::-ms-expand { display: none; } /* IE/Edge antigo */
   overflow: hidden;
   flex-shrink: 0;
 }
-/* Telas baixas (SE / XS): foto fixa por ratio; página pode rolar no eixo Y. */
+/* Telas baixas (SE / XS): foto com proporção fixa; a página pode rolar no eixo Y. */
 @media (max-height: 680px) {
   .pp-mesa-welcome {
     overflow-x: clip !important;
@@ -1991,7 +1982,7 @@ select::-ms-expand { display: none; } /* IE/Edge antigo */
     padding-right: 0.75rem;
   }
 }
-/* CTA da boas-vindas: degradê oficial, sem text-shadow / box-shadow. */
+/* CTA das boas-vindas: degradê oficial, sem text-shadow nem box-shadow. */
 .pp-mesa-welcome .pp-welcome-cta.btn-laranja,
 .pp-mesa-welcome .pp-welcome-cta {
   text-shadow: none !important;
@@ -2091,11 +2082,11 @@ textarea:-webkit-autofill {
   transition: background-color 9999s ease-in-out 0s;
 }
 
-/* ══════════════════════════════════════════════════════════════════
+/* ══════════════════════════════════════════════════════════
    ÚLTIMA PALAVRA — texto branco em fill petróleo
-   (vence remap .text-white→grafite e text-[#012E46] do tema claro)
-   Qualquer regra nova de tema claro deve vir ANTES deste bloco.
-   ══════════════════════════════════════════════════════════════════ */
+   (vence o remap .text-white→grafite e o text-[#012E46] do tema claro)
+   Regra nova de tema claro deve vir ANTES deste bloco.
+   ══════════════════════════════════════════════════════════ */
 .filter-chip.pp-chip--on-petroleo:not(:disabled),
 .filter-chip[aria-selected="true"]:not(:disabled),
 .filter-chip[aria-pressed="true"]:not(:disabled),
@@ -2118,7 +2109,7 @@ a[class~="bg-[#012E46]"],
 [data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro:not(:disabled),
 [data-theme="light"].pp-admin-module .tema-claro-area .btn-petroleo:not(:disabled),
 [data-theme="light"].pp-admin-module .tema-claro-area button[class~="bg-[#012E46]"]:not(:disabled) {
-  color: #FFFFFF !important;
+  color: var(--pp-on-petroleo) !important;
   -webkit-text-fill-color: #FFFFFF !important;
 }
 .filter-chip.pp-chip--on-petroleo:not(:disabled) > *,
@@ -2142,10 +2133,10 @@ a[class~="bg-[#012E46]"] > *,
 [data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro:not(:disabled) > *,
 [data-theme="light"].pp-admin-module .tema-claro-area .btn-petroleo:not(:disabled) > *,
 [data-theme="light"].pp-admin-module .tema-claro-area button[class~="bg-[#012E46]"]:not(:disabled) > * {
-  color: #FFFFFF !important;
+  color: var(--pp-on-petroleo) !important;
   -webkit-text-fill-color: #FFFFFF !important;
 }
-/* Remap .text-white→grafite NÃO aplica dentro de fills petróleo. */
+/* O remap .text-white→grafite não vale dentro de fills petróleo. */
 [data-theme="light"] .tema-claro-area .filter-chip.pp-chip--on-petroleo .text-white,
 [data-theme="light"] .tema-claro-area .filter-chip[aria-selected="true"] .text-white,
 [data-theme="light"] .tema-claro-area .btn-petroleo.text-white,
@@ -2158,16 +2149,16 @@ a[class~="bg-[#012E46]"] > *,
 [data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja .text-white,
 [data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja [class~="text-[#012E46]"],
 [data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro [class~="text-[#012E46]"] {
-  color: #FFFFFF !important;
+  color: var(--pp-on-petroleo) !important;
   -webkit-text-fill-color: #FFFFFF !important;
 }
-/* No admin --pp-primary é petróleo: bg-[var(--pp-primary)] + text-[#012E46]
-   ficava invisível. Força branco no fill sólido de primary/primary-hover. */
+/* No admin --pp-primary é petróleo: bg-[var(--pp-primary)] com text-[#012E46]
+   ficava invisível. Força branco no fill sólido de primary e primary-hover. */
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary)]"],
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary-hover)]"],
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-petroleo)]"],
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--filter-chip-selected)]"] {
-  color: #FFFFFF !important;
+  color: var(--pp-on-petroleo) !important;
   -webkit-text-fill-color: #FFFFFF !important;
 }
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary)]"] > *,
@@ -2176,25 +2167,25 @@ a[class~="bg-[#012E46]"] > *,
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--filter-chip-selected)]"] > *,
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary)]"][class~="text-[#012E46]"],
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary-hover)]"][class~="text-[#012E46]"] {
-  color: #FFFFFF !important;
+  color: var(--pp-on-petroleo) !important;
   -webkit-text-fill-color: #FFFFFF !important;
 }
-/* Admin: bg-[#F38525] sólido → petróleo. Pares `text-[#012E46]` (válidos
-   no laranja) ficavam invisíveis. Força branco no próprio controle e filhos.
-   Cobre chips de status/paginação/importar e PrimeButton blue/gold. */
+/* Admin: bg-[#F38525] sólido vira petróleo, e os pares com `text-[#012E46]`
+   (corretos no laranja) ficavam invisíveis. Força branco no controle e nos
+   filhos; cobre chips de status/paginação/importar e PrimeButton blue/gold. */
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"],
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"][class~="text-[#012E46]"],
 [data-theme="light"].pp-admin-module .tema-claro-area button[class~="bg-[#F38525]"],
 [data-theme="light"].pp-admin-module .tema-claro-area a[class~="bg-[#F38525]"],
 [data-theme="light"].pp-admin-module .tema-claro-area [role="button"][class~="bg-[#F38525]"],
 [data-theme="light"].pp-admin-module .tema-claro-area [role="tab"][class~="bg-[#F38525]"] {
-  color: #FFFFFF !important;
+  color: var(--pp-on-petroleo) !important;
   -webkit-text-fill-color: #FFFFFF !important;
 }
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"] > *,
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"] .text-white,
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"] [class~="text-[#012E46]"] {
-  color: #FFFFFF !important;
+  color: var(--pp-on-petroleo) !important;
   -webkit-text-fill-color: #FFFFFF !important;
 }
 

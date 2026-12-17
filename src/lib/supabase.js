@@ -82,38 +82,36 @@ export const supabase = createClient(supabaseUrl, supabaseKey, {
 })
 
 /**
- * Lê via RPC SECURITY DEFINER (se existir e trouxer linhas) e cai no SELECT.
- * Lista vazia da RPC NÃO encerra a busca — evita UI “apagada” por RLS fraca.
- * Só leitura: nunca altera registros.
+ * Lista lida pela RPC (SECURITY DEFINER) com o SELECT como contingência.
+ * RPC vazia não encerra a busca: o SELECT ainda é tentado, para a tela não
+ * ficar "apagada" por causa de uma RLS fraca. Só leitura.
  *
- * AUDITORIA (pré-123): o fallback (RPC com erro OU [] → SELECT direto, sem
- * filtro de loja) atende fetchProdutos/fetchFormasPagamento/fetchComandas/
- * fetchCargos/fetchUsuarios/fetchLojas/fetchPedidos/fetchClientes/
- * fetchSetoresCozinha — todos fluxos STAFF (authenticated), fora do escopo da
- * migration 123. Risco: se a RLS dessas tabelas não for deny-all-sem-RPC, uma
- * falha transitória da RPC reabre a leitura cross-tenant pelo SELECT. NÃO
- * alterado aqui (mudar a semântica global poderia regredir módulos staff sem
- * auditoria dedicada a cada um); registrado para a Migration 125. O caminho
- * público (fetchLojaPublica/fetchCategoriasPublicas/fetchProdutosPublicos/
- * fetchGruposOpcoesPublicos/fetchOpcoesPublicas, logo abaixo das RPCs de
- * pedido público) NÃO usa este helper: é RPC-only e o erro sempre propaga.
+ * Nota de auditoria (pré-123): o SELECT de contingência não filtra por loja e
+ * atende apenas fluxos staff (authenticated), fora do escopo da migration 123.
+ * Se a RLS dessas tabelas não negar tudo sem RPC, uma falha passageira da RPC
+ * reabre a leitura entre empresas. Mantido de propósito (mudar a semântica
+ * global poderia quebrar módulos staff); fica para a migration 125. O caminho
+ * público (fetchLojaPublica, fetchCategoriasPublicas, fetchProdutosPublicos,
+ * fetchGruposOpcoesPublicos, fetchOpcoesPublicas) NÃO usa este helper: é só
+ * RPC e o erro sempre propaga.
  */
 async function lerRpcOuSelect(rpcName, selectFn) {
-  let rpcRows = null
+  // 1) RPC: com linhas ela vence (e completa o que a API cortou em 1.000).
+  let daRpc = null
   try {
     const { data, error } = await supabase.rpc(rpcName)
     if (!error && Array.isArray(data)) {
-      // Página cheia: busca o restante (a API corta em 1.000 linhas).
-      if (data.length > 0) return await completarPaginas(data, (de, ate) => supabase.rpc(rpcName).range(de, ate))
-      rpcRows = data
+      if (data.length) return await completarPaginas(data, (de, ate) => supabase.rpc(rpcName).range(de, ate))
+      daRpc = data
     }
-  } catch { /* RPC ausente → SELECT */ }
+  } catch { /* sem a RPC neste banco: segue para o SELECT */ }
+  // 2) SELECT: com linhas ele vence; vazio devolve o que a RPC trouxe.
   try {
-    const rows = await selectFn()
-    if (Array.isArray(rows) && rows.length > 0) return rows
-    return rpcRows ?? (Array.isArray(rows) ? rows : [])
+    const linhas = await selectFn()
+    if (Array.isArray(linhas) && linhas.length) return linhas
+    return daRpc ?? (Array.isArray(linhas) ? linhas : [])
   } catch (e) {
-    if (rpcRows) return rpcRows
+    if (daRpc) return daRpc
     throw e
   }
 }
@@ -186,6 +184,50 @@ function patchParcial(origem, regras, base = {}) {
     if (origem[chave] !== undefined) campos[coluna] = converter(origem[chave])
   }
   return campos
+}
+
+// ── Mapeadores por tabela de campos ─────────────────────────────────────
+// Cada tabela lista [chave no app, coluna no banco, conversão] na ordem em que
+// o objeto de saída é montado. A conversão recebe o valor e a linha inteira.
+const conv = {
+  cru: (v) => v,
+  ouNulo: (v) => v ?? null,
+  ou: (padrao) => (v) => v ?? padrao,
+  ouNovo: (fabricar) => (v) => v ?? fabricar(),
+  seVazio: (padrao) => (v) => v || padrao,
+  naoFalso: (v) => v !== false,
+  ehTrue: (v) => v === true,
+  bool: (v) => !!v,
+  lista: (v) => (Array.isArray(v) ? v : []),
+  numeroOuZero: (v) => Number(v) || 0,
+  numeroOuNulo: (v) => (v != null ? Number(v) : null),
+}
+const ouNulo = conv.ouNulo
+/** Linha do banco → objeto do app. */
+function doBanco(linha, tabela) {
+  const saida = {}
+  for (const [chave, coluna, converter] of tabela) saida[chave] = converter(linha[coluna], linha)
+  return saida
+}
+/** Objeto do app → colunas do banco (a chave do app vem primeiro na tabela). */
+function paraBanco(origem, tabela) {
+  const saida = {}
+  for (const [chave, coluna, converter] of tabela) saida[coluna] = converter(origem[chave], origem)
+  return saida
+}
+/** Coluna opcional: só entra no payload quando o valor foi informado (≠ null/undefined). */
+const colunaSeHouver = (coluna, valor) => (valor != null ? { [coluna]: valor } : {})
+const emailNormalizado = (v) => (v || '').trim().toLowerCase()
+
+/** DELETE por id; erro do banco sempre propaga. */
+async function excluirLinha(tabela, id) {
+  const { error } = await supabase.from(tabela).delete().eq('id', id)
+  if (error) throw error
+}
+/** UPDATE por id com os campos já em colunas do banco; erro do banco sempre propaga. */
+async function atualizarLinha(tabela, id, campos) {
+  const { error } = await supabase.from(tabela).update(campos).eq('id', id)
+  if (error) throw error
 }
 
 // ════════════════════════════════════════════════════════════
@@ -480,62 +522,67 @@ export function escutarPromocoes(onMudanca) {
   return () => {}
 }
 
-// ════════════════════════════════════════════════════════════
-//  tab_cupons — cupons de desconto por loja (migration 075/121)
-//  CRUD administrativo 100% via RPC SECURITY DEFINER (migration 121):
-//  tenant e autorização são resolvidos no servidor a partir do JWT,
-//  nunca confiados ao cliente. SEM fallback para SELECT/INSERT/UPDATE/
-//  DELETE direto — tab_cupons/tab_cupom_usos ficaram fechadas a
-//  anon/authenticated. Erro de RPC sempre propaga (throw); nunca vira
-//  [] silencioso — quem chama decide como exibir.
-//  Validação e consumo no PDV continuam por cupom_validar/cupom_consumir
-//  (migrations 075/076), inalterados.
-// ════════════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════════
+//  tab_cupons — cupons de desconto por loja (migrations 075/121)
+//  Todo o CRUD administrativo passa por RPC SECURITY DEFINER (migration 121):
+//  o servidor resolve loja e permissão pelo JWT, o cliente não informa o
+//  tenant. Não há SELECT/INSERT/UPDATE/DELETE direto — tab_cupons e
+//  tab_cupom_usos estão fechadas a anon/authenticated. Erro de RPC sempre
+//  vira exceção (nunca [] silencioso) e quem chama decide o aviso.
+//  Validar e consumir no PDV seguem em cupom_validar/cupom_consumir (075/076).
+// ══════════════════════════════════════════════════════════
 const CANAIS_CUPOM = ['interno', 'externo', 'ambos']
 const canalDoCupom = (canal) => (CANAIS_CUPOM.includes(canal) ? canal : 'ambos')
-// Validação/consumo só distinguem o canal externo; qualquer outro valor vira interno.
+// Validar/consumir só distinguem o canal externo; qualquer outro valor é interno.
 const canalDaConsulta = (canal) => (canal === 'externo' ? 'externo' : 'interno')
+const valorOuZero = (v) => Number(v) || 0
 
-/** "H:MM[:SS]" → "HH:MM:00" (limita a 23:59); vazio ou fora do formato → null. */
+/** "H:MM[:SS]" → "HH:MM:00" (hora até 23, minuto até 59); vazio ou fora do formato → null. */
 function normalizarHoraCupom(h) {
-  if (h == null || h === '') return null
-  const m = String(h).trim().match(/^(\d{1,2}):(\d{2})/)
-  if (!m) return null
-  const [hh, mm] = [Math.min(23, Number(m[1])), Math.min(59, Number(m[2]))].map((n) => String(n).padStart(2, '0'))
+  const casou = h == null || h === '' ? null : String(h).trim().match(/^(\d{1,2}):(\d{2})/)
+  if (!casou) return null
+  const [hh, mm] = [[casou[1], 23], [casou[2], 59]].map(([n, teto]) => String(Math.min(teto, Number(n))).padStart(2, '0'))
   return `${hh}:${mm}:00`
 }
+const hhmmDoCupom = (v) => (v != null ? String(v).slice(0, 5) : '')
+const CAMPOS_CUPOM = [
+  ['id', 'id', conv.cru],
+  ['lojaId', 'loja_id', ouNulo],
+  ['codigo', 'codigo', conv.cru],
+  ['descricao', 'descricao', conv.ou('')],
+  ['tipo', 'tipo', conv.ou('percentual')],
+  ['valor', 'valor', conv.numeroOuZero],
+  ['minimoCompra', 'minimo_compra', conv.numeroOuZero],
+  ['quantidadeTotal', 'quantidade_total', conv.numeroOuNulo],
+  ['quantidadeUsada', 'quantidade_usada', conv.numeroOuZero],
+  ['inicioEm', 'inicio_em', ouNulo],
+  ['fimEm', 'fim_em', ouNulo],
+  ['ativo', 'ativo', conv.naoFalso],
+  ['canal', 'canal', canalDoCupom],
+  ['horaInicio', 'hora_inicio', hhmmDoCupom],
+  ['horaFim', 'hora_fim', hhmmDoCupom],
+]
 function dbParaCupom(r) {
-  const canal = canalDoCupom(r.canal) // lê r primeiro: linha nula falha igual ao código anterior
-  const hhmm = (v) => (v != null ? String(v).slice(0, 5) : '')
-  return {
-    id: r.id, lojaId: r.loja_id ?? null, codigo: r.codigo, descricao: r.descricao ?? '',
-    tipo: r.tipo ?? 'percentual', valor: Number(r.valor) || 0,
-    minimoCompra: Number(r.minimo_compra) || 0,
-    quantidadeTotal: r.quantidade_total == null ? null : Number(r.quantidade_total),
-    quantidadeUsada: Number(r.quantidade_usada) || 0,
-    inicioEm: r.inicio_em ?? null, fimEm: r.fim_em ?? null, ativo: r.ativo !== false,
-    canal,
-    horaInicio: hhmm(r.hora_inicio),
-    horaFim: hhmm(r.hora_fim),
-  }
+  void r.canal // linha nula falha na mesma propriedade do mapeador anterior
+  return doBanco(r, CAMPOS_CUPOM)
 }
-function cupomParaRpc(c) {
-  const semLimite = c.quantidadeTotal == null || c.quantidadeTotal === ''
-  return {
-    p_codigo: String(c.codigo || '').trim().toUpperCase(),
-    p_descricao: c.descricao || null,
-    p_tipo: c.tipo === 'valor' ? 'valor' : 'percentual',
-    p_valor: numBR(c.valor) ?? 0,
-    p_minimo_compra: numBR(c.minimoCompra) ?? 0,
-    p_quantidade_total: semLimite ? null : Math.max(0, parseInt(c.quantidadeTotal, 10) || 0),
-    p_inicio_em: c.inicioEm || null,
-    p_fim_em: c.fimEm || null,
-    p_ativo: c.ativo !== false,
-    p_canal: canalDoCupom(c.canal),
-    p_hora_inicio: normalizarHoraCupom(c.horaInicio),
-    p_hora_fim: normalizarHoraCupom(c.horaFim),
-  }
-}
+// Total vazio = sem limite de uso; senão inteiro >= 0.
+const limiteDoCupom = (v) => (v == null || v === '' ? null : Math.max(0, parseInt(v, 10) || 0))
+const CAMPOS_CUPOM_RPC = [
+  ['codigo', 'p_codigo', (v) => String(v || '').trim().toUpperCase()],
+  ['descricao', 'p_descricao', conv.seVazio(null)],
+  ['tipo', 'p_tipo', (v) => (v === 'valor' ? 'valor' : 'percentual')],
+  ['valor', 'p_valor', (v) => numBR(v) ?? 0],
+  ['minimoCompra', 'p_minimo_compra', (v) => numBR(v) ?? 0],
+  ['quantidadeTotal', 'p_quantidade_total', limiteDoCupom],
+  ['inicioEm', 'p_inicio_em', conv.seVazio(null)],
+  ['fimEm', 'p_fim_em', conv.seVazio(null)],
+  ['ativo', 'p_ativo', conv.naoFalso],
+  ['canal', 'p_canal', canalDoCupom],
+  ['horaInicio', 'p_hora_inicio', normalizarHoraCupom],
+  ['horaFim', 'p_hora_fim', normalizarHoraCupom],
+]
+const cupomParaRpc = (c) => paraBanco(c, CAMPOS_CUPOM_RPC)
 /** Chama uma RPC de cupom; erro sempre propaga (nunca vira [] silencioso). */
 async function rpcCupom(nome, params) {
   const { data, error } = await supabase.rpc(nome, params)
@@ -544,38 +591,35 @@ async function rpcCupom(nome, params) {
 }
 /**
  * Lista os cupons da loja autorizada (RPC app_listar_cupons — migration 121).
- * lojaId é a "empresa em foco": obrigatório para super admin (a RPC nega —
- * zero linhas — sem ele); ignorado pela RPC para não-super, que usa sempre a
- * própria loja do JWT. Erro de permissão/RPC ausente propaga (throw) — nunca
- * vira [] silencioso.
+ * lojaId é a "empresa em foco": obrigatório para super admin (sem ele a RPC
+ * nega, com zero linhas); a RPC o ignora para os demais, que usam sempre a
+ * loja do próprio JWT. Falta de permissão ou de RPC propaga como exceção.
  */
 export async function fetchCupons(lojaId = null) {
-  const { data, error } = await supabase.rpc('app_listar_cupons', { p_loja_id: lojaId ?? null })
-  if (error) throw error
-  return Array.isArray(data) ? data.map(dbParaCupom) : []
+  const lista = await rpcCupom('app_listar_cupons', { p_loja_id: lojaId ?? null })
+  return Array.isArray(lista) ? lista.map(dbParaCupom) : []
 }
-/** Cria cupom via RPC app_criar_cupom. lojaId só é usado pela RPC quando o caller é super admin. */
+/** Cria cupom (app_criar_cupom). A RPC só usa lojaId quando quem chama é super admin. */
 export async function inserirCupom(c, lojaId = null) {
-  return dbParaCupom(await rpcCupom('app_criar_cupom', {
-    p_loja_id: lojaId ?? c.lojaId ?? null,
-    ...cupomParaRpc(c),
-  }))
+  const parametros = { p_loja_id: lojaId ?? c.lojaId ?? null, ...cupomParaRpc(c) }
+  return dbParaCupom(await rpcCupom('app_criar_cupom', parametros))
 }
-/** Atualiza cupom via RPC app_atualizar_cupom. loja_id é imutável — não é enviado. */
+/** Atualiza cupom (app_atualizar_cupom). A loja é imutável, por isso não vai no payload. */
 export async function atualizarCupom(id, c) {
-  return dbParaCupom(await rpcCupom('app_atualizar_cupom', { p_cupom_id: id, ...cupomParaRpc(c) }))
+  const parametros = { p_cupom_id: id, ...cupomParaRpc(c) }
+  return dbParaCupom(await rpcCupom('app_atualizar_cupom', parametros))
 }
 export async function excluirCupom(id) {
-  return rpcCupom('app_excluir_cupom', { p_cupom_id: id })
+  const parametros = { p_cupom_id: id }
+  return rpcCupom('app_excluir_cupom', parametros)
 }
 /**
- * Realtime direto em tab_cupons deixou de ser viável (migration 121): a
- * tabela ficou fechada a anon/authenticated e a policy permissiva que
- * deixava o postgres_changes repassar linhas virou "deny all". Até existir
- * uma arquitetura de realtime autenticado (ex.: broadcast via RPC), fica só
- * a carga inicial via app_listar_cupons — sem assinatura persistente. O
- * chamador (App.jsx) refaz essa carga sempre que a loja em foco muda ou após
- * cada operação de escrita (refresh controlado).
+ * Sem Realtime em tab_cupons desde a migration 121: a tabela fechou para
+ * anon/authenticated e a policy que deixava o postgres_changes repassar
+ * linhas virou "deny all". Enquanto não houver Realtime autenticado (ex.:
+ * broadcast via RPC) só existe a carga inicial por app_listar_cupons, sem
+ * assinatura. O chamador (App.jsx) refaz a carga quando a loja em foco muda e
+ * depois de cada escrita.
  */
 export function escutarCupons(onMudanca, lojaId = null) {
   fetchCupons(lojaId).then(onMudanca).catch(() => {})
@@ -583,26 +627,36 @@ export function escutarCupons(onMudanca, lojaId = null) {
 }
 /** Valida o código sem consumir — devolve { ok, motivo } ou os dados do desconto. */
 export async function validarCupom({ lojaId = null, codigo, valorConta = 0, canal = 'interno' }) {
-  const data = await rpcCupom('cupom_validar', {
+  const resposta = await rpcCupom('cupom_validar', {
     p_loja_id: lojaId,
     p_codigo: String(codigo || '').trim(),
-    p_valor_conta: Number(valorConta) || 0,
+    p_valor_conta: valorOuZero(valorConta),
     p_canal: canalDaConsulta(canal),
   })
-  return data || { ok: false, motivo: 'Não foi possível validar o cupom.' }
+  return resposta || { ok: false, motivo: 'Não foi possível validar o cupom.' }
 }
 /** Consome uma unidade do cupom no fechamento (atômico) e registra o uso. */
 export async function consumirCupom({
-  cupomId, lojaId = null, valorConta = 0, valorDesconto = 0,
-  mesa = null, comandas = null, clienteTelefone = null, canal = 'interno',
+  cupomId,
+  lojaId = null,
+  valorConta = 0,
+  valorDesconto = 0,
+  mesa = null,
+  comandas = null,
+  clienteTelefone = null,
+  canal = 'interno',
 }) {
-  const data = await rpcCupom('cupom_consumir', {
-    p_cupom_id: cupomId, p_loja_id: lojaId,
-    p_valor_conta: Number(valorConta) || 0, p_valor_desconto: Number(valorDesconto) || 0,
-    p_mesa: mesa, p_comandas: comandas, p_cliente_telefone: clienteTelefone,
+  const resposta = await rpcCupom('cupom_consumir', {
+    p_cupom_id: cupomId,
+    p_loja_id: lojaId,
+    p_valor_conta: valorOuZero(valorConta),
+    p_valor_desconto: valorOuZero(valorDesconto),
+    p_mesa: mesa,
+    p_comandas: comandas,
+    p_cliente_telefone: clienteTelefone,
     p_canal: canalDaConsulta(canal),
   })
-  return data || { ok: false, motivo: 'Não foi possível registrar o uso do cupom.' }
+  return resposta || { ok: false, motivo: 'Não foi possível registrar o uso do cupom.' }
 }
 
 // ════════════════════════════════════════════════════════════
@@ -1307,39 +1361,47 @@ export function escutarFiscalTemplateRegras(onMudanca) {
 // ════════════════════════════════════════════════════════════
 //  Setores de cozinha (migration 041) — CRUD + Realtime (tolerante)
 // ════════════════════════════════════════════════════════════
-function dbParaSetor(r) {
-  return {
-    id: r.id,
-    lojaId: r.loja_id,
-    nome: r.nome,
-    descricao: r.descricao ?? "",
-    ordem: r.ordem ?? 0,
-    ativo: r.ativo !== false,
-    impressoraNome: r.impressora_nome ?? "",
-    impressoraDestino: r.impressora_destino ?? "",
-    impressaoAuto: r.impressao_auto !== false,
-  }
-}
+const CAMPOS_SETOR = [
+  ['id', 'id', conv.cru],
+  ['lojaId', 'loja_id', conv.cru],
+  ['nome', 'nome', conv.cru],
+  ['descricao', 'descricao', conv.ou('')],
+  ['ordem', 'ordem', conv.ou(0)],
+  ['ativo', 'ativo', conv.naoFalso],
+  ['impressoraNome', 'impressora_nome', conv.ou('')],
+  ['impressoraDestino', 'impressora_destino', conv.ou('')],
+  ['impressaoAuto', 'impressao_auto', conv.naoFalso],
+]
+const dbParaSetor = (r) => doBanco(r, CAMPOS_SETOR)
+// Versão reduzida para o cardápio público (sem dados de impressão).
+const CAMPOS_SETOR_PUBLICO = [
+  ['id', 'id', conv.cru],
+  ['lojaId', 'loja_id', conv.cru],
+  ['nome', 'nome', conv.cru],
+  ['ordem', 'ordem', conv.ou(0)],
+  ['ativo', 'ativo', conv.naoFalso],
+]
 export async function fetchSetoresCozinha(lojaId = null) {
   const RPC = 'app_listar_setores_cozinha'
   const consulta = () => supabase.from('tab_setores_cozinha').select('*').order('ordem', { ascending: true })
+  const selecionarTodos = async () => {
+    const { data, error } = await consulta()
+    if (error) throw error
+    return data || []
+  }
   // Sem loja: RPC 097 (security definer), com o SELECT como contingência.
   if (lojaId == null) {
     try {
-      const rows = await lerRpcOuSelect(RPC, async () => {
-        const { data, error } = await consulta()
-        if (error) throw error
-        return data || []
-      })
-      return rows.map(dbParaSetor)
+      return (await lerRpcOuSelect(RPC, selecionarTodos)).map(dbParaSetor)
     } catch { return [] }
   }
   const { data, error } = await consulta().eq('loja_id', lojaId)
   if (!error && data) return data.map(dbParaSetor)
-  // Fallback: RPC completa + filtro local por loja.
+  // Contingência: RPC completa, filtrada aqui pela loja.
   try {
-    const rows = await lerRpcOuSelect(RPC, async () => [])
-    return rows.filter((r) => r.loja_id == null || Number(r.loja_id) === Number(lojaId)).map(dbParaSetor)
+    const doBancoInteiro = await lerRpcOuSelect(RPC, async () => [])
+    const daLoja = (r) => r.loja_id == null || Number(r.loja_id) === Number(lojaId)
+    return doBancoInteiro.filter(daLoja).map(dbParaSetor)
   } catch { return [] }
 }
 // Leitura pública REDUZIDA de setores (migration 119 — pub_setores_publico):
@@ -1351,20 +1413,21 @@ export async function rpcSetoresPublico(lojaId) {
   try {
     const { data, error } = await supabase.rpc('pub_setores_publico', { p_loja_id: lojaId ?? null })
     if (error || !data) return []
-    return data.map((r) => ({ id: r.id, lojaId: r.loja_id, nome: r.nome, ordem: r.ordem ?? 0, ativo: r.ativo !== false }))
+    return data.map((r) => doBanco(r, CAMPOS_SETOR_PUBLICO))
   } catch { return [] }
 }
+const CAMPOS_SETOR_DB = [
+  ['lojaId', 'loja_id', conv.ouNulo],
+  ['nome', 'nome', conv.cru],
+  ['descricao', 'descricao', conv.seVazio(null)],
+  ['ordem', 'ordem', conv.ou(0)],
+  ['ativo', 'ativo', conv.naoFalso],
+  ['impressoraNome', 'impressora_nome', (v, s) => v || s.nome || null],
+  ['impressoraDestino', 'impressora_destino', conv.seVazio(null)],
+  ['impressaoAuto', 'impressao_auto', conv.naoFalso],
+]
 export async function inserirSetorCozinha(s) {
-  const { data, error } = await supabase.from('tab_setores_cozinha').insert([{
-    loja_id: s.lojaId ?? null,
-    nome: s.nome,
-    descricao: s.descricao || null,
-    ordem: s.ordem ?? 0,
-    ativo: s.ativo !== false,
-    impressora_nome: s.impressoraNome || s.nome || null,
-    impressora_destino: s.impressoraDestino || null,
-    impressao_auto: s.impressaoAuto !== false,
-  }]).select().single()
+  const { data, error } = await supabase.from('tab_setores_cozinha').insert([paraBanco(s, CAMPOS_SETOR_DB)]).select().single()
   if (error) throw error
   return dbParaSetor(data)
 }
@@ -1381,12 +1444,10 @@ const REGRAS_SETOR = [
 ]
 export async function atualizarSetorCozinha(id, s) {
   const campos = patchParcial(s, REGRAS_SETOR, { atualizado_em: new Date().toISOString() })
-  const { error } = await supabase.from('tab_setores_cozinha').update(campos).eq('id', id)
-  if (error) throw error
+  await atualizarLinha('tab_setores_cozinha', id, campos)
 }
 export async function excluirSetorCozinha(id) {
-  const { error } = await supabase.from('tab_setores_cozinha').delete().eq('id', id)
-  if (error) throw error
+  await excluirLinha('tab_setores_cozinha', id)
 }
 export function escutarSetoresCozinha(onMudanca) {
   const reload = recarregarSemZerar(fetchSetoresCozinha, onMudanca)
@@ -1394,82 +1455,67 @@ export function escutarSetoresCozinha(onMudanca) {
 }
 
 // ════════════════════════════════════════════════════════════
-//  tab_impressoras — Setor Impressoras (migration 078)
-//  Apontamento do driver (local / rede / compartilhamento).
+//  tab_impressoras — cadastro de impressoras do setor (migration 078)
+//  Diz ao app onde está o driver: local, em rede ou compartilhado.
 // ════════════════════════════════════════════════════════════
-function dbParaImpressora(r) {
-  const tipo = ['local', 'rede', 'compartilhada'].includes(r.tipo) ? r.tipo : 'local'
-  return {
-    id: r.id,
-    lojaId: r.loja_id ?? null,
-    nome: r.nome,
-    destino: r.destino ?? '',
-    tipo,
-    observacao: r.observacao ?? '',
-    impressaoAuto: r.impressao_auto !== false,
-    ativo: r.ativo !== false,
-    ordem: r.ordem ?? 0,
-    // Impressão automática de documentos fiscais/balcão (migration 241): no máximo uma
-    // impressora ativa por loja com cada marcação (índice único parcial no banco).
-    imprimeNfce: r.imprime_nfce === true,
-    imprimeNfe: r.imprime_nfe === true,
-    imprimeVendaBalcao: r.imprime_venda_balcao === true,
-    // Comprovante de pagamento (mesa/comanda) — migration 270.
-    imprimeComprovante: r.imprime_comprovante === true,
-  }
-}
-export async function fetchImpressoras(lojaId = null) {
-  let q = supabase.from('tab_impressoras').select('*').order('ordem', { ascending: true }).order('nome', { ascending: true })
-  if (lojaId != null) q = q.eq('loja_id', lojaId)
-  const { data, error } = await q
-  if (error) {
-    if (ehTabelaAusente(error)) return []
-    throw error
-  }
-  return (data || []).map(dbParaImpressora)
-}
 const TIPOS_IMPRESSORA = ['local', 'rede', 'compartilhada']
 const tipoImpressora = (t) => (TIPOS_IMPRESSORA.includes(t) ? t : 'local')
-// Marcações de impressão automática (migrations 241/270): [chave do app, coluna].
+// Marcações de impressão automática [chave no app, coluna]: documentos
+// fiscais e venda balcão (migration 241) e comprovante de pagamento de
+// mesa/comanda (migration 270). No máximo uma impressora ativa por loja com
+// cada marcação (índice único parcial no banco).
 const FLAGS_IMPRESSORA = [
   ['imprimeNfce', 'imprime_nfce'],
   ['imprimeNfe', 'imprime_nfe'],
   ['imprimeVendaBalcao', 'imprime_venda_balcao'],
   ['imprimeComprovante', 'imprime_comprovante'],
 ]
-export async function inserirImpressora(i) {
-  const { data, error } = await supabase.from('tab_impressoras').insert([{
-    loja_id: i.lojaId ?? null,
-    nome: String(i.nome || '').trim(),
-    destino: String(i.destino || '').trim(),
-    tipo: tipoImpressora(i.tipo),
-    observacao: i.observacao || null,
-    impressao_auto: i.impressaoAuto !== false,
-    ativo: i.ativo !== false,
-    ordem: i.ordem ?? 0,
-    ...Object.fromEntries(FLAGS_IMPRESSORA.map(([chave, coluna]) => [coluna, i[chave] === true])),
-  }]).select().single()
-  if (error) throw error
-  return dbParaImpressora(data)
+const CAMPOS_IMPRESSORA = [
+  ['id', 'id', conv.cru],
+  ['lojaId', 'loja_id', conv.ouNulo],
+  ['nome', 'nome', conv.cru],
+  ['destino', 'destino', conv.ou('')],
+  ['tipo', 'tipo', tipoImpressora],
+  ['observacao', 'observacao', conv.ou('')],
+  ['impressaoAuto', 'impressao_auto', conv.naoFalso],
+  ['ativo', 'ativo', conv.naoFalso],
+  ['ordem', 'ordem', conv.ou(0)],
+  ...FLAGS_IMPRESSORA.map(([chave, coluna]) => [chave, coluna, conv.ehTrue]),
+]
+const dbParaImpressora = (r) => doBanco(r, CAMPOS_IMPRESSORA)
+export async function fetchImpressoras(lojaId = null) {
+  let consulta = supabase.from('tab_impressoras').select('*').order('ordem', { ascending: true }).order('nome', { ascending: true })
+  if (lojaId != null) consulta = consulta.eq('loja_id', lojaId)
+  const { data, error } = await consulta
+  if (error) {
+    if (ehTabelaAusente(error)) return []
+    throw error
+  }
+  return (data || []).map(dbParaImpressora)
 }
+// Conversões do app para o banco; servem ao cadastro e à atualização parcial.
 const REGRAS_IMPRESSORA = [
   ['nome', 'nome', (v) => String(v || '').trim()],
   ['destino', 'destino', (v) => String(v || '').trim()],
   ['tipo', 'tipo', tipoImpressora],
-  ['observacao', 'observacao', (v) => v || null],
-  ['impressaoAuto', 'impressao_auto', (v) => v !== false],
-  ['ativo', 'ativo', (v) => v !== false],
-  ['ordem', 'ordem', (v) => v ?? 0],
-  ...FLAGS_IMPRESSORA.map(([chave, coluna]) => [chave, coluna, (v) => v === true]),
+  ['observacao', 'observacao', conv.seVazio(null)],
+  ['impressaoAuto', 'impressao_auto', conv.naoFalso],
+  ['ativo', 'ativo', conv.naoFalso],
+  ['ordem', 'ordem', conv.ou(0)],
+  ...FLAGS_IMPRESSORA.map(([chave, coluna]) => [chave, coluna, conv.ehTrue]),
 ]
+export async function inserirImpressora(i) {
+  const linha = { loja_id: i.lojaId ?? null, ...paraBanco(i, REGRAS_IMPRESSORA) }
+  const { data, error } = await supabase.from('tab_impressoras').insert([linha]).select().single()
+  if (error) throw error
+  return dbParaImpressora(data)
+}
 export async function atualizarImpressora(id, i = {}) {
   const campos = patchParcial(i, REGRAS_IMPRESSORA, { atualizado_em: new Date().toISOString() })
-  const { error } = await supabase.from('tab_impressoras').update(campos).eq('id', id)
-  if (error) throw error
+  await atualizarLinha('tab_impressoras', id, campos)
 }
 export async function excluirImpressora(id) {
-  const { error } = await supabase.from('tab_impressoras').delete().eq('id', id)
-  if (error) throw error
+  await excluirLinha('tab_impressoras', id)
 }
 export function escutarImpressoras(onMudanca, lojaId = null) {
   const reload = recarregarSempre(() => fetchImpressoras(lojaId), onMudanca)
@@ -2055,7 +2101,7 @@ export async function fetchPromocoesPublicas(lojaId) {
 //  Supabase Auth (transição para RLS real) — usado só quando o
 //  AUTH_MODE = 'supabase' (src/lib/authMode.js). Inerte no modo legacy.
 // ════════════════════════════════════════════════════════════
-// Mínimo exigido pelo Supabase Auth e pelas RPCs de cadastro/senha.
+/** Tamanho mínimo de senha aceito pelo Supabase Auth e pelas RPCs de cadastro e troca. */
 export const SENHA_MIN_AUTH = 6
 
 // Fase 7.2: colunas do usuário lidas pelo app — SEM `senha`. Usado nos
@@ -2092,10 +2138,8 @@ export async function resolverEmailDoUsuario({ lojaId = null, usuario, senha }) 
 
 export async function loginSupabaseAuth(email, senha) {
   try {
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: (email || '').trim().toLowerCase(),
-      password: senha || '',
-    })
+    const credenciais = { email: (email || '').trim().toLowerCase(), password: senha || '' }
+    const { data, error } = await supabase.auth.signInWithPassword(credenciais)
     if (error) return { ok: false, error: error.message }
     return { ok: true, session: data?.session ?? null }
   } catch (e) { return { ok: false, error: e?.message || 'Falha na autenticação.' } }
@@ -2133,21 +2177,19 @@ export async function identificarEmpresaLogin(documento) {
 }
 
 /**
- * Valida e-mail/senha em tab_usuarios (fonte da verdade do cadastro).
- * Ordem:
- *  1) RPC app_validar_login (security definer — funciona com RLS / sem service role)
- *  2) API /api/login-banco (alinha Auth em best-effort)
- *  3) SELECT direto em tab_usuarios
- * Retorno: { ok, usuario (shape do app), authAlinhado? } ou throw com .code
+ * Confere e-mail e senha no cadastro (tab_usuarios é a fonte da verdade). Caminhos,
+ * em ordem: RPC app_validar_login (security definer; funciona com RLS e sem
+ * service role) → API /api/login-banco (alinha o Auth em best-effort) → erro.
+ * Retorno: { ok, usuario (formato do app), authAlinhado? }; recusa lança com .code.
  */
 function rejeitarLogin(code, message, status) {
-  const err = new Error(message)
-  err.code = code
+  const err = Object.assign(new Error(message), { code })
   if (status) err.status = status
   throw err
 }
 
 /** 1) RPC no banco (migration 088) — caminho principal. undefined = inconclusivo (segue p/ a API). */
+const RECUSAS_DA_RPC_DE_LOGIN = ['INVALID_CREDENTIALS', 'INACTIVE']
 async function loginPorRpc(email, senha) {
   try {
     const { data, error } = await supabase.rpc('app_validar_login', { p_email: email, p_senha: senha })
@@ -2162,22 +2204,23 @@ async function loginPorRpc(email, senha) {
       rejeitarLogin('INVALID_CREDENTIALS', 'E-mail ou senha incorretos.', 401)
     }
   } catch (e) {
-    if (e?.code === 'INVALID_CREDENTIALS' || e?.code === 'INACTIVE') throw e
+    if (RECUSAS_DA_RPC_DE_LOGIN.includes(e?.code)) throw e
   }
   return undefined
 }
 
 /** 2) API servidor (valida no banco + tenta alinhar o Auth). undefined = inconclusivo (segue p/ o erro genérico). */
+const RECUSAS_DA_API_DE_LOGIN = ['INVALID_CREDENTIALS', 'INACTIVE', 'TOO_MANY_ATTEMPTS']
 async function loginPorApi(email, senha) {
   try {
-    const r = await fetch('/api/login-banco', {
+    const resposta = await fetch('/api/login-banco', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ email, senha }),
     })
-    if (!(r.headers.get('content-type') || '').includes('application/json')) return undefined
-    const data = await r.json().catch(() => ({}))
-    if (r.ok && data?.ok) {
+    if (!(resposta.headers.get('content-type') || '').includes('application/json')) return undefined
+    const data = await resposta.json().catch(() => ({}))
+    if (resposta.ok && data?.ok) {
       return {
         ok: true,
         authAlinhado: !!data.authAlinhado,
@@ -2188,12 +2231,12 @@ async function loginPorApi(email, senha) {
     // [código, aplica?, mensagem padrão, status] — a primeira que casar recusa o login.
     const recusa = [
       ['TOO_MANY_ATTEMPTS', data?.code === 'TOO_MANY_ATTEMPTS', 'Muitas tentativas. Aguarde alguns minutos.', 429],
-      ['INVALID_CREDENTIALS', data?.code === 'INVALID_CREDENTIALS' || r.status === 401, 'E-mail ou senha incorretos.', 401],
-      ['INACTIVE', data?.code === 'INACTIVE' || r.status === 403, 'Usuário inativo.', 403],
+      ['INVALID_CREDENTIALS', data?.code === 'INVALID_CREDENTIALS' || resposta.status === 401, 'E-mail ou senha incorretos.', 401],
+      ['INACTIVE', data?.code === 'INACTIVE' || resposta.status === 403, 'Usuário inativo.', 403],
     ].find(([, aplica]) => aplica)
     if (recusa) rejeitarLogin(recusa[0], data?.error || recusa[2], recusa[3])
   } catch (e) {
-    if (e?.code === 'INVALID_CREDENTIALS' || e?.code === 'INACTIVE' || e?.code === 'TOO_MANY_ATTEMPTS') throw e
+    if (RECUSAS_DA_API_DE_LOGIN.includes(e?.code)) throw e
   }
   return undefined
 }
@@ -2208,18 +2251,15 @@ export async function validarLoginNoBanco(email, senha) {
   const viaApi = await loginPorApi(emailNorm, senhaStr)
   if (viaApi) return viaApi
 
-  // 3) Sem caminho seguro: a validação de senha é SEMPRE server-side
-  // (RPC app_validar_login ou API /api/login-banco). Fase 7.2 removeu a
-  // comparação de senha no cliente — nunca lemos tab_usuarios.senha aqui.
-  // Se RPC e API falharam por indisponibilidade, não há como validar com
-  // segurança: erro genérico, sem revelar existência de conta.
+  // Sem caminho seguro: a senha é SEMPRE conferida no servidor (RPC ou API;
+  // a fase 7.2 tirou a comparação do cliente e tab_usuarios.senha nunca é lida
+  // aqui). Se os dois falharam por indisponibilidade não há como validar com
+  // segurança: erro genérico, sem revelar se a conta existe.
   return rejeitarLogin('DB_ERROR', 'Não foi possível validar o acesso agora. Tente novamente.')
 }
 
-/** @deprecated use validarLoginNoBanco */
-export async function garantirLoginNoBanco(email, senha) {
-  return validarLoginNoBanco(email, senha)
-}
+// Nome antigo de validarLoginNoBanco, mantido para quem ainda o importa.
+export const garantirLoginNoBanco = validarLoginNoBanco
 
 // [chave do payload, chave da RPC, condição para enviar o campo].
 const CAMPOS_RPC_USUARIO = [
@@ -2234,11 +2274,8 @@ const CAMPOS_RPC_USUARIO = [
   ['permissoesAcoes', 'permissoes_acoes', (v) => v != null],
 ]
 function montarCamposRpcUsuario(payload) {
-  const campos = {}
-  for (const [chave, coluna, enviar] of CAMPOS_RPC_USUARIO) {
-    if (enviar(payload[chave])) campos[coluna] = payload[chave]
-  }
-  return campos
+  const enviados = CAMPOS_RPC_USUARIO.filter(([chave, , enviar]) => enviar(payload[chave]))
+  return Object.fromEntries(enviados.map(([chave, coluna]) => [coluna, payload[chave]]))
 }
 
 // Fase 7.2: a confirmação de gravação da senha é SERVER-SIDE (as RPCs devolvem
@@ -2250,7 +2287,7 @@ const RPC_AUSENTE = /PGRST202|function|does not exist|404/i
 
 /** E-mail/senha do admin logado normalizados; null se faltar algum. */
 function credenciaisAdmin(adminCreds) {
-  const email = (adminCreds?.email || '').trim().toLowerCase()
+  const email = emailNormalizado(adminCreds?.email)
   const senha = adminCreds?.password != null ? String(adminCreds.password) : ''
   return email && senha ? { email, senha } : null
 }
@@ -2263,15 +2300,66 @@ function usuarioDaRpc({ data, error }, falhaPadrao) {
   return undefined
 }
 
+/** Passo 1: RPC admin por credenciais do banco (migration 090) — grava a senha sem JWT do Auth. */
+async function salvarUsuarioPorRpcAdmin(admin, usuarioId, rpcCampos) {
+  try {
+    return usuarioDaRpc(await supabase.rpc('app_admin_salvar_usuario', {
+      p_admin_email: admin.email,
+      p_admin_senha: admin.senha,
+      p_usuario_id: Number(usuarioId),
+      p_campos: rpcCampos,
+    }), 'Falha ao salvar usuário.')
+  } catch (e) {
+    if (e?.code && !RPC_AUSENTE.test(String(e.code) + String(e.message || ''))) throw e
+    return undefined
+  }
+}
+
+/** Passo 2: API da Vercel (service role), quando há sessão Auth do admin. */
+async function salvarUsuarioPelaApi(payload) {
+  try {
+    const r = await gerenciarUsuarioAuth(payload)
+    if (r?.usuario) return mapUsuarioDb(r.usuario)
+    if (r?.ok) return (await fetchUsuarioPorEmail(payload.email || payload.emailAnterior)) || undefined
+  } catch (e) {
+    // Só recusa de permissão interrompe; qualquer outra falha segue para o próximo passo.
+    if (/Sem permissão|permissão administrativa|Só é possível/i.test(String(e?.message || ''))) throw e
+  }
+  return undefined
+}
+
+/** Passo 3: RPC com o JWT do operador (migration 089). */
+async function salvarUsuarioPorRpcJwt(usuarioId, rpcCampos) {
+  try {
+    return usuarioDaRpc(await supabase.rpc('app_salvar_usuario', {
+      p_id: Number(usuarioId),
+      p_campos: rpcCampos,
+    }), 'Falha ao salvar usuário.')
+  } catch (e) {
+    const ausente = e?.code === 'PGRST202' || /function|does not exist|404/i.test(String(e?.message || ''))
+    if (e?.code && !ausente && e.code !== 'AUTH_REQUIRED') throw e
+    return undefined
+  }
+}
+
 /**
- * Persiste campos do usuário em tab_usuarios (cadastro, senha, acessos…).
- * Ordem: RPC admin (e-mail+senha do admin no banco) → API → RPC JWT → update direto.
- * adminCreds: { email, password } do operador logado — necessário para gravar senha sem JWT Auth.
+ * Passo 4: update direto. Fase 7.2.1: NUNCA grava senha em texto claro por
+ * aqui — numa troca de senha que chegue neste passo a senha nova não persiste
+ * (credencial só é gravada pelas RPCs/API que fazem o hash).
  */
-export async function persistirUsuarioCampos(usuarioId, camposApp = {}, adminCreds = null) {
-  if (usuarioId == null) throw new Error('ID do usuário inválido.')
-  const c = camposApp
-  const payload = {
+async function salvarUsuarioPorUpdate(usuarioId, rpcCampos) {
+  const { senha: _semSenha, ...dbCampos } = rpcCampos
+  if (!Object.keys(dbCampos).length) throw new Error('Nenhum campo para salvar.')
+  await atualizarUsuario(usuarioId, dbCampos)
+  const { data: row, error } = await supabase.from('tab_usuarios').select(USUARIO_COLS_SEM_SENHA).eq('id', usuarioId).maybeSingle()
+  if (error) throw error
+  if (!row) throw new Error('Usuário não encontrado após salvar.')
+  return dbParaUsuario(row)
+}
+
+/** Payload comum à API e às RPCs de perfil, a partir dos campos no formato do app (ou do banco). */
+function payloadPerfilUsuario(usuarioId, c) {
+  return {
     acao: 'perfil',
     usuarioId,
     email: c.email || '',
@@ -2286,141 +2374,113 @@ export async function persistirUsuarioCampos(usuarioId, camposApp = {}, adminCre
     permissoesAcoes: c.permissoesAcoes ?? c.permissoes_acoes ?? undefined,
     persistirPerfil: true,
   }
-  const rpcCampos = montarCamposRpcUsuario(payload)
-
-  // 1) RPC admin por credenciais do banco (migration 090) — grava senha sem JWT Auth.
-  const admin = credenciaisAdmin(adminCreds)
-  if (admin) {
-    try {
-      const salvo = usuarioDaRpc(await supabase.rpc('app_admin_salvar_usuario', {
-        p_admin_email: admin.email,
-        p_admin_senha: admin.senha,
-        p_usuario_id: Number(usuarioId),
-        p_campos: rpcCampos,
-      }), 'Falha ao salvar usuário.')
-      if (salvo) return salvo
-    } catch (e) {
-      if (e?.code && !RPC_AUSENTE.test(String(e.code) + String(e.message || ''))) throw e
-    }
-  }
-
-  // 2) API Vercel (service role) — quando há sessão Auth do admin.
-  try {
-    const r = await gerenciarUsuarioAuth(payload)
-    if (r?.usuario) return mapUsuarioDb(r.usuario)
-    if (r?.ok) {
-      const u = await fetchUsuarioPorEmail(payload.email || payload.emailAnterior)
-      if (u) return u
-    }
-  } catch (e) {
-    if (/Sem permissão|permissão administrativa|Só é possível/i.test(String(e?.message || ''))) throw e
-    // segue
-  }
-
-  // 3) RPC com JWT (migration 089)
-  try {
-    const salvo = usuarioDaRpc(await supabase.rpc('app_salvar_usuario', {
-      p_id: Number(usuarioId),
-      p_campos: rpcCampos,
-    }), 'Falha ao salvar usuário.')
-    if (salvo) return salvo
-  } catch (e) {
-    const ausente = e?.code === 'PGRST202' || /function|does not exist|404/i.test(String(e?.message || ''))
-    if (e?.code && !ausente && e.code !== 'AUTH_REQUIRED') throw e
-  }
-
-  // 4) Update direto — Fase 7.2.1: NUNCA grava senha em texto claro por aqui.
-  // Se este fallback for atingido com troca de senha, a nova senha não persiste
-  // (a gravação de credencial só ocorre via RPC/API que fazem hash).
-  const dbCampos = { ...rpcCampos }
-  delete dbCampos.senha
-  if (!Object.keys(dbCampos).length) throw new Error('Nenhum campo para salvar.')
-  await atualizarUsuario(usuarioId, dbCampos)
-  const { data: row, error } = await supabase.from('tab_usuarios').select(USUARIO_COLS_SEM_SENHA).eq('id', usuarioId).maybeSingle()
-  if (error) throw error
-  if (!row) throw new Error('Usuário não encontrado após salvar.')
-  return dbParaUsuario(row)
 }
 
-/** Cria usuário em tab_usuarios com senha. adminCreds autoriza a RPC 090. */
-export async function criarUsuarioNoBanco(nu, adminCreds = null) {
-  const dados = {
-    nome: nu.name || nu.nome || '',
-    email: (nu.email || '').trim().toLowerCase(),
-    senha: nu.password || nu.senha || '',
-    perfil: nu.role || nu.perfil || 'Operador',
-    ativo: nu.active !== false,
-    ids_acesso: Array.isArray(nu.accessIds) ? nu.accessIds : (nu.ids_acesso || []),
-    loja_id: nu.lojaId ?? nu.loja_id ?? null,
-    cargo_id: nu.cargoId ?? nu.cargo_id ?? null,
-    permissoes_acoes: nu.permissoesAcoes || nu.permissoes_acoes || {},
+/**
+ * Grava campos do usuário em tab_usuarios (cadastro, senha, acessos…). Tenta,
+ * em ordem: RPC admin (e-mail e senha do admin) → API → RPC com JWT → update
+ * direto; o primeiro que devolver o usuário encerra. adminCreds = { email,
+ * password } do operador logado: é o que permite gravar senha sem JWT do Auth.
+ */
+export async function persistirUsuarioCampos(usuarioId, camposApp = {}, adminCreds = null) {
+  if (usuarioId == null) throw new Error('ID do usuário inválido.')
+  const payload = payloadPerfilUsuario(usuarioId, camposApp)
+  const rpcCampos = montarCamposRpcUsuario(payload)
+
+  const admin = credenciaisAdmin(adminCreds)
+  const comoAdmin = admin ? await salvarUsuarioPorRpcAdmin(admin, usuarioId, rpcCampos) : undefined
+  if (comoAdmin) return comoAdmin
+  const pelaApi = await salvarUsuarioPelaApi(payload)
+  if (pelaApi) return pelaApi
+  const comJwt = await salvarUsuarioPorRpcJwt(usuarioId, rpcCampos)
+  if (comJwt) return comJwt
+  return salvarUsuarioPorUpdate(usuarioId, rpcCampos)
+}
+
+// Como cada coluna do usuário novo é lida, aceitando o formato do app ou o do banco.
+const CAMPOS_USUARIO_NOVO = {
+  nome: (nu) => nu.name || nu.nome || '',
+  email: (nu) => emailNormalizado(nu.email),
+  senha: (nu) => nu.password || nu.senha || '',
+  perfil: (nu) => nu.role || nu.perfil || 'Operador',
+  ativo: (nu) => nu.active !== false,
+  ids_acesso: (nu) => (Array.isArray(nu.accessIds) ? nu.accessIds : (nu.ids_acesso || [])),
+  loja_id: (nu) => nu.lojaId ?? nu.loja_id ?? null,
+  cargo_id: (nu) => nu.cargoId ?? nu.cargo_id ?? null,
+  permissoes_acoes: (nu) => nu.permissoesAcoes || nu.permissoes_acoes || {},
+}
+// Chave do formato do app → coluna correspondente em CAMPOS_USUARIO_NOVO.
+const USUARIO_APP_PELA_COLUNA = {
+  name: 'nome', email: 'email', password: 'senha', role: 'perfil', active: 'ativo',
+  accessIds: 'ids_acesso', lojaId: 'loja_id', cargoId: 'cargo_id', permissoesAcoes: 'permissoes_acoes',
+}
+/** Dados do usuário novo no formato das colunas do banco. */
+function dadosDoUsuarioNovo(nu) {
+  return Object.fromEntries(Object.entries(CAMPOS_USUARIO_NOVO).map(([coluna, ler]) => [coluna, ler(nu)]))
+}
+
+/** 1) RPC admin por credenciais do banco (migration 090). */
+async function criarPorRpcAdmin(admin, dados) {
+  try {
+    return usuarioDaRpc(await supabase.rpc('app_admin_criar_usuario', {
+      p_admin_email: admin.email,
+      p_admin_senha: admin.senha,
+      p_dados: dados,
+    }), 'Falha ao criar usuário.')
+  } catch (e) {
+    if (e?.code && !RPC_AUSENTE.test(String(e.code) + String(e.message || ''))) throw e
+    return undefined
   }
+}
+
+/** 2) RPC com o JWT do operador. */
+async function criarPorRpcJwt(dados) {
+  try {
+    return usuarioDaRpc(await supabase.rpc('app_criar_usuario', { p_dados: dados }), 'Falha ao criar usuário.')
+  } catch (e) {
+    if (e?.code && !/PGRST202|function|does not exist|AUTH_REQUIRED/i.test(String(e.code) + String(e.message || ''))) throw e
+    return undefined
+  }
+}
+
+/** Cria usuário em tab_usuarios com senha. adminCreds autoriza a RPC 090; sem RPC, cai no INSERT direto. */
+export async function criarUsuarioNoBanco(nu, adminCreds = null) {
+  const dados = dadosDoUsuarioNovo(nu)
   if (!dados.senha || String(dados.senha).length < SENHA_MIN_AUTH) {
     throw Object.assign(new Error(`Senha deve ter no mínimo ${SENHA_MIN_AUTH} caracteres.`), { code: 'INVALID_INPUT' })
   }
 
-  // 1) RPC admin por credenciais do banco (migration 090).
   const admin = credenciaisAdmin(adminCreds)
-  if (admin) {
-    try {
-      const criado = usuarioDaRpc(await supabase.rpc('app_admin_criar_usuario', {
-        p_admin_email: admin.email,
-        p_admin_senha: admin.senha,
-        p_dados: dados,
-      }), 'Falha ao criar usuário.')
-      if (criado) return criado
-    } catch (e) {
-      if (e?.code && !RPC_AUSENTE.test(String(e.code) + String(e.message || ''))) throw e
-    }
-  }
-
-  // 2) RPC com JWT.
-  try {
-    const criado = usuarioDaRpc(await supabase.rpc('app_criar_usuario', { p_dados: dados }), 'Falha ao criar usuário.')
-    if (criado) return criado
-  } catch (e) {
-    if (e?.code && !/PGRST202|function|does not exist|AUTH_REQUIRED/i.test(String(e.code) + String(e.message || ''))) {
-      throw e
-    }
-  }
+  const comoAdmin = admin ? await criarPorRpcAdmin(admin, dados) : undefined
+  if (comoAdmin) return comoAdmin
+  const comJwt = await criarPorRpcJwt(dados)
+  if (comJwt) return comJwt
 
   // 3) INSERT direto.
-  return inserirUsuario({
-    name: dados.nome,
-    email: dados.email,
-    password: dados.senha,
-    role: dados.perfil,
-    active: dados.ativo,
-    accessIds: dados.ids_acesso,
-    lojaId: dados.loja_id,
-    cargoId: dados.cargo_id,
-    permissoesAcoes: dados.permissoes_acoes,
-  })
+  return inserirUsuario(
+    Object.fromEntries(Object.entries(USUARIO_APP_PELA_COLUNA).map(([chave, coluna]) => [chave, dados[coluna]])),
+  )
 }
 
 /** Busca um usuário do app pelo e-mail (para restaurar sessão pós-login). */
 export async function fetchUsuarioPorEmail(email) {
-  const alvo = (email || '').trim().toLowerCase()
+  const alvo = emailNormalizado(email)
   if (!alvo) return null
   try {
     const { data, error } = await supabase.rpc('app_usuario_sessao', { p_email: alvo })
-    const row = error ? null : (Array.isArray(data) ? data[0] : data)
-    if (row) return dbParaUsuario(row)
+    const linha = error ? null : (Array.isArray(data) ? data[0] : data)
+    if (linha) return dbParaUsuario(linha)
   } catch { /* RPC ausente → SELECT */ }
-  const { data, error } = await supabase
-    .from('tab_usuarios')
-    .select(USUARIO_COLS_SEM_SENHA)
-    .ilike('email', alvo)
-    .maybeSingle()
+  const { data, error } = await supabase.from('tab_usuarios').select(USUARIO_COLS_SEM_SENHA).ilike('email', alvo).maybeSingle()
   if (error) throw error
   return data ? dbParaUsuario(data) : null
 }
 
 /**
- * Sincroniza create/update/delete de usuário no Supabase Auth (auth.users)
- * e, por padrão, também em tab_usuarios (service role no servidor).
- * Necessário quando AUTH_MODE=supabase: o login valida a senha no Auth.
- * Tenta a rota Vercel e, se indisponível, a Edge Function.
+ * Replica criar/alterar/excluir usuário no Supabase Auth (auth.users) e,
+ * por padrão, em tab_usuarios (service role, no servidor). Obrigatório com
+ * AUTH_MODE=supabase, em que a senha é conferida pelo Auth. Usa a rota da
+ * Vercel e, se ela estiver fora do ar, a Edge Function.
  */
 const FALHA_FUNCAO_AUSENTE = /Failed to send|not found|404|FunctionsFetchError|FunctionsHttpError|FunctionsRelayError/i
 const pausar = (ms) => new Promise((ok) => setTimeout(ok, ms))
@@ -2463,55 +2523,59 @@ async function chamarApiUsuarioAuth(payload, token) {
   return { motivo }
 }
 
-export async function gerenciarUsuarioAuth({
-  acao, email, usuario, senha, nome, lojaId, emailAnterior,
-  perfil, cargoId, ativo, idsAcesso, permissoesAcoes, usuarioId,
-  persistirPerfil = true,
-}) {
-  const { data: sess } = await supabase.auth.getSession()
-  const token = sess?.session?.access_token
-  if (!token) throw new Error('Sessão inválida — faça login novamente.')
-
-  const payload = {
-    acao,
-    email: (email || '').trim().toLowerCase(),
-    ...(usuario != null && String(usuario).trim() ? { usuario: String(usuario).trim() } : {}),
-    senha: senha != null ? String(senha) : '',
-    nome: nome || '',
-    lojaId: lojaId ?? null,
-    emailAnterior: emailAnterior ? String(emailAnterior).trim().toLowerCase() : '',
-    perfil: perfil || '',
-    cargoId: cargoId ?? null,
-    usuarioId: usuarioId ?? null,
-    ...(typeof ativo === 'boolean' ? { ativo } : {}),
-    idsAcesso: Array.isArray(idsAcesso) ? idsAcesso : undefined,
-    permissoesAcoes: permissoesAcoes != null ? permissoesAcoes : undefined,
-    persistirPerfil: persistirPerfil !== false,
+/** Corpo enviado à API (e à Edge Function) que sincroniza o usuário com o Auth. */
+function payloadAuthUsuario(d) {
+  const login = d.usuario != null ? String(d.usuario).trim() : ''
+  return {
+    acao: d.acao,
+    email: emailNormalizado(d.email),
+    ...(login ? { usuario: login } : {}),
+    senha: d.senha != null ? String(d.senha) : '',
+    nome: d.nome || '',
+    lojaId: d.lojaId ?? null,
+    emailAnterior: d.emailAnterior ? String(d.emailAnterior).trim().toLowerCase() : '',
+    perfil: d.perfil || '',
+    cargoId: d.cargoId ?? null,
+    usuarioId: d.usuarioId ?? null,
+    ...(typeof d.ativo === 'boolean' ? { ativo: d.ativo } : {}),
+    idsAcesso: Array.isArray(d.idsAcesso) ? d.idsAcesso : undefined,
+    permissoesAcoes: d.permissoesAcoes ?? undefined,
+    persistirPerfil: d.persistirPerfil !== false,
   }
+}
 
-  const { resposta, motivo } = await chamarApiUsuarioAuth(payload, token)
-  if (resposta) return resposta
-
-  // 2) Plano B: Edge Function no Supabase (só funciona se estiver publicada).
+/** Plano B: Edge Function do Supabase (só funciona se estiver publicada). `motivo` vem da tentativa pela API. */
+async function chamarFuncaoUsuarioAuth(payload, motivo) {
   const { data, error } = await supabase.functions.invoke('gerenciar-usuario-auth', { body: payload })
   if (error) {
     const detalhe = (typeof error.message === 'string' && error.message) || ''
     if (detalhe && !FALHA_FUNCAO_AUSENTE.test(detalhe)) throw new Error(detalhe)
-    const local = typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location?.hostname || '')
-    throw Object.assign(new Error(local
+    const noLocalhost = typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location?.hostname || '')
+    const mensagem = noLocalhost
       ? 'Não foi possível sincronizar o login: no localhost, a função de usuários precisa de SUPABASE_SERVICE_ROLE_KEY (ou VITE_DEV_API_PROXY) no .env.local. Reinicie o npm run dev depois de configurar.'
-      : `Não foi possível sincronizar o login (${motivo || 'servidor indisponível'}). Aguarde alguns segundos e tente de novo; se continuar, avise o suporte.`),
-    { code: 'API_USUARIOS_INDISPONIVEL' })
+      : `Não foi possível sincronizar o login (${motivo || 'servidor indisponível'}). Aguarde alguns segundos e tente de novo; se continuar, avise o suporte.`
+    throw Object.assign(new Error(mensagem), { code: 'API_USUARIOS_INDISPONIVEL' })
   }
   if (data?.error) throw new Error(data.error)
   return data
 }
 
-/**
- * Fallback local: cria o usuário no Auth via signUp e restaura a sessão do admin.
- * Só para "criar" quando a API com service role não está disponível. Exige
- * confirmação de e-mail DESLIGADA no projeto Supabase (ou o login falha até confirmar).
- */
+export async function gerenciarUsuarioAuth(dados) {
+  const { data: sess } = await supabase.auth.getSession()
+  const token = sess?.session?.access_token
+  if (!token) throw new Error('Sessão inválida — faça login novamente.')
+
+  const payload = payloadAuthUsuario(dados)
+  // Primeiro a rota do servidor; só sem resposta dela vale a Edge Function.
+  const { resposta, motivo } = await chamarApiUsuarioAuth(payload, token)
+  if (resposta) return resposta
+  return chamarFuncaoUsuarioAuth(payload, motivo)
+}
+
+/** Plano B local (só para "criar", quando a API com service role está fora do ar):
+ * cadastra o login no Auth por signUp e devolve a sessão do admin. Só funciona
+ * com a confirmação de e-mail DESLIGADA no projeto Supabase; do contrário o
+ * login novo não entra até confirmar. */
 /** O signUp pode trocar o JWT: devolve a sessão do admin (ou, sem ela, limpa a local). */
 async function restaurarSessaoAdmin(prev) {
   const restaurar = async () => {
@@ -2523,70 +2587,69 @@ async function restaurarSessaoAdmin(prev) {
   return undefined
 }
 
+/** signUp que não deixa o JWT do admin trocar: restaura a sessão dele logo após o cadastro. */
+async function signUpPreservandoSessao(credenciais, dadosDoUsuario) {
+  const { data: antes } = await supabase.auth.getSession()
+  const sessaoDoAdmin = antes?.session
+  const resultado = await supabase.auth.signUp({ ...credenciais, options: { data: dadosDoUsuario } })
+  await restaurarSessaoAdmin(sessaoDoAdmin)
+  return resultado
+}
+
 export async function criarAuthUsuarioViaSignUp({ email, senha, nome, lojaId }) {
-  const emailNorm = (email || '').trim().toLowerCase()
+  const emailNorm = emailNormalizado(email)
   if (!emailNorm || !senha) throw new Error('E-mail e senha são obrigatórios para o login.')
   if (String(senha).length < SENHA_MIN_AUTH) {
     throw new Error(`Senha deve ter no mínimo ${SENHA_MIN_AUTH} caracteres (exigência do login).`)
   }
-  const { data: sessAntes } = await supabase.auth.getSession()
-  const prev = sessAntes?.session
-  const { data, error } = await supabase.auth.signUp({
-    email: emailNorm,
-    password: String(senha),
-    options: { data: { nome: nome || '', loja_id: lojaId ?? null } },
-  })
-  await restaurarSessaoAdmin(prev)
+  const { data, error } = await signUpPreservandoSessao(
+    { email: emailNorm, password: String(senha) },
+    { nome: nome || '', loja_id: lojaId ?? null },
+  )
   if (error) {
-    // E-mail já registrado: trata como ok (pode ser re-cadastro parcial).
-    if (/already|registered|exists|já/i.test(error.message || '')) {
-      return { ok: true, jaExistia: true }
-    }
+    // E-mail já registrado conta como ok (pode ser um re-cadastro parcial).
+    if (/already|registered|exists|já/i.test(error.message || '')) return { ok: true, jaExistia: true }
     throw new Error(error.message || 'Falha ao criar login no Auth.')
   }
   return { ok: true, id: data?.user?.id ?? null, identities: data?.user?.identities }
 }
 
-/** Cria no Auth (+ tab_usuarios via API): service-role primeiro; se indisponível, tenta signUp (só Auth). */
-export async function sincronizarAuthAoCriarUsuario({
-  email, senha, nome, lojaId, perfil, cargoId, ativo, idsAcesso,
-}) {
+/** Falhas que indicam API de usuários indisponível — aí o login é criado só no Auth, por signUp. */
+const API_USUARIOS_INDISPONIVEL = /SERVICE_ROLE|não configurada|não foi possível sincronizar|Failed to send|404|Failed to fetch/i
+/** Cria no Auth (+ tab_usuarios, pela API com service role); se a API estiver indisponível, tenta signUp (só Auth). */
+export async function sincronizarAuthAoCriarUsuario({ email, senha, nome, lojaId, perfil, cargoId, ativo, idsAcesso }) {
+  const novoUsuario = { acao: 'criar', email, senha, nome, lojaId, perfil, cargoId, ativo, idsAcesso, persistirPerfil: true }
   try {
-    return await gerenciarUsuarioAuth({
-      acao: 'criar', email, senha, nome, lojaId, perfil, cargoId, ativo, idsAcesso, persistirPerfil: true,
-    })
+    return await gerenciarUsuarioAuth(novoUsuario)
   } catch (e) {
-    const msg = e?.message || ''
-    if (/SERVICE_ROLE|não configurada|não foi possível sincronizar|Failed to send|404|Failed to fetch/i.test(msg)) {
-      // Fallback frágil: só Auth; o caller ainda precisa inserir tab_usuarios.
-      const auth = await criarAuthUsuarioViaSignUp({ email, senha, nome, lojaId })
-      return { ...auth, perfilPersistido: false }
-    }
-    throw e
+    if (!API_USUARIOS_INDISPONIVEL.test(e?.message || '')) throw e
+    // Plano B frágil: só o Auth; quem chamou ainda precisa inserir em tab_usuarios.
+    const auth = await criarAuthUsuarioViaSignUp({ email, senha, nome, lojaId })
+    return { ...auth, perfilPersistido: false }
   }
 }
 
-/** Converte linha tab_usuarios (API) para o shape do app — espelho de dbParaUsuario. */
+// A senha NUNCA vai para o estado do app (fase 7.2): RPCs e API não a devolvem
+// e as leituras diretas também não a expõem.
+const CAMPOS_USUARIO_APP = [
+  ['id', 'id', conv.cru],
+  ['name', 'nome', conv.cru],
+  ['email', 'email', conv.cru],
+  ['usuario', 'usuario', conv.ouNulo],
+  ['role', 'perfil', conv.cru],
+  ['active', 'ativo', conv.cru],
+  // Cadastros antigos gravaram ids_acesso=[]: nesse caso vale o padrão do perfil.
+  // Uma lista explícita nunca é substituída.
+  ['accessIds', 'ids_acesso', (v, r) => (Array.isArray(v) && v.length ? v : acessosIniciaisDoPerfil(r.perfil))],
+  ['lojaId', 'loja_id', conv.ouNulo],
+  ['cargoId', 'cargo_id', conv.ouNulo],
+  ['superAdmin', 'super_admin', conv.ou(false)],
+  ['permissoesAcoes', 'permissoes_acoes', conv.ouNovo(() => ({}))],
+]
+
+/** Converte a linha de tab_usuarios (vinda da API/RPC) para o formato do app — espelho de dbParaUsuario. */
 export function mapUsuarioDb(r) {
-  if (!r) return null
-  const acessosPersistidos = Array.isArray(r.ids_acesso) ? r.ids_acesso : []
-  return {
-    id: r.id,
-    name: r.nome,
-    email: r.email,
-    usuario: r.usuario ?? null,
-    // Fase 7.2: a senha NUNCA é trazida para o estado do app. As RPCs/API
-    // deixaram de retorná-la; leituras diretas também não a expõem.
-    role: r.perfil,
-    active: r.ativo,
-    // Recupera cadastros criados pela versão que salvava ids_acesso=[].
-    // Uma configuração explícita nunca é substituída.
-    accessIds: acessosPersistidos.length ? acessosPersistidos : acessosIniciaisDoPerfil(r.perfil),
-    lojaId: r.loja_id ?? null,
-    cargoId: r.cargo_id ?? null,
-    superAdmin: r.super_admin ?? false,
-    permissoesAcoes: r.permissoes_acoes ?? {},
-  }
+  return r ? doBanco(r, CAMPOS_USUARIO_APP) : null
 }
 // Por padrão encerra só a sessão deste navegador. O signOut() da biblioteca é
 // global e desconectaria a conta em todos os aparelhos (caixa, cozinha, tablet);
@@ -2594,14 +2657,14 @@ export function mapUsuarioDb(r) {
 export async function logoutSupabaseAuth({ todosOsAparelhos = false } = {}) {
   try { await supabase.auth.signOut({ scope: todosOsAparelhos ? 'global' : 'local' }) } catch { /* falha aqui não impede o restante */ }
 }
-// Garante que a sessão (JWT) já esteja anexada antes de carregar os dados.
-// Faz polling curto: no cold start o getSession() às vezes ainda está vazio.
+// Espera a sessão (JWT) anexar antes de carregar os dados: no cold start o
+// getSession() às vezes ainda vem vazio, por isso consulta em intervalos curtos.
 export async function aguardarSessao(timeoutMs = 2500) {
-  const inicio = Date.now()
+  const prazo = Date.now() + Number(timeoutMs)
   const lerSessao = async () => (await supabase.auth.getSession()).data?.session ?? null
   try {
     let sessao = await lerSessao()
-    while (!sessao && Date.now() - inicio < timeoutMs) {
+    while (!sessao && Date.now() < prazo) {
       await pausar(150)
       sessao = await lerSessao()
     }
@@ -2724,7 +2787,7 @@ export async function fetchHistoricoLiberacoes(lojaId) {
 // ════════════════════════════════════════════════════════════
 export async function fetchFormasPagamento() {
   const rows = await lerRpcOuSelect('app_listar_formas_pagamento', selecaoLista('tab_formas_pagamento', '*', { coluna: 'id', crescente: true }))
-  return rows.map(dbParaForma)
+  return rows.map((linha) => dbParaForma(linha))
 }
 export async function inserirFormaPagamento(f) {
   const { data, error } = await supabase
@@ -3063,9 +3126,14 @@ export function escutarNfceEmitidas(onMudanca, lojaId = null) {
 // ════════════════════════════════════════════════════════════
 //  tab_comandas — registro de comandas geradas (validação)
 // ════════════════════════════════════════════════════════════
+const CAMPOS_COMANDA = [
+  ['codigo', 'codigo', conv.cru],
+  ['lojaId', 'loja_id', conv.cru],
+  ['ativo', 'ativo', conv.naoFalso],
+]
 export async function fetchComandas() {
   const rows = await lerRpcOuSelect('app_listar_comandas', selecaoLista('tab_comandas', 'codigo, loja_id, ativo'))
-  return rows.map((r) => ({ codigo: r.codigo, lojaId: r.loja_id, ativo: r.ativo !== false }))
+  return rows.map((r) => doBanco(r, CAMPOS_COMANDA))
 }
 export async function toggleComandaAtivo(codigo, ativo) {
   const { error } = await supabase.from('tab_comandas').update({ ativo }).eq('codigo', codigo)
@@ -3147,17 +3215,16 @@ export function escutarDispositivos(onMudanca) {
 // ════════════════════════════════════════════════════════════
 //  tab_categorias — CRUD + Realtime
 // ════════════════════════════════════════════════════════════
-function dbParaCategoria(r) {
-  return {
-    id: r.id,
-    nome: r.nome,
-    active: r.ativo,
-    ordem: r.ordem,
-    lojaId: r.loja_id ?? null,
-    setorId: r.setor_id ?? null,
-    impressoraId: r.impressora_id ?? null,
-  }
-}
+const CAMPOS_CATEGORIA = [
+  ['id', 'id', conv.cru],
+  ['nome', 'nome', conv.cru],
+  ['active', 'ativo', conv.cru],
+  ['ordem', 'ordem', conv.cru],
+  ['lojaId', 'loja_id', conv.ouNulo],
+  ['setorId', 'setor_id', conv.ouNulo],
+  ['impressoraId', 'impressora_id', conv.ouNulo],
+]
+const dbParaCategoria = (r) => doBanco(r, CAMPOS_CATEGORIA)
 // Migration 124: tab_categorias fechada a authenticated/anon (mesmo motivo
 // de tab_cupons/121 e tab_mesas/122 — a policy pública using(true) virou
 // "bomba latente"). LIST/CREATE/UPDATE/DELETE passam por
@@ -3168,17 +3235,17 @@ export async function fetchCategorias(lojaId = null) {
   if (error) throw error
   return (data || []).map(dbParaCategoria)
 }
+// Setor/impressora da categoria: vazio ou ausente = sem vínculo.
+const vinculoOuNulo = (v) => (v != null && v !== '' ? v : null)
 export async function inserirCategoria(nome, lojaId = null, extras = {}) {
   const { data, error } = await supabase.rpc('app_criar_categoria', {
     p_loja_id: lojaId ?? null,
     p_nome: nome,
-    p_setor_id: extras.setorId != null && extras.setorId !== '' ? extras.setorId : null,
-    p_impressora_id: extras.impressoraId != null && extras.impressoraId !== '' ? extras.impressoraId : null,
-    // Opcional — só cadastrarEmpresa() informa (ordem sequencial do seed
-    // padrão). O formulário normal de "Nova categoria" não passa `ordem` em
-    // `extras`, então isso vira null e a RPC usa o default da coluna (0),
-    // exatamente como antes deste parâmetro existir.
-    p_ordem: extras.ordem != null ? extras.ordem : null,
+    p_setor_id: vinculoOuNulo(extras.setorId),
+    p_impressora_id: vinculoOuNulo(extras.impressoraId),
+    // Só cadastrarEmpresa() informa (ordem sequencial do seed padrão). No
+    // formulário normal fica null e a RPC usa o default da coluna (0).
+    p_ordem: extras.ordem ?? null,
   })
   if (error) throw error
   return dbParaCategoria(data)
@@ -3219,75 +3286,76 @@ export function escutarCategorias(onMudanca) {
 }
 
 // ════════════════════════════════════════════════════════════
-//  Fila de impressões da cozinha (migration 077)
+//  Fila de impressão da cozinha (migration 077)
 // ════════════════════════════════════════════════════════════
-function dbParaImpressao(r) {
-  return {
-    id: r.id,
-    lojaId: r.loja_id ?? null,
-    pedidoId: r.pedido_id,
-    setorId: r.setor_id ?? null,
-    setorNome: r.setor_nome,
-    impressoraId: r.impressora_id ?? null,
-    impressoraNome: r.impressora_nome ?? "",
-    impressoraDestino: r.impressora_destino ?? "",
-    impressaoAuto: r.impressao_auto !== false,
-    mesa: r.mesa ?? "",
-    comanda: r.comanda ?? "",
-    atendimento: r.atendimento ?? "",
-    garcom: r.garcom ?? "",
-    itens: Array.isArray(r.itens) ? r.itens : [],
-    status: r.status || "pendente",
-    origem: r.origem || "sistema",
-    erroMsg: r.erro_msg || "",
-    tentativas: Number(r.tentativas) || 0,
-    precisaIntervencao: !!r.precisa_intervencao,
-    criadoEmISO: r.criado_em,
-    impressoEmISO: r.impresso_em,
-    atualizadoEmISO: r.atualizado_em,
-  }
-}
+const CAMPOS_IMPRESSAO = [
+  ['id', 'id', conv.cru],
+  ['lojaId', 'loja_id', conv.ouNulo],
+  ['pedidoId', 'pedido_id', conv.cru],
+  ['setorId', 'setor_id', conv.ouNulo],
+  ['setorNome', 'setor_nome', conv.cru],
+  ['impressoraId', 'impressora_id', conv.ouNulo],
+  ['impressoraNome', 'impressora_nome', conv.ou('')],
+  ['impressoraDestino', 'impressora_destino', conv.ou('')],
+  ['impressaoAuto', 'impressao_auto', conv.naoFalso],
+  ['mesa', 'mesa', conv.ou('')],
+  ['comanda', 'comanda', conv.ou('')],
+  ['atendimento', 'atendimento', conv.ou('')],
+  ['garcom', 'garcom', conv.ou('')],
+  ['itens', 'itens', conv.lista],
+  ['status', 'status', conv.seVazio('pendente')],
+  ['origem', 'origem', conv.seVazio('sistema')],
+  ['erroMsg', 'erro_msg', conv.seVazio('')],
+  ['tentativas', 'tentativas', conv.numeroOuZero],
+  ['precisaIntervencao', 'precisa_intervencao', conv.bool],
+  ['criadoEmISO', 'criado_em', conv.cru],
+  ['impressoEmISO', 'impresso_em', conv.cru],
+  ['atualizadoEmISO', 'atualizado_em', conv.cru],
+]
+const dbParaImpressao = (r) => doBanco(r, CAMPOS_IMPRESSAO)
+const CAMPOS_IMPRESSAO_DB = [
+  ['lojaId', 'loja_id', conv.ouNulo],
+  ['pedidoId', 'pedido_id', (v) => String(v || '')],
+  ['setorId', 'setor_id', conv.ouNulo],
+  ['setorNome', 'setor_nome', conv.cru],
+  ['impressoraId', 'impressora_id', conv.ouNulo],
+  ['impressoraNome', 'impressora_nome', conv.seVazio(null)],
+  ['impressoraDestino', 'impressora_destino', conv.seVazio(null)],
+  ['impressaoAuto', 'impressao_auto', conv.naoFalso],
+  ['mesa', 'mesa', conv.seVazio(null)],
+  ['comanda', 'comanda', conv.seVazio(null)],
+  ['atendimento', 'atendimento', conv.seVazio(null)],
+  ['garcom', 'garcom', conv.seVazio(null)],
+  ['itens', 'itens', (v) => v || []],
+  ['status', 'status', conv.seVazio('pendente')],
+  ['origem', 'origem', conv.seVazio('sistema')],
+  ['erroMsg', 'erro_msg', conv.seVazio(null)],
+  ['tentativas', 'tentativas', conv.ou(0)],
+  ['precisaIntervencao', 'precisa_intervencao', conv.bool],
+]
 function impressaoParaDb(j) {
-  return {
-    loja_id: j.lojaId ?? null,
-    pedido_id: String(j.pedidoId || ""),
-    setor_id: j.setorId ?? null,
-    setor_nome: j.setorNome,
-    impressora_id: j.impressoraId ?? null,
-    impressora_nome: j.impressoraNome || null,
-    impressora_destino: j.impressoraDestino || null,
-    impressao_auto: j.impressaoAuto !== false,
-    mesa: j.mesa || null,
-    comanda: j.comanda || null,
-    atendimento: j.atendimento || null,
-    garcom: j.garcom || null,
-    itens: j.itens || [],
-    status: j.status || "pendente",
-    origem: j.origem || "sistema",
-    erro_msg: j.erroMsg || null,
-    tentativas: j.tentativas ?? 0,
-    precisa_intervencao: !!j.precisaIntervencao,
-  }
+  return paraBanco(j, CAMPOS_IMPRESSAO_DB)
 }
 export async function fetchImpressoesCozinha(lojaId = null, { status = null, limite = 80 } = {}) {
-  let q = supabase.from('tab_impressoes_cozinha').select('*').order('criado_em', { ascending: false }).limit(limite)
-  if (lojaId != null) q = q.eq('loja_id', lojaId)
-  if (status) q = q.eq('status', status)
-  const { data, error } = await q
+  let consulta = supabase.from('tab_impressoes_cozinha').select('*').order('criado_em', { ascending: false }).limit(limite)
+  if (lojaId != null) consulta = consulta.eq('loja_id', lojaId)
+  if (status) consulta = consulta.eq('status', status)
+  const { data, error } = await consulta
   if (error) {
-    // Migration 077 ainda não aplicada — não derruba o app.
+    // Sem a migration 077 a tela segue sem a fila, sem derrubar o app.
     if (ehTabelaAusente(error)) return []
     throw error
   }
   return (data || []).map(dbParaImpressao)
 }
+// Colunas da migration 078: se ela não foi aplicada, a gravação é refeita sem elas.
+const ERRO_SEM_COLUNAS_078 = /impressora_id|impressao_auto|column/i
 export async function inserirImpressoesCozinha(filas = []) {
   if (!filas.length) return []
   const linhas = filas.map(impressaoParaDb)
   const gravar = (lote) => supabase.from('tab_impressoes_cozinha').insert(lote).select()
   let { data, error } = await gravar(linhas)
-  // Migration 078 ainda não aplicada — remove colunas novas e tenta de novo.
-  if (error && /impressora_id|impressao_auto|column/i.test(error.message || '')) {
+  if (error && ERRO_SEM_COLUNAS_078.test(error.message || '')) {
     const semNovas = linhas.map(({ impressora_id: _a, impressao_auto: _b, ...resto }) => resto)
     ;({ data, error } = await gravar(semNovas))
   }
@@ -3303,7 +3371,9 @@ const REGRAS_IMPRESSAO = [
 ]
 export async function atualizarImpressaoCozinha(id, patch = {}) {
   const campos = patchParcial(patch, REGRAS_IMPRESSAO, { atualizado_em: new Date().toISOString() })
-  if (patch.status === 'impresso' || patch.status === 'reimpresso') {
+  // Impressa ou reimpressa: registra o momento e limpa pendência e erro.
+  const concluida = patch.status === 'impresso' || patch.status === 'reimpresso'
+  if (concluida) {
     Object.assign(campos, {
       impresso_em: patch.impressoEmISO || new Date().toISOString(),
       precisa_intervencao: false,
@@ -3315,10 +3385,8 @@ export async function atualizarImpressaoCozinha(id, patch = {}) {
 }
 export function escutarImpressoesCozinha(onMudanca, lojaId = null) {
   const reload = recarregarSempre(() => fetchImpressoesCozinha(lojaId), onMudanca)
-  return assinarTabela('ch_impressoes_', 'tab_impressoes_cozinha', reload, {
-    emLoteMs: 150,
-    aoSubscrever: (s) => { if (s === 'SUBSCRIBED') reload() },
-  })
+  const aoSubscrever = (estado) => { if (estado === 'SUBSCRIBED') reload() }
+  return assinarTabela('ch_impressoes_', 'tab_impressoes_cozinha', reload, { emLoteMs: 150, aoSubscrever })
 }
 function formaParaDb(f) {
   return { nome: f.nome, tipo: f.tipo, permite_troco: f.permiteTroco ?? false, ativo: f.active ?? true, ...(f.lojaId ? { loja_id: f.lojaId } : {}) }
@@ -3700,31 +3768,30 @@ export function escutarPedidos(onMudanca, onStatus) {
     const snapshot = pedidosRealtimeGuard.snapshotLeitura()
     const minha = ++seq
 
-    try {
+    const aplicarLeitura = async () => {
       const lista = await fetchPedidos()
+      if (minha !== seq) return // já existe uma leitura mais nova
 
-      if (minha !== seq) return
-
-      // Se uma mutacao iniciou ou terminou enquanto esta consulta estava
-      // em voo, o resultado pode representar o estado anterior.
+      // Se uma mutacao iniciou ou terminou enquanto esta consulta estava em
+      // voo, o resultado pode ser do estado anterior: descarta e relê.
       if (!pedidosRealtimeGuard.podeAplicarLeitura(snapshot)) {
         reloadPendente = true
-
-        // Caso a mutacao ja tenha terminado antes desta leitura antiga
-        // retornar, nao existe mais um flush futuro: agenda imediatamente
-        // uma consulta nova usando a versao atual.
+        // Mutacao ja terminada: nao ha mais flush futuro, entao agenda agora
+        // uma consulta nova com a versao atual.
         if (!pedidosRealtimeGuard.emMutacao()) {
           reloadPendente = false
           agendarReloadFresco()
         }
-
         return
       }
 
       reloadPendente = false
       onMudanca(lista)
+    }
+    try {
+      await aplicarLeitura()
     } catch {
-      /* comportamento historico: falha Realtime nao derruba a tela */
+      /* historico: falha do Realtime nao derruba a tela */
     }
   }
 
@@ -3796,7 +3863,7 @@ function dbParaProduto(r) {
     disponivelHoje:   r.disponivel_hoje !== false,
     diasDisponibilidade: Array.isArray(r.dias_disponibilidade) ? r.dias_disponibilidade : [],
     setorId:          r.setor_id ?? null,
-    impressoraId:     r.impressora_id ?? null,
+    impressoraId:     ouNulo(r.impressora_id),
     // Migration 081 — vínculo com o cadastro de NCM (Produto → NCM → ICMS).
     ncmId:            r.ncm_id ?? null,
     // Migration 082 — vínculos fiscais por FK (CFOP, PIS, COFINS, IPI, CEST).
@@ -3886,12 +3953,10 @@ export async function excluirProduto(id) {
   if (error) throw error
 }
 export async function excluirFormaPagamento(id) {
-  const { error } = await supabase.from('tab_formas_pagamento').delete().eq('id', id)
-  if (error) throw error
+  await excluirLinha('tab_formas_pagamento', id)
 }
 export async function excluirUsuario(id) {
-  const { error } = await supabase.from('tab_usuarios').delete().eq('id', id)
-  if (error) throw error
+  await excluirLinha('tab_usuarios', id)
 }
 
 // ── Financeiro — lançamentos (migration 063). Front TOLERANTE. ──
@@ -3967,8 +4032,8 @@ function produtoParaDb(p) {
     // sempre que o formulário já informou um categoriaId. Se o banco ainda
     // não tem a coluna, inserirProduto() abaixo tolera e tenta de novo sem ela.
     ...(p.categoriaId != null ? { categoria_id: p.categoriaId } : {}),
-    ...(p.setorId != null ? { setor_id: p.setorId } : {}),
-    ...(p.impressoraId != null ? { impressora_id: p.impressoraId } : {}),
+    ...colunaSeHouver('setor_id', p.setorId),
+    ...colunaSeHouver('impressora_id', p.impressoraId),
     // Campos opcionais (migrations 034/038) — gravados também no CADASTRO para
     // que o modal de 5 abas persista tudo (não só na edição). inserirProduto()
     // tolera colunas ausentes (COLS_PRODUTO_OPCIONAIS).
@@ -4015,7 +4080,7 @@ function usuarioParaDb(u) {
     ...(u.lojaId ? { loja_id: u.lojaId } : {}),
     ...(u.cargoId ? { cargo_id: u.cargoId } : {}),
     ...(u.superAdmin != null ? { super_admin: u.superAdmin } : {}),
-    ...(u.permissoesAcoes != null ? { permissoes_acoes: u.permissoesAcoes } : {}),
+    ...colunaSeHouver('permissoes_acoes', u.permissoesAcoes),
   }
 }
 
@@ -4339,7 +4404,7 @@ export async function upsertCliente({ nome, telefone, lojaId = null }) {
 }
 export async function fetchClientes() {
   const rows = await lerRpcOuSelect('app_listar_clientes', selecaoLista('tab_clientes', '*', { coluna: 'criado_em', crescente: false }))
-  return rows.map(mapCliente)
+  return rows.map((linha) => mapCliente(linha))
 }
 export function escutarClientes(onMudanca) {
   const reload = recarregarSemZerar(fetchClientes, onMudanca)

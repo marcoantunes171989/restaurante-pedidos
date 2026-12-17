@@ -111,6 +111,42 @@ function MenuDeCelular({ ativo, onIr, onEntrar }) {
   );
 }
 
+function MarcaDoCabecalho({ onClick }) {
+  return (
+    <button type="button" onClick={onClick} aria-label="Pedido Prime — voltar ao início" className="flex min-h-[44px] cursor-pointer items-center">
+      <Wordmark escuro />
+    </button>
+  );
+}
+
+function AcoesDeTelaMedia({ onEntrar }) {
+  return (
+    <div className="hidden items-center gap-2 md:flex">
+      <BotaoEntrar onEntrar={onEntrar} className="rounded-xl px-3.5 py-2.5 text-sm font-bold text-white/90 transition hover:bg-white/10" />
+      <BotaoEspecialista className="!min-h-[44px] !whitespace-nowrap !rounded-lg !px-5 !py-2.5 !text-xs !uppercase !tracking-[0.08em]" />
+    </div>
+  );
+}
+
+function BotaoDoMenu({ aberto, onAlternar }) {
+  const Icone = aberto ? X : Menu;
+  return (
+    <button
+      type="button"
+      onClick={onAlternar}
+      aria-label={aberto ? "Fechar menu" : "Abrir menu"}
+      aria-expanded={aberto}
+      className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/30 text-white xl:hidden"
+    >
+      <Icone className="h-5 w-5" />
+    </button>
+  );
+}
+
+const APARENCIA_SEM_FUNDO = "border-transparent bg-transparent text-white shadow-none";
+const APARENCIA_COM_FUNDO =
+  "border-white/10 bg-[#012E46]/95 text-white shadow-[0_12px_40px_rgba(1,46,70,0.35)] backdrop-blur-xl";
+
 export default function LandingHeader({ onEntrar, transparente = false }) {
   const [menuAberto, setMenuAberto] = useState(false);
   const { rolado, ativo } = useRolagemDoCabecalho();
@@ -122,37 +158,17 @@ export default function LandingHeader({ onEntrar, transparente = false }) {
 
   // Só fica sem fundo enquanto está por cima da foto do topo.
   const semFundo = transparente && !rolado && !menuAberto;
-  const aparencia = semFundo
-    ? "border-transparent bg-transparent text-white shadow-none"
-    : "border-white/10 bg-[#012E46]/95 text-white shadow-[0_12px_40px_rgba(1,46,70,0.35)] backdrop-blur-xl";
-  const IconeDoMenu = menuAberto ? X : Menu;
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-50 w-full border-b transition-[background-color,box-shadow,border-color,backdrop-filter] duration-500 ease-out ${aparencia}`}
+      className={`fixed inset-x-0 top-0 z-50 w-full border-b transition-[background-color,box-shadow,border-color,backdrop-filter] duration-500 ease-out ${semFundo ? APARENCIA_SEM_FUNDO : APARENCIA_COM_FUNDO}`}
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
       <nav className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-5 py-3.5 lg:px-8">
-        <button type="button" onClick={() => irPara("topo")} aria-label="Pedido Prime — voltar ao início" className="flex min-h-[44px] cursor-pointer items-center">
-          <Wordmark escuro />
-        </button>
-
+        <MarcaDoCabecalho onClick={() => irPara("topo")} />
         <MenuDeTelaLarga ativo={ativo} onIr={irPara} />
-
-        <div className="hidden items-center gap-2 md:flex">
-          <BotaoEntrar onEntrar={onEntrar} className="rounded-xl px-3.5 py-2.5 text-sm font-bold text-white/90 transition hover:bg-white/10" />
-          <BotaoEspecialista className="!min-h-[44px] !whitespace-nowrap !rounded-lg !px-5 !py-2.5 !text-xs !uppercase !tracking-[0.08em]" />
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setMenuAberto((aberto) => !aberto)}
-          aria-label={menuAberto ? "Fechar menu" : "Abrir menu"}
-          aria-expanded={menuAberto}
-          className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/30 text-white xl:hidden"
-        >
-          <IconeDoMenu className="h-5 w-5" />
-        </button>
+        <AcoesDeTelaMedia onEntrar={onEntrar} />
+        <BotaoDoMenu aberto={menuAberto} onAlternar={() => setMenuAberto((aberto) => !aberto)} />
       </nav>
 
       {menuAberto && <MenuDeCelular ativo={ativo} onIr={irPara} onEntrar={onEntrar} />}

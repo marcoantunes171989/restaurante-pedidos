@@ -1,6 +1,6 @@
-import { Activity, Headset, Receipt, Store } from "lucide-react";
-import { CardTitle, LegendaTelaReal, MolduraCelular, Reveal, SectionHeading } from "../ui";
+import { Store, Receipt, Activity, Headset } from "lucide-react";
 import { METRICAS, SEGMENTOS, TELAS } from "../content";
+import { CardTitle, LegendaTelaReal, MolduraCelular, Reveal, SectionHeading } from "../ui";
 
 const ICONES = { store: Store, receipt: Receipt, activity: Activity, headset: Headset };
 
@@ -11,7 +11,7 @@ const CELULARES = [
 ];
 
 function CartaoDeRecurso({ icon, titulo, desc, atraso }) {
-  const Icone = ICONES[icon] || Store;
+  const Icone = ICONES[icon] ?? Store;
   return (
     <Reveal as="li" delay={atraso} className="rounded-2xl border border-[#012E46]/10 bg-white px-4 py-4">
       <span className="inline-flex text-[#F38525]">
@@ -23,30 +23,41 @@ function CartaoDeRecurso({ icon, titulo, desc, atraso }) {
   );
 }
 
+function TextoDosSegmentos() {
+  const { badge, titulo, tituloAccent, desc } = SEGMENTOS;
+  return (
+    <div>
+      <SectionHeading align="left" badge={badge} titulo={titulo} tituloAccent={tituloAccent} desc={desc} />
+
+      <ul className="mt-10 grid gap-3 sm:grid-cols-2">
+        {METRICAS.itens.map((recurso, indice) => (
+          <CartaoDeRecurso key={recurso.titulo} {...recurso} atraso={indice * 55} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function CelularesDoCardapio() {
+  return (
+    <Reveal delay={90} className="mx-auto w-full max-w-md">
+      <div className="flex items-end justify-center gap-5 pt-8">
+        {CELULARES.map(({ tela, className }) => (
+          <MolduraCelular key={tela.src} src={tela.src} alt={tela.alt} className={className} />
+        ))}
+      </div>
+      <LegendaTelaReal className="mt-4 text-center" />
+    </Reveal>
+  );
+}
+
 /** Tipos de negócio atendidos, o que o sistema faz hoje e o cardápio no celular. */
 export default function SegmentsSection() {
-  const { badge, titulo, tituloAccent, desc } = SEGMENTOS;
   return (
     <section id="segmentos" className="section scroll-mt-24 overflow-hidden bg-[#EEEEEE]">
       <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 lg:grid-cols-2 lg:gap-14 lg:px-8">
-        <div>
-          <SectionHeading align="left" badge={badge} titulo={titulo} tituloAccent={tituloAccent} desc={desc} />
-
-          <ul className="mt-10 grid gap-3 sm:grid-cols-2">
-            {METRICAS.itens.map((item, posicao) => (
-              <CartaoDeRecurso key={item.titulo} {...item} atraso={posicao * 55} />
-            ))}
-          </ul>
-        </div>
-
-        <Reveal delay={90} className="mx-auto w-full max-w-md">
-          <div className="flex items-end justify-center gap-5 pt-8">
-            {CELULARES.map(({ tela, className }) => (
-              <MolduraCelular key={tela.src} src={tela.src} alt={tela.alt} className={className} />
-            ))}
-          </div>
-          <LegendaTelaReal className="mt-4 text-center" />
-        </Reveal>
+        <TextoDosSegmentos />
+        <CelularesDoCardapio />
       </div>
     </section>
   );

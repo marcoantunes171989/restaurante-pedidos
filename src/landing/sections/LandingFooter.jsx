@@ -71,36 +71,46 @@ function RedesSociais() {
   );
 }
 
-export default function LandingFooter({ onEntrar }) {
+function ApresentacaoDoRodape() {
+  return (
+    <div className="lg:col-span-1">
+      <Wordmark escuro />
+      <p className="mt-4 max-w-xs text-sm leading-6 text-white/55">{FOOTER.tagline}</p>
+    </div>
+  );
+}
+
+function FimDoRodape({ onEntrar }) {
   const ano = new Date().getFullYear();
+  return (
+    <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 sm:flex-row">
+      <RedesSociais />
+
+      <div className="flex flex-col items-center gap-2 text-center sm:items-end sm:text-right">
+        {onEntrar && (
+          <button type="button" onClick={onEntrar} className="text-sm font-semibold text-white/70 transition hover:text-[#F38525]">
+            Entrar no sistema
+          </button>
+        )}
+        <p className="text-xs text-white/40">
+          © {ano} {NOME_SISTEMA}. Todos os direitos reservados.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export default function LandingFooter({ onEntrar }) {
   return (
     <footer className="bg-[#0F0C0A] text-white">
       <div className="mx-auto max-w-7xl px-5 py-14 lg:px-8">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-5">
-          <div className="lg:col-span-1">
-            <Wordmark escuro />
-            <p className="mt-4 max-w-xs text-sm leading-6 text-white/55">{FOOTER.tagline}</p>
-          </div>
-
+          <ApresentacaoDoRodape />
           {FOOTER.colunas.map((coluna) => (
             <ColunaDoRodape key={coluna.titulo} {...coluna} />
           ))}
         </div>
-
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 sm:flex-row">
-          <RedesSociais />
-
-          <div className="flex flex-col items-center gap-2 text-center sm:items-end sm:text-right">
-            {onEntrar && (
-              <button type="button" onClick={onEntrar} className="text-sm font-semibold text-white/70 transition hover:text-[#F38525]">
-                Entrar no sistema
-              </button>
-            )}
-            <p className="text-xs text-white/40">
-              © {ano} {NOME_SISTEMA}. Todos os direitos reservados.
-            </p>
-          </div>
-        </div>
+        <FimDoRodape onEntrar={onEntrar} />
       </div>
     </footer>
   );

@@ -95,29 +95,30 @@ export default function DashboardGerencial({
     return () => { vivo = false; };
   }, [temExtras, supabase, lojaId]);
 
+  // Janela do período escolhido; "tudo" não limita (null).
+  const intervaloAtual = useMemo(() => (periodo === "tudo" ? null : intervaloPeriodo(periodo, ini, fim)), [periodo, ini, fim]);
   const filtrados = useMemo(
-    () => (periodo === "tudo" ? orders : pedidosNoIntervalo(orders, intervaloPeriodo(periodo, ini, fim))),
-    [orders, periodo, ini, fim],
+    () => (intervaloAtual ? pedidosNoIntervalo(orders, intervaloAtual) : orders),
+    [orders, intervaloAtual],
   );
   const anteriores = useMemo(() => pedidosNoIntervalo(orders, intervaloAnterior(periodo, ini, fim)), [orders, periodo, ini, fim]);
   const atual = useMemo(() => resumoVendas(filtrados, products), [filtrados, products]);
   const anterior = useMemo(() => (anteriores.length ? resumoVendas(anteriores, products) : null), [anteriores, products]);
   const serie = useMemo(() => serieTemporal({ orders, periodo, ini, fim }), [orders, periodo, ini, fim]);
   const topProdutos = useMemo(() => rankingProdutos(atual.pagos, products).slice(0, 5), [atual.pagos, products]);
-  const reposicao = useMemo(
-    () => products.filter(abaixoDoMinimo).sort((a, b) => (Number(a.estoque) || 0) - (Number(b.estoque) || 0)),
-    [products],
-  );
+  const reposicao = useMemo(() => {
+    const emEstoque = (produto) => Number(produto.estoque) || 0;
+    return products.filter(abaixoDoMinimo).sort((a, b) => emEstoque(a) - emEstoque(b));
+  }, [products]);
   const mesas = mesasAbertasAgora(orders);
   const identificados = clientesNoPeriodo(filtrados);
   const acoes = prioridades({ atual, anterior, semEstoque: reposicao.length });
 
   const comparadoA = rotuloComparacao(periodo);
   const delta = (campo) => (anterior ? variacaoPct(atual[campo], anterior[campo]) : null);
-  const serieDe = (f) => serie.pontos.map(f);
+  const serieDe = (campo) => serie.pontos.map(campo);
   const semDados = orders.length === 0;
 
-  const intervaloAtual = useMemo(() => (periodo === "tudo" ? null : intervaloPeriodo(periodo, ini, fim)), [periodo, ini, fim]);
   const estoque = useMemo(() => resumoEstoque(products, atual.pagos), [products, atual.pagos]);
   const financeiro = useMemo(
     () => resumoFinanceiro(extras.lancamentos, { desde: intervaloAtual?.[0] ?? null, ate: intervaloAtual?.[1] ?? null }),

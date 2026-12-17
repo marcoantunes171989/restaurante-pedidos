@@ -1,6 +1,6 @@
-import { BarChart3, ClipboardList, Package, Settings, ShoppingCart, Users } from "lucide-react";
-import { CardTitle, Reveal, SectionHeading } from "../ui";
+import { ShoppingCart, ClipboardList, Users, BarChart3, Package, Settings } from "lucide-react";
 import { SOLUCOES } from "../content";
+import { CardTitle, Reveal, SectionHeading } from "../ui";
 
 const ICONES = {
   shoppingCart: ShoppingCart,
@@ -13,7 +13,7 @@ const ICONES = {
 
 // Um módulo da plataforma; o ícone acende em laranja ao passar o mouse.
 function Modulo({ icon, titulo, desc, atraso }) {
-  const Icone = ICONES[icon] || Package;
+  const Icone = ICONES[icon] ?? Package;
   return (
     <Reveal as="article" delay={atraso} className="group">
       <span className="inline-flex text-[#012E46] transition duration-300 group-hover:text-[#F38525]">
@@ -25,18 +25,23 @@ function Modulo({ icon, titulo, desc, atraso }) {
   );
 }
 
+function GradeDeModulos({ modulos }) {
+  return (
+    <div className="mt-14 grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+      {modulos.map((modulo, indice) => (
+        <Modulo key={modulo.titulo} {...modulo} atraso={indice * 55} />
+      ))}
+    </div>
+  );
+}
+
 export default function SolutionsSection() {
   const { badge, titulo, tituloAccent, itens } = SOLUCOES;
   return (
     <section id="solucoes" className="section scroll-mt-24 bg-white">
       <div className="mx-auto max-w-7xl px-5 lg:px-8">
         <SectionHeading badge={badge} titulo={titulo} tituloAccent={tituloAccent} />
-
-        <div className="mt-14 grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-          {itens.map((item, posicao) => (
-            <Modulo key={item.titulo} {...item} atraso={posicao * 55} />
-          ))}
-        </div>
+        <GradeDeModulos modulos={itens} />
       </div>
     </section>
   );

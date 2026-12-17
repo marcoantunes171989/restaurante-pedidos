@@ -201,6 +201,50 @@ describe("ControleAcessosAdmin — Controle de Acessos (admin)", () => {
     abrir.mockRestore();
   });
 
+  it("tempo real: marca Ao vivo e recarrega uma vez, sem Carregando…", async () => {
+    await montar();
+    expect(document.body.textContent).not.toContain("Ao vivo");
+    const aviso = api.escutarControleAcessos.mock.calls[0][0];
+    api.listarSessoesAcesso.mockClear();
+    await act(async () => { aviso(); aviso(); });
+    expect(document.body.textContent).toContain("● Ao vivo");
+    expect(api.listarSessoesAcesso).not.toHaveBeenCalled();
+    await act(async () => { await new Promise((r) => setTimeout(r, 500)); });
+    expect(api.listarSessoesAcesso).toHaveBeenCalledTimes(1);
+    expect(document.body.textContent).not.toContain("Carregando…");
+  });
+
+  it("trocar a empresa em foco reinscreve a escuta e recarrega para a nova loja", async () => {
+    await montar();
+    await act(async () => root.render(<ControleAcessosAdmin lojaInfo={{ id: 3, nome: "Outra Loja" }} />));
+    await esperar();
+    expect(api.escutarControleAcessos).toHaveBeenLastCalledWith(expect.any(Function), { lojaId: 3 });
+    expect(api.listarSessoesAcesso).toHaveBeenLastCalledWith(expect.objectContaining({ lojaId: 3 }));
+    expect(document.body.textContent).toContain("Sessões e aparelhos de Outra Loja");
+  });
+
+  it("mudar o filtro volta à primeira página; Limpar filtros restaura o padrão", async () => {
+    api.listarSessoesAcesso.mockResolvedValue({ rows: [SESSAO], total: 45 });
+    await montar();
+    await clicar(botao("Próxima"));
+    expect(document.body.textContent).toContain("página 2 de 5");
+    await clicar(botao("Histórico"));
+    expect(document.body.textContent).toContain("página 1 de 5");
+    await clicar(botao("Inativo"));
+    expect(api.listarSessoesAcesso).toHaveBeenLastCalledWith(expect.objectContaining({ modo: "historico", status: "inativo", offset: 0 }));
+    await clicar(botao("Limpar filtros"));
+    expect(api.listarSessoesAcesso).toHaveBeenLastCalledWith(expect.objectContaining({ status: null, limit: 10 }));
+  });
+
+  it("falha numa recarga silenciosa não mostra erro nem apaga a lista", async () => {
+    await montar();
+    const aviso = api.escutarControleAcessos.mock.calls[0][0];
+    api.listarSessoesAcesso.mockRejectedValueOnce(new Error("rede caiu"));
+    await act(async () => { aviso(); await new Promise((r) => setTimeout(r, 500)); });
+    expect(document.querySelector('[role="alert"]')).toBeNull();
+    expect(linhas()[0]).toContain("Carla");
+  });
+
   it("PDF e Excel das sessões usam a visão atual", async () => {
     exp.exportarSessoesPdf.mockReturnValue(false);
     await montar();

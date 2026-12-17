@@ -18,67 +18,81 @@
 
 import forge from "node-forge";
 
-function json(res, status, body) {
+// ── utilitários ──────────────────────────────────────────────
+
+const lerEnv = (...nomes) => nomes.map((n) => process.env[n]).find(Boolean) || "";
+const supabaseUrl = () => lerEnv("SUPABASE_URL", "VITE_SUPABASE_URL");
+const serviceKey = () => lerEnv("SUPABASE_SERVICE_ROLE_KEY");
+
+function responder(res, status, corpo) {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.setHeader("Cache-Control", "no-store");
-  res.end(JSON.stringify(body));
+  res.end(JSON.stringify(corpo));
 }
 
-function header(req, name) {
-  const v = req.headers[name];
-  if (v == null || v === "") return null;
-  const raw = Array.isArray(v) ? String(v[0]) : String(v);
+// Corpo da requisição como objeto: aceita objeto já lido ou texto JSON; o resto vira {}.
+function lerCorpo(req) {
+  let corpo = req.body;
+  if (typeof corpo === "string") {
+    try { corpo = JSON.parse(corpo); } catch { corpo = {}; }
+  }
+  return corpo || {};
+}
+
+// Texto limitado a `max` caracteres; vazio ou ausente vira null.
+const texto = (valor, max) => (valor == null ? null : String(valor).slice(0, max) || null);
+
+// Primeiro item de uma lista separada por vírgula (cadeia de proxies).
+const primeiroDaLista = (valor) => String(valor).split(",")[0].trim();
+
+// Valor de um cabeçalho (decodificado quando tem %xx); null se ausente ou vazio.
+function header(req, nome) {
+  const bruto = req.headers[nome];
+  if (bruto == null || bruto === "") return null;
+  const valor = Array.isArray(bruto) ? String(bruto[0]) : String(bruto);
   try {
-    return decodeURIComponent(raw);
+    return decodeURIComponent(valor);
   } catch {
-    return raw;
+    return valor;
   }
 }
 
-function supabaseUrl() {
-  return process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "";
-}
-
-function serviceKey() {
-  return process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-}
+// ── IP e localização ─────────────────────────────────────────
 
 function ipFromReq(req) {
-  const xf = req.headers["x-forwarded-for"];
-  if (typeof xf === "string" && xf.trim()) return xf.split(",")[0].trim();
-  if (Array.isArray(xf) && xf[0]) return String(xf[0]).split(",")[0].trim();
+  const xff = req.headers["x-forwarded-for"];
+  if (typeof xff === "string" && xff.trim()) return primeiroDaLista(xff);
+  if (Array.isArray(xff) && xff[0]) return primeiroDaLista(xff[0]);
   const real = req.headers["x-real-ip"];
   if (real) return String(real).trim();
   const vercel = header(req, "x-vercel-forwarded-for");
-  if (vercel) return vercel.split(",")[0].trim();
+  if (vercel) return primeiroDaLista(vercel);
   return req.socket?.remoteAddress || null;
 }
 
+const FAIXAS_PRIVADAS = [
+  /^10\./,
+  /^192\.168\./,
+  /^169\.254\./,
+  /^172\.(1[6-9]|2\d|3[0-1])\./,
+];
+
 function isPrivateIp(ip) {
   if (!ip) return true;
-  const s = String(ip).replace(/^::ffff:/, "");
-  if (s === "127.0.0.1" || s === "::1") return true;
-  if (s.startsWith("10.") || s.startsWith("192.168.") || s.startsWith("169.254.")) return true;
-  if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(s)) return true;
-  return false;
+  const alvo = String(ip).replace(/^::ffff:/, "");
+  if (alvo === "127.0.0.1" || alvo === "::1") return true;
+  return FAIXAS_PRIVADAS.some((faixa) => faixa.test(alvo));
 }
+
+// Primeiro cabeçalho preenchido entre os nomes dados.
+const primeiroHeader = (req, nomes) => nomes.map((n) => header(req, n)).find(Boolean) || null;
 
 /** Geo imediato dos headers da edge (Vercel / Cloudflare). */
 function geoFromEdgeHeaders(req) {
-  const city =
-    header(req, "x-vercel-ip-city") ||
-    header(req, "cf-ipcity") ||
-    null;
-  const region =
-    header(req, "x-vercel-ip-country-region") ||
-    header(req, "cf-region") ||
-    header(req, "cf-region-code") ||
-    null;
-  const country =
-    header(req, "x-vercel-ip-country") ||
-    header(req, "cf-ipcountry") ||
-    null;
+  const city = primeiroHeader(req, ["x-vercel-ip-city", "cf-ipcity"]);
+  const region = primeiroHeader(req, ["x-vercel-ip-country-region", "cf-region", "cf-region-code"]);
+  const country = primeiroHeader(req, ["x-vercel-ip-country", "cf-ipcountry"]);
   if (!city && !region && !country) return {};
   return {
     city: city || null,
@@ -91,12 +105,8 @@ async function fetchJson(url, ms = 1600) {
   const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
   const timer = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
   try {
-    const r = await fetch(url, {
-      signal: ctrl?.signal,
-      headers: { accept: "application/json" },
-    });
-    if (!r.ok) return null;
-    return await r.json();
+    const r = await fetch(url, { signal: ctrl?.signal, headers: { accept: "application/json" } });
+    return r.ok ? await r.json() : null;
   } catch {
     return null;
   } finally {
@@ -104,96 +114,81 @@ async function fetchJson(url, ms = 1600) {
   }
 }
 
+// Provedores de geolocalização por IP, na ordem de tentativa. `ler` devolve o local
+// ou null quando a resposta não serve.
+const PROVEDORES_GEO = [
+  {
+    url: (ip) => `https://ipapi.co/${encodeURIComponent(ip)}/json/`,
+    ler: (d) => (d && !d.error && (d.city || d.region || d.country_name || d.country)
+      ? { city: d.city || null, region: d.region || d.region_code || null, country: d.country_name || d.country || null }
+      : null),
+  },
+  {
+    url: (ip) => `https://ipwho.is/${encodeURIComponent(ip)}`,
+    ler: (d) => (d && d.success !== false && (d.city || d.region || d.country)
+      ? { city: d.city || null, region: d.region || d.region_code || null, country: d.country || null }
+      : null),
+  },
+];
+
 async function geoFromIp(ip) {
   if (isPrivateIp(ip)) return {};
-
-  // 1) ipapi.co
-  const a = await fetchJson(`https://ipapi.co/${encodeURIComponent(ip)}/json/`);
-  if (a && !a.error && (a.city || a.region || a.country_name || a.country)) {
-    return {
-      city: a.city || null,
-      region: a.region || a.region_code || null,
-      country: a.country_name || a.country || null,
-    };
+  for (const provedor of PROVEDORES_GEO) {
+    const local = provedor.ler(await fetchJson(provedor.url(ip)));
+    if (local) return local;
   }
-
-  // 2) ipwho.is (fallback)
-  const b = await fetchJson(`https://ipwho.is/${encodeURIComponent(ip)}`);
-  if (b && b.success !== false && (b.city || b.region || b.country)) {
-    return {
-      city: b.city || null,
-      region: b.region || b.region_code || null,
-      country: b.country || null,
-    };
-  }
-
   return {};
 }
 
 async function handleSessionMeta(req, res) {
   const ip = ipFromReq(req);
   const edge = geoFromEdgeHeaders(req);
-  const needLookup = !edge.city && !edge.region;
-  const lookup = needLookup ? await geoFromIp(ip) : {};
-  const city = edge.city || lookup.city || null;
-  const region = edge.region || lookup.region || null;
-  const country = edge.country || lookup.country || null;
-  return json(res, 200, {
+  const precisaConsultar = !edge.city && !edge.region;
+  const consultado = precisaConsultar ? await geoFromIp(ip) : {};
+  const region = edge.region || consultado.region || null;
+  return responder(res, 200, {
     ip: ip || null,
-    city,
+    city: edge.city || consultado.city || null,
     region,
     state: region,
-    country,
+    country: edge.country || consultado.country || null,
   });
 }
 
-const texto = (v, max) => (v == null ? null : String(v).slice(0, max) || null);
+// ── POST: evento de acesso pré-login ─────────────────────────
 
-async function restInsert(table, row) {
+async function restInsert(tabela, linha) {
   const url = supabaseUrl();
-  const key = serviceKey();
-  if (!url || !key) return { ok: false, error: "missing_config" };
-  const r = await fetch(`${url}/rest/v1/${table}`, {
+  const chave = serviceKey();
+  if (!url || !chave) return { ok: false, error: "missing_config" };
+  const r = await fetch(`${url}/rest/v1/${tabela}`, {
     method: "POST",
     headers: {
-      apikey: key,
-      authorization: `Bearer ${key}`,
+      apikey: chave,
+      authorization: `Bearer ${chave}`,
       "content-type": "application/json",
       prefer: "return=minimal",
     },
-    body: JSON.stringify(row),
+    body: JSON.stringify(linha),
   });
-  if (!r.ok) {
-    const text = await r.text().catch(() => "");
-    // O detalhe do banco fica só no log do servidor: a rota é aberta a quem não fez login.
-    console.error(`[access-event] insert ${r.status}:`, text.slice(0, 300));
-    return { ok: false, error: "insert_failed" };
-  }
-  return { ok: true };
+  if (r.ok) return { ok: true };
+  const detalhe = await r.text().catch(() => "");
+  // O detalhe do banco fica só no log do servidor: a rota é aberta a quem não fez login.
+  console.error(`[access-event] insert ${r.status}:`, detalhe.slice(0, 300));
+  return { ok: false, error: "insert_failed" };
 }
 
-async function handleAccessEvent(req, res) {
-  let body = req.body;
-  if (typeof body === "string") {
-    try { body = JSON.parse(body); } catch { body = {}; }
-  }
-  body = body || {};
+// Apenas eventos pré-auth são aceitos neste endpoint.
+const EVENTOS_PERMITIDOS = new Set(["LOGIN_DENIED"]);
 
-  const eventType = String(body.eventType || "").trim().toUpperCase();
-  if (!eventType) return json(res, 400, { error: "event_type_required" });
-
-  // Apenas eventos pré-auth permitidos neste endpoint
-  const allowed = new Set(["LOGIN_DENIED"]);
-  if (!allowed.has(eventType)) return json(res, 403, { error: "event_not_allowed" });
-
-  const ip = ipFromReq(req);
-  const row = {
+// Rota sem login: tudo o que vem de fora tem tamanho máximo e só as chaves conhecidas entram.
+// `loja_id` fica sempre nulo: quem chama não escolhe a empresa em cuja auditoria o registro aparece.
+function montarEvento(body, eventType, ip) {
+  return {
     session_id: null,
     user_id: null,
-    // Rota sem login: quem chama não escolhe a empresa em cuja auditoria o registro aparece.
     loja_id: null,
     event_type: eventType,
-    // Rota sem login: tudo o que vem de fora tem tamanho máximo e só as chaves conhecidas entram.
     route: texto(body.route, 200) || "/login",
     description: texto(body.description, 300) || "Tentativa de login negada",
     metadata: {
@@ -205,77 +200,85 @@ async function handleAccessEvent(req, res) {
       user_agent: texto(body.userAgent, 500),
     },
   };
-
-  const result = await restInsert("tab_access_events", row);
-  if (!result.ok) {
-    // Tabela pode ainda não existir no ambiente — não quebra o login
-    return json(res, 200, { ok: false, skipped: true, error: result.error });
-  }
-  return json(res, 200, { ok: true });
 }
+
+async function handleAccessEvent(req, res) {
+  const body = lerCorpo(req);
+  const eventType = String(body.eventType || "").trim().toUpperCase();
+  if (!eventType) return responder(res, 400, { error: "event_type_required" });
+  if (!EVENTOS_PERMITIDOS.has(eventType)) return responder(res, 403, { error: "event_not_allowed" });
+
+  const resultado = await restInsert("tab_access_events", montarEvento(body, eventType, ipFromReq(req)));
+  // Tabela pode ainda não existir no ambiente — não quebra o login
+  if (!resultado.ok) return responder(res, 200, { ok: false, skipped: true, error: resultado.error });
+  return responder(res, 200, { ok: true });
+}
+
+// ── POST ?scope=qz-sign ──────────────────────────────────────
 
 function qzPrivateKeyPem() {
-  const raw = process.env.QZ_PRIVATE_KEY_PEM || "";
+  const bruto = process.env.QZ_PRIVATE_KEY_PEM || "";
   // Na Vercel, colar a chave com quebras de linha reais funciona; se vier
   // com "\n" escapado (ex.: CLI/um único valor de linha), desfaz aqui.
-  return raw.includes("-----BEGIN") ? raw.replace(/\\n/g, "\n") : "";
+  return bruto.includes("-----BEGIN") ? bruto.replace(/\\n/g, "\n") : "";
 }
+
+// No ilike, "_" e "%" são curingas: sem o escape, um e-mail parecido casaria com o de outra pessoa.
+const escaparIlike = (valor) => valor.replace(/[\\%_*]/g, "\\$&");
 
 /** true somente para o token de um usuário que existe no cadastro e não está inativo. */
 async function usuarioAtivo(req) {
   const auth = req.headers.authorization || "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
   const url = supabaseUrl();
-  const key = serviceKey();
-  if (!token || !url || !key) return false;
-  const userResponse = await fetch(`${url}/auth/v1/user`, {
-    headers: { apikey: key, authorization: `Bearer ${token}` },
+  const chave = serviceKey();
+  if (!token || !url || !chave) return false;
+
+  const respUsuario = await fetch(`${url}/auth/v1/user`, {
+    headers: { apikey: chave, authorization: `Bearer ${token}` },
   });
-  if (!userResponse.ok) return false;
-  const email = String((await userResponse.json())?.email || "").trim().toLowerCase();
+  if (!respUsuario.ok) return false;
+  const email = String((await respUsuario.json())?.email || "").trim().toLowerCase();
   if (!email) return false;
-  // No ilike, "_" e "%" são curingas: sem o escape, um e-mail parecido casaria com o de outra pessoa.
-  const response = await fetch(`${url}/rest/v1/tab_usuarios?email=ilike.${encodeURIComponent(email.replace(/[\\%_*]/g, "\\$&"))}&select=ativo&limit=1`, {
-    headers: { apikey: key, authorization: `Bearer ${key}` },
-  });
-  if (!response.ok) return false;
-  const operador = (await response.json())?.[0];
+
+  const respLinha = await fetch(
+    `${url}/rest/v1/tab_usuarios?email=ilike.${encodeURIComponent(escaparIlike(email))}&select=ativo&limit=1`,
+    { headers: { apikey: chave, authorization: `Bearer ${chave}` } },
+  );
+  if (!respLinha.ok) return false;
+  const operador = (await respLinha.json())?.[0];
   return !!operador && operador.ativo !== false;
 }
 
 async function handleQzSign(req, res) {
-  if (!(await usuarioAtivo(req).catch(() => false))) return json(res, 401, { error: "login_required" });
+  if (!(await usuarioAtivo(req).catch(() => false))) return responder(res, 401, { error: "login_required" });
 
-  let body = req.body;
-  if (typeof body === "string") {
-    try { body = JSON.parse(body); } catch { body = {}; }
-  }
-  body = body || {};
+  const body = lerCorpo(req);
   const toSign = typeof body.toSign === "string" ? body.toSign : "";
-  if (!toSign) return json(res, 400, { error: "to_sign_required" });
+  if (!toSign) return responder(res, 400, { error: "to_sign_required" });
   // O QZ Tray sempre manda o SHA-256 do pedido em hexadecimal; nada além disso é assinado.
-  if (!/^[0-9a-f]{64}$/i.test(toSign)) return json(res, 400, { error: "to_sign_invalid" });
+  if (!/^[0-9a-f]{64}$/i.test(toSign)) return responder(res, 400, { error: "to_sign_invalid" });
 
   const pem = qzPrivateKeyPem();
-  if (!pem) return json(res, 503, { error: "qz_private_key_not_configured" });
+  if (!pem) return responder(res, 503, { error: "qz_private_key_not_configured" });
 
   try {
-    const privateKey = forge.pki.privateKeyFromPem(pem);
-    const md = forge.md.sha512.create();
-    md.update(toSign, "utf8");
-    const signature = forge.util.encode64(privateKey.sign(md));
-    return json(res, 200, { signature });
+    const chavePrivada = forge.pki.privateKeyFromPem(pem);
+    const resumo = forge.md.sha512.create();
+    resumo.update(toSign, "utf8");
+    return responder(res, 200, { signature: forge.util.encode64(chavePrivada.sign(resumo)) });
   } catch (e) {
     console.error("[access-event] qz-sign:", e?.message || e);
-    return json(res, 500, { error: "sign_failed" });
+    return responder(res, 500, { error: "sign_failed" });
   }
 }
+
+// ── entrada ──────────────────────────────────────────────────
 
 export default async function handler(req, res) {
   if (req.method === "GET") return handleSessionMeta(req, res);
   if (req.method === "POST") {
-    if (req.query?.scope === "qz-sign") return handleQzSign(req, res);
-    return handleAccessEvent(req, res);
+    return req.query?.scope === "qz-sign" ? handleQzSign(req, res) : handleAccessEvent(req, res);
   }
-  return json(res, 405, { error: "method_not_allowed" });
+  return responder(res, 405, { error: "method_not_allowed" });
 }

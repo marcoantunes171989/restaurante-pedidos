@@ -62,6 +62,29 @@ function useAcoesDaFila(lojaInfo, onAtualizarStatus) {
   return { processandoId, reimprimir, marcarImpresso, cancelar };
 }
 
+const CHIP_FILTRO_ATIVO = "border-[#F38525] bg-[rgba(243,133,37,0.12)] text-[#F38525]";
+const CHIP_FILTRO_INATIVO = "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]";
+
+function FiltrosDeStatus({ selecionado, onEscolher }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {FILTROS.map(({ id, label }) => {
+        const tom = selecionado === id ? CHIP_FILTRO_ATIVO : CHIP_FILTRO_INATIVO;
+        return (
+          <button
+            key={id}
+            type="button"
+            onClick={() => onEscolher(id)}
+            className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${tom}`}
+          >
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function Cabecalho({ onRecarregar }) {
   return (
     <div className={`relative overflow-hidden rounded-[2rem] border border-[var(--pp-border)] bg-white p-6 ${SOMBRA}`}>
@@ -252,22 +275,7 @@ export default function ImpressoesCozinhaAdmin({
       <Manutencao emAtencao={emAtencao} impressoras={impressoras} categorias={categorias} />
       <Resumo impressoes={impressoes} emAtencao={emAtencao} />
 
-      <div className="flex flex-wrap gap-2">
-        {FILTROS.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => trocarFiltro(id)}
-            className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-              filtro === id
-                ? "border-[#F38525] bg-[rgba(243,133,37,0.12)] text-[#F38525]"
-                : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <FiltrosDeStatus selecionado={filtro} onEscolher={trocarFiltro} />
 
       <div className={`rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 ${SOMBRA}`}>
         {lista.length === 0 ? (

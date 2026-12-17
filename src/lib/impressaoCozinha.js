@@ -68,14 +68,10 @@ export function resolverImpressoraDoItem(item, ctx = {}) {
   const legada = cadastrada ? null : impressoraLegada(doSetor.setor);
   const impressora = cadastrada || legada;
 
-  return {
-    ...doSetor,
-    // A legada não tem cadastro: o vínculo por id deixa de valer.
-    impressoraId: legada ? null : (impressora?.id ?? vinculo.id),
-    impressora,
-    origemImpressora: legada ? "setor-legado" : vinculo.origem,
-    categoria,
-  };
+  // A legada não tem cadastro: o vínculo por id deixa de valer.
+  const impressoraId = legada ? null : (impressora?.id ?? vinculo.id);
+  const origemImpressora = legada ? "setor-legado" : vinculo.origem;
+  return Object.assign({}, doSetor, { impressoraId, impressora, origemImpressora, categoria });
 }
 
 // Cada par setor + impressora é uma comanda separada.
@@ -120,24 +116,24 @@ export function agruparItensPorSetorCadastro(itens = [], ctx = {}) {
   const porChave = new Map();
   const semSetor = [];
 
-  itens.forEach((item, indice) => {
+  for (let indice = 0; indice < itens.length; indice += 1) {
+    const item = itens[indice];
     // Prato pesado na balança (comida por quilo) já saiu do buffet: não vai para a produção.
-    if (item?.unidade === "kg") return;
+    if (item?.unidade === "kg") continue;
     const destino = resolverImpressoraDoItem(item, ctx);
     if (!destino.setorId || !destino.setor) {
       semSetor.push({ ...item, _idx: indice });
-      return;
+      continue;
     }
     const chave = chaveDoGrupo(destino);
-    const grupo = porChave.get(chave) || novoGrupo(destino);
-    porChave.set(chave, grupo);
-    grupo.itens.push({
+    if (!porChave.has(chave)) porChave.set(chave, novoGrupo(destino));
+    porChave.get(chave).itens.push({
       ...item,
       _idx: indice,
       _origemVinculo: destino.origem,
       _origemImpressora: destino.origemImpressora,
     });
-  });
+  }
 
   return { grupos: ordenarGrupos([...porChave.values()], ctx.setores || []), semSetor };
 }
@@ -177,10 +173,14 @@ export function montarFilasImpressaoPedido(pedido, ctx = {}, origem = "sistema")
     garcom: pedido?.garcom || ctx.garcom || "",
   };
 
+  const lojaId = pedido?.lojaId ?? ctx.lojaId ?? null;
+  const pedidoId = String(pedido?.id || "");
+  const pedidoNumero = numeroPedidoDigitos(pedido);
+
   const filas = grupos.map((grupo) => ({
-    lojaId: pedido?.lojaId ?? ctx.lojaId ?? null,
-    pedidoId: String(pedido?.id || ""),
-    pedidoNumero: numeroPedidoDigitos(pedido),
+    lojaId,
+    pedidoId,
+    pedidoNumero,
     setorId: grupo.setorId,
     setorNome: grupo.setorNome,
     impressoraId: grupo.impressoraId ?? null,
@@ -219,7 +219,8 @@ export const TIPOS_IMPRESSORA = [
 ];
 
 export function rotuloTipoImpressora(tipo) {
-  return TIPOS_IMPRESSORA.find((t) => t.id === tipo)?.label || tipo || "Local";
+  const encontrado = TIPOS_IMPRESSORA.find((t) => t.id === tipo);
+  return encontrado?.label || tipo || "Local";
 }
 
 const ENTIDADES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };

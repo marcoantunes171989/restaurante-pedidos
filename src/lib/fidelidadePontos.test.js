@@ -57,8 +57,9 @@ describe("saldo de pontos em reais", () => {
   });
   it.each(["src/pages/pdv/CashierPdv.jsx", "src/components/orders/AccountCard.jsx", "src/components/orders/checkout/CashierCheckout.jsx", "src/CardapioPublico.jsx"])(
     "%s usa a conta única", (arquivo) => {
-      const codigo = readFileSync(arquivo, "utf8");
-      expect(codigo).toContain("reaisDosPontos(saldoPontos, ");
+      // A conta do caixa mora em pdvPainelCaixa.js (saiu do CashierPdv na reescrita).
+      const codigo = arquivo.endsWith("CashierPdv.jsx") ? readFileSync("src/pages/pdv/pdvPainelCaixa.js", "utf8") : readFileSync(arquivo, "utf8");
+      expect(codigo).toContain(arquivo.endsWith("CashierPdv.jsx") ? "reaisDosPontos(saldo, " : "reaisDosPontos(saldoPontos, ");
       expect(codigo).not.toMatch(/saldoPontos \/ \w+\) \* 100/);
     });
 });
@@ -67,7 +68,9 @@ describe("todas as telas usam a mesma regra", () => {
   const ler = (f) => readFileSync(f, "utf8");
   it("crédito e aviso do caixa partem de pontosDaVenda", () => {
     expect(ler("src/App.jsx")).toContain("total: totalDoServidor ?? info?.total");
-    expect(ler("src/pages/pdv/CashierPdv.jsx")).toContain("pontosDoCliente(pontosDaVenda(");
+    const painel = ler("src/pages/pdv/pdvPainelCaixa.js");
+    expect(painel).toContain("pontosDaVenda({");
+    expect(painel).toContain("pontosDoCliente(pontos, telefone)");
   });
   it.each(["src/App.jsx", "src/CardapioPublico.jsx", "src/components/orders/AccountCard.jsx", "src/components/orders/checkout/CashierCheckout.jsx", "src/pages/pdv/CashierPdv.jsx"])(
     "%s não calcula pontos sobre o subtotal", (arquivo) => {

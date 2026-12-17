@@ -1,17 +1,17 @@
 import {
   BarChart3,
+  Wallet,
   Cloud,
   Globe2,
+  ShieldCheck,
   HeartHandshake,
   MessageCircle,
   Receipt,
   Play,
-  ShieldCheck,
-  Wallet,
 } from "lucide-react";
+import { HERO, NOME_SISTEMA } from "../content";
 import { Botao, Picture, Reveal } from "../ui";
 import { goTo } from "../utils";
-import { HERO, NOME_SISTEMA } from "../content";
 import { linkWhatsappConsultor } from "../../config/contato";
 
 const ICONES_DOS_BENEFICIOS = { barChart: BarChart3, wallet: Wallet };
@@ -105,6 +105,28 @@ function SelosDoTopo() {
   );
 }
 
+function TituloDoTopo() {
+  return (
+    <h1 className="pp-landing-display text-[clamp(2.25rem,1.35rem+4vw,4.5rem)] leading-[1.05] tracking-[0.01em]">
+      <span className="block text-[#F38525]">{HERO.destaqueLaranja}</span>
+      <span className="mt-1 block text-white">{HERO.destaqueBranco}</span>
+    </h1>
+  );
+}
+
+// Blocos do topo, de cima para baixo; cada um entra um pouco depois do anterior.
+const BLOCOS_DO_TOPO = [
+  { atraso: 0, conteudo: <TituloDoTopo /> },
+  {
+    atraso: 90,
+    conteudo: <p className="mt-5 max-w-xl text-base leading-7 text-white/90 sm:text-lg lg:text-xl">{HERO.subtitulo}</p>,
+  },
+  { atraso: 130, conteudo: <BeneficiosDoTopo /> },
+  { atraso: 170, conteudo: <p className="mt-6 max-w-xl text-sm leading-6 text-white/70">{HERO.apoio}</p> },
+  { atraso: 210, conteudo: <AcoesDoTopo /> },
+  { atraso: 250, conteudo: <SelosDoTopo /> },
+];
+
 /**
  * Topo da página: a promessa "Gestão em tempo real" sobre a foto em tela
  * cheia. A marca aparece só no cabeçalho, não se repete aqui.
@@ -116,32 +138,11 @@ export default function HeroSection() {
 
       <div className="mx-auto flex min-h-[100svh] max-w-7xl flex-col justify-center px-5 pb-16 pt-28 sm:pt-32 lg:px-8 lg:pb-20">
         <div className="relative z-10 max-w-3xl">
-          <Reveal>
-            <h1 className="pp-landing-display text-[clamp(2.25rem,1.35rem+4vw,4.5rem)] leading-[1.05] tracking-[0.01em]">
-              <span className="block text-[#F38525]">{HERO.destaqueLaranja}</span>
-              <span className="mt-1 block text-white">{HERO.destaqueBranco}</span>
-            </h1>
-          </Reveal>
-
-          <Reveal delay={90}>
-            <p className="mt-5 max-w-xl text-base leading-7 text-white/90 sm:text-lg lg:text-xl">{HERO.subtitulo}</p>
-          </Reveal>
-
-          <Reveal delay={130}>
-            <BeneficiosDoTopo />
-          </Reveal>
-
-          <Reveal delay={170}>
-            <p className="mt-6 max-w-xl text-sm leading-6 text-white/70">{HERO.apoio}</p>
-          </Reveal>
-
-          <Reveal delay={210}>
-            <AcoesDoTopo />
-          </Reveal>
-
-          <Reveal delay={250}>
-            <SelosDoTopo />
-          </Reveal>
+          {BLOCOS_DO_TOPO.map(({ atraso, conteudo }) => (
+            <Reveal key={atraso} delay={atraso}>
+              {conteudo}
+            </Reveal>
+          ))}
         </div>
       </div>
     </section>

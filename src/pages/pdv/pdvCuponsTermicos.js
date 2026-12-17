@@ -103,7 +103,7 @@ function linhaAssinatura(rotulo) {
   return `<div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">${esc(rotulo)}</div></div>`;
 }
 
-/** Modificadores legíveis para cupom (+ extra / − remoção / obs). */
+/** Linhas dos modificadores do item para o cupom: "+ extra", "- Sem x", "· ingrediente" e "Obs: …". */
 export function linhasModificadores(item = {}) {
   const extras = item.extraIngredients || [];
   // "Sem …" já aparece como remoção, e o que é extra já saiu com o "+".
@@ -118,10 +118,10 @@ export function linhasModificadores(item = {}) {
 }
 
 function modsHtml(item, { grande = false } = {}) {
-  const linhas = linhasModificadores(item);
-  if (!linhas.length) return "";
-  const cls = grande ? "mod big-mod b" : "mod";
-  return linhas.map((l) => `<div class="${cls}" data-ind="3">${esc(l)}</div>`).join("");
+  const classe = grande ? "mod big-mod b" : "mod";
+  return linhasModificadores(item)
+    .map((linha) => `<div class="${classe}" data-ind="3">${esc(linha)}</div>`)
+    .join("");
 }
 
 // Sem setor no cadastro, o nome da categoria ou do produto decide.
@@ -141,12 +141,14 @@ function categoriaDoItem(item, produto, categories) {
 }
 
 /**
- * Resolve o setor de produção do item.
- * Prioridade: produto.setorId → categoria.setorId → heurística de nome.
- * `categories` opcional (migration 077) habilita o fallback por categoria.
+ * Setor de produção do item, pela ordem: setor do produto, setor da categoria (migration 077,
+ * só se `categories` vier) e, por último, um palpite pelo nome da categoria ou do produto.
  */
 export function setorDoItemCupom(item, products = [], setores = [], categories = []) {
-  const nomes = new Map(setores.filter((s) => s?.id != null).map((s) => [String(s.id), s.nome || s.name || `Setor ${s.id}`]));
+  const nomes = new Map();
+  for (const setor of setores) {
+    if (setor?.id != null) nomes.set(String(setor.id), setor.nome || setor.name || `Setor ${setor.id}`);
+  }
   const nomeDo = (id) => (id != null ? nomes.get(String(id)) : undefined);
   const produto = produtoDoItem(item, products);
   const cadastrado = nomeDo(item?.setorId ?? produto?.setorId)
@@ -157,13 +159,14 @@ export function setorDoItemCupom(item, products = [], setores = [], categories =
   return palpite?.setor ?? "Cozinha";
 }
 
-/** Agrupa itens planos por nome de setor, na ordem de cadastro dos setores. */
+/** Itens agrupados pelo nome do setor; primeiro os setores cadastrados (na ordem do cadastro), depois os demais. */
 export function agruparItensPorSetor(itens = [], products = [], setores = [], categories = []) {
   const grupos = new Map();
   for (const item of itens) {
     const setor = setorDoItemCupom(item, products, setores, categories);
-    if (!grupos.has(setor)) grupos.set(setor, []);
-    grupos.get(setor).push(item);
+    const doSetor = grupos.get(setor) ?? [];
+    doSetor.push(item);
+    grupos.set(setor, doSetor);
   }
   const cadastrados = setores.filter((s) => s.ativo !== false).map((s) => s.nome || s.name).filter(Boolean);
   const ordem = [...cadastrados.filter((n) => grupos.has(n)), ...[...grupos.keys()].filter((n) => !cadastrados.includes(n))];
@@ -1038,15 +1041,15 @@ const atendimentoDa = (conta) => {
   return /balc/i.test(conta?.mesa || "") ? "Balcão" : "Salão";
 };
 
-/** Contexto padrão a partir da conta do PDV. */
+/** Monta o contexto dos cupons (cabeçalho da conta, dados do caixa e valores) a partir da conta aberta do PDV. */
 export function montarCtxConta({
   lojaInfo, conta, pedidos = [], products = [], categories = [], setores = [], currentUser, caixaAberto,
   financeiros = {}, pessoas = 0, observacaoGeral = "", garcom = "", cpfCliente = "", parcial = null,
 } = {}) {
-  const primeiro = pedidos[0];
+  const [primeiro] = pedidos;
   const comanda = (conta?.comandas || []).filter(Boolean).join(", ") || primeiro?.command || "";
   const pedidoNumero = primeiro?.id ? numeroPedidoDigitos(primeiro) : (comanda || "").replace(/\D/g, "").slice(-6);
-  const daConta = {
+  const doAtendimento = {
     mesa: conta?.mesa || "",
     comanda,
     pedidoNumero,
@@ -1062,7 +1065,7 @@ export function montarCtxConta({
   };
   return {
     lojaInfo,
-    ...daConta,
+    ...doAtendimento,
     cpfCliente,
     ...doCaixa,
     garcom,
@@ -1072,7 +1075,7 @@ export function montarCtxConta({
     setores,
     pessoas,
     observacaoGeral,
-    parcial, // o que já foi pago: sem isto a pré-conta aberta pelos botões não mostra o "JÁ PAGO"
+    parcial, // o que já foi pago: sem ele a pré-conta não mostra o "JÁ PAGO"
     ...financeiros,
   };
 }
@@ -1084,9 +1087,10 @@ const PAUSA_ENTRE_SETORES_MS = 350;
 export async function imprimirPedidosProducaoPorSetor(ctx = {}) {
   const { itens = [], products = [], setores = [], categories = [] } = ctx;
   const grupos = agruparItensPorSetor(itens, products, setores, categories);
-  if (!grupos.length) {
-    const ok = await abrirCupomTermico("Cozinha", htmlPedidoProducao({ ...ctx, setor: "Cozinha", itens: [] }));
-    return ok ? 1 : 0;
+  if (grupos.length === 0) {
+    // Nenhum item tem setor: sai um cupom único da cozinha, sem itens.
+    const impresso = await abrirCupomTermico("Cozinha", htmlPedidoProducao({ ...ctx, setor: "Cozinha", itens: [] }));
+    return impresso ? 1 : 0;
   }
   grupos.forEach((grupo, i) => {
     const impressoraNome = setores.find((s) => (s.nome || s.name) === grupo.setor)?.impressoraNome || "";
@@ -1099,19 +1103,17 @@ export async function imprimirPedidosProducaoPorSetor(ctx = {}) {
   return grupos.length;
 }
 
-/** Imprime uma fila já montada (monitoramento / auto-impressão). */
+/** Imprime o cupom de uma fila de produção já montada (monitor de impressão / auto-impressão). */
 export function imprimirFilaProducao(fila, ctx = {}) {
   const setor = fila.setorNome || "Cozinha";
   const pedidoNumero = fila.pedidoNumero || fila.pedidoId || "";
+  const textos = Object.fromEntries(["impressoraNome", "mesa", "comanda", "garcom"].map((campo) => [campo, fila[campo] || ""]));
   const dados = {
     lojaInfo: ctx.lojaInfo,
     setor,
     pedidoNumero,
-    impressoraNome: fila.impressoraNome || "",
-    mesa: fila.mesa || "",
-    comanda: fila.comanda || "",
+    ...textos,
     atendimento: fila.atendimento || "Salão",
-    garcom: fila.garcom || "",
     entradaISO: fila.criadoEmISO || null,
     itens: fila.itens || [],
     observacaoGeral: ctx.observacaoGeral || "",

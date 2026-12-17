@@ -138,6 +138,15 @@ export function GeradorComandas({
 // ══════════════════════════════════════════════════════════════
 //  Aba 1 — Gerar novas comandas
 // ══════════════════════════════════════════════════════════════
+/** Quando o valor vindo de fora muda, repassa o novo valor ao estado local (ajuste feito na renderização, sem efeito). */
+function useAoMudarDeFora(valor, aplicar) {
+  const [anterior, setAnterior] = useState(valor);
+  if (!Object.is(anterior, valor)) {
+    setAnterior(valor);
+    aplicar(valor);
+  }
+}
+
 function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", onSalvarLogo, onIrCardapioExterno, comandasRegistradas = [] }) {
   const [nomeEmpresa, setNomeEmpresa] = useState(empresa);
   const [logoUrl, setLogoUrl]         = useState(logoSalvo || "");
@@ -169,10 +178,10 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
   const [verPreview, setVerPreview]   = useState("frente"); // frente | verso
   const fileLogoRef = useRef(null);
 
-  // Sincroniza identidade quando muda a empresa/logo do banco
-  useEffect(() => { setLogoUrl(logoSalvo || ""); }, [logoSalvo]);
-  useEffect(() => { setNomeEmpresa(empresa); }, [empresa]);
-  useEffect(() => { setPrefixo(prefixoLoja); }, [prefixoLoja]);
+  // A identidade acompanha a empresa, a logo e o prefixo que vêm do banco.
+  useAoMudarDeFora(logoSalvo, (logo) => setLogoUrl(logo || ""));
+  useAoMudarDeFora(empresa, setNomeEmpresa);
+  useAoMudarDeFora(prefixoLoja, setPrefixo);
 
   const opcoesImpressao = () => ({ nomeEmpresa, logoUrl: mostrarLogo ? logoUrl : "", chamada, colunas, tamanho, instrucao: instrucaoUso, layout });
 
@@ -259,11 +268,12 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
   }
 
   const codigoExemplo = gerarCodigo(prefixo || "CMD", inicio);
+  const cartaoKpi = (rot, val, sub, cor, Icone, mono = false) => ({ rot, val, sub, cor, Icone, mono });
   const KPI_CARDS = [
-    { rot: "Total de comandas geradas", val: kpis.total, sub: "registradas nesta empresa", cor: "#012E46", Icone: IconComanda, mono: false },
-    { rot: "Faixa numérica atual", val: kpis.faixa, sub: `Próximo: ${kpis.proximo}`, cor: "#012E46", Icone: IconRecibo, mono: true },
-    { rot: "Comandas ativas", val: kpis.ativas, sub: kpis.inativas > 0 ? `${kpis.inativas} inativa(s)` : "todas ativas", cor: "#5E8C31", Icone: IconCheck, mono: false },
-    { rot: "Prontas para impressão", val: comandas.length, sub: comandas.length ? "comandas neste lote" : "gere um lote", cor: "#F38525", Icone: IconImpressora, mono: false },
+    cartaoKpi("Total de comandas geradas", kpis.total, "registradas nesta empresa", "#012E46", IconComanda),
+    cartaoKpi("Faixa numérica atual", kpis.faixa, `Próximo: ${kpis.proximo}`, "#012E46", IconRecibo, true),
+    cartaoKpi("Comandas ativas", kpis.ativas, kpis.inativas > 0 ? `${kpis.inativas} inativa(s)` : "todas ativas", "#5E8C31", IconCheck),
+    cartaoKpi("Prontas para impressão", comandas.length, comandas.length ? "comandas neste lote" : "gere um lote", "#F38525", IconImpressora),
   ];
   const PASSOS = [
     { n: "1", Icone: IconImpressora, t: "Gere e imprima", d: "Crie as comandas com a identidade da empresa e imprima." },

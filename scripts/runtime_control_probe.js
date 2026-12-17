@@ -1,16 +1,15 @@
 /**
- * Sonda runtime de contraste/conteúdo para controles do Pedido Prime.
+ * Sonda de contraste e conteúdo dos controles do Pedido Prime, executada no navegador.
  *
- * Uso no DevTools / Playwright page.evaluate:
+ * Como usar (DevTools ou Playwright `page.evaluate`):
  *   const { probeControls } = await import('/scripts/runtime_control_probe.js');
- *   // ou cole o IIFE no console:
+ *   // ou cole o arquivo inteiro no console e use window.PedidoPrimeControlProbe:
  *   probeControls({ selector: 'button, [role="tab"], .filter-chip' })
  *
- * Também pode ser injetado via:
- *   node -e "..." não aplica — precisa do DOM da página.
+ * Precisa do DOM da página: não roda em `node -e`.
  *
- * Retorna achados de alta confiança: texto ausente, cor≈fundo, branco sobre
- * laranja, petróleo sobre petróleo, só ponto/ícone sem rótulo.
+ * Aponta só achados de alta confiança: rótulo ausente, cor igual ao fundo, branco
+ * sobre laranja, petróleo sobre petróleo e controle com só ponto/ícone, sem nome.
  */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) {
@@ -23,80 +22,133 @@
   const LARANJA = { r: 243, g: 133, b: 37 };
   const BRANCO = { r: 255, g: 255, b: 255 };
 
+  const SELETOR_PADRAO = 'button, [role="button"], [role="tab"], .filter-chip, a.btn-laranja, a.btn-petroleo';
+  const MAX_FILHOS = 40;
+
+  // ── cores ──────────────────────────────────────────────────
+
+  const TRANSPARENTES = ["transparent", "rgba(0, 0, 0, 0)"];
+
+  // Texto de cor CSS → { r, g, b, a } (o canvas normaliza qualquer formato); null se transparente ou ilegível.
   function parseColor(input) {
-    if (!input || input === "transparent" || input === "rgba(0, 0, 0, 0)") return null;
+    if (!input || TRANSPARENTES.includes(input)) return null;
     const ctx = document.createElement("canvas").getContext("2d");
     ctx.fillStyle = "#000";
     ctx.fillStyle = input;
-    const computed = ctx.fillStyle;
-    if (computed.startsWith("#")) {
-      const hex = computed.slice(1);
-      const full = hex.length === 3 ? hex.split("").map((c) => c + c).join("") : hex;
-      return {
-        r: parseInt(full.slice(0, 2), 16),
-        g: parseInt(full.slice(2, 4), 16),
-        b: parseInt(full.slice(4, 6), 16),
-        a: 1,
-      };
+    const normalizada = ctx.fillStyle;
+
+    if (normalizada.startsWith("#")) {
+      const hex = normalizada.slice(1);
+      const cheio = hex.length === 3 ? [...hex].map((c) => c + c).join("") : hex;
+      const [r, g, b] = [0, 2, 4].map((i) => parseInt(cheio.slice(i, i + 2), 16));
+      return { r, g, b, a: 1 };
     }
-    const m = computed.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+    const m = normalizada.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
     if (!m) return null;
     return { r: +m[1], g: +m[2], b: +m[3], a: m[4] == null ? 1 : +m[4] };
   }
 
+  // As duas cores existem e cada canal difere no máximo `tol`.
   function near(a, b, tol = 18) {
     if (!a || !b) return false;
-    return Math.abs(a.r - b.r) <= tol && Math.abs(a.g - b.g) <= tol && Math.abs(a.b - b.b) <= tol;
+    return ["r", "g", "b"].every((canal) => Math.abs(a[canal] - b[canal]) <= tol);
   }
 
-  function luminance(c) {
-    if (!c) return 0;
-    const ch = ["r", "g", "b"].map((k) => {
-      const v = c[k] / 255;
+  function luminance(cor) {
+    if (!cor) return 0;
+    const [r, g, b] = ["r", "g", "b"].map((canal) => {
+      const v = cor[canal] / 255;
       return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
     });
-    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   }
 
   function contrastRatio(fg, bg) {
     if (!fg || !bg) return null;
-    const L1 = luminance(fg);
-    const L2 = luminance(bg);
-    const hi = Math.max(L1, L2);
-    const lo = Math.min(L1, L2);
-    return (hi + 0.05) / (lo + 0.05);
+    const [claro, escuro] = [luminance(fg), luminance(bg)].sort((x, y) => y - x);
+    return (claro + 0.05) / (escuro + 0.05);
   }
 
-  function visibleText(el) {
-    const t = (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim();
-    return t;
-  }
+  // ── texto e nome acessível ─────────────────────────────────
+
+  const compactar = (texto) => texto.replace(/\s+/g, " ").trim();
+
+  const visibleText = (el) => compactar(el.innerText || el.textContent || "");
 
   function accessibleName(el) {
-    return (
-      el.getAttribute("aria-label") ||
-      el.getAttribute("title") ||
-      el.getAttribute("aria-labelledby") ||
-      visibleText(el) ||
-      ""
-    ).trim();
+    const nome = el.getAttribute("aria-label")
+      || el.getAttribute("title")
+      || el.getAttribute("aria-labelledby")
+      || visibleText(el);
+    return (nome || "").trim();
   }
 
-  function pseudoStyle(el, which) {
+  function pseudoStyle(el, qual) {
     try {
-      const s = getComputedStyle(el, which);
-      return {
-        content: s.content,
-        color: s.color,
-        backgroundColor: s.backgroundColor,
-        display: s.display,
-        width: s.width,
-        height: s.height,
-      };
+      const { content, color, backgroundColor, display, width, height } = getComputedStyle(el, qual);
+      return { content, color, backgroundColor, display, width, height };
     } catch {
       return null;
     }
   }
+
+  // ── regras de achado ───────────────────────────────────────
+
+  // Combinações de cor suspeitas do próprio controle: [achado, condição].
+  const REGRAS_COR_CONTROLE = [
+    ["fg-igual-bg", (fg, bg) => near(fg, bg, 12)],
+    ["branco-sobre-laranja", (fg, bg) => near(bg, LARANJA) && near(fg, BRANCO, 30)],
+    ["petroleo-sobre-petroleo", (fg, bg) => near(bg, PETROLEO) && near(fg, PETROLEO, 20)],
+    ["laranja-sobre-laranja", (fg, bg) => near(bg, LARANJA) && near(fg, LARANJA, 20)],
+  ];
+
+  // Idem para os elementos internos; `bgPai` é o fundo do controle que os contém.
+  const REGRAS_COR_FILHO = [
+    ["fg-igual-bg", (fg, bg) => near(fg, bg, 12)],
+    ["branco-sobre-laranja-herdado", (fg, bg, bgPai) => near(bgPai, LARANJA) && near(fg, BRANCO, 30)],
+    ["branco-sobre-laranja", (fg, bg) => near(bg, LARANJA) && near(fg, BRANCO, 30)],
+  ];
+
+  const aplicarRegras = (regras, ...cores) => regras.filter(([, vale]) => vale(...cores)).map(([id]) => id);
+
+  function achadosDeVisibilidade(cs, rect) {
+    const achados = [];
+    if (rect.width < 2 || rect.height < 2) achados.push("dimensoes-quase-zero");
+    if (cs.visibility === "hidden" || cs.display === "none" || Number(cs.opacity) === 0) {
+      achados.push("oculto-por-estilo");
+    }
+    return achados;
+  }
+
+  function achadosDeRotulo(el, texto, nome) {
+    if (texto && texto !== ".") return [];
+    const temIcone = !!el.querySelector("svg, img, [class*='icon'], [aria-hidden='true']");
+    const achados = [];
+    if (!nome) achados.push(temIcone ? "so-icone-sem-nome-acessivel" : "sem-rotulo");
+    if (texto === ".") achados.push("rotulo-ponto");
+    return achados;
+  }
+
+  function descreverFilho(filho, bgControle) {
+    const cs = getComputedStyle(filho);
+    const fg = parseColor(cs.color);
+    const bg = parseColor(cs.backgroundColor);
+    const issues = aplicarRegras(REGRAS_COR_FILHO, fg, bg, bgControle);
+    if ((filho.textContent || "").trim() === ".") issues.push("rotulo-ponto");
+    return {
+      tag: filho.tagName.toLowerCase(),
+      className: String(filho.className || "").slice(0, 160),
+      text: compactar(filho.textContent || "").slice(0, 80),
+      color: cs.color,
+      backgroundColor: cs.backgroundColor,
+      fontSize: cs.fontSize,
+      opacity: cs.opacity,
+      issues,
+    };
+  }
+
+  // Filhos com algum achado, ou com texto curtíssimo (≤ 2 caracteres, típico de ícone/ponto).
+  const filhoRelevante = (c) => c.issues.length || (c.text && c.text.length <= 2);
 
   function describe(el) {
     const cs = getComputedStyle(el);
@@ -105,48 +157,19 @@
     const bg = parseColor(cs.backgroundColor);
     const text = visibleText(el);
     const name = accessibleName(el);
-    const issues = [];
 
-    if (rect.width < 2 || rect.height < 2) {
-      issues.push("dimensoes-quase-zero");
-    }
-    if (cs.visibility === "hidden" || cs.display === "none" || Number(cs.opacity) === 0) {
-      issues.push("oculto-por-estilo");
-    }
-    if (!text || text === ".") {
-      const hasIcon = !!el.querySelector("svg, img, [class*='icon'], [aria-hidden='true']");
-      if (hasIcon && !name) issues.push("so-icone-sem-nome-acessivel");
-      if (!hasIcon && !name) issues.push("sem-rotulo");
-      if (text === ".") issues.push("rotulo-ponto");
-    }
-    if (near(color, bg, 12)) issues.push("fg-igual-bg");
-    if (near(bg, LARANJA) && near(color, BRANCO, 30)) issues.push("branco-sobre-laranja");
-    if (near(bg, PETROLEO) && near(color, PETROLEO, 20)) issues.push("petroleo-sobre-petroleo");
-    if (near(bg, LARANJA) && near(color, LARANJA, 20)) issues.push("laranja-sobre-laranja");
-
+    const issues = [
+      ...achadosDeVisibilidade(cs, rect),
+      ...achadosDeRotulo(el, text, name),
+      ...aplicarRegras(REGRAS_COR_CONTROLE, color, bg),
+    ];
     const ratio = contrastRatio(color, bg && bg.a > 0.2 ? bg : null);
     if (ratio != null && ratio < 3) issues.push(`contraste-baixo:${ratio.toFixed(2)}`);
 
-    const children = Array.from(el.querySelectorAll("*")).slice(0, 40).map((child) => {
-      const ccs = getComputedStyle(child);
-      const cColor = parseColor(ccs.color);
-      const cBg = parseColor(ccs.backgroundColor);
-      const cIssues = [];
-      if (near(cColor, cBg, 12)) cIssues.push("fg-igual-bg");
-      if (near(bg, LARANJA) && near(cColor, BRANCO, 30)) cIssues.push("branco-sobre-laranja-herdado");
-      if (near(cBg, LARANJA) && near(cColor, BRANCO, 30)) cIssues.push("branco-sobre-laranja");
-      if ((child.textContent || "").trim() === ".") cIssues.push("rotulo-ponto");
-      return {
-        tag: child.tagName.toLowerCase(),
-        className: String(child.className || "").slice(0, 160),
-        text: (child.textContent || "").replace(/\s+/g, " ").trim().slice(0, 80),
-        color: ccs.color,
-        backgroundColor: ccs.backgroundColor,
-        fontSize: ccs.fontSize,
-        opacity: ccs.opacity,
-        issues: cIssues,
-      };
-    }).filter((c) => c.issues.length || (c.text && c.text.length <= 2));
+    const childrenWithSignals = Array.from(el.querySelectorAll("*"))
+      .slice(0, MAX_FILHOS)
+      .map((filho) => descreverFilho(filho, bg))
+      .filter(filhoRelevante);
 
     return {
       tag: el.tagName.toLowerCase(),
@@ -170,39 +193,45 @@
       before: pseudoStyle(el, "::before"),
       after: pseudoStyle(el, "::after"),
       issues,
-      childrenWithSignals: children,
+      childrenWithSignals,
     };
+  }
+
+  // ── API ────────────────────────────────────────────────────
+
+  const temAchado = (item) => item.issues.length || item.childrenWithSignals.some((c) => c.issues.length);
+
+  // Conta quantos itens têm cada achado; os dos filhos entram com o prefixo "child:".
+  function resumir(itens) {
+    const contagem = {};
+    const somar = (chave) => { contagem[chave] = (contagem[chave] || 0) + 1; };
+    for (const item of itens) {
+      item.issues.forEach(somar);
+      item.childrenWithSignals.forEach((c) => c.issues.forEach((i) => somar(`child:${i}`)));
+    }
+    return contagem;
   }
 
   function probeControls(options = {}) {
     const {
-      selector = 'button, [role="button"], [role="tab"], .filter-chip, a.btn-laranja, a.btn-petroleo',
+      selector = SELETOR_PADRAO,
       root = document,
       onlyIssues = true,
       limit = 200,
     } = options;
     const nodes = Array.from(root.querySelectorAll(selector)).slice(0, limit);
-    const results = nodes.map(describe);
-    const filtered = onlyIssues
-      ? results.filter((r) => r.issues.length || r.childrenWithSignals.some((c) => c.issues.length))
-      : results;
+    const resultados = nodes.map(describe);
+    const itens = onlyIssues ? resultados.filter(temAchado) : resultados;
     return {
       scanned: nodes.length,
-      conflicts: filtered.length,
-      items: filtered,
-      summary: filtered.reduce((acc, item) => {
-        item.issues.forEach((i) => { acc[i] = (acc[i] || 0) + 1; });
-        item.childrenWithSignals.forEach((c) => c.issues.forEach((i) => {
-          acc[`child:${i}`] = (acc[`child:${i}`] || 0) + 1;
-        }));
-        return acc;
-      }, {}),
+      conflicts: itens.length,
+      items: itens,
+      summary: resumir(itens),
     };
   }
 
   function probeOne(el) {
-    if (!el) return null;
-    return describe(el);
+    return el ? describe(el) : null;
   }
 
   return { probeControls, probeOne, parseColor, contrastRatio };

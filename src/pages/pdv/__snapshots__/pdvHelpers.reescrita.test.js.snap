@@ -1,0 +1,997 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`caracterização pdvHelpers > busca por número 1`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 2`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 3`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 4`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 5`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 6`] = `true`;
+
+exports[`caracterização pdvHelpers > busca por número 7`] = `
+{
+  "n": 2,
+  "tipo": "qualquer",
+}
+`;
+
+exports[`caracterização pdvHelpers > busca por número 8`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 9`] = `true`;
+
+exports[`caracterização pdvHelpers > busca por número 10`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 11`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 12`] = `true`;
+
+exports[`caracterização pdvHelpers > busca por número 13`] = `
+{
+  "n": 2,
+  "tipo": "qualquer",
+}
+`;
+
+exports[`caracterização pdvHelpers > busca por número 14`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 15`] = `true`;
+
+exports[`caracterização pdvHelpers > busca por número 16`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 17`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 18`] = `true`;
+
+exports[`caracterização pdvHelpers > busca por número 19`] = `
+{
+  "n": 2,
+  "tipo": "qualquer",
+}
+`;
+
+exports[`caracterização pdvHelpers > busca por número 20`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 21`] = `true`;
+
+exports[`caracterização pdvHelpers > busca por número 22`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 23`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 24`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 25`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 26`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 27`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 28`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 29`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 30`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 31`] = `
+{
+  "n": 5,
+  "tipo": "mesa",
+}
+`;
+
+exports[`caracterização pdvHelpers > busca por número 32`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 33`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 34`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 35`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 36`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 37`] = `
+{
+  "n": 5,
+  "tipo": "mesa",
+}
+`;
+
+exports[`caracterização pdvHelpers > busca por número 38`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 39`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 40`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 41`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 42`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 43`] = `
+{
+  "n": 12,
+  "tipo": "mesa",
+}
+`;
+
+exports[`caracterização pdvHelpers > busca por número 44`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 45`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 46`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 47`] = `true`;
+
+exports[`caracterização pdvHelpers > busca por número 48`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 49`] = `
+{
+  "n": 2,
+  "tipo": "comanda",
+}
+`;
+
+exports[`caracterização pdvHelpers > busca por número 50`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 51`] = `true`;
+
+exports[`caracterização pdvHelpers > busca por número 52`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 53`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 54`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 55`] = `
+{
+  "n": 3,
+  "tipo": "comanda",
+}
+`;
+
+exports[`caracterização pdvHelpers > busca por número 56`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 57`] = `true`;
+
+exports[`caracterização pdvHelpers > busca por número 58`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 59`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 60`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 61`] = `
+{
+  "n": 7,
+  "tipo": "comanda",
+}
+`;
+
+exports[`caracterização pdvHelpers > busca por número 62`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 63`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 64`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 65`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 66`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 67`] = `
+{
+  "n": 2,
+  "tipo": "comanda",
+}
+`;
+
+exports[`caracterização pdvHelpers > busca por número 68`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 69`] = `true`;
+
+exports[`caracterização pdvHelpers > busca por número 70`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 71`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 72`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 73`] = `
+{
+  "n": 2,
+  "tipo": "comanda",
+}
+`;
+
+exports[`caracterização pdvHelpers > busca por número 74`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 75`] = `true`;
+
+exports[`caracterização pdvHelpers > busca por número 76`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 77`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 78`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 79`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 80`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 81`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 82`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 83`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 84`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 85`] = `
+{
+  "n": 7,
+  "tipo": "qualquer",
+}
+`;
+
+exports[`caracterização pdvHelpers > busca por número 86`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 87`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 88`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 89`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 90`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 91`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 92`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 93`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 94`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 95`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 96`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 97`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 98`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 99`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 100`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 101`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 102`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 103`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 104`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 105`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 106`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 107`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 108`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 109`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 110`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 111`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 112`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 113`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 114`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 115`] = `
+{
+  "n": 1,
+  "tipo": "comanda",
+}
+`;
+
+exports[`caracterização pdvHelpers > busca por número 116`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 117`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 118`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 119`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 120`] = `false`;
+
+exports[`caracterização pdvHelpers > busca por número 121`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 122`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 123`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 124`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 125`] = `null`;
+
+exports[`caracterização pdvHelpers > busca por número 126`] = `false`;
+
+exports[`caracterização pdvHelpers > comandas e tempo 1`] = `
+{
+  "maisAntiga": null,
+  "quantidade": 0,
+  "soma": 0,
+}
+`;
+
+exports[`caracterização pdvHelpers > comandas e tempo 2`] = `
+{
+  "maisAntiga": "B",
+  "quantidade": 3,
+  "soma": 15,
+}
+`;
+
+exports[`caracterização pdvHelpers > comandas e tempo 3`] = `
+{
+  "maisAntiga": "Y",
+  "quantidade": 2,
+  "soma": 0,
+}
+`;
+
+exports[`caracterização pdvHelpers > comandas e tempo 4`] = `
+{
+  "maisAntiga": null,
+  "quantidade": 0,
+  "soma": 0,
+}
+`;
+
+exports[`caracterização pdvHelpers > comandas e tempo 5`] = `null`;
+
+exports[`caracterização pdvHelpers > comandas e tempo 6`] = `null`;
+
+exports[`caracterização pdvHelpers > comandas e tempo 7`] = `"1h 05min"`;
+
+exports[`caracterização pdvHelpers > comandas e tempo 8`] = `"0min"`;
+
+exports[`caracterização pdvHelpers > comandas e tempo 9`] = `"mesa 2 ze (11) 9 119 h-1 1 12,50 12.50 mesa 1 79,90 79.90 10,00 10.00 ext-1 externo ham-1 balcao 300,00 300.00 d-9 ana balcao ham-5 mesa 3 mesa 3"`;
+
+exports[`caracterização pdvHelpers > comandas e tempo 10`] = `"mesa"`;
+
+exports[`caracterização pdvHelpers > comandas e tempo 11`] = `"comanda"`;
+
+exports[`caracterização pdvHelpers > comandas e tempo 12`] = `"delivery"`;
+
+exports[`caracterização pdvHelpers > comandas e tempo 13`] = `"balcao"`;
+
+exports[`caracterização pdvHelpers > exportações 1`] = `
+[
+  "CANAIS_PDV",
+  "CRM_CFG_PADRAO",
+  "MESA_STATUS_META",
+  "TAXA_SERVICO_DEFAULT",
+  "categoriaDaConta",
+  "chaveConta",
+  "clienteEhVip",
+  "comandaValida",
+  "combinaBusca",
+  "contaCombinaNumero",
+  "cotaPorPessoa",
+  "ehMesaBalcao",
+  "ehPedidoExterno",
+  "estiloFormaPagamento",
+  "formaPermiteTroco",
+  "formatCurrency",
+  "formatarDuracaoMin",
+  "gerarCodigoBalcao",
+  "itemDeProduto",
+  "itemPorPeso",
+  "lerConfigTaxaServico",
+  "mesaTemChamadoGarcom",
+  "moedaParaNumero",
+  "nomeClienteDe",
+  "normalizarBusca",
+  "normalizarComanda",
+  "numeroDaBuscaDigitada",
+  "numeroMesaDe",
+  "numeroParaMoeda",
+  "orderTotal",
+  "produtoPorPeso",
+  "resumoComandas",
+  "resumoCozinha",
+  "rotuloFormaCurto",
+  "rotuloMesa",
+  "rotuloPedidosDaConta",
+  "rotuloQuantidade",
+  "rotuloStatusPedido",
+  "situacaoMesaVisual",
+  "statusPedidosConta",
+  "tempoAbertoISO",
+  "textoBuscaConta",
+]
+`;
+
+exports[`caracterização pdvHelpers > mesa e formas 1`] = `"livre"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 2`] = `"livre"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 3`] = `"livre"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 4`] = `"livre"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 5`] = `"livre"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 6`] = `"livre"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 7`] = `"livre"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 8`] = `"livre"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 9`] = `"livre"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 10`] = `"livre"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 11`] = `"livre"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 12`] = `"livre"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 13`] = `"pendente"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 14`] = `"chamando"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 15`] = `"pendente"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 16`] = `"chamando"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 17`] = `"pendente"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 18`] = `"chamando"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 19`] = `"pendente"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 20`] = `"chamando"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 21`] = `"ocupada"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 22`] = `"chamando"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 23`] = `"parcial"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 24`] = `"chamando"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 25`] = `"livre"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 26`] = `false`;
+
+exports[`caracterização pdvHelpers > mesa e formas 27`] = `false`;
+
+exports[`caracterização pdvHelpers > mesa e formas 28`] = `false`;
+
+exports[`caracterização pdvHelpers > mesa e formas 29`] = `false`;
+
+exports[`caracterização pdvHelpers > mesa e formas 30`] = `true`;
+
+exports[`caracterização pdvHelpers > mesa e formas 31`] = `false`;
+
+exports[`caracterização pdvHelpers > mesa e formas 32`] = `false`;
+
+exports[`caracterização pdvHelpers > mesa e formas 33`] = `false`;
+
+exports[`caracterização pdvHelpers > mesa e formas 34`] = `false`;
+
+exports[`caracterização pdvHelpers > mesa e formas 35`] = `"—"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 36`] = `"outro"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 37`] = `true`;
+
+exports[`caracterização pdvHelpers > mesa e formas 38`] = `"Dinheiro"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 39`] = `"dinheiro"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 40`] = `false`;
+
+exports[`caracterização pdvHelpers > mesa e formas 41`] = `"PIX"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 42`] = `"pix"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 43`] = `true`;
+
+exports[`caracterização pdvHelpers > mesa e formas 44`] = `"x"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 45`] = `"outro"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 46`] = `false`;
+
+exports[`caracterização pdvHelpers > mesa e formas 47`] = `"Crédito"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 48`] = `"credito"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 49`] = `false`;
+
+exports[`caracterização pdvHelpers > mesa e formas 50`] = `"Voucher Aliment…"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 51`] = `"voucher"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 52`] = `false`;
+
+exports[`caracterização pdvHelpers > mesa e formas 53`] = `"—"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 54`] = `"outro"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 55`] = `false`;
+
+exports[`caracterização pdvHelpers > mesa e formas 56`] = `"Convênio Empresa"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 57`] = `"outro"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 58`] = `"joao"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 59`] = `"ae"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 60`] = `""`;
+
+exports[`caracterização pdvHelpers > mesa e formas 61`] = `"joao"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 62`] = `"Mesa 01"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 63`] = `"Mesa 12"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 64`] = `"Mesa 03"`;
+
+exports[`caracterização pdvHelpers > mesa e formas 65`] = `
+{
+  "chargingRule": "opcional",
+  "enabled": true,
+  "partialStrategy": "proporcional_itens",
+  "percent": 10,
+}
+`;
+
+exports[`caracterização pdvHelpers > mesa e formas 66`] = `
+{
+  "chargingRule": "opcional",
+  "enabled": true,
+  "partialStrategy": "proporcional_itens",
+  "percent": 10,
+}
+`;
+
+exports[`caracterização pdvHelpers > mesa e formas 67`] = `
+{
+  "chargingRule": "opcional",
+  "enabled": true,
+  "partialStrategy": "proporcional_itens",
+  "percent": 10,
+}
+`;
+
+exports[`caracterização pdvHelpers > mesa e formas 68`] = `
+{
+  "chargingRule": "opcional",
+  "enabled": true,
+  "partialStrategy": "proporcional_itens",
+  "percent": 10,
+}
+`;
+
+exports[`caracterização pdvHelpers > números 1`] = `"0min"`;
+
+exports[`caracterização pdvHelpers > números 2`] = `"0,00"`;
+
+exports[`caracterização pdvHelpers > números 3`] = `0`;
+
+exports[`caracterização pdvHelpers > números 4`] = `null`;
+
+exports[`caracterização pdvHelpers > números 5`] = `"1min"`;
+
+exports[`caracterização pdvHelpers > números 6`] = `"1,00"`;
+
+exports[`caracterização pdvHelpers > números 7`] = `0.01`;
+
+exports[`caracterização pdvHelpers > números 8`] = `1`;
+
+exports[`caracterização pdvHelpers > números 9`] = `"45min"`;
+
+exports[`caracterização pdvHelpers > números 10`] = `"45,00"`;
+
+exports[`caracterização pdvHelpers > números 11`] = `0.45`;
+
+exports[`caracterização pdvHelpers > números 12`] = `45`;
+
+exports[`caracterização pdvHelpers > números 13`] = `"59min"`;
+
+exports[`caracterização pdvHelpers > números 14`] = `"59,00"`;
+
+exports[`caracterização pdvHelpers > números 15`] = `0.59`;
+
+exports[`caracterização pdvHelpers > números 16`] = `59`;
+
+exports[`caracterização pdvHelpers > números 17`] = `"1h 00min"`;
+
+exports[`caracterização pdvHelpers > números 18`] = `"60,00"`;
+
+exports[`caracterização pdvHelpers > números 19`] = `0.6`;
+
+exports[`caracterização pdvHelpers > números 20`] = `60`;
+
+exports[`caracterização pdvHelpers > números 21`] = `"1h 01min"`;
+
+exports[`caracterização pdvHelpers > números 22`] = `"61,00"`;
+
+exports[`caracterização pdvHelpers > números 23`] = `0.61`;
+
+exports[`caracterização pdvHelpers > números 24`] = `61`;
+
+exports[`caracterização pdvHelpers > números 25`] = `"1h 15min"`;
+
+exports[`caracterização pdvHelpers > números 26`] = `"75,00"`;
+
+exports[`caracterização pdvHelpers > números 27`] = `0.75`;
+
+exports[`caracterização pdvHelpers > números 28`] = `75`;
+
+exports[`caracterização pdvHelpers > números 29`] = `"2h 05min"`;
+
+exports[`caracterização pdvHelpers > números 30`] = `"125,00"`;
+
+exports[`caracterização pdvHelpers > números 31`] = `1.25`;
+
+exports[`caracterização pdvHelpers > números 32`] = `125`;
+
+exports[`caracterização pdvHelpers > números 33`] = `"0min"`;
+
+exports[`caracterização pdvHelpers > números 34`] = `"-5,00"`;
+
+exports[`caracterização pdvHelpers > números 35`] = `0.05`;
+
+exports[`caracterização pdvHelpers > números 36`] = `5`;
+
+exports[`caracterização pdvHelpers > números 37`] = `"4min"`;
+
+exports[`caracterização pdvHelpers > números 38`] = `"3,60"`;
+
+exports[`caracterização pdvHelpers > números 39`] = `0.36`;
+
+exports[`caracterização pdvHelpers > números 40`] = `3`;
+
+exports[`caracterização pdvHelpers > números 41`] = `"0min"`;
+
+exports[`caracterização pdvHelpers > números 42`] = `"NaN"`;
+
+exports[`caracterização pdvHelpers > números 43`] = `0`;
+
+exports[`caracterização pdvHelpers > números 44`] = `null`;
+
+exports[`caracterização pdvHelpers > números 45`] = `"0min"`;
+
+exports[`caracterização pdvHelpers > números 46`] = `"0,00"`;
+
+exports[`caracterização pdvHelpers > números 47`] = `0`;
+
+exports[`caracterização pdvHelpers > números 48`] = `null`;
+
+exports[`caracterização pdvHelpers > números 49`] = `"0min"`;
+
+exports[`caracterização pdvHelpers > números 50`] = `"0,00"`;
+
+exports[`caracterização pdvHelpers > números 51`] = `0`;
+
+exports[`caracterização pdvHelpers > números 52`] = `null`;
+
+exports[`caracterização pdvHelpers > números 53`] = `"0min"`;
+
+exports[`caracterização pdvHelpers > números 54`] = `"0,00"`;
+
+exports[`caracterização pdvHelpers > números 55`] = `0`;
+
+exports[`caracterização pdvHelpers > números 56`] = `null`;
+
+exports[`caracterização pdvHelpers > números 57`] = `"1h 30min"`;
+
+exports[`caracterização pdvHelpers > números 58`] = `"90,00"`;
+
+exports[`caracterização pdvHelpers > números 59`] = `0.9`;
+
+exports[`caracterização pdvHelpers > números 60`] = `90`;
+
+exports[`caracterização pdvHelpers > números 61`] = `12.34`;
+
+exports[`caracterização pdvHelpers > números 62`] = `0`;
+
+exports[`caracterização pdvHelpers > números 63`] = `0`;
+
+exports[`caracterização pdvHelpers > números 64`] = `0.05`;
+
+exports[`caracterização pdvHelpers > números 65`] = `0`;
+
+exports[`caracterização pdvHelpers > pedidos 1`] = `false`;
+
+exports[`caracterização pdvHelpers > pedidos 2`] = `"Mesa 1"`;
+
+exports[`caracterização pdvHelpers > pedidos 3`] = `71.3`;
+
+exports[`caracterização pdvHelpers > pedidos 4`] = `
+{
+  "chip": "bg-[#E0F0F4] text-[#012E46]",
+  "label": "Recebido",
+}
+`;
+
+exports[`caracterização pdvHelpers > pedidos 5`] = `""`;
+
+exports[`caracterização pdvHelpers > pedidos 6`] = `true`;
+
+exports[`caracterização pdvHelpers > pedidos 7`] = `"EXT-1"`;
+
+exports[`caracterização pdvHelpers > pedidos 8`] = `0`;
+
+exports[`caracterização pdvHelpers > pedidos 9`] = `
+{
+  "chip": "bg-[#FBE3E9] text-[#A3183A]",
+  "label": "Cancelado",
+}
+`;
+
+exports[`caracterização pdvHelpers > pedidos 10`] = `"Cad"`;
+
+exports[`caracterização pdvHelpers > pedidos 11`] = `false`;
+
+exports[`caracterização pdvHelpers > pedidos 12`] = `"HAM-1"`;
+
+exports[`caracterização pdvHelpers > pedidos 13`] = `300`;
+
+exports[`caracterização pdvHelpers > pedidos 14`] = `
+{
+  "chip": "bg-[#EDF0F4] text-[#52606D]",
+  "label": "Entregue",
+}
+`;
+
+exports[`caracterização pdvHelpers > pedidos 15`] = `"Cad"`;
+
+exports[`caracterização pdvHelpers > pedidos 16`] = `true`;
+
+exports[`caracterização pdvHelpers > pedidos 17`] = `"D-9"`;
+
+exports[`caracterização pdvHelpers > pedidos 18`] = `0`;
+
+exports[`caracterização pdvHelpers > pedidos 19`] = `
+{
+  "chip": "bg-[#DFF3E6] text-[#1F7A3D]",
+  "label": "Pronto",
+}
+`;
+
+exports[`caracterização pdvHelpers > pedidos 20`] = `"Ana"`;
+
+exports[`caracterização pdvHelpers > pedidos 21`] = `false`;
+
+exports[`caracterização pdvHelpers > pedidos 22`] = `"HAM-5"`;
+
+exports[`caracterização pdvHelpers > pedidos 23`] = `0`;
+
+exports[`caracterização pdvHelpers > pedidos 24`] = `
+{
+  "chip": "bg-[#FCE8D4] text-[#012E46]",
+  "label": "Em preparo",
+}
+`;
+
+exports[`caracterização pdvHelpers > pedidos 25`] = `""`;
+
+exports[`caracterização pdvHelpers > pedidos 26`] = `false`;
+
+exports[`caracterização pdvHelpers > pedidos 27`] = `"Mesa 3"`;
+
+exports[`caracterização pdvHelpers > pedidos 28`] = `0`;
+
+exports[`caracterização pdvHelpers > pedidos 29`] = `
+{
+  "chip": "bg-[#EDF0F4] text-[#52606D]",
+  "label": "Entregue",
+}
+`;
+
+exports[`caracterização pdvHelpers > pedidos 30`] = `""`;
+
+exports[`caracterização pdvHelpers > pedidos 31`] = `false`;
+
+exports[`caracterização pdvHelpers > pedidos 32`] = `"Mesa 3"`;
+
+exports[`caracterização pdvHelpers > pedidos 33`] = `0`;
+
+exports[`caracterização pdvHelpers > pedidos 34`] = `
+{
+  "chip": "bg-[#EDF0F4] text-[#52606D]",
+  "label": "Em aberto",
+}
+`;
+
+exports[`caracterização pdvHelpers > pedidos 35`] = `""`;
+
+exports[`caracterização pdvHelpers > pedidos 36`] = `false`;
+
+exports[`caracterização pdvHelpers > pedidos 37`] = `0`;
+
+exports[`caracterização pdvHelpers > pedidos 38`] = `null`;
+
+exports[`caracterização pdvHelpers > pedidos 39`] = `
+{
+  "preparando": 0,
+  "pronto": 0,
+  "recebido": 0,
+  "retirado": 0,
+}
+`;
+
+exports[`caracterização pdvHelpers > pedidos 40`] = `
+{
+  "chip": "bg-[#E0F0F4] text-[#012E46]",
+  "id": "received",
+  "label": "Recebido",
+}
+`;
+
+exports[`caracterização pdvHelpers > pedidos 41`] = `
+{
+  "preparando": 0,
+  "pronto": 0,
+  "recebido": 1,
+  "retirado": 0,
+}
+`;
+
+exports[`caracterização pdvHelpers > pedidos 42`] = `
+{
+  "chip": "bg-[#E0F0F4] text-[#012E46]",
+  "id": "received",
+  "label": "Recebido",
+}
+`;
+
+exports[`caracterização pdvHelpers > pedidos 43`] = `
+{
+  "preparando": 0,
+  "pronto": 0,
+  "recebido": 1,
+  "retirado": 0,
+}
+`;
+
+exports[`caracterização pdvHelpers > pedidos 44`] = `
+{
+  "chip": "bg-[#E0F0F4] text-[#012E46]",
+  "id": "received",
+  "label": "Recebido",
+}
+`;
+
+exports[`caracterização pdvHelpers > pedidos 45`] = `
+{
+  "preparando": 0,
+  "pronto": 0,
+  "recebido": 1,
+  "retirado": 1,
+}
+`;
+
+exports[`caracterização pdvHelpers > pedidos 46`] = `
+{
+  "chip": "bg-[#E0F0F4] text-[#012E46]",
+  "id": "received",
+  "label": "Recebido",
+}
+`;
+
+exports[`caracterização pdvHelpers > pedidos 47`] = `
+{
+  "preparando": 0,
+  "pronto": 1,
+  "recebido": 1,
+  "retirado": 1,
+}
+`;
+
+exports[`caracterização pdvHelpers > pedidos 48`] = `
+{
+  "chip": "bg-[#E0F0F4] text-[#012E46]",
+  "id": "received",
+  "label": "Recebido",
+}
+`;
+
+exports[`caracterização pdvHelpers > pedidos 49`] = `
+{
+  "preparando": 1,
+  "pronto": 1,
+  "recebido": 1,
+  "retirado": 1,
+}
+`;
+
+exports[`caracterização pdvHelpers > pedidos 50`] = `
+{
+  "chip": "bg-[#E0F0F4] text-[#012E46]",
+  "id": "received",
+  "label": "Recebido",
+}
+`;
+
+exports[`caracterização pdvHelpers > pedidos 51`] = `
+{
+  "preparando": 1,
+  "pronto": 1,
+  "recebido": 1,
+  "retirado": 1,
+}
+`;
+
+exports[`caracterização pdvHelpers > pedidos 52`] = `
+{
+  "chip": "bg-[#E0F0F4] text-[#012E46]",
+  "id": "received",
+  "label": "Recebido",
+}
+`;
+
+exports[`caracterização pdvHelpers > pedidos 53`] = `
+{
+  "preparando": 1,
+  "pronto": 1,
+  "recebido": 1,
+  "retirado": 1,
+}
+`;
+
+exports[`caracterização pdvHelpers > pedidos 54`] = `
+{
+  "preparando": 0,
+  "pronto": 0,
+  "recebido": 0,
+  "retirado": 0,
+}
+`;
+
+exports[`caracterização pdvHelpers > pedidos 55`] = `true`;
+
+exports[`caracterização pdvHelpers > pedidos 56`] = `false`;
+
+exports[`caracterização pdvHelpers > pedidos 57`] = `true`;
+
+exports[`caracterização pdvHelpers > pedidos 58`] = `false`;
+
+exports[`caracterização pdvHelpers > pedidos 59`] = `true`;
+
+exports[`caracterização pdvHelpers > pedidos 60`] = `false`;
+
+exports[`caracterização pdvHelpers > pedidos 61`] = `true`;
+
+exports[`caracterização pdvHelpers > pedidos 62`] = `false`;
+
+exports[`caracterização pdvHelpers > pedidos 63`] = `true`;
+
+exports[`caracterização pdvHelpers > pedidos 64`] = `false`;
+
+exports[`caracterização pdvHelpers > pedidos 65`] = `true`;
+
+exports[`caracterização pdvHelpers > pedidos 66`] = `false`;
+
+exports[`caracterização pdvHelpers > pedidos 67`] = `true`;
+
+exports[`caracterização pdvHelpers > pedidos 68`] = `false`;
+
+exports[`caracterização pdvHelpers > pedidos 69`] = `true`;
+
+exports[`caracterização pdvHelpers > pedidos 70`] = `false`;
+
+exports[`caracterização pdvHelpers > pedidos 71`] = `true`;
+
+exports[`caracterização pdvHelpers > pedidos 72`] = `false`;
+
+exports[`caracterização pdvHelpers > pedidos 73`] = `true`;
+
+exports[`caracterização pdvHelpers > pedidos 74`] = `false`;

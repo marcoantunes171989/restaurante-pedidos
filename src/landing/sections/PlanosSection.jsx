@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Check } from "lucide-react";
-import { Reveal, SectionHeading, Botao } from "../ui";
 import { planosPedidoPrime } from "../../config/pricing";
 import { linkWhatsappConsultor } from "../../config/contato";
 import { IcoPhone, IcoBars, IcoHandshake } from "../../components/upgrade/UpgradeModais";
+import { Botao, Reveal, SectionHeading } from "../ui";
 
 const ICONES = { phone: IcoPhone, bars: IcoBars, handshake: IcoHandshake };
 const MAXIMO_DE_RECURSOS = 5;
@@ -96,6 +96,25 @@ function CartaoDaSolucao({ plano, selecionado, onSelecionar }) {
   );
 }
 
+const TRILHA_DE_CARTOES =
+  "-mx-5 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-3 pt-6 [scrollbar-width:none] sm:mx-0 sm:mt-12 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 sm:pt-0 xl:grid-cols-4 [&::-webkit-scrollbar]:hidden";
+
+// Celular: trilha deslizante; a partir de sm: grade.
+function TrilhaDeSolucoes({ escolhido, onEscolher }) {
+  return (
+    <div className={TRILHA_DE_CARTOES}>
+      {planosPedidoPrime.map((plano) => (
+        <CartaoDaSolucao
+          key={plano.id}
+          plano={plano}
+          selecionado={escolhido === plano.id}
+          onSelecionar={() => onEscolher(plano.id)}
+        />
+      ))}
+    </div>
+  );
+}
+
 export default function PlanosSection() {
   const [escolhido, setEscolhido] = useState(() => idInicial(planosPedidoPrime));
 
@@ -109,16 +128,7 @@ export default function PlanosSection() {
           desc="Cada restaurante tem uma rotina, estrutura e necessidade diferente. Conheça a plataforma em uma apresentação personalizada e descubra a configuração mais adequada para o seu negócio."
         />
 
-        <div className="-mx-5 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-3 pt-6 [scrollbar-width:none] sm:mx-0 sm:mt-12 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 sm:pt-0 xl:grid-cols-4 [&::-webkit-scrollbar]:hidden">
-          {planosPedidoPrime.map((plano) => (
-            <CartaoDaSolucao
-              key={plano.id}
-              plano={plano}
-              selecionado={escolhido === plano.id}
-              onSelecionar={() => setEscolhido(plano.id)}
-            />
-          ))}
-        </div>
+        <TrilhaDeSolucoes escolhido={escolhido} onEscolher={setEscolhido} />
         <p className="mt-2 text-center text-xs font-semibold text-[#F38525] sm:hidden" aria-hidden="true">Deslize para ver as soluções →</p>
         <Reveal className="mt-8 text-center text-sm text-[#012E46]/65">
           Fale com um consultor para entender a configuração mais adequada para o seu negócio.

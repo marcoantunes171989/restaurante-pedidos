@@ -81,6 +81,24 @@ const ROTAS_TAB = {
   tablet: "/app/tablet",
 };
 
+/** Tela do painel administrativo: a rota espelha a seção. */
+function telaAdmin(secao) {
+  return {
+    screenKey: `admin.${secao}`,
+    screenLabel: LABELS_ADMIN[secao] || `Admin · ${secao}`,
+    route: `/admin/${secao}`,
+  };
+}
+
+/** Tela do app operacional: a central fica na raiz, as demais em /operacional/<aba>. */
+function telaOperacional(aba) {
+  return {
+    screenKey: `opmobile.${aba}`,
+    screenLabel: LABELS_OP[aba] || `Operacional · ${aba}`,
+    route: aba === "central" ? "/operacional" : `/operacional/${aba}`,
+  };
+}
+
 /**
  * Resolve chave/rota/rótulo da tela atual para tracking de permanência.
  * @param {{ activeTab?: string, adminSection?: string, opmobileTab?: string }} estado
@@ -88,24 +106,15 @@ const ROTAS_TAB = {
 export function resolverTelaAcesso(estado = {}) {
   const tab = estado.activeTab || "login";
 
-  if (tab === "admin") {
-    const secao = estado.adminSection || "dashboard";
-    return {
-      screenKey: `admin.${secao}`,
-      screenLabel: LABELS_ADMIN[secao] || `Admin · ${secao}`,
-      route: `/admin/${secao}`,
-    };
+  switch (tab) {
+    case "admin":
+      return telaAdmin(estado.adminSection || "dashboard");
+    case "opmobile":
+      return telaOperacional(estado.opmobileTab || "central");
+    default:
+      if (Object.hasOwn(ROTAS_TAB, tab)) {
+        return { screenKey: tab, screenLabel: LABELS_TAB[tab], route: ROTAS_TAB[tab] };
+      }
+      return { screenKey: tab, screenLabel: LABELS_TAB[tab] || tab, route: "/" };
   }
-  if (Object.hasOwn(ROTAS_TAB, tab)) {
-    return { screenKey: tab, screenLabel: LABELS_TAB[tab], route: ROTAS_TAB[tab] };
-  }
-  if (tab === "opmobile") {
-    const op = estado.opmobileTab || "central";
-    return {
-      screenKey: `opmobile.${op}`,
-      screenLabel: LABELS_OP[op] || `Operacional · ${op}`,
-      route: op === "central" ? "/operacional" : `/operacional/${op}`,
-    };
-  }
-  return { screenKey: tab, screenLabel: LABELS_TAB[tab] || tab, route: "/" };
 }

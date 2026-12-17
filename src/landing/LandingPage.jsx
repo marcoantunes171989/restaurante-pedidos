@@ -1,25 +1,25 @@
 import { MessageCircle } from "lucide-react";
 import { NOME_SISTEMA } from "./content";
+import { useLandingAnalytics } from "./useLandingAnalytics";
 import { linkWhatsappConsultor } from "../config/contato";
+import PopupNovidades from "./components/PopupNovidades";
 
 import LandingHeader from "./sections/LandingHeader";
 import HeroSection from "./sections/HeroSection";
 import SolutionsSection from "./sections/SolutionsSection";
 import FiscalSection from "./sections/FiscalSection";
-import ProductFlowSection from "./sections/ProductFlowSection";
 import OperationOverviewSection from "./sections/OperationOverviewSection";
-import CapabilitiesSection from "./sections/CapabilitiesSection";
-import GettingStartedSection from "./sections/GettingStartedSection";
-import ExperienceByRoleSection from "./sections/ExperienceByRoleSection";
-import DevicesSection from "./sections/DevicesSection";
+import ProductFlowSection from "./sections/ProductFlowSection";
 import BenefitsSection from "./sections/BenefitsSection";
+import ExperienceByRoleSection from "./sections/ExperienceByRoleSection";
+import CapabilitiesSection from "./sections/CapabilitiesSection";
+import DevicesSection from "./sections/DevicesSection";
 import SegmentsSection from "./sections/SegmentsSection";
+import GettingStartedSection from "./sections/GettingStartedSection";
 import PlanosSection from "./sections/PlanosSection";
 import FAQSection from "./sections/FAQSection";
 import FinalCTA from "./sections/FinalCTA";
 import LandingFooter from "./sections/LandingFooter";
-import { useLandingAnalytics } from "./useLandingAnalytics";
-import PopupNovidades from "./components/PopupNovidades";
 
 // Ordem das seções, de cima para baixo (lista fixa, sem propriedades).
 const SECOES = [
@@ -57,10 +57,16 @@ function WhatsappFlutuante() {
   );
 }
 
+// Ir para o login: pela rota da SPA quando houver, senão recarregando a página.
+function irParaLogin(navigate) {
+  if (navigate) navigate("/login");
+  else window.location.href = "/login";
+}
+
 /** Página institucional do Pedido Prime, aberta na raiz do site. */
 export default function LandingPage({ navigate }) {
   useLandingAnalytics();
-  const entrar = () => (navigate ? navigate("/login") : (window.location.href = "/login"));
+  const entrar = () => irParaLogin(navigate);
 
   return (
     <div className="pp-landing min-h-screen overflow-x-hidden bg-white font-sans text-[#012E46] antialiased">

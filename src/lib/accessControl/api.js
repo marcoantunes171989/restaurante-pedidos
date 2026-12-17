@@ -10,11 +10,14 @@ import { surfaceFromAppTab, surfaceFromPathname } from "./sessionSurfaces.js";
 
 // ── Utilidades ──────────────────────────────────────────────────
 
+const MOLDE_UUID_V4 = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx";
+
 function novoToken() {
-  if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
-  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0;
-    return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  return MOLDE_UUID_V4.replace(/[xy]/g, (marca) => {
+    const sorteio = Math.floor(Math.random() * 16);
+    const digito = marca === "x" ? sorteio : (sorteio & 0x3) | 0x8;
+    return digito.toString(16);
   });
 }
 
@@ -25,11 +28,12 @@ function tokenAtual() {
 
 export function obterSessionToken() {
   try {
-    const existente = sessionStorage.getItem(ACCESS_SESSION_KEY);
-    if (existente) return existente;
-    const novo = novoToken();
-    sessionStorage.setItem(ACCESS_SESSION_KEY, novo);
-    return novo;
+    let token = sessionStorage.getItem(ACCESS_SESSION_KEY);
+    if (!token) {
+      token = novoToken();
+      sessionStorage.setItem(ACCESS_SESSION_KEY, token);
+    }
+    return token;
   } catch {
     return novoToken();
   }
@@ -46,6 +50,9 @@ function avisar(contexto, error) {
 function numeroOuNull(valor) {
   return valor != null ? Number(valor) : null;
 }
+
+/** Valor "vazio" (undefined, "", 0…) vira null, como o banco espera. */
+const ouNull = (valor) => valor || null;
 
 function erroComCodigo(code, mensagem) {
   const erro = new Error(mensagem);
@@ -84,6 +91,10 @@ function mapearLinhas(data, campos, ajustar) {
   });
 }
 
+function sufixoAleatorio() {
+  return Math.random().toString(36).slice(2);
+}
+
 /** Remove o canal do Realtime; chamar de novo não faz mais nada de útil. */
 function removedorDeCanal(canal) {
   let atual = canal;
@@ -93,11 +104,11 @@ function removedorDeCanal(canal) {
   };
 }
 
+/** Dados de rede do cliente (IP/cidade) vindos da API; `{}` se qualquer coisa falhar. */
 async function buscarMetaIp() {
   try {
     const resposta = await fetch("/api/access-event", { method: "GET", cache: "no-store" });
-    if (!resposta.ok) return {};
-    return await resposta.json();
+    return resposta.ok ? await resposta.json() : {};
   } catch {
     return {};
   }
@@ -105,33 +116,39 @@ async function buscarMetaIp() {
 
 // ── Bloqueio de aparelho e admissão ─────────────────────────────
 
+/** Sem cliente Supabase no navegador, a checagem passa pela API do servidor. */
+async function checarBloqueioPelaApi(deviceId) {
+  try {
+    const resposta = await fetch("/api/device-block-check", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ deviceId }),
+    });
+    return resposta.ok ? await resposta.json() : { blocked: false };
+  } catch {
+    return { blocked: false };
+  }
+}
+
+function interpretarBloqueio(data) {
+  return {
+    blocked: [true, "true"].includes(data?.blocked),
+    motivo: data?.motivo || null,
+    mensagem: data?.mensagem || MSG_DISPOSITIVO_BLOQUEADO,
+  };
+}
+
 /** Verifica se o aparelho atual está bloqueado (antes do login). */
 export async function verificarDispositivoBloqueado(deviceId = obterDeviceIdEstavel()) {
   if (!deviceId) return { blocked: false };
-  if (!supabase) {
-    try {
-      const resposta = await fetch("/api/device-block-check", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ deviceId }),
-      });
-      return resposta.ok ? await resposta.json() : { blocked: false };
-    } catch {
-      return { blocked: false };
-    }
-  }
-  const { data, error } = await supabase.rpc("app_dispositivo_esta_bloqueado", {
-    p_device_id: deviceId,
-  });
+  if (!supabase) return checarBloqueioPelaApi(deviceId);
+
+  const { data, error } = await supabase.rpc("app_dispositivo_esta_bloqueado", { p_device_id: deviceId });
   if (error) {
     avisar("check bloqueio", error);
     return { blocked: false };
   }
-  return {
-    blocked: !!(data && (data.blocked === true || data.blocked === "true")),
-    motivo: data?.motivo || null,
-    mensagem: data?.mensagem || MSG_DISPOSITIVO_BLOQUEADO,
-  };
+  return interpretarBloqueio(data);
 }
 
 function normalizarResultadoAdmissao(data, error) {
@@ -180,8 +197,7 @@ export async function admitirSessaoCanonica({ surface, tab } = {}) {
 }
 
 export async function heartbeatSessaoCanonica() {
-  if (!supabase) return { ok: false, code: "SESSION_NOT_FOUND" };
-  const token = tokenAtual();
+  const token = supabase ? tokenAtual() : null;
   if (!token) return { ok: false, code: "SESSION_NOT_FOUND" };
   const { data, error } = await supabase.rpc("app_canonical_session_heartbeat", {
     p_client_instance_id: token,
@@ -190,10 +206,8 @@ export async function heartbeatSessaoCanonica() {
 }
 
 export async function encerrarSessaoCanonica() {
-  const jaEncerrada = { ok: true, code: "SESSION_CLOSED", idempotent: true };
-  if (!supabase) return jaEncerrada;
-  const token = tokenAtual();
-  if (!token) return jaEncerrada;
+  const token = supabase ? tokenAtual() : null;
+  if (!token) return { ok: true, code: "SESSION_CLOSED", idempotent: true };
   const { data, error } = await supabase.rpc("app_canonical_session_close", {
     p_client_instance_id: token,
   });
@@ -214,23 +228,17 @@ export function ehBloqueioManutencao(resultOrCode) {
 
 // ── Sessão de acesso (legada, depois da admissão) ───────────────
 
-/** Inicia (ou reativa) a sessão de acesso do usuário autenticado. */
-export async function iniciarSessaoAcesso({ loginMethod = "password", surface, tab } = {}) {
-  if (!supabase) return null;
-  const admissao = await admitirSessaoCanonica({ surface, tab });
-  if (!admissao.ok) {
-    if (admissao.code === "DEVICE_BLOCKED") throw erroComCodigo("DEVICE_BLOCKED", MSG_DISPOSITIVO_BLOQUEADO);
-    if (ehBloqueioManutencao(admissao)) {
-      throw erroComCodigo("MAINTENANCE_LOGIN_LOCKED", "Acesso temporariamente indisponível por manutenção.");
-    }
-    return null;
+/** Admissão recusada: bloqueio de aparelho e manutenção viram exceção; o resto segue como "sem sessão". */
+function erroDeAdmissaoRecusada(admissao) {
+  if (admissao.code === "DEVICE_BLOCKED") return erroComCodigo("DEVICE_BLOCKED", MSG_DISPOSITIVO_BLOQUEADO);
+  if (ehBloqueioManutencao(admissao)) {
+    return erroComCodigo("MAINTENANCE_LOGIN_LOCKED", "Acesso temporariamente indisponível por manutenção.");
   }
+  return null;
+}
 
-  const token = obterSessionToken();
-  const aparelho = coletarInfoDispositivo();
-  const meta = await buscarMetaIp();
-
-  const { data, error } = await supabase.rpc("app_sessao_iniciar", {
+function parametrosSessaoLegada(token, aparelho, meta, loginMethod) {
+  return {
     p_session_token: token,
     p_ip: meta.ip || null,
     p_city: meta.city || null,
@@ -245,15 +253,33 @@ export async function iniciarSessaoAcesso({ loginMethod = "password", surface, t
     p_user_agent: aparelho.userAgent,
     p_login_method: loginMethod,
     p_device_id: aparelho.deviceId || obterDeviceIdEstavel(),
-  });
-  if (error) {
-    if (/device_blocked/i.test(error.message || "")) {
-      throw erroComCodigo("DEVICE_BLOCKED", MSG_DISPOSITIVO_BLOQUEADO);
-    }
-    avisar("iniciar sessão", error);
+  };
+}
+
+/** Inicia (ou reativa) a sessão de acesso do usuário autenticado. */
+export async function iniciarSessaoAcesso({ loginMethod = "password", surface, tab } = {}) {
+  if (!supabase) return null;
+  const admissao = await admitirSessaoCanonica({ surface, tab });
+  if (!admissao.ok) {
+    const recusa = erroDeAdmissaoRecusada(admissao);
+    if (recusa) throw recusa;
     return null;
   }
-  return data;
+
+  const token = obterSessionToken();
+  const aparelho = coletarInfoDispositivo();
+  const meta = await buscarMetaIp();
+
+  const { data, error } = await supabase.rpc(
+    "app_sessao_iniciar",
+    parametrosSessaoLegada(token, aparelho, meta, loginMethod),
+  );
+  if (!error) return data;
+  if (/device_blocked/i.test(error.message || "")) {
+    throw erroComCodigo("DEVICE_BLOCKED", MSG_DISPOSITIVO_BLOQUEADO);
+  }
+  avisar("iniciar sessão", error);
+  return null;
 }
 
 /**
@@ -289,37 +315,38 @@ const STATUS_CANONICO = new Map([
   ["SESSION_NOT_FOUND", "missing"],
 ]);
 
+/** Migration 098 devolvia boolean; da 099 em diante vem texto active|closed|missing. */
+function statusDoHeartbeatLegado(data) {
+  if (typeof data === "boolean") return data ? "active" : "missing";
+  return typeof data === "string" ? data : "error";
+}
+
 /**
  * Heartbeat de presença.
  * @returns {Promise<{ status: 'active'|'closed'|'missing'|'error', alive: boolean }>}
  */
 export async function heartbeatSessaoAcesso() {
-  if (!supabase) return { status: "missing", alive: false };
-  const token = tokenAtual();
+  const token = supabase ? tokenAtual() : null;
   if (!token) return { status: "missing", alive: false };
 
   const canonico = await heartbeatSessaoCanonica();
   if (ehBloqueioManutencao(canonico)) return { status: "maintenance", alive: false, code: canonico.code };
-  if (STATUS_CANONICO.has(canonico.code)) {
-    return { status: STATUS_CANONICO.get(canonico.code), alive: false, code: canonico.code };
-  }
+  const statusEncerrado = STATUS_CANONICO.get(canonico.code);
+  if (statusEncerrado) return { status: statusEncerrado, alive: false, code: canonico.code };
 
   const { data, error } = await supabase.rpc("app_sessao_heartbeat", { p_session_token: token });
   if (error) {
     avisar("heartbeat", error);
     return { status: "error", alive: false };
   }
-  // Migration 098 devolvia boolean; da 099 em diante vem texto active|closed|missing.
-  if (data === true) return { status: "active", alive: true };
-  if (data === false) return { status: "missing", alive: false };
-  const status = typeof data === "string" ? data : "error";
+  const status = statusDoHeartbeatLegado(data);
   return { status, alive: status === "active" };
 }
 
 export async function encerrarSessaoAcesso({ eventType = ACCESS_EVENT.LOGOUT } = {}) {
-  if (!supabase) return false;
-  const token = tokenAtual();
+  const token = supabase ? tokenAtual() : null;
   if (!token) return false;
+
   try { await encerrarSessaoCanonica(); } catch { /* best-effort — TTL é fallback */ }
   const { data, error } = await supabase.rpc("app_sessao_encerrar", {
     p_session_token: token,
@@ -345,18 +372,18 @@ export async function encerrarSessaoRemota(sessionId) {
 /** Admin bloqueia aparelho (derruba sessões ativas na hora). */
 export async function bloquearDispositivoAcesso(params = {}) {
   exigirSupabase();
-  const deviceId = params.deviceId || null;
-  if (!deviceId && !params.sessionId) throw new Error("Dispositivo inválido");
+  const { deviceId, sessionId } = params;
+  if (!deviceId && !sessionId) throw new Error("Dispositivo inválido");
   return acaoAdmin("app_dispositivo_bloquear", {
     p_device_id: deviceId || "",
-    p_motivo: params.motivo || null,
-    p_session_id: params.sessionId || null,
+    p_motivo: ouNull(params.motivo),
+    p_session_id: ouNull(sessionId),
     p_user_id: numeroOuNull(params.userId),
     p_loja_id: numeroOuNull(params.lojaId),
-    p_device_label: params.deviceLabel || null,
-    p_os: params.os || null,
-    p_browser: params.browser || null,
-    p_ip: params.ip || null,
+    p_device_label: ouNull(params.deviceLabel),
+    p_os: ouNull(params.os),
+    p_browser: ouNull(params.browser),
+    p_ip: ouNull(params.ip),
   });
 }
 
@@ -382,6 +409,8 @@ const CAMPOS_BLOQUEIO = [
   ["bloqueadoPorNome", "bloqueado_por_nome"], ["lojaNome", "loja_nome"],
 ];
 
+const totalDaLinha = (linha) => Number(linha.total_count) || 0;
+
 export async function listarDispositivosBloqueados(params = {}) {
   if (!supabase) return { rows: [], total: 0 };
   const data = await chamar("app_listar_dispositivos_bloqueados", {
@@ -390,10 +419,8 @@ export async function listarDispositivosBloqueados(params = {}) {
     p_limit: params.limit ?? 50,
     p_offset: params.offset ?? 0,
   });
-  return comTotal(mapearLinhas(data, CAMPOS_BLOQUEIO, (r) => ({
-    ativo: !!r.ativo,
-    totalCount: Number(r.total_count) || 0,
-  })));
+  const ajustes = (linha) => ({ ativo: !!linha.ativo, totalCount: totalDaLinha(linha) });
+  return comTotal(mapearLinhas(data, CAMPOS_BLOQUEIO, ajustes));
 }
 
 const CAMPOS_SESSAO = [
@@ -408,34 +435,24 @@ const CAMPOS_SESSAO = [
 
 export async function listarSessoesAcesso(params = {}) {
   if (!supabase) return { rows: [], total: 0 };
-  const {
-    modo = "online",
-    busca = null,
-    status = null,
-    lojaId = null,
-    desde = null,
-    ate = null,
-    deviceType = null,
-    limit = 50,
-    offset = 0,
-  } = params;
-
+  const { modo = "online", limit = 50, offset = 0 } = params;
   const data = await chamar("app_listar_sessoes", {
     p_modo: modo,
-    p_busca: busca || null,
-    p_status: status || null,
-    p_loja_id: numeroOuNull(lojaId),
-    p_desde: desde || null,
-    p_ate: ate || null,
-    p_device_type: deviceType || null,
+    p_busca: ouNull(params.busca),
+    p_status: ouNull(params.status),
+    p_loja_id: numeroOuNull(params.lojaId),
+    p_desde: ouNull(params.desde),
+    p_ate: ouNull(params.ate),
+    p_device_type: ouNull(params.deviceType),
     p_limit: limit,
     p_offset: offset,
   });
-  return comTotal(mapearLinhas(data, CAMPOS_SESSAO, (r) => ({
-    isPwa: !!r.is_pwa,
-    deviceId: r.device_id || null,
-    totalCount: Number(r.total_count) || 0,
-  })));
+  const ajustes = (linha) => ({
+    isPwa: !!linha.is_pwa,
+    deviceId: ouNull(linha.device_id),
+    totalCount: totalDaLinha(linha),
+  });
+  return comTotal(mapearLinhas(data, CAMPOS_SESSAO, ajustes));
 }
 
 /** Métricas do painel: [campo da tela, campo do banco]. */
@@ -447,17 +464,20 @@ const CAMPOS_METRICAS = [
   ["acessosNegados", "acessos_negados"],
 ];
 
+function lerMetricas(origem) {
+  return Object.fromEntries(
+    CAMPOS_METRICAS.map(([destino, campo]) => [destino, Number(origem[campo]) || 0]),
+  );
+}
+
 export async function metricasSessoesAcesso(params = {}) {
-  if (!supabase) {
-    return { online: 0, sessoesHoje: 0, tempoMedioSeg: 0, dispositivos: 0, acessosNegados: 0 };
-  }
+  if (!supabase) return lerMetricas({});
   const data = await chamar("app_sessoes_metricas", {
-    p_desde: params.desde || null,
-    p_ate: params.ate || null,
+    p_desde: ouNull(params.desde),
+    p_ate: ouNull(params.ate),
     p_loja_id: numeroOuNull(params.lojaId),
   });
-  const metricas = data || {};
-  return Object.fromEntries(CAMPOS_METRICAS.map(([destino, origem]) => [destino, Number(metricas[origem]) || 0]));
+  return lerMetricas(data || {});
 }
 
 const CAMPOS_EVENTO = [
@@ -466,32 +486,37 @@ const CAMPOS_EVENTO = [
   ["metadata", "metadata"], ["createdAt", "created_at"], ["usuarioNome", "usuario_nome"],
 ];
 
+/** Antes da migration 103 a RPC não tem `p_loja_id`; nesse caso o erro cita a assinatura. */
+const ERRO_RPC_SEM_LOJA = /p_loja_id|Could not find the function|schema cache/i;
+
+/** Chama a RPC de eventos; no banco antigo repete sem `p_loja_id` e filtra a loja aqui mesmo. */
+async function consultarEventos(payload, params) {
+  const primeira = await supabase.rpc("app_listar_eventos_acesso", payload);
+  if (!primeira.error || !ERRO_RPC_SEM_LOJA.test(primeira.error.message || "")) return primeira;
+
+  const { p_loja_id: _omitido, ...legado } = payload;
+  const segunda = await supabase.rpc("app_listar_eventos_acesso", legado);
+  const filtrarPorLoja = !segunda.error && params.lojaId != null && !params.sessionId;
+  if (!filtrarPorLoja) return segunda;
+
+  const alvo = Number(params.lojaId);
+  return { ...segunda, data: (segunda.data || []).filter((e) => Number(e.loja_id) === alvo) };
+}
+
 export async function listarEventosAcesso(params = {}) {
   if (!supabase) return { rows: [], total: 0 };
-  const payload = {
-    p_session_id: params.sessionId || null,
+  const { data, error } = await consultarEventos({
+    p_session_id: ouNull(params.sessionId),
     p_tipos: params.tipos || (params.seguranca ? ACCESS_SECURITY_TYPES : null),
-    p_desde: params.desde || null,
-    p_ate: params.ate || null,
+    p_desde: ouNull(params.desde),
+    p_ate: ouNull(params.ate),
     p_limit: params.limit ?? 50,
     p_offset: params.offset ?? 0,
     // Empresa em foco (alertas / Segurança). Detalhe por sessionId ignora no SQL (migration 103).
     p_loja_id: numeroOuNull(params.lojaId),
-  };
-  let { data, error } = await supabase.rpc("app_listar_eventos_acesso", payload);
-  // Antes da migration 103 a assinatura antiga não tem p_loja_id — fallback + filtro local.
-  if (error && /p_loja_id|Could not find the function|schema cache/i.test(error.message || "")) {
-    const { p_loja_id: _omitido, ...legado } = payload;
-    ({ data, error } = await supabase.rpc("app_listar_eventos_acesso", legado));
-    if (!error && params.lojaId != null && !params.sessionId) {
-      const alvo = Number(params.lojaId);
-      data = (data || []).filter((e) => Number(e.loja_id) === alvo);
-    }
-  }
+  }, params);
   if (error) throw error;
-  return comTotal(mapearLinhas(data, CAMPOS_EVENTO, (e) => ({
-    totalCount: Number(e.total_count) || 0,
-  })));
+  return comTotal(mapearLinhas(data, CAMPOS_EVENTO, (e) => ({ totalCount: totalDaLinha(e) })));
 }
 
 const CAMPOS_PAGE_STAY = [
@@ -502,62 +527,55 @@ const CAMPOS_PAGE_STAY = [
 
 export async function listarPageStaysSessao(sessionId, limit = 40) {
   if (!supabase || !sessionId) return [];
-  const data = await chamar("app_listar_page_stays_sessao", {
-    p_session_id: sessionId,
-    p_limit: limit,
-  });
+  const data = await chamar("app_listar_page_stays_sessao", { p_session_id: sessionId, p_limit: limit });
   return mapearLinhas(data, CAMPOS_PAGE_STAY, (r) => ({ durationMs: Number(r.duration_ms) || 0 }));
 }
+
+const CAMPOS_PERMANENCIA = [["chave", "chave"], ["rotulo", "rotulo"]];
 
 export async function listarPermanenciaAcesso(params = {}) {
   if (!supabase) return { rows: [], total: 0 };
   const data = await chamar("app_listar_permanencia", {
     p_agrupar: params.agrupar || "tela",
-    p_desde: params.desde || null,
-    p_ate: params.ate || null,
+    p_desde: ouNull(params.desde),
+    p_ate: ouNull(params.ate),
     p_loja_id: numeroOuNull(params.lojaId),
     p_limit: params.limit ?? 50,
     p_offset: params.offset ?? 0,
   });
-  return comTotal(mapearLinhas(data, [["chave", "chave"], ["rotulo", "rotulo"]], (r) => ({
+  const ajustes = (r) => ({
     tempoMs: Number(r.tempo_ms) || 0,
     visitas: Number(r.visitas) || 0,
     usuarios: Number(r.usuarios) || 0,
     detalhe: r.detalhe || "",
-    totalCount: Number(r.total_count) || 0,
-  })));
+    totalCount: totalDaLinha(r),
+  });
+  return comTotal(mapearLinhas(data, CAMPOS_PERMANENCIA, ajustes));
 }
 
 // ── Permanência por tela ────────────────────────────────────────
 
 /** Inicia registro de permanência na tela atual. */
 export async function iniciarPageStay({ route, screenKey, screenLabel } = {}) {
-  if (!supabase || !screenKey) return null;
-  const token = tokenAtual();
+  const token = supabase && screenKey ? tokenAtual() : null;
   if (!token) return null;
   const { data, error } = await supabase.rpc("app_page_stay_iniciar", {
     p_session_token: token,
-    p_route: route || null,
+    p_route: ouNull(route),
     p_screen_key: screenKey,
     p_screen_label: screenLabel || screenKey,
   });
-  if (error) {
-    avisar("page stay iniciar", error);
-    return null;
-  }
-  return data;
+  if (!error) return data;
+  avisar("page stay iniciar", error);
+  return null;
 }
 
 export async function encerrarPageStay(stayId) {
   if (!supabase || !stayId) return false;
-  const { data, error } = await supabase.rpc("app_page_stay_encerrar", {
-    p_stay_id: stayId,
-  });
-  if (error) {
-    avisar("page stay encerrar", error);
-    return false;
-  }
-  return !!data;
+  const { data, error } = await supabase.rpc("app_page_stay_encerrar", { p_stay_id: stayId });
+  if (!error) return !!data;
+  avisar("page stay encerrar", error);
+  return false;
 }
 
 // ── Tempo real ──────────────────────────────────────────────────
@@ -568,16 +586,13 @@ export async function encerrarPageStay(stayId) {
  */
 export function escutarSessaoPropria(sessionId, onClosed) {
   if (!supabase || !sessionId || typeof onClosed !== "function") return () => {};
-  const nome = `ch_sessao_propria_${Math.random().toString(36).slice(2)}`;
+  const filtro = { event: "UPDATE", schema: "public", table: "tab_user_sessions", filter: `id=eq.${sessionId}` };
+  const aoMudar = (payload) => {
+    if (payload?.new?.status === "closed") onClosed(payload.new);
+  };
   const canal = supabase
-    .channel(nome)
-    .on(
-      "postgres_changes",
-      { event: "UPDATE", schema: "public", table: "tab_user_sessions", filter: `id=eq.${sessionId}` },
-      (payload) => {
-        if (payload?.new?.status === "closed") onClosed(payload.new);
-      },
-    )
+    .channel(`ch_sessao_propria_${sufixoAleatorio()}`)
+    .on("postgres_changes", filtro, aoMudar)
     .subscribe();
   return removedorDeCanal(canal);
 }
@@ -593,16 +608,11 @@ const TABELAS_CONTROLE_ACESSOS = [
 /** Inscreve em mudanças de sessões/eventos/bloqueios da loja (tela admin ao vivo). */
 export function escutarControleAcessos(onChange, { lojaId = null } = {}) {
   if (!supabase || typeof onChange !== "function") return () => {};
-  const nome = `ch_controle_acessos_${Math.random().toString(36).slice(2)}`;
-  const filtroLoja = lojaId != null ? { filter: `loja_id=eq.${Number(lojaId)}` } : {};
-  const canal = TABELAS_CONTROLE_ACESSOS.reduce(
-    (cadeia, [table, aviso]) => cadeia.on(
-      "postgres_changes",
-      { event: "*", schema: "public", table, ...filtroLoja },
-      () => onChange(aviso),
-    ),
-    supabase.channel(nome),
-  );
+  const filtroLoja = lojaId == null ? {} : { filter: `loja_id=eq.${Number(lojaId)}` };
+  const canal = supabase.channel(`ch_controle_acessos_${sufixoAleatorio()}`);
+  for (const [table, aviso] of TABELAS_CONTROLE_ACESSOS) {
+    canal.on("postgres_changes", { event: "*", schema: "public", table, ...filtroLoja }, () => onChange(aviso));
+  }
   canal.subscribe();
   return removedorDeCanal(canal);
 }
@@ -610,16 +620,16 @@ export function escutarControleAcessos(onChange, { lojaId = null } = {}) {
 /** Best-effort: registra login negado via API (service role no servidor). */
 export async function registrarLoginNegado({ email, motivo } = {}) {
   try {
-    const aparelho = coletarInfoDispositivo();
+    const { os, browser, deviceType, userAgent } = coletarInfoDispositivo();
     await fetch("/api/access-event", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         eventType: ACCESS_EVENT.LOGIN_DENIED,
-        email: email || null,
+        email: ouNull(email),
         description: motivo || "Tentativa de login negada",
-        metadata: { os: aparelho.os, browser: aparelho.browser, deviceType: aparelho.deviceType },
-        userAgent: aparelho.userAgent,
+        metadata: { os, browser, deviceType },
+        userAgent,
       }),
     });
   } catch { /* ignore */ }

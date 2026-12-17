@@ -1,7 +1,7 @@
 import { useState } from "react";
+import { CTA_FINAL, NOME_SISTEMA } from "../content";
 import { Botao, Reveal } from "../ui";
 import { LeadForm } from "../components/LeadForm";
-import { CTA_FINAL, NOME_SISTEMA } from "../content";
 import { linkWhatsappConsultor } from "../../config/contato";
 
 // Mancha laranja desfocada no canto, só enfeite.
@@ -35,27 +35,29 @@ function Convites({ onAgendar }) {
   );
 }
 
+function ChamadaFinal({ onAgendar }) {
+  return (
+    <div className="relative mx-auto max-w-3xl px-5 text-center lg:px-8">
+      <Reveal>
+        <h2 className="pp-landing-display text-[clamp(1.85rem,1.2rem+2.2vw,2.75rem)] leading-[1.05] tracking-[0.02em]">
+          {CTA_FINAL.titulo}{" "}
+          <span className="text-[#F38525]">{CTA_FINAL.tituloAccent}</span>
+        </h2>
+        <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-white/80">{CTA_FINAL.desc}</p>
+        <Convites onAgendar={onAgendar} />
+      </Reveal>
+    </div>
+  );
+}
+
 export default function FinalCTA() {
   const [formularioAberto, setFormularioAberto] = useState(false);
-  const abrirFormulario = () => setFormularioAberto(true);
-  const fecharFormulario = () => setFormularioAberto(false);
 
   return (
     <section id="contato" className="section relative scroll-mt-24 overflow-hidden bg-[#012E46] text-white">
       <BrilhoDeFundo />
-
-      <div className="relative mx-auto max-w-3xl px-5 text-center lg:px-8">
-        <Reveal>
-          <h2 className="pp-landing-display text-[clamp(1.85rem,1.2rem+2.2vw,2.75rem)] leading-[1.05] tracking-[0.02em]">
-            {CTA_FINAL.titulo}{" "}
-            <span className="text-[#F38525]">{CTA_FINAL.tituloAccent}</span>
-          </h2>
-          <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-white/80">{CTA_FINAL.desc}</p>
-          <Convites onAgendar={abrirFormulario} />
-        </Reveal>
-      </div>
-
-      <LeadForm aberto={formularioAberto} onFechar={fecharFormulario} />
+      <ChamadaFinal onAgendar={() => setFormularioAberto(true)} />
+      <LeadForm aberto={formularioAberto} onFechar={() => setFormularioAberto(false)} />
     </section>
   );
 }

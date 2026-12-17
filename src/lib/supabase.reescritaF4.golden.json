@@ -1,0 +1,146 @@
+{
+  "fetchProdutos": {
+    "n": 72,
+    "hash": "5e1f4baa59c20e49556524f30e857bf08326ad54"
+  },
+  "fetchCupons": {
+    "n": 72,
+    "hash": "dccfbf71eaab8cab8b2de3d33b7ede4b5770ba97"
+  },
+  "fetchSetoresCozinha": {
+    "n": 72,
+    "hash": "85255d512ca297d0e32dd5f415ebd6c472ef2cab"
+  },
+  "fetchSetoresLoja": {
+    "n": 72,
+    "hash": "43127a11698e17cb675af6d76bb5b13eae2e5052"
+  },
+  "rpcSetoresPublico": {
+    "n": 72,
+    "hash": "1ede7f7cefa90204a93394b630090064a0198f4b"
+  },
+  "fetchImpressoras": {
+    "n": 72,
+    "hash": "0875689475d65e4e2b0db1cae27b6b319ea8756f"
+  },
+  "fetchImpressoesCozinha": {
+    "n": 72,
+    "hash": "bec12566a2debbb16e0fe661c2f02a83b5eb4d77"
+  },
+  "fetchCategorias": {
+    "n": 72,
+    "hash": "5693848cfd5df8752a9d0b280c9f4ad65600adb7"
+  },
+  "fetchFormasPagamento": {
+    "n": 72,
+    "hash": "6f5b8cad76f4277224c4613986001602d5ccdc7b"
+  },
+  "fetchComandas": {
+    "n": 72,
+    "hash": "093c3295aa8dd734622a701be340ec4e3191b2d5"
+  },
+  "fetchClientes": {
+    "n": 72,
+    "hash": "e55e28534be25dd04f2a873e50796976b35d18de"
+  },
+  "fetchUsuarios": {
+    "n": 72,
+    "hash": "592e69042f9fbfc0e36fd842d7faa3cb3d7e8c91"
+  },
+  "fetchCargos": {
+    "n": 72,
+    "hash": "d76d58d049f1f40ecf4b540d2a6ed8ae265b0b29"
+  },
+  "fetchLojas": {
+    "n": 72,
+    "hash": "aa57e8b3172e05352dd789f7e7cdb12e3af57eff"
+  },
+  "fetchPedidos": {
+    "n": 72,
+    "hash": "4dc9754e56601bf1b47ce70c79c37cef286743cc"
+  },
+  "fetchUsuarioPorEmail": {
+    "n": 72,
+    "hash": "9281de63d0d05b8184358f3dbd0e0466465c483a"
+  },
+  "mapUsuarioDb": {
+    "n": 71,
+    "hash": "269031f28ff8fc96471ce74ecadc282cec51e067"
+  },
+  "inserirProduto": {
+    "n": 70,
+    "hash": "b5d19c7865d0c19342d610df3cbf7834e17f1f28"
+  },
+  "atualizarProduto": {
+    "n": 70,
+    "hash": "38765d7590c6dc85ac23234ff596c86a460e4470"
+  },
+  "inserirCupom": {
+    "n": 70,
+    "hash": "ba88410173f0bd97cdd5c6ac73f95b7249f830fa"
+  },
+  "atualizarCupom": {
+    "n": 70,
+    "hash": "6b430ea951ebf25eec8f0fdcd2b6847edda93c55"
+  },
+  "validarCupom": {
+    "n": 70,
+    "hash": "7114d8eca17a97d8da7d016a55989ab37dd3cbc0"
+  },
+  "consumirCupom": {
+    "n": 70,
+    "hash": "5a4468143155af56a1863b5383c3c3ff15701818"
+  },
+  "inserirSetorCozinha": {
+    "n": 70,
+    "hash": "dd40aaa7bd2b925fdac9f99ef6d606c873e24d19"
+  },
+  "atualizarSetorCozinha": {
+    "n": 70,
+    "hash": "bb3d971ad52dde239ccdcfcd905704e6e1b0a8fc"
+  },
+  "inserirImpressora": {
+    "n": 70,
+    "hash": "2e953249ba26110b2da06e10a161453086e148d5"
+  },
+  "atualizarImpressora": {
+    "n": 70,
+    "hash": "14eabc3cf1747168e078fcb9838ce3ef761bdc77"
+  },
+  "inserirCategoria": {
+    "n": 70,
+    "hash": "d5f54dd1f85ae7ab8741ad0141132484d7b3010d"
+  },
+  "atualizarCategoria": {
+    "n": 70,
+    "hash": "bddd12ff1d99317d30b10c34480e45f6ed459214"
+  },
+  "inserirImpressoesCozinha": {
+    "n": 71,
+    "hash": "b0161734061c109ec5b063a566d4cfecf3629a0f"
+  },
+  "atualizarImpressaoCozinha": {
+    "n": 70,
+    "hash": "51411905bb59d4b2d02c055040a048ff2fc0e435"
+  },
+  "inserirUsuario": {
+    "n": 70,
+    "hash": "3eb492973b813f15b474c8819d05cbca8e717dca"
+  },
+  "atualizarUsuario": {
+    "n": 70,
+    "hash": "3fab197037f8227af557d146da2dd2cdae0d2359"
+  },
+  "inserirFormaPagamento": {
+    "n": 70,
+    "hash": "7f364a9ca0d750882414b67706b04f1e3830038f"
+  },
+  "inserirCliente": {
+    "n": 70,
+    "hash": "6741d7e487ba757e634ea9eb26f1d0f1f50e8253"
+  },
+  "escutarPedidos": {
+    "n": 3,
+    "hash": "7be927c414a883b60c613510831d042ed7c89451"
+  }
+}

@@ -1,5 +1,5 @@
-import { useEffect, useRef } from "react";
 import { imprimirFilaProducao } from "../pages/pdv/pdvCuponsTermicos";
+import { useEffect, useRef } from "react";
 
 // Intervalo entre uma comanda e a próxima: pop-ups em sequência são bloqueados pelo navegador.
 const INTERVALO_MS = 400;
@@ -25,26 +25,24 @@ async function processarJob(job, lojaInfo, atualizar) {
   }
 }
 
-/**
- * Estação silenciosa: quando há filas pendentes com impressão automática,
- * tenta imprimir no navegador desta máquina e atualiza o status na fila.
- * Deve ficar montada na Operação / Cozinha do estabelecimento.
- */
-export default function EstacaoImpressaoAuto({
+const aguardaImpressaoAuto = (job, assumidas) =>
+  job.status === "pendente" && job.impressaoAuto !== false && !assumidas.has(job.id);
+
+// Estação silenciosa: imprime no navegador desta máquina as filas pendentes com
+// impressão automática e atualiza o status. Fica montada na Operação / Cozinha.
+const EstacaoImpressaoAuto = ({
   impressoes = [],
   lojaInfo = null,
   ativo = true,
   onAtualizarStatus = semAcao,
-}) {
+}) => {
   // Comandas que esta tela já pegou: cada uma é tentada uma vez só.
   const assumidasRef = useRef(new Set());
 
   useEffect(() => {
     if (!ativo) return undefined;
     const assumidas = assumidasRef.current;
-    const fila = (impressoes || []).filter(
-      (job) => job.status === "pendente" && job.impressaoAuto !== false && !assumidas.has(job.id),
-    );
+    const fila = (impressoes || []).filter((job) => aguardaImpressaoAuto(job, assumidas));
     if (fila.length === 0) return undefined;
 
     let interrompido = false;
@@ -61,4 +59,6 @@ export default function EstacaoImpressaoAuto({
   }, [impressoes, ativo, lojaInfo, onAtualizarStatus]);
 
   return null;
-}
+};
+
+export default EstacaoImpressaoAuto;
