@@ -173,12 +173,13 @@ function createRegistryMock({ seed = [], failWrite = false, failWriteWhen = null
         return jsonResponse(500, { message: "registry down" }, false);
       }
       if (typeof failWriteWhen === "function" && (method === "POST" || method === "PATCH")) {
-        let parsedBody = null;
-        try {
-          parsedBody = JSON.parse(options.body);
-        } catch {
-          parsedBody = null;
-        }
+        const parsedBody = (() => {
+          try {
+            return JSON.parse(options.body);
+          } catch {
+            return null;
+          }
+        })();
         if (failWriteWhen(parsedBody, method)) {
           return jsonResponse(500, { message: "registry down" }, false);
         }

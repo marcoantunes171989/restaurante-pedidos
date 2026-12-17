@@ -19,9 +19,6 @@ function encEmail(email) {
   return encodeURIComponent(String(email).trim().toLowerCase());
 }
 
-const COLS =
-  "id,email,loja_id,ativo,super_admin,ids_acesso,nome,perfil,cargo_id,permissoes_acoes";
-
 function operadorRow({ superAdmin = false } = {}) {
   return {
     id: 1,
