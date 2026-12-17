@@ -376,11 +376,18 @@ function classifyAddColumn(sig) {
   return safeAuto("ADD_NULLABLE_COLUMN", "ADD COLUMN anulável sem default, verificado estruturalmente.");
 }
 
+const ADD_CONSTRAINT_WORDS = new Set(["constraint", "primary", "unique", "foreign", "check"]);
+
 function classifyAlterAction(action) {
   const verb = keywordOf(action[0]);
-  // Qualquer ADD seguido de nome (inclusive CONSTRAINT/PRIMARY/UNIQUE/FOREIGN/CHECK,
-  // que são identificadores) cai em classifyAddColumn — comportamento legado preservado.
-  if (verb === "add") return classifyAddColumn(action.slice(1));
+  if (verb === "add") {
+    // ADD CONSTRAINT/PRIMARY KEY/UNIQUE/FOREIGN KEY/CHECK não é coluna: são palavras
+    // reservadas, então nunca nomeiam coluna. Trava (lock + validação) e exige revisão.
+    if (ADD_CONSTRAINT_WORDS.has(keywordOf(action[1]))) {
+      return review("ADD_CONSTRAINT", "ADD CONSTRAINT (PRIMARY KEY/UNIQUE/FOREIGN KEY/CHECK) exige revisão (lock e validação).");
+    }
+    return classifyAddColumn(action.slice(1));
+  }
   if (verb === "drop") {
     if (isKeywordToken(action[1], "constraint") || startsWithWord(action.slice(1), "if", "exists", "constraint")) {
       return prohibit("DROP_CONSTRAINT", "DROP CONSTRAINT tem semântica incerta neste validador.", { destructiveDdl: true });

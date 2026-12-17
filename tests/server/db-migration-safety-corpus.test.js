@@ -29,6 +29,15 @@ const CASOS = [
   caso("comentário SQL com DROP TABLE", "-- DROP TABLE public.t;\ncreate table public.n (id int);", SEGURO, [], ["DROP_TABLE"]),
   caso("identificadores entre aspas", `create table public."Order" ("Update" text);`, SEGURO, [], ["TOP_LEVEL_DML"]),
 
+  // ADD CONSTRAINT não é coluna comum: exige revisão (lock e validação)
+  caso("ADD CONSTRAINT CHECK", "alter table public.t add constraint c check (x > 0);", REVISAR, ["ADD_CONSTRAINT"], ["ADD_NULLABLE_COLUMN"]),
+  caso("ADD PRIMARY KEY", "alter table public.t add primary key (id);", REVISAR, ["ADD_CONSTRAINT"], ["ADD_NULLABLE_COLUMN"]),
+  caso("ADD UNIQUE", "alter table public.t add unique (a);", REVISAR, ["ADD_CONSTRAINT"], ["ADD_NULLABLE_COLUMN"]),
+  caso("ADD FOREIGN KEY", "alter table public.t add foreign key (a) references public.u (id);", REVISAR, ["ADD_CONSTRAINT"], ["ADD_NULLABLE_COLUMN"]),
+  caso("ADD CHECK sem nome", "alter table public.t add check (a > 0);", REVISAR, ["ADD_CONSTRAINT"], ["ADD_NULLABLE_COLUMN"]),
+  caso("ADD COLUMN anulável continua seguro", "alter table public.t add column a int;", SEGURO, ["ADD_NULLABLE_COLUMN"], ["ADD_CONSTRAINT"]),
+  caso("ADD de coluna sem a palavra COLUMN continua seguro", "alter table public.t add a int;", SEGURO, ["ADD_NULLABLE_COLUMN"], ["ADD_CONSTRAINT"]),
+
   // DML no nível do arquivo
   caso("INSERT", "insert into public.t (id) values (1);", PROIBIDO, ["TOP_LEVEL_DML"]),
   caso("UPDATE", "update public.t set id = 1;", PROIBIDO, ["TOP_LEVEL_DML"]),
