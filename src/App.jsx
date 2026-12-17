@@ -61,8 +61,10 @@ import {
   fetchFiscalTemplates, fetchFiscalTemplateRegras, inserirFiscalTemplate, atualizarFiscalTemplate, excluirFiscalTemplate, adicionarRegraTemplate, removerRegraTemplate, escutarFiscalTemplates, escutarFiscalTemplateRegras,
   fetchLojaFiscalEmitente, salvarLojaFiscalEmitente,
   fetchSetoresCozinha, inserirSetorCozinha, atualizarSetorCozinha, excluirSetorCozinha, escutarSetoresCozinha,
-  fetchImpressoras, inserirImpressora, atualizarImpressora, excluirImpressora, escutarImpressoras,
-  fetchImpressoesCozinha, inserirImpressoesCozinha, atualizarImpressaoCozinha, escutarImpressoesCozinha,
+  fetchImpressoras, inserirImpressora, atualizarImpressora,
+  excluirImpressora, escutarImpressoras,
+  fetchImpressoesCozinha, inserirImpressoesCozinha,
+  atualizarImpressaoCozinha, escutarImpressoesCozinha,
   fetchCaixas, fetchMovimentosCaixa, abrirCaixa, registrarMovimentoCaixa, fecharCaixa, conferirTesouraria, escutarCaixas,
   fetchOperadoresCaixa, inserirOperadorCaixa, atualizarOperadorCaixa, excluirOperadorCaixa, escutarOperadoresCaixa,
   fetchFidelidadeRegras, salvarFidelidadeRegra, fetchFidelidadeRecompensas, inserirRecompensa, excluirRecompensa, atualizarRecompensa, fetchFidelidadeTransacoes, lancarFidelidadeTransacao, lancarPontosManual, escutarFidelidadeTransacoes, escutarFidelidadeRegras,
@@ -70,9 +72,11 @@ import {
   fetchChamados, criarChamado, atualizarChamado, escutarChamados,
   fetchAuditoria, registrarAuditoria, escutarAuditoria, marcarAuditoriaAnalisada,
   loginSupabaseAuth, resolverEmailDoUsuario, logoutSupabaseAuth, aguardarSessao, getSessionEmail, verificarSessaoAuth,
-  validarLoginNoBanco, fetchUsuarioPorEmail,
+  validarLoginNoBanco,
+  fetchUsuarioPorEmail,
   gerenciarUsuarioAuth, mapUsuarioDb, SENHA_MIN_AUTH,
-  persistirUsuarioCampos, criarUsuarioNoBanco,
+  persistirUsuarioCampos,
+  criarUsuarioNoBanco,
   fetchLancamentos, inserirLancamento, atualizarLancamento, excluirLancamento,
   fetchEmpresasConvenio, inserirEmpresaConvenio, atualizarEmpresaConvenio, escutarEmpresasConvenio,
   vincularClienteConvenio, criarClienteConvenio, salvarVinculoConvenio, bloquearClienteConvenio, definirPinClienteConvenio, fetchFechamentosConvenio, gerarFechamentoConvenio, darBaixaFechamentoConvenio, mesclarFechamentosConvenio,
@@ -195,25 +199,119 @@ import FiltroPeriodo from "./components/FiltroPeriodo.jsx";
 import { dataLocal, hojeISO as hojeLocal, horaCurta } from "./lib/periodos.js";
 import LojaCadastroModal from "./components/admin/loja/LojaCadastroModal";
 import { normalizarFuncionamento, gradeDoCanal, avaliarFuncionamentoLoja } from "./lib/horarioFuncionamentoService";
-import { useUserSessionHeartbeat } from "./hooks/useUserSessionHeartbeat";
+import { useUserSessionHeartbeat } from "./hooks/useUserSessionHeartbeat.js";
 import { useSessaoAuthPerdida } from "./hooks/useSessaoAuthPerdida";
 import { MSG_SESSAO_ENCERRADA, MSG_SESSAO_SEM_CONEXAO } from "./lib/sessaoAuth";
-import { useAccessPageTracking } from "./hooks/useAccessPageTracking";
+import { useAccessPageTracking } from "./hooks/useAccessPageTracking.js";
 import { encerrarSessaoAcesso, limparSessionToken, registrarLoginNegado, verificarDispositivoBloqueado } from "./lib/accessControl/api";
-import { MSG_DISPOSITIVO_BLOQUEADO } from "./lib/accessControl/constants";
-import { resolverTelaAcesso } from "./lib/accessControl/screens";
-import { obterDeviceIdEstavel } from "./lib/accessControl/deviceInfo";
+import { ACCESS_EVENT, MSG_DISPOSITIVO_BLOQUEADO } from "./lib/accessControl/constants";
+import { resolverTelaAcesso } from "./lib/accessControl/screens.js";
+import { obterDeviceIdEstavel } from "./lib/accessControl/deviceInfo.js";
 import { infoAparelhoAtual, liberarMesaDispositivoNoLogout } from "./lib/deviceLifecycle";
-import { ACCESS_EVENT } from "./lib/accessControl/constants";
-import EstacaoImpressaoAuto from "./components/EstacaoImpressaoAuto";
-import { montarFilasImpressaoPedido } from "./lib/impressaoCozinha";
-import {
-  normalizarRespostaCupom,
-  validarCupomLocal,
-} from "./pages/pdv/pdvCupomValidacao";
-import {
-  imprimirComprovanteConvenio,
-} from "./pages/pdv/pdvCuponsTermicos";
+import EstacaoImpressaoAuto from "./components/EstacaoImpressaoAuto.jsx";
+import { montarFilasImpressaoPedido } from "./lib/impressaoCozinha.js";
+import { normalizarRespostaCupom, validarCupomLocal } from "./pages/pdv/pdvCupomValidacao";
+import { imprimirComprovanteConvenio } from "./pages/pdv/pdvCuponsTermicos";
+import { // estilos e cores compartilhados do painel
+  AVATAR_USUARIO,
+  AVISO_EMPRESA_CAIXA,
+  AVISO_LARANJA_SUAVE,
+  AVISO_SEM_CADASTRO,
+  BARRA_PETROLEO,
+  BARRA_RECEBIDO_PAINEL,
+  BOTAO_ADICIONAR_BRANCO,
+  BOTAO_CRIAR_GRUPO,
+  BOTAO_EDITAR_RECOMPENSA,
+  BOTAO_FECHAR_JANELA,
+  BOTAO_ICONE_PERMANENCIA_BASE,
+  BOTAO_LIMPAR_FILTROS,
+  BOTAO_PADRAO_LEGADO,
+  BRANCO_CSS,
+  CAIXA_ESTOQUE_BAIXO,
+  CAIXA_ESTOQUE_BASE,
+  CAIXA_ESTOQUE_OK,
+  CAIXA_INFO_LARANJA,
+  CAIXA_INFO_PETROLEO,
+  CAIXA_PETROLEO_SUAVE,
+  CAMPO_BUSCA_ARREDONDADO_2XL,
+  CAMPO_BUSCA_ARREDONDADO_XL,
+  CARTAO_ABA_ATIVO,
+  CARTAO_ABA_BASE,
+  CARTAO_ABA_INATIVO,
+  CARTAO_ABA_MOBILE_INATIVO,
+  CARTAO_ADMIN,
+  CARTAO_ADMIN_FOLGADO,
+  CARTAO_FILTROS_MESA,
+  CARTAO_INDICADOR,
+  CARTAO_PRODUTO_TOPO,
+  CARTAO_USUARIO,
+  CATEGORIA_LINHA,
+  CHIP_NEUTRO,
+  DICA_PROXIMA_ACAO,
+  FUNDO_BRANCO,
+  FUNDO_LARANJA,
+  GRADIENTE_PETROLEO,
+  ICONE_LARANJA_10,
+  ICONE_LARANJA_6,
+  ICONE_LARANJA_7,
+  ICONE_LARANJA_9,
+  ICONE_MESA_LARANJA,
+  ICONE_PETROLEO_7,
+  ICONE_VAZIO_EMPRESA,
+  ITEM_ATALHO_ATIVO,
+  ITEM_ATALHO_BASE,
+  LARANJA,
+  LINHA_ETAPA_PETROLEO,
+  LINHA_ITEM_BRANCA,
+  MENU_ACAO_ABERTO,
+  MENU_ACAO_BASE,
+  MENU_ACAO_FECHADO,
+  MESA_BOTAO_BASE,
+  MESA_BOTAO_LIVRE,
+  MESA_BOTAO_OCUPADA,
+  MESA_LIVRE,
+  MOLDURA_FOTO_64,
+  MOLDURA_FOTO_80,
+  NOME_USUARIO,
+  OPCAO_CATEGORIA_LIVRE,
+  OPCAO_CATEGORIA_MARCADA,
+  OPCAO_PETROLEO_LIVRE,
+  OPCAO_PETROLEO_MARCADA,
+  ORDENAR_CABECALHO,
+  PETROLEO,
+  PONTO_BASE_6,
+  PONTO_LARANJA_6,
+  PONTO_LARANJA_8,
+  PONTO_STATUS_INFO,
+  REMOVER_FILTRO,
+  SELETOR_EMPRESA_ABERTO,
+  SELETOR_EMPRESA_BASE,
+  SELETOR_EMPRESA_FECHADO,
+  SELETOR_EMPRESA_ICONE,
+  SELETOR_EMPRESA_LISTA,
+  SELETOR_EMPRESA_OPCAO_BASE,
+  SELO_ACESSO_TOTAL,
+  SELO_CHAMADO_LARANJA,
+  SELO_CHAMADO_LARANJA_TEXTO_PETROLEO,
+  SELO_FISCAL_BASE,
+  SELO_FISCAL_PRONTO,
+  SELO_INATIVO,
+  SELO_LARANJA,
+  SELO_LARANJA_TEXTO_PETROLEO,
+  SELO_OBRIGATORIO,
+  SELO_PETROLEO,
+  SELO_STATUS_AVISO,
+  SELO_STATUS_INFO,
+  SETA_SELETOR_BASE,
+  TAG_PETROLEO,
+  TEXTO_AVISO_CINZA,
+  TEXTO_ITEM_ATALHO_BASE,
+  TEXTO_MUTED_11,
+  TEXTO_PADRAO,
+  TEXTO_PETROLEO,
+  TITULO_LARANJA,
+  TITULO_PETROLEO,
+} from "./lib/estilosAdmin.js";
 import TabletTableAccess from "./components/tablet/TabletTableAccess";
 import TabletMenuHeader from "./components/tablet/TabletMenuHeader";
 import { TabletCategorySidebar, TabletCategoryStrip } from "./components/tablet/TabletCategoryNav";
@@ -300,12 +398,33 @@ const initialProducts = [
   { id: 6, name: "Pudim da Casa", category: "Sobremesas", price: 17.9, cost: 6.7, active: true, time: "5-10 min", description: "Pudim cremoso com calda de caramelo artesanal.", badge: "Especial", imageUrl: "https://images.unsplash.com/photo-1551024506-0bccd828d307?auto=format&fit=crop&w=900&q=80", ingredients: ["Leite condensado", "Leite", "Ovos", "Calda de caramelo"] },
 ];
 
-// Fallback local só quando o Supabase está indisponível. Em produção o PDV
-// consome exclusivamente os pedidos/mesas/formas/clientes vindos do banco.
+// Pedidos de exemplo: valem só quando o Supabase está fora do ar. Em produção o PDV
+// usa apenas pedidos, mesas, formas e clientes que vêm do banco.
+// Item usado nos pedidos de exemplo (mesma ordem de campos dos itens vindos do banco).
+const itemExemplo = (name, quantity, price, selectedIngredients, { removidos = [], observation = "" } = {}) => ({
+  name, quantity, price, selectedIngredients, removedIngredients: removidos, extraIngredients: [], observation,
+});
 const initialOrders = [
-  { id: "PED-1024", table: "Mesa 07", command: "CMD-000245", status: "preparing", paymentStatus: "open", createdAt: "14:12", items: [{ name: "Parmegiana Executivo", quantity: 1, price: 46.5, selectedIngredients: ["Filé empanado", "Molho de tomate", "Muçarela", "Arroz", "Batata frita"], removedIngredients: ["Orégano"], extraIngredients: [], observation: "Sem cebola" }, { name: "Suco Natural 500ml", quantity: 2, price: 12.9, selectedIngredients: ["Fruta natural", "Água filtrada", "Gelo"], removedIngredients: ["Açúcar opcional"], extraIngredients: [], observation: "Laranja" }] },
-  { id: "PED-1025", table: "Mesa 03", command: "CMD-000188", status: "received", paymentStatus: "open", createdAt: "14:16", items: [{ name: "Burger Artesanal", quantity: 1, price: 34.9, selectedIngredients: ["Pão brioche", "Blend bovino", "Cheddar", "Bacon", "Cebola caramelizada", "Molho da casa"], removedIngredients: [], extraIngredients: [], observation: "Ao ponto" }] },
-  { id: "PED-1026", table: "Mesa 12", command: "CMD-000301", status: "ready", paymentStatus: "open", createdAt: "14:04", items: [{ name: "Risoto de Filé Mignon", quantity: 1, price: 58.9, selectedIngredients: ["Arroz arbóreo", "Filé mignon", "Parmesão"], removedIngredients: [], extraIngredients: [], observation: "" }, { name: "Pudim da Casa", quantity: 1, price: 17.9, selectedIngredients: ["Leite condensado", "Leite", "Ovos", "Calda de caramelo"], removedIngredients: [], extraIngredients: [], observation: "" }] },
+  {
+    id: "PED-1024", table: "Mesa 07", command: "CMD-000245", status: "preparing", paymentStatus: "open", createdAt: "14:12",
+    items: [
+      itemExemplo("Parmegiana Executivo", 1, 46.5, ["Filé empanado", "Molho de tomate", "Muçarela", "Arroz", "Batata frita"], { removidos: ["Orégano"], observation: "Sem cebola" }),
+      itemExemplo("Suco Natural 500ml", 2, 12.9, ["Fruta natural", "Água filtrada", "Gelo"], { removidos: ["Açúcar opcional"], observation: "Laranja" }),
+    ],
+  },
+  {
+    id: "PED-1025", table: "Mesa 03", command: "CMD-000188", status: "received", paymentStatus: "open", createdAt: "14:16",
+    items: [
+      itemExemplo("Burger Artesanal", 1, 34.9, ["Pão brioche", "Blend bovino", "Cheddar", "Bacon", "Cebola caramelizada", "Molho da casa"], { observation: "Ao ponto" }),
+    ],
+  },
+  {
+    id: "PED-1026", table: "Mesa 12", command: "CMD-000301", status: "ready", paymentStatus: "open", createdAt: "14:04",
+    items: [
+      itemExemplo("Risoto de Filé Mignon", 1, 58.9, ["Arroz arbóreo", "Filé mignon", "Parmesão"]),
+      itemExemplo("Pudim da Casa", 1, 17.9, ["Leite condensado", "Leite", "Ovos", "Calda de caramelo"]),
+    ],
+  },
 ];
 
 const categoriasPadrao = ["Entradas", "Pratos principais", "Lanches", "Bebidas", "Sobremesas"];
@@ -459,15 +578,18 @@ const initialUsers = [
   { id: 2, name: "Tablet Mesa", email: "tablet@restaurante.com", password: "123456", role: "Cliente", active: true, accessIds: ["tablet", "panel"] },
   { id: 3, name: "Equipe Cozinha", email: "cozinha@restaurante.com", password: "123456", role: "Produção", active: true, accessIds: ["kitchen"] },
   { id: 4, name: "Painel TV", email: "painel@restaurante.com", password: "123456", role: "Painel", active: true, accessIds: ["panel"] },
-  { id: 5, name: "Caixa", email: "caixa@restaurante.com", password: "123456", role: "Financeiro", active: true, accessIds: ["cashier"] },
+  {
+    id: 5, name: "Caixa", email: "caixa@restaurante.com", password: "123456",
+    role: "Financeiro", active: true, accessIds: ["cashier"],
+  },
 ];
 
 // Cores semânticas do fluxo de pedidos (paleta oficial 2026, --pp-info/
 // warning/success/danger) — únicos consumidores oficiais dessas 4 cores;
 // "delivered" fica neutro (cinza), sem cor semântica própria.
 export const statusMap = {
-  received:  { label: "Recebido",     title: "Pedido recebido",    order: 1, progress: 25,  dot: "bg-[var(--pp-info)]",  chip: "bg-[var(--pp-info-soft)] text-[var(--pp-info)] border-[#012E46]/15" },
-  preparing: { label: "Em preparação",title: "Em preparação",      order: 2, progress: 65,  dot: "bg-[#F38525]",  chip: "bg-[var(--pp-warning-soft)] text-[var(--pp-warning-text)] border-[#F38525]/25" },
+  received:  { label: "Recebido",     title: "Pedido recebido",    order: 1, progress: 25,  dot: PONTO_STATUS_INFO,  chip: SELO_STATUS_INFO },
+  preparing: { label: "Em preparação",title: "Em preparação",      order: 2, progress: 65,  dot: FUNDO_LARANJA,  chip: SELO_STATUS_AVISO },
   ready:     { label: "Finalizado",   title: "Pedido finalizado",  order: 3, progress: 100, dot: "bg-[#16A34A]",  chip: "bg-[var(--pp-success-soft)] text-[var(--pp-success-text)] border-[#16A34A]/20" },
   delivered: { label: "Entregue",     title: "Pedido entregue",    order: 4, progress: 100, dot: "bg-slate-500",  chip: "bg-slate-100 text-slate-600 border-slate-200" },
   cancelled: { label: "Cancelado",    title: "Pedido cancelado",   order: 5, progress: 0,   dot: "bg-[#DC2626]",  chip: "bg-[var(--pp-danger-soft)] text-[#DC2626] border-[#DC2626]/20" },
@@ -497,10 +619,8 @@ export function externalOrderingEnabled(modoUso) {
 }
 // Documento (CNPJ/CPF) — utilitários
 function docValido(s) { const d = soDigitos(s); return d.length === 11 || d.length === 14; }
-// ID único do aparelho (persistido no localStorage) — versões + bloqueio de acesso
-function obterDeviceId() {
-  return obterDeviceIdEstavel();
-}
+// Identificador estável do aparelho (guardado no localStorage); usado nas versões e no bloqueio de acesso.
+const obterDeviceId = () => obterDeviceIdEstavel();
 
 // Erros de INTEGRIDADE do heartbeat de dispositivo (migration 125): mesa
 // tomada por outro aparelho, ou a sessão local não bate mais com a
@@ -577,6 +697,20 @@ function canAccess(user, accessId) {
 
 // Seções do admin exclusivas do administrador geral (superAdmin) — acesso
 // direto por URL também cai no dashboard para quem não é superAdmin.
+// Abas operacionais que releem pedidos (e, com o tablet, produtos) enquanto estão abertas.
+const ABAS_RELEITURA_PEDIDOS = ["kitchen", "panel", "cashier", "opmobile"];
+const ABAS_RELEITURA_PRODUTOS = [...ABAS_RELEITURA_PEDIDOS, "tablet"];
+// Origem registrada na fila de impressão dos pedidos feitos no tablet.
+const ORIGEM_FILA_TABLET = "tablet";
+// Encerra a sessão engolindo qualquer falha do logout (usado nos encerramentos automáticos).
+async function sairIgnorandoFalha(logoutRef) {
+  try {
+    await logoutRef.current();
+  } catch { /* ignore */ }
+}
+// Item simples do menu lateral do admin.
+const itemDoMenu = (id, icon, label) => ({ id, icon, label });
+const MSG_IMPRESSORA_CATEGORIA_OBRIGATORIA = "Selecione a impressora da categoria (obrigatória).";
 const SECOES_SUPERADMIN = ["integracoes", "controle-acessos", "audiencia-landing", "atualizar-producao", "monitoramento-banco", "licencas", "central-fiscal", "lojas", "auditoria", "ambientes", "manutencao"];
 
 // Ações configuráveis por módulo (briefing item 23 — migration 032)
@@ -586,7 +720,8 @@ function runSelfTests() {
   console.assert(sample.selectedIngredients.length === initialProducts[0].ingredients.length, "Ingredientes devem ser copiados");
   console.assert(isValidCommand("CMD-000245"), "Comanda válida deve passar");
   console.assert(!isValidCommand("245"), "Comanda inválida deve falhar");
-  console.assert(Math.abs(orderTotal(initialOrders[0]) - 72.3) < 0.001, "Total do pedido inicial deve considerar quantidade e preço");
+  const totalPedidoInicial = orderTotal(initialOrders[0]);
+  console.assert(Math.abs(totalPedidoInicial - 72.3) < 0.001, "Total do pedido inicial deve considerar quantidade e preço");
   console.assert(itemDetails({ removedIngredients: ["Cebola"], extraIngredients: ["Bacon"], observation: "Ao ponto" }).includes("Sem: Cebola"), "Detalhes devem incluir ingrediente removido");
   console.assert(canAccess(initialUsers[0], "admin"), "Administrador deve acessar administrativo");
   console.assert(!canAccess(initialUsers[2], "cashier"), "Cozinha não deve acessar caixa");
@@ -673,8 +808,8 @@ export default function RestaurantePedidoApp() {
   const [fiscalTemplates, setFiscalTemplates] = useState([]);   // templates por segmento (migration 104)
   const [fiscalTemplateRegras, setFiscalTemplateRegras] = useState([]); // vínculos template×regra
   const [setoresCozinha, setSetoresCozinha] = useState([]); // setores de cozinha (migration 041)
-  const [impressoesCozinha, setImpressoesCozinha] = useState([]); // fila impressão por setor (077)
-  const [impressoras, setImpressoras] = useState([]); // cadastro Setor Impressoras (078)
+  const [impressoesCozinha, setImpressoesCozinha] = useState([]); // fila de impressão por setor (migration 077)
+  const [impressoras, setImpressoras] = useState([]); // impressoras cadastradas nos setores (migration 078)
   const [caixas, setCaixas] = useState([]);                // sessões de caixa (migration 042)
   const [operadoresCaixa, setOperadoresCaixa] = useState([]); // operador de caixa (migration 266)
   const [fidRegras, setFidRegras] = useState([]);          // fidelidade: regras (migration 043)
@@ -778,7 +913,7 @@ export default function RestaurantePedidoApp() {
             marcadorSessaoAtiva =
               sessionStorage.getItem(CHAVE_SESSAO_ATIVA) === "1" ||
               sessionStorage.getItem(CHAVE_RESTORE_ONCE) === "1";
-          } catch { /* sessionStorage indisponível */ }
+          } catch { /* sem acesso ao sessionStorage */ }
           if (marcadorSessaoAtiva) {
             try { sessaoAuth = await aguardarSessao(); } catch { sessaoAuth = null; }
           }
@@ -951,12 +1086,12 @@ export default function RestaurantePedidoApp() {
     };
   }, []);
 
-  // ── Restaura sessão no F5 / atualizar ───────────────────────────
-  // Só restaura com marcador explícito da aba (`pp_sessao_ativa` ou
-  // `pp_restore_once` pós-credenciais). JWT sozinho NÃO reabre a tela
-  // anterior — isso fazia o 2º login carregar dados da sessão velha.
-  // F5 com sessão ativa: mesma URL. Pós-credenciais (`restore_once`): home.
-  // `authResolved` evita piscar a tela de login enquanto a sessão é checada.
+  // ── Retoma a sessão ao atualizar a página (F5) ──────────────────
+  // Só retoma se a aba tiver o marcador explícito (`pp_sessao_ativa` ou `pp_restore_once`,
+  // este gravado logo após as credenciais). Ter só o JWT NÃO reabre a tela anterior:
+  // era isso que fazia o segundo login carregar os dados da sessão antiga.
+  // F5 com sessão ativa mantém a URL; após as credenciais (`restore_once`) vai para a home.
+  // `authResolved` impede a tela de login de piscar enquanto a sessão é conferida.
   const restaurouSessaoRef = useRef(false);
   const [authResolved, setAuthResolved] = useState(false);
   useEffect(() => {
@@ -973,33 +1108,29 @@ export default function RestaurantePedidoApp() {
   }, [loading, dbReady, users, currentUser]);
 
   // ── Sincroniza a URL com a tela de login ────────────────────────
-  // Sem usuário autenticado: URL sempre `/login`. Também reage a popstate
-  // (Voltar com login já aberto), senão a barra fica em /admin/... e o
-  // reload pós-credenciais restaurava a tela anterior pela URL.
+  // Sem usuário autenticado a URL é sempre `/login`. Também vale para o popstate (botão Voltar
+  // com o login já aberto): sem isso a barra ficava em /admin/... e o reload depois das
+  // credenciais reabria a tela anterior pela URL.
   useEffect(() => {
     if (!authResolved || currentUser) return;
-    const prenderLogin = () => {
-      limparRedirectPosLogin();
-      forcarUrlLogin();
-    };
-    prenderLogin();
-    window.addEventListener("popstate", prenderLogin);
-    return () => window.removeEventListener("popstate", prenderLogin);
+    const voltarParaLogin = () => { limparRedirectPosLogin(); forcarUrlLogin(); };
+    voltarParaLogin();
+    window.addEventListener("popstate", voltarParaLogin);
+    return () => window.removeEventListener("popstate", voltarParaLogin);
   }, [authResolved, currentUser]);
 
   // Releituras periódicas param no login: sem sessão elas só gerariam 401.
   useEffect(() => {
     if (!dbReady || !currentUser?.id) return undefined;
     return escutarDispositivos(setDispositivos);
-  }, [dbReady, currentUser?.id]);
+  }, [currentUser?.id, dbReady]);
 
-  // ── Atualização quase imediata: cozinha, painel e PDV ────────
-  // Realtime (WebSocket) cobre o instantâneo; a releitura é a reserva — mais rápida
-  // só quando o Realtime cai, para não gastar tráfego relendo pedidos parados.
+  // ── Releitura de pedidos: cozinha, painel e PDV ──────────────
+  // O Realtime (WebSocket) entrega na hora; a releitura é só a reserva e fica mais rápida
+  // apenas quando o Realtime cai, para não gastar tráfego relendo pedidos parados.
   useEffect(() => {
     if (!dbReady || !currentUser?.id) return;
-    const abasComPoll = new Set(["kitchen", "panel", "cashier", "opmobile"]);
-    if (!abasComPoll.has(activeTab)) return;
+    if (!ABAS_RELEITURA_PEDIDOS.includes(activeTab)) return;
     let ativo = true;
     async function atualizar() {
       // Leitura iniciada antes de uma mudança de status não pode devolver o card ao anterior.
@@ -1007,8 +1138,9 @@ export default function RestaurantePedidoApp() {
       const leitura = pedidosRealtimeGuard.snapshotLeitura();
       const ords = await fetchPedidos();
       if (!pedidosRealtimeGuard.podeAplicarLeitura(leitura)) return;
-      // Não zera a tela operacional se a leitura voltar vazia por RLS transitório.
-      if (ativo && Array.isArray(ords) && ords.length > 0) setOrders(ords);
+      // Leitura vazia (RLS transitório) não pode esvaziar a tela operacional.
+      const trouxePedidos = Array.isArray(ords) && ords.length > 0;
+      if (ativo && trouxePedidos) setOrders(ords);
     }
     const parar = repetirLeitura(atualizar, (oculto) => intervaloPedidos({ oculto, conectado: conexaoOk }), { imediato: true });
     return () => { ativo = false; parar(); };
@@ -1019,8 +1151,7 @@ export default function RestaurantePedidoApp() {
   // reserva a cada 60 s nas telas operacionais e ao voltar para a aba do navegador.
   useEffect(() => {
     if (!dbReady || !currentUser?.id) return;
-    const abasComPoll = new Set(["kitchen", "panel", "cashier", "opmobile", "tablet"]);
-    if (!abasComPoll.has(activeTab)) return;
+    if (!ABAS_RELEITURA_PRODUTOS.includes(activeTab)) return;
     let ativo = true;
     async function atualizarProdutos() {
       const prods = await fetchProdutos();
@@ -1088,7 +1219,7 @@ export default function RestaurantePedidoApp() {
     currentUser, lojaContextoHydrated, activeTab, adminSection, cozinhaSetorInicial, opmobileTab, relatorioSub,
     aplicarRota, irParaFallbackSeguro, abaInicialDoUsuario, limparRedirectPosLogin, forcarUrlLogin,
   });
-  const logoutRef = useRef(() => {});
+  const logoutRef = useRef(() => undefined);
   // Bloqueia o heartbeat de dispositivo (2min/focus/visibilitychange) durante
   // o logout — sem isso, ele pode reenviar mesa:"<atual>" concorrentemente
   // enquanto logout() libera a mesa explicitamente (tableNumber só é zerado
@@ -1111,11 +1242,8 @@ export default function RestaurantePedidoApp() {
   useEffect(() => {
     sessaoDispositivoProntaRef.current = sessaoDispositivoPronta;
   });
-  // Sinaliza sessão ativa para o Root (main.jsx) e para o F5 restaurar o login
-  useEffect(() => {
-    if (!currentUser) return;
-    marcarSessaoAtiva(currentUser.email);
-  }, [currentUser]);
+  // Avisa o Root (main.jsx) que há sessão ativa, para o F5 conseguir retomar o login
+  useEffect(() => { if (currentUser) marcarSessaoAtiva(currentUser.email); }, [currentUser]);
 
   const vendasMudaramEm = useMemo(() => (ordersAll ? new Date() : null), [ordersAll]);
   async function atualizarDadosVendas() {
@@ -1135,7 +1263,7 @@ export default function RestaurantePedidoApp() {
   const isSuperAdmin = !!currentUser?.superAdmin;
   // O super admin não tem empresa fixa: escolhe uma "empresa em foco" para gerenciar os cadastros
   const lojaAtual = resolverLojaAtual({ isSuperAdmin, lojaContexto, lojaIdUsuario: currentUser?.lojaId });
-  const lojaInfo = lojas.find((l) => Number(l.id) === Number(lojaAtual)) || null;
+  const lojaInfo = lojas.find((l) => Number(l.id) === Number(lojaAtual)) ?? null;
   // NCMs só da empresa em foco. A tabela TIPI tem milhares de linhas (vários MB): inteira, só nas telas que a
   // listam (Produtos e Cadastros Fiscais); no resto, só os NCMs dos produtos, que é o que a venda usa na nota.
   // A marca diz de qual empresa é a lista completa já carregada; depois de aberta uma vez, continua completa.
@@ -1165,8 +1293,14 @@ export default function RestaurantePedidoApp() {
   // import() do mesmo módulo é cacheado pelo navegador: carregar aqui faz o clique
   // real já encontrar o chunk pronto, sem passar pelo fallback do Suspense.
   useEffect(() => { if (canAccess(currentUser, "cashier")) import("./pages/pdv/CashierPdv"); }, [currentUser]);
-  // Controle de Acessos — heartbeat de presença (não confundir com tab_dispositivos)
-  // Se admin encerrar a sessão remotamente, força logout local no próximo heartbeat.
+  // Controle de Acessos: batimento de presença (diferente do tab_dispositivos).
+  // Se o admin encerrar a sessão à distância, o logout local acontece no próximo batimento.
+  const revogarSessaoRemota = () => {
+    // Defesa em profundidade: mesmo que o hook dispare a revogação, uma
+    // segunda execução de logout não pode ser criada por cima da primeira.
+    if (logoutEmAndamentoRef.current) return;
+    Promise.resolve(logoutRef.current()).catch(() => { /* ignore */ });
+  };
   useUserSessionHeartbeat(currentUser, {
     trackCompanyContext: isSuperAdmin,
     lojaId: isSuperAdmin ? lojaAtual : currentUser?.lojaId,
@@ -1182,12 +1316,7 @@ export default function RestaurantePedidoApp() {
     // concluiu com sucesso — NÃO mexe mais em logoutEmAndamentoRef (guard
     // de reentrância puro de logout(), ver acima).
     onSessionStarted: () => { setSessaoDispositivoPronta(true); },
-    onSessionRevoked: () => {
-      // Defesa em profundidade: mesmo que o hook dispare a revogação, uma
-      // segunda execução de logout não pode ser criada por cima da primeira.
-      if (logoutEmAndamentoRef.current) return;
-      Promise.resolve(logoutRef.current()).catch(() => { /* ignore */ });
-    },
+    onSessionRevoked: revogarSessaoRemota,
   });
   // A tela logada só continua enquanto a sessão do Supabase Auth existir (saída
   // em outra aba, renovação recusada, armazenamento apagado). Falha de rede não
@@ -1200,13 +1329,11 @@ export default function RestaurantePedidoApp() {
       setMessage({ type: "error", text: MSG_SESSAO_ENCERRADA });
     },
   });
-  // Permanência por tela (usuário + dispositivo + rota atual)
-  useAccessPageTracking(
-    currentUser,
-    currentUser
-      ? { ...resolverTelaAcesso({ activeTab, adminSection, opmobileTab }), contextKey: lojaAtual ?? "geral" }
-      : null,
-  );
+  // Tempo de permanência por tela (usuário + dispositivo + rota atual)
+  const telaAcessoAtual = currentUser
+    ? { ...resolverTelaAcesso({ activeTab, adminSection, opmobileTab }), contextKey: lojaAtual ?? "geral" }
+    : null;
+  useAccessPageTracking(currentUser, telaAcessoAtual);
   // SaaS: assinatura e plano da empresa em foco (Fase 1 — somente exibição)
   const assinaturaAtual = lojaAtual != null ? (assinaturas.find((a) => a.lojaId === lojaAtual) || null) : null;
   const planoAtual = getCurrentCompanyPlan(assinaturaAtual, planos);
@@ -1314,11 +1441,11 @@ export default function RestaurantePedidoApp() {
   // entrar — não deve bloquear o login/uso (em nenhum dispositivo). A
   // identificação/renome do aparelho é feita no painel Controle de versões.
   const [precisaNomear, setPrecisaNomear] = useState(false);
-  // Compara loja por Number — evita lista vazia quando id vem string do JSON/RPC.
-  const filtraLoja = (arr) => {
-    if (lojaAtual == null) return arr;
-    const alvo = Number(lojaAtual);
-    return arr.filter((x) => x.lojaId == null || Number(x.lojaId) === alvo);
+  // Compara o id da loja como número: o JSON/RPC pode trazer string e a lista ficaria vazia.
+  const filtraLoja = (lista) => {
+    if (lojaAtual == null) return lista;
+    const idAlvo = Number(lojaAtual);
+    return lista.filter((item) => item.lojaId == null || Number(item.lojaId) === idAlvo);
   };
   const products      = filtraLoja(productsAll);
   const orders        = filtraLoja(ordersAll);
@@ -1447,7 +1574,8 @@ export default function RestaurantePedidoApp() {
       ACCESS_EVENT, MSG_DISPOSITIVO_BLOQUEADO, MSG_SESSAO_ENCERRADA, mensagemErroAcesso, mensagemPorCodigoAuth,
     },
   });
-  logoutRef.current = logout;
+  logoutRef.current = logout; // os encerramentos automáticos abaixo chamam sempre o logout mais recente
+  const sairSemErro = () => sairIgnorandoFalha(logoutRef);
 
   // ── Validação contínua da licença (em TODOS os dispositivos) ──────────
   // O realtime (escutarLojas) mantém `lojas` atualizado. Sempre que a licença
@@ -1455,11 +1583,7 @@ export default function RestaurantePedidoApp() {
   // qualquer dispositivo, a sessão é encerrada IMEDIATAMENTE aqui.
   useEffect(() => {
     const motivo = motivoBloqueioDaEmpresa(currentUser, lojas);
-    if (!motivo) return;
-    (async () => {
-      try { await logoutRef.current(); } catch { /* ignore */ }
-      setMessage({ type: "error", text: motivo });
-    })();
+    if (motivo) sairSemErro().then(() => setMessage({ type: "error", text: motivo }));
   }, [lojas, currentUser]);
 
   // Usuário logado que fica SEM nenhuma tela liberada (ex.: o administrador
@@ -1469,7 +1593,7 @@ export default function RestaurantePedidoApp() {
   useEffect(() => {
     if (!usuarioSemModuloLiberado(currentUser)) return;
     (async () => {
-      try { await logoutRef.current(); } catch { /* ignore */ }
+      await sairSemErro();
       setMessage({ type: "error", text: MSG_SEM_MODULO_LIBERADO });
     })();
   }, [currentUser]);
@@ -1628,7 +1752,7 @@ export default function RestaurantePedidoApp() {
       try {
         const saved = await inserirPedido(newOrder);
         setOrders((cur) => [saved, ...cur.filter((o) => o.id !== saved.id)]);
-        await enfileirarImpressaoPedido(saved, "tablet");
+        await enfileirarImpressaoPedido(saved, ORIGEM_FILA_TABLET);
         // O Realtime vai propagar para cozinha e painel automaticamente
       } catch (err) {
         console.error("Falha ao salvar pedido no Supabase:", err);
@@ -1637,7 +1761,7 @@ export default function RestaurantePedidoApp() {
     } else {
       // Modo offline — apenas local
       setOrders((cur) => [newOrder, ...cur]);
-      await enfileirarImpressaoPedido(newOrder, "tablet");
+      await enfileirarImpressaoPedido(newOrder, ORIGEM_FILA_TABLET);
     }
 
     // Mantém a MESA fixa do tablet, mas SEMPRE limpa a comanda e o carrinho —
@@ -2037,7 +2161,8 @@ export default function RestaurantePedidoApp() {
       if (!noServidor && info?.cupomPendente) {
         const uso = await consumirCupomCaixa(info.cupomPendente);
         if (!uso?.ok) {
-          notify("error", uso?.motivo || "Cupom indisponível. Remova o cupom para concluir o pagamento.");
+          const motivoRecusa = uso?.motivo || "Cupom indisponível. Remova o cupom para concluir o pagamento.";
+          notify("error", motivoRecusa);
           return { alertas: [], erro: true, recusado: true, pagamentoGravado: false };
         }
       }
@@ -2154,18 +2279,19 @@ export default function RestaurantePedidoApp() {
 
   // ── Formas de pagamento (admin) ──────────────────────────────
   // ── Categorias (admin) ──────────────────────────────────────
-  async function addCategoria(nome, extras = {}) {
+  async function addCategoria(nomeInformado, extras = {}) {
     if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
-    const n = nome.trim();
+    const n = nomeInformado.trim();
     if (!n) return notify("error", "Informe o nome da categoria.");
     if (categoriasDb.some((c) => c.nome.toLowerCase() === n.toLowerCase())) return notify("error", "Categoria já existe.");
     try {
-      const setorId = extras.setorId != null && extras.setorId !== "" ? Number(extras.setorId) : null;
-      const impressoraId = extras.impressoraId != null && extras.impressoraId !== "" ? Number(extras.impressoraId) : null;
-      if (!impressoraId) return notify("error", "Selecione a impressora da categoria (obrigatória).");
-      const nova = dbReady
-        ? await inserirCategoria(n, lojaAtual, { setorId, impressoraId })
-        : { id: Date.now(), nome: n, active: true, lojaId: lojaAtual, setorId, impressoraId };
+      const numeroOuNulo = (valor) => (valor != null && valor !== "" ? Number(valor) : null);
+      const setorId = numeroOuNulo(extras.setorId);
+      const impressoraId = numeroOuNulo(extras.impressoraId);
+      if (!impressoraId) return notify("error", MSG_IMPRESSORA_CATEGORIA_OBRIGATORIA);
+      let nova;
+      if (dbReady) nova = await inserirCategoria(n, lojaAtual, { setorId, impressoraId });
+      else nova = { id: Date.now(), nome: n, active: true, lojaId: lojaAtual, setorId, impressoraId };
       setCategoriasDb((cur) => [...cur, nova]);
       notify("success", "Categoria cadastrada.");
       return true;
@@ -2410,17 +2536,20 @@ export default function RestaurantePedidoApp() {
 
   // Fila de impressão das comandas — lógica em lib/appFilaImpressao.js (ctx remontado a cada render).
   // Pedidos já enfileirados (ou em envio) neste aparelho — evita comanda em dobro.
-  const syncImpressaoRef = useRef(new Set());
+  const pedidosEnfileiradosRef = useRef(new Set());
   const { enfileirarImpressaoPedido, atualizarStatusImpressao, sincronizarFila } = criarAcoesFilaImpressao({
     dbReady, lojaAtual, orders, products, categoriasDb, setoresCozinha, impressoras, impressoesCozinha,
-    filtraLoja, syncImpressaoRef, setImpressoesCozinha, montarFilasImpressaoPedido,
+    filtraLoja, syncImpressaoRef: pedidosEnfileiradosRef, setImpressoesCozinha, montarFilasImpressaoPedido,
     servicos: { inserirImpressoesCozinha, atualizarImpressaoCozinha },
   });
 
-  // Rede de segurança: pedidos recentes sem fila (ex.: veio do cardápio antes da estação abrir).
-  useEffect(() => {
-    sincronizarFila();
-  }, [orders, impressoesCozinha, dbReady]);
+  // Rede de segurança: pedidos recentes ainda sem fila (ex.: chegaram do cardápio antes de a estação abrir).
+  useEffect(() => { void sincronizarFila(); }, [dbReady, impressoesCozinha, orders]);
+
+  // Estação de impressão automática: a mesma em todas as telas que a exibem.
+  const estacaoImpressaoAuto = (
+    <EstacaoImpressaoAuto ativo impressoes={filtraLoja(impressoesCozinha)} lojaInfo={lojaInfo} onAtualizarStatus={atualizarStatusImpressao} />
+  );
 
   // ── Adicionais e Variações estruturados (migration 040) ─────
   async function addGrupoOpcoes(produtoId, dados) {
@@ -2971,8 +3100,8 @@ export default function RestaurantePedidoApp() {
         // congelado — ver comentário na Migration 255).
         // Migration 041 — setor de cozinha
         ...(dados.setorId !== undefined ? { setor_id: dados.setorId || null } : {}),
-        // Migration 078 — impressora opcional no produto
-        ...(dados.impressoraId !== undefined ? { impressora_id: dados.impressoraId || null } : {}),
+        // Migration 078: impressora própria do produto (opcional)
+        ...(dados.impressoraId === undefined ? {} : { impressora_id: dados.impressoraId || null }),
         // Migration 079 — fiscal (NF-e/NFC-e) e config operacional (JSONB)
         ...(dados.fiscal && typeof dados.fiscal === "object" ? { fiscal: dados.fiscal } : {}),
         ...(dados.operacao && typeof dados.operacao === "object" ? { operacao: dados.operacao } : {}),
@@ -3041,10 +3170,11 @@ export default function RestaurantePedidoApp() {
   }
 
   // Usuários e acessos: ver lib/appUsuarios.js (fluxo canônico e fail-closed).
-  const { editarUsuario, removerUsuario, addUser, toggleUserAccess, definirAcessos, definirAcoesUsuario, toggleUserStatus } = criarAcoesUsuarios({
+  const ctxUsuarios = {
     currentUser, canAccess, notify, auditar, dbReady, lojaAtual, isSuperAdmin, users, cargos, userForm, setUsers, setCurrentUser, setReautenticarAdmin,
     servicos: { usandoSupabaseAuth, gerenciarUsuarioAuth, mapUsuarioDb, persistirUsuarioCampos, criarUsuarioNoBanco, excluirUsuario, acessosIniciaisDoPerfil, SENHA_MIN_AUTH },
-  });
+  };
+  const { editarUsuario, removerUsuario, addUser, toggleUserAccess, definirAcessos, definirAcoesUsuario, toggleUserStatus } = criarAcoesUsuarios(ctxUsuarios);
 
   // Formas de pagamento — exclusão
   async function removerFormaPagamento(id) {
@@ -3370,7 +3500,7 @@ export default function RestaurantePedidoApp() {
               duplicar essa lógica aqui). O onFechar do embutido dentro do
               admin (abaixo, "operacaomobile") continua voltando ao dashboard —
               ali o usuário não está "saindo do app", só fechando a ferramenta. */}
-          <EstacaoImpressaoAuto impressoes={filtraLoja(impressoesCozinha)} lojaInfo={lojaInfo} ativo onAtualizarStatus={atualizarStatusImpressao} />
+          {estacaoImpressaoAuto}
           <OperacaoMobileView fiscalVendaPdv={fiscalVendaPdv} orders={orders} updateOrderStatus={updateOrderStatus} marcarEntregue={marcarEntregue} confirmarRetirada={confirmarRetirada} marcarSetorPronto={marcarSetorPronto} baixarComandas={baixarComandas} products={products} setores={filtraLoja(setoresCozinha)} formasPagamento={formasPagamentoLoja} lojaInfo={lojaInfo} perms={acessosOperacionais(currentUser)} usuarioNome={currentUser?.name || ""} tabInicial={opmobileTab} onTabChange={setOpmobileTab} onFechar={logout} cancelarPedido={cancelarPedido} podeCancelarPedido={canAccess(currentUser, "kitchen")} fidCaixa={fidCaixa} clientes={filtraLoja(clientes)} currentUser={currentUser} operadorCaixaAtual={operadorCaixaAtual} empresasConvenio={filtraLoja(empresasConvenioGlobal)} impressoras={filtraLoja(impressoras)} />
         </div>
       ) : (
@@ -3411,13 +3541,13 @@ export default function RestaurantePedidoApp() {
                 if (fn) fn.call(document).catch(() => {});
               }
               openTab(tab.id);
-            }} className={`rounded-3xl border p-4 text-left transition ${activeTab === tab.id ? "border-[#F38525] bg-[#F38525] text-[#012E46] shadow-xl shadow-black/30" : "border-white/10 bg-white/[0.06] text-slate-300 hover:bg-white/[0.1]"}`}>
+            }} className={`${CARTAO_ABA_BASE} ${activeTab === tab.id ? CARTAO_ABA_ATIVO : CARTAO_ABA_INATIVO}`}>
               <p className="text-sm font-semibold">{tab.label}</p>
               <p className="mt-1 text-xs opacity-75">{tab.desc}</p>
             </button>
           ))}
           {["pedidos", "cozinha", "bar", "caixa", "entregas"].some((k) => acessosOperacionais(currentUser)[k]) && (
-            <button onClick={() => { setActiveTab("opmobile"); clearMessage(); }} className={`rounded-3xl border p-4 text-left transition ${activeTab === "opmobile" ? "border-[#F38525] bg-[#F38525] text-[#012E46] shadow-xl shadow-black/30" : "border-[#F38525]/30 bg-[#F38525]/10 text-[#F38525] hover:bg-[#F38525]/20"}`}>
+            <button onClick={() => { setActiveTab("opmobile"); clearMessage(); }} className={`${CARTAO_ABA_BASE} ${activeTab === "opmobile" ? CARTAO_ABA_ATIVO : CARTAO_ABA_MOBILE_INATIVO}`}>
               <p className="text-sm font-semibold">📱 Operação Mobile</p>
               <p className="mt-1 text-xs opacity-75">Central de pedidos, cozinha, bar e caixa no celular</p>
             </button>
@@ -3521,15 +3651,10 @@ export default function RestaurantePedidoApp() {
           lojaId: isSuperAdmin ? lojaContexto : currentUser?.lojaId,
           lojas,
         }) && (
-          <>
-            <EstacaoImpressaoAuto
-              impressoes={filtraLoja(impressoesCozinha)}
-              lojaInfo={lojaInfo}
-              ativo={true}
-              onAtualizarStatus={atualizarStatusImpressao}
-            />
+          <React.Fragment>
+            {estacaoImpressaoAuto}
             <KitchenView groupedOrders={groupedOrders} updateOrderStatus={updateOrderStatus} marcarEntregue={marcarEntregue} entregandoId={entregandoId} statusAtualizandoIds={statusAtualizandoIds} cancelarPedido={cancelarPedido} currentUser={currentUser} lojaInfo={lojaInfo} setores={filtraLoja(setoresCozinha)} produtos={products} setorInicial={cozinhaSetorInicial} />
-          </>
+          </React.Fragment>
         )}
         {activeTab === "kitchen" && acessoCozinha.estado === ACESSO_COZINHA.BLOQUEADO_PLANO && !canAccess(currentUser, "admin") && (
           <div data-theme="light" className="pp-admin-module fixed inset-0 z-50 overflow-y-auto bg-white p-4 sm:p-6">
@@ -4954,8 +5079,8 @@ function AvisoPagamentoPendenteModal({ pedido, onFechar }) {
 }
 
 const panelStatusConfig = {
-  received:  { col: "border-[#9BB4C0] bg-[#E8EDF0]", text: "text-[#012E46]", num: "bg-[#012E46]", bar: "bg-[#012E46]", icon: "⏳",   progress: 25  },
-  preparing: { col: "border-[#F4D27A] bg-[#FFF7E0]", text: "text-[#9A6A00]", num: "bg-[#F38525]", bar: "bg-[#F38525]", icon: "👨‍🍳", progress: 65  },
+  received:  { col: "border-[#9BB4C0] bg-[#E8EDF0]", text: TEXTO_PETROLEO, num: "bg-[#012E46]", bar: "bg-[#012E46]", icon: "⏳",   progress: 25  },
+  preparing: { col: "border-[#F4D27A] bg-[#FFF7E0]", text: "text-[#9A6A00]", num: FUNDO_LARANJA, bar: FUNDO_LARANJA, icon: "👨‍🍳", progress: 65  },
   ready:     { col: "border-[#86EFAC] bg-[#ECFDF3]", text: "text-[#047857]", num: "bg-[#16A34A]", bar: "bg-[#16A34A]", icon: "✅",   progress: 100 },
 };
 
@@ -5213,7 +5338,7 @@ function PanelView({ groupedOrders, products = [], lojaInfo }) {
                         }
                         if (key === "received") {
                           return (
-                            <div className="mb-[0.8vh] flex items-center justify-between rounded-[0.8vw] border border-[#9BB4C0] bg-[#E8EDF0] px-[1vw] py-[0.5vh]">
+                            <div className={BARRA_RECEBIDO_PAINEL}>
                               <span className="font-semibold uppercase tracking-widest text-[#012E46]" style={{ fontSize: "clamp(6px,0.6vw,9px)" }}>⏳ Na fila</span>
                               {estMin > 0 && <span className="font-semibold text-[#012E46]" style={{ fontSize: "clamp(9px,1vw,14px)" }}>~{estMin}min preparo</span>}
                             </div>
@@ -5251,7 +5376,7 @@ function PanelView({ groupedOrders, products = [], lojaInfo }) {
   );
 }
 
-// PDV desktop (/app/caixa) — src/pages/pdv/CashierPdv.jsx
+// Tela do PDV desktop (rota /app/caixa): src/pages/pdv/CashierPdv.jsx
 
 // ════════════════════════════════════════════════════════════
 //  Máscara de moeda BRL para inputs
@@ -5349,21 +5474,21 @@ function SelectEmpresaFoco({ lojas = [], valor, onChange }) {
   return (
     <div className="relative mt-4">
       <button type="button" onClick={() => setAberto((o) => !o)} aria-haspopup="listbox" aria-expanded={aberto}
-        className={`flex w-full items-center gap-2.5 rounded-2xl border bg-white px-4 py-3 text-left shadow-[0_1px_2px_rgba(1,46,70,0.05)] outline-none transition ${aberto ? "border-[#012E46] ring-2 ring-[rgba(1,46,70,0.2)]" : "border-[rgba(1,46,70,0.45)] hover:border-[#012E46]"}`}>
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[rgba(1,46,70,0.1)] text-[#012E46]"><IconEmpresa /></span>
+        className={`${SELETOR_EMPRESA_BASE} ${aberto ? SELETOR_EMPRESA_ABERTO : SELETOR_EMPRESA_FECHADO}`}>
+        <span className={SELETOR_EMPRESA_ICONE}><IconEmpresa /></span>
         <span className={`min-w-0 flex-1 truncate text-sm ${atual ? "font-semibold text-[var(--pp-text)]" : "text-[var(--pp-text-muted)]"}`}>{atual ? `${atual.nome} (${atual.prefixo})` : "Selecione a empresa…"}</span>
-        <svg className={`h-4 w-4 shrink-0 text-[#012E46] transition-transform duration-200 ${aberto ? "rotate-180" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
+        <svg className={`${SETA_SELETOR_BASE} ${aberto ? "rotate-180" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
       </button>
       {aberto && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setAberto(false)} />
-          <div role="listbox" className="absolute left-0 right-0 top-full z-50 mt-2 max-h-64 overflow-y-auto rounded-2xl border border-[rgba(1,46,70,0.2)] bg-white p-1.5 shadow-[0_18px_40px_-16px_rgba(1,46,70,0.35)]">
+          <div role="listbox" className={SELETOR_EMPRESA_LISTA}>
             {lojas.map((l) => {
               const sel = String(l.id) === String(valor);
               return (
                 <button key={l.id} type="button" role="option" aria-selected={sel}
                   onClick={() => { onChange(l.id); setAberto(false); }}
-                  className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm transition ${sel ? "bg-[#012E46] text-white" : "text-[var(--pp-text)] hover:bg-[rgba(1,46,70,0.08)] hover:text-[#012E46]"}`}>
+                  className={`${SELETOR_EMPRESA_OPCAO_BASE} ${sel ? OPCAO_PETROLEO_MARCADA : OPCAO_PETROLEO_LIVRE}`}>
                   <span className="min-w-0 flex-1 truncate">{l.nome} <span className={sel ? "text-white/70" : "text-[var(--pp-text-muted)]"}>({l.prefixo})</span></span>
                   {sel && <span className="shrink-0" aria-hidden="true">✓</span>}
                 </button>
@@ -5717,7 +5842,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
       </div>
 
       {modo === "todos" && (
-        <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+        <div className={CARTAO_ADMIN}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="page-title text-base font-semibold text-[var(--pp-text)]">Receitas × Despesas — últimos 6 meses</h3>
             <div className="flex items-center gap-4 text-[11px] text-[var(--pp-text-muted)]">
@@ -7422,13 +7547,13 @@ function CommandPalette({ open, onClose, sections = [], onNavigate, onSair, pedi
             return (
               <button key={it.id + i} data-on={on ? "1" : "0"} onMouseEnter={() => setIdx(i)} onClick={() => escolher(it)}
                 className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46] ${on ? "border-[#012E46]/20 bg-[#E8F0F3]" : "border-transparent hover:bg-[#F4F7F8]"}`}>
-                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors duration-150 ${on ? "border-[#012E46]/40 bg-[rgba(1,46,70,0.10)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}>
+                <span className={`${ITEM_ATALHO_BASE} ${on ? ITEM_ATALHO_ATIVO : CHIP_NEUTRO}`}>
                   {it.sair
                     ? <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /></svg>
                     : <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 6 15 12 9 18" /></svg>}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className={`block truncate text-[13px] font-semibold ${on ? "text-[#012E46]" : "text-[var(--pp-text)]"}`}>{it.label}</span>
+                  <span className={`${TEXTO_ITEM_ATALHO_BASE} ${on ? TEXTO_PETROLEO : TEXTO_PADRAO}`}>{it.label}</span>
                   {it.grupo && <span className="block text-[11px] text-[var(--pp-text-muted)]">{it.grupo}</span>}
                 </span>
                 {it.blocked && <LockKeyhole className="h-3.5 w-3.5 shrink-0 text-[var(--pp-text-muted)]" aria-label="Disponível em outro plano" />}
@@ -7453,10 +7578,10 @@ function CommandPalette({ open, onClose, sections = [], onNavigate, onSair, pedi
 // Selos de situação — tema CLARO do painel, paleta oficial (laranja de ação,
 // azul petróleo institucional, verde de sucesso, âmbar semântico, vermelho erro).
 const SIT_COMANDA = {
-  aberta:               { label: "Aberta",            cls: "border-[#F38525]/40 bg-[#F38525]/12 text-[#F38525]" },
-  em_preparo:           { label: "Em preparo",        cls: "border-[#012E46]/35 bg-[#012E46]/10 text-[#012E46]" },
+  aberta:               { label: "Aberta",            cls: SELO_LARANJA },
+  em_preparo:           { label: "Em preparo",        cls: SELO_PETROLEO },
   pronta:               { label: "Pronta",            cls: "border-[rgba(94,140,49,0.35)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" },
-  aguardando_pagamento: { label: "Aguard. pagamento", cls: "border-[#F38525]/40 bg-[#F38525]/12 text-[#012E46]" },
+  aguardando_pagamento: { label: "Aguard. pagamento", cls: SELO_LARANJA_TEXTO_PETROLEO },
   finalizada:           { label: "Finalizada",        cls: "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" },
   cancelada:            { label: "Cancelada",         cls: "border-[rgba(200,30,74,0.35)] bg-[rgba(200,30,74,0.1)] text-[#C81E4A]" },
 };
@@ -7568,7 +7693,7 @@ async function abrirPDFComanda(g, opts = {}) {
     if (g.comanda && pref && base) {
       const url = `${base}/cardapio?e=${encodeURIComponent(pref)}&c=${encodeURIComponent(g.comanda)}&consulta=1`;
       const QRCode = (await import("qrcode")).default;
-      const qrData = await QRCode.toDataURL(url, { width: 320, margin: 1, color: { dark: "#012E46", light: "#ffffff" }, errorCorrectionLevel: "H" });
+      const qrData = await QRCode.toDataURL(url, { width: 320, margin: 1, color: { dark: PETROLEO, light: "#ffffff" }, errorCorrectionLevel: "H" });
       qrHTML = `<div class="qr"><img src="${qrData}" alt="QR de consulta da comanda ${esc(g.comanda)}"/><span>Consultar comanda</span></div>`;
     }
   } catch { /* sem QR se a geração falhar — o documento continua válido */ }
@@ -7583,11 +7708,11 @@ async function abrirPDFComanda(g, opts = {}) {
     @page { size: A4; margin: 14mm; }
     * { box-sizing: border-box; }
     body { font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; color:#2B2320; margin:0; }
-    .top { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:3px solid #F38525; padding-bottom:12px; }
-    .brand { font-size:20px; font-weight:800; } .brand b{ color:#F38525; }
+    .top { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:3px solid ${LARANJA}; padding-bottom:12px; }
+    .brand { font-size:20px; font-weight:800; } .brand b{ color:${LARANJA}; }
     .brand .sub{ display:block; font-size:11px; font-weight:600; color:#8A7D73; margin-top:2px; }
     .cod { text-align:right; } .cod .c{ font-family:'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; font-size:16px; font-weight:800; }
-    .badge{ display:inline-block; margin-top:4px; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:800; border:1px solid #012E46; color:#012E46; }
+    .badge{ display:inline-block; margin-top:4px; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:800; border:1px solid ${PETROLEO}; color:${PETROLEO}; }
     .meta{ margin:10px 0 16px; font-size:12px; color:#8A7D73; }
     .kpis{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:16px; }
     .kpi{ border:1px solid #EAE0D6; border-radius:10px; padding:8px 10px; }
@@ -7602,17 +7727,17 @@ async function abrirPDFComanda(g, opts = {}) {
     .rbl{ font-weight:700; color:#2B2320; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .rbv{ color:#8A7D73; white-space:nowrap; font-weight:700; }
     .rbt{ height:7px; border-radius:999px; background:#F1E9E0; overflow:hidden; }
-    .rbf{ height:100%; border-radius:999px; } .rbf-o{ background:#F38525; } .rbf-p{ background:#012E46; }
+    .rbf{ height:100%; border-radius:999px; } .rbf-o{ background:${LARANJA}; } .rbf-p{ background:${PETROLEO}; }
     .qr{ margin-top:10px; display:flex; flex-direction:column; align-items:flex-end; }
     .qr img{ width:88px; height:88px; border:1px solid #EAE0D6; border-radius:8px; padding:3px; background:#fff; }
     .qr span{ font-size:8.5px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:#8A7D73; margin-top:3px; }
     .etapas{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
-    .et{ border:1px solid #EAE0D6; border-left:3px solid #012E46; border-radius:8px; padding:6px 10px; }
-    .el{ font-size:11px; font-weight:700; color:#2B2320; } .ev{ display:block; font-size:14px; font-weight:800; color:#012E46; }
+    .et{ border:1px solid #EAE0D6; border-left:3px solid ${PETROLEO}; border-radius:8px; padding:6px 10px; }
+    .el{ font-size:11px; font-weight:700; color:#2B2320; } .ev{ display:block; font-size:14px; font-weight:800; color:${PETROLEO}; }
     .tl-wrap{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
     .ts{ display:flex; align-items:center; gap:6px; border:1px solid #EAE0D6; border-radius:8px; padding:5px 10px; font-size:12px; }
-    .td{ width:8px; height:8px; border-radius:50%; background:#F38525; display:inline-block; } .tv{ color:#8A7D73; }
-    .fin{ display:flex; justify-content:space-between; align-items:center; border:1px solid #EAE0D6; background:#FFFFFF; border-radius:10px; padding:10px 12px; margin-bottom:16px; }
+    .td{ width:8px; height:8px; border-radius:50%; background:${LARANJA}; display:inline-block; } .tv{ color:#8A7D73; }
+    .fin{ display:flex; justify-content:space-between; align-items:center; border:1px solid #EAE0D6; background:${BRANCO_CSS}; border-radius:10px; padding:10px 12px; margin-bottom:16px; }
     .fin .fl{ font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:#8A7D73; } .fin .fs{ font-weight:700; } .fin .ft{ font-size:20px; font-weight:800; }
     .ped{ border:1px solid #EAE0D6; border-radius:10px; padding:10px; margin-bottom:8px; }
     .ph{ display:flex; justify-content:space-between; font-size:12px; margin-bottom:6px; color:#2B2320; } .ph span{ color:#8A7D73; }
@@ -7807,12 +7932,12 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
     { id: "finalizada", label: "Finalizadas" }, { id: "cancelada", label: "Canceladas" },
   ];
   const KPIS = [
-    { rot: "Pedidos abertos", val: kAbertas, cor: "#F38525", Icone: IconComanda },
-    { rot: "Em preparo", val: kPreparo, cor: "#012E46", Icone: IconRecibo },
+    { rot: "Pedidos abertos", val: kAbertas, cor: LARANJA, Icone: IconComanda },
+    { rot: "Em preparo", val: kPreparo, cor: PETROLEO, Icone: IconRecibo },
     { rot: "Prontos", val: kPronta, cor: "#5E8C31", Icone: IconCheck },
-    { rot: "Aguardando pagamento", val: kPagto, cor: "#F38525", Icone: IconPagamento },
+    { rot: "Aguardando pagamento", val: kPagto, cor: LARANJA, Icone: IconPagamento },
     { rot: "Valor em aberto", val: formatCurrency(kValor), cor: "#5E8C31", Icone: IconCarteira },
-    { rot: "Tempo médio em aberto", val: kTempo ? fmtDuracaoComanda(kTempo) : "—", cor: "#012E46", Icone: IconRelogio },
+    { rot: "Tempo médio em aberto", val: kTempo ? fmtDuracaoComanda(kTempo) : "—", cor: PETROLEO, Icone: IconRelogio },
   ];
   const horaAtualizacao = `${String(new Date(atualizadoEm).getHours()).padStart(2, "0")}:${String(new Date(atualizadoEm).getMinutes()).padStart(2, "0")}`;
   const selBox = "flex min-w-0 items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5";
@@ -7823,7 +7948,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <h2 className="page-title flex items-center gap-2.5 text-2xl font-semibold tracking-tight text-dash-navy">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#F38525]/30 bg-[#F38525]/10 text-[#F38525] [&>svg]:h-5 [&>svg]:w-5"><IconComanda /></span>
+            <span className={ICONE_LARANJA_10}><IconComanda /></span>
             Controle de Comandas
           </h2>
           <p className="mt-1 text-sm text-[var(--pp-text-muted)]">Pedidos separados por dia, com status, taxa de serviço e valores em tempo real.</p>
@@ -7854,7 +7979,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
         {CHIPS.map((c) => (
           <button key={c.id} onClick={() => comReset(setFiltro)(c.id)}
             className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-semibold transition ${filtro === c.id ? "border-[#F38525] bg-[#F38525] text-[#012E46] shadow-sm" : "border-[var(--pp-border)] bg-white text-dash-navy hover:border-[#F38525]/50 hover:text-[#F38525]"}`}>
-            {c.label}{c.dot && <span className={`h-1.5 w-1.5 rounded-full ${filtro === c.id ? "bg-white" : "bg-[#F38525]"}`} />}
+            {c.label}{c.dot && <span className={`${PONTO_BASE_6} ${filtro === c.id ? FUNDO_BRANCO : FUNDO_LARANJA}`} />}
           </button>
         ))}
       </div>
@@ -7882,7 +8007,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
             </label>
           ))}
           <FiltroPeriodo valor={periodo === "todos" ? "tudo" : periodo} onMudar={(v) => comReset(setPeriodo)(v === "tudo" ? "todos" : v)} ini={periodoIni} fim={periodoFim} onIni={comReset(setPeriodoIni)} onFim={comReset(setPeriodoFim)} className="col-span-full" />
-          <button onClick={limparFiltros} className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[rgba(1,46,70,0.35)] bg-[rgba(1,46,70,0.06)] px-3.5 py-2 text-[13px] font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.12)]">Limpar filtros</button>
+          <button onClick={limparFiltros} className={BOTAO_LIMPAR_FILTROS}>Limpar filtros</button>
         </div>
       </div>
 
@@ -7922,7 +8047,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                           <td colSpan={10} className="border-y border-[var(--pp-border)] px-4 py-2.5">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span className="flex items-center gap-2 text-[13px] font-semibold text-dash-navy">
-                                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#F38525]/12 text-[#F38525] [&>svg]:h-3.5 [&>svg]:w-3.5"><IconRelogio /></span>
+                                <span className={ICONE_LARANJA_6}><IconRelogio /></span>
                                 {fmtDiaComanda(g.iso)}
                                 <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">{td.count} {td.count === 1 ? "pedido" : "pedidos"}</span>
                               </span>
@@ -7974,7 +8099,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                         </td>
                         <td className="py-3 pr-4 text-right">
                           <button onClick={(e) => abrirMenu(e, g.chave)} aria-label="Ações do pedido" aria-haspopup="menu" aria-expanded={menu?.chave === g.chave}
-                            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border text-[15px] leading-none transition ${menu?.chave === g.chave ? "border-[#F38525] bg-[#F38525]/10 text-[#F38525]" : "border-transparent text-[var(--pp-text-muted)] hover:border-[var(--pp-border)] hover:bg-[var(--pp-bg)] hover:text-dash-navy"}`}>⋮</button>
+                            className={`${MENU_ACAO_BASE} ${menu?.chave === g.chave ? MENU_ACAO_ABERTO : MENU_ACAO_FECHADO}`}>⋮</button>
                         </td>
                       </tr>
                     );
@@ -8066,7 +8191,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                     <p className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Tempo de preparo por etapa</p>
                     <div className="flex flex-wrap gap-2">
                       {etapas.map(([l, v]) => (
-                        <div key={l} className="flex items-center gap-2 rounded-lg border border-[var(--pp-border)] border-l-[3px] border-l-[#012E46] bg-white px-3 py-1.5">
+                        <div key={l} className={LINHA_ETAPA_PETROLEO}>
                           <span className="text-xs font-semibold text-dash-navy">{l}</span>
                           <span className="text-sm font-semibold text-[#012E46]">{v} min</span>
                         </div>
@@ -8079,7 +8204,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                   <div className="flex flex-wrap gap-2">
                     {passos.map(([l, v]) => (
                       <div key={l} className="flex items-center gap-2 rounded-lg border border-[var(--pp-border)] bg-white px-3 py-1.5">
-                        <span className="h-2 w-2 rounded-full bg-[#F38525]" />
+                        <span className={PONTO_LARANJA_8} />
                         <span className="text-xs font-semibold text-dash-navy">{l}</span>
                         <span className="text-xs text-[var(--pp-text-muted)]">{fmtHoraComanda(v)}</span>
                       </div>
@@ -8107,7 +8232,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                         <ul className="space-y-1">
                           {o.items.map((it, i) => (
                             <li key={i} className="flex items-start justify-between gap-3 text-sm">
-                              <span className="text-dash-navy"><b className="text-[#012E46]">{it.quantity}×</b> {it.name}{it.observation ? <em className="text-[var(--pp-text-muted)]"> — {it.observation}</em> : ""}</span>
+                              <span className="text-dash-navy"><b className={TEXTO_PETROLEO}>{it.quantity}×</b> {it.name}{it.observation ? <em className="text-[var(--pp-text-muted)]"> — {it.observation}</em> : ""}</span>
                               <span className="shrink-0 font-semibold text-dash-navy">{formatCurrency((it.price || 0) * (it.quantity || 0))}</span>
                             </li>
                           ))}
@@ -8171,10 +8296,10 @@ function SidebarHeader({ subtitulo, onClose, onRecolher }) {
 // Item de navegação — ÚNICO componente oficial para itens de menu lateral.
 // Menu monocromático em AZUL PETRÓLEO: sobre o fundo profundo (--pp-nav), o
 // estado ativo "acende" no petróleo CLARO (--pp-nav-accent), tom sobre tom.
-// Estados: normal (transparente, texto/ícone branco/75), hover (fundo petróleo
-// claro suave rgba(243, 133, 37,.10) + rótulo branco), selecionado (fundo
-// rgba(243, 133, 37,.16) + borda esquerda 3px petróleo claro + ícone e rótulo em
-// petróleo claro, peso 700). O petróleo claro passa AA (~5:1) no fundo profundo.
+// Estados: normal (fundo transparente, texto e ícone brancos a 75%); hover (fundo
+// petróleo claro suave a 10% + rótulo branco); selecionado (fundo a 16% + borda
+// esquerda de 3px em petróleo claro + ícone e rótulo em petróleo claro, peso 700).
+// O petróleo claro passa AA (cerca de 5:1) no fundo profundo.
 const SidebarItem = React.memo(function SidebarItem({ icon, label, selected, blocked, title, onClick, ariaExpanded, badge = 0, badgeTipo }) {
   return (
     <button onClick={onClick} title={title} aria-current={selected ? "page" : undefined}
@@ -8393,8 +8518,8 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
       { id: "chamados", icon: <IconMesas />, label: "Chamados" },
       { id: ADMIN_COZINHA_NAV.id, icon: <IconCozinha />, label: ADMIN_COZINHA_NAV.label },
       { id: "setores", icon: <IconCategorias />, label: "Setores de Produtos" },
-      { id: "setor-impressoras", icon: <IconImpressora />, label: "Setor Impressoras" },
-      { id: "impressoes", icon: <IconImpressora />, label: "Impressões Setores" },
+      itemDoMenu("setor-impressoras", <IconImpressora />, "Setor Impressoras"),
+      itemDoMenu("impressoes", <IconImpressora />, "Impressões Setores"),
       // "Operação Mobile" e "Acessos Operacionais" saíram do menu (duplicavam o PDV e
       // ficaram sem uso). As rotas continuam: /operacional segue sendo o app do
       // celular (garçom, entregador, op_managed) e os acessos op_* não mudam.
@@ -8410,7 +8535,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
       { id: "products", icon: <IconProdutos />, label: "Produtos" },
       { id: "categorias", icon: <IconCategorias />, label: "Categorias" },
       { id: "promocoes", icon: <IconPromocao />, label: "Promoções" },
-      { id: "cupons", icon: <IconPromocao />, label: "Cupons" },
+      itemDoMenu("cupons", <IconPromocao />, "Cupons"),
       { id: "crm", icon: <IconCrm />, label: "Clientes / CRM" },
       { id: "fidelidade", icon: <IconLicencas />, label: "Fidelidade" },
       { id: "cardapioqr", icon: <IconQr />, label: "Cardápio QR" },
@@ -8462,8 +8587,8 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
         { id: "cargos", icon: <IconCargos />, label: "Cargos / Perfis" },
         { id: "access", icon: <IconPermissoes />, label: "Permissões" },
         { id: "link", icon: <IconLink />, label: "Usuário x Acesso" },
-        // Controle de Acessos: exclusivo do administrador geral do projeto
-        { id: "controle-acessos", icon: <IconPermissoes />, label: "Controle de Acessos" },
+        // Controle de Acessos: só o administrador geral do projeto vê
+        itemDoMenu("controle-acessos", <IconPermissoes />, "Controle de Acessos"),
         { id: "audiencia-landing", icon: <IconDashboard />, label: "Audiência da Landing" },
         { id: "auditoria", icon: <IconPermissoes />, label: "Auditoria" },
       ]},
@@ -8532,11 +8657,13 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
   const dashboardOrders = filtrarPorLojaEstrita(orders, lojaInfo?.id);
   const dashboardProducts = filtrarPorLojaEstrita(products, lojaInfo?.id);
   const dashboardClientes = filtrarPorLojaEstrita(clientes, lojaInfo?.id);
+  const abrirProdutos = () => setAdminSection("products");
+  const abrirRelatorio = (sub) => { setAdminSection("relatorios"); onRelatorioSubChange(sub); };
   const avisoEmpresa = (
     <main className="mx-auto max-w-lg">
-      <section className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-6 shadow-[0_1px_2px_rgba(1,46,70,0.05),0_18px_40px_-24px_rgba(1,46,70,0.25)]">
+      <section className={CARTAO_ADMIN_FOLGADO}>
         <div className="text-center">
-          <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-3xl bg-[#012E46]/10 text-3xl">🏪</span>
+          <span className={ICONE_VAZIO_EMPRESA}>🏪</span>
           <h3 className="text-lg font-semibold text-[var(--pp-text)]">Selecione uma empresa</h3>
           <p className="mt-2 text-sm text-[var(--pp-text-muted)]">{isSuperAdmin ? <>Como administrador geral, escolha a <b className="font-semibold text-[#F38525]">Empresa em foco</b> para visualizar somente os dados reais desta empresa, sem misturar informações de outras lojas.</> : <>Seu usuário precisa estar vinculado a uma empresa válida para visualizar os indicadores. Solicite o ajuste ao administrador geral.</>}</p>
           {isSuperAdmin && <SelectEmpresaFoco lojas={lojas} valor={lojaContexto} onChange={(id) => setLojaContexto(id != null ? Number(id) : null)} />}
@@ -8636,16 +8763,9 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
               bloqueada={(id) => !canAccessModule(id === ABA_ATALHOS.id ? "config" : id, planoCtx)} />
           )}
           {ativo === "dashboard"  && (precisaEmpresa ? avisoEmpresa : (
-            <DashboardGerencial
-              orders={dashboardOrders}
-              products={dashboardProducts}
-              clientes={dashboardClientes}
-              lojaNome={lojaInfo?.nome || ""}
-              supabase={supabase}
-              lojaId={lojaInfo?.id ?? null}
-              irParaProdutos={() => setAdminSection("products")}
-              irParaRelatorio={(sub) => { setAdminSection("relatorios"); onRelatorioSubChange(sub); }}
-            />
+            <DashboardGerencial orders={dashboardOrders} products={dashboardProducts} clientes={dashboardClientes}
+              lojaNome={lojaInfo?.nome || ""} supabase={supabase} lojaId={lojaInfo?.id ?? null}
+              irParaProdutos={abrirProdutos} irParaRelatorio={abrirRelatorio} />
           ))}
           {ativo === "copiloto"   && (precisaEmpresa ? avisoEmpresa : (
             <CopilotoIA
@@ -8655,7 +8775,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
               pesquisas={filtrarPorLojaEstrita(pesquisas, lojaInfo?.id)}
               lojaNome={lojaInfo?.nome || ""}
               irPara={setAdminSection}
-              irParaRelatorio={(sub) => { setAdminSection("relatorios"); onRelatorioSubChange(sub); }}
+              irParaRelatorio={abrirRelatorio}
             />
           ))}
           {ativo === "relatorios" && <RelatoriosAdmin orders={orders} products={products} lojaInfo={lojaInfo} pesquisas={filtraLoja(pesquisas)} irParaMesas={() => setAdminSection("mesas")} irParaProdutos={() => setAdminSection("products")} currentUser={currentUser} aba={relatorioSub} onAbaChange={onRelatorioSubChange} vendePorPeso={vendePorPeso} />}
@@ -8750,7 +8870,16 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
           {ativo === "config-fiscal" && (precisaEmpresa ? avisoEmpresa : <LojaFiscalConfig key={fiscalAba || "padrao"} abaInicial={fiscalAba} onIrTela={setAdminSection} importadas={lojaFiscalRegras} regras={fiscalRegras} versoes={fiscalRegraVersoes} api={lojaFiscalApi} templates={fiscalTemplates} templateRegras={fiscalTemplateRegras} produtos={products} ctxFiscal={ctxFiscalAdmin} emitenteFiscalApi={emitenteFiscalApi} lojaInfo={lojaInfo} />)}
           {ativo === "setores"    && (precisaEmpresa ? avisoEmpresa : <SetoresCozinhaAdmin setores={setores} produtos={products} orders={orders} api={setoresApi} vincularProduto={vincularProdutoSetor} irParaCozinha={irParaCozinha} />)}
           {ativo === "setor-impressoras" && (precisaEmpresa ? avisoEmpresa : <SetorImpressorasAdmin impressoras={impressoras} categorias={categoriasDb} produtos={products} api={impressorasApi} lojaInfo={lojaInfo} notify={notify} />)}
-          {ativo === "impressoes" && (precisaEmpresa ? avisoEmpresa : <ImpressoesCozinhaAdmin impressoes={impressoesCozinha} impressoras={impressoras} categorias={categoriasDb} lojaInfo={lojaInfo} onAtualizarStatus={onAtualizarImpressao} onRecarregar={onRecarregarImpressoes} />)}
+          {ativo === "impressoes" && (precisaEmpresa ? avisoEmpresa : (
+            <ImpressoesCozinhaAdmin
+              impressoes={impressoesCozinha}
+              impressoras={impressoras}
+              categorias={categoriasDb}
+              lojaInfo={lojaInfo}
+              onAtualizarStatus={onAtualizarImpressao}
+              onRecarregar={onRecarregarImpressoes}
+            />
+          ))}
           {ativo === "operacaomobile" && <OperacaoMobileView fiscalVendaPdv={fiscalVendaPdv} orders={orders} updateOrderStatus={updateOrderStatus} marcarEntregue={marcarEntregue} confirmarRetirada={confirmarRetirada} marcarSetorPronto={marcarSetorPronto} baixarComandas={baixarComandas} products={products} setores={setores} formasPagamento={formasPagamento} lojaInfo={lojaInfo} perms={acessosOperacionais(currentUser)} usuarioNome={currentUser?.name || ""} onFechar={() => setAdminSection("dashboard")} cancelarPedido={cancelarPedido} podeCancelarPedido={canAccess(currentUser, "kitchen")} fidCaixa={fidCaixa} clientes={clientes} currentUser={currentUser} operadorCaixaAtual={operadorCaixaAtual} empresasConvenio={empresasConvenio} impressoras={impressoras} />}
           {ativo === "cardapioqr"  && (precisaEmpresa ? avisoEmpresa : <CardapioQrConfigAdmin products={products} setores={setores} salvarProdutoQr={salvarProdutoQr} irParaProdutos={() => setAdminSection("products")} />)}
           {ativo === "acessosop"   && <AcessosOperacionaisAdmin users={filtraLoja(users)} definirAcessos={definirAcessos} />}
@@ -8783,7 +8912,19 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
           {ativo === "cargos"     && <CargosAdmin    cargos={filtraLoja(cargos)} users={filtraLoja(users)} addCargo={addCargo} editarCargo={editarCargo} toggleCargo={toggleCargo} removerCargo={removerCargo} />}
           {ativo === "access"     && <PermissoesAdmin accesses={accesses} accessForm={accessForm} setAccessForm={setAccessForm} addAccess={addAccess} toggleAccessStatus={toggleAccessStatus} />}
           {ativo === "link"       && <UsuarioAcessoAdmin users={filtraLoja(users)} accesses={accesses} toggleUserAccess={toggleUserAccess} definirAcessos={definirAcessos} definirAcoesUsuario={definirAcoesUsuario} lojaInfo={lojaInfo} lojas={lojas} isSuperAdmin={isSuperAdmin} />}
-          {ativo === "categorias" && (precisaEmpresa ? avisoEmpresa : <CategoriaAdmin categoriasDb={categoriasDb} produtos={products} setores={setores} impressoras={impressoras} addCategoria={addCategoria} toggleCategoria={toggleCategoria} removerCategoria={removerCategoria} renomearCategoria={renomearCategoria} editarCategoriaCampos={editarCategoriaCampos} />)}
+          {ativo === "categorias" && (precisaEmpresa ? avisoEmpresa : (
+            <CategoriaAdmin
+              categoriasDb={categoriasDb}
+              produtos={products}
+              setores={setores}
+              impressoras={impressoras}
+              addCategoria={addCategoria}
+              toggleCategoria={toggleCategoria}
+              removerCategoria={removerCategoria}
+              renomearCategoria={renomearCategoria}
+              editarCategoriaCampos={editarCategoriaCampos}
+            />
+          ))}
           {ativo === "mesas"      && (precisaEmpresa ? avisoEmpresa : <MesaAdmin mesas={mesas} mesasErro={mesasErro} addMesa={addMesa} editarMesa={editarMesa} toggleMesa={toggleMesa} removerMesa={removerMesa} orders={orders} />)}
           {ativo === "comandas-gestao" && (precisaEmpresa ? avisoEmpresa : <ComandasGestaoAdmin orders={filtraLoja(orders)} products={filtraLoja(products)} lojaPrefixo={lojaInfo?.prefixo || ""} lojaId={lojaInfo?.id} />)}
           {ativo === "comandas"   && (precisaEmpresa ? avisoEmpresa : <GeradorComandas prefixoLoja={lojaInfo?.prefixo || "CMD"} empresa={lojaInfo?.nome || "Restaurante"} onGerar={registrarComandas} comandasRegistradas={comandasRegistradas} orders={orders} onExcluirComanda={excluirComandaFn} onRenomearComanda={renomearComandaFn} onToggleComanda={toggleComandaFn} lojaId={lojaInfo?.id} logoSalvo={lojaInfo?.logoUrl || ""} onSalvarLogo={(url) => salvarLogoEmpresa(lojaInfo?.id, url)} onIrCardapioExterno={() => setAdminSection("cardapioext")} />)}
@@ -8800,9 +8941,9 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
           {ativo === "atualizar-producao" && (
             !isSuperAdmin || ehDominioProducao()
               ? (
-                <main className="mx-auto max-w-lg rounded-2xl border border-[#D1D5DB] bg-white p-6 text-center">
+                <main className={AVISO_EMPRESA_CAIXA}>
                   <h3 className="text-lg font-semibold text-[#012E46]">Acesso negado</h3>
-                  <p className="mt-2 text-sm text-[#6B7280]">
+                  <p className={TEXTO_AVISO_CINZA}>
                     {ehDominioProducao()
                       ? "Atualizar Produção só está disponível no site de homologação."
                       : "Atualizar Produção é exclusivo do administrador geral do projeto."}
@@ -8816,9 +8957,9 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
             isSuperAdmin
               ? <MonitoramentoBancoAdmin />
               : (
-                <main className="mx-auto max-w-lg rounded-2xl border border-[#D1D5DB] bg-white p-6 text-center">
+                <main className={AVISO_EMPRESA_CAIXA}>
                   <h3 className="text-lg font-semibold text-[#012E46]">Acesso negado</h3>
-                  <p className="mt-2 text-sm text-[#6B7280]">
+                  <p className={TEXTO_AVISO_CINZA}>
                     Monitoramento do Banco é exclusivo do administrador geral do projeto.
                   </p>
                 </main>
@@ -8925,10 +9066,10 @@ function AcessosOperacionaisAdmin({ users = [], definirAcessos = async () => {} 
         descricao="Libere Pedidos, Cozinha, Bar e Caixa para cada usuário. Acesso total libera todos os módulos. Use individual para operadores de um único setor."
         indicadores={[{ valor: elegiveis.length, rotulo: elegiveis.length === 1 ? "usuário" : "usuários" }]}
       />
-      <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+      <div className={CARTAO_ADMIN}>
         <div className="relative mb-4">
           <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar usuário..." className="w-full rounded-xl border border-[var(--pp-border)] bg-white py-2.5 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] placeholder:text-[var(--pp-text-muted)]" />
+          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar usuário..." className={CAMPO_BUSCA_ARREDONDADO_XL} />
         </div>
         {lista.length === 0 && <p className="py-8 text-center text-sm text-[var(--pp-text-muted)]">Nenhum usuário encontrado.</p>}
         <div className="space-y-2">
@@ -8936,24 +9077,24 @@ function AcessosOperacionaisAdmin({ users = [], definirAcessos = async () => {} 
             const eff = acessosOperacionais(u);
             const admin = !!u.superAdmin || (u.accessIds || []).includes("admin");
             return (
-              <div key={u.id} className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5 shadow-[0_1px_2px_rgba(1,46,70,0.04)]">
+              <div key={u.id} className={CARTAO_USUARIO}>
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[rgba(1,46,70,0.08)] text-base font-semibold uppercase text-[#012E46]">{(u.name || "?").charAt(0)}</span>
+                    <span className={AVATAR_USUARIO}>{(u.name || "?").charAt(0)}</span>
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2"><p className="truncate text-sm font-semibold text-[var(--pp-text)]">{u.name}</p>{!u.active && <span className="rounded-full border border-[var(--pp-border)] bg-[rgba(1,46,70,0.06)] px-2 py-0.5 text-[9px] font-semibold text-[var(--pp-text-muted)]">Inativo</span>}</div>
+                      <div className="flex items-center gap-2"><p className={NOME_USUARIO}>{u.name}</p>{!u.active && <span className={SELO_INATIVO}>Inativo</span>}</div>
                       <p className="truncate text-[11px] text-[var(--pp-text-muted)]">{u.role || "Operador"}{rotuloAcesso(u) ? ` · ${rotuloAcesso(u)}` : ""}</p>
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {admin ? (
-                      <span className="rounded-full border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.1)] px-3 py-1.5 text-xs font-semibold text-[#F38525]">⭐ Acesso total (admin)</span>
+                      <span className={SELO_ACESSO_TOTAL}>⭐ Acesso total (admin)</span>
                     ) : (<>
                       <FilterChip size="sm" selected={eff.total} label="Acesso total" onClick={() => setTotal(u, !eff.total)} />
                       {OP_MODULOS.map((m) => (
                         <FilterChip key={m.id} size="sm" selected={eff[m.id]} icon={m.ic} label={m.label} onClick={() => setModulo(u, m.id, !eff[m.id])} />
                       ))}
-                      <button onClick={() => restaurarPadrao(u)} title="Restaurar acesso padrão (legado)" className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--pp-text-muted)] transition hover:bg-[rgba(1,46,70,0.04)]">↺ Padrão</button>
+                      <button onClick={() => restaurarPadrao(u)} title="Restaurar acesso padrão (legado)" className={BOTAO_PADRAO_LEGADO}>↺ Padrão</button>
                     </>)}
                   </div>
                 </div>
@@ -9883,7 +10024,7 @@ function RelatoriosAdmin({ orders, products, lojaInfo, pesquisas = [], irParaMes
       <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div className="min-w-0">
           <h2 className="page-title flex items-center gap-2.5 text-xl font-semibold tracking-tight text-dash-navy">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#F38525]/30 bg-[#F38525]/10 text-[#F38525] [&>svg]:h-[18px] [&>svg]:w-[18px]"><IconRelatorios /></span>
+            <span className={ICONE_LARANJA_9}><IconRelatorios /></span>
             {aba === "geral" ? "Relatórios" : `Relatórios — ${RELATORIOS_SUBMENU_LABELS[aba]}`}
           </h2>
           <p className="mt-1 text-[13px] text-[var(--pp-text-muted)]">{DESCRICAO_RELATORIO[aba]}</p>
@@ -9954,7 +10095,7 @@ function RelatoriosAdmin({ orders, products, lojaInfo, pesquisas = [], irParaMes
 
 // ── Relatório analítico por cupom fiscal / mesa / comanda ────
 // Badge de indicador do cupom — paleta oficial restrita a estas 5 cores.
-const INDICADOR_CUPOM_CORES = { cancelada: "#C81E4A", reimpressa: "#F38525", enviada: "#2F9E52", fiscal: "#012E46", naoFiscal: "#8A7D73" };
+const INDICADOR_CUPOM_CORES = { cancelada: "#C81E4A", reimpressa: LARANJA, enviada: "#2F9E52", fiscal: PETROLEO, naoFiscal: "#8A7D73" };
 function BadgeCupom({ tipo, children }) {
   const cor = INDICADOR_CUPOM_CORES[tipo] || INDICADOR_CUPOM_CORES.naoFiscal;
   return <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: `${cor}1A`, color: cor }}>{children}</span>;
@@ -9967,12 +10108,12 @@ function BadgeAnomalia({ cor, children }) {
   return <span className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: `${hex}1A`, color: hex }}><span className="h-1.5 w-1.5 rounded-full" style={{ background: hex }} />{children}</span>;
 }
 
-// Status de estoque — paleta oficial restrita a estas 5 cores (a 6ª,
-// #012E46, é usada à parte pelo BadgeCupom tipo="fiscal" para o caso
-// "informativo": custo sem cadastro, que não é um nível de estoque).
+// Status de estoque: a paleta oficial se limita a estas 5 cores. A sexta (#012E46)
+// fica de fora porque o BadgeCupom tipo="fiscal" a usa à parte no caso "informativo"
+// (custo sem cadastro, que não é um nível de estoque).
 const ESTOQUE_STATUS = {
   normal: { label: "Normal", cor: "#2F9E52" },
-  atencao: { label: "Atenção", cor: "#F38525" },
+  atencao: { label: "Atenção", cor: LARANJA },
   critico: { label: "Crítico", cor: "#C81E4A" },
   excesso: { label: "Excesso", cor: "#5591B0" },
   semMovimento: { label: "Sem movimento", cor: "#64748B" },
@@ -10018,15 +10159,15 @@ function ModalDetalheProdutoEstoque({ produto, onFechar, onAbrirCadastro }) {
 // na paleta oficial).
 const CLIENTE_TIER = {
   vip: { label: "VIP", cor: "#8B5CF6" },
-  ouro: { label: "Ouro", cor: "#F38525" },
+  ouro: { label: "Ouro", cor: LARANJA },
   prata: { label: "Prata", cor: "#64748B" },
   bronze: { label: "Bronze", cor: "#334155" },
 };
 const CLIENTE_STATUS = {
-  novo: { label: "Novo", cor: "#012E46" },
+  novo: { label: "Novo", cor: PETROLEO },
   recorrente: { label: "Recorrente", cor: "#2F9E52" },
   recuperado: { label: "Recuperado", cor: "#2A6F92" },
-  risco: { label: "Em risco", cor: "#F38525" },
+  risco: { label: "Em risco", cor: LARANJA },
   inativo: { label: "Inativo", cor: "#C81E4A" },
   ativo: { label: "Ativo", cor: "#5591B0" },
   semDados: { label: "—", cor: "#667085" },
@@ -10048,7 +10189,7 @@ function IconAcaoCliente({ icone, label, onClick, disabled = false, carregando =
   return (
     <button type="button" title={label} aria-label={label} disabled={disabled || carregando}
       onClick={(e) => { e.stopPropagation(); if (!disabled && !carregando) onClick(e); }}
-      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#012E46] focus-visible:ring-offset-1 ${
+      className={`${BOTAO_ICONE_PERMANENCIA_BASE} ${
         disabled ? "cursor-not-allowed border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)] opacity-40"
           : "cursor-pointer border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.04)] hover:text-[#012E46]"
       }`}>
@@ -10191,7 +10332,7 @@ function ClientePerfilPainel({ cliente, onFechar, onWhatsApp, onCopiarTelefone, 
                 </div>
               ))}
             </div>
-            <p className="mt-2 rounded-xl bg-[#012E46]/10 px-3 py-2 text-xs font-semibold text-[#012E46]">Próxima ação recomendada: {proximaAcao}</p>
+            <p className={DICA_PROXIMA_ACAO}>Próxima ação recomendada: {proximaAcao}</p>
           </div>
 
           {/* 5/6. Histórico de pedidos */}
@@ -11217,22 +11358,22 @@ function CupomNaoFiscalModal({ pedido, lojaInfo, onFechar, onAcao = () => {} }) 
   *{margin:0;padding:0;box-sizing:border-box}
   body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .doc{max-width:680px;margin:0 auto}
-  .top{display:flex;align-items:center;gap:16px;border-bottom:3px solid #012E46;padding-bottom:16px}
-  .logo{width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,#012e46,#012e46);color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800}
+  .top{display:flex;align-items:center;gap:16px;border-bottom:3px solid ${PETROLEO};padding-bottom:16px}
+  .logo{width:56px;height:56px;border-radius:16px;background:${GRADIENTE_PETROLEO};color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800}
   .emp{flex:1}
   .emp h1{font-size:24px;font-weight:800;letter-spacing:-.5px;line-height:1.1}
   .emp p{font-size:12px;color:#667085;margin-top:2px}
-  .pill{align-self:flex-start;background:#DCE8EA;color:#012E46;border:1px solid #9BB4C0;border-radius:999px;padding:6px 14px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px}
+  .pill{align-self:flex-start;background:#DCE8EA;color:${PETROLEO};border:1px solid #9BB4C0;border-radius:999px;padding:6px 14px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px}
   .info{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:20px 0}
-  .card{border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;background:#FFFFFF}
+  .card{border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;background:${BRANCO_CSS}}
   .card .l{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:1.2px;color:#94a3b8}
   .card .v{font-size:14px;font-weight:700;margin-top:3px;word-break:break-word}
   table{width:100%;border-collapse:collapse;margin-top:6px}
   thead th{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#667085;text-align:left;padding:10px 8px;border-bottom:2px solid #e2e8f0}
   thead th.r,tbody td.un,tbody td.tt{text-align:right}
   tbody td{padding:11px 8px;border-bottom:1px solid #f1f5f9;vertical-align:top;font-size:13px}
-  tbody tr.alt td{background:#FFFFFF}
-  td.qt{font-weight:800;color:#012E46;width:48px}
+  tbody tr.alt td{background:${BRANCO_CSS}}
+  td.qt{font-weight:800;color:${PETROLEO};width:48px}
   .np{font-weight:700;display:block}
   .dt{display:block;font-size:11px;color:#667085;margin-top:2px}
   td.un{color:#667085}
@@ -11240,7 +11381,7 @@ function CupomNaoFiscalModal({ pedido, lojaInfo, onFechar, onAcao = () => {} }) 
   .tot{margin-top:18px;display:flex;justify-content:flex-end}
   .totbox{width:300px}
   .tr{display:flex;justify-content:space-between;padding:7px 0;font-size:13px;color:#475569}
-  .tr.grand{margin-top:6px;padding:14px 16px;background:linear-gradient(135deg,#012E46,#012e46);color:#fff;border-radius:14px;font-size:18px;font-weight:800}
+  .tr.grand{margin-top:6px;padding:14px 16px;background:linear-gradient(135deg,${PETROLEO},#012e46);color:#fff;border-radius:14px;font-size:18px;font-weight:800}
   .ft{margin-top:26px;border-top:1px dashed #cbd5e1;padding-top:16px;text-align:center;color:#667085}
   .ft .ty{font-size:15px;font-weight:800;color:#0f172a}
   .ft .nf{font-size:10px;text-transform:uppercase;letter-spacing:1px;margin-top:6px}
@@ -11361,23 +11502,23 @@ function CuponsProdutoModal({ nome, cupons, lojaInfo, onFechar }) {
   @page{size:A4;margin:14mm}*{margin:0;padding:0;box-sizing:border-box}
   body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .doc{max-width:720px;margin:0 auto}
-  .top{display:flex;align-items:center;gap:16px;border-bottom:3px solid #012E46;padding-bottom:16px}
-  .logo{width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,#012e46,#012e46);color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800}
+  .top{display:flex;align-items:center;gap:16px;border-bottom:3px solid ${PETROLEO};padding-bottom:16px}
+  .logo{width:56px;height:56px;border-radius:16px;background:${GRADIENTE_PETROLEO};color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800}
   .emp{flex:1}.emp h1{font-size:22px;font-weight:800;letter-spacing:-.5px}.emp p{font-size:12px;color:#667085;margin-top:2px}
-  .pill{align-self:flex-start;background:#DCE8EA;color:#012E46;border:1px solid #9BB4C0;border-radius:999px;padding:6px 14px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px}
+  .pill{align-self:flex-start;background:#DCE8EA;color:${PETROLEO};border:1px solid #9BB4C0;border-radius:999px;padding:6px 14px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px}
   .info{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}
-  .card{border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;background:#FFFFFF}
+  .card{border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;background:${BRANCO_CSS}}
   .card .l{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:1.2px;color:#94a3b8}
   .card .v{font-size:16px;font-weight:800;margin-top:3px}
   table{width:100%;border-collapse:collapse;margin-top:6px}
   thead th{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#667085;text-align:left;padding:10px 8px;border-bottom:2px solid #e2e8f0}
   thead th.qt,thead th.tt,tbody td.qt,tbody td.tt{text-align:right}
   tbody td{padding:11px 8px;border-bottom:1px solid #f1f5f9;vertical-align:top;font-size:12px}
-  tbody tr.alt td{background:#FFFFFF}
+  tbody tr.alt td{background:${BRANCO_CSS}}
   .np{font-weight:800;display:block}.dt{display:block;font-size:10px;color:#94a3b8;margin-top:2px}
-  td.dh{color:#667085}td.qt{font-weight:800;color:#012E46}td.tt{font-weight:800}
+  td.dh{color:#667085}td.qt{font-weight:800;color:${PETROLEO}}td.tt{font-weight:800}
   tfoot td{padding:14px 8px;font-size:14px;font-weight:800;border-top:2px solid #0f172a}
-  tfoot td.tt{text-align:right;color:#012E46;font-size:16px}
+  tfoot td.tt{text-align:right;color:${PETROLEO};font-size:16px}
   .ft{margin-top:24px;border-top:1px dashed #cbd5e1;padding-top:14px;text-align:center;color:#667085;font-size:10px;text-transform:uppercase;letter-spacing:1px}
 </style></head><body>
   <div class="doc">
@@ -11549,13 +11690,13 @@ function ModalDetalheComanda({
 
   // ── Indicadores inteligentes — só quando o dado real sustenta o badge ──
   const indicadores = [];
-  if (variacaoPct != null && variacaoPct > 0) indicadores.push({ texto: "Permanência acima da média", cor: "#F38525" });
+  if (variacaoPct != null && variacaoPct > 0) indicadores.push({ texto: "Permanência acima da média", cor: LARANJA });
   if (mediaTicketGeral > 0 && c.ticketMedio > mediaTicketGeral * 1.5) indicadores.push({ texto: "Ticket alto", cor: "#10B981" });
   if (historicoCliente && historicoCliente.totalPedidos >= 10) indicadores.push({ texto: "Cliente frequente", cor: "#8B5CF6" });
   const temposPreparoComanda = pedidosOrdenados.filter((o) => o.preparoEmISO && o.prontoEmISO).map((o) => minutosEntreISO(o.preparoEmISO, o.prontoEmISO));
   const mediaPreparoComanda = temposPreparoComanda.length ? temposPreparoComanda.reduce((s, v) => s + v, 0) / temposPreparoComanda.length : null;
   if (mediaPreparoComanda != null && mediaPreparoGeral > 0 && mediaPreparoComanda > mediaPreparoGeral * 1.3) indicadores.push({ texto: "Tempo de preparo elevado", cor: "#EF4444" });
-  if (mediaItensGeral > 0 && c.itens > mediaItensGeral * 1.5) indicadores.push({ texto: "Comanda longa", cor: "#012E46" });
+  if (mediaItensGeral > 0 && c.itens > mediaItensGeral * 1.5) indicadores.push({ texto: "Comanda longa", cor: PETROLEO });
 
   // ── Insights — apenas comparações com dados já calculados no período ──
   const subtotalComanda = c.pedidos.reduce((s, o) => s + orderTotal(o), 0);
@@ -11830,9 +11971,9 @@ function RelatorioPermanencia({ pedidos, orders = [], products = [], periodo, in
   // ── 4. Distribuição por faixa ──
   const FAIXAS_PERM_E = [
     { rotulo: "Até 30 min", min: 0, max: 30, cor: "#2F9E52" },
-    { rotulo: "31–60 min", min: 31, max: 60, cor: "#012E46" },
+    { rotulo: "31–60 min", min: 31, max: 60, cor: PETROLEO },
     { rotulo: "61–90 min", min: 61, max: 90, cor: "#5591B0" },
-    { rotulo: "91–120 min", min: 91, max: 120, cor: "#F38525" },
+    { rotulo: "91–120 min", min: 91, max: 120, cor: LARANJA },
     { rotulo: "Acima de 120 min", min: 121, max: Infinity, cor: "#C81E4A" },
   ];
   const distribuicaoFaixasE = FAIXAS_PERM_E.map((f) => ({ label: f.rotulo, valor: lista.filter((c) => c.minutos >= f.min && c.minutos <= f.max).length, cor: f.cor }));
@@ -12052,7 +12193,7 @@ function RelatorioPermanencia({ pedidos, orders = [], products = [], periodo, in
                   ["minutos", "Permanência"], ["valor", "Valor"], ["ticketMedio", "Ticket médio"], ["itens", "Itens"], ["status", "Status"],
                 ].map(([campo, rotulo]) => (
                   <th key={campo} className="whitespace-nowrap border-b border-[var(--pp-border)] px-3 py-2.5 text-left">
-                    <button onClick={() => alternarOrdemPermE(campo)} className="flex items-center gap-1 transition hover:text-[#012E46]">
+                    <button onClick={() => alternarOrdemPermE(campo)} className={ORDENAR_CABECALHO}>
                       {rotulo}{ordenacaoPermE.campo === campo ? (ordenacaoPermE.dir === "desc" ? " ▼" : " ▲") : ""}
                     </button>
                   </th>
@@ -12142,8 +12283,8 @@ function mediaNotasValidas(notas) {
 function classificacaoMediaSatE(media) {
   if (media == null) return null;
   if (media >= 4.5) return { label: "Excelente", cor: "#2F9E52" };
-  if (media >= 3.5) return { label: "Bom", cor: "#012E46" };
-  if (media >= 2.5) return { label: "Atenção", cor: "#F38525" };
+  if (media >= 3.5) return { label: "Bom", cor: PETROLEO };
+  if (media >= 2.5) return { label: "Atenção", cor: LARANJA };
   return { label: "Crítico", cor: "#C81E4A" };
 }
 
@@ -12398,7 +12539,7 @@ function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedidos = []
             {chipsAtivosSatE.map((c, i) => (
               <span key={i} className="flex items-center gap-1.5 rounded-full border border-[#012E46] bg-[rgba(1,46,70,0.06)] px-3 py-1 text-[11px] font-semibold text-[#012E46]">
                 {c.label}
-                <button onClick={c.limpar} title="Remover filtro" aria-label={`Remover filtro: ${c.label}`} className="text-[#012E46] hover:text-[#012E46]">✕</button>
+                <button onClick={c.limpar} title="Remover filtro" aria-label={`Remover filtro: ${c.label}`} className={REMOVER_FILTRO}>✕</button>
               </span>
             ))}
             <button onClick={limparFiltrosSatE} className="text-[11px] font-semibold text-[var(--pp-text-muted)] hover:text-[var(--pp-text-body)]">Limpar todos</button>
@@ -12796,7 +12937,7 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
 
       {/* Modo de uso — SOMENTE LEITURA. Fonte única: Cadastro da Empresa → Operação.
           Esta tela apenas CONSULTA; a edição acontece no cadastro unificado. */}
-      <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+      <div className={CARTAO_ADMIN}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[rgba(1,46,70,0.06)] text-xl">{modo === "externo" ? "📱" : modo === "ambos" ? "🔀" : "🖥️"}</span>
@@ -12849,7 +12990,7 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
       {/* Aba: Link público */}
       {aba === "link" && (
       <div className="grid gap-5 lg:grid-cols-[1fr_auto]">
-        <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+        <div className={CARTAO_ADMIN}>
           <p className="text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Link geral (divulgação)</p>
           <input readOnly disabled={!ativo} value={ativo ? link : "Disponível apenas nos modos Externo ou Ambos"} onClick={ativo ? (e) => e.target.select() : undefined}
             className={`mt-2 w-full rounded-2xl border border-[var(--pp-border)] px-4 py-3 font-mono text-xs outline-none ${ativo ? "bg-white text-[#3F6420]" : "cursor-not-allowed select-none bg-[rgba(1,46,70,0.04)] text-[var(--pp-text-muted)] opacity-60"}`} />
@@ -12873,7 +13014,7 @@ function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteF
 
       {/* Aba: QR por mesa — selecionar mesas cadastradas e gerar em lote */}
       {aba === "qrmesa" && (
-      <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+      <div className={CARTAO_ADMIN}>
         <h3 className="text-base font-semibold text-[var(--pp-text)]">🪧 QR Code das mesas (colar na mesa)</h3>
         <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Selecione as mesas cadastradas para gerar um QR por mesa. O cliente aponta a câmera, abre o cardápio já na mesa e pede pelo celular.</p>
 
@@ -13176,7 +13317,7 @@ function PromocoesAdmin({ promocoes = [], produtos = [], categoriasDb = [], addP
           { l: "Vigentes agora", v: totalVigentes, cor: "#F38525" },
           { l: "Inativas", v: totalInativas, cor: "#8A7D73" },
         ].map((c) => (
-          <div key={c.l} className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+          <div key={c.l} className={CARTAO_INDICADOR}>
             <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{c.l}</p>
             <p className="mt-1 text-xl font-semibold tabular-nums" style={{ color: c.cor }}>{c.v}</p>
           </div>
@@ -13515,10 +13656,10 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
   const recVisiveis = verTodasRec ? recompensas : recompensas.slice(0, 5);
 
   const KPIS = [
-    { rot: "Clientes Cadastrados", val: fmtInt(met.totalClientes), d: deltaMesFid(met.cadMes, met.cadAnt), cor: "#F38525", Icone: FidIco.pessoas },
-    { rot: "Pontos Emitidos", val: fmtInt(met.emitidos), d: deltaMesFid(met.emitidosMes, met.emitidosAnt), cor: "#012E46", Icone: FidIco.estrela },
+    { rot: "Clientes Cadastrados", val: fmtInt(met.totalClientes), d: deltaMesFid(met.cadMes, met.cadAnt), cor: LARANJA, Icone: FidIco.pessoas },
+    { rot: "Pontos Emitidos", val: fmtInt(met.emitidos), d: deltaMesFid(met.emitidosMes, met.emitidosAnt), cor: PETROLEO, Icone: FidIco.estrela },
     { rot: "Pontos Resgatados", val: fmtInt(met.resgatados), d: deltaMesFid(met.resgMes, met.resgAnt), cor: "#5E8C31", Icone: FidIco.presente },
-    { rot: "Valor Gerado", val: formatCurrency(met.valorGerado), d: deltaMesFid(met.valorMes, met.valorAnt), cor: "#012E46", Icone: FidIco.dinheiro },
+    { rot: "Valor Gerado", val: formatCurrency(met.valorGerado), d: deltaMesFid(met.valorMes, met.valorAnt), cor: PETROLEO, Icone: FidIco.dinheiro },
   ];
 
   // Exportações CSV (dados reais)
@@ -13539,8 +13680,8 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
 
   const inpCard = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-dash-navy outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]";
   const COMO = [
-    { n: 1, cor: "#F38525", Icone: FidIco.dinheiro, t: "Cliente faz compra", d: "A cada real gasto, pontos são acumulados automaticamente." },
-    { n: 2, cor: "#012E46", Icone: FidIco.estrela, t: "Pontos acumulam", d: "Os pontos ficam disponíveis na conta do cliente." },
+    { n: 1, cor: LARANJA, Icone: FidIco.dinheiro, t: "Cliente faz compra", d: "A cada real gasto, pontos são acumulados automaticamente." },
+    { n: 2, cor: PETROLEO, Icone: FidIco.estrela, t: "Pontos acumulam", d: "Os pontos ficam disponíveis na conta do cliente." },
     { n: 3, cor: "#5E8C31", Icone: FidIco.presente, t: "Troca por recompensas", d: "Cliente troca pontos por recompensas incríveis!" },
   ];
   const DICAS = ["Divulgue o programa nas redes sociais", "Informe os clientes no momento do pedido", "Crie recompensas atrativas", "Acompanhe os relatórios regularmente"];
@@ -13658,7 +13799,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
                     <tr key={r.id} className="border-b border-[var(--pp-border)] last:border-0">
                       <td className="py-3 pr-3">
                         <span className="flex items-center gap-2 font-semibold text-dash-navy">
-                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F38525]/12 text-[#F38525] [&>svg]:h-4 [&>svg]:w-4"><FidIco.presente /></span>
+                          <span className={ICONE_LARANJA_7}><FidIco.presente /></span>
                           {r.nome}
                         </span>
                       </td>
@@ -13672,7 +13813,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
                       </td>
                       <td className="py-3">
                         <div className="flex items-center justify-end gap-1.5">
-                          <button onClick={() => setModalRec(r)} title="Editar" className="rounded-lg border border-[var(--pp-border)] bg-white p-1.5 text-[#012E46] transition hover:bg-[var(--pp-bg)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.lapis /></button>
+                          <button onClick={() => setModalRec(r)} title="Editar" className={BOTAO_EDITAR_RECOMPENSA}><FidIco.lapis /></button>
                           <button onClick={() => setConfirmarExcluir(r)} title="Excluir" className="rounded-lg border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] p-1.5 text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.12)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.lixo /></button>
                         </div>
                       </td>
@@ -13704,7 +13845,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
                 <tbody>
                   {ranking.length === 0 && <tr><td colSpan={5} className="py-6 text-center text-[var(--pp-text-muted)]">Nenhum cliente com pontos ainda.</td></tr>}
                   {ranking.slice(0, 5).map((c, i) => {
-                    const medalha = ["#F38525", "#9CA3AF", "#012E46"][i];
+                    const medalha = [LARANJA, "#9CA3AF", PETROLEO][i];
                     return (
                       <tr key={c.id} className="border-b border-[var(--pp-border)] last:border-0">
                         <td className="py-3 pr-3">
@@ -13843,8 +13984,8 @@ function RecompensaModal({ recompensa, onFechar, onSalvar }) {
 // Tipos de chamado — tema CLARO do painel (paleta oficial): laranja de ação
 // (garçom), âmbar (conta), roxo (ajuda) e verde (limpeza).
 const CHAMADO_TIPOS = {
-  garcom:  { label: "Garçom",  emoji: "🔔", cor: "#F38525", cls: "border-[#F38525]/35 bg-[#F38525]/12 text-[#F38525]" },
-  conta:   { label: "Conta",   emoji: "🧾", cor: "#F38525", cls: "border-[#F38525]/35 bg-[#F38525]/12 text-[#012E46]" },
+  garcom:  { label: "Garçom",  emoji: "🔔", cor: LARANJA, cls: SELO_CHAMADO_LARANJA },
+  conta:   { label: "Conta",   emoji: "🧾", cor: LARANJA, cls: SELO_CHAMADO_LARANJA_TEXTO_PETROLEO },
   ajuda:   { label: "Ajuda",   emoji: "🆘", cor: "#7C3AED", cls: "border-[#7C3AED]/30 bg-[#7C3AED]/10 text-[#6D28D9]" },
   limpeza: { label: "Limpeza", emoji: "🧹", cor: "#5E8C31", cls: "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" },
 };
@@ -13852,7 +13993,7 @@ const CHAMADO_TIPOS = {
 const CHAMADO_SLA_CRITICO = 10, CHAMADO_SLA_ATENCAO = 5;
 const CHAMADO_PRIOS = {
   critico: { label: "Crítico", cor: "#C81E4A" },
-  atencao: { label: "Atenção", cor: "#F38525" },
+  atencao: { label: "Atenção", cor: LARANJA },
   normal:  { label: "Normal",  cor: "#5E8C31" },
 };
 const CHAMADO_PRIO_PESO = { critico: 3, atencao: 2, normal: 1 };
@@ -13993,10 +14134,10 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
   const periodoBaixo = periodoLabel.toLowerCase();
 
   const KPIS = [
-    { rot: "Pendentes agora", val: abertos.length, cor: "#F38525", Icone: IconComanda, sub: novosUltimaHora > 0 ? `+${novosUltimaHora} na última hora` : "estável na última hora" },
+    { rot: "Pendentes agora", val: abertos.length, cor: LARANJA, Icone: IconComanda, sub: novosUltimaHora > 0 ? `+${novosUltimaHora} na última hora` : "estável na última hora" },
     { rot: "Críticos", val: criticos, cor: "#C81E4A", Icone: IconAlerta, sub: `acima de ${CHAMADO_SLA_CRITICO} min de espera` },
     { rot: "Tempo médio de resposta", val: tmr != null ? fmtRespostaChamado(tmr) : "—", cor: "#012E46", Icone: IconRelogio, sub: deltaTmr != null ? `${deltaTmr <= 0 ? "−" : "+"}${fmtRespostaChamado(Math.abs(deltaTmr))} vs. período anterior` : `${periodoBaixo} · sem base anterior`, subCor: deltaTmr != null ? (deltaTmr <= 0 ? "#3F6420" : "#C81E4A") : null },
-    { rot: "Mesa com mais chamados", val: mesaTop ? mesaTop.mesa : "—", cor: "#012E46", Icone: IconUsuarios, sub: mesaTop ? `${mesaTop.n} ${mesaTop.n === 1 ? "chamado" : "chamados"} · ${periodoBaixo}` : `sem chamados · ${periodoBaixo}` },
+    { rot: "Mesa com mais chamados", val: mesaTop ? mesaTop.mesa : "—", cor: PETROLEO, Icone: IconUsuarios, sub: mesaTop ? `${mesaTop.n} ${mesaTop.n === 1 ? "chamado" : "chamados"} · ${periodoBaixo}` : `sem chamados · ${periodoBaixo}` },
     { rot: "Atendidos", val: atendidosPeriodo.length, cor: "#5E8C31", Icone: IconCheck, sub: deltaAtend != null ? `${deltaAtend >= 0 ? "+" : "−"}${Math.abs(deltaAtend)} vs. período anterior` : `${dentroPrazo} no prazo · ${periodoBaixo}`, subCor: deltaAtend != null ? (deltaAtend >= 0 ? "#3F6420" : "#C81E4A") : null },
   ];
   const selBox = "flex min-w-0 items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5";
@@ -14009,7 +14150,7 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <h2 className="page-title flex items-center gap-2.5 text-2xl font-semibold tracking-tight text-dash-navy">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#F38525]/30 bg-[#F38525]/10 text-[#F38525] [&>svg]:h-5 [&>svg]:w-5"><IconMesas /></span>
+            <span className={ICONE_LARANJA_10}><IconMesas /></span>
             Chamados de Mesa
           </h2>
           <p className="mt-1 text-sm text-[var(--pp-text-muted)]">Solicitações dos clientes em tempo real — garçom, conta, ajuda e limpeza.</p>
@@ -14022,7 +14163,7 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
       </div>
 
       {alertasAbertos && (
-        <div className="rounded-2xl border border-[#F38525]/30 bg-[#F38525]/[0.06] p-4 text-sm text-dash-navy">
+        <div className={AVISO_LARANJA_SUAVE}>
           <p className="font-semibold">Regras de alerta por tempo de espera (SLA)</p>
           <p className="mt-1 text-[var(--pp-text-muted)]">Um chamado entra em <b className="text-[#012E46]">Atenção</b> ao passar de {CHAMADO_SLA_ATENCAO} min sem atendimento e vira <b className="text-[#C81E4A]">Crítico</b> a partir de {CHAMADO_SLA_CRITICO} min. Esses limites definem os KPIs "Críticos" e "SLA de atendimento".</p>
         </div>
@@ -14080,7 +14221,7 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
             </label>
           ))}
           <FiltroPeriodo valor={periodoAnalise} onMudar={comReset(setPeriodoAnalise)} ini={periodoIni} fim={periodoFim} onIni={comReset(setPeriodoIni)} onFim={comReset(setPeriodoFim)} className="col-span-full" />
-          <button onClick={limparFiltros} className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[rgba(1,46,70,0.35)] bg-[rgba(1,46,70,0.06)] px-3.5 py-2 text-[13px] font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.12)]">Limpar filtros</button>
+          <button onClick={limparFiltros} className={BOTAO_LIMPAR_FILTROS}>Limpar filtros</button>
         </div>
       </div>
 
@@ -14196,7 +14337,7 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
                 {mesasRank.slice(0, 4).map((m) => (
                   <div key={m.mesa} className="flex items-center gap-2 text-[13px]">
                     <span className="w-16 shrink-0 font-semibold text-dash-navy">{m.mesa}</span>
-                    <div className="h-3 flex-1 overflow-hidden rounded-full bg-[#EAE0D6]"><div className="h-full rounded-full bg-[#012E46]" style={{ width: `${Math.max(8, (m.n / mesasRank[0].n) * 100)}%` }} /></div>
+                    <div className="h-3 flex-1 overflow-hidden rounded-full bg-[#EAE0D6]"><div className={BARRA_PETROLEO} style={{ width: `${Math.max(8, (m.n / mesasRank[0].n) * 100)}%` }} /></div>
                     <span className="w-5 shrink-0 text-right font-semibold text-dash-navy">{m.n}</span>
                   </div>
                 ))}
@@ -14231,9 +14372,9 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
                   const linha = pts.map((p) => p.join(",")).join(" ");
                   const area = `10,70 ${linha} 230,70`;
                   return <>
-                    <polygon points={area} fill="#012E46" opacity="0.08" />
-                    <polyline points={linha} fill="none" stroke="#012E46" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                    {pts.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r="2.5" fill="#012E46" />)}
+                    <polygon points={area} fill={PETROLEO} opacity="0.08" />
+                    <polyline points={linha} fill="none" stroke={PETROLEO} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                    {pts.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r="2.5" fill={PETROLEO} />)}
                   </>;
                 })()}
               </svg>
@@ -14243,7 +14384,7 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
 
           {/* Sugestão do sistema */}
           {mesaTop && mesaTop.n >= 3 && (
-            <div className="rounded-xl border border-[#012E46]/20 bg-[#012E46]/[0.05] p-4">
+            <div className={CAIXA_PETROLEO_SUAVE}>
               <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#012E46]">💡 Sugestão do sistema</p>
               <p className="mt-1.5 text-[13px] text-dash-navy">{mesaTop.mesa} concentrou {mesaTop.n} chamados ({periodoBaixo}). Verificar necessidade de apoio no salão.</p>
             </div>
@@ -14335,12 +14476,12 @@ function TagsInput({ tags, setTags, placeholder = "Adicionar + Enter" }) {
         <input value={input} onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
           placeholder={placeholder} className={`${PP_INP} flex-1`} />
-        <button type="button" onClick={add} className="shrink-0 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[var(--pp-text-body)] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(1,46,70,0.04)]">Adicionar</button>
+        <button type="button" onClick={add} className={BOTAO_ADICIONAR_BRANCO}>Adicionar</button>
       </div>
       {tags.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-2">
           {tags.map((t) => (
-            <span key={t} className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.06)] px-3 py-1.5 text-sm font-semibold text-[#012E46]">
+            <span key={t} className={TAG_PETROLEO}>
               {t}
               <button type="button" aria-label={`Remover ${t}`} onClick={() => setTags(tags.filter((x) => x !== t))} className="relative flex h-7 w-7 items-center justify-center rounded-full bg-[rgba(1,46,70,0.15)] text-xs text-[#012E46] transition before:absolute before:-inset-2 before:content-[''] hover:bg-[rgba(200,30,74,0.2)] hover:text-[#C81E4A]">✕</button>
             </span>
@@ -14377,7 +14518,7 @@ function AdicionaisEditor({ value = [], onChange }) {
       {(value || []).length > 0 && (
         <div className="mt-2 space-y-1.5">
           {value.map((a, i) => (
-            <div key={i} className="flex items-center justify-between rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 shadow-[0_1px_2px_rgba(1,46,70,0.04)]">
+            <div key={i} className={LINHA_ITEM_BRANCA}>
               <span className="min-w-0 break-words text-sm font-semibold text-[var(--pp-text)]">{a.nome}</span>
               <span className="flex shrink-0 items-center gap-2 text-sm"><span className="font-semibold text-[#2F9E52]">{(Number(a.preco) || 0) > 0 ? formatCurrency(Number(a.preco)) : "Grátis"}</span>
                 <button type="button" aria-label={`Remover ${a.nome}`} onClick={() => onChange(value.filter((_, idx) => idx !== i))} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[rgba(200,30,74,0.12)] text-xs text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.24)]">✕</button></span>
@@ -14486,7 +14627,7 @@ function SeletorImagem({ urlAtual, onImageUrl, onFileChange, uploading = false, 
     <div className="space-y-2">
       <div className="flex gap-3">
         {/* Miniatura */}
-        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.05)]">
+        <div className={MOLDURA_FOTO_80}>
           {exibir
             ? <img src={exibir} alt="prévia" className="h-full w-full object-cover" onError={() => {}} />
             : <div className="flex h-full w-full items-center justify-center text-2xl">🖼️</div>
@@ -14724,7 +14865,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
   const secao = (icon, titulo, desc, children) => (
     <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-3 shadow-[0_1px_2px_rgba(1,46,70,0.04)] sm:p-4">
       <div className="mb-3 flex items-start gap-2.5">
-        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[rgba(1,46,70,0.08)] text-[13px] text-[#012E46]">{icon}</span>
+        <span className={ICONE_PETROLEO_7}>{icon}</span>
         <div className="min-w-0"><h4 className="text-sm font-semibold text-[var(--pp-text)]">{titulo}</h4>{desc && <p className="text-[12px] leading-snug text-[var(--pp-text-muted)]">{desc}</p>}</div>
       </div>
       {children}
@@ -14784,20 +14925,17 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
 
         <div ref={conteudoRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-2 py-3 sm:space-y-4 sm:px-6 sm:py-5" data-testid="produto-conteudo">
           {/* Card do produto (topo de todas as abas; no celular some para sobrar espaço) */}
-          <div className="hidden flex-wrap items-center gap-4 rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.04)] sm:flex">
-            <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.05)]">
-              <img src={f.imageUrl || fallbackImage} alt="prévia" className="h-full w-full object-cover" />
-            </div>
+          <div className={`hidden ${CARTAO_PRODUTO_TOPO} sm:flex`}>
+            <div className={MOLDURA_FOTO_64}><img src={f.imageUrl || fallbackImage} alt="prévia" className="h-full w-full object-cover" /></div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-base font-semibold text-[var(--pp-text)]">{f.name || "Novo produto"}</p>
-              <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-[var(--pp-text-muted)]"><span className="h-1.5 w-1.5 rounded-full bg-[#F38525]" />{catNome}{f.time && <span className="ml-1.5">🕐 {f.time}</span>}</p>
+              <p className={CATEGORIA_LINHA}><span className={PONTO_LARANJA_6} />{catNome}{f.time && <span className="ml-1.5">🕐 {f.time}</span>}</p>
               {f.description && <p className="mt-0.5 truncate text-[12px] text-[var(--pp-text-muted)]">{f.description}</p>}
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1.5">
               <button type="button" onClick={() => set("active", !f.active)} className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-semibold transition ${f.active ? "border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.1)] text-[#2F9E52]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}>{f.active ? "✓ Produto ativo" : "○ Inativo"}</button>
-              <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-semibold ${fiscalPreparado ? "border-[rgba(1,46,70,0.25)] bg-[rgba(1,46,70,0.08)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}>📄 {fiscalPreparado ? "Fiscal preparado" : "Fiscal pendente"}</span>
-            </div>
-          </div>
+              <span className={`${SELO_FISCAL_BASE} ${fiscalPreparado ? SELO_FISCAL_PRONTO : CHIP_NEUTRO}`}>📄 {fiscalPreparado ? "Fiscal preparado" : "Fiscal pendente"}</span>
+            </div></div>
 
           {/* ══ ABA GERAL ══ */}
           {aba === "geral" && (<>
@@ -14856,7 +14994,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                 <div><label className={PP_LBL}>Estoque atual</label><input value={f.estoque} onChange={(e) => set("estoque", e.target.value.replace(/\D/g, ""))} placeholder="0" className={PP_INP} /></div>
                 <div><label className={PP_LBL}>Estoque mínimo — alerta</label><input value={f.estoqueMinimo} onChange={(e) => set("estoqueMinimo", e.target.value.replace(/\D/g, ""))} placeholder="0" disabled={!f.controlaEstoque} className={`${PP_INP} disabled:opacity-50`} /></div>
-                <div className={`rounded-xl border px-4 py-2 text-center ${estoqueSaudavel ? "border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.07)]" : "border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)]"}`}><p className={`text-[12px] font-semibold ${estoqueSaudavel ? "text-[#2F9E52]" : "text-[#F38525]"}`}>🛡 {estoqueSaudavel ? "Estoque saudável" : "Estoque baixo"}</p><p className="text-[11px] text-[var(--pp-text-muted)]">{estoqueSaudavel ? "Níveis dentro do esperado." : "Abaixo do mínimo."}</p></div>
+                <div className={`${CAIXA_ESTOQUE_BASE} ${estoqueSaudavel ? CAIXA_ESTOQUE_OK : CAIXA_ESTOQUE_BAIXO}`}><p className={`text-[12px] font-semibold ${estoqueSaudavel ? "text-[#2F9E52]" : "text-[#F38525]"}`}>🛡 {estoqueSaudavel ? "Estoque saudável" : "Estoque baixo"}</p><p className={TEXTO_MUTED_11}>{estoqueSaudavel ? "Níveis dentro do esperado." : "Abaixo do mínimo."}</p></div>
               </div>
             </>)}
             {mais("Regras de preço e estoque", "Ajustes avançados; o padrão atende a maioria das lojas.",
@@ -14924,7 +15062,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                   <button key={p.nome} type="button" onClick={() => addGrupo(p)}
                     className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.06)] px-3.5 py-2 text-[13px] font-semibold text-[#F38525] transition hover:bg-[rgba(243,133,37,0.12)]">
                     <span className="text-base leading-none">＋</span>{p.nome}
-                    {p.obrigatorio && <span className="rounded-full bg-[rgba(1,46,70,0.1)] px-1.5 py-0.5 text-[10px] font-semibold text-[#012E46]">obrigatório</span>}
+                    {p.obrigatorio && <span className={SELO_OBRIGATORIO}>obrigatório</span>}
                   </button>
                 ))}
               </div>)}
@@ -14967,7 +15105,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                 })}
               </div>
               <button type="button" onClick={() => addGrupo({ nome: "Novo grupo", obrigatorio: false, minSelect: 0, maxSelect: 1, opcoes: [] })}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[var(--pp-text-body)] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(1,46,70,0.04)]"><span className="text-base leading-none">＋</span> Criar grupo em branco</button>
+                className={BOTAO_CRIAR_GRUPO}><span className="text-base leading-none">＋</span> Criar grupo em branco</button>
               <p className="mt-2 text-[11px] text-[var(--pp-text-muted)]">Preço 0 aparece como “Grátis”. Diferente de <b className="font-semibold">Adicionais</b> (aba Produto), que são extras pagos avulsos.</p>
             </>)}
           </>)}
@@ -15010,12 +15148,12 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                     </div>
                     {ncmSel && (
                       <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                        <div className="rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.05)] p-3 text-[12px] text-[var(--pp-text-body)]">
-                          <p className="font-semibold text-[#012E46]">🔗 NCM {ncmSel.codigo}</p>
+                        <div className={CAIXA_INFO_PETROLEO}>
+                          <p className={TITULO_PETROLEO}>🔗 NCM {ncmSel.codigo}</p>
                           <p className="mt-0.5">{[ncmSel.descricao, ncmSel.unidade && `Unid. ${ncmSel.unidade}`, ncmSel.cest && `CEST ${ncmSel.cest}`].filter(Boolean).join(" · ") || "Sem detalhes"}</p>
                         </div>
-                        <div className="rounded-xl border border-[rgba(243,133,37,0.25)] bg-[rgba(243,133,37,0.06)] p-3 text-[12px] text-[var(--pp-text-body)]">
-                          <p className="font-semibold text-[#F38525]">⚖ Regra de ICMS</p>
+                        <div className={CAIXA_INFO_LARANJA}>
+                          <p className={TITULO_LARANJA}>⚖ Regra de ICMS</p>
                           <p className="mt-0.5">{icmsDoNcm ? `${icmsDoNcm.nome} · ${(icmsDoNcm.cst || icmsDoNcm.csosn || "—")} · ${Number(icmsDoNcm.aliquota || 0).toFixed(2)}%` : "Este NCM ainda não tem regra de ICMS vinculada."}</p>
                         </div>
                       </div>
@@ -15034,7 +15172,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                 ].map(([campo, rot, lista, textoDe]) => (
                   <div key={campo}><label className={PP_LBL}>{rot}</label>
                     {lista.length === 0
-                      ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-[11px] font-semibold text-[#F38525]">Nenhum {rot} cadastrado — crie no menu <b>Fiscal</b>.</p>
+                      ? <p className={AVISO_SEM_CADASTRO}>Nenhum {rot} cadastrado — crie no menu <b>Fiscal</b>.</p>
                       : <select value={vinc[campo] ?? ""} onChange={(e) => setV(campo, e.target.value)} className={PP_INP}>
                           <option value="">Sem {rot} vinculado</option>
                           {lista.filter((x) => x.ativo !== false || String(x.id) === String(vinc[campo])).map((x) => <option key={x.id} value={x.id}>{textoDe(x)}</option>)}
@@ -15090,7 +15228,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               <div className="grid gap-3 sm:grid-cols-2">
                 <div><label className={PP_LBL}>Observações internas</label><textarea value={fis.observacoesInternas || ""} onChange={(e) => setF2("observacoesInternas", e.target.value.slice(0, 300))} rows={2} placeholder="Apenas para controle interno" className={`${PP_INP} resize-none`} /></div>
               </div>)}
-            <div className="rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.05)] p-3 text-[12px] text-[var(--pp-text-body)]">
+            <div className={CAIXA_INFO_PETROLEO}>
               <p className="font-semibold text-[#012E46]">ⓘ Regime, ambiente e operação são da LOJA</p>
               <p className="mt-0.5">Regime tributário, ambiente e série das notas ficam em <b>Configurações</b>. Presença, consumidor final, destino e frete são da <b>venda</b>, não do produto.</p>
             </div>
@@ -15137,8 +15275,8 @@ function SeletorCategoria({ valorId, aoMudar, categorias }) {
           <button key={c.id} type="button" onClick={() => aoMudar(c)}
             className={`group inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold tracking-tight transition active:scale-95 ${
               ativo
-                ? "border-[#012E46] bg-[#012E46] text-white shadow-[0_2px_6px_rgba(1,46,70,0.22)]"
-                : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:border-[#012E46] hover:text-[#012E46]"
+                ? OPCAO_CATEGORIA_MARCADA
+                : OPCAO_CATEGORIA_LIVRE
             }`}>
             {ativo && <span className="text-[13px] leading-none">✓</span>}
             {c.nome}
@@ -15213,12 +15351,12 @@ function MesaAdmin({ mesas = [], mesasErro = "", addMesa, editarMesa, toggleMesa
       {/* Cards de resumo — superfícies brancas, acento na paleta (petróleo/verde/laranja) */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          { l: "Total de mesas", v: mesas.length, cor: "#012E46" },
+          { l: "Total de mesas", v: mesas.length, cor: PETROLEO },
           { l: "Disponíveis", v: mesas.filter((m) => m.active !== false && pedidosAbertos(m) === 0).length, cor: "#2F9E52" },
-          { l: "Ocupadas", v: mesas.filter((m) => m.active !== false && pedidosAbertos(m) > 0).length, cor: "#F38525" },
+          { l: "Ocupadas", v: mesas.filter((m) => m.active !== false && pedidosAbertos(m) > 0).length, cor: LARANJA },
           { l: "Inativas", v: mesas.filter((m) => m.active === false).length, cor: "#8A7D73" },
         ].map((c) => (
-          <div key={c.l} className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+          <div key={c.l} className={CARTAO_INDICADOR}>
             <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{c.l}</p>
             <p className="mt-1 text-xl font-semibold tabular-nums" style={{ color: c.cor }}>{c.v}</p>
           </div>
@@ -15226,11 +15364,11 @@ function MesaAdmin({ mesas = [], mesasErro = "", addMesa, editarMesa, toggleMesa
       </div>
 
       {/* Busca + lista — superfície branca, separação por borda petróleo + sombra leve */}
-      <div className="rounded-3xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
+      <div className={CARTAO_FILTROS_MESA}>
         <div className="relative mb-4">
           <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
           <input value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(1); }} placeholder="Buscar por número ou nome..."
-            className="w-full rounded-2xl border border-[var(--pp-border)] bg-white py-2.5 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] placeholder:text-[var(--pp-text-muted)]" />
+            className={CAMPO_BUSCA_ARREDONDADO_2XL} />
         </div>
         <div className="space-y-2">
           {mesasErro ? (
@@ -15250,7 +15388,7 @@ function MesaAdmin({ mesas = [], mesasErro = "", addMesa, editarMesa, toggleMesa
             const ocupada = abertos > 0;
             // Mesa OCUPADA em destaque: fundo laranja sólido + texto branco.
             return (
-              <div key={m.id} className={`flex items-center gap-2.5 rounded-2xl border p-2.5 transition ${ocupada ? "pp-mesa-ocupada" : "border-[var(--pp-border)] bg-white shadow-[0_1px_2px_rgba(1,46,70,0.04)] hover:border-[rgba(1,46,70,0.24)]"}`}>
+              <div key={m.id} className={`flex items-center gap-2.5 rounded-2xl border p-2.5 transition ${ocupada ? "pp-mesa-ocupada" : MESA_LIVRE}`}>
                 <span className={`flex h-10 w-12 shrink-0 items-center justify-center rounded-xl text-sm font-semibold ${ocupada ? "bg-white/20 text-white" : "bg-[rgba(1,46,70,0.06)] text-[#012E46]"}`}>
                   {String(m.numero).padStart(2, "0")}
                 </span>
@@ -15271,7 +15409,7 @@ function MesaAdmin({ mesas = [], mesasErro = "", addMesa, editarMesa, toggleMesa
                   {m.active !== false ? "Ativa" : "Inativa"}
                 </button>
                 <button onClick={() => setEditando(m)} title="Editar mesa" aria-label="Editar mesa"
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition ${ocupada ? "border border-white/40 bg-white/15 text-white hover:bg-white/25" : "border border-[var(--pp-border)] bg-white text-[#F38525] shadow-[0_1px_2px_rgba(1,46,70,0.05)] hover:bg-[rgba(243,133,37,0.08)]"}`}>
+                  className={`${MESA_BOTAO_BASE} ${ocupada ? MESA_BOTAO_OCUPADA : MESA_BOTAO_LIVRE}`}>
                   <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
                 </button>
                 {/* Sem ação "Excluir": exclusão física de mesa é proibida por política no
@@ -15349,10 +15487,10 @@ function MesaCadastroModal({ onSalvar, onFechar }) {
       <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col overflow-hidden rounded-3xl border border-[var(--pp-border)] bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-5 py-3.5">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[rgba(243,133,37,0.12)] text-[#F38525]"><IconMesaLinha width={17} height={17} /></span>
+            <span className={ICONE_MESA_LARANJA}><IconMesaLinha width={17} height={17} /></span>
             <h2 className="page-title text-base font-semibold text-[var(--pp-text)]">Nova mesa</h2>
           </div>
-          <button onClick={onFechar} aria-label="Fechar" className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)] transition hover:bg-[rgba(1,46,70,0.04)]">✕</button>
+          <button onClick={onFechar} aria-label="Fechar" className={BOTAO_FECHAR_JANELA}>✕</button>
         </div>
         <div className="space-y-3 px-5 py-4">
           <MesaFormCampos form={form} setForm={setForm} onEnter={() => valido && onSalvar(form)} />
@@ -15378,10 +15516,10 @@ function MesaEditModal({ mesa, onSalvar, onFechar }) {
       <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col overflow-hidden rounded-3xl border border-[var(--pp-border)] bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-5 py-3.5">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[rgba(243,133,37,0.12)] text-[#F38525]"><IconMesaLinha width={17} height={17} /></span>
+            <span className={ICONE_MESA_LARANJA}><IconMesaLinha width={17} height={17} /></span>
             <h2 className="page-title text-base font-semibold text-[var(--pp-text)]">Editar mesa {String(mesa.numero).padStart(2, "0")}</h2>
           </div>
-          <button onClick={onFechar} aria-label="Fechar" className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)] transition hover:bg-[rgba(1,46,70,0.04)]">✕</button>
+          <button onClick={onFechar} aria-label="Fechar" className={BOTAO_FECHAR_JANELA}>✕</button>
         </div>
         <div className="space-y-3 px-5 py-4">
           <MesaFormCampos form={form} setForm={setForm} onEnter={() => valido && onSalvar(form)} />

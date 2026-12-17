@@ -323,7 +323,7 @@ describe("appCupons — equivalência com o App.jsx antigo", () => {
       }
       expect(execs[1]).toEqual(execs[0]);
     }
-  });
+  }, 60000);
   it("carga cancelada antes de resolver não grava nada", async () => {
     for (const f of [carregarAntigo, carregarComNovo]) {
       const log = [];

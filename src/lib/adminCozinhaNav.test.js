@@ -382,8 +382,8 @@ describe("REL-02D — invariáveis estruturais (texto de App.jsx; wiring do SPA 
     expect(inicio).toBeGreaterThan(-1);
     const fim = src.indexOf('{ grupo: "Gestão"', inicio);
     const bloco = src.slice(inicio, fim);
-    const ids = [...bloco.matchAll(/id:\s*(?:ADMIN_COZINHA_NAV\.id|"([^"]+)")/g)]
-      .map((m) => m[1] || ADMIN_COZINHA_NAV.id);
+    const ids = [...bloco.matchAll(/(?:id:\s*(?:ADMIN_COZINHA_NAV\.id|"([^"]+)")|itemDoMenu\("([^"]+)")/g)]
+      .map((m) => m[1] || m[2] || ADMIN_COZINHA_NAV.id);
     expect(ids).toEqual(ADMIN_OPERACAO_ITENS.map((i) => i.id));
   });
 });

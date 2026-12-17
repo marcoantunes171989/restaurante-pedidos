@@ -186,7 +186,14 @@ describe("useUserSessionHeartbeat — sessaoDispositivoPronta habilitada após n
     const idxHook = appSource.indexOf("useUserSessionHeartbeat(currentUser, {");
     const idxFimHook = appSource.indexOf("});", idxHook);
     const trechoHook = appSource.slice(idxHook, idxFimHook);
-    expect(trechoHook).toMatch(/onSessionRevoked:\s*\(\)\s*=>\s*\{\s*[\s\S]*?if\s*\(\s*logoutEmAndamentoRef\.current\s*\)\s*return;/);
+    // O hook recebe a função `revogarSessaoRemota`, declarada logo antes dele, que só roda o logout
+    // se não houver outro em andamento.
+    expect(trechoHook).toMatch(/onSessionRevoked:\s*revogarSessaoRemota\b/);
+    const idxFn = appSource.indexOf("const revogarSessaoRemota = () => {");
+    expect(idxFn).toBeGreaterThan(-1);
+    expect(idxFn).toBeLessThan(idxHook);
+    const corpoFn = appSource.slice(idxFn, idxHook);
+    expect(corpoFn).toMatch(/if\s*\(\s*logoutEmAndamentoRef\.current\s*\)\s*return;/);
   });
 });
 
