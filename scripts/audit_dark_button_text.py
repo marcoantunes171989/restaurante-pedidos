@@ -12,32 +12,41 @@ import json
 import re
 import sys
 from pathlib import Path
+from typing import Iterator
 
-SKIP_DIRS = {".git", "node_modules", "dist", "build", ".next", "coverage", ".turbo", ".vercel", "__pycache__"}
-SCAN_EXT = {".js", ".jsx", ".ts", ".tsx", ".css", ".scss", ".html"}
+PASTAS_IGNORADAS = {
+    ".git", "node_modules", "dist", "build", ".next", "coverage", ".turbo", ".vercel", "__pycache__",
+}
+EXTENSOES = {".js", ".jsx", ".ts", ".tsx", ".css", ".scss", ".html"}
+MAX_NO_TEXTO = 50
 
-# Conflitos de alta confiança na mesma linha / trecho curto
-PATTERNS = [
+# Janela máxima (em caracteres) entre o fundo e o texto de uma mesma className.
+JANELA = r"[^\n\"']{0,220}?"
+FUNDO_PETROLEO = r"bg-\[#012E46\](?!/)"
+
+# Conflitos de alta confiança na mesma linha / trecho curto.
+PADROES = [
     {
         "id": "bg-petroleo-text-petroleo",
         "rx": re.compile(
-            r"(bg-\[#012E46\](?!/)[^\n\"']{0,220}?)text-\[#012E46\]"
-            r"|(text-\[#012E46\])([^\n\"']{0,220}?bg-\[#012E46\](?!/))"
+            rf"({FUNDO_PETROLEO}{JANELA})text-\[#012E46\]"
+            rf"|(text-\[#012E46\])({JANELA}{FUNDO_PETROLEO})"
         ),
         "msg": "bg #012E46 com text #012E46 (rótulo invisível)",
     },
     {
         "id": "bg-petroleo-text-graphite",
         "rx": re.compile(
-            r"bg-\[#012E46\](?!/)[^\n\"']{0,220}?text-\[var\(--pp-graphite\)\]"
-            r"|bg-\[#012E46\](?!/)[^\n\"']{0,220}?text-\[var\(--pp-text(?:-body)?\)\]"
+            rf"{FUNDO_PETROLEO}{JANELA}text-\[var\(--pp-graphite\)\]"
+            rf"|{FUNDO_PETROLEO}{JANELA}text-\[var\(--pp-text(?:-body)?\)\]"
         ),
         "msg": "bg #012E46 com texto grafite/body (baixo contraste)",
     },
     {
         "id": "filter-panel-mismatch",
         "rx": re.compile(
-            r"\.pp-filter-panel\s*\{[^}]{0,400}?--filter-chip-selected:\s*var\(--pp-primary\)[^}]{0,200}?--filter-chip-text-selected:\s*#012E46",
+            r"\.pp-filter-panel\s*\{[^}]{0,400}?--filter-chip-selected:\s*var\(--pp-primary\)"
+            r"[^}]{0,200}?--filter-chip-text-selected:\s*#012E46",
             re.S,
         ),
         "msg": "pp-filter-panel amarra primary+texto petróleo (quebra no admin)",
@@ -53,65 +62,79 @@ PATTERNS = [
 ]
 
 
-def iter_files(root: Path):
-    for p in root.rglob("*"):
-        if not p.is_file():
+def iter_files(raiz: Path) -> Iterator[Path]:
+    """Arquivos de código da árvore, sem as pastas de build/dependências."""
+    for caminho in raiz.rglob("*"):
+        if not caminho.is_file():
             continue
-        if any(part in SKIP_DIRS for part in p.parts):
+        if PASTAS_IGNORADAS.intersection(caminho.parts):
             continue
-        if p.suffix.lower() not in SCAN_EXT:
-            continue
-        yield p
+        if caminho.suffix.lower() in EXTENSOES:
+            yield caminho
 
 
-def audit_file(path: Path) -> list[dict]:
+def audit_file(caminho: Path) -> list[dict]:
     try:
-        text = path.read_text(encoding="utf-8")
+        texto = caminho.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
         return []
-    out = []
-    for pat in PATTERNS:
-        for m in pat["rx"].finditer(text):
-            line = text.count("\n", 0, m.start()) + 1
-            out.append({
-                "file": str(path),
-                "line": line,
-                "id": pat["id"],
-                "msg": pat["msg"],
-                "snippet": m.group(0)[:160].replace("\n", " "),
-            })
-    return out
+    return [
+        {
+            "file": str(caminho),
+            "line": texto.count("\n", 0, achado.start()) + 1,
+            "id": padrao["id"],
+            "msg": padrao["msg"],
+            "snippet": achado.group(0)[:160].replace("\n", " "),
+        }
+        for padrao in PADROES
+        for achado in padrao["rx"].finditer(texto)
+    ]
+
+
+def auditar(raiz: Path) -> list[dict]:
+    """Achados de toda a árvore, com o caminho de cada arquivo relativo à raiz."""
+    achados = []
+    for caminho in iter_files(raiz):
+        for achado in audit_file(caminho):
+            achados.append({**achado, "file": str(Path(achado["file"]).relative_to(raiz))})
+    return achados
+
+
+def montar_relatorio(raiz: Path, achados: list[dict]) -> dict:
+    return {
+        "root": str(raiz),
+        "conflicts": len(achados),
+        "files": sorted({a["file"] for a in achados}),
+        "findings": achados,
+    }
+
+
+def imprimir_texto(relatorio: dict) -> None:
+    achados = relatorio["findings"]
+    print(f"Raiz: {relatorio['root']}")
+    print(f"Conflitos: {relatorio['conflicts']} em {len(relatorio['files'])} arquivo(s)\n")
+    for a in achados[:MAX_NO_TEXTO]:
+        print(f"{a['file']}:{a['line']}  [{a['id']}] {a['msg']}")
+        print(f"    {a['snippet']}")
+    print()
+    print("STATUS:", "OK" if not achados else "PENDENTE — há conflitos")
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("root", nargs="?", default=".")
-    ap.add_argument("--format", choices=("text", "json"), default="text")
-    args = ap.parse_args(argv)
-    root = Path(args.root).resolve()
-    findings = []
-    for path in iter_files(root):
-        for f in audit_file(path):
-            f["file"] = str(Path(f["file"]).relative_to(root))
-            findings.append(f)
-    report = {
-        "root": str(root),
-        "conflicts": len(findings),
-        "files": sorted({f["file"] for f in findings}),
-        "findings": findings,
-    }
+    parser = argparse.ArgumentParser()
+    parser.add_argument("root", nargs="?", default=".")
+    parser.add_argument("--format", choices=("text", "json"), default="text")
+    args = parser.parse_args(argv)
+
+    raiz = Path(args.root).resolve()
+    achados = auditar(raiz)
+    relatorio = montar_relatorio(raiz, achados)
     if args.format == "json":
-        json.dump(report, sys.stdout, ensure_ascii=False, indent=2)
+        json.dump(relatorio, sys.stdout, ensure_ascii=False, indent=2)
         print()
     else:
-        print(f"Raiz: {report['root']}")
-        print(f"Conflitos: {report['conflicts']} em {len(report['files'])} arquivo(s)\n")
-        for f in findings[:50]:
-            print(f"{f['file']}:{f['line']}  [{f['id']}] {f['msg']}")
-            print(f"    {f['snippet']}")
-        print()
-        print("STATUS:", "OK" if not findings else "PENDENTE — há conflitos")
-    return 0 if not findings else 1
+        imprimir_texto(relatorio)
+    return 0 if not achados else 1
 
 
 if __name__ == "__main__":
