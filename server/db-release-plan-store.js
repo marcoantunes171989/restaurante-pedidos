@@ -45,44 +45,48 @@ const MIGRATION_SELECT = [
   "created_at",
 ].join(",");
 
+const STORE_UNAVAILABLE = "PLAN_STORE_UNAVAILABLE";
+
 const supabaseUrl = () => process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "";
 
-function restUrl(table, query = "") {
-  return `${supabaseUrl()}/rest/v1/${table}${query}`;
-}
-
-async function parseJson(response) {
+// Lê o corpo como JSON; corpo vazio ou inválido vira null.
+async function readJsonBody(response) {
   try {
     const raw = await response.text();
-    if (!raw) return null;
-    return JSON.parse(raw);
+    return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
   }
 }
 
+// Chamada REST ao Supabase com a service role; falha de rede/config vira status 0.
 async function restRequest(query, { method = "GET", body, prefer, table, json = true } = {}) {
   const headers = buildServiceRoleHeaders({ json, prefer });
   if (!headers || !supabaseUrl()) {
-    return { ok: false, error: "PLAN_STORE_UNAVAILABLE", status: 0 };
+    return { ok: false, error: STORE_UNAVAILABLE, status: 0 };
   }
   let response;
   try {
-    response = await fetch(restUrl(table, query), {
+    response = await fetch(`${supabaseUrl()}/rest/v1/${table}${query}`, {
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    return { ok: false, error: "PLAN_STORE_UNAVAILABLE", status: 0 };
+    return { ok: false, error: STORE_UNAVAILABLE, status: 0 };
   }
-  const parsed = await parseJson(response);
   return {
     ok: response.ok,
     status: response.status,
-    body: parsed,
+    body: await readJsonBody(response),
   };
 }
+
+// Leitura simples (GET sem corpo) de uma tabela.
+const restGet = (table, query) => restRequest(query, { method: "GET", table, json: false });
+
+// Primeira linha devolvida (o PostgREST responde array com return=representation).
+const firstRow = (body) => (Array.isArray(body) ? body[0] : body);
 
 export async function readCanonicalMigrationInventory() {
   return {
@@ -99,19 +103,20 @@ export async function createPlanRow(row) {
     table: PLANS_TABLE,
     body: row,
   });
-  if (!result.ok) return { ok: false, error: "PLAN_STORE_UNAVAILABLE" };
-  const created = Array.isArray(result.body) ? result.body[0] : result.body;
-  if (!created?.id) return { ok: false, error: "PLAN_STORE_UNAVAILABLE" };
+  if (!result.ok) return { ok: false, error: STORE_UNAVAILABLE };
+  const created = firstRow(result.body);
+  if (!created?.id) return { ok: false, error: STORE_UNAVAILABLE };
   return { ok: true, row: created };
 }
 
 export async function getPlanRow(id) {
   if (!isReleaseUuid(id)) return { ok: false, error: "PLAN_ID_INVALID" };
-  const result = await restRequest(
+  const result = await restGet(
+    PLANS_TABLE,
     `?select=${PLAN_SELECT}&id=eq.${encodeURIComponent(id)}&limit=2`,
-    { method: "GET", table: PLANS_TABLE, json: false },
   );
-  if (!result.ok) return { ok: false, error: "PLAN_STORE_UNAVAILABLE" };
+  if (!result.ok) return { ok: false, error: STORE_UNAVAILABLE };
+  // Exatamente uma linha; zero ou duplicada conta como não encontrada.
   if (!Array.isArray(result.body) || result.body.length !== 1) {
     return { ok: false, error: "PLAN_NOT_FOUND" };
   }
@@ -120,25 +125,21 @@ export async function getPlanRow(id) {
 
 export async function listPlanRows({ limit = 50 } = {}) {
   const safeLimit = Math.min(100, Math.max(1, Number(limit) || 50));
-  const result = await restRequest(
+  const result = await restGet(
+    PLANS_TABLE,
     `?select=${PLAN_SELECT}&order=created_at.desc&limit=${safeLimit}`,
-    { method: "GET", table: PLANS_TABLE, json: false },
   );
-  if (!result.ok || !Array.isArray(result.body)) {
-    return { ok: false, error: "PLAN_STORE_UNAVAILABLE" };
-  }
+  if (!result.ok || !Array.isArray(result.body)) return { ok: false, error: STORE_UNAVAILABLE };
   return { ok: true, rows: result.body };
 }
 
 export async function listPlanMigrationRows(planId) {
   if (!isReleaseUuid(planId)) return { ok: false, error: "PLAN_ID_INVALID" };
-  const result = await restRequest(
+  const result = await restGet(
+    MIGRATIONS_TABLE,
     `?select=${MIGRATION_SELECT}&plan_id=eq.${encodeURIComponent(planId)}&order=migration_order.asc&limit=500`,
-    { method: "GET", table: MIGRATIONS_TABLE, json: false },
   );
-  if (!result.ok || !Array.isArray(result.body)) {
-    return { ok: false, error: "PLAN_STORE_UNAVAILABLE" };
-  }
+  if (!result.ok || !Array.isArray(result.body)) return { ok: false, error: STORE_UNAVAILABLE };
   return { ok: true, rows: result.body };
 }
 
@@ -154,7 +155,7 @@ export async function insertPlanMigrationRows(planId, rows) {
     body: rows,
   });
   if (result.status === 409) return { ok: false, error: "PLAN_CONFLICT" };
-  if (!result.ok) return { ok: false, error: "PLAN_STORE_UNAVAILABLE" };
+  if (!result.ok) return { ok: false, error: STORE_UNAVAILABLE };
   return { ok: true };
 }
 
@@ -168,26 +169,30 @@ export async function transitionPlanRow({
   if (!isReleaseUuid(id) || !fromStatus || !patch || typeof patch !== "object") {
     return { ok: false, error: "PLAN_CONFLICT" };
   }
+  // O PATCH só vale se o plano ainda estiver no estado/versão que o chamador viu.
   const filters = [
     `id=eq.${encodeURIComponent(id)}`,
     `status=eq.${encodeURIComponent(fromStatus)}`,
   ];
-  if (expectedUpdatedAt) {
-    filters.push(`updated_at=eq.${encodeURIComponent(expectedUpdatedAt)}`);
-  }
-  if (expectedPlanHash) {
-    filters.push(`plan_hash=eq.${encodeURIComponent(expectedPlanHash)}`);
-  }
+  if (expectedUpdatedAt) filters.push(`updated_at=eq.${encodeURIComponent(expectedUpdatedAt)}`);
+  if (expectedPlanHash) filters.push(`plan_hash=eq.${encodeURIComponent(expectedPlanHash)}`);
+
   const result = await restRequest(`?${filters.join("&")}`, {
     method: "PATCH",
     prefer: "return=representation",
     table: PLANS_TABLE,
     body: patch,
   });
-  if (!result.ok) return { ok: false, error: "PLAN_STORE_UNAVAILABLE" };
-  const updated = Array.isArray(result.body) ? result.body[0] : result.body;
+  if (!result.ok) return { ok: false, error: STORE_UNAVAILABLE };
+  const updated = firstRow(result.body);
   if (!updated?.id) return { ok: false, error: "PLAN_CONFLICT" };
   return { ok: true, row: updated };
+}
+
+// E-mail do ator: minúsculo, até 160 caracteres; vazio vira null.
+function cleanActorEmail(actorEmail) {
+  if (typeof actorEmail !== "string") return null;
+  return actorEmail.trim().toLowerCase().slice(0, 160) || null;
 }
 
 export async function appendPlanEvent({
@@ -198,31 +203,26 @@ export async function appendPlanEvent({
   message = null,
   metadata = null,
 } = {}) {
-  if (!isReleaseUuid(planId) || !PLAN_LIFECYCLE_EVENT_TYPES.includes(eventType)) {
+  const tipoValido = PLAN_LIFECYCLE_EVENT_TYPES.includes(eventType);
+  if (!isReleaseUuid(planId) || !tipoValido || !isMaintenanceEventType(eventType)) {
     return { ok: false, error: "PLAN_EVENT_INVALID_INPUT" };
   }
-  if (!isMaintenanceEventType(eventType)) {
-    return { ok: false, error: "PLAN_EVENT_INVALID_INPUT" };
-  }
-  const payload = {
-    id: crypto.randomUUID(),
-    maintenance_epoch: 0,
-    release_id: null,
-    event_type: eventType,
-    source: "api",
-    actor_user_id: isReleaseUuid(actorUserId) ? actorUserId : null,
-    actor_email: typeof actorEmail === "string" ? actorEmail.trim().toLowerCase().slice(0, 160) || null : null,
-    message: typeof message === "string" ? message.slice(0, 240) : null,
-    metadata: {
-      planId,
-      ...(metadata && typeof metadata === "object" ? metadata : {}),
-    },
-  };
+  const extra = metadata && typeof metadata === "object" ? metadata : {};
   const result = await restRequest("", {
     method: "POST",
     prefer: "return=minimal",
     table: EVENTS_TABLE,
-    body: payload,
+    body: {
+      id: crypto.randomUUID(),
+      maintenance_epoch: 0,
+      release_id: null,
+      event_type: eventType,
+      source: "api",
+      actor_user_id: isReleaseUuid(actorUserId) ? actorUserId : null,
+      actor_email: cleanActorEmail(actorEmail),
+      message: typeof message === "string" ? message.slice(0, 240) : null,
+      metadata: { planId, ...extra },
+    },
   });
   if (!result.ok) return { ok: false, error: "PLAN_EVENT_WRITE_FAILED" };
   return { ok: true };
@@ -245,19 +245,20 @@ export async function readPlanEvidence({ planId, nowMs = Date.now() } = {}) {
   if (!migrations.ok) {
     return { ok: false, errorCode: "PLAN_EVIDENCE_UNAVAILABLE", evaluatedAt };
   }
+  const plan = loaded.row;
   return {
     ok: true,
-    id: loaded.row.id,
-    status: loaded.row.status,
-    environment: loaded.row.environment,
-    targetReleaseSha: loaded.row.target_release_sha,
-    baseSha: loaded.row.base_sha,
-    planHash: loaded.row.plan_hash,
-    scheduledAt: loaded.row.scheduled_at,
-    approvedAt: loaded.row.approved_at,
-    approvedBy: loaded.row.approved_by,
-    readinessGeneration: loaded.row.readiness_generation,
-    updatedAt: loaded.row.updated_at,
+    id: plan.id,
+    status: plan.status,
+    environment: plan.environment,
+    targetReleaseSha: plan.target_release_sha,
+    baseSha: plan.base_sha,
+    planHash: plan.plan_hash,
+    scheduledAt: plan.scheduled_at,
+    approvedAt: plan.approved_at,
+    approvedBy: plan.approved_by,
+    readinessGeneration: plan.readiness_generation,
+    updatedAt: plan.updated_at,
     migrations: migrations.rows.map((row) => ({
       order: row.migration_order,
       filename: row.filename,

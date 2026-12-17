@@ -13,23 +13,22 @@ import {
 
 // ════════════════════════════════════════════════════════════
 //  Manutenção — controle atual (B15-A2)
-//  Painel LEGADO da tela Manutenção, preservado sem mudança de comportamento
-//  na PDB-I3-FE2 (só o cabeçalho de página subiu para o shell
-//  MaintenanceAdmin.jsx; aqui ficou uma barra de status + "Atualizar").
-//  Só monta — e só consulta a rede — quando a aba "Controle atual" é aberta.
-//  Consome /api/maintenance?scope=admin (leitura administrativa) e
-//  /api/maintenance (POST action:"start"|"notice") com o Bearer da sessão
-//  Supabase já existente. A release ativa é descoberta reutilizando
-//  POST /api/releases action:"status" (mesmo mecanismo de
-//  AmbientesAdmin.jsx) — esta tela nunca deixa o operador digitar
-//  release_id/target_sha manualmente. Refresh é manual + pós-action
-//  (sem WebSocket/realtime, sem polling automático nesta tela).
+//  Painel LEGADO da tela Manutenção, mantido sem mudança de comportamento na
+//  PDB-I3-FE2 (o cabeçalho da página subiu para o shell MaintenanceAdmin.jsx;
+//  aqui ficam a barra de status e o botão "Atualizar").
 //
-//  PDB-I3-HML-PREVIEW-A2: as mutations (START e NOTICE) só executam com a
-//  capability `canMutateLegacyMaintenance === true` (legacyMaintenanceCapabilities.js,
-//  fonte única, padrão false durante a prévia). Com ela false os botões ficam
-//  desabilitados E os executores retornam antes de qualquer estado/rede — o código
-//  de mutation segue intacto. Leitura (Atualizar, estado, fases) não é afetada.
+//  Só monta, e só consulta a rede, quando a aba "Controle atual" é aberta.
+//  Lê /api/maintenance?scope=admin e envia POST /api/maintenance
+//  (action "start" | "notice") com o Bearer da sessão Supabase. A release
+//  ativa vem de POST /api/releases action:"status" (mesmo mecanismo de
+//  AmbientesAdmin.jsx): o operador nunca digita release_id/target_sha. O
+//  refresh é manual e depois de cada ação; não há polling nem realtime.
+//
+//  PDB-I3-HML-PREVIEW-A2: START e NOTICE só executam com a capability
+//  `canMutateLegacyMaintenance === true` (legacyMaintenanceCapabilities.js,
+//  fonte única, falsa por padrão durante a prévia). Com ela falsa os botões
+//  ficam desabilitados e as ações retornam antes de qualquer estado ou rede.
+//  A leitura (Atualizar, estado, fases) não é afetada.
 // ════════════════════════════════════════════════════════════
 
 const PHASES = [
@@ -78,26 +77,68 @@ const ERROR_LABEL = {
   SCHEDULED_FOR_INVALIDO: "Data/hora agendada inválida.",
 };
 
-function estadoInicialResource() {
-  return { status: "idle", data: null, httpStatus: null, errorCode: null };
-}
+// Cores de cada tom, usadas pela pílula de estado e pelo chip de fase.
+const TOM_CLASSES = {
+  ok: "border-[#B8DFC4] bg-[#F0FDF4] text-[#166534]",
+  alerta: "border-[#F9D8AE] bg-[#FFF7ED] text-[var(--pp-laranja)]",
+  erro: "border-[#F3C1CE] bg-[#FDF0F3] text-[#9F1239]",
+  azul: "border-[#AFC2CC] bg-[#F0F6F8] text-[#012E46]",
+  neutro: "border-[#D1D5DB] bg-[#F9FAFB] text-[#6B7280]",
+};
+
+const ICONE_DO_TOM = { ok: CheckCircle2, alerta: Clock, erro: AlertTriangle };
+
+const PILULA_BASE = "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold";
+
+// Classes recorrentes dos formulários de START e NOTICE.
+const CLASSE_BOTAO_ACAO = "min-h-11 w-full sm:w-auto";
+const CLASSE_LINHA_BOTOES = "flex flex-col gap-2 sm:flex-row sm:flex-wrap";
+const CLASSE_CAMPO = "min-h-11 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-base text-[#111111]";
+const CLASSE_ALERTA_ACAO = "rounded-lg border border-[#F3C1CE] bg-[#FDF0F3] px-3 py-2 text-[12px] font-semibold text-[#9F1239]";
+
+const recursoOcioso = () => ({ status: "idle", data: null, httpStatus: null, errorCode: null });
+const acaoOciosa = () => ({ status: "idle", errorCode: null, httpStatus: null });
+
+// ───────────── formatação ─────────────
 
 function formatarData(iso) {
   if (!iso) return "—";
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString("pt-BR");
+  const data = new Date(iso);
+  return Number.isNaN(data.getTime()) ? "—" : data.toLocaleString("pt-BR");
 }
 
-function formatarSha(sha) {
-  return sha ? sha.slice(0, 7) : "—";
+const formatarSha = (sha) => (sha ? sha.slice(0, 7) : "—");
+
+// "Faltam 1h 2min 3s" ou, se já passou, "Atrasado há ...". Horas e minutos só
+// aparecem quando relevantes; os segundos sempre.
+function formatarContagem(diffMs) {
+  const totalSeg = Math.floor(Math.abs(diffMs) / 1000);
+  const horas = Math.floor(totalSeg / 3600);
+  const minutos = Math.floor((totalSeg % 3600) / 60);
+
+  const partes = [];
+  if (horas > 0) partes.push(`${horas}h`);
+  if (horas > 0 || minutos > 0) partes.push(`${minutos}min`);
+  partes.push(`${totalSeg % 60}s`);
+
+  return `${diffMs < 0 ? "Atrasado há" : "Faltam"} ${partes.join(" ")}`;
 }
 
-// Mensagem segura por resource (nunca expõe body bruto/stack/token).
-function mensagemErroResource(resourceState) {
-  if (resourceState.httpStatus === 401) return "Sessão expirada ou inválida.";
-  if (resourceState.httpStatus === 403) return "Acesso não autorizado para esta área.";
-  if (resourceState.httpStatus === 503) return "Indisponibilidade temporária do Maintenance Write Fence.";
-  if (typeof resourceState.httpStatus === "number" && resourceState.httpStatus >= 500) return "Erro no servidor.";
+function formatarAtualizacao(segundos) {
+  if (segundos == null) return "Ainda não atualizado";
+  if (segundos < 5) return "Atualizado há poucos segundos";
+  if (segundos < 60) return `Atualizado há ${segundos}s`;
+  return `Atualizado há ${Math.round(segundos / 60)} min`;
+}
+
+// ───────────── mensagens de erro ─────────────
+
+// Mensagem segura por recurso (nunca expõe corpo bruto, stack ou token).
+function mensagemErroResource({ httpStatus }) {
+  if (httpStatus === 401) return "Sessão expirada ou inválida.";
+  if (httpStatus === 403) return "Acesso não autorizado para esta área.";
+  if (httpStatus === 503) return "Indisponibilidade temporária do Maintenance Write Fence.";
+  if (typeof httpStatus === "number" && httpStatus >= 500) return "Erro no servidor.";
   return "Não foi possível carregar estes dados.";
 }
 
@@ -109,26 +150,58 @@ function mensagemErroAcao(errorCode, httpStatus) {
   return "Não foi possível concluir a ação agora.";
 }
 
+// ───────────── rede ─────────────
+
+async function obterToken() {
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data?.session?.access_token || null;
+  } catch {
+    return null;
+  }
+}
+
+// Converte a resposta HTTP no estado do recurso. `campo` é a chave do corpo
+// que carrega o dado ("state" ou "activeRelease"); corpo ilegível vira null.
+async function lerRecurso(response, campo) {
+  let body = null;
+  try { body = await response.json(); } catch { /* corpo não-JSON */ }
+
+  if (!response.ok) {
+    return { status: "error", data: null, httpStatus: response.status, errorCode: body?.error || null };
+  }
+  return { status: "success", data: body?.[campo] ?? null, httpStatus: response.status, errorCode: null };
+}
+
+// Aplica o resultado de uma requisição do Promise.allSettled. Abort é
+// silencioso; qualquer outra falha de rede vira erro "network_error".
+async function aplicarRecurso(resultado, setRecurso, campo) {
+  if (resultado.status === "fulfilled") {
+    setRecurso(await lerRecurso(resultado.value, campo));
+  } else if (resultado.reason?.name !== "AbortError") {
+    setRecurso({ status: "error", data: null, httpStatus: null, errorCode: "network_error" });
+  }
+}
+
+// ───────────── peças visuais ─────────────
+
 function StatusPill({ tom = "neutro", children }) {
-  const estilos = {
-    ok: "border-[#B8DFC4] bg-[#F0FDF4] text-[#166534]",
-    alerta: "border-[#F9D8AE] bg-[#FFF7ED] text-[var(--pp-laranja)]",
-    erro: "border-[#F3C1CE] bg-[#FDF0F3] text-[#9F1239]",
-    azul: "border-[#AFC2CC] bg-[#F0F6F8] text-[#012E46]",
-    neutro: "border-[#D1D5DB] bg-[#F9FAFB] text-[#6B7280]",
-  };
-  return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${estilos[tom] || estilos.neutro}`}>
-      {children}
-    </span>
-  );
+  return <span className={`${PILULA_BASE} ${TOM_CLASSES[tom] || TOM_CLASSES.neutro}`}>{children}</span>;
 }
 
 function PillIcone({ tom }) {
-  if (tom === "ok") return <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />;
-  if (tom === "alerta") return <Clock className="h-3.5 w-3.5" aria-hidden="true" />;
-  if (tom === "erro") return <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />;
-  return <Circle className="h-3.5 w-3.5" aria-hidden="true" />;
+  const Icone = ICONE_DO_TOM[tom] || Circle;
+  return <Icone className="h-3.5 w-3.5" aria-hidden="true" />;
+}
+
+function PhaseChip({ phase, atual }) {
+  const tom = atual ? PHASE_TOM[phase] : "neutro";
+  return (
+    <span className={`${PILULA_BASE} ${atual ? "" : "opacity-60"} ${TOM_CLASSES[tom]}`}>
+      {atual && <PillIcone tom={tom} />}
+      {PHASE_LABEL[phase] || phase}
+    </span>
+  );
 }
 
 function Secao({ icone, titulo, descricao, acao = null, children }) {
@@ -162,91 +235,115 @@ function LinhaDado({ rotulo, valor, mono = false }) {
   );
 }
 
+function RotuloCampo({ children }) {
+  return <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">{children}</label>;
+}
+
 function EstadoResourceInline({ resourceState, rotulo }) {
   if (resourceState.status === "loading" || resourceState.status === "idle") {
     return <p className="text-sm text-[#6B7280]">Carregando {rotulo}…</p>;
   }
-  if (resourceState.status === "error") {
-    return (
-      <div className="flex items-center gap-2 rounded-xl border border-[#F3C1CE] bg-[#FDF0F3] px-3 py-2 text-sm font-semibold text-[#9F1239]">
-        <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-        {mensagemErroResource(resourceState)}
-      </div>
-    );
-  }
-  return null;
+  if (resourceState.status !== "error") return null;
+
+  return (
+    <div className="flex items-center gap-2 rounded-xl border border-[#F3C1CE] bg-[#FDF0F3] px-3 py-2 text-sm font-semibold text-[#9F1239]">
+      <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+      {mensagemErroResource(resourceState)}
+    </div>
+  );
 }
 
-// Countdown puramente client-side, derivado de scheduledFor + relógio
-// local — nenhum RPC/ticker, nenhum NOTICE_TICK. Cleanup obrigatório.
+// Relógio local que avança a cada segundo enquanto `ativo`; não faz rede.
 function useAgoraTicking(ativo) {
   const [agora, setAgora] = useState(() => Date.now());
   useEffect(() => {
     if (!ativo) return undefined;
-    const t = window.setInterval(() => setAgora(Date.now()), 1000);
-    return () => window.clearInterval(t);
+    const intervalo = window.setInterval(() => setAgora(Date.now()), 1000);
+    return () => window.clearInterval(intervalo);
   }, [ativo]);
   return agora;
 }
 
-function formatarContagem(diffMs) {
-  const atrasado = diffMs < 0;
-  const abs = Math.abs(diffMs);
-  const totalSeg = Math.floor(abs / 1000);
-  const h = Math.floor(totalSeg / 3600);
-  const m = Math.floor((totalSeg % 3600) / 60);
-  const s = totalSeg % 60;
-  const partes = [];
-  if (h > 0) partes.push(`${h}h`);
-  if (h > 0 || m > 0) partes.push(`${m}min`);
-  partes.push(`${s}s`);
-  return atrasado ? `Atrasado há ${partes.join(" ")}` : `Faltam ${partes.join(" ")}`;
-}
-
+// Contagem regressiva derivada de scheduledFor e do relógio local: nenhum
+// RPC nem ticker no servidor.
 function CountdownAviso({ scheduledFor }) {
   const agora = useAgoraTicking(Boolean(scheduledFor));
   if (!scheduledFor) return null;
+
   const alvo = new Date(scheduledFor).getTime();
   if (Number.isNaN(alvo)) return null;
-  const diffMs = alvo - agora;
+
   return (
     <div className="flex items-center gap-2 rounded-xl border border-[#AFC2CC] bg-[#F0F6F8] px-3 py-2.5">
       <Timer className="h-4 w-4 shrink-0 text-[#012E46]" aria-hidden="true" />
       <div>
         <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">Agendado para {formatarData(scheduledFor)}</p>
-        <p className="text-sm font-semibold text-[#012E46]">{formatarContagem(diffMs)}</p>
+        <p className="text-sm font-semibold text-[#012E46]">{formatarContagem(alvo - agora)}</p>
       </div>
     </div>
   );
 }
 
-function PhaseChip({ phase, atual }) {
-  const tom = atual ? PHASE_TOM[phase] : "neutro";
+// Linhas opcionais da coluna da direita: só aparecem quando o campo tem valor.
+const LINHAS_OPCIONAIS_DO_ESTADO = [
+  ["messagePublic", "Mensagem pública", (valor) => valor],
+  ["noticeStartedAt", "Aviso iniciado em", formatarData],
+  ["scheduledFor", "Agendado para", formatarData],
+  ["fenceEffectiveAt", "Fence efetivo em", formatarData],
+  ["quiescentAt", "Quiescente em", formatarData],
+  ["releaseStartedAt", "Publicação iniciada em", formatarData],
+  ["completedAt", "Concluído em", formatarData],
+  ["abortedAt", "Abortado em", formatarData],
+  ["resultCode", "Resultado", (valor) => valor],
+];
+
+// Dados do singleton de manutenção em duas colunas.
+function EstadoAtual({ state }) {
+  const tom = PHASE_TOM[state.phase] || "neutro";
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${atual ? "" : "opacity-60"} ${
-        {
-          ok: "border-[#B8DFC4] bg-[#F0FDF4] text-[#166534]",
-          alerta: "border-[#F9D8AE] bg-[#FFF7ED] text-[var(--pp-laranja)]",
-          erro: "border-[#F3C1CE] bg-[#FDF0F3] text-[#9F1239]",
-          azul: "border-[#AFC2CC] bg-[#F0F6F8] text-[#012E46]",
-          neutro: "border-[#D1D5DB] bg-[#F9FAFB] text-[#6B7280]",
-        }[tom]
-      }`}
-    >
-      {atual && <PillIcone tom={tom} />}
-      {PHASE_LABEL[phase] || phase}
-    </span>
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div>
+        <div className="mb-3 flex items-center gap-2">
+          <StatusPill tom={tom}>
+            <PillIcone tom={tom} />
+            {PHASE_LABEL[state.phase] || state.phase}
+          </StatusPill>
+        </div>
+        <dl>
+          <LinhaDado rotulo="Versão" valor={state.version} />
+          <LinhaDado rotulo="Epoch" valor={state.epoch} />
+          <LinhaDado rotulo="Release vinculada" valor={state.releaseId ? formatarSha(state.releaseId) : "—"} mono />
+          <LinhaDado rotulo="Commit (target_sha)" valor={formatarSha(state.targetSha)} mono />
+          {state.reason && <LinhaDado rotulo="Motivo" valor={state.reason} />}
+          <LinhaDado rotulo="Atualizado em" valor={formatarData(state.updatedAt)} />
+          {state.updatedByEmail && <LinhaDado rotulo="Atualizado por" valor={state.updatedByEmail} />}
+        </dl>
+      </div>
+      <div>
+        <dl>
+          {LINHAS_OPCIONAIS_DO_ESTADO.map(([campo, rotulo, exibir]) => (
+            state[campo] && <LinhaDado key={campo} rotulo={rotulo} valor={exibir(state[campo])} />
+          ))}
+        </dl>
+        {state.phase === "NOTICE" && state.scheduledFor && (
+          <div className="mt-3">
+            <CountdownAviso scheduledFor={state.scheduledFor} />
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
+
+// ───────────── painel ─────────────
 
 export default function LegacyMaintenancePanel({ capabilities = LEGACY_MAINTENANCE_CAPABILITIES }) {
   // Fonte única do bloqueio de escrita (fail-closed): só `=== true` libera.
   const { canMutateLegacyMaintenance: podeMutar } = resolveLegacyMaintenanceCapabilities(capabilities);
   const avisoBloqueioId = useId();
   const [sessaoStatus, setSessaoStatus] = useState("checking"); // checking | ok | indisponivel
-  const [adminState, setAdminState] = useState(() => estadoInicialResource());
-  const [releaseState, setReleaseState] = useState(() => estadoInicialResource());
+  const [adminState, setAdminState] = useState(recursoOcioso);
+  const [releaseState, setReleaseState] = useState(recursoOcioso);
   const [refreshing, setRefreshing] = useState(false);
   const [atualizadoEm, setAtualizadoEm] = useState(null);
   const [agora, setAgora] = useState(() => Date.now());
@@ -263,23 +360,16 @@ export default function LegacyMaintenancePanel({ capabilities = LEGACY_MAINTENAN
     };
   }, []);
 
-  // Ticker local apenas para o texto "Atualizado há Xs" — não dispara rede.
+  // Relógio local só para o texto "Atualizado há Xs"; não dispara rede.
   useEffect(() => {
-    const t = window.setInterval(() => setAgora(Date.now()), 1000);
-    return () => window.clearInterval(t);
+    const intervalo = window.setInterval(() => setAgora(Date.now()), 1000);
+    return () => window.clearInterval(intervalo);
   }, []);
 
-  async function obterToken() {
-    try {
-      const { data } = await supabase.auth.getSession();
-      return data?.session?.access_token || null;
-    } catch {
-      return null;
-    }
-  }
-
+  // Busca o estado administrativo e a release ativa em paralelo. Ignora o
+  // pedido se já houver um em curso e cancela o anterior ao desmontar.
   const carregar = useCallback(async () => {
-    if (carregandoRef.current) return; // bloqueia refresh concorrente
+    if (carregandoRef.current) return;
     carregandoRef.current = true;
     setRefreshing(true);
 
@@ -293,8 +383,8 @@ export default function LegacyMaintenancePanel({ capabilities = LEGACY_MAINTENAN
       if (!token) {
         if (!montadoRef.current) return;
         setSessaoStatus("indisponivel");
-        setAdminState(estadoInicialResource());
-        setReleaseState(estadoInicialResource());
+        setAdminState(recursoOcioso());
+        setReleaseState(recursoOcioso());
         return;
       }
 
@@ -321,31 +411,8 @@ export default function LegacyMaintenancePanel({ capabilities = LEGACY_MAINTENAN
 
       if (!montadoRef.current || controller.signal.aborted) return;
 
-      if (adminResult.status === "fulfilled") {
-        const response = adminResult.value;
-        let body = null;
-        try { body = await response.json(); } catch { /* corpo não-JSON */ }
-        if (response.ok) {
-          setAdminState({ status: "success", data: body?.state ?? null, httpStatus: response.status, errorCode: null });
-        } else {
-          setAdminState({ status: "error", data: null, httpStatus: response.status, errorCode: body?.error || null });
-        }
-      } else if (adminResult.reason?.name !== "AbortError") {
-        setAdminState({ status: "error", data: null, httpStatus: null, errorCode: "network_error" });
-      }
-
-      if (releaseResult.status === "fulfilled") {
-        const response = releaseResult.value;
-        let body = null;
-        try { body = await response.json(); } catch { /* corpo não-JSON */ }
-        if (response.ok) {
-          setReleaseState({ status: "success", data: body?.activeRelease ?? null, httpStatus: response.status, errorCode: null });
-        } else {
-          setReleaseState({ status: "error", data: null, httpStatus: response.status, errorCode: body?.error || null });
-        }
-      } else if (releaseResult.reason?.name !== "AbortError") {
-        setReleaseState({ status: "error", data: null, httpStatus: null, errorCode: "network_error" });
-      }
+      await aplicarRecurso(adminResult, setAdminState, "state");
+      await aplicarRecurso(releaseResult, setReleaseState, "activeRelease");
 
       setAtualizadoEm(Date.now());
     } finally {
@@ -356,104 +423,85 @@ export default function LegacyMaintenancePanel({ capabilities = LEGACY_MAINTENAN
 
   useEffect(() => { carregar(); }, [carregar]);
 
-  // ── Ação START ──────────────────────────────────────────────
+  // ── Ações START e NOTICE ────────────────────────────────────
   const [startAberto, setStartAberto] = useState(false);
   const [startReason, setStartReason] = useState("");
-  const [startState, setStartState] = useState({ status: "idle", errorCode: null, httpStatus: null });
+  const [startState, setStartState] = useState(acaoOciosa);
 
-  async function executarStart(releaseId) {
-    if (!podeMutar) return; // guarda contra "handler escape": sem estado, sem token, sem rede
-    setStartState({ status: "submitting", errorCode: null, httpStatus: null });
-    const token = await obterToken();
-    if (!token) {
-      setStartState({ status: "error", errorCode: null, httpStatus: 401 });
-      return;
-    }
-    try {
-      const response = await fetch("/api/maintenance", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "start", releaseId, reason: startReason || undefined }),
-        cache: "no-store",
-      });
-      let body = null;
-      try { body = await response.json(); } catch { /* corpo não-JSON */ }
-      if (!response.ok) {
-        const errorCode = body?.error || null;
-        setStartState({ status: "error", errorCode, httpStatus: response.status });
-        // STATE_CONFLICT/ACTIVE_RELEASE_CONFLICT: refetch para refletir o estado
-        // real — nunca reenvia a ação automaticamente.
-        if (errorCode === "STATE_CONFLICT" || errorCode === "ACTIVE_RELEASE_CONFLICT") await carregar();
-        return;
-      }
-      setStartState({ status: "idle", errorCode: null, httpStatus: null });
-      setStartAberto(false);
-      setStartReason("");
-      await carregar();
-    } catch {
-      setStartState({ status: "error", errorCode: "network_error", httpStatus: null });
-    }
-  }
-
-  // ── Ação NOTICE ──────────────────────────────────────────────
   const [noticeAberto, setNoticeAberto] = useState(false);
   const [noticeReason, setNoticeReason] = useState("");
   const [noticeMensagem, setNoticeMensagem] = useState("");
   const [noticeAgendamento, setNoticeAgendamento] = useState("");
   const [noticeConfirmacao, setNoticeConfirmacao] = useState("");
-  const [noticeState, setNoticeState] = useState({ status: "idle", errorCode: null, httpStatus: null });
+  const [noticeState, setNoticeState] = useState(acaoOciosa);
 
-  async function executarNotice(expectedVersion) {
-    if (!podeMutar) return; // guarda contra "handler escape": sem estado, sem token, sem rede
-    setNoticeState({ status: "submitting", errorCode: null, httpStatus: null });
+  // POST /api/maintenance comum a START e NOTICE. Sem a capability, retorna
+  // antes de qualquer estado, token ou rede. Em erro, mostra o código; nos
+  // códigos de `recarregarEm` busca o estado real de novo (nunca reenvia a
+  // ação sozinho). Em sucesso, `aoConcluir` fecha o formulário e recarrega.
+  async function enviarAcao({ setEstado, montarCorpo, recarregarEm, aoConcluir }) {
+    if (!podeMutar) return;
+    setEstado({ status: "submitting", errorCode: null, httpStatus: null });
+
     const token = await obterToken();
     if (!token) {
-      setNoticeState({ status: "error", errorCode: null, httpStatus: 401 });
+      setEstado({ status: "error", errorCode: null, httpStatus: 401 });
       return;
     }
+
     try {
       const response = await fetch("/api/maintenance", {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "notice",
-          expectedVersion,
-          reason: noticeReason || undefined,
-          messagePublic: noticeMensagem,
-          scheduledFor: noticeAgendamento ? new Date(noticeAgendamento).toISOString() : undefined,
-        }),
+        body: JSON.stringify(montarCorpo()),
         cache: "no-store",
       });
       let body = null;
       try { body = await response.json(); } catch { /* corpo não-JSON */ }
+
       if (!response.ok) {
         const errorCode = body?.error || null;
-        setNoticeState({ status: "error", errorCode, httpStatus: response.status });
-        // STATE_CONFLICT/VERSION_CONFLICT: refetch para refletir o estado
-        // real — nunca reenvia a ação automaticamente.
-        if (errorCode === "STATE_CONFLICT" || errorCode === "VERSION_CONFLICT") await carregar();
+        setEstado({ status: "error", errorCode, httpStatus: response.status });
+        if (recarregarEm.includes(errorCode)) await carregar();
         return;
       }
-      setNoticeState({ status: "idle", errorCode: null, httpStatus: null });
+
+      setEstado(acaoOciosa());
+      aoConcluir();
+      await carregar();
+    } catch {
+      setEstado({ status: "error", errorCode: "network_error", httpStatus: null });
+    }
+  }
+
+  const executarStart = (releaseId) => enviarAcao({
+    setEstado: setStartState,
+    montarCorpo: () => ({ action: "start", releaseId, reason: startReason || undefined }),
+    recarregarEm: ["STATE_CONFLICT", "ACTIVE_RELEASE_CONFLICT"],
+    aoConcluir: () => {
+      setStartAberto(false);
+      setStartReason("");
+    },
+  });
+
+  const executarNotice = (expectedVersion) => enviarAcao({
+    setEstado: setNoticeState,
+    montarCorpo: () => ({
+      action: "notice",
+      expectedVersion,
+      reason: noticeReason || undefined,
+      messagePublic: noticeMensagem,
+      scheduledFor: noticeAgendamento ? new Date(noticeAgendamento).toISOString() : undefined,
+    }),
+    recarregarEm: ["STATE_CONFLICT", "VERSION_CONFLICT"],
+    aoConcluir: () => {
       setNoticeAberto(false);
       setNoticeReason("");
       setNoticeMensagem("");
       setNoticeAgendamento("");
       setNoticeConfirmacao("");
-      await carregar();
-    } catch {
-      setNoticeState({ status: "error", errorCode: "network_error", httpStatus: null });
-    }
-  }
-
-  const segundos = atualizadoEm == null ? null : Math.max(0, Math.round((agora - atualizadoEm) / 1000));
-  const textoAtualizacao = segundos == null
-    ? "Ainda não atualizado"
-    : segundos < 5
-      ? "Atualizado há poucos segundos"
-      : segundos < 60
-        ? `Atualizado há ${segundos}s`
-        : `Atualizado há ${Math.round(segundos / 60)} min`;
+    },
+  });
 
   if (sessaoStatus === "indisponivel") {
     return (
@@ -467,6 +515,8 @@ export default function LegacyMaintenancePanel({ capabilities = LEGACY_MAINTENAN
     );
   }
 
+  const segundos = atualizadoEm == null ? null : Math.max(0, Math.round((agora - atualizadoEm) / 1000));
+
   const state = adminState.status === "success" ? adminState.data : null;
   const activeRelease = releaseState.status === "success" ? releaseState.data : null;
 
@@ -475,11 +525,15 @@ export default function LegacyMaintenancePanel({ capabilities = LEGACY_MAINTENAN
   const podeStart = phase === "NORMAL" && !bindingCompleto;
   const podeNotice = phase === "NORMAL" && bindingCompleto;
 
-  const pageStatus = adminState.status === "error" && (adminState.httpStatus === 401)
-    ? "AUTH_ERROR"
-    : adminState.status === "error" && adminState.httpStatus === 403
-      ? "FORBIDDEN"
+  const erroDeAdmin = adminState.status === "error" ? adminState.httpStatus : null;
+  const avisoDeAcesso = erroDeAdmin === 401
+    ? "Sessão expirada ou inválida."
+    : erroDeAdmin === 403
+      ? "Acesso não autorizado para esta área."
       : null;
+
+  // Enquanto o bloqueio está ativo, descreve o porquê nos botões de ação.
+  const descritoPorBloqueio = podeMutar ? undefined : avisoBloqueioId;
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 pb-8">
@@ -490,7 +544,7 @@ export default function LegacyMaintenancePanel({ capabilities = LEGACY_MAINTENAN
             Orquestração do Maintenance Write Fence — início de ciclo e aviso público.{" "}
             {podeMutar ? "Esta aba consulta e pode alterar o estado real da manutenção." : "Nesta prévia a aba apenas consulta o estado real da manutenção."}
           </p>
-          <p className="mt-1 text-xs font-semibold text-[#6B7280]"><b className="font-semibold text-[#111111]">●</b> {textoAtualizacao}</p>
+          <p className="mt-1 text-xs font-semibold text-[#6B7280]"><b className="font-semibold text-[#111111]">●</b> {formatarAtualizacao(segundos)}</p>
         </div>
         <PrimeButton className="min-h-11" variante="ghost" onClick={carregar} disabled={refreshing} aria-busy={refreshing}>
           <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} aria-hidden="true" />
@@ -510,70 +564,24 @@ export default function LegacyMaintenancePanel({ capabilities = LEGACY_MAINTENAN
         </p>
       )}
 
-      {pageStatus === "AUTH_ERROR" && (
+      {avisoDeAcesso && (
         <div className="rounded-2xl border border-[#F3C1CE] bg-[#FDF0F3] px-4 py-2.5 text-[12px] font-semibold text-[#9F1239]" role="alert">
-          Sessão expirada ou inválida.
-        </div>
-      )}
-      {pageStatus === "FORBIDDEN" && (
-        <div className="rounded-2xl border border-[#F3C1CE] bg-[#FDF0F3] px-4 py-2.5 text-[12px] font-semibold text-[#9F1239]" role="alert">
-          Acesso não autorizado para esta área.
+          {avisoDeAcesso}
         </div>
       )}
 
-      {/* Estado atual */}
       <Secao icone={<ShieldCheck className="h-4 w-4" aria-hidden="true" />} titulo="Estado atual" descricao="Singleton de manutenção (app_maintenance_state).">
-        {adminState.status !== "success" ? (
-          <EstadoResourceInline resourceState={adminState} rotulo="estado atual" />
-        ) : (
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div>
-              <div className="mb-3 flex items-center gap-2">
-                <StatusPill tom={PHASE_TOM[state.phase] || "neutro"}>
-                  <PillIcone tom={PHASE_TOM[state.phase] || "neutro"} />
-                  {PHASE_LABEL[state.phase] || state.phase}
-                </StatusPill>
-              </div>
-              <dl>
-                <LinhaDado rotulo="Versão" valor={state.version} />
-                <LinhaDado rotulo="Epoch" valor={state.epoch} />
-                <LinhaDado rotulo="Release vinculada" valor={state.releaseId ? formatarSha(state.releaseId) : "—"} mono />
-                <LinhaDado rotulo="Commit (target_sha)" valor={formatarSha(state.targetSha)} mono />
-                {state.reason && <LinhaDado rotulo="Motivo" valor={state.reason} />}
-                <LinhaDado rotulo="Atualizado em" valor={formatarData(state.updatedAt)} />
-                {state.updatedByEmail && <LinhaDado rotulo="Atualizado por" valor={state.updatedByEmail} />}
-              </dl>
-            </div>
-            <div>
-              <dl>
-                {state.messagePublic && <LinhaDado rotulo="Mensagem pública" valor={state.messagePublic} />}
-                {state.noticeStartedAt && <LinhaDado rotulo="Aviso iniciado em" valor={formatarData(state.noticeStartedAt)} />}
-                {state.scheduledFor && <LinhaDado rotulo="Agendado para" valor={formatarData(state.scheduledFor)} />}
-                {state.fenceEffectiveAt && <LinhaDado rotulo="Fence efetivo em" valor={formatarData(state.fenceEffectiveAt)} />}
-                {state.quiescentAt && <LinhaDado rotulo="Quiescente em" valor={formatarData(state.quiescentAt)} />}
-                {state.releaseStartedAt && <LinhaDado rotulo="Publicação iniciada em" valor={formatarData(state.releaseStartedAt)} />}
-                {state.completedAt && <LinhaDado rotulo="Concluído em" valor={formatarData(state.completedAt)} />}
-                {state.abortedAt && <LinhaDado rotulo="Abortado em" valor={formatarData(state.abortedAt)} />}
-                {state.resultCode && <LinhaDado rotulo="Resultado" valor={state.resultCode} />}
-              </dl>
-              {state.phase === "NOTICE" && state.scheduledFor && (
-                <div className="mt-3">
-                  <CountdownAviso scheduledFor={state.scheduledFor} />
-                </div>
-              )}
-            </div>
-          </div>
-        )}
+        {adminState.status === "success"
+          ? <EstadoAtual state={state} />
+          : <EstadoResourceInline resourceState={adminState} rotulo="estado atual" />}
       </Secao>
 
-      {/* Timeline (somente leitura) */}
       <Secao icone={<GitCommit className="h-4 w-4" aria-hidden="true" />} titulo="Fases do ciclo" descricao="Somente visualização — ações disponíveis apenas em NORMAL.">
         <div className="flex flex-wrap gap-2">
           {PHASES.map((p) => <PhaseChip key={p} phase={p} atual={p === phase} />)}
         </div>
       </Secao>
 
-      {/* START */}
       {podeStart && (
         <Secao icone={<PlayCircle className="h-4 w-4" aria-hidden="true" />} titulo="Iniciar orquestração" descricao="Vincula uma release ativa ao ciclo de manutenção.">
           {releaseState.status !== "success" ? (
@@ -591,47 +599,47 @@ export default function LegacyMaintenancePanel({ capabilities = LEGACY_MAINTENAN
 
               {!startAberto ? (
                 <PrimeButton
-                  className="min-h-11 w-full sm:w-auto"
+                  className={CLASSE_BOTAO_ACAO}
                   onClick={() => setStartAberto(true)}
                   disabled={!podeMutar}
-                  aria-describedby={podeMutar ? undefined : avisoBloqueioId}
+                  aria-describedby={descritoPorBloqueio}
                 >
                   <PlayCircle className="h-4 w-4" aria-hidden="true" />
                   Iniciar orquestração
                 </PrimeButton>
               ) : (
                 <div className="rounded-xl border border-[#D1D5DB] bg-white p-3">
-                  <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">Motivo (opcional)</label>
+                  <RotuloCampo>Motivo (opcional)</RotuloCampo>
                   <input
                     type="text"
                     value={startReason}
                     onChange={(e) => setStartReason(e.target.value)}
                     maxLength={300}
-                    className="mb-3 min-h-11 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-base text-[#111111]"
+                    className={`mb-3 ${CLASSE_CAMPO}`}
                     placeholder="Ex.: manutenção planejada da 22h"
                   />
                   <p className="mb-3 text-[12px] text-[#6B7280]">
                     Confirma o início da orquestração vinculando a release acima ({formatarSha(activeRelease.targetSha)})? Esta ação não pode ser desfeita pela tela.
                   </p>
                   {startState.status === "error" && (
-                    <p className="mb-3 rounded-lg border border-[#F3C1CE] bg-[#FDF0F3] px-3 py-2 text-[12px] font-semibold text-[#9F1239]" role="alert">
+                    <p className={`mb-3 ${CLASSE_ALERTA_ACAO}`} role="alert">
                       {mensagemErroAcao(startState.errorCode, startState.httpStatus)}
                     </p>
                   )}
-                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                  <div className={CLASSE_LINHA_BOTOES}>
                     <PrimeButton
-                      className="min-h-11 w-full sm:w-auto"
+                      className={CLASSE_BOTAO_ACAO}
                       onClick={() => executarStart(activeRelease.releaseId)}
                       disabled={!podeMutar || startState.status === "submitting"}
-                      aria-describedby={podeMutar ? undefined : avisoBloqueioId}
+                      aria-describedby={descritoPorBloqueio}
                       aria-busy={startState.status === "submitting"}
                     >
                       {startState.status === "submitting" ? "Iniciando…" : "Confirmar início"}
                     </PrimeButton>
                     <PrimeButton
-                      className="min-h-11 w-full sm:w-auto"
+                      className={CLASSE_BOTAO_ACAO}
                       variante="ghost"
-                      onClick={() => { setStartAberto(false); setStartState({ status: "idle", errorCode: null, httpStatus: null }); }}
+                      onClick={() => { setStartAberto(false); setStartState(acaoOciosa()); }}
                       disabled={startState.status === "submitting"}
                     >
                       Cancelar
@@ -644,15 +652,14 @@ export default function LegacyMaintenancePanel({ capabilities = LEGACY_MAINTENAN
         </Secao>
       )}
 
-      {/* NOTICE */}
       {podeNotice && (
         <Secao icone={<Megaphone className="h-4 w-4" aria-hidden="true" />} titulo="Iniciar aviso de manutenção" descricao="Publica a mensagem no banner público e inicia a fase NOTICE.">
           {!noticeAberto ? (
             <PrimeButton
-              className="min-h-11 w-full sm:w-auto"
+              className={CLASSE_BOTAO_ACAO}
               onClick={() => setNoticeAberto(true)}
               disabled={!podeMutar}
-              aria-describedby={podeMutar ? undefined : avisoBloqueioId}
+              aria-describedby={descritoPorBloqueio}
             >
               <Megaphone className="h-4 w-4" aria-hidden="true" />
               Iniciar aviso de manutenção
@@ -660,7 +667,7 @@ export default function LegacyMaintenancePanel({ capabilities = LEGACY_MAINTENAN
           ) : (
             <div className="flex flex-col gap-3 rounded-xl border border-[#D1D5DB] bg-white p-3">
               <div>
-                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">Mensagem pública *</label>
+                <RotuloCampo>Mensagem pública *</RotuloCampo>
                 <textarea
                   value={noticeMensagem}
                   onChange={(e) => setNoticeMensagem(e.target.value)}
@@ -671,29 +678,29 @@ export default function LegacyMaintenancePanel({ capabilities = LEGACY_MAINTENAN
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">Agendado para (opcional)</label>
+                <RotuloCampo>Agendado para (opcional)</RotuloCampo>
                 <input
                   type="datetime-local"
                   value={noticeAgendamento}
                   onChange={(e) => setNoticeAgendamento(e.target.value)}
-                  className="min-h-11 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-base text-[#111111]"
+                  className={CLASSE_CAMPO}
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">Motivo (opcional)</label>
+                <RotuloCampo>Motivo (opcional)</RotuloCampo>
                 <input
                   type="text"
                   value={noticeReason}
                   onChange={(e) => setNoticeReason(e.target.value)}
                   maxLength={300}
-                  className="min-h-11 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-base text-[#111111]"
+                  className={CLASSE_CAMPO}
                   placeholder="Ex.: publicação da versão 2026.09"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">
+                <RotuloCampo>
                   Digite <span className="font-mono">NOTICE</span> para confirmar
-                </label>
+                </RotuloCampo>
                 <input
                   type="text"
                   value={noticeConfirmacao}
@@ -703,26 +710,26 @@ export default function LegacyMaintenancePanel({ capabilities = LEGACY_MAINTENAN
                 />
               </div>
               {noticeState.status === "error" && (
-                <p className="rounded-lg border border-[#F3C1CE] bg-[#FDF0F3] px-3 py-2 text-[12px] font-semibold text-[#9F1239]" role="alert">
+                <p className={CLASSE_ALERTA_ACAO} role="alert">
                   {mensagemErroAcao(noticeState.errorCode, noticeState.httpStatus)}
                 </p>
               )}
-              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              <div className={CLASSE_LINHA_BOTOES}>
                 <PrimeButton
-                  className="min-h-11 w-full sm:w-auto"
+                  className={CLASSE_BOTAO_ACAO}
                   onClick={() => executarNotice(state?.version)}
                   disabled={!podeMutar || noticeState.status === "submitting" || noticeConfirmacao !== "NOTICE" || !noticeMensagem.trim()}
-                  aria-describedby={podeMutar ? undefined : avisoBloqueioId}
+                  aria-describedby={descritoPorBloqueio}
                   aria-busy={noticeState.status === "submitting"}
                 >
                   {noticeState.status === "submitting" ? "Enviando…" : "Confirmar aviso"}
                 </PrimeButton>
                 <PrimeButton
-                  className="min-h-11 w-full sm:w-auto"
+                  className={CLASSE_BOTAO_ACAO}
                   variante="ghost"
                   onClick={() => {
                     setNoticeAberto(false);
-                    setNoticeState({ status: "idle", errorCode: null, httpStatus: null });
+                    setNoticeState(acaoOciosa());
                   }}
                   disabled={noticeState.status === "submitting"}
                 >

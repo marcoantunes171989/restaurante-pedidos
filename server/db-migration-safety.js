@@ -86,6 +86,41 @@ const TRUSTED_LANGUAGES = new Set(["sql", "plpgsql", "plpgsqlu"]);
  *                    LANGUAGE, COLLATION, DOMAIN, STATISTICS
  *   Nunca SAFE_AUTO por default.
  */
+const DROP_DESTRUCTIVE_KINDS = new Set([
+  "table", "column", "schema", "database", "owned", "role", "user", "group",
+  "publication", "subscription", "materialized",
+]);
+
+const DROP_REVIEW_KINDS = new Set([
+  "function", "procedure", "view", "index", "policy", "trigger", "type",
+  "sequence", "extension", "rule", "aggregate", "operator", "language",
+  "collation", "domain", "statistics", "cast", "event",
+]);
+
+const TOP_LEVEL_DML_WORDS = new Set(["insert", "update", "delete", "merge", "truncate", "copy"]);
+const BODY_BOUNDARY_WORDS = new Set(["then", "else", "elsif", "elseif", "loop", "begin", "exception"]);
+const NON_CALL_WORDS = new Set(["if", "elseif", "elsif", "while", "case", "for", "loop"]);
+const TRANSACTION_WORDS = new Set([
+  "begin", "start", "commit", "end", "rollback", "abort", "savepoint", "release",
+]);
+const UNSAFE_UTILITY_WORDS = new Set([
+  "lock", "vacuum", "analyze", "reindex", "cluster", "discard", "load", "listen", "notify", "unlisten",
+]);
+const ALTER_TABLE_LOCKING_WORDS = new Set(["rename", "set", "reset", "owner", "replica"]);
+const ALTER_OBJECT_KINDS = new Set([
+  "index", "policy", "view", "schema", "sequence", "function", "procedure", "trigger",
+]);
+const COLUMN_FLAG_WORDS = new Map([
+  ["default", "hasDefault"],
+  ["references", "references"],
+  ["unique", "unique"],
+  ["primary", "primary"],
+  ["generated", "generated"],
+  ["identity", "identity"],
+  ["check", "check"],
+]);
+
+// ── Utilidades ──────────────────────────────────────────────
 
 function worse(a, b) {
   if (!a) return b;
@@ -102,6 +137,10 @@ function cleanHex(value, pattern) {
   const hex = value.trim().toLowerCase();
   return pattern.test(hex) ? hex : null;
 }
+
+const isName = (token) => Boolean(token) && (token.kind === "ident" || token.kind === "quoted_ident");
+const isPunct = (token, value) => Boolean(token) && token.kind === "punct" && token.value === value;
+const startsWithWord = (sig, ...words) => words.every((word, k) => isKeywordToken(sig[k], word));
 
 function finding({
   code,
@@ -156,53 +195,21 @@ function bumpCount(counts, classification, flags = {}) {
   if (flags.uncertain) counts.uncertainCount += 1;
 }
 
-function unparseableResult({ filename, sql, identity, error, line, column, message }) {
-  const contentSha256 = sha256Utf8(sql || "");
-  const counts = emptyCounts();
-  counts.statementCount = 1;
-  bumpCount(counts, "PROHIBITED", { uncertain: true });
-  const item = finding({
-    code: error || "SQL_UNPARSEABLE_OR_UNCERTAIN",
-    classification: "PROHIBITED",
-    statementIndex: 0,
-    line: line ?? 1,
-    column: column ?? 1,
-    message: message || "SQL não pôde ser determinado de maneira segura.",
-    statementKind: "UNPARSEABLE",
-    context: "parser",
-  });
-  return finalizeMigrationResult({
-    filename,
-    sql,
-    identity,
-    contentSha256,
-    classification: "PROHIBITED",
-    findings: [item],
-    counts,
-  });
-}
+// ── Resultado por migration ─────────────────────────────────
 
 function identityFrom(input, sql, contentSha256) {
   const raw = input && typeof input === "object" ? input : {};
   const gitBlob = raw.gitBlob ?? raw.git_blob ?? null;
   const providedSha = cleanHex(raw.sha256, SHA256_RE);
-  const bytes = Number.isInteger(raw.bytes) ? raw.bytes : utf8ByteLength(sql || "");
-  const order = Number.isInteger(raw.order) ? raw.order : null;
   const normalizedBlob = gitBlob == null ? null : cleanHex(String(gitBlob), SHA1_RE);
-  const actualBytes = utf8ByteLength(sql || "");
-  const matched = (
-    (providedSha == null || providedSha === contentSha256)
-    && (raw.bytes == null || raw.bytes === actualBytes)
-    && (gitBlob == null || Boolean(normalizedBlob))
-  );
+  const matched = (providedSha == null || providedSha === contentSha256)
+    && (raw.bytes == null || raw.bytes === utf8ByteLength(sql || ""))
+    && (gitBlob == null || Boolean(normalizedBlob));
   return {
     filename: typeof raw.filename === "string" ? raw.filename : null,
     gitBlob: normalizedBlob,
-    sha256: providedSha || contentSha256,
-    bytes: Number.isInteger(raw.bytes) ? raw.bytes : bytes,
-    order,
+    order: Number.isInteger(raw.order) ? raw.order : null,
     matched,
-    providedSha,
   };
 }
 
@@ -218,7 +225,7 @@ function finalizeMigrationResult({
   const bound = identityFrom(identity || { filename }, sql, contentSha256);
   const allFindings = [...findings];
   let finalClassification = classification;
-  if (bound.matched === false) {
+  if (!bound.matched) {
     allFindings.push(finding({
       code: "IDENTITY_MISMATCH",
       classification: "PROHIBITED",
@@ -232,17 +239,17 @@ function finalizeMigrationResult({
     finalClassification = "PROHIBITED";
     counts.prohibitedCount += 1;
   }
-  const passed = finalClassification !== "PROHIBITED";
+  const resolvedName = filename || bound.filename || null;
   return {
-    filename: filename || bound.filename || null,
+    filename: resolvedName,
     classification: finalClassification,
-    passed,
+    passed: finalClassification !== "PROHIBITED",
     automaticEligible: finalClassification === "SAFE_AUTO",
     parserVersion: SCHEMA_SAFETY_PARSER_VERSION,
     validatorVersion: SCHEMA_SAFETY_VALIDATOR_VERSION,
     contentSha256,
     identity: {
-      filename: filename || bound.filename || null,
+      filename: resolvedName,
       gitBlob: bound.gitBlob,
       sha256: contentSha256,
       bytes: utf8ByteLength(sql || ""),
@@ -261,59 +268,69 @@ function finalizeMigrationResult({
   };
 }
 
-function hasCascade(sig) {
-  return sig.some((token) => isKeywordToken(token, "cascade"));
+function unparseableResult({ filename, sql, identity, error, line, column, message }) {
+  const counts = emptyCounts();
+  counts.statementCount = 1;
+  bumpCount(counts, "PROHIBITED", { uncertain: true });
+  return finalizeMigrationResult({
+    filename,
+    sql,
+    identity,
+    contentSha256: sha256Utf8(sql || ""),
+    classification: "PROHIBITED",
+    findings: [finding({
+      code: error || "SQL_UNPARSEABLE_OR_UNCERTAIN",
+      classification: "PROHIBITED",
+      statementIndex: 0,
+      line: line ?? 1,
+      column: column ?? 1,
+      message: message || "SQL não pôde ser determinado de maneira segura.",
+      statementKind: "UNPARSEABLE",
+      context: "parser",
+    })],
+    counts,
+  });
 }
 
+// ── Resultados parciais por statement ───────────────────────
+
+const review = (code, message, flags = {}) => ({ classification: "REVIEW_REQUIRED", code, message, flags });
+const prohibit = (code, message, flags = {}) => ({ classification: "PROHIBITED", code, message, flags });
+const safeAuto = (code, message, flags = {}) => ({ classification: "SAFE_AUTO", code, message, flags });
+
+const hasCascade = (sig) => sig.some((token) => isKeywordToken(token, "cascade"));
+
+// Nome (possivelmente qualificado) seguido de "(" — chamada de função.
 function looksLikeCall(sig, index) {
-  const token = sig[index];
-  if (!token || (token.kind !== "ident" && token.kind !== "quoted_ident")) return false;
-  let i = index;
-  while (sig[i + 1] && sig[i + 1].kind === "punct" && sig[i + 1].value === "." && sig[i + 2]
-    && (sig[i + 2].kind === "ident" || sig[i + 2].kind === "quoted_ident")) {
-    i += 2;
-  }
-  const next = sig[i + 1];
-  return Boolean(next && next.kind === "punct" && next.value === "(");
+  return isName(sig[index]) && isPunct(sig[skipQualifiedName(sig, index)], "(");
 }
 
-function scanCalls(sig, { syntaxOk = true } = {}) {
+function scanCalls(sig) {
   const calls = [];
-  for (let i = 0; i < sig.length; i += 1) {
-    if (!looksLikeCall(sig, i)) continue;
-    const name = keywordOf(sig[i]);
-    if (syntaxOk && name && SQL_SYNTAX_CALLS.has(name)) continue;
-    if (isKeywordToken(sig[i], "if") || isKeywordToken(sig[i], "elseif") || isKeywordToken(sig[i], "elsif")
-      || isKeywordToken(sig[i], "while") || isKeywordToken(sig[i], "case") || isKeywordToken(sig[i], "for")
-      || isKeywordToken(sig[i], "loop")) {
-      continue;
-    }
-    calls.push({ index: i, name: keywordOf(sig[i]) || sig[i].value, line: sig[i].line, column: sig[i].column });
-  }
+  sig.forEach((token, i) => {
+    if (!looksLikeCall(sig, i)) return;
+    const name = keywordOf(token);
+    if (name && (SQL_SYNTAX_CALLS.has(name) || NON_CALL_WORDS.has(name))) return;
+    calls.push({ name: name || token.value, line: token.line, column: token.column });
+  });
   return calls;
 }
 
+// Retira o prefixo WITH [RECURSIVE] cte AS (...), ... e devolve o statement
+// principal; null quando a CTE não pôde ser determinada.
 function skipLeadingWith(sig) {
-  if (!isKeywordToken(sig[0], "with")) return { rest: sig, cte: false };
-  let i = 1;
-  if (isKeywordToken(sig[i], "recursive")) i += 1;
-  let saw = false;
+  if (!isKeywordToken(sig[0], "with")) return sig;
+  let i = isKeywordToken(sig[1], "recursive") ? 2 : 1;
   while (i < sig.length) {
     i = skipQualifiedName(sig, i);
-    if (isKeywordToken(sig[i], "as") && sig[i + 1] && sig[i + 1].kind === "punct" && sig[i + 1].value === "(") {
-      const slice = extractParenSlice(sig, i + 1);
-      if (!slice) return { rest: null, cte: true, unparseable: true };
-      i = slice.end + 1;
-      saw = true;
-      if (sig[i] && sig[i].kind === "punct" && sig[i].value === ",") {
-        i += 1;
-        continue;
-      }
-      return { rest: sig.slice(i), cte: true };
-    }
-    break;
+    if (!isKeywordToken(sig[i], "as") || !isPunct(sig[i + 1], "(")) break;
+    const slice = extractParenSlice(sig, i + 1);
+    if (!slice) return null;
+    i = slice.end + 1;
+    if (!isPunct(sig[i], ",")) return sig.slice(i);
+    i += 1;
   }
-  return { rest: saw ? sig.slice(i) : null, cte: true, unparseable: true };
+  return null;
 }
 
 function classifyColumnDef(sig) {
@@ -328,29 +345,21 @@ function classifyColumnDef(sig) {
     check: false,
   };
   let depth = 0;
-  for (let i = 0; i < sig.length; i += 1) {
-    const token = sig[i];
-    if (token.kind === "punct" && token.value === "(") depth += 1;
-    else if (token.kind === "punct" && token.value === ")") depth = Math.max(0, depth - 1);
-    if (depth > 0) continue;
-    if (isKeywordToken(token, "default")) flags.hasDefault = true;
+  sig.forEach((token, i) => {
+    if (isPunct(token, "(")) depth += 1;
+    else if (isPunct(token, ")")) depth = Math.max(0, depth - 1);
+    if (depth > 0) return;
+    const flag = COLUMN_FLAG_WORDS.get(keywordOf(token));
+    if (flag) flags[flag] = true;
     if (isKeywordToken(token, "not") && isKeywordToken(sig[i + 1], "null")) flags.notNull = true;
-    if (isKeywordToken(token, "references")) flags.references = true;
-    if (isKeywordToken(token, "unique")) flags.unique = true;
-    if (isKeywordToken(token, "primary")) flags.primary = true;
-    if (isKeywordToken(token, "generated")) flags.generated = true;
-    if (isKeywordToken(token, "identity")) flags.identity = true;
-    if (isKeywordToken(token, "check")) flags.check = true;
-  }
+  });
   return flags;
 }
 
-function classifyAddColumn(sig, meta) {
+function classifyAddColumn(sig) {
   let i = 0;
   if (isKeywordToken(sig[i], "column")) i += 1;
-  if (isKeywordToken(sig[i], "if") && isKeywordToken(sig[i + 1], "not") && isKeywordToken(sig[i + 2], "exists")) {
-    i += 3;
-  }
+  if (startsWithWord(sig.slice(i), "if", "not", "exists")) i += 3;
   i = skipQualifiedName(sig, i);
   const flags = classifyColumnDef(sig.slice(i));
   if (flags.hasDefault || flags.notNull || flags.references || flags.unique || flags.primary
@@ -364,40 +373,67 @@ function classifyAddColumn(sig, meta) {
       flags: {},
     };
   }
-  return {
-    classification: "SAFE_AUTO",
-    code: "ADD_NULLABLE_COLUMN",
-    message: "ADD COLUMN anulável sem default, verificado estruturalmente.",
-    flags: {},
-    ...meta,
-  };
+  return safeAuto("ADD_NULLABLE_COLUMN", "ADD COLUMN anulável sem default, verificado estruturalmente.");
 }
 
-function classifyAlterTable(sig, meta) {
+function classifyAlterAction(action) {
+  const verb = keywordOf(action[0]);
+  // Qualquer ADD seguido de nome (inclusive CONSTRAINT/PRIMARY/UNIQUE/FOREIGN/CHECK,
+  // que são identificadores) cai em classifyAddColumn — comportamento legado preservado.
+  if (verb === "add") return classifyAddColumn(action.slice(1));
+  if (verb === "drop") {
+    if (isKeywordToken(action[1], "constraint") || startsWithWord(action.slice(1), "if", "exists", "constraint")) {
+      return prohibit("DROP_CONSTRAINT", "DROP CONSTRAINT tem semântica incerta neste validador.", { destructiveDdl: true });
+    }
+    if (isName(action[1])) {
+      return prohibit("DROP_COLUMN", "DROP COLUMN é DDL destrutivo.", { destructiveDdl: true });
+    }
+  }
+  if (verb === "alter" && isName(action[1])) {
+    const alteraTipo = nextKeywordIndex(action, 0, "type") >= 0 || nextKeywordIndex(action, 0, "data") >= 0;
+    if (alteraTipo) {
+      return prohibit("ALTER_COLUMN_TYPE", "ALTER COLUMN TYPE é destrutivo/incerto.", { destructiveDdl: true });
+    }
+    return review("ALTER_COLUMN", "ALTER COLUMN exige revisão (lock/default/null).");
+  }
+  if (verb === "enable" || verb === "disable" || verb === "force" || verb === "no") {
+    return review("RLS_OR_TRIGGER_TOGGLE", "ENABLE/DISABLE de RLS/trigger exige revisão.");
+  }
+  if (verb === "validate" || verb === "cluster") {
+    return review("ALTER_TABLE_LOCKING", "ALTER TABLE locking-sensitive exige revisão.");
+  }
+  if (hasCascade(action)) {
+    return prohibit("DESTRUCTIVE_CASCADE", "CASCADE com efeito destrutivo/incerto.", { destructiveDdl: true });
+  }
+  return review("ALTER_TABLE_UNREVIEWED", "Ação de ALTER TABLE não está na lista estreita SAFE_AUTO.");
+}
+
+function classifyAlterTable(sig) {
   let i = 1;
   if (isKeywordToken(sig[i], "table")) i += 1;
-  if (isKeywordToken(sig[i], "if") && isKeywordToken(sig[i + 1], "exists")) i += 2;
+  if (startsWithWord(sig.slice(i), "if", "exists")) i += 2;
   if (isKeywordToken(sig[i], "only")) i += 1;
   i = skipQualifiedName(sig, i);
-  if (sig[i] && sig[i].kind === "punct" && sig[i].value === "*") i += 1;
-  if (isKeywordToken(sig[i], "rename") || isKeywordToken(sig[i], "set") || isKeywordToken(sig[i], "reset")
-    || isKeywordToken(sig[i], "owner") || isKeywordToken(sig[i], "replica")) {
-    return review("ALTER_TABLE_LOCKING", "ALTER TABLE com efeito de lock/metadata exige revisão.", meta);
+  // (Legado: o "*" de herança vira token operator, então nunca era pulado aqui.)
+  const verb = keywordOf(sig[i]);
+  if (ALTER_TABLE_LOCKING_WORDS.has(verb)) {
+    return review("ALTER_TABLE_LOCKING", "ALTER TABLE com efeito de lock/metadata exige revisão.");
   }
-  if (isKeywordToken(sig[i], "attach") || isKeywordToken(sig[i], "detach")) {
-    return prohibit("DESTRUCTIVE_DDL", "ATTACH/DETACH PARTITION é fail-closed.", meta, { destructiveDdl: true });
+  if (verb === "attach" || verb === "detach") {
+    return prohibit("DESTRUCTIVE_DDL", "ATTACH/DETACH PARTITION é fail-closed.", { destructiveDdl: true });
   }
   const actions = splitTopLevelByComma(sig.slice(i));
   if (actions.length === 0) {
-    return prohibit("SQL_UNPARSEABLE_OR_UNCERTAIN", "ALTER TABLE sem ação determinável.", meta, { uncertain: true });
+    return prohibit("SQL_UNPARSEABLE_OR_UNCERTAIN", "ALTER TABLE sem ação determinável.", { uncertain: true });
   }
   let classification = "SAFE_AUTO";
   let code = "ALTER_TABLE";
   let message = "ALTER TABLE estruturalmente seguro.";
   const flags = {};
   for (const action of actions) {
-    const result = classifyAlterAction(action, meta);
+    const result = classifyAlterAction(action);
     classification = worse(classification, result.classification);
+    // A última ação tão grave quanto a pior define código e mensagem.
     if (RANK[result.classification] >= RANK[classification]) {
       code = result.code;
       message = result.message;
@@ -407,118 +443,58 @@ function classifyAlterTable(sig, meta) {
   return { classification, code, message, flags };
 }
 
-function classifyAlterAction(action, meta) {
-  if (isKeywordToken(action[0], "add") && (isKeywordToken(action[1], "column") || action[1]?.kind === "ident"
-    || action[1]?.kind === "quoted_ident" || (isKeywordToken(action[1], "if")))) {
-    return classifyAddColumn(action.slice(1), meta);
-  }
-  if (isKeywordToken(action[0], "add") && (isKeywordToken(action[1], "constraint") || isKeywordToken(action[1], "primary")
-    || isKeywordToken(action[1], "unique") || isKeywordToken(action[1], "foreign") || isKeywordToken(action[1], "check"))) {
-    return review("ADD_CONSTRAINT", "ADD CONSTRAINT exige revisão.", meta);
-  }
-  if (isKeywordToken(action[0], "add")) {
-    return classifyAddColumn(action.slice(1), meta);
-  }
-  if (isKeywordToken(action[0], "drop") && isKeywordToken(action[1], "constraint")) {
-    return prohibit("DROP_CONSTRAINT", "DROP CONSTRAINT tem semântica incerta neste validador.", meta, { destructiveDdl: true });
-  }
-  if (isKeywordToken(action[0], "drop") && isKeywordToken(action[1], "if") && isKeywordToken(action[2], "exists")
-    && isKeywordToken(action[3], "constraint")) {
-    return prohibit("DROP_CONSTRAINT", "DROP CONSTRAINT tem semântica incerta neste validador.", meta, { destructiveDdl: true });
-  }
-  if (isKeywordToken(action[0], "drop") && (isKeywordToken(action[1], "column")
-    || (isKeywordToken(action[1], "if") && isKeywordToken(action[2], "exists") && (
-      isKeywordToken(action[3], "column") || action[3]?.kind === "ident" || action[3]?.kind === "quoted_ident"
-    ))
-    || action[1]?.kind === "ident" || action[1]?.kind === "quoted_ident")) {
-    return prohibit("DROP_COLUMN", "DROP COLUMN é DDL destrutivo.", meta, { destructiveDdl: true });
-  }
-  if (isKeywordToken(action[0], "alter") && (isKeywordToken(action[1], "column") || action[1]?.kind === "ident"
-    || action[1]?.kind === "quoted_ident")) {
-    const typeAt = Math.max(nextKeywordIndex(action, 0, "type"), nextKeywordIndex(action, 0, "data"));
-    if (typeAt >= 0) {
-      return prohibit("ALTER_COLUMN_TYPE", "ALTER COLUMN TYPE é destrutivo/incerto.", meta, { destructiveDdl: true });
-    }
-    return review("ALTER_COLUMN", "ALTER COLUMN exige revisão (lock/default/null).", meta);
-  }
-  if (isKeywordToken(action[0], "enable") || isKeywordToken(action[0], "disable") || isKeywordToken(action[0], "force")
-    || isKeywordToken(action[0], "no")) {
-    return review("RLS_OR_TRIGGER_TOGGLE", "ENABLE/DISABLE de RLS/trigger exige revisão.", meta);
-  }
-  if (isKeywordToken(action[0], "validate") || isKeywordToken(action[0], "cluster")) {
-    return review("ALTER_TABLE_LOCKING", "ALTER TABLE locking-sensitive exige revisão.", meta);
-  }
-  if (hasCascade(action)) {
-    return prohibit("DESTRUCTIVE_CASCADE", "CASCADE com efeito destrutivo/incerto.", meta, { destructiveDdl: true });
-  }
-  return review("ALTER_TABLE_UNREVIEWED", "Ação de ALTER TABLE não está na lista estreita SAFE_AUTO.", meta);
-}
-
-function review(code, message, meta, flags = {}) {
-  return { classification: "REVIEW_REQUIRED", code, message, flags, ...meta };
-}
-
-function prohibit(code, message, meta, flags = {}) {
-  return { classification: "PROHIBITED", code, message, flags, ...meta };
-}
-
-function safeAuto(code, message, meta, flags = {}) {
-  return { classification: "SAFE_AUTO", code, message, flags, ...meta };
-}
-
-function classifyCreateTable(sig, meta) {
+function classifyCreateTable(sig) {
   let i = 1;
   if (isKeywordToken(sig[i], "global") || isKeywordToken(sig[i], "local")) i += 1;
   if (isKeywordToken(sig[i], "temporary") || isKeywordToken(sig[i], "temp") || isKeywordToken(sig[i], "unlogged")) {
-    return review("CREATE_TABLE_TEMP_OR_UNLOGGED", "CREATE TABLE TEMP/UNLOGGED exige revisão.", meta);
+    return review("CREATE_TABLE_TEMP_OR_UNLOGGED", "CREATE TABLE TEMP/UNLOGGED exige revisão.");
   }
   if (!isKeywordToken(sig[i], "table")) {
-    return prohibit("SQL_UNPARSEABLE_OR_UNCERTAIN", "CREATE TABLE não reconhecido.", meta, { uncertain: true });
+    return prohibit("SQL_UNPARSEABLE_OR_UNCERTAIN", "CREATE TABLE não reconhecido.", { uncertain: true });
   }
   i += 1;
-  if (isKeywordToken(sig[i], "if") && isKeywordToken(sig[i + 1], "not") && isKeywordToken(sig[i + 2], "exists")) {
-    i += 3;
-  }
+  if (startsWithWord(sig.slice(i), "if", "not", "exists")) i += 3;
   i = skipQualifiedName(sig, i);
-  if (isKeywordToken(sig[i], "as") || tokensContainKeywordAtDepth(sig.slice(i), "as", 0)) {
+
+  if (tokensContainKeywordAtDepth(sig.slice(i), "as", 0)) {
     const asAt = nextKeywordIndex(sig, i, "as");
     if (asAt >= 0) {
       const after = sig[asAt + 1];
       if (isKeywordToken(after, "select") || isKeywordToken(after, "table") || isKeywordToken(after, "values")
-        || (after && after.kind === "punct" && after.value === "(")) {
-        return prohibit("CREATE_TABLE_AS", "CREATE TABLE AS materializa/copia dados.", meta, { dml: true });
+        || isPunct(after, "(")) {
+        return prohibit("CREATE_TABLE_AS", "CREATE TABLE AS materializa/copia dados.", { dml: true });
       }
     }
   }
   if (isKeywordToken(sig[i], "of") || isKeywordToken(sig[i], "partition")) {
-    return prohibit("CREATE_TABLE_PARTITION_OR_TYPED", "CREATE TABLE PARTITION OF / OF type é fail-closed.", meta, {
+    return prohibit("CREATE_TABLE_PARTITION_OR_TYPED", "CREATE TABLE PARTITION OF / OF type é fail-closed.", {
       destructiveDdl: true,
       uncertain: true,
     });
   }
-  if (isKeywordToken(sig[i], "inherits") || nextKeywordIndex(sig, i, "inherits") >= 0) {
-    return review("CREATE_TABLE_INHERITS", "CREATE TABLE INHERITS exige revisão.", meta);
+  if (nextKeywordIndex(sig, i, "inherits") >= 0) {
+    return review("CREATE_TABLE_INHERITS", "CREATE TABLE INHERITS exige revisão.");
   }
-  const open = sig.findIndex((token) => token.kind === "punct" && token.value === "(");
+  const open = sig.findIndex((token) => isPunct(token, "("));
   if (open < 0) {
-    return prohibit("SQL_UNPARSEABLE_OR_UNCERTAIN", "CREATE TABLE sem definição estrutural.", meta, { uncertain: true });
+    return prohibit("SQL_UNPARSEABLE_OR_UNCERTAIN", "CREATE TABLE sem definição estrutural.", { uncertain: true });
   }
   const slice = extractParenSlice(sig, open);
   if (!slice) {
-    return prohibit("SQL_UNPARSEABLE_OR_UNCERTAIN", "CREATE TABLE com parênteses desbalanceados.", meta, { uncertain: true });
+    return prohibit("SQL_UNPARSEABLE_OR_UNCERTAIN", "CREATE TABLE com parênteses desbalanceados.", { uncertain: true });
   }
-  const cols = splitTopLevelByComma(slice.inner);
-  for (const col of cols) {
+  for (const col of splitTopLevelByComma(slice.inner)) {
     if (isKeywordToken(col[0], "like")) {
-      return review("CREATE_TABLE_LIKE", "CREATE TABLE ... LIKE exige revisão.", meta);
+      return review("CREATE_TABLE_LIKE", "CREATE TABLE ... LIKE exige revisão.");
     }
-    const flags = classifyColumnDef(col);
-    if (flags.references) {
-      return review("CREATE_TABLE_REFERENCES", "CREATE TABLE com FK exige revisão.", meta);
+    if (classifyColumnDef(col).references) {
+      return review("CREATE_TABLE_REFERENCES", "CREATE TABLE com FK exige revisão.");
     }
   }
-  return safeAuto("CREATE_TABLE", "CREATE TABLE sem fonte de dados, verificado estruturalmente.", meta);
+  return safeAuto("CREATE_TABLE", "CREATE TABLE sem fonte de dados, verificado estruturalmente.");
 }
+
+// ── Rotinas (CREATE FUNCTION/PROCEDURE) e blocos DO ─────────
 
 function extractRoutineInfo(sig) {
   const info = {
@@ -528,109 +504,53 @@ function extractRoutineInfo(sig) {
     bodies: [],
     unknownLanguage: false,
   };
-  for (let i = 0; i < sig.length; i += 1) {
-    if (isKeywordToken(sig[i], "language") && sig[i + 1]) {
-      info.language = keywordOf(sig[i + 1]) || (sig[i + 1].kind === "quoted_ident" ? sig[i + 1].value.toLowerCase() : null);
+  sig.forEach((token, i) => {
+    const next = sig[i + 1];
+    if (isKeywordToken(token, "language") && next) {
+      info.language = keywordOf(next) || (next.kind === "quoted_ident" ? next.value.toLowerCase() : null);
     }
-    if (isKeywordToken(sig[i], "security") && isKeywordToken(sig[i + 1], "definer")) {
-      info.securityDefiner = true;
+    if (isKeywordToken(token, "security") && isKeywordToken(next, "definer")) info.securityDefiner = true;
+    if (isKeywordToken(token, "set") && isKeywordToken(next, "search_path")) info.searchPath = true;
+    if (isKeywordToken(token, "as") && isStringToken(next)) {
+      info.bodies.push({ sql: next.value, line: next.line, column: next.column, tag: next.tag || null });
     }
-    if (isKeywordToken(sig[i], "set") && isKeywordToken(sig[i + 1], "search_path")) {
-      info.searchPath = true;
-    }
-    if (isKeywordToken(sig[i], "as") && isStringToken(sig[i + 1])) {
-      info.bodies.push({
-        sql: sig[i + 1].value,
-        line: sig[i + 1].line,
-        column: sig[i + 1].column,
-        tag: sig[i + 1].tag || null,
-      });
-    }
-  }
-  if (info.language && UNKNOWN_LANGUAGES.has(info.language)) info.unknownLanguage = true;
-  if (info.language && !TRUSTED_LANGUAGES.has(info.language) && !SQL_SYNTAX_CALLS.has(info.language)) {
-    if (!info.unknownLanguage && info.language !== "sql" && info.language !== "plpgsql") {
-      info.unknownLanguage = !TRUSTED_LANGUAGES.has(info.language);
-    }
-  }
+  });
+  const { language } = info;
+  // Linguagem fora da lista confiável (e que não seja palavra de sintaxe) não é analisável.
+  info.unknownLanguage = Boolean(language)
+    && (UNKNOWN_LANGUAGES.has(language) || (!TRUSTED_LANGUAGES.has(language) && !SQL_SYNTAX_CALLS.has(language)));
   return info;
 }
 
 function classifyRoutineDefinition(sig, meta, kind) {
-  const findings = [];
   const info = extractRoutineInfo(sig);
   const loc = locOf(sig, meta);
-  findings.push(finding({
-    code: kind === "procedure" ? "CREATE_PROCEDURE" : "CREATE_FUNCTION",
+  const statementKind = kind === "procedure" ? "CREATE_PROCEDURE" : "CREATE_FUNCTION";
+  const findings = [];
+  const add = (code, message) => findings.push(finding({
+    code,
     classification: "REVIEW_REQUIRED",
     statementIndex: meta.statementIndex,
     line: loc.line,
     column: loc.column,
-    message: `${kind === "procedure" ? "CREATE PROCEDURE" : "CREATE FUNCTION"} define schema e exige revisão.`,
-    statementKind: kind === "procedure" ? "CREATE_PROCEDURE" : "CREATE_FUNCTION",
+    message,
+    statementKind,
     context: "definition",
   }));
-  if (info.securityDefiner) {
-    findings.push(finding({
-      code: "FUNCTION_SECURITY_DEFINER",
-      classification: "REVIEW_REQUIRED",
-      statementIndex: meta.statementIndex,
-      line: loc.line,
-      column: loc.column,
-      message: "SECURITY DEFINER exige revisão.",
-      statementKind: kind === "procedure" ? "CREATE_PROCEDURE" : "CREATE_FUNCTION",
-      context: "definition",
-    }));
-  }
-  if (info.searchPath) {
-    findings.push(finding({
-      code: "FUNCTION_SEARCH_PATH",
-      classification: "REVIEW_REQUIRED",
-      statementIndex: meta.statementIndex,
-      line: loc.line,
-      column: loc.column,
-      message: "SET search_path na rotina exige revisão.",
-      statementKind: kind === "procedure" ? "CREATE_PROCEDURE" : "CREATE_FUNCTION",
-      context: "definition",
-    }));
-  }
+
+  add(statementKind, `${kind === "procedure" ? "CREATE PROCEDURE" : "CREATE FUNCTION"} define schema e exige revisão.`);
+  if (info.securityDefiner) add("FUNCTION_SECURITY_DEFINER", "SECURITY DEFINER exige revisão.");
+  if (info.searchPath) add("FUNCTION_SEARCH_PATH", "SET search_path na rotina exige revisão.");
   if (info.securityDefiner && !info.searchPath) {
-    findings.push(finding({
-      code: "FUNCTION_SECURITY_DEFINER_SEARCH_PATH",
-      classification: "REVIEW_REQUIRED",
-      statementIndex: meta.statementIndex,
-      line: loc.line,
-      column: loc.column,
-      message: "SECURITY DEFINER sem search_path explícito.",
-      statementKind: kind === "procedure" ? "CREATE_PROCEDURE" : "CREATE_FUNCTION",
-      context: "definition",
-    }));
+    add("FUNCTION_SECURITY_DEFINER_SEARCH_PATH", "SECURITY DEFINER sem search_path explícito.");
   }
   if (!info.language || info.unknownLanguage) {
-    findings.push(finding({
-      code: "FUNCTION_UNKNOWN_LANGUAGE",
-      classification: "REVIEW_REQUIRED",
-      statementIndex: meta.statementIndex,
-      line: loc.line,
-      column: loc.column,
-      message: info.language
-        ? `Linguagem ${info.language} não é confiável neste validador.`
-        : "Linguagem da rotina ausente ou desconhecida.",
-      statementKind: kind === "procedure" ? "CREATE_PROCEDURE" : "CREATE_FUNCTION",
-      context: "definition",
-    }));
+    add("FUNCTION_UNKNOWN_LANGUAGE", info.language
+      ? `Linguagem ${info.language} não é confiável neste validador.`
+      : "Linguagem da rotina ausente ou desconhecida.");
   }
   if (info.bodies.length === 0) {
-    findings.push(finding({
-      code: "FUNCTION_BODY_UNPARSEABLE",
-      classification: "REVIEW_REQUIRED",
-      statementIndex: meta.statementIndex,
-      line: loc.line,
-      column: loc.column,
-      message: "Corpo da rotina não foi localizado de forma estrutural.",
-      statementKind: kind === "procedure" ? "CREATE_PROCEDURE" : "CREATE_FUNCTION",
-      context: "definition",
-    }));
+    add("FUNCTION_BODY_UNPARSEABLE", "Corpo da rotina não foi localizado de forma estrutural.");
     return { classification: "REVIEW_REQUIRED", findings, flags: {} };
   }
   for (const body of info.bodies) {
@@ -646,41 +566,23 @@ function classifyRoutineDefinition(sig, meta, kind) {
 }
 
 function classifyDoBlock(sig, meta) {
-  let language = "plpgsql";
-  if (isKeywordToken(sig[1], "language")) {
-    language = keywordOf(sig[2]) || "plpgsql";
-  }
+  const language = isKeywordToken(sig[1], "language") ? (keywordOf(sig[2]) || "plpgsql") : "plpgsql";
   const bodyTok = sig.find(isStringToken);
-  if (!bodyTok) {
-    return {
+  const refuse = (code, message) => ({
+    classification: "PROHIBITED",
+    findings: [finding({
+      code,
       classification: "PROHIBITED",
-      findings: [finding({
-        code: "SQL_UNPARSEABLE_OR_UNCERTAIN",
-        classification: "PROHIBITED",
-        statementIndex: meta.statementIndex,
-        ...locOf(sig, meta),
-        message: "DO sem corpo determinável.",
-        statementKind: "DO",
-        context: "execution",
-      })],
-      flags: { uncertain: true },
-    };
-  }
-  if (language && UNKNOWN_LANGUAGES.has(language)) {
-    return {
-      classification: "PROHIBITED",
-      findings: [finding({
-        code: "DO_UNKNOWN_LANGUAGE",
-        classification: "PROHIBITED",
-        statementIndex: meta.statementIndex,
-        ...locOf(sig, meta),
-        message: "DO em linguagem não analisável.",
-        statementKind: "DO",
-        context: "execution",
-      })],
-      flags: { uncertain: true },
-    };
-  }
+      statementIndex: meta.statementIndex,
+      ...locOf(sig, meta),
+      message,
+      statementKind: "DO",
+      context: "execution",
+    })],
+    flags: { uncertain: true },
+  });
+  if (!bodyTok) return refuse("SQL_UNPARSEABLE_OR_UNCERTAIN", "DO sem corpo determinável.");
+  if (UNKNOWN_LANGUAGES.has(language)) return refuse("DO_UNKNOWN_LANGUAGE", "DO em linguagem não analisável.");
   return analyzeProceduralBody(bodyTok.value, {
     execution: true,
     statementIndex: meta.statementIndex,
@@ -689,21 +591,29 @@ function classifyDoBlock(sig, meta) {
   });
 }
 
-function isStmtBoundaryKeyword(word) {
-  return word === "then" || word === "else" || word === "elsif" || word === "elseif"
-    || word === "loop" || word === "begin" || word === "exception";
+// SELECT ... INTO TEMP|TEMPORARY|TABLE|UNLOGGED: vale o último INTO antes do ";".
+function selectIntoMaterializes(sig, selectAt) {
+  let materializes = false;
+  for (let j = selectAt + 1; j < sig.length && !isPunct(sig[j], ";"); j += 1) {
+    if (!isKeywordToken(sig[j], "into")) continue;
+    const next = sig[j + 1];
+    materializes = isKeywordToken(next, "temp") || isKeywordToken(next, "temporary")
+      || isKeywordToken(next, "table") || isKeywordToken(next, "unlogged");
+  }
+  return materializes;
 }
 
+// Analisa o corpo de uma rotina (execution=false) ou de um bloco DO (execution=true).
 function analyzeProceduralBody(bodySql, { execution, statementIndex, line, column }) {
   const context = execution ? "execution" : "definition";
+  const severity = execution ? "PROHIBITED" : "REVIEW_REQUIRED";
   const lexed = tokenizeSql(bodySql);
   if (!lexed.ok) {
-    const classification = execution ? "PROHIBITED" : "REVIEW_REQUIRED";
     return {
-      classification,
+      classification: severity,
       findings: [finding({
         code: execution ? "SQL_UNPARSEABLE_OR_UNCERTAIN" : "FUNCTION_BODY_UNPARSEABLE",
-        classification,
+        classification: severity,
         statementIndex,
         line: line ?? 1,
         column: column ?? 1,
@@ -719,335 +629,266 @@ function analyzeProceduralBody(bodySql, { execution, statementIndex, line, colum
   const sig = significantTokens(lexed.tokens);
   const findings = [];
   const flags = {};
-  let classification = execution ? "REVIEW_REQUIRED" : "REVIEW_REQUIRED";
-  if (execution) {
+  let classification = "REVIEW_REQUIRED";
+  const report = (code, classificationOfFinding, at, message, statementKind) => {
     findings.push(finding({
-      code: "DO_BLOCK",
-      classification: "REVIEW_REQUIRED",
+      code,
+      classification: classificationOfFinding,
       statementIndex,
-      line: line ?? sig[0]?.line ?? 1,
-      column: column ?? sig[0]?.column ?? 1,
-      message: "Bloco DO executa na migration e exige revisão no mínimo.",
-      statementKind: "DO",
+      line: at.line,
+      column: at.column,
+      message,
+      statementKind,
       context,
     }));
+  };
+
+  if (execution) {
+    report(
+      "DO_BLOCK",
+      "REVIEW_REQUIRED",
+      { line: line ?? sig[0]?.line ?? 1, column: column ?? sig[0]?.column ?? 1 },
+      "Bloco DO executa na migration e exige revisão no mínimo.",
+      "DO",
+    );
   }
 
   let boundary = true;
   let paren = 0;
-  for (let i = 0; i < sig.length; i += 1) {
-    const token = sig[i];
-    if (token.kind === "punct" && token.value === "(") {
+  sig.forEach((token, i) => {
+    if (isPunct(token, "(")) {
       paren += 1;
-      continue;
+      return;
     }
-    if (token.kind === "punct" && token.value === ")") {
+    if (isPunct(token, ")")) {
       paren = Math.max(0, paren - 1);
-      continue;
+      return;
     }
-    if (token.kind === "punct" && token.value === ";" && paren === 0) {
+    if (isPunct(token, ";") && paren === 0) {
       boundary = true;
-      continue;
+      return;
     }
     const word = keywordOf(token);
-    if (paren === 0 && word && isStmtBoundaryKeyword(word)) {
+    if (paren === 0 && word && BODY_BOUNDARY_WORDS.has(word)) {
       boundary = true;
-      continue;
+      return;
     }
-    if (paren !== 0 || !boundary) continue;
-    if (!word && token.kind !== "ident" && token.kind !== "quoted_ident") continue;
+    if (paren !== 0 || !boundary) return;
+    if (!word && !isName(token)) return;
+    boundary = false;
 
-    if (word === "insert" || word === "update" || word === "delete" || word === "merge"
-      || word === "truncate" || word === "copy") {
-      const code = execution ? "DO_DML" : "FUNCTION_BODY_DML";
-      const nextClass = execution ? "PROHIBITED" : "REVIEW_REQUIRED";
-      classification = worse(classification, nextClass);
+    if (TOP_LEVEL_DML_WORDS.has(word)) {
+      classification = worse(classification, severity);
       flags.dml = true;
-      findings.push(finding({
-        code,
-        classification: nextClass,
-        statementIndex,
-        line: token.line,
-        column: token.column,
-        message: execution
+      report(
+        execution ? "DO_DML" : "FUNCTION_BODY_DML",
+        severity,
+        token,
+        execution
           ? `Bloco DO executa ${word.toUpperCase()} durante a migration.`
           : `Corpo da rotina contém ${word.toUpperCase()} em runtime.`,
-        statementKind: word.toUpperCase(),
-        context,
-      }));
-      boundary = false;
-      continue;
-    }
-    if (word === "execute") {
-      const nextClass = execution ? "PROHIBITED" : "REVIEW_REQUIRED";
-      classification = worse(classification, nextClass);
+        word.toUpperCase(),
+      );
+    } else if (word === "execute") {
+      classification = worse(classification, severity);
       flags.dynamicSql = true;
-      findings.push(finding({
-        code: execution ? "DO_DYNAMIC_SQL" : "FUNCTION_BODY_DYNAMIC_SQL",
-        classification: nextClass,
-        statementIndex,
-        line: token.line,
-        column: token.column,
-        message: execution
-          ? "DO executa SQL dinâmico."
-          : "Corpo da rotina contém EXECUTE dinâmico.",
-        statementKind: "EXECUTE",
-        context,
-      }));
-      boundary = false;
-      continue;
-    }
-    if (word === "call" || word === "perform") {
-      const nextClass = execution ? "PROHIBITED" : "REVIEW_REQUIRED";
-      classification = worse(classification, nextClass);
-      findings.push(finding({
-        code: execution ? "FUNCTION_INVOCATION" : "FUNCTION_BODY_INVOCATION",
-        classification: nextClass,
-        statementIndex,
-        line: token.line,
-        column: token.column,
-        message: execution
+      report(
+        execution ? "DO_DYNAMIC_SQL" : "FUNCTION_BODY_DYNAMIC_SQL",
+        severity,
+        token,
+        execution ? "DO executa SQL dinâmico." : "Corpo da rotina contém EXECUTE dinâmico.",
+        "EXECUTE",
+      );
+    } else if (word === "call" || word === "perform") {
+      classification = worse(classification, severity);
+      report(
+        execution ? "FUNCTION_INVOCATION" : "FUNCTION_BODY_INVOCATION",
+        severity,
+        token,
+        execution
           ? "Invocação de rotina com mutabilidade desconhecida no DO."
           : "Corpo da rotina invoca outra rotina em runtime.",
-        statementKind: word.toUpperCase(),
-        context,
-      }));
-      boundary = false;
-      continue;
+        word.toUpperCase(),
+      );
+    } else if (word === "select" && selectIntoMaterializes(sig, i)) {
+      classification = worse(classification, "PROHIBITED");
+      flags.dml = true;
+      report("SELECT_INTO", "PROHIBITED", token, "SELECT INTO materializa tabela.", "SELECT_INTO");
     }
-    if (word === "select") {
-      let j = i + 1;
-      let intoTable = false;
-      while (j < sig.length && !(sig[j].kind === "punct" && sig[j].value === ";")) {
-        if (isKeywordToken(sig[j], "into")) {
-          const nxt = sig[j + 1];
-          if (isKeywordToken(nxt, "temp") || isKeywordToken(nxt, "temporary") || isKeywordToken(nxt, "table")
-            || isKeywordToken(nxt, "unlogged")) {
-            intoTable = true;
-          } else if (!execution) {
-            intoTable = false;
-          } else {
-            intoTable = false;
-          }
-        }
-        j += 1;
-      }
-      if (intoTable) {
-        const nextClass = "PROHIBITED";
-        classification = worse(classification, nextClass);
-        flags.dml = true;
-        findings.push(finding({
-          code: "SELECT_INTO",
-          classification: nextClass,
-          statementIndex,
-          line: token.line,
-          column: token.column,
-          message: "SELECT INTO materializa tabela.",
-          statementKind: "SELECT_INTO",
-          context,
-        }));
-      }
-      boundary = false;
-      continue;
-    }
-    boundary = false;
-  }
+  });
 
   const calls = scanCalls(sig);
   if (calls.length > 0) {
-    const nextClass = execution ? "PROHIBITED" : "REVIEW_REQUIRED";
-    classification = worse(classification, nextClass);
+    classification = worse(classification, severity);
     for (const call of calls.slice(0, 12)) {
-      findings.push(finding({
-        code: execution ? "FUNCTION_INVOCATION" : "FUNCTION_BODY_INVOCATION",
-        classification: nextClass,
-        statementIndex,
-        line: call.line,
-        column: call.column,
-        message: execution
+      report(
+        execution ? "FUNCTION_INVOCATION" : "FUNCTION_BODY_INVOCATION",
+        severity,
+        call,
+        execution
           ? `Invocação ${call.name}() com mutabilidade desconhecida durante a migration.`
           : `Corpo da rotina chama ${call.name}() em runtime.`,
-        statementKind: "FUNCTION_CALL",
-        context,
-      }));
+        "FUNCTION_CALL",
+      );
     }
   }
 
-  if (execution && findings.every((item) => item.code === "DO_BLOCK") && sig.length > 0) {
-    classification = worse(classification, "REVIEW_REQUIRED");
-  }
   if (execution && (flags.dml || flags.dynamicSql || findings.some((item) => item.classification === "PROHIBITED"))) {
     classification = "PROHIBITED";
   }
   return { classification, findings, flags };
 }
 
-function classifySelect(sig, meta) {
+// ── Statements top-level ────────────────────────────────────
+
+function classifySelect(sig) {
   if (tokensContainKeywordAtDepth(sig, "into", 0)) {
     const intoAt = nextKeywordIndex(sig, 0, "into");
-    const nxt = sig[intoAt + 1];
-    if (!isKeywordToken(nxt, "stdout")) {
-      return prohibit("SELECT_INTO", "SELECT INTO materializa/copia dados.", meta, { dml: true });
+    if (!isKeywordToken(sig[intoAt + 1], "stdout")) {
+      return prohibit("SELECT_INTO", "SELECT INTO materializa/copia dados.", { dml: true });
     }
   }
-  const calls = scanCalls(sig);
-  if (calls.length > 0) {
-    return prohibit("FUNCTION_INVOCATION", "SELECT invoca função com mutabilidade desconhecida.", meta);
+  if (scanCalls(sig).length > 0) {
+    return prohibit("FUNCTION_INVOCATION", "SELECT invoca função com mutabilidade desconhecida.");
   }
-  return review("SELECT_STATEMENT", "SELECT top-level não é SAFE_AUTO.", meta);
+  return review("SELECT_STATEMENT", "SELECT top-level não é SAFE_AUTO.");
 }
 
-function classifyDrop(sig, meta) {
-  let i = 1;
-  if (isKeywordToken(sig[i], "if") && isKeywordToken(sig[i + 1], "exists")) i += 2;
+function classifyDrop(sig) {
+  const i = startsWithWord(sig.slice(1), "if", "exists") ? 3 : 1;
   const kind = keywordOf(sig[i]) || "";
-  const destructive = new Set([
-    "table", "column", "schema", "database", "owned", "role", "user", "group",
-    "publication", "subscription", "materialized",
-  ]);
-  const reviewKinds = new Set([
-    "function", "procedure", "view", "index", "policy", "trigger", "type",
-    "sequence", "extension", "rule", "aggregate", "operator", "language",
-    "collation", "domain", "statistics", "cast", "event",
-  ]);
   if (kind === "materialized" && isKeywordToken(sig[i + 1], "view")) {
-    return prohibit("DROP_MATERIALIZED_VIEW", "DROP MATERIALIZED VIEW é destrutivo/materializado.", meta, {
+    return prohibit("DROP_MATERIALIZED_VIEW", "DROP MATERIALIZED VIEW é destrutivo/materializado.", {
       destructiveDdl: true,
     });
   }
-  if (destructive.has(kind) || hasCascade(sig) && kind === "table") {
+  if (DROP_DESTRUCTIVE_KINDS.has(kind)) {
     return prohibit(
       kind === "table" ? "DROP_TABLE" : "DESTRUCTIVE_DDL",
-      `DROP ${kind.toUpperCase() || "OBJECT"} é proibido por default.`,
-      meta,
+      `DROP ${kind.toUpperCase()} é proibido por default.`,
       { destructiveDdl: true },
     );
   }
-  if (hasCascade(sig) && destructive.has(kind)) {
-    return prohibit("DESTRUCTIVE_CASCADE", "DROP ... CASCADE destrutivo.", meta, { destructiveDdl: true });
-  }
-  if (reviewKinds.has(kind)) {
-    return review("DROP_OBJECT", `DROP ${kind.toUpperCase()} exige revisão (pode quebrar runtime).`, meta);
+  if (DROP_REVIEW_KINDS.has(kind)) {
+    return review("DROP_OBJECT", `DROP ${kind.toUpperCase()} exige revisão (pode quebrar runtime).`);
   }
   if (hasCascade(sig)) {
-    return prohibit("DESTRUCTIVE_CASCADE", "CASCADE com efeito incerto.", meta, { destructiveDdl: true });
+    return prohibit("DESTRUCTIVE_CASCADE", "CASCADE com efeito incerto.", { destructiveDdl: true });
   }
-  return prohibit("SQL_UNPARSEABLE_OR_UNCERTAIN", "DROP não classificado com segurança.", meta, { uncertain: true });
+  return prohibit("SQL_UNPARSEABLE_OR_UNCERTAIN", "DROP não classificado com segurança.", { uncertain: true });
 }
 
 function classifyCreate(sig, meta) {
   let i = 1;
-  if (isKeywordToken(sig[i], "or") && isKeywordToken(sig[i + 1], "replace")) i += 2;
+  if (startsWithWord(sig.slice(i), "or", "replace")) i += 2;
   const unique = isKeywordToken(sig[i], "unique");
   if (unique) i += 1;
   if (isKeywordToken(sig[i], "temp") || isKeywordToken(sig[i], "temporary") || isKeywordToken(sig[i], "unlogged")) {
-    if (isKeywordToken(sig[i + 1], "table")) return classifyCreateTable(sig, meta);
+    if (isKeywordToken(sig[i + 1], "table")) return classifyCreateTable(sig);
     i += 1;
   }
   const kind = keywordOf(sig[i]);
-  if (kind === "table") return classifyCreateTable(sig, meta);
-  if (kind === "function") return classifyRoutineDefinition(sig, meta, "function");
-  if (kind === "procedure") return classifyRoutineDefinition(sig, meta, "procedure");
-  if (kind === "index") return review(unique ? "CREATE_UNIQUE_INDEX" : "CREATE_INDEX", "CREATE INDEX exige revisão.", meta);
-  if (kind === "unique" && isKeywordToken(sig[i + 1], "index")) {
-    return review("CREATE_UNIQUE_INDEX", "CREATE UNIQUE INDEX exige revisão.", meta);
+  switch (kind) {
+    case "table": return classifyCreateTable(sig);
+    case "function": return classifyRoutineDefinition(sig, meta, "function");
+    case "procedure": return classifyRoutineDefinition(sig, meta, "procedure");
+    case "index": return review(unique ? "CREATE_UNIQUE_INDEX" : "CREATE_INDEX", "CREATE INDEX exige revisão.");
+    case "unique":
+      if (isKeywordToken(sig[i + 1], "index")) {
+        return review("CREATE_UNIQUE_INDEX", "CREATE UNIQUE INDEX exige revisão.");
+      }
+      break;
+    case "policy": return review("CREATE_POLICY", "CREATE POLICY exige revisão.");
+    case "trigger": return review("CREATE_TRIGGER", "CREATE TRIGGER exige revisão.");
+    case "view": return review("CREATE_VIEW", "CREATE VIEW exige revisão.");
+    case "materialized":
+      return prohibit("CREATE_MATERIALIZED_VIEW", "CREATE MATERIALIZED VIEW materializa dados.", { dml: true });
+    case "type":
+    case "domain": return review("CREATE_TYPE", "CREATE TYPE/DOMAIN exige revisão.");
+    case "extension": return review("CREATE_EXTENSION", "CREATE EXTENSION exige revisão.");
+    case "schema": return review("CREATE_SCHEMA", "CREATE SCHEMA exige revisão.");
+    case "sequence": return review("CREATE_SEQUENCE", "CREATE SEQUENCE exige revisão.");
+    case "role":
+    case "user":
+    case "group": return prohibit("CREATE_ROLE", "CREATE ROLE/USER é proibido por default.");
+    case "database": return prohibit("CREATE_DATABASE", "CREATE DATABASE é proibido.");
+    case "publication":
+    case "subscription": return prohibit("CREATE_REPLICATION", "CREATE PUBLICATION/SUBSCRIPTION é fail-closed.");
+    case "recursive":
+    case "temporary":
+      return prohibit("SQL_UNPARSEABLE_OR_UNCERTAIN", "CREATE não determinado.", { uncertain: true });
+    default: break;
   }
-  if (kind === "policy") return review("CREATE_POLICY", "CREATE POLICY exige revisão.", meta);
-  if (kind === "trigger") return review("CREATE_TRIGGER", "CREATE TRIGGER exige revisão.", meta);
-  if (kind === "view") return review("CREATE_VIEW", "CREATE VIEW exige revisão.", meta);
-  if (kind === "materialized") {
-    return prohibit("CREATE_MATERIALIZED_VIEW", "CREATE MATERIALIZED VIEW materializa dados.", meta, { dml: true });
-  }
-  if (kind === "type" || kind === "domain") return review("CREATE_TYPE", "CREATE TYPE/DOMAIN exige revisão.", meta);
-  if (kind === "extension") return review("CREATE_EXTENSION", "CREATE EXTENSION exige revisão.", meta);
-  if (kind === "schema") return review("CREATE_SCHEMA", "CREATE SCHEMA exige revisão.", meta);
-  if (kind === "sequence") return review("CREATE_SEQUENCE", "CREATE SEQUENCE exige revisão.", meta);
-  if (kind === "role" || kind === "user" || kind === "group") {
-    return prohibit("CREATE_ROLE", "CREATE ROLE/USER é proibido por default.", meta);
-  }
-  if (kind === "database") return prohibit("CREATE_DATABASE", "CREATE DATABASE é proibido.", meta);
-  if (kind === "publication" || kind === "subscription") {
-    return prohibit("CREATE_REPLICATION", "CREATE PUBLICATION/SUBSCRIPTION é fail-closed.", meta);
-  }
-  if (kind === "recursive" || kind === "temporary") {
-    return prohibit("SQL_UNPARSEABLE_OR_UNCERTAIN", "CREATE não determinado.", meta, { uncertain: true });
-  }
-  return review("CREATE_OBJECT", `CREATE ${String(kind || "OBJECT").toUpperCase()} exige revisão.`, meta);
+  return review("CREATE_OBJECT", `CREATE ${String(kind || "OBJECT").toUpperCase()} exige revisão.`);
 }
 
-function classifyAlter(sig, meta) {
+function classifyAlter(sig) {
   const kind = keywordOf(sig[1]);
-  if (kind === "table") return classifyAlterTable(sig, meta);
-  if (kind === "index" || kind === "policy" || kind === "view" || kind === "schema" || kind === "sequence"
-    || kind === "function" || kind === "procedure" || kind === "trigger") {
-    return review("ALTER_OBJECT", `ALTER ${kind.toUpperCase()} exige revisão.`, meta);
+  if (kind === "table") return classifyAlterTable(sig);
+  if (ALTER_OBJECT_KINDS.has(kind)) {
+    return review("ALTER_OBJECT", `ALTER ${kind.toUpperCase()} exige revisão.`);
   }
   if (kind === "type" || kind === "domain") {
-    return prohibit("ALTER_TYPE", "ALTER TYPE é destrutivo/incerto.", meta, { destructiveDdl: true });
+    return prohibit("ALTER_TYPE", "ALTER TYPE é destrutivo/incerto.", { destructiveDdl: true });
   }
   if (kind === "database" || kind === "system") {
-    return prohibit("ALTER_SYSTEM", "ALTER DATABASE/SYSTEM é proibido.", meta);
+    return prohibit("ALTER_SYSTEM", "ALTER DATABASE/SYSTEM é proibido.");
   }
   if (kind === "publication" || kind === "subscription" || kind === "role") {
-    return prohibit("ALTER_SECURITY_OR_REPLICATION", "ALTER ROLE/PUBLICATION é fail-closed.", meta);
+    return prohibit("ALTER_SECURITY_OR_REPLICATION", "ALTER ROLE/PUBLICATION é fail-closed.");
   }
-  return prohibit("SQL_UNPARSEABLE_OR_UNCERTAIN", "ALTER não determinado com segurança.", meta, { uncertain: true });
+  return prohibit("SQL_UNPARSEABLE_OR_UNCERTAIN", "ALTER não determinado com segurança.", { uncertain: true });
 }
 
 function classifyCore(sig, meta) {
   if (!sig || sig.length === 0) {
-    return review("EMPTY_STATEMENT", "Statement vazio após normalização.", meta);
+    return review("EMPTY_STATEMENT", "Statement vazio após normalização.");
   }
   if (sig.some((token) => token.kind === "unknown")) {
-    return prohibit("SQL_UNPARSEABLE_OR_UNCERTAIN", "Token desconhecido no SQL.", meta, { uncertain: true });
+    return prohibit("SQL_UNPARSEABLE_OR_UNCERTAIN", "Token desconhecido no SQL.", { uncertain: true });
   }
-  const withSplit = skipLeadingWith(sig);
-  if (withSplit.unparseable) {
-    return prohibit("SQL_UNPARSEABLE_OR_UNCERTAIN", "CTE WITH não pôde ser determinado.", meta, { uncertain: true });
+  const body = skipLeadingWith(sig);
+  if (!body) {
+    return prohibit("SQL_UNPARSEABLE_OR_UNCERTAIN", "CTE WITH não pôde ser determinado.", { uncertain: true });
   }
-  const body = withSplit.rest || sig;
   const first = keywordOf(body[0]);
   if (!first) {
-    return prohibit("SQL_UNPARSEABLE_OR_UNCERTAIN", "Statement sem palavra-chave top-level.", meta, { uncertain: true });
+    return prohibit("SQL_UNPARSEABLE_OR_UNCERTAIN", "Statement sem palavra-chave top-level.", { uncertain: true });
   }
-  if (first === "insert" || first === "update" || first === "delete" || first === "merge"
-    || first === "truncate" || first === "copy") {
-    return prohibit("TOP_LEVEL_DML", `${first.toUpperCase()} top-level é proibido.`, meta, { dml: true });
+  if (TOP_LEVEL_DML_WORDS.has(first)) {
+    return prohibit("TOP_LEVEL_DML", `${first.toUpperCase()} top-level é proibido.`, { dml: true });
   }
-  if (first === "refresh") {
-    return prohibit("REFRESH_MATERIALIZED_VIEW", "REFRESH MATERIALIZED VIEW materializa dados.", meta, { dml: true });
+  if (TRANSACTION_WORDS.has(first)) {
+    return review("TRANSACTION_CONTROL", "Controle de transação torna wrapping futuro ambíguo.");
   }
-  if (first === "call") {
-    return prohibit("PROCEDURE_INVOCATION", "CALL executa procedure com mutabilidade desconhecida.", meta);
+  if (UNSAFE_UTILITY_WORDS.has(first)) {
+    return prohibit("UNSAFE_UTILITY", `${first.toUpperCase()} é fail-closed neste validador.`, { uncertain: true });
   }
-  if (first === "do") return classifyDoBlock(body, meta);
-  if (first === "select" || first === "table" || first === "values" || first === "returning") {
-    return classifySelect(body, meta);
+  switch (first) {
+    case "refresh":
+      return prohibit("REFRESH_MATERIALIZED_VIEW", "REFRESH MATERIALIZED VIEW materializa dados.", { dml: true });
+    case "call":
+      return prohibit("PROCEDURE_INVOCATION", "CALL executa procedure com mutabilidade desconhecida.");
+    case "do": return classifyDoBlock(body, meta);
+    case "select":
+    case "table":
+    case "values":
+    case "returning": return classifySelect(body);
+    case "create": return classifyCreate(body, meta);
+    case "alter": return classifyAlter(body);
+    case "drop": return classifyDrop(body);
+    case "comment": return safeAuto("COMMENT_ON", "COMMENT ON é metadado não destrutivo.");
+    case "grant":
+    case "revoke": return review(first === "grant" ? "GRANT" : "REVOKE", `${first.toUpperCase()} exige revisão.`);
+    case "set":
+    case "reset":
+    case "show": return review("SESSION_SET", "SET/RESET de sessão exige revisão.");
+    case "security": return review("SECURITY_LABEL", "SECURITY LABEL exige revisão.");
+    default:
+      return prohibit("SQL_UNPARSEABLE_OR_UNCERTAIN", `Comando ${first.toUpperCase()} não determinado com segurança.`, {
+        uncertain: true,
+      });
   }
-  if (first === "create") return classifyCreate(body, meta);
-  if (first === "alter") return classifyAlter(body, meta);
-  if (first === "drop") return classifyDrop(body, meta);
-  if (first === "comment") return safeAuto("COMMENT_ON", "COMMENT ON é metadado não destrutivo.", meta);
-  if (first === "grant" || first === "revoke") {
-    return review(first === "grant" ? "GRANT" : "REVOKE", `${first.toUpperCase()} exige revisão.`, meta);
-  }
-  if (first === "begin" || first === "start" || first === "commit" || first === "end" || first === "rollback"
-    || first === "abort" || first === "savepoint" || first === "release") {
-    return review("TRANSACTION_CONTROL", "Controle de transação torna wrapping futuro ambíguo.", meta);
-  }
-  if (first === "set" || first === "reset" || first === "show") {
-    return review("SESSION_SET", "SET/RESET de sessão exige revisão.", meta);
-  }
-  if (first === "lock" || first === "vacuum" || first === "analyze" || first === "reindex" || first === "cluster"
-    || first === "discard" || first === "load" || first === "listen" || first === "notify" || first === "unlisten") {
-    return prohibit("UNSAFE_UTILITY", `${first.toUpperCase()} é fail-closed neste validador.`, meta, { uncertain: true });
-  }
-  if (first === "security") {
-    return review("SECURITY_LABEL", "SECURITY LABEL exige revisão.", meta);
-  }
-  return prohibit("SQL_UNPARSEABLE_OR_UNCERTAIN", `Comando ${first.toUpperCase()} não determinado com segurança.`, meta, {
-    uncertain: true,
-  });
 }
 
 function normalizeStatementResult(raw, meta) {
@@ -1064,35 +905,32 @@ function normalizeStatementResult(raw, meta) {
       statementKind: raw.code,
       context: "top_level",
     })];
-  return {
-    classification: raw.classification,
-    findings,
-    flags: raw.flags || {},
-    kind: raw.code || findings[0]?.statementKind || "UNKNOWN",
-  };
+  return { classification: raw.classification, findings, flags: raw.flags || {} };
 }
+
+// ── API pública ─────────────────────────────────────────────
 
 export function analyzeMigrationSql({ filename, sql, identity } = {}) {
   const name = filename || identity?.filename || null;
   const text = sql == null ? "" : String(sql);
-  const contentSha256 = sha256Utf8(text);
+  const boundIdentity = { ...identity, filename: name };
   const split = splitStatements(text);
   if (!split.ok) {
     return unparseableResult({
       filename: name,
       sql: text,
-      identity: { ...identity, filename: name },
+      identity: boundIdentity,
       error: split.error,
       line: split.line,
       column: split.column,
       message: split.message,
     });
   }
+
   const counts = emptyCounts();
   const findings = [];
   let classification = null;
   if (split.statements.length === 0) {
-    counts.statementCount = 0;
     findings.push(finding({
       code: "EMPTY_OR_COMMENT_ONLY",
       classification: "REVIEW_REQUIRED",
@@ -1104,16 +942,7 @@ export function analyzeMigrationSql({ filename, sql, identity } = {}) {
       context: "top_level",
     }));
     classification = "REVIEW_REQUIRED";
-    bumpCount(counts, "REVIEW_REQUIRED");
-    return finalizeMigrationResult({
-      filename: name,
-      sql: text,
-      identity: { ...identity, filename: name },
-      contentSha256,
-      classification,
-      findings,
-      counts,
-    });
+    bumpCount(counts, classification);
   }
   for (const stmt of split.statements) {
     counts.statementCount += 1;
@@ -1123,8 +952,7 @@ export function analyzeMigrationSql({ filename, sql, identity } = {}) {
       column: stmt.column,
       significant: stmt.significant,
     };
-    const raw = classifyCore(stmt.significant, meta);
-    const normalized = normalizeStatementResult(raw, meta);
+    const normalized = normalizeStatementResult(classifyCore(stmt.significant, meta), meta);
     classification = worse(classification, normalized.classification);
     findings.push(...normalized.findings);
     bumpCount(counts, normalized.classification, normalized.flags);
@@ -1132,8 +960,8 @@ export function analyzeMigrationSql({ filename, sql, identity } = {}) {
   return finalizeMigrationResult({
     filename: name,
     sql: text,
-    identity: { ...identity, filename: name },
-    contentSha256,
+    identity: boundIdentity,
+    contentSha256: sha256Utf8(text),
     classification: classification || "PROHIBITED",
     findings,
     counts,
@@ -1142,44 +970,31 @@ export function analyzeMigrationSql({ filename, sql, identity } = {}) {
 
 export function analyzeMigrationSet(migrations = []) {
   const list = Array.isArray(migrations) ? migrations : [];
-  const results = list.map((item, index) => {
-    const sql = item?.sql ?? item?.content ?? "";
-    return analyzeMigrationSql({
+  const results = list.map((item, index) => analyzeMigrationSql({
+    filename: item?.filename,
+    sql: item?.sql ?? item?.content ?? "",
+    identity: {
       filename: item?.filename,
-      sql,
-      identity: {
-        filename: item?.filename,
-        gitBlob: item?.gitBlob ?? item?.git_blob,
-        sha256: item?.sha256,
-        bytes: item?.bytes,
-        order: Number.isInteger(item?.order) ? item.order : index + 1,
-      },
-    });
-  });
+      gitBlob: item?.gitBlob ?? item?.git_blob,
+      sha256: item?.sha256,
+      bytes: item?.bytes,
+      order: Number.isInteger(item?.order) ? item.order : index + 1,
+    },
+  }));
   let overall = results.length === 0 ? "REVIEW_REQUIRED" : "SAFE_AUTO";
   const counts = emptyCounts();
   for (const result of results) {
     overall = worse(overall, result.classification);
-    counts.statementCount += result.statementCount;
-    counts.safeAutoCount += result.safeAutoCount;
-    counts.reviewRequiredCount += result.reviewRequiredCount;
-    counts.prohibitedCount += result.prohibitedCount;
-    counts.dmlCount += result.dmlCount;
-    counts.destructiveDdlCount += result.destructiveDdlCount;
-    counts.dynamicSqlCount += result.dynamicSqlCount;
-    counts.uncertainCount += result.uncertainCount;
+    for (const key of Object.keys(counts)) counts[key] += result[key];
   }
-  if (results.length === 0) {
-    bumpCount(counts, "REVIEW_REQUIRED");
-  }
-  const findingCount = results.reduce((sum, result) => sum + result.findings.length, 0);
+  if (results.length === 0) bumpCount(counts, "REVIEW_REQUIRED");
   return {
     overallClassification: overall,
     allSafe: results.length > 0 && results.every((result) => result.classification === "SAFE_AUTO"),
     requiresReview: overall === "REVIEW_REQUIRED",
     hasProhibited: overall === "PROHIBITED" || results.some((result) => result.classification === "PROHIBITED"),
     migrationCount: results.length,
-    findingCount,
+    findingCount: results.reduce((sum, result) => sum + result.findings.length, 0),
     validatorVersion: SCHEMA_SAFETY_VALIDATOR_VERSION,
     parserVersion: SCHEMA_SAFETY_PARSER_VERSION,
     ...counts,
@@ -1187,20 +1002,17 @@ export function analyzeMigrationSet(migrations = []) {
   };
 }
 
+const AMBIGUOUS_INVENTORY = Object.freeze({ ok: false, error: "MIGRATION_INVENTORY_AMBIGUOUS" });
+
 export function applyServerMigrationClassifications(migrations = []) {
-  if (!Array.isArray(migrations)) {
-    return { ok: false, error: "MIGRATION_INVENTORY_AMBIGUOUS" };
-  }
+  if (!Array.isArray(migrations)) return { ...AMBIGUOUS_INVENTORY };
   const hasSql = migrations.some((item) => typeof item?.sql === "string");
   const allSql = migrations.every((item) => typeof item?.sql === "string");
-  if (hasSql && !allSql) {
-    return { ok: false, error: "MIGRATION_INVENTORY_AMBIGUOUS" };
-  }
+  if (hasSql && !allSql) return { ...AMBIGUOUS_INVENTORY };
+
   if (!hasSql) {
-    for (const item of migrations) {
-      if (!isSchemaClassification(item?.classification)) {
-        return { ok: false, error: "MIGRATION_INVENTORY_AMBIGUOUS" };
-      }
+    if (!migrations.every((item) => isSchemaClassification(item?.classification))) {
+      return { ...AMBIGUOUS_INVENTORY };
     }
     return {
       ok: true,
@@ -1215,6 +1027,7 @@ export function applyServerMigrationClassifications(migrations = []) {
       })),
     };
   }
+
   const analysis = analyzeMigrationSet(migrations);
   return {
     ok: true,
@@ -1267,16 +1080,14 @@ export function bindSafetyEvidence({
 
 function identitiesMatch(left, right) {
   if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
-  for (let i = 0; i < left.length; i += 1) {
-    const a = left[i];
+  return left.every((a, i) => {
     const b = right[i];
-    if (!a || !b) return false;
-    if (a.filename !== b.filename) return false;
-    if ((a.gitBlob ?? a.git_blob ?? null) !== (b.gitBlob ?? b.git_blob ?? null)) return false;
-    if (a.sha256 !== b.sha256) return false;
-    if (Number(a.bytes) !== Number(b.bytes)) return false;
-  }
-  return true;
+    return Boolean(a) && Boolean(b)
+      && a.filename === b.filename
+      && (a.gitBlob ?? a.git_blob ?? null) === (b.gitBlob ?? b.git_blob ?? null)
+      && a.sha256 === b.sha256
+      && Number(a.bytes) === Number(b.bytes);
+  });
 }
 
 export function isSafetyEvidenceBound(evidence, { planHash = null, identities = null } = {}) {

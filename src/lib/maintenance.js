@@ -24,18 +24,26 @@ const VALID_PHASES = new Set([
   "CANCELED",
 ]);
 
+// Timestamp ISO é string não vazia que o Date consegue interpretar.
 function isValidIsoTimestamp(value) {
-  if (typeof value !== "string" || !value) return false;
-  return !Number.isNaN(new Date(value).getTime());
+  return typeof value === "string" && value !== "" && Number.isFinite(new Date(value).getTime());
 }
 
-function isValidOptionalTimestamp(value) {
-  return value == null || isValidIsoTimestamp(value);
-}
+// Campos opcionais aceitam null/undefined; se vierem, precisam ser válidos.
+const optional = (isValid) => (value) => value == null || isValid(value);
 
-function isValidOptionalMessage(value) {
-  return value == null || typeof value === "string";
-}
+const isValidEpoch = (value) => Number.isInteger(value) && value >= 0;
+
+// Regras por campo do payload, na ordem em que são conferidas.
+const STATE_RULES = [
+  ["phase", (value) => VALID_PHASES.has(value)],
+  ["epoch", isValidEpoch],
+  ["updatedAt", isValidIsoTimestamp],
+  ["fenceEffectiveAt", optional(isValidIsoTimestamp)],
+  ["noticeStartedAt", optional(isValidIsoTimestamp)],
+  ["scheduledFor", optional(isValidIsoTimestamp)],
+  ["messagePublic", optional((value) => typeof value === "string")],
+];
 
 // Projeta o payload cru no contrato normalizado do frontend. Qualquer campo
 // fora do esperado (phase fora do enum, epoch inválido, timestamps
@@ -43,22 +51,17 @@ function isValidOptionalMessage(value) {
 // um valor default para preencher a lacuna.
 function normalizeState(raw) {
   if (!raw || typeof raw !== "object") return null;
-  if (!VALID_PHASES.has(raw.phase)) return null;
-  if (!Number.isInteger(raw.epoch) || raw.epoch < 0) return null;
-  if (!isValidIsoTimestamp(raw.updatedAt)) return null;
-  if (!isValidOptionalTimestamp(raw.fenceEffectiveAt)) return null;
-  if (!isValidOptionalTimestamp(raw.noticeStartedAt)) return null;
-  if (!isValidOptionalTimestamp(raw.scheduledFor)) return null;
-  if (!isValidOptionalMessage(raw.messagePublic)) return null;
+  if (!STATE_RULES.every(([campo, valido]) => valido(raw[campo]))) return null;
 
+  const { phase, epoch, updatedAt } = raw;
   return {
-    phase: raw.phase,
-    epoch: raw.epoch,
+    phase,
+    epoch,
     fenceEffectiveAt: raw.fenceEffectiveAt ?? null,
     noticeStartedAt: raw.noticeStartedAt ?? null,
     scheduledFor: raw.scheduledFor ?? null,
     messagePublic: raw.messagePublic ?? null,
-    updatedAt: raw.updatedAt,
+    updatedAt,
   };
 }
 

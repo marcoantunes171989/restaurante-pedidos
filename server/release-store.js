@@ -1,7 +1,8 @@
 // ════════════════════════════════════════════════════════════
-//  Persistência server-side do registry de releases.
-//  Usa somente SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY.
-//  Nunca exporta a service role nem envia credencial ao cliente.
+//  Registro de releases (app_release_runs) e sua timeline
+//  (app_release_events), lado servidor.
+//  Usa só SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY. Nunca exporta a service
+//  role nem manda credencial ao cliente.
 // ════════════════════════════════════════════════════════════
 
 import crypto from "node:crypto";
@@ -12,9 +13,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
 const ERROR_MESSAGE_MAX = 240;
 const EVENT_METADATA_MAX_JSON_BYTES = 4000;
 
-// MICROGATE-07 — tipos de evento da timeline (app_release_events).
-// Somente os tipos abaixo têm caminho real de emissão no backend; nenhum
-// evento fictício é criado.
+// MICROGATE-07: tipos de evento da timeline. Só entram os que têm caminho
+// real de emissão no backend; nenhum evento fictício é criado.
 const EVENT_TYPES = new Set([
   "RELEASE_REQUESTED",
   "RELEASE_SCHEDULED",
@@ -28,28 +28,29 @@ const EVENT_TYPES = new Set([
   "RELEASE_REQUEUED",
 ]);
 
-// Origem do evento: quem disparou a transição de estado real.
+// Quem disparou a transição de estado.
 const EVENT_SOURCES = new Set(["api", "executor", "github_reconcile"]);
 
 // createRelease é o único ponto que grava o estado inicial (sem status_from).
-const CREATE_STATUS_TO_EVENT_TYPE = {
-  REQUESTED: "RELEASE_REQUESTED",
-  SCHEDULED: "RELEASE_SCHEDULED",
-};
+const CREATE_STATUS_TO_EVENT_TYPE = new Map([
+  ["REQUESTED", "RELEASE_REQUESTED"],
+  ["SCHEDULED", "RELEASE_SCHEDULED"],
+]);
 
-// transitionRelease só é chamado para os estados abaixo; SCHEDULED aqui é
-// sempre um requeue (VALIDATING -> SCHEDULED), nunca a criação inicial —
-// essa passa por createRelease, não por transitionRelease.
-const TRANSITION_STATUS_TO_EVENT_TYPE = {
-  SCHEDULED: "RELEASE_REQUEUED",
-  VALIDATING: "RELEASE_VALIDATION_STARTED",
-  DISPATCHED: "RELEASE_DISPATCHED",
-  RUNNING: "RELEASE_RUNNING",
-  SUCCEEDED: "RELEASE_SUCCEEDED",
-  FAILED: "RELEASE_FAILED",
-  BLOCKED: "RELEASE_BLOCKED",
-  CANCELED: "RELEASE_CANCELED",
-};
+// transitionRelease só recebe os estados abaixo. SCHEDULED aqui é sempre um
+// requeue (VALIDATING -> SCHEDULED); a criação inicial passa por createRelease.
+const TRANSITION_STATUS_TO_EVENT_TYPE = new Map([
+  ["SCHEDULED", "RELEASE_REQUEUED"],
+  ["VALIDATING", "RELEASE_VALIDATION_STARTED"],
+  ["DISPATCHED", "RELEASE_DISPATCHED"],
+  ["RUNNING", "RELEASE_RUNNING"],
+  ["SUCCEEDED", "RELEASE_SUCCEEDED"],
+  ["FAILED", "RELEASE_FAILED"],
+  ["BLOCKED", "RELEASE_BLOCKED"],
+  ["CANCELED", "RELEASE_CANCELED"],
+]);
+
+const TERMINAL_STATUSES = ["SUCCEEDED", "FAILED", "BLOCKED", "CANCELED"];
 
 export const ACTIVE_RELEASE_STATUSES = [
   "REQUESTED",
@@ -69,25 +70,34 @@ const supabaseUrl = () => process.env.SUPABASE_URL || "";
 const serviceKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const viteSupabaseUrl = () => process.env.VITE_SUPABASE_URL || "";
 
+const nowIso = () => new Date().toISOString();
+
+const clean = (value, max = 200) => (value == null ? null : String(value).trim().slice(0, max) || null);
+
+const orNull = (value) => value || null;
+
+const REGISTRY_UNAVAILABLE = "RELEASE_REGISTRY_UNAVAILABLE";
+
+// ───────────── chave de serviço e diagnóstico ─────────────
+
 const PROJECT_REF_RE = /^([a-z0-9-]{1,63})\.supabase\.co$/i;
 
-// Extrai somente o project-ref do host Supabase (ex.: "zzixvyspwszewhxzusot").
-// Nunca retorna a URL completa.
+// Só o project-ref do host Supabase (ex.: "zzixvyspwszewhxzusot"); nunca a
+// URL completa.
 function extractProjectRef(url) {
   if (typeof url !== "string" || !url) return null;
-  let hostname;
   try {
-    hostname = new URL(url.trim()).hostname;
+    const match = new URL(url.trim()).hostname.match(PROJECT_REF_RE);
+    return match ? match[1].toLowerCase() : null;
   } catch {
     return null;
   }
-  const match = hostname.match(PROJECT_REF_RE);
-  return match ? match[1].toLowerCase() : null;
 }
 
 const SECRET_KEY_PREFIX = "sb_secret_";
 const JWT_SHAPE_RE = /^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 
+// Payload do JWT (segunda parte, base64url), ou null se não decodificar.
 function decodeJwtPayload(token) {
   const parts = token.split(".");
   if (parts.length !== 3) return null;
@@ -100,147 +110,35 @@ function decodeJwtPayload(token) {
   }
 }
 
-// Classifica a service key sem nunca logar seu conteúdo.
-// "secret"  → chave moderna sb_secret_...      (apikey apenas)
-// "legacy"  → JWT legado com role=service_role (apikey + Authorization Bearer)
-// "invalid" → qualquer outro formato ou role != service_role (fail closed)
+// Classifica a service key sem nunca registrar o conteúdo dela:
+//   "secret"  chave moderna sb_secret_... (só apikey)
+//   "legacy"  JWT legado com role=service_role (apikey + Bearer)
+//   "invalid" qualquer outro formato ou role diferente (fail closed)
 export function classifyServiceKey(key) {
   if (typeof key !== "string" || !key) return { kind: "invalid" };
   if (key.startsWith(SECRET_KEY_PREFIX)) return { kind: "secret", key };
-  if (JWT_SHAPE_RE.test(key)) {
-    const payload = decodeJwtPayload(key);
-    if (payload && payload.role === "service_role") {
-      return { kind: "legacy", key };
-    }
-    return { kind: "invalid" };
+  if (JWT_SHAPE_RE.test(key) && decodeJwtPayload(key)?.role === "service_role") {
+    return { kind: "legacy", key };
   }
   return { kind: "invalid" };
 }
 
-// Constrói os headers de autenticação server-side a partir da service key
-// configurada. Retorna null (fail closed) quando a chave não é reconhecida
-// como service_role — nesse caso nenhuma request REST deve ser feita.
+// Cabeçalhos de autenticação server-side a partir da service key. Devolve null
+// (fail closed) se a chave não for reconhecida como service_role: nesse caso
+// nenhuma chamada REST deve ser feita.
 export function buildServiceRoleHeaders({ json = false, prefer } = {}) {
-  const classification = classifyServiceKey(serviceKey());
-  if (classification.kind === "invalid") return null;
-  const headers = { apikey: classification.key, Accept: "application/json" };
-  if (classification.kind === "legacy") {
-    headers.authorization = `Bearer ${classification.key}`;
-  }
+  const { kind, key } = classifyServiceKey(serviceKey());
+  if (kind === "invalid") return null;
+
+  const headers = { apikey: key, Accept: "application/json" };
+  if (kind === "legacy") headers.authorization = `Bearer ${key}`;
   if (json) headers["Content-Type"] = "application/json";
   if (prefer) headers.Prefer = prefer;
   return headers;
 }
 
-function nowIso() {
-  return new Date().toISOString();
-}
-
-function clean(value, max = 200) {
-  return value == null ? null : String(value).trim().slice(0, max) || null;
-}
-
-export function isReleaseUuid(value) {
-  return typeof value === "string" && UUID_RE.test(value);
-}
-
-export function clampHistoryLimit(value) {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed <= 0) return DEFAULT_HISTORY_LIMIT;
-  return Math.min(MAX_HISTORY_LIMIT, Math.floor(parsed));
-}
-
-export function sanitizeErrorMessage(value) {
-  const text = clean(value, ERROR_MESSAGE_MAX);
-  if (!text) return null;
-  return text
-    .replace(/Bearer\s+\S+/gi, "[redacted]")
-    .replace(/sk_live_\S+/gi, "[redacted]")
-    .replace(/eyJ[A-Za-z0-9_-]{10,}/g, "[redacted]");
-}
-
-export function toPublicRelease(row) {
-  if (!row) return null;
-  return {
-    releaseId: row.id,
-    mode: row.mode,
-    status: row.status,
-    baseSha: row.base_sha,
-    targetSha: row.target_sha,
-    scheduledAt: row.scheduled_at || null,
-    workflowRunId: row.workflow_run_id || null,
-    githubRunId: row.github_run_id ?? null,
-    githubRunUrl: row.github_run_url || null,
-    vercelDeploymentId: row.vercel_deployment_id || null,
-    vercelDeploymentUrl: row.vercel_deployment_url || null,
-    requestedBy: {
-      userId: row.requested_by_user_id || null,
-      email: row.requested_by_email || null,
-    },
-    createdAt: row.created_at || null,
-    updatedAt: row.updated_at || null,
-    dispatchedAt: row.dispatched_at || null,
-    completedAt: row.completed_at || null,
-    canceledAt: row.canceled_at || null,
-    resultCode: row.result_code || null,
-    errorMessage: sanitizeErrorMessage(row.error_message),
-    migrationsApplied: Array.isArray(row.migrations_applied)
-      ? row.migrations_applied.map((m) => ({ file: m.file, appliedAt: m.appliedAt || null, rolledBackAt: m.rolledBackAt || null }))
-      : [],
-  };
-}
-
-function restUrl(query = "", table = TABLE) {
-  return `${supabaseUrl()}/rest/v1/${table}${query}`;
-}
-
-// Sanitiza metadata da timeline: só aceita objeto plano serializável e
-// dentro de um teto de tamanho. Nunca lança — retorna null em vez de
-// propagar erro para a transição real de estado.
-function sanitizeEventMetadata(metadata) {
-  if (metadata == null || typeof metadata !== "object" || Array.isArray(metadata)) return null;
-  let json;
-  try {
-    json = JSON.stringify(metadata);
-  } catch {
-    return null;
-  }
-  if (!json || json.length > EVENT_METADATA_MAX_JSON_BYTES) return null;
-  return JSON.parse(json);
-}
-
-async function parseJson(response) {
-  const raw = await response.text().catch(() => "");
-  if (!raw) return { body: null, raw: "" };
-  try {
-    return { body: JSON.parse(raw), raw };
-  } catch {
-    return { body: null, raw };
-  }
-}
-
-function firstRow(body) {
-  if (Array.isArray(body)) return body[0] || null;
-  if (body && typeof body === "object") return body;
-  return null;
-}
-
-function isUniqueConflict(status, body) {
-  if (status === 409) return true;
-  const code = body?.code || body?.error;
-  return code === "23505";
-}
-
-const POSTGREST_CODE_RE = /^[A-Za-z0-9_-]{1,20}$/;
-
-function sanitizePostgrestCode(value) {
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  return POSTGREST_CODE_RE.test(trimmed) ? trimmed : null;
-}
-
-// Campos de diagnóstico comuns a qualquer estágio: nunca incluem a chave,
-// prefixo de chave, JWT, headers ou a URL completa do Supabase.
+// Campos de diagnóstico comuns a qualquer estágio. Nunca incluem a chave, parte
+// dela, JWT, headers nem a URL completa do Supabase.
 function baseDiagnosticFields() {
   const url = supabaseUrl();
   const key = serviceKey();
@@ -269,34 +167,128 @@ function buildDiagnostic(stage, {
   };
 }
 
-function emptyDiagnostic() {
-  return buildDiagnostic(null, { requestAttempted: false });
+// Diagnóstico do estágio em que a chamada falhou, já sanitizado: nunca traz
+// message/details/hint, corpo bruto, URL completa, headers nem credenciais.
+const diagnosticFromResult = (result) =>
+  result?.diagnostic || buildDiagnostic(null, { requestAttempted: false });
+
+const registryUnavailable = (result) =>
+  ({ ok: false, error: REGISTRY_UNAVAILABLE, diagnostic: diagnosticFromResult(result) });
+
+const POSTGREST_CODE_RE = /^[A-Za-z0-9_-]{1,20}$/;
+
+function sanitizePostgrestCode(value) {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return POSTGREST_CODE_RE.test(trimmed) ? trimmed : null;
 }
 
-// Diagnóstico sanitizado do estágio server-side em que a request falhou.
-// Nunca inclui message/details/hint/raw body/URL completa/headers/credenciais.
-function diagnosticFromResult(result) {
-  return result?.diagnostic || emptyDiagnostic();
+// ───────────── valores e linhas ─────────────
+
+export function isReleaseUuid(value) {
+  return typeof value === "string" && UUID_RE.test(value);
 }
+
+export function clampHistoryLimit(value) {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed <= 0) return DEFAULT_HISTORY_LIMIT;
+  return Math.min(MAX_HISTORY_LIMIT, Math.floor(parsed));
+}
+
+// Mensagem de erro curta e sem credenciais (Bearer, sk_live_ e JWTs).
+export function sanitizeErrorMessage(value) {
+  const text = clean(value, ERROR_MESSAGE_MAX);
+  if (!text) return null;
+  return text
+    .replace(/Bearer\s+\S+/gi, "[redacted]")
+    .replace(/sk_live_\S+/gi, "[redacted]")
+    .replace(/eyJ[A-Za-z0-9_-]{10,}/g, "[redacted]");
+}
+
+// Projeção pública de uma linha do registro.
+export function toPublicRelease(row) {
+  if (!row) return null;
+  const migrations = Array.isArray(row.migrations_applied) ? row.migrations_applied : [];
+  return {
+    releaseId: row.id,
+    mode: row.mode,
+    status: row.status,
+    baseSha: row.base_sha,
+    targetSha: row.target_sha,
+    scheduledAt: orNull(row.scheduled_at),
+    workflowRunId: orNull(row.workflow_run_id),
+    githubRunId: row.github_run_id ?? null,
+    githubRunUrl: orNull(row.github_run_url),
+    vercelDeploymentId: orNull(row.vercel_deployment_id),
+    vercelDeploymentUrl: orNull(row.vercel_deployment_url),
+    requestedBy: {
+      userId: orNull(row.requested_by_user_id),
+      email: orNull(row.requested_by_email),
+    },
+    createdAt: orNull(row.created_at),
+    updatedAt: orNull(row.updated_at),
+    dispatchedAt: orNull(row.dispatched_at),
+    completedAt: orNull(row.completed_at),
+    canceledAt: orNull(row.canceled_at),
+    resultCode: orNull(row.result_code),
+    errorMessage: sanitizeErrorMessage(row.error_message),
+    migrationsApplied: migrations.map((m) => ({
+      file: m.file,
+      appliedAt: orNull(m.appliedAt),
+      rolledBackAt: orNull(m.rolledBackAt),
+    })),
+  };
+}
+
+// Metadata da timeline: só objeto plano serializável e abaixo do teto de
+// tamanho. Nunca lança, para não derrubar a transição real de estado.
+function sanitizeEventMetadata(metadata) {
+  if (metadata == null || typeof metadata !== "object" || Array.isArray(metadata)) return null;
+  let serialized;
+  try {
+    serialized = JSON.stringify(metadata);
+  } catch {
+    return null;
+  }
+  if (!serialized || serialized.length > EVENT_METADATA_MAX_JSON_BYTES) return null;
+  return JSON.parse(serialized);
+}
+
+// ───────────── chamada REST ─────────────
+
+async function parseJson(response) {
+  const raw = await response.text().catch(() => "");
+  if (!raw) return { body: null, raw: "" };
+  try {
+    return { body: JSON.parse(raw), raw };
+  } catch {
+    return { body: null, raw };
+  }
+}
+
+// PostgREST devolve lista (return=representation) ou objeto; pega a primeira linha.
+function firstRow(body) {
+  if (Array.isArray(body)) return body[0] || null;
+  return body && typeof body === "object" ? body : null;
+}
+
+function isUniqueConflict(status, body) {
+  if (status === 409) return true;
+  return (body?.code || body?.error) === "23505";
+}
+
+// Falha antes de qualquer chamada, com o estágio no diagnóstico.
+const restFailure = (stage, details) =>
+  ({ ok: false, error: REGISTRY_UNAVAILABLE, diagnostic: buildDiagnostic(stage, details) });
 
 async function restRequest(query, { method = "GET", body, prefer, table = TABLE } = {}) {
-  if (!supabaseUrl()) {
-    return {
-      ok: false,
-      error: "RELEASE_REGISTRY_UNAVAILABLE",
-      diagnostic: buildDiagnostic("SUPABASE_URL_MISSING", { requestAttempted: false }),
-    };
-  }
+  if (!supabaseUrl()) return restFailure("SUPABASE_URL_MISSING", { requestAttempted: false });
+
   const headers = buildServiceRoleHeaders({ json: body !== undefined, prefer });
-  if (!headers) {
-    return {
-      ok: false,
-      error: "RELEASE_REGISTRY_UNAVAILABLE",
-      diagnostic: buildDiagnostic("SERVICE_KEY_INVALID", { requestAttempted: false }),
-    };
-  }
+  if (!headers) return restFailure("SERVICE_KEY_INVALID", { requestAttempted: false });
+
   try {
-    const response = await fetch(restUrl(query, table), {
+    const response = await fetch(`${supabaseUrl()}/rest/v1/${table}${query}`, {
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -314,20 +306,17 @@ async function restRequest(query, { method = "GET", body, prefer, table = TABLE 
       }),
     };
   } catch {
-    return {
-      ok: false,
-      error: "RELEASE_REGISTRY_UNAVAILABLE",
-      diagnostic: buildDiagnostic("FETCH_NETWORK_ERROR", { requestAttempted: true, networkError: true }),
-    };
+    return restFailure("FETCH_NETWORK_ERROR", { requestAttempted: true, networkError: true });
   }
 }
 
-// MICROGATE-07 — grava um evento append-only na timeline forense
-// (app_release_events). Nunca lança: uma falha aqui não pode derrubar a
-// transição real de estado do release em app_release_runs. Nunca chamado
-// diretamente pela API/frontend — somente por createRelease,
-// transitionRelease e claimReleaseForValidation, os únicos pontos que
-// mutam o estado de um release.
+// ───────────── timeline de eventos ─────────────
+
+// MICROGATE-07: grava um evento append-only na timeline (app_release_events).
+// Nunca lança: falhar aqui não pode derrubar a transição real de estado em
+// app_release_runs. Só createRelease, transitionRelease e
+// claimReleaseForValidation chamam, pois são os únicos pontos que mudam o
+// estado de uma release.
 export async function appendReleaseEvent({
   releaseId,
   eventType,
@@ -342,23 +331,23 @@ export async function appendReleaseEvent({
   if (!isReleaseUuid(releaseId) || !EVENT_TYPES.has(eventType) || !EVENT_SOURCES.has(source)) {
     return { ok: false, error: "RELEASE_EVENT_INVALID_INPUT" };
   }
-  const payload = {
-    id: crypto.randomUUID(),
-    release_id: releaseId,
-    event_type: eventType,
-    status_from: clean(statusFrom, 40),
-    status_to: clean(statusTo, 40),
-    actor_user_id: isReleaseUuid(actorUserId) ? actorUserId : null,
-    actor_email: clean(actorEmail, 160)?.toLowerCase() || null,
-    source,
-    message: sanitizeErrorMessage(message),
-    metadata: sanitizeEventMetadata(metadata),
-  };
+
   const result = await restRequest("", {
     method: "POST",
     prefer: "return=minimal",
-    body: payload,
     table: EVENTS_TABLE,
+    body: {
+      id: crypto.randomUUID(),
+      release_id: releaseId,
+      event_type: eventType,
+      status_from: clean(statusFrom, 40),
+      status_to: clean(statusTo, 40),
+      actor_user_id: isReleaseUuid(actorUserId) ? actorUserId : null,
+      actor_email: clean(actorEmail, 160)?.toLowerCase() || null,
+      source,
+      message: sanitizeErrorMessage(message),
+      metadata: sanitizeEventMetadata(metadata),
+    },
   });
   if (!result.ok) {
     return { ok: false, error: "RELEASE_EVENT_WRITE_FAILED", diagnostic: diagnosticFromResult(result) };
@@ -366,50 +355,49 @@ export async function appendReleaseEvent({
   return { ok: true };
 }
 
-export async function createRelease(input) {
-  const payload = {
-    id: input.id,
-    mode: input.mode,
-    status: input.status || "REQUESTED",
-    base_sha: input.baseSha,
-    target_sha: input.targetSha,
-    scheduled_at: input.scheduledAt || null,
-    workflow_run_id: input.workflowRunId || null,
-    github_run_id: input.githubRunId ?? null,
-    github_run_url: input.githubRunUrl || null,
-    vercel_deployment_id: input.vercelDeploymentId || null,
-    vercel_deployment_url: input.vercelDeploymentUrl || null,
-    requested_by_user_id: input.requestedByUserId || null,
-    requested_by_email: input.requestedByEmail || null,
-    result_code: input.resultCode || null,
-    error_message: sanitizeErrorMessage(input.errorMessage),
-  };
+// ───────────── criação e leitura ─────────────
 
+export async function createRelease(input) {
   const result = await restRequest("", {
     method: "POST",
     prefer: "return=representation",
-    body: payload,
+    body: {
+      id: input.id,
+      mode: input.mode,
+      status: input.status || "REQUESTED",
+      base_sha: input.baseSha,
+      target_sha: input.targetSha,
+      scheduled_at: orNull(input.scheduledAt),
+      workflow_run_id: orNull(input.workflowRunId),
+      github_run_id: input.githubRunId ?? null,
+      github_run_url: orNull(input.githubRunUrl),
+      vercel_deployment_id: orNull(input.vercelDeploymentId),
+      vercel_deployment_url: orNull(input.vercelDeploymentUrl),
+      requested_by_user_id: orNull(input.requestedByUserId),
+      requested_by_email: orNull(input.requestedByEmail),
+      result_code: orNull(input.resultCode),
+      error_message: sanitizeErrorMessage(input.errorMessage),
+    },
   });
 
+  // Segunda release ativa viola o índice único: conflito, não erro de rede.
   if (isUniqueConflict(result.status, result.body)) {
     return { ok: false, conflict: true, error: "RELEASE_ALREADY_IN_PROGRESS" };
   }
-  if (!result.ok) {
-    return { ok: false, error: "RELEASE_REGISTRY_UNAVAILABLE", diagnostic: diagnosticFromResult(result) };
-  }
+  if (!result.ok) return registryUnavailable(result);
+
   const row = firstRow(result.body);
-  if (!row?.id) {
-    return { ok: false, error: "RELEASE_REGISTRY_UNAVAILABLE", diagnostic: diagnosticFromResult(result) };
-  }
-  const eventType = CREATE_STATUS_TO_EVENT_TYPE[row.status];
+  if (!row?.id) return registryUnavailable(result);
+
+  const eventType = CREATE_STATUS_TO_EVENT_TYPE.get(row.status);
   if (eventType) {
     await appendReleaseEvent({
       releaseId: row.id,
       eventType,
       statusFrom: null,
       statusTo: row.status,
-      actorUserId: row.requested_by_user_id || null,
-      actorEmail: row.requested_by_email || null,
+      actorUserId: orNull(row.requested_by_user_id),
+      actorEmail: orNull(row.requested_by_email),
       source: "api",
     });
   }
@@ -418,61 +406,63 @@ export async function createRelease(input) {
 
 export async function getRelease(id) {
   if (!isReleaseUuid(id)) return { ok: false, error: "RELEASE_NOT_FOUND" };
+
   const result = await restRequest(`?id=eq.${encodeURIComponent(id)}&select=*&limit=1`);
-  if (!result.ok) {
-    return { ok: false, error: "RELEASE_REGISTRY_UNAVAILABLE", diagnostic: diagnosticFromResult(result) };
-  }
+  if (!result.ok) return registryUnavailable(result);
+
   const row = firstRow(result.body);
-  if (!row) return { ok: false, error: "RELEASE_NOT_FOUND" };
-  return { ok: true, row };
+  return row ? { ok: true, row } : { ok: false, error: "RELEASE_NOT_FOUND" };
 }
 
 export async function listReleases({ limit = DEFAULT_HISTORY_LIMIT } = {}) {
   const safeLimit = clampHistoryLimit(limit);
-  const result = await restRequest(
-    `?select=*&order=created_at.desc&limit=${safeLimit}`,
-  );
-  if (!result.ok || !Array.isArray(result.body)) {
-    return { ok: false, error: "RELEASE_REGISTRY_UNAVAILABLE", diagnostic: diagnosticFromResult(result) };
-  }
+  const result = await restRequest(`?select=*&order=created_at.desc&limit=${safeLimit}`);
+  if (!result.ok || !Array.isArray(result.body)) return registryUnavailable(result);
   return { ok: true, rows: result.body, limit: safeLimit };
 }
 
+// Release em andamento, se houver. Aqui a falha NÃO leva diagnóstico
+// (comportamento de sempre; quem chama só decide entre 503 e prosseguir).
 export async function findActiveRelease() {
-  const statuses = ACTIVE_RELEASE_STATUSES.join(",");
   const result = await restRequest(
-    `?status=in.(${statuses})&select=*&order=created_at.desc&limit=1`,
+    `?status=in.(${ACTIVE_RELEASE_STATUSES.join(",")})&select=*&order=created_at.desc&limit=1`,
   );
-  if (!result.ok) return { ok: false, error: "RELEASE_REGISTRY_UNAVAILABLE" };
+  if (!result.ok) return { ok: false, error: REGISTRY_UNAVAILABLE };
   return { ok: true, row: firstRow(result.body) };
 }
 
+// ───────────── atualização e transição ─────────────
+
+// PATCH com filtro opcional de status de origem. Sem linha afetada (status
+// já mudou) devolve unchanged/RELEASE_STATUS_CONFLICT.
 export async function updateRelease(id, patch, { fromStatuses } = {}) {
   if (!isReleaseUuid(id)) return { ok: false, error: "RELEASE_NOT_FOUND" };
+
   const filters = [`id=eq.${encodeURIComponent(id)}`];
   if (Array.isArray(fromStatuses) && fromStatuses.length > 0) {
     filters.push(`status=in.(${fromStatuses.join(",")})`);
   }
-  const body = {
-    ...patch,
-    updated_at: patch.updated_at || nowIso(),
-  };
+
+  const body = { ...patch, updated_at: patch.updated_at || nowIso() };
   if (Object.prototype.hasOwnProperty.call(body, "error_message")) {
     body.error_message = sanitizeErrorMessage(body.error_message);
   }
+
   const result = await restRequest(`?${filters.join("&")}`, {
     method: "PATCH",
     prefer: "return=representation",
     body,
   });
-  if (!result.ok) {
-    return { ok: false, error: "RELEASE_REGISTRY_UNAVAILABLE", diagnostic: diagnosticFromResult(result) };
-  }
+  if (!result.ok) return registryUnavailable(result);
+
   const row = firstRow(result.body);
-  if (!row) return { ok: false, unchanged: true, error: "RELEASE_STATUS_CONFLICT" };
-  return { ok: true, row };
+  return row ? { ok: true, row } : { ok: false, unchanged: true, error: "RELEASE_STATUS_CONFLICT" };
 }
 
+// Move a release para `status` (a partir de `fromStatuses`), carimbando
+// dispatched_at/canceled_at/completed_at quando cabe. Se `event` vier e a
+// transição realmente aconteceu, grava o evento na timeline; um retry
+// idempotente que não casa fromStatuses não gera evento duplicado.
 export async function transitionRelease(id, {
   fromStatuses,
   status,
@@ -481,7 +471,6 @@ export async function transitionRelease(id, {
   extra = {},
   event = null,
 } = {}) {
-  const terminal = ["SUCCEEDED", "FAILED", "BLOCKED", "CANCELED"].includes(status);
   const patch = {
     status,
     result_code: resultCode,
@@ -490,71 +479,66 @@ export async function transitionRelease(id, {
   };
   if (status === "DISPATCHED" && !patch.dispatched_at) patch.dispatched_at = nowIso();
   if (status === "CANCELED" && !patch.canceled_at) patch.canceled_at = nowIso();
-  if (terminal && !patch.completed_at) patch.completed_at = nowIso();
+  if (TERMINAL_STATUSES.includes(status) && !patch.completed_at) patch.completed_at = nowIso();
+
   const result = await updateRelease(id, patch, { fromStatuses });
-  // Só grava evento quando a transição realmente aconteceu (result.ok) —
-  // um retry idempotente que não casa fromStatuses (unchanged/conflict)
-  // não gera evento duplicado.
-  if (result.ok && event) {
-    const eventType = TRANSITION_STATUS_TO_EVENT_TYPE[status];
-    if (eventType) {
-      await appendReleaseEvent({
-        releaseId: id,
-        eventType,
-        statusFrom: event.statusFrom ?? null,
-        statusTo: status,
-        actorUserId: event.actorUserId ?? null,
-        actorEmail: event.actorEmail ?? null,
-        source: event.source,
-        message: event.message ?? null,
-        metadata: event.metadata ?? null,
-      });
-    }
+
+  const eventType = result.ok && event ? TRANSITION_STATUS_TO_EVENT_TYPE.get(status) : undefined;
+  if (eventType) {
+    await appendReleaseEvent({
+      releaseId: id,
+      eventType,
+      statusFrom: event.statusFrom ?? null,
+      statusTo: status,
+      actorUserId: event.actorUserId ?? null,
+      actorEmail: event.actorEmail ?? null,
+      source: event.source,
+      message: event.message ?? null,
+      metadata: event.metadata ?? null,
+    });
   }
   return result;
 }
 
-// RELEASE-AUTO-06B — candidatos do scheduler nativo (Supabase HML Cron →
-// /api/releases-executor). Nenhuma migration nova: usa somente colunas já
-// existentes em app_release_runs (mode, status, scheduled_at, updated_at).
+// ───────────── candidatos do scheduler (RELEASE-AUTO-06B) ─────────────
+// Scheduler nativo: Supabase HML Cron → /api/releases-executor. Usa só colunas
+// que já existem em app_release_runs (mode, status, scheduled_at, updated_at).
 
-// Release SCHEDULED cujo scheduled_at já venceu (<= now). A mais antiga
-// primeiro. Nunca retorna mais de uma linha — o executor processa no
-// máximo uma release por chamada.
-export async function findDueScheduledRelease(nowIso) {
-  const result = await restRequest(
-    `?mode=eq.scheduled&status=eq.SCHEDULED&scheduled_at=lte.${encodeURIComponent(nowIso)}&select=*&order=scheduled_at.asc&limit=1`,
-  );
-  if (!result.ok) {
-    return { ok: false, error: "RELEASE_REGISTRY_UNAVAILABLE", diagnostic: diagnosticFromResult(result) };
-  }
+// Primeira linha de uma consulta de candidato do executor (no máximo uma
+// release por chamada).
+async function findScheduledCandidate(query) {
+  const result = await restRequest(query);
+  if (!result.ok) return registryUnavailable(result);
   return { ok: true, row: firstRow(result.body) };
 }
 
-// Release VALIDATING travada há mais tempo que o timeout de recuperação
-// (claim perdido por execução interrompida). Permite ao executor retomar
-// com idempotent=true em vez de deixá-la presa para sempre.
+// Release SCHEDULED cujo scheduled_at já venceu (<= agora); a mais antiga
+// primeiro.
+export async function findDueScheduledRelease(agoraIso) {
+  return findScheduledCandidate(
+    `?mode=eq.scheduled&status=eq.SCHEDULED&scheduled_at=lte.${encodeURIComponent(agoraIso)}&select=*&order=scheduled_at.asc&limit=1`,
+  );
+}
+
+// Release VALIDATING parada há mais que o timeout de recuperação (claim
+// perdido por execução interrompida). Deixa o executor retomar com
+// idempotent=true em vez de a release ficar presa para sempre.
 export async function findStaleValidatingRelease(staleBeforeIso) {
-  const result = await restRequest(
+  return findScheduledCandidate(
     `?mode=eq.scheduled&status=eq.VALIDATING&updated_at=lte.${encodeURIComponent(staleBeforeIso)}&select=*&order=updated_at.asc&limit=1`,
   );
-  if (!result.ok) {
-    return { ok: false, error: "RELEASE_REGISTRY_UNAVAILABLE", diagnostic: diagnosticFromResult(result) };
-  }
-  return { ok: true, row: firstRow(result.body) };
 }
 
-// Claim atômico (CAS) de um candidato observado por findDueScheduledRelease
-// ou findStaleValidatingRelease: a PATCH só é aplicada se id+status+updated_at
-// ainda casarem com o que foi lido — se outro executor já claimou a linha
-// nesse meio-tempo, updated_at mudou e a PATCH não afeta nenhuma linha.
-// Zero rows retornadas → claimLost: true (fail closed, sem chamada GitHub).
-// Serve tanto para SCHEDULED -> VALIDATING quanto para renovar (mesmo
-// status) VALIDATING stale -> VALIDATING com updated_at fresco.
+// Claim atômico (CAS) de um candidato lido por findDueScheduledRelease ou
+// findStaleValidatingRelease: o PATCH só vale se id+status+updated_at ainda
+// forem os lidos. Se outro executor já pegou a linha, updated_at mudou e
+// nenhuma linha é afetada: claimLost (fail closed, sem chamar o GitHub).
+// Serve para SCHEDULED -> VALIDATING e para renovar um VALIDATING parado.
 export async function claimReleaseForValidation(release) {
   if (!release || !isReleaseUuid(release.id) || !release.status || !release.updated_at) {
     return { ok: false, error: "RELEASE_NOT_FOUND" };
   }
+
   const filters = [
     `id=eq.${encodeURIComponent(release.id)}`,
     `status=eq.${encodeURIComponent(release.status)}`,
@@ -565,15 +549,13 @@ export async function claimReleaseForValidation(release) {
     prefer: "return=representation",
     body: { status: "VALIDATING", updated_at: nowIso() },
   });
-  if (!result.ok) {
-    return { ok: false, error: "RELEASE_REGISTRY_UNAVAILABLE", diagnostic: diagnosticFromResult(result) };
-  }
+  if (!result.ok) return registryUnavailable(result);
+
   const row = firstRow(result.body);
   if (!row) return { ok: false, claimLost: true, error: "CLAIM_LOST" };
-  // Só é uma transição real de estado (e gera evento) quando o release
-  // ainda não estava VALIDATING. A renovação de claim stale
-  // (VALIDATING -> VALIDATING com updated_at fresco) é o mesmo ciclo de
-  // validação continuando — não deve duplicar RELEASE_VALIDATION_STARTED.
+
+  // Renovar um claim VALIDATING parado é o mesmo ciclo de validação
+  // continuando: só gera evento quando a release ainda não estava VALIDATING.
   if (release.status !== "VALIDATING") {
     await appendReleaseEvent({
       releaseId: row.id,

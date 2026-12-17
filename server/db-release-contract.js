@@ -5,11 +5,28 @@
 //  helpers puros. Sem rede, sem DB, sem segredo, sem executor.
 // ════════════════════════════════════════════════════════════
 
-export const PLAN_KINDS = Object.freeze(["APP_RELEASE", "DB_MIGRATION"]);
+// Lista congelada de valores.
+const lista = (...valores) => Object.freeze(valores);
 
-export const LOGIN_GATE_STATES = Object.freeze(["OPEN", "CLOSED"]);
+// Pares [de, para] encadeados: cadeia("A","B","C") => [["A","B"],["B","C"]].
+const cadeia = (...fases) => Object.freeze(
+  fases.slice(1).map((fase, i) => [fases[i], fase]),
+);
 
-export const MAINTENANCE_PHASES = Object.freeze([
+const transicao = (action, from, to) => Object.freeze({ action, from, to });
+
+const gate = (key, applicability = "always") => Object.freeze({
+  key,
+  required: true,
+  applicability,
+});
+
+export const PLAN_KINDS = lista("APP_RELEASE", "DB_MIGRATION");
+
+export const LOGIN_GATE_STATES = lista("OPEN", "CLOSED");
+
+// Fases do fluxo de app (legado); o fluxo de banco acrescenta BACKING_UP e MIGRATING.
+export const LEGACY_MAINTENANCE_PHASES = lista(
   "NORMAL",
   "NOTICE",
   "FENCING",
@@ -21,25 +38,15 @@ export const MAINTENANCE_PHASES = Object.freeze([
   "ABORTING",
   "FAILED",
   "CANCELED",
+);
+
+export const MAINTENANCE_PHASES = lista(
+  ...LEGACY_MAINTENANCE_PHASES,
   "BACKING_UP",
   "MIGRATING",
-]);
+);
 
-export const LEGACY_MAINTENANCE_PHASES = Object.freeze([
-  "NORMAL",
-  "NOTICE",
-  "FENCING",
-  "DRAINING",
-  "QUIESCENT",
-  "RELEASING",
-  "SMOKE",
-  "RECOVERING",
-  "ABORTING",
-  "FAILED",
-  "CANCELED",
-]);
-
-export const DB_PLAN_STATUSES = Object.freeze([
+export const DB_PLAN_STATUSES = lista(
   "DRAFT",
   "VALIDATED",
   "APPROVED",
@@ -50,37 +57,37 @@ export const DB_PLAN_STATUSES = Object.freeze([
   "RECOVERY_REQUIRED",
   "SUCCEEDED",
   "CANCELED",
-]);
+);
 
 /** Transições de plano acionáveis por Super Admin via API (PDB-I1C2). */
-export const PLAN_USER_ACTIONS = Object.freeze([
+export const PLAN_USER_ACTIONS = lista(
   "db-plan-create",
   "db-plan-validate",
   "db-plan-approve",
   "db-plan-schedule",
   "db-plan-cancel",
-]);
+);
 
 export const PLAN_APPROVE_CONFIRMATION = "APROVAR";
 export const PLAN_SCHEDULE_CONFIRMATION = "AGENDAR";
 export const PLAN_CANCEL_CONFIRMATION = "CANCELAR";
 
-export const PLAN_EXECUTOR_OWNED_STATUSES = Object.freeze([
+export const PLAN_EXECUTOR_OWNED_STATUSES = lista(
   "RUNNING",
   "BLOCKED",
   "FAILED",
   "RECOVERY_REQUIRED",
   "SUCCEEDED",
-]);
+);
 
-export const PLAN_CANCELABLE_STATUSES = Object.freeze([
+export const PLAN_CANCELABLE_STATUSES = lista(
   "DRAFT",
   "VALIDATED",
   "APPROVED",
   "SCHEDULED",
-]);
+);
 
-export const PLAN_FROZEN_STATUSES = Object.freeze([
+export const PLAN_FROZEN_STATUSES = lista(
   "VALIDATED",
   "APPROVED",
   "SCHEDULED",
@@ -89,37 +96,37 @@ export const PLAN_FROZEN_STATUSES = Object.freeze([
   "FAILED",
   "RECOVERY_REQUIRED",
   "SUCCEEDED",
-]);
+);
 
-export const PLAN_USER_TRANSITIONS = Object.freeze([
-  Object.freeze({ action: "VALIDATE", from: "DRAFT", to: "VALIDATED" }),
-  Object.freeze({ action: "APPROVE", from: "VALIDATED", to: "APPROVED" }),
-  Object.freeze({ action: "SCHEDULE", from: "APPROVED", to: "SCHEDULED" }),
-  Object.freeze({ action: "CANCEL", from: "DRAFT", to: "CANCELED" }),
-  Object.freeze({ action: "CANCEL", from: "VALIDATED", to: "CANCELED" }),
-  Object.freeze({ action: "CANCEL", from: "APPROVED", to: "CANCELED" }),
-  Object.freeze({ action: "CANCEL", from: "SCHEDULED", to: "CANCELED" }),
-]);
+export const PLAN_USER_TRANSITIONS = lista(
+  transicao("VALIDATE", "DRAFT", "VALIDATED"),
+  transicao("APPROVE", "VALIDATED", "APPROVED"),
+  transicao("SCHEDULE", "APPROVED", "SCHEDULED"),
+  transicao("CANCEL", "DRAFT", "CANCELED"),
+  transicao("CANCEL", "VALIDATED", "CANCELED"),
+  transicao("CANCEL", "APPROVED", "CANCELED"),
+  transicao("CANCEL", "SCHEDULED", "CANCELED"),
+);
 
-export const PLAN_LIFECYCLE_EVENT_TYPES = Object.freeze([
+export const PLAN_LIFECYCLE_EVENT_TYPES = lista(
   "DB_PLAN_CREATED",
   "DB_PLAN_VALIDATED",
   "DB_PLAN_APPROVED",
   "DB_PLAN_SCHEDULED",
-]);
+);
 
 export const FUTURE_EXECUTE_NOW_BOUNDARY = "EXECUTE_NOW_APPROVAL";
 
-export const BACKUP_STATUSES = Object.freeze([
+export const BACKUP_STATUSES = lista(
   "REQUESTED",
   "RUNNING",
   "COMPLETED",
   "VERIFYING",
   "VERIFIED",
   "FAILED",
-]);
+);
 
-export const EXECUTION_STATUSES = Object.freeze([
+export const EXECUTION_STATUSES = lista(
   "REQUESTED",
   "PREPARING",
   "DRAINING",
@@ -130,18 +137,18 @@ export const EXECUTION_STATUSES = Object.freeze([
   "FAILED",
   "SUCCEEDED",
   "CANCELED",
-]);
+);
 
-export const EXECUTION_STEP_STATUSES = Object.freeze([
+export const EXECUTION_STEP_STATUSES = lista(
   "PENDING",
   "RUNNING",
   "SUCCEEDED",
   "FAILED",
   "SKIPPED",
   "CANCELED",
-]);
+);
 
-export const EXECUTION_STEP_TYPES = Object.freeze([
+export const EXECUTION_STEP_TYPES = lista(
   "PREFLIGHT",
   "LOGIN_GATE_CLOSE",
   "FENCE",
@@ -154,26 +161,22 @@ export const EXECUTION_STEP_TYPES = Object.freeze([
   "SMOKE",
   "LOGIN_GATE_OPEN",
   "RECOVERY",
-]);
+);
 
-export const SCHEMA_CLASSIFICATIONS = Object.freeze([
-  "SAFE_AUTO",
-  "REVIEW_REQUIRED",
-  "PROHIBITED",
-]);
+export const SCHEMA_CLASSIFICATIONS = lista("SAFE_AUTO", "REVIEW_REQUIRED", "PROHIBITED");
 
-export const SCHEMA_VALIDATION_RESULTS = Object.freeze(["PASS", "FAIL"]);
+export const SCHEMA_VALIDATION_RESULTS = lista("PASS", "FAIL");
 
-export const DB_ENVIRONMENTS = Object.freeze(["HML", "PROD"]);
+export const DB_ENVIRONMENTS = lista("HML", "PROD");
 
-export const READINESS_GATE_STATUSES = Object.freeze([
+export const READINESS_GATE_STATUSES = lista(
   "VERIFIED",
   "PENDING",
   "BLOCKED",
   "FAILED",
   "UNKNOWN",
   "STALE",
-]);
+);
 
 export const READINESS_APPLICABILITY = Object.freeze({
   ALWAYS: "always",
@@ -181,43 +184,41 @@ export const READINESS_APPLICABILITY = Object.freeze({
 });
 
 /** Lista canônica única PDB-A2. Sempre 16 + 1 condicional de janela. */
-export const CANONICAL_READINESS_GATES = Object.freeze([
-  Object.freeze({ key: "GIT_SHA_MATCH", required: true, applicability: "always" }),
-  Object.freeze({ key: "HML_VALIDATED", required: true, applicability: "always" }),
-  Object.freeze({ key: "PROD_BASELINE_VERIFIED", required: true, applicability: "always" }),
-  Object.freeze({ key: "MIGRATION_SET_FROZEN", required: true, applicability: "always" }),
-  Object.freeze({ key: "MIGRATION_IDENTITY_VERIFIED", required: true, applicability: "always" }),
-  Object.freeze({ key: "SCHEMA_SAFETY_PASS", required: true, applicability: "always" }),
-  Object.freeze({ key: "NO_DML", required: true, applicability: "always" }),
-  Object.freeze({ key: "NO_DESTRUCTIVE_DDL", required: true, applicability: "always" }),
-  Object.freeze({ key: "BACKUP_VERIFIED", required: true, applicability: "always" }),
-  Object.freeze({ key: "LOGIN_GATE_CLOSED", required: true, applicability: "always" }),
-  Object.freeze({ key: "ACTIVE_SESSION_COUNT_ZERO", required: true, applicability: "always" }),
-  Object.freeze({ key: "IN_FLIGHT_OPERATION_COUNT_ZERO", required: true, applicability: "always" }),
-  Object.freeze({ key: "WRITE_FENCE_ACTIVE", required: true, applicability: "always" }),
-  Object.freeze({ key: "EXECUTOR_HEALTHY", required: true, applicability: "always" }),
-  Object.freeze({ key: "LOCK_ACQUIRED", required: true, applicability: "always" }),
-  Object.freeze({ key: "HUMAN_APPROVAL_VALID", required: true, applicability: "always" }),
-  Object.freeze({ key: "SCHEDULE_WINDOW_VALID", required: true, applicability: "scheduled" }),
-]);
-
-export const REQUIRED_READINESS_GATES = Object.freeze(
-  CANONICAL_READINESS_GATES.map((gate) => gate.key),
+export const CANONICAL_READINESS_GATES = lista(
+  gate("GIT_SHA_MATCH"),
+  gate("HML_VALIDATED"),
+  gate("PROD_BASELINE_VERIFIED"),
+  gate("MIGRATION_SET_FROZEN"),
+  gate("MIGRATION_IDENTITY_VERIFIED"),
+  gate("SCHEMA_SAFETY_PASS"),
+  gate("NO_DML"),
+  gate("NO_DESTRUCTIVE_DDL"),
+  gate("BACKUP_VERIFIED"),
+  gate("LOGIN_GATE_CLOSED"),
+  gate("ACTIVE_SESSION_COUNT_ZERO"),
+  gate("IN_FLIGHT_OPERATION_COUNT_ZERO"),
+  gate("WRITE_FENCE_ACTIVE"),
+  gate("EXECUTOR_HEALTHY"),
+  gate("LOCK_ACQUIRED"),
+  gate("HUMAN_APPROVAL_VALID"),
+  gate("SCHEDULE_WINDOW_VALID", "scheduled"),
 );
 
-export const ALWAYS_REQUIRED_READINESS_GATES = Object.freeze(
-  CANONICAL_READINESS_GATES
-    .filter((gate) => gate.applicability === READINESS_APPLICABILITY.ALWAYS)
-    .map((gate) => gate.key),
+const chavesDosGates = (filtro) => Object.freeze(
+  CANONICAL_READINESS_GATES.filter(filtro).map((item) => item.key),
 );
 
-export const CONDITIONAL_READINESS_GATES = Object.freeze(
-  CANONICAL_READINESS_GATES
-    .filter((gate) => gate.applicability !== READINESS_APPLICABILITY.ALWAYS)
-    .map((gate) => gate.key),
+export const REQUIRED_READINESS_GATES = chavesDosGates(() => true);
+
+export const ALWAYS_REQUIRED_READINESS_GATES = chavesDosGates(
+  (item) => item.applicability === READINESS_APPLICABILITY.ALWAYS,
 );
 
-export const DB_MAINTENANCE_EVENT_TYPES = Object.freeze([
+export const CONDITIONAL_READINESS_GATES = chavesDosGates(
+  (item) => item.applicability !== READINESS_APPLICABILITY.ALWAYS,
+);
+
+export const DB_MAINTENANCE_EVENT_TYPES = lista(
   "DB_PLAN_CREATED",
   "DB_PLAN_VALIDATED",
   "DB_PLAN_APPROVED",
@@ -242,9 +243,9 @@ export const DB_MAINTENANCE_EVENT_TYPES = Object.freeze([
   "DB_RECOVERY_REQUIRED",
   "DB_RELEASE_SUCCEEDED",
   "DB_RELEASE_FAILED",
-]);
+);
 
-export const LEGACY_MAINTENANCE_EVENT_TYPES = Object.freeze([
+export const LEGACY_MAINTENANCE_EVENT_TYPES = lista(
   "NOTICE_STARTED",
   "NOTICE_TICK",
   "FENCE_STARTED",
@@ -263,12 +264,12 @@ export const LEGACY_MAINTENANCE_EVENT_TYPES = Object.freeze([
   "MAINTENANCE_CANCELED",
   "ORCHESTRATION_STARTED",
   "MAINTENANCE_REOPENED",
-]);
+);
 
-export const MAINTENANCE_EVENT_TYPES = Object.freeze([
+export const MAINTENANCE_EVENT_TYPES = lista(
   ...LEGACY_MAINTENANCE_EVENT_TYPES,
   ...DB_MAINTENANCE_EVENT_TYPES,
-]);
+);
 
 /**
  * PDB-I2D1 (migration 162) — 11 eventos de runtime do executor DB. O contrato
@@ -277,7 +278,7 @@ export const MAINTENANCE_EVENT_TYPES = Object.freeze([
  * por já existir equivalente: aborto usa MAINTENANCE_ABORTED; preflight usa
  * DB_PREFLIGHT_PASSED.
  */
-export const DB_RUNTIME_EVENT_TYPES = Object.freeze([
+export const DB_RUNTIME_EVENT_TYPES = lista(
   "DB_EXECUTION_CLAIMED",
   "DB_LOCK_ACQUIRED",
   "DB_LOCK_RELEASED",
@@ -289,21 +290,27 @@ export const DB_RUNTIME_EVENT_TYPES = Object.freeze([
   "DB_EXECUTOR_HEARTBEAT_STALE",
   "DB_EXECUTION_RECONCILED",
   "DB_MAINTENANCE_PHASE_CHANGED",
-]);
+);
 
-export const RUNTIME_MAINTENANCE_EVENT_TYPES = Object.freeze([
+export const RUNTIME_MAINTENANCE_EVENT_TYPES = lista(
   ...MAINTENANCE_EVENT_TYPES,
   ...DB_RUNTIME_EVENT_TYPES,
-]);
+);
 
-export const APP_STRUCTURAL_EDGES = Object.freeze([
-  ["NORMAL", "NOTICE"],
-  ["NOTICE", "FENCING"],
-  ["FENCING", "DRAINING"],
-  ["DRAINING", "QUIESCENT"],
-  ["QUIESCENT", "RELEASING"],
-  ["RELEASING", "SMOKE"],
-  ["SMOKE", "NORMAL"],
+// Caminho feliz de uma liberação de app, mais as saídas de falha/cancelamento.
+export const APP_HAPPY_PATH = cadeia(
+  "NORMAL",
+  "NOTICE",
+  "FENCING",
+  "DRAINING",
+  "QUIESCENT",
+  "RELEASING",
+  "SMOKE",
+  "NORMAL",
+);
+
+export const APP_STRUCTURAL_EDGES = lista(
+  ...APP_HAPPY_PATH.map((aresta) => [...aresta]),
   ["SMOKE", "RECOVERING"],
   ["RECOVERING", "FAILED"],
   ["RELEASING", "ABORTING"],
@@ -313,85 +320,76 @@ export const APP_STRUCTURAL_EDGES = Object.freeze([
   ["NORMAL", "CANCELED"],
   ["NOTICE", "CANCELED"],
   ["QUIESCENT", "FAILED"],
-]);
+);
 
-export const APP_HAPPY_PATH = Object.freeze([
-  ["NORMAL", "NOTICE"],
-  ["NOTICE", "FENCING"],
-  ["FENCING", "DRAINING"],
-  ["DRAINING", "QUIESCENT"],
-  ["QUIESCENT", "RELEASING"],
-  ["RELEASING", "SMOKE"],
-  ["SMOKE", "NORMAL"],
-]);
+export const DB_HAPPY_PATH = cadeia(
+  "NORMAL",
+  "NOTICE",
+  "FENCING",
+  "DRAINING",
+  "QUIESCENT",
+  "BACKING_UP",
+  "MIGRATING",
+  "SMOKE",
+  "NORMAL",
+);
 
-export const DB_HAPPY_PATH = Object.freeze([
-  ["NORMAL", "NOTICE"],
-  ["NOTICE", "FENCING"],
-  ["FENCING", "DRAINING"],
-  ["DRAINING", "QUIESCENT"],
-  ["QUIESCENT", "BACKING_UP"],
-  ["BACKING_UP", "MIGRATING"],
-  ["MIGRATING", "SMOKE"],
-  ["SMOKE", "NORMAL"],
-]);
-
-export const DB_STRUCTURAL_EDGES_RESERVED = Object.freeze([
+export const DB_STRUCTURAL_EDGES_RESERVED = lista(
   ["QUIESCENT", "BACKING_UP"],
   ["BACKING_UP", "MIGRATING"],
   ["MIGRATING", "SMOKE"],
   ["BACKING_UP", "FAILED"],
   ["MIGRATING", "FAILED"],
-]);
+);
 
 export const SHA1_RE = /^[0-9a-f]{40}$/;
 export const SHA256_RE = /^[0-9a-f]{64}$/;
 
-export const CONTROL_PLANE_TABLES = Object.freeze([
+export const CONTROL_PLANE_TABLES = lista(
   "app_db_release_plans",
   "app_db_release_plan_migrations",
   "app_db_release_executions",
   "app_db_release_execution_steps",
   "app_backup_runs",
   "app_schema_validation_results",
-]);
+);
 
-function frozenHas(list, value) {
-  return list.includes(value);
-}
+const contem = (valores, valor) => valores.includes(valor);
+const temAresta = (arestas, de, para) => arestas.some(([a, b]) => a === de && b === para);
 
 export function isReadinessGateStatus(value) {
-  return frozenHas(READINESS_GATE_STATUSES, value);
+  return contem(READINESS_GATE_STATUSES, value);
 }
 
 export function isCanonicalReadinessGate(key) {
-  return frozenHas(REQUIRED_READINESS_GATES, key);
+  return contem(REQUIRED_READINESS_GATES, key);
 }
 
 export function isPlanKind(value) {
-  return frozenHas(PLAN_KINDS, value);
+  return contem(PLAN_KINDS, value);
 }
 
 export function isLoginGateState(value) {
-  return frozenHas(LOGIN_GATE_STATES, value);
+  return contem(LOGIN_GATE_STATES, value);
 }
 
 export function isMaintenancePhase(value) {
-  return frozenHas(MAINTENANCE_PHASES, value);
+  return contem(MAINTENANCE_PHASES, value);
 }
 
 export function isDbPlanStatus(value) {
-  return frozenHas(DB_PLAN_STATUSES, value);
+  return contem(DB_PLAN_STATUSES, value);
 }
 
 export function isPlanExecutorOwnedStatus(value) {
-  return frozenHas(PLAN_EXECUTOR_OWNED_STATUSES, value);
+  return contem(PLAN_EXECUTOR_OWNED_STATUSES, value);
 }
 
 export function isPlanCancelableStatus(value) {
-  return frozenHas(PLAN_CANCELABLE_STATUSES, value);
+  return contem(PLAN_CANCELABLE_STATUSES, value);
 }
 
+// `action` ausente (null/undefined) aceita qualquer ação na aresta.
 export function isLegalPlanUserTransition(fromStatus, toStatus, action) {
   return PLAN_USER_TRANSITIONS.some((edge) => (
     edge.from === fromStatus
@@ -405,49 +403,50 @@ export function canRequestPlanExecution(status) {
 }
 
 export function isBackupStatus(value) {
-  return frozenHas(BACKUP_STATUSES, value);
+  return contem(BACKUP_STATUSES, value);
 }
 
 export function isExecutionStatus(value) {
-  return frozenHas(EXECUTION_STATUSES, value);
+  return contem(EXECUTION_STATUSES, value);
 }
 
 export function isSchemaClassification(value) {
-  return frozenHas(SCHEMA_CLASSIFICATIONS, value);
+  return contem(SCHEMA_CLASSIFICATIONS, value);
 }
 
 export function isSchemaValidationResult(value) {
-  return frozenHas(SCHEMA_VALIDATION_RESULTS, value);
+  return contem(SCHEMA_VALIDATION_RESULTS, value);
 }
 
 export function isDbEnvironment(value) {
-  return frozenHas(DB_ENVIRONMENTS, value);
+  return contem(DB_ENVIRONMENTS, value);
 }
 
 export function isMaintenanceEventType(value) {
-  return frozenHas(MAINTENANCE_EVENT_TYPES, value);
+  return contem(MAINTENANCE_EVENT_TYPES, value);
 }
 
 export function isRuntimeMaintenanceEventType(value) {
-  return frozenHas(RUNTIME_MAINTENANCE_EVENT_TYPES, value);
+  return contem(RUNTIME_MAINTENANCE_EVENT_TYPES, value);
 }
 
 export function isAppHappyPathEdge(fromPhase, toPhase) {
-  return APP_HAPPY_PATH.some(([from, to]) => from === fromPhase && to === toPhase);
+  return temAresta(APP_HAPPY_PATH, fromPhase, toPhase);
 }
 
 export function isDbHappyPathEdge(fromPhase, toPhase) {
-  return DB_HAPPY_PATH.some(([from, to]) => from === fromPhase && to === toPhase);
+  return temAresta(DB_HAPPY_PATH, fromPhase, toPhase);
 }
 
 export function isAppStructuralEdge(fromPhase, toPhase) {
-  return APP_STRUCTURAL_EDGES.some(([from, to]) => from === fromPhase && to === toPhase);
+  return temAresta(APP_STRUCTURAL_EDGES, fromPhase, toPhase);
 }
 
 export function isReservedDbStructuralEdge(fromPhase, toPhase) {
-  return DB_STRUCTURAL_EDGES_RESERVED.some(([from, to]) => from === fromPhase && to === toPhase);
+  return temAresta(DB_STRUCTURAL_EDGES_RESERVED, fromPhase, toPhase);
 }
 
+// Um estado de manutenção nunca pode estar ligado a um release de app e a um plano de banco ao mesmo tempo.
 export function appAndDbBindingCannotCoexist({ releaseId, dbPlanId } = {}) {
   return !(releaseId != null && dbPlanId != null);
 }

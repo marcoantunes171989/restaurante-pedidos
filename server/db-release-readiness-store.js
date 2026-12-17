@@ -36,38 +36,37 @@ const READINESS_STATE_SELECT = [
 
 const supabaseUrl = () => process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "";
 
-function nowIso(nowMs = Date.now()) {
-  return new Date(nowMs).toISOString();
-}
+const nowIso = (nowMs = Date.now()) => new Date(nowMs).toISOString();
 
-function isValidIsoTimestamp(value) {
-  if (typeof value !== "string" || !value) return false;
-  return !Number.isNaN(new Date(value).getTime());
-}
+// ── Validação de campos de linha ────────────────────────────
 
-function isValidOptionalTimestamp(value) {
-  return value === null || value === undefined || isValidIsoTimestamp(value);
-}
+const isValidIsoTimestamp = (value) => (
+  typeof value === "string" && value !== "" && !Number.isNaN(new Date(value).getTime())
+);
 
-function isValidOptionalString(value) {
-  return value == null || typeof value === "string";
-}
+// Opcional: ausente (null/undefined) vale; presente precisa ser data válida.
+const isValidOptionalTimestamp = (value) => value == null || isValidIsoTimestamp(value);
+
+const isValidOptionalString = (value) => value == null || typeof value === "string";
+
+const isCountOrEpoch = (value) => Number.isInteger(value) && value >= 0;
+
+// ── Git ─────────────────────────────────────────────────────
 
 export async function readGitReadinessEvidence({ releaseSha, nowMs = Date.now() } = {}) {
+  const gitUnavailable = (evaluatedAt) => ({ ok: false, errorCode: "GITHUB_UNAVAILABLE", evaluatedAt });
   try {
     const requested = SHA_RE.test(releaseSha || "") ? releaseSha : undefined;
     const preflight = await runPreflight(requested);
     const blockers = Array.isArray(preflight?.blockers) ? preflight.blockers : [];
-    const unavailable = blockers.some((item) => item?.code === "GITHUB_UNAVAILABLE");
     const evaluatedAt = preflight?.generatedAt || nowIso(nowMs);
-    if (unavailable) {
-      return { ok: false, errorCode: "GITHUB_UNAVAILABLE", evaluatedAt };
+    if (blockers.some((item) => item?.code === "GITHUB_UNAVAILABLE")) {
+      return gitUnavailable(evaluatedAt);
     }
-    const observedReleaseSha = SHA_RE.test(preflight?.source?.sha || "") ? preflight.source.sha : null;
-    const baseSha = SHA_RE.test(preflight?.destination?.sha || "") ? preflight.destination.sha : null;
-    if (!observedReleaseSha || !baseSha) {
-      return { ok: false, errorCode: "GITHUB_UNAVAILABLE", evaluatedAt };
-    }
+    const shaOf = (value) => (SHA_RE.test(value || "") ? value : null);
+    const observedReleaseSha = shaOf(preflight?.source?.sha);
+    const baseSha = shaOf(preflight?.destination?.sha);
+    if (!observedReleaseSha || !baseSha) return gitUnavailable(evaluatedAt);
     return {
       ok: true,
       releaseSha: observedReleaseSha,
@@ -82,25 +81,29 @@ export async function readGitReadinessEvidence({ releaseSha, nowMs = Date.now() 
       evaluatedAt,
     };
   } catch {
-    return { ok: false, errorCode: "GITHUB_UNAVAILABLE", evaluatedAt: nowIso(nowMs) };
+    return gitUnavailable(nowIso(nowMs));
   }
 }
 
+// ── Manutenção ──────────────────────────────────────────────
+
+// Valida a linha única de app_maintenance_state; qualquer campo fora do contrato => null.
 function normalizeMaintenanceEvidence(row, evaluatedAt) {
   if (!row || typeof row !== "object") return null;
-    if (!isMaintenancePhase(row.phase)) return null;
-  if (!Number.isInteger(row.version) || row.version < 0) return null;
-  if (!Number.isInteger(row.epoch) || row.epoch < 0) return null;
-  if (!isValidIsoTimestamp(row.updated_at)) return null;
-  if (!isValidOptionalTimestamp(row.fence_effective_at)) return null;
-  if (!isValidOptionalTimestamp(row.quiet_since)) return null;
-  if (!isValidOptionalTimestamp(row.quiescent_at)) return null;
-  if (!isValidOptionalString(row.release_id)) return null;
-  if (!isValidOptionalString(row.target_sha)) return null;
-  if (!isValidOptionalString(row.plan_kind)) return null;
-  if (!isValidOptionalString(row.db_plan_id)) return null;
   const loginGate = row.login_gate ?? null;
-  if (loginGate != null && !isLoginGateState(loginGate)) return null;
+  const camposValidos = isMaintenancePhase(row.phase)
+    && isCountOrEpoch(row.version)
+    && isCountOrEpoch(row.epoch)
+    && isValidIsoTimestamp(row.updated_at)
+    && isValidOptionalTimestamp(row.fence_effective_at)
+    && isValidOptionalTimestamp(row.quiet_since)
+    && isValidOptionalTimestamp(row.quiescent_at)
+    && isValidOptionalString(row.release_id)
+    && isValidOptionalString(row.target_sha)
+    && isValidOptionalString(row.plan_kind)
+    && isValidOptionalString(row.db_plan_id)
+    && (loginGate == null || isLoginGateState(loginGate));
+  if (!camposValidos) return null;
   return {
     ok: true,
     phase: row.phase,
@@ -124,6 +127,22 @@ function normalizeMaintenanceEvidence(row, evaluatedAt) {
   };
 }
 
+// Chama o Supabase e lê o JSON; rede, status HTTP ou JSON inválido => { ok: false }.
+async function fetchJson(url, init) {
+  let response;
+  try {
+    response = await fetch(url, init);
+  } catch {
+    return { ok: false };
+  }
+  if (!response.ok) return { ok: false };
+  try {
+    return { ok: true, data: await response.json() };
+  } catch {
+    return { ok: false };
+  }
+}
+
 export async function readMaintenanceReadinessEvidence({ nowMs = Date.now() } = {}) {
   const evaluatedAt = nowIso(nowMs);
   const baseUrl = supabaseUrl();
@@ -131,62 +150,45 @@ export async function readMaintenanceReadinessEvidence({ nowMs = Date.now() } = 
   if (!baseUrl || !headers) {
     return { ok: false, errorCode: "MAINTENANCE_STATE_UNAVAILABLE", evaluatedAt };
   }
-  let response;
-  try {
-    response = await fetch(
-      `${baseUrl}/rest/v1/${STATE_TABLE}?select=${READINESS_STATE_SELECT}&scope=eq.global&limit=2`,
-      { method: "GET", headers },
-    );
-  } catch {
+  const loaded = await fetchJson(
+    `${baseUrl}/rest/v1/${STATE_TABLE}?select=${READINESS_STATE_SELECT}&scope=eq.global&limit=2`,
+    { method: "GET", headers },
+  );
+  if (!loaded.ok) {
     return { ok: false, errorCode: "MAINTENANCE_STATE_UNAVAILABLE", evaluatedAt };
   }
-  if (!response.ok) {
-    return { ok: false, errorCode: "MAINTENANCE_STATE_UNAVAILABLE", evaluatedAt };
-  }
-  let rows;
-  try {
-    rows = await response.json();
-  } catch {
-    return { ok: false, errorCode: "MAINTENANCE_STATE_UNAVAILABLE", evaluatedAt };
-  }
-  if (!Array.isArray(rows) || rows.length !== 1) {
-    return { ok: false, errorCode: "MAINTENANCE_STATE_INTEGRITY_ERROR", evaluatedAt };
-  }
-  const evidence = normalizeMaintenanceEvidence(rows[0], evaluatedAt);
+  // Tem de existir exatamente uma linha global, e ela tem de obedecer ao contrato.
+  const rows = loaded.data;
+  const evidence = Array.isArray(rows) && rows.length === 1
+    ? normalizeMaintenanceEvidence(rows[0], evaluatedAt)
+    : null;
   if (!evidence) {
     return { ok: false, errorCode: "MAINTENANCE_STATE_INTEGRITY_ERROR", evaluatedAt };
   }
   return evidence;
 }
 
+// ── Sessões e operações em voo ──────────────────────────────
+
 export async function readSessionZeroProof({ nowMs = Date.now() } = {}) {
   const evaluatedAt = nowIso(nowMs);
+  const unavailable = (errorCode = "SESSION_ZERO_PROOF_UNAVAILABLE") => (
+    { ok: false, unavailable: true, errorCode, evaluatedAt }
+  );
   const baseUrl = supabaseUrl();
   const headers = buildServiceRoleHeaders({ json: true });
-  if (!baseUrl || !headers) {
-    return { ok: false, unavailable: true, errorCode: "SESSION_ZERO_PROOF_UNAVAILABLE", evaluatedAt };
-  }
-  let response;
-  try {
-    response = await fetch(`${baseUrl}/rest/v1/rpc/${ZERO_PROOF_RPC}`, {
-      method: "POST",
-      headers,
-      body: "{}",
-    });
-  } catch {
-    return { ok: false, unavailable: true, errorCode: "SESSION_ZERO_PROOF_UNAVAILABLE", evaluatedAt };
-  }
-  if (!response.ok) {
-    return { ok: false, unavailable: true, errorCode: "SESSION_ZERO_PROOF_UNAVAILABLE", evaluatedAt };
-  }
-  let payload;
-  try {
-    payload = await response.json();
-  } catch {
-    return { ok: false, unavailable: true, errorCode: "SESSION_ZERO_PROOF_UNAVAILABLE", evaluatedAt };
-  }
+  if (!baseUrl || !headers) return unavailable();
+
+  const loaded = await fetchJson(`${baseUrl}/rest/v1/rpc/${ZERO_PROOF_RPC}`, {
+    method: "POST",
+    headers,
+    body: "{}",
+  });
+  if (!loaded.ok) return unavailable();
+
+  const payload = loaded.data;
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-    return { ok: false, unavailable: true, errorCode: "SESSION_ZERO_PROOF_INVALID", evaluatedAt };
+    return unavailable("SESSION_ZERO_PROOF_INVALID");
   }
   return {
     ok: true,
@@ -202,40 +204,27 @@ export async function readSessionZeroProof({ nowMs = Date.now() } = {}) {
 
 export async function readInFlightOperationsEvidence({ nowMs = Date.now() } = {}) {
   const evaluatedAt = nowIso(nowMs);
+  const unavailable = () => ({ ok: false, errorCode: "IN_FLIGHT_REGISTRY_UNAVAILABLE", evaluatedAt });
   const baseUrl = supabaseUrl();
   const headers = buildServiceRoleHeaders();
-  if (!baseUrl || !headers) {
-    return { ok: false, errorCode: "IN_FLIGHT_REGISTRY_UNAVAILABLE", evaluatedAt };
-  }
-  let response;
-  try {
-    response = await fetch(
-      `${baseUrl}/rest/v1/${OPERATIONS_TABLE}?select=id&status=eq.IN_FLIGHT&limit=200`,
-      { method: "GET", headers },
-    );
-  } catch {
-    return { ok: false, errorCode: "IN_FLIGHT_REGISTRY_UNAVAILABLE", evaluatedAt };
-  }
-  if (!response.ok) {
-    return { ok: false, errorCode: "IN_FLIGHT_REGISTRY_UNAVAILABLE", evaluatedAt };
-  }
-  let rows;
-  try {
-    rows = await response.json();
-  } catch {
-    return { ok: false, errorCode: "IN_FLIGHT_REGISTRY_UNAVAILABLE", evaluatedAt };
-  }
-  if (!Array.isArray(rows)) {
-    return { ok: false, errorCode: "IN_FLIGHT_REGISTRY_UNAVAILABLE", evaluatedAt };
-  }
+  if (!baseUrl || !headers) return unavailable();
+
+  const loaded = await fetchJson(
+    `${baseUrl}/rest/v1/${OPERATIONS_TABLE}?select=id&status=eq.IN_FLIGHT&limit=200`,
+    { method: "GET", headers },
+  );
+  if (!loaded.ok || !Array.isArray(loaded.data)) return unavailable();
   return {
     ok: true,
     coverageComplete: false,
-    inFlightCount: rows.length,
+    inFlightCount: loaded.data.length,
     evaluatedAt,
   };
 }
 
+// ── Coleta e avaliação ──────────────────────────────────────
+
+// Adapter que lança vira o fallback (já com errorCode), nunca derruba a coleta.
 async function safeAdapter(label, fn, fallback) {
   try {
     return await fn();
@@ -251,26 +240,28 @@ export async function collectReadinessEvidence({
   nowMs = Date.now(),
   adapters = {},
 } = {}) {
+  const evaluatedAt = nowIso(nowMs);
   const git = await safeAdapter(
     "GIT",
     () => (adapters.git || readGitReadinessEvidence)({ releaseSha, nowMs }),
-    { ok: false, errorCode: "GITHUB_UNAVAILABLE", evaluatedAt: nowIso(nowMs) },
+    { ok: false, errorCode: "GITHUB_UNAVAILABLE", evaluatedAt },
   );
   let maintenance = await safeAdapter(
     "MAINTENANCE",
     () => (adapters.maintenance || readMaintenanceReadinessEvidence)({ nowMs }),
-    { ok: false, errorCode: "MAINTENANCE_STATE_UNAVAILABLE", evaluatedAt: nowIso(nowMs) },
+    { ok: false, errorCode: "MAINTENANCE_STATE_UNAVAILABLE", evaluatedAt },
   );
   const sessionZero = await safeAdapter(
     "SESSION_ZERO",
     () => (adapters.sessionZero || readSessionZeroProof)({ nowMs }),
-    { ok: false, unavailable: true, errorCode: "SESSION_ZERO_PROOF_UNAVAILABLE", evaluatedAt: nowIso(nowMs) },
+    { ok: false, unavailable: true, errorCode: "SESSION_ZERO_PROOF_UNAVAILABLE", evaluatedAt },
   );
   let inFlight = await safeAdapter(
     "IN_FLIGHT",
     () => (adapters.inFlight || readInFlightOperationsEvidence)({ nowMs }),
-    { ok: false, errorCode: "IN_FLIGHT_REGISTRY_UNAVAILABLE", evaluatedAt: nowIso(nowMs) },
+    { ok: false, errorCode: "IN_FLIGHT_REGISTRY_UNAVAILABLE", evaluatedAt },
   );
+
   // PDB-I2D1 — CATALOG_PROBE (read-only, injetável). Sem adapter, permanece a
   // cobertura estática do repositório (INCOMPLETA por construção). Com adapter,
   // a evidência do CATÁLOGO substitui a estática; falha do probe => incompleta.
@@ -280,22 +271,21 @@ export async function collectReadinessEvidence({
     const probe = await safeAdapter(
       "COVERAGE_PROBE",
       () => adapters.coverageProbe({ nowMs }),
-      { ok: false, errorCode: "CATALOG_PROBE_UNAVAILABLE", evaluatedAt: nowIso(nowMs) },
+      { ok: false, errorCode: "CATALOG_PROBE_UNAVAILABLE", evaluatedAt },
     );
     if (maintenance?.ok === true) maintenance = { ...maintenance, writeFenceCoverage: probe };
     if (inFlight?.ok === true) {
-      inFlight = {
-        ...inFlight,
-        coverageComplete: evaluateWriteFenceCoverage(probe, { nowMs }).registryComplete === true,
-      };
+      const registryComplete = evaluateWriteFenceCoverage(probe, { nowMs }).registryComplete === true;
+      inFlight = { ...inFlight, coverageComplete: registryComplete };
     }
   }
-  let plan = { absent: true, ok: false, errorCode: "PLAN_EVIDENCE_ABSENT", evaluatedAt: nowIso(nowMs) };
+
+  let plan = { absent: true, ok: false, errorCode: "PLAN_EVIDENCE_ABSENT", evaluatedAt };
   if (planId) {
     plan = await safeAdapter(
       "PLAN",
       () => (adapters.plan || readPlanEvidence)({ planId, nowMs }),
-      { ok: false, errorCode: "PLAN_EVIDENCE_UNAVAILABLE", evaluatedAt: nowIso(nowMs) },
+      { ok: false, errorCode: "PLAN_EVIDENCE_UNAVAILABLE", evaluatedAt },
     );
   }
   let schemaSafety = { absent: true };
@@ -303,7 +293,7 @@ export async function collectReadinessEvidence({
     schemaSafety = await safeAdapter(
       "SCHEMA_SAFETY",
       () => adapters.schemaSafety({ plan, nowMs }),
-      { ok: false, errorCode: "SCHEMA_SAFETY_EVIDENCE_UNAVAILABLE", evaluatedAt: nowIso(nowMs) },
+      { ok: false, errorCode: "SCHEMA_SAFETY_EVIDENCE_UNAVAILABLE", evaluatedAt },
     );
   }
   // PDB-I2B — evidência de backup: adapter injetável e READ-ONLY. Sem adapter → ausente (UNKNOWN).
@@ -312,7 +302,7 @@ export async function collectReadinessEvidence({
     backup = await safeAdapter(
       "BACKUP",
       () => adapters.backup({ plan, backupBinding, nowMs }),
-      { ok: false, errorCode: "BACKUP_STORE_UNAVAILABLE", evaluatedAt: nowIso(nowMs) },
+      { ok: false, errorCode: "BACKUP_STORE_UNAVAILABLE", evaluatedAt },
     );
   }
   return { git, maintenance, sessionZero, inFlight, plan, schemaSafety, backup, backupBinding };
@@ -330,16 +320,14 @@ export async function evaluateDbReleaseReadiness({
 } = {}) {
   try {
     const evidence = await collectReadinessEvidence({ releaseSha, planId, backupBinding, nowMs, adapters });
-    const scheduledEffective = scheduled === true || evidence.plan?.status === "SCHEDULED";
+    const { plan } = evidence;
     return buildReadinessSnapshot({
       evidence,
-      releaseSha: releaseSha || evidence.plan?.targetReleaseSha || null,
-      baseSha: baseSha || evidence.git?.baseSha || evidence.plan?.baseSha || null,
-      planId: planId || evidence.plan?.id || null,
-      scheduled: scheduledEffective,
-      generation: evidence.plan?.readinessGeneration
-        ?? evidence.maintenance?.version
-        ?? null,
+      releaseSha: releaseSha || plan?.targetReleaseSha || null,
+      baseSha: baseSha || evidence.git?.baseSha || plan?.baseSha || null,
+      planId: planId || plan?.id || null,
+      scheduled: scheduled === true || plan?.status === "SCHEDULED",
+      generation: plan?.readinessGeneration ?? evidence.maintenance?.version ?? null,
       nowMs,
       stale,
     });

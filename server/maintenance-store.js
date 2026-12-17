@@ -1,30 +1,26 @@
 // ════════════════════════════════════════════════════════════
-//  MICROGATE 08-B2-A — Leitura server-side do Maintenance Write Fence.
+//  Estado de manutenção (Microgate 08-B2-A / B15-A2), lado servidor.
 //
-//  Lê exclusivamente public.vw_app_maintenance_public (migration 140),
-//  a projeção pública mínima do singleton de manutenção. Nenhuma escrita:
-//  somente GET contra o REST do PostgREST. Reaplica buildServiceRoleHeaders
-//  de server/release-store.js — mesmo padrão server-side já adotado pelo
-//  projeto para autenticar contra o Supabase sem nunca expor a credencial
-//  ao caller.
+//  - readMaintenanceState: leitura pública, só a view
+//    public.vw_app_maintenance_public (migration 140).
+//  - readMaintenanceAdminState: leitura administrativa direto da tabela
+//    app_maintenance_state; só /api/maintenance com Bearer + Super Admin
+//    chama.
+//  - start/noticeMaintenanceOrchestration: escrita via as RPCs já existentes
+//    das migrations 153/156. Nenhuma migration, tabela ou RPC nova.
 //
-//  B15-A2 acrescenta leitura administrativa (readMaintenanceAdminState,
-//  direto em app_maintenance_state — nunca exposta a anon/authenticated,
-//  só chamada a partir de /api/maintenance com Bearer + Super Admin) e os
-//  dois wrappers de escrita que consomem as RPCs já existentes das
-//  migrations 153/156 (app_maintenance_orchestration_start/notice).
-//  Nenhuma migration nova, nenhuma tabela/coluna/RPC nova — somente
-//  chamadas HTTP ao contrato SQL já aplicado.
+//  Tudo usa service_role (buildServiceRoleHeaders) e nunca expõe a
+//  credencial a quem chama.
 // ════════════════════════════════════════════════════════════
 
 import { buildServiceRoleHeaders } from "./release-store.js";
 
 const VIEW = "vw_app_maintenance_public";
 const STATE_TABLE = "app_maintenance_state";
-// Colunas reais de app_maintenance_state (migration 140) — leitura
-// administrativa. Nunca inclui message_operator/abort_reason/
-// created_by_user_id/created_by_email/updated_by_user_id (dados internos
-// sem necessidade real para a tela B15).
+
+// Colunas da leitura administrativa. Ficam de fora message_operator,
+// abort_reason, created_by_* e updated_by_user_id: dado interno que a tela
+// não precisa.
 const ADMIN_SELECT = [
   "phase", "version", "epoch", "release_id", "target_sha", "reason",
   "notice_started_at", "scheduled_for", "fence_effective_at", "drain_started_at",
@@ -32,11 +28,12 @@ const ADMIN_SELECT = [
   "recovering_at", "completed_at", "aborted_at", "timeout_at", "result_code",
   "message_public", "updated_by_email", "updated_at", "created_at",
 ].join(",");
-// Exatamente as 7 colunas públicas da view — nunca acrescentar coluna da
-// tabela bruta (app_maintenance_state) aqui.
+
+// Exatamente as 7 colunas públicas da view; nunca acrescentar coluna da
+// tabela bruta aqui.
 const PUBLIC_SELECT = "phase,epoch,fence_effective_at,notice_started_at,scheduled_for,message_public,updated_at";
 
-// phase é enum discreto (migration 140): nunca comparar/ordenar lexicalmente.
+// phase é enum discreto (migration 140): nunca comparar/ordenar por texto.
 const VALID_PHASES = new Set([
   "NORMAL",
   "NOTICE",
@@ -53,214 +50,148 @@ const VALID_PHASES = new Set([
 
 const supabaseUrl = () => process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "";
 
-function isValidIsoTimestamp(value) {
-  if (typeof value !== "string" || !value) return false;
-  return !Number.isNaN(new Date(value).getTime());
-}
+// ───────────── validação das linhas ─────────────
 
-function isValidOptionalTimestamp(value) {
-  return value === null || isValidIsoTimestamp(value);
-}
+const isIsoTimestamp = (value) =>
+  typeof value === "string" && value !== "" && Number.isFinite(new Date(value).getTime());
 
-function isValidOptionalMessage(value) {
-  return value === null || typeof value === "string";
-}
+const isNaturalInteger = (value) => Number.isInteger(value) && value >= 0;
 
-// Valida e projeta a linha crua do PostgREST no contrato público da API.
-// Qualquer desvio do esperado (phase fora do enum, epoch inválido,
-// updated_at ausente/inválido, timestamps opcionais malformados,
-// message_public de tipo errado) retorna null — o caller trata isso como
-// falha de integridade, nunca inventa um valor default.
+// Opcional aqui é null explícito: undefined (coluna ausente) reprova.
+const orNull = (isValid) => (value) => value === null || isValid(value);
+
+const isString = (value) => typeof value === "string";
+
+const isPhase = (value) => VALID_PHASES.has(value);
+
+// Regras [coluna, validador] na ordem em que são conferidas. Qualquer desvio
+// faz a linha inteira ser rejeitada (nunca se inventa valor padrão).
+const PUBLIC_RULES = [
+  ["phase", isPhase],
+  ["epoch", isNaturalInteger],
+  ["updated_at", isIsoTimestamp],
+  ["fence_effective_at", orNull(isIsoTimestamp)],
+  ["notice_started_at", orNull(isIsoTimestamp)],
+  ["scheduled_for", orNull(isIsoTimestamp)],
+  ["message_public", orNull(isString)],
+];
+
+const ADMIN_TIMESTAMP_COLUMNS = [
+  "notice_started_at", "scheduled_for", "fence_effective_at", "drain_started_at",
+  "quiet_since", "quiescent_at", "release_started_at", "smoke_started_at",
+  "recovering_at", "completed_at", "aborted_at", "timeout_at",
+];
+
+const ADMIN_RULES = [
+  ["phase", isPhase],
+  ["version", isNaturalInteger],
+  ["epoch", isNaturalInteger],
+  ["updated_at", isIsoTimestamp],
+  ["created_at", isIsoTimestamp],
+  ...ADMIN_TIMESTAMP_COLUMNS.map((coluna) => [coluna, orNull(isIsoTimestamp)]),
+  ["reason", orNull(isString)],
+  ["result_code", orNull(isString)],
+  ["message_public", orNull(isString)],
+  ["updated_by_email", orNull(isString)],
+  ["release_id", orNull(isString)],
+  ["target_sha", orNull(isString)],
+];
+
+const isRowValid = (row, rules) =>
+  Boolean(row) && typeof row === "object" && rules.every(([coluna, valido]) => valido(row[coluna]));
+
+const orNullValue = (value) => value ?? null;
+
 function normalizeRow(row) {
-  if (!row || typeof row !== "object") return null;
-  if (!VALID_PHASES.has(row.phase)) return null;
-  if (!Number.isInteger(row.epoch) || row.epoch < 0) return null;
-  if (!isValidIsoTimestamp(row.updated_at)) return null;
-  if (!isValidOptionalTimestamp(row.fence_effective_at)) return null;
-  if (!isValidOptionalTimestamp(row.notice_started_at)) return null;
-  if (!isValidOptionalTimestamp(row.scheduled_for)) return null;
-  if (!isValidOptionalMessage(row.message_public)) return null;
-
+  if (!isRowValid(row, PUBLIC_RULES)) return null;
   return {
     phase: row.phase,
     epoch: row.epoch,
-    fenceEffectiveAt: row.fence_effective_at ?? null,
-    noticeStartedAt: row.notice_started_at ?? null,
-    scheduledFor: row.scheduled_for ?? null,
-    messagePublic: row.message_public ?? null,
+    fenceEffectiveAt: orNullValue(row.fence_effective_at),
+    noticeStartedAt: orNullValue(row.notice_started_at),
+    scheduledFor: orNullValue(row.scheduled_for),
+    messagePublic: orNullValue(row.message_public),
     updatedAt: row.updated_at,
   };
 }
 
-// Leitura pública read-only do singleton de manutenção. Íntegro somente com
-// EXATAMENTE 1 row — 0 ou 2+ rows é falha de integridade (nunca inventa
-// NORMAL na ausência do singleton). Nenhum POST/PATCH/PUT/DELETE/RPC.
-export async function readMaintenanceState() {
-  const baseUrl = supabaseUrl();
-  if (!baseUrl) {
-    return { ok: false, error: "MAINTENANCE_STATE_UNAVAILABLE" };
-  }
-
-  const headers = buildServiceRoleHeaders();
-  if (!headers) {
-    return { ok: false, error: "MAINTENANCE_STATE_UNAVAILABLE" };
-  }
-
-  let response;
-  try {
-    // limit=2 (não 1): permite detectar violação do singleton (2+ rows) em
-    // vez de mascará-la silenciosamente.
-    response = await fetch(
-      `${baseUrl}/rest/v1/${VIEW}?select=${PUBLIC_SELECT}&limit=2`,
-      { method: "GET", headers },
-    );
-  } catch {
-    return { ok: false, error: "MAINTENANCE_STATE_UNAVAILABLE" };
-  }
-
-  if (!response.ok) {
-    return { ok: false, error: "MAINTENANCE_STATE_UNAVAILABLE" };
-  }
-
-  let rows;
-  try {
-    rows = await response.json();
-  } catch {
-    return { ok: false, error: "MAINTENANCE_STATE_UNAVAILABLE" };
-  }
-
-  if (!Array.isArray(rows) || rows.length !== 1) {
-    return { ok: false, error: "MAINTENANCE_STATE_INTEGRITY_ERROR" };
-  }
-
-  const state = normalizeRow(rows[0]);
-  if (!state) {
-    return { ok: false, error: "MAINTENANCE_STATE_INTEGRITY_ERROR" };
-  }
-
-  return { ok: true, state };
-}
-
-// ════════════════════════════════════════════════════════════
-//  B15-A2 — Leitura administrativa (app_maintenance_state direto)
-// ════════════════════════════════════════════════════════════
-
-function isValidOptionalString(value) {
-  return value === null || typeof value === "string";
-}
-
-// Mesma disciplina fail-closed de normalizeRow: qualquer desvio do formato
-// esperado retorna null (nunca inventa default). release_id/target_sha
-// vêm sempre juntos (NULL/NULL ou full/full) pelo binding_guard da
-// migration 153, mas a validação aqui não assume isso — só tipa cada campo.
 function normalizeAdminRow(row) {
-  if (!row || typeof row !== "object") return null;
-  if (!VALID_PHASES.has(row.phase)) return null;
-  if (!Number.isInteger(row.version) || row.version < 0) return null;
-  if (!Number.isInteger(row.epoch) || row.epoch < 0) return null;
-  if (!isValidIsoTimestamp(row.updated_at)) return null;
-  if (!isValidIsoTimestamp(row.created_at)) return null;
-
-  const optionalTimestampFields = [
-    "notice_started_at", "scheduled_for", "fence_effective_at", "drain_started_at",
-    "quiet_since", "quiescent_at", "release_started_at", "smoke_started_at",
-    "recovering_at", "completed_at", "aborted_at", "timeout_at",
-  ];
-  for (const field of optionalTimestampFields) {
-    if (!isValidOptionalTimestamp(row[field])) return null;
-  }
-
-  if (!isValidOptionalString(row.reason)) return null;
-  if (!isValidOptionalString(row.result_code)) return null;
-  if (!isValidOptionalMessage(row.message_public)) return null;
-  if (!isValidOptionalString(row.updated_by_email)) return null;
-  if (!isValidOptionalString(row.release_id)) return null;
-  if (!isValidOptionalString(row.target_sha)) return null;
-
+  if (!isRowValid(row, ADMIN_RULES)) return null;
   return {
     phase: row.phase,
     version: row.version,
     epoch: row.epoch,
-    releaseId: row.release_id ?? null,
-    targetSha: row.target_sha ?? null,
-    reason: row.reason ?? null,
-    noticeStartedAt: row.notice_started_at ?? null,
-    scheduledFor: row.scheduled_for ?? null,
-    fenceEffectiveAt: row.fence_effective_at ?? null,
-    drainStartedAt: row.drain_started_at ?? null,
-    quietSince: row.quiet_since ?? null,
-    quiescentAt: row.quiescent_at ?? null,
-    releaseStartedAt: row.release_started_at ?? null,
-    smokeStartedAt: row.smoke_started_at ?? null,
-    recoveringAt: row.recovering_at ?? null,
-    completedAt: row.completed_at ?? null,
-    abortedAt: row.aborted_at ?? null,
-    timeoutAt: row.timeout_at ?? null,
-    resultCode: row.result_code ?? null,
-    messagePublic: row.message_public ?? null,
-    updatedByEmail: row.updated_by_email ?? null,
+    releaseId: orNullValue(row.release_id),
+    targetSha: orNullValue(row.target_sha),
+    reason: orNullValue(row.reason),
+    noticeStartedAt: orNullValue(row.notice_started_at),
+    scheduledFor: orNullValue(row.scheduled_for),
+    fenceEffectiveAt: orNullValue(row.fence_effective_at),
+    drainStartedAt: orNullValue(row.drain_started_at),
+    quietSince: orNullValue(row.quiet_since),
+    quiescentAt: orNullValue(row.quiescent_at),
+    releaseStartedAt: orNullValue(row.release_started_at),
+    smokeStartedAt: orNullValue(row.smoke_started_at),
+    recoveringAt: orNullValue(row.recovering_at),
+    completedAt: orNullValue(row.completed_at),
+    abortedAt: orNullValue(row.aborted_at),
+    timeoutAt: orNullValue(row.timeout_at),
+    resultCode: orNullValue(row.result_code),
+    messagePublic: orNullValue(row.message_public),
+    updatedByEmail: orNullValue(row.updated_by_email),
     updatedAt: row.updated_at,
     createdAt: row.created_at,
   };
 }
 
-// Leitura administrativa (service_role, nunca exposta diretamente ao
-// browser — só via /api/maintenance?scope=admin com Bearer + Super Admin).
-// Mesma disciplina fail-closed da leitura pública: exatamente 1 row, nunca
-// inventa NORMAL na ausência do singleton. Nenhum POST/PATCH/PUT/DELETE.
-export async function readMaintenanceAdminState() {
+// ───────────── leitura do singleton ─────────────
+
+const falhaIndisponivel = () => ({ ok: false, error: "MAINTENANCE_STATE_UNAVAILABLE" });
+const falhaIntegridade = () => ({ ok: false, error: "MAINTENANCE_STATE_INTEGRITY_ERROR" });
+
+// GET de uma consulta que deve devolver EXATAMENTE 1 linha (o singleton).
+// 0 ou 2+ linhas é falha de integridade; pedimos limit=2 justamente para
+// enxergar a duplicidade em vez de escondê-la. Só leitura, sem escrita.
+async function readSingleton(consulta, normalize) {
   const baseUrl = supabaseUrl();
-  if (!baseUrl) {
-    return { ok: false, error: "MAINTENANCE_STATE_UNAVAILABLE" };
-  }
+  if (!baseUrl) return falhaIndisponivel();
 
   const headers = buildServiceRoleHeaders();
-  if (!headers) {
-    return { ok: false, error: "MAINTENANCE_STATE_UNAVAILABLE" };
-  }
+  if (!headers) return falhaIndisponivel();
 
   let response;
   try {
-    response = await fetch(
-      `${baseUrl}/rest/v1/${STATE_TABLE}?select=${ADMIN_SELECT}&scope=eq.global&limit=2`,
-      { method: "GET", headers },
-    );
+    response = await fetch(`${baseUrl}/rest/v1/${consulta}`, { method: "GET", headers });
   } catch {
-    return { ok: false, error: "MAINTENANCE_STATE_UNAVAILABLE" };
+    return falhaIndisponivel();
   }
-
-  if (!response.ok) {
-    return { ok: false, error: "MAINTENANCE_STATE_UNAVAILABLE" };
-  }
+  if (!response.ok) return falhaIndisponivel();
 
   let rows;
   try {
     rows = await response.json();
   } catch {
-    return { ok: false, error: "MAINTENANCE_STATE_UNAVAILABLE" };
+    return falhaIndisponivel();
   }
 
-  if (!Array.isArray(rows) || rows.length !== 1) {
-    return { ok: false, error: "MAINTENANCE_STATE_INTEGRITY_ERROR" };
-  }
+  if (!Array.isArray(rows) || rows.length !== 1) return falhaIntegridade();
 
-  const state = normalizeAdminRow(rows[0]);
-  if (!state) {
-    return { ok: false, error: "MAINTENANCE_STATE_INTEGRITY_ERROR" };
-  }
-
-  return { ok: true, state };
+  const state = normalize(rows[0]);
+  return state ? { ok: true, state } : falhaIntegridade();
 }
 
-// ════════════════════════════════════════════════════════════
-//  B15-A2 — RPCs de escrita (migrations 153/156, já aplicadas).
-//  Nenhuma RPC nova: somente chamadas HTTP às funções públicas existentes.
-//  Ambas retornam void — sucesso é HTTP 2xx (204 no content) sem body.
-//  Falha: PostgREST devolve {code,details,hint,message} — "details" é o
-//  detail sanitizado (STATE_CONFLICT/VERSION_CONFLICT/NOT_FOUND/
-//  TARGET_MISMATCH/ACTIVE_RELEASE_CONFLICT) usado pelo raise exception das
-//  migrations 153/156. Nunca repassa message/hint/stack ao caller.
-// ════════════════════════════════════════════════════════════
+export async function readMaintenanceState() {
+  return readSingleton(`${VIEW}?select=${PUBLIC_SELECT}&limit=2`, normalizeRow);
+}
+
+export async function readMaintenanceAdminState() {
+  return readSingleton(`${STATE_TABLE}?select=${ADMIN_SELECT}&scope=eq.global&limit=2`, normalizeAdminRow);
+}
+
+// ───────────── RPCs de orquestração (migrations 153/156) ─────────────
+// Retornam void: sucesso é HTTP 2xx sem corpo. Na falha o PostgREST manda
+// {code, details, hint, message}; só "details" (código sanitizado do raise
+// exception) é aproveitado, nunca message/hint/stack.
 
 const KNOWN_RPC_ERROR_CODES = new Set([
   "NOT_FOUND",
@@ -271,20 +202,15 @@ const KNOWN_RPC_ERROR_CODES = new Set([
   "INVALID_TRANSITION",
 ]);
 
-function sanitizeRpcErrorCode(value) {
-  return typeof value === "string" && KNOWN_RPC_ERROR_CODES.has(value) ? value : null;
-}
+const knownRpcCode = (value) =>
+  typeof value === "string" && KNOWN_RPC_ERROR_CODES.has(value) ? value : null;
 
 async function callOrchestrationRpc(fnName, payload) {
   const baseUrl = supabaseUrl();
-  if (!baseUrl) {
-    return { ok: false, code: null };
-  }
+  if (!baseUrl) return { ok: false, code: null };
 
   const headers = buildServiceRoleHeaders({ json: true });
-  if (!headers) {
-    return { ok: false, code: null };
-  }
+  if (!headers) return { ok: false, code: null };
 
   let response;
   try {
@@ -297,25 +223,20 @@ async function callOrchestrationRpc(fnName, payload) {
     return { ok: false, code: null };
   }
 
-  if (response.ok) {
-    return { ok: true };
-  }
+  if (response.ok) return { ok: true };
 
   let body = null;
   try {
     body = await response.json();
   } catch {
-    /* corpo não-JSON — details indisponível */
+    // corpo que não é JSON: o código fica indisponível
   }
-
-  return { ok: false, code: sanitizeRpcErrorCode(body?.details) };
+  return { ok: false, code: knownRpcCode(body?.details) };
 }
 
-// public.app_maintenance_orchestration_start(uuid, text, uuid, text, text, jsonb)
-// Actor SEMPRE vem da sessão autenticada (operator resolvido em
-// /api/maintenance) — nunca do body do client. targetSha SEMPRE vem da
-// release já revalidada no servidor (server/release-store.js), nunca do
-// que o browser enviou.
+// app_maintenance_orchestration_start(uuid, text, uuid, text, text, jsonb).
+// Ator vem sempre da sessão autenticada e targetSha da release já
+// revalidada no servidor; nunca do corpo enviado pelo browser.
 export async function startMaintenanceOrchestration({
   releaseId,
   targetSha,
@@ -327,17 +248,16 @@ export async function startMaintenanceOrchestration({
   return callOrchestrationRpc("app_maintenance_orchestration_start", {
     p_release_id: releaseId,
     p_target_sha: targetSha,
-    p_actor_user_id: actorUserId ?? null,
-    p_actor_email: actorEmail ?? null,
-    p_reason: reason ?? null,
-    p_metadata: metadata ?? null,
+    p_actor_user_id: orNullValue(actorUserId),
+    p_actor_email: orNullValue(actorEmail),
+    p_reason: orNullValue(reason),
+    p_metadata: orNullValue(metadata),
   });
 }
 
-// public.app_maintenance_orchestration_notice(integer, uuid, text, text, text, timestamptz, jsonb)
-// expectedVersion vem sempre do último state administrativo carregado pelo
-// client (nunca digitado manualmente) — o RPC faz o CAS real; o servidor
-// só valida o tipo (inteiro >= 0) antes de repassar.
+// app_maintenance_orchestration_notice(integer, uuid, text, text, text, timestamptz, jsonb).
+// expectedVersion vem do último estado carregado pela tela; quem faz o CAS
+// de verdade é a RPC.
 export async function noticeMaintenanceOrchestration({
   expectedVersion,
   actorUserId,
@@ -349,11 +269,11 @@ export async function noticeMaintenanceOrchestration({
 }) {
   return callOrchestrationRpc("app_maintenance_orchestration_notice", {
     p_expected_version: expectedVersion,
-    p_actor_user_id: actorUserId ?? null,
-    p_actor_email: actorEmail ?? null,
-    p_reason: reason ?? null,
-    p_message_public: messagePublic ?? null,
-    p_scheduled_for: scheduledFor ?? null,
-    p_metadata: metadata ?? null,
+    p_actor_user_id: orNullValue(actorUserId),
+    p_actor_email: orNullValue(actorEmail),
+    p_reason: orNullValue(reason),
+    p_message_public: orNullValue(messagePublic),
+    p_scheduled_for: orNullValue(scheduledFor),
+    p_metadata: orNullValue(metadata),
   });
 }

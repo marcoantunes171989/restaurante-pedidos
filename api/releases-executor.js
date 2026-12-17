@@ -1,23 +1,22 @@
 // ════════════════════════════════════════════════════════════
-//  Vercel Serverless Function: /api/releases-executor
-//  (RELEASE-AUTO-06B) — executor nativo de releases agendadas.
+//  Função serverless /api/releases-executor (RELEASE-AUTO-06B):
+//  executor nativo das releases agendadas.
 //
-//  Chamado pelo Supabase Cron (HML), nunca por um usuário do painel.
-//  Autenticação independente de usuário: Bearer RELEASE_EXECUTOR_SECRET
-//  comparado com crypto.timingSafeEqual. NUNCA aceita releaseId,
-//  targetSha ou scheduledAt do request — todos os dados vêm de
+//  Quem chama é o Supabase Cron (HML), nunca um usuário do painel. A
+//  autenticação não depende de usuário: Bearer RELEASE_EXECUTOR_SECRET
+//  comparado com crypto.timingSafeEqual. A função NUNCA aceita releaseId,
+//  targetSha ou scheduledAt vindos da requisição; tudo sai de
 //  app_release_runs (findDueScheduledRelease / findStaleValidatingRelease).
 //
 //  Processa no máximo UMA release por chamada:
-//    A. uma SCHEDULED vencida (scheduled_at <= now), a mais antiga;
-//    B. senão, uma VALIDATING travada (stale, > 2 minutos) — execução
+//    A. uma SCHEDULED vencida (scheduled_at <= agora), a mais antiga;
+//    B. senão, uma VALIDATING parada (stale, > 2 minutos): execução
 //       interrompida de um ciclo anterior.
-//  Claim atômico (CAS id+status+updated_at) antes de qualquer chamada
-//  GitHub: se a PATCH não afetar nenhuma linha (outro executor já
-//  claimou), o resultado é CLAIM_LOST e nenhum dispatch é tentado.
-//  O dispatch em si é sempre idempotente (executeReleaseCandidate com
-//  idempotent=true) — nunca duplica workflow_dispatch para o mesmo
-//  releaseId.
+//  Antes de qualquer chamada ao GitHub faz o claim atômico (CAS
+//  id+status+updated_at). Se o PATCH não afetar linha alguma (outro executor
+//  já pegou), o resultado é CLAIM_LOST e nenhum dispatch é tentado. O dispatch
+//  é sempre idempotente (executeReleaseCandidate com idempotent=true): nunca
+//  duplica workflow_dispatch para o mesmo releaseId.
 // ════════════════════════════════════════════════════════════
 
 import crypto from "node:crypto";
@@ -41,19 +40,22 @@ function json(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
+const registryUnavailable = (res) => json(res, 503, { ok: false, error: "RELEASE_REGISTRY_UNAVAILABLE" });
+
 const executorSecret = () => process.env.RELEASE_EXECUTOR_SECRET || "";
 
-// Compara em tempo constante. Quando os tamanhos diferem, ainda assim
-// executa um timingSafeEqual (contra si mesmo) para não vazar a
-// diferença de tamanho por timing antes de retornar false.
+// ───────────── autenticação ─────────────
+
+// Compara em tempo constante. Com tamanhos diferentes, ainda assim roda um
+// timingSafeEqual (do segredo contra ele mesmo) para o tempo gasto não
+// denunciar a diferença de tamanho antes de devolver false.
 function timingSafeEqualToken(token, secret) {
   const tokenBuf = Buffer.from(token, "utf8");
   const secretBuf = Buffer.from(secret, "utf8");
-  if (tokenBuf.length !== secretBuf.length) {
-    crypto.timingSafeEqual(secretBuf, secretBuf);
-    return false;
-  }
-  return crypto.timingSafeEqual(tokenBuf, secretBuf);
+  if (tokenBuf.length === secretBuf.length) return crypto.timingSafeEqual(tokenBuf, secretBuf);
+
+  crypto.timingSafeEqual(secretBuf, secretBuf);
+  return false;
 }
 
 function checkAuth(req) {
@@ -61,130 +63,123 @@ function checkAuth(req) {
   if (!secret || Buffer.byteLength(secret, "utf8") < EXECUTOR_SECRET_MIN_BYTES) {
     return { status: 503, error: "EXECUTOR_CONFIG_UNAVAILABLE" };
   }
-  const auth = req.headers.authorization || req.headers.Authorization || "";
-  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+
+  const header = req.headers.authorization || req.headers.Authorization || "";
+  const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
   if (!token || !timingSafeEqualToken(token, secret)) {
     return { status: 401, error: "EXECUTOR_UNAUTHORIZED" };
   }
   return { status: 200 };
 }
 
+// ───────────── resultado do dispatch ─────────────
+
+// Grava VALIDATING -> DISPATCHED.
 async function persistDispatched(release, execResult) {
-  const extra = {
-    github_run_id: execResult.githubRunId ?? null,
-    github_run_url: execResult.githubRunUrl || null,
-  };
   const transitioned = await transitionRelease(release.id, {
     fromStatuses: ["VALIDATING"],
     status: "DISPATCHED",
-    extra,
+    extra: {
+      github_run_id: execResult.githubRunId ?? null,
+      github_run_url: execResult.githubRunUrl || null,
+    },
     event: {
       statusFrom: "VALIDATING",
       source: "executor",
-      // MICROGATE-02 — mesma auditoria de base_sha do promote imediato,
-      // para o caminho agendado (scheduler nativo).
+      // MICROGATE-02: mesma auditoria de base_sha do promote imediato, agora
+      // também no caminho agendado.
       metadata: {
         baseShaOriginal: release.base_sha,
         baseShaValidatedAtDispatch: execResult.baseSha,
       },
     },
   });
-  if (!transitioned.ok) {
-    // GitHub dispatch confirmado, mas a escrita VALIDATING -> DISPATCHED
-    // falhou no registry. Não disparar de novo agora: mantém VALIDATING.
-    // A recuperação stale (idempotent=true) localiza o run já existente
-    // pelo releaseId antes de cogitar um novo dispatch.
-    return { result: "DISPATCH_PERSISTENCE_FAILED" };
-  }
-  return { result: "DISPATCHED" };
+
+  // O GitHub confirmou o dispatch mas a escrita no registro falhou: não
+  // dispara de novo agora, a release continua VALIDATING. A recuperação stale
+  // (idempotent=true) acha o run pelo releaseId antes de pensar em outro
+  // dispatch.
+  return { result: transitioned.ok ? "DISPATCHED" : "DISPATCH_PERSISTENCE_FAILED" };
 }
 
+// Erros do executeReleaseCandidate que mudam o estado da release:
+// erro → { status novo, resultCode gravado, resposta do ciclo }.
+const KNOWN_EXECUTION_ERRORS = new Map([
+  ["RELEASE_NOT_READY", {
+    status: "BLOCKED",
+    resultCode: "RELEASE_NOT_READY",
+    outcome: { result: "BLOCKED", resultCode: "RELEASE_NOT_READY" },
+  }],
+  ["GITHUB_RELEASE_UNAVAILABLE", {
+    status: "FAILED",
+    resultCode: "GITHUB_RELEASE_UNAVAILABLE",
+    outcome: { result: "FAILED", resultCode: "GITHUB_RELEASE_UNAVAILABLE" },
+  }],
+  // Não é falha definitiva: há outra release de produção em andamento. Volta
+  // a SCHEDULED (scheduled_at intacto, já no passado) para o próximo ciclo do
+  // Cron tentar de novo.
+  ["RELEASE_ALREADY_IN_PROGRESS", {
+    status: "SCHEDULED",
+    resultCode: "WAITING_FOR_ACTIVE_RELEASE",
+    outcome: { result: "WAITING_FOR_ACTIVE_RELEASE" },
+  }],
+]);
+
 async function handleExecutionResult(release, execResult) {
-  if (execResult.ok) {
-    return persistDispatched(release, execResult);
-  }
+  if (execResult.ok) return persistDispatched(release, execResult);
 
-  const error = execResult.error;
-
-  if (error === "RELEASE_NOT_READY") {
+  const known = KNOWN_EXECUTION_ERRORS.get(execResult.error);
+  if (known) {
     await transitionRelease(release.id, {
       fromStatuses: ["VALIDATING"],
-      status: "BLOCKED",
-      resultCode: "RELEASE_NOT_READY",
+      status: known.status,
+      resultCode: known.resultCode,
       event: { statusFrom: "VALIDATING", source: "executor" },
     });
-    return { result: "BLOCKED", resultCode: "RELEASE_NOT_READY" };
+    return known.outcome;
   }
 
-  if (error === "GITHUB_RELEASE_UNAVAILABLE") {
-    await transitionRelease(release.id, {
-      fromStatuses: ["VALIDATING"],
-      status: "FAILED",
-      resultCode: "GITHUB_RELEASE_UNAVAILABLE",
-      event: { statusFrom: "VALIDATING", source: "executor" },
-    });
-    return { result: "FAILED", resultCode: "GITHUB_RELEASE_UNAVAILABLE" };
-  }
+  // RELEASE_STATUS_UNAVAILABLE, WORKFLOW_DISPATCH_FAILED ou qualquer resultado
+  // ambíguo (rede, timeout): fail-closed. NÃO marca FAILED; a release segue
+  // VALIDATING (já gravado pelo claim), sem nova escrita. Só a recuperação
+  // stale, após o timeout, tenta de novo, sempre com idempotent=true.
+  return { result: "DISPATCH_UNCERTAIN", resultCode: execResult.error || "UNKNOWN" };
+}
 
-  if (error === "RELEASE_ALREADY_IN_PROGRESS") {
-    // Não é falha definitiva: outra release de produção está em
-    // andamento. Volta para SCHEDULED (scheduled_at inalterado, já no
-    // passado) para o próximo ciclo do Cron tentar de novo.
-    await transitionRelease(release.id, {
-      fromStatuses: ["VALIDATING"],
-      status: "SCHEDULED",
-      resultCode: "WAITING_FOR_ACTIVE_RELEASE",
-      event: { statusFrom: "VALIDATING", source: "executor" },
-    });
-    return { result: "WAITING_FOR_ACTIVE_RELEASE" };
-  }
+// ───────────── ciclo ─────────────
 
-  // RELEASE_STATUS_UNAVAILABLE, WORKFLOW_DISPATCH_FAILED ou qualquer
-  // resultado ambíguo (rede, timeout): fail-closed. NÃO marca FAILED —
-  // mantém VALIDATING (já persistido pelo claim), sem nova escrita.
-  // Só a recuperação stale (após o timeout) tenta de novo, sempre com
-  // idempotent=true.
-  return { result: "DISPATCH_UNCERTAIN", resultCode: error || "UNKNOWN" };
+// Escolhe o candidato do ciclo: a SCHEDULED vencida mais antiga ou, se não
+// houver, uma VALIDATING parada. Devolve { unavailable: true } se o registro
+// falhar.
+async function pickCandidate() {
+  const due = await findDueScheduledRelease(new Date().toISOString());
+  if (!due.ok) return { unavailable: true };
+  if (due.row) return { candidate: due.row };
+
+  const staleBeforeIso = new Date(Date.now() - STALE_VALIDATING_MS).toISOString();
+  const stale = await findStaleValidatingRelease(staleBeforeIso);
+  if (!stale.ok) return { unavailable: true };
+  return { candidate: stale.row };
 }
 
 async function runExecutorCycle(res) {
-  const nowIso = new Date().toISOString();
-  const due = await findDueScheduledRelease(nowIso);
-  if (!due.ok) {
-    return json(res, 503, { ok: false, error: "RELEASE_REGISTRY_UNAVAILABLE" });
-  }
+  const picked = await pickCandidate();
+  if (picked.unavailable) return registryUnavailable(res);
+  if (!picked.candidate) return json(res, 200, { ok: true, result: "NO_DUE_RELEASE" });
 
-  let candidate = due.row;
-  if (!candidate) {
-    const staleBeforeIso = new Date(Date.now() - STALE_VALIDATING_MS).toISOString();
-    const stale = await findStaleValidatingRelease(staleBeforeIso);
-    if (!stale.ok) {
-      return json(res, 503, { ok: false, error: "RELEASE_REGISTRY_UNAVAILABLE" });
-    }
-    candidate = stale.row;
-  }
-
-  if (!candidate) {
-    return json(res, 200, { ok: true, result: "NO_DUE_RELEASE" });
-  }
-
-  const claim = await claimReleaseForValidation(candidate);
+  const claim = await claimReleaseForValidation(picked.candidate);
   if (!claim.ok) {
-    if (claim.claimLost) {
-      return json(res, 200, { ok: true, result: "CLAIM_LOST" });
-    }
-    return json(res, 503, { ok: false, error: "RELEASE_REGISTRY_UNAVAILABLE" });
+    if (claim.claimLost) return json(res, 200, { ok: true, result: "CLAIM_LOST" });
+    return registryUnavailable(res);
   }
 
   const release = claim.row;
 
-  // Liga o aviso "Sistema em atualização" no PROD (RELEASE-AUTO-08), igual
-  // ao caminho imediato (handlePromote em api/releases.js) — antes esse
-  // aviso só aparecia quando alguém clicava "Atualizar produção agora" na
-  // hora; uma release AGENDADA disparava pelo Cron sem avisar ninguém.
-  // Fail-soft: se não conseguir ligar, não impede o dispatch (mesma regra
-  // de release-prod-manutencao.js); quem desliga de verdade, nos dois
-  // caminhos, é o ciclo de status da release (reconcileReleaseGithub).
+  // Liga o aviso "Sistema em atualização" no PROD (RELEASE-AUTO-08), como no
+  // caminho imediato (handlePromote em api/releases.js); sem isso a release
+  // agendada disparava pelo Cron sem avisar ninguém. Fail-soft: se não ligar,
+  // o dispatch segue (mesma regra de release-prod-manutencao.js). Quem desliga,
+  // nos dois caminhos, é o ciclo de status da release (reconcileReleaseGithub).
   await ligarManutencaoProd();
 
   const execResult = await executeReleaseCandidate({
@@ -204,9 +199,7 @@ export default async function handler(req, res) {
   }
 
   const auth = checkAuth(req);
-  if (auth.status !== 200) {
-    return json(res, auth.status, { ok: false, error: auth.error });
-  }
+  if (auth.status !== 200) return json(res, auth.status, { ok: false, error: auth.error });
 
   return runExecutorCycle(res);
 }
