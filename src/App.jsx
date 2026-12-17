@@ -5349,21 +5349,21 @@ function SelectEmpresaFoco({ lojas = [], valor, onChange }) {
   return (
     <div className="relative mt-4">
       <button type="button" onClick={() => setAberto((o) => !o)} aria-haspopup="listbox" aria-expanded={aberto}
-        className={`flex w-full items-center gap-2.5 rounded-2xl border bg-white px-4 py-3 text-left shadow-[0_1px_2px_rgba(1, 46, 70,0.05)] outline-none transition ${aberto ? "border-[#012E46] ring-2 ring-[rgba(1, 46, 70,0.2)]" : "border-[rgba(1, 46, 70,0.45)] hover:border-[#012E46]"}`}>
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[rgba(1, 46, 70,0.1)] text-[#012E46]"><IconEmpresa /></span>
+        className={`flex w-full items-center gap-2.5 rounded-2xl border bg-white px-4 py-3 text-left shadow-[0_1px_2px_rgba(1,46,70,0.05)] outline-none transition ${aberto ? "border-[#012E46] ring-2 ring-[rgba(1,46,70,0.2)]" : "border-[rgba(1,46,70,0.45)] hover:border-[#012E46]"}`}>
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[rgba(1,46,70,0.1)] text-[#012E46]"><IconEmpresa /></span>
         <span className={`min-w-0 flex-1 truncate text-sm ${atual ? "font-semibold text-[var(--pp-text)]" : "text-[var(--pp-text-muted)]"}`}>{atual ? `${atual.nome} (${atual.prefixo})` : "Selecione a empresa…"}</span>
         <svg className={`h-4 w-4 shrink-0 text-[#012E46] transition-transform duration-200 ${aberto ? "rotate-180" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
       </button>
       {aberto && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setAberto(false)} />
-          <div role="listbox" className="absolute left-0 right-0 top-full z-50 mt-2 max-h-64 overflow-y-auto rounded-2xl border border-[rgba(1, 46, 70,0.2)] bg-white p-1.5 shadow-[0_18px_40px_-16px_rgba(1, 46, 70,0.35)]">
+          <div role="listbox" className="absolute left-0 right-0 top-full z-50 mt-2 max-h-64 overflow-y-auto rounded-2xl border border-[rgba(1,46,70,0.2)] bg-white p-1.5 shadow-[0_18px_40px_-16px_rgba(1,46,70,0.35)]">
             {lojas.map((l) => {
               const sel = String(l.id) === String(valor);
               return (
                 <button key={l.id} type="button" role="option" aria-selected={sel}
                   onClick={() => { onChange(l.id); setAberto(false); }}
-                  className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm transition ${sel ? "bg-[#012E46] text-white" : "text-[var(--pp-text)] hover:bg-[rgba(1, 46, 70,0.08)] hover:text-[#012E46]"}`}>
+                  className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm transition ${sel ? "bg-[#012E46] text-white" : "text-[var(--pp-text)] hover:bg-[rgba(1,46,70,0.08)] hover:text-[#012E46]"}`}>
                   <span className="min-w-0 flex-1 truncate">{l.nome} <span className={sel ? "text-white/70" : "text-[var(--pp-text-muted)]"}>({l.prefixo})</span></span>
                   {sel && <span className="shrink-0" aria-hidden="true">✓</span>}
                 </button>
@@ -7422,7 +7422,7 @@ function CommandPalette({ open, onClose, sections = [], onNavigate, onSair, pedi
             return (
               <button key={it.id + i} data-on={on ? "1" : "0"} onMouseEnter={() => setIdx(i)} onClick={() => escolher(it)}
                 className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46] ${on ? "border-[#012E46]/20 bg-[#E8F0F3]" : "border-transparent hover:bg-[#F4F7F8]"}`}>
-                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors duration-150 ${on ? "border-[#012E46]/40 bg-[rgba(1, 46, 70,0.10)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}>
+                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors duration-150 ${on ? "border-[#012E46]/40 bg-[rgba(1,46,70,0.10)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}>
                   {it.sair
                     ? <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /></svg>
                     : <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 6 15 12 9 18" /></svg>}
@@ -7882,7 +7882,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
             </label>
           ))}
           <FiltroPeriodo valor={periodo === "todos" ? "tudo" : periodo} onMudar={(v) => comReset(setPeriodo)(v === "tudo" ? "todos" : v)} ini={periodoIni} fim={periodoFim} onIni={comReset(setPeriodoIni)} onFim={comReset(setPeriodoFim)} className="col-span-full" />
-          <button onClick={limparFiltros} className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[rgba(1, 46, 70,0.35)] bg-[rgba(1, 46, 70,0.06)] px-3.5 py-2 text-[13px] font-semibold text-[#012E46] transition hover:bg-[rgba(1, 46, 70,0.12)]">Limpar filtros</button>
+          <button onClick={limparFiltros} className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[rgba(1,46,70,0.35)] bg-[rgba(1,46,70,0.06)] px-3.5 py-2 text-[13px] font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.12)]">Limpar filtros</button>
         </div>
       </div>
 
@@ -8534,7 +8534,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
   const dashboardClientes = filtrarPorLojaEstrita(clientes, lojaInfo?.id);
   const avisoEmpresa = (
     <main className="mx-auto max-w-lg">
-      <section className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-6 shadow-[0_1px_2px_rgba(1, 46, 70,0.05),0_18px_40px_-24px_rgba(1, 46, 70,0.25)]">
+      <section className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-6 shadow-[0_1px_2px_rgba(1,46,70,0.05),0_18px_40px_-24px_rgba(1,46,70,0.25)]">
         <div className="text-center">
           <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-3xl bg-[#012E46]/10 text-3xl">🏪</span>
           <h3 className="text-lg font-semibold text-[var(--pp-text)]">Selecione uma empresa</h3>
@@ -8925,10 +8925,10 @@ function AcessosOperacionaisAdmin({ users = [], definirAcessos = async () => {} 
         descricao="Libere Pedidos, Cozinha, Bar e Caixa para cada usuário. Acesso total libera todos os módulos. Use individual para operadores de um único setor."
         indicadores={[{ valor: elegiveis.length, rotulo: elegiveis.length === 1 ? "usuário" : "usuários" }]}
       />
-      <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1, 46, 70,0.05)]">
+      <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
         <div className="relative mb-4">
           <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar usuário..." className="w-full rounded-xl border border-[var(--pp-border)] bg-white py-2.5 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1, 46, 70,0.12)] placeholder:text-[var(--pp-text-muted)]" />
+          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar usuário..." className="w-full rounded-xl border border-[var(--pp-border)] bg-white py-2.5 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] placeholder:text-[var(--pp-text-muted)]" />
         </div>
         {lista.length === 0 && <p className="py-8 text-center text-sm text-[var(--pp-text-muted)]">Nenhum usuário encontrado.</p>}
         <div className="space-y-2">
@@ -8936,24 +8936,24 @@ function AcessosOperacionaisAdmin({ users = [], definirAcessos = async () => {} 
             const eff = acessosOperacionais(u);
             const admin = !!u.superAdmin || (u.accessIds || []).includes("admin");
             return (
-              <div key={u.id} className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5 shadow-[0_1px_2px_rgba(1, 46, 70,0.04)]">
+              <div key={u.id} className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5 shadow-[0_1px_2px_rgba(1,46,70,0.04)]">
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[rgba(1, 46, 70,0.08)] text-base font-semibold uppercase text-[#012E46]">{(u.name || "?").charAt(0)}</span>
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[rgba(1,46,70,0.08)] text-base font-semibold uppercase text-[#012E46]">{(u.name || "?").charAt(0)}</span>
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2"><p className="truncate text-sm font-semibold text-[var(--pp-text)]">{u.name}</p>{!u.active && <span className="rounded-full border border-[var(--pp-border)] bg-[rgba(1, 46, 70,0.06)] px-2 py-0.5 text-[9px] font-semibold text-[var(--pp-text-muted)]">Inativo</span>}</div>
+                      <div className="flex items-center gap-2"><p className="truncate text-sm font-semibold text-[var(--pp-text)]">{u.name}</p>{!u.active && <span className="rounded-full border border-[var(--pp-border)] bg-[rgba(1,46,70,0.06)] px-2 py-0.5 text-[9px] font-semibold text-[var(--pp-text-muted)]">Inativo</span>}</div>
                       <p className="truncate text-[11px] text-[var(--pp-text-muted)]">{u.role || "Operador"}{rotuloAcesso(u) ? ` · ${rotuloAcesso(u)}` : ""}</p>
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {admin ? (
-                      <span className="rounded-full border border-[rgba(243, 133, 37,0.3)] bg-[rgba(243, 133, 37,0.1)] px-3 py-1.5 text-xs font-semibold text-[#F38525]">⭐ Acesso total (admin)</span>
+                      <span className="rounded-full border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.1)] px-3 py-1.5 text-xs font-semibold text-[#F38525]">⭐ Acesso total (admin)</span>
                     ) : (<>
                       <FilterChip size="sm" selected={eff.total} label="Acesso total" onClick={() => setTotal(u, !eff.total)} />
                       {OP_MODULOS.map((m) => (
                         <FilterChip key={m.id} size="sm" selected={eff[m.id]} icon={m.ic} label={m.label} onClick={() => setModulo(u, m.id, !eff[m.id])} />
                       ))}
-                      <button onClick={() => restaurarPadrao(u)} title="Restaurar acesso padrão (legado)" className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--pp-text-muted)] transition hover:bg-[rgba(1, 46, 70,0.04)]">↺ Padrão</button>
+                      <button onClick={() => restaurarPadrao(u)} title="Restaurar acesso padrão (legado)" className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--pp-text-muted)] transition hover:bg-[rgba(1,46,70,0.04)]">↺ Padrão</button>
                     </>)}
                   </div>
                 </div>
@@ -14080,7 +14080,7 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
             </label>
           ))}
           <FiltroPeriodo valor={periodoAnalise} onMudar={comReset(setPeriodoAnalise)} ini={periodoIni} fim={periodoFim} onIni={comReset(setPeriodoIni)} onFim={comReset(setPeriodoFim)} className="col-span-full" />
-          <button onClick={limparFiltros} className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[rgba(1, 46, 70,0.35)] bg-[rgba(1, 46, 70,0.06)] px-3.5 py-2 text-[13px] font-semibold text-[#012E46] transition hover:bg-[rgba(1, 46, 70,0.12)]">Limpar filtros</button>
+          <button onClick={limparFiltros} className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[rgba(1,46,70,0.35)] bg-[rgba(1,46,70,0.06)] px-3.5 py-2 text-[13px] font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.12)]">Limpar filtros</button>
         </div>
       </div>
 
@@ -14335,14 +14335,14 @@ function TagsInput({ tags, setTags, placeholder = "Adicionar + Enter" }) {
         <input value={input} onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
           placeholder={placeholder} className={`${PP_INP} flex-1`} />
-        <button type="button" onClick={add} className="shrink-0 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[var(--pp-text-body)] shadow-[0_1px_2px_rgba(1, 46, 70,0.05)] transition hover:bg-[rgba(1, 46, 70,0.04)]">Adicionar</button>
+        <button type="button" onClick={add} className="shrink-0 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[var(--pp-text-body)] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(1,46,70,0.04)]">Adicionar</button>
       </div>
       {tags.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-2">
           {tags.map((t) => (
-            <span key={t} className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(1, 46, 70,0.2)] bg-[rgba(1, 46, 70,0.06)] px-3 py-1.5 text-sm font-semibold text-[#012E46]">
+            <span key={t} className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.06)] px-3 py-1.5 text-sm font-semibold text-[#012E46]">
               {t}
-              <button type="button" aria-label={`Remover ${t}`} onClick={() => setTags(tags.filter((x) => x !== t))} className="relative flex h-7 w-7 items-center justify-center rounded-full bg-[rgba(1, 46, 70,0.15)] text-xs text-[#012E46] transition before:absolute before:-inset-2 before:content-[''] hover:bg-[rgba(200,30,74,0.2)] hover:text-[#C81E4A]">✕</button>
+              <button type="button" aria-label={`Remover ${t}`} onClick={() => setTags(tags.filter((x) => x !== t))} className="relative flex h-7 w-7 items-center justify-center rounded-full bg-[rgba(1,46,70,0.15)] text-xs text-[#012E46] transition before:absolute before:-inset-2 before:content-[''] hover:bg-[rgba(200,30,74,0.2)] hover:text-[#C81E4A]">✕</button>
             </span>
           ))}
         </div>
@@ -14377,7 +14377,7 @@ function AdicionaisEditor({ value = [], onChange }) {
       {(value || []).length > 0 && (
         <div className="mt-2 space-y-1.5">
           {value.map((a, i) => (
-            <div key={i} className="flex items-center justify-between rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 shadow-[0_1px_2px_rgba(1, 46, 70,0.04)]">
+            <div key={i} className="flex items-center justify-between rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 shadow-[0_1px_2px_rgba(1,46,70,0.04)]">
               <span className="min-w-0 break-words text-sm font-semibold text-[var(--pp-text)]">{a.nome}</span>
               <span className="flex shrink-0 items-center gap-2 text-sm"><span className="font-semibold text-[#2F9E52]">{(Number(a.preco) || 0) > 0 ? formatCurrency(Number(a.preco)) : "Grátis"}</span>
                 <button type="button" aria-label={`Remover ${a.nome}`} onClick={() => onChange(value.filter((_, idx) => idx !== i))} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[rgba(200,30,74,0.12)] text-xs text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.24)]">✕</button></span>
@@ -14486,7 +14486,7 @@ function SeletorImagem({ urlAtual, onImageUrl, onFileChange, uploading = false, 
     <div className="space-y-2">
       <div className="flex gap-3">
         {/* Miniatura */}
-        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-[rgba(1, 46, 70,0.05)]">
+        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.05)]">
           {exibir
             ? <img src={exibir} alt="prévia" className="h-full w-full object-cover" onError={() => {}} />
             : <div className="flex h-full w-full items-center justify-center text-2xl">🖼️</div>
@@ -14503,7 +14503,7 @@ function SeletorImagem({ urlAtual, onImageUrl, onFileChange, uploading = false, 
           <input ref={fileRef} type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" className="hidden" onChange={handleFile} />
           <div className="flex gap-2">
             <button type="button" onClick={() => fileRef.current?.click()}
-              className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[rgba(1, 46, 70,0.25)] bg-white px-3 py-2.5 text-[13px] font-semibold text-[#012E46] shadow-[0_1px_2px_rgba(1, 46, 70,0.05)] transition hover:bg-[rgba(1, 46, 70,0.05)]">
+              className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[rgba(1,46,70,0.25)] bg-white px-3 py-2.5 text-[13px] font-semibold text-[#012E46] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(1,46,70,0.05)]">
               ⬆ {exibir ? "Trocar foto" : "Escolher foto"}
             </button>
             {exibir && (
@@ -14518,7 +14518,7 @@ function SeletorImagem({ urlAtual, onImageUrl, onFileChange, uploading = false, 
               value={previa ? "" : (urlAtual || "")}
               onChange={(e) => { setPrevia(""); onFileChange(null); onImageUrl(e.target.value); }}
               placeholder="ou cole uma URL de imagem..."
-              className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white py-2.5 pl-8 pr-3 text-xs text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1, 46, 70,0.12)] placeholder:text-[var(--pp-text-muted)]"
+              className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white py-2.5 pl-8 pr-3 text-xs text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] placeholder:text-[var(--pp-text-muted)]"
             />
           </div>
         </div>
@@ -14722,9 +14722,9 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
     </details>
   );
   const secao = (icon, titulo, desc, children) => (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-3 shadow-[0_1px_2px_rgba(1, 46, 70,0.04)] sm:p-4">
+    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-3 shadow-[0_1px_2px_rgba(1,46,70,0.04)] sm:p-4">
       <div className="mb-3 flex items-start gap-2.5">
-        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[rgba(1, 46, 70,0.08)] text-[13px] text-[#012E46]">{icon}</span>
+        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[rgba(1,46,70,0.08)] text-[13px] text-[#012E46]">{icon}</span>
         <div className="min-w-0"><h4 className="text-sm font-semibold text-[var(--pp-text)]">{titulo}</h4>{desc && <p className="text-[12px] leading-snug text-[var(--pp-text-muted)]">{desc}</p>}</div>
       </div>
       {children}
@@ -14768,11 +14768,11 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
         {/* Cabeçalho */}
         <div className={`flex shrink-0 items-center justify-between gap-3 border-b border-[var(--pp-border)] px-4 sm:px-6 ${baixa ? "py-1" : "py-2.5 sm:py-3"}`} style={{ paddingTop: `max(${baixa ? 4 : 10}px, env(safe-area-inset-top))` }}>
           <div className="flex min-w-0 items-center gap-3">
-            <span className="hidden h-10 w-10 items-center justify-center rounded-2xl bg-[rgba(243, 133, 37,0.12)] text-lg text-[#F38525] sm:flex">{ehEdicao ? "✏️" : "＋"}</span>
+            <span className="hidden h-10 w-10 items-center justify-center rounded-2xl bg-[rgba(243,133,37,0.12)] text-lg text-[#F38525] sm:flex">{ehEdicao ? "✏️" : "＋"}</span>
             <div className="min-w-0"><h2 className="truncate text-lg font-semibold text-[var(--pp-text)]">{ehEdicao ? "Editar produto" : "Cadastrar produto"}</h2>
               {!baixa && <p className="truncate text-[13px] text-[var(--pp-text-muted)]">{ehEdicao ? produto?.name : "Para vender basta nome, categoria e preço."}</p>}</div>
           </div>
-          <button type="button" aria-label="Fechar janela" onClick={tentarFechar} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-lg text-[var(--pp-text-muted)] transition hover:bg-[rgba(1, 46, 70,0.04)]">✕</button>
+          <button type="button" aria-label="Fechar janela" onClick={tentarFechar} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-lg text-[var(--pp-text-muted)] transition hover:bg-[rgba(1,46,70,0.04)]">✕</button>
         </div>
         {/* Abas — barra fixa (fora da rolagem), alinhada ao conteúdo, com respiro */}
         <div role="tablist" aria-label="Partes do cadastro" className="grid shrink-0 grid-cols-5 border-b border-[var(--pp-border)] bg-white px-1 sm:flex sm:gap-1 sm:px-6">
@@ -14784,8 +14784,8 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
 
         <div ref={conteudoRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-2 py-3 sm:space-y-4 sm:px-6 sm:py-5" data-testid="produto-conteudo">
           {/* Card do produto (topo de todas as abas; no celular some para sobrar espaço) */}
-          <div className="hidden flex-wrap items-center gap-4 rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1, 46, 70,0.04)] sm:flex">
-            <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-[rgba(1, 46, 70,0.05)]">
+          <div className="hidden flex-wrap items-center gap-4 rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.04)] sm:flex">
+            <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.05)]">
               <img src={f.imageUrl || fallbackImage} alt="prévia" className="h-full w-full object-cover" />
             </div>
             <div className="min-w-0 flex-1">
@@ -14795,7 +14795,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1.5">
               <button type="button" onClick={() => set("active", !f.active)} className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-semibold transition ${f.active ? "border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.1)] text-[#2F9E52]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}>{f.active ? "✓ Produto ativo" : "○ Inativo"}</button>
-              <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-semibold ${fiscalPreparado ? "border-[rgba(1, 46, 70,0.25)] bg-[rgba(1, 46, 70,0.08)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}>📄 {fiscalPreparado ? "Fiscal preparado" : "Fiscal pendente"}</span>
+              <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-semibold ${fiscalPreparado ? "border-[rgba(1,46,70,0.25)] bg-[rgba(1,46,70,0.08)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}>📄 {fiscalPreparado ? "Fiscal preparado" : "Fiscal pendente"}</span>
             </div>
           </div>
 
@@ -14815,7 +14815,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                 <div><label className={PP_LBL}>{f.vendaPorPeso ? "Preço por kg *" : "Preço de venda *"}</label><input inputMode="numeric" value={f.price} onChange={(e) => { const { display } = handleMoeda(e); set("price", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
               </div>
               <div className="mt-3"><label className={PP_LBL}>Categoria *</label>
-                {categoriasAtivas.length === 0 ? <p className="rounded-xl border border-[rgba(243, 133, 37,0.3)] bg-[rgba(243, 133, 37,0.06)] px-3 py-2 text-xs font-semibold text-[#F38525]">Nenhuma categoria ativa. Cadastre em Gestão › Categorias.</p>
+                {categoriasAtivas.length === 0 ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#F38525]">Nenhuma categoria ativa. Cadastre em Gestão › Categorias.</p>
                   : <SeletorCategoria valorId={f.categoriaId} aoMudar={(c) => setF((cur) => ({ ...cur, categoriaId: c.id, category: c.nome }))} categorias={categoriasAtivas} />}
               </div>
               <div className="mt-3"><label className={PP_LBL}>Descrição (aparece no cardápio)</label>
@@ -14856,7 +14856,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                 <div><label className={PP_LBL}>Estoque atual</label><input value={f.estoque} onChange={(e) => set("estoque", e.target.value.replace(/\D/g, ""))} placeholder="0" className={PP_INP} /></div>
                 <div><label className={PP_LBL}>Estoque mínimo — alerta</label><input value={f.estoqueMinimo} onChange={(e) => set("estoqueMinimo", e.target.value.replace(/\D/g, ""))} placeholder="0" disabled={!f.controlaEstoque} className={`${PP_INP} disabled:opacity-50`} /></div>
-                <div className={`rounded-xl border px-4 py-2 text-center ${estoqueSaudavel ? "border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.07)]" : "border-[rgba(243, 133, 37,0.3)] bg-[rgba(243, 133, 37,0.06)]"}`}><p className={`text-[12px] font-semibold ${estoqueSaudavel ? "text-[#2F9E52]" : "text-[#F38525]"}`}>🛡 {estoqueSaudavel ? "Estoque saudável" : "Estoque baixo"}</p><p className="text-[11px] text-[var(--pp-text-muted)]">{estoqueSaudavel ? "Níveis dentro do esperado." : "Abaixo do mínimo."}</p></div>
+                <div className={`rounded-xl border px-4 py-2 text-center ${estoqueSaudavel ? "border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.07)]" : "border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)]"}`}><p className={`text-[12px] font-semibold ${estoqueSaudavel ? "text-[#2F9E52]" : "text-[#F38525]"}`}>🛡 {estoqueSaudavel ? "Estoque saudável" : "Estoque baixo"}</p><p className="text-[11px] text-[var(--pp-text-muted)]">{estoqueSaudavel ? "Níveis dentro do esperado." : "Abaixo do mínimo."}</p></div>
               </div>
             </>)}
             {mais("Regras de preço e estoque", "Ajustes avançados; o padrão atende a maioria das lojas.",
@@ -14922,9 +14922,9 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               <div className="flex flex-wrap gap-2">
                 {sugestoes.map((p) => (
                   <button key={p.nome} type="button" onClick={() => addGrupo(p)}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[rgba(243, 133, 37,0.35)] bg-[rgba(243, 133, 37,0.06)] px-3.5 py-2 text-[13px] font-semibold text-[#F38525] transition hover:bg-[rgba(243, 133, 37,0.12)]">
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.06)] px-3.5 py-2 text-[13px] font-semibold text-[#F38525] transition hover:bg-[rgba(243,133,37,0.12)]">
                     <span className="text-base leading-none">＋</span>{p.nome}
-                    {p.obrigatorio && <span className="rounded-full bg-[rgba(1, 46, 70,0.1)] px-1.5 py-0.5 text-[10px] font-semibold text-[#012E46]">obrigatório</span>}
+                    {p.obrigatorio && <span className="rounded-full bg-[rgba(1,46,70,0.1)] px-1.5 py-0.5 text-[10px] font-semibold text-[#012E46]">obrigatório</span>}
                   </button>
                 ))}
               </div>)}
@@ -14936,7 +14936,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                   const ops = opcoesDe(g);
                   const nd = novaOpcao[chaveGrupo(g)] || { nome: "", precoDelta: "" };
                   return (
-                    <div key={chaveGrupo(g)} className="rounded-2xl border border-[var(--pp-border)] bg-white p-2.5 shadow-[0_1px_2px_rgba(1, 46, 70,0.04)] sm:p-3.5">
+                    <div key={chaveGrupo(g)} className="rounded-2xl border border-[var(--pp-border)] bg-white p-2.5 shadow-[0_1px_2px_rgba(1,46,70,0.04)] sm:p-3.5">
                       {/* Celular: duas colunas alinhadas; do tablet para cima, uma linha só. */}
                       <div className="grid grid-cols-2 items-end gap-2 sm:flex">
                         <div className="col-span-2 min-w-0 sm:flex-1"><label className={PP_LBL}>Nome do grupo</label><InputAoSair valor={g.nome} onConfirmar={(v) => editGrupo(g, { nome: v })} aria-label="Nome do grupo" className={PP_INP} /></div>
@@ -14967,7 +14967,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                 })}
               </div>
               <button type="button" onClick={() => addGrupo({ nome: "Novo grupo", obrigatorio: false, minSelect: 0, maxSelect: 1, opcoes: [] })}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[var(--pp-text-body)] shadow-[0_1px_2px_rgba(1, 46, 70,0.05)] transition hover:bg-[rgba(1, 46, 70,0.04)]"><span className="text-base leading-none">＋</span> Criar grupo em branco</button>
+                className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[var(--pp-text-body)] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(1,46,70,0.04)]"><span className="text-base leading-none">＋</span> Criar grupo em branco</button>
               <p className="mt-2 text-[11px] text-[var(--pp-text-muted)]">Preço 0 aparece como “Grátis”. Diferente de <b className="font-semibold">Adicionais</b> (aba Produto), que são extras pagos avulsos.</p>
             </>)}
           </>)}
@@ -14998,7 +14998,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
             {mais("Dados avançados (para o contador)", "NCM, vínculos, código de barras, unidade, origem e textos da nota.", <>
             {secao("🗂️", "NCM do produto", "Vincule um NCM cadastrado no módulo Fiscal. A regra de ICMS vem do NCM (Produto → NCM → ICMS) — altere a regra uma vez e reflete em todos os produtos do mesmo NCM.", <>
               {fiscalNcm.length === 0
-                ? <p className="rounded-xl border border-[rgba(243, 133, 37,0.3)] bg-[rgba(243, 133, 37,0.06)] px-3 py-2 text-xs font-semibold text-[#F38525]">Nenhum NCM cadastrado. Cadastre NCMs e regras de ICMS em <b>Configurações › Cadastros fiscais</b>.</p>
+                ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#F38525]">Nenhum NCM cadastrado. Cadastre NCMs e regras de ICMS em <b>Configurações › Cadastros fiscais</b>.</p>
                 : (<>
                     <div className="flex flex-wrap items-end gap-2">
                       <div className="min-w-[220px] flex-1"><label className={PP_LBL}>NCM vinculado</label>
@@ -15010,11 +15010,11 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                     </div>
                     {ncmSel && (
                       <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                        <div className="rounded-xl border border-[rgba(1, 46, 70,0.2)] bg-[rgba(1, 46, 70,0.05)] p-3 text-[12px] text-[var(--pp-text-body)]">
+                        <div className="rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.05)] p-3 text-[12px] text-[var(--pp-text-body)]">
                           <p className="font-semibold text-[#012E46]">🔗 NCM {ncmSel.codigo}</p>
                           <p className="mt-0.5">{[ncmSel.descricao, ncmSel.unidade && `Unid. ${ncmSel.unidade}`, ncmSel.cest && `CEST ${ncmSel.cest}`].filter(Boolean).join(" · ") || "Sem detalhes"}</p>
                         </div>
-                        <div className="rounded-xl border border-[rgba(243, 133, 37,0.25)] bg-[rgba(243, 133, 37,0.06)] p-3 text-[12px] text-[var(--pp-text-body)]">
+                        <div className="rounded-xl border border-[rgba(243,133,37,0.25)] bg-[rgba(243,133,37,0.06)] p-3 text-[12px] text-[var(--pp-text-body)]">
                           <p className="font-semibold text-[#F38525]">⚖ Regra de ICMS</p>
                           <p className="mt-0.5">{icmsDoNcm ? `${icmsDoNcm.nome} · ${(icmsDoNcm.cst || icmsDoNcm.csosn || "—")} · ${Number(icmsDoNcm.aliquota || 0).toFixed(2)}%` : "Este NCM ainda não tem regra de ICMS vinculada."}</p>
                         </div>
@@ -15034,7 +15034,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                 ].map(([campo, rot, lista, textoDe]) => (
                   <div key={campo}><label className={PP_LBL}>{rot}</label>
                     {lista.length === 0
-                      ? <p className="rounded-xl border border-[rgba(243, 133, 37,0.3)] bg-[rgba(243, 133, 37,0.06)] px-3 py-2 text-[11px] font-semibold text-[#F38525]">Nenhum {rot} cadastrado — crie no menu <b>Fiscal</b>.</p>
+                      ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-[11px] font-semibold text-[#F38525]">Nenhum {rot} cadastrado — crie no menu <b>Fiscal</b>.</p>
                       : <select value={vinc[campo] ?? ""} onChange={(e) => setV(campo, e.target.value)} className={PP_INP}>
                           <option value="">Sem {rot} vinculado</option>
                           {lista.filter((x) => x.ativo !== false || String(x.id) === String(vinc[campo])).map((x) => <option key={x.id} value={x.id}>{textoDe(x)}</option>)}
@@ -15059,7 +15059,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                 {fIn("creditoSnAliquota", "Crédito do Simples (%)", "Ex.: 1,25")}
               </div>
               <div className="mt-3"><label className={PP_LBL}>Observações fiscais</label><textarea value={fis.observacoesFiscais || ""} onChange={(e) => setF2("observacoesFiscais", e.target.value.slice(0, 500))} rows={2} placeholder="Informações complementares para fiscais e integração com ERP…" className={`${PP_INP} resize-none`} /></div>
-              <div className="mt-3 rounded-xl border border-[rgba(1, 46, 70,0.2)] bg-[rgba(1, 46, 70,0.05)] p-3 text-[12px] text-[var(--pp-text-body)]"><p className="font-semibold text-[#012E46]">ⓘ Tributação centralizada</p><p className="mt-0.5">CRT/regime, CFOP, CST e alíquotas são resolvidos pela <b>Regra Fiscal</b> da loja e pela <b>operação</b> da venda — não pelo produto. Vincule o produto a uma configuração fiscal acima.</p></div>
+              <div className="mt-3 rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.05)] p-3 text-[12px] text-[var(--pp-text-body)]"><p className="font-semibold text-[#012E46]">ⓘ Tributação centralizada</p><p className="mt-0.5">CRT/regime, CFOP, CST e alíquotas são resolvidos pela <b>Regra Fiscal</b> da loja e pela <b>operação</b> da venda — não pelo produto. Vincule o produto a uma configuração fiscal acima.</p></div>
               {/* Tributação manual permanece disponível como LEGADO/exceção — dados no JSONB do produto, nunca apagados. Prefira a regra fiscal. */}
               <details className="mt-3 rounded-xl border border-[var(--pp-border)] bg-white p-3">
                 <summary className="min-h-11 cursor-pointer content-center text-[12px] font-semibold text-[var(--pp-text-body)]">Tributação manual do produto (legado — sobrepõe a regra; use só em exceção)</summary>
@@ -15090,7 +15090,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               <div className="grid gap-3 sm:grid-cols-2">
                 <div><label className={PP_LBL}>Observações internas</label><textarea value={fis.observacoesInternas || ""} onChange={(e) => setF2("observacoesInternas", e.target.value.slice(0, 300))} rows={2} placeholder="Apenas para controle interno" className={`${PP_INP} resize-none`} /></div>
               </div>)}
-            <div className="rounded-xl border border-[rgba(1, 46, 70,0.2)] bg-[rgba(1, 46, 70,0.05)] p-3 text-[12px] text-[var(--pp-text-body)]">
+            <div className="rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.05)] p-3 text-[12px] text-[var(--pp-text-body)]">
               <p className="font-semibold text-[#012E46]">ⓘ Regime, ambiente e operação são da LOJA</p>
               <p className="mt-0.5">Regime tributário, ambiente e série das notas ficam em <b>Configurações</b>. Presença, consumidor final, destino e frete são da <b>venda</b>, não do produto.</p>
             </div>
@@ -15103,7 +15103,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
           {!valido && !baixa && <button type="button" onClick={() => setAba("geral")} className="block min-h-8 text-left text-xs font-semibold text-[#8A5200] underline-offset-2 hover:underline" data-testid="produto-faltam">Falta preencher: {faltam.join(", ")}.</button>}
           {erroUpload && <p className="text-xs font-semibold text-[#C81E4A]">❌ {erroUpload}</p>}
           <div className="flex gap-2">
-            <button type="button" onClick={tentarFechar} className="min-h-11 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1, 46, 70,0.04)] sm:px-5">Cancelar</button>
+            <button type="button" onClick={tentarFechar} className="min-h-11 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] sm:px-5">Cancelar</button>
             <PrimeButton onClick={handleSalvar} disabled={!valido || uploadando || salvando} className="min-w-0 flex-1">{uploadando ? "⏳ Enviando imagem…" : salvando ? "Salvando…" : (ehEdicao ? "💾 Salvar alterações" : "＋ Cadastrar produto")}</PrimeButton>
           </div>
         </div>
@@ -15137,7 +15137,7 @@ function SeletorCategoria({ valorId, aoMudar, categorias }) {
           <button key={c.id} type="button" onClick={() => aoMudar(c)}
             className={`group inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold tracking-tight transition active:scale-95 ${
               ativo
-                ? "border-[#012E46] bg-[#012E46] text-white shadow-[0_2px_6px_rgba(1, 46, 70,0.22)]"
+                ? "border-[#012E46] bg-[#012E46] text-white shadow-[0_2px_6px_rgba(1,46,70,0.22)]"
                 : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:border-[#012E46] hover:text-[#012E46]"
             }`}>
             {ativo && <span className="text-[13px] leading-none">✓</span>}
@@ -15218,7 +15218,7 @@ function MesaAdmin({ mesas = [], mesasErro = "", addMesa, editarMesa, toggleMesa
           { l: "Ocupadas", v: mesas.filter((m) => m.active !== false && pedidosAbertos(m) > 0).length, cor: "#F38525" },
           { l: "Inativas", v: mesas.filter((m) => m.active === false).length, cor: "#8A7D73" },
         ].map((c) => (
-          <div key={c.l} className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5 shadow-[0_1px_2px_rgba(1, 46, 70,0.05)]">
+          <div key={c.l} className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
             <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{c.l}</p>
             <p className="mt-1 text-xl font-semibold tabular-nums" style={{ color: c.cor }}>{c.v}</p>
           </div>
@@ -15226,11 +15226,11 @@ function MesaAdmin({ mesas = [], mesasErro = "", addMesa, editarMesa, toggleMesa
       </div>
 
       {/* Busca + lista — superfície branca, separação por borda petróleo + sombra leve */}
-      <div className="rounded-3xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1, 46, 70,0.05)] sm:p-5">
+      <div className="rounded-3xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
         <div className="relative mb-4">
           <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
           <input value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(1); }} placeholder="Buscar por número ou nome..."
-            className="w-full rounded-2xl border border-[var(--pp-border)] bg-white py-2.5 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1, 46, 70,0.12)] placeholder:text-[var(--pp-text-muted)]" />
+            className="w-full rounded-2xl border border-[var(--pp-border)] bg-white py-2.5 pl-11 pr-4 text-sm text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] placeholder:text-[var(--pp-text-muted)]" />
         </div>
         <div className="space-y-2">
           {mesasErro ? (
@@ -15250,8 +15250,8 @@ function MesaAdmin({ mesas = [], mesasErro = "", addMesa, editarMesa, toggleMesa
             const ocupada = abertos > 0;
             // Mesa OCUPADA em destaque: fundo laranja sólido + texto branco.
             return (
-              <div key={m.id} className={`flex items-center gap-2.5 rounded-2xl border p-2.5 transition ${ocupada ? "pp-mesa-ocupada" : "border-[var(--pp-border)] bg-white shadow-[0_1px_2px_rgba(1, 46, 70,0.04)] hover:border-[rgba(1, 46, 70,0.24)]"}`}>
-                <span className={`flex h-10 w-12 shrink-0 items-center justify-center rounded-xl text-sm font-semibold ${ocupada ? "bg-white/20 text-white" : "bg-[rgba(1, 46, 70,0.06)] text-[#012E46]"}`}>
+              <div key={m.id} className={`flex items-center gap-2.5 rounded-2xl border p-2.5 transition ${ocupada ? "pp-mesa-ocupada" : "border-[var(--pp-border)] bg-white shadow-[0_1px_2px_rgba(1,46,70,0.04)] hover:border-[rgba(1,46,70,0.24)]"}`}>
+                <span className={`flex h-10 w-12 shrink-0 items-center justify-center rounded-xl text-sm font-semibold ${ocupada ? "bg-white/20 text-white" : "bg-[rgba(1,46,70,0.06)] text-[#012E46]"}`}>
                   {String(m.numero).padStart(2, "0")}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -15263,15 +15263,15 @@ function MesaAdmin({ mesas = [], mesasErro = "", addMesa, editarMesa, toggleMesa
                   </p>
                 </div>
                 {/* Status operacional: ocupada > inativa > disponível */}
-                <span className={`hidden shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold sm:inline ${ocupada ? "bg-white/25 text-white" : m.active === false ? "bg-[rgba(1, 46, 70,0.06)] text-[var(--pp-text-muted)]" : "bg-[rgba(47,158,82,0.12)] text-[#2F9E52]"}`}>
+                <span className={`hidden shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold sm:inline ${ocupada ? "bg-white/25 text-white" : m.active === false ? "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]" : "bg-[rgba(47,158,82,0.12)] text-[#2F9E52]"}`}>
                   {ocupada ? "Ocupada" : m.active === false ? "Inativa" : "Disponível"}
                 </span>
                 <button onClick={() => toggleMesa(m.id)}
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold transition active:scale-95 ${m.active !== false ? (ocupada ? "bg-white text-[#2F9E52]" : "bg-[#2F9E52] text-white") : "border border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)] hover:bg-[rgba(1, 46, 70,0.04)]"}`}>
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold transition active:scale-95 ${m.active !== false ? (ocupada ? "bg-white text-[#2F9E52]" : "bg-[#2F9E52] text-white") : "border border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.04)]"}`}>
                   {m.active !== false ? "Ativa" : "Inativa"}
                 </button>
                 <button onClick={() => setEditando(m)} title="Editar mesa" aria-label="Editar mesa"
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition ${ocupada ? "border border-white/40 bg-white/15 text-white hover:bg-white/25" : "border border-[var(--pp-border)] bg-white text-[#F38525] shadow-[0_1px_2px_rgba(1, 46, 70,0.05)] hover:bg-[rgba(243, 133, 37,0.08)]"}`}>
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition ${ocupada ? "border border-white/40 bg-white/15 text-white hover:bg-white/25" : "border border-[var(--pp-border)] bg-white text-[#F38525] shadow-[0_1px_2px_rgba(1,46,70,0.05)] hover:bg-[rgba(243,133,37,0.08)]"}`}>
                   <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
                 </button>
                 {/* Sem ação "Excluir": exclusão física de mesa é proibida por política no
@@ -15287,13 +15287,13 @@ function MesaAdmin({ mesas = [], mesasErro = "", addMesa, editarMesa, toggleMesa
             <p className="text-[11px] text-[var(--pp-text-muted)]">Página {paginaAtual} de {totalPaginas} · {mesasOrdenadas.length} mesas</p>
             <div className="flex items-center gap-1.5">
               <button onClick={() => setPagina((p) => Math.max(1, p - 1))} disabled={paginaAtual <= 1} aria-label="Página anterior"
-                className="flex h-8 min-w-[32px] items-center justify-center rounded-lg border border-[var(--pp-border)] bg-white px-2 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1, 46, 70,0.04)] disabled:cursor-not-allowed disabled:opacity-40">‹</button>
+                className="flex h-8 min-w-[32px] items-center justify-center rounded-lg border border-[var(--pp-border)] bg-white px-2 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:cursor-not-allowed disabled:opacity-40">‹</button>
               {Array.from({ length: totalPaginas }, (_, i) => i + 1).map((n) => (
                 <button key={n} onClick={() => setPagina(n)}
-                  className={`flex h-8 min-w-[32px] items-center justify-center rounded-lg px-2 text-xs font-semibold transition ${n === paginaAtual ? "bg-[#F38525] text-[#012E46]" : "border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1, 46, 70,0.04)]"}`}>{n}</button>
+                  className={`flex h-8 min-w-[32px] items-center justify-center rounded-lg px-2 text-xs font-semibold transition ${n === paginaAtual ? "bg-[#F38525] text-[#012E46]" : "border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]"}`}>{n}</button>
               ))}
               <button onClick={() => setPagina((p) => Math.min(totalPaginas, p + 1))} disabled={paginaAtual >= totalPaginas} aria-label="Próxima página"
-                className="flex h-8 min-w-[32px] items-center justify-center rounded-lg border border-[var(--pp-border)] bg-white px-2 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1, 46, 70,0.04)] disabled:cursor-not-allowed disabled:opacity-40">›</button>
+                className="flex h-8 min-w-[32px] items-center justify-center rounded-lg border border-[var(--pp-border)] bg-white px-2 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:cursor-not-allowed disabled:opacity-40">›</button>
             </div>
           </div>
         )}
@@ -15349,17 +15349,17 @@ function MesaCadastroModal({ onSalvar, onFechar }) {
       <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col overflow-hidden rounded-3xl border border-[var(--pp-border)] bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-5 py-3.5">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[rgba(243, 133, 37,0.12)] text-[#F38525]"><IconMesaLinha width={17} height={17} /></span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[rgba(243,133,37,0.12)] text-[#F38525]"><IconMesaLinha width={17} height={17} /></span>
             <h2 className="page-title text-base font-semibold text-[var(--pp-text)]">Nova mesa</h2>
           </div>
-          <button onClick={onFechar} aria-label="Fechar" className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)] transition hover:bg-[rgba(1, 46, 70,0.04)]">✕</button>
+          <button onClick={onFechar} aria-label="Fechar" className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)] transition hover:bg-[rgba(1,46,70,0.04)]">✕</button>
         </div>
         <div className="space-y-3 px-5 py-4">
           <MesaFormCampos form={form} setForm={setForm} onEnter={() => valido && onSalvar(form)} />
           <p className="text-[11px] text-[var(--pp-text-muted)]">A mesa ficará disponível imediatamente no tablet e no QR Code do cliente.</p>
         </div>
         <div className="flex shrink-0 gap-3 border-t border-[var(--pp-border)] px-5 py-3.5">
-          <button onClick={onFechar} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-2.5 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1, 46, 70,0.04)]">Cancelar</button>
+          <button onClick={onFechar} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-2.5 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]">Cancelar</button>
           <button onClick={() => onSalvar(form)} disabled={!valido}
             className="btn-laranja flex-[2] rounded-xl py-2.5 text-sm font-semibold text-[#012E46] transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-50">
             + Cadastrar mesa
@@ -15378,17 +15378,17 @@ function MesaEditModal({ mesa, onSalvar, onFechar }) {
       <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col overflow-hidden rounded-3xl border border-[var(--pp-border)] bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-5 py-3.5">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[rgba(243, 133, 37,0.12)] text-[#F38525]"><IconMesaLinha width={17} height={17} /></span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[rgba(243,133,37,0.12)] text-[#F38525]"><IconMesaLinha width={17} height={17} /></span>
             <h2 className="page-title text-base font-semibold text-[var(--pp-text)]">Editar mesa {String(mesa.numero).padStart(2, "0")}</h2>
           </div>
-          <button onClick={onFechar} aria-label="Fechar" className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)] transition hover:bg-[rgba(1, 46, 70,0.04)]">✕</button>
+          <button onClick={onFechar} aria-label="Fechar" className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)] transition hover:bg-[rgba(1,46,70,0.04)]">✕</button>
         </div>
         <div className="space-y-3 px-5 py-4">
           <MesaFormCampos form={form} setForm={setForm} onEnter={() => valido && onSalvar(form)} />
           <p className="text-[11px] text-[var(--pp-text-muted)]">As alterações valem imediatamente no tablet e no QR Code do cliente.</p>
         </div>
         <div className="flex shrink-0 gap-3 border-t border-[var(--pp-border)] px-5 py-3.5">
-          <button onClick={onFechar} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-2.5 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1, 46, 70,0.04)]">Cancelar</button>
+          <button onClick={onFechar} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-2.5 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]">Cancelar</button>
           <button onClick={() => valido && onSalvar(form)} disabled={!valido}
             className="btn-laranja flex-[2] rounded-xl py-2.5 text-sm font-semibold text-[#012E46] transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-50">
             Salvar alterações

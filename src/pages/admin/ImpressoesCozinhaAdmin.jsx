@@ -19,12 +19,12 @@ const FILTROS = [
   { id: "todos", label: "Todas", inclui: () => true },
 ];
 
-const SOMBRA = "shadow-[0_1px_2px_rgba(1, 46, 70,0.05)]";
+const SOMBRA = "shadow-[0_1px_2px_rgba(1,46,70,0.05)]";
 // Cores de cada botão de ação (classes por extenso, para o Tailwind enxergar).
-const TOM_REIMPRIMIR = { borda: "border-[rgba(243, 133, 37,0.3)]", texto: "text-[#F38525]", hover: "hover:bg-[rgba(243, 133, 37,0.08)]" };
+const TOM_REIMPRIMIR = { borda: "border-[rgba(243,133,37,0.3)]", texto: "text-[#F38525]", hover: "hover:bg-[rgba(243,133,37,0.08)]" };
 const TOM_IMPRESSO = { borda: "border-[rgba(47,158,82,0.3)]", texto: "text-[#2F9E52]", hover: "hover:bg-[rgba(47,158,82,0.08)]" };
-const TOM_CANCELAR = { borda: "border-[var(--pp-border)]", texto: "text-[var(--pp-text-body)]", hover: "hover:bg-[rgba(1, 46, 70,0.04)]" };
-const BOTAO_PAGINA = "flex h-8 min-w-[32px] items-center justify-center rounded-lg border border-[var(--pp-border)] bg-white px-2 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1, 46, 70,0.04)] disabled:cursor-not-allowed disabled:opacity-40";
+const TOM_CANCELAR = { borda: "border-[var(--pp-border)]", texto: "text-[var(--pp-text-body)]", hover: "hover:bg-[rgba(1,46,70,0.04)]" };
+const BOTAO_PAGINA = "flex h-8 min-w-[32px] items-center justify-center rounded-lg border border-[var(--pp-border)] bg-white px-2 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:cursor-not-allowed disabled:opacity-40";
 
 // Ações sobre uma fila: cada uma trava os botões daquela linha até gravar.
 function useAcoesDaFila(lojaInfo, onAtualizarStatus) {
@@ -67,7 +67,7 @@ function Cabecalho({ onRecarregar }) {
     <div className={`relative overflow-hidden rounded-[2rem] border border-[var(--pp-border)] bg-white p-6 ${SOMBRA}`}>
       <div className="relative flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-4">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[rgba(243, 133, 37,0.3)] bg-[rgba(243, 133, 37,0.1)] text-[#F38525]">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.1)] text-[#F38525]">
             <Printer size={22} aria-hidden="true" />
           </span>
           <div>
@@ -80,7 +80,7 @@ function Cabecalho({ onRecarregar }) {
         <button
           type="button"
           onClick={() => onRecarregar?.()}
-          className={`inline-flex items-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[var(--pp-text-body)] ${SOMBRA} transition hover:bg-[rgba(1, 46, 70,0.04)]`}
+          className={`inline-flex items-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[var(--pp-text-body)] ${SOMBRA} transition hover:bg-[rgba(1,46,70,0.04)]`}
         >
           <RefreshCw size={14} aria-hidden="true" /> Atualizar
         </button>
@@ -97,7 +97,7 @@ function Manutencao({ emAtencao, impressoras, categorias }) {
   const excedente = semImpressora.length - 4;
 
   return (
-    <div className="rounded-2xl border border-[rgba(243, 133, 37,0.3)] bg-[rgba(243, 133, 37,0.06)] px-4 py-3 text-sm text-[var(--pp-text-body)]">
+    <div className="rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-4 py-3 text-sm text-[var(--pp-text-body)]">
       <p className="flex items-center gap-2 font-semibold text-[#F38525]">
         <AlertTriangle size={16} aria-hidden="true" />
         Manutenção necessária
@@ -159,7 +159,7 @@ function Fila({ job, ocupado, onReimprimir, onMarcarImpresso, onCancelar }) {
   const itens = (job.itens || []).map((it) => `${it.quantity}x ${it.name}`).join(" · ");
 
   return (
-    <li className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1, 46, 70,0.04)]">
+    <li className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.04)]">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -210,7 +210,7 @@ function Paginacao({ atual, total, registros, onIr }) {
       <div className="flex flex-wrap items-center justify-center gap-1.5">
         <button onClick={() => onIr((p) => Math.max(1, p - 1))} disabled={atual <= 1} aria-label="Página anterior" className={BOTAO_PAGINA}>‹</button>
         {numeros.map((n) => (
-          <button key={n} onClick={() => onIr(n)} className={`flex h-8 min-w-[32px] items-center justify-center rounded-lg px-2 text-xs font-semibold transition ${n === atual ? "bg-[#F38525] text-[#012E46]" : "border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1, 46, 70,0.04)]"}`}>{n}</button>
+          <button key={n} onClick={() => onIr(n)} className={`flex h-8 min-w-[32px] items-center justify-center rounded-lg px-2 text-xs font-semibold transition ${n === atual ? "bg-[#F38525] text-[#012E46]" : "border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]"}`}>{n}</button>
         ))}
         <button onClick={() => onIr((p) => Math.min(total, p + 1))} disabled={atual >= total} aria-label="Próxima página" className={BOTAO_PAGINA}>›</button>
       </div>
@@ -260,8 +260,8 @@ export default function ImpressoesCozinhaAdmin({
             onClick={() => trocarFiltro(id)}
             className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
               filtro === id
-                ? "border-[#F38525] bg-[rgba(243, 133, 37,0.12)] text-[#F38525]"
-                : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1, 46, 70,0.04)]"
+                ? "border-[#F38525] bg-[rgba(243,133,37,0.12)] text-[#F38525]"
+                : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]"
             }`}
           >
             {label}

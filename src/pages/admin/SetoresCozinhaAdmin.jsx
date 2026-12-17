@@ -23,10 +23,10 @@ const brl = (v) => `R$ ${(Number(v) || 0).toFixed(2).replace(".", ",")}`;
 
 // ── Classes repetidas ───────────────────────────────────────────────────────────────────
 const CLASSE_ROTULO = "mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
-const CLASSE_FECHAR = "flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)] transition hover:bg-[rgba(1, 46, 70,0.04)] [&>svg]:h-4 [&>svg]:w-4";
-const CLASSE_CANCELAR = "rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1, 46, 70,0.04)]";
-const CLASSE_ACAO_CARD = "inline-flex items-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--pp-text-body)] shadow-[0_1px_2px_rgba(1, 46, 70,0.05)] transition hover:bg-[rgba(1, 46, 70,0.04)] [&>svg]:h-3.5 [&>svg]:w-3.5";
-const CLASSE_CARTAO_BRANCO = "rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1, 46, 70,0.05)]";
+const CLASSE_FECHAR = "flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)] transition hover:bg-[rgba(1,46,70,0.04)] [&>svg]:h-4 [&>svg]:w-4";
+const CLASSE_CANCELAR = "rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]";
+const CLASSE_ACAO_CARD = "inline-flex items-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--pp-text-body)] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(1,46,70,0.04)] [&>svg]:h-3.5 [&>svg]:w-3.5";
+const CLASSE_CARTAO_BRANCO = "rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]";
 
 const mesmoTexto = (a, b) => (a || "").trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -44,7 +44,7 @@ function JanelaSetor({ corFundo, onFechar, children }) {
 
 function CampoStatus({ ativo, onAlternar }) {
   return (
-    <div className="flex items-center justify-between rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 shadow-[0_1px_2px_rgba(1, 46, 70,0.04)]">
+    <div className="flex items-center justify-between rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 shadow-[0_1px_2px_rgba(1,46,70,0.04)]">
       <span className="text-sm font-semibold text-[var(--pp-text-body)]">Status</span>
       <button type="button" onClick={onAlternar} className={`relative h-6 w-11 rounded-full transition ${ativo ? "bg-[#2F9E52]" : "bg-[var(--pp-border)]"}`}>
         <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${ativo ? "left-[22px]" : "left-0.5"}`} />
@@ -56,7 +56,7 @@ function CampoStatus({ ativo, onAlternar }) {
 
 function CartaoResumo({ rotulo, valor, sub, icone, cor }) {
   return (
-    <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5 shadow-[0_1px_2px_rgba(1, 46, 70,0.05)]">
+    <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
       <div className="flex items-start justify-between gap-3">
         <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{rotulo}</p>
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full [&>svg]:h-[18px] [&>svg]:w-[18px]" style={{ background: `${cor}14`, color: cor }}>{icone}</span>
@@ -70,14 +70,14 @@ function CartaoResumo({ rotulo, valor, sub, icone, cor }) {
 function CartaoSetor({ setor: s, produtosVinculados, emPreparo, onEditar, onVincular, onFiltrarCozinha, onInativar, onAtivar }) {
   const ativo = s.ativo !== false;
   return (
-    <div className={`rounded-2xl border p-4 transition ${ativo ? "border-[var(--pp-border)] bg-white shadow-[0_1px_2px_rgba(1, 46, 70,0.04)] hover:border-[rgba(1, 46, 70,0.24)]" : "border-[var(--pp-border)] bg-white opacity-70"}`}>
+    <div className={`rounded-2xl border p-4 transition ${ativo ? "border-[var(--pp-border)] bg-white shadow-[0_1px_2px_rgba(1,46,70,0.04)] hover:border-[rgba(1,46,70,0.24)]" : "border-[var(--pp-border)] bg-white opacity-70"}`}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[rgba(243, 133, 37,0.25)] bg-[rgba(243, 133, 37,0.1)] text-[#F38525] [&>svg]:h-5 [&>svg]:w-5"><IcoChef /></span>
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[rgba(243,133,37,0.25)] bg-[rgba(243,133,37,0.1)] text-[#F38525] [&>svg]:h-5 [&>svg]:w-5"><IcoChef /></span>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <p className="page-title truncate text-sm font-semibold text-[var(--pp-text)]">{s.nome}</p>
-              <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${ativo ? "border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.1)] text-[#2F9E52]" : "border-[var(--pp-border)] bg-[rgba(1, 46, 70,0.06)] text-[var(--pp-text-muted)]"}`}>{ativo ? "Ativo" : "Inativo"}</span>
+              <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${ativo ? "border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.1)] text-[#2F9E52]" : "border-[var(--pp-border)] bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{ativo ? "Ativo" : "Inativo"}</span>
             </div>
             <p className="mt-0.5 line-clamp-2 text-xs text-[var(--pp-text-muted)]">{s.descricao || "Sem descrição."}</p>
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[var(--pp-text-muted)]">
@@ -91,8 +91,8 @@ function CartaoSetor({ setor: s, produtosVinculados, emPreparo, onEditar, onVinc
           <button onClick={onVincular} className={CLASSE_ACAO_CARD}><IcoLinkSet /> Vincular produtos</button>
           <button onClick={onFiltrarCozinha} className={CLASSE_ACAO_CARD}><IcoFiltro /> Filtrar cozinha</button>
           {ativo
-            ? <button onClick={onInativar} className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(200,30,74,0.24)] bg-white px-3 py-1.5 text-xs font-semibold text-[#C81E4A] shadow-[0_1px_2px_rgba(1, 46, 70,0.05)] transition hover:bg-[rgba(200,30,74,0.08)] [&>svg]:h-3.5 [&>svg]:w-3.5"><IcoPower /> Inativar</button>
-            : <button onClick={onAtivar} className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(47,158,82,0.3)] bg-white px-3 py-1.5 text-xs font-semibold text-[#2F9E52] shadow-[0_1px_2px_rgba(1, 46, 70,0.05)] transition hover:bg-[rgba(47,158,82,0.08)] [&>svg]:h-3.5 [&>svg]:w-3.5"><IcoPower /> Ativar</button>}
+            ? <button onClick={onInativar} className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(200,30,74,0.24)] bg-white px-3 py-1.5 text-xs font-semibold text-[#C81E4A] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(200,30,74,0.08)] [&>svg]:h-3.5 [&>svg]:w-3.5"><IcoPower /> Inativar</button>
+            : <button onClick={onAtivar} className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(47,158,82,0.3)] bg-white px-3 py-1.5 text-xs font-semibold text-[#2F9E52] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(47,158,82,0.08)] [&>svg]:h-3.5 [&>svg]:w-3.5"><IcoPower /> Ativar</button>}
         </div>
       </div>
     </div>
@@ -102,7 +102,7 @@ function CartaoSetor({ setor: s, produtosVinculados, emPreparo, onEditar, onVinc
 function ListaVazia({ onCriar }) {
   return (
     <div className="mt-4 rounded-2xl border border-dashed border-[var(--pp-border)] py-12 text-center">
-      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[rgba(243, 133, 37,0.3)] bg-[rgba(243, 133, 37,0.1)] text-[#F38525] [&>svg]:h-7 [&>svg]:w-7"><IcoChef /></span>
+      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.1)] text-[#F38525] [&>svg]:h-7 [&>svg]:w-7"><IcoChef /></span>
       <p className="mt-3 font-semibold text-[var(--pp-text)]">Nenhum setor cadastrado ainda.</p>
       <p className="mx-auto mt-1 max-w-md text-sm text-[var(--pp-text-muted)]">Crie setores para organizar o preparo dos pedidos e facilitar o controle da cozinha.</p>
       <p className="mt-1 text-xs text-[var(--pp-text-muted)]">Exemplos: Bar, Pizzaria, Chapa, Cozinha, Sobremesas e Bebidas.</p>
@@ -116,7 +116,7 @@ function ModalNovoSetor({ nomeRef, nome, setNome, descricao, setDescricao, ativo
     <JanelaSetor corFundo="bg-black/50" onFechar={onFechar}>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[rgba(243, 133, 37,0.12)] text-[#F38525] [&>svg]:h-[18px] [&>svg]:w-[18px]"><IcoChef /></span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[rgba(243,133,37,0.12)] text-[#F38525] [&>svg]:h-[18px] [&>svg]:w-[18px]"><IcoChef /></span>
           <h4 className="page-title text-base font-semibold text-[var(--pp-text)]">Novo setor</h4>
         </div>
         <button onClick={onFechar} className={CLASSE_FECHAR}><IcoFechaSet /></button>
@@ -172,7 +172,7 @@ function ModalInativarSetor({ setor, onConfirmar, onFechar }) {
     <JanelaSetor corFundo="bg-black/60" onFechar={onFechar}>
       <h4 className="page-title text-base font-semibold text-[var(--pp-text)]">Deseja realmente inativar este setor?</h4>
       <p className="mt-2 text-sm leading-6 text-[var(--pp-text-muted)]">Setores inativos não aparecerão como opção principal no painel da cozinha, mas permanecerão no histórico do sistema.</p>
-      <p className="mt-3 rounded-xl border border-[var(--pp-border)] bg-[rgba(1, 46, 70,0.04)] px-3 py-2 text-sm font-semibold text-[var(--pp-text)]">{setor.nome}</p>
+      <p className="mt-3 rounded-xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] px-3 py-2 text-sm font-semibold text-[var(--pp-text)]">{setor.nome}</p>
       <div className="mt-5 flex gap-2">
         <button onClick={onConfirmar} className="flex-1 rounded-xl bg-[#C81E4A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#B01A40]">Confirmar inativação</button>
         <button onClick={onFechar} className={CLASSE_CANCELAR}>Cancelar</button>
@@ -234,15 +234,15 @@ function VincularProdutosModal({ setor, produtos = [], setores = [], onFechar, o
             const vinculado = p.setorId === setor.id;
             const ativo = p.active !== false;
             return (
-              <button key={p.id} onClick={() => alternar(p.id)} className="flex w-full items-center gap-3 border-b border-[var(--pp-border)] py-2.5 text-left transition hover:bg-[rgba(1, 46, 70,0.03)]">
+              <button key={p.id} onClick={() => alternar(p.id)} className="flex w-full items-center gap-3 border-b border-[var(--pp-border)] py-2.5 text-left transition hover:bg-[rgba(1,46,70,0.03)]">
                 <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${marcado ? "border-[#F38525] bg-[#F38525] text-[#012E46]" : "border-[var(--pp-border)]"}`}>{marcado && <span className="text-[11px] font-semibold">✓</span>}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-[var(--pp-text)]">{p.name}</span>
                   <span className="block truncate text-[11px] text-[var(--pp-text-muted)]">{p.category || "Sem categoria"} · {brl(p.price)}</span>
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-1">
-                  {vinculado && <span className="rounded-full bg-[rgba(243, 133, 37,0.12)] px-2 py-0.5 text-[10px] font-semibold text-[#F38525]">{nomeSetor(p.setorId)}</span>}
-                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${ativo ? "bg-[rgba(47,158,82,0.1)] text-[#2F9E52]" : "bg-[rgba(1, 46, 70,0.06)] text-[var(--pp-text-muted)]"}`}>{ativo ? "Ativo" : "Inativo"}</span>
+                  {vinculado && <span className="rounded-full bg-[rgba(243,133,37,0.12)] px-2 py-0.5 text-[10px] font-semibold text-[#F38525]">{nomeSetor(p.setorId)}</span>}
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${ativo ? "bg-[rgba(47,158,82,0.1)] text-[#2F9E52]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{ativo ? "Ativo" : "Inativo"}</span>
                 </span>
               </button>
             );
@@ -351,11 +351,11 @@ export default function SetoresCozinhaAdmin({ setores = [], produtos = [], order
       )}
 
       {/* ── Cabeçalho — botão de cadastro no topo direito (padrão Mesas) ── */}
-      <div className="relative overflow-hidden rounded-[2rem] border border-[var(--pp-border)] bg-white p-6 shadow-[0_1px_2px_rgba(1, 46, 70,0.05)]">
-        <span className="pointer-events-none absolute -right-6 -top-6 text-[rgba(243, 133, 37,0.06)] [&>svg]:h-44 [&>svg]:w-44"><IcoChef /></span>
+      <div className="relative overflow-hidden rounded-[2rem] border border-[var(--pp-border)] bg-white p-6 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+        <span className="pointer-events-none absolute -right-6 -top-6 text-[rgba(243,133,37,0.06)] [&>svg]:h-44 [&>svg]:w-44"><IcoChef /></span>
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-start gap-4">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[rgba(243, 133, 37,0.3)] bg-[rgba(243, 133, 37,0.1)] text-[#F38525] [&>svg]:h-6 [&>svg]:w-6"><IcoChef /></span>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.1)] text-[#F38525] [&>svg]:h-6 [&>svg]:w-6"><IcoChef /></span>
             <div className="min-w-0">
               <h3 className="page-title text-lg font-semibold tracking-tight text-[var(--pp-text)] sm:text-xl">Setores de Produtos</h3>
               <p className="mt-1 max-w-2xl text-[13px] leading-6 text-[var(--pp-text-muted)]">
@@ -403,7 +403,7 @@ export default function SetoresCozinhaAdmin({ setores = [], produtos = [], order
       </div>
 
       {/* ── Como funciona (largura total, informativo) ────── */}
-      <div className="rounded-[2rem] border border-[rgba(243, 133, 37,0.25)] bg-white p-5 shadow-[0_1px_2px_rgba(1, 46, 70,0.05)]">
+      <div className="rounded-[2rem] border border-[rgba(243,133,37,0.25)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
         <div className="flex items-center gap-2 text-[#F38525]">
           <span className="[&>svg]:h-5 [&>svg]:w-5"><IcoBulb /></span>
           <h4 className="page-title text-sm font-semibold">Como funciona</h4>
