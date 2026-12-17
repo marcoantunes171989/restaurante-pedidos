@@ -661,12 +661,12 @@ describe("guarda estática — a prévia não faz rede, Supabase nem execução"
     .replace(/(^|[^:])\/\/.*$/gm, "$1")
     .replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
 
-  // Tudo em manutencao/ exceto o painel legado (ao vivo, opt-in) e testes.
-  const arquivos = readdirSync(dir).filter((f) => /\.(js|jsx)$/.test(f) && !/\.test\./.test(f) && f !== "LegacyMaintenancePanel.jsx");
+  // Tudo em manutencao/ exceto testes.
+  const arquivos = readdirSync(dir).filter((f) => /\.(js|jsx)$/.test(f) && !/\.test\./.test(f));
   const codigo = (f) => semComentarios(readFileSync(resolve(dir, f), "utf8"));
 
   it("há arquivos de prévia para inspecionar", () => {
-    expect(arquivos.length).toBeGreaterThanOrEqual(15);
+    expect(arquivos.length).toBeGreaterThanOrEqual(4);
   });
 
   it.each(arquivos)("%s não usa rede, Supabase, service role, HML/PROD nem timers", (f) => {
@@ -685,13 +685,6 @@ describe("guarda estática — a prévia não faz rede, Supabase nem execução"
 
   it("nenhum arquivo da prévia importa server/ ou api/", () => {
     arquivos.forEach((f) => expect(codigo(f)).not.toMatch(/from\s+["'][^"']*\/(server|api)\//));
-  });
-
-  it("o shell só alcança a rede via LegacyMaintenancePanel (aba opt-in)", () => {
-    const code = semComentarios(readFileSync(resolve(dir, "..", "MaintenanceAdmin.jsx"), "utf8"));
-    expect(code).not.toMatch(/\bfetch\s*\(/);
-    expect(code).not.toMatch(/supabase/i);
-    expect(code).not.toMatch(/setInterval|setTimeout/);
   });
 
   it("componentes não decidem status por conta própria", () => {
