@@ -1,698 +1,422 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import handler from "../../api/releases-executor.js";
 import { claimReleaseForValidation, findDueScheduledRelease } from "../../server/release-store.js";
+import {
+  SHA,
+  cabecalhoBearer,
+  chamadasCom,
+  compareDivergente,
+  criarRegistroEventos,
+  criarRegistroRelease,
+  exigirSemSegredos,
+  githubPronto,
+  instalarFetch,
+  invocar,
+  posicaoDaChamada,
+  prepararAmbienteSupabase,
+  requisicao,
+  respostaHttp,
+  rotaPara,
+} from "./helpers/operacaoApi.js";
 
-// ════════════════════════════════════════════════════════════
-// RELEASE-AUTO-06B — /api/releases-executor: claim atômico + dispatch
-// idempotente de releases agendadas. Nenhum teste chama GitHub/Supabase
-// reais: fetch é sempre mockado. Autenticação independente de usuário
-// (Bearer RELEASE_EXECUTOR_SECRET), nunca confia em dados do request.
-// ════════════════════════════════════════════════════════════
+// /api/releases-executor: claim atômico e dispatch idempotente de releases agendadas.
+// Nenhuma chamada real a GitHub/Supabase (fetch sempre falso). A autenticação é um
+// Bearer RELEASE_EXECUTOR_SECRET, independente de usuário, e nada vem do request.
 
-const SHA_MAIN = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-const SHA_HML = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
-const GITHUB_READ_TOKEN = "github-read-token-secreto-teste";
-const GITHUB_RELEASE_TOKEN = "github-release-token-secreto-teste";
-const EXECUTOR_SECRET = "release-executor-secret-de-teste-com-mais-de-32-bytes";
-const SHORT_SECRET = "muito-curto";
+const TOKEN_LEITURA = "github-read-token-secreto-teste";
+const TOKEN_RELEASE = "github-release-token-secreto-teste";
+const SEGREDO_EXECUTOR = "release-executor-secret-de-teste-com-mais-de-32-bytes";
+const SEGREDO_CURTO = "muito-curto";
+const SEGREDOS = [TOKEN_LEITURA, TOKEN_RELEASE, SEGREDO_EXECUTOR];
 
-function makeReq({ method = "POST", headers = {} } = {}) {
-  return { method, headers };
+prepararAmbienteSupabase({
+  GITHUB_READ_TOKEN: TOKEN_LEITURA,
+  GITHUB_RELEASE_TOKEN: TOKEN_RELEASE,
+  RELEASE_EXECUTOR_SECRET: SEGREDO_EXECUTOR,
+});
+
+const CAMPOS_FILTRO_EXECUTOR = ["id", "mode", "status", "scheduled_at", "updated_at"];
+const registroExecutor = (opcoes = {}) => criarRegistroRelease({
+  camposFiltro: CAMPOS_FILTRO_EXECUTOR,
+  criaLinhas: false,
+  ...opcoes,
+});
+
+// Instala o fetch falso do executor: timeline, registro de releases e GitHub.
+function instalarMundo({ github, registro = registroExecutor(), eventos = criarRegistroEventos(), extras = [] } = {}) {
+  const falso = instalarFetch([
+    ...extras,
+    rotaPara("/rest/v1/app_release_events", (alvo, opcoes) => eventos.tratar(alvo, opcoes)),
+    rotaPara("/rest/v1/app_release_runs", (alvo, opcoes) => registro.tratar(alvo, opcoes)),
+    rotaPara("api.github.com", (alvo, opcoes) => {
+      if (typeof github !== "function") throw new Error(`github fetch inesperado no teste: ${alvo}`);
+      return github(alvo, opcoes);
+    }),
+  ]);
+  falso.registro = registro;
+  falso.eventos = eventos;
+  return falso;
 }
 
-function makeRes() {
-  return {
-    statusCode: 200,
-    body: null,
-    headers: {},
-    setHeader(key, value) { this.headers[key] = value; },
-    end(payload) { this.body = payload; },
-    json() { return JSON.parse(this.body); },
-  };
-}
+const agoraMenos = (ms) => new Date(Date.now() - ms).toISOString();
+const agoraMais = (ms) => new Date(Date.now() + ms).toISOString();
 
-function githubOk(body) {
-  return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) };
-}
-
-function githubNoContent() {
-  return {
-    ok: true,
-    status: 204,
-    json: async () => { throw new Error("empty body"); },
-    text: async () => "",
-  };
-}
-
-function githubError(status, body = {}) {
-  return { ok: false, status, json: async () => body, text: async () => JSON.stringify(body) };
-}
-
-function makeCommit(sha, { message = "feat: ajuste", author = "marco", date = "2026-09-09T10:00:00Z" } = {}) {
-  return {
-    sha,
-    commit: { message, author: { name: author, email: "marco@example.com", date } },
-    author: { login: author },
-  };
-}
-
-function branchBody(sha) {
-  return { commit: makeCommit(sha) };
-}
-
-function compareBody({
-  status = "ahead",
-  ahead_by = 2,
-  behind_by = 0,
-  mergeBase = SHA_MAIN,
-  commits = [makeCommit(SHA_HML)],
-  files = [{ filename: "src/x.js", status: "modified" }],
-} = {}) {
-  return {
-    status,
-    ahead_by,
-    behind_by,
-    merge_base_commit: mergeBase ? { sha: mergeBase } : null,
-    commits,
-    files,
-  };
-}
-
-function githubHandler({ main, homologacao, compare, runs, dispatch }) {
-  return (url) => {
-    if (url.includes("/branches/homologacao")) return homologacao();
-    if (url.includes("/branches/main")) return main();
-    if (url.includes("/compare/main...homologacao")) return compare();
-    if (url.includes("/actions/workflows/") && url.includes("/runs")) {
-      if (typeof runs !== "function") throw new Error(`github runs inesperado no teste: ${url}`);
-      return runs();
-    }
-    if (url.includes("/actions/workflows/") && url.includes("/dispatches")) {
-      if (typeof dispatch !== "function") throw new Error(`github dispatch inesperado no teste: ${url}`);
-      return dispatch();
-    }
-    throw new Error(`github url inesperada no teste: ${url}`);
-  };
-}
-
-function readyGithub(overrides = {}) {
-  return githubHandler({
-    main: () => githubOk(branchBody(SHA_MAIN)),
-    homologacao: () => githubOk(branchBody(SHA_HML)),
-    compare: () => githubOk(compareBody()),
-    runs: () => githubOk({ workflow_runs: [] }),
-    dispatch: () => githubNoContent(),
-    ...overrides,
-  });
-}
-
-// Registry mock genérico o bastante para os filtros PostgREST usados pelo
-// executor: eq./lte./in.() em id, mode, status, scheduled_at, updated_at,
-// mais order=<campo>.asc e limit=N.
-function createExecutorRegistryMock({ seed = [], patchOverride = null } = {}) {
-  const rows = new Map();
-  for (const row of seed) rows.set(row.id, { ...row });
-
-  function parseFilters(url) {
-    const parsed = new URL(url);
-    const out = {};
-    for (const [key, value] of parsed.searchParams.entries()) out[key] = value;
-    return out;
-  }
-
-  function matchOp(rowValue, raw) {
-    if (raw == null) return true;
-    if (raw.startsWith("eq.")) return String(rowValue ?? "") === raw.slice(3);
-    if (raw.startsWith("lte.")) return String(rowValue ?? "") <= raw.slice(4);
-    if (raw.startsWith("in.(") && raw.endsWith(")")) {
-      return raw.slice(4, -1).split(",").includes(String(rowValue ?? ""));
-    }
-    return true;
-  }
-
-  function list(url) {
-    const filters = parseFilters(url);
-    let result = [...rows.values()].filter((row) => (
-      matchOp(row.id, filters.id)
-      && matchOp(row.mode, filters.mode)
-      && matchOp(row.status, filters.status)
-      && matchOp(row.scheduled_at, filters.scheduled_at)
-      && matchOp(row.updated_at, filters.updated_at)
-    ));
-    if (filters.order === "scheduled_at.asc") {
-      result = [...result].sort((a, b) => String(a.scheduled_at || "").localeCompare(String(b.scheduled_at || "")));
-    }
-    if (filters.order === "updated_at.asc") {
-      result = [...result].sort((a, b) => String(a.updated_at || "").localeCompare(String(b.updated_at || "")));
-    }
-    if (filters.limit) result = result.slice(0, Number(filters.limit));
-    return result;
-  }
-
-  function jsonResponse(status, payload, ok = status >= 200 && status < 300) {
-    const raw = JSON.stringify(payload);
-    return { ok, status, json: async () => payload, text: async () => raw };
-  }
-
-  return {
-    rows,
-    async handle(url, options = {}) {
-      const method = String(options.method || "GET").toUpperCase();
-      if (method === "PATCH") {
-        if (typeof patchOverride === "function") {
-          const forced = patchOverride(url, options, rows);
-          if (forced) return forced;
-        }
-        const body = JSON.parse(options.body);
-        const matched = list(url);
-        const updated = matched.map((row) => {
-          const next = { ...row, ...body, updated_at: body.updated_at || new Date().toISOString() };
-          rows.set(row.id, next);
-          return next;
-        });
-        return jsonResponse(200, updated);
-      }
-      return jsonResponse(200, list(url));
-    },
-  };
-}
-
-// Mock da timeline (app_release_events): aceita qualquer INSERT feito por
-// appendReleaseEvent e mantém as linhas em memória (fn.events.rows).
-function createEventsRegistryMock() {
-  const rows = [];
-
-  function jsonResponse(status, payload, ok = status >= 200 && status < 300) {
-    const raw = JSON.stringify(payload);
-    return { ok, status, json: async () => payload, text: async () => raw };
-  }
-
-  return {
-    rows,
-    handle(url, options = {}) {
-      const method = String(options.method || "GET").toUpperCase();
-      if (method === "POST") {
-        const body = JSON.parse(options.body);
-        rows.push(body);
-        return jsonResponse(201, [body]);
-      }
-      return jsonResponse(200, rows);
-    },
-  };
-}
-
-function mockExecutorFetch({ github, registry = createExecutorRegistryMock(), events = createEventsRegistryMock() } = {}) {
-  const fn = vi.fn(async (url, options) => {
-    const target = String(url);
-    if (target.includes("/rest/v1/app_release_events")) return events.handle(target, options);
-    if (target.includes("/rest/v1/app_release_runs")) return registry.handle(target, options);
-    if (target.includes("api.github.com")) {
-      if (typeof github !== "function") throw new Error(`github fetch inesperado no teste: ${target}`);
-      return github(target, options);
-    }
-    throw new Error(`fetch inesperado no teste: ${target}`);
-  });
-  fn.registry = registry;
-  fn.events = events;
-  vi.stubGlobal("fetch", fn);
-  return fn;
-}
-
-function scheduledRow({
-  id,
-  status = "SCHEDULED",
-  scheduledAt,
-  updatedAt,
-  targetSha = SHA_HML,
-  baseSha = SHA_MAIN,
-} = {}) {
+function linhaAgendada({ id, status = "SCHEDULED", agendadaPara, atualizadaEm }) {
   return {
     id,
     mode: "scheduled",
     status,
-    base_sha: baseSha,
-    target_sha: targetSha,
-    scheduled_at: scheduledAt,
+    base_sha: SHA.main,
+    target_sha: SHA.hml,
+    scheduled_at: agendadaPara,
     created_at: "2026-09-01T00:00:00.000Z",
-    updated_at: updatedAt,
+    updated_at: atualizadaEm,
   };
 }
 
-function pastIso(msAgo = 120_000) {
-  return new Date(Date.now() - msAgo).toISOString();
-}
-
-function futureIso(msAhead = 300_000) {
-  return new Date(Date.now() + msAhead).toISOString();
-}
-
-async function callExecutor({ secret = EXECUTOR_SECRET } = {}) {
-  const res = makeRes();
-  const headers = secret ? { authorization: `Bearer ${secret}` } : {};
-  await handler(makeReq({ headers }), res);
-  return res;
-}
-
-function registryCalls(fn) {
-  return fn.mock.calls.filter(([url]) => String(url).includes("/rest/v1/app_release_runs"));
-}
-
-function registryPatches(fn) {
-  return registryCalls(fn).filter(([, options]) => String(options?.method || "GET").toUpperCase() === "PATCH");
-}
-
-function githubCalls(fn) {
-  return fn.mock.calls.filter(([url]) => String(url).includes("api.github.com"));
-}
-
-function dispatchCalls(fn) {
-  return githubCalls(fn).filter(([url]) => String(url).includes("/dispatches"));
-}
-
-function assertNoSecrets(raw) {
-  expect(raw).not.toContain(GITHUB_READ_TOKEN);
-  expect(raw).not.toContain(GITHUB_RELEASE_TOKEN);
-  expect(raw).not.toContain(EXECUTOR_SECRET);
-  expect(raw).not.toMatch(/Bearer /i);
-  expect(raw).not.toContain("authorization");
-}
-
-beforeEach(() => {
-  process.env.SUPABASE_URL = "https://hml-x.supabase.co";
-  process.env.SUPABASE_SERVICE_ROLE_KEY =
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9"
-    + ".eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoic3VwYWJhc2UtbW9jay10ZXN0ZSIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjo5OTk5OTk5OTk5fQ"
-    + ".assinatura-fake-de-teste-nao-real";
-  process.env.GITHUB_READ_TOKEN = GITHUB_READ_TOKEN;
-  process.env.GITHUB_RELEASE_TOKEN = GITHUB_RELEASE_TOKEN;
-  process.env.RELEASE_EXECUTOR_SECRET = EXECUTOR_SECRET;
-  delete process.env.VITE_SUPABASE_URL;
+// Release agendada que já venceu e foi tocada pela última vez há 3 minutos.
+const vencida = (id, extras = {}) => linhaAgendada({
+  id, agendadaPara: agoraMenos(120_000), atualizadaEm: agoraMenos(180_000), ...extras,
 });
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-  delete process.env.GITHUB_READ_TOKEN;
-  delete process.env.GITHUB_RELEASE_TOKEN;
-  delete process.env.RELEASE_EXECUTOR_SECRET;
-});
+const respostaDoExecutor = (segredo = SEGREDO_EXECUTOR) => invocar(handler, requisicao({
+  cabecalhos: segredo ? cabecalhoBearer(segredo) : {},
+}));
+
+const patchesRegistro = (falso) => chamadasCom(falso.mock.calls, "/rest/v1/app_release_runs", "PATCH");
+const chamadasGithub = (falso) => chamadasCom(falso.mock.calls, "api.github.com");
+const disparos = (falso) => chamadasCom(chamadasGithub(falso), "/dispatches");
 
 describe("releases-executor — método", () => {
   it("GET → 405 com Allow adequado, sem consultar registry/GitHub", async () => {
-    const fn = mockExecutorFetch({ github: readyGithub() });
-    const res = makeRes();
-    await handler(makeReq({ method: "GET" }), res);
+    const falso = instalarMundo({ github: githubPronto() });
+    const res = await invocar(handler, requisicao({ metodo: "GET" }));
     expect(res.statusCode).toBe(405);
-    expect(res.headers.Allow).toBe("POST");
+    expect(res.cabecalhos.Allow).toBe("POST");
     expect(res.json().error).toBe("method_not_allowed");
-    expect(fn).not.toHaveBeenCalled();
+    expect(falso).not.toHaveBeenCalled();
   });
 });
 
 describe("releases-executor — autenticação independente de usuário", () => {
-  it("RELEASE_EXECUTOR_SECRET ausente → 503 EXECUTOR_CONFIG_UNAVAILABLE, sem registry/GitHub", async () => {
-    delete process.env.RELEASE_EXECUTOR_SECRET;
-    const fn = mockExecutorFetch({ github: readyGithub() });
-    const res = await callExecutor({ secret: EXECUTOR_SECRET });
-    expect(res.statusCode).toBe(503);
-    expect(res.json().error).toBe("EXECUTOR_CONFIG_UNAVAILABLE");
-    expect(fn).not.toHaveBeenCalled();
-  });
-
-  it("RELEASE_EXECUTOR_SECRET com menos de 32 bytes → 503 EXECUTOR_CONFIG_UNAVAILABLE", async () => {
-    process.env.RELEASE_EXECUTOR_SECRET = SHORT_SECRET;
-    const fn = mockExecutorFetch({ github: readyGithub() });
-    const res = await callExecutor({ secret: SHORT_SECRET });
-    expect(res.statusCode).toBe(503);
-    expect(res.json().error).toBe("EXECUTOR_CONFIG_UNAVAILABLE");
-    expect(fn).not.toHaveBeenCalled();
-  });
-
-  it("Bearer ausente → 401 EXECUTOR_UNAUTHORIZED, sem registry/GitHub", async () => {
-    const fn = mockExecutorFetch({ github: readyGithub() });
-    const res = await callExecutor({ secret: null });
-    expect(res.statusCode).toBe(401);
-    expect(res.json().error).toBe("EXECUTOR_UNAUTHORIZED");
-    expect(fn).not.toHaveBeenCalled();
-  });
-
-  it("Bearer inválido (não bate com o secret) → 401 EXECUTOR_UNAUTHORIZED", async () => {
-    const fn = mockExecutorFetch({ github: readyGithub() });
-    const res = await callExecutor({ secret: "secret-errado-mas-com-32-bytes-ok" });
-    expect(res.statusCode).toBe(401);
-    expect(res.json().error).toBe("EXECUTOR_UNAUTHORIZED");
-    expect(fn).not.toHaveBeenCalled();
+  it.each([
+    {
+      caso: "RELEASE_EXECUTOR_SECRET ausente",
+      preparar: () => { delete process.env.RELEASE_EXECUTOR_SECRET; },
+      segredo: SEGREDO_EXECUTOR,
+      status: 503,
+      erro: "EXECUTOR_CONFIG_UNAVAILABLE",
+    },
+    {
+      caso: "RELEASE_EXECUTOR_SECRET com menos de 32 bytes",
+      preparar: () => { process.env.RELEASE_EXECUTOR_SECRET = SEGREDO_CURTO; },
+      segredo: SEGREDO_CURTO,
+      status: 503,
+      erro: "EXECUTOR_CONFIG_UNAVAILABLE",
+    },
+    {
+      caso: "Bearer ausente",
+      preparar: () => {},
+      segredo: null,
+      status: 401,
+      erro: "EXECUTOR_UNAUTHORIZED",
+    },
+    {
+      caso: "Bearer que não bate com o secret",
+      preparar: () => {},
+      segredo: "secret-errado-mas-com-32-bytes-ok",
+      status: 401,
+      erro: "EXECUTOR_UNAUTHORIZED",
+    },
+  ])("$caso → $status $erro, sem registry/GitHub", async ({ preparar, segredo, status, erro }) => {
+    preparar();
+    const falso = instalarMundo({ github: githubPronto() });
+    const res = await respostaDoExecutor(segredo);
+    expect(res.statusCode).toBe(status);
+    expect(res.json().error).toBe(erro);
+    expect(falso).not.toHaveBeenCalled();
   });
 });
 
 describe("releases-executor — sem candidato", () => {
   it("registry vazio → NO_DUE_RELEASE", async () => {
-    mockExecutorFetch({ registry: createExecutorRegistryMock() });
-    const res = await callExecutor();
+    instalarMundo();
+    const res = await respostaDoExecutor();
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ ok: true, result: "NO_DUE_RELEASE" });
   });
 
   it("release SCHEDULED no futuro → NO_DUE_RELEASE, nenhum claim/GitHub", async () => {
-    const registry = createExecutorRegistryMock({
-      seed: [scheduledRow({ id: "11111111-1111-4111-8111-111111111111", scheduledAt: futureIso(), updatedAt: pastIso() })],
+    const registro = registroExecutor({
+      semente: [linhaAgendada({
+        id: "11111111-1111-4111-8111-111111111111",
+        agendadaPara: agoraMais(300_000),
+        atualizadaEm: agoraMenos(120_000),
+      })],
     });
-    const fn = mockExecutorFetch({ registry, github: readyGithub() });
-    const res = await callExecutor();
+    const falso = instalarMundo({ registro, github: githubPronto() });
+    const res = await respostaDoExecutor();
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ ok: true, result: "NO_DUE_RELEASE" });
-    expect(registryPatches(fn)).toHaveLength(0);
-    expect(githubCalls(fn)).toHaveLength(0);
+    expect(patchesRegistro(falso)).toHaveLength(0);
+    expect(chamadasGithub(falso)).toHaveLength(0);
   });
 });
 
 describe("releases-executor — claim atômico", () => {
-  const releaseId = "22222222-2222-4222-8222-222222222222";
+  const id = "22222222-2222-4222-8222-222222222222";
 
   it("release SCHEDULED vencida → claim muda para VALIDATING antes de qualquer dispatch", async () => {
-    const registry = createExecutorRegistryMock({
-      seed: [scheduledRow({ id: releaseId, scheduledAt: pastIso(), updatedAt: pastIso(180_000) })],
+    const falso = instalarMundo({
+      registro: registroExecutor({ semente: [vencida(id)] }),
+      github: githubPronto(),
     });
-    const fn = mockExecutorFetch({ registry, github: readyGithub() });
-    const res = await callExecutor();
+    const res = await respostaDoExecutor();
     expect(res.statusCode).toBe(200);
-    const patches = registryPatches(fn);
+    const patches = patchesRegistro(falso);
     expect(patches.length).toBeGreaterThanOrEqual(1);
-    const firstPatchBody = JSON.parse(patches[0][1].body);
-    expect(firstPatchBody.status).toBe("VALIDATING");
-    // O claim (PATCH -> VALIDATING) precisa ocorrer ANTES do primeiro dispatch GitHub.
-    const claimIdx = fn.mock.calls.findIndex(([, options]) => (
-      options?.method === "PATCH" && JSON.parse(options.body).status === "VALIDATING"
+    expect(JSON.parse(patches[0][1].body).status).toBe("VALIDATING");
+    // O claim (PATCH -> VALIDATING) precisa vir ANTES do primeiro dispatch no GitHub.
+    const posicaoClaim = falso.mock.calls.findIndex(([, opcoes]) => (
+      opcoes?.method === "PATCH" && JSON.parse(opcoes.body).status === "VALIDATING"
     ));
-    const dispatchIdx = fn.mock.calls.findIndex(([url]) => String(url).includes("/dispatches"));
-    expect(claimIdx).toBeGreaterThan(-1);
-    expect(dispatchIdx).toBeGreaterThan(claimIdx);
+    const posicaoDispatch = posicaoDaChamada(falso, "/dispatches");
+    expect(posicaoClaim).toBeGreaterThan(-1);
+    expect(posicaoDispatch).toBeGreaterThan(posicaoClaim);
   });
 
   it("dois executores concorrentes sobre o mesmo snapshot → só 1 claim vence", async () => {
-    const registry = createExecutorRegistryMock({
-      seed: [scheduledRow({ id: releaseId, scheduledAt: pastIso(), updatedAt: pastIso(180_000) })],
+    instalarMundo({
+      registro: registroExecutor({ semente: [vencida(id)] }),
+      github: githubPronto(),
     });
-    mockExecutorFetch({ registry, github: readyGithub() });
+    const { row: instantaneo } = await findDueScheduledRelease(new Date().toISOString());
 
-    const due = await findDueScheduledRelease(new Date().toISOString());
-    const snapshot = due.row;
+    const disputas = [
+      await claimReleaseForValidation(instantaneo),
+      await claimReleaseForValidation(instantaneo),
+    ];
 
-    const claimA = await claimReleaseForValidation(snapshot);
-    const claimB = await claimReleaseForValidation(snapshot);
-
-    const wins = [claimA, claimB].filter((r) => r.ok);
-    const losses = [claimA, claimB].filter((r) => !r.ok && r.claimLost);
-    expect(wins).toHaveLength(1);
-    expect(losses).toHaveLength(1);
+    expect(disputas.filter((claim) => claim.ok)).toHaveLength(1);
+    expect(disputas.filter((claim) => !claim.ok && claim.claimLost)).toHaveLength(1);
   });
 
   it("claim perdido → zero chamadas GitHub, resultado CLAIM_LOST", async () => {
-    const registry = createExecutorRegistryMock({
-      seed: [scheduledRow({ id: releaseId, scheduledAt: pastIso(), updatedAt: pastIso(180_000) })],
-      patchOverride: () => ({ ok: true, status: 200, json: async () => [], text: async () => "[]" }),
+    const falso = instalarMundo({
+      registro: registroExecutor({
+        semente: [vencida(id)],
+        interceptaPatch: () => respostaHttp(200, []),
+      }),
+      github: githubPronto(),
     });
-    const fn = mockExecutorFetch({ registry, github: readyGithub() });
-    const res = await callExecutor();
+    const res = await respostaDoExecutor();
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ ok: true, result: "CLAIM_LOST" });
-    expect(githubCalls(fn)).toHaveLength(0);
+    expect(chamadasGithub(falso)).toHaveLength(0);
   });
 });
 
 describe("releases-executor — resultados do dispatch", () => {
-  const releaseId = "33333333-3333-4333-8333-333333333333";
+  const id = "33333333-3333-4333-8333-333333333333";
+  const semente = () => [vencida(id)];
 
-  it("sucesso → DISPATCHED, persiste github_run_id/url", async () => {
-    const registry = createExecutorRegistryMock({
-      seed: [scheduledRow({ id: releaseId, scheduledAt: pastIso(), updatedAt: pastIso(180_000) })],
-    });
-    const fn = mockExecutorFetch({
-      registry,
-      github: readyGithub({
-        runs: () => githubOk({ workflow_runs: [] }),
-      }),
-    });
-    const res = await callExecutor();
+  it("sucesso → DISPATCHED, persiste o registro e não vaza segredo", async () => {
+    const falso = instalarMundo({ registro: registroExecutor({ semente: semente() }), github: githubPronto() });
+    const res = await respostaDoExecutor();
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ ok: true, releaseId, result: "DISPATCHED" });
-    expect(dispatchCalls(fn)).toHaveLength(1);
-    expect(fn.registry.rows.get(releaseId).status).toBe("DISPATCHED");
-    assertNoSecrets(String(res.body));
+    expect(res.json()).toEqual({ ok: true, releaseId: id, result: "DISPATCHED" });
+    expect(disparos(falso)).toHaveLength(1);
+    expect(falso.registro.linhas.get(id).status).toBe("DISPATCHED");
+    exigirSemSegredos(String(res.corpo), SEGREDOS);
   });
 
-  it("liga a manutenção do PROD antes de disparar uma release agendada (RELEASE-AUTO-08)", async () => {
-    process.env.SUPABASE_PROD_ANON_KEY = "anon-key-prod-teste-0123456789abcdef";
-    process.env.RELEASE_PROD_MANUTENCAO_KEY = "chave-release-manutencao-secreta-teste-0123456789abcdef";
-    const registry = createExecutorRegistryMock({
-      seed: [scheduledRow({ id: releaseId, scheduledAt: pastIso(), updatedAt: pastIso(180_000) })],
+  it("liga a manutenção do PROD antes de disparar uma release agendada", async () => {
+    vi.stubEnv("SUPABASE_PROD_ANON_KEY", "anon-key-prod-teste-0123456789abcdef");
+    vi.stubEnv("RELEASE_PROD_MANUTENCAO_KEY", "chave-release-manutencao-secreta-teste-0123456789abcdef");
+    const falso = instalarMundo({
+      registro: registroExecutor({ semente: semente() }),
+      github: githubPronto(),
+      extras: [rotaPara("/rpc/app_release_manutencao_ligar", () => respostaHttp(200, { ok: true }))],
     });
-    const events = createEventsRegistryMock();
-    const github = readyGithub({ runs: () => githubOk({ workflow_runs: [] }) });
-    const fn = vi.fn(async (url, options) => {
-      const target = String(url);
-      if (target.includes("/rpc/app_release_manutencao_ligar")) return githubOk({ ok: true });
-      if (target.includes("/rest/v1/app_release_events")) return events.handle(target, options);
-      if (target.includes("/rest/v1/app_release_runs")) return registry.handle(target, options);
-      if (target.includes("api.github.com")) return github(target, options);
-      throw new Error(`fetch inesperado no teste: ${target}`);
-    });
-    vi.stubGlobal("fetch", fn);
-    try {
-      const res = await callExecutor();
-      expect(res.statusCode).toBe(200);
-      expect(res.json()).toEqual({ ok: true, releaseId, result: "DISPATCHED" });
-      const ligarCalls = fn.mock.calls.filter(([u]) => String(u).includes("/rpc/app_release_manutencao_ligar"));
-      expect(ligarCalls).toHaveLength(1);
-      // Liga ANTES de disparar o GitHub Actions — mesma ordem do caminho imediato.
-      const ligarIdx = fn.mock.calls.findIndex(([u]) => String(u).includes("/rpc/app_release_manutencao_ligar"));
-      const dispatchIdx = fn.mock.calls.findIndex(([u]) => String(u).includes("/dispatches"));
-      expect(ligarIdx).toBeGreaterThan(-1);
-      expect(dispatchIdx).toBeGreaterThan(ligarIdx);
-    } finally {
-      delete process.env.SUPABASE_PROD_ANON_KEY;
-      delete process.env.RELEASE_PROD_MANUTENCAO_KEY;
-    }
+    const res = await respostaDoExecutor();
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ ok: true, releaseId: id, result: "DISPATCHED" });
+    expect(chamadasCom(falso.mock.calls, "/rpc/app_release_manutencao_ligar")).toHaveLength(1);
+    // Mesma ordem do caminho imediato: liga a manutenção e só depois dispara o Actions.
+    const posicaoLigar = posicaoDaChamada(falso, "/rpc/app_release_manutencao_ligar");
+    expect(posicaoLigar).toBeGreaterThan(-1);
+    expect(posicaoDaChamada(falso, "/dispatches")).toBeGreaterThan(posicaoLigar);
   });
 
-  it("RELEASE_NOT_READY (branch divergiu entre o agendamento e a execução) → BLOCKED", async () => {
-    const registry = createExecutorRegistryMock({
-      seed: [scheduledRow({ id: releaseId, scheduledAt: pastIso(), updatedAt: pastIso(180_000) })],
-    });
-    const fn = mockExecutorFetch({
-      registry,
-      github: readyGithub({
-        compare: () => githubOk(compareBody({ status: "diverged", ahead_by: 2, behind_by: 1, mergeBase: SHA_HML })),
-      }),
-    });
-    const res = await callExecutor();
+  // Cada caso muda uma peça do cenário e confere resposta, disparos e estado salvo.
+  it.each([
+    {
+      caso: "branch divergiu entre o agendamento e a execução → BLOCKED",
+      github: { compare: () => respostaHttp(200, compareDivergente(SHA.hml)) },
+      esperado: { result: "BLOCKED", resultCode: "RELEASE_NOT_READY" },
+      disparosEsperados: 0,
+      statusFinal: "BLOCKED",
+      codigoFinal: "RELEASE_NOT_READY",
+    },
+    {
+      caso: "sem GITHUB_RELEASE_TOKEN → FAILED",
+      preparar: () => { delete process.env.GITHUB_RELEASE_TOKEN; },
+      esperado: { result: "FAILED", resultCode: "GITHUB_RELEASE_UNAVAILABLE" },
+      disparosEsperados: 0,
+      statusFinal: "FAILED",
+      codigoFinal: "GITHUB_RELEASE_UNAVAILABLE",
+    },
+    {
+      caso: "release de produção já ativa no GitHub → volta para SCHEDULED",
+      github: { runs: () => respostaHttp(200, { workflow_runs: [{ id: 999, status: "in_progress", name: "outra release" }] }) },
+      esperado: { result: "WAITING_FOR_ACTIVE_RELEASE" },
+      disparosEsperados: 0,
+      statusFinal: "SCHEDULED",
+      codigoFinal: "WAITING_FOR_ACTIVE_RELEASE",
+    },
+    {
+      caso: "falha ao consultar o status ativo → permanece VALIDATING",
+      github: { runs: () => respostaHttp(500, { message: "boom" }) },
+      esperado: { result: "DISPATCH_UNCERTAIN", resultCode: "RELEASE_STATUS_UNAVAILABLE" },
+      disparosEsperados: 0,
+      statusFinal: "VALIDATING",
+    },
+    {
+      caso: "dispatch incerto → permanece VALIDATING, sem marcar FAILED e com um único PATCH (o claim)",
+      github: { dispatch: () => respostaHttp(500, { message: "boom" }) },
+      esperado: { result: "DISPATCH_UNCERTAIN", resultCode: "WORKFLOW_DISPATCH_FAILED" },
+      disparosEsperados: 1,
+      statusFinal: "VALIDATING",
+      patchesEsperados: 1,
+    },
+  ])("$caso", async ({
+    preparar, github = {}, esperado, disparosEsperados, statusFinal, codigoFinal, patchesEsperados,
+  }) => {
+    preparar?.();
+    const falso = instalarMundo({ registro: registroExecutor({ semente: semente() }), github: githubPronto(github) });
+    const res = await respostaDoExecutor();
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ ok: true, releaseId, result: "BLOCKED", resultCode: "RELEASE_NOT_READY" });
-    expect(dispatchCalls(fn)).toHaveLength(0);
-    expect(fn.registry.rows.get(releaseId).status).toBe("BLOCKED");
-    expect(fn.registry.rows.get(releaseId).result_code).toBe("RELEASE_NOT_READY");
+    expect(res.json()).toEqual({ ok: true, releaseId: id, ...esperado });
+    expect(disparos(falso)).toHaveLength(disparosEsperados);
+    const salva = falso.registro.linhas.get(id);
+    expect(salva.status).toBe(statusFinal);
+    if (codigoFinal) expect(salva.result_code).toBe(codigoFinal);
+    if (patchesEsperados) expect(patchesRegistro(falso)).toHaveLength(patchesEsperados);
   });
 
-  it("GITHUB_RELEASE_UNAVAILABLE (sem GITHUB_RELEASE_TOKEN) → FAILED", async () => {
-    delete process.env.GITHUB_RELEASE_TOKEN;
-    const registry = createExecutorRegistryMock({
-      seed: [scheduledRow({ id: releaseId, scheduledAt: pastIso(), updatedAt: pastIso(180_000) })],
+  it("dispatch confirmado mas a persistência DISPATCHED falha → permanece VALIDATING", async () => {
+    const registro = registroExecutor({
+      semente: semente(),
+      interceptaPatch: (url, opcoes) => (
+        JSON.parse(opcoes.body).status === "DISPATCHED" ? respostaHttp(500, { message: "registry down" }) : null
+      ),
     });
-    const fn = mockExecutorFetch({ registry, github: readyGithub() });
-    const res = await callExecutor();
+    const falso = instalarMundo({ registro, github: githubPronto() });
+    const res = await respostaDoExecutor();
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ ok: true, releaseId, result: "FAILED", resultCode: "GITHUB_RELEASE_UNAVAILABLE" });
-    expect(dispatchCalls(fn)).toHaveLength(0);
-    expect(fn.registry.rows.get(releaseId).status).toBe("FAILED");
-    expect(fn.registry.rows.get(releaseId).result_code).toBe("GITHUB_RELEASE_UNAVAILABLE");
-  });
-
-  it("release de produção já ativa no GitHub → volta para SCHEDULED (WAITING_FOR_ACTIVE_RELEASE), sem dispatch", async () => {
-    const registry = createExecutorRegistryMock({
-      seed: [scheduledRow({ id: releaseId, scheduledAt: pastIso(), updatedAt: pastIso(180_000) })],
-    });
-    const fn = mockExecutorFetch({
-      registry,
-      github: readyGithub({
-        runs: () => githubOk({ workflow_runs: [{ id: 999, status: "in_progress", name: "outra release" }] }),
-      }),
-    });
-    const res = await callExecutor();
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ ok: true, releaseId, result: "WAITING_FOR_ACTIVE_RELEASE" });
-    expect(dispatchCalls(fn)).toHaveLength(0);
-    expect(fn.registry.rows.get(releaseId).status).toBe("SCHEDULED");
-    expect(fn.registry.rows.get(releaseId).result_code).toBe("WAITING_FOR_ACTIVE_RELEASE");
-  });
-
-  it("dispatch incerto (WORKFLOW_DISPATCH_FAILED) → permanece VALIDATING, sem marcar FAILED", async () => {
-    const registry = createExecutorRegistryMock({
-      seed: [scheduledRow({ id: releaseId, scheduledAt: pastIso(), updatedAt: pastIso(180_000) })],
-    });
-    const fn = mockExecutorFetch({
-      registry,
-      github: readyGithub({
-        dispatch: () => githubError(500, { message: "boom" }),
-      }),
-    });
-    const res = await callExecutor();
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ ok: true, releaseId, result: "DISPATCH_UNCERTAIN", resultCode: "WORKFLOW_DISPATCH_FAILED" });
-    expect(fn.registry.rows.get(releaseId).status).toBe("VALIDATING");
-    // Somente 1 PATCH (o claim) — nenhuma segunda escrita para este ciclo.
-    expect(registryPatches(fn)).toHaveLength(1);
-  });
-
-  it("falha ao consultar status ativo (RELEASE_STATUS_UNAVAILABLE) → permanece VALIDATING", async () => {
-    const registry = createExecutorRegistryMock({
-      seed: [scheduledRow({ id: releaseId, scheduledAt: pastIso(), updatedAt: pastIso(180_000) })],
-    });
-    const fn = mockExecutorFetch({
-      registry,
-      github: readyGithub({
-        runs: () => githubError(500, { message: "boom" }),
-      }),
-    });
-    const res = await callExecutor();
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ ok: true, releaseId, result: "DISPATCH_UNCERTAIN", resultCode: "RELEASE_STATUS_UNAVAILABLE" });
-    expect(dispatchCalls(fn)).toHaveLength(0);
-    expect(fn.registry.rows.get(releaseId).status).toBe("VALIDATING");
-  });
-
-  it("dispatch confirmado mas persistência DISPATCHED falha → permanece VALIDATING", async () => {
-    const registry = createExecutorRegistryMock({
-      seed: [scheduledRow({ id: releaseId, scheduledAt: pastIso(), updatedAt: pastIso(180_000) })],
-      patchOverride: (url, options) => {
-        const body = JSON.parse(options.body);
-        if (body.status === "DISPATCHED") {
-          return { ok: false, status: 500, json: async () => ({ message: "registry down" }), text: async () => '{"message":"registry down"}' };
-        }
-        return null;
-      },
-    });
-    const fn = mockExecutorFetch({ registry, github: readyGithub() });
-    const res = await callExecutor();
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ ok: true, releaseId, result: "DISPATCH_PERSISTENCE_FAILED" });
-    expect(dispatchCalls(fn)).toHaveLength(1);
-    expect(fn.registry.rows.get(releaseId).status).toBe("VALIDATING");
+    expect(res.json()).toEqual({ ok: true, releaseId: id, result: "DISPATCH_PERSISTENCE_FAILED" });
+    expect(disparos(falso)).toHaveLength(1);
+    expect(registro.linhas.get(id).status).toBe("VALIDATING");
   });
 });
 
 describe("releases-executor — recuperação de VALIDATING stale", () => {
-  const releaseId = "44444444-4444-4444-8444-444444444444";
+  const id = "44444444-4444-4444-8444-444444444444";
+  const validando = (atualizadaEm) => linhaAgendada({
+    id, status: "VALIDATING", agendadaPara: agoraMenos(600_000), atualizadaEm,
+  });
 
   it("VALIDATING travada há mais de 2 minutos é recuperada e concluída", async () => {
-    const registry = createExecutorRegistryMock({
-      seed: [scheduledRow({
-        id: releaseId,
-        status: "VALIDATING",
-        scheduledAt: pastIso(600_000),
-        updatedAt: pastIso(180_000),
-      })],
+    const falso = instalarMundo({
+      registro: registroExecutor({ semente: [validando(agoraMenos(180_000))] }),
+      github: githubPronto(),
     });
-    const fn = mockExecutorFetch({ registry, github: readyGithub() });
-    const res = await callExecutor();
+    const res = await respostaDoExecutor();
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ ok: true, releaseId, result: "DISPATCHED" });
-    expect(fn.registry.rows.get(releaseId).status).toBe("DISPATCHED");
+    expect(res.json()).toEqual({ ok: true, releaseId: id, result: "DISPATCHED" });
+    expect(falso.registro.linhas.get(id).status).toBe("DISPATCHED");
   });
 
   it("VALIDATING recente (< 2 min) NÃO é recuperada → NO_DUE_RELEASE", async () => {
-    const registry = createExecutorRegistryMock({
-      seed: [scheduledRow({
-        id: releaseId,
-        status: "VALIDATING",
-        scheduledAt: pastIso(600_000),
-        updatedAt: pastIso(5_000),
-      })],
+    const falso = instalarMundo({
+      registro: registroExecutor({ semente: [validando(agoraMenos(5_000))] }),
+      github: githubPronto(),
     });
-    const fn = mockExecutorFetch({ registry, github: readyGithub() });
-    const res = await callExecutor();
+    const res = await respostaDoExecutor();
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ ok: true, result: "NO_DUE_RELEASE" });
-    expect(githubCalls(fn)).toHaveLength(0);
+    expect(chamadasGithub(falso)).toHaveLength(0);
   });
 
-  it("recuperação stale usa idempotent=true: run existente evita novo dispatch", async () => {
-    const registry = createExecutorRegistryMock({
-      seed: [scheduledRow({
-        id: releaseId,
-        status: "VALIDATING",
-        scheduledAt: pastIso(600_000),
-        updatedAt: pastIso(300_000),
-      })],
-    });
-    const fn = mockExecutorFetch({
-      registry,
-      github: readyGithub({
-        runs: () => githubOk({
+  it("recuperação stale é idempotente: run existente evita novo dispatch", async () => {
+    const falso = instalarMundo({
+      registro: registroExecutor({ semente: [validando(agoraMenos(300_000))] }),
+      github: githubPronto({
+        runs: () => respostaHttp(200, {
           workflow_runs: [{
             id: 777,
             status: "queued",
-            html_url: `https://github.com/marcoantunes171989/restaurante-pedidos/actions/runs/777`,
-            name: `Production release ${releaseId}`,
+            html_url: "https://github.com/marcoantunes171989/restaurante-pedidos/actions/runs/777",
+            name: `Production release ${id}`,
           }],
         }),
         dispatch: () => { throw new Error("dispatch não deveria ser chamado: run já existe para este releaseId"); },
       }),
     });
-    const res = await callExecutor();
+    const res = await respostaDoExecutor();
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ ok: true, releaseId, result: "DISPATCHED" });
-    expect(dispatchCalls(fn)).toHaveLength(0);
-    const stored = fn.registry.rows.get(releaseId);
-    expect(stored.status).toBe("DISPATCHED");
-    expect(stored.github_run_id).toBe(777);
+    expect(res.json()).toEqual({ ok: true, releaseId: id, result: "DISPATCHED" });
+    expect(disparos(falso)).toHaveLength(0);
+    const salva = falso.registro.linhas.get(id);
+    expect(salva.status).toBe("DISPATCHED");
+    expect(salva.github_run_id).toBe(777);
   });
 });
 
 describe("releases-executor — no máximo uma release por chamada", () => {
-  it("duas releases SCHEDULED vencidas → só uma é claimada/processada", async () => {
-    const idA = "55555555-5555-4555-8555-555555555555";
-    const idB = "66666666-6666-4666-8666-666666666666";
-    const registry = createExecutorRegistryMock({
-      seed: [
-        scheduledRow({ id: idA, scheduledAt: pastIso(200_000), updatedAt: pastIso(400_000) }),
-        scheduledRow({ id: idB, scheduledAt: pastIso(100_000), updatedAt: pastIso(400_000) }),
-      ],
+  it("duas releases SCHEDULED vencidas → só a mais antiga é claimada e processada", async () => {
+    const maisAntiga = "55555555-5555-4555-8555-555555555555";
+    const maisNova = "66666666-6666-4666-8666-666666666666";
+    const falso = instalarMundo({
+      registro: registroExecutor({
+        semente: [
+          linhaAgendada({ id: maisAntiga, agendadaPara: agoraMenos(200_000), atualizadaEm: agoraMenos(400_000) }),
+          linhaAgendada({ id: maisNova, agendadaPara: agoraMenos(100_000), atualizadaEm: agoraMenos(400_000) }),
+        ],
+      }),
+      github: githubPronto(),
     });
-    const fn = mockExecutorFetch({ registry, github: readyGithub() });
-    const res = await callExecutor();
+    const res = await respostaDoExecutor();
     expect(res.statusCode).toBe(200);
-    expect(dispatchCalls(fn)).toHaveLength(1);
+    expect(disparos(falso)).toHaveLength(1);
 
-    const statuses = [fn.registry.rows.get(idA).status, fn.registry.rows.get(idB).status];
-    expect(statuses.filter((s) => s === "SCHEDULED")).toHaveLength(1);
-    expect(statuses.filter((s) => s === "DISPATCHED")).toHaveLength(1);
-    // A mais antiga vencida (idA, scheduled_at mais no passado) é priorizada.
-    expect(fn.registry.rows.get(idA).status).toBe("DISPATCHED");
-    expect(fn.registry.rows.get(idB).status).toBe("SCHEDULED");
+    const situacao = Object.fromEntries(
+      [maisAntiga, maisNova].map((id) => [id, falso.registro.linhas.get(id).status]),
+    );
+    expect(Object.values(situacao).sort()).toEqual(["DISPATCHED", "SCHEDULED"]);
+    expect(situacao[maisAntiga]).toBe("DISPATCHED");
+    expect(situacao[maisNova]).toBe("SCHEDULED");
   });
 });
 
 describe("releases-executor — nenhuma credencial vaza", () => {
   it("resposta de sucesso não contém segredos", async () => {
-    const releaseId = "77777777-7777-4777-8777-777777777777";
-    const registry = createExecutorRegistryMock({
-      seed: [scheduledRow({ id: releaseId, scheduledAt: pastIso(), updatedAt: pastIso(180_000) })],
+    instalarMundo({
+      registro: registroExecutor({ semente: [vencida("77777777-7777-4777-8777-777777777777")] }),
+      github: githubPronto(),
     });
-    mockExecutorFetch({ registry, github: readyGithub() });
-    const res = await callExecutor();
-    assertNoSecrets(String(res.body));
+    const res = await respostaDoExecutor();
+    exigirSemSegredos(String(res.corpo), SEGREDOS);
   });
 
-  it("resposta de 401/503 não contém segredos", async () => {
+  it("respostas 503 (sem secret) e 401 (secret errado) não contêm segredos", async () => {
     delete process.env.RELEASE_EXECUTOR_SECRET;
-    mockExecutorFetch({ github: readyGithub() });
-    const res503 = await callExecutor({ secret: EXECUTOR_SECRET });
-    assertNoSecrets(String(res503.body));
+    instalarMundo({ github: githubPronto() });
+    exigirSemSegredos(String((await respostaDoExecutor()).corpo), SEGREDOS);
 
-    process.env.RELEASE_EXECUTOR_SECRET = EXECUTOR_SECRET;
-    mockExecutorFetch({ github: readyGithub() });
-    const res401 = await callExecutor({ secret: "token-errado-com-32-bytes-no-minimo" });
-    assertNoSecrets(String(res401.body));
+    process.env.RELEASE_EXECUTOR_SECRET = SEGREDO_EXECUTOR;
+    instalarMundo({ github: githubPronto() });
+    exigirSemSegredos(String((await respostaDoExecutor("token-errado-com-32-bytes-no-minimo")).corpo), SEGREDOS);
   });
 });

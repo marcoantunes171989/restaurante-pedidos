@@ -1,23 +1,32 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
 import handler from "../../api/maintenance.js";
+import { ALWAYS_REQUIRED_READINESS_GATES, REQUIRED_READINESS_GATES } from "../../server/db-release-contract.js";
 import * as maintenanceStore from "../../server/maintenance-store.js";
 import {
-  ALWAYS_REQUIRED_READINESS_GATES,
-  REQUIRED_READINESS_GATES,
-} from "../../server/db-release-contract.js";
+  CHAVE_SERVICE_ROLE,
+  LINHA_SUPER_ADMIN,
+  LINHA_USUARIO_COMUM,
+  cabecalhoBearer,
+  chamadasCom,
+  instalarFetch,
+  invocar,
+  prepararAmbienteSupabase,
+  requisicao,
+  respostaHttp,
+  rotaPara,
+  rotasOperador,
+} from "./helpers/operacaoApi.js";
 
-const SUPABASE_URL = "https://hml-x.supabase.co";
-const SERVICE_ROLE =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9"
-  + ".eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoic3VwYWJhc2UtbW9jay10ZXN0ZSIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjo5OTk5OTk5OTk5fQ"
-  + ".assinatura-fake-de-teste-nao-real";
+// GET /api/maintenance?scope=db-readiness: prontidão do banco para uma release.
+// Somente leitura: nenhuma mutação de manutenção pode acontecer neste escopo.
 
-const OPERATOR_ID = "22222222-2222-4222-8222-222222222222";
-const SUPER_ADMIN_ROW = { ativo: true, super_admin: true, loja_id: null, ids_acesso: [] };
-const NON_ADMIN_ROW = { ativo: true, super_admin: false, loja_id: "loja-1", ids_acesso: [] };
-const RELEASE_SHA = "c".repeat(40);
+const TOKEN_OPERADOR = "token-operador-teste";
+const SHA_RELEASE = "c".repeat(40);
 
-const MAINTENANCE_ROW = {
+prepararAmbienteSupabase({ GITHUB_READ_TOKEN: undefined, GITHUB_RELEASE_TOKEN: undefined });
+
+const ESTADO_NORMAL = {
   phase: "NORMAL",
   version: 3,
   epoch: 0,
@@ -32,186 +41,132 @@ const MAINTENANCE_ROW = {
   updated_at: "2026-09-18T19:00:00.000Z",
 };
 
-function makeReq({ method = "GET", headers = {}, query = { scope: "db-readiness" }, body } = {}) {
-  return { method, headers, query, body };
-}
+const PROVA_ZERO_LIMPA = {
+  alive_session_count: 0,
+  stale_session_count: 0,
+  heartbeat_after_gate_close_count: 0,
+  evaluated_at: "2026-09-18T19:00:00.000Z",
+  maintenance_generation: 3,
+};
 
-function makeRes() {
-  return {
-    statusCode: 200,
-    body: null,
-    headers: {},
-    setHeader(key, value) { this.headers[key] = value; },
-    end(payload) { this.body = payload; },
-    json() { return JSON.parse(this.body); },
-  };
-}
-
-function jsonResponse(status, payload, ok = status >= 200 && status < 300) {
-  return { ok, status, json: async () => payload, text: async () => JSON.stringify(payload) };
-}
-
-function authHeader() {
-  return { authorization: "Bearer token-operador-teste" };
-}
-
-function mockReadinessFetch({
-  userOk = true,
-  email = "super@teste.com",
-  userId = OPERATOR_ID,
-  operatorRows = [SUPER_ADMIN_ROW],
-  maintenanceRow = MAINTENANCE_ROW,
-  maintenanceOk = true,
-  zeroProof,
-  zeroProofStatus = 404,
-  operations = [],
-  operationsOk = true,
+// Em um GET de prontidão só leituras são aceitas; qualquer RPC de escrita derruba o teste.
+function instalarMundo({
+  sessaoValida = true,
+  linhasUsuario = [LINHA_SUPER_ADMIN],
+  estado = ESTADO_NORMAL,
+  estadoOk = true,
+  provaZero,
+  statusSemProvaZero = 404,
+  operacoes = [],
+  operacoesOk = true,
 } = {}) {
-  const fn = vi.fn(async (url, options = {}) => {
-    const target = String(url);
-    if (target.includes("/auth/v1/user")) {
-      if (!userOk) return { ok: false, json: async () => ({}) };
-      return { ok: true, json: async () => ({ id: userId, email }) };
-    }
-    if (target.includes("/rest/v1/tab_usuarios")) {
-      return { ok: true, json: async () => operatorRows };
-    }
-    if (target.includes("/rest/v1/app_maintenance_state")) {
-      if (!maintenanceOk) return jsonResponse(500, { message: "segredo interno" }, false);
-      expect(String(options.method || "GET").toUpperCase()).toBe("GET");
-      return jsonResponse(200, [maintenanceRow]);
-    }
-    if (target.includes("/rest/v1/rpc/app_canonical_session_zero_proof")) {
-      if (zeroProof) return jsonResponse(200, zeroProof);
-      return jsonResponse(zeroProofStatus, { code: "PGRST202", message: "function not found" }, false);
-    }
-    if (target.includes("/rest/v1/app_maintenance_operations")) {
-      if (!operationsOk) return jsonResponse(500, { message: "ops fail" }, false);
-      expect(String(options.method || "GET").toUpperCase()).toBe("GET");
-      return jsonResponse(200, operations);
-    }
-    if (target.includes("/rest/v1/rpc/app_maintenance_orchestration_start")) {
-      throw new Error("mutation start inesperada no GET db-readiness");
-    }
-    if (target.includes("/rest/v1/rpc/app_maintenance_orchestration_notice")) {
-      throw new Error("mutation notice inesperada no GET db-readiness");
-    }
-    throw new Error(`fetch inesperado no teste: ${target}`);
+  const exigirLeitura = (opcoes) => expect(String(opcoes.method || "GET").toUpperCase()).toBe("GET");
+  const proibirMutacao = (nome) => rotaPara(`/rest/v1/rpc/app_maintenance_orchestration_${nome}`, () => {
+    throw new Error(`mutation ${nome} inesperada no GET db-readiness`);
   });
-  vi.stubGlobal("fetch", fn);
-  return fn;
+  return instalarFetch([
+    ...rotasOperador({ sessaoValida, linhasUsuario }),
+    rotaPara("/rest/v1/app_maintenance_state", (alvo, opcoes = {}) => {
+      if (!estadoOk) return respostaHttp(500, { message: "segredo interno" });
+      exigirLeitura(opcoes);
+      return respostaHttp(200, [estado]);
+    }),
+    rotaPara("/rest/v1/rpc/app_canonical_session_zero_proof", () => (
+      provaZero
+        ? respostaHttp(200, provaZero)
+        : respostaHttp(statusSemProvaZero, { code: "PGRST202", message: "function not found" })
+    )),
+    rotaPara("/rest/v1/app_maintenance_operations", (alvo, opcoes = {}) => {
+      if (!operacoesOk) return respostaHttp(500, { message: "ops fail" });
+      exigirLeitura(opcoes);
+      return respostaHttp(200, operacoes);
+    }),
+    proibirMutacao("start"),
+    proibirMutacao("notice"),
+  ]);
 }
 
-beforeEach(() => {
-  process.env.SUPABASE_URL = SUPABASE_URL;
-  process.env.SUPABASE_SERVICE_ROLE_KEY = SERVICE_ROLE;
-  delete process.env.VITE_SUPABASE_URL;
-  delete process.env.GITHUB_READ_TOKEN;
-  delete process.env.GITHUB_RELEASE_TOKEN;
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-  delete process.env.SUPABASE_URL;
-  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-  delete process.env.VITE_SUPABASE_URL;
-  delete process.env.GITHUB_READ_TOKEN;
-  delete process.env.GITHUB_RELEASE_TOKEN;
-});
+const CABECALHOS_OPERADOR = cabecalhoBearer(TOKEN_OPERADOR);
+const consultar = (opcoes = {}) => invocar(handler, requisicao({
+  metodo: "GET",
+  query: { scope: "db-readiness" },
+  ...opcoes,
+}));
 
 describe("GET /api/maintenance?scope=db-readiness — HTTP", () => {
-  it("não autenticado → 401", async () => {
-    mockReadinessFetch();
-    const res = makeRes();
-    await handler(makeReq({ headers: {} }), res);
-    expect(res.statusCode).toBe(401);
+  it.each([
+    { caso: "não autenticado", mundo: {}, cabecalhos: {}, status: 401 },
+    { caso: "não Super Admin", mundo: { linhasUsuario: [LINHA_USUARIO_COMUM] }, cabecalhos: CABECALHOS_OPERADOR, status: 403 },
+  ])("$caso → $status", async ({ mundo, cabecalhos, status }) => {
+    instalarMundo(mundo);
+    const res = await consultar({ cabecalhos });
+    expect(res.statusCode).toBe(status);
   });
 
-  it("não Super Admin → 403", async () => {
-    mockReadinessFetch({ operatorRows: [NON_ADMIN_ROW] });
-    const res = makeRes();
-    await handler(makeReq({ headers: authHeader() }), res);
-    expect(res.statusCode).toBe(403);
-  });
-
-  it("Super Admin recebe snapshot sanitizado e not-ready", async () => {
-    mockReadinessFetch({
-      zeroProof: {
-        alive_session_count: 0,
-        stale_session_count: 0,
-        heartbeat_after_gate_close_count: 0,
-        evaluated_at: "2026-09-18T19:00:00.000Z",
-        maintenance_generation: 3,
-      },
+  it("Super Admin recebe o snapshot sanitizado e not-ready", async () => {
+    instalarMundo({ provaZero: PROVA_ZERO_LIMPA });
+    const res = await consultar({
+      cabecalhos: CABECALHOS_OPERADOR,
+      query: { scope: "db-readiness", releaseSha: SHA_RELEASE },
     });
-    const res = makeRes();
-    await handler(makeReq({
-      headers: authHeader(),
-      query: { scope: "db-readiness", releaseSha: RELEASE_SHA },
-    }), res);
     expect(res.statusCode).toBe(200);
-    const body = res.json();
-    expect(body.ok).toBe(true);
-    expect(body.action).toBe("db-readiness");
-    expect(body.readiness.ready).toBe(false);
-    expect(body.readiness.gates).toHaveLength(REQUIRED_READINESS_GATES.length);
-    expect(body.readiness.gates.map((gate) => gate.key)).toEqual([...REQUIRED_READINESS_GATES]);
-    expect(ALWAYS_REQUIRED_READINESS_GATES.every((key) => (
-      body.readiness.gates.some((gate) => gate.key === key && gate.applicable === true)
-    ))).toBe(true);
-    const serialized = res.body;
-    expect(serialized).not.toContain(SERVICE_ROLE);
-    expect(serialized).not.toContain("token-operador-teste");
-    expect(serialized).not.toContain("GITHUB_READ_TOKEN");
-    expect(serialized).not.toContain("stack");
-    expect(serialized).not.toMatch(/Bearer /);
+    const corpo = res.json();
+    expect(corpo).toMatchObject({ ok: true, action: "db-readiness", readiness: { ready: false } });
+
+    const portoes = corpo.readiness.gates;
+    expect(portoes).toHaveLength(REQUIRED_READINESS_GATES.length);
+    expect(portoes.map((portao) => portao.key)).toEqual([...REQUIRED_READINESS_GATES]);
+    for (const chave of ALWAYS_REQUIRED_READINESS_GATES) {
+      expect(portoes.find((portao) => portao.key === chave)?.applicable).toBe(true);
+    }
+
+    for (const proibido of [CHAVE_SERVICE_ROLE, TOKEN_OPERADOR, "GITHUB_READ_TOKEN", "stack"]) {
+      expect(res.corpo).not.toContain(proibido);
+    }
+    expect(res.corpo).not.toMatch(/Bearer /);
   });
 
-  it("somente GET — PUT é 405 e POST não avalia readiness", async () => {
-    mockReadinessFetch();
-    const putRes = makeRes();
-    await handler(makeReq({ method: "PUT", headers: authHeader() }), putRes);
-    expect(putRes.statusCode).toBe(405);
+  it("somente GET: PUT é 405 e POST não avalia a prontidão", async () => {
+    instalarMundo();
+    const put = await consultar({ metodo: "PUT", cabecalhos: CABECALHOS_OPERADOR });
+    expect(put.statusCode).toBe(405);
 
-    const postRes = makeRes();
-    await handler(makeReq({
-      method: "POST",
-      headers: authHeader(),
-      query: { scope: "db-readiness" },
-      body: { action: "execute" },
-    }), postRes);
-    expect(postRes.statusCode).toBe(400);
-    expect(postRes.json().error).toBe("action_invalida");
-    expect(postRes.body).not.toContain("readiness");
-  });
-
-  it("GET não invoca mutações de manutenção", async () => {
-    const startSpy = vi.spyOn(maintenanceStore, "startMaintenanceOrchestration");
-    const noticeSpy = vi.spyOn(maintenanceStore, "noticeMaintenanceOrchestration");
-    const fetchSpy = mockReadinessFetch();
-    await handler(makeReq({ headers: authHeader() }), makeRes());
-    expect(startSpy).not.toHaveBeenCalled();
-    expect(noticeSpy).not.toHaveBeenCalled();
-    const mutating = fetchSpy.mock.calls.filter(([, options]) => {
-      const method = String(options?.method || "GET").toUpperCase();
-      return ["PATCH", "PUT", "DELETE"].includes(method);
+    const post = await consultar({
+      metodo: "POST",
+      cabecalhos: CABECALHOS_OPERADOR,
+      corpo: { action: "execute" },
     });
-    expect(mutating).toHaveLength(0);
-    const posts = fetchSpy.mock.calls.filter(([, options]) => String(options?.method || "").toUpperCase() === "POST");
-    expect(posts.every(([url]) => String(url).includes("app_canonical_session_zero_proof"))).toBe(true);
+    expect(post.statusCode).toBe(400);
+    expect(post.json().error).toBe("action_invalida");
+    expect(post.corpo).not.toContain("readiness");
   });
 
-  it("falha de provider ainda devolve resposta not-ready segura", async () => {
-    mockReadinessFetch({ maintenanceOk: false, operationsOk: false, zeroProofStatus: 500 });
-    const res = makeRes();
-    await handler(makeReq({ headers: authHeader() }), res);
+  it("o GET não aciona nenhuma mutação de manutenção", async () => {
+    const iniciar = vi.spyOn(maintenanceStore, "startMaintenanceOrchestration");
+    const avisar = vi.spyOn(maintenanceStore, "noticeMaintenanceOrchestration");
+    const falso = instalarMundo();
+    await consultar({ cabecalhos: CABECALHOS_OPERADOR });
+    expect(iniciar).not.toHaveBeenCalled();
+    expect(avisar).not.toHaveBeenCalled();
+
+    for (const metodo of ["PATCH", "PUT", "DELETE"]) {
+      expect(chamadasCom(falso.mock.calls, "", metodo)).toHaveLength(0);
+    }
+    // O único POST permitido é a RPC de prova de sessão zero (somente leitura).
+    for (const [url] of chamadasCom(falso.mock.calls, "", "POST")) {
+      expect(String(url)).toContain("app_canonical_session_zero_proof");
+    }
+  });
+
+  it("falha dos provedores ainda devolve uma resposta not-ready e segura", async () => {
+    instalarMundo({ estadoOk: false, operacoesOk: false, statusSemProvaZero: 500 });
+    const res = await consultar({ cabecalhos: CABECALHOS_OPERADOR });
     expect(res.statusCode).toBe(200);
-    const body = res.json();
-    expect(body.ok).toBe(true);
-    expect(body.readiness.ready).toBe(false);
-    expect(body.readiness.overallStatus).not.toBe("READY");
-    expect(res.body).not.toContain("segredo interno");
-    expect(res.body).not.toContain(SERVICE_ROLE);
+    const corpo = res.json();
+    expect(corpo.ok).toBe(true);
+    expect(corpo.readiness.ready).toBe(false);
+    expect(corpo.readiness.overallStatus).not.toBe("READY");
+    expect(res.corpo).not.toContain("segredo interno");
+    expect(res.corpo).not.toContain(CHAVE_SERVICE_ROLE);
   });
 });

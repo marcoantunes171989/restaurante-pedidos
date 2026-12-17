@@ -1,25 +1,35 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import handler from "../../api/maintenance.js";
-import * as planStore from "../../server/db-release-plan-store.js";
 import {
   PLAN_APPROVE_CONFIRMATION,
   PLAN_CANCEL_CONFIRMATION,
   PLAN_SCHEDULE_CONFIRMATION,
 } from "../../server/db-release-contract.js";
 import { computePlanHash } from "../../server/db-release-plan-hash.js";
+import * as planStore from "../../server/db-release-plan-store.js";
+import {
+  ID_OPERADOR,
+  LINHA_SUPER_ADMIN,
+  LINHA_USUARIO_COMUM,
+  cabecalhoBearer,
+  instalarFetch,
+  invocar,
+  prepararAmbienteSupabase,
+  requisicao,
+  rotasOperador,
+} from "./helpers/operacaoApi.js";
 
-const SUPABASE_URL = "https://hml-x.supabase.co";
-const SERVICE_ROLE =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9"
-  + ".eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoic3VwYWJhc2UtbW9jay10ZXN0ZSIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjo5OTk5OTk5OTk5fQ"
-  + ".assinatura-fake-de-teste-nao-real";
+// Ciclo de vida HTTP dos planos de banco (db-plan-*) em /api/maintenance, com o
+// armazenamento de planos trocado por uma versão em memória.
 
-const OPERATOR_ID = "22222222-2222-4222-8222-222222222222";
-const SUPER_ADMIN_ROW = { ativo: true, super_admin: true, loja_id: null, ids_acesso: [] };
-const NON_ADMIN_ROW = { ativo: true, super_admin: false, loja_id: "loja-1", ids_acesso: [] };
-const TARGET = "a".repeat(40);
-const BASE = "b".repeat(40);
-const M1 = {
+prepararAmbienteSupabase();
+
+const SHA_ALVO = "a".repeat(40);
+const SHA_BASE = "b".repeat(40);
+const ID_PLANO_QUALQUER = "33333333-3333-4333-8333-333333333333";
+const OPERADOR = cabecalhoBearer("token-operador-teste");
+const MIGRATION_CANONICA = {
   order: 1,
   filename: "160_db_release_orchestrator_foundation.sql",
   gitBlob: "c".repeat(40),
@@ -28,369 +38,243 @@ const M1 = {
   classification: "SAFE_AUTO",
 };
 
-function makeReq({ method = "POST", headers = {}, query = {}, body } = {}) {
-  return { method, headers, query, body };
+// Armazenamento de planos em memória, com a mesma interface do store real.
+class PlanosEmMemoria {
+  planos = new Map();
+  migracoes = new Map();
+  eventos = [];
+  inventario = { ok: true, migrations: [MIGRATION_CANONICA] };
+
+  async readCanonicalMigrationInventory() {
+    return this.inventario;
+  }
+
+  async createPlanRow(linha) {
+    this.planos.set(linha.id, { ...linha });
+    return { ok: true, row: { ...linha } };
+  }
+
+  async getPlanRow(id) {
+    const plano = this.planos.get(id);
+    return plano ? { ok: true, row: { ...plano } } : { ok: false, error: "PLAN_NOT_FOUND" };
+  }
+
+  async listPlanRows() {
+    return { ok: true, rows: [...this.planos.values()].map((plano) => ({ ...plano })) };
+  }
+
+  async listPlanMigrationRows(idPlano) {
+    return { ok: true, rows: (this.migracoes.get(idPlano) || []).map((linha) => ({ ...linha })) };
+  }
+
+  async insertPlanMigrationRows(idPlano, linhas) {
+    this.migracoes.set(idPlano, linhas.map((linha) => ({ ...linha })));
+    return { ok: true };
+  }
+
+  async transitionPlanRow({ id, fromStatus, expectedUpdatedAt, expectedPlanHash, patch }) {
+    const atual = this.planos.get(id);
+    if (!atual) return { ok: false, error: "PLAN_NOT_FOUND" };
+    const divergente = atual.status !== fromStatus
+      || (expectedUpdatedAt && atual.updated_at !== expectedUpdatedAt)
+      || (expectedPlanHash && atual.plan_hash !== expectedPlanHash);
+    if (divergente) return { ok: false, error: "PLAN_CONFLICT" };
+    Object.assign(atual, patch);
+    return { ok: true, row: { ...atual } };
+  }
+
+  async appendPlanEvent(evento) {
+    this.eventos.push(evento);
+    return { ok: true };
+  }
 }
 
-function makeRes() {
-  return {
-    statusCode: 200,
-    body: null,
-    headers: {},
-    setHeader(key, value) { this.headers[key] = value; },
-    end(payload) { this.body = payload; },
-    json() { return JSON.parse(this.body); },
-  };
+const FUNCOES_DO_ARMAZEM = [
+  "readCanonicalMigrationInventory", "createPlanRow", "getPlanRow", "listPlanRows",
+  "listPlanMigrationRows", "insertPlanMigrationRows", "transitionPlanRow", "appendPlanEvent",
+];
+
+function instalarArmazem(memoria = new PlanosEmMemoria()) {
+  for (const nome of FUNCOES_DO_ARMAZEM) {
+    vi.spyOn(planStore, nome).mockImplementation((...args) => memoria[nome](...args));
+  }
+  return memoria;
 }
 
-function authHeader() {
-  return { authorization: "Bearer token-operador-teste" };
-}
+const instalarSessao = (opcoes = {}) => instalarFetch(
+  rotasOperador({ linhasUsuario: [LINHA_SUPER_ADMIN], ...opcoes }),
+  "fetch inesperado no teste de plano",
+);
 
-function createMemoryPlanStore() {
-  const plans = new Map();
-  const migrations = new Map();
-  const events = [];
-  let inventory = { ok: true, migrations: [M1] };
-  return {
-    events,
-    setInventory(value) { inventory = value; },
-    async readCanonicalMigrationInventory() { return inventory; },
-    async createPlanRow(row) {
-      const stored = { ...row };
-      plans.set(stored.id, stored);
-      return { ok: true, row: { ...stored } };
-    },
-    async getPlanRow(id) {
-      const row = plans.get(id);
-      if (!row) return { ok: false, error: "PLAN_NOT_FOUND" };
-      return { ok: true, row: { ...row } };
-    },
-    async listPlanRows() {
-      return { ok: true, rows: [...plans.values()].map((row) => ({ ...row })) };
-    },
-    async listPlanMigrationRows(planId) {
-      return { ok: true, rows: [...(migrations.get(planId) || [])].map((row) => ({ ...row })) };
-    },
-    async insertPlanMigrationRows(planId, rows) {
-      migrations.set(planId, rows.map((row) => ({ ...row })));
-      return { ok: true };
-    },
-    async transitionPlanRow({ id, fromStatus, expectedUpdatedAt, expectedPlanHash, patch }) {
-      const current = plans.get(id);
-      if (!current) return { ok: false, error: "PLAN_NOT_FOUND" };
-      if (current.status !== fromStatus) return { ok: false, error: "PLAN_CONFLICT" };
-      if (expectedUpdatedAt && current.updated_at !== expectedUpdatedAt) {
-        return { ok: false, error: "PLAN_CONFLICT" };
-      }
-      if (expectedPlanHash && current.plan_hash !== expectedPlanHash) {
-        return { ok: false, error: "PLAN_CONFLICT" };
-      }
-      Object.assign(current, patch);
-      return { ok: true, row: { ...current } };
-    },
-    async appendPlanEvent(event) {
-      events.push(event);
-      return { ok: true };
-    },
-  };
-}
-
-function installStore(memory) {
-  vi.spyOn(planStore, "readCanonicalMigrationInventory").mockImplementation(
-    (...args) => memory.readCanonicalMigrationInventory(...args),
-  );
-  vi.spyOn(planStore, "createPlanRow").mockImplementation((...args) => memory.createPlanRow(...args));
-  vi.spyOn(planStore, "getPlanRow").mockImplementation((...args) => memory.getPlanRow(...args));
-  vi.spyOn(planStore, "listPlanRows").mockImplementation((...args) => memory.listPlanRows(...args));
-  vi.spyOn(planStore, "listPlanMigrationRows").mockImplementation((...args) => memory.listPlanMigrationRows(...args));
-  vi.spyOn(planStore, "insertPlanMigrationRows").mockImplementation((...args) => memory.insertPlanMigrationRows(...args));
-  vi.spyOn(planStore, "transitionPlanRow").mockImplementation((...args) => memory.transitionPlanRow(...args));
-  vi.spyOn(planStore, "appendPlanEvent").mockImplementation((...args) => memory.appendPlanEvent(...args));
-}
-
-function mockAuthFetch({ userOk = true, email = "super@teste.com", userId = OPERATOR_ID, operatorRows = [SUPER_ADMIN_ROW] } = {}) {
-  const fn = vi.fn(async (url) => {
-    const target = String(url);
-    if (target.includes("/auth/v1/user")) {
-      if (!userOk) return { ok: false, json: async () => ({}) };
-      return { ok: true, json: async () => ({ id: userId, email }) };
-    }
-    if (target.includes("/rest/v1/tab_usuarios")) {
-      return { ok: true, json: async () => operatorRows };
-    }
-    throw new Error(`fetch inesperado no teste de plano: ${target}`);
-  });
-  vi.stubGlobal("fetch", fn);
-  return fn;
-}
-
-async function postPlan(body, { headers = authHeader() } = {}) {
-  const res = makeRes();
-  await handler(makeReq({ method: "POST", headers, body }), res);
-  return res;
-}
-
-beforeEach(() => {
-  process.env.SUPABASE_URL = SUPABASE_URL;
-  process.env.SUPABASE_SERVICE_ROLE_KEY = SERVICE_ROLE;
-  delete process.env.VITE_SUPABASE_URL;
+const enviar = (corpo, cabecalhos = OPERADOR) => invocar(handler, requisicao({ cabecalhos, corpo }));
+const lerGet = (query, cabecalhos = OPERADOR) => invocar(handler, requisicao({ metodo: "GET", cabecalhos, query }));
+const dadosDoPlano = (ambiente = "HML") => ({
+  environment: ambiente, targetReleaseSha: SHA_ALVO, baseSha: SHA_BASE,
 });
+const criarPlano = (extra = {}, ambiente = "HML") => enviar({ action: "db-plan-create", ...dadosDoPlano(ambiente), ...extra });
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-  delete process.env.SUPABASE_URL;
-  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-  delete process.env.VITE_SUPABASE_URL;
-});
+// Leva um plano até o estágio pedido pela API e devolve o id.
+async function planoNoEstagio(estagio) {
+  const id = (await criarPlano()).json().plan.id;
+  if (estagio === "criado") return id;
+  await enviar({ action: "db-plan-validate", id });
+  await enviar({ action: "db-plan-approve", id, confirmation: PLAN_APPROVE_CONFIRMATION });
+  return id;
+}
 
 describe("POST /api/maintenance db-plan-* — autenticação", () => {
-  it("não autenticado → 401", async () => {
-    installStore(createMemoryPlanStore());
-    mockAuthFetch();
-    const res = await postPlan({
-      action: "db-plan-create",
-      environment: "HML",
-      targetReleaseSha: TARGET,
-      baseSha: BASE,
-    }, { headers: {} });
-    expect(res.statusCode).toBe(401);
+  it.each([
+    { caso: "não autenticado", sessao: {}, cabecalhos: {}, status: 401 },
+    { caso: "não Super Admin", sessao: { linhasUsuario: [LINHA_USUARIO_COMUM] }, cabecalhos: OPERADOR, status: 403 },
+  ])("$caso → $status e o plano não é gravado", async ({ sessao, cabecalhos, status }) => {
+    instalarArmazem();
+    instalarSessao(sessao);
+    const res = await enviar({ action: "db-plan-create", ...dadosDoPlano() }, cabecalhos);
+    expect(res.statusCode).toBe(status);
     expect(planStore.createPlanRow).not.toHaveBeenCalled();
   });
 
-  it("não Super Admin → 403", async () => {
-    installStore(createMemoryPlanStore());
-    mockAuthFetch({ operatorRows: [NON_ADMIN_ROW] });
-    const res = await postPlan({
-      action: "db-plan-create",
-      environment: "HML",
-      targetReleaseSha: TARGET,
-      baseSha: BASE,
-    });
-    expect(res.statusCode).toBe(403);
-    expect(planStore.createPlanRow).not.toHaveBeenCalled();
-  });
-
-  it("Super Admin cria plano e ignora spoof de actor/status", async () => {
-    const memory = createMemoryPlanStore();
-    installStore(memory);
-    mockAuthFetch();
-    const res = await postPlan({
-      action: "db-plan-create",
-      environment: "HML",
-      targetReleaseSha: TARGET,
-      baseSha: BASE,
+  it("Super Admin cria o plano e ignora status/autor forjados no body", async () => {
+    instalarArmazem();
+    instalarSessao();
+    const res = await criarPlano({
       status: "APPROVED",
       createdBy: "11111111-1111-4111-8111-111111111111",
       approvedBy: "11111111-1111-4111-8111-111111111111",
     });
     expect(res.statusCode).toBe(200);
-    const body = res.json();
-    expect(body.plan.status).toBe("DRAFT");
-    expect(body.plan.createdBy).toBe(OPERATOR_ID);
-    expect(body.plan.approvedBy).toBe(null);
-    expect(body.plan.prodAccessAuthorized).toBe(false);
-    expect(body.plan.executionCreated).toBe(false);
-    expect(body.plan.futureExecutionBoundary).toBe("EXECUTE_NOW_APPROVAL");
+    expect(res.json().plan).toMatchObject({
+      status: "DRAFT",
+      createdBy: ID_OPERADOR,
+      approvedBy: null,
+      prodAccessAuthorized: false,
+      executionCreated: false,
+      futureExecutionBoundary: "EXECUTE_NOW_APPROVAL",
+    });
   });
 });
 
-describe("POST /api/maintenance db-plan-* — validação de request", () => {
+describe("POST /api/maintenance db-plan-* — validação do request", () => {
   beforeEach(() => {
-    installStore(createMemoryPlanStore());
-    mockAuthFetch();
+    instalarArmazem();
+    instalarSessao();
   });
 
-  it("SHA inválido → SHA_INVALID", async () => {
-    const res = await postPlan({
-      action: "db-plan-create",
-      environment: "HML",
-      targetReleaseSha: "xyz",
-      baseSha: BASE,
-    });
+  it.each([
+    {
+      caso: "SHA inválido",
+      corpo: () => ({ action: "db-plan-create", ...dadosDoPlano(), targetReleaseSha: "xyz" }),
+      erro: "SHA_INVALID",
+    },
+    {
+      caso: "UUID de plano inválido",
+      corpo: () => ({ action: "db-plan-validate", id: "not-a-uuid" }),
+      erro: "PLAN_ID_INVALID",
+    },
+    {
+      caso: "ambiente inválido",
+      corpo: () => ({ action: "db-plan-create", ...dadosDoPlano("DEV") }),
+      erro: "ENVIRONMENT_INVALID",
+    },
+    {
+      caso: "confirmação inválida na aprovação",
+      estagio: "criado",
+      corpo: (id) => ({ action: "db-plan-approve", id, confirmation: "SIM" }),
+      erro: "CONFIRMATION_INVALID",
+    },
+    {
+      caso: "agendamento sem fuso explícito",
+      estagio: "aprovado",
+      corpo: (id) => ({
+        action: "db-plan-schedule", id, confirmation: PLAN_SCHEDULE_CONFIRMATION, scheduledAt: "2026-09-18 19:10:00",
+      }),
+      erro: "SCHEDULE_TIME_INVALID",
+    },
+    {
+      caso: "agendamento no passado",
+      estagio: "aprovado",
+      corpo: (id) => ({
+        action: "db-plan-schedule",
+        id,
+        confirmation: PLAN_SCHEDULE_CONFIRMATION,
+        scheduledAt: new Date(Date.now() - 60_000).toISOString(),
+      }),
+      erro: "SCHEDULE_TIME_INVALID",
+    },
+    {
+      caso: "SQL enviado pelo navegador",
+      corpo: () => ({ action: "db-plan-create", ...dadosDoPlano(), sql: "create table x();" }),
+      erro: "CLIENT_MIGRATION_PAYLOAD_FORBIDDEN",
+    },
+    {
+      caso: "lista de migrations enviada pelo navegador",
+      corpo: () => ({ action: "db-plan-validate", id: ID_PLANO_QUALQUER, migrations: [MIGRATION_CANONICA] }),
+      erro: "CLIENT_MIGRATION_PAYLOAD_FORBIDDEN",
+    },
+    {
+      caso: "classificação enviada pelo navegador",
+      corpo: () => ({ action: "db-plan-validate", id: ID_PLANO_QUALQUER, classification: "SAFE_AUTO" }),
+      erro: "CLIENT_MIGRATION_PAYLOAD_FORBIDDEN",
+    },
+  ])("$caso → 400 $erro", async ({ estagio, corpo, erro }) => {
+    const id = estagio ? await planoNoEstagio(estagio) : undefined;
+    const res = await enviar(corpo(id));
     expect(res.statusCode).toBe(400);
-    expect(res.json().error).toBe("SHA_INVALID");
+    expect(res.json().error).toBe(erro);
   });
 
-  it("UUID inválido → PLAN_ID_INVALID", async () => {
-    const res = await postPlan({
-      action: "db-plan-validate",
-      id: "not-a-uuid",
-    });
-    expect(res.statusCode).toBe(400);
-    expect(res.json().error).toBe("PLAN_ID_INVALID");
-  });
-
-  it("environment inválido → ENVIRONMENT_INVALID", async () => {
-    const res = await postPlan({
-      action: "db-plan-create",
-      environment: "DEV",
-      targetReleaseSha: TARGET,
-      baseSha: BASE,
-    });
-    expect(res.statusCode).toBe(400);
-    expect(res.json().error).toBe("ENVIRONMENT_INVALID");
-  });
-
-  it("confirmação inválida → CONFIRMATION_INVALID", async () => {
-    const created = await postPlan({
-      action: "db-plan-create",
-      environment: "HML",
-      targetReleaseSha: TARGET,
-      baseSha: BASE,
-    });
-    const res = await postPlan({
-      action: "db-plan-approve",
-      id: created.json().plan.id,
-      confirmation: "SIM",
-    });
-    expect(res.statusCode).toBe(400);
-    expect(res.json().error).toBe("CONFIRMATION_INVALID");
-  });
-
-  it("schedule sem timezone explícito → SCHEDULE_TIME_INVALID", async () => {
-    const created = await postPlan({
-      action: "db-plan-create",
-      environment: "HML",
-      targetReleaseSha: TARGET,
-      baseSha: BASE,
-    });
-    await postPlan({ action: "db-plan-validate", id: created.json().plan.id });
-    await postPlan({
-      action: "db-plan-approve",
-      id: created.json().plan.id,
-      confirmation: PLAN_APPROVE_CONFIRMATION,
-    });
-    const res = await postPlan({
-      action: "db-plan-schedule",
-      id: created.json().plan.id,
-      confirmation: PLAN_SCHEDULE_CONFIRMATION,
-      scheduledAt: "2026-09-18 19:10:00",
-    });
-    expect(res.statusCode).toBe(400);
-    expect(res.json().error).toBe("SCHEDULE_TIME_INVALID");
-  });
-
-  it("schedule no passado → SCHEDULE_TIME_INVALID", async () => {
-    const created = await postPlan({
-      action: "db-plan-create",
-      environment: "HML",
-      targetReleaseSha: TARGET,
-      baseSha: BASE,
-    });
-    await postPlan({ action: "db-plan-validate", id: created.json().plan.id });
-    await postPlan({
-      action: "db-plan-approve",
-      id: created.json().plan.id,
-      confirmation: PLAN_APPROVE_CONFIRMATION,
-    });
-    const res = await postPlan({
-      action: "db-plan-schedule",
-      id: created.json().plan.id,
-      confirmation: PLAN_SCHEDULE_CONFIRMATION,
-      scheduledAt: new Date(Date.now() - 60_000).toISOString(),
-    });
-    expect(res.statusCode).toBe(400);
-    expect(res.json().error).toBe("SCHEDULE_TIME_INVALID");
-  });
-
-  it("SQL/migrations do browser são rejeitados", async () => {
-    const res = await postPlan({
-      action: "db-plan-create",
-      environment: "HML",
-      targetReleaseSha: TARGET,
-      baseSha: BASE,
-      sql: "create table x();",
-    });
-    expect(res.statusCode).toBe(400);
-    expect(res.json().error).toBe("CLIENT_MIGRATION_PAYLOAD_FORBIDDEN");
-    const res2 = await postPlan({
-      action: "db-plan-validate",
-      id: "33333333-3333-4333-8333-333333333333",
-      migrations: [M1],
-    });
-    expect(res2.statusCode).toBe(400);
-    expect(res2.json().error).toBe("CLIENT_MIGRATION_PAYLOAD_FORBIDDEN");
-    const res3 = await postPlan({
-      action: "db-plan-validate",
-      id: "33333333-3333-4333-8333-333333333333",
-      classification: "SAFE_AUTO",
-    });
-    expect(res3.statusCode).toBe(400);
-    expect(res3.json().error).toBe("CLIENT_MIGRATION_PAYLOAD_FORBIDDEN");
-  });
-
-  it("action execute-now é inválida", async () => {
-    const res = await postPlan({ action: "db-plan-execute-now" });
+  it("a action db-plan-execute-now não existe → 400 action_invalida", async () => {
+    const res = await enviar({ action: "db-plan-execute-now" });
     expect(res.statusCode).toBe(400);
     expect(res.json().error).toBe("action_invalida");
   });
 });
 
-describe("POST /api/maintenance db-plan-* — lifecycle HTTP", () => {
-  it("validate congela hash server-side, não o hash do client", async () => {
-    const memory = createMemoryPlanStore();
-    installStore(memory);
-    mockAuthFetch();
-    const created = await postPlan({
-      action: "db-plan-create",
-      environment: "HML",
-      targetReleaseSha: TARGET,
-      baseSha: BASE,
-      planHash: "0".repeat(64),
-    });
-    const validated = await postPlan({
-      action: "db-plan-validate",
-      id: created.json().plan.id,
-      planHash: "0".repeat(64),
-    });
-    expect(validated.statusCode).toBe(200);
-    expect(validated.json().plan.planHash).toBe(computePlanHash({
-      environment: "HML",
-      targetReleaseSha: TARGET,
-      baseSha: BASE,
-      migrations: [M1],
-    }));
-    expect(validated.json().plan.planHash).not.toBe("0".repeat(64));
+describe("POST /api/maintenance db-plan-* — ciclo de vida HTTP", () => {
+  it("validate congela o hash calculado no servidor, não o enviado pelo cliente", async () => {
+    instalarArmazem();
+    instalarSessao();
+    const forjado = "0".repeat(64);
+    const id = (await criarPlano({ planHash: forjado })).json().plan.id;
+    const res = await enviar({ action: "db-plan-validate", id, planHash: forjado });
+    expect(res.statusCode).toBe(200);
+    const { planHash } = res.json().plan;
+    expect(planHash).toBe(computePlanHash({ ...dadosDoPlano(), migrations: [MIGRATION_CANONICA] }));
+    expect(planHash).not.toBe(forjado);
   });
 
-  it("GET db-plans / db-plan exige Super Admin", async () => {
-    installStore(createMemoryPlanStore());
-    mockAuthFetch();
-    const listRes = makeRes();
-    await handler(makeReq({ method: "GET", headers: authHeader(), query: { scope: "db-plans" } }), listRes);
-    expect(listRes.statusCode).toBe(200);
-    expect(listRes.json().action).toBe("db-plans");
+  it("GET db-plans e db-plan exigem Super Admin e id válido", async () => {
+    instalarArmazem();
+    instalarSessao();
+    const lista = await lerGet({ scope: "db-plans" });
+    expect(lista.statusCode).toBe(200);
+    expect(lista.json().action).toBe("db-plans");
 
-    const unauth = makeRes();
-    await handler(makeReq({ method: "GET", headers: {}, query: { scope: "db-plan", id: "33333333-3333-4333-8333-333333333333" } }), unauth);
-    expect(unauth.statusCode).toBe(401);
+    const semSessao = await lerGet({ scope: "db-plan", id: ID_PLANO_QUALQUER }, {});
+    expect(semSessao.statusCode).toBe(401);
+    expect((await lerGet({ scope: "db-plans" }, {})).statusCode).toBe(401);
 
-    const badId = makeRes();
-    await handler(makeReq({ method: "GET", headers: authHeader(), query: { scope: "db-plan", id: "nope" } }), badId);
-    expect(badId.statusCode).toBe(400);
-    expect(badId.json().error).toBe("PLAN_ID_INVALID");
+    const idInvalido = await lerGet({ scope: "db-plan", id: "nope" });
+    expect(idInvalido.statusCode).toBe(400);
+    expect(idInvalido.json().error).toBe("PLAN_ID_INVALID");
   });
 
-  it("cancel usa CANCELAR e não inicia manutenção", async () => {
-    const memory = createMemoryPlanStore();
-    installStore(memory);
-    mockAuthFetch();
-    const created = await postPlan({
-      action: "db-plan-create",
-      environment: "PROD",
-      targetReleaseSha: TARGET,
-      baseSha: BASE,
-    });
-    const canceled = await postPlan({
-      action: "db-plan-cancel",
-      id: created.json().plan.id,
-      confirmation: PLAN_CANCEL_CONFIRMATION,
-    });
-    expect(canceled.statusCode).toBe(200);
-    expect(canceled.json().plan.status).toBe("CANCELED");
-    expect(canceled.json().plan.prodAccessAuthorized).toBe(false);
-    expect(canceled.json().plan.environment).toBe("PROD");
+  it("cancel exige CANCELAR, devolve CANCELED e não inicia manutenção", async () => {
+    instalarArmazem();
+    instalarSessao();
+    const id = (await criarPlano({}, "PROD")).json().plan.id;
+    const res = await enviar({ action: "db-plan-cancel", id, confirmation: PLAN_CANCEL_CONFIRMATION });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().plan).toMatchObject({ status: "CANCELED", prodAccessAuthorized: false, environment: "PROD" });
+  });
+
+  it("cancel com confirmação errada → 400 CONFIRMATION_INVALID e o plano segue DRAFT", async () => {
+    const memoria = instalarArmazem();
+    instalarSessao();
+    const id = (await criarPlano()).json().plan.id;
+    const res = await enviar({ action: "db-plan-cancel", id, confirmation: "SIM" });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error).toBe("CONFIRMATION_INVALID");
+    expect(memoria.planos.get(id).status).toBe("DRAFT");
   });
 });
