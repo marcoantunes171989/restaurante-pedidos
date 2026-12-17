@@ -22,6 +22,114 @@ import { formatCurrency, itemPorPeso, rotuloQuantidade, tempoAbertoISO } from ".
  * desta rodada, mas nunca teve uma ação implementada — o botão avisa que a
  * função ainda não existe, em vez de fingir um comportamento.
  */
+const duasCasas = (valor) => Math.round(valor * 100) / 100;
+
+/** Uma linha da grade de itens (quantidade, valor unitário e total no centavo). */
+function linhaDaGrade(pedido, item, indice) {
+  const quantidade = Number(item.quantity) || 0;
+  const unitario = Number(item.price) || 0;
+  const porPeso = itemPorPeso(item);
+  return {
+    key: `${pedido.id}-${indice}`,
+    orderId: pedido.id,
+    index: indice,
+    name: item.name,
+    quantity: quantidade,
+    porPeso,
+    rotuloQtd: porPeso ? rotuloQuantidade(item) : String(quantidade),
+    unit: unitario,
+    total: duasCasas(unitario * quantidade),
+    observation: item.observation,
+    removed: item.removedIngredients || [],
+    extrasList: item.extraIngredients || [],
+  };
+}
+
+/** O pedido como bloco da grade: identificação (número, comanda, mesa, cliente) e as suas linhas. */
+function gruposDoPedido(pedido, conta) {
+  const itens = (pedido.items || []).map((item, indice) => linhaDaGrade(pedido, item, indice));
+  return {
+    orderId: pedido.id,
+    numero: rotuloNumeroPedido(pedido),
+    comanda: pedido.command || "—",
+    mesa: pedido.table || conta.mesa || "Delivery",
+    cliente: pedido.customer || conta.cliente || "Cliente",
+    telefone: pedido.clienteTelefone || "",
+    itens,
+    subtotal: itens.reduce((soma, linha) => soma + linha.total, 0),
+  };
+}
+
+function tituloDaConta(conta, qtdPedidos) {
+  const nome = conta.multiPagamento ? (conta.mesa || `Delivery · ${qtdPedidos} pedidos`) : (conta.mesa || "Conta");
+  return nome.toUpperCase();
+}
+
+/**
+ * Subtítulo único "Pedido #X · Garçom Y · aberta às HH:MM · N pessoas" (seção 3.4 do mockup):
+ * garçom e pessoas só aparecem quando a conta realmente tem esse dado, nunca um número inventado.
+ */
+function subtituloDaConta(conta, pedidos, agora) {
+  const vários = conta.multiPagamento || pedidos.length > 1;
+  const primeiro = pedidos[0];
+  const referencia = vários
+    ? `${pedidos.length} pedidos`
+    : (primeiro ? rotuloNumeroPedido(primeiro) : (rotuloComanda(conta.comandas?.[0]) || "—"));
+  const abertura = conta.aberturaISO
+    ? new Date(conta.aberturaISO).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+    : null;
+  const aberta = tempoAbertoISO(conta.aberturaISO, agora);
+  return [
+    referencia,
+    conta.garcom ? `Garçom ${conta.garcom}` : null,
+    abertura ? `aberta às ${abertura}` : (aberta ? `${aberta} aberta` : null),
+    conta.pessoas ? `${conta.pessoas} pessoas` : null,
+  ].filter(Boolean).join(" · ");
+}
+
+/** Uma linha da grade: [− qtd +] nome · total · lixeira (a edição só vale com `podeEditar`). */
+function LinhaDoItem({ item, podeEditar, destacado, emFoco, aoAlterarQtd, aoRemover }) {
+  const mostraUnit = item.porPeso || item.quantity !== 1;
+  return (
+    <div
+      role="listitem"
+      data-testid={emFoco ? "linha-item-foco" : destacado ? "item-recem-lancado" : "linha-item"}
+      className={`flex items-start gap-2 border-b md:max-lg:flex-wrap md:max-lg:gap-y-0.5 border-[var(--pp-border)] px-3 py-1.5 transition-colors ${emFoco ? "bg-[var(--pp-primary-soft)] ring-1 ring-inset ring-[var(--pp-primary-text)]" : destacado ? "bg-[var(--pp-primary-soft)]" : ""}`}
+    >
+      {podeEditar && !item.porPeso ? (
+        <div className="flex shrink-0 items-center gap-0.5">
+          <button type="button" onClick={() => aoAlterarQtd?.(item.orderId, item.index, item.quantity - 1)} aria-label="Diminuir quantidade"
+            className="grid h-9 w-9 place-items-center rounded-md border border-[var(--pp-border)] bg-white text-[var(--pp-text)] lg:h-7 lg:w-7">
+            <Minus size={13} aria-hidden="true" />
+          </button>
+          <span className="min-w-6 text-center text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{item.quantity}</span>
+          <button type="button" onClick={() => aoAlterarQtd?.(item.orderId, item.index, item.quantity + 1)} aria-label="Aumentar quantidade"
+            className="grid h-9 w-9 place-items-center rounded-md border border-[var(--pp-border)] bg-white text-[var(--pp-text)] lg:h-7 lg:w-7">
+            <Plus size={13} aria-hidden="true" />
+          </button>
+        </div>
+      ) : (
+        <span className="min-w-8 shrink-0 pt-0.5 text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{item.rotuloQtd}</span>
+      )}
+      {/* No tablet a coluna é estreita: o nome ocupa a linha toda, acima dos controles. */}
+      <div className="min-w-0 flex-1 pt-0.5 md:max-lg:order-first md:max-lg:basis-full">
+        <p className="line-clamp-2 break-words text-[12px] font-semibold leading-snug text-[var(--pp-text)]" title={item.name}>{item.name}</p>
+        {mostraUnit && <p className="text-[10px] tabular-nums text-[var(--pp-text-muted)]">{formatCurrency(item.unit)} {item.porPeso ? "/kg" : "un."}</p>}
+        {item.observation && <p className="text-[10px] text-[var(--pp-text-muted)]">{item.observation}</p>}
+        {item.removed?.length > 0 && <p className="text-[10px] text-[var(--pp-text-muted)]">Sem: {item.removed.join(", ")}</p>}
+        {item.extrasList?.length > 0 && <p className="text-[10px] text-[var(--pp-text-muted)]">Extra: {item.extrasList.join(", ")}</p>}
+      </div>
+      <span className="shrink-0 pt-0.5 text-right text-[12px] font-semibold tabular-nums text-[var(--pp-text)] md:max-lg:ml-auto md:max-lg:self-center">{formatCurrency(item.total)}</span>
+      {podeEditar && (
+        <button type="button" onClick={() => aoRemover?.(item.orderId, item.index)} aria-label="Remover item"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] text-[var(--pp-danger)] lg:h-7 lg:w-7">
+          <Trash2 size={13} aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+}
+
 export default function PdvVendaCentro({
   conta,
   pedidos = [],
@@ -49,51 +157,12 @@ export default function PdvVendaCentro({
   rotuloDespachar,
   className = "",
 }) {
-  const grupos = pedidos.map((o) => {
-    const itens = (o.items || []).map((it, idx) => ({
-      key: `${o.id}-${idx}`,
-      orderId: o.id,
-      index: idx,
-      name: it.name,
-      quantity: Number(it.quantity) || 0,
-      porPeso: itemPorPeso(it),
-      rotuloQtd: itemPorPeso(it) ? rotuloQuantidade(it) : String(Number(it.quantity) || 0),
-      unit: Number(it.price) || 0,
-      total: Math.round((Number(it.price) || 0) * (Number(it.quantity) || 0) * 100) / 100,
-      observation: it.observation,
-      removed: it.removedIngredients || [],
-      extrasList: it.extraIngredients || [],
-    }));
-    return {
-      orderId: o.id,
-      numero: rotuloNumeroPedido(o),
-      comanda: o.command || "—",
-      mesa: o.table || conta.mesa || "Delivery",
-      cliente: o.customer || conta.cliente || "Cliente",
-      telefone: o.clienteTelefone || "",
-      itens,
-      subtotal: itens.reduce((s, it) => s + it.total, 0),
-    };
-  });
+  const grupos = pedidos.map((pedido) => gruposDoPedido(pedido, conta));
   const despachos = (Array.isArray(despacho) ? despacho : despacho ? [despacho] : []).filter((d) => d?.entregadorNome);
   const agrupar = !!(conta.multiPagamento || pedidos.length > 1);
-  const titulo = (conta.multiPagamento ? (conta.mesa || `Delivery · ${pedidos.length} pedidos`) : (conta.mesa || "Conta")).toUpperCase();
-  const tempo = tempoAbertoISO(conta.aberturaISO, agora);
-  const aberturaHora = conta.aberturaISO
-    ? new Date(conta.aberturaISO).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
-    : null;
-  const pedidoRef = (conta.multiPagamento || pedidos.length > 1) ? `${pedidos.length} pedidos` : (pedidos[0] ? rotuloNumeroPedido(pedidos[0]) : (rotuloComanda(conta.comandas?.[0]) || "—"));
+  const titulo = tituloDaConta(conta, pedidos.length);
+  const subtitulo = subtituloDaConta(conta, pedidos, agora);
   const edicaoAtiva = typeof onAlterarQtd === "function" && !produtosBloqueados;
-
-  // Subtítulo único "Pedido #X · Garçom Y · aberta às HH:MM · N pessoas" (seção 3.4
-  // do mockup) — garçom e pessoas só aparecem quando o pedido/mesa realmente tem
-  // esse dado (campo real: capacidade cadastrada da mesa — não um número inventado).
-  const subtitulo = [
-    pedidoRef,
-    conta.garcom ? `Garçom ${conta.garcom}` : null,
-    aberturaHora ? `aberta às ${aberturaHora}` : (tempo ? `${tempo} aberta` : null),
-    conta.pessoas ? `${conta.pessoas} pessoas` : null,
-  ].filter(Boolean).join(" · ");
 
   return (
     <section aria-label="Venda selecionada" className={`flex w-full flex-col overflow-visible md:overflow-hidden bg-[var(--pp-surface)] ${className}`}>
@@ -235,51 +304,17 @@ export default function PdvVendaCentro({
                     {g.itens.length > 1 && <span className="shrink-0 tabular-nums">{formatCurrency(g.subtotal)}</span>}
                   </div>
                 )}
-                {g.itens.map((it) => {
-                  const destacado = ultimoItemLancado && it.orderId === ultimoItemLancado.orderId && it.index === ultimoItemLancado.index;
-                  const emFoco = it.key === itemFocoKey;
-                  const podeEditar = edicaoAtiva && !conta.multiPagamento;
-                  const mostraUnit = it.porPeso || it.quantity !== 1;
-                  return (
-                    <div
-                      key={it.key}
-                      role="listitem"
-                      data-testid={emFoco ? "linha-item-foco" : destacado ? "item-recem-lancado" : "linha-item"}
-                      className={`flex items-start gap-2 border-b md:max-lg:flex-wrap md:max-lg:gap-y-0.5 border-[var(--pp-border)] px-3 py-1.5 transition-colors ${emFoco ? "bg-[var(--pp-primary-soft)] ring-1 ring-inset ring-[var(--pp-primary-text)]" : destacado ? "bg-[var(--pp-primary-soft)]" : ""}`}
-                    >
-                      {podeEditar && !it.porPeso ? (
-                        <div className="flex shrink-0 items-center gap-0.5">
-                          <button type="button" onClick={() => onAlterarQtd?.(it.orderId, it.index, it.quantity - 1)} aria-label="Diminuir quantidade"
-                            className="grid h-9 w-9 place-items-center rounded-md border border-[var(--pp-border)] bg-white text-[var(--pp-text)] lg:h-7 lg:w-7">
-                            <Minus size={13} aria-hidden="true" />
-                          </button>
-                          <span className="min-w-6 text-center text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{it.quantity}</span>
-                          <button type="button" onClick={() => onAlterarQtd?.(it.orderId, it.index, it.quantity + 1)} aria-label="Aumentar quantidade"
-                            className="grid h-9 w-9 place-items-center rounded-md border border-[var(--pp-border)] bg-white text-[var(--pp-text)] lg:h-7 lg:w-7">
-                            <Plus size={13} aria-hidden="true" />
-                          </button>
-                        </div>
-                      ) : (
-                        <span className="min-w-8 shrink-0 pt-0.5 text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{it.rotuloQtd}</span>
-                      )}
-                      {/* No tablet a coluna é estreita: o nome ocupa a linha toda, acima dos controles. */}
-                      <div className="min-w-0 flex-1 pt-0.5 md:max-lg:order-first md:max-lg:basis-full">
-                        <p className="line-clamp-2 break-words text-[12px] font-semibold leading-snug text-[var(--pp-text)]" title={it.name}>{it.name}</p>
-                        {mostraUnit && <p className="text-[10px] tabular-nums text-[var(--pp-text-muted)]">{formatCurrency(it.unit)} {it.porPeso ? "/kg" : "un."}</p>}
-                        {it.observation && <p className="text-[10px] text-[var(--pp-text-muted)]">{it.observation}</p>}
-                        {it.removed?.length > 0 && <p className="text-[10px] text-[var(--pp-text-muted)]">Sem: {it.removed.join(", ")}</p>}
-                        {it.extrasList?.length > 0 && <p className="text-[10px] text-[var(--pp-text-muted)]">Extra: {it.extrasList.join(", ")}</p>}
-                      </div>
-                      <span className="shrink-0 pt-0.5 text-right text-[12px] font-semibold tabular-nums text-[var(--pp-text)] md:max-lg:ml-auto md:max-lg:self-center">{formatCurrency(it.total)}</span>
-                      {podeEditar && (
-                        <button type="button" onClick={() => onRemoverItem?.(it.orderId, it.index)} aria-label="Remover item"
-                          className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] text-[var(--pp-danger)] lg:h-7 lg:w-7">
-                          <Trash2 size={13} aria-hidden="true" />
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
+                {g.itens.map((it) => (
+                  <LinhaDoItem
+                    key={it.key}
+                    item={it}
+                    podeEditar={edicaoAtiva && !conta.multiPagamento}
+                    destacado={ultimoItemLancado && it.orderId === ultimoItemLancado.orderId && it.index === ultimoItemLancado.index}
+                    emFoco={it.key === itemFocoKey}
+                    aoAlterarQtd={onAlterarQtd}
+                    aoRemover={onRemoverItem}
+                  />
+                ))}
                 {g.itens.length === 0 && (
                   <p className="px-3 py-3 text-center text-[11px] text-[var(--pp-text-muted)]">Nenhum produto neste pedido.</p>
                 )}

@@ -11,6 +11,16 @@ const ARQUIVOS = [
   "src/pages/admin/CategoriaAdmin.jsx",
   "src/pages/admin/CuponsAdmin.jsx",
   "src/pages/OperacaoMobileView.jsx",
+  "src/pages/pdv/CashierPdv.jsx",
+  "src/pages/pdv/PdvAjuda.jsx",
+  "src/pages/pdv/PdvIdentificarCliente.jsx",
+  "src/pages/pdv/PdvMesaDetail.jsx",
+  "src/pages/pdv/PdvMobileNav.jsx",
+  "src/pages/pdv/PdvModais.jsx",
+  "src/pages/pdv/PdvReceberPagamento.jsx",
+  "src/pages/pdv/PdvStatsBar.jsx",
+  "src/pages/pdv/PdvVendaCentro.jsx",
+  "src/pages/pdv/PdvVendaConcluida.jsx",
 ];
 const RGBA_COM_ESPACO = /\[[^\]"'`]*?rgba\(\d+, [^)]*\)[^\]"'`]*\]/g;
 

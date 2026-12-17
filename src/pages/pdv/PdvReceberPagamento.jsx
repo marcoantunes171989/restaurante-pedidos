@@ -12,6 +12,74 @@ import CampoDocumentoFiscal from "../../components/CampoDocumentoFiscal";
 //  (tecladoDefinir, que aplica a mesma trava de teto que o teclado antigo).
 // ════════════════════════════════════════════════════════════════════════
 
+const ehFormaEscolhida = (forma, escolhida) => !!escolhida && (escolhida.id === forma.id || escolhida.nome === forma.nome);
+
+function BotaoDividir({ aoClicar, desabilitado }) {
+  return (
+    <button
+      type="button"
+      onClick={aoClicar}
+      disabled={desabilitado}
+      className="flex min-h-9 items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40"
+    >
+      <SplitSquareHorizontal size={14} aria-hidden="true" /> Dividir conta <kbd className="hidden rounded bg-black/20 px-1.5 sm:inline py-0.5 text-[10px]">F8</kbd>
+    </button>
+  );
+}
+
+const FORMA_MARCADA = "border-[var(--pp-primary-text)] bg-[var(--pp-primary-text)] text-white";
+const FORMA_LIVRE = "border-[var(--pp-border)] bg-white text-[var(--pp-text)] hover:border-[var(--pp-primary)]";
+const NUMERO_MARCADO = "bg-[#F38525] text-[#012E46]";
+const NUMERO_LIVRE = "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]";
+
+function BotaoForma({ forma, posicao, marcada, aoEscolher }) {
+  return (
+    <button
+      type="button"
+      onClick={() => aoEscolher?.(forma)}
+      aria-pressed={marcada}
+      className={`flex min-h-11 items-center gap-2 rounded-lg border px-2.5 text-left text-[13px] font-semibold transition ${marcada ? FORMA_MARCADA : FORMA_LIVRE}`}
+    >
+      {/* Número vem de ::before (CSS), não de um nó de texto — senão o
+          nome do botão deixa de bater exatamente com forma.nome (ex.:
+          testes que clicam o botão pelo texto "Dinheiro" puro). */}
+      <span
+        aria-hidden="true"
+        data-num={posicao}
+        className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-semibold before:content-[attr(data-num)] ${marcada ? NUMERO_MARCADO : NUMERO_LIVRE}`}
+      />
+      {rotuloFormaCurto(forma.nome)}
+    </button>
+  );
+}
+
+function LinhaPagamento({ pagamento: p, aoEstornar }) {
+  return (
+    <li className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)] pb-1.5 last:border-0 last:pb-0">
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1.5 text-sm font-semibold text-[var(--pp-text)]">
+          <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#F2FBF5] text-[#1F7A3D]">✓</span>
+          {rotuloFormaCurto(p.forma)}
+        </span>
+        {p.pagador && (
+          <span className="block break-words pl-6 text-xs font-semibold text-[var(--pp-text-muted)]">{p.pagador}</span>
+        )}
+        {p.pontos && p.pontosQtd > 0 && (
+          <span className="block pl-6 text-xs font-semibold text-[var(--pp-text-muted)]">{p.pontosQtd} pts</span>
+        )}
+      </span>
+      <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(p.valor)}</span>
+      <button
+        type="button"
+        onClick={() => aoEstornar?.(p.id)}
+        className="shrink-0 text-xs font-semibold text-[var(--pp-text-muted)] underline"
+      >
+        estornar
+      </button>
+    </li>
+  );
+}
+
 export default function PdvReceberPagamento({
   mesa = "",
   operadorNome = "",
@@ -87,16 +155,7 @@ export default function PdvReceberPagamento({
           Receber pagamento{mesa ? ` · ${mesa}` : ""}
         </h2>
         <div className="flex items-center gap-3">
-          {typeof onDividir === "function" && (
-            <button
-              type="button"
-              onClick={onDividir}
-              disabled={dividirDesabilitado}
-              className="flex min-h-9 items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <SplitSquareHorizontal size={14} aria-hidden="true" /> Dividir conta <kbd className="hidden rounded bg-black/20 px-1.5 sm:inline py-0.5 text-[10px]">F8</kbd>
-            </button>
-          )}
+          {typeof onDividir === "function" && <BotaoDividir aoClicar={onDividir} desabilitado={dividirDesabilitado} />}
           {(operadorNome || caixaNumero) && (
             <p className="hidden text-xs font-semibold text-white/80 sm:block">
               Operador: <b className="text-white">{operadorNome}</b>{caixaNumero ? ` · Caixa ${caixaNumero}` : ""}
@@ -168,28 +227,15 @@ export default function PdvReceberPagamento({
                 </p>
               ) : (
                 <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-[repeat(auto-fit,minmax(112px,1fr))]">
-                  {formas.map((forma, i) => {
-                    const on = !!formaSelecionada && (formaSelecionada.id === forma.id || formaSelecionada.nome === forma.nome);
-                    return (
-                      <button
-                        key={forma.id ?? forma.nome}
-                        type="button"
-                        onClick={() => onSelecionarForma?.(forma)}
-                        aria-pressed={on}
-                        className={`flex min-h-11 items-center gap-2 rounded-lg border px-2.5 text-left text-[13px] font-semibold transition ${on ? "border-[var(--pp-primary-text)] bg-[var(--pp-primary-text)] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text)] hover:border-[var(--pp-primary)]"}`}
-                      >
-                        {/* Número vem de ::before (CSS), não de um nó de texto — senão o
-                            nome do botão deixa de bater exatamente com forma.nome (ex.:
-                            testes que clicam o botão pelo texto "Dinheiro" puro). */}
-                        <span
-                          aria-hidden="true"
-                          data-num={i + 1}
-                          className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-semibold before:content-[attr(data-num)] ${on ? "bg-[#F38525] text-[#012E46]" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}
-                        />
-                        {rotuloFormaCurto(forma.nome)}
-                      </button>
-                    );
-                  })}
+                  {formas.map((forma, i) => (
+                    <BotaoForma
+                      key={forma.id ?? forma.nome}
+                      forma={forma}
+                      posicao={i + 1}
+                      marcada={ehFormaEscolhida(forma, formaSelecionada)}
+                      aoEscolher={onSelecionarForma}
+                    />
+                  ))}
                 </div>
               )}
             </div>
@@ -250,30 +296,7 @@ export default function PdvReceberPagamento({
                 </p>
               ) : (
                 <ul className="space-y-1.5">
-                  {pagamentos.map((p) => (
-                    <li key={p.id} className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)] pb-1.5 last:border-0 last:pb-0">
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1.5 text-sm font-semibold text-[var(--pp-text)]">
-                          <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#F2FBF5] text-[#1F7A3D]">✓</span>
-                          {rotuloFormaCurto(p.forma)}
-                        </span>
-                        {p.pagador && (
-                          <span className="block break-words pl-6 text-xs font-semibold text-[var(--pp-text-muted)]">{p.pagador}</span>
-                        )}
-                        {p.pontos && p.pontosQtd > 0 && (
-                          <span className="block pl-6 text-xs font-semibold text-[var(--pp-text-muted)]">{p.pontosQtd} pts</span>
-                        )}
-                      </span>
-                      <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(p.valor)}</span>
-                      <button
-                        type="button"
-                        onClick={() => onRemoverPagamento?.(p.id)}
-                        className="shrink-0 text-xs font-semibold text-[var(--pp-text-muted)] underline"
-                      >
-                        estornar
-                      </button>
-                    </li>
-                  ))}
+                  {pagamentos.map((p) => <LinhaPagamento key={p.id} pagamento={p} aoEstornar={onRemoverPagamento} />)}
                 </ul>
               )}
             </div>

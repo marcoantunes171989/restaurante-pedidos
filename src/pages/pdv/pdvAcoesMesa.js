@@ -35,15 +35,17 @@ export function historicoDaMesa(conta, orders, hoje = new Date()) {
   const numero = numeroMesaDe(conta.mesa);
   const balcao = ehMesaBalcao(conta.mesa);
   const dia = hoje.toDateString();
+  const ehDaConta = (o) => (balcao
+    ? conta.comandas.includes(o.command)
+    : numeroMesaDe(o.table) === numero || o.table === conta.mesa);
+  const pagoEmOutroDia = (o) => {
+    const quando = o.updatedAtISO || o.createdAtISO;
+    return !!quando && o.paymentStatus === "paid" && new Date(quando).toDateString() !== dia;
+  };
+  const criadoEm = (o) => new Date(o.createdAtISO || 0);
   return orders
-    .filter((o) => {
-      if (ehPedidoExterno(o) || o.status === "cancelled") return false;
-      const daqui = balcao ? conta.comandas.includes(o.command) : numeroMesaDe(o.table) === numero || o.table === conta.mesa;
-      if (!daqui) return false;
-      const quando = o.updatedAtISO || o.createdAtISO;
-      return !(quando && o.paymentStatus === "paid" && new Date(quando).toDateString() !== dia);
-    })
-    .sort((a, b) => new Date(b.createdAtISO || 0) - new Date(a.createdAtISO || 0));
+    .filter((o) => !ehPedidoExterno(o) && o.status !== "cancelled" && ehDaConta(o) && !pagoEmOutroDia(o))
+    .sort((a, b) => criadoEm(b) - criadoEm(a));
 }
 
 // ── Estado guardado por conta ───────────────────────────────────────
@@ -120,14 +122,14 @@ export function acoesDaMesa({
   /** Identificar o cliente no pagamento: habilita acumular e resgatar pontos. */
   async function identificarCliente({ nome, telefone, jaCadastrado }) {
     if (!contaSel) return;
+    const [aviso, mensagem] = jaCadastrado
+      ? ["Cliente identificado", "Cliente identificado."]
+      : ["Cliente cadastrado com sucesso", "Cliente cadastrado com sucesso."];
     await gravando(async () => {
       if (await atualizarClientePedidos(idsDaConta(), { customer: nome, clienteTelefone: telefone }) === false) return;
       setModal(null);
-      setAvisoCliente({
-        texto: jaCadastrado ? `Cliente identificado · ${nome}` : `Cliente cadastrado com sucesso · ${nome}`,
-        tom: "text-[#1F7A3D]",
-      });
-      notify("success", jaCadastrado ? "Cliente identificado." : "Cliente cadastrado com sucesso.");
+      setAvisoCliente({ texto: `${aviso} · ${nome}`, tom: "text-[#1F7A3D]" });
+      notify("success", mensagem);
     });
   }
 
@@ -179,14 +181,9 @@ export function acoesDaMesa({
 
   async function confirmarSeparacao({ destino, itens }) {
     if (!contaSel) return;
+    const { mesa, cliente, telefone } = contaSel;
     await gravando(async () => {
-      await separarItensPedidos({
-        origemMesa: contaSel.mesa,
-        destinoMesa: destino,
-        itens,
-        customer: contaSel.cliente,
-        clienteTelefone: contaSel.telefone,
-      });
+      await separarItensPedidos({ origemMesa: mesa, destinoMesa: destino, itens, customer: cliente, clienteTelefone: telefone });
       setModal(null);
     });
   }

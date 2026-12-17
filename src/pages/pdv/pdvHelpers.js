@@ -1,4 +1,5 @@
-// Helpers do PDV — isolados do App.jsx para evitar acoplamento circular.
+// Funções puras do PDV (produtos, contas, mesas, busca, formas de pagamento), separadas do App.jsx
+// para não criar dependência circular.
 export { formatCurrency } from "../../lib/formatCurrency.js";
 import { produtoIdDoItem } from "../../lib/pedidoItem";
 import { numeroPedido, rotuloNumeroPedido, numeroComCanal, pedidoCombinaBusca } from "../../lib/numeroPedido";
@@ -44,23 +45,26 @@ export function rotuloQuantidade(item) {
  * preço = preço por kg; `pesagem` guarda peso bruto e tara daquela leitura, para conferência.
  */
 export function itemDeProduto(produto, quantidade = 1, pesagem = null) {
-  const preco = produto.precoPromocional != null ? Number(produto.precoPromocional) : Number(produto.price) || 0;
+  const porPeso = produtoPorPeso(produto) && pesagem;
+  const item = {};
   // productId (aditivo): vínculo com o cadastro, base da nota fiscal.
   const productId = produtoIdDoItem({ productId: produto.id });
-  const porPeso = produtoPorPeso(produto) && pesagem;
-  return {
-    ...(productId != null ? { productId } : {}),
-    name: produto.name,
-    quantity: porPeso
-      ? Math.round(Number(pesagem.pesoLiquidoKg) * 1000) / 1000
-      : Math.max(1, Math.floor(Number(quantidade) || 1)),
-    ...(porPeso ? { unidade: "kg", pesagem: { brutoKg: pesagem.pesoBrutoKg, taraKg: pesagem.taraKg, lidoEm: new Date().toISOString() } } : {}),
-    price: preco,
-    selectedIngredients: [...(produto.ingredients || [])],
-    removedIngredients: [],
-    extraIngredients: [],
-    observation: "",
-  };
+  if (productId != null) item.productId = productId;
+  item.name = produto.name;
+  item.quantity = porPeso
+    ? Math.round(Number(pesagem.pesoLiquidoKg) * 1000) / 1000
+    : Math.max(1, Math.floor(Number(quantidade) || 1));
+  if (porPeso) {
+    item.unidade = "kg";
+    item.pesagem = { brutoKg: pesagem.pesoBrutoKg, taraKg: pesagem.taraKg, lidoEm: new Date().toISOString() };
+  }
+  const emPromocao = produto.precoPromocional != null;
+  item.price = emPromocao ? Number(produto.precoPromocional) : Number(produto.price) || 0;
+  item.selectedIngredients = [...(produto.ingredients || [])];
+  item.removedIngredients = [];
+  item.extraIngredients = [];
+  item.observation = "";
+  return item;
 }
 
 export const TAXA_SERVICO_DEFAULT = Object.freeze({
@@ -74,11 +78,13 @@ const CHAVE_TAXA = "pedidoPrime:taxaServico:";
 
 /** Taxa de serviço guardada neste aparelho para a loja; sem nada guardado (ou ilegível), vale o padrão. */
 export function lerConfigTaxaServico(lojaId) {
-  let guardado = {};
+  const chave = CHAVE_TAXA + (lojaId || "geral");
   try {
-    guardado = JSON.parse(localStorage.getItem(CHAVE_TAXA + (lojaId || "geral")) || "{}");
-  } catch { /* armazenamento indisponível ou texto inválido */ }
-  return { ...TAXA_SERVICO_DEFAULT, ...guardado };
+    return { ...TAXA_SERVICO_DEFAULT, ...JSON.parse(localStorage.getItem(chave) || "{}") };
+  } catch {
+    // armazenamento indisponível ou texto inválido
+    return { ...TAXA_SERVICO_DEFAULT };
+  }
 }
 
 const soDigitos = (v) => String(v || "").replace(/\D/g, "");
@@ -102,9 +108,10 @@ export function cotaPorPessoa(total, pessoas) {
 
 export function formatarDuracaoMin(mins) {
   const total = Math.max(0, Math.round(Number(mins) || 0));
-  const horas = Math.trunc(total / 60);
-  const resto = total - horas * 60;
-  return horas ? `${horas}h ${String(resto).padStart(2, "0")}min` : `${resto}min`;
+  const horas = Math.floor(total / 60);
+  const minutos = total % 60;
+  if (horas === 0) return `${minutos}min`;
+  return `${horas}h ${String(minutos).padStart(2, "0")}min`;
 }
 
 /** Campo de dinheiro digitado só com números: os dois últimos são os centavos. */
@@ -112,13 +119,17 @@ export function moedaParaNumero(str) {
   return Number(soDigitos(str)) / 100;
 }
 
-const DOIS_CENTAVOS = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+const FORMATO_DECIMAL = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** 1234.5 → "1.234,50" (sem o símbolo R$). */
 export function numeroParaMoeda(num) {
-  return Number(num || 0).toLocaleString("pt-BR", DOIS_CENTAVOS);
+  return FORMATO_DECIMAL.format(Number(num || 0));
 }
 
+/** Pedido de delivery/retirada: mesa "Externo…" ou comanda "EXT-…" / "D-…". */
 export function ehPedidoExterno(o) {
-  return o?.table === "Externo" || /^Externo\b/i.test(o?.table || "") || /^EXT-|^D-/i.test(o?.command || "");
+  const mesaExterna = /^Externo\b/i.test(o?.table || "");
+  const comandaExterna = /^(EXT-|D-)/i.test(o?.command || "");
+  return mesaExterna || comandaExterna;
 }
 
 /** Pedido de balcão (sem mesa): "Balcão"/"Balcao", ou vazio. */
@@ -141,13 +152,14 @@ export function chaveConta(o) {
   return o.table;
 }
 
+/** Primeiro número do texto da mesa ("Mesa 07" → 7); sem número, null. */
 export function numeroMesaDe(table) {
-  const m = String(table || "").match(/(\d+)/);
-  return m ? Number(m[1]) : null;
+  const achado = /\d+/.exec(String(table || ""));
+  return achado ? Number(achado[0]) : null;
 }
 
 export function rotuloMesa(n) {
-  return `Mesa ${String(n).padStart(2, "0")}`;
+  return "Mesa " + String(n).padStart(2, "0");
 }
 
 /**
@@ -162,12 +174,12 @@ export function rotuloMesa(n) {
  */
 export function situacaoMesaVisual(conta, { chamandoGarcom = false, pagamentoParcial = false } = {}) {
   if (!conta) return "livre";
-  if (conta.paymentStatus === "paid" || conta.situacao === "finalizada") return "livre";
+  const encerrada = conta.paymentStatus === "paid" || conta.situacao === "finalizada";
+  if (encerrada) return "livre";
   if (chamandoGarcom) return "chamando";
-  if (conta.solicitada || conta.situacao === "solicitado") return "pendente";
-  if (pagamentoParcial) return "parcial";
-  if (conta.pendentePreparo) return "ocupada";
-  return "ocupada";
+  const pediuConta = conta.solicitada || conta.situacao === "solicitado";
+  if (pediuConta) return "pendente";
+  return pagamentoParcial ? "parcial" : "ocupada";
 }
 
 /** A mesa (pelo rótulo, ex.: "Mesa 07") tem chamado de garçom pendente agora? */
@@ -218,47 +230,54 @@ export function rotuloStatusPedido(status) {
  * manda, porque é ele que o salão ainda precisa acompanhar.
  */
 export function statusPedidosConta(pedidos = []) {
-  const vivos = new Set(pedidos.filter((o) => o?.status !== "cancelled").map((o) => o.status));
-  if (!vivos.size) return null;
-  const id = ANDAMENTO.find((s) => vivos.has(s)) || "delivered";
+  const emAndamento = new Set();
+  for (const o of pedidos) {
+    if (o?.status !== "cancelled") emAndamento.add(o.status);
+  }
+  if (emAndamento.size === 0) return null;
+  const id = ANDAMENTO.find((etapa) => emAndamento.has(etapa)) || "delivered";
   return { id, ...STATUS_PEDIDO_META[id] };
 }
 
 /** Forma com troco liberado — apenas dinheiro/espécie (regra do caixa). */
 export function formaPermiteTroco(forma) {
-  return !!forma && (forma.permiteTroco === true || estiloFormaPagamento(forma.nome) === "dinheiro");
+  if (!forma) return false;
+  return forma.permiteTroco === true || estiloFormaPagamento(forma.nome) === "dinheiro";
 }
 
 /** Texto sem acento/caixa para a busca global casar "Joao" com "João". */
+const MARCAS_DE_ACENTO = /[\u0300-\u036f]/g;
 export function normalizarBusca(texto) {
-  return String(texto || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
+  const semAcento = String(texto || "").normalize("NFD").replace(MARCAS_DE_ACENTO, "");
+  return semAcento.toLowerCase().trim();
 }
 
 /**
  * Índice de busca de uma conta: tudo que está visível na tela vira texto
  * pesquisável (mesa, cliente, telefone, comanda, pedido, produtos e valores).
  */
+/** Valor nos dois formatos que o caixa pode digitar: "12,50" e "12.50". */
+const valorPesquisavel = (valor) => [numeroParaMoeda(valor), String(Number(valor || 0).toFixed(2))];
+
 export function textoBuscaConta(conta, pedidos = []) {
   const partes = [
     conta?.mesa,
     conta?.cliente,
     conta?.telefone,
-    String(conta?.telefone || "").replace(/\D/g, ""),
+    soDigitos(conta?.telefone),
     ...(conta?.comandas || []),
     ...(conta?.pedidosIds || []),
-    numeroParaMoeda(conta?.total),
-    String(Number(conta?.total || 0).toFixed(2)),
+    ...valorPesquisavel(conta?.total),
   ];
-  pedidos.forEach((o) => {
-    partes.push(o.id, o.command, o.customer, o.table, rotuloNumeroPedido(o), numeroPedido(o), numeroComCanal(o));
-    (o.items || []).forEach((it) => {
-      partes.push(it.name, numeroParaMoeda(it.price), String(Number(it.price || 0).toFixed(2)), it.observation);
-    });
-  });
+  for (const pedido of pedidos) {
+    partes.push(
+      pedido.id, pedido.command, pedido.customer, pedido.table,
+      rotuloNumeroPedido(pedido), numeroPedido(pedido), numeroComCanal(pedido),
+    );
+    for (const item of pedido.items || []) {
+      partes.push(item.name, numeroParaMoeda(item.price), String(Number(item.price || 0).toFixed(2)), item.observation);
+    }
+  }
   return normalizarBusca(partes.filter(Boolean).join(" "));
 }
 
@@ -301,9 +320,8 @@ export function contaCombinaNumero(conta, pedidos, termo) {
 
 /** Casa todos os termos digitados (busca por palavras, em qualquer ordem). */
 export function combinaBusca(indice, termo) {
-  const alvo = normalizarBusca(termo);
-  if (!alvo) return true;
-  return alvo.split(/\s+/).every((t) => indice.includes(t));
+  const palavras = normalizarBusca(termo).split(/\s+/).filter(Boolean);
+  return palavras.every((palavra) => indice.includes(palavra));
 }
 
 const canal = (id, label, dica) => ({ id, label, dica });
@@ -327,13 +345,17 @@ const NA_COZINHA = { received: "recebido", preparing: "preparando", ready: "pron
 export function resumoCozinha(orders = []) {
   const resumo = { recebido: 0, preparando: 0, pronto: 0, retirado: 0 };
   const hoje = new Date().toDateString();
+  const entregueHoje = (o) => {
+    const quando = o.updatedAtISO || o.createdAtISO;
+    return !quando || new Date(quando).toDateString() === hoje;
+  };
   for (const o of orders) {
     if (o.status === "delivered") {
-      const quando = o.updatedAtISO || o.createdAtISO;
-      if (!quando || new Date(quando).toDateString() === hoje) resumo.retirado += 1;
-    } else if (Object.hasOwn(NA_COZINHA, o.status)) {
-      resumo[NA_COZINHA[o.status]] += 1;
+      if (entregueHoje(o)) resumo.retirado += 1;
+      continue;
     }
+    const coluna = Object.hasOwn(NA_COZINHA, o.status) ? NA_COZINHA[o.status] : null;
+    if (coluna) resumo[coluna] += 1;
   }
   return resumo;
 }
@@ -353,10 +375,11 @@ export function resumoComandas(cards = []) {
   return { quantidade: cards.length, soma, maisAntiga: maisAntiga?.comanda || null };
 }
 
+/** Há quanto tempo a conta está aberta ("1h 05min"); sem horário, null. */
 export function tempoAbertoISO(iso, agora = new Date()) {
   if (!iso) return null;
-  const mins = Math.max(0, Math.round((agora.getTime() - new Date(iso).getTime()) / 60000));
-  return formatarDuracaoMin(mins);
+  const decorridoMs = agora.getTime() - new Date(iso).getTime();
+  return formatarDuracaoMin(Math.max(0, Math.round(decorridoMs / 60000)));
 }
 
 export const CRM_CFG_PADRAO = Object.freeze({ vipPedidos: 5, vipValor: 200, inatividadeDias: 30 });
@@ -366,17 +389,22 @@ export function clienteEhVip({ telefone, orders = [], configCrm = {} }) {
   const tel = soDigitos(telefone);
   if (!tel) return false;
   const regras = { ...CRM_CFG_PADRAO, ...(configCrm || {}) };
-  const pagos = orders.filter((o) => o.paymentStatus === "paid" && o.status !== "cancelled" && soDigitos(o.clienteTelefone) === tel);
-  const gasto = pagos.reduce((soma, o) => soma + orderTotal(o), 0);
-  return pagos.length >= (Number(regras.vipPedidos) || CRM_CFG_PADRAO.vipPedidos)
-    || gasto >= (Number(regras.vipValor) || CRM_CFG_PADRAO.vipValor);
+  const minimoPedidos = Number(regras.vipPedidos) || CRM_CFG_PADRAO.vipPedidos;
+  const minimoGasto = Number(regras.vipValor) || CRM_CFG_PADRAO.vipValor;
+  const compras = orders.filter(
+    (o) => o.paymentStatus === "paid" && o.status !== "cancelled" && soDigitos(o.clienteTelefone) === tel,
+  );
+  const gasto = compras.reduce((soma, o) => soma + orderTotal(o), 0);
+  return compras.length >= minimoPedidos || gasto >= minimoGasto;
 }
 
 /** Nome do cliente do pedido; sem ele, o do cadastro pelo telefone. */
 export function nomeClienteDe(pedido, clientes = []) {
   if (pedido?.customer) return pedido.customer;
   const tel = soDigitos(pedido?.clienteTelefone);
-  return (tel && clientes.find((c) => soDigitos(c.telefone) === tel)?.nome) || "";
+  if (!tel) return "";
+  const cadastro = clientes.find((c) => soDigitos(c.telefone) === tel);
+  return cadastro?.nome || "";
 }
 
 // Palavras do nome cadastrado que identificam a forma. A ordem importa: vale a primeira que casar.

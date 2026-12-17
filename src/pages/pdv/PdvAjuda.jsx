@@ -40,28 +40,7 @@ export default function PdvAjuda({ contexto = {}, onFechar }) {
           v{PDV_DOC_VERSAO}
         </span>
       )}
-      acoes={(
-        <>
-          <label className="relative min-w-0 flex-1">
-            <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
-            <input
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              placeholder="Buscar na ajuda…"
-              aria-label="Buscar na ajuda"
-              className="h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white pl-9 pr-3 text-[13px] text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)]"
-            />
-          </label>
-          <button
-            type="button"
-            onClick={() => imprimirManual(secoes, contexto)}
-            title="Gerar PDF da documentação"
-            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--pp-border)] px-4 text-[13px] font-semibold text-[#012E46] transition hover:border-[var(--pp-primary)]"
-          >
-            <FileDown size={15} aria-hidden="true" /> PDF
-          </button>
-        </>
-      )}
+      acoes={<BarraDeAcoes busca={busca} aoBuscar={setBusca} aoGerarPdf={() => imprimirManual(secoes, contexto)} />}
       rodape={null}
       camada="z-[130]"
       onFechar={onFechar}
@@ -76,6 +55,32 @@ export default function PdvAjuda({ contexto = {}, onFechar }) {
   );
 }
 
+/** Campo de busca e botão do PDF, fixos no alto da janela. */
+function BarraDeAcoes({ busca, aoBuscar, aoGerarPdf }) {
+  return (
+    <>
+      <label className="relative min-w-0 flex-1">
+        <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
+        <input
+          value={busca}
+          onChange={(e) => aoBuscar(e.target.value)}
+          placeholder="Buscar na ajuda…"
+          aria-label="Buscar na ajuda"
+          className="h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white pl-9 pr-3 text-[13px] text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)]"
+        />
+      </label>
+      <button
+        type="button"
+        onClick={aoGerarPdf}
+        title="Gerar PDF da documentação"
+        className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--pp-border)] px-4 text-[13px] font-semibold text-[#012E46] transition hover:border-[var(--pp-primary)]"
+      >
+        <FileDown size={15} aria-hidden="true" /> PDF
+      </button>
+    </>
+  );
+}
+
 /** Faixa que rola para o lado no celular; coluna fixa no computador. */
 function Indice({ secoes, atualId, busca, onEscolher }) {
   return (
@@ -84,29 +89,32 @@ function Indice({ secoes, atualId, busca, onEscolher }) {
         <p className="py-2 text-[12px] text-[var(--pp-text-muted)]">Nada encontrado para “{busca}”.</p>
       ) : (
         <ol className="flex gap-1 lg:flex-col">
-          {secoes.map((secao, posicao) => {
-            const aberta = secao.id === atualId;
-            return (
-              <li key={secao.id} className="shrink-0">
-                <button
-                  type="button"
-                  onClick={() => onEscolher(secao.id)}
-                  aria-current={aberta ? "true" : undefined}
-                  className={`flex min-h-11 w-full items-center gap-2 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-left text-[12px] font-semibold transition lg:min-h-9 lg:whitespace-normal ${
-                    aberta ? "bg-[var(--pp-primary-soft)] text-[#012E46]" : "text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]"
-                  }`}
-                >
-                  <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-md text-[10px] ${aberta ? "bg-[var(--pp-primary)] text-white" : "bg-[var(--pp-border)]"}`}>
-                    {posicao + 1}
-                  </span>
-                  <span className="min-w-0 flex-1">{secao.titulo}</span>
-                </button>
-              </li>
-            );
-          })}
+          {secoes.map((secao, posicao) => (
+            <ItemDoIndice key={secao.id} secao={secao} posicao={posicao} aberta={secao.id === atualId} aoEscolher={onEscolher} />
+          ))}
         </ol>
       )}
     </nav>
+  );
+}
+
+function ItemDoIndice({ secao, posicao, aberta, aoEscolher }) {
+  return (
+    <li className="shrink-0">
+      <button
+        type="button"
+        onClick={() => aoEscolher(secao.id)}
+        aria-current={aberta ? "true" : undefined}
+        className={`flex min-h-11 w-full items-center gap-2 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-left text-[12px] font-semibold transition lg:min-h-9 lg:whitespace-normal ${
+          aberta ? "bg-[var(--pp-primary-soft)] text-[#012E46]" : "text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]"
+        }`}
+      >
+        <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-md text-[10px] ${aberta ? "bg-[var(--pp-primary)] text-white" : "bg-[var(--pp-border)]"}`}>
+          {posicao + 1}
+        </span>
+        <span className="min-w-0 flex-1">{secao.titulo}</span>
+      </button>
+    </li>
   );
 }
 

@@ -1,0 +1,166 @@
+{
+  "fetchProdutos": {
+    "n": 64,
+    "hash": "cccb6a2f53cf35995a6a7dc68d35d016a88ca72d"
+  },
+  "fetchFormasPagamento": {
+    "n": 64,
+    "hash": "76b9c7b2f1caee938a233a997420bc68df04f70e"
+  },
+  "fetchComandas": {
+    "n": 64,
+    "hash": "67525326df98404c5ff532e8c68c5d7e9e5f6f15"
+  },
+  "fetchClientes": {
+    "n": 64,
+    "hash": "0ae2609047863da9a7a08c5a59b4d33e7e4d1a9d"
+  },
+  "fetchCargos": {
+    "n": 64,
+    "hash": "450e5210faa5ca0144f437f3209692bdb54825bf"
+  },
+  "fetchUsuarios": {
+    "n": 64,
+    "hash": "955755a95127145c5c6cf5734219f478bc818bb7"
+  },
+  "fetchLojas": {
+    "n": 64,
+    "hash": "569d7e50ede95a4f9491fee0694656192dd87903"
+  },
+  "fetchPedidos": {
+    "n": 64,
+    "hash": "fb3c62da2777d5bfe71072bd6f93a4ddeb62b026"
+  },
+  "fetchSetoresCozinha()": {
+    "n": 64,
+    "hash": "1bc71afdcc29a5dd6a10d3acd06ff8cd7e563ca5"
+  },
+  "fetchSetoresCozinha(3)": {
+    "n": 64,
+    "hash": "c5d812eb1d570dde22ca206e8e412563dc20b607"
+  },
+  "fetchSetoresCozinha(9)": {
+    "n": 64,
+    "hash": "d39fffa8c79887c0766b37d9815d870c97605cf9"
+  },
+  "inserir": {
+    "n": 72,
+    "hash": "2dd0d1d0e1d45a8646b63cc26786f4ff40dbb842"
+  },
+  "atualizar": {
+    "n": 72,
+    "hash": "2ed00461dbea0ef03b5a9ec4d1ed8d9c3a011ddc"
+  },
+  "validar": {
+    "n": 186,
+    "hash": "3f3fbc6b0a6ac12707e31b2902dc7afbad69a77a"
+  },
+  "consumir": {
+    "n": 186,
+    "hash": "ed79de6fc440df55c51b749f220c9e3e0c3ff791"
+  },
+  "excluir": {
+    "n": 6,
+    "hash": "4de3849a922f74c0ddfd83151c5ea6e8d56e3f43"
+  },
+  "setor": {
+    "n": 44,
+    "hash": "d307a3518d38cbf6b03e39be2057ceb27383afb5"
+  },
+  "impressora": {
+    "n": 44,
+    "hash": "85eff0eb3e755076a9047461a82381d8b7800fee"
+  },
+  "impressao": {
+    "n": 32,
+    "hash": "007f77a889da0498968829a38619989602657b3c"
+  },
+  "fetchImpressoras": {
+    "n": 16,
+    "hash": "75bb72b48aaa7f6a9ed6becd791438aa01a83365"
+  },
+  "fetchImpressoes": {
+    "n": 24,
+    "hash": "c97c31de1643adee9413f879655c776cec0ead70"
+  },
+  "inserirImpressoes": {
+    "n": 66,
+    "hash": "6594a1eb464aedd65c3c94a62a9a88e635ff5c88"
+  },
+  "produtos": {
+    "n": 8,
+    "hash": "ab8a29e2d2918f0a8c8deb78989f9facecd8da85"
+  },
+  "setores": {
+    "n": 8,
+    "hash": "0d63faf8acf1b55762d739529f4735729f0cf913"
+  },
+  "formas": {
+    "n": 8,
+    "hash": "37bb0d3929187ec8319c0d05f3cc96de12f7f262"
+  },
+  "comandas": {
+    "n": 8,
+    "hash": "0bf90f0d76c5e633d8f7d013d6e4efecee6863ac"
+  },
+  "cargos": {
+    "n": 8,
+    "hash": "75eab97a7be675e3ca992e27a6526cfd346da9ab"
+  },
+  "usuarios": {
+    "n": 8,
+    "hash": "5f267063776f4ff41e43f40e12448a40c8688cc1"
+  },
+  "clientes": {
+    "n": 8,
+    "hash": "bb61c7c77a5e4447f9d1039fa38f21b8bff56410"
+  },
+  "impressoras": {
+    "n": 16,
+    "hash": "3bc59dd4905d3ec31e637407e2244c056bdfeb3f"
+  },
+  "impressoes": {
+    "n": 8,
+    "hash": "b204b91490104c865c14ed6c21e01cc4b6210c96"
+  },
+  "login": {
+    "n": 1188,
+    "hash": "9381760a3492615d476b88165ca6ad89054c9c21"
+  },
+  "garantir": {
+    "n": 1,
+    "hash": "87ef3ee2ff759c6d0e33e8a0d3a6e86603da5153"
+  },
+  "persistir": {
+    "n": 11761,
+    "hash": "7f793ee9d4d49a63f00e9d20816456118baad972"
+  },
+  "update": {
+    "n": 24,
+    "hash": "1ff5a6dc522099e6a9d29b324f59faafe9d71500"
+  },
+  "criar": {
+    "n": 3000,
+    "hash": "cbba7295ab35cf903a4fc9f5c118bdab3706b32a"
+  },
+  "porEmail": {
+    "n": 96,
+    "hash": "e695059dae2abe54a76f8f7f7a4f15a689dbe13d"
+  },
+  "aguardar": {
+    "n": 24,
+    "hash": "d4ef7375aac3112d75576914afca675a29f68419"
+  },
+  "gerenciar": {
+    "n": 867,
+    "hash": "9589f54db744464007cf4df385afd34405d3eaa5"
+  },
+  "signUp": {
+    "n": 160,
+    "hash": "a53bddc2c7ae3cdb764e75ce54f231ca8c19cb81"
+  },
+  "sincronizar": {
+    "n": 108,
+    "hash": "baff6e2a2033e3a4a3cf1e6be5de4f9e445becdd"
+  }
+}

@@ -2,11 +2,15 @@ import { confirmar } from "../../lib/confirmar.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { semFormaIfood } from "../../lib/ifood";
 import { X } from "lucide-react";
-import { IconCheck, IconImpressora } from "../../components/PrimeIcons";
 import PdvTopoCaixa from "./PdvTopoCaixa";
 import PdvListaUnica from "./PdvListaUnica";
 import PdvStatsBar from "./PdvStatsBar";
 import PdvMobileNav from "./PdvMobileNav";
+import PdvVendaConcluida from "./PdvVendaConcluida";
+import {
+  itensComObservacao, itensComQuantidade, linhasDaDivisao, lerObsInterna, parcelaDaDivisao, quantidadeManualEmItemPesado,
+  refObsConta, retiradaAtingeParteJaPaga, salvarObsInterna, totalEmKg,
+} from "./pdvCaixaApoio";
 import PdvMesaDetail from "./PdvMesaDetail";
 import PdvVendaCentro from "./PdvVendaCentro";
 import PdvPesarPrato from "./PdvPesarPrato";
@@ -17,7 +21,7 @@ import PdvVendaResumo from "./PdvVendaResumo";
 import PdvReceberPagamento from "./PdvReceberPagamento";
 import PdvPreContaModal from "./PdvPreContaModal";
 import PdvPagamentoParcial from "./PdvPagamentoParcial";
-import { abertoPorLinha, demonstrativoDaConta, estornarParcial, itensDaDivisao, parciaisDaConta, receberParcial, useContaParciais } from "../../lib/contaParcial";
+import { demonstrativoDaConta, estornarParcial, parciaisDaConta, receberParcial, useContaParciais } from "../../lib/contaParcial";
 import PdvPaletaFuncoes from "./PdvPaletaFuncoes";
 import { catalogoFuncoes, teclaAbrePaleta, lerAtalhoFuncoes, salvarAtalhoFuncoes } from "./pdvFuncoes";
 import { ehAdministrador, TELAS_EXTERNAS_FISCAIS } from "../../lib/telasExternasFiscais";
@@ -62,12 +66,10 @@ import {
 } from "./PdvModais";
 import {
   chaveConta,
-  ehMesaBalcao,
   categoriaDaConta,
   ehPedidoExterno,
   formaPermiteTroco,
   formatCurrency,
-  itemPorPeso,
   produtoPorPeso,
   numeroMesaDe,
   resumoCozinha,
@@ -104,7 +106,6 @@ import { comPrazo, guardarVendaPendente, listarVendasPendentes, marcarVendaPende
 import { AvisoFiscalPdv } from "../../components/fiscal/AlertasFiscais";
 import { imprimirNotaFiscal as imprimirDanfe, abrirJanelaDeImpressao, fecharJanelasDeImpressao } from "../../lib/fiscal/imprimirNota";
 import { abrirGavetaViaAcbr } from "../../lib/fiscal/acbrEscPos";
-import AvisoNotaFiscal from "../../components/fiscal/AvisoNotaFiscal";
 import PdvEmissaoFiscalModal from "./PdvEmissaoFiscalModal";
 import { emCentavos, limiteEmReais, taxaEntregaDoPedido, totalDoPedido } from "../../lib/parametrosCaixa";
 import { pontosDaVenda, pontosDoCliente, reaisDosPontos } from "../../lib/fidelidade";
@@ -121,29 +122,14 @@ import {
   imprimirRelatorioFechamento,
 } from "./pdvCuponsTermicos";
 
-function chaveObsInterna(lojaId, mesa) {
-  return `pedidoPrime:obsInterna:${lojaId || "geral"}:${mesa || "-"}`;
-}
-
-/** Anotação interna: por mesa (como sempre); no balcão, por comanda (cada cliente é uma conta). */
-function refObsConta(conta) {
-  return conta && ehMesaBalcao(conta.mesa) ? conta.key : conta?.mesa;
-}
-
-function lerObsInterna(lojaId, mesa) {
-  try {
-    return localStorage.getItem(chaveObsInterna(lojaId, mesa)) || "";
-  } catch {
-    return "";
-  }
-}
-
-function salvarObsInterna(lojaId, mesa, texto) {
-  try {
-    const k = chaveObsInterna(lojaId, mesa);
-    if (texto) localStorage.setItem(k, texto);
-    else localStorage.removeItem(k);
-  } catch { /* ignore */ }
+/** Relógio da tela: uma data nova a cada `intervaloMs`. */
+function useAgora(intervaloMs) {
+  const [agora, setAgora] = useState(() => new Date());
+  useEffect(() => {
+    const temporizador = setInterval(() => setAgora(new Date()), intervaloMs);
+    return () => clearInterval(temporizador);
+  }, [intervaloMs]);
+  return agora;
 }
 
 // Defaults estáveis (evitam recalcular o selo fiscal a cada render).
@@ -329,7 +315,7 @@ export default function CashierPdv({
   // homologação: eles só gravavam no `canal` vestigial, sem efeito na tela.
   const listaUnicaRef = useRef(null);
 
-  const [agora, setAgora] = useState(() => new Date());
+  const agora = useAgora(30000);
   // Vendas pagas cuja NFC-e ainda não saiu (emissão interrompida ou com falha): ficam na fila do aparelho até a nota existir.
   const [vendasSemNotaVersao, setVendasSemNotaVersao] = useState(0);
   const [reemitindoSemNota, setReemitindoSemNota] = useState("");
@@ -338,10 +324,6 @@ export default function CashierPdv({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [lojaInfo?.id, vendasSemNotaVersao, agora, sucesso],
   );
-  useEffect(() => {
-    const iv = setInterval(() => setAgora(new Date()), 30000);
-    return () => clearInterval(iv);
-  }, []);
 
   // Faixa laranja do último item (seção 3.4 da V3) desaparece sozinha.
   useEffect(() => {
@@ -1437,29 +1419,20 @@ export default function CashierPdv({
     }
     const pedido = orders.find((o) => o.id === orderId);
     if (!pedido) return false;
-    const itens = [...(pedido.items || [])];
-    const alvo = itens[index];
-    if (alvo && novaQtd < (Number(alvo.quantity) || 0)) {
-      const mesmo = (it) => it.name === alvo.name && Number(it.price) === Number(alvo.price);
-      const pago = demonstrativoSel.pagos.find(mesmo ? (p) => p.nome === alvo.name && Number(p.preco) === Number(alvo.price) : () => false);
-      const naConta = pedidosSel.reduce((s, o) => s + (o.items || []).filter(mesmo).reduce((t, it) => t + (Number(it.quantity) || 0), 0), 0);
-      if (pago && naConta - ((Number(alvo.quantity) || 0) - novaQtd) < pago.qtd - 0.005) {
-        notify("error", `${alvo.name} já tem parte paga. Estorne o pagamento parcial antes de retirar.`);
-        return false;
-      }
+    const itensAtuais = pedido.items || [];
+    const alvo = itensAtuais[index];
+    if (retiradaAtingeParteJaPaga({ alvo, novaQtd, pagos: demonstrativoSel.pagos, pedidos: pedidosSel })) {
+      notify("error", `${alvo.name} já tem parte paga. Estorne o pagamento parcial antes de retirar.`);
+      return false;
     }
     // Peso vem só da balança: item pesado não muda de quantidade à mão (remove e pesa de novo).
     // (o "−" também não remove: a remoção é pelo botão de lixeira/Del, com as regras de cancelamento.)
     // Remover (qtd 0 — cancelamento de item com PIN do supervisor) vale também para o prato pesado.
-    if (novaQtd > 0 && itemPorPeso(itens[index])) {
+    if (quantidadeManualEmItemPesado(alvo, novaQtd)) {
       notify("error", "O peso vem da balança e não pode ser alterado. Remova o item e pese o prato de novo.");
       return false;
     }
-    if (novaQtd <= 0) {
-      itens.splice(index, 1);
-    } else {
-      itens[index] = { ...itens[index], quantity: novaQtd };
-    }
+    const itens = itensComQuantidade(itensAtuais, index, novaQtd);
     if (itens.length === 0) {
       notify("error", "A conta precisa de ao menos um produto. Para desfazer a venda, use \"Cancelar conta\".");
       return false;
@@ -1502,7 +1475,7 @@ export default function CashierPdv({
     try {
       const criado = await criarPedidoCaixa({ table: "Balcão", command, customer: "Cliente", clienteTelefone: null, items });
       if (!criado) return false;
-      auditar("pesagem_comanda", "pedido", criado.id ?? null, { comanda: command, itens: items.length, kg: items.filter((i) => i.unidade === "kg").reduce((s, i) => s + (Number(i.quantity) || 0), 0) });
+      auditar("pesagem_comanda", "pedido", criado.id ?? null, { comanda: command, itens: items.length, kg: totalEmKg(items) });
       return true;
     } finally {
       setAcaoProcessando(false);
@@ -1519,10 +1492,7 @@ export default function CashierPdv({
     if (!items?.length) return;
     setAcaoProcessando(true);
     try {
-      const itensComObs = observacao && items[0]
-        ? [{ ...items[0], observation: [items[0].observation, observacao].filter(Boolean).join(" — ") }, ...items.slice(1)]
-        : items;
-      const criado = await criarPedidoCaixa({ table, command: command || undefined, customer, clienteTelefone, items: itensComObs });
+      const criado = await criarPedidoCaixa({ table, command: command || undefined, customer, clienteTelefone, items: itensComObservacao(items, observacao) });
       if (!criado) return;
       setModal(null);
       // `criado` é o PEDIDO, não a conta: a conta é achada pela chave (comanda/mesa). Antes ia o pedido
@@ -2430,31 +2400,16 @@ export default function CashierPdv({
           caixaNumero={caixaAberto?.id != null ? String(caixaAberto.id).slice(-2).padStart(2, "0") : ""}
           total={totalCobrar}
           recebido={recebidoEfetivo}
-          itens={abertoPorLinha(itensParaSeparar, demonstrativoSel.abertos).map((qtdAberta, i) => {
-            const it = itensParaSeparar[i];
-            return {
-              key: it.key,
-              name: it.name,
-              quantity: it.quantity,
-              qtdAberta,
-              total: (Number(it.price) || 0) * (Number(it.quantity) || 0) * (1 + (taxaRemovida ? 0 : taxaPct) / 100),
-            };
-          })}
+          itens={linhasDaDivisao(itensParaSeparar, demonstrativoSel.abertos, { taxaPct, taxaRemovida })}
           formasPagamento={formasDoCaixa}
           pagamentos={pagamentosSel}
-          onLancarPagamento={({ forma, formaId, valor, parte, escolhidos = [], rotulo }) => {
-            const abertas = abertoPorLinha(itensParaSeparar, demonstrativoSel.abertos);
-            const itens = itensDaDivisao(demonstrativoSel.abertos, escolhidos.map(({ key, divisor }) => {
-              const i = itensParaSeparar.findIndex((x) => x.key === key);
-              const it = itensParaSeparar[i];
-              // Nunca mais que o que falta DESTA linha: senão a sobra sairia do mesmo produto de outro pedido.
-              return { pedidoId: it?.orderId, nome: it?.name, preco: it?.price, qtd: Math.min((Number(it?.quantity) || 0) / divisor, abertas[i] || 0) };
-            }), valor);
-            const parcela = {
+          onLancarPagamento={(lancamento) => {
+            const { forma, valor } = lancamento;
+            const parcela = parcelaDaDivisao(lancamento, {
+              itens: itensParaSeparar,
+              abertos: demonstrativoSel.abertos,
               id: `pg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-              forma, formaId: formaId ?? null, valor, ...(parte ? { parte } : {}),
-              ...(itens.length ? { itens } : {}), ...(rotulo ? { pagador: rotulo } : {}),
-            };
+            });
             setPagamentosPorConta((cur) => ({ ...cur, [contaSel.key]: [...(cur[contaSel.key] || []), parcela] }));
             notify("success", `${forma} · ${formatCurrency(valor)} recebido.`);
           }}
@@ -2597,60 +2552,13 @@ export default function CashierPdv({
       )}
 
       {sucesso && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div role="status" className="w-full max-w-sm rounded-3xl border border-[var(--pp-border)] bg-white p-6 text-center shadow-2xl">
-            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--pp-success)] text-white">
-              <IconCheck width={26} height={26} />
-            </span>
-            <h2 className="mt-3 text-xl font-semibold text-[var(--pp-text)]">Pagamento concluído</h2>
-            <p className="text-sm text-[var(--pp-text-body)]">{sucesso.mesa}</p>
-            <p className="mt-2 text-2xl font-semibold text-[var(--pp-text)]">{formatCurrency(sucesso.total)}</p>
-            {sucesso.desconto > 0 && (
-              <p className="text-xs font-semibold text-[#1F7A3D]">Cupom {sucesso.cupom} · −{formatCurrency(sucesso.desconto)}</p>
-            )}
-            {sucesso.pontosGanhos > 0 && (
-              <p className="text-xs font-semibold text-[#1F7A3D]">Cliente ganhou {sucesso.pontosGanhos} pontos</p>
-            )}
-            {/* Quem pagou: só quando algum pagamento tem nome ou parte; venda simples fica como antes. */}
-            {sucesso.pagamentosCupom?.some((p) => p.pagador) && (
-              <ul data-testid="sucesso-pagamentos" className="mt-3 max-h-40 space-y-1 overflow-y-auto rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-left">
-                {sucesso.pagamentosCupom.map((p, i) => (
-                  <li key={i} className="flex items-start justify-between gap-3 text-[12px]">
-                    <span className="min-w-0 break-words font-semibold text-[var(--pp-text-body)]">{[p.pagador, p.forma].filter(Boolean).join(" · ")}</span>
-                    <span className="shrink-0 font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(p.valor)}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {sucesso.notaFiscal && sucesso.notaFiscal.estado !== "fora" && !notaJaMostradaNoModal && (
-              <AvisoNotaFiscal nota={sucesso.notaFiscal} onImprimir={imprimirNotaFiscal} />
-            )}
-            <div className="mt-5 space-y-2">
-              <button
-                type="button"
-                onClick={() => imprimirComprovanteAuto(sucesso, sucesso.externo ? "entrega" : "completo")}
-                className="btn-imprimir flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold"
-              >
-                <IconImpressora width={16} height={16} />
-                {sucesso.externo ? "Imprimir retirada / entrega" : "Imprimir comprovante completo"}
-                <kbd className="ml-1 rounded border border-white/40 bg-white/15 px-1.5 text-[10px]">P</kbd>
-              </button>
-              {!sucesso.externo && (
-                <button
-                  type="button"
-                  onClick={() => imprimirComprovanteAuto(sucesso, "simplificado")}
-                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]"
-                >
-                  <IconImpressora width={16} height={16} /> Cupom simplificado do cliente
-                  <kbd className="ml-1 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 text-[10px]">C</kbd>
-                </button>
-              )}
-              <button type="button" onClick={() => setSucesso(null)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]">
-                Voltar ao PDV <kbd className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 text-[10px]">Esc</kbd>
-              </button>
-            </div>
-          </div>
-        </div>
+        <PdvVendaConcluida
+          venda={sucesso}
+          notaJaNaJanela={notaJaMostradaNoModal}
+          aoImprimirNota={imprimirNotaFiscal}
+          aoImprimir={(modelo) => imprimirComprovanteAuto(sucesso, modelo)}
+          aoVoltar={() => setSucesso(null)}
+        />
       )}
 
       {modal === "parcial" && contaSel && (

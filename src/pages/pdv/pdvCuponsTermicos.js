@@ -1,17 +1,14 @@
 /**
- * Cupons térmicos Pedido Prime — impressoras de automação comercial (80mm).
+ * Cupons térmicos do Pedido Prime para impressoras de 80mm — todos documentos NÃO fiscais.
+ * Cada modelo vira um texto HTML (htmlXxx) e a impressão sai por abrirCupomTermico.
  *
- * Modelos (documento NÃO fiscal):
- *  1. Cupom simplificado do cliente
- *  2. Comprovante completo de pagamento
- *  3. Pedido para produção (cozinha) — um cupom por setor
- *  4. Conferência de mesa / comanda
- *  5. Pré-conta
- *  6. Comprovante de entrega / retirada
- *  7. Comprovante de convênio (venda a prazo p/ empresa, 2 vias com assinatura)
+ *  1. Cupom simplificado do cliente        5. Pré-conta (inteira e por parte da divisão)
+ *  2. Comprovante completo de pagamento    6. Comprovante de entrega / retirada
+ *  3. Pedido para produção, por setor      7. Comprovante de convênio (venda a prazo, 2 vias)
+ *  4. Conferência de mesa / comanda        8. Sangria e relatório de fechamento do caixa
  *
- * Fonte única dos layouts do PDV. A Central de Ajuda descreve estes modelos
- * na seção "Cupons térmicos" (pdvDocumentacao.js).
+ * É a fonte única dos layouts do PDV; a Central de Ajuda os descreve na seção
+ * "Cupons térmicos" (pdvDocumentacao.js).
  */
 
 import { cotaPorPessoa, formatCurrency, itemPorPeso, rotuloQuantidade } from "./pdvHelpers";
@@ -56,24 +53,25 @@ export function dadosLojaCupom(lojaInfo = {}) {
 
 /** Cabeçalho padrão dos cupons: a loja em primeiro plano (a marca do sistema fica no rodapé). */
 function cabecalhoCupom(lojaInfo, titulo, subtitulos = []) {
-  const L = dadosLojaCupom(lojaInfo);
-  return `
-    <div class="c b big loja">${esc(L.nome)}</div>
-    ${[L.endereco, L.telefone, L.doc].filter(Boolean).map((t) => `<div class="c sm">${esc(t)}</div>`).join("")}
-    ${sep()}
-    <div class="c b titulo">${esc(titulo)}</div>
-    ${[].concat(subtitulos).filter(Boolean).map((t) => `<div class="c sm">${esc(t)}</div>`).join("")}
-    ${sep()}
-  `;
+  const loja = dadosLojaCupom(lojaInfo);
+  const centralizadas = (textos) => textos.filter(Boolean).map((t) => `<div class="c sm">${esc(t)}</div>`).join("");
+  return bloco(4, 2,
+    `<div class="c b big loja">${esc(loja.nome)}</div>`,
+    centralizadas([loja.endereco, loja.telefone, loja.doc]),
+    sep(),
+    `<div class="c b titulo">${esc(titulo)}</div>`,
+    centralizadas([].concat(subtitulos)),
+    sep(),
+  );
 }
 
 /** `agradece: false` nos documentos internos (sangria, fechamento). */
 function rodapeCupom({ agradece = true } = {}) {
-  return `
-    ${sep()}
-    ${agradece ? '<div class="c b">Obrigado pela preferência!</div>' : ""}
-    <div class="c sm">Sistema ${esc(MARCA)} · ${esc(SITE)}</div>
-  `;
+  return bloco(4, 2,
+    sep(),
+    agradece ? '<div class="c b">Obrigado pela preferência!</div>' : "",
+    `<div class="c sm">Sistema ${esc(MARCA)} · ${esc(SITE)}</div>`,
+  );
 }
 
 /** Todo cupom de 80mm sai dentro deste escopo. */
@@ -108,15 +106,15 @@ function linhaAssinatura(rotulo) {
 /** Modificadores legíveis para cupom (+ extra / − remoção / obs). */
 export function linhasModificadores(item = {}) {
   const extras = item.extraIngredients || [];
-  const escolhidos = (item.selectedIngredients || [])
-    // "Sem …" já aparece como remoção, e o que é extra já saiu com o "+".
-    .filter((x) => x && !String(x).startsWith("Sem ") && !extras.includes(x));
-  return [
-    ...extras.map((x) => `+ ${x}`),
-    ...(item.removedIngredients || []).map((x) => `- Sem ${x}`),
-    ...escolhidos.map((x) => `· ${x}`),
-    ...(item.observation ? [`Obs: ${item.observation}`] : []),
-  ];
+  // "Sem …" já aparece como remoção, e o que é extra já saiu com o "+".
+  const repetido = (x) => !x || String(x).startsWith("Sem ") || extras.includes(x);
+  const linhas = extras.map((x) => `+ ${x}`);
+  for (const x of item.removedIngredients || []) linhas.push(`- Sem ${x}`);
+  for (const x of item.selectedIngredients || []) {
+    if (!repetido(x)) linhas.push(`· ${x}`);
+  }
+  if (item.observation) linhas.push(`Obs: ${item.observation}`);
+  return linhas;
 }
 
 function modsHtml(item, { grande = false } = {}) {
@@ -164,7 +162,8 @@ export function agruparItensPorSetor(itens = [], products = [], setores = [], ca
   const grupos = new Map();
   for (const item of itens) {
     const setor = setorDoItemCupom(item, products, setores, categories);
-    grupos.set(setor, [...(grupos.get(setor) || []), item]);
+    if (!grupos.has(setor)) grupos.set(setor, []);
+    grupos.get(setor).push(item);
   }
   const cadastrados = setores.filter((s) => s.ativo !== false).map((s) => s.nome || s.name).filter(Boolean);
   const ordem = [...cadastrados.filter((n) => grupos.has(n)), ...[...grupos.keys()].filter((n) => !cadastrados.includes(n))];
@@ -173,16 +172,13 @@ export function agruparItensPorSetor(itens = [], products = [], setores = [], ca
 
 /** Itens de todos os pedidos numa lista só, cada um lembrando de que pedido e comanda veio. */
 function achatarItens(pedidos = []) {
-  return pedidos.flatMap((o) => (o.items || []).map((item, indice) => ({
-    ...item,
-    _pedidoId: o.id,
-    _hora: o.createdAtISO || o.updatedAtISO || null,
-    _comanda: o.command || "",
-    // Nome de quem abriu a comanda (mockup da pré-conta, 04/12/2026): dado real
-    // (o.customer), nunca inventado — sem ele, mostra "Sem identificação".
-    _cliente: o.customer || "",
-    _idx: indice,
-  })));
+  const planos = [];
+  for (const o of pedidos) {
+    // _cliente: nome de quem abriu a comanda (dado real, o.customer); sem ele a pré-conta mostra "Sem identificação".
+    const origem = { _pedidoId: o.id, _hora: o.createdAtISO || o.updatedAtISO || null, _comanda: o.command || "", _cliente: o.customer || "" };
+    (o.items || []).forEach((item, indice) => planos.push({ ...item, ...origem, _idx: indice }));
+  }
+  return planos;
 }
 
 /**
@@ -303,18 +299,19 @@ function linhaItem(it, { hora = null } = {}) {
   const unit = Number(it.price) || 0;
   const unitario = itemPorPeso(it) ? `${moeda(unit)}/KG` : (qtd > 1 ? `${moeda(unit)} cada` : "");
   const detalhe = [hora, unitario].filter(Boolean).join(" · ");
-  return `<div class="item">
-    <div class="row"><span>${esc(rotuloQuantidade(it))} ${esc(it.name)}</span><span class="b">${moeda(unit * qtd)}</span></div>
-    ${detalhe ? `<div class="sm ind" data-ind="3">${esc(detalhe)}</div>` : ""}
-    ${modsHtml(it)}
-  </div>`;
+  return `<div class="item">${bloco(4, 2,
+    `<div class="row"><span>${esc(rotuloQuantidade(it))} ${esc(it.name)}</span><span class="b">${moeda(unit * qtd)}</span></div>`,
+    detalhe ? `<div class="sm ind" data-ind="3">${esc(detalhe)}</div>` : "",
+    modsHtml(it),
+  )}</div>`;
 }
 
 function listaItens(itens, { comHora = false, vazio = "Sem itens" } = {}) {
-  return `
-    <div class="row sm b"><span>ITEM</span><span>VALOR</span></div>
-    ${itens.map((it) => linhaItem(it, comHora ? { hora: horaFmt(it._hora) } : {})).join("") || `<div class="c sm">${esc(vazio)}</div>`}
-  `;
+  const linhas = itens.map((it) => linhaItem(it, comHora ? { hora: horaFmt(it._hora) } : {}));
+  return bloco(4, 2,
+    '<div class="row sm b"><span>ITEM</span><span>VALOR</span></div>',
+    linhas.join("") || `<div class="c sm">${esc(vazio)}</div>`,
+  );
 }
 
 /** "04/12 19:42" — data curta para caber numa linha do cupom. */
@@ -358,6 +355,18 @@ function linhasPagamentosDetalhados(pagamentos = [], semItem = "") {
 function temDetalhePagamento(pagamentos = []) {
   return pagamentos.some((p) => p.itens?.length || p.pagador);
 }
+
+/** Aplica os valores padrão só onde o contexto veio `undefined` (como as desestruturações com "= valor"). */
+const comPadroes = (ctx, padroes) => Object.fromEntries(
+  Object.entries(padroes).map(([campo, padrao]) => [campo, ctx[campo] === undefined ? padrao : ctx[campo]]),
+);
+const BRANCA = Symbol("linha em branco");
+/** Texto em linhas, uma peça por linha com o recuo dado; `fim` é o recuo da linha de fechamento. */
+const bloco = (recuo, fim, ...pecas) => `\n${pecas.map((p) => (p === BRANCA ? "" : " ".repeat(recuo) + p)).join("\n")}\n${" ".repeat(fim)}`;
+/** Cupom escrito peça a peça (uma por linha), no mesmo formato dos cupons montados em template. */
+const documento = (...pecas) => cupom(bloco(4, 2, ...pecas));
+/** Seções separadas por uma linha em branco, em lista única de peças. */
+const comEspaco = (...secoes) => secoes.flatMap((pecas) => [BRANCA, ...pecas]);
 
 /** Monta o miolo do cupom a partir dos pedaços; o que for vazio ou falso não sai. */
 const montar = (...partes) => cupom(partes.filter(Boolean).join(""));
@@ -513,118 +522,120 @@ function mascararCpfPreConta(cpf) {
 // dado, mostra "—" ou "Sem identificação", igual ao resto do projeto.
 export function htmlPreConta(ctx = {}) {
   const {
-    lojaInfo,
-    mesa = "",
-    pedidoNumero = "",
-    cliente = "",
-    cpfCliente = "",
-    pessoas = 0,
-    garcom = "",
-    operador = "",
-    via = 1,
-    aberturaISO = null,
-    itens = [],
-    subtotal = 0,
-    desconto = 0,
-    cupomCodigo = "",
-    acrescimo = 0,
-    taxaServicoPct = 0,
-    taxaServico = 0,
-    taxaEntrega = 0,
-    total = 0,
-    formasAceitas = "PIX · Dinheiro · Débito · Crédito",
-    parcial = null,
-  } = ctx;
-  const temPagamento = (parcial?.totalPago || 0) > 0;
+    lojaInfo, mesa, pedidoNumero, cliente, cpfCliente, pessoas, garcom, operador, via, aberturaISO, itens,
+    subtotal, desconto, cupomCodigo, acrescimo, taxaServicoPct, taxaServico, taxaEntrega, total, formasAceitas, parcial,
+  } = comPadroes(ctx, {
+    lojaInfo: undefined, mesa: "", pedidoNumero: "", cliente: "", cpfCliente: "", pessoas: 0, garcom: "", operador: "",
+    via: 1, aberturaISO: null, itens: [], subtotal: 0, desconto: 0, cupomCodigo: "", acrescimo: 0, taxaServicoPct: 0,
+    taxaServico: 0, taxaEntrega: 0, total: 0, formasAceitas: "PIX · Dinheiro · Débito · Crédito", parcial: null,
+  });
   const nPessoas = Math.max(0, Number(pessoas) || 0);
   const totalNum = Number(total) || 0;
   const subtotalNum = Number(subtotal) || 0;
-  const totalSemTaxa = totalNum - (Number(taxaServico) || 0);
-
   const { grupos, compartilhados, subtotalCompartilhados } = agruparItensPorComanda(itens);
   const semComandas = grupos.length === 0;
-  // Com um grupo só, o subtotal dele repetiria o subtotal da conta.
-  const variosGrupos = grupos.length + (compartilhados.length ? 1 : 0) > 1;
-  // Um pedido só, sem comanda e do próprio cliente da conta: o título repetiria o "CLIENTE:" do fim.
-  const tituloRedundante = (g) => !variosGrupos && !comandaVisivel(g.comanda) && (!g.cliente || g.cliente === cliente);
-  const itensPorComandaHtml = grupos.map((g) => `
-      ${tituloRedundante(g) ? sep() : tituloSecao(comandaVisivel(g.comanda) ? `COMANDA ${g.comanda}` : "PEDIDO", (g.cliente || "Sem identificação").toUpperCase())}
-      ${g.itens.map((it) => linhaItem(it)).join("")}
-      ${variosGrupos ? `<div class="row b"><span>Subtotal ${comandaVisivel(g.comanda) ? `comanda ${esc(g.comanda)}` : "do pedido"}</span><span>${moeda(g.subtotal)}</span></div>` : ""}
-    `).join("");
-  // Só existe "ITENS DA MESA" separado quando há comanda(s) de verdade pra
-  // dividir contra — sem nenhuma comanda (balcão/mesa direta), é só a conta
-  // inteira, listada direto (ver `semComandas` logo abaixo).
-  const itensCompartilhadosHtml = !semComandas && compartilhados.length ? `
-    ${tituloSecao("ITENS DA MESA", "COMPARTILHADOS")}
-    ${compartilhados.map((it) => linhaItem(it)).join("")}
-    <div class="row b"><span>Subtotal itens da mesa</span><span>${moeda(subtotalCompartilhados)}</span></div>
-  ` : "";
+  const qtdItens = itens.reduce((s, it) => s + (itemPorPeso(it) ? 1 : (Number(it.quantity) || 0)), 0);
 
-  // Sugestão de divisão por comanda: cada comanda paga sua parte + uma fração
-  // igual dos itens compartilhados, com desconto/acréscimo/taxa distribuídos
-  // na mesma proporção (ver dividirProporcional) — só faz sentido com 2+ comandas.
-  const numComandas = grupos.length;
-  const partesComanda = numComandas >= 2
+  const linhaPessoasGarcom = nPessoas > 0 || garcom
+    ? `<div class="row sm"><span>${garcom ? `Garçom: ${esc(garcom)}` : ""}</span><span>${nPessoas > 0 ? `Pessoas: ${esc(nPessoas)}` : ""}</span></div>`
+    : "";
+  const itensDaMesa = !semComandas && compartilhados.length
+    ? bloco(4, 2,
+      tituloSecao("ITENS DA MESA", "COMPARTILHADOS"),
+      compartilhados.map((it) => linhaItem(it)).join(""),
+      `<div class="row b"><span>Subtotal itens da mesa</span><span>${moeda(subtotalCompartilhados)}</span></div>`)
+    : "";
+  const contaSemComandas = semComandas
+    ? sep() + (itens.map((it) => linhaItem(it)).join("") || '<div class="c sm">Sem itens</div>')
+    : "";
+  const pagamentoOuDivisao = (parcial?.totalPago || 0) > 0
+    ? demonstrativoPagoHtml(parcial, totalNum)
+    : bloco(4, 4,
+      destaqueValor("VALOR A PAGAR", totalNum),
+      taxaServico > 0 ? `<div class="row sm"><span>Sem a taxa de serviço</span><span>${moeda(totalNum - (Number(taxaServico) || 0))}</span></div>` : "",
+      divisaoSugerida({ grupos, subtotalCompartilhados, subtotalNum, totalNum, nPessoas }));
+
+  return documento(
+    cabecalhoCupom(lojaInfo, "PRÉ-CONTA", ["Não é documento fiscal", "Não vale como comprovante de pagamento"]),
+    linhaTitulo(esc(rotuloMesa(mesa) || "—"), `Pedido Nº ${esc(pedidoNumero || "—")}`),
+    `<div class="row sm"><span>Abertura: ${esc(dataCurtaFmt(aberturaISO))}</span><span>Emissão: ${esc(dataCurtaFmt(new Date().toISOString()))}</span></div>`,
+    linhaPessoasGarcom,
+    `<div class="row sm"><span>Operador: ${esc(operador || "—")}</span><span>${esc(via)}ª via</span></div>`,
+    sep(),
+    '<div class="row sm b"><span>ITEM</span><span>VALOR</span></div>',
+    itensPorComanda(grupos, { cliente, varios: grupos.length + (compartilhados.length ? 1 : 0) > 1 }),
+    itensDaMesa,
+    contaSemComandas,
+    sep(),
+    linhaValor(`Subtotal (${qtdItens} ${qtdItens === 1 ? "item" : "itens"})`, moeda(subtotalNum)),
+    desconto > 0 ? linhaValor(`Desconto${cupomCodigo ? ` (cupom ${String(cupomCodigo).toUpperCase()})` : ""}`, `-${moeda(desconto)}`) : "",
+    acrescimo > 0 ? linhaValor("Acréscimo", moeda(acrescimo)) : "",
+    taxaServico > 0 ? linhaValor(`Taxa de serviço${taxaServicoPct > 0 ? ` ${taxaServicoPct}%` : ""} (opcional)`, moeda(taxaServico)) : "",
+    taxaEntrega > 0 ? linhaValor("Taxa de entrega", moeda(taxaEntrega)) : "",
+    pagamentoOuDivisao,
+    sep(),
+    '<div class="c sm">Formas de pagamento aceitas</div>',
+    `<div class="c sm b">${esc(formasAceitas)}</div>`,
+    cliente || cpfCliente ? blocoCliente(cliente, cpfCliente) : "",
+    sep(),
+    '<div class="c sm">Confira os itens e chame o garçom para pagar.</div>',
+    '<div class="c sm">NFC-e emitida após o pagamento.</div>',
+    rodapeCupom(),
+  );
+}
+
+/** Itens da pré-conta agrupados por comanda, cada grupo com o seu título (e subtotal, se há mais de um). */
+function itensPorComanda(grupos, { cliente, varios }) {
+  return grupos.map((g) => {
+    const numero = comandaVisivel(g.comanda);
+    // Um pedido só, sem comanda e do próprio cliente da conta: o título repetiria o "CLIENTE:" do fim.
+    const redundante = !varios && !numero && (!g.cliente || g.cliente === cliente);
+    const titulo = redundante
+      ? sep()
+      : tituloSecao(numero ? `COMANDA ${g.comanda}` : "PEDIDO", (g.cliente || "Sem identificação").toUpperCase());
+    const subtotal = varios
+      ? `<div class="row b"><span>Subtotal ${numero ? `comanda ${esc(g.comanda)}` : "do pedido"}</span><span>${moeda(g.subtotal)}</span></div>`
+      : "";
+    return bloco(6, 4, titulo, g.itens.map((it) => linhaItem(it)).join(""), subtotal);
+  }).join("");
+}
+
+/**
+ * Sugestão de divisão: igual por pessoa e/ou por comanda (cada uma com a sua fração dos itens
+ * compartilhados, desconto/acréscimo/taxa na mesma proporção — ver dividirProporcional).
+ */
+function divisaoSugerida({ grupos, subtotalCompartilhados, subtotalNum, totalNum, nPessoas }) {
+  const n = grupos.length;
+  const partesComanda = n >= 2
     ? dividirProporcional(
       grupos.map((g) => ({
-        rotulo: numComandas > 0 && subtotalCompartilhados > 0
-          ? `Comanda ${g.comanda} + 1/${numComandas} mesa`
-          : `Comanda ${g.comanda}`,
-        baseValor: g.subtotal + (subtotalCompartilhados / numComandas),
+        rotulo: subtotalCompartilhados > 0 ? `Comanda ${g.comanda} + 1/${n} mesa` : `Comanda ${g.comanda}`,
+        baseValor: g.subtotal + (subtotalCompartilhados / n),
       })),
       { subtotalGeral: subtotalNum, totalLiquido: totalNum },
     )
     : [];
+  if (!((nPessoas > 1 || partesComanda.length) && totalNum > 0)) return "";
 
-  const arredondadoPessoa = cotaPorPessoa(totalNum, nPessoas);
-  const ajustePessoa = arredondadoPessoa > 0
-    ? (Math.round(arredondadoPessoa * 100) * Math.floor(nPessoas) - Math.round(totalNum * 100)) / 100
-    : 0;
+  const cota = cotaPorPessoa(totalNum, nPessoas);
+  const ajuste = cota > 0 ? (Math.round(cota * 100) * Math.floor(nPessoas) - Math.round(totalNum * 100)) / 100 : 0;
+  const temAjuste = ajuste > 0.009;
+  return bloco(4, 4,
+    tituloSecao("SUGESTÃO DE DIVISÃO"),
+    nPessoas > 1 ? `<div class="row"><span>Igual por ${esc(nPessoas)} pessoas</span><span class="b">${nPessoas} x ${moeda(cota)}${temAjuste ? " *" : ""}</span></div>` : "",
+    partesComanda.map((p) => `<div class="row"><span>${esc(p.rotulo)}</span><span class="b">${moeda(p.valor)}</span></div>`).join(""),
+    temAjuste ? `<div class="c sm">* a última parte paga ${moeda(cota - ajuste)}.</div>` : "",
+    partesComanda.length ? '<div class="c sm">Por comanda: com cupom e taxa de serviço.</div>' : "",
+  );
+}
 
-  const qtdItens = itens.reduce((s, it) => s + (itemPorPeso(it) ? 1 : (Number(it.quantity) || 0)), 0);
-
-  return cupom(`
-    ${cabecalhoCupom(lojaInfo, "PRÉ-CONTA", ["Não é documento fiscal", "Não vale como comprovante de pagamento"])}
-    <div class="row mesa b big"><span>${esc(rotuloMesa(mesa) || "—")}</span><span>Pedido Nº ${esc(pedidoNumero || "—")}</span></div>
-    <div class="row sm"><span>Abertura: ${esc(dataCurtaFmt(aberturaISO))}</span><span>Emissão: ${esc(dataCurtaFmt(new Date().toISOString()))}</span></div>
-    ${nPessoas > 0 || garcom ? `<div class="row sm"><span>${garcom ? `Garçom: ${esc(garcom)}` : ""}</span><span>${nPessoas > 0 ? `Pessoas: ${esc(nPessoas)}` : ""}</span></div>` : ""}
-    <div class="row sm"><span>Operador: ${esc(operador || "—")}</span><span>${esc(via)}ª via</span></div>
-    ${sep()}
-    <div class="row sm b"><span>ITEM</span><span>VALOR</span></div>
-    ${itensPorComandaHtml}
-    ${itensCompartilhadosHtml}
-    ${semComandas ? `${sep()}${itens.map((it) => linhaItem(it)).join("") || '<div class="c sm">Sem itens</div>'}` : ""}
-    ${sep()}
-    ${linhaValor(`Subtotal (${qtdItens} ${qtdItens === 1 ? "item" : "itens"})`, moeda(subtotalNum))}
-    ${desconto > 0 ? linhaValor(`Desconto${cupomCodigo ? ` (cupom ${String(cupomCodigo).toUpperCase()})` : ""}`, `-${moeda(desconto)}`) : ""}
-    ${acrescimo > 0 ? linhaValor("Acréscimo", moeda(acrescimo)) : ""}
-    ${taxaServico > 0 ? linhaValor(`Taxa de serviço${taxaServicoPct > 0 ? ` ${taxaServicoPct}%` : ""} (opcional)`, moeda(taxaServico)) : ""}
-    ${taxaEntrega > 0 ? linhaValor("Taxa de entrega", moeda(taxaEntrega)) : ""}
-    ${temPagamento ? demonstrativoPagoHtml(parcial, totalNum) : `
-    ${destaqueValor("VALOR A PAGAR", totalNum)}
-    ${taxaServico > 0 ? `<div class="row sm"><span>Sem a taxa de serviço</span><span>${moeda(totalSemTaxa)}</span></div>` : ""}
-    ${(nPessoas > 1 || partesComanda.length) && totalNum > 0 ? `
-    ${tituloSecao("SUGESTÃO DE DIVISÃO")}
-    ${nPessoas > 1 ? `<div class="row"><span>Igual por ${esc(nPessoas)} pessoas</span><span class="b">${nPessoas} x ${moeda(arredondadoPessoa)}${ajustePessoa > 0.009 ? " *" : ""}</span></div>` : ""}
-    ${partesComanda.map((p) => `<div class="row"><span>${esc(p.rotulo)}</span><span class="b">${moeda(p.valor)}</span></div>`).join("")}
-    ${ajustePessoa > 0.009 ? `<div class="c sm">* a última parte paga ${moeda(arredondadoPessoa - ajustePessoa)}.</div>` : ""}
-    ${partesComanda.length ? '<div class="c sm">Por comanda: com cupom e taxa de serviço.</div>' : ""}
-    ` : ""}
-    `}
-    ${sep()}
-    <div class="c sm">Formas de pagamento aceitas</div>
-    <div class="c sm b">${esc(formasAceitas)}</div>
-    ${cliente || cpfCliente ? `
-      ${sep()}
-      <div class="c b sm">CLIENTE: ${esc((cliente || "").toUpperCase() || "—")}</div>
-      ${mascararCpfPreConta(cpfCliente) ? `<div class="c sm">CPF: ${esc(mascararCpfPreConta(cpfCliente))}</div>` : ""}
-    ` : ""}
-    ${sep()}
-    <div class="c sm">Confira os itens e chame o garçom para pagar.</div>
-    <div class="c sm">NFC-e emitida após o pagamento.</div>
-    ${rodapeCupom()}
-  `);
+function blocoCliente(cliente, cpfCliente) {
+  const cpf = mascararCpfPreConta(cpfCliente);
+  return bloco(6, 4,
+    sep(),
+    `<div class="c b sm">CLIENTE: ${esc((cliente || "").toUpperCase() || "—")}</div>`,
+    cpf ? `<div class="c sm">CPF: ${esc(cpf)}</div>` : "",
+  );
 }
 
 /**
@@ -672,22 +683,26 @@ function descricaoParteDividida(parte = {}) {
 // (PdvReceberDividido.jsx) calcula o valor da parte à sua própria maneira —
 // o cupom só MOSTRA o que a tela já calculou, nunca refaz essa conta.
 export function htmlPreContaPorParte(ctx = {}) {
-  const { lojaInfo, mesa = "", pedidoNumero = "", operador = "", parte = {} } = ctx;
+  const { lojaInfo, mesa, pedidoNumero, operador, parte } = comPadroes(ctx, {
+    lojaInfo: undefined, mesa: "", pedidoNumero: "", operador: "", parte: {},
+  });
   const { titulo, linha } = descricaoParteDividida(parte);
-  const itensDaParte = parte.itens || [];
-  return cupom(`
-    ${cabecalhoCupom(lojaInfo, "PRÉ-CONTA", "Parte da divisão · não é documento fiscal")}
-    <div class="row mesa b big"><span>${esc(rotuloMesa(mesa) || "—")}</span><span>Pedido Nº ${esc(pedidoNumero || "—")}</span></div>
-    <div class="row sm"><span>Operador: ${esc(operador || "—")}</span><span>Emissão: ${esc(dataCurtaFmt(new Date().toISOString()))}</span></div>
-    ${sep()}
-    <div class="c b">${esc(titulo)}</div>
-    <div class="c sm">${esc(linha)}</div>
-    ${sep()}
-    ${itensDaParte.map((it) => `<div class="row"><span>${esc(rotuloQuantidade(it))} ${esc(it.name)}</span><span>${moeda(it.total)}</span></div>`).join("")}
-    ${destaqueValor("VALOR DESTA PARTE", parte.valor)}
-    <div class="c sm b">Esta é só a pré-conta DESTA parte,</div><div class="c sm b">não a conta inteira.</div>
-    ${rodapeCupom()}
-  `);
+  const itensDaParte = (parte.itens || []).map(
+    (it) => `<div class="row"><span>${esc(rotuloQuantidade(it))} ${esc(it.name)}</span><span>${moeda(it.total)}</span></div>`,
+  );
+  return documento(
+    cabecalhoCupom(lojaInfo, "PRÉ-CONTA", "Parte da divisão · não é documento fiscal"),
+    linhaTitulo(esc(rotuloMesa(mesa) || "—"), `Pedido Nº ${esc(pedidoNumero || "—")}`),
+    `<div class="row sm"><span>Operador: ${esc(operador || "—")}</span><span>Emissão: ${esc(dataCurtaFmt(new Date().toISOString()))}</span></div>`,
+    sep(),
+    `<div class="c b">${esc(titulo)}</div>`,
+    `<div class="c sm">${esc(linha)}</div>`,
+    sep(),
+    itensDaParte.join(""),
+    destaqueValor("VALOR DESTA PARTE", parte.valor),
+    '<div class="c sm b">Esta é só a pré-conta DESTA parte,</div><div class="c sm b">não a conta inteira.</div>',
+    rodapeCupom(),
+  );
 }
 
 // ─── 6. Comprovante de entrega / retirada ─────────────────────────
@@ -736,42 +751,34 @@ export function htmlComprovanteEntregaRetirada(ctx = {}) {
 // reimprimir depois, já com o número certo, pela tela "Convênio".
 export function htmlComprovanteConvenio(ctx = {}) {
   const {
-    lojaInfo,
-    via = 1,
-    mesa = "",
-    comanda = "",
-    cliente = "",
-    documentoCliente = "",
-    empresaRazaoSocial = "",
-    empresaCnpj = "",
-    itens = [],
-    subtotal = 0,
-    taxaServico = 0,
-    total = 0,
-    numeroCupomFiscal = "",
-    dataHora = new Date(),
-  } = ctx;
-  return cupom(`
-    ${cabecalhoCupom(lojaInfo, "COMPROVANTE DE CONVÊNIO", via === 2 ? `${via}ª VIA — FICA NO ESTABELECIMENTO` : `${via}ª VIA — CLIENTE`)}
-    ${linhaValor("Data/Hora", esc(agoraFmt(dataHora)))}
-    ${mesa ? `<div class="row"><span>Mesa</span><span class="b">${esc(mesa)}</span></div>` : ""}
-    ${comandaVisivel(comanda) ? linhaValor("Comanda Nº", esc(comandaVisivel(comanda))) : ""}
-    <div class="row"><span>Cliente</span><span class="b">${esc(cliente || "—")}</span></div>
-    ${documentoCliente ? linhaValor("CPF", esc(documentoCliente)) : ""}
-    ${tituloSecao("EMPRESA CONVENIADA")}
-    <div class="b">${esc(empresaRazaoSocial || "—")}</div>
-    ${empresaCnpj ? linhaValor("CNPJ", esc(empresaCnpj)) : ""}
-    ${sep()}
-    ${listaItens(itens)}
-    ${blocoFinanceiro({ subtotal, taxaServico, total, labelTotal: "TOTAL EM CONVÊNIO" })}
-    <div class="row"><span>Nº cupom fiscal</span><span class="b">${numeroCupomFiscal ? esc(numeroCupomFiscal) : "em emissão"}</span></div>
-    <div class="c sm b">Este valor vira título a receber da empresa.</div>
-    <div class="c sm b">Não é pago agora.</div>
-    ${sep()}
-    <div class="c sm">Confirmo o consumo acima, a débito da empresa indicada.</div>
-    ${linhaAssinatura("Assinatura do cliente")}
-    ${rodapeCupom()}
-  `);
+    lojaInfo, via, mesa, comanda, cliente, documentoCliente, empresaRazaoSocial, empresaCnpj, itens,
+    subtotal, taxaServico, total, numeroCupomFiscal, dataHora,
+  } = comPadroes(ctx, {
+    lojaInfo: undefined, via: 1, mesa: "", comanda: "", cliente: "", documentoCliente: "", empresaRazaoSocial: "",
+    empresaCnpj: "", itens: [], subtotal: 0, taxaServico: 0, total: 0, numeroCupomFiscal: "", dataHora: new Date(),
+  });
+  const quemFica = via === 2 ? `${via}ª VIA — FICA NO ESTABELECIMENTO` : `${via}ª VIA — CLIENTE`;
+  return documento(
+    cabecalhoCupom(lojaInfo, "COMPROVANTE DE CONVÊNIO", quemFica),
+    linhaValor("Data/Hora", esc(agoraFmt(dataHora))),
+    mesa ? linhaForte("Mesa", mesa) : "",
+    comandaVisivel(comanda) ? linhaValor("Comanda Nº", esc(comandaVisivel(comanda))) : "",
+    linhaForte("Cliente", cliente || "—"),
+    documentoCliente ? linhaValor("CPF", esc(documentoCliente)) : "",
+    tituloSecao("EMPRESA CONVENIADA"),
+    `<div class="b">${esc(empresaRazaoSocial || "—")}</div>`,
+    empresaCnpj ? linhaValor("CNPJ", esc(empresaCnpj)) : "",
+    sep(),
+    listaItens(itens),
+    blocoFinanceiro({ subtotal, taxaServico, total, labelTotal: "TOTAL EM CONVÊNIO" }),
+    `<div class="row"><span>Nº cupom fiscal</span><span class="b">${numeroCupomFiscal ? esc(numeroCupomFiscal) : "em emissão"}</span></div>`,
+    '<div class="c sm b">Este valor vira título a receber da empresa.</div>',
+    '<div class="c sm b">Não é pago agora.</div>',
+    sep(),
+    '<div class="c sm">Confirmo o consumo acima, a débito da empresa indicada.</div>',
+    linhaAssinatura("Assinatura do cliente"),
+    rodapeCupom(),
+  );
 }
 
 /** Imprime as 2 vias do comprovante de convênio (1ª cliente, 2ª estabelecimento). */
@@ -786,35 +793,30 @@ export async function imprimirComprovanteConvenio(ctx = {}) {
 // caixa (assinada pelo operador e pelo supervisor que autorizou).
 export function htmlComprovanteSangria(ctx = {}) {
   const {
-    lojaInfo,
-    via = 1,
-    caixaNumero = "",
-    operadorNome = "",
-    autorizadoPorNome = "",
-    valor = 0,
-    motivo = "",
-    observacao = "",
-    dinheiroAntes = 0,
-    dinheiroDepois = 0,
-    dataHora = new Date(),
-  } = ctx;
-  return cupom(`
-    ${cabecalhoCupom(lojaInfo, "COMPROVANTE DE SANGRIA", via === 2 ? `${via}ª VIA — FICA NO CAIXA` : `${via}ª VIA`)}
-    ${linhaValor("Data/Hora", esc(agoraFmt(dataHora)))}
-    ${caixaNumero ? `<div class="row"><span>Caixa</span><span class="b">${esc(caixaNumero)}</span></div>` : ""}
-    ${linhaValor("Operador", esc(operadorNome || "—"))}
-    ${autorizadoPorNome ? linhaValor("Autorizado por", esc(autorizadoPorNome)) : ""}
-    ${sep()}
-    ${linhaValor("Dinheiro antes", moeda(dinheiroAntes))}
-    ${destaqueTexto("SANGRIA", `– ${moeda(valor)}`)}
-    ${linhaValor("Fica na gaveta", moeda(dinheiroDepois), "b")}
-    ${tituloSecao("MOTIVO")}
-    <div class="b">${esc(motivo || "—")}</div>
-    ${observacao ? `<div class="sm">Observação: ${esc(observacao)}</div>` : ""}
-    ${linhaAssinatura("Assinatura (operador)")}
-    ${linhaAssinatura("Assinatura (supervisor)")}
-    ${rodapeCupom({ agradece: false })}
-  `);
+    lojaInfo, via, caixaNumero, operadorNome, autorizadoPorNome, valor, motivo, observacao,
+    dinheiroAntes, dinheiroDepois, dataHora,
+  } = comPadroes(ctx, {
+    lojaInfo: undefined, via: 1, caixaNumero: "", operadorNome: "", autorizadoPorNome: "", valor: 0, motivo: "",
+    observacao: "", dinheiroAntes: 0, dinheiroDepois: 0, dataHora: new Date(),
+  });
+  const quemFica = via === 2 ? `${via}ª VIA — FICA NO CAIXA` : `${via}ª VIA`;
+  return documento(
+    cabecalhoCupom(lojaInfo, "COMPROVANTE DE SANGRIA", quemFica),
+    linhaValor("Data/Hora", esc(agoraFmt(dataHora))),
+    caixaNumero ? linhaForte("Caixa", caixaNumero) : "",
+    linhaValor("Operador", esc(operadorNome || "—")),
+    autorizadoPorNome ? linhaValor("Autorizado por", esc(autorizadoPorNome)) : "",
+    sep(),
+    linhaValor("Dinheiro antes", moeda(dinheiroAntes)),
+    destaqueTexto("SANGRIA", `– ${moeda(valor)}`),
+    linhaValor("Fica na gaveta", moeda(dinheiroDepois), "b"),
+    tituloSecao("MOTIVO"),
+    `<div class="b">${esc(motivo || "—")}</div>`,
+    observacao ? `<div class="sm">Observação: ${esc(observacao)}</div>` : "",
+    linhaAssinatura("Assinatura (operador)"),
+    linhaAssinatura("Assinatura (supervisor)"),
+    rodapeCupom({ agradece: false }),
+  );
 }
 
 /** Imprime as 2 vias do comprovante de sangria (1ª quem retirou, 2ª fica no caixa). */
@@ -843,115 +845,173 @@ function linhaQtdValor(label, qtd, valor, sinal = "") {
  * assinatura (operador/supervisor/tesouraria), igual ao mockup. `relatorio` é o retorno de
  * montarRelatorioFechamento; o resto são os metadados que a conta pura não carrega.
  */
+const CEDULAS = [200, 100, 50, 20, 10, 5, 2];
+const sinalDe = (n) => (n < 0 ? "-" : n > 0 ? "+" : "");
+/** Diferença com sinal explícito: "-R$ 2,00" / "+R$ 1,00" / "R$ 0,00". */
+const comSinal = (n) => `${sinalDe(n)}${moeda(Math.abs(n))}`;
+
+/** Tabela do relatório; `recuo` é o da linha onde ela começa (as de dentro ficam 2 e 4 espaços além). */
+function tabela(recuo, { cabecalho, corpo, rodape }) {
+  const [a, b] = [" ".repeat(recuo + 2), " ".repeat(recuo + 4)];
+  return `<table>\n${a}<thead>${cabecalho}</thead>\n${a}<tbody>\n${b}${corpo}\n${a}</tbody>\n${a}<tfoot>${rodape}</tfoot>\n${" ".repeat(recuo)}</table>`;
+}
+
+const celulas = (...valores) => valores.map((v) => `<td>${v}</td>`).join("");
+const cabecas = (...nomes) => `<tr>${nomes.map((n) => `<th>${n}</th>`).join("")}</tr>`;
+
+function secaoResumoVendas(rv, notas) {
+  return [
+    linhaSec(1, "Resumo de vendas"),
+    linhaValor("Vendas finalizadas", rv.vendasFinalizadas),
+    linhaValor("Ticket médio", moeda(rv.ticketMedio)),
+    linhaValor("NFC-e emitidas", notas.emitidas),
+    linhaValor("NFC-e em contingência", notas.contingencia),
+    sep(),
+    linhaValor("(+) Total em produtos", moeda(rv.totalProdutos)),
+    linhaQtdValor("(-) Descontos manuais", rv.descontosManuais.qtd, rv.descontosManuais.valor),
+    linhaQtdValor("(-) Cupons", rv.cupons.qtd, rv.cupons.valor),
+    linhaQtdValor("(+) Acréscimos", rv.acrescimos.qtd, rv.acrescimos.valor),
+    linhaValor("(+) Taxa de serviço", moeda(rv.taxaServico)),
+    linhaValor("(=) TOTAL LÍQUIDO", moeda(rv.totalLiquido), "b"),
+    sep(),
+    linhaQtdValor("Itens cancelados", rv.itensCancelados.qtd, rv.itensCancelados.valor),
+    linhaQtdValor("Vendas canceladas", rv.vendasCanceladas.qtd, rv.vendasCanceladas.valor),
+    linhaQtdValor("Estornos de pagamento", rv.estornos.qtd, rv.estornos.valor),
+  ];
+}
+
+function secaoVendasPorTipo(porTipo) {
+  const total = arredHtml(porTipo.salao + porTipo.balcao + porTipo.retirada + porTipo.delivery + porTipo.naoClassificado);
+  return [
+    linhaSec(2, "Vendas por tipo"),
+    linhaValor("Salão (mesas/comandas)", moeda(porTipo.salao)),
+    linhaValor("Balcão", moeda(porTipo.balcao)),
+    linhaValor("Retirada (pedido por link)", moeda(porTipo.retirada)),
+    linhaValor("Delivery", moeda(porTipo.delivery)),
+    porTipo.naoClassificado ? linhaValor("Não classificado", moeda(porTipo.naoClassificado)) : "",
+    linhaValor("TOTAL", moeda(total), "b"),
+  ];
+}
+
+function secaoMovimentoDinheiro(md) {
+  const detalhe = md.detalhe.map(
+    (m) => `<div class="row" style="font-size:9px"><span>${horaFmt(m.horaISO)} ${esc(m.tipo === "suprimento" ? "SUPRIM." : "SANGRIA")} ${esc(m.descricao)}</span><span>${moeda(m.valor)}</span></div>`,
+  ).join("");
+  return [
+    linhaSec(3, "Movimento de dinheiro"),
+    linhaValor("(+) Fundo de troco", moeda(md.fundoDeTroco)),
+    linhaValor("(+) Vendas em dinheiro", moeda(md.vendasEmDinheiro)),
+    linhaQtdValor("(+) Suprimentos", md.suprimentos.qtd, md.suprimentos.valor),
+    linhaQtdValor("(-) Sangrias", md.sangrias.qtd, md.sangrias.valor),
+    linhaValor("(=) ESPERADO NA GAVETA", moeda(md.esperadoNaGaveta), "b"),
+    md.detalhe.length ? `<div class="sm" style="margin-top:3px">Detalhe:</div>${detalhe}` : "",
+  ];
+}
+
+function secaoConferencia({ conferencia, totalEsperado, totalInformado, quebraCaixa }) {
+  const linhas = conferencia.map((c) => `<tr>${celulas(esc(c.forma), moeda(c.esperado), moeda(c.informado), comSinal(c.diferenca))}</tr>`);
+  return [
+    linhaSec(4, "Conferência por finalizadora"),
+    tabela(4, {
+      cabecalho: cabecas("Finaliz.", "Sistema", "Inform.", "Dif."),
+      corpo: linhas.join(""),
+      rodape: `<tr>${celulas("TOTAL", moeda(totalEsperado), moeda(totalInformado), comSinal(quebraCaixa))}</tr>`,
+    }),
+    '<div class="sm ">Sistema = esperado pelo PDV (dinheiro já com fundo, suprimentos e sangrias). Informado = contado pelo operador às cegas.</div>',
+  ];
+}
+
+function secaoResultado({ conferencia, totalEsperado, totalInformado, quebraCaixa, avisosCompensacao }) {
+  const veredito = quebraCaixa < 0 ? "(FALTA)" : quebraCaixa > 0 ? "(SOBRA)" : "(CONFERE)";
+  const dinheiro = conferencia.find((c) => /dinheiro/i.test(c.forma));
+  const atencao = avisosCompensacao.length || Math.abs(quebraCaixa) > 0.004
+    ? bloco(6, 4,
+      '<div class="sm b">Atenção tesouraria:</div>',
+      avisosCompensacao.map((a) => `<div class="aviso">* ${esc(a)}</div>`).join(""),
+      avisosCompensacao.length ? `<div class="aviso">* Diferença real a apurar: dinheiro ${moeda(dinheiro?.diferenca ?? quebraCaixa)}.</div>` : "")
+    : "";
+  return [
+    linhaSec(5, "Resultado do caixa"),
+    linhaValor("Total esperado", moeda(totalEsperado)),
+    linhaValor("Total informado", moeda(totalInformado)),
+    destaqueTexto("QUEBRA DE CAIXA", comSinal(quebraCaixa)),
+    `<div class="c b">${veredito}</div>`,
+    atencao,
+  ];
+}
+
+function secaoContagem(contagem) {
+  if (!contagem) {
+    return [linhaSec(6, "Contagem do dinheiro") + '<div class="sm ">Contagem detalhada não informada — total digitado direto.</div>'];
+  }
+  const linhas = CEDULAS.map((c) => `<tr>${celulas(`R$ ${c}`, contagem[c], moeda(contagem[c] * c))}</tr>`).join("");
+  const totalContado = CEDULAS.reduce((s, c) => s + contagem[c] * c, 0) + contagem.moedas;
+  return [bloco(6, 4,
+    linhaSec(6, "Contagem do dinheiro"),
+    tabela(6, {
+      cabecalho: cabecas("Cédula", "Qtd", "Total"),
+      corpo: `${linhas}\n          <tr>${celulas("Moedas", "-", moeda(contagem.moedas))}</tr>`,
+      rodape: `<tr>${celulas("TOTAL", "", moeda(totalContado))}</tr>`,
+    }))];
+}
+
+function secaoRepasses(repasses) {
+  const porSupervisor = Object.entries(repasses.porSupervisor).map(
+    ([nome, d]) => linhaValor(`Descontos acima do limite autorizados por ${nome}`, `${d.qtd} / ${moeda(d.valor)}`),
+  ).join("");
+  return [
+    linhaSec(7, "Repasses e controles"),
+    linhaValor("Taxa de serviço a repassar", moeda(repasses.taxaServico)),
+    porSupervisor || linhaValor("Descontos acima do limite", "0"),
+    linhaValor("Cancelamentos c/ supervisor", repasses.cancelamentosComSupervisor),
+    linhaValor("Reimpressões de pré-conta", repasses.reimpressoesPreConta),
+  ];
+}
+
 export function htmlRelatorioFechamentoCaixa(relatorio, meta = {}) {
-  const {
-    lojaInfo, caixaNumero = "", operadorNome = "", supervisorNome = "",
-    abertoEmISO = null, fechadoEmISO = new Date().toISOString(), codigoConferencia = "",
-  } = meta;
-  const { resumoVendas: rv, porTipo, movimentoDinheiro: md, conferencia, totalEsperado, totalInformado, quebraCaixa,
+  const { lojaInfo, caixaNumero, operadorNome, supervisorNome, abertoEmISO, fechadoEmISO, codigoConferencia } = comPadroes(meta, {
+    lojaInfo: undefined, caixaNumero: "", operadorNome: "", supervisorNome: "", abertoEmISO: null,
+    fechadoEmISO: new Date().toISOString(), codigoConferencia: "",
+  });
+  const { resumoVendas, porTipo, movimentoDinheiro, conferencia, totalEsperado, totalInformado, quebraCaixa,
     avisosCompensacao, contagemDinheiro, repasses, notasFiscaisResumo } = relatorio;
-
-  const totalPorTipo = arredHtml(porTipo.salao + porTipo.balcao + porTipo.retirada + porTipo.delivery + porTipo.naoClassificado);
   const tempoDeCaixa = abertoEmISO && fechadoEmISO ? tempoEntre(abertoEmISO, fechadoEmISO) : "—";
+  const dinheiroInformado = conferencia.find((c) => /dinheiro/i.test(c.forma))?.informado ?? 0;
 
-  const quebraTexto = `${quebraCaixa < 0 ? "-" : quebraCaixa > 0 ? "+" : ""}${moeda(Math.abs(quebraCaixa))}`;
-
-  return cupom(`
-    ${cabecalhoCupom(lojaInfo, "FECHAMENTO DE CAIXA", ["Conferência cega", "Relatório gerencial · não é documento fiscal"])}
-    ${codigoConferencia ? `<div class="row"><span>Fechamento nº</span><span class="b">${esc(codigoConferencia)}</span></div>` : ""}
-    ${caixaNumero ? `<div class="row"><span>Caixa / Terminal</span><span>${esc(caixaNumero)}</span></div>` : ""}
-    <div class="row"><span>Operador</span><span>${esc(operadorNome || "—")}</span></div>
-    <div class="row"><span>Supervisor</span><span>${esc(supervisorNome || "—")}</span></div>
-    <div class="row"><span>Abertura</span><span>${abertoEmISO ? esc(dataHoraFmt(abertoEmISO)) : "—"}</span></div>
-    <div class="row"><span>Fechamento</span><span>${esc(dataHoraFmt(fechadoEmISO))}</span></div>
-    <div class="row"><span>Tempo de caixa</span><span>${esc(tempoDeCaixa)}</span></div>
-
-    ${linhaSec(1, "Resumo de vendas")}
-    <div class="row"><span>Vendas finalizadas</span><span>${rv.vendasFinalizadas}</span></div>
-    <div class="row"><span>Ticket médio</span><span>${moeda(rv.ticketMedio)}</span></div>
-    <div class="row"><span>NFC-e emitidas</span><span>${notasFiscaisResumo.emitidas}</span></div>
-    <div class="row"><span>NFC-e em contingência</span><span>${notasFiscaisResumo.contingencia}</span></div>
-    ${sep()}
-    <div class="row"><span>(+) Total em produtos</span><span>${moeda(rv.totalProdutos)}</span></div>
-    ${linhaQtdValor("(-) Descontos manuais", rv.descontosManuais.qtd, rv.descontosManuais.valor)}
-    ${linhaQtdValor("(-) Cupons", rv.cupons.qtd, rv.cupons.valor)}
-    ${linhaQtdValor("(+) Acréscimos", rv.acrescimos.qtd, rv.acrescimos.valor)}
-    <div class="row"><span>(+) Taxa de serviço</span><span>${moeda(rv.taxaServico)}</span></div>
-    <div class="row b"><span>(=) TOTAL LÍQUIDO</span><span>${moeda(rv.totalLiquido)}</span></div>
-    ${sep()}
-    ${linhaQtdValor("Itens cancelados", rv.itensCancelados.qtd, rv.itensCancelados.valor)}
-    ${linhaQtdValor("Vendas canceladas", rv.vendasCanceladas.qtd, rv.vendasCanceladas.valor)}
-    ${linhaQtdValor("Estornos de pagamento", rv.estornos.qtd, rv.estornos.valor)}
-
-    ${linhaSec(2, "Vendas por tipo")}
-    <div class="row"><span>Salão (mesas/comandas)</span><span>${moeda(porTipo.salao)}</span></div>
-    <div class="row"><span>Balcão</span><span>${moeda(porTipo.balcao)}</span></div>
-    <div class="row"><span>Retirada (pedido por link)</span><span>${moeda(porTipo.retirada)}</span></div>
-    <div class="row"><span>Delivery</span><span>${moeda(porTipo.delivery)}</span></div>
-    ${porTipo.naoClassificado ? `<div class="row"><span>Não classificado</span><span>${moeda(porTipo.naoClassificado)}</span></div>` : ""}
-    <div class="row b"><span>TOTAL</span><span>${moeda(totalPorTipo)}</span></div>
-
-    ${linhaSec(3, "Movimento de dinheiro")}
-    <div class="row"><span>(+) Fundo de troco</span><span>${moeda(md.fundoDeTroco)}</span></div>
-    <div class="row"><span>(+) Vendas em dinheiro</span><span>${moeda(md.vendasEmDinheiro)}</span></div>
-    ${linhaQtdValor("(+) Suprimentos", md.suprimentos.qtd, md.suprimentos.valor)}
-    ${linhaQtdValor("(-) Sangrias", md.sangrias.qtd, md.sangrias.valor)}
-    <div class="row b"><span>(=) ESPERADO NA GAVETA</span><span>${moeda(md.esperadoNaGaveta)}</span></div>
-    ${md.detalhe.length ? `<div class="sm" style="margin-top:3px">Detalhe:</div>${md.detalhe.map((m) => `<div class="row" style="font-size:9px"><span>${horaFmt(m.horaISO)} ${esc(m.tipo === "suprimento" ? "SUPRIM." : "SANGRIA")} ${esc(m.descricao)}</span><span>${moeda(m.valor)}</span></div>`).join("")}` : ""}
-
-    ${linhaSec(4, "Conferência por finalizadora")}
-    <table>
-      <thead><tr><th>Finaliz.</th><th>Sistema</th><th>Inform.</th><th>Dif.</th></tr></thead>
-      <tbody>
-        ${conferencia.map((c) => `<tr><td>${esc(c.forma)}</td><td>${moeda(c.esperado)}</td><td>${moeda(c.informado)}</td><td>${c.diferenca < 0 ? "-" : c.diferenca > 0 ? "+" : ""}${moeda(Math.abs(c.diferenca))}</td></tr>`).join("")}
-      </tbody>
-      <tfoot><tr><td>TOTAL</td><td>${moeda(totalEsperado)}</td><td>${moeda(totalInformado)}</td><td>${quebraCaixa < 0 ? "-" : quebraCaixa > 0 ? "+" : ""}${moeda(Math.abs(quebraCaixa))}</td></tr></tfoot>
-    </table>
-    <div class="sm ">Sistema = esperado pelo PDV (dinheiro já com fundo, suprimentos e sangrias). Informado = contado pelo operador às cegas.</div>
-
-    ${linhaSec(5, "Resultado do caixa")}
-    <div class="row"><span>Total esperado</span><span>${moeda(totalEsperado)}</span></div>
-    <div class="row"><span>Total informado</span><span>${moeda(totalInformado)}</span></div>
-    ${destaqueTexto("QUEBRA DE CAIXA", quebraTexto)}
-    <div class="c b">${quebraCaixa < 0 ? "(FALTA)" : quebraCaixa > 0 ? "(SOBRA)" : "(CONFERE)"}</div>
-    ${avisosCompensacao.length || Math.abs(quebraCaixa) > 0.004 ? `
-      <div class="sm b">Atenção tesouraria:</div>
-      ${avisosCompensacao.map((a) => `<div class="aviso">* ${esc(a)}</div>`).join("")}
-      ${avisosCompensacao.length ? `<div class="aviso">* Diferença real a apurar: dinheiro ${moeda(conferencia.find((c) => /dinheiro/i.test(c.forma))?.diferenca ?? quebraCaixa)}.</div>` : ""}
-    ` : ""}
-
-    ${contagemDinheiro ? `
-      ${linhaSec(6, "Contagem do dinheiro")}
-      <table>
-        <thead><tr><th>Cédula</th><th>Qtd</th><th>Total</th></tr></thead>
-        <tbody>
-          ${[200, 100, 50, 20, 10, 5, 2].map((c) => `<tr><td>R$ ${c}</td><td>${contagemDinheiro[c]}</td><td>${moeda(contagemDinheiro[c] * c)}</td></tr>`).join("")}
-          <tr><td>Moedas</td><td>-</td><td>${moeda(contagemDinheiro.moedas)}</td></tr>
-        </tbody>
-        <tfoot><tr><td>TOTAL</td><td></td><td>${moeda([200, 100, 50, 20, 10, 5, 2].reduce((s, c) => s + contagemDinheiro[c] * c, 0) + contagemDinheiro.moedas)}</td></tr></tfoot>
-      </table>
-    ` : `${linhaSec(6, "Contagem do dinheiro")}<div class="sm ">Contagem detalhada não informada — total digitado direto.</div>`}
-
-    ${linhaSec(7, "Repasses e controles")}
-    <div class="row"><span>Taxa de serviço a repassar</span><span>${moeda(repasses.taxaServico)}</span></div>
-    ${Object.entries(repasses.porSupervisor).map(([nome, d]) => `<div class="row"><span>Descontos acima do limite autorizados por ${esc(nome)}</span><span>${d.qtd} / ${moeda(d.valor)}</span></div>`).join("") || `<div class="row"><span>Descontos acima do limite</span><span>0</span></div>`}
-    <div class="row"><span>Cancelamentos c/ supervisor</span><span>${repasses.cancelamentosComSupervisor}</span></div>
-    <div class="row"><span>Reimpressões de pré-conta</span><span>${repasses.reimpressoesPreConta}</span></div>
-
-    ${linhaSec(8, "Tesouraria")}
-    <div class="row"><span>Status</span><span class="b">PENDENTE DE CONFERÊNCIA</span></div>
-    <div class="row"><span>Dinheiro a entregar</span><span>${moeda(conferencia.find((c) => /dinheiro/i.test(c.forma))?.informado ?? 0)}</span></div>
-    <div class="row"><span>Próximo fundo de troco</span><span>[definir]</span></div>
-    ${codigoConferencia ? `<div class="row"><span>Código p/ conferência</span><span class="b">${esc(codigoConferencia)}</span></div>` : ""}
-
-    ${linhaAssinatura(`Operador: ${operadorNome || ""}`)}
-    ${linhaAssinatura(`Supervisor: ${supervisorNome || ""}`)}
-    ${linhaAssinatura("Tesouraria (nome e data)")}
-    ${sep()}
-    <div class="c sm">Impresso em ${esc(dataHoraFmt(new Date()))} · 1ª via</div>
-    <div class="c sm">Valores não podem ser alterados no PDV</div>
-    ${rodapeCupom({ agradece: false })}
-  `);
+  return documento(
+    cabecalhoCupom(lojaInfo, "FECHAMENTO DE CAIXA", ["Conferência cega", "Relatório gerencial · não é documento fiscal"]),
+    codigoConferencia ? linhaForte("Fechamento nº", codigoConferencia) : "",
+    caixaNumero ? linhaValor("Caixa / Terminal", esc(caixaNumero)) : "",
+    linhaValor("Operador", esc(operadorNome || "—")),
+    linhaValor("Supervisor", esc(supervisorNome || "—")),
+    linhaValor("Abertura", abertoEmISO ? esc(dataHoraFmt(abertoEmISO)) : "—"),
+    linhaValor("Fechamento", esc(dataHoraFmt(fechadoEmISO))),
+    linhaValor("Tempo de caixa", esc(tempoDeCaixa)),
+    ...comEspaco(
+      secaoResumoVendas(resumoVendas, notasFiscaisResumo),
+      secaoVendasPorTipo(porTipo),
+      secaoMovimentoDinheiro(movimentoDinheiro),
+      secaoConferencia({ conferencia, totalEsperado, totalInformado, quebraCaixa }),
+      secaoResultado({ conferencia, totalEsperado, totalInformado, quebraCaixa, avisosCompensacao }),
+      secaoContagem(contagemDinheiro),
+      secaoRepasses(repasses),
+      [
+        linhaSec(8, "Tesouraria"),
+        linhaForte("Status", "PENDENTE DE CONFERÊNCIA"),
+        linhaValor("Dinheiro a entregar", moeda(dinheiroInformado)),
+        linhaValor("Próximo fundo de troco", "[definir]"),
+        codigoConferencia ? linhaForte("Código p/ conferência", codigoConferencia) : "",
+      ],
+    ),
+    BRANCA,
+    linhaAssinatura(`Operador: ${operadorNome || ""}`),
+    linhaAssinatura(`Supervisor: ${supervisorNome || ""}`),
+    linhaAssinatura("Tesouraria (nome e data)"),
+    sep(),
+    `<div class="c sm">Impresso em ${esc(dataHoraFmt(new Date()))} · 1ª via</div>`,
+    '<div class="c sm">Valores não podem ser alterados no PDV</div>',
+    rodapeCupom({ agradece: false }),
+  );
 }
 
 function arredHtml(v) { return Math.round((Number(v) || 0) * 100) / 100; }
@@ -983,19 +1043,28 @@ export function montarCtxConta({
   lojaInfo, conta, pedidos = [], products = [], categories = [], setores = [], currentUser, caixaAberto,
   financeiros = {}, pessoas = 0, observacaoGeral = "", garcom = "", cpfCliente = "", parcial = null,
 } = {}) {
-  const [primeiro] = pedidos;
+  const primeiro = pedidos[0];
   const comanda = (conta?.comandas || []).filter(Boolean).join(", ") || primeiro?.command || "";
-  return {
-    lojaInfo,
+  const pedidoNumero = primeiro?.id ? numeroPedidoDigitos(primeiro) : (comanda || "").replace(/\D/g, "").slice(-6);
+  const daConta = {
     mesa: conta?.mesa || "",
     comanda,
-    pedidoNumero: primeiro?.id ? numeroPedidoDigitos(primeiro) : (comanda || "").replace(/\D/g, "").slice(-6),
+    pedidoNumero,
     atendimento: atendimentoDa(conta),
     cliente: conta?.cliente || "",
     telefone: conta?.telefone || "",
-    cpfCliente,
     aberturaISO: conta?.aberturaISO || primeiro?.createdAtISO || null,
+  };
+  const doCaixa = {
     operador: currentUser?.name || "",
+    caixaId: caixaAberto?.id ? String(caixaAberto.id).slice(-6) : "",
+    pdvId: "PDV-CAIXA",
+  };
+  return {
+    lojaInfo,
+    ...daConta,
+    cpfCliente,
+    ...doCaixa,
     garcom,
     itens: achatarItens(pedidos),
     products,
@@ -1004,8 +1073,6 @@ export function montarCtxConta({
     pessoas,
     observacaoGeral,
     parcial, // o que já foi pago: sem isto a pré-conta aberta pelos botões não mostra o "JÁ PAGO"
-    caixaId: caixaAberto?.id ? String(caixaAberto.id).slice(-6) : "",
-    pdvId: "PDV-CAIXA",
     ...financeiros,
   };
 }
@@ -1036,11 +1103,11 @@ export async function imprimirPedidosProducaoPorSetor(ctx = {}) {
 export function imprimirFilaProducao(fila, ctx = {}) {
   const setor = fila.setorNome || "Cozinha";
   const pedidoNumero = fila.pedidoNumero || fila.pedidoId || "";
-  return abrirCupomTermico(`${setor} · Pedido Nº ${pedidoNumero}`, htmlPedidoProducao({
+  const dados = {
     lojaInfo: ctx.lojaInfo,
     setor,
-    impressoraNome: fila.impressoraNome || "",
     pedidoNumero,
+    impressoraNome: fila.impressoraNome || "",
     mesa: fila.mesa || "",
     comanda: fila.comanda || "",
     atendimento: fila.atendimento || "Salão",
@@ -1048,5 +1115,6 @@ export function imprimirFilaProducao(fila, ctx = {}) {
     entradaISO: fila.criadoEmISO || null,
     itens: fila.itens || [],
     observacaoGeral: ctx.observacaoGeral || "",
-  }));
+  };
+  return abrirCupomTermico(`${setor} · Pedido Nº ${pedidoNumero}`, htmlPedidoProducao(dados));
 }

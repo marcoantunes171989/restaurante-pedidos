@@ -18,42 +18,55 @@ export function contextoDoCupom({
   lojaInfo, conta, pedidos, products, categories, setores, currentUser, caixaAberto, mesas, formasAtivas,
   demonstrativo, pagamentos, observacao, documentoNaNota, valores, cupom, taxaPct, extras = {},
 }) {
-  const { subtotal, taxaValor, taxaRemovida, acrescimo, descontoManual, descontoCupom, taxaEntrega, total, totalCobrar } = valores;
-  const cadastro = mesas.find((m) => numeroMesaDe(conta?.mesa) === m.numero);
-  const desconto = descontoCupom + descontoManual;
-  const aPagar = totalCobrar > 0 ? totalCobrar : total;
+  const mesaCadastrada = mesas.find((m) => numeroMesaDe(conta?.mesa) === m.numero);
+  const garcom = pedidos.find((o) => o.garcom)?.garcom || "";
+  const formasAceitas = formasAtivas.map((f) => f.nome).filter(Boolean).join(" · ") || FORMAS_PADRAO;
+  const financeiros = { ...financeirosDoCupom(valores, { cupom, taxaPct, formasAceitas }), ...extras.financeiros };
 
   return montarCtxConta({
-    lojaInfo,
-    conta,
-    pedidos,
-    products,
-    categories,
-    setores,
-    currentUser,
-    caixaAberto,
-    pessoas: cadastro?.capacidade || extras.pessoas || 0,
+    lojaInfo, conta, pedidos, products, categories, setores, currentUser, caixaAberto,
+    pessoas: mesaCadastrada?.capacidade || extras.pessoas || 0,
     parcial: { ...demonstrativo, pagamentos },
     observacaoGeral: observacao,
-    garcom: pedidos.find((o) => o.garcom)?.garcom || "",
+    garcom,
     cpfCliente: documentoNaNota || "",
-    financeiros: {
-      subtotal,
-      desconto,
-      descontoProvisorio: desconto,
-      cupomCodigo: cupom?.codigo || "",
-      acrescimo,
-      taxaServico: taxaValor,
-      taxaServicoPct: taxaRemovida ? 0 : taxaPct,
-      taxaEstimada: taxaValor,
-      taxaEntrega,
-      total: aPagar,
-      totalEstimado: aPagar,
-      formasAceitas: formasAtivas.map((f) => f.nome).filter(Boolean).join(" · ") || FORMAS_PADRAO,
-      ...extras.financeiros,
-    },
+    financeiros,
     ...extras,
   });
+}
+
+/** Valores da conta como os cupons os leem (o desconto provisório e o total estimado repetem os reais). */
+function financeirosDoCupom(valores, { cupom, taxaPct, formasAceitas }) {
+  const { subtotal, taxaValor, taxaRemovida, acrescimo, descontoManual, descontoCupom, taxaEntrega, total, totalCobrar } = valores;
+  const desconto = descontoCupom + descontoManual;
+  const aPagar = totalCobrar > 0 ? totalCobrar : total;
+  return {
+    subtotal,
+    desconto,
+    descontoProvisorio: desconto,
+    cupomCodigo: cupom?.codigo || "",
+    acrescimo,
+    taxaServico: taxaValor,
+    taxaServicoPct: taxaRemovida ? 0 : taxaPct,
+    taxaEstimada: taxaValor,
+    taxaEntrega,
+    total: aPagar,
+    totalEstimado: aPagar,
+    formasAceitas,
+  };
+}
+
+/** Totais da venda concluída; o desconto junta o do cupom com o manual. */
+function valoresDoComprovante(dados) {
+  return {
+    subtotal: dados.subtotal || 0,
+    desconto: (Number(dados.desconto) || 0) + (Number(dados.descontoManual) || 0),
+    cupomCodigo: dados.cupom || "",
+    acrescimo: Number(dados.acrescimo) || 0,
+    taxaServico: Number(dados.taxa) || 0,
+    taxaEntrega: Number(dados.taxaEntrega) || 0,
+    total: dados.total || 0,
+  };
 }
 
 /**
@@ -64,27 +77,23 @@ export function comprovanteDaVenda({ dados, variante = "completo", lojaInfo, ope
   const itens = dados.itens || [];
   const detalhes = dados.detalhes || [];
   const formas = detalhes.map((d) => d.forma).join(" + ");
+  const codigo = dados.codigo;
+  const numeroDoPedido = codigo?.replace(/\D/g, "").slice(-6) || String(codigo || "").slice(-6);
   const base = {
     lojaInfo,
     mesa: dados.mesa,
     comanda: (dados.comandas || []).join(", "),
-    pedidoNumero: dados.codigo?.replace(/\D/g, "").slice(-6) || String(dados.codigo || "").slice(-6),
+    pedidoNumero: numeroDoPedido,
     cliente: dados.cliente || "",
     telefone: dados.telefone || "",
     aberturaISO: dados.aberturaISO || null,
     fechamentoISO: agora.toISOString(),
     operador,
     itens,
-    subtotal: dados.subtotal || 0,
-    desconto: (Number(dados.desconto) || 0) + (Number(dados.descontoManual) || 0),
-    cupomCodigo: dados.cupom || "",
-    acrescimo: Number(dados.acrescimo) || 0,
-    taxaServico: Number(dados.taxa) || 0,
-    taxaEntrega: Number(dados.taxaEntrega) || 0,
-    total: dados.total || 0,
+    ...valoresDoComprovante(dados),
     pagamentos: dados.pagamentosCupom || detalhes,
     troco: dados.troco || 0,
-    pagamentoId: dados.codigo || "",
+    pagamentoId: codigo || "",
     caixaId: caixaId ? String(caixaId).slice(-6) : "",
     pdvId: "PDV-CAIXA",
     atendimento: dados.externo ? "Delivery / Retirada" : "Salão",
@@ -139,11 +148,15 @@ export async function enviarCupom({ titulo, html, janela = null, destinos = null
 
 /** Conferência da mesa (ou retirada/entrega) e cupons da cozinha da conta aberta. */
 export function impressoesDaConta({ conta, pedidos, montarContexto, operador, enderecoDoPedido, setBloqueioProdutos, notify, auditar }) {
+  /** Sem conta ou sem produtos não há o que imprimir: avisa e devolve false. */
+  function haProdutos(aviso) {
+    const ok = !!conta && pedidos.length > 0;
+    if (!ok) notify("error", aviso);
+    return ok;
+  }
+
   async function emitirComprovanteMesa() {
-    if (!conta || !pedidos.length) {
-      notify("error", "Selecione uma conta com produtos para emitir o comprovante.");
-      return;
-    }
+    if (!haProdutos("Selecione uma conta com produtos para emitir o comprovante.")) return;
     const ctx = montarContexto();
     const ok = await (conta.externo
       ? abrirCupomTermico(`Retirada/Entrega · #${ctx.pedidoNumero}`, htmlComprovanteEntregaRetirada({
@@ -175,10 +188,7 @@ export function impressoesDaConta({ conta, pedidos, montarContexto, operador, en
 
   /** Um cupom de produção por setor da cozinha. */
   async function imprimirCuponsCozinha() {
-    if (!conta || !pedidos.length) {
-      notify("error", "Selecione uma conta com produtos para imprimir a cozinha.");
-      return;
-    }
+    if (!haProdutos("Selecione uma conta com produtos para imprimir a cozinha.")) return;
     const setores = await imprimirPedidosProducaoPorSetor(montarContexto());
     if (!setores) {
       notify("error", "Permita pop-ups para imprimir os cupons de produção.");

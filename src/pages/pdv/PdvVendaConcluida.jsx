@@ -1,0 +1,70 @@
+import { IconCheck, IconImpressora } from "../../components/PrimeIcons";
+import AvisoNotaFiscal from "../../components/fiscal/AvisoNotaFiscal";
+import { formatCurrency } from "./pdvHelpers";
+
+const BOTAO_PRINCIPAL = "btn-imprimir flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold";
+const BOTAO_SECUNDARIO = "flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]";
+const TECLA_SECUNDARIA = "border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 text-[10px]";
+
+/** Quem pagou: só quando algum pagamento tem nome ou parte; venda simples fica como antes. */
+function QuemPagou({ pagamentos }) {
+  return (
+    <ul data-testid="sucesso-pagamentos" className="mt-3 max-h-40 space-y-1 overflow-y-auto rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-left">
+      {pagamentos.map((p, i) => (
+        <li key={i} className="flex items-start justify-between gap-3 text-[12px]">
+          <span className="min-w-0 break-words font-semibold text-[var(--pp-text-body)]">{[p.pagador, p.forma].filter(Boolean).join(" · ")}</span>
+          <span className="shrink-0 font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(p.valor)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * Janela "Pagamento concluído": total, cupom, pontos, quem pagou, a nota fiscal e as impressões.
+ * `aoImprimir(modelo)` recebe "entrega", "completo" ou "simplificado".
+ */
+export default function PdvVendaConcluida({ venda, notaJaNaJanela, aoImprimirNota, aoImprimir, aoVoltar }) {
+  const { externo, notaFiscal, pagamentosCupom } = venda;
+  const mostraAvisoDaNota = notaFiscal && notaFiscal.estado !== "fora" && !notaJaNaJanela;
+  return (
+    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+      <div role="status" className="w-full max-w-sm rounded-3xl border border-[var(--pp-border)] bg-white p-6 text-center shadow-2xl">
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--pp-success)] text-white">
+          <IconCheck width={26} height={26} />
+        </span>
+        <h2 className="mt-3 text-xl font-semibold text-[var(--pp-text)]">Pagamento concluído</h2>
+        <p className="text-sm text-[var(--pp-text-body)]">{venda.mesa}</p>
+        <p className="mt-2 text-2xl font-semibold text-[var(--pp-text)]">{formatCurrency(venda.total)}</p>
+        {venda.desconto > 0 && (
+          <p className="text-xs font-semibold text-[#1F7A3D]">Cupom {venda.cupom} · −{formatCurrency(venda.desconto)}</p>
+        )}
+        {venda.pontosGanhos > 0 && (
+          <p className="text-xs font-semibold text-[#1F7A3D]">Cliente ganhou {venda.pontosGanhos} pontos</p>
+        )}
+        {pagamentosCupom?.some((p) => p.pagador) && <QuemPagou pagamentos={pagamentosCupom} />}
+        {mostraAvisoDaNota && <AvisoNotaFiscal nota={notaFiscal} onImprimir={aoImprimirNota} />}
+        <div className="mt-5 space-y-2">
+          <button
+            type="button"
+            onClick={() => aoImprimir(externo ? "entrega" : "completo")}
+            className={BOTAO_PRINCIPAL}
+          >
+            <IconImpressora width={16} height={16} />
+            {externo ? "Imprimir retirada / entrega" : "Imprimir comprovante completo"}
+            <kbd className="ml-1 rounded border border-white/40 bg-white/15 px-1.5 text-[10px]">P</kbd>
+          </button>
+          {!externo && (
+            <button type="button" onClick={() => aoImprimir("simplificado")} className={BOTAO_SECUNDARIO}>
+              <IconImpressora width={16} height={16} /> Cupom simplificado do cliente
+              <kbd className={`ml-1 rounded ${TECLA_SECUNDARIA}`}>C</kbd>
+            </button>
+          )}
+          <button type="button" onClick={aoVoltar} className={BOTAO_SECUNDARIO}>
+            Voltar ao PDV <kbd className={`rounded ${TECLA_SECUNDARIA}`}>Esc</kbd>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
