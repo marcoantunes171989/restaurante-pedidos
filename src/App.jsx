@@ -119,19 +119,10 @@ import {
 } from "./lib/adminCozinhaNav";
 import {
   aplicarEscritaHistorico,
-  classificarPathname,
-  decidirCorrecaoUrlAposRota,
-  decidirEscritaHistorico,
   decidirHistoricoLogout,
-  EVENTO_NAVEGAR_INTERNA,
-  executarPopstate,
-  parseRota,
-  pathRotaSegura,
-  processarNavegacaoInterna,
-  resolverResultadoAplicarRota,
-  rotaDoEstado,
-  validarRotaNavegacaoInterna,
 } from "./lib/historicoNavegacao";
+import { aplicarRotaDoApp, irParaFallbackSeguroDoApp } from "./lib/appRota";
+import { useRotasDoApp } from "./hooks/useRotasDoApp";
 import { ehIdRelatorioValido, RELATORIOS_IDS, relatorioVisivelNaLoja } from "./lib/relatoriosNav";
 import { ATALHOS_TELAS_EXTERNAS, TELAS_EXTERNAS_ADMIN, atalhoTelaExterna, ehAtalhoTelaExterna, podeAbrirTela } from "./lib/telasExternasAdmin.js";
 import { Tv as IconeTv, Tablet as IconeTablet } from "lucide-react";
@@ -1311,172 +1302,19 @@ export default function RestaurantePedidoApp() {
   // duplicidade se baixarComandas for chamada 2x para o mesmo alvo (duplo clique,
   // re-render, callback repetido) antes da 1ª chamada concluir.
   const processandoBaixaRef = useRef(new Set());
-  const popstateRef = useRef(false);      // true = mudança veio do "voltar" (não re-empilha)
-  const primeiraSyncRef = useRef(true);   // 1ª sincronização substitui /login (replace, sem empilhar)
-  const aplicarRotaRef = useRef(() => {});
-  // Fallback seguro por perfil (mesma prioridade usada em aplicarLogin): usado
-  // quando a URL aponta para uma tela que o usuário logado não tem permissão de
-  // acessar (ex.: Admin caindo em /app/tablet por link/estado antigo no navegador).
-  function rotaSeguraFallback(user) {
-    return abaInicialDoUsuario(user);
-  }
-  // Aplica o fallback seguro na tela E normaliza a seção do admin p/ "dashboard"
-  // quando o pouso for no admin — evita reaproveitar uma adminSection antiga.
-  function irParaFallbackSeguro(user) {
-    const alvo = rotaSeguraFallback(user);
-    if (alvo === "admin") setAdminSection("dashboard");
-    setActiveTab(alvo);
-    return pathRotaSegura(alvo);
-  }
-  function aplicarRota(pathname, search, user) {
-    const classe = classificarPathname(pathname);
-    if (classe.tipo === "admin_cozinha") {
-      const rotaCozinha = resolverRotaAdminCozinha({
-        user,
-        search,
-        planoCtx: montarContextoPlanoCozinha(user, { lojaContexto, assinaturas, planos, planoModulos, liberacoes }),
-        temAcessoAdmin: canAccess(user, "admin"),
-      });
-      if (rotaCozinha.acao === "fallback") {
-        return { aceita: false, path: irParaFallbackSeguro(user) };
-      }
-      if (rotaCozinha.acao === "admin_bloqueado") {
-        setCozinhaBloqueadaPlano(true);
-        setActiveTab("admin");
-        return { aceita: true, path: ADMIN_COZINHA_NAV.rota, bloqueadaPlano: true };
-      }
-      if (rotaCozinha.acao === "painel_bloqueado") {
-        setCozinhaBloqueadaPlano(true);
-        setActiveTab("kitchen");
-        return { aceita: true, path: ADMIN_COZINHA_NAV.rota, bloqueadaPlano: true };
-      }
-      setCozinhaSetorInicial(rotaCozinha.setor);
-      setCozinhaBloqueadaPlano(false);
-      setActiveTab("kitchen");
-      return { aceita: true, path: rotaDoEstado("kitchen", "dashboard", rotaCozinha.setor) };
-    }
-    if (classe.tipo === "admin" || classe.tipo === "admin_raiz") {
-      if (!canAccess(user, "admin")) {
-        return { aceita: false, path: irParaFallbackSeguro(user) };
-      }
-      const seg = classe.tipo === "admin_raiz" ? "dashboard" : classe.secao;
-      // Controle de Acessos / Ambientes & Releases: só administrador geral (superAdmin) — demais vão ao dashboard.
-      // Atualizar Produção também nunca é navegável a partir do próprio domínio de produção.
-      if ((SECOES_SUPERADMIN.includes(seg) && !user?.superAdmin) || ((seg === "atualizar-producao" || seg === "ifood") && ehDominioProducao())) {
-        setAdminSection("dashboard");
-        setActiveTab("admin");
-        return { aceita: false, path: rotaDoEstado("admin", "dashboard") };
-      }
-      // /admin/relatorios (raiz) sempre representa "geral" — nunca reaproveita
-      // um relatorioSub residual de navegação anterior. Sub inválido também
-      // cai em "geral" (fallback seguro do contrato de relatoriosNav.js).
-      const sub = seg === "relatorios" ? (ehIdRelatorioValido(classe.sub) ? classe.sub : "geral") : null;
-      if (seg === "relatorios") setRelatorioSub(sub);
-      setAdminSection(seg);
-      setActiveTab("admin");
-      return { aceita: true, path: rotaDoEstado("admin", seg, null, null, sub) };
-    }
-    if (classe.tipo === "operacional") {
-      // Bookmark/redirect em /operacional NÃO pode sequestrar admin, cozinha,
-      // caixa etc. Só perfil exclusivamente operacional pousa aqui.
-      if (!temAcessoOperacional(user)) {
-        return { aceita: false, path: irParaFallbackSeguro(user) };
-      }
-      const opTab = classe.sub || "central";
-      setOpmobileTab(opTab);
-      setActiveTab("opmobile");
-      return { aceita: true, path: rotaDoEstado("opmobile", "dashboard", null, opTab) };
-    }
-    // /app e /app/ não são tela concreta. Policy A: aplicar a rota segura
-    // do perfil e corrigir a URL por replace (nunca manter tela anterior).
-    if (classe.tipo === "app_raiz") {
-      return { aceita: true, path: irParaFallbackSeguro(user) };
-    }
-    if (classe.tipo === "app") {
-      const seg = classe.seg;
-      const alvo = seg === "painel" ? "panel" : seg === "caixa" ? "cashier" : seg === "operacao" ? "opmobile" : "tablet";
-      // "tablet" é o perfil/dispositivo dedicado à mesa (cliente). Mesmo que a conta
-      // também tenha o acesso técnico "tablet" marcado (ex.: dono/gestor com todos os
-      // acessos), a navegação AUTOMÁTICA (deep-link/voltar) nunca deve levar quem tem
-      // acesso admin para essa tela — só entra manualmente pelo menu, se quiser.
-      const liberado = alvo === "opmobile" ? temAcessoOperacional(user)
-        : alvo === "tablet" ? (canAccess(user, "tablet") && !canAccess(user, "admin"))
-        : podeAbrirTela(user, alvo);
-      if (!liberado) {
-        return { aceita: false, path: irParaFallbackSeguro(user) };
-      }
-      setActiveTab(alvo);
-      return { aceita: true, path: rotaDoEstado(alvo, "dashboard", null, opmobileTab) };
-    }
-    // /login ou rota não reconhecida (segmento extra incluso) → mantém a tela atual
-    return { aceita: false, path: null, manterTela: true };
-  }
-  aplicarRotaRef.current = aplicarRota;
-  // Deep-link / F5: aplica a rota da URL UMA vez após autenticar (ex.: F5 em
-  // /app/caixa). Em "/login" (pós-credenciais) mantém o pouso de aplicarLogin.
-  // Espera a hidratação do contexto: senão /admin/cozinha abre sem a empresa
-  // persistida e depois pisca para o nome certo.
-  const rotaInicialRef = useRef(false);
-  useEffect(() => {
-    if (!currentUser || !lojaContextoHydrated || rotaInicialRef.current) return;
-    rotaInicialRef.current = true;
-    limparRedirectPosLogin();
-    const pathname = window.location.pathname;
-    const search = window.location.search;
-    // Pós-credenciais: não aplica rota protegida residual — o pouso é o do perfil.
-    if (pathname === "/login") return;
-    // "/" com sessão: mesma rota segura do perfil, replace (sem empilhar, sem logout).
-    if (pathname === "/") {
-      const path = pathRotaSegura(abaInicialDoUsuario(currentUser));
-      popstateRef.current = true;
-      aplicarEscritaHistorico(window.history, decidirCorrecaoUrlAposRota({
-        pathSolicitado: "/",
-        pathEfetivo: path,
-      }));
-      const parsed = parseRota(path);
-      aplicarRota(parsed.pathname, parsed.search, currentUser);
-      setTimeout(() => { popstateRef.current = false; }, 0);
-      return;
-    }
-    if (/^\/(admin|app|operacional)(\/|$)/.test(pathname)) {
-      popstateRef.current = true;
-      const resultado = aplicarRota(pathname, search, currentUser) || {};
-      const rotaSegura = pathRotaSegura(abaInicialDoUsuario(currentUser));
-      const resolvido = resolverResultadoAplicarRota({
-        resultado,
-        pathSolicitado: pathname + search,
-        pathAtualEfetivo: null,
-        rotaSegura,
-      });
-      if (resolvido.aplicarRotaSegura) irParaFallbackSeguro(currentUser);
-      aplicarEscritaHistorico(window.history, decidirCorrecaoUrlAposRota({
-        pathSolicitado: pathname + search,
-        pathEfetivo: resolvido.path,
-      }));
-      setTimeout(() => { popstateRef.current = false; }, 0);
-    }
-  }, [currentUser, lojaContextoHydrated]);
-  // Espelha a tela atual na URL. Login/F5: replace (não deixa /login atrás).
-  // Navegação autenticada: push. Popstate: não escreve (o browser já moveu).
-  useEffect(() => {
-    if (!currentUser) return;
-    const veioDePopstate = popstateRef.current;
-    if (veioDePopstate) popstateRef.current = false;
-    const primeiraSync = primeiraSyncRef.current;
-    if (primeiraSync) primeiraSyncRef.current = false;
-    const novoPath = rotaDoEstado(activeTab, adminSection, cozinhaSetorInicial, opmobileTab, relatorioSub);
-    const atual = window.location.pathname + window.location.search;
-    const decisao = decidirEscritaHistorico({ pathAtual: atual, pathNovo: novoPath, primeiraSync, veioDePopstate });
-    aplicarEscritaHistorico(window.history, decisao);
-  }, [activeTab, adminSection, cozinhaSetorInicial, opmobileTab, relatorioSub, currentUser]);
-  // Refs para o handler de popstate / logout enxergar valores atuais
-  const currentUserRef = useRef(null);
-  const activeTabRef = useRef("tablet");
-  const adminSectionRef = useRef("dashboard");
-  const cozinhaSetorInicialRef = useRef(null);
-  const opmobileTabRef = useRef("central");
-  const relatorioSubRef = useRef("geral");
-  const irParaFallbackSeguroRef = useRef(() => {});
+  // Decisão de rota (URL → tela) e efeitos de histórico: ver lib/appRota.js e
+  // hooks/useRotasDoApp.js. O ctx é remontado a cada render (estado atual).
+  const ctxRota = {
+    setActiveTab, setAdminSection, setOpmobileTab, setRelatorioSub, setCozinhaBloqueadaPlano, setCozinhaSetorInicial,
+    lojaContexto, assinaturas, planos, planoModulos, liberacoes, opmobileTab,
+    canAccess, temAcessoOperacional, abaInicialDoUsuario, ehDominioProducao, secoesSuperAdmin: SECOES_SUPERADMIN,
+  };
+  const aplicarRota = (pathname, search, user) => aplicarRotaDoApp(pathname, search, user, ctxRota);
+  const irParaFallbackSeguro = (user) => irParaFallbackSeguroDoApp(user, ctxRota);
+  const { currentUserRef, primeiraSyncRef, rotaInicialRef } = useRotasDoApp({
+    currentUser, lojaContextoHydrated, activeTab, adminSection, cozinhaSetorInicial, opmobileTab, relatorioSub,
+    aplicarRota, irParaFallbackSeguro, abaInicialDoUsuario, limparRedirectPosLogin, forcarUrlLogin,
+  });
   const logoutRef = useRef(() => {});
   // Bloqueia o heartbeat de dispositivo (2min/focus/visibilitychange) durante
   // o logout — sem isso, ele pode reenviar mesa:"<atual>" concorrentemente
@@ -1497,88 +1335,9 @@ export default function RestaurantePedidoApp() {
   // tab_dispositivos quando muda. Não confundir com dbReady.
   const [sessaoDispositivoPronta, setSessaoDispositivoPronta] = useState(false);
   const sessaoDispositivoProntaRef = useRef(false);
-  irParaFallbackSeguroRef.current = irParaFallbackSeguro;
   useEffect(() => {
-    currentUserRef.current = currentUser;
-    activeTabRef.current = activeTab;
-    adminSectionRef.current = adminSection;
-    cozinhaSetorInicialRef.current = cozinhaSetorInicial;
-    opmobileTabRef.current = opmobileTab;
-    relatorioSubRef.current = relatorioSub;
     sessaoDispositivoProntaRef.current = sessaoDispositivoPronta;
   });
-  // Voltar/avançar: aplica a rota autenticada. /login ou "/" com sessão NÃO
-  // encerram a sessão — substituem pela rota segura (replace, sem empilhar).
-  // Rota protegida negada também corrige a URL por replace. Nunca pushState.
-  useEffect(() => {
-    const onPop = async () => {
-      const user = currentUserRef.current;
-      const pathname = window.location.pathname;
-      const search = window.location.search;
-      const autenticado = !!user && user.active !== false;
-      const rotaSegura = pathRotaSegura(abaInicialDoUsuario(user));
-      if (!autenticado) {
-        forcarUrlLogin();
-        return;
-      }
-      popstateRef.current = true;
-      try {
-        executarPopstate({
-          historyApi: window.history,
-          pathname,
-          search,
-          autenticado: true,
-          rotaSegura,
-          pathAtualEfetivo: rotaDoEstado(
-            activeTabRef.current,
-            adminSectionRef.current,
-            cozinhaSetorInicialRef.current,
-            opmobileTabRef.current,
-            relatorioSubRef.current,
-          ),
-          aplicarRota: (p, s) => aplicarRotaRef.current(p, s, user),
-          aplicarRotaSegura: () => irParaFallbackSeguroRef.current(user),
-        });
-      } finally {
-        setTimeout(() => { popstateRef.current = false; }, 0);
-      }
-    };
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, []);
-  // NotificationBell: navegação interna validada — sem push da rota crua e
-  // sem popstate sintético. Payload inválido (evento manual incluso) não
-  // altera estado nem histórico. Destino negado nunca fica na barra.
-  useEffect(() => {
-    const onNav = (e) => {
-      const user = currentUserRef.current;
-      if (!user || user.active === false) return;
-      const rota = validarRotaNavegacaoInterna(e?.detail?.rota);
-      if (!rota) return;
-      popstateRef.current = true;
-      try {
-        processarNavegacaoInterna({
-          rotaBruta: rota,
-          historyApi: window.history,
-          pathAtual: window.location.pathname + window.location.search,
-          pathAtualEfetivo: rotaDoEstado(
-            activeTabRef.current,
-            adminSectionRef.current,
-            cozinhaSetorInicialRef.current,
-            opmobileTabRef.current,
-            relatorioSubRef.current,
-          ),
-          rotaSegura: pathRotaSegura(abaInicialDoUsuario(user)),
-          aplicarRota: (p, s) => aplicarRotaRef.current(p, s, user),
-          aplicarRotaSegura: () => irParaFallbackSeguroRef.current(user),
-        });
-      } finally {
-        setTimeout(() => { popstateRef.current = false; }, 0);
-      }
-    };
-    window.addEventListener(EVENTO_NAVEGAR_INTERNA, onNav);
-    return () => window.removeEventListener(EVENTO_NAVEGAR_INTERNA, onNav);
-  }, []);
   // Sinaliza sessão ativa para o Root (main.jsx) e para o F5 restaurar o login
   useEffect(() => {
     if (!currentUser) return;

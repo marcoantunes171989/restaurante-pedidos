@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const app = readFileSync(new URL("./App.jsx", import.meta.url), "utf8");
+// Efeitos de rota/histórico moram no hook extraído do App.
+const hookRotas = readFileSync(new URL("./hooks/useRotasDoApp.js", import.meta.url), "utf8");
 
 describe("empresa em foco — wiring estrutural do App (não prova isolamento runtime)", () => {
   it("App inicia lojaContexto neutro e hidrata só em aplicarLogin", () => {
@@ -14,7 +16,7 @@ describe("empresa em foco — wiring estrutural do App (não prova isolamento ru
   it("efeito de gravação só age depois da hidratação", () => {
     expect(app).toContain("persistirLojaContextoSePronto({");
     expect(app).toContain("hydrated: lojaContextoHydrated");
-    expect(app).toContain("if (!currentUser || !lojaContextoHydrated || rotaInicialRef.current) return");
+    expect(hookRotas).toContain("if (!currentUser || !lojaContextoHydrated || rotaInicialRef.current) return");
   });
 
   it("KitchenView exige contexto validado; logout limpa hidratação e storage", () => {

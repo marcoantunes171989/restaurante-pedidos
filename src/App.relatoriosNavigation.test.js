@@ -20,6 +20,9 @@ import { classificarPathname, rotaDoEstado } from "./lib/historicoNavegacao.js";
 import { ehIdRelatorioValido, RELATORIOS_IDS } from "./lib/relatoriosNav.js";
 
 const appSource = readFileSync("src/App.jsx", "utf8");
+// Decisão de rota e efeitos de histórico foram extraídos do App.
+const appRotaSource = readFileSync("src/lib/appRota.js", "utf8");
+const hookRotas = readFileSync("src/hooks/useRotasDoApp.js", "utf8");
 
 /**
  * Reproduz exatamente a regra de aplicarRota (App.jsx) para a dimensão
@@ -106,37 +109,34 @@ describe("MICROGATE 03 — wiring estrutural em App.jsx (sentinela sobre o texto
   });
 
   it("9/12. aplicarRota deriva o sub (fallback geral) e propaga ao rotaDoEstado central (URL → estado)", () => {
-    const idx = appSource.indexOf("function aplicarRota(pathname, search, user)");
-    const fim = appSource.indexOf("aplicarRotaRef.current = aplicarRota;");
-    const corpo = appSource.slice(idx, fim);
-    expect(idx).toBeGreaterThan(-1);
-    expect(corpo).toContain(
-      'const sub = seg === "relatorios" ? (ehIdRelatorioValido(classe.sub) ? classe.sub : "geral") : null;',
-    );
-    expect(corpo).toContain('if (seg === "relatorios") setRelatorioSub(sub);');
-    expect(corpo).toContain('rotaDoEstado("admin", seg, null, null, sub)');
+    const corpo = appRotaSource.slice(appRotaSource.indexOf("function rotaAdmin("), appRotaSource.indexOf("function rotaOperacional("));
+    expect(corpo).toContain('sub = ehIdRelatorioValido(classe.sub) ? classe.sub : "geral";');
+    expect(corpo).toContain("ctx.setRelatorioSub(sub);");
+    expect(corpo).toContain('rotaDoEstado("admin", secao, null, null, sub)');
   });
 
   it("12. o efeito central estado → URL passa relatorioSub como 5º argumento de rotaDoEstado e nas deps", () => {
-    expect(appSource).toContain(
-      "const novoPath = rotaDoEstado(activeTab, adminSection, cozinhaSetorInicial, opmobileTab, relatorioSub);",
+    expect(hookRotas).toContain(
+      "const pathNovo = rotaDoEstado(activeTab, adminSection, cozinhaSetorInicial, opmobileTab, relatorioSub);",
     );
-    expect(appSource).toContain(
+    expect(hookRotas).toContain(
       "}, [activeTab, adminSection, cozinhaSetorInicial, opmobileTab, relatorioSub, currentUser]);",
     );
   });
 
   it("16/17. popstate e NotificationBell continuam usando rotaDoEstado central (com relatorioSubRef) — nenhuma History API paralela introduzida", () => {
-    const idxOnPop = appSource.indexOf("const onPop = async () => {");
-    const fimOnPop = appSource.indexOf('window.addEventListener("popstate", onPop);');
-    const corpoOnPop = appSource.slice(idxOnPop, fimOnPop);
-    expect(corpoOnPop).toContain("relatorioSubRef.current");
+    // O path da tela atual vem de pathDaTelaAtual() (refs, incl. relatorioSubRef).
+    expect(hookRotas).toContain("relatorioSubRef.current,");
+    const idxOnPop = hookRotas.indexOf("const onPop = async () => {");
+    const fimOnPop = hookRotas.indexOf('window.addEventListener("popstate", onPop);');
+    const corpoOnPop = hookRotas.slice(idxOnPop, fimOnPop);
+    expect(corpoOnPop).toContain("pathDaTelaAtual()");
     expect(corpoOnPop).not.toMatch(/window\.history\.pushState/);
 
-    const idxOnNav = appSource.indexOf("const onNav = (e) => {");
-    const fimOnNav = appSource.indexOf("window.addEventListener(EVENTO_NAVEGAR_INTERNA, onNav);");
-    const corpoOnNav = appSource.slice(idxOnNav, fimOnNav);
-    expect(corpoOnNav).toContain("relatorioSubRef.current");
+    const idxOnNav = hookRotas.indexOf("const onNav = (e) => {");
+    const fimOnNav = hookRotas.indexOf("window.addEventListener(EVENTO_NAVEGAR_INTERNA, onNav);");
+    const corpoOnNav = hookRotas.slice(idxOnNav, fimOnNav);
+    expect(corpoOnNav).toContain("pathDaTelaAtual()");
     expect(corpoOnNav).not.toMatch(/window\.history\.pushState/);
   });
 

@@ -22,6 +22,9 @@ import {
 } from "./historicoNavegacao.js";
 
 const appSource = readFileSync("src/App.jsx", "utf8");
+// Efeitos de histórico (hook) e decisão de rota (appRota) foram extraídos do App.
+const hookRotas = readFileSync("src/hooks/useRotasDoApp.js", "utf8");
+const appRotaSource = readFileSync("src/lib/appRota.js", "utf8");
 
 /** Pilha compatível com history.pushState/replaceState — inspetável além do jsdom. */
 function criarPilha(pathInicial) {
@@ -243,16 +246,18 @@ describe("REL-02D-AUTH-HISTORY-A — regressão do histórico (APIs de history +
 describe("REL-02D-AUTH-HISTORY-A — wiring estrutural do App (não é prova isolada)", () => {
   it("App importa e chama a decisão pura de histórico", () => {
     expect(appSource).toContain('from "./lib/historicoNavegacao"');
-    expect(appSource).toContain("decidirEscritaHistorico");
-    expect(appSource).toContain("executarPopstate");
-    expect(appSource).toContain("decidirCorrecaoUrlAposRota");
-    expect(appSource).toContain("aplicarEscritaHistorico");
-    expect(appSource).toContain("pathRotaSegura");
-    expect(appSource).toContain("EVENTO_NAVEGAR_INTERNA");
-    expect(appSource).toContain("validarRotaNavegacaoInterna");
-    expect(appSource).toContain("processarNavegacaoInterna");
-    expect(appSource).toContain("classificarPathname");
-    expect(appSource).toContain("resolverResultadoAplicarRota");
+    expect(appSource).toContain("useRotasDoApp");
+    expect(appSource).toContain("aplicarRotaDoApp");
+    expect(hookRotas).toContain("decidirEscritaHistorico");
+    expect(hookRotas).toContain("executarPopstate");
+    expect(hookRotas).toContain("decidirCorrecaoUrlAposRota");
+    expect(hookRotas).toContain("aplicarEscritaHistorico");
+    expect(hookRotas).toContain("pathRotaSegura");
+    expect(hookRotas).toContain("EVENTO_NAVEGAR_INTERNA");
+    expect(hookRotas).toContain("validarRotaNavegacaoInterna");
+    expect(hookRotas).toContain("processarNavegacaoInterna");
+    expect(appRotaSource).toContain("classificarPathname");
+    expect(hookRotas).toContain("resolverResultadoAplicarRota");
   });
 
   it("primeira sync autenticada não duplica a rota com replace+push", () => {
@@ -262,9 +267,9 @@ describe("REL-02D-AUTH-HISTORY-A — wiring estrutural do App (não é prova iso
   });
 
   it("popstate autenticado não chama logoutRef — sessão permanece", () => {
-    const idxOnPop = appSource.indexOf("const onPop = async () => {");
-    const idxFim = appSource.indexOf('window.addEventListener("popstate", onPop);');
-    const corpo = appSource.slice(idxOnPop, idxFim);
+    const idxOnPop = hookRotas.indexOf("const onPop = async () => {");
+    const idxFim = hookRotas.indexOf('window.addEventListener("popstate", onPop);');
+    const corpo = hookRotas.slice(idxOnPop, idxFim);
     expect(idxOnPop).toBeGreaterThan(-1);
     expect(corpo).not.toMatch(/await logoutRef\.current\(\)/);
     expect(corpo).toContain("executarPopstate");
@@ -605,15 +610,15 @@ describe("REL-02D-AUTH-HISTORY-C — URL, tela e sessão coerentes", () => {
   it("22. empresa Burger Station permanece no contrato de remount (título Cozinha)", () => {
     expect(appSource).toContain("· {lojaInfo.nome}");
     expect(appSource).toContain("hidratarLojaContextoPersistido(credOk, lojas, { lojaPrincipalId: LOJA_PRINCIPAL_SUPER_ADMIN_ID })");
-    expect(appSource).toContain("if (!currentUser || !lojaContextoHydrated || rotaInicialRef.current) return");
+    expect(hookRotas).toContain("if (!currentUser || !lojaContextoHydrated || rotaInicialRef.current) return");
   });
 
   it("NotificationBell não dispara popstate sintético nem grava a rota crua", () => {
     expect(bellSource).toContain("solicitarNavegacaoInterna");
     expect(bellSource).not.toContain("PopStateEvent");
     expect(bellSource).not.toContain("pushState");
-    expect(appSource).toContain("processarNavegacaoInterna");
-    expect(appSource).toContain("validarRotaNavegacaoInterna");
+    expect(hookRotas).toContain("processarNavegacaoInterna");
+    expect(hookRotas).toContain("validarRotaNavegacaoInterna");
   });
 
   it("solicitarNavegacaoInterna não escreve history — só dispara o evento do App", () => {

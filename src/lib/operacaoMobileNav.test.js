@@ -45,13 +45,15 @@ describe("regressão: item 'Operação Mobile' do menu Admin (src/App.jsx)", () 
 
   it("mantém o guard de acesso operacional na rota /operacional (aplicarRota)", () => {
     // Usuário sem acessosOperacionais continua caindo no fallback seguro.
-    const inicio = src.indexOf("function aplicarRota(pathname, search, user)");
-    const bloco = src.slice(inicio, inicio + 2800);
+    // A decisão de rota mora em lib/appRota.js (extraída do App).
+    const rota = readFileSync("src/lib/appRota.js", "utf8");
+    const inicio = rota.indexOf("function rotaOperacional(");
+    const bloco = rota.slice(inicio, inicio + 600);
     expect(inicio).toBeGreaterThan(-1);
-    expect(bloco).toContain("classificarPathname");
-    expect(bloco).toContain('classe.tipo === "operacional"');
-    expect(bloco).toContain("if (!temAcessoOperacional(user)) {");
-    expect(bloco).toContain("irParaFallbackSeguro(user)");
+    expect(rota).toContain("classificarPathname");
+    expect(rota).toContain('case "operacional":');
+    expect(bloco).toContain("if (!ctx.temAcessoOperacional(user)) return negada(user, ctx);");
+    expect(rota).toContain("irParaFallbackSeguroDoApp(user, ctx)");
   });
 
   it("mantém logoutSupabaseAuth como proteção contra JWT órfão sem marcador de sessão", () => {

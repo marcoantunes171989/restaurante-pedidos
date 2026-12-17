@@ -188,10 +188,14 @@ describe("useUserSessionHeartbeat — sessaoDispositivoPronta habilitada após n
   });
 });
 
+// Efeitos de histórico e decisão de rota foram extraídos do App.
+const hookRotas = readFileSync("src/hooks/useRotasDoApp.js", "utf8");
+const appRotaSource = readFileSync("src/lib/appRota.js", "utf8");
+
 describe("popstate autenticado não encerra sessão (REL-02D-AUTH-HISTORY-A; estrutural)", () => {
-  const idxOnPop = appSource.indexOf("const onPop = async () => {");
-  const idxFimOnPop = appSource.indexOf("window.addEventListener(\"popstate\", onPop);");
-  const corpoOnPop = appSource.slice(idxOnPop, idxFimOnPop);
+  const idxOnPop = hookRotas.indexOf("const onPop = async () => {");
+  const idxFimOnPop = hookRotas.indexOf("window.addEventListener(\"popstate\", onPop);");
+  const corpoOnPop = hookRotas.slice(idxOnPop, idxFimOnPop);
 
   it("handler onPop existe", () => {
     expect(idxOnPop).toBeGreaterThan(-1);
@@ -230,9 +234,9 @@ describe("nenhuma escrita direta em tab_dispositivos (regressão, Gate 8.29)", (
 
 describe("REL-02D-AUTH-HISTORY-E — wiring do App (validação + manterTela)", () => {
   it("listener valida o payload e delega a processarNavegacaoInterna", () => {
-    const idx = appSource.indexOf("const onNav = (e) => {");
-    const fim = appSource.indexOf("window.addEventListener(EVENTO_NAVEGAR_INTERNA, onNav);");
-    const corpo = appSource.slice(idx, fim);
+    const idx = hookRotas.indexOf("const onNav = (e) => {");
+    const fim = hookRotas.indexOf("window.addEventListener(EVENTO_NAVEGAR_INTERNA, onNav);");
+    const corpo = hookRotas.slice(idx, fim);
     expect(idx).toBeGreaterThan(-1);
     expect(corpo).toContain("validarRotaNavegacaoInterna");
     expect(corpo).toContain("processarNavegacaoInterna");
@@ -241,12 +245,10 @@ describe("REL-02D-AUTH-HISTORY-E — wiring do App (validação + manterTela)", 
   });
 
   it("aplicarRota classifica pathname exato e mapeia /app para rota segura", () => {
-    const idx = appSource.indexOf("function aplicarRota(pathname, search, user)");
-    const fim = appSource.indexOf("aplicarRotaRef.current = aplicarRota;");
-    const corpo = appSource.slice(idx, fim);
+    const corpo = appRotaSource;
     expect(corpo).toContain("classificarPathname");
-    expect(corpo).toContain('classe.tipo === "app_raiz"');
-    expect(corpo).toContain("irParaFallbackSeguro(user)");
+    expect(corpo).toContain('case "app_raiz":');
+    expect(corpo).toContain("irParaFallbackSeguroDoApp(user, ctx)");
     expect(corpo).toContain("ADMIN_COZINHA_NAV.rota");
     expect(corpo).toContain("manterTela: true");
     expect(corpo).not.toContain("adminMatch");
@@ -254,11 +256,12 @@ describe("REL-02D-AUTH-HISTORY-E — wiring do App (validação + manterTela)", 
   });
 
   it("popstate passa pathAtualEfetivo de rotaDoEstado e nunca faz push", () => {
-    const idx = appSource.indexOf("const onPop = async () => {");
-    const fim = appSource.indexOf('window.addEventListener("popstate", onPop);');
-    const corpo = appSource.slice(idx, fim);
+    const idx = hookRotas.indexOf("const onPop = async () => {");
+    const fim = hookRotas.indexOf('window.addEventListener("popstate", onPop);');
+    const corpo = hookRotas.slice(idx, fim);
     expect(corpo).toContain("pathAtualEfetivo");
-    expect(corpo).toContain("rotaDoEstado");
+    expect(corpo).toContain("pathDaTelaAtual()");
+    expect(hookRotas).toContain("rotaDoEstado");
     expect(corpo).toContain("aplicarRotaSegura");
     expect(corpo).not.toMatch(/pushState/);
   });
