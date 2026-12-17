@@ -1,33 +1,49 @@
 // @vitest-environment jsdom
-// Compara a faixa/resumo do turno nova com a versão antiga (cópia textual no fim deste arquivo).
+// Faixa do turno do caixa: o botão fechado mostra um resumo curto e, ao clicar, abre a janela
+// "Resumo do turno" com cartões, análise financeira, cozinha, contas em aberto e pagamentos de hoje.
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
-import Nova from "./PdvStatsBar.jsx";
-// Imports usados pela cópia do código antigo (no fim do arquivo).
-import { useState } from "react";
-import {
-  Bike, CheckCircle2, ChefHat, ChevronDown, DoorClosed, DoorOpen, Flame, Hourglass, PackageCheck,
-  Percent, PieChart, Ticket, TrendingUp, UtensilsCrossed, Wallet,
-} from "lucide-react";
-import ModalCentral from "../../components/ModalCentral.jsx";
-import { rotuloNumeroPedido, rotuloMesa, rotuloComanda } from "../../lib/numeroPedido";
-import { resumoDosPedidos } from "../../lib/parametrosCaixa";
-import { analisarTurno } from "./pdvAnaliseTurno";
-import { ehPedidoExterno, formatCurrency } from "./pdvHelpers";
+import PdvStatsBar from "./PdvStatsBar.jsx";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-afterEach(() => { document.body.innerHTML = ""; });
 
-const pago = (id, table, forma, price, ts, extra = {}) => ({
-  id, table, pagamentoForma: forma, updatedAtISO: ts, taxaServico: 0, paymentStatus: "paid",
-  customer: id % 2 ? "Ana" : "", items: [{ name: "X", price, quantity: 1 }], ...extra,
+const montados = [];
+
+afterEach(() => {
+  montados.splice(0).forEach(({ root, el }) => {
+    act(() => root.unmount());
+    el.remove();
+  });
+  document.body.innerHTML = "";
 });
-const agora = new Date("2026-12-16T15:30:00");
-const cheio = {
-  agora, mesasDisponiveis: 6, mesasOcupadas: 4, totalMesas: 10, pagamentoPendente: 2, pagamentoFinalizado: 7,
-  faturamentoDia: 1234.5, ticketMedio: 61.7, taxaPct: 10, cozinha: { recebido: 1, preparando: 2, pronto: 3, retirado: 4 },
+
+/** Pedido pago de R$ `preco` (um item), com cliente "Ana" nos ids ímpares. */
+const pedidoPago = (id, mesa, forma, preco, quando, extra = {}) => ({
+  id,
+  table: mesa,
+  pagamentoForma: forma,
+  updatedAtISO: quando,
+  taxaServico: 0,
+  paymentStatus: "paid",
+  customer: id % 2 ? "Ana" : "",
+  items: [{ name: "X", price: preco, quantity: 1 }],
+  ...extra,
+});
+
+const AGORA = new Date("2026-12-16T15:30:00");
+
+const turnoCheio = {
+  agora: AGORA,
+  mesasDisponiveis: 6,
+  mesasOcupadas: 4,
+  totalMesas: 10,
+  pagamentoPendente: 2,
+  pagamentoFinalizado: 7,
+  faturamentoDia: 1234.5,
+  ticketMedio: 61.7,
+  taxaPct: 10,
+  cozinha: { recebido: 1, preparando: 2, pronto: 3, retirado: 4 },
   contasAbertas: [
     { key: "a", mesa: "Mesa 01", externo: false, total: 55, cliente: "Zé", comandas: ["12", "13"], solicitada: true, telefone: "1199" },
     { key: "b", mesa: "Externo · Entrega", externo: true, total: 20, comandas: ["D-5"], pendentePreparo: true },
@@ -36,323 +52,241 @@ const cheio = {
     { key: "e", mesa: "Externo", externo: true, total: 11 },
   ],
   pagosHoje: [
-    pago(1, "Mesa 01", "PIX", 100, "2026-12-16T10:00:00Z"), pago(2, "Externo · Entrega", "PIX + Dinheiro", 50, "2026-12-16T12:00:00Z", { command: "D-9" }),
-    pago(3, "", "", 20, "2026-12-16T11:00:00Z", { command: "C-7" }), pago(4, "Mesa 09", "Cartão", 33, "2026-12-16T09:00:00Z"),
+    pedidoPago(1, "Mesa 01", "PIX", 100, "2026-12-16T10:00:00Z"),
+    pedidoPago(2, "Externo · Entrega", "PIX + Dinheiro", 50, "2026-12-16T12:00:00Z", { command: "D-9" }),
+    pedidoPago(3, "", "", 20, "2026-12-16T11:00:00Z", { command: "C-7" }),
+    pedidoPago(4, "Mesa 09", "Cartão", 33, "2026-12-16T09:00:00Z"),
   ],
 };
-const muitos = { ...cheio, pagosHoje: Array.from({ length: 40 }, (_, i) => pago(i + 10, `Mesa ${i}`, i % 3 ? "PIX" : "Crédito", 10 + i, `2026-12-16T${String(i % 24).padStart(2, "0")}:10:00Z`)) };
-const vazio = { agora };
-const casos = { cheio, muitos, vazio, soUm: { ...cheio, pagosHoje: [cheio.pagosHoje[0]], contasAbertas: [cheio.contasAbertas[0]] } };
 
-async function capturar(Comp, props) {
+/** 40 pedidos de mesa pagos em horas diferentes, para testar o corte da lista em 30. */
+const turnoComMuitosPagamentos = {
+  ...turnoCheio,
+  pagosHoje: Array.from({ length: 40 }, (_, i) => pedidoPago(
+    i + 10,
+    `Mesa ${i}`,
+    i % 3 ? "PIX" : "Crédito",
+    10 + i,
+    `2026-12-16T${String(i % 24).padStart(2, "0")}:10:00Z`,
+  )),
+};
+
+const turnoVazio = { agora: AGORA };
+
+/** Renderiza a faixa e devolve consultas sobre a faixa fechada e sobre a janela do resumo. */
+async function montar(props) {
   const el = document.createElement("div");
   document.body.appendChild(el);
   const root = createRoot(el);
-  await act(async () => { root.render(<Comp {...props} />); });
-  const fechada = document.body.innerHTML;
-  await act(async () => { el.querySelector("button").click(); });
-  const aberta = document.body.innerHTML;
-  await act(async () => { [...document.body.querySelectorAll("button")].find((b) => b.textContent === "Fechar resumo").click(); });
-  const depois = document.body.innerHTML;
-  await act(async () => root.unmount());
-  el.remove(); document.body.innerHTML = "";
-  return { fechada, aberta, depois };
+  montados.push({ root, el });
+  await act(async () => { root.render(<PdvStatsBar {...props} />); });
+
+  const janela = () => document.body.querySelector('[role="dialog"]');
+  const botaoDaFaixa = () => el.querySelector("button");
+  // Textos dos elementos-folha (sem filhos elemento) de uma linha, na ordem em que aparecem.
+  const textosFolha = (no) => [...no.querySelectorAll("*")]
+    .filter((n) => n.children.length === 0)
+    .map((n) => n.textContent.replace(/\u00a0/g, " ").trim())
+    .filter(Boolean);
+  const rotuloExato = (texto) => [...janela().querySelectorAll("h3, p")].find((n) => n.textContent === texto);
+
+  return {
+    el,
+    janela,
+    botaoDaFaixa,
+    textoDaFaixa: () => el.textContent.replace(/\u00a0/g, " "),
+    abrir: () => act(async () => { botaoDaFaixa().click(); }),
+    fechar: () => act(async () => {
+      [...document.body.querySelectorAll("button")].find((b) => b.textContent === "Fechar resumo").click();
+    }),
+    /** Valor do cartão de número identificado pelo rótulo. */
+    cartao: (rotulo) => rotuloExato(rotulo).parentElement.nextElementSibling.textContent.replace(/\u00a0/g, " "),
+    /** Linhas (cada uma como lista de textos) da seção com o título dado. */
+    linhasDa: (titulo) => {
+      const cabecalho = rotuloExato(titulo);
+      const bloco = cabecalho.parentElement;
+      return [...bloco.querySelectorAll("li")].map(textosFolha);
+    },
+    mensagemDe: (titulo) => {
+      const bloco = rotuloExato(titulo).parentElement;
+      return bloco.querySelector("p.border-dashed")?.textContent ?? null;
+    },
+    rotuloExato,
+  };
 }
 
-describe("PdvStatsBar: novo × antigo", () => {
-  it.each(Object.keys(casos))("faixa fechada, resumo aberto e fechamento iguais (%s)", async (nome) => {
-    const antigo = await capturar(Antiga, casos[nome]);
-    const novo = await capturar(Nova, casos[nome]);
-    expect(antigo.aberta.length).toBeGreaterThan(antigo.fechada.length);
-    expect(novo).toEqual(antigo);
+describe("PdvStatsBar — faixa fechada", () => {
+  it("no celular mostra faturamento, mesas livres e pagamentos aguardando, e o convite para ver o resumo", async () => {
+    const tela = await montar(turnoCheio);
+
+    expect(tela.janela()).toBeNull();
+    expect(tela.textoDaFaixa()).toBe("R$ 1.234,506 livres2 aguardando pagto.Análise completa do turnover resumo");
   });
 
-  it("HTML estático da faixa igual", () => {
-    for (const p of Object.values(casos)) expect(renderToStaticMarkup(<Nova {...p} />)).toBe(renderToStaticMarkup(<Antiga {...p} />));
+  it("sem pagamentos pendentes omite o aviso de aguardando pagamento; sem dados mostra zeros", async () => {
+    const semPendentes = await montar({ ...turnoCheio, pagamentoPendente: 0 });
+    expect(semPendentes.textoDaFaixa()).not.toContain("aguardando pagto.");
+
+    const vazia = await montar(turnoVazio);
+    expect(vazia.textoDaFaixa()).toBe("R$ 0,000 livresAnálise completa do turnover resumo");
   });
 });
 
-// ---- Cópia textual do código antigo (HEAD antes da reescrita), usada só para comparação ----
-// Faixa de resumo do turno do caixa: um botão que abre o detalhe na janela central do sistema.
+describe("PdvStatsBar — resumo do turno aberto", () => {
+  it("abre ao clicar na faixa, com título e data por extenso, e fecha pelo botão Fechar resumo", async () => {
+    const tela = await montar(turnoCheio);
+    const antes = document.body.innerHTML.length;
 
-const COZINHA_VAZIA = { recebido: 0, preparando: 0, pronto: 0, retirado: 0 };
-const PAGAMENTOS_NA_LISTA = 30;
+    await tela.abrir();
 
-const TITULINHO = "text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
-const SELO = "rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase";
-const LINHA = "flex items-center justify-between gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5";
-const AZUL = "text-[#012E46]";
-const VERDE = "text-[#1F7A3D]";
-const DESTAQUE = "text-[var(--pp-primary-text)]";
-const NORMAL = "text-[var(--pp-text)]";
+    expect(tela.janela()).not.toBeNull();
+    expect(document.body.innerHTML.length).toBeGreaterThan(antes);
+    expect(tela.janela().getAttribute("aria-label")).toBe("Resumo do turno");
+    expect(tela.janela().querySelector("h2").textContent).toBe("Resumo do turno");
+    expect(tela.janela().textContent).toContain("quarta-feira, 16 de dezembro · 15:30");
 
-function Antiga({ agora, ...resumo }) {
-  const [aberto, setAberto] = useState(false);
-  const { mesasDisponiveis = 0, pagamentoPendente = 0, faturamentoDia = 0 } = resumo;
-  return (
-    <section
-      className="shrink-0 border-b border-[var(--pp-border)] bg-white px-3 py-2 sm:px-4 lg:px-4 lg:py-1.5"
-      style={{ paddingLeft: "max(0.75rem, env(safe-area-inset-left))", paddingRight: "max(0.75rem, env(safe-area-inset-right))" }}
-    >
-      <button
-        type="button"
-        onClick={() => setAberto(true)}
-        className="flex min-h-11 w-full items-center gap-2 rounded-xl px-1 text-left active:scale-[0.99] sm:justify-between lg:min-h-9"
-      >
-        {/* No celular a faixa de turno não mostra número nenhum: repete aqui. */}
-        <span className="min-w-0 flex-1 sm:hidden">
-          <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm font-semibold text-[var(--pp-text)]">
-            <span className="tabular-nums">{formatCurrency(faturamentoDia)}</span>
-            <span className={VERDE}>{mesasDisponiveis} livres</span>
-            {pagamentoPendente > 0 && <span className={AZUL}>{pagamentoPendente} aguardando pagto.</span>}
-          </span>
-        </span>
-        <span className="hidden shrink-0 text-[11px] font-semibold text-[var(--pp-text-muted)] sm:inline">Análise completa do turno</span>
-        <span className="shrink-0 text-[11px] font-semibold text-[var(--pp-text-muted)] sm:hidden">ver resumo</span>
-        <ChevronDown size={14} className="shrink-0 text-[var(--pp-text-muted)]" aria-hidden="true" />
-      </button>
-      {aberto && <ResumoDoTurno agora={agora} {...resumo} onFechar={() => setAberto(false)} />}
-    </section>
-  );
-}
+    await tela.fechar();
 
-function ResumoDoTurno({
-  agora, mesasDisponiveis = 0, mesasOcupadas = 0, totalMesas = 0, pagamentoPendente = 0, pagamentoFinalizado = 0,
-  faturamentoDia = 0, ticketMedio = 0, cozinha = COZINHA_VAZIA, contasAbertas = [], pagosHoje = [], taxaPct = 0, onFechar,
-}) {
-  const analise = analisarTurno({ contasAbertas, pagosHoje, taxaPct, mesasDisponiveis, mesasOcupadas, totalMesas, faturamentoDia });
-  const dia = agora.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" });
-  const hora = agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  return (
-    <ModalCentral
-      ariaLabel="Resumo do turno"
-      titulo="Resumo do turno"
-      subtitulo={<span className="inline-block first-letter:uppercase">{dia} · {hora}</span>}
-      camada="z-[120]"
-      onFechar={onFechar}
-      rodape={<button type="button" onClick={onFechar} className="btn-laranja min-h-12 w-full rounded-2xl text-sm font-semibold text-[#012E46]">Fechar resumo</button>}
-    >
-      <Grade colunas="sm:grid-cols-3" cartoes={[
-        [DoorOpen, "Mesas disponíveis", mesasDisponiveis, VERDE],
-        [DoorClosed, "Mesas ocupadas", mesasOcupadas, DESTAQUE],
-        [Wallet, "Pag. pendente", pagamentoPendente, AZUL],
-        [CheckCircle2, "Pag. finalizado", pagamentoFinalizado, VERDE],
-        [TrendingUp, "Faturamento", formatCurrency(faturamentoDia), NORMAL],
-        [Ticket, "Ticket médio", formatCurrency(ticketMedio), NORMAL],
-      ]} />
+    expect(tela.janela()).toBeNull();
+    expect(tela.textoDaFaixa()).toContain("Análise completa do turno");
+  });
 
-      <Secao Icone={PieChart} titulo="Análise financeira do turno">
-        <Grade colunas="sm:grid-cols-4" cartoes={[
-          [Hourglass, "Em aberto", formatCurrency(analise.totalAberto), AZUL],
-          [Percent, "Ocupação", `${analise.ocupacaoPct}%`, NORMAL],
-          [UtensilsCrossed, "Mesas (pago)", formatCurrency(analise.fatMesa), NORMAL],
-          [Bike, "Delivery", formatCurrency(analise.fatDelivery), NORMAL],
-        ]} />
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          <PorForma formas={analise.porForma} />
-          <Indicadores analise={analise} />
-        </div>
-      </Secao>
+  it("mostra os seis cartões principais com os números do turno", async () => {
+    const tela = await montar(turnoCheio);
+    await tela.abrir();
 
-      <Secao Icone={ChefHat} titulo="Status da cozinha">
-        <Grade colunas="sm:grid-cols-4" cartoes={[
-          [ChefHat, "Recebido", cozinha.recebido, AZUL],
-          [Flame, "Em preparo", cozinha.preparando, DESTAQUE],
-          [CheckCircle2, "Pronto", cozinha.pronto, VERDE],
-          [PackageCheck, "Retirado", cozinha.retirado, "text-[var(--pp-text-body)]"],
-        ]} />
-      </Secao>
+    expect({
+      disponiveis: tela.cartao("Mesas disponíveis"),
+      ocupadas: tela.cartao("Mesas ocupadas"),
+      pendente: tela.cartao("Pag. pendente"),
+      finalizado: tela.cartao("Pag. finalizado"),
+      faturamento: tela.cartao("Faturamento"),
+      ticket: tela.cartao("Ticket médio"),
+    }).toEqual({
+      disponiveis: "6",
+      ocupadas: "4",
+      pendente: "2",
+      finalizado: "7",
+      faturamento: "R$ 1.234,50",
+      ticket: "R$ 61,70",
+    });
+  });
 
-      <ContasAbertas mesas={analise.contasMesa} delivery={analise.contasDelivery} />
-      <PagamentosDeHoje pedidos={analise.pagosOrdenados} taxaPct={taxaPct} />
-    </ModalCentral>
-  );
-}
+  it("calcula a análise financeira: em aberto, ocupação, mesas × delivery (com taxa de 10% nas mesas)", async () => {
+    const tela = await montar(turnoCheio);
+    await tela.abrir();
 
-function Secao({ Icone, titulo, children }) {
-  return (
-    <section>
-      <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
-        {Icone && <Icone size={13} aria-hidden="true" />}
-        {titulo}
-      </h3>
-      {children}
-    </section>
-  );
-}
+    expect(tela.cartao("Em aberto")).toBe("R$ 126,00");
+    expect(tela.cartao("Ocupação")).toBe("40%");
+    expect(tela.cartao("Mesas (pago)")).toBe("R$ 168,30"); // 110 + 22 + 36,30
+    expect(tela.cartao("Delivery")).toBe("R$ 50,00");
+  });
 
-/** Cartões de número: cada um é [ícone, rótulo, valor, cor do valor]. */
-function Grade({ colunas, cartoes }) {
-  return (
-    <div className={`grid grid-cols-2 gap-2 ${colunas}`}>
-      {cartoes.map(([Icone, rotulo, valor, cor]) => (
-        <div key={rotulo} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5">
-          <div className="mb-1 flex items-center gap-1.5 text-[var(--pp-text-muted)]">
-            <Icone size={14} aria-hidden="true" />
-            <p className="text-[10px] font-semibold uppercase tracking-wide">{rotulo}</p>
-          </div>
-          <p className={`truncate text-lg font-semibold tabular-nums ${cor}`}>{valor}</p>
-        </div>
-      ))}
-    </div>
-  );
-}
+  it("separa o total por forma de pagamento (pedido em duas formas é dividido ao meio) com barra e percentual", async () => {
+    const tela = await montar(turnoCheio);
+    await tela.abrir();
 
-const Vazio = ({ children, className = "py-4 text-sm" }) => (
-  <p className={`rounded-xl border border-dashed border-[var(--pp-border)] px-3 text-center text-[var(--pp-text-muted)] ${className}`}>{children}</p>
-);
+    expect(tela.linhasDa("Por forma de pagamento")).toEqual([
+      ["PIX", "R$ 135,00", "11% · 2 pagamentos"],
+      ["Cartão", "R$ 36,30", "3% · 1 pagamento"],
+      ["Dinheiro", "R$ 25,00", "2% · 1 pagamento"],
+      ["Não informado", "R$ 22,00", "2% · 1 pagamento"],
+    ]);
+    const barras = [...tela.rotuloExato("Por forma de pagamento").parentElement.querySelectorAll(".bg-\\[var\\(--pp-primary\\)\\]")];
+    expect(barras.map((b) => b.style.width)).toEqual(["11%", "4%", "4%", "4%"]); // mínimo visível de 4%
+  });
 
-const Quadro = ({ titulo, children }) => (
-  <div className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5">
-    <p className={TITULINHO}>{titulo}</p>
-    {children}
-  </div>
-);
+  it("lista os indicadores do dia", async () => {
+    const tela = await montar(turnoCheio);
+    await tela.abrir();
 
-function PorForma({ formas }) {
-  return (
-    <Quadro titulo="Por forma de pagamento">
-      {formas.length === 0 ? (
-        <p className="mt-2 text-xs font-semibold text-[var(--pp-text-muted)]">Nenhum pagamento registrado hoje.</p>
-      ) : (
-        <ul className="mt-2 space-y-1.5">
-          {formas.map((f) => (
-            <li key={f.nome}>
-              <div className="mb-0.5 flex items-center justify-between gap-2 text-[11px]">
-                <span className="truncate font-semibold text-[var(--pp-text)]">{f.nome}</span>
-                <span className="shrink-0 font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(f.valor)}</span>
-              </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-[#FFFFFF]">
-                <div className="h-full rounded-full bg-[var(--pp-primary)]" style={{ width: `${Math.max(4, f.pct)}%` }} />
-              </div>
-              <p className="mt-0.5 text-[9px] font-semibold text-[var(--pp-text-muted)]">{f.pct}% · {f.qtd} {f.qtd === 1 ? "pagamento" : "pagamentos"}</p>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Quadro>
-  );
-}
+    expect(tela.linhasDa("Indicadores do dia")).toEqual([
+      ["Pedidos pagos", "4"],
+      ["Contas em aberto", "5"],
+      ["Abertas · mesa", "2"],
+      ["Abertas · delivery", "3"],
+      ["Ticket médio mesa", "R$ 56,10"],
+      ["Ticket médio delivery", "R$ 50,00"],
+      ["Maior venda", "R$ 110,00"],
+      ["Potencial do aberto", "R$ 126,00"],
+    ]);
+  });
 
-function Indicadores({ analise }) {
-  const linhas = [
-    ["Pedidos pagos", analise.qtdPagos],
-    ["Contas em aberto", analise.qtdAberto],
-    ["Abertas · mesa", analise.contasMesa.length],
-    ["Abertas · delivery", analise.contasDelivery.length],
-    ["Ticket médio mesa", formatCurrency(analise.ticketMesa)],
-    ["Ticket médio delivery", formatCurrency(analise.ticketDelivery)],
-    ["Maior venda", formatCurrency(analise.maiorVenda)],
-    ["Potencial do aberto", formatCurrency(analise.totalAberto), DESTAQUE],
-  ];
-  return (
-    <Quadro titulo="Indicadores do dia">
-      <ul className="mt-2 space-y-2 text-[11px]">
-        {linhas.map(([rotulo, valor, cor = NORMAL]) => (
-          <li key={rotulo} className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)]/70 pb-1.5 last:border-0 last:pb-0">
-            <span className="font-semibold text-[var(--pp-text-muted)]">{rotulo}</span>
-            <span className={`font-semibold tabular-nums ${cor}`}>{valor}</span>
-          </li>
-        ))}
-      </ul>
-    </Quadro>
-  );
-}
+  it("mostra o status da cozinha", async () => {
+    const tela = await montar(turnoCheio);
+    await tela.abrir();
 
-const corDoCanal = (externo) => (externo ? "bg-[#E0F0F4] text-[#012E46]" : "bg-[#FCE8D4] text-[#012E46]");
+    expect([
+      tela.cartao("Recebido"), tela.cartao("Em preparo"), tela.cartao("Pronto"), tela.cartao("Retirado"),
+    ]).toEqual(["1", "2", "3", "4"]);
+  });
 
-function tipoDaConta(conta) {
-  if (/entreg/i.test(conta.mesa || "")) return "Entrega";
-  if (/retir/i.test(conta.mesa || "")) return "Retirada";
-  return conta.externo ? "Delivery" : "Mesa";
-}
+  it("separa as contas em aberto em mesas e delivery, com tipo, nome, cliente e situação", async () => {
+    const tela = await montar(turnoCheio);
+    await tela.abrir();
 
-function situacaoDaConta(conta) {
-  if (conta.solicitada) return "Pagamento solicitado";
-  return conta.pendentePreparo ? "Em preparo" : "Em consumo";
-}
+    expect(tela.janela().textContent).toContain("Contas em aberto (5)");
+    expect(tela.linhasDa("Contas em aberto (5)")).toEqual([
+      ["Mesa", "Conta pedida", "Mesa 01", "Zé · 12, 13 · 1199 · Pagamento solicitado", "R$ 55,00"],
+      ["Mesa", "Mesa 02", "Cliente não identificado · Em consumo", "R$ 10,00"],
+      ["Entrega", "#D-5", "Cliente não identificado · Em preparo", "R$ 20,00"],
+      ["Retirada", "Externo · Retirada", "Cliente não identificado · Em consumo", "R$ 30,00"],
+      ["Delivery", "Externo", "Cliente não identificado · Em consumo", "R$ 11,00"],
+    ]);
+    const contagens = [...tela.rotuloExato("Contas em aberto (5)").parentElement.querySelectorAll("span.rounded-full")];
+    expect(contagens.map((c) => c.textContent)).toEqual(["2", "3"]);
+  });
 
-function ContaAberta({ conta }) {
-  const comandas = (conta.comandas || []).filter(Boolean).join(", ");
-  const nome = conta.externo && comandas ? `#${comandas}` : conta.mesa;
-  const detalhe = [
-    conta.cliente || "Cliente não identificado",
-    !conta.externo && comandas,
-    conta.telefone,
-    situacaoDaConta(conta),
-  ].filter(Boolean).join(" · ");
-  return (
-    <li className={LINHA}>
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className={`${SELO} ${corDoCanal(conta.externo)}`}>{tipoDaConta(conta)}</span>
-          {conta.solicitada && <span className={`${SELO} bg-[#FBEFC4] text-[#012E46]`}>Conta pedida</span>}
-          <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{nome}</p>
-        </div>
-        <p className="truncate text-xs font-semibold text-[var(--pp-text-muted)]">{detalhe}</p>
-      </div>
-      <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(conta.total)}</span>
-    </li>
-  );
-}
+  it("lista os pagamentos de hoje do mais recente para o mais antigo, com o total já com a taxa", async () => {
+    const tela = await montar(turnoCheio);
+    await tela.abrir();
 
-function GrupoDeContas({ titulo, Icone, contas, vazio }) {
-  return (
-    <div>
-      <div className="mb-1.5 flex items-center justify-between gap-2">
-        <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text)]">
-          <Icone size={13} className={DESTAQUE} aria-hidden="true" />
-          {titulo}
-        </p>
-        <span className="rounded-full border border-[var(--pp-border)] px-2 py-0.5 text-[10px] font-semibold text-[var(--pp-text-body)]">{contas.length}</span>
-      </div>
-      {contas.length === 0 ? <Vazio className="py-3 text-xs">{vazio}</Vazio> : (
-        <ul className="space-y-2">{contas.map((c) => <ContaAberta key={c.key} conta={c} />)}</ul>
-      )}
-    </div>
-  );
-}
+    expect(tela.linhasDa("Pagamentos de hoje (4)")).toEqual([
+      ["Delivery", "Externo · Entrega", "Cliente · Pedido Nº 2 · PIX + Dinheiro", "R$ 50,00"],
+      ["Mesa", "Comanda Nº C-7", "Ana · Pedido Nº 3", "R$ 22,00"],
+      ["Mesa", "Mesa Nº 01", "Ana · Pedido Nº 1 · PIX", "R$ 110,00"],
+      ["Mesa", "Mesa Nº 09", "Cliente · Pedido Nº 4 · Cartão", "R$ 36,30"],
+    ]);
+  });
 
-function ContasAbertas({ mesas, delivery }) {
-  const total = mesas.length + delivery.length;
-  return (
-    <Secao titulo={`Contas em aberto (${total})`}>
-      {total === 0 ? <Vazio>Nenhuma conta aberta no momento.</Vazio> : (
-        <div className="space-y-4">
-          <GrupoDeContas titulo="Mesas" Icone={UtensilsCrossed} contas={mesas} vazio="Nenhuma mesa com conta aberta." />
-          <GrupoDeContas titulo="Delivery" Icone={Bike} contas={delivery} vazio="Nenhum pedido delivery em aberto." />
-        </div>
-      )}
-    </Secao>
-  );
-}
+  it("mostra só os 30 pagamentos mais recentes, mas informa o total do dia", async () => {
+    const tela = await montar(turnoComMuitosPagamentos);
+    await tela.abrir();
 
-function PagamentoFeito({ pedido, taxaPct }) {
-  const externo = ehPedidoExterno(pedido);
-  return (
-    <li className={LINHA}>
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className={`${SELO} ${corDoCanal(externo)}`}>{externo ? "Delivery" : "Mesa"}</span>
-          <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{rotuloMesa(pedido.table) || rotuloComanda(pedido.command)}</p>
-        </div>
-        <p className="truncate text-xs font-semibold text-[var(--pp-text-muted)]">
-          {[pedido.customer || "Cliente", rotuloNumeroPedido(pedido), pedido.pagamentoForma].filter(Boolean).join(" · ")}
-        </p>
-      </div>
-      <span className={`shrink-0 text-sm font-semibold tabular-nums ${VERDE}`}>{formatCurrency(resumoDosPedidos([pedido], taxaPct).total)}</span>
-    </li>
-  );
-}
+    const linhas = tela.linhasDa("Pagamentos de hoje (40)");
+    expect(linhas).toHaveLength(30);
+    expect(linhas[0]).toEqual(["Mesa", "Mesa Nº 23", "Ana · Pedido Nº 33 · PIX", "R$ 36,30"]);
+    expect(linhas[29]).toEqual(["Mesa", "Mesa Nº 29", "Ana · Pedido Nº 39 · PIX", "R$ 42,90"]);
+    expect(tela.cartao("Mesas (pago)")).toBe("R$ 1.298,00");
+    expect(tela.cartao("Delivery")).toBe("R$ 0,00");
+    expect(tela.linhasDa("Por forma de pagamento")).toEqual([
+      ["PIX", "R$ 843,70", "68% · 26 pagamentos"],
+      ["Crédito", "R$ 454,30", "37% · 14 pagamentos"],
+    ]);
+  });
 
-function PagamentosDeHoje({ pedidos, taxaPct }) {
-  return (
-    <Secao titulo={`Pagamentos de hoje (${pedidos.length})`}>
-      {pedidos.length === 0 ? <Vazio>Nenhum pagamento registrado hoje.</Vazio> : (
-        <ul className="space-y-2">
-          {pedidos.slice(0, PAGAMENTOS_NA_LISTA).map((o) => <PagamentoFeito key={o.id} pedido={o} taxaPct={taxaPct} />)}
-        </ul>
-      )}
-    </Secao>
-  );
-}
+  it("sem nenhum dado mostra zeros e as mensagens de lista vazia", async () => {
+    const tela = await montar(turnoVazio);
+    await tela.abrir();
+
+    expect(["Mesas disponíveis", "Mesas ocupadas", "Pag. pendente", "Pag. finalizado"].map(tela.cartao)).toEqual(["0", "0", "0", "0"]);
+    expect([tela.cartao("Faturamento"), tela.cartao("Ticket médio"), tela.cartao("Ocupação")]).toEqual(["R$ 0,00", "R$ 0,00", "0%"]);
+    expect(tela.janela().textContent).toContain("Nenhum pagamento registrado hoje.");
+    expect(tela.mensagemDe("Contas em aberto (0)")).toBe("Nenhuma conta aberta no momento.");
+    expect(tela.mensagemDe("Pagamentos de hoje (0)")).toBe("Nenhum pagamento registrado hoje.");
+    expect(tela.linhasDa("Indicadores do dia").map(([, valor]) => valor)).toEqual([
+      "0", "0", "0", "0", "R$ 0,00", "R$ 0,00", "R$ 0,00", "R$ 0,00",
+    ]);
+  });
+
+  it("com uma conta e um pagamento, só o grupo correspondente aparece com conteúdo", async () => {
+    const tela = await montar({ ...turnoCheio, pagosHoje: [turnoCheio.pagosHoje[0]], contasAbertas: [turnoCheio.contasAbertas[0]] });
+    await tela.abrir();
+
+    expect(tela.linhasDa("Contas em aberto (1)")).toEqual([
+      ["Mesa", "Conta pedida", "Mesa 01", "Zé · 12, 13 · 1199 · Pagamento solicitado", "R$ 55,00"],
+    ]);
+    expect(tela.janela().textContent).toContain("Nenhum pedido delivery em aberto.");
+    expect(tela.linhasDa("Pagamentos de hoje (1)")).toEqual([["Mesa", "Mesa Nº 01", "Ana · Pedido Nº 1 · PIX", "R$ 110,00"]]);
+  });
+});

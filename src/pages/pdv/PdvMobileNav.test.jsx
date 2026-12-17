@@ -1,85 +1,113 @@
 // @vitest-environment jsdom
-// Compara a barra do celular nova com a versão antiga (cópia textual no fim deste arquivo).
-import { afterEach, describe, expect, it } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
-import Nova from "./PdvMobileNav.jsx";
-import { achar, clicar, limpar, montarPar } from "../../lib/testing/compararAntigoNovo.jsx";
-// Imports usados pela cópia do código antigo (no fim do arquivo).
-import { LayoutGrid, Receipt, Wallet } from "lucide-react";
+// Barra de navegação do PDV no celular: Conta, Mesa e Pagar, com a aba ativa destacada
+// e o total da conta só na aba Pagar.
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import PdvMobileNav from "./PdvMobileNav.jsx";
 
-afterEach(limpar);
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-describe("PdvMobileNav: novo × antigo", () => {
-  it("HTML estático igual em todas as combinações", () => {
-    for (const ativo of [undefined, "conta", "salao", "pagamento", "xx"]) {
-      for (const temConta of [undefined, false, true]) {
-        for (const totalLabel of [undefined, "", "R$ 10,00"]) {
-          const p = { ativo, temConta, totalLabel };
-          expect(renderToStaticMarkup(<Nova {...p} />)).toBe(renderToStaticMarkup(<Antiga {...p} />));
-        }
-      }
-    }
-  });
+const montados = [];
 
-  it("clique em cada aba chama onChange igual (e não quebra sem onChange)", async () => {
-    const fabrica = () => {
-      const chamadas = [];
-      return { log: () => chamadas, props: { ativo: "salao", temConta: true, totalLabel: "R$ 5,00", onChange: (id) => chamadas.push(id) } };
-    };
-    const par = await montarPar(Antiga, Nova, fabrica);
-    for (const t of ["Conta", "Mesa", "Pagar"]) await par.passo(t, (el) => clicar(achar(el, "button", t)));
-    expect(par.b.ctx.log()).toEqual(["conta", "salao", "pagamento"]);
-    const sem = await montarPar(Antiga, Nova, () => ({ props: {} }));
-    await sem.passo("sem onChange", (el) => clicar(achar(el, "button", "Pagar")));
+afterEach(() => {
+  montados.splice(0).forEach(({ root, el }) => {
+    act(() => root.unmount());
+    el.remove();
   });
 });
 
-// ---- Cópia textual do código antigo (HEAD antes da reescrita), usada só para comparação ----
+/** Renderiza a barra e devolve o <nav> e os três botões, na ordem em que aparecem. */
+function renderizar(props = {}) {
+  const el = document.createElement("div");
+  document.body.appendChild(el);
+  const root = createRoot(el);
+  montados.push({ root, el });
+  act(() => root.render(<PdvMobileNav {...props} />));
+  const abas = [...el.querySelectorAll("button")];
+  return { nav: el.querySelector("nav"), abas, porRotulo: (rotulo) => abas.find((b) => b.textContent.includes(rotulo)) };
+}
 
 const ABAS = [
-  { id: "conta", label: "Conta", Icon: Receipt, dica: "Produtos e cliente" },
-  { id: "salao", label: "Mesa", Icon: LayoutGrid, dica: "Mesas e delivery" },
-  { id: "pagamento", label: "Pagar", Icon: Wallet, dica: "Formas e valor" },
+  { id: "conta", rotulo: "Conta", dica: "Produtos e cliente" },
+  { id: "salao", rotulo: "Mesa", dica: "Mesas e delivery" },
+  { id: "pagamento", rotulo: "Pagar", dica: "Formas e valor" },
 ];
 
-/**
- * Navegação do celular (< md) — prioriza Conta (produtos) e Pagar. A partir
- * de md (tablet, 768px+) os dois painéis já ficam lado a lado e esta barra
- * some.
- */
-function Antiga({ ativo = "conta", onChange, temConta = false, totalLabel = "" }) {
-  return (
-    <nav
-      aria-label="Áreas do PDV"
-      className="shrink-0 border-b border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 pt-1 md:hidden"
-    >
-      <div className="grid grid-cols-3 gap-1">
-        {ABAS.map(({ id, label, Icon, dica }) => {
-          const on = ativo === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => onChange?.(id)}
-              aria-current={on ? "page" : undefined}
-              title={dica}
-              className={`flex min-h-11 flex-wrap items-center justify-center gap-x-1.5 rounded-xl px-1 py-1 text-[11px] font-semibold transition active:scale-[0.98] ${
-                on
-                  ? "btn-laranja text-[#012E46]"
-                  : "bg-[var(--pp-bg)] text-[var(--pp-text-body)]"
-              }`}
-            >
-              <Icon size={18} aria-hidden="true" />
-              <span>{label}</span>
-              {id === "pagamento" && temConta && totalLabel && (
-                <span className={`max-w-full truncate text-[10px] font-semibold tabular-nums ${on ? "text-[#012E46]" : "text-[var(--pp-primary-text)]"}`}>
-                  {totalLabel}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-    </nav>
-  );
-}
+describe("PdvMobileNav — estrutura", () => {
+  it("é uma navegação rotulada que some a partir de md, com as três abas em ordem e suas dicas", () => {
+    const { nav, abas } = renderizar();
+
+    expect(nav.getAttribute("aria-label")).toBe("Áreas do PDV");
+    expect(nav.className).toContain("md:hidden");
+    expect(abas.map((b) => b.textContent)).toEqual(["Conta", "Mesa", "Pagar"]);
+    expect(abas.map((b) => b.getAttribute("title"))).toEqual(ABAS.map((a) => a.dica));
+    expect(abas.every((b) => b.getAttribute("type") === "button")).toBe(true);
+  });
+});
+
+describe("PdvMobileNav — aba ativa", () => {
+  it.each([
+    [undefined, "conta"], // sem prop, a Conta vem aberta
+    ["conta", "conta"],
+    ["salao", "salao"],
+    ["pagamento", "pagamento"],
+    ["xx", null], // aba desconhecida: nenhuma fica ativa
+  ])("com ativo=%s destaca só a aba %s", (ativo, idEsperado) => {
+    const { abas } = renderizar({ ativo });
+
+    abas.forEach((botao, i) => {
+      const ehAtiva = ABAS[i].id === idEsperado;
+      expect(botao.getAttribute("aria-current"), ABAS[i].id).toBe(ehAtiva ? "page" : null);
+      expect(botao.className.includes("btn-laranja text-[#012E46]"), ABAS[i].id).toBe(ehAtiva);
+      expect(botao.className.includes("bg-[var(--pp-bg)] text-[var(--pp-text-body)]"), ABAS[i].id).toBe(!ehAtiva);
+    });
+  });
+});
+
+describe("PdvMobileNav — total na aba Pagar", () => {
+  it.each([
+    ["sem conta aberta", { temConta: false, totalLabel: "R$ 10,00" }, false],
+    ["conta aberta mas sem total", { temConta: true, totalLabel: "" }, false],
+    ["conta aberta e total informado", { temConta: true, totalLabel: "R$ 10,00" }, true],
+    ["props padrão", {}, false],
+  ])("%s: o total aparece? %s", (_cenario, props, aparece) => {
+    const { abas, porRotulo } = renderizar({ ativo: "salao", ...props });
+
+    expect(porRotulo("Pagar").textContent).toBe(aparece ? "PagarR$ 10,00" : "Pagar");
+    // O total nunca aparece nas outras abas.
+    expect(porRotulo("Conta").textContent).toBe("Conta");
+    expect(porRotulo("Mesa").textContent).toBe("Mesa");
+    expect(abas).toHaveLength(3);
+  });
+
+  it.each([
+    ["ativa", "pagamento", "text-[#012E46]", "text-[var(--pp-primary-text)]"],
+    ["inativa", "conta", "text-[var(--pp-primary-text)]", "text-[#012E46]"],
+  ])("na aba Pagar %s o total usa a cor correta", (_estado, ativo, presente, ausente) => {
+    const { porRotulo } = renderizar({ ativo, temConta: true, totalLabel: "R$ 10,00" });
+    const total = porRotulo("Pagar").querySelector("span:last-child");
+
+    expect(total.textContent).toBe("R$ 10,00");
+    expect(total.className).toContain(presente);
+    expect(total.className).not.toContain(ausente);
+    expect(total.className).toContain("truncate");
+  });
+});
+
+describe("PdvMobileNav — cliques", () => {
+  it("cada aba chama onChange com o seu id", () => {
+    const onChange = vi.fn();
+    const { porRotulo } = renderizar({ ativo: "salao", temConta: true, totalLabel: "R$ 5,00", onChange });
+
+    for (const rotulo of ["Conta", "Mesa", "Pagar"]) act(() => porRotulo(rotulo).click());
+
+    expect(onChange.mock.calls).toEqual([["conta"], ["salao"], ["pagamento"]]);
+  });
+
+  it("sem onChange o clique não quebra", () => {
+    const { porRotulo } = renderizar();
+
+    expect(() => act(() => porRotulo("Pagar").click())).not.toThrow();
+  });
+});

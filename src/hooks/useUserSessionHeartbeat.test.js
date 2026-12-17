@@ -1,33 +1,22 @@
 // @vitest-environment jsdom
 //
-// Gate 8.36 — forward-fix: useUserSessionHeartbeat.js ganhou duas opções
-// novas para resolver a corrida entre logout LOCAL e revogação REMOTA:
+// Contrato do hook useUserSessionHeartbeat (heartbeat de sessão de acesso).
 //
-// - onSessionStarted(): disparada quando app_sessao_iniciar (boot novo,
-//   NÃO troca de contexto de empresa) conclui com sucesso.
-// - (opção de supressão de revogação — ver Gate 8.36.1 abaixo).
+// - onSessionStarted(): avisa o chamador quando app_sessao_iniciar (boot novo,
+//   NÃO troca de contexto de empresa) termina com sucesso.
+// - shouldSuppressRevocation(): função (não booleano fixo) consultada ANTES de
+//   revogar limpar o token ou chamar onSessionRevoked. O chamador devolve true
+//   quando há logout local em andamento ou quando a sessão do dispositivo ainda
+//   não está pronta; nesses casos a revogação remota cede, para não duplicar o
+//   logout nem apagar um token que o logout local ainda precisa ler.
+// - Admissão canônica: bloqueio de manutenção e aparelho bloqueado revogam a
+//   sessão, e o pulso de 45s segue mesmo com a aba em segundo plano.
 //
-// Gate 8.36.1 — separação de responsabilidades no caller (App.jsx):
-// logoutEmAndamentoRef voltou a ser SOMENTE um guard de reentrância de
-// logout(); quem hoje decide se a sessão do dispositivo está pronta é um
-// state próprio (sessaoDispositivoPronta). Nesta borda (o hook), isso
-// significa renomear a opção antiga `isLocalLogoutInProgress` para
-// `shouldSuppressRevocation`: consultada (função, não boolean estático)
-// ANTES de revogar() limpar ACCESS_SESSION_KEY / chamar onSessionRevoked.
-// O caller retorna true quando um logout local está em andamento OU quando
-// ainda não existe sessão de dispositivo pronta para este lifecycle — em
-// ambos os casos a revogação remota cede (não duplica logout, não adianta
-// limpeza de token que o logout local ainda precisa ler, e não reage a uma
-// sessão que já não é mais válida localmente). onSessionStarted não mexe
-// mais em logoutEmAndamentoRef — apenas sinaliza ao caller que a sessão do
-// dispositivo ficou pronta.
-//
-// Harness sem @testing-library (não é dependência deste projeto) — mesmo
-// padrão de src/lib/usePwaPromptTimer.test.js.
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { createElement } from "react";
+// Sem @testing-library (não é dependência do projeto): mesmo padrão de
+// src/lib/usePwaPromptTimer.test.js.
+import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
-import { act } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   iniciarSessaoAcesso: vi.fn(),
@@ -47,218 +36,239 @@ vi.mock("../lib/accessControl/api.js", () => ({
 
 const { useUserSessionHeartbeat } = await import("./useUserSessionHeartbeat.js");
 
+const INTERVALO_DO_PULSO_MS = 45_000;
+
 function Harness({ user, options }) {
   useUserSessionHeartbeat(user, options);
   return null;
 }
 
-let container, root;
+let container;
+let root;
+
 function montar(user, options) {
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
   act(() => { root.render(createElement(Harness, { user, options })); });
 }
+
 function desmontar() {
   act(() => { root.unmount(); });
   container.remove();
 }
-async function flush() {
-  // boot() é async (await iniciarSessaoAcesso) — deixa as microtasks resolverem.
-  await act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); });
+
+/** Deixa as microtasks do boot() assíncrono (await iniciarSessaoAcesso) resolverem. */
+async function esperarBoot() {
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
 }
 
-let capturedOnClosed = null;
+/** Deixa passar `ms` de relógio falso, dentro do act. */
+async function avancar(ms) {
+  await act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+}
+
+/** Simula a aba voltando ao foco (dispara um heartbeat imediato). */
+async function focarJanela() {
+  act(() => { window.dispatchEvent(new Event("focus")); });
+  await esperarBoot();
+}
+
+function erroComCodigo(code, mensagem = "falha") {
+  return Object.assign(new Error(mensagem), { code });
+}
+
+// Callback que o hook registra em escutarSessaoPropria para saber que a sessão foi fechada no servidor.
+let aoFecharNoServidor = null;
 
 beforeEach(() => {
   vi.clearAllMocks();
-  capturedOnClosed = null;
+  aoFecharNoServidor = null;
   mocks.iniciarSessaoAcesso.mockResolvedValue("sess-1");
   mocks.trocarContextoSessaoAcesso.mockResolvedValue(null);
   mocks.heartbeatSessaoAcesso.mockResolvedValue({ status: "active", alive: true });
-  mocks.escutarSessaoPropria.mockImplementation((sessionId, onClosed) => {
-    capturedOnClosed = onClosed;
+  mocks.escutarSessaoPropria.mockImplementation((_sessionId, onClosed) => {
+    aoFecharNoServidor = onClosed;
     return () => {};
   });
 });
-afterEach(() => { if (root) desmontar(); root = null; });
 
-describe("useUserSessionHeartbeat — onSessionStarted (rearme do lifecycle, Gate 8.36)", () => {
-  it("dispara onSessionStarted quando app_sessao_iniciar conclui com sucesso", async () => {
+afterEach(() => {
+  if (root) desmontar();
+  root = null;
+});
+
+/** Monta o hook, espera o boot e simula o servidor fechando a sessão. */
+async function montarEFecharNoServidor(options) {
+  montar({ id: 1 }, options);
+  await esperarBoot();
+  act(() => { aoFecharNoServidor({ status: "closed" }); });
+}
+
+describe("useUserSessionHeartbeat — onSessionStarted (rearme do ciclo de vida)", () => {
+  it("avisa o chamador quando app_sessao_iniciar termina com sucesso", async () => {
     const onSessionStarted = vi.fn();
+
     montar({ id: 1 }, { onSessionStarted });
-    await flush();
+    await esperarBoot();
+
     expect(mocks.iniciarSessaoAcesso).toHaveBeenCalledTimes(1);
     expect(onSessionStarted).toHaveBeenCalledTimes(1);
   });
 
-  it("NÃO dispara onSessionStarted quando app_sessao_iniciar falha (retorna null)", async () => {
+  it("não avisa quando app_sessao_iniciar falha (devolve null)", async () => {
     mocks.iniciarSessaoAcesso.mockResolvedValue(null);
     const onSessionStarted = vi.fn();
+
     montar({ id: 1 }, { onSessionStarted });
-    await flush();
+    await esperarBoot();
+
     expect(onSessionStarted).not.toHaveBeenCalled();
   });
 
-  it("NÃO dispara onSessionStarted em troca de contexto de empresa (super admin trocando loja)", async () => {
+  it("não avisa na troca de contexto de empresa (super admin trocando de loja)", async () => {
     const onSessionStarted = vi.fn();
-    montar({ id: 1 }, { onSessionStarted, trackCompanyContext: true, lojaId: 10 });
-    await flush();
+    const opcoesDaLoja = (lojaId) => ({ onSessionStarted, trackCompanyContext: true, lojaId });
+    montar({ id: 1 }, opcoesDaLoja(10));
+    await esperarBoot();
     onSessionStarted.mockClear();
     mocks.trocarContextoSessaoAcesso.mockResolvedValue("sess-2");
+
     act(() => {
-      root.render(createElement(Harness, {
-        user: { id: 1 },
-        options: { onSessionStarted, trackCompanyContext: true, lojaId: 20 },
-      }));
+      root.render(createElement(Harness, { user: { id: 1 }, options: opcoesDaLoja(20) }));
     });
-    await flush();
+    await esperarBoot();
+
     expect(mocks.trocarContextoSessaoAcesso).toHaveBeenCalled();
     expect(onSessionStarted).not.toHaveBeenCalled();
   });
 });
 
-describe("useUserSessionHeartbeat — shouldSuppressRevocation suprime a revogação (Gate 8.36.1)", () => {
-  it("logout local em andamento: NÃO chama limparSessionToken nem onSessionRevoked", async () => {
-    let suprimir = true;
+describe("useUserSessionHeartbeat — shouldSuppressRevocation controla a revogação remota", () => {
+  it("com logout local em andamento, não limpa o token nem chama onSessionRevoked", async () => {
     const onSessionRevoked = vi.fn();
-    montar({ id: 1 }, {
-      onSessionRevoked,
-      shouldSuppressRevocation: () => suprimir,
-    });
-    await flush();
-    expect(capturedOnClosed).toBeTypeOf("function");
+    montar({ id: 1 }, { onSessionRevoked, shouldSuppressRevocation: () => true });
+    await esperarBoot();
+    expect(aoFecharNoServidor).toBeTypeOf("function");
 
-    act(() => { capturedOnClosed({ status: "closed" }); });
+    act(() => { aoFecharNoServidor({ status: "closed" }); });
 
     expect(mocks.limparSessionToken).not.toHaveBeenCalled();
     expect(onSessionRevoked).not.toHaveBeenCalled();
   });
 
-  it("sessão do dispositivo NÃO pronta (sem logout local em andamento): revogação também é suprimida", async () => {
-    // Caller (App.jsx) retorna true de shouldSuppressRevocation quando
-    // sessaoDispositivoPronta=false, mesmo com logoutEmAndamentoRef=false —
-    // ex.: login que ainda não concluiu app_sessao_iniciar.
+  it("com a sessão do dispositivo ainda não pronta (sem logout local), a revogação também é suprimida", async () => {
+    // O chamador (App.jsx) devolve true quando sessaoDispositivoPronta=false,
+    // mesmo sem logout em andamento: login que ainda não concluiu app_sessao_iniciar.
     const onSessionRevoked = vi.fn();
-    montar({ id: 1 }, {
-      onSessionRevoked,
-      shouldSuppressRevocation: () => true,
-    });
-    await flush();
 
-    act(() => { capturedOnClosed({ status: "closed" }); });
+    await montarEFecharNoServidor({ onSessionRevoked, shouldSuppressRevocation: () => true });
 
     expect(mocks.limparSessionToken).not.toHaveBeenCalled();
     expect(onSessionRevoked).not.toHaveBeenCalled();
   });
 
-  it("sessão pronta e sem logout local: revogação remota continua limpando o token e chamando onSessionRevoked", async () => {
+  it.each([
+    ["sessão pronta e sem logout local", { shouldSuppressRevocation: () => false }],
+    ["sem shouldSuppressRevocation definido (compatibilidade)", {}],
+  ])("%s: a revogação remota limpa o token e chama onSessionRevoked", async (_cenario, opcoes) => {
     const onSessionRevoked = vi.fn();
-    montar({ id: 1 }, {
-      onSessionRevoked,
-      shouldSuppressRevocation: () => false,
-    });
-    await flush();
 
-    act(() => { capturedOnClosed({ status: "closed" }); });
-
-    expect(mocks.limparSessionToken).toHaveBeenCalledTimes(1);
-    expect(onSessionRevoked).toHaveBeenCalledTimes(1);
-  });
-
-  it("sem shouldSuppressRevocation definido, revogação remota funciona normalmente (compat)", async () => {
-    const onSessionRevoked = vi.fn();
-    montar({ id: 1 }, { onSessionRevoked });
-    await flush();
-
-    act(() => { capturedOnClosed({ status: "closed" }); });
+    await montarEFecharNoServidor({ onSessionRevoked, ...opcoes });
 
     expect(mocks.limparSessionToken).toHaveBeenCalledTimes(1);
     expect(onSessionRevoked).toHaveBeenCalledTimes(1);
   });
 });
 
-describe("useUserSessionHeartbeat — admissão canônica (PDB-I1B)", () => {
-  it("revoga quando iniciarSessaoAcesso lança MAINTENANCE_LOGIN_LOCKED", async () => {
-    const err = new Error("manutenção");
-    err.code = "MAINTENANCE_LOGIN_LOCKED";
-    mocks.iniciarSessaoAcesso.mockRejectedValue(err);
+describe("useUserSessionHeartbeat — admissão canônica", () => {
+  it("revoga por manutenção quando iniciarSessaoAcesso lança MAINTENANCE_LOGIN_LOCKED", async () => {
+    mocks.iniciarSessaoAcesso.mockRejectedValue(erroComCodigo("MAINTENANCE_LOGIN_LOCKED", "manutenção"));
     const onSessionRevoked = vi.fn();
+
     montar({ id: 1 }, { onSessionRevoked, shouldSuppressRevocation: () => false });
-    await flush();
+    await esperarBoot();
+
     expect(onSessionRevoked).toHaveBeenCalledWith("maintenance");
   });
 
-  it("revoga no tick quando heartbeat devolve maintenance (mesmo timer de 45s)", async () => {
+  it("revoga por manutenção no tick quando o heartbeat devolve maintenance (mesmo timer de 45s)", async () => {
     vi.useFakeTimers();
     mocks.heartbeatSessaoAcesso.mockResolvedValue({ status: "maintenance", alive: false });
     const onSessionRevoked = vi.fn();
     montar({ id: 1 }, { onSessionRevoked, shouldSuppressRevocation: () => false });
-    await flush();
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(45_000);
-    });
+    await esperarBoot();
+
+    await avancar(INTERVALO_DO_PULSO_MS);
+
     expect(onSessionRevoked).toHaveBeenCalledWith("maintenance");
     vi.useRealTimers();
   });
 });
 
-describe("useUserSessionHeartbeat — pulso continua com a aba em segundo plano (não cai por inatividade com a aba aberta)", () => {
+describe("useUserSessionHeartbeat — pulso com a aba em segundo plano (não cai por inatividade com a aba aberta)", () => {
   afterEach(() => { vi.restoreAllMocks(); });
 
-  it("tick() chama heartbeatSessaoAcesso mesmo com document.visibilityState === 'hidden'", async () => {
+  it("o tick chama heartbeatSessaoAcesso mesmo com document.visibilityState 'hidden'", async () => {
     vi.useFakeTimers();
     vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
     montar({ id: 1 }, { shouldSuppressRevocation: () => false });
-    await flush();
+    await esperarBoot();
     mocks.heartbeatSessaoAcesso.mockClear();
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(45_000);
-    });
+
+    await avancar(INTERVALO_DO_PULSO_MS);
+
     expect(mocks.heartbeatSessaoAcesso).toHaveBeenCalledTimes(1);
     vi.useRealTimers();
   });
 });
 
 describe("useUserSessionHeartbeat — ciclo de vida", () => {
-  it("inicia com loginMethod password e para realtime, intervalo e eventos ao desmontar", async () => {
+  it("inicia com loginMethod password e, ao desmontar, para o realtime, o intervalo e os eventos", async () => {
     vi.useFakeTimers();
-    const parar = vi.fn();
-    mocks.escutarSessaoPropria.mockImplementation(() => parar);
+    const pararRealtime = vi.fn();
+    mocks.escutarSessaoPropria.mockImplementation(() => pararRealtime);
     montar({ id: 1 }, {});
-    await flush();
+    await esperarBoot();
     expect(mocks.iniciarSessaoAcesso).toHaveBeenCalledWith({ loginMethod: "password" });
-    act(() => { window.dispatchEvent(new Event("focus")); });
-    await flush();
+    await focarJanela();
     expect(mocks.heartbeatSessaoAcesso).toHaveBeenCalledTimes(1);
+
     desmontar();
     root = null;
-    expect(parar).toHaveBeenCalledTimes(1);
+
+    expect(pararRealtime).toHaveBeenCalledTimes(1);
     mocks.heartbeatSessaoAcesso.mockClear();
     window.dispatchEvent(new Event("focus"));
     document.dispatchEvent(new Event("visibilitychange"));
-    await vi.advanceTimersByTimeAsync(90_000);
+    await vi.advanceTimersByTimeAsync(2 * INTERVALO_DO_PULSO_MS);
     expect(mocks.heartbeatSessaoAcesso).not.toHaveBeenCalled();
     vi.useRealTimers();
   });
 
-  it.each([["closed", "heartbeat"], ["expired", "heartbeat"]])("heartbeat %s revoga uma única vez", async (status, motivo) => {
+  it.each(["closed", "expired"])("heartbeat com status %s revoga uma única vez, mesmo com dois pulsos", async (status) => {
     mocks.heartbeatSessaoAcesso.mockResolvedValue({ status, alive: false });
     const onSessionRevoked = vi.fn();
     montar({ id: 1 }, { onSessionRevoked });
-    await flush();
-    act(() => { window.dispatchEvent(new Event("focus")); });
-    await flush();
-    act(() => { window.dispatchEvent(new Event("focus")); });
-    await flush();
-    expect(onSessionRevoked.mock.calls).toEqual([[motivo]]);
+    await esperarBoot();
+
+    await focarJanela();
+    await focarJanela();
+
+    expect(onSessionRevoked.mock.calls).toEqual([["heartbeat"]]);
   });
 
-  it("aparelho bloqueado no login revoga com motivo blocked", async () => {
-    mocks.iniciarSessaoAcesso.mockRejectedValue(Object.assign(new Error("x"), { code: "DEVICE_BLOCKED" }));
+  it("aparelho bloqueado no login revoga com o motivo blocked", async () => {
+    mocks.iniciarSessaoAcesso.mockRejectedValue(erroComCodigo("DEVICE_BLOCKED", "x"));
     const onSessionRevoked = vi.fn();
+
     montar({ id: 1 }, { onSessionRevoked });
-    await flush();
+    await esperarBoot();
+
     expect(onSessionRevoked).toHaveBeenCalledWith("blocked");
   });
 });
