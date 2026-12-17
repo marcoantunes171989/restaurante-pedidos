@@ -44,7 +44,8 @@ const jsPath = "src/lib/supabase.js";
 const js = readFileSync(jsPath, "utf8");
 
 const appJsPath = "src/App.jsx";
-const appJs = readFileSync(appJsPath, "utf8");
+// As chamadas de pedido do PDV saíram do App.jsx para lib/appPedidosPdv.js: o texto é lido junto.
+const appJs = readFileSync(appJsPath, "utf8") + "\n" + readFileSync("src/lib/appPedidosPdv.js", "utf8");
 
 const cardapioJsPath = "src/CardapioPublico.jsx";
 const cardapioJs = readFileSync(cardapioJsPath, "utf8");

@@ -4,7 +4,7 @@ import { copiarItemPedido, itemPersistidoDoCarrinho, mensagemDeItemRecusado } fr
 
 const ler = (f) => readFileSync(f, "utf8").replace(/\r\n/g, "\n");
 const sql = ler("supabase/migrations/217_preco_do_pedido_no_servidor.sql");
-const app = ler("src/App.jsx");
+const app = ler("src/lib/appPedidosPdv.js");
 const caixa = ler("src/pages/pdv/CashierPdv.jsx");
 // produtoIdDoItem() saiu de CashierPdv.jsx pra pdvHelpers.js na reescrita da
 // tela de Nova venda (F4) em tela cheia (commit 45bfc8c) — mesma chamada,
@@ -50,10 +50,13 @@ describe("app — itens do pedido e recusas do banco", () => {
   });
 
   it("separar contas grava no destino antes de tirar da origem", () => {
-    const f = app.slice(app.indexOf("async function separarItensPedidos"), app.indexOf('auditar("separar_itens_mesa"'));
+    const f = app.slice(app.indexOf("async function separarItensPedidos"), app.indexOf('ctx.auditar("separar_itens_mesa"'));
     expect(f.indexOf("editarItensPedido(pedidoDestino.id")).toBeGreaterThan(0);
     expect(f.indexOf("editarItensPedido(pedidoDestino.id")).toBeLessThan(f.indexOf("editarItensPedido(orderId, novosItens)"));
-    expect(f.indexOf("inserirPedido(newOrder)")).toBeLessThan(f.indexOf("editarItensPedido(orderId, novosItens)"));
+    // Conta nova no destino (inserirPedido, em abrirContaNoDestino) também vem antes de tirar da origem.
+    expect(app.indexOf("ctx.servicos.inserirPedido(novo)", app.indexOf("async function abrirContaNoDestino"))).toBeLessThan(app.indexOf("async function separarItensPedidos"));
+    expect(f.indexOf("await abrirContaNoDestino(")).toBeGreaterThan(0);
+    expect(f.indexOf("await abrirContaNoDestino(")).toBeLessThan(f.indexOf("editarItensPedido(orderId, novosItens)"));
     expect(f).toContain("destino === mesaOrigem");
   });
 

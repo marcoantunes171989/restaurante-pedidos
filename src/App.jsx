@@ -125,6 +125,9 @@ import { aplicarRotaDoApp, irParaFallbackSeguroDoApp } from "./lib/appRota";
 import { useRotasDoApp } from "./hooks/useRotasDoApp";
 import { carregarCuponsDaLoja, criarAcoesCupom, filtrarCuponsDaLoja } from "./lib/appCupons";
 import { criarAcoesCadastroCozinha } from "./lib/appCadastroCozinha";
+import { criarAcoesPedidosPdv } from "./lib/appPedidosPdv";
+import { criarAcoesFilaImpressao } from "./lib/appFilaImpressao";
+import { criarAcoesCategorias } from "./lib/appCategorias";
 import { ehIdRelatorioValido, RELATORIOS_IDS, relatorioVisivelNaLoja } from "./lib/relatoriosNav";
 import { ATALHOS_TELAS_EXTERNAS, TELAS_EXTERNAS_ADMIN, atalhoTelaExterna, ehAtalhoTelaExterna, podeAbrirTela } from "./lib/telasExternasAdmin.js";
 import { Tv as IconeTv, Tablet as IconeTablet } from "lucide-react";
@@ -2519,209 +2522,15 @@ export default function RestaurantePedidoApp() {
     }
   }
 
-  // PDV — cria pedido na mesa com a comanda informada (nova venda no pagamento
-  // após comprovante). Mesma trilha de inserirPedido do tablet, sem carrinho.
-  async function criarPedidoCaixa({ table, command, customer, clienteTelefone, items }) {
-    if (!canAccess(currentUser, "cashier")) {
-      notify("error", "Usuário sem permissão para incluir produtos.");
-      return null;
-    }
-    const mesa = String(table || "").trim();
-    const comanda = String(command || "").trim().toUpperCase();
-    const lista = Array.isArray(items) ? items : [];
-    if (!mesa || !comanda || !lista.length) {
-      notify("error", "Informe a comanda e o produto para vincular a nova venda.");
-      return null;
-    }
-    const newOrder = {
-      id: `PED-${Date.now().toString().slice(-7)}${Math.floor(Math.random() * 90 + 10)}`,
-      table: mesa,
-      command: comanda,
-      customer: String(customer || "").trim() || "Cliente",
-      clienteTelefone: clienteTelefone || null,
-      status: "received",
-      paymentStatus: "open",
-      createdAt: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-      createdAtISO: new Date().toISOString(),
-      items: lista,
-      lojaId: lojaAtual,
-    };
-    if (dbReady) {
-      try {
-        const saved = await inserirPedido(newOrder);
-        setOrders((cur) => [saved, ...cur.filter((o) => o.id !== saved.id)]);
-        await enfileirarImpressaoPedido(saved, "pdv");
-        auditar("criar_pedido_caixa", "pedido", saved.id, { mesa, comanda, qtdItens: lista.length });
-        return saved;
-      } catch (err) {
-        notify("error", mensagemDeItemRecusado(err) || `Erro ao vincular a nova venda: ${err.message || err}`);
-        return null;
-      }
-    }
-    setOrders((cur) => [newOrder, ...cur]);
-    await enfileirarImpressaoPedido(newOrder, "pdv");
-    auditar("criar_pedido_caixa", "pedido", newOrder.id, { mesa, comanda, qtdItens: lista.length });
-    return newOrder;
-  }
-
-  // Edição de itens da conta no caixa (ajuste de conta). Atualiza o pedido em
-  // memória e persiste a coluna JSON tab_pedidos.itens via atualizarItensPedido.
-  // NOTA: é ajuste de conta — NÃO gera ticket de cozinha nem baixa de estoque.
-  // Devolve false quando a alteração não foi salva (quem chama não anuncia sucesso).
-  async function editarItensPedido(orderId, novosItens) {
-    if (!canAccess(currentUser, "cashier")) { notify("error", "Usuário sem permissão para editar a conta."); return false; }
-    const anterior = ordersAll.find((o) => o.id === orderId)?.items;
-    setOrders((cur) => cur.map((o) => o.id === orderId ? { ...o, items: novosItens } : o));
-    if (dbReady) {
-      try { await atualizarItensPedido(orderId, novosItens); }
-      catch (err) {
-        // rollback otimista em caso de falha de persistência
-        setOrders((cur) => cur.map((o) => o.id === orderId ? { ...o, items: anterior ?? o.items } : o));
-        notify("error", mensagemDeItemRecusado(err) || "Não foi possível salvar a alteração do item.");
-        return false;
-      }
-    }
-    auditar("editar_itens_conta", "pedido", orderId, { qtdItens: novosItens.length });
-    return true;
-  }
-
-  // PDV — incluir/trocar cliente e telefone nos pedidos da conta (momento da compra).
-  async function atualizarClientePedidos(orderIds, { customer, clienteTelefone }) {
-    if (!canAccess(currentUser, "cashier")) { notify("error", "Usuário sem permissão."); return false; }
-    const ids = Array.isArray(orderIds) ? orderIds.filter(Boolean) : [];
-    if (!ids.length) { notify("error", "Nenhum pedido para atualizar."); return false; }
-    const nome = String(customer || "").trim();
-    const tel = String(clienteTelefone || "").replace(/\D/g, "");
-    const anteriores = Object.fromEntries(
-      ordersAll.filter((o) => ids.includes(o.id)).map((o) => [o.id, { customer: o.customer, clienteTelefone: o.clienteTelefone }]),
-    );
-    setOrders((cur) => cur.map((o) => (ids.includes(o.id)
-      ? { ...o, customer: nome || o.customer || "Cliente", clienteTelefone: tel || null }
-      : o)));
-    if (dbReady) {
-      try {
-        await Promise.all(ids.map((id) => atualizarClientePedido(id, nome || "Cliente", tel || null)));
-        if (tel && nome) {
-          try {
-            const c = await upsertCliente({ nome, telefone: tel, lojaId: lojaAtual });
-            if (c) setClientes((cur) => {
-              const sem = cur.filter((x) => !(x.telefone === c.telefone && x.lojaId === c.lojaId));
-              return [c, ...sem];
-            });
-          } catch { /* cadastro tolerante */ }
-        }
-      } catch {
-        setOrders((cur) => cur.map((o) => (anteriores[o.id] ? { ...o, ...anteriores[o.id] } : o)));
-        notify("error", "Não foi possível atualizar o cliente.");
-        return false;
-      }
-    }
-    auditar("atualizar_cliente_conta", "pedido", ids[0], { nome, telefone: tel, qtd: ids.length });
-    notify("success", "Cliente da compra atualizado.");
-    return true;
-  }
-
-  // PDV — transferir todos os pedidos abertos para outra mesa.
-  // Devolve true/false (sucesso). "silencioso" some com o aviso de sucesso: o caixa, ao juntar várias
-  // mesas, mostra um aviso só no fim.
-  async function transferirMesaPedidos(orderIds, novaMesa, opcoes = {}) {
-    if (!canAccess(currentUser, "cashier")) { notify("error", "Usuário sem permissão."); return false; }
-    const ids = Array.isArray(orderIds) ? orderIds.filter(Boolean) : [];
-    const mesa = String(novaMesa || "").trim();
-    if (!ids.length || !mesa) { notify("error", "Informe a mesa de destino."); return false; }
-    const anteriores = Object.fromEntries(
-      ordersAll.filter((o) => ids.includes(o.id)).map((o) => [o.id, o.table]),
-    );
-    setOrders((cur) => cur.map((o) => (ids.includes(o.id) ? { ...o, table: mesa } : o)));
-    if (dbReady) {
-      try {
-        await Promise.all(ids.map((id) => transferirMesaPedido(id, mesa)));
-      } catch {
-        setOrders((cur) => cur.map((o) => (anteriores[o.id] != null ? { ...o, table: anteriores[o.id] } : o)));
-        notify("error", "Não foi possível transferir a mesa.");
-        return false;
-      }
-    }
-    auditar("transferir_mesa", "pedido", ids[0], { mesa, qtd: ids.length });
-    if (!opcoes?.silencioso) notify("success", `Conta transferida para ${mesa}.`);
-    return true;
-  }
-
-  // PDV — separar itens selecionados para outra mesa (merge em pedido aberto ou novo pedido).
-  async function separarItensPedidos({ origemMesa, destinoMesa, itens, customer, clienteTelefone }) {
-    if (!canAccess(currentUser, "cashier")) return notify("error", "Usuário sem permissão.");
-    const destino = String(destinoMesa || "").trim();
-    const lista = Array.isArray(itens) ? itens : [];
-    if (!destino || !lista.length) return notify("error", "Selecione itens e a mesa destino.");
-
-    const mesaOrigem = String(origemMesa || "").trim();
-    if (destino === mesaOrigem) return notify("error", "Escolha uma mesa de destino diferente da origem.");
-    // `orders` = só a loja em foco: `ordersAll` traz todas, e "Mesa 05" existe em várias.
-    const abertosOrigem = orders.filter((o) =>
-      o.table === mesaOrigem && o.paymentStatus !== "paid" && o.status !== "cancelled",
-    );
-    const totalLinhasOrigem = abertosOrigem.reduce((s, o) => s + (o.items || []).length, 0);
-    if (lista.length >= totalLinhasOrigem) {
-      return notify("error", "Não é possível separar todos os itens da conta. Use Transferir mesa.");
-    }
-
-    const porOrigem = {};
-    lista.forEach((it) => {
-      if (!porOrigem[it.orderId]) porOrigem[it.orderId] = [];
-      porOrigem[it.orderId].push(it);
-    });
-
-    // Preserva productId do item original (vínculo fiscal) — src/lib/pedidoItem.js.
-    const movidos = lista.map(copiarItemPedido);
-
-    const pedidoDestino = orders.find((o) =>
-      o.table === destino && o.paymentStatus !== "paid" && o.status !== "cancelled",
-    );
-
-    // Primeiro grava no destino e só depois tira da origem: uma falha não perde itens, e o banco reconhece
-    // o preço da venda porque o item ainda está na conta de origem.
-    if (pedidoDestino) {
-      if (await editarItensPedido(pedidoDestino.id, [...(pedidoDestino.items || []), ...movidos]) === false) return;
-    } else {
-      const prefixo = lojaInfo?.prefixo || "CX";
-      const newOrder = {
-        id: `PED-${Date.now().toString().slice(-7)}${Math.floor(Math.random() * 90 + 10)}`,
-        table: destino,
-        command: `${prefixo}-SEP-${Date.now().toString().slice(-6)}`,
-        customer: customer || "Cliente",
-        clienteTelefone: clienteTelefone || null,
-        status: "received",
-        paymentStatus: "open",
-        createdAt: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-        createdAtISO: new Date().toISOString(),
-        items: movidos,
-        lojaId: lojaAtual,
-      };
-      if (dbReady) {
-        try {
-          const saved = await inserirPedido(newOrder);
-          setOrders((cur) => [saved, ...cur.filter((o) => o.id !== saved.id)]);
-        } catch (err) {
-          return notify("error", mensagemDeItemRecusado(err) || `Erro ao criar conta na mesa destino: ${err.message || err}`);
-        }
-      } else {
-        setOrders((cur) => [newOrder, ...cur]);
-      }
-    }
-
-    for (const [orderId, grupo] of Object.entries(porOrigem)) {
-      const pedido = orders.find((o) => o.id === orderId);
-      if (!pedido) continue;
-      const indices = new Set(grupo.map((g) => g.index));
-      const novosItens = (pedido.items || []).filter((_, idx) => !indices.has(idx));
-      if (await editarItensPedido(orderId, novosItens) === false) {
-        return notify("error", `Os itens entraram em ${destino}, mas não saíram de ${mesaOrigem}. Remova-os da conta de origem.`);
-      }
-    }
-
-    auditar("separar_itens_mesa", "pedido", null, { origemMesa: mesaOrigem, destinoMesa: destino, qtdItens: movidos.length });
-    notify("success", `${movidos.length} item(ns) separados para ${destino}.`);
-  }
+  // PDV — ações sobre pedidos (criar venda, editar itens, cliente, transferir e separar mesa).
+  // Lógica em lib/appPedidosPdv.js (ctx remontado a cada render). A fila de impressão é declarada
+  // mais abaixo: a chamada vai por função para ser resolvida só quando a ação rodar.
+  const { criarPedidoCaixa, editarItensPedido, atualizarClientePedidos, transferirMesaPedidos, separarItensPedidos } = criarAcoesPedidosPdv({
+    currentUser, canAccess, notify, auditar, dbReady, lojaAtual, lojaInfo, orders, ordersAll, setOrders, setClientes,
+    enfileirarImpressaoPedido: (...args) => enfileirarImpressaoPedido(...args),
+    mensagemDeItemRecusado, copiarItemPedido,
+    servicos: { inserirPedido, atualizarItensPedido, atualizarClientePedido, upsertCliente, transferirMesaPedido },
+  });
 
   // Baixa das comandas após pagamento: marca pedidos NÃO PAGOS como pago + entregue (libera comanda)
   // Baixa completa: pagamento + estoque + registro. info = { mesa, total, troco, detalhes }
@@ -2934,54 +2743,11 @@ export default function RestaurantePedidoApp() {
     if (dbReady) try { await excluirCategoria(id); } catch (e) { if (excluida) setCategoriasDb((cur) => [...cur, excluida]); notify("error", "Erro ao excluir: " + e.message); return; }
     notify("success", "Categoria excluída.");
   }
-  async function renomearCategoria(id, novoNome) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
-    const n = novoNome.trim();
-    if (!n) return notify("error", "Informe o nome da categoria.");
-    const anterior = categoriasDb.find((x) => x.id === id);
-    if (!anterior) return;
-    if (categoriasDb.some((c) => c.id !== id && c.nome.toLowerCase() === n.toLowerCase())) return notify("error", "Já existe uma categoria com este nome.");
-    // Atualiza localmente a categoria e todos os produtos que a usam
-    setCategoriasDb((cur) => cur.map((x) => x.id === id ? { ...x, nome: n } : x));
-    if (anterior.nome !== n) {
-      setProducts((cur) => cur.map((p) => p.category === anterior.nome ? { ...p, category: n } : p));
-    }
-    if (dbReady) try { await atualizarCategoria(id, { nome: n }); } catch (e) { notify("error", "Erro ao renomear: " + e.message); return; }
-    notify("success", "Categoria renomeada com sucesso.");
-    return true;
-  }
-  async function editarCategoriaCampos(id, campos = {}) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
-    const patch = {};
-    if (campos.nome !== undefined) {
-      const n = String(campos.nome || "").trim();
-      if (!n) return notify("error", "Informe o nome da categoria.");
-      if (categoriasDb.some((c) => c.id !== id && c.nome.toLowerCase() === n.toLowerCase())) {
-        return notify("error", "Já existe uma categoria com este nome.");
-      }
-      patch.nome = n;
-    }
-    if (campos.setorId !== undefined) {
-      patch.setorId = campos.setorId === "" || campos.setorId == null ? null : Number(campos.setorId);
-    }
-    if (campos.impressoraId !== undefined) {
-      if (campos.impressoraId === "" || campos.impressoraId == null) {
-        return notify("error", "A impressora da categoria é obrigatória.");
-      }
-      patch.impressoraId = Number(campos.impressoraId);
-    }
-    const anterior = categoriasDb.find((x) => x.id === id);
-    setCategoriasDb((cur) => cur.map((x) => (x.id === id ? { ...x, ...patch } : x)));
-    if (patch.nome && anterior?.nome && patch.nome !== anterior.nome) {
-      setProducts((cur) => cur.map((p) => (p.category === anterior.nome ? { ...p, category: patch.nome } : p)));
-    }
-    if (dbReady) {
-      try { await atualizarCategoria(id, patch); }
-      catch (e) { notify("error", "Erro ao salvar categoria: " + e.message); return false; }
-    }
-    notify("success", "Categoria atualizada.");
-    return true;
-  }
+  // Renomear/editar categoria — lib/appCategorias.js (ctx remontado a cada render).
+  const { renomearCategoria, editarCategoriaCampos } = criarAcoesCategorias({
+    currentUser, canAccess, notify, dbReady, categoriasDb, setCategoriasDb, setProducts,
+    servicos: { atualizarCategoria },
+  });
 
   // ── Lojas (multi-empresa) ───────────────────────────────────
   async function toggleLoja(id) {
@@ -3196,69 +2962,18 @@ export default function RestaurantePedidoApp() {
     servicos: { inserirSetorCozinha, atualizarSetorCozinha, excluirSetorCozinha, inserirImpressora, atualizarImpressora, excluirImpressora },
   });
 
+  // Fila de impressão das comandas — lógica em lib/appFilaImpressao.js (ctx remontado a cada render).
   // Pedidos já enfileirados (ou em envio) neste aparelho — evita comanda em dobro.
   const syncImpressaoRef = useRef(new Set());
-
-  /** Enfileira comandas de produção por setor (produto > categoria). */
-  async function enfileirarImpressaoPedido(pedido, origem = "sistema") {
-    if (!pedido?.id || !Array.isArray(pedido.items) || !pedido.items.length) return [];
-    try {
-      const { filas } = montarFilasImpressaoPedido(
-        pedido,
-        {
-          products,
-          categories: categoriasDb,
-          setores: filtraLoja(setoresCozinha),
-          impressoras: filtraLoja(impressoras),
-          lojaId: lojaAtual,
-        },
-        origem,
-      );
-      if (!filas.length) return [];
-      // Evita duplicar fila se o pedido já tiver jobs.
-      if (impressoesCozinha.some((j) => String(j.pedidoId) === String(pedido.id))) return [];
-      // Marca antes do insert: a sincronização abaixo roda enquanto ele ainda está em voo.
-      syncImpressaoRef.current.add(pedido.id);
-      if (dbReady) {
-        const salvos = await inserirImpressoesCozinha(filas);
-        setImpressoesCozinha((cur) => [...salvos, ...cur.filter((x) => !salvos.some((s) => s.id === x.id))]);
-        return salvos;
-      }
-      const locais = filas.map((f, i) => ({ ...f, id: `local-${Date.now()}-${i}` }));
-      setImpressoesCozinha((cur) => [...locais, ...cur]);
-      return locais;
-    } catch (e) {
-      // Falhou no envio direto: libera para a sincronização tentar de novo.
-      if (origem !== "sincronizacao") syncImpressaoRef.current.delete(pedido.id);
-      console.warn("Fila de impressão da cozinha:", e?.message || e);
-      return [];
-    }
-  }
-
-  async function atualizarStatusImpressao(id, patch) {
-    setImpressoesCozinha((cur) => cur.map((j) => (j.id === id ? { ...j, ...patch, atualizadoEmISO: new Date().toISOString() } : j)));
-    if (dbReady) {
-      try { await atualizarImpressaoCozinha(id, patch); }
-      catch (e) { console.warn("Atualizar impressão:", e?.message || e); }
-    }
-  }
+  const { enfileirarImpressaoPedido, atualizarStatusImpressao, sincronizarFila } = criarAcoesFilaImpressao({
+    dbReady, lojaAtual, orders, products, categoriasDb, setoresCozinha, impressoras, impressoesCozinha,
+    filtraLoja, syncImpressaoRef, setImpressoesCozinha, montarFilasImpressaoPedido,
+    servicos: { inserirImpressoesCozinha, atualizarImpressaoCozinha },
+  });
 
   // Rede de segurança: pedidos recentes sem fila (ex.: veio do cardápio antes da estação abrir).
   useEffect(() => {
-    if (!dbReady) return;
-    const limite = Date.now() - 3 * 60 * 60 * 1000;
-    const candidatos = orders.filter((o) => {
-      if (!o?.id || o.paymentStatus === "paid" || o.status === "cancelled") return false;
-      const t = new Date(o.createdAtISO || 0).getTime();
-      if (t && t < limite) return false;
-      if (impressoesCozinha.some((j) => String(j.pedidoId) === String(o.id))) return false;
-      if (syncImpressaoRef.current.has(o.id)) return false;
-      return true;
-    }).slice(0, 8);
-    candidatos.forEach((o) => {
-      syncImpressaoRef.current.add(o.id);
-      enfileirarImpressaoPedido(o, "sincronizacao");
-    });
+    sincronizarFila();
   }, [orders, impressoesCozinha, dbReady]);
 
   // ── Adicionais e Variações estruturados (migration 040) ─────
