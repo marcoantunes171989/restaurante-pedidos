@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   ALWAYS_REQUIRED_READINESS_GATES,
@@ -20,190 +17,154 @@ import {
   sanitizeReadinessSnapshot,
 } from "../../server/db-release-readiness.js";
 import { evaluateDbReleaseReadiness } from "../../server/db-release-readiness-store.js";
+import { AGORA, gateDe, iso, lerFonte, sha1De } from "./helpers/pdbLiberacao.js";
 
-const source = readFileSync(
-  resolve(dirname(fileURLToPath(import.meta.url)), "../../server/db-release-readiness.js"),
-  "utf8",
-);
+const fonteProntidao = lerFonte("server/db-release-readiness.js");
 
-const NOW = Date.UTC(2026, 8, 18, 19, 0, 0);
-const RELEASE_SHA = "a".repeat(40);
-const BASE_SHA = "b".repeat(40);
+const SHA_LIBERACAO = sha1De("a");
+const SHA_BASE = sha1De("b");
 
-function iso(ms = NOW) {
-  return new Date(ms).toISOString();
-}
+// Validade de uma evidência de runtime: um minuto depois do instante informado.
+const validoAte = (ms = AGORA) => iso(ms + 60_000);
 
-function until(ms = NOW) {
-  return new Date(ms + 60_000).toISOString();
-}
-
-function verified(key) {
-  const kind = GATE_FRESHNESS_KIND[key];
+function gateVerificado(chave) {
+  const estatico = GATE_FRESHNESS_KIND[chave] === "static_sha";
   return {
-    key,
+    key: chave,
     status: "VERIFIED",
     reasonCode: "TEST_VERIFIED",
     message: "evidência explícita de teste",
-    evidenceAt: iso(NOW),
-    expiresAt: kind === "static_sha" ? null : until(NOW),
+    evidenceAt: iso(AGORA),
+    expiresAt: estatico ? null : validoAte(AGORA),
   };
 }
 
-function allVerified() {
-  return REQUIRED_READINESS_GATES.map(verified);
-}
+const todosVerificados = () => REQUIRED_READINESS_GATES.map(gateVerificado);
 
-function overallFrom(partialGates, extras = {}) {
-  const nowMs = extras.nowMs ?? NOW;
-  const gates = assembleCanonicalGates(partialGates, {
-    scheduled: extras.scheduled === true,
-    nowMs,
-  });
-  const freshness = evaluateSnapshotFreshness({
-    evaluatedAt: iso(nowMs),
-    nowMs,
-    stale: extras.stale === true,
-  });
+// Troca o status de um gate, mantendo a evidência dentro da validade.
+const comGate = (gates, chave, status, reasonCode) =>
+  gates.map((gate) => (
+    gate.key === chave ? { ...gate, status, reasonCode, expiresAt: validoAte(AGORA) } : gate
+  ));
+
+// Monta os gates canônicos e calcula a prontidão geral.
+function avaliar(gatesParciais, { agendado = false, defasado = false } = {}) {
+  const gates = assembleCanonicalGates(gatesParciais, { scheduled: agendado, nowMs: AGORA });
+  const frescor = evaluateSnapshotFreshness({ evaluatedAt: iso(AGORA), nowMs: AGORA, stale: defasado });
   return {
-    ...computeOverallReadiness(gates, { stale: freshness.stale }),
-    stale: freshness.stale,
+    ...computeOverallReadiness(gates, { stale: frescor.stale }),
+    stale: frescor.stale,
     gates,
   };
 }
 
-function gateByKey(gates, key) {
-  return gates.find((gate) => gate.key === key);
-}
+const adaptadorGit = async () => ({
+  ok: true,
+  releaseSha: SHA_LIBERACAO,
+  baseSha: SHA_BASE,
+  drift: false,
+  evaluatedAt: iso(AGORA),
+});
 
-describe("db-release-readiness — contrato canônico", () => {
-  it("expõe 16 gates sempre definidos e 1 condicional de schedule", () => {
+describe("prontidão da liberação — contrato canônico", () => {
+  it("expõe 16 gates sempre exigidos e 1 condicional de agendamento", () => {
     expect(REQUIRED_READINESS_GATES).toHaveLength(17);
     expect(ALWAYS_REQUIRED_READINESS_GATES).toHaveLength(16);
     expect(CONDITIONAL_READINESS_GATES).toEqual(["SCHEDULE_WINDOW_VALID"]);
     expect(ALWAYS_REQUIRED_READINESS_GATES).not.toContain("SCHEDULE_WINDOW_VALID");
   });
 
-  it("UNKNOWN, STALE, PENDING, BLOCKED e FAILED bloqueiam", () => {
-    expect(isBlockingStatus("UNKNOWN")).toBe(true);
-    expect(isBlockingStatus("STALE")).toBe(true);
-    expect(isBlockingStatus("PENDING")).toBe(true);
-    expect(isBlockingStatus("BLOCKED")).toBe(true);
-    expect(isBlockingStatus("FAILED")).toBe(true);
+  it.each(["UNKNOWN", "STALE", "PENDING", "BLOCKED", "FAILED"])("%s bloqueia", (status) => {
+    expect(isBlockingStatus(status)).toBe(true);
+  });
+
+  it("VERIFIED não bloqueia e só ele satisfaz a prontidão", () => {
     expect(isBlockingStatus("VERIFIED")).toBe(false);
     expect(gateSatisfiesReadiness({ applicable: true, required: true, status: "UNKNOWN" })).toBe(false);
     expect(gateSatisfiesReadiness({ applicable: true, required: true, status: "VERIFIED" })).toBe(true);
   });
 });
 
-describe("db-release-readiness — agregação", () => {
-  it("todos os gates aplicáveis VERIFIED → ready=true", () => {
-    const result = overallFrom(allVerified(), { scheduled: false });
-    expect(result.ready).toBe(true);
-    expect(result.overallStatus).toBe("READY");
-    expect(gateByKey(result.gates, "SCHEDULE_WINDOW_VALID").applicable).toBe(false);
-    expect(result.gates).toHaveLength(17);
+describe("prontidão da liberação — agregação", () => {
+  it("todos os gates aplicáveis VERIFIED deixam ready=true", () => {
+    const resultado = avaliar(todosVerificados());
+    expect(resultado.ready).toBe(true);
+    expect(resultado.overallStatus).toBe("READY");
+    expect(gateDe(resultado.gates, "SCHEDULE_WINDOW_VALID").applicable).toBe(false);
+    expect(resultado.gates).toHaveLength(17);
   });
 
-  it("scheduled com janela VERIFIED também pode ficar ready", () => {
-    const result = overallFrom(allVerified(), { scheduled: true });
-    expect(gateByKey(result.gates, "SCHEDULE_WINDOW_VALID").applicable).toBe(true);
-    expect(gateByKey(result.gates, "SCHEDULE_WINDOW_VALID").status).toBe("VERIFIED");
-    expect(result.ready).toBe(true);
+  it("agendado, com a janela VERIFIED, também pode ficar pronto", () => {
+    const resultado = avaliar(todosVerificados(), { agendado: true });
+    const janela = gateDe(resultado.gates, "SCHEDULE_WINDOW_VALID");
+    expect(janela.applicable).toBe(true);
+    expect(janela.status).toBe("VERIFIED");
+    expect(resultado.ready).toBe(true);
   });
 
-  it("um UNKNOWN → ready=false", () => {
-    const gates = allVerified().map((gate) => (
-      gate.key === "BACKUP_VERIFIED"
-        ? { ...gate, status: "UNKNOWN", reasonCode: "BACKUP_EVIDENCE_UNIMPLEMENTED", expiresAt: until(NOW) }
-        : gate
-    ));
-    const result = overallFrom(gates);
-    expect(result.ready).toBe(false);
-    expect(result.overallStatus).toBe("UNKNOWN");
+  it.each([
+    ["UNKNOWN", "BACKUP_VERIFIED", "BACKUP_EVIDENCE_UNIMPLEMENTED"],
+    ["PENDING", "HUMAN_APPROVAL_VALID", "HUMAN_APPROVAL_PENDING"],
+    ["BLOCKED", "LOGIN_GATE_CLOSED", "LOGIN_GATE_OPEN"],
+    ["FAILED", "GIT_SHA_MATCH", "GIT_LOOKUP_FAILED"],
+    ["STALE", "ACTIVE_SESSION_COUNT_ZERO", "EVIDENCE_STALE"],
+  ])("um gate %s impede ready e define o status geral", (status, chave, motivo) => {
+    const resultado = avaliar(comGate(todosVerificados(), chave, status, motivo));
+    expect(resultado.ready).toBe(false);
+    expect(resultado.overallStatus).toBe(status);
   });
 
-  it("um PENDING → ready=false", () => {
-    const gates = allVerified().map((gate) => (
-      gate.key === "HUMAN_APPROVAL_VALID"
-        ? { ...gate, status: "PENDING", reasonCode: "HUMAN_APPROVAL_PENDING", expiresAt: until(NOW) }
-        : gate
-    ));
-    expect(overallFrom(gates).ready).toBe(false);
-    expect(overallFrom(gates).overallStatus).toBe("PENDING");
-  });
-
-  it("um BLOCKED → ready=false", () => {
-    const gates = allVerified().map((gate) => (
-      gate.key === "LOGIN_GATE_CLOSED"
-        ? { ...gate, status: "BLOCKED", reasonCode: "LOGIN_GATE_OPEN", expiresAt: until(NOW) }
-        : gate
-    ));
-    expect(overallFrom(gates).ready).toBe(false);
-    expect(overallFrom(gates).overallStatus).toBe("BLOCKED");
-  });
-
-  it("um FAILED → ready=false", () => {
-    const gates = allVerified().map((gate) => (
-      gate.key === "GIT_SHA_MATCH"
-        ? { ...gate, status: "FAILED", reasonCode: "GIT_LOOKUP_FAILED", expiresAt: until(NOW) }
-        : gate
-    ));
-    expect(overallFrom(gates).ready).toBe(false);
-    expect(overallFrom(gates).overallStatus).toBe("FAILED");
-  });
-
-  it("um STALE → ready=false", () => {
-    const gates = allVerified().map((gate) => (
-      gate.key === "ACTIVE_SESSION_COUNT_ZERO"
-        ? { ...gate, status: "STALE", reasonCode: "EVIDENCE_STALE", expiresAt: until(NOW) }
-        : gate
-    ));
-    expect(overallFrom(gates).ready).toBe(false);
-    expect(overallFrom(gates).overallStatus).toBe("STALE");
-  });
-
-  it("snapshot stale → ready=false mesmo com gates VERIFIED", () => {
-    const result = overallFrom(allVerified(), { stale: true });
-    expect(result.stale).toBe(true);
-    expect(result.ready).toBe(false);
-    expect(result.overallStatus).toBe("STALE");
+  it("snapshot defasado impede ready mesmo com todos os gates VERIFIED", () => {
+    const resultado = avaliar(todosVerificados(), { defasado: true });
+    expect(resultado.stale).toBe(true);
+    expect(resultado.ready).toBe(false);
+    expect(resultado.overallStatus).toBe("STALE");
   });
 
   it("gate condicional não aplicável não bloqueia", () => {
-    const withoutSchedule = allVerified().filter((gate) => gate.key !== "SCHEDULE_WINDOW_VALID");
-    const result = overallFrom(withoutSchedule, { scheduled: false });
-    expect(gateByKey(result.gates, "SCHEDULE_WINDOW_VALID").applicable).toBe(false);
-    expect(result.ready).toBe(true);
+    const semJanela = todosVerificados().filter((gate) => gate.key !== "SCHEDULE_WINDOW_VALID");
+    const resultado = avaliar(semJanela, { agendado: false });
+    expect(gateDe(resultado.gates, "SCHEDULE_WINDOW_VALID").applicable).toBe(false);
+    expect(resultado.ready).toBe(true);
   });
 
-  it("gate ausente não desaparece — entra como UNKNOWN e bloqueia", () => {
-    const missingBackup = allVerified().filter((gate) => gate.key !== "BACKUP_VERIFIED");
-    const result = overallFrom(missingBackup);
-    const backup = gateByKey(result.gates, "BACKUP_VERIFIED");
-    expect(result.gates).toHaveLength(17);
-    expect(backup).toBeTruthy();
-    expect(backup.applicable).toBe(true);
-    expect(backup.status).toBe("UNKNOWN");
-    expect(backup.reasonCode).toBe("MISSING_GATE_EVIDENCE");
-    expect(result.ready).toBe(false);
+  it("gate ausente não some: entra como UNKNOWN e bloqueia", () => {
+    const semBackup = todosVerificados().filter((gate) => gate.key !== "BACKUP_VERIFIED");
+    const resultado = avaliar(semBackup);
+    const backup = gateDe(resultado.gates, "BACKUP_VERIFIED");
+
+    expect(resultado.gates).toHaveLength(17);
+    expect(backup).toMatchObject({
+      applicable: true,
+      status: "UNKNOWN",
+      reasonCode: "MISSING_GATE_EVIDENCE",
+    });
+    expect(resultado.ready).toBe(false);
   });
 
   it("chave duplicada falha fechada", () => {
-    const duplicated = [verified("GIT_SHA_MATCH"), { ...verified("GIT_SHA_MATCH"), reasonCode: "OTHER" }, ...allVerified().slice(1)];
-    const result = overallFrom(duplicated);
-    expect(gateByKey(result.gates, "GIT_SHA_MATCH").status).toBe("FAILED");
-    expect(gateByKey(result.gates, "GIT_SHA_MATCH").reasonCode).toBe("DUPLICATE_GATE_KEY");
-    expect(result.ready).toBe(false);
+    const duplicados = [
+      gateVerificado("GIT_SHA_MATCH"),
+      { ...gateVerificado("GIT_SHA_MATCH"), reasonCode: "OTHER" },
+      ...todosVerificados().slice(1),
+    ];
+    const resultado = avaliar(duplicados);
+
+    expect(gateDe(resultado.gates, "GIT_SHA_MATCH")).toMatchObject({
+      status: "FAILED",
+      reasonCode: "DUPLICATE_GATE_KEY",
+    });
+    expect(resultado.ready).toBe(false);
   });
 
-  it("falha de provider desconhecido é fail-closed", () => {
+  it("falha de provedor desconhecida é fail-closed", () => {
     const snapshot = failClosedSnapshot({
-      nowMs: NOW,
-      releaseSha: RELEASE_SHA,
-      baseSha: BASE_SHA,
+      nowMs: AGORA,
+      releaseSha: SHA_LIBERACAO,
+      baseSha: SHA_BASE,
       reasonCode: "GITHUB_UNAVAILABLE",
     });
+
     expect(snapshot.ready).toBe(false);
     expect(snapshot.overallStatus).toBe("UNKNOWN");
     expect(snapshot.gates.every((gate) => gate.status !== "VERIFIED" || gate.applicable === false)).toBe(true);
@@ -211,161 +172,168 @@ describe("db-release-readiness — agregação", () => {
   });
 });
 
-describe("db-release-readiness — estado atual de desenvolvimento", () => {
-  it("sem evidência de PROD/backup/schema/executor o snapshot não fica ready", () => {
+describe("prontidão da liberação — estado atual de desenvolvimento", () => {
+  it("sem evidência de PROD, backup, schema e executor o snapshot não fica pronto", () => {
     const snapshot = buildReadinessSnapshot({
-      nowMs: NOW,
-      releaseSha: RELEASE_SHA,
-      baseSha: BASE_SHA,
+      nowMs: AGORA,
+      releaseSha: SHA_LIBERACAO,
+      baseSha: SHA_BASE,
     });
+
     expect(snapshot.ready).toBe(false);
     expect(snapshot.stale).toBe(false);
-    expect(gateByKey(snapshot.gates, "PROD_BASELINE_VERIFIED").status).toBe("UNKNOWN");
-    expect(gateByKey(snapshot.gates, "BACKUP_VERIFIED").status).toBe("UNKNOWN");
-    expect(gateByKey(snapshot.gates, "SCHEMA_SAFETY_PASS").status).toBe("UNKNOWN");
-    expect(gateByKey(snapshot.gates, "NO_DML").status).toBe("UNKNOWN");
-    expect(gateByKey(snapshot.gates, "NO_DESTRUCTIVE_DDL").status).toBe("UNKNOWN");
-    expect(gateByKey(snapshot.gates, "EXECUTOR_HEALTHY").status).toBe("UNKNOWN");
-    expect(gateByKey(snapshot.gates, "LOCK_ACQUIRED").status).toBe("UNKNOWN");
-    expect(gateByKey(snapshot.gates, "HUMAN_APPROVAL_VALID").status).toBe("PENDING");
+    for (const chave of [
+      "PROD_BASELINE_VERIFIED",
+      "BACKUP_VERIFIED",
+      "SCHEMA_SAFETY_PASS",
+      "NO_DML",
+      "NO_DESTRUCTIVE_DDL",
+      "EXECUTOR_HEALTHY",
+      "LOCK_ACQUIRED",
+    ]) {
+      expect(gateDe(snapshot.gates, chave).status, chave).toBe("UNKNOWN");
+    }
+    expect(gateDe(snapshot.gates, "HUMAN_APPROVAL_VALID").status).toBe("PENDING");
     expect(snapshot.gates).toHaveLength(17);
   });
 
-  it("evaluateDbReleaseReadiness com adapters atuais também permanece not-ready", async () => {
+  it("evaluateDbReleaseReadiness com os adaptadores atuais continua não pronto", async () => {
     const snapshot = await evaluateDbReleaseReadiness({
-      nowMs: NOW,
-      releaseSha: RELEASE_SHA,
+      nowMs: AGORA,
+      releaseSha: SHA_LIBERACAO,
       adapters: {
-        git: async () => ({ ok: true, releaseSha: RELEASE_SHA, baseSha: BASE_SHA, drift: false, evaluatedAt: iso(NOW) }),
+        git: adaptadorGit,
         maintenance: async () => ({
           ok: true,
           phase: "QUIESCENT",
           version: 4,
           epoch: 1,
           loginGate: "CLOSED",
-          fenceEffectiveAt: iso(NOW - 1000),
-          evaluatedAt: iso(NOW),
+          fenceEffectiveAt: iso(AGORA - 1000),
+          evaluatedAt: iso(AGORA),
         }),
         sessionZero: async () => ({
           ok: true,
           aliveSessionCount: 0,
           heartbeatAfterGateCloseCount: 0,
-          evaluatedAt: iso(NOW),
+          evaluatedAt: iso(AGORA),
         }),
-        inFlight: async () => ({ ok: true, coverageComplete: false, inFlightCount: 0, evaluatedAt: iso(NOW) }),
+        inFlight: async () => ({ ok: true, coverageComplete: false, inFlightCount: 0, evaluatedAt: iso(AGORA) }),
       },
     });
+
     expect(snapshot.ready).toBe(false);
-    expect(gateByKey(snapshot.gates, "GIT_SHA_MATCH").status).toBe("VERIFIED");
-    expect(gateByKey(snapshot.gates, "LOGIN_GATE_CLOSED").status).toBe("VERIFIED");
-    expect(gateByKey(snapshot.gates, "ACTIVE_SESSION_COUNT_ZERO").status).toBe("VERIFIED");
-    // PDB-I2C2: phase fenced sozinha NÃO basta — sem evidência de cobertura fica UNKNOWN.
-    expect(gateByKey(snapshot.gates, "WRITE_FENCE_ACTIVE")).toMatchObject({
+    for (const chave of ["GIT_SHA_MATCH", "LOGIN_GATE_CLOSED", "ACTIVE_SESSION_COUNT_ZERO"]) {
+      expect(gateDe(snapshot.gates, chave).status, chave).toBe("VERIFIED");
+    }
+    // PDB-I2C2: a fase fenced sozinha NÃO basta; sem evidência de cobertura fica UNKNOWN.
+    expect(gateDe(snapshot.gates, "WRITE_FENCE_ACTIVE")).toMatchObject({
       status: "UNKNOWN",
       reasonCode: "WRITE_FENCE_COVERAGE_EVIDENCE_MISSING",
     });
-    expect(gateByKey(snapshot.gates, "IN_FLIGHT_OPERATION_COUNT_ZERO").status).toBe("UNKNOWN");
-    expect(gateByKey(snapshot.gates, "BACKUP_VERIFIED").status).toBe("UNKNOWN");
-    expect(gateByKey(snapshot.gates, "PROD_BASELINE_VERIFIED").status).toBe("UNKNOWN");
-    expect(gateByKey(snapshot.gates, "SCHEMA_SAFETY_PASS").status).toBe("UNKNOWN");
-    expect(gateByKey(snapshot.gates, "LOCK_ACQUIRED").status).toBe("UNKNOWN");
+    for (const chave of [
+      "IN_FLIGHT_OPERATION_COUNT_ZERO",
+      "BACKUP_VERIFIED",
+      "PROD_BASELINE_VERIFIED",
+      "SCHEMA_SAFETY_PASS",
+      "LOCK_ACQUIRED",
+    ]) {
+      expect(gateDe(snapshot.gates, chave).status, chave).toBe("UNKNOWN");
+    }
   });
 });
 
-describe("db-release-readiness — evidência de session-zero", () => {
-  it("alive=0 e heartbeatAfterClose=0 pode verificar o gate", () => {
-    const gate = deriveSessionZeroGate({
-      ok: true,
-      aliveSessionCount: 0,
-      heartbeatAfterGateCloseCount: 0,
-      evaluatedAt: iso(NOW),
-    }, { nowMs: NOW });
-    expect(gate.status).toBe("VERIFIED");
-    expect(gate.reasonCode).toBe("ACTIVE_SESSION_COUNT_ZERO");
+describe("prontidão da liberação — evidência de session-zero", () => {
+  const prova = (alivas, heartbeatsApos) => ({
+    ok: true,
+    aliveSessionCount: alivas,
+    heartbeatAfterGateCloseCount: heartbeatsApos,
+    evaluatedAt: iso(AGORA),
+  });
+  const derivar = (evidencia) => deriveSessionZeroGate(evidencia, { nowMs: AGORA });
+
+  it("0 sessões vivas e 0 heartbeats após o fechamento verificam o gate", () => {
+    expect(derivar(prova(0, 0))).toMatchObject({
+      status: "VERIFIED",
+      reasonCode: "ACTIVE_SESSION_COUNT_ZERO",
+    });
   });
 
-  it("alive>0 bloqueia", () => {
-    const gate = deriveSessionZeroGate({
-      ok: true,
-      aliveSessionCount: 2,
-      heartbeatAfterGateCloseCount: 0,
-      evaluatedAt: iso(NOW),
-    }, { nowMs: NOW });
-    expect(gate.status).toBe("BLOCKED");
-    expect(gate.reasonCode).toBe("ALIVE_SESSIONS_PRESENT");
+  it("sessões vivas bloqueiam", () => {
+    expect(derivar(prova(2, 0))).toMatchObject({
+      status: "BLOCKED",
+      reasonCode: "ALIVE_SESSIONS_PRESENT",
+    });
   });
 
-  it("heartbeatAfterClose>0 bloqueia", () => {
-    const gate = deriveSessionZeroGate({
-      ok: true,
-      aliveSessionCount: 0,
-      heartbeatAfterGateCloseCount: 1,
-      evaluatedAt: iso(NOW),
-    }, { nowMs: NOW });
-    expect(gate.status).toBe("BLOCKED");
-    expect(gate.reasonCode).toBe("HEARTBEAT_AFTER_GATE_CLOSE");
+  it("heartbeat depois do fechamento do gate bloqueia", () => {
+    expect(derivar(prova(0, 1))).toMatchObject({
+      status: "BLOCKED",
+      reasonCode: "HEARTBEAT_AFTER_GATE_CLOSE",
+    });
   });
 
-  it("prova indisponível → UNKNOWN", () => {
-    const gate = deriveSessionZeroGate({
+  it("prova indisponível deixa o gate UNKNOWN", () => {
+    const gate = derivar({
       ok: false,
       unavailable: true,
       errorCode: "SESSION_ZERO_PROOF_UNAVAILABLE",
-    }, { nowMs: NOW });
+    });
     expect(gate.status).toBe("UNKNOWN");
     expect(gate.reasonCode).toBe("SESSION_ZERO_PROOF_UNAVAILABLE");
   });
 });
 
-describe("db-release-readiness — adapter throw é fail-closed", () => {
-  it("provider que lança não vira ready=true", async () => {
+describe("prontidão da liberação — adaptador que lança é fail-closed", () => {
+  it("provedor com erro não vira ready=true nem vaza a mensagem", async () => {
+    const quebrado = (mensagem) => async () => {
+      throw new Error(mensagem);
+    };
     const snapshot = await evaluateDbReleaseReadiness({
-      nowMs: NOW,
+      nowMs: AGORA,
       adapters: {
-        git: async () => {
-          throw new Error("github down");
-        },
-        maintenance: async () => {
-          throw new Error("maintenance down");
-        },
-        sessionZero: async () => {
-          throw new Error("proof down");
-        },
-        inFlight: async () => {
-          throw new Error("ops down");
-        },
+        git: quebrado("github down"),
+        maintenance: quebrado("maintenance down"),
+        sessionZero: quebrado("proof down"),
+        inFlight: quebrado("ops down"),
       },
     });
+    const texto = JSON.stringify(snapshot);
+
     expect(snapshot.ready).toBe(false);
-    expect(gateByKey(snapshot.gates, "GIT_SHA_MATCH").status).toBe("UNKNOWN");
-    expect(gateByKey(snapshot.gates, "ACTIVE_SESSION_COUNT_ZERO").status).toBe("UNKNOWN");
-    expect(JSON.stringify(snapshot)).not.toContain("github down");
-    expect(JSON.stringify(snapshot)).not.toContain("stack");
+    expect(gateDe(snapshot.gates, "GIT_SHA_MATCH").status).toBe("UNKNOWN");
+    expect(gateDe(snapshot.gates, "ACTIVE_SESSION_COUNT_ZERO").status).toBe("UNKNOWN");
+    expect(texto).not.toContain("github down");
+    expect(texto).not.toContain("stack");
   });
 });
 
-describe("db-release-readiness — sanitização e pureza", () => {
-  it("remove tokens, chaves e headers da evidência", () => {
-    const sanitized = sanitizeReadinessSnapshot({
+describe("prontidão da liberação — sanitização e pureza", () => {
+  it("remove tokens, chaves e cabeçalhos da evidência", () => {
+    const texto = JSON.stringify(sanitizeReadinessSnapshot({
       ready: false,
       overallStatus: "UNKNOWN",
       authorization: "Bearer secret",
       serviceRoleKey: "sr-secret",
       token: "abc",
       gates: [],
-    });
-    const serialized = JSON.stringify(sanitized);
-    expect(serialized).not.toContain("Bearer");
-    expect(serialized).not.toContain("sr-secret");
-    expect(serialized).not.toMatch(/"token"/);
+    }));
+
+    expect(texto).not.toContain("Bearer");
+    expect(texto).not.toContain("sr-secret");
+    expect(texto).not.toMatch(/"token"/);
   });
 
-  it("módulo puro não acessa rede, DB nem segredo", () => {
-    expect(source).not.toMatch(/\bfetch\s*\(/);
-    expect(source).not.toMatch(/process\.env/);
-    expect(source).not.toMatch(/SUPABASE_SERVICE_ROLE_KEY/);
-    expect(source).not.toMatch(/GITHUB_READ_TOKEN/);
-    expect(source).not.toMatch(/createClient\s*\(/);
-    expect(source).not.toMatch(/apply_migration/);
+  it("o módulo puro não acessa rede, banco nem segredo", () => {
+    for (const proibido of [
+      /\bfetch\s*\(/,
+      /process\.env/,
+      /SUPABASE_SERVICE_ROLE_KEY/,
+      /GITHUB_READ_TOKEN/,
+      /createClient\s*\(/,
+      /apply_migration/,
+    ]) {
+      expect(fonteProntidao).not.toMatch(proibido);
+    }
   });
 });

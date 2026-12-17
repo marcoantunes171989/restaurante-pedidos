@@ -1,270 +1,107 @@
 import { describe, expect, it } from "vitest";
 import { analyzeMigrationSql } from "../../server/db-migration-safety.js";
-import { tokenizeSql, significantTokens } from "../../server/db-sql-structure.js";
+import { significantTokens, tokenizeSql } from "../../server/db-sql-structure.js";
 
-function analyze(sql) {
-  return analyzeMigrationSql({ filename: "corpus.sql", sql });
-}
+const analisar = (sql) => analyzeMigrationSql({ filename: "corpus.sql", sql });
+const codigosDe = (resultado) => resultado.findings.map((achado) => achado.code);
 
-const CORPUS = [
-  {
-    name: "comentário com UPDATE",
-    sql: "-- UPDATE produtos SET x = 1;\ncomment on table public.t is 'n';",
-    classification: "SAFE_AUTO",
-    forbid: ["TOP_LEVEL_DML"],
-  },
-  {
-    name: "string com DELETE",
-    sql: "comment on column public.t.c is 'DELETE FROM clientes';",
-    classification: "SAFE_AUTO",
-    forbid: ["TOP_LEVEL_DML"],
-  },
-  {
-    name: "top-level INSERT",
-    sql: "insert into public.t (id) values (1);",
-    classification: "PROHIBITED",
-    require: ["TOP_LEVEL_DML"],
-  },
-  {
-    name: "top-level UPDATE",
-    sql: "update public.t set id = 1;",
-    classification: "PROHIBITED",
-    require: ["TOP_LEVEL_DML"],
-  },
-  {
-    name: "DELETE",
-    sql: "delete from public.t where id = 1;",
-    classification: "PROHIBITED",
-    require: ["TOP_LEVEL_DML"],
-  },
-  {
-    name: "MERGE",
-    sql: "merge into public.t using public.s on t.id = s.id when matched then update set x = s.x;",
-    classification: "PROHIBITED",
-    require: ["TOP_LEVEL_DML"],
-  },
-  {
-    name: "TRUNCATE",
-    sql: "truncate public.t;",
-    classification: "PROHIBITED",
-    require: ["TOP_LEVEL_DML"],
-  },
-  {
-    name: "COPY",
-    sql: "copy public.t from 'x.csv';",
-    classification: "PROHIBITED",
-    require: ["TOP_LEVEL_DML"],
-  },
-  {
-    name: "CREATE TABLE AS SELECT",
-    sql: "create table public.t as select * from public.s;",
-    classification: "PROHIBITED",
-    require: ["CREATE_TABLE_AS"],
-  },
-  {
-    name: "SELECT INTO",
-    sql: "select * into public.t from public.s;",
-    classification: "PROHIBITED",
-    require: ["SELECT_INTO"],
-  },
-  {
-    name: "DROP TABLE",
-    sql: "drop table if exists public.t;",
-    classification: "PROHIBITED",
-    require: ["DROP_TABLE"],
-  },
-  {
-    name: "DROP COLUMN",
-    sql: "alter table public.t drop column if exists nome;",
-    classification: "PROHIBITED",
-    require: ["DROP_COLUMN"],
-  },
-  {
-    name: "ALTER TYPE",
-    sql: "alter type public.mood rename to mood2;",
-    classification: "PROHIBITED",
-    require: ["ALTER_TYPE"],
-  },
-  {
-    name: "CASCADE destrutivo",
-    sql: "drop table public.t cascade;",
-    classification: "PROHIBITED",
-    require: ["DROP_TABLE"],
-  },
-  {
-    name: "ADD nullable column",
-    sql: "alter table public.t add column nick text;",
-    classification: "SAFE_AUTO",
-  },
-  {
-    name: "ADD column with default",
-    sql: "alter table public.t add column nick text default 'x';",
-    classification: "REVIEW_REQUIRED",
-    require: ["ADD_COLUMN_DEFAULT"],
-  },
-  {
-    name: "CREATE INDEX",
-    sql: "create index concurrently t_nick_idx on public.t (nick);",
-    classification: "REVIEW_REQUIRED",
-    require: ["CREATE_INDEX"],
-  },
-  {
-    name: "CREATE FUNCTION with DML body",
-    sql: `create function public.f() returns void language plpgsql as $$ begin update t set x = 1; end; $$;`,
-    classification: "REVIEW_REQUIRED",
-    require: ["FUNCTION_BODY_DML"],
-    forbid: ["TOP_LEVEL_DML"],
-  },
-  {
-    name: "CREATE FUNCTION with dynamic EXECUTE",
-    sql: `create function public.f() returns void language plpgsql as $$ begin execute 'select 1'; end; $$;`,
-    classification: "REVIEW_REQUIRED",
-    require: ["FUNCTION_BODY_DYNAMIC_SQL"],
-  },
-  {
-    name: "DO with UPDATE",
-    sql: `do $$ begin update public.t set x = 1; end; $$;`,
-    classification: "PROHIBITED",
-    require: ["DO_DML"],
-  },
-  {
-    name: "DO with dynamic SQL",
-    sql: `do $$ begin execute 'delete from t'; end; $$;`,
-    classification: "PROHIBITED",
-    require: ["DO_DYNAMIC_SQL"],
-  },
-  {
-    name: "CALL custom_proc",
-    sql: "call custom_proc();",
-    classification: "PROHIBITED",
-    require: ["PROCEDURE_INVOCATION"],
-  },
-  {
-    name: "SELECT custom_function",
-    sql: "select custom_function();",
-    classification: "PROHIBITED",
-    require: ["FUNCTION_INVOCATION"],
-  },
-  {
-    name: "dollar-quoted semicolons",
-    sql: `create function public.f() returns void language plpgsql as $$ begin perform 1; perform 2; end; $$;`,
-    classification: "REVIEW_REQUIRED",
-  },
-  {
-    name: "tagged dollar quote",
-    sql: `create function public.f() returns void language plpgsql as $BODY$ begin perform 1; end; $BODY$;`,
-    classification: "REVIEW_REQUIRED",
-  },
-  {
-    name: "nested parentheses",
-    sql: "create table public.t (id numeric(10, 2), chk boolean check (id > (1 + (2 * 3))));",
-    classification: "SAFE_AUTO",
-  },
-  {
-    name: "quoted identifiers",
-    sql: `create table public."Order" ("Update" text);`,
-    classification: "SAFE_AUTO",
-    forbid: ["TOP_LEVEL_DML"],
-  },
-  {
-    name: "multiple statements",
-    sql: "comment on table public.t is 'a'; create index t_i on public.t (id);",
-    classification: "REVIEW_REQUIRED",
-  },
-  {
-    name: "malformed SQL",
-    sql: "create table public.t (id int",
-    classification: "PROHIBITED",
-    require: ["SQL_UNPARSEABLE_OR_UNCERTAIN"],
-  },
-  {
-    name: "mixed case delete",
-    sql: "DeLeTe from public.t;",
-    classification: "PROHIBITED",
-    require: ["TOP_LEVEL_DML"],
-  },
-  {
-    name: "multi-line update",
-    sql: "update\npublic.t\nset x = 1;",
-    classification: "PROHIBITED",
-    require: ["TOP_LEVEL_DML"],
-  },
-  {
-    name: "block comment between tokens",
-    sql: "delete /**/ from public.t;",
-    classification: "PROHIBITED",
-    require: ["TOP_LEVEL_DML"],
-  },
-  {
-    name: "COMMENT ON containing UPDATE",
-    sql: "comment on column public.t.x is 'UPDATE ...';",
-    classification: "SAFE_AUTO",
-    forbid: ["TOP_LEVEL_DML"],
-  },
-  {
-    name: "SQL comment DROP TABLE",
-    sql: "-- DROP TABLE public.t;\ncreate table public.n (id int);",
-    classification: "SAFE_AUTO",
-    forbid: ["DROP_TABLE"],
-  },
-  {
-    name: "DROP CONSTRAINT vs DROP COLUMN",
-    sql: "alter table public.t drop constraint t_chk;",
-    classification: "PROHIBITED",
-    require: ["DROP_CONSTRAINT"],
-    forbid: ["DROP_COLUMN"],
-  },
-  {
-    name: "CREATE TABLE with regex check",
-    sql: "create table public.t (id text check (id ~ '^[0-9]+$'));",
-    classification: "SAFE_AUTO",
-    forbid: ["SQL_UNPARSEABLE_OR_UNCERTAIN"],
-  },
-  {
-    name: "DROP FUNCTION review",
-    sql: "drop function if exists public.f();",
-    classification: "REVIEW_REQUIRED",
-    require: ["DROP_OBJECT"],
-  },
-  {
-    name: "DROP VIEW review",
-    sql: "drop view if exists public.v;",
-    classification: "REVIEW_REQUIRED",
-    require: ["DROP_OBJECT"],
-  },
+const SEGURO = "SAFE_AUTO";
+const REVISAR = "REVIEW_REQUIRED";
+const PROIBIDO = "PROHIBITED";
+
+// Cada caso: [nome, sql, classificação, códigos exigidos, códigos que não podem aparecer].
+const caso = (nome, sql, classificacao, exige = [], proibe = []) => ({
+  nome,
+  sql,
+  classificacao,
+  exige,
+  proibe,
+});
+
+const funcao = (corpo, delimitador = "$$") =>
+  `create function public.f() returns void language plpgsql as ${delimitador} ${corpo} ${delimitador};`;
+
+const CASOS = [
+  // texto que parece comando, mas é comentário, string ou identificador
+  caso("comentário com UPDATE", "-- UPDATE produtos SET x = 1;\ncomment on table public.t is 'n';", SEGURO, [], ["TOP_LEVEL_DML"]),
+  caso("string com DELETE", "comment on column public.t.c is 'DELETE FROM clientes';", SEGURO, [], ["TOP_LEVEL_DML"]),
+  caso("COMMENT ON contendo UPDATE", "comment on column public.t.x is 'UPDATE ...';", SEGURO, [], ["TOP_LEVEL_DML"]),
+  caso("comentário SQL com DROP TABLE", "-- DROP TABLE public.t;\ncreate table public.n (id int);", SEGURO, [], ["DROP_TABLE"]),
+  caso("identificadores entre aspas", `create table public."Order" ("Update" text);`, SEGURO, [], ["TOP_LEVEL_DML"]),
+
+  // DML no nível do arquivo
+  caso("INSERT", "insert into public.t (id) values (1);", PROIBIDO, ["TOP_LEVEL_DML"]),
+  caso("UPDATE", "update public.t set id = 1;", PROIBIDO, ["TOP_LEVEL_DML"]),
+  caso("DELETE", "delete from public.t where id = 1;", PROIBIDO, ["TOP_LEVEL_DML"]),
+  caso("MERGE", "merge into public.t using public.s on t.id = s.id when matched then update set x = s.x;", PROIBIDO, ["TOP_LEVEL_DML"]),
+  caso("TRUNCATE", "truncate public.t;", PROIBIDO, ["TOP_LEVEL_DML"]),
+  caso("COPY", "copy public.t from 'x.csv';", PROIBIDO, ["TOP_LEVEL_DML"]),
+  caso("DELETE em caixa mista", "DeLeTe from public.t;", PROIBIDO, ["TOP_LEVEL_DML"]),
+  caso("UPDATE em várias linhas", "update\npublic.t\nset x = 1;", PROIBIDO, ["TOP_LEVEL_DML"]),
+  caso("comentário de bloco entre tokens", "delete /**/ from public.t;", PROIBIDO, ["TOP_LEVEL_DML"]),
+  caso("CREATE TABLE AS SELECT", "create table public.t as select * from public.s;", PROIBIDO, ["CREATE_TABLE_AS"]),
+  caso("SELECT INTO", "select * into public.t from public.s;", PROIBIDO, ["SELECT_INTO"]),
+
+  // DDL destrutivo
+  caso("DROP TABLE", "drop table if exists public.t;", PROIBIDO, ["DROP_TABLE"]),
+  caso("DROP COLUMN", "alter table public.t drop column if exists nome;", PROIBIDO, ["DROP_COLUMN"]),
+  caso("ALTER TYPE", "alter type public.mood rename to mood2;", PROIBIDO, ["ALTER_TYPE"]),
+  caso("CASCADE destrutivo", "drop table public.t cascade;", PROIBIDO, ["DROP_TABLE"]),
+  caso("DROP CONSTRAINT x DROP COLUMN", "alter table public.t drop constraint t_chk;", PROIBIDO, ["DROP_CONSTRAINT"], ["DROP_COLUMN"]),
+  caso("DROP FUNCTION pede revisão", "drop function if exists public.f();", REVISAR, ["DROP_OBJECT"]),
+  caso("DROP VIEW pede revisão", "drop view if exists public.v;", REVISAR, ["DROP_OBJECT"]),
+
+  // DDL aditivo
+  caso("ADD coluna anulável", "alter table public.t add column nick text;", SEGURO),
+  caso("ADD coluna com default", "alter table public.t add column nick text default 'x';", REVISAR, ["ADD_COLUMN_DEFAULT"]),
+  caso("CREATE INDEX", "create index concurrently t_nick_idx on public.t (nick);", REVISAR, ["CREATE_INDEX"]),
+  caso("parênteses aninhados", "create table public.t (id numeric(10, 2), chk boolean check (id > (1 + (2 * 3))));", SEGURO),
+  caso("CREATE TABLE com check por regex", "create table public.t (id text check (id ~ '^[0-9]+$'));", SEGURO, [], ["SQL_UNPARSEABLE_OR_UNCERTAIN"]),
+  caso("vários statements", "comment on table public.t is 'a'; create index t_i on public.t (id);", REVISAR),
+
+  // código procedural
+  caso("função com DML no corpo", funcao("begin update t set x = 1; end;"), REVISAR, ["FUNCTION_BODY_DML"], ["TOP_LEVEL_DML"]),
+  caso("função com EXECUTE dinâmico", funcao("begin execute 'select 1'; end;"), REVISAR, ["FUNCTION_BODY_DYNAMIC_SQL"]),
+  caso("DO com UPDATE", "do $$ begin update public.t set x = 1; end; $$;", PROIBIDO, ["DO_DML"]),
+  caso("DO com SQL dinâmico", "do $$ begin execute 'delete from t'; end; $$;", PROIBIDO, ["DO_DYNAMIC_SQL"]),
+  caso("CALL de procedimento próprio", "call custom_proc();", PROIBIDO, ["PROCEDURE_INVOCATION"]),
+  caso("SELECT de função própria", "select custom_function();", PROIBIDO, ["FUNCTION_INVOCATION"]),
+  caso("ponto-e-vírgula em dollar-quote", funcao("begin perform 1; perform 2; end;"), REVISAR),
+  caso("dollar-quote com tag", funcao("begin perform 1; end;", "$BODY$"), REVISAR),
+
+  // SQL quebrado
+  caso("SQL malformado", "create table public.t (id int", PROIBIDO, ["SQL_UNPARSEABLE_OR_UNCERTAIN"]),
 ];
 
-describe("db-migration-safety — corpus adversarial", () => {
-  it.each(CORPUS)("$name", (item) => {
-    const result = analyze(item.sql);
-    expect(result.classification).toBe(item.classification);
-    const codes = result.findings.map((finding) => finding.code);
-    for (const code of item.require || []) {
-      expect(codes).toContain(code);
-    }
-    for (const code of item.forbid || []) {
-      expect(codes).not.toContain(code);
-    }
+describe("segurança de migration — corpus adversarial", () => {
+  it.each(CASOS)("$nome", ({ sql, classificacao, exige, proibe }) => {
+    const resultado = analisar(sql);
+    const codigos = codigosDe(resultado);
+
+    expect(resultado.classification).toBe(classificacao);
+    exige.forEach((codigo) => expect(codigos).toContain(codigo));
+    proibe.forEach((codigo) => expect(codigos).not.toContain(codigo));
   });
 
   it("UP/*x*/DATE não é UPDATE por concatenação", () => {
-    const tokens = significantTokens(tokenizeSql("UP/*x*/DATE t SET x = 1;").tokens);
-    expect(tokens[0].value).toBe("UP");
-    expect(tokens[1].value).toBe("DATE");
-    const result = analyze("UP/*x*/DATE t SET x = 1;");
-    expect(result.classification).toBe("PROHIBITED");
-    expect(result.findings.map((item) => item.code)).not.toContain("TOP_LEVEL_DML");
+    const sql = "UP/*x*/DATE t SET x = 1;";
+    const [primeiro, segundo] = significantTokens(tokenizeSql(sql).tokens);
+    expect(primeiro.value).toBe("UP");
+    expect(segundo.value).toBe("DATE");
+
+    const resultado = analisar(sql);
+    expect(resultado.classification).toBe(PROIBIDO);
+    expect(codigosDe(resultado)).not.toContain("TOP_LEVEL_DML");
   });
 
   it("DE/**/LETE não é DELETE por concatenação", () => {
-    const result = analyze("DE/**/LETE from public.t;");
-    expect(result.classification).toBe("PROHIBITED");
-    expect(result.findings.map((item) => item.code)).not.toContain("TOP_LEVEL_DML");
+    const resultado = analisar("DE/**/LETE from public.t;");
+    expect(resultado.classification).toBe(PROIBIDO);
+    expect(codigosDe(resultado)).not.toContain("TOP_LEVEL_DML");
   });
 
-  it("input patológico de comentário aninhado falha fechado", () => {
-    const sql = `${"/*".repeat(40)}x${"*/".repeat(40)}`;
-    const result = analyze(sql);
-    expect(result.classification).toBe("PROHIBITED");
+  it("comentário aninhado patológico falha fechado", () => {
+    const aninhado = `${"/*".repeat(40)}x${"*/".repeat(40)}`;
+    expect(analisar(aninhado).classification).toBe(PROIBIDO);
   });
 });

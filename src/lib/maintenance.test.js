@@ -5,8 +5,9 @@ import {
   isMaintenanceWriteBlocked,
 } from "./maintenance.js";
 
-const ALLOW_PHASES = ["NORMAL", "NOTICE", "CANCELED"];
-const BLOCK_PHASES = [
+// Fases em que a escrita é liberada e fases em que a cerca de manutenção bloqueia.
+const FASES_LIVRES = ["NORMAL", "NOTICE", "CANCELED"];
+const FASES_BLOQUEADAS = [
   "FENCING",
   "DRAINING",
   "QUIESCENT",
@@ -17,93 +18,83 @@ const BLOCK_PHASES = [
   "FAILED",
 ];
 
-function stateOf(phase, extra = {}) {
-  return { phase, ...extra };
+const naFase = (phase, extras = {}) => ({ phase, ...extras });
+
+// Estados que o front não consegue interpretar: a escrita nunca é bloqueada por eles.
+const ESTADOS_DESCONHECIDOS = [
+  ["null", null],
+  ["undefined", undefined],
+  ["objeto sem phase", {}],
+  ["phase desconhecida", naFase("ROTA_INEXISTENTE")],
+  ["phase vazia", naFase("")],
+];
+
+// Captura o erro lançado, ou undefined se nada for lançado.
+function erroLancado(estado) {
+  try {
+    assertMaintenanceWriteAllowed(estado);
+  } catch (erro) {
+    return erro;
+  }
+  return undefined;
 }
 
-describe("isMaintenanceWriteBlocked — ALLOW", () => {
-  it.each(ALLOW_PHASES)("%s -> false", (phase) => {
-    expect(isMaintenanceWriteBlocked(stateOf(phase))).toBe(false);
-  });
-});
-
-describe("isMaintenanceWriteBlocked — BLOCK", () => {
-  it.each(BLOCK_PHASES)("%s -> true", (phase) => {
-    expect(isMaintenanceWriteBlocked(stateOf(phase))).toBe(true);
-  });
-});
-
-describe("isMaintenanceWriteBlocked — UNKNOWN (fail-open)", () => {
-  it("null -> false", () => {
-    expect(isMaintenanceWriteBlocked(null)).toBe(false);
+describe("isMaintenanceWriteBlocked", () => {
+  it.each(FASES_LIVRES)("libera a escrita na fase %s", (fase) => {
+    expect(isMaintenanceWriteBlocked(naFase(fase))).toBe(false);
   });
 
-  it("undefined -> false", () => {
-    expect(isMaintenanceWriteBlocked(undefined)).toBe(false);
+  it.each(FASES_BLOQUEADAS)("bloqueia a escrita na fase %s", (fase) => {
+    expect(isMaintenanceWriteBlocked(naFase(fase))).toBe(true);
   });
 
-  it("{} (objeto sem phase) -> false", () => {
-    expect(isMaintenanceWriteBlocked({})).toBe(false);
-  });
-
-  it("phase desconhecida -> false", () => {
-    expect(isMaintenanceWriteBlocked(stateOf("ROTA_INEXISTENTE"))).toBe(false);
-  });
-
-  it("phase vazia -> false", () => {
-    expect(isMaintenanceWriteBlocked(stateOf(""))).toBe(false);
+  it.each(ESTADOS_DESCONHECIDOS)("estado desconhecido (%s) não bloqueia (fail-open)", (_rotulo, estado) => {
+    expect(isMaintenanceWriteBlocked(estado)).toBe(false);
   });
 });
 
 describe("assertMaintenanceWriteAllowed", () => {
-  it.each(ALLOW_PHASES)("%s -> não lança", (phase) => {
-    expect(() => assertMaintenanceWriteAllowed(stateOf(phase))).not.toThrow();
+  it.each(FASES_LIVRES)("não lança na fase %s", (fase) => {
+    expect(erroLancado(naFase(fase))).toBeUndefined();
   });
 
-  it("null / undefined / unknown -> não lança", () => {
-    expect(() => assertMaintenanceWriteAllowed(null)).not.toThrow();
-    expect(() => assertMaintenanceWriteAllowed(undefined)).not.toThrow();
-    expect(() => assertMaintenanceWriteAllowed({})).not.toThrow();
-    expect(() => assertMaintenanceWriteAllowed(stateOf("ROTA_INEXISTENTE"))).not.toThrow();
-    expect(() => assertMaintenanceWriteAllowed(stateOf(""))).not.toThrow();
+  it.each(ESTADOS_DESCONHECIDOS)("não lança para estado desconhecido (%s)", (_rotulo, estado) => {
+    expect(erroLancado(estado)).toBeUndefined();
   });
 
-  it.each(BLOCK_PHASES)("%s -> lança Error canônico", (phase) => {
-    let thrown;
-    try {
-      assertMaintenanceWriteAllowed(stateOf(phase));
-    } catch (e) {
-      thrown = e;
-    }
-    expect(thrown).toBeInstanceOf(Error);
-    expect(thrown.code).toBe(MAINTENANCE_FENCE_ACTIVE);
-    expect(thrown.code).toBe("MAINTENANCE_FENCE_ACTIVE");
-    expect(typeof thrown.message).toBe("string");
-    expect(thrown.message.trim().length).toBeGreaterThan(0);
+  it.each(FASES_BLOQUEADAS)("lança o erro canônico na fase %s", (fase) => {
+    const erro = erroLancado(naFase(fase));
+
+    expect(erro).toBeInstanceOf(Error);
+    expect(erro.code).toBe(MAINTENANCE_FENCE_ACTIVE);
+    expect(erro.code).toBe("MAINTENANCE_FENCE_ACTIVE");
+    expect(typeof erro.message).toBe("string");
+    expect(erro.message.trim().length).toBeGreaterThan(0);
   });
 });
 
-describe("helpers puros — sem mutação", () => {
-  it("não muta o objeto recebido (allow e block)", () => {
-    const allow = stateOf("NOTICE", { epoch: 3, extra: "x" });
-    const block = stateOf("FENCING", { epoch: 4, extra: "y" });
-    const allowSnap = JSON.stringify(allow);
-    const blockSnap = JSON.stringify(block);
+describe("funções puras — sem mutação", () => {
+  it("não altera o objeto recebido, liberado ou bloqueado", () => {
+    const livre = naFase("NOTICE", { epoch: 3, extra: "x" });
+    const bloqueado = naFase("FENCING", { epoch: 4, extra: "y" });
+    const fotoLivre = JSON.stringify(livre);
+    const fotoBloqueado = JSON.stringify(bloqueado);
 
-    expect(isMaintenanceWriteBlocked(allow)).toBe(false);
-    expect(() => assertMaintenanceWriteAllowed(allow)).not.toThrow();
-    expect(JSON.stringify(allow)).toBe(allowSnap);
+    expect(isMaintenanceWriteBlocked(livre)).toBe(false);
+    expect(erroLancado(livre)).toBeUndefined();
+    expect(JSON.stringify(livre)).toBe(fotoLivre);
 
-    expect(isMaintenanceWriteBlocked(block)).toBe(true);
-    expect(() => assertMaintenanceWriteAllowed(block)).toThrow();
-    expect(JSON.stringify(block)).toBe(blockSnap);
+    expect(isMaintenanceWriteBlocked(bloqueado)).toBe(true);
+    expect(erroLancado(bloqueado)).toBeDefined();
+    expect(JSON.stringify(bloqueado)).toBe(fotoBloqueado);
   });
 
-  it("não muta objeto congelado", () => {
-    const frozen = Object.freeze(stateOf("DRAINING", { epoch: 1 }));
-    expect(isMaintenanceWriteBlocked(frozen)).toBe(true);
-    expect(() => assertMaintenanceWriteAllowed(frozen)).toThrow();
-    expect(frozen.phase).toBe("DRAINING");
-    expect(frozen.epoch).toBe(1);
+  it("aceita objeto congelado sem alterá-lo", () => {
+    const congelado = Object.freeze(naFase("DRAINING", { epoch: 1 }));
+
+    expect(isMaintenanceWriteBlocked(congelado)).toBe(true);
+    expect(erroLancado(congelado)).toBeDefined();
+    expect(congelado.phase).toBe("DRAINING");
+    expect(congelado.epoch).toBe(1);
   });
 });

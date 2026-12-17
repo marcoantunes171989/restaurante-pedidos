@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   FUTURE_EXECUTE_NOW_BOUNDARY,
@@ -27,420 +24,282 @@ import {
   scheduleDbReleasePlan,
   validateDbReleasePlan,
 } from "../../server/db-release-plan.js";
+import {
+  ATOR,
+  ID_ATOR,
+  apos,
+  criarLojaDePlanos,
+  iso,
+  lerFonte,
+  sha1De,
+  sha256De,
+} from "./helpers/pdbLiberacao.js";
 
-const hashSource = readFileSync(
-  resolve(dirname(fileURLToPath(import.meta.url)), "../../server/db-release-plan-hash.js"),
-  "utf8",
-);
-const planSource = readFileSync(
-  resolve(dirname(fileURLToPath(import.meta.url)), "../../server/db-release-plan.js"),
-  "utf8",
-);
-const storeSource = readFileSync(
-  resolve(dirname(fileURLToPath(import.meta.url)), "../../server/db-release-plan-store.js"),
-  "utf8",
-);
+const fonteHash = lerFonte("server/db-release-plan-hash.js");
+const fontePlano = lerFonte("server/db-release-plan.js");
+const fonteLoja = lerFonte("server/db-release-plan-store.js");
 
-const NOW = Date.UTC(2026, 8, 18, 19, 0, 0);
-const TARGET = "a".repeat(40);
-const BASE = "b".repeat(40);
-const BLOB = "c".repeat(40);
-const HASH_A = "d".repeat(64);
-const HASH_B = "e".repeat(64);
-const ACTOR_ID = "22222222-2222-4222-8222-222222222222";
-const ACTOR = { userId: ACTOR_ID, email: "super@teste.com" };
+const ALVO = sha1De("a");
+const BASE = sha1De("b");
 
-const M1 = {
+const MIGRACAO_160 = {
   order: 1,
   filename: "160_db_release_orchestrator_foundation.sql",
-  gitBlob: BLOB,
-  sha256: HASH_A,
+  gitBlob: sha1De("c"),
+  sha256: sha256De("d"),
   bytes: 120,
   classification: "REVIEW_REQUIRED",
 };
-const M2 = {
+const MIGRACAO_161 = {
   order: 2,
   filename: "161_canonical_session_admission.sql",
-  gitBlob: "f".repeat(40),
-  sha256: HASH_B,
+  gitBlob: sha1De("f"),
+  sha256: sha256De("e"),
   bytes: 80,
   classification: "SAFE_AUTO",
 };
+const INVENTARIO = [MIGRACAO_160, MIGRACAO_161];
 
-function identity(overrides = {}) {
+function identidade(trocas = {}) {
   return {
     environment: "HML",
-    targetReleaseSha: TARGET,
+    targetReleaseSha: ALVO,
     baseSha: BASE,
-    migrations: [M1, M2],
-    ...overrides,
+    migrations: INVENTARIO,
+    ...trocas,
   };
 }
 
-function createMemoryPlanStore({ inventory } = {}) {
-  const plans = new Map();
-  const migrations = new Map();
-  const events = [];
-  let currentInventory = inventory || { ok: false, errorCode: "MIGRATION_INVENTORY_UNAVAILABLE" };
-  return {
-    events,
-    setInventory(value) { currentInventory = value; },
-    async readCanonicalMigrationInventory() { return currentInventory; },
-    async createPlanRow(row) {
-      const stored = { ...row };
-      plans.set(stored.id, stored);
-      return { ok: true, row: { ...stored } };
-    },
-    async getPlanRow(id) {
-      const row = plans.get(id);
-      if (!row) return { ok: false, error: "PLAN_NOT_FOUND" };
-      return { ok: true, row: { ...row } };
-    },
-    async listPlanRows() {
-      return { ok: true, rows: [...plans.values()].map((row) => ({ ...row })) };
-    },
-    async listPlanMigrationRows(planId) {
-      return { ok: true, rows: [...(migrations.get(planId) || [])].map((row) => ({ ...row })) };
-    },
-    async insertPlanMigrationRows(planId, rows) {
-      if ((migrations.get(planId) || []).length > 0) return { ok: false, error: "PLAN_CONFLICT" };
-      migrations.set(planId, rows.map((row) => ({ ...row })));
-      return { ok: true };
-    },
-    async transitionPlanRow({ id, fromStatus, expectedUpdatedAt, expectedPlanHash, patch }) {
-      const current = plans.get(id);
-      if (!current) return { ok: false, error: "PLAN_NOT_FOUND" };
-      if (current.status !== fromStatus) return { ok: false, error: "PLAN_CONFLICT" };
-      if (expectedUpdatedAt && current.updated_at !== expectedUpdatedAt) {
-        return { ok: false, error: "PLAN_CONFLICT" };
-      }
-      if (expectedPlanHash && current.plan_hash !== expectedPlanHash) {
-        return { ok: false, error: "PLAN_CONFLICT" };
-      }
-      Object.assign(current, patch);
-      return { ok: true, row: { ...current } };
-    },
-    async appendPlanEvent(event) {
-      events.push(event);
-      return { ok: true };
-    },
-  };
+// Identidade com a primeira migration alterada.
+const comPrimeira = (campos) => identidade({ migrations: [{ ...MIGRACAO_160, ...campos }, MIGRACAO_161] });
+
+const rascunho = (ambiente = "HML") => ({
+  environment: ambiente,
+  targetReleaseSha: ALVO,
+  baseSha: BASE,
+});
+
+const contexto = (loja, segundos) => ({ store: loja, actor: ATOR, nowMs: apos(segundos) });
+
+const aprovar = (loja, id, segundos, confirmation = PLAN_APPROVE_CONFIRMATION) =>
+  approveDbReleasePlan({ id, confirmation }, contexto(loja, segundos));
+
+const agendar = (loja, id, segundos, scheduledAt = iso(apos(600))) =>
+  scheduleDbReleasePlan({ id, confirmation: PLAN_SCHEDULE_CONFIRMATION, scheduledAt }, contexto(loja, segundos));
+
+const cancelar = (loja, id, segundos) =>
+  cancelDbReleasePlan({ id, confirmation: PLAN_CANCEL_CONFIRMATION }, contexto(loja, segundos));
+
+const validar = (loja, id, segundos) => validateDbReleasePlan({ id }, contexto(loja, segundos));
+
+const criarPlano = (loja, ambiente = "HML") => createDbReleasePlan(rascunho(ambiente), contexto(loja, 0));
+
+// Cria e valida um plano no inventário padrão.
+async function planoValidado(loja) {
+  loja.setInventory({ ok: true, migrations: INVENTARIO });
+  const criado = await criarPlano(loja);
+  const validado = await validar(loja, criado.plan.id, 1);
+  return validado.plan.id;
 }
 
-async function createValidatedPlan(store, extras = {}) {
-  store.setInventory({ ok: true, migrations: extras.migrations || [M1, M2] });
-  const created = await createDbReleasePlan({
-    environment: extras.environment || "HML",
-    targetReleaseSha: extras.targetReleaseSha || TARGET,
-    baseSha: extras.baseSha || BASE,
-  }, { store, actor: ACTOR, nowMs: NOW });
-  const validated = await validateDbReleasePlan({ id: created.plan.id }, {
-    store,
-    actor: ACTOR,
-    nowMs: NOW + 1_000,
-  });
-  return { created, validated };
+async function planoAprovado(loja) {
+  const id = await planoValidado(loja);
+  await aprovar(loja, id, 2);
+  return id;
 }
 
-describe("db-release-plan-hash — canonicalização determinística", () => {
+describe("hash do plano — canonicalização determinística", () => {
   it("documenta SHA-256 e versão de canonicalização", () => {
     expect(PLAN_HASH_ALGORITHM).toBe("sha256");
     expect(PLAN_HASH_CANONICAL_VERSION).toBe(1);
-    expect(hashSource).toContain("chaves em ordem alfabética");
-    expect(hashSource).not.toMatch(/\bfetch\s*\(/);
-    expect(hashSource).not.toMatch(/(?:^|\n)\s*process\.env/);
+    expect(fonteHash).toContain("chaves em ordem alfabética");
+    expect(fonteHash).not.toMatch(/\bfetch\s*\(/);
+    expect(fonteHash).not.toMatch(/(?:^|\n)\s*process\.env/);
   });
 
-  it("mesmo conteúdo → mesmo hash e mesmo canonical", () => {
-    const left = frozenPlanIdentity(identity());
-    const right = frozenPlanIdentity(identity());
-    expect(left.ok).toBe(true);
-    expect(left.planHash).toBe(right.planHash);
-    expect(left.canonical).toBe(canonicalizePlanIdentity(identity()));
-    expect(left.planHash).toBe(computePlanHash(identity()));
-    expect(left.planHash).toMatch(/^[0-9a-f]{64}$/);
+  it("mesmo conteúdo gera o mesmo hash e o mesmo canonical", () => {
+    const esquerda = frozenPlanIdentity(identidade());
+    const direita = frozenPlanIdentity(identidade());
+    expect(esquerda.ok).toBe(true);
+    expect(esquerda.planHash).toBe(direita.planHash);
+    expect(esquerda.canonical).toBe(canonicalizePlanIdentity(identidade()));
+    expect(esquerda.planHash).toBe(computePlanHash(identidade()));
+    expect(esquerda.planHash).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  it("troca de ordem das migrations → hash diferente", () => {
-    const original = computePlanHash(identity());
-    const swapped = computePlanHash(identity({
-      migrations: [
-        { ...M2, order: 1 },
-        { ...M1, order: 2 },
-      ],
-    }));
-    expect(swapped).not.toBe(original);
-  });
-
-  it("troca de sha256 → hash diferente", () => {
-    expect(computePlanHash(identity({
-      migrations: [{ ...M1, sha256: "1".repeat(64) }, M2],
-    }))).not.toBe(computePlanHash(identity()));
-  });
-
-  it("troca de gitBlob → hash diferente", () => {
-    expect(computePlanHash(identity({
-      migrations: [{ ...M1, gitBlob: "1".repeat(40) }, M2],
-    }))).not.toBe(computePlanHash(identity()));
-  });
-
-  it("troca de bytes → hash diferente", () => {
-    expect(computePlanHash(identity({
-      migrations: [{ ...M1, bytes: 121 }, M2],
-    }))).not.toBe(computePlanHash(identity()));
-  });
-
-  it("troca de target SHA → hash diferente", () => {
-    expect(computePlanHash(identity({ targetReleaseSha: "1".repeat(40) })))
-      .not.toBe(computePlanHash(identity()));
-  });
-
-  it("troca de base SHA → hash diferente", () => {
-    expect(computePlanHash(identity({ baseSha: "1".repeat(40) })))
-      .not.toBe(computePlanHash(identity()));
-  });
-
-  it("troca de environment → hash diferente", () => {
-    expect(computePlanHash(identity({ environment: "PROD" })))
-      .not.toBe(computePlanHash(identity()));
-  });
-
-  it("classification entra no hash", () => {
-    expect(computePlanHash(identity({
-      migrations: [{ ...M1, classification: "PROHIBITED" }, M2],
-    }))).not.toBe(computePlanHash(identity()));
+  it.each([
+    ["ordem das migrations", identidade({ migrations: [{ ...MIGRACAO_161, order: 1 }, { ...MIGRACAO_160, order: 2 }] })],
+    ["sha256", comPrimeira({ sha256: sha256De("1") })],
+    ["gitBlob", comPrimeira({ gitBlob: sha1De("1") })],
+    ["bytes", comPrimeira({ bytes: 121 })],
+    ["target SHA", identidade({ targetReleaseSha: sha1De("1") })],
+    ["base SHA", identidade({ baseSha: sha1De("1") })],
+    ["environment", identidade({ environment: "PROD" })],
+    ["classification", comPrimeira({ classification: "PROHIBITED" })],
+  ])("alterar %s muda o hash", (_campo, alterada) => {
+    expect(computePlanHash(alterada)).not.toBe(computePlanHash(identidade()));
   });
 });
 
-describe("db-release-plan — máquina de estados", () => {
-  it("CREATE null → DRAFT com actor server-derived e environment allowlisted", async () => {
-    const store = createMemoryPlanStore();
-    const result = await createDbReleasePlan({
-      environment: "PROD",
-      targetReleaseSha: TARGET,
-      baseSha: BASE,
+describe("plano de liberação — máquina de estados", () => {
+  it("criar: nasce DRAFT, com ator vindo do servidor e ambiente permitido", async () => {
+    const loja = criarLojaDePlanos();
+    const resultado = await createDbReleasePlan({
+      ...rascunho("PROD"),
       status: "APPROVED",
       createdBy: "11111111-1111-4111-8111-111111111111",
       planHash: "0".repeat(64),
-    }, { store, actor: ACTOR, nowMs: NOW });
-    expect(result.ok).toBe(true);
-    expect(result.plan.status).toBe("DRAFT");
-    expect(result.plan.environment).toBe("PROD");
-    expect(result.plan.createdBy).toBe(ACTOR_ID);
-    expect(result.plan.planHash).toBe(draftPlanHash({
+    }, contexto(loja, 0));
+
+    const { plan } = resultado;
+    expect(resultado.ok).toBe(true);
+    expect(plan).toMatchObject({
+      status: "DRAFT",
       environment: "PROD",
-      targetReleaseSha: TARGET,
-      baseSha: BASE,
-    }).planHash);
-    expect(result.plan.canRequestExecution).toBe(false);
-    expect(result.plan.executionCreated).toBe(false);
-    expect(result.plan.prodAccessAuthorized).toBe(false);
-    expect(result.plan.futureExecutionBoundary).toBe(FUTURE_EXECUTE_NOW_BOUNDARY);
-    expect(store.events.map((event) => event.eventType)).toEqual(["DB_PLAN_CREATED"]);
-    expect(store.events[0].metadata.prodAccessAuthorized).toBe(false);
-  });
-
-  it("VALIDATE DRAFT → VALIDATED congela inventário server-side", async () => {
-    const store = createMemoryPlanStore({ inventory: { ok: true, migrations: [M1, M2] } });
-    const created = await createDbReleasePlan({
-      environment: "HML",
-      targetReleaseSha: TARGET,
-      baseSha: BASE,
-    }, { store, actor: ACTOR, nowMs: NOW });
-    const validated = await validateDbReleasePlan({ id: created.plan.id }, {
-      store,
-      actor: ACTOR,
-      nowMs: NOW + 1_000,
+      createdBy: ID_ATOR,
+      canRequestExecution: false,
+      executionCreated: false,
+      prodAccessAuthorized: false,
+      futureExecutionBoundary: FUTURE_EXECUTE_NOW_BOUNDARY,
     });
-    expect(validated.ok).toBe(true);
-    expect(validated.plan.status).toBe("VALIDATED");
-    expect(validated.plan.migrationCount).toBe(2);
-    expect(validated.plan.planHash).toBe(computePlanHash(identity()));
-    expect(validated.plan.migrations.map((row) => row.filename)).toEqual([M1.filename, M2.filename]);
-    expect(store.events.map((event) => event.eventType)).toEqual(["DB_PLAN_CREATED", "DB_PLAN_VALIDATED"]);
+    expect(plan.planHash).toBe(draftPlanHash(rascunho("PROD")).planHash);
+    expect(loja.events.map((evento) => evento.eventType)).toEqual(["DB_PLAN_CREATED"]);
+    expect(loja.events[0].metadata.prodAccessAuthorized).toBe(false);
   });
 
-  it("APPROVE exige APROVAR, actor UUID e hash congelado", async () => {
-    const store = createMemoryPlanStore();
-    const { validated } = await createValidatedPlan(store);
-    const denied = await approveDbReleasePlan({
-      id: validated.plan.id,
-      confirmation: "OK",
-    }, { store, actor: ACTOR, nowMs: NOW + 2_000 });
-    expect(denied.error).toBe("CONFIRMATION_INVALID");
-    const approved = await approveDbReleasePlan({
-      id: validated.plan.id,
-      confirmation: PLAN_APPROVE_CONFIRMATION,
-    }, { store, actor: ACTOR, nowMs: NOW + 2_000 });
-    expect(approved.ok).toBe(true);
-    expect(approved.plan.status).toBe("APPROVED");
-    expect(approved.plan.approvedBy).toBe(ACTOR_ID);
-    expect(approved.plan.approvedAt).toBe(new Date(NOW + 2_000).toISOString());
-    expect(approved.plan.canRequestExecution).toBe(true);
-    expect(approved.plan.executionCreated).toBe(false);
-    expect(canRequestPlanExecution(approved.plan.status)).toBe(true);
+  it("validar: DRAFT vira VALIDATED e congela o inventário do servidor", async () => {
+    const loja = criarLojaDePlanos({ inventario: { ok: true, migrations: INVENTARIO } });
+    const criado = await criarPlano(loja);
+    const validado = await validar(loja, criado.plan.id, 1);
+
+    expect(validado.ok).toBe(true);
+    expect(validado.plan.status).toBe("VALIDATED");
+    expect(validado.plan.migrationCount).toBe(2);
+    expect(validado.plan.planHash).toBe(computePlanHash(identidade()));
+    expect(validado.plan.migrations.map((linha) => linha.filename))
+      .toEqual(INVENTARIO.map((migracao) => migracao.filename));
+    expect(loja.events.map((evento) => evento.eventType)).toEqual(["DB_PLAN_CREATED", "DB_PLAN_VALIDATED"]);
   });
 
-  it("SCHEDULE persiste timestamp futuro e não cria execução", async () => {
-    const store = createMemoryPlanStore();
-    const { validated } = await createValidatedPlan(store);
-    await approveDbReleasePlan({
-      id: validated.plan.id,
-      confirmation: PLAN_APPROVE_CONFIRMATION,
-    }, { store, actor: ACTOR, nowMs: NOW + 2_000 });
-    const scheduledAt = new Date(NOW + 10 * 60_000).toISOString();
-    const scheduled = await scheduleDbReleasePlan({
-      id: validated.plan.id,
-      confirmation: PLAN_SCHEDULE_CONFIRMATION,
-      scheduledAt,
-    }, { store, actor: ACTOR, nowMs: NOW + 3_000 });
-    expect(scheduled.ok).toBe(true);
-    expect(scheduled.plan.status).toBe("SCHEDULED");
-    expect(scheduled.plan.scheduledAt).toBe(scheduledAt);
-    expect(scheduled.plan.canRequestExecution).toBe(false);
-    expect(scheduled.plan.executionCreated).toBe(false);
-    expect(store.events.at(-1).metadata.executionCreated).toBe(false);
-    expect(store.events.at(-1).metadata.backupTriggered).toBe(false);
-    expect(store.events.at(-1).metadata.maintenanceStarted).toBe(false);
-  });
+  it("aprovar: exige a palavra APROVAR, ator UUID e hash congelado", async () => {
+    const loja = criarLojaDePlanos();
+    const id = await planoValidado(loja);
 
-  it("CANCEL é permitido só em estados pré-execução", async () => {
-    const store = createMemoryPlanStore();
-    const created = await createDbReleasePlan({
-      environment: "HML",
-      targetReleaseSha: TARGET,
-      baseSha: BASE,
-    }, { store, actor: ACTOR, nowMs: NOW });
-    const canceled = await cancelDbReleasePlan({
-      id: created.plan.id,
-      confirmation: PLAN_CANCEL_CONFIRMATION,
-    }, { store, actor: ACTOR, nowMs: NOW + 500 });
-    expect(canceled.ok).toBe(true);
-    expect(canceled.plan.status).toBe("CANCELED");
-  });
+    const negada = await aprovar(loja, id, 2, "OK");
+    expect(negada.error).toBe("CONFIRMATION_INVALID");
 
-  it("rejeita transições ilegais e statuses do executor", async () => {
-    const store = createMemoryPlanStore();
-    const created = await createDbReleasePlan({
-      environment: "HML",
-      targetReleaseSha: TARGET,
-      baseSha: BASE,
-    }, { store, actor: ACTOR, nowMs: NOW });
-    const draftApprove = await approveDbReleasePlan({
-      id: created.plan.id,
-      confirmation: PLAN_APPROVE_CONFIRMATION,
-    }, { store, actor: ACTOR, nowMs: NOW + 1_000 });
-    expect(draftApprove.error).toBe("INVALID_TRANSITION");
-    const draftSchedule = await scheduleDbReleasePlan({
-      id: created.plan.id,
-      confirmation: PLAN_SCHEDULE_CONFIRMATION,
-      scheduledAt: new Date(NOW + 10 * 60_000).toISOString(),
-    }, { store, actor: ACTOR, nowMs: NOW + 1_000 });
-    expect(draftSchedule.error).toBe("INVALID_TRANSITION");
-
-    const { validated } = await createValidatedPlan(store);
-    const validatedSchedule = await scheduleDbReleasePlan({
-      id: validated.plan.id,
-      confirmation: PLAN_SCHEDULE_CONFIRMATION,
-      scheduledAt: new Date(NOW + 10 * 60_000).toISOString(),
-    }, { store, actor: ACTOR, nowMs: NOW + 2_000 });
-    expect(validatedSchedule.error).toBe("INVALID_TRANSITION");
-
-    await approveDbReleasePlan({
-      id: validated.plan.id,
-      confirmation: PLAN_APPROVE_CONFIRMATION,
-    }, { store, actor: ACTOR, nowMs: NOW + 2_000 });
-    const approveToValidate = await validateDbReleasePlan({ id: validated.plan.id }, {
-      store,
-      actor: ACTOR,
-      nowMs: NOW + 3_000,
+    const aprovada = await aprovar(loja, id, 2);
+    expect(aprovada.ok).toBe(true);
+    expect(aprovada.plan).toMatchObject({
+      status: "APPROVED",
+      approvedBy: ID_ATOR,
+      approvedAt: iso(apos(2)),
+      canRequestExecution: true,
+      executionCreated: false,
     });
-    expect(approveToValidate.error).toBe("INVALID_TRANSITION");
+    expect(canRequestPlanExecution(aprovada.plan.status)).toBe(true);
+  });
 
-    await scheduleDbReleasePlan({
-      id: validated.plan.id,
-      confirmation: PLAN_SCHEDULE_CONFIRMATION,
-      scheduledAt: new Date(NOW + 10 * 60_000).toISOString(),
-    }, { store, actor: ACTOR, nowMs: NOW + 3_000 });
-    const scheduleToApprove = await approveDbReleasePlan({
-      id: validated.plan.id,
-      confirmation: PLAN_APPROVE_CONFIRMATION,
-    }, { store, actor: ACTOR, nowMs: NOW + 4_000 });
-    expect(scheduleToApprove.error).toBe("INVALID_TRANSITION");
+  it("agendar: grava o horário futuro e não cria execução", async () => {
+    const loja = criarLojaDePlanos();
+    const id = await planoAprovado(loja);
+    const horario = iso(apos(600));
 
-    await store.transitionPlanRow({
-      id: validated.plan.id,
+    const agendada = await agendar(loja, id, 3, horario);
+    expect(agendada.ok).toBe(true);
+    expect(agendada.plan).toMatchObject({
+      status: "SCHEDULED",
+      scheduledAt: horario,
+      canRequestExecution: false,
+      executionCreated: false,
+    });
+    const ultimo = loja.events.at(-1).metadata;
+    expect(ultimo.executionCreated).toBe(false);
+    expect(ultimo.backupTriggered).toBe(false);
+    expect(ultimo.maintenanceStarted).toBe(false);
+  });
+
+  it("cancelar: permitido em estado anterior à execução", async () => {
+    const loja = criarLojaDePlanos();
+    const criado = await criarPlano(loja);
+    const cancelado = await cancelar(loja, criado.plan.id, 0.5);
+    expect(cancelado.ok).toBe(true);
+    expect(cancelado.plan.status).toBe("CANCELED");
+  });
+
+  it("recusa transições ilegais e status que pertencem ao executor", async () => {
+    const loja = criarLojaDePlanos();
+    const rascunhoCriado = await criarPlano(loja);
+    expect((await aprovar(loja, rascunhoCriado.plan.id, 1)).error).toBe("INVALID_TRANSITION");
+    expect((await agendar(loja, rascunhoCriado.plan.id, 1)).error).toBe("INVALID_TRANSITION");
+
+    const id = await planoValidado(loja);
+    expect((await agendar(loja, id, 2)).error).toBe("INVALID_TRANSITION");
+
+    await aprovar(loja, id, 2);
+    expect((await validar(loja, id, 3)).error).toBe("INVALID_TRANSITION");
+
+    await agendar(loja, id, 3);
+    expect((await aprovar(loja, id, 4)).error).toBe("INVALID_TRANSITION");
+
+    // O executor leva o plano a RUNNING; a partir daí o usuário não cancela mais.
+    const { row } = await loja.getPlanRow(id);
+    await loja.transitionPlanRow({
+      id,
       fromStatus: "SCHEDULED",
-      expectedUpdatedAt: (await store.getPlanRow(validated.plan.id)).row.updated_at,
-      expectedPlanHash: (await store.getPlanRow(validated.plan.id)).row.plan_hash,
+      expectedUpdatedAt: row.updated_at,
+      expectedPlanHash: row.plan_hash,
       patch: { status: "RUNNING" },
     });
-    const runningCancel = await cancelDbReleasePlan({
-      id: validated.plan.id,
-      confirmation: PLAN_CANCEL_CONFIRMATION,
-    }, { store, actor: ACTOR, nowMs: NOW + 5_000 });
-    expect(runningCancel.error).toBe("INVALID_TRANSITION");
+    expect((await cancelar(loja, id, 5)).error).toBe("INVALID_TRANSITION");
+
     expect(isPlanExecutorOwnedStatus("RUNNING")).toBe(true);
     expect(isPlanExecutorOwnedStatus("SUCCEEDED")).toBe(true);
     expect(isLegalPlanUserTransition("DRAFT", "APPROVED", "APPROVE")).toBe(false);
     expect(PLAN_USER_TRANSITIONS).toHaveLength(7);
   });
 
-  it("rejeita transição concorrente/stale", async () => {
-    const store = createMemoryPlanStore({ inventory: { ok: true, migrations: [M1, M2] } });
-    const created = await createDbReleasePlan({
-      environment: "HML",
-      targetReleaseSha: TARGET,
-      baseSha: BASE,
-    }, { store, actor: ACTOR, nowMs: NOW });
-    const first = await validateDbReleasePlan({ id: created.plan.id }, {
-      store,
-      actor: ACTOR,
-      nowMs: NOW + 1_000,
-    });
-    expect(first.ok).toBe(true);
-    const stale = await store.transitionPlanRow({
-      id: created.plan.id,
+  it("recusa transição concorrente ou defasada", async () => {
+    const loja = criarLojaDePlanos({ inventario: { ok: true, migrations: INVENTARIO } });
+    const criado = await criarPlano(loja);
+    const primeira = await validar(loja, criado.plan.id, 1);
+    expect(primeira.ok).toBe(true);
+
+    const defasada = await loja.transitionPlanRow({
+      id: criado.plan.id,
       fromStatus: "DRAFT",
-      expectedUpdatedAt: created.plan.updatedAt,
-      expectedPlanHash: created.plan.planHash,
+      expectedUpdatedAt: criado.plan.updatedAt,
+      expectedPlanHash: criado.plan.planHash,
       patch: { status: "VALIDATED" },
     });
-    expect(stale.ok).toBe(false);
-    expect(stale.error).toBe("PLAN_CONFLICT");
+    expect(defasada.ok).toBe(false);
+    expect(defasada.error).toBe("PLAN_CONFLICT");
   });
 
-  it("idempotência: reaplicar a mesma transição não emite segundo evento", async () => {
-    const store = createMemoryPlanStore();
-    const { validated } = await createValidatedPlan(store);
-    const first = await approveDbReleasePlan({
-      id: validated.plan.id,
-      confirmation: PLAN_APPROVE_CONFIRMATION,
-    }, { store, actor: ACTOR, nowMs: NOW + 2_000 });
-    const before = store.events.length;
-    const second = await approveDbReleasePlan({
-      id: validated.plan.id,
-      confirmation: PLAN_APPROVE_CONFIRMATION,
-    }, { store, actor: ACTOR, nowMs: NOW + 3_000 });
-    expect(second.ok).toBe(true);
-    expect(second.alreadyApplied).toBe(true);
-    expect(second.plan.status).toBe("APPROVED");
-    expect(store.events.length).toBe(before);
-    expect(first.alreadyApplied).toBe(false);
+  it("idempotência: repetir a transição não gera um segundo evento", async () => {
+    const loja = criarLojaDePlanos();
+    const id = await planoValidado(loja);
+
+    const primeira = await aprovar(loja, id, 2);
+    const eventosAntes = loja.events.length;
+    const segunda = await aprovar(loja, id, 3);
+
+    expect(segunda.ok).toBe(true);
+    expect(segunda.alreadyApplied).toBe(true);
+    expect(segunda.plan.status).toBe("APPROVED");
+    expect(loja.events.length).toBe(eventosAntes);
+    expect(primeira.alreadyApplied).toBe(false);
   });
 
-  it("plano PROD não autoriza acesso PROD", async () => {
-    const store = createMemoryPlanStore({ inventory: { ok: true, migrations: [M1, M2] } });
-    const created = await createDbReleasePlan({
-      environment: "PROD",
-      targetReleaseSha: TARGET,
-      baseSha: BASE,
-    }, { store, actor: ACTOR, nowMs: NOW });
-    expect(created.plan.prodAccessAuthorized).toBe(false);
-    expect(storeSource).not.toMatch(/rwnzggjxhxnfrhstbxkm/);
-    expect(storeSource).not.toMatch(/zzixvyspwszewhxzusot/);
-    expect(storeSource).not.toMatch(/environment === ["']PROD["']/);
-    expect(planSource).not.toMatch(/EXECUTE_NOW_APPROVAL_START/);
-    expect(planSource).not.toMatch(/createBackup|apply_migration|cron/);
+  it("plano de PROD não autoriza acesso a PROD", async () => {
+    const loja = criarLojaDePlanos({ inventario: { ok: true, migrations: INVENTARIO } });
+    const criado = await criarPlano(loja, "PROD");
+    expect(criado.plan.prodAccessAuthorized).toBe(false);
+
+    expect(fonteLoja).not.toMatch(/rwnzggjxhxnfrhstbxkm/);
+    expect(fonteLoja).not.toMatch(/zzixvyspwszewhxzusot/);
+    expect(fonteLoja).not.toMatch(/environment === ["']PROD["']/);
+    expect(fontePlano).not.toMatch(/EXECUTE_NOW_APPROVAL_START/);
+    expect(fontePlano).not.toMatch(/createBackup|apply_migration|cron/);
   });
 });

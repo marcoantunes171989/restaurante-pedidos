@@ -1,8 +1,5 @@
 import { execFileSync } from "node:child_process";
-import crypto from "node:crypto";
-import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
   SCHEMA_SAFETY_PARSER_VERSION,
@@ -13,79 +10,78 @@ import {
   bindSafetyEvidence,
   isSafetyEvidenceBound,
 } from "../../server/db-migration-safety.js";
-import { tokenizeSql, splitStatements, significantTokens, utf8ByteLength } from "../../server/db-sql-structure.js";
+import { significantTokens, splitStatements, tokenizeSql, utf8ByteLength } from "../../server/db-sql-structure.js";
 import { createDbReleasePlan, validateDbReleasePlan } from "../../server/db-release-plan.js";
+import { RAIZ, lerFonte, sha1De, sha256De } from "./helpers/pdbLiberacao.js";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const safetySource = readFileSync(resolve(root, "server/db-migration-safety.js"), "utf8");
-const structureSource = readFileSync(resolve(root, "server/db-sql-structure.js"), "utf8");
-const storeSource = readFileSync(resolve(root, "server/db-migration-safety-store.js"), "utf8");
+const fonteAnalisador = lerFonte("server/db-migration-safety.js");
+const fonteEstrutura = lerFonte("server/db-sql-structure.js");
+const fonteLoja = lerFonte("server/db-migration-safety-store.js");
 
 const BLOB_160 = "7f2784b5720aece674d953b32da351db21085421";
 const BLOB_161 = "a83bf385eae5fc088019ad455556fbe4f37e4a9d";
 
-function gitBlob(sha) {
-  return execFileSync("git", ["cat-file", "blob", sha], { cwd: root });
+const blobGit = (sha) => execFileSync("git", ["cat-file", "blob", sha], { cwd: RAIZ });
+const sha256Do = (conteudo) => createHash("sha256").update(conteudo).digest("hex");
+
+function analisar(sql, { filename = "x.sql", identity } = {}) {
+  return analyzeMigrationSql({ filename, sql, identity });
 }
 
-function analyze(sql, extras = {}) {
-  return analyzeMigrationSql({ filename: extras.filename || "x.sql", sql, identity: extras.identity });
-}
+const codigosDe = (resultado) => resultado.findings.map((achado) => achado.code);
+const classeDe = (sql) => analisar(sql).classification;
 
-function codes(result) {
-  return result.findings.map((item) => item.code);
-}
+// Função plpgsql com o corpo informado, usada em vários cenários.
+const funcaoComCorpo = (corpo) => `
+  create function public.f() returns void language plpgsql as $$
+  begin
+    ${corpo}
+  end;
+  $$;
+`;
 
-describe("db-migration-safety — contrato", () => {
+describe("segurança de migration — contrato", () => {
   it("expõe versão determinística e parser estrutural", () => {
     expect(SCHEMA_SAFETY_VALIDATOR_VERSION).toBe("pdb-schema-safety-v1");
     expect(SCHEMA_SAFETY_PARSER_VERSION).toBe("pdb-sql-structure-v1");
-    expect(structureSource).toContain("tokenizeSql");
-    expect(structureSource).toContain("dollar_string");
-    expect(safetySource).not.toMatch(/\bfetch\s*\(/);
-    expect(safetySource).not.toMatch(/\beval\s*\(/);
-    expect(safetySource).not.toMatch(/new Function/);
-    expect(safetySource).not.toMatch(/(?:^|\n)\s*process\.env/);
-    expect(storeSource).not.toMatch(/\bfetch\s*\(/);
-    expect(storeSource).not.toMatch(/\beval\s*\(/);
-    expect(storeSource).not.toMatch(/(?:^|\n)\s*process\.env/);
+    expect(fonteEstrutura).toContain("tokenizeSql");
+    expect(fonteEstrutura).toContain("dollar_string");
+    for (const fonte of [fonteAnalisador, fonteLoja]) {
+      expect(fonte).not.toMatch(/\bfetch\s*\(/);
+      expect(fonte).not.toMatch(/\beval\s*\(/);
+      expect(fonte).not.toMatch(/(?:^|\n)\s*process\.env/);
+    }
+    expect(fonteAnalisador).not.toMatch(/new Function/);
   });
 
   it("não classifica por regex de substring no SQL cru", () => {
-    expect(safetySource).not.toMatch(/sql\.(?:match|search)\(\s*\/(?:insert|update|delete)/i);
+    expect(fonteAnalisador).not.toMatch(/sql\.(?:match|search)\(\s*\/(?:insert|update|delete)/i);
   });
 });
 
-describe("db-migration-safety — lexical", () => {
-  it("não dispara DML em comentário, string ou dollar-quote de definição", () => {
-    const result = analyze(`
+describe("segurança de migration — análise léxica", () => {
+  it("não dispara DML em comentário, string ou definição entre dollar-quotes", () => {
+    const resultado = analisar(`
       -- UPDATE produtos SET preco = 1;
       comment on column x.y is 'UPDATE produtos SET preco = 1';
-      create function public.f()
-      returns void
-      language plpgsql
-      as $$
-      begin
-        UPDATE produtos SET preco = 1;
-      end;
-      $$;
+      ${funcaoComCorpo("UPDATE produtos SET preco = 1;")}
     `);
-    expect(result.classification).toBe("REVIEW_REQUIRED");
-    expect(result.dmlCount).toBe(0);
-    expect(codes(result)).not.toContain("TOP_LEVEL_DML");
-    expect(codes(result)).toContain("FUNCTION_BODY_DML");
+    expect(resultado.classification).toBe("REVIEW_REQUIRED");
+    expect(resultado.dmlCount).toBe(0);
+    expect(codigosDe(resultado)).not.toContain("TOP_LEVEL_DML");
+    expect(codigosDe(resultado)).toContain("FUNCTION_BODY_DML");
   });
 
   it("não interpreta -- DROP TABLE como DROP ativo", () => {
-    const result = analyze(`
+    const resultado = analisar(`
       -- DROP TABLE public.clientes;
       comment on table public.x is 'DROP TABLE';
     `);
-    expect(result.classification).toBe("SAFE_AUTO");
-    expect(codes(result)).not.toContain("DROP_TABLE");
+    expect(resultado.classification).toBe("SAFE_AUTO");
+    expect(codigosDe(resultado)).not.toContain("DROP_TABLE");
   });
 
-  it("dollar-quote com ponto-e-vírgula interno não parte statements", () => {
+  it("ponto-e-vírgula dentro de dollar-quote não parte o statement", () => {
     const sql = `
       create function public.f() returns void language plpgsql as $$
       begin
@@ -95,310 +91,322 @@ describe("db-migration-safety — lexical", () => {
       $$;
       comment on function public.f() is 'ok';
     `;
-    const split = splitStatements(sql);
-    expect(split.ok).toBe(true);
-    expect(split.statements).toHaveLength(2);
-    const result = analyze(sql);
-    expect(result.statementCount).toBe(2);
-    expect(result.classification).toBe("REVIEW_REQUIRED");
+    const partido = splitStatements(sql);
+    expect(partido.ok).toBe(true);
+    expect(partido.statements).toHaveLength(2);
+
+    const resultado = analisar(sql);
+    expect(resultado.statementCount).toBe(2);
+    expect(resultado.classification).toBe("REVIEW_REQUIRED");
   });
 
-  it("suporta dollar-quote com tag", () => {
-    const result = analyze(`
+  it("aceita dollar-quote com tag", () => {
+    const resultado = analisar(`
       create function public.f() returns integer language plpgsql as $function$
       begin
         return 1;
       end;
       $function$;
     `);
-    expect(result.classification).toBe("REVIEW_REQUIRED");
-    expect(result.findings.some((item) => item.code === "CREATE_FUNCTION")).toBe(true);
+    expect(resultado.classification).toBe("REVIEW_REQUIRED");
+    expect(codigosDe(resultado)).toContain("CREATE_FUNCTION");
   });
 
-  it("identificadores citados não viram keyword", () => {
-    const result = analyze(`create table public."UPDATE" ("DELETE" text);`);
-    expect(result.classification).toBe("SAFE_AUTO");
-    expect(codes(result)).not.toContain("TOP_LEVEL_DML");
+  it("identificador entre aspas não vira palavra-chave", () => {
+    const resultado = analisar(`create table public."UPDATE" ("DELETE" text);`);
+    expect(resultado.classification).toBe("SAFE_AUTO");
+    expect(codigosDe(resultado)).not.toContain("TOP_LEVEL_DML");
   });
 
-  it("comentário no meio de keyword NÃO concatena (PostgreSQL)", () => {
-    const tokens = significantTokens(tokenizeSql("UP/*x*/DATE t SET x = 1;").tokens);
-    expect(tokens.map((token) => token.value)).toEqual(["UP", "DATE", "t", "SET", "x", "=", "1", ";"]);
-    const result = analyze("UP/*x*/DATE t SET x = 1;");
-    expect(result.classification).toBe("PROHIBITED");
-    expect(codes(result)).toContain("SQL_UNPARSEABLE_OR_UNCERTAIN");
-    expect(codes(result)).not.toContain("TOP_LEVEL_DML");
+  it("comentário no meio de palavra-chave não a concatena (como no PostgreSQL)", () => {
+    const sql = "UP/*x*/DATE t SET x = 1;";
+    const valores = significantTokens(tokenizeSql(sql).tokens).map((token) => token.value);
+    expect(valores).toEqual(["UP", "DATE", "t", "SET", "x", "=", "1", ";"]);
+
+    const resultado = analisar(sql);
+    expect(resultado.classification).toBe("PROHIBITED");
+    expect(codigosDe(resultado)).toContain("SQL_UNPARSEABLE_OR_UNCERTAIN");
+    expect(codigosDe(resultado)).not.toContain("TOP_LEVEL_DML");
   });
 
-  it("UPDATE/*x*/ com keyword completa continua DML", () => {
-    const result = analyze("UPDATE/*x*/ public.t SET x = 1;");
-    expect(result.classification).toBe("PROHIBITED");
-    expect(codes(result)).toContain("TOP_LEVEL_DML");
+  it("UPDATE/*x*/ com a palavra completa continua sendo DML", () => {
+    const resultado = analisar("UPDATE/*x*/ public.t SET x = 1;");
+    expect(resultado.classification).toBe("PROHIBITED");
+    expect(codigosDe(resultado)).toContain("TOP_LEVEL_DML");
   });
 });
 
-describe("db-migration-safety — DML / DDL", () => {
+describe("segurança de migration — DML e DDL", () => {
   it.each([
-    ["INSERT INTO t VALUES (1);", "INSERT"],
-    ["update t set x = 1;", "UPDATE"],
-    ["DELETE FROM t;", "DELETE"],
-    ["MERGE INTO t USING s ON t.id = s.id WHEN MATCHED THEN UPDATE SET x = 1;", "MERGE"],
-    ["TRUNCATE t;", "TRUNCATE"],
-    ["COPY t FROM stdin;", "COPY"],
+    "INSERT INTO t VALUES (1);",
+    "update t set x = 1;",
+    "DELETE FROM t;",
+    "MERGE INTO t USING s ON t.id = s.id WHEN MATCHED THEN UPDATE SET x = 1;",
+    "TRUNCATE t;",
+    "COPY t FROM stdin;",
   ])("%s é PROHIBITED", (sql) => {
-    const result = analyze(sql);
-    expect(result.classification).toBe("PROHIBITED");
-    expect(result.dmlCount).toBeGreaterThan(0);
-    expect(codes(result)).toContain("TOP_LEVEL_DML");
+    const resultado = analisar(sql);
+    expect(resultado.classification).toBe("PROHIBITED");
+    expect(resultado.dmlCount).toBeGreaterThan(0);
+    expect(codigosDe(resultado)).toContain("TOP_LEVEL_DML");
   });
 
   it("CREATE TABLE AS SELECT e SELECT INTO são proibidos", () => {
-    expect(analyze("create table t as select 1 as id;").classification).toBe("PROHIBITED");
-    expect(codes(analyze("create table t as select 1 as id;"))).toContain("CREATE_TABLE_AS");
-    expect(analyze("select * into t from s;").classification).toBe("PROHIBITED");
-    expect(codes(analyze("select * into t from s;"))).toContain("SELECT_INTO");
+    const criaTabelaPorSelect = analisar("create table t as select 1 as id;");
+    expect(criaTabelaPorSelect.classification).toBe("PROHIBITED");
+    expect(codigosDe(criaTabelaPorSelect)).toContain("CREATE_TABLE_AS");
+
+    const selectInto = analisar("select * into t from s;");
+    expect(selectInto.classification).toBe("PROHIBITED");
+    expect(codigosDe(selectInto)).toContain("SELECT_INTO");
   });
 
-  it("DROP TABLE / COLUMN / ALTER TYPE / CASCADE são proibidos", () => {
-    expect(analyze("drop table public.t;").classification).toBe("PROHIBITED");
-    expect(analyze("alter table public.t drop column x;").classification).toBe("PROHIBITED");
-    expect(codes(analyze("alter table public.t drop constraint t_chk;"))).toContain("DROP_CONSTRAINT");
-    expect(codes(analyze("alter table public.t drop constraint t_chk;"))).not.toContain("DROP_COLUMN");
-    expect(analyze("alter table public.t alter column x type int;").classification).toBe("PROHIBITED");
-    expect(analyze("drop table public.t cascade;").classification).toBe("PROHIBITED");
-    expect(analyze("alter type public.mood add value 'x';").classification).toBe("PROHIBITED");
+  it("DROP TABLE, DROP COLUMN, ALTER TYPE e CASCADE são proibidos", () => {
+    expect(classeDe("drop table public.t;")).toBe("PROHIBITED");
+    expect(classeDe("alter table public.t drop column x;")).toBe("PROHIBITED");
+    expect(classeDe("alter table public.t alter column x type int;")).toBe("PROHIBITED");
+    expect(classeDe("drop table public.t cascade;")).toBe("PROHIBITED");
+    expect(classeDe("alter type public.mood add value 'x';")).toBe("PROHIBITED");
+
+    const soConstraint = codigosDe(analisar("alter table public.t drop constraint t_chk;"));
+    expect(soConstraint).toContain("DROP_CONSTRAINT");
+    expect(soConstraint).not.toContain("DROP_COLUMN");
   });
 
-  it("ADD COLUMN anulável é SAFE_AUTO; com default é REVIEW_REQUIRED", () => {
-    expect(analyze("alter table public.t add column x text;").classification).toBe("SAFE_AUTO");
-    expect(analyze("alter table public.t add column x text default 'a';").classification).toBe("REVIEW_REQUIRED");
-    expect(codes(analyze("alter table public.t add column x text default 'a';"))).toContain("ADD_COLUMN_DEFAULT");
+  it("ADD COLUMN anulável é SAFE_AUTO; com default exige revisão", () => {
+    expect(classeDe("alter table public.t add column x text;")).toBe("SAFE_AUTO");
+
+    const comDefault = analisar("alter table public.t add column x text default 'a';");
+    expect(comDefault.classification).toBe("REVIEW_REQUIRED");
+    expect(codigosDe(comDefault)).toContain("ADD_COLUMN_DEFAULT");
   });
 
-  it("CREATE INDEX / GRANT / RLS / constraint são REVIEW_REQUIRED", () => {
-    expect(analyze("create index t_idx on public.t (x);").classification).toBe("REVIEW_REQUIRED");
-    expect(analyze("create index concurrently t_idx on public.t (x);").classification).toBe("REVIEW_REQUIRED");
-    expect(analyze("alter table public.t add constraint t_pk primary key (id);").classification).toBe("REVIEW_REQUIRED");
-    expect(analyze("alter table public.t enable row level security;").classification).toBe("REVIEW_REQUIRED");
-    expect(analyze("grant select on public.t to service_role;").classification).toBe("REVIEW_REQUIRED");
+  it.each([
+    "create index t_idx on public.t (x);",
+    "create index concurrently t_idx on public.t (x);",
+    "alter table public.t add constraint t_pk primary key (id);",
+    "alter table public.t enable row level security;",
+    "grant select on public.t to service_role;",
+  ])("%s exige revisão", (sql) => {
+    expect(classeDe(sql)).toBe("REVIEW_REQUIRED");
   });
 
-  it("CREATE TABLE simples é SAFE_AUTO; COMMENT ON também", () => {
-    expect(analyze("create table public.t (id uuid primary key, nome text);").classification).toBe("SAFE_AUTO");
-    expect(analyze("comment on table public.t is 'hello UPDATE';").classification).toBe("SAFE_AUTO");
+  it("CREATE TABLE simples e COMMENT ON são SAFE_AUTO", () => {
+    expect(classeDe("create table public.t (id uuid primary key, nome text);")).toBe("SAFE_AUTO");
+    expect(classeDe("comment on table public.t is 'hello UPDATE';")).toBe("SAFE_AUTO");
   });
 });
 
-describe("db-migration-safety — procedural", () => {
-  it("DO com UPDATE é PROHIBITED; CREATE FUNCTION com UPDATE é REVIEW_REQUIRED", () => {
-    const doSql = `do $$ begin update public.t set x = 1; end; $$;`;
-    const fnSql = `
-      create function public.f() returns void language plpgsql as $$
-      begin
-        update public.t set x = 1;
-      end;
-      $$;
-    `;
-    expect(analyze(doSql).classification).toBe("PROHIBITED");
-    expect(codes(analyze(doSql))).toContain("DO_DML");
-    expect(analyze(fnSql).classification).toBe("REVIEW_REQUIRED");
-    expect(codes(analyze(fnSql))).toContain("FUNCTION_BODY_DML");
-    expect(codes(analyze(fnSql))).not.toContain("TOP_LEVEL_DML");
+describe("segurança de migration — código procedural", () => {
+  it("DO com UPDATE é PROHIBITED; função com UPDATE exige revisão", () => {
+    const bloco = analisar("do $$ begin update public.t set x = 1; end; $$;");
+    expect(bloco.classification).toBe("PROHIBITED");
+    expect(codigosDe(bloco)).toContain("DO_DML");
+
+    const funcao = analisar(funcaoComCorpo("update public.t set x = 1;"));
+    expect(funcao.classification).toBe("REVIEW_REQUIRED");
+    expect(codigosDe(funcao)).toContain("FUNCTION_BODY_DML");
+    expect(codigosDe(funcao)).not.toContain("TOP_LEVEL_DML");
   });
 
-  it("DO com EXECUTE dinâmico é PROHIBITED; function body dinâmico é REVIEW_REQUIRED", () => {
-    const doSql = `do $$ begin execute 'update t set x = 1'; end; $$;`;
-    const fnSql = `
-      create function public.f() returns void language plpgsql as $$
-      begin
-        execute 'update t set x = 1';
-      end;
-      $$;
-    `;
-    expect(analyze(doSql).classification).toBe("PROHIBITED");
-    expect(codes(analyze(doSql))).toContain("DO_DYNAMIC_SQL");
-    expect(analyze(fnSql).classification).toBe("REVIEW_REQUIRED");
-    expect(codes(analyze(fnSql))).toContain("FUNCTION_BODY_DYNAMIC_SQL");
+  it("DO com EXECUTE dinâmico é PROHIBITED; função com SQL dinâmico exige revisão", () => {
+    const bloco = analisar("do $$ begin execute 'update t set x = 1'; end; $$;");
+    expect(bloco.classification).toBe("PROHIBITED");
+    expect(codigosDe(bloco)).toContain("DO_DYNAMIC_SQL");
+
+    const funcao = analisar(funcaoComCorpo("execute 'update t set x = 1';"));
+    expect(funcao.classification).toBe("REVIEW_REQUIRED");
+    expect(codigosDe(funcao)).toContain("FUNCTION_BODY_DYNAMIC_SQL");
   });
 
   it("CALL e SELECT de função customizada são PROHIBITED", () => {
-    expect(analyze("call public.custom_proc();").classification).toBe("PROHIBITED");
-    expect(codes(analyze("call public.custom_proc();"))).toContain("PROCEDURE_INVOCATION");
-    expect(analyze("select public.custom_function();").classification).toBe("PROHIBITED");
-    expect(codes(analyze("select public.custom_function();"))).toContain("FUNCTION_INVOCATION");
+    const chamada = analisar("call public.custom_proc();");
+    expect(chamada.classification).toBe("PROHIBITED");
+    expect(codigosDe(chamada)).toContain("PROCEDURE_INVOCATION");
+
+    const selecao = analisar("select public.custom_function();");
+    expect(selecao.classification).toBe("PROHIBITED");
+    expect(codigosDe(selecao)).toContain("FUNCTION_INVOCATION");
   });
 });
 
-describe("db-migration-safety — multi-statement e identidade", () => {
+describe("segurança de migration — vários statements e identidade", () => {
   it("um statement PROHIBITED domina o arquivo", () => {
-    const result = analyze(`
+    const resultado = analisar(`
       comment on table public.t is 'ok';
       insert into public.t values (1);
     `);
-    expect(result.classification).toBe("PROHIBITED");
-    expect(result.statementCount).toBe(2);
-    expect(result.safeAutoCount).toBe(1);
-    expect(result.prohibitedCount).toBe(1);
+    expect(resultado).toMatchObject({
+      classification: "PROHIBITED",
+      statementCount: 2,
+      safeAutoCount: 1,
+      prohibitedCount: 1,
+    });
   });
 
   it("BEGIN/COMMIT não são DML", () => {
-    const result = analyze(`
+    const resultado = analisar(`
       begin;
       comment on table public.t is 'x';
       commit;
     `);
-    expect(result.classification).toBe("REVIEW_REQUIRED");
-    expect(result.dmlCount).toBe(0);
-    expect(codes(result)).toContain("TRANSACTION_CONTROL");
+    expect(resultado.classification).toBe("REVIEW_REQUIRED");
+    expect(resultado.dmlCount).toBe(0);
+    expect(codigosDe(resultado)).toContain("TRANSACTION_CONTROL");
   });
 
-  it("malformed SQL é PROHIBITED", () => {
-    const result = analyze("select 'unterminated");
-    expect(result.classification).toBe("PROHIBITED");
-    expect(codes(result)).toContain("SQL_UNPARSEABLE_OR_UNCERTAIN");
-    expect(result.passed).toBe(false);
+  it("SQL malformado é PROHIBITED", () => {
+    const resultado = analisar("select 'unterminated");
+    expect(resultado.classification).toBe("PROHIBITED");
+    expect(codigosDe(resultado)).toContain("SQL_UNPARSEABLE_OR_UNCERTAIN");
+    expect(resultado.passed).toBe(false);
   });
 
-  it("resultado amarra sha256 + validator version", () => {
+  it("o resultado amarra sha256 e versão do validador", () => {
     const sql = "comment on table public.t is 'x';";
-    const sha = crypto.createHash("sha256").update(sql, "utf8").digest("hex");
-    const result = analyze(sql, { identity: { sha256: sha, bytes: utf8ByteLength(sql), gitBlob: "a".repeat(40) } });
-    expect(result.contentSha256).toBe(sha);
-    expect(result.validatorVersion).toBe("pdb-schema-safety-v1");
-    expect(result.identity.matched).toBe(true);
-    const stale = analyze(sql, { identity: { sha256: "b".repeat(64), bytes: 1 } });
-    expect(stale.classification).toBe("PROHIBITED");
-    expect(codes(stale)).toContain("IDENTITY_MISMATCH");
+    const sha = sha256Do(Buffer.from(sql, "utf8"));
+    const resultado = analisar(sql, {
+      identity: { sha256: sha, bytes: utf8ByteLength(sql), gitBlob: sha1De("a") },
+    });
+    expect(resultado.contentSha256).toBe(sha);
+    expect(resultado.validatorVersion).toBe("pdb-schema-safety-v1");
+    expect(resultado.identity.matched).toBe(true);
+
+    const defasado = analisar(sql, { identity: { sha256: sha256De("b"), bytes: 1 } });
+    expect(defasado.classification).toBe("PROHIBITED");
+    expect(codigosDe(defasado)).toContain("IDENTITY_MISMATCH");
   });
 
-  it("analyzeMigrationSet agrega precedência", () => {
-    const set = analyzeMigrationSet([
+  it("analyzeMigrationSet agrega por precedência", () => {
+    const comRevisao = analyzeMigrationSet([
       { filename: "a.sql", sql: "comment on table public.t is 'x';", order: 1 },
       { filename: "b.sql", sql: "create index t_idx on public.t (id);", order: 2 },
     ]);
-    expect(set.overallClassification).toBe("REVIEW_REQUIRED");
-    expect(set.allSafe).toBe(false);
-    expect(set.requiresReview).toBe(true);
-    expect(set.hasProhibited).toBe(false);
-    expect(set.migrationCount).toBe(2);
-    const banned = analyzeMigrationSet([
+    expect(comRevisao).toMatchObject({
+      overallClassification: "REVIEW_REQUIRED",
+      allSafe: false,
+      requiresReview: true,
+      hasProhibited: false,
+      migrationCount: 2,
+    });
+
+    const comProibida = analyzeMigrationSet([
       { filename: "a.sql", sql: "comment on table public.t is 'x';" },
       { filename: "b.sql", sql: "delete from public.t;" },
     ]);
-    expect(banned.overallClassification).toBe("PROHIBITED");
-    expect(banned.hasProhibited).toBe(true);
+    expect(comProibida.overallClassification).toBe("PROHIBITED");
+    expect(comProibida.hasProhibited).toBe(true);
   });
 });
 
-describe("db-migration-safety — plan classification authority", () => {
-  it("SQL do inventário sobrescreve SAFE_AUTO declarado", () => {
-    const classified = applyServerMigrationClassifications([
-      {
-        order: 1,
-        filename: "x.sql",
-        gitBlob: "c".repeat(40),
-        sha256: "d".repeat(64),
-        bytes: 12,
-        classification: "SAFE_AUTO",
-        sql: "insert into t values (1);",
-      },
-    ]);
-    expect(classified.ok).toBe(true);
-    expect(classified.source).toBe("server_analyzer");
-    expect(classified.migrations[0].classification).toBe("PROHIBITED");
+describe("segurança de migration — autoridade sobre a classificação do plano", () => {
+  const SQL_INSERT = "insert into t values (1);";
+
+  it("o SQL do inventário sobrescreve o SAFE_AUTO declarado", () => {
+    const classificadas = applyServerMigrationClassifications([{
+      order: 1,
+      filename: "x.sql",
+      gitBlob: sha1De("c"),
+      sha256: sha256De("d"),
+      bytes: 12,
+      classification: "SAFE_AUTO",
+      sql: SQL_INSERT,
+    }]);
+    expect(classificadas.ok).toBe(true);
+    expect(classificadas.source).toBe("server_analyzer");
+    expect(classificadas.migrations[0].classification).toBe("PROHIBITED");
   });
 
-  it("validateDbReleasePlan usa classificação do analyzer quando há SQL", async () => {
-    const plans = new Map();
-    const migrations = new Map();
-    const store = {
+  it("validar o plano usa a classificação do analisador quando há SQL", async () => {
+    const planos = new Map();
+    const migracoes = new Map();
+    const loja = {
       async readCanonicalMigrationInventory() {
         return {
           ok: true,
           migrations: [{
             order: 1,
             filename: "160.sql",
-            gitBlob: "c".repeat(40),
-            sha256: crypto.createHash("sha256").update("insert into t values (1);", "utf8").digest("hex"),
-            bytes: utf8ByteLength("insert into t values (1);"),
+            gitBlob: sha1De("c"),
+            sha256: sha256Do(Buffer.from(SQL_INSERT, "utf8")),
+            bytes: utf8ByteLength(SQL_INSERT),
             classification: "SAFE_AUTO",
-            sql: "insert into t values (1);",
+            sql: SQL_INSERT,
           }],
         };
       },
-      async createPlanRow(row) {
-        plans.set(row.id, { ...row });
-        return { ok: true, row: { ...row } };
+      async createPlanRow(linha) {
+        planos.set(linha.id, { ...linha });
+        return { ok: true, row: { ...linha } };
       },
       async getPlanRow(id) {
-        const row = plans.get(id);
-        return row ? { ok: true, row: { ...row } } : { ok: false, error: "PLAN_NOT_FOUND" };
+        return planos.has(id)
+          ? { ok: true, row: { ...planos.get(id) } }
+          : { ok: false, error: "PLAN_NOT_FOUND" };
       },
       async listPlanMigrationRows(id) {
-        return { ok: true, rows: [...(migrations.get(id) || [])] };
+        return { ok: true, rows: [...(migracoes.get(id) ?? [])] };
       },
-      async insertPlanMigrationRows(id, rows) {
-        migrations.set(id, rows.map((row) => ({ ...row })));
+      async insertPlanMigrationRows(id, linhas) {
+        migracoes.set(id, linhas.map((linha) => ({ ...linha })));
         return { ok: true };
       },
       async transitionPlanRow({ id, patch }) {
-        Object.assign(plans.get(id), patch);
-        return { ok: true, row: { ...plans.get(id) } };
+        Object.assign(planos.get(id), patch);
+        return { ok: true, row: { ...planos.get(id) } };
       },
-      async appendPlanEvent() { return { ok: true }; },
+      async appendPlanEvent() {
+        return { ok: true };
+      },
     };
-    const created = await createDbReleasePlan({
+
+    const criado = await createDbReleasePlan({
       environment: "HML",
-      targetReleaseSha: "a".repeat(40),
-      baseSha: "b".repeat(40),
-    }, { store, nowMs: Date.UTC(2026, 8, 18) });
-    const validated = await validateDbReleasePlan({ id: created.plan.id }, { store, nowMs: Date.UTC(2026, 8, 18, 1) });
-    expect(validated.ok).toBe(true);
-    expect(validated.plan.migrations[0].classification).toBe("PROHIBITED");
+      targetReleaseSha: sha1De("a"),
+      baseSha: sha1De("b"),
+    }, { store: loja, nowMs: Date.UTC(2026, 8, 18) });
+    const validado = await validateDbReleasePlan(
+      { id: criado.plan.id },
+      { store: loja, nowMs: Date.UTC(2026, 8, 18, 1) },
+    );
+
+    expect(validado.ok).toBe(true);
+    expect(validado.plan.migrations[0].classification).toBe("PROHIBITED");
   });
 });
 
-describe("db-migration-safety — migrations 160/161 canônicas", () => {
-  const sql160 = gitBlob(BLOB_160).toString("utf8");
-  const sql161 = gitBlob(BLOB_161).toString("utf8");
-  const identity160 = {
-    filename: "160_db_release_orchestrator_foundation.sql",
-    gitBlob: BLOB_160,
-    sha256: crypto.createHash("sha256").update(gitBlob(BLOB_160)).digest("hex"),
-    bytes: gitBlob(BLOB_160).length,
-    order: 1,
-  };
-  const identity161 = {
-    filename: "161_canonical_session_admission.sql",
-    gitBlob: BLOB_161,
-    sha256: crypto.createHash("sha256").update(gitBlob(BLOB_161)).digest("hex"),
-    bytes: gitBlob(BLOB_161).length,
-    order: 2,
-  };
+describe("segurança de migration — migrations 160 e 161 canônicas", () => {
+  function identidadeDoBlob(blob, filename, order) {
+    const conteudo = blobGit(blob);
+    return { filename, gitBlob: blob, sha256: sha256Do(conteudo), bytes: conteudo.length, order };
+  }
 
-  it("analisa blob Git de 160 sem modificar o arquivo", () => {
-    const result = analyzeMigrationSql({ filename: identity160.filename, sql: sql160, identity: identity160 });
-    expect(result.identity.matched).toBe(true);
-    expect(result.validatorVersion).toBe("pdb-schema-safety-v1");
-    expect(["SAFE_AUTO", "REVIEW_REQUIRED", "PROHIBITED"]).toContain(result.classification);
-    expect(result.statementCount).toBeGreaterThan(0);
-    expect(result.findings.length).toBeGreaterThan(0);
-  });
+  const migracoes = [
+    ["160", BLOB_160, "160_db_release_orchestrator_foundation.sql", 1],
+    ["161", BLOB_161, "161_canonical_session_admission.sql", 2],
+  ];
 
-  it("analisa blob Git de 161 sem modificar o arquivo", () => {
-    const result = analyzeMigrationSql({ filename: identity161.filename, sql: sql161, identity: identity161 });
-    expect(result.identity.matched).toBe(true);
-    expect(["SAFE_AUTO", "REVIEW_REQUIRED", "PROHIBITED"]).toContain(result.classification);
-    expect(result.statementCount).toBeGreaterThan(0);
+  it.each(migracoes)("analisa o blob Git de %s sem modificar o arquivo", (_numero, blob, filename, order) => {
+    const identity = identidadeDoBlob(blob, filename, order);
+    const resultado = analyzeMigrationSql({ filename, sql: blobGit(blob).toString("utf8"), identity });
+
+    expect(resultado.identity.matched).toBe(true);
+    expect(["SAFE_AUTO", "REVIEW_REQUIRED", "PROHIBITED"]).toContain(resultado.classification);
+    expect(resultado.statementCount).toBeGreaterThan(0);
+    expect(resultado.validatorVersion).toBe("pdb-schema-safety-v1");
+    expect(resultado.findings.length).toBeGreaterThan(0);
   });
 });
 
-describe("db-migration-safety — evidence binding", () => {
-  it("validator version divergente invalida evidência", () => {
-    const analysis = analyzeMigrationSet([{ filename: "a.sql", sql: "comment on table t is 'x';" }]);
-    const evidence = bindSafetyEvidence({ analysis, planHash: "a".repeat(64) });
-    expect(isSafetyEvidenceBound(evidence, { planHash: "a".repeat(64) }).bound).toBe(true);
-    expect(isSafetyEvidenceBound({ ...evidence, validatorVersion: "old" }, { planHash: "a".repeat(64) }).bound).toBe(false);
-    expect(isSafetyEvidenceBound(evidence, { planHash: "b".repeat(64) }).reasonCode).toBe("SCHEMA_SAFETY_PLAN_HASH_STALE");
+describe("segurança de migration — vínculo da evidência", () => {
+  it("versão divergente do validador invalida a evidência", () => {
+    const analise = analyzeMigrationSet([{ filename: "a.sql", sql: "comment on table t is 'x';" }]);
+    const planHash = sha256De("a");
+    const evidencia = bindSafetyEvidence({ analysis: analise, planHash });
+
+    expect(isSafetyEvidenceBound(evidencia, { planHash }).bound).toBe(true);
+    expect(isSafetyEvidenceBound({ ...evidencia, validatorVersion: "old" }, { planHash }).bound).toBe(false);
+    expect(isSafetyEvidenceBound(evidencia, { planHash: sha256De("b") }).reasonCode)
+      .toBe("SCHEMA_SAFETY_PLAN_HASH_STALE");
   });
 });
