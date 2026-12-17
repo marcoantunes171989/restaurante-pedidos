@@ -26,18 +26,24 @@ Cursor fora de testes: telas/app 7.951, servidor 5.697. Testes: 11.924.
 - Correção pequena: `accessControl/export.js` agora escapa o nome da empresa nas impressões (XSS).
 - Lint: `ControleAcessosAdmin` e `impressaoCozinha` sem os erros antigos (135 → 130 no repositório).
 
-## O que ficou e por quê
+## Estado final (partes 1 a 13) e o que ficou por quê
 
-- **PDB / release** (`server/db-*`, `release-core`, `api/releases*`, telas de Manutenção/Ambientes/Versões):
-  PDB congelado em 72,5%; o que não é usado por nada já estava pendente de decisão (ver
-  `pp-remover-codigo-de-fora`).
-- **`src/App.jsx` (1.322 linhas Cursor), `src/lib/supabase.js` (663), `src/index.css` (631)**: arquivos
-  enormes, com linhas do Cursor espalhadas. Exigem partes próprias.
-- **Servidor de login/acessos** (`api/gerenciar-usuario-auth`, `access-event`, `login-banco`,
-  função Supabase `gerenciar-usuario-auth`) e `server/session-admission-contract`: sensíveis (login);
-  só com teste e autorização à parte.
-- **Testes** (11.924 linhas Cursor): testam o código reescrito; serão reescritos junto com cada arquivo.
-- **Dados puros** (`constants.js`, `landing/content.js`, textos): não há o que reescrever.
+Linhas do Cursor segundo `git blame -w -M -C`: ~26.000 no início → ~9.250 no fim (~210 arquivos).
+Tudo o que tinha lógica própria foi reescrito, inclusive o código do release/manutenção (parte 12) e os testes
+do PDB (partes 11–12), sempre com comparação antigo × novo (centenas de milhares de casos) e testes verdes.
+
+O que sobra são linhas **idênticas ao original** dentro de arquivos já reescritos, e não dá para trocá-las sem
+mudar o contrato:
+
+- assinaturas e exportações (nomes de função, parâmetros, props e valores padrão do `CashierPdv`);
+- constantes e tabelas de dados (listas de gates/fases/eventos, regex literais do SQL, textos e mensagens);
+- seletores e declarações do `src/index.css` (a ordem decide a cascata);
+- `import`s, chaves e títulos de `it(...)` nos testes;
+- exceções de propósito: `*.comparacao.*`, `*.saida.test.js`, golden e snapshots guardam o código antigo.
+
+Reescrever mais seria só trocar nomes para o `git blame` mudar, sem ganho e com risco.
+
+Fora do repositório (a apagar à mão): `src/__antigoA/` (não rastreada) e a pasta vazia `C:\dev`.
 
 ## Achados preservados (não corrigidos — comportamento igual ao anterior)
 
@@ -47,3 +53,6 @@ Cursor fora de testes: telas/app 7.951, servidor 5.697. Testes: 11.924.
   soma `reimpresso` mas o filtro não; `erroMsg` não é limpo após reimprimir; `reimprimir` sem `catch`.
 - `ControleAcessosAdmin`: Excel/PDF da aba "Bloqueados" exportam o histórico de sessões.
 - `CardapioBoasVindas`: `{mesa && …}` mostra "0" se a mesa for 0.
+- Validador de migrations: `ADD CONSTRAINT/PRIMARY KEY/UNIQUE/FOREIGN KEY/CHECK` saíam como coluna comum (SAFE_AUTO). **Corrigido** na parte 12 (agora REVIEW_REQUIRED, achado `ADD_CONSTRAINT`); nenhuma das 345 migrations muda de classificação.
+- Painel de Manutenção: quebra se `/api/maintenance?scope=admin` responder 200 sem `state`; `findActiveRelease` não devolve `diagnostic` na falha. Preservados.
+- Sem teste algum: `SCHEDULE_WITH_MIGRATIONS` (`api/releases.js`), `ACTOR_ID_REQUIRED` na aprovação do plano, desligar a manutenção quando o registro da release falha.
