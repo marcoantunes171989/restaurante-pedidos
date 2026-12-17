@@ -1,477 +1,411 @@
-import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import {
+  SEGREDOS_PROIBIDOS,
+  arquivosDaMigracao,
+  comandosSql,
+  conferirTransacao,
+  exigir,
+  exigirAntes,
+  lerMigracao,
+  proibir,
+} from "./testeMigracaoSql.js";
 
-const sqlPath = "supabase/migrations/143_maintenance_rpc_guard_allowlist.sql";
-const sql = readFileSync(sqlPath, "utf8");
-const sqlSemComentarios = sql
-  .split("\n")
-  .map((linha) => linha.replace(/\r$/, "").replace(/--.*$/, ""))
-  .join("\n");
+// Sentinela estrutural da migration 143: recria 4 RPCs de mesas/categorias
+// só para inserir o guard de manutenção (app_assert_business_write_allowed)
+// antes do primeiro DML, sem mexer em auth, tenant, validações nem ACL.
+const { bruto: sql, limpo: sqlLimpo } = lerMigracao("143_maintenance_rpc_guard_allowlist.sql");
+const migration122 = lerMigracao("122_mesas_seguras.sql").bruto;
+const migration124 = lerMigracao("124_catalogo_admin_seguro.sql").bruto;
+const migration142 = lerMigracao("142_maintenance_write_assert.sql").bruto;
 
-const migration122 = readFileSync("supabase/migrations/122_mesas_seguras.sql", "utf8");
-const migration124 = readFileSync("supabase/migrations/124_catalogo_admin_seguro.sql", "utf8");
-const migration142 = readFileSync("supabase/migrations/142_maintenance_write_assert.sql", "utf8");
+const ASSERT = "app_assert_business_write_allowed";
+const GUARD_UNICO = /perform\s+public\.app_assert_business_write_allowed\s*\(\s*null\s*,\s*null\s*\)\s*;/i;
+const GUARDS_EM_TEXTO = new RegExp(GUARD_UNICO.source, "gi");
 
-const ASSINATURAS = [
+// As 4 RPCs recriadas, na ordem do arquivo; `origem` é a migration anterior.
+const RPCS = [
   {
     nome: "app_criar_mesa",
     args: "bigint, integer, text, integer, text, text, boolean, boolean",
+    tipos: ["bigint", "integer", "text", "integer", "text", "text", "boolean", "boolean"],
     dml: /\binsert\s+into\s+public\.tab_mesas\b/i,
     origem: migration122,
   },
   {
     nome: "app_atualizar_mesa",
     args: "bigint, integer, text, integer, text, text, boolean, boolean, boolean",
+    tipos: ["bigint", "integer", "text", "integer", "text", "text", "boolean", "boolean", "boolean"],
     dml: /\bupdate\s+public\.tab_mesas\b/i,
     origem: migration122,
   },
   {
     nome: "app_atualizar_categoria",
     args: "bigint, jsonb",
+    tipos: ["bigint", "jsonb"],
     dml: /\bupdate\s+public\.tab_categorias\b/i,
     origem: migration124,
   },
   {
     nome: "app_excluir_categoria",
     args: "bigint",
+    tipos: ["bigint"],
     dml: /\bdelete\s+from\s+public\.tab_categorias\b/i,
     origem: migration124,
   },
 ];
 
-const GUARD_RE =
-  /perform\s+public\.app_assert_business_write_allowed\s*\(\s*null\s*,\s*null\s*\)\s*;/i;
-
-function guardsEm(texto) {
-  return (
-    texto.match(
-      /perform\s+public\.app_assert_business_write_allowed\s*\(\s*null\s*,\s*null\s*\)\s*;/gi,
-    ) || []
+// Trecho de `create or replace function public.<nome>(` até o `$$;` final.
+function trechoDaFuncao(texto, nome) {
+  const achou = texto.match(
+    new RegExp(`create or replace function public\\.${nome}\\s*\\([\\s\\S]*?\\$\\$;`, "i"),
   );
-}
-
-function grantsDe(texto) {
-  return texto.match(/\bgrant\b[^;]*;/gi) || [];
-}
-
-function revokesDe(texto) {
-  return texto.match(/\brevoke\b[^;]*;/gi) || [];
-}
-
-function trechoFuncao(texto, nome) {
-  const re = new RegExp(
-    `create or replace function public\\.${nome}\\s*\\([\\s\\S]*?\\$\\$;`,
-    "i",
-  );
-  const match = texto.match(re);
-  expect(match, `função ${nome} não encontrada`).toBeTruthy();
-  return match[0];
+  expect(achou, `função ${nome} não encontrada`).toBeTruthy();
+  return achou[0];
 }
 
 function corpoDaFuncao(texto, nome) {
-  const trecho = trechoFuncao(texto, nome);
-  const match = trecho.match(/as\s+\$\$([\s\S]*?)\$\$;/i);
-  expect(match, `corpo de ${nome} não encontrado`).toBeTruthy();
-  return match[1];
+  const achou = trechoDaFuncao(texto, nome).match(/as\s+\$\$([\s\S]*?)\$\$;/i);
+  expect(achou, `corpo de ${nome} não encontrado`).toBeTruthy();
+  return achou[1];
 }
 
-function semGuard(trecho) {
+const guardsEm = (texto) => texto.match(GUARDS_EM_TEXTO) || [];
+
+// Remove o PERFORM do guard (e sua linha) para comparar com a versão antiga.
+function removerGuard(trecho) {
   return trecho.replace(
     /\r?\n[ \t]*perform public\.app_assert_business_write_allowed\(\s*null\s*,\s*null\s*\)\s*;[ \t]*/gi,
     "",
   );
 }
 
-function tiposDe(args) {
-  return [...args.matchAll(/\b(bigint|integer|text|boolean|jsonb)\b/gi)].map((item) =>
-    item[1].toLowerCase(),
+function tiposDosArgumentos(args) {
+  return [...args.matchAll(/\b(bigint|integer|text|boolean|jsonb)\b/gi)].map((achou) =>
+    achou[1].toLowerCase(),
   );
 }
 
-function normalizar(texto) {
+function igualaQuebras(texto) {
   return texto.replace(/\r\n/g, "\n").replace(/\n{2,}/g, "\n\n").trim();
 }
 
-function idxPrimeiroDml(corpo) {
-  const padroes = [
-    /\binsert\s+into\b/i,
-    /\bupdate\s+public\./i,
-    /\bdelete\s+from\b/i,
-  ];
-  const idxs = padroes
-    .map((re) => corpo.search(re))
-    .filter((idx) => idx >= 0);
-  expect(idxs.length, "DML não encontrado no corpo").toBeGreaterThan(0);
-  return Math.min(...idxs);
+// Posição do primeiro INSERT/UPDATE/DELETE do corpo.
+function posPrimeiroDml(corpo) {
+  const posicoes = [/\binsert\s+into\b/i, /\bupdate\s+public\./i, /\bdelete\s+from\b/i]
+    .map((padrao) => corpo.search(padrao))
+    .filter((pos) => pos >= 0);
+  expect(posicoes.length, "DML não encontrado no corpo").toBeGreaterThan(0);
+  return Math.min(...posicoes);
 }
 
 describe("migration 143 — existência e transação", () => {
-  it("arquivo 143 existe, é legível e é único", () => {
+  it("arquivo existe, é legível e é a única 143", () => {
     expect(sql.length).toBeGreaterThan(0);
-    const arquivos = readdirSync("supabase/migrations").filter((f) => /^143[_.]/.test(f));
-    expect(arquivos).toEqual(["143_maintenance_rpc_guard_allowlist.sql"]);
+    expect(arquivosDaMigracao(143)).toEqual(["143_maintenance_rpc_guard_allowlist.sql"]);
   });
 
-  it("é transacional (BEGIN/COMMIT)", () => {
-    expect(sql).toMatch(/^\s*begin\s*;/im);
-    expect(sql).toMatch(/^\s*commit\s*;/im);
-  });
-
-  it("COMMIT é o último statement executável", () => {
-    const semFinal = sqlSemComentarios.replace(/\s+$/, "");
-    expect(semFinal.toLowerCase().endsWith("commit;")).toBe(true);
+  it("é transacional e o COMMIT é o último statement", () => {
+    conferirTransacao(sql, sqlLimpo);
   });
 });
 
 describe("migration 143 — 122/124/142 intactas", () => {
-  it("não modifica o arquivo da migration 122", () => {
-    expect(migration122).toMatch(/create or replace function public\.app_criar_mesa\s*\(/i);
-    expect(migration122).toMatch(/create or replace function public\.app_atualizar_mesa\s*\(/i);
-    expect(migration122).not.toMatch(/app_assert_business_write_allowed/i);
+  it.each([
+    ["122", migration122, ["app_criar_mesa", "app_atualizar_mesa"], [ASSERT]],
+    ["124", migration124, ["app_atualizar_categoria", "app_excluir_categoria"], [ASSERT]],
+  ])("o arquivo da migration %s ainda define as RPCs e não tem o guard", (_n, texto, funcoes, proibidos) => {
+    for (const funcao of funcoes) {
+      exigir(texto, [new RegExp(`create or replace function public\\.${funcao}\\s*\\(`, "i")]);
+    }
+    proibir(texto, proibidos.map((nome) => new RegExp(nome, "i")));
   });
 
-  it("não modifica o arquivo da migration 124", () => {
-    expect(migration124).toMatch(
-      /create or replace function public\.app_atualizar_categoria\s*\(/i,
-    );
-    expect(migration124).toMatch(
-      /create or replace function public\.app_excluir_categoria\s*\(/i,
-    );
-    expect(migration124).not.toMatch(/app_assert_business_write_allowed/i);
-  });
-
-  it("não modifica o arquivo da migration 142", () => {
-    expect(migration142).toMatch(
-      /create function public\.app_assert_business_write_allowed/i,
-    );
-    expect(migration142).not.toMatch(/app_criar_mesa/i);
-    expect(migration142).not.toMatch(/app_atualizar_categoria/i);
+  it("o arquivo da migration 142 só cria o assert", () => {
+    exigir(migration142, [new RegExp(`create function public\\.${ASSERT}`, "i")]);
+    proibir(migration142, [/app_criar_mesa/i, /app_atualizar_categoria/i]);
   });
 });
 
 describe("migration 143 — precheck fail-closed", () => {
   it("possui precheck 143 antes do primeiro CREATE OR REPLACE", () => {
-    expect(sql).toMatch(/precheck 143/i);
-    const idxPrecheck = sql.search(/precheck 143/i);
-    const idxCreate = sql.search(/create or replace function public\.app_criar_mesa/i);
-    expect(idxPrecheck).toBeGreaterThan(-1);
-    expect(idxCreate).toBeGreaterThan(idxPrecheck);
+    exigir(sql, [/precheck 143/i]);
+    exigirAntes(
+      sql,
+      ["precheck", /precheck 143/i],
+      ["primeiro create", /create or replace function public\.app_criar_mesa/i],
+    );
   });
 
-  it("exige assert da 142, as 4 RPCs existentes e 143 ainda não aplicada conceitualmente", () => {
-    expect(sqlSemComentarios).toMatch(
+  it("exige o assert da 142, as 4 RPCs existentes e a 143 ainda não aplicada", () => {
+    exigir(sqlLimpo, [
       /app_assert_business_write_allowed\(uuid,\s*text\) não existe \(migration 142 ausente\)/i,
-    );
-    expect(sqlSemComentarios).toMatch(/não existe/i);
-    expect(sqlSemComentarios).toMatch(
+      /não existe/i,
       /já contém o guard \(migration 143 já aplicada conceitualmente\)/i,
-    );
-    for (const fn of ASSINATURAS) {
-      expect(sqlSemComentarios).toMatch(
-        new RegExp(`app_${fn.nome.replace("app_", "")}|${fn.nome}`, "i"),
-      );
-    }
-    expect(sqlSemComentarios).toMatch(
       /to_regprocedure\('public\.app_assert_business_write_allowed\(uuid,\s*text\)'\)/,
-    );
+    ]);
+    for (const { nome } of RPCS) {
+      exigir(sqlLimpo, [new RegExp(nome, "i")]);
+    }
   });
 });
 
 describe("migration 143 — exatamente 4 CREATE OR REPLACE e 4 assinaturas", () => {
   it("contém exatamente 4 CREATE OR REPLACE FUNCTION", () => {
-    const creates = sqlSemComentarios.match(/create\s+or\s+replace\s+function/gi) || [];
-    expect(creates).toHaveLength(4);
+    expect(sqlLimpo.match(/create\s+or\s+replace\s+function/gi) || []).toHaveLength(4);
   });
 
-  it("recria exatamente as 4 assinaturas aprovadas, nesta ordem", () => {
-    const encontrados = [
-      ...sqlSemComentarios.matchAll(
+  describe("recria exatamente as 4 assinaturas aprovadas, nesta ordem", () => {
+    const encontradas = [
+      ...sqlLimpo.matchAll(
         /create\s+or\s+replace\s+function\s+public\.(\w+)\s*\(([\s\S]*?)\)\s*returns jsonb/gi,
       ),
-    ].map((item) => ({
-      nome: item[1],
-      args: item[2].replace(/--[^\n]*/g, "").replace(/\s+/g, " ").trim(),
+    ].map((achou) => ({
+      nome: achou[1],
+      args: achou[2].replace(/\s+/g, " ").trim(),
     }));
-    expect(encontrados).toHaveLength(4);
-    expect(encontrados.map((item) => item.nome)).toEqual(ASSINATURAS.map((fn) => fn.nome));
-    expect(tiposDe(encontrados[0].args)).toEqual([
-      "bigint",
-      "integer",
-      "text",
-      "integer",
-      "text",
-      "text",
-      "boolean",
-      "boolean",
-    ]);
-    expect(tiposDe(encontrados[1].args)).toEqual([
-      "bigint",
-      "integer",
-      "text",
-      "integer",
-      "text",
-      "text",
-      "boolean",
-      "boolean",
-      "boolean",
-    ]);
-    expect(tiposDe(encontrados[2].args)).toEqual(["bigint", "jsonb"]);
-    expect(tiposDe(encontrados[3].args)).toEqual(["bigint"]);
-    expect(encontrados[0].args).toMatch(/p_nome\s+text\s+default null/i);
-    expect(encontrados[1].args).toMatch(/p_ativo\s+boolean default true/i);
-    expect(encontrados[2].args).toMatch(/p_categoria_id bigint,\s*p_patch jsonb/i);
-    expect(encontrados[3].args).toMatch(/^p_categoria_id\s+bigint$/i);
+
+    it("tem 4 funções, com os nomes esperados", () => {
+      expect(encontradas.map((funcao) => funcao.nome)).toEqual(RPCS.map((rpc) => rpc.nome));
+    });
+
+    it.each(RPCS.map((rpc, i) => [rpc.nome, i, rpc.tipos]))(
+      "%s tem os tipos de argumento esperados",
+      (_nome, i, tipos) => {
+        expect(encontradas).toHaveLength(4);
+        expect(tiposDosArgumentos(encontradas[i].args)).toEqual(tipos);
+      },
+    );
+
+    it("preserva os nomes e defaults dos parâmetros", () => {
+      expect(encontradas).toHaveLength(4);
+      exigir(encontradas[0].args, [/p_nome\s+text\s+default null/i]);
+      exigir(encontradas[1].args, [/p_ativo\s+boolean default true/i]);
+      exigir(encontradas[2].args, [/p_categoria_id bigint,\s*p_patch jsonb/i]);
+      exigir(encontradas[3].args, [/^p_categoria_id\s+bigint$/i]);
+    });
   });
 
   it("não recria nenhuma outra RPC", () => {
-    expect(sqlSemComentarios).not.toMatch(/app_listar_mesas/i);
-    expect(sqlSemComentarios).not.toMatch(/app_excluir_mesa/i);
-    expect(sqlSemComentarios).not.toMatch(/app_criar_categoria/i);
-    expect(sqlSemComentarios).not.toMatch(/app_criar_produto/i);
-    expect(sqlSemComentarios).not.toMatch(/app_atualizar_produto/i);
-    expect(sqlSemComentarios).not.toMatch(/app_excluir_produto/i);
-    expect(sqlSemComentarios).not.toMatch(
+    proibir(sqlLimpo, [
+      /app_listar_mesas/i,
+      /app_excluir_mesa/i,
+      /app_criar_categoria/i,
+      /app_criar_produto/i,
+      /app_atualizar_produto/i,
+      /app_excluir_produto/i,
       /create\s+or\s+replace\s+function\s+public\.app_assert_business_write_allowed/i,
-    );
+    ]);
   });
 
-  it("preserva SECURITY DEFINER, search_path=public e retorno jsonb", () => {
-    for (const fn of ASSINATURAS) {
-      const trecho = trechoFuncao(sqlSemComentarios, fn.nome);
-      expect(trecho).toMatch(/returns jsonb/i);
-      expect(trecho).toMatch(/security definer/i);
-      expect(trecho).toMatch(/set search_path\s*=\s*public/i);
-      expect(trecho).toMatch(/language plpgsql/i);
-    }
+  it.each(RPCS)("$nome preserva SECURITY DEFINER, search_path=public e retorno jsonb", ({ nome }) => {
+    exigir(trechoDaFuncao(sqlLimpo, nome), [
+      /returns jsonb/i,
+      /security definer/i,
+      /set search_path\s*=\s*public/i,
+      /language plpgsql/i,
+    ]);
   });
 });
 
 describe("migration 143 — guard único antes do primeiro DML", () => {
-  it("contém exatamente 4 PERFORM do assert (null, null)", () => {
-    expect(guardsEm(sqlSemComentarios)).toHaveLength(4);
+  it("contém exatamente 4 PERFORM do assert", () => {
+    expect(guardsEm(sqlLimpo)).toHaveLength(4);
   });
 
-  it("não usa operation_id nem segundo argumento preenchido", () => {
-    const performs = [
-      ...sqlSemComentarios.matchAll(
-        /perform\s+public\.app_assert_business_write_allowed\s*\(([^)]*)\)/gi,
-      ),
+  it("todo PERFORM do assert passa (null, null), sem operation_id", () => {
+    const chamadas = [
+      ...sqlLimpo.matchAll(/perform\s+public\.app_assert_business_write_allowed\s*\(([^)]*)\)/gi),
     ];
-    expect(performs).toHaveLength(4);
-    for (const item of performs) {
-      expect(item[1].replace(/\s+/g, "")).toMatch(/^null,null$/i);
+    expect(chamadas).toHaveLength(4);
+    for (const chamada of chamadas) {
+      expect(chamada[1].replace(/\s+/g, "")).toMatch(/^null,null$/i);
     }
   });
 
-  it.each(ASSINATURAS)(
-    "$nome: exatamente 1 guard, depois da auth e imediatamente antes do primeiro DML",
-    (fn) => {
-      const corpo = corpoDaFuncao(sqlSemComentarios, fn.nome);
-      const guards = guardsEm(corpo);
-      expect(guards).toHaveLength(1);
+  it.each(RPCS)(
+    "$nome: 1 guard, depois da auth e logo antes do primeiro DML",
+    ({ nome, dml }) => {
+      const corpo = corpoDaFuncao(sqlLimpo, nome);
+      expect(guardsEm(corpo)).toHaveLength(1);
 
-      const idxBegin = corpo.search(/\bbegin\b/i);
-      const idxAuth = corpo.search(/app_caller_email/i);
-      const idxNotAuth = corpo.search(/not_authenticated/i);
-      const idxForbidden = corpo.search(/forbidden/i);
-      const idxGuard = corpo.search(GUARD_RE);
-      const idxDml = idxPrimeiroDml(corpo);
-      const idxDmlEspecifico = corpo.search(fn.dml);
+      const posBegin = corpo.search(/\bbegin\b/i);
+      const posAuth = corpo.search(/app_caller_email/i);
+      const posNaoAutenticado = corpo.search(/not_authenticated/i);
+      const posProibido = corpo.search(/forbidden/i);
+      const posGuard = corpo.search(GUARD_UNICO);
+      const posDml = posPrimeiroDml(corpo);
+      const posDmlDaFuncao = corpo.search(dml);
 
-      expect(idxBegin).toBeGreaterThan(-1);
-      expect(idxAuth).toBeGreaterThan(-1);
-      expect(idxNotAuth).toBeGreaterThan(-1);
-      expect(idxForbidden).toBeGreaterThan(-1);
-      expect(idxGuard).toBeGreaterThan(idxBegin);
-      expect(idxGuard).toBeGreaterThan(idxAuth);
-      expect(idxGuard).toBeGreaterThan(idxNotAuth);
-      expect(idxGuard).toBeGreaterThan(idxForbidden);
-      expect(idxDml).toBeGreaterThan(idxGuard);
-      expect(idxDmlEspecifico).toBeGreaterThan(idxGuard);
-      expect(idxDmlEspecifico).toBe(idxDml);
-
-      const depoisDoDml = corpo.slice(idxDml);
-      expect(guardsEm(depoisDoDml)).toHaveLength(0);
+      for (const pos of [posBegin, posAuth, posNaoAutenticado, posProibido]) {
+        expect(pos).toBeGreaterThan(-1);
+      }
+      for (const pos of [posBegin, posAuth, posNaoAutenticado, posProibido]) {
+        expect(posGuard).toBeGreaterThan(pos);
+      }
+      expect(posDml).toBeGreaterThan(posGuard);
+      expect(posDmlDaFuncao).toBeGreaterThan(posGuard);
+      expect(posDmlDaFuncao).toBe(posDml);
+      expect(guardsEm(corpo.slice(posDml))).toHaveLength(0);
     },
   );
 
-  it("não coloca o guard no início da função", () => {
-    for (const fn of ASSINATURAS) {
-      const corpo = corpoDaFuncao(sqlSemComentarios, fn.nome);
-      const semEspaco = corpo.replace(/^\s+/, "");
-      expect(semEspaco).not.toMatch(/^perform\s+public\.app_assert_business_write_allowed/i);
-    }
+  it.each(RPCS)("$nome: o guard não é o primeiro comando da função", ({ nome }) => {
+    const semEspacoInicial = corpoDaFuncao(sqlLimpo, nome).replace(/^\s+/, "");
+    expect(semEspacoInicial).not.toMatch(/^perform\s+public\.app_assert_business_write_allowed/i);
   });
 });
 
 describe("migration 143 — auth, tenant e validações preservados", () => {
-  it.each(ASSINATURAS)(
-    "$nome: corpo idêntico ao de 122/124 após remover o único guard",
-    (fn) => {
-      const atual = trechoFuncao(sql, fn.nome);
-      const original = trechoFuncao(fn.origem, fn.nome);
-      expect(normalizar(semGuard(atual))).toBe(normalizar(original));
-    },
-  );
-
-  it("app_criar_mesa preserva auth, admin, tenant, numero e JSON de retorno", () => {
-    const corpo = corpoDaFuncao(sqlSemComentarios, "app_criar_mesa");
-    expect(corpo).toMatch(/not_authenticated/);
-    expect(corpo).toMatch(/forbidden/);
-    expect(corpo).toMatch(/loja_obrigatoria/);
-    expect(corpo).toMatch(/loja_invalida/);
-    expect(corpo).toMatch(/v_loja := v_caller\.loja_id/);
-    expect(corpo).toMatch(/mesa_numero_invalido/);
-    expect(corpo).toMatch(/mesa_numero_duplicado/);
-    expect(corpo).toMatch(/jsonb_build_object/);
-    expect(corpo).toMatch(/'permite_qr'/);
+  it.each(RPCS)("$nome: igual à versão de 122/124 após remover o único guard", ({ nome, origem }) => {
+    const atual = trechoDaFuncao(sql, nome);
+    const original = trechoDaFuncao(origem, nome);
+    expect(igualaQuebras(removerGuard(atual))).toBe(igualaQuebras(original));
   });
 
-  it("app_atualizar_mesa preserva SELECT prévio, tenant, numero imutável de loja_id e JSON", () => {
-    const corpo = corpoDaFuncao(sqlSemComentarios, "app_atualizar_mesa");
-    expect(corpo).toMatch(/select \* into v_atual from public\.tab_mesas where id = p_mesa_id/);
-    expect(corpo).toMatch(/mesa_nao_encontrada/);
-    expect(corpo).toMatch(/v_atual\.loja_id is distinct from v_caller\.loja_id/);
-    expect(corpo).toMatch(/mesa_numero_invalido/);
-    expect(corpo).toMatch(/mesa_numero_duplicado/);
-    expect(corpo).not.toMatch(/loja_id\s*=/);
-    expect(corpo).toMatch(/jsonb_build_object/);
+  // Marcadores que cada função precisa continuar contendo no corpo.
+  const PRESERVADOS = {
+    app_criar_mesa: [
+      /not_authenticated/,
+      /forbidden/,
+      /loja_obrigatoria/,
+      /loja_invalida/,
+      /v_loja := v_caller\.loja_id/,
+      /mesa_numero_invalido/,
+      /mesa_numero_duplicado/,
+      /jsonb_build_object/,
+      /'permite_qr'/,
+    ],
+    app_atualizar_mesa: [
+      /select \* into v_atual from public\.tab_mesas where id = p_mesa_id/,
+      /mesa_nao_encontrada/,
+      /v_atual\.loja_id is distinct from v_caller\.loja_id/,
+      /mesa_numero_invalido/,
+      /mesa_numero_duplicado/,
+      /jsonb_build_object/,
+    ],
+    app_atualizar_categoria: [
+      /categoria_nao_encontrada/,
+      /categoria_nome_invalido/,
+      /setor_invalido/,
+      /impressora_invalida/,
+      /categoria_nome_duplicado/,
+      /p_patch \? 'nome'/,
+      /v_atual\.loja_id is distinct from v_caller\.loja_id/,
+      /jsonb_build_object/,
+    ],
+    app_excluir_categoria: [
+      /categoria_nao_encontrada/,
+      /v_atual\.loja_id is distinct from v_caller\.loja_id/,
+      /foreign_key_violation/,
+      /categoria_possui_produtos/,
+      /jsonb_build_object\('ok', true, 'id', p_categoria_id\)/,
+    ],
+  };
+
+  it.each(Object.entries(PRESERVADOS))("%s mantém seus marcadores de negócio", (nome, padroes) => {
+    exigir(corpoDaFuncao(sqlLimpo, nome), padroes);
   });
 
-  it("app_atualizar_categoria preserva allowlist, tenant, FKs e unique", () => {
-    const corpo = corpoDaFuncao(sqlSemComentarios, "app_atualizar_categoria");
-    expect(corpo).toMatch(/categoria_nao_encontrada/);
-    expect(corpo).toMatch(/categoria_nome_invalido/);
-    expect(corpo).toMatch(/setor_invalido/);
-    expect(corpo).toMatch(/impressora_invalida/);
-    expect(corpo).toMatch(/categoria_nome_duplicado/);
-    expect(corpo).toMatch(/p_patch \? 'nome'/);
-    expect(corpo).toMatch(/v_atual\.loja_id is distinct from v_caller\.loja_id/);
-    expect(corpo).toMatch(/jsonb_build_object/);
-  });
-
-  it("app_excluir_categoria preserva SELECT/tenant antes do DELETE e FK traduzida", () => {
-    const corpo = corpoDaFuncao(sqlSemComentarios, "app_excluir_categoria");
-    expect(corpo).toMatch(/categoria_nao_encontrada/);
-    expect(corpo).toMatch(/v_atual\.loja_id is distinct from v_caller\.loja_id/);
-    expect(corpo).toMatch(/foreign_key_violation/);
-    expect(corpo).toMatch(/categoria_possui_produtos/);
-    expect(corpo).toMatch(/jsonb_build_object\('ok', true, 'id', p_categoria_id\)/);
+  it("app_atualizar_mesa nunca altera loja_id", () => {
+    proibir(corpoDaFuncao(sqlLimpo, "app_atualizar_mesa"), [/loja_id\s*=/]);
   });
 });
 
 describe("migration 143 — segurança e grants", () => {
-  it("reafirma REVOKE ALL das 4 RPCs de public, anon e authenticated", () => {
-    for (const fn of ASSINATURAS) {
-      const re = new RegExp(
-        `revoke all on function public\\.${fn.nome}\\(${fn.args}\\) from public, anon, authenticated;`,
-        "i",
-      );
-      expect(sqlSemComentarios).toMatch(re);
-    }
-    expect(revokesDe(sqlSemComentarios)).toHaveLength(4);
+  it.each(RPCS)("$nome: reafirma REVOKE ALL de public, anon e authenticated", ({ nome, args }) => {
+    exigir(sqlLimpo, [
+      new RegExp(`revoke all on function public\\.${nome}\\(${args}\\) from public, anon, authenticated;`, "i"),
+    ]);
   });
 
-  it("concede EXECUTE somente a authenticated nas 4 RPCs", () => {
-    for (const fn of ASSINATURAS) {
-      const re = new RegExp(
-        `grant execute on function public\\.${fn.nome}\\(${fn.args}\\) to authenticated;`,
-        "i",
-      );
-      expect(sqlSemComentarios).toMatch(re);
-    }
-    expect(grantsDe(sqlSemComentarios)).toHaveLength(4);
+  it.each(RPCS)("$nome: concede EXECUTE somente a authenticated", ({ nome, args }) => {
+    exigir(sqlLimpo, [
+      new RegExp(`grant execute on function public\\.${nome}\\(${args}\\) to authenticated;`, "i"),
+    ]);
+  });
+
+  it("há exatamente 4 REVOKE e 4 GRANT no arquivo", () => {
+    expect(comandosSql(sqlLimpo, "revoke")).toHaveLength(4);
+    expect(comandosSql(sqlLimpo, "grant")).toHaveLength(4);
   });
 
   it("não concede EXECUTE do assert a ninguém", () => {
-    expect(sqlSemComentarios).not.toMatch(
-      /grant\s+execute\s+on\s+function\s+public\.app_assert_business_write_allowed/i,
-    );
-    const grants = grantsDe(sqlSemComentarios);
-    for (const grant of grants) {
-      expect(grant).not.toMatch(/app_assert_business_write_allowed/i);
+    proibir(sqlLimpo, [/grant\s+execute\s+on\s+function\s+public\.app_assert_business_write_allowed/i]);
+    for (const grant of comandosSql(sqlLimpo, "grant")) {
+      proibir(grant, [/app_assert_business_write_allowed/i]);
     }
   });
 });
 
 describe("migration 143 — proibições de escopo", () => {
-  it("não cria table, trigger, policy, event, operation nem state write", () => {
-    expect(sqlSemComentarios).not.toMatch(/create\s+table/i);
-    expect(sqlSemComentarios).not.toMatch(/create\s+trigger/i);
-    expect(sqlSemComentarios).not.toMatch(/create\s+policy/i);
-    expect(sqlSemComentarios).not.toMatch(/create\s+index/i);
-    expect(sqlSemComentarios).not.toMatch(/alter\s+table/i);
-    expect(sqlSemComentarios).not.toMatch(/insert\s+into\s+public\.app_maintenance_/i);
-    expect(sqlSemComentarios).not.toMatch(/update\s+public\.app_maintenance_/i);
-    expect(sqlSemComentarios).not.toMatch(/insert\s+into\s+public\.app_release_/i);
-    expect(sqlSemComentarios).not.toMatch(/update\s+public\.app_release_/i);
+  it("não cria table, trigger, policy, índice nem escreve estado de infra", () => {
+    proibir(sqlLimpo, [
+      /create\s+table/i,
+      /create\s+trigger/i,
+      /create\s+policy/i,
+      /create\s+index/i,
+      /alter\s+table/i,
+      /insert\s+into\s+public\.app_maintenance_/i,
+      /update\s+public\.app_maintenance_/i,
+      /insert\s+into\s+public\.app_release_/i,
+      /update\s+public\.app_release_/i,
+    ]);
   });
 
   it("não cria frontend/API nem NOTIFY pgrst", () => {
-    expect(sqlSemComentarios).not.toMatch(/notify pgrst/i);
-    expect(sql).not.toMatch(/src\//);
-    expect(sql).not.toMatch(/App\.jsx/);
-    expect(sql).not.toMatch(/supabase\.js/);
+    proibir(sqlLimpo, [/notify pgrst/i]);
+    proibir(sql, [/src\//, /App\.jsx/, /supabase\.js/]);
   });
 
-  it("não contém token/segredo hardcoded", () => {
-    expect(sql).not.toContain("GITHUB_READ_TOKEN");
-    expect(sql).not.toContain("GITHUB_RELEASE_TOKEN");
-    expect(sql).not.toContain("VERCEL_TOKEN");
-    expect(sql).not.toContain("SUPABASE_SERVICE_ROLE_KEY");
-    expect(sql).not.toMatch(/Bearer\s+\S+/i);
-    expect(sql).not.toMatch(/eyJ[A-Za-z0-9_-]{20,}/);
-    expect(sql).not.toMatch(/sk_live_/);
+  it("não contém token ou segredo hardcoded", () => {
+    proibir(sql, SEGREDOS_PROIBIDOS);
   });
 });
 
 describe("migration 143 — postchecks fail-closed", () => {
   it("possui postcheck 143 antes do COMMIT e não executa o assert", () => {
-    expect(sql).toMatch(/postcheck 143/i);
-    const idxPostcheck = sql.search(/postcheck 143/i);
-    const idxCommit = sql.search(/^\s*commit\s*;/im);
-    expect(idxPostcheck).toBeGreaterThan(-1);
-    expect(idxCommit).toBeGreaterThan(idxPostcheck);
-    expect(sqlSemComentarios).not.toMatch(
-      /select\s+public\.app_assert_business_write_allowed/i,
-    );
+    exigir(sql, [/postcheck 143/i]);
+    const posPostcheck = sql.search(/postcheck 143/i);
+    const posCommit = sql.search(/^\s*commit\s*;/im);
+    expect(posCommit).toBeGreaterThan(posPostcheck);
+    proibir(sqlLimpo, [/select\s+public\.app_assert_business_write_allowed/i]);
   });
 
   it("prova assinatura, owner=postgres, SECURITY DEFINER, search_path e grants das 4 RPCs", () => {
-    expect(sqlSemComentarios).toMatch(/pg_get_userbyid\(p\.proowner\)/);
-    expect(sqlSemComentarios).toMatch(/owner deveria ser postgres/);
-    expect(sqlSemComentarios).toMatch(/prosecdef deveria ser true \(SECURITY DEFINER\)/);
-    expect(sqlSemComentarios).toContain("search_path=public");
-    expect(sqlSemComentarios).toMatch(/authenticated deveria ter EXECUTE/);
-    expect(sqlSemComentarios).toMatch(/anon NÃO deveria ter EXECUTE/);
-    expect(sqlSemComentarios).toMatch(/PUBLIC \(grantee=0 no ACL\) NÃO deveria ter EXECUTE/);
-    expect(sqlSemComentarios).toContain("aclexplode(");
-    expect(sqlSemComentarios).toMatch(/grantee = 0/);
+    exigir(sqlLimpo, [
+      /pg_get_userbyid\(p\.proowner\)/,
+      /owner deveria ser postgres/,
+      /prosecdef deveria ser true \(SECURITY DEFINER\)/,
+      "search_path=public",
+      /authenticated deveria ter EXECUTE/,
+      /anon NÃO deveria ter EXECUTE/,
+      /PUBLIC \(grantee=0 no ACL\) NÃO deveria ter EXECUTE/,
+      "aclexplode(",
+      /grantee = 0/,
+    ]);
   });
 
-  it("prova guard presente exatamente 1 vez em cada RPC, com (null, null)", () => {
-    expect(sqlSemComentarios).toMatch(
+  it("prova o guard exatamente 1 vez em cada RPC, com (null, null)", () => {
+    exigir(sqlLimpo, [
       /guard deveria aparecer exatamente 1 vez/,
-    );
-    expect(sqlSemComentarios).toMatch(
       /app_assert_business_write_allowed\(\s*null\s*,\s*null\s*\)/,
-    );
-    expect(sqlSemComentarios).toMatch(/regexp_matches\(v_prosrc,\s*'app_assert_business_write_allowed'/);
+      /regexp_matches\(v_prosrc,\s*'app_assert_business_write_allowed'/,
+    ]);
   });
 
-  it("prova que o assert continua sem EXECUTE para PUBLIC/anon/authenticated/service_role", () => {
-    expect(sql).toMatch(/assert — PUBLIC \(grantee=0 no ACL\) NÃO deveria ter EXECUTE/i);
-    expect(sql).toMatch(/assert — anon NÃO deveria ter EXECUTE/i);
-    expect(sql).toMatch(/assert — authenticated NÃO deveria ter EXECUTE/i);
-    expect(sql).toMatch(/assert — service_role NÃO deveria ter EXECUTE/i);
-    expect(sqlSemComentarios).toMatch(
-      /has_function_privilege\('anon',\s*'public\.app_assert_business_write_allowed\(uuid,\s*text\)',\s*'execute'\)/,
-    );
-    expect(sqlSemComentarios).toMatch(
-      /has_function_privilege\('authenticated',\s*'public\.app_assert_business_write_allowed\(uuid,\s*text\)',\s*'execute'\)/,
-    );
-    expect(sqlSemComentarios).toMatch(
-      /has_function_privilege\('service_role',\s*'public\.app_assert_business_write_allowed\(uuid,\s*text\)',\s*'execute'\)/,
-    );
+  it("prova que o assert segue sem EXECUTE para PUBLIC/anon/authenticated/service_role", () => {
+    exigir(sql, [
+      /assert — PUBLIC \(grantee=0 no ACL\) NÃO deveria ter EXECUTE/i,
+      /assert — anon NÃO deveria ter EXECUTE/i,
+      /assert — authenticated NÃO deveria ter EXECUTE/i,
+      /assert — service_role NÃO deveria ter EXECUTE/i,
+    ]);
+    for (const papel of ["anon", "authenticated", "service_role"]) {
+      exigir(sqlLimpo, [
+        new RegExp(
+          `has_function_privilege\\('${papel}',\\s*'public\\.app_assert_business_write_allowed\\(uuid,\\s*text\\)',\\s*'execute'\\)`,
+        ),
+      ]);
+    }
   });
 });
