@@ -80,3 +80,11 @@ Fora do repositório (a apagar à mão): `src/__antigoA/` (não rastreada) e a p
   (store 1.800; core 18.000; handler 16.000), com zero diferença em respostas, cabeçalhos e chamadas feitas.
   Os testes de comparação eram temporários e foram apagados. O `api/releases-executor.js` (11 linhas) não foi mexido.
 - Antes de usar o botão em PROD: ensaiar em HML (preflight e histórico pela tela).
+- Em HML (`a5e7bc60`) conferido logado: preflight, histórico e botões carregam. Publicar, agendar e cancelar
+  de verdade só foram comparados com dependências simuladas.
+
+## Remoção do PDB (18/12/2026)
+
+Medição em `a5e7bc60`: 8.171 linhas do Cursor (5.691 em produção); o PDB respondia por 2.009 de produção e 456 de
+teste. Como nada em produção o usa e o caminho real de release é independente, o código JS do PDB foi removido
+(recuperável pelo commit `a5e7bc60`). Detalhes, lista e como voltar: `pdb-arquivado.md`.

@@ -17,7 +17,8 @@ Resumo curto para iniciar sessões (humanas ou Claude) sem re-derivar contexto.
 - O desenvolvimento acontece **localmente** em feature branch, antes do HML.
 - HML vem antes de PROD.
 - O **mesmo SHA testado** em HML é o que deve ser promovido a PROD.
-- O PDB (pipeline de release de banco) está **congelado em 72.5%**, tratado
+- O PDB (pipeline de release de banco) está **congelado em 72.5%** e seu código JS foi
+  **arquivado** em 18/12/2026 (ver `pdb-arquivado.md`; as migrations SQL ficaram), tratado
   separadamente desta trilha.
 
 Ver: `CURRENT_BASELINE.md`, `DEV_RULES.md`, `ENVIRONMENT_MATRIX.md`,

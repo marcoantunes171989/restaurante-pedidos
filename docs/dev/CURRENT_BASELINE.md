@@ -9,7 +9,7 @@ Snapshot registrado em PP-LOCAL-DEV-01E (2026-09-24). Sem segredos.
 | origin/main | `5abe71b12e61b42e03b76283a3f3e2ff47bf597c` |
 
 - Local development branch: `feat/pp-local-dev-foundation`
-- PDB (Database Release Pipeline): **72.5% — FROZEN**
+- PDB (Database Release Pipeline): **72.5% — FROZEN** (código JS arquivado em 18/12/2026, ver `pdb-arquivado.md`)
 
 ## HML database — estado conhecido
 

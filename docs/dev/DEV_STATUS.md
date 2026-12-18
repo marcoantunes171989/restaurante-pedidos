@@ -31,4 +31,4 @@
 | HML mutation | **NOT AUTHORIZED** |
 | PROD | **NOT AUTHORIZED** |
 
-PDB: 72.5% — FROZEN.
+PDB: 72.5% — FROZEN (código JS arquivado em 18/12/2026; ver `pdb-arquivado.md`).
