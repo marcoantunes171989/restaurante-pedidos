@@ -67,3 +67,16 @@ Fora do repositório (a apagar à mão): `src/__antigoA/` (não rastreada) e a p
 - `gerenciar-usuario-auth` (rota Vercel e Edge Function): reescritas só as funções com lógica própria
   (leitura do cabeçalho/`operadorDoToken`, `podeGerenciarLoja`, `validarSenha`, `montarRowApp`). Chamadas ao
   Supabase Auth, nomes de colunas e códigos de erro ficaram como estavam (são contrato).
+
+## Grupo 3 (18/12/2026): caminho vivo do "Atualizar Produção"
+
+- Mapa: só `api/releases.js`, `api/releases-executor.js`, `server/release-core.js`, `server/release-store.js`,
+  `release-prod-*`, `migration-sql-prod` e `db-metrics` são alcançados por uma função de `api/`. Os ~34 arquivos
+  `server/db-*` (pipeline do PDB, ~13 mil linhas, 2.009 do Cursor) só aparecem em testes e em
+  `scripts/dev/gerar-migration-*` e `checar-rollback-migration`. Seguem congelados (decisão do dono); não foram tocados.
+- Reescritos por inteiro, com os mesmos exports e o mesmo comportamento: `server/release-store.js`,
+  `server/release-core.js` e `api/releases.js` (estrutura, nomes internos e comentários próprios).
+- Verificação: cada arquivo foi comparado com o antigo, com fetch/GitHub/banco simulados e sorteio de cenários
+  (store 1.800; core 18.000; handler 16.000), com zero diferença em respostas, cabeçalhos e chamadas feitas.
+  Os testes de comparação eram temporários e foram apagados. O `api/releases-executor.js` (11 linhas) não foi mexido.
+- Antes de usar o botão em PROD: ensaiar em HML (preflight e histórico pela tela).

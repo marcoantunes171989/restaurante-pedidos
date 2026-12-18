@@ -1,8 +1,8 @@
-// ════════════════════════════════════════════════════════════
-//  Núcleo server-side das releases Homologação → Produção.
-//  Usado pelo preflight, pela promoção imediata e pelo executor agendado.
-//  Nenhum segredo sai daqui para o frontend.
-// ════════════════════════════════════════════════════════════
+// Núcleo do servidor para publicar a homologação em produção.
+//
+// Quem usa: a conferência prévia (preflight), a publicação imediata e o
+// executor das publicações agendadas. Nenhuma credencial sai daqui para o
+// navegador.
 
 import crypto from "node:crypto";
 import { findActiveRelease, transitionRelease, updateRelease } from "./release-store.js";
@@ -28,243 +28,271 @@ export const DISPLAY_TIMEZONE = "America/Sao_Paulo";
 export const MIN_SCHEDULE_LEAD_MS = 5 * 60_000;
 export const SHA_RE = /^[0-9a-f]{40}$/;
 
-const GITHUB_OWNER = "marcoantunes171989";
-const GITHUB_REPO = "restaurante-pedidos";
+const DONO_DO_REPOSITORIO = "marcoantunes171989";
+const NOME_DO_REPOSITORIO = "restaurante-pedidos";
 export const GITHUB_BASE_BRANCH = "main";
 export const GITHUB_HEAD_BRANCH = "homologacao";
-const GITHUB_API_URL = "https://api.github.com";
-const GITHUB_TIMEOUT_MS = 7000;
-const GITHUB_ITEM_LIMIT = 100;
-const ACTIVE_RUN_STATUSES = new Set(["queued", "in_progress", "waiting"]);
-const ISO_WITH_TIMEZONE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
+const URL_API_GITHUB = "https://api.github.com";
+const PRAZO_GITHUB_MS = 7000;
+const MAX_ITENS_GITHUB = 100;
+const RUN_ATIVO = new Set(["queued", "in_progress", "waiting"]);
+const FORMATO_DATA_COM_FUSO =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
 
-const REPO_PATH = `/repos/${GITHUB_OWNER}/${GITHUB_REPO}`;
-const WORKFLOW_PATH = `${REPO_PATH}/actions/workflows/${PRODUCTION_WORKFLOW}`;
+const CAMINHO_REPO = `/repos/${DONO_DO_REPOSITORIO}/${NOME_DO_REPOSITORIO}`;
+const CAMINHO_WORKFLOW = `${CAMINHO_REPO}/actions/workflows/${PRODUCTION_WORKFLOW}`;
 
-const githubReadToken = () => process.env.GITHUB_READ_TOKEN || "";
-const githubReleaseToken = () => process.env.GITHUB_RELEASE_TOKEN || "";
+const tokenDeLeitura = () => process.env.GITHUB_READ_TOKEN || "";
+const tokenDePublicacao = () => process.env.GITHUB_RELEASE_TOKEN || "";
 
-// Texto aparado e limitado a `max` caracteres; vazio ou ausente vira null.
-export const clean = (v, max = 200) => (v == null ? null : String(v).trim().slice(0, max) || null);
+// Texto aparado e cortado em `max`; vazio ou ausente vira null.
+export const clean = (valor, max = 200) => {
+  if (valor == null) return null;
+  return String(valor).trim().slice(0, max) || null;
+};
 
 // ───────────── chamadas ao GitHub ─────────────
 
-// Lê o corpo da resposta como JSON. parseError marca texto ilegível ou JSON
-// inválido; corpo vazio dá body null sem erro.
-async function readGithubBody(response) {
-  let rawText = "";
-  let parseError = false;
+// Lê o corpo da resposta como JSON. `parseError` indica texto ilegível ou JSON
+// inválido; corpo vazio devolve body null sem erro.
+async function lerCorpoDoGithub(resposta) {
+  let texto = "";
+  let erroDeLeitura = false;
   try {
-    rawText = await response.text();
+    texto = await resposta.text();
   } catch {
-    parseError = true;
+    erroDeLeitura = true;
   }
+  if (!texto) return { body: null, parseError: erroDeLeitura };
 
-  let body = null;
-  if (rawText) {
-    try {
-      body = JSON.parse(rawText);
-    } catch {
-      parseError = true;
-    }
+  try {
+    return { body: JSON.parse(texto), parseError: erroDeLeitura };
+  } catch {
+    return { body: null, parseError: true };
   }
-  return { body, parseError };
 }
 
-// Chamada à API do GitHub com timeout. Nunca lança: falhas voltam como
-// { ok: false, status: 0, timeout } ou { ..., networkError }.
-async function githubRequest(path, { token, method = "GET", body } = {}) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), GITHUB_TIMEOUT_MS);
+// Chamada à API do GitHub com prazo máximo. Nunca lança: a falha vem como
+// { ok: false, status: 0, timeout } ou { ok: false, status: 0, networkError }.
+async function chamarGithub(caminho, { token, method = "GET", body } = {}) {
+  const controle = new AbortController();
+  const relogio = setTimeout(() => controle.abort(), PRAZO_GITHUB_MS);
   try {
-    const hasBody = body !== undefined;
-    const headers = {
+    const comCorpo = body !== undefined;
+    const cabecalhos = {
       Authorization: `Bearer ${token}`,
       Accept: "application/vnd.github+json",
       "X-GitHub-Api-Version": "2022-11-28",
       "User-Agent": "PedidoPrime-Releases/1.0",
     };
-    if (hasBody) headers["Content-Type"] = "application/json";
+    if (comCorpo) cabecalhos["Content-Type"] = "application/json";
 
-    const response = await fetch(`${GITHUB_API_URL}${path}`, {
+    const resposta = await fetch(`${URL_API_GITHUB}${caminho}`, {
       method,
-      signal: controller.signal,
-      headers,
-      body: hasBody ? JSON.stringify(body) : undefined,
+      signal: controle.signal,
+      headers: cabecalhos,
+      body: comCorpo ? JSON.stringify(body) : undefined,
     });
-    const lido = await readGithubBody(response);
-    return { ok: response.ok, status: response.status, body: lido.body, parseError: lido.parseError };
-  } catch (err) {
-    if (err?.name === "AbortError") return { ok: false, status: 0, timeout: true };
+    const { body: corpo, parseError } = await lerCorpoDoGithub(resposta);
+    return { ok: resposta.ok, status: resposta.status, body: corpo, parseError };
+  } catch (erro) {
+    if (erro?.name === "AbortError") return { ok: false, status: 0, timeout: true };
     return { ok: false, status: 0, networkError: true };
   } finally {
-    clearTimeout(timer);
+    clearTimeout(relogio);
   }
 }
 
-const githubFetch = (path, token) => githubRequest(path, { token, method: "GET" });
+const lerDoGithub = (caminho, token) => chamarGithub(caminho, { token, method: "GET" });
 
-// Resposta que serve: HTTP ok, JSON legível e do formato pedido.
-const githubBodyUsable = (result, isShapeValid) =>
-  result.ok && !result.parseError && isShapeValid(result.body);
+// Resposta aproveitável: HTTP ok, JSON legível e no formato esperado.
+const respostaServe = (resultado, formatoOk) =>
+  resultado.ok && !resultado.parseError && formatoOk(resultado.body);
 
 // ───────────── migrations pendentes ─────────────
 
 export const MIGRATION_FILE_RE = /^\d{3,4}_[a-z0-9_-]{1,80}\.sql$/;
-const MIGRATION_PATH_PREFIX = "supabase/migrations/";
+const PASTA_DAS_MIGRATIONS = "supabase/migrations/";
 
-// Migrations novas/alteradas entre main e homologação (só nomes de arquivo).
-export function extrairMigrations(filesRaw) {
-  const arquivos = Array.isArray(filesRaw) ? filesRaw : [];
-  return arquivos
-    .filter((f) => typeof f?.filename === "string" && f.filename.startsWith(MIGRATION_PATH_PREFIX) && f.status !== "removed")
-    .map((f) => ({ file: f.filename.slice(MIGRATION_PATH_PREFIX.length), status: f.status === "added" ? "added" : "modified" }))
-    .filter((m) => MIGRATION_FILE_RE.test(m.file))
-    .sort((a, b) => a.file.localeCompare(b.file));
+// Migrations novas ou alteradas entre main e homologação (só o nome do arquivo).
+export function extrairMigrations(arquivosBrutos) {
+  const lista = Array.isArray(arquivosBrutos) ? arquivosBrutos : [];
+  const migrations = [];
+  for (const item of lista) {
+    const caminho = item?.filename;
+    if (typeof caminho !== "string" || !caminho.startsWith(PASTA_DAS_MIGRATIONS)) continue;
+    if (item.status === "removed") continue;
+
+    const file = caminho.slice(PASTA_DAS_MIGRATIONS.length);
+    if (!MIGRATION_FILE_RE.test(file)) continue;
+    migrations.push({ file, status: item.status === "added" ? "added" : "modified" });
+  }
+  return migrations.sort((a, b) => a.file.localeCompare(b.file));
 }
 
-// Conteúdo de uma migration exatamente no SHA informado (só leitura).
+// Conteúdo de uma migration exatamente no commit informado (só leitura).
 export async function lerMigrationNoSha(file, sha) {
-  if (!MIGRATION_FILE_RE.test(file || "") || !SHA_RE.test(sha || "")) return { ok: false, error: "MIGRATION_INVALIDA" };
-  const token = githubReadToken();
+  const entradaValida = MIGRATION_FILE_RE.test(file || "") && SHA_RE.test(sha || "");
+  if (!entradaValida) return { ok: false, error: "MIGRATION_INVALIDA" };
+
+  const token = tokenDeLeitura();
   if (!token) return { ok: false, error: "GITHUB_UNAVAILABLE" };
 
-  const result = await githubFetch(
-    `${REPO_PATH}/contents/${MIGRATION_PATH_PREFIX}${encodeURIComponent(file)}?ref=${sha}`,
+  const resultado = await lerDoGithub(
+    `${CAMINHO_REPO}/contents/${PASTA_DAS_MIGRATIONS}${encodeURIComponent(file)}?ref=${sha}`,
     token,
   );
-  if (!githubBodyUsable(result, (body) => typeof body?.content === "string")) {
-    return { ok: false, error: result.status === 404 ? "MIGRATION_NAO_ENCONTRADA" : "GITHUB_UNAVAILABLE" };
+  if (!respostaServe(resultado, (corpo) => typeof corpo?.content === "string")) {
+    const erro = resultado.status === 404 ? "MIGRATION_NAO_ENCONTRADA" : "GITHUB_UNAVAILABLE";
+    return { ok: false, error: erro };
   }
-  const sql = Buffer.from(result.body.content.replace(/\s+/g, ""), "base64").toString("utf8");
+  const sql = Buffer.from(resultado.body.content.replace(/\s+/g, ""), "base64").toString("utf8");
   return { ok: true, file, sha, sql };
 }
 
-// Marca cada migration pendente com o escopo lido do próprio arquivo
-// ("-- Escopo-release: hml" ou o padrão "prod"). É só para exibição no
-// preflight: se a leitura de uma falhar, ela fica sem a marca (escopo null) e
-// a tela não trava.
+// Acrescenta a cada migration pendente o escopo lido do próprio arquivo
+// ("-- Escopo-release: hml", ou "prod" por padrão). Serve só para mostrar no
+// preflight: se uma leitura falhar, o escopo fica null e a tela não trava.
 export async function anotarEscopoDasMigrations(migrations, targetSha) {
-  const anotadas = [];
-  for (const m of migrations || []) {
-    const lido = await lerMigrationNoSha(m.file, targetSha);
-    anotadas.push({ ...m, escopo: lido.ok ? escopoDaMigration(lido.sql, m.file) : null });
+  const resultado = [];
+  for (const migration of migrations || []) {
+    const lida = await lerMigrationNoSha(migration.file, targetSha);
+    const escopo = lida.ok ? escopoDaMigration(lida.sql, migration.file) : null;
+    resultado.push({ ...migration, escopo });
   }
-  return anotadas;
+  return resultado;
 }
 
-// Problemas do SQL e do rollback para o executor do PROD, que roda tudo
-// dentro de uma função (EXECUTE): transação solta, CONCURRENTLY, VACUUM…
-// não funcionam ali. Pegar isso AQUI evita falhar no meio da atualização
-// (incidente da 285).
-function problemasNoExecutorProd(sql, rollbackSql) {
-  return [
-    ...problemasParaExecutorProd(prepararSqlParaAutomacao(sql)),
-    ...problemasParaExecutorProd(prepararSqlParaAutomacao(rollbackSql)).map((p) => `no rollback: ${p}`),
-  ];
+// Problemas do SQL e do rollback para o executor de PROD, que roda tudo dentro
+// de uma função (EXECUTE): transação solta, CONCURRENTLY, VACUUM etc. não
+// funcionam ali. Descobrir isso agora evita falhar no meio da atualização
+// (como aconteceu com a 285).
+function problemasParaRodarNoProd(sql, rollbackSql) {
+  const doSql = problemasParaExecutorProd(prepararSqlParaAutomacao(sql));
+  const doRollback = problemasParaExecutorProd(prepararSqlParaAutomacao(rollbackSql));
+  return [...doSql, ...doRollback.map((problema) => `no rollback: ${problema}`)];
 }
 
-// Busca o SQL (e resolve o rollback) de cada migration pendente, no SHA alvo.
-// Bloqueia cedo, antes de aplicar qualquer coisa no PROD, se faltar o bloco
-// "-- Rollback:" parseável, se o SQL não rodar no executor ou se o GitHub não
-// responder. Migrations de escopo "hml" (ex.: control-plane do próprio HML)
-// nunca vão ao PROD e dispensam rollback.
+// Busca o SQL de cada migration pendente no commit alvo e resolve o rollback.
+// Bloqueia antes de aplicar qualquer coisa no PROD se: faltar o bloco
+// "-- Rollback:" legível, o SQL não puder rodar no executor ou o GitHub não
+// responder. Migrations de escopo "hml" (por exemplo o controle do próprio
+// HML) nunca vão ao PROD e não precisam de rollback.
 export async function resolverMigrationsParaAutomacao(migrations, targetSha) {
   const resolvidas = [];
-  for (const m of migrations || []) {
-    const lido = await lerMigrationNoSha(m.file, targetSha);
-    if (!lido.ok) return { ok: false, error: lido.error || "GITHUB_UNAVAILABLE", file: m.file };
+  for (const migration of migrations || []) {
+    const lida = await lerMigrationNoSha(migration.file, targetSha);
+    if (!lida.ok) {
+      return { ok: false, error: lida.error || "GITHUB_UNAVAILABLE", file: migration.file };
+    }
 
-    if (escopoDaMigration(lido.sql, m.file) === "hml") {
-      resolvidas.push({ file: m.file, escopo: "hml" });
+    if (escopoDaMigration(lida.sql, migration.file) === "hml") {
+      resolvidas.push({ file: migration.file, escopo: "hml" });
       continue;
     }
 
-    const rollbackSql = parseRollbackSql(lido.sql);
-    if (!rollbackSql) return { ok: false, error: "MIGRATION_SEM_ROLLBACK", file: m.file };
+    const rollbackSql = parseRollbackSql(lida.sql);
+    if (!rollbackSql) return { ok: false, error: "MIGRATION_SEM_ROLLBACK", file: migration.file };
 
-    const problemas = problemasNoExecutorProd(lido.sql, rollbackSql);
-    if (problemas.length) {
-      return { ok: false, error: "MIGRATION_INCOMPATIVEL_PROD", file: m.file, detail: problemas.join("; ") };
+    const problemas = problemasParaRodarNoProd(lida.sql, rollbackSql);
+    if (problemas.length > 0) {
+      return {
+        ok: false,
+        error: "MIGRATION_INCOMPATIVEL_PROD",
+        file: migration.file,
+        detail: problemas.join("; "),
+      };
     }
-    resolvidas.push({ file: m.file, escopo: "prod", sql: lido.sql, rollbackSql });
+    resolvidas.push({ file: migration.file, escopo: "prod", sql: lida.sql, rollbackSql });
   }
   return { ok: true, migrations: resolvidas };
 }
 
 // ───────────── ensaio, aplicação e reversão no PROD ─────────────
 
-// Arquivo que cria a função de simulação no PROD. Só enquanto ELE está na
-// própria leva pendente a simulação pode faltar (a função ainda não existe).
+// Arquivo que cria a função de simulação no PROD. Só enquanto ele próprio está
+// na leva pendente a simulação pode faltar (a função ainda não existe).
 export const MIGRATION_SIMULADOR = "294_release_migration_simular.sql";
 
-// Ensaio geral no PROD, antes de aplicar: roda todas as pendentes e os
-// rollbacks delas numa transação sempre desfeita (migration 294). Qualquer
-// erro bloqueia a atualização sem ter mudado nada.
+// Ensaio geral no PROD antes de aplicar: roda as pendentes e os rollbacks
+// delas numa transação sempre desfeita (migration 294). Qualquer erro bloqueia
+// a atualização sem ter mudado nada.
 export async function simularMigrationsDaRelease(migrationsResolvidas) {
-  const prod = (migrationsResolvidas || []).filter((m) => m.escopo !== "hml");
-  if (prod.length === 0) return { ok: true, simuladas: 0 };
+  const doProd = (migrationsResolvidas || []).filter((item) => item.escopo !== "hml");
+  if (doProd.length === 0) return { ok: true, simuladas: 0 };
 
-  const r = await simularMigrationsProd(prod);
-  if (r.ok) return r;
+  const simulacao = await simularMigrationsProd(doProd);
+  if (simulacao.ok) return simulacao;
 
-  const simuladorNaLeva = prod.some((m) => m.file === MIGRATION_SIMULADOR);
-  if (r.error === "SIMULACAO_INDISPONIVEL" && simuladorNaLeva) {
+  const levaTrazOSimulador = doProd.some((item) => item.file === MIGRATION_SIMULADOR);
+  if (simulacao.error === "SIMULACAO_INDISPONIVEL" && levaTrazOSimulador) {
     console.warn("[release] simulação indisponível: a 294 (que cria o simulador) está nesta leva — segue só com a checagem estática.");
     return { ok: true, simuladas: 0, semSimulacao: true };
   }
-  return { ok: false, error: r.error, file: r.file || null, fase: r.fase || null, detail: r.detail || null };
+  return {
+    ok: false,
+    error: simulacao.error,
+    file: simulacao.file || null,
+    fase: simulacao.fase || null,
+    detail: simulacao.detail || null,
+  };
 }
 
-// Reverte, em ordem inversa, uma lista de migrations já aplicadas. Serve
-// tanto quando uma migration seguinte falha na mesma rodada quanto quando o
-// deploy do código falha DEPOIS de todas aplicadas (reconcileReleaseGithub).
-// Nunca lança: cada item volta com rolledBackAt (sucesso) ou rollbackError
-// (falha), e o chamador decide o que fazer.
+// Reverte, da última para a primeira, uma lista de migrations já aplicadas.
+// Vale quando uma migration seguinte falha na mesma rodada e quando o deploy
+// do código falha DEPOIS de todas aplicadas (reconcileReleaseGithub). Nunca
+// lança: cada item volta com rolledBackAt (deu certo) ou rollbackError
+// (falhou), e quem chamou decide o que fazer.
 export async function reverterMigrationsAplicadas(aplicadas) {
-  const revertidasAoContrario = [];
-  let tudoOk = true;
+  const resultado = [];
+  let todasRevertidas = true;
 
-  for (let i = aplicadas.length - 1; i >= 0; i -= 1) {
-    const m = aplicadas[i];
+  for (let posicao = aplicadas.length - 1; posicao >= 0; posicao -= 1) {
+    const migration = aplicadas[posicao];
     // "jaAplicada" não rodou nesta tentativa: desfazer derrubaria estrutura em uso.
-    if (m.jaAplicada) {
-      revertidasAoContrario.push(m);
+    if (migration.jaAplicada) {
+      resultado.push(migration);
       continue;
     }
-    const r = await reverterMigrationProd({ file: m.file, rollbackSql: m.rollbackSql });
-    if (!r.ok) tudoOk = false;
-    revertidasAoContrario.push({
-      ...m,
-      rolledBackAt: r.ok ? new Date().toISOString() : null,
-      rollbackError: r.ok ? null : (r.detail || r.error || "PROD_MIGRATE_UNAVAILABLE"),
+
+    const reversao = await reverterMigrationProd({
+      file: migration.file,
+      rollbackSql: migration.rollbackSql,
+    });
+    if (!reversao.ok) todasRevertidas = false;
+    resultado.push({
+      ...migration,
+      rolledBackAt: reversao.ok ? new Date().toISOString() : null,
+      rollbackError: reversao.ok ? null : (reversao.detail || reversao.error || "PROD_MIGRATE_UNAVAILABLE"),
     });
   }
-  return { ok: tudoOk, migrationsApplied: revertidasAoContrario.reverse() };
+  return { ok: todasRevertidas, migrationsApplied: resultado.reverse() };
 }
 
-// Aplica, em ordem, as migrations já resolvidas (resolverMigrationsParaAutomacao)
-// no PROD. Se uma falhar, reverte (ordem inversa) as aplicadas NESTA tentativa
-// antes de devolver o erro: o banco nunca fica pela metade.
+// Aplica no PROD, em ordem, as migrations já resolvidas por
+// resolverMigrationsParaAutomacao. Se uma falhar, reverte (da última para a
+// primeira) as aplicadas NESTA tentativa antes de devolver o erro: o banco
+// nunca fica pela metade.
 //
-// "jaAplicada" (RPC app_release_migration_apply, migration 231) quer dizer só
-// que já existe um log de sucesso ANTERIOR para o arquivo; o SQL nem roda de
-// novo. Serve para retomar uma release que caiu no meio, mas NÃO prova que o
-// efeito ainda existe no PROD (alguém pode ter desfeito à mão depois do log —
-// aconteceu com a 241 em 2026-11-30). Por isso o flag fica registrado em cada
-// entrada e um aviso vai para o log do servidor.
+// "jaAplicada" (RPC app_release_migration_apply, migration 231) significa só
+// que já existe um registro de sucesso ANTERIOR para o arquivo e o SQL nem
+// rodou de novo. Isso permite retomar uma publicação que caiu no meio, mas NÃO
+// prova que o efeito continua no PROD (alguém pode ter desfeito à mão depois
+// do registro — aconteceu com a 241 em 2026-11-30). Por isso o marcador fica
+// em cada item e um aviso vai para o log do servidor.
 export async function aplicarMigrationsDaRelease(migrationsResolvidas) {
   const aplicadas = [];
-  for (const m of migrationsResolvidas) {
-    if (m.escopo === "hml") continue; // só vale no HML; nunca vai ao PROD
+  for (const migration of migrationsResolvidas) {
+    if (migration.escopo === "hml") continue; // só vale no HML; nunca vai ao PROD
 
-    const resultado = await aplicarMigrationProd({ file: m.file, sql: m.sql });
+    const resultado = await aplicarMigrationProd({ file: migration.file, sql: migration.sql });
     if (!resultado.ok) {
       const reversao = await reverterMigrationsAplicadas(aplicadas);
+      const semConfiguracao = resultado.error === "PROD_MIGRATE_NOT_CONFIGURED";
       return {
         ok: false,
-        error: resultado.error === "PROD_MIGRATE_NOT_CONFIGURED" ? "PROD_MIGRATE_NOT_CONFIGURED" : "MIGRATION_FAILED",
-        file: m.file,
+        error: semConfiguracao ? "PROD_MIGRATE_NOT_CONFIGURED" : "MIGRATION_FAILED",
+        file: migration.file,
         detail: resultado.detail || null,
         migrationsApplied: reversao.migrationsApplied,
         rollbackOk: reversao.ok,
@@ -274,53 +302,62 @@ export async function aplicarMigrationsDaRelease(migrationsResolvidas) {
     const jaAplicada = resultado.jaAplicada === true;
     if (jaAplicada) {
       console.warn(
-        `[release] migration ${m.file}: PROD disse "já aplicada" (log de sucesso anterior) — o SQL NÃO rodou agora. ` +
+        `[release] migration ${migration.file}: PROD disse "já aplicada" (log de sucesso anterior) — o SQL NÃO rodou agora. ` +
         "Isso só é seguro se o efeito da migration ainda existir no PROD; confirme manualmente se o schema foi alterado " +
         "fora desta automação (rollback manual, limpeza de coluna órfã etc.) desde o último apply bem-sucedido.",
       );
     }
-    aplicadas.push({ file: m.file, sql: m.sql, rollbackSql: m.rollbackSql, appliedAt: new Date().toISOString(), jaAplicada });
+    aplicadas.push({
+      file: migration.file,
+      sql: migration.sql,
+      rollbackSql: migration.rollbackSql,
+      appliedAt: new Date().toISOString(),
+      jaAplicada,
+    });
   }
   return { ok: true, migrationsApplied: aplicadas };
 }
 
-// ───────────── preflight ─────────────
+// ───────────── conferência prévia (preflight) ─────────────
 
-const COMPARE_STATUS = new Map([
+const SITUACAO_DA_COMPARACAO = new Map([
   ["identical", "SYNCED"],
   ["ahead", "HML_AHEAD"],
   ["behind", "PROD_AHEAD"],
   ["diverged", "DIVERGED"],
 ]);
 
-const mapCompareStatus = (status) => COMPARE_STATUS.get(status) ?? "UNKNOWN";
+const situacaoDaComparacao = (statusDoGithub) =>
+  SITUACAO_DA_COMPARACAO.get(statusDoGithub) ?? "UNKNOWN";
 
-function sanitizeCommit(raw) {
-  const sha = raw?.sha ? String(raw.sha) : null;
+// Commit no formato que a tela recebe: hash, primeira linha da mensagem,
+// autor e data.
+function resumirCommit(commit) {
+  const sha = commit?.sha ? String(commit.sha) : null;
   if (!sha) return null;
 
-  const firstLine = clean(raw?.commit?.message, 2000)?.split("\n")[0]?.slice(0, 200) || "";
-  const author = clean(raw?.commit?.author?.name, 100) || clean(raw?.author?.login, 100) || null;
+  const mensagem = clean(commit?.commit?.message, 2000)?.split("\n")[0]?.slice(0, 200) || "";
+  const autor = clean(commit?.commit?.author?.name, 100) || clean(commit?.author?.login, 100) || null;
   return {
     sha,
     shortSha: sha.slice(0, 7),
-    message: firstLine,
-    author,
-    committedAt: raw?.commit?.author?.date || null,
+    message: mensagem,
+    author: autor,
+    committedAt: commit?.commit?.author?.date || null,
   };
 }
 
-const emptyCompare = () => ({ ahead: null, behind: null, fastForward: false, status: "UNKNOWN" });
+const comparacaoVazia = () => ({ ahead: null, behind: null, fastForward: false, status: "UNKNOWN" });
 
-// Preflight quando o GitHub não responde direito: nunca libera release.
-function failClosedPayload({ requestedTargetSha, blockers }) {
+// Preflight para quando o GitHub não responde direito: nunca libera publicação.
+function preflightBloqueado({ requestedTargetSha, blockers }) {
   return {
     ok: true,
     action: "preflight",
     releaseReady: false,
     source: { branch: GITHUB_HEAD_BRANCH, sha: null },
     destination: { branch: GITHUB_BASE_BRANCH, sha: null },
-    compare: emptyCompare(),
+    compare: comparacaoVazia(),
     targetSha: null,
     requestedTargetSha: requestedTargetSha || null,
     commits: [],
@@ -332,80 +369,87 @@ function failClosedPayload({ requestedTargetSha, blockers }) {
   };
 }
 
-const githubUnavailable = (requestedTargetSha) =>
-  failClosedPayload({ requestedTargetSha, blockers: [{ code: "GITHUB_UNAVAILABLE" }] });
+const githubSemResposta = (requestedTargetSha) =>
+  preflightBloqueado({ requestedTargetSha, blockers: [{ code: "GITHUB_UNAVAILABLE" }] });
 
-// SHA do último commit de um branch, ou null se a resposta não servir.
-function extractBranchSha(result) {
-  if (!result?.ok || result.parseError || !result.body?.commit?.sha) return null;
-  return String(result.body.commit.sha);
+// Hash do último commit de um branch, ou null se a resposta não servir.
+function hashDoBranch(resultado) {
+  if (!resultado?.ok || resultado.parseError || !resultado.body?.commit?.sha) return null;
+  return String(resultado.body.commit.sha);
 }
 
-const isCompareUsable = (result) =>
-  Boolean(result?.ok && !result.parseError && result.body && typeof result.body === "object");
+const comparacaoServe = (resultado) =>
+  Boolean(resultado?.ok && !resultado.parseError && resultado.body && typeof resultado.body === "object");
 
 export async function runPreflight(requestedTargetSha) {
-  const token = githubReadToken();
-  if (!token) return githubUnavailable(requestedTargetSha);
+  const token = tokenDeLeitura();
+  if (!token) return githubSemResposta(requestedTargetSha);
 
-  const [mainResult, hmlResult, compareResult] = await Promise.all([
-    githubFetch(`${REPO_PATH}/branches/${GITHUB_BASE_BRANCH}`, token),
-    githubFetch(`${REPO_PATH}/branches/${GITHUB_HEAD_BRANCH}`, token),
-    githubFetch(`${REPO_PATH}/compare/${GITHUB_BASE_BRANCH}...${GITHUB_HEAD_BRANCH}`, token),
+  const [resultadoMain, resultadoHml, resultadoComparacao] = await Promise.all([
+    lerDoGithub(`${CAMINHO_REPO}/branches/${GITHUB_BASE_BRANCH}`, token),
+    lerDoGithub(`${CAMINHO_REPO}/branches/${GITHUB_HEAD_BRANCH}`, token),
+    lerDoGithub(`${CAMINHO_REPO}/compare/${GITHUB_BASE_BRANCH}...${GITHUB_HEAD_BRANCH}`, token),
   ]);
 
-  const mainSha = extractBranchSha(mainResult);
-  const homologacaoSha = extractBranchSha(hmlResult);
-  if (!mainSha || !homologacaoSha || !isCompareUsable(compareResult)) {
-    return githubUnavailable(requestedTargetSha);
+  const hashMain = hashDoBranch(resultadoMain);
+  const hashHml = hashDoBranch(resultadoHml);
+  if (!hashMain || !hashHml || !comparacaoServe(resultadoComparacao)) {
+    return githubSemResposta(requestedTargetSha);
   }
 
-  const body = compareResult.body;
-  const ahead = typeof body.ahead_by === "number" ? body.ahead_by : null;
-  const behind = typeof body.behind_by === "number" ? body.behind_by : null;
-  const githubStatus = typeof body.status === "string" ? body.status : null;
-  const mergeBase = body.merge_base_commit?.sha ? String(body.merge_base_commit.sha) : null;
-  // Fast-forward: HML só à frente da main, partindo exatamente da main.
-  const fastForward = Boolean(
-    ahead > 0
-    && behind === 0
-    && githubStatus === "ahead"
-    && (!mergeBase || mergeBase === mainSha),
+  const comparacao = resultadoComparacao.body;
+  const aFrente = typeof comparacao.ahead_by === "number" ? comparacao.ahead_by : null;
+  const atras = typeof comparacao.behind_by === "number" ? comparacao.behind_by : null;
+  const statusDoGithub = typeof comparacao.status === "string" ? comparacao.status : null;
+  const baseComum = comparacao.merge_base_commit?.sha ? String(comparacao.merge_base_commit.sha) : null;
+  // Avanço direto (fast-forward): a homologação só está à frente da main e
+  // parte exatamente do último commit dela.
+  const avancoDireto = Boolean(
+    aFrente > 0
+    && atras === 0
+    && statusDoGithub === "ahead"
+    && (!baseComum || baseComum === hashMain),
   );
 
-  const commitsRaw = Array.isArray(body.commits) ? body.commits : [];
-  const filesRaw = Array.isArray(body.files) ? body.files : [];
+  const commits = Array.isArray(comparacao.commits) ? comparacao.commits : [];
+  const arquivos = Array.isArray(comparacao.files) ? comparacao.files : [];
 
-  const blockers = [];
-  if (requestedTargetSha && requestedTargetSha !== homologacaoSha) blockers.push({ code: "TARGET_SHA_CHANGED" });
-  if (mainSha === homologacaoSha) {
-    blockers.push({ code: "NO_CHANGES_TO_RELEASE" });
-  } else if (!fastForward) {
-    blockers.push({ code: "BRANCH_DIVERGED" });
+  const bloqueios = [];
+  if (requestedTargetSha && requestedTargetSha !== hashHml) bloqueios.push({ code: "TARGET_SHA_CHANGED" });
+  if (hashMain === hashHml) {
+    bloqueios.push({ code: "NO_CHANGES_TO_RELEASE" });
+  } else if (!avancoDireto) {
+    bloqueios.push({ code: "BRANCH_DIVERGED" });
   }
 
   return {
     ok: true,
     action: "preflight",
-    releaseReady: blockers.length === 0 && fastForward && homologacaoSha !== mainSha,
-    source: { branch: GITHUB_HEAD_BRANCH, sha: homologacaoSha },
-    destination: { branch: GITHUB_BASE_BRANCH, sha: mainSha },
-    compare: { ahead, behind, fastForward, status: mapCompareStatus(githubStatus) },
-    targetSha: homologacaoSha,
+    releaseReady: bloqueios.length === 0 && avancoDireto && hashHml !== hashMain,
+    source: { branch: GITHUB_HEAD_BRANCH, sha: hashHml },
+    destination: { branch: GITHUB_BASE_BRANCH, sha: hashMain },
+    compare: {
+      ahead: aFrente,
+      behind: atras,
+      fastForward: avancoDireto,
+      status: situacaoDaComparacao(statusDoGithub),
+    },
+    targetSha: hashHml,
     requestedTargetSha: requestedTargetSha || null,
-    commits: commitsRaw.slice(0, GITHUB_ITEM_LIMIT).map(sanitizeCommit).filter(Boolean),
-    filesChanged: filesRaw.length,
-    migrations: await anotarEscopoDasMigrations(extrairMigrations(filesRaw), homologacaoSha),
-    blockers,
+    commits: commits.slice(0, MAX_ITENS_GITHUB).map(resumirCommit).filter(Boolean),
+    filesChanged: arquivos.length,
+    migrations: await anotarEscopoDasMigrations(extrairMigrations(arquivos), hashHml),
+    blockers: bloqueios,
     database: DATABASE_STATUS,
     generatedAt: new Date().toISOString(),
   };
 }
 
-// O preflight só vale para promover se liberou exatamente o SHA pedido, em
-// fast-forward e sem nenhum bloqueio.
+// O preflight só serve para publicar se liberou exatamente o commit pedido, em
+// avanço direto e sem nenhum bloqueio.
 export function isReleaseReady(preflight, requestedTargetSha) {
-  if (preflight?.releaseReady !== true || !SHA_RE.test(requestedTargetSha || "")) return false;
+  if (preflight?.releaseReady !== true) return false;
+  if (!SHA_RE.test(requestedTargetSha || "")) return false;
 
   const { source, targetSha, compare, blockers } = preflight;
   return Boolean(
@@ -419,79 +463,92 @@ export function isReleaseReady(preflight, requestedTargetSha) {
   );
 }
 
-// Valida o horário agendado: ISO com fuso, e pelo menos MIN_SCHEDULE_LEAD_MS
-// à frente de agora. Devolve { ok: true, utc } ou { ok: false }.
+// Valida a hora agendada: data ISO com fuso e pelo menos MIN_SCHEDULE_LEAD_MS
+// depois de agora. Devolve { ok: true, utc } ou { ok: false }.
 export function parseScheduledAt(value, nowMs = Date.now()) {
   if (typeof value !== "string") return { ok: false };
 
-  const raw = value.trim();
-  if (!ISO_WITH_TIMEZONE_RE.test(raw)) return { ok: false };
+  const texto = value.trim();
+  if (!FORMATO_DATA_COM_FUSO.test(texto)) return { ok: false };
 
-  const date = new Date(raw);
-  const ms = date.getTime();
-  if (Number.isNaN(ms) || ms <= nowMs + MIN_SCHEDULE_LEAD_MS) return { ok: false };
-  return { ok: true, utc: date.toISOString() };
+  const data = new Date(texto);
+  const instante = data.getTime();
+  if (Number.isNaN(instante) || instante <= nowMs + MIN_SCHEDULE_LEAD_MS) return { ok: false };
+  return { ok: true, utc: data.toISOString() };
 }
 
-// ───────────── runs do workflow de produção ─────────────
+// ───────────── execuções do workflow de produção ─────────────
 
-// O request_id (id da release) aparece no título ou no nome do run.
-function matchesReleaseId(run, releaseId) {
+// O request_id (id da publicação) aparece no nome ou no título da execução.
+function execucaoDaPublicacao(execucao, releaseId) {
   if (!releaseId) return false;
-  return String(run?.name || "").includes(releaseId) || String(run?.display_title || "").includes(releaseId);
+  const nome = String(execucao?.name || "");
+  const titulo = String(execucao?.display_title || "");
+  return nome.includes(releaseId) || titulo.includes(releaseId);
 }
 
-function githubRunUrl(run) {
-  if (run?.html_url) return String(run.html_url);
-  if (run?.id == null) return null;
-  return `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/actions/runs/${run.id}`;
+function enderecoDaExecucao(execucao) {
+  if (execucao?.html_url) return String(execucao.html_url);
+  if (execucao?.id == null) return null;
+  return `https://github.com/${DONO_DO_REPOSITORIO}/${NOME_DO_REPOSITORIO}/actions/runs/${execucao.id}`;
 }
 
-function githubIdentity(run) {
-  if (!run?.id) return { githubRunId: null, githubRunUrl: null };
-  return { githubRunId: run.id, githubRunUrl: githubRunUrl(run) };
+function identidadeDaExecucao(execucao) {
+  if (!execucao?.id) return { githubRunId: null, githubRunUrl: null };
+  return { githubRunId: execucao.id, githubRunUrl: enderecoDaExecucao(execucao) };
 }
 
-const IN_FLIGHT_RUN_STATUSES = new Set(["queued", "waiting", "requested", "pending"]);
-const FAILED_RUN_CONCLUSIONS = new Set(["failure", "cancelled", "timed_out", "startup_failure", "action_required"]);
+const RUN_NA_FILA = new Set(["queued", "waiting", "requested", "pending"]);
+const CONCLUSAO_COM_FALHA = new Set([
+  "failure",
+  "cancelled",
+  "timed_out",
+  "startup_failure",
+  "action_required",
+]);
 
-// Status do run no GitHub → status da release (null se não muda nada).
+// Situação da execução no GitHub → situação da publicação (null: não muda).
 export function mapGithubRunToReleaseStatus(run) {
-  const status = String(run?.status || "");
-  const conclusion = String(run?.conclusion || "");
+  const situacao = String(run?.status || "");
+  const conclusao = String(run?.conclusion || "");
 
-  if (IN_FLIGHT_RUN_STATUSES.has(status)) return "DISPATCHED";
-  if (status === "in_progress") return "RUNNING";
-  if (status !== "completed") return null;
-  if (conclusion === "success") return "SUCCEEDED";
-  return FAILED_RUN_CONCLUSIONS.has(conclusion) ? "FAILED" : null;
+  if (RUN_NA_FILA.has(situacao)) return "DISPATCHED";
+  if (situacao === "in_progress") return "RUNNING";
+  if (situacao !== "completed") return null;
+  if (conclusao === "success") return "SUCCEEDED";
+  return CONCLUSAO_COM_FALHA.has(conclusao) ? "FAILED" : null;
 }
 
-// Últimos runs do workflow de produção, ou null se a resposta não servir.
-async function listWorkflowRuns(token, perPage) {
-  const result = await githubRequest(`${WORKFLOW_PATH}/runs?per_page=${perPage}`, { token, method: "GET" });
-  return githubBodyUsable(result, (body) => Array.isArray(body?.workflow_runs)) ? result.body.workflow_runs : null;
+// Últimas execuções do workflow de produção, ou null se a resposta não servir.
+async function ultimasExecucoes(token, porPagina) {
+  const resultado = await chamarGithub(`${CAMINHO_WORKFLOW}/runs?per_page=${porPagina}`, {
+    token,
+    method: "GET",
+  });
+  const serve = respostaServe(resultado, (corpo) => Array.isArray(corpo?.workflow_runs));
+  return serve ? resultado.body.workflow_runs : null;
 }
 
 export async function findActiveProductionRelease(token) {
-  const runs = await listWorkflowRuns(token, 20);
-  if (!runs) return { ok: false };
+  const execucoes = await ultimasExecucoes(token, 20);
+  if (!execucoes) return { ok: false };
 
-  for (const run of runs) {
-    if (!run || typeof run.status !== "string") return { ok: false };
-    if (ACTIVE_RUN_STATUSES.has(run.status)) return { ok: true, active: true, run };
+  for (const execucao of execucoes) {
+    if (!execucao || typeof execucao.status !== "string") return { ok: false };
+    if (RUN_ATIVO.has(execucao.status)) return { ok: true, active: true, run: execucao };
   }
   return { ok: true, active: false };
 }
 
 export async function findReleaseByRequestId(token, releaseId) {
-  const runs = await listWorkflowRuns(token, 30);
-  if (!runs) return { ok: false };
-  return { ok: true, run: runs.find((item) => matchesReleaseId(item, releaseId)) || null };
+  const execucoes = await ultimasExecucoes(token, 30);
+  if (!execucoes) return { ok: false };
+  const achada = execucoes.find((execucao) => execucaoDaPublicacao(execucao, releaseId));
+  return { ok: true, run: achada || null };
 }
 
 export async function dispatchProductionRelease({ token, targetSha, baseSha, releaseId }) {
-  return githubRequest(`${WORKFLOW_PATH}/dispatches`, {
+  return chamarGithub(`${CAMINHO_WORKFLOW}/dispatches`, {
     token,
     method: "POST",
     body: {
@@ -506,48 +563,53 @@ export async function dispatchProductionRelease({ token, targetSha, baseSha, rel
   });
 }
 
-const statusUnavailable = () =>
-  ({ ok: false, error: "RELEASE_STATUS_UNAVAILABLE", status: "RELEASE_STATUS_UNAVAILABLE" });
+const statusIndisponivel = () => ({
+  ok: false,
+  error: "RELEASE_STATUS_UNAVAILABLE",
+  status: "RELEASE_STATUS_UNAVAILABLE",
+});
 
 // Dispara o workflow de produção. Com `idempotent`, antes de disparar procura
-// um run já criado para esta release e o devolve como ALREADY_DISPATCHED.
-async function dispatchNewRelease({ targetSha, baseSha, releaseId, idempotent }) {
-  const token = githubReleaseToken();
+// uma execução já criada para esta publicação e a devolve como
+// ALREADY_DISPATCHED.
+async function dispararNovaPublicacao({ targetSha, baseSha, releaseId, idempotent }) {
+  const token = tokenDePublicacao();
   if (!token) {
     return { ok: false, error: "GITHUB_RELEASE_UNAVAILABLE", status: "GITHUB_RELEASE_UNAVAILABLE" };
   }
 
   if (idempotent) {
-    const existing = await findReleaseByRequestId(token, releaseId);
-    if (!existing.ok) return statusUnavailable();
-    if (existing.run) {
+    const existente = await findReleaseByRequestId(token, releaseId);
+    if (!existente.ok) return statusIndisponivel();
+    if (existente.run) {
       return {
         ok: true,
         status: "ALREADY_DISPATCHED",
         releaseId,
         baseSha,
         targetSha,
-        workflowRunId: existing.run.id ?? null,
-        ...githubIdentity(existing.run),
+        workflowRunId: existente.run.id ?? null,
+        ...identidadeDaExecucao(existente.run),
         workflow: PRODUCTION_WORKFLOW,
       };
     }
   }
 
-  const active = await findActiveProductionRelease(token);
-  if (!active.ok) return statusUnavailable();
-  if (active.active) {
+  const emAndamento = await findActiveProductionRelease(token);
+  if (!emAndamento.ok) return statusIndisponivel();
+  if (emAndamento.active) {
     return { ok: false, error: "RELEASE_ALREADY_IN_PROGRESS", status: "BLOCKED_RELEASE_IN_PROGRESS" };
   }
 
-  const dispatched = await dispatchProductionRelease({ token, targetSha, baseSha, releaseId });
-  if (!dispatched.ok || dispatched.status !== 204 || dispatched.parseError) {
+  const disparo = await dispatchProductionRelease({ token, targetSha, baseSha, releaseId });
+  const disparoAceito = disparo.ok && disparo.status === 204 && !disparo.parseError;
+  if (!disparoAceito) {
     return { ok: false, error: "WORKFLOW_DISPATCH_FAILED", status: "WORKFLOW_DISPATCH_FAILED" };
   }
 
-  // O dispatch devolve 204 sem id: localiza o run recém-criado pelo request_id.
-  const located = await findReleaseByRequestId(token, releaseId);
-  const locatedRun = located.ok && located.run?.id ? located.run : null;
+  // O disparo responde 204 sem id: acha a execução recém-criada pelo request_id.
+  const procura = await findReleaseByRequestId(token, releaseId);
+  const execucaoCriada = procura.ok && procura.run?.id ? procura.run : null;
 
   return {
     ok: true,
@@ -555,106 +617,111 @@ async function dispatchNewRelease({ targetSha, baseSha, releaseId, idempotent })
     releaseId,
     baseSha,
     targetSha,
-    workflowRunId: locatedRun?.id ?? null,
-    ...githubIdentity(locatedRun),
+    workflowRunId: execucaoCriada?.id ?? null,
+    ...identidadeDaExecucao(execucaoCriada),
     workflow: PRODUCTION_WORKFLOW,
   };
 }
 
-// ───────────── reconciliação com o GitHub ─────────────
+// ───────────── sincronia com o GitHub ─────────────
 
-// Se o deploy de código falhou DEPOIS de as migrations da release terem sido
-// aplicadas no PROD (RELEASE-AUTO-07), reverte tudo antes de marcar a release
-// como FAILED: o banco nunca fica à frente de um código que não foi publicado.
-async function rollbackAfterFailedDeploy(release, extra) {
+// Se o deploy do código falhou DEPOIS de as migrations da publicação terem sido
+// aplicadas no PROD (RELEASE-AUTO-07), desfaz todas antes de marcar como
+// FAILED: o banco nunca fica à frente de um código que não foi ao ar.
+// Acrescenta migrations_applied em `extra` quando houve reversão.
+async function desfazerMigrationsAposFalhaDoDeploy(release, extra) {
   const aplicadas = Array.isArray(release.migrations_applied) ? release.migrations_applied : [];
-  const pendentes = aplicadas.filter((m) => !m.rolledBackAt);
-  if (pendentes.length === 0) return { resultCode: null, errorMessage: null };
+  const aindaAplicadas = aplicadas.filter((item) => !item.rolledBackAt);
+  if (aindaAplicadas.length === 0) return { resultCode: null, errorMessage: null };
 
-  const reversao = await reverterMigrationsAplicadas(pendentes);
-  const jaRevertidas = aplicadas.filter((m) => m.rolledBackAt);
+  const reversao = await reverterMigrationsAplicadas(aindaAplicadas);
+  const jaRevertidas = aplicadas.filter((item) => item.rolledBackAt);
   extra.migrations_applied = [...jaRevertidas, ...reversao.migrationsApplied];
-  return reversao.ok
-    ? {
+
+  if (reversao.ok) {
+    return {
       resultCode: "WORKFLOW_FAILED_DB_ROLLED_BACK",
       errorMessage: "O deploy de código falhou; as migrations aplicadas foram revertidas no PROD.",
-    }
-    : {
-      resultCode: "WORKFLOW_FAILED_DB_ROLLBACK_FAILED",
-      errorMessage: "O deploy de código falhou e não foi possível reverter todas as migrations no PROD — confira manualmente.",
     };
+  }
+  return {
+    resultCode: "WORKFLOW_FAILED_DB_ROLLBACK_FAILED",
+    errorMessage: "O deploy de código falhou e não foi possível reverter todas as migrations no PROD — confira manualmente.",
+  };
 }
 
-// Sincroniza uma release DISPATCHED/RUNNING com o run real no GitHub.
-// Devolve sempre { ok: true, row } (a linha atualizada, ou a original se
-// nada mudou ou algo falhou).
+// Sincroniza uma publicação DISPATCHED/RUNNING com a execução real no GitHub.
+// Sempre devolve { ok: true, row }: a linha atualizada, ou a original se nada
+// mudou ou algo falhou.
 export async function reconcileReleaseGithub(release) {
-  if (!release || !["DISPATCHED", "RUNNING"].includes(release.status)) {
-    return { ok: true, row: release };
-  }
-  const token = githubReadToken() || githubReleaseToken();
+  const emAcompanhamento = release && ["DISPATCHED", "RUNNING"].includes(release.status);
+  if (!emAcompanhamento) return { ok: true, row: release };
+
+  const token = tokenDeLeitura() || tokenDePublicacao();
   if (!token) return { ok: true, row: release };
 
-  const found = await findReleaseByRequestId(token, release.id);
-  if (!found.ok || !found.run) return { ok: true, row: release };
+  const procura = await findReleaseByRequestId(token, release.id);
+  if (!procura.ok || !procura.run) return { ok: true, row: release };
 
-  const nextStatus = mapGithubRunToReleaseStatus(found.run);
-  const identity = githubIdentity(found.run);
+  const novoStatus = mapGithubRunToReleaseStatus(procura.run);
+  const identidade = identidadeDaExecucao(procura.run);
   const extra = {
-    github_run_id: identity.githubRunId,
-    github_run_url: identity.githubRunUrl,
+    github_run_id: identidade.githubRunId,
+    github_run_url: identidade.githubRunUrl,
   };
 
-  // Sem mudança de status: só grava a identidade do run.
-  if (!nextStatus || nextStatus === release.status) {
-    const updated = await updateRelease(release.id, extra, { fromStatuses: ["DISPATCHED", "RUNNING"] });
-    return updated.ok ? updated : { ok: true, row: release };
+  // Status igual (ou sem mapeamento): só grava a identidade da execução.
+  if (!novoStatus || novoStatus === release.status) {
+    const atualizada = await updateRelease(release.id, extra, { fromStatuses: ["DISPATCHED", "RUNNING"] });
+    return atualizada.ok ? atualizada : { ok: true, row: release };
   }
 
-  const falhou = nextStatus === "FAILED"
-    ? await rollbackAfterFailedDeploy(release, extra)
+  const desfazer = novoStatus === "FAILED"
+    ? await desfazerMigrationsAposFalhaDoDeploy(release, extra)
     : { resultCode: null, errorMessage: null };
 
-  // Terminou (sucesso ou falha): desliga o aviso de manutenção do PROD
-  // (RELEASE-AUTO-08), ligado antes de aplicar as migrations.
-  if (nextStatus === "SUCCEEDED" || nextStatus === "FAILED") {
+  // Terminou (bem ou mal): desliga o aviso de manutenção do PROD
+  // (RELEASE-AUTO-08), que foi ligado antes de aplicar as migrations.
+  if (novoStatus === "SUCCEEDED" || novoStatus === "FAILED") {
     await desligarManutencaoProd();
   }
 
-  const transitioned = await transitionRelease(release.id, {
-    fromStatuses: nextStatus === "RUNNING" ? ["DISPATCHED"] : ["DISPATCHED", "RUNNING"],
-    status: nextStatus,
-    resultCode: falhou.resultCode,
-    errorMessage: falhou.errorMessage,
+  const transicao = await transitionRelease(release.id, {
+    fromStatuses: novoStatus === "RUNNING" ? ["DISPATCHED"] : ["DISPATCHED", "RUNNING"],
+    status: novoStatus,
+    resultCode: desfazer.resultCode,
+    errorMessage: desfazer.errorMessage,
     extra,
   });
-  return transitioned.ok ? transitioned : { ok: true, row: release };
+  return transicao.ok ? transicao : { ok: true, row: release };
 }
 
-// Uma atualização imediata (mode=immediate) só fica em REQUESTED entre criar
-// o registro e terminar de aplicar as migrations e disparar o GitHub Actions,
-// tudo dentro da mesma chamada a /api/releases. Se o servidor for
-// interrompido nesse meio (conexão caiu, estouro de tempo, reinício), a
-// release ficaria presa em REQUESTED para sempre, bloqueando novas tentativas
+// Uma atualização imediata (mode=immediate) só fica em REQUESTED entre criar o
+// registro e terminar de aplicar as migrations e disparar o GitHub Actions,
+// tudo dentro da mesma chamada a /api/releases. Se o servidor for interrompido
+// nesse meio (conexão caiu, estouro de tempo, reinício), ela ficaria presa em
+// REQUESTED para sempre e bloquearia novas tentativas
 // (RELEASE_ALREADY_IN_PROGRESS). Passado este prazo (bem maior que o
 // maxDuration da função), ela é destravada sozinha.
 export const REQUESTED_STALE_MS = 90_000;
 
-// Marca como BLOCKED (nunca como sucesso: não inventa resultado) a release
-// imediata presa em REQUESTED além de REQUESTED_STALE_MS.
+// Marca como BLOCKED (nunca como sucesso: não se inventa resultado) a
+// publicação imediata presa em REQUESTED além de REQUESTED_STALE_MS.
 export async function destravarReleaseInterrompida() {
-  const active = await findActiveRelease();
-  if (!active.ok || !active.row) return { ok: true, destravou: false };
+  const ativa = await findActiveRelease();
+  if (!ativa.ok || !ativa.row) return { ok: true, destravou: false };
 
-  const row = active.row;
-  if (row.mode !== "immediate" || row.status !== "REQUESTED") return { ok: true, destravou: false };
+  const linha = ativa.row;
+  if (linha.mode !== "immediate" || linha.status !== "REQUESTED") {
+    return { ok: true, destravou: false };
+  }
 
-  const criadaEm = new Date(row.created_at).getTime();
+  const criadaEm = new Date(linha.created_at).getTime();
   if (!Number.isFinite(criadaEm) || Date.now() - criadaEm < REQUESTED_STALE_MS) {
     return { ok: true, destravou: false };
   }
 
-  const resultado = await transitionRelease(row.id, {
+  const transicao = await transitionRelease(linha.id, {
     fromStatuses: ["REQUESTED"],
     status: "BLOCKED",
     resultCode: "INTERRUPTED_RECOVERED",
@@ -662,24 +729,24 @@ export async function destravarReleaseInterrompida() {
   });
   // A interrupção pode ter vindo depois de ligar a manutenção e antes de
   // terminar: desliga por segurança, para o PROD nunca ficar preso em
-  // manutenção por um incidente velho.
+  // manutenção por causa de um incidente antigo.
   await desligarManutencaoProd();
-  return { ok: true, destravou: resultado.ok === true };
+  return { ok: true, destravou: transicao.ok === true };
 }
 
-// Confere o preflight e dispara a release. Em qualquer resultado devolve o
-// preflight junto, para o chamador montar a resposta.
+// Confere o preflight e dispara a publicação. Em qualquer resultado devolve o
+// preflight junto, para quem chamou montar a resposta.
 export async function executeReleaseCandidate({ requestedTargetSha, releaseId, idempotent = false } = {}) {
   const preflight = await runPreflight(requestedTargetSha);
   if (!isReleaseReady(preflight, requestedTargetSha)) {
     return { ok: false, error: "RELEASE_NOT_READY", preflight };
   }
 
-  const dispatched = await dispatchNewRelease({
+  const disparo = await dispararNovaPublicacao({
     targetSha: preflight.source.sha,
     baseSha: preflight.destination.sha,
     releaseId: releaseId || crypto.randomUUID(),
     idempotent,
   });
-  return { ...dispatched, preflight };
+  return { ...disparo, preflight };
 }
