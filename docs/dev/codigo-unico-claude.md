@@ -148,3 +148,15 @@ própria e comportamento igual, o código de produção dessa janela, começando
 
 Os testes de comparação eram temporários e foram apagados. Ficam para decisão (grandes e de maior risco):
 `src/lib/supabase.js` (554 linhas na janela), `src/App.jsx` (491), `src/index.css` (166), `src/CardapioPublico.jsx` (144).
+
+### supabase.js e App.jsx (18/12/2026): o que dá e o que não dá
+
+- `src/lib/supabase.js` (4.517 linhas): das 709 linhas-alvo (Cursor + sem marca na janela do Cursor), 175 estão em funções
+  já protegidas pelos testes de caracterização 7A/F4 e 534 em funções sem essa proteção, quase todas wrappers finos de RPC
+  cujo texto (nome da RPC, parâmetros, colunas) é fixado por testes (`supabase.migration132/209…218` leem o texto-fonte) e
+  pelo próprio banco. Reescrita só a `escutarPedidos` (a lógica de verdade, 40 linhas): comparada com a antiga em 400
+  cenários sorteados (eventos do Realtime, alterações de pedido e respostas com atrasos), zero diferença; os 66 arquivos
+  de teste do supabase passam, inclusive o golden F4.
+- `src/App.jsx` (15.538 linhas): 554 linhas-alvo, 293 delas dentro de um único componente (`RestaurantePedidoApp`, ~6.700
+  linhas), espalhadas entre estados e funções. Sem como comparar com o antigo de forma confiável; fica para uma
+  quebra em módulos (como a que a auditoria já fez), não para reescrita linha a linha.

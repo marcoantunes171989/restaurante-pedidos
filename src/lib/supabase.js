@@ -3734,85 +3734,84 @@ export async function marcarPagoPedido(id, pagamentoForma = null, status = null)
 }
 
 export function escutarPedidos(onMudanca, onStatus) {
-  // Protege contra dois tipos de corrida:
+  // Duas corridas a evitar ao reler a lista de pedidos:
   //
-  // 1) reloads Realtime simultaneos terminando fora de ordem;
-  // 2) um reload iniciado antes/durante uma mutacao terminando depois
-  //    e recolocando temporariamente o status antigo na interface.
+  // 1) leituras simultâneas do Realtime que terminam fora de ordem;
+  // 2) uma leitura iniciada antes (ou durante) uma alteração de pedido que
+  //    termina depois e devolve à tela, por um instante, o status antigo.
   //
-  // `seq` protege o caso 1.
-  // `pedidosRealtimeGuard` protege o caso 2.
-  let seq = 0
-  let reloadPendente = false
-  let reloadAgendado = false
+  // `ultimaLeitura` resolve a primeira (só a leitura mais nova vale);
+  // `pedidosRealtimeGuard` resolve a segunda.
+  let ultimaLeitura = 0
+  let releituraPendente = false
+  let releituraAgendada = false
 
-  const agendarReloadFresco = () => {
-    if (reloadAgendado) return
-
-    reloadAgendado = true
-
+  // Junta pedidos de releitura feitos no mesmo ciclo numa só leitura nova.
+  const agendarLeituraNova = () => {
+    if (releituraAgendada) return
+    releituraAgendada = true
     queueMicrotask(() => {
-      reloadAgendado = false
-      void reload()
+      releituraAgendada = false
+      void reler()
     })
   }
 
-  const reload = async () => {
-    // Nunca aplica snapshot intermediario enquanto uma RPC de pedido
-    // estiver em andamento. Ao final da mutacao fazemos uma leitura fresca.
+  const reler = async () => {
+    // Com uma alteração em andamento nunca se aplica uma leitura parcial: ao
+    // fim dela o guard avisa e se faz uma leitura nova.
     if (pedidosRealtimeGuard.emMutacao()) {
-      reloadPendente = true
+      releituraPendente = true
       return
     }
 
-    const snapshot = pedidosRealtimeGuard.snapshotLeitura()
-    const minha = ++seq
+    const foto = pedidosRealtimeGuard.snapshotLeitura()
+    const numeroDaLeitura = ++ultimaLeitura
 
-    const aplicarLeitura = async () => {
-      const lista = await fetchPedidos()
-      if (minha !== seq) return // já existe uma leitura mais nova
+    const lerEAplicar = async () => {
+      const pedidos = await fetchPedidos()
+      if (numeroDaLeitura !== ultimaLeitura) return // já existe uma leitura mais nova
 
-      // Se uma mutacao iniciou ou terminou enquanto esta consulta estava em
-      // voo, o resultado pode ser do estado anterior: descarta e relê.
-      if (!pedidosRealtimeGuard.podeAplicarLeitura(snapshot)) {
-        reloadPendente = true
-        // Mutacao ja terminada: nao ha mais flush futuro, entao agenda agora
-        // uma consulta nova com a versao atual.
+      // Se uma alteração começou ou terminou durante a consulta, o resultado
+      // pode ser do estado anterior: descarta e lê de novo.
+      if (!pedidosRealtimeGuard.podeAplicarLeitura(foto)) {
+        releituraPendente = true
+        // Alteração já terminada: não haverá mais aviso do guard, então a
+        // leitura nova é agendada agora, com a versão atual.
         if (!pedidosRealtimeGuard.emMutacao()) {
-          reloadPendente = false
-          agendarReloadFresco()
+          releituraPendente = false
+          agendarLeituraNova()
         }
         return
       }
 
-      reloadPendente = false
-      onMudanca(lista)
+      releituraPendente = false
+      onMudanca(pedidos)
     }
+
     try {
-      await aplicarLeitura()
+      await lerEAplicar()
     } catch {
-      /* historico: falha do Realtime nao derruba a tela */
+      /* uma falha do Realtime não derruba a tela */
     }
   }
 
-  const removerFlush = pedidosRealtimeGuard.registrarFlush(() => {
-    if (!reloadPendente) return
-
-    reloadPendente = false
-    agendarReloadFresco()
+  const pararDeAvisar = pedidosRealtimeGuard.registrarFlush(() => {
+    if (!releituraPendente) return
+    releituraPendente = false
+    agendarLeituraNova()
   })
 
   const canal = supabase.channel('ch_pedidos_'+Math.random().toString(36).slice(2))
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'tab_pedidos' }, emLote(reload, 150))
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'tab_pedidos' }, emLote(reload, 150))
-    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'tab_pedidos' }, emLote(() => { leitorPedidos.invalidar(); return reload() }, 150))
-    .subscribe((s) => {
-      onStatus && onStatus(s)
-      if (s === 'SUBSCRIBED') reload()
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'tab_pedidos' }, emLote(reler, 150))
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'tab_pedidos' }, emLote(reler, 150))
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'tab_pedidos' }, emLote(() => { leitorPedidos.invalidar(); return reler() }, 150))
+    .subscribe((situacao) => {
+      onStatus && onStatus(situacao)
+      if (situacao === 'SUBSCRIBED') reler()
     })
 
   return () => {
-    removerFlush()
+    pararDeAvisar()
     return supabase.removeChannel(canal)
   }
 }
