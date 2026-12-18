@@ -1,21 +1,21 @@
 import { ADMIN_COZINHA_NAV } from "./adminCozinhaNav.js";
 import { idRelatorioPorSlug, RELATORIOS_NAV, rotaRelatorioPorId } from "./relatoriosNav.js";
 
-// Regras do histórico do app (botão Voltar, F5, deep-link e navegação interna).
-// Tudo aqui é decisão pura; só aplicarEscritaHistorico mexe na History API.
+// Decisões sobre a URL do app: botão Voltar, F5, deep-link e navegação interna.
+// Quase tudo aqui é função pura; só aplicarEscritaHistorico toca na History API.
 
-const STATE_APP = { ppApp: true };
+const ESTADO_HISTORICO = { ppApp: true };
 
-/** Base inerte para `new URL` — nunca é a origem real do app. */
-const ORIGEM_INERTE = "https://pp.invalid";
+// Endereço de mentira, usado apenas para o `new URL` conseguir interpretar caminhos relativos.
+const BASE_FALSA = "https://pp.invalid";
 
-/** Clique no NotificationBell — navegação interna já validada pelo App, sem popstate sintético. */
+/** Nome do evento disparado pelo sino de notificações para navegar sem popstate. */
 export const EVENTO_NAVEGAR_INTERNA = "pp-navegar-interna";
 
 /**
- * Seções administrativas reais do menu (AdminView). Não aceitar qualquer
- * coisa que comece com /admin. "kitchen" NÃO entra aqui — a Cozinha é
- * /admin/cozinha, tratada à parte.
+ * Seções do painel administrativo que existem de verdade no menu. Um
+ * caminho /admin/qualquer-coisa não vale: precisa estar nesta lista. A
+ * Cozinha fica de fora porque tem rota própria (/admin/cozinha).
  */
 export const SECOES_ADMIN_RECONHECIDAS = Object.freeze([
   "dashboard", "copiloto", "relatorios",
@@ -31,20 +31,21 @@ export const SECOES_ADMIN_RECONHECIDAS = Object.freeze([
   "lojas", "central-fiscal", "licencas", "ambientes", "manutencao", "atualizar-producao", "monitoramento-banco", "integracoes",
 ]);
 
-const SECOES_ADMIN = new Set(SECOES_ADMIN_RECONHECIDAS);
+const CONJUNTO_SECOES_ADMIN = new Set(SECOES_ADMIN_RECONHECIDAS);
 
-/** Query permitida por pathname canônico: [chave, formato aceito]. O resto é removido. */
-const DESTAQUE = ["destacar", /^[A-Za-z0-9._-]{1,80}$/];
-const QUERY_PERMITIDA = new Map([
+// Parâmetro de busca que cada caminho canônico aceita: [nome, formato válido].
+// Qualquer outro parâmetro é descartado.
+const PARAM_DESTACAR = ["destacar", /^[A-Za-z0-9._-]{1,80}$/];
+const PARAMS_POR_CAMINHO = new Map([
   ["/admin/cozinha", ["setorId", /^\d{1,10}$/]],
-  ["/operacional/pedidos", DESTAQUE],
-  ["/operacional/caixa", DESTAQUE],
-  ["/operacional/cozinha", DESTAQUE],
-  ["/operacional/bar", DESTAQUE],
+  ["/operacional/pedidos", PARAM_DESTACAR],
+  ["/operacional/caixa", PARAM_DESTACAR],
+  ["/operacional/cozinha", PARAM_DESTACAR],
+  ["/operacional/bar", PARAM_DESTACAR],
 ]);
 
-/** Pathnames fixos (correspondência exata) e a classe de cada um. */
-const ROTAS_FIXAS = new Map([
+// Caminhos que só valem escritos exatamente assim.
+const CAMINHOS_EXATOS = new Map([
   ["/admin", { tipo: "admin_raiz" }],
   ["/admin/", { tipo: "admin_raiz" }],
   [ADMIN_COZINHA_NAV.rota, { tipo: "admin_cozinha" }],
@@ -54,186 +55,168 @@ const ROTAS_FIXAS = new Map([
   ["/app/", { tipo: "app_raiz" }],
 ]);
 
-export function ehRotaLogin(pathname) {
-  return pathname === "/login";
-}
+export const ehRotaLogin = (pathname) => pathname === "/login";
 
-export function ehRotaRaiz(pathname) {
-  return pathname === "/" || pathname === "";
-}
+export const ehRotaRaiz = (pathname) => pathname === "/" || pathname === "";
 
-export function ehRotaProtegida(pathname) {
-  return /^\/(admin|app|operacional)(\/|$)/.test(pathname || "");
-}
+export const ehRotaProtegida = (pathname) => /^\/(admin|app|operacional)(\/|$)/.test(pathname || "");
 
+/** Separa "caminho?busca" em { pathname, search }; a busca mantém o "?". */
 export function parseRota(rota) {
   const texto = String(rota || "");
-  const corte = texto.indexOf("?");
-  const fim = corte === -1 ? texto.length : corte;
-  return { pathname: texto.slice(0, fim) || "/", search: texto.slice(fim) };
+  const posicao = texto.indexOf("?");
+  if (posicao < 0) return { pathname: texto || "/", search: "" };
+  return { pathname: texto.slice(0, posicao) || "/", search: texto.slice(posicao) };
 }
 
+/** Une caminho e busca, tolerando busca sem "?" e "?" sozinho. */
 export function juntarPath(pathname, search = "") {
-  const base = pathname || "";
-  if (!search || search === "?") return base;
-  const separador = search.startsWith("?") ? "" : "?";
-  return `${base}${separador}${search}`;
+  const caminho = pathname || "";
+  if (!search || search === "?") return caminho;
+  return search.startsWith("?") ? caminho + search : `${caminho}?${search}`;
 }
 
-function rotaDoRelatorio(id) {
+function caminhoDoRelatorio(id) {
   return rotaRelatorioPorId(id) || RELATORIOS_NAV.geral.path;
 }
 
 /**
- * Espelha a tela interna na URL. `opmobileTab` só altera o subpath de
- * /operacional. `relatorioSub` (5º argumento, opcional) só vale quando
- * section === "relatorios"; id desconhecido nunca gera path arbitrário —
- * cai para a Visão geral (/admin/relatorios).
+ * Converte a tela mostrada em caminho de URL. Só a aba do celular altera o
+ * subcaminho de /operacional. O relatório (5º argumento) só conta quando a
+ * seção é "relatorios"; um id desconhecido cai na Visão geral e nunca vira
+ * um caminho inventado.
  */
 export function rotaDoEstado(tab, section, setorId, opmobileTab, relatorioSub) {
-  switch (tab) {
-    case "admin":
-      if (section === "relatorios" && relatorioSub) return rotaDoRelatorio(relatorioSub);
-      return `/admin/${section || "dashboard"}`;
-    case "kitchen":
-      return `${ADMIN_COZINHA_NAV.rota}${setorId != null ? `?setorId=${setorId}` : ""}`;
-    case "panel":
-      return "/app/painel";
-    case "cashier":
-      return "/app/caixa";
-    case "tablet":
-      return "/app/tablet";
-    case "opmobile":
-      return opmobileTab && opmobileTab !== "central" ? `/operacional/${opmobileTab}` : "/operacional";
-    default:
-      return "/login";
+  if (tab === "admin") {
+    if (section === "relatorios" && relatorioSub) return caminhoDoRelatorio(relatorioSub);
+    return "/admin/" + (section || "dashboard");
   }
+  if (tab === "kitchen") {
+    const consulta = setorId == null ? "" : "?setorId=" + setorId;
+    return ADMIN_COZINHA_NAV.rota + consulta;
+  }
+  if (tab === "opmobile") {
+    return opmobileTab && opmobileTab !== "central" ? "/operacional/" + opmobileTab : "/operacional";
+  }
+  const FIXAS = { panel: "/app/painel", cashier: "/app/caixa", tablet: "/app/tablet" };
+  return FIXAS[tab] ?? "/login";
 }
 
 /**
- * Rota autenticada segura para o perfil (pouso de abaInicialDoUsuario).
- * Admin sempre cai em /admin/dashboard — nunca numa seção residual.
+ * Rota segura para pousar depois do login. O administrador sempre vai ao
+ * dashboard, nunca a uma seção que ficou de uma sessão anterior.
  */
 export function pathRotaSegura(tabInicial, { section = "dashboard", setorId = null, opmobileTab = null } = {}) {
-  if (tabInicial === "admin") return rotaDoEstado("admin", "dashboard");
-  return rotaDoEstado(tabInicial, section, setorId, opmobileTab);
+  return tabInicial === "admin"
+    ? rotaDoEstado("admin", "dashboard")
+    : rotaDoEstado(tabInicial, section, setorId, opmobileTab);
 }
 
 /**
- * Classifica um pathname autenticado já isolado (sem query).
- * Exige correspondência EXATA — segmentos extras não são engolidos.
+ * Descreve a que tela pertence um caminho autenticado (sem busca). Vale só
+ * a correspondência exata: segmentos a mais não são aceitos.
  *
- * Política /app e /app/ (app_raiz): no aplicarRota do App, mapear para a
- * rota inicial segura do perfil, aplicar essa tela e replaceState.
- * Motivo: /admin e /admin/ já pousam no dashboard; /operacional pousa na
- * central. /app não é tela concreta. Não manter a tela anterior (isso
- * deixaria URL /app com Cozinha, ou home com tela anterior).
+ * /app e /app/ viram "app_raiz" porque não são uma tela: quem chama deve
+ * pousar na rota segura do perfil e trocar a URL (replace), sem manter a
+ * tela anterior com uma URL que não combina com ela.
  */
 export function classificarPathname(pathname) {
   const desconhecida = { tipo: "desconhecida" };
-  if (typeof pathname !== "string" || !pathname) return desconhecida;
+  if (typeof pathname !== "string" || pathname === "") return desconhecida;
   if (pathname.includes("//") || pathname.includes("..")) return desconhecida;
 
-  const fixa = ROTAS_FIXAS.get(pathname);
-  if (fixa) return { ...fixa };
+  const exata = CAMINHOS_EXATOS.get(pathname);
+  if (exata) return { ...exata };
 
-  const relatorio = pathname.match(/^\/admin\/relatorios\/([a-z0-9-]+)$/);
-  if (relatorio) {
-    const id = idRelatorioPorSlug(relatorio[1]);
+  const casoRelatorio = /^\/admin\/relatorios\/([a-z0-9-]+)$/.exec(pathname);
+  if (casoRelatorio) {
+    const id = idRelatorioPorSlug(casoRelatorio[1]);
     return id ? { tipo: "admin", secao: "relatorios", sub: id } : desconhecida;
   }
 
-  const secao = pathname.match(/^\/admin\/([a-z0-9-]+)$/)?.[1];
-  if (secao && SECOES_ADMIN.has(secao)) return { tipo: "admin", secao };
+  const casoAdmin = /^\/admin\/([a-z0-9-]+)$/.exec(pathname);
+  if (casoAdmin && CONJUNTO_SECOES_ADMIN.has(casoAdmin[1])) {
+    return { tipo: "admin", secao: casoAdmin[1] };
+  }
 
-  const sub = pathname.match(/^\/operacional\/(pedidos|cozinha|bar|caixa|entregas)$/)?.[1];
-  if (sub) return { tipo: "operacional", sub };
+  const casoOperacional = /^\/operacional\/(pedidos|cozinha|bar|caixa|entregas)$/.exec(pathname);
+  if (casoOperacional) return { tipo: "operacional", sub: casoOperacional[1] };
 
-  const seg = pathname.match(/^\/app\/(painel|caixa|tablet|operacao)$/)?.[1];
-  if (seg) return { tipo: "app", seg };
+  const casoApp = /^\/app\/(painel|caixa|tablet|operacao)$/.exec(pathname);
+  if (casoApp) return { tipo: "app", seg: casoApp[1] };
 
   return desconhecida;
 }
 
-/** Path oficial de cada classe; null quando a classe não é uma tela concreta. */
-function pathCanonico({ tipo, secao, sub, seg }) {
-  switch (tipo) {
-    case "admin_raiz":
-      return "/admin/dashboard";
-    case "admin_cozinha":
-      return ADMIN_COZINHA_NAV.rota;
-    case "admin":
-      return secao === "relatorios" && sub ? rotaDoRelatorio(sub) : `/admin/${secao}`;
-    case "operacional":
-      return sub === "central" ? "/operacional" : `/operacional/${sub}`;
-    case "app":
-      return seg === "operacao" ? "/operacional" : `/app/${seg}`;
-    default:
-      return null;
+/** Caminho oficial de uma classe; null quando ela não é uma tela concreta. */
+function caminhoOficial({ tipo, secao, sub, seg }) {
+  if (tipo === "admin_raiz") return "/admin/dashboard";
+  if (tipo === "admin_cozinha") return ADMIN_COZINHA_NAV.rota;
+  if (tipo === "admin") {
+    return secao === "relatorios" && sub ? caminhoDoRelatorio(sub) : "/admin/" + secao;
   }
+  if (tipo === "operacional") return sub === "central" ? "/operacional" : "/operacional/" + sub;
+  if (tipo === "app") return seg === "operacao" ? "/operacional" : "/app/" + seg;
+  return null;
 }
 
-function queryPermitida(canonico, params) {
-  const regra = QUERY_PERMITIDA.get(canonico);
+function buscaPermitida(caminho, parametros) {
+  const regra = PARAMS_POR_CAMINHO.get(caminho);
   if (!regra) return "";
-  const [chave, formato] = regra;
-  const valor = params.get(chave);
+  const [nome, formato] = regra;
+  const valor = parametros.get(nome);
   if (valor == null || !formato.test(valor)) return "";
-  return `?${new URLSearchParams({ [chave]: valor })}`;
+  return "?" + new URLSearchParams({ [nome]: valor });
 }
 
 /**
- * Valida e canonicaliza uma rota de navegação interna (pp-navegar-interna).
- * Aceita somente string; trim; uma única / inicial; allowlist de pathnames
- * autenticados. Rejeita absoluta, protocol-relative, javascript/data/blob,
- * públicas, desconhecidas e segmentos extras. Query inesperada é removida;
- * destacar/setorId só entram se o formato for válido.
- *
- * @returns {string|null} path canônico ou null
+ * Confere uma rota pedida pelo evento pp-navegar-interna e devolve a forma
+ * canônica, ou null. Só aceita texto que comece com uma única "/" e cujo
+ * caminho esteja entre as telas autenticadas conhecidas; recusa endereço
+ * absoluto, "//host", javascript:, data:, telas públicas e desconhecidas.
+ * Da busca ficam apenas destacar/setorId, e só no formato válido.
  */
 export function validarRotaNavegacaoInterna(rota) {
   if (typeof rota !== "string") return null;
-  const limpa = rota.trim();
-  // A barra inicial única já exclui qualquer protocolo explícito e "//host".
-  if (!limpa.startsWith("/") || limpa.startsWith("//")) return null;
-  if (/[\s\\#]/.test(limpa)) return null;
+  const texto = rota.trim();
+  // Uma barra inicial única já barra protocolo explícito e "//host".
+  if (!texto.startsWith("/") || texto.startsWith("//")) return null;
+  if (/[\s\\#]/.test(texto)) return null;
 
-  let url;
+  let endereco;
   try {
-    url = new URL(limpa, ORIGEM_INERTE);
+    endereco = new URL(texto, BASE_FALSA);
   } catch {
     return null;
   }
-  const { pathname } = parseRota(limpa);
-  // Se o parser de URL mudou o caminho (".", "..", caracteres codificados), recusa.
-  if (url.origin !== ORIGEM_INERTE || url.pathname !== pathname) return null;
+  const { pathname } = parseRota(texto);
+  // Se o interpretador de URL alterou o caminho (".", "..", codificações), recusa.
+  if (endereco.origin !== BASE_FALSA || endereco.pathname !== pathname) return null;
 
-  // A allowlist abaixo barra o resto: públicas, "//", "..", "%" e desconhecidas.
-  const canonico = pathCanonico(classificarPathname(pathname));
-  if (!canonico) return null;
-  return juntarPath(canonico, queryPermitida(canonico, url.searchParams));
+  const oficial = caminhoOficial(classificarPathname(pathname));
+  if (!oficial) return null;
+  return juntarPath(oficial, buscaPermitida(oficial, endereco.searchParams));
 }
 
-/** Resultado "fica na tela atual", usando o path que está de fato renderizado. */
-function manterTelaAtual(atual, pathSolicitado) {
+/** A tela pedida não vale: continua a que está na tela (replace só se a URL for outra). */
+function ficarNaTelaAtual(atual, solicitado) {
   return {
     aceita: false,
     path: atual,
     manterTela: true,
     aplicarRotaSegura: false,
-    repararUrl: atual !== pathSolicitado,
+    repararUrl: atual !== solicitado,
   };
 }
 
-function cairNaRotaSegura(path) {
+function irParaRotaSegura(path) {
   return { aceita: false, path, manterTela: false, aplicarRotaSegura: true, repararUrl: true };
 }
 
 /**
- * Interpreta o retorno de aplicarRota. Quando manterTela é true, NÃO usa a
- * URL solicitada: devolve o path da tela atualmente renderizada (replace).
- * Se esse path não for determinável com segurança, pede aplicar a rota
- * segura do perfil (e só então gravar essa URL).
+ * Lê a resposta do aplicarRota do App. Com manterTela, a URL pedida é
+ * ignorada: vale o caminho da tela que continua aberta. Se esse caminho não
+ * for confiável, cai na rota segura do perfil.
  */
 export function resolverResultadoAplicarRota({
   resultado,
@@ -241,99 +224,111 @@ export function resolverResultadoAplicarRota({
   pathAtualEfetivo,
   rotaSegura,
 } = {}) {
-  const r = resultado || {};
-  if (!r.manterTela && typeof r.path === "string" && r.path) {
+  const resposta = resultado || {};
+  const trouxeCaminho = typeof resposta.path === "string" && resposta.path !== "";
+  if (!resposta.manterTela && trouxeCaminho) {
     return {
-      aceita: !!r.aceita,
-      path: r.path,
+      aceita: !!resposta.aceita,
+      path: resposta.path,
       manterTela: false,
       aplicarRotaSegura: false,
-      repararUrl: r.path !== pathSolicitado,
-      bloqueadaPlano: !!r.bloqueadaPlano,
+      repararUrl: resposta.path !== pathSolicitado,
+      bloqueadaPlano: !!resposta.bloqueadaPlano,
     };
   }
-  const atual = validarRotaNavegacaoInterna(pathAtualEfetivo);
-  if (atual) return manterTelaAtual(atual, pathSolicitado);
-  // Com manterTela só serve rota segura em texto; sem ele, qualquer valor preenchido.
-  const segura = r.manterTela
-    ? (typeof rotaSegura === "string" && rotaSegura ? rotaSegura : null)
-    : (rotaSegura || null);
-  return cairNaRotaSegura(segura);
+
+  const telaAtual = validarRotaNavegacaoInterna(pathAtualEfetivo);
+  if (telaAtual) return ficarNaTelaAtual(telaAtual, pathSolicitado);
+
+  // Mantendo a tela, só uma rota segura em texto serve; nos outros casos, qualquer valor preenchido.
+  let segura;
+  if (resposta.manterTela) {
+    segura = typeof rotaSegura === "string" && rotaSegura !== "" ? rotaSegura : null;
+  } else {
+    segura = rotaSegura || null;
+  }
+  return irParaRotaSegura(segura);
 }
 
 /**
- * Como gravar a URL quando o estado autenticado muda.
- * - primeiraSync: substitui /login (ou a URL atual) pela primeira rota autenticada;
- *   NÃO empilha. F5 na mesma URL é noop — não duplica a entrada.
- * - popstate: noop (o browser já moveu o ponteiro; correção sai de decidirCorrecaoUrlAposRota).
- * - demais mudanças de path: push (navegação normal Dashboard → Cozinha).
+ * Como gravar a URL quando a tela muda:
+ * - primeira sincronização: troca o /login pela primeira rota autenticada
+ *   (replace), sem empilhar; repetir a mesma URL no F5 não faz nada;
+ * - popstate: nada a gravar, porque o navegador já moveu o ponteiro;
+ * - qualquer outra mudança de caminho: push (ex.: Dashboard → Cozinha).
  */
 export function decidirEscritaHistorico({ pathAtual, pathNovo, primeiraSync = false, veioDePopstate = false } = {}) {
-  if (veioDePopstate || !pathNovo || pathNovo === pathAtual) return { metodo: "noop" };
+  const semMudanca = veioDePopstate || !pathNovo || pathNovo === pathAtual;
+  if (semMudanca) return { metodo: "noop" };
   return { metodo: primeiraSync ? "replace" : "push", path: pathNovo };
 }
 
 /**
- * URL solicitada divergiu da tela efetiva (permissão, plano, perfil, deep-link).
- * Sempre replace — nunca push — para não empilhar a rota negada nem loopar.
+ * A URL pedida difere da tela que valeu (permissão, plano, perfil ou
+ * deep-link). Corrige sempre com replace, para não empilhar a rota negada.
  */
 export function decidirCorrecaoUrlAposRota({ pathSolicitado, pathEfetivo } = {}) {
   if (!pathEfetivo || pathSolicitado === pathEfetivo) return { metodo: "noop" };
   return { metodo: "replace", path: pathEfetivo };
 }
 
-/** Voltar/Avançar nunca encerra nem descarta a sessão. */
-function popstate(acao, aplicarRota, metodo, extra) {
+/** Voltar ou Avançar nunca encerra a sessão. */
+function montarDecisaoPopstate(acao, aplicarRota, metodo, extra) {
   return { acao, encerrarSessao: false, preservarSessao: true, aplicarRota, metodo, ...extra };
 }
 
 /**
- * Decisão de popstate. Nunca encerra sessão só porque o usuário voltou.
- * /login ou "/" com sessão ativa → replace para a rota segura (sem nova entrada).
- * Rota protegida → aplicar a URL já visitada (correção de negativa é replace depois).
- * Outra rota pública → ignorar (não captura o Voltar globalmente).
+ * Decide o que fazer num popstate, sem nunca encerrar a sessão:
+ * - sem login: força /login;
+ * - /login ou "/" com sessão: replace para a rota segura;
+ * - rota protegida: aplica a URL visitada (a correção, se houver, vem depois);
+ * - qualquer outra rota pública: ignora, para não capturar o Voltar do site todo.
  */
 export function decidirPopstate({ pathname, search = "", autenticado, rotaSegura } = {}) {
-  if (!autenticado) return popstate("forcar_login", false, "replace", { path: "/login" });
+  if (!autenticado) return montarDecisaoPopstate("forcar_login", false, "replace", { path: "/login" });
   if (ehRotaLogin(pathname) || ehRotaRaiz(pathname)) {
-    return popstate("restaurar_rota_segura", true, "replace", { path: rotaSegura || "/admin/dashboard" });
+    const destino = rotaSegura || "/admin/dashboard";
+    return montarDecisaoPopstate("restaurar_rota_segura", true, "replace", { path: destino });
   }
-  if (ehRotaProtegida(pathname)) return popstate("aplicar_rota", true, "noop", { pathname, search });
-  return popstate("ignorar", false, "noop", { pathname, search });
+  if (ehRotaProtegida(pathname)) return montarDecisaoPopstate("aplicar_rota", true, "noop", { pathname, search });
+  return montarDecisaoPopstate("ignorar", false, "noop", { pathname, search });
 }
 
-export function aplicarEscritaHistorico(historyApi, decisao, state = STATE_APP) {
+export function aplicarEscritaHistorico(historyApi, decisao, state = ESTADO_HISTORICO) {
   if (!historyApi || !decisao || !decisao.path) return;
-  if (decisao.metodo === "replace") historyApi.replaceState(state, "", decisao.path);
-  else if (decisao.metodo === "push") historyApi.pushState(state, "", decisao.path);
+  if (decisao.metodo === "replace") {
+    historyApi.replaceState(state, "", decisao.path);
+  } else if (decisao.metodo === "push") {
+    historyApi.pushState(state, "", decisao.path);
+  }
 }
 
-/** Corrige a URL (sempre replace) para a tela que ficou de fato. */
-function corrigirUrl(historyApi, pathSolicitado, pathEfetivo) {
+/** Ajusta a URL, sempre por replace, para a tela que de fato ficou. */
+function ajustarUrl(historyApi, pathSolicitado, pathEfetivo) {
   const correcao = decidirCorrecaoUrlAposRota({ pathSolicitado, pathEfetivo });
   aplicarEscritaHistorico(historyApi, correcao);
   return correcao;
 }
 
-/** Chama o aplicarRota do App; sem função ou sem resposta, a tela atual fica. */
-function pedirTela(aplicarRota, pathname, search) {
+/** Pede a tela ao App; sem função ou sem resposta, a tela atual permanece. */
+function pedirTelaAoApp(aplicarRota, pathname, search) {
   const resposta = typeof aplicarRota === "function" ? aplicarRota(pathname, search) : null;
   return resposta || { aceita: false, path: null, manterTela: true };
 }
 
-/** Aplica a tela segura do perfil (se o App souber) e devolve o path que valeu. */
-function pousarNaSegura(aplicarRotaSegura, pathReserva) {
-  const aplicado = typeof aplicarRotaSegura === "function" ? aplicarRotaSegura() : null;
-  return aplicado || pathReserva;
+/** Abre a tela segura do perfil, se o App souber; devolve o caminho que valeu. */
+function abrirTelaSegura(aplicarRotaSegura, caminhoReserva) {
+  const aberto = typeof aplicarRotaSegura === "function" ? aplicarRotaSegura() : null;
+  return aberto || caminhoReserva;
 }
 
 /**
- * Aplica a decisão de popstate na History API + callback de tela.
- * Nunca usa pushState. Nunca pede logout.
+ * Executa a decisão de popstate na History API e no App. Não usa pushState
+ * e nunca pede logout.
  *
- * manterTela: replace para o pathAtualEfetivo (tela que permaneceu).
- * /app e /app/: o aplicarRota do App aplica a rota segura (Policy A) e
- * este executor só corrige a URL por replace.
+ * Quando a tela permanece, a URL é corrigida (replace) para o caminho
+ * efetivo. Em /app e /app/, o aplicarRota do App abre a rota segura e aqui
+ * só se acerta a URL.
  */
 export function executarPopstate({
   historyApi,
@@ -352,42 +347,42 @@ export function executarPopstate({
     return { ...decisao, aplicado: true };
   }
 
-  let alvo = { pathname, search };
+  let destino = { pathname, search };
   let resultado;
   if (decisao.acao === "restaurar_rota_segura") {
     aplicarEscritaHistorico(historyApi, decisao);
-    alvo = parseRota(decisao.path);
-    // Sem aplicarRota, a própria rota segura conta como aceita.
+    destino = parseRota(decisao.path);
+    // Sem aplicarRota, a própria rota segura é tratada como aceita.
     resultado = typeof aplicarRota === "function"
-      ? pedirTela(aplicarRota, alvo.pathname, alvo.search)
+      ? pedirTelaAoApp(aplicarRota, destino.pathname, destino.search)
       : { aceita: true, path: decisao.path };
   } else {
-    resultado = pedirTela(aplicarRota, pathname, search);
+    resultado = pedirTelaAoApp(aplicarRota, pathname, search);
   }
 
-  const pathSolicitado = juntarPath(alvo.pathname, alvo.search);
+  const pathSolicitado = juntarPath(destino.pathname, destino.search);
   const resolvido = resolverResultadoAplicarRota({ resultado, pathSolicitado, pathAtualEfetivo, rotaSegura });
   const path = resolvido.aplicarRotaSegura
-    ? pousarNaSegura(aplicarRotaSegura, resolvido.path)
+    ? abrirTelaSegura(aplicarRotaSegura, resolvido.path)
     : resolvido.path;
-  const correcao = corrigirUrl(historyApi, pathSolicitado, path);
+  const correcao = ajustarUrl(historyApi, pathSolicitado, path);
   return { ...decisao, resultado, resolvido, correcao, path, aplicado: true };
 }
 
 /**
- * NotificationBell: destino permitido gera push normal; destino negado nunca
- * grava a URL protegida — espelha só a rota segura (push se a tela mudou).
+ * Clique no sino de notificações: destino aceito gera um push normal; um
+ * destino negado nunca grava a URL protegida, e a URL passa a mostrar só a
+ * rota segura (push apenas se a tela mudou).
  */
 export function decidirNavegacaoNotificacao({ rotaAtual, rotaDestino, destinoAceito, rotaSegura } = {}) {
-  return decidirEscritaHistorico({ pathAtual: rotaAtual, pathNovo: destinoAceito ? rotaDestino : rotaSegura });
+  const pathNovo = destinoAceito ? rotaDestino : rotaSegura;
+  return decidirEscritaHistorico({ pathAtual: rotaAtual, pathNovo });
 }
 
 /**
- * Adaptador do listener pp-navegar-interna. Valida o payload (qualquer
- * script da página pode emitir o CustomEvent), chama aplicarRota só se a
- * rota for canônica, e alinha History API à tela efetiva.
- *
- * Inválido: nenhuma chamada a aplicarRota, nenhum push/replace, nenhum logout.
+ * Trata o evento pp-navegar-interna. Qualquer script da página pode emitir
+ * esse evento, então o conteúdo é validado antes de tudo: rota inválida não
+ * chama aplicarRota, não grava na History API e não encerra a sessão.
  */
 export function processarNavegacaoInterna({
   rotaBruta,
@@ -411,20 +406,20 @@ export function processarNavegacaoInterna({
   }
 
   const { pathname, search } = parseRota(rota);
-  const resultado = pedirTela(aplicarRota, pathname, search);
+  const resultado = pedirTelaAoApp(aplicarRota, pathname, search);
   const resolvido = resolverResultadoAplicarRota({ resultado, pathSolicitado: rota, pathAtualEfetivo, rotaSegura });
   const base = { aceito: true, aplicarRotaChamada: true, manterTela: resolvido.manterTela, encerrarSessao: false };
 
   if (resolvido.manterTela) {
-    const correcao = corrigirUrl(historyApi, pathAtual, resolvido.path);
+    const correcao = ajustarUrl(historyApi, pathAtual, resolvido.path);
     return { ...base, path: resolvido.path, metodo: correcao.metodo, correcao, resolvido };
   }
   if (resolvido.aplicarRotaSegura) {
-    const path = pousarNaSegura(aplicarRotaSegura, resolvido.path);
-    const correcao = corrigirUrl(historyApi, pathAtual, path);
+    const path = abrirTelaSegura(aplicarRotaSegura, resolvido.path);
+    const correcao = ajustarUrl(historyApi, pathAtual, path);
     return { ...base, aplicarRotaSegura: true, path, metodo: correcao.metodo, correcao };
   }
-  // Aceito ou não, a URL passa a espelhar o path que o App devolveu.
+  // Aceita ou não, a URL passa a refletir o caminho devolvido pelo App.
   const decisao = decidirEscritaHistorico({ pathAtual, pathNovo: resolvido.path });
   aplicarEscritaHistorico(historyApi, decisao);
   return { ...base, path: resolvido.path, metodo: decisao.metodo, decisao, resolvido };
@@ -439,6 +434,5 @@ export function solicitarNavegacaoInterna(rota) {
 }
 
 export function decidirHistoricoLogout(pathAtual) {
-  if (pathAtual === "/login") return { metodo: "noop" };
-  return { metodo: "replace", path: "/login" };
+  return pathAtual === "/login" ? { metodo: "noop" } : { metodo: "replace", path: "/login" };
 }
