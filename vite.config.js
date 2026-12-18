@@ -124,6 +124,9 @@ export default defineConfig(({ mode }) => {
     // preview-guard.test.mjs usa node:test (sem vitest) → roda via `npm run test:node`.
     exclude: ['**/node_modules/**', '**/dist/**', '**/dist-vpn/**', '**/.git/**', 'tests/scripts/preview-guard.test.mjs'],
     env: {
+      // Fuso fixo: datas e horas dos cupons, das impressões e dos testes "idênticos ao anterior" saem
+      // no horário do Brasil. Sem isto o GitHub (UTC) gera outros textos e o workflow de produção barra.
+      TZ: 'America/Sao_Paulo',
       VITE_SUPABASE_URL: 'https://pedido-prime-test.invalid',
       VITE_SUPABASE_ANON_KEY: 'pedido-prime-test-anon-key',
     },
