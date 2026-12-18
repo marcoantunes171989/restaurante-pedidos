@@ -128,3 +128,23 @@ registra a primeira tentativa, que falhou.
   (conferir no painel se a verificação de JWT da função deve ficar ligada ou desligada).
   Se o npm demorar, a saída é fixar uma versão do `ws` na função, o que muda o que é publicado e precisa de teste.
 - Produção (`rwnzggjxhxnfrhstbxkm`): só depois, e só pelo usuário.
+
+## Janela do Cursor (05/08 a 30/09): código "sem marca" de produção (18/12/2026)
+
+Medição em `4f092f2d`: 20.137 linhas sem marca de autoria, todas em commits com a identidade do dono. O Cursor só
+aparece no histórico entre 05/08 e setembro; só nessa janela o "sem marca" pode ter vindo dele (8.462 linhas: 3.017 de
+produção e 5.445 de teste). Fora dela (11.675 linhas) é Claude Code ou do dono. O trabalho foi reescrever, com estrutura
+própria e comportamento igual, o código de produção dessa janela, começando pelos arquivos isolados:
+
+- `api/ambientes.js` (1.114 linhas): reescrito por inteiro; as quatro sondas de saúde viraram um ajudante só.
+  Comparado com o antigo, com GitHub, Vercel, Supabase e `node:https` simulados, com e sem a memória curta e com o
+  relógio andando: 10.000 cenários, zero diferença. O teste de 2.868 linhas que já existia passa.
+- `api/landing-analytics.js`: reescrito por inteiro (inclui os casos em que o antigo lança erro por data inválida).
+  8.000 cenários, zero diferença.
+- `src/lib/pedidosRealtimeGuard.js`, `src/lib/relatoriosNav.js`, `src/lib/whatsappPedido.js`: 3.000 sequências, 297
+  consultas e 24.000 mensagens, zero diferença.
+- `src/landing/useLandingAnalytics.js`: 600 cenários em jsdom (início, heartbeat, pagehide, desmontagem, falhas de
+  `sendBeacon` e do armazenamento), zero diferença.
+
+Os testes de comparação eram temporários e foram apagados. Ficam para decisão (grandes e de maior risco):
+`src/lib/supabase.js` (554 linhas na janela), `src/App.jsx` (491), `src/index.css` (166), `src/CardapioPublico.jsx` (144).

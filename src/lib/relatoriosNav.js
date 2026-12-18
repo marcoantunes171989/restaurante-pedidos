@@ -1,19 +1,17 @@
 /**
- * Fonte única de verdade da navegação do módulo Relatórios (9 telas: Visão
- * geral + 8 subseções). A rota raiz representa a Visão geral — não existe
- * /admin/relatorios/geral. Nenhuma outra função do app pode gerar
- * /admin/relatorios/<valor-livre>; somente os slugs desta allowlist são
- * válidos.
+ * Navegação do módulo Relatórios: única fonte de ids, slugs e caminhos das 9
+ * telas (Visão geral e 8 subseções). A rota raiz é a Visão geral: não existe
+ * /admin/relatorios/geral. Nenhuma outra parte do app pode montar
+ * /admin/relatorios/<valor livre>; só os slugs desta lista são válidos.
  *
- * Sem componentes React, sem consultas Supabase, sem estado — apenas o
- * contrato puro de ids, slugs e paths.
+ * Sem React, sem consulta ao Supabase e sem estado: só o contrato puro.
  */
 
-const ENTRADAS_RELATORIOS = [
+const TELAS_DE_RELATORIO = [
   { id: "geral", slug: null, path: "/admin/relatorios" },
   { id: "vendas", slug: "vendas", path: "/admin/relatorios/vendas" },
   { id: "canais", slug: "controle-por-canal", path: "/admin/relatorios/controle-por-canal" },
-  // Só aparece no menu para loja com produto "Vendido por peso" (ver relatorioVisivelNaLoja).
+  // Só aparece no menu de loja com produto "Vendido por peso" (ver relatorioVisivelNaLoja).
   { id: "quilo", slug: "vendas-por-quilo", path: "/admin/relatorios/vendas-por-quilo" },
   { id: "cupom", slug: "cupom-mesa-comanda", path: "/admin/relatorios/cupom-mesa-comanda" },
   { id: "estoque", slug: "estoque", path: "/admin/relatorios/estoque" },
@@ -22,57 +20,55 @@ const ENTRADAS_RELATORIOS = [
   { id: "satisfacao", slug: "satisfacao", path: "/admin/relatorios/satisfacao" },
 ];
 
-/** Mapa imutável id → { id, slug, path }. Congelado em dois níveis. */
+const telasComSlug = TELAS_DE_RELATORIO.filter((tela) => tela.slug);
+
+/** Mapa imutável id → { id, slug, path }, congelado nos dois níveis. */
 export const RELATORIOS_NAV = Object.freeze(
-  Object.fromEntries(ENTRADAS_RELATORIOS.map((entrada) => [entrada.id, Object.freeze({ ...entrada })])),
+  Object.fromEntries(TELAS_DE_RELATORIO.map((tela) => [tela.id, Object.freeze({ ...tela })])),
 );
 
-/** Lista estável dos 9 ids internos, na ordem canônica das telas. */
-export const RELATORIOS_IDS = Object.freeze(ENTRADAS_RELATORIOS.map((entrada) => entrada.id));
+/** Os 9 ids internos, na ordem das telas. */
+export const RELATORIOS_IDS = Object.freeze(TELAS_DE_RELATORIO.map((tela) => tela.id));
 
-const ID_POR_SLUG = new Map(
-  ENTRADAS_RELATORIOS.filter((entrada) => entrada.slug).map((entrada) => [entrada.slug, entrada.id]),
-);
+const idDoSlug = new Map(telasComSlug.map((tela) => [tela.slug, tela.id]));
 
-/** Allowlist explícita dos slugs de URL válidos (não inclui "geral" — sem slug). */
-export const RELATORIOS_SLUGS_PERMITIDOS = Object.freeze(
-  ENTRADAS_RELATORIOS.filter((entrada) => entrada.slug).map((entrada) => entrada.slug),
-);
+/** Slugs de URL permitidos. Não inclui "geral", que não tem slug. */
+export const RELATORIOS_SLUGS_PERMITIDOS = Object.freeze(telasComSlug.map((tela) => tela.slug));
 
-/** Path canônico pelo id interno; id desconhecido → null (nunca gera path arbitrário). */
+/** Caminho da tela pelo id interno; id desconhecido devolve null (nunca um caminho inventado). */
 export function rotaRelatorioPorId(id) {
-  const entrada = RELATORIOS_NAV[id];
-  return entrada ? entrada.path : null;
+  const tela = RELATORIOS_NAV[id];
+  return tela ? tela.path : null;
 }
 
-/** Id interno pelo slug de URL (subseção); slug desconhecido/"geral" → null. */
+/** Id interno pelo slug da URL; slug desconhecido (ou "geral") devolve null. */
 export function idRelatorioPorSlug(slug) {
   if (typeof slug !== "string" || !slug) return null;
-  return ID_POR_SLUG.get(slug) || null;
+  return idDoSlug.get(slug) || null;
 }
 
-/** Id interno pelo path canônico completo; path desconhecido → null. */
+/** Id interno pelo caminho completo; caminho desconhecido devolve null. */
 export function idRelatorioPorPath(path) {
-  const entrada = ENTRADAS_RELATORIOS.find((e) => e.path === path);
-  return entrada ? entrada.id : null;
+  const tela = TELAS_DE_RELATORIO.find((item) => item.path === path);
+  return tela ? tela.id : null;
 }
 
-/** true somente para um dos 9 ids internos reconhecidos. */
+/** Verdadeiro só para um dos 9 ids reconhecidos. */
 export function ehIdRelatorioValido(id) {
   return Object.prototype.hasOwnProperty.call(RELATORIOS_NAV, id);
 }
 
-/** true somente para um slug de URL presente na allowlist (exclui "geral"). */
+/** Verdadeiro só para um slug da lista permitida (exclui "geral"). */
 export function ehSlugRelatorioValido(slug) {
-  return typeof slug === "string" && ID_POR_SLUG.has(slug);
+  return typeof slug === "string" && idDoSlug.has(slug);
 }
 
-/** Lista explícita (cópia) dos slugs de URL permitidos. */
+/** Cópia da lista de slugs de URL permitidos. */
 export function slugsRelatoriosPermitidos() {
   return [...RELATORIOS_SLUGS_PERMITIDOS];
 }
 
-/** Relatórios que dependem do que a loja vende: "Vendas por quilo" só com produto por peso. */
+/** Alguns relatórios dependem do que a loja vende: "Vendas por quilo" só aparece com produto por peso. */
 export function relatorioVisivelNaLoja(id, { vendePorPeso = false } = {}) {
   if (id === "quilo") return vendePorPeso === true;
   return ehIdRelatorioValido(id);
