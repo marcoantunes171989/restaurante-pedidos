@@ -1,0 +1,34 @@
+#!/bin/sh
+# Aviso de commit sem assinatura (NUNCA bloqueia o commit).
+#
+# O projeto mede a autoria do código pelas marcas que o git guarda. Commit sem
+# a linha "Co-Authored-By:" não deixa rastro de quem escreveu, e o relatório
+# (npm run autoria) o conta como "sem-marca". Este aviso só lembra disso.
+#
+# Ativar:     npm run autoria:ativar-aviso
+# Desativar:  npm run autoria:desativar-aviso
+
+arquivo_da_mensagem="$1"
+[ -f "$arquivo_da_mensagem" ] || exit 0
+
+primeira_linha=$(sed -n '1p' "$arquivo_da_mensagem")
+
+# Merge, revert, fixup e squash não são trabalho novo: não avisa.
+case "$primeira_linha" in
+  Merge*|Revert*|fixup!*|squash!*|amend!*) exit 0 ;;
+esac
+
+# Só olha as linhas da mensagem, sem os comentários que o git acrescenta.
+if grep -v '^#' "$arquivo_da_mensagem" | grep -qiE '^co-authored-by:'; then
+  exit 0
+fi
+
+{
+  echo ""
+  echo "Aviso: esta mensagem de commit não tem a linha 'Co-Authored-By:'."
+  echo "Sem ela, o relatório de autoria (npm run autoria) conta o código como 'sem-marca'."
+  echo "Se foi o Claude Code que escreveu, acrescente a assinatura dele. O commit segue normalmente."
+  echo ""
+} >&2
+
+exit 0

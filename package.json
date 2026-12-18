@@ -23,7 +23,10 @@
     "dev:vpn-stop": "node scripts/dev/vpn-gateway.mjs stop",
     "deploy:check": "npm run build && npm run test",
     "deploy:prod": "npm run deploy:check && npx vercel --prod",
-    "test:safe-local": "node scripts/assert-safe-local-test-env.mjs"
+    "test:safe-local": "node scripts/assert-safe-local-test-env.mjs",
+    "autoria": "node scripts/dev/autoria.mjs",
+    "autoria:ativar-aviso": "git config core.hooksPath .githooks",
+    "autoria:desativar-aviso": "git config --unset core.hooksPath"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.106.2",

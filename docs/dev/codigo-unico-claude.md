@@ -160,3 +160,19 @@ Os testes de comparação eram temporários e foram apagados. Ficam para decisã
 - `src/App.jsx` (15.538 linhas): 554 linhas-alvo, 293 delas dentro de um único componente (`RestaurantePedidoApp`, ~6.700
   linhas), espalhadas entre estados e funções. Sem como comparar com o antigo de forma confiável; fica para uma
   quebra em módulos (como a que a auditoria já fez), não para reescrita linha a linha.
+
+## Como medir e manter o padrão daqui para frente (18/12/2026)
+
+- **Medir:** `npm run autoria` (só leitura, ~2 min) mostra, por `git blame` linha a linha, quanto do código é do
+  Claude Code, do Cursor ou "sem marca", em produção e em testes, mais os arquivos com mais linhas de cada origem e o
+  "sem marca" por mês. Opções: `-- --ref origin/homologacao`, `-- --topo 25`, `-- --json`. Reproduz a medição de
+  18/12 (133.013 / 5.438 / 19.147 em `c9ea23fc`). As regras de classificação estão testadas em
+  `tests/scripts/autoria.test.js`.
+- **Aviso de commit sem assinatura:** `.githooks/commit-msg` só **avisa** quando a mensagem não tem `Co-Authored-By:` e
+  nunca bloqueia (sai sempre com sucesso; merge, revert, fixup e squash são ignorados). Não vem ligado: cada pessoa ativa
+  com `npm run autoria:ativar-aviso` (grava `core.hooksPath` na configuração do repositório, valendo para todos os
+  worktrees dele) e desliga com `npm run autoria:desativar-aviso`.
+- **Por que existe:** as 19.147 linhas "sem marca" vêm de commits sem assinatura de ferramenta. O Claude Code já assina
+  os dele; o aviso cobre os commits feitos à mão, para não voltar a criar código sem rastro de autoria.
+- **Regra para quem escreve código aqui:** todo commit leva a linha `Co-Authored-By:` de quem escreveu (Claude Code ou
+  outra ferramenta). Código novo escrito por outra ferramenta deve ser assinado como tal, não escondido.
