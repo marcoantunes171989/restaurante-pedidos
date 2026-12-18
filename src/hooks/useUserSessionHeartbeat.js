@@ -80,9 +80,16 @@ export function useUserSessionHeartbeat(currentUser, options = {}) {
           && ciclo.current.iniciada
           && ciclo.current.contexto !== SEM_CONTEXTO
           && ciclo.current.contexto !== contexto;
-        const sessionId = trocarEmpresa
+        let sessionId = trocarEmpresa
           ? await trocarContextoSessaoAcesso(contexto)
           : await iniciarSessaoAcesso({ loginMethod: "password" });
+        // app_sessao_iniciar abre a sessão do super admin sem empresa. Quando ele já
+        // entra com uma empresa em foco, nada mais dispararia a troca: a sessão ficava
+        // sem loja e sumia do Controle de Acessos dessa empresa. Amarra a sessão a ela
+        // já na abertura (se a troca falhar, segue com a sessão aberta).
+        if (sessionId && !trocarEmpresa && contexto != null) {
+          sessionId = (await trocarContextoSessaoAcesso(contexto)) || sessionId;
+        }
         if (sessionId) ciclo.current.contexto = contexto;
         ciclo.current.iniciada = true;
         if (encerrado()) return;

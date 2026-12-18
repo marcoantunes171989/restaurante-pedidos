@@ -148,6 +148,61 @@ describe("useUserSessionHeartbeat — onSessionStarted (rearme do ciclo de vida)
   });
 });
 
+describe("useUserSessionHeartbeat — sessão do super admin já nasce com a empresa em foco", () => {
+  it("entra com empresa em foco: abre a sessão e amarra à empresa, ouvindo a sessão nova", async () => {
+    mocks.trocarContextoSessaoAcesso.mockResolvedValue("sess-loja");
+
+    montar({ id: 1 }, { trackCompanyContext: true, lojaId: 9 });
+    await esperarBoot();
+
+    expect(mocks.iniciarSessaoAcesso).toHaveBeenCalledTimes(1);
+    expect(mocks.trocarContextoSessaoAcesso).toHaveBeenCalledTimes(1);
+    expect(mocks.trocarContextoSessaoAcesso).toHaveBeenCalledWith(9);
+    expect(mocks.escutarSessaoPropria).toHaveBeenCalledWith("sess-loja", expect.any(Function));
+  });
+
+  it("se a amarração falha (null), segue com a sessão recém-aberta", async () => {
+    mocks.trocarContextoSessaoAcesso.mockResolvedValue(null);
+
+    montar({ id: 1 }, { trackCompanyContext: true, lojaId: 9 });
+    await esperarBoot();
+
+    expect(mocks.escutarSessaoPropria).toHaveBeenCalledWith("sess-1", expect.any(Function));
+  });
+
+  it("sem empresa em foco, não troca contexto na abertura", async () => {
+    montar({ id: 1 }, { trackCompanyContext: true, lojaId: null });
+    await esperarBoot();
+
+    expect(mocks.trocarContextoSessaoAcesso).not.toHaveBeenCalled();
+  });
+
+  it("usuário comum (sem trackCompanyContext) não troca contexto na abertura", async () => {
+    montar({ id: 2 }, { lojaId: 9 });
+    await esperarBoot();
+
+    expect(mocks.trocarContextoSessaoAcesso).not.toHaveBeenCalled();
+  });
+
+  it("não amarra quando a abertura falha (sem sessão)", async () => {
+    mocks.iniciarSessaoAcesso.mockResolvedValue(null);
+
+    montar({ id: 1 }, { trackCompanyContext: true, lojaId: 9 });
+    await esperarBoot();
+
+    expect(mocks.trocarContextoSessaoAcesso).not.toHaveBeenCalled();
+  });
+
+  it("o aviso onSessionStarted continua saindo uma vez na abertura", async () => {
+    const onSessionStarted = vi.fn();
+
+    montar({ id: 1 }, { trackCompanyContext: true, lojaId: 9, onSessionStarted });
+    await esperarBoot();
+
+    expect(onSessionStarted).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("useUserSessionHeartbeat — shouldSuppressRevocation controla a revogação remota", () => {
   it("com logout local em andamento, não limpa o token nem chama onSessionRevoked", async () => {
     const onSessionRevoked = vi.fn();
