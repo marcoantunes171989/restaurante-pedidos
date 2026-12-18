@@ -59,6 +59,20 @@ const rotuloDia = (iso) => {
   if (mesmoDia(d, ontem)) return "Ontem";
   return d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" });
 };
+const TEXTO_NUMERO_CONECTADO = "font-medium text-[var(--pp-text-body)]";
+const STATUS_CANCELADO = ["cancelled", "cancelado"];
+
+// Indicadores do dia: conversas com movimento hoje e pedidos feitos pelo
+// WhatsApp (origem, migration 247/248), sem contar os cancelados.
+function indicadoresDoDia(conversas, pedidos) {
+  const hoje = new Date().toDateString();
+  const ehHoje = (iso) => Boolean(iso) && new Date(iso).toDateString() === hoje;
+  const conversasHoje = conversas.filter((conversa) => ehHoje(conversa.ultima_msg_em)).length;
+  const pedidosZapHoje = pedidos.filter((pedido) => pedido?.origem === "whatsapp" && ehHoje(pedido.createdAtISO) && !STATUS_CANCELADO.includes(pedido.status));
+  const totalZapHoje = pedidosZapHoje.reduce((soma, pedido) => soma + totalPedido(pedido), 0);
+  return { conversasHoje, pedidosZapHoje, totalZapHoje };
+}
+
 const nomeDe = (c) => c?.nome_preferido || c?.nome || formatarNumeroWhats(c?.telefone) || "Cliente";
 const iniciais = (c) => nomeDe(c).replace(/[^A-Za-zÀ-ÿ0-9 ]/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "?";
 const corAvatar = (c) => CORES_AVATAR[Math.abs(Number(c?.id) || 0) % CORES_AVATAR.length];
@@ -87,18 +101,64 @@ function Bolha({ m }) {
   );
 }
 
-function Vazio({ icone, titulo, texto }) {
-  return <div className="flex h-full w-full flex-col justify-center p-3"><EmptyState icone={icone} titulo={titulo} dica={texto} /></div>;
+/** Estado vazio centralizado na coluna (conversa não aberta, lista sem itens...). */
+function EstadoVazio({ icone, titulo, texto }) {
+  return (
+    <div className="flex h-full w-full flex-col justify-center p-3">
+      <EmptyState icone={icone} titulo={titulo} dica={texto} />
+    </div>
+  );
 }
 
-// Situação do link do cardápio enviado na conversa (migration 249).
-function situacaoCardapio(c) {
-  const enviado = c?.link_enviado_em ? new Date(c.link_enviado_em) : null;
-  const aberto = c?.link_aberto_em ? new Date(c.link_aberto_em) : null;
-  const dt = (d) => d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-  if (aberto && (!enviado || aberto >= enviado)) return { texto: `Abriu o cardápio em ${dt(aberto)}`, tom: "text-[#3F6420] bg-[rgba(94,140,49,0.1)]", icone: Eye };
-  if (enviado) return { texto: `Recebeu o link em ${dt(enviado)} e ainda não abriu`, tom: "text-[var(--pp-laranja)] bg-[rgba(243,133,37,0.1)]", icone: Link2 };
-  return { texto: "Ainda não recebeu o link do cardápio", tom: "text-[var(--pp-text-muted)] bg-[rgba(1,46,70,0.05)]", icone: ClipboardList };
+/** Item único da lista quando nada aparece: carregando, sem conversas ou filtro sem resultado. */
+function ItemDaListaVazia({ listaCarregada, semConversas }) {
+  let estado;
+  if (!listaCarregada) {
+    estado = <EstadoVazio icone={<Clock />} titulo="Carregando conversas…" />;
+  } else if (semConversas) {
+    estado = <EstadoVazio icone={<MessageCircle />} titulo="Nenhuma conversa ainda" texto="Quando um cliente mandar mensagem para o WhatsApp da loja, ela aparece aqui." />;
+  } else {
+    estado = <EstadoVazio icone={<Search />} titulo="Nada neste filtro" texto="Troque o filtro ou a busca para ver outras conversas." />;
+  }
+  return <li>{estado}</li>;
+}
+
+// Faixa de título das seções de dados do cliente (texto à esquerda, ação à direita).
+const FAIXA_TITULO = "flex items-center justify-between gap-2";
+
+/** Faixa de indicadores no topo; clicar em um deles aplica o filtro correspondente. */
+function ResumoDoDia({ filtro, aoFiltrar, contagem, conversasHoje, totalNaoLidas, pedidosZapHoje, totalZapHoje }) {
+  return (
+    <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0" aria-label="Resumo do dia">
+      <Indicador rotulo="Conversas hoje" valor={conversasHoje} ativo={filtro === "todas"} onClick={() => aoFiltrar("todas")} />
+      <Indicador rotulo="Não lidas" valor={totalNaoLidas} detalhe={contagem.naoLidas ? `em ${contagem.naoLidas} conversa(s)` : ""} tom={totalNaoLidas ? "verde" : "neutro"}
+        ativo={filtro === "naoLidas"} onClick={() => aoFiltrar("naoLidas")} />
+      <Indicador rotulo="Precisam da equipe" valor={contagem.equipe} tom={contagem.equipe ? "alerta" : "neutro"} ativo={filtro === "equipe"} onClick={() => aoFiltrar("equipe")} />
+      <Indicador rotulo="Pedidos pelo WhatsApp hoje" valor={pedidosZapHoje.length} detalhe={pedidosZapHoje.length ? brl(totalZapHoje) : ""} />
+    </div>
+  );
+}
+
+// Tons do aviso sobre o link do cardápio enviado na conversa.
+const TOM_LINK_ABERTO = "text-[#3F6420] bg-[rgba(94,140,49,0.1)]";
+const TOM_LINK_PENDENTE = "text-[var(--pp-laranja)] bg-[rgba(243,133,37,0.1)]";
+const TOM_LINK_NAO_ENVIADO = "text-[var(--pp-text-muted)] bg-[rgba(1,46,70,0.05)]";
+
+const dataEHoraCurta = (data) => data.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const comoData = (valor) => (valor ? new Date(valor) : null);
+
+// Situação do link do cardápio enviado na conversa (migration 249):
+// aberto (e depois do último envio), enviado sem abrir, ou nunca enviado.
+function situacaoDoLinkCardapio(conversa) {
+  const enviado = comoData(conversa?.link_enviado_em);
+  const aberto = comoData(conversa?.link_aberto_em);
+  if (aberto && (!enviado || aberto >= enviado)) {
+    return { texto: `Abriu o cardápio em ${dataEHoraCurta(aberto)}`, tom: TOM_LINK_ABERTO, icone: Eye };
+  }
+  if (enviado) {
+    return { texto: `Recebeu o link em ${dataEHoraCurta(enviado)} e ainda não abriu`, tom: TOM_LINK_PENDENTE, icone: Link2 };
+  }
+  return { texto: "Ainda não recebeu o link do cardápio", tom: TOM_LINK_NAO_ENVIADO, icone: ClipboardList };
 }
 
 // "De onde o cliente está falando" (migration 251) — só aparece se o super admin
@@ -110,7 +170,7 @@ function OrigemCliente({ origem }) {
   const linha = "flex items-start gap-2.5 py-2";
   return (
     <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)]" aria-label="De onde o cliente fala" data-testid="origem-cliente">
-      <div className="flex items-center justify-between gap-2">
+      <div className={FAIXA_TITULO}>
         <p className="text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">De onde fala</p>
         <button type="button" onClick={() => setAjuda((v) => !v)} aria-expanded={ajuda}
           className="-mr-1 inline-flex min-h-[44px] items-center px-1 text-[11px] font-semibold text-[#012E46] underline-offset-2 hover:underline lg:min-h-0">
@@ -157,8 +217,8 @@ function OrigemCliente({ origem }) {
 
 function DadosCliente({ sel, pedidosCliente, ocupado, onEnviarStatus, onResolver, origem, lojaId, api, nomeUsuario, naJanela = false }) {
   const [copiado, setCopiado] = useState(false);
-  if (!sel) return <Vazio icone={<User />} titulo="Dados do cliente" texto="Abra uma conversa para ver quem é, os pedidos recentes e se já olhou o cardápio." />;
-  const cardapio = situacaoCardapio(sel);
+  if (!sel) return <EstadoVazio icone={<User />} titulo="Dados do cliente" texto="Abra uma conversa para ver quem é, os pedidos recentes e se já olhou o cardápio." />;
+  const cardapio = situacaoDoLinkCardapio(sel);
   const IconeCardapio = cardapio.icone;
   const copiar = () => { try { navigator.clipboard?.writeText(String(sel.telefone || "")); setCopiado(true); setTimeout(() => setCopiado(false), 1500); } catch { /* sem área de transferência */ } };
   return (
@@ -195,7 +255,7 @@ function DadosCliente({ sel, pedidosCliente, ocupado, onEnviarStatus, onResolver
             const [rot, cls] = STATUS_PEDIDO[p.status] || [p.status, "bg-[rgba(1,46,70,0.08)] text-[#012E46]"];
             return (
               <div key={p.id} className="rounded-2xl border border-[var(--pp-border)] p-3">
-                <div className="flex items-center justify-between gap-2">
+                <div className={FAIXA_TITULO}>
                   <p className="truncate text-xs font-semibold text-[var(--pp-text)]">{rotuloNumeroPedido(p)}</p>
                   <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${cls}`}>{rot}</span>
                 </div>
@@ -256,12 +316,11 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
     return () => { vivo.current = false; };
   }, [api, lojaId, tentativa]);
 
-  // Lista e conversa aberta se atualizam sozinhas (só com a aba visível).
-  // Antes só começava depois de `cfg` chegar — e `cfg` vem de api.status(),
-  // que chama a Evolution API de verdade (rede externa, pode levar alguns
-  // segundos). A lista de conversas (consulta local, rápida) não precisa
-  // esperar isso: já carrega em paralelo, então quando o status finalmente
-  // responder e a tela sair do "Carregando…", a lista já está pronta.
+  // Lista e conversa aberta se atualizam sozinhas, só com a aba visível.
+  // O status (`cfg`) vem da Evolution API, uma chamada de rede externa que pode
+  // demorar. A lista de conversas é consulta local e rápida, então carrega em
+  // paralelo: quando o status responder e a tela sair do "Carregando…", a lista
+  // já estará pronta.
   useEffect(() => {
     let ativo = true;
     let primeira = true;
@@ -345,12 +404,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
     return base.filter((c) => String(c.nome_preferido || c.nome || "").toLowerCase().includes(q) || (dig && String(c.telefone || "").includes(dig)));
   }, [conversas, busca, filtro, slaMin, agora]);
   const totalNaoLidas = conversas.reduce((s, c) => s + (Number(c.nao_lidas) || 0), 0);
-  // Indicadores do dia: conversas com movimento hoje e pedidos feitos pelo WhatsApp (origem, migration 247/248).
-  const hojeTxt = new Date().toDateString();
-  const conversasHoje = conversas.filter((c) => c.ultima_msg_em && new Date(c.ultima_msg_em).toDateString() === hojeTxt).length;
-  const pedidosZapHoje = pedidos.filter((p) => p?.origem === "whatsapp" && p.createdAtISO && new Date(p.createdAtISO).toDateString() === hojeTxt
-    && !["cancelled", "cancelado"].includes(p.status));
-  const totalZapHoje = pedidosZapHoje.reduce((s, p) => s + totalPedido(p), 0);
+  const { conversasHoje, pedidosZapHoje, totalZapHoje } = indicadoresDoDia(conversas, pedidos);
   const pedidosCliente = useMemo(() => pedidosDaConversa(sel, pedidos), [sel, pedidos]);
   const origem = useMemo(() => origemDoCliente({ config: { exibir_origem_cliente: exibirOrigem }, conversa: sel, mensagens }), [exibirOrigem, sel, mensagens]);
   const assumiu = atendenteAssumiu(sel);
@@ -419,7 +473,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
           descricao={cfg ? (
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] px-2 py-0.5 text-[11px] font-semibold text-[#3F6420]"><span className="h-1.5 w-1.5 rounded-full bg-[#5E8C31]" />Conectado</span>
-              <span className="font-medium text-[var(--pp-text-body)]">{formatarNumeroWhats(cfg.numero_conectado)}</span>
+              <span className={TEXTO_NUMERO_CONECTADO}>{formatarNumeroWhats(cfg.numero_conectado)}</span>
               <span className="hidden sm:inline">· {cfg.ia_ativa ? "IA atendendo" : cfg.robo_ativo ? "Robô atendendo" : "Robô desligado"}</span>
             </span>
           ) : (
@@ -433,13 +487,15 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
               {onIrConfiguracao && <PrimeButton variante="ghost" onClick={onIrConfiguracao} aria-label="Configurações do WhatsApp"><Settings className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Configurações</span></PrimeButton>}
             </div>
           } />
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0" aria-label="Resumo do dia">
-          <Indicador rotulo="Conversas hoje" valor={conversasHoje} ativo={filtro === "todas"} onClick={() => setFiltro("todas")} />
-          <Indicador rotulo="Não lidas" valor={totalNaoLidas} detalhe={contagem.naoLidas ? `em ${contagem.naoLidas} conversa(s)` : ""} tom={totalNaoLidas ? "verde" : "neutro"}
-            ativo={filtro === "naoLidas"} onClick={() => setFiltro("naoLidas")} />
-          <Indicador rotulo="Precisam da equipe" valor={contagem.equipe} tom={contagem.equipe ? "alerta" : "neutro"} ativo={filtro === "equipe"} onClick={() => setFiltro("equipe")} />
-          <Indicador rotulo="Pedidos pelo WhatsApp hoje" valor={pedidosZapHoje.length} detalhe={pedidosZapHoje.length ? brl(totalZapHoje) : ""} />
-        </div>
+        <ResumoDoDia
+          filtro={filtro}
+          aoFiltrar={setFiltro}
+          contagem={contagem}
+          conversasHoje={conversasHoje}
+          totalNaoLidas={totalNaoLidas}
+          pedidosZapHoje={pedidosZapHoje}
+          totalZapHoje={totalZapHoje}
+        />
       </header>
 
       {contagem.foraMeta > 0 && (
@@ -462,15 +518,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
             </div>
           </div>
           <ul className="flex-1 divide-y divide-[var(--pp-border)] overflow-y-auto">
-            {filtradas.length === 0 && (
-              <li>
-                {!listaCarregada
-                  ? <Vazio icone={<Clock />} titulo="Carregando conversas…" />
-                  : conversas.length === 0
-                  ? <Vazio icone={<MessageCircle />} titulo="Nenhuma conversa ainda" texto="Quando um cliente mandar mensagem para o WhatsApp da loja, ela aparece aqui." />
-                  : <Vazio icone={<Search />} titulo="Nada neste filtro" texto="Troque o filtro ou a busca para ver outras conversas." />}
-              </li>
-            )}
+            {filtradas.length === 0 && <ItemDaListaVazia listaCarregada={listaCarregada} semConversas={conversas.length === 0} />}
             {filtradas.map((c) => (
               <li key={c.id}>
                 <button type="button" onClick={() => abrir(c)} aria-current={c.id === selId ? "true" : undefined}
@@ -502,7 +550,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
         <section className={`relative min-h-0 flex-col ${podeEscrever ? "flex" : "hidden md:flex"}`} aria-label="Conversa">
           {!podeEscrever ? (
             <div className="flex flex-1 bg-[rgba(1,46,70,0.035)]">
-              <Vazio icone={<MessageCircle />} titulo="Escolha uma conversa" texto="Veja as mensagens, responda pelo WhatsApp da loja ou assuma o atendimento no lugar do robô." />
+              <EstadoVazio icone={<MessageCircle />} titulo="Escolha uma conversa" texto="Veja as mensagens, responda pelo WhatsApp da loja ou assuma o atendimento no lugar do robô." />
             </div>
           ) : (
             <>

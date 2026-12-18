@@ -133,7 +133,7 @@ function ConfirmDialog({ aberto, titulo, children, confirmarLabel = "Confirmar",
 }
 
 // ── Resumo dos ambientes (HML × PROD) — de /api/ambientes ──────
-const HEALTH_LABEL = { ONLINE: "Online", DEGRADED: "Degradado", OFFLINE: "Offline", UNKNOWN: "Desconhecido" };
+const HEALTH_LABEL = Object.fromEntries([["ONLINE", "Online"], ["DEGRADED", "Degradado"], ["OFFLINE", "Offline"], ["UNKNOWN", "Desconhecido"]]);
 const HEALTH_TIPO = { ONLINE: "ok", DEGRADED: "alerta", OFFLINE: "erro", UNKNOWN: "neutro" };
 const DEPLOY_TIPO = { READY: "ok", BUILDING: "alerta", INITIALIZING: "alerta", QUEUED: "alerta", ERROR: "erro", CANCELED: "erro", BLOCKED: "erro", UNKNOWN: "neutro" };
 const RELEASE_STATUS_LABEL = {
@@ -141,34 +141,35 @@ const RELEASE_STATUS_LABEL = {
   SCHEDULED: "Agendada", SUCCEEDED: "Concluída", FAILED: "Falhou", BLOCKED: "Bloqueada",
   CANCELED: "Cancelada", UNKNOWN: "Desconhecido",
 };
-const HEALTH_ITENS = [
-  { key: "frontend", label: "Frontend" },
-  { key: "api", label: "API" },
-  { key: "supabase", label: "Supabase" },
-  { key: "auth", label: "Auth" },
-  { key: "realtime", label: "Realtime" },
-];
+// Componentes cuja saúde compõe o status geral de cada ambiente: [chave, rótulo].
+const COMPONENTES_DE_SAUDE = [["frontend", "Frontend"], ["api", "API"], ["supabase", "Supabase"], ["auth", "Auth"], ["realtime", "Realtime"]];
+const HEALTH_ITENS = COMPONENTES_DE_SAUDE.map(([key, label]) => ({ key, label }));
 
+// O pior estado vence: algum OFFLINE, depois algum DEGRADED, depois qualquer
+// coisa diferente de ONLINE (desconhecido); só com todos ONLINE o geral é ONLINE.
 function agregarHealth(ambienteHealth) {
   if (!ambienteHealth) return "UNKNOWN";
-  const statuses = HEALTH_ITENS.map((i) => ambienteHealth[i.key]?.status);
-  if (statuses.some((s) => s === "OFFLINE")) return "OFFLINE";
-  if (statuses.some((s) => s === "DEGRADED")) return "DEGRADED";
-  if (statuses.some((s) => s !== "ONLINE")) return "UNKNOWN";
-  return "ONLINE";
+  const estados = HEALTH_ITENS.map((item) => ambienteHealth[item.key]?.status);
+  if (estados.includes("OFFLINE")) return "OFFLINE";
+  if (estados.includes("DEGRADED")) return "DEGRADED";
+  return estados.every((estado) => estado === "ONLINE") ? "ONLINE" : "UNKNOWN";
 }
 
+/** Data e hora no formato brasileiro; vazio ou inválido vira "—". */
 function formatarData(iso) {
   if (!iso) return "—";
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString("pt-BR");
+  const data = new Date(iso);
+  return Number.isNaN(data.getTime()) ? "—" : data.toLocaleString("pt-BR");
 }
 
-function formatarDuracao(ms) {
-  if (ms == null || !Number.isFinite(ms)) return "—";
-  const s = Math.round(ms / 1000);
-  return s < 60 ? `${s}s` : `${Math.round(s / 60)}min`;
+/** Duração em segundos (até 59 s) ou minutos arredondados; sem valor vira "—". */
+function formatarDuracao(milissegundos) {
+  if (milissegundos == null || !Number.isFinite(milissegundos)) return "—";
+  const segundos = Math.round(milissegundos / 1000);
+  return segundos < 60 ? `${segundos}s` : `${Math.round(segundos / 60)}min`;
 }
+
+const LINHA_ENTRE = "flex items-center justify-between gap-2";
 
 function AmbienteCard({ ambiente, envData, healthData }) {
   const ehProd = ambiente === "producao";
@@ -176,7 +177,7 @@ function AmbienteCard({ ambiente, envData, healthData }) {
   const statusGeral = agregarHealth(healthData);
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-[var(--pp-border)] bg-white p-3.5">
-      <div className="flex items-center justify-between gap-2">
+      <div className={LINHA_ENTRE}>
         <div className="flex items-center gap-2">
           <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${ehProd ? "bg-[#012E46] text-white" : "bg-[rgba(243,133,37,0.1)] text-[rgba(243,133,37,1)]"}`}>
             <ServerCog className="h-4 w-4" />
@@ -218,8 +219,8 @@ function ResumoAmbientesSecao() {
   const [verDeploys, setVerDeploys] = useState(false);
   const montadoRef = useRef(true);
 
-  const carregar = useCallback(async (silencioso = false) => {
-    if (!silencioso) setEstado((e) => ({ ...e, status: "loading" }));
+  const carregar = useCallback(async (semAviso = false) => {
+    if (!semAviso) setEstado((anterior) => ({ ...anterior, status: "loading" }));
     try {
       const { data } = await supabase.auth.getSession();
       const token = data?.session?.access_token;
@@ -239,13 +240,15 @@ function ResumoAmbientesSecao() {
   useEffect(() => {
     montadoRef.current = true;
     const t0 = setTimeout(carregar, 0);
-    // Antes só carregava uma vez (precisava clicar "Atualizar" pra ver a
-    // Vercel terminar um deploy); agora acompanha sozinho, no mesmo
-    // intervalo do preflight (20s) — commit/branch/saúde de HML e PROD
-    // chegam atualizados sem precisar lembrar de clicar. "Silencioso" pra
-    // não piscar "Carregando…" por cima dos cartões a cada 20s.
-    const iv = setInterval(() => carregar(true), INTERVALO_PREFLIGHT_MS);
-    return () => { montadoRef.current = false; clearTimeout(t0); clearInterval(iv); };
+    // A tela acompanha sozinha, no mesmo intervalo do preflight (20 s): commit,
+    // branch e saúde de HML e PROD chegam atualizados sem clicar em "Atualizar".
+    // A recarga é silenciosa para não piscar "Carregando…" sobre os cartões.
+    const relogio = setInterval(() => carregar(true), INTERVALO_PREFLIGHT_MS);
+    return () => {
+      montadoRef.current = false;
+      clearTimeout(t0);
+      clearInterval(relogio);
+    };
   }, [carregar]);
 
   const envHml = Array.isArray(estado.environments) ? estado.environments.find((e) => e.environment === "homologacao") : null;
@@ -406,40 +409,44 @@ function BloqueioAcessoSecao() {
   );
 }
 
-// ── Lista de commits ("Novidades") paginada ──────────────────────
-// Antes era uma caixa com scroll interno mostrando só os 30 primeiros
-// (sem contar quantos ficavam de fora). Agora pagina de verdade, igual ao
-// histórico de releases logo abaixo — mesmo visual, mesmo tamanho de página.
-const COMMITS_POR_PAGINA = 10;
+// ── Lista de commits ("Novidades"), paginada ─────────────────────
+// Pagina de verdade, no mesmo visual e tamanho de página do histórico de
+// releases logo abaixo, e informa quantos itens existem no total.
+const COMMITS_POR_PAGINA = 10; // mesmo tamanho de página do histórico
+const LISTA_DE_COMMITS = "mt-3 divide-y divide-[var(--pp-border)] text-sm";
+const CLASSE_BOTAO_PAGINA = "rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1 font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:cursor-not-allowed disabled:opacity-40";
 
-function ListaCommitsPaginada({ commits = [] }) {
+function ListaDeNovidades({ commits = [] }) {
   const [pagina, setPagina] = useState(1);
   const total = commits.length;
-  if (total === 0) return null;
-  const totalPaginas = Math.max(1, Math.ceil(total / COMMITS_POR_PAGINA));
-  // Preflight novo (ex.: depois de publicar) pode encolher a lista — nunca
-  // deixa a página ficar presa num número que não existe mais no conjunto
-  // atual. Clampar aqui (em vez de um efeito) evita o "volta pra página 1"
-  // forçado a cada atualização silenciosa de 20s enquanto a pessoa lê.
+  if (!total) return null;
+  const totalPaginas = Math.ceil(total / COMMITS_POR_PAGINA);
+  // Um preflight novo (ex.: após publicar) pode encolher a lista. O clamp aqui,
+  // sem efeito, impede a página de ficar num número que não existe mais e evita
+  // voltar à página 1 a cada atualização silenciosa de 20 s enquanto se lê.
   const paginaAtual = Math.min(pagina, totalPaginas);
-  const visiveis = commits.slice((paginaAtual - 1) * COMMITS_POR_PAGINA, paginaAtual * COMMITS_POR_PAGINA);
+  const primeiro = (paginaAtual - 1) * COMMITS_POR_PAGINA;
+  const ultimo = Math.min(paginaAtual * COMMITS_POR_PAGINA, total);
+  const visiveis = commits.slice(primeiro, paginaAtual * COMMITS_POR_PAGINA);
   return (
     <>
-      <ul className="mt-3 divide-y divide-[var(--pp-border)] text-sm">
-        {visiveis.map((c) => (
-          <li key={c.sha} className="py-1.5">
-            <span className="font-mono text-xs text-[var(--pp-text-muted)]">{c.shortSha}</span> {c.message}
+      <ul className={LISTA_DE_COMMITS}>
+        {visiveis.map((commit) => (
+          <li key={commit.sha} className="py-1.5">
+            <span className="font-mono text-xs text-[var(--pp-text-muted)]">{commit.shortSha}</span> {commit.message}
           </li>
         ))}
       </ul>
       {totalPaginas > 1 && (
         <div className="mt-3 flex items-center justify-between gap-3 border-t border-[var(--pp-border)] pt-3 text-xs text-[var(--pp-text-muted)]">
-          <span>Mostrando {(paginaAtual - 1) * COMMITS_POR_PAGINA + 1}–{Math.min(paginaAtual * COMMITS_POR_PAGINA, total)} de {total} · página {paginaAtual}/{totalPaginas}</span>
+          <span>Mostrando {primeiro + 1}–{ultimo} de {total} · página {paginaAtual}/{totalPaginas}</span>
           <div className="flex shrink-0 gap-1.5">
-            <button type="button" disabled={paginaAtual <= 1} onClick={() => setPagina((p) => p - 1)}
-              className="rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1 font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:cursor-not-allowed disabled:opacity-40">‹ Anterior</button>
-            <button type="button" disabled={paginaAtual >= totalPaginas} onClick={() => setPagina((p) => p + 1)}
-              className="rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1 font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:cursor-not-allowed disabled:opacity-40">Próxima ›</button>
+            <button type="button" disabled={paginaAtual <= 1} onClick={() => setPagina((atual) => atual - 1)} className={CLASSE_BOTAO_PAGINA}>
+              ‹ Anterior
+            </button>
+            <button type="button" disabled={paginaAtual >= totalPaginas} onClick={() => setPagina((atual) => atual + 1)} className={CLASSE_BOTAO_PAGINA}>
+              Próxima ›
+            </button>
           </div>
         </div>
       )}
@@ -815,7 +822,7 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
         <Cartao titulo="Novidades desta publicação">
           {(preflight?.commits || []).length === 0
             ? <p className="text-sm text-[var(--pp-text-muted)]">{carregando ? "Carregando…" : "Nada novo para publicar."}</p>
-            : <ListaCommitsPaginada commits={preflight.commits} />}
+            : <ListaDeNovidades commits={preflight.commits} />}
         </Cartao>
       )}
 

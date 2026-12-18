@@ -46,11 +46,15 @@ export default function useEmissaoDaVenda({ supabase, fiscal, produtos, formasPa
     return resposta;
   }, [supabase, fiscal, produtos, formasPagamento, ctxFiscal, onEmitida]);
 
+  // Reimpressão da nota emitida, com a 2ª via "cupom não fiscal" com assinatura (mesma regra do caixa,
+  // CashierPdv). A venda do balcão não guarda nome/telefone do cliente aqui: a 2ª via sai sem esses dados.
   const imprimir = async () => {
-    // 2ª via "cupom não fiscal" com assinatura — mesma regra do caixa (CashierPdv). A venda do
-    // balcão não guarda nome/telefone do cliente aqui; a 2ª via sai sem esses dados preenchidos.
-    const r = await imprimirNotaFiscal({ documentoId: resultado.documentoId, buscar: (corpo) => postarApiFiscal(supabase, corpo), segundaViaNaoFiscal: {} });
-    if (!r.ok) setResultado((x) => ({ ...x, texto: r.erro }));
+    const retorno = await imprimirNotaFiscal({
+      documentoId: resultado.documentoId,
+      buscar: (corpo) => postarApiFiscal(supabase, corpo),
+      segundaViaNaoFiscal: {},
+    });
+    if (!retorno.ok) setResultado((atual) => ({ ...atual, texto: retorno.erro }));
   };
 
   return { nfceDisponivel, nfeDisponivel, emissaoLigada, impressorasNfce, impressorasNfe, emitir, imprimir, ocupado, resultado, setResultado };

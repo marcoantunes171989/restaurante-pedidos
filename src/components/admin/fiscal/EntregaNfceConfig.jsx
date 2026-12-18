@@ -78,16 +78,19 @@ export default function EntregaNfceConfig({ supabase, lojaId, config, onSalvo })
         <fieldset className="space-y-2 rounded-xl border border-[var(--pp-border)] p-3">
           <legend className="px-1 text-[12px] font-semibold text-[var(--pp-text)]">Vendas por marketplace (iFood e outros)</legend>
           <p className="text-[12px] text-[var(--pp-text-muted)]">CNPJ da plataforma e o identificador da loja nela, informados pela própria plataforma. No caixa, escolha a origem da venda na entrega.</p>
-          {x.marketplaces.map((m, i) => (
-            <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]" data-testid="linha-marketplace">
-              <input aria-label={`Nome do marketplace ${i + 1}`} placeholder="Nome" className={campo} value={m.nome} onChange={(e) => mudaMarket(i, "nome", e.target.value)} />
-              <div>
-                <CampoDocumentoFiscal aria-label={`CNPJ do marketplace ${i + 1}`} placeholder="CNPJ da plataforma" className={campo} value={m.cnpj} onChange={(d) => mudaMarket(i, "cnpj", d)} />
+          {x.marketplaces.map((marketplace, posicao) => {
+            const numero = posicao + 1;
+            return (
+              <div key={posicao} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]" data-testid="linha-marketplace">
+                <input aria-label={`Nome do marketplace ${numero}`} placeholder="Nome" className={campo} value={marketplace.nome} onChange={(e) => mudaMarket(posicao, "nome", e.target.value)} />
+                <div>
+                  <CampoDocumentoFiscal aria-label={`CNPJ do marketplace ${numero}`} placeholder="CNPJ da plataforma" className={campo} value={marketplace.cnpj} onChange={(digitos) => mudaMarket(posicao, "cnpj", digitos)} />
+                </div>
+                <input aria-label={`Identificador no marketplace ${numero}`} placeholder="Identificador da loja" maxLength={60} className={campo} value={marketplace.idCadIntTran} onChange={(e) => mudaMarket(posicao, "idCadIntTran", e.target.value)} />
+                <button type="button" className={botaoLeve} onClick={() => muda("marketplaces", x.marketplaces.filter((_, j) => j !== posicao))}>Remover</button>
               </div>
-              <input aria-label={`Identificador no marketplace ${i + 1}`} placeholder="Identificador da loja" maxLength={60} className={campo} value={m.idCadIntTran} onChange={(e) => mudaMarket(i, "idCadIntTran", e.target.value)} />
-              <button type="button" className={botaoLeve} onClick={() => muda("marketplaces", x.marketplaces.filter((_, j) => j !== i))}>Remover</button>
-            </div>
-          ))}
+            );
+          })}
           <button type="button" className={botaoLeve} onClick={() => muda("marketplaces", [...x.marketplaces, { ...MARKETPLACE_VAZIO }])}>Adicionar marketplace</button>
         </fieldset>
         {x.ativo && (

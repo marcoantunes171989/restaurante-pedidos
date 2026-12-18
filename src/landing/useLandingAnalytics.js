@@ -1,79 +1,88 @@
 import { useEffect } from "react";
 import { coletarInfoDispositivo } from "../lib/accessControl/deviceInfo.js";
 
-const ENDERECO = "/api/landing-analytics";
-const CHAVE_VISITA_ENVIADA = "pp_landing_view_sent";
-const CHAVE_VISITANTE = "pp_landing_visitor";
-const INTERVALO_DO_HEARTBEAT_MS = 15000;
+const ENDERECO_DA_COLETA = "/api/landing-analytics";
+const CHAVE_VISITA_JA_ENVIADA = "pp_landing_view_sent";
+const CHAVE_DO_VISITANTE = "pp_landing_visitor";
+const SINAL_DE_VIDA_A_CADA_MS = 15000;
 
-// Identificador que sobrevive entre visitas: lê do armazenamento ou cria e
-// guarda. Se o armazenamento estiver bloqueado, devolve null em vez de falhar.
-function idGuardado(armazenamento, chave) {
+// Lê o identificador guardado ou cria e guarda um novo. Com o armazenamento
+// bloqueado pelo navegador, devolve null em vez de quebrar a página.
+function identificadorGuardado(armazenamento, chave) {
   try {
-    let id = armazenamento.getItem(chave);
-    if (!id) {
-      id = crypto.randomUUID();
-      armazenamento.setItem(chave, id);
-    }
-    return id;
+    const existente = armazenamento.getItem(chave);
+    if (existente) return existente;
+    const novo = crypto.randomUUID();
+    armazenamento.setItem(chave, novo);
+    return novo;
   } catch {
     return null;
   }
 }
 
-// Mede a visita à página de apresentação: avisa o início, manda um sinal a
-// cada 15 s enquanto a pessoa está na página e avisa o fim ao sair. Só vale
-// na raiz ("/") e uma vez por sessão do navegador.
+// Dados completos enviados só no aviso de início da visita.
+function dadosDeInicio(sessionId, startedAt) {
+  const aparelho = coletarInfoDispositivo();
+  return {
+    action: "start",
+    visitorId: identificadorGuardado(localStorage, CHAVE_DO_VISITANTE),
+    sessionId,
+    startedAt,
+    path: window.location.pathname + window.location.search,
+    referrer: document.referrer || null,
+    deviceType: aparelho.deviceType,
+    deviceName: aparelho.deviceName,
+    os: aparelho.os,
+    browser: aparelho.browser,
+    browserVersion: aparelho.browserVersion,
+    screenWidth: window.screen?.width,
+    screenHeight: window.screen?.height,
+    language: navigator.language,
+  };
+}
+
+/**
+ * Mede a visita à página de apresentação: avisa o início, manda um sinal de
+ * vida a cada 15 s enquanto a pessoa está na página e avisa o fim ao sair.
+ * Só conta na raiz ("/") e uma vez por sessão do navegador.
+ */
 export function useLandingAnalytics() {
   useEffect(() => {
     if (window.location.pathname !== "/") return;
-    if (sessionStorage.getItem(CHAVE_VISITA_ENVIADA) === "1") return;
-    sessionStorage.setItem(CHAVE_VISITA_ENVIADA, "1");
+    if (sessionStorage.getItem(CHAVE_VISITA_JA_ENVIADA) === "1") return;
+    sessionStorage.setItem(CHAVE_VISITA_JA_ENVIADA, "1");
 
     const sessionId = crypto.randomUUID();
     const startedAt = new Date().toISOString();
-    const aparelho = coletarInfoDispositivo();
-    const inicio = {
-      action: "start",
-      visitorId: idGuardado(localStorage, CHAVE_VISITANTE),
-      sessionId,
-      startedAt,
-      path: window.location.pathname + window.location.search,
-      referrer: document.referrer || null,
-      deviceType: aparelho.deviceType,
-      deviceName: aparelho.deviceName,
-      os: aparelho.os,
-      browser: aparelho.browser,
-      browserVersion: aparelho.browserVersion,
-      screenWidth: window.screen?.width,
-      screenHeight: window.screen?.height,
-      language: navigator.language,
+    const inicio = dadosDeInicio(sessionId, startedAt);
+
+    const avisar = (action) => {
+      const dados = action === "start" ? inicio : { sessionId, startedAt };
+      return fetch(ENDERECO_DA_COLETA, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...dados, action }),
+        keepalive: true,
+      }).catch(() => {});
     };
 
-    const enviar = (acao) => fetch(ENDERECO, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...(acao === "start" ? inicio : { sessionId, startedAt }), action: acao }),
-      keepalive: true,
-    }).catch(() => {});
+    avisar("start");
+    const sinalDeVida = window.setInterval(() => avisar("heartbeat"), SINAL_DE_VIDA_A_CADA_MS);
 
-    enviar("start");
-    const heartbeat = window.setInterval(() => enviar("heartbeat"), INTERVALO_DO_HEARTBEAT_MS);
-
-    // O aviso de fim usa sendBeacon, que sobrevive ao fechamento da página; se
-    // ele não existir ou falhar, tenta o envio comum.
+    // O fim usa sendBeacon, que sobrevive ao fechamento da página; se ele não
+    // existir ou falhar, cai no envio comum.
     const avisarFim = () => {
       const corpo = JSON.stringify({ action: "end", sessionId, startedAt });
       try {
-        navigator.sendBeacon(ENDERECO, new Blob([corpo], { type: "application/json" }));
+        navigator.sendBeacon(ENDERECO_DA_COLETA, new Blob([corpo], { type: "application/json" }));
       } catch {
-        enviar("end");
+        avisar("end");
       }
     };
 
     window.addEventListener("pagehide", avisarFim);
     return () => {
-      window.clearInterval(heartbeat);
+      window.clearInterval(sinalDeVida);
       window.removeEventListener("pagehide", avisarFim);
       avisarFim();
     };

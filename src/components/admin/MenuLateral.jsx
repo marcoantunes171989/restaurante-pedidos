@@ -1,14 +1,14 @@
 import React from "react";
-import { PanelLeftOpen } from "lucide-react";
+import { PanelLeftOpen as IconeExpandirMenu } from "lucide-react";
 import { LogoPP } from "../BrandLogo.jsx";
 import { menuComConfiguracoesAgrupadas } from "../../lib/centralConfiguracoes.js";
 import { abrirOperacaoMobile } from "../../lib/operacaoMobileNav";
 import { ADMIN_COZINHA_NAV } from "../../lib/adminCozinhaNav";
 
-// ════════════════════════════════════════════════════════════
-//  Menu lateral do painel: a faixa só de ícones do menu recolhido
-//  no computador (o botão de recolher fica no cabeçalho do menu).
-// ════════════════════════════════════════════════════════════
+/*
+ * Menu lateral do painel, no computador: aqui fica só a faixa estreita de ícones
+ * do menu recolhido. O botão de recolher mora no cabeçalho do menu expandido.
+ */
 const cxSidebar = (...c) => c.filter(Boolean).join(" ");
 
 // Menu recolhido (computador): faixa estreita só com os ícones, separados por
@@ -22,7 +22,7 @@ export function SidebarTrilho({ menu, ativo, setAdminSection, canAccessModule, a
         <LogoPP size={30} />
         <button type="button" onClick={onExpandir} aria-label="Expandir menu lateral" title="Expandir menu" data-testid="menu-expandir"
           className={`${botao} mt-1 text-white/75 hover:bg-white/[0.08] hover:text-white`}>
-          <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+          <IconeExpandirMenu className="h-4 w-4" aria-hidden="true" />
         </button>
         <button type="button" onClick={onBuscar} aria-label="Abrir busca rápida (Ctrl K)" title="Buscar telas (Ctrl K)" className={`${botao} text-white/75 hover:bg-white/[0.08] hover:text-white`}>
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>

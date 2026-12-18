@@ -23,39 +23,142 @@ const inp = CAMPO_INPUT_CLS;
 const cartao = "rounded-[1.5rem] border border-[var(--pp-border)] bg-white p-4 sm:p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]";
 const rotulo = CAMPO_LABEL_CLS;
 
-const ABAS = [
-  { id: "conexao", rotulo: "Conexão", icone: "📱", descricao: "Número da loja e QR Code" },
-  { id: "robo", rotulo: "Robô e IA", icone: "🤖", descricao: "Como o atendimento responde" },
-  { id: "mensagens", rotulo: "Mensagens automáticas", icone: "📣", descricao: "Avisos de status do pedido" },
-  { id: "respostas", rotulo: "Respostas rápidas", icone: "⚡", descricao: "Atalhos do atendimento" },
-  { id: "pix", rotulo: "Pix", icone: "💠", descricao: "Cobrança pela conversa" },
-  { id: "link", rotulo: "Pedido pelo link", icone: "🔗", descricao: "Resumo do cardápio no WhatsApp" },
-  { id: "privacidade", rotulo: "Privacidade", icone: "🛡️", descricao: "Aparelho e região do cliente" },
+// Seções da tela: [id, rótulo, ícone, descrição].
+const DADOS_DAS_ABAS = [
+  ["conexao", "Conexão", "📱", "Número da loja e QR Code"],
+  ["robo", "Robô e IA", "🤖", "Como o atendimento responde"],
+  ["mensagens", "Mensagens automáticas", "📣", "Avisos de status do pedido"],
+  ["respostas", "Respostas rápidas", "⚡", "Atalhos do atendimento"],
+  ["pix", "Pix", "💠", "Cobrança pela conversa"],
+  ["link", "Pedido pelo link", "🔗", "Resumo do cardápio no WhatsApp"],
+  ["privacidade", "Privacidade", "🛡️", "Aparelho e região do cliente"],
 ];
+const ABAS = DADOS_DAS_ABAS.map(([id, rotulo, icone, descricao]) => ({ id, rotulo, icone, descricao }));
 
-// Ritmo das respostas (migration 250). Tempos estimados a partir das medições em
-// homologação: IA pensa ~6 s em média; somam a espera para juntar mensagens e o "digitando…".
 // Lembrete de inatividade (migration 252): minutos sem resposta do cliente.
 const LEMBRETE_TELA = [
   { min: 0, rotulo: "Desligado" }, { min: 3, rotulo: "3 min" }, { min: 5, rotulo: "5 min (padrão)" }, { min: 10, rotulo: "10 min" }, { min: 15, rotulo: "15 min" },
 ];
-const RITMOS_TELA = [
-  { id: "rapido", icone: "⚡", rotulo: "Rápido", descricao: "Responde logo, com “digitando…” curto.", ia: "9 s", robo: "~2 s" },
-  { id: "natural", icone: "💬", rotulo: "Natural", descricao: "Equilíbrio entre agilidade e jeito de gente.", ia: "12 s", robo: "~4 s" },
-  { id: "calmo", icone: "☕", rotulo: "Calmo", descricao: "Mais pausado, parece alguém digitando com calma.", ia: "16 s", robo: "~7 s" },
-];
 
-// Cartão-resumo do topo (situação de cada parte, com atalho para a seção).
-function Resumo({ rotulo, valor, tom = "neutro", onClick }) {
-  const ponto = { ok: "bg-[#5E8C31]", alerta: "bg-[#F38525]", neutro: "bg-[var(--pp-border)]" }[tom];
+// Ritmo das respostas (migration 250): [id, ícone, rótulo, descrição, tempo da IA, tempo do robô].
+// Os tempos vêm das medições em homologação: a IA leva ~6 s para pensar e soma
+// a espera para juntar mensagens seguidas e o "digitando…".
+const DADOS_DOS_RITMOS = [
+  ["rapido", "⚡", "Rápido", "Responde logo, com “digitando…” curto.", "9 s", "~2 s"],
+  ["natural", "💬", "Natural", "Equilíbrio entre agilidade e jeito de gente.", "12 s", "~4 s"],
+  ["calmo", "☕", "Calmo", "Mais pausado, parece alguém digitando com calma.", "16 s", "~7 s"],
+];
+const RITMOS_TELA = DADOS_DOS_RITMOS.map(([id, icone, rotulo, descricao, ia, robo]) => ({ id, icone, rotulo, descricao, ia, robo }));
+const RITMO_PADRAO = "natural";
+
+const CLASSE_DICA = "mt-1.5 text-[11px] leading-5 text-[var(--pp-text-muted)]";
+const CLASSE_PAGINA = "mx-auto w-full max-w-6xl space-y-4 pb-24";
+const CLASSE_CONTEUDO = "min-w-0 space-y-4";
+const CLASSE_BARRA_SALVAR = "mx-auto flex max-w-6xl items-center justify-between gap-3";
+
+const CLASSE_ROTULO_RESUMO = "block text-[11px] font-semibold text-[var(--pp-text-muted)]";
+const CLASSE_VALOR_RESUMO = "mt-1 flex items-center gap-1.5 text-[13px] font-semibold text-[var(--pp-text)]";
+// Cor do ponto de cada tom do cartão-resumo.
+const PONTO_DO_TOM = { ok: "bg-[#5E8C31]", alerta: "bg-[#F38525]", neutro: "bg-[var(--pp-border)]" };
+const CLASSE_CARTAO_RESUMO =
+  "min-w-[10rem] shrink-0 rounded-2xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-left transition hover:shadow-[0_2px_10px_-4px_rgba(1,46,70,0.25)] sm:min-w-0";
+
+const CLASSE_GRADE_DA_TELA = "grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start";
+const CLASSE_NAV_ABAS = "-mx-1 overflow-x-auto px-1 lg:sticky lg:top-2 lg:mx-0 lg:overflow-visible lg:px-0";
+const CLASSE_LISTA_ABAS = "flex min-w-max gap-1.5 rounded-2xl border border-[var(--pp-border)] bg-white p-1 lg:min-w-0 lg:flex-col lg:p-2";
+const CLASSE_ABA_BASE = "flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-xl px-3 text-left text-[13px] font-semibold transition lg:min-h-[52px] lg:whitespace-normal";
+const CLASSE_ABA_ATIVA = "bg-[#012E46] text-white";
+const CLASSE_ABA_INATIVA = "text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.05)]";
+
+/** Faixa de abas (celular/tablet) ou lista lateral fixa (computador). */
+function NavegacaoDasAbas({ abaAtual, abaAtivaRef, aoEscolher }) {
   return (
-    <button type="button" onClick={onClick}
-      className="min-w-[10rem] shrink-0 rounded-2xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-left transition hover:shadow-[0_2px_10px_-4px_rgba(1,46,70,0.25)] sm:min-w-0">
-      <span className="block text-[11px] font-semibold text-[var(--pp-text-muted)]">{rotulo}</span>
-      <span className="mt-1 flex items-center gap-1.5 text-[13px] font-semibold text-[var(--pp-text)]">
-        <span className={`h-2 w-2 shrink-0 rounded-full ${ponto}`} aria-hidden="true" /><span className="truncate">{valor}</span>
+    <nav className={CLASSE_NAV_ABAS} aria-label="Seções das configurações do WhatsApp">
+      <div role="tablist" aria-orientation="vertical" className={CLASSE_LISTA_ABAS}>
+        {ABAS.map((item) => {
+          const ativa = abaAtual === item.id;
+          return (
+            <button key={item.id} type="button" role="tab" aria-selected={ativa}
+              ref={ativa ? abaAtivaRef : undefined}
+              onClick={() => aoEscolher(item.id)}
+              className={`${CLASSE_ABA_BASE} ${ativa ? CLASSE_ABA_ATIVA : CLASSE_ABA_INATIVA}`}>
+              <span aria-hidden="true" className="lg:text-base">{item.icone}</span>
+              <span className="min-w-0">
+                <span className="block">{item.rotulo}</span>
+                <span className={`hidden text-[11px] font-medium lg:block ${ativa ? "text-white/75" : "text-[var(--pp-text-muted)]"}`}>{item.descricao}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+const CLASSE_OPCAO_RITMO = "rounded-2xl border px-3.5 py-3 text-left transition";
+const CLASSE_RITMO_ATIVO = "border-[#012E46] bg-[rgba(1,46,70,0.05)] ring-1 ring-[#012E46]";
+const CLASSE_RITMO_INATIVO = "border-[var(--pp-border)] bg-white hover:bg-[rgba(1,46,70,0.03)]";
+
+/** Escolha do ritmo das respostas (migration 250): três opções exclusivas. */
+function EscolhaDoRitmo({ ritmoAtual, aoEscolher }) {
+  return (
+    <fieldset>
+      <legend className={rotulo}>Tempo de resposta</legend>
+      <div role="radiogroup" aria-label="Tempo de resposta" className="grid gap-2 sm:grid-cols-3">
+        {RITMOS_TELA.map((ritmo) => {
+          const ativo = ritmoAtual === ritmo.id;
+          return (
+            <button key={ritmo.id} type="button" role="radio" aria-checked={ativo} onClick={() => aoEscolher(ritmo.id)} data-testid={`ritmo-${ritmo.id}`}
+              className={`${CLASSE_OPCAO_RITMO} ${ativo ? CLASSE_RITMO_ATIVO : CLASSE_RITMO_INATIVO}`}>
+              <span className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-[var(--pp-text)]">{ritmo.icone} {ritmo.rotulo}</span>
+                {ritmo.id === RITMO_PADRAO && <span className="rounded-full bg-[rgba(1,46,70,0.08)] px-1.5 py-0.5 text-[10px] font-semibold text-[#012E46]">padrão</span>}
+              </span>
+              <span className="mt-1 block text-[11.5px] leading-5 text-[var(--pp-text-muted)]">{ritmo.descricao}</span>
+              <span className="mt-1.5 block text-[11.5px] font-semibold text-[var(--pp-text-body)]">IA: cerca de {ritmo.ia} · robô: {ritmo.robo}</span>
+            </button>
+          );
+        })}
+      </div>
+      <p className={CLASSE_DICA}>
+        Inclui a espera para juntar mensagens seguidas do cliente e o “digitando…”. O tempo que a IA leva para pensar (4 a 10 s) não muda.
+      </p>
+    </fieldset>
+  );
+}
+
+// Cartão do topo com a situação de uma parte do WhatsApp; leva à seção ao tocar.
+function CartaoResumo({ rotulo, valor, tom = "neutro", onClick }) {
+  return (
+    <button type="button" onClick={onClick} className={CLASSE_CARTAO_RESUMO}>
+      <span className={CLASSE_ROTULO_RESUMO}>{rotulo}</span>
+      <span className={CLASSE_VALOR_RESUMO}>
+        <span className={`h-2 w-2 shrink-0 rounded-full ${PONTO_DO_TOM[tom]}`} aria-hidden="true" />
+        <span className="truncate">{valor}</span>
       </span>
     </button>
+  );
+}
+
+/** Quatro cartões-resumo no topo; tocar em um leva à aba correspondente. */
+function FaixaDeResumos({ cfg, conectado, asaasAtivo, irParaAba }) {
+  const textoConexao = conectado
+    ? formatarNumeroWhats(cfg.numero_conectado)
+    : (cfg.status === "aguardando_qr" ? "Aguardando o QR" : "Desconectado");
+  let textoAtendimento = "Robô (respostas prontas)";
+  if (!cfg.robo_ativo) textoAtendimento = "Robô desligado";
+  else if (cfg.ia_ativa) textoAtendimento = "IA atendendo";
+  let textoPix = "Não configurado";
+  if (asaasAtivo) textoPix = "Integrado (Asaas)";
+  else if (cfg.pix_chave) textoPix = "Copia e cola (chave)";
+  const pixOk = Boolean(asaasAtivo || cfg.pix_chave);
+  return (
+    <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4" aria-label="Resumo do WhatsApp">
+      <CartaoResumo rotulo="Conexão" valor={textoConexao} tom={conectado ? "ok" : "alerta"} onClick={() => irParaAba("conexao")} />
+      <CartaoResumo rotulo="Atendimento" valor={textoAtendimento} tom={cfg.robo_ativo ? "ok" : "neutro"} onClick={() => irParaAba("robo")} />
+      <CartaoResumo rotulo="Avisos de status" valor={cfg.avisos_ativos ? "Ligados" : "Desligados"} tom={cfg.avisos_ativos ? "ok" : "neutro"} onClick={() => irParaAba("mensagens")} />
+      <CartaoResumo rotulo="Pix pela conversa" valor={textoPix} tom={pixOk ? "ok" : "neutro"} onClick={() => irParaAba("pix")} />
+    </div>
   );
 }
 
@@ -204,13 +307,22 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
       setAba("pix"); setAviso({ tipo: "erro", texto: "Confira a chave Pix: ela não confere com o tipo escolhido." });
       return undefined;
     }
-    return executar("salvar", () => api.salvar(lojaId, {
-      robo_ativo: rascunho.robo_ativo, ia_ativa: rascunho.ia_ativa, pedido_pelo_chat: rascunho.pedido_pelo_chat,
-      avisos_ativos: rascunho.avisos_ativos, mensagem_boas_vindas: rascunho.mensagem_boas_vindas || "", ritmo: rascunho.ritmo || "natural",
+    const corpo = {
+      robo_ativo: rascunho.robo_ativo,
+      ia_ativa: rascunho.ia_ativa,
+      pedido_pelo_chat: rascunho.pedido_pelo_chat,
+      avisos_ativos: rascunho.avisos_ativos,
+      mensagem_boas_vindas: rascunho.mensagem_boas_vindas || "",
+      ritmo: rascunho.ritmo || RITMO_PADRAO,
       lembrete_inatividade_min: rascunho.lembrete_inatividade_min ?? 5,
-      modelos: rascunho.modelos || {}, respostas_rapidas: respostas,
-      pix_tipo: rascunho.pix_tipo || "", pix_chave: String(rascunho.pix_chave || "").trim(), pix_nome: rascunho.pix_nome || "", pix_cidade: rascunho.pix_cidade || "",
-    }).then((r) => { if (r?.config) setRascunho({ ...r.config }); return r; }), "Configurações do WhatsApp salvas.");
+      modelos: rascunho.modelos || {},
+      respostas_rapidas: respostas,
+      pix_tipo: rascunho.pix_tipo || "",
+      pix_chave: String(rascunho.pix_chave || "").trim(),
+      pix_nome: rascunho.pix_nome || "",
+      pix_cidade: rascunho.pix_cidade || "",
+    };
+    return executar("salvar", () => api.salvar(lojaId, corpo).then((r) => { if (r?.config) setRascunho({ ...r.config }); return r; }), "Configurações do WhatsApp salvas.");
   }
   async function salvarLink() {
     if (linkInvalido) { setAviso({ tipo: "erro", texto: "Informe um WhatsApp comercial válido com DDI, DDD e número." }); return; }
@@ -227,7 +339,7 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
   const conectado = cfg?.status === "conectado";
 
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-4 pb-24" data-testid="whatsapp-config">
+    <main className={CLASSE_PAGINA} data-testid="whatsapp-config">
       {/* Cabeçalho */}
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -246,39 +358,14 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
         <p role="alert" className="rounded-2xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-3 py-2.5 text-xs font-semibold text-[#C81E4A]">⚠ Servidor do WhatsApp indisponível no momento: {erroServidor}</p>
       )}
 
-      {/* Resumo: como está cada parte (toque leva à seção) */}
-      {cfg && (
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4" aria-label="Resumo do WhatsApp">
-          <Resumo rotulo="Conexão" valor={conectado ? formatarNumeroWhats(cfg.numero_conectado) : cfg.status === "aguardando_qr" ? "Aguardando o QR" : "Desconectado"}
-            tom={conectado ? "ok" : "alerta"} onClick={() => setAba("conexao")} />
-          <Resumo rotulo="Atendimento" valor={!cfg.robo_ativo ? "Robô desligado" : cfg.ia_ativa ? "IA atendendo" : "Robô (respostas prontas)"}
-            tom={cfg.robo_ativo ? "ok" : "neutro"} onClick={() => setAba("robo")} />
-          <Resumo rotulo="Avisos de status" valor={cfg.avisos_ativos ? "Ligados" : "Desligados"} tom={cfg.avisos_ativos ? "ok" : "neutro"} onClick={() => setAba("mensagens")} />
-          <Resumo rotulo="Pix pela conversa" valor={asaasAtivo ? "Integrado (Asaas)" : cfg.pix_chave ? "Copia e cola (chave)" : "Não configurado"}
-            tom={asaasAtivo || cfg.pix_chave ? "ok" : "neutro"} onClick={() => setAba("pix")} />
-        </div>
-      )}
+      {/* Situação de cada parte; tocar leva à seção correspondente */}
+      {cfg && <FaixaDeResumos cfg={cfg} conectado={conectado} asaasAtivo={asaasAtivo} irParaAba={setAba} />}
 
-      <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
-      {/* Seções: faixa que rola no celular/tablet; lista lateral fixa no computador */}
-      <nav className="-mx-1 overflow-x-auto px-1 lg:sticky lg:top-2 lg:mx-0 lg:overflow-visible lg:px-0" aria-label="Seções das configurações do WhatsApp">
-        <div role="tablist" aria-orientation="vertical" className="flex min-w-max gap-1.5 rounded-2xl border border-[var(--pp-border)] bg-white p-1 lg:min-w-0 lg:flex-col lg:p-2">
-          {ABAS.map((a) => (
-            <button key={a.id} type="button" role="tab" aria-selected={aba === a.id}
-              ref={aba === a.id ? abaAtivaRef : undefined}
-              onClick={() => { setAba(a.id); setAviso(null); }}
-              className={`flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-xl px-3 text-left text-[13px] font-semibold transition lg:min-h-[52px] lg:whitespace-normal ${aba === a.id ? "bg-[#012E46] text-white" : "text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.05)]"}`}>
-              <span aria-hidden="true" className="lg:text-base">{a.icone}</span>
-              <span className="min-w-0">
-                <span className="block">{a.rotulo}</span>
-                <span className={`hidden text-[11px] font-medium lg:block ${aba === a.id ? "text-white/75" : "text-[var(--pp-text-muted)]"}`}>{a.descricao}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-      </nav>
+      <div className={CLASSE_GRADE_DA_TELA}>
+        {/* Seções: faixa que rola no celular/tablet; lista lateral fixa no computador */}
+        <NavegacaoDasAbas abaAtual={aba} abaAtivaRef={abaAtivaRef} aoEscolher={(id) => { setAba(id); setAviso(null); }} />
 
-      <div className="min-w-0 space-y-4">
+      <div className={CLASSE_CONTEUDO}>
       {carregando ? (
         // Todo o conteúdo depende do status da Evolution API (rede externa,
         // alguns segundos) — ao contrário do Atendimento, não há aqui uma
@@ -367,28 +454,7 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
                   placeholder="Ex.: Aqui é da Burger Station, o melhor smash da cidade! 🍔" className={`${inp} resize-y`} />
                 <p className="mt-1 text-right text-[10px] text-[var(--pp-text-muted)]">{(rascunho.mensagem_boas_vindas || "").length}/500</p>
               </div>
-              <fieldset>
-                <legend className={rotulo}>Tempo de resposta</legend>
-                <div role="radiogroup" aria-label="Tempo de resposta" className="grid gap-2 sm:grid-cols-3">
-                  {RITMOS_TELA.map((r) => {
-                    const ativo = (rascunho.ritmo || "natural") === r.id;
-                    return (
-                      <button key={r.id} type="button" role="radio" aria-checked={ativo} onClick={() => set("ritmo", r.id)} data-testid={`ritmo-${r.id}`}
-                        className={`rounded-2xl border px-3.5 py-3 text-left transition ${ativo ? "border-[#012E46] bg-[rgba(1,46,70,0.05)] ring-1 ring-[#012E46]" : "border-[var(--pp-border)] bg-white hover:bg-[rgba(1,46,70,0.03)]"}`}>
-                        <span className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-semibold text-[var(--pp-text)]">{r.icone} {r.rotulo}</span>
-                          {r.id === "natural" && <span className="rounded-full bg-[rgba(1,46,70,0.08)] px-1.5 py-0.5 text-[10px] font-semibold text-[#012E46]">padrão</span>}
-                        </span>
-                        <span className="mt-1 block text-[11.5px] leading-5 text-[var(--pp-text-muted)]">{r.descricao}</span>
-                        <span className="mt-1.5 block text-[11.5px] font-semibold text-[var(--pp-text-body)]">IA: cerca de {r.ia} · robô: {r.robo}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className="mt-1.5 text-[11px] leading-5 text-[var(--pp-text-muted)]">
-                  Inclui a espera para juntar mensagens seguidas do cliente e o “digitando…”. O tempo que a IA leva para pensar (4 a 10 s) não muda.
-                </p>
-              </fieldset>
+              <EscolhaDoRitmo ritmoAtual={rascunho.ritmo || RITMO_PADRAO} aoEscolher={(id) => set("ritmo", id)} />
               <fieldset data-testid="lembrete-inatividade">
                 <legend className={rotulo}>Lembrete quando o cliente para de responder</legend>
                 <div role="radiogroup" aria-label="Lembrete quando o cliente para de responder" className="flex flex-wrap gap-2">
@@ -404,7 +470,7 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
                     );
                   })}
                 </div>
-                <p className="mt-1.5 text-[11px] leading-5 text-[var(--pp-text-muted)]">
+                <p className={CLASSE_DICA}>
                   {cfg?.lembrete_disponivel === false
                     ? "Disponível depois da atualização 252 do banco neste ambiente."
                     : "Se o cliente some no meio do atendimento, o robô manda UMA mensagem retomando de onde parou (ex.: “Ainda está por aí? Posso confirmar seu pedido?”). Não manda para quem se despediu, já fez o pedido ou está com a equipe."}
@@ -627,7 +693,7 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
       {/* Barra de salvar fixa: aparece só quando há mudança no robô/mensagens/respostas */}
       {alterado && aba !== "link" && aba !== "conexao" && aba !== "privacidade" && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--pp-border)] bg-white/95 px-4 py-3 shadow-[0_-4px_16px_rgba(1,46,70,0.08)] backdrop-blur" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 12px)" }}>
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+          <div className={CLASSE_BARRA_SALVAR}>
             <p className="text-xs font-semibold text-[var(--pp-text-body)]">Você tem alterações não salvas.</p>
             <div className="flex gap-2">
               <button type="button" className={btnClaro} disabled={!!ocupado} onClick={() => setRascunho({ ...cfg })}>Descartar</button>

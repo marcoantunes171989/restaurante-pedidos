@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Printer, Wifi, HardDrive, Share2, FlaskConical } from "lucide-react";
+import { FlaskConical, HardDrive, Printer, Share2, Wifi } from "lucide-react";
 import { PageHeader, PrimeButton, CAMPO_INPUT_CLS, CAMPO_LABEL_CLS, CAMPO_SELECT_CLS } from "../../components/Prime";
-import { IconBusca } from "../../components/PrimeIcons";
+import { IconBusca as IconeLupa } from "../../components/PrimeIcons";
 import { TIPOS_IMPRESSORA, htmlTesteImpressora, rotuloTipoImpressora } from "../../lib/impressaoCozinha";
 import { abrirCupomTermico } from "../pdv/pdvCuponsTermicos";
 import { listarImpressorasDoSistema } from "../../lib/fiscal/qzTray";
@@ -11,6 +11,10 @@ import { imprimirViaAcbr } from "../../lib/fiscal/acbrEscPos";
 // campo "não aceitava" a descrição) — 300 dá espaço de sobra e o contador
 // abaixo do campo avisa quando chegar perto do limite.
 const OBSERVACAO_MAX = 300;
+
+const ESPACAMENTO_DA_TELA = "space-y-5";
+const TITULO_DA_TELA = "Setor Impressoras";
+const DESCRICAO_DA_TELA = "Cadastre o apontamento do driver (instalado na máquina ou compartilhamento na rede), teste a impressão e vincule nas categorias/produtos.";
 
 const FORM_VAZIO = { nome: "", destino: "", tipo: "local", observacao: "", impressaoAuto: true, ativo: true };
 
@@ -331,25 +335,19 @@ function ConfirmarInativacao({ impressora, onConfirmar, onCancelar }) {
 }
 
 /**
- * Cadastro de impressoras (driver local, IP/rede ou compartilhamento).
- * Usado por categorias (obrigatório) e produtos (opcional) para roteamento
- * da impressão automática e testes de apontamento.
+ * Tela "Setor Impressoras": cadastra as impressoras (driver local, IP na rede ou fila compartilhada).
+ * As categorias (obrigatório) e os produtos (opcional) apontam para elas, e é daí que sai o
+ * roteamento da impressão automática; os testes de impressão confirmam o apontamento.
  */
-export default function SetorImpressorasAdmin({
-  impressoras = [],
-  categorias = [],
-  produtos = [],
-  api = null,
-  lojaInfo = null,
-  notify = () => {},
-}) {
+export default function SetorImpressorasAdmin(props) {
+  const { impressoras = [], categorias = [], produtos = [], api = null, lojaInfo = null, notify = () => {} } = props;
   // Um único rascunho pros dois fluxos (cadastrar e editar): "modo" distingue o que o Salvar faz.
   // Antes eram dois modais com estado e JSX separados — o rótulo do nome, a dica do destino e o
   // contador da observação tinham ficado diferentes entre os dois sem ninguém perceber.
   const [form, setForm] = useState(null); // { modo: "criar"|"editar", id?, nome, destino, tipo, observacao, impressaoAuto, ativo }
-  const [salvando, setSalvando] = useState(false);
-  const [busca, setBusca] = useState("");
-  const [confirmar, setConfirmar] = useState(null);
+  const [gravando, setGravando] = useState(false);
+  const [textoBusca, setTextoBusca] = useState("");
+  const [paraInativar, setParaInativar] = useState(null);
   const [salvandoFiscal, setSalvandoFiscal] = useState(null); // campo em gravação (nfce|nfe|balcao) para desabilitar o checkbox
 
   // Aviso padrão do sistema (App.jsx): centralizado, acima da barra lateral, mesma tipografia em
@@ -358,7 +356,7 @@ export default function SetorImpressorasAdmin({
   const avisarErro = (texto) => notify("error", texto);
 
   const lista = [...impressoras].sort(porOrdemENome);
-  const termo = busca.trim().toLowerCase();
+  const termo = textoBusca.trim().toLowerCase();
   const bateComBusca = (i) => `${i.nome} ${i.destino} ${i.tipo} ${i.observacao || ""}`.toLowerCase().includes(termo);
   const filtrados = termo ? lista.filter(bateComBusca) : lista;
   const ativas = lista.filter(estaAtiva).length;
@@ -388,40 +386,33 @@ export default function SetorImpressorasAdmin({
   }
 
   async function salvar() {
-    if (salvando) return;
+    if (gravando) return;
     const nome = form.nome.trim();
     const destino = form.destino.trim();
     const problema = problemaDoRascunho(nome, destino);
     if (problema) { avisarErro(problema); return; }
 
     const dados = { nome, destino, tipo: form.tipo, observacao: form.observacao.trim(), impressaoAuto: form.impressaoAuto, ativo: form.ativo };
-    setSalvando(true);
+    const cadastrando = form.modo === "criar";
+    setGravando(true);
     try {
-      if (form.modo === "criar") {
-        await api?.add({ ...dados, ordem: impressoras.length });
-        avisarOk("Impressora cadastrada. Faça um teste de impressão.");
-      } else {
-        await api?.editar(form.id, { ...dados, ordem: form.ordem ?? 0 });
-        avisarOk("Impressora atualizada.");
-      }
+      if (cadastrando) await api?.add({ ...dados, ordem: impressoras.length });
+      else await api?.editar(form.id, { ...dados, ordem: form.ordem ?? 0 });
+      avisarOk(cadastrando ? "Impressora cadastrada. Faça um teste de impressão." : "Impressora atualizada.");
       setForm(null);
-    } catch (e) {
-      avisarErro(e?.message || "Não foi possível salvar a impressora.");
-    } finally {
-      setSalvando(false);
+    } catch (falha) {
+      avisarErro(falha?.message || "Não foi possível salvar a impressora.");
     }
+    setGravando(false);
   }
 
-  async function alternarAtivo(imp, ativo) {
-    let falhou = false;
-    try {
-      await api?.editar(imp.id, { ativo });
-    } catch {
-      falhou = true;
-    }
-    if (falhou) avisarErro("Não foi possível alterar o status.");
+  // Ativa ou inativa uma impressora; o diálogo de confirmação fecha de qualquer jeito no fim.
+  async function mudarStatus(imp, ativo) {
+    const gravarStatus = async () => { await api?.editar(imp.id, { ativo }); };
+    const resultado = await gravarStatus().then(() => "ok", () => "falha");
+    if (resultado === "falha") avisarErro("Não foi possível alterar o status.");
     else avisarOk(ativo ? "Impressora reativada." : "Impressora inativada.");
-    setConfirmar(null);
+    setParaInativar(null);
   }
 
   // Tenta primeiro pelo ACBrMonitor (emulador de impressora não fiscal, via QZ Tray — pedido do
@@ -446,20 +437,25 @@ export default function SetorImpressorasAdmin({
 
   const abrirCriar = () => setForm({ modo: "criar", ...FORM_VAZIO });
 
+  const categoriasVinculadas = categorias.filter((categoria) => categoria.impressoraId).length;
+  const indicadoresDoTopo = [
+    { valor: lista.length, rotulo: lista.length === 1 ? "impressora" : "impressoras" },
+    { valor: ativas, rotulo: "ativas", tom: "ok" },
+    { valor: comAuto, rotulo: "com auto-print", tom: "gold" },
+    { valor: categoriasVinculadas, rotulo: "categorias vinculadas" },
+  ];
+
+  const cabecalhoDaTela = {
+    icone: <Printer className="h-6 w-6" />,
+    titulo: TITULO_DA_TELA,
+    descricao: DESCRICAO_DA_TELA,
+    indicadores: indicadoresDoTopo,
+    acao: <PrimeButton onClick={abrirCriar}><span className="text-lg leading-none">+</span> Cadastrar impressora</PrimeButton>,
+  };
+
   return (
-    <main className="space-y-5">
-      <PageHeader
-        icone={<Printer className="h-6 w-6" />}
-        titulo="Setor Impressoras"
-        descricao="Cadastre o apontamento do driver (instalado na máquina ou compartilhamento na rede), teste a impressão e vincule nas categorias/produtos."
-        indicadores={[
-          { valor: lista.length, rotulo: lista.length === 1 ? "impressora" : "impressoras" },
-          { valor: ativas, rotulo: "ativas", tom: "ok" },
-          { valor: comAuto, rotulo: "com auto-print", tom: "gold" },
-          { valor: categorias.filter((c) => c.impressoraId).length, rotulo: "categorias vinculadas" },
-        ]}
-        acao={<PrimeButton onClick={abrirCriar}><span className="text-lg leading-none">+</span> Cadastrar impressora</PrimeButton>}
-      />
+    <main className={ESPACAMENTO_DA_TELA}>
+      <PageHeader {...cabecalhoDaTela} />
 
       {/* Listagem (largura total) — cadastro e edição abrem na mesma tela (ImpressoraFormModal) */}
       <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
@@ -472,14 +468,14 @@ export default function SetorImpressorasAdmin({
         </div>
 
         <div className="relative mt-4">
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar impressora, destino ou tipo..." className={`${inp} pl-11`} />
+          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconeLupa /></span>
+          <input value={textoBusca} onChange={(e) => setTextoBusca(e.target.value)} placeholder="Buscar impressora, destino ou tipo..." className={`${inp} pl-11`} />
         </div>
 
         {lista.length === 0 ? (
           <SemImpressoras onCadastrar={abrirCriar} />
         ) : filtrados.length === 0 ? (
-          <p className="mt-6 py-8 text-center text-sm text-[var(--pp-text-muted)]">Nenhuma impressora encontrada para &quot;{busca}&quot;.</p>
+          <p className="mt-6 py-8 text-center text-sm text-[var(--pp-text-muted)]">Nenhuma impressora encontrada para &quot;{textoBusca}&quot;.</p>
         ) : (
           <div className="mt-4 space-y-3">
             {filtrados.map((imp) => (
@@ -490,8 +486,8 @@ export default function SetorImpressorasAdmin({
                 produtos={produtos}
                 onTestar={testar}
                 onEditar={(alvo) => setForm(rascunhoDe(alvo))}
-                onInativar={setConfirmar}
-                onAtivar={(alvo) => alternarAtivo(alvo, true)}
+                onInativar={setParaInativar}
+                onAtivar={(alvo) => mudarStatus(alvo, true)}
               />
             ))}
           </div>
@@ -512,15 +508,15 @@ export default function SetorImpressorasAdmin({
           onSalvar={salvar}
           onTestar={() => testar(form)}
           onFechar={() => setForm(null)}
-          salvando={salvando}
+          salvando={gravando}
         />
       )}
 
-      {confirmar && (
+      {paraInativar !== null && (
         <ConfirmarInativacao
-          impressora={confirmar}
-          onConfirmar={(alvo) => alternarAtivo(alvo, false)}
-          onCancelar={() => setConfirmar(null)}
+          impressora={paraInativar}
+          onConfirmar={(alvo) => mudarStatus(alvo, false)}
+          onCancelar={() => setParaInativar(null)}
         />
       )}
     </main>

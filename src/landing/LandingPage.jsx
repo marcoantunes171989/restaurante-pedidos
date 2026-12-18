@@ -39,9 +39,11 @@ const SECOES = [
   FinalCTA,
 ];
 
+const MENSAGEM_DO_BOTAO_FLUTUANTE = `Olá! Tenho interesse no ${NOME_SISTEMA} e gostaria de uma demonstração.`;
+
 // Botão fixo no canto, com o anel pulsando atrás.
 function WhatsappFlutuante() {
-  const demonstracao = linkWhatsappConsultor(`Olá! Tenho interesse no ${NOME_SISTEMA} e gostaria de uma demonstração.`);
+  const demonstracao = linkWhatsappConsultor(MENSAGEM_DO_BOTAO_FLUTUANTE);
   return (
     <a
       href={demonstracao}

@@ -7,6 +7,15 @@ import { Botao, Reveal, SectionHeading } from "../ui";
 
 const ICONES = { phone: IcoPhone, bars: IcoBars, handshake: IcoHandshake };
 const MAXIMO_DE_RECURSOS = 5;
+const CHAMADA_DO_CARTAO = "Solução personalizada para sua operação";
+const ROTULO_DO_BOTAO = "Agendar apresentação";
+const BOTAO_DO_CARTAO = "mt-6 w-full !whitespace-normal !px-3 text-center !text-xs !leading-tight sm:!text-sm";
+const CABECALHO_DA_SECAO = {
+  badge: "Soluções",
+  titulo: "Uma solução para cada",
+  tituloAccent: "tipo de operação.",
+  desc: "Cada restaurante tem uma rotina, estrutura e necessidade diferente. Conheça a plataforma em uma apresentação personalizada e descubra a configuração mais adequada para o seu negócio.",
+};
 
 // Começa na solução marcada como destaque; sem nenhuma, na primeira.
 function idInicial(planos) {
@@ -79,17 +88,10 @@ function CartaoDaSolucao({ plano, selecionado, onSelecionar }) {
         </span>
         <h3 className="mt-4 pr-12 text-xl font-bold text-[#012E46]">{plano.nome}</h3>
         <p className="mt-1 min-h-[3.25rem] text-sm leading-6 text-[#012E46]/70">{plano.desc}</p>
-        <p className="mt-4 min-h-[3.5rem] text-base font-bold leading-6 text-[#012E46]">
-          Solução personalizada para sua operação
-        </p>
+        <p className="mt-4 min-h-[3.5rem] text-base font-bold leading-6 text-[#012E46]">{CHAMADA_DO_CARTAO}</p>
         <ListaDeRecursos recursos={plano.recursos} />
-        <Botao
-          variant={selecionado ? "primary" : "outlineDark"}
-          href={apresentacao}
-          onClick={onSelecionar}
-          className="mt-6 w-full !whitespace-normal !px-3 text-center !text-xs !leading-tight sm:!text-sm"
-        >
-          Agendar apresentação
+        <Botao variant={selecionado ? "primary" : "outlineDark"} href={apresentacao} onClick={onSelecionar} className={BOTAO_DO_CARTAO}>
+          {ROTULO_DO_BOTAO}
         </Botao>
       </div>
     </article>
@@ -121,12 +123,7 @@ export default function PlanosSection() {
   return (
     <section id="planos" className="section scroll-mt-24 bg-[#EEEEEE]">
       <div className="mx-auto max-w-7xl px-5 lg:px-8">
-        <SectionHeading
-          badge="Soluções"
-          titulo="Uma solução para cada"
-          tituloAccent="tipo de operação."
-          desc="Cada restaurante tem uma rotina, estrutura e necessidade diferente. Conheça a plataforma em uma apresentação personalizada e descubra a configuração mais adequada para o seu negócio."
-        />
+        <SectionHeading {...CABECALHO_DA_SECAO} />
 
         <TrilhaDeSolucoes escolhido={escolhido} onEscolher={setEscolhido} />
         <p className="mt-2 text-center text-xs font-semibold text-[#F38525] sm:hidden" aria-hidden="true">Deslize para ver as soluções →</p>

@@ -42,15 +42,15 @@ function CargoModal({ cargo = null, onSalvar, onFechar }) {
 }
 
 export default function CargosAdmin({ cargos = [], users = [], addCargo, editarCargo, toggleCargo, removerCargo }) {
-  const [editando, setEditando] = useState(null);
-  const [excluir, setExcluir] = useState(null);
-  const [criando, setCriando] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [emEdicao, setEmEdicao] = useState(null);
+  const [paraExcluir, setParaExcluir] = useState(null);
+  const [cadastroAberto, setCadastroAberto] = useState(false);
+  const [textoBusca, setTextoBusca] = useState("");
   const [filtro, setFiltro] = useState("todos");
   const usuariosDe = (id) => users.filter((u) => u.cargoId === id).length;
 
   const ativos = cargos.filter((c) => c.active !== false).length;
-  const termo = busca.trim().toLowerCase();
+  const termo = textoBusca.trim().toLowerCase();
   const lista = cargos
     .filter((c) => filtro === "todos" || (c.active !== false) === (filtro === "ativos"))
     .filter((c) => !termo || `${c.nome} ${c.descricao || ""}`.toLowerCase().includes(termo));
@@ -63,7 +63,7 @@ export default function CargosAdmin({ cargos = [], users = [], addCargo, editarC
         titulo="Cargos / Perfis"
         descricao="Perfis que aparecem no cadastro de usuários e empresas. Cargo em uso não pode ser excluído, só inativado."
         acao={(
-          <button type="button" className={BTN_PRIMARIO} onClick={() => setCriando(true)}>
+          <button type="button" className={BTN_PRIMARIO} onClick={() => setCadastroAberto(true)}>
             <Plus size={16} aria-hidden="true" />Cadastrar cargo
           </button>
         )}
@@ -78,7 +78,7 @@ export default function CargosAdmin({ cargos = [], users = [], addCargo, editarC
           </div>
           <div className="relative flex-1">
             <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
-            <input value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar cargo" placeholder="Buscar por nome ou descrição"
+            <input value={textoBusca} onChange={(e) => setTextoBusca(e.target.value)} aria-label="Buscar cargo" placeholder="Buscar por nome ou descrição"
               className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white pl-10 pr-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40" />
           </div>
         </div>
@@ -105,10 +105,10 @@ export default function CargosAdmin({ cargos = [], users = [], addCargo, editarC
                     </div>
                     <div className="flex shrink-0 items-center justify-end gap-2">
                       <div className="mr-auto sm:mr-2"><ChaveSituacao ligada={c.active !== false} rotulo={`Cargo ${c.nome} ativo`} onAlternar={() => toggleCargo(c.id)} /></div>
-                      <button type="button" aria-label={`Editar ${c.nome}`} title="Editar" onClick={() => setEditando(c)} className={`${BTN_ICONE} text-[#012E46] hover:border-[#012E46]`}>
+                      <button type="button" aria-label={`Editar ${c.nome}`} title="Editar" onClick={() => setEmEdicao(c)} className={`${BTN_ICONE} text-[#012E46] hover:border-[#012E46]`}>
                         <Pencil size={16} aria-hidden="true" />
                       </button>
-                      <button type="button" aria-label={`Excluir ${c.nome}`} title={qtd > 0 ? "Há usuários neste cargo: inative em vez de excluir" : "Excluir"} disabled={qtd > 0} onClick={() => setExcluir(c)}
+                      <button type="button" aria-label={`Excluir ${c.nome}`} title={qtd > 0 ? "Há usuários neste cargo: inative em vez de excluir" : "Excluir"} disabled={qtd > 0} onClick={() => setParaExcluir(c)}
                         className={`${BTN_ICONE} text-[#C81E4A] enabled:hover:border-[#C81E4A]`}>
                         <Trash2 size={16} aria-hidden="true" />
                       </button>
@@ -121,19 +121,19 @@ export default function CargosAdmin({ cargos = [], users = [], addCargo, editarC
         </div>
       </section>
 
-      {criando && <CargoModal onSalvar={async (d) => !!(await addCargo(d))} onFechar={() => setCriando(false)} />}
-      {editando && <CargoModal cargo={editando} onSalvar={(d) => { editarCargo(editando.id, d); }} onFechar={() => setEditando(null)} />}
-      {excluir && (
-        <PrimeModal titulo="Excluir cargo?" maxWidth="max-w-sm" onFechar={() => setExcluir(null)}
+      {cadastroAberto && <CargoModal onSalvar={async (d) => !!(await addCargo(d))} onFechar={() => setCadastroAberto(false)} />}
+      {emEdicao && <CargoModal cargo={emEdicao} onSalvar={(d) => { editarCargo(emEdicao.id, d); }} onFechar={() => setEmEdicao(null)} />}
+      {paraExcluir && (
+        <PrimeModal titulo="Excluir cargo?" maxWidth="max-w-sm" onFechar={() => setParaExcluir(null)}
           footer={(
             <>
-              <button type="button" className={BTN_SECUNDARIO} onClick={() => setExcluir(null)}>Cancelar</button>
-              <button type="button" data-testid="cargo-excluir-confirmar" onClick={() => { removerCargo(excluir.id); setExcluir(null); }}
+              <button type="button" className={BTN_SECUNDARIO} onClick={() => setParaExcluir(null)}>Cancelar</button>
+              <button type="button" data-testid="cargo-excluir-confirmar" onClick={() => { removerCargo(paraExcluir.id); setParaExcluir(null); }}
                 className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#C81E4A] px-4 text-[13px] font-semibold text-white transition hover:bg-[#A8183E]">Excluir</button>
             </>
           )}>
           <p className="text-sm leading-6 text-[var(--pp-text-body)]">
-            Excluir o cargo <b className="text-[var(--pp-text)]">{excluir.nome}</b>? Essa ação não pode ser desfeita.
+            Excluir o cargo <b className="text-[var(--pp-text)]">{paraExcluir.nome}</b>? Essa ação não pode ser desfeita.
           </p>
         </PrimeModal>
       )}

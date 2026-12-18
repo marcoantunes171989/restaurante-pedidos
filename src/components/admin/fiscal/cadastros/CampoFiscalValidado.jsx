@@ -3,6 +3,11 @@ import { PP_INP, PP_LBL } from "../../../../lib/classesCampoAdmin.js";
 import { mascaraNcm, mascaraCest, validarNcmNacional } from "../../../../lib/fiscal/ncm.js";
 import { soDigitos } from "../../../../lib/soDigitosTexto.js";
 
+const VERDE = "#2F9E52";
+const LARANJA = "#F38525";
+const COR_DO_ESTADO = { valido: VERDE, formato: VERDE, invalido: "#C81E4A", incompleto: LARANJA, validando: "#012E46", erro: LARANJA };
+const ICONE_DO_ESTADO = { valido: "✅", formato: "✅", invalido: "❌", incompleto: "…", validando: "⏳", erro: "ⓘ" };
+
 // Campo de NCM/CEST com máscara automática e validação na base nacional.
 // A validação roda no evento (não em efeito) para não disparar regras de
 // pureza do compilador; um token de sequência descarta respostas obsoletas.
@@ -26,8 +31,8 @@ export default function CampoFiscalValidado({ tipo, valor, onChange, label, obri
     if (meu === seqRef.current) setStatus(r);
   }
 
-  const cor = { valido: "#2F9E52", formato: "#2F9E52", invalido: "#C81E4A", incompleto: "#F38525", validando: "#012E46", erro: "#F38525" }[status?.estado] || "";
-  const icone = { valido: "✅", formato: "✅", invalido: "❌", incompleto: "…", validando: "⏳", erro: "ⓘ" }[status?.estado] || "";
+  const cor = COR_DO_ESTADO[status?.estado] || "";
+  const icone = ICONE_DO_ESTADO[status?.estado] || "";
   const borda = status?.estado === "invalido" ? "border-[#C81E4A]" : status?.estado === "valido" || status?.estado === "formato" ? "border-[#2F9E52]" : "border-[var(--pp-border)]";
 
   return (

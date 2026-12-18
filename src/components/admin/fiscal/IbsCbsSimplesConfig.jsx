@@ -2,11 +2,13 @@
 import { useState } from "react";
 import { ATIVIDADES_SN, normalizarIbsCbsSn, pendenciasIbsCbsSn } from "../../../lib/fiscal/ibsCbsSimples";
 import { salvarIbsCbsSn } from "../../../lib/fiscal/fiscalApi";
-import { CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS } from "../../Prime";
+import {
+  CAMPO_INPUT_CLS as CLASSE_CAMPO,
+  CAMPO_LABEL_CLS as CLASSE_ROTULO,
+  CAMPO_SELECT_CLS as CLASSE_SELECT,
+} from "../../Prime";
 
 const botao = "inline-flex min-h-10 items-center justify-center rounded-xl bg-[#012E46] px-4 py-2 text-[13px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45";
-const campo = CAMPO_INPUT_CLS;
-const rotulo = CAMPO_LABEL_CLS;
 const soNumeros = (v, n) => v.replace(/\D/g, "").slice(0, n);
 const percentual = (v) => v.replace(",", ".").replace(/[^0-9.]/g, "").slice(0, 8);
 
@@ -32,8 +34,8 @@ export default function IbsCbsSimplesConfig({ supabase, lojaId, config, onSalvo 
 
   const entrada = (id, k, titulo, filtro, extra = {}) => (
     <div>
-      <label htmlFor={id} className={rotulo}>{titulo}</label>
-      <input id={id} value={x[k]} onChange={(e) => muda(k, filtro(e.target.value))} className={campo} inputMode="decimal" {...extra} />
+      <label htmlFor={id} className={CLASSE_ROTULO}>{titulo}</label>
+      <input id={id} value={x[k]} onChange={(e) => muda(k, filtro(e.target.value))} className={CLASSE_CAMPO} inputMode="decimal" {...extra} />
     </div>
   );
 
@@ -51,14 +53,14 @@ export default function IbsCbsSimplesConfig({ supabase, lojaId, config, onSalvo 
         </label>
         <div className="grid gap-3 sm:grid-cols-3">
           <div>
-            <label htmlFor="ibscbs-inicio" className={rotulo}>Início em produção</label>
-            <input id="ibscbs-inicio" type="date" value={x.inicio} onChange={(e) => muda("inicio", e.target.value)} className={campo} />
+            <label htmlFor="ibscbs-inicio" className={CLASSE_ROTULO}>Início em produção</label>
+            <input id="ibscbs-inicio" type="date" value={x.inicio} onChange={(e) => muda("inicio", e.target.value)} className={CLASSE_CAMPO} />
           </div>
           {entrada("ibscbs-cst", "cst", "CST IBS/CBS (3 números)", (v) => soNumeros(v, 3))}
           {entrada("ibscbs-class", "cClassTrib", "cClassTrib (6 números)", (v) => soNumeros(v, 6))}
           <div className="sm:col-span-3">
-            <label htmlFor="ibscbs-ativ" className={rotulo}>Atividade no Simples (cAtivSN)</label>
-            <select id="ibscbs-ativ" value={x.cAtivSN} onChange={(e) => muda("cAtivSN", e.target.value)} className={CAMPO_SELECT_CLS}>
+            <label htmlFor="ibscbs-ativ" className={CLASSE_ROTULO}>Atividade no Simples (cAtivSN)</label>
+            <select id="ibscbs-ativ" value={x.cAtivSN} onChange={(e) => muda("cAtivSN", e.target.value)} className={CLASSE_SELECT}>
               <option value="">Escolha com o contador</option>
               {ATIVIDADES_SN.map(([v, r]) => <option key={v} value={v}>{v} — {r}</option>)}
             </select>

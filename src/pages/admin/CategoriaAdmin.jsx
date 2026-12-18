@@ -7,6 +7,8 @@ import { PP_INP, PP_LBL } from "../../lib/classesCampoAdmin.js";
 
 // Botões da tela Categorias (e dos modais de cadastro/edição) — padrão branco/petróleo.
 const CAT_BTN = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#012E46] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45";
+// Caixa que envolve o campo de busca da lista.
+const CAIXA_BUSCA = "relative mb-4";
 const CAT_BTN_LEVE = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[var(--pp-text-body)] transition hover:border-[#012E46] disabled:cursor-not-allowed disabled:opacity-45";
 
 const CLASSE_FECHAR = "flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-lg text-[var(--pp-text-muted)] transition hover:bg-[rgba(1,46,70,0.04)]";
@@ -294,7 +296,7 @@ export default function CategoriaAdmin({ categoriasDb, produtos, setores = [], i
 
       {/* Busca + lista */}
       <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-label="Lista de categorias">
-        <div className="relative mb-4">
+        <div className={CAIXA_BUSCA}>
           <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar categoria..."
             aria-label="Buscar por categoria, impressora, setor ou status"

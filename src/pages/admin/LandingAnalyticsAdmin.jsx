@@ -1,11 +1,11 @@
+import { useState, useEffect, useCallback } from "react";
+import { Activity, Download, Search, Trash2 } from "lucide-react";
 import FiltroPeriodo from "../../components/FiltroPeriodo.jsx";
 import { PageHeader, EmptyState } from "../../components/Prime.jsx";
 import Confirmacao from "../../components/admin/Confirmacao.jsx";
-import { intervaloPeriodo } from "../../lib/relatorios/analiseVendas.js";
-import { useCallback, useEffect, useState } from "react";
-import { Activity, Download, Search, Trash2 } from "lucide-react";
-import { supabase } from "../../lib/supabase.js";
 import { celulaCsv } from "../../lib/celulaCsv.js";
+import { intervaloPeriodo } from "../../lib/relatorios/analiseVendas.js";
+import { supabase as clienteSupabase } from "../../lib/supabase.js";
 
 const BTN_SECUNDARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46] disabled:cursor-not-allowed disabled:opacity-40";
 const CARTAO = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5";
@@ -18,21 +18,30 @@ function intervaloDaConsulta(periodo, ini, fim) {
   const [a, b] = intervaloPeriodo(periodo, ini, fim);
   return { from: a.toISOString(), to: b.toISOString() };
 }
-const fmt = (v) => new Intl.NumberFormat("pt-BR").format(v || 0);
-const dt = (v) => v ? new Date(v).toLocaleString("pt-BR") : "—";
-const duration = (seconds = 0) => {
-  const value = Math.max(0, Number(seconds) || 0);
-  const h = Math.floor(value / 3600); const m = Math.floor((value % 3600) / 60); const s = value % 60;
-  return h ? `${h}h ${m}min` : m ? `${m}min ${s}s` : `${s}s`;
-};
+const formatarNumero = (valor) => new Intl.NumberFormat("pt-BR").format(valor || 0);
+const formatarDataHora = (valor) => (valor ? new Date(valor).toLocaleString("pt-BR") : "—");
+
+const SEGUNDOS_POR_HORA = 3600;
+const SEGUNDOS_POR_MINUTO = 60;
+
+/** Tempo de permanência em texto curto: "2h 5min", "3min 10s" ou "42s". */
+function formatarDuracao(segundos = 0) {
+  const total = Math.max(0, Number(segundos) || 0);
+  const horas = Math.floor(total / SEGUNDOS_POR_HORA);
+  const minutos = Math.floor((total % SEGUNDOS_POR_HORA) / SEGUNDOS_POR_MINUTO);
+  const resto = total % SEGUNDOS_POR_MINUTO;
+  if (horas) return `${horas}h ${minutos}min`;
+  if (minutos) return `${minutos}min ${resto}s`;
+  return `${resto}s`;
+}
 const resolucao = (v) => (v.screen_width && v.screen_height ? `${v.screen_width}×${v.screen_height}` : "");
 const navegador = (v) => [v.browser, v.browser_version].filter(Boolean).join(" ");
 
 // Destaque de dados (skill destaque-laranja-claro): só o maior valor do
 // conjunto fica em laranja claro — os demais seguem em azul petróleo.
-function Ranking({ title, rows = [] }) {
-  const max = Math.max(...rows.map((r) => r.value), 1);
-  const topIndex = rows.findIndex((r) => r.value === max);
+function RankingEmBarras({ title, rows = [] }) {
+  const maior = Math.max(...rows.map((linha) => linha.value), 1);
+  const indiceDoMaior = rows.findIndex((linha) => linha.value === maior);
   return (
     <section className={CARTAO}>
       <h3 className={TITULO}>{title}</h3>
@@ -42,10 +51,10 @@ function Ranking({ title, rows = [] }) {
           <div key={row.label}>
             <div className="mb-1 flex justify-between gap-3 text-xs">
               <span className="truncate font-medium text-[var(--pp-text-body)]">{row.label}</span>
-              <strong className="font-semibold text-[#012E46]">{fmt(row.value)}</strong>
+              <strong className="font-semibold text-[#012E46]">{formatarNumero(row.value)}</strong>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-[#EEF1F4]">
-              <div className="h-full rounded-full" style={{ width: `${Math.max(4, row.value / max * 100)}%`, background: i === topIndex ? "var(--pp-destaque)" : "#012E46" }} />
+              <div className="h-full rounded-full" style={{ width: `${Math.max(4, row.value / maior * 100)}%`, background: i === indiceDoMaior ? "var(--pp-destaque)" : "#012E46" }} />
             </div>
           </div>
         ))}
@@ -85,7 +94,7 @@ function Visita({ v, onExcluir }) {
           {!v.ended_at && <span className="rounded-full bg-[rgba(94,140,49,0.12)] px-2.5 py-0.5 text-xs font-semibold text-[#3F6420]">Em andamento</span>}
         </p>
         <p className="text-xs text-[var(--pp-text-muted)]">
-          {dt(v.started_at || v.created_at)}{v.ended_at ? ` até ${dt(v.ended_at)}` : ""} · {duration(v.duration_seconds)}
+          {formatarDataHora(v.started_at || v.created_at)}{v.ended_at ? ` até ${formatarDataHora(v.ended_at)}` : ""} · {formatarDuracao(v.duration_seconds)}
         </p>
         <p className="break-words text-xs text-[var(--pp-text-muted)]">
           {[v.device_name || v.device_type, navegador(v), resolucao(v), v.ip_address].filter(Boolean).join(" · ") || "—"}
@@ -99,19 +108,57 @@ function Visita({ v, onExcluir }) {
   );
 }
 
+const MENSAGEM_SEM_SESSAO = "Faça login novamente.";
+const PAGINA_INICIAL = 1;
+const ENDPOINT_AUDIENCIA = "/api/landing-analytics";
+const INTERVALO_ATUALIZACAO_MS = 10000;
+const ATRASO_BUSCA_MS = 350;
+const COLUNAS_CSV = ["Início", "Fim", "Permanência (s)", "Cidade", "UF", "País", "IP", "Dispositivo", "Sistema", "Navegador", "Resolução", "Origem"];
+
+/** Cabeçalho de autorização com o token da sessão; sem sessão, pede novo login. */
 async function autorizacao() {
-  const { data: auth } = await supabase.auth.getSession();
-  const token = auth?.session?.access_token;
-  if (!token) throw new Error("Faça login novamente.");
+  const { data: sessaoAuth } = await clienteSupabase.auth.getSession();
+  const token = sessaoAuth?.session?.access_token;
+  if (!token) throw new Error(MENSAGEM_SEM_SESSAO);
   return { authorization: `Bearer ${token}` };
 }
 
-export default function LandingAnalyticsAdmin() {
+/** Uma linha do CSV de exportação, na mesma ordem de COLUNAS_CSV. */
+function linhaDoCsv(visita) {
+  const campos = [
+    visita.started_at || visita.created_at,
+    visita.ended_at,
+    visita.duration_seconds,
+    visita.city,
+    visita.state,
+    visita.country,
+    visita.ip_address,
+    visita.device_name || visita.device_type,
+    visita.os,
+    navegador(visita),
+    resolucao(visita).replace("×", "x"),
+    visita.referrer,
+  ];
+  return campos.map(celulaCsv).join(";");
+}
+
+/** Baixa o CSV no navegador (BOM no início para o Excel reconhecer o UTF-8). */
+function baixarCsv(visitas) {
+  const conteudo = ["﻿", COLUNAS_CSV.map(celulaCsv).join(";"), "\n", visitas.map(linhaDoCsv).join("\n")];
+  const arquivo = new Blob(conteudo, { type: "text/csv;charset=utf-8" });
+  const ancora = document.createElement("a");
+  ancora.href = URL.createObjectURL(arquivo);
+  ancora.download = `audiencia-landing-${new Date().toISOString().slice(0, 10)}.csv`;
+  ancora.click();
+  URL.revokeObjectURL(ancora.href);
+}
+
+function LandingAnalyticsAdmin() {
   const [periodo, setPeriodo] = useState("30");
   const [ini, setIni] = useState("");
   const [fim, setFim] = useState("");
   const [data, setData] = useState(null);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(PAGINA_INICIAL);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [device, setDevice] = useState("");
@@ -123,74 +170,100 @@ export default function LandingAnalyticsAdmin() {
 
   // Parâmetros comuns à consulta e à exportação.
   const parametros = useCallback((extra) => {
-    const p = new URLSearchParams({ ...intervaloDaConsulta(periodo, ini, fim), ...extra });
-    if (search) p.set("q", search);
-    if (device) p.set("device", device);
-    if (browser) p.set("browser", browser);
-    if (status) p.set("status", status);
-    return p;
+    const consulta = new URLSearchParams({ ...intervaloDaConsulta(periodo, ini, fim), ...extra });
+    if (search) consulta.set("q", search);
+    if (device) consulta.set("device", device);
+    if (browser) consulta.set("browser", browser);
+    if (status) consulta.set("status", status);
+    return consulta;
   }, [periodo, ini, fim, search, device, browser, status]);
 
-  const load = useCallback(async ({ silent = false } = {}) => {
+  // Carrega a página atual; "silent" atualiza sem piscar o aviso de carregamento.
+  const load = useCallback(async (opcoes = {}) => {
+    const { silent = false } = opcoes;
     if (!silent) setLoading(true);
     setError("");
     try {
       const headers = await autorizacao();
-      const response = await fetch(`/api/landing-analytics?${parametros({ page: String(page) })}`, { headers, cache: "no-store" });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error || "Falha ao carregar métricas.");
-      setData(body);
-    } catch (e) { setError(e.message); } finally { setLoading(false); }
+      const resposta = await fetch(`${ENDPOINT_AUDIENCIA}?${parametros({ page: String(page) })}`, { headers, cache: "no-store" });
+      const corpo = await resposta.json();
+      if (!resposta.ok) throw new Error(corpo.error || "Falha ao carregar métricas.");
+      setData(corpo);
+    } catch (falha) {
+      setError(falha.message);
+    } finally {
+      setLoading(false);
+    }
   }, [parametros, page]);
 
-  useEffect(() => { const timer = window.setTimeout(() => { setSearch(searchInput.trim()); setPage(1); }, 350); return () => window.clearTimeout(timer); }, [searchInput]);
-  useEffect(() => { const timer = window.setTimeout(load, 0); return () => window.clearTimeout(timer); }, [load]);
+  // A busca por texto só dispara depois de uma pausa na digitação.
   useEffect(() => {
-    const timer = window.setInterval(() => load({ silent: true }), 10000);
-    return () => window.clearInterval(timer);
+    const espera = window.setTimeout(() => {
+      setSearch(searchInput.trim());
+      setPage(1);
+    }, ATRASO_BUSCA_MS);
+    return () => window.clearTimeout(espera);
+  }, [searchInput]);
+
+  // Primeira carga (e nova carga a cada mudança de filtro ou página).
+  useEffect(() => {
+    const espera = window.setTimeout(load, 0);
+    return () => window.clearTimeout(espera);
   }, [load]);
 
-  async function removeVisit(visit) {
+  // Atualização automática da lista a cada 10 segundos.
+  useEffect(() => {
+    const relogio = window.setInterval(() => load({ silent: true }), INTERVALO_ATUALIZACAO_MS);
+    return () => window.clearInterval(relogio);
+  }, [load]);
+
+  const recarregarEmSilencio = () => load({ silent: true });
+
+  async function removeVisit(visita) {
     try {
       const headers = await autorizacao();
-      const response = await fetch(`/api/landing-analytics?id=${encodeURIComponent(visit.id)}`, { method: "DELETE", headers });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error || "Não foi possível excluir.");
-      await load({ silent: true });
-    } catch (e) { setError(e.message); }
+      const resposta = await fetch(`${ENDPOINT_AUDIENCIA}?id=${encodeURIComponent(visita.id)}`, { method: "DELETE", headers });
+      const corpo = await resposta.json();
+      if (!resposta.ok) throw new Error(corpo.error || "Não foi possível excluir.");
+      await recarregarEmSilencio();
+    } catch (falha) {
+      setError(falha.message);
+    }
   }
 
-  function clearFilters() { setSearchInput(""); setSearch(""); setDevice(""); setBrowser(""); setStatus(""); setPage(1); }
+  function clearFilters() {
+    setSearchInput("");
+    setSearch("");
+    setDevice("");
+    setBrowser("");
+    setStatus("");
+    setPage(1);
+  }
 
-  async function exportCsv() {
+  async function exportarCsv() {
     try {
       const headers = await autorizacao();
-      const response = await fetch(`/api/landing-analytics?${parametros({ export: "1" })}`, { headers });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error || "Falha ao exportar.");
-      const columns = ["Início", "Fim", "Permanência (s)", "Cidade", "UF", "País", "IP", "Dispositivo", "Sistema", "Navegador", "Resolução", "Origem"];
-      const rows = body.visits.map((v) => [v.started_at || v.created_at, v.ended_at, v.duration_seconds, v.city, v.state, v.country, v.ip_address, v.device_name || v.device_type, v.os, navegador(v), resolucao(v).replace("×", "x"), v.referrer].map(celulaCsv).join(";"));
-      const blob = new Blob(["﻿", columns.map(celulaCsv).join(";"), "\n", rows.join("\n")], { type: "text/csv;charset=utf-8" });
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = `audiencia-landing-${new Date().toISOString().slice(0, 10)}.csv`;
-      link.click();
-      URL.revokeObjectURL(link.href);
-    } catch (e) { setError(e.message); }
+      const resposta = await fetch(`${ENDPOINT_AUDIENCIA}?${parametros({ export: "1" })}`, { headers });
+      const corpo = await resposta.json();
+      if (!resposta.ok) throw new Error(corpo.error || "Falha ao exportar.");
+      baixarCsv(corpo.visits);
+    } catch (falha) {
+      setError(falha.message);
+    }
   }
 
   // Trocar o período (incl. data personalizada) sempre volta para a página 1 —
   // senão a lista pode ficar numa página que não existe mais no novo recorte.
   const voltarAoInicio = (definir) => (v) => { definir(v); setPage(1); };
   const numeros = data ? [
-    ["Visualizações", fmt(data.total), "no filtro atual"],
-    ["Ativos agora", fmt(data.activeNow), "sinal nos últimos 45s"],
-    ["Permanência média", duration(data.averageDuration), "por sessão"],
-    ["Visitantes únicos", fmt(data.unique), "navegadores identificados"],
-    ["Visitantes recorrentes", fmt(data.returningVisitors), "mais de um acesso"],
-    ["Sessões", fmt(data.sessions), "no resultado"],
-    ["Acessos rápidos", fmt(data.shortSessions), "até 10 segundos"],
-    ["Dispositivos", fmt(data.devices?.length), "categorias"],
+    ["Visualizações", formatarNumero(data.total), "no filtro atual"],
+    ["Ativos agora", formatarNumero(data.activeNow), "sinal nos últimos 45s"],
+    ["Permanência média", formatarDuracao(data.averageDuration), "por sessão"],
+    ["Visitantes únicos", formatarNumero(data.unique), "navegadores identificados"],
+    ["Visitantes recorrentes", formatarNumero(data.returningVisitors), "mais de um acesso"],
+    ["Sessões", formatarNumero(data.sessions), "no resultado"],
+    ["Acessos rápidos", formatarNumero(data.shortSessions), "até 10 segundos"],
+    ["Dispositivos", formatarNumero(data.devices?.length), "categorias"],
   ] : [];
 
   return (
@@ -202,7 +275,7 @@ export default function LandingAnalyticsAdmin() {
         acao={(
           <div className="flex flex-wrap items-center gap-2">
             <FiltroPeriodo valor={periodo} onMudar={voltarAoInicio(setPeriodo)} ini={ini} fim={fim} onIni={voltarAoInicio(setIni)} onFim={voltarAoInicio(setFim)} />
-            <button type="button" className={BTN_SECUNDARIO} onClick={exportCsv}><Download size={15} aria-hidden="true" />Exportar CSV</button>
+            <button type="button" className={BTN_SECUNDARIO} onClick={exportarCsv}><Download size={15} aria-hidden="true" />Exportar CSV</button>
           </div>
         )}
       />
@@ -234,10 +307,10 @@ export default function LandingAnalyticsAdmin() {
           <PorDia dias={data.byDay || []} />
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Ranking title="Dispositivos" rows={data.devices} />
-            <Ranking title="Navegadores" rows={data.browsers} />
-            <Ranking title="Localizações" rows={data.locations} />
-            <Ranking title="Acessos por IP" rows={data.ips} />
+            <RankingEmBarras title="Dispositivos" rows={data.devices} />
+            <RankingEmBarras title="Navegadores" rows={data.browsers} />
+            <RankingEmBarras title="Localizações" rows={data.locations} />
+            <RankingEmBarras title="Acessos por IP" rows={data.ips} />
           </div>
         </>
       )}
@@ -298,3 +371,5 @@ export default function LandingAnalyticsAdmin() {
     </div>
   );
 }
+
+export default LandingAnalyticsAdmin;

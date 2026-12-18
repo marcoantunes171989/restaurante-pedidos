@@ -1,24 +1,30 @@
-// Scroll suave até uma âncora de seção (id). "topo" (clique na logo) é caso
-// especial: vai para o topo absoluto do container de rolagem real da SPA
-// (#root, ver comentário em src/index.css) em vez de scrollIntoView no Hero.
-// scrollIntoView alinha o topo do Hero com o topo do container — que fica
-// exatamente à altura do cabeçalho sticky (73px) — então o cabeçalho passa a
-// sobrepor as primeiras linhas do Hero (badge/título) em vez de ficar no seu
-// lugar natural, dando a impressão de "pular" para uma posição errada.
-export function goTo(id) {
-  if (id === "topo") {
-    const root = document.getElementById("root") || document.scrollingElement || document.documentElement;
-    root.scrollTo({ top: 0, behavior: "smooth" });
-    return;
-  }
-  const el = document.getElementById(id);
-  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+// Funções de apoio da landing: navegação por âncora e detecção da página inicial.
+
+// Contêiner que rola de verdade na SPA: o #root (ver comentário em
+// src/index.css) e, se não existir, o próprio documento.
+function conteinerDeRolagem() {
+  return document.getElementById("root") || document.scrollingElement || document.documentElement;
 }
 
-// Página inicial do Pedido Prime: só a raiz do site ("/" ou "/index.html").
-// Query string (?utm=...) e âncoras (#planos) não importam — o pathname já
-// vem sem elas.
+/**
+ * Rola suavemente até a seção com o id dado. O id "topo" (clique na logo) vai
+ * ao começo absoluto do contêiner: usar scrollIntoView no Hero alinharia o
+ * topo dele ao topo do contêiner, bem na altura do cabeçalho fixo (73px), e o
+ * cabeçalho cobriria as primeiras linhas do Hero.
+ */
+export function goTo(id) {
+  if (id === "topo") {
+    conteinerDeRolagem().scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/**
+ * A página inicial é só a raiz do site ("/" ou "/index.html"). O `pathname`
+ * já vem sem query string e sem âncora, então só falta ignorar barras finais.
+ */
 export function ehPaginaInicial(pathname) {
-  const p = String(pathname || "/").replace(/\/+$/, "") || "/";
-  return p === "/" || p === "/index.html";
+  const semBarraFinal = String(pathname || "/").replace(/\/+$/, "") || "/";
+  return semBarraFinal === "/" || semBarraFinal === "/index.html";
 }

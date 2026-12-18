@@ -18,9 +18,10 @@ const dataHora = (iso) => (iso ? new Date(iso).toLocaleString("pt-BR", { timeZon
 
 export default function VendasSemNotaFiscal({ supabase, lojaInfo, orders = [], produtos = [], formasPagamento = [], ctxFiscal = {}, impressoras = [] }) {
   const lojaId = lojaInfo?.id ?? null;
+  // Filtro de período: "7" dias por padrão; as datas só valem quando o período é "datas" (intervalo escolhido).
   const [periodo, setPeriodo] = useState("7");
-  const [ini, setIni] = useState("");
-  const [fim, setFim] = useState("");
+  const [dataInicial, setDataInicial] = useState("");
+  const [dataFinal, setDataFinal] = useState("");
   const [dados, setDados] = useState({ carregando: true, documentos: [], registros: [], erro: "", avisoRegistro: "" });
   const [fiscal, setFiscal] = useState({ carregando: true, emitente: null, config: null });
   const [abertaId, setAbertaId] = useState(null);
@@ -43,7 +44,7 @@ export default function VendasSemNotaFiscal({ supabase, lojaInfo, orders = [], p
     return () => { vivo = false; };
   }, [supabase, lojaId]);
 
-  const [desde, ate] = useMemo(() => intervaloPeriodo(periodo, ini, fim, new Date(base)), [periodo, ini, fim, base]);
+  const [desde, ate] = useMemo(() => intervaloPeriodo(periodo, dataInicial, dataFinal, new Date(base)), [periodo, dataInicial, dataFinal, base]);
   const vendas = useMemo(() => vendasDoBalcao({ registros: dados.registros, orders, documentos: dados.documentos, lojaId, desde })
     .filter((v) => !v.quando || new Date(v.quando) <= ate), [dados.registros, orders, dados.documentos, lojaId, desde, ate]);
   const { nfceDisponivel, nfeDisponivel, emissaoLigada, impressorasNfce, impressorasNfe, emitir, imprimir, ocupado, resultado, setResultado } = useEmissaoDaVenda({
@@ -56,7 +57,7 @@ export default function VendasSemNotaFiscal({ supabase, lojaInfo, orders = [], p
       <p className="text-[12px] text-[var(--pp-text-muted)]">Consulte o cupom e transforme a venda em NFC-e ou NF-e. Para não emitir, não faça nada. Venda que já tem nota (mesmo rejeitada) não aparece: resolva em Notas emitidas.</p>
       <p className="mt-1 text-[12px] font-semibold text-[#8A5200]">Venda Balcão não é documento fiscal. A lei exige a nota na venda: confirme com o contador antes de deixar uma venda sem emitir.</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <FiltroPeriodo valor={periodo} onMudar={(v) => { setPeriodo(v); setAbertaId(null); }} ini={ini} fim={fim} onIni={setIni} onFim={setFim} />
+        <FiltroPeriodo valor={periodo} onMudar={(v) => { setPeriodo(v); setAbertaId(null); }} ini={dataInicial} fim={dataFinal} onIni={setDataInicial} onFim={setDataFinal} />
         <button type="button" className={botaoLeve} onClick={() => setRecarga((r) => r + 1)}>Atualizar</button>
       </div>
 

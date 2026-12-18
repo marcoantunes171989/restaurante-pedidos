@@ -3,13 +3,19 @@ import {
   RefreshCw, Send, RotateCw, Ban, Printer, Wrench, Download, FileCode2, Search, XCircle, FileEdit, History,
 } from "lucide-react";
 import DetalhesNotaFiscal from "./DetalhesNotaFiscal";
+import ManutencaoFiscal from "./ManutencaoFiscal";
 import XmlDaNota from "./XmlDaNota";
 import ChaveAcessoNota from "./ChaveAcessoNota";
-import ManutencaoFiscal from "./ManutencaoFiscal";
 import PerguntaEstornoDaNota from "../PerguntaEstornoDaNota.jsx";
-import { podeManutencao } from "../../../lib/fiscal/manutencaoCampos";
-import { nfceForaDoPrazo } from "../../../lib/fiscal/prazoCancelamento";
-import { baixarXml, buscarXmlDaNota, nomeArquivoXml } from "../../../lib/fiscal/xmlNota";
+import {
+  podeManutencao,
+} from "../../../lib/fiscal/manutencaoCampos";
+import {
+  nfceForaDoPrazo,
+} from "../../../lib/fiscal/prazoCancelamento";
+import {
+  baixarXml, buscarXmlDaNota, nomeArquivoXml,
+} from "../../../lib/fiscal/xmlNota";
 import { FILTROS_NOTAS, AMBIENTES_NOTAS, POR_PAGINA_NOTAS, filtrarNotas, filtrarPorAmbiente, paginarNotas, situacaoDaNota, acoesDaNota, validarTextoEvento, listarDocumentosFiscais, pedirEventoFiscal, resumoContingencia, textoPrazo, buscarVendaDaNota, refazerNota, inutilizarNota } from "../../../lib/fiscal/notasFiscais";
 import { refazerFiscalDaVenda } from "../../../lib/fiscal/vendaFiscal";
 import { emitirReservada } from "../../../lib/fiscal/emissaoPdv";
@@ -100,9 +106,13 @@ function mensagemDoResultado(acao, r) {
   if (r.situacao === "rejeitada") return { ok: false, texto: `A SEFAZ recusou: ${r.xMotivo || "motivo não informado"}.` };
   if (r.code === "FALHA_APOS_ENVIO") return { ok: false, sugerir: "consultar", texto: `Falha técnica depois do envio: a SEFAZ PODE ter recebido a nota. Clique em Consultar na SEFAZ antes de reenviar. (${r.detalhe || "erro interno"})` };
   if (r.code === "FALHA_ENVIO") return { ok: false, texto: `Falha técnica no sistema (a nota NÃO chegou à SEFAZ): ${r.detalhe || "erro interno"}. Abra Detalhes e histórico e copie o diagnóstico.` };
-  const base = r.situacao === "indisponivel" ? "A SEFAZ continua fora do ar. A nota segue guardada." : (r.xMotivo || r.erro || "Não foi possível enviar.");
+  const sefazForaDoAr = r.situacao === "indisponivel";
+  const mensagemBase = sefazForaDoAr
+    ? "A SEFAZ continua fora do ar. A nota segue guardada."
+    : (r.xMotivo || r.erro || "Não foi possível enviar.");
   // Falhas de validação do servidor (ex.: XML fora do padrão) trazem o campo exato: mostra para dar para corrigir o cadastro.
-  return { ok: false, texto: r.detalhe && r.situacao !== "indisponivel" ? `${base} (${r.detalhe})` : base };
+  const complemento = r.detalhe && !sefazForaDoAr ? ` (${r.detalhe})` : "";
+  return { ok: false, texto: `${mensagemBase}${complemento}` };
 }
 
 function AvisoContingencia({ resumo, supabase, onConcluido }) {
@@ -215,9 +225,10 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
   const [porPagina, setPorPagina] = useState(lerPorPagina);
   const [expandidas, setExpandidas] = useState(() => new Set()); // notas com as informações abertas (+)
   const alternarNota = (id) => setExpandidas((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const [manutId, setManutId] = useState(null); // nota com a tela de Manutenção fiscal aberta
-  const [xmlId, setXmlId] = useState(null); // nota com o painel "XML" aberto
-  const [detalhesId, setDetalhesId] = useState(null); // nota com o painel "Detalhes e histórico" aberto
+  // Cada painel secundário guarda o id da nota em que está aberto (só um por tipo).
+  const [manutId, setManutId] = useState(null); // Manutenção fiscal
+  const [xmlId, setXmlId] = useState(null); // XML da nota
+  const [detalhesId, setDetalhesId] = useState(null); // Detalhes e histórico
   const [tentativas, setTentativas] = useState({}); // id → ações feitas nesta tela (quando, o quê, resultado): o "log" imediato, antes da migration 191
   const anotar = (id, acao, ok, texto) => setTentativas((m) => ({ ...m, [id]: [...(m[id] || []), { quando: new Date().toISOString(), acao, ok, texto }] }));
 
@@ -313,11 +324,15 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
   }
   // Download direto, sem abrir o painel: busca o XML guardado e salva o arquivo.
   async function baixarDireto(nota) {
-    const r = await buscarXmlDaNota({ documentoId: nota.id, buscar: (corpo) => postarApiFiscal(supabase, corpo) });
-    if (!r.ok) { setAvisos((v) => ({ ...v, [nota.id]: { ok: false, texto: r.erro } })); return; }
-    const arq = nomeArquivoXml(r);
-    baixarXml(r.xml, arq);
-    setAvisos((v) => ({ ...v, [nota.id]: { ok: true, texto: `XML baixado: ${arq}` } }));
+    const guardarAviso = (aviso) => setAvisos((atuais) => ({ ...atuais, [nota.id]: aviso }));
+    const resposta = await buscarXmlDaNota({ documentoId: nota.id, buscar: (corpo) => postarApiFiscal(supabase, corpo) });
+    if (!resposta.ok) {
+      guardarAviso({ ok: false, texto: resposta.erro });
+      return;
+    }
+    const nomeDoArquivo = nomeArquivoXml(resposta);
+    baixarXml(resposta.xml, nomeDoArquivo);
+    guardarAviso({ ok: true, texto: `XML baixado: ${nomeDoArquivo}` });
   }
   const resumo = resumoContingencia(notas);
   const doAmbiente = useMemo(() => filtrarPorAmbiente(notas, ambiente), [notas, ambiente]);
@@ -386,6 +401,8 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
               const a = acoesDaNota(n);
               const aberta = expandidas.has(n.id);
               const rotulo = `${n.modelo === 65 ? "NFC-e" : "NF-e"} ${n.numero}`;
+              // NFC-e normal (sem contingência) cujo prazo legal de cancelamento já acabou: no lugar do botão aparece o aviso.
+              const prazoDeCancelarEncerrado = Number(n.modelo) === 65 && !n.contingenciaNumero && Number(n.tpEmis || 1) === 1 && nfceForaDoPrazo(n);
               return (
                 <li key={n.id} className="rounded-lg px-1 py-2 transition-colors hover:bg-[var(--pp-bg)]" data-testid="nota-linha" data-nota={n.id} data-ambiente={n.ambiente}>
                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -437,15 +454,29 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
                             {a.imprimir && <button type="button" className={botaoLeve} aria-expanded={xmlId === n.id} onClick={() => setXmlId((cur) => (cur === n.id ? null : n.id))} data-testid="btn-ver-xml"><FileCode2 size={13} aria-hidden="true" />{xmlId === n.id ? "Ocultar XML" : "Ver / pesquisar XML"}</button>}
                             {a.enviar && <button type="button" className={botao} disabled={ocupado === n.id} onClick={() => acaoRapida(n, "enviar")}><Send size={13} aria-hidden="true" />{ocupado === n.id ? "Enviando…" : "Enviar agora"}</button>}
                             {a.consultar && <button type="button" className={botaoLeve} disabled={ocupado === n.id} onClick={() => acaoRapida(n, "consultar")}><Search size={13} aria-hidden="true" />{ocupado === n.id ? "Consultando…" : "Consultar na SEFAZ"}</button>}
-                            {a.cancelar && !(Number(n.modelo) === 65 && !n.contingenciaNumero && Number(n.tpEmis || 1) === 1 && nfceForaDoPrazo(n)) && <button type="button" className={botaoLeve} onClick={() => setAberto({ id: n.id, acao: "cancelar" })}><XCircle size={13} aria-hidden="true" />Cancelar nota</button>}
-                            {a.cancelar && Number(n.modelo) === 65 && !n.contingenciaNumero && Number(n.tpEmis || 1) === 1 && nfceForaDoPrazo(n) && <span className="self-center text-[11px] text-[var(--pp-text-muted)]" data-testid="canc-expirado">Prazo de cancelamento da NFC-e (30 min) encerrado.</span>}
+                            {a.cancelar && !prazoDeCancelarEncerrado && <button type="button" className={botaoLeve} onClick={() => setAberto({ id: n.id, acao: "cancelar" })}><XCircle size={13} aria-hidden="true" />Cancelar nota</button>}
+                            {a.cancelar && prazoDeCancelarEncerrado && <span className="self-center text-[11px] text-[var(--pp-text-muted)]" data-testid="canc-expirado">Prazo de cancelamento da NFC-e (30 min) encerrado.</span>}
                             {a.cce && <button type="button" className={botaoLeve} onClick={() => setAberto({ id: n.id, acao: "cce" })}><FileEdit size={13} aria-hidden="true" />Carta de correção</button>}
                             <button type="button" className={botaoLeve} aria-expanded={detalhesId === n.id} onClick={() => setDetalhesId((cur) => (cur === n.id ? null : n.id))}><History size={13} aria-hidden="true" />{detalhesId === n.id ? "Ocultar detalhes" : "Detalhes e histórico"}</button>
                           </div>
                         )}
-                        {manutId === n.id && <ManutencaoFiscal nota={n} supabase={supabase} buscar={(corpo) => postarApiFiscal(supabase, corpo)} mensagemEmissao={(r) => mensagemDoResultado("emitir", r)}
-                          onConcluido={({ ok, texto }) => { setAvisos((v) => ({ ...v, [n.id]: { ok, texto } })); recarregar(); }} onFechar={() => setManutId(null)} />}
-                        {xmlId === n.id && <XmlDaNota nota={n} buscar={(corpo) => postarApiFiscal(supabase, corpo)} onFechar={() => setXmlId(null)} />}
+                        {manutId === n.id && (
+                          <ManutencaoFiscal
+                            nota={n}
+                            supabase={supabase}
+                            buscar={(corpo) => postarApiFiscal(supabase, corpo)}
+                            mensagemEmissao={(r) => mensagemDoResultado("emitir", r)}
+                            onConcluido={({ ok, texto }) => { setAvisos((atuais) => ({ ...atuais, [n.id]: { ok, texto } })); recarregar(); }}
+                            onFechar={() => setManutId(null)}
+                          />
+                        )}
+                        {xmlId === n.id && (
+                          <XmlDaNota
+                            nota={n}
+                            buscar={(corpo) => postarApiFiscal(supabase, corpo)}
+                            onFechar={() => setXmlId(null)}
+                          />
+                        )}
                         {detalhesId === n.id && <DetalhesNotaFiscal nota={n} supabase={supabase} tentativas={tentativas[n.id] || []} onFechar={() => setDetalhesId(null)} />}
                         {aberto?.id === n.id && aberto.acao === "descartar" && <PainelDescartar nota={n} supabase={supabase} onFechar={() => setAberto(null)} onConcluido={recarregar} />}
                         {aberto?.id === n.id && aberto.acao !== "descartar" && <PainelEvento nota={n} acao={aberto.acao} supabase={supabase} onFechar={() => setAberto(null)} onConcluido={recarregar} onCancelada={(documentoId, motivo) => setPergunta({ documentoId, motivo })} />}

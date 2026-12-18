@@ -3,13 +3,45 @@ import ModalCentral from "../../../components/ModalCentral.jsx";
 import EstornoDeVenda from "../../../components/admin/EstornoDeVenda.jsx";
 import { AvisoErro, Cartao, Carregando, Dado } from "../../../components/graficos/Graficos.jsx";
 import { CANAIS, TIPOS_MOVIMENTO, buscarVenda, dataHora, mensagemDoHistorico, textoDaNota, textoDaVariacao, textoDasFormas } from "../../../lib/relatorios/historicos.js";
-import { mascaraTelefone } from "../../../lib/masks.js";
+import { rotuloFracao as fracaoLegivel } from "../../../lib/contaParcial.js";
+import { mascaraTelefone as formatarTelefone } from "../../../lib/masks.js";
 import { formatCurrency } from "../../pdv/pdvHelpers.js";
-import { rotuloFracao } from "../../../lib/contaParcial.js";
 import { useConsulta } from "./useConsulta.js";
 
 const GRADE = "grid grid-cols-2 gap-3 sm:grid-cols-3";
 const dinheiro = (v) => (v == null ? "—" : formatCurrency(v));
+const valorOuZero = (valor) => formatCurrency(Number(valor) || 0);
+
+// Um pagamento tem algo a mostrar quando há pagador identificado ou itens ligados a ele.
+const pagamentoDetalhado = (pagamento) => Boolean(pagamento.pagador || pagamento.itens?.length);
+
+/** Quantidade de um item pago: "2 kg" para produto por peso, "2×" para unidades. */
+const quantidadeDoItem = (item) => (item.porPeso ? `${fracaoLegivel(item.qtd)} kg` : `${fracaoLegivel(item.qtd)}×`);
+
+/** Quadro "Quem pagou": pagador, forma, valor e itens de cada pagamento da conta. */
+function QuadroQuemPagou({ pagamentosDaConta }) {
+  return (
+    <Cartao titulo="Quem pagou">
+      <ul className="divide-y divide-[#E5E7EB]" data-testid="venda-quem-pagou">
+        {pagamentosDaConta.map((pagamento, indice) => (
+          <li key={indice} className="py-2 text-[13px] text-[#1F2933]">
+            <div className="flex items-start justify-between gap-3">
+              <span className="min-w-0 break-words font-semibold">{[pagamento.pagador || "Não informado", pagamento.forma].join(" · ")}</span>
+              <span className="shrink-0 font-semibold tabular-nums">{valorOuZero(pagamento.valor)}</span>
+            </div>
+            {pagamento.criadoEm && <span className="block text-[11px] text-[#667085]">{dataHora(pagamento.criadoEm)}</span>}
+            {(pagamento.itens || []).map((item, posicao) => (
+              <span key={posicao} className="flex justify-between gap-3 text-[11px] text-[#667085]">
+                <span className="min-w-0">{quantidadeDoItem(item)} {item.nome}</span>
+                <span className="shrink-0 tabular-nums">{valorOuZero(item.valor)}</span>
+              </span>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </Cartao>
+  );
+}
 
 /** Tudo o que o banco registrou de uma venda, com o estorno quando houver. */
 export default function DetalheDaVenda({ supabase, vendaId, onFechar, onMudou }) {
@@ -17,9 +49,9 @@ export default function DetalheDaVenda({ supabase, vendaId, onFechar, onMudou })
   const [estornando, setEstornando] = useState(false);
   const v = dados?.venda;
   const estorno = dados?.estorno;
-  // Bancos sem a migration 328 não devolvem "pagamentos"; venda paga de uma vez não precisa do quadro.
-  const pagamentos = dados?.pagamentos || [];
-  const temQuemPagou = pagamentos.some((p) => p.pagador || p.itens?.length);
+  // Sem a migration 328 o banco não devolve "pagamentos"; venda paga de uma vez dispensa o quadro.
+  const pagamentosDaConta = dados?.pagamentos || [];
+  const temQuemPagou = pagamentosDaConta.some(pagamentoDetalhado);
   // Bancos sem a migration 226 não devolvem o campo "estorno": o botão não aparece.
   const podeEstornar = !!v && dados.estorno === null;
 
@@ -48,7 +80,7 @@ export default function DetalheDaVenda({ supabase, vendaId, onFechar, onMudou })
           )}
           <Cartao titulo="Resumo">
             <dl className={GRADE}>
-              <Dado rotulo="Cliente">{v.cliente_nome || "Não identificado"}{v.cliente_telefone && <span className="block text-[11px] font-medium text-[#667085]">{mascaraTelefone(v.cliente_telefone)}</span>}</Dado>
+              <Dado rotulo="Cliente">{v.cliente_nome || "Não identificado"}{v.cliente_telefone && <span className="block text-[11px] font-medium text-[#667085]">{formatarTelefone(v.cliente_telefone)}</span>}</Dado>
               <Dado rotulo="Canal">{CANAIS[v.canal] || v.canal}</Dado>
               <Dado rotulo="Mesa">{v.mesa || "—"}</Dado>
               <Dado rotulo="Operador">{v.operador_nome || "—"}</Dado>
@@ -56,27 +88,7 @@ export default function DetalheDaVenda({ supabase, vendaId, onFechar, onMudou })
               <Dado rotulo="Pagamento">{textoDasFormas(v.formas)}</Dado>
             </dl>
           </Cartao>
-          {temQuemPagou && (
-            <Cartao titulo="Quem pagou">
-              <ul className="divide-y divide-[#E5E7EB]" data-testid="venda-quem-pagou">
-                {pagamentos.map((p, i) => (
-                  <li key={i} className="py-2 text-[13px] text-[#1F2933]">
-                    <div className="flex items-start justify-between gap-3">
-                      <span className="min-w-0 break-words font-semibold">{[p.pagador || "Não informado", p.forma].join(" · ")}</span>
-                      <span className="shrink-0 font-semibold tabular-nums">{formatCurrency(Number(p.valor) || 0)}</span>
-                    </div>
-                    {p.criadoEm && <span className="block text-[11px] text-[#667085]">{dataHora(p.criadoEm)}</span>}
-                    {(p.itens || []).map((it, n) => (
-                      <span key={n} className="flex justify-between gap-3 text-[11px] text-[#667085]">
-                        <span className="min-w-0">{it.porPeso ? `${rotuloFracao(it.qtd)} kg` : `${rotuloFracao(it.qtd)}×`} {it.nome}</span>
-                        <span className="shrink-0 tabular-nums">{formatCurrency(Number(it.valor) || 0)}</span>
-                      </span>
-                    ))}
-                  </li>
-                ))}
-              </ul>
-            </Cartao>
-          )}
+          {temQuemPagou && <QuadroQuemPagou pagamentosDaConta={pagamentosDaConta} />}
           <Cartao titulo="Valores">
             <dl className={GRADE}>
               <Dado rotulo="Subtotal">{dinheiro(v.subtotal)}</Dado>

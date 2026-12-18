@@ -135,8 +135,8 @@ describe("Fase 3 — mensagem de login não mascara email_not_confirmed como sen
   });
 
   it("a checagem de email_not_confirmed vem ANTES da checagem genérica de credencial inválida", () => {
-    const idxConfirmado = authMessages.indexOf('includes("email_not_confirmed")');
-    const idxGenerica = authMessages.indexOf('includes("incorret")');
+    const idxConfirmado = authMessages.indexOf('["email_not_confirmed"');
+    const idxGenerica = authMessages.indexOf('"incorret"]');
     expect(idxConfirmado).toBeGreaterThan(-1);
     expect(idxGenerica).toBeGreaterThan(-1);
     expect(idxConfirmado).toBeLessThan(idxGenerica);

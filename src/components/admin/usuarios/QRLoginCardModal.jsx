@@ -3,6 +3,7 @@ import { gerarLoginQRTexto } from "../../../lib/loginQr";
 
 // Cartão de QR de login (gerar / imprimir), aberto em Usuário × Acesso.
 // O que foi digitado entra na janela de impressão como texto, nunca como HTML.
+const LINHA_DA_URL = "flex gap-2";
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export default function QRLoginCardModal({ usuario, nomeEmpresa, onFechar }) {
@@ -107,7 +108,7 @@ export default function QRLoginCardModal({ usuario, nomeEmpresa, onFechar }) {
           {/* Imagem opcional (URL ou arquivo PNG/JPEG ≤ 2MB) */}
           <div className="space-y-2">
             <p className="text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Imagem (opcional) — PNG/JPEG, máx. 2 MB</p>
-            <div className="flex gap-2">
+            <div className={LINHA_DA_URL}>
               <input value={urlInput} onChange={(e) => setUrlInput(e.target.value)} placeholder="Cole uma URL https://…"
                 className="w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-xs text-[var(--pp-text)] outline-none focus:border-[#012E46] placeholder:text-[var(--pp-text-muted)]" />
               <button onClick={aplicarUrl} className="shrink-0 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-xs font-semibold text-[var(--pp-text)] hover:bg-[rgba(1,46,70,0.04)]">Usar</button>

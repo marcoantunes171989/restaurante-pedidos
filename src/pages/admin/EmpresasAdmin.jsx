@@ -18,10 +18,10 @@ const CARTAO = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow
 const rotuloDocumento = (doc) => (doc ? `${soDigitos(doc).length === 11 ? "CPF" : "CNPJ"} ${formatarDoc(doc)}` : "Sem CNPJ/CPF");
 
 export default function EmpresasAdmin({ lojas = [], toggleLoja, editarLoja, lojaInfo, criarEmpresa, emitenteFiscalApi = null }) {
-  const [editando, setEditando] = useState(null);
+  const [emEdicao, setEmEdicao] = useState(null);
   const [inativar, setInativar] = useState(null);
-  const [criando, setCriando] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [cadastroAberto, setCadastroAberto] = useState(false);
+  const [textoBusca, setTextoBusca] = useState("");
   const [filtro, setFiltro] = useState("todas");
   const [pagina, setPagina] = useState(1);
 
@@ -34,7 +34,7 @@ export default function EmpresasAdmin({ lojas = [], toggleLoja, editarLoja, loja
   };
   const filtros = [["todas", "Todas", lojas.length], ["ativas", "Ativas", ativas], ["inativas", "Inativas", lojas.length - ativas], ["suspensas", "Licença suspensa", lojas.filter(passa.suspensas).length]];
 
-  const termo = busca.trim().toLowerCase();
+  const termo = textoBusca.trim().toLowerCase();
   const digitos = soDigitos(termo);
   const lista = lojas.filter(passa[filtro]).filter((l) => !termo
     || `${l.nome} ${l.prefixo}`.toLowerCase().includes(termo)
@@ -50,7 +50,7 @@ export default function EmpresasAdmin({ lojas = [], toggleLoja, editarLoja, loja
         titulo="Empresas"
         descricao={lojaInfo ? `Empresa em foco: ${lojaInfo.nome} (${lojaInfo.prefixo}).` : "Cadastro das empresas, prefixos de comanda e situação."}
         acao={(
-          <button type="button" className={BTN_PRIMARIO} onClick={() => setCriando(true)}>
+          <button type="button" className={BTN_PRIMARIO} onClick={() => setCadastroAberto(true)}>
             <Plus size={16} aria-hidden="true" />Cadastrar empresa
           </button>
         )}
@@ -65,7 +65,7 @@ export default function EmpresasAdmin({ lojas = [], toggleLoja, editarLoja, loja
           </div>
           <div className="relative flex-1">
             <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
-            <input value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(1); }} aria-label="Buscar empresa" placeholder="Buscar por nome, prefixo ou CNPJ/CPF"
+            <input value={textoBusca} onChange={(e) => { setTextoBusca(e.target.value); setPagina(1); }} aria-label="Buscar empresa" placeholder="Buscar por nome, prefixo ou CNPJ/CPF"
               className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white pl-10 pr-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40" />
           </div>
         </div>
@@ -99,7 +99,7 @@ export default function EmpresasAdmin({ lojas = [], toggleLoja, editarLoja, loja
                           desabilitada={ativa && emFoco} dica={ativa && emFoco ? "A empresa em foco não pode ser inativada" : undefined}
                           onAlternar={() => (ativa ? setInativar(l) : toggleLoja(l.id))} />
                       </div>
-                      <button type="button" aria-label={`Editar ${l.nome}`} title="Editar dados e fiscal" onClick={() => setEditando(l)}
+                      <button type="button" aria-label={`Editar ${l.nome}`} title="Editar dados e fiscal" onClick={() => setEmEdicao(l)}
                         className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-[#012E46] transition hover:border-[#012E46]">
                         <Pencil size={16} aria-hidden="true" />
                       </button>
@@ -119,11 +119,11 @@ export default function EmpresasAdmin({ lojas = [], toggleLoja, editarLoja, loja
         </div>
       </section>
 
-      {criando && (
-        <LojaCadastroModal mode="create" emitenteApi={emitenteFiscalApi} onCriarEmpresa={criarEmpresa} lojasExistentes={lojas} onFechar={() => setCriando(false)} />
+      {cadastroAberto && (
+        <LojaCadastroModal mode="create" emitenteApi={emitenteFiscalApi} onCriarEmpresa={criarEmpresa} lojasExistentes={lojas} onFechar={() => setCadastroAberto(false)} />
       )}
-      {editando && (
-        <LojaCadastroModal mode="edit" loja={editando} emitenteApi={emitenteFiscalApi} onSalvarOperacional={(id, d) => editarLoja(id, d)} lojasExistentes={lojas} onFechar={() => setEditando(null)} />
+      {emEdicao && (
+        <LojaCadastroModal mode="edit" loja={emEdicao} emitenteApi={emitenteFiscalApi} onSalvarOperacional={(id, d) => editarLoja(id, d)} lojasExistentes={lojas} onFechar={() => setEmEdicao(null)} />
       )}
       {inativar && (
         <Confirmacao titulo="Inativar empresa?" confirmar="Inativar"

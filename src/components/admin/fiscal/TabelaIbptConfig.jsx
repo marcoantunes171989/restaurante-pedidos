@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { buscarEmitenteFiscal, resumoTabelasIbpt, importarTabelaIbpt } from "../../../lib/fiscal/fiscalApi";
 import { decodificarCsvIbpt, parseCsvIbpt, ufDoNomeArquivo, conferirTabelaIbpt, situacaoTabelaIbpt, UFS_BR } from "../../../lib/fiscal/ibpt";
-import { CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS } from "../../Prime";
+import {
+  CAMPO_INPUT_CLS as CLASSE_CAMPO,
+  CAMPO_LABEL_CLS as CLASSE_ROTULO,
+  CAMPO_SELECT_CLS as CLASSE_SELECT,
+} from "../../Prime";
 
 // ════════════════════════════════════════════════════════════
 //  Aba "Tributos (IBPT)" da Configuração Fiscal (migration 190).
@@ -11,8 +15,6 @@ import { CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS } from "../../Prime"
 // ════════════════════════════════════════════════════════════
 
 const botao = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#012E46] px-4 py-2 text-[13px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45";
-const campo = CAMPO_INPUT_CLS;
-const rotulo = CAMPO_LABEL_CLS;
 const cartao = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 const ESTADO = {
   vigente: { texto: "Vigente", cls: "bg-[#E8F5EC] text-[#1F7A3D]" },
@@ -144,8 +146,8 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
           {!resumo.ehSuper && ufLoja ? ` Você pode importar a tabela de ${ufLoja} (UF da sua loja).` : ""}
         </p>
         <div className="mt-3">
-          <label className={rotulo} htmlFor="ibpt-arquivo">Arquivo CSV do IBPT</label>
-          <input id="ibpt-arquivo" type="file" accept=".csv,text/csv" onChange={escolherArquivo} disabled={lendo || enviando} className={campo} />
+          <label className={CLASSE_ROTULO} htmlFor="ibpt-arquivo">Arquivo CSV do IBPT</label>
+          <input id="ibpt-arquivo" type="file" accept=".csv,text/csv" onChange={escolherArquivo} disabled={lendo || enviando} className={CLASSE_CAMPO} />
           {lendo && <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Lendo o arquivo…</p>}
         </div>
 
@@ -153,8 +155,8 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
           <div className="mt-4 space-y-3" aria-live="polite">
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
-                <label className={rotulo} htmlFor="ibpt-uf">UF da tabela</label>
-                <select id="ibpt-uf" value={uf} onChange={(e) => setUf(e.target.value)} className={CAMPO_SELECT_CLS}>
+                <label className={CLASSE_ROTULO} htmlFor="ibpt-uf">UF da tabela</label>
+                <select id="ibpt-uf" value={uf} onChange={(e) => setUf(e.target.value)} className={CLASSE_SELECT}>
                   <option value="">Escolha…</option>
                   {UFS_BR.map((u) => <option key={u} value={u}>{u}</option>)}
                 </select>

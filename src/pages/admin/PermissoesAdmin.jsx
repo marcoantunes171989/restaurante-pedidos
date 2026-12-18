@@ -8,6 +8,8 @@ const BTN_PRIMARIO = "inline-flex min-h-11 items-center justify-center gap-2 rou
 const BTN_SECUNDARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46]";
 const CARTAO = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5";
 const SEM_TIPO = "Outras";
+// Tipo sugerido ao abrir o cadastro de uma nova permissão.
+const TIPO_INICIAL = "Operacional";
 
 function NovaPermissaoModal({ accessForm, setAccessForm, tipos, onSalvar, onFechar }) {
   const [salvando, setSalvando] = useState(false);
@@ -43,12 +45,12 @@ function NovaPermissaoModal({ accessForm, setAccessForm, tipos, onSalvar, onFech
 }
 
 export default function PermissoesAdmin({ accesses = [], accessForm, setAccessForm, addAccess, toggleAccessStatus }) {
-  const [criando, setCriando] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [cadastroAberto, setCadastroAberto] = useState(false);
+  const [textoBusca, setTextoBusca] = useState("");
   const [filtro, setFiltro] = useState("todas");
 
   const ativas = accesses.filter((a) => a.active).length;
-  const termo = busca.trim().toLowerCase();
+  const termo = textoBusca.trim().toLowerCase();
   const lista = accesses
     .filter((a) => filtro === "todas" || !!a.active === (filtro === "ativas"))
     .filter((a) => !termo || `${a.label} ${a.id} ${a.type} ${a.desc}`.toLowerCase().includes(termo));
@@ -57,9 +59,11 @@ export default function PermissoesAdmin({ accesses = [], accessForm, setAccessFo
   const tipos = [...new Set(accesses.map((a) => a.type).filter(Boolean))];
   const filtros = [["todas", "Todas", accesses.length], ["ativas", "Ativas", ativas], ["inativas", "Inativas", accesses.length - ativas]];
 
+  // Abre o cadastro com o formulário zerado e o tipo inicial já escolhido.
   function abrirCadastro() {
-    setAccessForm({ id: "", label: "", desc: "", type: "Operacional" });
-    setCriando(true);
+    const formularioVazio = { id: "", label: "", desc: "", type: TIPO_INICIAL };
+    setAccessForm(formularioVazio);
+    setCadastroAberto(true);
   }
 
   return (
@@ -84,7 +88,7 @@ export default function PermissoesAdmin({ accesses = [], accessForm, setAccessFo
           </div>
           <div className="relative flex-1">
             <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
-            <input value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar permissão" placeholder="Buscar por nome, código ou tipo"
+            <input value={textoBusca} onChange={(e) => setTextoBusca(e.target.value)} aria-label="Buscar permissão" placeholder="Buscar por nome, código ou tipo"
               className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white pl-10 pr-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40" />
           </div>
         </div>
@@ -117,9 +121,9 @@ export default function PermissoesAdmin({ accesses = [], accessForm, setAccessFo
         </div>
       </section>
 
-      {criando && (
-        <NovaPermissaoModal accessForm={accessForm} setAccessForm={setAccessForm} tipos={tipos} onFechar={() => setCriando(false)}
-          onSalvar={async () => { if (await addAccess()) setCriando(false); }} />
+      {cadastroAberto && (
+        <NovaPermissaoModal accessForm={accessForm} setAccessForm={setAccessForm} tipos={tipos} onFechar={() => setCadastroAberto(false)}
+          onSalvar={async () => { if (await addAccess()) setCadastroAberto(false); }} />
       )}
     </main>
   );

@@ -1,153 +1,193 @@
 import { useEffect, useState } from "react";
-import { QRScannerModal } from "../components/QRScanner";
-import { lerLoginQRTexto } from "../lib/loginQr";
-import { logoutSupabaseAuth } from "../lib/supabase";
-import { usandoSupabaseAuth } from "../lib/authMode";
+import { QRScannerModal as LeitorQrModal } from "../components/QRScanner";
+import { lerLoginQRTexto as interpretarQrDoLogin } from "../lib/loginQr";
+import { logoutSupabaseAuth as encerrarSessaoSupabase } from "../lib/supabase";
+import { usandoSupabaseAuth as supabaseAuthEstaAtivo } from "../lib/authMode";
 import { lerEmpresaLembrada, salvarEmpresaLembrada, limparEmpresaLembrada } from "../lib/lembrarEmpresaLogin";
-import LoginBrandPanel from "./LoginBrandPanel";
+import PainelDaMarca from "./LoginBrandPanel";
 import LoginEmpresaStep from "./LoginEmpresaStep";
-import LoginForm from "./LoginForm";
-import LoginFooter from "./LoginFooter";
+import EtapaUsuarioESenha from "./LoginForm";
+import RodapeDoLogin from "./LoginFooter";
 import { AvisoManutencaoLogin } from "../components/TelaManutencao";
-import { linkWhatsappConsultor } from "../config/contato";
+import { linkWhatsappConsultor as linkDoConsultor } from "../config/contato";
 import { FORM, saudacaoDoHorario } from "./content";
 
-const LINK_SUPORTE = linkWhatsappConsultor("Olá! Preciso de ajuda para acessar minha conta no Pedido Prime.");
+const LINK_SUPORTE = linkDoConsultor("Olá! Preciso de ajuda para acessar minha conta no Pedido Prime.");
 
-// ════════════════════════════════════════════════════════════
-//  Tela de login — composição nova (marca + autenticação), lógica de
-//  autenticação/sessão preservada integralmente (login/setLoginForm/
-//  message vêm de RestaurantePedidoApp, sem alteração de contrato).
-//  Desktop/tablet: duas colunas (institucional + formulário). Mobile:
-//  coluna única, formulário em primeiro lugar.
-// ════════════════════════════════════════════════════════════
-export default function LoginPage({ loginForm, setLoginForm, login, message, dbReady = true, statusSistema = null }) {
-  const [scanLogin, setScanLogin] = useState(false);
-  // Empresa identificada por CNPJ/CPF (nova etapa, antes das credenciais) —
-  // lembrada neste dispositivo para não pedir o CNPJ de novo a cada login
-  // (ver lembrarEmpresaLogin.js). loginForm.empresaId viaja junto com o
-  // e-mail/senha para App.jsx conferir, depois do login, que a conta
-  // autenticada pertence mesmo a essa empresa (ver login()/
-  // loginComSupabaseAuth em App.jsx) — nenhuma rota nova, só esse campo a
-  // mais no mesmo objeto que já existia.
-  const [empresa, setEmpresa] = useState(() => lerEmpresaLembrada());
+const FONTE_LOGIN = "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif";
+const CLASSE_LINK_SUPORTE_DESKTOP =
+  "rounded font-semibold text-[#012E46] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
+const CLASSE_LINK_SUPORTE_CELULAR = "font-semibold text-[#012E46] hover:underline";
 
-  // Tela de login TRAVADA (sem arrastar, sem efeito elástico e sem zoom),
-  // só enquanto ela está aberta — o resto do sistema não muda. O iOS ignora
-  // "user-scalable=no" do viewport, por isso o gesto de pinça é barrado aqui.
+// Chaves de sessionStorage que "Voltar ao site" apaga para "/" não restaurar a tela anterior.
+const CHAVES_SESSAO_DO_LOGIN = ["pp_sessao_ativa", "pp_sessao_email", "pp_restore_once", "pp_pos_login_redirect"];
+
+// Atraso curto para o campo existir no DOM antes de receber o foco depois do QR.
+const ATRASO_FOCO_APOS_QR_MS = 50;
+
+/**
+ * Trava a tela de login enquanto ela está aberta: sem arrastar, sem efeito
+ * elástico e sem zoom. O iOS ignora "user-scalable=no", então o gesto de
+ * pinça é barrado aqui. O resto do sistema não é afetado.
+ */
+function useTelaDeLoginTravada() {
   useEffect(() => {
-    const html = document.documentElement;
-    html.classList.add("pp-login-travada");
-    const bloquearGesto = (e) => e.preventDefault();
-    const bloquearPinca = (e) => { if (e.touches && e.touches.length > 1) e.preventDefault(); };
-    document.addEventListener("gesturestart", bloquearGesto, { passive: false });
-    document.addEventListener("gesturechange", bloquearGesto, { passive: false });
-    document.addEventListener("touchmove", bloquearPinca, { passive: false });
+    const raiz = document.documentElement;
+    raiz.classList.add("pp-login-travada");
+    const barrar = (evento) => evento.preventDefault();
+    const barrarPinca = (evento) => {
+      if (evento.touches && evento.touches.length > 1) evento.preventDefault();
+    };
+    document.addEventListener("gesturestart", barrar, { passive: false });
+    document.addEventListener("gesturechange", barrar, { passive: false });
+    document.addEventListener("touchmove", barrarPinca, { passive: false });
     return () => {
-      html.classList.remove("pp-login-travada");
-      document.removeEventListener("gesturestart", bloquearGesto);
-      document.removeEventListener("gesturechange", bloquearGesto);
-      document.removeEventListener("touchmove", bloquearPinca);
+      raiz.classList.remove("pp-login-travada");
+      document.removeEventListener("gesturestart", barrar);
+      document.removeEventListener("gesturechange", barrar);
+      document.removeEventListener("touchmove", barrarPinca);
     };
   }, []);
+}
 
+/** Limpa a sessão local e o JWT para a home não restaurar a tela anterior. */
+async function sairParaOSite() {
+  try { CHAVES_SESSAO_DO_LOGIN.forEach((chave) => sessionStorage.removeItem(chave)); } catch { /* storage indisponível: segue para a home */ }
+  if (supabaseAuthEstaAtivo()) {
+    try {
+      await encerrarSessaoSupabase();
+    } catch {
+      /* sem sessão para encerrar */
+    }
+  }
+  window.location.href = "/";
+}
+
+/** Moldura do tema claro: data-theme fica num ANCESTRO de .tema-claro-area (o seletor de src/index.css pede nós distintos). */
+function TemaClaro({ children }) {
+  return <div data-theme="light">{children}</div>;
+}
+
+/** Link "Falar com o suporte" (WhatsApp do consultor). */
+function LinkSuporte({ className }) {
+  return (
+    <a href={LINK_SUPORTE} target="_blank" rel="noopener noreferrer" className={className}>
+      {FORM.falarSuporte}
+    </a>
+  );
+}
+
+// ────────────────────────────────────────────────────────────
+//  Tela de login: marca + autenticação em duas etapas (empresa, depois
+//  usuário e senha). A autenticação e a sessão vêm de RestaurantePedidoApp
+//  (login/setLoginForm/message), sem mudar o contrato.
+//  Desktop/tablet: duas colunas. Celular: coluna única, formulário primeiro.
+// ────────────────────────────────────────────────────────────
+export default function LoginPage({ loginForm, setLoginForm, login, message, dbReady = true, statusSistema = null }) {
+  const [leitorQrAberto, setLeitorQrAberto] = useState(false);
+  // Empresa identificada por CNPJ/CPF na etapa 1, lembrada neste aparelho
+  // (lembrarEmpresaLogin.js). O empresaId viaja junto do usuário/senha para o
+  // App conferir, após o login, que a conta pertence mesmo a essa empresa.
+  const [empresa, setEmpresa] = useState(() => lerEmpresaLembrada());
+
+  useTelaDeLoginTravada();
+
+  // Mantém o empresaId do formulário igual ao da empresa escolhida.
   useEffect(() => {
     if (empresa && loginForm.empresaId !== empresa.id) {
-      setLoginForm((f) => ({ ...f, empresaId: empresa.id }));
+      setLoginForm((anterior) => ({ ...anterior, empresaId: empresa.id }));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [empresa]);
 
-  // "Lembrar esta empresa neste aparelho" (etapa 1): marcado guarda a empresa
-  // e a próxima visita já abre na etapa 2; desmarcado vale só nesta visita.
-  function handleEmpresaIdentificada(emp, { lembrar = true } = {}) {
-    if (lembrar) salvarEmpresaLembrada(emp);
+  // "Lembrar esta empresa neste aparelho": marcado guarda a empresa e a
+  // próxima visita já abre na etapa 2; desmarcado vale só para esta visita.
+  function aoIdentificarEmpresa(escolhida, { lembrar = true } = {}) {
+    if (lembrar) salvarEmpresaLembrada(escolhida);
     else limparEmpresaLembrada();
-    setEmpresa(emp);
+    setEmpresa(escolhida);
   }
 
-  function handleTrocarEmpresa() {
+  function aoTrocarEmpresa() {
     limparEmpresaLembrada();
     setEmpresa(null);
-    setLoginForm((f) => ({ ...f, empresaId: null }));
+    setLoginForm((anterior) => ({ ...anterior, empresaId: null }));
   }
 
-  // Sessão existente que caiu (expirou, foi revogada, apagada em outra aba,
-  // F5 sem conexão etc. — ver useSessaoAuthPerdida/restore em App.jsx): App.jsx
-  // já manda uma `message` explicando o que houve. Nesses casos SEMPRE mostra
-  // a tela de credenciais direto (mesmo sem empresa lembrada), nunca a etapa
-  // de CNPJ — pular o aviso aqui seria escondê-lo do usuário (LoginEmpresaStep
-  // não tem onde mostrar `message`), e pedir o CNPJ de novo não faz sentido
-  // pra quem só teve a sessão caída, não trocou de empresa.
-  const pularEtapaDeEmpresa = !!(message && message.text);
-  const etapa = (empresa || pularEtapaDeEmpresa) ? 2 : 1;
-  const sistemaOk = !!dbReady && !!statusSistema && !statusSistema.emManutencao;
+  // Quando uma sessão existente cai (expirou, foi revogada, F5 sem conexão...)
+  // o App manda uma mensagem explicando. Aí vai direto às credenciais, mesmo
+  // sem empresa lembrada: a etapa do CNPJ não tem onde exibir o aviso, e
+  // pedir o CNPJ de novo não faz sentido para quem só perdeu a sessão.
+  const temMensagem = Boolean(message && message.text);
+  const etapa = empresa || temMensagem ? 2 : 1;
+  const sistemaOk = Boolean(dbReady) && Boolean(statusSistema) && !statusSistema.emManutencao;
   const eyebrowCelular = etapa === 1 ? "Área administrativa" : saudacaoDoHorario();
   const tituloCelular = etapa === 1 ? "Qual é a sua empresa?" : "Bem-vindo de volta";
 
-  async function voltarAoSite() {
-    // Limpa sessão local + JWT para "/" não auto-restaurar a tela anterior.
-    try {
-      sessionStorage.removeItem("pp_sessao_ativa");
-      sessionStorage.removeItem("pp_sessao_email");
-      sessionStorage.removeItem("pp_restore_once");
-      sessionStorage.removeItem("pp_pos_login_redirect");
-    } catch { /* ignore */ }
-    if (usandoSupabaseAuth()) {
-      try { await logoutSupabaseAuth(); } catch { /* ignore */ }
-    }
-    window.location.href = "/";
+  const abrirLeitorQr = () => setLeitorQrAberto(true);
+
+  // O QR traz só o usuário (nunca a senha): preenche o campo e a pessoa
+  // digita a senha. Mescla para preservar a empresa escolhida.
+  function aoLerQr(texto) {
+    setLeitorQrAberto(false);
+    const lido = interpretarQrDoLogin(texto);
+    if (!lido) return;
+    setLoginForm((anterior) => ({ ...anterior, usuario: lido.usuario, password: "" }));
+    // Na etapa 1 o usuário fica guardado e aparece preenchido na etapa 2.
+    const idDoCampo = etapa === 2 ? "login-senha" : "login-empresa-documento";
+    setTimeout(() => {
+      try {
+        document.getElementById(idDoCampo)?.focus();
+      } catch {
+        /* campo ausente: sem foco */
+      }
+    }, ATRASO_FOCO_APOS_QR_MS);
   }
 
   return (
-    // data-theme como ANCESTRO de .tema-claro-area (não no mesmo nó) — ver
-    // nota em src/index.css: o combinador descendente `[data-theme="light"]
-    // .tema-claro-area` só casa quando estão em elementos diferentes.
-    <div data-theme="light">
+    <TemaClaro>
       <div
         className="pp-login-shell tema-claro-area relative flex h-dvh w-full flex-col overflow-hidden text-[#012E46] lg:flex-row"
-        style={{ fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif", backgroundColor: "#FFFFFF", boxSizing: "border-box", margin: 0 }}
+        style={{ fontFamily: FONTE_LOGIN, backgroundColor: "#FFFFFF", boxSizing: "border-box", margin: 0 }}
       >
-        <LoginBrandPanel eyebrowCelular={eyebrowCelular} tituloCelular={tituloCelular} sistemaOk={sistemaOk} />
+        <PainelDaMarca eyebrowCelular={eyebrowCelular} tituloCelular={tituloCelular} sistemaOk={sistemaOk} />
 
-        {/* Formulário: branco, sem cartão flutuante, centralizado.
-            Só esta coluna rola (a página fica travada). */}
+        {/* Formulário sobre branco, centralizado; só esta coluna rola (a página fica travada). */}
         <main
           className="pp-login-main relative flex min-h-0 w-full flex-1 flex-col overflow-y-auto overscroll-contain bg-white"
           style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 1rem)" }}
         >
           <p className="absolute right-8 top-6 z-10 hidden gap-1.5 text-[13.5px] text-[#5B6B7C] lg:flex">
             {FORM.ajuda}
-            <a href={LINK_SUPORTE} target="_blank" rel="noopener noreferrer" className="rounded font-semibold text-[#012E46] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]">{FORM.falarSuporte}</a>
+            <LinkSuporte className={CLASSE_LINK_SUPORTE_DESKTOP} />
           </p>
 
           <div className="flex w-full flex-1 flex-col items-center px-6 pt-6 md:px-8 md:pt-8 lg:pt-10">
             <div aria-hidden="true" className="hidden flex-1 md:block" />
             <AvisoManutencaoLogin status={statusSistema} />
             <div className="pp-login-card flex w-full max-w-[448px] flex-1 flex-col md:flex-none md:p-10">
-              {/* key = etapa → transição suave (pp-anim-up) ao trocar de etapa. */}
+              {/* key = etapa: a troca de etapa ganha a transição pp-anim-up. */}
               <div key={etapa} className="pp-anim-up flex flex-1 flex-col">
-                {etapa === 2
-                  ? (
-                    <LoginForm
-                      loginForm={loginForm}
-                      setLoginForm={setLoginForm}
-                      login={login}
-                      message={message}
-                      dbReady={dbReady}
-                      onQrClick={() => setScanLogin(true)}
-                      empresa={empresa}
-                      onTrocarEmpresa={handleTrocarEmpresa}
-                    />
-                  )
-                  : <LoginEmpresaStep onIdentificada={handleEmpresaIdentificada} onQrClick={() => setScanLogin(true)} />}
+                {etapa === 2 ? (
+                  <EtapaUsuarioESenha
+                    loginForm={loginForm}
+                    setLoginForm={setLoginForm}
+                    login={login}
+                    message={message}
+                    dbReady={dbReady}
+                    onQrClick={abrirLeitorQr}
+                    empresa={empresa}
+                    onTrocarEmpresa={aoTrocarEmpresa}
+                  />
+                ) : (
+                  <LoginEmpresaStep onIdentificada={aoIdentificarEmpresa} onQrClick={abrirLeitorQr} />
+                )}
               </div>
             </div>
             <div className="w-full max-w-[448px] shrink-0 py-4">
-              <LoginFooter onVoltar={voltarAoSite} />
+              <RodapeDoLogin onVoltar={sairParaOSite} />
               <p className="mt-2 text-center text-[12.5px] text-[#6B7A8B] lg:hidden">
-                {FORM.ajuda}{" "}
-                <a href={LINK_SUPORTE} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#012E46] hover:underline">{FORM.falarSuporte}</a>
+                {FORM.ajuda} <LinkSuporte className={CLASSE_LINK_SUPORTE_CELULAR} />
               </p>
             </div>
             <div aria-hidden="true" className="hidden flex-1 md:block" />
@@ -155,22 +195,7 @@ export default function LoginPage({ loginForm, setLoginForm, login, message, dbR
         </main>
       </div>
 
-      {scanLogin && (
-        <QRScannerModal
-          modo="login"
-          onSucesso={(texto) => {
-            setScanLogin(false);
-            const lido = lerLoginQRTexto(texto);
-            if (!lido) return;
-            // O QR traz só o usuário (nunca a senha): preenche o campo e a
-            // pessoa digita a senha. Mescla para preservar a empresa escolhida.
-            setLoginForm((f) => ({ ...f, usuario: lido.usuario, password: "" }));
-            // Na etapa 1 o usuário fica guardado e aparece preenchido na etapa 2.
-            setTimeout(() => { try { document.getElementById(etapa === 2 ? "login-senha" : "login-empresa-documento")?.focus(); } catch { /* ignore */ } }, 50);
-          }}
-          onCancelar={() => setScanLogin(false)}
-        />
-      )}
-    </div>
+      {leitorQrAberto && <LeitorQrModal modo="login" onSucesso={aoLerQr} onCancelar={() => setLeitorQrAberto(false)} />}
+    </TemaClaro>
   );
 }

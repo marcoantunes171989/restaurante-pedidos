@@ -46,14 +46,14 @@ function Linha({ u, empresa, onAlternar, onEditar, onExcluir }) {
 }
 
 export default function UsuariosAdmin({ users = [], addUser, toggleUserStatus, editarUsuario, removerUsuario, lojaInfo, lojas = [], isSuperAdmin = false, cargos = [] }) {
-  const [editando, setEditando] = useState(null);
-  const [excluir, setExcluir] = useState(null);
-  const [criando, setCriando] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [emEdicao, setEmEdicao] = useState(null);
+  const [paraExcluir, setParaExcluir] = useState(null);
+  const [cadastroAberto, setCadastroAberto] = useState(false);
+  const [textoBusca, setTextoBusca] = useState("");
   const [filtro, setFiltro] = useState("todos");
   const [pagina, setPagina] = useState(1);
   const lojasAtivas = lojas.filter((l) => l.active !== false);
-  const cargosAtivos = cargos.filter((c) => c.active !== false);
+  const cargosAtivos = cargos.filter((cargo) => cargo.active !== false);
   const nomeLoja = (u) => lojas.find((l) => l.id === u.lojaId)?.nome || (u.superAdmin ? "Todas as empresas" : "Sem empresa");
 
   // Lista sempre da EMPRESA EM FOCO (seletor da lateral). Sem foco definido, o administrador geral vê todas.
@@ -61,7 +61,7 @@ export default function UsuariosAdmin({ users = [], addUser, toggleUserStatus, e
     ? users.filter((u) => String(u.lojaId ?? "") === String(lojaInfo.id))
     : users;
   const ativos = daEmpresa.filter((u) => u.active).length;
-  const termo = busca.trim().toLowerCase();
+  const termo = textoBusca.trim().toLowerCase();
   const lista = daEmpresa
     .filter((u) => filtro === "todos" || !!u.active === (filtro === "ativos"))
     .filter((u) => !termo || `${textoBuscaUsuario(u)} ${u.role} ${lojas.find((l) => l.id === u.lojaId)?.nome || ""}`.toLowerCase().includes(termo));
@@ -78,7 +78,7 @@ export default function UsuariosAdmin({ users = [], addUser, toggleUserStatus, e
         titulo="Usuários"
         descricao={!isSuperAdmin && lojaInfo ? `Equipe com acesso ao sistema. Novos usuários ficam em ${lojaInfo.nome}.` : "Equipe com acesso ao sistema, com cargo, empresa e telas liberadas."}
         acao={(
-          <button type="button" className={BTN_PRIMARIO} onClick={() => setCriando(true)}>
+          <button type="button" className={BTN_PRIMARIO} onClick={() => setCadastroAberto(true)}>
             <Plus size={16} aria-hidden="true" />Cadastrar usuário
           </button>
         )}
@@ -93,7 +93,7 @@ export default function UsuariosAdmin({ users = [], addUser, toggleUserStatus, e
           </div>
           <div className="relative flex-1">
             <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
-            <input value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(1); }} aria-label="Buscar usuário" placeholder="Buscar por nome, usuário, cargo ou empresa"
+            <input value={textoBusca} onChange={(e) => { setTextoBusca(e.target.value); setPagina(1); }} aria-label="Buscar usuário" placeholder="Buscar por nome, usuário, cargo ou empresa"
               className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white pl-10 pr-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40" />
           </div>
         </div>
@@ -108,7 +108,7 @@ export default function UsuariosAdmin({ users = [], addUser, toggleUserStatus, e
             <ul className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
               {visiveis.map((u) => (
                 <Linha key={u.id} u={u} empresa={isSuperAdmin ? nomeLoja(u) : ""}
-                  onAlternar={() => toggleUserStatus(u.id)} onEditar={() => setEditando(u)} onExcluir={() => setExcluir(u)} />
+                  onAlternar={() => toggleUserStatus(u.id)} onEditar={() => setEmEdicao(u)} onExcluir={() => setParaExcluir(u)} />
               ))}
             </ul>
           )}
@@ -126,19 +126,19 @@ export default function UsuariosAdmin({ users = [], addUser, toggleUserStatus, e
         </div>
       </section>
 
-      {criando && <UsuarioFormModal modo="novo" {...formulario} onSalvar={(d) => addUser(d)} onFechar={() => setCriando(false)} />}
-      {editando && <UsuarioFormModal modo="editar" usuario={editando} {...formulario} onSalvar={(d) => editarUsuario(editando.id, d)} onFechar={() => setEditando(null)} />}
-      {excluir && (
-        <PrimeModal titulo="Excluir usuário?" maxWidth="max-w-sm" onFechar={() => setExcluir(null)}
+      {cadastroAberto && <UsuarioFormModal modo="novo" {...formulario} onSalvar={(d) => addUser(d)} onFechar={() => setCadastroAberto(false)} />}
+      {emEdicao && <UsuarioFormModal modo="editar" usuario={emEdicao} {...formulario} onSalvar={(d) => editarUsuario(emEdicao.id, d)} onFechar={() => setEmEdicao(null)} />}
+      {paraExcluir && (
+        <PrimeModal titulo="Excluir usuário?" maxWidth="max-w-sm" onFechar={() => setParaExcluir(null)}
           footer={(
             <>
-              <button type="button" className={BTN_SECUNDARIO} onClick={() => setExcluir(null)}>Cancelar</button>
-              <button type="button" data-testid="usuario-excluir-confirmar" onClick={() => { removerUsuario(excluir.id); setExcluir(null); }}
+              <button type="button" className={BTN_SECUNDARIO} onClick={() => setParaExcluir(null)}>Cancelar</button>
+              <button type="button" data-testid="usuario-excluir-confirmar" onClick={() => { removerUsuario(paraExcluir.id); setParaExcluir(null); }}
                 className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#C81E4A] px-4 text-[13px] font-semibold text-white transition hover:bg-[#A8183E]">Excluir</button>
             </>
           )}>
           <p className="text-sm leading-6 text-[var(--pp-text-body)]">
-            Excluir o usuário <b className="text-[var(--pp-text)]">{excluir.name}</b> ({rotuloAcesso(excluir)})? Essa ação não pode ser desfeita.
+            Excluir o usuário <b className="text-[var(--pp-text)]">{paraExcluir.name}</b> ({rotuloAcesso(paraExcluir)})? Essa ação não pode ser desfeita.
           </p>
         </PrimeModal>
       )}

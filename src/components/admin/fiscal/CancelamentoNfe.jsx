@@ -1,5 +1,5 @@
 import CancelamentoNota from "./CancelamentoNota";
-import { listarDocumentosFiscais } from "../../../lib/fiscal/notasFiscais";
+import { listarDocumentosFiscais as listarNotasPaginadas } from "../../../lib/fiscal/notasFiscais";
 import {
   FUNDAMENTO_CANCELAMENTO_NFE, PRAZO_CANCELAMENTO_NFE_HORAS, janelaCancelamentoNfe, nfeForaDoPrazo, podeCancelarNfe, prazoExtemporaneoNfeHoras, textoContagemLonga,
 } from "../../../lib/fiscal/prazoCancelamento";
@@ -16,7 +16,7 @@ export async function listarNotasDoPeriodo(supabase, lojaId, { uf, agora = new D
   const notas = [];
   let antes = null;
   for (let i = 0; i < MAX_PAGINAS; i++) {
-    const pagina = await listarDocumentosFiscais(supabase, lojaId, { limite: PAGINA, antes });
+    const pagina = await listarNotasPaginadas(supabase, lojaId, { limite: PAGINA, antes });
     notas.push(...pagina);
     const ultima = pagina.at(-1);
     if (pagina.length < PAGINA || !ultima?.criadoEm || new Date(ultima.criadoEm).getTime() < corte) return { notas, parcial: false };

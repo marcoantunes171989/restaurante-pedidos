@@ -10,11 +10,14 @@ import { useFiltroLista } from "./useFiltroLista.js";
 import { VinculosNcmModal, NcmModal } from "./NcmModais.jsx";
 import ImportarNcmModal from "./ImportarNcmModal.jsx";
 
+const CLASSE_ACOES_DO_CABECALHO = "flex flex-wrap gap-2";
+
 // ── Lista de NCM ─────────────────────────────────────────────
 export default function FiscalNcmLista({ ncm, carregando = false, icms, api, produtos = [], produtosPorNcm }) {
+  // Janelas abertas: NCM em edição, cadastro novo e NCM marcado para exclusão.
   const [editando, setEditando] = useState(null);
-  const [criando, setCriando]   = useState(false);
-  const [excluir, setExcluir]   = useState(null);
+  const [criando, setCriando] = useState(false);
+  const [excluir, setExcluir] = useState(null);
   const [importar, setImportar] = useState(false);
   const [vinculos, setVinculos] = useState(null); // { acao, itens:[{ncm, produtos}] }
   const [sel, setSel]           = useState(() => new Set());
@@ -65,7 +68,7 @@ export default function FiscalNcmLista({ ncm, carregando = false, icms, api, pro
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div><h3 className="text-base font-semibold tracking-tight text-[#012E46]">Cadastro de NCM</h3>
           <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">Cadastre manualmente ou importe a Tabela TIPI (XLSX). Cada NCM guarda descrição, tipo, CEST e regra de ICMS.</p></div>
-        <div className="flex flex-wrap gap-2">
+        <div className={CLASSE_ACOES_DO_CABECALHO}>
           <button onClick={() => setImportar(true)} disabled={carregando} className={FISCAL_BTN_LEVE}>Importar TIPI (XLSX)</button>
           <button onClick={() => setCriando(true)} disabled={carregando} className={FISCAL_BTN}><Plus size={16} aria-hidden="true" /> Cadastrar NCM</button>
         </div>

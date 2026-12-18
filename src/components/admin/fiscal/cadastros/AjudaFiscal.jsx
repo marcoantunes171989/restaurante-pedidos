@@ -6,6 +6,7 @@ import PainelDetalhe from "../../../ModalCentral.jsx";
 // Central de ajuda / documentação do módulo Fiscal (botão "?" no cabeçalho).
 // Índice à esquerda, conteúdo à direita, cores do sistema — inspirada na
 // Central de ajuda do PDV.
+const CLASSE_TEXTO_DA_AJUDA = "text-[14px] leading-relaxed text-[var(--pp-text-body)]";
 const FISCAL_DOC = [
   { id: "visao", titulo: "Visão geral", blocos: [
     { p: "O módulo Fiscal centraliza a tributação em cadastros reutilizáveis. Você configura uma vez e vincula aos produtos, sem repetir item a item." },
@@ -57,10 +58,16 @@ export default function FiscalAjuda({ contexto = {}, onFechar }) {
       </nav>
       <h3 className="mt-4 text-[15px] font-semibold text-[#012E46]">{secao.titulo}</h3>
       <div className="mt-2 space-y-3">
-        {secao.blocos.map((b, i) => b.p
-          ? <p key={i} className="text-[14px] leading-relaxed text-[var(--pp-text-body)]">{b.p}</p>
-          : <ul key={i} className="space-y-1.5">{b.lista.map((li, j) => <li key={j} className="flex gap-2 text-[14px] leading-relaxed text-[var(--pp-text-body)]"><span className="text-[#F38525]">•</span><span>{li}</span></li>)}</ul>
-        )}
+        {secao.blocos.map((bloco, i) => (bloco.p
+          ? <p key={i} className={CLASSE_TEXTO_DA_AJUDA}>{bloco.p}</p>
+          : (
+            <ul key={i} className="space-y-1.5">
+              {bloco.lista.map((item, j) => (
+                <li key={j} className={`flex gap-2 ${CLASSE_TEXTO_DA_AJUDA}`}><span className="text-[#F38525]">•</span><span>{item}</span></li>
+              ))}
+            </ul>
+          )
+        ))}
       </div>
     </PainelDetalhe>
   );

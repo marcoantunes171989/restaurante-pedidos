@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useState, useRef, useMemo, useEffect } from "react";
 import { ArrowRight, Bot, Copy, Loader2, Search, Sparkles, Trash2 } from "lucide-react";
 import FiltroPeriodo from "../../components/FiltroPeriodo.jsx";
 import { AvisoErro, BotaoAcao, Cartao, SituacaoDados } from "../../components/graficos/Graficos.jsx";
