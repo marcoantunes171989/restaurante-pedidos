@@ -109,7 +109,14 @@ Pedido: reescrever `lojaContextoStorage.js`, `useRotasDoApp.js`, `pdvCuponsTermi
   (classes, props, textos), isto é, o contrato visual; os handlers já são do Claude. Mexer só trocaria a autoria no
   `git blame` e traria risco visual sem ganho.
 
-## Edge Function `gerenciar-usuario-auth`: publicação pendente (18/12/2026)
+## Edge Function `gerenciar-usuario-auth`: PUBLICADA em HML (18/12/2026)
+
+**Atualização:** repetido o deploy depois que o npm corrigiu o `ws@8.23.4` (tarball voltou a responder 200).
+Saída da CLI: "Deployed Functions on project zzixvyspwszewhxzusot: gerenciar-usuario-auth"; a chamada sem login
+passou de 404 para 401. Produção (`rwnzggjxhxnfrhstbxkm`) continua sem a função, só pelo usuário. O histórico abaixo
+registra a primeira tentativa, que falhou.
+
+### Primeira tentativa (falhou)
 
 - Em HML a função **não existe** (a chamada devolve 404; `whatsapp-evolution`, publicada antes, devolve 401). É só o
   plano B do app: o caminho principal é a rota da Vercel `/api/gerenciar-usuario-auth`, testada logada em HML.
