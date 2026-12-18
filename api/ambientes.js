@@ -1,365 +1,372 @@
-// ════════════════════════════════════════════════════════════
-//  Vercel Serverless Function: /api/ambientes  (Microgate 09 + 11)
-//  Central de Ambientes & Releases — contrato READ-ONLY protegido.
+// Função serverless /api/ambientes.
 //
-//  Microgate 11 acrescenta integração GitHub read-only (GET-only, token
-//  server-side) para os resources "environments" e "compare". Microgate 13
-//  acrescenta integração Vercel read-only (GET-only, token server-side
-//  dedicado) para o resource "deployments". Health real de infraestrutura
-//  continua fora de escopo: health/history seguem UNKNOWN/not_connected.
-//  Protegido: exige Bearer + operador ativo com autorização de Super Admin
-//  (mesma condição usada em api/landing-analytics.js — ver checkAuth abaixo).
-// ════════════════════════════════════════════════════════════
+// Central de Ambientes e Publicações, só leitura e protegida: exige Bearer e
+// um operador ativo com permissão de Super Admin (mesma regra de
+// api/landing-analytics.js). Reúne, para homologação e produção:
+//   environments  último commit de cada branch (GitHub, só GET)
+//   compare       diferença entre main e homologacao (GitHub, só GET)
+//   deployments   últimas publicações (Vercel, só GET)
+//   health        sondas de frontend, API, Supabase, login e tempo real
+//   history       ainda sem fonte ligada
+//   database      métricas do próprio banco do site
+// Os tokens ficam no servidor e nunca vão ao navegador. As URLs sondadas são
+// fixas: nada vindo da consulta vira endereço, para esta rota não virar proxy.
 
 import https from "node:https";
 import crypto from "node:crypto";
 import { buscarMetricasDoProprioBanco } from "../server/db-metrics.js";
 
-function json(res, status, body) {
+function responder(res, status, corpo) {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.setHeader("Cache-Control", "no-store");
-  res.end(JSON.stringify(body));
+  res.end(JSON.stringify(corpo));
 }
 
-const baseUrl = () => process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "";
-const serviceKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-const clean = (v, max = 200) => (v == null ? null : String(v).trim().slice(0, max) || null);
+const urlDoSupabase = () => process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "";
+const chaveDeServico = () => process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 
-// Reaplica a MESMA condição de autorização de api/landing-analytics.js
-// (isSuperAdmin): bypass da conta-raiz por e-mail, OU super_admin === true,
-// OU (sem loja própria + ids_acesso contendo "admin"). A Central de
-// Ambientes expõe topologia/infra, então mantemos o precedente mais
-// restritivo do projeto — só que aqui distinguimos 401 (sem token/token
-// inválido) de 403 (autenticado mas sem autorização/inativo), conforme
-// exigido pelo contrato deste endpoint.
-async function checkAuth(req) {
-  const auth = req.headers.authorization || req.headers.Authorization || "";
-  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-  if (!token) return { status: 401, error: "Token ausente." };
-  if (!serviceKey() || !baseUrl()) return { status: 500, error: "Configuração do servidor indisponível." };
+// Texto aparado e cortado em `max`; vazio ou ausente vira null.
+const clean = (valor, max = 200) => {
+  if (valor == null) return null;
+  return String(valor).trim().slice(0, max) || null;
+};
 
-  let user;
+// ───────────── quem pode consultar ─────────────
+
+// Mesma condição de api/landing-analytics.js: super_admin, ou conta sem loja
+// própria com "admin" em ids_acesso. A central mostra a topologia da infra,
+// então vale a regra mais restrita do projeto, distinguindo 401 (sem token ou
+// token inválido) de 403 (autenticado, mas sem permissão ou inativo).
+async function buscarUsuarioDoToken(token) {
   try {
-    const userResponse = await fetch(`${baseUrl()}/auth/v1/user`, {
-      headers: { apikey: serviceKey(), authorization: `Bearer ${token}` },
+    const resposta = await fetch(`${urlDoSupabase()}/auth/v1/user`, {
+      headers: { apikey: chaveDeServico(), authorization: `Bearer ${token}` },
     });
-    if (!userResponse.ok) return { status: 401, error: "Token inválido." };
-    user = await userResponse.json();
+    if (!resposta.ok) return { falha: { status: 401, error: "Token inválido." } };
+    return { usuario: await resposta.json() };
   } catch {
-    return { status: 500, error: "Erro interno ao validar sessão." };
+    return { falha: { status: 500, error: "Erro interno ao validar sessão." } };
+  }
+}
+
+// No ilike, "_" e "%" são curingas: sem escapar, um e-mail parecido casaria
+// com o de outra pessoa.
+async function buscarPerfilPorEmail(email) {
+  const filtro = encodeURIComponent(email.replace(/[\\%_*]/g, "\\$&"));
+  const falha = { falha: { status: 500, error: "Erro interno ao validar operador." } };
+  try {
+    const resposta = await fetch(
+      `${urlDoSupabase()}/rest/v1/tab_usuarios?email=ilike.${filtro}&select=ativo,super_admin,loja_id,ids_acesso&limit=1`,
+      { headers: { apikey: chaveDeServico(), authorization: `Bearer ${chaveDeServico()}` } },
+    );
+    if (!resposta.ok) return falha;
+    return { linhas: await resposta.json() };
+  } catch {
+    return falha;
+  }
+}
+
+async function conferirAcesso(req) {
+  const cabecalho = req.headers.authorization || req.headers.Authorization || "";
+  const token = cabecalho.startsWith("Bearer ") ? cabecalho.slice(7).trim() : "";
+  if (!token) return { status: 401, error: "Token ausente." };
+  if (!chaveDeServico() || !urlDoSupabase()) {
+    return { status: 500, error: "Configuração do servidor indisponível." };
   }
 
-  const email = clean(user?.email, 160)?.toLowerCase();
+  const sessao = await buscarUsuarioDoToken(token);
+  if (sessao.falha) return sessao.falha;
+
+  const email = clean(sessao.usuario?.email, 160)?.toLowerCase();
   if (!email) return { status: 401, error: "Token inválido." };
 
-  // No ilike, "_" e "%" são curingas: sem o escape, um e-mail parecido casaria com o de outra pessoa.
-  let rows;
+  const encontrado = await buscarPerfilPorEmail(email);
+  if (encontrado.falha) return encontrado.falha;
+
+  const operador = encontrado.linhas?.[0];
+  const semAcesso = { status: 403, error: "Acesso restrito ao Super Admin." };
+  if (!operador || operador.ativo === false) return semAcesso;
+
+  const superAdmin = operador.super_admin === true;
+  const adminSemLoja = operador.loja_id == null
+    && Array.isArray(operador.ids_acesso)
+    && operador.ids_acesso.includes("admin");
+  return superAdmin || adminSemLoja ? { status: 200 } : semAcesso;
+}
+
+// ───────────── memória curta ─────────────
+
+// Guarda resultados por alguns segundos só para evitar chamadas idênticas em
+// rajada. É por processo e sem garantia: pode não ser compartilhada entre
+// instâncias e some a cada partida a frio. Fica desligada sob o vitest
+// (VITEST=true) para cada teste exercitar a chamada simulada de verdade.
+function criarMemoriaCurta(validadeMs) {
+  const itens = new Map();
+  const ligada = () => process.env.VITEST !== "true";
+  return {
+    ler(chave) {
+      if (!ligada()) return null;
+      const item = itens.get(chave);
+      if (!item) return null;
+      if (Date.now() > item.venceEm) {
+        itens.delete(chave);
+        return null;
+      }
+      return item.valor;
+    },
+    guardar(chave, valor) {
+      if (!ligada()) return;
+      itens.set(chave, { valor, venceEm: Date.now() + validadeMs });
+    },
+  };
+}
+
+// ───────────── GitHub (só leitura) ─────────────
+// Repositório oficial: produção = main, homologação = homologacao. A branch
+// "master" é legado inativo e não deve ser usada.
+const DONO_DO_REPOSITORIO = "marcoantunes171989";
+const NOME_DO_REPOSITORIO = "restaurante-pedidos";
+const BRANCH_DE_PRODUCAO = "main";
+const BRANCH_DE_HOMOLOGACAO = "homologacao";
+const URL_API_GITHUB = "https://api.github.com";
+const PRAZO_GITHUB_MS = 7000;
+const MAX_ITENS_GITHUB = 100;
+
+const tokenDoGithub = () => process.env.GITHUB_READ_TOKEN || "";
+
+const memoriaDeRepositorios = criarMemoriaCurta(30000);
+
+// Faz um GET com prazo máximo e devolve { ok, status, body, parseError, ... }.
+// Nunca lança: timeout e erro de rede voltam como { ok: false, status: 0, ... }.
+// `comLimite` inclui o cabeçalho de limite de uso do GitHub.
+async function pegarJsonComPrazo(url, { prazoMs, cabecalhos, comLimite = false }) {
+  const controle = new AbortController();
+  const relogio = setTimeout(() => controle.abort(), prazoMs);
   try {
-    const response = await fetch(
-      `${baseUrl()}/rest/v1/tab_usuarios?email=ilike.${encodeURIComponent(email.replace(/[\\%_*]/g, "\\$&"))}&select=ativo,super_admin,loja_id,ids_acesso&limit=1`,
-      { headers: { apikey: serviceKey(), authorization: `Bearer ${serviceKey()}` } },
-    );
-    if (!response.ok) return { status: 500, error: "Erro interno ao validar operador." };
-    rows = await response.json();
-  } catch {
-    return { status: 500, error: "Erro interno ao validar operador." };
-  }
-
-  const operator = rows?.[0];
-  if (!operator || operator.ativo === false) return { status: 403, error: "Acesso restrito ao Super Admin." };
-  const authorized = operator.super_admin === true
-    || (operator.loja_id == null && Array.isArray(operator.ids_acesso) && operator.ids_acesso.includes("admin"));
-  if (!authorized) return { status: 403, error: "Acesso restrito ao Super Admin." };
-  return { status: 200 };
-}
-
-// ── GitHub read-only provider ──────────────────────────────────────────
-// Repositório oficial. Branch de produção = main, branch de homologação =
-// homologacao. "master" é LEGACY_INACTIVE e não deve ser usada.
-const GITHUB_OWNER = "marcoantunes171989";
-const GITHUB_REPO = "restaurante-pedidos";
-const GITHUB_BASE_BRANCH = "main";
-const GITHUB_HEAD_BRANCH = "homologacao";
-const GITHUB_API_URL = "https://api.github.com";
-const GITHUB_TIMEOUT_MS = 7000;
-const GITHUB_ITEM_LIMIT = 100;
-
-const githubToken = () => process.env.GITHUB_READ_TOKEN || "";
-
-// Cache em memória do processo, best-effort: não garante compartilhamento
-// entre instâncias/regiões da Serverless Function nem sobrevive a cold
-// start — serve apenas para evitar chamadas idênticas em rajada. Desativado
-// sob o test runner (vitest define VITEST=true) para que cada teste exercite
-// a chamada GitHub real (mockada) em vez de reaproveitar cache de outro teste.
-const GITHUB_CACHE_TTL_MS = 30000;
-const githubCache = new Map();
-const githubCacheEnabled = () => process.env.VITEST !== "true";
-
-function cacheGet(key) {
-  if (!githubCacheEnabled()) return null;
-  const entry = githubCache.get(key);
-  if (!entry) return null;
-  if (Date.now() > entry.expiresAt) {
-    githubCache.delete(key);
-    return null;
-  }
-  return entry.value;
-}
-
-function cacheSet(key, value) {
-  if (!githubCacheEnabled()) return;
-  githubCache.set(key, { value, expiresAt: Date.now() + GITHUB_CACHE_TTL_MS });
-}
-
-async function githubFetch(path, token) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), GITHUB_TIMEOUT_MS);
-  try {
-    const response = await fetch(`${GITHUB_API_URL}${path}`, {
-      signal: controller.signal,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "PedidoPrime-Ambientes/1.0",
-      },
-    });
-    let body = null;
+    const resposta = await fetch(url, { signal: controle.signal, headers: cabecalhos });
+    let corpo = null;
     let parseError = false;
     try {
-      body = await response.json();
+      corpo = await resposta.json();
     } catch {
       parseError = true;
     }
-    const rateLimitRemaining = typeof response.headers?.get === "function"
-      ? response.headers.get("x-ratelimit-remaining")
-      : null;
-    return { ok: response.ok, status: response.status, body, parseError, rateLimitRemaining };
-  } catch (err) {
-    if (err?.name === "AbortError") return { ok: false, status: 0, timeout: true };
+    const resultado = { ok: resposta.ok, status: resposta.status, body: corpo, parseError };
+    if (comLimite) {
+      resultado.rateLimitRemaining = typeof resposta.headers?.get === "function"
+        ? resposta.headers.get("x-ratelimit-remaining")
+        : null;
+    }
+    return resultado;
+  } catch (erro) {
+    if (erro?.name === "AbortError") return { ok: false, status: 0, timeout: true };
     return { ok: false, status: 0, networkError: true };
   } finally {
-    clearTimeout(timer);
+    clearTimeout(relogio);
   }
 }
 
-// Normaliza qualquer falha GitHub (rede, timeout, HTTP) num errorCode
-// sanitizado — nunca repassa body bruto/stack ao frontend.
-function mapGithubError(result) {
-  if (result.timeout) return "github_timeout";
-  if (result.networkError) return "github_unavailable";
-  if (result.status === 401) return "github_auth_failed";
-  if (result.status === 403) {
-    const message = String(result.body?.message || "").toLowerCase();
-    if (result.rateLimitRemaining === "0" || message.includes("rate limit")) return "github_rate_limited";
-    return "github_forbidden";
+const lerDoGithub = (caminho, token) => pegarJsonComPrazo(`${URL_API_GITHUB}${caminho}`, {
+  prazoMs: PRAZO_GITHUB_MS,
+  comLimite: true,
+  cabecalhos: {
+    Authorization: `Bearer ${token}`,
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+    "User-Agent": "PedidoPrime-Ambientes/1.0",
+  },
+});
+
+// Transforma qualquer falha do GitHub num código limpo: nunca repassa corpo
+// bruto nem pilha de erro ao navegador.
+function codigoDeErroDoGithub(resultado) {
+  if (resultado.timeout) return "github_timeout";
+  if (resultado.networkError) return "github_unavailable";
+  const status = resultado.status;
+  if (status === 401) return "github_auth_failed";
+  if (status === 403) {
+    const mensagem = String(resultado.body?.message || "").toLowerCase();
+    const estourouLimite = resultado.rateLimitRemaining === "0" || mensagem.includes("rate limit");
+    return estourouLimite ? "github_rate_limited" : "github_forbidden";
   }
-  if (result.status === 404) return "github_not_found";
-  if (result.status >= 500) return "github_unavailable";
+  if (status === 404) return "github_not_found";
+  if (status >= 500) return "github_unavailable";
   return "github_unknown_error";
 }
 
-async function fetchBranch(branch, token) {
-  const cacheKey = `branch:${branch}`;
-  const cached = cacheGet(cacheKey);
-  if (cached) return cached;
-  const result = await githubFetch(`/repos/${GITHUB_OWNER}/${GITHUB_REPO}/branches/${branch}`, token);
-  if (result.ok) cacheSet(cacheKey, result);
-  return result;
+// Consulta ao GitHub com memória curta; só guarda respostas ok.
+async function lerDoGithubComMemoria(chave, caminho, token) {
+  const guardado = memoriaDeRepositorios.ler(chave);
+  if (guardado) return guardado;
+  const resultado = await lerDoGithub(caminho, token);
+  if (resultado.ok) memoriaDeRepositorios.guardar(chave, resultado);
+  return resultado;
 }
 
-async function fetchCompare(token) {
-  const cacheKey = `compare:${GITHUB_BASE_BRANCH}...${GITHUB_HEAD_BRANCH}`;
-  const cached = cacheGet(cacheKey);
-  if (cached) return cached;
-  const result = await githubFetch(
-    `/repos/${GITHUB_OWNER}/${GITHUB_REPO}/compare/${GITHUB_BASE_BRANCH}...${GITHUB_HEAD_BRANCH}`,
-    token,
-  );
-  if (result.ok) cacheSet(cacheKey, result);
-  return result;
-}
+const buscarBranch = (branch, token) => lerDoGithubComMemoria(
+  `branch:${branch}`,
+  `/repos/${DONO_DO_REPOSITORIO}/${NOME_DO_REPOSITORIO}/branches/${branch}`,
+  token,
+);
 
-// Sanitiza um objeto de commit do GitHub (mesmo formato em branches.commit e
-// compare.commits[i]): nunca expõe e-mail do autor, trunca mensagem à
-// primeira linha (<=200 chars).
-function sanitizeCommit(raw) {
-  const sha = raw?.sha ? String(raw.sha) : null;
+const buscarComparacao = (token) => lerDoGithubComMemoria(
+  `compare:${BRANCH_DE_PRODUCAO}...${BRANCH_DE_HOMOLOGACAO}`,
+  `/repos/${DONO_DO_REPOSITORIO}/${NOME_DO_REPOSITORIO}/compare/${BRANCH_DE_PRODUCAO}...${BRANCH_DE_HOMOLOGACAO}`,
+  token,
+);
+
+// Commit do GitHub (mesmo formato em branches.commit e compare.commits[i]) sem
+// o e-mail do autor e com a mensagem cortada na primeira linha (até 200).
+function resumirCommit(bruto) {
+  const sha = bruto?.sha ? String(bruto.sha) : null;
   if (!sha) return null;
-  const firstLine = clean(raw?.commit?.message, 2000)?.split("\n")[0]?.slice(0, 200) || "";
-  const author = clean(raw?.commit?.author?.name, 100) || clean(raw?.author?.login, 100) || null;
-  const committedAt = raw?.commit?.author?.date || null;
-  return { sha, shortSha: sha.slice(0, 7), message: firstLine, author, committedAt };
+  const primeiraLinha = clean(bruto?.commit?.message, 2000)?.split("\n")[0]?.slice(0, 200) || "";
+  return {
+    sha,
+    shortSha: sha.slice(0, 7),
+    message: primeiraLinha,
+    author: clean(bruto?.commit?.author?.name, 100) || clean(bruto?.author?.login, 100) || null,
+    committedAt: bruto?.commit?.author?.date || null,
+  };
 }
 
-function mapCompareStatus(status) {
-  switch (status) {
-    case "identical": return "SYNCED";
-    case "ahead": return "HML_AHEAD";
-    case "behind": return "PROD_AHEAD";
-    case "diverged": return "DIVERGED";
-    default: return "UNKNOWN";
-  }
-}
+const SITUACAO_DA_COMPARACAO = {
+  identical: "SYNCED",
+  ahead: "HML_AHEAD",
+  behind: "PROD_AHEAD",
+  diverged: "DIVERGED",
+};
 
-function mapChangeType(status) {
-  if (status === "added") return "added";
-  if (status === "modified") return "modified";
-  if (status === "removed") return "deleted";
-  if (status === "renamed") return "renamed";
-  return "unknown";
-}
+const situacaoDaComparacao = (status) => {
+  const conhecida = Object.prototype.hasOwnProperty.call(SITUACAO_DA_COMPARACAO, status);
+  return conhecida ? SITUACAO_DA_COMPARACAO[status] : "UNKNOWN";
+};
 
-// ── Contrato por resource ───────────────────────────────────────────────
-// Nesta fase deployment/health continuam sem integração real: todo campo
-// runtime desses assume estado seguro (UNKNOWN / null / not_connected).
+const TIPO_DA_MUDANCA = {
+  added: "added",
+  modified: "modified",
+  removed: "deleted",
+  renamed: "renamed",
+};
 
-async function environmentsData() {
-  const token = githubToken();
-  const definitions = [
-    {
-      environment: "homologacao",
-      label: "Homologação",
-      url: "https://homologacao.pedidoprime.com.br",
-      branch: "homologacao",
-    },
-    {
-      environment: "producao",
-      label: "Produção",
-      url: "https://pedidoprime.com.br",
-      branch: "main",
-    },
-  ];
+const tipoDaMudanca = (status) => {
+  const conhecido = Object.prototype.hasOwnProperty.call(TIPO_DA_MUDANCA, status);
+  return conhecido ? TIPO_DA_MUDANCA[status] : "unknown";
+};
 
-  if (!token) {
-    return definitions.map((env) => ({
-      ...env,
-      status: "UNKNOWN",
-      commit: null,
-      deploy: null,
-      source: "not_configured",
-    }));
-  }
+// ───────────── recurso: environments ─────────────
 
-  return Promise.all(definitions.map(async (env) => {
-    const result = await fetchBranch(env.branch, token);
-    if (!result.ok) {
-      return {
-        ...env,
-        status: "UNKNOWN",
-        commit: null,
-        deploy: null,
-        source: "github_error",
-        errorCode: mapGithubError(result),
-      };
+const AMBIENTES = [
+  {
+    environment: "homologacao",
+    label: "Homologação",
+    url: "https://homologacao.pedidoprime.com.br",
+    branch: BRANCH_DE_HOMOLOGACAO,
+  },
+  {
+    environment: "producao",
+    label: "Produção",
+    url: "https://pedidoprime.com.br",
+    branch: BRANCH_DE_PRODUCAO,
+  },
+];
+
+const ambienteSemCommit = (ambiente, source, extras = {}) => ({
+  ...ambiente,
+  status: "UNKNOWN",
+  commit: null,
+  deploy: null,
+  source,
+  ...extras,
+});
+
+async function dadosDosAmbientes() {
+  const token = tokenDoGithub();
+  if (!token) return AMBIENTES.map((ambiente) => ambienteSemCommit(ambiente, "not_configured"));
+
+  return Promise.all(AMBIENTES.map(async (ambiente) => {
+    const resultado = await buscarBranch(ambiente.branch, token);
+    if (!resultado.ok) {
+      return ambienteSemCommit(ambiente, "github_error", { errorCode: codigoDeErroDoGithub(resultado) });
     }
-    if (result.parseError || !result.body?.commit) {
-      return {
-        ...env,
-        status: "UNKNOWN",
-        commit: null,
-        deploy: null,
-        source: "github_error",
-        errorCode: "github_invalid_response",
-      };
+    if (resultado.parseError || !resultado.body?.commit) {
+      return ambienteSemCommit(ambiente, "github_error", { errorCode: "github_invalid_response" });
     }
     return {
-      ...env,
+      ...ambiente,
       status: "UNKNOWN",
-      commit: sanitizeCommit(result.body.commit),
+      commit: resumirCommit(resultado.body.commit),
       deploy: null,
       source: "github",
     };
   }));
 }
 
-async function compareData() {
-  const token = githubToken();
-  if (!token) {
-    return {
-      status: "UNKNOWN",
-      source: "not_configured",
-      errorCode: "github_not_configured",
-      ahead: null,
-      behind: null,
-      mergeBase: null,
-      commits: [],
-      files: [],
-      truncated: false,
-    };
+// ───────────── recurso: compare ─────────────
+
+const comparacaoVazia = (source, errorCode) => ({
+  status: "UNKNOWN",
+  source,
+  errorCode,
+  ahead: null,
+  behind: null,
+  mergeBase: null,
+  commits: [],
+  files: [],
+  truncated: false,
+});
+
+async function dadosDaComparacao() {
+  const token = tokenDoGithub();
+  if (!token) return comparacaoVazia("not_configured", "github_not_configured");
+
+  const resultado = await buscarComparacao(token);
+  if (!resultado.ok) return comparacaoVazia("github_error", codigoDeErroDoGithub(resultado));
+
+  const corpo = resultado.body;
+  if (resultado.parseError || !corpo || typeof corpo !== "object") {
+    return comparacaoVazia("github_error", "github_invalid_response");
   }
 
-  const result = await fetchCompare(token);
+  const commitsBrutos = Array.isArray(corpo.commits) ? corpo.commits : [];
+  const arquivosBrutos = Array.isArray(corpo.files) ? corpo.files : [];
 
-  if (!result.ok) {
-    return {
-      status: "UNKNOWN",
-      source: "github_error",
-      errorCode: mapGithubError(result),
-      ahead: null,
-      behind: null,
-      mergeBase: null,
-      commits: [],
-      files: [],
-      truncated: false,
-    };
+  // O fluxo mapeado é homologação → produção (base = main, head = homologacao).
+  const commits = [];
+  for (const bruto of commitsBrutos.slice(0, MAX_ITENS_GITHUB)) {
+    const resumo = resumirCommit(bruto);
+    if (resumo) commits.push({ ...resumo, direction: "pending_to_prod" });
   }
 
-  if (result.parseError || !result.body || typeof result.body !== "object") {
-    return {
-      status: "UNKNOWN",
-      source: "github_error",
-      errorCode: "github_invalid_response",
-      ahead: null,
-      behind: null,
-      mergeBase: null,
-      commits: [],
-      files: [],
-      truncated: false,
-    };
-  }
-
-  const body = result.body;
-  const commitsRaw = Array.isArray(body.commits) ? body.commits : [];
-  const filesRaw = Array.isArray(body.files) ? body.files : [];
-
-  // direction: fluxo mapeado é HML → PROD (base=main, head=homologacao).
-  const commits = commitsRaw.slice(0, GITHUB_ITEM_LIMIT).map((c) => {
-    const sanitized = sanitizeCommit(c);
-    return sanitized ? { ...sanitized, direction: "pending_to_prod" } : null;
-  }).filter(Boolean);
-
-  const files = filesRaw.slice(0, GITHUB_ITEM_LIMIT).map((f) => ({
-    path: clean(f?.filename, 500),
-    changeType: mapChangeType(f?.status),
+  const files = arquivosBrutos.slice(0, MAX_ITENS_GITHUB).map((arquivo) => ({
+    path: clean(arquivo?.filename, 500),
+    changeType: tipoDaMudanca(arquivo?.status),
   }));
 
   return {
-    status: mapCompareStatus(body.status),
+    status: situacaoDaComparacao(corpo.status),
     source: "github",
-    ahead: typeof body.ahead_by === "number" ? body.ahead_by : null,
-    behind: typeof body.behind_by === "number" ? body.behind_by : null,
-    mergeBase: body.merge_base_commit?.sha ? String(body.merge_base_commit.sha) : null,
+    ahead: typeof corpo.ahead_by === "number" ? corpo.ahead_by : null,
+    behind: typeof corpo.behind_by === "number" ? corpo.behind_by : null,
+    mergeBase: corpo.merge_base_commit?.sha ? String(corpo.merge_base_commit.sha) : null,
     commits,
     files,
-    truncated: commitsRaw.length > GITHUB_ITEM_LIMIT || filesRaw.length > GITHUB_ITEM_LIMIT,
+    truncated: commitsBrutos.length > MAX_ITENS_GITHUB || arquivosBrutos.length > MAX_ITENS_GITHUB,
   };
 }
 
-// ── Vercel read-only provider (deployments) ────────────────────────────
-// Tokens de leitura dedicados e independentes por projeto/ambiente
-// (VERCEL_HML_READ_TOKEN / VERCEL_PROD_READ_TOKEN) — cada ambiente usa
-// SOMENTE o seu próprio token, nunca o do outro ambiente e nunca um token
-// genérico compartilhado (sem VERCEL_READ_TOKEN nem VERCEL_TOKEN, que pode
-// ter capacidade de deploy no pipeline de Produção). A Vercel não usa mais
-// um team compartilhado neste contrato: sem VERCEL_TEAM_ID.
-const VERCEL_API_URL = "https://api.vercel.com";
-const VERCEL_TIMEOUT_MS = 7000;
-const VERCEL_DEPLOYMENTS_LIMIT = 10;
-const VERCEL_MAX_ITEMS_TOTAL = 20;
+// ───────────── Vercel (só leitura) ─────────────
+// Tokens de leitura próprios e independentes por ambiente
+// (VERCEL_HML_READ_TOKEN e VERCEL_PROD_READ_TOKEN): cada ambiente usa
+// SOMENTE o seu, nunca o do outro nem um token genérico que possa ter
+// permissão de publicar. Sem team compartilhado (sem VERCEL_TEAM_ID).
+const URL_API_VERCEL = "https://api.vercel.com";
+const PRAZO_VERCEL_MS = 7000;
+const MAX_PUBLICACOES_POR_AMBIENTE = 10;
+const MAX_PUBLICACOES_NO_TOTAL = 20;
 
-const VERCEL_ENVIRONMENTS = [
+const AMBIENTES_NA_VERCEL = [
   {
     environment: "homologacao", branch: "homologacao", tokenKey: "hmlToken", projectIdKey: "hmlProjectId", cacheKey: "vercel-hml",
   },
@@ -368,201 +375,176 @@ const VERCEL_ENVIRONMENTS = [
   },
 ];
 
-const vercelConfig = () => ({
+const configuracaoDaVercel = () => ({
   hmlToken: process.env.VERCEL_HML_READ_TOKEN || "",
   prodToken: process.env.VERCEL_PROD_READ_TOKEN || "",
   hmlProjectId: process.env.VERCEL_HML_PROJECT_ID || "",
   prodProjectId: process.env.VERCEL_PROD_PROJECT_ID || "",
 });
 
-// Configuração é avaliada POR AMBIENTE: HML pode estar configurado enquanto
-// PROD não está (e vice-versa) — nunca um gate agregado dos dois.
-const vercelConfiguredForEnvironment = (env, cfg) => Boolean(cfg[env.tokenKey] && cfg[env.projectIdKey]);
+// A configuração vale POR AMBIENTE: a homologação pode estar configurada com
+// a produção não (e o contrário). Nunca um teste único para os dois.
+const vercelConfiguradaPara = (ambiente, config) =>
+  Boolean(config[ambiente.tokenKey] && config[ambiente.projectIdKey]);
 
-async function vercelFetch(path, token) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), VERCEL_TIMEOUT_MS);
-  try {
-    const response = await fetch(`${VERCEL_API_URL}${path}`, {
-      signal: controller.signal,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/json",
-      },
-    });
-    let body = null;
-    let parseError = false;
-    try {
-      body = await response.json();
-    } catch {
-      parseError = true;
-    }
-    return { ok: response.ok, status: response.status, body, parseError };
-  } catch (err) {
-    if (err?.name === "AbortError") return { ok: false, status: 0, timeout: true };
-    return { ok: false, status: 0, networkError: true };
-  } finally {
-    clearTimeout(timer);
-  }
-}
+const lerDaVercel = (caminho, token) => pegarJsonComPrazo(`${URL_API_VERCEL}${caminho}`, {
+  prazoMs: PRAZO_VERCEL_MS,
+  cabecalhos: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+});
 
-// Normaliza qualquer falha Vercel (rede, timeout, HTTP) num errorCode
-// sanitizado — nunca repassa body bruto/stack ao frontend.
-function mapVercelError(result) {
-  if (result.timeout) return "vercel_timeout";
-  if (result.networkError) return "vercel_unavailable";
-  if (result.status === 401) return "vercel_auth_failed";
-  if (result.status === 403) return "vercel_forbidden";
-  if (result.status === 404) return "vercel_not_found";
-  if (result.status === 429) return "vercel_rate_limited";
-  if (result.status >= 500) return "vercel_unavailable";
+function codigoDeErroDaVercel(resultado) {
+  if (resultado.timeout) return "vercel_timeout";
+  if (resultado.networkError) return "vercel_unavailable";
+  const status = resultado.status;
+  if (status === 401) return "vercel_auth_failed";
+  if (status === 403) return "vercel_forbidden";
+  if (status === 404) return "vercel_not_found";
+  if (status === 429) return "vercel_rate_limited";
+  if (status >= 500) return "vercel_unavailable";
   return "vercel_unknown_error";
 }
 
-function mapVercelStatus(state) {
-  switch (String(state || "").toUpperCase()) {
-    case "READY": return "READY";
-    case "BUILDING": return "BUILDING";
-    case "INITIALIZING": return "INITIALIZING";
-    case "QUEUED": return "QUEUED";
-    case "ERROR": return "ERROR";
-    case "CANCELED": return "CANCELED";
-    case "BLOCKED": return "BLOCKED";
-    default: return "UNKNOWN";
-  }
+const SITUACOES_DA_VERCEL = new Set([
+  "READY", "BUILDING", "INITIALIZING", "QUEUED", "ERROR", "CANCELED", "BLOCKED",
+]);
+
+function situacaoDaPublicacao(estado) {
+  const normalizado = String(estado || "").toUpperCase();
+  return SITUACOES_DA_VERCEL.has(normalizado) ? normalizado : "UNKNOWN";
 }
 
-function normalizeVercelUrl(url) {
-  const value = clean(url, 300);
-  if (!value) return null;
-  return /^https?:\/\//i.test(value) ? value : `https://${value}`;
+function enderecoDaPublicacao(url) {
+  const valor = clean(url, 300);
+  if (!valor) return null;
+  return /^https?:\/\//i.test(valor) ? valor : `https://${valor}`;
 }
 
-function toIsoTimestamp(value) {
-  if (value == null) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+function paraDataIso(valor) {
+  if (valor == null) return null;
+  const data = new Date(valor);
+  return Number.isNaN(data.getTime()) ? null : data.toISOString();
 }
 
-// Sanitiza um deployment bruto da Vercel: nunca expõe creator/e-mail, token,
-// headers, env/build env, project settings, git credentials, logs ou meta
-// completo — apenas os campos necessários para o dashboard.
-function sanitizeDeployment(raw, env) {
-  const id = clean(raw?.uid ?? raw?.id, 100);
+// Publicação da Vercel só com o necessário para o painel: sem criador, e-mail,
+// token, cabeçalhos, variáveis de ambiente, ajustes do projeto, credenciais do
+// git, logs nem o meta completo.
+function resumirPublicacao(bruta, ambiente) {
+  const id = clean(bruta?.uid ?? bruta?.id, 100);
   if (!id) return null;
 
-  const createdAt = toIsoTimestamp(raw?.created ?? raw?.createdAt);
-  const readyAt = toIsoTimestamp(raw?.ready ?? raw?.readyAt);
-  let durationMs = null;
-  if (createdAt && readyAt) {
-    const diff = new Date(readyAt).getTime() - new Date(createdAt).getTime();
-    if (Number.isFinite(diff) && diff >= 0) durationMs = diff;
+  const criadaEm = paraDataIso(bruta?.created ?? bruta?.createdAt);
+  const prontaEm = paraDataIso(bruta?.ready ?? bruta?.readyAt);
+  let duracaoMs = null;
+  if (criadaEm && prontaEm) {
+    const diferenca = new Date(prontaEm).getTime() - new Date(criadaEm).getTime();
+    if (Number.isFinite(diferenca) && diferenca >= 0) duracaoMs = diferenca;
   }
 
   return {
-    environment: env.environment,
+    environment: ambiente.environment,
     id,
-    status: mapVercelStatus(raw?.state ?? raw?.readyState),
-    url: normalizeVercelUrl(raw?.url),
-    createdAt,
-    readyAt,
-    durationMs,
-    commitSha: clean(raw?.meta?.githubCommitSha ?? raw?.meta?.gitCommitSha, 64),
-    branch: env.branch,
+    status: situacaoDaPublicacao(bruta?.state ?? bruta?.readyState),
+    url: enderecoDaPublicacao(bruta?.url),
+    createdAt: criadaEm,
+    readyAt: prontaEm,
+    durationMs: duracaoMs,
+    commitSha: clean(bruta?.meta?.githubCommitSha ?? bruta?.meta?.gitCommitSha, 64),
+    branch: ambiente.branch,
   };
 }
 
-async function fetchVercelDeployments(env, cfg) {
-  // Validação isolada por ambiente: a ausência do token/projeto DESTE
-  // ambiente nunca impede a consulta do outro ambiente.
-  if (!vercelConfiguredForEnvironment(env, cfg)) {
+async function buscarPublicacoes(ambiente, config) {
+  // Validação isolada: faltar o token ou o projeto DESTE ambiente nunca
+  // impede a consulta do outro.
+  if (!vercelConfiguradaPara(ambiente, config)) {
     return { errorCode: "vercel_not_configured", notConfigured: true };
   }
 
-  const cacheKey = `${env.cacheKey}:deployments`;
-  const cached = cacheGet(cacheKey);
-  if (cached) return cached;
+  const chave = `${ambiente.cacheKey}:deployments`;
+  const guardado = memoriaDeRepositorios.ler(chave);
+  if (guardado) return guardado;
 
-  // Sem teamId na query — cada projeto é resolvido só por projectId/branch.
-  const params = new URLSearchParams({
-    projectId: cfg[env.projectIdKey],
-    branch: env.branch,
-    limit: String(VERCEL_DEPLOYMENTS_LIMIT),
+  // Sem teamId na consulta: cada projeto é resolvido só por projectId e branch.
+  const parametros = new URLSearchParams({
+    projectId: config[ambiente.projectIdKey],
+    branch: ambiente.branch,
+    limit: String(MAX_PUBLICACOES_POR_AMBIENTE),
   });
-  // Bearer token exclusivo deste ambiente — nunca o token do outro ambiente.
-  const result = await vercelFetch(`/v7/deployments?${params.toString()}`, cfg[env.tokenKey]);
+  // Token exclusivo deste ambiente, nunca o do outro.
+  const resultado = await lerDaVercel(`/v7/deployments?${parametros.toString()}`, config[ambiente.tokenKey]);
 
-  if (!result.ok) return { errorCode: mapVercelError(result) };
-  const deploymentsRaw = Array.isArray(result.body?.deployments) ? result.body.deployments : null;
-  if (result.parseError || !deploymentsRaw) return { errorCode: "vercel_invalid_response" };
+  if (!resultado.ok) return { errorCode: codigoDeErroDaVercel(resultado) };
+  const brutas = Array.isArray(resultado.body?.deployments) ? resultado.body.deployments : null;
+  if (resultado.parseError || !brutas) return { errorCode: "vercel_invalid_response" };
 
-  const truncated = deploymentsRaw.length > VERCEL_DEPLOYMENTS_LIMIT;
-  const items = deploymentsRaw
-    .slice(0, VERCEL_DEPLOYMENTS_LIMIT)
-    .map((item) => sanitizeDeployment(item, env))
+  const items = brutas
+    .slice(0, MAX_PUBLICACOES_POR_AMBIENTE)
+    .map((item) => resumirPublicacao(item, ambiente))
     .filter(Boolean);
 
-  const outcome = { items, truncated };
-  cacheSet(cacheKey, outcome);
-  return outcome;
+  const desfecho = { items, truncated: brutas.length > MAX_PUBLICACOES_POR_AMBIENTE };
+  memoriaDeRepositorios.guardar(chave, desfecho);
+  return desfecho;
 }
 
-async function deploymentsData() {
-  const cfg = vercelConfig();
+async function dadosDasPublicacoes() {
+  const config = configuracaoDaVercel();
 
-  // Ambos ausentes: not_configured explícito, sem chamar a Vercel — nunca
-  // depende de uma falha de rede para chegar a esse estado.
-  const anyEnvironmentConfigured = VERCEL_ENVIRONMENTS.some((env) => vercelConfiguredForEnvironment(env, cfg));
-  if (!anyEnvironmentConfigured) {
+  // Nenhum ambiente configurado: "não configurado" explícito, sem chamar a
+  // Vercel (esse estado nunca depende de uma falha de rede).
+  const algumConfigurado = AMBIENTES_NA_VERCEL.some((ambiente) => vercelConfiguradaPara(ambiente, config));
+  if (!algumConfigurado) {
     return {
       source: "not_configured",
       items: [],
-      errors: VERCEL_ENVIRONMENTS.map((env) => ({ environment: env.environment, errorCode: "vercel_not_configured" })),
+      errors: AMBIENTES_NA_VERCEL.map((ambiente) => ({
+        environment: ambiente.environment,
+        errorCode: "vercel_not_configured",
+      })),
     };
   }
 
-  const settled = await Promise.allSettled(
-    VERCEL_ENVIRONMENTS.map((env) => fetchVercelDeployments(env, cfg)),
+  const resultados = await Promise.allSettled(
+    AMBIENTES_NA_VERCEL.map((ambiente) => buscarPublicacoes(ambiente, config)),
   );
 
   const items = [];
   const errors = [];
-  let anyTruncated = false;
-  let anyOk = false;
-  let anyFail = false;
+  let algumTruncado = false;
+  let algumOk = false;
+  let algumFalhou = false;
 
-  settled.forEach((result, idx) => {
-    const env = VERCEL_ENVIRONMENTS[idx];
-    const outcome = result.status === "fulfilled" ? result.value : { errorCode: "vercel_unknown_error" };
-    if (outcome.errorCode) {
-      anyFail = true;
-      errors.push({ environment: env.environment, errorCode: outcome.errorCode });
+  resultados.forEach((resultado, posicao) => {
+    const ambiente = AMBIENTES_NA_VERCEL[posicao];
+    const desfecho = resultado.status === "fulfilled" ? resultado.value : { errorCode: "vercel_unknown_error" };
+    if (desfecho.errorCode) {
+      algumFalhou = true;
+      errors.push({ environment: ambiente.environment, errorCode: desfecho.errorCode });
       return;
     }
-    anyOk = true;
-    items.push(...outcome.items);
-    if (outcome.truncated) anyTruncated = true;
+    algumOk = true;
+    items.push(...desfecho.items);
+    if (desfecho.truncated) algumTruncado = true;
   });
 
-  const source = anyOk && !anyFail ? "vercel" : anyOk && anyFail ? "partial" : "vercel_error";
-  const limitedItems = items.slice(0, VERCEL_MAX_ITEMS_TOTAL);
-  const truncated = anyTruncated || items.length > VERCEL_MAX_ITEMS_TOTAL;
+  let source = "vercel_error";
+  if (algumOk) source = algumFalhou ? "partial" : "vercel";
 
-  const payload = { source, items: limitedItems };
-  if (truncated) payload.truncated = true;
-  if (errors.length) payload.errors = errors;
-  return payload;
+  const resposta = { source, items: items.slice(0, MAX_PUBLICACOES_NO_TOTAL) };
+  if (algumTruncado || items.length > MAX_PUBLICACOES_NO_TOTAL) resposta.truncated = true;
+  if (errors.length) resposta.errors = errors;
+  return resposta;
 }
 
-// ── Health real (Microgate 15) ──────────────────────────────────────────
-// Probes GET-only, sem credenciais, para Frontend e API de cada ambiente.
-// URLs FIXAS (constantes) — nunca aceitar url/host/target vindos de query,
-// para não transformar este resource num proxy/SSRF. Supabase/Auth/Realtime
-// permanecem UNKNOWN/not_connected nesta etapa (fora de escopo).
-const HEALTH_TIMEOUT_MS = 5000;
-const HEALTH_CACHE_TTL_MS = 15000;
+// ───────────── recurso: health ─────────────
+// Todas as sondas são GET sem escrita e nunca leem o corpo da resposta: só o
+// status HTTP classifica o resultado. Cada ambiente usa apenas a sua própria
+// chave pública (anon), nunca a do outro e nunca a service_role.
+const PRAZO_DAS_SONDAS_MS = 5000;
 
-const HEALTH_TARGETS = {
+const memoriaDasSondas = criarMemoriaCurta(15000);
+
+const ALVOS_FRONTEND_E_API = {
   homologacao: {
     frontend: { url: "https://homologacao.pedidoprime.com.br", cacheKey: "health:hml:frontend" },
     api: { url: "https://homologacao.pedidoprime.com.br/api/access-event", cacheKey: "health:hml:api" },
@@ -573,355 +555,179 @@ const HEALTH_TARGETS = {
   },
 };
 
-// Cache em memória do processo, separado do cache GitHub/Vercel (chaves
-// health:* dedicadas). Mesma política: best-effort, desativado sob VITEST
-// (githubCacheEnabled reflete apenas process.env.VITEST, não é específico
-// de provider) para que cada teste exerça o probe mockado.
-const healthCache = new Map();
+const URL_SUPABASE_HML = "https://zzixvyspwszewhxzusot.supabase.co";
+const URL_SUPABASE_PROD = "https://rwnzggjxhxnfrhstbxkm.supabase.co";
 
-function healthCacheGet(key) {
-  if (!githubCacheEnabled()) return null;
-  const entry = healthCache.get(key);
-  if (!entry) return null;
-  if (Date.now() > entry.expiresAt) {
-    healthCache.delete(key);
-    return null;
-  }
-  return entry.value;
-}
-
-function healthCacheSet(key, value) {
-  if (!githubCacheEnabled()) return;
-  healthCache.set(key, { value, expiresAt: Date.now() + HEALTH_CACHE_TTL_MS });
-}
-
-// Classifica a resposta HTTP do probe. Nunca ONLINE fora de 2xx — um probe
-// público que responde 401/403 indica problema (não confirma indisponibi-
-// lidade total, então DEGRADED em vez de OFFLINE). 4xx genérico (ex.: 404)
-// também nunca é ONLINE. 5xx é OFFLINE. Status ausente/não numérico é
-// resposta impossível de classificar → UNKNOWN.
-function classifyHealthResponse(response, latencyMs) {
-  const httpStatus = typeof response?.status === "number" ? response.status : null;
-  if (httpStatus == null) {
-    return { status: "UNKNOWN", errorCode: "health_unexpected_response", latencyMs, httpStatus: null };
-  }
-  if (httpStatus >= 200 && httpStatus < 300) {
-    return { status: "ONLINE", errorCode: null, latencyMs, httpStatus };
-  }
-  if (httpStatus >= 500) {
-    return { status: "OFFLINE", errorCode: "health_http_5xx", latencyMs, httpStatus };
-  }
-  if (httpStatus >= 400) {
-    return { status: "DEGRADED", errorCode: "health_http_4xx", latencyMs, httpStatus };
-  }
-  // 1xx/3xx residual (fetch já segue redirects; resposta final cai nos
-  // ramos acima). Resposta alcançável mas fora do esperado → DEGRADED.
-  return { status: "DEGRADED", errorCode: "health_unexpected_response", latencyMs, httpStatus };
-}
-
-async function probeHealth(cacheKey, url) {
-  const cached = healthCacheGet(cacheKey);
-  if (cached) return cached;
-
-  const startedAt = Date.now();
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), HEALTH_TIMEOUT_MS);
-  let outcome;
-  try {
-    const response = await fetch(url, { method: "GET", signal: controller.signal });
-    outcome = classifyHealthResponse(response, Date.now() - startedAt);
-  } catch (err) {
-    const latencyMs = Date.now() - startedAt;
-    outcome = err?.name === "AbortError"
-      ? { status: "OFFLINE", errorCode: "health_timeout", latencyMs, httpStatus: null }
-      : { status: "OFFLINE", errorCode: "health_network_error", latencyMs, httpStatus: null };
-  } finally {
-    clearTimeout(timer);
-  }
-
-  const checked = { ...outcome, checkedAt: new Date().toISOString(), source: "probe" };
-  healthCacheSet(cacheKey, checked);
-  return checked;
-}
-
-// ── Supabase real health (Microgate 17 / correção Microgate 38) ─────────
-// Probe GET-only e sem escrita contra a raiz do PostgREST de cada projeto
-// Supabase (`/rest/v1/`), autenticado só com a anon key do MESMO ambiente —
-// nunca service_role, nunca a anon key do outro ambiente. URLs FIXAS
-// (constantes de servidor): nunca aceitar url/host/project vindos de query,
-// pelo mesmo motivo de HEALTH_TARGETS acima (evitar proxy/SSRF). O corpo da
-// resposta (OpenAPI/schema do PostgREST) nunca é lido nem exposto — só o
-// status HTTP é usado para classificar. Auth/Realtime têm probes próprios
-// (abaixo).
-//
-// IMPORTANTE (Microgate 38): este GET em `/rest/v1/` é usado SOMENTE como
-// verificação de reachability/policy do API Gateway — ele NÃO valida
-// consulta real de tabela nem afirma saúde end-to-end do PostgREST. Desde
-// 2026 o Supabase rejeita (401/403) o acesso de chaves public/anon à
-// raiz/OpenAPI de `/rest/v1/`; essa rejeição é política esperada do
-// gateway, não uma falha — por isso 401/403 aqui classificam como ONLINE.
-const SUPABASE_HML_URL = "https://zzixvyspwszewhxzusot.supabase.co";
-const SUPABASE_PROD_URL = "https://rwnzggjxhxnfrhstbxkm.supabase.co";
-
-const SUPABASE_TARGETS = {
-  homologacao: { url: SUPABASE_HML_URL, cacheKey: "health:hml:supabase" },
-  producao: { url: SUPABASE_PROD_URL, cacheKey: "health:prod:supabase" },
+const ALVOS_SUPABASE = {
+  homologacao: { url: URL_SUPABASE_HML, cacheKey: "health:hml:supabase" },
+  producao: { url: URL_SUPABASE_PROD, cacheKey: "health:prod:supabase" },
 };
 
-// Mapeamento fixo ambiente → variável de chave: cada ambiente lê SOMENTE a
-// sua própria env var, nunca a do outro (sem fallback cruzado) e nunca
-// SUPABASE_SERVICE_ROLE_KEY/VITE_SUPABASE_ANON_KEY/SUPABASE_ANON_KEY.
-function supabaseAnonKey(environment) {
-  if (environment === "homologacao") return process.env.SUPABASE_HML_ANON_KEY || "";
-  if (environment === "producao") return process.env.SUPABASE_PROD_ANON_KEY || "";
+const ALVOS_DO_LOGIN = {
+  homologacao: { url: URL_SUPABASE_HML, cacheKey: "health:hml:auth" },
+  producao: { url: URL_SUPABASE_PROD, cacheKey: "health:prod:auth" },
+};
+
+const ALVOS_DO_TEMPO_REAL = {
+  homologacao: { url: URL_SUPABASE_HML, cacheKey: "health:hml:realtime" },
+  producao: { url: URL_SUPABASE_PROD, cacheKey: "health:prod:realtime" },
+};
+
+// Chave anon fixa por ambiente: cada um lê SOMENTE a sua variável, sem
+// alternativa cruzada e sem SUPABASE_SERVICE_ROLE_KEY nem VITE_SUPABASE_ANON_KEY.
+function chaveAnonDoAmbiente(ambiente) {
+  if (ambiente === "homologacao") return process.env.SUPABASE_HML_ANON_KEY || "";
+  if (ambiente === "producao") return process.env.SUPABASE_PROD_ANON_KEY || "";
   return "";
 }
 
-// Classifica a resposta HTTP do probe Supabase (contrato §11 do Microgate
-// 17, revisado no Microgate 38 — contrato 2026 da raiz `/rest/v1/`). Nunca
-// ONLINE fora de 2xx, EXCETO 401/403: na raiz/OpenAPI exata (`/rest/v1/`)
-// essa rejeição é a política ESPERADA do API Gateway para chaves
-// public/anon (não uma falha de credencial) — por isso classifica ONLINE
-// com errorCode nulo e source "policy_probe" (nunca afirma saúde end-to-end
-// do PostgREST, só que o gateway está acessível e aplicando a política
-// esperada). 404 e demais 4xx residuais → resposta alcançável mas fora do
-// esperado → DEGRADED (nunca mascarados como ONLINE). 408 e 5xx → OFFLINE.
-// Status ausente/não numérico → impossível classificar → UNKNOWN.
-function classifySupabaseResponse(response, latencyMs) {
-  const httpStatus = typeof response?.status === "number" ? response.status : null;
+const statusHttpDe = (resposta) => (typeof resposta?.status === "number" ? resposta.status : null);
+
+// Frontend e API: ONLINE só em 2xx. 5xx é OFFLINE. Outros 4xx (inclusive
+// 401/403 e 404) são DEGRADED (o alvo respondeu, mas fora do esperado, o que
+// não prova indisponibilidade total). Status ausente ou que não é número não
+// dá para classificar: UNKNOWN.
+function classificarFrontendOuApi(resposta, latencyMs) {
+  const httpStatus = statusHttpDe(resposta);
+  if (httpStatus == null) {
+    return { status: "UNKNOWN", errorCode: "health_unexpected_response", latencyMs, httpStatus: null };
+  }
+  if (httpStatus >= 200 && httpStatus < 300) return { status: "ONLINE", errorCode: null, latencyMs, httpStatus };
+  if (httpStatus >= 500) return { status: "OFFLINE", errorCode: "health_http_5xx", latencyMs, httpStatus };
+  if (httpStatus >= 400) return { status: "DEGRADED", errorCode: "health_http_4xx", latencyMs, httpStatus };
+  // 1xx e 3xx sobram só se o fetch não seguiu o redirecionamento: o alvo está
+  // alcançável, mas a resposta não é a esperada.
+  return { status: "DEGRADED", errorCode: "health_unexpected_response", latencyMs, httpStatus };
+}
+
+// Supabase (raiz do PostgREST): é só uma checagem de que o portal responde e
+// aplica a política dele. Desde 2026 o Supabase rejeita (401/403) chaves anon
+// nessa raiz, e isso é a política esperada, não falha: conta como ONLINE com
+// source "policy_probe". 404 e demais 4xx são DEGRADED; 408 e 5xx, OFFLINE.
+function classificarSupabase(resposta, latencyMs) {
+  const httpStatus = statusHttpDe(resposta);
   if (httpStatus == null) {
     return { status: "UNKNOWN", errorCode: "supabase_invalid_response", latencyMs, httpStatus: null };
   }
-  if (httpStatus >= 200 && httpStatus < 300) {
-    return { status: "ONLINE", errorCode: null, latencyMs, httpStatus };
-  }
+  if (httpStatus >= 200 && httpStatus < 300) return { status: "ONLINE", errorCode: null, latencyMs, httpStatus };
   if (httpStatus === 401 || httpStatus === 403) {
-    return {
-      status: "ONLINE", errorCode: null, latencyMs, httpStatus, source: "policy_probe",
-    };
+    return { status: "ONLINE", errorCode: null, latencyMs, httpStatus, source: "policy_probe" };
   }
-  if (httpStatus === 408) {
-    return { status: "OFFLINE", errorCode: "supabase_timeout", latencyMs, httpStatus };
-  }
-  if (httpStatus >= 500) {
-    return { status: "OFFLINE", errorCode: "supabase_unavailable", latencyMs, httpStatus };
-  }
+  if (httpStatus === 408) return { status: "OFFLINE", errorCode: "supabase_timeout", latencyMs, httpStatus };
+  if (httpStatus >= 500) return { status: "OFFLINE", errorCode: "supabase_unavailable", latencyMs, httpStatus };
   return { status: "DEGRADED", errorCode: "supabase_unexpected_response", latencyMs, httpStatus };
 }
 
-// GET puro, sem body, com apenas o header `apikey` (mínimo necessário) —
-// nunca Authorization do operador, nunca service_role, nunca token
-// GitHub/Vercel. O corpo da resposta nunca é lido (nem .json() nem .text()):
-// só response.status é usado, então o schema do PostgREST nunca chega ao
-// payload nem a logs.
-async function probeSupabase(cacheKey, url, apikey) {
-  const cached = healthCacheGet(cacheKey);
-  if (cached) return cached;
-
-  const startedAt = Date.now();
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), HEALTH_TIMEOUT_MS);
-  let outcome;
-  try {
-    const response = await fetch(`${url}/rest/v1/`, {
-      method: "GET",
-      signal: controller.signal,
-      headers: { apikey },
-    });
-    outcome = classifySupabaseResponse(response, Date.now() - startedAt);
-  } catch (err) {
-    const latencyMs = Date.now() - startedAt;
-    outcome = err?.name === "AbortError"
-      ? { status: "OFFLINE", errorCode: "supabase_timeout", latencyMs, httpStatus: null }
-      : { status: "OFFLINE", errorCode: "supabase_network_error", latencyMs, httpStatus: null };
-  } finally {
-    clearTimeout(timer);
-  }
-
-  // "source: probe" é o default; classifySupabaseResponse pode sobrescrever
-  // com "policy_probe" (401/403 na raiz — ver comentário acima) via spread.
-  const checked = { source: "probe", ...outcome, checkedAt: new Date().toISOString() };
-  healthCacheSet(cacheKey, checked);
-  return checked;
-}
-
-// Verificação independente por ambiente: sem a anon key correspondente,
-// nenhum fetch é feito (§6/§13) — UNKNOWN/not_configured, latencyMs null.
-async function supabaseCheck(environment) {
-  const target = SUPABASE_TARGETS[environment];
-  const apikey = supabaseAnonKey(environment);
-  if (!apikey) {
-    return { status: "UNKNOWN", checkedAt: null, latencyMs: null, errorCode: "supabase_not_configured", source: "not_configured" };
-  }
-  return probeSupabase(target.cacheKey, target.url, apikey);
-}
-
-// ── Auth real health (Microgate 19) ─────────────────────────────────────
-// Probe GET-only e sem escrita contra `/auth/v1/health` (GoTrue) de cada
-// projeto Supabase, autenticado só com a anon key do MESMO ambiente — nunca
-// service_role, nunca a anon key do outro ambiente. Deliberadamente
-// independente de api/auth-health.js (diagnóstico administrativo protegido
-// com service_role/RPC/admin-users — escopo maior, não usado aqui). URLs
-// FIXAS (constantes de servidor): nunca aceitar url/host/project/ref/target
-// vindos de query. O corpo da resposta do GoTrue nunca é lido nem exposto —
-// só o status HTTP é usado para classificar. Realtime permanece fora de
-// escopo (UNKNOWN/not_connected via notConnectedCheck).
-const AUTH_TARGETS = {
-  homologacao: { url: SUPABASE_HML_URL, cacheKey: "health:hml:auth" },
-  producao: { url: SUPABASE_PROD_URL, cacheKey: "health:prod:auth" },
-};
-
-// Mesmo mapeamento fixo ambiente → variável de chave do Supabase real
-// (Microgate 17): cada ambiente lê SOMENTE a sua própria anon key, nunca a
-// do outro (sem fallback cruzado) e nunca SUPABASE_SERVICE_ROLE_KEY.
-function authAnonKey(environment) {
-  return supabaseAnonKey(environment);
-}
-
-// Classifica a resposta HTTP do probe Auth (contrato §10 do Microgate 19).
-// Nunca ONLINE fora de 2xx. 401/403 é problema de credencial (a anon key
-// pode estar revogada/errada) → DEGRADED, não OFFLINE. 404 e demais 4xx
-// residuais → resposta alcançável mas fora do esperado → DEGRADED. 5xx →
-// OFFLINE. Status ausente/não numérico → impossível classificar → UNKNOWN.
-function classifyAuthResponse(response, latencyMs) {
-  const httpStatus = typeof response?.status === "number" ? response.status : null;
+// Login (GoTrue): ONLINE só em 2xx. 401/403 indica problema com a chave
+// (talvez revogada ou errada): DEGRADED, não OFFLINE. 5xx é OFFLINE.
+function classificarLogin(resposta, latencyMs) {
+  const httpStatus = statusHttpDe(resposta);
   if (httpStatus == null) {
     return { status: "UNKNOWN", errorCode: "auth_invalid_response", latencyMs, httpStatus: null };
   }
-  if (httpStatus >= 200 && httpStatus < 300) {
-    return { status: "ONLINE", errorCode: null, latencyMs, httpStatus };
-  }
+  if (httpStatus >= 200 && httpStatus < 300) return { status: "ONLINE", errorCode: null, latencyMs, httpStatus };
   if (httpStatus === 401 || httpStatus === 403) {
     return { status: "DEGRADED", errorCode: "auth_key_rejected", latencyMs, httpStatus };
   }
-  if (httpStatus >= 500) {
-    return { status: "OFFLINE", errorCode: "auth_unavailable", latencyMs, httpStatus };
-  }
+  if (httpStatus >= 500) return { status: "OFFLINE", errorCode: "auth_unavailable", latencyMs, httpStatus };
   return { status: "DEGRADED", errorCode: "auth_unexpected_response", latencyMs, httpStatus };
 }
 
-// GET puro, sem body, com apenas o header `apikey` (mínimo necessário) —
-// nunca Authorization do operador, nunca service_role, nunca token
-// GitHub/Vercel. O corpo da resposta nunca é lido (nem .json() nem .text()):
-// só response.status é usado, então o body do GoTrue nunca chega ao
-// payload nem a logs.
-async function probeAuth(cacheKey, url, apikey) {
-  const cached = healthCacheGet(cacheKey);
-  if (cached) return cached;
-
-  const startedAt = Date.now();
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), HEALTH_TIMEOUT_MS);
-  let outcome;
-  try {
-    const response = await fetch(`${url}/auth/v1/health`, {
-      method: "GET",
-      signal: controller.signal,
-      headers: { apikey },
-    });
-    outcome = classifyAuthResponse(response, Date.now() - startedAt);
-  } catch (err) {
-    const latencyMs = Date.now() - startedAt;
-    outcome = err?.name === "AbortError"
-      ? { status: "OFFLINE", errorCode: "auth_timeout", latencyMs, httpStatus: null }
-      : { status: "OFFLINE", errorCode: "auth_network_error", latencyMs, httpStatus: null };
-  } finally {
-    clearTimeout(timer);
-  }
-
-  const checked = { ...outcome, checkedAt: new Date().toISOString(), source: "probe" };
-  healthCacheSet(cacheKey, checked);
-  return checked;
-}
-
-// Verificação independente por ambiente: sem a anon key correspondente,
-// nenhum fetch é feito (§6/§13) — UNKNOWN/not_configured, latencyMs null.
-async function authCheck(environment) {
-  const target = AUTH_TARGETS[environment];
-  const apikey = authAnonKey(environment);
-  if (!apikey) {
-    return { status: "UNKNOWN", checkedAt: null, latencyMs: null, errorCode: "auth_not_configured", source: "not_configured" };
-  }
-  return probeAuth(target.cacheKey, target.url, apikey);
-}
-
-// ── Realtime real health (Microgate 21, corrigido no Microgate 38) ──────
-// O antigo probe HTTP (`GET /realtime/v1/api/ping`) foi REMOVIDO: não prova
-// mais saúde do Realtime (o gateway aceita a rota mas rejeita a
-// public/anon key nesta fase — ver evidência do Microgate 38). Em seu lugar,
-// um handshake WebSocket real e mínimo — sem channel, sem subscribe, sem
-// broadcast/Presence/postgres_changes, sem enviar nenhum frame WebSocket —
-// contra `/realtime/v1/websocket`, autenticado só com a anon key do MESMO
-// ambiente (nunca service_role, nunca a anon key do outro ambiente). URLs
-// FIXAS (constantes de servidor): nunca aceitar url/host/project/ref/
-// realtime/socket vindos de query. O corpo de qualquer resposta HTTP
-// (quando o gateway não faz upgrade) nunca é lido nem exposto — só o status
-// HTTP/upgrade é usado para classificar. A anon key só é usada no query
-// string da própria conexão (contrato do protocolo Realtime) — nunca em
-// header, log, exceção ou errorCode.
-const REALTIME_TARGETS = {
-  homologacao: { url: SUPABASE_HML_URL, cacheKey: "health:hml:realtime" },
-  producao: { url: SUPABASE_PROD_URL, cacheKey: "health:prod:realtime" },
-};
-
-// Mesmo mapeamento fixo ambiente → variável de chave do Supabase/Auth real:
-// cada ambiente lê SOMENTE a sua própria anon key, nunca a do outro (sem
-// fallback cruzado) e nunca SUPABASE_SERVICE_ROLE_KEY.
-function realtimeAnonKey(environment) {
-  return supabaseAnonKey(environment);
-}
-
-// Classifica o resultado do handshake WebSocket Realtime (contrato §3 do
-// Microgate 38). 101 (upgrade aceito) → ONLINE. 401/403 (key rejeitada pelo
-// gateway) → DEGRADED. 429 (rate limit do gateway) → DEGRADED. 5xx →
-// OFFLINE. Qualquer outro status HTTP (200 sem upgrade, 404, etc.) ou status
-// ausente/não numérico → resposta fora do contrato esperado → UNKNOWN.
-function classifyRealtimeHandshake(httpStatus, latencyMs) {
+// Tempo real: 101 (troca de protocolo aceita) é ONLINE; 401/403 e 429 são
+// DEGRADED; 5xx é OFFLINE; qualquer outro status HTTP, ou a falta dele, foge
+// do esperado: UNKNOWN.
+function classificarTempoReal(httpStatus, latencyMs) {
   if (typeof httpStatus !== "number") {
     return { status: "UNKNOWN", errorCode: "realtime_invalid_response", latencyMs, httpStatus: null };
   }
-  if (httpStatus === 101) {
-    return { status: "ONLINE", errorCode: null, latencyMs, httpStatus };
-  }
+  if (httpStatus === 101) return { status: "ONLINE", errorCode: null, latencyMs, httpStatus };
   if (httpStatus === 401 || httpStatus === 403) {
     return { status: "DEGRADED", errorCode: "realtime_key_rejected", latencyMs, httpStatus };
   }
-  if (httpStatus === 429) {
-    return { status: "DEGRADED", errorCode: "realtime_rate_limited", latencyMs, httpStatus };
-  }
-  if (httpStatus >= 500) {
-    return { status: "OFFLINE", errorCode: "realtime_unavailable", latencyMs, httpStatus };
-  }
+  if (httpStatus === 429) return { status: "DEGRADED", errorCode: "realtime_rate_limited", latencyMs, httpStatus };
+  if (httpStatus >= 500) return { status: "OFFLINE", errorCode: "realtime_unavailable", latencyMs, httpStatus };
   return { status: "UNKNOWN", errorCode: "realtime_invalid_response", latencyMs, httpStatus };
 }
 
-// Handshake WebSocket real e mínimo via node:https — apenas o GET com
-// headers de Upgrade é enviado; a apikey vai SOMENTE no query string da
-// conexão (contrato do protocolo Realtime), nunca em header/log/exceção.
-// Ao receber o upgrade (101) ou qualquer resposta HTTP normal, o socket é
-// destruído IMEDIATAMENTE — nenhum frame WebSocket é enviado, nenhum
-// channel/subscribe/broadcast/Presence/postgres_changes é criado. O corpo
-// de uma eventual resposta HTTP (quando o gateway não faz upgrade) nunca é
-// lido. Estruturado como Promise sobre https.request para permitir mock
-// determinístico de node:https nos testes (sem depender de internet).
-function performRealtimeHandshake(host, apikey) {
-  return new Promise((resolve) => {
-    const startedAt = Date.now();
-    let settled = false;
-    const finish = (outcome) => {
-      if (settled) return;
-      settled = true;
-      resolve(outcome);
-    };
+// Sonda HTTP genérica: consulta a memória curta, faz a chamada com prazo,
+// classifica pelo status e guarda. Erro de rede ou timeout vira OFFLINE com o
+// código informado. O `source` padrão é "probe" e a classificação pode
+// trocá-lo (a do Supabase usa "policy_probe").
+async function sondarPorHttp({ chave, chamar, classificar, codigoDeTimeout, codigoDeRede }) {
+  const guardado = memoriaDasSondas.ler(chave);
+  if (guardado) return guardado;
 
-    const path = `/realtime/v1/websocket?apikey=${encodeURIComponent(apikey)}&vsn=1.0.0`;
-    let req;
+  const inicio = Date.now();
+  const controle = new AbortController();
+  const relogio = setTimeout(() => controle.abort(), PRAZO_DAS_SONDAS_MS);
+  let resultado;
+  try {
+    const resposta = await chamar(controle.signal);
+    resultado = classificar(resposta, Date.now() - inicio);
+  } catch (erro) {
+    const codigo = erro?.name === "AbortError" ? codigoDeTimeout : codigoDeRede;
+    resultado = { status: "OFFLINE", errorCode: codigo, latencyMs: Date.now() - inicio, httpStatus: null };
+  } finally {
+    clearTimeout(relogio);
+  }
+
+  const verificado = { source: "probe", ...resultado, checkedAt: new Date().toISOString() };
+  memoriaDasSondas.guardar(chave, verificado);
+  return verificado;
+}
+
+const sondarFrontendOuApi = (chave, url) => sondarPorHttp({
+  chave,
+  chamar: (signal) => fetch(url, { method: "GET", signal }),
+  classificar: classificarFrontendOuApi,
+  codigoDeTimeout: "health_timeout",
+  codigoDeRede: "health_network_error",
+});
+
+// Só o cabeçalho `apikey` (o mínimo): nunca o Authorization do operador, nunca
+// a service_role, nunca tokens do GitHub ou da Vercel.
+const sondarSupabase = (chave, url, apikey) => sondarPorHttp({
+  chave,
+  chamar: (signal) => fetch(`${url}/rest/v1/`, { method: "GET", signal, headers: { apikey } }),
+  classificar: classificarSupabase,
+  codigoDeTimeout: "supabase_timeout",
+  codigoDeRede: "supabase_network_error",
+});
+
+const sondarLogin = (chave, url, apikey) => sondarPorHttp({
+  chave,
+  chamar: (signal) => fetch(`${url}/auth/v1/health`, { method: "GET", signal, headers: { apikey } }),
+  classificar: classificarLogin,
+  codigoDeTimeout: "auth_timeout",
+  codigoDeRede: "auth_network_error",
+});
+
+// Handshake WebSocket real e mínimo, com node:https: só o GET com os
+// cabeçalhos de Upgrade. A apikey vai APENAS na query string (contrato do
+// protocolo Realtime), nunca em cabeçalho, log ou erro. Ao receber o upgrade
+// (101) ou qualquer resposta HTTP, o socket é destruído na hora: nenhum frame
+// é enviado e nenhum canal é criado. O corpo da resposta nunca é lido. É uma
+// Promise sobre https.request para os testes poderem simular o node:https.
+function fazerHandshakeDoTempoReal(host, apikey) {
+  return new Promise((resolver) => {
+    const inicio = Date.now();
+    let encerrado = false;
+    const concluir = (resultado) => {
+      if (encerrado) return;
+      encerrado = true;
+      resolver(resultado);
+    };
+    const falhou = (codigo) => concluir({
+      status: "OFFLINE", errorCode: codigo, latencyMs: Date.now() - inicio, httpStatus: null,
+    });
+
+    let requisicao;
     try {
-      req = https.request({
+      requisicao = https.request({
         host,
-        path,
+        path: `/realtime/v1/websocket?apikey=${encodeURIComponent(apikey)}&vsn=1.0.0`,
         method: "GET",
-        timeout: HEALTH_TIMEOUT_MS,
+        timeout: PRAZO_DAS_SONDAS_MS,
         headers: {
           Host: host,
           Upgrade: "websocket",
@@ -931,139 +737,124 @@ function performRealtimeHandshake(host, apikey) {
         },
       });
     } catch {
-      finish({ status: "OFFLINE", errorCode: "realtime_network_error", latencyMs: Date.now() - startedAt, httpStatus: null });
+      falhou("realtime_network_error");
       return;
     }
 
-    req.on("upgrade", (res, socket) => {
-      const outcome = classifyRealtimeHandshake(res.statusCode, Date.now() - startedAt);
+    requisicao.on("upgrade", (resposta, socket) => {
+      const resultado = classificarTempoReal(resposta.statusCode, Date.now() - inicio);
       socket.destroy();
-      finish(outcome);
+      concluir(resultado);
     });
 
-    req.on("response", (res) => {
-      const outcome = classifyRealtimeHandshake(res.statusCode, Date.now() - startedAt);
-      res.resume();
-      finish(outcome);
+    requisicao.on("response", (resposta) => {
+      const resultado = classificarTempoReal(resposta.statusCode, Date.now() - inicio);
+      resposta.resume();
+      concluir(resultado);
     });
 
-    req.on("timeout", () => {
-      req.destroy();
-      finish({ status: "OFFLINE", errorCode: "realtime_timeout", latencyMs: Date.now() - startedAt, httpStatus: null });
+    requisicao.on("timeout", () => {
+      requisicao.destroy();
+      falhou("realtime_timeout");
     });
 
-    req.on("error", () => {
-      finish({ status: "OFFLINE", errorCode: "realtime_network_error", latencyMs: Date.now() - startedAt, httpStatus: null });
-    });
+    requisicao.on("error", () => falhou("realtime_network_error"));
 
-    req.end();
+    requisicao.end();
   });
 }
 
-async function probeRealtime(cacheKey, url, apikey) {
-  const cached = healthCacheGet(cacheKey);
-  if (cached) return cached;
+async function sondarTempoReal(chave, url, apikey) {
+  const guardado = memoriaDasSondas.ler(chave);
+  if (guardado) return guardado;
 
-  const host = new URL(url).host;
-  const outcome = await performRealtimeHandshake(host, apikey);
-  const checked = { ...outcome, checkedAt: new Date().toISOString(), source: "probe" };
-  healthCacheSet(cacheKey, checked);
-  return checked;
+  const resultado = await fazerHandshakeDoTempoReal(new URL(url).host, apikey);
+  const verificado = { source: "probe", ...resultado, checkedAt: new Date().toISOString() };
+  memoriaDasSondas.guardar(chave, verificado);
+  return verificado;
 }
 
-// Verificação independente por ambiente: sem a anon key correspondente,
-// nenhum fetch é feito (§6/§13) — UNKNOWN/not_configured, latencyMs null.
-async function realtimeCheck(environment) {
-  const target = REALTIME_TARGETS[environment];
-  const apikey = realtimeAnonKey(environment);
+// Verificação por ambiente: sem a chave anon dele não há chamada nenhuma
+// (UNKNOWN / not_configured, sem latência).
+async function verificarNoAmbiente(ambiente, alvos, codigoNaoConfigurado, sondar) {
+  const apikey = chaveAnonDoAmbiente(ambiente);
   if (!apikey) {
-    return { status: "UNKNOWN", checkedAt: null, latencyMs: null, errorCode: "realtime_not_configured", source: "not_configured" };
+    return {
+      status: "UNKNOWN", checkedAt: null, latencyMs: null, errorCode: codigoNaoConfigurado, source: "not_configured",
+    };
   }
-  return probeRealtime(target.cacheKey, target.url, apikey);
+  const alvo = alvos[ambiente];
+  return sondar(alvo.cacheKey, alvo.url, apikey);
 }
 
-async function healthData() {
-  const probes = [
-    { environment: "homologacao", check: "frontend", ...HEALTH_TARGETS.homologacao.frontend },
-    { environment: "homologacao", check: "api", ...HEALTH_TARGETS.homologacao.api },
-    { environment: "producao", check: "frontend", ...HEALTH_TARGETS.producao.frontend },
-    { environment: "producao", check: "api", ...HEALTH_TARGETS.producao.api },
+// Falha inesperada de uma sonda (que não deveria acontecer, pois cada uma
+// captura os próprios erros): vira UNKNOWN em vez de derrubar as demais.
+const sondaComFalhaInesperada = (codigo) => ({
+  status: "UNKNOWN", checkedAt: new Date().toISOString(), latencyMs: null, errorCode: codigo, source: "probe",
+});
+
+const valorOuFalha = (resultado, codigo) =>
+  (resultado.status === "fulfilled" ? resultado.value : sondaComFalhaInesperada(codigo));
+
+async function dadosDeSaude() {
+  const sondas = [
+    { ambiente: "homologacao", verificacao: "frontend", ...ALVOS_FRONTEND_E_API.homologacao.frontend },
+    { ambiente: "homologacao", verificacao: "api", ...ALVOS_FRONTEND_E_API.homologacao.api },
+    { ambiente: "producao", verificacao: "frontend", ...ALVOS_FRONTEND_E_API.producao.frontend },
+    { ambiente: "producao", verificacao: "api", ...ALVOS_FRONTEND_E_API.producao.api },
   ];
 
-  // Isolamento: uma falha (rede/timeout) num probe não pode apagar os
-  // resultados dos demais — cada probe já captura seus próprios erros, e
-  // allSettled garante que mesmo uma rejeição inesperada não propague.
-  const settled = await Promise.allSettled(probes.map((p) => probeHealth(p.cacheKey, p.url)));
-
-  const results = { homologacao: {}, producao: {} };
-  settled.forEach((result, idx) => {
-    const p = probes[idx];
-    results[p.environment][p.check] = result.status === "fulfilled"
-      ? result.value
-      : { status: "UNKNOWN", checkedAt: new Date().toISOString(), latencyMs: null, errorCode: "health_unknown_error", source: "probe" };
+  // Isolamento: uma falha de rede ou de timeout numa sonda não apaga o
+  // resultado das outras (allSettled).
+  const resultadosDasSondas = await Promise.allSettled(
+    sondas.map((sonda) => sondarFrontendOuApi(sonda.cacheKey, sonda.url)),
+  );
+  const porAmbiente = { homologacao: {}, producao: {} };
+  resultadosDasSondas.forEach((resultado, posicao) => {
+    const sonda = sondas[posicao];
+    porAmbiente[sonda.ambiente][sonda.verificacao] = valorOuFalha(resultado, "health_unknown_error");
   });
 
-  // Supabase HML/PROD são independentes entre si e independentes de
-  // Frontend/API/GitHub/Vercel — allSettled próprio, nunca compartilhado.
-  const supabaseSettled = await Promise.allSettled([
-    supabaseCheck("homologacao"),
-    supabaseCheck("producao"),
-  ]);
-  const supabaseResults = supabaseSettled.map((result) => (result.status === "fulfilled"
-    ? result.value
-    : { status: "UNKNOWN", checkedAt: new Date().toISOString(), latencyMs: null, errorCode: "supabase_invalid_response", source: "probe" }));
+  // Supabase, login e tempo real são independentes entre si e dos demais:
+  // cada grupo roda no seu próprio allSettled, um depois do outro.
+  const rodarGrupo = async (alvos, codigoNaoConfigurado, sondar, codigoDaFalha) => {
+    const resultados = await Promise.allSettled([
+      verificarNoAmbiente("homologacao", alvos, codigoNaoConfigurado, sondar),
+      verificarNoAmbiente("producao", alvos, codigoNaoConfigurado, sondar),
+    ]);
+    return resultados.map((resultado) => valorOuFalha(resultado, codigoDaFalha));
+  };
 
-  // Auth HML/PROD são independentes entre si e independentes de
-  // Frontend/API/Supabase/GitHub/Vercel — allSettled próprio, nunca
-  // compartilhado (Microgate 19, §14).
-  const authSettled = await Promise.allSettled([
-    authCheck("homologacao"),
-    authCheck("producao"),
-  ]);
-  const authResults = authSettled.map((result) => (result.status === "fulfilled"
-    ? result.value
-    : { status: "UNKNOWN", checkedAt: new Date().toISOString(), latencyMs: null, errorCode: "auth_invalid_response", source: "probe" }));
+  const doSupabase = await rodarGrupo(ALVOS_SUPABASE, "supabase_not_configured", sondarSupabase, "supabase_invalid_response");
+  const doLogin = await rodarGrupo(ALVOS_DO_LOGIN, "auth_not_configured", sondarLogin, "auth_invalid_response");
+  const doTempoReal = await rodarGrupo(ALVOS_DO_TEMPO_REAL, "realtime_not_configured", sondarTempoReal, "realtime_invalid_response");
 
-  // Realtime HML/PROD são independentes entre si e independentes de
-  // Frontend/API/Supabase/Auth/GitHub/Vercel — allSettled próprio, nunca
-  // compartilhado (Microgate 21/38, §14). Probe via handshake WebSocket real
-  // (upgrade HTTP 101), sem channel/subscribe/broadcast/Presence.
-  const realtimeSettled = await Promise.allSettled([
-    realtimeCheck("homologacao"),
-    realtimeCheck("producao"),
-  ]);
-  const realtimeResults = realtimeSettled.map((result) => (result.status === "fulfilled"
-    ? result.value
-    : { status: "UNKNOWN", checkedAt: new Date().toISOString(), latencyMs: null, errorCode: "realtime_invalid_response", source: "probe" }));
-
-  const buildEnvironment = (env, supabase, auth, realtime) => ({
-    frontend: results[env].frontend,
-    api: results[env].api,
-    supabase,
-    auth,
-    realtime,
+  const montar = (ambiente, posicao) => ({
+    frontend: porAmbiente[ambiente].frontend,
+    api: porAmbiente[ambiente].api,
+    supabase: doSupabase[posicao],
+    auth: doLogin[posicao],
+    realtime: doTempoReal[posicao],
   });
 
   return {
     environments: {
-      homologacao: buildEnvironment("homologacao", supabaseResults[0], authResults[0], realtimeResults[0]),
-      producao: buildEnvironment("producao", supabaseResults[1], authResults[1], realtimeResults[1]),
+      homologacao: montar("homologacao", 0),
+      producao: montar("producao", 1),
     },
   };
 }
 
-function historyData() {
-  return { items: [], source: "not_connected" };
-}
+// ───────────── demais recursos e entrada ─────────────
 
-// ── Métricas do banco (Monitoramento do Banco, admin) ──────────────────
-// Cada site só mostra o próprio ambiente: mais simples e mais seguro que
-// um ambiente ler o outro (sem chave cruzada, sem risco de rótulo errado).
-async function databaseData() {
-  return buscarMetricasDoProprioBanco();
-}
+const dadosDoHistorico = () => ({ items: [], source: "not_connected" });
 
-const RESOURCE_ENVELOPE_SOURCE = {
+// Métricas do banco (Monitoramento do Banco): cada site mostra só o próprio
+// ambiente, o que é mais simples e mais seguro do que um ler o outro (sem
+// chave cruzada nem risco de rótulo trocado).
+const dadosDoBanco = () => buscarMetricasDoProprioBanco();
+
+const ORIGEM_PADRAO_DO_ENVELOPE = {
   environments: "static",
   compare: "not_connected",
   deployments: "not_connected",
@@ -1072,43 +863,39 @@ const RESOURCE_ENVELOPE_SOURCE = {
   database: "live",
 };
 
-const RESOURCES = {
-  environments: environmentsData,
-  compare: compareData,
-  deployments: deploymentsData,
-  health: healthData,
-  history: historyData,
-  database: databaseData,
+const RECURSOS = {
+  environments: dadosDosAmbientes,
+  compare: dadosDaComparacao,
+  deployments: dadosDasPublicacoes,
+  health: dadosDeSaude,
+  history: dadosDoHistorico,
+  database: dadosDoBanco,
 };
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
-    return json(res, 405, { error: "method_not_allowed" });
+    return responder(res, 405, { error: "method_not_allowed" });
   }
 
-  const auth = await checkAuth(req);
-  if (auth.status !== 200) return json(res, auth.status, { error: auth.error });
+  const acesso = await conferirAcesso(req);
+  if (acesso.status !== 200) return responder(res, acesso.status, { error: acesso.error });
 
-  // Contrato explícito: resource é obrigatório (sem default implícito) para
-  // que o consumidor sempre declare o que espera receber. Ausente ou
-  // desconhecido → 400.
-  const resource = clean(req.query?.resource, 40);
-  const build = resource ? RESOURCES[resource] : null;
-  if (!build) return json(res, 400, { error: "resource_invalido" });
+  // O recurso é obrigatório (sem padrão implícito) para quem consulta sempre
+  // declarar o que espera. Ausente ou desconhecido: 400.
+  const recurso = clean(req.query?.resource, 40);
+  const montar = recurso ? RECURSOS[recurso] : null;
+  if (!montar) return responder(res, 400, { error: "resource_invalido" });
 
-  const data = await build();
-  // Para "compare" o source depende do runtime (not_configured/github/
-  // github_error); para os demais resources permanece o rótulo estático.
-  const envelopeSource = (data && typeof data === "object" && !Array.isArray(data) && "source" in data)
-    ? data.source
-    : RESOURCE_ENVELOPE_SOURCE[resource];
-
-  return json(res, 200, {
+  const dados = await montar();
+  // Em "compare" o source depende da execução (not_configured, github,
+  // github_error); nos demais recursos vale o rótulo fixo.
+  const temOrigemPropria = dados && typeof dados === "object" && !Array.isArray(dados) && "source" in dados;
+  return responder(res, 200, {
     ok: true,
-    resource,
-    source: envelopeSource,
+    resource: recurso,
+    source: temOrigemPropria ? dados.source : ORIGEM_PADRAO_DO_ENVELOPE[recurso],
     generatedAt: new Date().toISOString(),
-    data,
+    data: dados,
   });
 }
