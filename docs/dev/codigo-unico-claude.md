@@ -108,3 +108,16 @@ Pedido: reescrever `lojaContextoStorage.js`, `useRotasDoApp.js`, `pdvCuponsTermi
 - `SetorImpressorasAdmin.jsx` e `ImpressoesCozinhaAdmin.jsx`: **não alterados**. O que resta do Cursor é marcação JSX
   (classes, props, textos), isto é, o contrato visual; os handlers já são do Claude. Mexer só trocaria a autoria no
   `git blame` e traria risco visual sem ganho.
+
+## Edge Function `gerenciar-usuario-auth`: publicação pendente (18/12/2026)
+
+- Em HML a função **não existe** (a chamada devolve 404; `whatsapp-evolution`, publicada antes, devolve 401). É só o
+  plano B do app: o caminho principal é a rota da Vercel `/api/gerenciar-usuario-auth`, testada logada em HML.
+- A publicação em HML foi tentada e falhou no empacotamento do Supabase: `Failed caching npm package 'ws@8.23.4'`
+  (o npm lista 8.23.4 como a mais recente, mas o arquivo devolve 404; a 8.23.3 funciona). Problema do registro, não do
+  código. Conferido de novo logo depois: continua 404.
+- Para tentar de novo (terminal do usuário, logado na CLI do Supabase), quando o npm corrigir:
+  `npx supabase functions deploy gerenciar-usuario-auth --project-ref zzixvyspwszewhxzusot`
+  (conferir no painel se a verificação de JWT da função deve ficar ligada ou desligada).
+  Se o npm demorar, a saída é fixar uma versão do `ws` na função, o que muda o que é publicado e precisa de teste.
+- Produção (`rwnzggjxhxnfrhstbxkm`): só depois, e só pelo usuário.
