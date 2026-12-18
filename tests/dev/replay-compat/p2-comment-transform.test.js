@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 // Cada teste chama um subprocesso Python (execFileSync) — sob carga (suíte completa
 // rodando em paralelo), o timeout padrão de 5s pode não bastar mesmo sem nada errado.
-vi.setConfig({ testTimeout: 15000 });
+// No Windows cada chamada passa por wsl.exe, que sob carga chega a passar de 35 s: 90 s dá folga
+// sem afrouxar nenhuma verificação (só o tempo-limite deste arquivo muda).
+vi.setConfig({ testTimeout: 90000 });
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';

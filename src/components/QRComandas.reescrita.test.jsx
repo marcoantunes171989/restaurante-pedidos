@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Caracterização do gerador de comandas e do painel gerencial: o HTML renderizado não pode mudar na reescrita.
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { GeradorComandas } from "./QRComandas.jsx";
 import DashboardGerencial from "../pages/admin/DashboardGerencial.jsx";
@@ -14,6 +14,10 @@ const products = [{ id: 1, name: "Burger", price: 30, estoque: 1, estoqueMinimo:
 const comandas = [{ codigo: "HAM-000001", ativa: true }, { codigo: "HAM-000002", ativa: false }, { codigo: "HAM-000003", ativa: true }];
 
 describe("caracterização QRComandas e DashboardGerencial", () => {
+  // O painel calcula "Hoje" e "ontem" pelo relógio: sem congelar a hora, o snapshot muda conforme o horário em que o teste roda.
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-12-17T15:00:00.000Z")); });
+  afterEach(() => { vi.useRealTimers(); });
+
   it("gerador com comandas registradas e logo", () => {
     const props = { prefixoLoja: "HAM", empresa: "Loja X", comandasRegistradas: comandas, orders, lojaId: 1, logoSalvo: "http://x/logo.png", onGerar: () => {} };
     expect(renderToStaticMarkup(<GeradorComandas {...props} />)).toMatchSnapshot();
