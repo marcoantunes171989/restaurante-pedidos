@@ -161,27 +161,35 @@ export function setorDoItemCupom(item, products = [], setores = [], categories =
 
 /** Itens agrupados pelo nome do setor; primeiro os setores cadastrados (na ordem do cadastro), depois os demais. */
 export function agruparItensPorSetor(itens = [], products = [], setores = [], categories = []) {
-  const grupos = new Map();
+  const itensPorSetor = new Map();
   for (const item of itens) {
-    const setor = setorDoItemCupom(item, products, setores, categories);
-    const doSetor = grupos.get(setor) ?? [];
-    doSetor.push(item);
-    grupos.set(setor, doSetor);
+    const nomeDoSetor = setorDoItemCupom(item, products, setores, categories);
+    if (!itensPorSetor.has(nomeDoSetor)) itensPorSetor.set(nomeDoSetor, []);
+    itensPorSetor.get(nomeDoSetor).push(item);
   }
-  const cadastrados = setores.filter((s) => s.ativo !== false).map((s) => s.nome || s.name).filter(Boolean);
-  const ordem = [...cadastrados.filter((n) => grupos.has(n)), ...[...grupos.keys()].filter((n) => !cadastrados.includes(n))];
-  return ordem.map((setor) => ({ setor, itens: grupos.get(setor) }));
+  const nomesCadastrados = setores
+    .filter((setor) => setor.ativo !== false)
+    .map((setor) => setor.nome || setor.name)
+    .filter(Boolean);
+  const nomesEmOrdem = [
+    ...nomesCadastrados.filter((nome) => itensPorSetor.has(nome)),
+    ...[...itensPorSetor.keys()].filter((nome) => !nomesCadastrados.includes(nome)),
+  ];
+  return nomesEmOrdem.map((setor) => ({ setor, itens: itensPorSetor.get(setor) }));
 }
 
 /** Itens de todos os pedidos numa lista só, cada um lembrando de que pedido e comanda veio. */
 function achatarItens(pedidos = []) {
-  const planos = [];
-  for (const o of pedidos) {
-    // _cliente: nome de quem abriu a comanda (dado real, o.customer); sem ele a pré-conta mostra "Sem identificação".
-    const origem = { _pedidoId: o.id, _hora: o.createdAtISO || o.updatedAtISO || null, _comanda: o.command || "", _cliente: o.customer || "" };
-    (o.items || []).forEach((item, indice) => planos.push({ ...item, ...origem, _idx: indice }));
-  }
-  return planos;
+  return pedidos.flatMap((pedido) => {
+    // _cliente é quem abriu a comanda (pedido.customer, dado real); sem ele a pré-conta mostra "Sem identificação".
+    const origem = {
+      _pedidoId: pedido.id,
+      _hora: pedido.createdAtISO || pedido.updatedAtISO || null,
+      _comanda: pedido.command || "",
+      _cliente: pedido.customer || "",
+    };
+    return (pedido.items || []).map((item, indice) => ({ ...item, ...origem, _idx: indice }));
+  });
 }
 
 /**
@@ -1107,12 +1115,14 @@ export async function imprimirPedidosProducaoPorSetor(ctx = {}) {
 export function imprimirFilaProducao(fila, ctx = {}) {
   const setor = fila.setorNome || "Cozinha";
   const pedidoNumero = fila.pedidoNumero || fila.pedidoId || "";
-  const textos = Object.fromEntries(["impressoraNome", "mesa", "comanda", "garcom"].map((campo) => [campo, fila[campo] || ""]));
   const dados = {
     lojaInfo: ctx.lojaInfo,
     setor,
     pedidoNumero,
-    ...textos,
+    impressoraNome: fila.impressoraNome || "",
+    mesa: fila.mesa || "",
+    comanda: fila.comanda || "",
+    garcom: fila.garcom || "",
     atendimento: fila.atendimento || "Salão",
     entradaISO: fila.criadoEmISO || null,
     itens: fila.itens || [],

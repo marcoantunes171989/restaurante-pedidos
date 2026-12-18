@@ -174,10 +174,10 @@ describe("useUserSessionHeartbeat: sessaoDispositivoPronta habilitada após novo
 });
 
 describe("popstate autenticado não encerra sessão (REL-02D-AUTH-HISTORY-A; estrutural)", () => {
-  const posOnPop = hookRotas.indexOf("const onPop = async () => {");
-  const corpoOnPop = hookRotas.slice(posOnPop, hookRotas.indexOf('window.addEventListener("popstate", onPop);'));
+  const posOnPop = hookRotas.indexOf("const aoVoltar = async () => {");
+  const corpoOnPop = hookRotas.slice(posOnPop, hookRotas.indexOf('window.addEventListener("popstate", aoVoltar);'));
 
-  it("handler onPop existe", () => {
+  it("handler do popstate existe", () => {
     expect(posOnPop).toBeGreaterThan(-1);
   });
 
@@ -211,8 +211,8 @@ describe("nenhuma escrita direta em tab_dispositivos (regressão, Gate 8.29)", (
 
 describe("REL-02D-AUTH-HISTORY-E: wiring do App (validação + manterTela)", () => {
   it("listener valida o payload e delega a processarNavegacaoInterna", () => {
-    const posInicio = hookRotas.indexOf("const onNav = (e) => {");
-    const corpo = hookRotas.slice(posInicio, hookRotas.indexOf("window.addEventListener(EVENTO_NAVEGAR_INTERNA, onNav);"));
+    const posInicio = hookRotas.indexOf("const aoNavegar = (evento) => {");
+    const corpo = hookRotas.slice(posInicio, hookRotas.indexOf("window.addEventListener(EVENTO_NAVEGAR_INTERNA, aoNavegar);"));
     expect(posInicio).toBeGreaterThan(-1);
     expect(corpo).toContain("validarRotaNavegacaoInterna");
     expect(corpo).toContain("processarNavegacaoInterna");
@@ -236,9 +236,9 @@ describe("REL-02D-AUTH-HISTORY-E: wiring do App (validação + manterTela)", () 
   });
 
   it("popstate passa pathAtualEfetivo de rotaDoEstado e nunca faz push", () => {
-    const corpo = fatiaEntre(hookRotas, "const onPop = async () => {", 'window.addEventListener("popstate", onPop);');
+    const corpo = fatiaEntre(hookRotas, "const aoVoltar = async () => {", 'window.addEventListener("popstate", aoVoltar);');
     expect(corpo).toContain("pathAtualEfetivo");
-    expect(corpo).toContain("pathDaTelaAtual()");
+    expect(corpo).toContain("caminhoDaTelaAtual()");
     expect(hookRotas).toContain("rotaDoEstado");
     expect(corpo).toContain("aplicarRotaSegura");
     expect(corpo).not.toMatch(/pushState/);

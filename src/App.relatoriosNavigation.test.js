@@ -125,18 +125,18 @@ describe("MICROGATE 03 — wiring estrutural em App.jsx (sentinela sobre o texto
   });
 
   it("16/17. popstate e NotificationBell continuam usando rotaDoEstado central (com relatorioSubRef) — nenhuma History API paralela introduzida", () => {
-    // O path da tela atual vem de pathDaTelaAtual() (refs, incl. relatorioSubRef).
-    expect(hookRotas).toContain("relatorioSubRef.current,");
-    const idxOnPop = hookRotas.indexOf("const onPop = async () => {");
-    const fimOnPop = hookRotas.indexOf('window.addEventListener("popstate", onPop);');
+    // O path da tela atual vem de caminhoDaTelaAtual() (refs, incl. relatorioSub).
+    expect(hookRotas).toContain("tela.relatorioSub,");
+    const idxOnPop = hookRotas.indexOf("const aoVoltar = async () => {");
+    const fimOnPop = hookRotas.indexOf('window.addEventListener("popstate", aoVoltar);');
     const corpoOnPop = hookRotas.slice(idxOnPop, fimOnPop);
-    expect(corpoOnPop).toContain("pathDaTelaAtual()");
+    expect(corpoOnPop).toContain("caminhoDaTelaAtual()");
     expect(corpoOnPop).not.toMatch(/window\.history\.pushState/);
 
-    const idxOnNav = hookRotas.indexOf("const onNav = (e) => {");
-    const fimOnNav = hookRotas.indexOf("window.addEventListener(EVENTO_NAVEGAR_INTERNA, onNav);");
+    const idxOnNav = hookRotas.indexOf("const aoNavegar = (evento) => {");
+    const fimOnNav = hookRotas.indexOf("window.addEventListener(EVENTO_NAVEGAR_INTERNA, aoNavegar);");
     const corpoOnNav = hookRotas.slice(idxOnNav, fimOnNav);
-    expect(corpoOnNav).toContain("pathDaTelaAtual()");
+    expect(corpoOnNav).toContain("caminhoDaTelaAtual()");
     expect(corpoOnNav).not.toMatch(/window\.history\.pushState/);
   });
 

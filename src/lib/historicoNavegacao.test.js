@@ -342,8 +342,8 @@ describe("REL-02D-AUTH-HISTORY-A: wiring estrutural do App (não é prova isolad
   });
 
   it("popstate autenticado não chama logoutRef — sessão permanece", () => {
-    const idxOnPop = hookRotas.indexOf("const onPop = async () => {");
-    const corpo = trechoEntre(hookRotas, "const onPop = async () => {", 'window.addEventListener("popstate", onPop);');
+    const idxOnPop = hookRotas.indexOf("const aoVoltar = async () => {");
+    const corpo = trechoEntre(hookRotas, "const aoVoltar = async () => {", 'window.addEventListener("popstate", aoVoltar);');
     expect(idxOnPop).toBeGreaterThan(-1);
     expect(corpo).not.toMatch(/await logoutRef\.current\(\)/);
     expect(corpo).toContain("executarPopstate");

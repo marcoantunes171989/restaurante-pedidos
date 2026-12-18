@@ -88,3 +88,23 @@ Fora do repositório (a apagar à mão): `src/__antigoA/` (não rastreada) e a p
 Medição em `a5e7bc60`: 8.171 linhas do Cursor (5.691 em produção); o PDB respondia por 2.009 de produção e 456 de
 teste. Como nada em produção o usa e o caminho real de release é independente, o código JS do PDB foi removido
 (recuperável pelo commit `a5e7bc60`). Detalhes, lista e como voltar: `pdb-arquivado.md`.
+
+## Cinco arquivos restantes (18/12/2026)
+
+Pedido: reescrever `lojaContextoStorage.js`, `useRotasDoApp.js`, `pdvCuponsTermicos.js`, `SetorImpressorasAdmin.jsx` e
+`ImpressoesCozinhaAdmin.jsx` (os que mais tinham linhas do Cursor fora do contrato).
+
+- `src/lib/lojaContextoStorage.js`: reescrito por inteiro. Comparado com o antigo, com `localStorage` simulado
+  (inclusive com falhas de leitura/gravação/remoção): 180.000 cenários, zero diferença.
+- `src/hooks/useRotasDoApp.js`: reescrito por inteiro, mesma ordem de efeitos. O teste de caracterização que já existia
+  (hook x referência do App) passa, e uma comparação temporária antigo x novo com 6.000 roteiros também (zero diferença).
+  Três testes que liam o texto-fonte do hook (`App.deviceIntegrity`, `App.relatoriosNavigation`, `historicoNavegacao`)
+  tiveram só as âncoras de nome atualizadas (`onPop`→`aoVoltar`, `onNav`→`aoNavegar`, `pathDaTelaAtual`→`caminhoDaTelaAtual`,
+  `relatorioSubRef.current,`→`tela.relatorioSub,`); a intenção deles (popstate não faz logout nem push, passa o caminho
+  da tela) continua checada.
+- `src/pages/pdv/pdvCuponsTermicos.js`: só `achatarItens`, `agruparItensPorSetor` e `imprimirFilaProducao` foram
+  reescritos. O resto das linhas do Cursor são assinaturas de funções exportadas, chaves do contexto dos cupons e
+  CSS de impressão (contrato). Comparação com o antigo: 12.000 comparações (incluindo o HTML impresso), zero diferença.
+- `SetorImpressorasAdmin.jsx` e `ImpressoesCozinhaAdmin.jsx`: **não alterados**. O que resta do Cursor é marcação JSX
+  (classes, props, textos), isto é, o contrato visual; os handlers já são do Claude. Mexer só trocaria a autoria no
+  `git blame` e traria risco visual sem ganho.
