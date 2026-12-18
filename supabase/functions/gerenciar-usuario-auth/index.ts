@@ -61,16 +61,17 @@ function montarRowApp(p: {
   email: string; nome: string; lojaId: unknown;
   perfil: string; cargoId: unknown; ativo: boolean; idsAcesso: unknown[];
 }) {
-  const row: Record<string, unknown> = {
+  const preenchido = (valor: unknown) => valor != null && valor !== "";
+  const linha: Record<string, unknown> = {
     email: p.email,
     nome: p.nome || p.email,
     perfil: p.perfil || "Operador",
     ativo: p.ativo !== false,
     ids_acesso: Array.isArray(p.idsAcesso) ? p.idsAcesso : [],
   };
-  if (p.lojaId != null && p.lojaId !== "") row.loja_id = p.lojaId;
-  if (p.cargoId != null && p.cargoId !== "") row.cargo_id = Number(p.cargoId);
-  return row;
+  if (preenchido(p.lojaId)) linha.loja_id = p.lojaId;
+  if (preenchido(p.cargoId)) linha.cargo_id = Number(p.cargoId);
+  return linha;
 }
 
 // Fase 1: grava a senha SOMENTE como hash (bcrypt), via a mesma RPC
@@ -127,10 +128,11 @@ async function operadorDoToken(req: Request): Promise<Operador | null> {
   return { email: data.user.email, lojaId: u.loja_id ?? null, superAdmin: !!u.super_admin };
 }
 
+// Super admin gerencia qualquer loja; os demais, só a própria.
 function podeGerenciarLoja(operador: { superAdmin: boolean; lojaId: unknown }, lojaIdAlvo: unknown) {
   if (operador.superAdmin) return true;
-  if (lojaIdAlvo == null || lojaIdAlvo === "") return false;
-  return String(operador.lojaId) === String(lojaIdAlvo);
+  const semLojaAlvo = lojaIdAlvo == null || lojaIdAlvo === "";
+  return !semLojaAlvo && String(operador.lojaId) === String(lojaIdAlvo);
 }
 
 // Operador de loja não mexe em usuário de outra loja (só o administrador geral).

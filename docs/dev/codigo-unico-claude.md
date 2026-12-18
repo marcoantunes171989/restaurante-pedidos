@@ -56,3 +56,14 @@ Fora do repositório (a apagar à mão): `src/__antigoA/` (não rastreada) e a p
 - Validador de migrations: `ADD CONSTRAINT/PRIMARY KEY/UNIQUE/FOREIGN KEY/CHECK` saíam como coluna comum (SAFE_AUTO). **Corrigido** na parte 12 (agora REVIEW_REQUIRED, achado `ADD_CONSTRAINT`); nenhuma das 345 migrations muda de classificação.
 - Painel de Manutenção: quebra se `/api/maintenance?scope=admin` responder 200 sem `state`; `findActiveRelease` não devolve `diagnostic` na falha. Preservados.
 - Sem teste algum: `SCHEDULE_WITH_MIGRATIONS` (`api/releases.js`), `ACTOR_ID_REQUIRED` na aprovação do plano, desligar a manutenção quando o registro da release falha.
+
+## Grupo 2 (18/12/2026): servidor de usuário e manutenção
+
+- `api/maintenance.js`, `server/maintenance-store.js` e os testes que só cobriam esse endpoint
+  (`tests/api/maintenance`, `db-readiness`, `db-release-plan`) foram **removidos**: nada no app,
+  no `vercel.json` ou em outro arquivo de `api/` chamava `/api/maintenance` depois da limpeza do PDB.
+  Voltam com `git revert` se o PDB for retomado. `api/` passa de 12 para 11 funções (limite Hobby: 12).
+  Os dois achados sobre o Painel de Manutenção acima deixam de valer com a remoção.
+- `gerenciar-usuario-auth` (rota Vercel e Edge Function): reescritas só as funções com lógica própria
+  (leitura do cabeçalho/`operadorDoToken`, `podeGerenciarLoja`, `validarSenha`, `montarRowApp`). Chamadas ao
+  Supabase Auth, nomes de colunas e códigos de erro ficaram como estavam (são contrato).

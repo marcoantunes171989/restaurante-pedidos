@@ -325,9 +325,13 @@ function temAcessoAdmin(linha) {
   return !!linha.super_admin || ids.includes("admin") || ehPerfilAdmin(linha.perfil);
 }
 
+function tokenDoCabecalho(req) {
+  const valor = req.headers.authorization || req.headers.Authorization || "";
+  return valor.startsWith("Bearer ") ? valor.slice(7).trim() : "";
+}
+
 async function operadorDoToken(req) {
-  const auth = req.headers.authorization || req.headers.Authorization || "";
-  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  const token = tokenDoCabecalho(req);
   if (!token) return null;
   // Valida o JWT do usuário no GoTrue. O `apikey` só precisa ser uma chave
   // VÁLIDA do projeto (quem identifica o usuário é o Bearer). Preferimos a
@@ -339,19 +343,21 @@ async function operadorDoToken(req) {
   const apikey = serviceKey() || anonKey();
   const url = supabaseUrl();
   if (!apikey || !url) return null;
-  const r = await fetch(`${url}/auth/v1/user`, { headers: { apikey, authorization: `Bearer ${token}` } });
-  if (!r.ok) return null;
-  const email = ((await r.json())?.email || "").trim();
+  const resposta = await fetch(`${url}/auth/v1/user`, { headers: { apikey, authorization: `Bearer ${token}` } });
+  if (!resposta.ok) return null;
+  const email = ((await resposta.json())?.email || "").trim();
   if (!email) return null;
-  const linha = await restSelectUsuarioPorEmail(email);
-  if (!linha || linha.ativo === false || !temAcessoAdmin(linha)) return null;
-  return { email, lojaId: linha.loja_id ?? null, superAdmin: !!linha.super_admin };
+  const cadastro = await restSelectUsuarioPorEmail(email);
+  const inativo = !cadastro || cadastro.ativo === false;
+  if (inativo || !temAcessoAdmin(cadastro)) return null;
+  return { email, lojaId: cadastro.loja_id ?? null, superAdmin: !!cadastro.super_admin };
 }
 
+// Super admin gerencia qualquer loja; os demais, só a própria.
 function podeGerenciarLoja(operador, lojaIdAlvo) {
   if (operador.superAdmin) return true;
-  if (lojaIdAlvo == null || lojaIdAlvo === "") return false;
-  return String(operador.lojaId) === String(lojaIdAlvo);
+  const semLojaAlvo = lojaIdAlvo == null || lojaIdAlvo === "";
+  return !semLojaAlvo && String(operador.lojaId) === String(lojaIdAlvo);
 }
 
 // Operador de loja não mexe em usuário de outra loja (só o administrador geral).
@@ -359,10 +365,8 @@ const naoPodeMexerNaLinha = (operador, linha) =>
   !!linha && !podeGerenciarLoja(operador, linha.loja_id) && !operador.superAdmin;
 
 function validarSenha(senha) {
-  if (!senha || String(senha).length < SENHA_MIN) {
-    return `Senha deve ter no mínimo ${SENHA_MIN} caracteres (exigência do login).`;
-  }
-  return null;
+  const curtaDemais = !senha || String(senha).length < SENHA_MIN;
+  return curtaDemais ? `Senha deve ter no mínimo ${SENHA_MIN} caracteres (exigência do login).` : null;
 }
 
 const RECUSA_OUTRA_EMPRESA = {

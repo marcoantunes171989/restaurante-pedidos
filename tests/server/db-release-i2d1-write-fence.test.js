@@ -1273,7 +1273,7 @@ describe("migration 346 — 4 excludedWriters do write fence (pedidos do iFood, 
 });
 
 describe("superfície de API", () => {
-  it("api/*.js continua com 12 Vercel Functions (limite do plano Hobby)", () => {
-    expect(readdirSync(resolve(root, "api")).filter((name) => name.endsWith(".js"))).toHaveLength(12);
+  it("api/*.js continua dentro do limite de 12 Vercel Functions (hoje 11; plano Hobby)", () => {
+    expect(readdirSync(resolve(root, "api")).filter((name) => name.endsWith(".js"))).toHaveLength(11);
   });
 });
