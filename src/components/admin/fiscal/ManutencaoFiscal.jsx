@@ -41,6 +41,61 @@ function resultadoDaGravacao(resposta, mensagemEmissao) {
   return { ok, texto };
 }
 
+// XML formatado da nota com as alterações aplicadas; só é montado quando a aba dele está aberta.
+function previaDoXml(aba, dados) {
+  if (aba !== "xml" || !dados) return { texto: "", erro: "" };
+  try {
+    return { texto: xmlIndentado(montarXmlNFe(dados).xml), erro: "" };
+  } catch (e) {
+    return { texto: "", erro: e.message };
+  }
+}
+
+// Corpo do pedido de gravação: só o que de fato mudou, com o motivo já sem espaços nas pontas.
+function corpoDaGravacao({ notaId, motivo, aplicadas, transmitir }) {
+  return {
+    acao: "manutencao_salvar",
+    documentoId: notaId,
+    motivo: motivo.trim(),
+    alteracoes: aplicadas.map((a) => ({ caminho: a.caminho, valor: a.para })),
+    transmitir,
+  };
+}
+
+// Mensagem do servidor quando a gravação é recusada: erro, detalhe e a lista de erros por campo.
+function textoDaFalhaNaGravacao(resposta) {
+  const partes = [resposta?.erro || TEXTO_FALHA_AO_GRAVAR, resposta?.detalhe, ...(resposta?.erros || [])];
+  return partes.filter(Boolean).join(" ");
+}
+
+// Histórico da manutenção: só é buscado com a aba "log" aberta; "vivo" evita gravar estado depois de fechar.
+function useLogDaManutencao({ aba, supabase, notaId, chave }) {
+  const [log, setLog] = useState({ chave: "", linhas: [], erro: "" });
+
+  useEffect(() => {
+    if (aba !== "log" || !supabase) return undefined;
+    let vivo = true;
+    buscarHistoricoDocumento(supabase, notaId)
+      .then((linhas) => { if (vivo) setLog({ chave, linhas: linhas.filter((l) => l.titulo === TITULO_DO_EVENTO_NO_LOG), erro: "" }); })
+      .catch((e) => { if (vivo) setLog({ chave, linhas: [], erro: e.message }); });
+    return () => { vivo = false; };
+  }, [aba, supabase, notaId, chave]);
+
+  return { log, carregando: aba === "log" && log.chave !== chave };
+}
+
+function CabecalhoDaManutencao({ titulo, ajuda, aoFechar }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <p className="text-[13px] font-semibold text-[var(--pp-text)]">{titulo}</p>
+        <p className="text-[11px] text-[var(--pp-text-muted)]">{ajuda}</p>
+      </div>
+      <button type="button" className={CLASSE_ACAO_CLARA} onClick={aoFechar}>Fechar</button>
+    </div>
+  );
+}
+
 export default function ManutencaoFiscal({ nota, buscar, supabase, mensagemEmissao, onConcluido, onFechar }) {
   const [estado, setEstado] = useState({ carregando: true, erro: "", base: null, documento: null });
   const [edicoes, setEdicoes] = useState({});
@@ -49,7 +104,6 @@ export default function ManutencaoFiscal({ nota, buscar, supabase, mensagemEmiss
   const [salvando, setSalvando] = useState("");
   const [resultado, setResultado] = useState(null);
   const [concluida, setConcluida] = useState(false); // retransmissão deu certo: não há mais o que editar
-  const [log, setLog] = useState({ chave: "", linhas: [], erro: "" });
   const chaveDoLog = `${nota.id}|${resultado?.texto || ""}`;
 
   // A função de busca vem do pai e pode mudar a cada render: guardamos a mais recente numa ref.
@@ -80,25 +134,8 @@ export default function ManutencaoFiscal({ nota, buscar, supabase, mensagemEmiss
   const alteradas = useMemo(() => new Set(aplicado.aplicadas.map((a) => a.caminho)), [aplicado.aplicadas]);
 
   // O XML só é montado quando a aba dele está aberta.
-  const xml = useMemo(() => {
-    if (aba !== "xml" || !aplicado.dados) return { texto: "", erro: "" };
-    try {
-      return { texto: xmlIndentado(montarXmlNFe(aplicado.dados).xml), erro: "" };
-    } catch (e) {
-      return { texto: "", erro: e.message };
-    }
-  }, [aba, aplicado.dados]);
-
-  // O log só é buscado quando a aba dele está aberta; "vivo" evita gravar estado depois de fechar.
-  useEffect(() => {
-    if (aba !== "log" || !supabase) return undefined;
-    let vivo = true;
-    buscarHistoricoDocumento(supabase, nota.id)
-      .then((linhas) => { if (vivo) setLog({ chave: chaveDoLog, linhas: linhas.filter((l) => l.titulo === TITULO_DO_EVENTO_NO_LOG), erro: "" }); })
-      .catch((e) => { if (vivo) setLog({ chave: chaveDoLog, linhas: [], erro: e.message }); });
-    return () => { vivo = false; };
-  }, [aba, supabase, nota.id, chaveDoLog]);
-  const logCarregando = aba === "log" && log.chave !== chaveDoLog;
+  const xml = useMemo(() => previaDoXml(aba, aplicado.dados), [aba, aplicado.dados]);
+  const { log, carregando: logCarregando } = useLogDaManutencao({ aba, supabase, notaId: nota.id, chave: chaveDoLog });
 
   // Voltar ao valor original remove a edição daquele campo.
   const registrarEdicao = (caminho, valor) => setEdicoes((anteriores) => {
@@ -116,16 +153,9 @@ export default function ManutencaoFiscal({ nota, buscar, supabase, mensagemEmiss
     setSalvando(transmitir ? "transmitir" : "gravar");
     setResultado(null);
     try {
-      const resposta = await buscarRef.current({
-        acao: "manutencao_salvar",
-        documentoId: nota.id,
-        motivo: motivo.trim(),
-        alteracoes: aplicado.aplicadas.map((a) => ({ caminho: a.caminho, valor: a.para })),
-        transmitir,
-      });
+      const resposta = await buscarRef.current(corpoDaGravacao({ notaId: nota.id, motivo, aplicadas: aplicado.aplicadas, transmitir }));
       if (!resposta?.ok) {
-        const partes = [resposta?.erro || TEXTO_FALHA_AO_GRAVAR, resposta?.detalhe, ...(resposta?.erros || [])];
-        setResultado({ ok: false, texto: partes.filter(Boolean).join(" ") });
+        setResultado({ ok: false, texto: textoDaFalhaNaGravacao(resposta) });
         return;
       }
       const desfecho = resultadoDaGravacao(resposta, mensagemEmissao);
@@ -155,13 +185,7 @@ export default function ManutencaoFiscal({ nota, buscar, supabase, mensagemEmiss
 
   return (
     <div className="mt-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3" data-testid="manutencao-fiscal">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="text-[13px] font-semibold text-[var(--pp-text)]">Manutenção fiscal da {sigla} nº {nota.numero}</p>
-          <p className="text-[11px] text-[var(--pp-text-muted)]">{ajuda}</p>
-        </div>
-        <button type="button" className={CLASSE_ACAO_CLARA} onClick={onFechar}>Fechar</button>
-      </div>
+      <CabecalhoDaManutencao titulo={`Manutenção fiscal da ${sigla} nº ${nota.numero}`} ajuda={ajuda} aoFechar={onFechar} />
 
       {estado.carregando && <p className="mt-2 text-[12px] text-[var(--pp-text-muted)]">Abrindo os dados da nota…</p>}
       {estado.erro && <p className={`mt-2 text-[12px] font-semibold ${CLASSE_COR_ERRO}`} data-testid="manutencao-erro">{estado.erro}</p>}

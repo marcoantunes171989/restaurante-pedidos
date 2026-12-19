@@ -65,22 +65,40 @@ function irParaLogin(navigate) {
   else window.location.href = "/login";
 }
 
+// Miolo da página: as seções na ordem de SECOES.
+function CorpoDaPagina() {
+  return (
+    <main>
+      {SECOES.map((Secao, posicao) => (
+        <Secao key={posicao} />
+      ))}
+    </main>
+  );
+}
+
+// Peças fixas por cima do conteúdo: aviso de novidades e atalho do WhatsApp.
+function CamadaFlutuante() {
+  return (
+    <>
+      <PopupNovidades />
+      <WhatsappFlutuante />
+    </>
+  );
+}
+
+const CLASSE_DA_PAGINA = "pp-landing min-h-screen overflow-x-hidden bg-white font-sans text-[#012E46] antialiased";
+
 /** Página institucional do Pedido Prime, aberta na raiz do site. */
 export default function LandingPage({ navigate }) {
   useLandingAnalytics();
   const entrar = () => irParaLogin(navigate);
 
   return (
-    <div className="pp-landing min-h-screen overflow-x-hidden bg-white font-sans text-[#012E46] antialiased">
+    <div className={CLASSE_DA_PAGINA}>
       <LandingHeader onEntrar={entrar} transparente />
-      <main>
-        {SECOES.map((Secao, posicao) => (
-          <Secao key={posicao} />
-        ))}
-      </main>
+      <CorpoDaPagina />
       <LandingFooter onEntrar={entrar} />
-      <PopupNovidades />
-      <WhatsappFlutuante />
+      <CamadaFlutuante />
     </div>
   );
 }

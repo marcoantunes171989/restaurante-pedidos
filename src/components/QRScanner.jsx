@@ -23,6 +23,23 @@ import {
   Rodape,
 } from "./qrscanner/PecasScanner";
 
+// Motivo da recusa da comanda digitada à mão, ou "" quando ela pode seguir.
+function recusaDaComandaDigitada(texto, prefixoLoja, lojaNome) {
+  if (!comandaValida(texto)) return "Formato inválido. Use o padrão LOJA-000001 (ex.: " + prefixoLoja + "-000001).";
+  if (prefixoDaComanda(texto) !== String(prefixoLoja).toUpperCase()) return mensagemDeComandaDeOutraLoja(texto, prefixoLoja, lojaNome);
+  return "";
+}
+
+// Desenha o quadro atual do vídeo no canvas e devolve o texto do QR achado (ou null).
+function lerQRDoQuadro(video, canvas, desenho, decodificar) {
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  desenho.drawImage(video, 0, 0, canvas.width, canvas.height);
+  const pixels = desenho.getImageData(0, 0, canvas.width, canvas.height);
+  const achado = decodificar(pixels.data, pixels.width, pixels.height, { inversionAttempts: "dontInvert" });
+  return achado?.data ? achado.data.trim() : null;
+}
+
 // Estado e efeitos do leitor: câmera, leitura de quadros e digitação manual.
 function useLeitorDeQR({ onSucesso, onCancelar, prefixoLoja, lojaNome, ehLogin, videoRef, canvasRef }) {
   const streamRef = useRef(null);
@@ -66,12 +83,9 @@ function useLeitorDeQR({ onSucesso, onCancelar, prefixoLoja, lojaNome, ehLogin, 
   // Confirma a comanda digitada à mão (sem câmera).
   const confirmarManual = useCallback(() => {
     const texto = String(manual || "").trim().toUpperCase();
-    if (!comandaValida(texto)) {
-      setErroManual("Formato inválido. Use o padrão LOJA-000001 (ex.: " + prefixoLoja + "-000001).");
-      return;
-    }
-    if (!daLojaAtual(texto)) {
-      setErroManual(avisoOutraLoja(texto));
+    const recusa = recusaDaComandaDigitada(texto, prefixoLoja, lojaNome);
+    if (recusa) {
+      setErroManual(recusa);
       return;
     }
     setErroManual("");
@@ -126,12 +140,8 @@ function useLeitorDeQR({ onSucesso, onCancelar, prefixoLoja, lojaNome, ehLogin, 
 
     function lerQuadro() {
       if (decodificar && video.readyState === video.HAVE_ENOUGH_DATA) {
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        desenho.drawImage(video, 0, 0, canvas.width, canvas.height);
-        const pixels = desenho.getImageData(0, 0, canvas.width, canvas.height);
-        const achado = decodificar(pixels.data, pixels.width, pixels.height, { inversionAttempts: "dontInvert" });
-        if (achado?.data && tratarLeitura(achado.data.trim())) return;
+        const lido = lerQRDoQuadro(video, canvas, desenho, decodificar);
+        if (lido !== null && tratarLeitura(lido)) return;
       }
       quadroRef.current = requestAnimationFrame(lerQuadro);
     }

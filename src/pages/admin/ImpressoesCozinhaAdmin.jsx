@@ -324,31 +324,62 @@ function ListaVazia() {
   );
 }
 
+// Recorta a página pedida; se a lista encolheu (filas resolvidas), cai na última página que existe.
+function paginarFilas(filas, paginaPedida) {
+  const total = Math.max(1, Math.ceil(filas.length / REGISTROS_POR_PAGINA));
+  const atual = Math.min(paginaPedida, total);
+  const inicio = (atual - 1) * REGISTROS_POR_PAGINA;
+  return { atual, total, daPagina: filas.slice(inicio, inicio + REGISTROS_POR_PAGINA) };
+}
+
+// Quadro branco com as filas da página (ou o aviso de lista vazia) e a paginação.
+function QuadroDasFilas({ filas, pagina, acoes, processandoId, onIrParaPagina }) {
+  return (
+    <div className={`rounded-[2rem] ${BORDA_PADRAO} bg-white p-5 ${SOMBRA_LEVE}`}>
+      {filas.length === 0 ? (
+        <ListaVazia />
+      ) : (
+        <>
+          <ul className="space-y-3">
+            {pagina.daPagina.map((fila) => (
+              <ItemDaFila
+                key={fila.id}
+                fila={fila}
+                travado={processandoId === fila.id}
+                onReimprimir={acoes.reimprimir}
+                onMarcarImpresso={acoes.marcarImpresso}
+                onCancelar={acoes.cancelar}
+              />
+            ))}
+          </ul>
+          {pagina.total > 1 && (
+            <Paginacao atual={pagina.atual} total={pagina.total} registros={filas.length} onIr={onIrParaPagina} />
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 /**
  * Painel administrativo: monitora a fila de impressão por setor.
  * Mostra o que está pendente ou com erro, e permite reimprimir, marcar como impresso ou cancelar.
  */
-export default function ImpressoesCozinhaAdmin(propriedades) {
-  const {
-    impressoes = [],
-    impressoras = [],
-    categorias = [],
-    lojaInfo = null,
-    onAtualizarStatus = async () => {},
-    onRecarregar = async () => {},
-  } = propriedades;
+export default function ImpressoesCozinhaAdmin({
+  impressoes = [],
+  impressoras = [],
+  categorias = [],
+  lojaInfo = null,
+  onAtualizarStatus = async () => {},
+  onRecarregar = async () => {},
+}) {
   const [filtroAtivo, setFiltroAtivo] = useState("atencao");
   const [paginaPedida, setPaginaPedida] = useState(1);
-  const { processandoId, reimprimir, marcarImpresso, cancelar } = useAcoesDaFila(lojaInfo, onAtualizarStatus);
+  const { processandoId, ...acoes } = useAcoesDaFila(lojaInfo, onAtualizarStatus);
 
   const emAtencao = impressoes.filter(exigeAtencao).length;
-  const { inclui } = FILTROS_DA_FILA.find((filtro) => filtro.id === filtroAtivo);
-  const filasVisiveis = impressoes.filter(inclui);
-  const totalPaginas = Math.max(1, Math.ceil(filasVisiveis.length / REGISTROS_POR_PAGINA));
-  // A lista encolhe conforme as filas são resolvidas: nunca fica numa página que sumiu.
-  const paginaAtual = Math.min(paginaPedida, totalPaginas);
-  const primeiroDaPagina = (paginaAtual - 1) * REGISTROS_POR_PAGINA;
-  const filasDaPagina = filasVisiveis.slice(primeiroDaPagina, primeiroDaPagina + REGISTROS_POR_PAGINA);
+  const filasDoFiltro = impressoes.filter(FILTROS_DA_FILA.find((filtro) => filtro.id === filtroAtivo).inclui);
+  const pagina = paginarFilas(filasDoFiltro, paginaPedida);
 
   const escolherFiltro = (id) => {
     setFiltroAtivo(id);
@@ -360,32 +391,8 @@ export default function ImpressoesCozinhaAdmin(propriedades) {
       <Cabecalho onRecarregar={onRecarregar} />
       <AvisoManutencao emAtencao={emAtencao} impressoras={impressoras} categorias={categorias} />
       <Resumo impressoes={impressoes} emAtencao={emAtencao} />
-
       <FiltrosDeStatus selecionado={filtroAtivo} onEscolher={escolherFiltro} />
-
-      <div className={`rounded-[2rem] ${BORDA_PADRAO} bg-white p-5 ${SOMBRA_LEVE}`}>
-        {filasVisiveis.length === 0 ? (
-          <ListaVazia />
-        ) : (
-          <>
-            <ul className="space-y-3">
-              {filasDaPagina.map((fila) => (
-                <ItemDaFila
-                  key={fila.id}
-                  fila={fila}
-                  travado={processandoId === fila.id}
-                  onReimprimir={reimprimir}
-                  onMarcarImpresso={marcarImpresso}
-                  onCancelar={cancelar}
-                />
-              ))}
-            </ul>
-            {totalPaginas > 1 && (
-              <Paginacao atual={paginaAtual} total={totalPaginas} registros={filasVisiveis.length} onIr={setPaginaPedida} />
-            )}
-          </>
-        )}
-      </div>
+      <QuadroDasFilas filas={filasDoFiltro} pagina={pagina} acoes={acoes} processandoId={processandoId} onIrParaPagina={setPaginaPedida} />
     </main>
   );
 }

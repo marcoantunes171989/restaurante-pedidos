@@ -4,6 +4,16 @@ import { produtoIdDoItem } from "../../lib/pedidoItem";
 import { numeroComCanal, numeroPedido, pedidoCombinaBusca, rotuloNumeroPedido } from "../../lib/numeroPedido";
 export { formatCurrency } from "../../lib/formatCurrency.js";
 import { chaveComanda, extrairCodigoComanda, numeroDaComanda, numeroDosDigitos, situacaoComanda } from "../../lib/comandaCadastro";
+import {
+  APARENCIA_POR_STATUS,
+  APARENCIA_SEM_STATUS,
+  ETAPAS_DO_ANDAMENTO,
+  PINTURA_DAS_MESAS,
+  estiloDoNomeDaForma,
+  lerObjetoSalvo,
+  rotuloCurtoDaFormaConhecida,
+  rotuloLivreDaForma,
+} from "./pdvHelpersApoio";
 
 /**
  * Categoria de uma conta aberta (seção 5 da V3, "Localizar pedido"): mesa (`!externo` com
@@ -80,15 +90,6 @@ const CHAVE_TAXA = "pedidoPrime:taxaServico:";
 /** Lê a taxa salva neste aparelho para a loja; sem nada salvo (ou com texto ilegível) vale o padrão. */
 export function lerConfigTaxaServico(lojaId) {
   return { ...TAXA_SERVICO_DEFAULT, ...lerObjetoSalvo(`${CHAVE_TAXA}${lojaId || "geral"}`) };
-}
-
-/** JSON guardado no aparelho sob a chave; sem nada, ilegível ou sem acesso ao armazenamento, devolve {}. */
-function lerObjetoSalvo(chave) {
-  try {
-    return JSON.parse(localStorage.getItem(chave) || "{}");
-  } catch {
-    return {};
-  }
 }
 
 const soDigitos = (v) => String(v || "").replace(/\D/g, "");
@@ -192,45 +193,20 @@ export function mesaTemChamadoGarcom(chamados = [], mesaLabel) {
   return chamados.some((chamado) => chamado.tipo === "garcom" && normalizarBusca(chamado.mesa) === alvo);
 }
 
-// Cores da mesa no salão: verde livre, laranja em consumo, amarelo aguardando pagamento,
-// petróleo com borda laranja chamando garçom e laranja claro no pagamento parcial.
-const corDaMesa = (label, curto, [dot, border, card, texto, chip]) => ({ label, curto, dot, border, card, texto, chip });
-const LARANJA = "bg-[#F38525]";
-const PETROLEO = "text-[#012E46]";
-
-export const MESA_STATUS_META = {
-  livre: corDaMesa("Disponível", "Disponível", ["bg-[#2F9E52]", "border-[#BFE3CB]", "bg-[#F2FBF5]", "text-[#1F7A3D]", "bg-[#DFF3E6] text-[#1F7A3D]"]),
-  ocupada: corDaMesa("Ocupada", "Ocupada", [LARANJA, "border-[#F7D9BB]", "bg-[#FFF7EF]", PETROLEO, "bg-[#FCE8D4] text-[#012E46]"]),
-  pendente: corDaMesa("Aguardando pagamento", "Conta pedida", [LARANJA, "border-[#F5DFA3]", "bg-[#FFFBEB]", PETROLEO, "bg-[#FBEFC4] text-[#012E46]"]),
-  chamando: corDaMesa("Chamando garçom", "Chamando", [LARANJA, "border-2 border-[#F38525]", "bg-[#012E46]", "text-white", "bg-[#F38525] text-[#012E46]"]),
-  parcial: corDaMesa("Pagamento parcial", "Pago em parte", [LARANJA, "border-[#F38525]", "bg-[#FFEFE0]", PETROLEO, "bg-[#FDE7D3] text-[var(--pp-laranja)]"]),
-};
-
-const situacaoDoPedido = (label, fundo, cor = "#012E46") => ({ label, chip: `bg-[${fundo}] text-[${cor}]` });
-// O Tailwind só gera classes escritas por extenso, então elas ficam listadas aqui:
-// bg-[#E0F0F4] bg-[#FCE8D4] bg-[#DFF3E6] bg-[#EDF0F4] bg-[#FBE3E9] text-[#012E46] text-[#1F7A3D] text-[#52606D] text-[#A3183A].
-// As quatro primeiras chaves seguem o andamento do pedido (ANDAMENTO abaixo).
-const STATUS_PEDIDO_META = {
-  received: situacaoDoPedido("Recebido", "#E0F0F4"),
-  preparing: situacaoDoPedido("Em preparo", "#FCE8D4"),
-  ready: situacaoDoPedido("Pronto", "#DFF3E6", "#1F7A3D"),
-  delivered: situacaoDoPedido("Entregue", "#EDF0F4", "#52606D"),
-  cancelled: situacaoDoPedido("Cancelado", "#FBE3E9", "#A3183A"),
-};
-const SEM_STATUS = situacaoDoPedido("Em aberto", "#EDF0F4", "#52606D");
-const ANDAMENTO = ["received", "preparing", "ready", "delivered"];
+// Cores da mesa no salão: a tabela completa fica em pdvHelpersApoio.js.
+export const MESA_STATUS_META = PINTURA_DAS_MESAS;
 
 /** Texto e cor do status do pedido (o banco guarda em inglês; a tela mostra em português). */
 export function rotuloStatusPedido(status) {
-  return STATUS_PEDIDO_META[status] ?? SEM_STATUS;
+  return APARENCIA_POR_STATUS[status] ?? APARENCIA_SEM_STATUS;
 }
 
 /** Status da conta = a etapa menos avançada entre os pedidos não cancelados (sem pedidos, null). */
 export function statusPedidosConta(pedidos = []) {
   const statusAtivos = pedidos.filter((pedido) => pedido?.status !== "cancelled").map((pedido) => pedido.status);
   if (!statusAtivos.length) return null;
-  const id = ANDAMENTO.find((etapa) => statusAtivos.includes(etapa)) ?? "delivered";
-  return { id, ...STATUS_PEDIDO_META[id] };
+  const id = ETAPAS_DO_ANDAMENTO.find((etapa) => statusAtivos.includes(etapa)) ?? "delivered";
+  return { id, ...APARENCIA_POR_STATUS[id] };
 }
 
 /** Só dá troco a forma em dinheiro/espécie ou a que o cadastro marcou com troco. */
@@ -351,15 +327,16 @@ export function resumoCozinha(orders = []) {
  */
 export function resumoComandas(cards = []) {
   if (!cards.length) return { quantidade: 0, soma: 0, maisAntiga: null };
-  let soma = 0;
-  let maisAntiga = null;
-  for (const card of cards) {
-    soma += Number(card.total) || 0;
-    const ehMaisAntigo = !maisAntiga
-      || (card.aberturaISO && (!maisAntiga.aberturaISO || card.aberturaISO < maisAntiga.aberturaISO));
-    if (ehMaisAntigo) maisAntiga = card;
-  }
-  return { quantidade: cards.length, soma, maisAntiga: maisAntiga?.comanda || null };
+  const soma = cards.reduce((acumulado, card) => acumulado + (Number(card.total) || 0), 0);
+  return { quantidade: cards.length, soma, maisAntiga: cardMaisAntigo(cards)?.comanda || null };
+}
+
+/** O card aberto há mais tempo; empate fica com o primeiro, e card sem horário só vence se for o primeiro da lista. */
+function cardMaisAntigo(cards) {
+  return cards.reduce((maisAntigo, card) => {
+    const abriuAntes = card.aberturaISO && (!maisAntigo.aberturaISO || card.aberturaISO < maisAntigo.aberturaISO);
+    return abriuAntes ? card : maisAntigo;
+  });
 }
 
 /** Há quanto tempo a conta está aberta, em texto ("1h 05min"); sem horário de abertura, null. */
@@ -396,24 +373,10 @@ function nomeCadastradoPorTelefone(telefone, clientes) {
   return clientes.find((cliente) => soDigitos(cliente.telefone) === digitos)?.nome || "";
 }
 
-// Palavras do nome cadastrado que identificam a forma. A ordem importa: vale a primeira que casar.
-const ESTILOS = [
-  ["pontos", ["ponto"]],
-  ["pix", ["pix"], "PIX"],
-  ["dinheiro", ["dinheiro", "espécie", "especie"], "Dinheiro"],
-  ["credito", ["créd", "cred"], "Crédito"],
-  ["debito", ["déb", "deb"], "Débito"],
-  ["voucher", ["voucher", "vale", "ticket"]],
-];
-const casaCom = (texto) => ([, palavras]) => palavras.some((p) => texto.includes(p));
-
 /** Estilo (ícone) da forma de pagamento, deduzido do nome que a loja cadastrou. */
 export function estiloFormaPagamento(nome) {
-  const achado = ESTILOS.find(casaCom((nome || "").toLowerCase()));
-  return achado ? achado[0] : "outro";
+  return estiloDoNomeDaForma(nome);
 }
-
-const LIMITE_ROTULO = 16;
 
 /**
  * Rótulo curto para a forma caber no botão. Só as formas conhecidas ganham nome curto
@@ -423,11 +386,7 @@ const LIMITE_ROTULO = 16;
 export function rotuloFormaCurto(nome) {
   const completo = String(nome || "").trim();
   if (!completo) return "—";
-  const conhecida = ESTILOS.find((estilo) => estilo[2] && casaCom(completo.toLowerCase())(estilo));
-  if (conhecida) return conhecida[2];
-  const semCartao = completo.replace(/^cart(ã|a)o\s+(de\s+)?/i, "");
-  if (semCartao.length <= LIMITE_ROTULO) return semCartao;
-  return `${semCartao.slice(0, LIMITE_ROTULO - 1)}…`;
+  return rotuloCurtoDaFormaConhecida(completo) ?? rotuloLivreDaForma(completo);
 }
 
 /**
@@ -450,8 +409,14 @@ export function comandaValida(valor) {
 
 /** Código automático da venda balcão sem comanda: PREFIXO-6 dígitos do relógio. */
 export function gerarCodigoBalcao(prefixoLoja) {
-  const prefixo = String(prefixoLoja || "CMD").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5) || "CMD";
-  return `${prefixo}-${String(Date.now()).slice(-6)}`;
+  const seisDigitosDoRelogio = String(Date.now()).slice(-6);
+  return `${prefixoDoBalcao(prefixoLoja)}-${seisDigitosDoRelogio}`;
+}
+
+/** Até 5 letras do prefixo da loja; sem nenhuma letra, "CMD". */
+function prefixoDoBalcao(prefixoLoja) {
+  const soLetras = String(prefixoLoja || "CMD").toUpperCase().replace(/[^A-Z]/g, "");
+  return soLetras.slice(0, 5) || "CMD";
 }
 
 /** Rótulo do(s) pedido(s) da conta para os cabeçalhos dos modais: "Pedido Nº 5" ou "2 pedidos" (nunca o código interno). */

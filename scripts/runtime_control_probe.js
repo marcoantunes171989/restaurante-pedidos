@@ -32,31 +32,40 @@
   const TRANSPARENTES = ["transparent", "rgba(0, 0, 0, 0)"];
 
   // Texto de cor CSS → { r, g, b, a } (o canvas normaliza qualquer formato); null se transparente ou ilegível.
-  function parseColor(input) {
-    if (!input || TRANSPARENTES.includes(input)) return null;
+  // O canvas converte qualquer sintaxe CSS de cor para "#rrggbb" ou "rgba(...)".
+  function normalizarComCanvas(texto) {
     const contexto = document.createElement("canvas").getContext("2d");
     contexto.fillStyle = "#000"; // base: uma cor inválida mantém o preto
-    contexto.fillStyle = input;
-    const normalizada = contexto.fillStyle;
+    contexto.fillStyle = texto;
+    return contexto.fillStyle;
+  }
 
-    if (normalizada.startsWith("#")) {
-      const hex = normalizada.slice(1);
-      const cheio = hex.length === 3 ? [...hex].map((c) => c + c).join("") : hex;
-      const [r, g, b] = [0, 2, 4].map((i) => parseInt(cheio.slice(i, i + 2), 16));
-      return { r, g, b, a: 1 };
-    }
+  function corDeHexadecimal(normalizada) {
+    const hex = normalizada.slice(1);
+    const cheio = hex.length === 3 ? [...hex].map((c) => c + c).join("") : hex;
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(cheio.slice(i, i + 2), 16));
+    return { r, g, b, a: 1 };
+  }
+
+  function corDeRgba(normalizada) {
     const canais = normalizada.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
     if (!canais) return null;
     const [, r, g, b, alfa] = canais;
     return { r: Number(r), g: Number(g), b: Number(b), a: alfa == null ? 1 : Number(alfa) };
   }
 
+  function parseColor(input) {
+    if (!input || TRANSPARENTES.includes(input)) return null;
+    const normalizada = normalizarComCanvas(input);
+    return normalizada.startsWith("#") ? corDeHexadecimal(normalizada) : corDeRgba(normalizada);
+  }
+
   // As duas cores existem e cada canal difere no máximo `tol`.
   const CANAIS_RGB = ["r", "g", "b"];
 
   function near(a, b, tol = 18) {
-    if (!a || !b) return false;
-    return CANAIS_RGB.every((canal) => Math.abs(a[canal] - b[canal]) <= tol);
+    const existem = Boolean(a && b);
+    return existem && CANAIS_RGB.every((canal) => Math.abs(a[canal] - b[canal]) <= tol);
   }
 
   // Fórmula de luminância relativa do WCAG: cada canal é linearizado antes da soma ponderada.
@@ -84,24 +93,19 @@
 
   const visibleText = (el) => compactar(el.innerText || el.textContent || "");
 
-  function accessibleName(el) {
-    const nome = el.getAttribute("aria-label")
-      || el.getAttribute("title")
-      || el.getAttribute("aria-labelledby")
-      || visibleText(el);
-    return (nome || "").trim();
-  }
+  // Primeiro atributo preenchido entre aria-label, title e aria-labelledby; senão o texto visível.
+  const ATRIBUTOS_DE_NOME = ["aria-label", "title", "aria-labelledby"];
 
-  function lerEstiloComputado(el, pseudo) {
-    try {
-      return getComputedStyle(el, pseudo);
-    } catch {
-      return null;
-    }
+  function accessibleName(el) {
+    const doAtributo = ATRIBUTOS_DE_NOME.map((atributo) => el.getAttribute(atributo)).find(Boolean);
+    return (doAtributo || visibleText(el) || "").trim();
   }
 
   function pseudoStyle(el, qual) {
-    const estilo = lerEstiloComputado(el, qual);
+    let estilo = null;
+    try {
+      estilo = getComputedStyle(el, qual);
+    } catch { /* pseudo-elemento sem estilo legível */ }
     if (!estilo) return null;
     const { content, color, backgroundColor, display, width, height } = estilo;
     return { content, color, backgroundColor, display, width, height };
@@ -160,6 +164,39 @@
   // Filhos com algum achado, ou com texto curtíssimo (≤ 2 caracteres, típico de ícone/ponto).
   const filhoRelevante = (c) => c.issues.length || (c.text && c.text.length <= 2);
 
+  function identificacaoDo(el, text, name) {
+    return {
+      tag: el.tagName.toLowerCase(),
+      className: String(el.className || "").slice(0, 220),
+      id: el.id || null,
+      role: el.getAttribute("role"),
+      ariaPressed: el.getAttribute("aria-pressed"),
+      ariaSelected: el.getAttribute("aria-selected"),
+      text: text.slice(0, 120),
+      accessibleName: name.slice(0, 120),
+    };
+  }
+
+  function aparenciaDe(cs) {
+    const { color, backgroundColor, fill, opacity, visibility, display, fontSize } = cs;
+    return { color, backgroundColor, fill, opacity, visibility, display, fontSize };
+  }
+
+  const tamanhoDe = (rect) => ({ width: Math.round(rect.width), height: Math.round(rect.height) });
+
+  // Razão de contraste texto/fundo; fundo quase transparente (alfa ≤ 0,2) não conta.
+  function contrasteDoControle(color, bg) {
+    const fundoOpaco = bg && bg.a > 0.2 ? bg : null;
+    return contrastRatio(color, fundoOpaco);
+  }
+
+  function filhosComSinais(el, bgControle) {
+    return Array.from(el.querySelectorAll("*"))
+      .slice(0, MAX_FILHOS)
+      .map((filho) => descreverFilho(filho, bgControle))
+      .filter(filhoRelevante);
+  }
+
   function describe(el) {
     const text = visibleText(el);
     const name = accessibleName(el);
@@ -172,38 +209,18 @@
       ...achadosDeRotulo(el, text, name),
       ...aplicarRegras(REGRAS_COR_CONTROLE, color, bg),
     ];
-    const fundoOpaco = bg && bg.a > 0.2 ? bg : null; // fundo quase transparente não conta
-    const ratio = contrastRatio(color, fundoOpaco);
+    const ratio = contrasteDoControle(color, bg);
     if (ratio != null && ratio < CONTRASTE_MINIMO) issues.push(`contraste-baixo:${ratio.toFixed(2)}`);
 
-    const childrenWithSignals = Array.from(el.querySelectorAll("*"))
-      .slice(0, MAX_FILHOS)
-      .map((filho) => descreverFilho(filho, bg))
-      .filter(filhoRelevante);
-
-    const identificacao = {
-      tag: el.tagName.toLowerCase(),
-      className: String(el.className || "").slice(0, 220),
-      id: el.id || null,
-      role: el.getAttribute("role"),
-      ariaPressed: el.getAttribute("aria-pressed"),
-      ariaSelected: el.getAttribute("aria-selected"),
-      text: text.slice(0, 120),
-      accessibleName: name.slice(0, 120),
-    };
-    const { color: corTexto, backgroundColor, fill, opacity, visibility, display, fontSize } = cs;
-    const aparencia = { color: corTexto, backgroundColor, fill, opacity, visibility, display, fontSize };
-    const tamanho = { width: Math.round(rect.width), height: Math.round(rect.height) };
-
     return {
-      ...identificacao,
-      ...aparencia,
-      ...tamanho,
+      ...identificacaoDo(el, text, name),
+      ...aparenciaDe(cs),
+      ...tamanhoDe(rect),
       contrastRatio: ratio,
       before: pseudoStyle(el, "::before"),
       after: pseudoStyle(el, "::after"),
       issues,
-      childrenWithSignals,
+      childrenWithSignals: filhosComSinais(el, bg),
     };
   }
 
@@ -224,15 +241,13 @@
 
   function probeControls(options = {}) {
     const { selector = SELETOR_PADRAO, root = document, onlyIssues = true, limit = LIMITE_PADRAO_DE_CONTROLES } = options;
-    const nodes = Array.from(root.querySelectorAll(selector)).slice(0, limit);
-    const descritos = nodes.map(describe);
+    const controles = [...root.querySelectorAll(selector)].slice(0, limit);
+    const descritos = controles.map(describe);
     const itens = onlyIssues ? descritos.filter(temAchado) : descritos;
-    return { scanned: nodes.length, conflicts: itens.length, items: itens, summary: resumir(itens) };
+    return { scanned: controles.length, conflicts: itens.length, items: itens, summary: resumir(itens) };
   }
 
-  function probeOne(el) {
-    return el ? describe(el) : null;
-  }
+  const probeOne = (el) => (el ? describe(el) : null);
 
   return { probeControls, probeOne, parseColor, contrastRatio };
 });

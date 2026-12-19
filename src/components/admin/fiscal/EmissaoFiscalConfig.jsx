@@ -16,6 +16,7 @@ import ProntidaoProducao from "./ProntidaoProducao";
 import IbsCbsSimplesConfig from "./IbsCbsSimplesConfig";
 import EntregaNfceConfig from "./EntregaNfceConfig";
 import AmbienteEmissao from "./AmbienteEmissao";
+import { BlocoAmbiente, TabelaSeries } from "./emissao/PecasDoAmbiente";
 import { prontidaoProducao } from "../../../lib/fiscal/prontidaoProducao";
 
 /*
@@ -67,47 +68,6 @@ function TituloDaSecao({ id, Icone, children }) {
       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#012E46]/[0.06] text-[#012E46]" aria-hidden="true"><Icone size={16} /></span>
       {children}
     </h3>
-  );
-}
-
-/** Par homologação/produção: um bloco por ambiente, cor neutra (homologação) ou de atenção (produção). */
-function BlocoAmbiente({ ambiente, children, ...rest }) {
-  const producao = ambiente === "producao";
-  const classeDoBloco = producao ? "border-[#F5C2CD] bg-[#FDECEF]/40" : "border-[var(--pp-border)] bg-[var(--pp-bg)]";
-  const classeDoSelo = producao ? "bg-[#C81E4A]/10 text-[#C81E4A]" : "bg-[#012E46]/10 text-[#012E46]";
-  return (
-    <div {...rest} className={`rounded-xl border p-3 sm:p-4 ${classeDoBloco}`}>
-      <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide ${classeDoSelo}`}>
-        {producao ? "Produção" : "Homologação"}
-      </span>
-      <div className="mt-2">{children}</div>
-    </div>
-  );
-}
-
-/** Tabela compacta de séries de UM ambiente (o ambiente já está implícito no BlocoAmbiente). */
-function TabelaSeries({ series }) {
-  if (series.length === 0) return <p className={`text-[12px] ${CLASSE_TEXTO_MUDO}`}>Nenhuma série cadastrada.</p>;
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[260px] text-left text-[13px]">
-        <thead>
-          <tr className={`text-[11px] uppercase tracking-wide ${CLASSE_TEXTO_MUDO}`}>
-            <th className="py-1.5">Documento</th><th>Série</th><th>Próximo nº</th><th>Situação</th>
-          </tr>
-        </thead>
-        <tbody>
-          {series.map((s) => (
-            <tr key={s.id} className="border-t border-[var(--pp-border)] text-[var(--pp-text-body)]">
-              <td className="py-1.5">{s.modelo === 65 ? "NFC-e" : "NF-e"}</td>
-              <td className="tabular-nums">{s.serie}</td>
-              <td className="tabular-nums">{s.proximoNumero}</td>
-              <td>{s.ativa ? "em uso" : "inativa"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
   );
 }
 
@@ -267,12 +227,25 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
 
   const aviso = (bloco, tipo, texto) => setMsg((m) => ({ ...m, [bloco]: { tipo, texto } }));
 
+  // Envio ao servidor: marca `chave` como em andamento e, se falhar, mostra o erro no aviso do `bloco`.
+  async function executarEnvio(chave, bloco, tarefa) {
+    setEnviando(chave);
+    try {
+      await tarefa();
+    } catch (err) {
+      aviso(bloco, "erro", err.message);
+    } finally {
+      setEnviando("");
+    }
+  }
+
+  const doAmbiente = (ambiente, producao, homologacao) => (ambiente === "producao" ? producao : homologacao);
+
   // ---- Certificado ----
   async function enviarCertificado(ev) {
     ev.preventDefault();
     if (!arquivo || !senha) return aviso("cert", "erro", "Escolha o arquivo .pfx e digite a senha.");
-    setEnviando("cert");
-    try {
+    await executarEnvio("cert", "cert", async () => {
       const r = await enviarCredencialFiscal(supabase, { acao: "certificado", lojaId, pfxBase64: await arquivoParaBase64(arquivo), senha });
       setSenha("");
       setArquivo(null);
@@ -285,11 +258,7 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
       salvarTeste(`${lojaId}-producao-55`, { ok: false });
       aviso("cert", "ok", `Certificado de ${r.titular} guardado no cofre. Válido por mais ${r.diasRestantes} dias.`);
       await carregar();
-    } catch (err) {
-      aviso("cert", "erro", err.message);
-    } finally {
-      setEnviando("");
-    }
+    });
   }
 
   async function testarConexao(modelo, ambiente = "homologacao") {
@@ -328,37 +297,26 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
   // ---- CSC ----
   async function enviarCsc(ev, ambiente) {
     ev.preventDefault();
-    const atual = ambiente === "producao" ? cscProd : cscHom;
-    setEnviando(`csc-${ambiente}`);
-    try {
+    const atual = doAmbiente(ambiente, cscProd, cscHom);
+    await executarEnvio(`csc-${ambiente}`, "csc", async () => {
       await enviarCredencialFiscal(supabase, { acao: "csc", lojaId, ambiente, idCsc: atual.idCsc, csc: atual.codigo });
-      const limparCampos = ambiente === "producao" ? setCscProd : setCscHom;
-      limparCampos(CSC_VAZIO);
+      doAmbiente(ambiente, setCscProd, setCscHom)(CSC_VAZIO);
       aviso("csc", "ok", "CSC guardado no cofre.");
       await carregar();
-    } catch (err) {
-      aviso("csc", "erro", err.message);
-    } finally {
-      setEnviando("");
-    }
+    });
   }
 
   // ---- Séries ----
   async function salvarSerie(ev, ambiente) {
     ev.preventDefault();
-    const atual = ambiente === "producao" ? serieFormProd : serieFormHom;
+    const atual = doAmbiente(ambiente, serieFormProd, serieFormHom);
     const erros = validarSerieForm({ ...atual, ambiente });
     if (erros.length) return aviso("serie", "erro", erros.join(" "));
-    setEnviando(`serie-${ambiente}`);
-    try {
+    await executarEnvio(`serie-${ambiente}`, "serie", async () => {
       await salvarSerieFiscal(supabase, lojaId, { modelo: Number(atual.modelo), serie: Number(atual.serie), ambiente, proximoNumero: Number(atual.proximoNumero) });
       aviso("serie", "ok", "Série salva.");
       await carregar();
-    } catch (err) {
-      aviso("serie", "erro", err.message);
-    } finally {
-      setEnviando("");
-    }
+    });
   }
 
   // ---- Pagamentos e taxa de serviço ----
@@ -369,17 +327,12 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
     const conferencia = conferirMapaMeios(formas, limpo);
     if (conferencia.invalidos.length) return aviso("pag", "erro", `Use 2 dígitos no código de: ${conferencia.invalidos.join(", ")}.`);
     if (conferencia.divergentes.length) return aviso("pag", "erro", `Código não combina com a forma: ${textoProblemasMeios(conferencia)}.`);
-    setEnviando("pag");
-    try {
+    await executarEnvio("pag", "pag", async () => {
       await salvarConfigFiscalVenda(supabase, lojaId, { mapaMeios: limpo, taxaServicoTratamento: taxa || null });
       const faltando = conferencia.semCodigo;
       aviso("pag", "ok", faltando.length ? `Salvo. Ainda faltam códigos para: ${faltando.join(", ")}.` : "Salvo.");
       await carregar();
-    } catch (err) {
-      aviso("pag", "erro", err.message);
-    } finally {
-      setEnviando("");
-    }
+    });
   }
 
   // "Fazer agora" leva ao lugar exato: outra tela (empresa, produtos) ou a seção do passo, que pisca

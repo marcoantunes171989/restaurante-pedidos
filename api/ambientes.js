@@ -45,16 +45,24 @@ const clean = (valor, max = 200) => {
 // token inválido) de 403 (autenticado, mas sem permissão ou inativo).
 const recusaDeAcesso = (status, error) => ({ status, error });
 
+// GET autenticado no Supabase: { recusada: true } se o servidor respondeu fora
+// de 2xx, { erro: true } se a chamada ou a leitura do JSON falhou, ou { dados }.
+async function consultarSupabase(endereco, cabecalhos) {
+  try {
+    const resposta = await fetch(endereco, { headers: cabecalhos });
+    if (!resposta.ok) return { recusada: true };
+    return { dados: await resposta.json() };
+  } catch {
+    return { erro: true };
+  }
+}
+
 async function buscarUsuarioDoToken(token) {
   const cabecalhos = { apikey: chaveDeServico(), authorization: `Bearer ${token}` };
-  try {
-    const resposta = await fetch(`${urlDoSupabase()}/auth/v1/user`, { headers: cabecalhos });
-    return resposta.ok
-      ? { usuario: await resposta.json() }
-      : { falha: recusaDeAcesso(401, "Token inválido.") };
-  } catch {
-    return { falha: recusaDeAcesso(500, "Erro interno ao validar sessão.") };
-  }
+  const consulta = await consultarSupabase(`${urlDoSupabase()}/auth/v1/user`, cabecalhos);
+  if (consulta.recusada) return { falha: recusaDeAcesso(401, "Token inválido.") };
+  if (consulta.erro) return { falha: recusaDeAcesso(500, "Erro interno ao validar sessão.") };
+  return { usuario: consulta.dados };
 }
 
 // No ilike, "_" e "%" são curingas: sem escapar, um e-mail parecido casaria
@@ -64,15 +72,11 @@ const escaparCuringasDoIlike = (texto) => texto.replace(/[\\%_*]/g, "\\$&");
 async function buscarPerfilPorEmail(email) {
   const filtro = encodeURIComponent(escaparCuringasDoIlike(email));
   const colunas = "ativo,super_admin,loja_id,ids_acesso";
-  const falhaInterna = { falha: recusaDeAcesso(500, "Erro interno ao validar operador.") };
   const endereco = `${urlDoSupabase()}/rest/v1/tab_usuarios?email=ilike.${filtro}&select=${colunas}&limit=1`;
   const credenciais = { apikey: chaveDeServico(), authorization: `Bearer ${chaveDeServico()}` };
-  try {
-    const resposta = await fetch(endereco, { headers: credenciais });
-    return resposta.ok ? { linhas: await resposta.json() } : falhaInterna;
-  } catch {
-    return falhaInterna;
-  }
+  const consulta = await consultarSupabase(endereco, credenciais);
+  if (consulta.recusada || consulta.erro) return { falha: recusaDeAcesso(500, "Erro interno ao validar operador.") };
+  return { linhas: consulta.dados };
 }
 
 // Token do cabeçalho Authorization ("Bearer xxx"); "" se não vier no formato.
@@ -169,19 +173,28 @@ const limiteRestanteDoGithub = (resposta) => (
   typeof resposta.headers?.get === "function" ? resposta.headers.get("x-ratelimit-remaining") : null
 );
 
-async function pegarJsonComPrazo(url, { prazoMs, cabecalhos, comLimite = false }) {
+// Roda `acao(signal)` com um relógio que aborta o sinal depois de `prazoMs`;
+// o relógio sempre é desligado ao terminar.
+async function comPrazo(prazoMs, acao) {
   const controle = new AbortController();
   const relogio = setTimeout(() => controle.abort(), prazoMs);
   try {
-    const resposta = await fetch(url, { signal: controle.signal, headers: cabecalhos });
-    const { corpo, parseError } = await lerCorpoJson(resposta);
-    const resultado = { ok: resposta.ok, status: resposta.status, body: corpo, parseError };
-    return comLimite ? { ...resultado, rateLimitRemaining: limiteRestanteDoGithub(resposta) } : resultado;
-  } catch (erro) {
-    return erro?.name === "AbortError" ? { ...FALHA_POR_TIMEOUT } : { ...FALHA_DE_REDE };
+    return await acao(controle.signal);
   } finally {
     clearTimeout(relogio);
   }
+}
+
+const falhaDeChamada = (erro) => (erro?.name === "AbortError" ? { ...FALHA_POR_TIMEOUT } : { ...FALHA_DE_REDE });
+
+async function pegarJsonComPrazo(url, { prazoMs, cabecalhos, comLimite = false }) {
+  const chamar = async (signal) => {
+    const resposta = await fetch(url, { signal, headers: cabecalhos });
+    const { corpo, parseError } = await lerCorpoJson(resposta);
+    const resultado = { ok: resposta.ok, status: resposta.status, body: corpo, parseError };
+    return comLimite ? { ...resultado, rateLimitRemaining: limiteRestanteDoGithub(resposta) } : resultado;
+  };
+  return comPrazo(prazoMs, chamar).catch(falhaDeChamada);
 }
 
 const CABECALHOS_FIXOS_DO_GITHUB = {
@@ -198,19 +211,26 @@ const lerDoGithub = (caminho, token) => pegarJsonComPrazo(`${URL_API_GITHUB}${ca
 
 // Transforma qualquer falha do GitHub num código limpo: nunca repassa corpo
 // bruto nem pilha de erro ao navegador.
+// Código de erro de um provedor externo: timeout e rede primeiro, depois o
+// status HTTP pela tabela do provedor, 5xx como indisponível e o resto como
+// erro desconhecido. `porStatus` mapeia status -> sufixo do código.
+function codigoDeErroDoProvedor(prefixo, resultado, porStatus) {
+  if (resultado.timeout) return `${prefixo}_timeout`;
+  if (resultado.networkError) return `${prefixo}_unavailable`;
+  const sufixo = porStatus[resultado.status];
+  if (sufixo) return `${prefixo}_${sufixo}`;
+  return `${prefixo}_${resultado.status >= 500 ? "unavailable" : "unknown_error"}`;
+}
+
+// No GitHub o 403 pode ser limite de uso (cabeçalho ou mensagem) ou proibido de fato.
+function limiteDeUsoEstourado(resultado) {
+  const mensagem = String(resultado.body?.message || "").toLowerCase();
+  return resultado.rateLimitRemaining === "0" || mensagem.includes("rate limit");
+}
+
 function codigoDeErroDoGithub(resultado) {
-  if (resultado.timeout) return "github_timeout";
-  if (resultado.networkError) return "github_unavailable";
-  const status = resultado.status;
-  if (status === 401) return "github_auth_failed";
-  if (status === 403) {
-    const mensagem = String(resultado.body?.message || "").toLowerCase();
-    const estourouLimite = resultado.rateLimitRemaining === "0" || mensagem.includes("rate limit");
-    return estourouLimite ? "github_rate_limited" : "github_forbidden";
-  }
-  if (status === 404) return "github_not_found";
-  if (status >= 500) return "github_unavailable";
-  return "github_unknown_error";
+  const sufixo403 = limiteDeUsoEstourado(resultado) ? "rate_limited" : "forbidden";
+  return codigoDeErroDoProvedor("github", resultado, { 401: "auth_failed", 403: sufixo403, 404: "not_found" });
 }
 
 // Consulta ao GitHub com memória curta; só guarda respostas ok.
@@ -236,15 +256,18 @@ const buscarComparacao = (token) => lerDoGithubComMemoria(
 
 // Commit do GitHub (mesmo formato em branches.commit e compare.commits[i]) sem
 // o e-mail do autor e com a mensagem cortada na primeira linha (até 200).
+const primeiraLinhaDaMensagem = (mensagem) => clean(mensagem, 2000)?.split("\n")[0]?.slice(0, 200) || "";
+
+const autorDoCommit = (bruto) => clean(bruto?.commit?.author?.name, 100) || clean(bruto?.author?.login, 100) || null;
+
 function resumirCommit(bruto) {
-  const sha = bruto?.sha ? String(bruto.sha) : null;
-  if (!sha) return null;
-  const primeiraLinha = clean(bruto?.commit?.message, 2000)?.split("\n")[0]?.slice(0, 200) || "";
+  if (!bruto?.sha) return null;
+  const sha = String(bruto.sha);
   return {
     sha,
     shortSha: sha.slice(0, 7),
-    message: primeiraLinha,
-    author: clean(bruto?.commit?.author?.name, 100) || clean(bruto?.author?.login, 100) || null,
+    message: primeiraLinhaDaMensagem(bruto?.commit?.message),
+    author: autorDoCommit(bruto),
     committedAt: bruto?.commit?.author?.date || null,
   };
 }
@@ -346,18 +369,21 @@ async function dadosDaComparacao() {
     changeType: tipoDaMudanca(arquivo?.status),
   }));
 
-  const numeroOuNulo = (valor) => (typeof valor === "number" ? valor : null);
   const passouDoLimite = [commitsBrutos, arquivosBrutos].some((lista) => lista.length > MAX_ITENS_GITHUB);
-  const mergeBase = corpo.merge_base_commit?.sha ? String(corpo.merge_base_commit.sha) : null;
-  return {
+  return montarComparacao(corpo, commits, files, passouDoLimite);
+}
+
+const numeroOuNulo = (valor) => (typeof valor === "number" ? valor : null);
+
+function montarComparacao(corpo, commits, files, truncated) {
+  const comparacao = {
     status: situacaoDaComparacao(corpo.status),
     source: "github",
     ahead: numeroOuNulo(corpo.ahead_by),
     behind: numeroOuNulo(corpo.behind_by),
-    mergeBase,
-    ...{ commits, files },
-    truncated: passouDoLimite,
+    mergeBase: corpo.merge_base_commit?.sha ? String(corpo.merge_base_commit.sha) : null,
   };
+  return Object.assign(comparacao, { commits, files, truncated });
 }
 
 // ───────────── Vercel (só leitura) ─────────────
@@ -370,9 +396,17 @@ const PRAZO_VERCEL_MS = 7000;
 const MAX_PUBLICACOES_POR_AMBIENTE = 10;
 const MAX_PUBLICACOES_NO_TOTAL = 20;
 
+const ambienteNaVercel = (environment, branch, sigla) => ({
+  environment,
+  branch,
+  tokenKey: `${sigla}Token`,
+  projectIdKey: `${sigla}ProjectId`,
+  cacheKey: `vercel-${sigla}`,
+});
+
 const AMBIENTES_NA_VERCEL = [
-  { environment: "homologacao", branch: BRANCH_DE_HOMOLOGACAO, tokenKey: "hmlToken", projectIdKey: "hmlProjectId", cacheKey: "vercel-hml" },
-  { environment: "producao", branch: BRANCH_DE_PRODUCAO, tokenKey: "prodToken", projectIdKey: "prodProjectId", cacheKey: "vercel-prod" },
+  ambienteNaVercel("homologacao", BRANCH_DE_HOMOLOGACAO, "hml"),
+  ambienteNaVercel("producao", BRANCH_DE_PRODUCAO, "prod"),
 ];
 
 const variavelOuVazio = (nome) => process.env[nome] || "";
@@ -394,17 +428,9 @@ const lerDaVercel = (caminho, token) => pegarJsonComPrazo(`${URL_API_VERCEL}${ca
   cabecalhos: { Authorization: `Bearer ${token}`, Accept: "application/json" },
 });
 
-function codigoDeErroDaVercel(resultado) {
-  if (resultado.timeout) return "vercel_timeout";
-  if (resultado.networkError) return "vercel_unavailable";
-  const status = resultado.status;
-  if (status === 401) return "vercel_auth_failed";
-  if (status === 403) return "vercel_forbidden";
-  if (status === 404) return "vercel_not_found";
-  if (status === 429) return "vercel_rate_limited";
-  if (status >= 500) return "vercel_unavailable";
-  return "vercel_unknown_error";
-}
+const SUFIXOS_DE_ERRO_DA_VERCEL = { 401: "auth_failed", 403: "forbidden", 404: "not_found", 429: "rate_limited" };
+
+const codigoDeErroDaVercel = (resultado) => codigoDeErroDoProvedor("vercel", resultado, SUFIXOS_DE_ERRO_DA_VERCEL);
 
 const SITUACOES_DA_VERCEL = new Set([
   "READY", "BUILDING", "INITIALIZING", "QUEUED", "ERROR", "CANCELED", "BLOCKED",
@@ -432,28 +458,26 @@ function paraDataIso(valor) {
 // git, logs nem o meta completo.
 function resumirPublicacao(bruta, ambiente) {
   const id = clean(bruta?.uid ?? bruta?.id, 100);
-  if (id === null || id === undefined || id === "") return null;
+  if (!id) return null;
 
-  const criadaEm = paraDataIso(bruta?.created ?? bruta?.createdAt);
-  const prontaEm = paraDataIso(bruta?.ready ?? bruta?.readyAt);
-  let duracaoMs = null;
-  if (criadaEm && prontaEm) {
-    const diferenca = new Date(prontaEm).getTime() - new Date(criadaEm).getTime();
-    if (Number.isFinite(diferenca) && diferenca >= 0) duracaoMs = diferenca;
-  }
-
-  const { environment, branch } = ambiente;
   return {
-    environment,
+    environment: ambiente.environment,
     id,
     status: situacaoDaPublicacao(bruta?.state ?? bruta?.readyState),
     url: enderecoDaPublicacao(bruta?.url),
-    createdAt: criadaEm,
-    readyAt: prontaEm,
-    durationMs: duracaoMs,
+    ...temposDaPublicacao(bruta),
     commitSha: clean(bruta?.meta?.githubCommitSha ?? bruta?.meta?.gitCommitSha, 64),
-    branch,
+    branch: ambiente.branch,
   };
+}
+
+// Datas de criação e de "pronta" e a duração entre elas (só se não for negativa).
+function temposDaPublicacao(bruta) {
+  const createdAt = paraDataIso(bruta?.created ?? bruta?.createdAt);
+  const readyAt = paraDataIso(bruta?.ready ?? bruta?.readyAt);
+  const diferenca = createdAt && readyAt ? new Date(readyAt).getTime() - new Date(createdAt).getTime() : NaN;
+  const durationMs = Number.isFinite(diferenca) && diferenca >= 0 ? diferenca : null;
+  return { createdAt, readyAt, durationMs };
 }
 
 async function buscarPublicacoes(ambiente, config) {
@@ -480,10 +504,11 @@ async function buscarPublicacoes(ambiente, config) {
   const brutas = Array.isArray(resultado.body?.deployments) ? resultado.body.deployments : null;
   if (resultado.parseError || !brutas) return { errorCode: "vercel_invalid_response" };
 
-  const items = brutas
-    .slice(0, MAX_PUBLICACOES_POR_AMBIENTE)
-    .map((item) => resumirPublicacao(item, ambiente))
-    .filter(Boolean);
+  const items = [];
+  for (const bruta of brutas.slice(0, MAX_PUBLICACOES_POR_AMBIENTE)) {
+    const resumo = resumirPublicacao(bruta, ambiente);
+    if (resumo) items.push(resumo);
+  }
 
   const desfecho = { items, truncated: brutas.length > MAX_PUBLICACOES_POR_AMBIENTE };
   memoriaDeRepositorios.guardar(chave, desfecho);
@@ -505,31 +530,29 @@ async function dadosDasPublicacoes() {
     AMBIENTES_NA_VERCEL.map((ambiente) => buscarPublicacoes(ambiente, config)),
   );
 
-  const [items, errors] = [[], []];
-  let algumTruncado = false;
-  let algumOk = false;
-  let algumFalhou = false;
-
-  resultados.forEach((resultado, posicao) => {
-    const ambiente = AMBIENTES_NA_VERCEL[posicao];
-    const desfecho = resultado.status === "fulfilled" ? resultado.value : { errorCode: "vercel_unknown_error" };
-    if (desfecho.errorCode) {
-      algumFalhou = true;
-      errors.push({ environment: ambiente.environment, errorCode: desfecho.errorCode });
-      return;
-    }
-    algumOk = true;
-    items.push(...desfecho.items);
-    if (desfecho.truncated) algumTruncado = true;
+  const desfechos = resultados.map((resultado) => (
+    resultado.status === "fulfilled" ? resultado.value : { errorCode: "vercel_unknown_error" }
+  ));
+  const errors = [];
+  const bemSucedidos = [];
+  desfechos.forEach((desfecho, posicao) => {
+    if (desfecho.errorCode) errors.push({ environment: AMBIENTES_NA_VERCEL[posicao].environment, errorCode: desfecho.errorCode });
+    else bemSucedidos.push(desfecho);
   });
 
-  let source = "vercel_error";
-  if (algumOk) source = algumFalhou ? "partial" : "vercel";
+  const items = bemSucedidos.flatMap((desfecho) => desfecho.items);
+  const algumTruncado = bemSucedidos.some((desfecho) => desfecho.truncated);
 
-  const resposta = { source, items: items.slice(0, MAX_PUBLICACOES_NO_TOTAL) };
+  const resposta = { source: origemDasPublicacoes(bemSucedidos.length, errors.length), items: items.slice(0, MAX_PUBLICACOES_NO_TOTAL) };
   if (algumTruncado || items.length > MAX_PUBLICACOES_NO_TOTAL) resposta.truncated = true;
   if (errors.length) resposta.errors = errors;
   return resposta;
+}
+
+// Todos ok = "vercel"; mistura = "partial"; nenhum ok = "vercel_error".
+function origemDasPublicacoes(qtdOk, qtdFalhas) {
+  if (qtdOk === 0) return "vercel_error";
+  return qtdFalhas > 0 ? "partial" : "vercel";
 }
 
 // ───────────── recurso: health ─────────────
@@ -649,18 +672,15 @@ async function sondarPorHttp({ chave, chamar, classificar, codigoDeTimeout, codi
   if (guardado) return guardado;
 
   const inicio = Date.now();
-  const controle = new AbortController();
-  const relogio = setTimeout(() => controle.abort(), PRAZO_DAS_SONDAS_MS);
-  let resultado;
-  try {
-    const resposta = await chamar(controle.signal);
-    resultado = classificar(resposta, Date.now() - inicio);
-  } catch (erro) {
-    const codigo = erro?.name === "AbortError" ? codigoDeTimeout : codigoDeRede;
-    resultado = { status: "OFFLINE", errorCode: codigo, latencyMs: Date.now() - inicio, httpStatus: null };
-  } finally {
-    clearTimeout(relogio);
-  }
+  const falhaDaSonda = (erro) => ({
+    status: "OFFLINE",
+    errorCode: erro?.name === "AbortError" ? codigoDeTimeout : codigoDeRede,
+    latencyMs: Date.now() - inicio,
+    httpStatus: null,
+  });
+  const resultado = await comPrazo(PRAZO_DAS_SONDAS_MS, chamar)
+    .then((resposta) => classificar(resposta, Date.now() - inicio))
+    .catch(falhaDaSonda);
 
   const verificado = { source: "probe", ...resultado, checkedAt: new Date().toISOString() };
   memoriaDasSondas.guardar(chave, verificado);
@@ -733,30 +753,26 @@ function fazerHandshakeDoTempoReal(host, apikey) {
       status: "OFFLINE", errorCode: codigo, latencyMs: Date.now() - inicio, httpStatus: null,
     });
 
+    // Classifica o status recebido e solta a conexão sem ler o corpo.
+    const encerrarComResposta = (resposta, soltarConexao) => {
+      const resultado = classificarTempoReal(resposta.statusCode, Date.now() - inicio);
+      soltarConexao();
+      concluir(resultado);
+    };
+
     const requisicao = abrirRequisicao(host, apikey);
-    if (!requisicao) {
-      falhou("realtime_network_error");
-      return;
-    }
+    if (!requisicao) return falhou("realtime_network_error");
 
-    requisicao.on("upgrade", (resposta, socket) => {
-      const resultado = classificarTempoReal(resposta.statusCode, Date.now() - inicio);
-      socket.destroy();
-      concluir(resultado);
-    });
-
-    requisicao.on("response", (resposta) => {
-      const resultado = classificarTempoReal(resposta.statusCode, Date.now() - inicio);
-      resposta.resume();
-      concluir(resultado);
-    });
-
-    requisicao.on("timeout", () => {
-      requisicao.destroy();
-      falhou("realtime_timeout");
-    });
-
-    requisicao.on("error", () => falhou("realtime_network_error"));
+    const ouvintes = {
+      upgrade: (resposta, socket) => encerrarComResposta(resposta, () => socket.destroy()),
+      response: (resposta) => encerrarComResposta(resposta, () => resposta.resume()),
+      timeout: () => {
+        requisicao.destroy();
+        falhou("realtime_timeout");
+      },
+      error: () => falhou("realtime_network_error"),
+    };
+    for (const [evento, ouvinte] of Object.entries(ouvintes)) requisicao.on(evento, ouvinte);
 
     requisicao.end();
   });
@@ -776,11 +792,8 @@ async function sondarTempoReal(chave, url, apikey) {
 // (UNKNOWN / not_configured, sem latência).
 async function verificarNoAmbiente(ambiente, alvos, codigoNaoConfigurado, sondar) {
   const apikey = chaveAnonDoAmbiente(ambiente);
-  if (!apikey) {
-    return { status: "UNKNOWN", checkedAt: null, latencyMs: null, errorCode: codigoNaoConfigurado, source: "not_configured" };
-  }
-  const alvo = alvos[ambiente];
-  return sondar(alvo.cacheKey, alvo.url, apikey);
+  const naoConfigurado = { status: "UNKNOWN", checkedAt: null, latencyMs: null, errorCode: codigoNaoConfigurado, source: "not_configured" };
+  return apikey ? sondar(alvos[ambiente].cacheKey, alvos[ambiente].url, apikey) : naoConfigurado;
 }
 
 // Falha inesperada de uma sonda (que não deveria acontecer, pois cada uma
@@ -793,12 +806,12 @@ const valorOuFalha = (resultado, codigo) =>
   (resultado.status === "fulfilled" ? resultado.value : sondaComFalhaInesperada(codigo));
 
 async function dadosDeSaude() {
-  const sondas = [
-    { ambiente: "homologacao", verificacao: "frontend", ...ALVOS_FRONTEND_E_API.homologacao.frontend },
-    { ambiente: "homologacao", verificacao: "api", ...ALVOS_FRONTEND_E_API.homologacao.api },
-    { ambiente: "producao", verificacao: "frontend", ...ALVOS_FRONTEND_E_API.producao.frontend },
-    { ambiente: "producao", verificacao: "api", ...ALVOS_FRONTEND_E_API.producao.api },
-  ];
+  const sondas = [];
+  for (const ambiente of ["homologacao", "producao"]) {
+    for (const verificacao of ["frontend", "api"]) {
+      sondas.push({ ambiente, verificacao, ...ALVOS_FRONTEND_E_API[ambiente][verificacao] });
+    }
+  }
 
   // Isolamento: uma falha de rede ou de timeout numa sonda não apaga o
   // resultado das outras (allSettled).
@@ -861,27 +874,39 @@ const RECURSOS = {
   database: dadosDoBanco,
 };
 
+// Em "compare" o source depende da execução (not_configured, github,
+// github_error); nos demais recursos vale o rótulo fixo.
+function origemDoEnvelope(recurso, dados) {
+  const temOrigemPropria = dados && typeof dados === "object" && !Array.isArray(dados) && "source" in dados;
+  return temOrigemPropria ? dados.source : ORIGEM_PADRAO_DO_ENVELOPE[recurso];
+}
+
+// O recurso é obrigatório (sem padrão implícito) para quem consulta sempre
+// declarar o que espera. Ausente ou desconhecido: nenhum coletor.
+function coletorDoRecurso(req) {
+  const recurso = clean(req.query?.resource, 40);
+  const coletor = recurso ? RECURSOS[recurso] : null;
+  return { recurso, coletor };
+}
+
 export default async function handler(req, res) {
-  const metodoPermitido = "GET";
-  if (req.method !== metodoPermitido) {
-    res.setHeader("Allow", metodoPermitido);
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
     return responder(res, 405, { error: "method_not_allowed" });
   }
 
   const acesso = await conferirAcesso(req);
   if (acesso.status !== 200) return responder(res, acesso.status, { error: acesso.error });
 
-  // O recurso é obrigatório (sem padrão implícito) para quem consulta sempre
-  // declarar o que espera. Ausente ou desconhecido: 400.
-  const recurso = clean(req.query?.resource, 40);
-  const montar = recurso ? RECURSOS[recurso] : null;
-  if (!montar) return responder(res, 400, { error: "resource_invalido" });
+  const { recurso, coletor } = coletorDoRecurso(req);
+  if (!coletor) return responder(res, 400, { error: "resource_invalido" });
 
-  const dados = await montar();
-  // Em "compare" o source depende da execução (not_configured, github,
-  // github_error); nos demais recursos vale o rótulo fixo.
-  const temOrigemPropria = dados && typeof dados === "object" && !Array.isArray(dados) && "source" in dados;
-  const origem = temOrigemPropria ? dados.source : ORIGEM_PADRAO_DO_ENVELOPE[recurso];
-  const geradoEm = new Date().toISOString();
-  return responder(res, 200, { ok: true, resource: recurso, source: origem, generatedAt: geradoEm, data: dados });
+  const dados = await coletor();
+  return responder(res, 200, {
+    ok: true,
+    resource: recurso,
+    source: origemDoEnvelope(recurso, dados),
+    generatedAt: new Date().toISOString(),
+    data: dados,
+  });
 }

@@ -40,11 +40,11 @@ function tokenAtual() {
 /** Token da sessão desta aba; cria e guarda um se ainda não houver (sem storage, devolve um avulso). */
 export function obterSessionToken() {
   try {
-    const existente = sessionStorage.getItem(ACCESS_SESSION_KEY);
-    if (existente) return existente;
-    const criado = novoToken();
-    sessionStorage.setItem(ACCESS_SESSION_KEY, criado);
-    return criado;
+    const guardado = sessionStorage.getItem(ACCESS_SESSION_KEY);
+    if (guardado) return guardado;
+    const novo = novoToken();
+    sessionStorage.setItem(ACCESS_SESSION_KEY, novo);
+    return novo;
   } catch {
     return novoToken();
   }
@@ -138,11 +138,13 @@ function removedorDeCanal(canal) {
 
 /** Dados de rede do cliente (IP/cidade) vindos da API; `{}` se qualquer coisa falhar. */
 async function buscarMetaIp() {
+  const vazio = {};
   try {
     const resposta = await fetch("/api/access-event", { method: "GET", cache: "no-store" });
-    return resposta.ok ? await resposta.json() : {};
+    if (!resposta.ok) return vazio;
+    return await resposta.json();
   } catch {
-    return {};
+    return vazio;
   }
 }
 
@@ -175,31 +177,40 @@ export async function verificarDispositivoBloqueado(deviceId = obterDeviceIdEsta
   if (!deviceId) return { blocked: false };
   if (!supabase) return checarBloqueioPelaApi(deviceId);
 
-  const { data, error } = await rpcBruto("app_dispositivo_esta_bloqueado", { p_device_id: deviceId });
-  if (error) {
-    avisar("check bloqueio", error);
-    return { blocked: false };
-  }
-  return interpretarBloqueio(data);
+  const resposta = await rpcBruto("app_dispositivo_esta_bloqueado", { p_device_id: deviceId });
+  if (!resposta.error) return interpretarBloqueio(resposta.data);
+  avisar("check bloqueio", resposta.error);
+  return { blocked: false };
 }
 
-function normalizarResultadoAdmissao(data, error) {
-  if (error) {
-    const bruto = String(error.message || error.code || "");
-    if (/MAINTENANCE_LOGIN_LOCKED/i.test(bruto)) return { ok: false, code: "MAINTENANCE_LOGIN_LOCKED" };
-    if (/device_blocked/i.test(bruto)) return { ok: false, code: "DEVICE_BLOCKED" };
-    return { ok: false, code: "SESSION_FORBIDDEN", error: bruto };
-  }
+const CODIGO_ADMISSAO_PERMITIDA = "SESSION_ADMISSION_ALLOWED";
+const CODIGO_NEGADO = "SESSION_FORBIDDEN";
+
+/** Erro devolvido pela RPC canônica → resultado padronizado (manutenção e aparelho bloqueado têm código próprio). */
+function resultadoDeErroCanonico(error) {
+  const bruto = String(error.message || error.code || "");
+  if (/MAINTENANCE_LOGIN_LOCKED/i.test(bruto)) return { ok: false, code: "MAINTENANCE_LOGIN_LOCKED" };
+  if (/device_blocked/i.test(bruto)) return { ok: false, code: "DEVICE_BLOCKED" };
+  return { ok: false, code: CODIGO_NEGADO, error: bruto };
+}
+
+/** Linha da RPC canônica → resultado padronizado; só vale como `ok` com o código de admissão permitida. */
+function resultadoDeLinhaCanonica(data) {
   const linha = data && typeof data === "object" ? data : {};
-  const code = String(linha.code || (linha.ok ? "SESSION_ADMISSION_ALLOWED" : "SESSION_FORBIDDEN"));
+  const padrao = linha.ok ? CODIGO_ADMISSAO_PERMITIDA : CODIGO_NEGADO;
+  const code = String(linha.code || padrao);
   return {
-    ok: linha.ok === true && code === "SESSION_ADMISSION_ALLOWED",
+    ok: linha.ok === true && code === CODIGO_ADMISSAO_PERMITIDA,
     code,
     sessionId: linha.session_id || null,
     status: linha.status || null,
     expiresAt: linha.expires_at || null,
     surface: linha.surface || null,
   };
+}
+
+function normalizarResultadoAdmissao(data, error) {
+  return error ? resultadoDeErroCanonico(error) : resultadoDeLinhaCanonica(data);
 }
 
 /** Superfície da sessão: a aba do app, senão o caminho informado, senão o da janela (ADMIN no pior caso). */
@@ -218,29 +229,30 @@ export function surfaceDaSessaoAtual({ tab, pathname } = {}) {
  * Precisa suceder ANTES de materializar currentUser.
  */
 export async function admitirSessaoCanonica({ surface, tab } = {}) {
-  if (!supabase) return { ok: false, code: "SESSION_FORBIDDEN" };
-  const token = obterSessionToken();
-  const surfaceEfetiva = surface || surfaceDaSessaoAtual({ tab });
-  const { data, error } = await rpcBruto("app_canonical_session_start", {
-    p_client_instance_id: token,
+  if (!supabase) return { ok: false, code: CODIGO_NEGADO };
+  const resposta = await rpcBruto("app_canonical_session_start", {
+    p_client_instance_id: obterSessionToken(),
     p_device_id: obterDeviceIdEstavel(),
-    p_surface: surfaceEfetiva,
+    p_surface: surface || surfaceDaSessaoAtual({ tab }),
   });
-  return normalizarResultadoAdmissao(data, error);
+  return normalizarResultadoAdmissao(resposta.data, resposta.error);
 }
 
+/** Token da aba, mas só quando há cliente Supabase para usá-lo. */
+const tokenSeHouverCliente = () => (supabase ? tokenAtual() : null);
+
 export async function heartbeatSessaoCanonica() {
-  const token = supabase ? tokenAtual() : null;
+  const token = tokenSeHouverCliente();
   if (!token) return { ok: false, code: "SESSION_NOT_FOUND" };
-  const { data, error } = await rpcBruto("app_canonical_session_heartbeat", { p_client_instance_id: token });
-  return normalizarResultadoAdmissao(data, error);
+  const resposta = await rpcBruto("app_canonical_session_heartbeat", { p_client_instance_id: token });
+  return normalizarResultadoAdmissao(resposta.data, resposta.error);
 }
 
 export async function encerrarSessaoCanonica() {
-  const token = supabase ? tokenAtual() : null;
+  const token = tokenSeHouverCliente();
   if (!token) return { ok: true, code: "SESSION_CLOSED", idempotent: true };
   const { data, error } = await rpcBruto("app_canonical_session_close", { p_client_instance_id: token });
-  if (error) return { ok: false, code: "SESSION_FORBIDDEN" };
+  if (error) return { ok: false, code: CODIGO_NEGADO };
   const linha = data && typeof data === "object" ? data : {};
   return {
     ok: linha.ok !== false,
@@ -250,9 +262,11 @@ export async function encerrarSessaoCanonica() {
   };
 }
 
+const CODIGO_MANUTENCAO = "MAINTENANCE_LOGIN_LOCKED";
+
 export function ehBloqueioManutencao(resultOrCode) {
   const code = typeof resultOrCode === "string" ? resultOrCode : (resultOrCode?.code || "");
-  return code === "MAINTENANCE_LOGIN_LOCKED";
+  return code === CODIGO_MANUTENCAO;
 }
 
 // ── Sessão de acesso (legada, depois da admissão) ───────────────
@@ -297,9 +311,8 @@ export async function iniciarSessaoAcesso({ loginMethod = "password", surface, t
 
   const token = obterSessionToken();
   const aparelho = coletarInfoDispositivo();
-  const meta = await buscarMetaIp();
-
-  const { data, error } = await rpcBruto("app_sessao_iniciar", parametrosSessaoLegada(token, aparelho, meta, loginMethod));
+  const parametros = parametrosSessaoLegada(token, aparelho, await buscarMetaIp(), loginMethod);
+  const { data, error } = await rpcBruto("app_sessao_iniciar", parametros);
   if (!error) return data;
   if (/device_blocked/i.test(error.message || "")) {
     throw erroComCodigo("DEVICE_BLOCKED", MSG_DISPOSITIVO_BLOQUEADO);
@@ -308,19 +321,26 @@ export async function iniciarSessaoAcesso({ loginMethod = "password", surface, t
   return null;
 }
 
+/** Avisa o resto do app que a empresa em foco mudou; falha ao disparar o evento é ignorada. */
+function anunciarMudancaDeContexto() {
+  try {
+    window.dispatchEvent(new CustomEvent("pp:access-context-changed"));
+  } catch { /* ignore */ }
+}
+
 /**
  * Super Admin: troca a empresa em foco sem misturar o tempo das sessões.
  * O banco encerra o contexto anterior e abre um novo período no instante da seleção.
  */
 export async function trocarContextoSessaoAcesso(lojaId = null) {
   if (!supabase) return null;
-  const token = tokenAtual();
-  if (!token) return iniciarSessaoAcesso({ loginMethod: "company_context" });
+  const tokenAnterior = tokenAtual();
+  if (!tokenAnterior) return iniciarSessaoAcesso({ loginMethod: "company_context" });
 
-  const novoSessionToken = novoToken();
+  const tokenNovo = novoToken();
   const { data, error } = await rpcBruto("app_sessao_trocar_contexto", {
-    p_session_token: token,
-    p_new_session_token: novoSessionToken,
+    p_session_token: tokenAnterior,
+    p_new_session_token: tokenNovo,
     p_loja_id: numeroOuNull(lojaId),
   });
   if (error) {
@@ -328,10 +348,8 @@ export async function trocarContextoSessaoAcesso(lojaId = null) {
     return null;
   }
   if (data?.changed) {
-    gravarNoStorage(novoSessionToken);
-    try {
-      window.dispatchEvent(new CustomEvent("pp:access-context-changed"));
-    } catch { /* ignore */ }
+    gravarNoStorage(tokenNovo);
+    anunciarMudancaDeContexto();
   }
   return data?.session_id || null;
 }
@@ -349,45 +367,45 @@ function statusDoHeartbeatLegado(data) {
   return typeof data === "string" ? data : "error";
 }
 
+/** O heartbeat canônico já encerrou a sessão (manutenção, expirada, fechada, ausente)? Devolve o resultado final ou null. */
+function desfechoDoHeartbeatCanonico(canonico) {
+  if (ehBloqueioManutencao(canonico)) return { status: "maintenance", alive: false, code: canonico.code };
+  const status = STATUS_CANONICO.get(canonico.code);
+  return status ? { status, alive: false, code: canonico.code } : null;
+}
+
 /**
  * Heartbeat de presença.
  * @returns {Promise<{ status: 'active'|'closed'|'missing'|'error', alive: boolean }>}
  */
 export async function heartbeatSessaoAcesso() {
-  const token = supabase ? tokenAtual() : null;
+  const token = tokenSeHouverCliente();
   if (!token) return { status: "missing", alive: false };
 
-  const canonico = await heartbeatSessaoCanonica();
-  if (ehBloqueioManutencao(canonico)) return { status: "maintenance", alive: false, code: canonico.code };
-  const statusEncerrado = STATUS_CANONICO.get(canonico.code);
-  if (statusEncerrado) return { status: statusEncerrado, alive: false, code: canonico.code };
+  const encerrada = desfechoDoHeartbeatCanonico(await heartbeatSessaoCanonica());
+  if (encerrada) return encerrada;
 
   const { data, error } = await rpcBruto("app_sessao_heartbeat", { p_session_token: token });
   if (error) {
     avisar("heartbeat", error);
     return { status: "error", alive: false };
   }
-  const statusLegado = statusDoHeartbeatLegado(data);
-  return { status: statusLegado, alive: statusLegado === "active" };
+  const status = statusDoHeartbeatLegado(data);
+  return { status, alive: status === "active" };
 }
 
 export async function encerrarSessaoAcesso({ eventType = ACCESS_EVENT.LOGOUT } = {}) {
-  const token = supabase ? tokenAtual() : null;
+  const token = tokenSeHouverCliente();
   if (!token) return false;
 
   try {
     await encerrarSessaoCanonica();
   } catch { /* melhor esforço: o TTL da sessão é o plano B */ }
-  const { data, error } = await rpcBruto("app_sessao_encerrar", {
-    p_session_token: token,
-    p_event_type: eventType,
-  });
+  const resposta = await rpcBruto("app_sessao_encerrar", { p_session_token: token, p_event_type: eventType });
   limparSessionToken();
-  if (error) {
-    avisar("encerrar sessão", error);
-    return false;
-  }
-  return !!data;
+  if (!resposta.error) return !!resposta.data;
+  avisar("encerrar sessão", resposta.error);
+  return false;
 }
 
 // ── Ações administrativas ───────────────────────────────────────
@@ -399,22 +417,26 @@ export async function encerrarSessaoRemota(sessionId) {
   return acaoAdmin("app_sessao_encerrar_remota", { p_session_id: sessionId });
 }
 
-/** Admin bloqueia aparelho (derruba sessões ativas na hora). */
-export async function bloquearDispositivoAcesso(params = {}) {
-  exigirSupabase();
-  const { deviceId, sessionId } = params;
-  if (!deviceId && !sessionId) throw new Error("Dispositivo inválido");
-  return acaoAdmin("app_dispositivo_bloquear", {
-    p_device_id: deviceId || "",
+/** Parâmetros da RPC de bloqueio a partir do que a tela informou. */
+function argumentosDoBloqueio(params) {
+  return {
+    p_device_id: params.deviceId || "",
     p_motivo: ouNull(params.motivo),
-    p_session_id: ouNull(sessionId),
+    p_session_id: ouNull(params.sessionId),
     p_user_id: numeroOuNull(params.userId),
     p_loja_id: numeroOuNull(params.lojaId),
     p_device_label: ouNull(params.deviceLabel),
     p_os: ouNull(params.os),
     p_browser: ouNull(params.browser),
     p_ip: ouNull(params.ip),
-  });
+  };
+}
+
+/** Admin bloqueia aparelho (derruba sessões ativas na hora). */
+export async function bloquearDispositivoAcesso(params = {}) {
+  exigirSupabase();
+  if (!params.deviceId && !params.sessionId) throw new Error("Dispositivo inválido");
+  return acaoAdmin("app_dispositivo_bloquear", argumentosDoBloqueio(params));
 }
 
 export function desbloquearDispositivoAcesso(blockId) {
@@ -531,17 +553,27 @@ async function consultarEventos(payload, params) {
   return { ...segunda, data: (segunda.data || []).filter((e) => Number(e.loja_id) === alvo) };
 }
 
-export async function listarEventosAcesso(params = {}) {
-  if (!supabase) return { rows: [], total: 0 };
-  const { data, error } = await consultarEventos({
+/** Tipos de evento filtrados: os pedidos pela tela ou, no modo segurança, o conjunto de segurança. */
+function tiposDeEventoPedidos(params) {
+  if (params.tipos) return params.tipos;
+  return params.seguranca ? ACCESS_SECURITY_TYPES : null;
+}
+
+function payloadDeEventos(params) {
+  return {
     p_session_id: ouNull(params.sessionId),
-    p_tipos: params.tipos || (params.seguranca ? ACCESS_SECURITY_TYPES : null),
+    p_tipos: tiposDeEventoPedidos(params),
     p_desde: ouNull(params.desde),
     p_ate: ouNull(params.ate),
     ...paginacao(params),
     // Empresa em foco (alertas / Segurança). Detalhe por sessionId ignora no SQL (migration 103).
     p_loja_id: numeroOuNull(params.lojaId),
-  }, params);
+  };
+}
+
+export async function listarEventosAcesso(params = {}) {
+  if (!supabase) return { rows: [], total: 0 };
+  const { data, error } = await consultarEventos(payloadDeEventos(params), params);
   if (error) throw error;
   return comTotal(mapearLinhas(data, CAMPOS_EVENTO, (e) => ({ totalCount: totalDaLinha(e) })));
 }
@@ -584,29 +616,25 @@ export async function listarPermanenciaAcesso(params = {}) {
 
 /** Inicia registro de permanência na tela atual. */
 export async function iniciarPageStay({ route, screenKey, screenLabel } = {}) {
-  const token = supabase && screenKey ? tokenAtual() : null;
+  const token = screenKey ? tokenSeHouverCliente() : null;
   if (!token) return null;
-  const { data, error } = await rpcBruto("app_page_stay_iniciar", {
+  const resposta = await rpcBruto("app_page_stay_iniciar", {
     p_session_token: token,
     p_route: ouNull(route),
     p_screen_key: screenKey,
     p_screen_label: screenLabel || screenKey,
   });
-  if (error) {
-    avisar("page stay iniciar", error);
-    return null;
-  }
-  return data;
+  if (!resposta.error) return resposta.data;
+  avisar("page stay iniciar", resposta.error);
+  return null;
 }
 
 export async function encerrarPageStay(stayId) {
   if (!supabase || !stayId) return false;
-  const { data, error } = await rpcBruto("app_page_stay_encerrar", { p_stay_id: stayId });
-  if (error) {
-    avisar("page stay encerrar", error);
-    return false;
-  }
-  return !!data;
+  const resposta = await rpcBruto("app_page_stay_encerrar", { p_stay_id: stayId });
+  if (!resposta.error) return !!resposta.data;
+  avisar("page stay encerrar", resposta.error);
+  return false;
 }
 
 // ── Tempo real ──────────────────────────────────────────────────
@@ -618,15 +646,15 @@ export async function encerrarPageStay(stayId) {
 export function escutarSessaoPropria(sessionId, onClosed) {
   if (!supabase || !sessionId || typeof onClosed !== "function") return () => {};
   const filtro = { event: "UPDATE", schema: "public", table: "tab_user_sessions", filter: `id=eq.${sessionId}` };
-  const aoMudar = (payload) => {
-    const nova = payload?.new;
-    if (nova?.status === "closed") onClosed(nova);
+  const avisarSeEncerrada = ({ new: linhaNova } = {}) => {
+    if (linhaNova?.status === "closed") onClosed(linhaNova);
   };
-  const canal = supabase
-    .channel(`ch_sessao_propria_${sufixoAleatorio()}`)
-    .on("postgres_changes", filtro, aoMudar)
-    .subscribe();
-  return removedorDeCanal(canal);
+  return removedorDeCanal(
+    supabase
+      .channel(`ch_sessao_propria_${sufixoAleatorio()}`)
+      .on("postgres_changes", filtro, avisarSeEncerrada)
+      .subscribe(),
+  );
 }
 
 /** Tabelas do painel ao vivo e o aviso que cada uma dispara. */
@@ -641,10 +669,14 @@ const TABELAS_CONTROLE_ACESSOS = [
 export function escutarControleAcessos(onChange, { lojaId = null } = {}) {
   if (!supabase || typeof onChange !== "function") return () => {};
   const filtroLoja = lojaId == null ? {} : { filter: `loja_id=eq.${Number(lojaId)}` };
-  const canal = supabase.channel(`ch_controle_acessos_${sufixoAleatorio()}`);
-  for (const [table, aviso] of TABELAS_CONTROLE_ACESSOS) {
-    canal.on("postgres_changes", { event: "*", schema: "public", table, ...filtroLoja }, () => onChange(aviso));
-  }
+  const canal = TABELAS_CONTROLE_ACESSOS.reduce(
+    (atual, [table, aviso]) => atual.on(
+      "postgres_changes",
+      { event: "*", schema: "public", table, ...filtroLoja },
+      () => onChange(aviso),
+    ),
+    supabase.channel(`ch_controle_acessos_${sufixoAleatorio()}`),
+  );
   canal.subscribe();
   return removedorDeCanal(canal);
 }
@@ -652,13 +684,13 @@ export function escutarControleAcessos(onChange, { lojaId = null } = {}) {
 /** Best-effort: registra login negado via API (service role no servidor). */
 export async function registrarLoginNegado({ email, motivo } = {}) {
   try {
-    const { os, browser, deviceType, userAgent } = coletarInfoDispositivo();
+    const aparelho = coletarInfoDispositivo();
     await postarJson("/api/access-event", {
       eventType: ACCESS_EVENT.LOGIN_DENIED,
       email: ouNull(email),
       description: motivo || "Tentativa de login negada",
-      metadata: { os, browser, deviceType },
-      userAgent,
+      metadata: { os: aparelho.os, browser: aparelho.browser, deviceType: aparelho.deviceType },
+      userAgent: aparelho.userAgent,
     });
   } catch { /* ignore */ }
 }

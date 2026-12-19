@@ -133,6 +133,36 @@ function DadosDoCliente({ o }) {
   );
 }
 
+// Botão de ação, texto de espera ou nada: a mensagem de rodapé tem prioridade sobre a ação.
+function RodapeDoPedido({ mensagemRodape, setoresAguardando, acao, variante }) {
+  if (mensagemRodape) return <RodapeAguardando mensagem={mensagemRodape} setores={setoresAguardando} />;
+  if (acao) return <OrderActionButton a={acao} variante={variante} />;
+  return null;
+}
+
+// Um bloco por setor que tem itens neste pedido; sem itens, o setor não aparece.
+function SetoresDoPedido({ o, setores, itensDoSetor, metaSetor, setorPronto, onMarcarPronto }) {
+  return (
+    <div className="pl-2">
+      {setores.map((setor) => {
+        const itens = itensDoSetor(o, setor);
+        if (itens.length === 0) return null;
+        return (
+          <BlocoDoSetor
+            key={setor}
+            o={o}
+            setor={setor}
+            itens={itens}
+            metaSetor={metaSetor}
+            setorPronto={setorPronto}
+            aoMarcarPronto={onMarcarPronto ? () => onMarcarPronto(setor) : undefined}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
 /**
  * Card de pedido (tema claro) de Pedidos, Cozinha e Bar. `acao` é o objeto
  * { l, fn, disabled } de acaoPrincipal/acaoPara; `mensagemRodape` troca o
@@ -146,10 +176,6 @@ export default function OrderCard({
   context = "orders", podeCancelar = false, onCancelar, onImprimir,
   destacado = false, cardRef,
 }) {
-  let rodape = null;
-  if (mensagemRodape) rodape = <RodapeAguardando mensagem={mensagemRodape} setores={setoresAguardando} />;
-  else if (acao) rodape = <OrderActionButton a={acao} variante={variante} />;
-
   return (
     <article ref={cardRef} className={`relative overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-[0_1px_2px_rgba(43,35,32,0.04),0_2px_10px_rgba(43,35,32,0.05)] transition-shadow duration-200 hover:shadow-[0_4px_18px_rgba(43,35,32,0.09)] ${destacado ? "pp-order-destaque" : ""}`}>
       <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1" style={{ background: STATUS_ACCENT[variante] }} />
@@ -162,26 +188,17 @@ export default function OrderCard({
       <TituloDoPedido o={o} numeroPedido={numeroPedido} />
       <DadosDoCliente o={o} />
 
-      <div className="pl-2">
-        {setoresNoPedido.map((setor) => {
-          const itens = itensDoSetor(o, setor);
-          if (itens.length === 0) return null;
-          return (
-            <BlocoDoSetor
-              key={setor}
-              o={o}
-              setor={setor}
-              itens={itens}
-              metaSetor={metaSetor}
-              setorPronto={setorPronto}
-              aoMarcarPronto={onMarcarPronto ? () => onMarcarPronto(setor) : undefined}
-            />
-          );
-        })}
-      </div>
+      <SetoresDoPedido
+        o={o}
+        setores={setoresNoPedido}
+        itensDoSetor={itensDoSetor}
+        metaSetor={metaSetor}
+        setorPronto={setorPronto}
+        onMarcarPronto={onMarcarPronto}
+      />
 
       <div className="mt-4 flex items-center gap-2 pl-2">
-        {rodape}
+        <RodapeDoPedido mensagemRodape={mensagemRodape} setoresAguardando={setoresAguardando} acao={acao} variante={variante} />
         <OrderActionsMenu
           order={o}
           variante={variante}

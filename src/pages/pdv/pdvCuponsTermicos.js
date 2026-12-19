@@ -247,20 +247,27 @@ function dividirProporcional(partes, { subtotalGeral, totalLiquido }) {
   return partes.map((p, i) => ({ ...p, valor: brutos[i] / 100 }));
 }
 
-const CSS_TERMICO = `
+// O CSS do cupom é escrito em quatro grupos, na ordem em que o papel os usa; juntos formam o mesmo texto de antes.
+const CSS_PAGINA = `
 *{margin:0;padding:0;box-sizing:border-box}
 @page{size:80mm auto;margin:0}
-body{font-family:'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;font-size:12px;width:80mm;padding:3.5mm 4mm;color:#000;line-height:1.25;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;font-size:12px;width:80mm;padding:3.5mm 4mm;color:#000;line-height:1.25;-webkit-print-color-adjust:exact;print-color-adjust:exact}`;
+
+const CSS_TEXTO = `
 .c{text-align:center}.b{font-weight:700}.big{font-size:14px}
 .sm{font-size:10px}
-.sep{border-top:1px dashed #000;margin:5px 0}
+.sep{border-top:1px dashed #000;margin:5px 0}`;
+
+const CSS_LINHAS_E_ITENS = `
 .row{display:flex;justify-content:space-between;gap:6px;margin:2px 0;align-items:flex-start}
 .row>span:first-child{flex-shrink:0;max-width:74%;overflow-wrap:anywhere}
 .row>span:first-child:has(+span:empty){max-width:100%}
 .row>span:last-child{min-width:0;margin-left:auto;text-align:right;overflow-wrap:break-word}
 .item{margin:5px 0}
 .mod{padding-left:12px;font-size:11px}
-.big-mod{padding-left:12px;font-size:13px;font-weight:700}
+.big-mod{padding-left:12px;font-size:13px;font-weight:700}`;
+
+const CSS_PADRAO_CUPOM = `
 /* Padrão dos cupons (.pc): sem faixa preta — títulos com linha fina e o total numa moldura. */
 .pc{overflow-wrap:anywhere}
 .pc .sm{font-size:11px}
@@ -282,6 +289,8 @@ body{font-family:'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-seri
 .pc thead tr{border-bottom:1.5px solid #000}
 .pc tfoot tr{border-top:1px solid #000;font-weight:700}
 `;
+
+const CSS_TERMICO = CSS_PAGINA + CSS_TEXTO + CSS_LINHAS_E_ITENS + CSS_PADRAO_CUPOM;
 
 /**
  * Página HTML completa do cupom, sem script de impressão automática nem diálogo. Serve tanto
@@ -385,10 +394,14 @@ function itensDoPagamentoHtml(pagamento, semItem) {
  * `semItem` é o texto usado quando o pagamento não identifica produto.
  */
 function linhasPagamentosDetalhados(pagamentos = [], semItem = "") {
-  return pagamentos.map((pagamento) => `
+  return pagamentos.map((pagamento) => blocoDoPagamento(pagamento, semItem)).join("");
+}
+
+function blocoDoPagamento(pagamento, semItem) {
+  return `
       ${cabecalhoDoPagamentoHtml(pagamento)}
       ${itensDoPagamentoHtml(pagamento, semItem)}
-    `).join("");
+    `;
 }
 
 /** O detalhamento só compensa se algum pagamento informa produtos ou quem pagou. */
@@ -576,9 +589,7 @@ export function htmlPreConta(ctx = {}) {
   const semComandas = grupos.length === 0;
   const qtdItens = itens.reduce((s, it) => s + (itemPorPeso(it) ? 1 : (Number(it.quantity) || 0)), 0);
 
-  const linhaPessoasGarcom = qtdPessoas > 0 || garcom
-    ? `<div class="row sm"><span>${garcom ? `Garçom: ${esc(garcom)}` : ""}</span><span>${qtdPessoas > 0 ? `Pessoas: ${esc(qtdPessoas)}` : ""}</span></div>`
-    : "";
+  const linhaPessoasGarcom = linhaGarcomEPessoas(garcom, qtdPessoas);
   const itensDaMesa = !semComandas && compartilhados.length
     ? bloco(4, 2,
       tituloSecao("ITENS DA MESA", "COMPARTILHADOS"),
@@ -592,7 +603,7 @@ export function htmlPreConta(ctx = {}) {
     ? demonstrativoPagoHtml(parcial, totalNum)
     : bloco(4, 4,
       destaqueValor("VALOR A PAGAR", totalNum),
-      taxaServico > 0 ? `<div class="row sm"><span>Sem a taxa de serviço</span><span>${moeda(totalNum - (Number(taxaServico) || 0))}</span></div>` : "",
+      taxaServico > 0 ? linhaSemTaxaDeServico(totalNum, taxaServico) : "",
       divisaoSugerida({ grupos, subtotalCompartilhados, subtotalNum, totalNum, nPessoas: qtdPessoas }));
 
   return documento(
@@ -622,6 +633,19 @@ export function htmlPreConta(ctx = {}) {
     '<div class="c sm">NFC-e emitida após o pagamento.</div>',
     rodapeCupom(),
   );
+}
+
+/** "Garçom: X" à esquerda e "Pessoas: N" à direita; só sai se houver ao menos um dos dois. */
+function linhaGarcomEPessoas(garcom, qtdPessoas) {
+  if (!(qtdPessoas > 0 || garcom)) return "";
+  const aEsquerda = garcom ? `Garçom: ${esc(garcom)}` : "";
+  const aDireita = qtdPessoas > 0 ? `Pessoas: ${esc(qtdPessoas)}` : "";
+  return `<div class="row sm"><span>${aEsquerda}</span><span>${aDireita}</span></div>`;
+}
+
+/** Quanto ficaria a conta se o cliente recusasse a taxa de serviço (que é opcional). */
+function linhaSemTaxaDeServico(totalNum, taxaServico) {
+  return `<div class="row sm"><span>Sem a taxa de serviço</span><span>${moeda(totalNum - (Number(taxaServico) || 0))}</span></div>`;
 }
 
 /** Itens da pré-conta agrupados por comanda, cada grupo com o seu título (e subtotal, se há mais de um). */
@@ -683,6 +707,8 @@ function blocoCliente(cliente, cpfCliente) {
  * produtos), os itens em aberto e o valor em aberto em destaque. `parcial` vem de
  * demonstrativoDaConta + a lista de pagamentos (ver lib/contaParcial.js).
  */
+const linhaDoItemEmAberto = (item) => `<div class="row"><span>${esc(quantidadeDoItemPago(item.qtdAberta, item.porPeso))} ${esc(item.nome)}</span><span>${moeda(item.valorAberto)}</span></div>`;
+
 function demonstrativoPagoHtml(parcial, totalConta) {
   const { pagamentos = [], abertos = [], pagoSemItem = 0, totalPago = 0 } = parcial;
   const restante = Math.max(0, Math.round((totalConta - totalPago) * 100) / 100);
@@ -691,7 +717,7 @@ function demonstrativoPagoHtml(parcial, totalConta) {
     ${tituloSecao("JÁ PAGO", `-${moeda(totalPago)}`)}
     ${linhasPagamentosDetalhados(pagamentos, "Pagamento por valor")}
     ${tituloSecao("ITENS EM ABERTO")}
-    ${abertos.map((l) => `<div class="row"><span>${esc(quantidadeDoItemPago(l.qtdAberta, l.porPeso))} ${esc(l.nome)}</span><span>${moeda(l.valorAberto)}</span></div>`).join("") || '<div class="c sm">Todos os itens já pagos</div>'}
+    ${abertos.map(linhaDoItemEmAberto).join("") || '<div class="c sm">Todos os itens já pagos</div>'}
     ${pagoSemItem > 0 && abertos.length ? `<div class="row sm"><span>Já abatido por valor (sem item)</span><span>-${moeda(pagoSemItem)}</span></div>` : ""}
     ${abertos.length ? '<div class="c sm">Itens pelo preço do cardápio.</div><div class="c sm">O valor em aberto inclui taxa e descontos.</div>' : ""}
     ${destaqueValor("VALOR EM ABERTO", restante)}
@@ -745,6 +771,8 @@ export function htmlPreContaPorParte(ctx = {}) {
 }
 
 // ─── Modelo 6: comprovante de entrega / retirada ──────────────────
+const secaoPagamentosDetalhados = (pagamentos) => tituloSecao("PAGAMENTOS") + linhasPagamentosDetalhados(pagamentos, seHaProduto(pagamentos));
+
 const itemDaEntrega = (item) =>
   `<div class="item"><div class="b">${esc(rotuloQuantidade(item))} ${esc(item.name)}</div>${modsHtml(item)}</div>`;
 
@@ -775,7 +803,7 @@ export function htmlComprovanteEntregaRetirada(ctx = {}) {
     linhaValor("Pagamento", ouTraco(formaPagamento)),
     linhaValor("Status", esc(statusPagamento), "b"),
     total > 0 && destaqueValor("TOTAL", total),
-    temDetalhePagamento(pagamentos) && tituloSecao("PAGAMENTOS") + linhasPagamentosDetalhados(pagamentos, seHaProduto(pagamentos)),
+    temDetalhePagamento(pagamentos) && secaoPagamentosDetalhados(pagamentos),
     linhaAssinatura("Nome de quem recebeu"),
     linhaAssinatura("Assinatura"),
     linhaAssinatura("Data e hora"),
@@ -788,6 +816,9 @@ export function htmlComprovanteEntregaRetirada(ctx = {}) {
 // cupom fiscal pode não existir ainda (emissão roda em 2º plano) — por
 // decisão de produto, imprime assim mesmo com "em emissão" e permite
 // reimprimir depois, já com o número certo, pela tela "Convênio".
+/** Cupom fiscal ainda não emitido (emissão em 2º plano) sai como "em emissão". */
+const linhaNumeroCupomFiscal = (numero) => `<div class="row"><span>Nº cupom fiscal</span><span class="b">${numero ? esc(numero) : "em emissão"}</span></div>`;
+
 export function htmlComprovanteConvenio(ctx = {}) {
   const {
     lojaInfo, via, mesa, comanda, cliente, documentoCliente, empresaRazaoSocial, empresaCnpj, itens,
@@ -810,7 +841,7 @@ export function htmlComprovanteConvenio(ctx = {}) {
     sep(),
     listaItens(itens),
     blocoFinanceiro({ subtotal, taxaServico, total, labelTotal: "TOTAL EM CONVÊNIO" }),
-    `<div class="row"><span>Nº cupom fiscal</span><span class="b">${numeroCupomFiscal ? esc(numeroCupomFiscal) : "em emissão"}</span></div>`,
+    linhaNumeroCupomFiscal(numeroCupomFiscal),
     '<div class="c sm b">Este valor vira título a receber da empresa.</div>',
     '<div class="c sm b">Não é pago agora.</div>',
     sep(),
@@ -1007,6 +1038,16 @@ function secaoRepasses(repasses) {
   ];
 }
 
+function secaoTesouraria(dinheiroInformado, codigoConferencia) {
+  return [
+    linhaSec(8, "Tesouraria"),
+    linhaForte("Status", "PENDENTE DE CONFERÊNCIA"),
+    linhaValor("Dinheiro a entregar", moeda(dinheiroInformado)),
+    linhaValor("Próximo fundo de troco", "[definir]"),
+    codigoConferencia ? linhaForte("Código p/ conferência", codigoConferencia) : "",
+  ];
+}
+
 export function htmlRelatorioFechamentoCaixa(relatorio, meta = {}) {
   const { lojaInfo, caixaNumero, operadorNome, supervisorNome, abertoEmISO, fechadoEmISO, codigoConferencia } = comPadroes(meta, {
     lojaInfo: undefined, caixaNumero: "", operadorNome: "", supervisorNome: "", abertoEmISO: null,
@@ -1034,13 +1075,7 @@ export function htmlRelatorioFechamentoCaixa(relatorio, meta = {}) {
       secaoResultado({ conferencia, totalEsperado, totalInformado, quebraCaixa, avisosCompensacao }),
       secaoContagem(contagemDinheiro),
       secaoRepasses(repasses),
-      [
-        linhaSec(8, "Tesouraria"),
-        linhaForte("Status", "PENDENTE DE CONFERÊNCIA"),
-        linhaValor("Dinheiro a entregar", moeda(dinheiroInformado)),
-        linhaValor("Próximo fundo de troco", "[definir]"),
-        codigoConferencia ? linhaForte("Código p/ conferência", codigoConferencia) : "",
-      ],
+      secaoTesouraria(dinheiroInformado, codigoConferencia),
     ),
     BRANCA,
     linhaAssinatura(`Operador: ${operadorNome || ""}`),
@@ -1077,15 +1112,12 @@ const atendimentoDa = (conta) => {
   return /balc/i.test(conta?.mesa || "") ? "Balcão" : "Salão";
 };
 
-/** Transforma a conta aberta do PDV no contexto dos cupons (dados do atendimento, do caixa e os valores). */
-export function montarCtxConta({
-  lojaInfo, conta, pedidos = [], products = [], categories = [], setores = [], currentUser, caixaAberto,
-  financeiros = {}, pessoas = 0, observacaoGeral = "", garcom = "", cpfCliente = "", parcial = null,
-} = {}) {
+/** Mesa, comanda, número do pedido, cliente e abertura da conta, como os cupons esperam. */
+function dadosDoAtendimento(conta, pedidos) {
   const [primeiro] = pedidos;
   const comanda = (conta?.comandas || []).filter(Boolean).join(", ") || primeiro?.command || "";
   const pedidoNumero = primeiro?.id ? numeroPedidoDigitos(primeiro) : (comanda || "").replace(/\D/g, "").slice(-6);
-  const doAtendimento = {
+  return {
     mesa: conta?.mesa || "",
     comanda,
     pedidoNumero,
@@ -1094,16 +1126,27 @@ export function montarCtxConta({
     telefone: conta?.telefone || "",
     aberturaISO: conta?.aberturaISO || primeiro?.createdAtISO || null,
   };
-  const doCaixa = {
+}
+
+/** Quem opera o caixa e qual caixa está aberto (só os 6 últimos caracteres do id). */
+function dadosDoCaixa(currentUser, caixaAberto) {
+  return {
     operador: currentUser?.name || "",
     caixaId: caixaAberto?.id ? String(caixaAberto.id).slice(-6) : "",
     pdvId: "PDV-CAIXA",
   };
+}
+
+/** Transforma a conta aberta do PDV no contexto dos cupons (dados do atendimento, do caixa e os valores). */
+export function montarCtxConta({
+  lojaInfo, conta, pedidos = [], products = [], categories = [], setores = [], currentUser, caixaAberto,
+  financeiros = {}, pessoas = 0, observacaoGeral = "", garcom = "", cpfCliente = "", parcial = null,
+} = {}) {
   return {
     lojaInfo,
-    ...doAtendimento,
+    ...dadosDoAtendimento(conta, pedidos),
     cpfCliente,
-    ...doCaixa,
+    ...dadosDoCaixa(currentUser, caixaAberto),
     garcom,
     itens: achatarItens(pedidos),
     products,
@@ -1129,24 +1172,32 @@ export async function imprimirPedidosProducaoPorSetor(ctx = {}) {
     return impresso ? 1 : 0;
   }
   grupos.forEach((grupo, i) => {
-    const impressoraNome = setores.find((s) => (s.nome || s.name) === grupo.setor)?.impressoraNome || "";
-    const imprimir = () => abrirCupomTermico(
-      `${grupo.setor} · Pedido #${ctx.pedidoNumero || ""}`,
-      htmlPedidoProducao({ ...ctx, setor: grupo.setor, impressoraNome, itens: grupo.itens }),
-    );
-    setTimeout(imprimir, i * PAUSA_ENTRE_SETORES_MS);
+    setTimeout(() => imprimirCupomDoSetor(ctx, grupo, setores), i * PAUSA_ENTRE_SETORES_MS);
   });
   return grupos.length;
 }
 
+/** Cupom de um setor, mandando para a impressora cadastrada nele (se houver). */
+function imprimirCupomDoSetor(ctx, grupo, setores) {
+  const impressoraNome = setores.find((s) => (s.nome || s.name) === grupo.setor)?.impressoraNome || "";
+  return abrirCupomTermico(
+    `${grupo.setor} · Pedido #${ctx.pedidoNumero || ""}`,
+    htmlPedidoProducao({ ...ctx, setor: grupo.setor, impressoraNome, itens: grupo.itens }),
+  );
+}
+
 /** Manda para a impressora o cupom de uma fila de produção já pronta (monitor de impressão e auto-impressão). */
 export function imprimirFilaProducao(fila, ctx = {}) {
-  const setor = fila.setorNome || "Cozinha";
-  const pedidoNumero = fila.pedidoNumero || fila.pedidoId || "";
-  const dados = {
+  const dados = contextoDaFilaDeProducao(fila, ctx);
+  return abrirCupomTermico(`${dados.setor} · Pedido Nº ${dados.pedidoNumero}`, htmlPedidoProducao(dados));
+}
+
+/** Dados do cupom de produção a partir de um item da fila; o que a fila não traz recebe o padrão do cupom. */
+function contextoDaFilaDeProducao(fila, ctx) {
+  return {
     lojaInfo: ctx.lojaInfo,
-    setor,
-    pedidoNumero,
+    setor: fila.setorNome || "Cozinha",
+    pedidoNumero: fila.pedidoNumero || fila.pedidoId || "",
     itens: fila.itens || [],
     atendimento: fila.atendimento || "Salão",
     mesa: fila.mesa || "",
@@ -1156,5 +1207,4 @@ export function imprimirFilaProducao(fila, ctx = {}) {
     entradaISO: fila.criadoEmISO || null,
     observacaoGeral: ctx.observacaoGeral || "",
   };
-  return abrirCupomTermico(`${setor} · Pedido Nº ${pedidoNumero}`, htmlPedidoProducao(dados));
 }

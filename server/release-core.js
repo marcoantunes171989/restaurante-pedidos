@@ -81,21 +81,28 @@ const CABECALHOS_FIXOS_DO_GITHUB = {
 
 // Chamada à API do GitHub com prazo máximo. Nunca lança: a falha vem como
 // { ok: false, status: 0, timeout } ou { ok: false, status: 0, networkError }.
+function pedidoAoGithub({ token, method, body, signal }) {
+  const headers = { Authorization: `Bearer ${token}`, ...CABECALHOS_FIXOS_DO_GITHUB };
+  const temCorpo = body !== undefined;
+  if (temCorpo) headers["Content-Type"] = "application/json";
+  return { method, signal, headers, body: temCorpo ? JSON.stringify(body) : undefined };
+}
+
 async function chamarGithub(caminho, { token, method = "GET", body } = {}) {
   const controle = new AbortController();
   const relogio = setTimeout(() => controle.abort(), PRAZO_GITHUB_MS);
+  const falhaDeChamada = (erro) => ({
+    ok: false,
+    status: 0,
+    ...(erro?.name === "AbortError" ? { timeout: true } : { networkError: true }),
+  });
   try {
-    const comCorpo = body !== undefined;
-    const cabecalhos = { Authorization: `Bearer ${token}`, ...CABECALHOS_FIXOS_DO_GITHUB };
-    if (comCorpo) cabecalhos["Content-Type"] = "application/json";
-
-    const pedido = { method, signal: controle.signal, headers: cabecalhos, body: comCorpo ? JSON.stringify(body) : undefined };
+    const pedido = pedidoAoGithub({ token, method, body, signal: controle.signal });
     const resposta = await fetch(`${URL_API_GITHUB}${caminho}`, pedido);
     const { body: corpo, parseError } = await lerCorpoDoGithub(resposta);
     return { ok: resposta.ok, status: resposta.status, body: corpo, parseError };
   } catch (erro) {
-    const falha = { ok: false, status: 0 };
-    return erro?.name === "AbortError" ? { ...falha, timeout: true } : { ...falha, networkError: true };
+    return falhaDeChamada(erro);
   } finally {
     clearTimeout(relogio);
   }
@@ -242,29 +249,24 @@ export async function simularMigrationsDaRelease(migrationsResolvidas) {
 // lança: cada item volta com rolledBackAt (deu certo) ou rollbackError
 // (falhou), e quem chamou decide o que fazer.
 export async function reverterMigrationsAplicadas(aplicadas) {
+  const naOrdemDaReversao = [...aplicadas].reverse();
   const resultado = [];
-  let todasRevertidas = true;
-
-  for (let posicao = aplicadas.length - 1; posicao >= 0; posicao -= 1) {
-    const migration = aplicadas[posicao];
+  for (const migration of naOrdemDaReversao) {
     // "jaAplicada" não rodou nesta tentativa: desfazer derrubaria estrutura em uso.
-    if (migration.jaAplicada) {
-      resultado.push(migration);
-      continue;
-    }
-
-    const reversao = await reverterMigrationProd({
-      file: migration.file,
-      rollbackSql: migration.rollbackSql,
-    });
-    if (!reversao.ok) todasRevertidas = false;
-    resultado.push({
-      ...migration,
-      rolledBackAt: reversao.ok ? new Date().toISOString() : null,
-      rollbackError: reversao.ok ? null : (reversao.detail || reversao.error || "PROD_MIGRATE_UNAVAILABLE"),
-    });
+    resultado.push(migration.jaAplicada ? migration : await reverterUma(migration));
   }
+  const todasRevertidas = resultado.every((item) => item.jaAplicada || item.rolledBackAt);
   return { ok: todasRevertidas, migrationsApplied: resultado.reverse() };
+}
+
+async function reverterUma(migration) {
+  const reversao = await reverterMigrationProd({ file: migration.file, rollbackSql: migration.rollbackSql });
+  if (reversao.ok) return { ...migration, rolledBackAt: new Date().toISOString(), rollbackError: null };
+  return {
+    ...migration,
+    rolledBackAt: null,
+    rollbackError: reversao.detail || reversao.error || "PROD_MIGRATE_UNAVAILABLE",
+  };
 }
 
 // Aplica no PROD, em ordem, as migrations já resolvidas por
@@ -278,34 +280,33 @@ export async function reverterMigrationsAplicadas(aplicadas) {
 // prova que o efeito continua no PROD (alguém pode ter desfeito à mão depois
 // do registro — aconteceu com a 241 em 2026-11-30). Por isso o marcador fica
 // em cada item e um aviso vai para o log do servidor.
+const AVISO_JA_APLICADA = [
+  "PROD disse \"já aplicada\" (log de sucesso anterior) — o SQL NÃO rodou agora. ",
+  "Isso só é seguro se o efeito da migration ainda existir no PROD; confirme manualmente se o schema foi alterado ",
+  "fora desta automação (rollback manual, limpeza de coluna órfã etc.) desde o último apply bem-sucedido.",
+].join("");
+
+async function falhaAoAplicar(migration, resultado, aplicadas) {
+  const reversao = await reverterMigrationsAplicadas(aplicadas);
+  return {
+    ok: false,
+    error: resultado.error === "PROD_MIGRATE_NOT_CONFIGURED" ? "PROD_MIGRATE_NOT_CONFIGURED" : "MIGRATION_FAILED",
+    file: migration.file,
+    detail: resultado.detail || null,
+    migrationsApplied: reversao.migrationsApplied,
+    rollbackOk: reversao.ok,
+  };
+}
+
 export async function aplicarMigrationsDaRelease(migrationsResolvidas) {
   const aplicadas = [];
-  for (const migration of migrationsResolvidas) {
-    if (migration.escopo === "hml") continue; // só vale no HML; nunca vai ao PROD
-
+  const paraOProd = migrationsResolvidas.filter((migration) => migration.escopo !== "hml"); // "hml" nunca vai ao PROD
+  for (const migration of paraOProd) {
     const resultado = await aplicarMigrationProd({ file: migration.file, sql: migration.sql });
-    if (!resultado.ok) {
-      const reversao = await reverterMigrationsAplicadas(aplicadas);
-      const semConfiguracao = resultado.error === "PROD_MIGRATE_NOT_CONFIGURED";
-      return {
-        ok: false,
-        error: semConfiguracao ? "PROD_MIGRATE_NOT_CONFIGURED" : "MIGRATION_FAILED",
-        file: migration.file,
-        detail: resultado.detail || null,
-        migrationsApplied: reversao.migrationsApplied,
-        rollbackOk: reversao.ok,
-      };
-    }
+    if (!resultado.ok) return falhaAoAplicar(migration, resultado, aplicadas);
 
     const jaAplicada = resultado.jaAplicada === true;
-    if (jaAplicada) {
-      const aviso = [
-        `[release] migration ${migration.file}: PROD disse "já aplicada" (log de sucesso anterior) — o SQL NÃO rodou agora. `,
-        "Isso só é seguro se o efeito da migration ainda existir no PROD; confirme manualmente se o schema foi alterado ",
-        "fora desta automação (rollback manual, limpeza de coluna órfã etc.) desde o último apply bem-sucedido.",
-      ].join("");
-      console.warn(aviso);
-    }
+    if (jaAplicada) console.warn(`[release] migration ${migration.file}: ${AVISO_JA_APLICADA}`);
     aplicadas.push({
       file: migration.file,
       sql: migration.sql,
@@ -379,65 +380,65 @@ function hashDoBranch(resultado) {
 const comparacaoServe = (resultado) =>
   Boolean(resultado?.ok && !resultado.parseError && resultado.body && typeof resultado.body === "object");
 
-export async function runPreflight(requestedTargetSha) {
-  const token = tokenDeLeitura();
-  if (!token) return githubSemResposta(requestedTargetSha);
-  const pedidoSha = requestedTargetSha || null;
-
-  const [resultadoMain, resultadoHml, resultadoComparacao] = await Promise.all([
+// Lê, em paralelo, as pontas das duas branches e a comparação entre elas.
+async function lerEstadoDoGithub(token) {
+  const [main, hml, comparacao] = await Promise.all([
     lerDoGithub(`${CAMINHO_REPO}/branches/${GITHUB_BASE_BRANCH}`, token),
     lerDoGithub(`${CAMINHO_REPO}/branches/${GITHUB_HEAD_BRANCH}`, token),
     lerDoGithub(`${CAMINHO_REPO}/compare/${GITHUB_BASE_BRANCH}...${GITHUB_HEAD_BRANCH}`, token),
   ]);
+  return { main, hml, comparacao };
+}
 
-  const hashMain = hashDoBranch(resultadoMain);
-  const hashHml = hashDoBranch(resultadoHml);
-  if (!hashMain || !hashHml || !comparacaoServe(resultadoComparacao)) {
+// Números, status e avanço direto (fast-forward) da comparação main...homologacao:
+// a homologação só está à frente da main e parte exatamente do último commit dela.
+function analisarComparacao(comparacao, hashMain) {
+  const ahead = typeof comparacao.ahead_by === "number" ? comparacao.ahead_by : null;
+  const behind = typeof comparacao.behind_by === "number" ? comparacao.behind_by : null;
+  const statusDoGithub = typeof comparacao.status === "string" ? comparacao.status : null;
+  const baseComum = comparacao.merge_base_commit?.sha ? String(comparacao.merge_base_commit.sha) : null;
+  const saiDaPontaDaMain = !baseComum || baseComum === hashMain;
+  const fastForward = Boolean(ahead > 0 && behind === 0 && statusDoGithub === "ahead" && saiDaPontaDaMain);
+  return { ahead, behind, statusDoGithub, fastForward };
+}
+
+function bloqueiosDoPreflight({ requestedTargetSha, hashMain, hashHml, fastForward }) {
+  const codigos = [];
+  if (requestedTargetSha && requestedTargetSha !== hashHml) codigos.push("TARGET_SHA_CHANGED");
+  if (hashMain === hashHml) codigos.push("NO_CHANGES_TO_RELEASE");
+  else if (!fastForward) codigos.push("BRANCH_DIVERGED");
+  return codigos.map((code) => ({ code }));
+}
+
+export async function runPreflight(requestedTargetSha) {
+  const token = tokenDeLeitura();
+  if (!token) return githubSemResposta(requestedTargetSha);
+
+  const estado = await lerEstadoDoGithub(token);
+  const hashMain = hashDoBranch(estado.main);
+  const hashHml = hashDoBranch(estado.hml);
+  if (!hashMain || !hashHml || !comparacaoServe(estado.comparacao)) {
     return githubSemResposta(requestedTargetSha);
   }
 
-  const comparacao = resultadoComparacao.body;
-  const aFrente = typeof comparacao.ahead_by === "number" ? comparacao.ahead_by : null;
-  const atras = typeof comparacao.behind_by === "number" ? comparacao.behind_by : null;
-  const statusDoGithub = typeof comparacao.status === "string" ? comparacao.status : null;
-  const baseComum = comparacao.merge_base_commit?.sha ? String(comparacao.merge_base_commit.sha) : null;
-  // Avanço direto (fast-forward): a homologação só está à frente da main e
-  // parte exatamente do último commit dela.
-  const avancoDireto = Boolean(
-    aFrente > 0
-    && atras === 0
-    && statusDoGithub === "ahead"
-    && (!baseComum || baseComum === hashMain),
-  );
-
+  const comparacao = estado.comparacao.body;
+  const { ahead, behind, statusDoGithub, fastForward } = analisarComparacao(comparacao, hashMain);
   const commits = Array.isArray(comparacao.commits) ? comparacao.commits : [];
   const arquivos = Array.isArray(comparacao.files) ? comparacao.files : [];
-
-  const bloqueios = [];
-  if (requestedTargetSha && requestedTargetSha !== hashHml) bloqueios.push({ code: "TARGET_SHA_CHANGED" });
-  if (hashMain === hashHml) {
-    bloqueios.push({ code: "NO_CHANGES_TO_RELEASE" });
-  } else if (!avancoDireto) {
-    bloqueios.push({ code: "BRANCH_DIVERGED" });
-  }
+  const blockers = bloqueiosDoPreflight({ requestedTargetSha, hashMain, hashHml, fastForward });
 
   return {
     ...cabecalhoDoPreflight(),
-    releaseReady: bloqueios.length === 0 && avancoDireto && hashHml !== hashMain,
+    releaseReady: blockers.length === 0 && fastForward && hashHml !== hashMain,
     source: pontaDoFluxo(GITHUB_HEAD_BRANCH, hashHml),
     destination: pontaDoFluxo(GITHUB_BASE_BRANCH, hashMain),
-    compare: {
-      ahead: aFrente,
-      behind: atras,
-      fastForward: avancoDireto,
-      status: situacaoDaComparacao(statusDoGithub),
-    },
+    compare: { ahead, behind, fastForward, status: situacaoDaComparacao(statusDoGithub) },
     targetSha: hashHml,
-    requestedTargetSha: pedidoSha,
+    requestedTargetSha: requestedTargetSha || null,
     commits: commits.slice(0, MAX_ITENS_GITHUB).map(resumirCommit).filter(Boolean),
     filesChanged: arquivos.length,
     migrations: await anotarEscopoDasMigrations(extrairMigrations(arquivos), hashHml),
-    blockers: bloqueios,
+    blockers,
     ...rodapeDoPreflight(),
   };
 }
@@ -445,33 +446,40 @@ export async function runPreflight(requestedTargetSha) {
 // O preflight só serve para publicar se liberou exatamente o commit pedido, em
 // avanço direto e sem nenhum bloqueio.
 export function isReleaseReady(preflight, requestedTargetSha) {
-  if (preflight?.releaseReady !== true || !SHA_RE.test(requestedTargetSha || "")) return false;
+  const pedidoValido = SHA_RE.test(requestedTargetSha || "");
+  if (preflight?.releaseReady !== true || !pedidoValido) return false;
 
   const { source, targetSha, compare, blockers } = preflight;
-  const mesmoCommit = requestedTargetSha === source?.sha && requestedTargetSha === targetSha;
-  const avancoLimpo = compare?.ahead > 0 && compare?.behind === 0 && compare?.fastForward === true;
-  return Boolean(mesmoCommit && avancoLimpo && Array.isArray(blockers) && blockers.length === 0);
+  const checagens = [
+    requestedTargetSha === source?.sha,
+    requestedTargetSha === targetSha,
+    compare?.ahead > 0,
+    compare?.behind === 0,
+    compare?.fastForward === true,
+    Array.isArray(blockers) && blockers.length === 0,
+  ];
+  return checagens.every(Boolean);
 }
 
 // Valida a hora agendada: data ISO com fuso e pelo menos MIN_SCHEDULE_LEAD_MS
 // depois de agora. Devolve { ok: true, utc } ou { ok: false }.
 export function parseScheduledAt(value, nowMs = Date.now()) {
-  if (typeof value !== "string") return { ok: false };
-  const texto = value.trim();
-  if (!FORMATO_DATA_COM_FUSO.test(texto)) return { ok: false };
+  const recusada = { ok: false };
+  const texto = typeof value === "string" ? value.trim() : "";
+  if (!FORMATO_DATA_COM_FUSO.test(texto)) return recusada;
 
   const data = new Date(texto);
-  const instante = data.getTime();
-  if (Number.isNaN(instante) || instante <= nowMs + MIN_SCHEDULE_LEAD_MS) return { ok: false };
-  return { ok: true, utc: data.toISOString() };
+  const antecedenciaMinima = nowMs + MIN_SCHEDULE_LEAD_MS;
+  const valida = !Number.isNaN(data.getTime()) && data.getTime() > antecedenciaMinima;
+  return valida ? { ok: true, utc: data.toISOString() } : recusada;
 }
 
 // ───────────── execuções do workflow de produção ─────────────
 
 // O request_id (id da publicação) aparece no nome ou no título da execução.
 function execucaoDaPublicacao(execucao, releaseId) {
-  if (!releaseId) return false;
-  return [execucao?.name, execucao?.display_title].some((rotulo) => String(rotulo || "").includes(releaseId));
+  const rotulos = [execucao?.name, execucao?.display_title].map((rotulo) => String(rotulo || ""));
+  return Boolean(releaseId) && rotulos.some((rotulo) => rotulo.includes(releaseId));
 }
 
 function enderecoDaExecucao(execucao) {
@@ -523,11 +531,11 @@ export async function findActiveProductionRelease(token) {
   const execucoes = await ultimasExecucoes(token, ULTIMAS_PARA_ATIVA);
   if (!execucoes) return { ok: false };
 
-  for (const execucao of execucoes) {
-    if (!execucao || typeof execucao.status !== "string") return { ok: false };
-    if (RUN_ATIVO.has(execucao.status)) return { ok: true, active: true, run: execucao };
-  }
-  return { ok: true, active: false };
+  // A primeira execução ativa ou ilegível decide; as seguintes não são olhadas.
+  const posicao = execucoes.findIndex((execucao) => typeof execucao?.status !== "string" || RUN_ATIVO.has(execucao.status));
+  if (posicao < 0) return { ok: true, active: false };
+  const decisiva = execucoes[posicao];
+  return typeof decisiva?.status === "string" ? { ok: true, active: true, run: decisiva } : { ok: false };
 }
 
 export async function findReleaseByRequestId(token, releaseId) {
@@ -641,33 +649,37 @@ export async function reconcileReleaseGithub(release) {
   if (!procura.ok || !procura.run) return { ok: true, row: release };
 
   const novoStatus = mapGithubRunToReleaseStatus(procura.run);
-  const { githubRunId, githubRunUrl } = identidadeDaExecucao(procura.run);
-  const extra = { github_run_id: githubRunId, github_run_url: githubRunUrl };
+  const identidade = identidadeDaExecucao(procura.run);
+  const extra = { github_run_id: identidade.githubRunId, github_run_url: identidade.githubRunUrl };
 
-  // Status igual (ou sem mapeamento): só grava a identidade da execução.
-  if (!novoStatus || novoStatus === release.status) {
-    const atualizada = await updateRelease(release.id, extra, { fromStatuses: ["DISPATCHED", "RUNNING"] });
-    return atualizada.ok ? atualizada : { ok: true, row: release };
-  }
+  const semMudanca = !novoStatus || novoStatus === release.status;
+  const resposta = semMudanca
+    ? await gravarSoAIdentidade(release, extra)
+    : await avancarStatus(release, novoStatus, extra);
+  return resposta.ok ? resposta : { ok: true, row: release };
+}
 
-  const desfazer = novoStatus === "FAILED"
+// Status igual (ou sem mapeamento): só grava a identidade da execução.
+const gravarSoAIdentidade = (release, extra) =>
+  updateRelease(release.id, extra, { fromStatuses: ["DISPATCHED", "RUNNING"] });
+
+async function avancarStatus(release, novoStatus, extra) {
+  const falhou = novoStatus === "FAILED";
+  const desfazer = falhou
     ? await desfazerMigrationsAposFalhaDoDeploy(release, extra)
     : { resultCode: null, errorMessage: null };
 
   // Terminou (bem ou mal): desliga o aviso de manutenção do PROD
   // (RELEASE-AUTO-08), que foi ligado antes de aplicar as migrations.
-  if (novoStatus === "SUCCEEDED" || novoStatus === "FAILED") {
-    await desligarManutencaoProd();
-  }
+  if (falhou || novoStatus === "SUCCEEDED") await desligarManutencaoProd();
 
-  const transicao = await transitionRelease(release.id, {
+  return transitionRelease(release.id, {
     fromStatuses: novoStatus === "RUNNING" ? ["DISPATCHED"] : ["DISPATCHED", "RUNNING"],
     status: novoStatus,
     resultCode: desfazer.resultCode,
     errorMessage: desfazer.errorMessage,
     extra,
   });
-  return transicao.ok ? transicao : { ok: true, row: release };
 }
 
 // Uma atualização imediata (mode=immediate) só fica em REQUESTED entre criar o
@@ -681,19 +693,17 @@ export const REQUESTED_STALE_MS = 90_000;
 
 // Marca como BLOCKED (nunca como sucesso: não se inventa resultado) a
 // publicação imediata presa em REQUESTED além de REQUESTED_STALE_MS.
+// Imediata, ainda em REQUESTED e criada há mais de REQUESTED_STALE_MS.
+function presaEmRequested(linha) {
+  if (linha.mode !== "immediate" || linha.status !== "REQUESTED") return false;
+  const criadaEm = new Date(linha.created_at).getTime();
+  return Number.isFinite(criadaEm) && Date.now() - criadaEm >= REQUESTED_STALE_MS;
+}
+
 export async function destravarReleaseInterrompida() {
   const ativa = await findActiveRelease();
-  if (!ativa.ok || !ativa.row) return { ok: true, destravou: false };
-
-  const linha = ativa.row;
-  if (linha.mode !== "immediate" || linha.status !== "REQUESTED") {
-    return { ok: true, destravou: false };
-  }
-
-  const criadaEm = new Date(linha.created_at).getTime();
-  if (!Number.isFinite(criadaEm) || Date.now() - criadaEm < REQUESTED_STALE_MS) {
-    return { ok: true, destravou: false };
-  }
+  const linha = ativa.ok ? ativa.row : null;
+  if (!linha || !presaEmRequested(linha)) return { ok: true, destravou: false };
 
   const transicao = await transitionRelease(linha.id, {
     fromStatuses: ["REQUESTED"],

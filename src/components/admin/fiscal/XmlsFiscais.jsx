@@ -184,15 +184,100 @@ function useEnvioDosXmls({ supabase, selecionadas, definirAviso }) {
   return { formEmail, setFormEmail, destinatario, setDestinatario, enviandoEmail, enviandoWhats, enviarEmail, enviarWhatsApp, fecharFormularioDeEmail };
 }
 
+// Notas marcadas na tabela: alternar uma, alternar todas as visíveis e a lista das selecionadas.
+function useMarcacaoDeNotas(visiveis) {
+  const [marcadas, setMarcadas] = useState(() => new Set());
+  const todasMarcadas = visiveis.length > 0 && visiveis.every((n) => marcadas.has(n.id));
+  const selecionadas = useMemo(() => visiveis.filter((n) => marcadas.has(n.id)), [visiveis, marcadas]);
+
+  const limpar = () => setMarcadas(new Set());
+  const alternarNota = (id) => setMarcadas((atual) => {
+    const proximas = new Set(atual);
+    if (proximas.has(id)) proximas.delete(id); else proximas.add(id);
+    return proximas;
+  });
+  const alternarTodas = () => setMarcadas(todasMarcadas ? new Set() : new Set(visiveis.map((n) => n.id)));
+
+  return { marcadas, todasMarcadas, selecionadas, limpar, alternarNota, alternarTodas };
+}
+
+// Downloads: ZIP com várias notas (com progresso) e o XML avulso de uma nota.
+function useDownloadsDosXmls({ supabase, de, ate, incluirEventos, definirAviso }) {
+  const [exportando, setExportando] = useState(null);
+
+  async function exportar(notas) {
+    if (!notas.length) return;
+    setExportando({ feito: 0, total: notas.length });
+    definirAviso(null);
+    try {
+      const xmls = await baixarLote(supabase, notas.map((n) => n.id), { onProgresso: (feito, total) => setExportando({ feito, total }) });
+      const nomeDoArquivo = nomeDoZip({ de, ate, quantidade: xmls.length });
+      baixarBytes(montarZip(xmls, { incluirEventos }), nomeDoArquivo);
+      definirAviso({ ok: true, texto: `${xmls.length} XML(s) exportado(s): ${nomeDoArquivo}` });
+    } catch (err) {
+      definirAviso({ ok: false, texto: err.message || "Não foi possível exportar." });
+    } finally {
+      setExportando(null);
+    }
+  }
+
+  async function baixarUm(nota) {
+    definirAviso(null);
+    try {
+      const [xml] = await baixarLote(supabase, [nota.id]);
+      if (!xml) throw new Error("XML não encontrado.");
+      const nomeDoArquivo = nomeArquivoXml(xml);
+      baixarXml(xml.xml, nomeDoArquivo);
+      definirAviso({ ok: true, texto: `XML baixado: ${nomeDoArquivo}` });
+    } catch (err) {
+      definirAviso({ ok: false, texto: err.message || "Não foi possível baixar." });
+    }
+  }
+
+  return { exportando, exportar, baixarUm };
+}
+
+// Linha de resumo acima da tabela: total, canceladas fora da lista, truncamento e seleção.
+function descreverContagemDeNotas({ total, ocultas, truncadas, mostradas, selecionadas }) {
+  const partes = [`${total} nota(s) encontrada(s)`];
+  if (ocultas > 0) partes.push(` · ${ocultas} cancelada(s) fora da lista`);
+  if (truncadas) partes.push(` · mostrando as ${mostradas} mais recentes: refine o período ou a busca`);
+  if (selecionadas) partes.push(` · ${selecionadas} selecionada(s)`);
+  return partes.join("");
+}
+
+function BarraDeAcoes({ contagem, canceladas, onCanceladas, quantidadeSelecionada, exportando, totalVisivel, enviandoWhats, onExportarSelecionadas, onExportarTodas, onAlternarEmail, onWhatsApp }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <p className="text-[12px] font-semibold text-[var(--pp-text)]" data-testid="xmls-contagem">
+        {contagem}
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex items-center gap-1.5 text-[12px] text-[var(--pp-text-body)]">Notas canceladas
+          <select value={canceladas} onChange={(e) => onCanceladas(e.target.value)} data-testid="xmls-canceladas" className={`${CLASSE_CAMPO} min-h-9 py-0 text-[12px]`}>
+            {OPCOES_CANCELADAS.map((opcao) => <option key={opcao.id} value={opcao.id}>{opcao.rotulo}</option>)}
+          </select>
+        </label>
+        <button type="button" className={CLASSE_BOTAO_PRINCIPAL} disabled={!quantidadeSelecionada || !!exportando} onClick={onExportarSelecionadas} data-testid="xmls-exportar-sel">
+          {exportando ? `Exportando ${exportando.feito}/${exportando.total}…` : `Exportar selecionadas (${quantidadeSelecionada})`}
+        </button>
+        <button type="button" className={CLASSE_BOTAO_LEVE} disabled={!totalVisivel || !!exportando} onClick={onExportarTodas} data-testid="xmls-exportar-todas">Exportar todas as {totalVisivel}</button>
+        <button type="button" className={CLASSE_BOTAO_LEVE} disabled={!quantidadeSelecionada} onClick={onAlternarEmail} data-testid="xmls-email-abrir">Enviar por e-mail ({quantidadeSelecionada})</button>
+        <button type="button" className={CLASSE_BOTAO_LEVE} disabled={!quantidadeSelecionada || enviandoWhats} onClick={onWhatsApp} data-testid="xmls-whatsapp">
+          {enviandoWhats ? "Preparando…" : `Enviar por WhatsApp (${quantidadeSelecionada})`}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function XmlsFiscais({ supabase, lojaInfo }) {
   const lojaId = lojaInfo?.id ?? null;
   const { de, setDe, ate, setAte, periodo, setPeriodo, escolherAtalhoDePeriodo } = usePeriodoDaBusca();
   const [modelo, setModelo] = useState("");
   const [termo, setTermo] = useState("");
   const [estado, setEstado] = useState({ buscou: false, carregando: false, erro: "", notas: [], total: 0, truncado: false });
-  const [marcadas, setMarcadas] = useState(() => new Set());
   const [canceladas, setCanceladas] = useState("com_evento"); // com_evento | sem_evento | nao | so
-  const [exportando, setExportando] = useState(null);
   const [aviso, setAviso] = useState(null);
   const [verId, setVerId] = useState(null);
 
@@ -200,7 +285,7 @@ export default function XmlsFiscais({ supabase, lojaInfo }) {
     ev?.preventDefault();
     setEstado((s) => ({ ...s, carregando: true, erro: "" }));
     setAviso(null);
-    setMarcadas(new Set());
+    limpar();
     setVerId(null);
     try {
       const intervalo = intervaloDoPeriodo(de, ate);
@@ -214,51 +299,16 @@ export default function XmlsFiscais({ supabase, lojaInfo }) {
   const filtradas = aplicarCanceladas(estado.notas, canceladas);
   const visiveis = useMemo(() => aplicarCanceladas(estado.notas, canceladas).notas, [estado.notas, canceladas]);
   const incluirEventos = filtradas.incluirEventos;
+  const { marcadas, todasMarcadas, selecionadas, limpar, alternarNota, alternarTodas } = useMarcacaoDeNotas(visiveis);
+  const { exportando, exportar, baixarUm } = useDownloadsDosXmls({ supabase, de, ate, incluirEventos, definirAviso: setAviso });
   const ocultas = estado.notas.length - visiveis.length;
-  const todasMarcadas = visiveis.length > 0 && visiveis.every((n) => marcadas.has(n.id));
-  const selecionadas = useMemo(() => visiveis.filter((n) => marcadas.has(n.id)), [visiveis, marcadas]);
 
   const {
     formEmail, setFormEmail, destinatario, setDestinatario, enviandoEmail, enviandoWhats,
     enviarEmail, enviarWhatsApp, fecharFormularioDeEmail,
   } = useEnvioDosXmls({ supabase, selecionadas, definirAviso: setAviso });
 
-  const alternarNota = (id) => setMarcadas((atual) => {
-    const proximas = new Set(atual);
-    if (proximas.has(id)) proximas.delete(id); else proximas.add(id);
-    return proximas;
-  });
-  const alternarTodas = () => setMarcadas(todasMarcadas ? new Set() : new Set(visiveis.map((n) => n.id)));
   const alternarTagsDaNota = (id) => setVerId((aberto) => (aberto === id ? null : id));
-
-  async function exportar(notas) {
-    if (!notas.length) return;
-    setExportando({ feito: 0, total: notas.length });
-    setAviso(null);
-    try {
-      const xmls = await baixarLote(supabase, notas.map((n) => n.id), { onProgresso: (feito, total) => setExportando({ feito, total }) });
-      const nomeDoArquivo = nomeDoZip({ de, ate, quantidade: xmls.length });
-      baixarBytes(montarZip(xmls, { incluirEventos }), nomeDoArquivo);
-      setAviso({ ok: true, texto: `${xmls.length} XML(s) exportado(s): ${nomeDoArquivo}` });
-    } catch (err) {
-      setAviso({ ok: false, texto: err.message || "Não foi possível exportar." });
-    } finally {
-      setExportando(null);
-    }
-  }
-
-  async function baixarUm(nota) {
-    setAviso(null);
-    try {
-      const [xml] = await baixarLote(supabase, [nota.id]);
-      if (!xml) throw new Error("XML não encontrado.");
-      const nomeDoArquivo = nomeArquivoXml(xml);
-      baixarXml(xml.xml, nomeDoArquivo);
-      setAviso({ ok: true, texto: `XML baixado: ${nomeDoArquivo}` });
-    } catch (err) {
-      setAviso({ ok: false, texto: err.message || "Não foi possível baixar." });
-    }
-  }
 
   if (lojaId == null) return <p className="text-[13px] text-[var(--pp-text-muted)]">Selecione uma empresa.</p>;
 
@@ -300,27 +350,19 @@ export default function XmlsFiscais({ supabase, lojaInfo }) {
 
       {estado.buscou && !estado.erro && (
         <div className="mt-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[12px] font-semibold text-[var(--pp-text)]" data-testid="xmls-contagem">
-              {totalMostrado} nota(s) encontrada(s){ocultas > 0 ? ` · ${ocultas} cancelada(s) fora da lista` : ""}{estado.truncado ? ` · mostrando as ${estado.notas.length} mais recentes: refine o período ou a busca` : ""}
-              {quantidadeSelecionada ? ` · ${quantidadeSelecionada} selecionada(s)` : ""}
-            </p>
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="flex items-center gap-1.5 text-[12px] text-[var(--pp-text-body)]">Notas canceladas
-                <select value={canceladas} onChange={(e) => setCanceladas(e.target.value)} data-testid="xmls-canceladas" className={`${CLASSE_CAMPO} min-h-9 py-0 text-[12px]`}>
-                  {OPCOES_CANCELADAS.map((opcao) => <option key={opcao.id} value={opcao.id}>{opcao.rotulo}</option>)}
-                </select>
-              </label>
-              <button type="button" className={CLASSE_BOTAO_PRINCIPAL} disabled={!quantidadeSelecionada || !!exportando} onClick={() => exportar(selecionadas)} data-testid="xmls-exportar-sel">
-                {exportando ? `Exportando ${exportando.feito}/${exportando.total}…` : `Exportar selecionadas (${quantidadeSelecionada})`}
-              </button>
-              <button type="button" className={CLASSE_BOTAO_LEVE} disabled={!visiveis.length || !!exportando} onClick={() => exportar(visiveis)} data-testid="xmls-exportar-todas">Exportar todas as {visiveis.length}</button>
-              <button type="button" className={CLASSE_BOTAO_LEVE} disabled={!quantidadeSelecionada} onClick={() => setFormEmail((aberto) => !aberto)} data-testid="xmls-email-abrir">Enviar por e-mail ({quantidadeSelecionada})</button>
-              <button type="button" className={CLASSE_BOTAO_LEVE} disabled={!quantidadeSelecionada || enviandoWhats} onClick={() => enviarWhatsApp(selecionadas)} data-testid="xmls-whatsapp">
-                {enviandoWhats ? "Preparando…" : `Enviar por WhatsApp (${quantidadeSelecionada})`}
-              </button>
-            </div>
-          </div>
+          <BarraDeAcoes
+            contagem={descreverContagemDeNotas({ total: totalMostrado, ocultas, truncadas: estado.truncado, mostradas: estado.notas.length, selecionadas: quantidadeSelecionada })}
+            canceladas={canceladas}
+            onCanceladas={setCanceladas}
+            quantidadeSelecionada={quantidadeSelecionada}
+            exportando={exportando}
+            totalVisivel={visiveis.length}
+            enviandoWhats={enviandoWhats}
+            onExportarSelecionadas={() => exportar(selecionadas)}
+            onExportarTodas={() => exportar(visiveis)}
+            onAlternarEmail={() => setFormEmail((aberto) => !aberto)}
+            onWhatsApp={() => enviarWhatsApp(selecionadas)}
+          />
 
           {formEmail && (
             <FormularioDeEmail quantidade={quantidadeSelecionada} destinatario={destinatario} onMudar={setDestinatario}

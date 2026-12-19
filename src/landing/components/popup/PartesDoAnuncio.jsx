@@ -38,24 +38,42 @@ export function CamadasDoAnuncio({ painelRef, onFechar, children }) {
   );
 }
 
+function BotaoFecharAnuncio({ botaoRef, onFechar }) {
+  return (
+    <button ref={botaoRef} type="button" onClick={onFechar} aria-label="Fechar anúncio" className={CLASSE_DO_FECHAR}>
+      <X className="h-5 w-5" aria-hidden="true" />
+    </button>
+  );
+}
+
+function SeloDoAnuncio({ children }) {
+  return (
+    <p className="relative inline-flex items-center gap-1.5 rounded-full bg-[#F38525] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#012E46]">
+      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+      {children}
+    </p>
+  );
+}
+
+function TituloDoAnuncio({ titulo, destaque }) {
+  return (
+    <h2
+      id="popup-novidades-titulo"
+      className="pp-landing-display relative mt-3 pr-10 text-[clamp(1.6rem,1.2rem+1.6vw,2.1rem)] leading-[1.05] tracking-[0.02em]"
+    >
+      {titulo} <span className="text-[#F38525]">{destaque}</span>
+    </h2>
+  );
+}
+
 export function TopoDoAnuncio({ botaoFecharRef, onFechar }) {
   const { selo, titulo, tituloAccent, desc } = POPUP_NOVIDADES;
   return (
     <div className="relative overflow-hidden bg-[#012E46] px-6 pb-6 pt-6 text-white sm:px-7">
       <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full opacity-50 blur-3xl" style={ESTILO_DO_BRILHO} />
-      <button ref={botaoFecharRef} type="button" onClick={onFechar} aria-label="Fechar anúncio" className={CLASSE_DO_FECHAR}>
-        <X className="h-5 w-5" aria-hidden="true" />
-      </button>
-      <p className="relative inline-flex items-center gap-1.5 rounded-full bg-[#F38525] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#012E46]">
-        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-        {selo}
-      </p>
-      <h2
-        id="popup-novidades-titulo"
-        className="pp-landing-display relative mt-3 pr-10 text-[clamp(1.6rem,1.2rem+1.6vw,2.1rem)] leading-[1.05] tracking-[0.02em]"
-      >
-        {titulo} <span className="text-[#F38525]">{tituloAccent}</span>
-      </h2>
+      <BotaoFecharAnuncio botaoRef={botaoFecharRef} onFechar={onFechar} />
+      <SeloDoAnuncio>{selo}</SeloDoAnuncio>
+      <TituloDoAnuncio titulo={titulo} destaque={tituloAccent} />
       <p id="popup-novidades-desc" className="relative mt-2 text-sm leading-6 text-white/80">
         {desc}
       </p>
@@ -89,29 +107,40 @@ export function NovidadesEmBreve() {
   );
 }
 
-export function RodapeDoAnuncio({ onFechar }) {
-  const linkConsultor = linkWhatsappConsultor(
-    `Olá! Quero saber mais sobre as novidades do ${NOME_SISTEMA}: integração com iFood e 99Food e atendente com IA no WhatsApp.`,
+const MENSAGEM_AO_CONSULTOR = `Olá! Quero saber mais sobre as novidades do ${NOME_SISTEMA}: integração com iFood e 99Food e atendente com IA no WhatsApp.`;
+
+function BotaoAgoraNao({ onFechar }) {
+  return (
+    <button
+      type="button"
+      onClick={onFechar}
+      className="min-h-[44px] rounded-xl px-4 text-sm font-semibold text-[#012E46]/75 transition hover:bg-[#EEEEEE] hover:text-[#012E46]"
+    >
+      {POPUP_NOVIDADES.fechar}
+    </button>
   );
+}
+
+function LinkFalarComConsultor({ onFechar }) {
+  return (
+    <a
+      href={linkWhatsappConsultor(MENSAGEM_AO_CONSULTOR)}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={onFechar}
+      className="btn-laranja inline-flex min-h-[48px] items-center justify-center gap-2 !rounded-xl !px-6 !text-base !font-bold"
+    >
+      {POPUP_NOVIDADES.cta}
+      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+    </a>
+  );
+}
+
+export function RodapeDoAnuncio({ onFechar }) {
   return (
     <div className="flex flex-col-reverse gap-2 border-t border-[#012E46]/10 px-6 py-4 sm:flex-row sm:items-center sm:justify-end sm:px-7">
-      <button
-        type="button"
-        onClick={onFechar}
-        className="min-h-[44px] rounded-xl px-4 text-sm font-semibold text-[#012E46]/75 transition hover:bg-[#EEEEEE] hover:text-[#012E46]"
-      >
-        {POPUP_NOVIDADES.fechar}
-      </button>
-      <a
-        href={linkConsultor}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={onFechar}
-        className="btn-laranja inline-flex min-h-[48px] items-center justify-center gap-2 !rounded-xl !px-6 !text-base !font-bold"
-      >
-        {POPUP_NOVIDADES.cta}
-        <ArrowRight className="h-4 w-4" aria-hidden="true" />
-      </a>
+      <BotaoAgoraNao onFechar={onFechar} />
+      <LinkFalarComConsultor onFechar={onFechar} />
     </div>
   );
 }

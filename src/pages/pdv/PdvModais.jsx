@@ -45,10 +45,15 @@ function Botao({ tipo = "secundario", children, ...resto }) {
   return <button type="button" className={ESTILO[tipo]} {...resto}>{children}</button>;
 }
 
+/** Botões do rodapé da janela, sempre em duas colunas de mesma largura. */
+function AcoesEmDuasColunas({ children }) {
+  return <div className="grid grid-cols-2 gap-2">{children}</div>;
+}
+
 function Janela({ titulo, subtitulo, onFechar, tamanho = "md", acoes = null, children }) {
   return (
     <ModalCentral ariaLabel={titulo} titulo={titulo} subtitulo={subtitulo} tamanho={tamanho} camada="z-[120]"
-      onFechar={onFechar} rodape={acoes && <div className="grid grid-cols-2 gap-2">{acoes}</div>}>
+      onFechar={onFechar} rodape={acoes && <AcoesEmDuasColunas>{acoes}</AcoesEmDuasColunas>}>
       <div>{children}</div>
     </ModalCentral>
   );
@@ -194,6 +199,14 @@ function janelaPerguntaDePontos({ nomeDoProduto, processando, onResponder, onFec
   );
 }
 
+const AVISO_COMANDA_PADRAO = "Comprovante já emitido. Informe a comanda do cliente para vincular esta nova venda.";
+
+/** Título e subtítulo da janela de incluir produto; os textos personalizados, quando vêm, ganham dos padrões. */
+function textosDaJanelaIncluir({ exigeComanda, titulo, subtitulo }) {
+  const subtituloPadrao = exigeComanda ? "Nova venda vinculada à comanda do cliente" : "Ajuste de conta — sem ticket de cozinha";
+  return { titulo: titulo || "Incluir produto", subtitulo: subtitulo || subtituloPadrao };
+}
+
 /**
  * Lança produtos numa conta que já existe (ajuste de caixa). Com o comprovante emitido, a
  * comanda do cliente é obrigatória para amarrar a nova venda. Se a fidelidade está ligada e
@@ -265,12 +278,12 @@ export function ModalIncluirProduto({
     });
   }
 
-  const subtituloPadrao = exigeComanda ? "Nova venda vinculada à comanda do cliente" : "Ajuste de conta — sem ticket de cozinha";
+  const textos = textosDaJanelaIncluir({ exigeComanda, titulo: tituloPersonalizado, subtitulo: subtituloPersonalizado });
   return (
-    <Janela titulo={tituloPersonalizado || "Incluir produto"} subtitulo={subtituloPersonalizado || subtituloPadrao} onFechar={onFechar}>
+    <Janela titulo={textos.titulo} subtitulo={textos.subtitulo} onFechar={onFechar}>
       {exigeComanda && (
         <CampoDaComanda
-          aviso={avisoComandaPersonalizado || "Comprovante já emitido. Informe a comanda do cliente para vincular esta nova venda."}
+          aviso={avisoComandaPersonalizado || AVISO_COMANDA_PADRAO}
           comanda={comanda} onComanda={setComanda} situacao={situacao} codigo={codigo} prefixoLoja={prefixoLoja}
         />
       )}
@@ -312,12 +325,15 @@ function CampoComRotulo({ rotulo, classeDoRotulo = "block", classeDoCampo = CAMP
   );
 }
 
+/** O que o caixa devolve ao salvar o cliente: nome sem espaços nas pontas e telefone só com dígitos. */
+const dadosDoCliente = (nome, telefone) => ({ customer: nome.trim(), clienteTelefone: apenasDigitos(telefone) });
+
 /** Incluir ou trocar cliente e telefone no momento da compra. */
 export function ModalCliente({ onFechar, onSalvar, salvando, cliente = "", telefone = "" }) {
   const [nomeDigitado, definirNomeDigitado] = useState(cliente || "");
   const [telefoneDigitado, definirTelefoneDigitado] = useState(telefone || "");
   const semNada = !nomeDigitado.trim() && !telefoneDigitado;
-  const salvar = () => onSalvar?.({ customer: nomeDigitado.trim(), clienteTelefone: apenasDigitos(telefoneDigitado) });
+  const salvar = () => onSalvar?.(dadosDoCliente(nomeDigitado, telefoneDigitado));
   return (
     <Janela titulo="Cliente da compra" subtitulo="Inclua ou altere nome e telefone" onFechar={onFechar}
       acoes={(<>
@@ -414,6 +430,21 @@ function GradeDeDestino({ opcoes: mesasOpcoes, destino: mesaDestino, onEscolher,
   );
 }
 
+function janelaConfirmarTransferencia({ mesaAtual, mesaDestino, ocupada, processando, onVoltar, onConfirmar, onFechar }) {
+  return (
+    <Janela titulo="Confirmar transferência" subtitulo={`De ${mesaAtual || "—"} para ${mesaDestino}`} onFechar={onFechar}
+      acoes={(<>
+        <Botao onClick={onVoltar}>Voltar</Botao>
+        <Botao disabled={processando} tipo="principal" onClick={onConfirmar}>
+          {rotuloDeAcao(processando, "Transferindo…")}
+        </Botao>
+      </>)}>
+      {/* "De X para Y" já está no subtítulo: aqui só o efeito. */}
+      <Destaque>{ocupada ? "A mesa já está ocupada: as contas serão unificadas." : "Toda a conta será movida para a mesa livre."}</Destaque>
+    </Janela>
+  );
+}
+
 /** Leva todos os pedidos da conta para outra mesa, com uma tela de confirmação antes. */
 export function ModalTransferirMesa({ onFechar, onConfirmar, processando, mesaAtual, mesas = [], mesasOcupadas = [] }) {
   const [mesaDestino, definirMesaDestino] = useState("");
@@ -422,18 +453,15 @@ export function ModalTransferirMesa({ onFechar, onConfirmar, processando, mesaAt
   const ocupada = mesasOpcoes.find((o) => o.label === mesaDestino)?.ocupada;
 
   if (emConfirmacao) {
-    return (
-      <Janela titulo="Confirmar transferência" subtitulo={`De ${mesaAtual || "—"} para ${mesaDestino}`} onFechar={onFechar}
-        acoes={(<>
-          <Botao onClick={() => definirEmConfirmacao(false)}>Voltar</Botao>
-          <Botao disabled={processando} tipo="principal" onClick={() => onConfirmar?.(mesaDestino)}>
-            {rotuloDeAcao(processando, "Transferindo…")}
-          </Botao>
-        </>)}>
-        {/* "De X para Y" já está no subtítulo: aqui só o efeito. */}
-        <Destaque>{ocupada ? "A mesa já está ocupada: as contas serão unificadas." : "Toda a conta será movida para a mesa livre."}</Destaque>
-      </Janela>
-    );
+    return janelaConfirmarTransferencia({
+      mesaAtual,
+      mesaDestino,
+      ocupada,
+      processando,
+      onVoltar: () => definirEmConfirmacao(false),
+      onConfirmar: () => onConfirmar?.(mesaDestino),
+      onFechar,
+    });
   }
 
   return (
@@ -588,13 +616,21 @@ function janelaConfirmarSeparacao({ itensEscolhidos, mesaAtual, mesaDestino, ocu
   );
 }
 
+/** Quadradinho com a quantidade do item, que muda de cor quando a linha está marcada. */
+function SeloDaQuantidade({ quantidade, marcado }) {
+  const cores = marcado ? "bg-[var(--pp-primary)] text-[#012E46]" : "border border-[var(--pp-border)] bg-white text-[var(--pp-text)]";
+  return (
+    <span className={`grid h-8 w-8 place-items-center rounded-lg text-xs font-semibold ${cores}`}>
+      {quantidade}x
+    </span>
+  );
+}
+
 function LinhaDeItem({ item, marcado, onAlternar }) {
   return (
     <button type="button" onClick={onAlternar} aria-pressed={marcado}
       className={`flex w-full items-center gap-3 px-3 py-2.5 text-left transition ${marcado ? "bg-[var(--pp-primary-soft)]" : "bg-white hover:bg-[#FFF7EF]"}`}>
-      <span className={`grid h-8 w-8 place-items-center rounded-lg text-xs font-semibold ${marcado ? "bg-[var(--pp-primary)] text-[#012E46]" : "border border-[var(--pp-border)] bg-white text-[var(--pp-text)]"}`}>
-        {item.quantity}x
-      </span>
+      <SeloDaQuantidade quantidade={item.quantity} marcado={marcado} />
       <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--pp-text)]">{item.name}</span>
       <span className="text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(totalDaLinha(item))}</span>
     </button>
@@ -695,16 +731,20 @@ function PedidoDoHistorico({ pedido }) {
   );
 }
 
+/** Um item de lista com o aviso de que não há nada a mostrar. */
+function LinhaVaziaDoHistorico() {
+  return (
+    <li className="rounded-xl border border-dashed border-[var(--pp-border)]"><Vazio className="px-3 py-8">Nenhum pedido encontrado para esta mesa hoje.</Vazio></li>
+  );
+}
+
 /** Mostra os pedidos da mesa no dia, tanto os abertos quanto os pagos. */
 export function ModalHistoricoMesa({ onFechar, mesa, pedidos = [] }) {
-  const semPedidos = pedidos.length === 0;
   return (
     <Janela titulo="Histórico da mesa" subtitulo={mesa || "—"} onFechar={onFechar}>
       <ul className="space-y-2">
         {pedidos.map((o) => <PedidoDoHistorico key={o.id} pedido={o} />)}
-        {semPedidos && (
-          <li className="rounded-xl border border-dashed border-[var(--pp-border)]"><Vazio className="px-3 py-8">Nenhum pedido encontrado para esta mesa hoje.</Vazio></li>
-        )}
+        {pedidos.length === 0 && <LinhaVaziaDoHistorico />}
       </ul>
     </Janela>
   );
@@ -722,6 +762,19 @@ function ObservacoesDosItens({ observacoes }) {
   );
 }
 
+/** Caixa de texto da nota interna, sem redimensionar. */
+function CampoDaNota({ valor, onMudar }) {
+  return (
+    <textarea
+      value={valor}
+      onChange={(evento) => onMudar(evento.target.value)}
+      rows={4}
+      placeholder="Nota interna da operação (visível só no caixa)…"
+      className={`${CAMPO} resize-none py-2.5`}
+    />
+  );
+}
+
 /** Nota interna da conta (guardada só neste aparelho), com as observações dos itens à vista. */
 export function ModalObservacoes({ onFechar, onSalvar, mesa, obsItens = [], valorInicial = "" }) {
   const [texto, setTexto] = useState(() => valorInicial || "");
@@ -732,13 +785,7 @@ export function ModalObservacoes({ onFechar, onSalvar, mesa, obsItens = [], valo
         <Botao tipo="principal" onClick={() => onSalvar?.(texto.trim())}>Salvar</Botao>
       </>)}>
       {obsItens.length > 0 && <ObservacoesDosItens observacoes={obsItens} />}
-      <textarea
-        value={texto}
-        onChange={(evento) => setTexto(evento.target.value)}
-        rows={4}
-        placeholder="Nota interna da operação (visível só no caixa)…"
-        className={`${CAMPO} resize-none py-2.5`}
-      />
+      <CampoDaNota valor={texto} onMudar={setTexto} />
     </Janela>
   );
 }

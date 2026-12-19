@@ -132,38 +132,37 @@ function FundoDaJanela({ children }) {
   );
 }
 
+/** Campos do formulário e, quando há telefone suficiente, o aviso de cadastro encontrado. */
+function CorpoDoFormulario({ ident, pontosPorReal }) {
+  return (
+    <div className="space-y-3 px-4 py-3">
+      <CampoTelefone valor={ident.telefone} aoDigitar={ident.digitarTelefone} />
+      <CampoNome valor={ident.nome} aoDigitar={ident.digitarNome} />
+      {ident.buscaAtiva && <AvisoCadastro encontrado={ident.cadastro} />}
+      <NotaDosPontos pontosPorReal={pontosPorReal} />
+    </div>
+  );
+}
+
 /**
  * Janela de identificação do cliente na hora de pagar. O telefone funciona como chave:
  * ao digitar, a base da loja é consultada e o caixa é avisado quando o cadastro já existe,
  * evitando recadastrar. Sem identificação não há acúmulo de pontos.
  */
-export default function ModalIdentificarCliente({
-  onConfirmar,
-  onFechar,
-  clientes = [],
-  telefoneInicial = "",
-  nomeInicial = "",
-  pontosPorReal = 100,
-  salvando = false,
-}) {
+export default function ModalIdentificarCliente(props) {
+  const { onConfirmar, onFechar, clientes = [], telefoneInicial = "", nomeInicial = "", pontosPorReal = 100, salvando = false } = props;
   const ident = useIdentificacaoCliente({ clientes, telefoneInicial, nomeInicial, salvando, onConfirmar });
+  const rotuloConfirmar = textoConfirmar(salvando, ident.cadastro);
 
   return (
     <FundoDaJanela>
       <Cabecalho onFechar={onFechar} />
-
-      <div className="space-y-3 px-4 py-3">
-        <CampoTelefone valor={ident.telefone} aoDigitar={ident.digitarTelefone} />
-        <CampoNome valor={ident.nome} aoDigitar={ident.digitarNome} />
-        {ident.buscaAtiva && <AvisoCadastro encontrado={ident.cadastro} />}
-        <NotaDosPontos pontosPorReal={pontosPorReal} />
-      </div>
-
+      <CorpoDoFormulario ident={ident} pontosPorReal={pontosPorReal} />
       <Rodape
         onFechar={onFechar}
         podeConfirmar={ident.podeConfirmar}
         onConfirmar={ident.confirmar}
-        rotuloConfirmar={textoConfirmar(salvando, ident.cadastro)}
+        rotuloConfirmar={rotuloConfirmar}
       />
     </FundoDaJanela>
   );

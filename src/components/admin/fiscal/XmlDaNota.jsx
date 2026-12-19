@@ -47,6 +47,37 @@ function interpretarXml(dados) {
   }
 }
 
+// No modo "XML", a pesquisa filtra as linhas do texto indentado (cada linha vira um "caminho" para o filtro das tags).
+function filtrarLinhasDoTexto(linhas, termo) {
+  return linhas.filter((linha) => filtrarLinhas([{ caminho: linha, valor: "", atributos: "", tag: "" }], termo).length);
+}
+
+// Texto de contagem sob a busca: tags no modo "Tags", linhas no modo "XML".
+function descreverContagem({ modo, pesquisando, achadas, totalDeTags, textoFiltrado, totalDeLinhas }) {
+  if (modo === "tags") return pesquisando ? `${achadas} de ${totalDeTags} tags` : `${totalDeTags} tags`;
+  return textoFiltrado ? `${textoFiltrado.length} linhas encontradas` : `${totalDeLinhas} linhas`;
+}
+
+function CabecalhoDoXml({ titulo, podeAgir, aoBaixar, aoCopiar, aoFechar }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <p className="text-[13px] font-semibold text-[var(--pp-text)]">{titulo}</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={CLASSE_ACAO_ESCURA} disabled={!podeAgir} onClick={aoBaixar} data-testid="xml-baixar">Baixar XML</button>
+        <button type="button" className={CLASSE_ACAO_CLARA} disabled={!podeAgir} onClick={aoCopiar}>Copiar XML</button>
+        <button type="button" className={CLASSE_ACAO_CLARA} onClick={aoFechar}>Fechar</button>
+      </div>
+    </div>
+  );
+}
+
+function CampoDePesquisa({ valor, aoMudar }) {
+  return (
+    <input type="search" value={valor} onChange={(e) => aoMudar(e.target.value)} placeholder="Pesquisar nas tags: nome, valor ou caminho (ex.: xProd, vNF, 21069090, xProd=burger)"
+      aria-label="Pesquisar dentro do XML" data-testid="xml-busca" className="min-h-9 min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
+  );
+}
+
 export default function XmlDaNota({ nota, buscar, onFechar }) {
   const estado = useXmlDaNota(nota.id, buscar);
   const [termo, setTermo] = useState("");
@@ -71,25 +102,15 @@ export default function XmlDaNota({ nota, buscar, onFechar }) {
   const linhasDoTexto = analise.texto.split("\n");
   const pesquisando = !!termo.trim();
   // No modo "XML", a pesquisa filtra as linhas do texto indentado.
-  const textoFiltrado = pesquisando
-    ? linhasDoTexto.filter((linha) => filtrarLinhas([{ caminho: linha, valor: "", atributos: "", tag: "" }], termo).length)
-    : null;
-
-  let contagem;
-  if (modo === "tags") contagem = pesquisando ? `${achadas.length} de ${analise.linhas.length} tags` : `${analise.linhas.length} tags`;
-  else contagem = textoFiltrado ? `${textoFiltrado.length} linhas encontradas` : `${linhasDoTexto.length} linhas`;
+  const textoFiltrado = pesquisando ? filtrarLinhasDoTexto(linhasDoTexto, termo) : null;
+  const contagem = descreverContagem({
+    modo, pesquisando, achadas: achadas.length, totalDeTags: analise.linhas.length, textoFiltrado, totalDeLinhas: linhasDoTexto.length,
+  });
   const avisoDeLimite = modo === "tags" && achadas.length > LIMITE_DE_TAGS_NA_TELA ? ` (mostrando as ${LIMITE_DE_TAGS_NA_TELA} primeiras: refine a pesquisa)` : "";
 
   return (
     <div className="mt-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3" data-testid="xml-nota">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[13px] font-semibold text-[var(--pp-text)]">XML da {sigla} nº {nota.numero}</p>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className={CLASSE_ACAO_ESCURA} disabled={!estado.dados} onClick={baixar} data-testid="xml-baixar">Baixar XML</button>
-          <button type="button" className={CLASSE_ACAO_CLARA} disabled={!estado.dados} onClick={copiarXml}>Copiar XML</button>
-          <button type="button" className={CLASSE_ACAO_CLARA} onClick={onFechar}>Fechar</button>
-        </div>
-      </div>
+      <CabecalhoDoXml titulo={`XML da ${sigla} nº ${nota.numero}`} podeAgir={!!estado.dados} aoBaixar={baixar} aoCopiar={copiarXml} aoFechar={onFechar} />
       {aviso && <p role="status" className="mt-1 text-[12px] font-semibold text-[#1F7A3D]">{aviso}</p>}
       {estado.carregando && <p className="mt-2 text-[12px] text-[var(--pp-text-muted)]">Carregando o XML…</p>}
       {estado.erro && <p className="mt-2 text-[12px] font-semibold text-[#C81E4A]" data-testid="xml-erro">{estado.erro}</p>}
@@ -107,8 +128,7 @@ export default function XmlDaNota({ nota, buscar, onFechar }) {
           </dl>
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <input type="search" value={termo} onChange={(e) => setTermo(e.target.value)} placeholder="Pesquisar nas tags: nome, valor ou caminho (ex.: xProd, vNF, 21069090, xProd=burger)"
-              aria-label="Pesquisar dentro do XML" data-testid="xml-busca" className="min-h-9 min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
+            <CampoDePesquisa valor={termo} aoMudar={setTermo} />
             <EscolhaDeExibicao modo={modo} onEscolher={setModo} />
           </div>
           <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]" data-testid="xml-contagem">

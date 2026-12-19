@@ -31,19 +31,21 @@ const ESCURECIMENTO =
 const CLASSE_ACAO = "!whitespace-nowrap !rounded-lg !px-6 !uppercase !tracking-[0.08em]";
 
 // Foto de ambiente (não é tela do sistema) coberta pelo degradê petróleo.
+const FOTO_DO_TOPO = {
+  src: HERO.bg,
+  fallback: HERO.bg,
+  alt: "",
+  loading: "eager",
+  fetchPriority: "high",
+  className: "block h-full w-full",
+  imgClassName: "pp-hero-mockup h-full w-full object-cover object-center",
+};
+
 function FundoDoTopo() {
   return (
     <>
       <div className="absolute inset-0 -z-20">
-        <Picture
-          src={HERO.bg}
-          fallback={HERO.bg}
-          alt=""
-          loading="eager"
-          fetchPriority="high"
-          className="block h-full w-full"
-          imgClassName="pp-hero-mockup h-full w-full object-cover object-center"
-        />
+        <Picture {...FOTO_DO_TOPO} />
       </div>
       <div aria-hidden="true" className="absolute inset-0 -z-10" style={{ background: ESCURECIMENTO }} />
     </>

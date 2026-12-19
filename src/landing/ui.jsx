@@ -40,12 +40,13 @@ function useRevelarAoAparecer(ref) {
   }, [ref]);
 }
 
+const estiloDeAtraso = (ms) => (ms ? { transitionDelay: `${ms}ms` } : undefined);
+
 export function Reveal({ children, className = "", delay = 0, as: Tag = "div" }) {
   const ref = useRef(null);
   useRevelarAoAparecer(ref);
-  const atraso = delay ? { transitionDelay: `${delay}ms` } : undefined;
   return (
-    <Tag ref={ref} style={atraso} className={juntar("pp-reveal", className)}>
+    <Tag ref={ref} style={estiloDeAtraso(delay)} className={juntar("pp-reveal", className)}>
       {children}
     </Tag>
   );
@@ -95,10 +96,13 @@ export function Botao({ children, variant, href, showArrow = false, className = 
 // ── Marca e títulos ────────────────────────────────────────
 
 /** Wordmark tipográfico — PEDIDO (branco/petróleo) + PRIME (laranja). */
+const CLASSE_DA_MARCA = "pp-landing-display inline-flex items-baseline gap-2 text-[1.35rem] leading-none tracking-[0.04em]";
+
 export function Wordmark({ escuro = false, className = "" }) {
+  const corDoPedido = escuro ? "text-white" : "text-[#012E46]";
   return (
-    <span className={juntar("pp-landing-display inline-flex items-baseline gap-2 text-[1.35rem] leading-none tracking-[0.04em]", className)}>
-      <span className={escuro ? "text-white" : "text-[#012E46]"}>PEDIDO</span>
+    <span className={juntar(CLASSE_DA_MARCA, className)}>
+      <span className={corDoPedido}>PEDIDO</span>
       <span className="text-[#F38525]">PRIME</span>
     </span>
   );
@@ -117,23 +121,31 @@ const CABECALHO_ESCURO = { titulo: "text-white", desc: "text-white/80" };
 
 const TITULO_DE_SECAO = "pp-landing-display mt-3 text-[clamp(1.85rem,1.2rem+2.2vw,2.75rem)] leading-[1.05] tracking-[0.02em]";
 
+// Título com a parte em destaque (laranja) separada por um espaço.
+function TituloComDestaque({ titulo, destaque, classe }) {
+  return (
+    <h2 className={classe}>
+      {titulo}
+      {destaque && (
+        <>
+          {" "}
+          <span className="text-[#F38525]">{destaque}</span>
+        </>
+      )}
+    </h2>
+  );
+}
+
 export function SectionHeading({ badge, titulo, tituloAccent, desc, align = "center", claro = false, className = "" }) {
   const cores = claro ? CABECALHO_ESCURO : CABECALHO_CLARO;
-  const aEsquerda = align === "left";
+  const alinhamento = align === "left" ? "text-left" : "mx-auto text-center";
+  const centralizaDescricao = align === "center" ? "mx-auto" : "";
   return (
-    <Reveal className={juntar("max-w-3xl", aEsquerda ? "text-left" : "mx-auto text-center", className)}>
+    <Reveal className={juntar("max-w-3xl", alinhamento, className)}>
       {badge && <SectionEyebrow tom="laranja">{badge}</SectionEyebrow>}
-      <h2 className={juntar(TITULO_DE_SECAO, cores.titulo)}>
-        {titulo}
-        {tituloAccent && (
-          <>
-            {" "}
-            <span className="text-[#F38525]">{tituloAccent}</span>
-          </>
-        )}
-      </h2>
+      <TituloComDestaque titulo={titulo} destaque={tituloAccent} classe={juntar(TITULO_DE_SECAO, cores.titulo)} />
       {desc && (
-        <p className={juntar("mt-4 max-w-2xl text-base leading-7", align === "center" ? "mx-auto" : "", cores.desc)}>{desc}</p>
+        <p className={juntar("mt-4 max-w-2xl text-base leading-7", centralizaDescricao, cores.desc)}>{desc}</p>
       )}
     </Reveal>
   );

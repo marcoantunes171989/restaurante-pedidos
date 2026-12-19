@@ -21,6 +21,7 @@ import { useBodyScrollLock } from "../lib/useBodyScrollLock";
 import { useOutsideClick } from "../lib/useOutsideClick";
 import { ERRO_AO_CARREGAR, TEMPO_DO_AVISO_MS } from "./notificacoes/apresentacaoSino";
 import { AvisoFlutuante, BotaoSino, PainelNotificacoes } from "./notificacoes/PecasSino";
+import { useEscapeEFoco } from "./notificacoes/useEscapeEFoco";
 
 // Lista, assinaturas (realtime, outras abas, preferências) e avisos do sino.
 function useNotificacoesDoSino() {
@@ -100,6 +101,14 @@ function useNotificacoesDoSino() {
   return { itens, setItens, carregando, erro, prefs, aviso, setAviso, naoLidas };
 }
 
+// Grava a leitura no servidor e avisa as outras abas; se falhar, a marcação local continua valendo.
+async function gravarLeitura(gravar) {
+  try {
+    await gravar();
+    avisarOutrasAbas("atualizado");
+  } catch { /* já refletido localmente */ }
+}
+
 export default function NotificationBell({ escuro = false }) {
   const [aberto, setAberto] = useState(false);
   const botaoRef = useRef(null);
@@ -113,26 +122,19 @@ export default function NotificationBell({ escuro = false }) {
 
   // Escape fecha e devolve o foco ao botão; ao abrir, o foco vai para o
   // primeiro elemento focável do painel.
-  useEffect(() => {
-    if (!aberto) return;
-    const fecharComEscape = (e) => { if (e.key === "Escape") setAberto(false); };
-    document.addEventListener("keydown", fecharComEscape);
-    const relogio = setTimeout(() => painelRef.current?.querySelector("button, [href], input, [tabindex]")?.focus(), 0);
-    const gatilho = botaoRef.current;
-    return () => {
-      document.removeEventListener("keydown", fecharComEscape);
-      clearTimeout(relogio);
-      gatilho?.focus();
-    };
-  }, [aberto]);
+  useEscapeEFoco({
+    ativo: aberto,
+    aoFechar: fechar,
+    gatilhoRef: botaoRef,
+    painelRef,
+    seletor: "button, [href], input, [tabindex]",
+    adiarFoco: true,
+  });
 
   async function abrirNotificacao(notificacao) {
     if (!notificacao.lida) {
       setItens((atuais) => atuais.map((x) => (x.id === notificacao.id ? { ...x, lida: true } : x)));
-      try {
-        await marcarNotificacaoLida(notificacao.id);
-        avisarOutrasAbas("atualizado");
-      } catch { /* já refletido localmente */ }
+      await gravarLeitura(() => marcarNotificacaoLida(notificacao.id));
     }
     setAberto(false);
     // Navegação validada pelo App (aplicarRota + History API): sem push da rota
@@ -142,10 +144,7 @@ export default function NotificationBell({ escuro = false }) {
 
   async function marcarTodas() {
     setItens((atuais) => atuais.map((x) => ({ ...x, lida: true })));
-    try {
-      await marcarTodasNotificacoesLidas();
-      avisarOutrasAbas("atualizado");
-    } catch { /* já refletido localmente */ }
+    await gravarLeitura(marcarTodasNotificacoesLidas);
   }
 
   const verAviso = () => {

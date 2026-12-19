@@ -26,21 +26,29 @@ function secaoNaTela(ids) {
   }, ids[0]);
 }
 
+// Chama `aoRolar` uma vez ao montar e a cada rolagem do #root ou da janela.
+function useEscutaDeRolagem(aoRolar) {
+  useEffect(() => {
+    const alvos = [document.getElementById("root"), window].filter(Boolean);
+    aoRolar();
+    for (const alvo of alvos) alvo.addEventListener("scroll", aoRolar, { passive: true });
+    return () => {
+      for (const alvo of alvos) alvo.removeEventListener("scroll", aoRolar);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a leitura da rolagem não depende de props
+  }, []);
+}
+
+const IDS_DO_MENU = NAV.map((item) => item.id);
+
 function useRolagemDoCabecalho() {
   const [rolado, setRolado] = useState(false);
   const [ativo, setAtivo] = useState("topo");
 
-  useEffect(() => {
-    const ids = NAV.map((item) => item.id);
-    const alvos = [document.getElementById("root"), window].filter(Boolean);
-    const atualizar = () => {
-      setRolado(posicaoDaRolagem() > 16);
-      setAtivo(secaoNaTela(ids));
-    };
-    atualizar();
-    alvos.forEach((alvo) => alvo.addEventListener("scroll", atualizar, { passive: true }));
-    return () => alvos.forEach((alvo) => alvo.removeEventListener("scroll", atualizar));
-  }, []);
+  useEscutaDeRolagem(() => {
+    setRolado(posicaoDaRolagem() > 16);
+    setAtivo(secaoNaTela(IDS_DO_MENU));
+  });
 
   return { rolado, ativo };
 }

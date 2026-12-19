@@ -1,12 +1,7 @@
 // Pacotes externos
-import { useEffect, useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
 
-import { agruparFuncoes, filtrarFuncoes, funcaoPorCodigo, teclaReservada } from "./pdvFuncoes";
-
-// Espera antes de executar sozinha a função cujo código foi digitado completo,
-// para não atropelar quem ainda está digitando outro número.
-const ATRASO_ABERTURA_AUTOMATICA_MS = 220;
+import { usePaletaFuncoes } from "./usePaletaFuncoes";
 
 // Atalhos exibidos no rodapé da paleta, como [tecla, nome da função].
 const ATALHOS_DO_RODAPE = [
@@ -104,6 +99,26 @@ function ItemDaPaleta({ funcao, ativo, aoExecutar, aoPassarMouse }) {
   );
 }
 
+/** Campo de busca por código ou nome; em captura de atalho fica limpo e pede a tecla. */
+function CampoDeBusca({ capturando, termo, campoRef, aoDigitar, aoTeclar }) {
+  return (
+    <div className={`flex items-center gap-2 rounded-xl border-2 px-3 ${capturando ? "border-[#F38525]" : "border-[#012E46]"}`}>
+      <span aria-hidden="true" className="font-semibold text-[var(--pp-text-muted)]">#</span>
+      <input
+        ref={campoRef}
+        value={capturando ? "" : termo}
+        onChange={(evento) => aoDigitar(evento.target.value)}
+        onKeyDown={aoTeclar}
+        autoComplete="off"
+        aria-label="Código ou nome da função"
+        placeholder={capturando ? "Pressione a tecla desejada… (Esc cancela)" : "Digite o código (ex.: 11) ou o nome da função"}
+        data-testid="paleta-entrada"
+        className="w-full bg-transparent py-3 text-lg font-semibold text-[var(--pp-text)] outline-none placeholder:font-medium placeholder:text-[var(--pp-text-muted)]"
+      />
+    </div>
+  );
+}
+
 /**
  * Paleta de funções do PDV, com todas as funções e o código de 2 dígitos de cada uma. O operador
  * clica, navega com setas e Enter, ou digita o código (ex.: 11) ou parte do nome; o código
@@ -112,116 +127,34 @@ function ItemDaPaleta({ funcao, ativo, aoExecutar, aoPassarMouse }) {
  * que sempre valem): "Trocar" liga a captura e grava a próxima tecla permitida.
  */
 export default function PdvPaletaFuncoes({ aberta, funcoes = [], atalho = null, onAtalhoChange, onExecutar, onFechar, onBloqueada }) {
-  const [termo, setTermo] = useState("");
-  const [indiceAtivo, setIndiceAtivo] = useState(0);
-  const [capturandoAtalho, setCapturandoAtalho] = useState(false);
-  const campoRef = useRef(null);
-  const temporizadorRef = useRef(null);
-
-  // Ao abrir: sai do modo de captura e leva o foco para o campo de busca.
-  useEffect(() => {
-    if (!aberta) return undefined;
-    setCapturandoAtalho(false);
-    const focar = setTimeout(() => campoRef.current?.focus(), 0);
-    return () => clearTimeout(focar);
-  }, [aberta]);
-  useEffect(() => () => clearTimeout(temporizadorRef.current), []);
-
-  const visiveis = useMemo(() => filtrarFuncoes(funcoes, termo), [funcoes, termo]);
-  const grupos = useMemo(() => agruparFuncoes(visiveis), [visiveis]);
+  const paleta = usePaletaFuncoes({ aberta, funcoes, onAtalhoChange, onExecutar, onFechar, onBloqueada });
+  const { visiveis, grupos, indiceAtivo, capturandoAtalho } = paleta;
   if (!aberta) return null;
-
-  const zerarBusca = () => {
-    setTermo("");
-    setIndiceAtivo(0);
-  };
-  const fechar = () => {
-    clearTimeout(temporizadorRef.current);
-    zerarBusca();
-    onFechar?.();
-  };
-  const executar = (funcao) => {
-    if (!funcao) return;
-    clearTimeout(temporizadorRef.current);
-    if (!funcao.disponivel) {
-      onBloqueada?.(`${funcao.nome}: ${funcao.bloqueio}`);
-      return;
-    }
-    zerarBusca();
-    onExecutar?.(funcao);
-  };
-  const aoDigitar = (valor) => {
-    setTermo(valor);
-    setIndiceAtivo(0);
-    clearTimeout(temporizadorRef.current);
-    const achada = funcaoPorCodigo(funcoes, valor);
-    if (!achada) return;
-    temporizadorRef.current = setTimeout(() => executar(achada), ATRASO_ABERTURA_AUTOMATICA_MS);
-  };
-  // Em captura, a PRÓXIMA tecla (exceto Esc, que cancela) vira o atalho salvo e não chega
-  // à busca nem à navegação da lista enquanto o modo estiver ligado.
-  const capturarTeclaDoAtalho = (evento) => {
-    evento.preventDefault();
-    if (evento.key === "Escape") {
-      setCapturandoAtalho(false);
-    } else if (evento.key.length !== 1 || teclaReservada(evento.key)) {
-      onBloqueada?.(`"${evento.key}" não pode ser o atalho — escolha outra tecla.`);
-    } else {
-      setCapturandoAtalho(false);
-      onAtalhoChange?.(evento.key);
-    }
-  };
-  const aoTeclar = (evento) => {
-    if (capturandoAtalho) return capturarTeclaDoAtalho(evento);
-    const acoesPorTecla = {
-      Escape: fechar,
-      ArrowDown: () => setIndiceAtivo((atual) => Math.min(visiveis.length - 1, atual + 1)),
-      ArrowUp: () => setIndiceAtivo((atual) => Math.max(0, atual - 1)),
-      Enter: () => executar(visiveis[indiceAtivo] || funcaoPorCodigo(funcoes, termo)),
-    };
-    if (!Object.hasOwn(acoesPorTecla, evento.key)) return undefined;
-    evento.preventDefault();
-    return acoesPorTecla[evento.key]();
-  };
-  const iniciarTrocaDeAtalho = () => {
-    setCapturandoAtalho(true);
-    campoRef.current?.focus();
-  };
-  const fecharAoClicarNoFundo = (evento) => {
-    if (evento.target === evento.currentTarget) fechar();
-  };
 
   return (
     <div
       className="fixed inset-0 z-[130] flex items-start justify-center bg-black/55 p-3 pt-[6vh] backdrop-blur-sm"
-      onMouseDown={fecharAoClicarNoFundo}
+      onMouseDown={paleta.fecharAoClicarNoFundo}
       data-testid="paleta-funcoes"
     >
       <div role="dialog" aria-modal="true" aria-labelledby="paleta-titulo" className="flex max-h-[84dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white shadow-2xl">
         <header className="space-y-2 border-b border-[var(--pp-border)] px-4 py-3">
           <div className="flex items-center justify-between gap-2">
             <h2 id="paleta-titulo" className="text-base font-semibold text-[var(--pp-text)]">Funções do PDV</h2>
-            <button type="button" onClick={fechar} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]">
+            <button type="button" onClick={paleta.fechar} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]">
               Fechar <Tecla>Esc</Tecla><X size={13} aria-hidden="true" />
             </button>
           </div>
-          <div className={`flex items-center gap-2 rounded-xl border-2 px-3 ${capturandoAtalho ? "border-[#F38525]" : "border-[#012E46]"}`}>
-            <span aria-hidden="true" className="font-semibold text-[var(--pp-text-muted)]">#</span>
-            <input
-              ref={campoRef}
-              value={capturandoAtalho ? "" : termo}
-              onChange={(evento) => aoDigitar(evento.target.value)}
-              onKeyDown={aoTeclar}
-              autoComplete="off"
-              aria-label="Código ou nome da função"
-              placeholder={capturandoAtalho ? "Pressione a tecla desejada… (Esc cancela)" : "Digite o código (ex.: 11) ou o nome da função"}
-              data-testid="paleta-entrada"
-              className="w-full bg-transparent py-3 text-lg font-semibold text-[var(--pp-text)] outline-none placeholder:font-medium placeholder:text-[var(--pp-text-muted)]"
-            />
-          </div>
+          <CampoDeBusca
+            capturando={capturandoAtalho}
+            termo={paleta.termo}
+            campoRef={paleta.campoRef}
+            aoDigitar={paleta.aoDigitar}
+            aoTeclar={paleta.aoTeclar}
+          />
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <p className={CLASSE_TEXTO_APOIO}>Setas escolhem, <b>Enter</b> executa. Digitando o código completo, a função abre sozinha.</p>
-            {typeof onAtalhoChange === "function" && <BlocoAtalhoRapido aoTrocar={iniciarTrocaDeAtalho} atalho={atalho} />}
+            {typeof onAtalhoChange === "function" && <BlocoAtalhoRapido aoTrocar={paleta.iniciarTrocaDeAtalho} atalho={atalho} />}
           </div>
         </header>
 
@@ -232,8 +165,8 @@ export default function PdvPaletaFuncoes({ aberta, funcoes = [], atalho = null, 
               grupo={grupo}
               indiceAtivo={indiceAtivo}
               posicaoDe={(funcao) => visiveis.indexOf(funcao)}
-              aoExecutar={executar}
-              aoPassarMouse={setIndiceAtivo}
+              aoExecutar={paleta.executar}
+              aoPassarMouse={paleta.setIndiceAtivo}
             />
           ))}
           {visiveis.length === 0 && <p className="m-3 rounded-xl border border-dashed border-[var(--pp-border)] p-4 text-center text-sm text-[var(--pp-text-muted)]">Nenhuma função com esse código ou nome.</p>}

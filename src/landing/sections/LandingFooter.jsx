@@ -100,18 +100,31 @@ function FimDoRodape({ onEntrar }) {
   );
 }
 
-export default function LandingFooter({ onEntrar }) {
+// Grade com a apresentação da marca e uma coluna de links por grupo.
+function ColunasDoRodape() {
+  return (
+    <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-5">
+      <ApresentacaoDoRodape />
+      {FOOTER.colunas.map((coluna) => (
+        <ColunaDoRodape key={coluna.titulo} {...coluna} />
+      ))}
+    </div>
+  );
+}
+
+function MoldeDoRodape({ children }) {
   return (
     <footer className="bg-[#0F0C0A] text-white">
-      <div className="mx-auto max-w-7xl px-5 py-14 lg:px-8">
-        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-5">
-          <ApresentacaoDoRodape />
-          {FOOTER.colunas.map((coluna) => (
-            <ColunaDoRodape key={coluna.titulo} {...coluna} />
-          ))}
-        </div>
-        <FimDoRodape onEntrar={onEntrar} />
-      </div>
+      <div className="mx-auto max-w-7xl px-5 py-14 lg:px-8">{children}</div>
     </footer>
+  );
+}
+
+export default function LandingFooter({ onEntrar }) {
+  return (
+    <MoldeDoRodape>
+      <ColunasDoRodape />
+      <FimDoRodape onEntrar={onEntrar} />
+    </MoldeDoRodape>
   );
 }

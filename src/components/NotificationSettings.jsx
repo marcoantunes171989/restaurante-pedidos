@@ -18,6 +18,7 @@ import { dispararPromptInstalacao, ouvirPromptInstalacao, temPromptInstalacao } 
 import { enviarNotificacaoTeste, fetchPushSubscriptionAtual } from "../lib/supabase";
 import { useBodyScrollLock } from "../lib/useBodyScrollLock";
 import { useFocusTrap } from "../lib/useFocusTrap";
+import { useEscapeEFoco } from "./notificacoes/useEscapeEFoco";
 import {
   BotoesDeAcao,
   CaixaDeInstalacao,
@@ -35,6 +36,15 @@ import {
 } from "./notificacoes/textosConfiguracao";
 
 const resultado = (tipo, texto) => ({ tipo, texto });
+
+// Este aparelho tem assinatura de push ativa? Sem assinatura local, nem consulta o banco;
+// se a consulta falhar, conta como não inscrito.
+async function aparelhoEstaInscrito() {
+  const assinatura = await obterAssinaturaAtual();
+  if (!assinatura) return false;
+  const registro = await fetchPushSubscriptionAtual(assinatura.endpoint).catch(() => null);
+  return !!registro && registro.ativo !== false;
+}
 
 // Estado e ações da janela. Teste, remoção e ativar/desativar compartilham a
 // trava `processando`; `acaoEmAndamento` só decide qual botão mostra
@@ -70,13 +80,7 @@ function useConfiguracaoNotificacoes(lojaId, botaoRef, painelRef) {
       setCap(capacidadesPush());
       setPermissao(permissaoAtual());
       setSwAtivo(await swEstaAtivo());
-      const assinatura = await obterAssinaturaAtual();
-      if (!assinatura) {
-        setInscrito(false);
-      } else {
-        const registro = await fetchPushSubscriptionAtual(assinatura.endpoint).catch(() => null);
-        setInscrito(!!registro && registro.ativo !== false);
-      }
+      setInscrito(await aparelhoEstaInscrito());
       setPrefs(await carregarPreferencias());
     } finally {
       setCarregando(false);
@@ -90,17 +94,18 @@ function useConfiguracaoNotificacoes(lojaId, botaoRef, painelRef) {
   }, [aberto]);
 
   // Escape fecha; ao abrir o foco vai para o painel, ao fechar volta ao botão.
-  useEffect(() => {
-    if (!aberto) return;
-    const fecharComEscape = (evento) => { if (evento.key === "Escape") setAberto(false); };
-    document.addEventListener("keydown", fecharComEscape);
-    painelRef.current?.querySelector("button, [tabindex]")?.focus();
-    const gatilho = botaoRef.current;
-    return () => {
-      document.removeEventListener("keydown", fecharComEscape);
-      gatilho?.focus();
-    };
-  }, [aberto, botaoRef, painelRef]);
+  useEscapeEFoco({ ativo: aberto, aoFechar: () => setAberto(false), gatilhoRef: botaoRef, painelRef });
+
+  // Trava os botões enquanto a ação roda; `acao` só nomeia o botão que mostra "Enviando teste…" ou "Removendo…".
+  // Remover o dispositivo mantém na tela a mensagem anterior até ter a sua (`limparMensagem = false`).
+  async function comTrava(acao, executar, limparMensagem = true) {
+    setProcessando(true);
+    if (acao) setAcaoEmAndamento(acao);
+    if (limparMensagem) setMensagem(null);
+    await executar();
+    setProcessando(false);
+    if (acao) setAcaoEmAndamento(null);
+  }
 
   async function instalarApp() {
     const desfecho = await dispararPromptInstalacao();
@@ -121,13 +126,10 @@ function useConfiguracaoNotificacoes(lojaId, botaoRef, painelRef) {
     return r.ok ? resultado("ok", TEXTO_RESULTADO.desativadas) : resultado("erro", TEXTO_RESULTADO.falhaDesativar);
   }
 
-  async function alternarPush() {
-    setProcessando(true);
-    setMensagem(null);
+  const alternarPush = () => comTrava(null, async () => {
     setMensagem(inscrito ? await tentarDesativar() : await tentarAtivar());
     await recarregarStatus(true);
-    setProcessando(false);
-  }
+  });
 
   async function salvarPref(campo, valor) {
     const novasPrefs = { ...prefs, [campo]: valor };
@@ -139,10 +141,7 @@ function useConfiguracaoNotificacoes(lojaId, botaoRef, painelRef) {
     }
   }
 
-  async function testar() {
-    setProcessando(true);
-    setAcaoEmAndamento("teste");
-    setMensagem(null);
+  const testar = () => comTrava("teste", async () => {
     try {
       const resposta = await enviarNotificacaoTeste();
       const semEntrega = resposta && resposta.enviados === 0;
@@ -152,20 +151,14 @@ function useConfiguracaoNotificacoes(lojaId, botaoRef, painelRef) {
     } catch (erro) {
       setMensagem(resultado("erro", erro?.message || TEXTO_RESULTADO.falhaTeste));
     }
-    setProcessando(false);
-    setAcaoEmAndamento(null);
-  }
+  });
 
-  async function remover() {
-    setProcessando(true);
-    setAcaoEmAndamento("remover");
+  const remover = () => comTrava("remover", async () => {
     await removerEsteDispositivo();
     setConfirmarRemocao(false);
     setMensagem(resultado("ok", TEXTO_RESULTADO.removido));
     await recarregarStatus(true);
-    setProcessando(false);
-    setAcaoEmAndamento(null);
-  }
+  }, false);
 
   return {
     aberto, abrir: () => setAberto(true), fechar: () => setAberto(false),
