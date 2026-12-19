@@ -185,6 +185,44 @@ export async function verificarDispositivoBloqueado(deviceId = obterDeviceIdEsta
 
 const CODIGO_ADMISSAO_PERMITIDA = "SESSION_ADMISSION_ALLOWED";
 const CODIGO_NEGADO = "SESSION_FORBIDDEN";
+const CODIGO_CANONICA_INDISPONIVEL = "CANONICAL_UNAVAILABLE";
+
+// ── Admissão canônica ausente no banco ──────────────────────────
+// A produção não tem a cadeia PDB (as migrations 138 a 164 são só da homologação), então as
+// RPCs `app_canonical_session_*` não existem lá. Sem este tratamento a admissão voltava
+// recusada e `iniciarSessaoAcesso` nem chegava a abrir a sessão legada: a produção ficou sem
+// gravar sessões de acesso desde 30/11/2026.
+//
+// Só vale como "ausente" o erro que o PostgREST dá para função inexistente (PGRST202) citando
+// a própria função canônica. Qualquer outro erro (rede, 500, 404 vindo de dentro de uma função
+// que existe) segue recusando, como antes.
+const CODIGO_FUNCAO_INEXISTENTE = "PGRST202";
+const VALIDADE_DA_AUSENCIA_MS = 30 * 60 * 1000;
+
+/** Quando (ms) esta aba descobriu que a função canônica não existe; null se ainda não descobriu. */
+let ausenciaDescobertaEm = null;
+
+function ehFuncaoCanonicaInexistente(error) {
+  if (error?.code !== CODIGO_FUNCAO_INEXISTENTE) return false;
+  return /app_canonical_session/i.test(`${error.message || ""} ${error.details || ""}`);
+}
+
+/** Ainda vale a descoberta anterior? Passada a validade a aba tenta de novo (a produção pode ganhar a função). */
+function ausenciaAindaVale() {
+  return ausenciaDescobertaEm !== null && Date.now() - ausenciaDescobertaEm < VALIDADE_DA_AUSENCIA_MS;
+}
+
+/**
+ * RPC canônica. Devolve `{ data, error }` como o cliente, ou `{ ausente: true }` quando a função
+ * não existe no banco (sem repetir a chamada, e o 404, enquanto a descoberta ainda vale).
+ */
+async function rpcCanonico(nome, args) {
+  if (ausenciaAindaVale()) return { ausente: true };
+  const resposta = await rpcBruto(nome, args);
+  if (!ehFuncaoCanonicaInexistente(resposta.error)) return resposta;
+  ausenciaDescobertaEm = Date.now();
+  return { ausente: true };
+}
 
 /** Erro devolvido pela RPC canônica → resultado padronizado (manutenção e aparelho bloqueado têm código próprio). */
 function resultadoDeErroCanonico(error) {
@@ -230,11 +268,13 @@ export function surfaceDaSessaoAtual({ tab, pathname } = {}) {
  */
 export async function admitirSessaoCanonica({ surface, tab } = {}) {
   if (!supabase) return { ok: false, code: CODIGO_NEGADO };
-  const resposta = await rpcBruto("app_canonical_session_start", {
+  const resposta = await rpcCanonico("app_canonical_session_start", {
     p_client_instance_id: obterSessionToken(),
     p_device_id: obterDeviceIdEstavel(),
     p_surface: surface || surfaceDaSessaoAtual({ tab }),
   });
+  // Banco sem admissão canônica: segue para a sessão legada, que ainda confere aparelho bloqueado.
+  if (resposta.ausente) return { ok: true, code: CODIGO_CANONICA_INDISPONIVEL, sessionId: null, status: null, expiresAt: null, surface: null };
   return normalizarResultadoAdmissao(resposta.data, resposta.error);
 }
 
@@ -244,14 +284,17 @@ const tokenSeHouverCliente = () => (supabase ? tokenAtual() : null);
 export async function heartbeatSessaoCanonica() {
   const token = tokenSeHouverCliente();
   if (!token) return { ok: false, code: "SESSION_NOT_FOUND" };
-  const resposta = await rpcBruto("app_canonical_session_heartbeat", { p_client_instance_id: token });
+  const resposta = await rpcCanonico("app_canonical_session_heartbeat", { p_client_instance_id: token });
+  // Sem decisão canônica: quem chama segue para o heartbeat legado.
+  if (resposta.ausente) return { ok: false, code: CODIGO_CANONICA_INDISPONIVEL };
   return normalizarResultadoAdmissao(resposta.data, resposta.error);
 }
 
 export async function encerrarSessaoCanonica() {
   const token = tokenSeHouverCliente();
   if (!token) return { ok: true, code: "SESSION_CLOSED", idempotent: true };
-  const { data, error } = await rpcBruto("app_canonical_session_close", { p_client_instance_id: token });
+  const { data, error, ausente } = await rpcCanonico("app_canonical_session_close", { p_client_instance_id: token });
+  if (ausente) return { ok: true, code: CODIGO_CANONICA_INDISPONIVEL, idempotent: true };
   if (error) return { ok: false, code: CODIGO_NEGADO };
   const linha = data && typeof data === "object" ? data : {};
   return {
